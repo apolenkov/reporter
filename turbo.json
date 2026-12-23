@@ -1,7 +1,11 @@
 {
   "$schema": "https://turbo.build/schema.json",
   "agentGuidance": false,
-  "globalDependencies": ["vitest.base.config.ts", "tsconfig.base.json"],
+  "globalDependencies": [
+    "vitest.base.config.ts",
+    "tsconfig.base.json",
+    "scripts/gates/test-run/**"
+  ],
   "globalEnv": ["PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN"],
   "tasks": {
     "build": {

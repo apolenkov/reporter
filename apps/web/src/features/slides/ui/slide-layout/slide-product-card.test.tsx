@@ -1,7 +1,9 @@
-import { render, screen } from "@testing-library/react";
+import { render as rtlRender, screen } from "@testing-library/react";
+import type { ReactElement } from "react";
 import { describe, expect, it } from "vitest";
 
 import { I18nProvider } from "../../../../i18n/provider";
+import { SdlcTooltipProvider } from "../../../../shared/ui/feedback/sdlc-tooltip";
 import { expectDefined } from "../../../../test-utils/expect-defined";
 import { makeReportSectionFixture } from "../../../../test-utils/report-section-fixtures";
 import {
@@ -12,6 +14,10 @@ import type { GridProductCard } from "../../model/slide-grid-authors/slide-grid-
 import { SlideProductCard } from "../slide-article-grid/slide-article-grid";
 
 const authorsById = new Map<string, GridAuthor>();
+
+function render(ui: ReactElement) {
+  return rtlRender(ui, { wrapper: SdlcTooltipProvider });
+}
 
 const STATUS_CASES = [
   {
@@ -197,7 +203,7 @@ describe("SlideProductCard status presentation", () => {
     // word sits beside the product name.
     expect(screen.getByRole("img", { name: "On Track" })).toBeInTheDocument();
     expect(screen.queryByText("On Track")).toBeNull();
-    const title = screen.getByTitle(name);
+    const title = screen.getByText(name);
     expect(title).toHaveTextContent(name);
     expect(title).not.toHaveClass("truncate");
   });
@@ -246,7 +252,7 @@ describe("SlideProductCard status presentation", () => {
         authorsById={new Map()}
       />,
     );
-    expect(screen.getByText("Has a red mark without a blocker")).toBeVisible();
+    expect(screen.getByText("Blocked status without a blocker")).toBeVisible();
   });
   it("collapses an empty cell to one labelled dash line on phones", () => {
     const card: GridProductCard = {
@@ -322,5 +328,132 @@ describe("SlideProductCard status presentation", () => {
     expect(screen.getByRole("heading", { name: "Текущая работа" })).toBeInTheDocument();
     expect(screen.getByLabelText("Нет рисков")).toHaveTextContent("Нет рисков");
     expect(screen.getByLabelText("Нет решений")).toHaveTextContent("Нет решений");
+  });
+
+  it("uses the product status glyph on a subsection header instead of a coloured dot", () => {
+    const card: GridProductCard = {
+      id: "p1",
+      name: "Alpha",
+      status: null,
+      unbackedMark: null,
+      noData: false,
+      subsections: [
+        {
+          kind: "project",
+          id: "activity-1",
+          name: "Delta",
+          note: null,
+          linkedProducts: [],
+          status: "yellow",
+          showStages: false,
+          columns: {
+            current: [
+              {
+                id: "row-1",
+                text: "Update",
+                authorId: "a1",
+                tone: "neutral",
+                hoverLabel: "In progress",
+                stageNames: [],
+              },
+            ],
+            next: [],
+            risks: [],
+            decisions: [],
+          },
+        },
+      ],
+    };
+    render(<SlideProductCard card={card} authorsById={authorsById} />);
+
+    const mark = screen.getByRole("img", { name: "At Risk" });
+    expect(mark).toBeInTheDocument();
+    expect(mark.querySelector("svg")).not.toBeNull();
+    expect(mark.closest("div")).not.toHaveTextContent("At Risk");
+  });
+
+  it("says the product status in words but hides its name when the slide titles one product", () => {
+    const name = "Core Product";
+    render(
+      <SlideProductCard
+        card={productCard("green", name)}
+        authorsById={authorsById}
+        hideProductName
+      />,
+    );
+
+    expect(screen.queryByTitle(name)).not.toBeInTheDocument();
+    const heading = screen.getByRole("heading");
+    expect(heading).toHaveTextContent(name);
+    expect(heading.querySelector(".sr-only")).toHaveTextContent(name);
+    expect(screen.getByText("On Track")).not.toHaveClass("sr-only");
+    expect(heading.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+    // In the flow, so a long first subsection name wraps around the status.
+    expect(heading).toHaveClass("sm:float-right");
+    expect(heading).not.toHaveClass("sm:absolute");
+  });
+
+  it("shows no status word on a titled product without a status", () => {
+    render(
+      <SlideProductCard
+        card={productCard(null, "Core Product")}
+        authorsById={authorsById}
+        hideProductName
+      />,
+    );
+
+    const heading = screen.getByRole("heading", { name: "Core Product" });
+    expect(heading.querySelector("svg")).toBeNull();
+  });
+
+  it("omits linked-product repetition on a single-product slide", () => {
+    const grid = buildSlideGridModel({
+      section: makeReportSectionFixture({
+        projects: [{ projectId: "p1", projectName: "Alpha", trafficLight: "green" }],
+        activities: [
+          {
+            activityId: "activity-1",
+            activityName: "Operations",
+            status: "green",
+            linkedProducts: [{ productId: "p1", productName: "Alpha" }],
+          },
+        ],
+      }),
+    });
+    const card = expectDefined(grid.products[0]);
+    render(<SlideProductCard card={card} authorsById={authorsById} hideProductName />);
+
+    expect(screen.getByText("Operations")).toBeInTheDocument();
+    expect(screen.queryByText(/Linked products:/)).not.toBeInTheDocument();
+  });
+
+  it("keeps the other linked products when the titled product is omitted", () => {
+    const card: GridProductCard = {
+      id: "p1",
+      name: "Alpha",
+      status: "green",
+      unbackedMark: null,
+      noData: false,
+      subsections: [
+        {
+          kind: "project",
+          id: "activity-1",
+          name: "Operations",
+          note: null,
+          linkedProducts: [
+            { productId: "p1", productName: "Alpha" },
+            { productId: "p2", productName: "Beta" },
+            { productId: "p3", productName: "Gamma" },
+          ],
+          status: "green",
+          showStages: false,
+          columns: { current: [], next: [], risks: [], decisions: [] },
+        },
+      ],
+    };
+    render(<SlideProductCard card={card} authorsById={authorsById} hideProductName />);
+
+    expect(screen.getByText("Operations")).toBeInTheDocument();
+    expect(screen.getByText("Linked products: Beta, Gamma")).toBeInTheDocument();
   });
 });

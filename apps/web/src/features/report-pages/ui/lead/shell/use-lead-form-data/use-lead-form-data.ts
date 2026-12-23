@@ -92,6 +92,7 @@ export interface LeadFormDataResult extends DeckVisibilityState {
   readonly readState: LeadFormReportsResult["view"]["readState"];
   readonly refetchSection: LeadFormReportsResult["view"]["refetchSection"];
   readonly historyData: LeadFormReportsResult["view"]["historyData"];
+  readonly organizationTimeZone: LeadFormReportsResult["view"]["organizationTimeZone"];
   readonly unifiedView: boolean;
   readonly crossAuthors: LeadFormReportsResult["view"]["crossAuthors"];
   readonly isLoading: boolean;

@@ -36,7 +36,7 @@ vi.mock("../weekly/weekly-report-page/weekly-report-page", () => ({
       data-author-id={authorId}
     >
       <header className="flex flex-wrap items-center justify-between gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_auto]">
-        <h1>Status Report</h1>
+        <h1>Summary report</h1>
         <div data-testid="weekly-report-header-label">{headerContextLabel}</div>
       </header>
       <div data-testid="report-toolbar">
@@ -140,7 +140,7 @@ describe("HeadReportShell layout — 1", () => {
       screen.getByTestId("head-slides-client-stub").closest("[data-layout-key]"),
     ).toHaveAttribute("data-layout-key", "report-page");
     expect(
-      screen.getByRole("heading", { name: "Status Report" }).closest("header"),
+      screen.getByRole("heading", { name: "Summary report" }).closest("header"),
     ).toHaveAttribute("data-layout-key", "weekly-report-header");
     expect(screen.getByRole("group", { name: "Context controls" })).toHaveAttribute(
       "data-layout-key",
@@ -149,8 +149,8 @@ describe("HeadReportShell layout — 1", () => {
   });
 });
 describe("HeadReportShell layout — 2", () => {
-  it("slides mode drops the Open focused report link and hosts Publish & lock", () => {
-    // The deck owns navigation; the header hosts Publish & lock.
+  it("slides mode drops the Open focused report link and hosts Publish", () => {
+    // The deck owns navigation; the header hosts Publish.
     render(<HeadReportShell reportId={TEST_REPORT_ID} mode="slides" />);
     expect(screen.queryByRole("link", { name: /open focused report/i })).not.toBeInTheDocument();
     expect(
@@ -184,9 +184,11 @@ describe("HeadReportShell layout — 4", () => {
 
     render(<HeadReportShell reportId={TEST_REPORT_ID} mode="slides" />);
 
-    expect(screen.getByRole("heading", { name: "Status Report" }).closest("header")).toHaveClass(
-      "min-h-36",
-      "sm:min-h-0",
+    expect(screen.getByRole("heading", { name: "Summary report" }).closest("header")).toHaveClass(
+      "flex",
+      "flex-col",
+      "items-stretch",
+      "gap-4",
     );
 
     expect(screen.getByTestId("head-period-navigation-skeleton")).toBeInTheDocument();
@@ -227,5 +229,45 @@ describe("HeadReportShell — context control cluster — 5", () => {
     // Context row: scope toggle (radiogroup) + view-mode toggle (Edit/Slides).
     expect(within(contextControls).getByRole("radiogroup")).toBeInTheDocument();
     expect(within(contextControls).getByRole("link", { name: /slides/i })).toBeInTheDocument();
+  });
+});
+describe("HeadReportShell slides header parity", () => {
+  it("keeps the week breadcrumb, lifecycle badge, page title and tab title in slides mode", () => {
+    document.title = "";
+    const impl = (opts: Parameters<typeof useQuery>[0]) => {
+      const key = opts.queryKey[0];
+      if (key === "weeklyReport.get") {
+        return makeQueryState({
+          data: {
+            status: "active",
+            reportId: TEST_REPORT_ID,
+            periodStart: new Date("2026-06-08T00:00:00.000Z"),
+            periodEnd: new Date("2026-06-14T00:00:00.000Z"),
+            weekLabel: "Week 24",
+            periodStatus: "open",
+            periodState: "active",
+            archived: false,
+            submissionCount: 5,
+            totalLeads: 10,
+            leadSections: [],
+            portfolioOverview: [],
+            escalations: [],
+            recordOmissions: { risks: 0, decisions: 0, unknown: false },
+          },
+        });
+      }
+      return makeQueryState({ data: { entries: [] } });
+    };
+    vi.mocked(useQuery).mockImplementation(impl);
+
+    render(<HeadReportShell reportId={TEST_REPORT_ID} mode="slides" />);
+
+    expect(screen.getByText(/Week 24/)).toBeInTheDocument();
+    const badge = screen.getByTestId("head-slides-lifecycle-badge");
+    expect(badge).toHaveTextContent("Live · 5/10 Submitted");
+    expect(screen.getByRole("heading", { name: "Summary report" })).toBeInTheDocument();
+    expect(screen.getByText("Portfolio report")).toBeInTheDocument();
+    // The lead's own report of the week has a tab too, so this one says which it is.
+    expect(document.title).toMatch(/^Week 24, .+ · Summary report · Organization$/u);
   });
 });

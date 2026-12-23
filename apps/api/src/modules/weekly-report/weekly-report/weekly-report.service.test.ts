@@ -161,7 +161,13 @@ function createRepository(
     getCurrentEditableIdForSession: vi.fn(() => Promise.resolve(currentEditableId)),
     getLatestPublishedNonArchivedId: vi.fn(() => Promise.resolve(null)),
     getCompiledHistory: vi.fn(() =>
-      Promise.resolve({ reports: [], archiveCount: 0, completedStreak: 0, truncated: false }),
+      Promise.resolve({
+        reports: [],
+        archiveCount: 0,
+        completedStreak: 0,
+        truncated: false,
+        organizationTimeZone: "UTC",
+      }),
     ),
     getVisibleReportId: vi.fn(() => Promise.resolve(currentEditableId)),
     getLatestPublishedVisibleId: vi.fn(() => Promise.resolve(latestPublishedVisibleId)),
@@ -184,6 +190,14 @@ describe("compiled history immutable snapshots", () => {
       sectionCount: 1,
       productCount: 3,
     });
+  });
+
+  it("names no publisher for a report that the deadline published", () => {
+    const snapshot = { ...historySnapshot(), publishedById: null, publishedByName: "system" };
+
+    const [entry] = buildCompiledHistoryEntries([{ archived: false, reopened: false, snapshot }]);
+
+    expect(entry?.publishedByName).toBeNull();
   });
 
   it("counts a product known only from a record as one without a status", () => {
@@ -233,6 +247,9 @@ describe("compiled history immutable snapshots", () => {
         findMany,
         count,
       },
+      appSettings: {
+        findUniqueOrThrow: vi.fn().mockResolvedValue({ defaultTimezone: "Europe/Moscow" }),
+      },
     } as never;
     return { prisma, findMany, count, report };
   }
@@ -241,6 +258,7 @@ describe("compiled history immutable snapshots", () => {
     const fixture = queryFixture("published");
     const result = await queryCompiledHistory(fixture.prisma, session("admin"), true);
 
+    expect(result.organizationTimeZone).toBe("Europe/Moscow");
     expect(result.reports[0]?.snapshot.sections).toHaveLength(1);
     expect(result.reports[0]?.snapshot.sections[0]?.reportSectionId).toBe(historySectionId);
     expect(fixture.findMany).toHaveBeenCalledWith(expect.objectContaining({ take: 101 }));
@@ -287,6 +305,7 @@ describe("compiled history immutable snapshots", () => {
       archiveCount: 101,
       completedStreak: 0,
       truncated: false,
+      organizationTimeZone: "Europe/Moscow",
     });
     const query = fixture.findMany.mock.calls[0]?.[0] as Prisma.ReportFindManyArgs | undefined;
     expect(query?.where).toMatchObject({
@@ -387,6 +406,7 @@ describe("WeeklyReportService", () => {
       archiveCount: 101,
       completedStreak: 7,
       truncated: true,
+      organizationTimeZone: "UTC",
     });
     const service = new WeeklyReportService(repository, createNullLogger());
 
@@ -395,6 +415,7 @@ describe("WeeklyReportService", () => {
       archiveCount: 101,
       completedStreak: 7,
       truncated: true,
+      organizationTimeZone: "UTC",
     });
   });
 

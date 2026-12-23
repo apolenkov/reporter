@@ -123,7 +123,7 @@ describe("LeadFormSyncBridge — risk-derived chip severity (no persisted write-
     // Planning is locked-ownership — the floor never touches it, and nothing is
     // persisted onto the products.
     const planningChip = await screen.findByRole("img", {
-      name: "Planning: On track — locked; owned by PM. You don't have edit permissions",
+      name: "Planning: On track — locked; responsible: PM. You don't have edit permissions",
     });
     expect(planningChip).not.toHaveAttribute("tabindex");
     expect(planningChip).not.toHaveAttribute("aria-disabled");
@@ -410,7 +410,7 @@ describe("LeadFormSyncBridge — severity floor and chip toggle", () => {
     await user.click(screen.getByRole("button", { name: /^Dev: At risk/ }));
 
     expect(toast.info).toHaveBeenCalledWith(
-      "Another reporter's risk keeps this stage colored until that risk is resolved.",
+      "Another reporter’s risk highlights the stage until it is resolved.",
     );
     expect(onProductsChangeSpy).toHaveBeenCalled();
   });

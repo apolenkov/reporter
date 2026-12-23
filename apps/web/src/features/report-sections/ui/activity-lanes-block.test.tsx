@@ -46,12 +46,12 @@ describe("ActivityLanesBlock", () => {
       />,
     );
 
-    expect(screen.getByRole("heading", { name: "Project activities" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Activities" })).toBeInTheDocument();
     expect(screen.getByText("Jira triage duty")).toBeInTheDocument();
     expect(screen.getByText("row a1")).toBeInTheDocument();
     expect(screen.getByText("row a2")).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Add item to Jira triage duty" }));
+    await user.click(screen.getByRole("button", { name: "+ Add item to Jira triage duty" }));
     expect(onAdd).toHaveBeenCalledWith({ activityId: "act-a" });
   });
 
@@ -77,7 +77,7 @@ describe("ActivityLanesBlock", () => {
 
     expect(screen.getByText("Ops rotation")).toBeInTheDocument();
     expect(screen.getByText("No items yet")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Add item to Ops rotation" }));
+    await user.click(screen.getByRole("button", { name: "+ Add item to Ops rotation" }));
     expect(onAdd).toHaveBeenCalledWith({ activityId: "act-b" });
   });
 

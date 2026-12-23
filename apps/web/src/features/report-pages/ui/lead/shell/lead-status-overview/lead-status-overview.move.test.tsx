@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { toast } from "sonner";
 import { afterEach, expect, it, vi } from "vitest";
@@ -6,6 +6,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { LeadForm } from "../lead-form-unfinished-save/lead-form";
 import {
   echoSaveDraft,
+  itemPreview,
   openMoveMenu,
   REPORT_ID,
   Wrapper,
@@ -48,27 +49,80 @@ it.each([false, true])(
       ).toMatchObject({ action: { label: "Undo" } }),
     );
     if (phone) {
-      expect(screen.getByRole("tab", { name: /^This week/ })).toHaveAttribute(
-        "aria-selected",
-        "true",
-      );
-      const show = success.mock.calls.find(([message]) => message === "Moved to Next week.")?.[1]
-        ?.cancel;
-      if (!show || typeof show !== "object" || !("onClick" in show))
-        throw new Error("Missing Show action");
-      render(<button onClick={show.onClick}>Show destination</button>);
-      await user.click(screen.getByRole("button", { name: "Show destination" }));
-      expect(screen.getByRole("tab", { name: /^Next week/ })).toHaveAttribute(
-        "aria-selected",
-        "true",
-      );
+      expect(screen.queryByRole("tablist")).toBeNull();
+      expect(screen.queryByRole("tab")).toBeNull();
     }
     await waitFor(() =>
       expect(
         screen.getByRole("button", {
-          name: "Edit text: Current work, Next week",
+          name: "Current work: Edit text, Next week",
         }),
       ).toHaveFocus(),
     );
+  },
+);
+
+it("confirms a Current item with a saved next step in place and clears carriedOver", async () => {
+  const saveDraft = echoSaveDraft();
+  const success = vi.spyOn(toast, "success");
+  render(
+    <Wrapper currentCarriedOver legacyNextText="Legacy next-week plan" saveDraft={saveDraft}>
+      <LeadForm reportId={REPORT_ID} mode="overview" />
+    </Wrapper>,
+  );
+
+  const preview = await itemPreview("Current work");
+  preview.focus();
+  vi.useFakeTimers();
+  try {
+    fireEvent.keyDown(preview, { key: "ArrowRight", altKey: true });
+    await act(() => vi.advanceTimersByTimeAsync(5000));
+  } finally {
+    vi.useRealTimers();
+  }
+
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(screen.getByText("Current work")).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Current work: Edit text, Next week" })).toBeNull();
+  expect(
+    screen.getByRole("button", {
+      name: "Choose outcome: Current work. Status: In progress",
+    }),
+  ).toBeVisible();
+  expect(success.mock.calls.some(([message]) => message === "Already planned for next week")).toBe(
+    true,
+  );
+  expect(saveDraft).toHaveBeenCalledOnce();
+  const saved = (
+    saveDraft.mock.calls[0]?.[0] as {
+      readonly items: { readonly text: string; readonly type: string }[];
+    }
+  ).items.find((item) => item.text === "Current work");
+  expect(saved).toMatchObject({
+    type: "current",
+    workflowStatus: "in_progress",
+    nextStepText: "Legacy next-week plan",
+    carriedOver: false,
+  });
+});
+
+it.each(["menu", "keyboard"])(
+  "says a confirmed record is already planned, asked by %s",
+  async (way) => {
+    const saveDraft = echoSaveDraft();
+    const info = vi.spyOn(toast, "info");
+    const error = vi.spyOn(toast, "error");
+    const user = userEvent.setup();
+    render(
+      <Wrapper legacyNextText="Legacy next-week plan" saveDraft={saveDraft}>
+        <LeadForm reportId={REPORT_ID} mode="overview" />
+      </Wrapper>,
+    );
+    if (way === "menu") await user.click(await openMoveMenu("Current work", "next week"));
+    else fireEvent.keyDown(await itemPreview("Current work"), { key: "ArrowRight", altKey: true });
+
+    await waitFor(() => expect(info).toHaveBeenCalledWith("Already planned for next week"));
+    expect(error).not.toHaveBeenCalled();
+    expect(saveDraft).not.toHaveBeenCalled();
   },
 );

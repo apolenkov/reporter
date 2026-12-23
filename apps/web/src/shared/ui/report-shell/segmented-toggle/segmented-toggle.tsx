@@ -1,3 +1,4 @@
+import { cn } from "@weeklyreport/ui/lib/utils";
 import type { ReactNode } from "react";
 import type { JSX } from "react";
 
@@ -15,6 +16,8 @@ const TRACK_HEIGHT = {
   sm: "h-[var(--toolbar-control-h)]",
   lg: "h-11",
 } as const;
+
+const WRAPPING_TRACK = "max-w-full max-md:h-auto max-md:flex-wrap max-md:rounded-[var(--radius)]";
 
 const ACTIVE_CLASS = "bg-[var(--color-toggle-active)] text-[var(--color-primary-foreground)]";
 const INACTIVE_CLASS = "text-[var(--color-muted-foreground)] hover:text-[var(--color-foreground)]";
@@ -49,6 +52,8 @@ interface SegmentedToggleProps {
   readonly role?: "radiogroup" | "group";
   readonly ariaLabel: string;
   readonly size?: "sm" | "lg";
+  // Long labels may take two rows on a phone instead of leaving the screen.
+  readonly wraps?: boolean;
   readonly children: ReactNode;
 }
 
@@ -56,10 +61,15 @@ export function SegmentedToggle({
   role = "group",
   ariaLabel,
   size = "sm",
+  wraps = false,
   children,
 }: SegmentedToggleProps): JSX.Element {
   return (
-    <div role={role} aria-label={ariaLabel} className={`${TRACK_BASE} ${TRACK_HEIGHT[size]}`}>
+    <div
+      role={role}
+      aria-label={ariaLabel}
+      className={cn(TRACK_BASE, TRACK_HEIGHT[size], wraps && WRAPPING_TRACK)}
+    >
       {children}
     </div>
   );

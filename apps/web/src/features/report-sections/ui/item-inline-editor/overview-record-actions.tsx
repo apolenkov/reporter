@@ -1,4 +1,5 @@
 import { Button } from "@weeklyreport/ui/components/ui/button";
+import { TooltipProvider } from "@weeklyreport/ui/components/ui/sheet/tooltip";
 import {
   ArrowLeft,
   ArrowRight,
@@ -11,9 +12,16 @@ import type { JSX } from "react";
 import { toast } from "sonner";
 
 import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
+import { useIsMac } from "../../../../shared/hooks/browser/use-is-mac";
+import {
+  ariaKeyshortcuts,
+  formatShortcut,
+  type ShortcutId,
+} from "../../../../shared/lib/keyboard/shortcut-registry";
+import { ReasonTooltip } from "../../../../shared/ui/report-shell/reason-tooltip";
 import type { PanelProps } from "../overview-record-context/overview-record-context";
 
-function moveUnavailableReason(
+export function moveUnavailableReason(
   moveReason: string | undefined,
   dirty: boolean,
   canMove: boolean,
@@ -30,26 +38,34 @@ export function RecordAction({
   Icon,
   reason,
   act,
+  shortcutId,
 }: {
   readonly label: string;
   readonly Icon: LucideIcon;
   readonly reason?: string | undefined;
   readonly act: (origin: HTMLButtonElement) => void;
+  readonly shortcutId?: ShortcutId | undefined;
 }): JSX.Element {
+  const isMac = useIsMac();
+  const keys = shortcutId ? formatShortcut(shortcutId, isMac) : null;
   return (
-    <Button
-      type="button"
-      size="icon-sm"
-      variant="ghost"
-      aria-label={label}
-      title={reason ?? label}
-      aria-disabled={!!reason}
-      aria-description={reason}
-      onUnavailable={() => toast.info(reason)}
-      onClick={(event) => act(event.currentTarget)}
-    >
-      <Icon aria-hidden="true" />
-    </Button>
+    <TooltipProvider delayDuration={200}>
+      <ReasonTooltip reason={reason} hint={keys ? `${label} · ${keys}` : undefined}>
+        <Button
+          type="button"
+          size="icon-sm"
+          variant="ghost"
+          aria-label={label}
+          title={reason || keys ? undefined : label}
+          aria-keyshortcuts={shortcutId ? ariaKeyshortcuts(shortcutId) : undefined}
+          aria-disabled={!!reason}
+          onUnavailable={() => toast.info(reason)}
+          onClick={(event) => act(event.currentTarget)}
+        >
+          <Icon aria-hidden="true" />
+        </Button>
+      </ReasonTooltip>
+    </TooltipProvider>
   );
 }
 export function PanelActions({
@@ -85,6 +101,7 @@ export function PanelActions({
         Icon={item.source === "next" ? ArrowLeft : ArrowRight}
         reason={moveUnavailableReason(moveReason, dirty, editor.move != null, t)}
         act={() => editor.move?.()}
+        shortcutId={item.source === "next" ? "movePrev" : "moveNext"}
       />
       <RecordAction label={t("sh.md")} Icon={Maximize2} act={details} />
       <RecordAction

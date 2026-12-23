@@ -38,7 +38,7 @@ describe("LeadFormSkeleton", () => {
   it("exposes the loading status region with busy state and label", () => {
     render(<LeadFormSkeleton />);
 
-    const status = screen.getByRole("status", { name: "Loading report form" });
+    const status = screen.getByRole("status", { name: "Loading report section" });
     expect(status).toHaveAttribute("aria-busy", "true");
   });
 
@@ -73,7 +73,7 @@ describe("LeadFormSkeleton", () => {
     expect(screen.getByTestId("slide-skeleton-lead-carousel")).toBeVisible();
     expect(screen.queryByTestId("lead-skeleton-section-product-status")).not.toBeInTheDocument();
     expect(screen.getAllByRole("status")).toHaveLength(1);
-    expect(screen.getByTestId("lead-skeleton-density-control")).toHaveClass("border", "p-1");
+    expect(screen.getByTestId("lead-skeleton-density-control")).toHaveClass("border", "p-0.5");
   });
 
   it("carries the loaded overview report-page landmark while loading", () => {

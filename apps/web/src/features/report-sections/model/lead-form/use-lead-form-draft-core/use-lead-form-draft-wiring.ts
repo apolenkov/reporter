@@ -2,11 +2,19 @@
 import type { ReportSectionReadModel } from "@weeklyreport/shared";
 import { type Dispatch, type SetStateAction, useMemo } from "react";
 
-import type { AutosaveController, AutosaveSaveReceipt } from "../../autosave/autosave-types";
+import type {
+  AutosaveController,
+  AutosaveSaveReceipt,
+  PersistedSaveResult,
+} from "../../autosave/autosave-types";
+import {
+  type DraftConflict,
+  useConflictAwareWrites,
+  useConflictBaseline,
+} from "../../autosave/unsaved-edits/use-unsaved-edits";
 import { useDraftServerSync } from "../../autosave/use-lead-form-autosave/use-lead-form-server-sync";
 import type { DraftStageMemory } from "../../draft-stage-memory";
 import { countLocalOnlyRows } from "../../lead-form-2/lead-section-draft-payload";
-import type { DraftPatch } from "../draft/lead-form-draft-patch";
 import type { LeadFormGeneration } from "../lead-form-generation";
 import type { LeadFormWritePort } from "../lead-form-write-port/lead-form-write-port";
 import { useStageMemoryApply } from "../lead-form-write-port/use-draft-stage-memory";
@@ -32,6 +40,7 @@ interface DraftSyncArgs {
   readonly setIsSubmitted: Dispatch<SetStateAction<boolean>>;
   readonly setDraftSection: Dispatch<SetStateAction<ReportSectionReadModel | null>>;
   readonly handleConflict: () => void;
+  readonly conflict: DraftConflict;
 }
 
 export function useDraftSync({
@@ -48,6 +57,7 @@ export function useDraftSync({
   setIsSubmitted,
   setDraftSection,
   handleConflict,
+  conflict: { input },
 }: DraftSyncArgs): {
   autosave: AutosaveController & {
     retrySameAttempt: (token: string) => boolean;
@@ -65,7 +75,7 @@ export function useDraftSync({
     () => `${generation ?? "inactive"}:${crypto.randomUUID()}`,
     [generation],
   );
-  return useDraftServerSync({
+  const serverSync = useDraftServerSync({
     generation,
     receiptScope,
     writePort,
@@ -80,7 +90,16 @@ export function useDraftSync({
     setIsSubmitted,
     setDraftSection,
     handleConflict,
+    onSectionWritten: input.confirmSaved,
   });
+  // After the reseed, so a conflict still sees the section it replaces.
+  useConflictBaseline({
+    input,
+    serverSection,
+    version,
+    recoveryOpen: serverSync.autosave.recovery != null,
+  });
+  return serverSync;
 }
 
 interface DraftOutcomesArgs {
@@ -94,6 +113,8 @@ interface DraftOutcomesArgs {
   readonly isSubmitted: boolean;
   readonly acceptVersion: (sectionId: string, next: number) => boolean;
   readonly setDraftSection: Dispatch<SetStateAction<ReportSectionReadModel | null>>;
+  readonly conflict: DraftConflict;
+  readonly handleConflict: () => void;
 }
 
 export function useDraftOutcomes({
@@ -107,9 +128,11 @@ export function useDraftOutcomes({
   isSubmitted,
   acceptVersion,
   setDraftSection,
+  conflict,
+  handleConflict,
 }: DraftOutcomesArgs): {
   outcomeCoordinator: LeadFormOutcomeActions & { readonly isLocked: () => boolean };
-  apply: (patch: DraftPatch) => void;
+  writes: ReturnType<typeof useConflictAwareWrites<Promise<PersistedSaveResult>>>;
   outcomes: LeadFormOutcomeActions;
 } {
   const outcomeCoordinator = useLeadFormOutcomeCoordinator({
@@ -138,5 +161,13 @@ export function useDraftOutcomes({
     stageMemory: serverSync.stageMemory,
   });
   const outcomes = useOutcomeActions(outcomeCoordinator);
-  return { outcomeCoordinator, apply, outcomes };
+  const writes = useConflictAwareWrites({
+    conflict,
+    draft: draftSection,
+    readOnly: isSubmitted || serverReadOnly,
+    apply,
+    savePersisted: serverSync.autosave.savePersisted,
+    loadAgain: handleConflict,
+  });
+  return { outcomeCoordinator, writes, outcomes };
 }

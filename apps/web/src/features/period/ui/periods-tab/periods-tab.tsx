@@ -7,8 +7,9 @@ import { type JSX, useMemo, useState } from "react";
 import type { AppLocale } from "../../../../i18n/config";
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { formatPeriodLabel, formatPeriodRange } from "../../../../shared/lib/format/format-date";
+import { useUrlFilters } from "../../../../shared/lib/navigation/use-url-filters";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
-import { TabHeader, TabSearch } from "../../../../shared/ui/tabs/tab-header";
+import { TabHeader, TabPrimaryButton, TabSearch } from "../../../../shared/ui/tabs/tab-header";
 import {
   type PeriodMutations,
   usePeriodMutations,
@@ -38,7 +39,7 @@ function filterPeriodRows(
   );
 }
 
-function usePeriodRows(showArchive: boolean, search: string) {
+function usePeriodRows(search: string) {
   const trpc = useTRPC();
   const locale = useAppLocale();
 
@@ -51,7 +52,6 @@ function usePeriodRows(showArchive: boolean, search: string) {
       { bucket: "archive" },
       { getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined },
     ),
-    enabled: showArchive,
   });
 
   const allActiveRows = useMemo(() => activeQuery.data?.periods ?? [], [activeQuery.data]);
@@ -59,10 +59,12 @@ function usePeriodRows(showArchive: boolean, search: string) {
     () => archiveQuery.data?.pages.flatMap((page) => page.periods) ?? [],
     [archiveQuery.data],
   );
-  const activeRows = useMemo(
-    () => filterPeriodRows(allActiveRows, search, locale),
-    [allActiveRows, search, locale],
-  );
+  const activeRows = useMemo(() => {
+    const rows = filterPeriodRows(allActiveRows, search, locale);
+    return [...rows].sort(
+      (left, right) => Number(right.periodState === "open") - Number(left.periodState === "open"),
+    );
+  }, [allActiveRows, search, locale]);
   const filteredArchiveRows = useMemo(
     () => filterPeriodRows(archiveRows, search, locale),
     [archiveRows, search, locale],
@@ -73,6 +75,7 @@ function usePeriodRows(showArchive: boolean, search: string) {
     archiveQuery,
     allActiveRows,
     activeRows,
+    archiveRows,
     filteredArchiveRows,
   };
 }
@@ -80,17 +83,17 @@ function usePeriodRows(showArchive: boolean, search: string) {
 function buildRowActions(mutations: PeriodMutations, dialogs: PeriodDialogState) {
   return {
     // Opening a confirmation forgets the reason its previous attempt failed.
-    onPublish: (row: PeriodListItem) => {
+    onPublish: (row: PeriodListItem, trigger?: HTMLElement | null) => {
       mutations.publishMut.reset();
-      dialogs.requestPublish(row);
+      dialogs.requestPublish(row, trigger);
     },
-    onReopen: (row: PeriodListItem) => {
+    onReopen: (row: PeriodListItem, trigger?: HTMLElement | null) => {
       mutations.reopenMut.reset();
-      dialogs.requestReopen(row);
+      dialogs.requestReopen(row, trigger);
     },
-    onArchive: (row: PeriodListItem) => {
+    onArchive: (row: PeriodListItem, trigger?: HTMLElement | null) => {
       mutations.archiveMut.reset();
-      dialogs.requestArchive(row);
+      dialogs.requestArchive(row, trigger);
     },
     onUnarchive: (row: PeriodListItem) => mutations.unarchiveMut.mutate({ periodId: row.id }),
     onDelete: dialogs.requestDelete,
@@ -125,16 +128,14 @@ function PeriodsTabHeader({
         />
       }
       actions={
-        <button
-          type="button"
+        <TabPrimaryButton
+          label={t("tab.newPeriod")}
+          ariaLabel={t("tab.newPeriod")}
+          icon={<PlusIcon />}
           onClick={onNewPeriod}
-          className="btn-press inline-flex min-h-[var(--touch-target-min)] items-center gap-2 rounded-[var(--radius-pill)] bg-[var(--color-brand-accent)] px-5 py-2 text-sm font-semibold text-[var(--color-primary-foreground)] transition-colors hover:bg-[var(--color-primary)]"
-          aria-label={t("tab.newPeriod")}
-          data-testid="periods-new-button"
-        >
-          <PlusIcon />
-          {t("tab.newPeriod")}
-        </button>
+          testId="periods-new-button"
+          className="max-lg:min-h-(--touch-target-min)"
+        />
       }
     />
   );
@@ -147,11 +148,12 @@ interface PeriodsTabProps {
 
 export function PeriodsTab({ timeZone }: PeriodsTabProps): JSX.Element {
   const [showArchive, setShowArchive] = useState(false);
-  const [search, setSearch] = useState("");
+  const url = useUrlFilters([{ name: "search", param: "periodsSearch", fallback: "" }]);
+  const search = url.values.search;
   const dialogs = usePeriodDialogState();
 
-  const { activeQuery, archiveQuery, allActiveRows, activeRows, filteredArchiveRows } =
-    usePeriodRows(showArchive, search);
+  const { activeQuery, archiveQuery, allActiveRows, activeRows, archiveRows, filteredArchiveRows } =
+    usePeriodRows(search);
 
   const mutations = usePeriodMutations({
     onCreateSuccess: dialogs.closeCreate,
@@ -169,7 +171,7 @@ export function PeriodsTab({ timeZone }: PeriodsTabProps): JSX.Element {
       <PeriodsTabHeader
         activeCount={allActiveRows.length}
         search={search}
-        onSearchChange={setSearch}
+        onSearchChange={(next) => url.setFilter("search", next)}
         onNewPeriod={dialogs.openCreate}
       />
 
@@ -184,6 +186,11 @@ export function PeriodsTab({ timeZone }: PeriodsTabProps): JSX.Element {
       <PeriodsArchiveSection
         expanded={showArchive}
         onToggle={() => setShowArchive((prev) => !prev)}
+        archiveCount={
+          archiveQuery.data === undefined || archiveQuery.hasNextPage
+            ? undefined
+            : archiveRows.length
+        }
         isLoading={archiveQuery.isLoading}
         isError={archiveQuery.isError}
         paging={{

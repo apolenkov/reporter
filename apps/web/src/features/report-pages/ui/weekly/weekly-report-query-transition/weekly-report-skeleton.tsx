@@ -121,7 +121,7 @@ function ContextToolbarSkeleton() {
     >
       <PeriodNavigationSkeleton testId="weekly-period-navigation-skeleton" />
       <Skeleton className="h-[var(--toolbar-control-h)] w-10 rounded-[var(--radius-pill)]" />
-      <div className="grow" aria-hidden="true" />
+      <div className="grow max-md:hidden" aria-hidden="true" />
       <div className="contents">
         <Skeleton className="h-[var(--toolbar-control-h)] w-28 rounded-[var(--radius-pill)]" />
         <Skeleton className="h-[var(--toolbar-control-h)] w-36 rounded-[var(--radius-pill)]" />
@@ -146,14 +146,9 @@ function ViewerAcknowledgeSkeleton() {
 
 function PortfolioCardSkeleton() {
   return (
-    <div className="grid min-h-[88px] w-full grid-cols-[1.75rem_minmax(0,1fr)_1.5rem] items-center gap-2 overflow-hidden rounded-lg bg-[var(--color-surface-skeleton)] p-2.5">
-      <Skeleton className="h-7 w-7 rounded-full" />
-      <div className="min-w-0 flex-1 space-y-1">
-        <Skeleton className="h-4 w-32" />
-        <Skeleton className="h-3 w-20" />
-        <Skeleton className="h-3 w-40 max-w-full" />
-      </div>
-      <span className="h-6 w-6" aria-hidden="true" />
+    <div className="flex min-h-[var(--touch-target-min)] w-full items-center gap-2 rounded-[var(--radius)] bg-[var(--color-surface-skeleton)] px-3 py-2">
+      <Skeleton className="h-4 w-4 rounded-full" />
+      <Skeleton className="h-4 w-32 max-w-full" />
     </div>
   );
 }
@@ -178,7 +173,7 @@ function PortfolioSkeleton() {
       </div>
       <div
         data-testid="weekly-skeleton-overview-grid"
-        className="grid gap-2 px-4 pb-4 sm:grid-cols-2"
+        className="grid gap-1.5 px-4 pb-4 sm:grid-cols-2 lg:grid-cols-3"
       >
         {Array.from({ length: PORTFOLIO_CARD_COUNT }, (_, index) => (
           <PortfolioCardSkeleton key={index} />
@@ -230,8 +225,8 @@ export function WeeklyReportSkeleton({
         />
       ) : (
         <>
-          {audience === "viewer" ? <ViewerAcknowledgeSkeleton /> : null}
           <FormBodySkeleton />
+          {audience === "viewer" ? <ViewerAcknowledgeSkeleton /> : null}
         </>
       )}
     </div>

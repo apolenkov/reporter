@@ -339,9 +339,9 @@ describe("LeadForm Overview", () => {
       }
       expect(
         await screen.findByRole("button", {
-          name: `Edit text: ${
+          name: `${
             editAfterFailure ? "Retained retry value plus correction" : "Retained retry value"
-          }, This week`,
+          }: Edit text, This week`,
         }),
       ).toBeInTheDocument();
     },
@@ -358,15 +358,17 @@ describe("LeadForm Overview", () => {
       name: "Document actions",
     });
     expect(within(screen.getByTestId("status-overview")).getByText("Payments")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /^Report$/ })).toHaveAttribute(
-      "href",
-      `/reporter/report/${REPORT_ID}`,
-    );
+    const reportLinks = screen.getAllByRole("link", { name: /^Report$/ });
+    expect(reportLinks.length).toBeGreaterThan(0);
+    for (const link of reportLinks) {
+      expect(link).toHaveAttribute("href", `/reporter/report/${REPORT_ID}`);
+    }
     expect(screen.queryByRole("link", { name: /^Edit$/ })).toBeNull();
-    expect(screen.getByRole("link", { name: "Slides" })).toHaveAttribute(
-      "href",
-      `/reporter/report/${REPORT_ID}?mode=slides`,
-    );
+    const slideLinks = screen.getAllByRole("link", { name: "Slides" });
+    expect(slideLinks.length).toBeGreaterThan(0);
+    for (const link of slideLinks) {
+      expect(link).toHaveAttribute("href", `/reporter/report/${REPORT_ID}?mode=slides`);
+    }
     expect(screen.queryByRole("link", { name: "Risks & decisions" })).toBeNull();
     expect(screen.queryByTestId("lead-report-form")).toBeNull();
     expect(documentActions).toBeVisible();

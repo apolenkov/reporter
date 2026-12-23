@@ -83,15 +83,15 @@ describe("WeeklyReportSkeleton", () => {
     ).toHaveLength(1);
   });
 
-  it("reserves the viewer acknowledge row before the overview", () => {
+  it("reserves the viewer acknowledge row after the report body continuation", () => {
     render(<WeeklyReportSkeleton audience="viewer" mode="form" />);
 
     const root = screen.getByTestId("weekly-report-skeleton");
     const acknowledge = screen.getByTestId("weekly-skeleton-acknowledge");
-    const overview = screen.getByTestId("weekly-skeleton-overview");
+    const continuation = screen.getByTestId("weekly-skeleton-body-continuation");
 
-    expect(acknowledge.nextElementSibling).toBe(overview);
-    expect(root).toContainElement(acknowledge);
+    expect(continuation.nextElementSibling).toBe(acknowledge);
+    expect(root.lastElementChild).toBe(acknowledge);
     for (const control of acknowledge.querySelectorAll('[data-slot="skeleton"]')) {
       expect(control).toHaveClass("max-md:h-[var(--touch-target-min)]");
     }
@@ -114,7 +114,7 @@ describe("WeeklyReportSkeleton", () => {
       "position-width",
     );
     for (const card of screen.getByTestId("weekly-skeleton-overview-grid").children) {
-      expect(card).toHaveClass("min-h-[88px]");
+      expect(card).toHaveClass("min-h-[var(--touch-target-min)]");
     }
   });
 
@@ -162,10 +162,10 @@ describe("WeeklyReportSkeleton", () => {
   it("exposes the loading status contract", () => {
     render(<WeeklyReportSkeleton />);
 
-    expect(screen.getByRole("heading", { level: 1, name: "Status Report" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Summary report" })).toBeInTheDocument();
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     const root = screen.getByRole("status", {
-      name: "Loading status report",
+      name: "Loading summary report",
     });
     expect(root).toHaveAttribute("aria-busy", "true");
     expect(root).toHaveAttribute("data-testid", "weekly-report-skeleton");

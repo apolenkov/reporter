@@ -157,6 +157,11 @@ describe("LeadForm Overview", () => {
     );
     const feedback = await screen.findByTestId("lead-review-feedback");
     expect(screen.getAllByTestId("lead-review-feedback")).toHaveLength(1);
+    expect(feedback).toHaveTextContent("Clarify the delivery outcome.");
+    expect(within(feedback).getByRole("link", { name: "Go to the note" })).toHaveAttribute(
+      "href",
+      expect.stringContaining("#review-record:item:"),
+    );
     expect(feedback.previousElementSibling).toHaveAttribute(
       "data-layout-key",
       "report-context-toolbar",

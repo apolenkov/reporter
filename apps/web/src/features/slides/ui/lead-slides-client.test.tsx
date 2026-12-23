@@ -198,6 +198,7 @@ function makeHistoryEntry(section: ReportSectionReadModel): MyHistoryEntry {
     reportId: section.reportId,
     periodStart: new Date("2026-07-06T00:00:00.000Z"),
     periodEnd: new Date("2026-07-12T00:00:00.000Z"),
+    deadline: null,
     reportStatus: "draft",
     sectionStatus: section.status,
     archived: false,
@@ -218,6 +219,8 @@ function renderHarness({
   density,
   onDensityChange,
   recordOmissions,
+  byPeriodQueryFn,
+  pageHeading = false,
 }: {
   readonly recordOmissions?: RecordOmissionSummary;
   readonly section?: ReportSectionReadModel;
@@ -225,6 +228,8 @@ function renderHarness({
   readonly search?: string;
   readonly density?: "document" | "presentation";
   readonly onDensityChange?: (next: "document" | "presentation") => void;
+  readonly byPeriodQueryFn?: (input: unknown) => unknown;
+  readonly pageHeading?: boolean;
 } = {}) {
   mockSearchParams = new URLSearchParams(search);
   const densityProps =
@@ -243,12 +248,15 @@ function renderHarness({
     { path: ["reports", "saveDraft"], mutation: true },
     {
       path: ["leadForm", "byPeriod"],
-      queryByInput: () => ({
-        section,
-        readOnly,
-        canRequestReopen: false,
-        ...(recordOmissions === undefined ? {} : { recordOmissions }),
-      }),
+      queryByInput: (input) => {
+        if (byPeriodQueryFn) return byPeriodQueryFn(input);
+        return {
+          section,
+          readOnly,
+          canRequestReopen: false,
+          ...(recordOmissions === undefined ? {} : { recordOmissions }),
+        };
+      },
     },
     { path: ["leadForm", "crossAuthors"], query: [] },
   ]);
@@ -269,6 +277,7 @@ function renderHarness({
 
   render(
     <Wrapper>
+      {pageHeading ? <h1>My Report</h1> : null}
       <LeadSlidesClient
         initialReportId={REPORT_ID}
         foreignContent={undefined}
@@ -382,7 +391,7 @@ describe("LeadSlidesClient inline slide editing", () => {
     await screen.findByTestId("status-slide-deck");
 
     expect(screen.getByRole("note", { name: "Records not shown" })).toHaveTextContent(
-      "Not shown: 1 unfinished risk, still being written.",
+      "The report is incomplete. Still being written: 1 unfinished risk.",
     );
   });
 
@@ -405,5 +414,23 @@ describe("LeadSlidesClient inline slide editing", () => {
     await screen.findByTestId("status-slide-deck");
 
     expect(screen.getByTestId("status-slide-deck")).toHaveAttribute("data-editable", "false");
+  });
+
+  it("shows a slides load failure with retry and open report under one page h1", async () => {
+    const byPeriodQuery = vi.fn(() => Promise.reject(new Error("slides failed")));
+    renderHarness({ byPeriodQueryFn: byPeriodQuery, pageHeading: true });
+
+    expect(
+      await screen.findByRole("heading", { name: "Slides could not load", level: 2 }),
+    ).toBeVisible();
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    expect(screen.queryByText(/no section/i)).toBeNull();
+    expect(screen.getByRole("link", { name: "Open report" })).toHaveAttribute(
+      "href",
+      `/reporter/report/${REPORT_ID}`,
+    );
+    const callsBefore = byPeriodQuery.mock.calls.length;
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    await waitFor(() => expect(byPeriodQuery.mock.calls.length).toBeGreaterThan(callsBefore));
   });
 });

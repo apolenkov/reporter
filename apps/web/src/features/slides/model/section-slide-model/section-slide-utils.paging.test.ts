@@ -230,7 +230,7 @@ describe("section slide utilities — paging, risk stories & transposition", () 
     // The confirmed bug: a persisted red traffic light and red owned stage
     // with NO backing risk must not drive readiness — the visible badge
     // derives green (unbacked severity collapses), so the deck cannot demand
-    // "Explain the red or yellow signal" for a signal it does not show.
+    // "Explain the At risk or Blocked status" for a signal it does not show.
     const slide = buildSectionSlideModel(
       makeSection({
         projects: [

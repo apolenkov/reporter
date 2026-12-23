@@ -1,4 +1,5 @@
 import type { PeriodListItem } from "@weeklyreport/shared";
+import { EmptyState } from "@weeklyreport/ui/components/ui/data/states";
 import type { JSX } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
@@ -41,14 +42,7 @@ function PeriodsActiveContent({
     );
   }
   if (rows.length === 0) {
-    return (
-      <div
-        className="rounded-[var(--radius)] border border-dashed border-[var(--color-border)] p-6 text-center text-sm text-[var(--color-muted-foreground)]"
-        data-testid="periods-active-empty"
-      >
-        {t("active.empty")}
-      </div>
-    );
+    return <EmptyState title={t("active.empty")} data-testid="periods-active-empty" />;
   }
   return <PeriodTable testIdPrefix="active" rows={rows} {...rowActions} />;
 }
@@ -67,16 +61,13 @@ export function PeriodsActiveSection({
   const t = useTranslations("adminPeriod");
   return (
     <section aria-labelledby="periods-active-heading" className="space-y-3">
-      <header className="flex items-baseline justify-between">
+      <header>
         <h3
           id="periods-active-heading"
           className="text-base font-semibold text-[var(--color-foreground)]"
         >
           {t("active.heading")}
         </h3>
-        <span className="text-xs text-[var(--color-muted-foreground)]">
-          {t("active.statesSummary")}
-        </span>
       </header>
 
       <PeriodsActiveContent

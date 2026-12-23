@@ -1,42 +1,13 @@
 "use client";
 
+import { Input, Select } from "@weeklyreport/ui/components/ui/forms/controls";
+import { Field } from "@weeklyreport/ui/components/ui/forms/field";
 import type { JSX } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
 import { type ActivityFormData, toggleLinkedProduct } from "../../model/activity-form";
 import type { AdminGroupView, AdminProductView } from "../../model/admin-types/admin-types";
-
-const FIELD_LABEL_CLASS = "mb-1 block text-sm font-medium text-[var(--color-foreground)]";
-const FIELD_CONTROL_CLASS =
-  "w-full rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-card)] px-3 py-2 text-sm text-[var(--color-foreground)] focus:border-[var(--color-brand-accent)] focus:outline-none focus:ring-2 focus:ring-[var(--color-ring)]";
-const HINT_CLASS = "mt-1.5 text-compact text-[var(--color-muted-foreground)]";
-
-function ActivityNameField({
-  value,
-  onChange,
-}: {
-  readonly value: string;
-  readonly onChange: (value: string) => void;
-}) {
-  const t = useTranslations("adminCore");
-  return (
-    <div>
-      <label htmlFor="activity-name" className={FIELD_LABEL_CLASS}>
-        {t("activities.fieldName")}
-      </label>
-      <input
-        id="activity-name"
-        type="text"
-        name="activityName"
-        autoComplete="off"
-        required
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className={FIELD_CONTROL_CLASS}
-      />
-    </div>
-  );
-}
+import { useMissingValue } from "../entity-dialog/admin-entity-dialog";
 
 // The server rejects a group move while leads are attached, so the picker locks
 // rather than letting the admin submit into a guaranteed error.
@@ -45,28 +16,29 @@ function ReportingGroupField({
   onChange,
   groups,
   lockedByLeads,
+  error,
 }: {
   readonly value: string | null;
   readonly onChange: (value: string) => void;
   readonly groups: readonly AdminGroupView[];
   readonly lockedByLeads: boolean;
+  readonly error: string | undefined;
 }) {
   const t = useTranslations("adminCore");
   return (
-    <div>
-      <label htmlFor="activity-group" className={FIELD_LABEL_CLASS}>
-        {t("activities.fieldGroup")}
-      </label>
-      <select
-        id="activity-group"
+    <Field
+      id="activity-group"
+      label={t("activities.fieldGroup")}
+      required
+      error={error}
+      hint={lockedByLeads ? <p role="note">{t("activities.groupLockedNote")}</p> : undefined}
+    >
+      <Select
         name="groupId"
         autoComplete="off"
-        required
         value={value ?? ""}
         onChange={(e) => onChange(e.target.value)}
         disabled={lockedByLeads}
-        aria-describedby={lockedByLeads ? "activity-group-locked" : undefined}
-        className={`${FIELD_CONTROL_CLASS} disabled:cursor-not-allowed disabled:opacity-60`}
       >
         {value === null && (
           <option value="" disabled>
@@ -80,13 +52,8 @@ function ReportingGroupField({
               : group.name}
           </option>
         ))}
-      </select>
-      {lockedByLeads ? (
-        <p id="activity-group-locked" role="note" className={HINT_CLASS}>
-          {t("activities.groupLockedNote")}
-        </p>
-      ) : null}
-    </div>
+      </Select>
+    </Field>
   );
 }
 
@@ -104,8 +71,12 @@ function LinkedProductsField({
 
   return (
     <fieldset>
-      <legend className={FIELD_LABEL_CLASS}>{t("activities.fieldLinkedProducts")}</legend>
-      <p className={`mb-1 ${HINT_CLASS}`}>{t("activities.linkedProductsHint")}</p>
+      <legend className="text-compact font-semibold text-muted-foreground">
+        {t("activities.fieldLinkedProducts")}
+      </legend>
+      <p className="mb-1 text-compact text-muted-foreground">
+        {t("activities.linkedProductsHint")}
+      </p>
       {products.length === 0 ? (
         <p className="text-compact text-[var(--color-muted-foreground)]">
           {t("activities.noActiveProducts")}
@@ -138,61 +109,62 @@ function LinkedProductsField({
   );
 }
 
-function JiraAccountsField({
-  value,
-  onChange,
-}: {
-  readonly value: string;
-  readonly onChange: (value: string) => void;
-}) {
-  const t = useTranslations("adminCore");
-  return (
-    <div>
-      <label htmlFor="activity-jira" className={FIELD_LABEL_CLASS}>
-        {t("activities.fieldJira")}
-      </label>
-      <input
-        id="activity-jira"
-        type="text"
-        name="jiraAccounts"
-        autoComplete="off"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder={t("activities.jiraPlaceholder")}
-        className={FIELD_CONTROL_CLASS}
-      />
-      <p className={HINT_CLASS}>{t("activities.jiraHint")}</p>
-    </div>
-  );
-}
-
 export function ActivityFormFields({
   form,
   onFormChange,
   groups,
   products,
   groupLockedByLeads,
+  showErrors,
 }: {
   readonly form: ActivityFormData;
   readonly onFormChange: (form: ActivityFormData) => void;
   readonly groups: readonly AdminGroupView[];
   readonly products: readonly AdminProductView[];
   readonly groupLockedByLeads: boolean;
+  readonly showErrors: boolean;
 }): JSX.Element {
+  const t = useTranslations("adminCore");
+  const missing = useMissingValue(showErrors);
   return (
-    <div className="mt-4 space-y-4">
-      <ActivityNameField value={form.name} onChange={(name) => onFormChange({ ...form, name })} />
+    <>
+      <Field
+        id="activity-name"
+        label={t("activities.fieldName")}
+        required
+        error={missing(form.name)}
+      >
+        <Input
+          type="text"
+          name="activityName"
+          autoComplete="off"
+          value={form.name}
+          onChange={(e) => onFormChange({ ...form, name: e.target.value })}
+        />
+      </Field>
       <ReportingGroupField
         value={form.groupId}
         onChange={(groupId) => onFormChange({ ...form, groupId })}
         groups={groups}
         lockedByLeads={groupLockedByLeads}
+        error={missing(form.groupId)}
       />
       <LinkedProductsField form={form} onFormChange={onFormChange} products={products} />
-      <JiraAccountsField
-        value={form.jiraAccounts}
-        onChange={(jiraAccounts) => onFormChange({ ...form, jiraAccounts })}
-      />
-    </div>
+      <Field
+        id="activity-jira"
+        label={t("activities.fieldJira")}
+        markOptional
+        hint={t("activities.jiraHint")}
+      >
+        <Input
+          type="text"
+          name="jiraAccounts"
+          autoComplete="off"
+          value={form.jiraAccounts}
+          onChange={(e) => onFormChange({ ...form, jiraAccounts: e.target.value })}
+          placeholder={t("activities.jiraPlaceholder")}
+        />
+      </Field>
+    </>
   );
 }

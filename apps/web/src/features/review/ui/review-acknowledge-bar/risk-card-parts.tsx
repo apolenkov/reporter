@@ -1,3 +1,4 @@
+import { Button } from "@weeklyreport/ui/components/ui/button";
 import { ArrowDownUp } from "lucide-react";
 import type { JSX } from "react";
 
@@ -7,13 +8,6 @@ import { createTranslatorFor } from "../../../../i18n/translate";
 import { DeleteIcon, EditIcon } from "../../../../shared/ui/icons/action-icons";
 import { LockBadge } from "../../../../shared/ui/report-shell/lock-badge";
 import type { RiskEntry } from "../../../report-sections";
-
-const ACTION_BUTTON_CLASS =
-  "flex min-h-[var(--touch-target-min)] min-w-[var(--touch-target-min)] md:min-h-[34px] md:min-w-[34px] items-center justify-center rounded-full border border-[var(--card-surface-border)] bg-[var(--color-card)] p-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] focus-visible:ring-offset-2";
-const DEFAULT_ACTION_HOVER_CLASS =
-  "text-[var(--color-muted-foreground)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-foreground)]";
-const DESTRUCTIVE_ACTION_HOVER_CLASS =
-  "text-[var(--color-muted-foreground)] transition-colors hover:border-[color-mix(in_srgb,var(--color-destructive)_20%,transparent)] hover:bg-[color-mix(in_srgb,var(--color-destructive)_10%,transparent)] hover:text-[var(--color-destructive)]";
 
 interface ToggleSeverityButtonProps {
   readonly risk: RiskEntry;
@@ -34,9 +28,10 @@ function ToggleSeverityButton({ risk, isBlocked, onToggleSeverity }: ToggleSever
   const locale = useAppLocale();
   const name = riskDisplayName(risk, locale);
   return (
-    <button
+    <Button
       type="button"
-      className={`${ACTION_BUTTON_CLASS} ${DEFAULT_ACTION_HOVER_CLASS}`}
+      variant="outline"
+      size="icon-sm"
       onClick={() => onToggleSeverity(risk)}
       aria-label={
         isBlocked
@@ -45,7 +40,7 @@ function ToggleSeverityButton({ risk, isBlocked, onToggleSeverity }: ToggleSever
       }
     >
       <ArrowDownUp className="h-4 w-4" aria-hidden="true" />
-    </button>
+    </Button>
   );
 }
 
@@ -86,9 +81,10 @@ export function RiskCardActions({
           onToggleSeverity={onToggleSeverity}
         />
       )}
-      <button
+      <Button
         type="button"
-        className={`${ACTION_BUTTON_CLASS} ${DEFAULT_ACTION_HOVER_CLASS}`}
+        variant="outline"
+        size="icon-sm"
         id={
           risk.impact.trim() && risk.mitigation.trim()
             ? undefined
@@ -99,15 +95,16 @@ export function RiskCardActions({
         aria-label={t("review.riskCard.edit", { name: riskDisplayName(risk, locale) })}
       >
         <EditIcon />
-      </button>
-      <button
+      </Button>
+      <Button
         type="button"
-        className={`${ACTION_BUTTON_CLASS} ${DESTRUCTIVE_ACTION_HOVER_CLASS}`}
+        variant="destructive-outline"
+        size="icon-sm"
         onClick={() => onDelete(risk.id)}
         aria-label={t("review.riskCard.delete", { name: riskDisplayName(risk, locale) })}
       >
         <DeleteIcon />
-      </button>
+      </Button>
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import { TRPCClientError, type TRPCClientRuntime } from "@trpc/client";
 import { observable } from "@trpc/server/observable";
+import { ADMIN_RECORD_CHANGED_MESSAGE } from "@weeklyreport/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { beginSessionTransition } from "../auth/session-transition";
@@ -8,6 +9,7 @@ import {
   createAuthRedirectLink,
   createSessionTransitionLink,
   isConflictError,
+  isRecordChangedError,
 } from "./trpc";
 
 // ---------------------------------------------------------------------------
@@ -70,13 +72,15 @@ describe("createAuthRedirectHandler — 401 interceptor logic", () => {
     const handled = createAuthRedirectHandler()(makeUnauthorizedError());
     expect(handled).toBe(true);
     expect(assignSpy).toHaveBeenCalledTimes(1);
-    expect(assignSpy).toHaveBeenCalledWith("/?next=%2Freporter%2Freport");
+    expect(assignSpy).toHaveBeenCalledWith("/?next=%2Freporter%2Freport&reason=session-ended");
   });
 
   it("preserves query string in the next= parameter", () => {
     stubLocation("/reporter/report", "?mode=slides");
     createAuthRedirectHandler()(makeUnauthorizedError());
-    expect(assignSpy).toHaveBeenCalledWith("/?next=%2Freporter%2Freport%3Fmode%3Dslides");
+    expect(assignSpy).toHaveBeenCalledWith(
+      "/?next=%2Freporter%2Freport%3Fmode%3Dslides&reason=session-ended",
+    );
   });
 
   it("does not redirect when already on / (login page)", () => {
@@ -168,7 +172,7 @@ describe("createAuthRedirectLink — observable seam", () => {
     );
 
     expect(assignSpy).toHaveBeenCalledTimes(1);
-    expect(assignSpy).toHaveBeenCalledWith("/?next=%2Freporter%2Freport");
+    expect(assignSpy).toHaveBeenCalledWith("/?next=%2Freporter%2Freport&reason=session-ended");
     expect(spies.error).not.toHaveBeenCalled();
     expect(spies.complete).not.toHaveBeenCalled();
   });
@@ -289,5 +293,13 @@ describe("isConflictError", () => {
     expect(isConflictError(new Error("conflict"))).toBe(false);
     expect(isConflictError(null)).toBe(false);
     expect(isConflictError({ data: { code: "CONFLICT" } })).toBe(false);
+  });
+});
+
+describe("isRecordChangedError", () => {
+  it("matches only the stable server message", () => {
+    expect(isRecordChangedError(new Error(ADMIN_RECORD_CHANGED_MESSAGE))).toBe(true);
+    expect(isRecordChangedError(new Error("other conflict"))).toBe(false);
+    expect(isRecordChangedError(null)).toBe(false);
   });
 });

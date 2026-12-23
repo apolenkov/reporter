@@ -137,6 +137,8 @@ vi.mock("../../slides", () => ({
 }));
 
 vi.mock("../../report-pages", async () => ({
+  findReportPublication: (await import("../../report-pages/ui/report-summary/report-publication"))
+    .findReportPublication,
   WeeklyReportPage: (
     await import("../../report-pages/ui/weekly/weekly-report-page/weekly-report-page")
   ).WeeklyReportPage,
@@ -180,6 +182,32 @@ const AUTHORITY_CASES = [
 
 const MODES = ["form", "slides"] as const;
 
+const FORM_PHRASES = {
+  open: ["Live", "Live · 6 of 8 submitted. Data may still change"],
+  reopened: ["Reopened", "Reopened · 6 of 8 submitted. Data may still change"],
+  published: ["Published", "Published · 6 of 8 submitted"],
+} as const;
+
+function expectFormAuthority(periodStatus: (typeof AUTHORITY_CASES)[number]["periodStatus"]) {
+  const [label, phrase] = FORM_PHRASES[periodStatus];
+  const badges = screen.getAllByText(label);
+  expect(badges).toHaveLength(1);
+  const badge = badges[0]?.parentElement;
+  if (!(badge instanceof HTMLElement)) throw new TypeError("expected status badge");
+  expect(badge).toBeVisible();
+  expect(badge).toHaveTextContent(phrase);
+  expect(screen.queryByText("Working report — includes drafts")).not.toBeInTheDocument();
+  expect(screen.queryByText("Draft")).not.toBeInTheDocument();
+}
+
+function expectSlidesAuthority(stateLabel: string, working: boolean) {
+  expect(screen.getByText(stateLabel)).toBeVisible();
+  const banner = screen.queryByText("Working report — includes drafts");
+  expect(banner ? banner.textContent : null).toBe(
+    working ? "Working report — includes drafts" : null,
+  );
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
   queryState.archived = false;
@@ -192,26 +220,16 @@ describe.each(AUTHORITY_CASES)(
       queryState.periodStatus = periodStatus;
       render(<ViewerReportShell reportId="report-001" mode={mode} />);
 
-      expect(screen.getByRole("heading", { name: "Status Report" })).toBeVisible();
-      if (mode === "form" && periodStatus === "published") {
-        expect(screen.getByText("Published · 6/8 Submitted")).toBeVisible();
-        expect(screen.queryByText("Published")).not.toBeInTheDocument();
-      } else {
-        expect(screen.getByText(stateLabel)).toBeVisible();
-      }
-      const banner = screen.queryByText("Working report — includes drafts");
-      expect(banner ? banner.textContent : null).toBe(
-        working ? "Working report — includes drafts" : null,
-      );
+      expect(screen.getByRole("heading", { name: "Summary report" })).toBeVisible();
+      if (mode === "form") expectFormAuthority(periodStatus);
+      else expectSlidesAuthority(stateLabel, working);
       expect(
         screen.queryByRole("button", {
           name: /edit|submit|publish|reopen|move.*archive/i,
         }),
       ).not.toBeInTheDocument();
       expect(screen.queryByRole("link", { name: "Edit" })).not.toBeInTheDocument();
-      if (mode === "slides") {
-        expect(screen.getByText("Slides deck")).toBeVisible();
-      }
+      if (mode === "slides") expect(screen.getByText("Slides deck")).toBeVisible();
     });
   },
 );
@@ -221,6 +239,9 @@ it("keeps the archived document lifecycle and submission ratio without another s
   queryState.archived = true;
   render(<ViewerReportShell reportId="report-001" mode="form" />);
 
-  expect(screen.getByText("Archived · 6/8 Submitted")).toBeVisible();
+  const badge = screen.getByText("Archived").parentElement;
+  if (!(badge instanceof HTMLElement)) throw new TypeError("expected status badge");
+  expect(badge).toBeVisible();
+  expect(badge).toHaveTextContent("Archived · 6 of 8 submitted");
   expect(screen.queryByText("Published")).not.toBeInTheDocument();
 });

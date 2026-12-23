@@ -9,7 +9,6 @@ export function overviewMoveReason(
 ): string | undefined {
   const t = createTranslatorFor(locale, "leadBoard");
   if (item.editTarget?.focusNextStep) return t("move.nextStepStays");
-  if (item.nextStepText?.trim()) return t("move.nextStepPlanned");
   if (occupied)
     return item.source === "next" ? t("move.thisWeekHasItem") : t("move.nextWeekHasItem");
   if (!item.stableId) return t("move.notSaved");

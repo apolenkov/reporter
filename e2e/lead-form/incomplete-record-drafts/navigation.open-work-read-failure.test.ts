@@ -53,7 +53,7 @@ registerE2eHooks();
 const OPEN_WORK_ROUTE = "**/trpc/*leadForm.openWork*";
 const RETRY_OPEN_WORK = "Retry open work";
 const GUIDED_NAV = { role: "navigation", name: "Weekly report steps" } as const;
-const CARRY_STEP = { role: "region", name: "Carry from last week" } as const;
+const CARRY_STEP = { role: "region", name: "Review last week" } as const;
 const OPEN_WORK_REGION = { role: "region", name: "Open work from earlier periods" } as const;
 
 async function assertActiveStep(
@@ -62,7 +62,7 @@ async function assertActiveStep(
 ): Promise<void> {
   if (step === 1) assert.equal(scopeCount(data, "region", "Status overview"), 0);
   const nav = scopeSnapshot(data, GUIDED_NAV.role, GUIDED_NAV.name);
-  const name = step === 1 ? /^1\. Carry from last week/u : /^2\. Write & plan/u;
+  const name = step === 1 ? /^1\. Review last week/u : /^2\. Write & plan/u;
   assert.equal(await getAttr(oneRef(nav, "button", name), "aria-current"), "step");
 }
 
@@ -182,17 +182,20 @@ void test("empty report states explain why authoring is unavailable", async () =
   await loginAsLead();
   await command(["network", "requests"]);
   await open(`/reporter/report/${LEAD_FORM_FIXTURE.futureReportId}?mode=slides`);
-  await waitText("Report form unavailable");
-  assert.equal(await roleText("heading", "Report form unavailable"), "Report form unavailable");
-  assert.ok(
-    (await snapshot()).snapshot.includes(
-      "This reporting period does not have an editable section for your account.",
-    ),
+  await waitText("Report section unavailable");
+  assert.equal(
+    await roleText("heading", "Report section unavailable"),
+    "Report section unavailable",
   );
-  assert.equal(await getAttr(await roleRef("link", "View report history →"), "href"), "/reports");
+  assert.ok(
+    (await snapshot()).snapshot.includes("You have no section this week. Ask an Admin to add one."),
+  );
+  assert.equal(await getAttr(await roleRef("link", "Report history"), "href"), "/reports");
   assert.equal(
     namedRefs(await snapshot(), "button", (name) =>
-      /^(?:Save draft now|Retry saving draft|Submit(?: report)?$|Add item to |\+ Add )/.test(name),
+      /^(?:Save draft now|Retry saving draft|Submit(?: report| · \d+ to fix)?$|Add item to |\+ Add )/.test(
+        name,
+      ),
     ).length,
     0,
   );
@@ -243,10 +246,10 @@ void test("Slides details disclose without writing and canonical edit stays expl
   await checkRowDisclosure(await rowName(LEAD_FORM_FIXTURE.currentText));
   await checkRowDisclosure(await rowName(LEAD_FORM_FIXTURE.nextText));
   const risk = namedRefs(await snapshot(), "button", (name) =>
-    /^Expand full details for (?:At risk|Blocked):/.test(name),
+    /^.+: expand full details for (?:At risk|Blocked)$/u.test(name),
   ).at(0);
   const decision = namedRefs(await snapshot(), "button", (name) =>
-    name.startsWith("Expand full details for Decision:"),
+    /^.+: expand full details for Decision$/u.test(name),
   ).at(0);
   assert.ok(risk);
   assert.ok(decision);

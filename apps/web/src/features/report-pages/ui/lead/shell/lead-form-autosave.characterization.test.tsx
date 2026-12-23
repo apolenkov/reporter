@@ -2,7 +2,7 @@
 // suite when it shares the same timer lifecycle.
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReportSectionReadModel } from "@weeklyreport/shared";
 import type { ReactNode } from "react";
@@ -383,12 +383,14 @@ describe("lead-form draft: autosave cadence", () => {
       return Promise.resolve();
     });
 
-    await vi.waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith(
-        "This section was changed elsewhere. Reloaded the latest version — re-apply your changes and save again.",
-      ),
+    // The replaced text moves from the record to the list of unsaved edits,
+    // and the list is the only notice.
+    const unsaved = await vi.waitFor(() =>
+      screen.getByRole("region", { name: "1 edit is not in the report" }),
     );
+    expect(within(unsaved).getByText("Local B")).toBeInTheDocument();
+    expect(screen.getAllByText("Local B")).toHaveLength(1);
     expect(screen.getByText("External C")).toBeInTheDocument();
-    expect(screen.queryByText("Local B")).toBeNull();
+    expect(toast.error).not.toHaveBeenCalled();
   }, 15_000);
 });

@@ -114,11 +114,11 @@ describe("buildSlideGridModel — status marks and columns", () => {
     ]);
 
     expect(rows.map(({ row }) => [row.text, row.tone, row.hoverLabel])).toEqual([
-      ["planned", "neutral", "Planned"],
+      ["planned", "planned", "Planned"],
       ["in_progress", "neutral", "In progress"],
       ["paused", "paused", "Paused"],
       ["postponed", "postponed", "Postponed"],
-      ["done", "completed", "Completed"],
+      ["done", "completed", "Done"],
     ]);
   });
 

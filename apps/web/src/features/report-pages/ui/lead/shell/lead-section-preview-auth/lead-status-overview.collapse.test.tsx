@@ -19,11 +19,11 @@ it("keeps a changed record draft when its Product is collapsed and expanded", as
   );
   const row = await itemPreview("Current work");
   await user.click(within(row).getByRole("button", { name: /^Edit details:/ }));
-  await user.type(screen.getByRole("textbox", { name: "Record text" }), " retained");
+  await user.type(screen.getByRole("textbox", { name: "Item text" }), " retained");
   await user.click(screen.getByRole("button", { name: "Collapse Payments" }));
   expect(row).not.toBeVisible();
-  expect(screen.queryByRole("dialog", { name: "Record" })).toBeNull();
+  expect(screen.queryByRole("dialog", { name: "Item" })).toBeNull();
   await user.click(screen.getByRole("button", { name: "Expand Payments" }));
-  expect(screen.getByRole("textbox", { name: "Record text" })).toHaveValue("Current work retained");
+  expect(screen.getByRole("textbox", { name: "Item text" })).toHaveValue("Current work retained");
   expect(save).not.toHaveBeenCalled();
 });

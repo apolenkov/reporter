@@ -5,6 +5,7 @@ import type { JSX } from "react";
 
 import { useTranslations } from "../../../i18n/provider";
 import { NavIcon } from "./nav-icon";
+import { NavLinkMarkBadge } from "./nav-links/nav-link-mark";
 import type { ActiveNavLink } from "./nav-links/nav-links";
 
 // The strip needs about 53rem beside the identity and the actions; below xl the
@@ -31,6 +32,7 @@ export function DesktopNav({ links }: { readonly links: readonly ActiveNavLink[]
         >
           <NavIcon href={link.href} />
           {t(link.labelKey)}
+          {link.mark ? <NavLinkMarkBadge mark={link.mark} /> : null}
         </Link>
       ))}
     </nav>

@@ -26,7 +26,7 @@ describe("ProductAccordion prioritized items", () => {
   it("renders duplicate-rank prioritized items without a React key warning", () => {
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
 
-    render(
+    const { container } = render(
       <ProductAccordion
         defaultOpen
         report={makeReport({
@@ -39,9 +39,10 @@ describe("ProductAccordion prioritized items", () => {
       />,
     );
 
-    expect(screen.getByText("First priority")).toBeInTheDocument();
-    expect(screen.getByText("Second priority")).toBeInTheDocument();
-    expect(screen.getByText("Third priority")).toBeInTheDocument();
+    const texts = itemRows(container).map((row) => row.textContent);
+    expect(texts[0]).toContain("First priority");
+    expect(texts[1]).toContain("Second priority");
+    expect(texts[2]).toContain("Third priority");
 
     const sameKeyWarning = errorSpy.mock.calls.find((call) =>
       call.some((arg) => String(arg).includes("same key")),
@@ -84,8 +85,8 @@ describe("ProductAccordion prioritized items", () => {
       />,
     );
 
-    expect(screen.getByTitle("Priority 1")).toHaveTextContent("1");
-    expect(screen.queryByTitle("Priority 2")).not.toBeInTheDocument();
+    expect(screen.getByText("Priority 1")).toHaveTextContent("1");
+    expect(screen.queryByText("Priority 2")).not.toBeInTheDocument();
   });
 
   it("renders a rank mark per priority (several priorities scale)", () => {
@@ -100,8 +101,8 @@ describe("ProductAccordion prioritized items", () => {
         })}
       />,
     );
-    expect(screen.getByTitle("Priority 1")).toHaveTextContent("1");
-    expect(screen.getByTitle("Priority 2")).toHaveTextContent("2");
+    expect(screen.getByText("Priority 1")).toHaveTextContent("1");
+    expect(screen.getByText("Priority 2")).toHaveTextContent("2");
   });
 
   it("pluralizes the Current Week count: '1 item' at one, 'N items' otherwise", () => {
@@ -248,8 +249,11 @@ describe("ProductAccordion — item status badge", () => {
       />,
     );
     const badge = screen.getByText("At risk");
+    expect(badge).toHaveClass("bg-[var(--status-badge-bg)]");
+    expect(badge.getAttribute("style") ?? "").toContain(
+      "--status-badge-bg: var(--color-status-at-risk-bg)",
+    );
     expect(badge).toHaveStyle({
-      background: "var(--color-status-at-risk-bg)",
       color: "var(--color-status-at-risk-fg)",
     });
     const row = itemRows(container).find((r) => r.textContent.includes("Risky one"));
@@ -306,7 +310,7 @@ describe("ProductAccordion — item status badge", () => {
 });
 
 describe("ProductAccordion — header status tone", () => {
-  it("uses the readable on-track text token for the label and dot", () => {
+  it("uses the readable on-track text token and shows a status icon", () => {
     render(
       <ProductAccordion
         defaultOpen
@@ -322,9 +326,9 @@ describe("ProductAccordion — header status tone", () => {
     expect(statusLabel).toHaveStyle({
       color: "var(--color-chip-on-track-text)",
     });
-    expect(statusLabel.querySelector("span")).toHaveStyle({
-      background: "var(--color-chip-on-track-text)",
-    });
+    const icon = statusLabel.querySelector('[data-status-icon="true"]');
+    expect(icon).not.toBeNull();
+    expect(icon?.querySelector("svg")).not.toBeNull();
   });
 });
 
@@ -350,7 +354,7 @@ describe("ProductAccordion — owner initials on every row", () => {
 
 describe("ProductAccordion — structured risk row", () => {
   it("renders problem, Impact and Mitigation as separate fields", () => {
-    render(
+    const { container } = render(
       <ProductAccordion
         defaultOpen
         report={makeReport({
@@ -367,7 +371,8 @@ describe("ProductAccordion — structured risk row", () => {
         })}
       />,
     );
-    expect(screen.getByText("Cluster capacity not allocated")).toBeInTheDocument();
+    const riskRow = container.querySelector('[data-accordion-row="risk"]');
+    expect(riskRow).toHaveTextContent("Cluster capacity not allocated");
     expect(screen.getByText("Impact")).toBeInTheDocument();
     expect(screen.getByText("Release slips a week")).toBeInTheDocument();
     expect(screen.getByText("Mitigation")).toBeInTheDocument();
@@ -382,7 +387,7 @@ describe("ProductAccordion — ChevronDown SVG aria-hidden", () => {
   it("ChevronDown svg has aria-hidden=true when accordion has content", () => {
     const { container } = render(<ProductAccordion report={reportWithContent} />);
     const button = container.querySelector("button");
-    const svg = button?.querySelector("svg");
+    const svg = button?.querySelector("svg[data-print-hide='true']");
     expect(svg).not.toBeNull();
     expect(svg).toHaveAttribute("aria-hidden", "true");
     expect(svg).toHaveClass("motion-reduce:transition-none");
@@ -394,7 +399,7 @@ describe("ProductAccordion — ChevronDown rotation transform", () => {
     const { container } = render(
       <ProductAccordion report={reportWithContent} defaultOpen={false} />,
     );
-    const svg = container.querySelector("button")?.querySelector("svg");
+    const svg = container.querySelector("button")?.querySelector("svg[data-print-hide='true']");
     expect(svg).not.toBeNull();
     expect((svg as SVGElement).style.transform).toBe("rotate(-90deg)");
   });
@@ -403,7 +408,7 @@ describe("ProductAccordion — ChevronDown rotation transform", () => {
     const { container } = render(
       <ProductAccordion report={reportWithContent} defaultOpen={true} />,
     );
-    const svg = container.querySelector("button")?.querySelector("svg");
+    const svg = container.querySelector("button")?.querySelector("svg[data-print-hide='true']");
     expect(svg).not.toBeNull();
     expect((svg as SVGElement).style.transform).toBe("rotate(0deg)");
   });
@@ -414,9 +419,8 @@ describe("ProductAccordion — expand/collapse grid", () => {
     const { container } = render(
       <ProductAccordion report={reportWithContent} defaultOpen={true} />,
     );
-    const gridDiv = container.querySelector<HTMLElement>("[style*='grid-template-rows']");
-    expect(gridDiv).not.toBeNull();
-    expect(gridDiv?.style.gridTemplateRows).toBe("1fr");
+    const gridDiv = container.querySelector<HTMLElement>('[data-print-expand="true"]');
+    expect(gridDiv).toHaveClass("grid-rows-[1fr]");
     expect(gridDiv).toHaveClass("motion-reduce:transition-none");
   });
 
@@ -424,13 +428,22 @@ describe("ProductAccordion — expand/collapse grid", () => {
     const { container } = render(
       <ProductAccordion report={reportWithContent} defaultOpen={false} />,
     );
-    const gridDiv = container.querySelector<HTMLElement>("[style*='grid-template-rows']");
-    expect(gridDiv).not.toBeNull();
-    expect(gridDiv?.style.gridTemplateRows).toBe("0fr");
+    const gridDiv = container.querySelector<HTMLElement>('[data-print-expand="true"]');
+    expect(gridDiv).toHaveClass("grid-rows-[0fr]");
   });
 });
 
 describe("ProductAccordion — accessible disclosure", () => {
+  it("renders the product section as an h3 with the disclosure button inside", () => {
+    render(<ProductAccordion report={reportWithContent} />);
+
+    const toggle = screen.getByRole("button", { name: /Product Alpha/ });
+    expect(toggle.closest("h3")).not.toBeNull();
+    expect(screen.getByRole("heading", { level: 3, name: /Product Alpha/ })).toContainElement(
+      toggle,
+    );
+  });
+
   it("links the content toggle to a labelled region and makes collapsed content inert", () => {
     render(<ProductAccordion report={reportWithContent} />);
 
@@ -470,5 +483,25 @@ describe("ProductAccordion — accessible disclosure", () => {
   it("disables the card-surface transition when reduced motion is requested", () => {
     const { container } = render(<ProductAccordion report={reportWithContent} />);
     expect(container.firstElementChild).toHaveClass("motion-reduce:transition-none");
+  });
+});
+
+describe("ProductAccordion — browser print", () => {
+  it("marks the panel to print expanded and skips empty cards", () => {
+    const { container } = render(
+      <ProductAccordion report={reportWithContent} defaultOpen={false} />,
+    );
+    const panel = container.querySelector('[data-print-expand="true"]');
+    expect(panel).not.toBeNull();
+    expect(panel).toHaveClass("grid-rows-[0fr]");
+    expect(screen.getByRole("button", { name: /Product Alpha/ })).toHaveAttribute(
+      "data-print-content",
+      "true",
+    );
+    expect(container.querySelector('[data-status-icon="true"]')).not.toBeNull();
+    expect(container.querySelector('[data-print-empty="true"]')).toBeNull();
+
+    const { container: emptyContainer } = render(<ProductAccordion report={makeReport()} />);
+    expect(emptyContainer.firstElementChild).toHaveAttribute("data-print-empty", "true");
   });
 });

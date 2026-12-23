@@ -29,9 +29,14 @@ describe("AuthErrorPage — query parameters", () => {
     expect(screen.queryByText("An authentication error occurred.")).not.toBeInTheDocument();
   });
 
-  it("uses the login page surface and wordmark (R78)", async () => {
+  it("keeps the fallback for a reason named like a built-in property", async () => {
+    await renderPage("constructor");
+    expect(screen.getByText(/contact your administrator/i)).toBeInTheDocument();
+  });
+
+  it("uses the login page surface and leads back to sign-in (R78)", async () => {
     await renderPage();
-    expect(screen.getByText("Weekly Report")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Return to Login" })).toHaveAttribute("href", "/");
     expect(screen.getByRole("main")).toHaveClass("bg-[var(--color-card)]");
   });
 
@@ -43,6 +48,9 @@ describe("AuthErrorPage — query parameters", () => {
     );
     expect(screen.getByRole("heading", { name: "Ошибка входа" })).toBeInTheDocument();
     expect(screen.getByText("Срок действия сессии истёк. Войдите снова.")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Вернуться ко входу" })).toHaveAttribute("href", "/");
+    expect(screen.getByRole("link", { name: "Вернуться ко\u00A0входу" })).toHaveAttribute(
+      "href",
+      "/",
+    );
   });
 });

@@ -1,5 +1,8 @@
 "use client";
 
+import { Button } from "@weeklyreport/ui/components/ui/button";
+import { Textarea } from "@weeklyreport/ui/components/ui/forms/controls";
+import { Field } from "@weeklyreport/ui/components/ui/forms/field";
 import { type JSX, type RefObject, useEffect, useId, useRef, useState } from "react";
 
 import { type AppTranslator, useAppLocale, useTranslations } from "../../../../../../i18n/provider";
@@ -17,10 +20,7 @@ import {
 } from "./overview-plan-command";
 
 const MAX_OUTCOME_TEXT = 500;
-export const BUTTON =
-  "min-h-[var(--touch-target-min)] rounded-[var(--radius-sm)] px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] disabled:opacity-50";
-const FIELD =
-  "w-full min-h-24 resize-y rounded-[var(--radius-sm)] border border-[var(--color-border-strong)] bg-[var(--color-card)] p-3 text-sm text-[var(--color-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]";
+const BUTTON = "min-h-[var(--touch-target-min)] rounded-[var(--radius-sm)] px-3 text-sm";
 export const CHOICES = [
   { value: "done" },
   { value: "continue" },
@@ -127,32 +127,22 @@ function OutcomeFields({ state, onChange }: Pick<ComposerProps, "state" | "onCha
   const label = outcomeLabel(fields.outcome, t);
   return (
     <div className="space-y-3">
-      <div>
-        <label htmlFor={`${id}-text`} className="mb-1 block text-sm font-semibold">
-          {label}
-        </label>
-        <textarea
+      <Field id={`${id}-text`} label={label}>
+        <Textarea
           ref={input}
-          id={`${id}-text`}
-          className={FIELD}
           value={fields[field]}
           maxLength={MAX_OUTCOME_TEXT}
           onChange={(event) => onChange({ [field]: event.target.value })}
         />
-      </div>
+      </Field>
       {fields.outcome === "continue" ? (
-        <div>
-          <label htmlFor={`${id}-next`} className="mb-1 block text-sm font-semibold">
-            {t("overview.plan.nextStepOptional")}
-          </label>
-          <textarea
-            id={`${id}-next`}
-            className={FIELD}
+        <Field id={`${id}-next`} label={t("overview.plan.nextStepOptional")}>
+          <Textarea
             value={fields.nextStepText}
             maxLength={MAX_OUTCOME_TEXT}
             onChange={(event) => onChange({ nextStepText: event.target.value })}
           />
-        </div>
+        </Field>
       ) : null}
       {fields.outcome === "plan_next" ? (
         <p className="text-compact text-[var(--color-muted-foreground)]">
@@ -189,7 +179,8 @@ export function OutcomeChoices({
         className="flex flex-wrap gap-2"
       >
         {choices.map((choice, index) => (
-          <button
+          <Button
+            variant="bare"
             key={choice.value}
             ref={index === 0 ? firstChoice : undefined}
             type="button"
@@ -198,7 +189,7 @@ export function OutcomeChoices({
             onClick={() => onChoose(choice.value)}
           >
             {choiceLabel(choice.value)}
-          </button>
+          </Button>
         ))}
       </div>
       <OutcomeFields state={state} onChange={onChange} />

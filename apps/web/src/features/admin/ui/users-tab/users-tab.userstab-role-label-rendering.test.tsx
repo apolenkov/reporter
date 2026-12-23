@@ -8,6 +8,19 @@ import { createMockTRPC } from "../../../../test-utils/mock-trpc";
 import type { AdminGroupView, AdminUserView } from "../../model/admin-types/admin-types";
 import { UsersTab } from "../use-products-tab-state/users-tab";
 
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/",
+  useRouter: () => ({
+    back: () => undefined,
+    forward: () => undefined,
+    refresh: () => undefined,
+    replace: () => undefined,
+    push: () => undefined,
+    prefetch: () => undefined,
+  }),
+  useSearchParams: () => new URLSearchParams(),
+}));
+
 // Mutation behavior is asserted through callbacks and UI state; toast output is
 // stubbed so those assertions stay focused on the Users flow.
 vi.mock("sonner", () => ({
@@ -75,10 +88,10 @@ function renderTab(users: AdminUserView[] = [USER], groups: AdminGroupView[] = [
 
 describe("UsersTab — role label rendering", () => {
   const ROLE_BADGE_TOKENS = [
-    ["lead", "Reporter", "var(--color-chip-on-track-bg)", "var(--color-chip-on-track-text)"],
-    ["head", "Head", "var(--color-chip-at-risk-bg)", "var(--color-chip-at-risk-text)"],
-    ["admin", "Admin", "var(--color-chip-blocked-bg)", "var(--color-chip-blocked-text)"],
-    ["viewer", "Viewer", "var(--color-muted)", "var(--color-muted-foreground)"],
+    ["lead", "Reporter"],
+    ["head", "Head"],
+    ["admin", "Admin"],
+    ["viewer", "Viewer"],
   ] as const;
 
   it("pluralizes the user count badge", () => {
@@ -111,7 +124,7 @@ describe("UsersTab — role label rendering", () => {
     expect(badge.textContent).toBe("Head");
   });
 
-  it("uses the non-status identity token family for every role badge", () => {
+  it("uses neutral muted tokens for every role badge", () => {
     const users = ROLE_BADGE_TOKENS.map(([role]) => ({
       ...USER,
       id: `user-${role}`,
@@ -120,14 +133,15 @@ describe("UsersTab — role label rendering", () => {
     }));
     renderTab(users);
 
-    for (const [role, label, backgroundColor, color] of ROLE_BADGE_TOKENS) {
+    for (const [role, label] of ROLE_BADGE_TOKENS) {
       const row = screen.getByText(`${role}@example.com`).closest("tr");
       expect(row).not.toBeNull();
       const badge = within(row as HTMLElement).getByText(label);
 
-      expect(badge.style.backgroundColor).toBe(backgroundColor);
-      expect(badge.style.color).toBe(color);
-      expect(badge.getAttribute("style")).not.toContain("var(--color-status-");
+      expect(badge).toHaveClass("bg-[var(--color-muted)]", "text-[var(--color-muted-foreground)]");
+      expect(badge.getAttribute("style")).toBeNull();
+      expect(badge.className).not.toContain("color-status-");
+      expect(badge.className).not.toContain("color-chip-");
     }
   });
 

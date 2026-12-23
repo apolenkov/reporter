@@ -130,6 +130,7 @@ export function makeHistoryEntry(
     reportId,
     periodStart: new Date(periodStart),
     periodEnd: new Date(periodStart),
+    deadline: null,
     reportStatus: "draft",
     sectionStatus: "draft",
     submittedAt: null,

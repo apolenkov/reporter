@@ -345,8 +345,8 @@ export async function addMarker(text: string): Promise<void> {
   await waitScope(form);
   await command(["click", await scopedRef(form, "button", "Save")]);
   await waitClosed(form);
-  await waitButton(`Edit text: ${text}, This week`);
-  await findRole("button", `Edit text: ${text}, This week`, "text");
+  await waitButton(`${text}: Edit text, This week`);
+  await findRole("button", `${text}: Edit text, This week`, "text");
   await saveDraft();
 }
 
@@ -374,7 +374,7 @@ export async function openFillConfirmation(): Promise<{
   assert.equal(scopeCount(data, "alertdialog", name), 1);
   assert.match(
     scopeSnapshot(data, "alertdialog", name).snapshot,
-    /Priorities will NOT be filled\./u,
+    /Items for this week, risks and decisions will be replaced\. Priorities are not carried over\./u,
   );
   return { role: "alertdialog", name };
 }
@@ -438,7 +438,7 @@ export async function focusMissingCurrent(): Promise<void> {
   assert(link);
   assert.equal(
     await getText(link),
-    "Project Каталог товаров needs at least one Current Week item.",
+    "Product Каталог товаров needs at least one Current Week item.",
   );
   await command(["click", link]);
   const entryName = "Add what happened — Каталог товаров, This week";

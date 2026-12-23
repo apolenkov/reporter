@@ -14,6 +14,21 @@ import { describe, expect, it, vi } from "vitest";
 import { PauseReasonDialog } from "./pause-reason-dialog";
 
 describe("PauseReasonDialog", () => {
+  it("keeps the dialog viewport-bounded with actions in a sticky footer", () => {
+    render(
+      <PauseReasonDialog
+        open
+        preview="Implement CI pipeline"
+        onConfirm={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+
+    const dialog = screen.getByRole("dialog");
+    expect(dialog).toHaveClass("max-h-[calc(100dvh-2rem)]", "overflow-y-auto");
+    expect(screen.getByRole("button", { name: "Pause" }).parentElement).toHaveClass("sticky");
+  });
+
   it("keeps Pause disabled until a non-blank reason is entered", async () => {
     const onConfirm = vi.fn();
     const user = userEvent.setup();

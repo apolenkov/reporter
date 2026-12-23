@@ -25,7 +25,14 @@ describe("dashboard submissions KPI", () => {
       weeklyReport: queueReport(groupSections, "open", 10),
     });
 
-    expect([kpi.submitted, kpi.total, kpi.pendingCount]).toEqual([3, 10, 7]);
+    expect([
+      kpi.submitted,
+      kpi.total,
+      kpi.pendingCount,
+      kpi.groupSubmitted,
+      kpi.groupTotal,
+      kpi.groupPendingCount,
+    ]).toEqual([3, 10, 7, 3, 8, 5]);
   });
 });
 
@@ -199,7 +206,7 @@ describe("dashboard lead queue", () => {
       priorityCount: 1,
       activityCount: 0,
     });
-    expect(contentSummary(lead)).toBe("1 record · Products: No signal");
+    expect(contentSummary(lead)).toBe("1 record");
   });
 
   it("keeps a co-author's blocker of a shared product off the other lead's row", () => {
@@ -417,7 +424,7 @@ describe("dashboard lead queue", () => {
     });
   });
 
-  it("renders weekly section rows before review and activity resolve", () => {
+  it("renders weekly section rows before review and activity resolve, hiding group progress", () => {
     const row = queueReviewRow(queueLeadId(1), "Wendy Weekly");
     const mapped = mapReviewDashboardData({
       weeklyReport: queueReport([queueSection(row.leadId, row.leadName, "submitted")]),
@@ -429,6 +436,109 @@ describe("dashboard lead queue", () => {
       id: row.leadId,
       name: "Wendy W.",
       status: "submitted",
+      signal: "no-signal",
+      requestsReopen: false,
+      deadlinePassed: false,
     });
+    expect(mapped.groupProgress).toBeNull();
+  });
+
+  it("reports group progress once review and activity data have arrived", () => {
+    const row = queueReviewRow(queueLeadId(1), "Wendy Weekly");
+    const mapped = mapReviewDashboardData({
+      review: [],
+      weeklyReport: queueReport([queueSection(row.leadId, row.leadName, "submitted")]),
+      activity: queueActivity([]),
+      now: QUEUE_NOW,
+    });
+
+    expect(mapped.groupProgress).toEqual({ submitted: 1, total: 1 });
+  });
+
+  it("marks a reporter with a pending reopen request and leaves others unmarked", () => {
+    const reopened = queueReviewRow(queueLeadId(1), "Rita Reopen");
+    const calm = queueReviewRow(queueLeadId(2), "Calm Lead");
+    const mapped = mapReviewDashboardData({
+      review: [reopened, calm],
+      weeklyReport: queueReport([
+        queueSection(reopened.leadId, reopened.leadName, "submitted"),
+        queueSection(calm.leadId, calm.leadName, "draft"),
+      ]),
+      pendingReopenLeadIds: new Set([reopened.leadId]),
+      now: QUEUE_NOW,
+    });
+
+    expect(
+      mapped.leads.map(({ name, requestsReopen }) => ({
+        name,
+        requestsReopen,
+      })),
+    ).toEqual([
+      { name: "Calm L.", requestsReopen: false },
+      { name: "Rita R.", requestsReopen: true },
+    ]);
+  });
+
+  it("marks the deadline as passed only for unsubmitted rows after the deadline", () => {
+    const before = new Date("2026-07-17T14:59:00.000Z");
+    const after = new Date("2026-07-17T15:01:00.000Z");
+    const draft = queueReviewRow(queueLeadId(1), "Dana Draft");
+    const submitted = queueReviewRow(queueLeadId(2), "Sam Submitted");
+    const weeklyReport = queueReport([
+      queueSection(draft.leadId, draft.leadName, "draft"),
+      queueSection(submitted.leadId, submitted.leadName, "submitted"),
+    ]);
+    const mappedAt = (now: Date) =>
+      mapReviewDashboardData({
+        review: [draft, submitted],
+        weeklyReport,
+        now,
+      }).leads.map(({ name, deadlinePassed }) => ({ name, deadlinePassed }));
+
+    expect(mappedAt(before)).toEqual([
+      { name: "Dana D.", deadlinePassed: false },
+      { name: "Sam S.", deadlinePassed: false },
+    ]);
+    expect(mappedAt(after)).toEqual([
+      { name: "Dana D.", deadlinePassed: true },
+      { name: "Sam S.", deadlinePassed: false },
+    ]);
+  });
+
+  it("does not mark a passed deadline on a published period", () => {
+    const after = new Date("2026-07-17T15:01:00.000Z");
+    const draft = queueReviewRow(queueLeadId(1), "Dana Draft");
+    const mapped = mapReviewDashboardData({
+      review: [draft],
+      weeklyReport: queueReport([queueSection(draft.leadId, draft.leadName, "draft")], "published"),
+      now: after,
+    });
+
+    expect(mapped.leads[0]?.deadlinePassed).toBe(false);
+  });
+
+  it("labels the worst product signal on the lead row", () => {
+    const productId = "40000000-0000-4000-8000-000000000001";
+    const row = queueReviewRow(queueLeadId(1), "Blake Blocked");
+    const section = {
+      ...queueSection(row.leadId, row.leadName, "draft"),
+      projects: [
+        {
+          projectId: productId,
+          projectName: "Platform",
+          trafficLight: "red" as const,
+          ownedStages: [],
+          stageSet: [],
+          ownerGroupId: null,
+        },
+      ],
+    };
+    const mapped = mapReviewDashboardData({
+      review: [row],
+      weeklyReport: queueReport([section]),
+      now: QUEUE_NOW,
+    });
+
+    expect(mapped.leads[0]?.signal).toBe("blocked");
   });
 });

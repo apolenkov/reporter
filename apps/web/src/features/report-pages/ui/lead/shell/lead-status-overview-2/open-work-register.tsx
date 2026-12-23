@@ -1,3 +1,4 @@
+import { Button } from "@weeklyreport/ui/components/ui/button";
 import type { JSX } from "react";
 
 import { type AppTranslator, useTranslations } from "../../../../../../i18n/provider";
@@ -6,7 +7,7 @@ import type { OpenWorkRegisterQuery } from "../use-open-work-register/use-open-w
 import type { OpenWorkRegisterItem } from "./open-work-register-model";
 
 const ACTION_BUTTON =
-  "min-h-[var(--touch-target-min)] rounded-[var(--radius-sm)] px-3 text-sm font-semibold text-[var(--color-primary)] hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] disabled:cursor-not-allowed disabled:text-[var(--color-muted-foreground)] disabled:hover:bg-transparent";
+  "min-h-[var(--touch-target-min)] rounded-[var(--radius-sm)] px-3 text-sm font-semibold text-[var(--color-primary)] hover:bg-[var(--color-surface-hover)] disabled:cursor-not-allowed disabled:text-[var(--color-muted-foreground)] disabled:hover:bg-transparent";
 
 function sourceLabel(item: OpenWorkRegisterItem, t: AppTranslator<"leadRecords">): string {
   return item.occurrence.source === "published"
@@ -163,7 +164,8 @@ function OpenWorkRow({
         </p>
       ) : null}
       <OpenWorkReason item={item} />
-      <button
+      <Button
+        variant="bare"
         type="button"
         disabled={disabled}
         aria-label={`${item.action.label}: ${shortItemLabel(historical.text)}, ${item.periodLabel}`}
@@ -172,7 +174,7 @@ function OpenWorkRow({
         onClick={() => onOpen(item)}
       >
         {item.action.label}
-      </button>
+      </Button>
     </li>
   );
 }
@@ -233,9 +235,9 @@ export function OpenWorkRegister({
       {query.error ? (
         <div role="alert" className="space-y-2 py-3 text-sm">
           <p>{query.error}</p>
-          <button type="button" className={ACTION_BUTTON} onClick={query.retry}>
+          <Button variant="bare" type="button" className={ACTION_BUTTON} onClick={query.retry}>
             {t("overview.openWork.retry")}
-          </button>
+          </Button>
         </div>
       ) : null}
       {hasItems ? (

@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@weeklyreport/ui/components/ui/button";
 import type { JSX } from "react";
 
 import { useTranslations } from "../../../i18n/provider";
@@ -21,6 +22,33 @@ interface SummaryRecord {
 function completionField(kind: "risk" | "decision", impact: string): string {
   if (kind === "decision") return "dec-impact";
   return impact.trim() ? "-risk-mitigation" : "-risk-impact";
+}
+
+function EditRecordButton<T extends SummaryRecord>({
+  record,
+  kind,
+  onEdit,
+}: {
+  readonly record: T;
+  readonly kind: "risk" | "decision";
+  readonly onEdit: (record: T) => void;
+}): JSX.Element {
+  const t = useTranslations("leadRecords");
+  return (
+    <Button
+      variant="bare"
+      type="button"
+      onClick={() => onEdit(record)}
+      aria-label={t("shared.feedback.editRecordAria", {
+        kind:
+          kind === "risk" ? t("shared.feedback.kinds.risk") : t("shared.feedback.kinds.decision"),
+        text: record.text,
+      })}
+      className="min-h-11 text-left font-medium underline decoration-dotted underline-offset-4"
+    >
+      {record.text}
+    </Button>
+  );
 }
 
 export function RecordSummary<T extends SummaryRecord>({
@@ -49,20 +77,7 @@ export function RecordSummary<T extends SummaryRecord>({
             className="flex flex-wrap items-center gap-x-3 py-2 text-sm"
           >
             {onEdit && !record.foreign && !missing ? (
-              <button
-                type="button"
-                onClick={() => onEdit(record)}
-                aria-label={t("shared.feedback.editRecordAria", {
-                  kind:
-                    kind === "risk"
-                      ? t("shared.feedback.kinds.risk")
-                      : t("shared.feedback.kinds.decision"),
-                  text: record.text,
-                })}
-                className="min-h-11 text-left font-medium underline decoration-dotted underline-offset-4"
-              >
-                {record.text}
-              </button>
+              <EditRecordButton record={record} kind={kind} onEdit={onEdit} />
             ) : (
               <span className="font-medium">{record.text}</span>
             )}
@@ -86,7 +101,8 @@ export function RecordSummary<T extends SummaryRecord>({
               {t("shared.feedback.showInReport")}
             </a>
             {onEdit && !record.foreign && missing && (
-              <button
+              <Button
+                variant="bare"
                 type="button"
                 id={`finish-${identity}`}
                 data-completion-field={completionField(kind, record.impact)}
@@ -94,7 +110,7 @@ export function RecordSummary<T extends SummaryRecord>({
                 onClick={() => onEdit(record)}
               >
                 {t("shared.feedback.completeDetails")}
-              </button>
+              </Button>
             )}
           </li>
         );

@@ -34,6 +34,8 @@ export const adminUserSchema = z
     middleName: z.string().nullable(),
     // Admin-maintained HR job title, independent of `role`.
     position: z.string().nullable(),
+    // Row version marker returned by reads; optional for legacy snapshots.
+    updatedAt: z.coerce.date().optional(),
   })
   .readonly();
 
@@ -51,5 +53,10 @@ export const adminUserInputSchema = z
     firstName: safeText(),
     middleName: safeText().nullable(),
     position: safeText().nullable(),
+    // Optimistic-lock token from a read; omitted by old tabs, sent by the current web.
+    expectedUpdatedAt: z.coerce.date().optional(),
   })
   .readonly();
+
+/** Input for an admin user save, including the optional version marker. */
+export type AdminUserInput = z.infer<typeof adminUserInputSchema>;

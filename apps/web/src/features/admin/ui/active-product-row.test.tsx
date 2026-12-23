@@ -2,6 +2,7 @@
 import "@testing-library/jest-dom/vitest";
 
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import type { AdminProductView, AdminUserView } from "../model/admin-types/admin-types";
@@ -45,6 +46,9 @@ const owner: AdminUserView = {
 interface RenderRowOptions {
   readonly isExpanded?: boolean;
   readonly isArchiving?: boolean;
+  readonly assignedCount?: number;
+  readonly countsError?: boolean;
+  readonly countsLoading?: boolean;
   readonly onToggleExpand?: (id: string) => void;
   readonly onEdit?: (value: AdminProductView) => void;
   readonly onArchive?: (value: AdminProductView) => void;
@@ -62,8 +66,9 @@ function renderRow(options: RenderRowOptions = {}) {
       product={product}
       owner={owner}
       groups={groups}
-      assignedCount={3}
-      countsError={false}
+      assignedCount={options.assignedCount ?? 3}
+      countsError={options.countsError ?? false}
+      countsLoading={options.countsLoading ?? false}
       isExpanded={options.isExpanded ?? false}
       leads={[]}
       onToggleExpand={handlers.onToggleExpand}
@@ -76,30 +81,65 @@ function renderRow(options: RenderRowOptions = {}) {
   return handlers;
 }
 
+async function openMenu() {
+  await userEvent.click(screen.getByRole("button", { name: `More actions for ${product.name}` }));
+}
+
 describe("ActiveProductRow controls", () => {
-  it("uses the mobile touch-target token while retaining compact desktop classes", () => {
+  it("uses mobile touch targets for the row actions and menu item", async () => {
     renderRow();
 
     const expand = screen.getByRole("button", {
       name: `Expand stage assignments for ${product.name}`,
     });
-    const edit = screen.getByRole("button", {
-      name: `Edit ${product.name}`,
-    });
-    const archive = screen.getByRole("button", {
-      name: `Archive ${product.name}`,
-    });
+    const edit = screen.getByRole("button", { name: `Edit ${product.name}` });
+    const trigger = screen.getByRole("button", { name: `More actions for ${product.name}` });
 
-    for (const control of [expand, edit, archive]) {
-      expect(control).toHaveClass(
-        "max-md:min-h-[var(--touch-target-min)]",
-        "max-md:min-w-[var(--touch-target-min)]",
-      );
-    }
+    expect(expand).toHaveClass(
+      "h-7",
+      "w-7",
+      "max-md:min-h-[var(--touch-target-min)]",
+      "max-md:min-w-[var(--touch-target-min)]",
+    );
+    expect(edit).toHaveAttribute("data-size", "sm");
+    expect(edit).toHaveClass("min-h-8", "max-md:min-h-(--touch-target-min)");
+    expect(trigger).toHaveAttribute("data-size", "icon-sm");
 
-    expect(expand).toHaveClass("h-7", "w-7");
-    expect(edit).toHaveClass("min-h-[34px]");
-    expect(archive).toHaveClass("min-h-[34px]");
+    await openMenu();
+    expect(screen.getByTestId(`archive-product-${PRODUCT_ID}`)).toHaveClass(
+      "max-md:min-h-[var(--touch-target-min)]",
+    );
+  });
+
+  it("shows the unassigned-stage notice and the fully-assigned confirmation", () => {
+    renderRow({ assignedCount: 3 });
+    expect(screen.getByTestId("product-stages-unassigned")).toHaveTextContent(
+      "Not assigned: 4 stages",
+    );
+    expect(screen.getByTestId("product-stages-unassigned")).toHaveClass(
+      "bg-[var(--color-status-at-risk-bg)]",
+    );
+    expect(screen.queryByText("All stages assigned")).not.toBeInTheDocument();
+    cleanup();
+
+    renderRow({ assignedCount: 7 });
+    expect(screen.getByText("All stages assigned")).toHaveClass(
+      "text-[var(--color-muted-foreground)]",
+    );
+    expect(screen.queryByTestId("product-stages-unassigned")).not.toBeInTheDocument();
+  });
+
+  it("puts owner and stage metadata under the title and actions in their own cluster", () => {
+    renderRow();
+
+    const title = screen.getByText(product.name);
+    const meta = screen.getByText("Reporter: Alice Lead");
+    const action = screen.getByRole("button", { name: `Edit ${product.name}` });
+
+    expect(title.parentElement).toContainElement(meta);
+    expect(title.parentElement).not.toContainElement(action);
+    expect(action.closest("div.flex-col")).toHaveClass("flex-col", "md:flex-row");
+    expect(meta.parentElement).toHaveClass("flex-wrap");
   });
 
   it("preserves accessible names and expanded-state semantics", () => {
@@ -111,6 +151,7 @@ describe("ActiveProductRow controls", () => {
         groups={groups}
         assignedCount={3}
         countsError={false}
+        countsLoading={false}
         isExpanded={false}
         leads={[]}
         onToggleExpand={onToggleExpand}
@@ -140,6 +181,7 @@ describe("ActiveProductRow controls", () => {
         groups={groups}
         assignedCount={3}
         countsError={false}
+        countsLoading={false}
         isExpanded
         leads={[]}
         onToggleExpand={onToggleExpand}
@@ -158,26 +200,39 @@ describe("ActiveProductRow controls", () => {
     expect(screen.getByRole("button", { name: `Edit ${product.name}` })).toBeEnabled();
   });
 
-  it("keeps edit and archive handlers wired and blocks archive while saving", () => {
+  it("keeps edit and archive handlers wired and blocks archive while saving", async () => {
     const onEdit = vi.fn<(value: AdminProductView) => void>();
     const onArchive = vi.fn<(value: AdminProductView) => void>();
     renderRow({ onEdit, onArchive });
 
     fireEvent.click(screen.getByRole("button", { name: `Edit ${product.name}` }));
-    fireEvent.click(screen.getByRole("button", { name: `Archive ${product.name}` }));
+    await openMenu();
+    await userEvent.click(screen.getByRole("menuitem", { name: "Archive" }));
 
     expect(onEdit).toHaveBeenCalledWith(product);
-    expect(onArchive).toHaveBeenCalledWith(product);
+    expect(onArchive).toHaveBeenCalledWith(product, expect.any(HTMLButtonElement));
 
     cleanup();
     const savingArchive = vi.fn<(value: AdminProductView) => void>();
     renderRow({ isArchiving: true, onArchive: savingArchive });
+    await openMenu();
 
-    const disabledArchive = screen.getByRole("button", {
-      name: `Archive ${product.name}`,
-    });
-    expect(disabledArchive).toBeDisabled();
-    fireEvent.click(disabledArchive);
+    const disabledArchive = screen.getByTestId(`archive-product-${PRODUCT_ID}`);
+    expect(disabledArchive).toHaveAttribute("aria-disabled", "true");
+    await userEvent.click(disabledArchive);
     expect(savingArchive).not.toHaveBeenCalled();
+  });
+
+  it("announces unavailable stage counts", () => {
+    renderRow({ countsError: true });
+    expect(screen.getByText("Stages unavailable")).toBeInTheDocument();
+    expect(screen.queryByTestId("product-stages-unassigned")).not.toBeInTheDocument();
+  });
+
+  it("hides the stage notice while counts are still loading", () => {
+    renderRow({ countsLoading: true, assignedCount: 0, countsError: true });
+    expect(screen.queryByTestId("product-stages-unassigned")).not.toBeInTheDocument();
+    expect(screen.queryByText("All stages assigned")).not.toBeInTheDocument();
+    expect(screen.queryByText("Stages unavailable")).not.toBeInTheDocument();
   });
 });

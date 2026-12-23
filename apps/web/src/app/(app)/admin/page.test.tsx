@@ -35,7 +35,7 @@ vi.mock("../../../features/review/ui/reopen-tab-label", () => ({
 
 import AdminPage from "./page";
 
-async function renderPage(searchParams: { tab?: string | string[]; filter?: string | string[] }) {
+async function renderPage(searchParams: Record<string, string | string[] | undefined>) {
   render(await AdminPage({ searchParams: Promise.resolve(searchParams) }));
   return screen.getByTestId("admin-panel");
 }
@@ -45,6 +45,15 @@ describe("AdminPage — query parameters", () => {
     const panel = await renderPage({ tab: "products", filter: "product-7" });
     expect(panel).toHaveAttribute("data-active-tab", "products");
     expect(panel).toHaveAttribute("data-product-filter", "product-7");
+  });
+
+  it("drops tab-specific filters from tab links", async () => {
+    await renderPage({ tab: "users", usersRole: "lead", usersSearch: "alice" });
+
+    expect(screen.getByRole("link", { name: /products/i })).toHaveAttribute(
+      "href",
+      "/admin?tab=products",
+    );
   });
 
   it("ignores repeated filter values", async () => {

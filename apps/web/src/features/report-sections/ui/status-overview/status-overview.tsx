@@ -76,44 +76,39 @@ function StatusOverviewHeader({
 }) {
   const t = useTranslations("leadOverview");
   const tc = useTranslations("common");
+  const hasMeta = Boolean(previousPlanSource || autosaveStatus || detailsHref);
   return (
-    <div className="mb-4 flex flex-wrap items-end justify-between gap-3 md:mb-6 md:border-b md:border-[var(--color-border-subtle)] md:pb-4">
-      <div>
-        <h2
-          id={`${idPrefix}-heading`}
-          tabIndex={-1}
-          data-overview-focus-heading
-          className="text-xl font-semibold tracking-[-0.02em] text-[var(--color-foreground)]"
-        >
-          {t("ov.t")}
-        </h2>
-        <p className="mt-1 text-sm text-[var(--color-muted-foreground)]">{t("ov.d")}</p>
-      </div>
-      <div className="flex flex-wrap items-center justify-end gap-3">
-        {previousPlanSource ? (
-          <span className="text-xs text-[var(--color-muted-foreground)]">
-            {t("ov.pp", { source: tc(`previousPlan.${previousPlanSource}`) })}
-          </span>
-        ) : null}
-        {autosaveStatus ? (
-          <p
-            role="status"
-            aria-live="polite"
-            className="text-compact font-medium text-[var(--color-muted-foreground)]"
-          >
-            {autosaveStatus}
-          </p>
-        ) : null}
-        {detailsHref ? (
-          <a
-            href={detailsHref}
-            className="inline-flex min-h-[var(--touch-target-min)] items-center rounded-[var(--radius-pill)] border border-[var(--color-border-strong)] px-3 text-compact font-semibold text-[var(--color-primary)] transition-colors hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
-          >
-            {t("ov.rd")}
-          </a>
-        ) : null}
-      </div>
-    </div>
+    <>
+      <h2 id={`${idPrefix}-heading`} tabIndex={-1} data-overview-focus-heading className="sr-only">
+        {t("ov.t")}
+      </h2>
+      {hasMeta ? (
+        <div className="mb-2 flex flex-wrap items-center justify-end gap-3">
+          {previousPlanSource ? (
+            <span className="text-xs text-[var(--color-muted-foreground)]">
+              {t("ov.pp", { source: tc(`previousPlan.${previousPlanSource}`) })}
+            </span>
+          ) : null}
+          {autosaveStatus ? (
+            <p
+              role="status"
+              aria-live="polite"
+              className="text-compact font-medium text-[var(--color-muted-foreground)]"
+            >
+              {autosaveStatus}
+            </p>
+          ) : null}
+          {detailsHref ? (
+            <a
+              href={detailsHref}
+              className="inline-flex min-h-[var(--touch-target-min)] items-center rounded-[var(--radius-pill)] border border-[var(--color-border-strong)] px-3 text-compact font-semibold text-[var(--color-primary)] transition-colors hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
+            >
+              {t("ov.rd")}
+            </a>
+          ) : null}
+        </div>
+      ) : null}
+    </>
   );
 }
 
@@ -210,6 +205,7 @@ export function StatusOverview(props: StatusOverviewProps): JSX.Element {
         showProgress={showProgress}
         hidePreviousColumn={props.hidePreviousColumn}
         nextCount={nextCount}
+        stackWeeks={props.editable === true}
       >
         <StatusOverviewColumnHeadings
           periods={model.periods}

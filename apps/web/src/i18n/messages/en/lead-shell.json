@@ -8,7 +8,7 @@
     "failedCoOwnerContent": "Failed to load co-owner content"
   },
   "grid": {
-    "blockedVerdict": "Save or cancel your changes first."
+    "blockedVerdict": "Save or discard your changes first."
   },
   "assistant": {
     "eyebrow": "Reporter workspace",
@@ -69,17 +69,14 @@
     "unfinishedRisk": "{count, plural, one {# unfinished risk} other {# unfinished risks}}",
     "unfinishedDecision": "{count, plural, one {# unfinished decision} other {# unfinished decisions}}",
     "and": "and",
-    "record": "Not shown: {kinds}, still being written. This report may be incomplete.",
-    "publish": "{kinds} will be left out of the published report.",
+    "record": "The report is incomplete. Still being written: {kinds}.",
+    "publish": "Not included in the published report: {kinds}.",
     "search": "Search leaves out {kinds}, still being written.",
     "assistant": "The assistant does not read {kinds}, still being written."
   },
-  "completion": {
-    "submitting": "Submitting report…"
-  },
   "outcomes": {
     "waitForOutcome": "Wait for the current outcome update to finish.",
-    "commandIdReused": "This command id is already used by another action.",
+    "commandIdReused": "The action could not be completed. Reload the page and try again.",
     "sectionUnavailable": "This report section is unavailable.",
     "sectionReadOnly": "This report section is read-only.",
     "sectionSubmitted": "This report section has already been submitted.",
@@ -88,7 +85,53 @@
     "waitForAutosave": "Wait for autosave to finish before changing an outcome.",
     "waitForUpdate": "Wait for the current report update to finish.",
     "itemChangedOnServer": "This item changed on the server. Reload the report and try again.",
-    "itemNoStableId": "The current item has no stable identity. Reload and try again.",
-    "writeFailed": "Write failed"
+    "itemNoStableId": "The item has not been saved on the server yet. Reload the report and try again.",
+    "writeFailed": "Could not save. Try again."
+  },
+  "unsavedEdits": {
+    "title": "{count, plural, one {# edit is not in the report} other {# edits are not in the report}}",
+    "loaded": "This section was saved in another tab or on another device, and the new version is loaded. Copy your edits or apply them again.",
+    "loading": "Loading the new version of the section. Your edits stay in the list.",
+    "failed": "This section was saved in another tab or on another device, but the new version did not load. Do not refresh the page: only this list has your edits.",
+    "loadAgain": "Load again",
+    "close": "Close the list",
+    "copy": "Copy",
+    "copyAria": "Copy the edit: {name}",
+    "restore": "Apply again",
+    "restoreAria": "Apply again: {name}",
+    "copied": "Edit copied",
+    "copyFailed": "Could not copy. Select the text and copy it yourself.",
+    "cannotRestore": "This edit cannot be applied to the new version. Copy its text.",
+    "kinds": {
+      "item": "Item",
+      "risk": "Risk",
+      "decision": "Decision",
+      "activity": "Activity",
+      "product": "Product"
+    },
+    "origins": {
+      "created": "new record",
+      "deleted": "you deleted this record",
+      "missing": "the record was deleted in another tab"
+    },
+    "fields": {
+      "type": "Week",
+      "parent": "Product or activity",
+      "stages": "Stages",
+      "status": "Status",
+      "pausedReason": "Reason for the pause",
+      "nextStep": "Next step",
+      "order": "Order",
+      "impact": "Impact",
+      "mitigation": "Mitigation",
+      "severity": "Severity",
+      "deadline": "Deadline",
+      "resolvedAt": "Resolved",
+      "title": "Title",
+      "note": "Note",
+      "stage": "Stage “{stage}”"
+    },
+    "empty": "empty",
+    "noText": "No text"
   }
 }

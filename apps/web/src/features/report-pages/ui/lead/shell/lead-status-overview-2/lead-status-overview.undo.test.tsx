@@ -34,7 +34,7 @@ it("offers Undo after an acknowledged deletion and restores the exact saved entr
   );
   await user.click(screen.getByRole("button", { name: "Delete" }));
   const confirm = screen.getByRole("alertdialog", {
-    name: "Delete this entry?",
+    name: "Delete this item?",
   });
   expect(save).not.toHaveBeenCalled();
   await user.click(within(confirm).getByRole("button", { name: "Delete" }));
@@ -74,13 +74,13 @@ it("restores a discarded draft to its editor without writing or replacing newer 
     name: /Edit details:/,
   });
   await user.click(trigger);
-  await user.type(screen.getByRole("textbox", { name: "Record text" }), " retained{Escape}");
+  await user.type(screen.getByRole("textbox", { name: "Item text" }), " retained{Escape}");
   await user.click(
     within(screen.getByRole("alertdialog")).getByRole("button", {
       name: "Discard",
     }),
   );
-  await waitFor(() => expect(screen.queryByRole("dialog", { name: "Record" })).toBeNull());
+  await waitFor(() => expect(screen.queryByRole("dialog", { name: "Item" })).toBeNull());
   const offer = success.mock.calls.find(([message]) => message === "Draft discarded.")?.[1]?.action;
   if (!offer || typeof offer !== "object" || !("onClick" in offer))
     throw new Error("Missing Undo for discarded draft");
@@ -90,11 +90,11 @@ it("restores a discarded draft to its editor without writing or replacing newer 
       name: /Edit details:/,
     }),
   );
-  const record = await screen.findByRole("dialog", { name: "Record" });
-  await user.type(within(record).getByRole("textbox", { name: "Record text" }), " newer");
+  const record = await screen.findByRole("dialog", { name: "Item" });
+  await user.type(within(record).getByRole("textbox", { name: "Item text" }), " newer");
   await user.click(screen.getByRole("button", { name: "Restore discarded draft" }));
-  expect(screen.getByRole("textbox", { name: "Record text" })).toHaveValue("Current work newer");
-  expect(error).toHaveBeenCalledWith("Can’t put it back now: save or cancel the open form first.");
+  expect(screen.getByRole("textbox", { name: "Item text" })).toHaveValue("Current work newer");
+  expect(error).toHaveBeenCalledWith("Cannot put back now: save or close the open editor first.");
   await user.click(screen.getByRole("button", { name: "Cancel" }));
   await user.click(
     within(screen.getByRole("alertdialog")).getByRole("button", {
@@ -102,6 +102,6 @@ it("restores a discarded draft to its editor without writing or replacing newer 
     }),
   );
   await user.click(screen.getByRole("button", { name: "Restore discarded draft" }));
-  expect(screen.getByRole("textbox", { name: "Record text" })).toHaveValue("Current work retained");
+  expect(screen.getByRole("textbox", { name: "Item text" })).toHaveValue("Current work retained");
   expect(save).not.toHaveBeenCalled();
 });

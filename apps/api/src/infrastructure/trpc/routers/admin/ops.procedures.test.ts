@@ -148,6 +148,36 @@ describe("admin action log contract", () => {
     },
   );
 
+  it("passes the search query and failure filter to the service", async () => {
+    const listActionLog = vi.fn().mockResolvedValue([ACTION_ROW]);
+    const service = new ActionLogService({ listActionLog });
+
+    await buildActionLogCaller(service, "admin").admin.actionLog.list({
+      limit: 20,
+      query: "admin.updateUser",
+      failedOnly: true,
+    });
+
+    expect(listActionLog).toHaveBeenCalledWith({
+      limit: 21,
+      query: "admin.updateUser",
+      failedOnly: true,
+    });
+  });
+
+  it("rejects a query longer than 100 characters before the repository runs", async () => {
+    const listActionLog = vi.fn().mockResolvedValue([ACTION_ROW]);
+    const service = new ActionLogService({ listActionLog });
+
+    await expect(
+      buildActionLogCaller(service, "admin").admin.actionLog.list({
+        limit: 20,
+        query: "x".repeat(101),
+      }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    expect(listActionLog).not.toHaveBeenCalled();
+  });
+
   it("rejects a service response containing a field outside the DTO", async () => {
     const unsafeService = {
       list: () =>
@@ -258,8 +288,11 @@ describe("jobs contract uses the canonical Head authority", () => {
 const RECOVERY_ROW: PdfRecoveryJob = {
   jobId: "55555555-5555-4555-8555-555555555555",
   reportId: "66666666-6666-4666-8666-666666666666",
+  reportPeriodStart: new Date("2026-08-24T00:00:00.000Z"),
+  reportPeriodEnd: new Date("2026-08-30T00:00:00.000Z"),
   generation: 2,
   requestedBy: "77777777-7777-4777-8777-777777777777",
+  requesterName: "Head User",
   status: "recovery_required",
   createdAt: new Date("2026-09-01T10:00:00.000Z"),
 };

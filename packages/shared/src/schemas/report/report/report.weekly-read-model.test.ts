@@ -33,8 +33,12 @@ const validWeeklyReport = () => ({
 describe("compiledHistoryResultSchema", () => {
   it("rejects a missing truncation flag instead of silently promising completeness", () => {
     expect(
-      compiledHistoryResultSchema.safeParse({ entries: [], archiveCount: 0, completedStreak: 0 })
-        .success,
+      compiledHistoryResultSchema.safeParse({
+        entries: [],
+        archiveCount: 0,
+        completedStreak: 0,
+        organizationTimeZone: "UTC",
+      }).success,
     ).toBe(false);
   });
 
@@ -45,6 +49,7 @@ describe("compiledHistoryResultSchema", () => {
         archiveCount: 4,
         completedStreak: 0,
         truncated: false,
+        organizationTimeZone: "UTC",
       }).archiveCount,
     ).toBe(4);
   });

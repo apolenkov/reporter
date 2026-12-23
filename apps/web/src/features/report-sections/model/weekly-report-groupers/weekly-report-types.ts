@@ -19,6 +19,8 @@ export interface WeeklyPortfolioProduct {
   hasContent: boolean;
   status: WeeklyProductStatus;
   statusLabel: string;
+  // Says that every section reporting on the product belongs to another group.
+  ownerNote?: string;
   // What submitted sections alone say, when drafts change the shown status.
   draftNote?: string;
   // An author's red or yellow mark that no risk explains; not a status.

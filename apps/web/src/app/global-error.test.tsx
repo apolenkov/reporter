@@ -17,6 +17,7 @@ vi.mock("../styles/app.css", () => ({}));
 import * as Sentry from "@sentry/nextjs";
 
 import { LOCALE_COOKIE } from "../i18n/config";
+import { THEME_COOKIE } from "../theme/config";
 import GlobalError from "./global-error";
 
 function makeError(message = "Test error"): Error & { digest?: string } {
@@ -30,6 +31,7 @@ describe("GlobalError — global-error.tsx", () => {
 
   afterEach(() => {
     document.cookie = `${LOCALE_COOKIE}=; max-age=0; path=/`;
+    document.cookie = `${THEME_COOKIE}=; max-age=0; path=/`;
   });
 
   it("renders a lang=en document with the failure announcement and recovery button", () => {
@@ -64,11 +66,13 @@ describe("GlobalError — global-error.tsx", () => {
     registries.weeklyreportDictionaries = undefined;
     vi.resetModules();
     let attempts = 0;
+    const { messages: loaded } =
+      await vi.importActual<typeof import("../i18n/dictionaries/en")>("../i18n/dictionaries/en");
     vi.doMock("../i18n/dictionaries/en", () => ({
       get messages() {
         attempts += 1;
         if (attempts === 1) throw new Error("offline");
-        return {};
+        return loaded;
       },
     }));
     const { I18nProvider } = await import("../i18n/provider");
@@ -126,5 +130,24 @@ describe("GlobalError — global-error.tsx", () => {
     expect(doc.documentElement.getAttribute("lang")).toBe("ru");
     expect(doc.querySelector('[role="alert"]')?.textContent).toContain("Что-то пошло не так");
     expect(doc.querySelector("button")?.textContent).toBe("Попробовать снова");
+  });
+
+  it.each([
+    ["dark", "dark"],
+    ["light", "light"],
+    ["blue", "light"],
+    ["", "light"],
+  ])("renders the theme attribute from the browser cookie «%s»", (value, expected) => {
+    document.cookie = `${THEME_COOKIE}=${value}; path=/`;
+    const html = renderToStaticMarkup(<GlobalError error={makeError()} reset={vi.fn()} />);
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    expect(doc.documentElement.dataset.theme).toBe(expected);
+  });
+
+  it("omits data-theme for the system choice", () => {
+    document.cookie = `${THEME_COOKIE}=system; path=/`;
+    const html = renderToStaticMarkup(<GlobalError error={makeError()} reset={vi.fn()} />);
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    expect(doc.documentElement.dataset.theme).toBeUndefined();
   });
 });

@@ -2,18 +2,17 @@
 
 import "@testing-library/jest-dom/vitest";
 
-import { render, screen } from "@testing-library/react";
+import { render } from "@testing-library/react";
 import type { Role } from "@weeklyreport/shared";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-// RoleGate is the spec's single SSR gate seam (ui-role-route-access): the test
-// records the allowedRoles the page delegates with and renders children as the
-// allowed path does.
+const redirectSpy = vi.hoisted(() => vi.fn());
 const roleGateSpy = vi.hoisted(() =>
   vi.fn<(props: { allowedRoles: readonly Role[]; children: ReactNode }) => void>(),
 );
 
+vi.mock("next/navigation", () => ({ redirect: redirectSpy }));
 vi.mock("../../../../../../shared/ui/auth-runtime/role-gate", () => ({
   RoleGate: (props: { allowedRoles: readonly Role[]; children: ReactNode }) => {
     roleGateSpy(props);
@@ -21,50 +20,34 @@ vi.mock("../../../../../../shared/ui/auth-runtime/role-gate", () => ({
   },
 }));
 
-vi.mock("../../../../../../features/report-pages", () => ({
-  LeadSectionPreviewAuth: ({ reportId }: { readonly reportId: string }) => (
-    <div data-testid="lead-section-preview" data-report-id={reportId} />
-  ),
-}));
-
 import LeadReportPreviewPage from "./page";
 
 const REPORT_ID = "a0000000-0000-4000-8000-000000000001";
 
-async function renderPage(reportId: string = REPORT_ID) {
-  render(await LeadReportPreviewPage({ params: Promise.resolve({ reportId }) }));
-}
-
-describe("LeadReportPreviewPage — lead-only preview shell", () => {
-  beforeEach(() => roleGateSpy.mockClear());
+describe("LeadReportPreviewPage — lead-only preview redirect", () => {
+  beforeEach(() => {
+    redirectSpy.mockClear();
+    roleGateSpy.mockClear();
+  });
 
   it("gates the preview to the lead role only", async () => {
-    await renderPage();
+    render(await LeadReportPreviewPage({ params: Promise.resolve({ reportId: REPORT_ID }) }));
 
     expect(roleGateSpy).toHaveBeenCalledTimes(1);
     expect(roleGateSpy.mock.lastCall?.[0].allowedRoles).toEqual(["lead"]);
   });
 
-  it("renders the preview for the route reportId on a focusable main", async () => {
-    await renderPage();
+  it("redirects the preview address to the report overview Step 3", async () => {
+    render(await LeadReportPreviewPage({ params: Promise.resolve({ reportId: REPORT_ID }) }));
 
-    // R61: eyebrow banner, not an H1 — the embedded report owns the heading.
-    expect(screen.getByText("Section preview")).toBeInTheDocument();
-    expect(
-      screen.queryByRole("heading", { level: 1, name: /section preview/i }),
-    ).not.toBeInTheDocument();
-    const main = screen.getByRole("main");
-    expect(main).toHaveAttribute("id", "main-content");
-    expect(main).toHaveAttribute("tabindex", "-1");
-    expect(screen.getByTestId("lead-section-preview")).toHaveAttribute("data-report-id", REPORT_ID);
+    expect(redirectSpy).toHaveBeenCalledWith(`/reporter/report/${REPORT_ID}?step=preview`);
   });
 
-  it("links back to the lead form for the same report", async () => {
-    await renderPage();
-
-    expect(screen.getByRole("link", { name: /back to form/i })).toHaveAttribute(
-      "href",
-      `/reporter/report/${REPORT_ID}`,
+  it("keeps the legacy preview content out of the preview address", async () => {
+    const { container } = render(
+      await LeadReportPreviewPage({ params: Promise.resolve({ reportId: REPORT_ID }) }),
     );
+
+    expect(container).toBeEmptyDOMElement();
   });
 });

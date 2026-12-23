@@ -217,6 +217,7 @@ export class PdfExportProcessor extends RawBullMqProcessor<PdfExportJobData> {
       generation,
     );
     const reportUrl = `${this.env.PDF_BASE_URL}/print/${reportId}?jobId=${encodeURIComponent(jobId)}`;
+    const period = await this.pdfExportService.getPdfRenderPeriod(jobId, reportId);
 
     // Mint the short-lived render JWT at execution time so a delayed queue job
     // never depends on a persisted bearer credential.
@@ -226,6 +227,11 @@ export class PdfExportProcessor extends RawBullMqProcessor<PdfExportJobData> {
         url: reportUrl,
         cookies: this.pdfExportService.buildAuthCookies(authToken, locale),
         traceId: jobId,
+        document: {
+          locale,
+          periodStart: period.periodStart,
+          periodEnd: period.periodEnd,
+        },
       }),
     );
 

@@ -364,7 +364,9 @@ it("keeps prompt discard pending feedback until the deferred mutation settles", 
     }),
   );
   await waitFor(() => expect(screen.getByRole("button", { name: "Save Draft" })).toBeDisabled());
-  expect(screen.getByRole("button", { name: "Discarding…" })).toBeDisabled();
+  const discarding = screen.getByRole("button", { name: "Discarding…" });
+  expect(discarding).toHaveAttribute("aria-disabled", "true");
+  expect(discarding).toHaveAttribute("aria-busy", "true");
   expect(mutation.mutationFn).toHaveBeenCalledTimes(1);
   expect(mutation.calls).toEqual([
     { featureKey: "lead-report-assistant", revisionId: CANDIDATE_ID },

@@ -1,0 +1,210 @@
+// @vitest-environment jsdom
+
+import "@testing-library/jest-dom/vitest";
+
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import type { AdminProductView } from "../../model/admin-types/admin-types";
+import {
+  INACTIVE_LEAD_ID,
+  inactiveLead,
+  mockLead,
+  mockProduct,
+  renderTab,
+  secondProduct,
+} from "../jobs-tab/products-tab.fixtures";
+
+vi.mock("sonner", () => ({
+  toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
+}));
+
+const navigation = vi.hoisted(() => ({
+  search: "",
+  replace: vi.fn(),
+}));
+
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/admin",
+  useRouter: () => ({ replace: navigation.replace }),
+  useSearchParams: () => new URLSearchParams(navigation.search),
+}));
+
+describe("ProductsTab — filters and URL state", () => {
+  const alphaProduct: AdminProductView = { ...mockProduct, id: "p-a", name: "Alpha Tool" };
+  const betaProduct: AdminProductView = {
+    ...secondProduct,
+    id: "p-b",
+    name: "Beta Tool",
+    leadOwnerId: INACTIVE_LEAD_ID,
+  };
+  const ownership = [
+    { productId: "p-a", group: { id: "g-alpha", name: "Alpha" } },
+    { productId: "p-b", group: { id: "g-beta", name: "Beta" } },
+  ];
+  const counts = [
+    { projectId: "p-a", count: 7 },
+    { projectId: "p-b", count: 2 },
+  ];
+
+  function renderFilteredTab() {
+    renderTab({
+      products: [alphaProduct, betaProduct],
+      users: [mockLead, inactiveLead],
+      fetchOwnership: () => ownership,
+      counts,
+    });
+  }
+
+  beforeEach(() => {
+    navigation.search = "";
+    navigation.replace.mockReset();
+  });
+
+  function lastQuery(): URLSearchParams {
+    const call = navigation.replace.mock.calls.at(-1);
+    expect(call).toBeDefined();
+    const url = String(call?.[0]);
+    expect(url.startsWith("/admin?")).toBe(true);
+    return new URLSearchParams(url.slice("/admin?".length));
+  }
+
+  it("restores lead, group and unassigned filters from a shared link", async () => {
+    navigation.search =
+      "tab=products&productsLead=u-lead-inactive&productsGroup=g-beta&productsUnassigned=unassigned";
+
+    renderFilteredTab();
+
+    expect(screen.getByRole("combobox", { name: "Filter by lead" })).toHaveValue(INACTIVE_LEAD_ID);
+    expect(screen.getByRole("combobox", { name: "Filter by unassigned stages" })).toHaveValue(
+      "unassigned",
+    );
+    await waitFor(() =>
+      expect(screen.getByRole("combobox", { name: "Filter by group" })).toHaveValue("g-beta"),
+    );
+    await waitFor(() => expect(screen.queryByText("Alpha Tool")).not.toBeInTheDocument());
+    expect(screen.getByText("Beta Tool")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Filters (3)" })).toBeInTheDocument();
+  });
+
+  it("filters by unassigned stages, group and lead through the URL", async () => {
+    renderFilteredTab();
+    await screen.findByText("All stages assigned");
+    await waitFor(() =>
+      expect(
+        screen
+          .getByRole("combobox", { name: "Filter by group" })
+          .querySelector('option[value="g-alpha"]'),
+      ).not.toBeNull(),
+    );
+
+    fireEvent.change(screen.getByRole("combobox", { name: "Filter by unassigned stages" }), {
+      target: { value: "unassigned" },
+    });
+    await waitFor(() => expect(screen.queryByText("Alpha Tool")).not.toBeInTheDocument());
+    expect(screen.getByText("Beta Tool")).toBeInTheDocument();
+    expect(lastQuery().get("productsUnassigned")).toBe("unassigned");
+
+    fireEvent.change(screen.getByRole("combobox", { name: "Filter by unassigned stages" }), {
+      target: { value: "all" },
+    });
+    fireEvent.change(screen.getByRole("combobox", { name: "Filter by group" }), {
+      target: { value: "g-alpha" },
+    });
+    await waitFor(() => expect(screen.queryByText("Beta Tool")).not.toBeInTheDocument());
+    expect(screen.getByText("Alpha Tool")).toBeInTheDocument();
+    expect(lastQuery().get("productsGroup")).toBe("g-alpha");
+
+    fireEvent.change(screen.getByRole("combobox", { name: "Filter by group" }), {
+      target: { value: "all" },
+    });
+    fireEvent.change(screen.getByRole("combobox", { name: "Filter by lead" }), {
+      target: { value: "u-lead-inactive" },
+    });
+    await waitFor(() => expect(screen.queryByText("Alpha Tool")).not.toBeInTheDocument());
+    expect(screen.getByText("Beta Tool")).toBeInTheDocument();
+    expect(lastQuery().get("productsLead")).toBe("u-lead-inactive");
+  });
+
+  it("ignores unknown filter values from the address", () => {
+    navigation.search =
+      "tab=products&productsLead=ghost&productsGroup=ghost&productsUnassigned=bogus";
+
+    renderFilteredTab();
+
+    expect(screen.getByRole("combobox", { name: "Filter by lead" })).toHaveValue("all");
+    expect(screen.getByRole("combobox", { name: "Filter by group" })).toHaveValue("all");
+    expect(screen.getByRole("combobox", { name: "Filter by unassigned stages" })).toHaveValue(
+      "all",
+    );
+    expect(screen.getByText("Alpha Tool")).toBeInTheDocument();
+    expect(screen.getByText("Beta Tool")).toBeInTheDocument();
+  });
+
+  it("keeps one local search field and describes only what the list offers", () => {
+    renderFilteredTab();
+
+    expect(screen.getAllByRole("searchbox")).toHaveLength(1);
+    expect(screen.getByTestId("products-local-search")).toHaveAccessibleName(
+      "Filter products by name",
+    );
+    expect(screen.queryByText("Search reports")).not.toBeInTheDocument();
+    expect(screen.getByTestId("products-tab-header")).not.toHaveTextContent(/global search/i);
+  });
+
+  it("hides stage notices and disables the unassigned filter while counts load", async () => {
+    const counts = Promise.withResolvers<readonly { projectId: string; count: number }[]>();
+    renderTab({ products: [mockProduct], counts: counts.promise });
+
+    const filter = screen.getByRole("combobox", { name: "Filter by unassigned stages" });
+    expect(filter).toBeDisabled();
+    expect(screen.getByText(/stages are still loading/i)).toBeInTheDocument();
+    expect(screen.queryByTestId("product-stages-unassigned")).not.toBeInTheDocument();
+    expect(screen.queryByText("All stages assigned")).not.toBeInTheDocument();
+
+    counts.resolve([{ projectId: mockProduct.id, count: 3 }]);
+    expect(await screen.findByTestId("product-stages-unassigned")).toHaveTextContent(
+      "Not assigned: 4 stages",
+    );
+    await waitFor(() => expect(filter).toBeEnabled());
+  });
+
+  it("shows the unassigned notice only for products with missing assignees", async () => {
+    renderFilteredTab();
+
+    expect(await screen.findByText("All stages assigned")).toBeInTheDocument();
+    expect(screen.getByTestId("product-stages-unassigned")).toHaveTextContent(
+      "Not assigned: 5 stages",
+    );
+  });
+});
+
+describe("ProductsTab — archive dialog focus", () => {
+  beforeEach(() => {
+    navigation.search = "";
+    navigation.replace.mockReset();
+  });
+
+  it.each(["cancel", "escape"] as const)(
+    "returns focus to the row menu button after %s",
+    async (how) => {
+      renderTab();
+      const user = userEvent.setup();
+      const trigger = screen.getByRole("button", {
+        name: `More actions for ${mockProduct.name}`,
+      });
+      await user.click(trigger);
+      await user.click(screen.getByRole("menuitem", { name: "Archive" }));
+
+      const dialog = await screen.findByRole("alertdialog");
+      if (how === "cancel") {
+        await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+      } else {
+        fireEvent.keyDown(document, { key: "Escape" });
+      }
+      await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+      await waitFor(() => expect(trigger).toHaveFocus());
+    },
+  );
+});

@@ -43,6 +43,7 @@ interface PrimaryCtaProps {
   readonly authStub: boolean;
   readonly lastRole: LastRoleRecord | null;
   readonly ssoHref: string;
+  readonly onSignIn: () => void;
 }
 
 function primaryCtaHref(
@@ -71,12 +72,18 @@ function primaryCtaAriaLabel(
   return t("login.enterAsAdmin");
 }
 
-export function PrimaryCta({ authStub, lastRole, ssoHref }: PrimaryCtaProps): JSX.Element {
+export function PrimaryCta({
+  authStub,
+  lastRole,
+  ssoHref,
+  onSignIn,
+}: PrimaryCtaProps): JSX.Element {
   const t = useTranslations("site");
   const tCommon = useTranslations("common");
   return (
     <a
       href={primaryCtaHref(authStub, lastRole, ssoHref)}
+      onClick={onSignIn}
       className="flex w-full items-center justify-center gap-2.5 rounded-[var(--radius-pill)] bg-[var(--color-brand-accent)] px-6 py-4 text-base font-semibold tracking-[-0.01em] text-[var(--color-primary-foreground)] transition-[background-color,opacity,transform] hover:bg-[var(--color-primary)] hover:-translate-y-px active:translate-y-0 active:opacity-90"
       style={{
         minHeight: PRIMARY_CTA_MIN_HEIGHT,

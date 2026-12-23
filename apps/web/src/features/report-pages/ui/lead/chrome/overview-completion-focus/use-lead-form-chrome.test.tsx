@@ -13,6 +13,7 @@ const HISTORY: readonly MyHistoryEntry[] = [
     reportId: "22222222-2222-4222-8222-222222222222",
     periodStart: new Date("2026-04-14T00:00:00Z"),
     periodEnd: new Date("2026-04-20T00:00:00Z"),
+    deadline: null,
     reportStatus: "draft",
     sectionStatus: "draft",
     submittedAt: null,

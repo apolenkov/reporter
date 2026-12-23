@@ -5,7 +5,7 @@ const clear = { saving: false, editing: false, reply: false, changed: false };
 describe.each(["record", "next step", "risk", "decision"])("Undo after deleting a %s", () => {
   it.each([
     ["saving", "Still saving. Try Undo in a moment."],
-    ["editing", "Can’t undo while a form is open. Save or cancel it first."],
+    ["editing", "Cannot undo while the editor is open. Save or discard the changes first."],
     ["reply", "Can’t undo while its discussion has an unsent reply. Send or clear it first."],
     ["changed", "Can’t undo: this work changed after that."],
   ] as const)("refuses %s", (guard, message) =>
@@ -16,7 +16,7 @@ describe.each(["record", "next step", "risk", "decision"])("Undo after deleting 
 
 describe("Undo of an answer or move", () => {
   it.each([
-    ["editing", "Can’t undo while this item is being edited. Save or cancel first."],
+    ["editing", "Cannot undo while this item is being edited. Save or discard the changes first."],
     [
       "reply",
       "Can’t undo while a reply is being written in its discussion. Send or clear it first.",

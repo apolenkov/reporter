@@ -1,3 +1,5 @@
+import { Button } from "@weeklyreport/ui/components/ui/button";
+
 import type { AppLocale } from "../../../../../../i18n/config";
 import { type AppTranslator, useTranslations } from "../../../../../../i18n/provider";
 import { createTranslatorFor } from "../../../../../../i18n/translate";
@@ -194,7 +196,8 @@ function RecordComposer({
           ) : null}
         </div>
         {canSwitch ? (
-          <button
+          <Button
+            variant="bare"
             type="button"
             onClick={record.switchKind}
             className="text-compact font-medium text-[var(--color-primary)] underline underline-offset-2"
@@ -202,7 +205,7 @@ function RecordComposer({
             {state.kind === "risk"
               ? t("overview.record.switchToDecision")
               : t("overview.record.switchToRisk")}
-          </button>
+          </Button>
         ) : null}
       </div>
       {state.kind === "risk" ? (

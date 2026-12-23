@@ -7,6 +7,7 @@ import { useTranslations } from "../../../i18n/provider";
 import { toastMutationError } from "../../../shared/lib/errors/mutation-error-message";
 import type { TRPCMutationResult, TRPCProxy } from "../../../shared/lib/trpc/trpc";
 import { useTRPC } from "../../../shared/lib/trpc/trpc-context";
+import { useRecordChangedRefusal } from "./mutation-reasons/use-record-changed-refusal";
 
 // Activities live outside admin.snapshot, so `invalidateAdmin` would refetch
 // six unrelated caches and still miss the list this tab reads.
@@ -22,6 +23,7 @@ export function useActivityMutations(onSaved: () => void): ActivityMutations {
   const qc = useQueryClient();
 
   const invalidateList = () => qc.invalidateQueries(trpc.projectActivity.list.pathFilter());
+  const refusal = useRecordChangedRefusal(invalidateList);
 
   const createMut = useMutation(
     trpc.projectActivity.create.mutationOptions({
@@ -30,7 +32,6 @@ export function useActivityMutations(onSaved: () => void): ActivityMutations {
         toast.success(t("activities.toastSaved"));
         onSaved();
       },
-      onError: toastMutationError(t("activities.toastSaveFailed")),
     }),
   );
 
@@ -41,7 +42,6 @@ export function useActivityMutations(onSaved: () => void): ActivityMutations {
         toast.success(t("activities.toastSaved"));
         onSaved();
       },
-      onError: toastMutationError(t("activities.toastSaveFailed")),
     }),
   );
 
@@ -53,7 +53,7 @@ export function useActivityMutations(onSaved: () => void): ActivityMutations {
           variables.archived ? t("activities.toastArchived") : t("activities.toastRestored"),
         );
       },
-      onError: toastMutationError(t("activities.toastUpdateFailed")),
+      onError: refusal(toastMutationError(t("activities.toastUpdateFailed"))),
     }),
   );
 

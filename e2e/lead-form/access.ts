@@ -58,8 +58,8 @@ export async function openLeadReport(
     await waitSnapshot(
       (data) =>
         scopeCount(data, "region", "Status overview") === 1 ||
-        scopeCount(data, "region", "Carry from last week") === 1,
-      "Expected Status overview or Carry from last week",
+        scopeCount(data, "region", "Review last week") === 1,
+      "Expected Status overview or Review last week",
       session,
     );
     await openReadiness(session);

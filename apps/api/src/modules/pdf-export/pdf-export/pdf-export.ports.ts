@@ -47,10 +47,17 @@ export interface PdfRenderCookie {
   readonly sameSite: "Lax" | "Strict" | "None";
 }
 
+interface PdfRenderDocument {
+  readonly locale: AppLocale;
+  readonly periodStart: Date;
+  readonly periodEnd: Date;
+}
+
 export interface PdfRenderRequest {
   readonly url: string;
   readonly cookies: readonly PdfRenderCookie[];
   readonly traceId: string;
+  readonly document: PdfRenderDocument;
 }
 
 export interface PdfRenderer {

@@ -31,13 +31,10 @@ describe("Head routes Russian locale", () => {
     );
 
     expect(
-      screen.getByRole("heading", { level: 1, name: "Панель руководителя" }),
+      screen.getByRole("heading", { level: 1, name: "Нет открытого периода" }),
     ).toBeInTheDocument();
-    expect(screen.getByText("Нет активного отчётного периода")).toBeInTheDocument();
     expect(
-      screen.getByText(
-        "Попросите администратора открыть новый период, чтобы начать сбор статус-отчётов.",
-      ),
+      screen.getByText("Отчёт появится здесь, когда администратор откроет неделю."),
     ).toBeInTheDocument();
   });
 });

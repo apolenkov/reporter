@@ -3,7 +3,10 @@
 exports[`DecisionsSection — Edit and Delete button DOM accessibility tree > Delete button DOM accessibility tree — icon hidden from a11y tree (snapshot) 1`] = `
 <button
   aria-label="Delete decision for CRM"
-  class="flex min-h-[var(--touch-target-min)] min-w-[var(--touch-target-min)] md:min-h-[34px] md:min-w-[34px] items-center justify-center rounded-full border border-[var(--card-surface-border)] bg-[var(--color-card)] p-1.5 text-[var(--color-muted-foreground)] transition-colors hover:border-[color-mix(in_srgb,var(--color-destructive)_20%,transparent)] hover:bg-[color-mix(in_srgb,var(--color-destructive)_10%,transparent)] hover:text-[var(--color-destructive)]"
+  class="btn-press inline-flex max-w-full shrink-0 items-center justify-center gap-2 rounded-pill border text-center font-semibold transition-colors aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 cursor-pointer disabled:pointer-events-none disabled:opacity-(--opacity-disabled) aria-disabled:cursor-not-allowed aria-disabled:opacity-(--opacity-disabled) aria-busy:cursor-wait border-destructive/60 bg-card text-destructive hover:bg-status-blocked-bg size-8 max-md:size-(--touch-target-min)"
+  data-size="icon-sm"
+  data-slot="button"
+  data-variant="destructive-outline"
   type="button"
 >
   <svg
@@ -26,7 +29,10 @@ exports[`DecisionsSection — Edit and Delete button DOM accessibility tree > De
 exports[`DecisionsSection — Edit and Delete button DOM accessibility tree > Edit button DOM accessibility tree — icon hidden from a11y tree (snapshot) 1`] = `
 <button
   aria-label="Edit decision: Adopt new framework"
-  class="flex min-h-[var(--touch-target-min)] min-w-[var(--touch-target-min)] md:min-h-[34px] md:min-w-[34px] items-center justify-center rounded-full border border-[var(--card-surface-border)] bg-[var(--color-card)] p-1.5 text-[var(--color-muted-foreground)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-foreground)]"
+  class="btn-press inline-flex max-w-full shrink-0 items-center justify-center gap-2 rounded-pill border text-center font-semibold transition-colors aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 cursor-pointer disabled:pointer-events-none disabled:opacity-(--opacity-disabled) aria-disabled:cursor-not-allowed aria-disabled:opacity-(--opacity-disabled) aria-busy:cursor-wait border-border-strong bg-card text-foreground hover:bg-surface-hover size-8 max-md:size-(--touch-target-min)"
+  data-size="icon-sm"
+  data-slot="button"
+  data-variant="outline"
   type="button"
 >
   <svg

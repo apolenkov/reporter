@@ -3,8 +3,8 @@
 import "@testing-library/jest-dom/vitest";
 
 import { render, screen } from "@testing-library/react";
-import type { Role } from "@weeklyreport/shared";
-import { describe, expect, it, vi } from "vitest";
+import type { OrganizationPublic, Role } from "@weeklyreport/shared";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { PrintRouteContext } from "../../../features/pdf-export/server";
 
@@ -17,8 +17,14 @@ const getPrintRouteContextMock = vi.hoisted(() => vi.fn<() => Promise<PrintRoute
 const getPdfExportRenderMock = vi.hoisted(() =>
   vi.fn<(jobId: string, reportId: string) => Promise<unknown>>(),
 );
+const getOrgPublicMock = vi.hoisted(() => vi.fn<() => Promise<OrganizationPublic>>());
 
 const getLocaleMock = vi.hoisted(() => vi.fn<() => Promise<string>>(() => Promise.resolve("en")));
+
+const ORGANIZATION: OrganizationPublic = {
+  shortName: "ENG",
+  fullName: "Platform Engineering",
+};
 
 vi.mock("next/navigation", () => ({
   redirect: redirectMock,
@@ -30,9 +36,24 @@ vi.mock("../../../features/pdf-export/server", () => ({
   getPrintRouteContext: getPrintRouteContextMock,
   getPdfExportRender: getPdfExportRenderMock,
 }));
+vi.mock("../../../shared/server/organization/get-org-public", () => ({
+  getOrgPublic: getOrgPublicMock,
+}));
 vi.mock("./print-report-sections/print-report-template", () => ({
-  PrintReportTemplate: ({ data, locale }: { readonly data: unknown; readonly locale?: string }) => (
-    <div data-testid="print-report-template" data-locale={locale}>
+  PrintReportTemplate: ({
+    data,
+    locale,
+    organizationName,
+  }: {
+    readonly data: unknown;
+    readonly locale?: string;
+    readonly organizationName?: string;
+  }) => (
+    <div
+      data-testid="print-report-template"
+      data-locale={locale}
+      data-organization={organizationName}
+    >
       {JSON.stringify(data)}
     </div>
   ),
@@ -41,6 +62,11 @@ vi.mock("./print-report-sections/print-report-template", () => ({
 import PrintReportPage from "./page";
 
 const REPORT_ID = "report-123";
+
+beforeEach(() => {
+  getOrgPublicMock.mockReset();
+  getOrgPublicMock.mockResolvedValue(ORGANIZATION);
+});
 
 function session(role: Role): NonNullable<PrintRouteContext["session"]> {
   return {
@@ -74,7 +100,26 @@ describe("PrintReportPage server gate", () => {
 
     expect(getPdfExportRenderMock).toHaveBeenCalledWith("job-123", REPORT_ID);
     expect(screen.getByTestId("print-report-template")).toHaveTextContent(REPORT_ID);
+    expect(screen.getByTestId("print-report-template")).toHaveAttribute(
+      "data-organization",
+      "Platform Engineering",
+    );
     expect(redirectMock).not.toHaveBeenCalled();
+  });
+
+  it("keeps the generic print title while settings return only the placeholder identity", async () => {
+    getPrintRouteContextMock.mockResolvedValue({
+      session: session("head"),
+      isPdfExport: true,
+      pdfReportId: REPORT_ID,
+      pdfJobId: "job-123",
+    });
+    getPdfExportRenderMock.mockResolvedValue({ reportId: REPORT_ID });
+    getOrgPublicMock.mockResolvedValue({ shortName: "ORG", fullName: "Organization" });
+
+    render(await renderPage());
+
+    expect(screen.getByTestId("print-report-template")).not.toHaveAttribute("data-organization");
   });
 
   it("renders the error shell when the render read fails closed", async () => {

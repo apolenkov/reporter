@@ -199,11 +199,13 @@ describe("email-dispatch integration", () => {
         headName: "Head Tester",
         cycleDate: "2026-06-08",
         reportPeriod: PERIOD,
+        dashboardUrl: "https://example.test/head/dashboard",
         lateLeads: [
           {
             leadName: "Late Lead",
             sectionTitle: "Q&A",
             deadlineIso: new Date("2026-06-08T09:00:00.000Z").toISOString(),
+            sectionUrl: "https://example.test/head/report/r1?authorId=lead-1",
           },
         ],
         organization: ORG,

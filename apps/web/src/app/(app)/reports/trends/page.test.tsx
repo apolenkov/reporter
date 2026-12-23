@@ -4,12 +4,23 @@ import "@testing-library/jest-dom/vitest";
 
 import type { QueryObserverResult } from "@tanstack/react-query";
 import { useQuery } from "@tanstack/react-query";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import type { PeriodComparisonInput } from "@weeklyreport/shared";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { expectDefined } from "../../../../test-utils/expect-defined";
 import { makeQueryState } from "../../../../test-utils/query-state";
+
+const navigation = vi.hoisted(() => ({
+  replace: vi.fn(),
+  searchParams: new URLSearchParams(),
+}));
+
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/reports/trends",
+  useRouter: () => ({ replace: navigation.replace, push: vi.fn() }),
+  useSearchParams: () => navigation.searchParams,
+}));
 
 const trpcInputs = vi.hoisted(() => ({
   trafficLightHistory: vi.fn<(input: unknown) => void>(),
@@ -60,8 +71,18 @@ vi.mock("../../../../features/analytics/ui/period-comparison.table", () => ({
 
 import TrendsPage from "./page";
 
-const PERIOD_OLD = { periodStart: "2026-08-31", periodEnd: "2026-09-06" };
-const PERIOD_NEW = { periodStart: "2026-09-07", periodEnd: "2026-09-13" };
+const REPORT_OLD = "10000000-0000-4000-8000-000000000001";
+const REPORT_NEW = "10000000-0000-4000-8000-000000000002";
+const PERIOD_OLD = {
+  periodStart: "2026-08-31",
+  periodEnd: "2026-09-06",
+  reportId: REPORT_OLD,
+};
+const PERIOD_NEW = {
+  periodStart: "2026-09-07",
+  periodEnd: "2026-09-13",
+  reportId: REPORT_NEW,
+};
 
 const HISTORY = {
   periods: [PERIOD_OLD, PERIOD_NEW],
@@ -70,8 +91,10 @@ const HISTORY = {
       projectId: "11111111-1111-4111-8111-111111111111",
       projectName: "Alpha",
       statuses: ["green", "yellow"],
+      riskCounts: [0, 1],
     },
   ],
+  openRisks: [0, 1],
 } as const;
 
 const VELOCITY = [
@@ -88,8 +111,8 @@ const VELOCITY = [
 ] as const;
 
 const COMPARISON = {
-  periodA: PERIOD_OLD,
-  periodB: PERIOD_NEW,
+  periodA: { ...PERIOD_OLD, omissions: { risks: 0, decisions: 0, unknown: false } },
+  periodB: { ...PERIOD_NEW, omissions: { risks: 0, decisions: 0, unknown: false } },
   rows: [
     {
       projectId: "11111111-1111-4111-8111-111111111111",
@@ -104,6 +127,14 @@ const COMPARISON = {
 } as const;
 
 type QueryKey = readonly [string, unknown];
+
+const MS_PER_DAY = 86_400_000;
+
+function daysBetween(from: string, to: string): number {
+  return Math.round(
+    (Date.parse(`${to}T00:00:00.000Z`) - Date.parse(`${from}T00:00:00.000Z`)) / MS_PER_DAY,
+  );
+}
 
 let historyState: QueryObserverResult;
 let velocityState: QueryObserverResult;
@@ -132,6 +163,7 @@ function comparisonQueryOptions() {
 describe("TrendsPage — three-section analytics shell", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    navigation.searchParams = new URLSearchParams();
     historyState = makeQueryState({ data: HISTORY });
     velocityState = makeQueryState({ data: VELOCITY });
     comparisonState = makeQueryState({ data: COMPARISON });
@@ -151,6 +183,47 @@ describe("TrendsPage — three-section analytics shell", () => {
       periodB: PERIOD_NEW.periodEnd,
     });
     expect(comparisonQueryOptions()).toMatchObject({ enabled: true });
+    expect(
+      screen.getByRole("heading", { name: "What changed since the previous report" }),
+    ).toBeVisible();
+    const input = expectDefined(trpcInputs.trafficLightHistory.mock.lastCall?.[0]) as {
+      periodFrom: string;
+      periodTo: string;
+    };
+    expect(input.periodFrom).toMatch(/^\d{4}-\d{2}-\d{2}$/u);
+    expect(input.periodTo).toMatch(/^\d{4}-\d{2}-\d{2}$/u);
+  });
+
+  it("defaults to a 12-week window and switches to a year kept in the address", () => {
+    const { unmount } = render(<TrendsPage />);
+    const defaultInput = trpcInputs.trafficLightHistory.mock.lastCall?.[0] as {
+      periodFrom: string;
+      periodTo: string;
+    };
+    expect(daysBetween(defaultInput.periodFrom, defaultInput.periodTo)).toBe(84);
+    expect(screen.getByRole("button", { name: "12 weeks" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(screen.getByRole("button", { name: "Year" })).toHaveAttribute("aria-pressed", "false");
+
+    fireEvent.click(screen.getByRole("button", { name: "Year" }));
+    expect(navigation.replace).toHaveBeenCalledWith("/reports/trends?range=year", {
+      scroll: false,
+    });
+    unmount();
+
+    navigation.searchParams = new URLSearchParams("range=year");
+    render(<TrendsPage />);
+    const yearInput = trpcInputs.trafficLightHistory.mock.lastCall?.[0] as {
+      periodFrom: string;
+      periodTo: string;
+    };
+    expect(daysBetween(yearInput.periodFrom, yearInput.periodTo)).toBeGreaterThan(300);
+    expect(screen.getByRole("button", { name: "Year" })).toHaveAttribute("aria-pressed", "true");
+
+    fireEvent.click(screen.getByRole("button", { name: "12 weeks" }));
+    expect(navigation.replace).toHaveBeenLastCalledWith("/reports/trends", { scroll: false });
   });
 
   it("shows a skeleton per section while the queries load", () => {
@@ -161,6 +234,52 @@ describe("TrendsPage — three-section analytics shell", () => {
     render(<TrendsPage />);
 
     expect(screen.getAllByRole("status", { name: "Loading data" })).toHaveLength(3);
+  });
+
+  it("keeps every loaded table when a refresh fails and repeats only the failed loads", () => {
+    const refetchHistory = vi.fn(() => Promise.resolve());
+    const refetchVelocity = vi.fn(() => Promise.resolve());
+    const refetchComparison = vi.fn(() => Promise.resolve());
+    const failure = new Error("refresh failed");
+    const older = Date.parse("2026-09-14T09:05:00");
+    historyState = makeQueryState({
+      data: HISTORY,
+      error: failure,
+      dataUpdatedAt: Date.parse("2026-09-14T10:30:00"),
+      refetch: refetchHistory,
+    });
+    velocityState = makeQueryState({
+      data: VELOCITY,
+      error: failure,
+      dataUpdatedAt: older,
+      refetch: refetchVelocity,
+    });
+    comparisonState = makeQueryState({ data: COMPARISON, refetch: refetchComparison });
+
+    render(<TrendsPage />);
+
+    expect(screen.getByTestId("traffic-light-history-table")).toBeInTheDocument();
+    expect(screen.getByTestId("lead-submissions-table")).toBeInTheDocument();
+    expect(screen.getByTestId("period-comparison-table")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    const notice = screen.getByTestId("stale-data-notice");
+    expect(notice).toHaveTextContent(/0?9:05/u);
+
+    fireEvent.click(within(notice).getByRole("button", { name: "Retry" }));
+    expect(refetchHistory).toHaveBeenCalledTimes(1);
+    expect(refetchVelocity).toHaveBeenCalledTimes(1);
+    expect(refetchComparison).not.toHaveBeenCalled();
+  });
+
+  it("replaces only the table that never loaded", () => {
+    velocityState = makeQueryState({ data: undefined, error: new Error("first load failed") });
+
+    render(<TrendsPage />);
+
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
+    expect(screen.queryByTestId("lead-submissions-table")).not.toBeInTheDocument();
+    expect(screen.getByTestId("traffic-light-history-table")).toBeInTheDocument();
+    expect(screen.queryByTestId("stale-data-notice")).not.toBeInTheDocument();
   });
 
   it("disables the comparison query and explains it under two periods", () => {
@@ -207,7 +326,7 @@ describe("TrendsPage — three-section analytics shell", () => {
       refetch: comparisonRefetch,
     });
     render(<TrendsPage />);
-    fireEvent.click(expectDefined(screen.getAllByRole("button", { name: "Retry" })[1]));
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     expect(historyRefetch).toHaveBeenCalledOnce();
     expect(comparisonRefetch).toHaveBeenCalledOnce();
   });

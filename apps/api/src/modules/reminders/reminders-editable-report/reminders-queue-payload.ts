@@ -107,6 +107,7 @@ export function buildReminderQueueJobData(
     headName: payload.headName,
     cycleDate: payload.cycleDate,
     reportPeriod: payload.reportPeriod,
+    dashboardUrl: payload.dashboardUrl,
     lateLeads: payload.lateLeads,
     organization: payload.organization,
   };

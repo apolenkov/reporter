@@ -157,16 +157,15 @@ describe.each(["edit", "slides", "overview"] as const)("Lead %s required reads",
       const retryLabel = mode === "overview" && source === "history" ? "Retry editing" : "Retry";
       const button = await screen.findByRole("button", { name: retryLabel });
       expect(screen.queryByTestId("lead-form-skeleton")).not.toBeInTheDocument();
-      expect(
-        screen.queryByText("No active reporting period is available."),
-      ).not.toBeInTheDocument();
+      expect(screen.queryByText("No open period")).not.toBeInTheDocument();
       if (mode === "overview" && source === "history") {
         expect(screen.getByTestId("lead-status-overview-page")).toBeInTheDocument();
         expect(screen.queryByRole("button", { name: "Submit" })).not.toBeInTheDocument();
       }
       expect(logClientError).toHaveBeenCalled();
       fireEvent.click(button);
-      await waitFor(() => expect(button).toBeDisabled());
+      await waitFor(() => expect(button).toHaveAttribute("aria-disabled", "true"));
+      fireEvent.click(button);
       expect(attempts).toBe(2);
       expect(activeQuery).toHaveBeenCalledTimes(source === "active" ? 2 : 1);
       expect(historyQuery).toHaveBeenCalledTimes(source === "history" ? 2 : 1);
@@ -198,8 +197,11 @@ describe.each(["edit", "slides", "overview"] as const)("Lead %s required reads",
       render(<LeadForm mode={mode} {...(pinned ? { reportId: section.reportId } : {})} />, {
         wrapper: Wrapper,
       });
+      // A pinned overview stays readable and says so; every other view has nothing to show.
       expect(
-        await screen.findByText(/^No active reporting period is available\./),
+        await (mode === "overview" && pinned
+          ? screen.findByText(/^No active reporting period is available\./)
+          : screen.findByRole("heading", { level: 1, name: "No open period" })),
       ).toBeInTheDocument();
       await waitFor(() => expect(queryClient.isFetching()).toBe(0));
       expect(screen.queryByTestId("lead-form-skeleton")).not.toBeInTheDocument();

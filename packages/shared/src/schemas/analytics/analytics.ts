@@ -15,6 +15,7 @@ export const analyticsPeriodSchema = z
   .object({
     periodStart: isoDateOnly,
     periodEnd: isoDateOnly,
+    reportId: z.uuid(),
     omissions: recordOmissionSummarySchema,
   })
   .readonly();
@@ -38,12 +39,13 @@ const trafficLightCellSchema = trafficLightStatusSchema.nullable();
 /** One period status cell (null = no data). */
 export type TrafficLightCell = z.infer<typeof trafficLightCellSchema>;
 
-/** One project row of period statuses. */
+/** One project row of period statuses and open risk counts. */
 const trafficLightRowSchema = z
   .object({
     projectId: z.uuid(),
     projectName: z.string(),
     statuses: z.array(trafficLightCellSchema).readonly(),
+    riskCounts: z.array(z.number().int().nonnegative()).readonly(),
   })
   .readonly();
 /** Periods × rows history matrix for the traffic-light chart. */
@@ -51,8 +53,9 @@ export const trafficLightHistoryOutputSchema = z
   .object({
     periods: z.array(analyticsPeriodSchema).readonly(),
     rows: z.array(trafficLightRowSchema).readonly(),
+    openRisks: z.array(z.number().int().nonnegative()).readonly(),
   })
-  .superRefine(({ periods, rows }, context) => {
+  .superRefine(({ periods, rows, openRisks }, context) => {
     rows.forEach((row, index) => {
       if (row.statuses.length !== periods.length) {
         context.addIssue({
@@ -61,7 +64,21 @@ export const trafficLightHistoryOutputSchema = z
           message: "Status count must match period count.",
         });
       }
+      if (row.riskCounts.length !== periods.length) {
+        context.addIssue({
+          code: "custom",
+          path: ["rows", index, "riskCounts"],
+          message: "Risk count must match period count.",
+        });
+      }
     });
+    if (openRisks.length !== periods.length) {
+      context.addIssue({
+        code: "custom",
+        path: ["openRisks"],
+        message: "Open risk count must match period count.",
+      });
+    }
   })
   .readonly();
 /** Traffic-light history response. */

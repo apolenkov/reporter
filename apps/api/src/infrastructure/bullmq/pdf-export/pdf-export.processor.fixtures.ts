@@ -13,6 +13,12 @@ export const STUB_ENV = {
   PDF_OUTPUT_DIR: "./storage/pdfs-test",
 } as EnvConfig;
 
+// Week 52 of 2026: the period frozen into the render metadata tests.
+export const RENDER_PERIOD = {
+  periodStart: new Date("2026-12-21T00:00:00.000Z"),
+  periodEnd: new Date("2026-12-27T23:59:59.000Z"),
+} as const;
+
 export interface PdfExportJobData {
   reportId: string;
   jobId: string;

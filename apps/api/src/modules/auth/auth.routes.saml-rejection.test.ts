@@ -8,7 +8,11 @@ import {
 } from "../../infrastructure/metrics/metrics.registry.js";
 import { type AuditLogger, createNullAuditLogger } from "../../test-utils/audit-logger.js";
 import { createSamlAuthenticationCallback, createSamlCallbackHandler } from "./auth.routes";
-import type { SamlProfile } from "./saml/user-session.js";
+import {
+  ReportingGroupRequiredError,
+  SamlIdentityMismatchError,
+  type SamlProfile,
+} from "./saml/user-session.js";
 
 const FRONTEND_URL = "https://app.example.com";
 const PROFILE: SamlProfile = {
@@ -134,13 +138,13 @@ describe("SAML post-passport callback — audit error hygiene", () => {
 
   type LoginFailMock = ReturnType<typeof vi.fn<AuditLogger["loginFail"]>>;
 
-  function makeCallbackDeps(loginFail: LoginFailMock) {
+  function makeCallbackDeps(loginFail: LoginFailMock, failure: Error = new Error(INTERNAL_MARKER)) {
     const authController = {
       issueSessionCookie: vi.fn(),
       verifySessionToken: vi.fn(),
     };
     const prisma = {
-      $queryRaw: vi.fn(() => Promise.reject(new Error(INTERNAL_MARKER))),
+      $queryRaw: vi.fn(() => Promise.reject(failure)),
     } as unknown as PrismaClient;
     const provisionLeadWorkspace = vi.fn();
     const auditLogger = {
@@ -148,16 +152,19 @@ describe("SAML post-passport callback — audit error hygiene", () => {
       loginSuccess: vi.fn(),
       loginFail,
     };
+    const reportSignInFailure = vi.fn();
     return {
       deps: {
         prisma,
         authController,
         auditLogger,
         provisionLeadWorkspace,
+        reportSignInFailure,
         frontendUrl: FRONTEND_URL,
         env: {},
       } as unknown as Parameters<typeof createSamlCallbackHandler>[0],
       loginFail,
+      reportSignInFailure,
     };
   }
 
@@ -170,7 +177,9 @@ describe("SAML post-passport callback — audit error hygiene", () => {
     req.user = PROFILE;
     const res = makeRes();
     const next = vi.fn();
-    const { deps, loginFail } = makeCallbackDeps(vi.fn<AuditLogger["loginFail"]>());
+    const { deps, loginFail, reportSignInFailure } = makeCallbackDeps(
+      vi.fn<AuditLogger["loginFail"]>(),
+    );
 
     await createSamlCallbackHandler(deps)(req, res, next);
 
@@ -183,8 +192,39 @@ describe("SAML post-passport callback — audit error hygiene", () => {
     });
     const recordedReason = loginFail.mock.calls[0]?.[0]?.reason;
     expect(recordedReason).not.toContain(INTERNAL_MARKER);
-    expect(next).toHaveBeenCalledTimes(1);
-    expect(next.mock.calls[0]?.[0]).toBeInstanceOf(Error);
+    expect(reportSignInFailure).toHaveBeenCalledWith(
+      expect.objectContaining({ message: INTERNAL_MARKER }),
+    );
+    expect(next).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [new Error(INTERNAL_MARKER), "sign_in_failed"],
+    [new ReportingGroupRequiredError(INTERNAL_MARKER), "account_not_ready"],
+    [new SamlIdentityMismatchError(INTERNAL_MARKER), "account_not_ready"],
+  ])("opens the sign-in error page without the internal cause of %o", async (failure, reason) => {
+    const req = makeReq();
+    req.user = PROFILE;
+    const res = makeRes();
+    const { deps } = makeCallbackDeps(vi.fn<AuditLogger["loginFail"]>(), failure);
+
+    await createSamlCallbackHandler(deps)(req, res, vi.fn());
+
+    expect(res.redirect.mock.calls).toEqual([[`${FRONTEND_URL}/auth/error?reason=${reason}`]]);
+  });
+
+  it("opens the error page even when reporting the failure throws", async () => {
+    const req = makeReq();
+    req.user = PROFILE;
+    const res = makeRes();
+    const { deps, reportSignInFailure } = makeCallbackDeps(vi.fn<AuditLogger["loginFail"]>());
+    reportSignInFailure.mockImplementation(() => {
+      throw new Error("the error tracker is down");
+    });
+
+    await createSamlCallbackHandler(deps)(req, res, vi.fn());
+
+    expect(res.redirect.mock.calls).toEqual([[`${FRONTEND_URL}/auth/error?reason=sign_in_failed`]]);
   });
 
   it("meters the failure as a failed SAML login", async () => {

@@ -27,6 +27,7 @@ export {
   buildMoveItemPatch,
   buildNextWeekPlanAcknowledgementPatch,
   isSavedNextWeekPlan,
+  pauseItemPatch,
   promoteContinuationPatch,
 } from "./model/lead-actions/lead-item-actions";
 export {
@@ -190,3 +191,5 @@ export type { VerdictHandler } from "./ui/status-overview-inline-item-editor/sta
 export { RowOrderNumber } from "./ui/status-overview-item-metadata/status-overview-lineage-row";
 export { StatusOverviewUnitRow } from "./ui/status-overview-outcome-audit/status-overview-row";
 export { VerdictRail } from "./ui/status-overview-status-input/status-overview-verdict-controls";
+export { UnsavedEditsPanel } from "./ui/unsaved-edits/unsaved-edits-panel";
+export { UnsavedEditsScopeProvider } from "./ui/unsaved-edits/unsaved-edits-scope-provider";

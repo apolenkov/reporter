@@ -37,9 +37,8 @@ function LeadToggleRow({
       <label
         className={[
           "flex items-start gap-2 rounded-sm px-1 py-0.5 text-sm text-[var(--color-foreground)] hover:bg-[var(--color-muted)]",
-          disabled ? "cursor-not-allowed opacity-70" : "cursor-pointer",
+          disabled ? "cursor-not-allowed" : "cursor-pointer",
         ].join(" ")}
-        title={hint}
       >
         <input
           type="checkbox"
@@ -54,7 +53,9 @@ function LeadToggleRow({
           className="h-4 w-4 rounded border-[var(--color-border)] text-[var(--color-brand-accent)] focus:ring-2 focus:ring-[var(--color-ring)]"
         />
         <span className="min-w-0">
-          <span>{shortName(lead)}</span>
+          <span className={disabled ? "opacity-(--opacity-disabled)" : undefined}>
+            {shortName(lead)}
+          </span>
           {hint && (
             <span id={hintId} className={HINT_CLASS}>
               {hint}

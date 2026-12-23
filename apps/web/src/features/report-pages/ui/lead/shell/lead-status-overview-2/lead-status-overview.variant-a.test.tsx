@@ -30,8 +30,8 @@ it("saves a record through its anchored form using the section draft", async () 
       name: "Edit details: Current work",
     }),
   );
-  const panel = await screen.findByRole("dialog", { name: "Record" });
-  const text = within(panel).getByRole("textbox", { name: "Record text" });
+  const panel = await screen.findByRole("dialog", { name: "Item" });
+  const text = within(panel).getByRole("textbox", { name: "Item text" });
   await user.clear(text);
   await user.type(text, "Revised delivery");
   await user.type(within(panel).getByRole("textbox", { name: "Next step" }), "Check result");

@@ -3,7 +3,9 @@
 import type { ReactNode } from "react";
 import type { JSX } from "react";
 
+import { QuickJumpNavEntry } from "../../../../features/keyboard-commands";
 import { LocaleSwitcher } from "../../../../i18n/locale-switcher";
+import { ThemeMenu } from "../../../../theme/theme-switcher";
 import { webEnv } from "../../../lib/runtime/web-env";
 import { DevRoleSwitcher } from "../../auth-runtime/role-switcher";
 import { NavLogoutButton } from "./nav-logout-button";
@@ -25,7 +27,9 @@ export function NavRightRail({
   return (
     <div className="flex items-center justify-end gap-2">
       <div className="hidden items-center gap-2 xl:flex">
+        <QuickJumpNavEntry variant="rail" />
         <LocaleSwitcher />
+        <ThemeMenu />
         {hasUser && <NavLogoutButton />}
         {sessionLoading && (
           <div

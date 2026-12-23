@@ -51,6 +51,7 @@ export function setupPanel(
     selected?: string[];
     pending?: boolean;
     error?: string;
+    occupied?: boolean;
   } = {},
 ): SetupPanelResult {
   const record = options.record ?? (step ? projection : item);
@@ -101,6 +102,7 @@ export function setupPanel(
       <StatusOverviewItemPreview
         item={record}
         ownedStages={options.owned ?? ["Development", "Testing"]}
+        occupied={options.occupied ?? false}
         onEditItem={vi.fn()}
       />
     </OverviewRecordContext.Provider>,

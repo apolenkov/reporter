@@ -128,7 +128,7 @@ describe("TRPCProvider", () => {
     expect(providerMocks.toasterProps).toHaveBeenCalledWith({
       containerAriaLabel: "Notifications",
       duration: 5000,
-      position: "top-center",
+      position: "bottom-center",
       richColors: true,
     });
   });

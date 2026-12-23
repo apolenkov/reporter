@@ -143,6 +143,31 @@ describe("published lineage and period affordances", () => {
     expect(vm.fillFromLocked).toBe(true);
   });
 
+  it("takes the selected period deadline and organization time zone from loaded history", () => {
+    const deadline = new Date("2026-12-25T15:00:00.000Z");
+    const history = [
+      makeHistoryEntry("22222222-2222-4222-8222-222222222222", "2026-12-21", { deadline }),
+    ];
+    const vm = buildLeadFormLoadedViewModel(
+      makeInput({ history, organizationTimeZone: "Europe/Moscow" }),
+    );
+
+    expect(vm.reportDeadline).toEqual(deadline);
+    expect(vm.organizationTimeZone).toBe("Europe/Moscow");
+  });
+
+  it("has no deadline for a period missing from the loaded history", () => {
+    const history = [
+      makeHistoryEntry("11111111-1111-4111-8111-111111111111", "2026-12-14", {
+        deadline: new Date("2026-12-18T15:00:00.000Z"),
+      }),
+    ];
+    const vm = buildLeadFormLoadedViewModel(makeInput({ history }));
+
+    expect(vm.reportDeadline).toBeNull();
+    expect(vm.organizationTimeZone).toBe("UTC");
+  });
+
   it("locks fill-from on raw lineage even when no current row matches", () => {
     const vm = buildLeadFormLoadedViewModel(
       makeInput({

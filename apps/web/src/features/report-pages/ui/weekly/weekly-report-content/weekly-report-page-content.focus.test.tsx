@@ -40,6 +40,7 @@ function setup(removeAuthor: boolean) {
         <ReportAccordionBody
           scope="lead"
           products={[]}
+          portfolio={[]}
           leadGroups={
             submitted || !removeAuthor ? [{ id: "ada", name: "Ada Lovelace", products: [] }] : []
           }

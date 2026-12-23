@@ -20,7 +20,7 @@ the products dialog (`apps/web/src/features/admin/ui/products-tab/products-tab.t
 control `id="product-name"`), the activities dialog
 (`apps/web/src/features/admin/ui/activities-tab.tsx`, first control
 `id="activity-name"`), the groups dialog
-(`apps/web/src/features/admin/ui/admin-tabs-mobile-select/groups-tab.tsx`, first control
+(`apps/web/src/features/admin/ui/groups/groups-tab.tsx`, first control
 `id="group-name"`), and the periods create dialog
 (`apps/web/src/features/period/ui/periods-action-icon-row/periods-tab-dialog.tsx`, first control
 `id="period-start"`). The behavior applies in both add and edit modes where a

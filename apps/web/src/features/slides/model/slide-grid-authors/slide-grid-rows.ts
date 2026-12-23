@@ -13,7 +13,19 @@ export function hasText(text: string | null | undefined): text is string {
 
 // Frame tone maps the row status to its bordered two-line card treatment.
 export type GridTone =
-  "neutral" | "note" | "completed" | "at-risk" | "blocked" | "paused" | "postponed";
+  "neutral" | "planned" | "note" | "completed" | "at-risk" | "blocked" | "paused" | "postponed";
+
+// Stable display order for row status glyphs and the footer legend.
+export const ROW_TONE_ORDER: readonly GridTone[] = [
+  "neutral",
+  "planned",
+  "completed",
+  "paused",
+  "at-risk",
+  "blocked",
+  "postponed",
+  "note",
+];
 
 type GridRowKind = "item" | "risk" | "decision";
 
@@ -108,16 +120,15 @@ export function itemToneEntry(
   locale: AppLocale = "en",
 ): ToneEntry {
   const tCommon = createTranslatorFor(locale, "common");
-  const tSlides = createTranslatorFor(locale, "siteSlides");
   switch (status) {
     case "done":
-      return { tone: "completed", hoverLabel: tSlides("rows.toneCompleted") };
+      return { tone: "completed", hoverLabel: tCommon("progress.done") };
     case "paused":
       return { tone: "paused", hoverLabel: tCommon("progress.paused") };
     case "postponed":
       return { tone: "postponed", hoverLabel: tCommon("progress.postponed") };
     case "planned":
-      return { tone: "neutral", hoverLabel: tCommon("progress.planned") };
+      return { tone: "planned", hoverLabel: tCommon("progress.planned") };
     case "in_progress":
       return { tone: "neutral", hoverLabel: tCommon("progress.inProgress") };
   }

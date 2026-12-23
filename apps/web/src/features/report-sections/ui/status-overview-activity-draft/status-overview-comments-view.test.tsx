@@ -123,7 +123,9 @@ it("prevents duplicate sends while pending and preserves controlled input", () =
     />,
   );
   expect(screen.getByRole("textbox")).toHaveValue("Keep this");
-  expect(screen.getByRole("button", { name: /sending/i })).toBeDisabled();
+  const sending = screen.getByRole("button", { name: /sending/i });
+  expect(sending).toHaveAttribute("aria-disabled", "true");
+  expect(sending).toHaveAttribute("aria-busy", "true");
   expect(onSend).not.toHaveBeenCalled();
 });
 

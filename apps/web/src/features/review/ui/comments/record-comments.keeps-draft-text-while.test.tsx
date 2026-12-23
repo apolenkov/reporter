@@ -362,7 +362,7 @@ describe("RecordComments — compact touch floor", () => {
     renderComments();
 
     const submit = screen.getByRole("button", { name: "Comment" });
-    expect(submit.className).toContain("max-md:min-h-[var(--touch-target-min)]");
+    expect(submit.className).toContain("max-md:min-h-(--touch-target-min)");
   });
 });
 

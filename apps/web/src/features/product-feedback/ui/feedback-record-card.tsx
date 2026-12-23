@@ -8,6 +8,8 @@ import {
   type FeedbackThreadItem,
   type FeedbackType,
 } from "@weeklyreport/shared";
+import { Button } from "@weeklyreport/ui/components/ui/button";
+import { Select } from "@weeklyreport/ui/components/ui/forms/controls";
 import { ChevronDown } from "lucide-react";
 import { type JSX, useState } from "react";
 
@@ -174,10 +176,11 @@ function CardActionBar({
   const showDismiss = capabilities.dismiss && item.status !== "wont_fix";
   return (
     <div className="mt-4 flex flex-wrap gap-2 border-t border-[var(--color-border)] pt-4">
-      <button
+      <Button
+        variant="bare"
         aria-controls={`feedback-details-${item.id}`}
         id={detailsToggleId(item.id)}
-        className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-[var(--color-border)] px-3 py-2 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
+        className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-[var(--color-border)] px-3 py-2 text-sm font-medium"
         onClick={() => setDetailsOpen((current) => !current)}
         type="button"
         aria-expanded={detailsOpen}
@@ -186,7 +189,7 @@ function CardActionBar({
           <ChevronDown aria-hidden="true" className={`size-4 ${detailsOpen ? "rotate-180" : ""}`} />
         ) : null}
         {detailsOpen ? t("card.hideDetails") : t("card.details")}
-      </button>
+      </Button>
       <FeedbackRecordWorkflows
         item={item}
         onEdit={capabilities.editOriginal ? onEdit : undefined}
@@ -236,9 +239,9 @@ function StatusField({
   return (
     <label className="flex min-h-11 items-center gap-2 text-sm font-medium">
       {t("card.statusLabel")}
-      <select
+      <Select
+        className="w-auto"
         aria-label={t("card.statusForAria", { author: item.authorName })}
-        className="rounded-lg border border-[var(--color-border)] bg-transparent px-2 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
         onChange={(event) => onChangeStatus(item.id, event.target.value as FeedbackStatus)}
         value={item.status}
       >
@@ -247,7 +250,7 @@ function StatusField({
             {statusLabelFor(status, item.source, t)}
           </option>
         ))}
-      </select>
+      </Select>
     </label>
   );
 }

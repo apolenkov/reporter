@@ -60,6 +60,8 @@ interface RenderTabOptions {
   readonly users?: AdminUserView[];
   readonly productFilter?: string | null;
   readonly countsError?: boolean;
+  readonly counts?:
+    readonly { readonly projectId: string; readonly count: number }[] | Promise<unknown>;
   readonly fetchOwnership?: () => unknown;
 }
 
@@ -67,7 +69,7 @@ export function renderTab(opts?: RenderTabOptions): RenderTabResult {
   const { proxy, captured } = createMockTRPC([
     {
       path: ["admin", "listStageAssignmentCounts"],
-      query: opts?.countsError ? Promise.reject(new Error("counts failed")) : [],
+      query: opts?.countsError ? Promise.reject(new Error("counts failed")) : (opts?.counts ?? []),
     },
     {
       path: ["admin", "listProductGroupOwnership"],
@@ -108,7 +110,7 @@ export function renderTab(opts?: RenderTabOptions): RenderTabResult {
 }
 
 export function openAddAndPickLead(): void {
-  const addBtn = screen.getByRole("button", { name: /add new product/i });
+  const addBtn = screen.getByRole("button", { name: /add product/i });
   fireEvent.click(addBtn);
   fireEvent.change(screen.getByLabelText(/^reporter$/i), {
     target: { value: LEAD_ID },

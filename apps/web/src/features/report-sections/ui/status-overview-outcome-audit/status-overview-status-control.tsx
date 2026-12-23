@@ -186,7 +186,6 @@ function ResolvePlanMenuItem({
   return (
     <DropdownMenuItem
       aria-disabled={!!reason}
-      title={reason}
       aria-description={reason}
       onSelect={(event) => {
         if (reason) {
@@ -216,7 +215,6 @@ function WeekMoveOption({
   return (
     <DropdownMenuItem
       aria-disabled={!!reason}
-      title={reason}
       aria-description={reason}
       onSelect={(event) => {
         if (reason) {

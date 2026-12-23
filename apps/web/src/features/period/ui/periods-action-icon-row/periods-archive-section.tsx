@@ -1,4 +1,6 @@
 import type { PeriodListItem } from "@weeklyreport/shared";
+import { Button } from "@weeklyreport/ui/components/ui/button";
+import { EmptyState } from "@weeklyreport/ui/components/ui/data/states";
 import type { JSX } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
@@ -19,6 +21,7 @@ export interface ArchivePaging {
 export function PeriodsArchiveSection({
   expanded,
   onToggle,
+  archiveCount,
   isLoading,
   isError,
   paging,
@@ -27,6 +30,7 @@ export function PeriodsArchiveSection({
 }: {
   readonly expanded: boolean;
   readonly onToggle: () => void;
+  readonly archiveCount?: number | undefined;
   readonly isLoading: boolean;
   readonly isError: boolean;
   readonly paging?: ArchivePaging;
@@ -36,8 +40,9 @@ export function PeriodsArchiveSection({
   return (
     <section aria-labelledby="periods-archive-heading" className="space-y-3">
       <header className="flex items-center justify-between">
-        <button
+        <Button
           type="button"
+          variant="bare"
           onClick={onToggle}
           className="flex items-center gap-2 text-base font-semibold text-[var(--color-foreground)] hover:text-[var(--color-brand-accent)]"
           aria-expanded={expanded}
@@ -46,10 +51,12 @@ export function PeriodsArchiveSection({
         >
           <Chevron expanded={expanded} />
           <span id="periods-archive-heading">{t("archive.heading")}</span>
-        </button>
-        <span className="text-xs text-[var(--color-muted-foreground)]">
-          {t("archive.stateLabel")}
-        </span>
+        </Button>
+        {archiveCount !== undefined && (
+          <span className="text-xs text-[var(--color-muted-foreground)]">
+            {t("archive.count", { count: archiveCount })}
+          </span>
+        )}
       </header>
 
       {expanded && (
@@ -67,14 +74,15 @@ export function PeriodsArchiveSection({
           )}
           {paging?.hasNextPage && (
             <div className="mt-3 flex justify-center">
-              <button
+              <Button
                 type="button"
+                variant="outline"
+                size="touch"
                 onClick={paging.onLoadMore}
-                disabled={paging.isFetchingNextPage}
-                className="min-h-[var(--touch-target-min)] rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-background)] px-4 py-2 text-sm text-[var(--color-foreground)] hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] disabled:opacity-50"
+                busy={paging.isFetchingNextPage}
               >
                 {paging.isFetchingNextPage ? t("archive.loading") : t("archive.loadMore")}
-              </button>
+              </Button>
             </div>
           )}
         </div>
@@ -122,11 +130,7 @@ function ArchiveBody({
     );
   }
   if (rows.length === 0) {
-    return (
-      <div className={PLACEHOLDER_CLASS} data-testid="periods-archive-empty">
-        {t("archive.empty")}
-      </div>
-    );
+    return <EmptyState title={t("archive.empty")} data-testid="periods-archive-empty" />;
   }
   return <PeriodTable testIdPrefix="archive" rows={rows} {...rowActions} />;
 }

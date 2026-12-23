@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@weeklyreport/ui/components/ui/button";
 import { type JSX, useCallback, useId, useRef } from "react";
 
 import { useTranslations } from "../../../../../i18n/provider";
@@ -58,28 +59,28 @@ export function LeadCompletionActions({
         onFocusedRetryHidden={focusSubmit}
       />
       {pendingReviewCount > 0 ? (
-        <button
+        <Button
+          variant="bare"
           type="button"
           data-testid="pending-review-count"
           onClick={onReviewPending}
           disabled={reviewDisabled}
           aria-describedby={reviewDisabled && reason ? reasonId : undefined}
-          className="rounded-[var(--radius-pill)] px-3 text-sm font-semibold text-[var(--color-primary)] underline underline-offset-4 transition-colors hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] disabled:cursor-not-allowed disabled:opacity-50"
+          className="rounded-[var(--radius-pill)] px-3 text-sm font-semibold text-[var(--color-primary)] underline underline-offset-4 transition-colors hover:bg-[var(--color-surface-hover)]"
         >
           {t("readiness.pendingReview", { count: pendingReviewCount })}
-        </button>
+        </Button>
       ) : null}
-      <button
+      <Button
         ref={submitRef}
         type="button"
-        className="btn-press inline-flex h-[var(--toolbar-control-h)] min-h-10 items-center justify-center gap-1 rounded-[var(--radius-pill)] border border-[var(--color-brand-accent)] bg-[var(--color-brand-accent)] px-4 py-1.5 text-sm font-semibold text-[var(--color-primary-foreground)] transition-colors hover:bg-[var(--color-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-50"
         onClick={onSubmit}
         disabled={submitDisabled}
         data-testid="lead-completion-submit"
         aria-describedby={reason ? reasonId : undefined}
       >
         {t("header.submit")}
-      </button>
+      </Button>
       {reason ? (
         <p
           id={reasonId}

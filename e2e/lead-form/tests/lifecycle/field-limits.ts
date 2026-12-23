@@ -80,7 +80,7 @@ export function registerFieldLimitsCases(): void {
       const heading = kind === "risk" ? "Risks & Blockers" : "Decisions";
       const count = kind === "risk" ? 2 : 3;
       const section = { role: "region", name: heading };
-      const editName = `Edit ${kind}: ${text}`;
+      const editName = `${text}: edit ${kind}`;
       await waitButton(`${heading} ( ${count} )`);
       await findRole("button", `${heading} ( ${count} )`, "click");
       await waitSnapshot(

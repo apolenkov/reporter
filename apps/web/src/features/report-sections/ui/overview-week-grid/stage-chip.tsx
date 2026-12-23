@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@weeklyreport/ui/components/ui/button";
 import {
   Tooltip,
   TooltipContent,
@@ -19,7 +20,7 @@ import type { StageAssignment, StageStatus } from "../../model/status-overview-n
 import { AssigneeLabel, StageChipContent } from "../stage/stage-chip-parts";
 
 const CHIP_BASE_CLASSES =
-  "relative w-full max-lg:min-h-[var(--touch-target-min)] p-2 rounded-lg inline-flex items-center justify-start gap-2 text-left text-xs font-semibold transition-[background-color,border-color,box-shadow,opacity,filter] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] focus-visible:ring-offset-1 lg:gap-1 lg:px-1.5";
+  "relative w-full max-lg:min-h-[var(--touch-target-min)] p-2 rounded-lg inline-flex items-center justify-start gap-2 text-left text-xs font-semibold transition-[background-color,border-color,box-shadow,opacity,filter] duration-150 lg:gap-1 lg:px-1.5";
 const CHIP_EDITABLE_CLASSES =
   "cursor-pointer hover:opacity-80 hover:saturate-50 hover:shadow-[0_0_0_2.5px_var(--card-surface-border)]";
 const CHIP_EMPTY_CLASSES =
@@ -176,8 +177,10 @@ export function StageChip({
     locale,
   });
   const chip = isEditable ? (
-    <button
+    <Button
+      variant="bare"
       type="button"
+      data-print-content="true"
       className={chipClassName({ isEditable, isEmpty, isLocked })}
       style={chipStyle({
         status: stage.status,
@@ -189,7 +192,7 @@ export function StageChip({
       onClick={handleChipClick}
     >
       <StageChipContent stage={stage} isLocked={isLocked} />
-    </button>
+    </Button>
   ) : (
     <div
       role="img"

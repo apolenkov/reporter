@@ -14,14 +14,14 @@ it.each([item, nextItem])(
   async (record) => {
     const user = userEvent.setup();
     const { store, save } = setupPanel(false, { record });
-    const field = screen.getByRole("textbox", { name: "Record text" });
+    const field = screen.getByRole("textbox", { name: "Item text" });
     await user.type(field, " edited");
     const selected = screen.getByRole("button", { name: "Development" });
     const announce = vi.spyOn(toast, "info");
     selected.focus();
     await user.keyboard("{Enter}");
     expect(selected).toHaveAttribute("aria-pressed", "true");
-    expect(announce).toHaveBeenCalledWith("A record needs at least one stage.");
+    expect(announce).toHaveBeenCalledWith("An item needs at least one stage.");
     await user.click(screen.getByRole("button", { name: "Testing" }));
     expect(screen.getByText("Not saved")).toBeVisible();
     expect(save).not.toHaveBeenCalled();

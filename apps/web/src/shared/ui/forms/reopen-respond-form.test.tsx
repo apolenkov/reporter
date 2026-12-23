@@ -1,5 +1,6 @@
-import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { onlineManager } from "@tanstack/react-query";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { ReopenRespondForm } from "./reopen-respond-form";
 
@@ -58,9 +59,7 @@ describe("ReopenRespondForm", () => {
     renderForm();
 
     for (const name of ["Cancel", "Reject", "Approve"]) {
-      expect(screen.getByRole("button", { name })).toHaveClass(
-        "max-md:min-h-[var(--touch-target-min)]",
-      );
+      expect(screen.getByRole("button", { name })).toHaveClass("max-md:min-h-(--touch-target-min)");
     }
   });
 
@@ -70,7 +69,26 @@ describe("ReopenRespondForm", () => {
   ] as const)("marks only the pending %s action as saving", (decision, other) => {
     renderForm(decision);
 
-    expect(screen.getByRole("button", { name: "Saving…" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Saving…" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
+    expect(screen.getByRole("button", { name: "Saving…" })).toHaveAttribute("aria-busy", "true");
     expect(screen.getByRole("button", { name: other })).toBeDisabled();
   });
+
+  it.each(["approved", "rejected"] as const)(
+    "explains a pending %s decision that waits for the connection",
+    (decision) => {
+      onTestFinished(() => onlineManager.setOnline(true));
+      renderForm(decision);
+      act(() => onlineManager.setOnline(false));
+
+      expect(screen.getByRole("status")).toHaveTextContent(
+        "No connection. The action will run when the connection returns and can no longer be cancelled here.",
+      );
+      const waiting = screen.getByRole("button", { name: "Waiting for connection…" });
+      expect(waiting).toHaveAttribute("aria-busy", "true");
+    },
+  );
 });

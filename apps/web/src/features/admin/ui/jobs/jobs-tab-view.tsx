@@ -1,20 +1,30 @@
 "use client";
 
 import type { FailedJob, QueueName } from "@weeklyreport/shared";
-import type { JSX } from "react";
+import { Button } from "@weeklyreport/ui/components/ui/button";
+import { EmptyState } from "@weeklyreport/ui/components/ui/data/states";
+import { Table, TableHead, TableHeader, TableRow } from "@weeklyreport/ui/components/ui/data/table";
+import type { ComponentProps, JSX } from "react";
 
 import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
-import { TabHeader, TabSearch } from "../../../../shared/ui/tabs/tab-header";
+import { LoadProblem } from "../../../../shared/ui/feedback/stale-data/load-problem";
+import { TabFilter, TabHeader, TabSearch } from "../../../../shared/ui/tabs/tab-header";
 import { JobsSkeleton } from "../admin-tabs-mobile-select/jobs-skeleton";
 import { JobsTableRow } from "../jobs-tab/jobs-table-row";
 
+interface QueueOption {
+  readonly value: QueueName;
+  readonly label: string;
+}
+
 interface JobsTabViewProps {
   readonly queue: QueueName;
+  readonly queueOptions: readonly QueueOption[];
+  readonly onQueueChange: (queue: QueueName) => void;
   readonly jobs: readonly FailedJob[];
   readonly filteredJobs: readonly FailedJob[];
   readonly isLoading: boolean;
-  readonly isError: boolean;
-  readonly error: Readonly<{ message: string }> | null;
+  readonly query: ComponentProps<typeof LoadProblem>["query"];
   readonly hasNextPage: boolean;
   readonly isFetchingNextPage: boolean;
   readonly fetchNextPage: () => void;
@@ -26,21 +36,8 @@ interface JobsTabViewProps {
   readonly removingId: string | null;
   readonly removePending: boolean;
   readonly onToggleExpand: (jobId: string) => void;
-  readonly onRetry: (jobId: string) => void;
-  readonly onRemove: (jobId: string) => void;
-}
-
-function JobsErrorState({ message }: { readonly message: string }) {
-  const t = useTranslations("adminOps");
-  return (
-    <div
-      role="alert"
-      data-testid="jobs-error-state"
-      className="rounded-[var(--radius)] border border-[var(--color-destructive)] bg-[var(--color-status-blocked-bg)] p-4 text-sm text-[var(--color-destructive)]"
-    >
-      {t("jobs.loadError", { message })}
-    </div>
-  );
+  readonly onRetry: (job: FailedJob) => void;
+  readonly onRemove: (job: FailedJob) => void;
 }
 
 function JobsEmptyState({
@@ -52,35 +49,24 @@ function JobsEmptyState({
 }) {
   const t = useTranslations("adminOps");
   return (
-    <div
+    <EmptyState
       data-testid="jobs-empty-state"
-      className="rounded-[var(--radius)] border border-dashed border-[var(--color-border)] bg-[var(--color-surface-empty)] p-8 text-center text-sm text-[var(--color-muted-foreground)]"
-    >
-      {queueIsClean ? t(`jobs.queues.${queue}.empty`) : t("jobs.emptySearch")}
-    </div>
+      title={queueIsClean ? t(`jobs.queues.${queue}.empty`) : t("jobs.emptySearch")}
+    />
   );
 }
 
 function JobsListState({
   isLoading,
-  isError,
-  error,
+  query,
   jobs,
   filteredJobs,
   queue,
-}: Pick<JobsTabViewProps, "isLoading" | "isError" | "error" | "jobs" | "filteredJobs" | "queue">) {
-  const t = useTranslations("adminOps");
+}: Pick<JobsTabViewProps, "isLoading" | "query" | "jobs" | "filteredJobs" | "queue">) {
   if (isLoading) return <JobsSkeleton />;
-  if (isError) {
-    return <JobsErrorState message={error?.message ?? t("jobs.unknownError")} />;
-  }
-  if (filteredJobs.length === 0) {
-    return <JobsEmptyState queue={queue} queueIsClean={jobs.length === 0} />;
-  }
-  return null;
+  if (query.data === undefined || filteredJobs.length > 0) return null;
+  return <JobsEmptyState queue={queue} queueIsClean={jobs.length === 0} />;
 }
-
-const HEAD_CELL_CLASSNAME = "px-4 py-3 font-semibold text-[var(--color-foreground)]";
 
 function JobsTable({
   jobs,
@@ -106,36 +92,33 @@ function JobsTable({
 >) {
   const t = useTranslations("adminOps");
   return (
-    <div className="overflow-x-auto rounded-[var(--radius)] border border-[var(--color-border)] shadow-[var(--shadow-card-resting)]">
-      <table className="w-full text-left text-sm" data-testid="jobs-table">
-        <thead>
-          <tr className="border-b border-[var(--color-border)] bg-[var(--color-background)]">
-            <th className={HEAD_CELL_CLASSNAME}>{t("jobs.colId")}</th>
-            <th className={HEAD_CELL_CLASSNAME}>{t("jobs.colName")}</th>
-            <th className={HEAD_CELL_CLASSNAME}>{t("jobs.colAttempts")}</th>
-            <th className={HEAD_CELL_CLASSNAME}>{t("jobs.colError")}</th>
-            <th className={HEAD_CELL_CLASSNAME}>{t("jobs.colTime")}</th>
-            <th className={`${HEAD_CELL_CLASSNAME} text-right`}>{t("jobs.colActions")}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {jobs.map((job) => (
-            <JobsTableRow
-              key={job.id}
-              job={job}
-              isExpanded={expanded.has(job.id)}
-              isRetrying={retryingId === job.id && retryPending}
-              retryDisabled={retryPending || removePending}
-              onToggleExpand={onToggleExpand}
-              onRetry={onRetry}
-              onRemove={onRemove}
-              isRemoving={removingId === job.id && removePending}
-              removeDisabled={removePending || retryPending}
-            />
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <Table label={t("jobs.title")} data-testid="jobs-table">
+      <TableHeader>
+        <TableRow>
+          <TableHead>{t("jobs.colAttempts")}</TableHead>
+          <TableHead>{t("jobs.colError")}</TableHead>
+          <TableHead>{t("jobs.colTime")}</TableHead>
+          <TableHead className="text-right">{t("jobs.colActions")}</TableHead>
+          <TableHead className="text-right">{t("jobs.colDetails")}</TableHead>
+        </TableRow>
+      </TableHeader>
+      <tbody>
+        {jobs.map((job) => (
+          <JobsTableRow
+            key={job.id}
+            job={job}
+            isExpanded={expanded.has(job.id)}
+            isRetrying={retryingId === job.id && retryPending}
+            retryDisabled={retryPending || removePending}
+            onToggleExpand={onToggleExpand}
+            onRetry={onRetry}
+            onRemove={onRemove}
+            isRemoving={removingId === job.id && removePending}
+            removeDisabled={removePending || retryPending}
+          />
+        ))}
+      </tbody>
+    </Table>
   );
 }
 
@@ -148,14 +131,9 @@ function JobsLoadMore({
   if (!hasNextPage) return null;
   return (
     <div className="flex justify-center">
-      <button
-        type="button"
-        onClick={fetchNextPage}
-        disabled={isFetchingNextPage}
-        className="rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-background)] px-4 py-2 text-sm text-[var(--color-foreground)] hover:bg-[var(--color-surface-hover)] disabled:opacity-50"
-      >
+      <Button type="button" variant="outline" onClick={fetchNextPage} busy={isFetchingNextPage}>
         {isFetchingNextPage ? t("jobs.loading") : t("jobs.loadMore")}
-      </button>
+      </Button>
     </div>
   );
 }
@@ -183,19 +161,29 @@ export function JobsTabView(props: JobsTabViewProps): JSX.Element {
         description={t(`jobs.queues.${props.queue}.description`)}
         count={jobsCount(props, t)}
         search={
-          <TabSearch
-            value={props.search}
-            onChange={props.onSearchChange}
-            placeholder={t("jobs.searchPlaceholder")}
-            testId="jobs-search"
-            ariaLabel={t("jobs.searchAria")}
-            // R54: nothing to search in an empty queue.
-            disabled={
-              !props.isLoading && !props.isError && props.jobs.length === 0 && props.search === ""
-            }
-          />
+          <div className="space-y-2">
+            <TabFilter
+              value={props.queue}
+              onChange={(value) => props.onQueueChange(value as QueueName)}
+              options={props.queueOptions}
+              testId="jobs-queue-filter"
+              label={t("jobs.queueLabel")}
+            />
+            <TabSearch
+              value={props.search}
+              onChange={props.onSearchChange}
+              placeholder={t("jobs.searchPlaceholder")}
+              testId="jobs-search"
+              ariaLabel={t("jobs.searchAria")}
+              // R54: nothing to search in an empty queue.
+              disabled={
+                props.query.data !== undefined && props.jobs.length === 0 && props.search === ""
+              }
+            />
+          </div>
         }
       />
+      <LoadProblem query={props.query} title={t("jobs.loadError")} />
       <JobsListState {...props} />
       {props.filteredJobs.length > 0 && <JobsTable {...props} jobs={props.filteredJobs} />}
       <JobsLoadMore {...props} />

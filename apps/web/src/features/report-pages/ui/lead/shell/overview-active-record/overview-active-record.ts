@@ -6,7 +6,10 @@ import type {
   StatusOverviewModel,
 } from "../../../../../report-sections";
 import type { OverviewItemDialogState } from "../lead-section-preview-auth/lead-status-overview-item-editor";
-import { itemChange } from "../overview-record-state/overview-reversible-changes";
+import {
+  announceAlreadyPlanned,
+  itemChange,
+} from "../overview-record-state/overview-reversible-changes";
 import { workSignature } from "../overview-record-state/overview-undo";
 import type { ReadyEditor } from "../use-open-work-register/use-overview-controller";
 import type { OverviewUndoWrite, UndoOffer } from "../use-overview-record-editor/use-overview-undo";
@@ -84,10 +87,9 @@ export function recordPanel({
     move: () => {
       if (store.isDirty() || dialog.submission) return;
       const change = itemChange(editor, occurrence, "move", locale);
-      if (change) {
-        actions.close();
-        void undo.write(change);
-      }
+      if (!change) return;
+      actions.close();
+      if (!announceAlreadyPlanned(editor, occurrence, locale)) void undo.write(change);
     },
   };
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { SAFE_TEXT_MAX_LENGTH } from "@weeklyreport/shared";
+import { Select } from "@weeklyreport/ui/components/ui/forms/controls";
 import type { RefObject } from "react";
 import type { JSX } from "react";
 
@@ -131,9 +132,8 @@ export function ItemPriorityRankField({
       >
         {t("fd.pr")} <span className="font-normal">{t("fd.ph")}</span>
       </label>
-      <select
+      <Select
         id="item-priority-rank"
-        className="select-chevron w-full max-md:min-h-[var(--touch-target-min)] rounded-xl border border-[var(--color-border-strong)] bg-[var(--color-card)] py-2.5 pl-3 text-base md:text-sm text-[var(--color-foreground)] focus:border-[var(--color-brand-accent)] focus:shadow-[0_0_0_3px_var(--color-ring)] focus:outline-none"
         value={priorityRank ?? ""}
         onChange={(e) => {
           onPriorityRankChange(parsePriorityRank(e.target.value));
@@ -149,7 +149,7 @@ export function ItemPriorityRankField({
             </option>
           );
         })}
-      </select>
+      </Select>
     </div>
   );
 }

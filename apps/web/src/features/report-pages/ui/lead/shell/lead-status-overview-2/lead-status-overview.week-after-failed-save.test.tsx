@@ -161,7 +161,7 @@ async function openItemEditor(user: ReturnType<typeof userEvent.setup>, text: st
       name: `Edit details: ${text}`,
     }),
   );
-  const record = await screen.findByRole("dialog", { name: "Record" });
+  const record = await screen.findByRole("dialog", { name: "Item" });
   await user.click(within(record).getByRole("button", { name: "More details" }));
 }
 

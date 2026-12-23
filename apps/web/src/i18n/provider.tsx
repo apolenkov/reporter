@@ -1,5 +1,6 @@
 "use client";
 
+import { UiTextProvider } from "@weeklyreport/ui/lib/ui-text";
 import { createTranslator, type Messages, type NamespaceKeys, type NestedKeyOf } from "next-intl";
 import {
   createContext,
@@ -112,7 +113,17 @@ export function I18nProvider({
     [locale, messages, setLocale],
   );
 
-  return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
+  const { actions, optionalField } = messages.common;
+  const uiText = useMemo(
+    () => ({ close: actions.close, optional: optionalField, retry: actions.retry }),
+    [actions, optionalField],
+  );
+
+  return (
+    <I18nContext.Provider value={value}>
+      <UiTextProvider text={uiText}>{children}</UiTextProvider>
+    </I18nContext.Provider>
+  );
 }
 
 export function useAppLocale(): AppLocale {

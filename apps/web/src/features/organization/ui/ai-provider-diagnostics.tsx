@@ -1,6 +1,7 @@
 "use client";
 
 import type { AiProviderConfigurationRead, AiProviderControlRead } from "@weeklyreport/shared";
+import { Button } from "@weeklyreport/ui/components/ui/button";
 import { ChevronDown } from "lucide-react";
 import { type JSX, useId, useState } from "react";
 
@@ -91,14 +92,9 @@ export function AiProviderLoadError({
   return (
     <div className="flex flex-wrap items-center gap-3" role="alert">
       <p className="text-[var(--color-destructive)]">{t("loadError")}</p>
-      <button
-        type="button"
-        className="btn-press min-h-[var(--touch-target-min)] rounded-[var(--radius-pill)] border border-[var(--color-border)] px-4 py-2 text-sm font-semibold text-[var(--color-foreground)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] hover:bg-[var(--color-surface-hover)] disabled:opacity-50"
-        onClick={onRetry}
-        disabled={isFetching}
-      >
+      <Button type="button" variant="outline" onClick={onRetry} busy={isFetching}>
         {isFetching ? t("retrying") : common("actions.retry")}
-      </button>
+      </Button>
     </div>
   );
 }

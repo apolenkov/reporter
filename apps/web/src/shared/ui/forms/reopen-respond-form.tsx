@@ -1,10 +1,14 @@
 "use client";
 
 import { MAX_REOPEN_NOTE_LENGTH } from "@weeklyreport/shared";
+import { Button } from "@weeklyreport/ui/components/ui/button";
+import { Textarea } from "@weeklyreport/ui/components/ui/forms/controls";
 import type { Ref } from "react";
 import type { JSX } from "react";
 
 import { useTranslations } from "../../../i18n/provider";
+import { useIsOnline } from "../../lib/query/use-is-online";
+import { OfflineActionStatus } from "./offline-action-status";
 
 export type ReopenDecision = "approved" | "rejected";
 
@@ -32,38 +36,34 @@ function ReopenRespondActions({
 >) {
   const t = useTranslations("leadRecords");
   const common = useTranslations("common");
+  const isOnline = useIsOnline();
+  const pendingLabel = isOnline ? t("shared.forms.saving") : common("confirmation.offlinePending");
   return (
     <div className="flex flex-wrap justify-end gap-2">
-      <button
-        type="button"
-        onClick={onCancel}
-        disabled={isPending}
-        className="btn-press inline-flex items-center max-md:min-h-[var(--touch-target-min)] rounded-[var(--radius-pill)] border border-[var(--color-border-strong)] bg-transparent px-4 py-2 text-compact font-semibold text-[var(--color-foreground)] hover:bg-[var(--color-surface-hover)] disabled:opacity-50"
-      >
+      <Button type="button" variant="outline" size="sm" onClick={onCancel} disabled={isPending}>
         {common("actions.cancel")}
-      </button>
-      <button
+      </Button>
+      <Button
         type="button"
+        variant="destructive"
+        size="sm"
         data-interaction-effect="mutation-required"
         onClick={onReject}
-        disabled={isPending}
-        className="btn-press inline-flex items-center max-md:min-h-[var(--touch-target-min)] rounded-[var(--radius-pill)] bg-[var(--color-destructive)] px-4 py-2 text-compact font-semibold text-[var(--color-destructive-foreground)] hover:bg-destructive/90 disabled:opacity-50"
+        disabled={isPending && pendingDecision !== "rejected"}
+        busy={isPending && pendingDecision === "rejected"}
       >
-        {isPending && pendingDecision === "rejected"
-          ? t("shared.forms.saving")
-          : t("shared.forms.reject")}
-      </button>
-      <button
+        {isPending && pendingDecision === "rejected" ? pendingLabel : t("shared.forms.reject")}
+      </Button>
+      <Button
         type="button"
+        size="sm"
         data-interaction-effect="mutation-required"
         onClick={onApprove}
-        disabled={isPending}
-        className="btn-press inline-flex items-center max-md:min-h-[var(--touch-target-min)] rounded-[var(--radius-pill)] bg-[var(--color-brand-accent)] px-4 py-2 text-compact font-semibold text-[var(--color-primary-foreground)] hover:bg-[var(--color-primary)] disabled:opacity-50"
+        disabled={isPending && pendingDecision !== "approved"}
+        busy={isPending && pendingDecision === "approved"}
       >
-        {isPending && pendingDecision === "approved"
-          ? t("shared.forms.saving")
-          : t("shared.forms.approve")}
-      </button>
+        {isPending && pendingDecision === "approved" ? pendingLabel : t("shared.forms.approve")}
+      </Button>
     </div>
   );
 }
@@ -88,7 +88,7 @@ export function ReopenRespondForm({
       >
         {t("shared.forms.reopenNoteLabel", { max: MAX_REOPEN_NOTE_LENGTH })}
       </label>
-      <textarea
+      <Textarea
         ref={textareaRef}
         id={`reopen-note-${requestId}`}
         name="reopen-note"
@@ -98,7 +98,6 @@ export function ReopenRespondForm({
         onChange={(event) => onNoteChange(event.target.value)}
         maxLength={MAX_REOPEN_NOTE_LENGTH}
         placeholder={t("shared.forms.reopenNotePlaceholder")}
-        className="w-full resize-y rounded-md border border-[var(--color-border)] bg-[var(--color-card)] px-3 py-2 text-sm focus-visible:border-[var(--color-brand-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-accent)]"
         style={{ minHeight: "60px" }}
       />
       <ReopenRespondActions
@@ -108,6 +107,7 @@ export function ReopenRespondForm({
         isPending={isPending}
         pendingDecision={pendingDecision}
       />
+      <OfflineActionStatus pending={isPending} />
     </div>
   );
 }

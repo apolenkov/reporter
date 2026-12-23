@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   collectComparisonCells,
   type ComparisonReport,
+  countOpenRisks,
   statusForProject,
 } from "./analytics-period-math";
 
@@ -160,4 +161,24 @@ describe("collectComparisonCells — republished-period risk dedupe", () => {
       });
     },
   );
+});
+
+describe("countOpenRisks", () => {
+  const OTHER_PROJECT = "20000000-0000-4000-8000-000000000003";
+  const report = {
+    sections: [
+      { risks: [{ projectId: PROJECT_ID }, { projectId: PROJECT_ID }] },
+      { risks: [{ projectId: OTHER_PROJECT }, { projectId: null }] },
+    ],
+  };
+
+  it("counts every complete risk when no product filter is set", () => {
+    expect(countOpenRisks(report)).toBe(4);
+  });
+
+  it("counts only the requested product's risks", () => {
+    expect(countOpenRisks(report, PROJECT_ID)).toBe(2);
+    expect(countOpenRisks(report, OTHER_PROJECT)).toBe(1);
+    expect(countOpenRisks(report, "20000000-0000-4000-8000-000000000099")).toBe(0);
+  });
 });

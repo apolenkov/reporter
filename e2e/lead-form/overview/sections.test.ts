@@ -58,8 +58,8 @@ async function createPublishedLineageDraft(decisionText: string): Promise<void> 
   await scopedClick(form, "Save decision");
   await waitClosed(form);
   await saveChanges();
-  await clickRef(oneRef(await snapshot(), "button", "Continue to Step 3: Preview & submit"));
-  await waitScope({ role: "region", name: "Report preview before submission" });
+  await clickRef(oneRef(await snapshot(), "button", "Continue to Step 3: Review & submit"));
+  await waitScope({ role: "region", name: "Section preview before submission" });
   await clickRef(oneRef(await snapshot(), "button", "Confirm and submit"));
   await waitModal("Confirm submission", "alertdialog");
   await scopedClick({ role: "alertdialog", name: "Confirm submission" }, "Submit");
@@ -71,19 +71,16 @@ async function publishAndReopenPeriod(): Promise<void> {
   const session = headSession();
   await loginAsHead(session);
   await open(`/head/report/${LEAD_FORM_FIXTURE.reportId}`, session);
-  await waitText("Publish & lock", session);
-  await click("Publish & lock", session);
+  await waitText("Publish", session);
+  await click("Publish", session);
   const publishDialog: Scope = {
     role: "alertdialog",
-    name: "Publish & lock report?",
+    name: "Publish report?",
   };
-  await waitModal("Publish & lock report?", "alertdialog", session);
-  assert.match(
-    await roleText("alertdialog", "Publish & lock report?", session),
-    /Submitted\s*1 of 2/u,
-  );
+  await waitModal("Publish report?", "alertdialog", session);
+  assert.match(await roleText("alertdialog", "Publish report?", session), /Submitted\s*1 of 2/u);
   await scopedClick(publishDialog, "Publish anyway", session);
-  await waitText("Period published & locked", session);
+  await waitText("Period published and closed for edits", session);
   await waitNoModals(session);
   await waitText("Reopen period", session);
   await click("Reopen period", session);

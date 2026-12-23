@@ -1,6 +1,8 @@
 "use client";
 
 import { COMPILED_HISTORY_LIMIT } from "@weeklyreport/shared";
+import { Button } from "@weeklyreport/ui/components/ui/button";
+import { EmptyState, ErrorState } from "@weeklyreport/ui/components/ui/data/states";
 import { type JSX, useState } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
@@ -26,14 +28,11 @@ interface HistoryPanelProps {
 function HistoryEmptyState({ includeArchive }: { readonly includeArchive: boolean }) {
   const t = useTranslations("adminPeriod");
   return (
-    <div
+    <EmptyState
       data-testid="history-empty-state"
-      className="flex flex-1 items-center justify-center rounded-[var(--radius)] border border-dashed border-[var(--color-border)] bg-[var(--color-surface-empty)] p-8 text-center"
-    >
-      <p className="text-sm text-[var(--color-muted-foreground)]">
-        {includeArchive ? t("history.emptyArchive") : t("history.emptyCurrent")}
-      </p>
-    </div>
+      className="flex-1 justify-center"
+      title={includeArchive ? t("history.emptyArchive") : t("history.emptyCurrent")}
+    />
   );
 }
 
@@ -47,14 +46,15 @@ function ShowAllButton({
   const t = useTranslations("adminPeriod");
   return (
     <div className="flex items-center justify-center">
-      <button
+      <Button
         type="button"
-        className="btn-press inline-flex min-h-[44px] items-center gap-1 rounded-[var(--radius-pill)] border border-[var(--color-brand-accent)] bg-transparent px-4 py-1.5 text-sm font-semibold text-[var(--color-brand-accent)] transition-colors hover:bg-[var(--color-success)]"
+        variant="outline"
+        size="touch"
         onClick={onClick}
         aria-label={t("history.showAllAria", { total })}
       >
         {t("history.showAll", { total })}
-      </button>
+      </Button>
     </div>
   );
 }
@@ -81,20 +81,12 @@ export function HistoryPanel({
   if (isLoading) return <LeadHistorySkeleton />;
 
   const errorNotice = failure && (
-    <div
-      role="alert"
-      className="space-y-3 rounded-[var(--radius)] border border-[var(--color-destructive)] bg-[var(--color-card)] p-4 text-sm"
-    >
-      <p>{entries.length > 0 ? t("history.partialLoadError") : t("history.loadError")}</p>
-      <button
-        type="button"
-        onClick={failure.retry}
-        disabled={failure.isRetrying}
-        className="btn-press min-h-[44px] rounded-[var(--radius-pill)] border border-[var(--color-border)] px-4 py-2 font-semibold disabled:opacity-50"
-      >
-        {failure.isRetrying ? t("history.retrying") : t("history.retry")}
-      </button>
-    </div>
+    <ErrorState
+      title={entries.length > 0 ? t("history.partialLoadError") : t("history.loadError")}
+      retrying={failure.isRetrying}
+      retryLabel={failure.isRetrying ? t("history.retrying") : t("history.retry")}
+      onRetry={failure.retry}
+    />
   );
   if (failure && entries.length === 0) return errorNotice;
 
@@ -108,7 +100,7 @@ export function HistoryPanel({
       )}
       <div
         data-testid="history-panel-grid"
-        className="grid items-stretch gap-6 lg:grid-cols-[minmax(0,1fr)_280px]"
+        className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-[minmax(0,1fr)_280px]"
       >
         <div data-testid="history-panel-list" className="flex min-h-0 flex-col gap-6">
           {entries.length > 0 ? (

@@ -18,7 +18,7 @@ import {
   waitSnapshot,
 } from "../helpers.js";
 
-const SELECT_REPORTING_PERIOD = "Select reporting period";
+export const SELECT_REPORTING_PERIOD = /: select reporting period$/u;
 const ARIA_EXPANDED = "aria-expanded";
 
 export const DECK_NAME = "Status slide deck (use arrow keys to navigate slides)";
@@ -51,7 +51,7 @@ export type Snapshot = Awaited<ReturnType<typeof snapshot>>;
 export const EARLIER_OPEN_WORK_LINE = /^\d+ earlier open items?$/;
 
 export const OVERVIEW_WRITE_CONTROL =
-  /^(?:Save draft now|Retry saving draft|Submit(?: report)?$|Choose outcome: |Edit text: |\+ Risk|\+ Decision|Move .* to (?:next|current) week$|Edit weekly fields for )/;
+  /^(?:Save draft now|Retry saving draft|Submit.*$|Choose outcome: |.+: Edit text, .+ week$|Edit details: |\+ (?:Risk|Decision)|Move to .+ week$|Restore$|Edit weekly fields for )/;
 
 export function namedRefs(
   data: Snapshot,
@@ -65,14 +65,14 @@ export function namedRefs(
   );
 }
 
-export async function roleRef(role: string, name: string): Promise<string> {
+export async function roleRef(role: string, name: string | RegExp): Promise<string> {
   const data = await snapshot();
   const refs = refsByRole(data, role, name);
   const available = namedRefs(data, role, () => true).map((entry) => entry.name);
   assert.equal(
     refs.length,
     1,
-    `${role}: ${name} must be unique; observed ${available.length > 0 ? JSON.stringify(available) : data.snapshot}`,
+    `${role}: ${String(name)} must be unique; observed ${available.length > 0 ? JSON.stringify(available) : data.snapshot}`,
   );
   const ref = refs.at(0);
   assert.ok(ref);
@@ -81,7 +81,7 @@ export async function roleRef(role: string, name: string): Promise<string> {
 
 export async function assertAttribute(
   role: string,
-  name: string,
+  name: string | RegExp,
   attribute: string,
   value: string | null,
 ): Promise<void> {
@@ -142,10 +142,8 @@ export async function counter(): Promise<{ current: number; total: number }> {
 }
 
 export async function rowName(text: string): Promise<string> {
-  const rows = namedRefs(
-    await snapshot(),
-    "button",
-    (name) => name.startsWith("Expand full details for ") && name.endsWith(`: ${text}`),
+  const rows = namedRefs(await snapshot(), "button", (name) =>
+    name.startsWith(`${text}: expand full details for `),
   );
   assert.equal(rows.length, 1, `A unique slide disclosure must show ${text}`);
   const row = rows.at(0);
@@ -220,7 +218,7 @@ export async function waitEntryLine(): Promise<void> {
 }
 
 export async function openPeriodPicker(): Promise<void> {
-  await findRole("combobox", SELECT_REPORTING_PERIOD, "click");
+  await command(["click", await roleRef("combobox", SELECT_REPORTING_PERIOD)]);
   await waitScope({ role: "listbox", name: "Reporting period" });
   await assertAttribute("combobox", SELECT_REPORTING_PERIOD, ARIA_EXPANDED, "true");
 }
@@ -247,11 +245,13 @@ export async function assertReadOnlySlide(): Promise<void> {
   const data = await snapshot();
   assert.equal(
     namedRefs(data, "button", (name) =>
-      /^(?:Save draft now|Retry saving draft|Submit(?: report)?$|Add item to |\+ Add )/.test(name),
+      /^(?:Save draft now|Retry saving draft|Submit(?: report| · \d+ to fix)?$|Add item to |\+ Add )/.test(
+        name,
+      ),
     ).length,
     0,
   );
-  const rows = namedRefs(data, "button", (name) => name.startsWith("Expand full details for "));
+  const rows = namedRefs(data, "button", (name) => name.includes(": expand full details for "));
   const row = rows.at(0);
   assert.ok(row, "History must contain a real readable record");
   await command(["dblclick", row.ref]);
@@ -312,7 +312,7 @@ export async function assertForeignSupport(ownEditing: readonly string[]): Promi
     shortNameFromName(LEAD_FORM_FIXTURE.foreignLeadName),
     LEAD_FORM_FIXTURE.foreignLeadName,
   ]) {
-    assert.ok(scopeCount(data, "image", `Read-only — authored by ${owner}`) > 0);
+    assert.ok(scopeCount(data, "image", `Read-only — responsible: ${owner}`) > 0);
   }
   assert.deepEqual(supportEditingNames(data), ownEditing);
 }

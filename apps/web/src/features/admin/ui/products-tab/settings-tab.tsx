@@ -1,5 +1,6 @@
 "use client";
 import type { AppSettings } from "@weeklyreport/shared";
+import { Select } from "@weeklyreport/ui/components/ui/forms/controls";
 import {
   Tabs,
   TabsContent,
@@ -47,9 +48,9 @@ function SettingsNavigation({ activeSection, onActivate }: SettingsNavigationPro
   const t = useTranslations("adminCore");
   return (
     <>
-      <select
+      <Select
         aria-label={t("settings.sectionAria")}
-        className="block h-11 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-card)] px-3 text-sm font-medium text-[var(--color-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] focus-visible:ring-offset-2 md:hidden"
+        className="md:hidden"
         value={activeSection}
         onChange={(event) => onActivate(event.currentTarget.value)}
       >
@@ -58,7 +59,7 @@ function SettingsNavigation({ activeSection, onActivate }: SettingsNavigationPro
             {t(`settings.sections.${section}`)}
           </option>
         ))}
-      </select>
+      </Select>
       <div className="hidden min-w-0 max-w-full overflow-x-auto md:block">
         <TabsList
           variant="line"

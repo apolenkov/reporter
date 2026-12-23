@@ -30,10 +30,13 @@ describe("CorrelationCell", () => {
     vi.useRealTimers();
   });
 
-  it("shows the id and a labelled Copy button", () => {
+  it("shows the id and a labelled Copy button with the full id on focus", async () => {
     render(<CorrelationCell value="req-123" />);
 
-    expect(screen.getByText("req-123")).toHaveAttribute("title", "req-123");
+    const code = screen.getByText("req-123");
+    expect(code).not.toHaveAttribute("title");
+    code.focus();
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("req-123");
     expect(screen.getByRole("button", { name: /copy reference id req-123/i })).toHaveTextContent(
       "Copy",
     );
@@ -70,8 +73,11 @@ describe("CorrelationCell", () => {
       await Promise.resolve();
     });
     expect(screen.getByRole("status")).toHaveTextContent("Copied");
+    const timersBeforeUnmount = vi.getTimerCount();
+    expect(timersBeforeUnmount).toBeGreaterThan(0);
     unmount();
 
-    expect(clearTimeout).toHaveBeenCalledOnce();
+    expect(vi.getTimerCount()).toBe(0);
+    expect(clearTimeout).toHaveBeenCalled();
   });
 });

@@ -13,7 +13,7 @@ afterAll(() => {
   vi.unstubAllEnvs();
 });
 
-const TIMESTAMP_CELL_INDEX = 4;
+const TIMESTAMP_CELL_INDEX = 2;
 
 function renderRow(timestamp: number): string {
   render(
@@ -60,4 +60,18 @@ describe("JobsTableRow timestamp cell", () => {
       expect(renderRow(timestamp)).toBe("—");
     },
   );
+
+  it("includes the job time in the retry, remove and details names", () => {
+    renderRow(Date.UTC(2026, 6, 26, 9, 5));
+
+    expect(
+      screen.getByRole("button", { name: /Retry job from Jul 26, 2026, 9:05/ }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /Remove failed job from Jul 26, 2026, 9:05/ }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /Details: show job Jul 26, 2026, 9:05/ }),
+    ).toBeInTheDocument();
+  });
 });

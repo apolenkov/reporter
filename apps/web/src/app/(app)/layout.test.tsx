@@ -2,9 +2,12 @@
 import "@testing-library/jest-dom/vitest";
 
 import { fireEvent, render, screen } from "@testing-library/react";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@weeklyreport/ui/components/ui/sheet/tooltip";
 import { describe, expect, it, vi } from "vitest";
-
-import { useSdlcTooltip } from "../../shared/ui/feedback/sdlc-tooltip";
 
 // Keep session state inert and stub navigation so the provider contract is
 // exercised without unrelated application behavior.
@@ -24,8 +27,8 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/reporter/report",
   useSearchParams: () => new URLSearchParams(),
 }));
-vi.mock("../../shared/ui/navigation/nav-bar", () => ({
-  NavBar: () => <header data-testid="nav-bar" />,
+vi.mock("../../shared/ui/navigation/nav-links/lead-report-nav-bar", () => ({
+  LeadReportNavBar: () => <header data-testid="nav-bar" />,
 }));
 vi.mock("../../shared/hooks/browser/use-hydrated-client", () => ({
   useHydratedClient: () => true,
@@ -34,16 +37,13 @@ vi.mock("../../shared/hooks/browser/use-hydrated-client", () => ({
 import AppGroupLayout from "./layout";
 
 function TooltipProbe() {
-  const tooltip = useSdlcTooltip();
   return (
-    <button
-      type="button"
-      onMouseEnter={() =>
-        tooltip.show({ top: 100, left: 200, width: 0, height: 0 } as DOMRect, "probe tooltip")
-      }
-    >
-      probe
-    </button>
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <button type="button">probe</button>
+      </TooltipTrigger>
+      <TooltipContent>probe tooltip</TooltipContent>
+    </Tooltip>
   );
 }
 
@@ -56,7 +56,7 @@ describe("AppGroupLayout tooltip provider", () => {
     );
 
     const probe = screen.getByRole("button", { name: "probe" });
-    fireEvent.mouseEnter(probe);
+    fireEvent.pointerMove(probe, { pointerType: "mouse" });
 
     expect(await screen.findByRole("tooltip", { name: "probe tooltip" })).toBeInTheDocument();
   });

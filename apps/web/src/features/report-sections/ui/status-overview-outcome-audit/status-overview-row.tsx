@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@weeklyreport/ui/components/ui/button";
 import { ChevronDown } from "lucide-react";
 import { type JSX, type ReactNode, useState } from "react";
 
@@ -141,7 +142,6 @@ export function StatusOverviewUnitRow({
     >
       <div className="overview-unit">
         <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-t-lg border-b border-border bg-[var(--color-surface-hover)] px-3 py-2">
-          <CollapseUnit {...{ collapsed, setCollapsed, panelId }} name={unit.name} />
           <StatusOverviewUnitSummary
             unit={unit}
             health={health}
@@ -151,6 +151,7 @@ export function StatusOverviewUnitRow({
             headerAction={headerAction}
           />
           <OverviewUnitRecords editable={editable} unit={unit} onAddRecord={handlers.onAddRecord} />
+          <CollapseUnit {...{ collapsed, setCollapsed, panelId }} name={unit.name} />
         </div>
         <OverviewUnitCollapsed.Provider value={collapsed}>
           <div id={`${panelId}-body`} hidden={collapsed} inert={collapsed} className="min-w-0">
@@ -189,9 +190,10 @@ function CollapseUnit({
 }) {
   const t = useTranslations("leadOverview");
   return (
-    <button
+    <Button
+      variant="bare"
       type="button"
-      className="order-last ml-auto inline-flex size-11 shrink-0 items-center justify-center"
+      className="ml-auto inline-flex size-11 shrink-0 items-center justify-center"
       aria-label={t(collapsed ? "ln.ex" : "ln.co", { name })}
       data-unit-collapse=""
       aria-expanded={!collapsed}
@@ -199,6 +201,6 @@ function CollapseUnit({
       onClick={() => setCollapsed(!collapsed)}
     >
       <ChevronDown aria-hidden="true" className={collapsed ? "-rotate-90" : ""} />
-    </button>
+    </Button>
   );
 }

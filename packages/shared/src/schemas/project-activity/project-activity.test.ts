@@ -286,4 +286,29 @@ describe("projectActivitySchema", () => {
       }).success,
     ).toBe(true);
   });
+
+  it("accepts an ISO expectedUpdatedAt on update and archive and reads updatedAt", () => {
+    const stamp = "2026-07-15T10:00:00.000Z";
+    const update = projectActivityUpdateSchema.parse({
+      id: ACTIVITY_ID,
+      name: "Ops rotation",
+      groupId: GROUP_ID,
+      expectedUpdatedAt: stamp,
+    });
+    expect(update.expectedUpdatedAt).toEqual(new Date(stamp));
+    const archive = projectActivityArchiveSchema.parse({
+      id: ACTIVITY_ID,
+      archived: true,
+      expectedUpdatedAt: stamp,
+    });
+    expect(archive.expectedUpdatedAt).toEqual(new Date(stamp));
+    const read = projectActivitySchema.parse({
+      id: ACTIVITY_ID,
+      name: "Ops rotation",
+      groupId: GROUP_ID,
+      archived: false,
+      updatedAt: stamp,
+    });
+    expect(read.updatedAt).toEqual(new Date(stamp));
+  });
 });

@@ -6,6 +6,7 @@ import type { ItemOutcomeResult } from "@weeklyreport/shared";
 import { useCallback, useMemo, useState } from "react";
 
 import { useTranslations } from "../../../../../i18n/provider";
+import { mutationErrorMessage } from "../../../../../shared/lib/errors/mutation-error-message";
 import {
   invalidateDashboard,
   invalidateLeadForm,
@@ -25,8 +26,11 @@ import { useStoredDraftLedger } from "./stored-draft-ledger";
 
 function normalizeWriteError(error: unknown, fallbackMessage: string): LeadFormWriteError {
   if (error instanceof LeadFormWriteError) return error;
-  const message = error instanceof Error && error.message ? error.message : fallbackMessage;
-  return new LeadFormWriteError(isConflictError(error) ? "conflict" : "error", message);
+  return new LeadFormWriteError(
+    isConflictError(error) ? "conflict" : "error",
+    mutationErrorMessage(error, fallbackMessage),
+    { cause: error },
+  );
 }
 
 const HTTP_CLIENT_ERROR_MIN = 400;
@@ -44,7 +48,9 @@ function normalizeDraftWriteError(error: unknown, fallbackMessage: string): Lead
       : undefined;
   const definite =
     status !== undefined && status >= HTTP_CLIENT_ERROR_MIN && status < HTTP_SERVER_ERROR_MIN;
-  return new LeadFormWriteError(definite ? "restriction" : "ambiguous", normalized.message);
+  return new LeadFormWriteError(definite ? "restriction" : "ambiguous", normalized.message, {
+    cause: error,
+  });
 }
 
 // Every section a write returns goes back to the form in the form's shape and

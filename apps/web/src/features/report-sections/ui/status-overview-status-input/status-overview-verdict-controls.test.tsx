@@ -75,9 +75,7 @@ describe("individual prior-plan verdicts", () => {
       await waitFor(() => expect(field).toHaveFocus());
       await user.click(screen.getByRole("button", { name: "Save" }));
       expect(onVerdict).not.toHaveBeenCalled();
-      expect(screen.getByRole("alert")).toHaveTextContent(
-        "One line is enough, but it can’t be empty.",
-      );
+      expect(screen.getByRole("alert")).toHaveTextContent("Write a reason, at least one line.");
       await user.type(field, "Dependency unavailable{Enter}");
       expect(await screen.findByText("Save failed.")).toBeVisible();
       expect(field).toHaveValue("Dependency unavailable");

@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@weeklyreport/ui/components/ui/button";
 import { type JSX, useEffect, useRef, useState } from "react";
 
 import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
@@ -51,18 +52,19 @@ function VerdictButtons({
       <p className="text-sm font-semibold">{t("vd.q")}</p>
       <div className="flex flex-wrap gap-1">
         {VERDICT_ORDER.map((verdict) => (
-          <button
+          <Button
+            variant="bare"
             type="button"
             key={verdict}
             disabled={busy}
             id={verdict === "done" ? planOutcomeId(item) : undefined}
             data-plan-outcome={verdict === "done" ? "" : undefined}
-            className="inline-flex min-h-[var(--touch-target-min)] items-center gap-1 rounded-md border border-border bg-card px-2 text-compact font-semibold hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+            className="inline-flex min-h-[var(--touch-target-min)] items-center gap-1 rounded-md border border-border bg-card px-2 text-compact font-semibold hover:bg-muted"
             onClick={() => onChoose(verdict)}
           >
             <VerdictIcon verdict={verdict} />
             {verdictLabel(verdict, t, tc)}
-          </button>
+          </Button>
         ))}
       </div>
     </div>

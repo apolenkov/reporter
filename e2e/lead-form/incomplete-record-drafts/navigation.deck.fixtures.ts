@@ -218,10 +218,8 @@ export async function goToSlideWith(text: string): Promise<void> {
   const { total } = await counter();
   for (let page = 1; page <= total; page += 1) {
     if (
-      namedRefs(
-        await snapshot(),
-        "button",
-        (name) => name.startsWith("Expand full details for ") && name.endsWith(`: ${text}`),
+      namedRefs(await snapshot(), "button", (name) =>
+        name.startsWith(`${text}: expand full details for `),
       ).length > 0
     )
       return;
@@ -231,7 +229,7 @@ export async function goToSlideWith(text: string): Promise<void> {
 }
 
 export async function checkExplicitEdit(name: string, key: "Enter" | "Space"): Promise<void> {
-  const collapse = name.replace("Expand full", "Collapse full");
+  const collapse = name.replace(": expand full details for ", ": collapse full details for ");
   const data = await snapshot();
   if (refsByRole(data, "button", name).length === 1) {
     await findRole("button", name, "click");
@@ -259,7 +257,7 @@ export async function checkRowDisclosure(
   name: string,
   details: readonly string[] = [],
 ): Promise<void> {
-  const collapse = name.replace("Expand full", "Collapse full");
+  const collapse = name.replace(": expand full details for ", ": collapse full details for ");
   await findRole("button", name, "click");
   await assertAttribute("button", collapse, ARIA_EXPANDED, "true");
   const opened = await snapshot();

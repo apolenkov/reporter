@@ -355,6 +355,7 @@ function buildSamlConfiguredApp(): {
     provisionLeadWorkspace: () =>
       Promise.resolve({ reportId: "report-id", sectionId: "section-id" }),
     auditLogger: createAuditLogger(silentLogger),
+    reportSignInFailure: () => undefined,
   });
   return { app, strategyCalls: () => calls };
 }

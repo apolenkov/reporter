@@ -133,20 +133,27 @@ function useOverviewCompletion(editor: ReadyEditor | null, isReadOnly: boolean) 
   });
 }
 
+function editorAccess(editor: AvailableEditor) {
+  const readyEditor = editor.status === "ready" ? editor : null;
+  const isReadOnly = readyEditor?.view.viewModel.isReadOnly ?? true;
+  return { readyEditor, isReadOnly, canEdit: readyEditor !== null && !isReadOnly };
+}
+
 export function useOverviewController({
   targetReportId,
   output,
   editor,
+  initialStep,
 }: {
   readonly targetReportId: string;
   readonly output: LeadStatusOverviewOutput;
   readonly editor: AvailableEditor;
+  readonly initialStep?: "preview" | undefined;
 }): OverviewControllerResult {
   const locale = useAppLocale();
   const { pendingActivityIds, onActivityFieldsPendingChange } = usePendingActivityIds();
-  const readyEditor = editor.status === "ready" ? editor : null;
-  const isReadOnly = readyEditor?.view.viewModel.isReadOnly ?? true;
-  const canEdit = readyEditor !== null && !isReadOnly;
+  const { readyEditor, isReadOnly, canEdit } = editorAccess(editor);
+  const ownSection = readyEditor?.draft.section ?? output.current.section;
   const completion = useOverviewCompletion(readyEditor, isReadOnly);
   const model = projectStatusOverview(output, {
     currentSection: readyEditor?.draft.section,
@@ -175,6 +182,7 @@ export function useOverviewController({
     output,
     editing,
     undo,
+    initialStep,
   });
   const bindings = buildOverviewActionBindings({
     readyEditor,
@@ -186,9 +194,10 @@ export function useOverviewController({
   });
   return {
     readyEditor,
-    ownedStageStartsForProduct: canEdit
-      ? (productId: string) => ownedStagesForProject(readyEditor.draft.section, productId)
-      : undefined,
+    ownedStageStartsForProduct:
+      canEdit && readyEditor
+        ? (productId: string) => ownedStagesForProject(readyEditor.draft.section, productId)
+        : undefined,
     canEdit,
     canStartAction: canEdit && !pendingInput,
     completion,
@@ -199,10 +208,7 @@ export function useOverviewController({
     ...bindings.reversible,
     latestUndo: undo.latestUndo,
     guided,
-    health: projectReportHealthPulse(
-      model.units,
-      readyEditor?.draft.section ?? output.current.section,
-    ),
+    health: projectReportHealthPulse(model.units, ownSection),
     verdict: { ...verdict, onAddRecord: record.open },
     saveStatus: readinessSlice.saveStatus,
     readiness: readinessSlice.readiness,

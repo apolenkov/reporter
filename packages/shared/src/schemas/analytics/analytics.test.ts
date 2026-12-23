@@ -9,6 +9,13 @@ import {
 } from "./analytics.js";
 
 const OMISSIONS = { risks: 0, decisions: 0, unknown: false };
+const REPORT_ID = "10000000-0000-4000-8000-000000000001";
+const period = (periodStart: string, periodEnd: string) => ({
+  periodStart,
+  periodEnd,
+  reportId: REPORT_ID,
+  omissions: OMISSIONS,
+});
 
 // The ISO date rule is unexported; exercise it through every public alias that
 // uses it, including both dates in response periods.
@@ -30,14 +37,15 @@ const parseByAlias = {
     }),
   "periods[]": (v: unknown) =>
     trafficLightHistoryOutputSchema.safeParse({
-      periods: [{ periodStart: v, periodEnd: v, omissions: OMISSIONS }],
+      periods: [{ ...period("2026-06-26", "2026-06-26"), periodStart: v, periodEnd: v }],
       rows: [],
+      openRisks: [0],
     }),
   periodStart: (v: unknown) =>
     leadVelocityRowSchema.safeParse({
+      ...period("2026-06-26", "2026-06-26"),
       periodStart: v,
       periodEnd: v,
-      omissions: OMISSIONS,
       leads: [],
     }),
 } as const;
@@ -144,19 +152,9 @@ describe("trafficLightHistoryOutputSchema", () => {
   it("accepts a rectangular period-by-project matrix", () => {
     expect(
       trafficLightHistoryOutputSchema.safeParse({
-        periods: [
-          {
-            periodStart: "2026-06-13",
-            periodEnd: "2026-06-19",
-            omissions: OMISSIONS,
-          },
-          {
-            periodStart: "2026-06-20",
-            periodEnd: "2026-06-26",
-            omissions: OMISSIONS,
-          },
-        ],
-        rows: [{ ...row, statuses: ["green", null] }],
+        periods: [period("2026-06-13", "2026-06-19"), period("2026-06-20", "2026-06-26")],
+        rows: [{ ...row, statuses: ["green", null], riskCounts: [1, 0] }],
+        openRisks: [1, 0],
       }).success,
     ).toBe(true);
   });
@@ -166,19 +164,9 @@ describe("trafficLightHistoryOutputSchema", () => {
     { label: "excess", statuses: ["green", null, "red"] },
   ])("rejects a row with $label status cells", ({ statuses }) => {
     const result = trafficLightHistoryOutputSchema.safeParse({
-      periods: [
-        {
-          periodStart: "2026-06-13",
-          periodEnd: "2026-06-19",
-          omissions: OMISSIONS,
-        },
-        {
-          periodStart: "2026-06-20",
-          periodEnd: "2026-06-26",
-          omissions: OMISSIONS,
-        },
-      ],
-      rows: [{ ...row, statuses }],
+      periods: [period("2026-06-13", "2026-06-19"), period("2026-06-20", "2026-06-26")],
+      rows: [{ ...row, statuses, riskCounts: [0, 0] }],
+      openRisks: [0, 0],
     });
 
     expect(result.error?.issues).toEqual([
@@ -188,6 +176,49 @@ describe("trafficLightHistoryOutputSchema", () => {
       }),
     ]);
   });
+
+  it.each([
+    { label: "missing", riskCounts: [0] },
+    { label: "excess", riskCounts: [0, 0, 0] },
+  ])("rejects a row with $label risk counts", ({ riskCounts }) => {
+    const result = trafficLightHistoryOutputSchema.safeParse({
+      periods: [period("2026-06-13", "2026-06-19"), period("2026-06-20", "2026-06-26")],
+      rows: [{ ...row, statuses: ["green", null], riskCounts }],
+      openRisks: [0, 0],
+    });
+
+    expect(result.error?.issues).toEqual([
+      expect.objectContaining({
+        path: ["rows", 0, "riskCounts"],
+        message: "Risk count must match period count.",
+      }),
+    ]);
+  });
+
+  it("rejects open risk counts that do not match the period count", () => {
+    const result = trafficLightHistoryOutputSchema.safeParse({
+      periods: [period("2026-06-13", "2026-06-19"), period("2026-06-20", "2026-06-26")],
+      rows: [{ ...row, statuses: ["green", null], riskCounts: [0, 0] }],
+      openRisks: [0],
+    });
+
+    expect(result.error?.issues).toEqual([
+      expect.objectContaining({
+        path: ["openRisks"],
+        message: "Open risk count must match period count.",
+      }),
+    ]);
+  });
+
+  it("requires a report id on every analytics period", () => {
+    expect(
+      trafficLightHistoryOutputSchema.safeParse({
+        periods: [{ periodStart: "2026-06-13", periodEnd: "2026-06-19", omissions: OMISSIONS }],
+        rows: [],
+        openRisks: [0],
+      }).success,
+    ).toBe(false);
+  });
 });
 
 describe("frozen analytics period contracts", () => {
@@ -195,6 +226,13 @@ describe("frozen analytics period contracts", () => {
     expect(
       trafficLightHistoryOutputSchema.safeParse({
         periods: ["2026-06-19"],
+        rows: [],
+        openRisks: [0],
+      }).success,
+    ).toBe(false);
+    expect(
+      trafficLightHistoryOutputSchema.safeParse({
+        periods: [period("2026-06-13", "2026-06-19")],
         rows: [],
       }).success,
     ).toBe(false);
@@ -220,17 +258,18 @@ describe("frozen analytics period contracts", () => {
     { periodStart: "2026-12-20", periodEnd: "2027-01-19" },
     { periodStart: "2026-06-17", periodEnd: "2027-06-17" },
   ])("accepts a manual frozen range $periodStart through $periodEnd", (dates) => {
-    const period = { ...dates, omissions: OMISSIONS };
+    const frozenPeriod = { ...dates, reportId: REPORT_ID, omissions: OMISSIONS };
     expect(
       trafficLightHistoryOutputSchema.safeParse({
-        periods: [period],
+        periods: [frozenPeriod],
         rows: [],
+        openRisks: [0],
       }).success,
     ).toBe(true);
-    expect(leadVelocityRowSchema.safeParse({ ...period, leads: [] }).success).toBe(true);
+    expect(leadVelocityRowSchema.safeParse({ ...frozenPeriod, leads: [] }).success).toBe(true);
     expect(
       periodComparisonOutputSchema.safeParse({
-        periodA: period,
+        periodA: frozenPeriod,
         periodB: null,
         rows: [],
       }).success,

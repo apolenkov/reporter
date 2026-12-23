@@ -1,15 +1,14 @@
 {
   "status": {
     "saveFailed": "The status could not be saved. Try again.",
-    "lockOpenInput": "Save or cancel the open status input before choosing another status.",
+    "lockOpenInput": "Save or discard the open status input before choosing another status.",
     "saving": "Saving the status…"
   },
   "move": {
     "nextStepStays": "A next step stays with its item.",
-    "nextStepPlanned": "Its next step is already planned in Next week. Edit the next step instead",
     "thisWeekHasItem": "This week already has this item.",
     "nextWeekHasItem": "Next week already has this item.",
-    "notSaved": "Not saved yet. Retry or discard the change first",
+    "notSaved": "Not saved yet. Try again or discard the changes.",
     "wontDo": "Closed as Won’t do. Restore it first",
     "readOnly": "Read-only report",
     "doneStays": "Done items stay in This week"
@@ -22,10 +21,9 @@
     "planned": "Planned",
     "paused": "Paused",
     "postponed": "Postponed",
-    "lockedBy": "Status is set by {author}'s covering risk/blocker — resolve it with them to change.",
+    "lockedBy": "Status is set by a risk or blocker ({author}). To change it, resolve the risk with its author.",
     "locked": "Status is set by the covering risk/blocker — resolve it to change.",
     "priority": "Priority {rank}",
-    "priorityRank": "Priority rank {rank}",
     "priorityShort": "P{rank}",
     "stages": "Item stages: {stages}",
     "moveToCurrent": "Move to current week",
@@ -39,10 +37,10 @@
     "published": "In published report"
   },
   "board": {
-    "projectActivities": "Project activities",
+    "projectActivities": "Activities",
     "activityItems": "Activity items",
     "noItemsYet": "No items yet",
-    "addItemTo": "Add item to {name}",
+    "addItemTo": "+ Add item to {name}",
     "addShort": "+ Add",
     "addItem": "+ Add item",
     "noProducts": "No products assigned — contact admin",
@@ -54,10 +52,10 @@
     "nextWeekItems": "Next week items"
   },
   "activity": {
-    "recordChanged": "This record changed — reopen it from the current list."
+    "recordChanged": "This item changed — reopen it from the current list."
   },
   "collapsedStages": {
-    "aria": "Hidden stages — {stages}",
+    "aria": "{more}: hidden stages — {stages}",
     "more": "+{count} more"
   }
 }

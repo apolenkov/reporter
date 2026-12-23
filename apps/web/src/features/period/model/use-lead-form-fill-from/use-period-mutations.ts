@@ -4,14 +4,10 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { useTranslations } from "../../../../i18n/provider";
+import { toastMutationError } from "../../../../shared/lib/errors/mutation-error-message";
 import { invalidatePeriodLifecycle } from "../../../../shared/lib/query/cache-keys";
 import type { TRPCMutationResult, TRPCProxy } from "../../../../shared/lib/trpc/trpc";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
-
-// Server messages pipe through verbatim (overlap ranges, policy rejections, etc.).
-function notifyError(err: { readonly message: string }) {
-  toast.error(err.message);
-}
 
 type NotifyDone = (message: string, closeDialog?: () => void) => () => void;
 
@@ -37,7 +33,18 @@ function usePeriodStateMutations(
   },
 ) {
   const t = useTranslations("leadPeriod");
+  const common = useTranslations("common");
   const trpc = useTRPC();
+  const qc = useQueryClient();
+  const unarchiveMut = useMutation(
+    trpc.admin.unarchivePeriod.mutationOptions({
+      onSuccess: () => {
+        invalidatePeriodLifecycle(qc, trpc);
+        toast.success(t("errors.periodUnarchived"));
+      },
+      onError: toastMutationError(t("errors.unarchiveFailed")),
+    }),
+  );
 
   return {
     publishMut: useMutation(
@@ -52,15 +59,21 @@ function usePeriodStateMutations(
     ),
     archiveMut: useMutation(
       trpc.admin.archivePeriod.mutationOptions({
-        onSuccess: notifyDone(t("errors.periodArchived"), callbacks.onArchiveSuccess),
+        onSuccess: (_data, variables) => {
+          invalidatePeriodLifecycle(qc, trpc);
+          toast.success(t("errors.periodArchived"), {
+            action: {
+              label: common("actions.restore"),
+              onClick: () => {
+                unarchiveMut.mutate({ periodId: variables.periodId });
+              },
+            },
+          });
+          callbacks.onArchiveSuccess();
+        },
       }),
     ),
-    unarchiveMut: useMutation(
-      trpc.admin.unarchivePeriod.mutationOptions({
-        onSuccess: notifyDone(t("errors.periodUnarchived")),
-        onError: notifyError,
-      }),
-    ),
+    unarchiveMut,
   };
 }
 
@@ -78,19 +91,19 @@ function usePeriodRecordMutations(
     createMut: useMutation(
       trpc.admin.createPeriodManual.mutationOptions({
         onSuccess: notifyDone(t("errors.periodCreated"), onCreateSuccess),
-        onError: notifyError,
+        onError: toastMutationError(t("errors.createFailed")),
       }),
     ),
     updateMut: useMutation(
       trpc.admin.updatePeriodManual.mutationOptions({
         onSuccess: notifyDone(t("errors.periodUpdated"), onEditSuccess),
-        onError: notifyError,
+        onError: toastMutationError(t("errors.updateFailed")),
       }),
     ),
     deleteMut: useMutation(
       trpc.admin.deleteReport.mutationOptions({
         onSuccess: notifyDone(t("errors.periodDeleted"), onDeleteSuccess),
-        onError: notifyError,
+        onError: toastMutationError(t("errors.deleteFailed")),
       }),
     ),
   };

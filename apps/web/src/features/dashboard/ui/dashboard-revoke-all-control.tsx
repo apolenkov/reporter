@@ -1,6 +1,7 @@
 "use client";
 
 import type { WeeklyReportReadModel } from "@weeklyreport/shared";
+import { Button } from "@weeklyreport/ui/components/ui/button";
 import { type JSX, useState } from "react";
 
 import { useTranslations } from "../../../i18n/provider";
@@ -34,16 +35,17 @@ function BulkRevokeSection({
       aria-label={t("actions.bulkTitle")}
       className="rounded-[var(--radius)] border border-dashed border-[var(--color-border)] bg-[var(--color-surface-muted)] px-4 py-3"
     >
-      <button
+      <Button
         type="button"
+        variant="bare"
         aria-expanded={expanded}
         aria-controls="bulk-actions-panel"
         onClick={() => setExpanded((prev) => !prev)}
-        className="flex min-h-8 items-center gap-1.5 text-compact font-semibold text-[var(--color-muted-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-accent)]"
+        className="flex min-h-8 items-center gap-1.5 text-compact font-semibold text-[var(--color-muted-foreground)]"
       >
         <span aria-hidden="true">{expanded ? "▾" : "▸"}</span>
         {t("actions.bulkTitle")}
-      </button>
+      </Button>
       {expanded ? (
         <div
           id="bulk-actions-panel"
@@ -52,15 +54,16 @@ function BulkRevokeSection({
           <p className="text-compact text-[var(--color-muted-foreground)]">
             {t("actions.bulkWarning")}
           </p>
-          <button
+          <Button
             type="button"
+            variant="destructive-outline"
+            size="touch"
             onClick={onOpen}
             disabled={pending}
             data-testid="revoke-all-button"
-            className="btn-press inline-flex min-h-[var(--touch-target-min)] items-center rounded-[var(--radius-pill)] border border-[color-mix(in_srgb,var(--color-destructive)_40%,transparent)] px-4 text-sm font-semibold text-[var(--color-destructive)] hover:bg-[var(--color-status-blocked-bg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-destructive)] focus-visible:ring-offset-2 disabled:opacity-60"
           >
             {t("actions.revokeAllButton", { count: submittedCount })}
-          </button>
+          </Button>
         </div>
       ) : null}
     </section>

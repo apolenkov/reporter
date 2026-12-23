@@ -1,4 +1,6 @@
 import { Button } from "@weeklyreport/ui/components/ui/button";
+import { Select } from "@weeklyreport/ui/components/ui/forms/controls";
+import { Field } from "@weeklyreport/ui/components/ui/forms/field";
 import { type JSX, useId, useState } from "react";
 
 import { useTranslations } from "../../../../../../i18n/provider";
@@ -29,17 +31,21 @@ function CopyDestination({
     kind === "product" ? t("overview.retained.kindProduct") : t("overview.retained.kindActivity");
   const id = useId();
   return (
-    <div className="space-y-1.5">
-      <label htmlFor={id} className="block text-sm font-medium">
-        {t("overview.retained.addTo")}
-      </label>
-      <select
+    <Field
+      id={id}
+      label={t("overview.retained.addTo")}
+      hint={
+        targets.length === 0 ? (
+          <span className="text-sm">{t("overview.retained.noTargets")}</span>
+        ) : undefined
+      }
+    >
+      <Select
         id={id}
         name="retained-copy-context"
         autoComplete="off"
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="min-h-[var(--touch-target-min)] w-full rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2 text-sm text-[var(--color-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
       >
         <option value="">{t("overview.retained.chooseTarget")}</option>
         {targets.map((target) => (
@@ -50,13 +56,8 @@ function CopyDestination({
             })}
           </option>
         ))}
-      </select>
-      {targets.length === 0 && (
-        <p className="text-sm text-[var(--color-muted-foreground)]">
-          {t("overview.retained.noTargets")}
-        </p>
-      )}
-    </div>
+      </Select>
+    </Field>
   );
 }
 
@@ -80,7 +81,9 @@ function CopySourceDescription({
         {t("overview.retained.fromReport", { label: sourceLabel })}
       </p>
       <p className="text-sm text-[var(--color-muted-foreground)]">{sourceReason}</p>
-      <p className="text-sm whitespace-pre-wrap [overflow-wrap:anywhere]">{copy.input.text}</p>
+      <p className="text-sm whitespace-pre-wrap [overflow-wrap:anywhere] hyphens-auto">
+        {copy.input.text}
+      </p>
     </>
   );
 }

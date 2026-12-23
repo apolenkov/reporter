@@ -1,5 +1,7 @@
 import type { ReportSectionReadModel, TrafficLightStatus } from "@weeklyreport/shared";
 
+import { restoreEdit } from "../../autosave/unsaved-edits/restore-unsaved-edit";
+import type { UnsavedEdit } from "../../autosave/unsaved-edits/unsaved-edit";
 import {
   buildMoveItemPatch,
   buildNextWeekPlanAcknowledgementPatch,
@@ -61,7 +63,11 @@ export type DraftPatch =
       readonly kind: "item-patch";
       readonly itemId: string;
       readonly patch: Partial<ReportSectionReadModel["items"][number]>;
-    };
+    }
+  // Several canonical patches applied atomically before one draft save.
+  | { readonly kind: "patch-sequence"; readonly patches: readonly DraftPatch[] }
+  // An edit a newer version replaced, put back at the author's request.
+  | { readonly kind: "restore-edit"; readonly edit: UnsavedEdit };
 
 // Functional updates author raw owned statuses; display risk floors never enter the draft.
 function rawProducts(section: ReportSectionReadModel): Product[] {
@@ -153,5 +159,9 @@ export function applyDraftPatch(
       return confirmCarriedDraft(section);
     case "item-patch":
       return patchDraftItem(section, patch.itemId, patch.patch);
+    case "patch-sequence":
+      return patch.patches.reduce(applyDraftPatch, section);
+    case "restore-edit":
+      return restoreEdit(section, patch.edit);
   }
 }

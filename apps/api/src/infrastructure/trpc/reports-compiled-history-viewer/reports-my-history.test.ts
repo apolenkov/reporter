@@ -33,12 +33,14 @@ function buildLeadCaller(myHistory: ReturnType<typeof vi.fn>) {
 
 describe("reports.myHistory — router delegation", () => {
   it("forwards the caller's userId to the service and returns its result", async () => {
-    const myHistory = vi.fn(() => Promise.resolve({ items: [], nextCursor: null }));
+    const myHistory = vi.fn(() =>
+      Promise.resolve({ items: [], nextCursor: null, organizationTimeZone: "UTC" }),
+    );
     const caller = buildLeadCaller(myHistory);
 
     const result = await caller.reports.myHistory({ limit: 20 });
 
-    expect(result).toEqual({ items: [], nextCursor: null });
+    expect(result).toEqual({ items: [], nextCursor: null, organizationTimeZone: "UTC" });
     expect(myHistory).toHaveBeenCalledTimes(1);
     expect(myHistory).toHaveBeenCalledWith("44444444-4444-4444-8444-444444444444", { limit: 20 });
   });

@@ -1,5 +1,6 @@
 "use client";
 
+import { EmptyState } from "@weeklyreport/ui/components/ui/data/states";
 import type { ReactNode } from "react";
 import type { JSX } from "react";
 
@@ -18,16 +19,7 @@ export function BoardEmptyState({
   addButton,
 }: BoardEmptyStateProps): JSX.Element {
   if (readOnly) {
-    return (
-      <div className="rounded-lg border border-dashed border-[var(--color-border-strong)] bg-[var(--color-surface-empty)] p-6 text-center text-sm text-[var(--color-muted-foreground)]">
-        {readOnlyLabel}
-      </div>
-    );
+    return <EmptyState title={readOnlyLabel} />;
   }
-  return (
-    <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-[var(--color-border-strong)] bg-[var(--color-surface-empty)] p-8 text-center">
-      <p className="text-sm text-[var(--color-muted-foreground)]">{editableLabel}</p>
-      {addButton}
-    </div>
-  );
+  return <EmptyState title={editableLabel} action={addButton} />;
 }

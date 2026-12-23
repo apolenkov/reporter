@@ -1,12 +1,14 @@
 "use client";
 
+import { Button } from "@weeklyreport/ui/components/ui/button";
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogTitle,
 } from "@weeklyreport/ui/components/ui/dialog";
-import { LoaderCircle } from "lucide-react";
 import { type JSX, useRef } from "react";
 
 import { useTranslations } from "../../../i18n/provider";
@@ -17,10 +19,13 @@ import {
 import { usePendingFocusPark } from "./use-pending-focus-park/use-pending-focus-park";
 
 type ConfirmationDialogVariant = "default" | "destructive";
+type ConfirmationActionVariant = "default" | "outline" | "destructive";
 
 interface ConfirmationDialogProps {
   readonly open: boolean;
   readonly restoreFocusRef?: React.RefObject<HTMLElement | null>;
+  // Overrides the default initial focus on Cancel (for a safer primary action).
+  readonly initialFocusRef?: React.RefObject<HTMLElement | null> | undefined;
   readonly onClose: () => void;
   readonly onConfirm: () => void;
   readonly title: string;
@@ -30,6 +35,8 @@ interface ConfirmationDialogProps {
   // Shown with a spinner in place of confirmLabel while isPending.
   readonly pendingLabel?: string | undefined;
   readonly variant?: ConfirmationDialogVariant;
+  // Lowers the confirm action below another primary action in the body.
+  readonly confirmVariant?: Exclude<ConfirmationActionVariant, "destructive"> | undefined;
   readonly isPending?: boolean;
   // Reason of the last failed attempt; the confirm action becomes Retry.
   readonly failure?: string | undefined;
@@ -45,7 +52,7 @@ function DialogActions({
   confirmLabel,
   pendingLabel,
   cancelLabel,
-  isDestructive,
+  confirmVariant,
   isPending,
   failure,
   confirmDisabled = false,
@@ -56,7 +63,7 @@ function DialogActions({
   readonly confirmLabel: string;
   readonly pendingLabel?: string | undefined;
   readonly cancelLabel: string;
-  readonly isDestructive: boolean;
+  readonly confirmVariant: ConfirmationActionVariant;
   readonly isPending: boolean;
   readonly failure?: string | undefined;
   readonly confirmDisabled?: boolean | undefined;
@@ -64,44 +71,37 @@ function DialogActions({
 }) {
   const confirm = useConfirmLabel({ confirmLabel, isPending, pendingLabel, failure });
   return (
-    <div className="mt-6 flex flex-wrap justify-end gap-3">
-      <button
+    <DialogFooter>
+      <Button
         ref={cancelRef}
         type="button"
+        variant="outline"
         onClick={onClose}
         disabled={isPending}
-        className="btn-press inline-flex items-center justify-center max-md:min-h-[var(--touch-target-min)] rounded-[var(--radius-pill)] border border-[var(--color-muted)] bg-transparent px-4 py-2 text-sm font-semibold text-[var(--color-foreground)] transition-colors hover:bg-[var(--color-surface-hover)] disabled:cursor-not-allowed disabled:opacity-50"
       >
         {cancelLabel}
-      </button>
-      <button
+      </Button>
+      <Button
         type="button"
+        variant={confirmVariant}
         data-interaction-effect="mutation-required"
         onClick={onConfirm}
         disabled={isPending || confirmDisabled}
-        aria-busy={isPending || undefined}
-        className={`btn-press inline-flex items-center justify-center gap-2 max-md:min-h-[var(--touch-target-min)] rounded-[var(--radius-pill)] px-4 py-2 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
-          isDestructive
-            ? "bg-[var(--color-destructive)] text-[var(--color-destructive-foreground)] hover:bg-destructive/90"
-            : "bg-[var(--color-brand-accent)] text-[var(--color-primary-foreground)] hover:bg-[var(--color-primary)]"
-        }`}
+        busy={isPending}
       >
-        {confirm.showSpinner ? (
-          <LoaderCircle
-            aria-hidden="true"
-            className="size-4 animate-spin motion-reduce:animate-none"
-          />
-        ) : null}
         {confirm.label}
-      </button>
-    </div>
+      </Button>
+    </DialogFooter>
   );
 }
 
-type ConfirmationBodyProps = Omit<ConfirmationDialogProps, "open" | "testId" | "variant"> & {
+type ConfirmationBodyProps = Omit<
+  ConfirmationDialogProps,
+  "open" | "testId" | "variant" | "initialFocusRef" | "confirmVariant"
+> & {
   readonly confirmLabel: string;
   readonly cancelLabel: string;
-  readonly isDestructive: boolean;
+  readonly confirmVariant: ConfirmationActionVariant;
   readonly isPending: boolean;
   readonly cancelRef: React.RefObject<HTMLButtonElement | null>;
 };
@@ -109,20 +109,20 @@ type ConfirmationBodyProps = Omit<ConfirmationDialogProps, "open" | "testId" | "
 function ConfirmationBody({ title, description, children, ...actions }: ConfirmationBodyProps) {
   return (
     <>
-      <DialogTitle asChild>
-        <h3 className="text-lg font-semibold text-[var(--color-foreground)]">{title}</h3>
-      </DialogTitle>
-      <DialogDescription asChild>
-        <div className="mt-2 text-sm text-[var(--color-muted-foreground)]">{description}</div>
-      </DialogDescription>
-
-      {children && <div className="mt-3">{children}</div>}
-
-      <ConfirmationOutcome
-        isPending={actions.isPending}
-        pendingLabel={actions.pendingLabel}
-        failure={actions.failure}
-      />
+      <DialogBody className="pt-5">
+        <DialogTitle asChild>
+          <h3>{title}</h3>
+        </DialogTitle>
+        <DialogDescription asChild>
+          <div className="mt-2">{description}</div>
+        </DialogDescription>
+        {children && <div className="mt-3">{children}</div>}
+        <ConfirmationOutcome
+          isPending={actions.isPending}
+          pendingLabel={actions.pendingLabel}
+          failure={actions.failure}
+        />
+      </DialogBody>
       <DialogActions {...actions} />
     </>
   );
@@ -137,17 +137,21 @@ export function ConfirmationDialog({
   confirmLabel,
   pendingLabel,
   cancelLabel,
+  confirmVariant,
   variant = "default",
   isPending = false,
   failure,
   confirmDisabled,
   testId,
   restoreFocusRef,
+  initialFocusRef,
   children,
 }: ConfirmationDialogProps): JSX.Element {
   const t = useTranslations("common");
   const resolvedConfirmLabel = confirmLabel ?? t("actions.confirm");
   const resolvedCancelLabel = cancelLabel ?? t("actions.cancel");
+  const resolvedConfirmVariant: ConfirmationActionVariant =
+    confirmVariant ?? (variant === "destructive" ? "destructive" : "default");
   const cancelRef = useRef<HTMLButtonElement>(null);
   const panelRef = usePendingFocusPark(isPending);
 
@@ -165,22 +169,14 @@ export function ConfirmationDialog({
     >
       <DialogContent
         ref={panelRef}
+        size="sm"
+        pending={isPending}
         showCloseButton={false}
-        className="animate-scale-in z-[var(--layer-dialog)] block max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] overflow-y-auto overscroll-contain rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-popover)] p-6 shadow-xl sm:max-w-md"
-        overlayClassName="z-[var(--layer-dialog)] bg-[var(--color-overlay)]"
         overlayTestId={testId}
-        initialFocusRef={isPending ? undefined : cancelRef}
+        initialFocusRef={isPending ? undefined : (initialFocusRef ?? cancelRef)}
         restoreFocusRef={restoreFocusRef}
-        restoreFocusToPrevious={true}
         role="alertdialog"
-        aria-modal="true"
         aria-label={title}
-        onEscapeKeyDown={(event) => {
-          if (isPending) event.preventDefault();
-        }}
-        onInteractOutside={(event) => {
-          if (isPending) event.preventDefault();
-        }}
       >
         <ConfirmationBody
           title={title}
@@ -190,7 +186,7 @@ export function ConfirmationDialog({
           confirmLabel={resolvedConfirmLabel}
           pendingLabel={pendingLabel}
           cancelLabel={resolvedCancelLabel}
-          isDestructive={variant === "destructive"}
+          confirmVariant={resolvedConfirmVariant}
           isPending={isPending}
           failure={failure}
           confirmDisabled={confirmDisabled}

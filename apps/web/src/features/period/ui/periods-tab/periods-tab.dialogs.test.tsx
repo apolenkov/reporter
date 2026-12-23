@@ -1,8 +1,21 @@
-import { act, fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { expectDefined } from "../../../../test-utils/expect-defined.js";
+
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/",
+  useRouter: () => ({
+    back: () => undefined,
+    forward: () => undefined,
+    refresh: () => undefined,
+    replace: () => undefined,
+    push: () => undefined,
+    prefetch: () => undefined,
+  }),
+  useSearchParams: () => new URLSearchParams(),
+}));
 
 // ----- mocks ---------------------------------------------------------
 
@@ -73,6 +86,16 @@ describe("PeriodsTab — «Edit period» dialog", () => {
     // End input prefilled from the row's periodEnd (2026-05-10 UTC).
     const endInput = screen.getByTestId<HTMLInputElement>("periods-create-end");
     expect(endInput.value).toBe("2026-05-10");
+  });
+
+  it("keeps the dialog actions in a sticky footer on short viewports", async () => {
+    const user = userEvent.setup();
+    renderTab();
+    await user.click(await screen.findByTestId(`action-edit-${publishedFresh.id}`));
+
+    const dialog = screen.getByRole("dialog");
+    expect(dialog).toHaveClass("max-h-[calc(100dvh-2rem)]", "overflow-y-auto");
+    expect(screen.getByTestId("periods-create-submit").parentElement).toHaveClass("sticky");
   });
 
   it("submitting the edit dialog calls updatePeriodManual with reportId + changed fields", async () => {
@@ -153,6 +176,53 @@ describe("PeriodsTab — «Edit period» dialog", () => {
 
     expect(screen.getByTestId("periods-create-submit")).toHaveTextContent(/save/i);
     expect(screen.getByTestId("periods-create-submit")).not.toHaveTextContent(/create/i);
+  });
+});
+
+describe("PeriodsTab — unsaved period dialog input", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it.each(["Cancel", "Escape", "backdrop"] as const)(
+    "asks before %s drops changed fields and keeps them on Keep editing",
+    async (way) => {
+      const user = userEvent.setup();
+      renderTab();
+      await user.click(await screen.findByTestId("periods-new-button"));
+      const label = screen.getByTestId<HTMLInputElement>("periods-create-label");
+      await user.type(label, "Q3 close");
+
+      if (way === "Cancel") await user.click(screen.getByRole("button", { name: "Cancel" }));
+      else if (way === "Escape") await user.keyboard("{Escape}");
+      else await user.click(screen.getByTestId("periods-create-dialog"));
+
+      const confirmation = await screen.findByRole("alertdialog", {
+        name: "Discard changes?",
+      });
+      await user.click(within(confirmation).getByRole("button", { name: "Keep editing" }));
+      expect(screen.getByTestId("periods-create-label")).toHaveValue("Q3 close");
+
+      if (way === "Cancel") await user.click(screen.getByRole("button", { name: "Cancel" }));
+      else if (way === "Escape") await user.keyboard("{Escape}");
+      else await user.click(screen.getByTestId("periods-create-dialog"));
+      const discard = await screen.findByRole("alertdialog", { name: "Discard changes?" });
+      await user.click(within(discard).getByRole("button", { name: "Discard" }));
+      await waitFor(() =>
+        expect(screen.queryByTestId("periods-create-dialog")).not.toBeInTheDocument(),
+      );
+    },
+  );
+
+  it("closes an untouched period dialog without asking", async () => {
+    const user = userEvent.setup();
+    renderTab();
+    await user.click(await screen.findByTestId("periods-new-button"));
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryByTestId("periods-create-dialog")).not.toBeInTheDocument(),
+    );
   });
 });
 

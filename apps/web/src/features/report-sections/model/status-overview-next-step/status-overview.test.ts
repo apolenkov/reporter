@@ -264,6 +264,81 @@ describe("projectStatusOverview", () => {
     ).toBe(result.sourceCounts.nextWeek);
   });
 
+  it("summarizes changes for a current item with a previous-week predecessor", () => {
+    const currentSection = makeReportSectionFixture({
+      projects: [
+        {
+          projectId: CURRENT_PRODUCT,
+          projectName: "Payments",
+          trafficLight: "green",
+          ownedStages: [
+            {
+              stageId: "10000000-0000-4000-8000-0000000000e1",
+              stageName: "Development",
+              sortOrder: 0,
+              status: "green",
+            },
+          ],
+        },
+      ],
+      items: [
+        {
+          ...item({
+            id: "10000000-0000-4000-8000-0000000000e2",
+            stableId: STABLE_CONTINUED,
+            projectId: CURRENT_PRODUCT,
+            type: "current",
+            text: "Delivered v2",
+          }),
+          workflowStatus: "done",
+          stageNames: ["Development"],
+        },
+      ],
+    });
+    const previousSection = makeReportSectionFixture({
+      reportId: "a0000000-0000-4000-8000-0000000000e3",
+      projects: [
+        {
+          projectId: CURRENT_PRODUCT,
+          projectName: "Payments",
+          trafficLight: "green",
+        },
+      ],
+      items: [
+        {
+          ...item({
+            id: "10000000-0000-4000-8000-0000000000e4",
+            stableId: STABLE_CONTINUED,
+            projectId: CURRENT_PRODUCT,
+            type: "next",
+            text: "Deliver v1",
+          }),
+          workflowStatus: "planned",
+        },
+      ],
+    });
+    const result = projectStatusOverview({
+      current: {
+        reportId: currentSection.reportId,
+        periodStart: new Date("2026-08-31T00:00:00.000Z"),
+        periodEnd: new Date("2026-09-06T00:00:00.000Z"),
+        section: currentSection,
+      },
+      predecessor: {
+        availability: "available",
+        source: "submitted",
+        reportId: previousSection.reportId,
+        periodStart: new Date("2026-08-24T00:00:00.000Z"),
+        periodEnd: new Date("2026-08-30T00:00:00.000Z"),
+        section: { ...previousSection, status: "submitted" },
+      },
+    });
+    expect(result.units[0]?.columns.currentWeek.items[0]?.weekChanges).toEqual([
+      { kind: "status", from: "planned", to: "done" },
+      { kind: "text" },
+    ]);
+  });
+
   it("derives product health from risk-floored owned stages without activity bleed", () => {
     const currentSection = makeReportSectionFixture({
       projects: [
@@ -333,8 +408,8 @@ describe("projectStatusOverview", () => {
     });
     expect(result.periods).toEqual({
       previouslyPlanned: null,
-      currentWeek: "Aug 31–Sep 6, 2026",
-      nextWeek: "Sep 7–13, 2026",
+      currentWeek: "Aug 31–Sep 6",
+      nextWeek: "Sep 7–13",
     });
   });
 

@@ -1,11 +1,12 @@
 "use client";
 
+import { Input, Select } from "@weeklyreport/ui/components/ui/forms/controls";
 import type { JSX } from "react";
 
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import type { PolicyFormState } from "../../model/admin-types/reminders-form-state";
 import { timezoneOptionsWith } from "../../model/timezone-options/timezone-options";
-import { POLICY_FORM_INPUT_CLASS, POLICY_FORM_LABEL_CLASS } from "./policy-form-styles";
+import { POLICY_FORM_LABEL_CLASS } from "./policy-form-styles";
 
 interface PolicyFieldProps {
   readonly form: PolicyFormState;
@@ -20,13 +21,12 @@ function TimezoneField({ form, onChange }: PolicyFieldProps) {
       <label htmlFor="policy-timezone" className={POLICY_FORM_LABEL_CLASS}>
         {t("reminders.form.timezoneLabel")}
       </label>
-      <select
+      <Select
         id="policy-timezone"
         name="reminder-timezone"
         autoComplete="off"
         value={form.timezone}
         onChange={(e) => onChange((prev) => ({ ...prev, timezone: e.target.value }))}
-        className={POLICY_FORM_INPUT_CLASS}
       >
         {timezoneOptionsWith(form.timezone, locale).map((group) => (
           <optgroup key={group.group} label={group.group}>
@@ -37,7 +37,7 @@ function TimezoneField({ form, onChange }: PolicyFieldProps) {
             ))}
           </optgroup>
         ))}
-      </select>
+      </Select>
     </div>
   );
 }
@@ -49,14 +49,13 @@ function ValidFromField({ form, onChange }: PolicyFieldProps) {
       <label htmlFor="policy-valid-from" className={POLICY_FORM_LABEL_CLASS}>
         {t("reminders.form.validFromLabel")}
       </label>
-      <input
+      <Input
         id="policy-valid-from"
         name="reminder-valid-from"
         type="date"
         autoComplete="off"
         value={form.validFromIso}
         onChange={(e) => onChange((prev) => ({ ...prev, validFromIso: e.target.value }))}
-        className={POLICY_FORM_INPUT_CLASS}
       />
     </div>
   );
@@ -101,7 +100,7 @@ function ValidUntilField({ form, onChange }: PolicyFieldProps) {
         </label>
         <ForeverToggle form={form} onChange={onChange} />
       </div>
-      <input
+      <Input
         id="policy-valid-until"
         name="reminder-valid-until"
         type="date"
@@ -114,7 +113,6 @@ function ValidUntilField({ form, onChange }: PolicyFieldProps) {
             validUntilIso: e.target.value,
           }))
         }
-        className={`${POLICY_FORM_INPUT_CLASS} disabled:cursor-not-allowed disabled:bg-[var(--color-muted)] disabled:opacity-50`}
       />
     </div>
   );

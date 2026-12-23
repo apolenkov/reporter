@@ -1,5 +1,6 @@
 import { Button } from "@weeklyreport/ui/components/ui/button";
-import { ArrowRight, LoaderCircle } from "lucide-react";
+import { Textarea } from "@weeklyreport/ui/components/ui/forms/controls";
+import { ArrowRight } from "lucide-react";
 import { type JSX, type RefObject, type SyntheticEvent, useId } from "react";
 
 import { useTranslations } from "../../../i18n/provider";
@@ -34,7 +35,7 @@ export function LeadReportAssistantForm({
         {t("assistant.yourQuestion")}
       </label>
       <div className="flex items-end gap-2">
-        <textarea
+        <Textarea
           name="question"
           ref={questionRef}
           id={questionId}
@@ -45,24 +46,18 @@ export function LeadReportAssistantForm({
           maxLength={2000}
           disabled={isBusy}
           aria-busy={isBusy}
-          className="flex min-h-20 w-full resize-none rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2 text-sm outline-none transition-[color,box-shadow] placeholder:text-[var(--color-muted-foreground)] focus-visible:border-[var(--color-ring)] focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--color-ring)_25%,transparent)] disabled:cursor-not-allowed disabled:opacity-50"
+          className="resize-none"
           data-testid="lead-report-assistant-question"
         />
         <Button
           type="submit"
           size="touch"
           aria-label={isBusy ? t("assistant.searching") : t("assistant.ask")}
-          disabled={isBusy || question.trim().length === 0}
+          disabled={question.trim().length === 0}
+          busy={isBusy}
           data-testid="lead-report-assistant-submit"
         >
-          {isBusy ? (
-            <LoaderCircle
-              className="size-4 animate-spin motion-reduce:animate-none"
-              aria-hidden="true"
-            />
-          ) : (
-            <ArrowRight className="size-4" aria-hidden="true" />
-          )}
+          {isBusy ? null : <ArrowRight className="size-4" aria-hidden="true" />}
         </Button>
       </div>
       <p className="mt-2 text-compact text-[var(--color-muted-foreground)]">

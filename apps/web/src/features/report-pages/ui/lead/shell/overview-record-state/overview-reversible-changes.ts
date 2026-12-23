@@ -1,14 +1,47 @@
+import { toast } from "sonner";
+
 import type { AppLocale } from "../../../../../../i18n/config";
 import { createTranslatorFor } from "../../../../../../i18n/translate";
 import {
   buildMoveItemPatch,
+  buildNextWeekPlanAcknowledgementPatch,
   type DraftPatch,
+  isSavedNextWeekPlan,
   type StatusOverviewItem,
 } from "../../../../../report-sections";
 import type { ReadyEditor } from "../use-open-work-register/use-overview-controller";
 import type { OverviewUndoWrite } from "../use-overview-record-editor/use-overview-undo";
 
 const ITEM_PATCH = "item-patch";
+function acknowledgementChange(
+  editor: ReadyEditor,
+  row: ReadyEditor["draft"]["section"]["items"][number],
+  target: OverviewUndoWrite["target"],
+  locale: AppLocale,
+): OverviewUndoWrite | null {
+  if (!row.id) return null;
+  const patch = buildNextWeekPlanAcknowledgementPatch(editor.draft.section, row.id);
+  if (!patch) return null;
+  return {
+    section: editor.draft.section,
+    target,
+    patch,
+    message: createTranslatorFor(locale, "leadHeader")("toasts.alreadyPlanned"),
+    reverse: (ready) => {
+      const current = ready.draft.section.items.find(
+        (value) => value.stableId === row.stableId && value.type === "current",
+      );
+      return current?.id
+        ? {
+            kind: ITEM_PATCH,
+            itemId: current.id,
+            patch: { carriedOver: row.carriedOver },
+          }
+        : null;
+    },
+  };
+}
+
 function moveChange(
   editor: ReadyEditor,
   row: ReadyEditor["draft"]["section"]["items"][number],
@@ -19,6 +52,10 @@ function moveChange(
   const week = row.type;
   if (!row.id) return null;
   const to = week === "current" ? "next" : "current";
+  if (to === "next") {
+    const acknowledgement = acknowledgementChange(editor, row, target, locale);
+    if (acknowledgement) return acknowledgement;
+  }
   const patch = buildMoveItemPatch(section, row.id, to);
   if (!patch) return null;
   return {
@@ -44,6 +81,20 @@ function moveChange(
     },
   };
 }
+// A record that already plans next week and is not waiting for confirmation has
+// nothing to write: say so instead of sending a save that changes nothing.
+export function announceAlreadyPlanned(
+  editor: ReadyEditor,
+  item: StatusOverviewItem,
+  locale: AppLocale = "en",
+): boolean {
+  const { section } = editor.draft;
+  const row = section.items.find((value) => value.id && value.id === item.recordId);
+  if (!row?.id || row.carriedOver || !isSavedNextWeekPlan(section, row.id)) return false;
+  toast.info(createTranslatorFor(locale, "leadHeader")("toasts.alreadyPlanned"));
+  return true;
+}
+
 export function itemChange(
   editor: ReadyEditor,
   item: StatusOverviewItem,
@@ -205,7 +256,8 @@ export function buildReversibleOverviewActions({
     move: (item) => {
       if (!readyEditor || pendingInput) return;
       const change = itemChange(readyEditor, item, "move", locale);
-      if (change) void write(change);
+      if (!change || announceAlreadyPlanned(readyEditor, item, locale)) return;
+      void write(change);
     },
     editItemText: (item, text) => {
       if (!readyEditor || pendingInput) return;

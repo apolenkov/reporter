@@ -15,6 +15,9 @@ export interface DashboardSourceState {
   readonly isError: boolean;
   readonly retry: () => void;
   readonly stalled: boolean;
+  /** When the data on screen was loaded, epoch milliseconds; 0 before the first load. */
+  readonly updatedAt: number;
+  readonly isFetching: boolean;
 }
 
 interface DashboardSourceSlotProps {
@@ -45,6 +48,8 @@ export function DashboardSourceSlot({
 }: DashboardSourceSlotProps): JSX.Element | null {
   const t = useTranslations("headDashboard");
   const locale = useAppLocale();
+  // Loaded data stays after a failed refresh; the page says so once, above the panels.
+  if (ready) return children;
   if (source.isError || source.stalled) {
     return (
       <DashboardPanelIssue
@@ -60,7 +65,7 @@ export function DashboardSourceSlot({
       />
     );
   }
-  return ready ? children : <DashboardPanelLoading kind={kind} />;
+  return <DashboardPanelLoading kind={kind} />;
 }
 
 export function DashboardActivityIssue({
@@ -70,7 +75,7 @@ export function DashboardActivityIssue({
 }): JSX.Element | null {
   const t = useTranslations("headDashboard");
   const locale = useAppLocale();
-  if (!source.isError && !source.stalled) return null;
+  if (source.updatedAt > 0 || (!source.isError && !source.stalled)) return null;
   return (
     <DashboardPanelIssue
       kind="leads"
@@ -96,8 +101,9 @@ export function DashboardReviewIssue({
 }): JSX.Element | null {
   const t = useTranslations("headDashboard");
   const locale = useAppLocale();
+  if (ready) return null;
   if (!source.isError && !source.stalled) {
-    return ready ? null : (
+    return (
       <p role="status" className="text-sm text-[var(--color-muted-foreground)]">
         {t("panels.reviewLoading")}
       </p>

@@ -63,6 +63,7 @@ vi.mock("../../../modules/pdf-export/index.js", () => ({
     markExportFailed = vi.fn();
     reconcileTerminalState = vi.fn();
     assertPdfExportJobIdentity = vi.fn();
+    getPdfRenderPeriod = vi.fn();
     signPdfExportToken = vi.fn().mockReturnValue("fresh-jwt");
     buildAuthCookies = vi.fn().mockReturnValue([
       {

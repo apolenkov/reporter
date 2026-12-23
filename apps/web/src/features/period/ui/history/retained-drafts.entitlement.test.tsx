@@ -59,6 +59,7 @@ const PUBLIC_HISTORY: MyHistoryResult = {
       reportId: REPORT_ID,
       periodStart: new Date("2026-05-11T00:00:00Z"),
       periodEnd: new Date("2026-05-17T00:00:00Z"),
+      deadline: null,
       reportStatus: "published",
       sectionStatus: "draft",
       submittedAt: null,
@@ -70,6 +71,7 @@ const PUBLIC_HISTORY: MyHistoryResult = {
     },
   ],
   nextCursor: null,
+  organizationTimeZone: "UTC",
 };
 const PRIVATE_HISTORY: MyHistoryResult = {
   ...PUBLIC_HISTORY,

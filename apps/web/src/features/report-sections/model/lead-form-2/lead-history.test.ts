@@ -13,6 +13,7 @@ const baseEntry = (overrides: Partial<MyHistoryEntry> = {}): MyHistoryEntry => (
   reportId: "22222222-2222-4222-8222-222222222222",
   periodStart: new Date("2026-04-14T00:00:00.000Z"),
   periodEnd: new Date("2026-04-20T00:00:00.000Z"),
+  deadline: null,
   reportStatus: "draft",
   sectionStatus: "draft",
   submittedAt: null,
@@ -268,6 +269,17 @@ describe("mapCompiledHistoryEntries", () => {
     sectionCount: 2,
     productCount: 2,
     ...overrides,
+  });
+
+  it("shows the publication day on the organization clock", () => {
+    const entries = [compiledEntry({ publishedAt: new Date("2026-04-10T22:59:00.000Z") })];
+    expect(mapCompiledHistoryEntries(entries, now, "en")[0]?.publishedAt).toBe("Apr 10");
+    expect(mapCompiledHistoryEntries(entries, now, "en", "Europe/Moscow")[0]?.publishedAt).toBe(
+      "Apr 11",
+    );
+    expect(
+      mapCompiledHistoryEntries(entries, now, "en", "Europe/Moscow")[0]?.publishedAtTitle,
+    ).toMatch(/^Apr 11, 2026, 1:59/u);
   });
 
   it("maps compiled published reports to /reports/[reportId] history cards", () => {

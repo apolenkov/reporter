@@ -15,6 +15,7 @@ import { toast } from "sonner";
 import { useAppLocale } from "../../../../../i18n/provider";
 import { createTranslatorFor } from "../../../../../i18n/translate";
 import { mutationErrorMessage } from "../../../../../shared/lib/errors/mutation-error-message";
+import type { BeginConflict } from "../../autosave/unsaved-edits/use-unsaved-edits";
 import type { DraftSaveContent } from "../../lead-form-2/lead-section-draft-payload";
 import { sectionToDraftPayload } from "../../lead-form-2/lead-section-draft-payload";
 import {
@@ -81,26 +82,21 @@ export function useGenerationCapture(
   }, [scope]);
 }
 
-// Announce only after the refetch settles while the originating section is active.
+// Records the draft before the refetch replaces it. The conflict belongs to its
+// section, so an answer that comes after navigation cannot reach another one.
 export function useConflictReload(
   refetchSection: () => Promise<unknown>,
   captureGeneration: ReturnType<typeof useGenerationCapture>,
+  beginConflict: BeginConflict,
 ): () => void {
-  const locale = useAppLocale();
   return useCallback(() => {
-    const t = createTranslatorFor(locale, "leadHeader");
-    const isCurrent = captureGeneration();
-    if (!isCurrent) return;
-    void refetchSection()
-      .then(() => {
-        if (!isCurrent()) return;
-        toast.error(t("toasts.sectionChangedReloaded"));
-      })
-      .catch(() => {
-        if (!isCurrent()) return;
-        toast.error(t("toasts.sectionChangedReloadFailed"));
-      });
-  }, [captureGeneration, locale, refetchSection]);
+    if (!captureGeneration()) return;
+    const settle = beginConflict();
+    refetchSection().then(
+      (version) => settle({ status: "done", version: typeof version === "number" ? version : 0 }),
+      () => settle({ status: "failed" }),
+    );
+  }, [beginConflict, captureGeneration, refetchSection]);
 }
 
 export function useDraftPayload(

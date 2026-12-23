@@ -1,10 +1,15 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
-import { useState } from "react";
+import { act, fireEvent, render as rtlRender, screen } from "@testing-library/react";
+import { type ReactElement, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { SdlcTooltipProvider } from "../../../../shared/ui/feedback/sdlc-tooltip";
 import { buildSectionSlideModel } from "../../model/section-slide-model/section-slide-model";
 import { StatusSlideDeck } from "./status-slide-deck";
 import { item, makeSection, STABLE_ID } from "./status-slide-deck.fixtures";
+
+function render(ui: ReactElement) {
+  return rtlRender(ui, { wrapper: SdlcTooltipProvider });
+}
 
 describe("StatusSlideDeck — by-product grid article", () => {
   // A modified arrow belongs to the browser/AT; the deck must not page on it
@@ -64,7 +69,7 @@ describe("StatusSlideDeck — by-product grid article", () => {
 
     fireEvent.doubleClick(
       screen.getByRole("button", {
-        name: "Expand full details for In progress: own item",
+        name: "own item: expand full details for In progress",
       }),
     );
 

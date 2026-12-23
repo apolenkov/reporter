@@ -3,6 +3,7 @@
 import type { JSX } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
+import { HintTooltip } from "../../../../shared/ui/report-shell/reason-tooltip";
 import { deriveCardStatus } from "../../model/item-card-status";
 import type { StatusBadge } from "../../model/item-card-style";
 import { cardContainerStyle, STATUS_BADGE } from "../../model/item-card-style";
@@ -97,18 +98,15 @@ function ItemCardHeaderRow(props: ItemCardHeaderRowProps) {
   );
 }
 
-// The card body stays compact; editing uses the full item dialog.
+// The card body stays compact; editing uses the full item dialog. The shared
+// tooltip keeps the full text reachable by focus and tap without growing the card.
 function ItemCardText({ text }: { readonly text: string }) {
-  // flex-1 min-h-0 absorbs the space left by the shrink-0 chrome rows instead of
-  // growing the card; line-clamp-3 then clips inside it, and native title shows
-  // the full text without a Tooltip dependency.
   return (
-    <div
-      className="line-clamp-3 min-h-0 flex-1 text-sm text-[var(--color-foreground)]"
-      title={text}
-    >
-      {text}
-    </div>
+    <HintTooltip content={text} describedBy={false} onlyWhenClipped>
+      <div className="line-clamp-3 min-h-0 flex-1 text-sm text-[var(--color-foreground)]">
+        {text}
+      </div>
+    </HintTooltip>
   );
 }
 
@@ -116,13 +114,13 @@ function ItemCardText({ text }: { readonly text: string }) {
 function PausedReasonNote({ reason }: { readonly reason: string | null | undefined }) {
   const t = useTranslations("leadOverview");
   if (reason == null || reason.trim().length === 0) return null;
+  const text = t("ed.pn2", { reason });
   return (
-    <p
-      className="mt-1 line-clamp-2 shrink-0 text-compact italic text-[var(--color-muted-foreground)]"
-      title={reason}
-    >
-      {t("ed.pn2", { reason })}
-    </p>
+    <HintTooltip content={text} describedBy={false} onlyWhenClipped>
+      <p className="mt-1 line-clamp-2 shrink-0 text-compact italic text-[var(--color-muted-foreground)]">
+        {text}
+      </p>
+    </HintTooltip>
   );
 }
 

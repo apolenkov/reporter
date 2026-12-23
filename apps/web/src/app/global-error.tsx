@@ -7,6 +7,8 @@ import type { JSX } from "react";
 import { readBrowserLocale } from "../i18n/browser-locale";
 import { crashCopy } from "../i18n/dictionaries/crash-copy";
 import { forgetFailedLoad } from "../i18n/dictionaries/registry";
+import { readBrowserTheme } from "../theme/browser-theme";
+import { themeAttribute } from "../theme/config";
 import { ErrorRecoveryContent } from "./error-recovery-content";
 
 export default function GlobalError({
@@ -17,13 +19,14 @@ export default function GlobalError({
   reset: () => void;
 }): JSX.Element {
   const locale = readBrowserLocale();
+  const theme = readBrowserTheme();
   // A dictionary that failed to load is kept rejected; without forgetting it a retry shows this screen again.
   const retry = (): void => {
     forgetFailedLoad(locale);
     reset();
   };
   return (
-    <html lang={locale}>
+    <html lang={locale} data-theme={themeAttribute(theme) ?? undefined}>
       <body>
         <ErrorRecoveryContent copy={crashCopy[locale]} error={error} reset={retry} />
       </body>

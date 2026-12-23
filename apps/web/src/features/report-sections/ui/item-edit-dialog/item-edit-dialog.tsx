@@ -88,7 +88,7 @@ function ItemEditDialogContent(props: ItemEditDialogContentProps) {
         surfaceRef={dialogSurfaceRef}
         onDismiss={requestClose}
         onBackdropKeyDown={handleKeyDown}
-        surfaceClassName="mx-4 w-full max-w-3xl rounded-[var(--radius)] bg-[var(--color-popover)] p-4 md:p-6 shadow-2xl max-h-[85vh] overflow-y-auto"
+        surfaceClassName="mx-4 w-full max-w-3xl rounded-[var(--radius)] bg-[var(--color-popover)] p-4 md:p-6 shadow-2xl max-h-[85dvh] overflow-y-auto"
         ariaLabelledBy={headingId}
       >
         <ItemEditDialogHeading

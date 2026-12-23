@@ -13,6 +13,7 @@ import { toast } from "sonner";
 import { useTranslations } from "../../../../i18n/provider";
 import { useQueryErrorHandler } from "../../../../shared/hooks/query/use-query-error-handler";
 import { mutationErrorMessage } from "../../../../shared/lib/errors/mutation-error-message";
+import { useUrlFilters } from "../../../../shared/lib/navigation/use-url-filters";
 import {
   invalidateLeadForm,
   invalidateSubmissionDashboard,
@@ -28,6 +29,25 @@ import type { ReopenRequest } from "../reopen-request-card";
 
 export type ReopenFilterStatus = ReopenRequestStatusFilter;
 const MAX_REOPEN_SEARCH_LENGTH = 500;
+const REOPEN_FILTER_VALUES: readonly ReopenFilterStatus[] = [
+  "pending",
+  "approved",
+  "rejected",
+  "all",
+];
+const REOPEN_URL_FIELDS = [
+  {
+    name: "filter",
+    param: "reopenFilter",
+    fallback: "pending",
+    allowedValues: REOPEN_FILTER_VALUES,
+  },
+  { name: "search", param: "reopenSearch", fallback: "" },
+] as const;
+
+function reopenFilterFrom(value: string): ReopenFilterStatus {
+  return REOPEN_FILTER_VALUES.find((candidate) => candidate === value) ?? "pending";
+}
 
 type ReopenListProcedure = TRPCProxy["admin"]["listReopenRequests"];
 type ReopenListQuery = UseInfiniteQueryResult<
@@ -113,8 +133,9 @@ function useRespondReopenMutation(onResponded: () => void) {
 export function useReopenTabState(): ReopenTabState {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
-  const [filter, setFilterState] = useState<ReopenFilterStatus>("pending");
-  const [search, setSearchState] = useState("");
+  const url = useUrlFilters(REOPEN_URL_FIELDS);
+  const filter = reopenFilterFrom(url.values.filter);
+  const search = url.values.search;
   const draft = useRespondDraft();
 
   const listQuery = useInfiniteQuery(
@@ -145,7 +166,7 @@ export function useReopenTabState(): ReopenTabState {
       queryClient.removeQueries(
         trpc.admin.listReopenRequests.infiniteQueryFilter(listInput(next, search), { exact: true }),
       );
-      setFilterState(next);
+      url.setFilter("filter", next);
     },
     search,
     setSearch: (next: string) => {
@@ -158,7 +179,7 @@ export function useReopenTabState(): ReopenTabState {
           }),
         );
       }
-      setSearchState(capped);
+      url.setFilter("search", capped);
     },
     requests,
     listQuery,

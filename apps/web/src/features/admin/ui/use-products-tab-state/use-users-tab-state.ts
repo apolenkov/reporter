@@ -4,26 +4,41 @@ import type { Dispatch, RefObject, SetStateAction } from "react";
 import { useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
-import { useAppLocale, useTranslations } from "../../../../i18n/provider";
+import { useTranslations } from "../../../../i18n/provider";
 import { mutationFailure } from "../../../../shared/lib/errors/mutation-error-message";
-import type { AdminUserFormInput } from "../../model/admin-form-inputs";
-import { MissingUserGroupError } from "../../model/admin-form-inputs";
+import { isRecordChangedError } from "../../../../shared/lib/trpc/trpc";
+import {
+  type AdminUserFormInput,
+  expectedUpdatedAtField,
+  MissingUserGroupError,
+} from "../../model/admin-form-inputs";
 import { toAdminUserInput } from "../../model/admin-types/admin";
 import type { AdminGroupView, AdminUserView } from "../../model/admin-types/admin-types";
-import { emptyForm, formFromUser, type UserFormData } from "../../model/timezone-options/user-form";
 import {
-  filterAdminUsers,
-  type UserGroupFilter,
-  type UserRoleFilter,
-  type UserStatusFilter,
-} from "../../model/timezone-options/user-table-filters";
+  type UsersFilterState,
+  useUsersFilterState,
+} from "../../model/timezone-options/use-users-filter-state";
+import {
+  emailProblem,
+  emptyForm,
+  formFromUser,
+  type UserFormData,
+} from "../../model/timezone-options/user-form";
 import { useUserMutations } from "../../model/timezone-options/users-tab-mutations";
+import {
+  dialogActionsWithReset,
+  useFreshAdminRecord,
+} from "../entity-dialog/use-fresh-admin-record";
 
 interface UseUsersTabStateResult {
   filters: UsersFilterState;
   showGroupChangeConfirm: boolean;
   isSaving: boolean;
+  saveFailure: string | undefined;
   canSave: boolean;
+  reloadKey: number;
+  recordChanged: boolean;
+  showLatest: () => Promise<void>;
   deactivatePending: boolean;
   activatePending: boolean;
   deletePending: boolean;
@@ -53,7 +68,8 @@ interface UseUsersTabStateResult {
 interface UserDeactivation {
   readonly target: AdminUserView | null;
   readonly failure: string | undefined;
-  readonly request: (user: AdminUserView) => void;
+  readonly triggerRef: RefObject<HTMLElement | null>;
+  readonly request: (user: AdminUserView, trigger?: HTMLButtonElement) => void;
   readonly cancel: () => void;
   readonly confirm: () => void;
 }
@@ -66,6 +82,7 @@ function canSaveUser(form: UserFormData, isSaving: boolean): boolean {
   return (
     form.lastName.trim().length > 0 &&
     form.firstName.trim().length > 0 &&
+    emailProblem(form.email) === null &&
     (form.role === "viewer" || Boolean(form.groupId?.trim())) &&
     !isSaving
   );
@@ -85,55 +102,11 @@ function useUserFormGroups(groups: AdminGroupView[], selectedGroupId: string | n
   return { activeGroups, groupOptions };
 }
 
-export interface UsersFilterState {
-  readonly search: string;
-  readonly setSearch: (next: string) => void;
-  readonly roleFilter: UserRoleFilter;
-  readonly setRoleFilter: (next: UserRoleFilter) => void;
-  readonly groupFilter: UserGroupFilter;
-  readonly setGroupFilter: (next: UserGroupFilter) => void;
-  readonly statusFilter: UserStatusFilter;
-  readonly setStatusFilter: (next: UserStatusFilter) => void;
-  readonly filteredUsers: readonly AdminUserView[];
-}
-
-function useUsersFilterState(users: AdminUserView[]): UsersFilterState {
-  const locale = useAppLocale();
-  const [search, setSearch] = useState("");
-  const [roleFilter, setRoleFilter] = useState<UserRoleFilter>("all");
-  const [groupFilter, setGroupFilter] = useState<UserGroupFilter>(null);
-  const [statusFilter, setStatusFilter] = useState<UserStatusFilter>("active");
-  const filteredUsers = useMemo(
-    () =>
-      filterAdminUsers(
-        users,
-        {
-          search,
-          role: roleFilter,
-          groupId: groupFilter,
-          status: statusFilter,
-        },
-        locale,
-      ),
-    [search, roleFilter, groupFilter, statusFilter, users, locale],
-  );
-  return {
-    search,
-    setSearch,
-    roleFilter,
-    setRoleFilter,
-    groupFilter,
-    setGroupFilter,
-    statusFilter,
-    setStatusFilter,
-    filteredUsers,
-  };
-}
-
 function useUserEditDialog(groups: AdminGroupView[]) {
   const [editingUser, setEditingUser] = useState<AdminUserView | null>(null);
   const [showDialog, setShowDialog] = useState(false);
   const [form, setForm] = useState<UserFormData>(() => emptyForm(groups));
+  const [reloadKey, setReloadKey] = useState(0);
   const { activeGroups, groupOptions } = useUserFormGroups(groups, form.groupId);
 
   return {
@@ -141,9 +114,15 @@ function useUserEditDialog(groups: AdminGroupView[]) {
     showDialog,
     form,
     setForm,
+    reloadKey,
     activeGroups,
     groupOptions,
     closeDialog: () => setShowDialog(false),
+    applyFreshUser: (user: AdminUserView) => {
+      setEditingUser(user);
+      setForm(formFromUser(user));
+      setReloadKey((key) => key + 1);
+    },
     openAdd: () => {
       setEditingUser(null);
       setForm(emptyForm(groups));
@@ -185,17 +164,29 @@ function useUserDeactivation(
 ): UserDeactivation {
   const t = useTranslations("adminCore");
   const [target, setTarget] = useState<AdminUserView | null>(null);
+  const triggerRef = useRef<HTMLElement | null>(null);
   return {
     target,
     failure: mutationFailure(mutation.error, t("users.deactivateFailed")),
-    request: (user) => {
+    triggerRef,
+    request: (user, trigger) => {
       mutation.reset();
+      triggerRef.current = trigger ?? null;
       setTarget(user);
     },
     cancel: () => setTarget(null),
     confirm: () => {
       if (!target) return;
-      mutation.mutate({ userId: target.id }, { onSuccess: () => setTarget(null) });
+      mutation.mutate(
+        { userId: target.id, ...expectedUpdatedAtField(target.updatedAt) },
+        {
+          onSuccess: () => setTarget(null),
+          // Retry would send the same old version; the refreshed row has the new one.
+          onError: (error) => {
+            if (isRecordChangedError(error)) setTarget(null);
+          },
+        },
+      );
     },
   };
 }
@@ -206,7 +197,7 @@ export function useUsersTabState(
 ): UseUsersTabStateResult {
   const t = useTranslations("adminCore");
   const dialog = useUserEditDialog(groups);
-  const filters = useUsersFilterState(users);
+  const filters = useUsersFilterState(users, groups);
   const { saveUserMut, deleteUserMut, deactivateUserMut, activateUserMut } = useUserMutations(
     dialog.closeDialog,
   );
@@ -218,14 +209,25 @@ export function useUsersTabState(
   );
   const deactivation = useUserDeactivation(deactivateUserMut);
   const isSaving = saveUserMut.isPending;
+  const showLatest = useFreshAdminRecord({
+    select: (snapshot) => snapshot.users,
+    recordId: dialog.editingUser?.id,
+    applyFresh: dialog.applyFreshUser,
+    resetSave: () => saveUserMut.reset(),
+  });
+  const dialogActions = dialogActionsWithReset(dialog, () => saveUserMut.reset());
 
   return {
     ...dialog,
+    ...dialogActions,
     ...deletion,
     filters,
     showGroupChangeConfirm: pendingGroupChange !== null,
     isSaving,
+    saveFailure: mutationFailure(saveUserMut.error, t("shell.saveFailed")),
     canSave: canSaveUser(dialog.form, isSaving),
+    recordChanged: isRecordChangedError(saveUserMut.error),
+    showLatest,
     deactivatePending: deactivateUserMut.isPending,
     activatePending: activateUserMut.isPending,
     deletePending: deleteUserMut.isPending,
@@ -235,6 +237,7 @@ export function useUsersTabState(
           dialog.form,
           dialog.editingUser?.id,
           dialog.editingUser?.isActive ?? true,
+          dialog.editingUser?.updatedAt,
         );
         if (changesUserGroup(dialog.editingUser, dialog.form)) {
           setPendingGroupChange(input);
@@ -254,6 +257,7 @@ export function useUsersTabState(
     },
     cancelGroupChange: () => setPendingGroupChange(null),
     deactivation,
-    activateUser: (user: AdminUserView) => activateUserMut.mutate({ userId: user.id }),
+    activateUser: (user: AdminUserView) =>
+      activateUserMut.mutate({ userId: user.id, ...expectedUpdatedAtField(user.updatedAt) }),
   };
 }

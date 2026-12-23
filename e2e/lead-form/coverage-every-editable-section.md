@@ -5,7 +5,7 @@ Part of [Lead form regression coverage](COVERAGE.md).
 ## Every editable section and canonical dialog
 
 Items have two week sections and two parent kinds; Risks/Blockers and Decisions
-also accept either parent kind. Products and Project activities are assigned
+also accept either parent kind. Products and Activities are assigned
 reporting units, not Lead-created CRUD records. Current Report uses Overview
 items and supporting accordions; Slides provides the full canonical item dialog
 and its Delete action. The inline Overview editor intentionally hides Next step

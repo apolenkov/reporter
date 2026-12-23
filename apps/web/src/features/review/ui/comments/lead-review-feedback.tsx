@@ -1,6 +1,7 @@
 "use client";
 
 import type { SectionReviewView } from "@weeklyreport/shared";
+import { Badge } from "@weeklyreport/ui/components/ui/badge";
 import type { JSX } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
@@ -35,12 +36,31 @@ function FeedbackRecord({ record }: { readonly record: LeadReviewFeedbackRecord 
           event.preventDefault();
           focusReviewRecord(anchor);
         }}
-        className="flex min-h-[var(--touch-target-min)] min-w-0 items-center break-words rounded-[var(--radius-sm)] text-sm font-medium text-[var(--color-status-at-risk-fg)] underline underline-offset-4 hover:text-[var(--color-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] [overflow-wrap:anywhere]"
+        className="flex min-h-[var(--touch-target-min)] min-w-0 items-center break-words rounded-[var(--radius-sm)] text-sm font-medium text-[var(--color-status-at-risk-fg)] underline underline-offset-4 hover:text-[var(--color-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] [overflow-wrap:anywhere] hyphens-auto"
       >
         {record.text}
       </a>
       <ReviewCommentList comments={record.comments} />
     </li>
+  );
+}
+
+function ReasonNoteLink({ record }: { readonly record: LeadReviewFeedbackRecord }) {
+  const t = useTranslations("leadRecords");
+  const anchor = reviewRecordAnchor(record.kind, record.id);
+  return (
+    <a
+      href={`#${anchor}`}
+      data-testid="review-feedback-note-link"
+      onClick={(event) => {
+        if (isModifiedNavigation(event)) return;
+        event.preventDefault();
+        focusReviewRecord(anchor);
+      }}
+      className="inline-flex min-h-[var(--touch-target-min)] items-center self-start rounded-[var(--radius-sm)] text-sm font-semibold text-[var(--color-primary)] underline underline-offset-4 hover:text-[var(--color-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
+    >
+      {t("returnedNotice.goToNote")}
+    </a>
   );
 }
 
@@ -54,6 +74,7 @@ export function LeadReviewFeedback({
   readonly reviews: readonly SectionReviewView[];
 }): JSX.Element | null {
   const t = useTranslations("leadRecords");
+  const firstRecord = records[0];
   // Reasons recorded with a current changes request; legacy verdicts have none.
   const reasons = reviews.filter(
     (review) => review.isCurrent && review.verdict === "changes_requested" && review.comment,
@@ -69,9 +90,9 @@ export function LeadReviewFeedback({
       className="flex flex-col gap-3 rounded-[var(--radius)] border border-[var(--color-status-at-risk-border)] bg-[var(--color-status-at-risk-bg)] p-4"
     >
       <header className="flex flex-wrap items-center gap-2">
-        <span className="inline-flex items-center rounded-[var(--radius-pill)] bg-[var(--color-status-at-risk-bg)] px-2.5 py-1 text-xs font-semibold text-[var(--color-status-at-risk-fg)]">
+        <Badge tone="atRisk" className="px-2.5 py-1">
           {t("review.leadFeedback.badge")}
-        </span>
+        </Badge>
         {/* Copy stays verdict-neutral: comments can exist pre-verdict on a
             still-submitted section, so the marker must not assert a
             resubmission that was never requested. */}
@@ -92,9 +113,10 @@ export function LeadReviewFeedback({
               name: review.reviewerName ?? t("review.leadFeedback.theReviewer"),
             })}
           </span>
-          <p className="min-w-0 whitespace-pre-wrap break-words text-sm font-medium text-[var(--color-foreground)] [overflow-wrap:anywhere]">
+          <p className="min-w-0 whitespace-pre-wrap break-words text-sm font-medium text-[var(--color-foreground)] [overflow-wrap:anywhere] hyphens-auto">
             {review.comment}
           </p>
+          {firstRecord ? <ReasonNoteLink record={firstRecord} /> : null}
         </div>
       ))}
       <ul className="flex flex-col gap-3">

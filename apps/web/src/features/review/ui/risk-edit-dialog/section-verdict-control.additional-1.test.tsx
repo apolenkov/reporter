@@ -42,7 +42,7 @@ describe("SectionVerdictControl — verdict buttons — 12", () => {
 
     expect(
       await screen.findByRole("button", {
-        name: "Saving verdict for Ada Lovelace",
+        name: "Saving…: verdict for Ada Lovelace",
       }),
     ).toHaveTextContent("Saving…");
   });

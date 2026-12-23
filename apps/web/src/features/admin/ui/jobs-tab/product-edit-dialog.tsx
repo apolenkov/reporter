@@ -1,18 +1,14 @@
 "use client";
 
 import { MAX_PRODUCTS_PER_LEAD, shortName } from "@weeklyreport/shared";
-import { type JSX, useRef } from "react";
+import { Input, Select } from "@weeklyreport/ui/components/ui/forms/controls";
+import { Field } from "@weeklyreport/ui/components/ui/forms/field";
+import type { JSX } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
-import { useDialogFocus } from "../../../../shared/hooks/dialogs/use-dialog-focus";
-import { DialogSurface } from "../../../../shared/ui/dialogs/dialog-surface";
 import type { AdminProductView, AdminUserView } from "../../model/admin-types/admin-types";
 import type { ProductFormData } from "../../model/admin-types/product-form";
-import { AdminEntityDialogActions } from "../activities-table/admin-entity-dialog-actions";
-
-const FIELD_LABEL_CLASS = "mb-1 block text-sm font-medium text-[var(--color-foreground)]";
-const FIELD_CONTROL_CLASS =
-  "w-full rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-card)] px-3 py-2 text-sm text-[var(--color-foreground)] focus:border-[var(--color-brand-accent)] focus:outline-none focus:ring-2 focus:ring-[var(--color-ring)]";
+import { AdminEntityDialog, useMissingValue } from "../entity-dialog/admin-entity-dialog";
 
 interface ProductEditDialogProps {
   readonly editingProduct: AdminProductView | null;
@@ -23,35 +19,12 @@ interface ProductEditDialogProps {
   readonly leadProductCount: number;
   readonly canSave: boolean;
   readonly isSaving: boolean;
+  readonly failure: string | undefined;
+  readonly recordChanged?: boolean | undefined;
+  readonly onShowLatest?: (() => Promise<void> | void) | undefined;
+  readonly onCancelConflict?: (() => void) | undefined;
   readonly onSave: () => void;
   readonly onClose: () => void;
-}
-
-function ProductNameField({
-  value,
-  onChange,
-}: {
-  readonly value: string;
-  readonly onChange: (value: string) => void;
-}) {
-  const t = useTranslations("adminCore");
-  return (
-    <div>
-      <label htmlFor="product-name" className={FIELD_LABEL_CLASS}>
-        {t("products.fieldName")}
-      </label>
-      <input
-        id="product-name"
-        type="text"
-        name="productName"
-        autoComplete="off"
-        required
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className={FIELD_CONTROL_CLASS}
-      />
-    </div>
-  );
 }
 
 function LeadOwnerField({
@@ -60,12 +33,14 @@ function LeadOwnerField({
   leads,
   retainedOwner,
   leadProductCount,
+  error,
 }: {
   readonly value: string;
   readonly onChange: (value: string) => void;
   readonly leads: readonly AdminUserView[];
   readonly retainedOwner: AdminUserView | undefined;
   readonly leadProductCount: number;
+  readonly error: string | undefined;
 }) {
   const t = useTranslations("adminCore");
   // A stored owner id that neither active leads nor a retained deactivated
@@ -75,18 +50,36 @@ function LeadOwnerField({
   const missingOwner =
     value !== "" && !leads.some((lead) => lead.id === value) && retainedOwner?.id !== value;
   return (
-    <div>
-      <label htmlFor="product-lead" className={FIELD_LABEL_CLASS}>
-        {t("products.fieldReporter")}
-      </label>
-      <select
-        id="product-lead"
+    <Field
+      id="product-lead"
+      label={t("products.fieldReporter")}
+      required
+      error={error}
+      hint={
+        <>
+          <p data-testid="lead-product-count">
+            {t("products.leadProductCount", {
+              count: leadProductCount,
+              max: MAX_PRODUCTS_PER_LEAD,
+            })}
+          </p>
+          {leadProductCount >= MAX_PRODUCTS_PER_LEAD ? (
+            <p
+              role="note"
+              data-testid="lead-product-overcap"
+              className="mt-1 font-medium text-status-at-risk-fg"
+            >
+              {t("products.leadProductOvercap", { max: MAX_PRODUCTS_PER_LEAD })}
+            </p>
+          ) : null}
+        </>
+      }
+    >
+      <Select
         name="leadId"
         autoComplete="off"
-        required
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className={FIELD_CONTROL_CLASS}
       >
         {value === "" && (
           <option value="" disabled>
@@ -111,23 +104,8 @@ function LeadOwnerField({
             {shortName(lead)}
           </option>
         ))}
-      </select>
-      <p
-        className="mt-1.5 text-compact text-[var(--color-muted-foreground)]"
-        data-testid="lead-product-count"
-      >
-        {t("products.leadProductCount", { count: leadProductCount, max: MAX_PRODUCTS_PER_LEAD })}
-      </p>
-      {leadProductCount >= MAX_PRODUCTS_PER_LEAD ? (
-        <p
-          role="note"
-          data-testid="lead-product-overcap"
-          className="mt-1 text-compact font-medium text-[var(--color-status-at-risk-fg)]"
-        >
-          {t("products.leadProductOvercap", { max: MAX_PRODUCTS_PER_LEAD })}
-        </p>
-      ) : null}
-    </div>
+      </Select>
+    </Field>
   );
 }
 
@@ -137,94 +115,65 @@ function ProductFormFields({
   leads,
   retainedOwner,
   leadProductCount,
-  isSaving,
-}: {
-  readonly form: ProductFormData;
-  readonly onFormChange: (form: ProductFormData) => void;
-  readonly leads: readonly AdminUserView[];
-  readonly retainedOwner: AdminUserView | undefined;
-  readonly leadProductCount: number;
-  readonly isSaving: boolean;
-}) {
+  showErrors,
+}: Pick<
+  ProductEditDialogProps,
+  "form" | "onFormChange" | "leads" | "retainedOwner" | "leadProductCount"
+> & { readonly showErrors: boolean }) {
   const t = useTranslations("adminCore");
+  const missing = useMissingValue(showErrors);
   return (
-    <fieldset
-      disabled={isSaving}
-      aria-label={t("products.fieldsAria")}
-      className="mt-4 min-h-0 min-w-0 flex-1 space-y-4 overflow-y-auto pr-1"
-    >
-      <ProductNameField value={form.name} onChange={(name) => onFormChange({ ...form, name })} />
+    <>
+      <Field id="product-name" label={t("products.fieldName")} required error={missing(form.name)}>
+        <Input
+          type="text"
+          name="productName"
+          autoComplete="off"
+          value={form.name}
+          onChange={(e) => onFormChange({ ...form, name: e.target.value })}
+        />
+      </Field>
       <LeadOwnerField
         value={form.leadId}
         onChange={(leadId) => onFormChange({ ...form, leadId })}
         leads={leads}
         retainedOwner={retainedOwner}
         leadProductCount={leadProductCount}
+        error={missing(form.leadId)}
       />
-    </fieldset>
+    </>
   );
 }
 
 export function ProductEditDialog({
   editingProduct,
-  form,
-  onFormChange,
-  leads,
-  retainedOwner,
-  leadProductCount,
   canSave,
   isSaving,
+  failure,
+  recordChanged,
+  onShowLatest,
+  onCancelConflict,
   onSave,
   onClose,
+  ...fields
 }: ProductEditDialogProps): JSX.Element {
   const t = useTranslations("adminCore");
-  const surfaceRef = useRef<HTMLDivElement>(null);
-  const closeIfIdle = () => {
-    if (!isSaving) onClose();
-  };
-
-  // Focus trap + Escape-to-close + restore-to-trigger via the shared primitive.
-  // The dialog mounts on open, so the hook self-captures the opener at first
-  // render and restores focus to it on close.
-  useDialogFocus({
-    open: true,
-    onClose: closeIfIdle,
-    containerRef: surfaceRef,
-  });
-
-  const dialogTitle = editingProduct ? t("products.editTitle") : t("products.addTitle");
   return (
-    <DialogSurface
-      surfaceRef={surfaceRef}
-      onDismiss={closeIfIdle}
-      surfaceClassName="animate-scale-in mx-4 flex max-h-[90vh] w-full max-w-md flex-col overflow-hidden rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-popover)] p-6 shadow-xl"
-      ariaLabel={dialogTitle}
+    <AdminEntityDialog
+      title={editingProduct ? t("products.editTitle") : t("products.addTitle")}
+      saveLabel={editingProduct ? t("products.saveChanges") : t("products.addTitle")}
+      fieldsLabel={t("products.fieldsAria")}
+      form={fields.form}
+      canSave={canSave}
+      isSaving={isSaving}
+      failure={failure}
+      recordChanged={recordChanged}
+      onShowLatest={onShowLatest}
+      onCancelConflict={onCancelConflict}
+      onSave={onSave}
+      onClose={onClose}
     >
-      <form
-        className="flex min-h-0 flex-1 flex-col"
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (!isSaving && canSave) onSave();
-        }}
-      >
-        <h3 className="shrink-0 text-lg font-semibold text-[var(--color-foreground)]">
-          {dialogTitle}
-        </h3>
-        <ProductFormFields
-          form={form}
-          onFormChange={onFormChange}
-          leads={leads}
-          retainedOwner={retainedOwner}
-          leadProductCount={leadProductCount}
-          isSaving={isSaving}
-        />
-        <AdminEntityDialogActions
-          saveLabel={editingProduct !== null ? t("products.saveChanges") : t("products.addTitle")}
-          isSaving={isSaving}
-          canSave={canSave}
-          onClose={closeIfIdle}
-        />
-      </form>
-    </DialogSurface>
+      {(showErrors) => <ProductFormFields {...fields} showErrors={showErrors} />}
+    </AdminEntityDialog>
   );
 }

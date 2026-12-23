@@ -8,6 +8,7 @@ import { useTranslations } from "../../../../i18n/provider";
 import { SessionContext } from "../../../../shared/lib/auth/session-provider";
 import { HEAD_REPORT_ROUTE } from "../../../../shared/ui/navigation/nav-links/nav-links";
 import { ArchiveToggle } from "../../../../shared/ui/report-shell/archive-toggle";
+import { ReportBreadcrumb } from "../../../../shared/ui/report-shell/report-breadcrumb/report-breadcrumb";
 import {
   DocumentActionGroup,
   ReportToolbarCenterLabel,
@@ -71,36 +72,60 @@ function HeadContextTrailing({
   );
 }
 
+function HistoryFallbackRow({ children }: { readonly children: ReactNode }): JSX.Element {
+  return (
+    <div className="flex min-w-0 max-w-full basis-full flex-wrap items-center gap-1.5 md:basis-auto">
+      {children}
+    </div>
+  );
+}
+
 function HeadHistoryNavigation({
   historyError,
   historyLoading,
   periods,
   urlBuilder,
+  trailingControls,
 }: {
   readonly historyError: boolean;
   readonly historyLoading: boolean;
   readonly periods: readonly ReportPeriod[];
   readonly urlBuilder: (periodId: string) => string;
+  readonly trailingControls?: ReactNode;
 }): JSX.Element | null {
   const t = useTranslations("headReports");
   if (historyError) {
     return (
-      <span
-        className="text-xs font-medium text-[var(--color-destructive)]"
-        role="alert"
-        data-testid="head-history-error"
-      >
-        {t("viewer.historyUnavailable")}
-      </span>
+      <HistoryFallbackRow>
+        <span
+          className="text-xs font-medium text-[var(--color-destructive)]"
+          role="alert"
+          data-testid="head-history-error"
+        >
+          {t("viewer.historyUnavailable")}
+        </span>
+        {trailingControls}
+      </HistoryFallbackRow>
     );
   }
   if (historyLoading) {
-    return <PeriodNavigationSkeleton testId="head-period-navigation-skeleton" />;
+    return (
+      <HistoryFallbackRow>
+        <PeriodNavigationSkeleton testId="head-period-navigation-skeleton" />
+        {trailingControls}
+      </HistoryFallbackRow>
+    );
   }
   if (periods.length > 0) {
-    return <PeriodNavigator periods={periods} urlBuilder={urlBuilder} />;
+    return (
+      <PeriodNavigator
+        periods={periods}
+        urlBuilder={urlBuilder}
+        trailingControls={trailingControls}
+      />
+    );
   }
-  return null;
+  return trailingControls ? <HistoryFallbackRow>{trailingControls}</HistoryFallbackRow> : null;
 }
 
 export function HeadContextControls({
@@ -130,25 +155,29 @@ export function HeadContextControls({
     [buildQuery],
   );
 
+  const periodTrailing = (
+    <>
+      {historyTruncated && (
+        <span role="status" className="min-w-0 text-xs text-[var(--color-muted-foreground)]">
+          {t("viewer.showingLatest", { count: COMPILED_HISTORY_LIMIT })}
+        </span>
+      )}
+      <span className="shrink-0">
+        <ArchiveToggle checked={includeArchive} onChange={setIncludeArchive} />
+      </span>
+    </>
+  );
+
   return (
     <>
-      <div className="flex min-w-0 max-w-full flex-wrap items-center gap-1.5 max-md:contents">
-        <HeadHistoryNavigation
-          historyError={historyError}
-          historyLoading={historyLoading}
-          periods={periods}
-          urlBuilder={urlBuilder}
-        />
-        {historyTruncated && (
-          <span role="status" className="min-w-0 text-xs text-[var(--color-muted-foreground)]">
-            {t("viewer.showingLatest", { count: COMPILED_HISTORY_LIMIT })}
-          </span>
-        )}
-        <span className="shrink-0">
-          <ArchiveToggle checked={includeArchive} onChange={setIncludeArchive} />
-        </span>
-      </div>
-      <div className="grow" aria-hidden="true" />
+      <HeadHistoryNavigation
+        historyError={historyError}
+        historyLoading={historyLoading}
+        periods={periods}
+        urlBuilder={urlBuilder}
+        trailingControls={periodTrailing}
+      />
+      <div className="grow max-md:hidden" aria-hidden="true" />
       <HeadContextTrailing
         urlState={urlState}
         reportId={reportId}
@@ -159,29 +188,65 @@ export function HeadContextControls({
   );
 }
 
+export interface HeadSlidesHeaderSummary {
+  readonly periodLabel: string;
+  readonly lifecycleLabel: string;
+  readonly submitted: number;
+  readonly total: number;
+}
+
+function HeaderBreadcrumb({
+  summary,
+  isLoading,
+}: {
+  readonly summary: HeadSlidesHeaderSummary | undefined;
+  readonly isLoading: boolean;
+}): JSX.Element | null {
+  if (summary) return <ReportBreadcrumb label={summary.periodLabel} />;
+  if (isLoading) return <Skeleton className="h-4 w-48 max-w-full" />;
+  return null;
+}
+
 export function SlidesModeHeader({
   reportId,
   headerContextLabel,
   exportPdf,
   isLoading,
+  summary,
 }: {
   readonly reportId: string;
   readonly headerContextLabel: React.ReactNode;
   readonly exportPdf: React.ReactNode;
   readonly isLoading: boolean;
+  readonly summary: HeadSlidesHeaderSummary | undefined;
 }): JSX.Element {
   const t = useTranslations("headReports");
   return (
     <header
       data-layout-key="weekly-report-header"
       data-layout-stability="position-size"
-      className="flex min-h-36 flex-wrap items-center justify-between gap-4 sm:min-h-0 lg:grid lg:grid-cols-[minmax(0,1fr)_auto]"
+      className="flex flex-col items-stretch gap-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between lg:grid lg:grid-cols-[minmax(0,1fr)_auto]"
     >
-      <div className="flex min-w-0 flex-wrap items-center gap-3">
-        <h1 className="font-[family-name:var(--font-sans)] text-2xl font-semibold tracking-tight text-[var(--color-primary)]">
-          {t("shell.statusReport")}
-        </h1>
-        {headerContextLabel}
+      <div className="flex min-w-0 flex-col gap-1">
+        <HeaderBreadcrumb summary={summary} isLoading={isLoading} />
+        <div className="flex min-w-0 flex-wrap items-center gap-3">
+          <h1 className="font-[family-name:var(--font-sans)] text-2xl font-semibold tracking-tight text-[var(--color-primary)]">
+            {t("shell.statusReport")}
+          </h1>
+          {summary ? (
+            <span
+              data-testid="head-slides-lifecycle-badge"
+              className="inline-flex items-center rounded-[var(--radius-pill)] bg-[var(--color-success)] px-2.5 py-1 text-xs font-semibold text-[var(--color-primary)]"
+            >
+              {`${summary.lifecycleLabel} · `}
+              {t("shell.submittedBadge", {
+                submitted: summary.submitted,
+                total: summary.total,
+              })}
+            </span>
+          ) : null}
+          {headerContextLabel}
+        </div>
       </div>
       <DocumentActionGroup>
         {isLoading ? (

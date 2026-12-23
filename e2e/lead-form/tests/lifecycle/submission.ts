@@ -78,12 +78,12 @@ async function confirmCarriedItem(): Promise<void> {
   await saveDraft();
 }
 
-const CONFIRM_SUBMIT = /^Submit(?:, mark these On Track)?$/u;
-const PREVIEW_REGION = { role: "region", name: "Report preview before submission" } as const;
+const CONFIRM_SUBMIT = /^Submit(?: and mark On Track)?$/u;
+const PREVIEW_REGION = { role: "region", name: "Section preview before submission" } as const;
 
 export async function openPreviewStep(): Promise<void> {
   if (scopeCount(await snapshot(), PREVIEW_REGION.role, PREVIEW_REGION.name) === 1) return;
-  await findRole("button", "Continue to Step 3: Preview & submit", "click");
+  await findRole("button", "Continue to Step 3: Review & submit", "click");
   await waitScope(PREVIEW_REGION);
 }
 
@@ -134,5 +134,5 @@ export async function assertSubmitted(): Promise<void> {
   assert.equal(refsByRole(data, "button", "Submit report").length, 0);
   assert.equal(refsByRole(data, "textbox", entryLabel(LEAD_FORM_FIXTURE.activityName)).length, 0);
   assert.equal(refsByRole(data, "button", statusName(LEAD_FORM_FIXTURE.currentText)).length, 0);
-  assert.equal(refsByRole(data, "button", /^Edit text: /).length, 0);
+  assert.equal(refsByRole(data, "button", /: Edit text, /).length, 0);
 }

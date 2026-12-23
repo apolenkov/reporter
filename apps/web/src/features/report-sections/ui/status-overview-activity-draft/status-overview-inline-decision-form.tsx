@@ -1,11 +1,11 @@
+import { Button } from "@weeklyreport/ui/components/ui/button";
+import { Input } from "@weeklyreport/ui/components/ui/forms/controls";
 import { type JSX, useId, useState } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
 import type { DecisionComposerProps } from "../../model/contextual-entry-contract";
 import { useFocusOnMount } from "../status-overview/use-focus-on-mount";
 import {
-  INLINE_RECORD_BUTTON,
-  INLINE_RECORD_CONTROL,
   InlineRecordActions,
   InlineRecordOwnedStages,
   InlineRecordTextField,
@@ -36,15 +36,16 @@ function DecisionDetailsSection({
       {!alwaysOpen && (
         <>
           <p className="text-sm text-[var(--color-muted-foreground)]">{t("rf.dh")}</p>
-          <button
+          <Button
             type="button"
-            className={INLINE_RECORD_BUTTON}
+            variant="outline"
+            size="touch"
             aria-expanded={expanded}
             aria-controls={`${id}-details`}
             onClick={onToggle}
           >
             {t("rf.ad")}
-          </button>
+          </Button>
         </>
       )}
       {expanded && (
@@ -142,7 +143,7 @@ function Deadline({
   return (
     <label className="grid min-w-0 gap-1 text-sm">
       <span className="font-medium">{t("rf.do")}</span>
-      <input
+      <Input
         type="date"
         name="deadline"
         value={value.deadline}
@@ -150,7 +151,6 @@ function Deadline({
         aria-invalid={Boolean(view.errors.deadline)}
         aria-describedby={view.errors.deadline ? `${id}-deadline` : undefined}
         onChange={(event) => onChange({ ...value, deadline: event.target.value })}
-        className={INLINE_RECORD_CONTROL}
       />
       {view.errors.deadline && <span id={`${id}-deadline`}>{view.errors.deadline}</span>}
     </label>

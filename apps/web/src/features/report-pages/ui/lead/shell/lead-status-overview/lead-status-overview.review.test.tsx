@@ -59,7 +59,7 @@ it("blocks Submit after saving only a carried record's derived next step", async
   );
   await user.click(
     await screen.findByRole("button", {
-      name: "Edit text: Verify delivery, Next week",
+      name: "Verify delivery: Edit text, Next week",
     }),
   );
   const input = screen.getByRole("textbox", { name: "Step text" });
@@ -73,7 +73,7 @@ it("blocks Submit after saving only a carried record's derived next step", async
     carriedOver: true,
   });
   expect(screen.getByText("Needs status")).toBeVisible();
-  await pollUntil(() => expect(screen.queryByRole("dialog", { name: "Record" })).toBeNull());
+  await pollUntil(() => expect(screen.queryByRole("dialog", { name: "Item" })).toBeNull());
   const submit = screen.getByRole("button", { name: /Submit.*to fix/ });
   await user.click(submit);
   expect(await screen.findByTestId("guided-preview-step")).toBeVisible();
@@ -147,13 +147,13 @@ it("keeps the prior plan answered on reopening when Next has a persisted plan_ne
   );
   const first = render(reopened());
   await screen.findByRole("button", {
-    name: "Edit text: Next work, Next week",
+    name: "Next work: Edit text, Next week",
   });
   first.unmount();
 
   render(reopened());
   const next = await screen.findByRole("button", {
-    name: "Edit text: Next work, Next week",
+    name: "Next work: Edit text, Next week",
   });
   expect(screen.queryByRole("group", { name: /^How did it go. Prior commitment/ })).toBeNull();
   const currentLane = next
@@ -222,8 +222,8 @@ it.each([false, true])(
         name: "Edit details: Current work",
       }),
     );
-    const panel = screen.getByRole("dialog", { name: "Record" });
-    const field = within(panel).getByRole("textbox", { name: "Record text" });
+    const panel = screen.getByRole("dialog", { name: "Item" });
+    const field = within(panel).getByRole("textbox", { name: "Item text" });
     await user.type(field, " plus draft");
     const more = within(panel).getByRole("button", { name: "More details" });
     await user.click(more);
@@ -352,7 +352,7 @@ it("edits a Next week record in More details while preserving its hidden status 
       name: "Edit details: Next work",
     }),
   );
-  const record = await screen.findByRole("dialog", { name: "Record" });
+  const record = await screen.findByRole("dialog", { name: "Item" });
   expect(screen.queryByText("Waiting for access")).toBeNull();
   await user.click(within(record).getByRole("button", { name: "More details" }));
   const details = await screen.findByRole("dialog", { name: "Edit item" });

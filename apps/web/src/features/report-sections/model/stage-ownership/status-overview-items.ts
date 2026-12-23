@@ -10,6 +10,7 @@ import type {
   StatusOverviewUnitKind,
 } from "../status-overview-next-step/status-overview";
 import { priorVerdictState } from "../status-overview-next-step/status-overview-verdict";
+import { currentItemWeekChanges } from "../week-changes/week-change-source";
 
 type SectionItem = ReportSectionReadModel["items"][number];
 
@@ -52,6 +53,7 @@ interface ItemProjectionContext {
   readonly priorIds: ReadonlySet<string>;
   /** The selected week's record per `stableId`; Current wins over Next. */
   readonly currentByStableId: ReadonlyMap<string, SectionItem>;
+  readonly previous: StatusOverviewSection | null;
 }
 
 function canResolvePlan(
@@ -146,13 +148,15 @@ function toOverviewItem(
   item: SectionItem,
   source: StatusOverviewItem["source"],
   index: number,
-  { input, priorIds, currentByStableId, historicalResult }: ItemProjectionContext,
+  context: ItemProjectionContext,
 ): StatusOverviewItem {
+  const { input, priorIds, currentByStableId, historicalResult } = context;
   const stableId = stableIdentity(item);
   const recordId = item.id ?? null;
   const resolution = item.resolution ?? null;
   const facts = { source, stableId, recordId, resolution };
   const nextStep = projectedStep(item, source, historicalResult);
+  const workflowStatus = overviewWorkflowStatus(item, nextStep);
   return {
     key: `${source}:${stableId ?? item.id ?? String(index)}`,
     recordId,
@@ -172,13 +176,38 @@ function toOverviewItem(
     comments: item.comments ?? [],
     canResolve: !historicalResult && canResolvePlan(facts, input, currentByStableId),
     canRestore: canRestorePlan(facts, input),
-    workflowStatus: overviewWorkflowStatus(item, nextStep),
+    workflowStatus,
     needsConfirmation: source === "current" && item.type === "current" && item.carriedOver,
     continuity: source === "current" ? priorContinuity(item, input, priorIds) : null,
+    ...weekChangesField({ item, stableId, workflowStatus, source, context }),
     ...(!historicalResult && source === "previous" && stableId !== null
       ? verdictField(item, currentByStableId.get(stableId) ?? null)
       : {}),
   };
+}
+
+function weekChangesField({
+  item,
+  stableId,
+  workflowStatus,
+  source,
+  context,
+}: {
+  readonly item: SectionItem;
+  readonly stableId: string | null;
+  readonly workflowStatus: StatusOverviewItem["workflowStatus"];
+  readonly source: StatusOverviewItem["source"];
+  readonly context: ItemProjectionContext;
+}): Pick<StatusOverviewItem, "weekChanges"> {
+  const changes = currentItemWeekChanges({
+    item,
+    stableId,
+    workflowStatus,
+    current: source === "current" && context.historicalResult !== true,
+    currentSection: context.input.currentSection,
+    previousSection: context.previous,
+  });
+  return changes.length > 0 ? { weekChanges: changes } : {};
 }
 
 function isPreviousPlanItem(item: SectionItem): boolean {
@@ -221,7 +250,7 @@ export function buildStatusOverviewColumns(
         currentByStableId.set(stableId, item);
     }
   }
-  const context = { input, priorIds, currentByStableId };
+  const context = { input, priorIds, currentByStableId, previous };
   const ordered = sortByPriorityRank(input.currentSection.items);
   const project = (items: readonly SectionItem[], source: StatusOverviewItem["source"]) =>
     items.map((item, index) => toOverviewItem(item, source, index, context));

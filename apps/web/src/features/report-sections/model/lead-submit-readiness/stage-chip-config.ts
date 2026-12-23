@@ -1,14 +1,7 @@
-import {
-  ClipboardList,
-  FlaskConical,
-  Hammer,
-  Headset,
-  PenTool,
-  Search,
-  Server,
-} from "lucide-react";
-
+import { STAGE_ICONS } from "../../../../shared/lib/format/stage-presentation";
 import type { StageStatus } from "../status-overview-next-step/types";
+
+export { STAGE_ICONS };
 
 // The chip button and pipeline arrow wrapper share this height so their
 // midlines match by construction, with or without assignee labels below.
@@ -45,15 +38,4 @@ export const STATUS_CONFIG: Record<
     text: "var(--color-muted-foreground)",
     border: "var(--color-border)",
   },
-};
-
-// Per-stage SDLC icons aid spatial scanning without carrying status.
-export const STAGE_ICONS: Partial<Record<string, typeof ClipboardList>> = {
-  Planning: ClipboardList,
-  Analysis: Search,
-  Design: PenTool,
-  Development: Hammer,
-  Testing: FlaskConical,
-  DevOps: Server,
-  Support: Headset,
 };

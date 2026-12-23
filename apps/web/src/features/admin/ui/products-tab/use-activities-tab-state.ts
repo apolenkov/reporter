@@ -2,9 +2,20 @@
 
 import { useQuery } from "@tanstack/react-query";
 import type { ProjectActivity } from "@weeklyreport/shared";
-import { type Dispatch, type SetStateAction, useMemo, useState } from "react";
+import {
+  type Dispatch,
+  type RefObject,
+  type SetStateAction,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 
+import { useTranslations } from "../../../../i18n/provider";
 import { useQueryErrorHandler } from "../../../../shared/hooks/query/use-query-error-handler";
+import { mutationFailure } from "../../../../shared/lib/errors/mutation-error-message";
+import { useUrlFilters } from "../../../../shared/lib/navigation/use-url-filters";
+import { isRecordChangedError } from "../../../../shared/lib/trpc/trpc";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
 import { useActivityMutations } from "../../model/activities-tab-mutations";
 import {
@@ -13,18 +24,27 @@ import {
   formFromActivity,
   parseJiraAccounts,
 } from "../../model/activity-form";
+import { expectedUpdatedAtField } from "../../model/admin-form-inputs";
+import { dialogActionsWithReset } from "../entity-dialog/use-fresh-admin-record";
 
 function useActivityDialog() {
   const [showDialog, setShowDialog] = useState(false);
   const [editingActivity, setEditingActivity] = useState<ProjectActivity | null>(null);
   const [form, setForm] = useState<ActivityFormData>(EMPTY_ACTIVITY_FORM);
+  const [reloadKey, setReloadKey] = useState(0);
 
   return {
     showDialog,
     editingActivity,
     form,
     setForm,
+    reloadKey,
     closeDialog: () => setShowDialog(false),
+    applyFreshActivity: (activity: ProjectActivity) => {
+      setEditingActivity(activity);
+      setForm(formFromActivity(activity));
+      setReloadKey((key) => key + 1);
+    },
     openAdd: () => {
       setEditingActivity(null);
       // No silent group preselection: the admin picks the group explicitly,
@@ -41,7 +61,8 @@ function useActivityDialog() {
 }
 
 function useActivityFilters(activities: readonly ProjectActivity[]) {
-  const [localSearch, setLocalSearch] = useState("");
+  const url = useUrlFilters([{ name: "search", param: "activitiesSearch", fallback: "" }]);
+  const localSearch = url.values.search;
 
   const needle = localSearch.trim().toLowerCase();
   const filtered = useMemo(() => {
@@ -51,7 +72,7 @@ function useActivityFilters(activities: readonly ProjectActivity[]) {
   return {
     localSearch,
     isFiltering: needle !== "",
-    setLocalSearch,
+    setLocalSearch: (next: string) => url.setFilter("search", next),
     activeActivities: filtered.filter((a) => !a.archived),
     archivedActivities: filtered.filter((a) => a.archived),
   };
@@ -65,17 +86,34 @@ function useActivityExpansion() {
   };
 }
 
-function useActivityArchive(setArchived: (input: { id: string; archived: boolean }) => void) {
+function useActivityArchive(
+  setArchived: (input: { id: string; archived: boolean; expectedUpdatedAt?: string }) => void,
+) {
   const [pendingArchive, setPendingArchive] = useState<ProjectActivity | null>(null);
+  const archiveTriggerRef = useRef<HTMLElement | null>(null);
   return {
     pendingArchive,
-    setPendingArchive,
+    archiveTriggerRef,
+    openArchive: (activity: ProjectActivity, trigger?: HTMLButtonElement) => {
+      archiveTriggerRef.current = trigger ?? null;
+      setPendingArchive(activity);
+    },
+    closeArchive: () => setPendingArchive(null),
     confirmArchive: () => {
       if (!pendingArchive) return;
-      setArchived({ id: pendingArchive.id, archived: true });
+      setArchived({
+        id: pendingArchive.id,
+        archived: true,
+        ...expectedUpdatedAtField(pendingArchive.updatedAt?.toISOString()),
+      });
       setPendingArchive(null);
     },
-    handleRestore: (activity: ProjectActivity) => setArchived({ id: activity.id, archived: false }),
+    handleRestore: (activity: ProjectActivity) =>
+      setArchived({
+        id: activity.id,
+        archived: false,
+        ...expectedUpdatedAtField(activity.updatedAt?.toISOString()),
+      }),
   };
 }
 
@@ -84,30 +122,39 @@ interface ActivitiesTabState {
   readonly editingActivity: ProjectActivity | null;
   readonly form: ActivityFormData;
   readonly setForm: Dispatch<SetStateAction<ActivityFormData>>;
+  readonly reloadKey: number;
+  readonly recordChanged: boolean;
+  readonly showLatest: () => Promise<void>;
   readonly closeDialog: () => void;
   readonly openAdd: () => void;
   readonly openEdit: (activity: ProjectActivity) => void;
   readonly localSearch: string;
   readonly isFiltering: boolean;
-  readonly setLocalSearch: Dispatch<SetStateAction<string>>;
+  readonly setLocalSearch: (next: string) => void;
   readonly activeActivities: ProjectActivity[];
   readonly archivedActivities: ProjectActivity[];
   readonly expandedId: string | null;
   readonly toggleExpand: (id: string) => void;
   readonly pendingArchive: ProjectActivity | null;
-  readonly setPendingArchive: Dispatch<SetStateAction<ProjectActivity | null>>;
+  readonly archiveTriggerRef: RefObject<HTMLElement | null>;
+  readonly openArchive: (activity: ProjectActivity, trigger?: HTMLButtonElement) => void;
+  readonly closeArchive: () => void;
   readonly confirmArchive: () => void;
   readonly handleRestore: (activity: ProjectActivity) => void;
   readonly handleSave: () => void;
   readonly canSave: boolean;
   readonly isLoading: boolean;
+  /** The list never loaded; a failed refresh is reported by `stale` instead. */
   readonly isError: boolean;
+  readonly stale: { readonly updatedAt: number; readonly retrying: boolean } | null;
   readonly retry: () => void;
   readonly isSaving: boolean;
+  readonly saveFailure: string | undefined;
   readonly isArchiving: boolean;
 }
 
 export function useActivitiesTabState(): ActivitiesTabState {
+  const t = useTranslations("adminCore");
   const trpc = useTRPC();
   const activitiesQuery = useQuery(trpc.projectActivity.list.queryOptions());
   // Log-only: the tab already surfaces the failure via AdminQueryIssue.
@@ -125,6 +172,7 @@ export function useActivitiesTabState(): ActivitiesTabState {
   const archive = useActivityArchive(archiveMut.mutate);
 
   // groupId is a required uuid on the wire — an empty picker must not submit.
+  const saveError = dialog.editingActivity ? updateMut.error : createMut.error;
   const canSave = dialog.form.name.trim().length > 0 && dialog.form.groupId !== null;
 
   const handleSave = () => {
@@ -137,25 +185,54 @@ export function useActivitiesTabState(): ActivitiesTabState {
     };
     const editing = dialog.editingActivity;
     if (editing) {
-      updateMut.mutate({ ...payload, id: editing.id });
+      updateMut.mutate({
+        ...payload,
+        id: editing.id,
+        ...expectedUpdatedAtField(editing.updatedAt?.toISOString()),
+      });
     } else {
       createMut.mutate(payload);
     }
   };
 
+  const isSaving = createMut.isPending || updateMut.isPending;
+  const resetSaving = () => {
+    createMut.reset();
+    updateMut.reset();
+  };
+  const dialogActions = dialogActionsWithReset(dialog, resetSaving);
+  const showLatest = async () => {
+    const editing = dialog.editingActivity;
+    if (!editing) return;
+    // Without throwOnError a failed read returns the old cached list as fresh.
+    const result = await activitiesQuery.refetch({ throwOnError: true });
+    const fresh = (result.data ?? []).find((activity) => activity.id === editing.id);
+    if (!fresh) throw new Error("Activity was not found while loading fresh data");
+    dialog.applyFreshActivity(fresh);
+    updateMut.reset();
+  };
+
   return {
     ...dialog,
+    ...dialogActions,
     ...filters,
     ...expansion,
     ...archive,
+    recordChanged: isRecordChangedError(updateMut.error),
+    showLatest,
     handleSave,
     canSave,
     isLoading: activitiesQuery.isLoading,
-    isError: activitiesQuery.isError,
+    isError: activitiesQuery.isError && activitiesQuery.data === undefined,
+    stale:
+      activitiesQuery.isError && activitiesQuery.data !== undefined
+        ? { updatedAt: activitiesQuery.dataUpdatedAt, retrying: activitiesQuery.isFetching }
+        : null,
     retry: () => {
       void activitiesQuery.refetch().catch(() => undefined);
     },
-    isSaving: createMut.isPending || updateMut.isPending,
+    isSaving,
+    saveFailure: mutationFailure(saveError, t("activities.toastSaveFailed")),
     isArchiving: archiveMut.isPending,
   };
 }

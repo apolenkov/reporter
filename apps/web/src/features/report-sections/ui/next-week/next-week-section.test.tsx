@@ -2,6 +2,7 @@
 import "@testing-library/jest-dom/vitest";
 
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
 import { MOCK_PRODUCTS } from "../../../../test-utils/mock-products";
@@ -37,6 +38,20 @@ describe("NextWeekSection — activity add signal", () => {
   });
 });
 
+describe("NextWeekSection — add button hint", () => {
+  it("explains a blocked button on touch", async () => {
+    const user = userEvent.setup();
+    render(<NextWeekSection items={[]} products={[]} />);
+
+    await user.pointer({
+      keys: "[TouchA]",
+      target: screen.getByRole("button", { name: "+ Add item" }),
+    });
+
+    expect(await screen.findByRole("tooltip")).not.toBeEmptyDOMElement();
+  });
+});
+
 describe("NextWeekSection — compact touch floor (responsive-compact-layout)", () => {
   it("removes the nested mobile scroll while retaining the desktop cap", () => {
     render(<NextWeekSection items={[]} products={MOCK_PRODUCTS.slice(0, 1)} />);
@@ -56,9 +71,9 @@ describe("NextWeekSection — compact touch floor (responsive-compact-layout)", 
     render(<NextWeekSection items={[]} products={[]} />);
 
     const cta = screen.getByRole("button", { name: "+ Add item" });
-    expect(cta).toBeDisabled();
-    expect(cta.className).toContain("min-h-[var(--touch-target-min)]");
-    expect(cta.className).toContain("md:min-h-[40px]");
+    expect(cta).toHaveAttribute("aria-disabled", "true");
+    expect(cta).toHaveAttribute("data-size", "touch");
+    expect(cta.className).toContain("min-h-(--touch-target-min)");
   });
 
   it("the per-product '+ Add' button keeps its compact floor", () => {
@@ -67,9 +82,9 @@ describe("NextWeekSection — compact touch floor (responsive-compact-layout)", 
 
     const firstName = twoProducts[0]?.name ?? "";
     const addButton = screen.getByRole("button", {
-      name: `Add item to ${firstName}`,
+      name: `+ Add item to ${firstName}`,
     });
-    expect(addButton.className).toContain("min-h-[var(--touch-target-min)]");
-    expect(addButton.className).toContain("md:min-h-[28px]");
+    expect(addButton).toHaveAttribute("data-size", "xs");
+    expect(addButton.className).toContain("max-md:min-h-(--touch-target-min)");
   });
 });

@@ -10,6 +10,19 @@ import { createMockTRPC } from "../../../../../test-utils/mock-trpc";
 import type { AdminUserView } from "../../../model/admin-types/admin-types";
 import { UsersTab } from "../users-tab";
 
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/",
+  useRouter: () => ({
+    back: () => undefined,
+    forward: () => undefined,
+    refresh: () => undefined,
+    replace: () => undefined,
+    push: () => undefined,
+    prefetch: () => undefined,
+  }),
+  useSearchParams: () => new URLSearchParams(),
+}));
+
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
 }));
@@ -60,14 +73,25 @@ describe("UsersTab: deactivating a user asks first", () => {
     vi.clearAllMocks();
   });
 
+  async function openDeactivate(name: string) {
+    const trigger = screen.getByRole("button", { name: `More actions for ${name}` });
+    await userEvent.click(trigger);
+    await userEvent.click(screen.getByRole("menuitem", { name: `Deactivate ${name}` }));
+    return trigger;
+  }
+
   it("names the user and sends the request only after confirmation", async () => {
     const deactivate = renderUsers();
     deactivate.mutationFn.mockResolvedValue({ success: true });
 
-    await userEvent.click(screen.getByRole("button", { name: "Deactivate Ivanova Alice" }));
+    await openDeactivate("Ivanova Alice");
 
     const dialog = screen.getByRole("alertdialog");
     expect(dialog).toHaveTextContent(USER.name);
+    expect(within(dialog).getByRole("button", { name: "Deactivate" })).toHaveAttribute(
+      "data-variant",
+      "default",
+    );
     expect(deactivate.mutationFn).not.toHaveBeenCalled();
     await userEvent.click(within(dialog).getByRole("button", { name: "Deactivate" }));
     await waitFor(() => expect(deactivate.mutationFn).toHaveBeenCalledOnce());
@@ -75,10 +99,9 @@ describe("UsersTab: deactivating a user asks first", () => {
     await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
   });
 
-  it("returns focus to the row action after Cancel", async () => {
+  it("returns focus to the row menu after Cancel", async () => {
     const deactivate = renderUsers();
-    const trigger = screen.getByRole("button", { name: "Deactivate Ivanova Alice" });
-    await userEvent.click(trigger);
+    const trigger = await openDeactivate("Ivanova Alice");
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
 
     expect(deactivate.mutationFn).not.toHaveBeenCalled();
@@ -88,7 +111,7 @@ describe("UsersTab: deactivating a user asks first", () => {
   it("keeps the dialog open with the reason when the server refuses", async () => {
     const deactivate = renderUsers();
     deactivate.mutationFn.mockRejectedValue(new Error("Last active admin"));
-    await userEvent.click(screen.getByRole("button", { name: "Deactivate Ivanova Alice" }));
+    await openDeactivate("Ivanova Alice");
     const dialog = screen.getByRole("alertdialog");
     await userEvent.click(within(dialog).getByRole("button", { name: "Deactivate" }));
 

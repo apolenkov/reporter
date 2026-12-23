@@ -106,12 +106,13 @@ describe("PublicationService analytics invalidation (integration)", () => {
     await publication.publishAuto(data.report.id, new Date("2026-04-13T12:00:00.000Z"));
     const afterPublish = await analytics.trafficLightHistory(input, session);
 
-    expect(beforePublish).toEqual({ periods: [], rows: [] });
+    expect(beforePublish).toEqual({ periods: [], rows: [], openRisks: [] });
     expect(compute).toHaveBeenCalledTimes(2);
     expect(afterPublish.periods).toEqual([
       {
         periodStart: "2026-04-07",
         periodEnd: "2026-04-13",
+        reportId: data.report.id,
         // A real publication counts its omissions: none here, and known.
         omissions: { risks: 0, decisions: 0, unknown: false },
       },
@@ -121,7 +122,9 @@ describe("PublicationService analytics invalidation (integration)", () => {
         projectId: data.project.id,
         projectName: data.project.name,
         statuses: ["green"],
+        riskCounts: [0],
       },
     ]);
+    expect(afterPublish.openRisks).toEqual([0]);
   });
 });

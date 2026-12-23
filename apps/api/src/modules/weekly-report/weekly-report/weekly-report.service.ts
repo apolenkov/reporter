@@ -62,6 +62,7 @@ export interface WeeklyReportRepository {
     readonly archiveCount: number;
     readonly completedStreak: number;
     readonly truncated: boolean;
+    readonly organizationTimeZone: string;
   }>;
   // Confirms or rejects this exact id only — it must NOT fall back to
   // searching older editable periods.
@@ -135,13 +136,13 @@ export class WeeklyReportService {
     session: WeeklyReportScopeSession,
     includeArchive: boolean,
   ): Promise<CompiledHistoryResult> {
-    const { reports, archiveCount, completedStreak, truncated } =
-      await this.repository.getCompiledHistory(session, includeArchive);
+    const { reports, ...totals } = await this.repository.getCompiledHistory(
+      session,
+      includeArchive,
+    );
     return compiledHistoryResultSchema.parse({
       entries: buildCompiledHistoryEntries(reports),
-      archiveCount,
-      completedStreak,
-      truncated,
+      ...totals,
     });
   }
 

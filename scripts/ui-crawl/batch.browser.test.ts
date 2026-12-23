@@ -5,7 +5,7 @@ import { browserFixture } from "./browser.fixture.ts";
 import { PAGE_PROBE, type PageProbe, SIGNATURE_ONLY } from "./pairwise/probe.ts";
 
 const html = `<!doctype html><html><body>
-  <button id="toggle" aria-pressed="false" onclick="window.clickCount=(window.clickCount||0)+1;this.setAttribute('aria-pressed',this.getAttribute('aria-pressed')==='true'?'false':'true')">Inspect health for shared alpha</button>
+  <button id="toggle" aria-pressed="false" onclick="window.clickCount=(window.clickCount||0)+1;this.setAttribute('aria-pressed',this.getAttribute('aria-pressed')==='true'?'false':'true')">shared alpha: inspect status</button>
 </body></html>`;
 
 describe.runIf(process.env.CRAWL_BROWSER_TESTS === "1")("native browser control identity", () => {
@@ -26,7 +26,7 @@ describe.runIf(process.env.CRAWL_BROWSER_TESTS === "1")("native browser control 
     expect(control).toBeDefined();
     if (!control) throw new Error("Missing fixture control");
     fixture.browser.evaluate(
-      "document.querySelector('#toggle').textContent='Inspect health for shared beta';window.clickCount=0;true",
+      "document.querySelector('#toggle').textContent='shared beta: inspect status';window.clickCount=0;true",
     );
 
     repress(fixture.browser, control);
@@ -34,7 +34,7 @@ describe.runIf(process.env.CRAWL_BROWSER_TESTS === "1")("native browser control 
     expect(fixture.browser.evaluate("window.clickCount")).toBe(0);
   }, 30_000);
 
-  it.each(["Inspect health for shared alpha", `Inspect ${"shared ".repeat(20)}alpha`])(
+  it.each(["shared alpha: inspect status", `shared ${"shared ".repeat(20)}alpha: inspect status`])(
     "undoes the same available toggle with full label %s",
     (name) => {
       fixture.browser.evaluate(
@@ -57,7 +57,7 @@ describe.runIf(process.env.CRAWL_BROWSER_TESTS === "1")("native browser control 
   it.each([
     [
       "native tag",
-      "document.querySelector('#toggle').outerHTML='<div id=toggle role=button>Inspect health for shared alpha</div>'",
+      "document.querySelector('#toggle').outerHTML='<div id=toggle role=button>shared alpha: inspect status</div>'",
     ],
     ["role", "document.querySelector('#toggle').setAttribute('role','link')"],
     ["disabled state", "document.querySelector('#toggle').disabled=true"],

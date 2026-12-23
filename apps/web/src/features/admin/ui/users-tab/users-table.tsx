@@ -1,7 +1,14 @@
 "use client";
 
-import type { DbRole } from "@weeklyreport/shared";
 import { shortName } from "@weeklyreport/shared";
+import { Badge } from "@weeklyreport/ui/components/ui/badge";
+import {
+  Table,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@weeklyreport/ui/components/ui/data/table";
 import type { ReactNode } from "react";
 import type { JSX } from "react";
 
@@ -14,7 +21,7 @@ interface UsersTableProps {
   readonly deactivatePending: boolean;
   readonly activatePending: boolean;
   readonly onEdit: (user: AdminUserView) => void;
-  readonly onDeactivate: (user: AdminUserView) => void;
+  readonly onDeactivate: (user: AdminUserView, trigger?: HTMLButtonElement) => void;
   readonly onActivate: (user: AdminUserView) => void;
   readonly onDelete: (user: AdminUserView, trigger: HTMLButtonElement) => void;
 }
@@ -28,23 +35,7 @@ const COLUMN_SPECS = [
   { key: "colActions", alignRight: true },
 ] as const;
 
-const ROLE_STYLES: Readonly<Record<DbRole, { readonly bg: string; readonly text: string }>> = {
-  lead: {
-    bg: "var(--color-chip-on-track-bg)",
-    text: "var(--color-chip-on-track-text)",
-  },
-  head: {
-    bg: "var(--color-chip-at-risk-bg)",
-    text: "var(--color-chip-at-risk-text)",
-  },
-  admin: {
-    bg: "var(--color-chip-blocked-bg)",
-    text: "var(--color-chip-blocked-text)",
-  },
-  viewer: { bg: "var(--color-muted)", text: "var(--color-muted-foreground)" },
-};
-
-const USER_CELL_CLASS = "min-w-0 px-3 py-1 sm:px-4 sm:py-3";
+const USER_CELL_CLASS = "min-w-0 px-3 py-1 sm:px-4 sm:py-3 sm:align-middle";
 
 export function UsersTable({
   users,
@@ -57,39 +48,31 @@ export function UsersTable({
 }: UsersTableProps): JSX.Element {
   const t = useTranslations("adminCore");
   return (
-    <div className="relative overflow-x-auto rounded-[var(--radius)] border border-[var(--color-border)]">
-      <table
-        className="w-full table-fixed text-left text-sm sm:table-auto"
-        data-testid="users-table"
-      >
-        <thead className="sr-only sm:not-sr-only">
-          <tr className="border-b border-[var(--color-border)] bg-[var(--color-background)]">
-            {COLUMN_SPECS.map(({ key, alignRight }) => (
-              <th
-                key={key}
-                className={`px-4 py-3${alignRight ? " text-right" : ""} font-semibold text-[var(--color-foreground)]`}
-              >
-                {t(`users.${key}`)}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody className="block sm:table-row-group">
-          {users.map((user) => (
-            <UserRow
-              key={user.id}
-              user={user}
-              deactivatePending={deactivatePending}
-              activatePending={activatePending}
-              onEdit={onEdit}
-              onDeactivate={onDeactivate}
-              onActivate={onActivate}
-              onDelete={onDelete}
-            />
+    <Table label={t("users.title")} className="table-fixed sm:table-auto" data-testid="users-table">
+      <TableHeader className="sr-only sm:not-sr-only">
+        <TableRow>
+          {COLUMN_SPECS.map(({ key, alignRight }) => (
+            <TableHead key={key} className={alignRight ? "text-right" : undefined}>
+              {t(`users.${key}`)}
+            </TableHead>
           ))}
-        </tbody>
-      </table>
-    </div>
+        </TableRow>
+      </TableHeader>
+      <tbody className="block sm:table-row-group">
+        {users.map((user) => (
+          <UserRow
+            key={user.id}
+            user={user}
+            deactivatePending={deactivatePending}
+            activatePending={activatePending}
+            onEdit={onEdit}
+            onDeactivate={onDeactivate}
+            onActivate={onActivate}
+            onDelete={onDelete}
+          />
+        ))}
+      </tbody>
+    </Table>
   );
 }
 
@@ -107,12 +90,12 @@ function UserMetadataCell({
   readonly children: ReactNode;
 }) {
   return (
-    <td
+    <TableCell
       className={`${USER_CELL_CLASS} break-words text-[var(--color-muted-foreground)]${fullWidth ? " col-span-full" : ""}`}
     >
       <span className="mb-1 block text-xs font-semibold sm:hidden">{label}</span>
       {children}
-    </td>
+    </TableCell>
   );
 }
 
@@ -127,17 +110,19 @@ function UserRow({
 }: UserRowProps) {
   const t = useTranslations("adminCore");
   return (
-    <tr className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,max(7rem,40%)),1fr))] gap-x-3 border-b border-[var(--color-border)] py-3 last:border-0 hover:bg-[var(--color-surface-hover)] has-[button[aria-expanded=true]]:bg-[color-mix(in_srgb,var(--color-muted)_45%,transparent)] sm:table-row sm:py-0">
-      <td className={`${USER_CELL_CLASS} col-span-full font-medium text-[var(--color-foreground)]`}>
+    <TableRow className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,max(7rem,40%)),1fr))] gap-x-3 py-3 hover:bg-[var(--color-surface-hover)] has-[button[aria-expanded=true]]:bg-[color-mix(in_srgb,var(--color-muted)_45%,transparent)] sm:table-row sm:py-0">
+      <TableCell
+        className={`${USER_CELL_CLASS} col-span-full font-medium text-[var(--color-foreground)]`}
+      >
         <span className="flex flex-wrap items-center gap-2 break-words">
           {shortName(user)}
           {!user.isActive && (
-            <span className="inline-flex items-center rounded-[var(--radius-pill)] bg-[var(--color-muted)] px-2 py-0.5 text-xs font-semibold text-[var(--color-muted-foreground)]">
+            <Badge tone="neutral" className="px-2">
               {t("users.inactiveBadge")}
-            </span>
+            </Badge>
           )}
         </span>
-      </td>
+      </TableCell>
       <UserMetadataCell label={t("users.colEmail")} fullWidth>
         {user.email}
       </UserMetadataCell>
@@ -148,7 +133,9 @@ function UserRow({
       <UserMetadataCell label={t("users.colPosition")} fullWidth>
         {user.position ?? "—"}
       </UserMetadataCell>
-      <td className={`${USER_CELL_CLASS} col-span-full pt-3 text-right sm:pt-3`}>
+      <TableCell
+        className={`${USER_CELL_CLASS} col-span-full pt-3 text-right sm:align-middle sm:pt-3`}
+      >
         <UserRowActions
           user={user}
           deactivatePending={deactivatePending}
@@ -158,21 +145,13 @@ function UserRow({
           onActivate={onActivate}
           onDelete={onDelete}
         />
-      </td>
-    </tr>
+      </TableCell>
+    </TableRow>
   );
 }
 
-function RoleBadge({ role }: { readonly role: DbRole }) {
+function RoleBadge({ role }: { readonly role: AdminUserView["role"] }) {
   const common = useTranslations("common");
-  const s = ROLE_STYLES[role];
 
-  return (
-    <span
-      className="inline-flex items-center rounded-[var(--radius-pill)] px-2.5 py-0.5 text-xs font-semibold"
-      style={{ backgroundColor: s.bg, color: s.text }}
-    >
-      {common(`roles.${role}`)}
-    </span>
-  );
+  return <Badge tone="neutral">{common(`roles.${role}`)}</Badge>;
 }

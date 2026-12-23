@@ -8,32 +8,26 @@ import { describe, expect, it, vi } from "vitest";
 
 import { I18nProvider } from "../../../../../../i18n/provider";
 
+const redirectSpy = vi.hoisted(() => vi.fn());
+vi.mock("next/navigation", () => ({ redirect: redirectSpy }));
 vi.mock("../../../../../../shared/ui/auth-runtime/role-gate", () => ({
   RoleGate: ({ children }: { readonly children: ReactNode }) => children,
 }));
 
-vi.mock("../../../../../../features/report-pages", () => ({
-  LeadSectionPreviewAuth: ({ reportId }: { readonly reportId: string }) => (
-    <div data-testid="lead-section-preview" data-report-id={reportId} />
-  ),
-}));
-
 import LeadReportPreviewPage from "./page";
 
-describe("Reporter preview route Russian locale", () => {
-  it("renders preview eyebrow, subtitle, and back link in Russian", async () => {
-    const page = await LeadReportPreviewPage({
-      params: Promise.resolve({ reportId: "a0000000-0000-4000-8000-000000000001" }),
-    });
+describe("Reporter preview route", () => {
+  it("redirects to the addressed report overview in the Russian locale too", async () => {
+    redirectSpy.mockClear();
+    const reportId = "a0000000-0000-4000-8000-000000000001";
+    const page = await LeadReportPreviewPage({ params: Promise.resolve({ reportId }) });
 
-    render(<I18nProvider initialLocale="ru">{page}</I18nProvider>);
+    const { container } = render(<I18nProvider initialLocale="ru">{page}</I18nProvider>);
 
-    expect(screen.getByText("Просмотр раздела")).toBeInTheDocument();
+    expect(redirectSpy).toHaveBeenCalledWith(`/reporter/report/${reportId}?step=preview`);
+    expect(container).toBeEmptyDOMElement();
     expect(
-      screen.getByText(
-        "Ваш раздел в том виде, в котором он попадает в сводный отчёт руководителя.",
-      ),
-    ).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "← Вернуться к форме" })).toBeInTheDocument();
+      screen.queryByText("Просмотр раздела · как видит руководитель (только чтение)"),
+    ).toBeNull();
   });
 });

@@ -18,7 +18,11 @@ import {
 } from "../../../shared/ui/report-shell/report-breadcrumb/report-toolbar";
 import { useReportShellUrlState } from "../../../shared/ui/report-shell/segmented-toggle/use-report-shell-url-state";
 import { ExportPdfButton } from "../../pdf-export";
-import { WeeklyReportPage } from "../../report-pages";
+import {
+  findReportPublication,
+  type ReportPublication,
+  WeeklyReportPage,
+} from "../../report-pages";
 import { HeadSlidesClient } from "../../slides";
 import { deriveViewerPeriods } from "./derive-viewer-periods";
 import { useStatusEntryRecovery, VIEWER_STRIP_PARAMS } from "./use-status-entry-recovery";
@@ -43,6 +47,7 @@ function ViewerRecoveryNotice() {
 }
 
 interface ViewerChrome {
+  readonly liveLabel: string | undefined;
   readonly headerContextLabel: ReactNode;
   readonly exportPdf: ReactNode;
   readonly contextControls: ReactNode;
@@ -111,12 +116,14 @@ function ViewerReportBody({
   authorId,
   reportScope,
   chrome,
+  publication,
 }: {
   readonly reportId: string;
   readonly mode: "form" | "slides";
   readonly authorId: string | undefined;
   readonly reportScope: "lead" | "product";
   readonly chrome: ViewerChrome;
+  readonly publication: ReportPublication | undefined;
 }) {
   return (
     <div
@@ -135,6 +142,8 @@ function ViewerReportBody({
             documentActionsLeading={chrome.exportPdf}
             contextControls={chrome.contextControls}
             headerContextLabel={chrome.headerContextLabel}
+            liveLabel={chrome.liveLabel}
+            publication={publication}
             loadingAudience="viewer"
           />
         </div>
@@ -152,19 +161,23 @@ function deriveViewerDisplay(
   locale: AppLocale,
 ): {
   readonly headerContextLabel: ReactNode;
+  readonly liveLabel: string | undefined;
   readonly exportPdf: ReactNode;
 } {
   if (!displayed || displayed.status === "no-period") {
-    return { headerContextLabel: undefined, exportPdf: undefined };
+    return { headerContextLabel: undefined, liveLabel: undefined, exportPdf: undefined };
   }
+  const authority = deriveViewerAuthority(displayed.periodStatus, locale);
   return {
+    // Form mode states readiness once inside the report header; slides keep
+    // their own authority label.
     headerContextLabel:
-      mode === "form" && displayed.periodStatus === "published" ? undefined : (
-        <ViewerAuthorityLabel authority={deriveViewerAuthority(displayed.periodStatus, locale)} />
-      ),
-    exportPdf: canExportPdf ? (
-      <ExportPdfButton reportId={displayed.reportId} periodStatus={displayed.periodStatus} />
-    ) : undefined,
+      mode === "form" ? undefined : <ViewerAuthorityLabel authority={authority} />,
+    liveLabel: displayed.periodStatus === "reopened" ? authority.stateLabel : undefined,
+    exportPdf:
+      canExportPdf && displayed.periodStatus === "published" ? (
+        <ExportPdfButton reportId={displayed.reportId} periodStatus={displayed.periodStatus} />
+      ) : undefined,
   };
 }
 
@@ -259,6 +272,11 @@ export function ViewerReportShell({
     ),
   };
 
+  const publication = findReportPublication(
+    historyQ.data,
+    displayedQ.data?.status === "active" ? displayedQ.data.reportId : undefined,
+  );
+
   return (
     <ViewerReportBody
       reportId={reportId}
@@ -266,6 +284,7 @@ export function ViewerReportShell({
       authorId={authorId}
       reportScope={urlState.scope === "lead" ? "lead" : "product"}
       chrome={chrome}
+      publication={publication}
     />
   );
 }

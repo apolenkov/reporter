@@ -37,6 +37,7 @@ describe("unit creation controls", () => {
     expect(add).toHaveAttribute("data-overview-focus", "add:activity:activity-1");
     expect(add).toHaveClass("min-h-11");
     expect(add).toHaveClass("min-w-11");
+    expect(add).toHaveClass("text-base", "md:text-sm");
     expect(add).not.toHaveClass("opacity-0");
     // A visible label, so the one creation entry reads without hovering.
     expect(add).toHaveAttribute("placeholder", "+ What happened this week");
@@ -79,7 +80,7 @@ describe("unit creation controls", () => {
     );
     expect(screen.getAllByRole("textbox")).toHaveLength(2);
     const hint = screen.getByText(
-      "Add at least one This week update for Incident duty before submitting.",
+      "Add at least one item for this week to Incident duty before submitting.",
     );
     expect(hint).toBeVisible();
     expect(screen.getAllByRole("textbox")[0]).toHaveAttribute("aria-describedby", hint.id);

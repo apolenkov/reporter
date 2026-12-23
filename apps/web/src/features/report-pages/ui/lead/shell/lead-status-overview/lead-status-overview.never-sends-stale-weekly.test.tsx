@@ -150,7 +150,11 @@ describe("LeadForm Overview", () => {
       "true",
     );
 
-    await user.click(screen.getByRole("link", { name: "Slides" }));
+    const slideLinks = screen.getAllByRole("link", { name: "Slides" });
+    expect(slideLinks.length).toBeGreaterThan(0);
+    const slidesLink = slideLinks[0];
+    if (!slidesLink) throw new Error("Expected a Slides link");
+    await user.click(slidesLink);
     expect(confirm).toHaveBeenCalledOnce();
     expect(title).toHaveValue("Unsaved weekly title");
 
@@ -191,7 +195,7 @@ describe("LeadForm Overview", () => {
       ).toHaveFocus();
       expect(await screen.findByText(/^Before you submit/, { selector: "summary" })).toBeVisible();
       expect(
-        screen.queryByText("Save or cancel the open update before submitting the report."),
+        screen.queryByText("Save or discard the open changes to edit another item."),
       ).toBeNull();
       expect(screen.queryByRole("dialog")).toBeNull();
       expect(screen.getByTestId("overview-save-state")).toHaveTextContent(
@@ -346,7 +350,7 @@ describe("LeadForm Overview", () => {
     );
     expect(
       screen.getByRole("button", {
-        name: "Edit text: Current work, This week",
+        name: "Current work: Edit text, This week",
       }),
     ).toBeInTheDocument();
     expect(saveDraft).toHaveBeenCalledTimes(3);

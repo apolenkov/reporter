@@ -186,7 +186,7 @@ describe("ExportPdfButton", () => {
 
       await waitFor(() => {
         expect(toastError).toHaveBeenCalledWith(expectedMessage);
-        expect(button).toHaveAttribute("aria-busy", "false");
+        expect(button).not.toHaveAttribute("aria-busy");
         expect(button).toBeEnabled();
       });
 
@@ -225,7 +225,7 @@ describe("ExportPdfButton", () => {
     expect(message).toHaveAttribute("role", "alert");
 
     await waitFor(() => {
-      expect(button).toHaveAttribute("aria-busy", "false");
+      expect(button).not.toHaveAttribute("aria-busy");
       expect(button).toBeEnabled();
     });
     expect(window.sessionStorage.getItem(ACTIVE_JOB_STORAGE_KEY)).toBeNull();
@@ -283,7 +283,7 @@ describe("ExportPdfButton", () => {
     expect(requestMutation).not.toHaveBeenCalled();
 
     await userEvent.click(button);
-    expect(button).toBeDisabled();
+    expect(button).toHaveAttribute("aria-disabled", "true");
     expect(button).toHaveAttribute("aria-busy", "true");
     expect(screen.getByText(RECOVERY_MESSAGE)).toBeVisible();
     expect(window.sessionStorage.getItem(ACTIVE_JOB_STORAGE_KEY)).toBeNull();
@@ -294,7 +294,7 @@ describe("ExportPdfButton", () => {
     await waitFor(() => {
       expect(toastError).toHaveBeenCalledWith("replacement request failed");
       expect(button).toBeEnabled();
-      expect(button).toHaveAttribute("aria-busy", "false");
+      expect(button).not.toHaveAttribute("aria-busy");
     });
     expect(screen.getByText(RECOVERY_MESSAGE)).toBeVisible();
     expect(window.sessionStorage.getItem(ACTIVE_JOB_STORAGE_KEY)).toBeNull();
@@ -311,7 +311,7 @@ describe("ExportPdfButton", () => {
       expect(screen.queryByText(RECOVERY_MESSAGE)).not.toBeInTheDocument();
       expect(window.sessionStorage.getItem(ACTIVE_JOB_STORAGE_KEY)).toBe(`en:${replacementJobId}`);
     });
-    expect(button).toBeDisabled();
+    expect(button).toHaveAttribute("aria-disabled", "true");
     expect(button).toHaveAttribute("aria-busy", "true");
     expect(statusQuery).toHaveBeenNthCalledWith(1, { jobId: JOB_ID });
     expect(statusQuery).toHaveBeenNthCalledWith(2, {
@@ -333,10 +333,16 @@ describe("ExportPdfButton", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Export PDF" }));
 
-    const spinner = await screen.findByTestId("export-pdf-spinner");
+    const spinner = await waitFor(() => {
+      const found = screen
+        .getByRole("button", { name: "Export PDF" })
+        .querySelector("svg.animate-spin");
+      expect(found).not.toBeNull();
+      return found;
+    });
     expect(spinner).toHaveClass("animate-spin", "motion-reduce:animate-none");
     expect(spinner).not.toHaveAttribute("style");
-    expect(spinner.querySelector("style")).not.toBeInTheDocument();
+    expect(spinner?.querySelector("style")).not.toBeInTheDocument();
   });
 
   it("keeps polling through a transient status error and delivers the same job's artifact once", async () => {
@@ -375,7 +381,7 @@ describe("ExportPdfButton", () => {
     });
     expect(window.sessionStorage.getItem(ACTIVE_JOB_STORAGE_KEY)).toBe(`en:${JOB_ID}`);
     expect(button).toHaveAttribute("aria-busy", "true");
-    expect(button).toBeDisabled();
+    expect(button).toHaveAttribute("aria-disabled", "true");
     expect(toastError).not.toHaveBeenCalled();
 
     // The next check observes the SAME job completed: the artifact is
@@ -426,7 +432,7 @@ describe("ExportPdfButton", () => {
     expect(toastError).not.toHaveBeenCalled();
     expect(openMock).not.toHaveBeenCalled();
     expect(button).toHaveAttribute("aria-busy", "true");
-    expect(button).toBeDisabled();
+    expect(button).toHaveAttribute("aria-disabled", "true");
     expect(window.sessionStorage.getItem(ACTIVE_JOB_STORAGE_KEY)).toBe(`en:${JOB_ID}`);
 
     const callsAtError = statusQueryFactory.mock.calls.length;
@@ -457,7 +463,7 @@ describe("ExportPdfButton", () => {
     expect(openMock).not.toHaveBeenCalled();
 
     await waitFor(() => {
-      expect(button).toHaveAttribute("aria-busy", "false");
+      expect(button).not.toHaveAttribute("aria-busy");
       expect(button).not.toBeDisabled();
     });
   });

@@ -1,6 +1,6 @@
 // Stub tRPC proxy; drive captured mutationFn, not a real network.
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { FailedJob } from "@weeklyreport/shared";
 import type { ReactNode } from "react";
@@ -22,9 +22,17 @@ vi.mock("sonner", () => ({
   },
 }));
 
-vi.mock("../../../../shared/lib/errors/client-error-reporting", () => ({
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/admin",
+  useRouter: () => ({ replace: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(),
+}));
+
+vi.mock("../../../../shared/lib/errors/client-error-reporting", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("../../../../shared/lib/errors/client-error-reporting")
+  >()),
   logClientError: vi.fn(),
-  formatClientErrorMessage: vi.fn(),
 }));
 
 import {
@@ -156,12 +164,22 @@ describe("JobsTab — BullMQ DLQ admin UI", () => {
       ),
     });
 
-    expect(await screen.findByText("pdf-failure")).toBeInTheDocument();
-    expect(screen.getByLabelText("Failed job queue")).toHaveValue("pdf-export");
+    expect(await screen.findByTestId("jobs-row-pdf-failure")).toBeInTheDocument();
+    expect(screen.getByText("Queue")).toBeInTheDocument();
+    const queueSelect = screen.getByLabelText("Queue");
+    expect(queueSelect).toHaveValue("pdf-export");
+    expect(queueSelect.closest("header")).not.toBeNull();
+    expect(within(queueSelect).getByRole("option", { name: "PDF export (2)" })).toBeInTheDocument();
+    expect(
+      within(queueSelect).getByRole("option", { name: "Email reminders (0)" }),
+    ).toBeInTheDocument();
+    expect(
+      within(queueSelect).getByRole("option", { name: "AI provider test" }),
+    ).toBeInTheDocument();
 
     byQueue = byQueue.map((entry) => ({ ...entry, count: 0 }));
     await qc.invalidateQueries(proxy.admin.dlqCount.pathFilter());
-    expect(screen.getByLabelText("Failed job queue")).toHaveValue("pdf-export");
+    expect(screen.getByLabelText("Queue")).toHaveValue("pdf-export");
   });
 
   it("keeps the loading state, not Queue is clean, until the failure count settles", async () => {
@@ -209,7 +227,7 @@ describe("JobsTab — BullMQ DLQ admin UI", () => {
         { queue: "pdf-export", count: 2 },
       ],
     });
-    expect(await screen.findByText("pdf-failure")).toBeInTheDocument();
+    expect(await screen.findByTestId("jobs-row-pdf-failure")).toBeInTheDocument();
     expect(screen.queryByText(/Queue is clean/)).not.toBeInTheDocument();
   });
 
@@ -250,7 +268,7 @@ describe("JobsTab — BullMQ DLQ admin UI", () => {
     failing = false;
     await qc.invalidateQueries(proxy.admin.dlqCount.pathFilter());
 
-    expect(screen.getByLabelText("Failed job queue")).toHaveValue("email-reminder");
+    expect(screen.getByLabelText("Queue")).toHaveValue("email-reminder");
   });
 
   it("never switches away from a queue the admin picked before the count arrived", async () => {
@@ -280,14 +298,14 @@ describe("JobsTab — BullMQ DLQ admin UI", () => {
       ),
     });
 
-    await userEvent.selectOptions(screen.getByLabelText("Failed job queue"), "semantic-index");
+    await userEvent.selectOptions(screen.getByLabelText("Queue"), "semantic-index");
     count.resolve({
       count: 2,
       byQueue: [{ queue: "pdf-export", count: 2 }],
     });
 
     expect(await screen.findByText(/No failed semantic indexing jobs/)).toBeInTheDocument();
-    expect(screen.getByLabelText("Failed job queue")).toHaveValue("semantic-index");
+    expect(screen.getByLabelText("Queue")).toHaveValue("semantic-index");
   });
 
   it("reports one structured list error, deduplicates rerenders, and recovers on queue change", async () => {
@@ -306,7 +324,7 @@ describe("JobsTab — BullMQ DLQ admin UI", () => {
     const { rerender } = render(<JobsTab />, { wrapper });
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Failed to load list: Failed to fetch",
+      "Failed to load list. The server is temporarily unavailable. Try again in a minute.",
     );
     await waitFor(() => expect(logClientError).toHaveBeenCalledTimes(1));
     expect(logClientError).toHaveBeenCalledWith(
@@ -325,11 +343,11 @@ describe("JobsTab — BullMQ DLQ admin UI", () => {
     expect(logClientError).toHaveBeenCalledTimes(1);
     await userEvent.clear(searchInput);
 
-    await userEvent.selectOptions(screen.getByLabelText("Failed job queue"), "pdf-export");
-    expect(await screen.findByText("pdf-export-recovered")).toBeInTheDocument();
+    await userEvent.selectOptions(screen.getByLabelText("Queue"), "pdf-export");
+    expect(await screen.findByTestId("jobs-row-pdf-export-recovered")).toBeInTheDocument();
 
-    await userEvent.selectOptions(screen.getByLabelText("Failed job queue"), "email-reminder");
-    expect(await screen.findByText("email-reminder-recovered")).toBeInTheDocument();
+    await userEvent.selectOptions(screen.getByLabelText("Queue"), "email-reminder");
+    expect(await screen.findByTestId("jobs-row-email-reminder-recovered")).toBeInTheDocument();
     expect(logClientError).toHaveBeenCalledTimes(1);
     expect(expectDefined(captured["admin.jobs.retryFailed"]).mutationFn).not.toHaveBeenCalled();
     expect(expectDefined(captured["admin.jobs.removeFailed"]).mutationFn).not.toHaveBeenCalled();
@@ -358,7 +376,7 @@ describe("JobsTab — BullMQ DLQ admin UI", () => {
     ],
   ] as const)("uses queue-aware copy for %s", async (queue, description, emptyState) => {
     renderTab([]);
-    await userEvent.setup().selectOptions(screen.getByLabelText("Failed job queue"), queue);
+    await userEvent.setup().selectOptions(screen.getByLabelText("Queue"), queue);
 
     expect(await screen.findByText(description)).toBeInTheDocument();
     expect(await screen.findByText(emptyState)).toBeInTheDocument();
@@ -385,15 +403,15 @@ describe("JobsTab — BullMQ DLQ admin UI", () => {
     render(<JobsTab />, { wrapper: Wrapper });
 
     // First page: 50 rows, still a further page.
-    expect(await screen.findByText("job-000")).toBeInTheDocument();
+    expect(await screen.findByTestId("jobs-row-job-000")).toBeInTheDocument();
     expect(screen.getByText("50 loaded+")).toBeInTheDocument();
 
     const user = userEvent.setup();
     const search = screen.getByTestId("jobs-search");
     await user.type(search, "job-049");
     expect(screen.getByText("1 matches · 50 loaded+")).toBeInTheDocument();
-    expect(screen.queryByText("job-000")).not.toBeInTheDocument();
-    expect(screen.getByText("job-049")).toBeInTheDocument();
+    expect(screen.queryByTestId("jobs-row-job-000")).not.toBeInTheDocument();
+    expect(screen.getByTestId("jobs-row-job-049")).toBeInTheDocument();
     await user.clear(search);
     await user.type(search, "missing");
     expect(screen.getByText("0 matches · 50 loaded+")).toBeInTheDocument();
@@ -407,7 +425,7 @@ describe("JobsTab — BullMQ DLQ admin UI", () => {
     await userEvent.setup().click(loadMore);
 
     // Second page rows appear and the cursor is exhausted.
-    expect(await screen.findByText("job-050")).toBeInTheDocument();
+    expect(await screen.findByTestId("jobs-row-job-050")).toBeInTheDocument();
     expect(screen.getByText("7 matches · 57 loaded")).toBeInTheDocument();
     await user.clear(search);
     expect(screen.getByText("57 loaded")).toBeInTheDocument();
@@ -423,11 +441,10 @@ describe("JobsTab — BullMQ DLQ admin UI", () => {
     const retryMutationFn = expectDefined(captured["admin.jobs.retryFailed"]).mutationFn;
     retryMutationFn.mockResolvedValue({ retried: true, jobId: "job-1" });
 
-    await screen.findByText("job-1");
-    expect(screen.getByText("job-2")).toBeInTheDocument();
+    const row = await screen.findByTestId("jobs-row-job-1");
+    expect(screen.getByTestId("jobs-row-job-2")).toBeInTheDocument();
 
-    const retryJob1 = screen.getByRole("button", { name: /Retry job job-1/i });
-    await userEvent.click(retryJob1);
+    await userEvent.click(within(row).getByRole("button", { name: /^Retry job from/ }));
 
     await waitFor(() => {
       expect(retryMutationFn).toHaveBeenCalledTimes(1);
@@ -440,6 +457,46 @@ describe("JobsTab — BullMQ DLQ admin UI", () => {
     });
   });
 
+  it("formats a retry failure toast with the action prefix", async () => {
+    const { captured } = renderTab([makeJob("job-1")]);
+    expectDefined(captured["admin.jobs.retryFailed"]).mutationFn.mockRejectedValue(
+      new Error("job unavailable"),
+    );
+
+    const row = await screen.findByTestId("jobs-row-job-1");
+    await userEvent.click(within(row).getByRole("button", { name: /^Retry job from/ }));
+
+    await waitFor(() => {
+      expect(toastError).toHaveBeenCalledWith("Could not retry the job: job unavailable");
+    });
+  });
+
+  it("keeps raw job identifiers in details with copy", async () => {
+    const user = userEvent.setup();
+    const writeText = vi.fn<(text: string) => Promise<void>>(() => Promise.resolve());
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText },
+    });
+    renderTab([makeJob("job-1")]);
+    const row = await screen.findByTestId("jobs-row-job-1");
+
+    expect(within(row).queryByText("job-1")).toBeNull();
+    expect(within(row).queryByText("send-reminder-email")).toBeNull();
+    await user.click(within(row).getByRole("button", { name: /^Details: show job / }));
+    const details = screen.getByRole("region", { name: "Job details" });
+    expect(within(details).getByText("job-1")).toBeInTheDocument();
+    expect(within(details).getByText("send-reminder-email")).toBeInTheDocument();
+    await user.click(within(details).getByRole("button", { name: "Copy job details" }));
+    expect(writeText).toHaveBeenCalledOnce();
+    expect(JSON.parse(writeText.mock.calls[0]?.[0] ?? "{}")).toMatchObject({
+      id: "job-1",
+      name: "send-reminder-email",
+      attemptsMade: 3,
+    });
+    expect(within(details).getByRole("status")).toHaveTextContent("Copied");
+  });
+
   it("on retry success: success toast fires when retried=true", async () => {
     const { captured } = renderTab([makeJob("job-1")]);
     expectDefined(captured["admin.jobs.retryFailed"]).mutationFn.mockResolvedValue({
@@ -447,13 +504,16 @@ describe("JobsTab — BullMQ DLQ admin UI", () => {
       jobId: "job-1",
     });
 
-    await screen.findByText("job-1");
-    await userEvent.click(screen.getByRole("button", { name: /Retry job job-1/i }));
+    const row = await screen.findByTestId("jobs-row-job-1");
+    await userEvent.click(within(row).getByRole("button", { name: /^Retry job from/ }));
 
     await waitFor(() => {
       expect(toastSuccess).toHaveBeenCalled();
     });
     const message = toastSuccess.mock.calls[0]?.[0];
-    expect(String(message)).toMatch(/job-1/);
+    expect(String(message)).toMatch(
+      /Job “send-reminder-email” from .*May 1, 2026, 9:00.*AM.*\(error: SMTP timeout connecting to mailhog:1025\) queued for retry\./,
+    );
+    expect(String(message)).not.toContain("job-1");
   });
 });

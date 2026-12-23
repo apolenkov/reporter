@@ -1,6 +1,7 @@
 import { join, resolve } from "node:path";
 
 import { ESLint, Linter } from "eslint";
+import stylelint from "stylelint";
 import tseslint from "typescript-eslint";
 import { expect, test } from "vitest";
 
@@ -254,6 +255,104 @@ test("repo lint config rejects same-file ReturnType returns and Reflect.apply", 
   expect(ruleIds).toContain("no-restricted-syntax");
 });
 
+test("repo lint config rejects raw colours and px text sizes in UI class strings", async () => {
+  const repository = resolve(import.meta.dirname, "../..");
+  const eslint = new ESLint({ cwd: repository });
+  const files = [
+    "apps/web/src/features/organization/ui/ai-provider-form-actions/ai-provider-operation-error.tsx",
+    "packages/ui/src/components/ui/button.tsx",
+  ];
+  const classStrings = [
+    { value: "bg-[#123456]", hint: /hex.*design token/iu },
+    { value: "text-[rgb(0,0,0)]", hint: /rgb.*design token/iu },
+    { value: "text-red-600", hint: /palette.*design token/iu },
+    { value: "!bg-red-500", hint: /palette.*design token/iu },
+    { value: "text-[13px]", hint: /type scale.*text-compact/iu },
+  ];
+  const wrappers = [
+    (value: string) => `<div className="${value}" />`,
+    (value: string) => `<Panel contentClassName="${value}" />`,
+    (value: string) => `<div className={\`${value}\`} />`,
+    (value: string) => `cn("flex", "${value}")`,
+    (value: string) => `cva("flex", { variants: { tone: { bad: "${value}" } } })`,
+  ];
+  // One line per case, so a message names the case it belongs to.
+  const cases = classStrings.flatMap(({ value, hint }) =>
+    wrappers.map((wrap) => ({ code: wrap(value), hint })),
+  );
+  const bad = cases.map(({ code }, index) => `export const view${index} = ${code};`).join("\n");
+  const restricted = (
+    messages: readonly {
+      readonly ruleId?: string | null;
+      readonly message: string;
+      readonly line: number;
+    }[],
+  ) => messages.filter((message) => message.ruleId === "no-restricted-syntax");
+
+  for (const filePath of files) {
+    const [rejected] = await eslint.lintText(bad, { filePath });
+    const messages = restricted(rejected?.messages ?? []);
+    expect(messages.map(({ line }) => line)).toEqual(cases.map((_, index) => index + 1));
+    for (const [index, { code, hint }] of cases.entries()) {
+      expect(messages[index]?.message, `${filePath}: ${code}`).toMatch(hint);
+    }
+    const good = `export const view = (
+  <div
+    className="flex flex-wrap text-compact text-[var(--color-primary)] bg-[var(--color-surface-hover)]/70"
+  >
+    <span className={cn("text-sm text-foreground", "hover:bg-muted")} />
+  </div>
+);
+export const variants = cva("rounded-[var(--radius-pill)] text-base", {
+  variants: { tone: { danger: "text-destructive", warning: "text-status-at-risk-fg" } },
+});
+`;
+    const [result] = await eslint.lintText(good, { filePath });
+    expect(restricted(result?.messages ?? []), filePath).toEqual([]);
+  }
+});
+
+test("stylelint keeps raw colours inside theme and print styles and checks custom properties", async () => {
+  const repository = resolve(import.meta.dirname, "../..");
+  const lintStyles = async (file: string, code: string) => {
+    const result = await stylelint.lint({
+      code,
+      codeFilename: join(repository, file),
+      configFile: join(repository, ".stylelintrc.yml"),
+      cwd: repository,
+    });
+    return result.results[0]?.warnings ?? [];
+  };
+  const sample = "apps/web/src/styles/sample.css";
+
+  expect(
+    (await lintStyles(sample, "a {\n  color: #fff;\n}\n")).map((warning) => warning.rule),
+  ).toEqual(["color-no-hex"]);
+  expect(
+    (await lintStyles(sample, "a {\n  color: rgb(0 0 0);\n}\n")).map((warning) => warning.rule),
+  ).toEqual(["function-disallowed-list"]);
+  expect(
+    (await lintStyles(sample, "a {\n  color: var(--missing-token);\n}\n")).map(
+      (warning) => warning.rule,
+    ),
+  ).toEqual(["no-unknown-custom-properties"]);
+  expect(
+    await lintStyles(
+      sample,
+      "a {\n  color: var(--color-primary);\n  background: var(--color-card);\n}\n",
+    ),
+  ).toEqual([]);
+  expect(
+    await lintStyles("packages/ui/src/styles/theme.css", "@theme {\n  --color-sample: #fff;\n}\n"),
+  ).toEqual([]);
+  expect(
+    await lintStyles(
+      "apps/web/src/styles/print.css",
+      "@media print {\n  body {\n    background: #fff;\n    color: #000;\n  }\n}\n",
+    ),
+  ).toEqual([]);
+});
+
 const testSyntaxFiles = [
   "apps/api/src/app.module.test.ts",
   "apps/web/src/shared/ui/navigation/desktop-nav.test.tsx",
@@ -318,6 +417,90 @@ test.each(testSyntaxFiles)("ESLint rejects silenced tests in %s", async (file) =
     expect(rejected(code), code).toBe(0);
   }
 });
+
+const runners = {
+  vitest: {
+    file: "apps/api/src/app.module.test.ts",
+    header: 'import { describe, expect, it, suite, test } from "vitest";\n',
+    body: "() => { expect(run()).toBe(1); }",
+    trivial: [
+      "expect(true).toBe(true)",
+      "expect(1).toBe(1)",
+      "expect(true).toEqual(true)",
+      'expect("a").toEqual("a")',
+      "expect(true).toBeTruthy()",
+    ],
+  },
+  node: {
+    file: "e2e/setup/agent-browser-version.test.ts",
+    header:
+      'import assert from "node:assert/strict";\nimport { describe, it, suite, test } from "node:test";\n',
+    body: "() => { assert.equal(run(), 1); }",
+    trivial: [
+      "assert.ok(true)",
+      "assert(true)",
+      "assert.equal(1, 1)",
+      "assert.strictEqual(true, true)",
+      "assert.deepEqual([], [])",
+    ],
+  },
+};
+
+const ordinaryForms = (body: string, trivial: readonly string[]): readonly string[] => [
+  ...["test", "it", "describe", "suite"].flatMap((root) =>
+    ["only", "skip", "todo"].flatMap((mode) => [
+      `${root}.${mode}("a", ${body});`,
+      `${root}("a", { ${mode}: true }, ${body});`,
+    ]),
+  ),
+  'it("a");',
+  'test("a");',
+  'test("a", { timeout: 1 });',
+  'it("a", () => {});',
+  'test("a", async () => {\n  // later\n});',
+  'it("a", function () { /* later */ });',
+  'it.each([1])("a %s", () => { /* later */ });',
+  `describe("s", () => { it("a", ${body}); it("a", ${body}); });`,
+  `test("a", ${body}); test("a", ${body});`,
+  ...trivial.map((assertion) => `it("a", () => { ${assertion}; });`),
+];
+
+test.each(Object.values(runners))(
+  "ESLint rejects each ordinary hollow or silenced form in $file",
+  async ({ file, header, body, trivial }) => {
+    const eslint = new ESLint({ cwd: resolve(import.meta.dirname, "../..") });
+    const config = (await eslint.calculateConfigForFile(file)) as Linter.Config | undefined;
+    const rules = Object.fromEntries(
+      Object.entries(config?.rules ?? {}).filter(
+        ([name]) =>
+          /^(?:test-syntax|vitest|node-test|sonarjs)\/|^no-empty-function$/.test(name) &&
+          // Needs type information, which a source string does not have.
+          name !== "vitest/unbound-method" &&
+          // The shared header imports more than one case uses; that must not count as a report.
+          name !== "sonarjs/unused-import",
+      ),
+    );
+    const reports = (code: string) =>
+      new Linter()
+        .verify(
+          header + code,
+          {
+            files: ["**/*.ts"],
+            languageOptions: { parser: tseslint.parser },
+            plugins: config?.plugins ?? {},
+            rules,
+          },
+          { filename: "a.test.ts" },
+        )
+        .map((report) => report.ruleId ?? report.message);
+
+    for (const code of ordinaryForms(body, trivial)) {
+      expect(reports(code), code).not.toEqual([]);
+    }
+    expect(reports(`describe("s", () => { it("a", ${body}); it("b", ${body}); });`)).toEqual([]);
+    expect(reports(`test("a", ${body});`)).toEqual([]);
+  },
+);
 
 test("test files keep the restrictions of their layer next to the test syntax ban", async () => {
   const eslint = new ESLint({ cwd: resolve(import.meta.dirname, "../..") });

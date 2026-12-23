@@ -1,3 +1,4 @@
+import { Button } from "@weeklyreport/ui/components/ui/button";
 import { type JSX, useState } from "react";
 
 import type { Product, RiskEntry } from "../../../../report-sections";
@@ -97,13 +98,14 @@ export function Harness({
       <section>
         <h2>Risks</h2>
         {!readOnly && (
-          <button type="button" onClick={() => setRisksAddSignal((v) => v + 1)}>
+          <Button type="button" variant="outline" onClick={() => setRisksAddSignal((v) => v + 1)}>
             + Add risk
-          </button>
+          </Button>
         )}
         {!readOnly && (
-          <button
+          <Button
             type="button"
+            variant="outline"
             onClick={() =>
               setBlockerPrefill((prev) => ({
                 signal: (prev?.signal ?? 0) + 1,
@@ -114,11 +116,11 @@ export function Harness({
             }
           >
             Quick-add Blocker
-          </button>
+          </Button>
         )}
-        <button type="button" onClick={() => setBridgeKey((k) => k + 1)}>
+        <Button type="button" variant="outline" onClick={() => setBridgeKey((k) => k + 1)}>
           Remount bridge
-        </button>
+        </Button>
         <LeadFormSyncBridge.Risks />
       </section>
     </LeadFormSyncBridge.Provider>

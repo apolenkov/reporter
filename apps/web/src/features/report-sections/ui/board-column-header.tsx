@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@weeklyreport/ui/components/ui/button";
 import type { JSX } from "react";
 
 import { useTranslations } from "../../../i18n/provider";
@@ -31,10 +32,10 @@ export function BoardColumnHeader({
         {col.productName}
       </div>
       {showAdd && (
-        <button
+        <Button
           type="button"
-          // Mobile keeps the 44px tap-target for a11y; md+ compacts to 28px.
-          className="btn-press inline-flex min-h-[var(--touch-target-min)] md:min-h-[28px] flex-shrink-0 items-center gap-1 rounded-[var(--radius-pill)] border border-[color-mix(in_srgb,var(--color-brand-accent)_18%,transparent)] bg-[color-mix(in_srgb,var(--color-brand-accent)_8%,transparent)] px-3 py-1.5 md:px-2.5 md:py-0.5 text-compact font-semibold text-[var(--color-primary)] transition-colors hover:border-[color-mix(in_srgb,var(--color-brand-accent)_28%,transparent)] hover:bg-[var(--color-success)]"
+          variant="secondary"
+          size="xs"
           onClick={() =>
             onAdd(
               col.parent.kind === "activity"
@@ -45,7 +46,7 @@ export function BoardColumnHeader({
           aria-label={t("board.addItemTo", { name: col.productName })}
         >
           {t("board.addShort")}
-        </button>
+        </Button>
       )}
     </div>
   );

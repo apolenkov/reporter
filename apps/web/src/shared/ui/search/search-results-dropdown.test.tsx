@@ -71,12 +71,33 @@ describe("SearchResultsDropdown — loading semantics", () => {
     expect(screen.getByText("Ship v2")).toBeInTheDocument();
   });
 
+  it("names why an unavailable result cannot open instead of a hover-only title", () => {
+    render(
+      <SearchResultsDropdown
+        resultsId="search-results-viewer"
+        hits={[{ ...makeHit(), type: "project" }]}
+        activeIndex={-1}
+        isError={false}
+        isFetching={false}
+        isViewer
+        onRetry={vi.fn()}
+        onHoverHit={vi.fn()}
+        onSelectHit={vi.fn()}
+      />,
+    );
+    const option = screen.getByRole("option");
+    expect(option).toBeDisabled();
+    expect(option).toHaveTextContent("Destination unavailable");
+    expect(option).not.toHaveAttribute("title");
+  });
+
   it("offers retry for errors", () => {
     const onRetry = vi.fn();
     renderDropdown([], { isError: true }, onRetry);
 
     expect(screen.getByText("Search failed")).toBeInTheDocument();
     const retry = screen.getByRole("button", { name: "Try again" });
+    expect(retry).toHaveAttribute("data-slot", "button");
     expect(screen.getByRole("listbox", { name: "Search results" })).not.toContainElement(retry);
     fireEvent.click(retry);
     expect(onRetry).toHaveBeenCalledOnce();

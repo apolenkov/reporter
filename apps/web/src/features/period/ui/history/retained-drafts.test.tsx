@@ -98,7 +98,7 @@ describe("history: kept unfinished drafts", () => {
     expect(read).not.toHaveBeenCalled();
     await userEvent.click(
       screen.getByRole("button", {
-        name: "View 1 unfinished draft kept in Week 20, May 11-17, 2026",
+        name: "1 unfinished draft kept · View: Week 20, May 11-17, 2026",
       }),
     );
 
@@ -126,11 +126,11 @@ describe("history: kept unfinished drafts", () => {
     const writeText = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue(undefined);
     renderList(RETAINED);
 
-    await user.click(screen.getByRole("button", { name: /^View 1/u }));
+    await user.click(screen.getByRole("button", { name: /^1 unfinished draft kept/u }));
     await screen.findByText("Vendor may slip");
     expect(writeText).not.toHaveBeenCalled();
 
-    await user.click(screen.getByRole("button", { name: "Copy risk text: Vendor may slip" }));
+    await user.click(screen.getByRole("button", { name: "Copy text (risk): Vendor may slip" }));
 
     expect(writeText).toHaveBeenCalledWith(
       "Vendor may slip\nMitigation: Second vendor\nStages: Development",
@@ -141,9 +141,9 @@ describe("history: kept unfinished drafts", () => {
     read.mockResolvedValue(AVAILABLE);
     renderList(RETAINED);
     expect(read).not.toHaveBeenCalled();
-    await userEvent.click(screen.getByRole("button", { name: /^View 1/u }));
+    await userEvent.click(screen.getByRole("button", { name: /^1 unfinished draft kept/u }));
     const link = await screen.findByRole("link", {
-      name: "Copy risk to current report: Vendor may slip",
+      name: "Copy to current report (risk): Vendor may slip",
     });
     const href = link.getAttribute("href");
     if (!href) throw new Error("Expected a copy link");
@@ -162,7 +162,7 @@ describe("history: kept unfinished drafts", () => {
     read.mockResolvedValue({ status: "unavailable" });
     renderList(RETAINED);
 
-    await userEvent.click(screen.getByRole("button", { name: /^View 1/u }));
+    await userEvent.click(screen.getByRole("button", { name: /^1 unfinished draft kept/u }));
 
     expect(await screen.findByText("These drafts are no longer available.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^Copy/u })).toBeNull();
@@ -172,7 +172,7 @@ describe("history: kept unfinished drafts", () => {
     read.mockRejectedValue(new Error("offline"));
     renderList(RETAINED);
 
-    await userEvent.click(screen.getByRole("button", { name: /^View 1/u }));
+    await userEvent.click(screen.getByRole("button", { name: /^1 unfinished draft kept/u }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("The drafts could not be loaded.");
     expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument();

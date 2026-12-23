@@ -19,7 +19,7 @@ it("opens from the stage in the text button and reserves a decorative pencil", a
     />,
   );
   const text = screen.getByRole("button", {
-    name: "Edit text: Original text, This week",
+    name: "Original text: Edit text, This week",
   });
   await userEvent.click(within(text).getByRole("img", { name: "Stage: Development" }));
   expect(edit).toHaveBeenCalledWith(item.editTarget);

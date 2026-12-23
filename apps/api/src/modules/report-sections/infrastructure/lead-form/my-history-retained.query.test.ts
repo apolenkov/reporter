@@ -183,6 +183,9 @@ async function historyEntry(published: object, retainedSources: readonly object[
       findMany: vi.fn().mockResolvedValue([published]),
       findFirst: vi.fn().mockResolvedValue({ id: CURRENT_REPORT_ID }),
     },
+    appSettings: {
+      findUniqueOrThrow: vi.fn().mockResolvedValue({ defaultTimezone: "Europe/Moscow" }),
+    },
   };
   const prisma = {
     $transaction: (operation: (tx: typeof client) => unknown) => Promise.resolve(operation(client)),

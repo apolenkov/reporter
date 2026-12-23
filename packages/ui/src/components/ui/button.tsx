@@ -1,35 +1,39 @@
 import { cn } from "@weeklyreport/ui/lib/utils";
 import { cva, type VariantProps } from "class-variance-authority";
+import { LoaderCircle } from "lucide-react";
 import { Slot } from "radix-ui";
 import type * as React from "react";
 
+const PAINTED_CLASS =
+  "btn-press inline-flex max-w-full shrink-0 items-center justify-center gap-2 rounded-pill border border-transparent text-center font-semibold transition-colors aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4";
+
 /** Generates the shared visual contract for button variant and size combinations. */
 const buttonVariants = cva(
-  "inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-md text-sm font-medium whitespace-nowrap transition-colors disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-(--opacity-disabled) aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "cursor-pointer disabled:pointer-events-none disabled:opacity-(--opacity-disabled) aria-disabled:cursor-not-allowed aria-disabled:opacity-(--opacity-disabled) aria-busy:cursor-wait",
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground hover:bg-primary/90",
+        /** No paint of its own: rows, tiles, disclosures and chips that the caller styles. */
+        bare: "",
+        default: "bg-brand-accent text-primary-foreground hover:bg-primary",
         destructive: "bg-destructive text-destructive-foreground hover:bg-destructive/90",
-        outline:
-          "border border-border bg-background shadow-xs hover:bg-accent hover:text-accent-foreground",
+        "destructive-outline":
+          "border-destructive/60 bg-card text-destructive hover:bg-status-blocked-bg",
+        outline: "border-border-strong bg-card text-foreground hover:bg-surface-hover",
         secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/80",
-        ghost: "hover:bg-accent hover:text-accent-foreground",
+        ghost: "text-foreground hover:bg-accent hover:text-accent-foreground",
         link: "text-primary underline-offset-4 hover:underline",
       },
+      // Every size grows to the 44px touch target on a phone.
       size: {
-        default: "h-9 px-4 py-2 has-[>svg]:px-3",
-        xs: "h-6 gap-1 rounded-md px-2 text-compact has-[>svg]:px-1.5 [&_svg:not([class*='size-'])]:size-3",
-        sm: "h-8 gap-1.5 rounded-md px-3 has-[>svg]:px-2.5",
-        lg: "h-10 rounded-md px-6 has-[>svg]:px-4",
-        // iOS HIG-compliant ≥44px tap target. Use on
-        // primary mobile actions (publish, submit, hamburger trigger, PDF
-        // open). 11 * 4 = 44px on the default Tailwind scale.
-        touch: "h-11 min-w-11 px-4 py-2 has-[>svg]:px-3",
-        icon: "size-9",
-        "icon-xs": "size-6 rounded-md [&_svg:not([class*='size-'])]:size-3",
-        "icon-sm": "size-8",
-        "icon-lg": "size-10",
+        none: "",
+        default: "min-h-9 px-4 py-1.5 text-sm max-md:min-h-(--touch-target-min)",
+        xs: "min-h-6 gap-1 px-2 text-compact max-md:min-h-(--touch-target-min) [&_svg:not([class*='size-'])]:size-3",
+        sm: "min-h-8 gap-1.5 px-3 py-1 text-compact max-md:min-h-(--touch-target-min)",
+        touch: "min-h-(--touch-target-min) min-w-(--touch-target-min) px-4 py-2 text-sm",
+        icon: "size-9 max-md:size-(--touch-target-min)",
+        "icon-sm": "size-8 max-md:size-(--touch-target-min)",
+        "icon-touch": "size-(--touch-target-min)",
       },
     },
     defaultVariants: {
@@ -39,43 +43,63 @@ const buttonVariants = cva(
   },
 );
 
+type ButtonProps = React.ComponentProps<"button"> &
+  VariantProps<typeof buttonVariants> & {
+    asChild?: boolean;
+    /** The action is running: a spinner shows, focus stays, further clicks do nothing. */
+    busy?: boolean | undefined;
+    onUnavailable?: () => void;
+  };
+
 /**
  * Primary action control; set asChild to render via Slot instead of a button.
- * size="touch" is a ≥44px HIG tap target for primary mobile actions.
  */
 function Button({
   className,
   variant = "default",
-  size = "default",
+  size = variant === "bare" ? "none" : "default",
   asChild = false,
+  busy = false,
   onUnavailable,
   onClick,
+  children,
   ...props
-}: Readonly<
-  React.ComponentProps<"button"> &
-    VariantProps<typeof buttonVariants> & {
-      asChild?: boolean;
-      onUnavailable?: () => void;
-    }
->): React.JSX.Element {
+}: Readonly<ButtonProps>): React.JSX.Element {
   const Comp = asChild ? Slot.Root : "button";
+  const unavailable = busy || props["aria-disabled"] === true || props["aria-disabled"] === "true";
+  const explicitBusy = props["aria-busy"];
+  const explicitDisabled = props["aria-disabled"];
 
   return (
     <Comp
       data-slot="button"
       data-variant={variant}
       data-size={size}
-      className={cn(buttonVariants({ variant, size, className }))}
+      className={cn(
+        variant !== "bare" && PAINTED_CLASS,
+        buttonVariants({ variant, size, className }),
+      )}
       {...props}
+      aria-busy={busy ? true : explicitBusy}
+      aria-disabled={unavailable ? true : explicitDisabled}
       onClick={(event) => {
-        if (props["aria-disabled"] === true || props["aria-disabled"] === "true") {
+        if (unavailable) {
           event.preventDefault();
-          onUnavailable?.();
+          if (!busy) onUnavailable?.();
           return;
         }
         onClick?.(event);
       }}
-    />
+    >
+      {busy && !asChild ? (
+        <>
+          <LoaderCircle aria-hidden="true" className="animate-spin motion-reduce:animate-none" />
+          {children}
+        </>
+      ) : (
+        children
+      )}
+    </Comp>
   );
 }
 

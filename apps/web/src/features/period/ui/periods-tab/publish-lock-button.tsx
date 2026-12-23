@@ -1,6 +1,8 @@
 "use client";
 
 import type { PeriodStatus, PublicationReadiness } from "@weeklyreport/shared";
+import { Button } from "@weeklyreport/ui/components/ui/button";
+import { TooltipProvider } from "@weeklyreport/ui/components/ui/sheet/tooltip";
 import {
   type ComponentProps,
   type JSX,
@@ -13,6 +15,7 @@ import {
 
 import { useTranslations } from "../../../../i18n/provider";
 import { ConfirmDeleteDialog } from "../../../../shared/ui/dialogs/confirm-delete-dialog";
+import { ReasonTooltip } from "../../../../shared/ui/report-shell/reason-tooltip";
 import { PublishConfirmDialog } from "../dialogs/publish-confirm-dialog";
 
 // A hand-off may only take focus the replaced control dropped. Focus the
@@ -71,10 +74,11 @@ function ReopenPeriodControl({
 
   return (
     <>
-      <button
+      <Button
         ref={buttonRef}
         type="button"
-        className="btn-press inline-flex min-h-[var(--toolbar-control-h)] items-center justify-center gap-1 rounded-[var(--radius-pill)] border border-[var(--color-border)] bg-transparent px-4 py-1.5 text-sm font-semibold text-[var(--color-foreground)] transition-colors hover:bg-[var(--color-surface-hover)] disabled:cursor-not-allowed disabled:opacity-50"
+        variant="outline"
+        size="sm"
         onClick={() => {
           onClearFailure?.();
           setShowReopenDialog(true);
@@ -96,7 +100,7 @@ function ReopenPeriodControl({
           <path d="M3 21v-5h5" />
         </svg>
         {t("publishLock.reopenButton")}
-      </button>
+      </Button>
 
       <ConfirmDeleteDialog
         open={showReopenDialog}
@@ -187,20 +191,24 @@ function PublishTrigger({
   readonly onOpen: () => void;
 }) {
   const t = useTranslations("adminPeriod");
+  const reason = canPublish ? undefined : (disabledReason ?? t("publishLock.requirementHint"));
   return (
-    <button
-      ref={buttonRef}
-      type="button"
-      className="btn-press inline-flex min-h-[var(--toolbar-control-h)] items-center justify-center gap-1 rounded-[var(--radius-pill)] border border-[var(--color-brand-accent)] bg-[var(--color-brand-accent)] px-4 py-1.5 text-sm font-semibold text-[var(--color-primary-foreground)] transition-colors hover:bg-[var(--color-primary)] disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-disabled:hover:bg-[var(--color-brand-accent)]"
-      onClick={() => {
-        if (canPublish) onOpen();
-      }}
-      disabled={isPending}
-      aria-disabled={isPending || !canPublish}
-      title={canPublish ? undefined : (disabledReason ?? t("publishLock.requirementHint"))}
-    >
-      {canPublish ? t("publishLock.publishAndLock") : t("publishLock.nothingToPublish")}
-    </button>
+    <TooltipProvider>
+      <ReasonTooltip reason={reason}>
+        <Button
+          ref={buttonRef}
+          type="button"
+          size="sm"
+          onClick={() => {
+            if (canPublish) onOpen();
+          }}
+          busy={isPending}
+          aria-disabled={!canPublish}
+        >
+          {canPublish ? t("publishLock.publishAndLock") : t("publishLock.nothingToPublish")}
+        </Button>
+      </ReasonTooltip>
+    </TooltipProvider>
   );
 }
 

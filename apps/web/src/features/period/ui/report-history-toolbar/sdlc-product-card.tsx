@@ -1,10 +1,12 @@
 "use client";
 
+import { Badge } from "@weeklyreport/ui/components/ui/badge";
 import { ArrowRight } from "lucide-react";
 import type { ComponentProps, CSSProperties } from "react";
 import type { JSX } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
+import { HintTooltip } from "../../../../shared/ui/report-shell/reason-tooltip";
 import type { StageStatus } from "../../../report-sections";
 import type { Product } from "../../../report-sections";
 import { STAGE_CHIP_BOX_HEIGHT, StageChip } from "../../../report-sections";
@@ -43,16 +45,13 @@ function ProductHeading({ product }: { readonly product: Product }) {
         {product.name}
       </h3>
       {product.riskSummary && (
-        <span
-          className="inline-flex min-w-0 shrink items-center gap-1 rounded-[var(--radius-pill)] bg-[var(--color-destructive-surface-subtle)] px-2 py-0.5 text-xs font-semibold text-[var(--color-destructive)]"
-          title={product.riskSummary}
-        >
+        <Badge tone="dangerSubtle" className="min-w-0 shrink gap-1 px-2">
           <span
             className="risk-pulse inline-block h-1.5 w-1.5 flex-shrink-0 rounded-full bg-[var(--color-destructive)]"
             aria-hidden="true"
           />
           <span className="min-w-0 break-words">{product.riskSummary}</span>
-        </span>
+        </Badge>
       )}
     </div>
   );
@@ -68,20 +67,22 @@ function CompletenessPill({
   readonly showRing: boolean;
 }) {
   const t = useTranslations("leadPeriod");
+  const hint = completeness.complete ? t("pipeline.complete") : t("pipeline.completeHint");
   return (
-    <span
-      className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium text-[var(--color-muted-foreground)]"
-      style={{
-        borderRadius: COMPLETENESS_RING_RADIUS,
-        border: showRing
-          ? `${COMPLETENESS_RING_WIDTH} ${COMPLETENESS_RING_STYLE} var(--color-muted-foreground)`
-          : `${COMPLETENESS_RING_WIDTH} solid transparent`,
-      }}
-      title={completeness.complete ? t("pipeline.complete") : t("pipeline.completeHint")}
-      data-complete={completeness.complete}
-    >
-      {completeness.filled}/{completeness.total} {t("pipeline.ownStages")}
-    </span>
+    <HintTooltip content={hint} describedBy>
+      <span
+        className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium text-[var(--color-muted-foreground)]"
+        style={{
+          borderRadius: COMPLETENESS_RING_RADIUS,
+          border: showRing
+            ? `${COMPLETENESS_RING_WIDTH} ${COMPLETENESS_RING_STYLE} var(--color-muted-foreground)`
+            : `${COMPLETENESS_RING_WIDTH} solid transparent`,
+        }}
+        data-complete={completeness.complete}
+      >
+        {completeness.filled}/{completeness.total} {t("pipeline.ownStages")}
+      </span>
+    </HintTooltip>
   );
 }
 

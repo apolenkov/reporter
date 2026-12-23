@@ -35,6 +35,7 @@ describe("RemindersScheduler — escalation dispatch", () => {
 
   function makeEscalationRule(
     leads: {
+      leadId: string;
       leadName: string;
       sectionTitle: string;
       deadlineIso: string;
@@ -115,16 +116,19 @@ describe("RemindersScheduler — escalation dispatch", () => {
   it("head with N late leads gets exactly ONE digest email per cycle (twice-fired tick is idempotent)", async () => {
     const lateLeads = [
       {
+        leadId: "lead-alpha",
         leadName: "Alpha",
         sectionTitle: "Backend",
         deadlineIso: "2026-04-19T15:00:00.000Z",
       },
       {
+        leadId: "lead-beta",
         leadName: "Beta",
         sectionTitle: "Frontend",
         deadlineIso: "2026-04-19T15:00:00.000Z",
       },
       {
+        leadId: "lead-gamma",
         leadName: "Gamma",
         sectionTitle: "Infra",
         deadlineIso: "2026-04-19T15:00:00.000Z",
@@ -154,9 +158,16 @@ describe("RemindersScheduler — escalation dispatch", () => {
     expect(queueAdds[0]?.data.recipientEmail).toBe("head@test.local");
     const lateLeadsInJob = queueAdds[0]?.data.lateLeads as {
       leadName: string;
+      sectionUrl: string;
     }[];
     expect(lateLeadsInJob).toHaveLength(3);
     expect(lateLeadsInJob.map((l) => l.leadName)).toEqual(["Alpha", "Beta", "Gamma"]);
+    expect(lateLeadsInJob.map((l) => l.sectionUrl)).toEqual([
+      `${schedulerTestEnv.APP_BASE_URL}/head/report/${reportId}?authorId=lead-alpha`,
+      `${schedulerTestEnv.APP_BASE_URL}/head/report/${reportId}?authorId=lead-beta`,
+      `${schedulerTestEnv.APP_BASE_URL}/head/report/${reportId}?authorId=lead-gamma`,
+    ]);
+    expect(queueAdds[0]?.data.dashboardUrl).toBe(`${schedulerTestEnv.APP_BASE_URL}/head/dashboard`);
 
     // Tick #2 — same UTC day. Idempotent — service deduplicates on
     // `${rule.id}:escalation:${cycleDate}:${head.email}`.
@@ -167,6 +178,7 @@ describe("RemindersScheduler — escalation dispatch", () => {
   it("escalation digest carries headName, cycleDate, reportPeriod", async () => {
     const lateLeads = [
       {
+        leadId: "lead-alpha",
         leadName: "Alpha",
         sectionTitle: "Backend",
         deadlineIso: "2026-04-19T15:00:00.000Z",
@@ -207,6 +219,7 @@ describe("RemindersScheduler — escalation dispatch", () => {
           head: { userId: "h1", email: "head-a@test.local", name: "Head A" },
           lateLeads: [
             {
+              leadId: "lead-alpha",
               leadName: "Alpha",
               sectionTitle: "Backend",
               deadlineIso: "2026-04-19T15:00:00.000Z",
@@ -217,6 +230,7 @@ describe("RemindersScheduler — escalation dispatch", () => {
           head: { userId: "h2", email: "head-b@test.local", name: "Head B" },
           lateLeads: [
             {
+              leadId: "lead-beta",
               leadName: "Beta",
               sectionTitle: "Frontend",
               deadlineIso: "2026-04-19T15:00:00.000Z",
@@ -247,10 +261,15 @@ describe("RemindersScheduler — escalation dispatch", () => {
     const byRecipient = new Map(queueAdds.map((q) => [q.data.recipientEmail, q.data]));
     const digestA = byRecipient.get("head-a@test.local");
     const digestB = byRecipient.get("head-b@test.local");
-    expect((digestA?.lateLeads as { leadName: string }[]).map((l) => l.leadName)).toEqual([
-      "Alpha",
-    ]);
-    expect((digestB?.lateLeads as { leadName: string }[]).map((l) => l.leadName)).toEqual(["Beta"]);
+    expect(
+      (digestA?.lateLeads as { leadName: string; sectionUrl: string }[]).map((l) => l.leadName),
+    ).toEqual(["Alpha"]);
+    expect(
+      (digestB?.lateLeads as { leadName: string; sectionUrl: string }[]).map((l) => l.leadName),
+    ).toEqual(["Beta"]);
+    expect((digestA?.lateLeads as { sectionUrl: string }[])[0]?.sectionUrl).toBe(
+      `${schedulerTestEnv.APP_BASE_URL}/head/report/${reportId}?authorId=lead-alpha`,
+    );
   });
 });
 
@@ -333,6 +352,7 @@ describe("RemindersScheduler — opt-out", () => {
           },
           lateLeads: [
             {
+              leadId: "lead-alpha",
               leadName: "Alpha",
               sectionTitle: "Backend",
               deadlineIso: "2026-04-19T15:00:00.000Z",

@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@weeklyreport/ui/components/ui/button";
 import { type JSX, type MouseEvent, type ReactNode, useRef, useState } from "react";
 
 import { useTranslations } from "../../../i18n/provider";
@@ -12,11 +13,6 @@ import {
 } from "./feedback-record-workflow-forms";
 
 type WorkflowKind = "edit" | "reply" | "dismiss" | "delete";
-
-const TRIGGER_BUTTON_BASE =
-  "min-h-11 rounded-lg border px-3 py-2 text-sm font-medium focus-visible:outline-none focus-visible:ring-2";
-const NEUTRAL_BUTTON = `${TRIGGER_BUTTON_BASE} border-[var(--color-border)] focus-visible:ring-[var(--color-ring)]`;
-const DANGER_BUTTON = `${TRIGGER_BUTTON_BASE} border-red-200 text-red-700 focus-visible:ring-red-700`;
 
 interface WorkflowProps {
   readonly item: FeedbackCardItem;
@@ -109,15 +105,16 @@ function WorkflowToggleButton({
   readonly children: ReactNode;
 }) {
   return (
-    <button
-      className={danger ? DANGER_BUTTON : NEUTRAL_BUTTON}
+    <Button
+      variant={danger ? "destructive-outline" : "outline"}
+      size="touch"
       onClick={onOpen}
       type="button"
       aria-expanded={active}
       aria-controls={controlsId}
     >
       {children}
-    </button>
+    </Button>
   );
 }
 
@@ -138,9 +135,15 @@ function DeleteWorkflow({
   if (!onDelete) return null;
   return (
     <>
-      <button className={DANGER_BUTTON} onClick={onOpen} type="button" aria-expanded={active}>
+      <Button
+        variant="destructive-outline"
+        size="touch"
+        onClick={onOpen}
+        type="button"
+        aria-expanded={active}
+      >
         {tc("actions.delete")}
-      </button>
+      </Button>
       {active ? <FeedbackDeleteForm item={item} onDelete={onDelete} onCancel={onCancel} /> : null}
     </>
   );

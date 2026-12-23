@@ -2,15 +2,16 @@ import { describe, expect, it } from "vitest";
 
 import { makeWeeklyReportFixture } from "../../../../test-utils/report-section-fixtures";
 import { mapWeeklyReport } from "./weekly-report";
+import type { WeeklyPortfolioProduct } from "./weekly-report-types";
 
 const PRODUCT = "22222222-2222-4222-8222-222222222222";
 const OWN_GROUP = "33333333-3333-4333-8333-333333333333";
 const OTHER_GROUP = "44444444-4444-4444-8444-444444444444";
 
-function portfolioLabel(
+function portfolioProduct(
   sections: readonly { readonly groupId: string | null; readonly ownerGroupId: string | null }[],
   locale: "en" | "ru" = "en",
-): string | undefined {
+): WeeklyPortfolioProduct | undefined {
   return mapWeeklyReport(
     makeWeeklyReportFixture({
       portfolioOverview: [
@@ -31,17 +32,21 @@ function portfolioLabel(
       })),
     }),
     locale,
-  ).portfolio[0]?.statusLabel;
+  ).portfolio[0];
 }
 
 describe("mapWeeklyReport product of another group", () => {
   it("labels a product whose owner group reports nowhere in the delivered sections", () => {
     const sections = [{ groupId: OWN_GROUP, ownerGroupId: OTHER_GROUP }];
 
-    expect(portfolioLabel(sections)).toBe("Blocked · Ильин В.П. · another group's product");
-    expect(portfolioLabel(sections, "ru")).toBe(
-      "Заблокировано · Ильин В.П. · продукт другой группы",
-    );
+    expect(portfolioProduct(sections)).toMatchObject({
+      statusLabel: "Blocked · Ильин В.П. · another group's product",
+      ownerNote: "another group's product",
+    });
+    expect(portfolioProduct(sections, "ru")).toMatchObject({
+      statusLabel: "Заблокировано · Ильин В.П. · продукт другой группы",
+      ownerNote: "продукт другой группы",
+    });
   });
 
   it.each([
@@ -55,6 +60,8 @@ describe("mapWeeklyReport product of another group", () => {
     ],
     ["no known group", [{ groupId: OWN_GROUP, ownerGroupId: null }]],
   ])("adds no label to a product owned by %s", (_case, sections) => {
-    expect(portfolioLabel(sections)).toBe("Blocked · Ильин В.П.");
+    const product = portfolioProduct(sections);
+    expect(product?.statusLabel).toBe("Blocked · Ильин В.П.");
+    expect(product).not.toHaveProperty("ownerNote");
   });
 });

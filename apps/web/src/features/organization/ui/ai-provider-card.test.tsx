@@ -129,8 +129,14 @@ describe("AiProviderCardContent", () => {
       />,
     );
     expect(screen.getByText("Not configured")).toBeVisible();
-    expect(screen.getByText(/Configure a provider to begin/)).toBeVisible();
-    expect(screen.queryByRole("button", { name: "Cancel edit" })).toBeNull();
+    expect(screen.getByText("No provider is connected yet.")).toBeVisible();
+    expect(screen.queryByText(/^Next:/)).toBeNull();
+    const workflow = screen.getByRole("list", { name: "AI provider setup workflow" });
+    expect(within(workflow).getByText("Configure").closest("li")).toHaveAttribute(
+      "aria-current",
+      "step",
+    );
+    expect(screen.queryByRole("button", { name: "Discard edits" })).toBeNull();
   });
 
   it("shows the draft test gate and validated activation step", () => {
@@ -146,6 +152,12 @@ describe("AiProviderCardContent", () => {
     );
     expect(screen.getByText("Required before activation")).toBeVisible();
     expect(screen.getByText("Locked until testing passes")).toBeVisible();
+    const workflow = screen.getByRole("list", { name: "AI provider setup workflow" });
+    expect(within(workflow).getByText("Test capabilities").closest("li")).toHaveAttribute(
+      "aria-current",
+      "step",
+    );
+    expect(within(workflow).getByText("Configure").closest("li")).toHaveTextContent("Completed");
   });
 
   it("keeps draft guidance when another provider revision is globally active", () => {
@@ -190,7 +202,7 @@ describe("AiProviderCardContent", () => {
     expect(screen.queryByLabelText("Generation provider profile")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Edit configuration" }));
     expect(screen.getByLabelText("Generation provider profile")).toBeEnabled();
-    fireEvent.click(screen.getByRole("button", { name: "Cancel edit" }));
+    fireEvent.click(screen.getByRole("button", { name: "Discard edits" }));
     expect(screen.getByTestId("ai-provider-active-summary")).toBeVisible();
     expect(onSave).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Edit configuration" }));
@@ -241,11 +253,34 @@ describe("AiProviderCardContent", () => {
     expect(
       screen.getByText("This retained provider configuration is not available to report AI."),
     ).toBeVisible();
-    expect(screen.getByText(/Edit the retained configuration to create a new draft/)).toBeVisible();
+    expect(
+      screen.getByText("Next: Edit the retained configuration to create a new draft."),
+    ).toBeVisible();
+    const workflow = screen.getByRole("list", { name: "AI provider setup workflow" });
+    expect(within(workflow).getByText("Activate").closest("li")).toHaveAttribute(
+      "aria-current",
+      "step",
+    );
     expect(screen.getByRole("button", { name: "Edit configuration" })).toBeVisible();
     expect(screen.queryByRole("button", { name: "Disable" })).toBeNull();
     expect(screen.queryByText("Already active")).toBeNull();
     expect(screen.getByText("Unavailable while disabled")).toBeVisible();
+  });
+
+  it("shows the next-step hint for a superseded provider and hides it for an active one", () => {
+    const superseded = revision("superseded");
+    render(
+      <AiProviderCardContent
+        data={{ ...control(null), revisions: [superseded] }}
+        savedRevision={superseded}
+        message={null}
+        mutations={mutations() as never}
+        onSave={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText("Retained")).toBeVisible();
+    expect(screen.getByText("Next: Restore it or configure a new draft.")).toBeVisible();
   });
 
   it("keeps disabled retained-provider guidance while editing", () => {
@@ -271,6 +306,22 @@ describe("AiProviderCardContent", () => {
     expect(screen.getByText("Test this configuration or save a new draft.")).toBeVisible();
     expect(screen.queryByRole("button", { name: "Disable" })).toBeNull();
     expect(screen.queryByText("Already active")).toBeNull();
+  });
+
+  it("renders the provider form without numeric section eyebrows", () => {
+    render(
+      <AiProviderCardContent
+        data={control(null)}
+        savedRevision={null}
+        message={null}
+        mutations={mutations() as never}
+        onSave={vi.fn()}
+      />,
+    );
+
+    expect(screen.queryByText("01")).toBeNull();
+    expect(screen.queryByText("02")).toBeNull();
+    expect(screen.getByTestId("ai-provider-generation-section")).toBeVisible();
   });
 
   it("renders provider configuration directly without a redundant disclosure", () => {

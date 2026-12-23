@@ -1,10 +1,20 @@
 import { safeText } from "@weeklyreport/shared";
+import { Textarea } from "@weeklyreport/ui/components/ui/forms/controls";
 import { GrowingTextarea } from "@weeklyreport/ui/components/ui/growing-textarea";
-import { type JSX, type RefObject, useRef, useState, useSyncExternalStore } from "react";
+import {
+  type JSX,
+  type KeyboardEvent,
+  type RefObject,
+  useId,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 
 import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
-import { PanelActions } from "../item-inline-editor/overview-record-actions";
+import { moveUnavailableReason, PanelActions } from "../item-inline-editor/overview-record-actions";
 import type { ActiveRecordEditor, PanelProps } from "./overview-record-context";
+import { moveOnWeekShortcut } from "./overview-record-shortcut";
 import {
   OverviewRecordSurface,
   PanelConfirm,
@@ -12,6 +22,15 @@ import {
 } from "./overview-record-surface";
 import { StageToggles } from "./overview-stages";
 import { OverviewStepDetails } from "./overview-step-details";
+
+function isSaveKey(event: KeyboardEvent): boolean {
+  return (
+    event.target instanceof HTMLTextAreaElement &&
+    event.key === "Enter" &&
+    !event.shiftKey &&
+    !event.nativeEvent.isComposing
+  );
+}
 
 export function OverviewRecordPanel({
   item,
@@ -42,15 +61,14 @@ export function OverviewRecordPanel({
         inert={stepDetails || editor.detailsOpen === true}
         className="grid min-w-0 gap-3 text-sm"
         onKeyDown={(event) => {
-          if (
-            event.target instanceof HTMLTextAreaElement &&
-            event.key === "Enter" &&
-            !event.shiftKey &&
-            !event.nativeEvent.isComposing
-          ) {
+          if (isSaveKey(event)) {
             event.preventDefault();
             save();
+            return;
           }
+          const reason = moveUnavailableReason(moveReason, dirty, editor.move != null, t);
+          const move = () => editor.move?.();
+          moveOnWeekShortcut(event, { source: item.source, reason, move }, t);
         }}
       >
         <PanelFields {...state} {...{ item, editor, owned, occupied }} />
@@ -197,13 +215,13 @@ function PanelFields({
   setInvalid: (message: string) => void;
 }) {
   const t = useTranslations("leadOverview");
+  const noteId = useId();
   return (
     <>
-      <textarea
+      <Textarea
         ref={field}
         rows={3}
         aria-label={step ? t("rec.st") : t("rec.rt")}
-        className="w-full resize-y rounded-md border bg-card p-2"
         value={step ? value.nextStepText : value.text}
         onChange={(event) => {
           setInvalid("");
@@ -221,16 +239,23 @@ function PanelFields({
         </fieldset>
       )}
       {item.source === "current" && (
-        <label>
-          {t("sh.ns")}
-          <GrowingTextarea
-            className="block rounded-md border px-2 py-1"
-            readOnly={occupied}
-            title={occupied ? t("rec.nw") : undefined}
-            value={value.nextStepText}
-            onChange={(event) => store.setters.setNextStepText(event.target.value)}
-          />
-        </label>
+        <>
+          <label>
+            {t("sh.ns")}
+            <GrowingTextarea
+              className="block rounded-md border px-2 py-1"
+              readOnly={occupied}
+              aria-describedby={occupied ? noteId : undefined}
+              value={value.nextStepText}
+              onChange={(event) => store.setters.setNextStepText(event.target.value)}
+            />
+          </label>
+          {occupied && (
+            <p id={noteId} className="mt-1 text-compact text-[var(--color-muted-foreground)]">
+              {t("rec.nw")}
+            </p>
+          )}
+        </>
       )}
     </>
   );

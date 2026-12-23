@@ -14,7 +14,7 @@ describe("RecordDialogFooter", () => {
     );
 
     const save = screen.getByRole("button", { name: "Saving…" });
-    expect(save).toBeDisabled();
+    expect(save).toHaveAttribute("aria-disabled", "true");
     expect(save).toHaveAttribute("aria-busy", "true");
     expect(screen.getByRole("status")).toHaveTextContent("Saving…");
 

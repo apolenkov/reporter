@@ -1,6 +1,7 @@
 "use client";
 
 import type { AiProviderConfigurationRead, AiProviderControlRead } from "@weeklyreport/shared";
+import { Button } from "@weeklyreport/ui/components/ui/button";
 import { type JSX, useState } from "react";
 
 import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
@@ -52,14 +53,14 @@ const activateButtonLabel = (
 function CancelEditButton({ onCancel }: Readonly<{ onCancel: () => void }>) {
   const t = useTranslations("adminAi");
   return (
-    <button
-      type="button"
-      className="btn-press inline-flex min-h-[var(--touch-target-min)] items-center rounded-[var(--radius-pill)] border border-[var(--color-border)] px-4 py-2 text-sm font-semibold text-[var(--color-foreground)] transition-colors hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
-      onClick={onCancel}
-    >
+    <Button type="button" variant="outline" onClick={onCancel}>
       {t("actions.cancelEdit")}
-    </button>
+    </Button>
   );
+}
+
+function actionPendingElsewhere(busy: boolean, pending: boolean): boolean {
+  return busy && !pending;
 }
 
 function ProviderActionButtons({
@@ -96,42 +97,44 @@ function ProviderActionButtons({
     (revision?.lifecycle === "validated" || revision?.lifecycle === "preparing");
   return (
     <div className="flex flex-wrap gap-2">
-      <button
+      <Button
         type="submit"
-        className="btn-press inline-flex min-h-[var(--touch-target-min)] items-center rounded-[var(--radius-pill)] bg-[var(--color-brand-accent)] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[var(--color-primary)] disabled:cursor-not-allowed disabled:opacity-50"
-        disabled={busy || preparing}
+        disabled={preparing || actionPendingElsewhere(busy, savePending)}
+        busy={savePending}
       >
         {savePending ? t("actions.saving") : t("actions.saveDraft")}
-      </button>
-      <button
+      </Button>
+      <Button
         type="button"
-        className="btn-press inline-flex min-h-[var(--touch-target-min)] items-center rounded-[var(--radius-pill)] border border-[var(--color-border)] px-4 py-2 text-sm font-semibold text-[var(--color-foreground)] transition-colors hover:bg-[var(--color-surface-hover)] disabled:cursor-not-allowed disabled:opacity-50"
-        disabled={busy || !canTest}
+        variant="outline"
+        disabled={!canTest || actionPendingElsewhere(busy, testPending)}
+        busy={testPending}
         aria-describedby="ai-provider-action-guidance"
         onClick={() => {
           if (revisionId) onTest(revisionId);
         }}
       >
         {testButtonLabel(testPending, revision?.latestExecution?.state, t)}
-      </button>
-      <button
+      </Button>
+      <Button
         type="button"
-        className="btn-press inline-flex min-h-[var(--touch-target-min)] items-center rounded-[var(--radius-pill)] bg-[var(--color-brand-accent)] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[var(--color-primary)] disabled:cursor-not-allowed disabled:opacity-50"
-        disabled={busy || !canActivate}
+        disabled={!canActivate || actionPendingElsewhere(busy, activatePending)}
+        busy={activatePending}
         aria-describedby="ai-provider-action-guidance"
         onClick={() => setConfirmation("activate")}
       >
         {activateButtonLabel(activatePending, preparing, t)}
-      </button>
+      </Button>
       {availability === "available" && (
-        <button
+        <Button
           type="button"
-          className="btn-press inline-flex min-h-[var(--touch-target-min)] items-center rounded-[var(--radius-pill)] border border-[var(--color-border)] px-4 py-2 text-sm font-semibold text-[var(--color-foreground)] transition-colors hover:bg-[var(--color-surface-hover)] disabled:cursor-not-allowed disabled:opacity-50"
-          disabled={busy}
+          variant="outline"
+          disabled={actionPendingElsewhere(busy, disablePending)}
+          busy={disablePending}
           onClick={() => setConfirmation("disable")}
         >
           {disablePending ? t("actions.disabling") : t("actions.disable")}
-        </button>
+        </Button>
       )}
       {onCancel && <CancelEditButton onCancel={onCancel} />}
     </div>

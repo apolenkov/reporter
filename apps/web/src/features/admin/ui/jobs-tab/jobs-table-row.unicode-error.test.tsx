@@ -43,13 +43,13 @@ describe("JobsTableRow unicode failure reason", () => {
     const onToggleExpand = vi.fn();
     const { rerender } = render(rowElement(false, onToggleExpand));
 
-    const cell = screen.getByTestId("jobs-row-job-unicode").querySelectorAll("td")[3];
+    const cell = screen.getByTestId("jobs-row-job-unicode").querySelectorAll("td")[1];
     expect(cell).toBeDefined();
     expect(cell?.textContent).toContain(COLLAPSED_REASON);
     expect(cell?.textContent).not.toContain("�");
     expect(cell?.textContent).not.toContain(UNICODE_REASON);
 
-    await user.click(screen.getByRole("button", { name: "Expand job job-unicode error" }));
+    await user.click(screen.getByRole("button", { name: "Expand" }));
     expect(onToggleExpand).toHaveBeenCalledWith("job-unicode");
 
     rerender(rowElement(true, onToggleExpand));

@@ -69,6 +69,7 @@ export const webSlices = [
   "admin",
   "analytics",
   "dashboard",
+  "keyboard-commands",
   "landing",
   "organization",
   "pdf-export",

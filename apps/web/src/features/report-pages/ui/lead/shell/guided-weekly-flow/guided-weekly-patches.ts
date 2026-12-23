@@ -1,232 +1,231 @@
-import { safeText } from "@weeklyreport/shared";
-
 import type { AppLocale } from "../../../../../../i18n/config";
-import { createTranslatorFor } from "../../../../../../i18n/translate";
+import { getPauseReasonError } from "../../../../../../shared/ui/forms/pause-reason-validation";
 import {
+  buildMoveItemPatch,
+  type DraftPatch,
   type KanbanItem,
-  ownedStagesForProject,
-  type StatusOverviewCreateTarget,
+  pauseItemPatch,
 } from "../../../../../report-sections";
+import { buildKanbanItemForUnit } from "../guided-weekly-state/guided-weekly-carry-support";
 import type { ReadyEditor } from "../use-open-work-register/use-overview-controller";
-import type { CarryCandidate } from "./guided-weekly-model";
+import type { CarryPlacement } from "./guided-weekly-actions";
+import type { CarryDestination } from "./guided-weekly-model";
 
-function compareLexAsc(left: string, right: string): number {
-  if (left < right) return -1;
-  return left > right ? 1 : 0;
+export type CarryFailureReason = "exists" | "stage" | "move";
+
+export interface CarryFailure {
+  readonly stableId: string;
+  readonly text: string;
+  readonly reason: CarryFailureReason;
 }
 
-function resolveStagesForProduct(
-  editor: ReadyEditor,
-  productId: string,
-  preferred: readonly string[],
-  allowFallback: boolean,
-): readonly string[] | null {
-  const owned = ownedStagesForProject(editor.draft.section, productId);
-  if (owned.length === 0) return null;
-  if (preferred.length > 0) {
-    return preferred.every((stage) => owned.includes(stage)) ? [...preferred] : null;
-  }
-  if (!allowFallback) return null;
-  const firstOwned = owned.at(0);
-  return firstOwned ? [firstOwned] : null;
-}
-
-function buildKanbanItemForUnit(
-  editor: ReadyEditor,
-  input: {
-    readonly unitKind: "product" | "activity";
-    readonly unitId: string;
-    readonly text: string;
-    readonly preferredStages: readonly string[];
-    readonly allowStageFallback: boolean;
-    readonly status: KanbanItem["status"];
-    readonly stableId?: string | undefined;
-    readonly priorityRank?: number | null | undefined;
-    readonly pausedReason?: string | null | undefined;
-  },
-): KanbanItem | null {
-  const author = editor.view.viewModel.currentUser.name;
-  const id = crypto.randomUUID();
-  const stableId = input.stableId ?? crypto.randomUUID();
-  if (input.unitKind === "product") {
-    const product = editor.view.viewModel.products.find((entry) => entry.id === input.unitId);
-    const stageNames = resolveStagesForProduct(
-      editor,
-      input.unitId,
-      input.preferredStages,
-      input.allowStageFallback,
-    );
-    if (!product || !stageNames) return null;
-    return {
-      id,
-      stableId,
-      parent: { kind: "product", id: product.id },
-      productId: product.id,
-      productName: product.name,
-      activityId: null,
-      stageNames,
-      status: input.status,
-      text: input.text,
-      author,
-      ...(input.priorityRank != null ? { priorityRank: input.priorityRank } : {}),
-      pausedReason: input.status === "paused" ? (input.pausedReason ?? null) : null,
-      nextStepText: null,
-    };
-  }
-  const activity = editor.view.viewModel.activityOptions.find((entry) => entry.id === input.unitId);
-  if (!activity) return null;
-  return {
-    id,
-    stableId,
-    parent: { kind: "activity", id: activity.id },
-    productId: null,
-    productName: activity.name,
-    activityId: activity.id,
-    activityName: activity.name,
-    stageNames: [],
-    status: input.status,
-    text: input.text,
-    author,
-    ...(input.priorityRank != null ? { priorityRank: input.priorityRank } : {}),
-    pausedReason: input.status === "paused" ? (input.pausedReason ?? null) : null,
-    nextStepText: null,
-  };
-}
-
-function carryStatusFor(
-  candidate: CarryCandidate,
-  targetWeek: "current" | "next",
+function newItemStatus(
+  candidate: CarryPlacement["candidate"],
+  destination: CarryDestination,
 ): KanbanItem["status"] {
-  if (targetWeek === "next") return "planned";
-  if (candidate.workflowStatus === "paused" && candidate.pausedReason?.trim()) return "paused";
-  return "in-progress";
+  if (destination === "pause") return "paused";
+  if (candidate.workflowStatus === "paused") return "paused";
+  return destination === "next" ? "planned" : "in-progress";
 }
 
-export function buildBatchCarryWeekItems(
-  editor: ReadyEditor,
-  candidates: readonly CarryCandidate[],
-  targetWeek: "current" | "next",
-): {
-  readonly nextItems: readonly KanbanItem[];
-  readonly addedCount: number;
-  readonly blockedCount: number;
-  readonly carriedStableIds: readonly string[];
-} {
-  const existing =
-    targetWeek === "current"
-      ? editor.view.viewModel.ownCurrentWeekItems
-      : editor.view.viewModel.ownNextWeekItems;
-  const existingIds = new Set(
-    editor.draft.section.items
-      .map((item) => item.stableId)
-      .filter((id): id is string => typeof id === "string" && id.length > 0),
-  );
-  const eligible = candidates.filter((entry) => {
-    if (!entry.batchEligible || existingIds.has(entry.stableId)) return false;
-    existingIds.add(entry.stableId);
-    return true;
-  });
-  const created = eligible
-    .map((candidate) =>
-      buildKanbanItemForUnit(editor, {
-        unitKind: candidate.unitKind,
-        unitId: candidate.unitId,
-        text: candidate.text,
-        preferredStages: candidate.stageNames,
-        allowStageFallback: false,
-        status: carryStatusFor(candidate, targetWeek),
-        stableId: candidate.stableId,
-        priorityRank: candidate.priorityRank,
-        pausedReason: candidate.pausedReason,
-      }),
-    )
-    .filter((entry): entry is KanbanItem => entry !== null);
+function newItemPausedReason(
+  candidate: CarryPlacement["candidate"],
+  destination: CarryDestination,
+  reason: string | null,
+): string | null {
+  if (destination === "pause") return reason;
+  if (candidate.workflowStatus === "paused") return candidate.pausedReason;
+  return null;
+}
 
+interface ApplyAccumulator {
+  readonly current: readonly KanbanItem[];
+  readonly next: readonly KanbanItem[];
+  readonly carriedItemIds: readonly string[];
+  readonly rowPatches: readonly DraftPatch[];
+  readonly appliedCount: number;
+  readonly appliedIds: readonly string[];
+  readonly failures: readonly CarryFailure[];
+  readonly missingReasonId: string | null;
+}
+
+const EMPTY_ACCUMULATOR: ApplyAccumulator = {
+  current: [],
+  next: [],
+  carriedItemIds: [],
+  rowPatches: [],
+  appliedCount: 0,
+  appliedIds: [],
+  failures: [],
+  missingReasonId: null,
+};
+
+function failureOf(placement: CarryPlacement, reason: CarryFailureReason): CarryFailure {
+  return { stableId: placement.candidate.stableId, text: placement.candidate.text, reason };
+}
+
+function failed(acc: ApplyAccumulator, placement: CarryPlacement, reason: CarryFailureReason) {
+  return { ...acc, failures: [...acc.failures, failureOf(placement, reason)] };
+}
+
+function sectionHasStableId(editor: ReadyEditor, stableId: string): boolean {
+  return editor.draft.section.items.some((row) => row.stableId === stableId);
+}
+
+function createNewItem(
+  editor: ReadyEditor,
+  placement: CarryPlacement,
+  reason: string | null,
+): KanbanItem | null {
+  const { candidate, destination } = placement;
+  return buildKanbanItemForUnit(editor, {
+    unitKind: candidate.unitKind,
+    unitId: candidate.unitId,
+    text: candidate.text,
+    preferredStages: candidate.stageNames,
+    allowStageFallback: false,
+    status: newItemStatus(candidate, destination),
+    stableId: candidate.stableId,
+    priorityRank: candidate.priorityRank,
+    pausedReason: newItemPausedReason(candidate, destination, reason),
+  });
+}
+
+function activeCurrentRow(editor: ReadyEditor, stableId: string) {
+  return editor.draft.section.items.find(
+    (row) => row.stableId === stableId && row.type === "current" && row.resolution == null,
+  );
+}
+
+interface ExistingWrite {
+  readonly patches: readonly DraftPatch[];
+  readonly applied: number;
+  readonly failure?: CarryFailureReason | undefined;
+}
+
+function existingCurrentWrite(
+  editor: ReadyEditor,
+  placement: CarryPlacement,
+  reason: string | null,
+): ExistingWrite {
+  const row = activeCurrentRow(editor, placement.candidate.stableId);
+  if (!row?.id || placement.destination === "current")
+    return { patches: [], applied: 0, failure: "move" };
+  if (row.workflowStatus === "done") return { patches: [], applied: 0, failure: "move" };
+  if (placement.destination === "next") {
+    const patch = buildMoveItemPatch(editor.draft.section, row.id, "next");
+    return patch ? { patches: [patch], applied: 1 } : { patches: [], applied: 0, failure: "move" };
+  }
   return {
-    nextItems: [...existing, ...created],
-    addedCount: created.length,
-    blockedCount: eligible.length - created.length,
-    carriedStableIds: created
-      .map((entry) => entry.stableId)
-      .filter((id): id is string => typeof id === "string" && id.length > 0),
+    patches: [
+      {
+        kind: "item-patch",
+        itemId: row.id,
+        patch: { ...pauseItemPatch(reason ?? ""), carriedOver: false },
+      },
+    ],
+    applied: 1,
   };
 }
 
-function validatePastedLines(
-  lines: readonly string[],
-  t: ReturnType<typeof createTranslatorFor<"leadPeriod">>,
-): {
-  readonly validLines: readonly string[];
-  readonly error: string | null;
-} {
-  const nonEmpty = lines.map((line) => line.trim()).filter((line) => line.length > 0);
-  if (nonEmpty.length === 0) {
-    return { validLines: [], error: t("guided.emptyClipboard") };
-  }
-  const invalid = nonEmpty.find((line) => !safeText().safeParse(line).success);
-  if (invalid !== undefined) {
-    const parsed = safeText().safeParse(invalid);
-    const message = parsed.success
-      ? t("guided.invalidLines")
-      : (parsed.error.issues[0]?.message ?? t("guided.invalidLines"));
-    return { validLines: [], error: message };
-  }
-  return { validLines: nonEmpty, error: null };
+function addNewItem(
+  acc: ApplyAccumulator,
+  placement: CarryPlacement,
+  editor: ReadyEditor,
+  reason: string | null,
+): ApplyAccumulator {
+  if (sectionHasStableId(editor, placement.candidate.stableId))
+    return failed(acc, placement, "exists");
+  const { destination } = placement;
+  const created = createNewItem(editor, placement, reason);
+  if (!created) return failed(acc, placement, "stage");
+  const nextAcc = {
+    ...acc,
+    appliedCount: acc.appliedCount + 1,
+    appliedIds: [...acc.appliedIds, placement.candidate.stableId],
+  };
+  if (destination === "next") return { ...nextAcc, next: [...acc.next, created] };
+  if (destination === "pause") return { ...nextAcc, current: [...acc.current, created] };
+  return {
+    ...nextAcc,
+    current: [...acc.current, created],
+    carriedItemIds: [...acc.carriedItemIds, created.id],
+  };
 }
 
-export function buildPastedWeekItems(
+function applyPlacement(
+  acc: ApplyAccumulator,
+  placement: CarryPlacement,
   editor: ReadyEditor,
-  target: StatusOverviewCreateTarget,
-  lines: readonly string[],
+  locale: AppLocale,
+): ApplyAccumulator {
+  const { candidate, destination } = placement;
+  if (candidate.storedDestination === destination) return acc;
+  const rawReason = placement.pauseReason?.trim() ? placement.pauseReason.trim() : null;
+  if (destination === "pause" && getPauseReasonError(rawReason ?? "", locale))
+    return { ...acc, missingReasonId: acc.missingReasonId ?? candidate.stableId };
+  if (candidate.storedDestination !== "current")
+    return addNewItem(acc, placement, editor, rawReason);
+  const write = existingCurrentWrite(editor, placement, rawReason);
+  if (write.failure) return failed(acc, placement, write.failure);
+  return {
+    ...acc,
+    rowPatches: [...acc.rowPatches, ...write.patches],
+    appliedCount: acc.appliedCount + write.applied,
+    appliedIds: [...acc.appliedIds, candidate.stableId],
+  };
+}
+
+function weekItemsPatch(
+  week: "current" | "next",
+  base: readonly KanbanItem[],
+  created: readonly KanbanItem[],
+): readonly DraftPatch[] {
+  if (created.length === 0) return [];
+  return [{ kind: "week-items", week, items: [...base, ...created] }];
+}
+
+function carriedOverPatches(ids: readonly string[]): readonly DraftPatch[] {
+  return ids.map((itemId) => ({ kind: "item-patch", itemId, patch: { carriedOver: true } }));
+}
+
+// Builds the one atomic patch for every changed destination choice. Rows whose
+// chosen destination equals the stored one produce no patch.
+export function buildCarryApplyPatches(
+  editor: ReadyEditor,
+  placements: readonly CarryPlacement[],
   locale: AppLocale = "en",
 ): {
-  readonly nextItems: readonly KanbanItem[];
-  readonly addedStableIds: readonly string[];
-  readonly addedCount: number;
-  readonly error: string | null;
+  readonly patches: readonly DraftPatch[];
+  readonly appliedCount: number;
+  // The first row whose pause reason is missing or not allowed: nothing is written.
+  readonly missingReasonId: string | null;
+  readonly appliedStableIds: readonly string[];
+  readonly failures: readonly CarryFailure[];
 } {
-  const t = createTranslatorFor(locale, "leadPeriod");
-  const validated = validatePastedLines(lines, t);
-  if (validated.error) {
-    return { nextItems: [], addedStableIds: [], addedCount: 0, error: validated.error };
-  }
-
-  const existing =
-    target.source === "current"
-      ? editor.view.viewModel.ownCurrentWeekItems
-      : editor.view.viewModel.ownNextWeekItems;
-  const preferredStages = target.stageName ? [target.stageName] : [];
-  const status: KanbanItem["status"] = target.source === "next" ? "planned" : "in-progress";
-  const stableIds = validated.validLines.map(() => crypto.randomUUID()).toSorted(compareLexAsc);
-  const created = validated.validLines
-    .map((text, index) =>
-      buildKanbanItemForUnit(editor, {
-        unitKind: target.unitKind,
-        unitId: target.unitId,
-        text,
-        preferredStages,
-        allowStageFallback: true,
-        status,
-        stableId: stableIds[index],
-      }),
-    )
-    .filter((entry): entry is KanbanItem => entry !== null);
-
-  if (created.length === 0) {
+  const acc = placements.reduce<ApplyAccumulator>(
+    (state, placement) => applyPlacement(state, placement, editor, locale),
+    EMPTY_ACCUMULATOR,
+  );
+  if (acc.missingReasonId !== null)
     return {
-      nextItems: [],
-      addedStableIds: [],
-      addedCount: 0,
-      error: t("guided.noEditableStage"),
+      patches: [],
+      appliedCount: 0,
+      missingReasonId: acc.missingReasonId,
+      appliedStableIds: [],
+      failures: acc.failures,
     };
-  }
-
+  const view = editor.view.viewModel;
   return {
-    nextItems: [...existing, ...created],
-    addedStableIds: created
-      .map((entry) => entry.stableId)
-      .filter((id): id is string => typeof id === "string" && id.length > 0),
-    addedCount: created.length,
-    error: null,
+    patches: [
+      ...weekItemsPatch("current", view.ownCurrentWeekItems, acc.current),
+      ...weekItemsPatch("next", view.ownNextWeekItems, acc.next),
+      ...acc.rowPatches,
+      ...carriedOverPatches(acc.carriedItemIds),
+    ],
+    appliedCount: acc.appliedCount,
+    missingReasonId: null,
+    appliedStableIds: acc.appliedIds,
+    failures: acc.failures,
   };
 }

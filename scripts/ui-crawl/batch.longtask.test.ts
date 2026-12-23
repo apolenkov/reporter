@@ -11,7 +11,7 @@ const control: ProbedControl = {
   selector: "#inspect",
   tag: "button",
   role: "button",
-  name: "Inspect health",
+  name: "shared alpha: inspect status",
   type: "button",
   href: null,
   disabled: false,
@@ -72,7 +72,7 @@ async function pressWithObserver(
   if (!pageWindow || !pageDocument) throw new Error("Missing JSDOM iframe realm");
   const button = pageDocument.createElement("button");
   button.id = "inspect";
-  button.textContent = "Inspect health";
+  button.textContent = "shared alpha: inspect status";
   pageDocument.body.append(button);
   const rect = {
     x: 0,

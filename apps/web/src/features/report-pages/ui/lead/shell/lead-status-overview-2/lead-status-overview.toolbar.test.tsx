@@ -53,12 +53,10 @@ it("links an unanswered plan to its outcome inside a collapsed unit and explains
   await screen.findByRole("link", { name: "1 plan to answer" });
   expect(screen.getByText("0 of 1 answered")).toBeVisible();
   expect(
-    within(screen.getByTestId("lead-submit-readiness")).getByText(
-      /Unanswered plans without a continuation/,
-    ),
+    within(screen.getByTestId("lead-submit-readiness")).getByText(/Plans without an answer/),
   ).toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: "Edit details: Current work" }));
-  const record = await screen.findByRole("dialog", { name: "Record" });
+  const record = await screen.findByRole("dialog", { name: "Item" });
   await user.click(within(record).getByRole("button", { name: "More details" }));
   expect(screen.queryByRole("link", { name: "1 plan to answer" })).toBeNull();
   expect(screen.getByText("Save or cancel your changes to answer another plan.")).toBeVisible();
@@ -67,7 +65,7 @@ it("links an unanswered plan to its outcome inside a collapsed unit and explains
   // details first, then the record editor that reappears once inert lifts.
   const detailsDialog = expectDefined(screen.getAllByRole("dialog")[0]);
   await user.click(within(detailsDialog).getByRole("button", { name: "Cancel" }));
-  const recordDialog = await screen.findByRole("dialog", { name: "Record" });
+  const recordDialog = await screen.findByRole("dialog", { name: "Item" });
   await user.click(within(recordDialog).getByRole("button", { name: "Cancel" }));
   await user.click(screen.getByRole("button", { name: "Collapse Payments" }));
   await user.click(screen.getByRole("link", { name: "1 plan to answer" }));
@@ -75,6 +73,31 @@ it("links an unanswered plan to its outcome inside a collapsed unit and explains
     name: /How did it go. Review test plan/,
   });
   await waitFor(() => expect(within(choices).getByRole("button", { name: "Done" })).toHaveFocus());
+});
+
+it("keeps Report/Slides open on wide overview and inside View options on phones", async () => {
+  render(
+    <Wrapper>
+      <LeadForm reportId={REPORT_ID} mode="overview" />
+    </Wrapper>,
+  );
+  expect(await screen.findByRole("list", { name: "Report steps" })).toBeVisible();
+  const toolbar = screen.getByRole("group", { name: "Context controls" });
+  const desktopToggle = within(toolbar).getByTestId("overview-view-mode-desktop");
+  const mobileToggle = within(toolbar).getByTestId("overview-view-mode-mobile");
+  expect(desktopToggle).toHaveClass("hidden", "lg:block");
+  expect(within(desktopToggle).getByRole("link", { name: "Slides" })).toHaveAttribute(
+    "href",
+    `/reporter/report/${REPORT_ID}?mode=slides`,
+  );
+  expect(mobileToggle).toHaveClass("lg:hidden");
+  expect(within(mobileToggle).getByRole("link", { name: "Report" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  const summary = within(toolbar).getByText("View options");
+  expect(summary).toHaveClass("rounded-[var(--radius-pill)]");
+  expect(summary).not.toHaveClass("rounded-md");
 });
 
 it("counts a carried plan under submission blockers until the lead sets its status", async () => {

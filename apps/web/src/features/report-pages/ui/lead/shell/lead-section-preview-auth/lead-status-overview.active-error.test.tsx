@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, waitFor } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import { toast } from "sonner";
 import { describe, expect, it, vi } from "vitest";
 
@@ -105,13 +105,8 @@ describe("LeadForm Overview — active report failure", () => {
     await new Promise((resolve) => setTimeout(resolve, 50));
 
     expect(activeReportLogs()).toHaveLength(1);
-    expect(
-      vi
-        .mocked(toast.error)
-        .mock.calls.filter(
-          ([message]) =>
-            typeof message === "string" && message.startsWith("Failed to load active report"),
-        ),
-    ).toHaveLength(1);
+    // The pinned report itself is still loading, so its placeholder stays.
+    expect(screen.getByRole("status", { name: "Loading status overview" })).toBeInTheDocument();
+    expect(toast.error).not.toHaveBeenCalled();
   });
 });

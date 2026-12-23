@@ -53,13 +53,13 @@ describe("StatusOverview", () => {
         />
       </>,
     );
-    await user.click(screen.getByText("Report health"));
+    await user.click(screen.getByText("Report status"));
     const pulseOpener = screen.getByRole("button", {
-      name: "Inspect health for Incident duty",
+      name: "Incident duty: inspect status",
     });
     await user.click(pulseOpener);
     const detail = screen.getByRole("region", {
-      name: "Health details for Incident duty",
+      name: "Status for Incident duty",
     });
     expect(detail).toHaveFocus();
     expect(within(detail).getByText("Dependency unavailable")).toBeVisible();
@@ -69,18 +69,18 @@ describe("StatusOverview", () => {
     expect(screen.getByRole("textbox", { name: "Pending update" })).toHaveValue(
       "Keep my unfinished work",
     );
-    await user.click(within(detail).getByRole("button", { name: "Close health details" }));
+    await user.click(within(detail).getByRole("button", { name: "Close status" }));
     expect(pulseOpener).toHaveFocus();
     const nameOpener = screen.getByRole("button", {
       name: "Incident duty",
     });
     await user.click(nameOpener);
-    expect(screen.getByRole("region", { name: "Health details for Incident duty" })).toHaveFocus();
+    expect(screen.getByRole("region", { name: "Status for Incident duty" })).toHaveFocus();
     await user.keyboard("{Escape}");
     expect(nameOpener).toHaveFocus();
     expect(
       screen.queryByRole("region", {
-        name: "Health details for Incident duty",
+        name: "Status for Incident duty",
       }),
     ).toBeNull();
     expect(screen.getByRole("textbox", { name: "Pending update" })).toHaveValue(
@@ -113,7 +113,7 @@ describe("StatusOverview", () => {
     const preview = text.closest<HTMLElement>("[data-overview-item-preview]");
     if (!preview) throw new Error("Expected the item preview");
     expect(text.closest("li")).not.toHaveClass("rounded-[var(--radius-sm)]");
-    expect(text.closest("button")).toHaveAccessibleName("Edit text: Work item 1, This week");
+    expect(text.closest("button")).toHaveAccessibleName("Work item 1: Edit text, This week");
 
     await user.click(text);
     expect(onEditItem).toHaveBeenCalledWith({
@@ -124,7 +124,7 @@ describe("StatusOverview", () => {
 
     await user.click(
       within(preview).getByRole("button", {
-        name: "Edit text: Work item 1, This week",
+        name: "Work item 1: Edit text, This week",
       }),
     );
 
@@ -258,7 +258,9 @@ describe("StatusOverview", () => {
     const emptyLane = document.querySelector('[data-overview-lineage-lane="next"]');
     expect(emptyLane).toHaveTextContent("Nothing planned.");
     expect(screen.getByText("Nothing planned.")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Add next step" })).toBeNull();
+    expect(
+      screen.queryByRole("textbox", { name: /^(?:Add what happened|Plan something) — / }),
+    ).toBeNull();
   });
 
   it("keeps all labelled week sections visible on mobile without next-step controls", () => {
@@ -296,7 +298,9 @@ describe("StatusOverview", () => {
       expect(screen.getAllByText(label).length).toBeGreaterThanOrEqual(1);
     }
     expect(screen.getAllByText("This week").length).toBeGreaterThan(0);
-    expect(screen.queryByRole("button", { name: "Add next step" })).toBeNull();
+    expect(
+      screen.queryByRole("textbox", { name: /^(?:Add what happened|Plan something) — / }),
+    ).toBeNull();
   });
 
   it("keeps equal record IDs isolated to the editor slot unit", () => {
@@ -439,7 +443,7 @@ describe("StatusOverview", () => {
     await user.click(screen.getByRole("button", { name: "Cancel" }));
     expect(onEditItem).not.toHaveBeenCalled();
 
-    await user.click(screen.getByRole("button", { name: "Edit text: Work item 1, This week" }));
+    await user.click(screen.getByRole("button", { name: "Work item 1: Edit text, This week" }));
     expect(onEditItem).toHaveBeenCalledWith({
       recordId: "item-1",
       source: "current",

@@ -1,8 +1,10 @@
+import { Badge } from "@weeklyreport/ui/components/ui/badge";
 import type { JSX } from "react";
 
 import { type AppTranslator, useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { stageDisplayList } from "../../../../shared/lib/format/stage-label";
 import { reviewRecordAnchor } from "../../../../shared/ui/feedback/review-record-focus";
+import { StatusGlyph } from "../../../../shared/ui/feedback/slide-status-badge";
 import { MetaRow } from "../../../../shared/ui/report-shell/meta-row";
 import type { RiskEntry, StageStatus } from "../../../report-sections";
 import { hasCompleteRiskDetails, unfinishedRecordLabel } from "../../../report-sections";
@@ -92,15 +94,10 @@ function deriveRiskCardState({
 function RiskSeverityChip({ isBlocked }: { readonly isBlocked: boolean }) {
   const t = useTranslations("leadRecords");
   return (
-    <span
-      className="inline-flex items-center gap-1 rounded-[var(--radius-pill)] px-2.5 py-0.5 text-xs font-semibold"
-      style={{
-        background: isBlocked ? "var(--color-status-blocked-bg)" : "var(--color-status-at-risk-bg)",
-        color: isBlocked ? "var(--color-destructive)" : "var(--color-status-at-risk-fg)",
-      }}
-    >
+    <Badge tone={isBlocked ? "blocked" : "atRisk"} className="gap-1">
+      <StatusGlyph status={isBlocked ? "blocked" : "at-risk"} className="size-3" />
       {isBlocked ? t("review.riskCard.blocked") : t("review.riskCard.atRisk")}
-    </span>
+    </Badge>
   );
 }
 

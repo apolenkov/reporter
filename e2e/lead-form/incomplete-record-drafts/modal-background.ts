@@ -7,7 +7,8 @@ const DIALOG_POLL_MS = 200;
 
 /**
  * Inject SPA navigation to test the leave guard. Behind a modal editor the
- * link is hidden; beside the non-modal short add form it stays reachable.
+ * link is hidden; beside the non-modal short add form it stays reachable. The
+ * toolbar keeps a second copy for narrow windows; only the drawn one counts.
  */
 export async function injectSlidesNavigation(
   background: "hidden" | "reachable" = "hidden",
@@ -17,7 +18,8 @@ export async function injectSlidesNavigation(
     "eval",
     `(() => {
       const links = Array.from(document.querySelectorAll('[role="group"][aria-label="View mode"] a'))
-        .filter(link => new URL(link.href).searchParams.get('mode') === 'slides');
+        .filter(link => new URL(link.href).searchParams.get('mode') === 'slides')
+        .filter(link => link.getClientRects().length > 0);
       const link = links[0];
       const hidden = Boolean(link?.closest('[inert], [aria-hidden="true"]'));
       if (links.length === 1 && hidden === ${hiddenExpected}) setTimeout(() => link.click(), 1500);

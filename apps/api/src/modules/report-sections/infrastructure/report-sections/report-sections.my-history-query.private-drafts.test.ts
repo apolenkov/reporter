@@ -55,6 +55,7 @@ function liveRow() {
       id: "a0000000-0000-4000-8000-000000000012",
       periodStart: AT,
       periodEnd: new Date(AT.getTime() + 4 * 86_400_000),
+      deadline: null,
       status: "draft",
       archived: false,
       periodStatus: "open",
@@ -74,6 +75,9 @@ function historyFor(entitledSources: unknown[]) {
     report: {
       findMany: vi.fn().mockResolvedValue([]),
       findFirst: vi.fn().mockResolvedValue(null),
+    },
+    appSettings: {
+      findUniqueOrThrow: vi.fn().mockResolvedValue({ defaultTimezone: "Europe/Moscow" }),
     },
   };
   const prisma = {

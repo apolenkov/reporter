@@ -2,15 +2,20 @@
 
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import type { PdfRecoveryJob } from "@weeklyreport/shared";
+import { Button } from "@weeklyreport/ui/components/ui/button";
+import { EmptyState } from "@weeklyreport/ui/components/ui/data/states";
+import { Table, TableHead, TableHeader, TableRow } from "@weeklyreport/ui/components/ui/data/table";
 import Link from "next/link";
 import { type JSX, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { useAppLocale, useTranslations } from "../../../i18n/provider";
 import { useQueryErrorHandler } from "../../../shared/hooks/query/use-query-error-handler";
-import { formatDateTime } from "../../../shared/lib/format/format-date";
+import { formatClientErrorMessage } from "../../../shared/lib/errors/client-error-reporting";
 import { useTRPC } from "../../../shared/lib/trpc/trpc-context";
+import { LoadProblem } from "../../../shared/ui/feedback/stale-data/load-problem";
 import { TabHeader } from "../../../shared/ui/tabs/tab-header";
+import { PdfRecoveryRow } from "./pdf-recovery-row";
 
 // DB-backed, not Redis-backed: a quarantined row's queue job may be gone.
 // Cursor-paginated so every row stays reachable without loading the whole set.
@@ -38,6 +43,7 @@ function usePdfRecoveryList() {
 // re-lists so idempotent retries cannot leave a stale row on screen.
 function useRetryPdfRecovery() {
   const t = useTranslations("site");
+  const locale = useAppLocale();
   const trpc = useTRPC();
   const qc = useQueryClient();
   const [retryingId, setRetryingId] = useState<string | null>(null);
@@ -54,7 +60,7 @@ function useRetryPdfRecovery() {
         }
       },
       onError: (err) => {
-        toast.error(t("pdf.toastRetryFailed", { message: err.message }));
+        toast.error(formatClientErrorMessage(t("pdf.toastRetryFailed"), err, locale));
       },
       onSettled: () => {
         setRetryingId(null);
@@ -88,7 +94,7 @@ function PdfRecoveryLoadingState() {
       aria-label={t("pdf.loadingAria")}
       aria-live="polite"
     >
-      <div className="min-w-[37rem] space-y-4 px-4 py-3">
+      <div className="w-full space-y-4 px-4 py-3">
         {Array.from({ length: 2 }, (_, row) => (
           <div
             key={row}
@@ -100,32 +106,10 @@ function PdfRecoveryLoadingState() {
   );
 }
 
-function PdfRecoveryErrorState({ message }: { readonly message: string }) {
-  const t = useTranslations("site");
-  return (
-    <div
-      role="alert"
-      data-testid="pdf-recovery-error"
-      className="rounded-[var(--radius)] border border-[var(--color-destructive)] bg-[var(--color-status-blocked-bg)] p-4 text-sm text-[var(--color-destructive)]"
-    >
-      {t("pdf.loadFailed", { message })}
-    </div>
-  );
-}
-
 function PdfRecoveryEmptyState() {
   const t = useTranslations("site");
-  return (
-    <div
-      data-testid="pdf-recovery-empty"
-      className="rounded-[var(--radius)] border border-dashed border-[var(--color-border)] bg-[var(--color-surface-empty)] p-8 text-center text-sm text-[var(--color-muted-foreground)]"
-    >
-      {t("pdf.empty")}
-    </div>
-  );
+  return <EmptyState data-testid="pdf-recovery-empty" title={t("pdf.empty")} />;
 }
-
-const HEAD_CELL_CLASSNAME = "px-4 py-3 font-semibold text-[var(--color-foreground)]";
 
 function PdfRecoveryTable({
   jobs,
@@ -139,70 +123,29 @@ function PdfRecoveryTable({
   readonly onRetry: (job: PdfRecoveryJob) => void;
 }) {
   const t = useTranslations("site");
-  const tCommon = useTranslations("common");
-  const locale = useAppLocale();
   // Both durable terminal states are listed: failed (whose queue job may still
   // be retained or already pruned) and quarantined recovery_required rows.
-  const statusLabels: Record<PdfRecoveryJob["status"], string> = {
-    failed: t("pdf.statusFailed"),
-    recovery_required: t("pdf.statusRecoveryRequired"),
-  };
-
   return (
-    <div className="overflow-x-auto rounded-[var(--radius)] border border-[var(--color-border)] shadow-[var(--shadow-card-resting)]">
-      <table className="w-full text-left text-sm" data-testid="pdf-recovery-table">
-        <thead>
-          <tr className="border-b border-[var(--color-border)] bg-[var(--color-background)]">
-            <th className={HEAD_CELL_CLASSNAME}>{t("pdf.columns.job")}</th>
-            <th className={HEAD_CELL_CLASSNAME}>{t("pdf.columns.report")}</th>
-            <th className={HEAD_CELL_CLASSNAME}>{t("pdf.columns.status")}</th>
-            <th className={HEAD_CELL_CLASSNAME}>{t("pdf.columns.generation")}</th>
-            <th className={HEAD_CELL_CLASSNAME}>{t("pdf.columns.requestedBy")}</th>
-            <th className={HEAD_CELL_CLASSNAME}>{t("pdf.columns.created")}</th>
-            <th className={`${HEAD_CELL_CLASSNAME} text-right`}>{t("pdf.columns.actions")}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {jobs.map((job) => (
-            <tr
-              key={job.jobId}
-              className="border-b border-[var(--color-border)] last:border-0 hover:bg-[var(--color-surface-hover)]"
-              data-testid={`pdf-recovery-row-${job.jobId}`}
-            >
-              <td className="px-4 py-3 font-mono text-xs text-[var(--color-foreground)]">
-                {job.jobId}
-              </td>
-              <td className="px-4 py-3 font-mono text-xs text-[var(--color-foreground)]">
-                {job.reportId}
-              </td>
-              <td className="px-4 py-3 text-[var(--color-muted-foreground)]">
-                {statusLabels[job.status]}
-              </td>
-              <td className="px-4 py-3 text-[var(--color-muted-foreground)]">{job.generation}</td>
-              <td className="px-4 py-3 font-mono text-xs text-[var(--color-muted-foreground)]">
-                {job.requestedBy}
-              </td>
-              <td className="px-4 py-3 text-[var(--color-muted-foreground)]">
-                {formatDateTime(job.createdAt, locale)}
-              </td>
-              <td className="px-4 py-3 text-right">
-                <button
-                  type="button"
-                  onClick={() => onRetry(job)}
-                  disabled={retryPending}
-                  className="btn-press inline-flex min-h-[var(--touch-target-min)] items-center gap-1.5 rounded-[var(--radius-pill)] border border-[var(--color-brand-accent)] bg-transparent px-4 py-1.5 text-compact font-semibold text-[var(--color-brand-accent)] transition-colors hover:bg-[var(--color-success)] disabled:cursor-not-allowed disabled:opacity-50"
-                  aria-label={t("pdf.retryAria", { jobId: job.jobId })}
-                >
-                  {retryingId === job.jobId && retryPending
-                    ? t("pdf.retrying")
-                    : tCommon("actions.retry")}
-                </button>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <Table label={t("pdf.failedTitle")} data-testid="pdf-recovery-table">
+      <TableHeader>
+        <TableRow>
+          <TableHead>{t("pdf.columns.report")}</TableHead>
+          <TableHead>{t("pdf.columns.status")}</TableHead>
+          <TableHead className="text-right">{t("pdf.columns.actions")}</TableHead>
+        </TableRow>
+      </TableHeader>
+      <tbody>
+        {jobs.map((job) => (
+          <PdfRecoveryRow
+            key={job.jobId}
+            job={job}
+            retryingId={retryingId}
+            retryPending={retryPending}
+            onRetry={onRetry}
+          />
+        ))}
+      </tbody>
+    </Table>
   );
 }
 
@@ -216,14 +159,9 @@ function LoadMoreButton({
   const t = useTranslations("site");
   return (
     <div className="flex justify-center">
-      <button
-        type="button"
-        onClick={onClick}
-        disabled={isFetching}
-        className="min-h-[var(--touch-target-min)] rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-background)] px-4 py-2 text-sm text-[var(--color-foreground)] hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] disabled:opacity-50"
-      >
+      <Button type="button" variant="outline" busy={isFetching} onClick={onClick}>
         {isFetching ? t("pdf.loading") : t("pdf.loadMore")}
-      </button>
+      </Button>
     </div>
   );
 }
@@ -236,11 +174,9 @@ function PdfRecoveryBody({
   readonly list: ReturnType<typeof usePdfRecoveryList>["query"];
   readonly jobs: readonly PdfRecoveryJob[];
   readonly retry: ReturnType<typeof useRetryPdfRecovery>;
-}): JSX.Element {
+}): JSX.Element | null {
   if (list.isLoading) return <PdfRecoveryLoadingState />;
-  if (list.isError && !list.data) {
-    return <PdfRecoveryErrorState message={list.error.message} />;
-  }
+  if (list.data === undefined) return null;
   if (jobs.length === 0) return <PdfRecoveryEmptyState />;
   return (
     <PdfRecoveryTable
@@ -271,12 +207,8 @@ export function PdfRecoverySection(): JSX.Element {
         count={list.data ? count : undefined}
         testId="failed-exports-tab-header"
       />
+      <LoadProblem query={list} title={t("pdf.loadFailed")} />
       <PdfRecoveryBody list={list} jobs={jobs} retry={retry} />
-      {list.isError && list.data !== undefined && (
-        <p role="alert" className="text-sm text-[var(--color-destructive)]">
-          {t("pdf.refreshFailed", { message: list.error.message })}
-        </p>
-      )}
       {list.hasNextPage && (
         <LoadMoreButton
           onClick={() => {

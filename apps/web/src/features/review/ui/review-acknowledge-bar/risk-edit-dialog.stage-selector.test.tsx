@@ -357,7 +357,9 @@ describe("RiskEditDialog - SDLC stage selector", () => {
     );
 
     // The context strip text contains both product name and stage/severity info.
-    expect(screen.getByText(/Already flagged in SDLC pipeline/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/This stage is already marked on the stage board/i),
+    ).toBeInTheDocument();
     // Strip header mentions at least one flagged stage.
     expect(screen.getByText(/CRM →/)).toBeInTheDocument();
     expect(screen.getByRole("checkbox", { name: "Development" })).not.toBeChecked();
@@ -377,7 +379,9 @@ describe("RiskEditDialog - SDLC stage selector", () => {
       />,
     );
 
-    expect(screen.queryByText(/Already flagged in SDLC pipeline/i)).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/This stage is already marked on the stage board/i),
+    ).not.toBeInTheDocument();
   });
 
   it("severity stays Blocked after user selects it and then toggles a stage checkbox", () => {

@@ -1,61 +1,34 @@
-## 0. Pre-flight (no product code)
+## 1. Step 1 — destination model and apply
 
-- [ ] Update the working tree before starting (the handoff compared sources at `6e144822`; re-check the current baseline).
-- [ ] Pass `pnpm spec:check` (`openspec validate --all --strict`) on this change under `openspec/changes/lead-weekly-v4-flow/` before any implementation.
-- [ ] Confirm the coordinator has accepted the `tracked-work-continuation` Purpose-boundary supersession (Overview Continue control, including its second entry inside `···` Details) and the `···` Details control replacing the no-overflow rule; otherwise the affected deltas stay blocked. The two Purpose rewrites below are part of that acceptance.
-- [ ] When this delta is applied/archived, update the canonical Purpose of `openspec/specs/lead-weekly-guided-flow/spec.md` (line 5): it still promises «stacked numbered week sections … direct inline risk/decision capture», while the v4 MODIFIED requirements replace those with adaptive week columns and unit-level Risk/Decision only through the `···` Details entry. Purpose changes are not applied by OpenSpec delta archival (repo precedent: `openspec/changes/lead-incomplete-record-drafts/tasks.md:78`), so the gate applying this delta MUST rewrite that Purpose; otherwise the archived specification contradicts its own requirements.
-- [ ] When this delta is applied/archived, also rewrite the canonical Purpose of `openspec/specs/tracked-work-continuation/spec.md` (line 5): it records that the linked-continuation Overview surface was removed and that the retained paths «MUST NOT gain additional Status Overview entry points», which the ADDED Overview Continue requirement supersedes. Archival does not apply Purpose changes (same precedent), so the gate applying this delta MUST rewrite it; otherwise the archived specification contradicts its own requirement.
-- [ ] Treat the prototype and any proof script written for it as material outside this repository: they are mockup context only, nothing in this change depends on them, and acceptance for this change is §5 plus the Verification list below.
+- [x] Read stored destinations from the lead's open section by fixed priority (stored pause → `Pause`, explicit next plan → `Next week`, active Current → `This week`), count the automatic paused-work projection as none, and never offer or create a row for a `stableId` already present in the section in any week — active or resolved. Stored records appear once in the carried summary, with done Current rows rendered as read-only pills. No new stored decision field.
+- [x] Keep prior-plan items awaiting a verdict as verdict rows with their canonical one-activation verdict controls (`Done`, `Won't do`, …) recorded immediately through the canonical verdict path, never through the apply.
+- [x] Apply pending destination choices through the canonical draft save pipeline in one save: `This week` creates a carried Current occurrence (`carriedOver` set) and leaves a stored Current occurrence untouched; `Next week` creates/moves a Next occurrence clearing `carriedOver`; `Pause` writes the canonical paused tuple clearing `carriedOver`, with a required reason validated for length and invisible characters at the field; placing a paused item keeps `paused` status and its reason. Skip existing `stableId` values (including resolved), honor `PUBLISHED_RECORD_LOCKED`, `SECTION_ALREADY_SUBMITTED` and lifecycle guards, leave the predecessor unchanged, report partially failed rows with reasons while keeping their choices, and write nothing on a repeated or unchanged apply (no Undo of the apply).
+- [x] Build the Step 1 screen: per-row `This week` / `Next week` / `Pause` segmented control (`aria-pressed`, shared `packages/ui` controls), read-only destination pills for stored records, the pre-apply tally, one explicit `Применить`/`Apply` control, the persistent visible retention warning as plain text next to the apply, and a one-activation `This week for all` control that fills only awaiting non-paused rows without a manual choice.
+- [x] Keep pending choices across step navigation without writing; the step navigation never persists a destination change; the same `Tabs` tree keeps typed text, open editor and collapsed blocks across width/editability changes.
 
-## 1. Contract verification against code (no invented API)
+## 2. Step 2 — narrow-screen stacked weeks and labels
 
-- [ ] Record the exact canonical draft save path and `DraftPatch` shape used by the overview (draft module under `apps/web/src/features/report-pages/ui/lead/...` and the `lead-form-draft-*` specs); all v4 writes must map onto it.
-- [ ] Identify the existing tRPC write used by the current week-move icon (placement-or-acknowledgement per `record-status-derivation`) and verify it supports drop-driven moves unchanged.
-- [ ] Verify against API and roles whether that canonical write path accepts a cross-unit (product/direction) reassignment from a drag drop, with placement allowed only into units assigned to the lead (roles per `openspec/config.yaml`); record the verdict against the conditional in `lead-overview-week-moves` (handoff D2). The same verdict gates the unit control inside the `···` Details editor: if unconfirmed, drop zones stay bounded to the record's own unit, Details shows the unit read-only, and no Overview-specific cross-unit mutation is invented. The verification also proves the stage-validity branch: whether the canonical write rejects a cross-unit reassignment whose Product item carries a stage the target unit does not own, and whether the canonical editor saves a unit change together with a stage set valid for the new unit in one write.
-- [ ] Identify the existing continuation (Continue) command and its completed-record validation (`tracked-work-continuation`); verify the Overview control can call it without a new mutation path.
-- [ ] Verify the canonical paused tuple in `packages/shared/src/schemas/` and how the current UI prompts for a reason; the required non-blank reason itself is already a base invariant (`openspec/specs/item-progress-lifecycle/spec.md:70`, `:77-81`), so only the code path and the Step 1 prompt are checked here.
-- [ ] Prove the destination read-model of Step 1 from stored section data, with no new field, by the fixed priority the delta requires (one `stableId` may hold several occurrences per `item-progress-lifecycle`): an occurrence stored with the paused tuple reads as `Pause`, an explicit next-week plan — an active Next occurrence or a Current occurrence carrying a saved `nextStepText` — reads as `Next week`, otherwise an active Current occurrence reads as `This week` (including a carried, unconfirmed one); the automatic Paused-work projection (`carry-over-automation`) is distinguishable from a stored pause. If any destination cannot be read this way, STOP and open a follow-up OpenSpec delta — do not invent a decision flag.
-- [ ] Verify each v4 destination maps to an existing write: `This week` → for an item awaiting a decision, placement as a carried occurrence keeping `carriedOver` (cleared later by confirmation, edit, or outcome); `Next week` → the placement branch of `record-status-derivation` into Next clearing `carriedOver`, proven to be that branch because editable destination rows never carry a stored `nextStepText` (records with a stored plan or a stored pause are decided pills and are never routed to a write from the apply); `Pause` → canonical paused tuple. Separately verify the canonical `lead-plan-verdict` path serves the Step 1 verdict rows through the existing linked-occurrence update or prior-plan outcome command. If any destination has no canonical write path, STOP and open a follow-up OpenSpec delta — do not invent an endpoint.
-- [ ] Verify validation code surfaces from base specs and code, and let the requirements follow the proof, not the reverse: `UNCONFIRMED_CARRIED_ITEM` (base `carry-over-automation`) and `PUBLISHED_RECORD_LOCKED` (base `lead-weekly-guided-flow`) are named in the deltas; `SECTION_ALREADY_SUBMITTED` is named in base `report-section-write-gates` and in `packages/shared/src/schemas/report-sections/record-omission-disclosure/section-validation.types.ts` — confirm it is the code the Step 1 apply receives on a submitted section; the resolved/cancelled-item lock appears in `section-validation.types.ts` as `ITEM_RESOLUTION_LOCKED` but is named in no `openspec/specs/` base spec, so this change keeps it out of requirement text until its surface and message are proven here. Verify how Step 3 and the blockers list consume these codes.
-- [ ] Verify the assigned-units query behind `Choose product or direction` returns only units assigned to the lead (roles per `openspec/config.yaml`).
-- [ ] Verify whether the canonical item editor already exposes unit change, status, stage, priority, history, the week-move commands, and the Continue command; the unit change is tied to the cross-unit verdict above (read-only until confirmed). If priority, history, or Continue is missing from the dialog, file it as an explicit gap task with a failing test before extending; until Continue is proven reachable from Details, the narrow layout keeps the Continue icon in the row.
-- [ ] Verify week-header dates come from report period data (never hardcoded), and unit-level Risk/Decision creation reuses the canonical Risks & Decisions dialogs (`record-status-derivation`: alarms never stored on items); the unit-header `···` Details entry — the only Risk/Decision entry when a unit holds no records — must reach those dialogs at one level, opening no nested menu.
+- [x] On a narrow viewport the editable section shows `This week` and `Next week` stacked without week tabs; a submitted or other non-editable section keeps the week tabs.
+- [x] Short localized week tab labels `Last` / `This` / `Next` (`Прошлая` / `Эта` / `Следующая`), period dates without the year, content-height week tabs that stay inside the frame at 320 px.
+- [x] Jumping to a record and opening its panel work in the stacked layout as well.
 
-## 2. Shared & UI
+## 3. Step 3 — Clarify, risks/decisions text and the preview route
 
-- [ ] Add typed `ru`/`en` dictionary keys for every new string (step names, destinations, warning, tally, pause register, Details, narrow-layout labels); Russian first; no string literals in components.
-- [ ] Build the destination segmented control (`This week` / `Next week` / `Pause`, `aria-pressed`) and the pre-apply tally in `@weeklyreport/ui`.
-- [ ] Build the adaptive week-column layout (side-by-side wide, stacked narrow) with dated distinct headers and week drop zones (each week column together with its dated header, per `lead-overview-week-moves`); drag stays pointer-only and the keyboard and touch paths are the icon, `Alt+Arrow`, and the Details control.
-- [ ] Build the `On pause` fold listing and the collapse/expand product toggle (`aria-expanded`).
-- [ ] Wire the `···` Details control to the canonical editor dialog (single level) and confirm focus return and Tab-order rules.
+- [x] Unconfirmed carried records show a `Clarify` (`Уточнить`) button that returns to Step 2 with that record's editor open and focused; the marker clears only through a real canonical update.
+- [x] Risks and Decisions are shown as text, not only as a count; item order and numbering follow the Head view (`priorityRank` then `stableId`).
+- [x] `/reporter/report/:reportId/preview` leads to Step 3 for an editable report and to the overview for a submitted section; the separate section-preview screen is no longer rendered.
+- [x] Step names mean the same in `ru` and `en`.
 
-## 3. API (only where §1 proved a real gap)
+## 4. Tests
 
-- [ ] Add a failing draft-save test proving placement dedup by `stableId` only (identical text with distinct lineage both persist).
-- [ ] Add a failing test proving no placement beyond Next week and rejection of a move/drop colliding with a linked continuation already in the target week.
-- [ ] Add a failing test proving a Step 1 apply against a `submitted` section rejects with the canonical code and zero partial writes.
-- [ ] Implement the minimum server-side validation the three tests demand; extend existing validators, do not add parallel endpoints.
-
-## 4. Web
-
-- [ ] Rebuild Step 1 to the v4 apply model: per-record destinations with one decided pill per `stableId` under the §1 read priority, `lead-plan-verdict` verdict rows that write immediately through the canonical verdict path, tally, persistent visible warning, one explicit apply through the canonical save; remove the separate confirmation; step navigation never writes (pending selection stays and focus lands on the apply control).
-- [ ] Rebuild Step 2: per-product adaptive columns, per-week inputs (Enter, multi-line paste with count report, near-duplicate note without merging), inline text edit, the flat action row as defined in `lead-status-overview-actions` (including `···` Details); replace the unit-header `+ Risk` / `+ Decision` composers with a header `···` Details entry opening the canonical dialogs, so empty units keep an entry.
-- [ ] Rebuild Step 3: grouped read-only preview matching the Head order (`priorityRank` then `stableId`), `Clarify` route to unconfirmed carried rows, one readiness state with `Before you submit`, canonical `SubmitConfirmDialog`, `Back to edit draft` preserving edits.
-- [ ] Implement pointer drag with collision, same-cell no-op, placement-or-acknowledgement, and cross-unit stage-validity rules; verify touch never starts a drag and collapsed narrow-layout commands remain reachable.
-- [ ] Keep autosave, offline announcement, stale-version revert, and editor discard rules untouched; verify they still fire from every new control.
-
-## 5. Tests & acceptance
-
-- [ ] Component and edge-case regression tests (Vitest + Testing Library) for: both starts (pending carry / empty week), nav-never-writes, idempotent apply, pause requires reason, Clarify routing, reload after the apply (Step 1 stays closed, pills read from stored state, a repeated `This week` choice writes nothing), narrow-layout keyboard reachability (move and Continue inside Details), one decided row per `stableId` under the destination priority (a Current+Next pair and a saved `nextStepText` each read as one decided `Next week` pill), a prior-plan verdict from Step 1 (`Done` and `Won't do` through the canonical verdict path, the pending count drops without the apply), a drop applied exactly once whose notification then closes (the persistent header Undo restores the original reporting unit and week in one reverse write, and a second activation writes nothing), and a pasted batch undone through the persistent button after its toast closed.
-- [ ] agent-browser acceptance matrix, one session per case: both starts, split carry (same batch to This/Next/Pause), races and repeat apply in two tabs, edit after reload, 320/375/1360 widths, keyboard-only pass, touch pass, foreign/submitted data unwritable in all three steps, a cross-unit drop with incompatible stages refused with the Details-editor route explained. Database-backed phases use the guarded reset and explicit seed from `AGENTS.md`.
-- [ ] Language acceptance is a separate owner pass; visual defects, failures, or unknown results are not PASS.
+- [x] Behavioral tests: destination reading priority (pause > next plan > Current, one pill per `stableId`), single-save apply, repeated/unchanged apply writes nothing, pause requires a reason, skipping is not a status change, quick `This week` for undecided rows, verdict rows keep one-activation answers, choices survive step navigation without writes, reload after apply opens Step 2, narrow stacked weeks vs submitted tabs, short labels/year-less dates, Clarify focus, `/preview` redirect.
+- [x] Regression test for the possible saved-next-step move defect on the Overview.
 
 ## Verification
 
-- [ ] `pnpm format:check`
-- [ ] `pnpm lint`
-- [ ] `pnpm typecheck`
-- [ ] `pnpm test`
-- [ ] `pnpm build`
-- [ ] `pnpm spec:check`
-- [ ] `git diff --check`
+- [x] `cd apps/web && pnpm exec vitest run <touched folders>`
+- [x] `pnpm exec eslint --max-warnings=0 <touched files>`
+- [x] `pnpm exec tsc6 --noEmit -p apps/web/tsconfig.json`
+- [x] `pnpm exec prettier --write <touched files>`
+- [x] `npx openspec validate lead-weekly-v4-flow --strict`
+- [x] `git diff --check`

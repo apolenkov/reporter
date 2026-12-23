@@ -13,6 +13,19 @@ import {
   renderTab,
 } from "./products-tab.fixtures";
 
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/",
+  useRouter: () => ({
+    back: () => undefined,
+    forward: () => undefined,
+    refresh: () => undefined,
+    replace: () => undefined,
+    push: () => undefined,
+    prefetch: () => undefined,
+  }),
+  useSearchParams: () => new URLSearchParams(),
+}));
+
 vi.mock("sonner", () => ({
   toast: {
     success: vi.fn(),
@@ -118,7 +131,9 @@ describe("ProductsTab — unresolved lead owner", () => {
       users: [mockLead],
     });
 
-    await user.click(screen.getByRole("button", { name: `Restore ${orphanedArchived.name}` }));
+    await user.click(
+      screen.getByRole("button", { name: `Restore from archive: ${orphanedArchived.name}` }),
+    );
 
     expect(captured["admin.saveProject"]?.calls).toHaveLength(0);
     expect(toast.error).toHaveBeenCalledWith(expect.stringMatching(/reporter/i));
@@ -169,7 +184,9 @@ describe("ProductsTab — truthful empty states", () => {
     expect(screen.getByTestId("products-table")).toHaveTextContent(expected);
     if (products.some((product) => product.status === "archived")) {
       expect(screen.getByRole("heading", { name: "Archived (1)" })).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: `Restore ${mockProduct.name}` })).toBeEnabled();
+      expect(
+        screen.getByRole("button", { name: `Restore from archive: ${mockProduct.name}` }),
+      ).toBeEnabled();
     }
     if (filter) expect(screen.getByText("Product from search not found")).toBeInTheDocument();
   });

@@ -6,6 +6,10 @@ import {
   type FeedbackStatus,
   type FeedbackType,
 } from "@weeklyreport/shared";
+import { Button } from "@weeklyreport/ui/components/ui/button";
+import { EmptyState, ErrorState } from "@weeklyreport/ui/components/ui/data/states";
+import { Input, Select } from "@weeklyreport/ui/components/ui/forms/controls";
+import { Field } from "@weeklyreport/ui/components/ui/forms/field";
 import { LoaderCircle, MessageSquareText } from "lucide-react";
 import { type JSX, useMemo } from "react";
 import { toast } from "sonner";
@@ -40,22 +44,18 @@ function FeedbackFilters({ inbox }: { readonly inbox: Inbox }) {
   const t = useTranslations("headFeedback");
   return (
     <section aria-label={t("page.filtersAria")} className="mb-5 grid gap-3 md:grid-cols-3">
-      <label className="grid gap-1 text-sm font-medium">
-        {t("page.search")}
-        <input
+      <Field label={t("page.search")}>
+        <Input
           autoComplete="off"
-          className="w-full min-w-0 rounded-lg border border-[var(--color-border)] bg-transparent px-3 py-2 font-normal placeholder:text-[var(--color-muted-foreground)]"
           name="feedbackSearch"
           onChange={(event) => inbox.setSearch(event.target.value)}
           placeholder={t("page.searchPlaceholder")}
           type="search"
           value={inbox.search}
         />
-      </label>
-      <label className="grid gap-1 text-sm font-medium">
-        {t("page.status")}
-        <select
-          className="w-full min-w-0 rounded-lg border border-[var(--color-border)] bg-transparent px-3 py-2 font-normal"
+      </Field>
+      <Field label={t("page.status")}>
+        <Select
           name="feedbackStatus"
           onChange={(event) => inbox.setStatus(event.target.value as FeedbackStatus | "all")}
           value={inbox.status}
@@ -66,12 +66,10 @@ function FeedbackFilters({ inbox }: { readonly inbox: Inbox }) {
               {feedbackStatusLabel(status, t)}
             </option>
           ))}
-        </select>
-      </label>
-      <label className="grid gap-1 text-sm font-medium">
-        {t("page.type")}
-        <select
-          className="w-full min-w-0 rounded-lg border border-[var(--color-border)] bg-transparent px-3 py-2 font-normal"
+        </Select>
+      </Field>
+      <Field label={t("page.type")}>
+        <Select
           name="feedbackType"
           onChange={(event) => inbox.setType(event.target.value as FeedbackType | "all")}
           value={inbox.type}
@@ -82,8 +80,8 @@ function FeedbackFilters({ inbox }: { readonly inbox: Inbox }) {
               {feedbackTypeLabel(type, t)}
             </option>
           ))}
-        </select>
-      </label>
+        </Select>
+      </Field>
     </section>
   );
 }
@@ -131,6 +129,32 @@ function recordWorkflowActions(inbox: Inbox, t: AppTranslator<"headFeedback">) {
   };
 }
 
+function FeedbackEmpty({ inbox }: { readonly inbox: Inbox }) {
+  const t = useTranslations("headFeedback");
+  if (inbox.loadedCount === 0) {
+    return <EmptyState title={t("page.emptyTitle")} description={t("page.emptyHintWithTool")} />;
+  }
+  return (
+    <EmptyState
+      title={t("page.noMatchesTitle")}
+      description={t("page.noMatchesHint")}
+      action={
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => {
+            inbox.setSearch("");
+            inbox.setStatus("all");
+            inbox.setType("all");
+          }}
+        >
+          {t("page.resetFilters")}
+        </Button>
+      }
+    />
+  );
+}
+
 function FeedbackInboxBody({ inbox }: { readonly inbox: Inbox }) {
   const t = useTranslations("headFeedback");
   const tc = useTranslations("common");
@@ -154,21 +178,13 @@ function FeedbackInboxBody({ inbox }: { readonly inbox: Inbox }) {
         </div>
       )}
       {inbox.view === "error" && (
-        <div
-          role="alert"
-          className="rounded-xl border border-red-200 bg-red-50 p-6 text-sm text-red-800"
-        >
-          {t("page.unavailable")}
-          <button className="ml-2 underline" onClick={() => void inbox.refresh()} type="button">
-            {tc("actions.retry")}
-          </button>
-        </div>
+        <ErrorState
+          title={t("page.unavailable")}
+          retryLabel={tc("actions.retry")}
+          onRetry={() => void inbox.refresh()}
+        />
       )}
-      {inbox.view === "empty" && (
-        <div className="rounded-xl border border-dashed border-[var(--color-border)] p-12 text-center text-sm text-[var(--color-muted-foreground)]">
-          {t("page.empty")}
-        </div>
-      )}
+      {inbox.view === "empty" && <FeedbackEmpty inbox={inbox} />}
       {inbox.view === "ready" && (
         <div className="grid gap-3" aria-live="polite">
           {inbox.items.map((feedback) => (
@@ -214,7 +230,7 @@ export function ProductFeedbackPage(): JSX.Element {
             {t("page.title")}
           </h1>
           <p className="mt-1 max-w-[65ch] text-sm text-[var(--color-muted-foreground)]">
-            {t("page.subtitle", { scope: scopeLabel })}
+            {t("page.subtitleWithTool", { scope: scopeLabel })}
           </p>
         </div>
       </div>

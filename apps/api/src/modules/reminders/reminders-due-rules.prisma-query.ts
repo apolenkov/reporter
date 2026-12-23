@@ -56,6 +56,7 @@ const escalationRoutingInclude = {
         select: {
           author: {
             select: {
+              id: true,
               name: true,
               reportingGroup: {
                 select: {

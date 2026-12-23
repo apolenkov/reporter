@@ -68,10 +68,9 @@ describe("SettingsTab responsive navigation", () => {
       "Timezone",
       "Notifications",
     ]);
-    expect(screen.getByRole("combobox", { name: "Settings section" })).toHaveClass(
-      "md:hidden",
-      "focus-visible:ring-[var(--color-ring)]",
-    );
+    const selector = screen.getByRole("combobox", { name: "Settings section" });
+    expect(selector).toHaveAttribute("data-slot", "select");
+    expect(selector).toHaveClass("md:hidden", "min-h-(--touch-target-min)");
     expect(screen.getByRole("tablist")).toHaveClass("min-w-max");
     expect(screen.getByRole("tablist").parentElement).toHaveClass("overflow-x-auto", "md:block");
   });

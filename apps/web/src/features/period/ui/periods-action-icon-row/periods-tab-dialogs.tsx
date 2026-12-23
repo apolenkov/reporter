@@ -8,7 +8,7 @@ import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { mutationFailure } from "../../../../shared/lib/errors/mutation-error-message";
 import {
   formatPeriodRangeWithYear,
-  formatWeekLabel,
+  formatStoredWeekLabel,
   joinPeriodLabel,
 } from "../../../../shared/lib/format/format-date";
 import { ConfirmationDialog } from "../../../../shared/ui/dialogs/confirmation-dialog";
@@ -29,7 +29,7 @@ interface AllPeriodDialogsProps extends PeriodsTabDialogsProps {
 
 function periodNames(row: PeriodListItem, locale: AppLocale) {
   return {
-    label: row.weekLabel ?? formatWeekLabel(row.periodStart, locale),
+    label: formatStoredWeekLabel(row.periodStart, row.weekLabel, locale),
     range: formatPeriodRangeWithYear(row.periodStart, row.periodEnd, locale),
   };
 }

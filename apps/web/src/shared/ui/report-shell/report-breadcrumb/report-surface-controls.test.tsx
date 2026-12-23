@@ -47,13 +47,9 @@ vi.mock("../../../../features/pdf-export/server", () => ({
   getPrintRouteContext: () => getPrintRouteContext(),
   getPdfExportRender: (jobId: string, reportId: string) => getPdfExportRender(jobId, reportId),
 }));
-
-vi.mock(
-  "../../../../features/report-pages/ui/lead/shell/lead-section-preview-auth/lead-section-preview-auth",
-  () => ({
-    LeadSectionPreviewAuth: () => <div data-testid="lead-section-preview-auth-stub" />,
-  }),
-);
+vi.mock("../../../../shared/server/organization/get-org-public", () => ({
+  getOrgPublic: () => Promise.resolve({ shortName: "ORG", fullName: "Organization" }),
+}));
 
 vi.mock(
   "../../../../features/report-pages/ui/weekly/weekly-report-page/weekly-report-page",
@@ -62,7 +58,7 @@ vi.mock(
     // the surface audit.
     WeeklyReportPage: ({ contextControls }: { contextControls?: ReactNode }) => (
       <div data-testid="weekly-report-page-stub">
-        <h1>Status Report</h1>
+        <h1>Summary report</h1>
         <div data-testid="weekly-report-context-controls">{contextControls}</div>
       </div>
     ),
@@ -110,7 +106,7 @@ vi.mock("@tanstack/react-query", async () => {
         };
       }
       return {
-        data: { status: "open" },
+        data: { status: "open", entries: [] },
         isLoading: false,
         isError: false,
         error: null,
@@ -221,13 +217,13 @@ const TEST_REPORT_ID = "test-report-001";
 // WeeklyReportPage owns the title, while the wrapper routes actions through
 // the context-controls slot; this keeps a single heading on screen.
 describe("PublishedReportPage — single title + header actions", () => {
-  it("renders exactly one Status Report title and no wrapper-level Report-ID", async () => {
+  it("renders exactly one Summary report title and no wrapper-level Report-ID", async () => {
     const ui = (await PublishedReportPage({
       params: paramsOf(TEST_REPORT_ID),
       searchParams: searchParamsOf(),
     })) as ReactElement;
     render(ui);
-    expect(screen.getAllByRole("heading", { name: "Status Report" })).toHaveLength(1);
+    expect(screen.getAllByRole("heading", { name: "Summary report" })).toHaveLength(1);
     expect(screen.queryByText(/report id:/i)).not.toBeInTheDocument();
   });
 
@@ -292,7 +288,7 @@ describe("PrintReportPage — PDF-worker-vs-human server gate", () => {
     })) as ReactElement;
     render(ui);
     // The template renders the report header.
-    expect(screen.getByText(/software development — status report/i)).toBeInTheDocument();
+    expect(screen.getByText(/software development — summary report/i)).toBeInTheDocument();
     expect(permanentRedirect).not.toHaveBeenCalled();
     expect(redirect).not.toHaveBeenCalled();
   });

@@ -24,12 +24,9 @@ describe("RankMark", () => {
   it("keeps the priority number readable on the gold marker", () => {
     render(<RankMark rank={1} />);
 
-    const marker = screen.getByTitle("Priority 1");
+    const marker = screen.getByText("Priority 1");
     expect(marker).toHaveTextContent("1");
-    expect(marker).toHaveStyle({
-      background: "var(--color-brand-gold)",
-      color: "var(--color-foreground)",
-    });
+    expect(marker).toHaveClass("bg-[var(--color-brand-gold)]", "text-[var(--color-foreground)]");
   });
 });
 

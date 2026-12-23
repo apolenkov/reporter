@@ -31,8 +31,9 @@ RUN --mount=type=cache,id=weeklyreport-pnpm-store-v11,target=/pnpm/store,sharing
 COPY --from=pruner /app/out/full/ .
 COPY tsconfig.base.json ./tsconfig.base.json
 # The web tsconfig now typechecks its own config files, so vitest.config.ts
-# resolves this root base config during the Next build.
+# resolves this root base config and its run reporter during the Next build.
 COPY vitest.base.config.ts ./vitest.base.config.ts
+COPY scripts/gates/test-run/reporter.ts ./scripts/gates/test-run/reporter.ts
 
 # Stage 4: Build for production
 FROM installer AS builder

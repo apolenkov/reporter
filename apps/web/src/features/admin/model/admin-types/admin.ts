@@ -1,6 +1,7 @@
 // Maps admin wire models to tab-owned presentation models. Snapshot products
 // get an empty stage grid because assignments load separately.
 
+import type { QueryClient } from "@tanstack/react-query";
 import type {
   AdminProject,
   AdminSnapshot,
@@ -12,6 +13,7 @@ import { STAGE_NAMES } from "@weeklyreport/shared";
 
 import type { AppLocale } from "../../../../i18n/config";
 import { createTranslatorFor } from "../../../../i18n/translate";
+import type { TRPCProxy } from "../../../../shared/lib/trpc/trpc";
 import { mapReminder } from "../admin-reminder-mapper";
 import type {
   AdminGroupView,
@@ -52,6 +54,7 @@ function mapUser(api: AdminUser, noOwningGroup: string): AdminUserView {
     groupId: api.reportingGroupId ?? null,
     department: api.reportingGroupName ?? noOwningGroup,
     isActive: api.isActive,
+    updatedAt: api.updatedAt?.toISOString() ?? null,
   };
 }
 
@@ -62,6 +65,7 @@ function mapGroup(api: ReportingGroup): AdminGroupView {
     description: api.description ?? null,
     archived: api.archived,
     headUserId: api.headUserId ?? null,
+    updatedAt: api.updatedAt?.toISOString() ?? null,
   };
 }
 
@@ -74,6 +78,7 @@ function mapProject(api: AdminProject): AdminProductView {
     // Stage assignments load separately via admin.listStageAssignments;
     // surface an empty 7-stage grid here.
     stages: emptyStageGrid(),
+    updatedAt: api.updatedAt?.toISOString() ?? null,
   };
 }
 
@@ -123,4 +128,17 @@ export function mapAdminSnapshot(
     policies: api.policies.map(mapReminderPolicy),
     executions: api.reminderExecutions.map(mapReminderExecution),
   };
+}
+
+/** Reads the latest admin snapshot from the server and maps it for the tabs. */
+export async function fetchAdminSnapshot(
+  queryClient: QueryClient,
+  trpc: TRPCProxy,
+  locale: AppLocale = "en",
+): Promise<MappedAdminSnapshot> {
+  const snapshot = await queryClient.query({
+    ...trpc.admin.snapshot.queryOptions(),
+    staleTime: 0,
+  });
+  return mapAdminSnapshot(snapshot, locale);
 }

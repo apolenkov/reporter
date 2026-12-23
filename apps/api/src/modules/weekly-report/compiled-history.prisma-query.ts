@@ -68,8 +68,9 @@ export async function queryCompiledHistory(
   archiveCount: number;
   completedStreak: number;
   truncated: boolean;
+  organizationTimeZone: string;
 }> {
-  const [reportCandidates, archiveCount, streakPeriods] = await Promise.all([
+  const [reportCandidates, archiveCount, streakPeriods, settings] = await Promise.all([
     prisma.report.findMany({
       where: historyListWhere(session, includeArchive),
       orderBy: [{ periodStart: "desc" }, { publishedAt: "desc" }, { id: "desc" }],
@@ -91,6 +92,10 @@ export async function queryCompiledHistory(
       take: COMPILED_HISTORY_LIMIT,
       select: { periodStart: true, periodEnd: true, periodStatus: true },
     }),
+    prisma.appSettings.findUniqueOrThrow({
+      where: { id: "singleton" },
+      select: { defaultTimezone: true },
+    }),
   ]);
 
   const reports = reportCandidates
@@ -108,5 +113,6 @@ export async function queryCompiledHistory(
       })),
     ),
     truncated: reportCandidates.length > COMPILED_HISTORY_LIMIT,
+    organizationTimeZone: settings.defaultTimezone,
   };
 }

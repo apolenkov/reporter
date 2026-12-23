@@ -3,13 +3,14 @@
 import "@testing-library/jest-dom/vitest";
 
 import { useQuery } from "@tanstack/react-query";
-import { render, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { makeQueryState } from "../../../../test-utils/query-state";
 import type { AdminTab } from "../../model/admin-tab-dependencies";
 import { AdminPanel } from "./admin-panel";
+import { AdminPanelContent } from "./admin-panel-content";
 
 vi.mock("@tanstack/react-query", () => ({ useQuery: vi.fn() }));
 vi.mock("sonner", () => ({ toast: { error: vi.fn() } }));
@@ -26,13 +27,16 @@ vi.mock("../../../../shared/lib/trpc/trpc-context", () => ({
   }),
 }));
 vi.mock("./admin-panel-content", () => ({
-  AdminPanelContent: () => null,
+  AdminPanelContent: vi.fn(() => null),
 }));
 
 interface QueryOptions {
   readonly enabled?: boolean;
   readonly queryKey: readonly string[];
 }
+
+const isSnapshot = (options: unknown): boolean =>
+  (options as QueryOptions).queryKey[0] === "admin.snapshot";
 
 function queryEnabled(key: string): boolean | undefined {
   const call = vi
@@ -81,19 +85,38 @@ describe("AdminPanel query gating", () => {
     await waitFor(() => expect(toast.error).not.toHaveBeenCalled());
   });
 
-  it("reports enabled parent query errors", async () => {
-    vi.mocked(useQuery).mockImplementation((options) => {
-      const key = (options as QueryOptions).queryKey[0];
-      return makeQueryState({
+  it("leaves a failed first load to the tab, without a second message", async () => {
+    vi.mocked(useQuery).mockImplementation((options) =>
+      makeQueryState({
         data: undefined,
-        error: key === "admin.snapshot" ? new Error("snapshot unavailable") : null,
-      });
-    });
+        error: isSnapshot(options) ? new Error("snapshot unavailable") : null,
+      }),
+    );
 
     render(<AdminPanel activeTab={"users" satisfies AdminTab} />);
 
-    await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith("Failed to load admin data: snapshot unavailable"),
+    await waitFor(() => expect(vi.mocked(AdminPanelContent)).toHaveBeenCalled());
+    expect(vi.mocked(AdminPanelContent).mock.lastCall?.[0]).toMatchObject({ snapshotError: true });
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it("keeps the loaded data when a refresh fails and offers a retry", () => {
+    const refetch = vi.fn(() => Promise.resolve());
+    const settings = { defaultTimezone: "Europe/Moscow" };
+    vi.mocked(useQuery).mockImplementation((options) =>
+      isSnapshot(options)
+        ? makeQueryState({ data: undefined })
+        : makeQueryState({ data: settings, error: new Error("offline"), refetch }),
     );
+
+    render(<AdminPanel activeTab={"settings" satisfies AdminTab} />);
+
+    expect(vi.mocked(AdminPanelContent).mock.lastCall?.[0]).toMatchObject({
+      settings,
+      settingsError: false,
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(refetch).toHaveBeenCalledTimes(1);
   });
 });

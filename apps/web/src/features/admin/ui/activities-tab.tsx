@@ -1,12 +1,18 @@
 "use client";
 
 import type { ProjectActivity } from "@weeklyreport/shared";
-import { type JSX, useMemo } from "react";
+import { type JSX, type RefObject, useMemo } from "react";
 
 import { useTranslations } from "../../../i18n/provider";
 import { ConfirmDeleteDialog } from "../../../shared/ui/dialogs/confirm-delete-dialog";
+import { StaleDataNotice } from "../../../shared/ui/feedback/stale-data/stale-data-notice";
 import { PlusIcon } from "../../../shared/ui/icons/action-icons";
-import { TabHeader, TabSearch } from "../../../shared/ui/tabs/tab-header";
+import {
+  TabCountParts,
+  TabHeader,
+  TabPrimaryButton,
+  TabSearch,
+} from "../../../shared/ui/tabs/tab-header";
 import type { ActivityFormData } from "../model/activity-form";
 import type {
   AdminGroupView,
@@ -59,13 +65,15 @@ export function ActivitiesTab({ groups, users, products }: ActivitiesTabProps): 
     state.form.groupId,
   );
 
-  if (state.isError) {
+  // A failed reload must not take the open form away with the typed text.
+  if (state.isError && !state.showDialog) {
     return <AdminQueryIssue description={t("shell.loadActivitiesError")} onRetry={state.retry} />;
   }
 
   return (
     <>
       <div className="space-y-4">
+        {state.stale ? <StaleDataNotice {...state.stale} onRetry={state.retry} /> : null}
         <ActivitiesTabHeader
           activeCount={state.activeActivities.length}
           archivedCount={state.archivedActivities.length}
@@ -86,7 +94,7 @@ export function ActivitiesTab({ groups, users, products }: ActivitiesTabProps): 
             expandedId={state.expandedId}
             onToggleExpand={state.toggleExpand}
             onEdit={state.openEdit}
-            onArchive={state.setPendingArchive}
+            onArchive={state.openArchive}
             onRestore={state.handleRestore}
             isArchiving={state.isArchiving}
           />
@@ -105,12 +113,17 @@ interface ActivitiesTabDialogsProps {
   readonly setForm: (form: ActivityFormData) => void;
   readonly groups: readonly AdminGroupView[];
   readonly products: readonly AdminProductView[];
+  readonly reloadKey: number;
+  readonly recordChanged: boolean;
+  readonly showLatest: () => Promise<void>;
   readonly canSave: boolean;
   readonly isSaving: boolean;
+  readonly saveFailure: string | undefined;
   readonly handleSave: () => void;
   readonly closeDialog: () => void;
   readonly pendingArchive: ProjectActivity | null;
-  readonly setPendingArchive: (activity: ProjectActivity | null) => void;
+  readonly archiveTriggerRef: RefObject<HTMLElement | null>;
+  readonly closeArchive: () => void;
   readonly confirmArchive: () => void;
 }
 
@@ -121,12 +134,17 @@ function ActivitiesTabDialogs({
   setForm,
   groups,
   products,
+  reloadKey,
+  recordChanged,
+  showLatest,
   canSave,
   isSaving,
+  saveFailure,
   handleSave,
   closeDialog,
   pendingArchive,
-  setPendingArchive,
+  archiveTriggerRef,
+  closeArchive,
   confirmArchive,
 }: ActivitiesTabDialogsProps) {
   const t = useTranslations("adminCore");
@@ -134,6 +152,7 @@ function ActivitiesTabDialogs({
     <>
       {showDialog && (
         <ActivityEditDialog
+          key={reloadKey}
           editingActivity={editingActivity}
           form={form}
           onFormChange={setForm}
@@ -141,6 +160,10 @@ function ActivitiesTabDialogs({
           products={products}
           canSave={canSave}
           isSaving={isSaving}
+          failure={saveFailure}
+          recordChanged={recordChanged}
+          onShowLatest={showLatest}
+          onCancelConflict={closeDialog}
           onSave={handleSave}
           onClose={closeDialog}
         />
@@ -153,9 +176,11 @@ function ActivitiesTabDialogs({
         subtitle={t("activities.archiveSubtitle")}
         consequence={t("activities.archiveConsequence")}
         confirmLabel={t("activities.archive")}
+        tone="primary"
         reversible
+        triggerRef={archiveTriggerRef}
         onConfirm={confirmArchive}
-        onCancel={() => setPendingArchive(null)}
+        onCancel={closeArchive}
       />
     </>
   );
@@ -181,7 +206,14 @@ function ActivitiesTabHeader({
     <TabHeader
       title={t("activities.title")}
       description={t("activities.description")}
-      count={t("activities.count", { activeCount, archivedCount })}
+      count={
+        <TabCountParts
+          parts={[
+            t("activities.countActive", { activeCount }),
+            t("activities.countArchived", { archivedCount }),
+          ]}
+        />
+      }
       search={
         <TabSearch
           value={localSearch}
@@ -192,15 +224,12 @@ function ActivitiesTabHeader({
         />
       }
       actions={
-        <button
-          type="button"
+        <TabPrimaryButton
+          label={t("activities.add")}
+          ariaLabel={t("activities.addAria")}
+          icon={<PlusIcon />}
           onClick={onAdd}
-          className="btn-press inline-flex min-h-[var(--touch-target-min)] items-center gap-2 rounded-[var(--radius-pill)] bg-[var(--color-brand-accent)] px-5 py-2 text-sm font-semibold text-[var(--color-primary-foreground)] transition-colors hover:bg-[var(--color-primary)]"
-          aria-label={t("activities.addAria")}
-        >
-          <PlusIcon />
-          {t("activities.add")}
-        </button>
+        />
       }
     />
   );

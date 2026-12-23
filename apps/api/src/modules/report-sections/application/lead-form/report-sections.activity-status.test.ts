@@ -82,7 +82,7 @@ function createRepository(sections: readonly ReportSectionReadModel[]): ReportSe
       return Promise.resolve(structuredClone(saved));
     },
     getMyHistoryPage() {
-      return Promise.resolve({ items: [], nextCursor: null });
+      return Promise.resolve({ items: [], nextCursor: null, organizationTimeZone: "UTC" });
     },
   };
 }

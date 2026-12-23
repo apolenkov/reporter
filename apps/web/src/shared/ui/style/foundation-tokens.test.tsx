@@ -23,6 +23,7 @@ import { describe, expect, it } from "vitest";
 import {
   APP_CSS,
   compileApp,
+  lightValue,
   sources,
   token,
   tokens,
@@ -34,7 +35,7 @@ type Rgb = readonly [number, number, number];
 
 // Translucent tokens are composited over the surface they are painted on.
 function paint(name: string, surface: Rgb): Rgb {
-  const value = token(name);
+  const value = lightValue(token(name));
   const hex = /^#([\da-f]{3}|[\da-f]{6})$/iu.exec(value)?.[1];
   if (hex) {
     const full = hex.length === 3 ? hex.replaceAll(/./gu, "$&$&") : hex;
@@ -90,7 +91,7 @@ describe("control contrast tokens", () => {
 
   it("draws an error field's focus halo and the tooltip in opaque colors", () => {
     expect(token("--shadow-focus-destructive")).toBe("0 0 0 3px var(--color-destructive)");
-    expect(token("--color-tooltip")).toMatch(/^#[\da-f]{6}$/u);
+    expect(lightValue(token("--color-tooltip"))).toMatch(/^#[\da-f]{6}$/u);
   });
 });
 
@@ -233,6 +234,38 @@ describe("layer entrance", () => {
     const css = await compileApp([...(layer?.classList ?? [])]);
     expect(css).toContain(`animation: var(--${animation});`);
     expect(css).toContain(`@keyframes ${animation.replace("animate-", "")}`);
+  });
+
+  it("hyphenates only long words and leaves no part under four letters", () => {
+    const limits: string[] = [];
+    const root = postcss.parse(readFileSync(path.join(UI_SRC, "styles/utilities.css"), "utf8"));
+    root.walkDecls("hyphenate-limit-chars", ({ parent, value }) => {
+      if (parent?.type === "rule" && "selector" in parent && parent.selector === "body") {
+        limits.push(value);
+      }
+    });
+    expect(limits).toEqual(["8 4 4"]);
+
+    // A component may repeat the limit under a heading, but never loosen it.
+    const overrides = [WEB_SRC, UI_SRC]
+      .flatMap((directory) => sources(directory))
+      .filter((file) => file.endsWith(".tsx"))
+      .flatMap(
+        (file) => readFileSync(file, "utf8").match(/\[hyphenate-limit-chars:[^\]]+\]/gu) ?? [],
+      );
+    expect(overrides).not.toHaveLength(0);
+    expect([...new Set(overrides)]).toEqual(["[hyphenate-limit-chars:8_4_4]"]);
+  });
+
+  it("covers the rounded corners of the sticky toolbar only where it sticks", () => {
+    const media: unknown[] = [];
+    postcss.parse(readFileSync(APP_CSS, "utf8")).walkRules((rule) => {
+      if (rule.selector !== '[data-sticky-toolbar="true"]::before') return;
+      media.push(
+        rule.parent?.type === "atrule" && "params" in rule.parent ? rule.parent.params : "",
+      );
+    });
+    expect(media).toEqual(["(width >= 48rem)"]);
   });
 
   it("turns every entrance off when reduced motion is requested", () => {

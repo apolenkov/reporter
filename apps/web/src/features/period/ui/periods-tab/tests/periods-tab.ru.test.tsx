@@ -3,7 +3,8 @@
 import "@testing-library/jest-dom/vitest";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import type { AppSettings } from "@weeklyreport/shared";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -16,6 +17,19 @@ import { PeriodsSubTab } from "../../settings-periods-fields-base/settings-perio
 import { PeriodsTab } from "../periods-tab";
 import { openRow, publishedFresh } from "../periods-tab.test-harness";
 import { HistoryPanel } from "../report-history-panel";
+
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/",
+  useRouter: () => ({
+    back: () => undefined,
+    forward: () => undefined,
+    refresh: () => undefined,
+    replace: () => undefined,
+    push: () => undefined,
+    prefetch: () => undefined,
+  }),
+  useSearchParams: () => new URLSearchParams(),
+}));
 
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
@@ -92,6 +106,19 @@ describe("Period admin screens — Russian locale", () => {
     expect(screen.getByRole("heading", { name: "Активные" })).toBeInTheDocument();
     expect(screen.getByTestId("state-badge-open")).toHaveTextContent("открыт");
     expect(screen.getByTestId("state-badge-published")).toHaveTextContent("опубликован");
+  });
+
+  it("uses a distinct Russian verb in the archive confirmation", async () => {
+    const user = userEvent.setup();
+    renderWithLocale("ru", <PeriodsTab timeZone="Europe/Moscow" />);
+
+    await screen.findByTestId(`periods-active-row-${publishedFresh.id}`);
+    await user.click(screen.getByTestId(`action-menu-trigger-${publishedFresh.id}`));
+    await user.click(await screen.findByTestId(`action-archive-${publishedFresh.id}`));
+
+    const dialog = await screen.findByRole("alertdialog");
+    expect(within(dialog).getByRole("button", { name: "Архивировать" })).toBeInTheDocument();
+    expect(within(dialog).queryByRole("button", { name: "В архив" })).not.toBeInTheDocument();
   });
 
   it("renders HistoryPanel empty state and PeriodsSubTab in Russian", () => {

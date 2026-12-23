@@ -1,6 +1,7 @@
 "use client";
 
 import type { AiProviderProfile, AiProviderReasoningMode } from "@weeklyreport/shared";
+import { Input, Select } from "@weeklyreport/ui/components/ui/forms/controls";
 import type { RefObject } from "react";
 import type { JSX } from "react";
 
@@ -9,7 +10,6 @@ import {
   CredentialField,
   EndpointField,
   Field,
-  FIELD_CLASS,
   ProfileField,
   SectionHeading,
 } from "./ai-provider-configuration-fields.controls";
@@ -36,10 +36,9 @@ function GenerationModelFields({
   return (
     <div className="grid gap-3 sm:grid-cols-2">
       <Field label={t("fields.plannerModel")}>
-        <input
+        <Input
           name="generation.plannerModel"
           aria-label={t("fields.plannerModel")}
-          className={FIELD_CLASS}
           value={form.plannerModel}
           onChange={(event) => update("plannerModel", event.target.value)}
           disabled={busy}
@@ -47,10 +46,9 @@ function GenerationModelFields({
         />
       </Field>
       <Field label={t("fields.answerModel")}>
-        <input
+        <Input
           name="generation.answerModel"
           aria-label={t("fields.answerModel")}
-          className={FIELD_CLASS}
           value={form.answerModel}
           onChange={(event) => update("answerModel", event.target.value)}
           disabled={busy}
@@ -81,10 +79,9 @@ function GenerationReasoningFields({
   return (
     <>
       <Field label={t("fields.reasoning")} hint={t("fields.reasoningHint")}>
-        <select
+        <Select
           name="generation.reasoningMode"
           aria-label={t("fields.reasoningAria")}
-          className={FIELD_CLASS}
           value={form.reasoningMode}
           onChange={(event) =>
             update("reasoningMode", event.target.value as AiProviderReasoningMode)
@@ -94,15 +91,14 @@ function GenerationReasoningFields({
           <option value="provider_default">{t("fields.reasoningDefault")}</option>
           <option value="off">{t("fields.reasoningOff")}</option>
           <option value="custom">{t("fields.reasoningCustom")}</option>
-        </select>
+        </Select>
       </Field>
       {form.reasoningMode === "custom" && (
         <Field label={t("fields.customReasoning")}>
-          <input
+          <Input
             ref={reasoningRef}
             name="generation.reasoningCustomValue"
             aria-label={t("fields.customReasoning")}
-            className={FIELD_CLASS}
             value={form.reasoningCustomValue}
             onChange={(event) => update("reasoningCustomValue", event.target.value)}
             disabled={busy}
@@ -143,7 +139,6 @@ export function GenerationFields({
       data-testid="ai-provider-generation-section"
     >
       <SectionHeading
-        eyebrow="01"
         title={t("fields.generationTitle")}
         description={t("fields.generationDescription")}
       />
@@ -254,7 +249,6 @@ export function EmbeddingFields({
       data-testid="ai-provider-embeddings-section"
     >
       <SectionHeading
-        eyebrow="02"
         title={t("fields.embeddingsTitle")}
         description={t("fields.embeddingsDescription")}
       />
@@ -266,9 +260,8 @@ export function EmbeddingFields({
             }
           : {})}
       >
-        <select
+        <Select
           aria-label={t("fields.embeddingModeAria")}
-          className={FIELD_CLASS}
           value={form.mode}
           onChange={(event) =>
             update("mode", event.target.value as AiProviderFormState["embeddings"]["mode"])
@@ -279,13 +272,12 @@ export function EmbeddingFields({
             <option value="reuse_generation">{t("fields.reuseGeneration")}</option>
           )}
           <option value="separate">{t("fields.separateConnection")}</option>
-        </select>
+        </Select>
       </Field>
       <Field label={t("fields.embeddingModel")}>
-        <input
+        <Input
           name="embeddings.model"
           aria-label={t("fields.embeddingModel")}
-          className={FIELD_CLASS}
           value={form.model}
           onChange={(event) => update("model", event.target.value)}
           disabled={busy}

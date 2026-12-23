@@ -18,7 +18,7 @@ vi.mock("../../../features/admin", async () => {
   };
 });
 vi.mock("../../../features/review/ui/reopen-tab-label", () => ({
-  ReopenTabLabel: () => <span>Запросы на возврат</span>,
+  ReopenTabLabel: () => <span>{"Запросы на\u00A0возврат"}</span>,
 }));
 
 import AdminPage from "./page";

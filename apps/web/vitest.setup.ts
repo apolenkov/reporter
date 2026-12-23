@@ -26,6 +26,7 @@ if (globalForStubs.Element) {
   const elementProto = globalForStubs.Element.prototype;
   elementProto.hasPointerCapture = () => false;
   elementProto.releasePointerCapture = noop;
+  elementProto.setPointerCapture = noop;
   elementProto.scrollIntoView = noop;
 }
 

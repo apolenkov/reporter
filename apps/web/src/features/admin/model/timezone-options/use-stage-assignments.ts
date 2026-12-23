@@ -8,7 +8,8 @@ import { useMemo } from "react";
 import { toast } from "sonner";
 
 import type { StageRow } from "../../../../../../api/src/modules/admin/admin-reopen-request-lifecycle/admin-shared-types";
-import { useTranslations } from "../../../../i18n/provider";
+import { useAppLocale, useTranslations } from "../../../../i18n/provider";
+import { formatClientErrorMessage } from "../../../../shared/lib/errors/client-error-reporting";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
 import type { AdminUserView } from "../admin-types/admin-types";
 
@@ -41,6 +42,7 @@ export function useStageAssignmentMutations(): {
   >;
 } {
   const t = useTranslations("adminCore");
+  const locale = useAppLocale();
   const trpc = useTRPC();
   const qc = useQueryClient();
 
@@ -58,7 +60,7 @@ export function useStageAssignmentMutations(): {
         toast.success(t("products.stages.toastSaved"));
       },
       onError: (err) => {
-        toast.error(err.message);
+        toast.error(formatClientErrorMessage(t("mutationErrors.saveStageAssignment"), err, locale));
       },
     }),
   );
@@ -70,7 +72,9 @@ export function useStageAssignmentMutations(): {
         toast.success(t("products.stages.toastRemoved"));
       },
       onError: (err) => {
-        toast.error(err.message);
+        toast.error(
+          formatClientErrorMessage(t("mutationErrors.deleteStageAssignment"), err, locale),
+        );
       },
     }),
   );

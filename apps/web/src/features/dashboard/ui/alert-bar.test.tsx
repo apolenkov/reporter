@@ -153,14 +153,18 @@ describe("AlertBar — role gating", () => {
     expect(screen.queryByRole("link", { name: /configure reminders/i })).not.toBeInTheDocument();
   });
 
-  it("uses the policy-aware tooltip on the disabled Send Reminder button", () => {
+  it("uses the policy-aware tooltip on the disabled Send Reminder button", async () => {
     mockRole("head");
 
     render(<AlertBar {...baseProps} />);
 
     const button = screen.getByRole("button", { name: /send reminder/i });
-    expect(button).toBeDisabled();
-    expect(button).toHaveAttribute("title", "Active deadline reminder required.");
+    expect(button).toHaveAttribute("aria-disabled", "true");
+    expect(button).not.toHaveAttribute("title");
+    button.focus();
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(
+      "Active deadline reminder required.",
+    );
   });
 
   it.each([
@@ -174,8 +178,7 @@ describe("AlertBar — role gating", () => {
         reason: "no-active-rule",
       },
       toastKind: "info",
-      message:
-        "Reminder rule is not configured for this period. Configure it in Admin → Reminders.",
+      message: "There is no reminder rule for this period. Set it up in Admin → Reminders.",
     },
     {
       name: "reports an empty pending queue",
@@ -372,15 +375,20 @@ describe("AlertBar — no reopen surface", () => {
   });
 });
 
-it.each(["Failed to fetch", "Load failed", '[{"code":"invalid_type"}]'])(
-  "explains reminder dispatch failure %s using the action copy",
-  (message) => {
-    mockRole("head");
-    useMutationMock.mockImplementation((options: { onError: (error: Error) => void }) => ({
-      mutate: () => options.onError(new Error(message)),
-      isPending: false,
-    }));
-    sendReminder();
-    expect(toast.error).toHaveBeenCalledExactlyOnceWith("Failed to send reminder");
-  },
-);
+const UNREACHABLE = "The server is temporarily unavailable. Try again in a minute.";
+
+it.each([
+  ["Failed to fetch", `Failed to send reminder. ${UNREACHABLE}`],
+  ["Load failed", `Failed to send reminder. ${UNREACHABLE}`],
+  ['[{"code":"invalid_type"}]', "Failed to send reminder"],
+])("explains reminder dispatch failure %s using the action copy", (message, expected) => {
+  document.cookie = "NEXT_LOCALE=en";
+  mockRole("head");
+  useMutationMock.mockImplementation((options: { onError: (error: Error) => void }) => ({
+    mutate: () => options.onError(new Error(message)),
+    isPending: false,
+  }));
+  sendReminder();
+  expect(toast.error).toHaveBeenCalledExactlyOnceWith(expected);
+  document.cookie = "NEXT_LOCALE=; max-age=0";
+});

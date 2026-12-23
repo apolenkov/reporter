@@ -105,7 +105,7 @@ describe("PeriodNavigator (lead)", () => {
         </>,
       );
       const triggers = screen.getAllByRole("combobox", {
-        name: "Select reporting period",
+        name: /select reporting period/i,
       });
       expect(triggers).toHaveLength(2);
       const firstListboxId = triggers[0]?.getAttribute("aria-controls");

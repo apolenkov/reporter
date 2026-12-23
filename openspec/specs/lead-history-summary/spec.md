@@ -24,57 +24,9 @@ a period boundary keep a deterministic order.
 
 #### Scenario: Summary streak reads the same order as the list
 
-- **WHEN** the summary rail computes the "submitted N weeks in a row"
-  streak from the top of the list
-- **THEN** it counts down the same newest-period-first order the list
-  shows, so the streak reflects the most recent consecutive submissions
-
-### Requirement: History summary aggregates count only completed periods
-
-The lead history summary rail MUST compute its aggregate figures — the
-traffic-light totals, average items, and total risks — only from
-completed periods (a period submitted by the lead, or published, or
-archived). A draft period is provisional and MUST be excluded from these
-aggregates, as is a reopened period. The exclusion MUST be disclosed in
-neutral plain text beside the figures (e.g. "N week not included in
-aggregates") whenever at least one period is excluded.
-
-#### Scenario: A draft period does not inflate the aggregates
-
-- **WHEN** a lead has completed periods plus one draft period
-- **THEN** the traffic-light totals, average items, and total risks count
-  only the completed periods
-- **AND** a note discloses that the excluded week is not included
-
-### Requirement: Aggregate footer denominator matches what it counts
-
-The summary rail's traffic-light footer MUST state a period count that
-matches the periods actually aggregated. Because the aggregates count
-only completed periods, the footer's "across N periods" denominator MUST
-be the count of completed periods, NOT the full history total — so the
-numerator (the traffic-light sums) and the denominator describe the same
-set.
-
-#### Scenario: Footer denominator agrees with the counted lights
-
-- **WHEN** a lead has 3 periods of which 2 are completed and 1 is a draft
-- **THEN** the traffic-light footer reads "across 2 periods" (the
-  completed set), not "across 3 periods"
-- **AND** the separate draft note still discloses the excluded draft
-
-### Requirement: History traffic-light totals match the report's effective status
-
-Each personal history entry's traffic-light totals MUST count every owned
-product by the same effective status the report shows for it, including the
-floor from covering risks (a Blocked risk covering a product's stage makes
-that product red even when its stored status is green). Totals MUST NOT be
-counted from the raw stored product status rows.
-
-#### Scenario: A blocked risk turns the card red
-
-- **WHEN** a live section's product has a stored green status and a Blocked
-  risk covering one of its owned stages
-- **THEN** the history card counts that product as red, not green
+- **WHEN** the summary rail states the "submitted N weeks in a row" streak
+- **THEN** it counts down the same newest-period-first order the list uses, over
+  the whole history rather than the entries the archive switch leaves
 
 ### Requirement: The reports history page carries no tab state
 
@@ -295,15 +247,15 @@ remain responsible for a failed session read.
 ### Requirement: Non-lead summaries describe periods, not personal submissions
 
 For roles other than lead, the history summary rail MUST be titled as a
-portfolio summary, MUST label the completed-over-total ratio "Periods completed",
-and MUST phrase its streak as "Completed N weeks in a row". Lead copy
-("My History Summary", "Submissions", "Submitted N weeks in a row") is unchanged.
+portfolio summary, MUST NOT show a completed-over-total ratio, and MUST phrase its
+streak as "Completed N weeks in a row". Lead copy MUST keep "My History Summary"
+and "Submitted N weeks in a row" and state how many of the listed weeks were submitted.
 
 #### Scenario: Viewer opens History
 
 - **WHEN** a viewer opens `/reports`
 - **THEN** the rail is titled "Portfolio History Summary"
-- **AND** it shows "Periods completed" and never "Submissions"
+- **AND** it shows no submission count and no completion ratio
 
 #### Scenario: A single completed or incomplete recent entry is described
 

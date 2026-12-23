@@ -1,7 +1,7 @@
 import { act, renderHook } from "@testing-library/react";
 import type { ReportSectionReadModel } from "@weeklyreport/shared";
 import { toast } from "sonner";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 import type { LeadFormDraftSaveInput } from "../../lead-form/lead-form-write-port/lead-form-write-port";
 import { LeadFormWriteError } from "../../lead-form/lead-form-write-port/lead-form-write-port";
@@ -32,9 +32,17 @@ afterEach(() => {
 
 describe("useLeadFormAutosave — queueing, versioning & conflicts", () => {
   it.each([
-    ["a raw browser transport failure", new TypeError("Failed to fetch")],
-    ["an error without a message", new Error("")],
-  ])("shows one actionable toast for %s", async (_label, failure) => {
+    [
+      "a raw browser transport failure",
+      new TypeError("Failed to fetch"),
+      "The server is temporarily unavailable. Try again in a minute.",
+    ],
+    ["an error without a message", new Error(""), "Check your connection and use Save to retry."],
+  ])("shows one actionable toast for %s", async (_label, failure, advice) => {
+    document.cookie = "NEXT_LOCALE=en";
+    onTestFinished(() => {
+      document.cookie = "NEXT_LOCALE=; max-age=0";
+    });
     const { wrapper, writePort } = buildHarness({
       mutationFn: () => Promise.reject(failure),
     });
@@ -60,9 +68,7 @@ describe("useLeadFormAutosave — queueing, versioning & conflicts", () => {
       await vi.advanceTimersByTimeAsync(3000);
     });
 
-    expect(toast.error).toHaveBeenCalledExactlyOnceWith(
-      "Autosave failed. Check your connection and use Save to retry.",
-    );
+    expect(toast.error).toHaveBeenCalledExactlyOnceWith(`Autosave failed. ${advice}`);
   });
 
   it("routes a stale-version CONFLICT to onConflict and suppresses the generic toast", async () => {

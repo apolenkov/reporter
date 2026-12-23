@@ -27,7 +27,7 @@ describe("route title after a language change", () => {
 
   it.each([
     ["История · Отдел · Центр", "History · Отдел · Центр"],
-    ["Пользователи — Администрирование · Отдел", "Users — Admin · Отдел"],
+    ["Пользователи\u00A0— Администрирование · Отдел", "Users — Admin · Отдел"],
     ["Неделя 16 · Отдел", "Неделя 16 · Отдел"],
   ])("turns %s into %s", async (before, after) => {
     openPage(before);

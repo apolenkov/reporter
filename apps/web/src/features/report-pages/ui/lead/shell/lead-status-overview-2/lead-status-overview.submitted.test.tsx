@@ -3,20 +3,27 @@ import userEvent from "@testing-library/user-event";
 import { expect, it, vi } from "vitest";
 
 import { LeadForm } from "../lead-form-unfinished-save/lead-form";
-import { REPORT_ID, Wrapper } from "../tests/lead-status-overview.fixtures";
+import {
+  expectReadOnlyReasonWithoutVisibleDuplicate,
+  REPORT_ID,
+  Wrapper,
+} from "../tests/lead-status-overview.fixtures";
 vi.mock("next/navigation", () => ({
   usePathname: () => `/reporter/report/${REPORT_ID}`,
   useRouter: () => ({ replace: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
 }));
-it("keeps one read-only banner, the stage legend and discussion access in a submitted report", async () => {
+it("shows one lifecycle line without a visible read-only duplicate and keeps the legend and discussion in a submitted report", async () => {
   const user = userEvent.setup();
   render(
     <Wrapper submitted>
       <LeadForm reportId={REPORT_ID} mode="overview" />
     </Wrapper>,
   );
-  expect(await screen.findByText("This report is read-only.")).toBeVisible();
+  expect(await screen.findByTestId("lead-report-status-line")).toHaveTextContent(
+    "Submitted Sep 4 · read-only",
+  );
+  expectReadOnlyReasonWithoutVisibleDuplicate();
   expect(screen.queryByText("Click text to edit. Use status to answer a plan.")).toBeNull();
   expect(
     screen.queryByRole("button", {
@@ -25,13 +32,16 @@ it("keeps one read-only banner, the stage legend and discussion access in a subm
   ).toBeNull();
   expect(screen.queryByRole("textbox", { name: /Add what happened|Plan something/ })).toBeNull();
   const grid = screen.getByTestId("status-overview");
+  const legend = within(grid).getByRole("button", { name: "Stage legend" });
+  expect(legend).toHaveAttribute("aria-expanded", "false");
+  await user.click(legend);
   expect(within(grid).getByRole("group", { name: "Stage legend" })).toBeVisible();
   await user.click(
     within(grid).getByRole("button", {
-      name: "View text: Current work, This week",
+      name: "Current work: View text, This week",
     }),
   );
-  const panel = screen.getByRole("dialog", { name: "Record" });
+  const panel = screen.getByRole("dialog", { name: "Item" });
   expect(
     within(panel)
       .getAllByRole("button")

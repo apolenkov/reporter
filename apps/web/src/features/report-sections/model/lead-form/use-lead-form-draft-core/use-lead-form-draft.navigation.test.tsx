@@ -3,7 +3,7 @@
 import { act, renderHook } from "@testing-library/react";
 import type { ReportSectionReadModel } from "@weeklyreport/shared";
 import { toast } from "sonner";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { makeReportSectionFixture } from "../../../../../test-utils/report-section-fixtures";
 import { leadFormGenerationOf } from "../lead-form-generation";
@@ -253,9 +253,17 @@ describe("lead draft writes across navigation", () => {
   );
 
   it.each([
-    ["a raw transport failure", new TypeError("Failed to fetch")],
-    ["a non-error rejection", "boom"],
-  ])("announces a retry hint when submit hits %s", async (_label, failure) => {
+    [
+      "a raw transport failure",
+      new TypeError("Failed to fetch"),
+      "The server is temporarily unavailable. Try again in a minute.",
+    ],
+    ["a non-error rejection", "boom", "Check your connection and try again."],
+  ])("announces a retry hint when submit hits %s", async (_label, failure, advice) => {
+    document.cookie = "NEXT_LOCALE=en";
+    onTestFinished(() => {
+      document.cookie = "NEXT_LOCALE=; max-age=0";
+    });
     const harness = mountDraft();
     let submitted: Promise<unknown> | undefined;
     act(() => {
@@ -267,6 +275,6 @@ describe("lead draft writes across navigation", () => {
     });
 
     await expect(submitted).resolves.toBe("error");
-    expect(toast.error).toHaveBeenCalledWith("Submit failed. Check your connection and try again.");
+    expect(toast.error).toHaveBeenCalledWith(`Submit failed. ${advice}`);
   });
 });

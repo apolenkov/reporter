@@ -41,9 +41,9 @@ function LeadCarouselSkeleton() {
       data-testid="slide-skeleton-lead-carousel"
       className="flex items-center justify-center gap-3"
     >
-      <Skeleton className="h-10 w-10 rounded-[var(--radius-pill)]" />
+      <Skeleton className="size-11 rounded-[var(--radius-pill)]" />
       <Skeleton className="h-4 w-14" />
-      <Skeleton className="h-10 w-10 rounded-[var(--radius-pill)]" />
+      <Skeleton className="size-11 rounded-[var(--radius-pill)]" />
     </div>
   );
 }

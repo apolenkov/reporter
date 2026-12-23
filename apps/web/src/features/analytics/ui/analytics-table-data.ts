@@ -5,7 +5,7 @@ interface TableSeries {
   readonly name: string;
 }
 
-type TableData = Pick<AnalyticsPeriod, "periodStart" | "periodEnd"> &
+type TableData = Pick<AnalyticsPeriod, "periodStart" | "periodEnd" | "reportId"> &
   Readonly<Record<string, number | string>>;
 
 export function buildLeadSubmissionsTableData(rows: LeadVelocityOutput): {
@@ -27,6 +27,7 @@ export function buildLeadSubmissionsTableData(rows: LeadVelocityOutput): {
     return {
       periodStart: row.periodStart,
       periodEnd: row.periodEnd,
+      reportId: row.reportId,
       ...Object.fromEntries(leadIds.map((id) => [id, submissionsByLead.get(id) ?? 0])),
     };
   });

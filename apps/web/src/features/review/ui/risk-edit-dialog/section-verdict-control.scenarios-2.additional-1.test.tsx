@@ -69,6 +69,10 @@ describe("SectionVerdictControl — verdict buttons — 7", () => {
     expect(onMutated).not.toHaveBeenCalled();
 
     await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    const confirmation = await screen.findByRole("alertdialog", {
+      name: "Discard changes?",
+    });
+    await user.click(within(confirmation).getByRole("button", { name: "Discard" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Approve" }));
     await waitFor(() => {

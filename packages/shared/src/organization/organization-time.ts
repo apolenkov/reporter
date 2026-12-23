@@ -35,6 +35,15 @@ export function formatOrganizationMoment(
   return `${text} ${organizationZoneLabel(timeZone, moment, locale)}`;
 }
 
+/** A calendar day on the organization's clock: "Dec 25" / the matching local form. */
+export function formatOrganizationDate(moment: Date, timeZone: string, locale: AppLocale): string {
+  return new Intl.DateTimeFormat(INTL_LOCALES[locale], {
+    day: "numeric",
+    month: "short",
+    timeZone,
+  }).format(moment);
+}
+
 // The zone's wall clock at a moment, encoded as if it were UTC.
 function wallClockMs(moment: Date, timeZone: string): number {
   const parts = Object.fromEntries(

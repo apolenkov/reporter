@@ -1,3 +1,4 @@
+import { Button } from "@weeklyreport/ui/components/ui/button";
 import { type JSX, useState } from "react";
 
 import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
@@ -55,15 +56,26 @@ function DiscardButton({
 }: Readonly<{ busy: boolean; pending: boolean; onClick: () => void }>) {
   const t = useTranslations("adminOrg");
   return (
-    <button
+    <Button
       type="button"
-      className="btn-press min-h-[var(--touch-target-min)] rounded-[var(--radius-pill)] border border-[var(--color-destructive)] px-4 py-2 text-sm font-semibold text-[var(--color-destructive)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] hover:bg-[var(--color-status-blocked-bg)] disabled:opacity-50"
-      disabled={busy}
+      variant="destructive-outline"
+      disabled={busy && !pending}
+      busy={pending}
       onClick={onClick}
     >
       {pending ? t("prompts.discarding") : t("prompts.discard")}
-    </button>
+    </Button>
   );
+}
+
+function confirmPromptAction(
+  confirmation: Confirmation | null,
+  callbacks: Record<Confirmation, () => void>,
+  clear: () => void,
+): void {
+  if (confirmation === null) return;
+  callbacks[confirmation]();
+  clear();
 }
 
 export function PromptActions({
@@ -85,43 +97,41 @@ export function PromptActions({
   const t = useTranslations("adminOrg");
   const tCommon = useTranslations("common");
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
-  const confirmAction = () => {
-    if (confirmation === null) return;
-    const callbacks: Record<Confirmation, () => void> = {
-      activate: onActivate,
-      restore: onRestore,
-      discard: onDiscard,
-    };
-    callbacks[confirmation]();
-    setConfirmation(null);
-  };
+  const confirmAction = () =>
+    confirmPromptAction(
+      confirmation,
+      { activate: onActivate, restore: onRestore, discard: onDiscard },
+      () => setConfirmation(null),
+    );
   const copy = confirmation === null ? null : getConfirmationCopy(confirmation, t);
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <button
+      <Button
         type="button"
-        className="btn-press min-h-[var(--touch-target-min)] rounded-[var(--radius-pill)] bg-[var(--color-brand-accent)] px-4 py-2 text-sm font-semibold text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] hover:bg-[var(--color-primary)] disabled:opacity-50"
-        disabled={!canDraft || busy}
+        disabled={!canDraft || (busy && !draftPending)}
+        busy={draftPending}
         onClick={onDraft}
       >
         {draftPending ? t("prompts.saving") : t("prompts.saveDraft")}
-      </button>
-      <button
+      </Button>
+      <Button
         type="button"
-        className="btn-press min-h-[var(--touch-target-min)] rounded-[var(--radius-pill)] border border-[var(--color-border)] px-4 py-2 text-sm font-semibold text-[var(--color-foreground)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] hover:bg-[var(--color-surface-hover)] disabled:opacity-50"
-        disabled={!canActivate || busy}
+        variant="outline"
+        disabled={!canActivate || (busy && !activatePending)}
+        busy={activatePending}
         onClick={() => setConfirmation("activate")}
       >
         {activatePending ? t("prompts.activating") : t("prompts.activate")}
-      </button>
-      <button
+      </Button>
+      <Button
         type="button"
-        className="btn-press min-h-[var(--touch-target-min)] rounded-[var(--radius-pill)] border border-[var(--color-border)] px-4 py-2 text-sm font-semibold text-[var(--color-foreground)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] hover:bg-[var(--color-surface-hover)] disabled:opacity-50"
-        disabled={!canRestore || busy}
+        variant="outline"
+        disabled={!canRestore || (busy && !restorePending)}
+        busy={restorePending}
         onClick={() => setConfirmation("restore")}
       >
         {restorePending ? t("prompts.restoring") : t("prompts.restore")}
-      </button>
+      </Button>
       {canDiscard && (
         <DiscardButton
           busy={busy}

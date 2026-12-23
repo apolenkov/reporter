@@ -23,6 +23,14 @@ function renderDialog(props?: Partial<React.ComponentProps<typeof ConfirmDeleteD
   return render(<ConfirmDeleteDialog {...defaultProps} {...props} />);
 }
 
+describe("ConfirmDeleteDialog — long names", () => {
+  it("hyphenates a long word of the item instead of cutting it without a mark", () => {
+    renderDialog({ preview: "Документировала" });
+
+    expect(screen.getByText("Документировала")).toHaveClass("break-words", "hyphens-auto");
+  });
+});
+
 describe("ConfirmDeleteDialog — a11y regression", () => {
   it("calls onCancel when Escape is pressed", () => {
     const onCancel = vi.fn();
@@ -124,8 +132,7 @@ describe("ConfirmDeleteDialog — a11y regression", () => {
     const cancel = screen.getByRole("button", { name: /cancel/i });
     const confirm = screen.getByRole("button", { name: /delete/i });
     for (const button of [cancel, confirm]) {
-      expect(button.className).toContain("min-h-[var(--touch-target-min)]");
-      expect(button.className).toContain("md:min-h-[36px]");
+      expect(button).toHaveClass("min-h-9", "max-md:min-h-(--touch-target-min)");
     }
   });
 

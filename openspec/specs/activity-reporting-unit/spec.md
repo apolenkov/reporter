@@ -148,7 +148,7 @@ save/refetch round-trip.
 An activity's risks and blockers MUST NOT change any LINKED product's health. The
 `ProjectActivityProduct` link is label-only: an activity's risk/blocker floors
 ONLY the activity's own status and MUST NOT alter a linked product's traffic
-light, its `worstStatus`, or the product-level flagged-red escalation roll-up
+light, its `worstStatus`, or the product-level unbacked-mark signal
 (`buildEscalationsFromReadSections`). Product health continues to derive solely
 from product-parented records.
 
@@ -162,10 +162,10 @@ from product-parented records.
 
 #### Scenario: activity risks do not inflate the product-level escalation count
 
-- **GIVEN** a product with no red-flag record and a linked activity that owns a
+- **GIVEN** a product with no unbacked mark and a linked activity that owns a
   blocked-severity risk
 - **WHEN** `buildEscalationsFromReadSections` runs
-- **THEN** no product-level flagged-red escalation is emitted for that product on
+- **THEN** no product-level unbacked-mark signal is emitted for that product on
   account of the activity's blocker
 
 ### Requirement: The write path validates a record's activityId against the section's activities

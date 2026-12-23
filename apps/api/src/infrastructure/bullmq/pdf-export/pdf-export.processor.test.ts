@@ -11,9 +11,6 @@ import type {
 import { expectDefined } from "../../../test-utils/expect-defined.js";
 import { NOOP_PDF_EXPORT_TELEMETRY } from "../../../test-utils/pdf-export.js";
 
-// Mock factories use vi.fn() inline (no outer variable references) because
-// vi.mock is hoisted before variable declarations.
-
 vi.mock("@nestjs/common", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@nestjs/common")>()),
   Injectable: () => (target: unknown) => target,
@@ -63,6 +60,7 @@ vi.mock("../../../modules/pdf-export/index.js", () => ({
     markExportFailed = vi.fn();
     reconcileTerminalState = vi.fn();
     assertPdfExportJobIdentity = vi.fn();
+    getPdfRenderPeriod = vi.fn();
     signPdfExportToken = vi.fn().mockReturnValue("fresh-jwt");
     buildAuthCookies = vi.fn().mockReturnValue([
       {
@@ -83,6 +81,7 @@ import type { EnvConfig } from "../../config/env.schema";
 import {
   type PdfExportJobData,
   type ProcessorTestSeam,
+  RENDER_PERIOD,
   STUB_ENV,
 } from "./pdf-export.processor.fixtures.js";
 import {
@@ -104,9 +103,6 @@ function createMockArtifactStore(checksum = "abc123hash") {
   } satisfies PdfArtifactStore;
 }
 
-// The renderer is the HTTP-boundary port: the processor hands it the print
-// URL, the job-scoped credential, and the trace id, then persists whatever
-// validated bytes it returns.
 function createMockRenderer(): PdfRenderer & {
   render: ReturnType<typeof vi.fn>;
 } {
@@ -141,6 +137,7 @@ function createMockPdfExportService() {
     markExportFailed: vi.fn().mockResolvedValue(undefined),
     reconcileTerminalState: vi.fn().mockResolvedValue(true),
     assertPdfExportJobIdentity: vi.fn().mockResolvedValue(undefined),
+    getPdfRenderPeriod: vi.fn().mockResolvedValue(RENDER_PERIOD),
     // The processor mints the short-lived render JWT at execution time and
     // hands the resulting job-scoped cookie to the renderer.
     signPdfExportToken: vi.fn().mockReturnValue("fresh-jwt"),
@@ -220,6 +217,7 @@ describe("PdfExportProcessor.processJob", () => {
 
     // Print route lives at /print/[id] (top-level, outside the (app) route
     // group) so the print viewport doesn't inherit NavBar/DEV switcher chrome.
+    expect(mockService.getPdfRenderPeriod).toHaveBeenCalledExactlyOnceWith("job-1", "report-1");
     expect(renderer.render).toHaveBeenCalledExactlyOnceWith({
       url: "http://localhost:3000/print/report-1?jobId=job-1",
       cookies: [
@@ -233,6 +231,7 @@ describe("PdfExportProcessor.processJob", () => {
         },
       ],
       traceId: "job-1",
+      document: { locale: "ru", ...RENDER_PERIOD },
     });
   });
 
@@ -408,9 +407,6 @@ describe("PdfExportProcessor.processJob", () => {
   });
 
   it("mints a fresh render token at execution time and never reads one from job data", async () => {
-    // The durable payload carries only identifiers; the worker signs a fresh
-    // short-lived token from them and feeds exactly that token into the
-    // credential cookie the renderer scopes to the print origin.
     const renderer = createMockRenderer();
     const mockService = createMockPdfExportService();
     const processor = new PdfExportProcessor(mockService as never, renderer, STUB_ENV);
@@ -457,6 +453,7 @@ describe("PdfExportProcessor.processJob", () => {
     };
     const repository = {
       getExportJob: vi.fn().mockResolvedValue(durableJob),
+      getPublishedReportForJob: vi.fn().mockResolvedValue({ reportId, ...RENDER_PERIOD }),
       saveExportJob: vi.fn().mockResolvedValue(durableJob),
     } as unknown as PdfExportRepository;
     const service = new RealPdfExportService(

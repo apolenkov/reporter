@@ -1,12 +1,16 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { LeadOpenWorkHistoryOccurrence, ReportSectionReadModel } from "@weeklyreport/shared";
 import { afterEach, expect, it, vi } from "vitest";
 import { z } from "zod";
 
+import { makeReportSectionFixture } from "../../../../../../test-utils/report-section-fixtures";
 import { projectStatusOverview } from "../../../../../report-sections";
+import { WON_T_DO_RESOLUTION } from "../../../../../report-sections/model/status-overview-next-step/status-overview.fixtures";
 import { LeadForm } from "../lead-form-unfinished-save/lead-form";
+import { CARRY_ITEM, carryRow, serverSortedSaveDraft } from "../tests/guided-carry.fixtures";
 import { PROJECT_ID, REPORT_ID, Wrapper } from "../tests/lead-status-overview.fixtures";
+import { useGuidedWeeklyFlow } from "./use-guided-weekly-flow";
 
 vi.mock("next/navigation", () => ({
   usePathname: () => `/reporter/report/${REPORT_ID}`,
@@ -18,38 +22,17 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function serverSortedSaveDraft(onSaved?: (section: ReportSectionReadModel) => void) {
-  return (input: unknown, current: ReportSectionReadModel) => {
-    const body = input as { version: number; items: ReportSectionReadModel["items"] };
-    const items = body.items
-      .map((item) => ({
-        ...item,
-        id: crypto.randomUUID(),
-        stableId: item.stableId ?? crypto.randomUUID(),
-      }))
-      .toSorted((left, right) => {
-        if (left.stableId < right.stableId) return -1;
-        return left.stableId > right.stableId ? 1 : 0;
-      });
-    const next: ReportSectionReadModel = {
-      ...current,
-      version: body.version + 1,
-      items,
-    };
-    onSaved?.(next);
-    return Promise.resolve({
-      ...next,
-      foreignItems: [],
-      foreignRisks: [],
-      foreignDecisions: [],
-    });
-  };
-}
-
 function visibleOrderOf(texts: readonly string[], container: HTMLElement): string[] {
   const html = container.innerHTML;
   return [...texts].toSorted((a, b) => html.indexOf(a) - html.indexOf(b));
 }
+
+const CARRY_SECOND: ReportSectionReadModel["items"][number] = {
+  ...CARRY_ITEM,
+  id: "a0000000-0000-4000-8000-000000000073",
+  stableId: "a0000000-0000-4000-8000-000000000074",
+  text: "Review gateway telemetry",
+};
 
 it("preserves exact paste order for three lines on Step 2, Step 3 preview, and after reopening", async () => {
   const descendingUuids = [
@@ -108,7 +91,7 @@ it("preserves exact paste order for three lines on Step 2, Step 3 preview, and a
   }
 
   // Step 3 preview: items must keep exact paste order.
-  await user.click(screen.getByRole("button", { name: "Continue to Step 3: Preview & submit" }));
+  await user.click(screen.getByRole("button", { name: "Continue to Step 3: Review & submit" }));
   const preview = await screen.findByTestId("guided-preview-step");
   expect(visibleOrderOf(expected, preview)).toEqual(expected);
 
@@ -143,10 +126,10 @@ it("keeps carried items from Step 1 in deterministic durable identity order acro
     stableId: "a0000000-0000-4000-8000-000000000072",
     projectId: PROJECT_ID,
     activityId: null,
-    type: "next",
+    type: "current",
     text: "First carried plan",
     tag: "delivery",
-    workflowStatus: "planned",
+    workflowStatus: "in_progress",
     carriedOver: false,
     stageNames: ["Development"],
   };
@@ -187,9 +170,9 @@ it("keeps carried items from Step 1 in deterministic durable identity order acro
         type: "current",
         text: "Third carried paused item",
         tag: "delivery",
-        workflowStatus: "paused",
+        workflowStatus: "in_progress",
         carriedOver: false,
-        pausedReason: "Waiting on partner",
+        pausedReason: null,
         stageNames: ["Development"],
       },
     },
@@ -210,9 +193,8 @@ it("keeps carried items from Step 1 in deterministic durable identity order acro
 
   const carryStep = await screen.findByTestId("guided-carry-step");
   expect(await within(carryStep).findByText("Third carried paused item")).toBeVisible();
-  await user.click(within(carryStep).getByRole("button", { name: "Select all (3)" }));
-  await user.click(within(carryStep).getByRole("button", { name: "Carry to This week (3)" }));
-  await user.click(within(carryStep).getByRole("button", { name: "Confirm carry" }));
+  await user.click(within(carryStep).getByRole("button", { name: "This week for all" }));
+  await user.click(within(carryStep).getByRole("button", { name: "Apply" }));
   await waitFor(() =>
     expect(within(carryStep).getByTestId("guided-carried-summary")).toBeVisible(),
   );
@@ -230,7 +212,246 @@ it("keeps carried items from Step 1 in deterministic durable identity order acro
   expect(await screen.findByText("Third carried paused item")).toBeVisible();
   expect(visibleOrderOf(expected, container)).toEqual(expected);
 
-  await user.click(screen.getByRole("button", { name: "Continue to Step 3: Preview & submit" }));
+  await user.click(screen.getByRole("button", { name: "Continue to Step 3: Review & submit" }));
   const preview = await screen.findByTestId("guided-preview-step");
   expect(visibleOrderOf(expected, preview)).toEqual(expected);
+});
+
+it("does not offer a predecessor whose stableId is already resolved in this week's section", async () => {
+  const resolved: ReportSectionReadModel["items"][number] = {
+    id: "a0000000-0000-4000-8000-000000000075",
+    stableId: CARRY_ITEM.stableId,
+    projectId: PROJECT_ID,
+    activityId: null,
+    type: "current",
+    text: CARRY_ITEM.text,
+    tag: "delivery",
+    workflowStatus: "in_progress",
+    carriedOver: false,
+    stageNames: ["Development"],
+    resolution: WON_T_DO_RESOLUTION,
+  };
+  const user = userEvent.setup();
+  render(
+    <Wrapper predecessorItem={CARRY_ITEM} additionalItems={[resolved]}>
+      <LeadForm reportId={REPORT_ID} mode="overview" />
+    </Wrapper>,
+  );
+  await screen.findByRole("navigation", { name: "Weekly report steps" });
+  await user.click(screen.getByRole("button", { name: /1\. Review last week/ }));
+  const carryStep = await screen.findByTestId("guided-carry-step");
+  expect(within(carryStep).queryByText(CARRY_ITEM.text)).toBeNull();
+  expect(within(carryStep).queryByRole("button", { name: "Apply" })).toBeNull();
+});
+
+it("skips a paused predecessor in This week for all and keeps its paused status and reason", async () => {
+  const user = userEvent.setup();
+  const saved: { current: ReportSectionReadModel | null } = { current: null };
+  const paused: ReportSectionReadModel["items"][number] = {
+    ...CARRY_ITEM,
+    id: "a0000000-0000-4000-8000-000000000077",
+    stableId: "a0000000-0000-4000-8000-000000000078",
+    text: "Waiting migration",
+    workflowStatus: "paused",
+    pausedReason: "Waiting on vendor",
+  };
+  render(
+    <Wrapper
+      predecessorItems={[paused, CARRY_SECOND]}
+      saveDraft={serverSortedSaveDraft((next) => {
+        saved.current = next;
+      })}
+    >
+      <LeadForm reportId={REPORT_ID} mode="overview" />
+    </Wrapper>,
+  );
+  const carryStep = await screen.findByTestId("guided-carry-step");
+  const pausedRow = carryRow(carryStep, "Waiting migration");
+  const pausedGroup = within(pausedRow).getByRole("group", {
+    name: "Destination: Waiting migration",
+  });
+  await user.click(within(carryStep).getByRole("button", { name: "This week for all" }));
+  expect(within(pausedGroup).getByRole("button", { name: "This week" })).toHaveAttribute(
+    "aria-pressed",
+    "false",
+  );
+  expect(within(carryStep).getByTestId("guided-carry-tally")).toHaveTextContent(
+    "This week 1 · Next 0 · Pause 0",
+  );
+  await user.click(within(pausedGroup).getByRole("button", { name: "This week" }));
+  await user.click(within(carryStep).getByRole("button", { name: "Apply" }));
+  await waitFor(() =>
+    expect(saved.current?.items.find((item) => item.stableId === paused.stableId)).toMatchObject({
+      type: "current",
+      workflowStatus: "paused",
+      pausedReason: "Waiting on vendor",
+    }),
+  );
+});
+
+it("does not overwrite a manual destination with This week for all", async () => {
+  const user = userEvent.setup();
+  render(
+    <Wrapper predecessorItems={[CARRY_ITEM, CARRY_SECOND]}>
+      <LeadForm reportId={REPORT_ID} mode="overview" />
+    </Wrapper>,
+  );
+  const carryStep = await screen.findByTestId("guided-carry-step");
+  const firstGroup = within(carryRow(carryStep, CARRY_ITEM.text)).getByRole("group", {
+    name: `Destination: ${CARRY_ITEM.text}`,
+  });
+  await user.click(within(firstGroup).getByRole("button", { name: "Next week" }));
+  await user.click(within(carryStep).getByRole("button", { name: "This week for all" }));
+  expect(within(firstGroup).getByRole("button", { name: "Next week" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  expect(within(firstGroup).getByRole("button", { name: "This week" })).toHaveAttribute(
+    "aria-pressed",
+    "false",
+  );
+  expect(within(carryStep).getByTestId("guided-carry-tally")).toHaveTextContent(
+    "This week 1 · Next 1 · Pause 0",
+  );
+});
+
+it("validates a pause reason at the field for length and invisible text", async () => {
+  const user = userEvent.setup();
+  const saved: { current: ReportSectionReadModel | null } = { current: null };
+  render(
+    <Wrapper
+      predecessorItem={CARRY_ITEM}
+      saveDraft={serverSortedSaveDraft((next) => {
+        saved.current = next;
+      })}
+    >
+      <LeadForm reportId={REPORT_ID} mode="overview" />
+    </Wrapper>,
+  );
+  const carryStep = await screen.findByTestId("guided-carry-step");
+  const group = within(carryRow(carryStep, CARRY_ITEM.text)).getByRole("group", {
+    name: `Destination: ${CARRY_ITEM.text}`,
+  });
+  await user.click(within(group).getByRole("button", { name: "Pause" }));
+  const field = within(carryStep).getByRole("textbox", {
+    name: `Pause reason: ${CARRY_ITEM.text}`,
+  });
+  fireEvent.change(field, { target: { value: "A".repeat(501) } });
+  expect(within(carryStep).getByRole("alert")).toHaveTextContent(
+    "Pause reason must be 500 characters or fewer.",
+  );
+  fireEvent.change(field, { target: { value: "\u200B" } });
+  expect(within(carryStep).getByRole("alert")).toHaveTextContent(
+    "Text must contain visible characters",
+  );
+  await user.click(within(carryStep).getByRole("button", { name: "Apply" }));
+  expect(saved.current).toBeNull();
+  expect(field).toHaveAttribute("aria-invalid", "true");
+});
+
+const lastPlan: ReportSectionReadModel["items"][number] = {
+  ...CARRY_ITEM,
+  type: "next",
+  workflowStatus: "planned",
+};
+function overviewWithPlans(items: readonly ReportSectionReadModel["items"][number][]) {
+  const projects = [
+    {
+      projectId: PROJECT_ID,
+      projectName: "Payments",
+      trafficLight: "green" as const,
+      ownedStages: [
+        {
+          stageId: "a0000000-0000-4000-8000-000000000003",
+          stageName: "Development",
+          sortOrder: 0,
+          status: "green" as const,
+        },
+      ],
+    },
+  ];
+  const predecessorId = "a0000000-0000-4000-8000-000000000008";
+  return projectStatusOverview(
+    {
+      current: {
+        reportId: REPORT_ID,
+        periodStart: new Date("2026-08-31T00:00:00.000Z"),
+        periodEnd: new Date("2026-09-06T00:00:00.000Z"),
+        section: makeReportSectionFixture({ reportId: REPORT_ID, projects }),
+      },
+      predecessor: {
+        availability: "available",
+        source: "submitted",
+        reportId: predecessorId,
+        periodStart: new Date("2026-08-24T00:00:00.000Z"),
+        periodEnd: new Date("2026-08-30T00:00:00.000Z"),
+        section: {
+          ...makeReportSectionFixture({ reportId: predecessorId, projects, items: [...items] }),
+          status: "submitted" as const,
+        },
+      },
+    },
+    { currentItemsEditable: true },
+  );
+}
+const currentStep = () =>
+  screen
+    .getAllByRole("button", { name: /^\d\. / })
+    .filter((step) => step.getAttribute("aria-current") === "step")
+    .map((step) => step.dataset.guidedStep);
+
+it("stays on Step 1 after the answer to the last plan of the previous week", async () => {
+  const user = userEvent.setup();
+  const resolvePlan = vi.fn((_input: unknown, section: ReportSectionReadModel) =>
+    Promise.resolve({
+      stableId: CARRY_ITEM.stableId,
+      section: {
+        ...section,
+        version: section.version + 1,
+        items: [
+          ...section.items,
+          { ...CARRY_ITEM, id: "a0000000-0000-4000-8000-000000000076", carriedOver: true },
+        ],
+      },
+    }),
+  );
+  render(
+    <Wrapper predecessorItem={lastPlan} resolvePlan={resolvePlan}>
+      <LeadForm reportId={REPORT_ID} mode="overview" />
+    </Wrapper>,
+  );
+
+  const question = { name: `How did it go? ${CARRY_ITEM.text}` };
+  const choices = await screen.findByRole("group", question);
+  await user.click(within(choices).getByRole("button", { name: "In progress" }));
+
+  await waitFor(() => expect(screen.queryByRole("group", question)).toBeNull());
+  expect(currentStep()).toEqual(["carry"]);
+});
+
+it("stays on Step 2 when a refresh brings a plan that still needs an answer", () => {
+  const editable = {
+    draft: { section: makeReportSectionFixture({ reportId: REPORT_ID }) },
+    view: { viewModel: { isReadOnly: false } },
+  } as unknown as Parameters<typeof useGuidedWeeklyFlow>[0]["editor"];
+  const noPlans: readonly ReportSectionReadModel["items"][number][] = [];
+  const { result, rerender } = renderHook(
+    ({ plans }) =>
+      useGuidedWeeklyFlow({
+        reportId: REPORT_ID,
+        editor: editable,
+        model: overviewWithPlans(plans),
+        openWorkItems: [],
+        pendingInput: false,
+        writeFormOpen: false,
+        writeWithUndo: () => Promise.resolve(true),
+        commitBatch: () => Promise.resolve(true),
+      }),
+    { initialProps: { plans: noPlans } },
+  );
+  expect(result.current.step).toBe("write");
+
+  rerender({ plans: [lastPlan] });
+  expect(result.current.pendingCarryCount).toBe(1);
+  expect(result.current.step).toBe("write");
 });

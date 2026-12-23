@@ -27,7 +27,7 @@ import { renderWeeklyReportPage } from "../weekly-report-content/weekly-report-p
 import { makeWeeklyReportData } from "./weekly-report-page-harness";
 
 async function confirmPublish() {
-  await userEvent.click(await screen.findByRole("button", { name: "Publish & lock" }));
+  await userEvent.click(await screen.findByRole("button", { name: "Publish" }));
   const dialog = screen.getByRole("alertdialog");
   await userEvent.click(within(dialog).getByRole("button", { name: "Publish anyway" }));
 }
@@ -70,7 +70,7 @@ describe("WeeklyReportPage: confirmations wait for the server", () => {
   it("says that an offline publish waits for the connection", async () => {
     onTestFinished(() => onlineManager.setOnline(true));
     const { captured } = renderWeeklyReportPage(makeWeeklyReportData("open"));
-    await screen.findByRole("button", { name: "Publish & lock" });
+    await screen.findByRole("button", { name: "Publish" });
     act(() => onlineManager.setOnline(false));
     await confirmPublish();
 
@@ -92,7 +92,7 @@ describe("WeeklyReportPage: confirmations wait for the server", () => {
       ...makeWeeklyReportData("open"),
       publicationReadiness: { approved: 1, reopenRequests: 1 },
     });
-    await userEvent.click(await screen.findByRole("button", { name: "Publish & lock" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Publish" }));
 
     const dialog = screen.getByRole("alertdialog");
     expect(dialog).toHaveTextContent("Submitted4 of 6");
@@ -104,7 +104,7 @@ describe("WeeklyReportPage: confirmations wait for the server", () => {
     const { captured } = renderWeeklyReportPage(makeWeeklyReportData("published"));
     const archive = expectDefined(captured["archive.archiveReport"]);
     archive.mutationFn.mockResolvedValue(undefined);
-    const trigger = await screen.findByRole("button", { name: "Move this report to the archive" });
+    const trigger = await screen.findByRole("button", { name: "Archive this report" });
     await userEvent.click(trigger);
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(archive.mutationFn).not.toHaveBeenCalled();

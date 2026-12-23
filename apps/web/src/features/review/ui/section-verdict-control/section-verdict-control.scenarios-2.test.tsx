@@ -12,14 +12,15 @@ vi.mock("../../../../shared/lib/query/cache-keys", () => ({
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 
-import { screen, waitFor, within } from "@testing-library/react";
+import { onlineManager } from "@tanstack/react-query";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
   reviewVerdictInputSchema,
   type ReviewVerdictResult,
   reviewVerdictResultSchema,
 } from "@weeklyreport/shared";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
 
 import { expectDefined } from "../../../../test-utils/expect-defined.js";
 import {
@@ -171,6 +172,28 @@ describe("SectionVerdictControl — verdict buttons — 5", () => {
     await waitFor(() => {
       expect(toastSuccess).toHaveBeenCalledWith("Changes requested");
     });
+  });
+});
+describe("SectionVerdictControl — offline Approve", () => {
+  it("explains that Approve waits for the connection", async () => {
+    onTestFinished(() => onlineManager.setOnline(true));
+    const { captured } = renderControl({ canReview: true, subjectName: "Ada Lovelace" });
+    const mutationFn = expectDefined(captured["review.verdict"]).mutationFn;
+    mutationFn.mockReturnValue(new Promise<ReviewVerdictResult>(() => undefined));
+    act(() => onlineManager.setOnline(false));
+
+    await userEvent.click(screen.getByRole("button", { name: "Approve Ada Lovelace" }));
+
+    await waitFor(() => {
+      expect(screen.getByRole("status")).toHaveTextContent(
+        "No connection. The action will run when the connection returns and can no longer be cancelled here.",
+      );
+    });
+    expect(screen.getByRole("button", { name: "Waiting for connection…" })).toHaveAttribute(
+      "aria-busy",
+      "true",
+    );
+    expect(mutationFn).not.toHaveBeenCalled();
   });
 });
 describe("SectionVerdictControl — verdict buttons — 6", () => {

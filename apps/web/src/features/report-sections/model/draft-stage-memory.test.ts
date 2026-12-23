@@ -416,6 +416,19 @@ describe("changedStageSelections — one diff feeds item, risk and decision save
     ]);
   });
 
+  it("reports changed stages inside a patch sequence", () => {
+    const sequence: DraftPatch = {
+      kind: "patch-sequence",
+      patches: [
+        weekItemsPatch(["Testing"]),
+        { kind: "item-patch", itemId: ITEM, patch: { carriedOver: true } },
+      ],
+    };
+    expect(changedStageSelections(makeSection(), sequence)).toEqual([
+      { recordId: ITEM, productId: PRODUCT, stageNames: ["Testing"] },
+    ]);
+  });
+
   it("reports changed risk and decision stage selections", () => {
     expect(
       changedStageSelections(

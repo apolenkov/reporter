@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@weeklyreport/ui/components/ui/button";
 import { type JSX, useRef } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
@@ -64,8 +65,9 @@ export function ScopeToggle<T extends ScopeValue>({
   return (
     <SegmentedToggle role="radiogroup" ariaLabel={resolvedAriaLabel} size={size}>
       {allowedScopes.map((s, index) => (
-        <button
+        <Button
           key={s}
+          variant="bare"
           ref={(el) => {
             buttonRefs.current[index] = el;
           }}
@@ -78,7 +80,7 @@ export function ScopeToggle<T extends ScopeValue>({
           className={segmentClassName(value === s)}
         >
           {t(scopeLabelKey(s))}
-        </button>
+        </Button>
       ))}
     </SegmentedToggle>
   );

@@ -53,10 +53,10 @@ export const OPEN_ITEMS_SUMMARY = /^\d+ earlier open items?$/u;
 
 export const TERMINAL_SUMMARY = /^Completed and cancelled work \(\d+\)$/u;
 
-export const HEALTH = 'section[aria-label="Report health"]';
+export const HEALTH = 'section[aria-label="Report status"]';
 
 export const HEALTH_SUMMARY =
-  /^Report health · \d+ blocked · \d+ at risk · \d+ missing status · \d+ (?:product or activity|products and activities) in total(?: · Products marked without a risk: \d+)?$/u;
+  /^Report status · \d+ blocked · \d+ at risk · \d+ missing status · \d+ (?:product or activity|products and activities) in total(?: · Products with a status without a risk: \d+)?$/u;
 
 export async function namedBlock(role: string, name: string): Promise<string> {
   return scopeSnapshot(await snapshot(), role, name).snapshot;
@@ -117,7 +117,7 @@ export async function cancelUpdate(week: Week, parent: string = ACTIVITY): Promi
 }
 
 export async function closeRecordPopover(): Promise<void> {
-  if (scopeCount(await snapshot(), RECORD_POPOVER.role, "Record") === 0) return;
+  if (scopeCount(await snapshot(), RECORD_POPOVER.role, "Item") === 0) return;
   // Keyboard activation: the popover of a 500-character record is taller than
   // the viewport, so a pointer cannot reach its Cancel button.
   await command(["focus", await namedRef("button", "Cancel", RECORD_POPOVER)]);
@@ -267,13 +267,14 @@ export async function waitStatus(
   );
 }
 
-// Every record is one "Edit text" line, in either week; a Next week plan has no
-// status icon, so this is what rules out a duplicate there.
+// Every record is one "<text>: Edit text, <week>" line, in either week; a ranked
+// one names its priority after the text. A Next week plan has no status icon,
+// so this is what rules out a duplicate there.
 export async function recordCount(text: string): Promise<number> {
   return refsByRole(
     await snapshot(),
     "button",
-    new RegExp(`^Edit text: ${escapePattern(text)}, `, "u"),
+    new RegExp(String.raw`^${escapePattern(text)}(?:, Priority \d+)?: Edit text, `, "u"),
   ).length;
 }
 
@@ -295,7 +296,7 @@ export async function chooseStatus(
 // The prior-plan rail repeats "Done", so outcome choices are taken from the form.
 export const RESOLVE_PLAN_FORM: Scope = { role: "form", name: "Resolve plan" };
 
-export const RECORD_POPOVER: Scope = { role: "dialog", name: "Record" };
+export const RECORD_POPOVER: Scope = { role: "dialog", name: "Item" };
 
 // The separate Edit details action opens the record's editing popover.
 export async function openRecord(
@@ -363,7 +364,7 @@ export async function assertRecordSurfaceGeometry(
       `${label}: unexpected panel scroll geometry`,
     );
   assert.ok(
-    value.fields.some((field) => field.name === "Record text" && field.length === 500) &&
+    value.fields.some((field) => field.name === "Item text" && field.length === 500) &&
       value.fields.filter((field) => field.length === 500).length >= 2,
     `${label}: expected both 500-character fields: ${JSON.stringify(value.fields)}`,
   );
@@ -378,7 +379,7 @@ export async function assertRecordControlReachable(
   const result = await command([
     "eval",
     `(() => {
-      const button = Array.from(document.querySelectorAll('[role="dialog"][aria-label="Record"] button')).find(node => (node.getAttribute('aria-label') ?? node.textContent?.trim()) === ${JSON.stringify(name)});
+      const button = Array.from(document.querySelectorAll('[role="dialog"][aria-label="Item"] button')).find(node => (node.getAttribute('aria-label') ?? node.textContent?.trim()) === ${JSON.stringify(name)});
       const rect = button?.getBoundingClientRect();
       const target = rect && document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
       const stickyOffset = ${STICKY_OFFSET_PX_SCRIPT};

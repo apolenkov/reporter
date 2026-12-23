@@ -51,8 +51,8 @@ describe("StageMultiSelect", () => {
 
     // No duplicate "Scope:" summary when stages are selected.
     expect(screen.queryByText("Scope:")).not.toBeInTheDocument();
-    // No "all assigned stages" footer when at least one stage is selected.
-    expect(screen.queryByText("Scope: all assigned stages.")).not.toBeInTheDocument();
+    // No scope banner when the selection has no preview severity yet.
+    expect(screen.queryByTestId("stage-scope-banner")).not.toBeInTheDocument();
   });
 
   it("hides the picker when only one assigned stage exists", () => {
@@ -174,7 +174,7 @@ describe("StageMultiSelect", () => {
 describe("StageMultiSelect — saved stages outside the available list", () => {
   const removeLegacyChip = () =>
     screen.getByRole("button", {
-      name: "Remove Legacy — no longer assigned",
+      name: "Legacy — no longer assigned: remove",
     });
 
   it("ignores an unavailable saved stage in the severity preview", () => {

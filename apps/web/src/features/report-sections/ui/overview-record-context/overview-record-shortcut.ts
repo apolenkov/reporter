@@ -1,36 +1,53 @@
 import { toast } from "sonner";
 
-import type { AppLocale } from "../../../../i18n/config";
-import { createTranslatorFor } from "../../../../i18n/translate";
+import type { AppTranslator } from "../../../../i18n/provider";
+import { matchesShortcut } from "../../../../shared/lib/keyboard/shortcut-registry";
+import type { StatusOverviewItem } from "../../model/status-overview-next-step/status-overview";
 import {
   type ActionProps,
   weekMoveFocusKey,
 } from "../status-overview-inline-item-editor/status-overview-item-actions";
-function isWeekShortcut(event: React.KeyboardEvent) {
-  return (
-    event.altKey &&
-    !event.ctrlKey &&
-    !event.shiftKey &&
-    !event.metaKey &&
-    ["ArrowRight", "ArrowLeft"].includes(event.key) &&
-    !(event.target instanceof Element && event.target.closest("input,textarea,[role=dialog]"))
-  );
+
+function isWithin(event: React.KeyboardEvent, selector: string): boolean {
+  return event.target instanceof Element && event.target.closest(selector) !== null;
+}
+
+/** Alt+arrow on a record: moves it to the other week or says why it cannot move. */
+export function moveOnWeekShortcut(
+  event: React.KeyboardEvent,
+  record: {
+    readonly source: StatusOverviewItem["source"];
+    readonly reason: string | undefined;
+    readonly move: () => void;
+  },
+  t: AppTranslator<"leadOverview">,
+): void {
+  const next = matchesShortcut(event, "moveNext");
+  if (!next && !matchesShortcut(event, "movePrev")) return;
+  // In a text field Alt+arrow moves the caret by a word.
+  if (record.source === "previous" || isWithin(event, "input,textarea")) return;
+  event.preventDefault();
+  const current = record.source === "current";
+  if (next !== current) toast.info(current ? t("rec.sT") : t("rec.sN"));
+  else if (record.reason) toast.info(record.reason);
+  else record.move();
 }
 
 export function moveShortcut(
-  props: ActionProps & { line: { moveReason: string | undefined } },
+  { item, line, onMoveItem }: ActionProps & { line: { moveReason: string | undefined } },
   event: React.KeyboardEvent,
-  locale: AppLocale = "en",
+  t: AppTranslator<"leadOverview">,
 ): void {
-  const { item, line, onMoveItem } = props;
-  if (!isWeekShortcut(event) || item.source === "previous" || !onMoveItem) return;
-  const current = item.source === "current";
-  event.preventDefault();
-  if (event.key !== (current ? "ArrowRight" : "ArrowLeft")) {
-    const t = createTranslatorFor(locale, "leadOverview");
-    toast.info(current ? t("rec.sT") : t("rec.sN"));
-    return;
-  }
-  if (line.moveReason) toast.info(line.moveReason);
-  else onMoveItem(item, current ? "next" : "current", weekMoveFocusKey(item));
+  // React events bubble out of a panel opened from this line; the panel answers itself.
+  if (!onMoveItem || isWithin(event, "[role=dialog]")) return;
+  const target = item.source === "current" ? "next" : "current";
+  moveOnWeekShortcut(
+    event,
+    {
+      source: item.source,
+      reason: line.moveReason,
+      move: () => onMoveItem(item, target, weekMoveFocusKey(item)),
+    },
+    t,
+  );
 }

@@ -121,3 +121,34 @@ describe("useWeeklyReportPage — memoized mapper chain — 7", () => {
     expect(after.accordion).not.toBe(accordionBefore);
   });
 });
+
+describe("useWeeklyReportPage — lost connection", () => {
+  it("offers a retry when the first load fails and then shows the report", async () => {
+    const respond = vi
+      .fn<(report: unknown) => Promise<unknown>>((report) => Promise.resolve(report))
+      .mockRejectedValueOnce(new Error("offline"));
+    const { result } = renderPageHook("head", false, undefined, { respond });
+    await waitFor(() => expect(result.current.kind).toBe("failed"));
+
+    const failed = result.current;
+    if (failed.kind !== "failed") throw new Error("expected a failed page");
+    act(() => {
+      failed.retry();
+    });
+
+    await waitFor(() => expect(expectReady(result.current).stale).toBeNull());
+  });
+
+  it("keeps the report and says how old it is when a refresh fails", async () => {
+    const respond = vi
+      .fn<(report: unknown) => Promise<unknown>>(() => Promise.reject(new Error("offline")))
+      .mockImplementationOnce((report) => Promise.resolve(report));
+    const { result, queryClient } = renderPageHook("head", false, undefined, { respond });
+    await waitFor(() => expectReady(result.current));
+
+    await act(() => queryClient.refetchQueries());
+
+    await waitFor(() => expect(expectReady(result.current).stale?.updatedAt).toBeGreaterThan(0));
+    expect(expectReady(result.current).accordion).toBeDefined();
+  });
+});

@@ -2,9 +2,13 @@
 
 import type { TrafficLightStatus } from "@weeklyreport/shared";
 import { CANONICAL_STATUS_PRECEDENCE, trafficLightToCanonical } from "@weeklyreport/shared";
+import { Button } from "@weeklyreport/ui/components/ui/button";
+import { Input, Textarea } from "@weeklyreport/ui/components/ui/forms/controls";
+import { Field } from "@weeklyreport/ui/components/ui/forms/field";
 import { type JSX, useState } from "react";
 
 import { useTranslations } from "../../../i18n/provider";
+import { StatusGlyph } from "../../../shared/ui/feedback/slide-status-badge";
 import type { LeadActivityCard } from "../../report-sections";
 
 const STATUS_LABEL_KEYS = {
@@ -15,15 +19,7 @@ const STATUS_LABEL_KEYS = {
 
 const STATUS_OPTIONS: readonly {
   readonly value: TrafficLightStatus;
-  readonly dotClass: string;
-}[] = [
-  { value: "green", dotClass: "bg-[var(--color-primary)]" },
-  {
-    value: "yellow",
-    dotClass: "bg-[var(--color-status-dot-at-risk)]",
-  },
-  { value: "red", dotClass: "bg-[var(--color-destructive)]" },
-];
+}[] = [{ value: "green" }, { value: "yellow" }, { value: "red" }];
 
 // green < yellow < red — the risk/blocker floor forbids a manual lower below
 // it. The ordering comes from the shared canonical ladder; this is a lookup,
@@ -104,24 +100,22 @@ function StatusPill({
   const t = useTranslations("leadPeriod");
   const label = t(STATUS_LABEL_KEYS[option.value]);
   return (
-    <button
+    <Button
       type="button"
+      variant="bare"
       aria-pressed={isActive}
       disabled={disabled}
       onClick={onSelect}
       className={[
-        "inline-flex min-h-[var(--touch-target-min)] md:min-h-[34px] items-center gap-1.5 rounded-[var(--radius-pill)] border px-3 py-1 text-compact font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60",
+        "inline-flex min-h-[var(--touch-target-min)] md:min-h-[34px] items-center gap-1.5 rounded-[var(--radius-pill)] border px-3 py-1 text-compact font-semibold transition-colors",
         isActive
           ? "border-[var(--color-primary)] bg-[var(--color-success)] text-[var(--color-primary)]"
           : "border-[var(--card-surface-border)] bg-[color-mix(in_srgb,var(--color-card)_70%,transparent)] text-[var(--color-muted-foreground)] hover:border-[var(--color-border)] hover:bg-[var(--color-card)]",
       ].join(" ")}
     >
-      <span
-        aria-hidden="true"
-        className={["inline-block h-2 w-2 shrink-0 rounded-full", option.dotClass].join(" ")}
-      />
+      <StatusGlyph status={trafficLightToCanonical(option.value)} className="size-3.5" />
       {label}
-    </button>
+    </Button>
   );
 }
 
@@ -239,39 +233,40 @@ function ActivityCard({
         />
       </div>
       <div className="mt-3 grid gap-2 md:grid-cols-2">
-        <label className="block text-compact font-medium text-[var(--color-muted-foreground)]">
-          {t("activity.weeklyTitle")}
-          <input
+        <Field id={`activity-title-field-${card.activityId}`} label={t("activity.weeklyTitle")}>
+          <Input
             type="text"
             value={card.titleOverride ?? ""}
             placeholder={card.activityName}
             disabled={readOnly}
             onChange={(event) => onTitleChange(card.activityId, event.target.value)}
             data-testid={`activity-title-${card.activityId}`}
-            className="mt-1 block w-full rounded-[var(--radius)] border border-[var(--card-surface-border)] bg-[var(--color-card)] px-2 py-1 text-sm text-[var(--color-foreground)] disabled:opacity-60"
           />
-        </label>
-        <label className="block text-compact font-medium text-[var(--color-muted-foreground)]">
-          {t("activity.description")}
-          <textarea
+        </Field>
+        <Field
+          id={`activity-description-field-${card.activityId}`}
+          label={t("activity.description")}
+        >
+          <Textarea
             value={card.note ?? ""}
             rows={2}
             disabled={readOnly}
             onChange={(event) => onDescriptionChange(card.activityId, event.target.value)}
             data-testid={`activity-description-${card.activityId}`}
-            className="mt-1 block w-full rounded-[var(--radius)] border border-[var(--card-surface-border)] bg-[var(--color-card)] px-2 py-1 text-sm text-[var(--color-foreground)] disabled:opacity-60"
           />
-        </label>
+        </Field>
         {card.titleOverride != null ? (
-          <button
+          <Button
             type="button"
+            variant="outline"
+            size="sm"
+            className="justify-self-start"
             disabled={readOnly}
             onClick={() => onTitleChange(card.activityId, null)}
             data-testid={`activity-title-reset-${card.activityId}`}
-            className="justify-self-start rounded-[var(--radius-pill)] border border-[var(--card-surface-border)] px-3 py-1 text-compact font-semibold text-[var(--color-muted-foreground)] hover:border-[var(--color-border)] hover:bg-[var(--color-card)] disabled:opacity-60"
           >
             {t("activity.resetTitle")}
-          </button>
+          </Button>
         ) : null}
       </div>
     </li>

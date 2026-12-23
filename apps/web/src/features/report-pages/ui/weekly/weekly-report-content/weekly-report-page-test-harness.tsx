@@ -13,6 +13,7 @@ import {
   createMockTRPC,
   type ProcedureDescriptor,
 } from "../../../../../test-utils/mock-trpc";
+import type { ReportPublication } from "../../report-summary/report-publication";
 import { makeWeeklyReportData, type WeeklyReportData } from "../tests/weekly-report-page-harness";
 import { WeeklyReportPage } from "../weekly-report-page/weekly-report-page";
 
@@ -24,6 +25,7 @@ export type WeeklyReportPageOptions = Readonly<{
   readonly contextControls?: ReactNode;
   readonly contextControlsLeading?: ReactNode;
   readonly headerContextLabel?: ReactNode;
+  readonly publication?: ReportPublication;
 }>;
 
 export type WeeklyReportPageRender = ReturnType<typeof render> & {
@@ -106,6 +108,7 @@ export function renderWeeklyReportPage(
       contextControls={options.contextControls}
       contextControlsLeading={options.contextControlsLeading}
       headerContextLabel={options.headerContextLabel}
+      publication={options.publication}
     />,
     { wrapper: providersFor(proxy, queryClient(), options.role ?? "head") },
   );

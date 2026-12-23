@@ -83,11 +83,13 @@ export const escalationJobData = {
   headName: "Head Person",
   cycleDate: "2026-04-14",
   reportPeriod: "2026-04-07 – 2026-04-13",
+  dashboardUrl: "https://app.example.com/head/dashboard",
   lateLeads: [
     {
       leadName: "Jane Lead",
       sectionTitle: "Team Alpha",
       deadlineIso: "2026-04-14T18:00:00.000Z",
+      sectionUrl: "https://app.example.com/head/report/r1?authorId=lead-1",
     },
   ],
   organization: organizationBrand,

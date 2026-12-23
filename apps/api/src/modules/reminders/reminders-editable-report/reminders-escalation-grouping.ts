@@ -9,6 +9,7 @@ interface EscalationHead {
 export interface EscalationGroupDigest {
   readonly head: { userId: string; email: string; name: string };
   readonly lateLeads: readonly {
+    leadId: string;
     leadName: string;
     sectionTitle: string;
     deadlineIso: string;
@@ -20,6 +21,7 @@ export interface EscalationReport {
   readonly deadline: Date;
   readonly sections: readonly {
     readonly author: {
+      readonly id: string;
       readonly name: string;
       readonly reportingGroup: {
         name: string;
@@ -52,6 +54,7 @@ function requireReportingGroupName(
 interface ResolvedSection {
   readonly head: { userId: string; email: string; name: string };
   readonly lateLead: {
+    leadId: string;
     leadName: string;
     sectionTitle: string;
     deadlineIso: string;
@@ -83,6 +86,7 @@ export function buildEscalationGroups(report: EscalationReport): {
           {
             head,
             lateLead: {
+              leadId: section.author.id,
               leadName: section.author.name,
               sectionTitle: requireReportingGroupName(section.author.reportingGroup),
               deadlineIso,

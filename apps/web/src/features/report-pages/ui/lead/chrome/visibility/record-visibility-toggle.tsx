@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@weeklyreport/ui/components/ui/button";
 import { User, Users } from "lucide-react";
 import type { JSX } from "react";
 
@@ -40,7 +41,8 @@ export function RecordVisibilityToggle({
       {RECORD_VISIBILITY_OPTIONS.map((option) => {
         const label = option.key === "mine" ? t("toolbar.mineOnly") : t("toolbar.everyone");
         return (
-          <button
+          <Button
+            variant="bare"
             key={option.key}
             type="button"
             aria-pressed={value === option.key}
@@ -48,14 +50,14 @@ export function RecordVisibilityToggle({
             title={label}
             disabled={disabled}
             onClick={() => onChange(option.key)}
-            className={`btn-press ${segmentClassName(value === option.key, {
+            className={segmentClassName(value === option.key, {
               iconOnly: true,
               desktopLabels,
-            })} disabled:cursor-not-allowed disabled:opacity-50`}
+            })}
           >
             <option.Icon className="h-4 w-4" aria-hidden="true" />
             <span className={labelClassName}>{label}</span>
-          </button>
+          </Button>
         );
       })}
     </SegmentedToggle>

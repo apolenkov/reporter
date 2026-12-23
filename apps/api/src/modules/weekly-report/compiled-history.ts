@@ -5,9 +5,6 @@ import {
   productStatusIn,
 } from "@weeklyreport/shared";
 
-// Display sentinel when publisher is missing from the read model.
-const UNKNOWN_PUBLISHER_NAME = "Unknown";
-
 // Frozen, already-scoped report shape keeps compiled-history projection
 // independent of Prisma query types.
 export interface CompiledHistoryReportRow {
@@ -47,7 +44,8 @@ function foldReportEntry(report: CompiledHistoryReportRow): CompiledHistoryEntry
     publishedAt: snapshot.publishedAt,
     archived: report.archived,
     reopened: report.reopened,
-    publishedByName: snapshot.publishedByName ?? UNKNOWN_PUBLISHER_NAME,
+    // The auto-publisher signs a snapshot without a person behind it.
+    publishedByName: snapshot.publishedById === null ? null : snapshot.publishedByName,
     // The frozen totals skip products without a status, including those only a
     // record names.
     trafficLights: {

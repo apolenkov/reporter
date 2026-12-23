@@ -40,6 +40,7 @@ it.each(["outside button", "page body"])(
       </>,
     );
     const input = screen.getByRole("textbox");
+    expect(input).toHaveClass("min-h-11", "text-base", "md:text-sm");
     expect(input).toHaveFocus();
     // A native browser dialog can take page focus while the DOM retains its active element.
     fireEvent.focusOut(input, { relatedTarget: null });

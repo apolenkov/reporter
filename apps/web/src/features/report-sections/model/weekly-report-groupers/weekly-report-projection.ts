@@ -132,11 +132,13 @@ export function projectWeeklyProduct(
           needsAttentionSeverity: attention.needsAttentionSeverity,
         };
   const portfolioLabel = statusLabelFor(status, overview.leadNames, context.locale);
+  const isOtherGroup = context.otherGroupProductIds.has(overview.productId);
   return {
     portfolio: {
       ...identity,
       hasContent: reportHasContent(product),
-      statusLabel: context.otherGroupProductIds.has(overview.productId)
+      ...(isOtherGroup ? { ownerNote: t("reportSummary.otherGroupProduct") } : {}),
+      statusLabel: isOtherGroup
         ? t("portfolio.otherGroupStatus", { status: portfolioLabel })
         : portfolioLabel,
       currentWeekCount: items.current.length,

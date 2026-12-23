@@ -16,13 +16,14 @@
     "reasons": {
       "invalid_assertion": "The SSO response was invalid. Please try again.",
       "session_expired": "Your session has expired. Please sign in again.",
-      "unauthorized": "You do not have access to this resource."
+      "unauthorized": "You do not have access to this resource.",
+      "account_not_ready": "Your account is not ready for work. Ask an Admin to check your group and email."
     }
   },
   "login": {
-    "subtitle": "Status Reporting System",
+    "subtitle": "Summary reporting system",
     "heading": "Sign in",
-    "sessionError": "Sign-in status could not be verified. Refresh the page to try again.",
+    "sessionError": "We could not check whether you are signed in. Sign in or check again.",
     "secureSignIn": "Secure organization sign-in",
     "resumingAs": "Resuming as {role} · pick a different role below",
     "devModeDefault": "Dev mode · default role: admin · or pick a role below",
@@ -33,12 +34,15 @@
     "lastSession": "Last session: <strong>{name}</strong> <roleSpan>· {role}</roleSpan>",
     "signInAs": "Sign in as",
     "signInAsHeading": "Sign in as:",
-    "version": "v{version}"
+    "version": "v{version}",
+    "checkAgain": "Check again",
+    "sessionEnded": "Your session has ended. Sign in and we will take you back to the same page.",
+    "returnAfterSignIn": "Sign in and we will open the page you asked for."
   },
   "landing": {
     "taglines": {
       "pulse": "Your portfolio's pulse, distilled.",
-      "signal": "Every project. One clear signal.",
+      "signal": "Every product. One clear signal.",
       "effortless": "Status reporting, finally effortless.",
       "oneView": "From scattered updates to one view.",
       "progress": "Your team's progress, at a glance."
@@ -102,6 +106,7 @@
   },
   "settings": {
     "saved": "{label} saved",
+    "saveFailed": "{label} not saved",
     "revalidationFailed": "Saved, but the landing page cache may be stale — revalidation failed."
   },
   "pdf": {
@@ -123,28 +128,48 @@
     "failedDescription": "PDF exports that did not finish are listed here. Retry starts a fresh attempt.",
     "loadedMore": "{count} loaded · more available",
     "loadingAria": "Loading PDF export recovery list",
-    "loadFailed": "Failed to load recovery list: {message}",
-    "refreshFailed": "Failed to refresh or load more exports: {message}",
-    "empty": "No failed exports. Every PDF export has finished.",
+    "loadFailed": "Failed to load recovery list",
+    "empty": "No failed exports.",
     "loadMore": "Load more",
     "loading": "Loading…",
     "retrying": "Retrying…",
-    "retryAria": "Retry PDF export {jobId}",
+    "retryAria": "Retry PDF export for {period}, {time}",
+    "detailsButton": "Details",
+    "showDetailsAria": "Details: show",
+    "hideDetailsAria": "Details: hide",
+    "detailsRegionAria": "Export details for {period}",
+    "safeDetails": "Export details",
+    "copyDetailsAria": "Copy export details",
+    "copy": "Copy",
+    "copied": "Copied",
+    "copyFailed": "Copy failed",
+    "detailJobId": "Job ID",
+    "detailReportId": "Report ID",
+    "detailRequestedBy": "Requested by ID",
+    "detailGeneration": "Generation",
+    "detailCreated": "Created",
     "statusFailed": "Failed",
     "statusRecoveryRequired": "Recovery required",
     "columns": {
-      "job": "Job",
       "report": "Report",
       "status": "Status",
-      "generation": "Generation",
-      "requestedBy": "Requested by",
-      "created": "Created",
       "actions": "Actions"
     },
     "toastRetried": "Export {jobId} advanced to a fresh generation.",
     "toastAlreadyAdvanced": "Export {jobId} already advanced; list refreshed.",
     "toastNotEligible": "Export {jobId} is not eligible for retry.",
-    "toastRetryFailed": "Recovery retry failed: {message}",
-    "footer": "<link>Exports are generated from a report</link>. Open one and choose Export PDF."
+    "toastRetryFailed": "Could not retry the export",
+    "footer": "<link>Exports are generated from a report</link>. Open one and choose Export PDF.",
+    "unknownRequester": "Name not specified"
+  },
+  "states": {
+    "reportNotFoundTitle": "Report not found",
+    "reportNotFoundBody": "This week has not opened yet, or the link is out of date.",
+    "currentReport": "Current report",
+    "history": "Report history",
+    "noPeriodTitle": "No open period",
+    "noPeriodBody": "The report will appear here once an Admin opens the week.",
+    "noPeriodAdminBody": "Open a week to start collecting reports.",
+    "openPeriod": "Open a period"
   }
 }

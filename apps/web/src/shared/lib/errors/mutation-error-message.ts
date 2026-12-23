@@ -1,12 +1,9 @@
+import { TRPCClientError } from "@trpc/client";
+import { ADMIN_RECORD_CHANGED_MESSAGE } from "@weeklyreport/shared";
 import { toast } from "sonner";
 
-import { getClientErrorDetails } from "./client-error-reporting";
-
-const TRANSPORT_FAILURE_MESSAGES = new Set([
-  "Failed to fetch",
-  "Load failed",
-  "NetworkError when attempting to fetch resource.",
-]);
+import { readBrowserLocale } from "../../../i18n/browser-locale";
+import { formatClientErrorMessage, getClientErrorDetails } from "./client-error-reporting";
 
 // A tRPC input-validation rejection reaches the client as the ZodError's own
 // `.message` — a JSON issues array like `[{"code":"too_big",...}]`. Domain
@@ -20,18 +17,38 @@ function isRawValidationIssues(message: string): boolean {
   }
 }
 
-export function mutationErrorMessage(error: unknown, actionFailure: string): string {
+// A write port wraps the request error in its own; the request says what happened.
+function requestErrorOf(error: Error): Error {
+  if (error instanceof TRPCClientError) return error;
+  return error.cause instanceof Error ? error.cause : error;
+}
+
+// "Could not save. Try again." names the action first and then advises. The
+// server notice brings its own advice, so only the action goes in front of it.
+function actionOnly(actionFailure: string): string {
+  return actionFailure.split(/(?<=[.!?])\s/u, 1)[0] ?? actionFailure;
+}
+
+export function mutationErrorMessage(failure: unknown, actionFailure: string): string {
+  if (!(failure instanceof Error)) return actionFailure;
+  const error = requestErrorOf(failure);
   // An empty message names nothing, so the action stands alone.
-  if (!(error instanceof Error) || !error.message.trim()) return actionFailure;
+  if (!error.message.trim()) return actionFailure;
+  const { isInternal, isUnreachable } = getClientErrorDetails(error);
+  if (isUnreachable) {
+    return formatClientErrorMessage(actionOnly(actionFailure), error, readBrowserLocale());
+  }
   if (
-    TRANSPORT_FAILURE_MESSAGES.has(error.message) ||
     isRawValidationIssues(error.message) ||
     // Internal server errors carry technical text (stack fragments, Prisma
     // codes) that is never curated for display.
-    getClientErrorDetails(error).isInternal
+    isInternal
   ) {
     return actionFailure;
   }
+  // The server's English conflict marker stays out of the screen; the
+  // localized action prefix carries the failure.
+  if (error.message === ADMIN_RECORD_CHANGED_MESSAGE) return actionFailure;
   return error.message;
 }
 

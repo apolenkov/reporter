@@ -25,6 +25,26 @@ const item: StatusOverviewItem = {
 };
 
 describe("StatusOverviewItemPreview inline edit", () => {
+  it("shows what changed since last week in words and nothing without changes", () => {
+    const { rerender } = render(
+      <StatusOverviewItemPreview
+        item={{
+          ...item,
+          weekChanges: [
+            { kind: "status", from: "in_progress", to: "done" },
+            { kind: "risk-appeared" },
+            { kind: "text" },
+          ],
+        }}
+      />,
+    );
+    expect(
+      screen.getByText("Since last week: status — was “In progress”; risk appeared; text changed"),
+    ).toBeVisible();
+    rerender(<StatusOverviewItemPreview item={item} />);
+    expect(screen.queryByText(/Since last week/)).toBeNull();
+  });
+
   it("commits text before opening details when its pencil is clicked", async () => {
     const user = userEvent.setup();
     const onEditItemText = vi.fn();
@@ -39,7 +59,7 @@ describe("StatusOverviewItemPreview inline edit", () => {
 
     await user.click(
       screen.getByRole("button", {
-        name: "Edit text: Original text, This week",
+        name: "Original text: Edit text, This week",
       }),
     );
     const field = screen.getByRole("textbox", { name: "Edit item text" });
@@ -55,7 +75,7 @@ describe("StatusOverviewItemPreview inline edit", () => {
     expect(details).toHaveFocus();
     expect(
       screen.getByRole("button", {
-        name: "Edit text: Original text, This week",
+        name: "Original text: Edit text, This week",
       }),
     ).not.toHaveFocus();
   });
@@ -69,7 +89,7 @@ describe("StatusOverviewItemPreview inline edit", () => {
       render(<StatusOverviewItemPreview item={item} onEditItemText={vi.fn()} />);
       await user.click(
         screen.getByRole("button", {
-          name: "Edit text: Original text, This week",
+          name: "Original text: Edit text, This week",
         }),
       );
       const field = screen.getByRole("textbox", { name: "Edit item text" });
@@ -91,7 +111,7 @@ describe("StatusOverviewItemPreview inline edit", () => {
       render(<StatusOverviewItemPreview item={item} onEditItemText={vi.fn()} />);
       await user.click(
         screen.getByRole("button", {
-          name: "Edit text: Original text, This week",
+          name: "Original text: Edit text, This week",
         }),
       );
       const field = screen.getByRole("textbox", { name: "Edit item text" });
@@ -116,7 +136,7 @@ describe("StatusOverviewItemPreview inline edit", () => {
     );
     await user.click(
       screen.getByRole("button", {
-        name: "Edit text: Original text, This week",
+        name: "Original text: Edit text, This week",
       }),
     );
     const field = screen.getByRole("textbox", { name: "Edit item text" });
@@ -141,7 +161,7 @@ describe("StatusOverviewItemPreview inline edit", () => {
     render(<StatusOverviewItemPreview item={item} onEditItem={vi.fn()} onEditItemText={vi.fn()} />);
     await user.click(
       screen.getByRole("button", {
-        name: "Edit text: Original text, This week",
+        name: "Original text: Edit text, This week",
       }),
     );
     await user.pointer({
@@ -166,7 +186,7 @@ describe("StatusOverviewItemPreview inline edit", () => {
 
     await user.click(
       screen.getByRole("button", {
-        name: "Edit text: Original text, This week",
+        name: "Original text: Edit text, This week",
       }),
     );
     const field = screen.getByRole("textbox", { name: "Edit item text" });
@@ -186,7 +206,7 @@ describe("StatusOverviewItemPreview inline edit", () => {
     expect(screen.queryByRole("textbox", { name: "Edit item text" })).toBeNull();
     expect(
       screen.getByRole("button", {
-        name: "Edit text: Original text, This week",
+        name: "Original text: Edit text, This week",
       }),
     ).toBeVisible();
   });

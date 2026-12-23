@@ -12,6 +12,19 @@ import type { ReopenRequest } from "./reopen-request-card";
 import { ReopenTab } from "./reopen-tab";
 import { ReopenTabLabel } from "./reopen-tab-label";
 
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/",
+  useRouter: () => ({
+    back: () => undefined,
+    forward: () => undefined,
+    refresh: () => undefined,
+    replace: () => undefined,
+    push: () => undefined,
+    prefetch: () => undefined,
+  }),
+  useSearchParams: () => new URLSearchParams(),
+}));
+
 const clientErrorReporting = vi.hoisted(() => ({
   logClientError: vi.fn(),
 }));

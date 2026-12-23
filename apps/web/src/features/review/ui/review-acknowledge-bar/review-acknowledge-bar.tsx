@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ReviewAcknowledgementView } from "@weeklyreport/shared";
+import { Button } from "@weeklyreport/ui/components/ui/button";
 import type { JSX } from "react";
 import { toast } from "sonner";
 
@@ -148,16 +149,17 @@ function AcknowledgeGroupControl({
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <button
+      <Button
         type="button"
-        className="btn-press inline-flex items-center gap-1.5 max-md:min-h-[var(--touch-target-min)] rounded-[var(--radius-pill)] border border-[var(--color-border)] bg-transparent px-3 py-1 text-compact font-semibold text-[var(--color-foreground)] transition-colors hover:border-[var(--color-brand-accent)] disabled:cursor-not-allowed disabled:opacity-60"
+        variant="outline"
+        size="sm"
         onClick={() => ackMut.mutate({ reportId, groupId: group.groupId })}
-        disabled={ackMut.isPending || acknowledged || rosterUnavailable || rosterLoading}
+        disabled={acknowledged || rosterUnavailable}
+        busy={ackMut.isPending || rosterLoading}
         aria-pressed={rosterLoading ? undefined : acknowledged}
-        aria-busy={ackMut.isPending || rosterLoading}
       >
         {acknowledgeLabel(ackMut.isPending, rosterLoading, acknowledged, t) + suffix}
-      </button>
+      </Button>
       <AcknowledgementRoster
         rosterUnavailable={rosterUnavailable}
         isHeadOrAdmin={isHeadOrAdmin}

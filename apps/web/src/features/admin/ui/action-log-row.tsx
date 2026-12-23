@@ -1,6 +1,9 @@
 "use client";
 
 import type { AdminActionLogEvent } from "@weeklyreport/shared";
+import { Badge } from "@weeklyreport/ui/components/ui/badge";
+import { Button } from "@weeklyreport/ui/components/ui/button";
+import { TableCell, TableRow } from "@weeklyreport/ui/components/ui/data/table";
 import { ChevronDown, Copy } from "lucide-react";
 import { Fragment, type JSX, useId, useState } from "react";
 
@@ -8,8 +11,8 @@ import { type AppTranslator, useAppLocale, useTranslations } from "../../../i18n
 import {
   copyToClipboard,
   formatTimestamp,
-  humanizeProcedure,
-  shortId,
+  procedureLabel,
+  reasonLabel,
   statusLabel,
   truncate,
 } from "../model/action-log-format";
@@ -29,63 +32,51 @@ function UserCell({
 }) {
   const common = useTranslations("common");
   return (
-    <td className="px-4 py-3">
+    <TableCell>
       <div
         className={`break-words text-compact text-[var(--color-foreground)]${userName ? " font-medium" : " font-mono"}`}
-        title={row.userId}
       >
         {userName ?? truncate(row.userId, MAX_USER_ID_LENGTH)}
       </div>
       <div className="text-xs text-[var(--color-muted-foreground)]">
         {row.role ? common(`roles.${row.role}`) : "-"}
       </div>
-    </td>
+    </TableCell>
   );
 }
 
 function ProcedureCell({ row }: { readonly row: AdminActionLogEvent }) {
+  const locale = useAppLocale();
   return (
-    <td className="px-4 py-3">
-      <div
-        className="text-compact font-semibold text-[var(--color-foreground)]"
-        title={row.procedure}
-      >
-        {humanizeProcedure(row.procedure)}
+    <TableCell>
+      <div className="text-compact font-semibold text-[var(--color-foreground)]">
+        {procedureLabel(row.procedure, locale)}
       </div>
-      {row.targetId ? (
-        <div
-          className="font-mono text-xs text-[var(--color-muted-foreground)]"
-          title={row.targetId}
-        >
-          {shortId(row.targetId)}
-        </div>
+    </TableCell>
+  );
+}
+
+function StatusBadge({ row }: { readonly row: AdminActionLogEvent }) {
+  const locale = useAppLocale();
+  return (
+    <span className="inline-flex flex-col items-start gap-1">
+      <Badge tone={row.status === "success" ? "success" : "destructive"} className="px-2">
+        {statusLabel(row.status, locale)}
+      </Badge>
+      {row.reason ? (
+        <span className="text-compact text-[var(--color-muted-foreground)]">
+          {reasonLabel(row.reason, locale)}
+        </span>
       ) : null}
-    </td>
+    </span>
   );
 }
 
 function StatusCell({ row }: { readonly row: AdminActionLogEvent }) {
-  const locale = useAppLocale();
   return (
-    <td className="px-4 py-3">
-      <span
-        className={`inline-flex rounded-[var(--radius-pill)] px-2 py-0.5 text-xs font-semibold ${
-          row.status === "success"
-            ? "bg-[var(--color-success)] text-[var(--color-primary)]"
-            : "bg-[var(--color-destructive)] text-[var(--color-destructive-foreground)]"
-        }`}
-      >
-        {statusLabel(row.status, locale)}
-      </span>
-      {row.reason ? (
-        <div
-          className="mt-1 max-w-[240px] truncate text-compact text-[var(--color-muted-foreground)]"
-          title={row.reason}
-        >
-          {row.reason}
-        </div>
-      ) : null}
-    </td>
+    <TableCell>
+      <StatusBadge row={row} />
+    </TableCell>
   );
 }
 
@@ -127,15 +118,16 @@ function ActionLogDetails({ row }: { readonly row: AdminActionLogEvent }) {
           {t("actionLog.safeEventDetails")}
         </div>
         <div className="flex items-center gap-2">
-          <button
+          <Button
             type="button"
+            variant="outline"
+            size="sm"
             aria-label={t("actionLog.copyDetailsAria")}
             onClick={() => void copyDetails()}
-            className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-card)] px-3 text-compact font-semibold text-[var(--color-foreground)] hover:bg-[var(--color-surface-hover)] focus:outline-none focus:ring-2 focus:ring-[var(--color-ring)] md:min-h-8"
           >
             <Copy aria-hidden="true" className="size-3.5" />
             {t("actionLog.copy")}
-          </button>
+          </Button>
           <span
             role="status"
             aria-live="polite"
@@ -186,37 +178,38 @@ export function ActionLogRow({
 
   return (
     <Fragment>
-      <tr className="border-b border-[var(--color-border)] hover:bg-[var(--color-surface-hover)]">
-        <td className="hidden whitespace-nowrap px-4 py-3 text-[var(--color-muted-foreground)] sm:table-cell">
+      <TableRow className="hover:bg-[var(--color-surface-hover)]">
+        <TableCell className="whitespace-nowrap text-[var(--color-muted-foreground)]">
           {formatTimestamp(row.createdAt, locale)}
-        </td>
+        </TableCell>
         <UserCell row={row} userName={userName} />
         <ProcedureCell row={row} />
         <StatusCell row={row} />
-        <td className="hidden px-4 py-3 sm:table-cell">
+        <TableCell>
           <CorrelationCell value={row.correlationId} />
-        </td>
-        <td className="px-4 py-3 text-right">
-          <button
+        </TableCell>
+        <TableCell className="text-right">
+          <Button
+            variant="bare"
             type="button"
             aria-expanded={expanded}
             aria-controls={detailId}
             data-reveal-independence="source-bound-row-local"
             aria-label={expanded ? t("actionLog.hideDetailsAria") : t("actionLog.showDetailsAria")}
             onClick={() => setExpanded((current) => !current)}
-            className="inline-flex min-h-11 items-center gap-1 rounded-[var(--radius-sm)] px-2 text-compact font-semibold text-[var(--color-foreground)] hover:bg-[var(--color-surface-hover)] focus:outline-none focus:ring-2 focus:ring-[var(--color-ring)] md:min-h-8"
+            className="inline-flex min-h-11 items-center gap-1 rounded-[var(--radius-sm)] px-2 text-compact font-semibold text-[var(--color-foreground)] hover:bg-[var(--color-surface-hover)] md:min-h-8"
           >
             {t("actionLog.detailsButton")}
             <ChevronDown
               aria-hidden="true"
               className={`size-3.5 ${expanded ? "rotate-180" : ""}`}
             />
-          </button>
-        </td>
-      </tr>
+          </Button>
+        </TableCell>
+      </TableRow>
       {expanded ? (
-        <tr className="border-b border-[var(--color-border)] bg-[var(--color-card)]">
-          <td colSpan={COLUMN_COUNT} className="px-4 py-3">
+        <TableRow className="bg-[var(--color-card)]">
+          <TableCell colSpan={COLUMN_COUNT}>
             <div
               id={detailId}
               role="region"
@@ -224,9 +217,69 @@ export function ActionLogRow({
             >
               <ActionLogDetails row={row} />
             </div>
-          </td>
-        </tr>
+          </TableCell>
+        </TableRow>
       ) : null}
     </Fragment>
+  );
+}
+
+export function ActionLogCard({
+  row,
+  userName,
+}: {
+  readonly row: AdminActionLogEvent;
+  readonly userName?: string | undefined;
+}): JSX.Element {
+  const t = useTranslations("adminOps");
+  const common = useTranslations("common");
+  const locale = useAppLocale();
+  const [expanded, setExpanded] = useState(false);
+  const detailId = useId();
+
+  return (
+    <li className="rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-card)] shadow-[var(--shadow-card-resting)]">
+      <Button
+        variant="bare"
+        type="button"
+        className="flex min-h-11 w-full flex-col gap-2 p-4 text-left focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] focus-visible:outline-none"
+        aria-expanded={expanded}
+        aria-controls={detailId}
+        data-reveal-independence="source-bound-row-local"
+        onClick={() => setExpanded((current) => !current)}
+      >
+        <span className="flex flex-wrap items-start justify-between gap-2">
+          <span className="text-compact text-[var(--color-muted-foreground)]">
+            {formatTimestamp(row.createdAt, locale)}
+          </span>
+          <StatusBadge row={row} />
+        </span>
+        <span className="text-sm font-semibold text-[var(--color-foreground)]">
+          {procedureLabel(row.procedure, locale)}
+        </span>
+        <span
+          className={`break-words text-compact text-[var(--color-foreground)]${userName ? " font-medium" : " font-mono"}`}
+        >
+          {userName ?? truncate(row.userId, MAX_USER_ID_LENGTH)}
+        </span>
+        <span className="text-xs text-[var(--color-muted-foreground)]">
+          {row.role ? common(`roles.${row.role}`) : "-"}
+        </span>
+        <span className="inline-flex items-center gap-1 text-compact font-semibold text-[var(--color-foreground)]">
+          {t("actionLog.detailsButton")}
+          <ChevronDown aria-hidden="true" className={`size-3.5 ${expanded ? "rotate-180" : ""}`} />
+        </span>
+      </Button>
+      {expanded ? (
+        <div
+          id={detailId}
+          role="region"
+          aria-label={t("actionLog.detailsRegionAria", { id: row.id })}
+          className="border-t border-[var(--color-border)] p-4"
+        >
+          <ActionLogDetails row={row} />
+        </div>
+      ) : null}
+    </li>
   );
 }

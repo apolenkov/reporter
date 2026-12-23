@@ -9,7 +9,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { PublishLockButton } from "./publish-lock-button";
 
-const NOTE = "2 unfinished risks will be left out of the published report.";
+const NOTE = "Not included in the published report: 2 unfinished risks.";
 
 async function openConfirmation(pendingCount: number, note?: string) {
   render(
@@ -22,7 +22,7 @@ async function openConfirmation(pendingCount: number, note?: string) {
       omittedRecordsNote={note}
     />,
   );
-  await userEvent.click(screen.getByRole("button", { name: /publish & lock/iu }));
+  await userEvent.click(screen.getByRole("button", { name: /^publish$/iu }));
 }
 
 describe("PublishLockButton — records left out", () => {

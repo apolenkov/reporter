@@ -158,6 +158,7 @@ function publishedHistoryRows(
         id: snapshot.reportId,
         periodStart: snapshot.periodStart,
         periodEnd: snapshot.periodEnd,
+        deadline: snapshot.deadline,
         status: snapshot.status,
         archived: report.archived,
         // This query only reads periods whose periodStatus is `published`.
@@ -220,6 +221,7 @@ function queryLiveHistoryRows(
           id: true,
           periodStart: true,
           periodEnd: true,
+          deadline: true,
           status: true,
           archived: true,
           periodStatus: true,
@@ -284,6 +286,10 @@ async function queryMyHistoryPageInTransaction(
   const hasMore = candidates.length > limit;
   const rows = candidates.slice(0, limit);
   const last = rows.at(-1);
+  const settings = await prisma.appSettings.findUniqueOrThrow({
+    where: { id: "singleton" },
+    select: { defaultTimezone: true },
+  });
   return {
     // Read in the same snapshot as the page, after the frozen facts are fixed.
     items: buildMyHistoryEntries(await withRetainedDrafts(prisma, authorId, rows)),
@@ -296,6 +302,7 @@ async function queryMyHistoryPageInTransaction(
             id: last.cursorId,
           })
         : null,
+    organizationTimeZone: settings.defaultTimezone,
   };
 }
 

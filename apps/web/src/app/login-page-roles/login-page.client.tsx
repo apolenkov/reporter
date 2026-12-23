@@ -2,18 +2,21 @@
 
 import { useQuery } from "@tanstack/react-query";
 import type { OrganizationPublic } from "@weeklyreport/shared";
+import { Button } from "@weeklyreport/ui/components/ui/button";
 import { useSearchParams } from "next/navigation";
-import { type JSX, Suspense, useEffect, useReducer } from "react";
+import { type JSX, type ReactNode, Suspense, useEffect, useReducer } from "react";
 
-import { PulseBackground, PulseMark, TaglineCycler } from "../../features/landing";
+import { PulseBackground, PulseMark, Tagline } from "../../features/landing";
 import { useTranslations } from "../../i18n/provider";
 import { type LastRoleRecord, readLastRole } from "../../shared/lib/auth/last-role";
+import { rememberReturnTo, takeReturnTo } from "../../shared/lib/navigation/return-to";
 import { sanitizeNext } from "../../shared/lib/navigation/safe-next";
 import { getScalarSearchParam } from "../../shared/lib/navigation/scalar-search-param";
 import { webEnv } from "../../shared/lib/runtime/web-env";
+import { SESSION_ENDED_REASON } from "../../shared/lib/trpc/trpc";
 import { useTRPC } from "../../shared/lib/trpc/trpc-context";
 import { LastRoleCard, PrimaryCta } from "../login-page-controls";
-import { defaultRedirectFor, FALLBACK_REDIRECT, getSessionRole } from "./login-page-roles";
+import { defaultRedirectFor, getSessionRole } from "./login-page-roles";
 
 const AUTH_STUB = webEnv.authStub();
 const APP_VERSION = webEnv.appVersion();
@@ -53,23 +56,29 @@ function useLastRoleHint() {
 }
 
 // AUTH_STUB: no auto-redirect (DEV_SESSION without cookie loops with proxy).
+// The address names the page to open, or the tab remembers it from before the
+// identity provider; otherwise the role's home page opens.
 function useSessionRedirect({
   hasSession,
   sessionLoading,
-  safeNext,
+  requestedPath,
+  homePath,
   stayOnLanding,
 }: {
   readonly hasSession: boolean;
   readonly sessionLoading: boolean;
-  readonly safeNext: string;
+  readonly requestedPath: string | null;
+  readonly homePath: string;
   readonly stayOnLanding: boolean;
 }) {
   useEffect(() => {
     if (AUTH_STUB) return;
     if (sessionLoading || stayOnLanding) return;
     if (!hasSession) return;
-    window.location.replace(safeNext);
-  }, [hasSession, sessionLoading, safeNext, stayOnLanding]);
+    // Taken even when the address wins, so a later visit does not open an old page.
+    const remembered = takeReturnTo();
+    window.location.replace(requestedPath ?? sanitizeNext(remembered, homePath));
+  }, [hasSession, sessionLoading, requestedPath, homePath, stayOnLanding]);
 }
 
 function HeroPanel({
@@ -84,8 +93,8 @@ function HeroPanel({
       <PulseBackground />
       <div className="relative z-10 max-w-[480px]">
         <PulseMark />
-        <TaglineCycler />
-        <p className="mt-10 text-xs uppercase tracking-[0.22em] text-[var(--color-primary-foreground)]">
+        <Tagline />
+        <p className="mt-10 text-xs uppercase tracking-[0.22em] text-[var(--color-on-dark)]">
           {orgShortName} · {orgFullName}
         </p>
       </div>
@@ -115,18 +124,54 @@ function LastRoleStatus({
   );
 }
 
+// Says why the reader is here instead of the page they asked for.
+function ReturnNotice({ sessionEnded }: { readonly sessionEnded: boolean }) {
+  const t = useTranslations("site");
+  return (
+    <p role="status" className="mb-5 text-sm text-foreground">
+      {sessionEnded ? t("login.sessionEnded") : t("login.returnAfterSignIn")}
+    </p>
+  );
+}
+
+function SessionCheckError({
+  checking,
+  onCheckAgain,
+}: {
+  readonly checking: boolean;
+  readonly onCheckAgain: () => void;
+}) {
+  const t = useTranslations("site");
+  return (
+    <div
+      className="mt-5 space-y-3 text-sm text-foreground"
+      role="alert"
+      data-testid="landing-session-error"
+    >
+      <p>{t("login.sessionError")}</p>
+      <Button type="button" variant="outline" size="touch" busy={checking} onClick={onCheckAgain}>
+        {t("login.checkAgain")}
+      </Button>
+    </div>
+  );
+}
+
 function SignInPanel({
   orgFullName,
   lastRole,
   lastRoleLoaded,
   ssoHref,
-  sessionError,
+  notice,
+  sessionProblem,
+  onSignIn,
 }: {
   readonly orgFullName: string;
   readonly lastRole: LastRoleRecord | null;
   readonly lastRoleLoaded: boolean;
   readonly ssoHref: string;
-  readonly sessionError: boolean;
+  readonly notice: ReactNode;
+  readonly sessionProblem: ReactNode;
+  readonly onSignIn: () => void;
 }) {
   const t = useTranslations("site");
   return (
@@ -143,17 +188,14 @@ function SignInPanel({
           {t("login.heading")}
         </h2>
 
-        {sessionError ? (
-          <div
-            className="rounded-[var(--radius)] border border-[var(--color-destructive)] p-4 text-sm text-[var(--color-destructive)]"
-            role="alert"
-            data-testid="landing-session-error"
-          >
-            {t("login.sessionError")}
-          </div>
-        ) : (
-          <PrimaryCta authStub={AUTH_STUB} lastRole={lastRole} ssoHref={ssoHref} />
-        )}
+        {notice}
+        <PrimaryCta
+          authStub={AUTH_STUB}
+          lastRole={lastRole}
+          ssoHref={ssoHref}
+          onSignIn={onSignIn}
+        />
+        {sessionProblem}
 
         <div
           className="mt-6 flex min-h-8 items-start justify-center text-compact leading-4 tracking-[0.02em] text-[var(--color-muted-foreground)]"
@@ -206,23 +248,22 @@ function LoginPageBody({ initialOrg }: LoginPageClientProps) {
   const org = orgQ.data;
 
   const stayOnLanding = getScalarSearchParam(searchParams, "stay") === "1";
-  const safeNext = sanitizeNext(
-    getScalarSearchParam(searchParams, "next"),
-    defaultRedirectFor(sessionRole),
-  );
+  const requestedPath = sanitizeNext(getScalarSearchParam(searchParams, "next"), "") || null;
+  const sessionEnded = getScalarSearchParam(searchParams, "reason") === SESSION_ENDED_REASON;
 
   const { lastRole, lastRoleLoaded } = useLastRoleHint();
   useSessionRedirect({
     hasSession: sessionRole !== undefined,
     sessionLoading: sessionQ.isLoading,
-    safeNext,
+    requestedPath,
+    homePath: defaultRedirectFor(sessionRole),
     stayOnLanding,
   });
 
   const ssoHref =
-    safeNext === FALLBACK_REDIRECT
+    requestedPath === null
       ? "/auth/saml/login"
-      : `/auth/saml/login?next=${encodeURIComponent(safeNext)}`;
+      : `/auth/saml/login?next=${encodeURIComponent(requestedPath)}`;
 
   return (
     <main id="main-content" tabIndex={-1} className="flex min-h-svh">
@@ -232,7 +273,16 @@ function LoginPageBody({ initialOrg }: LoginPageClientProps) {
         lastRole={lastRole}
         lastRoleLoaded={lastRoleLoaded}
         ssoHref={ssoHref}
-        sessionError={sessionQ.isError}
+        notice={requestedPath === null ? null : <ReturnNotice sessionEnded={sessionEnded} />}
+        sessionProblem={
+          sessionQ.isError ? (
+            <SessionCheckError
+              checking={sessionQ.isFetching}
+              onCheckAgain={() => void sessionQ.refetch()}
+            />
+          ) : null
+        }
+        onSignIn={() => rememberReturnTo(requestedPath)}
       />
     </main>
   );

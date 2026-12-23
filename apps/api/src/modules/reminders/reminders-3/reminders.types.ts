@@ -100,10 +100,12 @@ export interface EscalationReminderPayload {
   readonly cycleDate: string; // ISO YYYY-MM-DD UTC of the escalation fireAt
   readonly headName: string;
   readonly reportPeriod: string;
+  readonly dashboardUrl?: string | undefined; // absent in executions stored before the links
   readonly lateLeads: readonly {
     readonly leadName: string;
     readonly sectionTitle: string;
     readonly deadlineIso: string;
+    readonly sectionUrl?: string | undefined;
   }[];
   readonly organization: OrganizationBrand;
 }

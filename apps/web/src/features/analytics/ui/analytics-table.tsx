@@ -3,40 +3,52 @@ import type { JSX } from "react";
 
 import { useTranslations } from "../../../i18n/provider";
 
-// Every Trends table shares one fixed grid: a sticky name column and equal
-// data columns. Below `sm` the table keeps its minimum width and scrolls.
+// Every Trends table shares one fixed grid: a sticky name column, equal data
+// columns and narrow gap columns. Below `sm` the table keeps its minimum width
+// and scrolls inside its own wrapper, which is positioned so that the words for
+// screen readers scroll with their cells instead of widening the page.
 const TABLE_CLASS = [
   "w-full table-fixed border-collapse text-sm",
   // Dates in the headings are text: a tabular "1" reads as "1 4".
   "[&_td]:tabular-nums",
-  "[--analytics-first-col:11rem] sm:[--analytics-first-col:16rem]",
-  "[--analytics-data-col:7.5rem] lg:[--analytics-data-col:9.5rem]",
+  "[--analytics-first-col:min(4.5rem,45cqw)] sm:[--analytics-first-col:16rem]",
+  "[--analytics-data-col:7.25rem] sm:[--analytics-data-col:7.5rem] lg:[--analytics-data-col:9.5rem]",
+  "[--analytics-gap-col:1.25rem] sm:[--analytics-gap-col:4.5rem]",
   "[&_tr]:border-b [&_tr]:border-[var(--color-border)]",
   "[&_tbody_tr:last-child]:border-b-0",
 ].join(" ");
 const STICKY =
-  "sticky left-0 whitespace-normal break-words bg-[var(--color-background)] px-2 py-2 text-left sm:px-3 shadow-[1px_0_0_var(--color-border)]";
+  "sticky left-0 whitespace-normal break-words hyphens-auto bg-[var(--color-background)] px-1.5 py-2 text-left sm:px-3 shadow-[1px_0_0_var(--color-border)]";
+
+export type AnalyticsColumnKind = "data" | "gap";
 
 // The trends window spans a year, so the table can outgrow the card at any
 // width: hide the hint only where this many columns still fit.
 const MAX_COLUMNS_FITTING_AT_MD = 3;
 const MAX_COLUMNS_FITTING_AT_XL = 6;
 
-function scrollHintVisibility(dataColumns: number): string {
-  if (dataColumns <= MAX_COLUMNS_FITTING_AT_MD) return "md:hidden";
-  return dataColumns <= MAX_COLUMNS_FITTING_AT_XL ? "xl:hidden" : "";
+function scrollHintVisibility(columns: number): string {
+  if (columns <= MAX_COLUMNS_FITTING_AT_MD) return "md:hidden";
+  return columns <= MAX_COLUMNS_FITTING_AT_XL ? "xl:hidden" : "";
+}
+
+function columnMinWidth(columns: readonly AnalyticsColumnKind[]): string {
+  const dataColumns = columns.filter((column) => column === "data").length;
+  const gapColumns = columns.length - dataColumns;
+  const gapPart = gapColumns > 0 ? ` + ${String(gapColumns)} * var(--analytics-gap-col)` : "";
+  return `calc(var(--analytics-first-col) + ${String(dataColumns)} * var(--analytics-data-col)${gapPart})`;
 }
 
 export function AnalyticsTable({
   headingId,
   caption,
-  dataColumns,
+  columns,
   children,
   showScrollHint,
 }: {
   readonly headingId: string;
   readonly caption: string;
-  readonly dataColumns: number;
+  readonly columns: readonly AnalyticsColumnKind[];
   readonly children: ReactNode;
   readonly showScrollHint: boolean;
 }): JSX.Element {
@@ -44,23 +56,21 @@ export function AnalyticsTable({
   return (
     <>
       <div
-        className="max-w-full overflow-x-auto rounded-md bg-[var(--color-background)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] focus-visible:ring-offset-1"
+        className="relative w-full min-w-0 max-w-full overflow-x-auto rounded-md bg-[var(--color-background)] @container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] focus-visible:ring-offset-1"
         tabIndex={0}
         role="region"
         aria-labelledby={headingId}
         aria-describedby={showScrollHint ? `${headingId}-scroll-hint` : undefined}
       >
-        <table
-          className={TABLE_CLASS}
-          style={{
-            minWidth: `calc(var(--analytics-first-col) + ${String(dataColumns)} * var(--analytics-data-col))`,
-          }}
-        >
+        <table className={TABLE_CLASS} style={{ minWidth: columnMinWidth(columns) }}>
           <caption className="sr-only">{caption}</caption>
           <colgroup>
             <col className="w-[var(--analytics-first-col)]" />
-            {Array.from({ length: dataColumns }, (_, index) => (
-              <col key={index} />
+            {columns.map((column, index) => (
+              <col
+                key={`column-${String(index)}`}
+                className={column === "gap" ? "w-[var(--analytics-gap-col)]" : undefined}
+              />
             ))}
           </colgroup>
           {children}
@@ -69,7 +79,7 @@ export function AnalyticsTable({
       {showScrollHint ? (
         <p
           id={`${headingId}-scroll-hint`}
-          className={`mt-2 flex items-center gap-1 text-xs text-muted-foreground ${scrollHintVisibility(dataColumns)}`}
+          className={`mt-2 flex items-center gap-1 text-xs text-muted-foreground ${scrollHintVisibility(columns.length)}`}
         >
           <span aria-hidden="true">↔</span> {t("trends.scrollHint")}
         </p>
@@ -120,7 +130,7 @@ export function ColumnHeader({
   return (
     <th
       scope="col"
-      className={`px-3 py-2 font-semibold lg:whitespace-nowrap ${numeric ? "text-right" : "text-left"} ${className}`}
+      className={`px-1 py-2 font-semibold sm:px-3 lg:whitespace-nowrap ${numeric ? "text-right" : "text-left"} ${className}`}
     >
       {children}
     </th>
@@ -136,5 +146,31 @@ export function DataCell({
   readonly className?: string;
   readonly numeric?: boolean;
 }): JSX.Element {
-  return <td className={`px-3 py-2 ${numeric ? "text-right" : ""} ${className}`}>{children}</td>;
+  return (
+    <td className={`px-1 py-2 sm:px-3 ${numeric ? "text-right" : ""} ${className}`}>{children}</td>
+  );
+}
+
+// Hatched, narrow column between published periods that leave a week uncovered.
+// On a phone the heading turns sideways and the cells keep the word for screen
+// readers only, so two whole weeks still fit next to it.
+export function GapColumnHeader(): JSX.Element {
+  const t = useTranslations("headDashboard");
+  return (
+    <th
+      scope="col"
+      className="analytics-gap-column px-1 py-2 text-left text-xs font-semibold text-muted-foreground"
+    >
+      <span className="max-sm:[writing-mode:vertical-rl]">{t("trends.noReports")}</span>
+    </th>
+  );
+}
+
+export function GapCell(): JSX.Element {
+  const t = useTranslations("headDashboard");
+  return (
+    <td className="analytics-gap-column px-1 py-2 align-top text-xs text-muted-foreground">
+      <span className="sr-only">{t("trends.noReports")}</span>
+    </td>
+  );
 }

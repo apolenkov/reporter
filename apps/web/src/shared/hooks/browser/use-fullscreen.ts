@@ -2,6 +2,8 @@
 
 import { type RefObject, useCallback, useEffect, useRef, useState } from "react";
 
+import { matchesShortcut } from "../../lib/keyboard/shortcut-registry";
+
 export interface FullscreenHandle {
   readonly isFullscreen: boolean;
   readonly toggle: () => void;
@@ -65,7 +67,7 @@ export function useFullscreen(
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target?.isContentEditable) {
         return;
       }
-      if (e.key === "f" || e.key === "F") toggle();
+      if (matchesShortcut(e, "fullscreen")) toggle();
     }
     document.addEventListener("fullscreenchange", onFullscreenChange);
     document.addEventListener("keydown", onKey);

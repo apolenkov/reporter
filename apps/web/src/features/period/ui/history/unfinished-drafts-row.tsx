@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@weeklyreport/ui/components/ui/button";
 import { type JSX, useState } from "react";
 
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
@@ -22,11 +23,13 @@ export function UnfinishedDraftsRow({
   const periodLabel = joinPeriodLabel(entry.weekLabel, entry.dateRange, locale);
   if (entry.retainedDrafts) {
     const kept = entry.retainedDrafts.risks + entry.retainedDrafts.decisions;
+    const keptLabel = t("retainedDrafts.kept", { count: kept });
     return (
-      <button
+      <Button
         type="button"
+        variant="bare"
         className="mt-1.5 inline-flex min-h-[var(--touch-target-min)] items-center gap-1.5 self-start rounded-[var(--radius-pill)] px-2 text-compact font-semibold text-[var(--color-brand-accent)] underline-offset-2 hover:underline sm:min-h-8"
-        aria-label={t("retainedDrafts.keptAria", { count: kept, period: periodLabel })}
+        aria-label={t("retainedDrafts.keptAria", { kept: keptLabel, period: periodLabel })}
         onClick={() =>
           onView({
             reportId: entry.periodId,
@@ -35,8 +38,8 @@ export function UnfinishedDraftsRow({
           })
         }
       >
-        {t("retainedDrafts.kept", { count: kept })}
-      </button>
+        {keptLabel}
+      </Button>
     );
   }
   const omitted =

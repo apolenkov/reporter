@@ -124,7 +124,7 @@ describe("SettingsTab — accessibility regression", () => {
     fireEvent.change(shortNameInput, { target: { value: "NEW" } });
 
     const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: /save organization identity/i }));
+    await user.click(screen.getByRole("button", { name: /save identity/i }));
 
     await expectSuccessAnnouncement("Identity saved");
   });

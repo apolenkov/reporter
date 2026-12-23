@@ -1,10 +1,10 @@
+import { redirect } from "next/navigation";
 import type { JSX } from "react";
 
-import { LeadSectionPreviewAuth } from "../../../../../../features/report-pages";
 import { LEAD_PREVIEW_ROUTE_ROLES } from "../../../../../../shared/model/route-role-policy";
 import { pageMetadata } from "../../../../../../shared/server/organization/page-metadata";
 import { RoleGate } from "../../../../../../shared/ui/auth-runtime/role-gate";
-import { LeadReportPreviewHeader } from "./preview-header";
+import { LEAD_REPORT_ROUTE } from "../../../../../../shared/ui/navigation/nav-links/nav-links";
 
 export const generateMetadata = pageMetadata("leadPreview");
 
@@ -12,19 +12,22 @@ interface Props {
   params: Promise<{ reportId: string }>;
 }
 
-// Lead-only: parent layout admits head/admin too; preview is own-authorId only.
+function previewReportHref(reportId: string): string {
+  return `${LEAD_REPORT_ROUTE}/${encodeURIComponent(reportId)}?step=preview`;
+}
+
+function LeadPreviewRedirect({ reportId }: { readonly reportId: string }): JSX.Element {
+  redirect(previewReportHref(reportId));
+}
+
+// The old standalone section preview is gone: the report overview owns Step 3
+// (or its read-only overview for a submitted section) and receives the lead.
 export default async function LeadReportPreviewPage({ params }: Props): Promise<JSX.Element> {
   const { reportId } = await params;
 
   return (
     <RoleGate allowedRoles={LEAD_PREVIEW_ROUTE_ROLES}>
-      <main id="main-content" tabIndex={-1} className="flex-1 bg-[var(--color-background)]">
-        <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
-          <LeadReportPreviewHeader reportId={reportId} />
-
-          <LeadSectionPreviewAuth reportId={reportId} />
-        </div>
-      </main>
+      <LeadPreviewRedirect reportId={reportId} />
     </RoleGate>
   );
 }

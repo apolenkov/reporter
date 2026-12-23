@@ -58,7 +58,7 @@ describe("LeadSubmitReadinessSummary", () => {
     render(<LeadSubmitReadinessSummary readiness={ready} onSubmit={onSubmit} />);
 
     expect(screen.getByRole("heading", { name: "Before you submit" })).toBeInTheDocument();
-    expect(screen.queryByText("Submit readiness")).toBeNull();
+    expect(screen.getAllByRole("heading", { name: "Before you submit" })).toHaveLength(1);
     expect(screen.getByRole("status")).toHaveTextContent("This report is ready to submit.");
     expect(screen.queryByRole("button", { name: "Submit report" })).toBeNull();
     expect(onSubmit).not.toHaveBeenCalled();

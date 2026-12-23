@@ -36,7 +36,7 @@ vi.mock("../weekly/weekly-report-page/weekly-report-page", () => ({
       data-author-id={authorId}
     >
       <header className="flex flex-wrap items-center justify-between gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_auto]">
-        <h1>Status Report</h1>
+        <h1>Summary report</h1>
         <div data-testid="weekly-report-header-label">{headerContextLabel}</div>
       </header>
       <div data-testid="report-toolbar">
@@ -222,7 +222,7 @@ describe("HeadReportShell — context control cluster — 8", () => {
 
     expect(screen.getByTestId("head-history-error")).toBeInTheDocument();
     expect(
-      screen.queryByRole("combobox", { name: "Select reporting period" }),
+      screen.queryByRole("combobox", { name: /select reporting period/i }),
     ).not.toBeInTheDocument();
   });
 });

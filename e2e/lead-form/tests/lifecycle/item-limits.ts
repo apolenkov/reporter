@@ -122,7 +122,7 @@ export function registerItemLimitsCases(): void {
     await saveDraft();
     await openLeadReport("slides");
     await findRole("button", "Document", "click");
-    await findRole("button", `Expand full details for In progress: ${text}`, "click");
+    await findRole("button", `${text}: expand full details for In progress`, "click");
     await findRole("button", `Edit In progress: ${text}`, "click");
     const dialog = {
       role: "dialog",
@@ -137,8 +137,8 @@ export function registerItemLimitsCases(): void {
     await clickIn(dialog, "Save item");
     await waitClosed(dialog);
     await reload();
-    await waitButton(`Expand full details for In progress: ${text}`);
-    await findRole("button", `Expand full details for In progress: ${text}`, "click");
+    await waitButton(`${text}: expand full details for In progress`);
+    await findRole("button", `${text}: expand full details for In progress`, "click");
     await findRole("button", `Edit In progress: ${text}`, "click");
     assert.equal(await inputValue(dialog, "Next step (optional)"), next);
     await clickIn(dialog, "Cancel");

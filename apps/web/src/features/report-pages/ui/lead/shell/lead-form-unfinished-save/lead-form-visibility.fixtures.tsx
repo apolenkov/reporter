@@ -148,6 +148,7 @@ export function makeHistoryEntry(): MyHistoryEntry {
     reportId: REPORT_ID,
     periodStart: new Date("2026-08-03T00:00:00.000Z"),
     periodEnd: new Date("2026-08-09T00:00:00.000Z"),
+    deadline: null,
     reportStatus: "draft",
     sectionStatus: "draft",
     archived: false,

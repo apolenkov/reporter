@@ -5,13 +5,22 @@ import {
   type PeriodListItem,
   type PeriodState,
 } from "@weeklyreport/shared";
+import { Badge } from "@weeklyreport/ui/components/ui/badge";
+import {
+  Table,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@weeklyreport/ui/components/ui/data/table";
 import type { JSX } from "react";
 
 import { type AppTranslator, useAppLocale, useTranslations } from "../../../../i18n/provider";
 import {
   formatPeriodRangeWithYear,
-  formatWeekLabel,
+  formatStoredWeekLabel,
 } from "../../../../shared/lib/format/format-date";
+import { HintTooltip } from "../../../../shared/ui/report-shell/reason-tooltip";
 import { ActionIconRow, type PeriodActionHandlers } from "./periods-action-icon-row";
 
 export interface PeriodTableProps extends PeriodActionHandlers {
@@ -19,6 +28,8 @@ export interface PeriodTableProps extends PeriodActionHandlers {
   readonly testIdPrefix: "active" | "archive";
   /** Deadlines are shown on the organization's clock. */
   readonly timeZone: string;
+  /** Injectable clock for progress tone; defaults to now. */
+  readonly now?: Date | undefined;
 }
 
 function PeriodTableHeaderRow() {
@@ -30,16 +41,12 @@ function PeriodTableHeaderRow() {
     t("table.colDeadline"),
   ];
   return (
-    <tr className="border-b border-[var(--color-border)] bg-[var(--color-background)]">
+    <TableRow className="last:border-b">
       {headings.map((heading) => (
-        <th key={heading} className="px-4 py-3 font-semibold text-[var(--color-foreground)]">
-          {heading}
-        </th>
+        <TableHead key={heading}>{heading}</TableHead>
       ))}
-      <th className="px-4 py-3 text-right font-semibold text-[var(--color-foreground)]">
-        {t("table.colActions")}
-      </th>
-    </tr>
+      <TableHead className="text-right">{t("table.colActions")}</TableHead>
+    </TableRow>
   );
 }
 
@@ -47,30 +54,32 @@ export function PeriodTable({
   rows,
   testIdPrefix,
   timeZone,
+  now,
   ...actions
 }: PeriodTableProps): JSX.Element {
+  const t = useTranslations("adminPeriod");
   return (
-    <div
-      className="overflow-x-auto rounded-[var(--radius)] border border-[var(--color-border)]"
+    <Table
+      label={t(`${testIdPrefix}.tableLabel`)}
+      className="table-fixed sm:table-auto"
       data-testid={`periods-${testIdPrefix}-table`}
     >
-      <table className="w-full table-fixed text-left text-sm sm:table-auto">
-        <thead className="sr-only sm:not-sr-only">
-          <PeriodTableHeaderRow />
-        </thead>
-        <tbody className="block sm:table-row-group">
-          {rows.map((row) => (
-            <PeriodRow
-              key={row.id}
-              row={row}
-              testIdPrefix={testIdPrefix}
-              timeZone={timeZone}
-              {...actions}
-            />
-          ))}
-        </tbody>
-      </table>
-    </div>
+      <TableHeader className="sr-only sm:not-sr-only">
+        <PeriodTableHeaderRow />
+      </TableHeader>
+      <tbody className="block sm:table-row-group">
+        {rows.map((row) => (
+          <PeriodRow
+            key={row.id}
+            row={row}
+            testIdPrefix={testIdPrefix}
+            timeZone={timeZone}
+            now={now}
+            {...actions}
+          />
+        ))}
+      </tbody>
+    </Table>
   );
 }
 
@@ -78,14 +87,15 @@ export function PeriodTable({
 function PeriodStateCell({ row }: { readonly row: PeriodListItem }) {
   const t = useTranslations("adminPeriod");
   return (
-    <td className="min-w-0 px-3 py-1 sm:px-4 sm:py-3">
+    <TableCell className="align-middle min-w-0 px-3 py-1 sm:px-4 sm:py-3">
       <span className="mb-1 block text-xs font-semibold text-[var(--color-muted-foreground)] sm:hidden">
         {t("table.colState")}
       </span>
       <StateBadge state={row.periodState} />
       {row.periodStatus === "reopened" && (
-        <span
-          className="mt-1 inline-flex items-center rounded-[var(--radius-pill)] px-2 py-0.5 text-xs font-semibold uppercase sm:ml-2 sm:mt-0"
+        <Badge
+          tone="plain"
+          className="mt-1 px-2 uppercase sm:ml-2 sm:mt-0"
           style={{
             backgroundColor: CHIP_TONE.amber.bg,
             color: CHIP_TONE.amber.text,
@@ -93,9 +103,9 @@ function PeriodStateCell({ row }: { readonly row: PeriodListItem }) {
           data-testid={`periods-row-${row.id}-reopened-badge`}
         >
           {t("table.reopenedBadge")}
-        </span>
+        </Badge>
       )}
-    </td>
+    </TableCell>
   );
 }
 
@@ -103,6 +113,7 @@ function PeriodRow({
   row,
   testIdPrefix,
   timeZone,
+  now,
   ...actions
 }: {
   readonly row: PeriodListItem;
@@ -110,36 +121,36 @@ function PeriodRow({
   const t = useTranslations("adminPeriod");
   const locale = useAppLocale();
   return (
-    <tr
+    <TableRow
       data-testid={`periods-${testIdPrefix}-row-${row.id}`}
       data-period-state={row.periodState}
-      className="grid grid-cols-2 gap-x-3 border-b border-[var(--color-border)] py-3 last:border-0 hover:bg-[var(--color-surface-hover)] sm:table-row sm:py-0"
+      className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,7.5rem),1fr))] gap-x-3 py-3 hover:bg-[var(--color-surface-hover)] sm:table-row sm:py-0"
     >
-      <td className="col-span-2 min-w-0 px-3 py-1 font-medium text-[var(--color-foreground)] sm:min-w-48 sm:px-4 sm:py-3">
-        <span className="block break-words">
-          {row.weekLabel ?? formatWeekLabel(row.periodStart, locale)}
+      <TableCell className="align-middle col-span-full min-w-0 px-3 py-1 font-medium text-[var(--color-foreground)] sm:min-w-48 sm:px-4 sm:py-3">
+        <span className="block break-words hyphens-auto">
+          {formatStoredWeekLabel(row.periodStart, row.weekLabel, locale)}
         </span>
         <span className="mt-1 block text-xs text-[var(--color-muted-foreground)]">
           {formatPeriodRangeWithYear(row.periodStart, row.periodEnd, locale)}
         </span>
-      </td>
+      </TableCell>
       <PeriodStateCell row={row} />
-      <td className="min-w-0 px-3 py-1 sm:px-4 sm:py-3">
+      <TableCell className="align-middle min-w-0 px-3 py-1 sm:px-4 sm:py-3">
         <span className="mb-1 block text-xs font-semibold text-[var(--color-muted-foreground)] sm:hidden">
           {t("table.colProgress")}
         </span>
-        <ProgressBadge submitted={row.submittedCount} total={row.totalCount} rowId={row.id} />
-      </td>
-      <td className="col-span-2 min-w-0 px-3 py-1 text-[var(--color-muted-foreground)] sm:px-4 sm:py-3">
+        <ProgressBadge row={row} now={now ?? new Date()} />
+      </TableCell>
+      <TableCell className="align-middle col-span-full min-w-0 px-3 py-1 text-[var(--color-muted-foreground)] sm:px-4 sm:py-3">
         <span className="mb-1 block text-xs font-semibold sm:hidden">{t("table.colDeadline")}</span>
         {row.deadline === null
           ? t("table.noDeadline")
           : formatOrganizationMoment(row.deadline, timeZone, locale)}
-      </td>
-      <td className="col-span-2 min-w-0 px-3 pb-1 pt-3 text-left sm:px-4 sm:py-3 sm:text-right">
+      </TableCell>
+      <TableCell className="align-middle col-span-full min-w-0 px-3 pb-1 pt-3 text-left sm:px-4 sm:py-3 sm:text-right">
         <ActionIconRow row={row} {...actions} />
-      </td>
-    </tr>
+      </TableCell>
+    </TableRow>
   );
 }
 
@@ -191,71 +202,79 @@ function StateBadge({ state }: { readonly state: PeriodState }) {
   const t = useTranslations("adminPeriod");
   const s = STATE_BADGE_STYLES[state];
   return (
-    <span
-      className="inline-flex items-center rounded-[var(--radius-pill)] px-2.5 py-0.5 text-xs font-semibold capitalize"
+    <Badge
+      tone="plain"
+      className="capitalize"
       style={{ backgroundColor: s.bg, color: s.text }}
       data-testid={`state-badge-${state}`}
     >
       {stateLabel(state, t)}
-    </span>
+    </Badge>
   );
 }
 
-const PROGRESS_AMBER_THRESHOLD = 0.5;
+const ONE_DAY_MS = 86_400_000;
 
 const PROGRESS_TONE_STYLES = {
+  neutral: CHIP_TONE.neutral,
   success: CHIP_TONE.brand,
   amber: CHIP_TONE.amber,
   red: CHIP_TONE.red,
 } as const;
 
-function progressTone(ratio: number): "success" | "amber" | "red" {
-  if (ratio >= 1) return "success";
-  if (ratio >= PROGRESS_AMBER_THRESHOLD) return "amber";
-  return "red";
+function progressTone(row: PeriodListItem, now: Date): keyof typeof PROGRESS_TONE_STYLES {
+  if (row.periodState === "scheduled") return "neutral";
+  if (row.submittedCount >= row.totalCount) return "success";
+  if (row.periodState === "archived" || row.deadline === null) return "neutral";
+  const remaining = row.deadline.getTime() - now.getTime();
+  if (remaining <= 0) return "red";
+  if (remaining <= ONE_DAY_MS) return "amber";
+  return "neutral";
 }
 
-// submitted/total with a 3-tier color scale for quick scan of lagging periods.
-function ProgressBadge({
-  submitted,
-  total,
-  rowId,
-}: {
-  readonly submitted: number;
-  readonly total: number;
-  readonly rowId: string;
-}) {
+// submitted/total with a deadline-aware tone: neutral before the last day,
+// amber during the last day, red only after the deadline, never for scheduled.
+function ProgressBadge({ row, now }: { readonly row: PeriodListItem; readonly now: Date }) {
   const t = useTranslations("adminPeriod");
   // Edge case: total === 0 happens for newly minted periods before the
   // auto-creator provisioned the per-lead sections. Show `—` so the row
   // doesn't claim "0/0 complete" — that would imply 100% and mislead.
-  if (total === 0) {
+  if (row.totalCount === 0) {
     return (
       <span
         className="text-xs text-[var(--color-muted-foreground)]"
-        data-testid={`periods-row-${rowId}-progress`}
+        data-testid={`periods-row-${row.id}-progress`}
       >
         —
       </span>
     );
   }
-  const ratio = submitted / total;
-  const tone = progressTone(ratio);
+  const tone = progressTone(row, now);
   const c = PROGRESS_TONE_STYLES[tone];
-  const pending = total - submitted;
+  const pending = row.totalCount - row.submittedCount;
   const tooltipText =
     pending > 0
-      ? t("table.progressPending", { submitted, total, pending })
-      : t("table.progressAll", { total });
+      ? t("table.progressPending", {
+          submitted: row.submittedCount,
+          total: row.totalCount,
+          pending,
+        })
+      : t("table.progressAll", { total: row.totalCount });
+  const label =
+    row.periodState === "scheduled"
+      ? t("table.progressNotStarted")
+      : `${row.submittedCount}/${row.totalCount}`;
   return (
-    <span
-      className="inline-flex items-center rounded-[var(--radius-pill)] px-2 py-0.5 text-xs font-semibold"
-      style={{ backgroundColor: c.bg, color: c.text }}
-      data-testid={`periods-row-${rowId}-progress`}
-      data-progress-tone={tone}
-      title={tooltipText}
-    >
-      {submitted}/{total}
-    </span>
+    <HintTooltip content={tooltipText}>
+      <Badge
+        tone="plain"
+        className="px-2"
+        style={{ backgroundColor: c.bg, color: c.text }}
+        data-testid={`periods-row-${row.id}-progress`}
+        data-progress-tone={tone}
+      >
+        {label}
+      </Badge>
+    </HintTooltip>
   );
 }

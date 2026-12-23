@@ -1,6 +1,15 @@
 import { formatOrganizationMoment, type OrganizationBrand } from "@weeklyreport/shared";
 
 import { EMAIL_COPY, type EmailLocale } from "./email-copy";
+import {
+  BRAND_GREEN,
+  emailButton,
+  emailDocument,
+  emailHeading,
+  emailText,
+  escapeHtml,
+  safeHref,
+} from "./email-layout";
 
 interface DeadlineEmailProps {
   leadName: string;
@@ -14,10 +23,12 @@ interface DeadlineEmailProps {
 interface EscalationEmailProps {
   headName: string;
   reportPeriod: string; // e.g. "2026-04-13 → 2026-04-19"
+  dashboardUrl?: string | undefined; // absent in executions stored before the links
   lateLeads: readonly {
     readonly leadName: string;
     readonly sectionTitle: string;
     readonly deadlineIso: string;
+    readonly sectionUrl?: string | undefined; // deep link to the lead's section in the head report
   }[];
   organization: OrganizationBrand;
 }
@@ -32,19 +43,6 @@ export interface RenderedEmail {
   html: string;
   text: string;
 }
-
-const HTML_ESCAPES: Readonly<Record<string, string>> = {
-  "&": "&amp;",
-  "<": "&lt;",
-  ">": "&gt;",
-  '"': "&quot;",
-  "'": "&#39;",
-};
-
-// Every interpolated value — names, periods, URLs, titles — passes through
-// here: the recipient's mail client renders this HTML.
-const escapeHtml = (value: string): string =>
-  value.replaceAll(/[&<>"']/g, (char) => HTML_ESCAPES[char] ?? char);
 
 interface EmailRenderOptions {
   readonly locale: EmailLocale;
@@ -73,26 +71,8 @@ function formatDays(label: string, locale: EmailLocale): string {
     .replaceAll(/\sг\./gu, "");
 }
 
-// Hidden inbox preview text (what react-email's <Preview> emitted).
-const page = (locale: EmailLocale, title: string, body: string): string =>
-  [
-    `<!DOCTYPE html><html lang="${locale}"><head><meta charset="UTF-8"><title>${escapeHtml(title)}</title></head>`,
-    `<body style="background-color:#f9fafb;font-family:sans-serif"><div style="display:none;overflow:hidden;line-height:1px;opacity:0;max-height:0;max-width:0">${escapeHtml(title)}</div>`,
-    `<div style="max-width:36rem;margin:0 auto;background-color:#ffffff;padding:2rem;border-radius:0.5rem">${body}</div></body></html>`,
-  ].join("");
-
-// Only web links may reach an href; anything else is a caller bug, not
-// something to silently rewrite.
-const safeHref = (url: string): string => {
-  const { protocol } = new URL(url);
-  if (protocol !== "http:" && protocol !== "https:") {
-    throw new Error(`Email link must be http(s), got ${protocol}`);
-  }
-  return escapeHtml(url);
-};
-
 const footerHtml = ({ shortName, fullName }: OrganizationBrand, locale: EmailLocale): string =>
-  `<p style="font-size:0.875rem;color:#6a7282">${escapeHtml(shortName)} — ${escapeHtml(EMAIL_COPY[locale].footer(fullName))}.</p>`;
+  `<p class="email-muted" style="margin:20px 0 0;font-size:14px;line-height:1.4;color:#6a7282;overflow-wrap:anywhere">${escapeHtml(shortName)} — ${escapeHtml(EMAIL_COPY[locale].footer(fullName))}.</p>`;
 
 const footerText = ({ shortName, fullName }: OrganizationBrand, locale: EmailLocale): string =>
   `— ${shortName} (${EMAIL_COPY[locale].footer(fullName)})`;
@@ -107,16 +87,16 @@ function renderDeadline(props: DeadlineEmailProps, options: EmailRenderOptions):
     reportPeriod,
     deadline: formatDeadline(deadlineIso, options),
   });
-  const html = page(
+  const html = emailDocument({
     locale,
-    copy.title,
-    [
-      `<h1 style="font-size:1.25rem;color:#101828">${escapeHtml(copy.heading(leadName))}</h1>`,
-      `<p style="color:#364153">${escapeHtml(body)}</p>`,
-      `<p><a href="${safeHref(sectionUrl)}" style="display:inline-block;background-color:#155dfc;color:#ffffff;padding:12px 20px;border-radius:0.25rem;text-decoration:none">${escapeHtml(copy.button)}</a></p>`,
+    title: copy.title,
+    body: [
+      emailHeading(copy.heading(leadName)),
+      emailText(body),
+      emailButton(sectionUrl, copy.button),
       footerHtml(organization, locale),
     ].join(""),
-  );
+  });
   const text = [
     copy.greeting(leadName),
     "",
@@ -131,8 +111,37 @@ function renderDeadline(props: DeadlineEmailProps, options: EmailRenderOptions):
   return { subject: `[${organization.shortName}] ${copy.subject(reportPeriod)}`, html, text };
 }
 
+function escalationLeadName({
+  leadName,
+  sectionUrl,
+}: EscalationEmailProps["lateLeads"][number]): string {
+  const name = escapeHtml(leadName);
+  return sectionUrl === undefined
+    ? `<strong>${name}</strong>`
+    : `<a class="email-link" href="${safeHref(sectionUrl)}" style="color:${BRAND_GREEN};text-decoration:underline;overflow-wrap:anywhere">${name}</a>`;
+}
+
+function escalationLeadItem(
+  lead: EscalationEmailProps["lateLeads"][number],
+  itemLabel: string,
+): string {
+  return [
+    '<li class="email-list" style="margin:0 0 8px;color:#1e2939;overflow-wrap:anywhere">',
+    `${escalationLeadName(lead)} — ${escapeHtml(lead.sectionTitle)} (${escapeHtml(itemLabel)})`,
+    "</li>",
+  ].join("");
+}
+
+function escalationLeadText(
+  { leadName, sectionTitle, sectionUrl }: EscalationEmailProps["lateLeads"][number],
+  itemLabel: string,
+): string {
+  const line = `  - ${leadName} — ${sectionTitle} (${itemLabel})`;
+  return sectionUrl === undefined ? line : `${line}: ${sectionUrl}`;
+}
+
 function renderEscalation(props: EscalationEmailProps, options: EmailRenderOptions): RenderedEmail {
-  const { headName, organization } = props;
+  const { headName, organization, dashboardUrl } = props;
   const { locale } = options;
   const reportPeriod = formatDays(props.reportPeriod, locale);
   const lateLeads = props.lateLeads.map((lead) => ({
@@ -142,31 +151,27 @@ function renderEscalation(props: EscalationEmailProps, options: EmailRenderOptio
   const copy = EMAIL_COPY[locale].escalation;
   const copyProps = { headName, reportPeriod, count: lateLeads.length };
   const body = copy.body(copyProps);
-  const html = page(
+  const items = lateLeads.map((lead) => escalationLeadItem(lead, copy.item(lead.deadline)));
+  const html = emailDocument({
     locale,
-    copy.title(copyProps),
-    [
-      `<h1 style="font-size:1.25rem;color:#101828">${escapeHtml(copy.heading(reportPeriod))}</h1>`,
-      `<p style="color:#364153">${escapeHtml(copy.greeting(headName))}</p>`,
-      `<p style="color:#364153">${escapeHtml(body)}</p>`,
-      `<ul style="color:#1e2939">${lateLeads
-        .map(
-          (lead) =>
-            `<li><strong>${escapeHtml(lead.leadName)}</strong> — ${escapeHtml(lead.sectionTitle)} (${escapeHtml(copy.item(lead.deadline))})</li>`,
-        )
-        .join("")}</ul>`,
+    title: copy.title(copyProps),
+    body: [
+      emailHeading(copy.heading(reportPeriod)),
+      emailText(copy.greeting(headName)),
+      emailText(body),
+      `<ul class="email-list" style="margin:16px 0 0;padding-left:20px;color:#1e2939">${items.join("")}</ul>`,
+      dashboardUrl === undefined ? "" : emailButton(dashboardUrl, copy.button),
       footerHtml(organization, locale),
     ].join(""),
-  );
+  });
   const text = [
     copy.greeting(headName),
     "",
     body,
     "",
-    ...lateLeads.map(
-      (lead) => `  - ${lead.leadName} — ${lead.sectionTitle} (${copy.item(lead.deadline)})`,
-    ),
+    ...lateLeads.map((lead) => escalationLeadText(lead, copy.item(lead.deadline))),
     "",
+    ...(dashboardUrl === undefined ? [] : [`${copy.button}: ${dashboardUrl}`, ""]),
     footerText(organization, locale),
   ].join("\n");
   return { subject: `[${organization.shortName}] ${copy.subject(copyProps)}`, html, text };

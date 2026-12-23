@@ -89,6 +89,6 @@ describe("Organization settings — Russian screen", () => {
 
     renderWithLocale("en", <NotificationsSubTab serverSettings={SETTINGS} />);
     expect(screen.getByLabelText("Notification from-email")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Save notification settings" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save Notification Settings" })).toBeInTheDocument();
   });
 });

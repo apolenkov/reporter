@@ -10,6 +10,8 @@ import {
   Wrapper,
 } from "../../features/report-pages/ui/lead/shell/tests/lead-status-overview.fixtures";
 import { LocaleSwitcher } from "../locale-switcher";
+import enGuided from "../messages/en/guided.json";
+import ruGuided from "../messages/ru/guided.json";
 import { I18nProvider } from "../provider";
 
 vi.mock("next/navigation", () => ({
@@ -28,22 +30,37 @@ it("switches the lead weekly form language without losing unsaved input", async 
       </Wrapper>
     </I18nProvider>,
   );
-  expect(await screen.findByText("1. Перенести")).toBeVisible();
+  expect(await screen.findByText("1. Разобрать прошлую неделю")).toBeVisible();
   const entry = await screen.findByRole("textbox", {
-    name: "Добавить, что сделано — Payments, На этой неделе",
+    name: "На этой неделе: добавить, что сделано\u00A0— Payments",
   });
   await user.type(entry, "Черновик этой недели");
   expect(
     await screen.findByRole("textbox", {
-      name: "Добавить, что сделано — Payments, На этой неделе",
+      name: "На этой неделе: добавить, что сделано\u00A0— Payments",
     }),
   ).toHaveValue("Черновик этой недели");
   await user.click(screen.getByRole("button", { name: "English" }));
-  expect(await screen.findByText("1. Carry from last week")).toBeVisible();
+  expect(await screen.findByText("1. Review last week")).toBeVisible();
   expect(
     screen.getByRole("textbox", {
       name: "Add what happened — Payments, This week",
     }),
   ).toHaveValue("Черновик этой недели");
   expect(document.documentElement.lang).toBe("en");
+});
+
+it("uses matching step meanings in English and Russian", () => {
+  expect(ruGuided.stepper.step1.title).toBe("1. Разобрать прошлую неделю");
+  expect(enGuided.stepper.step1.title).toBe("1. Review last week");
+  expect(ruGuided.stepper.step2.title).toBe("2. Записать и запланировать");
+  expect(enGuided.stepper.step2.title).toBe("2. Write & plan");
+  expect(ruGuided.stepper.step3.title).toBe("3. Проверить и отправить");
+  expect(enGuided.stepper.step3.title).toBe("3. Review & submit");
+});
+
+it("keeps non-breaking spaces in the Russian carried-list labels", () => {
+  expect(ruGuided.carry.listLabel).toContain("с\u00A0прошлой");
+  expect(ruGuided.carry.carriedTitle).toContain("в\u00A0черновик");
+  expect(ruGuided.carry.carriedListLabel).toContain("в\u00A0текущем");
 });

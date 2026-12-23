@@ -39,8 +39,8 @@ describe("WeeklyReportPage — Archive / Restore wiring — 1", () => {
     vi.clearAllMocks();
     window.HTMLElement.prototype.scrollIntoView = vi.fn();
   });
-  const ARCHIVE_BUTTON = /move this report to the archive/i;
-  const RESTORE_BUTTON = /restore this report from the archive/i;
+  const ARCHIVE_BUTTON = /archive this report/i;
+  const RESTORE_BUTTON = /restore this report/i;
   it("swaps Archive for Restore once the report is archived", async () => {
     renderWeeklyReportPage({
       ...makeWeeklyReportData("published"),
@@ -58,7 +58,7 @@ describe("WeeklyReportPage — Archive / Restore wiring — 2", () => {
     vi.clearAllMocks();
     window.HTMLElement.prototype.scrollIntoView = vi.fn();
   });
-  const RESTORE_BUTTON = /restore this report from the archive/i;
+  const RESTORE_BUTTON = /restore this report/i;
   it("clicking Restore fires archive.unarchiveReport with the report id", async () => {
     const { captured } = renderWeeklyReportPage({
       ...makeWeeklyReportData("published"),
@@ -84,7 +84,7 @@ describe("WeeklyReportPage — Archive / Restore wiring — 3", () => {
     vi.clearAllMocks();
     window.HTMLElement.prototype.scrollIntoView = vi.fn();
   });
-  const RESTORE_BUTTON = /restore this report from the archive/i;
+  const RESTORE_BUTTON = /restore this report/i;
   it("restore busts the same caches archive does and confirms with a toast", async () => {
     const { captured } = renderWeeklyReportPage({
       ...makeWeeklyReportData("published"),
@@ -108,7 +108,7 @@ describe("WeeklyReportPage — Archive / Restore wiring — 4", () => {
     vi.clearAllMocks();
     window.HTMLElement.prototype.scrollIntoView = vi.fn();
   });
-  const RESTORE_BUTTON = /restore this report from the archive/i;
+  const RESTORE_BUTTON = /restore this report/i;
   it("surfaces a failed restore as an error toast", async () => {
     const { captured } = renderWeeklyReportPage({
       ...makeWeeklyReportData("published"),
@@ -131,7 +131,7 @@ describe("WeeklyReportPage — Archive / Restore wiring — 5", () => {
     vi.clearAllMocks();
     window.HTMLElement.prototype.scrollIntoView = vi.fn();
   });
-  const ARCHIVE_BUTTON = /move this report to the archive/i;
+  const ARCHIVE_BUTTON = /archive this report/i;
   it("locks Reopen while an archive write is in flight", async () => {
     const { captured } = renderWeeklyReportPage(makeWeeklyReportData("published"));
     // A never-settling mutation keeps the page in the lifecycle-pending state.
@@ -147,6 +147,10 @@ describe("WeeklyReportPage — Archive / Restore wiring — 5", () => {
       expect(screen.getByRole("button", { name: /reopen period/i, hidden: true })).toBeDisabled();
     });
     // The archive control itself keeps its progress state under the same guard.
-    expect(screen.getByRole("button", { name: ARCHIVE_BUTTON, hidden: true })).toBeDisabled();
+    expect(
+      screen
+        .getAllByRole("button", { name: /archiving/i, hidden: true })
+        .every((button) => button.hasAttribute("disabled")),
+    ).toBe(true);
   });
 });

@@ -1,14 +1,17 @@
 import { Button } from "@weeklyreport/ui/components/ui/button";
 import { Sheet, SheetContent, SheetTitle } from "@weeklyreport/ui/components/ui/sheet/sheet";
+import { TooltipProvider } from "@weeklyreport/ui/components/ui/sheet/tooltip";
 import { ArrowRight, Maximize2, MessageSquare, Trash2 } from "lucide-react";
 import type { RefObject } from "react";
 import type { JSX } from "react";
 import { toast } from "sonner";
 
 import { useTranslations } from "../../../../i18n/provider";
+import { ReasonTooltip } from "../../../../shared/ui/report-shell/reason-tooltip";
 import type { StatusOverviewItem } from "../../model/status-overview-next-step/status-overview";
 import { ItemCommentsView } from "../item-card-status-icons/item-comments-view";
 import { RecordAction } from "../item-inline-editor/overview-record-actions";
+import { moveOnWeekShortcut } from "./overview-record-shortcut";
 import { OverviewRecordSurface } from "./overview-record-surface";
 export function ReadOnlyPanel({
   item,
@@ -47,33 +50,45 @@ export function ReadOnlyPanel({
         act={openDiscussion}
       />
       {!submitted && (
-        <>
+        <div
+          role="presentation"
+          className="contents"
+          onKeyDown={(event) =>
+            moveOnWeekShortcut(event, { source: item.source, reason, move: () => undefined }, t)
+          }
+        >
           {(
             [
-              [item.source === "next" ? t("sh.mt") : t("sh.mn"), ArrowRight],
-              [t("sh.md"), Maximize2],
-              [tc("actions.delete"), Trash2],
+              [
+                item.source === "next" ? t("sh.mt") : t("sh.mn"),
+                ArrowRight,
+                item.source === "next" ? "movePrev" : "moveNext",
+              ],
+              [t("sh.md"), Maximize2, undefined],
+              [tc("actions.delete"), Trash2, undefined],
             ] as const
-          ).map(([label, Icon]) => (
+          ).map(([label, Icon, shortcutId]) => (
             <RecordAction
               key={label}
               label={label}
               Icon={Icon}
               reason={reason}
               act={() => undefined}
+              shortcutId={shortcutId}
             />
           ))}
-          <Button
-            aria-disabled
-            aria-description={reason}
-            title={reason}
-            onUnavailable={() => toast.info(reason)}
-          >
-            {tc("actions.save")}
-          </Button>
-        </>
+          <TooltipProvider>
+            <ReasonTooltip reason={reason}>
+              <Button onUnavailable={() => toast.info(reason)} aria-disabled>
+                {tc("actions.save")}
+              </Button>
+            </ReasonTooltip>
+          </TooltipProvider>
+        </div>
       )}
-      <button onClick={close}>{tc("actions.close")}</button>
+      <Button type="button" variant="ghost" onClick={close}>
+        {tc("actions.close")}
+      </Button>
     </OverviewRecordSurface>
   );
 }

@@ -89,9 +89,11 @@ function OverviewToolbarCompletion({
   const t = useTranslations("leadHeader");
   return (
     <div className="flex items-center gap-2">
-      <span data-testid="overview-save-state" role="status" className="text-sm">
-        {editor.view.isSubmitted ? t("header.submitted") : saveStatus}
-      </span>
+      {!editor.view.isSubmitted && (
+        <span data-testid="overview-save-state" role="status" className="text-sm">
+          {saveStatus}
+        </span>
+      )}
       {!editor.view.viewModel.isReadOnly && latestUndo ? (
         <Button
           type="button"
@@ -140,7 +142,6 @@ export function ReadyOverviewHeader({
   readonly editor: ReadyEditor;
   readonly completionActions: ComponentProps<typeof LeadFormHeaderActions>["completionActions"];
 }): JSX.Element {
-  const t = useTranslations("leadHeader");
   const periodLabel = leadPeriodLabel(
     editor.view.viewModel,
     editor.view.data.byPeriodData?.section.reportId,
@@ -159,7 +160,6 @@ export function ReadyOverviewHeader({
         isSubmitted={editor.view.isSubmitted}
         announceAutosave={false}
       />
-      {editor.view.isSubmitted && <p>{t("page.readOnlyNotice")}</p>}
       <LeadOverviewToolbarControls
         completion={
           <OverviewToolbarCompletion

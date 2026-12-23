@@ -14,6 +14,19 @@ import { createMockTRPC } from "../../../../../test-utils/mock-trpc";
 import type { AdminGroupView, AdminUserView } from "../../../model/admin-types/admin-types";
 import { UsersTab } from "../users-tab";
 
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/",
+  useRouter: () => ({
+    back: () => undefined,
+    forward: () => undefined,
+    refresh: () => undefined,
+    replace: () => undefined,
+    push: () => undefined,
+    prefetch: () => undefined,
+  }),
+  useSearchParams: () => new URLSearchParams(),
+}));
+
 vi.mock("sonner", () => ({
   toast: {
     success: vi.fn(),
@@ -84,10 +97,8 @@ describe("UsersTab — Russian screen", () => {
 
     expect(screen.getByRole("heading", { name: "Пользователи" })).toBeInTheDocument();
     expect(screen.getByPlaceholderText("Поиск пользователей…")).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Добавить нового пользователя" }),
-    ).toBeInTheDocument();
-    expect(screen.getByRole("combobox", { name: "Фильтр по роли" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Добавить пользователя" })).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "Фильтр по\u00A0роли" })).toBeInTheDocument();
     expect(screen.getByText("Лид", { selector: "span" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Изменить: Иванова Алиса" })).toBeInTheDocument();
   });
@@ -97,7 +108,7 @@ describe("UsersTab — Russian screen", () => {
 
     expect(screen.getByRole("heading", { name: "Users" })).toBeInTheDocument();
     expect(screen.getByPlaceholderText("Search users…")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Add new user" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add user" })).toBeInTheDocument();
     expect(screen.getByRole("combobox", { name: "Filter by role" })).toBeInTheDocument();
   });
 });

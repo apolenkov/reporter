@@ -10,6 +10,7 @@ import {
   AdminPeriodOverlapError,
   AdminPeriodStaleStateError,
   AdminProjectNotFoundError,
+  AdminRecordChangedError,
   AdminReminderPolicyConflictError,
   AdminReminderPolicyNotFoundError,
   AdminReopenRequestAlreadyProcessedError,
@@ -171,6 +172,9 @@ export const DOMAIN_ERROR_CODES: readonly (readonly [DomainErrorCtor, TRPCError[
   [AdminGroupProductConflictError, "CONFLICT"],
   // An identity collision or a delete blocked by existing references.
   [AdminUserConflictError, "CONFLICT"],
+  // A stale expectedUpdatedAt on an admin edit/archive/restore — another
+  // administrator saved first. CONFLICT so the web offers loading fresh data.
+  [AdminRecordChangedError, "CONFLICT"],
   // Targeted activate/deactivate on an absent user id (P2025) → NOT_FOUND.
   [AdminUserNotFoundError, "NOT_FOUND"],
   // Catalog writes on an absent id share the same classification: archive of

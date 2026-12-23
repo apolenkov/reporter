@@ -1,13 +1,9 @@
 "use client";
 
+import { Textarea } from "@weeklyreport/ui/components/ui/forms/controls";
 import { type JSX, type ReactNode, type RefObject, useEffect, useRef } from "react";
 
 import { useTranslations } from "../../../i18n/provider";
-
-const TEXTAREA_BORDER_ERROR =
-  "border-[var(--color-destructive)] focus:border-[var(--color-destructive)] focus:shadow-[var(--shadow-focus-destructive)]";
-const TEXTAREA_BORDER_DEFAULT =
-  "border-[var(--color-border-strong)] focus:border-[var(--color-brand-accent)] focus:shadow-[0_0_0_3px_var(--color-ring)]";
 
 interface RecordTextareaFieldProps {
   readonly id: string;
@@ -48,12 +44,6 @@ function useInitialTextareaFocus(
     if (!focusOnMount) return;
     elementRef.current?.focus();
   }, [focusOnMount, elementRef]);
-}
-
-function textareaClassName(fill: boolean, hasError: boolean): string {
-  const fillClass = fill ? "flex-1 " : "";
-  const borderClass = hasError ? TEXTAREA_BORDER_ERROR : TEXTAREA_BORDER_DEFAULT;
-  return `w-full ${fillClass}resize-y rounded-xl border bg-[var(--color-card)] px-3 py-2.5 text-base md:text-sm text-[var(--color-foreground)] placeholder:text-[var(--color-muted-foreground)] focus:outline-none ${borderClass}`;
 }
 
 function minHeightStyle(
@@ -112,7 +102,7 @@ export function RecordTextareaField({
         {required ? " *" : ""}
       </label>
       {hint ? <div id={hintId}>{hint}</div> : null}
-      <textarea
+      <Textarea
         id={id}
         name={id}
         autoComplete="off"
@@ -130,7 +120,7 @@ export function RecordTextareaField({
             .filter(Boolean)
             .join(" ") || undefined
         }
-        className={textareaClassName(fill, isInvalid)}
+        className={fill ? "flex-1" : undefined}
         style={minHeightStyle(minHeightPx)}
         value={value}
         onChange={(e) => onChange(e.target.value)}

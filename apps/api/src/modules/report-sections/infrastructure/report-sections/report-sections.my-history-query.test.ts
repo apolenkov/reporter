@@ -50,6 +50,9 @@ describe("queryMyHistoryPage", () => {
           operation({
             reportSection: { findMany: findManyLive },
             report: { findMany: findManyPublished },
+            appSettings: {
+              findUniqueOrThrow: vi.fn().mockResolvedValue({ defaultTimezone: "UTC" }),
+            },
           }),
         ),
     } as never;
@@ -77,6 +80,34 @@ describe("queryMyHistoryPage", () => {
       },
       orderBy: [{ periodStart: "desc" }, { publishedAt: "desc" }, { id: "desc" }],
     });
+  });
+
+  it("carries each period deadline and the organization time zone from the loaded history", async () => {
+    const liveDeadline = new Date("2026-05-08T15:00:00.000Z");
+    const publishedDeadline = new Date("2026-05-01T15:00:00.000Z");
+    const prisma = pagedPrisma(
+      [
+        liveRow(
+          sectionId,
+          new Date("2026-05-04T00:00:00.000Z"),
+          new Date("2026-05-04T09:00:00.000Z"),
+          { deadline: liveDeadline },
+        ),
+      ],
+      [
+        publishedRow(
+          reportId,
+          "2026-04-27T00:00:00.000Z",
+          "2026-05-01T12:00:00.000Z",
+          publishedDeadline,
+        ),
+      ],
+    );
+
+    const result = await queryMyHistoryPage(prisma, authorId, { limit: 20 });
+
+    expect(result.items.map((item) => item.deadline)).toEqual([liveDeadline, publishedDeadline]);
+    expect(result.organizationTimeZone).toBe("Europe/Moscow");
   });
 
   it("keeps creation, submission and publication in order and invents no date", async () => {
@@ -127,6 +158,9 @@ describe("queryMyHistoryPage", () => {
       report: {
         findMany: vi.fn(() => Promise.resolve(publishedRows)),
       },
+      appSettings: {
+        findUniqueOrThrow: vi.fn().mockResolvedValue({ defaultTimezone: "UTC" }),
+      },
     };
     const prisma = {
       $transaction: async (
@@ -170,6 +204,9 @@ describe("queryMyHistoryPage", () => {
       const client = {
         reportSection: { findMany: vi.fn(() => Promise.resolve(rows)) },
         report: { findMany: vi.fn(() => Promise.resolve([])) },
+        appSettings: {
+          findUniqueOrThrow: vi.fn().mockResolvedValue({ defaultTimezone: "UTC" }),
+        },
       };
       return {
         $transaction: (operation: (tx: typeof client) => unknown) =>
@@ -244,6 +281,9 @@ describe("queryMyHistoryPage", () => {
         findMany: vi.fn(() => Promise.resolve([open, reopened])),
       },
       report: { findMany: vi.fn(() => Promise.resolve([])) },
+      appSettings: {
+        findUniqueOrThrow: vi.fn().mockResolvedValue({ defaultTimezone: "UTC" }),
+      },
     };
     const prisma = {
       $transaction: (operation: (tx: typeof client) => unknown) =>
@@ -315,14 +355,15 @@ function liveRow(
   id: string,
   periodStart: Date,
   createdAt: Date,
-  overrides: Partial<FabricatedRow> = {},
+  overrides: Partial<FabricatedRow> & { readonly deadline?: Date | null } = {},
 ) {
+  const { deadline = null, ...rowOverrides } = overrides;
   return {
     ...baseRow({
       id,
       status: "submitted",
       submittedAt: createdAt,
-      ...overrides,
+      ...rowOverrides,
     }),
     createdAt,
     updatedAt: createdAt,
@@ -330,6 +371,7 @@ function liveRow(
       id: "a0000000-0000-4000-8000-000000000012",
       periodStart,
       periodEnd: new Date(periodStart.getTime() + 4 * 86_400_000),
+      deadline,
       status: "draft",
       archived: false,
       periodStatus: "open",
@@ -338,7 +380,12 @@ function liveRow(
   };
 }
 
-function publishedRow(id: string, periodStart: string, publishedAt: string) {
+function publishedRow(
+  id: string,
+  periodStart: string,
+  publishedAt: string,
+  deadline: Date | null = null,
+) {
   return {
     id,
     archived: true,
@@ -346,6 +393,7 @@ function publishedRow(id: string, periodStart: string, publishedAt: string) {
       reportId: id,
       periodStart: periodStart.slice(0, 10),
       periodEnd: "2026-05-08",
+      deadline,
       publishedAt,
       sectionOwners: [
         {
@@ -381,6 +429,9 @@ function pagedPrisma(live: unknown[], published: unknown[], laterPublished: unkn
           last && typeof last === "object" && "id" in last ? laterPublished : [],
         );
       }),
+    },
+    appSettings: {
+      findUniqueOrThrow: vi.fn().mockResolvedValue({ defaultTimezone: "Europe/Moscow" }),
     },
   };
   return {

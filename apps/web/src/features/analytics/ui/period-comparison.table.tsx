@@ -101,7 +101,7 @@ export function PeriodComparisonTable({
     <AnalyticsTable
       headingId={headingId}
       caption={t("trends.comparisonCaption")}
-      dataColumns={5}
+      columns={["data", "data", "data", "data", "data"]}
       showScrollHint
     >
       <thead>

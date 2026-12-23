@@ -2,11 +2,9 @@
 
 This index maps every durable capability to one canonical home. Product capabilities are organized by the primary user outcome and lifecycle stage; role tags name every role that experiences the behavior. Mixed capabilities stay in Product when the user outcome is primary. Architecture, security, operations, data integrity, testing, and repository rules live under Engineering governance.
 
-## Product capabilities
+## Shared product capabilities
 
-### Shared
-
-#### Configure
+### Configure
 
 - [landing-page-hero](./landing-page-hero/spec.md) — The public landing hero presents the Weekly Report brand and rotates curated taglines without layout shift or decorative motion. `[roles: Shared]`
 - [saml-provisioning](./saml-provisioning/spec.md) — First SAML login creates a least-privilege viewer while later logins never overwrite locally governed identity or access fields. `[roles: Shared, Admin]`
@@ -17,15 +15,16 @@ This index maps every durable capability to one canonical home. Product capabili
 - [reporter-role-naming](./reporter-role-naming/spec.md) — The report author role reads Reporter everywhere users see it, while stored identifiers stay `lead`, and its pages live under `/reporter`. `[roles: Lead, Admin]`
 - [interface-language](./interface-language/spec.md) — Russian is the primary interface language and English the second, chosen by an explicit cookie, with library formatting and user text kept verbatim. `[roles: Lead, Head, Viewer, Admin]`
 
-#### Prepare
+### Prepare
 
 - [archive-history-ia](./archive-history-ia/spec.md) — Navigation distinguishes current-report history from the archive of past closed reports. `[roles: Lead, Head, Viewer, Admin]`
 - [report-routing](./report-routing/spec.md) — Report URLs carry stable path-segment identifiers so bookmarks and history resolve the intended report. `[roles: Lead, Head, Viewer, Admin]`
 - [stage-label-canonicalization](./stage-label-canonicalization/spec.md) — Stored stage identifiers and displayed record labels stay aligned to the canonical stage vocabulary. `[roles: Lead, Head, Viewer, Admin]`
 - [status-presentation-model](./status-presentation-model/spec.md) — One model owns canonical status vocabulary, tones, icons, dots, badges, and empty states. `[roles: Lead, Head, Viewer, Admin]`
 - [ui-control-density](./ui-control-density/spec.md) — Grouped controls share a target height, compact actions keep a 44 px touch floor, and pipeline arrows align without bypassing visual review. `[roles: Lead, Head, Admin]`
+- [ui-foundation-tokens](./ui-foundation-tokens/spec.md) — Focus, control boundaries, motion, corners and stacking come from one set of tokens on every screen. `[roles: Lead, Head, Viewer, Admin]`
 
-#### Draft
+### Draft
 
 - [authenticated-product-feedback](./authenticated-product-feedback/spec.md) — Authenticated users capture contextual or page-level feedback while server-owned identity, role scope, diagnostics, inbox actions, and annotation deep links stay protected. `[roles: Lead, Head, Viewer, Admin]`
 - [feedback-capture-and-lifecycle](./feedback-capture-and-lifecycle/spec.md) — Defines bounded role-scoped feedback capture, inbox triage, explicit lifecycle actions, safe dismissal, durable admin deletion and focus handling after removal. `[roles: Lead, Head, Viewer, Admin]`
@@ -43,7 +42,7 @@ This index maps every durable capability to one canonical home. Product capabili
 - [main-content-focus-presentation](./main-content-focus-presentation/spec.md) — Main content focus remains visible and correctly presented. `[roles: Lead, Head, Viewer, Admin]`
 - [stage-step-shared-component](./stage-step-shared-component/spec.md) — Stage steps share one consistent accessible presentation. `[roles: Lead]`
 
-#### Consume/Search
+### Consume/Search
 
 - [analytics-query-correctness](./analytics-query-correctness/spec.md) — Analytics results and cache keys stay correct under lead scoping, republished periods, and nested inputs. `[roles: Head, Admin]`
 - [pdf-export-integrity](./pdf-export-integrity/spec.md) — PDF export state, generation, access and delivery integrity; render readiness, recovery and client status are in the split pdf-export-* capabilities. `[roles: Lead, Head, Viewer, Admin]`
@@ -57,9 +56,9 @@ This index maps every durable capability to one canonical home. Product capabili
 - [trends-chart-semantics](./trends-chart-semantics/spec.md) — Trends shows history, lead submissions and comparison as accessible tables with status badges, full period dates and keyboard-scrollable regions. `[roles: Head, Admin]`
 - [search-input-accessible-name](./search-input-accessible-name/spec.md) — The shared search control names itself after its scope, so assistive technology says what is searched. `[roles: Lead, Head, Viewer, Admin]`
 
-### Lead
+## Lead product capabilities
 
-#### Prepare
+### Prepare
 
 - [carry-over-automation](./carry-over-automation/spec.md) — Unfinished prior-period work carries into the next period through one race-safe automatic write. `[roles: Lead]`
 - [carry-over-participants](./carry-over-participants/spec.md) — Carry-over participants are selected before lineage deduplication, zero-participant runs anchor on draft targets and write-transaction invariants stay preserved. `[roles: Lead]`
@@ -67,7 +66,7 @@ This index maps every durable capability to one canonical home. Product capabili
 - [lead-form-data-loading](./lead-form-data-loading/spec.md) — One tested hook owns lead-form queries, enablement, visibility gating, cache purges, and redirects. `[roles: Lead]`
 - [reporter-fast-entry](./reporter-fast-entry/spec.md) — A Reporter lands on the current report with the first empty This week line focused and the units that need work expanded. `[roles: Lead]`
 
-#### Draft
+### Draft
 
 - [activity-reporting-unit](./activity-reporting-unit/spec.md) — Activity-parented records, links, and derived status behave consistently across lead, slide, head-report, and admin surfaces without changing product health. `[roles: Lead, Head, Admin]`
 - [activity-record-editing](./activity-record-editing/spec.md) — Activity records are entered, edited, shown and submitted consistently in the UI. `[roles: Lead, Head, Admin]`
@@ -105,16 +104,17 @@ This index maps every durable capability to one canonical home. Product capabili
 - [status-risk-unification](./status-risk-unification/spec.md) — Risk rows are the source of at-risk and blocked stage state, completeness floors, item alarms, and product escalation. `[roles: Lead, Head]`
 - [risk-entry-stage-rules](./risk-entry-stage-rules/spec.md) — Covering risks force stage-chip severity floors and the risk-entry dialog does not default its stage multi-select to all stages. `[roles: Lead, Head]`
 
-#### Submit
+### Submit
 
 - [lead-completion-guidance](./lead-completion-guidance/spec.md) — A compact end-of-form summary explains whether submission is possible, what to fix, and which unset statuses will become On Track. `[roles: Lead]`
 - [report-section-write-gates](./report-section-write-gates/spec.md) — Save, submit, and revoke writers decide editability from canonical period and archive state and reject concurrent closure. `[roles: Lead]`
 - [incomplete-record-write-gates](./incomplete-record-write-gates/spec.md) — Draft saves gate on canonical period status, incomplete replacement deletion requires explicit intent and published decisions retain complete content. `[roles: Lead]`
 
-#### Consume/Search
+### Consume/Search
 
 - [lead-report-assistant](./lead-report-assistant/spec.md) — Leads ask bounded questions over authorized report evidence through a grounded, fail-closed assistant. `[roles: Lead]`
 - [lead-history-summary](./lead-history-summary/spec.md) — Lead history is period-ordered, aggregates only completed periods, and never fabricates a missing submission for compiled reports. `[roles: Lead]`
+- [lead-history-numbers](./lead-history-numbers/spec.md) — History counts, card colors, dates and the week comparison match the week they describe, and the streak follows calendar weeks. `[roles: Lead, Head, Viewer]`
 - [lead-slide-by-product-grid](./lead-slide-by-product-grid/spec.md) — One auto-height by-product slide article renders lead, head, and viewer content with product cards, the shared subsection grid and item rows in stage order. `[roles: Lead, Head, Viewer]`
 - [lead-slide-header-and-legend](./lead-slide-header-and-legend/spec.md) — Defines the slide article header summary, the priority strip, counter labels, the contributor legend and the summaries that cover every visible own record. `[roles: Lead, Head, Viewer]`
 - [lead-slide-row-density](./lead-slide-row-density/spec.md) — Defines how slide rows paginate under presentation density, reflect the selected author scope, disclose clamped text in full and keep metadata outside the prose flow. `[roles: Lead, Head, Viewer]`
@@ -122,13 +122,13 @@ This index maps every durable capability to one canonical home. Product capabili
 - [slide-inline-record-editing](./slide-inline-record-editing/spec.md) — Leads edit or delete their own slide rows through the existing form write path while read-only rows ignore activation. `[roles: Lead]`
 - [status-slide-rendering](./status-slide-rendering/spec.md) — Lead slides preserve fullscreen exit, Mine/Everyone scope, row-state language, and selected-index safety. `[roles: Lead, Head, Viewer]`
 
-#### Archive/Reopen
+### Archive/Reopen
 
 - [reopen-requests](./reopen-requests/spec.md) — A lead can file one scoped request for a head or admin to decide race-safely from the dashboard. `[roles: Lead, Head, Admin]`
 - [reopen-request-history](./reopen-request-history/spec.md) — Reopen-request history, search, paging and authorship stay complete. `[roles: Lead, Head, Admin]`
 - [period-reopen](./period-reopen/spec.md) — A committed period reopen stays successful when analytics cache invalidation or its logging fails afterwards. `[roles: Head, Admin]`
 
-### Head, Viewer and Admin
+## Head, Viewer and Admin product capabilities
 
 Listed in [product-roles.md](product-roles.md).
 

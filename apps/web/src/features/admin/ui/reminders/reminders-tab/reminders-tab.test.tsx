@@ -14,6 +14,19 @@ import type {
 } from "../../../model/admin-types/admin-types";
 import { RemindersTab } from "./reminders-tab";
 
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/",
+  useRouter: () => ({
+    back: () => undefined,
+    forward: () => undefined,
+    refresh: () => undefined,
+    replace: () => undefined,
+    push: () => undefined,
+    prefetch: () => undefined,
+  }),
+  useSearchParams: () => new URLSearchParams(),
+}));
+
 const toastSuccess: (...args: unknown[]) => void = vi.fn();
 const toastError: (...args: unknown[]) => void = vi.fn();
 const toastInfo: (...args: unknown[]) => void = vi.fn();
@@ -202,10 +215,13 @@ describe("RemindersTab — plain-language cards", () => {
 
     const on = screen.getByTestId(`toggle-${policyDeadline.id}`);
     const off = screen.getByTestId(`toggle-${policyEscalation.id}`);
-    expect(on).toHaveClass("bg-[var(--color-brand-accent)]", "h-5", "before:-inset-y-3.5");
-    expect(on.firstElementChild).toHaveClass("translate-x-4");
-    expect(off).toHaveClass("bg-[var(--color-card)]", "border-[var(--color-input)]");
-    expect(off.firstElementChild).toHaveClass("translate-x-0", "bg-[var(--color-input)]");
+    expect(on).toBeChecked();
+    expect(on).toHaveClass("h-5", "before:-inset-y-3.5", "data-[state=checked]:bg-brand-accent");
+    expect(on.firstElementChild).toHaveClass("data-[state=checked]:translate-x-4");
+    expect(on.firstElementChild).toHaveAttribute("data-state", "checked");
+    expect(off).not.toBeChecked();
+    expect(off).toHaveClass("bg-card", "border-input");
+    expect(off.firstElementChild).toHaveAttribute("data-state", "unchecked");
   });
 
   it("renders each reminder as plain timing + recipient + next-send, no jargon", () => {
@@ -289,6 +305,12 @@ describe("RemindersTab — plain-language cards", () => {
       const policies = [policyDeadline, policyEscalation];
       const pendingIndex = settledIndex === 0 ? 1 : 0;
       const startRequest = (policy: AdminReminderPolicyView) => {
+        if (operation === "remove") {
+          fireEvent.pointerDown(screen.getByTestId(`policy-menu-${policy.id}`), {
+            button: 0,
+            pointerType: "mouse",
+          });
+        }
         fireEvent.click(screen.getByTestId(`${operation}-${policy.id}`));
         if (operation === "remove") {
           fireEvent.click(
@@ -299,11 +321,20 @@ describe("RemindersTab — plain-language cards", () => {
         }
       };
       const assertRowBusy = (policy: AdminReminderPolicyView, busy: boolean) => {
-        for (const action of ["toggle", "edit", "remove"]) {
-          const control = screen.getByTestId(`${action}-${policy.id}`);
-          if (busy) expect(control).toBeDisabled();
-          else expect(control).toBeEnabled();
-        }
+        const toggle = screen.getByTestId(`toggle-${policy.id}`);
+        if (busy) expect(toggle).toBeDisabled();
+        else expect(toggle).toBeEnabled();
+        const edit = screen.getByTestId(`edit-${policy.id}`);
+        if (busy) expect(edit).toHaveAttribute("aria-disabled", "true");
+        else expect(edit).not.toHaveAttribute("aria-disabled");
+        fireEvent.pointerDown(screen.getByTestId(`policy-menu-${policy.id}`), {
+          button: 0,
+          pointerType: "mouse",
+        });
+        const remove = screen.getByTestId(`remove-${policy.id}`);
+        if (busy) expect(remove).toHaveAttribute("aria-disabled", "true");
+        else expect(remove).not.toHaveAttribute("aria-disabled", "true");
+        fireEvent.keyDown(document, { key: "Escape" });
       };
 
       try {
@@ -464,4 +495,30 @@ describe("RemindersTab — add / edit form", () => {
     expect(typeof arg.id).toBe("string");
     await waitFor(() => expect(toastSuccess).toHaveBeenCalledWith("Reminder created"));
   });
+});
+
+describe("RemindersTab — remove dialog focus", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it.each(["cancel", "escape"] as const)(
+    "returns focus to the row menu button after %s",
+    async (how) => {
+      renderTab();
+      const user = userEvent.setup();
+      const trigger = screen.getByTestId(`policy-menu-${policyDeadline.id}`);
+      await user.click(trigger);
+      await user.click(screen.getByTestId(`remove-${policyDeadline.id}`));
+
+      const dialog = await screen.findByRole("alertdialog");
+      if (how === "cancel") {
+        await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+      } else {
+        fireEvent.keyDown(document, { key: "Escape" });
+      }
+      await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+      await waitFor(() => expect(trigger).toHaveFocus());
+    },
+  );
 });

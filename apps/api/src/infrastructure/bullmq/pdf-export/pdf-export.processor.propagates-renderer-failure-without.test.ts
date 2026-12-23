@@ -59,6 +59,7 @@ vi.mock("../../../modules/pdf-export/index.js", () => ({
     markExportFailed = vi.fn();
     reconcileTerminalState = vi.fn();
     assertPdfExportJobIdentity = vi.fn();
+    getPdfRenderPeriod = vi.fn();
     signPdfExportToken = vi.fn().mockReturnValue("fresh-jwt");
     buildAuthCookies = vi.fn().mockReturnValue([
       {
@@ -137,6 +138,10 @@ function createMockPdfExportService() {
     markExportFailed: vi.fn().mockResolvedValue(undefined),
     reconcileTerminalState: vi.fn().mockResolvedValue(true),
     assertPdfExportJobIdentity: vi.fn().mockResolvedValue(undefined),
+    getPdfRenderPeriod: vi.fn().mockResolvedValue({
+      periodStart: new Date("2026-12-21T00:00:00.000Z"),
+      periodEnd: new Date("2026-12-27T23:59:59.000Z"),
+    }),
     // The processor mints the short-lived render JWT at execution time and
     // hands the resulting job-scoped cookie to the renderer.
     signPdfExportToken: vi.fn().mockReturnValue("fresh-jwt"),

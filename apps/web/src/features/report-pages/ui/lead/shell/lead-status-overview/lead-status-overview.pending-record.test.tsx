@@ -23,8 +23,8 @@ it("retains newer popover text and one blocker when an earlier write fails", asy
       name: /Edit details:/,
     }),
   );
-  const panel = screen.getByRole("dialog", { name: "Record" });
-  const field = within(panel).getByRole("textbox", { name: "Record text" });
+  const panel = screen.getByRole("dialog", { name: "Item" });
+  const field = within(panel).getByRole("textbox", { name: "Item text" });
   await user.type(field, " dispatched{Enter}");
   await waitFor(() => expect(save).toHaveBeenCalledOnce());
   await user.type(field, " later");

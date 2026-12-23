@@ -27,7 +27,7 @@ describe("DecisionsSection meta-row", () => {
 
   it("does not render a warning when a product has no stages", () => {
     render(<DecisionsSection decisions={[{ ...BASE_DECISION, stageNames: [] }]} readOnly />);
-    expect(screen.queryByText("No stage set")).not.toBeInTheDocument();
+    expect(screen.queryByText("no stage set")).not.toBeInTheDocument();
     expect(screen.queryByText("All stages")).not.toBeInTheDocument();
   });
 
@@ -142,7 +142,9 @@ describe("DecisionsSection — own decision stays editable despite owner/name mi
     expect(screen.getByRole("button", { name: "Delete decision for CRM" })).toBeInTheDocument();
     // Foreign ownership is represented by the current compact affordance, not
     // a duplicated read-only marker.
-    expect(screen.queryByText(/Owner:/)).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("img", { name: /^Read-only — responsible:/ }),
+    ).not.toBeInTheDocument();
   });
 
   it("hides Edit/Delete and shows the lock badge for a foreign decision", () => {
@@ -160,7 +162,7 @@ describe("DecisionsSection — own decision stays editable despite owner/name mi
     ).not.toBeInTheDocument();
     expect(
       screen.getByRole("img", {
-        name: "Read-only — authored by Мария К.",
+        name: "Read-only — responsible: Мария К.",
       }),
     ).toBeInTheDocument();
   });

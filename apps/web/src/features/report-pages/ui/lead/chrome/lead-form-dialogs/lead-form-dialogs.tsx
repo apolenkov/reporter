@@ -64,7 +64,8 @@ interface LeadFormDialogsProps {
   readonly writeActions: LeadFormDialogsWriteActions;
   // Same count that feeds submit coercion — warning and coercion cannot disagree.
   readonly unsetOwnStageCount: number;
-  readonly promotions?: readonly { id: string; label: string }[] | undefined;
+  readonly promotions?:
+    readonly { id: string; label: string; kind: "product" | "activity" | "stage" }[] | undefined;
   readonly draftSection: ReportSectionReadModel;
   readonly isSlidesMode: boolean;
 }

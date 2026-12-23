@@ -120,7 +120,7 @@ export function OverviewEntryLine({
           event.currentTarget.closest("[inert]") !== null ||
           event.currentTarget.contains(destination) ||
           event.relatedTarget?.closest(
-            '[role="tab"],button[aria-controls], [data-sonner-toast], [data-slot="popover-content"]',
+            '[role="tab"], [role="dialog"], [role="alertdialog"], button[aria-controls], [data-sonner-toast], [data-slot="popover-content"]',
           )
         )
           return;
@@ -135,7 +135,7 @@ export function OverviewEntryLine({
         aria-label={overviewEntryLabel(target.parent.name, target.week, locale)}
         value={value.text}
         disabled={view.pending}
-        className="min-h-11 rounded-md border border-[var(--color-border-strong)] bg-card px-3 py-2 text-sm focus-visible:ring-1 focus-visible:ring-ring"
+        className="min-h-11 rounded-md border border-[var(--color-border-strong)] bg-card px-3 py-2 text-base focus-visible:ring-1 focus-visible:ring-ring md:text-sm"
         onChange={(event) => {
           changed();
           onChange({ ...value, text: event.target.value });

@@ -44,11 +44,12 @@ describe("ErrorBoundary — error.tsx", () => {
     expect(vi.mocked(Sentry.captureException)).toHaveBeenCalledWith(error);
   });
 
-  it("uses the design system's Alert and Button rather than raw HTML", () => {
+  it("names the page with a heading and uses the shared button", () => {
     render(<ErrorBoundary error={makeError()} reset={vi.fn()} />);
 
-    const alert = screen.getByRole("alert");
-    expect(alert).toHaveAttribute("data-slot", "alert");
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Something went wrong" }),
+    ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Try again" })).toHaveAttribute(
       "data-slot",
       "button",

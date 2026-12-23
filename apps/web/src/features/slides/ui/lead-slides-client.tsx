@@ -12,7 +12,9 @@ import {
 
 import { type AppTranslator, useAppLocale, useTranslations } from "../../../i18n/provider";
 import { useFullscreen } from "../../../shared/hooks/browser/use-fullscreen";
+import { PageState } from "../../../shared/ui/feedback/page-state/page-state";
 import { RecordOmissionNotice } from "../../../shared/ui/feedback/record-omission-notice";
+import { LEAD_REPORT_ROUTE } from "../../../shared/ui/navigation/nav-links/nav-links";
 import type { CrossAuthorContentRow } from "../../report-sections";
 import {
   type SlideDensity,
@@ -58,6 +60,9 @@ function deckPlaceholder(
     readonly isLoading: boolean;
     readonly isError: boolean;
     readonly hasTargetReport: boolean;
+    readonly isRetrying: boolean;
+    readonly onRetry: () => void;
+    readonly reportId: string;
     readonly toolbar: Parameters<typeof SlideSkeleton>[0]["toolbar"];
   },
   t: AppTranslator<"siteSlides">,
@@ -67,9 +72,23 @@ function deckPlaceholder(
   }
   if (state.isError) {
     return (
-      <SlideEmptyState
-        title={t("empty.loadErrorTitle")}
-        message={t("empty.leadLoadErrorMessage")}
+      <PageState
+        title={t("empty.leadLoadErrorTitle")}
+        titleAs="h2"
+        description={t("empty.leadLoadErrorMessage")}
+        retry={{
+          label: state.isRetrying ? t("empty.retrying") : t("empty.retry"),
+          retrying: state.isRetrying,
+          onRetry: state.onRetry,
+        }}
+        links={[
+          {
+            href: state.reportId
+              ? `${LEAD_REPORT_ROUTE}/${encodeURIComponent(state.reportId)}`
+              : LEAD_REPORT_ROUTE,
+            label: t("empty.openReport"),
+          },
+        ]}
       />
     );
   }
@@ -174,6 +193,9 @@ function useLeadSlidesDeck({
         isLoading: leadSlides.isLoading,
         isError: leadSlides.isError,
         hasTargetReport: Boolean(leadSlides.targetReportId),
+        isRetrying: leadSlides.isRetrying,
+        onRetry: leadSlides.retry,
+        reportId: leadSlides.targetReportId,
         toolbar: deckSkeletonToolbar(showDensityControl, leadSlides.inReportMode),
       },
       t,

@@ -167,7 +167,7 @@ function RiskDialogSurface({
       surfaceRef={surfaceRef}
       onDismiss={onCancel}
       onBackdropKeyDown={dialog.handleKeyDown}
-      surfaceClassName="mx-4 max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-[var(--radius)] bg-[var(--color-popover)] p-4 md:p-6 shadow-2xl"
+      surfaceClassName="mx-4 max-h-[92dvh] w-full max-w-3xl overflow-y-auto rounded-[var(--radius)] bg-[var(--color-popover)] p-4 md:p-6 shadow-2xl"
       ariaLabelledBy={headingId}
     >
       <h2 id={headingId} className="mb-4 text-lg font-semibold text-[var(--color-foreground)]">

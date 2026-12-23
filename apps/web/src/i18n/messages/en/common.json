@@ -8,24 +8,26 @@
     "retry": "Retry",
     "back": "Back",
     "confirm": "Confirm",
-    "clear": "Clear",
-    "add": "Add",
     "remove": "Remove",
     "open": "Open",
-    "continue": "Continue",
     "undo": "Undo",
-    "viewOptions": "View options"
+    "archive": "Archive",
+    "restoreFromArchive": "Restore from archive",
+    "restore": "Restore",
+    "moreAria": "More actions for {name}"
   },
+  "filters": {
+    "toggle": "Filters ({count})"
+  },
+  "optionalField": "optional",
   "notifications": "Notifications",
   "statuses": {
     "blocked": "Blocked",
     "atRisk": "At risk",
     "onTrack": "On track",
-    "noStatus": "No status",
-    "blockers": "Blockers",
-    "markedRed": "Has a red mark without a blocker",
-    "markedYellow": "Has a yellow mark without a risk",
-    "markedCount": "Products marked without a risk: {count}"
+    "markedRed": "Blocked status without a blocker",
+    "markedYellow": "At-risk status without a risk",
+    "markedCount": "Products with a status without a risk: {count}"
   },
   "progress": {
     "planned": "Planned",
@@ -51,13 +53,24 @@
     "current": "This week",
     "next": "Next week"
   },
+  "weekTabsShort": {
+    "last": "Last",
+    "current": "This",
+    "next": "Next"
+  },
   "language": {
     "label": "Interface language",
     "ru": "Русский",
     "en": "English"
   },
+  "theme": {
+    "label": "Theme",
+    "system": "System",
+    "light": "Light",
+    "dark": "Dark"
+  },
   "metadata": {
-    "description": "Weekly status reporting for a software department."
+    "description": "Weekly summary reports for a software department."
   },
   "skipToContent": "Skip to content",
   "notAvailable": "Unavailable",
@@ -85,13 +98,6 @@
     }
   },
   "weekLabel": "Week {week}",
-  "relative": {
-    "justNow": "just now",
-    "minutesAgo": "{count} min ago",
-    "hoursAgoShort": "{count}h ago",
-    "hoursAgoLong": "{count, plural, one {# hour ago} other {# hours ago}}",
-    "daysAgo": "{count}d ago"
-  },
   "relativePast": {
     "justNow": "just now",
     "secondsAgo": "{count}s ago",
@@ -109,13 +115,11 @@
     "devops": "DevOps",
     "support": "Support"
   },
+  "staleData": "Could not refresh. Showing data as of {moment}.",
   "clientErrors": {
+    "unreachable": "The server is temporarily unavailable. Try again in a minute.",
     "invalidLink": "This link is invalid or the report no longer exists.",
-    "reference": " Reference: {id}."
-  },
-  "errors": {
-    "invalidLink": "This link is invalid or the report no longer exists.",
-    "reference": " Reference: {id}."
+    "reference": " Request code: {id}."
   },
   "breadcrumb": {
     "label": "Breadcrumb",

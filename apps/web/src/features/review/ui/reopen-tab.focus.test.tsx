@@ -5,13 +5,24 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { TRPCProxyContext } from "../../../shared/lib/trpc/trpc-context";
 import { expectDefined } from "../../../test-utils/expect-defined";
 import { createMockTRPC } from "../../../test-utils/mock-trpc";
 import type { ReopenRequest } from "./reopen-request-card";
 import { ReopenTab } from "./reopen-tab";
+
+const navigation = vi.hoisted(() => ({
+  search: "",
+  replace: vi.fn(),
+}));
+
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/admin",
+  useRouter: () => ({ replace: navigation.replace }),
+  useSearchParams: () => new URLSearchParams(navigation.search),
+}));
 
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
@@ -37,10 +48,14 @@ async function renderTab(rows = ["Alice", "Bob"]) {
   const listed = {
     items: rows.map((name, index) => request(`r-${index + 1}`, name)),
   };
+  const listInputs: unknown[] = [];
   const { proxy, captured } = createMockTRPC([
     {
       path: ["admin", "listReopenRequests"],
-      query: () => ({ items: listed.items, nextCursor: null }),
+      query: (input: unknown) => {
+        listInputs.push(input);
+        return { items: listed.items, nextCursor: null };
+      },
     },
     { path: ["admin", "pendingReopenCount"], query: { count: 2 } },
     { path: ["admin", "respondReopenRequest"], mutation: true },
@@ -67,11 +82,69 @@ async function renderTab(rows = ["Alice", "Bob"]) {
   return {
     alice,
     listed,
+    listInputs,
     decide: expectDefined(captured["admin.respondReopenRequest"]).mutationFn,
   };
 }
 
+function lastQuery(): URLSearchParams {
+  const call = navigation.replace.mock.calls.at(-1);
+  expect(call).toBeDefined();
+  const url = String(call?.[0]);
+  expect(url.startsWith("/admin?")).toBe(true);
+  return new URLSearchParams(url.slice("/admin?".length));
+}
+
+describe("ReopenTab — address state and filter placement", () => {
+  beforeEach(() => {
+    navigation.search = "";
+    navigation.replace.mockReset();
+  });
+
+  it("restores the status filter and search from the address and writes changes back", async () => {
+    navigation.search = "tab=reopen&reopenFilter=all&reopenSearch=Bob";
+    const { listInputs } = await renderTab();
+
+    expect(screen.getByTestId("reopen-search")).toHaveValue("Bob");
+    expect(screen.getByRole("button", { name: "All" })).toHaveAttribute("aria-pressed", "true");
+    expect(listInputs[0]).toMatchObject({ status: "all", search: "Bob" });
+
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Rejected" }));
+    expect(lastQuery().get("reopenFilter")).toBe("rejected");
+    expect(lastQuery().get("reopenSearch")).toBe("Bob");
+
+    const search = screen.getByTestId("reopen-search");
+    await user.clear(search);
+    await user.type(search, "Alice");
+    expect(lastQuery().get("reopenFilter")).toBe("rejected");
+    expect(lastQuery().get("reopenSearch")).toBe("Alice");
+  });
+
+  it("puts the status filter in the header filters panel", async () => {
+    const { listInputs } = await renderTab();
+    const user = userEvent.setup();
+
+    const toggle = screen.getByRole("button", { name: "Filters (0)" });
+    const panel = document.getElementById(toggle.getAttribute("aria-controls") ?? "");
+    expect(panel).toContainElement(screen.getByRole("button", { name: "Pending" }));
+    expect(listInputs[0]).toMatchObject({ status: "pending" });
+
+    await user.click(screen.getByRole("button", { name: "Approved" }));
+    expect(screen.getByRole("button", { name: "Filters (1)" })).toBeInTheDocument();
+    expect(lastQuery().get("reopenFilter")).toBe("approved");
+  });
+});
+
 describe("ReopenTab focus", () => {
+  it("keeps the filter inside a two-column grid with 44px targets", async () => {
+    await renderTab();
+
+    const pending = screen.getByRole("button", { name: "Pending" });
+    expect(pending).toHaveClass("min-h-11", "w-full");
+    expect(pending.parentElement).toHaveClass("grid", "grid-cols-2");
+  });
+
   it("returns focus to the same Respond button after Cancel", async () => {
     const { alice } = await renderTab();
 

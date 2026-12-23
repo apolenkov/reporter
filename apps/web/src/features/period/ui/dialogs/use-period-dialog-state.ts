@@ -3,6 +3,8 @@
 import type { PeriodListItem } from "@weeklyreport/shared";
 import { useEffect, useRef, useState } from "react";
 
+type Trigger = HTMLElement | null | undefined;
+
 export interface PeriodDialogState {
   readonly showCreate: boolean;
   readonly editingRow: PeriodListItem | null;
@@ -12,15 +14,15 @@ export interface PeriodDialogState {
   readonly deleteConfirm: PeriodListItem | null;
   readonly openCreate: () => void;
   readonly closeCreate: () => void;
-  readonly openEdit: (row: PeriodListItem) => void;
+  readonly openEdit: (row: PeriodListItem, trigger?: HTMLElement | null) => void;
   readonly closeEdit: () => void;
-  readonly requestPublish: (row: PeriodListItem) => void;
+  readonly requestPublish: (row: PeriodListItem, trigger?: HTMLElement | null) => void;
   readonly closePublish: () => void;
-  readonly requestReopen: (row: PeriodListItem) => void;
+  readonly requestReopen: (row: PeriodListItem, trigger?: HTMLElement | null) => void;
   readonly closeReopen: () => void;
-  readonly requestArchive: (row: PeriodListItem) => void;
+  readonly requestArchive: (row: PeriodListItem, trigger?: HTMLElement | null) => void;
   readonly closeArchive: () => void;
-  readonly requestDelete: (row: PeriodListItem) => void;
+  readonly requestDelete: (row: PeriodListItem, trigger?: HTMLElement | null) => void;
   readonly closeDelete: () => void;
 }
 
@@ -35,8 +37,8 @@ function useRestoreFocusOnClose(openState: unknown) {
     }
   }, [openState]);
 
-  return () => {
-    triggerRef.current = document.activeElement as HTMLElement;
+  return (trigger?: Trigger) => {
+    triggerRef.current = trigger ?? (document.activeElement as HTMLElement);
   };
 }
 
@@ -49,6 +51,10 @@ export function usePeriodDialogState(): PeriodDialogState {
   const [deleteConfirm, setDeleteConfirm] = useState<PeriodListItem | null>(null);
   const captureCreateTrigger = useRestoreFocusOnClose(showCreate);
   const captureEditTrigger = useRestoreFocusOnClose(editingRow);
+  const capturePublishTrigger = useRestoreFocusOnClose(publishConfirm);
+  const captureReopenTrigger = useRestoreFocusOnClose(reopenConfirm);
+  const captureArchiveTrigger = useRestoreFocusOnClose(archiveConfirm);
+  const captureDeleteTrigger = useRestoreFocusOnClose(deleteConfirm);
 
   return {
     showCreate,
@@ -62,18 +68,30 @@ export function usePeriodDialogState(): PeriodDialogState {
       setShowCreate(true);
     },
     closeCreate: () => setShowCreate(false),
-    openEdit: (row) => {
-      captureEditTrigger();
+    openEdit: (row, trigger) => {
+      captureEditTrigger(trigger);
       setEditingRow(row);
     },
     closeEdit: () => setEditingRow(null),
-    requestPublish: setPublishConfirm,
+    requestPublish: (row, trigger) => {
+      capturePublishTrigger(trigger);
+      setPublishConfirm(row);
+    },
     closePublish: () => setPublishConfirm(null),
-    requestReopen: setReopenConfirm,
+    requestReopen: (row, trigger) => {
+      captureReopenTrigger(trigger);
+      setReopenConfirm(row);
+    },
     closeReopen: () => setReopenConfirm(null),
-    requestArchive: setArchiveConfirm,
+    requestArchive: (row, trigger) => {
+      captureArchiveTrigger(trigger);
+      setArchiveConfirm(row);
+    },
     closeArchive: () => setArchiveConfirm(null),
-    requestDelete: setDeleteConfirm,
+    requestDelete: (row, trigger) => {
+      captureDeleteTrigger(trigger);
+      setDeleteConfirm(row);
+    },
     closeDelete: () => setDeleteConfirm(null),
   };
 }

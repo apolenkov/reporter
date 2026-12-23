@@ -59,7 +59,7 @@ vi.mock("../periods-tab/publish-lock-button", () => ({
   }) => (
     <>
       <button type="button" disabled={!canPublish} onClick={() => onPublish(() => undefined)}>
-        {canPublish ? "Publish & lock" : "Nothing to publish"}
+        {canPublish ? "Publish" : "Nothing to publish"}
       </button>
       <output>{failure}</output>
     </>
@@ -146,7 +146,7 @@ async function removesStalePublishTrigger(): Promise<void> {
   const rendered = render(<HeadPublishLockAction reportId="report-a" />, {
     wrapper: Providers,
   });
-  expect(await screen.findByRole("button", { name: /publish & lock/i })).toBeEnabled();
+  expect(await screen.findByRole("button", { name: /^publish$/i })).toBeEnabled();
   rendered.rerender(<HeadPublishLockAction reportId="report-b" />);
   await waitFor(() => {
     expect(screen.queryByRole("button", { name: /publish|reopen/i })).not.toBeInTheDocument();
@@ -158,7 +158,7 @@ async function invalidatesAfterPublishSuccess(): Promise<void> {
   render(<HeadPublishLockAction reportId="report-a" />, {
     wrapper: Providers,
   });
-  await screen.findByRole("button", { name: /publish & lock/i });
+  await screen.findByRole("button", { name: /^publish$/i });
   const onSuccess = expectDefined(captured["period.publish"]).lastOptions.onSuccess as
     (() => void) | undefined;
   act(() => {
@@ -173,7 +173,7 @@ async function publishFailsWith(error: Error): Promise<void> {
   render(<HeadPublishLockAction reportId="report-a" />, {
     wrapper: Providers,
   });
-  await userEvent.click(await screen.findByRole("button", { name: /publish & lock/i }));
+  await userEvent.click(await screen.findByRole("button", { name: /^publish$/i }));
 }
 
 async function preservesProjectionOnPublishFailure(): Promise<void> {
@@ -199,7 +199,7 @@ async function keepsRefusalWhenReportReloadFails(): Promise<void> {
     new Error("publish failed"),
   );
   render(<HeadPublishLockAction reportId="report-a" />, { wrapper: Providers });
-  await userEvent.click(await screen.findByRole("button", { name: /publish & lock/i }));
+  await userEvent.click(await screen.findByRole("button", { name: /^publish$/i }));
   await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("publish failed"));
 
   reportFails = true;
@@ -218,8 +218,9 @@ async function exposesQueryRecovery(): Promise<void> {
   const retry = await screen.findByRole("button", {
     name: "Retry loading publish controls",
   });
-  expect(retry).toHaveTextContent("Retry publish");
-  expect(retry).toHaveAttribute("title", "Publish controls could not be loaded");
+  expect(retry).toHaveTextContent("Retry loading");
+  expect(retry).not.toHaveAttribute("title");
+  expect(screen.getByRole("alert")).toHaveTextContent("Publish controls could not be loaded");
   expect(logClientError).toHaveBeenCalledWith(
     "period.publish_controls.load_failed",
     expect.objectContaining({ message: "load failed" }),
@@ -257,7 +258,7 @@ async function requiresExplicitRetryAfterTerminalError(): Promise<void> {
 
   await user.click(retry);
   await waitFor(() => {
-    expect(screen.getByRole("button", { name: "Publish & lock" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Publish" })).toBeEnabled();
     expect(queryByInput).toHaveBeenCalledTimes(2);
   });
 }

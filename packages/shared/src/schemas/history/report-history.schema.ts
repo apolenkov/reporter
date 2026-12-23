@@ -7,6 +7,7 @@ import {
   trafficLightStatusSchema,
 } from "../primitives/report-primitives.schema.js";
 import { assembledReportSchema } from "../report/report/report.schema.js";
+import { resolvableTimeZoneSchema } from "../report-assistant-search-plan/time-zone.schema.js";
 import { recordOmissionSummarySchema } from "../report-sections/record-omission-disclosure/record-omission.schema.js";
 import { retainedDraftCountsSchema } from "../report-sections/record-omission-disclosure/retained-incomplete-records.schema.js";
 
@@ -106,7 +107,8 @@ export const compiledHistoryEntrySchema = z
     // The period is live again after a reopen; the counts below still describe
     // the last publication.
     reopened: z.boolean(),
-    publishedByName: z.string().min(1),
+    // Null when no person published the report: the deadline did.
+    publishedByName: z.string().min(1).nullable(),
     ...historyTotalsSchema.shape,
     sectionCount: z.number().int().min(0),
   })
@@ -120,6 +122,8 @@ export const compiledHistoryResultSchema = z
     // Counted over every authorized period, whatever the archive filter shows.
     completedStreak: z.number().int().min(0),
     truncated: z.boolean(),
+    // The organization clock the publication dates are shown on.
+    organizationTimeZone: resolvableTimeZoneSchema,
   })
   .readonly();
 
@@ -130,6 +134,8 @@ export const myHistoryEntrySchema = z
     reportId: z.uuid(),
     periodStart: reportDate(),
     periodEnd: reportDate(),
+    // Null when the period has no deadline; the header then hides its line.
+    deadline: reportDate().nullable(),
     reportStatus: reportStatusSchema,
     sectionStatus: reportSectionStatusSchema,
     archived: z.boolean().optional(),
@@ -192,6 +198,8 @@ export const myHistoryResultSchema = z
   .object({
     items: myHistoryEntrySchema.array().readonly(),
     nextCursor: z.string().min(1).nullable(),
+    // The organization clock the period deadlines are shown on.
+    organizationTimeZone: resolvableTimeZoneSchema,
   })
   .readonly();
 /** Bounded lead-specific history page. */

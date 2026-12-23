@@ -1,10 +1,13 @@
 "use client";
 
 import { STAGE_NAMES } from "@weeklyreport/shared";
+import { Badge } from "@weeklyreport/ui/components/ui/badge";
+import { Button } from "@weeklyreport/ui/components/ui/button";
 import type { JSX } from "react";
 
 import { useTranslations } from "../../../i18n/provider";
 import { RotatingChevron } from "../../../shared/ui/report-shell/report-breadcrumb/rotating-chevron";
+import { RowActions } from "../../../shared/ui/row-actions/row-actions";
 import type { AdminProductView, AdminUserView } from "../model/admin-types/admin-types";
 import { ProductGroupChips, type ProductGroupsView } from "./jobs-tab/product-group-chips";
 import { StageAssignmentEditor } from "./stage-assignments/stage-assignment-editor";
@@ -18,11 +21,12 @@ interface ActiveProductRowProps {
   readonly groups: ProductGroupsView;
   readonly assignedCount: number;
   readonly countsError: boolean;
+  readonly countsLoading: boolean;
   readonly isExpanded: boolean;
   readonly leads: readonly AdminUserView[];
   readonly onToggleExpand: (id: string) => void;
   readonly onEdit: (product: AdminProductView) => void;
-  readonly onArchive: (product: AdminProductView) => void;
+  readonly onArchive: (product: AdminProductView, trigger?: HTMLButtonElement) => void;
   readonly isArchiving: boolean;
 }
 
@@ -32,6 +36,7 @@ export function ActiveProductRow({
   groups,
   assignedCount,
   countsError,
+  countsLoading,
   isExpanded,
   leads,
   onToggleExpand,
@@ -49,6 +54,9 @@ export function ActiveProductRow({
           product={product}
           owner={owner}
           groups={groups}
+          assignedCount={assignedCount}
+          countsError={countsError}
+          countsLoading={countsLoading}
           isExpanded={isExpanded}
           onToggleExpand={onToggleExpand}
           toggleId={toggleId}
@@ -56,8 +64,6 @@ export function ActiveProductRow({
         />
         <ProductRowActions
           product={product}
-          assignedCount={assignedCount}
-          countsError={countsError}
           onEdit={onEdit}
           onArchive={onArchive}
           isArchiving={isArchiving}
@@ -75,10 +81,46 @@ export function ActiveProductRow({
   );
 }
 
+function StageNotice({
+  assignedCount,
+  countsError,
+  countsLoading,
+}: {
+  readonly assignedCount: number;
+  readonly countsError: boolean;
+  readonly countsLoading: boolean;
+}): JSX.Element | null {
+  const t = useTranslations("adminCore");
+  if (countsLoading) return null;
+  if (countsError) {
+    return (
+      <span className="text-xs text-[var(--color-muted-foreground)]">
+        {t("products.stagesUnavailable")}
+      </span>
+    );
+  }
+  const unassigned = Math.max(0, STAGE_NAMES.length - assignedCount);
+  if (unassigned === 0) {
+    return (
+      <span className="text-xs text-[var(--color-muted-foreground)]">
+        {t("products.stagesAllAssigned")}
+      </span>
+    );
+  }
+  return (
+    <Badge tone="atRisk" className="w-fit px-2" data-testid="product-stages-unassigned">
+      {t("products.stagesUnassigned", { count: unassigned })}
+    </Badge>
+  );
+}
+
 function ProductSummary({
   product,
   owner,
   groups,
+  assignedCount,
+  countsError,
+  countsLoading,
   isExpanded,
   onToggleExpand,
   toggleId,
@@ -87,6 +129,9 @@ function ProductSummary({
   readonly product: AdminProductView;
   readonly owner: AdminUserView | undefined;
   readonly groups: ProductGroupsView;
+  readonly assignedCount: number;
+  readonly countsError: boolean;
+  readonly countsLoading: boolean;
   readonly isExpanded: boolean;
   readonly onToggleExpand: (id: string) => void;
   readonly toggleId: string;
@@ -94,12 +139,13 @@ function ProductSummary({
 }) {
   const t = useTranslations("adminCore");
   return (
-    <div className="flex min-w-0 items-center gap-3">
-      <button
+    <div className="flex min-w-0 flex-1 flex-wrap items-start gap-x-3 gap-y-1">
+      <Button
+        variant="bare"
         id={toggleId}
         type="button"
         onClick={() => onToggleExpand(product.id)}
-        className={`flex h-7 w-7 ${PRODUCT_ROW_TOUCH_TARGET_CLASS} items-center justify-center rounded-full text-[var(--color-muted-foreground)] transition-colors hover:bg-[var(--color-muted)]`}
+        className={`flex h-7 w-7 ${PRODUCT_ROW_TOUCH_TARGET_CLASS} shrink-0 items-center justify-center rounded-full text-[var(--color-muted-foreground)] transition-colors hover:bg-[var(--color-muted)]`}
         aria-label={
           isExpanded
             ? t("products.collapseStagesAria", { name: product.name })
@@ -109,15 +155,20 @@ function ProductSummary({
         aria-controls={panelId}
       >
         <RotatingChevron expanded={isExpanded} />
-      </button>
-      <div className="min-w-0 flex-1">
-        <div>
-          <span className="break-words text-sm font-semibold text-[var(--color-foreground)]">
-            {product.name}
-          </span>
-          <span className="ml-2 text-xs text-[var(--color-muted-foreground)]">
+      </Button>
+      <div className="min-w-0 grow basis-40 space-y-1">
+        <div className="break-words hyphens-auto text-sm font-semibold text-[var(--color-foreground)]">
+          {product.name}
+        </div>
+        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+          <span className="min-w-0 break-words hyphens-auto text-xs text-[var(--color-muted-foreground)]">
             {t("products.ownerLabel", { name: owner?.name ?? t("products.ownerUnknown") })}
           </span>
+          <StageNotice
+            assignedCount={assignedCount}
+            countsError={countsError}
+            countsLoading={countsLoading}
+          />
         </div>
         {/* read-only Groups chips showing which
             ReportingGroups own this product via the explicit
@@ -130,45 +181,36 @@ function ProductSummary({
 
 function ProductRowActions({
   product,
-  assignedCount,
-  countsError,
   onEdit,
   onArchive,
   isArchiving,
 }: {
   readonly product: AdminProductView;
-  readonly assignedCount: number;
-  readonly countsError: boolean;
   readonly onEdit: (product: AdminProductView) => void;
-  readonly onArchive: (product: AdminProductView) => void;
+  readonly onArchive: (product: AdminProductView, trigger?: HTMLButtonElement) => void;
   readonly isArchiving: boolean;
 }) {
   const t = useTranslations("adminCore");
   const common = useTranslations("common");
   return (
-    <div className="flex flex-wrap items-center gap-2 md:flex-nowrap md:gap-3">
-      <span className="text-xs max-md:w-full text-[var(--color-muted-foreground)]">
-        {countsError
-          ? t("products.stagesUnavailable")
-          : t("products.stagesCount", { assigned: assignedCount, total: STAGE_NAMES.length })}
-      </span>
-      <button
-        type="button"
-        onClick={() => onEdit(product)}
-        className={`btn-press inline-flex min-h-[34px] ${PRODUCT_ROW_TOUCH_TARGET_CLASS} items-center rounded-[var(--radius-pill)] border border-[var(--card-surface-border)] bg-[var(--color-card)] px-3 text-compact font-semibold text-[var(--color-brand-accent)] transition-colors hover:border-[var(--color-border-accent-hover)] hover:bg-[var(--color-success)]`}
-        aria-label={t("products.editAria", { name: product.name })}
-      >
-        {common("actions.edit")}
-      </button>
-      <button
-        type="button"
-        onClick={() => onArchive(product)}
-        disabled={isArchiving}
-        className={`btn-press inline-flex min-h-[34px] ${PRODUCT_ROW_TOUCH_TARGET_CLASS} items-center rounded-[var(--radius-pill)] border border-[var(--card-surface-border)] bg-[var(--color-card)] px-3 text-compact font-semibold text-[var(--color-muted-foreground)] transition-colors hover:border-[var(--color-border-strong)] hover:bg-[var(--color-muted)] disabled:cursor-not-allowed disabled:opacity-50`}
-        aria-label={t("products.archiveAria", { name: product.name })}
-      >
-        {t("products.archive")}
-      </button>
+    <div className="md:shrink-0">
+      <RowActions
+        name={product.name}
+        menuTestId={`product-row-menu-${product.id}`}
+        edit={{
+          ariaLabel: t("products.editAria", { name: product.name }),
+          onClick: () => onEdit(product),
+        }}
+        items={[
+          {
+            key: "archive",
+            label: common("actions.archive"),
+            testId: `archive-product-${product.id}`,
+            disabled: isArchiving,
+            onSelect: (trigger) => onArchive(product, trigger),
+          },
+        ]}
+      />
     </div>
   );
 }

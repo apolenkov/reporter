@@ -123,6 +123,7 @@ function createRepository(
         archiveCount: 0,
         completedStreak: 0,
         truncated: false,
+        organizationTimeZone: "UTC",
       });
     },
     getVisibleReportId() {

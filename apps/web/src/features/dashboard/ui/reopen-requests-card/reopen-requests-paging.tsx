@@ -1,10 +1,12 @@
 "use client";
 
+import { Button } from "@weeklyreport/ui/components/ui/button";
 import { type JSX, useCallback } from "react";
 
 import type { AppLocale } from "../../../../i18n/config";
-import { useTranslations } from "../../../../i18n/provider";
+import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { createTranslatorFor } from "../../../../i18n/translate";
+import { formatClientErrorMessage } from "../../../../shared/lib/errors/client-error-reporting";
 
 interface ReopenRequestsListQuery {
   readonly error: unknown;
@@ -92,14 +94,9 @@ function DashboardLoadMore({
   const t = useTranslations("headDashboard");
   return (
     <div className="mt-4 flex justify-center">
-      <button
-        type="button"
-        disabled={isLoading}
-        onClick={onLoadMore}
-        className="rounded-[var(--radius-pill)] border border-[var(--color-border-strong)] bg-[var(--color-card)] px-4 py-2 text-sm font-semibold text-[var(--color-foreground)] hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] focus-visible:ring-offset-2 disabled:opacity-50"
-      >
+      <Button type="button" variant="outline" busy={isLoading} onClick={onLoadMore}>
         {isLoading ? t("reopen.loading") : t("reopen.loadMore")}
-      </button>
+      </Button>
     </div>
   );
 }
@@ -117,6 +114,7 @@ function DashboardNextPageIssue({
 }) {
   const t = useTranslations("headDashboard");
   const tc = useTranslations("common");
+  const locale = useAppLocale();
   const focusRetry = useCallback((element: HTMLButtonElement | null) => element?.focus(), []);
 
   return (
@@ -124,20 +122,17 @@ function DashboardNextPageIssue({
       role="alert"
       className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius)] border border-[var(--color-destructive)] bg-[var(--color-status-blocked-bg)] p-3 text-sm text-[var(--color-destructive)]"
     >
-      <span>
-        {t("reopen.someFailed", {
-          message: error instanceof Error ? error.message : t("reopen.unknownError"),
-        })}
-      </span>
-      <button
+      <span>{formatClientErrorMessage(t("reopen.someFailed"), error, locale)}</span>
+      <Button
         ref={focusOnMount ? focusRetry : undefined}
         type="button"
-        disabled={isRetrying}
+        variant="outline"
+        size="sm"
+        busy={isRetrying}
         onClick={onRetry}
-        className="rounded-[var(--radius-pill)] border border-current px-3 py-1.5 text-compact font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] focus-visible:ring-offset-2 disabled:opacity-50"
       >
         {isRetrying ? t("reopen.retrying") : tc("actions.retry")}
-      </button>
+      </Button>
     </div>
   );
 }

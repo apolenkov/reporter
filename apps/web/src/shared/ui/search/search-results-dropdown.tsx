@@ -1,4 +1,6 @@
 import type { RecordOmissionSummary, SearchHit } from "@weeklyreport/shared";
+import { Badge } from "@weeklyreport/ui/components/ui/badge";
+import { Button } from "@weeklyreport/ui/components/ui/button";
 import { type JSX, type ReactNode, useEffect } from "react";
 
 import { useAppLocale, useTranslations } from "../../../i18n/provider";
@@ -42,13 +44,14 @@ function StatusRow({
     >
       <span>{children}</span>
       {actionLabel && onAction ? (
-        <button
+        <Button
+          variant="bare"
           type="button"
-          className="ml-2 font-semibold underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-accent)]"
+          className="ml-2 font-semibold underline underline-offset-2 focus-visible:ring-2 focus-visible:ring-[var(--color-brand-accent)] focus-visible:outline-none"
           onClick={onAction}
         >
           {actionLabel}
-        </button>
+        </Button>
       ) : null}
     </div>
   );
@@ -59,9 +62,12 @@ function SearchHitMetaRow({ hit }: { readonly hit: SearchHit }) {
   const locale = useAppLocale();
   return (
     <div className="flex items-center justify-between gap-2">
-      <span className="inline-flex items-center rounded-[var(--radius-pill)] border border-[var(--color-border)] px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-[var(--color-muted-foreground)]">
+      <Badge
+        tone="plain"
+        className="border border-[var(--color-border)] px-2 uppercase tracking-wide"
+      >
         {searchTypeBadge(hit.type, locale).label}
-      </span>
+      </Badge>
       <span className="text-xs text-[var(--color-muted-foreground)]">
         {formatDateWithYear(new Date(hit.createdAt), locale)}
       </span>
@@ -104,22 +110,26 @@ function SearchHitOption({
   const target = targetUrlFor(hit, isViewer);
   if (target.kind === "unavailable") {
     return (
-      <button
+      <Button
         id={optionId}
+        variant="bare"
         type="button"
         role="option"
         aria-selected={false}
         disabled
-        title={t("search.destinationUnavailable")}
-        className="flex w-full flex-col gap-1 border-b border-[var(--color-border)] px-3 py-2 text-left last:border-b-0 disabled:cursor-not-allowed disabled:opacity-60"
+        className="flex w-full flex-col gap-1 border-b border-[var(--color-border)] px-3 py-2 text-left last:border-b-0"
       >
         <SearchHitContent hit={hit} />
-      </button>
+        <span className="text-compact text-[var(--color-muted-foreground)]">
+          {t("search.destinationUnavailable")}
+        </span>
+      </Button>
     );
   }
   return (
-    <button
+    <Button
       id={optionId}
+      variant="bare"
       type="button"
       role="option"
       aria-selected={isActive}
@@ -136,7 +146,7 @@ function SearchHitOption({
       }`}
     >
       <SearchHitContent hit={hit} />
-    </button>
+    </Button>
   );
 }
 

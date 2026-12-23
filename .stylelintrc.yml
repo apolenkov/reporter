@@ -1,6 +1,24 @@
 extends: stylelint-config-standard
+
+# Theme tokens and Tailwind's default scale are defined outside the file being
+# linted, so no-unknown-custom-properties resolves against these references.
+referenceFiles:
+  - packages/ui/src/styles/theme.css
+  - apps/web/node_modules/tailwindcss/theme.css
+
 rules:
   declaration-no-important: true
+  color-no-hex:
+    - true
+    - message: Use a design token from packages/ui/src/styles/theme.css instead of a raw hex colour.
+  color-named:
+    - never
+    - message: Use a design token from packages/ui/src/styles/theme.css instead of a named colour.
+  function-disallowed-list:
+    - [rgb, rgba, hsl, hsla, hwb, lab, lch, oklab, oklch, color]
+    - message: Use a semantic token or a color-mix() of design tokens instead of a raw colour function.
+  no-unknown-custom-properties: true
+
 overrides:
   # Tailwind resolves string imports during compilation before browser URL resolution.
   - files: ["apps/web/src/styles/app.css", "packages/ui/src/styles/globals.css"]
@@ -10,3 +28,18 @@ overrides:
   - files: ["apps/web/src/styles/app.css", "packages/ui/src/styles/theme.css"]
     rules:
       at-rule-no-unknown: [true, { ignoreAtRules: [source, theme] }]
+  # theme.css is the single owner of raw colour values. next/font injects the
+  # --font-onest and --font-literata variables on <html> at runtime.
+  - files: ["packages/ui/src/styles/theme.css"]
+    rules:
+      color-no-hex: null
+      color-named: null
+      function-disallowed-list: null
+      no-unknown-custom-properties: null
+  # A printed sheet is outside the themed app surface: paper stays white and ink
+  # black in every theme.
+  - files: ["apps/web/src/styles/print.css"]
+    rules:
+      color-no-hex: null
+      color-named: null
+      function-disallowed-list: null

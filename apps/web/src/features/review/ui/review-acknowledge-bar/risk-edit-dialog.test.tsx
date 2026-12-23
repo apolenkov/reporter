@@ -105,7 +105,7 @@ describe("RiskEditDialog prose limits", () => {
     expect(riskText).toHaveValue(invisibleOnly);
     expect(riskText).toHaveAttribute("aria-invalid", "true");
     expect(riskText).toHaveAccessibleDescription(
-      `1 / ${SAFE_TEXT_MAX_LENGTH} characters Risk description must contain visible text.`,
+      `1 / ${SAFE_TEXT_MAX_LENGTH} characters Field "Risk description": enter visible text.`,
     );
     expect(riskText).toHaveFocus();
     expect(onSave).not.toHaveBeenCalled();
@@ -191,8 +191,7 @@ describe("RiskEditDialog — compact touch floor", () => {
 
     for (const name of [/^Cancel$/, /Save risk/]) {
       const button = screen.getByRole("button", { name });
-      expect(button.className).toContain("min-h-[var(--touch-target-min)]");
-      expect(button.className).toContain("md:min-h-[40px]");
+      expect(button.className).toContain("min-h-(--touch-target-min)");
     }
 
     for (const name of [/At risk$/, /Blocked$/]) {

@@ -74,7 +74,7 @@ void test("Previously planned Paused verdict needs a reason and writes the selec
   await waitVerdictReason("Paused…");
   const before = await writeCount("leadForm.resolvePlan");
   await clickRef(await verdictControl("button", "Save"));
-  await waitText("One line is enough, but it can’t be empty.");
+  await waitText("Write a reason, at least one line.");
   assert.equal(await writeCount("leadForm.resolvePlan"), before);
   await fillVerdictReason("Paused…", reason);
   await assertDecided("This week");
@@ -186,9 +186,9 @@ void test("carried work still confirms when its editor is saved", async () => {
   assert.equal(await statusButtonCount(text), 1);
 });
 
-// A saved next step stays with its item: the move is refused, with the reason
-// shown, and nothing is written (lead-overview-week-moves).
-void test("a carried item and its saved next step refuse a week move", async () => {
+// A saved next step confirms the entered plan in place, while a derived next
+// step stays with its item and refuses the move (lead-overview-week-moves).
+void test("a saved next step confirms in place and only the derived next step refuses a week move", async () => {
   await openLeadReport();
   const previous = await historyText(LEAD_FORM_FIXTURE.previousReportId);
   await openLeadReport();
@@ -196,29 +196,19 @@ void test("a carried item and its saved next step refuse a week move", async () 
   const parent = LEAD_FORM_FIXTURE.carriedProductName;
   await openEditor("This week", LEAD_FORM_FIXTURE.carriedText, parent);
   await saveUpdate("This week", parent);
-  const before = await writeCount();
-  for (const [week, text, action, reason] of [
-    [
-      "This week",
-      LEAD_FORM_FIXTURE.carriedText,
-      "Move to next week",
-      "Its next step is already planned in Next week. Edit the next step instead",
-    ],
-    [
-      "Next week",
-      LEAD_FORM_FIXTURE.explicitNextText,
-      "Move to this week",
-      "A next step stays with its item.",
-    ],
-  ] as const) {
-    await openRecord(week, text, parent);
-    const move = await namedRef("button", action, RECORD_POPOVER);
-    assert.equal(await getAttr(move, "aria-disabled"), "true");
-    await clickRef(move);
-    await waitText(reason);
-    await closeRecordPopover();
-  }
-  assert.equal(await writeCount(), before);
+  await openRecord("This week", LEAD_FORM_FIXTURE.carriedText, parent);
+  const confirmMove = await namedRef("button", "Move to next week", RECORD_POPOVER);
+  assert.notEqual(await getAttr(confirmMove, "aria-disabled"), "true");
+  await clickRef(confirmMove);
+  await waitText("Already planned for next week");
+  await closeRecordPopover();
+  await saveDraft();
+  await openRecord("Next week", LEAD_FORM_FIXTURE.explicitNextText, parent);
+  const move = await namedRef("button", "Move to this week", RECORD_POPOVER);
+  assert.equal(await getAttr(move, "aria-disabled"), "true");
+  await clickRef(move);
+  await waitText("A next step stays with its item.");
+  await closeRecordPopover();
   await reloadOverview();
   await weekBlock("This week", LEAD_FORM_FIXTURE.carriedText, parent);
   await weekBlock("Next week", LEAD_FORM_FIXTURE.explicitNextText, parent);
@@ -234,13 +224,7 @@ void test("own reviewer record feedback opens from the item's comment control", 
   const text = LEAD_FORM_FIXTURE.currentText;
   const row = await weekBlock("This week", text, PRODUCT);
   assert.ok(!row.includes(LEAD_FORM_FIXTURE.ownReviewComment));
-  const toggle = await weekControl(
-    "This week",
-    text,
-    "button",
-    `Discussion: ${text}, 1 comments`,
-    PRODUCT,
-  );
+  const toggle = await weekControl("This week", text, "button", `1 comment: ${text}`, PRODUCT);
   await clickRef(toggle);
   await waitText(LEAD_FORM_FIXTURE.ownReviewComment);
   assert.equal(await getAttr(toggle, "aria-expanded"), "true");

@@ -9,19 +9,21 @@ import type {
 } from "../../model/weekly-report-groupers/weekly-report-types";
 import { LeadOverviewCard, ProductOverviewCard } from "./portfolio-overview-cards";
 
-// Overview band matches report scope: product cards or lead cards (click jumps
-// to that lead's section). Navigation is a lifted callback — the report surface
-// owns the scroll/focus state, never the DOM.
+// Overview band matches report scope: a dense table of contents of products or
+// leads (activation jumps to that section). Navigation is a lifted callback —
+// the report surface owns scroll/focus state, never the DOM.
 type PortfolioOverviewTableProps =
   | {
       readonly scope?: "product";
       readonly products: WeeklyPortfolioProduct[];
       readonly mountedProductIds?: ReadonlySet<string>;
+      readonly showSectionFilter?: boolean | undefined;
       readonly onNavigate: (productId: string) => void;
     }
   | {
       readonly scope: "lead";
       readonly leads: readonly LeadOverviewRow[];
+      readonly showSectionFilter?: boolean | undefined;
       readonly onNavigate: (leadId: string) => void;
     };
 
@@ -51,33 +53,37 @@ function PortfolioOverviewGrid({
   readonly props: PortfolioOverviewTableProps;
   readonly products: readonly WeeklyPortfolioProduct[];
 }) {
-  return (
-    <div className="min-h-0">
-      <div className="grid gap-2 px-4 pb-4 sm:grid-cols-2">
-        {props.scope === "lead"
-          ? props.leads.map((lead) => (
-              <LeadOverviewCard key={lead.id} lead={lead} onNavigate={props.onNavigate} />
-            ))
-          : products.map((product) => (
-              <ProductOverviewCard
-                key={product.id}
-                product={product}
-                controlsDetails={props.mountedProductIds?.has(product.id) === true}
-                onNavigate={props.onNavigate}
-              />
-            ))}
+  if (props.scope === "lead") {
+    return (
+      <div className="grid gap-1.5 px-4 pb-4 sm:grid-cols-2 lg:grid-cols-3">
+        {props.leads.map((lead) => (
+          <LeadOverviewCard key={lead.id} lead={lead} onNavigate={props.onNavigate} />
+        ))}
       </div>
+    );
+  }
+  return (
+    <div className="grid gap-1.5 px-4 pb-4 sm:grid-cols-2 lg:grid-cols-3">
+      {products.map((product) => (
+        <ProductOverviewCard
+          key={product.id}
+          product={product}
+          controlsDetails={props.mountedProductIds?.has(product.id) === true}
+          onNavigate={props.onNavigate}
+        />
+      ))}
     </div>
   );
 }
 
-export function PortfolioOverviewTable(props: PortfolioOverviewTableProps): JSX.Element {
+export function PortfolioOverviewTable(props: PortfolioOverviewTableProps): JSX.Element | null {
   const t = useTranslations("headReports");
   const tc = useTranslations("common");
   const isLead = props.scope === "lead";
-  // Both row kinds arrive in display order from the mapper.
   const products = isLead ? [] : props.products;
   const leads = isLead ? props.leads : [];
+  const linkedProducts = products.filter((product) => product.hasContent);
+  if (leads.length + linkedProducts.length === 0) return null;
 
   const count = isLead ? leads.length : products.length;
   const heading = isLead ? t("portfolio.reportersOverview") : t("portfolio.portfolioOverview");
@@ -87,8 +93,11 @@ export function PortfolioOverviewTable(props: PortfolioOverviewTableProps): JSX.
   const marked = isLead
     ? new Set(leads.flatMap((lead) => lead.markedProductIds)).size
     : products.filter((product) => product.unbackedMark !== undefined).length;
-  const subtitle = isLead ? t("portfolio.subtitleLead") : t("portfolio.subtitleProduct");
-
+  const productSubtitleKey =
+    props.showSectionFilter === true
+      ? ("portfolio.subtitleProduct" as const)
+      : ("reportSummary.portfolioSubtitleNoFilter" as const);
+  const subtitle = isLead ? t("portfolio.subtitleLead") : t(productSubtitleKey);
   return (
     <div
       className="card-surface mt-4"
@@ -99,9 +108,9 @@ export function PortfolioOverviewTable(props: PortfolioOverviewTableProps): JSX.
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <GridIcon />
-            <span className="text-base font-semibold tracking-[-0.01em] text-[var(--color-primary)]">
+            <h2 className="text-base font-semibold tracking-[-0.01em] text-[var(--color-primary)]">
               {heading}
-            </span>
+            </h2>
             <span className="inline-flex items-center rounded-[var(--radius-pill)] bg-[var(--color-muted)] px-2.5 py-0.5 text-compact font-semibold text-[var(--color-muted-foreground)]">
               {countBadge}
             </span>
@@ -117,7 +126,7 @@ export function PortfolioOverviewTable(props: PortfolioOverviewTableProps): JSX.
         </div>
       </div>
 
-      <PortfolioOverviewGrid props={props} products={products} />
+      <PortfolioOverviewGrid props={props} products={linkedProducts} />
     </div>
   );
 }

@@ -93,7 +93,7 @@ describe("Overview entry lines", () => {
     ]);
     expect(
       screen.getAllByRole("button", {
-        name: /^(Edit|View) text: Current work, This week$/,
+        name: /^Current work: (Edit|View) text, This week$/,
       }),
     ).toHaveLength(2);
     expect(

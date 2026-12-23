@@ -128,6 +128,7 @@ export async function listGroupProducts(
       archived: row.product.archived,
       leadId: row.product.leadId,
       leadName: row.product.lead.name,
+      updatedAt: row.product.updatedAt,
     }),
   );
 }

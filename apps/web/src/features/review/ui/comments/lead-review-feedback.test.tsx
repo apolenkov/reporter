@@ -4,7 +4,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { SectionReviewView } from "@weeklyreport/shared";
 import { useState } from "react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { makeReportSectionFixture } from "../../../../test-utils/report-section-fixtures";
 import type { LeadReviewFeedbackRecord } from "../../../report-sections";
@@ -176,6 +176,29 @@ describe("LeadReviewFeedback", () => {
     expect(screen.getByTestId("lead-review-feedback")).toBeInTheDocument();
     expect(screen.getByText("Add the missing risk owner.")).toBeInTheDocument();
     expect(screen.getByText(/Changes requested by Head/u)).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Go to the note" })).not.toBeInTheDocument();
+  });
+
+  it("links the return reason to the first record note and opens its discussion", async () => {
+    const user = userEvent.setup();
+    const clicked = vi.fn();
+    render(
+      <>
+        <LeadReviewFeedback records={records} reviews={[returned()]} />
+        <div id="review-record:item:i1" tabIndex={-1}>
+          <button type="button" data-review-discussion onClick={clicked}>
+            Discussion
+          </button>
+        </div>
+      </>,
+    );
+
+    expect(screen.getByText("Add the missing risk owner.")).toBeVisible();
+    const link = screen.getByRole("link", { name: "Go to the note" });
+    expect(link).toHaveAttribute("href", "#review-record:item:i1");
+    await user.click(link);
+    await waitFor(() => expect(clicked).toHaveBeenCalledTimes(1));
+    expect(screen.getByRole("button", { name: "Discussion" })).toHaveFocus();
   });
 
   it("ignores stale, approved, and legacy reviews without a comment", () => {

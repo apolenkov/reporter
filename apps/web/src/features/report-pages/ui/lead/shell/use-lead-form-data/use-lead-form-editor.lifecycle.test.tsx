@@ -73,7 +73,9 @@ describe("LeadFormEditorHandle lifecycle", () => {
     expect(writePort.calls.saveDraft).toHaveLength(1);
 
     await expect(ready().draft.submit()).resolves.toBe("conflict");
-    expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("changed elsewhere"));
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("changed elsewhere")),
+    );
 
     await expect(ready().draft.submit()).resolves.toBe("submitted");
     expect(writePort.calls.submit).toHaveLength(2);
@@ -157,7 +159,10 @@ it.each(["head", "admin"] as const)(
         });
         await vi.advanceTimersByTimeAsync(0);
       });
-      expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("changed elsewhere"));
+      expect(result.current.unsavedEdits?.entries).toMatchObject([
+        { origin: "created", edit: { change: { local: { text: "Locally authored row" } } } },
+      ]);
+      expect(toast.error).not.toHaveBeenCalled();
       expect(writePort.calls.saveDraft).toHaveLength(0);
     } finally {
       unmount();

@@ -1,5 +1,7 @@
 "use client";
 
+import { Button } from "@weeklyreport/ui/components/ui/button";
+import { EmptyState, ErrorState } from "@weeklyreport/ui/components/ui/data/states";
 import type { JSX } from "react";
 
 import { type AppTranslator, useAppLocale, useTranslations } from "../../../i18n/provider";
@@ -33,13 +35,14 @@ function ReopenFilterBar({
   const t = useTranslations("leadRecords");
   const filterLabel = (value: ReopenFilterStatus) => t(FILTER_LABEL_KEYS[value]);
   return (
-    <div className="flex flex-wrap gap-1 rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-card)] p-1">
+    <div className="grid w-full max-w-full grid-cols-2 gap-1 rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-card)] p-1 sm:inline-flex sm:w-auto sm:flex-wrap">
       {FILTERS.map((value) => (
-        <button
+        <Button
           key={value}
           type="button"
+          variant="bare"
           onClick={() => onChange(value)}
-          className={`rounded-[var(--radius-pill)] px-3 py-1.5 text-compact font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] focus-visible:ring-offset-1 ${
+          className={`min-h-11 w-full justify-center rounded-[var(--radius-pill)] px-3 py-1.5 text-compact font-semibold transition-colors sm:w-auto ${
             filter === value
               ? "bg-[var(--color-brand-accent)] text-[var(--color-primary-foreground)]"
               : "text-[var(--color-muted-foreground)] hover:bg-[var(--color-surface-hover)]"
@@ -47,7 +50,7 @@ function ReopenFilterBar({
           aria-pressed={filter === value}
         >
           {filterLabel(value)}
-        </button>
+        </Button>
       ))}
     </div>
   );
@@ -116,7 +119,8 @@ function ReopenTabHeader({
           testId="reopen-search"
         />
       }
-      actions={<ReopenFilterBar filter={filter} onChange={setFilter} />}
+      filters={<ReopenFilterBar filter={filter} onChange={setFilter} />}
+      filtersActiveCount={filter === "pending" ? 0 : 1}
     />
   );
 }
@@ -288,27 +292,11 @@ function ReopenListStatus({
   }
   if (errorMessage !== null) {
     return (
-      <div
-        role="alert"
-        className="rounded-[var(--radius)] border border-[var(--color-destructive)] bg-[var(--color-status-blocked-bg)] p-4 text-sm text-[var(--color-destructive)]"
-      >
-        <p>{errorMessage}</p>
-        <button
-          type="button"
-          onClick={onRetry}
-          className="mt-3 rounded-[var(--radius-pill)] border border-current px-3 py-1.5 text-compact font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] focus-visible:ring-offset-2"
-        >
-          {t("review.reopen.retry")}
-        </button>
-      </div>
+      <ErrorState title={errorMessage} retryLabel={t("review.reopen.retry")} onRetry={onRetry} />
     );
   }
   if (!isEmpty) return null;
-  return (
-    <div className="rounded-[var(--radius)] border border-dashed border-[var(--color-border)] bg-[var(--color-surface-empty)] p-8 text-center text-sm text-[var(--color-muted-foreground)]">
-      {emptyStateMessage(hasSearch, filter, t)}
-    </div>
-  );
+  return <EmptyState title={emptyStateMessage(hasSearch, filter, t)} />;
 }
 
 function emptyStateMessage(

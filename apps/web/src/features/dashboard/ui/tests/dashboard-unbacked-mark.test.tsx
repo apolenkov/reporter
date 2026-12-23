@@ -24,8 +24,8 @@ vi.mock("../dashboard-source-slot/lead-queue-actions", () => ({
 }));
 
 const NOTES = {
-  red: "Has a red mark without a blocker",
-  yellow: "Has a yellow mark without a risk",
+  red: "Blocked status without a blocker",
+  yellow: "At-risk status without a risk",
 } as const;
 
 // openspec: head-dashboard-clarity. A mark is no issue, so it needs its own place.
@@ -53,11 +53,19 @@ describe("a mark without a risk on the dashboard", () => {
         <LeadSummaryTable leads={leads} reportId={report.reportId} onMutated={vi.fn()} />
       </>,
     );
-    expect(screen.getByText(`Products marked without a risk: ${marked.length}`)).toBeVisible();
+    const kpi = screen.getByRole("region", {
+      name: /Products with a status without a risk: 2$/,
+    });
+    expect(
+      within(kpi).getByText(`Products with a status without a risk: ${marked.length}`),
+    ).toBeVisible();
+    expect(document.querySelector('[data-attention="marked-products"]')).toHaveTextContent(
+      `Products with a status without a risk: ${marked.length}`,
+    );
 
     fireEvent.click(screen.getByRole("button", { name: /^Details for/ }));
     const list = screen.getByRole("list", {
-      name: `Products marked without a risk: ${marked.length}`,
+      name: `Products with a status without a risk: ${marked.length}`,
     });
     expect(
       within(list)

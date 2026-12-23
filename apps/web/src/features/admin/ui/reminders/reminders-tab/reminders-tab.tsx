@@ -79,15 +79,16 @@ export function RemindersTab({
         onNewReminder={state.handleNewReminder}
         onToggleActive={state.handleToggleActive}
         onEdit={state.handleEditReminder}
-        onRemove={state.setPendingDelete}
+        onRemove={state.openDelete}
       />
 
       <ReminderExecutionList executions={executions} timeZone={defaultTimezone} />
 
       <RemindersDeleteDialog
         policy={state.pendingDelete}
+        triggerRef={state.deleteTriggerRef}
         onConfirm={state.handleConfirmRemove}
-        onCancel={() => state.setPendingDelete(null)}
+        onCancel={state.closeDelete}
       />
     </div>
   );

@@ -11,7 +11,7 @@
   },
   "titles": {
     "history": "Past weeks and closed reports",
-    "status": "Open the current status report",
+    "status": "Open the current summary report",
     "trends": "Status and risk changes over recent periods",
     "pdfExports": "Failed PDF exports and how to retry them"
   },
@@ -40,8 +40,11 @@
     "history": "History",
     "latest": "Current report",
     "trends": "Trends",
-    "report": "Status report",
+    "report": "Summary report",
     "pdfExports": "PDF exports",
     "feedback": "Feedback"
+  },
+  "marks": {
+    "returned": "{count, plural, one {# section returned for changes} other {# sections returned for changes}}"
   }
 }

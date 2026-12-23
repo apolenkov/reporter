@@ -33,6 +33,7 @@ describe("ui-crawl policy", () => {
     expect(skipReason({ ...base, name: "Go", type: "submit" })).toBe("dangerous: form submit");
     expect(skipReason({ ...base, name: "Reopen period" })).toBe("dangerous: reopen");
     expect(skipReason({ ...base, name: "Deactivate Ivan" })).toBe("dangerous: deactivate");
+    expect(skipReason({ ...base, name: "Add user" })).toBe("dangerous: add user");
     for (const verb of ["Detach", "Attach", "Unlink", "Assign", "Unassign", "Toggle"])
       expect(skipReason({ ...base, name: `${verb} product` })).toBe(
         `dangerous: ${verb.toLowerCase()}`,

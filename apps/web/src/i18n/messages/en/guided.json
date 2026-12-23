@@ -3,8 +3,8 @@
     "navLabel": "Weekly report steps",
     "listLabel": "Report steps",
     "step1": {
-      "title": "1. Carry from last week",
-      "description": "Review and carry open items",
+      "title": "1. Review last week",
+      "description": "Decide what happens to unfinished items",
       "open": "{count} open",
       "carried": "{count} carried",
       "allHandled": "All handled"
@@ -15,7 +15,7 @@
       "badge": "{current} this week · {next} planned"
     },
     "step3": {
-      "title": "3. Preview & submit",
+      "title": "3. Review & submit",
       "description": "Head view and readiness",
       "toFix": "{count} to fix",
       "ready": "Ready"
@@ -24,11 +24,11 @@
   "write": {
     "title": "Write & plan",
     "hint": "Add this week's updates and next week's plans. Paste multiple lines to split them into items.",
-    "continue": "Continue to Step 3: Preview & submit"
+    "continue": "Continue to Step 3: Review & submit"
   },
   "carry": {
-    "title": "Carry from last week",
-    "hint": "Answer prior plans or carry unfinished items into this week's draft.",
+    "title": "Review last week",
+    "hint": "Choose for each unfinished item: This week, Next week, or Pause. Last week stays read-only.",
     "continue": "Continue to Step 2: Write & plan",
     "empty": "No unfinished items remain from last week. Continue to Step 2 to write this week's report and next week's plan.",
     "listLabel": "Unfinished items from last week",
@@ -36,31 +36,32 @@
     "carriedListLabel": "Carried items in current draft",
     "inThisWeek": "In This week",
     "inNextWeek": "In Next week",
-    "sectionLabel": "Carry from last week",
+    "inPause": "In Pause",
+    "sectionLabel": "Review last week",
     "pauseReason": "Pause reason: {reason}",
-    "selectLabel": "Select to carry: {text}",
-    "selectHint": "Select unfinished items to carry without overwriting your draft. Last week stays read-only.",
-    "selectedOf": "Selected {selected} of {total}",
-    "explain": "Checkboxes copy items into This week or Next week; “How did it go?” records a final outcome (Done, Paused, Won't do) for a single prior plan.",
-    "selectAll": "Select all ({count})",
-    "toThisWeek": "Carry to This week ({count})",
-    "toNextWeek": "Carry to Next week ({count})",
-    "clear": "Clear",
-    "confirmGroup": "Confirm carry over",
-    "confirmText": "Carry {count, plural, one {# item} other {# items}} into {target}? Last week stays read-only and duplicates are skipped. Because carried items come from a published report, you can edit, move, or close them later in Step 2 — you cannot delete them or undo this carry.",
-    "confirmAction": "Confirm carry",
-    "cancelAction": "Cancel",
-    "targetThisWeek": "This week",
-    "targetNextWeek": "Next week"
+    "destinationGroup": "Destination: {text}",
+    "destinationThisWeek": "This week",
+    "destinationNextWeek": "Next week",
+    "destinationPause": "Pause",
+    "pauseReasonInputLabel": "Pause reason: {text}",
+    "pauseReasonPlaceholder": "Why is this item paused?",
+    "allToThisWeek": "This week for all",
+    "tallyLabel": "Before you apply",
+    "tally": "This week {current} · Next {next} · Pause {pause}",
+    "apply": "Apply",
+    "warning": "Last week's report stays unchanged. Carried published items can later be edited, moved, or closed on Step 2, but not deleted.",
+    "selectedHint": "Choose a destination for items still awaiting a decision. Decided rows are shown as a pill."
   },
   "preview": {
-    "eyebrow": "Preview · Head view (read-only)",
+    "eyebrow": "Section preview · head view (read-only)",
     "periodFallback": "Current reporting period",
-    "hint": "This is how your section will appear to leadership. Your draft stays editable until you confirm submission.",
+    "hint": "This is how the head will see your section. The draft stays editable until you confirm submission.",
     "backToEdit": "Back to edit draft",
     "empty": "No reporting units are available for this period.",
-    "sectionLabel": "Report preview before submission",
+    "sectionLabel": "Section preview before submission",
     "confirmAndSubmit": "Confirm and submit",
-    "finishIssues": "Finish {count, plural, one {# issue} other {# issues}} first"
+    "finishIssues": "Finish {count, plural, one {# issue} other {# issues}} first",
+    "clarify": "Clarify",
+    "clarifyLabel": "Clarify: {text}"
   }
 }

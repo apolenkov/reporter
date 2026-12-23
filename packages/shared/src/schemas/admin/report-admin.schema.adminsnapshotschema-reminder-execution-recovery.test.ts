@@ -450,8 +450,11 @@ describe("PDF export recovery contracts", () => {
   const recoveryJob = {
     jobId: EXECUTION_ID,
     reportId: REPORT_ID,
+    reportPeriodStart: new Date("2026-09-14T00:00:00.000Z"),
+    reportPeriodEnd: new Date("2026-09-20T00:00:00.000Z"),
     generation: 2,
     requestedBy: USER_ID,
+    requesterName: "Head User",
     status: "recovery_required",
     createdAt: new Date("2026-09-20T10:00:00.000Z"),
   } as const;
@@ -466,6 +469,12 @@ describe("PDF export recovery contracts", () => {
     const failedJob = { ...recoveryJob, status: "failed" } as const;
 
     expect(pdfRecoveryJobSchema.parse(failedJob)).toEqual(failedJob);
+  });
+
+  it("accepts an empty requester name for the web placeholder", () => {
+    const unnamed = { ...recoveryJob, requesterName: "" } as const;
+
+    expect(pdfRecoveryJobSchema.parse(unnamed).requesterName).toBe("");
   });
 
   it.each(["queued", "completed"] as const)(

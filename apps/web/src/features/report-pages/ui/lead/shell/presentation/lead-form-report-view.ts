@@ -20,6 +20,7 @@ interface LeadFormReportsViewInput<
   readonly readState: LeadFormRequiredReadState;
   readonly refetchSection: TRefetch;
   readonly historyData: THistory;
+  readonly organizationTimeZone: string | undefined;
   readonly settingsData: TSettings;
   readonly crossAuthors: TCrossAuthors;
 }
@@ -39,6 +40,7 @@ export interface LeadFormReportsView<
   readonly readState: LeadFormRequiredReadState;
   readonly refetchSection: TRefetch;
   readonly historyData: THistory;
+  readonly organizationTimeZone: string | undefined;
   readonly unifiedView: boolean;
   readonly crossAuthors: never[] | NonNullable<TCrossAuthors>;
   readonly isLoading: boolean;
@@ -63,6 +65,7 @@ export function buildLeadFormReportsView<
     readState: input.readState,
     refetchSection: input.refetchSection,
     historyData: input.historyData,
+    organizationTimeZone: input.organizationTimeZone,
     unifiedView: input.settingsData?.unifiedActivityView === true,
     crossAuthors: input.crossAuthors ?? [],
     isLoading: input.readState.status === "loading",

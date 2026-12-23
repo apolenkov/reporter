@@ -38,10 +38,10 @@ describe("ToolbarIconButton", () => {
   });
 
   it("appends variant classes after the base classes", () => {
-    render(<ToolbarIconButton aria-label="Variant" className="bg-pink-500" />);
+    render(<ToolbarIconButton aria-label="Variant" className="bg-muted" />);
     const btn = screen.getByRole("button", { name: "Variant" });
     expect(btn.className).toContain("h-[var(--toolbar-control-h)]");
-    expect(btn.className).toContain("bg-pink-500");
+    expect(btn.className).toContain("bg-muted");
   });
 
   it("propagates disabled and blocks clicks", () => {

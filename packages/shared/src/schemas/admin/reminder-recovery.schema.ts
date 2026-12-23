@@ -52,13 +52,17 @@ export const reminderDeadlinePayloadSchema = z
   })
   .strict();
 
-/** Renderer data persisted with an escalation reminder execution. */
+/**
+ * Renderer data persisted with an escalation reminder execution. The links are
+ * optional: executions stored before they were added must stay deliverable.
+ */
 export const reminderEscalationPayloadSchema = z
   .object({
     kind: z.literal("escalation"),
     cycleDate: z.iso.date(),
     headName: z.string().min(1),
     reportPeriod: z.string().min(1),
+    dashboardUrl: z.url().optional(),
     lateLeads: z
       .array(
         z
@@ -66,6 +70,7 @@ export const reminderEscalationPayloadSchema = z
             leadName: z.string().min(1),
             sectionTitle: z.string().min(1),
             deadlineIso: z.iso.datetime(),
+            sectionUrl: z.url().optional(),
           })
           .strict(),
       )

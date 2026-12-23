@@ -1,6 +1,7 @@
 "use client";
 
 import { shortNameFromName } from "@weeklyreport/shared";
+import { Button } from "@weeklyreport/ui/components/ui/button";
 import { type JSX, type RefObject, useEffect, useRef } from "react";
 
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
@@ -74,15 +75,17 @@ function ReopenRequestHeader({
         </div>
       </div>
       {!isResponding && (
-        <button
+        <Button
           ref={triggerRef}
           type="button"
+          variant="outline"
+          size="sm"
+          className="max-md:w-full"
           disabled={isPending}
           onClick={onStartRespond}
-          className="btn-press inline-flex items-center max-md:w-full max-md:justify-center max-md:min-h-[var(--touch-target-min)] rounded-[var(--radius-pill)] border border-[var(--color-border-strong)] bg-transparent px-3 py-1.5 text-compact font-semibold text-[var(--color-foreground)] hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] focus-visible:ring-offset-2"
         >
           {t("reopen.respond")}
-        </button>
+        </Button>
       )}
     </div>
   );

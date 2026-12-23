@@ -26,6 +26,8 @@ const viewModel = {
   fillFromLocked: false,
   isReadOnly: true,
   visiblePeriods: [],
+  reportDeadline: null,
+  organizationTimeZone: "UTC",
 } as unknown as LeadFormLoadedViewModel;
 
 describe("LeadFormHeaderActions", () => {
@@ -86,7 +88,7 @@ describe("LeadFormHeaderActions", () => {
         isForeignSlidesDeck: false,
         overview: true,
       };
-      const hint = "Save or cancel the open update before using report actions.";
+      const hint = "Save or discard the open change before using report actions.";
       const { rerender } = render(<LeadFormHeaderActions {...props} pendingInput />);
       const actions = screen.getByRole("group", { name: "Report actions" });
       const button = screen.getByRole("button", { name: action });

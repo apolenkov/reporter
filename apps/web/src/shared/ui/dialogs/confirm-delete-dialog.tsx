@@ -1,12 +1,14 @@
 "use client";
 
+import { Button } from "@weeklyreport/ui/components/ui/button";
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogTitle,
 } from "@weeklyreport/ui/components/ui/dialog";
-import { LoaderCircle } from "lucide-react";
 import { type JSX, type RefObject, useEffect, useRef } from "react";
 
 import { useTranslations } from "../../../i18n/provider";
@@ -119,35 +121,30 @@ function ConfirmDeleteContent({
   const resolvedConfirmLabel = confirmLabel ?? t("actions.delete");
   const cancelRef = useRef<HTMLButtonElement | null>(null);
   const panelRef = usePendingFocusPark(isPending);
-  const preventWhilePending = (event: Event) => {
-    if (isPending) event.preventDefault();
-  };
 
   return (
     <DialogContent
       ref={panelRef}
       portalContainer={portalContainer}
+      size="sm"
+      pending={isPending}
       showCloseButton={false}
-      className="animate-scale-in z-[var(--layer-dialog)] block max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] overflow-y-auto overscroll-contain rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-popover)] p-6 shadow-xl sm:max-w-md"
-      overlayClassName="z-[var(--layer-dialog)] bg-[var(--color-overlay)]"
       initialFocusRef={isPending ? undefined : cancelRef}
       restoreFocusRef={triggerRef}
-      restoreFocusToPrevious={true}
       restoreFocusFallbackRef={restoreFocusFallbackRef}
       role="alertdialog"
-      aria-modal="true"
-      onEscapeKeyDown={preventWhilePending}
-      onInteractOutside={preventWhilePending}
     >
-      <ConfirmDeleteBody
-        title={title}
-        preview={preview}
-        subtitle={subtitle}
-        consequence={consequence}
-        reversible={reversible}
-        showReversibility={showReversibility}
-      />
-      <ConfirmationOutcome isPending={isPending} pendingLabel={pendingLabel} failure={failure} />
+      <DialogBody className="pt-5">
+        <ConfirmDeleteBody
+          title={title}
+          preview={preview}
+          subtitle={subtitle}
+          consequence={consequence}
+          reversible={reversible}
+          showReversibility={showReversibility}
+        />
+        <ConfirmationOutcome isPending={isPending} pendingLabel={pendingLabel} failure={failure} />
+      </DialogBody>
       <ConfirmDeleteActions
         cancelRef={cancelRef}
         confirmLabel={resolvedConfirmLabel}
@@ -179,17 +176,14 @@ function ConfirmDeleteBody({
   return (
     <>
       <DialogTitle asChild>
-        <h3 className="text-lg font-semibold text-[var(--color-foreground)]">{title}</h3>
+        <h3>{title}</h3>
       </DialogTitle>
 
       {/* C5243: every shown risk context belongs to the description, so the
           dialog does not announce a preview that hides the consequence. */}
       <DialogDescription asChild>
         <div>
-          <p
-            className="mt-3 line-clamp-2 break-words rounded-md border border-[var(--color-muted)] bg-[var(--color-surface-hover)] px-3 py-2 text-sm font-medium text-[var(--color-foreground)]"
-            title={preview}
-          >
+          <p className="mt-3 break-words hyphens-auto rounded-md border border-[var(--color-muted)] bg-[var(--color-surface-hover)] px-3 py-2 text-sm font-medium text-[var(--color-foreground)]">
             {preview}
           </p>
 
@@ -211,13 +205,6 @@ function ConfirmDeleteBody({
     </>
   );
 }
-
-const ACTION_BUTTON_CLASS =
-  "btn-press inline-flex min-h-[var(--touch-target-min)] md:min-h-[36px] items-center justify-center gap-2 rounded-[var(--radius-pill)] px-4 text-sm font-semibold";
-const CANCEL_BUTTON_CLASS = `${ACTION_BUTTON_CLASS} border border-[var(--color-muted)] bg-transparent text-[var(--color-foreground)] transition-colors hover:bg-[var(--color-surface-hover)]`;
-const CONFIRM_BUTTON_CLASS = `${ACTION_BUTTON_CLASS} border transition-[filter] hover:brightness-90`;
-const CONFIRM_PRIMARY_CLASS = `${CONFIRM_BUTTON_CLASS} border-[var(--color-brand-accent)] bg-[var(--color-brand-accent)] text-[var(--color-primary-foreground)]`;
-const CONFIRM_DESTRUCTIVE_CLASS = `${CONFIRM_BUTTON_CLASS} border-[var(--color-destructive)] bg-[var(--color-destructive)] text-[var(--color-destructive-foreground)]`;
 
 interface ConfirmDeleteActionsProps {
   readonly cancelRef: RefObject<HTMLButtonElement | null>;
@@ -243,30 +230,25 @@ function ConfirmDeleteActions({
   const t = useTranslations("common");
   const confirm = useConfirmLabel({ confirmLabel, isPending, pendingLabel, failure });
   return (
-    <div className="mt-5 flex flex-wrap justify-end gap-2">
-      <button
+    <DialogFooter>
+      <Button
         ref={cancelRef}
         type="button"
-        className={CANCEL_BUTTON_CLASS}
+        variant="outline"
         onClick={onCancel}
         disabled={isPending}
       >
         {t("actions.cancel")}
-      </button>
-      <button
+      </Button>
+      <Button
         type="button"
-        className={tone === "primary" ? CONFIRM_PRIMARY_CLASS : CONFIRM_DESTRUCTIVE_CLASS}
+        variant={tone === "primary" ? "default" : "destructive"}
         onClick={onConfirm}
         disabled={isPending}
+        busy={isPending}
       >
-        {confirm.showSpinner ? (
-          <LoaderCircle
-            aria-hidden="true"
-            className="size-4 animate-spin motion-reduce:animate-none"
-          />
-        ) : null}
         {confirm.label}
-      </button>
-    </div>
+      </Button>
+    </DialogFooter>
   );
 }

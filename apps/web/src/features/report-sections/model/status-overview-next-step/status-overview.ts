@@ -11,7 +11,8 @@ import { MS_PER_WEEK } from "@weeklyreport/shared";
 
 import type { AppLocale } from "../../../../i18n/config";
 import { createTranslatorFor } from "../../../../i18n/translate";
-import { formatPeriodRangeWithYear } from "../../../../shared/lib/format/format-date";
+import { formatPeriodRange } from "../../../../shared/lib/format/format-date";
+import type { WeekRecordChange } from "../week-changes/week-record-changes";
 import {
   buildStatusOverviewUnit,
   collectOrderedStatusOverviewUnitIds,
@@ -98,6 +99,8 @@ export interface StatusOverviewItem {
   readonly continuity: "continued" | "unplanned" | null;
   /** Previous items only: pending (rail) or the accepted verdict (stamp). */
   readonly verdict?: PriorVerdictState;
+  /** Current items only: plain-language summary of changes since the predecessor. */
+  readonly weekChanges?: readonly WeekRecordChange[];
 }
 
 type StatusOverviewColumn =
@@ -237,14 +240,10 @@ function normalizeOverviewInput(
     periods: {
       previouslyPlanned:
         "periodStart" in predecessor
-          ? formatPeriodRangeWithYear(predecessor.periodStart, predecessor.periodEnd, locale)
+          ? formatPeriodRange(predecessor.periodStart, predecessor.periodEnd, locale)
           : null,
-      currentWeek: formatPeriodRangeWithYear(
-        output.current.periodStart,
-        output.current.periodEnd,
-        locale,
-      ),
-      nextWeek: formatPeriodRangeWithYear(
+      currentWeek: formatPeriodRange(output.current.periodStart, output.current.periodEnd, locale),
+      nextWeek: formatPeriodRange(
         shiftPeriod(output.current.periodStart),
         shiftPeriod(output.current.periodEnd),
         locale,

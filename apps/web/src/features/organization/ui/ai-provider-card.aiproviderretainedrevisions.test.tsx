@@ -60,7 +60,9 @@ describe("AiProviderRetainedRevisions", () => {
         onDiscard={onDiscard}
       />,
     );
-    expect(screen.getByRole("button", { name: "Discarding…" })).toBeDisabled();
+    const discarding = screen.getByRole("button", { name: "Discarding…" });
+    expect(discarding).toHaveAttribute("aria-disabled", "true");
+    expect(discarding).toHaveAttribute("aria-busy", "true");
   });
 
   it("keeps restore for retained revisions and hides discard", () => {
@@ -102,7 +104,9 @@ describe("AiProviderRetainedRevisions", () => {
       />,
     );
 
-    expect(screen.getByRole("button", { name: "Discarding…" })).toBeDisabled();
+    const discarding = screen.getByRole("button", { name: "Discarding…" });
+    expect(discarding).toHaveAttribute("aria-disabled", "true");
+    expect(discarding).toHaveAttribute("aria-busy", "true");
     expect(screen.getAllByRole("button", { name: "Discard" })).toHaveLength(1);
   });
 });
@@ -146,7 +150,10 @@ describe("provider persisted test and measurement state", () => {
       const workflow = screen.getByRole("list", {
         name: "AI provider setup workflow",
       });
-      expect(screen.getByText("Next: Wait for capability test completion.")).toBeVisible();
+      expect(within(workflow).getByText("Activate").closest("li")).toHaveAttribute(
+        "aria-current",
+        "step",
+      );
       expect(within(workflow).queryByText("Available")).toBeNull();
       expect(within(workflow).getByText("Waiting for capability test")).toBeVisible();
     },

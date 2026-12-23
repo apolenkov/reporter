@@ -236,7 +236,7 @@ for (const week of ["This week"] as const) {
     const historyGroup = await weekGroup(week, text);
     assert.match(historyGroup.snapshot, /DisclosureTriangle "History · 2" \[expanded=false\]/u);
     const titleSelector = `.overview-record-trigger[aria-label=${JSON.stringify(
-      `Edit text: ${text}, ${week}`,
+      `${text}: Edit text, ${week}`,
     )}]`;
     const historySelector = `[data-overview-item-preview]:has(> ${titleSelector}) details > summary`;
     const historyDetails = `[data-overview-item-preview]:has(> ${titleSelector}) details`;
@@ -381,7 +381,7 @@ void test("Previous remains read-only", async () => {
   // only the verdict rail acts, and it writes the selected week.
   assert.doesNotMatch(
     previous,
-    /(?:button|menuitem) "(?:Edit text|View text|Choose outcome|Move to|Restore)/u,
+    /(?:button|menuitem) "(?:[^"]*: (?:Edit|View) text, |Choose outcome: |Move to (?:this|next) week|Restore")/u,
   );
   assert.equal(
     buttonNames(previous).filter(
@@ -391,8 +391,8 @@ void test("Previous remains read-only", async () => {
     `Previous buttons: ${buttonNames(previous).join(" | ")}`,
   );
   // Step 2 hides Last week; Step 3 preview shows the read-only Last week section.
-  await findRole("button", "Continue to Step 3: Preview & submit", "click");
-  await waitScope({ role: "region", name: "Report preview before submission" });
+  await findRole("button", "Continue to Step 3: Review & submit", "click");
+  await waitScope({ role: "region", name: "Section preview before submission" });
   const lastWeek = columnBlocks(await namedBlock("article", `Product ${PRODUCT}`), "Last week");
   assert.ok(lastWeek.length > 0);
   for (const cell of lastWeek) assert.equal(buttonNames(cell).length, 0, cell);

@@ -216,7 +216,7 @@ describe("mobile lineage layout", () => {
 
   it("shows one empty-period hint per stacked week section instead of per-row empty half-cells", () => {
     const { container } = render(<Rows />);
-    expect(screen.queryByText("No items in other periods")).toBeNull();
+    expect(screen.queryByText("No items yet")).toBeNull();
     expect(container.querySelectorAll(".overview-empty-lane")).toHaveLength(0);
     const items = container.querySelectorAll("li");
     expect(items[2]).not.toHaveAttribute("hidden");
@@ -231,7 +231,9 @@ describe("mobile lineage layout", () => {
   it("does not claim missing periods when all three occurrences exist", () => {
     const current = row(1);
     render(<Rows rows={[{ ...current, last: current.current, next: current.current }]} />);
-    expect(screen.queryByText("No items in other periods")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/No update (?:last|this) week\.|Nothing planned\./),
+    ).not.toBeInTheDocument();
   });
 });
 

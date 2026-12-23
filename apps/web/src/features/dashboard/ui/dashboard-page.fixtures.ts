@@ -8,6 +8,7 @@ export interface QueryState {
   readonly status?: "pending" | "error" | "success";
   readonly fetchStatus?: "fetching" | "paused" | "idle";
   readonly refetch?: () => Promise<unknown>;
+  readonly dataUpdatedAt?: number;
 }
 
 export const ACTIVE_WEEKLY = {
@@ -35,6 +36,7 @@ export function setQueryState(key: string, overrides: QueryState): void {
     ...(overrides.status ? { status: overrides.status } : {}),
     ...(overrides.fetchStatus ? { fetchStatus: overrides.fetchStatus } : {}),
     ...(overrides.refetch ? { refetch: overrides.refetch } : {}),
+    ...(overrides.dataUpdatedAt ? { dataUpdatedAt: overrides.dataUpdatedAt } : {}),
   } satisfies QueryStateInput<unknown>;
   queryStates.set(key, makeQueryState(input));
 }

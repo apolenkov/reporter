@@ -46,7 +46,7 @@ export function registerPendingNavigationCases(): void {
     await continueToWriteStep();
     const originalUrl = await getUrl();
     await startActivityUpdate(text);
-    await waitText("Save or cancel the open update before using report actions.");
+    await waitText("Save or discard the open change before using report actions.");
     assertPendingSubmissionActions(await snapshot());
     assert.equal(await reportActionsDisabled(), true);
     await injectSlidesNavigation("reachable");

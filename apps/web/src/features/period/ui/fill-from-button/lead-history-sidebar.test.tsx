@@ -53,8 +53,8 @@ describe("LeadHistorySidebar week comparison", () => {
     expect(valueOf("Products blocked")).toHaveTextContent("3was 1");
     expect(valueOf("Products at risk")).toHaveTextContent("1was 0");
     expect(valueOf("Products on track")).toHaveTextContent("6was 8");
-    expect(valueOf("Risk records")).toHaveTextContent("4was 2");
-    expect(valueOf("Work records")).toHaveTextContent("13was 11");
+    expect(valueOf("Risks")).toHaveTextContent("4was 2");
+    expect(valueOf("Items")).toHaveTextContent("13was 11");
     expect(screen.getByText("Weeks submitted: 3 of 3")).toBeVisible();
   });
 

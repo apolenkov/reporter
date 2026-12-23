@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@weeklyreport/ui/components/ui/button";
 import {
   Tooltip,
   TooltipContent,
@@ -33,11 +34,15 @@ export function CollapsedStagesIndicator({
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <button
+        <Button
           type="button"
+          variant="bare"
           data-testid="collapsed-stages-indicator"
-          aria-label={t("collapsedStages.aria", { stages: reveal.join(", ") })}
-          className="col-span-full inline-flex min-h-[var(--touch-target-min)] w-full cursor-pointer items-center justify-center rounded-[var(--radius-pill)] border border-dashed px-3 text-compact font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] focus-visible:ring-offset-1 lg:col-auto lg:min-h-0 lg:w-auto"
+          aria-label={t("collapsedStages.aria", {
+            more: t("collapsedStages.more", { count }),
+            stages: reveal.join(", "),
+          })}
+          className="col-span-full inline-flex min-h-[var(--touch-target-min)] w-full cursor-pointer items-center justify-center rounded-[var(--radius-pill)] border border-dashed px-3 text-compact font-medium lg:col-auto lg:min-h-0 lg:w-auto"
           style={{
             height: STAGE_CHIP_BOX_HEIGHT,
             borderColor: colors.border,
@@ -45,7 +50,7 @@ export function CollapsedStagesIndicator({
           }}
         >
           {t("collapsedStages.more", { count })}
-        </button>
+        </Button>
       </TooltipTrigger>
       {/* Light popover surface (scoped override); hideArrow avoids the dark default arrow. */}
       <TooltipContent

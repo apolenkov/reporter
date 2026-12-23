@@ -73,6 +73,7 @@ function toAdminUser(u: SnapshotRows["users"][number]) {
     reportingGroupId: u.reportingGroupId ?? null,
     reportingGroupName: u.reportingGroup?.name ?? null,
     isActive: u.isActive,
+    updatedAt: u.updatedAt,
   });
 }
 
@@ -83,6 +84,7 @@ function toAdminProject(p: SnapshotRows["projects"][number]) {
     archived: p.archived,
     leadId: p.leadId,
     leadName: p.lead.name,
+    updatedAt: p.updatedAt,
   });
 }
 

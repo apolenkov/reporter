@@ -32,6 +32,7 @@ interface EmailCopy {
     readonly greeting: (headName: string) => string;
     readonly body: (props: EscalationCopyProps) => string;
     readonly item: (deadline: string) => string;
+    readonly button: string;
     readonly subject: (props: EscalationCopyProps) => string;
   };
 }
@@ -71,6 +72,7 @@ const ru: EmailCopy = {
         ? `Этот лид ещё не сдал свой раздел еженедельного отчёта за ${reportPeriod}:`
         : `Эти лиды ещё не сдали свои разделы еженедельного отчёта за ${reportPeriod}:`,
     item: (deadline) => `срок ${deadline}`,
+    button: "Открыть очередь",
     subject: ({ count, reportPeriod }) =>
       `Нужно ваше внимание: ${ruSections(count)} отчёта за ${reportPeriod}`,
   },
@@ -97,6 +99,7 @@ const en: EmailCopy = {
         ? `The following lead has not submitted their section of the ${reportPeriod} weekly report:`
         : `The following leads have not submitted their section of the ${reportPeriod} weekly report:`,
     item: (deadline) => `deadline ${deadline}`,
+    button: "Open the queue",
     subject: ({ count, reportPeriod }) =>
       `Action required: ${count} late section${count === 1 ? "" : "s"} of the ${reportPeriod} report`,
   },

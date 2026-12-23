@@ -59,13 +59,15 @@ describe("Report sections portfolio overview Russian locale", () => {
       </I18nProvider>,
     );
 
-    expect(screen.getByText("Обзор портфеля")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "Обзор портфеля" })).toBeInTheDocument();
     expect(screen.getByText("2 продукта")).toBeInTheDocument();
-    expect(screen.getByText("Нет обновлений")).toBeInTheDocument();
-    expect(screen.getByText("Текущие: 2 · Следующие: 1 · 0 рисков")).toBeInTheDocument();
-    expect(screen.getByText("Обзор по лидам")).toBeInTheDocument();
+    expect(
+      screen.getByText("Продукты с записями открывают подробные разделы."),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Payments В графике" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Billing" })).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "Обзор по лидам" })).toBeInTheDocument();
     expect(screen.getByText("1 лид")).toBeInTheDocument();
-    expect(screen.getByText("Под риском")).toBeInTheDocument();
-    expect(screen.getByText("Текущие: 3 · Следующие: 2 · 1 риск")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Иван П. Под риском" })).toBeInTheDocument();
   });
 });

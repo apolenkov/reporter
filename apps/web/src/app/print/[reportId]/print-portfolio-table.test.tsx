@@ -38,7 +38,7 @@ describe("PrintPortfolioTable — status label/color pins", () => {
       <PrintPortfolioTable products={[{ ...makeProduct("on-track"), unbackedMark: "yellow" }]} />,
     );
 
-    expect(screen.getByText("Has a yellow mark without a risk")).toBeVisible();
+    expect(screen.getByText("At-risk status without a risk")).toBeVisible();
   });
 
   it("keeps a 200-character product name inside the fixed-width print table", () => {

@@ -25,7 +25,12 @@ interface QueryErrorSource {
   readonly isSuccess: boolean;
   readonly isError: boolean;
   readonly error: unknown;
+  readonly data: unknown;
 }
+
+// A first load that fails has its own block with a retry; a notification is only for a failed refresh.
+const refreshToast = (query: QueryErrorSource, prefix: string) =>
+  query.data === undefined ? {} : { toastPrefix: prefix };
 
 function isLeadFormUnavailableError(error: unknown): boolean {
   return getClientErrorDetails(error).trpcCode === "NOT_FOUND";
@@ -61,7 +66,7 @@ export function useLeadFormLoadErrors({
     component: "LeadForm",
     procedure: "reports.getActive",
     context: { reportId: pinnedReportId ?? null },
-    toastPrefix: t("queries.failedActive"),
+    ...refreshToast(activeQ, t("queries.failedActive")),
   });
 
   useQueryErrorHandler(byPeriodQ, {
@@ -69,14 +74,14 @@ export function useLeadFormLoadErrors({
     component: "LeadForm",
     procedure: "leadForm.byPeriod",
     context: { reportId: targetReportId || null, role: sessionRole },
-    toastPrefix: t("queries.failedForm"),
+    ...refreshToast(byPeriodQ, t("queries.failedForm")),
   });
 
   useQueryErrorHandler(historyQ, {
     event: "leadForm.history.load_failed",
     component: "LeadForm",
     procedure: "reports.myHistory",
-    toastPrefix: t("queries.failedHistory"),
+    ...refreshToast(historyQ, t("queries.failedHistory")),
   });
 
   useQueryErrorHandler(viewSettingsQ, {
@@ -84,7 +89,7 @@ export function useLeadFormLoadErrors({
     component: "LeadForm",
     procedure: "leadForm.viewSettings",
     context: { reportId: targetReportId || null },
-    toastPrefix: t("queries.failedSettings"),
+    ...refreshToast(viewSettingsQ, t("queries.failedSettings")),
   });
 
   useQueryErrorHandler(crossAuthorsQ, {
@@ -92,7 +97,7 @@ export function useLeadFormLoadErrors({
     component: "LeadForm",
     procedure: "leadForm.crossAuthors",
     context: { reportId: targetReportId || null },
-    toastPrefix: t("queries.failedCrossAuthors"),
+    ...refreshToast(crossAuthorsQ, t("queries.failedCrossAuthors")),
   });
 }
 
@@ -120,7 +125,8 @@ function useLeadFormReportQueries({
     staleTime: 30_000,
     refetchOnWindowFocus: true,
   });
-  const refetchSection = () => byPeriodQ.refetch({ throwOnError: true }).then(() => undefined);
+  const refetchSection = () =>
+    byPeriodQ.refetch({ throwOnError: true }).then((result) => result.data?.section.version);
   const historyQ = useQuery(trpc.reports.myHistory.queryOptions({ limit: 50 }));
   const viewSettingsQ = useQuery({
     ...trpc.leadForm.viewSettings.queryOptions(),
@@ -168,7 +174,7 @@ type LeadFormHistoryData =
   TRPCProcedureOutput<TRPCProxy["reports"]["myHistory"]>["items"] | undefined;
 type LeadFormCrossAuthorsData =
   TRPCProcedureOutput<TRPCProxy["leadForm"]["crossAuthors"]> | undefined;
-type LeadFormRefetchSection = () => Promise<undefined>;
+type LeadFormRefetchSection = () => Promise<number | undefined>;
 
 export interface LeadFormReportsResult {
   readonly errorSources: LeadFormErrorSources;
@@ -195,6 +201,7 @@ export function useLeadFormReports(input: {
         isSuccess: byPeriodQ.isSuccess,
         isError: byPeriodQ.isError && !queries.sectionUnavailable,
         error: byPeriodQ.error,
+        data: byPeriodQ.data,
       },
       historyQ,
       viewSettingsQ,
@@ -209,6 +216,7 @@ export function useLeadFormReports(input: {
       readState: queries.readState,
       refetchSection: queries.refetchSection,
       historyData: historyQ.data?.items,
+      organizationTimeZone: historyQ.data?.organizationTimeZone,
       settingsData: viewSettingsQ.data,
       crossAuthors: crossAuthorsQ.data,
     }),

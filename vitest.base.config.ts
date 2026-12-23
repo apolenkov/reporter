@@ -2,6 +2,8 @@ import { basename, dirname, join } from "node:path";
 
 import { configDefaults, defineConfig } from "vitest/config";
 
+import { VitestRunReporter } from "./scripts/gates/test-run/reporter.ts";
+
 // Date formatting in tests must not depend on the host time zone; workers
 // inherit this from the config process.
 process.env.TZ = "UTC";
@@ -59,7 +61,8 @@ export default defineConfig({
     // Keep GitHub annotations without letting every Vitest invocation append
     // its own generic "Vitest Test Report" to the job summary. CI owns the
     // single labelled summary; JSON is opt-in so local runs stay artifact-free.
-    reporters: getVitestReporters(),
+    // The last reporter fails a run with unexpected skips or too few executed tests.
+    reporters: [...getVitestReporters(), new VitestRunReporter()],
     coverage: {
       provider: "v8",
       reporter: ["text", "json-summary", "lcov", "html"],

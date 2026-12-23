@@ -1,12 +1,14 @@
 import { Skeleton } from "@weeklyreport/ui/components/ui/sheet/skeleton";
 import type { JSX } from "react";
 
+import { useTranslations } from "../../../../i18n/provider";
+
 interface AdminTabSkeletonProps {
   readonly variant: "table" | "form";
 }
 
 const FORM_FIELD_COUNT = 4;
-const TABLE_COLUMN_COUNT = 5;
+const TABLE_COLUMN_COUNT = 6;
 const TABLE_BODY_ROW_COUNT = 6;
 
 const formFieldIndexes = Array.from({ length: FORM_FIELD_COUNT }, (_, i) => i);
@@ -15,9 +17,15 @@ const tableBodyRowIndexes = Array.from({ length: TABLE_BODY_ROW_COUNT }, (_, i) 
 
 // Stable placeholders preserve the form/table shape while the snapshot loads.
 export function AdminTabSkeleton({ variant }: AdminTabSkeletonProps): JSX.Element {
+  const t = useTranslations("adminOps");
   if (variant === "form") {
     return (
-      <div className="max-w-lg space-y-5">
+      <div
+        role="status"
+        aria-busy="true"
+        aria-label={t("actionLog.loading")}
+        className="max-w-lg space-y-5"
+      >
         {formFieldIndexes.map((row) => (
           <div key={row} className="space-y-2">
             <Skeleton className="h-4 w-32" />
@@ -30,7 +38,7 @@ export function AdminTabSkeleton({ variant }: AdminTabSkeletonProps): JSX.Elemen
   }
 
   return (
-    <div className="space-y-4">
+    <div role="status" aria-busy="true" aria-label={t("actionLog.loading")} className="space-y-4">
       <div className="flex items-center justify-between">
         <Skeleton className="h-4 w-40" />
         <Skeleton className="h-11 w-32 rounded-[var(--radius-pill)]" />
@@ -40,7 +48,7 @@ export function AdminTabSkeleton({ variant }: AdminTabSkeletonProps): JSX.Elemen
         data-testid="skeleton-table-grid"
       >
         <div className="min-w-[36rem]">
-          <div className="grid grid-cols-5 gap-4 border-b border-[var(--color-border)] bg-[var(--color-background)] px-4 py-3">
+          <div className="grid grid-cols-6 gap-4 border-b border-[var(--color-border)] bg-[var(--color-background)] px-4 py-3">
             {tableColumnIndexes.map((col) => (
               <Skeleton key={col} className="h-4 w-24" />
             ))}
@@ -48,7 +56,7 @@ export function AdminTabSkeleton({ variant }: AdminTabSkeletonProps): JSX.Elemen
           {tableBodyRowIndexes.map((row) => (
             <div
               key={row}
-              className="grid grid-cols-5 gap-4 border-b border-[var(--color-border)] px-4 py-3 last:border-0"
+              className="grid grid-cols-6 gap-4 border-b border-[var(--color-border)] px-4 py-5 last:border-0"
             >
               {tableColumnIndexes.map((col) => (
                 <Skeleton key={col} className="h-4 w-full" />

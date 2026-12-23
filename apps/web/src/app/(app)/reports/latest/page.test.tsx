@@ -55,7 +55,7 @@ describe("ReportsLatestPage — redirect / empty / error wiring", () => {
     expect(mockReplace).toHaveBeenCalledWith(`/reports/${REPORT_ID}?source=status&recovery=0`, {
       scroll: false,
     });
-    expect(screen.getByRole("status")).toHaveTextContent(/opening the status report/i);
+    expect(screen.getByRole("status")).toHaveTextContent(/opening the summary report/i);
     expect(screen.getByRole("status")).toHaveAttribute("aria-live", "polite");
   });
 
@@ -85,8 +85,12 @@ describe("ReportsLatestPage — redirect / empty / error wiring", () => {
     render(<ReportsLatestPage />);
 
     expect(mockReplace).not.toHaveBeenCalled();
-    expect(screen.getByText(/there is no report to show yet/i)).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "No status report yet" })).toBeInTheDocument();
+    expect(screen.getByText(/once the Head publishes the first week/)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "No summary report yet" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Report history" })).toHaveAttribute(
+      "href",
+      "/reports",
+    );
   });
 
   it("shows the error copy when the query errors", () => {
@@ -97,8 +101,8 @@ describe("ReportsLatestPage — redirect / empty / error wiring", () => {
     render(<ReportsLatestPage />);
 
     expect(mockReplace).not.toHaveBeenCalled();
-    expect(screen.getByText(/could not load the status report/i)).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Status report unavailable" })).toBeInTheDocument();
+    expect(screen.getByText(/could not load the summary report/i)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Summary report unavailable" })).toBeInTheDocument();
     expect(screen.getByRole("alert")).toBeInTheDocument();
   });
 
@@ -124,7 +128,7 @@ describe("ReportsLatestPage — redirect / empty / error wiring", () => {
 
     render(<ReportsLatestPage />);
 
-    expect(screen.getByRole("status")).toHaveTextContent(/opening the status report/i);
+    expect(screen.getByRole("status")).toHaveTextContent(/opening the summary report/i);
   });
 });
 

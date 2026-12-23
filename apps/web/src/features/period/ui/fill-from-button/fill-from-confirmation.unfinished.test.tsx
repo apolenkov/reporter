@@ -35,7 +35,7 @@ describe("Fill From confirmation: unfinished source drafts", () => {
     const dialog = openConfirmation(period(2));
 
     expect(dialog).toHaveTextContent(
-      "2 unfinished drafts from that week will not be copied. You can read them in History.",
+      "Drafts from that week are not copied (unfinished: 2). You can read them in History.",
     );
     expect(screen.getByRole("link", { name: "History" })).toHaveAttribute("href", "/reports");
   });
@@ -43,7 +43,7 @@ describe("Fill From confirmation: unfinished source drafts", () => {
   it("says nothing when the source keeps no unfinished drafts", () => {
     const dialog = openConfirmation(period());
 
-    expect(dialog).not.toHaveTextContent("will not be copied");
+    expect(dialog).not.toHaveTextContent("Drafts from that week");
     expect(screen.queryByRole("link", { name: "History" })).toBeNull();
   });
 });

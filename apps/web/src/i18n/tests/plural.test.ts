@@ -10,12 +10,9 @@ const ruTranslator = createTranslator({
   messages: messagesForLocale("ru"),
 });
 
-function itemWord(count: number): string {
-  const message = ruTranslator("guided.carry.confirmText", {
-    count,
-    target: "На этой неделе",
-  });
-  const match = /Перенести (\d+ \S+) в/u.exec(message);
+function issueWord(count: number): string {
+  const message = ruTranslator("guided.preview.finishIssues", { count });
+  const match = /исправьте (\d+ \S+)$/u.exec(message);
   return match?.[1] ?? message;
 }
 
@@ -27,12 +24,12 @@ function stageWord(count: number): string {
 
 describe("Russian plural forms through the i18n library", () => {
   it.each([
-    [1, "1 позицию"],
-    [2, "2 позиции"],
-    [5, "5 позиций"],
-    [21, "21 позицию"],
+    [1, "1 замечание"],
+    [2, "2 замечания"],
+    [5, "5 замечаний"],
+    [21, "21 замечание"],
   ] as const)("uses the Russian one/few/many form for %i", (count, expected) => {
-    expect(itemWord(count)).toBe(expected);
+    expect(issueWord(count)).toBe(expected);
   });
 
   it.each([
@@ -41,11 +38,13 @@ describe("Russian plural forms through the i18n library", () => {
     [5, "Не установлено 5 этапов — они будут отмечены «В графике»."],
     [21, "Не установлен 21 этап — он будет отмечен «В графике»."],
   ] as const)("uses the matching Russian form for %i", (count, expected) => {
-    expect(ruTranslator("leadHeader.confirmDialog.unsetStages", { count })).toBe(expected);
+    expect(ruTranslator("leadHeader.confirmDialog.unsetStages", { count })).toBe(
+      expected.replaceAll(" — ", "\u00A0— "),
+    );
   });
 
   it("formats Russian dates and numbers through the next-intl formatter", () => {
     expect(stageWord(1)).toContain("1 этап");
-    expect(itemWord(22)).toBe("22 позиции");
+    expect(issueWord(22)).toBe("22 замечания");
   });
 });

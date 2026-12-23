@@ -1,10 +1,13 @@
 "use client";
 
+import type { CanonicalStatus } from "@weeklyreport/shared";
+import { Badge } from "@weeklyreport/ui/components/ui/badge";
 import Link from "next/link";
 import type { JSX } from "react";
 
 import { type AppTranslator, useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { joinPeriodLabel } from "../../../../shared/lib/format/format-date";
+import { StatusGlyph } from "../../../../shared/ui/feedback/slide-status-badge";
 import { LEAD_REPORT_ROUTE } from "../../../../shared/ui/navigation/nav-links/nav-links";
 import type { HistoryEntry } from "../../../report-sections";
 import { type WeekTone, worstWeekTone } from "../history/lead-history-stats";
@@ -22,15 +25,15 @@ interface LeadHistoryListProps {
 }
 
 function TrafficDot({
+  status,
   label,
   short,
   count,
-  className,
 }: {
+  readonly status: CanonicalStatus;
   readonly label: string;
   readonly short: string;
   readonly count: number;
-  readonly className: string;
 }) {
   const t = useTranslations("leadPeriod");
   return (
@@ -38,9 +41,8 @@ function TrafficDot({
       role="img"
       className="inline-flex h-7 min-w-12 items-center justify-center gap-1.5 rounded-[var(--radius-pill)] border border-[var(--color-border-subtle)] bg-[color-mix(in_srgb,var(--color-card)_70%,transparent)] px-2 text-xs font-semibold text-[var(--color-foreground)]"
       aria-label={t("historyList.trafficLabel", { label, count })}
-      title={t("historyList.trafficLabel", { label, count })}
     >
-      <span className={`h-2 w-2 rounded-full ${className}`} aria-hidden="true" />
+      <StatusGlyph status={status} className="size-3" />
       {count} {short}
     </span>
   );
@@ -48,32 +50,39 @@ function TrafficDot({
 
 function TrafficChips({ lights }: { readonly lights: HistoryEntry["trafficLights"] }) {
   const t = useTranslations("leadPeriod");
-  const chips = [
-    {
-      label: t("historyList.onTrackStatuses"),
-      short: t("historyList.onTrackShort"),
-      count: lights.green,
-      className: "bg-[var(--color-brand-accent)]",
-    },
-    {
-      label: t("historyList.atRiskStatuses"),
-      short: t("historyList.atRiskShort"),
-      count: lights.yellow,
-      className: "bg-[var(--color-status-dot-at-risk)]",
-    },
-    {
-      label: t("historyList.blockedStatuses"),
-      short: t("historyList.blockedShort"),
-      count: lights.red,
-      className: "bg-[var(--color-destructive)]",
-    },
-    {
-      label: t("historyList.emptyStatuses"),
-      short: t("historyList.emptyShort"),
-      count: lights.empty,
-      className: "bg-[var(--color-muted-foreground)]",
-    },
-  ].filter(({ count }) => count > 0);
+  const chips = (
+    [
+      {
+        status: "on-track",
+        label: t("historyList.onTrackStatuses"),
+        short: t("historyList.onTrackShort"),
+        count: lights.green,
+      },
+      {
+        status: "at-risk",
+        label: t("historyList.atRiskStatuses"),
+        short: t("historyList.atRiskShort"),
+        count: lights.yellow,
+      },
+      {
+        status: "blocked",
+        label: t("historyList.blockedStatuses"),
+        short: t("historyList.blockedShort"),
+        count: lights.red,
+      },
+      {
+        status: "empty",
+        label: t("historyList.emptyStatuses"),
+        short: t("historyList.emptyShort"),
+        count: lights.empty,
+      },
+    ] satisfies readonly {
+      status: CanonicalStatus;
+      label: string;
+      short: string;
+      count: number;
+    }[]
+  ).filter(({ count }) => count > 0);
   return (
     <div className="mt-3 flex flex-wrap items-center gap-2">
       {chips.map((chip) => (
@@ -87,36 +96,36 @@ function StatusBadge({ status }: { readonly status: HistoryEntry["status"] }) {
   const t = useTranslations("leadPeriod");
   if (status === "submitted") {
     return (
-      <span className="inline-flex items-center gap-1 rounded-[var(--radius-pill)] bg-[var(--color-success)] px-3 py-1 text-xs font-semibold text-[var(--color-primary)]">
+      <Badge tone="success" className="gap-1 px-3 py-1">
         {t("historyList.statusSubmitted")}
-      </span>
+      </Badge>
     );
   }
   if (status === "published") {
     return (
-      <span className="inline-flex items-center gap-1 rounded-[var(--radius-pill)] bg-[var(--color-success)] px-3 py-1 text-xs font-semibold text-[var(--color-primary)]">
+      <Badge tone="success" className="gap-1 px-3 py-1">
         {t("historyList.statusPublished")}
-      </span>
+      </Badge>
     );
   }
   if (status === "reopened") {
     return (
-      <span className="inline-flex items-center gap-1 rounded-[var(--radius-pill)] bg-[var(--color-status-at-risk-bg)] px-3 py-1 text-xs font-semibold text-[var(--color-status-at-risk-fg)]">
+      <Badge tone="atRisk" className="gap-1 px-3 py-1">
         {t("historyList.statusReopened")}
-      </span>
+      </Badge>
     );
   }
   if (status === "archived") {
     return (
-      <span className="inline-flex items-center gap-1 rounded-[var(--radius-pill)] bg-[var(--color-primary)] px-3 py-1 text-xs font-semibold text-[var(--color-primary-foreground)]">
+      <Badge tone="primarySolid" className="gap-1 px-3 py-1">
         {t("historyList.statusArchived")}
-      </span>
+      </Badge>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 rounded-[var(--radius-pill)] bg-[var(--color-status-at-risk-bg)] px-3 py-1 text-xs font-semibold text-[var(--color-status-at-risk-fg)]">
+    <Badge tone="atRisk" className="gap-1 px-3 py-1">
       {t("historyList.statusDraft")}
-    </span>
+    </Badge>
   );
 }
 
@@ -168,14 +177,16 @@ function TimelineRow({
     <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 text-xs">
       <span className="text-[var(--color-muted-foreground)]">{label}</span>
       <span
-        title={title ?? undefined}
         className={
           muted
-            ? "min-w-0 truncate text-right text-[var(--color-muted-foreground)]"
-            : "min-w-0 truncate text-right font-medium text-[var(--color-foreground)]"
+            ? "min-w-0 text-right text-[var(--color-muted-foreground)]"
+            : "min-w-0 text-right font-medium text-[var(--color-foreground)]"
         }
       >
         {value}
+        {title ? (
+          <span className="block font-normal text-[var(--color-muted-foreground)]">{title}</span>
+        ) : null}
       </span>
     </div>
   );
@@ -273,7 +284,7 @@ export function LeadHistoryList({ entries }: LeadHistoryListProps): JSX.Element 
   return (
     <RetainedDraftsHost>
       {(onView) => (
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {entries.map((entry) => (
             <div key={entry.id} className="flex min-w-0 flex-col">
               <HistoryCard entry={entry} />

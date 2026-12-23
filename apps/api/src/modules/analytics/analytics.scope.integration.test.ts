@@ -483,6 +483,16 @@ describe("Analytics group scoping (integration)", () => {
     expect(ids).not.toContain(PROJECT_B);
   });
 
+  it("trafficLightHistory counts open risks only from the reader's group", async () => {
+    const scoped = await repo.trafficLightHistory(HISTORY_INPUT, headA);
+    const whole = await repo.trafficLightHistory(HISTORY_INPUT, { ...headA, role: "admin" });
+
+    expect(scoped.openRisks).toEqual([0]);
+    expect(scoped.rows.map((row) => row.riskCounts)).toEqual([[0]]);
+    expect(whole.openRisks).toEqual([1]);
+    expect(whole.rows.find((row) => row.projectId === PROJECT_B)?.riskCounts).toEqual([1]);
+  });
+
   it("trafficLightHistory with a leadId set aggregates only that lead's projects", async () => {
     // Admin session: no group scope, so the lead filter is the ONLY predicate —
     // it must scope which sections aggregate, not just which reports qualify.

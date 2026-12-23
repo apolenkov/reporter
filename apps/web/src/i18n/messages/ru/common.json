@@ -8,24 +8,26 @@
     "retry": "Повторить",
     "back": "Назад",
     "confirm": "Подтвердить",
-    "clear": "Очистить",
-    "add": "Добавить",
     "remove": "Убрать",
     "open": "Открыть",
-    "continue": "Продолжить",
     "undo": "Отменить",
-    "viewOptions": "Параметры просмотра"
+    "archive": "Архивировать",
+    "restoreFromArchive": "Вернуть из архива",
+    "restore": "Вернуть",
+    "moreAria": "Дополнительные действия: {name}"
   },
+  "filters": {
+    "toggle": "Фильтры ({count})"
+  },
+  "optionalField": "необязательно",
   "notifications": "Уведомления",
   "statuses": {
     "blocked": "Заблокировано",
     "atRisk": "Под риском",
     "onTrack": "В графике",
-    "noStatus": "Нет статуса",
-    "blockers": "Блокеры",
-    "markedRed": "Есть красная отметка без блокера",
-    "markedYellow": "Есть жёлтая отметка без риска",
-    "markedCount": "Продуктов с отметкой без риска: {count}"
+    "markedRed": "Статус «Заблокировано» без блокера",
+    "markedYellow": "Статус «Под риском» без риска",
+    "markedCount": "Продуктов со статусом, но без риска: {count}"
   },
   "progress": {
     "planned": "Запланировано",
@@ -51,13 +53,24 @@
     "current": "Эта неделя",
     "next": "Следующая неделя"
   },
+  "weekTabsShort": {
+    "last": "Прошлая",
+    "current": "Эта",
+    "next": "Следующая"
+  },
   "language": {
     "label": "Язык интерфейса",
     "ru": "Русский",
     "en": "English"
   },
+  "theme": {
+    "label": "Тема",
+    "system": "Как в системе",
+    "light": "Светлая",
+    "dark": "Тёмная"
+  },
   "metadata": {
-    "description": "Еженедельные статус-отчёты программного отдела."
+    "description": "Еженедельные сводные отчёты программного отдела."
   },
   "skipToContent": "Перейти к содержимому",
   "notAvailable": "Нет данных",
@@ -85,20 +98,13 @@
     }
   },
   "weekLabel": "Неделя {week}",
-  "relative": {
-    "justNow": "только что",
-    "minutesAgo": "{count} мин назад",
-    "hoursAgoShort": "{count} ч назад",
-    "hoursAgoLong": "{count, plural, one {# час назад} few {# часа назад} many {# часов назад} other {# часов назад}}",
-    "daysAgo": "{count} дн. назад"
-  },
   "relativePast": {
     "justNow": "только что",
-    "secondsAgo": "{count} с назад",
-    "minutesAgo": "{count} мин назад",
-    "hoursAgoCompact": "{hours} ч назад",
-    "hoursAgoLong": "{hours, plural, one {# час назад} few {# часа назад} many {# часов назад} other {# часов назад}}",
-    "daysAgo": "{days, plural, one {# день назад} few {# дня назад} many {# дней назад} other {# дней назад}}"
+    "secondsAgo": "{count} с назад",
+    "minutesAgo": "{count} мин назад",
+    "hoursAgoCompact": "{hours} ч назад",
+    "hoursAgoLong": "{hours, plural, one {# час назад} few {# часа назад} many {# часов назад} other {# часов назад}}",
+    "daysAgo": "{days, plural, one {# день назад} few {# дня назад} many {# дней назад} other {# дней назад}}"
   },
   "stageLabels": {
     "planning": "Планирование",
@@ -109,12 +115,10 @@
     "devops": "Эксплуатация",
     "support": "Поддержка"
   },
+  "staleData": "Не удалось обновить. Показаны данные на {moment}.",
   "clientErrors": {
+    "unreachable": "Сервер временно недоступен. Попробуйте через минуту.",
     "invalidLink": "Эта ссылка недействительна или отчёт больше не существует.",
-    "reference": " Ссылка: {id}."
-  },
-  "errors": {
-    "invalidLink": "Ссылка недействительна или отчёт больше не существует.",
     "reference": " Код запроса: {id}."
   },
   "breadcrumb": {

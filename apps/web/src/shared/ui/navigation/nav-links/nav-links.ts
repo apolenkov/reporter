@@ -21,9 +21,16 @@ export interface NavLink {
   feature?: "productFeedback";
 }
 
-/** A link with its highlight resolved for the open page. */
+/** A typed mark attached to a navigation item; the label is read by screen readers. */
+export interface NavLinkMark {
+  readonly kind: "returned";
+  readonly count: number;
+}
+
+/** A link with its highlight and optional mark resolved for the open page. */
 export interface ActiveNavLink extends NavLink {
   readonly active: boolean;
+  readonly mark?: NavLinkMark | undefined;
 }
 
 export const LEAD_REPORT_ROUTE = ROLE_HOME_PATH.lead;

@@ -10,6 +10,19 @@ import { TRPCProxyContext } from "../../../../shared/lib/trpc/trpc-context";
 import { expectDefined } from "../../../../test-utils/expect-defined.js";
 import { createMockTRPC } from "../../../../test-utils/mock-trpc";
 
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/",
+  useRouter: () => ({
+    back: () => undefined,
+    forward: () => undefined,
+    refresh: () => undefined,
+    replace: () => undefined,
+    push: () => undefined,
+    prefetch: () => undefined,
+  }),
+  useSearchParams: () => new URLSearchParams(),
+}));
+
 const toastSuccess = vi.fn<(...args: unknown[]) => void>();
 const toastError = vi.fn<(...args: unknown[]) => void>();
 const toastInfo = vi.fn<(...args: unknown[]) => void>();
@@ -71,8 +84,8 @@ describe("JobsTab — BullMQ DLQ admin UI", () => {
       jobId: "job-9",
     });
 
-    await screen.findByText("job-9");
-    await userEvent.click(screen.getByRole("button", { name: /Retry job job-9/i }));
+    const row9 = await screen.findByTestId("jobs-row-job-9");
+    await userEvent.click(within(row9).getByRole("button", { name: /^Retry job from/ }));
 
     await waitFor(() => {
       expect(toastInfo).toHaveBeenCalled();
@@ -88,11 +101,15 @@ describe("JobsTab — BullMQ DLQ admin UI", () => {
       jobId: "job-stale",
     });
 
-    await screen.findByText("job-stale");
-    await userEvent.click(screen.getByRole("button", { name: /Retry job job-stale/i }));
+    const staleRow = await screen.findByTestId("jobs-row-job-stale");
+    await userEvent.click(within(staleRow).getByRole("button", { name: /^Retry job from/ }));
 
     await waitFor(() => {
-      expect(toastInfo).toHaveBeenCalledWith("Reminder execution missing.");
+      expect(toastInfo).toHaveBeenCalledWith(
+        expect.stringMatching(
+          /^Job “send-reminder-email” from .+ \(error: SMTP timeout connecting to mailhog:1025\) removed: Reminder execution missing\.$/,
+        ),
+      );
     });
   });
 
@@ -105,14 +122,19 @@ describe("JobsTab — BullMQ DLQ admin UI", () => {
       return Promise.resolve({ removed: true, jobId: "job-remove" });
     });
 
-    await screen.findByText("job-remove");
-    await userEvent.selectOptions(screen.getByLabelText("Failed job queue"), "pdf-export");
+    await screen.findByTestId("jobs-row-job-remove");
+    await userEvent.selectOptions(screen.getByLabelText("Queue"), "pdf-export");
     const callsBeforeRemove = listQuery.mock.calls.length;
-    await userEvent.click(screen.getByRole("button", { name: "Remove failed job job-remove" }));
+    const removeRow = await screen.findByTestId("jobs-row-job-remove");
+    await userEvent.click(
+      within(removeRow).getByRole("button", { name: /^Remove failed job from/ }),
+    );
 
     const dialog = await screen.findByRole("alertdialog", {
       name: "Remove failed job?",
     });
+    expect(dialog).toHaveTextContent(/Job “send-reminder-email” from .+ \(error: SMTP timeout/);
+    expect(dialog).not.toHaveTextContent("job-remove");
     expect(removeMutationFn).not.toHaveBeenCalled();
     await userEvent.click(within(dialog).getByRole("button", { name: "Remove" }));
 
@@ -122,9 +144,13 @@ describe("JobsTab — BullMQ DLQ admin UI", () => {
       jobId: "job-remove",
     });
     await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
-    expect(toastSuccess).toHaveBeenCalledWith("Job job-remove removed from failed jobs.");
+    expect(toastSuccess).toHaveBeenCalledWith(
+      expect.stringMatching(
+        /^Job “send-reminder-email” from .+ \(error: SMTP timeout connecting to mailhog:1025\) removed from failed jobs\.$/,
+      ),
+    );
     await waitFor(() => expect(listQuery).toHaveBeenCalledTimes(callsBeforeRemove + 1));
-    expect(screen.queryByText("job-remove")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("jobs-row-job-remove")).not.toBeInTheDocument();
     expect(screen.getByText("No failed PDF export jobs. Queue is clean.")).toBeInTheDocument();
   });
 
@@ -132,15 +158,17 @@ describe("JobsTab — BullMQ DLQ admin UI", () => {
     const { captured } = renderTab([makeJob("job-cancel")]);
     const removeMutationFn = expectDefined(captured["admin.jobs.removeFailed"]).mutationFn;
 
-    await screen.findByText("job-cancel");
-    await userEvent.click(screen.getByRole("button", { name: "Remove failed job job-cancel" }));
+    const cancelRow = await screen.findByTestId("jobs-row-job-cancel");
+    await userEvent.click(
+      within(cancelRow).getByRole("button", { name: /^Remove failed job from/ }),
+    );
     const dialog = await screen.findByRole("alertdialog", {
       name: "Remove failed job?",
     });
     await userEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
     expect(removeMutationFn).not.toHaveBeenCalled();
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Retry job job-cancel" })).toBeEnabled();
+    expect(within(cancelRow).getByRole("button", { name: /^Retry job from/ })).toBeEnabled();
   });
 
   it("renders the queue header so the head knows which queue is shown", async () => {

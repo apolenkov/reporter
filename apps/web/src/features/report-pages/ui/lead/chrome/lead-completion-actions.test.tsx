@@ -100,9 +100,9 @@ describe("LeadCompletionActions", () => {
         const saving = screen.getByRole("button", { name: "Saving draft" });
         expect(saving).toBe(retry);
         expect(saving).toHaveFocus();
-        expect(saving).toBeDisabled();
+        expect(saving).toHaveAttribute("aria-disabled", "true");
         expect(saving).toHaveAttribute("aria-busy", "true");
-        expect(screen.getByTestId("save-now-spinner")).toBeVisible();
+        expect(saving.querySelector("svg.animate-spin")).not.toBeNull();
         saving.click();
         expect(forceSave).toHaveBeenCalledOnce();
 
@@ -112,12 +112,12 @@ describe("LeadCompletionActions", () => {
             autosave={{ ...autosave, state: "saved", dirty: false, forceSave }}
           />,
         );
-        expect(screen.getByRole("button", { name: "Draft saved" })).toBe(retry);
+        expect(screen.getByRole("button", { name: "Saved draft" })).toBe(retry);
         expect(retry).toHaveFocus();
-        expect(retry).toHaveAttribute("aria-busy", "false");
+        expect(retry).not.toHaveAttribute("aria-busy");
         expect(screen.getByTestId("save-now-check")).toBeVisible();
         await act(() => vi.advanceTimersByTimeAsync(1499));
-        expect(screen.getByRole("button", { name: "Draft saved" })).toBe(retry);
+        expect(screen.getByRole("button", { name: "Saved draft" })).toBe(retry);
         await act(() => vi.advanceTimersByTimeAsync(1));
         expect(screen.queryByRole("button", { name: /sav/i })).toBeNull();
         expect(screen.getByRole("button", { name: "Submit" })).toHaveFocus();
@@ -203,7 +203,7 @@ describe("LeadCompletionActions", () => {
     expect(screen.getByRole("button", { name: "Retry saving draft" })).toBe(retry);
     expect(retry).toHaveFocus();
     expect(retry).toBeEnabled();
-    expect(retry).toHaveAttribute("aria-busy", "false");
+    expect(retry).not.toHaveAttribute("aria-busy");
   });
 
   it("shows the disabled reason next to Submit without relying on hover", () => {
@@ -306,9 +306,9 @@ describe("LeadCompletionActions", () => {
     );
     const submit = screen.getByRole("button", { name: "Submit" });
     const retry = screen.getByRole("button", { name: "Retry saving draft" });
-    expect(submit.className).toContain("bg-[var(--color-brand-accent)]");
+    expect(submit).toHaveAttribute("data-variant", "default");
     // The resting Retry is a neutral outline control, never a second primary.
-    expect(retry.className).not.toContain("bg-[var(--color-brand-accent)]");
+    expect(retry).toHaveAttribute("data-variant", "outline");
 
     rerender(
       <LeadCompletionActions
@@ -320,7 +320,7 @@ describe("LeadCompletionActions", () => {
     expect(busy).toBe(retry);
     // Accent while in flight is the one transient exemption; Submit keeps the
     // single resting accent fill beside it.
-    expect(busy.className).toContain("bg-[var(--color-brand-accent)]");
-    expect(submit.className).toContain("bg-[var(--color-brand-accent)]");
+    expect(busy).toHaveAttribute("data-variant", "default");
+    expect(submit).toHaveAttribute("data-variant", "default");
   });
 });

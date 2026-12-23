@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@weeklyreport/ui/components/ui/button";
 import {
   Circle,
   CircleCheck,
@@ -12,7 +13,6 @@ import type { JSX } from "react";
 
 import { useAppLocale, useTranslations } from "../../../../../../i18n/provider";
 import { isLead } from "../../../../../../shared/lib/auth/role-predicates";
-import { ReportBreadcrumb } from "../../../../../../shared/ui/report-shell/report-breadcrumb/report-breadcrumb";
 import { DocumentActionGroup } from "../../../../../../shared/ui/report-shell/report-breadcrumb/report-toolbar";
 import { FillFromButton } from "../../../../../period";
 import type { LeadFormLoadedViewModel } from "../../../../../report-sections";
@@ -22,6 +22,7 @@ import {
   LeadCompletionActions,
 } from "../lead-completion-actions";
 import { OfflineSaveNotice } from "../lead-form-toolbar-layout/offline-save-notice";
+import { LeadReportTitleBlock } from "../lead-report-header/lead-report-title-block";
 import { LEAD_HEADER_ROW_CLASS, LEAD_HEADER_TITLE_CLASS } from "./lead-form-header-layout";
 
 export interface LeadFormHeaderWriteActions {
@@ -82,31 +83,6 @@ function AutosaveBadge({
   );
 }
 
-function ReportTitleBlock({
-  periodLabel,
-  isReadOnly,
-}: {
-  readonly periodLabel?: string | undefined;
-  readonly isReadOnly: boolean;
-}) {
-  const t = useTranslations("leadHeader");
-  return (
-    <div className="flex min-w-0 flex-col gap-1">
-      <ReportBreadcrumb label={periodLabel ?? t("header.myReport")} />
-      <h1
-        tabIndex={-1}
-        data-report-heading=""
-        className="font-[family-name:var(--font-sans)] text-2xl font-semibold tracking-tight text-[var(--color-primary)] focus-visible:outline-none"
-      >
-        {t("header.myReport")}
-      </h1>
-      <p className="mt-1 text-sm text-[var(--color-muted-foreground)]">
-        {isReadOnly ? t("header.subtitleReadOnly") : t("header.subtitleEditable")}
-      </p>
-    </div>
-  );
-}
-
 function ToolbarSecondaryButton({
   label,
   title,
@@ -119,15 +95,16 @@ function ToolbarSecondaryButton({
   readonly onClick: () => void;
 }) {
   return (
-    <button
+    <Button
       type="button"
-      className="btn-press inline-flex h-[var(--toolbar-control-h)] items-center gap-1 rounded-[var(--radius-pill)] border border-[var(--color-border-strong)] bg-transparent px-4 py-1.5 text-sm font-semibold text-[var(--color-foreground)] transition-colors hover:bg-[var(--color-surface-hover)] disabled:cursor-not-allowed disabled:opacity-50"
+      variant="outline"
+      size="sm"
       onClick={onClick}
       disabled={disabled}
       title={title}
     >
       {label}
-    </button>
+    </Button>
   );
 }
 
@@ -138,11 +115,13 @@ function SubmittedSectionAction({
   canRequestReopen,
   hasPendingReopen,
   writeActions,
+  overview,
 }: {
   readonly authorRole: LeadFormLoadedViewModel["currentUser"]["authorRole"];
   readonly canRequestReopen: boolean;
   readonly hasPendingReopen: boolean;
   readonly writeActions: LeadFormHeaderWriteActions;
+  readonly overview?: boolean | undefined;
 }) {
   const t = useTranslations("leadHeader");
   if (!isLead(authorRole)) {
@@ -156,6 +135,8 @@ function SubmittedSectionAction({
     );
   }
   if (hasPendingReopen) {
+    // The overview states the pending reopen in its single status line.
+    if (overview) return null;
     // Status pill, not a disabled action: icon + status role keep it from
     // reading as the third repetition of the header's Submitted badge (R30).
     return (
@@ -260,6 +241,7 @@ function HeaderActionToolbar({
           canRequestReopen={canRequestReopen}
           hasPendingReopen={hasPendingReopen}
           writeActions={writeActions}
+          overview={overview}
         />
       )}
       {canEditDraft && !overview && (
@@ -281,9 +263,12 @@ export function LeadFormHeaderActions({
       className={LEAD_HEADER_ROW_CLASS}
     >
       <div className={LEAD_HEADER_TITLE_CLASS}>
-        <ReportTitleBlock
+        <LeadReportTitleBlock
           periodLabel={header.periodLabel}
           isReadOnly={header.viewModel.isReadOnly}
+          viewModel={header.viewModel}
+          isSubmitted={header.isSubmitted}
+          overview={header.overview}
         />
         {!isSlidesMode && (header.announceAutosave ?? true) && (
           <OfflineSaveNotice saving={header.completionActions.autosave.isInFlight} />

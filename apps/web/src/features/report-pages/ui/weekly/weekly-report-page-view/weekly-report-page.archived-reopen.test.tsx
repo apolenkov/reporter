@@ -13,13 +13,13 @@ vi.mock("next/navigation", () => ({
 it.each([true, false])("offers Reopen only when archived is %s", async (archived) => {
   renderWeeklyReportPage({ ...makeWeeklyReportData("published"), archived });
   await screen.findByRole("button", {
-    name: archived ? /restore this report from the archive/i : /move this report to the archive/i,
+    name: archived ? /restore this report/i : /archive this report/i,
   });
   expect(screen.queryByRole("button", { name: "Reopen period" }) !== null).toBe(!archived);
   if (archived)
     expect(
       screen.getByRole("button", {
-        name: /restore this report from the archive/i,
+        name: /restore this report/i,
       }),
     ).toBeInTheDocument();
 });

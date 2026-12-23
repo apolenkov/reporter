@@ -37,6 +37,24 @@ export interface HeadActivityRecords {
   readonly decisions: ReportSectionReadModel["decisions"];
 }
 
+export function activityHasRecords(card: HeadActivityRecords): boolean {
+  return (
+    card.currentItems.length + card.nextItems.length + card.risks.length + card.decisions.length > 0
+  );
+}
+
+export function isQuietActivity(card: HeadActivityRecords): boolean {
+  const calm = card.tone !== "blocked" && card.tone !== "at-risk";
+  const noNote = card.note === null || card.note.trim() === "";
+  return calm && noNote && !activityHasRecords(card);
+}
+
+const ACTIVITY_SEVERITY_ORDER = ["blocked", "at-risk", "empty", null, "on-track"] as const;
+
+function activitySeverityRank(tone: CanonicalStatus | null): number {
+  return ACTIVITY_SEVERITY_ORDER.indexOf(tone);
+}
+
 function activityRecords(
   section: ActivitySectionSlice,
   activity: SectionActivity | null,
@@ -84,6 +102,7 @@ export function buildHeadActivityRecords(
     })
     .toSorted(
       (left, right) =>
+        activitySeverityRank(left.tone) - activitySeverityRank(right.tone) ||
         left.activityName.localeCompare(right.activityName, locale) ||
         left.authorName.localeCompare(right.authorName, locale),
     );

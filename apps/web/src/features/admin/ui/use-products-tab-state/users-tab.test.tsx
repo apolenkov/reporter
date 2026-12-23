@@ -12,6 +12,19 @@ import type { AdminGroupView, AdminUserView } from "../../model/admin-types/admi
 import { useUsersTabState } from "./use-users-tab-state";
 import { UsersTab } from "./users-tab";
 
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/",
+  useRouter: () => ({
+    back: () => undefined,
+    forward: () => undefined,
+    refresh: () => undefined,
+    replace: () => undefined,
+    push: () => undefined,
+    prefetch: () => undefined,
+  }),
+  useSearchParams: () => new URLSearchParams(),
+}));
+
 // Mutation behavior is asserted through callbacks and UI state; toast output is
 // stubbed so those assertions stay focused on the Users flow.
 vi.mock("sonner", () => ({
@@ -98,7 +111,7 @@ function renderState(users: AdminUserView[] = [USER], groups: AdminGroupView[] =
 }
 
 function openDialog() {
-  const addBtn = screen.getByRole("button", { name: /add new user/i });
+  const addBtn = screen.getByRole("button", { name: /add user/i });
   fireEvent.click(addBtn);
 }
 
@@ -129,13 +142,13 @@ describe("UsersTab — dialog keyboard and click behavior", () => {
     expect(screen.queryByTestId("crud-sheet")).not.toBeInTheDocument();
   });
 
-  it("clicking the backdrop div (data-testid=crud-sheet) removes the dialog from the DOM", () => {
+  it("clicking the backdrop div (data-testid=crud-sheet) removes the dialog from the DOM", async () => {
     renderTab();
 
     openDialog();
     expect(screen.getByTestId("crud-sheet")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByTestId("crud-sheet"));
+    await userEvent.click(screen.getByTestId("crud-sheet"));
 
     expect(screen.queryByTestId("crud-sheet")).not.toBeInTheDocument();
   });
@@ -170,7 +183,7 @@ describe("UsersTab — dialog keyboard and click behavior", () => {
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.getByRole("dialog")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByTestId("crud-sheet"));
+    await user.click(screen.getByTestId("crud-sheet"));
     expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 
@@ -199,6 +212,23 @@ describe("UsersTab — dialog keyboard and click behavior", () => {
     await waitFor(() => expect(lastName).toBeEnabled());
     expect(lastName).toHaveValue("Petrov");
     expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("save failed");
+  });
+
+  it("names every missing field on Save and focuses the first one", async () => {
+    const { captured } = renderTab([], [GROUP]);
+    openDialog();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Add user" }));
+
+    expect(screen.getByLabelText(/^last name$/i)).toHaveFocus();
+    expect(screen.getByLabelText(/^last name$/i)).toHaveAccessibleDescription(
+      "Fill in this field.",
+    );
+    expect(screen.getByLabelText(/^email$/i)).toHaveAccessibleDescription("Email is required.");
+    expect(screen.getByLabelText(/^middle name$/i)).not.toHaveAttribute("aria-invalid");
+    expect(expectDefined(captured["admin.saveUser"]).mutationFn).not.toHaveBeenCalled();
   });
 
   it("keeps the long user form scrollable inside the viewport", () => {
@@ -206,8 +236,8 @@ describe("UsersTab — dialog keyboard and click behavior", () => {
 
     openDialog();
 
-    expect(screen.getByRole("dialog")).toHaveClass("max-h-[90vh]", "overflow-hidden");
-    expect(screen.getByLabelText(/^last name$/i).parentElement?.parentElement).toHaveClass(
+    expect(screen.getByRole("dialog")).toHaveClass("max-h-[calc(100dvh-2rem)]", "overflow-hidden");
+    expect(screen.getByLabelText(/^last name$/i).closest('[data-slot="dialog-body"]')).toHaveClass(
       "overflow-y-auto",
     );
   });

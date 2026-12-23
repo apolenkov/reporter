@@ -1,17 +1,12 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { LoaderCircle } from "lucide-react";
+import { Button } from "@weeklyreport/ui/components/ui/button";
 import { type JSX, useState } from "react";
 import { toast } from "sonner";
 
 import { useTranslations } from "../../../../i18n/provider";
-import { logoutThenRedirect } from "../../../lib/navigation/logout-then-redirect";
-
-const BUTTON_CLASS =
-  "inline-flex items-center justify-center gap-2 rounded-[var(--radius-pill)] border border-[var(--color-border)] bg-[var(--color-card)] font-semibold text-[var(--color-muted-foreground)] transition-colors hover:border-[var(--color-brand-accent)] hover:text-[var(--color-foreground)]";
-const ICON_SIZE_CLASS = "h-[var(--toolbar-control-h)] min-w-[var(--toolbar-control-h)] w-10";
-const LABELLED_SIZE_CLASS = "min-h-11 px-4 text-sm";
+import { logoutThenRedirect } from "../../../lib/auth/logout-then-redirect";
 
 export function NavLogoutButton({
   labelled = false,
@@ -25,10 +20,11 @@ export function NavLogoutButton({
   const [pending, setPending] = useState(false);
 
   return (
-    <button
+    <Button
       type="button"
-      disabled={pending}
-      aria-busy={pending}
+      variant="outline"
+      size={labelled ? "touch" : "icon-sm"}
+      busy={pending}
       onClick={() => {
         setPending(true);
         const started = logoutThenRedirect(queryClient, "/", () => {
@@ -40,15 +36,8 @@ export function NavLogoutButton({
       data-testid="nav-logout"
       aria-label={labelled ? undefined : label}
       title={labelled ? undefined : label}
-      className={`${BUTTON_CLASS} ${labelled ? LABELLED_SIZE_CLASS : ICON_SIZE_CLASS}`}
     >
-      {pending ? (
-        <LoaderCircle
-          className="size-3.5 animate-spin motion-reduce:animate-none"
-          aria-hidden="true"
-          data-testid="nav-logout-spinner"
-        />
-      ) : (
+      {pending ? null : (
         <svg
           width="14"
           height="14"
@@ -67,6 +56,6 @@ export function NavLogoutButton({
         </svg>
       )}
       {labelled && label}
-    </button>
+    </Button>
   );
 }

@@ -70,7 +70,20 @@ describe("client-error-reporting", () => {
       isInternal: true,
       isDeterministicClientError: false,
       isInvalidLink: false,
+      isUnreachable: false,
     });
+  });
+
+  it.each([
+    ["a lost connection", new TypeError("Failed to fetch")],
+    ["a proxy page instead of JSON", new SyntaxError("Unexpected token '<'")],
+  ])("tells %s from an answer of the server and says what to do", (_, cause) => {
+    const error = TRPCClientError.from(cause);
+
+    expect(getClientErrorDetails(error).isUnreachable).toBe(true);
+    expect(formatClientErrorMessage("Failed to save", error)).toBe(
+      "Failed to save. The server is temporarily unavailable. Try again in a minute.",
+    );
   });
 
   it("falls back to x-request-id response header when shape has no requestId", () => {
@@ -90,7 +103,7 @@ describe("client-error-reporting", () => {
     });
 
     expect(formatClientErrorMessage("Failed to load status report", error)).toBe(
-      "Failed to load status report. Reference: req-500.",
+      "Failed to load status report. Request code: req-500.",
     );
   });
 
@@ -155,7 +168,7 @@ describe("client-error-reporting", () => {
     const message = formatClientErrorMessage("Failed to load status report", error);
 
     expect(message).toBe(
-      "Failed to load status report: This link is invalid or the report no longer exists. Reference: req-400.",
+      "Failed to load status report: This link is invalid or the report no longer exists.",
     );
     expect(message).not.toContain("pattern");
     expect(message).not.toContain("invalid_format");
@@ -194,10 +207,10 @@ describe("client-error-reporting", () => {
   });
 
   it.each([
-    ["Forbidden", "Failed to load report: Forbidden. Reference: req-separator."],
-    ["Forbidden.", "Failed to load report: Forbidden. Reference: req-separator."],
-    ["Forbidden!", "Failed to load report: Forbidden! Reference: req-separator."],
-    ["", "Failed to load report. Reference: req-separator."],
+    ["Forbidden", "Failed to load report: Forbidden. Request code: req-separator."],
+    ["Forbidden.", "Failed to load report: Forbidden. Request code: req-separator."],
+    ["Forbidden!", "Failed to load report: Forbidden! Request code: req-separator."],
+    ["", "Failed to load report. Request code: req-separator."],
   ])("separates the reference after non-internal message %j", (message, expected) => {
     const error = makeTRPCError(message, {
       code: "FORBIDDEN",

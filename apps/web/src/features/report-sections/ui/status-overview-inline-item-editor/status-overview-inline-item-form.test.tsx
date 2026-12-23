@@ -176,7 +176,7 @@ describe("StatusOverviewInlineItemForm", () => {
     );
     expect(
       screen.getByRole("form", { name: "Add item for Atlas, current week" }),
-    ).toHaveTextContent("Product: Atlas · Current week · Owner: Alex");
+    ).toHaveTextContent("Product: Atlas · Current week · Responsible: Alex");
     fireEvent.click(screen.getByRole("button", { name: "Details" }));
     expect(screen.getByRole("option", { name: "Not started" })).toHaveValue("planned");
     expect(screen.getByRole("group", { name: "Stages (required)" })).toBeInTheDocument();
@@ -190,7 +190,7 @@ describe("StatusOverviewInlineItemForm", () => {
       />,
     );
     expect(screen.getByRole("form", { name: "Add item for Support, next week" })).toHaveTextContent(
-      "Activity: Support · Next week · Owner: Alex",
+      "Activity: Support · Next week · Responsible: Alex",
     );
     expect(screen.getByRole("option", { name: "Planned" })).toHaveValue("planned");
     expect(screen.queryByRole("group", { name: "Stages (required)" })).not.toBeInTheDocument();

@@ -36,7 +36,7 @@ function useListboxSelection({
 
   const selectOption = useCallback(
     (periodId: string) => {
-      // Re-selecting the current period is a no-op (matches native <select>
+      // Re-selecting the current period is a no-op (matches native select
       // semantics). This also keeps a single-option fallback navigator inert
       // so a head urlBuilder never jumps a viewer/lead surface to /head/report.
       if (periodId !== selectedPeriodId) navigateTo(periodId);

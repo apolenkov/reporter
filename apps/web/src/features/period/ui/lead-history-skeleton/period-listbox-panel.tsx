@@ -1,6 +1,7 @@
 "use client";
 
 import type { PeriodState } from "@weeklyreport/shared";
+import { Badge } from "@weeklyreport/ui/components/ui/badge";
 import { type JSX, type KeyboardEvent as ReactKeyboardEvent } from "react";
 
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
@@ -15,6 +16,7 @@ import { periodLabel } from "../../model/use-lead-form-fill-from/use-period-navi
 interface PeriodOption {
   readonly id: string;
   readonly dateRange: string;
+  readonly shortDateRange?: string | undefined;
   readonly isCurrent: boolean;
   readonly periodState?: PeriodState | undefined;
   readonly archived: boolean;
@@ -43,9 +45,9 @@ interface PeriodListboxPanelProps {
 export function ArchivedBadge(): JSX.Element {
   const t = useTranslations("leadPeriod");
   return (
-    <span className="inline-flex items-center rounded-[var(--radius-pill)] bg-[var(--color-muted)] px-1.5 py-0.5 text-xs font-semibold text-[var(--color-muted-foreground)]">
+    <Badge tone="neutral" className="px-1.5">
       {t("nav.archived")}
-    </span>
+    </Badge>
   );
 }
 
@@ -54,9 +56,9 @@ export function ArchivedBadge(): JSX.Element {
 function SubmittedBadge() {
   const t = useTranslations("leadPeriod");
   return (
-    <span className="inline-flex items-center rounded-[var(--radius-pill)] bg-[var(--color-success)] px-1.5 py-0.5 text-xs font-semibold text-[var(--color-primary)]">
+    <Badge tone="success" className="px-1.5">
       {t("nav.submitted")}
-    </span>
+    </Badge>
   );
 }
 
@@ -78,6 +80,10 @@ function PeriodOptionRow({
   readonly onKeyDown: (e: ReactKeyboardEvent<HTMLDivElement>) => void;
 }) {
   const locale = useAppLocale();
+  const shortLabel = periodLabel(
+    { ...option, dateRange: option.shortDateRange ?? option.dateRange },
+    locale,
+  );
   return (
     <div
       id={optionId}
@@ -102,7 +108,12 @@ function PeriodOptionRow({
         if (e.button === 0) e.preventDefault();
       }}
     >
-      <span className="flex-1 truncate">{periodLabel(option, locale)}</span>
+      <span className="flex-1 truncate md:hidden" aria-hidden="true">
+        {shortLabel}
+      </span>
+      <span className="sr-only md:not-sr-only md:flex-1 md:truncate">
+        {periodLabel(option, locale)}
+      </span>
       {option.submitted && <SubmittedBadge />}
       {option.archived && <ArchivedBadge />}
       {isSelected && (
@@ -135,7 +146,7 @@ export function PeriodListboxPanel({
         role="listbox"
         aria-label={t("nav.listboxLabel")}
         tabIndex={-1}
-        className="fixed z-50 overflow-y-auto rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-popover)] py-1 shadow-lg"
+        className="fixed z-[var(--layer-popover)] overflow-y-auto rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-popover)] py-1 shadow-lg"
         style={{
           top: pos.top,
           bottom: pos.bottom,

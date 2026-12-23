@@ -1,6 +1,7 @@
 "use client";
 
 import { MAX_REOPEN_REASON_LENGTH } from "@weeklyreport/shared";
+import { Button } from "@weeklyreport/ui/components/ui/button";
 import {
   type JSX,
   type ReactNode,
@@ -181,7 +182,7 @@ function ReopenDialogShell({
       surfaceRef={surfaceRef}
       onDismiss={onDismiss}
       onBackdropKeyDown={onKeyDown}
-      surfaceClassName="mx-4 w-full max-w-lg rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-popover)] p-6 shadow-2xl"
+      surfaceClassName="mx-4 flex max-h-[calc(100dvh-2rem)] w-full max-w-lg flex-col overflow-y-auto rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-popover)] p-6 shadow-2xl"
       ariaLabelledBy={headingId}
     >
       {children}
@@ -228,24 +229,13 @@ function ReopenDialogActions({
   const t = useTranslations("leadPeriod");
   const common = useTranslations("common");
   return (
-    <div className="mt-5 flex justify-end gap-3">
-      <button
-        type="button"
-        onClick={onCancel}
-        disabled={pending}
-        className="btn-press inline-flex min-h-[var(--touch-target-min)] md:min-h-[40px] items-center rounded-[var(--radius-pill)] border border-[var(--color-border-strong)] bg-transparent px-4 py-2 text-sm font-semibold text-[var(--color-foreground)] transition-colors hover:bg-[var(--color-surface-hover)] disabled:opacity-50"
-      >
+    <div className="sticky -bottom-6 -mx-6 -mb-6 mt-5 flex flex-wrap justify-end gap-3 border-t border-[var(--color-border)] bg-[var(--color-popover)] px-6 pt-3 pb-6">
+      <Button type="button" variant="outline" onClick={onCancel} disabled={pending}>
         {common("actions.cancel")}
-      </button>
-      <button
-        type="button"
-        onClick={onConfirm}
-        disabled={pending || sendDisabled}
-        aria-busy={pending || undefined}
-        className="btn-press inline-flex min-h-[var(--touch-target-min)] md:min-h-[40px] items-center rounded-[var(--radius-pill)] bg-[var(--color-primary)] px-4 py-2 text-sm font-semibold text-[var(--color-primary-foreground)] transition-colors hover:bg-[var(--color-brand-accent)] disabled:opacity-50"
-      >
+      </Button>
+      <Button type="button" onClick={onConfirm} disabled={sendDisabled} busy={pending}>
         {pending ? t("requestReopen.sending") : t("requestReopen.send")}
-      </button>
+      </Button>
       {pending ? (
         <span className="sr-only" role="status" aria-live="polite">
           {t("requestReopen.sending")}

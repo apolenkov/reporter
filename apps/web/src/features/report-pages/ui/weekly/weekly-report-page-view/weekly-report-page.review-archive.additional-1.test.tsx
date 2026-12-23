@@ -35,8 +35,8 @@ describe("WeeklyReportPage — Archive / Restore wiring — 10", () => {
     vi.clearAllMocks();
     window.HTMLElement.prototype.scrollIntoView = vi.fn();
   });
-  const ARCHIVE_BUTTON = /move this report to the archive/i;
-  const RESTORE_BUTTON = /restore this report from the archive/i;
+  const ARCHIVE_BUTTON = /archive this report/i;
+  const RESTORE_BUTTON = /restore this report/i;
   it("offers Archive, not Restore, on a published report still out of the archive", async () => {
     renderWeeklyReportPage(makeWeeklyReportData("published"));
 
@@ -49,12 +49,12 @@ describe("WeeklyReportPage — Archive / Restore wiring — 11", () => {
     vi.clearAllMocks();
     window.HTMLElement.prototype.scrollIntoView = vi.fn();
   });
-  const ARCHIVE_BUTTON = /move this report to the archive/i;
-  const RESTORE_BUTTON = /restore this report from the archive/i;
+  const ARCHIVE_BUTTON = /archive this report/i;
+  const RESTORE_BUTTON = /restore this report/i;
   it("offers neither control while the period is still open", async () => {
     renderWeeklyReportPage(makeWeeklyReportData("open"));
 
-    await screen.findByRole("button", { name: /publish & lock/i });
+    await screen.findByRole("button", { name: /^publish$/i });
     expect(screen.queryByRole("button", { name: ARCHIVE_BUTTON })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: RESTORE_BUTTON })).not.toBeInTheDocument();
   });

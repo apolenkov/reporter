@@ -84,10 +84,12 @@ interface SaveEchoRecorderArgs {
   readonly setLastSaveReceipt: Dispatch<SetStateAction<AutosaveSaveReceipt | null>>;
   readonly receiptScope: string;
   readonly stageMemory: DraftStageMemory;
+  readonly onSectionWritten?: ((section: ReportSectionReadModel) => void) | undefined;
 }
 
 function useSaveEchoRecorder(args: SaveEchoRecorderArgs) {
   const { ledger, setDraftSection, setLastSaveReceipt, receiptScope, stageMemory } = args;
+  const { onSectionWritten } = args;
   return useCallback(
     (
       savedSection: ReportSectionReadModel,
@@ -95,6 +97,7 @@ function useSaveEchoRecorder(args: SaveEchoRecorderArgs) {
       queuedPayload: DraftSaveContent | null,
       attempt?: Parameters<NonNullable<Parameters<typeof useLeadFormAutosave>[0]["onSaved"]>>[3],
     ) => {
+      onSectionWritten?.(savedSection);
       const savedPayload = sectionToDraftPayload(savedSection);
       // The save's row mapping is what ties a pending stage choice to its own
       // record; the accepted section is the authority on what it now carries.
@@ -135,7 +138,7 @@ function useSaveEchoRecorder(args: SaveEchoRecorderArgs) {
             : reconcileSavedPayloadIdentities(queuedPayload, savedPayload, persistedPayload),
       };
     },
-    [ledger, receiptScope, setDraftSection, setLastSaveReceipt, stageMemory],
+    [ledger, onSectionWritten, receiptScope, setDraftSection, setLastSaveReceipt, stageMemory],
   );
 }
 
@@ -154,6 +157,8 @@ interface DraftServerSyncArgs {
   readonly setIsSubmitted: Dispatch<SetStateAction<boolean>>;
   readonly setDraftSection: SetDraftSection;
   readonly handleConflict: () => void;
+  /** Hears the section a write stored, before any read brings it back. */
+  readonly onSectionWritten?: ((section: ReportSectionReadModel) => void) | undefined;
 }
 
 // Both directions of the server conversation: autosave writes out, and the
@@ -175,6 +180,7 @@ export function useDraftServerSync({
   setIsSubmitted,
   setDraftSection,
   handleConflict,
+  onSectionWritten,
 }: DraftServerSyncArgs): UseDraftServerSyncResult {
   const locale = useAppLocale();
   const stageMemory = useLeadFormStageMemory(generation); // reset per generation
@@ -200,6 +206,7 @@ export function useDraftServerSync({
         setLastSaveReceipt,
         receiptScope,
         stageMemory,
+        onSectionWritten,
       }),
     },
   });
@@ -220,13 +227,14 @@ export function useDraftServerSync({
       // An adopted section carries no draft-save row mapping, so only records
       // whose own id it already holds can confirm their pending choice.
       stageMemory.confirmPersisted(section);
+      onSectionWritten?.(section);
       const savedKey = encodeDraftSaveComparisonKey(sectionToDraftPayload(section));
       ledger.consume(savedKey, sectionRevision(section));
       autosave.adoptBaseline(savedKey, "write");
       setIsSubmitted(section.status === "submitted");
       setDraftSection(section);
     },
-    [autosave, ledger, setDraftSection, setIsSubmitted, stageMemory],
+    [autosave, ledger, onSectionWritten, setDraftSection, setIsSubmitted, stageMemory],
   );
 
   return useMemo(

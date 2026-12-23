@@ -1,6 +1,7 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
+import { Button } from "@weeklyreport/ui/components/ui/button";
 import { MessageSquareWarning } from "lucide-react";
 import { type JSX, useState } from "react";
 import { toast } from "sonner";
@@ -30,15 +31,16 @@ export function RequestChangesButton({
 
   return (
     <>
-      <button
+      <Button
         type="button"
+        variant="destructive-outline"
+        size="touch"
         onClick={() => setOpen(true)}
         aria-label={t("actions.requestChangesAria", { name: leadName })}
-        className="inline-flex min-h-[var(--touch-target-min)] items-center gap-1.5 rounded-[var(--radius-pill)] border border-[var(--color-border)] bg-[var(--color-card)] px-3 py-1.5 text-compact font-semibold text-[var(--color-destructive)] transition-colors hover:border-[var(--color-destructive)]"
       >
-        <MessageSquareWarning aria-hidden="true" className="h-3.5 w-3.5" />
+        <MessageSquareWarning aria-hidden="true" className="size-3.5" />
         {t("actions.requestChanges")}
-      </button>
+      </Button>
       {open ? (
         <RequestChangesDialog
           reportSectionId={reportSectionId}

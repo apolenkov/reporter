@@ -1,5 +1,5 @@
 import { COMPILED_HISTORY_LIMIT } from "@weeklyreport/shared";
-import type { JSX } from "react";
+import type { JSX, ReactNode } from "react";
 
 import { useTranslations } from "../../../i18n/provider";
 import { ArchiveToggle } from "../../../shared/ui/report-shell/archive-toggle";
@@ -25,33 +25,59 @@ interface ViewerContextControlsProps {
   readonly historyTruncated: boolean;
 }
 
+function ViewerFallbackRow({ children }: { readonly children: ReactNode }): JSX.Element {
+  return (
+    <div className="flex min-w-0 max-w-full basis-full flex-wrap items-center gap-1.5 md:basis-auto">
+      {children}
+    </div>
+  );
+}
+
 function ViewerPeriodHistory({
   historyError,
   historyLoading,
   periods,
   reportId,
   urlBuilder,
+  trailingControls,
 }: Pick<
   ViewerContextControlsProps,
   "historyError" | "historyLoading" | "periods" | "reportId" | "urlBuilder"
->): JSX.Element | null {
+> & {
+  readonly trailingControls: ReactNode;
+}): JSX.Element {
   const t = useTranslations("headReports");
   if (historyError) {
     return (
-      <span
-        className="text-compact font-medium text-[var(--color-destructive)]"
-        role="alert"
-        data-testid="viewer-history-error"
-      >
-        {t("viewer.historyUnavailable")}
-      </span>
+      <ViewerFallbackRow>
+        <span
+          className="text-compact font-medium text-[var(--color-destructive)]"
+          role="alert"
+          data-testid="viewer-history-error"
+        >
+          {t("viewer.historyUnavailable")}
+        </span>
+        {trailingControls}
+      </ViewerFallbackRow>
     );
   }
   if (historyLoading) {
-    return <PeriodNavigationSkeleton testId="viewer-period-navigation-skeleton" />;
+    return (
+      <ViewerFallbackRow>
+        <PeriodNavigationSkeleton testId="viewer-period-navigation-skeleton" />
+        {trailingControls}
+      </ViewerFallbackRow>
+    );
   }
-  if (periods.length === 0) return null;
-  return <PeriodNavigator periods={periods} currentPeriodId={reportId} urlBuilder={urlBuilder} />;
+  if (periods.length === 0) return <ViewerFallbackRow>{trailingControls}</ViewerFallbackRow>;
+  return (
+    <PeriodNavigator
+      periods={periods}
+      currentPeriodId={reportId}
+      urlBuilder={urlBuilder}
+      trailingControls={trailingControls}
+    />
+  );
 }
 
 // Shared by both viewer render paths (page and slides).
@@ -71,6 +97,16 @@ export function ViewerContextControls({
   historyTruncated,
 }: ViewerContextControlsProps): JSX.Element {
   const t = useTranslations("headReports");
+  const periodTrailing = (
+    <>
+      {historyTruncated && (
+        <span role="status" className="min-w-0 text-compact text-[var(--color-muted-foreground)]">
+          {t("viewer.showingLatest", { count: COMPILED_HISTORY_LIMIT })}
+        </span>
+      )}
+      <ArchiveToggle checked={includeArchive} onChange={setIncludeArchive} />
+    </>
+  );
   return (
     <>
       <ViewerPeriodHistory
@@ -79,14 +115,9 @@ export function ViewerContextControls({
         periods={periods}
         reportId={reportId}
         urlBuilder={urlBuilder}
+        trailingControls={periodTrailing}
       />
-      {historyTruncated && (
-        <span role="status" className="min-w-0 text-compact text-[var(--color-muted-foreground)]">
-          {t("viewer.showingLatest", { count: COMPILED_HISTORY_LIMIT })}
-        </span>
-      )}
-      <ArchiveToggle checked={includeArchive} onChange={setIncludeArchive} />
-      <div className="grow" aria-hidden="true" />
+      <div className="grow max-md:hidden" aria-hidden="true" />
       <ScopeToggle
         value={scope}
         onChange={setScope}

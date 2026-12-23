@@ -134,9 +134,11 @@ function renderPageHook(
   options: {
     canReview?: boolean;
     lifecycle?: "open" | "published" | "archived";
+    /** Replaces the answer of the server, for example to make it fail. */
+    respond?: (report: unknown) => Promise<unknown>;
   } = {},
-): RenderHookResult<WeeklyReportPageState, boolean> {
-  const { canReview = !reviewIntent, lifecycle = "open" } = options;
+): RenderHookResult<WeeklyReportPageState, boolean> & { readonly queryClient: QueryClient } {
+  const { canReview = !reviewIntent, lifecycle = "open", respond } = options;
   const data = makeActiveReportData();
   const authorizedData = {
     ...data,
@@ -153,7 +155,10 @@ function renderPageHook(
     })),
   };
   const { proxy } = createMockTRPC([
-    { path: ["weeklyReport", "get"], query: authorizedData },
+    {
+      path: ["weeklyReport", "get"],
+      query: respond ? () => respond(authorizedData) : authorizedData,
+    },
     { path: ["period", "publish"], mutation: true },
     { path: ["period", "reopen"], mutation: true },
     { path: ["archive", "archiveReport"], mutation: true },
@@ -186,7 +191,7 @@ function renderPageHook(
     );
   }
 
-  return renderHook(
+  const hook = renderHook(
     (intent: boolean) =>
       useWeeklyReportPage({
         reportId: REPORT_ID,
@@ -198,5 +203,6 @@ function renderPageHook(
       }),
     { wrapper: Wrapper, initialProps: reviewIntent },
   );
+  return { ...hook, queryClient: qc };
 }
 export { AUTHOR_ID, expectReady, renderPageHook };

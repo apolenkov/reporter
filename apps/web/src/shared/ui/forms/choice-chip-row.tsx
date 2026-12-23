@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@weeklyreport/ui/components/ui/button";
 import type { LucideIcon } from "lucide-react";
 import type { JSX } from "react";
 
@@ -44,11 +45,12 @@ export function ChoiceChipRow<T extends string>({
       {choices.map(({ icon: Icon, ...c }) => {
         const selected = value === c.value;
         return (
-          <button
+          <Button
             key={c.value}
+            variant="bare"
             type="button"
             onClick={() => onSelect(c.value)}
-            className="inline-flex min-h-[var(--touch-target-min)] items-center gap-1 rounded-[var(--radius-pill)] px-3 py-1 text-compact font-semibold transition-[background-color,border-color,color,opacity] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] motion-reduce:transition-none"
+            className="inline-flex min-h-[var(--touch-target-min)] items-center gap-1 rounded-[var(--radius-pill)] px-3 py-1 text-compact font-semibold transition-[background-color,border-color,color,opacity] motion-reduce:transition-none"
             style={{
               background: selected ? c.bg : "transparent",
               color: selected ? c.color : "var(--color-foreground)",
@@ -58,7 +60,7 @@ export function ChoiceChipRow<T extends string>({
           >
             {Icon ? <Icon aria-hidden="true" className="size-3.5" /> : null}
             {c.label}
-          </button>
+          </Button>
         );
       })}
     </div>

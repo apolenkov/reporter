@@ -53,9 +53,9 @@ describe("WeeklyReportPage publish and reopen mutations", () => {
     const { captured } = renderWeeklyReportPage(makeWeeklyReportData("open"));
     expectDefined(captured["period.publish"]).mutationFn.mockResolvedValue(undefined);
 
-    await screen.findByRole("button", { name: /publish & lock/i });
-    await userEvent.click(screen.getByRole("button", { name: /publish & lock/i }));
-    await confirmDialog(/publish & lock report/i);
+    await screen.findByRole("button", { name: /^publish$/i });
+    await userEvent.click(screen.getByRole("button", { name: /^publish$/i }));
+    await confirmDialog(/publish report/i);
 
     const publishMutation = expectDefined(captured["period.publish"]);
     await waitFor(() => {
@@ -81,9 +81,7 @@ describe("WeeklyReportPage publish and reopen mutations", () => {
     expect(publishButton).toHaveAttribute("aria-disabled", "true");
     expect(screen.queryByRole("button", { name: /toggle all/i })).not.toBeInTheDocument();
     await userEvent.click(publishButton);
-    expect(
-      screen.queryByRole("alertdialog", { name: /publish & lock report/i }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("alertdialog", { name: /publish report/i })).not.toBeInTheDocument();
     expect(expectDefined(captured["period.publish"]).mutationFn).not.toHaveBeenCalled();
   });
 
@@ -91,8 +89,8 @@ describe("WeeklyReportPage publish and reopen mutations", () => {
     const { captured } = renderWeeklyReportPage(makeWeeklyReportData("open"));
     expectDefined(captured["period.publish"]).mutationFn.mockResolvedValue(undefined);
 
-    await userEvent.click(await screen.findByRole("button", { name: /publish & lock/i }));
-    await confirmDialog(/publish & lock report/i);
+    await userEvent.click(await screen.findByRole("button", { name: /^publish$/i }));
+    await confirmDialog(/publish report/i);
 
     await waitFor(() => {
       expect(invalidatePeriodLifecycle).toHaveBeenCalled();
@@ -104,8 +102,8 @@ describe("WeeklyReportPage publish and reopen mutations", () => {
     const { captured } = renderWeeklyReportPage(makeWeeklyReportData("open"));
     expectDefined(captured["period.publish"]).mutationFn.mockRejectedValue(new Error("Forbidden"));
 
-    await userEvent.click(await screen.findByRole("button", { name: /publish & lock/i }));
-    await confirmDialog(/publish & lock report/i);
+    await userEvent.click(await screen.findByRole("button", { name: /^publish$/i }));
+    await confirmDialog(/publish report/i);
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Forbidden");
     expect(toastError).not.toHaveBeenCalled();
@@ -118,8 +116,8 @@ describe("WeeklyReportPage publish and reopen mutations", () => {
       new TypeError("Failed to fetch"),
     );
 
-    await userEvent.click(await screen.findByRole("button", { name: /publish & lock/i }));
-    await confirmDialog(/publish & lock report/i);
+    await userEvent.click(await screen.findByRole("button", { name: /^publish$/i }));
+    await confirmDialog(/publish report/i);
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Failed to publish period");
   });

@@ -1,4 +1,5 @@
 import { TRPCError } from "@trpc/server";
+import { ADMIN_RECORD_CHANGED_MESSAGE } from "@weeklyreport/shared";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -11,6 +12,7 @@ import {
   AdminPeriodOverlapError,
   AdminPeriodStaleStateError,
   AdminProjectNotFoundError,
+  AdminRecordChangedError,
   AdminReminderPolicyConflictError,
   AdminReminderPolicyNotFoundError,
   AdminReopenRequestAlreadyProcessedError,
@@ -304,6 +306,12 @@ describe("mapDomainError — exhaustive domain-error → code coverage", () => {
       name: "AdminUserConflictError",
       make: () => new AdminUserConflictError("m"),
       code: "CONFLICT",
+    },
+    {
+      name: "AdminRecordChangedError",
+      make: () => new AdminRecordChangedError(),
+      code: "CONFLICT",
+      message: ADMIN_RECORD_CHANGED_MESSAGE,
     },
     {
       name: "AdminUserNotFoundError",

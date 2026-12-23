@@ -149,9 +149,38 @@ describe("handlePdfDownload", () => {
 
     expect(res.statusCode).toBe(200);
     expect(res.headers["Content-Type"]).toBe("application/pdf");
-    expect(res.headers["Content-Disposition"]).toBe("attachment");
+    expect(res.headers["Content-Disposition"]).toBe(
+      "attachment; filename=\"Report, week 52, Dec 21-27 2026.pdf\"; filename*=UTF-8''%D0%9E%D1%82%D1%87%D1%91%D1%82%2C%20%D0%BD%D0%B5%D0%B4%D0%B5%D0%BB%D1%8F%2052%2C%2021%E2%80%9327%20%D0%B4%D0%B5%D0%BA%202026.pdf",
+    );
     expect(res.headers["Cache-Control"]).toBe("private, no-store");
     expect(res.body).toBe("PDF-BYTES");
+  });
+
+  it("uses the job locale for the attachment filename", async () => {
+    writeArtifact(1, "PDF-BYTES");
+    const res = new MockResponse();
+    const finished = new Promise<void>((r) => res.on("finish", () => r()));
+
+    await handlePdfDownload(
+      makeReq({ cookie: "valid" }),
+      asResponse(res),
+      makeDeps({
+        prisma: makePrisma({
+          job: completedJob(headSession.userId, 1, "en"),
+          reportAuthorized: true,
+          viewerGroups: ["group-1"],
+        }),
+      }),
+    );
+    await finished;
+
+    expect(res.statusCode).toBe(200);
+    expect(res.headers["Content-Disposition"]).toContain(
+      'filename="Report, week 52, Dec 21-27 2026.pdf"',
+    );
+    expect(res.headers["Content-Disposition"]).toContain(
+      "filename*=UTF-8''Report%2C%20week%2052%2C%20Dec%2021%E2%80%9327%202026.pdf",
+    );
   });
 
   it("reads the session cookie under the deps cookie name (200)", async () => {

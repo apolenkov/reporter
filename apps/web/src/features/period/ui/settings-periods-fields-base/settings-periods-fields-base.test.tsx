@@ -140,7 +140,7 @@ describe("PeriodBaseFields", () => {
   ])("%s states its accepted range in its description", (label, min, max) => {
     render(<FieldsHarness />);
     expect(screen.getByLabelText(label)).toHaveAccessibleDescription(
-      new RegExp(String.raw`Must be ${min}\.\.${max} `),
+      new RegExp(`Must be from ${min} to ${max} `),
     );
   });
 

@@ -3,7 +3,12 @@ import { beforeEach, expect, it, vi } from "vitest";
 
 import { LeadForm } from "../lead-form-unfinished-save/lead-form";
 import { resetLandingEntryFocus } from "../retained-record-copy-form/use-landing-entry-focus";
-import { pollUntil, REPORT_ID, Wrapper } from "../tests/lead-status-overview.fixtures";
+import {
+  expectReadOnlyReasonWithoutVisibleDuplicate,
+  pollUntil,
+  REPORT_ID,
+  Wrapper,
+} from "../tests/lead-status-overview.fixtures";
 
 vi.mock("next/navigation", () => ({
   usePathname: () => `/reporter/report/${REPORT_ID}`,
@@ -33,13 +38,14 @@ it("lands an editable report with the first This week entry line focused and uni
   expect(screen.queryAllByRole("button", { name: /^Expand / })).toHaveLength(0);
 });
 
-it("keeps focus on the page heading in a submitted report", async () => {
+it("keeps focus on the page heading and the read-only reason available without a visible duplicate in a submitted report", async () => {
   render(
     <Wrapper submitted>
       <LeadForm reportId={REPORT_ID} mode="overview" />
     </Wrapper>,
   );
-  expect(await screen.findByText("This report is read-only.")).toBeVisible();
+  expect(await screen.findByTestId("lead-report-status-line")).toHaveTextContent("Submitted");
+  expectReadOnlyReasonWithoutVisibleDuplicate();
   expect(screen.queryByRole("textbox", { name: THIS_WEEK_ENTRY })).toBeNull();
   await pollUntil(() => expect(screen.getByRole("heading", { name: "My Report" })).toHaveFocus());
 });

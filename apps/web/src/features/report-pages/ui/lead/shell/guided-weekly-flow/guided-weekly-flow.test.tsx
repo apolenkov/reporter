@@ -5,15 +5,25 @@ import { useState } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { LeadForm } from "../lead-form-unfinished-save/lead-form";
-import { PROJECT_ID, REPORT_ID, Wrapper } from "../tests/lead-status-overview.fixtures";
+import {
+  expectReadOnlyReasonWithoutVisibleDuplicate,
+  PROJECT_ID,
+  REPORT_ID,
+  Wrapper,
+} from "../tests/lead-status-overview.fixtures";
+
+const previewParams = vi.hoisted(() => new URLSearchParams());
 
 vi.mock("next/navigation", () => ({
   usePathname: () => `/reporter/report/${REPORT_ID}`,
   useRouter: () => ({ replace: vi.fn() }),
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => previewParams,
 }));
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  previewParams.delete("step");
+  vi.unstubAllGlobals();
+});
 
 const PRIOR_ITEM: ReportSectionReadModel["items"][number] = {
   id: "a0000000-0000-4000-8000-000000000071",
@@ -26,6 +36,13 @@ const PRIOR_ITEM: ReportSectionReadModel["items"][number] = {
   workflowStatus: "in_progress",
   carriedOver: false,
   stageNames: ["Development"],
+};
+
+const SECOND_PRIOR_ITEM: ReportSectionReadModel["items"][number] = {
+  ...PRIOR_ITEM,
+  id: "a0000000-0000-4000-8000-000000000073",
+  stableId: "a0000000-0000-4000-8000-000000000074",
+  text: "Review gateway telemetry",
 };
 
 function realisticSaveDraft(
@@ -62,14 +79,30 @@ function realisticSaveDraft(
   };
 }
 
-it("defaults to Step 2 without carry items and hides the stepper on submitted reports", async () => {
+function carryRow(carryStep: HTMLElement, text: string): HTMLElement {
+  const row = within(carryStep).getByText(text).closest<HTMLElement>("li");
+  if (!row) throw new Error(`Expected carry row for ${text}`);
+  return row;
+}
+
+it("defaults to Step 2 without carry items, hides the stepper on submitted reports, and keeps the read-only reason for assistive technology", async () => {
   const { unmount } = render(
     <Wrapper>
       <LeadForm reportId={REPORT_ID} mode="overview" />
     </Wrapper>,
   );
-  expect(await screen.findByRole("navigation", { name: "Weekly report steps" })).toBeVisible();
-  expect(screen.getByRole("combobox", { name: "Select reporting period" })).toHaveTextContent(
+  const stepper = await screen.findByRole("navigation", { name: "Weekly report steps" });
+  expect(stepper).toBeVisible();
+  const stepButtons = Array.from(stepper.querySelectorAll<HTMLElement>("[data-guided-step]"));
+  expect(stepButtons).toHaveLength(3);
+  for (const stepButton of stepButtons) {
+    expect(stepButton).toHaveClass("h-full");
+    expect(stepButton.parentElement).toHaveClass("h-full");
+    expect(stepButton.firstElementChild).toHaveClass("flex-1");
+    expect(stepButton.firstElementChild).toHaveClass("basis-36");
+    expect(stepButton.lastElementChild).toHaveClass("max-w-full");
+  }
+  expect(screen.getByRole("combobox", { name: /select reporting period/i })).toHaveTextContent(
     /Aug 31/,
   );
   expect(screen.queryByTestId("guided-carry-step")).toBeNull();
@@ -83,11 +116,12 @@ it("defaults to Step 2 without carry items and hides the stepper on submitted re
       <LeadForm reportId={REPORT_ID} mode="overview" />
     </Wrapper>,
   );
-  expect(await screen.findByText("This report is read-only.")).toBeVisible();
+  expect(await screen.findByTestId("lead-report-status-line")).toHaveTextContent("Submitted");
+  expectReadOnlyReasonWithoutVisibleDuplicate();
   expect(screen.queryByRole("navigation", { name: "Weekly report steps" })).toBeNull();
 });
 
-it("batch-carries predecessor work with confirmation while preserving lineage and published guard", async () => {
+it("applies per-record destinations in one save with a visible warning and no second confirmation", async () => {
   const user = userEvent.setup();
   const savedPayloads: unknown[] = [];
   render(
@@ -98,36 +132,157 @@ it("batch-carries predecessor work with confirmation while preserving lineage an
 
   const carryStep = await screen.findByTestId("guided-carry-step");
   expect(within(carryStep).getByText("Finish gateway migration")).toBeVisible();
-  expect(within(carryStep).getByText(/Checkboxes copy items into This week/i)).toBeVisible();
-
-  await user.click(
-    within(carryStep).getByRole("checkbox", {
-      name: "Select to carry: Finish gateway migration",
-    }),
+  expect(within(carryStep).getByText(/Last week's report stays unchanged/i)).toBeVisible();
+  expect(within(carryStep).getByText(/cannot delete|not deleted/i)).toBeVisible();
+  expect(within(carryStep).queryByRole("alert")).toBeNull();
+  const row = carryRow(carryStep, "Finish gateway migration");
+  const destinationGroup = within(row).getByRole("group", {
+    name: "Destination: Finish gateway migration",
+  });
+  expect(within(destinationGroup).getByRole("button", { name: "This week" })).toHaveAttribute(
+    "aria-pressed",
+    "false",
   );
-  await user.click(within(carryStep).getByRole("button", { name: /Carry to This week/ }));
-  expect(within(carryStep).getByText(/cannot delete them or undo this carry/i)).toBeVisible();
-  const confirmCarry = within(carryStep).getByRole("button", { name: "Confirm carry" });
-  expect(confirmCarry).toBeVisible();
+  expect(within(carryStep).getByTestId("guided-carry-tally")).toHaveTextContent(
+    "This week 0 · Next 0 · Pause 0",
+  );
 
-  await user.click(confirmCarry);
+  await user.click(within(destinationGroup).getByRole("button", { name: "This week" }));
+  expect(within(destinationGroup).getByRole("button", { name: "This week" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  expect(within(carryStep).getByTestId("guided-carry-tally")).toHaveTextContent(
+    "This week 1 · Next 0 · Pause 0",
+  );
+  await user.click(within(carryStep).getByRole("button", { name: "Apply" }));
+
   await waitFor(() =>
-    expect(within(carryStep).getByText(/No unfinished items remain from last week/)).toBeVisible(),
+    expect(within(carryStep).getByTestId("guided-carried-summary")).toBeVisible(),
   );
-  const carriedSummary = within(carryStep).getByTestId("guided-carried-summary");
-  expect(within(carriedSummary).getByText("Finish gateway migration")).toBeVisible();
-  expect(within(carriedSummary).getByText("In This week")).toBeVisible();
-
-  const lastSaved = savedPayloads.at(-1) as {
-    items: { id?: string; stableId?: string; text: string }[];
-  };
-  const carried = lastSaved.items.find((entry) => entry.text === "Finish gateway migration");
-  expect(carried?.stableId).toBe(PRIOR_ITEM.stableId);
-  expect(carried?.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);
+  expect(screen.queryByRole("dialog")).toBeNull();
   expect(screen.queryByTestId("overview-undo-btn")).toBeNull();
+  expect(savedPayloads).toHaveLength(1);
+  const saved = savedPayloads[0] as {
+    items: { id?: string; stableId?: string; text: string; carriedOver?: boolean }[];
+  };
+  const carried = saved.items.find((entry) => entry.text === "Finish gateway migration");
+  expect(carried?.stableId).toBe(PRIOR_ITEM.stableId);
+  expect(carried?.carriedOver).toBe(true);
+  expect(carried?.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);
+  expect(within(carryStep).getByTestId("guided-carried-summary")).toHaveTextContent("In This week");
+  expect(within(carryStep).getAllByText("Finish gateway migration")).toHaveLength(1);
+  expect(within(carryStep).queryByRole("button", { name: "Apply" })).toBeNull();
+  expect(savedPayloads).toHaveLength(1);
 
   await user.click(screen.getByRole("button", { name: /2\. Write & plan/ }));
   expect(await screen.findByText("Finish gateway migration")).toBeVisible();
+});
+
+it("requires a reason for Pause and writes the canonical paused tuple", async () => {
+  const user = userEvent.setup();
+  const savedPayloads: unknown[] = [];
+  render(
+    <Wrapper
+      predecessorItems={[PRIOR_ITEM, SECOND_PRIOR_ITEM]}
+      saveDraft={realisticSaveDraft(savedPayloads)}
+    >
+      <LeadForm reportId={REPORT_ID} mode="overview" />
+    </Wrapper>,
+  );
+
+  const carryStep = await screen.findByTestId("guided-carry-step");
+  const pausedRow = carryRow(carryStep, "Finish gateway migration");
+  const rowGroup = within(pausedRow).getByRole("group", {
+    name: "Destination: Finish gateway migration",
+  });
+  await user.click(within(rowGroup).getByRole("button", { name: "Pause" }));
+  await user.click(within(carryStep).getByRole("button", { name: "Apply" }));
+  expect(savedPayloads).toHaveLength(0);
+
+  await user.type(
+    within(carryStep).getByRole("textbox", {
+      name: "Pause reason: Finish gateway migration",
+    }),
+    "Waiting on the vendor",
+  );
+  const secondRow = carryRow(carryStep, "Review gateway telemetry");
+  const secondGroup = within(secondRow).getByRole("group", {
+    name: "Destination: Review gateway telemetry",
+  });
+  await user.click(within(secondGroup).getByRole("button", { name: "Next week" }));
+  await user.click(within(carryStep).getByRole("button", { name: "Apply" }));
+
+  await waitFor(() => expect(savedPayloads).toHaveLength(1));
+  const saved = savedPayloads[0] as {
+    items: {
+      stableId?: string;
+      type: string;
+      workflowStatus: string;
+      pausedReason?: string | null;
+      carriedOver?: boolean;
+    }[];
+  };
+  expect(saved.items.find((entry) => entry.stableId === PRIOR_ITEM.stableId)).toMatchObject({
+    type: "current",
+    workflowStatus: "paused",
+    pausedReason: "Waiting on the vendor",
+  });
+  expect(saved.items.find((entry) => entry.stableId === SECOND_PRIOR_ITEM.stableId)).toMatchObject({
+    type: "next",
+    workflowStatus: "planned",
+    carriedOver: false,
+  });
+});
+
+it("keeps pending choices and does not write when switching steps", async () => {
+  const user = userEvent.setup();
+  const savedPayloads: unknown[] = [];
+  render(
+    <Wrapper predecessorItem={PRIOR_ITEM} saveDraft={realisticSaveDraft(savedPayloads)}>
+      <LeadForm reportId={REPORT_ID} mode="overview" />
+    </Wrapper>,
+  );
+
+  const carryStep = await screen.findByTestId("guided-carry-step");
+  const row = carryRow(carryStep, "Finish gateway migration");
+  const group = within(row).getByRole("group", {
+    name: "Destination: Finish gateway migration",
+  });
+  await user.click(within(group).getByRole("button", { name: "Next week" }));
+  await user.click(screen.getByRole("button", { name: /2\. Write & plan/ }));
+  expect(savedPayloads).toHaveLength(0);
+  await user.click(screen.getByRole("button", { name: /1\. Review last week/ }));
+
+  const backStep = await screen.findByTestId("guided-carry-step");
+  const backRow = carryRow(backStep, "Finish gateway migration");
+  expect(within(backRow).getByRole("button", { name: "Next week" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  expect(within(backStep).getByRole("button", { name: "Apply" })).toHaveFocus();
+  expect(savedPayloads).toHaveLength(0);
+});
+
+it("selects This week for all undecided eligible rows at once", async () => {
+  const user = userEvent.setup();
+  render(
+    <Wrapper predecessorItems={[PRIOR_ITEM, SECOND_PRIOR_ITEM]}>
+      <LeadForm reportId={REPORT_ID} mode="overview" />
+    </Wrapper>,
+  );
+  const carryStep = await screen.findByTestId("guided-carry-step");
+  await user.click(within(carryStep).getByRole("button", { name: "This week for all" }));
+  for (const text of ["Finish gateway migration", "Review gateway telemetry"]) {
+    const row = carryRow(carryStep, text);
+    expect(within(row).getByRole("button", { name: "This week" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+  }
+  expect(within(carryStep).getByTestId("guided-carry-tally")).toHaveTextContent(
+    "This week 2 · Next 0 · Pause 0",
+  );
 });
 
 it("splits multi-line clipboard paste into separate items and reverts cleanly under server sorting", async () => {
@@ -174,7 +329,7 @@ it("renders read-only Head preview on Step 3, jumps from readiness links, and op
   await screen.findByRole("navigation", { name: "Weekly report steps" });
   expect(screen.getByText(/1 this week · 1 planned/)).toBeVisible();
   const continueStep3 = screen.getByRole("button", {
-    name: "Continue to Step 3: Preview & submit",
+    name: "Continue to Step 3: Review & submit",
   });
   await user.click(continueStep3);
   const preview = await screen.findByTestId("guided-preview-step");
@@ -194,10 +349,50 @@ it("renders read-only Head preview on Step 3, jumps from readiness links, and op
   });
   expect(await screen.findByText("Closed Q3 funnel report")).toBeVisible();
 
-  await user.click(screen.getByRole("button", { name: /3\. Preview & submit/ }));
+  await user.click(screen.getByRole("button", { name: /3\. Review & submit/ }));
   const confirmButton = await screen.findByRole("button", { name: "Confirm and submit" });
   await user.click(confirmButton);
   expect(await screen.findByRole("alertdialog", { name: "Confirm submission" })).toBeVisible();
+});
+
+it("shows the Clarify control for an unconfirmed carried item and opens its editor on Step 2", async () => {
+  const user = userEvent.setup();
+  render(
+    <Wrapper currentCarriedOver>
+      <LeadForm reportId={REPORT_ID} mode="overview" />
+    </Wrapper>,
+  );
+  await screen.findByRole("navigation", { name: "Weekly report steps" });
+  await user.click(screen.getByRole("button", { name: /3\. Review & submit/ }));
+  const preview = await screen.findByTestId("guided-preview-step");
+  await user.click(within(preview).getByRole("button", { name: "Clarify: Current work" }));
+  const record = await screen.findByRole("dialog", { name: "Item" });
+  const field = within(record).getByRole("textbox", { name: "Item text" });
+  expect(field).toHaveValue("Current work");
+  expect(field).toHaveFocus();
+});
+
+it("opens Step 3 from the preview address", async () => {
+  previewParams.set("step", "preview");
+  render(
+    <Wrapper>
+      <LeadForm reportId={REPORT_ID} mode="overview" />
+    </Wrapper>,
+  );
+  expect(await screen.findByTestId("guided-preview-step")).toBeVisible();
+});
+
+it("shows risk text in the read-only Step 3 preview, not only a count", async () => {
+  const user = userEvent.setup();
+  render(
+    <Wrapper coveringRisk>
+      <LeadForm reportId={REPORT_ID} mode="overview" />
+    </Wrapper>,
+  );
+  await screen.findByRole("navigation", { name: "Weekly report steps" });
+  await user.click(screen.getByRole("button", { name: /3\. Review & submit/ }));
+  const preview = await screen.findByTestId("guided-preview-step");
+  expect(within(preview).getByText("Access unavailable")).toBeVisible();
 });
 
 it("routes inline item text edits through the persistent toolbar Undo control", async () => {
@@ -209,7 +404,7 @@ it("routes inline item text edits through the persistent toolbar Undo control", 
   );
 
   const editButton = await screen.findByRole("button", {
-    name: "Edit text: Current work, This week",
+    name: "Current work: Edit text, This week",
   });
   await user.click(editButton);
   const editor = screen.getByRole("textbox", { name: "Edit item text" });
@@ -221,7 +416,7 @@ it("routes inline item text edits through the persistent toolbar Undo control", 
   await waitFor(() => expect(screen.getByText("Current work")).toBeVisible());
 });
 
-it("exposes Next week plan entry on narrow Step 2 viewports and saves a new plan item", async () => {
+it("stacks This and Next week without week tabs on narrow editable Step 2", async () => {
   vi.stubGlobal(
     "ResizeObserver",
     class {
@@ -236,20 +431,26 @@ it("exposes Next week plan entry on narrow Step 2 viewports and saves a new plan
     },
   );
   const user = userEvent.setup();
-  render(
+  const { container } = render(
     <Wrapper saveDraft={realisticSaveDraft([])}>
       <LeadForm reportId={REPORT_ID} mode="overview" />
     </Wrapper>,
   );
 
-  const nextTab = await screen.findByRole("tab", { name: /^Next week \(1\)/ });
-  expect(nextTab).toBeVisible();
-  await user.click(nextTab);
-  expect(nextTab).toHaveAttribute("aria-selected", "true");
-  expect(screen.getByText("Next work")).toBeVisible();
-
-  const planInput = screen.getByRole("textbox", { name: "Plan something — Payments, Next week" });
-  await user.type(planInput, "Ship idempotency audit{Enter}");
+  await screen.findByRole("textbox", {
+    name: "Add what happened — Payments, This week",
+  });
+  expect(screen.queryByRole("tablist")).toBeNull();
+  expect(screen.queryByRole("tab")).toBeNull();
+  expect(container.querySelector(".overview-table")).not.toHaveAttribute("data-week");
+  const nextInput = screen.getByRole("textbox", {
+    name: "Plan something — Payments, Next week",
+  });
+  expect(
+    screen.getByRole("textbox", { name: "Add what happened — Payments, This week" }),
+  ).toBeVisible();
+  expect(nextInput).toBeVisible();
+  await user.type(nextInput, "Ship idempotency audit{Enter}");
   expect(await screen.findByText("Ship idempotency audit")).toBeVisible();
 });
 

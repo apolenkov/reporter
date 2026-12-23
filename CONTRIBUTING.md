@@ -65,7 +65,8 @@ what the change reaches. Once per wave, before the merge, run `pnpm check:full`
 on the assembled batch: Prisma client generation (`db:generate`), `format:check`,
 `lint`, `layers`, `copies`, `typecheck`, `spec:check`, `audit:dependencies`,
 `scan:secrets`, `test` and `build`. The same full run then covers the
-integration tests, the browser scenarios and the release images with disposable
+integration tests with the coverage thresholds of the API and the web app
+(`pnpm test:coverage`), the browser scenarios and the release images with disposable
 containers: [the commands](docs/operations.md#full-run-before-a-merge)
 ([ADR 0032](docs/adr/0032-each-check-runs-in-one-place.md)). The lint floor is
 zero warnings.

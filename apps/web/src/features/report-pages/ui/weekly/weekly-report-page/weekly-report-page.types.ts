@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import type { ReportPublication } from "../../report-summary/report-publication";
 import type { WeeklyReportPageState } from "../use-weekly-report-page";
 
 export type ReadyWeeklyReportPage = Extract<WeeklyReportPageState, { kind: "ready" }>;
@@ -17,5 +18,7 @@ export interface WeeklyReportPageProps {
   readonly contextControls?: ReactNode;
   readonly contextControlsLeading?: ReactNode;
   readonly headerContextLabel?: ReactNode;
+  readonly liveLabel?: string | undefined;
+  readonly publication?: ReportPublication | undefined;
   readonly loadingAudience?: "head" | "viewer" | undefined;
 }

@@ -56,40 +56,27 @@ export interface ReportContentProps {
 
 type ReportTopSurfacesProps = Pick<
   ReportContentProps,
-  | "reviewModel"
-  | "reportId"
-  | "scope"
-  | "portfolio"
-  | "leadOverviewRows"
-  | "accordion"
-  | "onNavigateOverview"
+  "scope" | "portfolio" | "leadOverviewRows" | "accordion" | "reviewEnabled" | "onNavigateOverview"
 >;
 
 function ReportTopSurfaces({
-  reviewModel,
-  reportId,
   scope,
   portfolio,
   leadOverviewRows,
   accordion,
+  reviewEnabled,
   onNavigateOverview,
 }: ReportTopSurfacesProps) {
   return (
-    <>
-      {/* Viewer acknowledge band; head/admin use the header Publish cluster. */}
-      {!reviewModel.isHeadOrAdmin && (
-        <AcknowledgeSurface reviewModel={reviewModel} reportId={reportId} placement="body" />
-      )}
-
-      {/* Overview always reads FULL truth — never the submitted-only filter. */}
-      <ReportOverviewBand
-        scope={scope}
-        portfolio={portfolio}
-        leadOverviewRows={leadOverviewRows}
-        mountedProductIds={new Set(accordion.products.map(({ id }) => id))}
-        onNavigate={onNavigateOverview}
-      />
-    </>
+    /* Overview always reads FULL truth — never the submitted-only filter. */
+    <ReportOverviewBand
+      scope={scope}
+      portfolio={portfolio}
+      leadOverviewRows={leadOverviewRows}
+      mountedProductIds={new Set(accordion.products.map(({ id }) => id))}
+      showSectionFilter={reviewEnabled}
+      onNavigate={onNavigateOverview}
+    />
   );
 }
 
@@ -116,7 +103,10 @@ function SectionsToolbar({
         {t("content.sectionsTitle")}
       </h2>
       {reviewEnabled ? (
-        <div className="flex max-w-full flex-nowrap items-center gap-2 overflow-x-auto">
+        <div
+          data-print-hide="true"
+          className="flex max-w-full flex-nowrap items-center gap-2 overflow-x-auto"
+        >
           {canReviewAny ? (
             <ReviewModeToggle value={reviewMode} onChange={onReviewModeChange} />
           ) : null}
@@ -133,6 +123,7 @@ type SectionsSurfaceKeys =
   | "reviewModel"
   | "submittedOnly"
   | "accordion"
+  | "portfolio"
   | "scope"
   | "focusedProductId"
   | "scrollTargetProductId"
@@ -146,6 +137,7 @@ function ReportSectionsSurface({
   reviewModel,
   submittedOnly,
   accordion,
+  portfolio,
   scope,
   focusedProductId,
   scrollTargetProductId,
@@ -175,10 +167,6 @@ function ReportSectionsSurface({
         />
       ) : null}
 
-      {scope === "product" ? (
-        <ActivityStatusStrip sections={activitySections} Row={ReviewedRow} review={review} />
-      ) : null}
-
       {/* Anti-empty-state when submitted-only is hiding draft content.
           The live region stays mounted across filter switches while review is enabled,
           so AT announces draft arrivals upon filter toggle. */}
@@ -192,6 +180,7 @@ function ReportSectionsSurface({
       <ReportAccordionBody
         scope={scope}
         products={accordion.products}
+        portfolio={portfolio}
         leadGroups={accordion.leadGroups}
         focusedProductId={focusedProductId}
         scrollTargetProductId={scrollTargetProductId}
@@ -202,6 +191,10 @@ function ReportSectionsSurface({
         reviewModel={reviewModel}
         activitySections={activitySections}
       />
+
+      {scope === "product" ? (
+        <ActivityStatusStrip sections={activitySections} Row={ReviewedRow} review={review} />
+      ) : null}
     </>
   );
 }
@@ -229,6 +222,7 @@ export function ReportContent(props: ReportContentProps): JSX.Element {
           </p>
         ) : null}
         <ReportContentBody {...props} />
+        <AcknowledgeSurface reviewModel={props.reviewModel} reportId={props.reportId} />
       </section>
     </RecordCommentDraftProvider>
   );

@@ -1,9 +1,11 @@
 "use client";
 
 import type { ProjectActivity } from "@weeklyreport/shared";
+import { EmptyState } from "@weeklyreport/ui/components/ui/data/states";
 import type { JSX } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
+import { RowActions } from "../../../../shared/ui/row-actions/row-actions";
 import type { AdminUserView } from "../../model/admin-types/admin-types";
 import { ActiveActivityRow } from "../active-activity-row";
 
@@ -16,7 +18,7 @@ interface ActivitiesTableProps {
   readonly expandedId: string | null;
   readonly onToggleExpand: (id: string) => void;
   readonly onEdit: (activity: ProjectActivity) => void;
-  readonly onArchive: (activity: ProjectActivity) => void;
+  readonly onArchive: (activity: ProjectActivity, trigger?: HTMLButtonElement) => void;
   readonly onRestore: (activity: ProjectActivity) => void;
   readonly isArchiving: boolean;
 }
@@ -39,9 +41,7 @@ export function ActivitiesTable({
     <>
       <div className="space-y-3" data-testid="activities-table">
         {activeActivities.length === 0 ? (
-          <p className="text-sm text-[var(--color-muted-foreground)]">
-            {isFiltering ? t("activities.emptySearch") : t("activities.empty")}
-          </p>
+          <EmptyState title={isFiltering ? t("activities.emptySearch") : t("activities.empty")} />
         ) : (
           activeActivities.map((activity) => (
             <ActiveActivityRow
@@ -78,6 +78,7 @@ function ArchivedActivityList({
   readonly isArchiving: boolean;
 }) {
   const t = useTranslations("adminCore");
+  const common = useTranslations("common");
   if (archivedActivities.length === 0) return null;
   return (
     <div className="space-y-2">
@@ -87,20 +88,22 @@ function ArchivedActivityList({
       {archivedActivities.map((activity) => (
         <div
           key={activity.id}
-          className="flex items-center justify-between rounded-[var(--radius)] border border-dashed border-[var(--color-border)] bg-[var(--color-background)] px-4 py-3"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius)] border border-dashed border-[var(--color-border)] bg-[var(--color-background)] px-4 py-3"
         >
           <span className="min-w-0 break-words text-sm text-[var(--color-muted-foreground)]">
             {activity.name}
           </span>
-          <button
-            type="button"
-            onClick={() => onRestore(activity)}
-            disabled={isArchiving}
-            className="btn-press inline-flex min-h-[34px] max-md:min-h-[var(--touch-target-min)] items-center rounded-[var(--radius-pill)] border border-[var(--card-surface-border)] bg-[var(--color-card)] px-3 text-compact font-semibold text-[var(--color-brand-accent)] transition-colors hover:border-[var(--color-border-accent-hover)] hover:bg-[var(--color-success)] disabled:cursor-not-allowed disabled:opacity-50"
-            aria-label={t("activities.restoreAria", { name: activity.name })}
-          >
-            {t("activities.restore")}
-          </button>
+          <RowActions
+            name={activity.name}
+            primaryAction={{
+              label: common("actions.restoreFromArchive"),
+              ariaLabel: t("activities.restoreAria", { name: activity.name }),
+              variant: "outline",
+              onClick: () => onRestore(activity),
+              disabled: isArchiving,
+              testId: `restore-activity-${activity.id}`,
+            }}
+          />
         </div>
       ))}
     </div>

@@ -6,13 +6,14 @@ import { useState } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { useTRPC } from "../../../../../../shared/lib/trpc/trpc-context";
+import { makeReportSectionFixture } from "../../../../../../test-utils/report-section-fixtures";
+import { projectStatusOverview } from "../../../../../report-sections";
 import { LeadForm } from "../lead-form-unfinished-save/lead-form";
 import { LeadStatusOverviewContent } from "../lead-section-preview-auth/lead-status-overview-content";
 import { PROJECT_ID, REPORT_ID, Wrapper } from "../tests/lead-status-overview.fixtures";
 import { useLeadFormEditor } from "../use-lead-form-data/use-lead-form-editor";
 import { GuidedCarryStep } from "./guided-carry-step";
-import type { CarryCandidate } from "./guided-weekly-model";
-import { buildBatchCarryWeekItems } from "./guided-weekly-patches";
+import { useGuidedWeeklyFlow } from "./use-guided-weekly-flow";
 
 vi.mock("next/navigation", () => ({
   usePathname: () => `/reporter/report/${REPORT_ID}`,
@@ -47,7 +48,13 @@ function realisticSaveDraft(savedPayloads: unknown[]) {
   };
 }
 
-it("refuses to silently remap missing stages during batch carry and keeps ineligible items unselected with a reason", async () => {
+function carryRow(carryStep: HTMLElement, text: string): HTMLElement {
+  const row = within(carryStep).getByText(text).closest<HTMLElement>("li");
+  if (!row) throw new Error(`Expected carry row for ${text}`);
+  return row;
+}
+
+it("refuses to silently remap missing stages during carry and keeps ineligible items disabled with a reason", async () => {
   const user = userEvent.setup();
   const savedPayloads: unknown[] = [];
   const testingPrior: ReportSectionReadModel["items"][number] = {
@@ -97,15 +104,20 @@ it("refuses to silently remap missing stages during batch carry and keeps inelig
   const carryStep = await screen.findByTestId("guided-carry-step");
   expect(await within(carryStep).findByText("Harden payout webhook retries")).toBeVisible();
   expect(within(carryStep).getByText("Testing is not in your stages this week")).toBeVisible();
-  const testingCheckbox = within(carryStep).getByRole("checkbox", {
-    name: "Select to carry: Run end-to-end payment regression",
+  const ineligibleRow = carryRow(carryStep, "Run end-to-end payment regression");
+  const ineligibleGroup = within(ineligibleRow).getByRole("group", {
+    name: "Destination: Run end-to-end payment regression",
   });
-  expect(testingCheckbox).toBeDisabled();
-  expect(testingCheckbox).not.toBeChecked();
+  for (const name of ["This week", "Next week", "Pause"]) {
+    expect(within(ineligibleGroup).getByRole("button", { name })).toBeDisabled();
+  }
 
-  await user.click(within(carryStep).getByRole("button", { name: "Select all (1)" }));
-  await user.click(within(carryStep).getByRole("button", { name: "Carry to This week (1)" }));
-  await user.click(within(carryStep).getByRole("button", { name: "Confirm carry" }));
+  const eligibleRow = carryRow(carryStep, "Harden payout webhook retries");
+  const eligibleGroup = within(eligibleRow).getByRole("group", {
+    name: "Destination: Harden payout webhook retries",
+  });
+  await user.click(within(eligibleGroup).getByRole("button", { name: "This week" }));
+  await user.click(within(carryStep).getByRole("button", { name: "Apply" }));
 
   await waitFor(() =>
     expect(within(carryStep).getByTestId("guided-carried-summary")).toBeVisible(),
@@ -118,81 +130,159 @@ it("refuses to silently remap missing stages during batch carry and keeps inelig
   expect(within(carryStep).getByText("Run end-to-end payment regression")).toBeVisible();
 });
 
-it("clears batch carry selection only for written candidates when a mixed batch saves partially", async () => {
-  const user = userEvent.setup();
-  const makeCandidate = (stableId: string, text: string, stage: string): CarryCandidate => ({
-    id: `last:${stableId}`,
-    stableId,
-    source: "last-week",
-    unitKey: `product:${PROJECT_ID}`,
-    unitKind: "product",
-    unitId: PROJECT_ID,
-    unitName: "Payments",
-    periodLabel: "Aug 24–30, 2026",
-    text,
-    stageNames: [stage],
-    workflowStatus: "in_progress",
-    pausedReason: null,
-    batchEligible: true,
-  });
-  const written = makeCandidate("stable-dev", "Keep dev task", "Development");
-  const skipped = makeCandidate("stable-testing", "Blocked testing task", "Testing");
+const MIXED_DEV_STAGE = {
+  stageId: "a0000000-0000-4000-8000-000000000003",
+  stageName: "Development",
+  sortOrder: 0,
+  status: "green" as const,
+};
+const MIXED_TEST_STAGE = {
+  stageId: "a0000000-0000-4000-8000-000000000004",
+  stageName: "Testing",
+  sortOrder: 1,
+  status: "green" as const,
+};
+const MIXED_PROJECT = {
+  projectId: PROJECT_ID,
+  projectName: "Payments",
+  trafficLight: "green" as const,
+};
+const MIXED_PREDECESSOR_ID = "a0000000-0000-4000-8000-000000000008";
+const MIXED_MODEL_SECTION = makeReportSectionFixture({
+  reportId: REPORT_ID,
+  projects: [{ ...MIXED_PROJECT, ownedStages: [MIXED_DEV_STAGE, MIXED_TEST_STAGE] }],
+});
+const MIXED_EDITOR_SECTION = makeReportSectionFixture({
+  reportId: REPORT_ID,
+  projects: [{ ...MIXED_PROJECT, ownedStages: [MIXED_DEV_STAGE] }],
+});
+const MIXED_PREVIOUS = {
+  ...makeReportSectionFixture({
+    reportId: MIXED_PREDECESSOR_ID,
+    projects: [{ ...MIXED_PROJECT, ownedStages: [MIXED_DEV_STAGE, MIXED_TEST_STAGE] }],
+    items: [
+      {
+        id: "a0000000-0000-4000-8000-000000000171",
+        stableId: "stable-dev",
+        projectId: PROJECT_ID,
+        activityId: null,
+        type: "current",
+        text: "Keep dev task",
+        tag: "delivery",
+        workflowStatus: "in_progress",
+        carriedOver: false,
+        stageNames: ["Development"],
+      },
+      {
+        id: "a0000000-0000-4000-8000-000000000172",
+        stableId: "stable-testing",
+        projectId: PROJECT_ID,
+        activityId: null,
+        type: "current",
+        text: "Blocked testing task",
+        tag: "delivery",
+        workflowStatus: "in_progress",
+        carriedOver: false,
+        stageNames: ["Testing"],
+      },
+    ],
+  }),
+  status: "submitted" as const,
+};
+const MIXED_MODEL = projectStatusOverview(
+  {
+    current: {
+      reportId: REPORT_ID,
+      periodStart: new Date("2026-08-31T00:00:00.000Z"),
+      periodEnd: new Date("2026-09-06T00:00:00.000Z"),
+      section: MIXED_MODEL_SECTION,
+    },
+    predecessor: {
+      availability: "available",
+      source: "submitted",
+      reportId: MIXED_PREDECESSOR_ID,
+      periodStart: new Date("2026-08-24T00:00:00.000Z"),
+      periodEnd: new Date("2026-08-30T00:00:00.000Z"),
+      section: MIXED_PREVIOUS,
+    },
+  },
+  { currentItemsEditable: true },
+);
+const MIXED_EDITOR = {
+  draft: { section: MIXED_EDITOR_SECTION },
+  view: {
+    viewModel: {
+      currentUser: { name: "Test Lead" },
+      products: [{ id: PROJECT_ID, name: "Payments" }],
+      activityOptions: [],
+      ownCurrentWeekItems: [],
+      ownNextWeekItems: [],
+    },
+  },
+} as unknown as NonNullable<Parameters<typeof useGuidedWeeklyFlow>[0]["editor"]>;
+const commitMixedBatch = vi.fn((_change: unknown) => Promise.resolve(true));
 
-  render(
+function MixedBatchCarryScreen() {
+  const flow = useGuidedWeeklyFlow({
+    reportId: REPORT_ID,
+    editor: MIXED_EDITOR,
+    model: MIXED_MODEL,
+    openWorkItems: [],
+    pendingInput: false,
+    writeFormOpen: false,
+    writeWithUndo: () => Promise.resolve(true),
+    commitBatch: commitMixedBatch,
+  });
+  return (
     <GuidedCarryStep
-      candidates={[written, skipped]}
-      carriedItems={[]}
-      busy={false}
+      candidates={flow.candidates}
+      carriedItems={flow.carriedItems}
+      choices={flow.choices}
+      pauseReasons={flow.pauseReasons}
+      pauseReasonsChecked={flow.pauseReasonsChecked}
+      failureMessage={flow.applyFailureMessage}
+      tally={flow.tally}
+      pendingCount={flow.pendingCount}
+      busy={flow.carryBusy}
       actionsDisabled={false}
-      onBatchCarry={() => Promise.resolve([written.stableId])}
+      onChoose={flow.choose}
+      onPauseReason={flow.setPauseReason}
+      onChooseAllThisWeek={flow.chooseAllThisWeek}
+      onApply={flow.applyDestinations}
       onVerdict={() => Promise.resolve(null)}
-      onKeptNext={() => undefined}
+      onKeptNext={flow.markKeptNext}
       onOpenWork={() => undefined}
       onContinue={() => undefined}
-    />,
+    />
   );
+}
 
-  await user.click(screen.getByRole("button", { name: "Select all (2)" }));
-  await user.click(screen.getByRole("button", { name: "Carry to This week (2)" }));
-  await user.click(screen.getByRole("button", { name: "Confirm carry" }));
-
-  await waitFor(() =>
-    expect(
-      screen.getByRole("checkbox", { name: "Select to carry: Keep dev task" }),
-    ).not.toBeChecked(),
-  );
+it("clears batch carry choice only for written candidates when a mixed batch saves partially", async () => {
+  const user = userEvent.setup();
+  commitMixedBatch.mockClear();
+  render(<MixedBatchCarryScreen />);
+  const carryStep = await screen.findByTestId("guided-carry-step");
+  expect(await within(carryStep).findByText("Keep dev task")).toBeVisible();
+  for (const text of ["Keep dev task", "Blocked testing task"]) {
+    const group = within(carryRow(carryStep, text)).getByRole("group", {
+      name: `Destination: ${text}`,
+    });
+    await user.click(within(group).getByRole("button", { name: "This week" }));
+  }
+  await user.click(within(carryStep).getByRole("button", { name: "Apply" }));
+  const failures = await within(carryStep).findByTestId("guided-carry-failures");
+  expect(failures).toHaveTextContent("Blocked testing task");
+  expect(failures).toHaveTextContent("no matching stage or product");
   expect(
-    screen.getByRole("checkbox", { name: "Select to carry: Blocked testing task" }),
-  ).toBeChecked();
-
-  const mockEditor = {
-    draft: {
-      section: {
-        projects: [
-          {
-            projectId: PROJECT_ID,
-            projectName: "Payments",
-            ownedStages: [{ stageName: "Development" }],
-          },
-        ],
-        items: [],
-      },
-    },
-    view: {
-      viewModel: {
-        currentUser: { name: "Test Lead" },
-        products: [{ id: PROJECT_ID, name: "Payments" }],
-        activityOptions: [],
-        ownCurrentWeekItems: [],
-        ownNextWeekItems: [],
-      },
-    },
-  } as unknown as Parameters<typeof buildBatchCarryWeekItems>[0];
-  const patch = buildBatchCarryWeekItems(mockEditor, [written, skipped], "current");
-  expect(patch.addedCount).toBe(1);
-  expect(patch.blockedCount).toBe(1);
-  expect(patch.carriedStableIds).toEqual([written.stableId]);
-  expect(patch.nextItems.map((entry) => entry.stageNames)).toEqual([["Development"]]);
+    within(carryRow(carryStep, "Keep dev task")).getByRole("button", { name: "This week" }),
+  ).toHaveAttribute("aria-pressed", "false");
+  expect(
+    within(carryRow(carryStep, "Blocked testing task")).getByRole("button", { name: "This week" }),
+  ).toHaveAttribute("aria-pressed", "true");
+  expect(commitMixedBatch).toHaveBeenCalledOnce();
+  const payload = JSON.stringify(commitMixedBatch.mock.calls[0]?.[0]);
+  expect(payload).toContain("Keep dev task");
+  expect(payload).not.toContain("Blocked testing task");
 });
 
 it("refuses paste Undo when any pasted row has an unsent discussion reply", async () => {
@@ -239,9 +329,7 @@ it("refuses paste Undo when any pasted row has an unsent discussion reply", asyn
   expect(await screen.findByText("Alpha billing task")).toBeVisible();
   expect(screen.getByText("Beta retry policy")).toBeVisible();
 
-  await user.click(
-    screen.getByRole("button", { name: "Discussion: Alpha billing task, 1 comments" }),
-  );
+  await user.click(screen.getByRole("button", { name: "1 comment: Alpha billing task" }));
   const replyBox = await screen.findByLabelText(/Reply to/);
   await user.type(replyBox, "Will share details shortly");
   await user.click(screen.getByRole("button", { name: "Close comments" }));
@@ -249,27 +337,25 @@ it("refuses paste Undo when any pasted row has an unsent discussion reply", asyn
   await user.click(screen.getByTestId("overview-undo-btn"));
 
   expect(
-    screen.getByRole("button", { name: "Edit text: Alpha billing task, This week" }),
+    screen.getByRole("button", { name: "Alpha billing task: Edit text, This week" }),
   ).toBeVisible();
   expect(
-    screen.getByRole("button", { name: "Edit text: Beta retry policy, This week" }),
+    screen.getByRole("button", { name: "Beta retry policy: Edit text, This week" }),
   ).toBeVisible();
   expect(screen.getByTestId("overview-undo-btn")).toBeVisible();
 
-  await user.click(
-    screen.getByRole("button", { name: "Discussion: Alpha billing task, 1 comments" }),
-  );
+  await user.click(screen.getByRole("button", { name: "1 comment: Alpha billing task" }));
   await user.clear(await screen.findByLabelText(/Reply to/));
   await user.click(screen.getByRole("button", { name: "Close comments" }));
 
   await user.click(screen.getByTestId("overview-undo-btn"));
   await waitFor(() =>
     expect(
-      screen.queryByRole("button", { name: "Edit text: Alpha billing task, This week" }),
+      screen.queryByRole("button", { name: "Alpha billing task: Edit text, This week" }),
     ).toBeNull(),
   );
   expect(
-    screen.queryByRole("button", { name: "Edit text: Beta retry policy, This week" }),
+    screen.queryByRole("button", { name: "Beta retry policy: Edit text, This week" }),
   ).toBeNull();
 });
 
@@ -304,7 +390,7 @@ it("keeps carried older open-work items visible in Step 1 carried summary after 
   );
 
   await screen.findByRole("navigation", { name: "Weekly report steps" });
-  await user.click(screen.getByRole("button", { name: /1\. Carry from last week/ }));
+  await user.click(screen.getByRole("button", { name: /1\. Review last week/ }));
 
   const carryStep = await screen.findByTestId("guided-carry-step");
   const summary = await within(carryStep).findByTestId(
@@ -409,7 +495,7 @@ function CarrySwitchHarness({ secondReportId }: { readonly secondReportId: strin
   );
 }
 
-it("resets carry step selection and confirmation when switching reports on the same mounted shell", async () => {
+it("resets pending carry choices when switching reports on the same mounted shell", async () => {
   const user = userEvent.setup();
   const secondReportId = "a0000000-0000-4000-8000-000000000501";
   const sharedPriorItem: ReportSectionReadModel["items"][number] = {
@@ -432,21 +518,28 @@ it("resets carry step selection and confirmation when switching reports on the s
   );
 
   const carryStep = await screen.findByTestId("guided-carry-step");
-  const checkbox = within(carryStep).getByRole("checkbox", {
-    name: "Select to carry: Finish gateway migration",
+  const row = carryRow(carryStep, "Finish gateway migration");
+  const group = within(row).getByRole("group", {
+    name: "Destination: Finish gateway migration",
   });
-  await user.click(checkbox);
-  expect(checkbox).toBeChecked();
-  await user.click(within(carryStep).getByRole("button", { name: "Carry to This week (1)" }));
-  expect(within(carryStep).getByRole("button", { name: "Confirm carry" })).toBeVisible();
+  await user.click(within(group).getByRole("button", { name: "Next week" }));
+  expect(within(group).getByRole("button", { name: "Next week" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
 
   await user.click(screen.getByRole("button", { name: "Switch report" }));
 
   const nextCarryStep = await screen.findByTestId("guided-carry-step");
-  expect(
-    within(nextCarryStep).getByRole("checkbox", {
-      name: "Select to carry: Finish gateway migration",
-    }),
-  ).not.toBeChecked();
-  expect(within(nextCarryStep).queryByRole("button", { name: "Confirm carry" })).toBeNull();
+  const nextRow = carryRow(nextCarryStep, "Finish gateway migration");
+  const nextGroup = within(nextRow).getByRole("group", {
+    name: "Destination: Finish gateway migration",
+  });
+  expect(within(nextGroup).getByRole("button", { name: "Next week" })).toHaveAttribute(
+    "aria-pressed",
+    "false",
+  );
+  expect(within(nextCarryStep).getByTestId("guided-carry-tally")).toHaveTextContent(
+    "This week 0 · Next 0 · Pause 0",
+  );
 });

@@ -6,12 +6,23 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { AdminActionLogEvent } from "@weeklyreport/shared";
 import type { ReactNode } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { TRPCProxyContext } from "../../../shared/lib/trpc/trpc-context";
 import { createMockTRPC } from "../../../test-utils/mock-trpc";
 import type { AdminUserView } from "../model/admin-types/admin-types";
 import { ActionLogTab } from "./action-log-tab";
+
+const nav = vi.hoisted(() => ({
+  currentSearch: "",
+  replace: vi.fn<(url: string, options?: { scroll?: boolean }) => void>(),
+}));
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ replace: nav.replace }),
+  usePathname: () => "/admin",
+  useSearchParams: () => new URLSearchParams(nav.currentSearch),
+}));
 
 interface ActionLogPage {
   readonly items: readonly AdminActionLogEvent[];
@@ -21,29 +32,61 @@ interface ActionLogPage {
 interface ActionLogInput {
   readonly limit: number;
   readonly cursor?: string | undefined;
+  readonly query?: string | undefined;
+  readonly procedureCodes?: readonly string[] | undefined;
+  readonly failedOnly?: boolean | undefined;
   readonly direction: "forward";
 }
 
-function event(id: string, userId: string): AdminActionLogEvent {
-  return {
+type UserOption = readonly Pick<AdminUserView, "id" | "name">[];
+
+function event(
+  id: string,
+  userId: string,
+  options: { readonly failed?: boolean; readonly procedure?: string } = {},
+): AdminActionLogEvent {
+  const common = {
     id,
     createdAt: "2026-08-14T10:15:30.000Z",
     userId,
-    role: "admin",
-    procedure: "admin.updateUser",
+    role: "admin" as const,
+    procedure: options.procedure ?? "admin.saveUser",
     targetId: `${id}-target`,
-    status: "success",
-    reason: null,
     ip: "127.0.0.1",
     correlationId: `${id}-request`,
     durationMs: 18,
   };
+  return options.failed
+    ? { ...common, status: "fail", reason: "BAD_REQUEST" }
+    : { ...common, status: "success", reason: null };
 }
 
-function renderTab(
-  query: (input: ActionLogInput) => Promise<ActionLogPage>,
-  users?: readonly Pick<AdminUserView, "id" | "name">[],
-) {
+function filterEvents(
+  rows: readonly AdminActionLogEvent[],
+  input: ActionLogInput,
+  users: UserOption = [],
+): ActionLogPage {
+  const needle = input.query?.trim().toLowerCase();
+  const matchedUserIds =
+    needle === undefined || needle === ""
+      ? []
+      : users.filter((user) => user.name.toLowerCase().includes(needle)).map((user) => user.id);
+  const items = rows.filter((row) => {
+    const matchesFailure = !input.failedOnly || row.status === "fail";
+    const matchesQuery =
+      needle === undefined ||
+      needle === "" ||
+      [row.procedure, row.userId, row.correlationId].some((value) =>
+        value.toLowerCase().includes(needle),
+      ) ||
+      (input.procedureCodes?.includes(row.procedure) ?? false) ||
+      matchedUserIds.includes(row.userId);
+    return matchesFailure && matchesQuery;
+  });
+  return { items, nextCursor: null };
+}
+
+function renderTab(query: (input: ActionLogInput) => Promise<ActionLogPage>, users?: UserOption) {
   const { proxy } = createMockTRPC([{ path: ["admin", "actionLog", "list"], query }]);
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: 0 } },
@@ -57,41 +100,155 @@ function renderTab(
     );
   }
 
-  return render(<ActionLogTab users={users} />, { wrapper: Wrapper });
+  const result = render(<ActionLogTab users={users} />, { wrapper: Wrapper });
+  return {
+    ...result,
+    rerenderTab: () => result.rerender(<ActionLogTab users={users} />),
+  };
 }
 
+beforeEach(() => {
+  nav.currentSearch = "";
+  nav.replace.mockImplementation((url: string) => {
+    const index = url.indexOf("?");
+    nav.currentSearch = index === -1 ? "" : url.slice(index + 1);
+  });
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
 describe("ActionLogTab pagination", () => {
-  it("uses already-loaded actor names and keeps unknown actors identifiable", async () => {
-    renderTab(
-      () =>
-        Promise.resolve({
-          items: [event("first", "known-id"), event("second", "unknown-id")],
-          nextCursor: null,
-        }),
-      [{ id: "known-id", name: "Alice Ivanova" }],
+  it("uses already-loaded actor names and finds a record by the person's name", async () => {
+    const users = [{ id: "known-id", name: "Alice Ivanova" }] as const;
+    const rows = [event("first", "known-id"), event("second", "unknown-id")];
+    const list = vi.fn((input: ActionLogInput) =>
+      Promise.resolve(filterEvents(rows, input, users)),
     );
+    renderTab(list, users);
     const user = userEvent.setup();
 
     expect(await screen.findByText("2 loaded")).toBeInTheDocument();
     expect(screen.getByText("Alice Ivanova")).toBeInTheDocument();
     expect(screen.getByText("unknown-id")).toBeInTheDocument();
-    const scrollRegion = screen.getByRole("region", {
-      name: "Action log table",
-    });
-    expect(scrollRegion).toHaveAccessibleDescription(
-      "Scroll horizontally to see status and details.",
-    );
+    const tableRegion = screen.getByRole("region", { name: "Action log table" });
+    expect(tableRegion).not.toHaveAccessibleDescription();
+    expect(tableRegion.querySelector("table")).toHaveClass("w-full");
 
-    await user.type(screen.getByRole("searchbox", { name: "Search loaded actions" }), "alice");
-    expect(screen.getByText("1 matches · 2 loaded")).toBeInTheDocument();
+    await user.type(screen.getByRole("searchbox", { name: "Search action log" }), "alice");
+    expect(await screen.findByText("1 loaded")).toBeInTheDocument();
     expect(screen.getByText("Alice Ivanova")).toBeInTheDocument();
     expect(screen.queryByText("unknown-id")).toBeNull();
-    await user.click(screen.getByRole("button", { name: "Show action details" }));
+    expect(list).toHaveBeenLastCalledWith({
+      limit: 20,
+      query: "alice",
+      direction: "forward",
+    });
+    await user.click(screen.getByRole("button", { name: "Details: show" }));
     expect(screen.getByRole("region", { name: "Action details for first" })).toHaveTextContent(
       "known-id",
     );
   });
-  it("distinguishes loaded rows from visible matches and updates the loaded count", async () => {
+
+  it("sends operation codes whose visible labels match the search text", async () => {
+    const rows = [
+      event("saved", "first-user", { procedure: "admin.saveUser" }),
+      event("deleted", "second-user", { procedure: "admin.deleteUser" }),
+    ];
+    const list = vi.fn((input: ActionLogInput) => Promise.resolve(filterEvents(rows, input)));
+    renderTab(list);
+    const user = userEvent.setup();
+
+    expect(await screen.findByText("2 loaded")).toBeInTheDocument();
+    await user.type(screen.getByRole("searchbox", { name: "Search action log" }), "Saved user");
+
+    await waitFor(
+      () =>
+        expect(list).toHaveBeenLastCalledWith({
+          limit: 20,
+          query: "Saved user",
+          procedureCodes: ["admin.saveUser"],
+          direction: "forward",
+        }),
+      { timeout: 1500 },
+    );
+    expect(await screen.findByText("1 loaded")).toBeInTheDocument();
+    expect(screen.getByText("first-user")).toBeInTheDocument();
+    expect(screen.queryByText("second-user")).toBeNull();
+  });
+
+  it("waits 300 ms after the last keystroke before querying", async () => {
+    const rows = [event("first", "first-user")];
+    const list = vi.fn((input: ActionLogInput) => Promise.resolve(filterEvents(rows, input)));
+    renderTab(list);
+    const user = userEvent.setup();
+
+    expect(await screen.findByText("1 loaded")).toBeInTheDocument();
+    const search = screen.getByRole("searchbox", { name: "Search action log" });
+    await user.type(search, "alice");
+    expect(list).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(list).toHaveBeenCalledTimes(2), { timeout: 1500 });
+    expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ query: "alice" }));
+  });
+
+  it("keeps previous rows and open details while the next search loads", async () => {
+    const row = event("first", "first-user");
+    const pending = Promise.withResolvers<ActionLogPage>();
+    const list = vi.fn((input: ActionLogInput): Promise<ActionLogPage> => {
+      if (input.query === undefined) return Promise.resolve({ items: [row], nextCursor: null });
+      return pending.promise;
+    });
+    renderTab(list);
+    const user = userEvent.setup();
+
+    expect(await screen.findByText("first-user")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Details: show" }));
+    expect(screen.getByRole("region", { name: "Action details for first" })).toBeInTheDocument();
+    const search = screen.getByRole("searchbox", { name: "Search action log" });
+    expect(search).toHaveProperty("maxLength", 100);
+
+    await user.type(search, "first");
+    await waitFor(() => expect(list).toHaveBeenCalledTimes(2), { timeout: 1500 });
+    expect(screen.getAllByText("first-user").length).toBeGreaterThan(0);
+    expect(screen.getByRole("region", { name: "Action details for first" })).toBeInTheDocument();
+
+    pending.resolve({ items: [row, event("second", "second-user")], nextCursor: null });
+    expect(await screen.findByText("second-user")).toBeInTheDocument();
+    expect(screen.getAllByText("first-user").length).toBeGreaterThan(0);
+    expect(screen.getByRole("region", { name: "Action details for first" })).toBeInTheDocument();
+  });
+
+  it("resets filters when the address changes without parameters", async () => {
+    const rows = [event("first", "first-user")];
+    const list = vi.fn((input: ActionLogInput) => Promise.resolve(filterEvents(rows, input)));
+    const view = renderTab(list);
+    const user = userEvent.setup();
+
+    expect(await screen.findByText("1 loaded")).toBeInTheDocument();
+    const search = screen.getByRole("searchbox", { name: "Search action log" });
+    await user.type(search, "stale");
+    await waitFor(
+      () => expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ query: "stale" })),
+      { timeout: 1500 },
+    );
+    await user.click(screen.getByRole("switch", { name: "Errors only" }));
+    await waitFor(() =>
+      expect(nav.replace).toHaveBeenLastCalledWith(expect.stringContaining("actionFailed=1"), {
+        scroll: false,
+      }),
+    );
+
+    nav.currentSearch = "";
+    view.rerenderTab();
+
+    await waitFor(() => expect(search).toHaveValue(""));
+    expect(screen.getByRole("switch", { name: "Errors only" })).not.toBeChecked();
+    await waitFor(() => expect(list).toHaveBeenLastCalledWith({ limit: 20, direction: "forward" }));
+  });
+
+  it("resets the cursor when the search changes and keeps the next page available", async () => {
     const firstPage = Array.from({ length: 20 }, (_, index) =>
       event(
         `event-${index + 1}`,
@@ -99,36 +256,47 @@ describe("ActionLogTab pagination", () => {
       ),
     );
     const nextPage = event("event-21", "next-page-user");
-    const list = (input: ActionLogInput): Promise<ActionLogPage> =>
-      Promise.resolve(
-        input.cursor === "cursor-2"
-          ? { items: [nextPage], nextCursor: null }
-          : { items: firstPage, nextCursor: "cursor-2" },
-      );
+    const list = vi.fn((input: ActionLogInput): Promise<ActionLogPage> => {
+      if (input.cursor === "cursor-2") {
+        return Promise.resolve({ items: [nextPage], nextCursor: null });
+      }
+      if (input.query === undefined && input.failedOnly !== true) {
+        return Promise.resolve({ items: firstPage, nextCursor: "cursor-2" });
+      }
+      return Promise.resolve(filterEvents(firstPage, input));
+    });
     renderTab(list);
     const user = userEvent.setup();
 
     expect(await screen.findByText("20 loaded · more available")).toBeInTheDocument();
-    const search = screen.getByRole("searchbox", {
-      name: "Search loaded actions",
-    });
+    const search = screen.getByRole("searchbox", { name: "Search action log" });
 
     await user.type(search, "matching-user");
-    expect(screen.getByText("2 matches · 20 loaded · more available")).toBeInTheDocument();
+    await waitFor(
+      () =>
+        expect(list).toHaveBeenLastCalledWith({
+          limit: 20,
+          query: "matching-user",
+          direction: "forward",
+        }),
+      { timeout: 1500 },
+    );
+    expect(await screen.findByText("2 loaded")).toBeInTheDocument();
+    expect(screen.getByText("matching-user-1")).toBeInTheDocument();
 
     await user.clear(search);
     await user.type(search, "no-such-action");
-    expect(screen.getByText("0 matches · 20 loaded · more available")).toBeInTheDocument();
-    expect(screen.getByText("No loaded actions match the search.")).toBeInTheDocument();
+    expect(await screen.findByText("Nothing found", {}, { timeout: 1500 })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Reset filters" })).toBeInTheDocument();
 
-    await user.clear(search);
-    expect(screen.getByText("20 loaded · more available")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Reset filters" }));
+    expect(await screen.findByText("20 loaded · more available")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Load more" }));
     expect(await screen.findByText("21 loaded")).toBeInTheDocument();
     expect(screen.getByText("next-page-user")).toBeInTheDocument();
   });
 
-  it("requests the real cursor with limit 20, appends the page, then searches all loaded rows", async () => {
+  it("requests the real cursor with limit 20 and appends the page", async () => {
     const first = event("first", "first-user");
     const second = event("second", "second-user");
     const list = vi.fn((input: ActionLogInput): Promise<ActionLogPage> =>
@@ -155,14 +323,6 @@ describe("ActionLogTab pagination", () => {
       direction: "forward",
     });
     expect(screen.queryByRole("button", { name: "Load more" })).not.toBeInTheDocument();
-
-    await userEvent.type(
-      screen.getByRole("searchbox", { name: "Search loaded actions" }),
-      "second-user",
-    );
-    const table = screen.getByRole("table");
-    expect(within(table).getByText("second-user")).toBeInTheDocument();
-    expect(within(table).queryByText("first-user")).not.toBeInTheDocument();
   });
 
   it("retains loaded rows after a next-page failure and retries from Load more", async () => {
@@ -199,5 +359,119 @@ describe("ActionLogTab pagination", () => {
       cursor: "cursor-2",
       direction: "forward",
     });
+  });
+});
+
+describe("ActionLogTab filters", () => {
+  it("keeps the search and failure toggle in the page address and queries the server", async () => {
+    const rows = [event("ok", "first-user"), event("failed", "second-user", { failed: true })];
+    const list = vi.fn((input: ActionLogInput) => Promise.resolve(filterEvents(rows, input)));
+    renderTab(list);
+    const user = userEvent.setup();
+
+    expect(await screen.findByText("2 loaded")).toBeInTheDocument();
+    await user.type(screen.getByRole("searchbox", { name: "Search action log" }), "second");
+    await waitFor(
+      () =>
+        expect(nav.replace).toHaveBeenLastCalledWith("/admin?actionQuery=second", {
+          scroll: false,
+        }),
+      { timeout: 1500 },
+    );
+    await waitFor(() =>
+      expect(list).toHaveBeenLastCalledWith({
+        limit: 20,
+        query: "second",
+        direction: "forward",
+      }),
+    );
+
+    await user.click(screen.getByRole("switch", { name: "Errors only" }));
+    expect(nav.replace).toHaveBeenLastCalledWith("/admin?actionQuery=second&actionFailed=1", {
+      scroll: false,
+    });
+    await waitFor(() =>
+      expect(list).toHaveBeenLastCalledWith({
+        limit: 20,
+        query: "second",
+        failedOnly: true,
+        direction: "forward",
+      }),
+    );
+    expect(await screen.findByText("1 loaded")).toBeInTheDocument();
+    expect(screen.getByText("Invalid data")).toBeInTheDocument();
+    expect(screen.queryByText("BAD_REQUEST")).toBeNull();
+  });
+
+  it("opens from a shared filtered address and resets filters from the no-match state", async () => {
+    nav.currentSearch = "actionQuery=missing&actionFailed=1";
+    const list = vi.fn((input: ActionLogInput) => Promise.resolve(filterEvents([], input)));
+    renderTab(list);
+    const user = userEvent.setup();
+
+    expect(await screen.findByText("Nothing found")).toBeInTheDocument();
+    expect(list).toHaveBeenCalledWith({
+      limit: 20,
+      query: "missing",
+      failedOnly: true,
+      direction: "forward",
+    });
+    expect(screen.getByRole("switch", { name: "Errors only" })).toBeChecked();
+
+    await user.click(screen.getByRole("button", { name: "Reset filters" }));
+    expect(nav.replace).toHaveBeenLastCalledWith("/admin", { scroll: false });
+    expect(await screen.findByText("No actions recorded yet.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Reset filters" })).toBeNull();
+  });
+
+  it("shows the empty log without a reset action when no filters are set", async () => {
+    renderTab(() => Promise.resolve({ items: [], nextCursor: null }));
+
+    expect(await screen.findByText("No actions recorded yet.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Reset filters" })).toBeNull();
+  });
+});
+
+describe("ActionLogTab narrow layout", () => {
+  it("renders cards below 40rem and expands details from the whole card", async () => {
+    const matchMedia = vi.fn().mockReturnValue({
+      matches: true,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    });
+    vi.stubGlobal("matchMedia", matchMedia);
+    renderTab(() => Promise.resolve({ items: [event("first", "first-user")], nextCursor: null }));
+    const user = userEvent.setup();
+
+    const list = await screen.findByRole("list", { name: "Action log cards" });
+    expect(matchMedia).toHaveBeenCalledWith("(width < 40rem)");
+    expect(screen.queryByRole("table")).toBeNull();
+    expect(within(list).getByText("first-user")).toBeInTheDocument();
+    expect(within(list).getByText("Saved user")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /Details/ }));
+    expect(screen.getByRole("region", { name: "Action details for first" })).toHaveTextContent(
+      "first-target",
+    );
+  });
+
+  it("renders a shared table with six headers and six cells in every row", async () => {
+    renderTab(() =>
+      Promise.resolve({
+        items: [event("first", "first-user"), event("second", "second-user")],
+        nextCursor: null,
+      }),
+    );
+
+    const tableRegion = await screen.findByRole("region", { name: "Action log table" });
+    expect(tableRegion).toHaveClass("overflow-x-auto");
+    expect(within(tableRegion).getAllByRole("columnheader")).toHaveLength(6);
+    const rows = tableRegion.querySelectorAll("tbody tr");
+    expect(rows).toHaveLength(2);
+    for (const row of rows) {
+      const cells = row.querySelectorAll("td");
+      expect(cells).toHaveLength(6);
+      for (const cell of cells) expect(cell).not.toHaveClass("hidden");
+    }
   });
 });

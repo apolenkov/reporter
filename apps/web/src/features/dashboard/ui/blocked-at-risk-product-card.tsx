@@ -1,9 +1,10 @@
+import { Badge } from "@weeklyreport/ui/components/ui/badge";
 import type { JSX } from "react";
 
 import { useAppLocale } from "../../../i18n/provider";
 import { initialsFromName } from "../../../shared/lib/format/user-initials";
 import { statusLabel } from "../../../shared/lib/status/status-presentation";
-import { UnbackedMarkNote } from "../../../shared/ui/feedback/slide-status-badge";
+import { StatusGlyph, UnbackedMarkNote } from "../../../shared/ui/feedback/slide-status-badge";
 import { Rail } from "../../../shared/ui/report-shell/rail";
 import type { BlockedAtRiskItem, ProductGroup } from "../model/dashboard-escalations";
 import { keyIssues } from "../model/dashboard-escalations";
@@ -41,8 +42,10 @@ const SEVERITY_BADGE = {
 
 // One column grid shared by every issue row so all stage labels share a left
 // edge and all descriptions share another, matching the report accordion.
-// Columns: status rail | gutter (stage + assignee) | description | badge.
-const ROW_GRID = "grid grid-cols-[3px_minmax(0,116px)_minmax(0,1fr)_auto] items-start gap-x-3.5";
+// Narrow screens stack the reason on its own full-width row; from sm the
+// columns are: status rail | gutter (stage + assignee) | description | badge.
+const ROW_GRID =
+  "grid grid-cols-[3px_minmax(0,1fr)_auto] items-start gap-x-3.5 gap-y-1 sm:grid-cols-[3px_minmax(0,116px)_minmax(0,1fr)_auto]";
 
 // A product's worst severity drives its avatar + header dot: blocked if any of
 // its issues is blocked, otherwise at-risk.
@@ -60,8 +63,8 @@ function IssueRow({ item }: { readonly item: BlockedAtRiskItem }) {
   const badge = SEVERITY_BADGE[item.severity];
   return (
     <div className={ROW_GRID} data-blocked-row={item.severity}>
-      <Rail tone={SEVERITY_TONE[item.severity]} />
-      <span className="flex min-w-0 flex-col gap-0.5 pt-px">
+      <Rail tone={SEVERITY_TONE[item.severity]} className="row-span-2 sm:row-span-1" />
+      <span className="col-start-2 row-start-1 flex min-w-0 flex-col gap-0.5 pt-px">
         <span className="truncate text-compact font-semibold text-[var(--color-foreground)]">
           {item.stage}
         </span>
@@ -69,26 +72,34 @@ function IssueRow({ item }: { readonly item: BlockedAtRiskItem }) {
           {item.assignee}
         </span>
       </span>
-      <span className="pt-px text-sm leading-snug text-[var(--color-foreground)]">
+      <span className="col-span-2 col-start-2 row-start-2 pt-px text-sm leading-snug text-[var(--color-foreground)] sm:col-span-1 sm:col-start-3 sm:row-start-1">
         {item.description}
       </span>
-      <span className="flex justify-end pt-px">
-        <span
-          className="whitespace-nowrap rounded-[var(--radius-pill)] px-2.5 py-0.5 text-xs font-semibold"
+      <span className="col-start-3 row-start-1 flex justify-end pt-px sm:col-start-4">
+        <Badge
+          tone="plain"
+          className="gap-1 whitespace-nowrap"
           style={{ background: badge.bg, color: badge.fg }}
         >
+          <StatusGlyph status={item.severity} className="size-3" />
           {statusLabel(item.severity, "screen", locale)}
-        </span>
+        </Badge>
       </span>
     </div>
   );
 }
 
-export function ProductCard({ group }: { readonly group: ProductGroup }): JSX.Element {
+export function ProductCard({
+  group,
+  items = group.items,
+}: {
+  readonly group: ProductGroup;
+  readonly items?: readonly BlockedAtRiskItem[] | undefined;
+}): JSX.Element {
   const locale = useAppLocale();
   const severity = groupSeverity(group);
-  const tone = SEVERITY_TONE[severity];
   const avatar = AVATAR_CONFIG[severity];
+  const mark = group.items.find((item) => item.unbackedMark)?.unbackedMark;
   return (
     <div className="overflow-hidden rounded-[var(--radius)] border border-[var(--color-border-subtle)] bg-[var(--color-surface-inset)]">
       <div className="flex items-center gap-3 px-4 py-3">
@@ -104,30 +115,27 @@ export function ProductCard({ group }: { readonly group: ProductGroup }): JSX.El
             <h3 className="truncate text-base font-semibold tracking-[-0.015em] text-[var(--color-foreground)]">
               {group.product}
             </h3>
-            <span
-              className="inline-flex flex-shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-pill)] px-2.5 py-0.5 text-xs font-semibold"
+            <Badge
+              tone="plain"
+              className="flex-shrink-0 gap-1.5 whitespace-nowrap"
               style={{
                 background: SEVERITY_BADGE[severity].bg,
                 color: SEVERITY_BADGE[severity].fg,
               }}
               data-testid="product-header-status"
             >
-              <span
-                className="h-[7px] w-[7px] rounded-full"
-                style={{ background: tone }}
-                aria-hidden="true"
-              />
+              <StatusGlyph status={severity} className="size-3.5" />
               {statusLabel(severity, "screen", locale)}
-            </span>
+            </Badge>
           </div>
           <span className="truncate text-compact text-[var(--color-muted-foreground)]">
             {assigneeLine(group)}
           </span>
-          <UnbackedMarkNote mark={group.items[0]?.unbackedMark} />
+          <UnbackedMarkNote mark={mark} />
         </div>
       </div>
       <div className="space-y-1 border-t border-[var(--color-border-subtle)] px-4 py-3">
-        {keyIssues(group.items).map(({ item, key }) => (
+        {keyIssues(items).map(({ item, key }) => (
           <IssueRow key={key} item={item} />
         ))}
       </div>

@@ -19,7 +19,7 @@ export function nextMonday(from: Date): string {
   const monday = new Date(
     Date.UTC(from.getUTCFullYear(), from.getUTCMonth(), from.getUTCDate() + offset),
   );
-  // Render as `YYYY-MM-DD` for the <input type="date"> value.
+  // Render as `YYYY-MM-DD` for the date input value.
   return toIsoDateString(monday);
 }
 

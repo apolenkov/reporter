@@ -2,12 +2,11 @@
 
 import { useQuery } from "@tanstack/react-query";
 import type { Role, UserSession } from "@weeklyreport/shared";
-import { Alert, AlertDescription, AlertTitle } from "@weeklyreport/ui/components/ui/alert";
-import { Button } from "@weeklyreport/ui/components/ui/button";
 import { createContext, type JSX, type ReactNode, useContext, useEffect, useMemo } from "react";
 
 import { useTranslations } from "../../../i18n/provider";
 import { useQueryErrorHandler } from "../../hooks/query/use-query-error-handler";
+import { PageState } from "../../ui/feedback/page-state/page-state";
 import { webEnv } from "../runtime/web-env";
 import { useTRPC } from "../trpc/trpc-context";
 import { writeLastRole } from "./last-role";
@@ -96,21 +95,15 @@ function SessionLoadError({
       tabIndex={-1}
       className="flex min-h-svh items-center justify-center p-6"
     >
-      <Alert variant="destructive" className="max-w-md" role="alert">
-        <AlertTitle>{t("errors.sessionTitle")}</AlertTitle>
-        <AlertDescription>
-          {t("errors.sessionDescription")}
-          <Button
-            type="button"
-            variant="outline"
-            className="mt-3"
-            disabled={isRetrying}
-            onClick={onRetry}
-          >
-            {isRetrying ? t("errors.retrying") : t("errors.tryAgain")}
-          </Button>
-        </AlertDescription>
-      </Alert>
+      <PageState
+        title={t("errors.sessionTitle")}
+        description={t("errors.sessionDescription")}
+        retry={{
+          label: isRetrying ? t("errors.retrying") : t("errors.tryAgain"),
+          retrying: isRetrying,
+          onRetry,
+        }}
+      />
     </main>
   );
 }
@@ -139,7 +132,9 @@ export function SessionProvider({ children }: { children: ReactNode }): JSX.Elem
     });
   }, [value.isAuthenticated, value.user]);
 
-  if (query.isError) {
+  // A failed background check keeps the page and its unsaved input: the server
+  // still authorizes every request, and the next focus checks again.
+  if (query.isError && data === undefined) {
     return (
       <SessionLoadError
         isRetrying={query.isFetching}

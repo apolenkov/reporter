@@ -90,6 +90,8 @@ interface LeadDeckPeriod {
   readonly targetReportId: string;
   readonly isLoading: boolean;
   readonly isError: boolean;
+  readonly isFetching: boolean;
+  readonly refetch: () => void;
 }
 
 // Preserve an explicit report request; otherwise select the active or newest
@@ -125,6 +127,11 @@ export function useLeadDeckPeriod(requestedReportId: string | null): LeadDeckPer
     targetReportId,
     isLoading: activeQ.isLoading || historyQ.isLoading,
     isError: activeQ.isError || historyQ.isError,
+    isFetching: activeQ.isFetching || historyQ.isFetching,
+    refetch: () => {
+      if (activeQ.isError) void activeQ.refetch();
+      if (historyQ.isError) void historyQ.refetch();
+    },
   };
 }
 

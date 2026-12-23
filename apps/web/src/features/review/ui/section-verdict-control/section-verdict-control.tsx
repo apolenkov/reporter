@@ -3,6 +3,8 @@
 import { useMutation, useMutationState, useQueryClient } from "@tanstack/react-query";
 import type { ReviewVerdict, SectionReviewView } from "@weeklyreport/shared";
 import { reviewVerdictInputSchema } from "@weeklyreport/shared";
+import { Badge } from "@weeklyreport/ui/components/ui/badge";
+import { Button } from "@weeklyreport/ui/components/ui/button";
 import { type JSX, useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -11,7 +13,9 @@ import { type AppTranslator, useAppLocale, useTranslations } from "../../../../i
 import { createTranslatorFor } from "../../../../i18n/translate";
 import { mutationErrorMessage } from "../../../../shared/lib/errors/mutation-error-message";
 import { invalidateReview } from "../../../../shared/lib/query/cache-keys";
+import { useIsOnline } from "../../../../shared/lib/query/use-is-online";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
+import { OfflineActionStatus } from "../../../../shared/ui/forms/offline-action-status";
 import { RequestChangesDialog } from "../request-changes-dialog";
 
 type VerdictBadge =
@@ -58,15 +62,16 @@ const BADGE_STYLE: Record<VerdictBadge["kind"], { bg: string; fg: string }> = {
 
 function VerdictBadgeLabel({ badge }: { readonly badge: VerdictBadge }) {
   return (
-    <span
-      className="whitespace-nowrap rounded-[var(--radius-pill)] px-2.5 py-0.5 text-xs font-semibold"
+    <Badge
+      tone="plain"
+      className="whitespace-nowrap"
       style={{
         background: BADGE_STYLE[badge.kind].bg,
         color: BADGE_STYLE[badge.kind].fg,
       }}
     >
       {badge.label}
-    </span>
+    </Badge>
   );
 }
 
@@ -85,15 +90,15 @@ function verdictToastMessage(
 }
 
 const APPROVE_BUTTON_CLASSNAME =
-  "btn-press inline-flex items-center max-md:min-h-[var(--touch-target-min)] rounded-[var(--radius-pill)] border border-[var(--color-border)] bg-transparent px-2.5 py-0.5 text-compact font-semibold text-[var(--color-success-foreground)] transition-colors hover:border-[var(--color-success)] aria-disabled:cursor-not-allowed aria-disabled:opacity-50";
+  "btn-press inline-flex items-center max-md:min-h-[var(--touch-target-min)] rounded-[var(--radius-pill)] border border-[var(--color-border)] bg-transparent px-2.5 py-0.5 text-compact font-semibold text-[var(--color-success-foreground)] transition-colors hover:border-[var(--color-success)]";
 
 const REQUEST_CHANGES_BUTTON_CLASSNAME =
-  "btn-press inline-flex items-center max-md:min-h-[var(--touch-target-min)] rounded-[var(--radius-pill)] border border-[var(--color-border)] bg-transparent px-2.5 py-0.5 text-compact font-semibold text-[var(--color-destructive)] transition-colors hover:border-[var(--color-destructive)] aria-disabled:cursor-not-allowed aria-disabled:opacity-50";
+  "btn-press inline-flex items-center max-md:min-h-[var(--touch-target-min)] rounded-[var(--radius-pill)] border border-[var(--color-border)] bg-transparent px-2.5 py-0.5 text-compact font-semibold text-[var(--color-destructive)] transition-colors hover:border-[var(--color-destructive)]";
 
 // Lists of leads repeat these buttons; the lead's name keeps each one unique
-// for assistive tech while the visible text stays short. The pending state uses
-// aria-disabled with a click guard: a natively disabled focused button drops
-// focus to <body>.
+// for assistive tech while the visible text stays short. aria-disabled keeps
+// the button focusable while pending; the click guard also covers a reason
+// dialog that owns the next verdict write even before it is pending.
 function approveAriaLabel(
   subjectName: string | undefined,
   pending: boolean,
@@ -121,37 +126,49 @@ function VerdictActions({
   readonly onRequestChanges: () => void;
 }) {
   const t = useTranslations("leadRecords");
+  const common = useTranslations("common");
+  const isOnline = useIsOnline();
+  const waitingForConnection = pending && !isOnline;
+  const pendingLabel = waitingForConnection
+    ? common("confirmation.offlinePending")
+    : t("review.verdict.saving");
+  const approveLabel = pending ? pendingLabel : t("review.verdict.approve");
   return (
-    <span className="flex min-w-0 flex-wrap items-center gap-1.5">
-      <button
-        type="button"
-        data-interaction-effect="mutation-required"
-        className={APPROVE_BUTTON_CLASSNAME}
-        onClick={() => {
-          if (!disabled) onApprove();
-        }}
-        aria-disabled={disabled}
-        aria-label={approveAriaLabel(subjectName, pending, t)}
-        aria-busy={pending}
-      >
-        {pending ? t("review.verdict.saving") : t("review.verdict.approve")}
-      </button>
-      <button
-        type="button"
-        data-interaction-effect="mutation-required"
-        className={REQUEST_CHANGES_BUTTON_CLASSNAME}
-        onClick={() => {
-          if (!disabled) onRequestChanges();
-        }}
-        aria-disabled={disabled}
-        aria-label={
-          subjectName ? t("review.verdict.requestChangesAria", { name: subjectName }) : undefined
-        }
-        aria-busy={pending}
-      >
-        {t("review.verdict.requestChanges")}
-      </button>
-    </span>
+    <>
+      <span className="flex min-w-0 flex-wrap items-center gap-1.5">
+        <Button
+          variant="bare"
+          type="button"
+          data-interaction-effect="mutation-required"
+          className={APPROVE_BUTTON_CLASSNAME}
+          onClick={() => {
+            if (!disabled) onApprove();
+          }}
+          aria-disabled={disabled}
+          aria-label={waitingForConnection ? undefined : approveAriaLabel(subjectName, pending, t)}
+          aria-busy={pending}
+        >
+          {approveLabel}
+        </Button>
+        <Button
+          variant="bare"
+          type="button"
+          data-interaction-effect="mutation-required"
+          className={REQUEST_CHANGES_BUTTON_CLASSNAME}
+          onClick={() => {
+            if (!disabled) onRequestChanges();
+          }}
+          aria-disabled={disabled}
+          aria-label={
+            subjectName ? t("review.verdict.requestChangesAria", { name: subjectName }) : undefined
+          }
+          aria-busy={pending}
+        >
+          {t("review.verdict.requestChanges")}
+        </Button>
+      </span>
+      <OfflineActionStatus pending={pending} />
+    </>
   );
 }
 

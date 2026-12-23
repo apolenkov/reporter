@@ -13,7 +13,7 @@ import {
   formatPeriodRangeWithYear,
   formatWeekLabel,
 } from "../../../../shared/lib/format/format-date";
-import { compareBySeverityThenName } from "../../../../shared/lib/status/status-order";
+import { compareByReportSeverityThenName } from "../../../../shared/lib/status/status-order";
 import { statusLabel } from "../../../../shared/lib/status/status-presentation";
 import { reportHasContent } from "../lead-submit-readiness/report-content";
 import {
@@ -93,7 +93,7 @@ export function mapWeeklyReport(
   // Overview tiles and the section list share this one severity order.
   const projections = api.portfolioOverview
     .map((overview) => projectWeeklyProduct(overview, context))
-    .toSorted((a, b) => compareBySeverityThenName(a.product, b.product));
+    .toSorted((a, b) => compareByReportSeverityThenName(a.product, b.product));
   return assembleWeeklyReport(api, buildWeeklyReportPeriod(api, locale), projections, locale);
 }
 
@@ -219,7 +219,8 @@ export function mapWeeklyReportLeadGroups(
             locale,
           }),
         )
-        .filter(reportHasContent);
+        .filter(reportHasContent)
+        .toSorted(compareByReportSeverityThenName);
 
       return { id: section.authorId, name: section.authorName, products };
     })

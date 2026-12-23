@@ -9,6 +9,11 @@ export interface KpiData {
   readonly submitted: number;
   readonly total: number;
   readonly pendingCount: number;
+  readonly groupSubmitted: number;
+  readonly groupTotal: number;
+  readonly groupPendingCount: number;
+  // Hidden while group progress has not loaded or the user has no group.
+  readonly groupScopeVisible?: boolean | undefined;
   readonly deadlineLabel: string;
   readonly deadlineTime: string;
   readonly blockedCount: number;
@@ -54,6 +59,10 @@ export function buildKpiData(
   const total = weeklyReport.totalLeads;
   // Same scope as submitted/total, so the card always adds up.
   const pendingCount = Math.max(0, total - submitted);
+  const groupSections = weeklyReport.leadSections;
+  const groupSubmitted = groupSections.filter((section) => section.status === "submitted").length;
+  const groupTotal = groupSections.length;
+  const groupPendingCount = Math.max(0, groupTotal - groupSubmitted);
 
   // Counted from the rows the Blocked & At Risk list renders, so the card and
   // the list never disagree (R77).
@@ -83,6 +92,10 @@ export function buildKpiData(
     submitted,
     total,
     pendingCount,
+    groupSubmitted,
+    groupTotal,
+    groupPendingCount,
+    groupScopeVisible: true,
     deadlineLabel,
     deadlineTime,
     blockedCount,

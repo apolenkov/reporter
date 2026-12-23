@@ -1,5 +1,5 @@
+import { ErrorState } from "@weeklyreport/ui/components/ui/data/states";
 import { Skeleton } from "@weeklyreport/ui/components/ui/sheet/skeleton";
-import { AlertTriangle, RefreshCw } from "lucide-react";
 import type { JSX } from "react";
 
 import { useTranslations } from "../../../i18n/provider";
@@ -97,28 +97,13 @@ export function DashboardPanelIssue({
   description,
   onRetry,
 }: DashboardPanelIssueProps): JSX.Element {
-  const tc = useTranslations("common");
   return (
-    <section
+    <ErrorState
       data-testid={testId ?? `dashboard-${kind}-error`}
-      className="flex min-h-24 flex-col gap-3 rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-card)] p-4"
-      role="alert"
-    >
-      <div className="flex items-start gap-3">
-        <AlertTriangle aria-hidden="true" className="mt-0.5 h-5 w-5 text-[var(--color-warning)]" />
-        <div>
-          <h2 className="font-semibold text-[var(--color-foreground)]">{title}</h2>
-          <p className="text-sm text-[var(--color-muted-foreground)]">{description}</p>
-        </div>
-      </div>
-      <button
-        type="button"
-        onClick={onRetry}
-        className="btn-press inline-flex min-h-[var(--touch-target-min)] w-fit items-center gap-2 rounded-[var(--radius-pill)] bg-[var(--color-brand-accent)] px-4 py-2 text-sm font-semibold text-[var(--color-primary-foreground)] hover:bg-[var(--color-primary)]"
-      >
-        <RefreshCw aria-hidden="true" className="h-4 w-4" />
-        {tc("actions.retry")}
-      </button>
-    </section>
+      heading="h2"
+      title={title}
+      description={description}
+      onRetry={onRetry}
+    />
   );
 }

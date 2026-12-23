@@ -87,7 +87,7 @@ describe("DraftHiddenSignal — compact touch floor (responsive-compact-layout)"
     const showAll = screen.getByRole("button", {
       name: "Show all sections including drafts",
     });
-    expect(showAll.className).toContain("max-md:min-h-[var(--touch-target-min)]");
+    expect(showAll.className).toContain("max-md:min-h-(--touch-target-min)");
 
     fireEvent.click(showAll);
     expect(onShowAll).toHaveBeenCalledTimes(1);

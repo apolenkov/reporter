@@ -1,7 +1,7 @@
 import {
   type AdminSnapshot,
   adminSnapshotSchema,
-  type AdminUser,
+  type AdminUserInput,
   adminUserInputSchema,
   type AppSettings,
   appSettingsSchema,
@@ -41,7 +41,7 @@ export class SnapshotAdminService {
     return adminSnapshotSchema.parse(await this.repository.getSnapshot());
   }
 
-  async upsertUser(user: AdminUser, actorId: string): Promise<AdminSnapshot> {
+  async upsertUser(user: AdminUserInput, actorId: string): Promise<AdminSnapshot> {
     const parsedUser = adminUserInputSchema.parse(user);
     if (parsedUser.id === actorId && parsedUser.role !== "admin") {
       throw new AdminSelfLockoutError(SELF_LOCKOUT_MESSAGE);
@@ -58,15 +58,23 @@ export class SnapshotAdminService {
   }
 
   // Durable isActive only; Redis session revocation is the caller's job.
-  async deactivateUser(userId: string, actorId: string): Promise<{ success: true }> {
+  async deactivateUser(
+    userId: string,
+    actorId: string,
+    expectedUpdatedAt?: Date,
+  ): Promise<{ success: true }> {
     assertNotSelf(userId, actorId);
-    await this.repository.deactivateUser(userId);
+    await (expectedUpdatedAt
+      ? this.repository.deactivateUser(userId, expectedUpdatedAt)
+      : this.repository.deactivateUser(userId));
     return { success: true };
   }
 
   // Durable isActive only; session restoration is the caller's job.
-  async activateUser(userId: string): Promise<{ success: true }> {
-    await this.repository.activateUser(userId);
+  async activateUser(userId: string, expectedUpdatedAt?: Date): Promise<{ success: true }> {
+    await (expectedUpdatedAt
+      ? this.repository.activateUser(userId, expectedUpdatedAt)
+      : this.repository.activateUser(userId));
     return { success: true };
   }
 }

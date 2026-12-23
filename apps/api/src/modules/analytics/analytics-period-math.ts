@@ -121,6 +121,23 @@ export type ComparisonReport = PeriodStamped & {
   sections: ComparisonSection[];
 };
 
+export interface RiskCountReport {
+  readonly sections: readonly {
+    readonly risks: readonly { readonly projectId: string | null }[];
+  }[];
+}
+
+// Complete risks of the winning snapshot, optionally limited to one product.
+export function countOpenRisks(report: RiskCountReport, projectId?: string): number {
+  return report.sections.reduce(
+    (total, section) =>
+      total +
+      section.risks.filter((risk) => projectId === undefined || risk.projectId === projectId)
+        .length,
+    0,
+  );
+}
+
 // Frozen: this default is shared by reference across every "missing" cell, so a
 // stray future mutation would corrupt all of them at once. Read/spread only.
 export const UNKNOWN_CELL: ComparisonCell = Object.freeze({

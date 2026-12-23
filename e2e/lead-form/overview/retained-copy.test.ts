@@ -40,9 +40,9 @@ async function openRetainedCopy(kind: "risk" | "decision", text: string): Promis
   await command(["wait", breadcrumb]);
   await command(["click", breadcrumb]);
   await clickMatching("checkbox", /^Show archived reports/);
-  await clickMatching("button", /^View 2 unfinished drafts kept in/);
+  await clickMatching("button", /^2 unfinished drafts kept · View: /);
   await waitScope({ role: "dialog", name: "Unfinished drafts" });
-  await findRole("link", `Copy ${kind} to current report: ${text}`, "click");
+  await findRole("link", `Copy to current report (${kind}): ${text}`, "click");
   await waitScope({ role: "heading", name: `Copy retained ${kind}` });
   const reportPath = `/reporter/report/${LEAD_FORM_FIXTURE.reportId}`;
   // The canonical report route may still be resolving when the heading shows.
@@ -145,7 +145,7 @@ void test("Fill from links to both retained drafts without replacing the target"
     name: `Fill from ${period.weekLabel}?`,
   };
   await waitScope(dialog);
-  await waitText("2 unfinished drafts from that week will not be copied.");
+  await waitText("Drafts from that week are not copied (unfinished: 2).");
   const link = await scopedRef(dialog, "link", "History");
   assert.equal(await getAttr(link, "href"), "/reports");
   await command(["click", link]);

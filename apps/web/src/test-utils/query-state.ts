@@ -12,6 +12,8 @@ export interface QueryStateInput<TData, TError = Error> {
   readonly status?: "pending" | "error" | "success";
   readonly fetchStatus?: QueryFetchStatus;
   readonly refetch?: () => Promise<unknown>;
+  /** When the retained data was loaded, epoch milliseconds. */
+  readonly dataUpdatedAt?: number;
 }
 
 const BASE = {
@@ -116,6 +118,7 @@ export function makeQueryState<TData, TError = Error>(
     }
     return {
       ...BASE,
+      dataUpdatedAt: input.dataUpdatedAt ?? BASE.dataUpdatedAt,
       data: input.data,
       error: resolvedError,
       failureReason: resolvedError,

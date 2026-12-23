@@ -4,6 +4,7 @@ import type { ReportSectionReadModel } from "@weeklyreport/shared";
 import { toast } from "sonner";
 
 import { useTranslations } from "../../../../i18n/provider";
+import { mutationErrorMessage } from "../../../../shared/lib/errors/mutation-error-message";
 import type { LeadFormGeneration } from "../../../report-sections";
 import type { LeadFormWritePort } from "../../../report-sections/client";
 import { isLeadFormWriteConflict, useGenerationState } from "../../../report-sections/client";
@@ -81,7 +82,7 @@ export function useLeadFormFillFrom({
         onConflict();
         return;
       }
-      const message = error instanceof Error ? error.message : t("errors.fillFailed");
+      const message = mutationErrorMessage(error, t("errors.fillFailedTryAgain"));
       toast.error(message);
       throw error instanceof Error ? error : new Error(message);
     }

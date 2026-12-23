@@ -6,9 +6,11 @@ import type { JSX } from "react";
 import { type AppTranslator, useTranslations } from "../../../../../../i18n/provider";
 import type {
   LeadSubmitReadiness,
+  StatusOverviewItem,
   StatusOverviewModel,
   VerdictHandler,
 } from "../../../../../report-sections";
+import { carryStepBadge } from "../guided-weekly-state/guided-weekly-carry-support";
 import { OpenWorkRegister } from "../lead-status-overview-2/open-work-register";
 import type { OpenWorkRegisterItem } from "../lead-status-overview-2/open-work-register-model";
 import type { OpenWorkRegisterQuery } from "../use-open-work-register/use-open-work-register";
@@ -28,10 +30,57 @@ interface GuidedWeeklyShellProps {
   readonly submitDisabled: boolean;
   readonly onVerdict: VerdictHandler;
   readonly onOpenWork: (target: OpenWorkRegisterItem) => void;
+  readonly onClarifyRecord: (target: NonNullable<StatusOverviewItem["editTarget"]>) => void;
   readonly onRequestSubmit: () => void;
   // Step 1 lists older open work, so a failed read must be visible there too.
   readonly openWork: OpenWorkRegisterQuery;
   readonly writeBody: JSX.Element;
+}
+
+function GuidedCarryPanels({
+  guided,
+  openWork,
+  canStartAction,
+  onVerdict,
+  onOpenWork,
+}: {
+  readonly guided: GuidedWeeklyFlowHandle;
+  readonly openWork: GuidedWeeklyShellProps["openWork"];
+  readonly canStartAction: boolean;
+  readonly onVerdict: VerdictHandler;
+  readonly onOpenWork: (target: OpenWorkRegisterItem) => void;
+}): JSX.Element {
+  return (
+    <>
+      <OpenWorkRegister
+        query={{ ...openWork, openItems: [], terminalItems: [] }}
+        actionsDisabled={false}
+        disabledReason={null}
+        onOpen={onOpenWork}
+      />
+      <GuidedCarryStep
+        key={guided.reportId}
+        candidates={guided.candidates}
+        carriedItems={guided.carriedItems}
+        choices={guided.choices}
+        pauseReasons={guided.pauseReasons}
+        pauseReasonsChecked={guided.pauseReasonsChecked}
+        failureMessage={guided.applyFailureMessage}
+        tally={guided.tally}
+        pendingCount={guided.pendingCount}
+        busy={guided.carryBusy}
+        actionsDisabled={!canStartAction}
+        onChoose={guided.choose}
+        onPauseReason={guided.setPauseReason}
+        onChooseAllThisWeek={guided.chooseAllThisWeek}
+        onApply={guided.applyDestinations}
+        onVerdict={onVerdict}
+        onKeptNext={guided.markKeptNext}
+        onOpenWork={onOpenWork}
+        onContinue={() => guided.setStep("write")}
+      />
+    </>
+  );
 }
 
 function GuidedWriteStepBar({
@@ -68,6 +117,7 @@ export function GuidedWeeklyShell({
   submitDisabled,
   onVerdict,
   onOpenWork,
+  onClarifyRecord,
   onRequestSubmit,
   openWork,
   writeBody,
@@ -82,8 +132,8 @@ export function GuidedWeeklyShell({
     <>
       <GuidedStepper
         activeStep={guided.step}
-        openCarryCount={guided.candidates.length}
-        carriedCount={guided.carriedItems.length}
+        openCarryCount={guided.pendingCarryCount}
+        carriedCount={guided.placedCarryCount}
         currentCount={currentCount}
         nextCount={nextCount}
         blockerCount={readiness.blockingIssues.length}
@@ -91,25 +141,12 @@ export function GuidedWeeklyShell({
         onSelectStep={guided.setStep}
       />
       {guided.step === "carry" && (
-        <OpenWorkRegister
-          query={{ ...openWork, openItems: [], terminalItems: [] }}
-          actionsDisabled={false}
-          disabledReason={null}
-          onOpen={onOpenWork}
-        />
-      )}
-      {guided.step === "carry" && (
-        <GuidedCarryStep
-          key={guided.reportId}
-          candidates={guided.candidates}
-          carriedItems={guided.carriedItems}
-          busy={guided.carryBusy}
-          actionsDisabled={!canStartAction}
-          onBatchCarry={guided.batchCarry}
+        <GuidedCarryPanels
+          guided={guided}
+          openWork={openWork}
+          canStartAction={canStartAction}
           onVerdict={onVerdict}
-          onKeptNext={guided.markKeptNext}
           onOpenWork={onOpenWork}
-          onContinue={() => guided.setStep("write")}
         />
       )}
       {guided.step === "write" && (
@@ -129,6 +166,7 @@ export function GuidedWeeklyShell({
           pendingInput={pendingInput}
           submitDisabled={submitDisabled}
           onBackToEdit={() => guided.setStep("write")}
+          onClarifyRecord={onClarifyRecord}
           onRequestSubmit={onRequestSubmit}
         />
       )}
@@ -154,16 +192,8 @@ interface StepDefinition {
   readonly badge: string;
 }
 
-type GuidedTranslator = AppTranslator<"guided">;
-
-function carryStepBadge(t: GuidedTranslator, openCarryCount: number, carriedCount: number): string {
-  if (openCarryCount > 0) return t("stepper.step1.open", { count: openCarryCount });
-  if (carriedCount > 0) return t("stepper.step1.carried", { count: carriedCount });
-  return t("stepper.step1.allHandled");
-}
-
 function buildSteps(
-  t: GuidedTranslator,
+  t: AppTranslator<"guided">,
   counts: {
     readonly openCarryCount: number;
     readonly carriedCount: number;
@@ -209,20 +239,21 @@ function StepButton({
   readonly onSelectStep: (step: GuidedWeeklyStep) => void;
 }): JSX.Element {
   return (
-    <li className="min-w-0">
-      <button
+    <li className="min-w-0 h-full">
+      <Button
+        variant="bare"
         type="button"
         disabled={disabled && !active}
         aria-current={active ? "step" : undefined}
         data-guided-step={step.id}
         onClick={() => onSelectStep(step.id)}
-        className={`flex min-h-[var(--touch-target-min)] w-full min-w-0 flex-wrap items-center justify-between gap-2 rounded-[var(--radius)] border px-3 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] disabled:cursor-not-allowed disabled:opacity-55 ${
+        className={`flex h-full min-h-[var(--touch-target-min)] w-full min-w-0 flex-wrap items-center justify-between gap-2 rounded-[var(--radius)] border px-3 py-2 text-left transition-colors ${
           active
-            ? "border-[var(--color-toggle-active)] bg-[var(--color-toggle-active)] text-[var(--color-on-dark)]"
+            ? "border-[var(--color-toggle-active)] bg-[var(--color-toggle-active)] text-[var(--color-primary-foreground)]"
             : "border-[var(--color-border)] bg-[var(--color-card)] text-[var(--color-foreground)] hover:bg-[var(--color-surface-hover)]"
         }`}
       >
-        <span className="min-w-0 flex-1 basis-52">
+        <span className="min-w-0 flex-1 basis-36">
           <span className="block text-sm font-semibold">{step.title}</span>
           <span
             className={`block text-xs ${active ? "opacity-80" : "text-[var(--color-muted-foreground)]"}`}
@@ -231,15 +262,15 @@ function StepButton({
           </span>
         </span>
         <span
-          className={`shrink-0 rounded-[var(--radius-pill)] px-2 py-0.5 text-xs font-semibold ${
+          className={`max-w-full shrink-0 rounded-[var(--radius-pill)] px-2 py-0.5 text-xs font-semibold ${
             active
-              ? "bg-white/20 text-[var(--color-on-dark)]"
+              ? "bg-[var(--color-primary-foreground)]/20 text-[var(--color-primary-foreground)]"
               : "bg-[var(--color-muted)] text-[var(--color-foreground)]"
           }`}
         >
           {step.badge}
         </span>
-      </button>
+      </Button>
     </li>
   );
 }

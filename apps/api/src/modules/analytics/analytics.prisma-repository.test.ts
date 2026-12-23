@@ -42,9 +42,15 @@ const emptyViewer: UserSession = {
 const PERIOD = {
   periodStart: "2026-04-15",
   periodEnd: "2026-04-21",
+  reportId: REPORT_A,
   omissions: UNCOUNTED_RECORD_OMISSIONS,
 };
-const DRIFTED_PERIOD = { ...PERIOD, periodStart: "2026-04-01" };
+const periodFor = (reportId: string, overrides: Record<string, unknown> = {}) => ({
+  ...PERIOD,
+  reportId,
+  ...overrides,
+});
+const DRIFTED_PERIOD = periodFor(REPORT_B, { periodStart: "2026-04-01" });
 const HISTORY_INPUT = { periodFrom: "2026-04-01", periodTo: "2026-04-30" };
 
 interface SnapshotSectionInput {
@@ -215,6 +221,7 @@ describe("AnalyticsPrismaRepository frozen snapshot scoping", () => {
     await expect(repo.trafficLightHistory(HISTORY_INPUT, emptyViewer)).resolves.toEqual({
       periods: [],
       rows: [],
+      openRisks: [],
     });
     expect(findMany.mock.calls[0]?.[0]).toMatchObject({
       where: {
@@ -358,7 +365,7 @@ describe("AnalyticsPrismaRepository lead velocity", () => {
 
     await expect(repo.leadVelocity(HISTORY_INPUT, adminSession)).resolves.toEqual([
       {
-        ...PERIOD,
+        ...periodFor(REPORT_B),
         leads: [
           {
             leadId: LEAD_A,
@@ -401,7 +408,8 @@ describe("AnalyticsPrismaRepository authoritative publication", () => {
 
       expect.soft(history).toEqual({
         periods: [PERIOD],
-        rows: [{ projectId: PROJECT_A, projectName: "Latest", statuses: ["red"] }],
+        rows: [{ projectId: PROJECT_A, projectName: "Latest", statuses: ["red"], riskCounts: [0] }],
+        openRisks: [0],
       });
       expect.soft(comparison.rows[0]).toMatchObject({
         projectId: PROJECT_A,
@@ -432,7 +440,9 @@ describe("AnalyticsPrismaRepository authoritative publication", () => {
 
     expect
       .soft(history.rows)
-      .toEqual([{ projectId: PROJECT_A, projectName: "Latest null", statuses: [null] }]);
+      .toEqual([
+        { projectId: PROJECT_A, projectName: "Latest null", statuses: [null], riskCounts: [0] },
+      ]);
     expect(comparison.rows[0]).toMatchObject({
       projectId: PROJECT_A,
       projectName: "Latest null",
@@ -450,8 +460,11 @@ describe("AnalyticsPrismaRepository authoritative publication", () => {
     const { repo } = repositoryForRows([older, newer]);
 
     await expect(repo.trafficLightHistory(HISTORY_INPUT, adminSession)).resolves.toEqual({
-      periods: [PERIOD],
-      rows: [{ projectId: PROJECT_B, projectName: "Project B", statuses: ["red"] }],
+      periods: [periodFor(REPORT_B)],
+      rows: [
+        { projectId: PROJECT_B, projectName: "Project B", statuses: ["red"], riskCounts: [0] },
+      ],
+      openRisks: [0],
     });
   });
 
@@ -477,6 +490,7 @@ describe("AnalyticsPrismaRepository authoritative publication", () => {
       projectId: PROJECT_A,
       projectName: "Next name",
       statuses: [null, "yellow"],
+      riskCounts: [0, 0],
     });
     expect(comparison.rows.find((row) => row.projectId === PROJECT_A)).toMatchObject({
       statusA: null,
@@ -515,11 +529,12 @@ describe("AnalyticsPrismaRepository authoritative publication", () => {
       // No section of that lead is in effect, so nothing of theirs is omitted.
       periods: [
         {
-          ...PERIOD,
+          ...periodFor(REPORT_B),
           omissions: { risks: 0, decisions: 0, unknown: false },
         },
       ],
       rows: [],
+      openRisks: [0],
     });
   });
 });
@@ -556,6 +571,7 @@ describe("AnalyticsPrismaRepository frozen period metadata", () => {
       expect(submissions[0]).toMatchObject({
         periodStart: "2026-04-01",
         periodEnd: "2026-04-21",
+        reportId: REPORT_B,
         leads: [{ leadId: LEAD_B }],
       });
       expect(comparison).toMatchObject({

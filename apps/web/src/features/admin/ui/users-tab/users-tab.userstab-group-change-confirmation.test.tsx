@@ -11,6 +11,19 @@ import { createMockTRPC } from "../../../../test-utils/mock-trpc";
 import type { AdminGroupView, AdminUserView } from "../../model/admin-types/admin-types";
 import { UsersTab } from "../use-products-tab-state/users-tab";
 
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/",
+  useRouter: () => ({
+    back: () => undefined,
+    forward: () => undefined,
+    refresh: () => undefined,
+    replace: () => undefined,
+    push: () => undefined,
+    prefetch: () => undefined,
+  }),
+  useSearchParams: () => new URLSearchParams(),
+}));
+
 // Mutation behavior is asserted through callbacks and UI state; toast output is
 // stubbed so those assertions stay focused on the Users flow.
 vi.mock("sonner", () => ({
@@ -77,7 +90,7 @@ function renderTab(users: AdminUserView[] = [USER], groups: AdminGroupView[] = [
 }
 
 function openDialog() {
-  const addBtn = screen.getByRole("button", { name: /add new user/i });
+  const addBtn = screen.getByRole("button", { name: /add user/i });
   fireEvent.click(addBtn);
 }
 
@@ -285,9 +298,9 @@ describe("UsersTab — focus management", () => {
     expect(input).toHaveFocus();
   });
 
-  it("focus returns to the trigger button after the dialog closes via Cancel", () => {
+  it("focus returns to the trigger button after the dialog closes via Cancel", async () => {
     renderTab();
-    const addBtn = screen.getByRole("button", { name: /add new user/i });
+    const addBtn = screen.getByRole("button", { name: /add user/i });
     addBtn.focus();
     fireEvent.click(addBtn);
 
@@ -296,19 +309,19 @@ describe("UsersTab — focus management", () => {
     fireEvent.click(screen.getByRole("button", { name: /^cancel$/i }));
 
     expect(screen.queryByTestId("crud-sheet")).not.toBeInTheDocument();
-    expect(document.activeElement).toBe(addBtn);
+    await waitFor(() => expect(addBtn).toHaveFocus());
   });
 
-  it("focus returns to the trigger button after the dialog closes via Escape", () => {
+  it("focus returns to the trigger button after the dialog closes via Escape", async () => {
     renderTab();
-    const addBtn = screen.getByRole("button", { name: /add new user/i });
+    const addBtn = screen.getByRole("button", { name: /add user/i });
     addBtn.focus();
     fireEvent.click(addBtn);
 
     fireEvent.keyDown(document, { key: "Escape" });
 
     expect(screen.queryByTestId("crud-sheet")).not.toBeInTheDocument();
-    expect(document.activeElement).toBe(addBtn);
+    await waitFor(() => expect(addBtn).toHaveFocus());
   });
 });
 
@@ -326,7 +339,7 @@ describe("UsersTab — delete modal focus management", () => {
     await user.click(trigger);
     expect(screen.getByRole("menu", { name: /more actions/i })).toHaveAttribute(
       "aria-label",
-      "User actions",
+      "More actions for Ivanova Alice",
     );
     await user.click(screen.getByRole("menuitem", { name: /delete user/i }));
     return trigger;
@@ -367,7 +380,7 @@ describe("UsersTab — delete modal focus management", () => {
     expect(screen.getByRole("alertdialog")).toBeInTheDocument();
   });
 
-  it("keeps routine actions inline and gives every row action a 40px target", () => {
+  it("keeps routine actions inline and gives every row action a 44px target", () => {
     renderTab();
     const row = screen.getByText(USER.email).closest("tr");
     expect(row).not.toBeNull();
@@ -376,17 +389,14 @@ describe("UsersTab — delete modal focus management", () => {
         name: /edit ivanova alice/i,
       }),
       within(row as HTMLElement).getByRole("button", {
-        name: /deactivate ivanova alice/i,
-      }),
-      within(row as HTMLElement).getByRole("button", {
         name: /more actions for ivanova alice/i,
       }),
     ];
 
     actions.forEach((action) => {
-      expect(action).toHaveClass("h-10", "min-w-10");
+      expect(action.className).toMatch(/max-md:(min-h|size)-\(--touch-target-min\)/);
     });
-    expect(actions[0]?.parentElement).toHaveClass("flex-wrap");
+    expect(actions[0]?.parentElement).toHaveClass("flex-wrap", "sm:flex-nowrap");
   });
 
   it("uses the existing delete mutation after confirmation", async () => {
@@ -455,6 +465,25 @@ describe("UsersTab — delete modal focus management", () => {
     act(() => deferred.reject(new Error("delete failed")));
 
     await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
-    expect(toast.error).toHaveBeenCalledWith("delete failed");
+    expect(toast.error).toHaveBeenCalledWith("Could not delete the user: delete failed");
+  });
+
+  it("explains the self-delete rule instead of calling the link invalid", async () => {
+    const { captured } = renderTab();
+    const deleteUser = expectDefined(captured["admin.deleteUser"]);
+    deleteUser.mutationFn.mockRejectedValue(
+      new Error(
+        "You cannot deactivate, delete, or remove the admin role from your own account. Ask another administrator.",
+      ),
+    );
+    await openDeleteModal();
+
+    fireEvent.click(screen.getByRole("button", { name: /^delete$/i }));
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        "Could not delete the user: you cannot delete your own account",
+      ),
+    );
   });
 });

@@ -232,7 +232,7 @@ describe("lead-form draft: save-echo + optimistic lock", () => {
     });
     act(() =>
       within(dialog)
-        .getByRole("button", { name: /^Submit(?:, mark these On Track)?$/ })
+        .getByRole("button", { name: /^Submit(?: and mark On Track)?$/ })
         .click(),
     );
 
@@ -297,7 +297,7 @@ describe("lead-form draft: save-echo + optimistic lock", () => {
     });
     act(() =>
       within(dialog)
-        .getByRole("button", { name: /^Submit(?:, mark these On Track)?$/ })
+        .getByRole("button", { name: /^Submit(?: and mark On Track)?$/ })
         .click(),
     );
     await waitFor(() =>
@@ -435,7 +435,7 @@ describe("lead-form draft: submit gating + dialogs", () => {
 
     act(() =>
       within(dialog)
-        .getByRole("button", { name: /^Submit(?:, mark these On Track)?$/ })
+        .getByRole("button", { name: /^Submit(?: and mark On Track)?$/ })
         .click(),
     );
     await waitFor(() =>
@@ -500,7 +500,7 @@ describe("lead-form draft: submit gating + dialogs", () => {
     });
     act(() =>
       within(dialog)
-        .getByRole("button", { name: /^Submit(?:, mark these On Track)?$/ })
+        .getByRole("button", { name: /^Submit(?: and mark On Track)?$/ })
         .click(),
     );
 

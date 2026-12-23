@@ -64,6 +64,16 @@ describe("SearchInput", () => {
     expect(screen.getByPlaceholderText("Найти в моих отчётах")).toBeInTheDocument();
   });
 
+  it("gives the phone search field 16px text and a 44px target", () => {
+    render(<SearchInput scope="mine" />);
+
+    expect(screen.getByRole("combobox")).toHaveClass(
+      "text-base",
+      "md:text-sm",
+      "min-h-[var(--touch-target-min)]",
+    );
+  });
+
   it("gives the search control a meaningful form name", () => {
     render(<SearchInput scope="mine" />);
 

@@ -1,11 +1,10 @@
 "use client";
 
 import * as Sentry from "@sentry/nextjs";
-import { Alert, AlertDescription, AlertTitle } from "@weeklyreport/ui/components/ui/alert";
-import { Button } from "@weeklyreport/ui/components/ui/button";
 import { type JSX, useEffect } from "react";
 
 import type { CrashCopy } from "../i18n/dictionaries/crash-copy";
+import { PageState } from "../shared/ui/feedback/page-state/page-state";
 
 interface ErrorRecoveryContentProps {
   readonly copy: CrashCopy;
@@ -24,15 +23,11 @@ export function ErrorRecoveryContent({
 
   return (
     <div className="flex min-h-svh items-center justify-center p-6">
-      <Alert variant="destructive" className="max-w-md">
-        <AlertTitle>{copy.title}</AlertTitle>
-        <AlertDescription>
-          {copy.description}
-          <Button type="button" variant="outline" onClick={reset} className="mt-3">
-            {copy.tryAgain}
-          </Button>
-        </AlertDescription>
-      </Alert>
+      <PageState
+        title={copy.title}
+        description={copy.description}
+        retry={{ label: copy.tryAgain, onRetry: reset }}
+      />
     </div>
   );
 }

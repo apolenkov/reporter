@@ -4,7 +4,7 @@ import type { JSX } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
 import { PlusIcon } from "../../../../shared/ui/icons/action-icons";
-import { TabHeader, TabSearch } from "../../../../shared/ui/tabs/tab-header";
+import { TabHeader, TabPrimaryButton, TabSearch } from "../../../../shared/ui/tabs/tab-header";
 
 interface RemindersTabHeaderProps {
   readonly policyCount: number;
@@ -37,16 +37,14 @@ export function RemindersTabHeader({
         />
       }
       actions={
-        <button
-          type="button"
+        <TabPrimaryButton
+          label={t("reminders.newButton")}
+          ariaLabel={t("reminders.newButton")}
+          icon={<PlusIcon />}
           onClick={onNewReminder}
           disabled={newReminderDisabled}
-          data-testid="new-policy-button"
-          className="btn-press inline-flex min-h-[var(--touch-target-min)] items-center gap-2 rounded-[var(--radius-pill)] bg-[var(--color-brand-accent)] px-5 py-2 text-sm font-semibold text-[var(--color-primary-foreground)] transition-colors hover:bg-[var(--color-primary)] disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          <PlusIcon />
-          {t("reminders.newButton")}
-        </button>
+          testId="new-policy-button"
+        />
       }
     />
   );

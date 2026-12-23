@@ -1,10 +1,16 @@
 import type { Prisma } from "@prisma/client";
-import { type ReportingGroup, reportingGroupSchema } from "@weeklyreport/shared";
+import {
+  nextUpdatedAt,
+  type ReportingGroup,
+  type ReportingGroupSaveInput,
+  reportingGroupSchema,
+} from "@weeklyreport/shared";
 
 import type { PrismaService } from "../../infrastructure/prisma/prisma.service";
 import { lockAndAssertGroupHead } from "../../lib/saml-env-keys/user-activity-assignment.js";
 import {
   AdminLastActiveGroupError,
+  AdminRecordChangedError,
   AdminReportingGroupNotFoundError,
 } from "./admin-reopen-request-lifecycle/admin-shared.js";
 
@@ -32,27 +38,32 @@ async function assertNotLastActiveGroup(
 
 export async function saveReportingGroup(
   prisma: PrismaService,
-  group: ReportingGroup,
+  group: ReportingGroupSaveInput,
 ): Promise<ReportingGroup> {
   const row = await prisma.$transaction(
     async (tx) => {
       await lockAndAssertGroupHead(tx, group.headUserId, group.id);
       if (group.archived) await assertNotLastActiveGroup(tx, group.id);
+      const fields = {
+        name: group.name,
+        description: group.description ?? null,
+        archived: group.archived,
+        headUserId: group.headUserId ?? null,
+      };
+      if (group.expectedUpdatedAt) {
+        // One conditional UPDATE: a concurrent save that advanced updatedAt
+        // matches zero rows and rolls back instead of overwriting it.
+        const { count } = await tx.reportingGroup.updateMany({
+          where: { id: group.id, updatedAt: group.expectedUpdatedAt },
+          data: { ...fields, updatedAt: nextUpdatedAt(group.expectedUpdatedAt) },
+        });
+        if (count === 0) throw new AdminRecordChangedError();
+        return tx.reportingGroup.findUniqueOrThrow({ where: { id: group.id } });
+      }
       return tx.reportingGroup.upsert({
         where: { id: group.id },
-        create: {
-          id: group.id,
-          name: group.name,
-          description: group.description ?? null,
-          archived: group.archived,
-          headUserId: group.headUserId ?? null,
-        },
-        update: {
-          name: group.name,
-          description: group.description ?? null,
-          archived: group.archived,
-          headUserId: group.headUserId ?? null,
-        },
+        create: { id: group.id, ...fields },
+        update: fields,
       });
     },
     { isolationLevel: "ReadCommitted" },
@@ -64,13 +75,34 @@ export async function saveReportingGroup(
 export async function archiveReportingGroup(
   prisma: PrismaService,
   groupId: string,
+  expectedUpdatedAt?: Date,
 ): Promise<ReportingGroup> {
-  // Only a missing row (P2025) becomes a typed NOT_FOUND; the schema parse
-  // stays outside the catch so a corrupt row never masquerades as missing.
+  // Only a missing row (P2025 or an absent conditional target) becomes a typed
+  // NOT_FOUND; the schema parse stays outside the catch so a corrupt row never
+  // masquerades as missing.
   const row = await prisma
     .$transaction(
       async (tx) => {
         await assertNotLastActiveGroup(tx, groupId);
+        if (expectedUpdatedAt) {
+          const { count } = await tx.reportingGroup.updateMany({
+            where: { id: groupId, updatedAt: expectedUpdatedAt },
+            data: { archived: true, updatedAt: nextUpdatedAt(expectedUpdatedAt) },
+          });
+          if (count === 0) {
+            const exists = await tx.reportingGroup.findUnique({
+              where: { id: groupId },
+              select: { id: true },
+            });
+            if (!exists) {
+              throw new AdminReportingGroupNotFoundError(
+                `Reporting group ${groupId} was not found.`,
+              );
+            }
+            throw new AdminRecordChangedError();
+          }
+          return tx.reportingGroup.findUniqueOrThrow({ where: { id: groupId } });
+        }
         return tx.reportingGroup.update({
           where: { id: groupId },
           data: { archived: true },

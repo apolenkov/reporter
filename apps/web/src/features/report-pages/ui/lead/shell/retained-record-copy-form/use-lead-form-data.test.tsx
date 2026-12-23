@@ -395,14 +395,11 @@ describe("useLeadFormData — redirects", () => {
 });
 
 describe("useLeadFormData — auxiliary query failure surfacing", () => {
-  it("toasts when the view-settings query fails instead of silently degrading", async () => {
-    renderData({ queryFailures: { viewSettings: true } });
+  it("turns a failed view-settings load into a failed read, without a toast", async () => {
+    const { result } = renderData({ queryFailures: { viewSettings: true } });
 
-    await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith(
-        expect.stringContaining("Failed to load form settings"),
-      ),
-    );
+    await waitFor(() => expect(result.current.readState.status).toBe("error"));
+    expect(toast.error).not.toHaveBeenCalled();
     expect(logClientError).toHaveBeenCalledWith(
       "leadForm.viewSettings.load_failed",
       expect.objectContaining({ message: "view settings failed" }),
@@ -413,14 +410,11 @@ describe("useLeadFormData — auxiliary query failure surfacing", () => {
     );
   });
 
-  it("toasts when the cross-authors query fails instead of silently returning an empty roster", async () => {
-    renderData({ queryFailures: { crossAuthors: true } });
+  it("turns a failed cross-authors load into a failed read, without a toast", async () => {
+    const { result } = renderData({ queryFailures: { crossAuthors: true } });
 
-    await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith(
-        expect.stringContaining("Failed to load cross-author data"),
-      ),
-    );
+    await waitFor(() => expect(result.current.readState.status).toBe("error"));
+    expect(toast.error).not.toHaveBeenCalled();
     expect(logClientError).toHaveBeenCalledWith(
       "leadForm.crossAuthors.load_failed",
       expect.objectContaining({ message: "cross authors failed" }),

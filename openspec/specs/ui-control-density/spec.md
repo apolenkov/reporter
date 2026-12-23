@@ -81,22 +81,39 @@ NOT introduce clipping, overlapping content, or inaccessible controls.
 ### Requirement: Authenticated navigation exposes the signed-in identity on mobile
 
 The shared navigation under `apps/web/src/shared/ui/navigation/` MUST show the
-signed-in user's existing display name and role at 375 CSS pixels. Long names
-MUST wrap without pushing the Menu, development role-switcher, or Sign out
-controls outside the viewport. Navigation actions MUST occupy the trailing
-side of the mobile header and preserve their existing accessible names and
-keyboard operation. The Menu trigger MUST sit inside that header rail as a
-44 CSS pixel icon control named "Open navigation menu", not as a separate row
-below the header, and its panel MUST open from the trailing edge. Desktop
-navigation MUST retain its centered main links. The sheet header MUST provide
-sufficient trailing clearance (such as right padding) for the close button so
-that header titles do not underlap the close control.
+product name as a link to the home page of the role, and next to it the
+signed-in user's name and role, from 320 CSS pixels up. The header MAY use the
+short form of the name; the full name, role and department MUST be available in
+the menu. The role MUST come before the department, so that only the department
+is cut when space runs out. Text MUST wrap or shrink without covering another
+control.
+
+Below 80 rem the header MUST offer one Menu trigger at its trailing side, a
+44 CSS pixel icon control named "Open navigation menu". Its panel MUST open from
+the trailing edge, MUST fit the viewport and MUST contain the user's identity,
+every page of the role, the language switcher and Sign out, each with a 44 CSS
+pixel target. From 80 rem the header MUST show the centered main links, the
+language switcher and Sign out instead of the trigger. The breakpoint MUST be
+relative to the reader's text size. The pages MUST list the home page of the
+role first. The sheet header MUST provide sufficient trailing clearance (such as
+right padding) for the close button so that header titles do not underlap the
+close control.
 
 #### Scenario: Mobile navigation contains a long user name
 
-- **WHEN** a signed-in visitor with a long display name opens an application page at 375 CSS pixels
-- **THEN** the name and role remain visible and the navigation actions remain reachable at the right
-- **AND** the existing named Menu and Sign out controls remain operable
+- **WHEN** a signed-in visitor with a long display name opens an application page at 320 CSS pixels
+- **THEN** the product name, the short name and the role are visible and cover no control
+- **AND** the menu shows the full name and offers the pages, the language and Sign out
+
+#### Scenario: A tablet or larger text
+
+- **WHEN** the viewport is 768 or 1024 CSS pixels wide, or 360 CSS pixels wide with text at 130% or 160%
+- **THEN** the Menu trigger is offered and the document has no horizontal overflow
+
+#### Scenario: The menu works by touch and by keyboard
+
+- **WHEN** a visitor opens the menu by touch or with Enter and closes it with the close control or Escape
+- **THEN** focus moves into the menu and returns to the Menu trigger
 
 #### Scenario: Mobile navigation sheet header does not underlap close button
 
@@ -115,3 +132,45 @@ enabled so they do not read as disabled, and MUST grow to the shared
 - **WHEN** the admin Periods table renders on a `pointer: coarse` device
 - **THEN** each action button is at least `--touch-target-min` wide and tall
 - **AND** each carries an `aria-label` and `title` naming the action and period
+
+### Requirement: Text sizes come from one scale
+
+The shared theme MUST define exactly seven text sizes: 12, 13, 14, 16, 18, 20 and 24 CSS pixels at the default root size. Application screens in `apps/web/src` and components in `packages/ui/src` MUST take every text size from that scale, and a size class outside it MUST NOT produce CSS. The sign-in wordmark is lettering, not text, and MAY scale with the viewport. The private print/PDF rendering surface keeps its own sizes.
+
+#### Scenario: A contributor uses a size outside the scale
+
+- **WHEN** a component names an arbitrary pixel size or a removed Tailwind size
+- **THEN** the typography test reports the file
+
+#### Scenario: Two sizes meet on one shared component
+
+- **WHEN** a caller passes a scale size to a package component that already has another one
+- **THEN** only the caller's size remains
+
+### Requirement: Text size follows its role
+
+Record text, notes and comments on report screens MUST use the 14px step or larger. Buttons, text links, field hints and error messages in page content and dialogs MUST use the 13px step or larger. The 12px step is for badges, chips, counters, timestamps and other captions. Rows on the slide canvas MAY use the 13px step, because each row shows at most two lines.
+
+#### Scenario: A lead reads a record and its actions
+
+- **WHEN** a report record renders with its text, actions and status badge
+- **THEN** the text is at least 14px, each text action at least 13px and the badge at least 12px
+
+#### Scenario: A field reports an error
+
+- **WHEN** a form field shows an error message
+- **THEN** the message is at least 13px
+
+### Requirement: Counters read as one number
+
+Tabular figures MUST be used only where digits line up in the columns of a numeric table. Counters, badges and row numbers MUST use proportional figures, so that a value such as 10 or 11 reads as one number.
+
+#### Scenario: A badge shows a two-digit count
+
+- **WHEN** a badge shows "8 of 10 leads" or "11 products"
+- **THEN** its digits keep their proportional spacing
+
+#### Scenario: A numeric table compares periods
+
+- **WHEN** an analytics table shows counts in columns
+- **THEN** its digits have equal advance widths

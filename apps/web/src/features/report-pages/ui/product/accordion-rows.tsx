@@ -1,3 +1,4 @@
+import { Badge } from "@weeklyreport/ui/components/ui/badge";
 import type { JSX } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
@@ -83,22 +84,9 @@ export function EscalationRow({
         {description}
       </span>
       <span className="flex justify-start pt-px sm:justify-end">
-        <span
-          className="whitespace-nowrap rounded-[var(--radius-pill)] px-2.5 py-0.5 text-xs font-semibold"
-          style={
-            isBlocked
-              ? {
-                  background: CSS.statusBlockedBg,
-                  color: CSS.destructive,
-                }
-              : {
-                  background: "var(--color-surface-muted)",
-                  color: CSS.statusAtRiskFg,
-                }
-          }
-        >
+        <Badge tone={isBlocked ? "blocked" : "atRiskMuted"} className="whitespace-nowrap">
           {isBlocked ? tc("statuses.blocked") : tc("statuses.atRisk")}
-        </span>
+        </Badge>
       </span>
     </div>
   );

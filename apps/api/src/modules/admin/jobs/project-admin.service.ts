@@ -1,5 +1,7 @@
 import {
   type AdminProject,
+  type AdminProjectSaveInput,
+  adminProjectSaveInputSchema,
   adminProjectSchema,
   type AdminSnapshot,
   adminSnapshotSchema,
@@ -7,6 +9,8 @@ import {
   type GroupProductEdgeInput,
   groupProductSchema,
   type ReportingGroup,
+  type ReportingGroupSaveInput,
+  reportingGroupSaveInputSchema,
   reportingGroupSchema,
   type StageAssignment,
   stageAssignmentSchema,
@@ -34,8 +38,8 @@ export class ProjectAdminService {
     return adminSnapshotSchema.parse(await this.repository.getSnapshot());
   }
 
-  async upsertReportingGroup(group: ReportingGroup): Promise<ReportingGroup> {
-    const parsedGroup = reportingGroupSchema.parse(group);
+  async upsertReportingGroup(group: ReportingGroupSaveInput): Promise<ReportingGroup> {
+    const parsedGroup = reportingGroupSaveInputSchema.parse(group);
     const savedGroup = reportingGroupSchema.parse(
       await this.repository.saveReportingGroup(parsedGroup),
     );
@@ -43,24 +47,28 @@ export class ProjectAdminService {
     return savedGroup;
   }
 
-  async archiveReportingGroup(groupId: string): Promise<ReportingGroup> {
+  async archiveReportingGroup(groupId: string, expectedUpdatedAt?: Date): Promise<ReportingGroup> {
     const archivedGroup = reportingGroupSchema.parse(
-      await this.repository.archiveReportingGroup(groupId),
+      expectedUpdatedAt
+        ? await this.repository.archiveReportingGroup(groupId, expectedUpdatedAt)
+        : await this.repository.archiveReportingGroup(groupId),
     );
     this.logger.info("archived reporting group", { groupId });
     return archivedGroup;
   }
 
-  async upsertProject(project: AdminProject): Promise<AdminSnapshot> {
-    const parsedProject = adminProjectSchema.parse(project);
+  async upsertProject(project: AdminProjectSaveInput): Promise<AdminSnapshot> {
+    const parsedProject = adminProjectSaveInputSchema.parse(project);
     await this.repository.upsertProject(parsedProject);
     const snapshot = await this.getSnapshot();
     this.logger.info("upserted project", { projectId: parsedProject.id });
     return snapshot;
   }
 
-  async removeProject(projectId: string): Promise<AdminSnapshot> {
-    await this.repository.removeProject(projectId);
+  async removeProject(projectId: string, expectedUpdatedAt?: Date): Promise<AdminSnapshot> {
+    await (expectedUpdatedAt
+      ? this.repository.removeProject(projectId, expectedUpdatedAt)
+      : this.repository.removeProject(projectId));
     return this.getSnapshot();
   }
 

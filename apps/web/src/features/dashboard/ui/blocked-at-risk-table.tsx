@@ -1,15 +1,27 @@
 "use client";
 
-import { type JSX, useState } from "react";
+import { Badge } from "@weeklyreport/ui/components/ui/badge";
+import { Button } from "@weeklyreport/ui/components/ui/button";
+import { type JSX, useId, useState } from "react";
 
 import { useTranslations } from "../../../i18n/provider";
-import { RotatingChevron } from "../../../shared/ui/report-shell/report-breadcrumb/rotating-chevron";
 import type { BlockedAtRiskItem } from "../model/dashboard";
 import { groupByProduct, type ProductGroup } from "../model/dashboard-escalations";
 import { ProductCard } from "./blocked-at-risk-product-card";
 
+const PREVIEW_LIMIT = 3;
+const SEVERITY_ORDER = { blocked: 0, "at-risk": 1 } as const;
+
+function orderBySeverity(items: readonly BlockedAtRiskItem[]): readonly BlockedAtRiskItem[] {
+  return items.toSorted(
+    (left, right) => SEVERITY_ORDER[left.severity] - SEVERITY_ORDER[right.severity],
+  );
+}
+
 interface BlockedAtRiskTableProps {
   readonly items: readonly BlockedAtRiskItem[];
+  readonly expanded?: boolean | undefined;
+  readonly onExpandedChange?: ((expanded: boolean) => void) | undefined;
 }
 
 function AlertIcon() {
@@ -32,7 +44,7 @@ function AlertIcon() {
   );
 }
 
-function HeaderLabel({
+function BlockHeader({
   hasItems,
   issueCount,
 }: {
@@ -41,117 +53,116 @@ function HeaderLabel({
 }) {
   const t = useTranslations("headDashboard");
   return (
-    <div className="flex min-w-0 items-center gap-3 text-left">
-      <AlertIcon />
-      <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-        <span
-          className={`text-base font-semibold tracking-[-0.01em] ${
-            hasItems ? "text-[var(--color-destructive)]" : "text-[var(--color-muted-foreground)]"
-          }`}
-        >
-          {t("escalations.title")}
-        </span>
-        <span
-          className={`inline-flex items-center whitespace-nowrap rounded-[var(--radius-pill)] px-2.5 py-0.5 text-compact font-semibold ${
-            hasItems
-              ? "bg-[var(--color-status-blocked-bg)] text-[var(--color-destructive)]"
-              : "bg-[var(--color-muted)] text-[var(--color-muted-foreground)]"
-          }`}
-        >
-          {t("escalations.issueCount", { count: issueCount })}
-        </span>
-      </div>
-    </div>
-  );
-}
-
-function ToggleHeader({
-  hasItems,
-  isExpanded,
-  issueCount,
-  onToggle,
-}: {
-  readonly hasItems: boolean;
-  readonly isExpanded: boolean;
-  readonly issueCount: number;
-  readonly onToggle: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      className={`flex w-full items-center justify-between p-4 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-accent)] focus-visible:ring-offset-2 ${
-        hasItems ? "cursor-pointer hover:bg-[var(--color-surface-hover)]" : "cursor-default"
-      }`}
-      onClick={() => {
-        if (hasItems) onToggle();
-      }}
-      disabled={!hasItems}
-      aria-disabled={!hasItems}
-      aria-expanded={isExpanded}
-    >
-      <HeaderLabel hasItems={hasItems} issueCount={issueCount} />
-      <span className={hasItems ? undefined : "opacity-45"}>
-        <RotatingChevron expanded={isExpanded} />
-      </span>
-    </button>
-  );
-}
-
-// Grid-rows 1fr/0fr keeps the collapse animatable without a measured height.
-function GroupPanel({
-  groups,
-  isExpanded,
-}: {
-  readonly groups: readonly ProductGroup[];
-  readonly isExpanded: boolean;
-}) {
-  return (
-    <div
-      className="grid transition-[grid-template-rows] duration-300 motion-reduce:transition-none"
-      style={{ gridTemplateRows: isExpanded ? "1fr" : "0fr" }}
-    >
-      {/* inert + aria-hidden keep the 0fr-collapsed content out of keyboard
-          order and the a11y tree; visual collapse alone leaves rows reachable. */}
-      <div
-        className="min-h-0 overflow-hidden"
-        inert={isExpanded ? undefined : true}
-        aria-hidden={!isExpanded}
-      >
-        <div className="space-y-3 px-4 pb-4 pt-4">
-          {groups.map((group) => (
-            <ProductCard key={group.productId} group={group} />
-          ))}
+    <div className="flex items-center justify-between gap-3 p-4">
+      <div className="flex min-w-0 items-center gap-3 text-left">
+        <AlertIcon />
+        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+          <h2
+            id="blocked-at-risk-heading"
+            className={`text-base font-semibold tracking-[-0.01em] ${
+              hasItems ? "text-[var(--color-destructive)]" : "text-[var(--color-muted-foreground)]"
+            }`}
+          >
+            {t("escalations.title")}
+          </h2>
+          <Badge tone={hasItems ? "blocked" : "neutral"} className="whitespace-nowrap text-compact">
+            {t("escalations.issueCount", { count: issueCount })}
+          </Badge>
         </div>
       </div>
     </div>
   );
 }
 
-export function BlockedAtRiskTable({ items }: BlockedAtRiskTableProps): JSX.Element {
-  // Collapsed by default. The same risk content appears in the report below,
-  // so the dashboard treats this as a fast triage peek the head opens on
-  // demand rather than a permanently expanded block.
-  const [expanded, setExpanded] = useState(false);
+function BlockBody({
+  contentId,
+  groups,
+  hasMore,
+  isExpanded,
+  previewItems,
+  remaining,
+  onToggle,
+}: {
+  readonly contentId: string;
+  readonly groups: readonly ProductGroup[];
+  readonly hasMore: boolean;
+  readonly isExpanded: boolean;
+  readonly previewItems: ReadonlySet<BlockedAtRiskItem> | undefined;
+  readonly remaining: number;
+  readonly onToggle: () => void;
+}) {
+  const t = useTranslations("headDashboard");
+  const toggleLabel = isExpanded
+    ? t("escalations.collapse")
+    : t("escalations.showMore", { count: remaining });
+  return (
+    <div id={contentId} className="space-y-3 px-4 pb-4 pt-4">
+      {groups.map((group) => {
+        const items = previewItems
+          ? group.items.filter((item) => previewItems.has(item))
+          : group.items;
+        return items.length > 0 ? (
+          <ProductCard key={group.productId} group={group} items={items} />
+        ) : null;
+      })}
+      {hasMore ? (
+        <div className="flex justify-center">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            aria-expanded={isExpanded}
+            aria-controls={contentId}
+            onClick={onToggle}
+          >
+            {toggleLabel}
+          </Button>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+export function BlockedAtRiskTable({
+  items,
+  expanded,
+  onExpandedChange,
+}: BlockedAtRiskTableProps): JSX.Element {
+  const [localExpanded, setLocalExpanded] = useState(false);
+  const contentId = useId();
   const hasItems = items.length > 0;
-  const isExpanded = hasItems && expanded;
-  // Cluster issues into per-product cards in the ProductAccordion idiom so a
-  // product with several issues shows its name once instead of repeating it.
-  const groups = groupByProduct(items);
+  const isExpanded = expanded ?? localExpanded;
+  const orderedItems = orderBySeverity(items);
+  const hasMore = orderedItems.length > PREVIEW_LIMIT;
+  const previewItems = new Set(orderedItems.slice(0, PREVIEW_LIMIT));
+  const groups = groupByProduct(orderedItems);
+
+  function toggleExpanded(): void {
+    if (expanded === undefined) setLocalExpanded(!isExpanded);
+    onExpandedChange?.(!isExpanded);
+  }
 
   return (
-    <div
-      className={`card-surface-elevated overflow-hidden rounded-[var(--radius)] border border-[var(--card-surface-border)] ${
+    <section
+      id="blocked-at-risk-block"
+      tabIndex={-1}
+      aria-labelledby="blocked-at-risk-heading"
+      className={`card-surface-elevated scroll-mt-4 overflow-hidden rounded-[var(--radius)] border border-[var(--card-surface-border)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] focus-visible:ring-offset-2 ${
         hasItems ? "card-surface-fill" : "bg-[var(--color-surface-empty-tint)]"
       }`}
     >
-      <ToggleHeader
-        hasItems={hasItems}
-        isExpanded={isExpanded}
-        issueCount={items.length}
-        onToggle={() => setExpanded(!expanded)}
-      />
-
-      {hasItems ? <GroupPanel groups={groups} isExpanded={isExpanded} /> : null}
-    </div>
+      <BlockHeader hasItems={hasItems} issueCount={items.length} />
+      {hasItems ? (
+        <BlockBody
+          contentId={contentId}
+          groups={groups}
+          hasMore={hasMore}
+          isExpanded={isExpanded}
+          previewItems={isExpanded ? undefined : previewItems}
+          remaining={orderedItems.length - PREVIEW_LIMIT}
+          onToggle={toggleExpanded}
+        />
+      ) : null}
+    </section>
   );
 }

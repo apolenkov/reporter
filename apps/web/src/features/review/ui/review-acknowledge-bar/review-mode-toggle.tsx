@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@weeklyreport/ui/components/ui/button";
 import type { JSX } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
@@ -28,15 +29,16 @@ export function ReviewModeToggle({
   return (
     <SegmentedToggle ariaLabel={t("review.verdict.reportMode")}>
       {SEGMENTS.map((segment) => (
-        <button
+        <Button
           key={segment.value}
           type="button"
+          variant="bare"
           aria-pressed={value === segment.value}
           onClick={() => onChange(segment.value)}
-          className={`${segmentClassName(value === segment.value)} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] focus-visible:ring-offset-1`}
+          className={segmentClassName(value === segment.value)}
         >
           {t(`review.verdict.${segment.labelKey}`)}
-        </button>
+        </Button>
       ))}
     </SegmentedToggle>
   );

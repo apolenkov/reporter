@@ -1,7 +1,27 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import { DocumentActionGroup, ReportToolbar, ReportToolbarCenterLabel } from "./report-toolbar";
+import {
+  DocumentActionGroup,
+  ReportToolbar,
+  ReportToolbarCenterLabel,
+  StickyWeekTabsProvider,
+  useStickyWeekTabsRef,
+} from "./report-toolbar";
+
+function WeekTabsProbe() {
+  const ref = useStickyWeekTabsRef();
+  return <div ref={ref} data-testid="week-tabs" className="overview-week-tabs" />;
+}
+
+function ToolbarWithWeekTabs({ showTabs }: { readonly showTabs: boolean }) {
+  return (
+    <StickyWeekTabsProvider>
+      <ReportToolbar sticky contextControls={<span>Ctx</span>} />
+      {showTabs ? <WeekTabsProbe /> : null}
+    </StickyWeekTabsProvider>
+  );
+}
 
 describe("ReportToolbar", () => {
   it("renders the context controls in a single labeled bar", () => {
@@ -42,6 +62,7 @@ describe("ReportToolbar", () => {
     // Pinned positioning + a z-index below the NavBar dropdown layer (z-30).
     expect(contextBar.className).toContain("sticky");
     expect(contextBar.className).toContain("md:sticky");
+    expect(contextBar.dataset.stickyToolbar).toBe("true");
     expect(contextBar.className).toContain("md:top-0");
     expect(contextBar.className).toContain("md:z-20");
     expect(contextBar.className).toContain("top-0");
@@ -92,15 +113,32 @@ describe("DocumentActionGroup", () => {
     vi.unstubAllGlobals();
   });
 
-  it("does not set --sticky-toolbar-offset on narrow viewports (< 48rem) and updates on resize (C5311)", () => {
+  it("includes the sticky week tabs height in the offset at every width", () => {
     let notify: () => void = () => undefined;
+    const observedTargets: Element[] = [];
     vi.stubGlobal(
       "ResizeObserver",
       class {
         constructor(cb: () => void) {
           notify = cb;
         }
-        observe = () => undefined;
+        observe = (target: Element) => {
+          observedTargets.push(target);
+        };
+        unobserve = () => undefined;
+        disconnect = () => undefined;
+      },
+    );
+    const mutationObserver = vi.fn();
+    vi.stubGlobal(
+      "MutationObserver",
+      class {
+        constructor() {
+          mutationObserver();
+        }
+        observe = () => {
+          mutationObserver();
+        };
         disconnect = () => undefined;
       },
     );
@@ -117,33 +155,45 @@ describe("DocumentActionGroup", () => {
       removeListener: vi.fn(),
     }));
 
-    const height = vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(108);
+    const height = vi
+      .spyOn(HTMLElement.prototype, "offsetHeight", "get")
+      .mockImplementation(function (this: HTMLElement) {
+        return this.dataset.testid === "week-tabs" ? 56 : 108;
+      });
     const root = document.documentElement;
 
-    // Render at mobile (< 48rem / 375px)
-    const { unmount } = render(<ReportToolbar sticky contextControls={<span>Ctx</span>} />);
-    // At mobile width, sticky toolbar is disabled in CSS, so offset variable must NOT be set
-    expect(root.style.getPropertyValue("--sticky-toolbar-offset")).toBe("");
+    // Mobile: the toolbar is not sticky, but the week tabs stick at the top.
+    const { rerender, unmount } = render(<ToolbarWithWeekTabs showTabs />);
+    const tabs = screen.getByTestId("week-tabs");
+    expect(observedTargets).toContain(tabs);
+    expect(root.style.getPropertyValue("--sticky-toolbar-offset")).toBe("72px");
+    expect(root.style.getPropertyValue("--sticky-toolbar-height")).toBe("");
 
-    // Resize to desktop (>= 48rem)
+    // Desktop: toolbar and tabs both stick and both count.
     matchMediaMatches = true;
     for (const listener of mediaListeners) {
       listener({ matches: true });
     }
     notify();
+    expect(root.style.getPropertyValue("--sticky-toolbar-offset")).toBe("180px");
+    expect(root.style.getPropertyValue("--sticky-toolbar-height")).toBe("108px");
 
+    // Tabs removed: only the toolbar remains.
+    rerender(<ToolbarWithWeekTabs showTabs={false} />);
     expect(root.style.getPropertyValue("--sticky-toolbar-offset")).toBe("124px");
+    expect(mutationObserver).not.toHaveBeenCalled();
 
-    // Resize back to mobile (< 48rem)
+    // Back to mobile: nothing sticky is measured.
     matchMediaMatches = false;
     for (const listener of mediaListeners) {
       listener({ matches: false });
     }
     notify();
-
-    expect(root.style.getPropertyValue("--sticky-toolbar-offset")).toBe("");
+    expect(root.style.getPropertyValue("--sticky-toolbar-offset")).toBe("16px");
+    expect(root.style.getPropertyValue("--sticky-toolbar-height")).toBe("");
 
     unmount();
+    expect(root.style.getPropertyValue("--sticky-toolbar-offset")).toBe("");
     height.mockRestore();
     vi.unstubAllGlobals();
   });

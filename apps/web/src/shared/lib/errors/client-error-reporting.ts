@@ -17,6 +17,8 @@ export type ClientErrorDetails = Readonly<{
   // Invalid-link errors must replace raw Zod/UUID messages before user display;
   // other 4xx messages remain specific to their auth/rate-limit failure.
   isInvalidLink: boolean;
+  /** No tRPC answer came back: the network failed, or a proxy answered with something other than JSON. */
+  isUnreachable: boolean;
 }>;
 
 const CLIENT_ERROR_STATUS_MIN = 400;
@@ -95,6 +97,32 @@ function computeIsInternal(
   );
 }
 
+// The words of a browser for a request that got no response.
+const TRANSPORT_FAILURE_MESSAGES = new Set([
+  "Failed to fetch",
+  "Load failed",
+  "NetworkError when attempting to fetch resource.",
+]);
+
+// The client library's own words for an answer that is JSON but not from the API.
+const FOREIGN_ANSWER_MESSAGES = new Set([
+  "Unable to transform response from server",
+  "Missing result",
+]);
+
+function computeIsUnreachable(error: unknown): boolean {
+  if (!(error instanceof Error)) return false;
+  if (TRANSPORT_FAILURE_MESSAGES.has(error.message)) return true;
+  // The batch link drops the response on this path, so the cause is the only sign of an answer that is not JSON.
+  return (
+    error instanceof TRPCClientError &&
+    readErrorData(error) === null &&
+    (error.cause instanceof SyntaxError ||
+      error.cause instanceof TypeError ||
+      FOREIGN_ANSWER_MESSAGES.has(error.message))
+  );
+}
+
 export function getClientErrorDetails(error: unknown): ClientErrorDetails {
   const data = readErrorData(error);
   const meta = readErrorMeta(error);
@@ -116,6 +144,7 @@ export function getClientErrorDetails(error: unknown): ClientErrorDetails {
     isInternal,
     isDeterministicClientError,
     isInvalidLink,
+    isUnreachable: computeIsUnreachable(error),
   };
 }
 
@@ -132,6 +161,10 @@ export function formatClientErrorMessage(
   const details = getClientErrorDetails(error);
   const ref = details.requestId ? t("clientErrors.reference", { id: details.requestId }) : "";
 
+  if (details.isUnreachable) {
+    return `${sentence(prefix)} ${t("clientErrors.unreachable")}`;
+  }
+
   if (details.isInternal) {
     return `${prefix}.${ref}`;
   }
@@ -140,7 +173,7 @@ export function formatClientErrorMessage(
   // `pattern` regex) in `error.message`; never echo it. Show a clean message.
   // Other 4xx (401/403/429) keep their own message and fall through.
   if (details.isInvalidLink) {
-    return `${prefix}: ${t("clientErrors.invalidLink")}${ref}`;
+    return `${prefix}: ${t("clientErrors.invalidLink")}`;
   }
 
   if (error instanceof Error && error.message) {

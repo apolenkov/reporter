@@ -202,7 +202,7 @@ describe("useStageAssignmentMutations", () => {
 
     expect(hook.qc.getQueryState(hook.assignmentKey)?.isInvalidated).toBe(false);
     expect(hook.qc.getQueryState(hook.countsKey)?.isInvalidated).toBe(false);
-    expect(toast.error).toHaveBeenCalledWith("save failed");
+    expect(toast.error).toHaveBeenCalledWith("Could not save the stage assignment: save failed");
     expect(toast.success).not.toHaveBeenCalled();
   });
 
@@ -220,7 +220,9 @@ describe("useStageAssignmentMutations", () => {
 
     expect(hook.qc.getQueryState(hook.assignmentKey)?.isInvalidated).toBe(false);
     expect(hook.qc.getQueryState(hook.countsKey)?.isInvalidated).toBe(false);
-    expect(toast.error).toHaveBeenCalledWith("delete failed");
+    expect(toast.error).toHaveBeenCalledWith(
+      "Could not remove the stage assignment: delete failed",
+    );
     expect(toast.success).not.toHaveBeenCalled();
   });
 });

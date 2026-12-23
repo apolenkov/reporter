@@ -11,6 +11,7 @@ import tseslint from "typescript-eslint";
 import { maxParamsRule, PARAMETER_LIMIT } from "./max-params.ts";
 import { noHardcodedCopyRule, TRANSLATED_UI_SCOPE } from "./no-hardcoded-copy.ts";
 import { noLocalReturnTypeRule } from "./no-local-return-type.ts";
+import { DESIGN_CLASS_RESTRICTIONS } from "./rules/design-classes.ts";
 import { TEST_CONTOUR_IGNORES } from "./test-contours.ts";
 import { webApiRuntimeRule } from "./web-api-runtime.ts";
 
@@ -195,6 +196,7 @@ export const coreConfig: Linter.Config[] = [
           message:
             "Do not use Reflect.apply; call the function directly or through a typed helper.",
         },
+        ...DESIGN_CLASS_RESTRICTIONS,
       ],
       "weeklyreport/no-local-return-type": "error",
 

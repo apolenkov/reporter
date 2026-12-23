@@ -1,6 +1,7 @@
 "use client";
 
-import { type RecordCommentView } from "@weeklyreport/shared";
+import type { RecordCommentView } from "@weeklyreport/shared";
+import { Button } from "@weeklyreport/ui/components/ui/button";
 import type { JSX } from "react";
 
 import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
@@ -65,16 +66,16 @@ function RecordCommentThread({
         comments={comments}
         renderAction={(comment) =>
           canDelete(comment) ? (
-            <button
+            <Button
               type="button"
-              className="inline-flex items-center justify-center max-md:min-h-[var(--touch-target-min)] max-md:min-w-[var(--touch-target-min)] text-compact font-semibold text-[var(--color-destructive)] underline-offset-2 hover:underline disabled:opacity-50"
+              variant="bare"
+              className="inline-flex items-center justify-center max-md:min-h-[var(--touch-target-min)] max-md:min-w-[var(--touch-target-min)] text-compact font-semibold text-[var(--color-destructive)] underline-offset-2 hover:underline"
               onClick={() => onDelete(comment.id)}
               disabled={isDeletePending}
-              aria-busy={isDeletePending || undefined}
               aria-label={commentDeleteLabel(comment, t)}
             >
               {t("review.comments.delete")}
-            </button>
+            </Button>
           ) : null
         }
       />

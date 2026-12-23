@@ -13,6 +13,7 @@ import {
   formatPeriodLabel,
   formatPeriodRange,
   formatRelativePast,
+  formatStoredWeekLabel,
   formatTimestampShort,
   formatWeekLabel,
   joinPeriodLabel,
@@ -60,6 +61,25 @@ describe("formatTimestampShort and formatDateWithYear", () => {
 describe("formatWeekLabel", () => {
   it("keeps an ISO boundary date in week 1", () => {
     expect(formatWeekLabel("2025-12-29T00:00:00.000Z")).toBe("Week 1");
+  });
+});
+
+describe("formatStoredWeekLabel", () => {
+  const week52 = "2026-12-21T00:00:00.000Z";
+
+  it("localizes an untouched English default for the active language", () => {
+    expect(formatStoredWeekLabel(week52, "Week 52", "ru")).toBe("Неделя 52");
+    expect(formatStoredWeekLabel(week52, "Week 52", "en")).toBe("Week 52");
+  });
+
+  it("keeps a person's own period name", () => {
+    expect(formatStoredWeekLabel(week52, "Sprint 12", "ru")).toBe("Sprint 12");
+    expect(formatStoredWeekLabel(week52, "Sprint 12", "en")).toBe("Sprint 12");
+  });
+
+  it("formats the week when no stored label exists", () => {
+    expect(formatStoredWeekLabel(week52, null, "ru")).toBe("Неделя 52");
+    expect(formatStoredWeekLabel(week52, undefined, "en")).toBe("Week 52");
   });
 });
 

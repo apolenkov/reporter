@@ -77,19 +77,24 @@ void test("Head queue Review preserves Activity anchors and one section verdict"
   );
   assert.equal(refsByRole(region, "button", `Approve ${fixture.authorName}`).length, 1);
   assert.equal((await snapshot(session)).snapshot.includes(HEAD_CLARITY.draftRisk), false);
-  const disclosure = `${HEAD_CLARITY.activityName} details for ${fixture.authorName}`;
+  const disclosure = new RegExp(
+    `: ${HEAD_CLARITY.activityName} details for ${fixture.authorName}$`,
+  );
   const control = oneRef(await snapshot(session), "button", disclosure);
   assert.equal(await getAttr(control, "aria-expanded", session), "false");
   assert(await getAttr(control, "aria-controls", session));
   await command(["focus", control], session);
   await command(["press", "Enter"], session);
   await waitText(HEAD_CLARITY.risk, session);
-  await findRole(
-    "button",
-    `Activity details unavailable details for ${fixture.authorName}`,
-    "click",
-    { session },
+  const detailsUnavailable = new RegExp(
+    `: Activity details unavailable details for ${fixture.authorName}$`,
   );
+  await waitSnapshot(
+    (data) => refsByRole(data, "button", detailsUnavailable).length === 1,
+    `Expected Activity details unavailable for ${fixture.authorName}`,
+    session,
+  );
+  await command(["click", oneRef(await snapshot(session), "button", detailsUnavailable)], session);
   await waitText(HEAD_CLARITY.detachedRisk, session);
   const box = oneRef(await snapshot(session), "textbox", new RegExp(HEAD_CLARITY.risk));
   await command(["fill", box, HEAD_CLARITY.comment], session);
@@ -201,7 +206,7 @@ void test("Head Read history, Slides, draft opt-in and period changes follow URL
 
   const draftDetails = {
     role: "button",
-    name: `Activity details unavailable details for ${fixture.draftAuthorName}`,
+    name: new RegExp(`: Activity details unavailable details for ${fixture.draftAuthorName}$`),
   };
   const filtered = await waitScope(draftDetails, session);
   const disclosure = oneRef(filtered, draftDetails.role, draftDetails.name);

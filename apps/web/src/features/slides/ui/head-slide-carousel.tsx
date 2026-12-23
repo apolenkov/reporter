@@ -1,15 +1,52 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, Gauge } from "lucide-react";
+import { type CanonicalStatus, trafficLightToCanonical } from "@weeklyreport/shared";
+import { Button } from "@weeklyreport/ui/components/ui/button";
+import { ArrowLeft, ArrowRight, CircleDashed, type LucideIcon } from "lucide-react";
 import { type JSX, type Ref, useEffect, useRef } from "react";
 
-import { useTranslations } from "../../../i18n/provider";
-import type { SectionSlideModel } from "../model/section-slide-contracts";
+import { useAppLocale, useTranslations } from "../../../i18n/provider";
+import { statusIcon, statusLabel } from "../../../shared/lib/status/status-presentation";
+import type { SectionSlideModel, SlideTone } from "../model/section-slide-contracts";
 
-const CAROUSEL_BUTTON_CLASSNAME =
-  "inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-pill)] border border-[var(--color-border)] bg-[var(--color-card)] text-[var(--color-foreground)] transition-colors hover:border-[var(--color-brand-accent)] hover:text-[var(--color-brand-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] disabled:cursor-not-allowed disabled:opacity-35";
+const SLIDE_STATUS_ICONS: Readonly<Record<CanonicalStatus, LucideIcon>> = {
+  blocked: statusIcon("blocked", "product"),
+  "at-risk": statusIcon("at-risk", "product"),
+  "on-track": statusIcon("on-track", "product"),
+  empty: CircleDashed,
+};
 
 type CarouselDirection = "previous" | "next";
+
+function toneCanonicalStatus(tone: SlideTone): CanonicalStatus {
+  switch (tone) {
+    case "blocked":
+      return "blocked";
+    case "warning":
+      return "at-risk";
+    case "ready":
+      return "on-track";
+    case "empty":
+      return "empty";
+  }
+}
+
+// The active article header derives its pill from grid.worstStatus; the card
+// reads the same source so both show one status word.
+function slideCanonicalStatus(item: SectionSlideModel): CanonicalStatus {
+  return item.grid === undefined
+    ? toneCanonicalStatus(item.tone)
+    : trafficLightToCanonical(item.grid.worstStatus);
+}
+
+function coverageGap(
+  item: SectionSlideModel,
+): { readonly filled: number; readonly total: number } | null {
+  const required = item.readiness.filter((entry) => entry.required);
+  if (required.length === 0) return null;
+  const filled = required.filter((entry) => entry.status === "ready").length;
+  return filled < required.length ? { filled, total: required.length } : null;
+}
 
 function CarouselArrow({
   direction,
@@ -23,15 +60,16 @@ function CarouselArrow({
   const t = useTranslations("siteSlides");
   const Icon = direction === "previous" ? ArrowLeft : ArrowRight;
   return (
-    <button
+    <Button
       type="button"
+      variant="outline"
+      size="icon-touch"
       onClick={onClick}
       disabled={disabled}
       aria-label={direction === "previous" ? t("carousel.previousSlide") : t("carousel.nextSlide")}
-      className={CAROUSEL_BUTTON_CLASSNAME}
     >
       <Icon className="h-4 w-4" aria-hidden="true" />
-    </button>
+    </Button>
   );
 }
 
@@ -49,8 +87,13 @@ function SlideCard({
   readonly onSelect: (index: number) => void;
 }) {
   const t = useTranslations("siteSlides");
+  const locale = useAppLocale();
+  const canonical = slideCanonicalStatus(item);
+  const StatusIcon = SLIDE_STATUS_ICONS[canonical];
+  const gap = coverageGap(item);
   return (
-    <button
+    <Button
+      variant="bare"
       ref={selected ? selectedCardRef : undefined}
       type="button"
       onClick={() => onSelect(index)}
@@ -63,18 +106,29 @@ function SlideCard({
           : "border-[var(--card-surface-border)] bg-[var(--color-card)] hover:border-[var(--color-border)]",
       ].join(" ")}
     >
-      <span className="truncate text-sm font-semibold text-[var(--color-foreground)]">
+      <span className="line-clamp-2 break-words hyphens-auto text-sm font-semibold text-[var(--color-foreground)]">
         {item.ownerName}
       </span>
       <span className="truncate text-xs text-[var(--color-muted-foreground)]">
         {item.pageLabel ??
           (item.products.length > 0 ? item.products.join(" / ") : t("carousel.noProductScope"))}
       </span>
-      <span className="flex items-center gap-1.5 text-xs text-[var(--color-muted-foreground)]">
-        <Gauge className="h-3.5 w-3.5" aria-hidden="true" />
-        {t("carousel.readyPercent", { score: item.score })}
+      <span
+        data-testid="head-slide-status"
+        className="flex items-center gap-1.5 text-xs font-medium text-[var(--color-foreground)]"
+      >
+        <StatusIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+        {statusLabel(canonical, "worstPill", locale)}
       </span>
-    </button>
+      {gap === null ? null : (
+        <span
+          data-testid="head-slide-coverage"
+          className="text-xs text-[var(--color-muted-foreground)]"
+        >
+          {t("carousel.filledCount", { filled: gap.filled, total: gap.total })}
+        </span>
+      )}
+    </Button>
   );
 }
 
@@ -99,8 +153,6 @@ function keepSelectedCardVisible(viewport: HTMLDivElement, selectedCard: HTMLBut
   });
 }
 
-// Cards omit status: Blocked/Review/Ready must render exactly once, on the
-// active slide header only.
 export function HeadSlideCarousel({
   slides,
   selectedIndex,
@@ -123,41 +175,53 @@ export function HeadSlideCarousel({
 
   return (
     <div
-      className="flex min-w-0 items-center gap-2"
+      className="flex min-w-0 flex-col gap-1.5"
       data-testid="head-slide-carousel"
       role="group"
       aria-label={t("carousel.groupAria")}
     >
-      <CarouselArrow
-        direction="previous"
-        onClick={() => onSelect(Math.max(selectedIndex - 1, 0))}
-        disabled={slides.length === 0 || selectedIndex <= 0}
-      />
+      <div className="flex min-w-0 items-center gap-2">
+        <CarouselArrow
+          direction="previous"
+          onClick={() => onSelect(Math.max(selectedIndex - 1, 0))}
+          disabled={slides.length === 0 || selectedIndex <= 0}
+        />
 
-      <div
-        ref={viewportRef}
-        className="min-w-0 flex-1 snap-x snap-mandatory overflow-x-auto pb-1 motion-safe:scroll-smooth"
-        data-testid="head-slide-carousel-viewport"
-      >
-        <div className="flex gap-2">
-          {slides.map((item, index) => (
-            <SlideCard
-              key={`${item.id}:${item.pageIndex ?? 0}`}
-              item={item}
-              index={index}
-              selected={index === selectedIndex}
-              selectedCardRef={selectedCardRef}
-              onSelect={onSelect}
-            />
-          ))}
+        <div
+          ref={viewportRef}
+          className="min-w-0 flex-1 snap-x snap-mandatory overflow-x-auto pb-1 motion-safe:scroll-smooth"
+          data-testid="head-slide-carousel-viewport"
+        >
+          <div className="flex gap-2">
+            {slides.map((item, index) => (
+              <SlideCard
+                key={`${item.id}:${item.pageIndex ?? 0}`}
+                item={item}
+                index={index}
+                selected={index === selectedIndex}
+                selectedCardRef={selectedCardRef}
+                onSelect={onSelect}
+              />
+            ))}
+          </div>
         </div>
+
+        <CarouselArrow
+          direction="next"
+          onClick={() => onSelect(Math.min(selectedIndex + 1, Math.max(slides.length - 1, 0)))}
+          disabled={slides.length === 0 || selectedIndex >= slides.length - 1}
+        />
       </div>
 
-      <CarouselArrow
-        direction="next"
-        onClick={() => onSelect(Math.min(selectedIndex + 1, Math.max(slides.length - 1, 0)))}
-        disabled={slides.length === 0 || selectedIndex >= slides.length - 1}
-      />
+      {slides.length === 0 ? null : (
+        <span
+          data-testid="head-slide-counter"
+          aria-live="polite"
+          className="self-center text-sm font-semibold text-[var(--color-muted-foreground)]"
+        >
+          {selectedIndex + 1} / {slides.length}
+        </span>
+      )}
     </div>
   );
 }

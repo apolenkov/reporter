@@ -1,4 +1,5 @@
 import type { PeriodStatus } from "@weeklyreport/shared";
+import { Badge } from "@weeklyreport/ui/components/ui/badge";
 import type { JSX } from "react";
 
 import type { AppLocale } from "../../../i18n/config";
@@ -44,9 +45,12 @@ export function ViewerAuthorityLabel({
           {authority.workingBanner}
         </span>
       ) : null}
-      <span className="inline-flex items-center rounded-[var(--radius-pill)] bg-[var(--color-surface-hover)] px-2.5 py-1 text-xs font-semibold text-[var(--color-primary)]">
+      <Badge
+        tone="plain"
+        className="bg-[var(--color-surface-hover)] px-2.5 py-1 text-[var(--color-primary)]"
+      >
         {authority.stateLabel}
-      </span>
+      </Badge>
     </div>
   );
 }

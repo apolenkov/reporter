@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Button } from "@weeklyreport/ui/components/ui/button";
 import { RotateCcw } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -57,19 +58,19 @@ export function RevokeLeadButton({
 
   return (
     <>
-      <button
+      <Button
         type="button"
+        variant="destructive-outline"
+        size="xs"
+        busy={mutation.isPending}
         onClick={requestConfirmation}
-        disabled={mutation.isPending}
-        aria-busy={mutation.isPending}
-        aria-label={revokeAria}
+        aria-label={mutation.isPending ? undefined : revokeAria}
         title={revokeAria}
         data-testid="revoke-lead-button"
-        className="inline-flex items-center gap-1 rounded-[var(--radius-pill)] border border-[color-mix(in_srgb,var(--color-destructive)_60%,transparent)] bg-[var(--color-card)] px-2 py-1 text-compact font-semibold text-[var(--color-destructive)] transition-colors hover:bg-[var(--color-status-blocked-bg)] disabled:cursor-default disabled:opacity-60 max-md:min-h-[var(--touch-target-min)]"
       >
-        <RotateCcw size={12} strokeWidth={2} aria-hidden="true" />
+        {!mutation.isPending && <RotateCcw size={12} strokeWidth={2} aria-hidden="true" />}
         <span>{mutation.isPending ? t("actions.revoking") : t("actions.revoke")}</span>
-      </button>
+      </Button>
 
       <ConfirmationDialog
         open={open}
