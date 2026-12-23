@@ -82,6 +82,14 @@ describe("hung batch recovery", () => {
       links: [],
       geometry: [],
     };
+    // what the healthy fixture page answers to each probe script, before the recovery has failed
+    function answerHealthyPageScript(source: string): unknown {
+      if (source === "location.pathname") return "/fixture";
+      if (source.includes("const GEOM =")) return probe;
+      if (source.includes("await axe.run")) return [];
+      if (source.includes("const n = S.req")) return 0;
+      return `${url}|base`;
+    }
     vi.mocked(ctx.browser.evaluate).mockImplementation((source): unknown => {
       if (source.includes("sessionStorage.getItem"))
         return JSON.stringify([{ ...finished, after: `${url}|changed` }]);
@@ -90,11 +98,7 @@ describe("hung batch recovery", () => {
         failed = true;
         throw new Error("PRIMARY timeout");
       }
-      if (source === "location.pathname") return "/fixture";
-      if (source.includes("const GEOM =")) return probe;
-      if (source.includes("await axe.run")) return [];
-      if (source.includes("const n = S.req")) return 0;
-      return `${url}|base`;
+      return answerHealthyPageScript(source);
     });
     vi.mocked(ctx.browser.batch).mockImplementation((commands) => {
       if (commands[0]?.[0] === "open" && ++opens > 1) throw new Error("SECONDARY restore failed");
@@ -169,7 +173,10 @@ describe("hung batch recovery", () => {
       0,
     );
 
-    const round = pressEntries(ctx, { key: "/fixture", url, tag: "fixture" }, entries, counters);
+    const round = pressEntries(
+      { ctx, page: { key: "/fixture", url, tag: "fixture" }, counters },
+      entries,
+    );
 
     expect(round.steps[0]).toMatchObject({
       name: "shared alpha: inspect status",

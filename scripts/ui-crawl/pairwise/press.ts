@@ -90,7 +90,7 @@ function load(ctx: Ctx, url: string | null): number {
 }
 
 /** A control and what pressing it produced. */
-interface Press {
+export interface Press {
   readonly control: ProbedControl;
   readonly result: PressResult;
 }
@@ -137,8 +137,14 @@ function reportLogs(ctx: Ctx, place: Place, { logs, name }: PressLogs): void {
       });
 }
 
+/** The control a hung press stuck on and the textual cause of the hang. */
+interface HungPress {
+  readonly control: ProbedControl;
+  readonly cause: string;
+}
+
 /** A press that never returns (native dialog, stuck navigation): dismiss, reopen the page, move on. */
-export function hung(ctx: Ctx, target: Target, control: ProbedControl, cause: string): StepRecord {
+export function hung(ctx: Ctx, target: Target, { control, cause }: HungPress): StepRecord {
   // An empty first line must not erase the diagnostic: take the first non-blank line.
   const reason = cause.split("\n").find((line) => line.trim() !== "") ?? EMPTY_CAUSE_REASON;
   add(
@@ -215,12 +221,7 @@ export function runBatch(ctx: Ctx, target: Target, controls: readonly ProbedCont
 }
 
 /** Completed evidence retained after failed restoration; no new action is safe on the unknown page. */
-export function recoveredPress(
-  ctx: Ctx,
-  target: Target,
-  control: ProbedControl,
-  result: PressResult,
-): StepRecord {
+export function recoveredPress(ctx: Ctx, target: Target, { control, result }: Press): StepRecord {
   reportLogs(ctx, { page: target.key, shot: null }, { logs: result.logs, name: control.name });
   return {
     name: control.name,
@@ -296,12 +297,7 @@ function pressedStep(ctx: Ctx, target: Target, press: Press): StepRecord {
 }
 
 /** Turns one finished press into a step. */
-export function finishPress(
-  ctx: Ctx,
-  target: Target,
-  control: ProbedControl,
-  result: PressResult,
-): StepRecord {
+export function finishPress(ctx: Ctx, target: Target, { control, result }: Press): StepRecord {
   if (result.status === "stale") return errorStep(control, result.reason ?? "stale select");
   if (result.status === "invisible" || result.status === "obstructed")
     return clickFailedStep(ctx, target, { control, result });

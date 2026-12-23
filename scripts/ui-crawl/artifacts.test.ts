@@ -209,7 +209,7 @@ describe("crawler screenshot evidence", () => {
         },
         0,
       );
-      const round = pressEntries(ctx, { ...target, tag: "fixture" }, entries, counters);
+      const round = pressEntries({ ctx, page: { ...target, tag: "fixture" }, counters }, entries);
       expect(round).toMatchObject({ next: null, aborted: true });
       if (phase === "completed")
         expect(round.steps[0]).toMatchObject({
@@ -269,8 +269,7 @@ describe("crawler screenshot evidence", () => {
         url: "http://127.0.0.1:50123/fixture",
         shotBase: "fixture",
       },
-      control,
-      press,
+      { control, result: press },
     );
     expect(step.shot).toBeNull();
     expect(restored).toBe(true);
@@ -289,10 +288,13 @@ describe("crawler screenshot evidence", () => {
           url: "http://127.0.0.1:50123/fixture",
           shotBase: "fixture",
         },
-        control,
-        status === "stale"
-          ? { ...press, status, reason: "select option missing" }
-          : { ...press, status },
+        {
+          control,
+          result:
+            status === "stale"
+              ? { ...press, status, reason: "select option missing" }
+              : { ...press, status },
+        },
       );
       expect(step.action).toBe("error");
       if (status === "invisible") {
@@ -361,8 +363,7 @@ describe("crawler screenshot evidence", () => {
         url: "http://127.0.0.1:50123/fixture",
         shotBase: "fixture",
       },
-      control,
-      press,
+      { control, result: press },
     );
     expect(step.shot).toBe("fixture.png");
     expect(existsSync(join(ctx.dir, "fixture.png"))).toBe(true);

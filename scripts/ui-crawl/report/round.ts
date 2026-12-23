@@ -5,6 +5,7 @@ import { skipReason } from "../pairwise/policy.ts";
 import {
   finishPress,
   hung,
+  type Press,
   recoveredPress,
   runBatch,
   skipped,
@@ -101,13 +102,12 @@ const GONE = "gone: an earlier press changed the view";
 function pressOne(
   ctx: Ctx,
   target: Target,
-  control: ProbedControl,
-  result: PressResult,
+  { control, result }: Press,
 ): Readonly<{ step: StepRecord; stop: boolean }> {
   if (result.status === "gone") return { step: skipped(control, GONE), stop: false };
   console.error(`[${ctx.role.name}@${ctx.width}] ${target.key} :: ${control.name}`);
   return {
-    step: finishPress(ctx, target, control, result),
+    step: finishPress(ctx, target, { control, result }),
     stop: result.after !== result.before || result.urlChanged,
   };
 }
@@ -130,7 +130,7 @@ function cutShort(
   hungReason: string | null,
 ): Round {
   if (hungReason === null) return { steps: at.steps, next: at.index };
-  at.steps.push(hung(ctx, at.target, at.control, hungReason));
+  at.steps.push(hung(ctx, at.target, { control: at.control, cause: hungReason }));
   return { steps: at.steps, next: at.index + 1 };
 }
 
@@ -141,74 +141,74 @@ interface RecoveryScope {
   readonly counters: Counters;
 }
 
+/** One planned entry of a round and the press result the batch reached for it, if any. */
+interface EntryAttempt {
+  readonly entry: Entry;
+  readonly result: PressResult | undefined;
+}
+
+/** Pairs every planned entry with the batch result made for it; entries that are never pressed get none. */
+function batchAttempts(entries: readonly Entry[], outcome: BatchOutcome): readonly EntryAttempt[] {
+  let used = 0;
+  return entries.map((entry) => {
+    const live = !entry.reason && entry.live;
+    return { entry, result: live ? outcome.results[used++] : undefined };
+  });
+}
+
 function recoveredStep(
   scope: RecoveryScope,
-  entry: Entry,
-  result: PressResult | undefined,
+  { entry, result }: EntryAttempt,
 ): Readonly<{ step: StepRecord; stop: boolean }> {
   const target = { key: scope.page.key, url: scope.page.url, shotBase: "" };
   if (!result) {
     return {
-      step: hung(scope.ctx, target, entry.control, scope.hungReason ?? "recovery failed"),
+      step: hung(scope.ctx, target, {
+        control: entry.control,
+        cause: scope.hungReason ?? "recovery failed",
+      }),
       stop: true,
     };
   }
   if (result.status === "gone") return { step: skipped(entry.control, GONE), stop: false };
-  const step = recoveredPress(scope.ctx, target, entry.control, result);
+  const step = recoveredPress(scope.ctx, target, { control: entry.control, result });
   countPress(scope.counters, entry.control);
   return { step, stop: false };
 }
 
 function recordRecoveredEntry(
   scope: RecoveryScope,
-  entry: Entry,
-  result: PressResult | undefined,
+  attempt: EntryAttempt,
   steps: StepRecord[],
 ): boolean {
+  const { entry } = attempt;
   if (entry.reason || !entry.live) {
     steps.push(skipped(entry.control, entry.reason ?? "gone"));
     return false;
   }
-  const recovered = recoveredStep(scope, entry, result);
+  const recovered = recoveredStep(scope, attempt);
   steps.push(recovered.step);
   return recovered.stop;
 }
 
-function recoveredRound(
-  ctx: Ctx,
-  page: PageRef,
-  entries: readonly Entry[],
-  recovery: Readonly<{
-    outcome: BatchOutcome;
-    hungReason: string | null;
-    counters: Counters;
-  }>,
-): Round {
+function recoveredRound(scope: RecoveryScope, attempts: readonly EntryAttempt[]): Round {
   const steps: StepRecord[] = [];
-  const scope: RecoveryScope = {
-    ctx,
-    page,
-    hungReason: recovery.hungReason,
-    counters: recovery.counters,
-  };
-  let used = 0;
-  for (const entry of entries) {
-    const live = !entry.reason && entry.live;
-    const result = live ? recovery.outcome.results[used++] : undefined;
-    if (recordRecoveredEntry(scope, entry, result, steps)) break;
+  for (const attempt of attempts) {
+    if (recordRecoveredEntry(scope, attempt, steps)) break;
   }
   return { steps, next: null, aborted: true };
 }
 
-type PressedEntry =
-  | Readonly<{ kind: "cut"; target: Target }>
-  | Readonly<{ kind: "pressed"; step: StepRecord; stop: boolean }>;
-
-interface PressScope {
+/** What a press round works from: the browser context, the page and the tallies so far. */
+export interface PressScope {
   readonly ctx: Ctx;
   readonly page: PageRef;
   readonly counters: Counters;
 }
+
+type PressedEntry =
+  | Readonly<{ kind: "cut"; target: Target }>
+  | Readonly<{ kind: "done"; step: StepRecord; stop: boolean }>;
 
 function pressEntryResult(
   scope: PressScope,
@@ -221,64 +221,52 @@ function pressEntryResult(
     shotBase: `${scope.page.tag}-c${String(entry.index).padStart(SHOT_INDEX_WIDTH, "0")}`,
   };
   if (!result) return { kind: "cut", target };
-  const { step, stop } = pressOne(scope.ctx, target, entry.control, result);
+  const { step, stop } = pressOne(scope.ctx, target, { control: entry.control, result });
   if (result.status !== "gone") countPress(scope.counters, entry.control);
-  return { kind: "pressed", step, stop };
+  return { kind: "done", step, stop };
 }
 
-type PlannedEntry =
-  | Readonly<{ kind: "cut"; target: Target; used: number }>
-  | Readonly<{ kind: "done"; step: StepRecord; stop: boolean; used: number }>;
-
-function pressPlannedEntry(
-  scope: PressScope,
-  entry: Entry,
-  outcome: BatchOutcome,
-  used: number,
-): PlannedEntry {
+function pressPlannedEntry(scope: PressScope, { entry, result }: EntryAttempt): PressedEntry {
   if (entry.reason || !entry.live) {
     return {
       kind: "done",
       step: skipped(entry.control, entry.reason ?? "gone"),
       stop: false,
-      used,
     };
   }
-  const result = outcome.results[used];
-  const nextUsed = used + 1;
-  const pressed = pressEntryResult(scope, entry, result);
-  if (pressed.kind === "cut") return { kind: "cut", target: pressed.target, used: nextUsed };
-  return { kind: "done", step: pressed.step, stop: pressed.stop, used: nextUsed };
+  return pressEntryResult(scope, entry, result);
 }
 
-/** Presses the planned controls in one browser call; returns the steps and the next index to plan. */
-export function pressEntries(
-  ctx: Ctx,
-  page: PageRef,
-  entries: readonly Entry[],
-  counters: Counters,
+/** Turns the batch results into steps; a cut-short batch or a changed page ends the round early. */
+function pressedRound(
+  scope: PressScope,
+  attempts: readonly EntryAttempt[],
+  hungReason: string | null,
 ): Round {
-  const { outcome, hungReason, restored } = pressTargets(ctx, page, entries);
-  if (!restored)
-    return recoveredRound(ctx, page, entries, {
-      outcome,
-      hungReason,
-      counters,
-    });
   const steps: StepRecord[] = [];
-  const scope: PressScope = { ctx, page, counters };
-  let used = 0;
-  for (const entry of entries) {
-    const planned = pressPlannedEntry(scope, entry, outcome, used);
-    used = planned.used;
+  for (const attempt of attempts) {
+    const planned = pressPlannedEntry(scope, attempt);
     if (planned.kind === "cut")
       return cutShort(
-        ctx,
-        { steps, target: planned.target, control: entry.control, index: entry.index },
+        scope.ctx,
+        {
+          steps,
+          target: planned.target,
+          control: attempt.entry.control,
+          index: attempt.entry.index,
+        },
         hungReason,
       );
     steps.push(planned.step);
-    if (planned.stop) return { steps, next: entry.index + 1 };
+    if (planned.stop) return { steps, next: attempt.entry.index + 1 };
   }
   return { steps, next: null };
+}
+
+/** Presses the planned controls in one browser call; returns the steps and the next index to plan. */
+export function pressEntries(scope: PressScope, entries: readonly Entry[]): Round {
+  const { outcome, hungReason, restored } = pressTargets(scope.ctx, scope.page, entries);
+  const attempts = batchAttempts(entries, outcome);
+  if (!restored) return recoveredRound({ ...scope, hungReason }, attempts);
+  return pressedRound(scope, attempts, hungReason);
 }

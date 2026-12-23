@@ -161,7 +161,7 @@ function pressAll(ctx: Ctx, page: PageRef, probe: PageProbe): readonly StepRecor
   let reported = false;
   for (let next = 0; next < probe.controls.length;) {
     const entries = planEntries(ctx, { probe, live, counters }, next);
-    const round = pressEntries(ctx, page, entries, counters);
+    const round = pressEntries({ ctx, page, counters }, entries);
     steps.push(...round.steps);
     if (round.aborted) break;
     next = round.next ?? probe.controls.length;

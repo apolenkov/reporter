@@ -21,13 +21,13 @@ describe("press hung reason", () => {
     ["empty leading line", "\nnavigation timed out", "navigation timed out"],
   ])("keeps a diagnostic for an %s", (_name, cause, expected) => {
     const ctx = testContext();
-    const step = hung(ctx, target, control, cause);
+    const step = hung(ctx, target, { control, cause });
     expect(step.reason).toBe(expected);
     expect(ctx.findings.at(-1)?.detail).toBe(`shared alpha: inspect status: ${expected}`);
   });
 
   it("keeps the first line of a normal multi-line cause", () => {
-    const step = hung(testContext(), target, control, "PRIMARY timeout\nstack");
+    const step = hung(testContext(), target, { control, cause: "PRIMARY timeout\nstack" });
     expect(step.reason).toBe("PRIMARY timeout");
   });
 });
