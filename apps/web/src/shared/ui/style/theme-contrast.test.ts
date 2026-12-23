@@ -139,11 +139,13 @@ function contrast({ fg: fgName, bg: bgName, over }: Pair, theme: Theme): number 
   return (Math.max(first, second) + 0.05) / (Math.min(first, second) + 0.05);
 }
 
+const DEPTH_STEP: Readonly<Record<string, number>> = { "(": 1, ")": -1 };
+
 function lightDarkEnd(value: string, start: number): number {
   let index = start + "light-dark(".length;
   let depth = 1;
   while (index < value.length && depth > 0) {
-    depth += Number(value.startsWith("(", index)) - Number(value.startsWith(")", index));
+    depth += DEPTH_STEP[value.charAt(index)] ?? 0;
     index += 1;
   }
   return index;

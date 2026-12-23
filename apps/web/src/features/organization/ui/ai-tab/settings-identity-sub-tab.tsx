@@ -13,9 +13,6 @@ import { Form } from "../../../../shared/ui/forms/form/form";
 import { CheckIcon } from "../../../../shared/ui/settings/settings-tab";
 import { useOrgIdentityForm } from "./use-org-identity-form";
 
-// Labelled text input with the hint and a live length counter; the counter
-// turns red once the value is past its cap (only reachable from server data —
-// typing is capped by maxLength).
 interface OrgIdentityFieldProps {
   readonly id: string;
   readonly label: string;
@@ -43,6 +40,9 @@ function CountedHint({
   );
 }
 
+// Labelled text input with the hint and a live length counter; the counter
+// turns red once the value is past its cap (only reachable from server data —
+// typing is capped by maxLength).
 function OrgIdentityField(props: OrgIdentityFieldProps) {
   const { id, maxLength, value, onChange } = props;
   return (

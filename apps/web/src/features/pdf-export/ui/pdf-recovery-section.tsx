@@ -1,7 +1,7 @@
 "use client";
 
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import type { PdfRecoveryJob } from "@weeklyreport/shared";
+import type { PdfRecoveryJob, PdfRecoveryRetryResult } from "@weeklyreport/shared";
 import { Button } from "@weeklyreport/ui/components/ui/button";
 import { EmptyState } from "@weeklyreport/ui/components/ui/data/states";
 import { Table, TableHead, TableHeader, TableRow } from "@weeklyreport/ui/components/ui/data/table";
@@ -39,14 +39,15 @@ function usePdfRecoveryList() {
   return { query, jobs };
 }
 
-type RetryOutcome = "retried" | "already-advanced" | "not-eligible" | (string & {});
-
 interface RetryReport {
   readonly period: string;
   readonly t: AppTranslator<"site">;
 }
 
-function reportRetryOutcome(outcome: RetryOutcome, { period, t }: RetryReport): void {
+function reportRetryOutcome(
+  outcome: PdfRecoveryRetryResult["outcome"],
+  { period, t }: RetryReport,
+): void {
   if (outcome === "retried") {
     toast.success(t("pdf.toastRetried", { period }));
   } else if (outcome === "already-advanced") {

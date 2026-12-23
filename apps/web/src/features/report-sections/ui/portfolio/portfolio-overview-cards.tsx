@@ -16,9 +16,6 @@ import type {
   WeeklyProductStatus,
 } from "../../model/weekly-report-groupers/weekly-report-types";
 
-// A compact table-of-contents link: the section itself carries owners, counts
-// and records. The status shape stays, and so do the notes that only the
-// overview can give: another group's product and what drafts change.
 function EntryName({ name, notes }: { readonly name: string; readonly notes: readonly string[] }) {
   return (
     <span className="min-w-0 flex-1 [overflow-wrap:anywhere] hyphens-auto">
@@ -59,6 +56,9 @@ interface OverviewEntryProps {
   readonly onOpen: () => void;
 }
 
+// A compact table-of-contents link: the section itself carries owners, counts
+// and records. The status shape stays, and so do the notes that only the
+// overview can give: another group's product and what drafts change.
 function OverviewEntry({
   name,
   status,

@@ -168,7 +168,10 @@ const wideWriteSpec: WriteSpec<{ readonly reportSectionId: string }> = {
   sectionOf: reportSectionOf,
 };
 const planWriteSpec: WriteSpec<{ readonly reportSectionId: string }> = {
-  invalidate: invalidateLeadPlanOutcome,
+  // Read at call time, so loading this module needs no plan invalidation.
+  invalidate: (queryClient, trpc) => {
+    invalidateLeadPlanOutcome(queryClient, trpc);
+  },
   sectionOf: reportSectionOf,
 };
 const fillWriteSpec: WriteSpec<{ readonly targetSectionId: string }> = {

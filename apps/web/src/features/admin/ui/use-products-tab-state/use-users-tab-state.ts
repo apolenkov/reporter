@@ -92,15 +92,16 @@ function useUserFormGroups(groups: AdminGroupView[], selectedGroupId: string | n
   return { activeGroups, groupOptions };
 }
 
-function seedUser(
-  groups: AdminGroupView[],
-  setEditingUser: (user: AdminUserView | null) => void,
-  setForm: (form: UserFormData) => void,
-) {
-  return (user: AdminUserView | null) => {
+// The edited user, the form filled from it and the groups that form may pick.
+function useSeededUserForm(groups: AdminGroupView[]) {
+  const [editingUser, setEditingUser] = useState<AdminUserView | null>(null);
+  const [form, setForm] = useState<UserFormData>(() => emptyForm(groups));
+  const formGroups = useUserFormGroups(groups, form.groupId);
+  const seed = (user: AdminUserView | null) => {
     setEditingUser(user);
     setForm(user === null ? emptyForm(groups) : formFromUser(user));
   };
+  return { seed, fields: { editingUser, form, setForm, ...formGroups } };
 }
 
 interface UserDialog {
@@ -118,20 +119,18 @@ interface UserDialog {
 }
 
 function useUserEditDialog(groups: AdminGroupView[]): UserDialog {
-  const [editingUser, setEditingUser] = useState<AdminUserView | null>(null);
+  const { seed, fields } = useSeededUserForm(groups);
   const [showDialog, setShowDialog] = useState(false);
-  const [form, setForm] = useState<UserFormData>(() => emptyForm(groups));
   const [reloadKey, setReloadKey] = useState(0);
-  const formGroups = useUserFormGroups(groups, form.groupId);
-  const seed = seedUser(groups, setEditingUser, setForm);
   const open = (user: AdminUserView | null) => {
     seed(user);
     setShowDialog(true);
   };
 
   return {
-    ...{ editingUser, showDialog, form, setForm, reloadKey },
-    ...formGroups,
+    ...fields,
+    showDialog,
+    reloadKey,
     closeDialog: () => {
       setShowDialog(false);
     },

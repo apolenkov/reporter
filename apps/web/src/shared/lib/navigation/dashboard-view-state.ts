@@ -33,19 +33,29 @@ function buildHref(
   return query ? `${pathname}?${query}` : pathname;
 }
 
+function readView(
+  params: URLSearchParams,
+): Pick<DashboardViewState, "queueFilter" | "risksExpanded"> {
+  return {
+    queueFilter:
+      getScalarSearchParam(params, QUEUE_PARAM) === PENDING_FILTER ? PENDING_FILTER : null,
+    risksExpanded: getScalarSearchParam(params, RISKS_PARAM) === "1",
+  };
+}
+
 export function useDashboardViewState(): DashboardViewState {
   const pathname = usePathname();
   const router = useRouter();
   const searchParams = useSearchParams();
   const params = new URLSearchParams(searchParams.toString());
-  const queueFilter: DashboardQueueFilter | null =
-    getScalarSearchParam(params, QUEUE_PARAM) === PENDING_FILTER ? PENDING_FILTER : null;
-  const risksExpanded = getScalarSearchParam(params, RISKS_PARAM) === "1";
+  const { queueFilter, risksExpanded } = readView(params);
+
   function navigate(overrides: Readonly<Record<string, string | null>>): void {
     router.push(buildHref(pathname, new URLSearchParams(searchParams.toString()), overrides), {
       scroll: false,
     });
   }
+
   function setRisksExpanded(expanded: boolean): void {
     navigate({ [RISKS_PARAM]: expanded ? "1" : null });
   }

@@ -180,11 +180,10 @@ function renderChip({ stage, visual, accessibleName, onClick }: ChipView) {
     "aria-label": accessibleName,
     "data-coverage": coveredByRisk ? "risk" : undefined,
   };
-  const className = chipClassName({ isEditable, isEmpty, isLocked });
   const content = <StageChipContent stage={stage} isLocked={isLocked} />;
   if (!isEditable)
     return (
-      <div role="img" className={className} {...shared}>
+      <div role="img" className={chipClassName({ isEditable, isEmpty, isLocked })} {...shared}>
         {content}
       </div>
     );
@@ -193,7 +192,7 @@ function renderChip({ stage, visual, accessibleName, onClick }: ChipView) {
       variant="bare"
       type="button"
       data-print-content="true"
-      className={className}
+      className={chipClassName({ isEditable, isEmpty, isLocked })}
       {...shared}
       onClick={onClick}
     >
