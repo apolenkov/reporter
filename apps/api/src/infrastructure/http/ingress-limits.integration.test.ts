@@ -59,11 +59,15 @@ function close(server: Server): Promise<void> {
   });
 }
 
+interface PostPayload {
+  bodyStr: string;
+  contentType: string;
+}
+
 function postBody(
   port: number,
   path: string,
-  bodyStr: string,
-  contentType: string,
+  { bodyStr, contentType }: PostPayload,
 ): Promise<HttpResponse> {
   return new Promise<HttpResponse>((resolve, reject) => {
     const clientReq = request(
@@ -98,18 +102,22 @@ function postBody(
 }
 
 function postJson(port: number, path: string, bodyStr: string): Promise<HttpResponse> {
-  return postBody(port, path, bodyStr, "application/json");
+  return postBody(port, path, { bodyStr, contentType: "application/json" });
 }
 
 function postForm(port: number, path: string, bodyStr: string): Promise<HttpResponse> {
-  return postBody(port, path, bodyStr, "application/x-www-form-urlencoded");
+  return postBody(port, path, { bodyStr, contentType: "application/x-www-form-urlencoded" });
+}
+
+interface Flood {
+  bodyStr: string;
+  count: number;
 }
 
 async function floodPost(
   port: number,
   path: string,
-  bodyStr: string,
-  count: number,
+  { bodyStr, count }: Flood,
 ): Promise<HttpResponse[]> {
   const responses: HttpResponse[] = [];
   for (let i = 0; i < count; i += 1) {
@@ -174,12 +182,10 @@ describe("public ingress limits — /api/client-logs flood", () => {
     const { port } = server.address() as AddressInfo;
 
     try {
-      const accepted = await floodPost(
-        port,
-        "/api/client-logs",
-        JSON.stringify({ entries: [] }),
-        60,
-      );
+      const accepted = await floodPost(port, "/api/client-logs", {
+        bodyStr: JSON.stringify({ entries: [] }),
+        count: 60,
+      });
       expect(accepted.every((r) => r.status === 204)).toBe(true);
 
       // Parser-before-limiter would surface 413/400 here; limiter-first must
@@ -199,12 +205,10 @@ describe("public ingress limits — /api/client-logs flood", () => {
     const { port } = server.address() as AddressInfo;
 
     try {
-      const responses = await floodPost(
-        port,
-        "/api/client-logs",
-        JSON.stringify({ entries: [] }),
-        61,
-      );
+      const responses = await floodPost(port, "/api/client-logs", {
+        bodyStr: JSON.stringify({ entries: [] }),
+        count: 61,
+      });
       expect(responses.slice(0, 60).every((r) => r.status === 204)).toBe(true);
       const limited = responses.at(60);
       if (!limited) throw new Error("61st response missing");

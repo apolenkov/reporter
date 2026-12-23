@@ -62,11 +62,18 @@ function rejectSamlAssertion(
   redirectToSignInError(res, deps.frontendUrl, "invalid_assertion");
 }
 
+interface HttpExchange {
+  req: Request;
+  res: Response;
+}
+
+interface MiddlewareExchange extends HttpExchange {
+  next: NextFunction;
+}
+
 export function createSamlAuthenticationCallback(
   deps: Pick<AuthRouteDeps, "auditLogger" | "frontendUrl">,
-  req: Request,
-  res: Response,
-  next: NextFunction,
+  { req, res, next }: MiddlewareExchange,
 ): passport.AuthenticateCallback {
   return (error, user) => {
     if (error || !user) {
@@ -84,7 +91,7 @@ function createSamlAuthenticationHandler(deps: AuthRouteDeps): RequestHandler {
     const authenticate = passport.authenticate(
       "saml",
       { session: false },
-      createSamlAuthenticationCallback(deps, req, res, next),
+      createSamlAuthenticationCallback(deps, { req, res, next }),
     ) as RequestHandler;
     authenticate(req, res, next);
   };
@@ -94,11 +101,7 @@ type SignInFailureDeps = Pick<AuthRouteDeps, "auditLogger" | "frontendUrl" | "re
 
 // The audit record carries a fixed reason only; the internal detail goes to the
 // error path (Sentry/logs), not the SIEM audit envelope.
-function failSignIn(
-  deps: SignInFailureDeps,
-  { req, res }: { req: Request; res: Response },
-  error: unknown,
-): void {
+function failSignIn(deps: SignInFailureDeps, { req, res }: HttpExchange, error: unknown): void {
   deps.auditLogger.loginFail({
     userId: ANONYMOUS_USER_ID,
     role: null,
@@ -173,11 +176,22 @@ export function deriveLogoutOrigins(
   );
 }
 
-export function createLogoutHandler(
-  deps: Pick<AuthRouteDeps, "auditLogger" | "authController" | "env" | "signInRevocation"> & {
-    allowedOrigins: ReadonlySet<string>;
-  },
-): RequestHandler {
+type LogoutDeps = Pick<
+  AuthRouteDeps,
+  "auditLogger" | "authController" | "env" | "signInRevocation"
+> & { allowedOrigins: ReadonlySet<string> };
+
+// No session → anonymous/null so SIEM sees no-session logout (not a fake role).
+function auditLogout(auditLogger: AuditLogger, request: Request): void {
+  const reqUser = (request as Request & { user?: UserSession }).user;
+  auditLogger.logout({
+    userId: reqUser?.userId ?? ANONYMOUS_USER_ID,
+    role: reqUser?.role ?? null,
+    ip: request.ip ?? UNKNOWN_CLIENT_IP,
+  });
+}
+
+export function createLogoutHandler(deps: LogoutDeps): RequestHandler {
   return async (request: Request, res: Response) => {
     // Present Origin must be a configured frontend origin; missing Origin passes
     // (same-origin form / server-to-server), matching revalidate-org CSRF.
@@ -187,13 +201,7 @@ export function createLogoutHandler(
       return;
     }
 
-    // No session → anonymous/null so SIEM sees no-session logout (not a fake role).
-    const reqUser = (request as Request & { user?: UserSession }).user;
-    deps.auditLogger.logout({
-      userId: reqUser?.userId ?? ANONYMOUS_USER_ID,
-      role: reqUser?.role ?? null,
-      ip: request.ip ?? UNKNOWN_CLIENT_IP,
-    });
+    auditLogout(deps.auditLogger, request);
 
     // A copy of the token must not be renewed after this sign-out.
     const token = readRequestCookie(request, AUTH_COOKIE_NAME);
@@ -223,28 +231,20 @@ export function createSamlUnavailableHandler(): RequestHandler {
   };
 }
 
-function mountSamlRoutes(
-  expressApp: Express,
-  samlStrategy: SamlStrategy | undefined,
-  deps: AuthRouteDeps,
-): void {
-  if (!samlStrategy) {
-    // main.ts only omits the strategy in the dev-login-only posture; anything
-    // else reaching here is a wiring bug — refuse to boot rather than serve
-    // an auth surface with no way to log in.
-    if (deps.env.AUTH_DEV_MODE !== "true") {
-      throw new Error("mountAuthRoutes: a SAML strategy is required when AUTH_DEV_MODE is off");
-    }
-    expressApp.post("/auth/saml/callback", createSamlUnavailableHandler());
-    return;
+function mountUnconfiguredSamlCallback(expressApp: Express, env: NodeJS.ProcessEnv): void {
+  // main.ts only omits the strategy in the dev-login-only posture; anything
+  // else reaching here is a wiring bug — refuse to boot rather than serve
+  // an auth surface with no way to log in.
+  if (env.AUTH_DEV_MODE !== "true") {
+    throw new Error("mountAuthRoutes: a SAML strategy is required when AUTH_DEV_MODE is off");
   }
+  expressApp.post("/auth/saml/callback", createSamlUnavailableHandler());
+}
 
-  // passport @types depend on express@4, project uses express@5 — cast required
-  passport.use("saml", samlStrategy as unknown as passport.Strategy);
-
-  // GET /auth/saml/login — Express picks the first registered route. In dev the
-  // dev-login module has already mounted a shortcut here INSTEAD of the
-  // passport handler; outside dev mode the real SAML entrypoint is registered.
+// GET /auth/saml/login — Express picks the first registered route. In dev the
+// dev-login module has already mounted a shortcut here INSTEAD of the
+// passport handler; outside dev mode the real SAML entrypoint is registered.
+function mountSamlLoginRoute(expressApp: Express, deps: AuthRouteDeps): void {
   if (deps.env.AUTH_DEV_MODE !== "true") {
     expressApp.get(
       "/auth/saml/login",
@@ -253,6 +253,22 @@ function mountSamlRoutes(
       orSignInError(deps, passport.authenticate("saml", { session: false }) as RequestHandler),
     );
   }
+}
+
+function mountSamlRoutes(
+  expressApp: Express,
+  samlStrategy: SamlStrategy | undefined,
+  deps: AuthRouteDeps,
+): void {
+  if (!samlStrategy) {
+    mountUnconfiguredSamlCallback(expressApp, deps.env);
+    return;
+  }
+
+  // passport @types depend on express@4, project uses express@5 — cast required
+  passport.use("saml", samlStrategy as unknown as passport.Strategy);
+
+  mountSamlLoginRoute(expressApp, deps);
 
   expressApp.post(
     "/auth/saml/callback",

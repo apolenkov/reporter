@@ -122,6 +122,10 @@ export function filterPublishedSnapshotForSession(
   );
 }
 
+function scopeMismatch(reportId: string) {
+  return publishedSnapshotFailure(reportId, "indexed section scope does not match the snapshot.");
+}
+
 /**
  * Applies the same immutable scope used after DB admission and rejects an
  * admitted non-admin row whose snapshot has no matching sections. A missing
@@ -131,19 +135,34 @@ export function requireScopedPublishedSnapshot(
   snapshot: PublishedReportSnapshot,
   session: PublishedSnapshotScopeSession,
   mode: PublishedSnapshotScopeMode = "group",
-  expectedSectionId?: string,
 ): PublishedReportSnapshot {
   const scoped = filterPublishedSnapshotForSession(snapshot, session, mode);
+  if (session.role !== "admin" && scoped.sections.length === 0) {
+    throw scopeMismatch(snapshot.reportId);
+  }
+  return scoped;
+}
+
+interface AdmittedSection {
+  mode: PublishedSnapshotScopeMode;
+  sectionId: string;
+}
+
+/**
+ * Same contract as `requireScopedPublishedSnapshot`, and additionally rejects a
+ * non-admin snapshot that lacks the section the DB row admitted.
+ */
+export function requireScopedSnapshotWithSection(
+  snapshot: PublishedReportSnapshot,
+  session: PublishedSnapshotScopeSession,
+  { mode, sectionId }: AdmittedSection,
+): PublishedReportSnapshot {
+  const scoped = requireScopedPublishedSnapshot(snapshot, session, mode);
   if (
     session.role !== "admin" &&
-    (scoped.sections.length === 0 ||
-      (expectedSectionId !== undefined &&
-        !scoped.sections.some((section) => section.reportSectionId === expectedSectionId)))
+    !scoped.sections.some((section) => section.reportSectionId === sectionId)
   ) {
-    throw publishedSnapshotFailure(
-      snapshot.reportId,
-      "indexed section scope does not match the snapshot.",
-    );
+    throw scopeMismatch(snapshot.reportId);
   }
   return scoped;
 }

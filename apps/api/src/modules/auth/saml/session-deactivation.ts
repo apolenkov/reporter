@@ -21,26 +21,25 @@ export interface LiveAccessScope {
   readonly withViewerGroups?: boolean;
 }
 
-// Single source of truth for the revoked/deactivated decision across every
-// JWT-admitting entry path. Fail-open Redis fast path + fail-closed Prisma
-// isActive read — see openspec/specs/jwt-session-integrity (two-tier gate).
-// A stale Redis member from a failed activation SREM converges through the
-// service's hourly reconcileRevokedSet sweep, not through this hot path.
-// The same read returns the live role and group (with its name) so callers
-// never trust the JWT copies after an admin change, and, given the active
-// report, the user's own section id (and, on request, a viewer's group grants):
-// one round trip instead of three.
-export async function readLiveAccess(
+export interface LiveAccessDeps {
+  readonly prisma: PrismaService;
+  readonly sessionRevocation: Pick<SessionRevocationService, "isRevoked">;
+}
+
+interface LiveAccessRow {
+  readonly role: UserSession["role"];
+  readonly reportingGroupId: string | null;
+  readonly reportingGroup: { readonly name: string } | null;
+  readonly authoredReportSections?: readonly { readonly id: string }[];
+  readonly viewerGroupAccess?: readonly { readonly groupId: string }[];
+}
+
+function findLiveAccessRow(
   userId: string,
   prisma: PrismaService,
-  sessionRevocation: Pick<SessionRevocationService, "isRevoked">,
-  { activeReportId, withViewerGroups = false }: LiveAccessScope = {},
-): Promise<LiveAccess | null> {
-  const revoked = await sessionRevocation.isRevoked(userId).catch(() => false);
-  if (revoked) {
-    return null;
-  }
-  const userRow = await prisma.user.findUnique({
+  { activeReportId, withViewerGroups = false }: LiveAccessScope,
+) {
+  return prisma.user.findUnique({
     where: { id: userId },
     select: {
       isActive: true,
@@ -59,23 +58,45 @@ export async function readLiveAccess(
       ...(withViewerGroups ? { viewerGroupAccess: { select: { groupId: true } } } : {}),
     },
   });
+}
+
+function toLiveAccess(row: LiveAccessRow): LiveAccess {
+  return {
+    role: row.role,
+    reportingGroupId: row.reportingGroupId,
+    reportingGroupName: row.reportingGroup?.name ?? null,
+    reportSectionId: row.authoredReportSections?.at(0)?.id ?? null,
+    viewerGroupIds:
+      row.role === "viewer" && row.viewerGroupAccess
+        ? row.viewerGroupAccess.map((grant) => grant.groupId)
+        : null,
+  };
+}
+
+// Single source of truth for the revoked/deactivated decision across every
+// JWT-admitting entry path. Fail-open Redis fast path + fail-closed Prisma
+// isActive read — see openspec/specs/jwt-session-integrity (two-tier gate).
+// A stale Redis member from a failed activation SREM converges through the
+// service's hourly reconcileRevokedSet sweep, not through this hot path.
+// The same read returns the live role and group (with its name) so callers
+// never trust the JWT copies after an admin change, and, given the active
+// report, the user's own section id (and, on request, a viewer's group grants):
+// one round trip instead of three.
+export async function readLiveAccess(
+  userId: string,
+  { prisma, sessionRevocation }: LiveAccessDeps,
+  scope: LiveAccessScope = {},
+): Promise<LiveAccess | null> {
+  const revoked = await sessionRevocation.isRevoked(userId).catch(() => false);
+  if (revoked) {
+    return null;
+  }
+  const userRow = await findLiveAccessRow(userId, prisma, scope);
   // A missing row (hard-deleted account) bars as well as isActive=false.
   if (!userRow?.isActive) {
     return null;
   }
-  return {
-    role: userRow.role,
-    reportingGroupId: userRow.reportingGroupId,
-    reportingGroupName: userRow.reportingGroup?.name ?? null,
-    reportSectionId:
-      ("authoredReportSections" in userRow
-        ? userRow.authoredReportSections.at(0)?.id
-        : undefined) ?? null,
-    viewerGroupIds:
-      userRow.role === "viewer" && "viewerGroupAccess" in userRow
-        ? userRow.viewerGroupAccess.map((grant) => grant.groupId)
-        : null,
-  };
+  return toLiveAccess(userRow);
 }
 
 export async function isUserAccessBarred(
@@ -83,5 +104,5 @@ export async function isUserAccessBarred(
   prisma: PrismaService,
   sessionRevocation: Pick<SessionRevocationService, "isRevoked">,
 ): Promise<boolean> {
-  return (await readLiveAccess(userId, prisma, sessionRevocation)) === null;
+  return (await readLiveAccess(userId, { prisma, sessionRevocation })) === null;
 }

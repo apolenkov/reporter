@@ -54,7 +54,7 @@ async function findHeadRejection(
   const verified = readGuardSession(deps, token);
   if (!verified.ok) return { status: HTTP_UNAUTHORIZED, error: "Invalid session" };
 
-  const live = await readLiveAccess(verified.session.userId, deps.prisma, deps.sessionRevocation);
+  const live = await readLiveAccess(verified.session.userId, deps);
   if (!live) return { status: HTTP_UNAUTHORIZED, error: "Session no longer valid" };
   if (live.role !== "head") return { status: HTTP_FORBIDDEN, error: "Head role required" };
   return null;

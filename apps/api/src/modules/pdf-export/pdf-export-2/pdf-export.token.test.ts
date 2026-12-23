@@ -15,7 +15,10 @@ const EXP_IN_SECONDS = Math.floor(Date.now() / 1000) + 300;
 const verifyPdfExportToken = (token: string) =>
   verifyPdfExportTokenImpl(token, process.env.PDF_EXPORT_JWT_SECRET);
 const signPdfExportToken = (reportId: string, requestedBy: string) =>
-  signPdfExportTokenImpl(reportId, JOB_ID, requestedBy, process.env.PDF_EXPORT_JWT_SECRET);
+  signPdfExportTokenImpl(
+    { reportId, jobId: JOB_ID, requestedBy },
+    process.env.PDF_EXPORT_JWT_SECRET,
+  );
 
 beforeEach(() => {
   vi.stubEnv("PDF_EXPORT_JWT_SECRET", TEST_SECRET);

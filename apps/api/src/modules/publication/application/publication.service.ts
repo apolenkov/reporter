@@ -55,6 +55,8 @@ export interface PublicationRepository {
 // boundary — the service depends on the port, not the concrete prisma class.
 export const PUBLICATION_REPOSITORY = Symbol("PublicationRepository");
 
+export const PUBLICATION_EFFECTS = Symbol("PublicationEffects");
+
 function compareSections(left: ReportSectionReadModel, right: ReportSectionReadModel): number {
   return left.authorName.localeCompare(right.authorName, "ru");
 }
@@ -73,7 +75,7 @@ function deriveAutoPublishedReport(report: AssembledReport, publishAt: Date): As
   });
 }
 
-interface PublicationEffects {
+export interface PublicationEffects {
   readonly invalidateAnalyticsCache: () => Promise<void>;
   readonly telemetry?: PublicationTelemetry;
 }

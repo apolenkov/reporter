@@ -44,7 +44,7 @@ export async function resolveHumanSession(
 ): Promise<UserSession | null> {
   const session = verifyTokenOrNull(token, deps);
   if (!session) return null;
-  const live = await readLiveAccess(session.userId, deps.prisma, deps.sessionRevocation, {
+  const live = await readLiveAccess(session.userId, deps, {
     activeReportId: session.activeReportSectionId
       ? undefined
       : (session.activeReportId ?? undefined),

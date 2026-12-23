@@ -64,12 +64,9 @@ describe("SAML authentication callback", () => {
       const next = vi.fn();
       const { deps, loginFail } = makeDeps(frontendUrl);
 
-      createSamlAuthenticationCallback(
-        deps,
-        req,
-        res,
-        next,
-      )(null, false, { message: "invalid_assertion" });
+      createSamlAuthenticationCallback(deps, { req, res, next })(null, false, {
+        message: "invalid_assertion",
+      });
 
       expect(loginFail).toHaveBeenCalledTimes(1);
       expect(loginFail).toHaveBeenCalledWith({
@@ -98,14 +95,13 @@ describe("SAML authentication callback", () => {
     const next = vi.fn();
     const { deps, loginFail } = makeDeps();
 
-    createSamlAuthenticationCallback(
-      deps,
-      req,
-      res,
-      next,
-    )(new Error("invalid signature"), PROFILE, {
-      message: "invalid_assertion",
-    });
+    createSamlAuthenticationCallback(deps, { req, res, next })(
+      new Error("invalid signature"),
+      PROFILE,
+      {
+        message: "invalid_assertion",
+      },
+    );
 
     expect(loginFail).toHaveBeenCalledWith({
       userId: "anonymous",
@@ -129,7 +125,7 @@ describe("SAML authentication callback", () => {
     const next = vi.fn();
     const { deps, loginFail } = makeDeps();
 
-    createSamlAuthenticationCallback(deps, req, res, next)(null, PROFILE, {});
+    createSamlAuthenticationCallback(deps, { req, res, next })(null, PROFILE, {});
 
     expect(req.user).toBe(PROFILE);
     expect(next).toHaveBeenCalledTimes(1);
@@ -262,9 +258,19 @@ describe("SAML sign-in failure before the route handlers", () => {
   afterEach(() => passport.unuse("saml"));
 
   it.each([
-    ["the strategy cannot build the request", "GET", "/auth/saml/login", null],
-    ["the answer is over the size limit", "POST", "/auth/saml/callback", "x".repeat(200_000)],
-  ])("opens the sign-in error page when %s", async (_case, method, path, body) => {
+    {
+      failure: "the strategy cannot build the request",
+      method: "GET",
+      path: "/auth/saml/login",
+      body: null,
+    },
+    {
+      failure: "the answer is over the size limit",
+      method: "POST",
+      path: "/auth/saml/callback",
+      body: "x".repeat(200_000),
+    },
+  ])("opens the sign-in error page when $failure", async ({ method, path, body }) => {
     const app = express();
     const { deps, loginFail } = makeDeps();
     const strategy = {

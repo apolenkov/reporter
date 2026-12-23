@@ -1,4 +1,4 @@
-import type { Prisma, PrismaClient } from "@prisma/client";
+import type { Prisma, PrismaClient, User } from "@prisma/client";
 import type { DbRole, UserSession } from "@weeklyreport/shared";
 import { normalizeEmail } from "@weeklyreport/shared";
 
@@ -176,30 +176,37 @@ async function writeProvisionedUser(
   return createUserOrAdoptRaceWinner(prisma, profile, nextReportingGroupId);
 }
 
+interface ActiveWorkspace {
+  activeReportId: string | null;
+  activeReportSectionId: string | null;
+}
+
 // A lead with no active section gets their workspace provisioned (period +
 // section) through the injected seam — auth does not own that persistence.
-// Other roles fall back to the newest draft report for the active report id.
-async function resolveActiveWorkspace(
+async function findOrProvisionActiveSection(
   prisma: PrismaClient,
   user: { id: string; role: string },
   provisionLeadWorkspace: ProvisionLeadWorkspace,
-): Promise<{
-  activeReportId: string | null;
-  activeReportSectionId: string | null;
-}> {
+): Promise<{ id: string; reportId: string } | null> {
   // Multiple draft reports possible; order by report.createdAt so pick is recency, not insert order.
   const existingSection = await prisma.reportSection.findFirst({
     where: { authorId: user.id, report: LIVE_REPORT_WHERE },
     select: { id: true, reportId: true },
     orderBy: { report: { createdAt: "desc" } },
   });
+  if (existingSection || user.role !== "lead") return existingSection;
 
-  const provisioned =
-    !existingSection && user.role === "lead" ? await provisionLeadWorkspace(user.id) : null;
+  const provisioned = await provisionLeadWorkspace(user.id);
+  return { id: provisioned.sectionId, reportId: provisioned.reportId };
+}
 
-  const activeSection =
-    existingSection ??
-    (provisioned ? { id: provisioned.sectionId, reportId: provisioned.reportId } : null);
+// Without a section (non-leads) the active report id is the newest draft report.
+async function resolveActiveWorkspace(
+  prisma: PrismaClient,
+  user: { id: string; role: string },
+  provisionLeadWorkspace: ProvisionLeadWorkspace,
+): Promise<ActiveWorkspace> {
+  const activeSection = await findOrProvisionActiveSection(prisma, user, provisionLeadWorkspace);
   if (activeSection) {
     return {
       activeReportId: activeSection.reportId,
@@ -218,35 +225,37 @@ async function resolveActiveWorkspace(
   };
 }
 
-export async function buildUserSession(
+// SAML is create-only: an existing record is the source of truth and is
+// NEVER re-synced from the IdP. dev-login passes { resyncExisting: true } so
+// its development-only query-param role switch updates the live row.
+async function resolveOrProvisionUser(
   prisma: PrismaClient,
   profile: SamlProfile,
-  provisionLeadWorkspace: ProvisionLeadWorkspace,
-  options: { resyncExisting?: boolean } = {},
-): Promise<UserSession> {
+  options: { resyncExisting?: boolean },
+): Promise<User> {
   const existing = await resolveExistingUser(prisma, profile);
+  return existing && options.resyncExisting !== true
+    ? existing
+    : await writeProvisionedUser(prisma, profile, existing);
+}
 
-  // SAML is create-only: an existing record is the source of truth and is
-  // NEVER re-synced from the IdP. dev-login passes { resyncExisting: true } so
-  // its development-only query-param role switch updates the live row.
-  const user =
-    existing && options.resyncExisting !== true
-      ? existing
-      : await writeProvisionedUser(prisma, profile, existing);
+async function findReportingGroupName(
+  prisma: PrismaClient,
+  reportingGroupId: string | null,
+): Promise<string | undefined> {
+  if (!reportingGroupId) return undefined;
+  const reportingGroup = await prisma.reportingGroup.findUnique({
+    where: { id: reportingGroupId },
+    select: { name: true },
+  });
+  return reportingGroup?.name ?? undefined;
+}
 
-  const reportingGroup = user.reportingGroupId
-    ? await prisma.reportingGroup.findUnique({
-        where: { id: user.reportingGroupId },
-        select: { name: true },
-      })
-    : null;
-
-  const { activeReportId, activeReportSectionId } = await resolveActiveWorkspace(
-    prisma,
-    user,
-    provisionLeadWorkspace,
-  );
-
+function toUserSession(
+  user: User,
+  reportingGroupName: string | undefined,
+  { activeReportId, activeReportSectionId }: ActiveWorkspace,
+): UserSession {
   return {
     userId: user.id,
     email: user.email,
@@ -263,6 +272,18 @@ export async function buildUserSession(
     // per-request Prisma lookup. viewer sessions may have none; their visibility
     // hydrates lazily through `viewerGroupAccess` in trpc.context.
     reportingGroupId: user.reportingGroupId ?? undefined,
-    reportingGroupName: reportingGroup?.name ?? undefined,
+    reportingGroupName,
   };
+}
+
+export async function buildUserSession(
+  prisma: PrismaClient,
+  profile: SamlProfile,
+  provisionLeadWorkspace: ProvisionLeadWorkspace,
+  options: { resyncExisting?: boolean } = {},
+): Promise<UserSession> {
+  const user = await resolveOrProvisionUser(prisma, profile, options);
+  const reportingGroupName = await findReportingGroupName(prisma, user.reportingGroupId);
+  const workspace = await resolveActiveWorkspace(prisma, user, provisionLeadWorkspace);
+  return toUserSession(user, reportingGroupName, workspace);
 }

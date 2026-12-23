@@ -69,9 +69,7 @@ export function verifyPdfExportToken(
 }
 
 export function signPdfExportToken(
-  reportId: string,
-  jobId: string,
-  requestedBy: string,
+  { reportId, jobId, requestedBy }: Omit<PdfExportTokenClaims, "kind">,
   pdfExportJwtSecret: string | undefined,
 ): string {
   const secret = requirePdfExportSecret(pdfExportJwtSecret);

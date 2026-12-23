@@ -109,7 +109,8 @@ export class PdfExportService {
   // fail loud at request time rather than mint an unverifiable token.
   signPdfExportToken(reportId: string, jobId: string, requestedBy: string): string {
     try {
-      return signPdfExportTokenPure(reportId, jobId, requestedBy, this.env.PDF_EXPORT_JWT_SECRET);
+      const secret = this.env.PDF_EXPORT_JWT_SECRET;
+      return signPdfExportTokenPure({ reportId, jobId, requestedBy }, secret);
     } catch (error) {
       throw new PdfExportDomainError(
         error instanceof Error

@@ -102,17 +102,49 @@ const endsOf = (signIn: SessionLifetime["signIn"], sessionEndsAt: number) => ({
   signInEndsAt: signInEndsAt(signIn) * MS_PER_SECOND,
 });
 
+interface RenewableSignIn {
+  readonly signIn: PresentedSignIn;
+  readonly lifetime: SessionLifetime;
+  readonly session: UserSession;
+}
+
+async function readRenewableSignIn(
+  req: Request,
+  deps: SessionRenewalDeps,
+): Promise<RenewableSignIn | null> {
+  const token = readRequestCookie(req, AUTH_COOKIE_NAME);
+  if (!token) return null;
+  const signIn = deps.authController.readSignIn(token);
+  if (!signIn) return null;
+  const lifetime = continueSignIn(signIn);
+  if (!lifetime) return null;
+  const session = await deps.resolveSession(token, verifyWithoutSection(deps));
+  return session ? { signIn, lifetime, session } : null;
+}
+
+function sendRenewedSession(
+  res: Response,
+  { authController, auditLogger }: SessionRenewalDeps,
+  {
+    session,
+    lifetime,
+    ip,
+  }: Pick<RenewableSignIn, "session" | "lifetime"> & { readonly ip: string },
+): void {
+  const { setCookieHeader } = authController.issueSessionCookie(session, lifetime);
+  auditLogger.sessionRenewed({ userId: session.userId, role: session.role, ip });
+  res.setHeader("Set-Cookie", setCookieHeader);
+  res.json(endsOf(lifetime.signIn, lifetime.expiresAt));
+}
+
 function createRenewHandler(deps: SessionRenewalDeps): RequestHandler {
   return async (req: Request, res: Response) => {
-    const token = readRequestCookie(req, AUTH_COOKIE_NAME);
-    const signIn = token ? deps.authController.readSignIn(token) : null;
-    const lifetime = signIn ? continueSignIn(signIn) : null;
-    const session =
-      token && lifetime ? await deps.resolveSession(token, verifyWithoutSection(deps)) : null;
-    if (!signIn || !lifetime || !session) {
+    const renewable = await readRenewableSignIn(req, deps);
+    if (!renewable) {
       refuse(res, HTTP.unauthorized, "Unauthorized");
       return;
     }
+    const { signIn, lifetime, session } = renewable;
 
     // The last check before the answer. The page signs out only after a renewal under way
     // has answered, so the cleared cookie is the last one the browser gets.
@@ -127,14 +159,8 @@ function createRenewHandler(deps: SessionRenewalDeps): RequestHandler {
       return;
     }
 
-    const { setCookieHeader } = deps.authController.issueSessionCookie(session, lifetime);
-    deps.auditLogger.sessionRenewed({
-      userId: session.userId,
-      role: session.role,
-      ip: req.ip ?? UNKNOWN_CLIENT_IP,
-    });
-    res.setHeader("Set-Cookie", setCookieHeader);
-    res.json(endsOf(lifetime.signIn, lifetime.expiresAt));
+    const ip = req.ip ?? UNKNOWN_CLIENT_IP;
+    sendRenewedSession(res, deps, { session, lifetime, ip });
   };
 }
 

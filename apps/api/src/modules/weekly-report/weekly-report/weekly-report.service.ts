@@ -7,7 +7,7 @@ import type {
 import { compiledHistoryResultSchema, latestForViewerReportSchema } from "@weeklyreport/shared";
 
 import { type AppLogger } from "../../../lib/logger/logger.js";
-import { buildCompiledHistoryEntries, type CompiledHistoryReportRow } from "../compiled-history.js";
+import { buildCompiledHistoryEntries, type CompiledHistoryData } from "../compiled-history.js";
 
 // Non-empty when a non-admin read surfaced products from another group; the
 // router emits `scopeAccessed` off it.
@@ -58,13 +58,7 @@ export interface WeeklyReportRepository {
     session: WeeklyReportScopeSession,
     includeArchive: boolean,
     reportId?: string,
-  ): Promise<{
-    readonly reports: readonly CompiledHistoryReportRow[];
-    readonly archiveCount: number;
-    readonly completedStreak: number;
-    readonly truncated: boolean;
-    readonly organizationTimeZone: string;
-  }>;
+  ): Promise<CompiledHistoryData>;
   // Confirms or rejects this exact id only — it must NOT fall back to
   // searching older editable periods.
   getVisibleReportId(reportId: string, session: UserSession): Promise<string | null>;
@@ -116,21 +110,28 @@ export class WeeklyReportService {
 
     const { readModel, crossGroup } = result;
 
-    // `currentEditableId` is resolved AFTER the fetch, so an `open → published`
-    // flip mid-request no longer matches and the gate fails closed toward
-    // not-found rather than serving a stale model.
-    if (session.role === "viewer" && readModel.periodStatus !== "published") {
-      const currentEditableId = await this.repository.getCurrentEditableIdForSession(session);
-      if (resolvedId !== currentEditableId) {
-        throw new WeeklyReportDomainError(`Report ${resolvedId} not found.`);
-      }
-    }
+    await this.assertViewerMayRead(session, resolvedId, readModel.periodStatus);
 
     this.logger.info("weekly report fetched", {
       reportId: resolvedId,
       role: session.role,
     });
     return { status: "active", ...readModel, crossGroup };
+  }
+
+  // `currentEditableId` is resolved AFTER the fetch, so an `open → published`
+  // flip mid-request no longer matches and the gate fails closed toward
+  // not-found rather than serving a stale model.
+  private async assertViewerMayRead(
+    session: UserSession,
+    resolvedId: string,
+    periodStatus: WeeklyReportReadModel["periodStatus"],
+  ): Promise<void> {
+    if (session.role !== "viewer" || periodStatus === "published") return;
+    const currentEditableId = await this.repository.getCurrentEditableIdForSession(session);
+    if (resolvedId !== currentEditableId) {
+      throw new WeeklyReportDomainError(`Report ${resolvedId} not found.`);
+    }
   }
 
   async compiledHistory(

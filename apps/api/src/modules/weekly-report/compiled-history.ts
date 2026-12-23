@@ -13,6 +13,14 @@ export interface CompiledHistoryReportRow {
   readonly snapshot: AssembledReport;
 }
 
+export interface CompiledHistoryData {
+  readonly reports: readonly CompiledHistoryReportRow[];
+  readonly archiveCount: number;
+  readonly completedStreak: number;
+  readonly truncated: boolean;
+  readonly organizationTimeZone: string;
+}
+
 function countMarkedProducts(sections: AssembledReport["sections"]): number {
   return new Set(
     sections.flatMap((section) =>

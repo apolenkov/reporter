@@ -57,14 +57,28 @@ export function createSamlStrategyOptions(env: NodeJS.ProcessEnv): SamlStrategyO
   };
 }
 
+type ProfileVerification = { ok: true; profile: VerifiedSamlProfile } | { ok: false; error: Error };
+
+function rejectProfile(message: string): ProfileVerification {
+  return { ok: false, error: new Error(message) };
+}
+
+// Assertions do not assign application roles; admins do that after provision.
+function toViewerProfile(
+  identity: { nameID: string; email: string },
+  displayName: string,
+): VerifiedSamlProfile {
+  return { samlId: identity.nameID, email: identity.email, displayName, role: "viewer" };
+}
+
 // `displayName` is optional in SamlProfileSchema but required downstream; a
 // nameless assertion is a misconfigured IdP mapping and must fail provisioning,
 // not persist a placeholder identity the admin has to hunt down.
 export function verifySamlProfile(
   rawProfile: Record<string, unknown> | null | undefined,
-): { ok: true; profile: VerifiedSamlProfile } | { ok: false; error: Error } {
+): ProfileVerification {
   if (!rawProfile) {
-    return { ok: false, error: new Error("SAML profile is missing") };
+    return rejectProfile("SAML profile is missing");
   }
 
   const parsed = SamlProfileSchema.safeParse({
@@ -74,30 +88,15 @@ export function verifySamlProfile(
   });
 
   if (!parsed.success) {
-    return {
-      ok: false,
-      error: new Error("SAML profile missing required nameID/email attribute"),
-    };
+    return rejectProfile("SAML profile missing required nameID/email attribute");
   }
 
   const displayName = parsed.data.displayName;
   if (!displayName || displayName.trim() === "") {
-    return {
-      ok: false,
-      error: new Error("SAML profile missing displayName attribute"),
-    };
+    return rejectProfile("SAML profile missing displayName attribute");
   }
 
-  // Assertions do not assign application roles; admins do that after provision.
-  return {
-    ok: true,
-    profile: {
-      samlId: parsed.data.nameID,
-      email: parsed.data.email,
-      displayName,
-      role: "viewer",
-    },
-  };
+  return { ok: true, profile: toViewerProfile(parsed.data, displayName) };
 }
 
 export function createSamlStrategy(options: SamlStrategyOptions): SamlStrategy {

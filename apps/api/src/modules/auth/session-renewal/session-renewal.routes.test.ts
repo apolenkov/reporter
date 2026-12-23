@@ -224,9 +224,7 @@ describe("refusing a token", () => {
       "a PDF export token",
       () =>
         signPdfExportToken(
-          REPORT_ID,
-          SID,
-          leadSession.userId,
+          { reportId: REPORT_ID, jobId: SID, requestedBy: leadSession.userId },
           "pdf-export-test-secret-32-characters-min",
         ),
     ],

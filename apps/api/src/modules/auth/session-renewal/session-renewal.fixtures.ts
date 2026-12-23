@@ -3,14 +3,14 @@ import type { AddressInfo } from "node:net";
 
 import { AUTH_COOKIE_NAME, type UserSession } from "@weeklyreport/shared";
 import cookieParser from "cookie-parser";
-import express from "express";
+import express, { type Express, type RequestHandler } from "express";
 import type { Redis } from "ioredis";
 import jwt from "jsonwebtoken";
 import { vi } from "vitest";
 
 import type { PrismaService } from "../../../infrastructure/prisma/prisma.service.js";
 import { createRateLimits } from "../../../infrastructure/throttler/rate-limit.middleware.js";
-import { createAuditLogger } from "../../../lib/audit-logger.js";
+import { type AuditLogger, createAuditLogger } from "../../../lib/audit-logger.js";
 import { resolveHumanSession } from "../../../lib/dev-auth-fence/human-session.js";
 import type { AppLogger } from "../../../lib/logger/logger.js";
 import { createFakeRedisCall } from "../../../test-utils/fake-redis-call.js";
@@ -148,22 +148,31 @@ export interface AuthServer {
   readonly close: () => Promise<void>;
 }
 
-/** The real sign-in, sign-out and renewal routes over an in-memory user and Redis. */
-export async function startAuthServer(user: Partial<LiveUser> | null = {}): Promise<AuthServer> {
-  const redis = createFakeRedis();
-  const logger = createSpyLogger();
+type Fakes = Pick<AuthServer, "logger" | "redis">;
+
+interface AuthServices {
+  readonly authController: ReturnType<typeof createAuthController>;
+  readonly auditLogger: AuditLogger;
+  readonly prisma: PrismaService;
+  readonly sessionRevocation: SessionRevocationService;
+}
+
+function createAuthServices(
+  user: Partial<LiveUser> | null,
+  { redis, logger }: Fakes,
+): AuthServices {
   const auditLogger = createAuditLogger(logger);
   const prisma = createFakePrisma(user);
   const sessionRevocation = new SessionRevocationService({ redis: redis.client, logger }, prisma);
   const authController = createAuthController(SERVICE_ENV);
-  const { authLimiter, renewLimiter } = await createRateLimits({
-    logger,
-    isTest: false,
-    redis: createFakeRedisCall() as unknown as Redis,
-  });
+  return { authController, auditLogger, prisma, sessionRevocation };
+}
 
-  const app = express();
-  app.use(cookieParser());
+function mountRoutes(
+  app: Express,
+  { authController, auditLogger, prisma, sessionRevocation }: AuthServices,
+  { authLimiter, renewLimiter }: Record<"authLimiter" | "renewLimiter", RequestHandler>,
+): void {
   mountSessionRenewal(app, {
     authController,
     auditLogger,
@@ -183,20 +192,37 @@ export async function startAuthServer(user: Partial<LiveUser> | null = {}): Prom
     reportSignInFailure: vi.fn(),
     env: SERVICE_ENV,
   });
+}
 
-  const server = await new Promise<Server>((resolve) => {
+async function createAuthApp(user: Partial<LiveUser> | null, fakes: Fakes): Promise<Express> {
+  const services = createAuthServices(user, fakes);
+  const rateLimits = await createRateLimits({
+    logger: fakes.logger,
+    isTest: false,
+    redis: createFakeRedisCall() as unknown as Redis,
+  });
+  const app = express();
+  app.use(cookieParser());
+  mountRoutes(app, services, rateLimits);
+  return app;
+}
+
+function listenOnLoopback(app: Express): Promise<Server> {
+  return new Promise<Server>((resolve) => {
     const listening = app.listen(0, "127.0.0.1", () => {
       resolve(listening);
     });
   });
-  const baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+}
+
+type Requests = Pick<AuthServer, "renew" | "renewWith" | "signOut" | "openSignIn">;
+
+function createRequests(baseUrl: string): Requests {
   const post = (path: string, headers: Headers) =>
     fetch(`${baseUrl}${path}`, { method: "POST", headers, redirect: "manual" });
   const cookieOf = (token: string) => ({ cookie: `${AUTH_COOKIE_NAME}=${token}` });
 
   return {
-    logger,
-    redis,
     renew: (token?: string, headers: Headers = { origin: FRONTEND_URL }) =>
       post("/auth/renew", {
         "x-session-renew": "1",
@@ -207,12 +233,30 @@ export async function startAuthServer(user: Partial<LiveUser> | null = {}): Prom
       post("/auth/renew", { ...headers, ...cookieOf(token) }),
     signOut: (token: string) => post("/auth/logout", { origin: FRONTEND_URL, ...cookieOf(token) }),
     openSignIn: () => fetch(`${baseUrl}/auth/saml/login`, { redirect: "manual" }),
-    close: () =>
-      new Promise<void>((resolve) => {
-        server.closeAllConnections();
-        server.close(() => {
-          resolve();
-        });
-      }),
+  };
+}
+
+function closeServer(server: Server): Promise<void> {
+  return new Promise<void>((resolve) => {
+    server.closeAllConnections();
+    server.close(() => {
+      resolve();
+    });
+  });
+}
+
+/** The real sign-in, sign-out and renewal routes over an in-memory user and Redis. */
+export async function startAuthServer(user: Partial<LiveUser> | null = {}): Promise<AuthServer> {
+  const redis = createFakeRedis();
+  const logger = createSpyLogger();
+  const app = await createAuthApp(user, { redis, logger });
+  const server = await listenOnLoopback(app);
+  const baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+
+  return {
+    logger,
+    redis,
+    ...createRequests(baseUrl),
+    close: () => closeServer(server),
   };
 }

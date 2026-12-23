@@ -3,7 +3,7 @@ import { requirePublishedSnapshot } from "@weeklyreport/report-persistence";
 import type { PublishedReportSectionReadModel } from "@weeklyreport/shared";
 
 import type { PrismaService } from "../../../../infrastructure/prisma/prisma.service";
-import { requireScopedPublishedSnapshot } from "../published-lineage-interleaving/published-report-scope.js";
+import { requireScopedSnapshotWithSection } from "../published-lineage-interleaving/published-report-scope.js";
 import {
   getSectionForPeriod,
   getSectionForPeriodAsGroupPeer,
@@ -72,15 +72,14 @@ async function getOwnPublishedSection(
     select: { reportSectionId: true },
   });
   if (!admitted) return null;
-  const section = requireScopedPublishedSnapshot(
+  const section = requireScopedSnapshotWithSection(
     requirePublishedSnapshot(report.publishedSnapshot, reportId),
     {
       role: "lead",
       userId,
       viewerGroupAccess: [],
     },
-    "lead-own",
-    admitted.reportSectionId,
+    { mode: "lead-own", sectionId: admitted.reportSectionId },
   ).sections.find(
     (candidate) =>
       candidate.reportSectionId === admitted.reportSectionId && candidate.authorId === userId,
@@ -123,15 +122,14 @@ async function getPeerPublishedSection(
     select: { reportSectionId: true },
   });
   if (!admitted) return null;
-  const section = requireScopedPublishedSnapshot(
+  const section = requireScopedSnapshotWithSection(
     requirePublishedSnapshot(report.publishedSnapshot, reportId),
     {
       role: "head",
       reportingGroupId: groupId,
       viewerGroupAccess: [],
     },
-    "group",
-    admitted.reportSectionId,
+    { mode: "group", sectionId: admitted.reportSectionId },
   ).sections.find((candidate) => candidate.reportSectionId === admitted.reportSectionId);
   return section ? publishedSectionResult(section, report.archived) : null;
 }
