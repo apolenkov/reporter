@@ -227,7 +227,11 @@ export async function waitEntryLine(): Promise<void> {
   );
 }
 
+// The pointer rests on the control pressed last, and its hover hint can cover the picker.
+// Radix keeps a hint open while the pointer may be heading for it, so the second move closes it.
 export async function openPeriodPicker(): Promise<void> {
+  await command(["mouse", "move", "1", "1"]);
+  await command(["mouse", "move", "2", "2"]);
   await command(["click", await roleRef("combobox", SELECT_REPORTING_PERIOD)]);
   await waitScope({ role: "listbox", name: "Reporting period" });
   await assertAttribute("combobox", SELECT_REPORTING_PERIOD, EXPANDED);
