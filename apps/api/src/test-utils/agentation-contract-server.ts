@@ -19,7 +19,11 @@ import type { PrismaService } from "../infrastructure/prisma/prisma.service";
 import { clearOrgCache } from "../infrastructure/trpc/trpc-2/trpc.session-hydration";
 import { createNullLogger } from "../lib/logger/logger";
 import { createAuthenticatedFeedbackHandler } from "../modules/product-feedback/agentation/product-feedback.handler";
-import { createTestPrisma, disconnectTestPrisma } from "./prisma-test-helper/prisma-test-helper";
+import {
+  createTestPrisma,
+  disconnectTestPrisma,
+  seedAppSettings,
+} from "./prisma-test-helper/prisma-test-helper";
 import { ProductFeedbackMemoryRepository } from "./prisma-test-helper/product-feedback.memory-repository";
 
 const ORIGIN = "http://localhost:3000";
@@ -279,6 +283,8 @@ export async function startAgentationContractServer(): Promise<AgentationContrac
   const prisma = createTestPrisma();
   clearOrgCache();
   const actors = createContractActors();
+  // A session needs the organization clock; an earlier test may have cleaned the settings row.
+  await seedAppSettings(prisma);
   const organizationCreated = await seedContractRecords(prisma, actors);
   const key = randomUUID();
   const server = await listenContractApp(createContractFeedbackHandler(prisma, actors, key));
