@@ -88,7 +88,10 @@ PNG-файл: [period-lifecycle.ru.png](https://github.com/apolenkov/reporter/re
 Проверки идут на рабочей машине. Перед каждой отправкой `pnpm check:push`
 запускает статические проверки, поиск секретов в новых коммитах и тесты того,
 что задевает изменение. [Полный прогон](docs/operations.md#full-run-before-a-merge)
-идёт один раз на волну перед слиянием ([ADR 0032](docs/adr/0032-each-check-runs-in-one-place.md)).
+идёт один раз на волну перед слиянием и рассчитан на 10 минут. Покрытие, все
+браузерные сценарии, PDF, образы и скорость проверяют
+[перед выпуском](docs/operations.md#full-run-before-a-release)
+([ADR 0032](docs/adr/0032-each-check-runs-in-one-place.md)).
 [CI](.github/workflows/ci.yml) — запасной путь с ручным запуском, его не
 запускают. Локальные хуки описаны в [lefthook.yml](lefthook.yml).
 
@@ -102,15 +105,15 @@ PNG-файл: [period-lifecycle.ru.png](https://github.com/apolenkov/reporter/re
 | Knip, неиспользуемые экспорты, типы, файлы и зависимости           | `pnpm unused`                                        | `check:push`, `check:full`                                                                                              |
 | Строгая проверка типов                                             | `pnpm typecheck`                                     | `check:push`, `check:full`                                                                                              |
 | Тесты пакетов, Prisma и репозиторных скриптов                      | `pnpm test`                                          | `check:full`; в `check:push` тесты репозитория всегда, пакетов — задетые                                                |
-| Покрытие Vitest для API и Web                                      | `pnpm test:coverage`                                 | Полный прогон; CI `coverage` запасной                                                                                   |
+| Покрытие Vitest для API и Web                                      | `pnpm test:coverage`                                 | Перед выпуском; CI `coverage` запасной                                                                                  |
 | Валидация требований OpenSpec                                      | `pnpm spec:check`                                    | `check:push`, `check:full`                                                                                              |
 | Снимок и достижимая история Git, Gitleaks с маскированием значений | `pnpm scan:secrets`                                  | `check:full`; новые коммиты в `check:push`                                                                              |
 | Аудит зависимостей                                                 | `pnpm audit:dependencies`                            | `check:full`                                                                                                            |
-| Браузерные сценарии, четыре параллельных шарда                     | `pnpm test:e2e`                                      | Полный прогон; CI `browser-e2e` запасной                                                                                |
-| Выгрузка PDF настоящим рендерером                                  | `pnpm test:e2e-pdf`                                  | Полный прогон; CI `browser-e2e` запасной                                                                                |
+| Браузерные сценарии, четыре параллельных шарда                     | `pnpm test:e2e`                                      | Изменённые экраны перед слиянием, все перед выпуском; CI `browser-e2e` запасной                                         |
+| Выгрузка PDF настоящим рендерером                                  | `pnpm test:e2e-pdf`                                  | Перед выпуском; CI `browser-e2e` запасной                                                                               |
 | Формат сообщения коммита                                           | `pnpm exec commitlint --edit`                        | Lefthook `commit-msg`                                                                                                   |
 | Сборка приложений                                                  | `pnpm build`                                         | Полный прогон (`pnpm check:full`)                                                                                       |
-| Четыре образа релиза без публикации                                | `pnpm images:build --no-push`                        | Полный прогон; CI `production-build` запасной                                                                           |
+| Четыре образа релиза без публикации                                | `pnpm images:build --no-push`                        | Перед выпуском; CI `production-build` запасной                                                                          |
 | Мутационные тесты переходов периода и правила статусов, 100%       | `pnpm test:mutation`                                 | Вручную, конфиги Stryker для [API](apps/api/stryker.config.json) и [общего пакета](packages/shared/stryker.config.json) |
 | Статический анализ JavaScript и TypeScript                         | [CodeQL](.github/workflows/codeql.yml)               | Ручной запуск (`gh workflow run codeql.yml`)                                                                            |
 | Проверка настроек и практик репозитория                            | [OpenSSF Scorecard](.github/workflows/scorecard.yml) | Ручной запуск (`gh workflow run scorecard.yml`)                                                                         |

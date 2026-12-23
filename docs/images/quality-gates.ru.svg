@@ -37,7 +37,7 @@
       <text x="66" y="415">pnpm check:push</text>
       <text x="66" y="438">Сборка образов по флагу</text>
       <text x="66" y="540">раз на волну, до слияния</text>
-      <text x="66" y="563">check:full, сервисы, образы</text>
+      <text x="66" y="563">покрытие, образы: к выпуску</text>
     </g>
     <rect x="382" y="144" width="770" height="186" rx="14" fill="#e8f4fc" stroke="#70a9cb"/>
     <text x="402" y="179" font-size="21" font-weight="700">CI</text>

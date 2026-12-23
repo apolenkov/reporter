@@ -1,4 +1,4 @@
-# A backup, not the main path: checks run on the workstation (docs/operations.md, "Full run before a merge").
+# A backup, not the main path: checks run on the workstation (docs/operations.md, "Full run before a release").
 # It holds what needs Docker or a database: coverage with the API integration tests, the browser suite and the
 # release images (ADR 0032).
 name: CI

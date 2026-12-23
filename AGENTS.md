@@ -35,7 +35,7 @@ before database, UI or delivery work; both files apply.
 The pre-push hook runs `pnpm check:push` (static checks and the tests of what
 changed). Once per wave, before the merge, run the full run on the assembled tree:
 `pnpm check:full` and the short integration and browser set from
-[docs/operations.md](docs/operations.md#full-run-before-a-merge), in about 10 minutes.
+[docs/operations.md](docs/operations.md#full-run-before-a-merge); it aims at 10 minutes.
 Coverage, every browser scenario, PDF, images and speed run
 [before a release](docs/operations.md#full-run-before-a-release). `ci.yml` is a
 backup and is not started. Open a pull request to `main` and merge after review

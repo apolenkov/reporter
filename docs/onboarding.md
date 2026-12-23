@@ -175,7 +175,7 @@ pnpm check && pnpm build && pnpm spec:check
 затронутых пакетов. Полный прогон идёт один раз на волну перед слиянием:
 `pnpm check:full` и короткий набор интеграционных и браузерных тестов
 ([команды](operations.md#full-run-before-a-merge)). Покрытие, все браузерные
-сценарии и образы — [перед выпуском](operations.md#full-run-before-a-release). Без сравнения с
+сценарии, PDF, образы и скорость — [перед выпуском](operations.md#full-run-before-a-release). Без сравнения с
 `origin/main` `check:push` печатает причину и запускает весь набор.
 
 Инструменты:

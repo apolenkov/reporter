@@ -7,6 +7,7 @@
     "scripts/gates/test-run/**"
   ],
   "globalEnv": ["PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN"],
+  "globalPassThroughEnv": ["VITEST_MAX_WORKERS"],
   "tasks": {
     "build": {
       "dependsOn": ["^build", "db:generate"],

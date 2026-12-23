@@ -67,7 +67,7 @@ on the assembled batch: Prisma client generation (`db:generate`), `format:check`
 `scan:secrets`, `test` and `build`. The same full run covers the changed
 integration tests and the browser scenarios of the changed screens:
 [the commands](docs/operations.md#full-run-before-a-merge). The coverage thresholds
-(`pnpm test:coverage`), every browser scenario and the release images run
+(`pnpm test:coverage`), every browser scenario, PDF, the release images and speed run
 [before a release](docs/operations.md#full-run-before-a-release)
 ([ADR 0032](docs/adr/0032-each-check-runs-in-one-place.md)). The lint floor is
 zero warnings.

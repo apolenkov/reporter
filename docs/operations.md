@@ -236,21 +236,35 @@ its two parts run at the same time, in two checkouts of the same commit. Coverag
 export, the release images and the speed check wait for the [full run before a release](#full-run-before-a-release).
 
 Part one needs no services: static checks, every test without a browser or a database, and the build. Use a shell
-without the variables of the next section:
+without the variables of the next section. The unit tests take most of the time, and `VITEST_MAX_WORKERS` lets each
+package use 4 workers instead of 2, because the static checks have finished by then:
 
 ```bash
 pnpm install --frozen-lockfile
-DATABASE_URL=postgresql://ci:ci@127.0.0.1:55470/weeklyreport_e2e API_URL=http://127.0.0.1:3472 pnpm check:full
+VITEST_MAX_WORKERS=4 DATABASE_URL=postgresql://ci:ci@127.0.0.1:55470/weeklyreport_e2e \
+  API_URL=http://127.0.0.1:3472 pnpm check:full
 ```
 
-Part two is a short set: the API integration tests that changed, then the browser scenarios of the changed screens.
-Start the services, the API and the web app as the next section says, reset and seed the database before each of the
-two commands, and name the files:
+Part two is a short set: the API integration tests that changed, then the browser scenarios of the changed screens. It
+follows the steps of the next section with two shorter commands:
 
-```bash
-pnpm --filter @weeklyreport/api exec vitest run --config vitest.integration.config.ts --fileParallelism=false <files>
-pnpm exec node --import tsx --test --test-concurrency=1 <files>
-```
+1. Start the services and export the variables of the integration tests.
+2. Reset and seed the database, then run the changed integration tests. The API and the web app are not running yet:
+
+   ```bash
+   node --import tsx prisma/operations/migrate-reset.ts && pnpm db:seed:profile minimal
+   REQUIRED_INTEGRATION_DEPS=true pnpm --filter @weeklyreport/api exec vitest run \
+     --config vitest.integration.config.ts --fileParallelism=false <files>
+   ```
+
+3. Reset and seed the database again, start the API and the web app, put `agent-browser` on the path, and run the
+   scenarios of the changed screens:
+
+   ```bash
+   pnpm exec node --import tsx --test --test-concurrency=1 <files>
+   ```
+
+4. Stop the API and the web app and remove the containers with the `docker rm` command below.
 
 ## Full run before a release
 
@@ -313,6 +327,13 @@ Third terminal, once both answer:
 export PATH="$PWD/scripts/tools/browser/node_modules/.bin:$PATH" && agent-browser install
 curl --retry 60 --retry-delay 2 --retry-all-errors -sS -o /dev/null http://127.0.0.1:3470/
 pnpm test:e2e && pnpm test:e2e-pdf
+```
+
+The speed check loads the read pages of the tester stand; the [load check](#load-check) names the pages and the last
+result. The passwords are `PW_LEAD1` and `PW_HEAD` of the stand:
+
+```bash
+LEAD_PW=... HEAD_PW=... k6 run deploy/tester-kit/load/read-pages.ts
 ```
 
 Last, the release images, and the cleanup:
