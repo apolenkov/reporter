@@ -13,7 +13,7 @@ export type SamlStrategyOptions = PassportSamlConfig & {
   devMode: boolean;
 };
 
-export interface VerifiedSamlProfile extends Record<string, unknown> {
+interface VerifiedSamlProfile extends Record<string, unknown> {
   readonly samlId: string;
   readonly email: string;
   readonly displayName: string;
