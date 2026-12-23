@@ -182,17 +182,15 @@ function savePersistedNow(
   return promise;
 }
 
-// The autosave engine: one unit that owns the live holder and exposes only
-// intent operations. Every operation is a stable identity.
 function retrySameAttempt(live: AutosaveLiveState, token: string): boolean {
   const request = live.args.enabled ? live.recovery.retry(token) : null;
   if (request) live.mutation.mutate(request);
   return request !== null;
 }
 
-// Re-sync every live value from the latest committed args.
 function lifecycleOperations(live: AutosaveLiveState, sinks: AutosaveSinks) {
   return {
+    // Re-sync every live value from the latest committed args.
     stamp: (next: UseLeadFormAutosaveArgs, mutation: AutosaveMutationHandle) => {
       if (live.args.reportSectionId !== next.reportSectionId) {
         sinks.setFailureKind?.(undefined);
@@ -245,6 +243,8 @@ function engineBaselineOperations(live: AutosaveLiveState, sinks: AutosaveSinks)
   return baselineOperations(owners, sinks);
 }
 
+// The autosave engine: one unit that owns the live holder and exposes only
+// intent operations. Every operation is a stable identity.
 export function createAutosaveEngine(
   args: UseLeadFormAutosaveArgs,
   sinks: AutosaveSinks,

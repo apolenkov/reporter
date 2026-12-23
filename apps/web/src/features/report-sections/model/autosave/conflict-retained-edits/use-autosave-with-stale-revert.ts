@@ -14,11 +14,6 @@ import {
 import { useConflictRetainedEdits } from "./conflict-retained-edits";
 import { encodeDraftSaveComparisonKey } from "./draft-save-comparison-key";
 
-// A refused stale save reverts the draft to the last server section at once,
-// whatever arrived while the save was in flight, exactly like the reseed of an
-// external change; the conflict refetch then lands on a clean draft, while the
-// Lead's own item text and unfinished records are retained over the next newer revision. The
-// autosave controller exists only after the conflict callback, hence the refs.
 interface StaleRevertArgs {
   readonly autosaveArgs: Omit<Parameters<typeof useLeadFormAutosave>[0], "onConflict">;
   readonly serverSection: ReportSectionReadModel | null | undefined;
@@ -39,7 +34,11 @@ interface ConflictContext {
 function revertToSection(
   section: ReportSectionReadModel,
   failed: AutosaveRequest | undefined,
-  { ledger, autosaveRef, setDraftSection }: Omit<ConflictContext, "capture" | "handleConflict">,
+  {
+    ledger,
+    autosaveRef,
+    setDraftSection,
+  }: Pick<ConflictContext, "ledger" | "autosaveRef" | "setDraftSection">,
 ): void {
   const serverDraftKey = encodeDraftSaveComparisonKey(sectionToDraftPayload(section));
   ledger.consume(serverDraftKey, sectionRevision(section));
@@ -61,8 +60,7 @@ function useStaleSaveConflict({
       const captured = !contextualAttempt && failed ? capture(failed) : undefined;
       const section = captured ?? latestServerSectionRef.current;
       if (section && !contextualAttempt) {
-        const target = { latestServerSectionRef, autosaveRef, ledger, setDraftSection };
-        revertToSection(section, failed, target);
+        revertToSection(section, failed, { autosaveRef, ledger, setDraftSection });
       }
       handleConflict();
     },
@@ -122,6 +120,11 @@ interface StaleRevertResult {
   setDraftSection: SetDraftSection;
 }
 
+// A refused stale save reverts the draft to the last server section at once,
+// whatever arrived while the save was in flight, exactly like the reseed of an
+// external change; the conflict refetch then lands on a clean draft, while the
+// Lead's own item text and unfinished records are retained over the next newer revision. The
+// autosave controller exists only after the conflict callback, hence the refs.
 export function useAutosaveWithStaleRevert(args: StaleRevertArgs): StaleRevertResult {
   const { autosaveArgs, serverSection } = args;
   const refs = useLatestRefs(serverSection);
