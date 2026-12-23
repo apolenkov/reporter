@@ -64,6 +64,7 @@ function BulkRevokeSection({
           type="button"
           variant="destructive-outline"
           size="touch"
+          className="rounded-[var(--radius)]"
           onClick={onOpen}
           disabled={pending}
           data-testid="revoke-all-button"

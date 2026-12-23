@@ -64,6 +64,24 @@ describe("KpiCards — figures", () => {
     }
   });
 
+  it("counts the blocker's products, each once however often it repeats", () => {
+    const item = (productId: string, description: string) => ({
+      productId,
+      authorId: "author",
+      severity: "blocked" as const,
+      includesDrafts: true,
+      product: productId,
+      stage: "Testing",
+      assignee: "Anna",
+      description,
+    });
+    const items = [item("alpha", "first"), item("alpha", "second"), item("beta", "third")];
+    render(<KpiCards data={{ ...baseData, blockedCount: 3, atRiskCount: 0 }} items={items} />);
+
+    expect(screen.getByRole("link", { name: /blockers/ })).toHaveTextContent("3blockers");
+    expect(screen.getByRole("link", { name: /blockers/ })).toHaveTextContent("in 2 products");
+  });
+
   it("shows only the whole-organization count when group scope is hidden", () => {
     render(<KpiCards data={{ ...baseData, groupScopeVisible: false }} />);
 

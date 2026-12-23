@@ -105,7 +105,11 @@ function DashboardQueuePanel({
   );
 }
 
-function DashboardFootnote({ weekly }: { readonly weekly: MappedWeeklyDashboard | undefined }) {
+export function DashboardFootnote({
+  weekly,
+}: {
+  readonly weekly: MappedWeeklyDashboard | undefined;
+}): JSX.Element | null {
   const t = useTranslations("headDashboard");
   if (!weekly) return null;
   const { decisionCount, markedProductCount } = weekly.kpi;

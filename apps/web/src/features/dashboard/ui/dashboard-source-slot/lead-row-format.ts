@@ -12,7 +12,7 @@ import type { LeadInfo, LeadSignal } from "../../model/dashboard";
 // then the record count with the action. A middle one takes two lines, a wide one
 // puts everything in seven columns.
 export const QUEUE_ROW_GRID_CLASS =
-  "flex min-w-0 flex-wrap items-center gap-x-3 py-1.5 @min-[40rem]:@max-[60rem]:grid @min-[40rem]:@max-[60rem]:grid-cols-[13rem_minmax(0,1fr)_auto_var(--touch-target-min)] @[60rem]:grid @[60rem]:min-h-13 @[60rem]:grid-cols-[13rem_11rem_10rem_minmax(0,1fr)_6.5rem_6.5rem_var(--touch-target-min)] @[60rem]:gap-x-3.5 @[60rem]:py-0.5";
+  "flex min-w-0 flex-wrap items-center gap-x-3 py-1.5 @min-[40rem]:@max-[60rem]:grid @min-[40rem]:@max-[60rem]:pb-3 @min-[40rem]:@max-[60rem]:grid-cols-[13rem_minmax(0,1fr)_auto_var(--touch-target-min)] @[60rem]:grid @[60rem]:min-h-13 @[60rem]:grid-cols-[13rem_11rem_10rem_minmax(0,1fr)_6.5rem_6.5rem_var(--touch-target-min)] @[60rem]:gap-x-3.5 @[60rem]:py-0.5";
 
 // Where each cell goes on the two lines of the middle layout.
 export const QUEUE_ROW_CELL_CLASS = {
