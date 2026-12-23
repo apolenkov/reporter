@@ -55,7 +55,7 @@ describe("Admin responsive navigation contract", () => {
     const settingsSource = read("features/admin/ui/products-tab/settings-tab.tsx");
 
     expect(settingsSource).toContain("md:hidden");
-    expect(settingsSource).toMatch(/className="hidden[^\"]*md:block"/);
+    expect(settingsSource).toMatch(/className="hidden[^"]*md:block"/);
     expect(settingsSource).toContain("overflow-x-auto");
   });
 });

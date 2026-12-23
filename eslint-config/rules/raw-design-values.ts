@@ -40,38 +40,43 @@ const PATTERNS = RAW_VALUE_PATTERNS.map(
   ([pattern, message]) => [new RegExp(pattern, "iu"), message] as const,
 );
 
-// JSX nodes are not part of the ESTree types ESLint declares.
+// JSX nodes are not part of the ESTree types ESLint declares, and a name is text or another node.
 interface NamedNode {
   readonly type: string;
-  readonly name?: { readonly name?: unknown };
-  readonly id?: { readonly name?: unknown };
-  readonly callee?: { readonly name?: unknown };
-  readonly key?: { readonly name?: unknown; readonly value?: unknown };
+  readonly name?: unknown;
+  readonly id?: unknown;
+  readonly callee?: unknown;
+  readonly key?: unknown;
   readonly quasis?: readonly { readonly value: { readonly raw: string } }[];
 }
 
-const nameOf = (value: unknown): string => (typeof value === "string" ? value : "");
+/** The text in the name of a child node, or in its value when a literal is asked for. */
+function textOf(child: unknown, field: "name" | "value" = "name"): string {
+  if (typeof child !== "object" || child === null) return "";
+  const text = (child as Readonly<Record<string, unknown>>)[field];
+  return typeof text === "string" ? text : "";
+}
 
 function isClassScope(node: NamedNode): boolean {
-  if (node.type === "JSXAttribute") return CLASS_ATTRIBUTE.test(nameOf(node.name?.name));
-  if (node.type === "CallExpression") return CLASS_CALL.test(nameOf(node.callee?.name));
-  return node.type === "VariableDeclarator" && CLASS_CONSTANT.test(nameOf(node.id?.name));
+  if (node.type === "JSXAttribute") return CLASS_ATTRIBUTE.test(textOf(node.name));
+  if (node.type === "CallExpression") return CLASS_CALL.test(textOf(node.callee));
+  return node.type === "VariableDeclarator" && CLASS_CONSTANT.test(textOf(node.id));
 }
 
 const isStyleAttribute = (node: NamedNode): boolean =>
-  node.type === "JSXAttribute" && node.name?.name === "style";
+  node.type === "JSXAttribute" && textOf(node.name) === "style";
 
 const holderOf = (ancestors: readonly NamedNode[]): NamedNode | undefined =>
   ancestors.findLast((node) => !VALUE_WRAPPERS.has(node.type));
 
 // A key is an identifier or, in quotes, a literal.
 const propertyName = (node: NamedNode): string =>
-  (nameOf(node.key?.name) || nameOf(node.key?.value)).toLowerCase();
+  (textOf(node.key) || textOf(node.key, "value")).toLowerCase();
 
 /** Whether the value is the size of something: a style property or a constant named as one. */
 function isSize(holder: NamedNode | undefined): boolean {
   if (holder?.type === "Property") return SIZE_PROPERTIES.has(propertyName(holder));
-  return holder?.type === "VariableDeclarator" && SIZE_CONSTANT.test(nameOf(holder.id?.name));
+  return holder?.type === "VariableDeclarator" && SIZE_CONSTANT.test(textOf(holder.id));
 }
 
 // A px length that does not follow the reader's text size.

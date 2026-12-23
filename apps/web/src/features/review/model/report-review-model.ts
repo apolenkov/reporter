@@ -40,7 +40,7 @@ export function distinctReviewGroups(
   const labelsByGroupId = new Map<string, string>();
   for (const section of sections) {
     const groupId = section.groupId;
-    if (!!groupId) {
+    if (groupId) {
       const label = section.groupName;
       if (!label) throw new Error(`Live review group ${groupId} has no label`);
       const priorLabel = labelsByGroupId.get(groupId);

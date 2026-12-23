@@ -64,6 +64,11 @@ const COMPLEX_FUNCTION_FILES = [
   "packages/ui/src/components/ui/button.tsx",
 ];
 
+/** A test fixture that builds many variants of one screen in one function. */
+const BRANCHING_FIXTURE_FILES = [
+  "apps/web/src/features/report-pages/ui/lead/shell/tests/lead-status-overview.fixtures.tsx",
+];
+
 /** Test support with literal sample values. */
 export const LITERAL_NUMBER_FILES = [
   "apps/api/src/infrastructure/bullmq/email-reminder.processor.fixtures.ts",
@@ -131,12 +136,13 @@ export const budgetConfig: Linter.Config[] = [
     },
   },
   { files: LONG_TEST_HELPER_FILES, rules: { "max-lines-per-function": "off" } },
-  // weeklyreport/max-params keeps the limit of 4 here.
+  // weeklyreport/max-params stays on here: no limit for a NestJS injection constructor, 4 for the rest.
   { files: MANY_PARAMETER_FILES, rules: { "max-params": "off" } },
   {
     files: COMPLEX_FUNCTION_FILES,
     rules: { "sonarjs/cognitive-complexity": ["error", PREVIOUS_COMPLEXITY] },
   },
+  { files: BRANCHING_FIXTURE_FILES, rules: { complexity: "off" } },
   // The standard leaves both literal rules out of an exempt file; repeated strings stay checked.
   { files: LITERAL_NUMBER_FILES, rules: { "sonarjs/no-duplicate-string": "error" } },
   { files: REPEATED_STRING_FILES, rules: { "sonarjs/no-duplicate-string": "off" } },

@@ -29,7 +29,7 @@ export const knownCustomPropertiesRule: Rule.RuleModule = {
     schema: [{ type: "array", items: { type: "string" }, uniqueItems: true }],
   },
   create(context) {
-    const [declared] = context.options as readonly [readonly string[]];
+    const [declared = []] = context.options as readonly (readonly string[])[];
     const { text: source } = context.sourceCode;
     const known = new Set([
       ...declared,

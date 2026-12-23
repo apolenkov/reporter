@@ -8,10 +8,10 @@ import unicorn from "eslint-plugin-unicorn";
 import unusedImports from "eslint-plugin-unused-imports";
 import tseslint from "typescript-eslint";
 
-import { maxParamsRule, PARAMETER_LIMIT } from "./max-params.ts";
 import { noHardcodedCopyRule, TRANSLATED_UI_SCOPE } from "./no-hardcoded-copy.ts";
 import { DESIGN_CLASS_RESTRICTIONS } from "./rules/design-classes.ts";
 import { knownCustomPropertiesRule } from "./rules/known-custom-properties.ts";
+import { maxParamsRule, PARAMETER_LIMIT } from "./rules/max-params.ts";
 import { noLocalReturnTypeRule } from "./rules/no-local-return-type.ts";
 import { rawDesignValuesRule } from "./rules/raw-design-values.ts";
 import { webApiRuntimeRule } from "./rules/web-api-runtime.ts";
@@ -41,7 +41,7 @@ export const coreConfig: Linter.Config[] = [
     "**/coverage/**",
     "**/.turbo/**",
     // standards/ is a byte-exact copy of the shared code standard verified by
-    // standards:check; its files must not be reformatted to repo-local rules,
+    // standards:verify; its files must not be reformatted to repo-local rules,
     // and they live outside the repository tsconfig projects (project service).
     "standards/**",
   ]),

@@ -1,5 +1,5 @@
-// Git-ignored local output. The folder rule of the shared standard sees every file, so ESLint skips
-// what Git does not keep.
+// Folders of local output that Git ignores. The folder rule of the shared standard sees every file, so
+// ESLint skips them. A new ignored folder with files of code is added here.
 import { globalIgnores } from "eslint/config";
 
 export const localOutputIgnores = globalIgnores([

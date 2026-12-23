@@ -20,9 +20,7 @@ const WEB_KEPT = new Set([
   "max-lines-per-function",
   "max-params",
   "max-depth",
-  "complexity",
   "sonarjs/cognitive-complexity",
-  "sonarjs/no-duplicate-string",
   "@typescript-eslint/no-magic-numbers",
   "@typescript-eslint/no-unused-vars",
   "@typescript-eslint/naming-convention",
@@ -31,8 +29,6 @@ const WEB_KEPT = new Set([
   "functional/no-classes",
   "functional/no-this-expressions",
   "no-param-reassign",
-  "no-useless-escape",
-  "no-extra-boolean-cast",
 ]);
 const UI_KEPT = new Set([
   "@typescript-eslint/ban-ts-comment",

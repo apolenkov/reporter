@@ -162,8 +162,8 @@ export const noHardcodedCopyRule: Rule.RuleModule = {
     type: "problem",
     docs: {
       description: "Disallow hardcoded user-visible copy in translated web files",
-      schema: [],
     },
+    schema: [],
   },
   create(context) {
     return {

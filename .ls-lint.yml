@@ -38,6 +38,7 @@ ignore:
   - ".worktrees"
   - ".pnpm-store"
   - ".logs"
+  - "apps/api/.logs"
   - "ci-reports"
   - "output"
   - "apps/api/storage"
