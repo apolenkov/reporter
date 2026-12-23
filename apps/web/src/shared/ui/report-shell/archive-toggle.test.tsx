@@ -35,6 +35,16 @@ describe("ArchiveToggle", () => {
     expect(btn).toHaveAttribute("aria-checked", "true");
   });
 
+  it("puts its hint away once pressed, so the period picker below stays reachable", async () => {
+    render(<ArchiveToggle checked={false} onChange={vi.fn()} />);
+    const toggle = screen.getByRole("switch");
+    fireEvent.pointerMove(toggle);
+    await screen.findByRole("tooltip");
+
+    fireEvent.click(toggle);
+    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+  });
+
   it("calls onChange with the toggled value when clicked", () => {
     const onChange = vi.fn();
     render(<ArchiveToggle checked={false} onChange={onChange} />);

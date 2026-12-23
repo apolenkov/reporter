@@ -24,6 +24,8 @@ export function ArchiveToggle({ checked, onChange }: ArchiveToggleProps): JSX.El
       role="switch"
       aria-checked={checked}
       aria-label={t("shared.feedback.archiveToggle")}
+      // A hint that stays after the press covers the period picker on a narrow screen.
+      hintOpenOnClick={false}
       onClick={() => onChange(!checked)}
       className={checked ? CHECKED_CLASS : UNCHECKED_CLASS}
     >
