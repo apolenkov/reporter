@@ -26,6 +26,14 @@ export type Column = Week | "Last week" | "Planned last week";
 export type ItemAction =
   "More details" | "Resolve plan" | "Move to next week" | "Move to this week";
 
+/** A work item in the weekly grid: its column, its text, and the unit that owns it. */
+export interface WorkItem<C extends Column = Column> {
+  readonly column: C;
+  readonly text: string;
+  /** The Activity or Product owning the item; defaults to ACTIVITY. */
+  readonly parent?: string;
+}
+
 export const ACTIVITY = LEAD_FORM_FIXTURE.activityName;
 
 export const PRODUCT = LEAD_FORM_FIXTURE.productName;
@@ -149,12 +157,8 @@ function columnName(column: Column): RegExp {
     : new RegExp(`^${column.toUpperCase()}`, "u");
 }
 
-export function weekGroups(
-  data: BrowserSnapshot,
-  column: Column,
-  text: string,
-  parent: string,
-): BrowserSnapshot[] {
+export function weekGroups(data: BrowserSnapshot, item: WorkItem): BrowserSnapshot[] {
+  const { column, text, parent = ACTIVITY } = item;
   const kind = parent === ACTIVITY ? "Activity" : "Product";
   const article = scopeSnapshot(data, "article", `${kind} ${parent}`);
   return scopeSnapshots(article, "group", columnName(column)).filter((group) =>
@@ -169,7 +173,7 @@ export async function weekGroup(
   parent: string = ACTIVITY,
 ): Promise<BrowserSnapshot> {
   await expandUnit(parent, parent === ACTIVITY ? "Activity" : "Product");
-  const matching = weekGroups(await snapshot(), column, text, parent);
+  const matching = weekGroups(await snapshot(), { column, text, parent });
   assert.equal(matching.length, 1, `${column}: ${text}`);
   const group = matching[0];
   assert.ok(group);
@@ -186,12 +190,11 @@ export async function weekBlock(
 
 // Names repeat across columns, so every item control is taken from its column.
 export async function weekControl(
-  column: Column,
-  text: string,
+  item: WorkItem,
   role: string,
   name: string | RegExp,
-  parent: string = ACTIVITY,
 ): Promise<string> {
+  const { column, text, parent = ACTIVITY } = item;
   const group = await weekGroup(column, text, parent);
   const refs = refsByRole(group, role, name);
   assert.equal(
@@ -233,12 +236,8 @@ function statusLabelPattern(text: string, status: string): RegExp {
   );
 }
 
-export async function assertStatus(
-  column: Column,
-  text: string,
-  status: string,
-  parent: string = ACTIVITY,
-): Promise<void> {
+export async function assertStatus(item: WorkItem, status: string): Promise<void> {
+  const { column, text, parent = ACTIVITY } = item;
   // A Next week plan has no status control: it is only ever Planned there, and
   // any other status is read back in the editor instead.
   if (column === "Next week") {
@@ -254,15 +253,12 @@ export async function assertStatus(
   assert.match(await weekBlock(column, text, parent), statusLabelPattern(text, status));
 }
 
-export async function waitStatus(
-  column: Week,
-  text: string,
-  status: string,
-  parent: string = ACTIVITY,
-): Promise<void> {
+export async function waitStatus(item: WorkItem<Week>, status: string): Promise<void> {
+  const { column, text, parent = ACTIVITY } = item;
   const label = statusLabelPattern(text, status);
   await waitSnapshot(
-    (data) => weekGroups(data, column, text, parent).some((group) => label.test(group.snapshot)),
+    (data) =>
+      weekGroups(data, { column, text, parent }).some((group) => label.test(group.snapshot)),
     `Expected ${column} status ${status}: ${text}`,
   );
 }
@@ -283,13 +279,9 @@ export async function statusButtonCount(text: string): Promise<number> {
 }
 
 // The status menu spells the pause choice with an ellipsis (it asks a reason).
-export async function chooseStatus(
-  column: Week,
-  text: string,
-  status: string,
-  parent: string = ACTIVITY,
-): Promise<void> {
-  await clickRef(await weekControl(column, text, "button", statusButtonName(text), parent));
+export async function chooseStatus(item: WorkItem<Week>, status: string): Promise<void> {
+  const { column, text, parent = ACTIVITY } = item;
+  await clickRef(await weekControl({ column, text, parent }, "button", statusButtonName(text)));
   await clickRole("menuitem", status === "Paused" ? "Paused…" : status);
 }
 
@@ -304,7 +296,11 @@ export async function openRecord(
   text: string,
   parent: string = ACTIVITY,
 ): Promise<void> {
-  const trigger = await weekControl(week, text, "button", `Edit details: ${text}`, parent);
+  const trigger = await weekControl(
+    { column: week, text, parent },
+    "button",
+    `Edit details: ${text}`,
+  );
   // A long description can place the compact, absolute detail action beyond
   // the viewport. Center the actual action before opening the Record panel.
   await centerControl(trigger);
@@ -312,28 +308,25 @@ export async function openRecord(
   await waitScope(RECORD_POPOVER);
 }
 
-export async function assertRecordSurfaceGeometry(
-  label: string,
-  expectScroll?: boolean,
-): Promise<void> {
-  const geometry = await command(["eval", RECORD_GEOMETRY_SCRIPT]);
-  const value = geometry.result as {
-    viewport: { width: number; height: number };
-    stickyOffset: number | null;
-    count: number;
-    isPopover: boolean;
-    rect: { left: number; top: number; right: number; bottom: number } | null;
-    content: {
-      scrollHeight: number;
-      clientHeight: number;
-      overflowY: string;
-    } | null;
-    hit: { inDialog: boolean } | null;
-    fields: { name: string; length: number }[];
-    actions: string[];
-  };
-  assert.equal(value.count, 1, `${label}: expected one Record dialog`);
-  assert.equal(value.isPopover, true, `${label}: expected desktop Record popover`);
+interface RecordSurfaceGeometry {
+  viewport: { width: number; height: number };
+  stickyOffset: number | null;
+  count: number;
+  isPopover: boolean;
+  rect: { left: number; top: number; right: number; bottom: number } | null;
+  content: {
+    scrollHeight: number;
+    clientHeight: number;
+    overflowY: string;
+  } | null;
+  hit: { inDialog: boolean } | null;
+  fields: { name: string; length: number }[];
+  actions: string[];
+}
+
+// The popover starts below the sticky toolbar, stays fully inside the viewport,
+// and its centre takes the hit test.
+function assertRecordWithinViewport(label: string, value: RecordSurfaceGeometry): void {
   assert.ok(value.rect, `${label}: missing Record dialog rect`);
   // The browser command serializes a non-finite offset as JSON null.
   assert.ok(
@@ -353,6 +346,15 @@ export async function assertRecordSurfaceGeometry(
     true,
     `${label}: dialog center is obscured: ${JSON.stringify(value.hit)}`,
   );
+}
+
+// Both editor actions are offered, the panel scrolls, and both 500-character
+// fields are present with their expected scroll state.
+function assertRecordActionsAndFields(
+  label: string,
+  value: RecordSurfaceGeometry,
+  expectScroll: boolean | undefined,
+): void {
   assert.ok(value.actions.includes(MORE_DETAILS), `${label}: More details unavailable`);
   assert.ok(value.actions.includes("Cancel"), `${label}: Cancel unavailable`);
   assert.ok(value.content, `${label}: missing scroll container`);
@@ -368,6 +370,18 @@ export async function assertRecordSurfaceGeometry(
       value.fields.filter((field) => field.length === 500).length >= 2,
     `${label}: expected both 500-character fields: ${JSON.stringify(value.fields)}`,
   );
+}
+
+export async function assertRecordSurfaceGeometry(
+  label: string,
+  expectScroll?: boolean,
+): Promise<void> {
+  const geometry = await command(["eval", RECORD_GEOMETRY_SCRIPT]);
+  const value = geometry.result as RecordSurfaceGeometry;
+  assert.equal(value.count, 1, `${label}: expected one Record dialog`);
+  assert.equal(value.isPopover, true, `${label}: expected desktop Record popover`);
+  assertRecordWithinViewport(label, value);
+  assertRecordActionsAndFields(label, value, expectScroll);
 }
 
 export async function assertRecordControlReachable(
@@ -394,15 +408,11 @@ export async function assertRecordControlReachable(
   );
 }
 
-export async function itemAction(
-  column: Week,
-  text: string,
-  action: ItemAction,
-  parent: string = ACTIVITY,
-): Promise<void> {
+export async function itemAction(item: WorkItem<Week>, action: ItemAction): Promise<void> {
+  const { column, text, parent = ACTIVITY } = item;
   if (action === "Resolve plan") {
     // The terminal outcome is the last entry of the status menu.
-    await clickRef(await weekControl(column, text, "button", statusButtonName(text), parent));
+    await clickRef(await weekControl({ column, text, parent }, "button", statusButtonName(text)));
     await clickRole("menuitem", "Won’t do…");
     return;
   }
@@ -420,10 +430,8 @@ export async function quickMove(
   parent: string = ACTIVITY,
 ): Promise<void> {
   await itemAction(
-    column,
-    text,
+    { column, text, parent },
     column === "This week" ? "Move to next week" : "Move to this week",
-    parent,
   );
 }
 
@@ -432,7 +440,7 @@ export async function openEditor(
   text: string,
   parent: string = ACTIVITY,
 ): Promise<void> {
-  await itemAction(week, text, MORE_DETAILS, parent);
+  await itemAction({ column: week, text, parent }, MORE_DETAILS);
   await waitScope({ role: "dialog", name: "Edit item" });
   await waitScope({ role: "form", name: `${week} update for ${parent}` });
 }

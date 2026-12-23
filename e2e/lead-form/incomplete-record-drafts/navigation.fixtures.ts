@@ -20,6 +20,7 @@ import {
 
 export const SELECT_REPORTING_PERIOD = /: select reporting period$/u;
 const ARIA_EXPANDED = "aria-expanded";
+const EXPANDED: AttributeExpectation = { attribute: ARIA_EXPANDED, value: "true" };
 
 export const DECK_NAME = "Status slide deck (use arrow keys to navigate slides)";
 
@@ -79,11 +80,16 @@ export async function roleRef(role: string, name: string | RegExp): Promise<stri
   return ref;
 }
 
+/** The attribute and the value it must hold on the located element. */
+export interface AttributeExpectation {
+  readonly attribute: string;
+  readonly value: string | null;
+}
+
 export async function assertAttribute(
   role: string,
   name: string | RegExp,
-  attribute: string,
-  value: string | null,
+  { attribute, value }: AttributeExpectation,
 ): Promise<void> {
   assert.equal(await getAttr(await roleRef(role, name), attribute), value);
 }
@@ -189,7 +195,7 @@ export async function chooseVisibility(name: "Everyone" | "Mine only"): Promise<
 
 export async function assertVisibility(name: "Everyone" | "Mine only"): Promise<void> {
   await revealViewOptions();
-  await assertAttribute("button", name, "aria-pressed", "true");
+  await assertAttribute("button", name, { attribute: "aria-pressed", value: "true" });
 }
 
 // The Overview toolbar owns the only completion control. Autosave has no
@@ -224,11 +230,11 @@ export async function waitEntryLine(): Promise<void> {
 export async function openPeriodPicker(): Promise<void> {
   await command(["click", await roleRef("combobox", SELECT_REPORTING_PERIOD)]);
   await waitScope({ role: "listbox", name: "Reporting period" });
-  await assertAttribute("combobox", SELECT_REPORTING_PERIOD, ARIA_EXPANDED, "true");
+  await assertAttribute("combobox", SELECT_REPORTING_PERIOD, EXPANDED);
 }
 
 export async function swipeOpenPeriodListbox(direction: "left" | "right"): Promise<void> {
-  await assertAttribute("combobox", SELECT_REPORTING_PERIOD, ARIA_EXPANDED, "true");
+  await assertAttribute("combobox", SELECT_REPORTING_PERIOD, EXPANDED);
   const listbox = await roleRef("listbox", "Reporting period");
   const { x, y, width, height } = await command(["get", "box", listbox]);
   assert.ok(typeof x === "number" && Number.isFinite(x));

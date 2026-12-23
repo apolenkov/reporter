@@ -56,7 +56,7 @@ import type { BrowserSnapshot } from "../overview/snapshot-scope.js";
 
 const IN_PROGRESS = "In progress";
 const STATUS_OVERVIEW = "Status overview";
-const PLANNED_LAST_WEEK = "Planned last week";
+const PRIOR_ITEM = { column: "Planned last week", text: PREVIOUS_TEXT, parent: PRODUCT } as const;
 
 export async function saveUpdate(week: Week, parent: string = ACTIVITY): Promise<void> {
   await clickRole("button", "Save");
@@ -99,8 +99,8 @@ export async function addActivity(
 // flows that need open work first move it to In progress.
 export async function addInProgress(text: string, week: Week = "This week"): Promise<void> {
   await addActivity(text, week);
-  await chooseStatus("This week", text, IN_PROGRESS);
-  await waitStatus("This week", text, IN_PROGRESS);
+  await chooseStatus({ column: "This week", text }, IN_PROGRESS);
+  await waitStatus({ column: "This week", text }, IN_PROGRESS);
   await saveDraft();
 }
 
@@ -290,8 +290,7 @@ export async function recoverWork(
   const active = await weekBlock(outcome === "Continue" ? "This week" : "Next week", recovered);
   assert.ok(active.includes(recovered));
   await assertStatus(
-    outcome === "Continue" ? "This week" : "Next week",
-    recovered,
+    { column: outcome === "Continue" ? "This week" : "Next week", text: recovered },
     outcome === "Continue" ? IN_PROGRESS : "Planned",
   );
 }
@@ -305,7 +304,7 @@ export const RECOVERY_CASES = [
 ] as const;
 
 export async function verdictControl(role: string, name: string): Promise<string> {
-  return weekControl(PLANNED_LAST_WEEK, PREVIOUS_TEXT, role, name, PRODUCT);
+  return weekControl(PRIOR_ITEM, role, name);
 }
 
 // A verdict removes the awaiting row: the answer becomes the work item's own
@@ -313,8 +312,8 @@ export async function verdictControl(role: string, name: string): Promise<string
 export async function assertDecided(column: Week): Promise<void> {
   await waitSnapshot(
     (data) =>
-      weekGroups(data, PLANNED_LAST_WEEK, PREVIOUS_TEXT, PRODUCT).length === 0 &&
-      weekGroups(data, column, PREVIOUS_TEXT, PRODUCT).length === 1,
+      weekGroups(data, PRIOR_ITEM).length === 0 &&
+      weekGroups(data, { column, text: PREVIOUS_TEXT, parent: PRODUCT }).length === 1,
     `Expected the verdict answer in ${column}: ${PREVIOUS_TEXT}`,
   );
 }
@@ -323,9 +322,7 @@ export async function waitVerdictReason(label: string): Promise<void> {
   const name = `${label} reason — ${PREVIOUS_TEXT}`;
   await waitSnapshot(
     (data) =>
-      weekGroups(data, PLANNED_LAST_WEEK, PREVIOUS_TEXT, PRODUCT).some(
-        (group) => refsByRole(group, "textbox", name).length === 1,
-      ),
+      weekGroups(data, PRIOR_ITEM).some((group) => refsByRole(group, "textbox", name).length === 1),
     `Expected the ${label} reason field`,
   );
 }

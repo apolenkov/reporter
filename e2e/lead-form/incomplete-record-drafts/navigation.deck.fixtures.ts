@@ -177,13 +177,13 @@ export async function assertFullscreenPreservesPage(page: number): Promise<void>
   await waitFullscreen(true);
   await command(["click", await fullscreenExitRef()]);
   await waitFullscreen(false);
-  await assertAttribute("button", ENTER_FULLSCREEN, ARIA_PRESSED, "false");
+  await assertAttribute("button", ENTER_FULLSCREEN, { attribute: ARIA_PRESSED, value: "false" });
   assert.equal((await counter()).current, page);
   await findRole("button", ENTER_FULLSCREEN, "click");
   await waitFullscreen(true);
   await command(["press", "Escape"]);
   await waitFullscreen(false);
-  await assertAttribute("button", ENTER_FULLSCREEN, ARIA_PRESSED, "false");
+  await assertAttribute("button", ENTER_FULLSCREEN, { attribute: ARIA_PRESSED, value: "false" });
   assert.equal((await counter()).current, page);
   // Fullscreen input uses native key-only events without press synthesis.
   const toolbarToggle = await roleRef("button", ENTER_FULLSCREEN);
@@ -196,7 +196,7 @@ export async function assertFullscreenPreservesPage(page: number): Promise<void>
   await command(["keydown", "f"]);
   await command(["keyup", "f"]);
   await waitFullscreen(false);
-  await assertAttribute("button", ENTER_FULLSCREEN, ARIA_PRESSED, "false");
+  await assertAttribute("button", ENTER_FULLSCREEN, { attribute: ARIA_PRESSED, value: "false" });
   assert.equal((await counter()).current, page);
 }
 
@@ -220,7 +220,7 @@ export async function checkExplicitEdit(name: string, key: "Enter" | "Space"): P
   if (refsByRole(data, "button", name).length === 1) {
     await findRole("button", name, "click");
   }
-  await assertAttribute("button", collapse, ARIA_EXPANDED, "true");
+  await assertAttribute("button", collapse, { attribute: ARIA_EXPANDED, value: "true" });
   const edits = namedRefs(
     await snapshot(),
     "button",
@@ -245,17 +245,17 @@ export async function checkRowDisclosure(
 ): Promise<void> {
   const collapse = name.replace(": expand full details for ", ": collapse full details for ");
   await findRole("button", name, "click");
-  await assertAttribute("button", collapse, ARIA_EXPANDED, "true");
+  await assertAttribute("button", collapse, { attribute: ARIA_EXPANDED, value: "true" });
   const opened = await snapshot();
   for (const detail of details) assert.ok(opened.snapshot.includes(detail));
   await assertNoEditors();
   await command(["focus", await roleRef("button", collapse)]);
   await command(["press", "Escape"]);
-  await assertAttribute("button", name, ARIA_EXPANDED, "false");
+  await assertAttribute("button", name, { attribute: ARIA_EXPANDED, value: "false" });
   await command(["focus", await roleRef("button", name)]);
   await command(["press", "Enter"]);
-  await assertAttribute("button", collapse, ARIA_EXPANDED, "true");
+  await assertAttribute("button", collapse, { attribute: ARIA_EXPANDED, value: "true" });
   await command(["press", "Space"]);
-  await assertAttribute("button", name, ARIA_EXPANDED, "false");
+  await assertAttribute("button", name, { attribute: ARIA_EXPANDED, value: "false" });
   await assertNoEditors();
 }

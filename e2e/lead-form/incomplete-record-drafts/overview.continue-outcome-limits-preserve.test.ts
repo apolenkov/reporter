@@ -64,7 +64,7 @@ void test("Continue outcome limits preserve a result and optional next step of 5
   await weekBlock("Next week", nextStep);
   const next = await weekBlock("Next week", nextStep);
   assert.ok(next.includes(nextStep));
-  await assertStatus("Next week", nextStep, "Planned");
+  await assertStatus({ column: "Next week", text: nextStep }, "Planned");
   assert.equal(await recordCount(nextStep), 1);
   await command(["set", "viewport", "1280", "720"]);
   await openRecord("This week", result);
@@ -111,7 +111,7 @@ void test("Plan next outcome limit preserves a commitment of 500 characters", as
   await waitText("Plan outcome saved");
   await waitClosed({ role: "form", name: "Resolve plan" });
   await reloadOverview();
-  await assertStatus("Next week", commitment, "Planned");
+  await assertStatus({ column: "Next week", text: commitment }, "Planned");
   await openEditor("Next week", commitment);
   assert.equal(await value("Description *"), commitment);
   await cancelUpdate("Next week");
@@ -126,7 +126,7 @@ void test("Won't do outcome limit preserves a reason of 500 characters in histor
   await continueToWriteStep();
   const text = "E2E cancellation boundary target";
   await addInProgress(text);
-  await itemAction("This week", text, "Resolve plan");
+  await itemAction({ column: "This week", text }, "Resolve plan");
   await clickRole("button", "Won't do");
   const reason = await fillOutcomeBoundary(
     "Why won't this be done?",

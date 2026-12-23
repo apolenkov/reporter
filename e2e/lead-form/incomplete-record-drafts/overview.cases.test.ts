@@ -83,8 +83,8 @@ for (const week of ["This week"] as const) {
       }
       await saveUpdate(week);
       await reloadOverview();
-      await assertStatus(week, text, status);
-      await itemAction(week, text, "More details");
+      await assertStatus({ column: week, text }, status);
+      await itemAction({ column: week, text }, "More details");
       assert.equal(await getAttr(await namedRef("button", status), "aria-pressed"), "true");
       if (status === "Paused")
         assert.equal(await value("Pause reason *"), "E2E waiting on a dependency");
@@ -102,20 +102,20 @@ void test("the status icon menu changes status in place and Paused asks for a re
   await continueToWriteStep();
   const text = "E2E status icon menu";
   await addActivity(text);
-  await assertStatus("This week", text, "Done");
+  await assertStatus({ column: "This week", text }, "Done");
   // A pause needs a reason before the inline status flow can patch the item.
-  await chooseStatus("This week", text, "Paused");
+  await chooseStatus({ column: "This week", text }, "Paused");
   await namedRef("textbox", `Paused reason — ${text}`);
   await command(["press", "Escape"]);
   assert.equal(refsByRole(await snapshot(), "textbox", `Paused reason — ${text}`).length, 0);
-  await assertStatus("This week", text, "Done");
+  await assertStatus({ column: "This week", text }, "Done");
   for (const status of ["Not started", "Postponed", "In progress", "Done"]) {
-    await chooseStatus("This week", text, status);
-    await waitStatus("This week", text, status);
+    await chooseStatus({ column: "This week", text }, status);
+    await waitStatus({ column: "This week", text }, status);
   }
   await saveDraft();
   await reloadOverview();
-  await assertStatus("This week", text, "Done");
+  await assertStatus({ column: "This week", text }, "Done");
   assert.equal(await statusButtonCount(text), 1);
 });
 
@@ -147,11 +147,9 @@ void test("covering risk locks canonical item status", async () => {
   // A covering risk disables status choices and explains how to unlock them.
   await clickRef(
     await weekControl(
-      "This week",
-      LEAD_FORM_FIXTURE.currentText,
+      { column: "This week", text: LEAD_FORM_FIXTURE.currentText, parent: PRODUCT },
       "button",
       statusButtonName(LEAD_FORM_FIXTURE.currentText),
-      PRODUCT,
     ),
   );
   await waitText("Set by risk:");
@@ -176,7 +174,10 @@ void test("covering risk locks canonical item status", async () => {
     role: "form",
     name: `This week update for ${PRODUCT}`,
   });
-  await assertStatus("This week", LEAD_FORM_FIXTURE.currentText, "In progress", PRODUCT);
+  await assertStatus(
+    { column: "This week", text: LEAD_FORM_FIXTURE.currentText, parent: PRODUCT },
+    "In progress",
+  );
 });
 
 void test("Resolve plan records Done immediately with retained audit", async () => {
@@ -186,11 +187,11 @@ void test("Resolve plan records Done immediately with retained audit", async () 
   await continueToWriteStep();
   const text = "E2E terminal completed result";
   await addInProgress(text);
-  await itemAction("This week", text, "Resolve plan");
+  await itemAction({ column: "This week", text }, "Resolve plan");
   await clickRef(await namedRef("button", "Done", RESOLVE_PLAN_FORM));
   await waitClosed({ role: "form", name: "Resolve plan" });
   await reloadOverview();
-  await assertStatus("This week", text, "Done");
+  await assertStatus({ column: "This week", text }, "Done");
   await findRole("DisclosureTriangle", "History · 1", "click");
   assert.ok(
     (await weekBlock("This week", text)).includes(`Completed by ${LEAD_FORM_FIXTURE.leadName}`),
@@ -208,7 +209,7 @@ for (const week of ["This week"] as const) {
     await continueToWriteStep();
     const text = `E2E terminal ${week} cancelled plan`;
     await addInProgress(text, week);
-    await itemAction(week, text, "Resolve plan");
+    await itemAction({ column: week, text }, "Resolve plan");
     const before = await writeCount();
     await clickRef(
       await namedRef("button", "Cancel", {
@@ -218,7 +219,7 @@ for (const week of ["This week"] as const) {
     );
     await waitClosed({ role: "form", name: "Resolve plan" });
     assert.equal(await writeCount(), before);
-    await itemAction(week, text, "Resolve plan");
+    await itemAction({ column: week, text }, "Resolve plan");
     await clickRole("button", "Won't do");
     await clickRole("button", "Save outcome");
     await waitText("Explain why this plan will not be done.");
@@ -226,9 +227,9 @@ for (const week of ["This week"] as const) {
     await clickRole("button", "Save outcome");
     await waitClosed({ role: "form", name: "Resolve plan" });
     await reloadOverview();
-    await assertStatus(week, text, "Won't do");
+    await assertStatus({ column: week, text }, "Won't do");
     assert.ok((await weekBlock(week, text)).includes("Won't do · E2E superseded requirement"));
-    await clickRef(await weekControl(week, text, "button", "Restore"));
+    await clickRef(await weekControl({ column: week, text }, "button", "Restore"));
     await waitText("Plan restored");
     await waitClosed({ role: "form", name: "Restore plan" });
     await reloadOverview();
@@ -296,7 +297,7 @@ for (const week of ["This week"] as const) {
     ]);
     await waitSnapshot(
       (data) =>
-        weekGroups(data, week, text, ACTIVITY).some((group) =>
+        weekGroups(data, { column: week, text, parent: ACTIVITY }).some((group) =>
           group.snapshot.includes('DisclosureTriangle "History · 2" [expanded=true]'),
         ),
       "Expected restored row History disclosure to open",
@@ -332,7 +333,10 @@ void test("open work Done records the changed result and readable prior text", a
   await clickRef(await namedRef("button", "Done", RESOLVE_PLAN_FORM));
   await waitClosed({ role: "form", name: "Resolve plan" });
   await reloadOverview();
-  await assertStatus("This week", "E2E finished recovered historical work", "Done");
+  await assertStatus(
+    { column: "This week", text: "E2E finished recovered historical work" },
+    "Done",
+  );
   await findRole("DisclosureTriangle", "History · 1", "click");
   const current = await weekBlock("This week", "E2E finished recovered historical work");
   assert.ok(current.includes(`Previous: ${OPEN_WORK_FIXTURE.continue}`));
@@ -424,10 +428,10 @@ for (const [verdict, column, status] of [
       await verdictControl("button", verdict === "Continue" ? "In progress" : verdict),
     );
     await assertDecided(column);
-    await assertStatus(column, PREVIOUS_TEXT, status, PRODUCT);
+    await assertStatus({ column, text: PREVIOUS_TEXT, parent: PRODUCT }, status);
     await reloadOverview();
     await assertDecided(column);
-    await assertStatus(column, PREVIOUS_TEXT, status, PRODUCT);
+    await assertStatus({ column, text: PREVIOUS_TEXT, parent: PRODUCT }, status);
     assert.equal(await recordCount(PREVIOUS_TEXT), 1);
     assert.equal(await historyText(LEAD_FORM_FIXTURE.previousReportId), previous);
   });
