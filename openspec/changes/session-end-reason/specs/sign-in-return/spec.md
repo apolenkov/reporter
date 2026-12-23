@@ -12,8 +12,8 @@ ignored.
 
 Without `reason=session-ended` in the address the page MUST NOT say that a session ended to
 a browser that was never signed in or whose person signed out, before the session check
-answers, after it has failed, or while the session is alive. Typed report text MUST NOT be
-stored or restored for this.
+answers, after it has failed, or while the session is alive, except with the developer sign-in.
+Typed report text MUST NOT be stored or restored for this.
 
 #### Scenario: A page is reloaded after the session has ended
 
@@ -28,7 +28,7 @@ stored or restored for this.
 #### Scenario: A signed-in person opens the sign-in address again
 
 - **WHEN** a person with a live session opens the sign-in page with a return address and no reason
-- **THEN** the sign-in page names no ended session
+- **THEN** the sign-in page names no ended session, except with the developer sign-in
 
 #### Scenario: The session check gives no answer
 
