@@ -35,7 +35,10 @@ async function clickMatching(role: string, name: RegExp): Promise<void> {
 }
 
 async function openRetainedCopy(kind: "risk" | "decision", text: string): Promise<void> {
-  await findRole("link", "Reports", "click");
+  // The main menu also has a History link on a wide screen.
+  const breadcrumb = 'nav[aria-label="Breadcrumb"] a';
+  await command(["wait", breadcrumb]);
+  await command(["click", breadcrumb]);
   await clickMatching("checkbox", /^Show archived reports/);
   await clickMatching("button", /^View 2 unfinished drafts kept in/);
   await waitScope({ role: "dialog", name: "Unfinished drafts" });

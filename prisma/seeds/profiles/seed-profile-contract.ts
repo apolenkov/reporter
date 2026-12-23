@@ -11,7 +11,7 @@ export const SEED_PROFILES = ["minimal", "demo", "full", "stress"] as const;
 
 export type SeedProfile = (typeof SEED_PROFILES)[number];
 
-export type SeedCapability =
+type SeedCapability =
   | "admin-examples"
   | "archive-flow"
   | "canonical-identities"
@@ -32,7 +32,7 @@ export type SeedCapability =
 
 export type SeedCountDimension = "users" | "projects" | "reports" | "sections" | "items";
 
-export interface SeedCountBound {
+interface SeedCountBound {
   readonly min: number;
   readonly max: number;
 }

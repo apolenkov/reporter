@@ -81,6 +81,7 @@ function createMockSnapshotAdminService(notificationFromEmail: string | null = n
   return {
     getSettings: vi.fn().mockResolvedValue({
       notificationFromEmail,
+      defaultTimezone: "Europe/Moscow",
     }),
   };
 }
@@ -393,7 +394,7 @@ describe("EmailReminderProcessor.processJob", () => {
           organization: deadlineJobData.organization,
         },
       },
-      "ru",
+      { locale: "ru", timeZone: "Europe/Moscow" },
     );
     expect(mockEmail.sendMailMultipart).toHaveBeenCalledWith(
       deadlineJobData.recipientEmail,
@@ -425,13 +426,12 @@ describe("EmailReminderProcessor.processJob", () => {
         kind: "escalation",
         props: {
           headName: escalationJobData.headName,
-          cycleDate: escalationJobData.cycleDate,
           reportPeriod: escalationJobData.reportPeriod,
           lateLeads: escalationJobData.lateLeads,
           organization: escalationJobData.organization,
         },
       },
-      "ru",
+      { locale: "ru", timeZone: "Europe/Moscow" },
     );
     expect(mockEmail.sendMailMultipart).toHaveBeenCalledWith(
       escalationJobData.recipientEmail,
@@ -473,15 +473,14 @@ describe("EmailReminderProcessor.processJob", () => {
       createMockJob(escalationJobData),
     );
 
-    expect(renderEmail).toHaveBeenNthCalledWith(
-      1,
-      expect.objectContaining({ kind: "deadline" }),
-      "en",
-    );
+    expect(renderEmail).toHaveBeenNthCalledWith(1, expect.objectContaining({ kind: "deadline" }), {
+      locale: "en",
+      timeZone: "Europe/Moscow",
+    });
     expect(renderEmail).toHaveBeenNthCalledWith(
       2,
       expect.objectContaining({ kind: "escalation" }),
-      "en",
+      { locale: "en", timeZone: "Europe/Moscow" },
     );
     expect(deadlineEmail.sendMailMultipart).toHaveBeenCalledWith(
       deadlineJobData.recipientEmail,
@@ -495,7 +494,7 @@ describe("EmailReminderProcessor.processJob", () => {
     expect(escalationEmail.sendMailMultipart).toHaveBeenCalledWith(
       escalationJobData.recipientEmail,
       expect.objectContaining({
-        subject: `[Acme] Action required: 1 late report section (${escalationJobData.cycleDate})`,
+        subject: "[Acme] Action required: 1 late section of the 2026-04-07 – 2026-04-13 report",
         html: expect.stringContaining('<html lang="en">') as unknown,
         text: expect.stringContaining("Hello Head Person,") as unknown,
       }),

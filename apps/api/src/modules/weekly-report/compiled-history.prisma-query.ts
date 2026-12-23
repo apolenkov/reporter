@@ -1,5 +1,9 @@
 import type { Prisma } from "@prisma/client";
-import { COMPILED_HISTORY_LIMIT, type PeriodStatus } from "@weeklyreport/shared";
+import {
+  COMPILED_HISTORY_LIMIT,
+  countCompletedWeekStreak,
+  type PeriodStatus,
+} from "@weeklyreport/shared";
 
 import type { PrismaService } from "../../infrastructure/prisma/prisma.service.js";
 import {
@@ -62,9 +66,10 @@ export async function queryCompiledHistory(
 ): Promise<{
   reports: readonly CompiledHistoryReportRow[];
   archiveCount: number;
+  completedStreak: number;
   truncated: boolean;
 }> {
-  const [reportCandidates, archiveCount] = await Promise.all([
+  const [reportCandidates, archiveCount, streakPeriods] = await Promise.all([
     prisma.report.findMany({
       where: historyListWhere(session, includeArchive),
       orderBy: [{ periodStart: "desc" }, { publishedAt: "desc" }, { id: "desc" }],
@@ -79,6 +84,13 @@ export async function queryCompiledHistory(
     prisma.report.count({
       where: historyArchiveCountWhere(session),
     }),
+    // Archived weeks count too, so the streak does not change with the filter.
+    prisma.report.findMany({
+      where: historyListWhere(session, true),
+      orderBy: [{ periodStart: "desc" }, { publishedAt: "desc" }, { id: "desc" }],
+      take: COMPILED_HISTORY_LIMIT,
+      select: { periodStart: true, periodEnd: true, periodStatus: true },
+    }),
   ]);
 
   const reports = reportCandidates
@@ -88,6 +100,13 @@ export async function queryCompiledHistory(
   return {
     reports,
     archiveCount,
+    completedStreak: countCompletedWeekStreak(
+      streakPeriods.map(({ periodStart, periodEnd, periodStatus }) => ({
+        periodStart,
+        periodEnd,
+        completed: periodStatus === "published",
+      })),
+    ),
     truncated: reportCandidates.length > COMPILED_HISTORY_LIMIT,
   };
 }

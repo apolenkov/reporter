@@ -218,7 +218,7 @@ export function JobsTab(): JSX.Element {
 
   return (
     <div className="space-y-4">
-      <label className="flex items-center gap-2 text-sm font-semibold">
+      <label className="flex flex-wrap items-center gap-2 text-sm font-semibold">
         {t("jobs.queueLabel")}
         <select
           name="queue"
@@ -229,7 +229,7 @@ export function JobsTab(): JSX.Element {
             rows.clear();
           }}
           aria-label={t("jobs.queueAria")}
-          className="rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2 font-normal"
+          className="max-w-full rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2 font-normal"
         >
           {QUEUE_NAMES.map((name) => (
             <option key={name} value={name}>

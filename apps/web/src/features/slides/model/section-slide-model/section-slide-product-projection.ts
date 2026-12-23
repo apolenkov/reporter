@@ -1,5 +1,5 @@
 import type { ReportSectionReadModel } from "@weeklyreport/shared";
-import { alarmingRisks, deriveStageStatus, productStatusIn } from "@weeklyreport/shared";
+import { alarmingRisks, productStatusIn, stageStatusIn } from "@weeklyreport/shared";
 
 import type { AppLocale } from "../../../../i18n/config";
 import { riskCoversStage } from "../../../report-sections";
@@ -107,8 +107,8 @@ function buildProductSlide(
     .map((stage) => ({
       id: stage.stageId,
       name: stage.stageName,
-      status: deriveStageStatus(
-        stage.status,
+      status: stageStatusIn(
+        stage,
         projectRisks.filter((risk) => riskCoversStage(risk, stage.stageName)),
       ),
     }));

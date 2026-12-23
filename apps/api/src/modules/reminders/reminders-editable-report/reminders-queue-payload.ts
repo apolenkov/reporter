@@ -35,8 +35,8 @@ interface ReminderQueueEnvelope {
   readonly executionId: string;
   readonly recipientEmail: string;
 }
-export interface DeadlineQueueData extends DeadlineReminderPayload, ReminderQueueEnvelope {}
-export interface EscalationQueueData extends EscalationReminderPayload, ReminderQueueEnvelope {}
+interface DeadlineQueueData extends DeadlineReminderPayload, ReminderQueueEnvelope {}
+interface EscalationQueueData extends EscalationReminderPayload, ReminderQueueEnvelope {}
 export type ReminderQueueJobData = DeadlineQueueData | EscalationQueueData;
 
 const jobEnvelopeFields = {

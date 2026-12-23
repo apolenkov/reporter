@@ -4,6 +4,7 @@ import "@testing-library/jest-dom/vitest";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { I18nProvider } from "../../../../i18n/provider";
 import type { HistoryEntry } from "../../../report-sections";
 import { LeadHistorySidebar } from "./lead-history-sidebar";
 
@@ -28,139 +29,96 @@ function makeEntry(status: HistoryEntry["status"], index: number): HistoryEntry 
   };
 }
 
-describe("LeadHistorySidebar completed-week stats", () => {
-  // Compiled history uses "published"/"archived", never "submitted" — both must count.
-  it("counts published/archived compiled weeks as completed (viewerMode)", () => {
-    const entries: HistoryEntry[] = [
-      makeEntry("published", 0),
-      makeEntry("published", 1),
-      makeEntry("archived", 2),
-      makeEntry("published", 3),
-      makeEntry("published", 4),
-    ];
+const latest: HistoryEntry = {
+  ...makeEntry("submitted", 2),
+  trafficLights: { green: 6, yellow: 1, red: 3, empty: 0 },
+  riskCount: 4,
+  itemCount: 13,
+};
+const previous: HistoryEntry = {
+  ...makeEntry("submitted", 1),
+  trafficLights: { green: 8, yellow: 0, red: 1, empty: 0 },
+  riskCount: 2,
+  itemCount: 11,
+};
 
-    render(<LeadHistorySidebar entries={entries} viewerMode />);
+const valueOf = (label: string) => screen.getByText(label).nextElementSibling;
 
-    expect(screen.getByText("5/5")).toBeInTheDocument();
-    expect(screen.getByText("100%")).toBeInTheDocument();
-    // Streak counts consecutive completed weeks from the top of the list.
-    expect(screen.getByText(/Completed/i, { selector: "p" })).toHaveTextContent(
-      "Completed 5 weeks in a row.",
-    );
-    // R34: a viewer's population is periods, not their own submissions.
-    expect(screen.getByText("Periods completed")).toBeInTheDocument();
-    expect(screen.queryByText("Submissions")).not.toBeInTheDocument();
-    expect(screen.queryByText(/still a draft/i)).not.toBeInTheDocument();
+describe("LeadHistorySidebar week comparison", () => {
+  it("sets the latest completed week against the one before it", () => {
+    const older = { ...makeEntry("submitted", 0), riskCount: 90 };
+    render(<LeadHistorySidebar entries={[latest, previous, older]} streak={3} />);
+
+    expect(screen.getByText("Week 22 compared with Week 21")).toBeVisible();
+    expect(valueOf("Products blocked")).toHaveTextContent("3was 1");
+    expect(valueOf("Products at risk")).toHaveTextContent("1was 0");
+    expect(valueOf("Products on track")).toHaveTextContent("6was 8");
+    expect(valueOf("Risk records")).toHaveTextContent("4was 2");
+    expect(valueOf("Work records")).toHaveTextContent("13was 11");
+    expect(screen.getByText("Weeks submitted: 3 of 3")).toBeVisible();
   });
 
-  it("still counts lead personal submitted weeks and breaks streak on draft", () => {
-    const entries: HistoryEntry[] = [
-      makeEntry("submitted", 0),
-      makeEntry("submitted", 1),
-      makeEntry("draft", 2),
-      makeEntry("submitted", 3),
-    ];
+  it("leaves a draft and a reopened week out of the comparison", () => {
+    const entries = [makeEntry("draft", 4), makeEntry("reopened", 3), latest, previous];
+    render(<LeadHistorySidebar entries={entries} streak={0} />);
 
-    render(<LeadHistorySidebar entries={entries} />);
+    expect(screen.getByText("Week 22 compared with Week 21")).toBeVisible();
+    expect(screen.getByText("Weeks submitted: 2 of 4")).toBeVisible();
+  });
 
-    // 3 of 4 weeks completed -> 75%.
-    expect(screen.getByText("Submissions")).toBeInTheDocument();
-    expect(screen.getByText("3/4")).toBeInTheDocument();
-    expect(screen.getByText("75%")).toBeInTheDocument();
-    // Streak stops at the first draft -> 2 consecutive submitted weeks.
-    expect(screen.getByText(/Submitted/i, { selector: "p" })).toHaveTextContent(
-      "Submitted 2 weeks in a row.",
-    );
+  it("shows one completed week without a comparison", () => {
+    render(<LeadHistorySidebar entries={[latest]} streak={1} />);
+
+    expect(screen.getByText("Week 22: no earlier completed week in the list")).toBeVisible();
+    expect(valueOf("Products blocked")).toHaveTextContent(/^3$/);
+  });
+
+  it("names products without a status when either week has any", () => {
+    const { rerender } = render(<LeadHistorySidebar entries={[latest, previous]} streak={2} />);
+    expect(screen.queryByText("Products without a status")).not.toBeInTheDocument();
+
+    const unmarked = { ...previous, trafficLights: { ...previous.trafficLights, empty: 2 } };
+    rerender(<LeadHistorySidebar entries={[latest, unmarked]} streak={2} />);
+    expect(valueOf("Products without a status")).toHaveTextContent("0was 2");
+  });
+
+  it("gives a reader of published weeks no submission ratio", () => {
+    const entries = [makeEntry("published", 1), makeEntry("archived", 0)];
+    render(<LeadHistorySidebar entries={entries} streak={2} viewerMode />);
+
+    expect(screen.getByText("Week 21 compared with Week 20")).toBeVisible();
+    expect(screen.queryByText(/submitted/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/%|\d\/\d/)).not.toBeInTheDocument();
   });
 
   it("shows the empty state when there is no history", () => {
-    render(<LeadHistorySidebar entries={[]} viewerMode />);
+    render(<LeadHistorySidebar entries={[]} streak={0} viewerMode />);
 
-    expect(screen.getByText("0/0")).toBeInTheDocument();
-    expect(screen.getByText("No history yet.")).toBeInTheDocument();
+    expect(screen.getByText("No completed weeks yet.")).toBeVisible();
+    expect(screen.getByText("No history yet.")).toBeVisible();
+  });
+});
+
+describe("LeadHistorySidebar streak", () => {
+  it("shows the calendar streak it is given, not the number of listed weeks", () => {
+    const { rerender } = render(<LeadHistorySidebar entries={[latest, previous]} streak={5} />);
+    expect(screen.getByText("Submitted 5 weeks in a row.")).toBeVisible();
+
+    rerender(<LeadHistorySidebar entries={[latest, previous]} streak={5} viewerMode />);
+    expect(screen.getByText("Completed 5 weeks in a row.")).toBeVisible();
   });
 
-  it("excludes draft entries from aggregates but keeps them in the Submissions denominator", () => {
-    const submittedA = makeEntry("submitted", 0);
-    // submitted entry: trafficLights.green=1, itemCount=3, riskCount=0
-
-    const submittedB: HistoryEntry = {
-      ...makeEntry("submitted", 1),
-      trafficLights: { green: 0, yellow: 1, red: 0, empty: 0 },
-      itemCount: 5,
-      riskCount: 2,
-    };
-
-    const draft: HistoryEntry = {
-      ...makeEntry("draft", 2),
-      trafficLights: { green: 0, yellow: 0, red: 3, empty: 0 },
-      itemCount: 100,
-      riskCount: 99,
-    };
-
-    render(<LeadHistorySidebar entries={[submittedA, submittedB, draft]} />);
-
-    // Submissions: 2 completed out of 3 total
-    expect(screen.getByText("2/3")).toBeInTheDocument();
-    expect(screen.getByText("67%")).toBeInTheDocument();
-
-    // avgItems: (3 + 5) / 2 = 4, NOT (3 + 5 + 100) / 3 = 36
-    expect(screen.getByText("4")).toBeInTheDocument();
-
-    // totalRisks: 0 + 2 = 2, NOT 0 + 2 + 99 = 101
-    // The Stat tile structure: outer div > value div + label div.
-    // Navigate from the label up to the tile container, then get the first child (value).
-    const risksLabel = screen.getByText("Total risks");
-    const statTile = risksLabel.parentElement;
-    expect(statTile?.firstElementChild).toHaveTextContent("2");
-
-    // Traffic-light footer: green=1, yellow=1, red=0 (draft's red=3 excluded)
-    const aside = screen.getByRole("complementary");
-    // The footer renders three <span> counts; the muted "blocked" advisory
-    // should NOT appear because red=0 for submitted entries only.
-    expect(aside.textContent).not.toMatch(/blocked traffic-light/i);
-
-    // The exclusion note is visible
-    expect(screen.getByText(/1 week not included/i)).toBeInTheDocument();
-
-    // Traffic-light footer denominator counts only the aggregated (completed)
-    // periods, matching the numerator — "across 2 periods", NOT "across 3".
-    expect(aside.textContent).toMatch(/across 2 periods/);
-    expect(aside.textContent).not.toMatch(/across 3 periods/);
-  });
-
-  it("discloses products without a status when there are any", () => {
-    const week = makeEntry("published", 0);
-    const { rerender } = render(<LeadHistorySidebar entries={[week]} />);
-    expect(screen.queryByText("0 without a status")).not.toBeInTheDocument();
-
-    rerender(
-      <LeadHistorySidebar
-        entries={[{ ...week, trafficLights: { green: 1, yellow: 0, red: 0, empty: 2 } }]}
-      />,
+  it.each([
+    [2, "Отправлено подряд: 2 недели."],
+    [5, "Отправлено подряд: 5 недель."],
+    [21, "Отправлено подряд: 21 неделя."],
+  ])("declines the Russian week for %i", (streak, copy) => {
+    render(
+      <I18nProvider initialLocale="ru">
+        <LeadHistorySidebar entries={[latest]} streak={streak} />
+      </I18nProvider>,
     );
-    expect(screen.getByText("2 without a status")).toBeVisible();
-    expect(
-      screen.getByLabelText(
-        "Product statuses: 1 on track, 0 at risk, 0 blocked, 2 without a status across 1 period",
-      ),
-    ).toBeInTheDocument();
-  });
-
-  it("words the exclusion note neutrally for a reopened week", () => {
-    render(<LeadHistorySidebar entries={[makeEntry("reopened", 0), makeEntry("published", 1)]} />);
-
-    expect(screen.getByText(/not included/i)).toHaveTextContent(
-      "1 week not included in aggregates.",
-    );
-  });
-
-  it("shows no exclusion note when all entries are submitted", () => {
-    const entries: HistoryEntry[] = [makeEntry("submitted", 0), makeEntry("submitted", 1)];
-
-    render(<LeadHistorySidebar entries={entries} />);
-
-    expect(screen.queryByText(/not included/i)).not.toBeInTheDocument();
+    expect(screen.getByText(copy)).toBeVisible();
   });
 });
 
@@ -169,6 +127,7 @@ describe.each([false, true])("History neutral streak copy viewerMode=%s", (viewe
     render(
       <LeadHistorySidebar
         entries={[makeEntry("reopened", 0), makeEntry("published", 1)]}
+        streak={0}
         viewerMode={viewerMode}
       />,
     );
@@ -179,6 +138,7 @@ describe.each([false, true])("History neutral streak copy viewerMode=%s", (viewe
     render(
       <LeadHistorySidebar
         entries={[makeEntry(viewerMode ? "published" : "submitted", 0)]}
+        streak={1}
         viewerMode={viewerMode}
       />,
     );

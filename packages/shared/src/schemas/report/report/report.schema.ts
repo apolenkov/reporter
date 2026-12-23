@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { publicationReadinessSchema } from "../../period/publication-readiness.schema.js";
 import {
   periodStateSchema,
   periodStatusSchema,
@@ -8,6 +9,7 @@ import {
   reportStatusSchema,
   trafficLightStatusSchema,
 } from "../../primitives/report-primitives.schema.js";
+import { resolvableTimeZoneSchema } from "../../report-assistant-search-plan/time-zone.schema.js";
 import { recordOmissionSummarySchema } from "../../report-sections/record-omission-disclosure/record-omission.schema.js";
 import {
   publishedReportSectionReadModelSchema,
@@ -315,13 +317,6 @@ const escalationListSchema = z
     }),
   );
 
-const publicationReadinessSchema = z
-  .strictObject({
-    approved: z.number().int().nonnegative(),
-    reopenRequests: z.number().int().nonnegative(),
-  })
-  .readonly();
-
 /** Describes the live weekly report state consumed by report pages. */
 export const weeklyReportReadModelSchema = z
   .object({
@@ -329,6 +324,9 @@ export const weeklyReportReadModelSchema = z
     periodStart: reportDate(),
     periodEnd: reportDate(),
     deadline: reportDate().nullable(),
+    // The zone `deadline` is shown in. Absent in a PDF render, which reads a
+    // frozen copy and prints no deadline.
+    organizationTimeZone: resolvableTimeZoneSchema.optional(),
     periodState: periodStateSchema,
     periodStatus: periodStatusSchema,
     // Archiving leaves `periodStatus` at "published", so this is the only signal
@@ -385,8 +383,6 @@ export type PortfolioProductOverview = z.infer<typeof portfolioProductOverviewSc
 export type Escalation = z.infer<typeof escalationSchema>;
 /** Live weekly report state returned to report pages. */
 export type WeeklyReportReadModel = z.infer<typeof weeklyReportReadModelSchema>;
-/** Approval and return-request totals shown before a publication. */
-export type PublicationReadiness = z.infer<typeof publicationReadinessSchema>;
 /** Active weekly report or explicit no-period response. */
 export type WeeklyReportGetResponse = z.infer<typeof weeklyReportGetResponseSchema>;
 

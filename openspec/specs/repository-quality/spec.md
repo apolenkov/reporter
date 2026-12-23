@@ -8,18 +8,18 @@ Define the checks, security workflows, contributor guidance and documentation th
 
 ### Requirement: GitHub Actions runs the repository quality gates
 
-CI SHALL preserve the existing format, lint, typecheck, and test checks.
-Independent jobs SHALL enforce the configured API and web coverage thresholds,
-upload the coverage reports, validate OpenSpec, scan the checked-out tree and
-reachable Git history for secrets, and audit dependencies.
-The history scan SHALL traverse all parents and include each merge's diff
-against its first parent.
+The GitHub workflow is a manual backup of the workstation run. It SHALL enforce
+the configured API and web coverage thresholds and upload the coverage reports.
+Format, lint, type checking, OpenSpec validation, the secret
+scan and the dependency audit run on the workstation (`pnpm check:full`), and CI
+SHALL NOT repeat them. The local history scan SHALL traverse all parents and
+include each merge's diff against its first parent.
 
 #### Scenario: CI verifies a commit
 
 - **WHEN** the maintainer dispatches CI manually (`workflow_dispatch`)
-- **THEN** checks, coverage, and supply-chain jobs run independently
-- **AND** a coverage threshold failure or a supply-chain finding fails its job
+- **THEN** the coverage, browser and production build jobs run
+- **AND** a coverage threshold failure fails its job
 - **AND** the coverage job requires all four reports listed for upload to be nonempty
 
 ### Requirement: GitHub Actions runs security analysis
@@ -102,3 +102,43 @@ text contains a line of that report and its report ID.
 
 - **WHEN** the renderer is unreachable or the export job fails
 - **THEN** the step fails and the manual CI run is red
+
+### Requirement: GitHub Actions builds the production artifacts without publishing them
+
+A production-build job SHALL build the four release images (`api`, `migrate`, `web`, `backup`) with
+`pnpm images:build --no-push`. The job SHALL NOT publish an image or receive
+a registry credential.
+
+#### Scenario: A change breaks the production build
+
+- **WHEN** a change makes a release Dockerfile fail
+- **THEN** the production-build job fails
+- **AND** no image leaves the runner
+
+#### Scenario: The production build runs next to the other jobs
+
+- **WHEN** the maintainer dispatches CI manually (`workflow_dispatch`)
+- **THEN** the production-build job runs independently of the coverage and browser-e2e jobs
+
+### Requirement: GitHub Actions runs the browser acceptance suite in shards
+
+A browser-e2e job SHALL run the browser acceptance suite in four parallel
+shards, each with its own databases, and SHALL upload the application logs of
+every shard.
+
+#### Scenario: A shard fails
+
+- **WHEN** one browser-e2e shard fails
+- **THEN** the other shards still finish and their results stay visible
+
+### Requirement: Dependabot proposes weekly dependency updates
+
+The repository SHALL configure Dependabot version updates for workflow actions,
+container images and npm packages on a weekly schedule. Minor and patch updates SHALL arrive in
+one grouped pull request per ecosystem. Packages that must stay on their current
+line SHALL be ignored.
+
+#### Scenario: A held-back package publishes a release
+
+- **WHEN** a release of an ignored package is published
+- **THEN** Dependabot opens no pull request for it

@@ -135,7 +135,7 @@ describe("SettingsTab — accessibility regression", () => {
     renderSettings(proxy);
 
     const user = userEvent.setup();
-    await user.click(screen.getByRole("tab", { name: /periods/i }));
+    await user.click(screen.getByRole("tab", { name: "Period rules" }));
 
     fireEvent.change(screen.getByLabelText(/period length/i), {
       target: { value: "14" },
@@ -152,7 +152,7 @@ describe("SettingsTab — accessibility regression", () => {
     renderSettings(proxy);
 
     const user = userEvent.setup();
-    await user.click(screen.getByRole("tab", { name: /reminders/i }));
+    await user.click(screen.getByRole("tab", { name: "Timezone" }));
 
     fireEvent.change(screen.getByLabelText<HTMLSelectElement>(/default timezone/i), {
       target: { value: "Asia/Yekaterinburg" },

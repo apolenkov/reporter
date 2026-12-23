@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 
+import { createTranslatorFor } from "../../../../../i18n/translate";
 import {
   autosaveReadinessCopy,
   autosaveStatusCopy,
-  OFFLINE_SAVING_STATUS,
   overviewSaveStatus,
 } from "./autosave-state-copy";
+
+const OFFLINE_SAVING_STATUS = createTranslatorFor("en", "leadHeader")("autosave.offlineStatus");
 
 describe("autosaveReadinessCopy", () => {
   it("explains a save paused while the browser is offline", () => {

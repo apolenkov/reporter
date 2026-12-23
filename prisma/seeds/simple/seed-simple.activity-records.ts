@@ -103,6 +103,7 @@ async function seedActivityOnlySection(prisma: PrismaClient): Promise<void> {
       reportId: REPORT_ACTIVE,
       authorId: LEAD_ACTIVITY_ONLY,
       status: ReportSectionStatus.submitted,
+      createdAt: ACTIVE_MONDAY,
       submittedAt: plusDaysUTC(ACTIVE_MONDAY, SUBMIT_DAY_OFFSET),
     },
   });

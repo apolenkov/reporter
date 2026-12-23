@@ -32,7 +32,11 @@ function render(element: React.ReactElement) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
-  return testingRender(<QueryClientProvider client={queryClient}>{element}</QueryClientProvider>);
+  return testingRender(element, {
+    wrapper: ({ children }: { readonly children: React.ReactNode }) => (
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    ),
+  });
 }
 
 function setRole(role: Role | null, name = "Test User"): void {
@@ -171,14 +175,37 @@ describe("NavBar — role-aware visibility", () => {
     }
   });
 
-  // The Status entry resolves to a /reports/[id] detail page, so for a viewer
-  // that path must light Status, not History.
-  it("activates Status (not History) for a viewer on a /reports/[id] detail page", () => {
+  it("activates Status for a viewer who opened the report through Status", () => {
     setRole("viewer");
-    setRoute("/reports/a0000000-0000-4000-8000-000000000001");
+    setRoute("/reports/a0000000-0000-4000-8000-000000000001", "source=status&recovery=0");
     const { container } = render(<NavBar />);
     expectActiveLink(container, "/reports/latest");
     expectInactiveLink(container, "/reports");
+  });
+
+  it("keeps Status active when the report controls drop the marker, until the viewer leaves", () => {
+    const report = "/reports/a0000000-0000-4000-8000-000000000001";
+    setRole("viewer");
+    setRoute(report, "source=status&recovery=0");
+    const { container, rerender } = render(<NavBar />);
+    setRoute(report, "mode=slides");
+    rerender(<NavBar />);
+    expectActiveLink(container, "/reports/latest");
+
+    setRoute("/reports");
+    rerender(<NavBar />);
+    setRoute(report);
+    rerender(<NavBar />);
+    expectActiveLink(container, "/reports");
+    expectInactiveLink(container, "/reports/latest");
+  });
+
+  it("activates History for a viewer who opened a past report from History", () => {
+    setRole("viewer");
+    setRoute("/reports/a0000000-0000-4000-8000-000000000001");
+    const { container } = render(<NavBar />);
+    expectActiveLink(container, "/reports");
+    expectInactiveLink(container, "/reports/latest");
   });
 
   it("activates History (not Status) for a viewer on the bare /reports list", () => {
@@ -257,136 +284,95 @@ describe("NavBar — role-aware visibility", () => {
     expectLinkMissing(container, "/pdf-exports");
   });
 
-  it("renders the user initials in the compact home mark", () => {
+  it("names the product in the header and links it to the home page of the role", () => {
     setRole("lead");
     render(<NavBar />);
 
-    const brandLink = screen.getByRole("link", { name: /Test User home$/ });
-
-    expect(within(brandLink).getByText("TU")).toBeVisible();
-  });
-
-  it("names the home link with its visible initials first for voice control", () => {
-    setRole("lead");
-    render(<NavBar />);
-
-    const homeLink = screen.getByRole("link", { name: /Test User home$/ });
-
-    expect(homeLink).toHaveAccessibleName("TU Test User home");
+    const homeLink = screen.getByRole("link", { name: "Weekly Report — home page" });
     expect(homeLink).toHaveAttribute("href", "/reporter/report");
   });
 
-  // The avatar must derive initials from the structured name parts (surname +
-  // given), NOT the name-string fallback. Pin it with a name whose fallback
-  // ("ZY") differs from the parts.
-  it("derives initials from the structured name parts, not the name fallback", () => {
-    useSessionMock.mockReturnValue({
-      user: {
-        id: "u1",
-        name: "Zzz Yyy",
-        lastName: "Иванов",
-        firstName: "Пётр",
-        email: "t@test.local",
-        role: "lead",
-        reportingGroupName: "Software Development",
-      },
-      organization: {
-        shortName: "Demo",
-        fullName: "Example Software Department",
-      },
-      isLoading: false,
-      isAuthenticated: true,
-    });
-
+  it("shows the short name and the role, and only the department may be cut", () => {
+    setRole("head", "Montgomery Alexandria Catherine");
     render(<NavBar />);
-    const brandLink = screen.getByRole("link", { name: /Zzz Yyy home$/ });
 
-    expect(within(brandLink).getByText("ИП")).toBeVisible();
-    expect(brandLink).toHaveAccessibleName("ИП Zzz Yyy home");
+    const identity = screen.getByTestId("nav-identity");
+    expect(identity).toHaveTextContent("Montgomery A.C. · Head · Demo · Software Development");
+    expect(identity).toHaveAttribute(
+      "title",
+      "Montgomery Alexandria Catherine · Head · Demo · Software Development",
+    );
+    expect(within(identity).getByText(/Software Development/)).toHaveClass("hidden", "xl:inline");
   });
 
-  it("renders organization identity as restrained text metadata", () => {
-    setRole("lead");
-    const { container } = render(<NavBar />);
-
-    const header = container.querySelector<HTMLElement>('[data-testid="nav-bar"]');
-    const identity = container.querySelector('[data-testid="nav-identity"]');
-
-    expect(header).not.toBeNull();
-    expect(header).not.toHaveAttribute("data-organization-background");
-    expect(header?.style.backgroundImage).toBe("");
-    expect(identity?.textContent).toContain("Test User");
-    expect(identity?.textContent).toContain("Demo");
-    expect(identity?.textContent).toContain("Software Development");
-    expect(identity?.textContent).toContain("Reporter");
-    expect(container.querySelector('[data-testid="organization-atmosphere"]')).toBeNull();
+  it("lists the home page of every role first", () => {
+    const homes = {
+      lead: "/reporter/report",
+      head: "/head/dashboard",
+      admin: "/admin",
+      viewer: "/reports/latest",
+    } as const;
+    for (const role of ["lead", "head", "admin", "viewer"] as const) {
+      setRole(role);
+      const { unmount } = render(<NavBar />);
+      const [first] = within(
+        screen.getByRole("navigation", { name: "Main navigation" }),
+      ).getAllByRole("link");
+      expect(first).toHaveAttribute("href", homes[role]);
+      unmount();
+    }
   });
 
-  it("keeps the actions in the mobile grid's right column", () => {
+  it("swaps the menu button for the full menu at one breakpoint", () => {
     setRole("lead");
     render(<NavBar />);
 
-    expect(screen.getByTestId("nav-bar").firstElementChild).toHaveClass(
-      "grid-cols-[minmax(0,1fr)_auto]",
-      "sm:grid-cols-[minmax(0,1fr)_auto_auto]",
-      "lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]",
+    expect(screen.getByRole("button", { name: "Open navigation menu" })).toHaveClass(
+      "size-11",
+      "xl:hidden",
+    );
+    expect(screen.getByRole("navigation", { name: "Main navigation" })).toHaveClass(
+      "hidden",
+      "xl:flex",
+    );
+    expect(screen.getByRole("button", { name: "Sign out" }).parentElement).toHaveClass(
+      "hidden",
+      "xl:flex",
     );
   });
 
-  it("shows a wrapping user name and a separate readable role on mobile", () => {
-    const fullName = "Alexandria Catherine Montgomery-Wetherington";
-    setRole("lead", fullName);
+  it("offers the full identity, pages, language and sign-out in the menu", async () => {
+    const user = userEvent.setup();
+    setRole("head", "Montgomery Alexandria Catherine");
     render(<NavBar />);
 
-    const identity = screen.getByTestId("nav-identity");
-    expect(identity).not.toHaveClass("hidden");
-    expect(identity).not.toHaveClass("h-8");
-    const name = within(identity).getByText(fullName);
-    expect(name).not.toHaveClass("truncate");
-    expect(name.parentElement).not.toHaveClass("truncate");
-    expect(name.parentElement).not.toHaveClass("whitespace-nowrap");
-    expect(within(identity).getByText("Reporter", { exact: true })).toHaveClass("text-xs");
+    const trigger = screen.getByRole("button", { name: "Open navigation menu" });
+    trigger.focus();
+    await user.keyboard("{Enter}");
+
+    const menu = screen.getByRole("dialog", { name: "Menu" });
+    expect(menu).toContainElement(document.activeElement as HTMLElement);
+    expect(within(menu).getByText("Montgomery Alexandria Catherine")).toBeVisible();
+    expect(within(menu).getByText("Head · Demo · Software Development")).toBeVisible();
+    expect(within(menu).getByRole("link", { name: "Dashboard" })).toBeVisible();
+    expect(within(menu).getByRole("group", { name: "Interface language" })).toBeVisible();
+    expect(within(menu).getByRole("button", { name: "Sign out" })).toHaveTextContent("Sign out");
+
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(trigger).toHaveFocus();
   });
 
-  it("lets the identity shrink inside its grid column instead of overlapping the nav pills", () => {
-    setRole("head", "Alexandria Catherine Montgomery-Wetherington");
-    render(<NavBar />);
-
-    const identity = screen.getByTestId("nav-identity");
-    const brand = identity.parentElement;
-    expect(brand).toHaveClass("min-w-0");
-    expect(brand).not.toHaveClass("justify-self-start");
-    const name = within(identity).getByText(
-      "Alexandria Catherine Montgomery-Wetherington",
-    ).parentElement;
-    expect(name).toHaveClass("min-w-0");
-    expect(name).not.toHaveClass("sm:truncate");
-  });
-
-  it("shows the short role below lg and keeps the department line for lg only (R05)", () => {
-    setRole("head", "Alexandria Montgomery");
-    render(<NavBar />);
-
-    const identity = screen.getByTestId("nav-identity");
-    expect(within(identity).getByText("Head", { exact: true })).toHaveClass("lg:hidden");
-    expect(identity).toHaveAttribute("title");
-    expect(identity.lastElementChild).toHaveClass("hidden", "lg:block");
-  });
-
-  it("puts the named menu trigger in the header rail without an extra strip", () => {
+  it("closes the menu when a page is chosen", async () => {
+    const user = userEvent.setup();
     setRole("lead");
-    const { container } = render(<NavBar />);
+    render(<NavBar />);
 
-    const menu = screen.getByRole("button", {
-      name: "Open navigation menu",
-    });
-    expect(menu).toHaveAttribute("title", "Menu");
-    expect(menu).toHaveClass("sm:hidden", "w-10");
-    expect(menu.parentElement).toBe(screen.getByRole("button", { name: "Sign out" }).parentElement);
-    expect(menu.closest('[data-testid="nav-bar"]')?.lastElementChild).toBe(
-      container.querySelector('[data-testid="nav-accent"]')?.parentElement,
-    );
-    expect(screen.getByRole("button", { name: "Sign out" })).toHaveAttribute("title", "Sign out");
+    await user.click(screen.getByRole("button", { name: "Open navigation menu" }));
+    const link = within(screen.getByRole("dialog")).getByRole("link", { name: "History" });
+    link.addEventListener("click", (event) => event.preventDefault());
+    await user.click(link);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
   it("renders exactly one navigation accent", () => {
@@ -418,9 +404,13 @@ describe("NavBar — role-aware visibility", () => {
     setRole(null);
     const { container } = render(<NavBar />);
 
-    expect(screen.getByRole("link", { name: "Profile loading" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Weekly Report — home page" })).toHaveAttribute(
+      "href",
+      "/",
+    );
     expect(container.querySelector('[aria-label="Main navigation"]')).toBeEmptyDOMElement();
-    expect(container.querySelectorAll('[aria-hidden="true"]')).toHaveLength(5);
+    expect(container.querySelectorAll('[aria-hidden="true"]')).toHaveLength(3);
+    expect(screen.queryByRole("button", { name: "Open navigation menu" })).not.toBeInTheDocument();
   });
 
   it("hidden links are absent from the DOM (filtered before render — not CSS-hidden)", () => {

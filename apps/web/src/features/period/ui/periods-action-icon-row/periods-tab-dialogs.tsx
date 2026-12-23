@@ -23,6 +23,10 @@ interface PeriodsTabDialogsProps {
   readonly mutations: PeriodMutations;
 }
 
+interface AllPeriodDialogsProps extends PeriodsTabDialogsProps {
+  readonly timeZone: string;
+}
+
 function periodNames(row: PeriodListItem, locale: AppLocale) {
   return {
     label: row.weekLabel ?? formatWeekLabel(row.periodStart, locale),
@@ -109,7 +113,11 @@ function PeriodDeleteConfirm({ dialogs, mutations }: PeriodsTabDialogsProps) {
   );
 }
 
-export function PeriodsTabDialogs({ dialogs, mutations }: PeriodsTabDialogsProps): JSX.Element {
+export function PeriodsTabDialogs({
+  dialogs,
+  mutations,
+  timeZone,
+}: AllPeriodDialogsProps): JSX.Element {
   const { createMut, updateMut } = mutations;
   const { editingRow } = dialogs;
   return (
@@ -117,6 +125,7 @@ export function PeriodsTabDialogs({ dialogs, mutations }: PeriodsTabDialogsProps
       {dialogs.showCreate && (
         <CreatePeriodDialog
           mode="create"
+          timeZone={timeZone}
           onCancel={dialogs.closeCreate}
           // Create mode never emits `null` for weekLabel, but TS cannot see that
           // through the dialog's mode discriminator — narrow it back here.
@@ -135,6 +144,7 @@ export function PeriodsTabDialogs({ dialogs, mutations }: PeriodsTabDialogsProps
       {editingRow && (
         <CreatePeriodDialog
           mode="edit"
+          timeZone={timeZone}
           initialValues={editingRow}
           onCancel={dialogs.closeEdit}
           onSubmit={(values) => updateMut.mutate({ reportId: editingRow.id, ...values })}

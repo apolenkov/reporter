@@ -41,24 +41,26 @@ function HeaderLabel({
 }) {
   const t = useTranslations("headDashboard");
   return (
-    <div className="flex items-center gap-3">
+    <div className="flex min-w-0 items-center gap-3 text-left">
       <AlertIcon />
-      <span
-        className={`text-base font-semibold tracking-[-0.01em] ${
-          hasItems ? "text-[var(--color-destructive)]" : "text-[var(--color-muted-foreground)]"
-        }`}
-      >
-        {t("escalations.title")}
-      </span>
-      <span
-        className={`inline-flex items-center rounded-[var(--radius-pill)] px-2.5 py-0.5 text-compact font-semibold ${
-          hasItems
-            ? "bg-[var(--color-status-blocked-bg)] text-[var(--color-destructive)]"
-            : "bg-[var(--color-muted)] text-[var(--color-muted-foreground)]"
-        }`}
-      >
-        {t("escalations.issueCount", { count: issueCount })}
-      </span>
+      <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+        <span
+          className={`text-base font-semibold tracking-[-0.01em] ${
+            hasItems ? "text-[var(--color-destructive)]" : "text-[var(--color-muted-foreground)]"
+          }`}
+        >
+          {t("escalations.title")}
+        </span>
+        <span
+          className={`inline-flex items-center whitespace-nowrap rounded-[var(--radius-pill)] px-2.5 py-0.5 text-compact font-semibold ${
+            hasItems
+              ? "bg-[var(--color-status-blocked-bg)] text-[var(--color-destructive)]"
+              : "bg-[var(--color-muted)] text-[var(--color-muted-foreground)]"
+          }`}
+        >
+          {t("escalations.issueCount", { count: issueCount })}
+        </span>
+      </div>
     </div>
   );
 }

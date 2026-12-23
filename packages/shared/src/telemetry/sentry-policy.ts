@@ -1,5 +1,5 @@
 // Keeps the privacy and errors-only contract across Sentry runtimes.
-// See openspec/specs/error-trace-correlation and backlog decision-145.
+// See openspec/specs/error-trace-correlation.
 
 // `ignoreSpans` matches the transaction's root span by name or op and drops the
 // whole transaction before send, so Bugsink keeps receiving errors only. A root

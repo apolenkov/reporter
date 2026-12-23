@@ -64,8 +64,8 @@ describe("SettingsTab responsive navigation", () => {
 
     expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual([
       "Identity",
-      "Periods",
-      "Reminders",
+      "Period rules",
+      "Timezone",
       "Notifications",
     ]);
     expect(screen.getByRole("combobox", { name: "Settings section" })).toHaveClass(

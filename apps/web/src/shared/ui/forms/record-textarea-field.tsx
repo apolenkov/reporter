@@ -139,7 +139,7 @@ export function RecordTextareaField({
       {characterLimit !== undefined && (
         <p
           id={limitId}
-          className={`mt-1 text-xs ${
+          className={`mt-1 text-compact ${
             overBy > 0 ? "text-[var(--color-destructive)]" : "text-[var(--color-muted-foreground)]"
           }`}
         >

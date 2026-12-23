@@ -246,7 +246,7 @@ describe("SlideProductCard status presentation", () => {
         authorsById={new Map()}
       />,
     );
-    expect(screen.getByText("Marked red, no blocker recorded")).toBeVisible();
+    expect(screen.getByText("Has a red mark without a blocker")).toBeVisible();
   });
   it("collapses an empty cell to one labelled dash line on phones", () => {
     const card: GridProductCard = {

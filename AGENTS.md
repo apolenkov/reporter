@@ -32,11 +32,11 @@ before database, UI or delivery work; both files apply.
 
 ## Verify and deliver
 
-For application, build, dependency or runtime configuration changes run
-`pnpm format:check`, `lint`, `typecheck`, `test`, `build` and `spec:check` on
-the reviewed tree; text-only changes follow the shorter path in the rules. Open
-a pull request to `main` and merge after review and the local checks pass. Pull
-requests run the light `pr-checks.yml`; the full CI runs only on manual
-dispatch (`gh workflow run ci.yml`). Browser acceptance uses
+The pre-push hook runs `pnpm check:push` (static checks and the tests of what
+changed). Once per wave, before the merge, run the full run on the assembled tree:
+`pnpm check:full`, then integration tests, browser scenarios and images from
+[docs/operations.md](docs/operations.md#full-run-before-a-merge). `ci.yml` is a
+backup and is not started. Open a pull request to `main` and merge after review
+and the full run pass. Browser acceptance uses
 agent-browser, one session per task; a visible defect, a failed or an unknown
 result is not PASS.

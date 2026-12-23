@@ -25,6 +25,7 @@ export default function ReportsPage(): JSX.Element {
 
   const {
     entries,
+    streak,
     archiveCount,
     truncated,
     isLoading,
@@ -35,7 +36,7 @@ export default function ReportsPage(): JSX.Element {
   } = useHistoryData(role);
 
   return (
-    <main id="main-content" tabIndex={-1} className="min-h-screen bg-[var(--color-background)]">
+    <main id="main-content" tabIndex={-1} className="flex-1 bg-[var(--color-background)]">
       <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
         <div className="space-y-6">
           <header>
@@ -56,6 +57,7 @@ export default function ReportsPage(): JSX.Element {
 
           <HistoryPanel
             entries={entries}
+            streak={streak}
             truncated={truncated}
             includeArchive={includeArchive}
             isLoading={isSessionLoading || isLoading}

@@ -27,6 +27,7 @@ vi.mock("../../../features/period", () => ({
   useHistoryData: () => ({
     entries: [],
     archiveCount: 0,
+    streak: 0,
     truncated: false,
     isLoading: false,
     failure: null,

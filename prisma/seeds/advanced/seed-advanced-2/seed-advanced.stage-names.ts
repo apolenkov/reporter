@@ -16,10 +16,9 @@ import {
   DETERMINISTIC_ROWS,
   ownershipKey,
   type StageOwnership,
-  toStageOwnership,
 } from "../seed-advanced/seed-advanced.stage-assignments.js";
 
-export { ownershipKey, toStageOwnership };
+export { ownershipKey };
 export type { StageOwnership };
 
 const ASSIGNMENT_ROWS = [...DETERMINISTIC_ROWS, ...CROSS_AUTHOR_ROWS];

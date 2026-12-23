@@ -17,6 +17,18 @@ select {
   --card-surface-border: var(--color-input);
 }
 
+/* A long word breaks instead of pushing the page sideways when the reader's text is large. */
+body {
+  overflow-wrap: break-word;
+}
+
+h1,
+h2,
+h3 {
+  hyphens: auto;
+  hyphenate-limit-chars: 12 4 4;
+}
+
 :focus-visible {
   outline: 2px solid var(--color-ring);
   outline-offset: 2px;

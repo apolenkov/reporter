@@ -140,7 +140,7 @@ describe("PortfolioOverviewTable — marks without a risk", () => {
     );
 
     expect(screen.getByRole("button", { name: /Product Alpha/ })).toHaveTextContent(
-      "On trackMarked red, no blocker recorded",
+      "On trackHas a red mark without a blocker",
     );
     expect(screen.getByText("Products marked without a risk: 1")).toBeVisible();
   });
@@ -290,7 +290,7 @@ describe("PortfolioOverviewTable — scope-adaptive (by lead)", () => {
     );
     const names = screen
       .getAllByRole("button")
-      .map((b) => b.querySelector(".truncate")?.textContent);
+      .map((b) => b.querySelector(".font-medium")?.textContent);
     expect(names).toEqual(["Зорина З.И.", "Андреев А.Р."]);
   });
 

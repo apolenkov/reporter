@@ -21,6 +21,9 @@ const adminSession: UserSession = {
 function interactivePrisma<T extends object>(given: T): T & PrismaService {
   const tx = {
     risk: { findMany: vi.fn().mockResolvedValue([]) },
+    appSettings: {
+      findUniqueOrThrow: vi.fn().mockResolvedValue({ defaultTimezone: "Europe/Moscow" }),
+    },
     decision: { findMany: vi.fn().mockResolvedValue([]) },
     ...given,
   };
@@ -400,6 +403,9 @@ describe("WeeklyReportPrismaRepository.getWeeklyReport live portfolio floor", ()
     // Membership: a group-owned product no lead touched still gets a card.
     expect(untouched).toBeDefined();
     expect(untouched?.worstStatus).toBeNull();
+
+    // The zone the reader sees the deadline in.
+    expect(result?.readModel.organizationTimeZone).toBe("Europe/Moscow");
   });
 
   it("does not expose manual Remind capability for an escalation-only rule", async () => {

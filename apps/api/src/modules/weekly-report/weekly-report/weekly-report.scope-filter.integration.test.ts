@@ -7,6 +7,7 @@ import {
   cleanDatabase,
   createTestPrisma,
   disconnectTestPrisma,
+  seedAppSettings,
 } from "../../../test-utils/prisma-test-helper/prisma-test-helper";
 import { WeeklyReportPrismaRepository } from "./weekly-report.prisma-repository";
 
@@ -37,6 +38,7 @@ describe("WeeklyReportPrismaRepository — GroupProduct scope filter (integratio
 
   beforeEach(async () => {
     await cleanDatabase();
+    await seedAppSettings(prisma);
 
     // Two reporting groups (different departments).
     await prisma.reportingGroup.createMany({

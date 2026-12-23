@@ -129,17 +129,12 @@ or silently add deletion. Document any new export contract in OpenSpec first.
 
 ## Verify and deliver
 
-For application, build, dependency or runtime configuration changes, run all six
-commands on the reviewed tree:
-
-```bash
-pnpm format:check
-pnpm lint
-pnpm typecheck
-pnpm test
-pnpm build
-pnpm spec:check
-```
+The pre-push hook runs `pnpm check:push`: static checks, a secret scan of the new
+commits and the tests of what the change reaches. While working, run the tests
+next to what you change. Once per wave, before the merge, run `pnpm check:full`
+on the assembled tree with the rest of
+[the full run](operations.md#full-run-before-a-merge); do not repeat it per
+branch or in GitHub ([ADR 0032](adr/0032-each-check-runs-in-one-place.md)).
 
 For prose/instructions only, check changed-file formatting, referenced paths and
 commands, and `git diff --check`; validate OpenSpec if its files change. Follow
@@ -166,14 +161,9 @@ visible defect, failed or unknown result is not PASS.
 The remote is `origin` = github.com/apolenkov/reporter. The project moved from
 GitLab to GitHub on 2026-11-19; its history has been in this repository since
 2026-11-24. Work on a branch and open a pull request to `main`; merge after
-review and the local gates pass, then delete the branch. Local gates and the
-pre-push hook still run and are never bypassed: branch pushes run the
-changed-scope `pnpm check:push`, while `pnpm check:full` is the complete local
-set for `main` pushes and before merge. Pull requests run the
-light [pr-checks.yml](../.github/workflows/pr-checks.yml)
-([ADR 0031](adr/0031-pull-requests-run-a-light-check.md)); CI runs the
-jobs in [ci.yml](../.github/workflows/ci.yml) on manual dispatch
-(`gh workflow run ci.yml`) ([ADR 0027](adr/0027-github-actions-builds-production-artifacts-without-publishing.md)). Tie local checks, independent review and the merged pull request to
+review and the full run on the head commit, then delete the branch. Local gates
+and the pre-push hook still run and are never bypassed. GitHub checks are not
+started; [ci.yml](../.github/workflows/ci.yml) stays as a backup. Tie local checks, independent review and the merged pull request to
 their actual SHA and keep those evidence layers distinct. Report
 what changed, what passed, what remains and the next action in Backlog. Stop only
 your processes and remove only delivered task-owned worktrees/resources; retain

@@ -52,7 +52,7 @@ describe("AdminPanel query gating", () => {
     ["groups", true, false],
     ["products", true, false],
     ["activities", true, false],
-    ["periods", false, false],
+    ["periods", false, true],
     ["reminders", true, true],
     ["reopen", false, false],
     ["jobs", false, false],
@@ -76,7 +76,7 @@ describe("AdminPanel query gating", () => {
       }),
     );
 
-    render(<AdminPanel activeTab={"periods" satisfies AdminTab} />);
+    render(<AdminPanel activeTab={"jobs" satisfies AdminTab} />);
 
     await waitFor(() => expect(toast.error).not.toHaveBeenCalled());
   });

@@ -77,7 +77,7 @@ describe("StatusOverview", () => {
     const [unit] = model.units;
     if (!unit) throw new Error("Expected one unit");
     render(<StatusOverview model={{ ...model, units: [{ ...unit, unbackedMark: "yellow" }] }} />);
-    expect(screen.getByText("Marked yellow, no risk recorded")).toBeVisible();
+    expect(screen.getByText("Has a yellow mark without a risk")).toBeVisible();
   });
 
   it("names only the unplanned Current item as unplanned, without a badge", () => {

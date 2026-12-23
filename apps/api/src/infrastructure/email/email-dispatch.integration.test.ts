@@ -79,7 +79,10 @@ const remindersStub = {
 
 // Null from-override; EmailService uses SMTP_FROM.
 const adminStub = {
-  getSettings: vi.fn().mockResolvedValue({ notificationFromEmail: null }),
+  getSettings: vi.fn().mockResolvedValue({
+    notificationFromEmail: null,
+    defaultTimezone: "Europe/Moscow",
+  }),
 };
 
 // Private processJob access seam — mirrors the unit-test pattern.
@@ -163,7 +166,7 @@ describe("email-dispatch integration", () => {
       env: SMTP_ENV,
       words: ["Нужно ваше внимание:", "несданный раздел"],
     },
-    { name: "English", env: EN_ENV, words: ["Action required:", "late report section"] },
+    { name: "English", env: EN_ENV, words: ["Action required:", "late section"] },
   ])(
     "escalation reminder in $name: message arrives in Mailpit addressed to head with escalation subject",
     { timeout: SMTP_GREETING_HEADROOM_MS },

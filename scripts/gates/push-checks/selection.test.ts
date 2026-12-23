@@ -4,13 +4,17 @@ import { describe, expect, test } from "vitest";
 
 import {
   affectedPackagesFor,
-  PROTECTED_DOCUMENTS,
   type PushPlan,
   type SelectionInput,
   selectPushPlan,
   type WorkspacePackage,
 } from "./selection.ts";
-import { ESLINT_CACHE_LOCATION, ESLINT_NODE_OPTIONS, FULL_CHECK_STEPS } from "./steps.ts";
+import {
+  ESLINT_CACHE_LOCATION,
+  ESLINT_NODE_OPTIONS,
+  FULL_CHECK_STEPS,
+  PUSH_STATIC_STEPS,
+} from "./steps.ts";
 
 const packages: readonly WorkspacePackage[] = [
   {
@@ -63,8 +67,6 @@ const packages: readonly WorkspacePackage[] = [
 
 const baseInput = (overrides: Partial<SelectionInput> = {}): SelectionInput => ({
   changedFiles: [],
-  existingFiles: [],
-  targetIsMain: false,
   originMainAvailable: true,
   packages,
   ...overrides,
@@ -82,48 +84,52 @@ const fullReason = (input: SelectionInput): string => {
 };
 
 const changedInput = (changedFiles: readonly string[]): SelectionInput =>
-  baseInput({ changedFiles, existingFiles: changedFiles });
+  baseInput({ changedFiles });
 
-describe("allowlisted fast branch push selection", () => {
-  test("web src changes run related web tests only and all affected checks", () => {
-    const changedFiles = [
-      "apps/web/src/app/auth/error/page.tsx",
-      "apps/web/src/shared/ui/tabs/tab-count-pill.tsx",
-      "apps/web/src/app/monitoring/sentry-tunnel-quota.ts",
-    ];
-    const plan = fastPlan(selectPushPlan(changedInput(changedFiles)));
+const testIds = (changedFiles: readonly string[]): readonly string[] =>
+  fastPlan(selectPushPlan(changedInput(changedFiles)))
+    .steps.filter((step) => step.id.startsWith("test:") && step.skipReason === undefined)
+    .map((step) => step.id);
+
+const ROOT_TESTS = [
+  "test:cleanliness",
+  "test:operations",
+  "test:eslint-rules",
+  "test:e2e-setup",
+  "test:push-checks",
+  "test:prisma",
+];
+
+const scripts = (): Readonly<Record<string, string>> =>
+  (
+    JSON.parse(readFileSync(new URL("../../../package.json", import.meta.url), "utf8")) as {
+      readonly scripts: Readonly<Record<string, string>>;
+    }
+  ).scripts;
+
+describe("affected-scope push selection", () => {
+  test("web src changes run the static checks, the secret scan, the root tests and related web tests", () => {
+    const plan = fastPlan(selectPushPlan(changedInput(["apps/web/src/app/auth/error/page.tsx"])));
     expect(plan.affectedPackages).toEqual(["@weeklyreport/web"]);
     expect(plan.directPackages).toEqual(["@weeklyreport/web"]);
     expect(plan.dependentPackages).toEqual([]);
     expect(plan.steps.map((step) => step.id)).toEqual([
-      "format:changed",
-      "eslint:changed",
-      "stylelint:changed",
-      "typecheck:affected",
+      ...PUSH_STATIC_STEPS.map((step) => step.id),
       "secrets:commits",
-      "boundaries",
       "test:changed:@weeklyreport/web",
       "test:dependents",
+      ...ROOT_TESTS,
     ]);
-    expect(plan.steps[0]?.args).toEqual(expect.arrayContaining(changedFiles));
-    expect(plan.steps[1]?.args).toEqual(expect.arrayContaining(changedFiles));
-    expect(plan.steps[1]?.args).toEqual(
-      expect.arrayContaining(["--concurrency", "off", "--cache"]),
-    );
-    expect(plan.steps[1]?.args).toEqual(expect.arrayContaining([ESLINT_CACHE_LOCATION]));
-    expect(plan.steps[1]?.env?.NODE_OPTIONS).toBe(ESLINT_NODE_OPTIONS);
-    expect(plan.steps[2]?.skipReason).toBe("no changed stylesheets");
-    expect(plan.steps[3]?.args).toEqual(expect.arrayContaining(["--filter=@weeklyreport/web"]));
-    expect(plan.steps[4]?.args).toEqual([
+    expect(plan.steps.find((step) => step.id === "secrets:commits")?.args).toEqual([
       "scripts/gates/secret-scan.ts",
       "--commits",
       "origin/main..HEAD",
     ]);
-    expect(plan.steps[5]?.args).toEqual(["layers"]);
-    const related = plan.steps[6];
-    expect(related?.skipReason).toBeUndefined();
+    const related = plan.steps.find((step) => step.id === "test:changed:@weeklyreport/web");
     expect(related?.args).toEqual(["--dir", "apps/web", "run", "test", "--changed", "origin/main"]);
-    expect(plan.steps[7]?.skipReason).toBe("no dependent packages");
+    expect(plan.steps.find((step) => step.id === "test:dependents")?.skipReason).toBe(
+      "no dependent packages",
+    );
   });
 
   test("shared src changes keep dependent package tests complete", () => {
@@ -157,9 +163,6 @@ describe("allowlisted fast branch push selection", () => {
       expect.arrayContaining(["--filter=@weeklyreport/report-persistence"]),
     );
     expect(dependents?.args).not.toContain("--changed");
-    expect(plan.steps.find((step) => step.id === "typecheck:affected")?.args).toEqual(
-      expect.arrayContaining(["--filter=@weeklyreport/shared"]),
-    );
   });
 
   test("a package edited directly uses related tests even when shared changed", () => {
@@ -180,19 +183,30 @@ describe("allowlisted fast branch push selection", () => {
     expect(plan.steps.some((step) => step.id === "test:changed:@weeklyreport/shared")).toBe(true);
   });
 
-  test("ordinary root documents stay fast without package tests", () => {
-    const changedFiles = ["CHANGELOG.md", "CONTRIBUTING.md", "docs/sdlc.md", "docs/quick-start.md"];
-    const plan = fastPlan(selectPushPlan(changedInput(changedFiles)));
-    expect(plan.affectedPackages).toEqual([]);
-    expect(plan.directPackages).toEqual([]);
-    expect(plan.dependentPackages).toEqual([]);
-    expect(plan.steps.find((step) => step.id === "typecheck:affected")?.skipReason).toBe(
-      "no affected workspace packages",
-    );
-    expect(plan.steps.find((step) => step.id === "test:dependents")?.skipReason).toBe(
-      "no dependent packages",
-    );
-    expect(plan.steps.find((step) => step.id === "format:changed")?.skipReason).toBeUndefined();
+  // Root tests read files all over the repository, so no change may skip them.
+  test.each([
+    "openspec/specs/ci-merge-gate/spec.md",
+    "docs/sdlc.md",
+    "package.json",
+    ".gitlab-ci.yml",
+    "turbo.json",
+    "prisma/schema.prisma",
+  ])("%s runs the root tests and no package tests", (path) => {
+    expect(testIds([path])).toEqual(ROOT_TESTS);
+  });
+
+  test("a package file outside src runs that package's tests", () => {
+    expect(testIds(["apps/web/next.config.ts"])).toEqual([
+      "test:changed:@weeklyreport/web",
+      ...ROOT_TESTS,
+    ]);
+  });
+
+  test("every step run through pnpm by name is a script of the repository", () => {
+    const steps = [...FULL_CHECK_STEPS, ...fastPlan(selectPushPlan(changedInput([]))).steps];
+    const named = steps.filter((step) => step.command === "pnpm" && step.args.length === 1);
+    const known = scripts();
+    expect(named.map((step) => step.args[0] ?? "").filter((name) => !(name in known))).toEqual([]);
   });
 
   test("tests that open files run for any change of their package", () => {
@@ -245,7 +259,6 @@ describe("allowlisted fast branch push selection", () => {
 
 describe("full fallback reasons", () => {
   test.each([
-    ["push to main", baseInput({ targetIsMain: true }), /push targets main/u],
     ["missing origin/main", baseInput({ originMainAvailable: false }), /origin\/main/u],
     [
       "git error",
@@ -254,42 +267,6 @@ describe("full fallback reasons", () => {
     ],
   ])("%s forces full checks", (_label, input, pattern) => {
     expect(fullReason(input)).toMatch(pattern);
-  });
-
-  test.each([
-    "apps/web/next.config.ts",
-    "apps/web/postcss.config.json",
-    "apps/api/stryker.config.json",
-    "apps/web/tsconfig.json",
-    "apps/web/vitest.config.ts",
-    "packages/shared/package.json",
-    "openspec/specs/ci-merge-gate/spec.md",
-    "openspec/changes/example/tasks.md",
-    "pnpm-lock.yaml",
-    "prisma/schema.prisma",
-    "scripts/gates/secret-scan.ts",
-    "deploy/helm/weeklyreport/values.yaml",
-    "SECURITY.md",
-    "REVIEW.md",
-    "docs/operations.md",
-    "README.md",
-    "README.ru.md",
-    "deploy/helm/weeklyreport/README.md",
-    "openspec/specs/README.md",
-  ])("%s forces full checks with a printed path", (path) => {
-    expect(fullReason(changedInput([path]))).toContain(path);
-  });
-
-  test("every document read by checks forces full checks", () => {
-    for (const path of PROTECTED_DOCUMENTS) {
-      expect(fullReason(changedInput([path]))).toContain(path);
-    }
-  });
-
-  test("config and check fixtures with mixed src changes still force full", () => {
-    expect(fullReason(changedInput(["apps/web/src/a.ts", "apps/web/next.config.ts"]))).toContain(
-      "apps/web/next.config.ts",
-    );
   });
 });
 
@@ -313,21 +290,24 @@ describe("single full check composition", () => {
       "audit:dependencies",
       "scan:secrets",
       "test",
+      "build",
     ]);
     expect(FULL_CHECK_STEPS.find((step) => step.id === "test")?.phase).toBe(3);
   });
 
+  test("a push keeps every static check and leaves the rest to the full run", () => {
+    const kept = new Set(PUSH_STATIC_STEPS.map((step) => step.id));
+    const left = FULL_CHECK_STEPS.map((step) => step.id).filter((id) => !kept.has(id));
+    expect(left).toEqual(["audit:dependencies", "scan:secrets", "test", "build"]);
+  });
+
   test("package scripts share the runner and keep the lint guardrails", () => {
-    const manifest = JSON.parse(
-      readFileSync(new URL("../../../package.json", import.meta.url), "utf8"),
-    ) as { readonly scripts: Readonly<Record<string, string>> };
-    expect(manifest.scripts["check:push"]).toBe(
-      "node --import tsx scripts/gates/push-checks/check-push.ts",
-    );
-    expect(manifest.scripts["check:full"]).toBe(
+    const known = scripts();
+    expect(known["check:push"]).toBe("node --import tsx scripts/gates/push-checks/check-push.ts");
+    expect(known["check:full"]).toBe(
       "node --import tsx scripts/gates/push-checks/check-push.ts --full",
     );
-    const eslint = manifest.scripts["lint:eslint"] ?? "";
+    const eslint = known["lint:eslint"] ?? "";
     expect(eslint).toContain(`NODE_OPTIONS=${ESLINT_NODE_OPTIONS}`);
     expect(eslint).toContain("--concurrency off");
     expect(eslint).toContain("--cache");

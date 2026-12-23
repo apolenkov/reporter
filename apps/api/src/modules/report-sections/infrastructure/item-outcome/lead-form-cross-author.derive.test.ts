@@ -13,6 +13,7 @@ import {
 import { fetchForeignContentSections } from "./lead-form-cross-author.fetch";
 import {
   getPublishedCrossAuthorContent,
+  getPublishedCrossAuthors,
   getPublishedSharedNonArchivedProductIds,
 } from "./lead-form-cross-author.query";
 import {
@@ -27,7 +28,20 @@ const PROJECT_2 = "22222222-2222-4222-8222-222222222222";
 const STAGE_DEV = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
 const STAGE_TEST = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
 
-function frozenCrossAuthorSnapshot() {
+interface ForeignStageMarks {
+  readonly status: "red" | "yellow" | "green" | null;
+  readonly frozenStatus?: "red" | "yellow" | "green" | null;
+}
+
+function frozenCrossAuthorSnapshot(
+  foreign: {
+    readonly projectId?: string;
+    readonly groupId?: string;
+    readonly stage?: ForeignStageMarks;
+  } = {},
+) {
+  const groupOf = (authorId: string) =>
+    (authorId === AUTHOR_B ? foreign.groupId : undefined) ?? "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
   const section = (authorId: string, projectId: string) => ({
     reportSectionId: `${authorId.slice(0, 8)}-0000-4000-8000-000000000001`,
     reportId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
@@ -46,13 +60,13 @@ function frozenCrossAuthorSnapshot() {
         ownedStages: [
           authorId === AUTHOR_A
             ? { stageId: STAGE_TEST, stageName: "Test", sortOrder: 2 }
-            : { stageId: STAGE_DEV, stageName: "Dev", sortOrder: 1 },
+            : { stageId: STAGE_DEV, stageName: "Dev", sortOrder: 1, ...foreign.stage },
         ],
         stageSet: [
           { stageId: STAGE_DEV, stageName: "Dev", sortOrder: 1 },
           { stageId: STAGE_TEST, stageName: "Test", sortOrder: 2 },
         ],
-        ownerGroupId: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+        ownerGroupId: groupOf(authorId),
       },
     ],
     referencedProjects: [],
@@ -61,7 +75,7 @@ function frozenCrossAuthorSnapshot() {
     decisions: [],
     activities: [],
     reviews: [],
-    groupId: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+    groupId: groupOf(authorId),
     groupName: "Frozen group",
   });
   return requirePublishedSnapshot({
@@ -77,7 +91,7 @@ function frozenCrossAuthorSnapshot() {
       status: "green" as const,
       totals: { green: 0, yellow: 0, red: 0 },
     },
-    sections: [section(AUTHOR_A, PROJECT_1), section(AUTHOR_B, PROJECT_1)],
+    sections: [section(AUTHOR_A, PROJECT_1), section(AUTHOR_B, foreign.projectId ?? PROJECT_1)],
   });
 }
 
@@ -103,6 +117,61 @@ describe("fetchForeignContentSections", () => {
     expect(query?.select.items.orderBy).toEqual({ stableId: "asc" });
     expect(query?.select.risks.orderBy).toEqual({ stableId: "asc" });
     expect(query?.select.decisions.orderBy).toEqual({ stableId: "asc" });
+  });
+});
+
+describe("published stage statuses of a co-author", () => {
+  const shownStages = (stage: ForeignStageMarks) => {
+    const snapshot = frozenCrossAuthorSnapshot({ stage });
+    return [
+      getPublishedCrossAuthors(snapshot, AUTHOR_A)[0]?.stages[0]?.status,
+      getPublishedCrossAuthorContent(snapshot, AUTHOR_A).rows[0]?.stages[0]?.status,
+    ];
+  };
+
+  it("are the ones of the publication, not of today's rule", () => {
+    // Without a risk the rule answers "green" for any mark and null for none.
+    expect(shownStages({ status: "green", frozenStatus: "red" })).toEqual(["red", "red"]);
+    expect(shownStages({ status: "green", frozenStatus: null })).toEqual([null, null]);
+  });
+
+  it("follow the rule in a snapshot stored before the publication kept them", () => {
+    expect(shownStages({ status: "red" })).toEqual(["green", "green"]);
+    expect(shownStages({ status: null })).toEqual([null, null]);
+  });
+
+  it("stay hidden from a lead who shares no product with the author", () => {
+    const snapshot = frozenCrossAuthorSnapshot({
+      projectId: PROJECT_2,
+      stage: { status: "green", frozenStatus: "red" },
+    });
+
+    expect(getPublishedCrossAuthors(snapshot, AUTHOR_A)).toEqual([]);
+    expect(getPublishedCrossAuthorContent(snapshot, AUTHOR_A)).toEqual({
+      coOwnsShared: false,
+      rows: [],
+    });
+  });
+
+  it("stay hidden from a lead of another group with a product of its own", () => {
+    const snapshot = frozenCrossAuthorSnapshot({
+      projectId: PROJECT_2,
+      groupId: "99999999-9999-4999-8999-999999999999",
+      stage: { status: "green", frozenStatus: "red" },
+    });
+
+    expect(getPublishedCrossAuthors(snapshot, AUTHOR_A)).toEqual([]);
+    expect(getPublishedCrossAuthorContent(snapshot, AUTHOR_A).rows).toEqual([]);
+    expect(getPublishedCrossAuthors(snapshot, AUTHOR_B)).toEqual([]);
+    expect(getPublishedCrossAuthorContent(snapshot, AUTHOR_B).rows).toEqual([]);
+  });
+
+  it("stay hidden from a user without a section in the publication", () => {
+    const snapshot = frozenCrossAuthorSnapshot({
+      stage: { status: "green", frozenStatus: "red" },
+    });
+
+    expect(getPublishedCrossAuthors(snapshot, "ffffffff-ffff-4fff-8fff-ffffffffffff")).toEqual([]);
   });
 });
 

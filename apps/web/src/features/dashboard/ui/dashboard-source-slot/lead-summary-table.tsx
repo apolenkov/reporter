@@ -38,12 +38,12 @@ interface LeadSummaryTableProps {
 function LeadIdentity({ lead }: { readonly lead: LeadInfo }) {
   const tc = useTranslations("common");
   return (
-    <div className="flex min-w-0 items-center gap-3">
+    <div className="flex min-w-0 flex-1 basis-36 items-center gap-3">
       <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--color-muted)] text-xs font-bold text-[var(--color-primary)]">
         {lead.initials}
       </span>
       <span className="min-w-0">
-        <span className="block truncate font-semibold text-[var(--color-foreground)]">
+        <span className="block break-words font-semibold text-[var(--color-foreground)]">
           {lead.name}
         </span>
         {lead.role === "lead" ? null : (
@@ -59,7 +59,7 @@ function LeadIdentity({ lead }: { readonly lead: LeadInfo }) {
 function LeadStateBadges({ lead }: { readonly lead: LeadInfo }) {
   const locale = useAppLocale();
   return (
-    <div className="flex min-w-0 flex-wrap gap-1.5 max-sm:flex-col max-sm:items-end max-lg:justify-end">
+    <div className="flex min-w-0 flex-wrap gap-1.5 max-sm:flex-col max-sm:items-start max-lg:justify-end">
       <span
         className={`inline-flex rounded-[var(--radius-pill)] border px-2.5 py-0.5 text-xs font-semibold ${STATUS_CLASSES[lead.status]}`}
       >

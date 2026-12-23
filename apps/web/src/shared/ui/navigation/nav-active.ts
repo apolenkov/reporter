@@ -15,24 +15,32 @@ function isReportDetailPath(pathname: string): boolean {
   );
 }
 
-// Viewer Status (`/reports/latest`) resolves to `/reports/[id]`, so a detail
-// path lights Status and History stays lit only on bare `/reports`.
+// Viewer Status (`/reports/latest`) redirects to `/reports/[id]?source=status`,
+// so that page lights Status; a report opened from anywhere else lights History.
 // `undefined` = no viewer opinion, so the shared rules below still apply and
 // head/lead stay History-active on detail paths.
-function viewerActiveLink(pathname: string, href: string): boolean | undefined {
-  if (href === REPORTS_LATEST_ROUTE) {
-    return pathname === REPORTS_LATEST_ROUTE || isReportDetailPath(pathname);
-  }
-  if (href === REPORTS_ROUTE) return pathname === REPORTS_ROUTE;
+function viewerActiveLink(
+  pathname: string,
+  href: string,
+  openedFromStatus: boolean,
+): boolean | undefined {
+  const isStatusReport = openedFromStatus && isReportDetailPath(pathname);
+  if (href === REPORTS_LATEST_ROUTE) return pathname === REPORTS_LATEST_ROUTE || isStatusReport;
+  if (href === REPORTS_ROUTE && isStatusReport) return false;
   return undefined;
 }
 
-export function isActiveLink(pathname: string, href: string, role: Role | null): boolean {
+export function isActiveLink(
+  pathname: string,
+  href: string,
+  role: Role | null,
+  openedFromStatus = false,
+): boolean {
   if (href === ADMIN_ROUTE) return pathname.startsWith(ADMIN_ROUTE);
   if (href === HEAD_REPORT_ROUTE) return pathname.startsWith(HEAD_REPORT_ROUTE);
   if (href === HEAD_DASHBOARD_ROUTE) return pathname === HEAD_DASHBOARD_ROUTE;
   if (isViewer(role)) {
-    const viewerMatch = viewerActiveLink(pathname, href);
+    const viewerMatch = viewerActiveLink(pathname, href, openedFromStatus);
     if (viewerMatch !== undefined) return viewerMatch;
   }
   if (href === REPORTS_ROUTE) {

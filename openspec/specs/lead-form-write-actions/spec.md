@@ -8,7 +8,7 @@ Route lead-form writes through one tested action boundary while preserving optim
 
 ### Requirement: Lead form write actions are isolated behind a tested hook
 
-The lead report form at `/lead/report/[reportId]` MUST keep submit, revoke,
+The lead report form at `/reporter/report/[reportId]` MUST keep submit, revoke,
 reopen-request, and fill-from command orchestration behind a feature-local hook.
 The hook MUST use the existing tRPC procedures and MUST NOT introduce new API
 procedures, schemas, product UI strings, or write endpoints.
@@ -97,7 +97,7 @@ The production lead-form write adapter MUST invalidate `leadForm.statusOverview`
 
 #### Scenario: Successful plan resolution refreshes a warm active Overview
 
-- **GIVEN** the lead has a fresh active `leadForm.statusOverview` query at `/lead/report/[reportId]` for a report ID that differs from the written report-section ID
+- **GIVEN** the lead has a fresh active `leadForm.statusOverview` query at `/reporter/report/[reportId]` for a report ID that differs from the written report-section ID
 - **WHEN** `leadForm.resolvePlan` succeeds through the production write adapter with the selected report ID unchanged
 - **THEN** the existing lead-form query families are invalidated
 - **AND** the Overview query refetches without waiting for its freshness interval to expire
@@ -105,14 +105,14 @@ The production lead-form write adapter MUST invalidate `leadForm.statusOverview`
 
 #### Scenario: Successful plan restoration refreshes a warm active Overview
 
-- **GIVEN** the lead has a fresh active `leadForm.statusOverview` query at `/lead/report/[reportId]` for a report ID that differs from the written report-section ID
+- **GIVEN** the lead has a fresh active `leadForm.statusOverview` query at `/reporter/report/[reportId]` for a report ID that differs from the written report-section ID
 - **WHEN** `leadForm.restorePlan` succeeds through the production write adapter
 - **THEN** the existing lead-form query families and the Overview projection are invalidated
 - **AND** a successful projection refetch replaces the previously cached section data
 
 #### Scenario: Successful plan promotion refreshes a warm active Overview
 
-- **GIVEN** the lead has a fresh active `leadForm.statusOverview` query at `/lead/report/[reportId]` for a report ID that differs from the written report-section ID
+- **GIVEN** the lead has a fresh active `leadForm.statusOverview` query at `/reporter/report/[reportId]` for a report ID that differs from the written report-section ID
 - **WHEN** `leadForm.promotePlan` succeeds through the production write adapter
 - **THEN** the existing lead-form query families and the Overview projection are invalidated
 - **AND** a successful projection refetch replaces the previously cached section data

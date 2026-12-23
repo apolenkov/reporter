@@ -1,8 +1,13 @@
-import { HOURS_PER_DAY, MINUTES_PER_DAY, MINUTES_PER_HOUR } from "@weeklyreport/shared";
+import {
+  formatOrganizationMoment,
+  HOURS_PER_DAY,
+  MINUTES_PER_DAY,
+  MINUTES_PER_HOUR,
+} from "@weeklyreport/shared";
 
 import type { AppLocale } from "../../../../i18n/config";
 import { createTranslatorFor } from "../../../../i18n/translate";
-import { formatDateWithYear, toIsoDateString } from "../../../../shared/lib/format/format-date";
+import { toIsoDateString } from "../../../../shared/lib/format/format-date";
 import type { AdminReminderPolicyView, AdminReminderView } from "./admin-types";
 
 const MAX_HOUR_OFFSET_DAYS = 2;
@@ -153,6 +158,7 @@ export function formatValidityWindow(
 export function nextSendDate(
   rules: readonly AdminReminderView[],
   now: Date,
+  timeZone: string,
   locale: AppLocale = "en",
 ): string | null {
   const upcoming = rules
@@ -160,5 +166,5 @@ export function nextSendDate(
     .sort((a, b) => a.fireAt.getTime() - b.fireAt.getTime());
   const next = upcoming.at(0);
   if (!next) return null;
-  return formatDateWithYear(next.fireAt, locale);
+  return formatOrganizationMoment(next.fireAt, timeZone, locale);
 }

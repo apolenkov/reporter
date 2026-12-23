@@ -236,12 +236,7 @@ export function overviewPlanRecoveryReason(
 
 // Shared with the composer actions, which drop this error once the parent
 // (and with it the stage set) changes.
-export const STAGE_REQUIRED_ERROR = createTranslatorFor(
-  "en",
-  "leadErrors",
-)("validation.stageRequired");
-
-function stageRequiredError(locale: AppLocale = "en"): string {
+export function stageRequiredError(locale: AppLocale = "en"): string {
   return createTranslatorFor(locale, "leadErrors")("validation.stageRequired");
 }
 

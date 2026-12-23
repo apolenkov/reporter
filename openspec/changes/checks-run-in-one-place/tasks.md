@@ -1,0 +1,3 @@
+- [x] Scope the push checks and add the build to the full set
+- [x] Remove the duplicated jobs and step from ci.yml, update the descriptions
+- [ ] First wave: the full run on the workstation

@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { choicesForWeek, ITEM_STATUS_CHOICES } from "./item-status-choices";
+import { choicesForWeek } from "./item-status-choices";
+
+const ITEM_STATUS_CHOICES = choicesForWeek("next");
 
 describe("ITEM_STATUS_CHOICES", () => {
   it("offers exactly the five progress statuses — alarms are never free choices", () => {

@@ -24,8 +24,6 @@ function autosaveCopy(state: AutosaveState, locale: AppLocale): AutosaveCopy {
 
 const OFFLINE_STATUS_KEY = "autosave.offlineStatus" as const;
 
-export const OFFLINE_SAVING_STATUS = createTranslatorFor("en", "leadHeader")(OFFLINE_STATUS_KEY);
-
 export function autosaveStatusCopy(
   state: AutosaveState,
   online = true,

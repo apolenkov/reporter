@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
@@ -31,7 +32,11 @@ describe("SheetHeader close clearance (C5362)", () => {
 
   it("retains right clearance in MobileNav SheetHeader when opened", async () => {
     const user = userEvent.setup();
-    render(<MobileNav links={[]} pathname="/" role="lead" />);
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MobileNav links={[]} role="lead" initials="TU" userName="Test User" department="" />
+      </QueryClientProvider>,
+    );
 
     await user.click(screen.getByRole("button", { name: "Open navigation menu" }));
 

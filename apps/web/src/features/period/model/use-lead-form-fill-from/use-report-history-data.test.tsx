@@ -63,6 +63,7 @@ function compiledResult() {
       },
     ],
     archiveCount: 0,
+    completedStreak: 1,
     truncated: false,
   });
 }
@@ -129,6 +130,51 @@ function renderHistory(
   }
   return { ...render(<ReportsPage />, { wrapper: Wrapper }), requests, client };
 }
+
+describe("ReportsPage history streak", () => {
+  const week = (index: number, monday: string, sunday: string, archived = false) => ({
+    ...historyEntry(index),
+    periodStart: new Date(`${monday}T00:00:00.000Z`),
+    periodEnd: new Date(`${sunday}T23:59:59.999Z`),
+    archived,
+  });
+
+  it("counts a lead's archived weeks, ends at a missing week and ignores the archive switch", async () => {
+    const items = [
+      week(1, "2026-05-18", "2026-05-24"),
+      week(2, "2026-05-11", "2026-05-17"),
+      week(3, "2026-05-04", "2026-05-10", true),
+      // The week of April 27 has no report.
+      week(4, "2026-04-20", "2026-04-26", true),
+    ];
+    renderHistory("lead", () => Promise.resolve(response({ items, nextCursor: null })));
+
+    expect(await screen.findByText("Submitted 3 weeks in a row.")).toBeVisible();
+    fireEvent.click(screen.getByLabelText("Show archived reports (2)"));
+    expect(within(screen.getByTestId("history-panel-list")).getAllByRole("link")).toHaveLength(4);
+    expect(screen.getByText("Submitted 3 weeks in a row.")).toBeVisible();
+  });
+
+  it("ends a lead's streak at a reopened week, even when it is submitted again", async () => {
+    const items = [
+      week(1, "2026-05-18", "2026-05-24"),
+      week(2, "2026-05-11", "2026-05-17"),
+      { ...week(3, "2026-05-04", "2026-05-10"), reopened: true },
+      week(4, "2026-04-27", "2026-05-03"),
+    ];
+    renderHistory("lead", () => Promise.resolve(response({ items, nextCursor: null })));
+
+    expect(await screen.findByText("Submitted 2 weeks in a row.")).toBeVisible();
+  });
+
+  it("shows the streak the server counted for compiled history", async () => {
+    renderHistory("head", () =>
+      Promise.resolve(response({ ...compiledResult(), completedStreak: 6 })),
+    );
+
+    expect(await screen.findByText("Completed 6 weeks in a row.")).toBeVisible();
+  });
+});
 
 describe("ReportsPage history recovery", () => {
   it("does not disclose a disabled compiled cache window in Lead personal history", async () => {

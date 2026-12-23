@@ -2,7 +2,10 @@ import { redirect } from "next/navigation";
 import { type JSX, Suspense } from "react";
 
 import { LeadForm, LeadFormSkeleton } from "../../../../../features/report-pages";
+import { pageMetadata } from "../../../../../shared/server/organization/page-metadata";
 import { LEAD_REPORT_ROUTE } from "../../../../../shared/ui/navigation/nav-links/nav-links";
+
+export const generateMetadata = pageMetadata("leadReport");
 
 interface Props {
   params: Promise<{ reportId: string }>;
@@ -54,7 +57,7 @@ export default async function LeadReportByIdPage({
     <main
       id="main-content"
       tabIndex={-1}
-      className={`${resolvedMode === "overview" ? "lead-overview-route" : "min-h-screen"} ${LEAD_FORM_PAGE_BG}`}
+      className={`${resolvedMode === "overview" ? "lead-overview-route" : "flex-1"} ${LEAD_FORM_PAGE_BG}`}
     >
       <div
         className={`mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 ${resolvedMode === "overview" ? "lead-overview-route-frame" : "py-6"}`}

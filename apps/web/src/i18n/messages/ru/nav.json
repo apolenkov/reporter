@@ -22,11 +22,26 @@
     "title": "Меню"
   },
   "brand": {
-    "home": "{name} — на главную",
-    "profileLoading": "Загрузка профиля"
+    "home": "на главную"
   },
   "logout": {
     "label": "Выйти",
     "failed": "Не удалось выйти. Вы всё ещё в системе."
+  },
+  "pages": {
+    "login": "Вход",
+    "adminSection": "{section} — Администрирование",
+    "dashboard": "Панель руководителя",
+    "headStatus": "Статус недели",
+    "headReport": "Отчёт отдела",
+    "leadStatus": "Мой отчёт",
+    "leadReport": "Мой отчёт за неделю",
+    "leadPreview": "Просмотр моего раздела",
+    "history": "История",
+    "latest": "Текущий отчёт",
+    "trends": "Динамика",
+    "report": "Отчёт о статусе",
+    "pdfExports": "Выгрузки PDF",
+    "feedback": "Обратная связь"
   }
 }

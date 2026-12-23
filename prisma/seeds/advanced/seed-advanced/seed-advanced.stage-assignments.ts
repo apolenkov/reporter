@@ -102,7 +102,7 @@ export const ownershipKey = (leadId: string, productId: string): string =>
   `${leadId}${KEY_SEPARATOR}${productId}`;
 
 /** Catalogue-ordered names from a set of `(lead, product) -> stageIds`. */
-export const toStageOwnership = (
+const toStageOwnership = (
   rows: readonly {
     readonly userId: string;
     readonly projectId: string;

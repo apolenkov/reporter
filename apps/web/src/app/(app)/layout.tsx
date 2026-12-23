@@ -21,7 +21,7 @@ export default function AppGroupLayout({ children }: AppGroupLayoutProps): JSX.E
             <Suspense fallback={null}>
               <ProductFeedbackWidget />
             </Suspense>
-            <div className="operational-paper-shell flex-1">
+            <div className="operational-paper-shell flex flex-1 flex-col">
               <SdlcTooltipProvider>{children}</SdlcTooltipProvider>
             </div>
           </div>

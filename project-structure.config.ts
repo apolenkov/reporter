@@ -1,4 +1,4 @@
-// Folder structure for eslint-plugin-project-structure (TASK-1389): every folder that
+// Folder structure for eslint-plugin-project-structure: every folder that
 // contains TypeScript sources is listed explicitly; files in each folder are wildcarded
 // because naming is enforced by ls-lint. The separate folder limit (max 12 TS files per
 // folder) is checked by scripts/gates/check-folder-file-limit.ts in the lint script.
@@ -241,6 +241,7 @@ const folderTree: FolderTree = {
           },
         },
         i18n: {
+          dictionaries: {},
           tests: {},
         },
         features: {

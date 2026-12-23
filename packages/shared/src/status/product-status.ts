@@ -60,6 +60,23 @@ export function deriveStageStatus(
   return alarm ?? (asTrafficLight(mark) === null ? null : "green");
 }
 
+/**
+ * The status of a stage as every surface shows it. A published stage keeps the
+ * status frozen with it; a live stage, and a stage of a snapshot older than the
+ * frozen status, answers by the rule.
+ */
+export function stageStatusIn(
+  stage: {
+    readonly status?: string | null | undefined;
+    readonly frozenStatus?: TrafficLightStatus | null | undefined;
+  },
+  coveringRisks: readonly { readonly severity: RiskSeverity }[],
+): TrafficLightStatus | null {
+  return stage.frozenStatus === undefined
+    ? deriveStageStatus(stage.status, coveringRisks)
+    : stage.frozenStatus;
+}
+
 function unbackedMarkOf(mark: string | null | undefined, covered: boolean): UnbackedMark | null {
   const light = asTrafficLight(mark);
   return covered || light === "green" ? null : light;

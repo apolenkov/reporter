@@ -22,11 +22,26 @@
     "title": "Menu"
   },
   "brand": {
-    "home": "{name} home",
-    "profileLoading": "Profile loading"
+    "home": "home page"
   },
   "logout": {
     "label": "Sign out",
     "failed": "Sign out failed. You are still signed in."
+  },
+  "pages": {
+    "login": "Sign in",
+    "adminSection": "{section} — Admin",
+    "dashboard": "Dashboard",
+    "headStatus": "Week status",
+    "headReport": "Department report",
+    "leadStatus": "My report",
+    "leadReport": "My weekly report",
+    "leadPreview": "Preview of my section",
+    "history": "History",
+    "latest": "Current report",
+    "trends": "Trends",
+    "report": "Status report",
+    "pdfExports": "PDF exports",
+    "feedback": "Feedback"
   }
 }

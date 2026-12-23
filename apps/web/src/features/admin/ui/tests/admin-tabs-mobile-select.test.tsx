@@ -1,16 +1,13 @@
 import "@testing-library/jest-dom/vitest";
 
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const routerPush = vi.fn();
 const useQueryMock = vi.fn();
 
 vi.mock("@tanstack/react-query", () => ({
   useQuery: (options: unknown): unknown => useQueryMock(options) as unknown,
-}));
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: routerPush }),
 }));
 vi.mock("../../../../shared/lib/trpc/trpc-context", () => ({
   useTRPC: () => ({
@@ -29,6 +26,7 @@ vi.mock("../../../../shared/lib/trpc/trpc-context", () => ({
 }));
 
 import { ReopenTabLabel } from "../../../review";
+import { ADMIN_TABS } from "../../model/admin-tab-dependencies";
 import { AdminTabsMobileSelect } from "../admin-tabs-mobile-select/admin-tabs-mobile-select";
 import { JobsTabLabel } from "../admin-tabs-mobile-select/jobs-tab-label";
 
@@ -58,54 +56,75 @@ function queryOptionsCalls(): readonly unknown[] {
 
 describe("AdminTabsMobileSelect", () => {
   beforeEach(() => {
-    routerPush.mockReset();
     useQueryMock.mockReset();
     useQueryMock.mockReturnValue({ data: { count: 0 } });
   });
 
-  it("exposes every canonical destination in order", () => {
+  const openPicker = async () => {
+    const user = userEvent.setup();
+    screen.getByRole("button", { name: /^Admin tab/ }).focus();
+    await user.keyboard("{Enter}");
+    return user;
+  };
+
+  it("exposes every canonical destination in order, in three named groups", async () => {
     render(<AdminTabsMobileSelect activeTab="settings" />);
+    expect(screen.getByRole("button", { name: "Admin tab Settings" })).toBeInTheDocument();
 
-    const picker = screen.getByRole<HTMLSelectElement>("combobox", {
-      name: "Admin tab",
-    });
-    const options = within(picker).getAllByRole<HTMLOptionElement>("option");
+    await openPicker();
+    const items = screen.getAllByRole("menuitem");
 
-    expect(options.map((option) => option.value)).toEqual([
-      "users",
-      "groups",
-      "products",
-      "activities",
-      "periods",
-      "reminders",
-      "reopen",
-      "jobs",
-      "actions",
-      "ai",
-      "settings",
-    ]);
-    expect(picker.value).toBe("settings");
+    expect(items.map((item) => item.getAttribute("href"))).toEqual(
+      ADMIN_TABS.map((tab) => `/admin?tab=${tab}`),
+    );
+    expect(
+      screen.getAllByRole("group").map((group) => group.getAttribute("aria-labelledby")),
+    ).toEqual(["admin-tab-menu-catalog", "admin-tab-menu-reporting", "admin-tab-menu-system"]);
+    expect(screen.getByRole("group", { name: "Reporting" })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "Settings" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
   });
 
-  it("navigates through the client router", () => {
+  it("moves with the arrow keys and opens a section only on Enter", async () => {
     render(<AdminTabsMobileSelect activeTab="users" />);
+    const opened = vi.fn((event: Event) => event.preventDefault());
 
-    fireEvent.change(screen.getByRole("combobox", { name: "Admin tab" }), {
-      target: { value: "actions" },
-    });
+    const user = await openPicker();
+    const groups = screen.getByRole("menuitem", { name: "Groups" });
+    groups.addEventListener("click", opened);
+    await user.keyboard("{ArrowDown}");
+    expect(groups).toHaveFocus();
+    expect(opened).not.toHaveBeenCalled();
 
-    expect(routerPush).toHaveBeenCalledWith("/admin?tab=actions");
+    await user.keyboard("{Enter}");
+    expect(opened).toHaveBeenCalledOnce();
   });
 
   it("owns the compact breakpoint and token-driven focus treatment", () => {
-    render(<AdminTabsMobileSelect activeTab="users" />);
+    const { container } = render(<AdminTabsMobileSelect activeTab="users" />);
 
-    expect(screen.getByRole("combobox", { name: "Admin tab" })).toHaveClass(
-      "lg:hidden",
+    expect(container.firstElementChild).toHaveClass("xl:hidden");
+    expect(screen.getByRole("button", { name: /^Admin tab/ })).toHaveClass(
+      "min-h-11",
       "focus-visible:ring-2",
       "focus-visible:ring-[var(--color-ring)]",
       "focus-visible:ring-offset-2",
     );
+  });
+
+  it("does not repeat an alert on the section it leads to", () => {
+    useQueryMock.mockImplementation((options: unknown) => ({
+      data: { count: countForQuery(options) },
+    }));
+    const { rerender } = render(<AdminTabsMobileSelect activeTab="reopen" />);
+    expect(screen.queryByTestId("mobile-reopen-tab-count")).not.toBeInTheDocument();
+    expect(screen.getByTestId("mobile-jobs-tab-count")).toBeInTheDocument();
+
+    rerender(<AdminTabsMobileSelect activeTab="jobs" />);
+    expect(screen.getByTestId("mobile-reopen-tab-count")).toBeInTheDocument();
+    expect(screen.queryByTestId("mobile-jobs-tab-count")).not.toBeInTheDocument();
   });
 
   it("renders no alert navigation when both operational counts are zero", () => {
@@ -127,7 +146,7 @@ describe("AdminTabsMobileSelect", () => {
     try {
       render(<AdminTabsMobileSelect activeTab="users" />);
 
-      const alerts = screen.getByRole("navigation", { name: "Admin alerts" });
+      expect(screen.getByRole("navigation", { name: "Admin alerts" })).toBeInTheDocument();
       expect(screen.getByRole("link", { name: /reopen/i })).toHaveAttribute(
         "href",
         "/admin?tab=reopen",
@@ -144,7 +163,6 @@ describe("AdminTabsMobileSelect", () => {
         "Failed job count unavailable",
       );
       expect(screen.getByText("Failed job count unavailable")).not.toHaveClass("sr-only");
-      expect(alerts).toHaveClass("lg:hidden");
     } finally {
       errorSpy.mockRestore();
     }
@@ -158,7 +176,6 @@ describe("AdminTabsMobileSelect", () => {
     render(<AdminTabsMobileSelect activeTab="users" />);
 
     const alerts = screen.getByRole("navigation", { name: "Admin alerts" });
-    expect(alerts).toHaveClass("lg:hidden");
     expect(screen.getByRole("link", { name: /reopen/i })).toHaveAttribute(
       "href",
       "/admin?tab=reopen",

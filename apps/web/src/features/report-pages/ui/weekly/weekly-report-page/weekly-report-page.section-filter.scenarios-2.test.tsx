@@ -50,7 +50,7 @@ import {
 } from "./weekly-report-page.section-filter.test-support";
 const markedHeaders = () =>
   screen
-    .getAllByText("Marked red, no blocker recorded")
+    .getAllByText("Has a red mark without a blocker")
     .filter((note) => note.closest("[data-product-accordion-toggle]") !== null);
 
 describe("WeeklyReportPage — Submitted/All filter + anti-empty-state (§7) — 1", () => {

@@ -4,7 +4,7 @@ import { type JSX, useId } from "react";
 import { toast } from "sonner";
 
 import { type AppTranslator, useAppLocale, useTranslations } from "../../../../i18n/provider";
-import { createFormatterFor } from "../../../../i18n/translate";
+import { formatDateWithYear } from "../../../../shared/lib/format/format-date";
 import type { ReportPeriod } from "../../../report-sections";
 import type {
   PeriodListboxNav,
@@ -136,21 +136,7 @@ function latestWeekReason(
   if (!period?.periodStart) return undefined;
   const next = new Date(period.periodStart);
   next.setUTCDate(next.getUTCDate() + DAYS_PER_WEEK);
-  const date =
-    locale === "en"
-      ? next.toLocaleDateString("en-GB", {
-          year: "numeric",
-          month: "short",
-          day: "numeric",
-          timeZone: "UTC",
-        })
-      : createFormatterFor(locale).dateTime(next, {
-          year: "numeric",
-          month: "short",
-          day: "numeric",
-          timeZone: "UTC",
-        });
-  return t("nav.latestWeekReason", { date });
+  return t("nav.latestWeekReason", { date: formatDateWithYear(next, locale) });
 }
 
 export function PeriodNavigator({

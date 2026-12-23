@@ -7,7 +7,7 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("../../../features/admin", () => ({
   ADMIN_TAB_LABELS: { users: "Users", products: "Products" },
-  ADMIN_TABS: ["users", "products"],
+  ADMIN_TAB_GROUPS: [{ id: "catalog", tabs: ["users", "products"] }],
   AdminPageHeading: () => <h1>Admin</h1>,
   AdminPanel: ({
     activeTab,
@@ -24,6 +24,7 @@ vi.mock("../../../features/admin", () => ({
   ),
   AdminTabLabel: ({ tab }: { tab: string }) => <span>{tab}</span>,
   AdminTabsMobileSelect: () => null,
+  AdminTabGroupLabel: () => null,
   AdminTabsNavLabel: () => "Admin sections",
   isAdminTab: (value: string) => ["users", "products"].includes(value),
   JobsTabLabel: () => null,

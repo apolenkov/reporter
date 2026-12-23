@@ -1,6 +1,15 @@
+import type { Metadata } from "next";
+import { getLocale } from "next-intl/server";
 import type { JSX } from "react";
 
+import { resolveLocale } from "../../../i18n/config";
+import { messagesForLocale } from "../../../i18n/messages";
 import { AuthErrorContent } from "./auth-error-content";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = resolveLocale(await getLocale());
+  return { title: messagesForLocale(locale).site.authError.title };
+}
 
 interface Props {
   searchParams: Promise<{ reason?: string | string[] }>;

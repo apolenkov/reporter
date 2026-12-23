@@ -1,3 +1,6 @@
+// Registers both dictionaries for the server components of this route.
+import "../../../i18n/messages";
+
 import type { Role } from "@weeklyreport/shared";
 import { redirect } from "next/navigation";
 import { getLocale } from "next-intl/server";

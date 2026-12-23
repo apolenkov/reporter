@@ -13,12 +13,10 @@ import {
 import { decidePushRefs, parsePushRefs } from "./push-refs.ts";
 import { runSteps } from "./runner.ts";
 import { type PushPlan, selectPushPlan, type WorkspacePackage } from "./selection.ts";
-import { DB_GENERATE_STEP, FULL_CHECK_STEPS } from "./steps.ts";
+import { FULL_CHECK_STEPS } from "./steps.ts";
 
 interface RepoContext {
-  readonly branch: string;
   readonly changedFiles: readonly string[];
-  readonly existingFiles: readonly string[];
   readonly originMainAvailable: boolean;
   readonly gitError?: string;
 }
@@ -100,7 +98,6 @@ const readPushRefsArg = (args: readonly string[]): string => {
 };
 
 const readRepoContext = (root: string): RepoContext => {
-  const branch = runGit(root, ["rev-parse", "--abbrev-ref", "HEAD"]).stdout;
   const originMain = runGit(root, [
     "rev-parse",
     "--verify",
@@ -108,33 +105,20 @@ const readRepoContext = (root: string): RepoContext => {
     "refs/remotes/origin/main^{commit}",
   ]);
   if (!originMain.ok) {
-    return { branch, changedFiles: [], existingFiles: [], originMainAvailable: false };
+    return { changedFiles: [], originMainAvailable: false };
   }
   const diff = readChangedFiles(root, "origin/main");
   if (!diff.ok) {
     return {
-      branch,
       changedFiles: [],
-      existingFiles: [],
       originMainAvailable: true,
       gitError: diff.error ?? "git diff failed",
     };
   }
-  const existingFiles = diff.files.filter((path) => existsSync(join(root, path)));
-  return {
-    branch,
-    changedFiles: diff.files,
-    existingFiles,
-    originMainAvailable: true,
-  };
+  return { changedFiles: diff.files, originMainAvailable: true };
 };
 
-const preparePlan = (
-  root: string,
-  fullRequested: boolean,
-  refsProvided: boolean,
-  targetIsMainFromRefs: boolean,
-): PlanResult => {
+const preparePlan = (root: string, fullRequested: boolean): PlanResult => {
   if (fullRequested) {
     return { plan: { kind: "full", reason: "check:full requested" }, changedCount: 0 };
   }
@@ -142,8 +126,6 @@ const preparePlan = (
   try {
     const plan = selectPushPlan({
       changedFiles: context.changedFiles,
-      existingFiles: context.existingFiles,
-      targetIsMain: refsProvided ? targetIsMainFromRefs : context.branch === "main",
       originMainAvailable: context.originMainAvailable,
       ...(context.gitError === undefined ? {} : { gitError: context.gitError }),
       packages: listPackages(root),
@@ -181,22 +163,17 @@ const main = async (): Promise<void> => {
     console.log("check:push: push contains only branch deletions; no checks required");
     return;
   }
-  const { plan, changedCount } = preparePlan(
-    root,
-    args.includes("--full"),
-    parsedRefs.refs.length > 0,
-    decision.targetIsMain,
-  );
+  const { plan, changedCount } = preparePlan(root, args.includes("--full"));
   if (plan.kind === "full") {
     console.log(`check:push: running full checks (${plan.reason})`);
   } else {
     const direct = plan.directPackages.join(", ") || "none";
     const dependent = plan.dependentPackages.join(", ") || "none";
     console.log(
-      `check:push: fast branch checks; changed files: ${changedCount}; direct packages: ${direct}; dependent packages: ${dependent}`,
+      `check:push: affected-scope checks, the full run happens once per wave; changed files: ${changedCount}; direct packages: ${direct}; dependent packages: ${dependent}`,
     );
   }
-  const steps = plan.kind === "full" ? FULL_CHECK_STEPS : [DB_GENERATE_STEP, ...plan.steps];
+  const steps = plan.kind === "full" ? FULL_CHECK_STEPS : plan.steps;
   const summary = await runSteps(steps);
   console.log(
     `check:push summary: passed=${summary.passed.length} failed=${summary.failed.length} skipped=${summary.skipped.length}`,

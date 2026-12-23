@@ -8,12 +8,19 @@ import { toast } from "sonner";
 import { useTranslations } from "../../../../i18n/provider";
 import { logoutThenRedirect } from "../../../lib/navigation/logout-then-redirect";
 
-// Shared by every icon action in the header rail so they keep one footprint.
-export const NAV_RAIL_BUTTON_CLASS =
-  "inline-flex h-[var(--toolbar-control-h)] min-w-[var(--toolbar-control-h)] w-10 items-center justify-center gap-1.5 rounded-[var(--radius-pill)] border border-[var(--color-border)] bg-[var(--color-card)] px-0 text-xs font-semibold text-[var(--color-muted-foreground)] transition-colors hover:border-[var(--color-brand-accent)] hover:text-[var(--color-foreground)]";
+const BUTTON_CLASS =
+  "inline-flex items-center justify-center gap-2 rounded-[var(--radius-pill)] border border-[var(--color-border)] bg-[var(--color-card)] font-semibold text-[var(--color-muted-foreground)] transition-colors hover:border-[var(--color-brand-accent)] hover:text-[var(--color-foreground)]";
+const ICON_SIZE_CLASS = "h-[var(--toolbar-control-h)] min-w-[var(--toolbar-control-h)] w-10";
+const LABELLED_SIZE_CLASS = "min-h-11 px-4 text-sm";
 
-export function NavLogoutButton(): JSX.Element {
+export function NavLogoutButton({
+  labelled = false,
+}: {
+  /** The menu has room for the word; the header shows the icon. */
+  readonly labelled?: boolean;
+}): JSX.Element {
   const t = useTranslations("nav");
+  const label = t("logout.label");
   const queryClient = useQueryClient();
   const [pending, setPending] = useState(false);
 
@@ -31,9 +38,9 @@ export function NavLogoutButton(): JSX.Element {
         if (!started) setPending(false);
       }}
       data-testid="nav-logout"
-      aria-label={t("logout.label")}
-      title={t("logout.label")}
-      className={NAV_RAIL_BUTTON_CLASS}
+      aria-label={labelled ? undefined : label}
+      title={labelled ? undefined : label}
+      className={`${BUTTON_CLASS} ${labelled ? LABELLED_SIZE_CLASS : ICON_SIZE_CLASS}`}
     >
       {pending ? (
         <LoaderCircle
@@ -59,6 +66,7 @@ export function NavLogoutButton(): JSX.Element {
           <line x1="21" y1="12" x2="9" y2="12" />
         </svg>
       )}
+      {labelled && label}
     </button>
   );
 }

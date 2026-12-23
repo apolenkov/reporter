@@ -29,8 +29,8 @@
     }
   },
   "kpi": {
-    "submissions": "Отправки",
-    "submissionsAria": "Отправки: {submitted} из {total}, ожидают: {pendingCount}",
+    "submissions": "Отчёты лидов",
+    "submissionsAria": "Отчёты лидов: {submitted} из {total}, ожидают: {pendingCount}",
     "submissionsTitle": "Отправили отчёт на этой неделе: {submitted} из {total} ({percent}%)",
     "pendingBadge": "ожидают: {count}",
     "deadline": "Срок сдачи",
@@ -76,7 +76,7 @@
     "empty": "В текущем периоде нет строк лидов.",
     "countOfTotal": "{listed} из {total} лидов",
     "countReporters": "{count, plural, one {# лид} few {# лида} many {# лидов} other {# лидов}}",
-    "countScopeTitle": "В очереди показаны {listed, plural, one {# лид} few {# лида} many {# лидов} other {# лидов}} из вашей области; карточка «Отправки» учитывает всех ({total})",
+    "countScopeTitle": "В очереди показаны {listed, plural, one {# лид} few {# лида} many {# лидов} other {# лидов}} из вашей области; карточка «Отчёты лидов» учитывает всех ({total})",
     "statusSubmitted": "Отправлено",
     "statusInProgress": "В работе",
     "statusNotStarted": "Не начато",

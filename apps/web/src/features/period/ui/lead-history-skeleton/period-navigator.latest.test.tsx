@@ -31,7 +31,7 @@ it("announces the next opening date without navigating at the latest week", asyn
   );
   const next = screen.getByRole("button", { name: "Next period" });
   expect(next).toHaveAttribute("aria-disabled", "true");
-  const reason = "This is the latest week. The next report opens on 7 Sept 2026";
+  const reason = "This is the latest week. The next report opens on Sep 7, 2026";
   expect(next).toHaveAccessibleDescription(reason);
   await userEvent.click(next);
   expect(notify).toHaveBeenCalledWith(reason);

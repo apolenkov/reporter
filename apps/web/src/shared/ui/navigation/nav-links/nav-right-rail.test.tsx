@@ -45,17 +45,16 @@ describe("NavRightRail responsive geometry", () => {
     }
   });
 
-  it("reserves matching responsive geometry for the loading skeleton", () => {
+  it("reserves the menu button below xl and the sign-out action above it while loading", () => {
     const { container } = render(<NavRightRail sessionLoading hasUser={false} />);
 
     const placeholders = Array.from(
       container.querySelectorAll<HTMLElement>('[aria-hidden="true"]'),
     );
 
-    expect(placeholders).toHaveLength(3);
-    for (const placeholder of placeholders) {
-      expect(placeholder).toHaveClass(...RESPONSIVE_GEOMETRY);
-    }
-    expect(placeholders[0]).toHaveClass("xl:w-[92px]");
+    expect(placeholders).toHaveLength(2);
+    expect(placeholders[0]).toHaveClass("h-[var(--toolbar-control-h)]", "w-10");
+    expect(placeholders[0]?.parentElement).toHaveClass("hidden", "xl:flex");
+    expect(placeholders[1]).toHaveClass("size-11", "xl:hidden");
   });
 });

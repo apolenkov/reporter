@@ -2,6 +2,9 @@ import { type JSX, Suspense } from "react";
 
 import { WeeklyReportSkeleton } from "../../../../features/report-pages";
 import { ViewerReportShell } from "../../../../features/viewer";
+import { pageMetadata } from "../../../../shared/server/organization/page-metadata";
+
+export const generateMetadata = pageMetadata("report");
 
 interface Props {
   params: Promise<{ reportId: string }>;
@@ -22,7 +25,7 @@ export default async function PublishedReportPage({
   const resolvedAuthorId = typeof authorId === "string" ? authorId : undefined;
 
   return (
-    <main id="main-content" tabIndex={-1} className="min-h-screen bg-[var(--color-background)]">
+    <main id="main-content" tabIndex={-1} className="flex-1 bg-[var(--color-background)]">
       <div className="mx-auto max-w-7xl space-y-4 px-4 py-6 sm:px-6 lg:px-8">
         <Suspense fallback={<WeeklyReportSkeleton mode={mode} audience="viewer" />}>
           <ViewerReportShell reportId={reportId} mode={mode} authorId={resolvedAuthorId} />

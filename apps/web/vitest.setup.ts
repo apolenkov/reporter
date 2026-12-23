@@ -1,4 +1,6 @@
 import "@testing-library/jest-dom/vitest";
+// Both dictionaries are registered up front, so tests render synchronously.
+import "./src/i18n/messages";
 
 import { cleanup, configure } from "@testing-library/react";
 import { afterEach } from "vitest";

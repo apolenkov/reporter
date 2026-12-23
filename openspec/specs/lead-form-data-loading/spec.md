@@ -10,7 +10,7 @@ owns, and the behavior it must preserve for the lead report form.
 
 ### Requirement: Lead form data loading is isolated behind a tested hook boundary
 
-The lead report form at `/lead/report/[reportId]` MUST keep its data-loading
+The lead report form at `/reporter/report/[reportId]` MUST keep its data-loading
 layer — the active-report, by-period, history, view-settings, cross-author, and
 cross-author-content queries, their enablement chains, record-visibility
 gating, foreign-content cache purges, canonical/head-away redirects, and query
@@ -84,7 +84,7 @@ MUST be routed away from the lead form to its own surface.
 - **WHEN** the form renders on the bare route with redirect-to-canonical
   enabled and the active report id resolves
 - **THEN** the router replaces the URL with the addressed
-  `/lead/report/<reportId>` form, preserving slides mode
+  `/reporter/report/<reportId>` form, preserving slides mode
 
 #### Scenario: head-like session is routed away
 
@@ -107,7 +107,7 @@ disabled behavior on foreign slide decks.
 
 ### Requirement: Lead form exposes terminal section-load recovery
 
-The lead report form at `/lead/report/[reportId]` MUST replace its loading
+The lead report form at `/reporter/report/[reportId]` MUST replace its loading
 skeleton with a visible terminal error state when `leadForm.byPeriod` fails.
 The state MUST explain that the report could not be loaded, MUST expose a
 `Retry` action, and MUST NOT render stale editable draft content while the

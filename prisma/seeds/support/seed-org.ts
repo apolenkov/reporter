@@ -22,7 +22,7 @@ import {
 
 // Second reporting group, owned by the admin: Olga and Sergey report into it so
 // the advanced dataset exercises multi-group grouping and viewer access.
-export const ADVANCED_FINANCE_GROUP_ID = "a0000000-0000-4000-8000-000000000302";
+const ADVANCED_FINANCE_GROUP_ID = "a0000000-0000-4000-8000-000000000302";
 
 const ADVANCED_FINANCE_GROUP = {
   name: "Finance Platforms",

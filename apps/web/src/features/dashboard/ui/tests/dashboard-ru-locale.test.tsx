@@ -45,7 +45,7 @@ describe("Dashboard Russian locale", () => {
       </I18nProvider>,
     );
 
-    expect(screen.getByText("Отправки")).toBeInTheDocument();
+    expect(screen.getByText("Отчёты лидов")).toBeInTheDocument();
     expect(screen.getByText("ожидают: 2")).toBeInTheDocument();
     expect(screen.getByText("Срок сдачи")).toBeInTheDocument();
     expect(screen.getByText("1 дн. 3 ч")).toBeInTheDocument();

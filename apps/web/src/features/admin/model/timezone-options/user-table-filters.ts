@@ -25,8 +25,6 @@ export function userRoleFilterOptions(
   ];
 }
 
-export const USER_ROLE_FILTER_OPTIONS = userRoleFilterOptions("en");
-
 export function userStatusFilterOptions(
   locale: AppLocale = "en",
 ): readonly { readonly value: UserStatusFilter; readonly label: string }[] {

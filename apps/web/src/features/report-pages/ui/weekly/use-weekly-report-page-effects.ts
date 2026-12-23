@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useContext, useEffect, useMemo } from "react";
 
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
+import { useDocumentTitle } from "../../../../shared/hooks/browser/use-document-title";
 import { SessionContext } from "../../../../shared/lib/auth/session-provider";
 import {
   formatPeriodRangeWithYear,
@@ -71,7 +72,7 @@ interface ReportPeriodBounds {
 }
 
 // Period bounds arrive untyped-at-runtime from the transport, so the title is
-// only written once both ends really are Dates; unmount restores the previous.
+// only written once both ends really are Dates.
 export function useReportDocumentTitle(period: ReportPeriodBounds | undefined): void {
   const locale = useAppLocale();
   const t = useTranslations("headReports");
@@ -89,17 +90,5 @@ export function useReportDocumentTitle(period: ReportPeriodBounds | undefined): 
   const titleBrand =
     useContext(SessionContext)?.organization?.fullName ?? DEFAULT_ORGANIZATION_IDENTITY.fullName;
 
-  useEffect(() => {
-    if (typeof document === "undefined") return;
-    if (!titleParts) return;
-    const previous = document.title;
-    document.title = t("shell.documentTitle", {
-      week: titleParts.week,
-      range: titleParts.range,
-      brand: titleBrand,
-    });
-    return () => {
-      document.title = previous;
-    };
-  }, [titleParts, titleBrand, t]);
+  useDocumentTitle(titleParts && t("shell.documentTitle", { ...titleParts, brand: titleBrand }));
 }

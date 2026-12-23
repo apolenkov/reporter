@@ -1,3 +1,6 @@
+# A backup, not the main path: checks run on the workstation (docs/operations.md, "Full run before a merge").
+# It holds what needs Docker or a database: coverage with the API integration tests, the browser suite and the
+# release images (ADR 0032).
 name: CI
 
 on:
@@ -7,30 +10,10 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}-${{ github.event_name == 'pull_request' && 'pr' || github.sha }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: ci-${{ github.ref }}-${{ github.sha }}
+  cancel-in-progress: false
 
 jobs:
-  checks:
-    name: Format, lint, layers, copies, typecheck, test
-    runs-on: ubuntu-latest
-    timeout-minutes: 40
-    env:
-      # prisma generate reads the URL but does not connect; no database runs in this job.
-      DATABASE_URL: postgresql://ci:ci@localhost:5432/weeklyreport_ci
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @weeklyreport/api db:generate
-      - run: pnpm check
-
   coverage:
     name: API and web coverage
     runs-on: ubuntu-latest
@@ -293,43 +276,6 @@ jobs:
           path: /tmp/e2e-app-logs
           if-no-files-found: ignore
 
-  supply-chain:
-    name: OpenSpec, secrets, dependency audit
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          fetch-depth: 0
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-      - id: install
-        run: pnpm install --frozen-lockfile
-      - name: Install Gitleaks
-        id: gitleaks
-        env:
-          GITLEAKS_VERSION: 8.30.1
-          GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
-        run: |
-          archive="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
-          curl -fsSLo "$RUNNER_TEMP/$archive" "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/$archive"
-          echo "$GITLEAKS_SHA256  $RUNNER_TEMP/$archive" | sha256sum -c -
-          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP" gitleaks
-          sudo install "$RUNNER_TEMP/gitleaks" /usr/local/bin/gitleaks
-          gitleaks version
-      - run: pnpm spec:check
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        env:
-          OPENSPEC_TELEMETRY: "0"
-      - run: pnpm scan:secrets
-        if: ${{ !cancelled() && steps.gitleaks.outcome == 'success' }}
-      - run: pnpm audit:dependencies
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-
   production-build:
     name: Production build and release images
     runs-on: ubuntu-latest
@@ -347,19 +293,5 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Compile every workspace with the release web arguments
-        # The public arguments come from the file the release build reads;
-        # API_URL is the fixed internal address of the release web image.
-        run: |
-          set -a
-          . deploy/images/web-public.env
-          set +a
-          export API_URL=http://api:3001
-          export NEXT_PUBLIC_APP_VERSION="$GITHUB_SHA"
-          export NEXT_PUBLIC_CLIENT_LOG_FORWARDING="$WR_NEXT_PUBLIC_CLIENT_LOG_FORWARDING"
-          export NEXT_PUBLIC_WEB_VITALS="$WR_NEXT_PUBLIC_WEB_VITALS"
-          export NEXT_PUBLIC_PRODUCT_FEEDBACK_ENABLED="$WR_NEXT_PUBLIC_PRODUCT_FEEDBACK_ENABLED"
-          export NEXT_PUBLIC_PRODUCT_FEEDBACK_INBOX_ROLES="$WR_NEXT_PUBLIC_PRODUCT_FEEDBACK_INBOX_ROLES"
-          pnpm build
       - name: Build the four release images without pushing them
         run: pnpm images:build --no-push

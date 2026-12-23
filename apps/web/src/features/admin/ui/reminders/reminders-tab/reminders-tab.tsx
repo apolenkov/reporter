@@ -19,7 +19,7 @@ interface RemindersTabProps {
   // Derived rules feed each card's next-send line.
   readonly derivedRulesByPolicyId: Readonly<Record<string, readonly AdminReminderView[]>>;
   readonly executions: readonly AdminReminderExecutionView[];
-  // New reminders are seeded with this organisation-wide timezone.
+  // Seeds new reminders and labels every send time.
   readonly defaultTimezone: string;
 }
 
@@ -75,13 +75,14 @@ export function RemindersTab({
         editorProps={editorProps}
         busyIds={state.busyIds}
         now={state.now}
+        timeZone={defaultTimezone}
         onNewReminder={state.handleNewReminder}
         onToggleActive={state.handleToggleActive}
         onEdit={state.handleEditReminder}
         onRemove={state.setPendingDelete}
       />
 
-      <ReminderExecutionList executions={executions} />
+      <ReminderExecutionList executions={executions} timeZone={defaultTimezone} />
 
       <RemindersDeleteDialog
         policy={state.pendingDelete}

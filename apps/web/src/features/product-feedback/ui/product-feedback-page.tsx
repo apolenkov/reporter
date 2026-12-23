@@ -44,7 +44,7 @@ function FeedbackFilters({ inbox }: { readonly inbox: Inbox }) {
         {t("page.search")}
         <input
           autoComplete="off"
-          className="rounded-lg border border-[var(--color-border)] bg-transparent px-3 py-2 font-normal placeholder:text-[var(--color-muted-foreground)]"
+          className="w-full min-w-0 rounded-lg border border-[var(--color-border)] bg-transparent px-3 py-2 font-normal placeholder:text-[var(--color-muted-foreground)]"
           name="feedbackSearch"
           onChange={(event) => inbox.setSearch(event.target.value)}
           placeholder={t("page.searchPlaceholder")}
@@ -55,7 +55,7 @@ function FeedbackFilters({ inbox }: { readonly inbox: Inbox }) {
       <label className="grid gap-1 text-sm font-medium">
         {t("page.status")}
         <select
-          className="rounded-lg border border-[var(--color-border)] bg-transparent px-3 py-2 font-normal"
+          className="w-full min-w-0 rounded-lg border border-[var(--color-border)] bg-transparent px-3 py-2 font-normal"
           name="feedbackStatus"
           onChange={(event) => inbox.setStatus(event.target.value as FeedbackStatus | "all")}
           value={inbox.status}
@@ -71,7 +71,7 @@ function FeedbackFilters({ inbox }: { readonly inbox: Inbox }) {
       <label className="grid gap-1 text-sm font-medium">
         {t("page.type")}
         <select
-          className="rounded-lg border border-[var(--color-border)] bg-transparent px-3 py-2 font-normal"
+          className="w-full min-w-0 rounded-lg border border-[var(--color-border)] bg-transparent px-3 py-2 font-normal"
           name="feedbackType"
           onChange={(event) => inbox.setType(event.target.value as FeedbackType | "all")}
           value={inbox.type}

@@ -47,9 +47,11 @@ describe("type scale", () => {
     expect(cn("text-compact", "text-xs")).toBe("text-xs");
   });
 
-  it("keeps arbitrary sizes out of screens", () => {
+  it("keeps arbitrary sizes and the browser's own small text out of screens", () => {
     expect(
-      filesMatching(/text-\[(?:length:|[\d.]+(?:px|r?em)\])|(?<!--)text-[3-9]xl|fontSize:/u),
+      filesMatching(
+        /text-\[(?:length:|[\d.]+(?:px|r?em)\])|(?<!--)text-[3-9]xl|fontSize:|<small\b/u,
+      ),
     ).toEqual([]);
   });
 
@@ -140,12 +142,7 @@ describe("text roles", () => {
     const controls = SCREEN_FILES.filter((file) => file.endsWith(".tsx")).flatMap((file) =>
       captionSizedControls(file),
     );
-    const captions = [
-      "locale-switcher.tsx",
-      "nav-logout-button.tsx",
-      "role-switcher.tsx",
-      "stage-chip.tsx",
-    ];
+    const captions = ["locale-switcher.tsx", "role-switcher.tsx", "stage-chip.tsx"];
     expect([...new Set(controls)].toSorted()).toEqual(captions);
   });
 

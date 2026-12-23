@@ -63,11 +63,6 @@ function buildChoices(
 }
 
 // Week placement does not restrict progress; alarms derive from covering risks.
-export const ITEM_STATUS_CHOICES: readonly ChipChoice<ItemProgressStatus>[] = buildChoices(
-  "next",
-  "en",
-);
-
 // The current week reads "Not started" for an item that was never begun.
 export function choicesForWeek(
   week: "current" | "next",

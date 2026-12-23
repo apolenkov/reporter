@@ -50,7 +50,9 @@ describe("ReportHealthPulseView", () => {
         onInspect={vi.fn()}
       />,
     );
-    const summary = screen.getByText("1 of 3 blocked · 0 of 3 at risk · 1 of 3 missing status");
+    const summary = screen.getByText(
+      "1 blocked · 0 at risk · 1 missing status · 3 products and activities in total",
+    );
     expect(summary).toBeVisible();
     expect(screen.getByText(/Products marked without a risk: 2/)).toBeVisible();
     const details = summary.closest("details");

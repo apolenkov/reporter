@@ -13,7 +13,7 @@ The repository MUST NOT build container images in GitLab CI. Container images (`
 Pipelines MUST be limited to same-project merge requests and default-branch pushes,
 without duplicate branch pipelines. GitLab CI MUST run only `deploy-production` (and `pages` when configured).
 `deploy-production` MUST verify upfront that all 4 required images (`api`, `migrate`, `web`, `backup`) tagged with `$CI_COMMIT_SHA` exist in the container registry before executing any Helm mutation, and MUST fail closed if any image is absent.
-Local branch pushes MUST run changed-scope checks only when every pushed commit matches the checked HEAD (tags dereference to `^{commit}`; a SHA mismatch rejects even among several refs; deletion-only pushes skip checks) and every changed path is inside a workspace package `src/**` or is an ordinary document (a package's own `README.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, `docs/**/*.md` not read by checks). Everything else MUST run the full set with a printed reason. Directly edited packages MUST run related tests with `vitest run --changed origin/main` and every test of the package that opens files itself; dependent packages MUST keep complete tests. Pushes to `main`, `origin/main` absence, and the pre-merge batch MUST run the full set (`pnpm check:full`): format, lint, typecheck, unit tests, specification validation, dependency audit and secret scanning.
+Local pushes MUST run the static checks over the whole repository, a secret scan of the commits new since `origin/main`, the root tooling tests and the tests of the affected packages, and only when every pushed commit matches the checked HEAD (tags dereference to `^{commit}`; a SHA mismatch rejects even among several refs; deletion-only pushes skip checks). Directly edited packages MUST run related tests with `vitest run --changed origin/main` and every test of the package that opens files itself; dependent packages MUST keep complete tests. Without `origin/main` or a working comparison the full set MUST run with a printed reason. The pre-merge run on the workstation MUST run the full set (`pnpm check:full`): format, lint, typecheck, unit tests, build, specification validation, dependency audit and secret scanning.
 `images:build` MAY run in pre-push hook only when explicitly enabled via `WR_IMAGES_ON_PUSH=1`.
 Coverage, mutation and database integration/reset checks MUST remain available
 as documented local commands, with the existing destructive target guards.
@@ -181,3 +181,21 @@ MUST NOT assume Argo CD.
 
 - **WHEN** a pushed image's registry index does not list `IMAGE_PLATFORM`
 - **THEN** `pnpm images:build` fails naming the image and the missing platform
+
+### Requirement: Release images build without a GitLab reference when nothing is pushed
+
+`pnpm images:build --no-push` SHALL build the requested images from a clean
+working tree without requiring the `gitlab/main` reference. A build that pushes
+SHALL still require that HEAD is on the lineage of `gitlab/main` and that
+Docker holds credentials for the registry.
+
+#### Scenario: A GitHub checkout builds the images
+
+- **WHEN** `pnpm images:build --no-push` runs in a clean checkout that has no `gitlab` remote
+- **THEN** it builds every selected image with the release platform and build arguments
+- **AND** it loads the images into the local Docker daemon without contacting the release registry
+
+#### Scenario: A pushing build has no GitLab reference
+
+- **WHEN** `pnpm images:build` runs without `--no-push` and `gitlab/main` does not exist
+- **THEN** it refuses before any Docker call

@@ -9,12 +9,12 @@ import type { LeadInfo } from "../../model/dashboard";
 // line and one action line; at lg the meta and action wrappers dissolve into the
 // six desktop tracks.
 export const QUEUE_ROW_GRID_CLASS =
-  "grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 p-3 sm:p-4 lg:grid-cols-[minmax(10rem,1.3fr)_minmax(9rem,0.8fr)_minmax(10rem,1fr)_minmax(9rem,0.8fr)_var(--dashboard-summary-action-w)_var(--dashboard-summary-action-w)] lg:gap-3";
+  "flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 p-3 sm:p-4 lg:grid lg:grid-cols-[minmax(10rem,1.3fr)_minmax(9rem,0.8fr)_minmax(10rem,1fr)_minmax(9rem,0.8fr)_var(--dashboard-summary-action-w)_var(--dashboard-summary-action-w)] lg:gap-3";
 
 export const QUEUE_META_CLASS =
-  "flex min-w-0 flex-wrap items-baseline gap-x-2 max-lg:col-span-2 lg:contents";
+  "flex min-w-0 flex-wrap items-baseline gap-x-2 max-lg:w-full lg:contents";
 
-export const QUEUE_ACTIONS_CLASS = "flex gap-2 max-lg:col-span-2 lg:contents";
+export const QUEUE_ACTIONS_CLASS = "flex flex-wrap gap-2 max-lg:w-full lg:contents";
 
 // Each action fills half the line on a phone and keeps its desktop track from sm.
 export const QUEUE_ACTION_CELL_CLASS =

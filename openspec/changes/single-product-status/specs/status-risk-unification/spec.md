@@ -89,7 +89,7 @@ The shared builder (`buildEscalationsFromReadSections` in `packages/shared/src/s
 #### Scenario: An answer or snapshot of the earlier rule is read
 
 - **WHEN** a weekly report answer still carries an `at_risk` call-out for a red product
-- **THEN** it reads as a red `unbacked_mark`, unless the same answer has a `blocked` escalation for that product
+- **THEN** it reads as a red `unbacked_mark`, unless the same author has a `blocked` escalation for that product in the same answer
 - **AND** a snapshot published under the earlier rule reads back with its published red status
 
 #### Scenario: The live and published surfaces stay in parity

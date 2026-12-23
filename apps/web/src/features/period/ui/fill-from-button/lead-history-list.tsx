@@ -7,7 +7,15 @@ import { type AppTranslator, useAppLocale, useTranslations } from "../../../../i
 import { joinPeriodLabel } from "../../../../shared/lib/format/format-date";
 import { LEAD_REPORT_ROUTE } from "../../../../shared/ui/navigation/nav-links/nav-links";
 import type { HistoryEntry } from "../../../report-sections";
+import { type WeekTone, worstWeekTone } from "../history/lead-history-stats";
 import { RetainedDraftsHost, UnfinishedDraftsRow } from "../history/unfinished-drafts-row";
+
+const EDGE_COLOR: Readonly<Record<WeekTone, string>> = {
+  blocked: "var(--color-destructive)",
+  "at-risk": "var(--color-status-dot-at-risk)",
+  "on-track": "var(--color-brand-accent)",
+  none: "var(--color-border)",
+};
 
 interface LeadHistoryListProps {
   readonly entries: readonly HistoryEntry[];
@@ -35,6 +43,43 @@ function TrafficDot({
       <span className={`h-2 w-2 rounded-full ${className}`} aria-hidden="true" />
       {count} {short}
     </span>
+  );
+}
+
+function TrafficChips({ lights }: { readonly lights: HistoryEntry["trafficLights"] }) {
+  const t = useTranslations("leadPeriod");
+  const chips = [
+    {
+      label: t("historyList.onTrackStatuses"),
+      short: t("historyList.onTrackShort"),
+      count: lights.green,
+      className: "bg-[var(--color-brand-accent)]",
+    },
+    {
+      label: t("historyList.atRiskStatuses"),
+      short: t("historyList.atRiskShort"),
+      count: lights.yellow,
+      className: "bg-[var(--color-status-dot-at-risk)]",
+    },
+    {
+      label: t("historyList.blockedStatuses"),
+      short: t("historyList.blockedShort"),
+      count: lights.red,
+      className: "bg-[var(--color-destructive)]",
+    },
+    {
+      label: t("historyList.emptyStatuses"),
+      short: t("historyList.emptyShort"),
+      count: lights.empty,
+      className: "bg-[var(--color-muted-foreground)]",
+    },
+  ].filter(({ count }) => count > 0);
+  return (
+    <div className="mt-3 flex flex-wrap items-center gap-2">
+      {chips.map((chip) => (
+        <TrafficDot key={chip.label} {...chip} />
+      ))}
+    </div>
   );
 }
 
@@ -120,8 +165,8 @@ function TimelineRow({
   readonly muted?: boolean;
 }) {
   return (
-    <div className="flex min-w-0 items-center justify-between gap-3 text-xs">
-      <span className="shrink-0 text-[var(--color-muted-foreground)]">{label}</span>
+    <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 text-xs">
+      <span className="text-[var(--color-muted-foreground)]">{label}</span>
       <span
         title={title ?? undefined}
         className={
@@ -190,50 +235,21 @@ function HistoryCard({ entry }: { readonly entry: HistoryEntry }) {
       // report id via mapHistoryEntries.
       href={entry.href ?? `${LEAD_REPORT_ROUTE}/${entry.periodId}`}
       className="card-surface card-surface-hover group block p-5 transition-[box-shadow,border-color,background-color]"
-      // 3px tealA left strip gives submitted reports the same visual
-      // anchor as kanban current-week cards, so the history page reads as
-      // a continuation of the form.
+      // The edge repeats the worst status the chips below name in words.
       style={{
         textDecoration: "none",
         color: "inherit",
-        borderLeft: "3px solid var(--color-brand-accent)",
+        borderLeft: `3px solid ${EDGE_COLOR[worstWeekTone(entry)]}`,
       }}
     >
-      <div className="mb-3 flex items-center justify-between">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
         <span className="text-base font-semibold tracking-[-0.01em] text-[var(--color-foreground)]">
           {joinPeriodLabel(entry.weekLabel, entry.dateRange, locale)}
         </span>
         <StatusBadge status={entry.archived ? "archived" : entry.status} />
       </div>
 
-      <div className="mt-3 flex flex-wrap items-center gap-2">
-        <TrafficDot
-          label={t("historyList.onTrackStatuses")}
-          short={t("historyList.onTrackShort")}
-          count={entry.trafficLights.green}
-          className="bg-[var(--color-brand-accent)]"
-        />
-        <TrafficDot
-          label={t("historyList.atRiskStatuses")}
-          short={t("historyList.atRiskShort")}
-          count={entry.trafficLights.yellow}
-          className="bg-[var(--color-status-dot-at-risk)]"
-        />
-        <TrafficDot
-          label={t("historyList.blockedStatuses")}
-          short={t("historyList.blockedShort")}
-          count={entry.trafficLights.red}
-          className="bg-[var(--color-destructive)]"
-        />
-        {entry.trafficLights.empty > 0 && (
-          <TrafficDot
-            label={t("historyList.emptyStatuses")}
-            short={t("historyList.emptyShort")}
-            count={entry.trafficLights.empty}
-            className="bg-[var(--color-muted-foreground)]"
-          />
-        )}
-      </div>
+      <TrafficChips lights={entry.trafficLights} />
 
       <p className="mt-3 line-clamp-4 text-compact leading-5 text-[var(--color-muted-foreground)]">
         {buildHistorySummary(entry, t, tc)}

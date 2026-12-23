@@ -6,7 +6,7 @@ import { render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 
-import type { NavLink } from "./nav-links/nav-links";
+import type { ActiveNavLink } from "./nav-links/nav-links";
 
 vi.mock("next/link", () => ({
   default: ({
@@ -26,14 +26,14 @@ vi.mock("next/link", () => ({
 
 import { DesktopNav } from "./desktop-nav";
 
-const links: readonly NavLink[] = [
-  { href: "/reports", labelKey: "links.history", roles: ["head"] },
-  { href: "/head/report", labelKey: "links.status", roles: ["head"] },
+const links: readonly ActiveNavLink[] = [
+  { href: "/reports", labelKey: "links.history", roles: ["head"], active: true },
+  { href: "/head/report", labelKey: "links.status", roles: ["head"], active: false },
 ];
 
 describe("DesktopNav route transition contract", () => {
   it("keeps the persistent header in view when a primary link is activated", () => {
-    render(<DesktopNav links={links} pathname="/reports" role="head" />);
+    render(<DesktopNav links={links} />);
 
     const primaryLinks = screen.getAllByRole("link");
     expect(primaryLinks).toHaveLength(2);

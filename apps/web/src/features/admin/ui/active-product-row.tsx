@@ -146,8 +146,8 @@ function ProductRowActions({
   const t = useTranslations("adminCore");
   const common = useTranslations("common");
   return (
-    <div className="flex flex-wrap items-center gap-3 md:flex-nowrap">
-      <span className="text-xs text-[var(--color-muted-foreground)]">
+    <div className="flex flex-wrap items-center gap-2 md:flex-nowrap md:gap-3">
+      <span className="text-xs max-md:w-full text-[var(--color-muted-foreground)]">
         {countsError
           ? t("products.stagesUnavailable")
           : t("products.stagesCount", { assigned: assignedCount, total: STAGE_NAMES.length })}

@@ -1,4 +1,4 @@
-# Paths Prettier does not format (workspace standard, TASK-1389): targeted paths
+# Paths Prettier does not format (shared standard): targeted paths
 # with a reason above each group, never masks over the whole source tree.
 
 # Generated and local build/runtime outputs (not tracked source).

@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { StatusOverviewItem, StatusOverviewModel } from "../../../../../report-sections";
 import type { OpenWorkRegisterItem } from "../lead-status-overview-2/open-work-register-model";
 import { OverviewInputProvider } from "../overview-input-provider/overview-input-provider";
-import { STAGE_REQUIRED_ERROR } from "../overview-placement-confirmation/overview-plan-command";
+import { stageRequiredError } from "../overview-placement-confirmation/overview-plan-command";
 import type { LeadFormEditorHandle } from "../use-lead-form-data/use-lead-form-editor";
 import { useOverviewPlanActions } from "./use-overview-plan-actions";
 
@@ -288,7 +288,7 @@ describe("useOverviewPlanActions parent change", () => {
     act(() => harness.current().openWork(openWork()));
     act(() => harness.current().change({ stageNames: [] }));
     act(() => harness.current().submit());
-    await waitFor(() => expect(harness.current().error).toBe(STAGE_REQUIRED_ERROR));
+    await waitFor(() => expect(harness.current().error).toBe(stageRequiredError()));
   }
 
   it("clears the stale stage error when the parent changes", async () => {
@@ -308,7 +308,7 @@ describe("useOverviewPlanActions parent change", () => {
 
     act(() => harness.current().change({ stageNames: [] }));
 
-    expect(harness.current().error).toBe(STAGE_REQUIRED_ERROR);
+    expect(harness.current().error).toBe(stageRequiredError());
   });
 
   it("keeps an unrelated validation error when the parent changes", async () => {
@@ -318,7 +318,7 @@ describe("useOverviewPlanActions parent change", () => {
     act(() => harness.current().submit());
     await waitFor(() => expect(harness.current().error).not.toBeNull());
     const unrelated = harness.current().error;
-    expect(unrelated).not.toBe(STAGE_REQUIRED_ERROR);
+    expect(unrelated).not.toBe(stageRequiredError());
 
     act(() => harness.current().change({ parent: ACTIVITY, stageNames: [] }));
 

@@ -101,7 +101,7 @@ export function DocumentActionGroup({ children }: { children: ReactNode }): JSX.
     <div
       role="group"
       aria-label={t("toolbar.documentActions")}
-      className="flex min-w-0 flex-wrap items-center justify-start gap-1.5 max-sm:grid max-sm:grid-cols-2 max-sm:[&>*:last-child:nth-child(odd)]:col-span-2 sm:justify-end"
+      className="flex min-w-0 flex-wrap items-center justify-start gap-1.5 max-sm:grid max-sm:grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] max-sm:[&>*:last-child:nth-child(odd)]:col-span-full sm:justify-end"
     >
       {children}
     </div>
