@@ -6,6 +6,7 @@ import { budgetConfig } from "./eslint-config/budgets.ts";
 import { coreConfig } from "./eslint-config/core.ts";
 import { immutabilityConfig } from "./eslint-config/immutability.ts";
 import { jsdocConfig } from "./eslint-config/jsdoc.ts";
+import { localOutputIgnores } from "./eslint-config/local-output.ts";
 import { nextConfig } from "./eslint-config/next.ts";
 import { overrideConfig } from "./eslint-config/overrides.ts";
 import { designConfig, rawDesignValueConfig } from "./eslint-config/rules/design.ts";
@@ -20,6 +21,7 @@ export default defineConfig(
     extends: [...tseslint.configs.strictTypeChecked, ...tseslint.configs.stylisticTypeChecked],
   },
   ...withColorBan(coreConfig),
+  localOutputIgnores,
   sonarjsConfig,
   jsdocConfig,
   nextConfig,
