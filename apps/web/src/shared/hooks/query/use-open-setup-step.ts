@@ -17,8 +17,14 @@ export const OpenSetupStepContext = createContext<SetupStep | null | undefined>(
 export function useOpenSetupStep(): {
   readonly isUnknown: boolean;
   readonly step: SetupStep | undefined;
+  /** Present only after the load has failed and left no data. */
+  readonly retry?: (() => void) | undefined;
 } {
   const trpc = useTRPC();
-  const { data } = useQuery(trpc.admin.snapshot.queryOptions());
-  return { isUnknown: data === undefined, step: data ? openSetupStep(data) : undefined };
+  const { data, isError, refetch } = useQuery(trpc.admin.snapshot.queryOptions());
+  return {
+    isUnknown: data === undefined,
+    step: data ? openSetupStep(data) : undefined,
+    retry: data === undefined && isError ? () => void refetch() : undefined,
+  };
 }

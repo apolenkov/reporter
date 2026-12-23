@@ -52,10 +52,18 @@ interface NoPeriodStateProps {
 function AdminNoPeriodState({ titleAs }: NoPeriodStateProps): JSX.Element {
   const t = useTranslations("site");
   const core = useTranslations("adminCore");
-  const { step, isUnknown } = useOpenSetupStep();
+  const common = useTranslations("common");
+  const { step, isUnknown, retry } = useOpenSetupStep();
   const history = { href: REPORTS_ROUTE, label: t(HISTORY_LABEL) };
   if (isUnknown) {
-    return <PageState title={t(NO_PERIOD_TITLE)} titleAs={titleAs} links={[history]} />;
+    return (
+      <PageState
+        title={t(NO_PERIOD_TITLE)}
+        titleAs={titleAs}
+        links={[history]}
+        {...(retry && { retry: { label: common("actions.retry"), onRetry: retry } })}
+      />
+    );
   }
   const next = step ?? "periods";
   const isLast = next === SETUP_STEPS.at(-1);
