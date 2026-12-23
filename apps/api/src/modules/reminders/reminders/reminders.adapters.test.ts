@@ -27,7 +27,7 @@ describe("reminders infrastructure adapters", () => {
         sectionUrl: "https://example.test/lead/report",
         organization: { shortName: "ORG", fullName: "Organization" },
       },
-      { tracestate: "state", correlationId: "correlation" },
+      { context: { tracestate: "state", correlationId: "correlation" } },
     );
 
     expect(queue.add).toHaveBeenCalledWith(
@@ -79,8 +79,7 @@ describe("reminders infrastructure adapters", () => {
         sectionUrl: "https://example.test/lead/report",
         organization: { shortName: "ORG", fullName: "Organization" },
       },
-      {},
-      { replaceTerminal: true },
+      { context: {}, replaceTerminal: true },
     );
 
     expect(getState).toHaveBeenCalledOnce();
@@ -116,8 +115,7 @@ describe("reminders infrastructure adapters", () => {
           sectionUrl: "https://example.test/lead/report",
           organization: { shortName: "ORG", fullName: "Organization" },
         },
-        {},
-        { replaceTerminal: true },
+        { context: {}, replaceTerminal: true },
       ),
     ).rejects.toThrow("non-terminal reminder job");
     expect(removeIfTerminal).not.toHaveBeenCalled();

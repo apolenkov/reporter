@@ -351,12 +351,10 @@ describe("terminal removal — real BullMQ caller races", () => {
     const gate = holdTerminalRead(queue, original);
     const enqueuer = new RemindersBullmqEnqueuer(queue, new BullmqTerminalJobRemoval(queue));
     const replacement = enqueuer
-      .enqueue(
-        executionId,
-        data,
-        { correlationId: "replacement-attempt" },
-        { replaceTerminal: true },
-      )
+      .enqueue(executionId, data, {
+        context: { correlationId: "replacement-attempt" },
+        replaceTerminal: true,
+      })
       .then(
         () => ({ rejected: false }),
         (error: unknown) => ({ rejected: true, error }),

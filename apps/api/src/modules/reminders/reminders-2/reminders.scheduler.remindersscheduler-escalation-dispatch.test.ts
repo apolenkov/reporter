@@ -105,8 +105,8 @@ describe("RemindersScheduler — escalation dispatch", () => {
     queueAdds = [];
     fakeQueue = {
       enqueue: vi.fn(
-        (_executionId: string, data: Record<string, unknown>, context: Record<string, unknown>) => {
-          queueAdds.push({ name: "send", data: { ...data, ...context } });
+        (_executionId: string, data: Record<string, unknown>, delivery: { context: object }) => {
+          queueAdds.push({ name: "send", data: { ...data, ...delivery.context } });
           return Promise.resolve();
         },
       ),
@@ -281,8 +281,8 @@ describe("RemindersScheduler — opt-out", () => {
     queueAdds = [];
     fakeQueue = {
       enqueue: vi.fn(
-        (_executionId: string, data: Record<string, unknown>, context: Record<string, unknown>) => {
-          queueAdds.push({ name: "send", data: { ...data, ...context } });
+        (_executionId: string, data: Record<string, unknown>, delivery: { context: object }) => {
+          queueAdds.push({ name: "send", data: { ...data, ...delivery.context } });
           return Promise.resolve();
         },
       ),

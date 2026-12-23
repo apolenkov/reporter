@@ -321,11 +321,10 @@ describe("reminders namespace — per-group scope (integration)", () => {
     expect(result.queued).toBe(1);
     expect(result.reason).not.toBe("no-active-rule");
     expect(enqueue).toHaveBeenCalledOnce();
-    const [jobId, payload, context, options] = enqueue.mock.calls[0] ?? [];
+    const [jobId, payload, delivery] = enqueue.mock.calls[0] ?? [];
     expect(jobId).toBe(payload?.executionId);
     expect(payload?.recipientEmail).toBe(LEAD_A_EMAIL);
-    expect(context).toEqual({});
-    expect(options).toBeUndefined();
+    expect(delivery).toStrictEqual({ context: {} });
   });
 
   describe("dispatchPending — in-scope lead with no draft section", () => {

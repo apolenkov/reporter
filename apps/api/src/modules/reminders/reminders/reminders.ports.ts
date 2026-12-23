@@ -8,12 +8,15 @@ export interface ReminderEnqueueOptions {
   readonly replaceTerminal?: boolean;
 }
 
+export interface ReminderDelivery extends ReminderEnqueueOptions {
+  readonly context: ReminderJobContext;
+}
+
 export interface RemindersEnqueuer {
   readonly enqueue: (
     executionId: string,
     data: ReminderQueueJobData,
-    context: ReminderJobContext,
-    options?: ReminderEnqueueOptions,
+    delivery: ReminderDelivery,
   ) => Promise<void>;
 }
 
