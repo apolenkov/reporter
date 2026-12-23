@@ -1,0 +1,52 @@
+## ADDED Requirements
+
+### Requirement: Lead navigation marks a returned report section
+
+The navigation of a signed-in lead MUST mark the Report item when the lead's section in the open period has a current `changes_requested` verdict. The mark MUST combine a decorative icon, the returned count derived from the existing active-section query and a word available to a screen reader; it MUST NOT rely on color alone. The mark MUST disappear when no current `changes_requested` verdict remains, including after the section is submitted again. The navigation MUST read the mark from a typed prop and MUST NOT add a server procedure or change access rules.
+
+#### Scenario: The section is returned for changes
+
+- **WHEN** the lead opens any page while their active section has a current `changes_requested` verdict with a reason
+- **THEN** the Report item in the desktop and mobile navigation shows the mark with its icon, count and accessible word
+
+#### Scenario: The section is submitted again
+
+- **WHEN** the lead submits the returned section again and the verdict is no longer current
+- **THEN** the mark is absent from the Report item
+
+### Requirement: The lead sees the return reason without expanding
+
+On the lead's report page, the current return reason MUST be visible without opening any disclosure or dialog. When the returned section carries reviewer notes on records, a link beside the reason MUST lead to the first note: it MUST move focus to that record and open its existing discussion. A section without record notes MUST show the reason without a broken link.
+
+#### Scenario: A returned section has a record note
+
+- **WHEN** the lead opens the returned section with a reason and a record note
+- **THEN** the reason is visible on the page and the link beside it opens the note's record discussion
+
+#### Scenario: A returned section has only a reason
+
+- **WHEN** the lead opens the returned section with a reason and no record notes
+- **THEN** the reason is visible and no note link is rendered
+
+### Requirement: Head request-changes copy names how the lead learns about the note
+
+The request-changes reason hint in the head's dialog MUST state that the lead sees the note when they open the report themselves. It MUST NOT promise a letter or a notification to the lead.
+
+#### Scenario: Head opens the request-changes dialog
+
+- **WHEN** the request-changes dialog is shown in either interface language
+- **THEN** its hint says the lead will see the note when they open the report and promises no letter
+
+### Requirement: Offline review and reopen decisions explain waiting for the connection
+
+Without a connection, the Approve verdict action and the reopen response decision controls MUST explain that the action waits for the connection. They MUST use the existing online signal and the existing offline wording. The pending control MUST name the waiting state, and a live status region MUST carry the explanation.
+
+#### Scenario: Head approves while offline
+
+- **WHEN** the head activates Approve while the browser reports no connection
+- **THEN** the pending control says it waits for the connection and the status explains that the action runs when the connection returns
+
+#### Scenario: Head responds to a reopen request while offline
+
+- **WHEN** the head chooses Approve or Reject in the reopen response form while the browser reports no connection
+- **THEN** the pending decision says it waits for the connection and the status explains that the action runs when the connection returns

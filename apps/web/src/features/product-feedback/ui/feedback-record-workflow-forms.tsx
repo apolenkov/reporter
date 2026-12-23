@@ -4,6 +4,9 @@ import {
   MAX_FEEDBACK_DISMISS_REASON_LENGTH,
   MAX_FEEDBACK_MESSAGE_LENGTH,
 } from "@weeklyreport/shared";
+import { Button } from "@weeklyreport/ui/components/ui/button";
+import { Textarea } from "@weeklyreport/ui/components/ui/forms/controls";
+import { Field } from "@weeklyreport/ui/components/ui/forms/field";
 import { type JSX, useEffect, useRef, useState } from "react";
 
 import { useTranslations } from "../../../i18n/provider";
@@ -28,20 +31,12 @@ function FormActions({
   const tc = useTranslations("common");
   return (
     <div className="flex flex-wrap gap-2">
-      <button
-        className="min-h-11 rounded-lg border border-[var(--color-border)] px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
-        onClick={onCancel}
-        type="button"
-      >
+      <Button type="button" variant="outline" size="touch" onClick={onCancel}>
         {tc(CANCEL_ACTION_KEY)}
-      </button>
-      <button
-        className="min-h-11 rounded-lg bg-[var(--color-brand-accent)] px-3 py-2 text-sm font-medium text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] disabled:cursor-not-allowed disabled:opacity-50"
-        disabled={disabled || pending}
-        type="submit"
-      >
+      </Button>
+      <Button type="submit" size="touch" disabled={disabled} busy={pending}>
         {pending ? pendingLabel : submitLabel}
-      </button>
+      </Button>
     </div>
   );
 }
@@ -85,16 +80,14 @@ export function FeedbackEditForm({
         })();
       }}
     >
-      <label className="grid gap-1 text-sm font-medium">
-        {t("workflows.originalFeedback")}
-        <textarea
-          className="min-h-24 rounded-lg border border-[var(--color-border)] bg-transparent p-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
+      <Field label={t("workflows.originalFeedback")}>
+        <Textarea
           maxLength={MAX_FEEDBACK_MESSAGE_LENGTH}
           required
           value={value}
           onChange={(event) => setValue(event.target.value)}
         />
-      </label>
+      </Field>
       <FormActions
         pending={pending}
         disabled={!value.trim()}
@@ -103,7 +96,7 @@ export function FeedbackEditForm({
         onCancel={onCancel}
       />
       {error ? (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="text-sm text-[var(--color-destructive)]">
           {error}
         </p>
       ) : null}
@@ -148,17 +141,15 @@ export function FeedbackReplyForm({
         })();
       }}
     >
-      <label className="grid gap-1 text-sm font-medium">
-        {t("workflows.reply")}
-        <textarea
-          className="min-h-20 rounded-lg border border-[var(--color-border)] bg-transparent p-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
+      <Field label={t("workflows.reply")}>
+        <Textarea
           maxLength={MAX_FEEDBACK_MESSAGE_LENGTH}
           placeholder={t("workflows.replyPlaceholder")}
           required
           value={value}
           onChange={(event) => setValue(event.target.value)}
         />
-      </label>
+      </Field>
       <FormActions
         pending={pending}
         disabled={!value.trim()}
@@ -167,7 +158,7 @@ export function FeedbackReplyForm({
         onCancel={onCancel}
       />
       {error ? (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="text-sm text-[var(--color-destructive)]">
           {error}
         </p>
       ) : null}
@@ -199,14 +190,15 @@ export function FeedbackDismissForm({
     <section
       id={`feedback-dismiss-${item.id}`}
       aria-label={t("workflows.confirmDismissAria")}
-      className="mt-4 w-full rounded-lg border border-red-200 bg-red-50 p-4"
+      className="mt-4 w-full rounded-lg border border-[var(--color-status-blocked-bg)] bg-[var(--color-destructive-surface-subtle)] p-4"
     >
-      <p className="text-sm font-medium text-red-900">{t("workflows.dismissQuestion")}</p>
-      <label className="mt-2 grid gap-1 text-sm text-red-900">
+      <p className="text-sm font-medium text-[var(--color-destructive-emphasis)]">
+        {t("workflows.dismissQuestion")}
+      </p>
+      <label className="mt-2 grid gap-1 text-sm text-[var(--color-destructive-emphasis)]">
         {t("workflows.reasonRequired")}
-        <textarea
+        <Textarea
           ref={reasonRef}
-          className="min-h-20 rounded-lg border border-red-300 bg-white p-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-700"
           maxLength={MAX_FEEDBACK_DISMISS_REASON_LENGTH}
           required
           value={reason}
@@ -214,16 +206,15 @@ export function FeedbackDismissForm({
         />
       </label>
       <div className="mt-3 flex flex-wrap gap-2">
-        <button
-          className="min-h-11 rounded-lg border border-red-300 px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-700"
-          onClick={onCancel}
-          type="button"
-        >
+        <Button type="button" variant="outline" size="touch" onClick={onCancel}>
           {tc(CANCEL_ACTION_KEY)}
-        </button>
-        <button
-          className="min-h-11 rounded-lg bg-red-700 px-3 py-2 text-sm font-medium text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-700 disabled:cursor-not-allowed disabled:opacity-50"
-          disabled={!reason.trim() || pending}
+        </Button>
+        <Button
+          type="button"
+          variant="destructive"
+          size="touch"
+          disabled={!reason.trim()}
+          busy={pending}
           onClick={() => {
             void (async () => {
               if (busyRef.current || !reason.trim()) return;
@@ -240,13 +231,12 @@ export function FeedbackDismissForm({
               }
             })();
           }}
-          type="button"
         >
           {pending ? t("workflows.dismissing") : t("workflows.confirmDismiss")}
-        </button>
+        </Button>
       </div>
       {error ? (
-        <p role="alert" className="mt-2 text-sm text-red-700">
+        <p role="alert" className="mt-2 text-sm text-[var(--color-destructive)]">
           {error}
         </p>
       ) : null}
@@ -297,7 +287,7 @@ export function FeedbackDeleteForm({
       isPending={pending}
     >
       {error ? (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="text-sm text-[var(--color-destructive)]">
           {error}
         </p>
       ) : null}

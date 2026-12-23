@@ -58,7 +58,7 @@ function DecisionDialogShell({
       surfaceRef={surfaceRef}
       onDismiss={onCancel}
       onBackdropKeyDown={onKeyDown}
-      surfaceClassName="mx-4 w-full max-w-3xl rounded-[var(--radius)] bg-[var(--color-popover)] p-4 md:p-6 shadow-2xl max-h-[85vh] overflow-y-auto"
+      surfaceClassName="mx-4 w-full max-w-3xl rounded-[var(--radius)] bg-[var(--color-popover)] p-4 md:p-6 shadow-2xl max-h-[85dvh] overflow-y-auto"
       ariaLabelledBy={headingId}
     >
       <h2 id={headingId} className="mb-4 text-lg font-semibold text-[var(--color-foreground)]">

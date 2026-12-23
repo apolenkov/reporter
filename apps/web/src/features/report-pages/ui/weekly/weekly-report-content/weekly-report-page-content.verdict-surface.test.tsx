@@ -73,6 +73,7 @@ describe("ReviewModeVerdictSurface", () => {
             <ReportAccordionBody
               scope="lead"
               products={[]}
+              portfolio={[]}
               leadGroups={[{ id: "ada", name: "Ada Lovelace", products: [] }]}
               focusedProductId={undefined}
               scrollTargetProductId={undefined}
@@ -96,7 +97,7 @@ describe("ReviewModeVerdictSurface", () => {
     await waitFor(() => expect(mutation.mutationFn).toHaveBeenCalledOnce());
     rerender(tree("lead"));
     const saving = screen.getByRole("button", {
-      name: "Saving verdict for Ada Lovelace",
+      name: "Saving…: verdict for Ada Lovelace",
     });
     expect(saving).toHaveAttribute("aria-disabled", "true");
     fireEvent.click(saving);
@@ -111,6 +112,7 @@ describe("ReviewModeVerdictSurface", () => {
           <ReportAccordionBody
             scope="lead"
             products={[]}
+            portfolio={[]}
             leadGroups={[{ id: "ada", name: "Ada Lovelace", products: [] }]}
             focusedProductId={undefined}
             scrollTargetProductId={undefined}

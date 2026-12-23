@@ -9,18 +9,13 @@
     "summaryPortfolio": "Portfolio History Summary"
   },
   "latest": {
-    "openingAria": "Opening the status report",
-    "openingText": "Opening the status report…",
-    "unavailableTitle": "Status report unavailable",
-    "unavailableBody": "Could not load the status report.",
+    "openingAria": "Opening the summary report",
+    "openingText": "Opening the summary report…",
+    "unavailableTitle": "Summary report unavailable",
+    "unavailableBody": "Could not load the summary report.",
     "tryAgain": "Try again",
-    "emptyTitle": "No status report yet",
-    "emptyBody": "There is no report to show yet."
-  },
-  "preview": {
-    "eyebrow": "Section preview",
-    "subtitle": "Your section as it appears in the head's consolidated report.",
-    "backToForm": "← Back to form"
+    "emptyTitle": "No summary report yet",
+    "emptyBody": "It will appear here once the Head publishes the first week."
   },
   "viewer": {
     "workingBanner": "Working report — includes drafts",
@@ -32,36 +27,32 @@
     "recordScopeAria": "Record scope"
   },
   "shell": {
-    "statusReport": "Status Report",
+    "statusReport": "Summary report",
     "portfolioReport": "Portfolio report",
-    "loadingStatusReportAria": "Loading status report",
+    "loadingStatusReportAria": "Loading summary report",
     "lifecycleArchived": "Archived",
     "lifecyclePublished": "Published",
     "lifecycleLive": "Live",
-    "submittedBadge": "{lifecycle} · {submitted}/{total} Submitted",
+    "submittedBadge": "{submitted}/{total} Submitted",
     "publishRequirementHint": "Publish requires at least one submitted section.",
     "archive": "Archive",
     "archiving": "Archiving…",
     "restore": "Restore",
     "restoring": "Restoring…",
-    "archiveAria": "Move this report to the archive",
-    "restoreAria": "Restore this report from the archive",
+    "archiveAria": "Archive this report",
+    "restoreAria": "Restore this report",
     "archivedToast": "Report archived",
     "archiveFailedToast": "Failed to archive report",
     "restoredToast": "Report restored",
     "restoreFailedToast": "Failed to restore report",
-    "loadFailedPrefix": "Failed to load status report",
     "reviewUnavailableSection": "Review is unavailable for this section.",
     "reviewUnavailableReport": "Review is unavailable for this report.",
-    "documentTitle": "Week {week}, {range} · {brand}"
+    "documentTitle": "Week {week}, {range} · Summary report · {brand}"
   },
   "notices": {
-    "notFoundTitle": "Report not found",
-    "notFoundBody": "This link is invalid or the report no longer exists.",
     "loadFailedTitle": "Report could not be loaded",
-    "loadFailedBody": "A temporary problem prevented loading this report. Refresh the page to try again.",
-    "noPeriodTitle": "No active reporting period",
-    "noPeriodBody": "Ask an admin to open a new period to start collecting status reports."
+    "loadFailedBody": "The server did not answer. Try again in a minute.",
+    "retry": "Retry"
   },
   "content": {
     "sectionsTitle": "Sections",
@@ -77,10 +68,9 @@
     "countReporters": "{count, plural, one {# reporter} other {# reporters}}",
     "countProducts": "{count, plural, one {# product} other {# products}}",
     "subtitleLead": "Each reporter's contribution — open their section below.",
-    "subtitleProduct": "Status across all authors, whatever the Sections filter shows. Products with content open detailed sections.",
+    "subtitleProduct": "Status for all reporters regardless of the section filter. Products with records open detailed sections.",
     "jumpToLeadTitle": "Jump to {name}'s section",
     "openProductTitle": "Open {name} details",
-    "cardCounts": "{current} current · {next} next · {risks, plural, one {# risk} other {# risks}}",
     "noUpdates": "No updates",
     "unassigned": "Unassigned",
     "otherGroupStatus": "{status} · another group's product",
@@ -106,5 +96,15 @@
   "activityRecords": {
     "detailsUnavailable": "Activity details unavailable",
     "detailsUnavailableNote": "These saved records no longer have activity details in this section."
+  },
+  "reportSummary": {
+    "missingReason": "Reason not stated",
+    "noUpdates": "No updates: {count}",
+    "portfolioSubtitleNoFilter": "Products with records open detailed sections.",
+    "dataMayChange": "Data may still change",
+    "submittedRatio": "{submitted} of {total} submitted",
+    "approved": "approved {count}",
+    "reopenRequests": "reopen requests {count}",
+    "otherGroupProduct": "another group's product"
   }
 }

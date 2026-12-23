@@ -1,11 +1,18 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render as rtlRender, screen, within } from "@testing-library/react";
 import type { ReportSectionReadModel } from "@weeklyreport/shared";
+import type { ReactElement } from "react";
 import { describe, expect, it, vi } from "vitest";
 
+import { I18nProvider } from "../../../../i18n/provider";
+import { SdlcTooltipProvider } from "../../../../shared/ui/feedback/sdlc-tooltip";
 import { expectDefined } from "../../../../test-utils/expect-defined.js";
 import { buildSectionSlideModel } from "../../model/section-slide-model/section-slide-model";
 import { StatusSlideDeck } from "./status-slide-deck";
 import { foreignContributor, item, makeSection, risk } from "./status-slide-deck.fixtures.js";
+
+function render(ui: ReactElement) {
+  return rtlRender(ui, { wrapper: SdlcTooltipProvider });
+}
 
 function renderDeck(section: ReportSectionReadModel, mode: "lead" | "head" = "lead") {
   const slide = buildSectionSlideModel(section);
@@ -89,7 +96,7 @@ describe("StatusSlideDeck — by-product grid article", () => {
 
       expect(screen.getByTestId("slide-article")).toHaveClass(
         "min-w-0",
-        "sm:min-w-[var(--slide-canvas-min-w)]",
+        "lg:min-w-[var(--slide-canvas-min-w)]",
       );
       expect(screen.getByTestId("slide-column-headers")).toHaveClass("hidden", "sm:grid");
       const card = expectDefined(screen.getAllByTestId("slide-product-card")[0]);
@@ -110,7 +117,7 @@ describe("StatusSlideDeck — by-product grid article", () => {
         expect(heading).toHaveClass("sm:hidden");
         expect(heading.parentElement?.parentElement).toHaveClass(
           "grid-cols-1",
-          "sm:grid-cols-[1.35fr_1.25fr_0.85fr_0.85fr]",
+          "sm:grid-cols-[minmax(0,1.35fr)_minmax(0,1.25fr)_minmax(0,0.85fr)_minmax(0,0.85fr)]",
         );
         expect(heading.parentElement).toContainElement(within(card).getByLabelText(label));
         expect(within(card).getByLabelText(label)).toHaveTextContent(text);
@@ -249,29 +256,60 @@ describe("StatusSlideDeck — by-product grid article", () => {
     expect(host).toContainElement(screen.getByTestId("slide-article"));
   });
 
-  it("plays status via marks and highlights, never words", () => {
+  it("shows status glyphs inside each row with hidden status words and a footer legend", () => {
     renderDeck(
       makeSection({
         items: [
-          item({ workflowStatus: "done" }),
-          item({ workflowStatus: "paused" }),
-          item({ type: "next", workflowStatus: "postponed" }),
+          item({ text: "done row", workflowStatus: "done" }),
+          item({ text: "paused row", workflowStatus: "paused" }),
+          item({ text: "planned row", type: "next", workflowStatus: "planned" }),
+          item({ text: "postponed row", type: "next", workflowStatus: "postponed" }),
         ],
         risks: [risk({ risk: "yellow risk" }), risk({ risk: "hard blocker", severity: "blocked" })],
       }),
     );
-    // Done/paused/postponed → sr-only status word next to a quiet glyph; risk
-    // severity lives in the row background/border with an sr-only label — no
-    // visible words anywhere.
-    expect(screen.getByText("Completed")).toBeInTheDocument();
-    expect(screen.getByText("Paused")).toBeInTheDocument();
-    expect(screen.getByText("Postponed")).toBeInTheDocument();
-    expect(screen.queryByText("IN PROGRESS")).not.toBeInTheDocument();
-    expect(screen.queryByText("PLANNED")).not.toBeInTheDocument();
-    expect(screen.queryByText("AT RISK")).not.toBeInTheDocument();
-    expect(screen.getByText("At risk")).toBeInTheDocument();
-    expect(screen.getByText("Blocked")).toBeInTheDocument();
-    expect(screen.getByText("hard blocker")).toBeInTheDocument();
+    const rows = [
+      { text: "done row", tone: "completed", word: "Done" },
+      { text: "paused row", tone: "paused", word: "Paused" },
+      { text: "planned row", tone: "planned", word: "Planned" },
+      { text: "postponed row", tone: "postponed", word: "Postponed" },
+      { text: "yellow risk", tone: "at-risk", word: "At risk" },
+      { text: "hard blocker", tone: "blocked", word: "Blocked" },
+    ] as const;
+    for (const { text, tone, word } of rows) {
+      const row = expectDefined(screen.getByText(text).closest("li"));
+      expect(within(row).getByTestId(`slide-row-status-${tone}`)).toBeInTheDocument();
+      expect(within(row).getByText(word)).toHaveClass("sr-only");
+    }
+    const legend = screen.getByTestId("slide-status-legend");
+    for (const { tone, word } of rows) {
+      expect(within(legend).getByTestId(`slide-row-status-${tone}`)).toBeInTheDocument();
+      expect(legend).toHaveTextContent(word);
+    }
+  });
+
+  it("renders a planned next-week row as planned and never as in progress", () => {
+    const slide = buildSectionSlideModel(
+      makeSection({
+        items: [item({ text: "next week plan", type: "next", workflowStatus: "planned" })],
+      }),
+      { locale: "ru" },
+    );
+    render(
+      <I18nProvider initialLocale="ru">
+        <StatusSlideDeck slides={[slide]} selectedIndex={0} onSelect={vi.fn()} mode="lead" />
+      </I18nProvider>,
+    );
+
+    const nextCell = screen.getByLabelText("Планы далее");
+    expect(nextCell).not.toHaveTextContent("В работе");
+    expect(nextCell).toHaveTextContent("Запланировано");
+    const row = expectDefined(screen.getByText("next week plan").closest("li"));
+    expect(within(row).getByTestId("slide-row-status-planned")).toBeInTheDocument();
+    expect(within(row).getByRole("button")).toHaveAccessibleName(/Запланировано/);
+    const legend = screen.getByTestId("slide-status-legend");
+    expect(legend).not.toHaveTextContent("В работе");
+    expect(legend).toHaveTextContent("Запланировано");
   });
 
   it("collapses a record-less project subsection to its header row", () => {
@@ -309,9 +347,14 @@ describe("StatusSlideDeck — by-product grid article", () => {
     );
     const strip = screen.getByTestId("slide-priority-strip");
     const labels = within(strip)
-      .getAllByText(/^P\d$/)
+      .getAllByTestId("slide-priority-rank-badge")
       .map((el) => el.textContent);
     expect(labels).toEqual(["P1", "P2"]);
+    expect(
+      within(strip)
+        .getAllByTestId("slide-priority-author-name")
+        .map((el) => el.textContent),
+    ).toEqual(["Ильин В.П.", "Ильин В.П."]);
   });
 
   it("suppresses the on-track chip when no product carries a status", () => {
@@ -323,6 +366,25 @@ describe("StatusSlideDeck — by-product grid article", () => {
       }),
     );
     expect(screen.queryByTestId("slide-on-track-chip")).not.toBeInTheDocument();
+  });
+
+  it("does not repeat the product name or a 0 of 1 chip on a single-product slide", () => {
+    const section = makeSection({
+      projects: [
+        { projectId: "p1", projectName: "Core Product", trafficLight: "green", ownedStages: [] },
+      ],
+      items: [item({ text: "top priority", priorityRank: 1, projectId: "p1" })],
+    });
+    const slide = { ...buildSectionSlideModel(section), ownerRole: "product" as const };
+    render(<StatusSlideDeck slides={[slide]} selectedIndex={0} onSelect={vi.fn()} mode="head" />);
+
+    const card = screen.getByTestId("slide-product-card");
+    expect(within(card).queryByTitle("Core Product")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("slide-on-track-chip")).not.toBeInTheDocument();
+    expect(screen.queryByText("0 of 1 products on track")).not.toBeInTheDocument();
+    const strip = screen.getByTestId("slide-priority-strip");
+    expect(within(strip).queryByText("Core Product")).not.toBeInTheDocument();
+    expect(within(strip).getByTestId("slide-priority-rank-badge")).toHaveTextContent("P1");
   });
 
   it("renders the legend with the owner's role suffix", () => {

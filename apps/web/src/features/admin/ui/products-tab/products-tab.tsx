@@ -1,17 +1,22 @@
 "use client";
 
-import { Search } from "lucide-react";
-import type { JSX } from "react";
+import type { JSX, RefObject } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
 import { ConfirmDeleteDialog } from "../../../../shared/ui/dialogs/confirm-delete-dialog";
 import { PlusIcon } from "../../../../shared/ui/icons/action-icons";
-import { SearchInput } from "../../../../shared/ui/search/search-input";
-import { FieldCaption, TabHeader, TabSearch } from "../../../../shared/ui/tabs/tab-header";
+import {
+  TabCountParts,
+  TabFilter,
+  TabHeader,
+  TabPrimaryButton,
+  TabSearch,
+} from "../../../../shared/ui/tabs/tab-header";
 import type { AdminProductView, AdminUserView } from "../../model/admin-types/admin-types";
 import type { ProductFormData } from "../../model/admin-types/product-form";
 import { ProductEditDialog } from "../jobs-tab/product-edit-dialog";
 import { ProductFilterBanner } from "../jobs-tab/product-filter-banner";
+import type { ProductFilterOption } from "../use-products-tab-state/use-product-filters";
 import { useProductsTabState } from "../use-products-tab-state/use-products-tab-state";
 import { ProductsTable } from "./products-table";
 
@@ -32,6 +37,16 @@ export function ProductsTab({ products, users, productFilter }: ProductsTabProps
           archivedCount={state.archivedProducts.length}
           localSearch={state.localSearch}
           onLocalSearchChange={state.setLocalSearch}
+          filtersActiveCount={state.activeFilterCount}
+          unassignedOnly={state.unassignedOnly}
+          onUnassignedOnlyChange={state.setUnassignedOnly}
+          groupFilter={state.groupFilter}
+          groupOptions={state.groupOptions}
+          onGroupFilterChange={state.setGroupFilter}
+          leadFilter={state.leadFilter}
+          leadOptions={state.leadOptions}
+          onLeadFilterChange={state.setLeadFilter}
+          stagesLoading={state.countsLoading}
           onAdd={state.openAdd}
         />
         {productFilter && <ProductFilterBanner filterMatched={state.filterMatched} />}
@@ -43,11 +58,15 @@ export function ProductsTab({ products, users, productFilter }: ProductsTabProps
           getUserById={state.getUserById}
           stageCountByProject={state.stageCountByProject}
           countsError={state.countsError}
+          countsLoading={state.countsLoading}
+          owningGroupByProductId={state.owningGroupByProductId}
+          ownershipLoading={state.ownershipLoading}
+          ownershipError={state.ownershipError}
           leads={state.leads}
           expandedId={state.expandedId}
           onToggleExpand={state.toggleExpand}
           onEdit={state.openEdit}
-          onArchive={state.setPendingArchive}
+          onArchive={state.openArchive}
           onRestore={state.handleRestore}
           isArchiving={state.isArchiving}
           isSaving={state.isSaving}
@@ -69,10 +88,15 @@ interface ProductsTabDialogsProps {
   readonly leadProductCount: number;
   readonly canSave: boolean;
   readonly isSaving: boolean;
+  readonly saveFailure: string | undefined;
+  readonly recordChanged: boolean;
+  readonly reloadKey: number;
+  readonly showLatest: () => Promise<void>;
   readonly handleSave: () => void;
   readonly closeDialog: () => void;
   readonly pendingArchive: AdminProductView | null;
-  readonly setPendingArchive: (product: AdminProductView | null) => void;
+  readonly archiveTriggerRef: RefObject<HTMLElement | null>;
+  readonly closeArchive: () => void;
   readonly confirmArchive: () => void;
 }
 
@@ -86,10 +110,15 @@ function ProductsTabDialogs({
   leadProductCount,
   canSave,
   isSaving,
+  saveFailure,
+  recordChanged,
+  reloadKey,
+  showLatest,
   handleSave,
   closeDialog,
   pendingArchive,
-  setPendingArchive,
+  archiveTriggerRef,
+  closeArchive,
   confirmArchive,
 }: ProductsTabDialogsProps) {
   const t = useTranslations("adminCore");
@@ -97,6 +126,7 @@ function ProductsTabDialogs({
     <>
       {showDialog && (
         <ProductEditDialog
+          key={reloadKey}
           editingProduct={editingProduct}
           form={form}
           onFormChange={setForm}
@@ -105,6 +135,10 @@ function ProductsTabDialogs({
           leadProductCount={leadProductCount}
           canSave={canSave}
           isSaving={isSaving}
+          failure={saveFailure}
+          recordChanged={recordChanged}
+          onShowLatest={showLatest}
+          onCancelConflict={closeDialog}
           onSave={handleSave}
           onClose={closeDialog}
         />
@@ -117,11 +151,49 @@ function ProductsTabDialogs({
         subtitle={t("products.archiveSubtitle")}
         consequence={t("products.archiveConsequence")}
         confirmLabel={t("products.archive")}
+        tone="primary"
         reversible
+        triggerRef={archiveTriggerRef}
         onConfirm={confirmArchive}
-        onCancel={() => setPendingArchive(null)}
+        onCancel={closeArchive}
       />
     </>
+  );
+}
+
+function UnassignedFilter({
+  unassignedOnly,
+  stagesLoading,
+  onChange,
+}: {
+  readonly unassignedOnly: boolean;
+  readonly stagesLoading: boolean;
+  readonly onChange: (next: boolean) => void;
+}) {
+  const t = useTranslations("adminCore");
+  return (
+    <div className="flex min-w-0 flex-col gap-1">
+      <TabFilter
+        value={unassignedOnly ? "unassigned" : "all"}
+        onChange={(value) => onChange(value === "unassigned")}
+        options={[
+          { value: "all", label: t("products.filterAllUnassigned") },
+          { value: "unassigned", label: t("products.filterUnassigned") },
+        ]}
+        testId="products-unassigned-filter"
+        ariaLabel={t("products.filterUnassignedAria")}
+        disabled={stagesLoading}
+        ariaDescribedBy={stagesLoading ? "products-unassigned-filter-hint" : undefined}
+      />
+      {stagesLoading ? (
+        <span
+          id="products-unassigned-filter-hint"
+          className="text-compact text-[var(--color-muted-foreground)]"
+        >
+          {t("products.filterUnassignedLoading")}
+        </span>
+      ) : null}
+    </div>
   );
 }
 
@@ -130,57 +202,83 @@ interface ProductsTabHeaderProps {
   readonly archivedCount: number;
   readonly localSearch: string;
   readonly onLocalSearchChange: (next: string) => void;
+  readonly filtersActiveCount: number;
+  readonly unassignedOnly: boolean;
+  readonly onUnassignedOnlyChange: (next: boolean) => void;
+  readonly groupFilter: string;
+  readonly groupOptions: readonly ProductFilterOption[];
+  readonly onGroupFilterChange: (next: string) => void;
+  readonly leadFilter: string;
+  readonly leadOptions: readonly ProductFilterOption[];
+  readonly onLeadFilterChange: (next: string) => void;
+  readonly stagesLoading: boolean;
   readonly onAdd: () => void;
 }
 
-function ProductsTabHeader({
-  activeCount,
-  archivedCount,
-  localSearch,
-  onLocalSearchChange,
-  onAdd,
-}: ProductsTabHeaderProps) {
+function ProductsTabHeader(props: ProductsTabHeaderProps) {
   const t = useTranslations("adminCore");
+  const { groupFilter, groupOptions, leadFilter, leadOptions, unassignedOnly } = props;
+  const groupSelectOptions = [
+    { value: "all", label: t("products.filterAllGroups") },
+    ...groupOptions.map((group) => ({ value: group.id, label: group.name })),
+  ];
+  const leadSelectOptions = [
+    { value: "all", label: t("products.filterAllLeads") },
+    ...leadOptions.map((lead) => ({ value: lead.id, label: lead.name })),
+  ];
+
   return (
     <TabHeader
       title={t("products.title")}
       description={t("products.description")}
-      count={t("products.count", { activeCount, archivedCount })}
-      search={
+      count={
+        <TabCountParts
+          parts={[
+            t("products.countActive", { activeCount: props.activeCount }),
+            t("products.countArchived", { archivedCount: props.archivedCount }),
+          ]}
+        />
+      }
+      filters={
         <>
-          <TabSearch
-            value={localSearch}
-            onChange={onLocalSearchChange}
-            label={t("products.filterLabel")}
-            placeholder={t("products.filterPlaceholder")}
-            testId="products-local-search"
+          <UnassignedFilter
+            unassignedOnly={unassignedOnly}
+            stagesLoading={props.stagesLoading}
+            onChange={props.onUnassignedOnlyChange}
           />
-          <div className="flex flex-col gap-1 sm:w-72">
-            <FieldCaption>{t("products.searchReportsLabel")}</FieldCaption>
-            <div className="relative">
-              <SearchInput
-                scope="all"
-                placeholder={t("products.searchReportsPlaceholder")}
-                className="[&_input]:pl-9"
-              />
-              <Search
-                aria-hidden="true"
-                className="pointer-events-none absolute z-10 left-3 top-1/2 size-4 -translate-y-1/2 text-[var(--color-muted-foreground)]"
-              />
-            </div>
-          </div>
+          <TabFilter
+            value={groupFilter}
+            onChange={props.onGroupFilterChange}
+            options={groupSelectOptions}
+            testId="products-group-filter"
+            ariaLabel={t("products.filterGroupAria")}
+          />
+          <TabFilter
+            value={leadFilter}
+            onChange={props.onLeadFilterChange}
+            options={leadSelectOptions}
+            testId="products-lead-filter"
+            ariaLabel={t("products.filterLeadAria")}
+          />
         </>
       }
+      filtersActiveCount={props.filtersActiveCount}
+      search={
+        <TabSearch
+          value={props.localSearch}
+          onChange={props.onLocalSearchChange}
+          placeholder={t("products.filterPlaceholder")}
+          testId="products-local-search"
+          ariaLabel={t("products.filterAria")}
+        />
+      }
       actions={
-        <button
-          type="button"
-          onClick={onAdd}
-          className="btn-press inline-flex min-h-[var(--touch-target-min)] items-center gap-2 rounded-[var(--radius-pill)] bg-[var(--color-brand-accent)] px-5 py-2 text-sm font-semibold text-[var(--color-primary-foreground)] transition-colors hover:bg-[var(--color-primary)]"
-          aria-label={t("products.addAria")}
-        >
-          <PlusIcon />
-          {t("products.add")}
-        </button>
+        <TabPrimaryButton
+          label={t("products.add")}
+          ariaLabel={t("products.addAria")}
+          icon={<PlusIcon />}
+          onClick={props.onAdd}
+        />
       }
     />
   );

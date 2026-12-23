@@ -1,13 +1,11 @@
 "use client";
 
 import type { PeriodStatus } from "@weeklyreport/shared";
+import { Button } from "@weeklyreport/ui/components/ui/button";
 import { type JSX, useState } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
 import { ArchivePeriodDialog } from "../../../period";
-
-const TOOLBAR_BUTTON_CLASS =
-  "btn-press inline-flex h-[var(--toolbar-control-h)] items-center gap-1 rounded-[var(--radius-pill)] border border-[var(--color-border)] bg-transparent px-4 py-1.5 text-sm font-semibold text-[var(--color-muted-foreground)] transition-colors hover:border-[var(--color-brand-accent)] hover:text-[var(--color-brand-accent)] disabled:cursor-not-allowed disabled:opacity-50";
 
 // The page collapses publish, reopen, archive and restore into one lifecycle
 // guard, so an archive/restore click cannot race another period transition.
@@ -27,6 +25,16 @@ interface ArchiveRestoreActionsProps {
   readonly onRestore: () => void;
   readonly onClearFailure: () => void;
   readonly mutationState: ArchivalMutationState;
+}
+
+function lifecycleAriaLabel(
+  archived: boolean,
+  isLifecyclePending: boolean,
+  restoreAria: string,
+  archiveAria: string,
+): string | undefined {
+  if (isLifecyclePending) return undefined;
+  return archived ? restoreAria : archiveAria;
 }
 
 // Archiving leaves the period published, so the two states are told apart by
@@ -55,15 +63,21 @@ export function ArchiveRestoreActions({
 
   return (
     <>
-      <button
+      <Button
         type="button"
-        className={TOOLBAR_BUTTON_CLASS}
+        variant="outline"
+        size="sm"
         onClick={archived ? onRestore : requestArchive}
         disabled={mutationState.isLifecyclePending}
-        aria-label={archived ? t("shell.restoreAria") : t("shell.archiveAria")}
+        aria-label={lifecycleAriaLabel(
+          archived,
+          mutationState.isLifecyclePending,
+          t("shell.restoreAria"),
+          t("shell.archiveAria"),
+        )}
       >
         {archived ? mutationState.restoreLabel : mutationState.archiveLabel}
-      </button>
+      </Button>
       <ArchivePeriodDialog
         open={confirming}
         periodLabel={periodLabel}

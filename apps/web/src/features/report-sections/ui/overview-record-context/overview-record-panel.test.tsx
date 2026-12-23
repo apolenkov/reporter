@@ -3,9 +3,57 @@ import userEvent from "@testing-library/user-event";
 import { expect, it, vi } from "vitest";
 
 import { setupPanel as setup } from "./overview-record-panel.test-support";
+it("advertises the move shortcut on the move button with a shared tooltip", async () => {
+  setup();
+  const move = screen.getByRole("button", { name: "Move to next week" });
+  expect(move).toHaveAttribute("aria-keyshortcuts", "Alt+ArrowRight");
+  await userEvent.hover(move);
+  expect(await screen.findByRole("tooltip")).toHaveTextContent("Alt+→");
+});
+
+it("moves the open record with Alt+arrow and leaves the keys to the text field", async () => {
+  const { move } = setup();
+  await userEvent.click(screen.getByRole("textbox", { name: "Item text" }));
+  await userEvent.keyboard("{Alt>}{ArrowRight}{/Alt}");
+  expect(move).not.toHaveBeenCalled();
+
+  act(() => screen.getByRole("button", { name: "Move to next week" }).focus());
+  await userEvent.keyboard("{Alt>}{ArrowLeft}{/Alt}");
+  expect(move).not.toHaveBeenCalled();
+  await userEvent.keyboard("{Alt>}{ArrowRight}{/Alt}");
+  expect(move).toHaveBeenCalledOnce();
+});
+
+it("does not move a record with unsaved text", async () => {
+  const { move } = setup();
+  await userEvent.type(screen.getByRole("textbox", { name: "Item text" }), " revised");
+  act(() => screen.getByRole("button", { name: "Move to next week" }).focus());
+  await userEvent.keyboard("{Alt>}{ArrowRight}{/Alt}");
+  expect(move).not.toHaveBeenCalled();
+});
+
+it("gives inline phone fields 16px text and a 44px target", () => {
+  setup();
+  expect(screen.getByRole("textbox", { name: "Item text" })).toHaveClass("text-base");
+  expect(screen.getByRole("textbox", { name: "Next step" })).toHaveClass(
+    "min-h-[var(--touch-target-min)]",
+    "text-base",
+    "md:text-sm",
+  );
+});
+
+it("shows why the occupied next-step field is read-only and links the note to it", () => {
+  setup(false, { occupied: true });
+  const field = screen.getByRole("textbox", { name: "Next step" });
+  const note = screen.getByText("Next week already has this item");
+  expect(note).toBeVisible();
+  expect(field).toHaveAttribute("aria-describedby", note.id);
+  expect(field).not.toHaveAttribute("title");
+});
+
 it("retains a changed draft outside and asks before discarding", async () => {
   const { save, close } = setup();
-  const field = screen.getByRole("textbox", { name: "Record text" });
+  const field = screen.getByRole("textbox", { name: "Item text" });
   await userEvent.type(field, " revised");
   fireEvent.pointerDown(document.body);
   expect(field).toHaveValue("Original text revised");
@@ -55,7 +103,7 @@ it("expands only the derived step in More details", async () => {
   await userEvent.click(screen.getByRole("button", { name: "More details" }));
   const details = screen.getByRole("dialog", { name: "Next step details" });
   expect(within(details).getByRole("textbox", { name: "Step text" })).toHaveValue("Draft plan");
-  expect(within(details).queryByRole("textbox", { name: "Record text" })).toBeNull();
+  expect(within(details).queryByRole("textbox", { name: "Item text" })).toBeNull();
   expect(within(details).queryByText("Stage")).toBeNull();
 });
 
@@ -65,14 +113,14 @@ it("retains the draft when the pointer or viewport switches to a modal bottom sh
   vi.stubGlobal("matchMedia", () => Object.assign(media, { matches: narrow }));
   try {
     const { store } = setup();
-    const field = screen.getByRole("textbox", { name: "Record text" });
+    const field = screen.getByRole("textbox", { name: "Item text" });
     await userEvent.type(field, " retained");
     narrow = true;
     act(() => {
       media.dispatchEvent(new Event("change"));
     });
-    expect(screen.getByRole("dialog", { name: "Record" }).dataset.slot).toBe("sheet-content");
-    expect(screen.getByRole("textbox", { name: "Record text" })).toHaveValue(
+    expect(screen.getByRole("dialog", { name: "Item" }).dataset.slot).toBe("sheet-content");
+    expect(screen.getByRole("textbox", { name: "Item text" })).toHaveValue(
       "Original text retained",
     );
     narrow = false;

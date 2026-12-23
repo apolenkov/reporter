@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@weeklyreport/ui/components/ui/button";
 import { TooltipProvider } from "@weeklyreport/ui/components/ui/sheet/tooltip";
 import { ChevronDown } from "lucide-react";
 import { type JSX, type RefObject, useId, useRef } from "react";
@@ -18,11 +19,11 @@ import { FillFromDropdownPanel } from "./fill-from-dropdown-panel";
 
 // One split button: a wide main segment (fill from the most recent submitted
 // period) joined to a narrow chevron segment (open the past-report picker).
-// Distinct <button> elements keep the accessible split-button pattern.
+// Distinct buttons keep the accessible split-button pattern.
 const SPLIT_BUTTON_CONTAINER_CLASS =
   "inline-flex h-[var(--toolbar-control-h)] shrink-0 items-center overflow-hidden rounded-full border border-[var(--color-border)] bg-[color-mix(in_srgb,var(--color-card)_70%,transparent)] text-[var(--color-foreground)]";
 const SPLIT_BUTTON_SEGMENT_CLASS =
-  "btn-press inline-flex h-full max-md:min-h-[var(--touch-target-min)] items-center justify-center transition-colors hover:bg-[var(--color-surface-hover)] focus-visible:relative focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50";
+  "btn-press inline-flex h-full max-md:min-h-[var(--touch-target-min)] items-center justify-center transition-colors hover:bg-[var(--color-surface-hover)] focus-visible:relative focus-visible:z-10";
 // The container border consumes 2px from `h-full`; below `md`, each
 // actionable segment therefore floors its own box at the touch target.
 const SPLIT_BUTTON_MAIN_CLASS = `${SPLIT_BUTTON_SEGMENT_CLASS} px-2.5 max-md:min-w-[var(--touch-target-min)]`;
@@ -86,9 +87,10 @@ function SplitButton({
       <TooltipProvider>
         <div className={SPLIT_BUTTON_CONTAINER_CLASS}>
           <ReasonTooltip reason={copyReason}>
-            <button
+            <Button
               ref={copyRef}
               type="button"
+              variant="bare"
               aria-label={t("fillFrom.title")}
               title={copyReason ? "" : t("fillFrom.title")}
               onClick={copyReason ? undefined : onCopy}
@@ -97,13 +99,14 @@ function SplitButton({
               className={SPLIT_BUTTON_MAIN_CLASS}
             >
               <CopyIcon />
-            </button>
+            </Button>
           </ReasonTooltip>
 
           <ReasonTooltip reason={chevronReason}>
-            <button
+            <Button
               ref={chevronRef}
               type="button"
+              variant="bare"
               aria-label={t("fillFrom.choose")}
               aria-controls={dropdownOpen ? dropdownId : undefined}
               aria-expanded={dropdownOpen}
@@ -114,7 +117,7 @@ function SplitButton({
               className={SPLIT_BUTTON_CHEVRON_CLASS}
             >
               <ChevronDown className="h-3 w-3" aria-hidden="true" />
-            </button>
+            </Button>
           </ReasonTooltip>
         </div>
       </TooltipProvider>

@@ -44,7 +44,7 @@ describe("RisksSection LockBadge", () => {
       </SdlcTooltipProvider>,
     );
 
-    expect(screen.getByLabelText("Read-only — authored by Alice")).toBeInTheDocument();
+    expect(screen.getByLabelText("Read-only — responsible: Alice")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Edit risk/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Delete risk/i })).not.toBeInTheDocument();
   });
@@ -79,14 +79,12 @@ describe("RisksSection LockBadge", () => {
     expect(screen.getByRole("button", { name: /Delete risk/i })).toBeInTheDocument();
 
     // The row icon buttons floor at the touch target below `md` while keeping
-    // the 34px desktop density; jsdom cannot evaluate media queries, so the
-    // class assertions are the teeth.
+    // the compact desktop icon size; jsdom cannot evaluate media queries, so
+    // the class assertions are the teeth.
     for (const name of [/Edit risk/i, /Delete risk/i]) {
       const button = screen.getByRole("button", { name });
-      expect(button.className).toContain("min-h-[var(--touch-target-min)]");
-      expect(button.className).toContain("min-w-[var(--touch-target-min)]");
-      expect(button.className).toContain("md:min-h-[34px]");
-      expect(button.className).toContain("md:min-w-[34px]");
+      expect(button.className).toContain("size-8");
+      expect(button.className).toContain("max-md:size-(--touch-target-min)");
     }
   });
 
@@ -108,7 +106,7 @@ describe("RisksSection LockBadge", () => {
       </SdlcTooltipProvider>,
     );
 
-    expect(screen.getByLabelText("Read-only — authored by Bob")).toBeInTheDocument();
+    expect(screen.getByLabelText("Read-only — responsible: Bob")).toBeInTheDocument();
   });
 });
 
@@ -153,7 +151,7 @@ describe("RisksSection stage scope", () => {
   it("does not render a warning for omitted product stage scope", () => {
     render(<RisksSection risks={[{ ...baseRisk, stageNames: [] }]} />);
 
-    expect(screen.queryByText("No stage set")).not.toBeInTheDocument();
+    expect(screen.queryByText("no stage set")).not.toBeInTheDocument();
     expect(screen.queryByText("All stages")).not.toBeInTheDocument();
   });
 
@@ -161,7 +159,7 @@ describe("RisksSection stage scope", () => {
     render(<RisksSection risks={[{ ...baseRisk, stageNames: ["Development"] }]} />);
 
     expect(screen.getByText("Development")).toBeInTheDocument();
-    expect(screen.queryByText("No stage set")).not.toBeInTheDocument();
+    expect(screen.queryByText("no stage set")).not.toBeInTheDocument();
     expect(screen.queryByText("All stages")).not.toBeInTheDocument();
   });
 
@@ -279,7 +277,7 @@ describe("RisksSection — foreign stage nudge (C5142)", () => {
 
     // The nudge implies an edit the viewer cannot take (LockBadge, no actions).
     expect(screen.queryByText(/Select at least one stage/)).not.toBeInTheDocument();
-    expect(screen.getByLabelText("Read-only — authored by Alice")).toBeInTheDocument();
+    expect(screen.getByLabelText("Read-only — responsible: Alice")).toBeInTheDocument();
   });
 });
 

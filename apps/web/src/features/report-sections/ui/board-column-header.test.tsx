@@ -39,7 +39,7 @@ describe("BoardColumnHeader", () => {
       />,
     );
 
-    await user.click(screen.getByRole("button", { name: "Add item to CRM" }));
+    await user.click(screen.getByRole("button", { name: "+ Add item to CRM" }));
     expect(onAdd).toHaveBeenCalledWith({ productId: "p1" });
   });
 
@@ -55,7 +55,7 @@ describe("BoardColumnHeader", () => {
       />,
     );
 
-    await user.click(screen.getByRole("button", { name: "Add item to Jira triage duty" }));
+    await user.click(screen.getByRole("button", { name: "+ Add item to Jira triage duty" }));
     expect(onAdd).toHaveBeenCalledWith({ activityId: "act-1" });
   });
 

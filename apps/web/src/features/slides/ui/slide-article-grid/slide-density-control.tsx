@@ -1,8 +1,13 @@
 "use client";
 
+import { Button } from "@weeklyreport/ui/components/ui/button";
 import type { JSX } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
+import {
+  segmentClassName,
+  SegmentedToggle,
+} from "../../../../shared/ui/report-shell/segmented-toggle/segmented-toggle";
 import type { SlideDensity } from "../../model/section-slide-model/slide-density-pagination";
 
 const DENSITIES: readonly SlideDensity[] = ["document", "presentation"];
@@ -22,30 +27,23 @@ export function SlideDensityControl({
       <span className="text-compact font-medium text-[var(--color-muted-foreground)]">
         {t("density.format")}
       </span>
-      <div
-        role="group"
-        aria-label={t("density.ariaLabel")}
-        className="inline-flex max-w-full flex-wrap rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-card)] p-1"
-      >
+      <SegmentedToggle ariaLabel={t("density.ariaLabel")} wraps>
         {DENSITIES.map((density) => {
           const active = density === value;
           return (
-            <button
+            <Button
               key={density}
+              variant="bare"
               type="button"
               aria-pressed={active}
               onClick={() => onChange(density)}
-              className={`inline-flex min-h-[var(--toolbar-control-h)] items-center justify-center rounded-[var(--radius-pill)] px-3 text-compact font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] focus-visible:ring-offset-2 ${
-                active
-                  ? "bg-[var(--color-toggle-active)] text-[var(--color-primary-foreground)]"
-                  : "text-[var(--color-muted-foreground)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-foreground)]"
-              }`}
+              className={segmentClassName(active)}
             >
               {t(`density.${density}`)}
-            </button>
+            </Button>
           );
         })}
-      </div>
+      </SegmentedToggle>
     </div>
   );
 }

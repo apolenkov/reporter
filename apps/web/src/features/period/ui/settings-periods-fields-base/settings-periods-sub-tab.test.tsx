@@ -47,7 +47,7 @@ describe("PeriodsSubTab — disabled reopen-window validity", () => {
     const allowReopen = screen.getByRole("checkbox", {
       name: /allow reopen after publish/i,
     });
-    const save = screen.getByRole("button", { name: "Save period policy" });
+    const save = screen.getByRole("button", { name: "Save Period Policy" });
 
     fireEvent.change(windowInput, { target: { value: "999" } });
     expect(windowInput).toHaveValue("999");
@@ -80,7 +80,7 @@ describe("PeriodsSubTab — disabled reopen-window validity", () => {
 
     expect(windowInput).toHaveValue("12days");
     expect(screen.getByRole("alert")).toHaveTextContent("Whole number between 0 and 168 required");
-    expect(screen.getByRole("button", { name: "Save period policy" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Save Period Policy" })).toBeDisabled();
   });
 
   it("keeps the reopen policy hint alongside the error until the value is corrected", () => {
@@ -113,7 +113,7 @@ describe("PeriodsSubTab — disabled reopen-window validity", () => {
     const allowReopen = screen.getByRole("checkbox", {
       name: /allow reopen after publish/i,
     });
-    const save = screen.getByRole("button", { name: "Save period policy" });
+    const save = screen.getByRole("button", { name: "Save Period Policy" });
 
     fireEvent.change(windowInput, { target: { value: "999" } });
     await user.click(allowReopen);
@@ -151,7 +151,7 @@ describe("PeriodsSubTab — disabled reopen-window validity", () => {
     const allowReopen = screen.getByRole("checkbox", {
       name: /allow reopen after publish/i,
     });
-    const save = screen.getByRole("button", { name: "Save period policy" });
+    const save = screen.getByRole("button", { name: "Save Period Policy" });
 
     await user.click(allowReopen);
     fireEvent.change(windowInput, { target: { value: "999" } });
@@ -178,7 +178,7 @@ describe("PeriodsSubTab — disabled reopen-window validity", () => {
   it("preserves invalid raw input across a dirty background refetch", () => {
     const rendered = render(<PeriodsSubTab serverSettings={SETTINGS} />);
     const windowInput = screen.getByLabelText("Reopen window (hours)");
-    const save = screen.getByRole("button", { name: "Save period policy" });
+    const save = screen.getByRole("button", { name: "Save Period Policy" });
 
     fireEvent.change(windowInput, { target: { value: "999" } });
     rendered.rerender(<PeriodsSubTab serverSettings={{ ...SETTINGS, reopenWindowHours: 72 }} />);
@@ -191,7 +191,7 @@ describe("PeriodsSubTab — disabled reopen-window validity", () => {
   it("preserves invalid raw input in number fields across a refetch", () => {
     const rendered = render(<PeriodsSubTab serverSettings={SETTINGS} />);
     const lengthInput = screen.getByLabelText("Period length (days)");
-    const save = screen.getByRole("button", { name: "Save period policy" });
+    const save = screen.getByRole("button", { name: "Save Period Policy" });
 
     fireEvent.change(lengthInput, { target: { value: "999" } });
     rendered.rerender(<PeriodsSubTab serverSettings={{ ...SETTINGS, periodLengthDays: 14 }} />);
@@ -206,7 +206,7 @@ describe("PeriodsSubTab — disabled reopen-window validity", () => {
     render(<PeriodsSubTab serverSettings={SETTINGS} />);
 
     await user.click(screen.getByRole("checkbox", { name: /unified activity view/i }));
-    await user.click(screen.getByRole("button", { name: "Save period policy" }));
+    await user.click(screen.getByRole("button", { name: "Save Period Policy" }));
 
     expect(mutate).toHaveBeenCalledTimes(1);
     expect(mutate.mock.calls[0]?.[0]).toMatchObject({
@@ -224,7 +224,7 @@ describe("PeriodsSubTab — disabled reopen-window validity", () => {
       });
       fireEvent.click(screen.getByRole("checkbox", { name: /unified activity view/i }));
     });
-    await user.click(screen.getByRole("button", { name: "Save period policy" }));
+    await user.click(screen.getByRole("button", { name: "Save Period Policy" }));
 
     expect(mutate).toHaveBeenCalledTimes(1);
     expect(mutate.mock.calls[0]?.[0]).toMatchObject({
@@ -245,7 +245,7 @@ describe("Period Policy active validity", () => {
     length.focus();
     fireEvent.change(length, { target: { value: "8" } });
     expect(length).toHaveFocus();
-    expect(screen.getByRole("button", { name: "Save period policy" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Save Period Policy" })).toBeDisabled();
     expect(grace).toHaveAttribute("aria-invalid", "true");
   });
   it("rejects empty deadline time inline and preserves it through a background server update", () => {
@@ -254,7 +254,7 @@ describe("Period Policy active validity", () => {
     fireEvent.change(time, { target: { value: "" } });
     expect(time).toHaveAttribute("aria-invalid", "true");
     expect(screen.getByRole("alert")).toHaveTextContent("Enter a valid time in HH:MM format.");
-    const save = screen.getByRole("button", { name: "Save period policy" });
+    const save = screen.getByRole("button", { name: "Save Period Policy" });
     expect(save).toBeDisabled();
     fireEvent.click(save);
     expect(mutate).not.toHaveBeenCalled();

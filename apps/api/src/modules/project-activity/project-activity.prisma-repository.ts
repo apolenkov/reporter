@@ -1,6 +1,8 @@
 import { Inject, Injectable } from "@nestjs/common";
 import type { Prisma } from "@prisma/client";
 import {
+  ADMIN_RECORD_CHANGED_MESSAGE,
+  nextUpdatedAt,
   type ProjectActivity,
   type ProjectActivityLeadEdge,
   projectActivitySchema,
@@ -13,6 +15,7 @@ import {
 } from "../../lib/logger/report-lifecycle.js";
 import { lockStatusGraph } from "../../lib/saml-env-keys/status-graph-lock.js";
 import { lockUser } from "../../lib/saml-env-keys/user-activity-assignment.js";
+import { ProjectActivityConflictError } from "./project-activity.errors.js";
 import {
   assertGroupMoveAllowed,
   assertLeadAttachable,
@@ -36,6 +39,7 @@ interface ActivityRow {
   groupId: string;
   jiraAccounts: string[];
   archived: boolean;
+  updatedAt: Date;
   leads: { leadId: string }[];
   activityProducts: { product: { id: string; name: string } }[];
 }
@@ -58,6 +62,7 @@ function toReadModel(row: ActivityRow): ProjectActivity {
     jiraAccounts: row.jiraAccounts,
     archived: row.archived,
     leadIds: [...row.leads.map((lead) => lead.leadId)].sort((a, b) => a.localeCompare(b)),
+    updatedAt: row.updatedAt,
   });
 }
 
@@ -111,11 +116,22 @@ export class ProjectActivityPrismaRepository implements ProjectActivityRepositor
     groupId: string;
     linkedProductIds: string[];
     jiraAccounts: string[];
+    expectedUpdatedAt?: Date;
   }): Promise<ProjectActivity> {
-    const { id, linkedProductIds, ...data } = input;
+    const { id, linkedProductIds, expectedUpdatedAt, ...data } = input;
     const row = await runProjectActivityTransaction(this.prisma, async (tx) => {
       await assertGroupMoveAllowed(tx, id, data.groupId);
-      await tx.projectActivity.update({ where: { id }, data });
+      if (expectedUpdatedAt) {
+        // One conditional UPDATE: a concurrent save that advanced updatedAt
+        // matches zero rows and rolls back instead of overwriting it.
+        const { count } = await tx.projectActivity.updateMany({
+          where: { id, updatedAt: expectedUpdatedAt },
+          data: { ...data, updatedAt: nextUpdatedAt(expectedUpdatedAt) },
+        });
+        if (count === 0) throw new ProjectActivityConflictError(ADMIN_RECORD_CHANGED_MESSAGE);
+      } else {
+        await tx.projectActivity.update({ where: { id }, data });
+      }
       await reconcileProducts(tx, id, linkedProductIds);
       return tx.projectActivity.findUniqueOrThrow({
         where: { id },
@@ -125,7 +141,25 @@ export class ProjectActivityPrismaRepository implements ProjectActivityRepositor
     return toReadModel(row);
   }
 
-  async setArchived(activityId: string, archived: boolean): Promise<ProjectActivity> {
+  async setArchived(
+    activityId: string,
+    archived: boolean,
+    expectedUpdatedAt?: Date,
+  ): Promise<ProjectActivity> {
+    if (expectedUpdatedAt) {
+      const row = await runProjectActivityTransaction(this.prisma, async (tx) => {
+        const { count } = await tx.projectActivity.updateMany({
+          where: { id: activityId, updatedAt: expectedUpdatedAt },
+          data: { archived, updatedAt: nextUpdatedAt(expectedUpdatedAt) },
+        });
+        if (count === 0) throw new ProjectActivityConflictError(ADMIN_RECORD_CHANGED_MESSAGE);
+        return tx.projectActivity.findUniqueOrThrow({
+          where: { id: activityId },
+          include: activityInclude,
+        });
+      });
+      return toReadModel(row);
+    }
     const row = await this.prisma.projectActivity.update({
       where: { id: activityId },
       data: { archived },

@@ -22,7 +22,7 @@ Paths below are relative to the repository root. To keep the tables readable:
 unless marked as a pattern. The node:test harness drives agent-browser CLI role
 locators and freshly observed accessibility-tree refs. Scope repeated names to the named unit `article`,
 week `group`, form or dialog. Chrome AX exposes the headings `Products` /
-`Project activities` and week prefixes `PREVIOUSLY PLANNED`, `CURRENT WEEK` and
+`Activities` and week prefixes `PREVIOUSLY PLANNED`, `CURRENT WEEK` and
 `NEXT WEEK`; week groups include the date/period because ColumnHeading labels
 both lines. Scope by those observed prefixes, not exact bare or title-case week
 names. Forms/radios retain their actual title-case accessible labels. Report
@@ -60,7 +60,7 @@ and reload persistence remain independent evidence of actual writes.
 Completion actions are located by the single Header completion group
 and its persistent `Submit` button (which advances to Step 3 on Steps 1–2 and opens
 `Confirm submission` on Step 3 alongside `Confirm and submit`), not by a Save button.
-Editable drafts with prior open work open on Step 1 (`Carry from last week`); tests
+Editable drafts with prior open work open on Step 1 (`Review last week`); tests
 that edit the form call `continueToWriteStep` explicitly after opening or reloading
 to click `Continue to Step 2: Write & plan` and wait for `Status overview`.
 Fill confirmation scrolls `lead-completion-scrollport` to

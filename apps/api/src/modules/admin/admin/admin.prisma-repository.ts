@@ -1,14 +1,16 @@
 import { Inject, Injectable } from "@nestjs/common";
 import type {
   AdminProject,
+  AdminProjectSaveInput,
   AdminSnapshot,
-  AdminUser,
+  AdminUserInput,
   AppSettings,
   GroupProduct,
   GroupProductEdgeInput,
   PeriodState,
   ReminderPolicy,
   ReportingGroup,
+  ReportingGroupSaveInput,
   StageAssignment,
   UserSession,
 } from "@weeklyreport/shared";
@@ -69,12 +71,12 @@ export class AdminPrismaRepository implements AdminRepository {
 
   // ---- ReportingGroup + StageAssignment ----
 
-  saveReportingGroup(group: ReportingGroup): Promise<ReportingGroup> {
+  saveReportingGroup(group: ReportingGroupSaveInput): Promise<ReportingGroup> {
     return groupQueries.saveReportingGroup(this.prisma, group);
   }
 
-  archiveReportingGroup(groupId: string): Promise<ReportingGroup> {
-    return groupQueries.archiveReportingGroup(this.prisma, groupId);
+  archiveReportingGroup(groupId: string, expectedUpdatedAt?: Date): Promise<ReportingGroup> {
+    return groupQueries.archiveReportingGroup(this.prisma, groupId, expectedUpdatedAt);
   }
 
   saveStageAssignment(data: {
@@ -124,7 +126,7 @@ export class AdminPrismaRepository implements AdminRepository {
 
   // ---- Targeted single-entity writes ----
 
-  upsertUser(user: AdminUser): Promise<void> {
+  upsertUser(user: AdminUserInput): Promise<void> {
     return entityWriteQueries.upsertUser(this.prisma, user);
   }
 
@@ -132,12 +134,12 @@ export class AdminPrismaRepository implements AdminRepository {
     return entityWriteQueries.removeUser(this.prisma, userId);
   }
 
-  upsertProject(project: AdminProject): Promise<void> {
+  upsertProject(project: AdminProjectSaveInput): Promise<void> {
     return entityWriteQueries.upsertProject(this.prisma, project);
   }
 
-  removeProject(projectId: string): Promise<void> {
-    return entityWriteQueries.removeProject(this.prisma, projectId);
+  removeProject(projectId: string, expectedUpdatedAt?: Date): Promise<void> {
+    return entityWriteQueries.removeProject(this.prisma, projectId, expectedUpdatedAt);
   }
 
   // ---- Periods ----
@@ -229,12 +231,12 @@ export class AdminPrismaRepository implements AdminRepository {
 
   // ---- Deactivate/activate user, stage catalogue ----
 
-  deactivateUser(userId: string): Promise<void> {
-    return entityWriteQueries.deactivateUser(this.prisma, userId);
+  deactivateUser(userId: string, expectedUpdatedAt?: Date): Promise<void> {
+    return entityWriteQueries.deactivateUser(this.prisma, userId, expectedUpdatedAt);
   }
 
-  activateUser(userId: string): Promise<void> {
-    return entityWriteQueries.activateUser(this.prisma, userId);
+  activateUser(userId: string, expectedUpdatedAt?: Date): Promise<void> {
+    return entityWriteQueries.activateUser(this.prisma, userId, expectedUpdatedAt);
   }
 
   listStages(): Promise<StageRow[]> {

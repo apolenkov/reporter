@@ -1,10 +1,13 @@
 "use client";
 
+import { Button } from "@weeklyreport/ui/components/ui/button";
+import { TooltipProvider } from "@weeklyreport/ui/components/ui/sheet/tooltip";
 import type { JSX } from "react";
 
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { createEditableListHandlers } from "../../../../shared/hooks/dialogs/create-editable-list-handlers";
 import { useEditableListDialog } from "../../../../shared/hooks/dialogs/use-editable-list-dialog";
+import { ReasonTooltip } from "../../../../shared/ui/report-shell/reason-tooltip";
 import { buildItemDialogProps } from "../../model/item-dialog-props";
 import { isBoardEmpty, splitItemBoard } from "../../model/lead-submit-readiness/next-week-columns";
 import type { NextWeekSectionProps } from "../../model/next-week/next-week-section.types";
@@ -27,19 +30,20 @@ function AddItemButton({
   const t = useTranslations("leadBoard");
   return (
     <div className="flex justify-end">
-      <button
-        type="button"
-        className="btn-press inline-flex min-h-[var(--touch-target-min)] md:min-h-[40px] min-w-[136px] items-center justify-center gap-2 rounded-[var(--radius-pill)] border border-[var(--color-border-strong)] bg-transparent px-4 py-2 text-sm font-semibold text-[var(--color-foreground)] transition-colors hover:bg-[var(--color-surface-hover)] disabled:cursor-not-allowed disabled:opacity-50"
-        onClick={() => defaultProduct && onAdd({ productId: defaultProduct.id })}
-        disabled={!defaultProduct}
-        title={
-          defaultProduct
-            ? t("board.addItemTo", { name: defaultProduct.name })
-            : t("board.noProducts")
-        }
-      >
-        {t("board.addItem")}
-      </button>
+      <TooltipProvider>
+        <ReasonTooltip reason={defaultProduct ? undefined : t("board.noProducts")}>
+          <Button
+            type="button"
+            variant="outline"
+            size="touch"
+            className="min-w-[136px]"
+            onClick={() => defaultProduct && onAdd({ productId: defaultProduct.id })}
+            aria-disabled={!defaultProduct}
+          >
+            {t("board.addItem")}
+          </Button>
+        </ReasonTooltip>
+      </TooltipProvider>
     </div>
   );
 }

@@ -125,6 +125,7 @@ describe("useLeadFormRevoke", () => {
   );
 
   it("names the action for a bare transport failure instead of showing it raw", async () => {
+    document.cookie = "NEXT_LOCALE=en";
     const pending = deferred<{ readonly success: true }>();
     const revoke = vi.fn<LeadFormWritePort["revoke"]>(() => pending.promise);
     const harness = mountRevoke(revoke);
@@ -136,7 +137,10 @@ describe("useLeadFormRevoke", () => {
     });
 
     expect(harness.onRevoked).not.toHaveBeenCalled();
-    expect(harness.result.current.revokeFailure).toBe("Revoke failed");
+    expect(harness.result.current.revokeFailure).toBe(
+      "Revoke failed. The server is temporarily unavailable. Try again in a minute.",
+    );
+    document.cookie = "NEXT_LOCALE=; max-age=0";
   });
 
   it.each([

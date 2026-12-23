@@ -49,16 +49,21 @@ function renderRow(user: AdminUserView, sessionUserId: string) {
 }
 
 describe("UserRowActions self-protection", () => {
-  it("disables Deactivate on the signed-in admin's own row and explains why", () => {
+  it("disables Deactivate on the signed-in admin's own row and explains why", async () => {
     renderRow(ADMIN, "admin-1");
-    const button = screen.getByRole("button", { name: /^Deactivate Petrov/ });
-    expect(button).toBeDisabled();
-    expect(button).toHaveAccessibleName(/own account/);
+    await userEvent.click(screen.getByRole("button", { name: /^More actions for Petrov/ }));
+    const item = screen.getByRole("menuitem", { name: /^Deactivate Petrov/ });
+    expect(item).toHaveAttribute("aria-disabled", "true");
+    expect(item).toHaveAccessibleName(/own account/);
   });
 
-  it("keeps Deactivate enabled for another user's row", () => {
+  it("keeps Deactivate enabled for another user's row", async () => {
     renderRow(ADMIN, "someone-else");
-    expect(screen.getByRole("button", { name: "Deactivate Petrov Admin" })).toBeEnabled();
+    await userEvent.click(screen.getByRole("button", { name: /^More actions for Petrov/ }));
+    expect(screen.getByRole("menuitem", { name: "Deactivate Petrov Admin" })).not.toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
   });
 
   it("disables Delete user in the overflow menu on the own row", async () => {

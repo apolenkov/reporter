@@ -2,7 +2,8 @@
 
 import { useMutation } from "@tanstack/react-query";
 import type { ReminderDispatchResult } from "@weeklyreport/shared";
-import { Bell, BellRing, Check } from "lucide-react";
+import { Button } from "@weeklyreport/ui/components/ui/button";
+import { Bell, Check } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
@@ -168,21 +169,11 @@ function useRemindLead({
   };
 }
 
-function ConfirmIcon({
-  confirm,
-  busy,
-}: {
-  readonly confirm: ConfirmState;
-  readonly busy: boolean;
-}): React.JSX.Element {
+function ConfirmIcon({ confirm }: { readonly confirm: ConfirmState }): React.JSX.Element {
   if (CHECKED_CONFIRM_STATES.has(confirm)) {
     return <Check size={12} strokeWidth={2.5} aria-hidden="true" />;
   }
-  return busy ? (
-    <BellRing size={12} strokeWidth={2} aria-hidden="true" />
-  ) : (
-    <Bell size={12} strokeWidth={2} aria-hidden="true" />
-  );
+  return <Bell size={12} strokeWidth={2} aria-hidden="true" />;
 }
 
 export function RemindLeadButton({
@@ -207,20 +198,20 @@ export function RemindLeadButton({
 
   return (
     <>
-      <button
+      <Button
         type="button"
+        variant="outline"
+        size="xs"
         onClick={send}
-        disabled={busy || SETTLED_CONFIRM_STATES.has(confirm)}
-        aria-busy={busy}
+        busy={busy}
+        disabled={SETTLED_CONFIRM_STATES.has(confirm)}
         // WCAG 2.5.3: the accessible name must start with the visible label.
         aria-label={fullLabel}
-        title={fullLabel}
         data-testid="remind-lead-button"
-        className="inline-flex items-center gap-1 rounded-[var(--radius-pill)] border border-[var(--color-border)] bg-[var(--color-card)] px-2 py-1 text-compact font-semibold text-[var(--color-foreground)] transition-colors hover:border-[var(--color-brand-accent)] hover:text-[var(--color-brand-accent)] disabled:cursor-default disabled:opacity-60 max-md:min-h-[var(--touch-target-min)]"
       >
-        <ConfirmIcon confirm={confirm} busy={busy} />
+        {!busy && <ConfirmIcon confirm={confirm} />}
         <span>{label}</span>
-      </button>
+      </Button>
       <span aria-live="polite" className="sr-only">
         {liveMessage}
       </span>

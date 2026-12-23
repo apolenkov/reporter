@@ -1,6 +1,7 @@
 "use client";
 
 import { SAFE_TEXT_MAX_LENGTH } from "@weeklyreport/shared";
+import { Button } from "@weeklyreport/ui/components/ui/button";
 import { type JSX, useRef, useState } from "react";
 
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
@@ -62,7 +63,7 @@ function PauseReasonDialogContent({
       <DialogSurface
         surfaceRef={surfaceRef}
         onDismiss={onCancel}
-        surfaceClassName="animate-scale-in mx-4 w-full max-w-md rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-popover)] p-6 shadow-xl"
+        surfaceClassName="animate-scale-in mx-4 flex max-h-[calc(100dvh-2rem)] w-full max-w-md flex-col overflow-y-auto rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-popover)] p-6 shadow-xl"
         ariaLabelledBy="pause-reason-title"
       >
         <PauseReasonPreview preview={preview} />
@@ -90,10 +91,7 @@ function PauseReasonPreview({ preview }: { readonly preview: string }) {
         {t("pause.title")}
       </h3>
 
-      <p
-        className="mt-3 line-clamp-2 break-words rounded-md border border-[var(--color-muted)] bg-[var(--color-surface-hover)] px-3 py-2 text-sm font-medium text-[var(--color-foreground)]"
-        title={preview}
-      >
+      <p className="mt-3 break-words rounded-md border border-[var(--color-muted)] bg-[var(--color-surface-hover)] px-3 py-2 text-sm font-medium text-[var(--color-foreground)]">
         {preview}
       </p>
     </>
@@ -143,22 +141,13 @@ function PauseReasonActions({
   const common = useTranslations("common");
   const t = useTranslations("leadPeriod");
   return (
-    <div className="mt-5 flex justify-end gap-2">
-      <button
-        type="button"
-        className="btn-press inline-flex min-h-[var(--touch-target-min)] md:min-h-[36px] items-center justify-center rounded-[var(--radius-pill)] border border-[var(--color-muted)] bg-transparent px-4 text-sm font-semibold text-[var(--color-foreground)] transition-colors hover:bg-[var(--color-surface-hover)]"
-        onClick={onCancel}
-      >
+    <div className="sticky -bottom-6 -mx-6 -mb-6 mt-5 flex flex-wrap justify-end gap-2 border-t border-[var(--color-border)] bg-[var(--color-popover)] px-6 pt-3 pb-6">
+      <Button type="button" variant="outline" onClick={onCancel}>
         {common("actions.cancel")}
-      </button>
-      <button
-        type="button"
-        disabled={!canConfirm}
-        className="btn-press inline-flex min-h-[var(--touch-target-min)] md:min-h-[36px] items-center justify-center rounded-[var(--radius-pill)] bg-[var(--color-primary)] px-4 text-sm font-semibold text-[var(--color-primary-foreground)] transition-colors hover:bg-[var(--color-brand-accent)] disabled:cursor-not-allowed disabled:opacity-50"
-        onClick={onConfirm}
-      >
+      </Button>
+      <Button type="button" disabled={!canConfirm} onClick={onConfirm}>
         {t("pause.confirm")}
-      </button>
+      </Button>
     </div>
   );
 }

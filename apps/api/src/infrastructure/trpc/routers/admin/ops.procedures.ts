@@ -1,8 +1,8 @@
 import { TRPCError } from "@trpc/server";
 import {
+  adminActionLogListInputSchema,
   adminActionLogPageSchema,
   omitUndefinedProperties,
-  paginationInputSchema,
   pdfRecoveryCursorSchema,
   pdfRecoveryJobListSchema,
   pdfRecoveryRetryInputSchema,
@@ -58,7 +58,7 @@ function requireJobsService(service: JobsService | undefined): JobsService {
 function createActionLogRouter(deps: AdminOpsDeps) {
   return router({
     list: adminProcedure
-      .input(paginationInputSchema.optional())
+      .input(adminActionLogListInputSchema.optional())
       .output(adminActionLogPageSchema)
       .query(({ input }) =>
         withDomainErrorMapping(() => requireActionLogService(deps.actionLogService).list(input)),
@@ -87,7 +87,7 @@ const removeFailedInputSchema = retryFailedInputSchema;
 
 interface ActionLogRouterRecordFields {
   list: TrpcQueryProcedure<
-    z.input<typeof paginationInputSchema> | undefined,
+    z.input<typeof adminActionLogListInputSchema> | undefined,
     z.output<typeof adminActionLogPageSchema>
   >;
 }

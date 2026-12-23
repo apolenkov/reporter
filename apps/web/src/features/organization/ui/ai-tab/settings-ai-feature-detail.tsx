@@ -1,10 +1,11 @@
 "use client";
 
-import type {
-  AiPromptBundleRead,
-  AiPromptContents,
-  AiPromptFeatureRead,
+import {
+  type AiPromptBundleRead,
+  type AiPromptContents,
+  type AiPromptFeatureRead,
 } from "@weeklyreport/shared";
+import { Badge } from "@weeklyreport/ui/components/ui/badge";
 import { type JSX, useEffect, useRef, useState } from "react";
 
 import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
@@ -124,12 +125,12 @@ function FeatureDetailHeader({
         </p>
       </div>
       <div className="flex flex-col items-end gap-1">
-        <span className="rounded-[var(--radius-pill)] border border-[var(--color-border)] px-3 py-1 text-xs font-semibold text-[var(--color-muted-foreground)]">
+        <Badge tone="plain" className="border border-[var(--color-border)] px-3 py-1">
           {t("prompts.revisionBadge", {
             lifecycle: lifecycleLabel(selected.lifecycle, t),
             revision: selected.revision,
           })}
-        </span>
+        </Badge>
         <span
           className="text-xs font-semibold text-[var(--color-muted-foreground)]"
           data-testid="ai-prompt-serving-status"

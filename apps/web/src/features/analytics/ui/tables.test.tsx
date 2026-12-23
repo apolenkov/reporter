@@ -10,22 +10,34 @@ import { PeriodComparisonTable } from "./period-comparison.table";
 import { TrafficLightHistoryTable } from "./traffic-light-history.table";
 
 const OMISSIONS = { risks: 0, decisions: 0, unknown: false };
+const REPORT_A = "10000000-0000-4000-8000-000000000001";
+const REPORT_B = "10000000-0000-4000-8000-000000000002";
+const REPORT_C = "10000000-0000-4000-8000-000000000003";
 
 const periods = [
-  { periodStart: "2026-08-17", periodEnd: "2026-08-23", omissions: OMISSIONS },
-  { periodStart: "2026-08-24", periodEnd: "2026-08-30", omissions: OMISSIONS },
+  { periodStart: "2026-08-17", periodEnd: "2026-08-23", reportId: REPORT_A, omissions: OMISSIONS },
+  { periodStart: "2026-08-24", periodEnd: "2026-08-30", reportId: REPORT_B, omissions: OMISSIONS },
 ] as const;
+
+const noRisks = [0, 0] as const;
 
 describe("TrafficLightHistoryTable", () => {
   it("renders the empty-state message when no periods", () => {
-    render(<TrafficLightHistoryTable headingId="history-heading" periods={[]} rows={[]} />);
+    render(
+      <TrafficLightHistoryTable
+        headingId="history-heading"
+        periods={[]}
+        rows={[]}
+        openRisks={[]}
+      />,
+    );
     expect(screen.getByText(/no published periods/i)).toBeInTheDocument();
   });
 
   it("shows project rows with full dates, product status labels and a named keyboard region", async () => {
     render(
       <>
-        <h2 id="history-heading">Traffic-light history</h2>
+        <h2 id="history-heading">Status history</h2>
         <TrafficLightHistoryTable
           headingId="history-heading"
           periods={periods}
@@ -34,19 +46,22 @@ describe("TrafficLightHistoryTable", () => {
               projectId: "alpha",
               projectName: "Alpha",
               statuses: ["green", null],
+              riskCounts: noRisks,
             },
             {
               projectId: "beta",
               projectName: "Beta",
               statuses: ["yellow", "red"],
+              riskCounts: noRisks,
             },
-            { projectId: "gamma", projectName: "Gamma", statuses: ["green"] },
+            { projectId: "gamma", projectName: "Gamma", statuses: ["green"], riskCounts: noRisks },
           ]}
+          openRisks={noRisks}
         />
       </>,
     );
     const table = screen.getByRole("table", {
-      name: "Traffic-light history data",
+      name: "Status history data",
     });
     expect(table).toBeVisible();
     expect(table.closest(".sr-only")).toBeNull();
@@ -57,13 +72,24 @@ describe("TrafficLightHistoryTable", () => {
       );
     expect(within(table).getByRole("rowheader", { name: "Alpha" })).toHaveAttribute("scope", "row");
     const alpha = within(table).getByRole("rowheader", { name: "Alpha" }).closest("tr");
-    expect(within(expectDefined(alpha)).getByRole("cell", { name: "On track" })).toBeVisible();
-    expect(within(expectDefined(alpha)).getByRole("cell", { name: "No status" })).toBeVisible();
-    expect(within(table).getAllByRole("cell", { name: "No status" })).toHaveLength(2);
-    expect(within(table).getByRole("cell", { name: "At risk" })).toBeVisible();
-    expect(within(table).getByRole("cell", { name: "Blocked Slipped" })).toBeVisible();
+    expect(
+      within(expectDefined(alpha)).getByRole("cell", {
+        name: "On track: Alpha, Aug 17\u201323, 2026, Open",
+      }),
+    ).toBeVisible();
+    expect(
+      within(expectDefined(alpha)).getByRole("cell", {
+        name: "No status: Alpha, Aug 24\u201330, 2026, Open",
+      }),
+    ).toBeVisible();
+    expect(within(table).getAllByRole("cell", { name: /No status/ })).toHaveLength(2);
+    expect(
+      within(table).getByRole("link", { name: "Blocked: Beta, Aug 24\u201330, 2026, Open" }),
+    ).toHaveAttribute("href", `/reports/${REPORT_B}`);
+    expect(within(table).getByText("Slipped")).toBeVisible();
+    expect(within(table).getByRole("rowheader", { name: "Open risks" })).toBeVisible();
     const region = screen.getByRole("region", {
-      name: "Traffic-light history",
+      name: "Status history",
     });
     expect(region).toHaveAttribute("aria-labelledby", "history-heading");
     await userEvent.tab();
@@ -76,42 +102,53 @@ describe("TrafficLightHistoryTable", () => {
         projectId: "green-a",
         projectName: "Green A",
         statuses: ["green", "green"],
+        riskCounts: noRisks,
       },
       {
         projectId: "yellow-a",
         projectName: "Yellow A",
         statuses: ["green", "yellow"],
+        riskCounts: noRisks,
       },
-      { projectId: "empty", projectName: "Empty", statuses: [null, null] },
-      { projectId: "red-a", projectName: "Red A", statuses: ["yellow", "red"] },
+      { projectId: "empty", projectName: "Empty", statuses: [null, null], riskCounts: noRisks },
+      {
+        projectId: "red-a",
+        projectName: "Red A",
+        statuses: ["yellow", "red"],
+        riskCounts: noRisks,
+      },
       {
         projectId: "yellow-b",
         projectName: "Yellow B",
         statuses: ["yellow", "green"],
+        riskCounts: noRisks,
       },
-      { projectId: "red-b", projectName: "Red B", statuses: ["red", null] },
+      { projectId: "red-b", projectName: "Red B", statuses: ["red", null], riskCounts: noRisks },
       {
         projectId: "green-b",
         projectName: "Green B",
         statuses: ["green", "green"],
+        riskCounts: noRisks,
       },
     ];
     const original = structuredClone(rows);
     render(
       <>
-        <h2 id="history-heading">Traffic-light history</h2>
-        <TrafficLightHistoryTable headingId="history-heading" periods={periods} rows={rows} />
+        <h2 id="history-heading">Status history</h2>
+        <TrafficLightHistoryTable
+          headingId="history-heading"
+          periods={periods}
+          rows={rows}
+          openRisks={noRisks}
+        />
       </>,
     );
-    expect(screen.getAllByRole("rowheader").map((header) => header.textContent)).toEqual([
-      "Red A",
-      "Yellow A",
-      "Green A",
-      "Green B",
-      "Yellow B",
-      "Empty",
-      "Red B",
-    ]);
+    expect(
+      screen
+        .getAllByRole("rowheader")
+        .map((header) => header.textContent)
+        .filter((name) => name !== "Open risks"),
+    ).toEqual(["Red A", "Yellow A", "Green A", "Green B", "Yellow B", "Empty", "Red B"]);
     expect(rows).toEqual(original);
   });
 
@@ -121,16 +158,19 @@ describe("TrafficLightHistoryTable", () => {
         {
           periodStart: "2026-08-17",
           periodEnd: "2026-08-23",
+          reportId: REPORT_A,
           omissions: OMISSIONS,
         },
         {
           periodStart: "2026-08-24",
           periodEnd: "2026-08-30",
+          reportId: REPORT_B,
           omissions: OMISSIONS,
         },
         {
           periodStart: "2026-08-31",
           periodEnd: "2026-09-06",
+          reportId: REPORT_C,
           omissions: OMISSIONS,
         },
       ],
@@ -139,25 +179,30 @@ describe("TrafficLightHistoryTable", () => {
           projectId: "alpha",
           projectName: "Alpha",
           statuses: ["yellow", "red", "green"],
+          riskCounts: [0, 0, 0],
         },
       ],
+      openRisks: [0, 0, 0],
     };
     const original = structuredClone(history);
     render(<TrafficLightHistoryTable {...history} headingId="history-heading" />);
 
     expect(screen.getAllByRole("columnheader").map((header) => header.textContent)).toEqual([
-      "Project",
+      "Product",
       "Aug 31\u2013Sep 6, 2026",
       "Aug 24\u201330, 2026",
       "Aug 17\u201323, 2026",
     ]);
-    expect(screen.getAllByRole("cell").map((cell) => cell.textContent.trim())).toEqual([
-      "On track ↑ Recovered",
-      "Blocked",
-      "At risk",
-    ]);
+    const projectRow = expectDefined(
+      screen.getByRole("rowheader", { name: "Alpha" }).closest("tr"),
+    );
+    expect(
+      within(projectRow)
+        .getAllByRole("cell")
+        .map((cell) => cell.textContent.trim()),
+    ).toEqual(["On track ↑ Recovered", "Blocked", "At risk"]);
     expect(screen.getByText(/Period/)).toHaveTextContent(
-      "Period Aug 31\u2013Sep 6, 2026: 1 project on track",
+      "Period Aug 31\u2013Sep 6, 2026: 1 product on track",
     );
     expect(history).toEqual(original);
   });
@@ -179,12 +224,14 @@ describe("LeadSubmissionsTable", () => {
             {
               periodStart: "2026-08-17",
               periodEnd: "2026-08-23",
+              reportId: REPORT_A,
               omissions: OMISSIONS,
               leads: [{ leadId: "lead-a", leadName: "Alex", submittedSections: 3 }],
             },
             {
               periodStart: "2026-08-24",
               periodEnd: "2026-08-30",
+              reportId: REPORT_B,
               omissions: OMISSIONS,
               leads: [{ leadId: "lead-b", leadName: "Alex", submittedSections: 5 }],
             },
@@ -204,9 +251,12 @@ describe("LeadSubmissionsTable", () => {
       );
     expect(within(table).getAllByRole("rowheader", { name: "Alex" })).toHaveLength(2);
     expect(within(table).getAllByRole("cell", { name: "Submitted" })).toHaveLength(2);
-    expect(within(table).getAllByRole("cell", { name: "Missing" })).toHaveLength(2);
-    for (const cell of within(table).getAllByRole("cell", { name: "Missing" }))
-      expect(cell).toHaveClass("text-muted-foreground");
+    const notSubmitted = within(table).getAllByRole("cell", { name: "Not submitted" });
+    expect(notSubmitted).toHaveLength(2);
+    for (const cell of notSubmitted) {
+      expect(cell).not.toHaveClass("text-muted-foreground");
+      expect(cell.querySelector("svg")).not.toBeNull();
+    }
     expect(table.querySelector(".font-mono")).toBeNull();
     const region = screen.getByRole("region", { name: "Reporter submissions" });
     expect(region).toHaveAttribute("aria-labelledby", "velocity-heading");
@@ -219,6 +269,7 @@ describe("LeadSubmissionsTable", () => {
       {
         periodStart: "2026-08-17",
         periodEnd: "2026-08-23",
+        reportId: REPORT_A,
         omissions: OMISSIONS,
         leads: [
           { leadId: "alex", leadName: "Alex", submittedSections: 1 },
@@ -228,12 +279,14 @@ describe("LeadSubmissionsTable", () => {
       {
         periodStart: "2026-08-24",
         periodEnd: "2026-08-30",
+        reportId: REPORT_B,
         omissions: OMISSIONS,
         leads: [{ leadId: "alex", leadName: "Alex", submittedSections: 0 }],
       },
       {
         periodStart: "2026-08-31",
         periodEnd: "2026-09-06",
+        reportId: REPORT_C,
         omissions: OMISSIONS,
         leads: [{ leadId: "blair", leadName: "Blair", submittedSections: 1 }],
       },
@@ -252,12 +305,12 @@ describe("LeadSubmissionsTable", () => {
       within(expectDefined(renderedRows[0]))
         .getAllByRole("cell")
         .map((cell) => cell.textContent.trim()),
-    ).toEqual(["Missing", "Missing", "✓ Submitted"]);
+    ).toEqual(["Not submitted", "Not submitted", "✓ Submitted"]);
     expect(
       within(expectDefined(renderedRows[1]))
         .getAllByRole("cell")
         .map((cell) => cell.textContent.trim()),
-    ).toEqual(["✓ Submitted", "Missing", "Missing"]);
+    ).toEqual(["✓ Submitted", "Not submitted", "Not submitted"]);
     expect(rows).toEqual(original);
   });
 
@@ -269,6 +322,7 @@ describe("LeadSubmissionsTable", () => {
           {
             periodStart: "2026-08-17",
             periodEnd: "2026-08-23",
+            reportId: REPORT_A,
             omissions: OMISSIONS,
             leads: [{ leadId: "alex", leadName: "Alex", submittedSections: 1 }],
           },
@@ -293,6 +347,7 @@ describe("buildLeadSubmissionsTableData", () => {
       {
         periodStart: "2026-04-15",
         periodEnd: "2026-04-21",
+        reportId: REPORT_A,
         omissions: OMISSIONS,
         leads: [
           { leadId: idA, leadName: "Alex", submittedSections: 3 },
@@ -304,6 +359,7 @@ describe("buildLeadSubmissionsTableData", () => {
     expect(data).toHaveLength(1);
     const point = expectDefined(data[0]);
     expect(point.periodEnd).toBe("2026-04-21");
+    expect(point.reportId).toBe(REPORT_A);
     // Keyed by UUID, the colliding name does not overwrite the first value.
     expect(point[idA]).toBe(3);
     expect(point[idB]).toBe(5);
@@ -318,12 +374,14 @@ describe("buildLeadSubmissionsTableData", () => {
       {
         periodStart: "2026-07-14",
         periodEnd: "2026-07-20",
+        reportId: REPORT_A,
         omissions: OMISSIONS,
         leads: [{ leadId: "lead-a", leadName: "Lead A", submittedSections: 2 }],
       },
       {
         periodStart: "2026-07-21",
         periodEnd: "2026-07-27",
+        reportId: REPORT_B,
         omissions: OMISSIONS,
         leads: [{ leadId: "lead-b", leadName: "Lead B", submittedSections: 3 }],
       },
@@ -333,12 +391,14 @@ describe("buildLeadSubmissionsTableData", () => {
       {
         periodStart: "2026-07-14",
         periodEnd: "2026-07-20",
+        reportId: REPORT_A,
         "lead-a": 2,
         "lead-b": 0,
       },
       {
         periodStart: "2026-07-21",
         periodEnd: "2026-07-27",
+        reportId: REPORT_B,
         "lead-a": 0,
         "lead-b": 3,
       },
@@ -355,11 +415,13 @@ describe("PeriodComparisonTable", () => {
         periodA={{
           periodStart: "2026-08-17",
           periodEnd: "2026-08-23",
+          reportId: REPORT_A,
           omissions: OMISSIONS,
         }}
         periodB={{
           periodStart: "2026-08-24",
           periodEnd: "2026-08-30",
+          reportId: REPORT_B,
           omissions: OMISSIONS,
         }}
       />,
@@ -374,11 +436,13 @@ describe("PeriodComparisonTable", () => {
         periodA={{
           periodStart: "2026-08-17",
           periodEnd: "2026-08-23",
+          reportId: REPORT_A,
           omissions: OMISSIONS,
         }}
         periodB={{
           periodStart: "2026-08-24",
           periodEnd: "2026-08-30",
+          reportId: REPORT_B,
           omissions: OMISSIONS,
         }}
         rows={[
@@ -409,11 +473,13 @@ describe("PeriodComparisonTable", () => {
       periodA: {
         periodStart: "2026-08-17",
         periodEnd: "2026-08-23",
+        reportId: REPORT_A,
         omissions: OMISSIONS,
       },
       periodB: {
         periodStart: "2026-08-24",
         periodEnd: "2026-08-30",
+        reportId: REPORT_B,
         omissions: OMISSIONS,
       },
       explanation:
@@ -423,11 +489,13 @@ describe("PeriodComparisonTable", () => {
       periodA: {
         periodStart: "2026-08-24",
         periodEnd: "2026-08-30",
+        reportId: REPORT_B,
         omissions: OMISSIONS,
       },
       periodB: {
         periodStart: "2026-08-31",
         periodEnd: "2026-09-06",
+        reportId: REPORT_C,
         omissions: OMISSIONS,
       },
       explanation:
@@ -468,7 +536,7 @@ describe("PeriodComparisonTable", () => {
       expect(screen.getByRole("columnheader", { name: "Latest status" })).toBeVisible();
       expect(screen.getByRole("columnheader", { name: "Risk change" })).toBeVisible();
       expect(screen.getAllByRole("columnheader").map((header) => header.textContent)).toEqual([
-        "Project",
+        "Product",
         "Latest status",
         "Previous status",
         "Latest risks",

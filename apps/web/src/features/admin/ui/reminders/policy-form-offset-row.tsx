@@ -1,5 +1,6 @@
 "use client";
 
+import { Input, Select } from "@weeklyreport/ui/components/ui/forms/controls";
 import { type JSX, useState } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
@@ -11,7 +12,7 @@ import {
   type OffsetUnit,
   offsetUnitFactor,
 } from "../../model/admin-types/reminders-tab-format";
-import { POLICY_FORM_INPUT_CLASS, POLICY_FORM_LABEL_CLASS } from "./policy-form-styles";
+import { POLICY_FORM_LABEL_CLASS } from "./policy-form-styles";
 
 // Strict parse: blank, negative, or non-numeric text yields null so the caller
 // keeps the raw draft text and surfaces a validation error instead of silently
@@ -76,7 +77,7 @@ function OffsetAmountInput({
 
   return (
     <div>
-      <input
+      <Input
         id="policy-offset-minutes"
         name="reminder-offset-amount"
         type="number"
@@ -87,7 +88,6 @@ function OffsetAmountInput({
         value={raw}
         onChange={(e) => handleChange(e.target.value)}
         aria-label={t("reminders.form.offsetAmountAria")}
-        className={POLICY_FORM_INPUT_CLASS}
       />
       {error !== null && (
         <p
@@ -105,7 +105,7 @@ function OffsetAmountInput({
 function OffsetUnitSelect({ magnitude, unit, beforeDeadline, applyOffset }: OffsetControlProps) {
   const t = useTranslations("adminOps");
   return (
-    <select
+    <Select
       name="reminder-offset-unit"
       autoComplete="off"
       aria-label={t("reminders.form.offsetUnitAria")}
@@ -118,14 +118,13 @@ function OffsetUnitSelect({ magnitude, unit, beforeDeadline, applyOffset }: Offs
           : unit;
         applyOffset(magnitude, nextUnit, beforeDeadline);
       }}
-      className={POLICY_FORM_INPUT_CLASS}
     >
       {OFFSET_UNITS.map((option) => (
         <option key={option} value={option}>
           {t(`reminders.form.units.${option}`)}
         </option>
       ))}
-    </select>
+    </Select>
   );
 }
 
@@ -137,7 +136,7 @@ function OffsetDirectionSelect({
 }: OffsetControlProps) {
   const t = useTranslations("adminOps");
   return (
-    <select
+    <Select
       name="reminder-offset-direction"
       autoComplete="off"
       aria-label={t("reminders.form.offsetDirectionAria")}
@@ -145,11 +144,10 @@ function OffsetDirectionSelect({
       onChange={(e) => {
         applyOffset(magnitude, unit, e.target.value === "before");
       }}
-      className={POLICY_FORM_INPUT_CLASS}
     >
       <option value="before">{t("reminders.form.beforeDeadline")}</option>
       <option value="after">{t("reminders.form.afterDeadline")}</option>
-    </select>
+    </Select>
   );
 }
 

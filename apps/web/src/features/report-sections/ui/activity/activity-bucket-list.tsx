@@ -1,5 +1,6 @@
 "use client";
 
+import { Badge } from "@weeklyreport/ui/components/ui/badge";
 import type { JSX } from "react";
 
 import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
@@ -62,9 +63,9 @@ function BucketHeading({
       >
         {label}
       </span>
-      <span className="inline-flex items-center rounded-[var(--radius-pill)] bg-[var(--color-muted)] px-2 py-0.5 text-xs font-semibold text-[var(--color-muted-foreground)]">
+      <Badge tone="neutral" className="px-2">
         {count}
-      </span>
+      </Badge>
     </div>
   );
 }

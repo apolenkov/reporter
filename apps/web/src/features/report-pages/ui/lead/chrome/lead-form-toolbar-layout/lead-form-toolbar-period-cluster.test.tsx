@@ -39,5 +39,12 @@ describe("ToolbarPeriodCluster", () => {
         }),
       ),
     ).toBe(true);
+    expect(
+      screen.getByRole("group", { name: /Period navigation/ }).contains(
+        screen.getByRole("switch", {
+          name: "Show closed (archived) report periods",
+        }),
+      ),
+    ).toBe(true);
   });
 });

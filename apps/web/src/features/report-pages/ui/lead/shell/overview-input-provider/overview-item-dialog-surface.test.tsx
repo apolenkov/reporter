@@ -64,6 +64,9 @@ describe("Overview item dialog dismissal", () => {
       </OverviewItemDialogSurface>,
     );
     await user.type(screen.getByRole("textbox", { name: /Description/ }), "Retained input");
+    const sheet = screen.getByRole("dialog", { name: "Add item" });
+    expect(sheet).toHaveClass("max-h-[calc(100dvh-2rem)]", "overflow-y-auto");
+    expect(screen.getByRole("button", { name: "Cancel" }).parentElement).toHaveClass("sticky");
     expect(closeRef.current).toEqual(expect.any(Function));
     await user.click(screen.getByRole("button", { name: "Cancel" }));
     expect(onClose).not.toHaveBeenCalled();

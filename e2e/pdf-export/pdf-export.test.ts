@@ -131,8 +131,8 @@ async function exportPublishedReport(
 }
 
 for (const { name, locale, footer } of [
-  { name: "Russian by default", locale: {}, footer: "ID отчёта" },
-  { name: "English on request", locale: { locale: "en" }, footer: "Report ID" },
+  { name: "Russian by default", locale: {}, footer: "Сформировано" },
+  { name: "English on request", locale: { locale: "en" }, footer: "Generated" },
 ]) {
   void test(`the exported PDF contains the published report's own lines: ${name}`, async (context) => {
     const text = await exportPublishedReport(context.signal, locale);
@@ -140,9 +140,11 @@ for (const { name, locale, footer } of [
       text.includes(LEAD_FORM_FIXTURE.previousText),
       `the PDF text must contain "${LEAD_FORM_FIXTURE.previousText}"`,
     );
-    assert.ok(
-      text.includes(`${footer}: ${LEAD_FORM_FIXTURE.previousReportId}`),
-      "the PDF footer must name the exported report in the chosen language",
+    assert.ok(text.includes(footer), "the PDF footer must use the chosen language");
+    assert.equal(
+      text.includes(LEAD_FORM_FIXTURE.previousReportId),
+      false,
+      "the PDF footer must not show the raw report id",
     );
   });
 }

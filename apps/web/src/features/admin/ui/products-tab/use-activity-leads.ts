@@ -5,9 +5,10 @@ import type { ProjectActivity } from "@weeklyreport/shared";
 import { useMemo } from "react";
 import { toast } from "sonner";
 
-import { useTranslations } from "../../../../i18n/provider";
+import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
 import type { AdminUserView } from "../../model/admin-types/admin-types";
+import { formatAdminMutationError } from "../../model/mutation-reasons/admin-mutation-error";
 
 interface ActivityLeadsArgs {
   readonly activity: ProjectActivity;
@@ -15,6 +16,8 @@ interface ActivityLeadsArgs {
 }
 
 function useActivityLeadMutations() {
+  const t = useTranslations("adminCore");
+  const locale = useAppLocale();
   const trpc = useTRPC();
   const qc = useQueryClient();
 
@@ -25,7 +28,7 @@ function useActivityLeadMutations() {
     trpc.projectActivity.attachLead.mutationOptions({
       onSuccess: () => invalidateList(),
       onError: (err) => {
-        toast.error(err.message);
+        toast.error(formatAdminMutationError(t("mutationErrors.attachLead"), err, locale));
       },
     }),
   );
@@ -34,7 +37,7 @@ function useActivityLeadMutations() {
     trpc.projectActivity.detachLead.mutationOptions({
       onSuccess: () => invalidateList(),
       onError: (err) => {
-        toast.error(err.message);
+        toast.error(formatAdminMutationError(t("mutationErrors.detachLead"), err, locale));
       },
     }),
   );

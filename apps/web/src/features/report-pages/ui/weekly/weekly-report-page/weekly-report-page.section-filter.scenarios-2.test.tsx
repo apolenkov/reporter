@@ -50,7 +50,7 @@ import {
 } from "./weekly-report-page.section-filter.test-support";
 const markedHeaders = () =>
   screen
-    .getAllByText("Has a red mark without a blocker")
+    .getAllByText("Blocked status without a blocker")
     .filter((note) => note.closest("[data-product-accordion-toggle]") !== null);
 
 describe("WeeklyReportPage — Submitted/All filter + anti-empty-state (§7) — 1", () => {
@@ -65,7 +65,7 @@ describe("WeeklyReportPage — Submitted/All filter + anti-empty-state (§7) —
   async function waitForReadyPage(): Promise<void> {
     await waitForElementToBeRemoved(() => screen.queryByTestId("weekly-report-skeleton"));
   }
-  it("scopes a submitted Product header while Portfolio keeps draft health and owners", async () => {
+  it("scopes a submitted Product header while Portfolio keeps the full product link", async () => {
     const draft = {
       ...draftSection(),
       projects: [
@@ -103,9 +103,11 @@ describe("WeeklyReportPage — Submitted/All filter + anti-empty-state (§7) —
     expect(submittedHeader).not.toHaveTextContent("Bob");
 
     const fullPortfolio = screen.getByTitle("Open Product Alpha details");
+    expect(fullPortfolio).toHaveTextContent("Product Alpha");
     expect(fullPortfolio).toHaveTextContent("Blocked");
-    expect(fullPortfolio).toHaveTextContent("Alice");
-    expect(fullPortfolio).toHaveTextContent("Bob");
+    expect(fullPortfolio).toHaveTextContent("Submitted sections only: On track");
+    expect(fullPortfolio).not.toHaveTextContent("Alice");
+    expect(fullPortfolio).not.toHaveTextContent("Bob");
   });
 });
 describe("WeeklyReportPage — Submitted/All filter + anti-empty-state (§7) — 2", () => {
@@ -200,7 +202,7 @@ describe("WeeklyReportPage — Submitted/All filter + anti-empty-state (§7) —
         }),
       );
 
-      expect(screen.getByText("Draft co-owner work")).toBeInTheDocument();
+      expect(screen.getAllByText("Draft co-owner work").length).toBeGreaterThan(0);
       // By lead, each co-owner's own section carries its own mark.
       expect(markedHeaders()).toHaveLength(scope === "lead" ? 2 : 1);
     },

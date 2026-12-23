@@ -93,7 +93,7 @@ describe("OpenWorkRegister collapse", () => {
 });
 
 describe("OpenWorkRegister disabled actions (R64)", () => {
-  it("keeps a disabled action readable instead of fading it with opacity", () => {
+  it("keeps a disabled action labelled with the muted text token", () => {
     render(
       <OpenWorkRegister
         query={{
@@ -111,7 +111,7 @@ describe("OpenWorkRegister disabled actions (R64)", () => {
     expandRegister(1);
     const button = screen.getByRole("button", { name: /Replan deferred work/ });
     expect(button).toBeDisabled();
-    expect(button.className).not.toContain("disabled:opacity");
+    expect(button).toHaveAttribute("data-variant", "bare");
     expect(button.className).toContain("disabled:text-[var(--color-muted-foreground)]");
   });
 });

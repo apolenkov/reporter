@@ -46,13 +46,23 @@ The head dashboard MUST render its page shell immediately and MUST let each pane
 
 ### Requirement: Application fonts are self-hosted through next font
 
-The root layout MUST load Fraunces and Onest through `next/font`, Onest with both its cyrillic and latin subsets so Russian and English interface text render in one typeface with working tabular figures. It MUST preserve the existing CSS font-token consumers and MUST NOT render a blocking `fonts.googleapis.com` stylesheet or preconnect tags.
+The root layout MUST load Onest through `next/font` with both its cyrillic and latin subsets so Russian and English interface text render in one typeface with working tabular figures. The sign-in page MUST load the display font Literata through `next/font` with the same subsets, and other routes MUST NOT load it. The application MUST NOT render a blocking `fonts.googleapis.com` stylesheet or preconnect tags.
 
 #### Scenario: The root document renders
 
 - **WHEN** any application route is loaded
-- **THEN** the two font variables are applied through Next-generated font assets
+- **THEN** the interface font variable is applied through Next-generated font assets
 - **AND** no Google Fonts network stylesheet is required for first render
+
+#### Scenario: The sign-in page renders
+
+- **WHEN** a visitor opens the sign-in page
+- **THEN** its wordmark and headings use Literata
+
+#### Scenario: A signed-in route renders
+
+- **WHEN** a user opens a report, dashboard or admin route
+- **THEN** the route does not request the display font
 
 #### Scenario: A screen mixes Russian and English text
 
@@ -108,3 +118,29 @@ The Next.js web build MUST optimize imports for `lucide-react`. Trends MUST impo
 - **WHEN** one Trends query is ready while another remains pending
 - **THEN** the ready section renders its directly imported table
 - **AND** only the pending section shows its local query-loading skeleton
+
+### Requirement: The browser loads one interface language
+
+The web app SHALL send a reader only the dictionary of the language in use, apart from the first-load JavaScript.
+
+#### Scenario: A Russian reader opens a page
+
+- **WHEN** the page loads with the Russian locale
+- **THEN** the Russian dictionary is fetched and the English one is not
+
+#### Scenario: The reader switches the language
+
+- **WHEN** the reader chooses the other language
+- **THEN** its dictionary is fetched and the page keeps what was typed
+- **AND** the page, its messages and the title of the browser tab are in that language without a reload
+
+### Requirement: The production build enforces a page weight budget
+
+The web build SHALL fail when a route's client JavaScript or a dictionary exceeds its budget, or when a
+dictionary, or any single text of two or more words from it, ships with a page or shares a chunk with the
+other one. A one-word text MAY stay undetected, because code legitimately contains such words.
+
+#### Scenario: A route outgrows the budget
+
+- **WHEN** `next build` produces a route over the budget
+- **THEN** the build fails and names the route and its size

@@ -1,4 +1,5 @@
 import { Button } from "@weeklyreport/ui/components/ui/button";
+import { Textarea } from "@weeklyreport/ui/components/ui/forms/controls";
 import { Sheet, SheetContent, SheetTitle } from "@weeklyreport/ui/components/ui/sheet/sheet";
 import { type JSX, useSyncExternalStore } from "react";
 
@@ -38,7 +39,7 @@ export function OverviewStepDetails({
         }}
       >
         <SheetTitle>{t("rec.nd")}</SheetTitle>
-        <textarea
+        <Textarea
           aria-label={t("rec.st")}
           value={fields.nextStepText}
           disabled={editor.pending}

@@ -114,7 +114,7 @@ export function registerDialogValidationCases(): void {
     assert.equal(await getAttr(await ref("textbox", "Description *"), "aria-invalid"), "true");
     assert.equal(await firstInvalidLabel(), "Description *");
     await discardDirtyDialog("Description *", "E2E unsaved item", `Edit item — ${ACTIVITY.name}`);
-    await assertFocused(`Edit Completed: ${record.text}`);
+    await assertFocused(`Edit Done: ${record.text}`);
     await openSlideRecord(record);
     assert.equal(await value("textbox", "Description *"), record.text);
     await click("Cancel");

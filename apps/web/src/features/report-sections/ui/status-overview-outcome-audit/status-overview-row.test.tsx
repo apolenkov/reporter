@@ -71,6 +71,26 @@ it("starts an entry in the selected Product and week", async () => {
   ]);
 });
 
+it("uses h3 for the unit group, h4 for the unit name and collapse after it in DOM order", () => {
+  render(
+    <StatusOverviewUnitRow
+      unit={{ ...unit, kind: "product", key: "product:p1", id: "p1" }}
+      rows={[]}
+      panelId="panel"
+      healthPanelId="health"
+      healthExpanded={false}
+      onInspect={vi.fn()}
+      onCloseHealth={vi.fn()}
+      onAddItem={vi.fn()}
+      ownedStageStarts={["Development", "Testing"]}
+    />,
+  );
+  const heading = screen.getByRole("heading", { level: 4, name: "Duty" });
+  const collapse = screen.getByRole("button", { name: "Collapse Duty" });
+  expect(collapse.className).not.toContain("order-last");
+  expect(heading.compareDocumentPosition(collapse) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+});
+
 it("does not show stage starts for activities, historical products, or absent ownership", () => {
   const props = {
     rows: [],

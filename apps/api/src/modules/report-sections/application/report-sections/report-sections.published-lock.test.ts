@@ -95,7 +95,7 @@ function createRepository(publishedItemLineage: readonly string[]): ReportSectio
       return Promise.resolve(structuredClone(nextSection));
     },
     getMyHistoryPage() {
-      return Promise.resolve({ items: [], nextCursor: null });
+      return Promise.resolve({ items: [], nextCursor: null, organizationTimeZone: "UTC" });
     },
   };
 }

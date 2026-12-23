@@ -58,7 +58,9 @@ const folderTree: FolderTree = {
           activity: {},
           admin: {
             admin: {},
-            "admin-2": {},
+            "admin-2": {
+              "stale-edits": {},
+            },
             "admin-jobs": {},
             "admin-reopen-request-lifecycle": {},
             "admin-snapshot": {},
@@ -101,6 +103,7 @@ const folderTree: FolderTree = {
           observability: {},
           organization: {},
           "pdf-export": {
+            document: {},
             "pdf-export": {},
             "pdf-export-2": {},
           },
@@ -248,6 +251,7 @@ const folderTree: FolderTree = {
           admin: {
             model: {
               "admin-types": {},
+              "mutation-reasons": {},
               "timezone-options": {},
             },
             ui: {
@@ -255,6 +259,7 @@ const folderTree: FolderTree = {
               "admin-tabs-mobile-select": {
                 "page-chrome": {},
               },
+              "entity-dialog": {},
               groups: {},
               jobs: {},
               "jobs-tab": {},
@@ -262,6 +267,7 @@ const folderTree: FolderTree = {
               reminders: {
                 "reminders-tab": {},
               },
+              setup: {},
               "stage-assignments": {},
               tests: {},
               "use-products-tab-state": {
@@ -274,15 +280,22 @@ const folderTree: FolderTree = {
             model: {
               periods: {},
             },
-            ui: {},
+            ui: {
+              trends: {},
+            },
           },
           dashboard: {
             model: {},
             ui: {
+              "dashboard-parts": {},
               "dashboard-source-slot": {},
               "reopen-requests-card": {},
               tests: {},
             },
+          },
+          "keyboard-commands": {
+            model: {},
+            ui: {},
           },
           landing: {
             ui: {},
@@ -336,11 +349,13 @@ const folderTree: FolderTree = {
                 chrome: {
                   "lead-form-dialogs": {},
                   "lead-form-toolbar-layout": {},
+                  "lead-report-header": {},
                   "overview-completion-focus": {},
                   visibility: {},
                 },
                 shell: {
                   "guided-weekly-flow": {},
+                  "guided-weekly-state": {},
                   "lead-form-loaded-inputs": {},
                   "lead-form-unfinished-save": {},
                   "lead-section-preview-auth": {},
@@ -362,9 +377,11 @@ const folderTree: FolderTree = {
               product: {
                 "product-accordion": {},
               },
+              "report-summary": {},
               "use-lead-report-assistant-controller": {},
               weekly: {
                 tests: {},
+                "weekly-report-actions": {},
                 "weekly-report-content": {},
                 "weekly-report-page": {},
                 "weekly-report-page-view": {},
@@ -378,6 +395,7 @@ const folderTree: FolderTree = {
               alarms: {},
               autosave: {
                 "conflict-retained-edits": {},
+                "unsaved-edits": {},
                 "use-lead-form-autosave": {},
               },
               "cross-author": {},
@@ -397,11 +415,12 @@ const folderTree: FolderTree = {
               "status-overview-next-step": {},
               "status-risk": {},
               visibility: {},
+              "week-changes": {},
               "weekly-report-groupers": {},
             },
             ui: {
               activity: {},
-              "item-card-status-icons": {},
+              "item-card-status-icons": { tests: {} },
               "item-edit-dialog": {},
               "item-inline-editor": {},
               "next-week": {},
@@ -416,6 +435,8 @@ const folderTree: FolderTree = {
               "status-overview-item-metadata": {},
               "status-overview-outcome-audit": {},
               "status-overview-status-input": {},
+              "unsaved-edits": {},
+              "week-changes": {},
               "use-item-reply-composer": {},
             },
           },
@@ -471,6 +492,7 @@ const folderTree: FolderTree = {
             auth: {},
             errors: {},
             format: {},
+            keyboard: {},
             navigation: {},
             query: {},
             runtime: {},
@@ -489,17 +511,22 @@ const folderTree: FolderTree = {
             dialogs: {
               "use-pending-focus-park": {},
             },
-            feedback: {},
-            forms: {},
+            feedback: { "page-state": {}, "stale-data": {} },
+            forms: {
+              form: {},
+            },
             icons: {},
             layout: {},
             navigation: {
               "nav-links": {},
+              tests: {},
             },
             "report-shell": {
               "report-breadcrumb": {},
               "segmented-toggle": {},
+              tests: {},
             },
+            "row-actions": {},
             search: {},
             settings: {},
             style: {},
@@ -507,6 +534,7 @@ const folderTree: FolderTree = {
           },
         },
         styles: {},
+        theme: {},
         "test-utils": {},
       },
     },
@@ -591,6 +619,8 @@ const folderTree: FolderTree = {
       src: {
         components: {
           ui: {
+            data: {},
+            forms: {},
             sheet: {},
           },
         },
@@ -630,6 +660,7 @@ const folderTree: FolderTree = {
     gates: {
       environment: {},
       "push-checks": {},
+      "test-run": {},
       operations: {
         "helm-chart": {},
         "tester-kit-dogfood": {},

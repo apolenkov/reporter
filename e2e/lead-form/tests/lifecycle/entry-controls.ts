@@ -130,15 +130,15 @@ export async function openItemEditor(
   session?: string,
   week: "This week" | "Next week" = "This week",
 ): Promise<void> {
-  const titleName = `Edit text: ${text}, ${week}`;
+  const titleName = `${text}: Edit text, ${week}`;
   const context = await command(
     [
       "eval",
-      `(() => {
+      String.raw`(() => {
       const titles = [...document.querySelectorAll('.overview-record-trigger')]
         .filter(
           (element) =>
-            element.getAttribute('aria-label') === ${JSON.stringify(titleName)},
+            element.getAttribute('aria-label')?.replace(/, Priority \d+(?=: Edit text, )/u, '') === ${JSON.stringify(titleName)},
         );
       const title = titles[0];
       const preview = title?.closest('[data-overview-item-preview]');
@@ -175,7 +175,7 @@ export async function openItemEditor(
   assert.equal(keyCount.result, 1, `Expected one ${selector}`);
   await centerControl(selector, session);
   await command(["click", selector], session);
-  await waitScope({ role: "dialog", name: "Record" }, session);
+  await waitScope({ role: "dialog", name: "Item" }, session);
   await findRole("button", "More details", "click", { session });
   const parent = target.parent.replace(/^(?:Activity|Product) /u, "");
   await waitScope({ role: "form", name: `${week} update for ${parent}` }, session);

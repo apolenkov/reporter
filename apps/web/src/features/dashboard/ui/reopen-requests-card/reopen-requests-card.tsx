@@ -1,11 +1,13 @@
 "use client";
 
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Badge } from "@weeklyreport/ui/components/ui/badge";
 import { type ComponentProps, type JSX, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { useFocusAfterRowRemoved } from "../../../../shared/hooks/browser/use-focus-after-row-removed";
+import { mutationErrorMessage } from "../../../../shared/lib/errors/mutation-error-message";
 import {
   invalidateLeadForm,
   invalidateSubmissionDashboard,
@@ -40,7 +42,7 @@ function useRespondReopenRequest(onResolved: () => void) {
         }
       },
       onError: (err) => {
-        toast.error(t("reopen.processFailed", { message: err.message }));
+        toast.error(mutationErrorMessage(err, t("reopen.processFailed")));
       },
       // Invalidate on settled so stale/race outcomes refresh both the request
       // queue and the report projections that may have changed server-side.
@@ -116,7 +118,7 @@ function ReopenRequestsIssue({
         kind="leads"
         testId="reopen-requests-error"
         title={t("reopen.unavailableTitle")}
-        description={error instanceof Error ? error.message : t("reopen.unavailableFallback")}
+        description={mutationErrorMessage(error, t("reopen.unavailableFallback"))}
         onRetry={onRetry}
       />
     </div>
@@ -126,13 +128,13 @@ function ReopenRequestsIssue({
 function ReopenRequestsHeader({ countLabel }: { readonly countLabel: string }) {
   const t = useTranslations("headDashboard");
   return (
-    <header className="mb-3 flex items-center justify-between">
+    <header className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
       <h2 className="text-base font-semibold text-[var(--color-foreground)]">
         {t("reopen.title")}
       </h2>
-      <span className="rounded-[var(--radius-pill)] bg-[var(--color-status-at-risk-bg)] px-2 py-0.5 text-xs font-bold text-[var(--color-status-at-risk-fg)]">
+      <Badge tone="atRisk" className="px-2 font-bold">
         {countLabel}
-      </span>
+      </Badge>
     </header>
   );
 }

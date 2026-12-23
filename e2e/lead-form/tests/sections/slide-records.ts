@@ -88,8 +88,8 @@ export async function openSlideRecord(record: SlideRecord): Promise<void> {
   const candidates = Object.entries(data.refs).filter(
     ([, entry]) =>
       entry.role === "button" &&
-      /^(Expand|Collapse) full details for /.test(entry.name ?? "") &&
-      entry.name?.endsWith(`: ${record.text}`),
+      (entry.name ?? "").startsWith(`${record.text}: `) &&
+      /: (?:expand|collapse) full details for /.test(entry.name ?? ""),
   );
   assert.equal(candidates.length, 1, `Expected one row for ${record.text}`);
   const candidate = candidates.at(0);
@@ -97,10 +97,8 @@ export async function openSlideRecord(record: SlideRecord): Promise<void> {
   const [id, entry] = candidate;
   const rowName = entry.name;
   assert.ok(rowName);
-  const hoverLabel = rowName
-    .replace(/^(Expand|Collapse) full details for /, "")
-    .slice(0, -`: ${record.text}`.length);
-  if (rowName.startsWith("Expand")) await command(["click", `@${id}`]);
+  const hoverLabel = rowName.replace(/^.*: (?:expand|collapse) full details for /u, "");
+  if (rowName.includes(": expand full details for ")) await command(["click", `@${id}`]);
   const editName = `Edit ${hoverLabel}: ${record.text}`;
   const edit = await ref("button", editName);
   await command(["focus", edit]);

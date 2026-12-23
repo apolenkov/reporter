@@ -1,3 +1,5 @@
+import { Badge } from "@weeklyreport/ui/components/ui/badge";
+import { Button } from "@weeklyreport/ui/components/ui/button";
 import type { JSX } from "react";
 
 import { type AppTranslator, useAppLocale, useTranslations } from "../../../i18n/provider";
@@ -8,6 +10,7 @@ import { reviewRecordAnchor } from "../../../shared/ui/feedback/review-record-fo
 import { DeleteIcon, EditIcon } from "../../../shared/ui/icons/action-icons";
 import { LockBadge } from "../../../shared/ui/report-shell/lock-badge";
 import { MetaRow } from "../../../shared/ui/report-shell/meta-row";
+import { HintTooltip } from "../../../shared/ui/report-shell/reason-tooltip";
 import type { DecisionEntry } from "../../report-sections";
 import { PublishedRecordMarker, unfinishedRecordLabel } from "../../report-sections";
 
@@ -37,16 +40,11 @@ function stagesAriaLabel(
   return activityId != null ? t("decision.stagesActivity") : undefined;
 }
 
-// The amber deadline chip and the icon-button hairline/destructive-hover ramp
-// have no design token yet; naming them keeps the raw values to one site each.
-const DUE_CHIP_CLASS =
-  "inline-flex items-center gap-1 rounded-[var(--radius-pill)] bg-[var(--color-status-at-risk-bg)] px-2.5 py-0.5 text-xs font-semibold text-[var(--color-status-at-risk-fg)]";
+// The amber deadline chip has no design token yet; naming it keeps the raw
+// values to one site.
+const DUE_CHIP_CLASS = "gap-1";
 const INVALID_DUE_CHIP_CLASS =
-  "inline-flex items-center gap-1 rounded-[var(--radius-pill)] bg-[color-mix(in_srgb,var(--color-destructive)_10%,transparent)] px-2.5 py-0.5 text-xs font-semibold text-[var(--color-destructive)]";
-const ICON_BUTTON_CLASS =
-  "flex min-h-[var(--touch-target-min)] min-w-[var(--touch-target-min)] md:min-h-[34px] md:min-w-[34px] items-center justify-center rounded-full border border-[var(--card-surface-border)] bg-[var(--color-card)] p-1.5";
-const EDIT_BUTTON_CLASS = `${ICON_BUTTON_CLASS} text-[var(--color-muted-foreground)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-foreground)]`;
-const DELETE_BUTTON_CLASS = `${ICON_BUTTON_CLASS} text-[var(--color-muted-foreground)] transition-colors hover:border-[color-mix(in_srgb,var(--color-destructive)_20%,transparent)] hover:bg-[color-mix(in_srgb,var(--color-destructive)_10%,transparent)] hover:text-[var(--color-destructive)]`;
+  "gap-1 bg-[color-mix(in_srgb,var(--color-destructive)_10%,transparent)] text-[var(--color-destructive)]";
 
 function DueChip({ deadline }: { readonly deadline: string }) {
   const t = useTranslations("leadPeriod");
@@ -54,12 +52,16 @@ function DueChip({ deadline }: { readonly deadline: string }) {
   const formatted = formatDeadline(deadline, locale);
   if (formatted === null) {
     return (
-      <span className={INVALID_DUE_CHIP_CLASS} role="alert">
+      <Badge tone="plain" className={INVALID_DUE_CHIP_CLASS} role="alert">
         {t("decision.dueUnavailable")}
-      </span>
+      </Badge>
     );
   }
-  return <span className={DUE_CHIP_CLASS}>{t("decision.due", { date: formatted })}</span>;
+  return (
+    <Badge tone="atRisk" className={DUE_CHIP_CLASS}>
+      {t("decision.due", { date: formatted })}
+    </Badge>
+  );
 }
 
 function DecisionCardHeader({
@@ -71,12 +73,11 @@ function DecisionCardHeader({
 }: DecisionCardProps) {
   return (
     <div className="mb-2 flex flex-wrap items-center gap-2">
-      <span
-        className="inline-flex min-w-0 max-w-full items-center gap-1 rounded-[var(--radius-pill)] border border-[var(--color-primary)]/40 px-2.5 py-0.5 text-xs font-semibold text-[var(--color-primary)]"
-        title={decision.productName}
-      >
-        <span className="min-w-0 truncate">{decision.productName}</span>
-      </span>
+      <HintTooltip content={decision.productName}>
+        <Badge tone="primary" className="min-w-0 max-w-full gap-1">
+          <span className="min-w-0 truncate">{decision.productName}</span>
+        </Badge>
+      </HintTooltip>
       {decision.deadline && <DueChip deadline={decision.deadline} />}
       {publishedLocked && <PublishedRecordMarker />}
       <DecisionCardActions
@@ -148,9 +149,10 @@ function DecisionCardActions({
   if (readOnly) return null;
   return (
     <div className="ml-auto flex gap-1">
-      <button
+      <Button
         type="button"
-        className={EDIT_BUTTON_CLASS}
+        variant="outline"
+        size="icon-sm"
         id={
           decision.impact.trim() ? undefined : `finish-decision:${decision.stableId ?? decision.id}`
         }
@@ -160,16 +162,17 @@ function DecisionCardActions({
         data-record-stable-id={decision.stableId}
       >
         <EditIcon />
-      </button>
+      </Button>
       {!publishedLocked && (
-        <button
+        <Button
           type="button"
-          className={DELETE_BUTTON_CLASS}
+          variant="destructive-outline"
+          size="icon-sm"
           onClick={() => onDelete(decision.id)}
           aria-label={t("decision.deleteAria", { name: decision.productName })}
         >
           <DeleteIcon />
-        </button>
+        </Button>
       )}
     </div>
   );

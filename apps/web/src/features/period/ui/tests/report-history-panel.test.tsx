@@ -38,15 +38,13 @@ describe("HistoryPanel desktop empty composition", () => {
     expect(screen.getByTestId("history-panel-list")).toHaveClass("flex", "flex-col");
     const emptyState = screen.getByTestId("history-empty-state");
 
-    expect(emptyState).toHaveClass(
-      "flex-1",
-      "items-center",
-      "justify-center",
-      "bg-[var(--color-surface-empty)]",
-    );
-    expect(emptyState).not.toHaveClass("bg-[var(--color-card)]");
+    expect(emptyState).toHaveAttribute("data-slot", "empty-state");
+    expect(emptyState).toHaveClass("flex-1", "items-center", "justify-center", "bg-surface-empty");
+    expect(emptyState).not.toHaveClass("bg-card");
     expect(screen.getByTestId("history-summary")).toBeInTheDocument();
-    expect(screen.getByText("No current history yet.")).toBeInTheDocument();
+    expect(
+      screen.getByText("No reports yet. Published reports will appear here."),
+    ).toBeInTheDocument();
   });
 });
 

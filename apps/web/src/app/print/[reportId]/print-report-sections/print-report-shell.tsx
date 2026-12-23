@@ -18,7 +18,7 @@ const A4_PAGE_WIDTH = "210mm";
 export const SHELL_STYLE = {
   backgroundColor: "#ffffff",
   color: TEXT_PRIMARY,
-  fontFamily: 'Inter, "Helvetica Neue", Helvetica, Arial, sans-serif',
+  fontFamily: "var(--font-onest), ui-sans-serif, system-ui, sans-serif",
   fontSize: "12px",
   maxWidth: A4_PAGE_WIDTH,
   margin: "0 auto",

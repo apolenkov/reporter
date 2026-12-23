@@ -14,7 +14,14 @@ import {
   deriveProductCards,
   type GridProductCard,
 } from "./slide-grid-products";
-import { type GridAuthor, type SlideTrafficStatus, sortStageNames } from "./slide-grid-rows";
+import {
+  COLUMN_ORDER,
+  type GridAuthor,
+  type GridTone,
+  ROW_TONE_ORDER,
+  type SlideTrafficStatus,
+  sortStageNames,
+} from "./slide-grid-rows";
 
 export type { GridPriorityCard } from "./slide-grid-priority";
 export type {
@@ -23,7 +30,6 @@ export type {
   GridRow,
   GridRowEditableRef,
   GridTone,
-  SlideTrafficStatus,
 } from "./slide-grid-rows";
 
 // Shared is a pseudo-card for cross-product content; product scoping excludes
@@ -218,4 +224,16 @@ export function collectStageNames(model: SlideGridModel): readonly string[] {
     ])
     .flatMap((row) => row.stageNames);
   return sortStageNames([...new Set(names)]);
+}
+
+// Row status tones present on the slide, in stable legend order.
+export function collectRowTones(model: SlideGridModel): readonly GridTone[] {
+  const present = new Set(
+    model.products
+      .flatMap((card) => card.subsections)
+      .flatMap((subsection) =>
+        COLUMN_ORDER.flatMap((column) => subsection.columns[column].map((row) => row.tone)),
+      ),
+  );
+  return ROW_TONE_ORDER.filter((tone) => present.has(tone));
 }

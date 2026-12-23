@@ -19,6 +19,39 @@ const USER: AdminUserView = {
   isActive: false,
 };
 
+describe("UsersTable desktop row density", () => {
+  it("keeps Edit and the menu on one 32px line inside a 56px row", () => {
+    render(
+      <UsersTable
+        users={[USER]}
+        activatePending={false}
+        deactivatePending={false}
+        onEdit={vi.fn()}
+        onActivate={vi.fn()}
+        onDeactivate={vi.fn()}
+        onDelete={vi.fn()}
+      />,
+    );
+    const row = screen.getByText("Ivanova A.").closest("tr");
+    if (!(row instanceof HTMLElement)) throw new TypeError("User row missing");
+    const edit = within(row).getByRole("button", { name: "Edit Ivanova Alice" });
+    const more = within(row).getByRole("button", { name: "More actions for Ivanova Alice" });
+
+    expect(edit).toHaveAttribute("data-size", "sm");
+    expect(edit).toHaveClass("min-h-8");
+    expect(more).toHaveAttribute("data-size", "icon-sm");
+    expect(more).toHaveClass("size-8");
+    for (const control of [edit, more]) {
+      expect(control.closest("td")).toHaveClass("sm:py-3", "sm:align-middle");
+    }
+    for (const cell of within(row).getAllByRole("cell")) {
+      expect(cell).toHaveClass("sm:align-middle");
+    }
+    expect(edit.parentElement).toHaveClass("sm:flex-nowrap", "gap-2");
+    expect(within(row).queryByRole("button", { name: /Deactivate/ })).not.toBeInTheDocument();
+  });
+});
+
 describe("UsersTable responsive rows", () => {
   it("stacks each record with labelled metadata and the same reachable actions", async () => {
     const onEdit = vi.fn();
@@ -50,8 +83,9 @@ describe("UsersTable responsive rows", () => {
     expect(record.getByText(USER.department)).toBeInTheDocument();
     expect(record.getByText("Engineering Team Lead")).toBeInTheDocument();
     await user.click(record.getByRole("button", { name: "Edit Ivanova Alice" }));
-    await user.click(record.getByRole("button", { name: "Activate Ivanova Alice" }));
     expect(onEdit).toHaveBeenCalledWith(USER);
+    await user.click(record.getByRole("button", { name: "More actions for Ivanova Alice" }));
+    await user.click(screen.getByRole("menuitem", { name: "Activate Ivanova Alice" }));
     expect(onActivate).toHaveBeenCalledWith(USER);
     await user.click(record.getByRole("button", { name: "More actions for Ivanova Alice" }));
     await user.click(screen.getByRole("menuitem", { name: "Delete user" }));

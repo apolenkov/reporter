@@ -1,7 +1,7 @@
 {
   "errorTitle": "Не удалось сформировать отчёт",
   "errorBody": "Не удалось загрузить отчёт {reportId}, выгрузка невозможна.",
-  "headerTitle": "Разработка программного обеспечения: статус-отчёт",
+  "headerTitle": "Разработка программного обеспечения: сводный отчёт",
   "submissionSummary": "Отправили отчёт: {submitted} из {total}",
   "executiveSummary": "Краткая сводка",
   "submitted": "Отправлено",
@@ -12,7 +12,7 @@
   "portfolioOverview": "Обзор портфеля",
   "productReports": "Отчёты по продуктам",
   "activityReports": "Отчёты по направлениям",
-  "footer": "Сформировано {generatedAt}, ID отчёта: {reportId}",
+  "footer": "Сформировано {generatedAt}",
   "columns": {
     "product": "Продукт",
     "status": "Статус",

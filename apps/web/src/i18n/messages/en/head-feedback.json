@@ -4,7 +4,6 @@
     "scopeAdmin": "All Weekly Report feedback",
     "scopeHead": "Your reporting group and your feedback",
     "scopeDefault": "Your feedback",
-    "subtitle": "{scope}. Use Agentation to mark elements, text, page areas, or proposed layout changes and send structured context to an agent.",
     "loadFailed": "Feedback could not be loaded.",
     "filtersAria": "Feedback filters",
     "search": "Search",
@@ -16,7 +15,12 @@
     "scopeNote": "Showing the newest {loaded} of {total} feedback items. Search and filters apply to these loaded items.",
     "loading": "Loading feedback…",
     "unavailable": "Feedback is unavailable. Please try again.",
-    "empty": "No loaded feedback matches these filters."
+    "subtitleWithTool": "{scope}. Mark elements, text, or page areas — the note lands here.",
+    "emptyTitle": "No feedback yet",
+    "emptyHintWithTool": "Mark elements on the page with the annotation tool — the note will appear here.",
+    "noMatchesTitle": "Nothing found",
+    "noMatchesHint": "Try changing the filters or search.",
+    "resetFilters": "Reset filters"
   },
   "statuses": {
     "open": "New",

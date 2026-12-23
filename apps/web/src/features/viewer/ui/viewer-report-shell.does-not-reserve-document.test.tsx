@@ -31,7 +31,9 @@ vi.mock("../../slides", () => ({
   ),
 }));
 
-vi.mock("../../report-pages", () => ({
+vi.mock("../../report-pages", async () => ({
+  findReportPublication: (await import("../../report-pages/ui/report-summary/report-publication"))
+    .findReportPublication,
   WeeklyReportPage: ({
     documentActionsLeading,
     contextControls,
@@ -41,7 +43,7 @@ vi.mock("../../report-pages", () => ({
   }) => (
     <div data-testid="weekly-report-page-stub">
       <header>
-        <h1>Status Report</h1>
+        <h1>Summary report</h1>
       </header>
       <div data-testid="report-toolbar">
         <div role="group" aria-label="Document actions">
@@ -260,7 +262,7 @@ describe("ViewerReportShell — one-shot race recovery", () => {
 
     expect(mockReplace).toHaveBeenCalledWith("/reports/latest?recovery=1");
     // The terminal "Report not found" notice must not flash; show resolving.
-    expect(screen.getByRole("status")).toHaveTextContent(/opening the status report/i);
+    expect(screen.getByRole("status")).toHaveTextContent(/opening the summary report/i);
   });
 
   it("does NOT redirect when already retried (recovery=1) — loop guard", () => {

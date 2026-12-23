@@ -4,6 +4,8 @@ import {
   MAX_ACTIVITY_NAME_LENGTH,
   SAFE_TEXT_MAX_LENGTH,
 } from "@weeklyreport/shared";
+import { Button } from "@weeklyreport/ui/components/ui/button";
+import { Input, Textarea } from "@weeklyreport/ui/components/ui/forms/controls";
 import { Pencil } from "lucide-react";
 import { type ReactElement, useEffect, useRef, useState } from "react";
 
@@ -154,7 +156,7 @@ export function ActivityTitleField({
   return (
     <label className="block text-compact font-medium text-[var(--color-muted-foreground)]">
       {t("dr.wt")}
-      <input
+      <Input
         type="text"
         name={`activity-title-${activityId}`}
         autoComplete="off"
@@ -166,7 +168,6 @@ export function ActivityTitleField({
         aria-invalid={error !== undefined}
         aria-describedby={error === undefined ? undefined : `activity-title-error-${activityId}`}
         data-testid={`activity-title-${activityId}`}
-        className="mt-1 block min-h-[var(--touch-target-min)] w-full rounded-[var(--radius-sm)] border border-[var(--color-border-strong)] bg-[var(--color-card)] px-2 py-1 text-sm text-[var(--color-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
       />
       <FieldError id={`activity-title-error-${activityId}`} message={error} />
     </label>
@@ -188,11 +189,12 @@ export function ActivityDescriptionField({
   return (
     <label className="block text-compact font-medium text-[var(--color-muted-foreground)]">
       {t("sh.d")}
-      <textarea
+      <Textarea
         name={`activity-description-${activityId}`}
         autoComplete="off"
         value={value}
         rows={2}
+        className="min-h-11 resize-none"
         onChange={(event) => {
           onChange(event.target.value);
         }}
@@ -201,7 +203,6 @@ export function ActivityDescriptionField({
           error === undefined ? undefined : `activity-description-error-${activityId}`
         }
         data-testid={`activity-description-${activityId}`}
-        className="mt-1 block min-h-[var(--touch-target-min)] w-full resize-none rounded-[var(--radius-sm)] border border-[var(--color-border-strong)] bg-[var(--color-card)] px-2 py-1 text-sm text-[var(--color-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
       />
       <FieldError id={`activity-description-error-${activityId}`} message={error} />
     </label>
@@ -227,31 +228,34 @@ export function ActivityFieldActions({
   const tc = useTranslations("common");
   return (
     <div className="mt-1 flex flex-wrap items-center gap-1">
-      <button
+      <Button
         type="submit"
+        variant="ghost"
+        size="sm"
         disabled={!dirty || invalid}
         aria-describedby={descriptionId}
         data-testid={`activity-fields-save-${activityId}`}
-        className="inline-flex min-h-[var(--touch-target-min)] items-center rounded-[var(--radius-sm)] px-2 text-compact font-semibold text-[var(--color-primary)] hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] disabled:opacity-50"
       >
         {t("dr.sv")}
-      </button>
-      <button
+      </Button>
+      <Button
         type="button"
+        variant="ghost"
+        size="sm"
         onClick={onCancel}
         data-testid={`activity-fields-cancel-${activityId}`}
-        className="inline-flex min-h-[var(--touch-target-min)] items-center rounded-[var(--radius-sm)] px-2 text-compact text-[var(--color-muted-foreground)] hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] disabled:opacity-50"
       >
         {tc("actions.cancel")}
-      </button>
-      <button
+      </Button>
+      <Button
         type="button"
+        variant="ghost"
+        size="sm"
         onClick={onReset}
         data-testid={`activity-fields-reset-${activityId}`}
-        className="inline-flex min-h-[var(--touch-target-min)] items-center rounded-[var(--radius-sm)] px-2 text-compact text-[var(--color-muted-foreground)] hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
       >
         {t("dr.rs")}
-      </button>
+      </Button>
     </div>
   );
 }
@@ -302,15 +306,16 @@ export function ActivityFieldsEditButton({
   const t = useTranslations("leadOverview");
   if (disclosure.isOpen(activityId)) return null;
   return (
-    <button
+    <Button
+      variant="ghost"
+      size="icon-touch"
       ref={disclosure.buttonRef(activityId)}
       type="button"
       aria-label={t("dr.ef", { name })}
       data-testid={`activity-fields-edit-${activityId}`}
       onClick={() => disclosure.setOpen(activityId, true)}
-      className="inline-flex min-h-[var(--touch-target-min)] min-w-[var(--touch-target-min)] items-center justify-center rounded-[var(--radius-sm)] text-[var(--color-primary)] hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
     >
       <Pencil aria-hidden="true" className="size-4" />
-    </button>
+    </Button>
   );
 }

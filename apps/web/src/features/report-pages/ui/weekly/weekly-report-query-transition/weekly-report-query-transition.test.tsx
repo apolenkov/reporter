@@ -105,11 +105,11 @@ function renderViewer() {
 }
 
 describe("report shell report-key transitions", () => {
-  it("hides report A content and head actions while report B is pending", async () => {
+  it("hides report A content and open-period head actions while report B is pending", async () => {
     const rendered = renderHead();
     expect(await screen.findByText(/No report content for Report A period/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /nothing to publish/i })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /export report-a/i })).toBeEnabled();
+    expect(screen.queryByRole("button", { name: /export report-a/i })).toBeNull();
 
     rendered.rerender(<HeadReportShell reportId="report-b" mode="form" />);
 
@@ -124,10 +124,10 @@ describe("report shell report-key transitions", () => {
     expect(screen.queryByRole("button", { name: /export report-a/i })).toBeNull();
   });
 
-  it("hides report A content and viewer export while report B is pending", async () => {
+  it("hides report A content and viewer actions while report B is pending", async () => {
     const rendered = renderViewer();
     expect(await screen.findByText(/No report content for Report A period/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /export report-a/i })).toBeEnabled();
+    expect(screen.queryByRole("button", { name: /export report-a/i })).toBeNull();
 
     rendered.rerender(<ViewerReportShell reportId="report-b" mode="form" />);
 
@@ -183,18 +183,18 @@ describe("WeeklyReportPage — pending is not terminal emptiness", () => {
         );
         expect(query).not.toHaveBeenCalled();
         expect(screen.getByTestId("weekly-report-skeleton")).toBeInTheDocument();
-        expect(screen.queryByText("No active reporting period")).not.toBeInTheDocument();
+        expect(screen.queryByText("No open period")).not.toBeInTheDocument();
         act(() => {
           onlineManager.setOnline(true);
         });
         await waitFor(() => expect(query).toHaveBeenCalledOnce());
         if (outcome === "no-period")
-          expect(await screen.findByText("No active reporting period")).toBeInTheDocument();
+          expect(await screen.findByText("No open period")).toBeInTheDocument();
         else {
           await waitFor(() =>
             expect(screen.queryByTestId("weekly-report-skeleton")).not.toBeInTheDocument(),
           );
-          expect(screen.queryByText("No active reporting period")).not.toBeInTheDocument();
+          expect(screen.queryByText("No open period")).not.toBeInTheDocument();
           expect(
             document.getElementById("report-product-11111111-1111-4111-8111-cccccccccccc"),
           ).not.toBeNull();

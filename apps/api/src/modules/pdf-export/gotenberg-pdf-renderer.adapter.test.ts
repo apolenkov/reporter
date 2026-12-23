@@ -16,10 +16,14 @@ const COOKIE = {
   sameSite: "Lax" as const,
 };
 
+const PERIOD_START = new Date("2026-12-21T00:00:00.000Z");
+const PERIOD_END = new Date("2026-12-27T23:59:59.000Z");
+
 const renderInput: PdfRenderRequest = {
   url: "http://web.test:3000/print/report-1?jobId=job-1",
   cookies: [COOKIE],
   traceId: "job-1",
+  document: { locale: "ru", periodStart: PERIOD_START, periodEnd: PERIOD_END },
 };
 
 const PDF_BYTES = new TextEncoder().encode("%PDF-1.7 fake-body\n%%EOF\n");
@@ -54,12 +58,43 @@ describe("GotenbergPdfRenderer", () => {
     expect(form.get("paperWidth")).toBe("8.27");
     expect(form.get("paperHeight")).toBe("11.7");
     expect(form.get("printBackground")).toBe("true");
+    expect(form.get("generateTaggedPdf")).toBe("true");
     expect(form.get("waitForExpression")).toBe(
       "document.querySelector('[data-print-state=\"ready\"]') !== null && document.fonts.status === 'loaded'",
     );
     expect(JSON.parse(form.get("cookies") as string)).toEqual([COOKIE]);
+    const header = form.get("header.html");
+    const footer = form.get("footer.html");
+    expect(header).toBeInstanceOf(File);
+    expect(footer).toBeInstanceOf(File);
+    expect((header as File).name).toBe("header.html");
+    expect((footer as File).name).toBe("footer.html");
+    expect(await (header as File).text()).toContain("Отчёт, неделя 52, 21–27 дек 2026");
+    const footerHtml = await (footer as File).text();
+    expect(footerHtml).toContain('class="pageNumber"');
+    expect(footerHtml).toContain('class="totalPages"');
+    expect(footerHtml).toContain("Страница");
     expect(Buffer.isBuffer(pdf)).toBe(true);
     expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
+  });
+
+  it("localizes the page chrome in English", async () => {
+    fetchMock.mockResolvedValue(okPdfResponse());
+    const renderer = new GotenbergPdfRenderer(STUB_ENV);
+
+    await renderer.render({
+      ...renderInput,
+      document: { ...renderInput.document, locale: "en" },
+    });
+
+    const form = (fetchMock.mock.calls[0] as [string, RequestInit])[1].body as FormData;
+    expect(await (form.get("header.html") as File).text()).toContain(
+      "Report, week 52, Dec 21–27 2026",
+    );
+    const footerHtml = await (form.get("footer.html") as File).text();
+    expect(footerHtml).toContain("Page");
+    expect(footerHtml).toContain('class="pageNumber"');
+    expect(footerHtml).toContain('class="totalPages"');
   });
 
   it("treats a renderer 403 as terminal without retry", async () => {

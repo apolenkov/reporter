@@ -53,8 +53,9 @@ describe("ItemInlineEditor", () => {
     nextWeek.focus();
     expect(nextWeek).toHaveFocus();
     expect(nextWeek.closest("label")).toHaveClass(
-      "focus-within:ring-2",
-      "focus-within:ring-[var(--color-ring)]",
+      "has-[:focus-visible]:outline-2",
+      "has-[:focus-visible]:outline-offset-2",
+      "has-[:focus-visible]:outline-[var(--color-ring)]",
     );
 
     await user.click(nextWeek);

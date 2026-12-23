@@ -21,6 +21,10 @@ export interface AdminUsersDeps {
 }
 
 const userIdInputSchema = z.object({ userId: z.uuid() });
+const userActivationInputSchema = z.object({
+  userId: z.uuid(),
+  expectedUpdatedAt: z.coerce.date().optional(),
+});
 
 interface AdminUsersProceduresFields {
   saveUser: TrpcMutationProcedure<
@@ -32,11 +36,11 @@ interface AdminUsersProceduresFields {
     Awaited<ReturnType<SnapshotAdminService["removeUser"]>>
   >;
   deactivateUser: TrpcMutationProcedure<
-    z.input<typeof userIdInputSchema>,
+    z.input<typeof userActivationInputSchema>,
     Awaited<ReturnType<SnapshotAdminService["deactivateUser"]>>
   >;
   activateUser: TrpcMutationProcedure<
-    z.input<typeof userIdInputSchema>,
+    z.input<typeof userActivationInputSchema>,
     Awaited<ReturnType<SnapshotAdminService["activateUser"]>>
   >;
 }
@@ -65,14 +69,18 @@ export function createAdminUsersProcedures(deps: AdminUsersDeps): AdminUsersProc
 
     // Redis revoke so in-flight JWTs fail immediately (not only JWT TTL).
     deactivateUser: adminProcedure
-      .input(userIdInputSchema)
+      .input(userActivationInputSchema)
       .use(captureMutationAuditInputMiddleware)
       .mutation(async ({ input, ctx }) => {
         try {
-          const result = await deps.snapshotAdminService.deactivateUser(
-            input.userId,
-            ctx.session.userId,
-          );
+          const { expectedUpdatedAt } = input;
+          const result = await (expectedUpdatedAt
+            ? deps.snapshotAdminService.deactivateUser(
+                input.userId,
+                ctx.session.userId,
+                expectedUpdatedAt,
+              )
+            : deps.snapshotAdminService.deactivateUser(input.userId, ctx.session.userId));
           await deps.sessionRevocationService.revokeSession(input.userId);
           return result;
         } catch (error) {
@@ -83,11 +91,14 @@ export function createAdminUsersProcedures(deps: AdminUsersDeps): AdminUsersProc
     // Clear Redis revoke so new logins are not blocked by a stale revoke set.
     // A failed removal converges via the service's hourly reconcile sweep.
     activateUser: adminProcedure
-      .input(userIdInputSchema)
+      .input(userActivationInputSchema)
       .use(captureMutationAuditInputMiddleware)
       .mutation(async ({ input }) => {
         try {
-          const result = await deps.snapshotAdminService.activateUser(input.userId);
+          const { expectedUpdatedAt } = input;
+          const result = await (expectedUpdatedAt
+            ? deps.snapshotAdminService.activateUser(input.userId, expectedUpdatedAt)
+            : deps.snapshotAdminService.activateUser(input.userId));
           await deps.sessionRevocationService.restoreSession(input.userId);
           return result;
         } catch (error) {

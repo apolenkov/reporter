@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { isProgressiveDashboardProcedure, makeTRPCClient } from "./trpc";
+import { makeTRPCClient, needsOwnRequest } from "./trpc";
 
 const TRPC_PATH_PATTERN = /\/trpc\/([^?]+)/;
 
@@ -15,15 +15,15 @@ afterEach(() => {
 });
 
 describe("progressive dashboard transport", () => {
-  it.each(["admin.listReopenRequests", "activity.live", "review.dashboard", "weeklyReport.get"])(
+  it.each(["auth.me", "admin.snapshot", "activity.live", "review.dashboard", "weeklyReport.get"])(
     "isolates %s from shared batches",
     (path) => {
-      expect(isProgressiveDashboardProcedure(path)).toBe(true);
+      expect(needsOwnRequest(path)).toBe(true);
     },
   );
 
   it("keeps unrelated procedures on the shared transport", () => {
-    expect(isProgressiveDashboardProcedure("auth.me")).toBe(false);
+    expect(needsOwnRequest("reports.getActive")).toBe(false);
   });
 
   it("issues one request per concurrently started dashboard source", async () => {

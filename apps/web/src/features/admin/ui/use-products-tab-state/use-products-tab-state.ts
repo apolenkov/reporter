@@ -1,21 +1,28 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
 import type { AdminProject } from "@weeklyreport/shared";
-import type { Dispatch, SetStateAction } from "react";
+import type { Dispatch, RefObject, SetStateAction } from "react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
-import { useTranslations } from "../../../../i18n/provider";
+import { useAppLocale, useTranslations } from "../../../../i18n/provider";
+import { formatClientErrorMessage } from "../../../../shared/lib/errors/client-error-reporting";
+import { mutationFailure } from "../../../../shared/lib/errors/mutation-error-message";
+import { isRecordChangedError } from "../../../../shared/lib/trpc/trpc";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
+import { expectedUpdatedAtField } from "../../model/admin-form-inputs";
 import { toAdminProjectInput, UnresolvedProjectLeadError } from "../../model/admin-types/admin";
 import type { AdminProductView, AdminUserView } from "../../model/admin-types/admin-types";
-import {
-  EMPTY_PRODUCT_FORM,
-  formFromProduct,
-  type ProductFormData,
-} from "../../model/admin-types/product-form";
+import type { ProductFormData } from "../../model/admin-types/product-form";
 import { useProductMutations } from "../../model/admin-types/products-tab-mutations";
+import {
+  dialogActionsWithReset,
+  useFreshAdminRecord,
+} from "../entity-dialog/use-fresh-admin-record";
+import { useProductOwnership } from "../products-tab/use-group-products";
 import { useProductDeepLinkExpand } from "../products-tab/use-product-deep-link-expand";
+import { useProductArchive, useProductEditDialog } from "./use-product-edit-dialog";
+import { type ProductFilterOption, useProductFilters } from "./use-product-filters";
 
 interface UseProductsTabStateArgs {
   readonly products: AdminProductView[];
@@ -52,61 +59,10 @@ function useProductExpansion(
   };
 }
 
-function useProductEditDialog() {
-  const [showDialog, setShowDialog] = useState(false);
-  const [editingProduct, setEditingProduct] = useState<AdminProductView | null>(null);
-  const [form, setForm] = useState<ProductFormData>(EMPTY_PRODUCT_FORM);
-
-  return {
-    showDialog,
-    editingProduct,
-    form,
-    setForm,
-    closeDialog: () => setShowDialog(false),
-    openAdd: () => {
-      setEditingProduct(null);
-      // No silent owner preselection: the admin chooses the lead explicitly,
-      // and the save gate blocks an unselected owner from submitting.
-      setForm({ ...EMPTY_PRODUCT_FORM });
-      setShowDialog(true);
-    },
-    openEdit: (product: AdminProductView) => {
-      setEditingProduct(product);
-      setForm(formFromProduct(product));
-      setShowDialog(true);
-    },
-  };
-}
-
-function useProductFilters(products: AdminProductView[], productFilter: string | null | undefined) {
-  // Local name filter, distinct from the global SearchInput deep-link.
-  const [localSearch, setLocalSearch] = useState("");
-
-  const filteredProducts = useMemo(() => {
-    const productFiltered = productFilter
-      ? products.filter((p) => p.id === productFilter)
-      : products;
-    const needle = localSearch.trim().toLowerCase();
-    return needle
-      ? productFiltered.filter((p) => p.name.toLowerCase().includes(needle))
-      : productFiltered;
-  }, [products, productFilter, localSearch]);
-
-  return {
-    localSearch,
-    setLocalSearch,
-    isFiltering: Boolean(productFilter) || localSearch.trim() !== "",
-    filterMatched: !!productFilter && filteredProducts.length > 0,
-    activeProducts: filteredProducts.filter((p) => p.status === "active"),
-    archivedProducts: filteredProducts.filter((p) => p.status === "archived"),
-  };
-}
-
-// product.stages is always 7 nulls — assignment data ships via
-// listStageAssignments; count with a light groupBy instead.
 function useStageCountByProject(): {
   readonly counts: ReadonlyMap<string, number>;
   readonly countsError: boolean;
+  readonly countsLoading: boolean;
 } {
   const trpc = useTRPC();
   const stageCountsQuery = useQuery(trpc.admin.listStageAssignmentCounts.queryOptions());
@@ -117,19 +73,7 @@ function useStageCountByProject(): {
       [stageCountsQuery.data],
     ),
     countsError: stageCountsQuery.isError,
-  };
-}
-
-function useProductArchive(archiveProduct: (projectId: string) => void) {
-  const [pendingArchive, setPendingArchive] = useState<AdminProductView | null>(null);
-  return {
-    pendingArchive,
-    setPendingArchive,
-    confirmArchive: () => {
-      if (!pendingArchive) return;
-      archiveProduct(pendingArchive.id);
-      setPendingArchive(null);
-    },
+    countsLoading: stageCountsQuery.isPending,
   };
 }
 
@@ -140,39 +84,37 @@ function productSaveActions({
   editingProduct,
   getUserById,
   saveProject,
+  restoreProject,
   unresolvedLeadMessage,
 }: {
   readonly form: ProductFormData;
   readonly editingProduct: AdminProductView | null;
   readonly getUserById: (id: string) => AdminUserView | undefined;
   readonly saveProject: (input: AdminProject) => void;
+  readonly restoreProject: (input: AdminProject) => void;
   readonly unresolvedLeadMessage: string;
 }) {
   // Only an unresolved lead is recoverable here — the draft may hold a stale
   // owner id after a users refresh. Anything else escapes to the caller.
-  const prepare = (
-    fields: { name: string; leadOwnerId: string; archived: boolean },
-    existingId: string | undefined,
-  ) => {
-    try {
-      return toAdminProjectInput(
-        { ...fields, leadName: getUserById(fields.leadOwnerId)?.name },
-        existingId,
-      );
-    } catch (error) {
-      if (!(error instanceof UnresolvedProjectLeadError)) throw error;
-      toast.error(unresolvedLeadMessage);
-      return undefined;
-    }
-  };
-
   const write = (
     fields: { name: string; leadOwnerId: string; archived: boolean },
     existingId: string | undefined,
+    expectedUpdatedAt: string | null | undefined,
+    send: (input: AdminProject) => void,
   ) => {
-    const input = prepare(fields, existingId);
-    if (input === undefined) return;
-    saveProject(input);
+    try {
+      const input = toAdminProjectInput(
+        { ...fields, leadName: getUserById(fields.leadOwnerId)?.name },
+        existingId,
+        expectedUpdatedAt,
+      );
+      send(input);
+      return true;
+    } catch (error) {
+      if (!(error instanceof UnresolvedProjectLeadError)) throw error;
+      toast.error(unresolvedLeadMessage);
+      return false;
+    }
   };
 
   return {
@@ -184,6 +126,8 @@ function productSaveActions({
           archived: editingProduct?.status === "archived",
         },
         editingProduct?.id,
+        editingProduct?.updatedAt,
+        saveProject,
       ),
     handleRestore: (product: AdminProductView) =>
       write(
@@ -193,6 +137,8 @@ function productSaveActions({
           archived: false,
         },
         product.id,
+        product.updatedAt,
+        restoreProject,
       ),
   };
 }
@@ -202,24 +148,43 @@ interface ProductsTabState {
   getUserById: (id: string) => AdminUserView | undefined;
   stageCountByProject: ReadonlyMap<string, number>;
   countsError: boolean;
+  countsLoading: boolean;
   leadProductCount: number;
   retainedOwner: AdminUserView | undefined;
   canSave: boolean;
   isSaving: boolean;
+  saveFailure: string | undefined;
+  recordChanged: boolean;
+  reloadKey: number;
+  showLatest: () => Promise<void>;
   isArchiving: boolean;
   handleSave: () => void;
   handleRestore: (product: AdminProductView) => void;
   pendingArchive: AdminProductView | null;
-  setPendingArchive: Dispatch<SetStateAction<AdminProductView | null>>;
+  archiveTriggerRef: RefObject<HTMLElement | null>;
+  openArchive: (product: AdminProductView, trigger?: HTMLButtonElement) => void;
+  closeArchive: () => void;
   confirmArchive: () => void;
   expandedId: string | null;
   toggleExpand: (id: string) => void;
   localSearch: string;
-  setLocalSearch: Dispatch<SetStateAction<string>>;
+  setLocalSearch: (next: string) => void;
+  unassignedOnly: boolean;
+  setUnassignedOnly: (next: boolean) => void;
+  groupFilter: string;
+  setGroupFilter: (next: string) => void;
+  leadFilter: string;
+  setLeadFilter: (next: string) => void;
+  groupOptions: readonly ProductFilterOption[];
+  leadOptions: readonly ProductFilterOption[];
+  activeFilterCount: number;
   isFiltering: boolean;
   filterMatched: boolean;
   activeProducts: AdminProductView[];
   archivedProducts: AdminProductView[];
+  owningGroupByProductId: ReadonlyMap<string, { readonly id: string; readonly name: string }>;
+  ownershipLoading: boolean;
+  ownershipError: boolean;
   showDialog: boolean;
   editingProduct: AdminProductView | null;
   form: ProductFormData;
@@ -229,19 +194,51 @@ interface ProductsTabState {
   openEdit: (product: AdminProductView) => void;
 }
 
+function retainedOwnerFor(
+  leads: readonly AdminUserView[],
+  getUserById: (id: string) => AdminUserView | undefined,
+  editingProduct: AdminProductView | null,
+): AdminUserView | undefined {
+  const ownerId = editingProduct?.leadOwnerId;
+  return ownerId !== undefined && !leads.some((lead) => lead.id === ownerId)
+    ? getUserById(ownerId)
+    : undefined;
+}
+
 export function useProductsTabState({
   products,
   users,
   productFilter,
 }: UseProductsTabStateArgs): ProductsTabState {
   const t = useTranslations("adminCore");
+  const locale = useAppLocale();
   const { leads, getUserById } = useProductLeads(users);
   const expansion = useProductExpansion(products, productFilter);
   const dialog = useProductEditDialog();
-  const filters = useProductFilters(products, productFilter);
-  const { counts: stageCountByProject, countsError } = useStageCountByProject();
-  const { saveProjectMut, deleteProjectMut } = useProductMutations(dialog.closeDialog);
-  const archive = useProductArchive((projectId) => deleteProjectMut.mutate({ projectId }));
+  const { counts: stageCountByProject, countsError, countsLoading } = useStageCountByProject();
+  const ownership = useProductOwnership(products);
+  const filters = useProductFilters({
+    products,
+    users,
+    owningGroupByProductId: ownership.owningGroupByProductId,
+    stageCountByProject,
+    countsError,
+    productFilter,
+  });
+  const { saveProjectMut, deleteProjectMut, refusal } = useProductMutations(dialog.closeDialog);
+  const archive = useProductArchive((product) =>
+    deleteProjectMut.mutate({
+      projectId: product.id,
+      ...expectedUpdatedAtField(product.updatedAt),
+    }),
+  );
+  const showLatest = useFreshAdminRecord({
+    select: (snapshot) => snapshot.products,
+    recordId: dialog.editingProduct?.id,
+    applyFresh: dialog.applyFreshProduct,
+    resetSave: () => saveProjectMut.reset(),
+  });
+  const dialogActions = dialogActionsWithReset(dialog, () => saveProjectMut.reset());
 
   // Advisory count of active products owned by the lead picked in the dialog.
   // Counted from the FULL `products` prop — never the filtered list — so a name
@@ -252,37 +249,47 @@ export function useProductsTabState({
     [products, dialog.form.leadId],
   );
 
-  // `leads` stays active-only for replacement choices. A product still owned
-  // by a deactivated lead gets that owner back as a retained disabled option —
-  // resolved from the full user list so the select keeps its stored value.
-  const editingOwnerId = dialog.editingProduct?.leadOwnerId;
-  const retainedOwner =
-    editingOwnerId !== undefined && !leads.some((lead) => lead.id === editingOwnerId)
-      ? getUserById(editingOwnerId)
-      : undefined;
+  // A product still owned by a deactivated lead keeps that owner as a retained
+  // disabled option; active-only `leads` are the replacement choices.
+  const retainedOwner = retainedOwnerFor(leads, getUserById, dialog.editingProduct);
 
   return {
     ...dialog,
+    ...dialogActions,
     ...filters,
     ...expansion,
     ...archive,
+    owningGroupByProductId: ownership.owningGroupByProductId,
+    ownershipLoading: ownership.ownershipLoading,
+    ownershipError: ownership.ownershipError,
     ...productSaveActions({
       form: dialog.form,
       editingProduct: dialog.editingProduct,
       getUserById,
       saveProject: saveProjectMut.mutate,
+      // No form is open on restore, so the refusal goes to a notification.
+      restoreProject: (input) =>
+        saveProjectMut.mutate(input, {
+          onError: refusal((err) => {
+            toast.error(formatClientErrorMessage(t("products.toastSaveFailed"), err, locale));
+          }),
+        }),
       unresolvedLeadMessage: t("products.unresolvedLeadToast"),
     }),
     leads,
     getUserById,
     stageCountByProject,
     countsError,
+    countsLoading,
     leadProductCount,
     retainedOwner,
     // leadOwnerId is a required uuid on the wire — an unselected owner must
     // not submit.
     canSave: dialog.form.name.trim().length > 0 && dialog.form.leadId !== "",
     isSaving: saveProjectMut.isPending,
+    saveFailure: mutationFailure(saveProjectMut.error, t("products.toastSaveFailed")),
+    recordChanged: isRecordChangedError(saveProjectMut.error),
+    showLatest,
     isArchiving: deleteProjectMut.isPending,
   };
 }

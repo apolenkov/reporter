@@ -1,7 +1,7 @@
 import {
-  adminProjectSchema,
+  adminProjectSaveInputSchema,
   groupProductEdgeInputSchema,
-  reportingGroupSchema,
+  reportingGroupSaveInputSchema,
 } from "@weeklyreport/shared";
 import { z } from "zod";
 
@@ -20,6 +20,14 @@ export interface AdminCatalogDeps {
 }
 
 const groupIdInputSchema = z.object({ groupId: z.uuid() });
+const groupArchiveInputSchema = z.object({
+  groupId: z.uuid(),
+  expectedUpdatedAt: z.coerce.date().optional(),
+});
+const projectArchiveInputSchema = z.object({
+  projectId: z.uuid(),
+  expectedUpdatedAt: z.coerce.date().optional(),
+});
 const projectIdInputSchema = z.object({ projectId: z.uuid() });
 const productIdInputSchema = z.object({ productId: z.uuid() });
 const productIdsInputSchema = z.object({ productIds: z.array(z.uuid()) });
@@ -32,19 +40,19 @@ const saveStageAssignmentInputSchema = z.object({
 
 interface AdminCatalogProceduresFields {
   saveReportingGroup: TrpcMutationProcedure<
-    z.input<typeof reportingGroupSchema>,
+    z.input<typeof reportingGroupSaveInputSchema>,
     Awaited<ReturnType<ProjectAdminService["upsertReportingGroup"]>>
   >;
   archiveReportingGroup: TrpcMutationProcedure<
-    z.input<typeof groupIdInputSchema>,
+    z.input<typeof groupArchiveInputSchema>,
     Awaited<ReturnType<ProjectAdminService["archiveReportingGroup"]>>
   >;
   saveProject: TrpcMutationProcedure<
-    z.input<typeof adminProjectSchema>,
+    z.input<typeof adminProjectSaveInputSchema>,
     Awaited<ReturnType<ProjectAdminService["upsertProject"]>>
   >;
   deleteProject: TrpcMutationProcedure<
-    z.input<typeof projectIdInputSchema>,
+    z.input<typeof projectArchiveInputSchema>,
     Awaited<ReturnType<ProjectAdminService["removeProject"]>>
   >;
   saveStageAssignment: TrpcMutationProcedure<
@@ -91,17 +99,21 @@ export type AdminCatalogProcedures = TrpcProcedureRecord<AdminCatalogProceduresF
 function reportingGroupProcedures(deps: AdminCatalogDeps) {
   return {
     saveReportingGroup: adminProcedure
-      .input(reportingGroupSchema)
+      .input(reportingGroupSaveInputSchema)
       .use(captureMutationAuditInputMiddleware)
       .mutation(({ input }) =>
         withDomainErrorMapping(() => deps.projectAdminService.upsertReportingGroup(input)),
       ),
 
     archiveReportingGroup: adminProcedure
-      .input(groupIdInputSchema)
+      .input(groupArchiveInputSchema)
       .use(captureMutationAuditInputMiddleware)
       .mutation(({ input }) =>
-        withDomainErrorMapping(() => deps.projectAdminService.archiveReportingGroup(input.groupId)),
+        withDomainErrorMapping(() =>
+          input.expectedUpdatedAt
+            ? deps.projectAdminService.archiveReportingGroup(input.groupId, input.expectedUpdatedAt)
+            : deps.projectAdminService.archiveReportingGroup(input.groupId),
+        ),
       ),
   };
 }
@@ -109,17 +121,21 @@ function reportingGroupProcedures(deps: AdminCatalogDeps) {
 function projectProcedures(deps: AdminCatalogDeps) {
   return {
     saveProject: adminProcedure
-      .input(adminProjectSchema)
+      .input(adminProjectSaveInputSchema)
       .use(captureMutationAuditInputMiddleware)
       .mutation(({ input }) =>
         withDomainErrorMapping(() => deps.projectAdminService.upsertProject(input)),
       ),
 
     deleteProject: adminProcedure
-      .input(projectIdInputSchema)
+      .input(projectArchiveInputSchema)
       .use(captureMutationAuditInputMiddleware)
       .mutation(({ input }) =>
-        withDomainErrorMapping(() => deps.projectAdminService.removeProject(input.projectId)),
+        withDomainErrorMapping(() =>
+          input.expectedUpdatedAt
+            ? deps.projectAdminService.removeProject(input.projectId, input.expectedUpdatedAt)
+            : deps.projectAdminService.removeProject(input.projectId),
+        ),
       ),
   };
 }

@@ -1,10 +1,13 @@
 import { isReopenAutoCloseNote } from "@weeklyreport/shared";
+import { Badge } from "@weeklyreport/ui/components/ui/badge";
+import { Button } from "@weeklyreport/ui/components/ui/button";
 import { type JSX, type Ref, useEffect, useRef } from "react";
 
 import { type AppTranslator, useAppLocale, useTranslations } from "../../../i18n/provider";
 import {
   formatDateTime,
   formatPeriodRangeWithYear,
+  formatWeekLabel,
   joinPeriodLabel,
 } from "../../../shared/lib/format/format-date";
 import {
@@ -51,13 +54,18 @@ function formatPeriod(
   label: string | null,
   locale: "en" | "ru",
 ): string {
-  return joinPeriodLabel(label, formatPeriodRangeWithYear(periodStart, periodEnd, locale), locale);
+  const weekLabel = locale === "ru" ? formatWeekLabel(periodStart, locale) : label;
+  return joinPeriodLabel(
+    weekLabel,
+    formatPeriodRangeWithYear(periodStart, periodEnd, locale),
+    locale,
+  );
 }
 
 const REOPEN_STATUS_KEYS = {
-  pending: "review.reopen.pending",
-  approved: "review.reopen.approved",
-  rejected: "review.reopen.rejected",
+  pending: "review.reopen.statusPending",
+  approved: "review.reopen.statusApproved",
+  rejected: "review.reopen.statusRejected",
 } as const;
 
 function reopenStatusLabel(
@@ -80,12 +88,15 @@ function ReopenRequestMeta({ request: r }: { readonly request: ReopenRequest }) 
         <span className="text-base font-semibold text-[var(--color-foreground)]">
           {r.requestedBy.name}
         </span>
-        <span className="text-xs text-[var(--color-muted-foreground)]">{r.requestedBy.email}</span>
-        <span
-          className={`rounded-[var(--radius-pill)] px-2 py-0.5 text-xs font-bold uppercase tracking-wide ${systemClosed ? NEUTRAL_PALETTE : STATUS_PALETTE[r.status]}`}
+        <span className="min-w-0 text-xs text-[var(--color-muted-foreground)] [overflow-wrap:anywhere]">
+          {r.requestedBy.email}
+        </span>
+        <Badge
+          tone="plain"
+          className={`px-2 font-bold uppercase tracking-wide ${systemClosed ? NEUTRAL_PALETTE : STATUS_PALETTE[r.status]}`}
         >
           {statusLabel}
-        </span>
+        </Badge>
       </div>
       <div className="text-xs text-[var(--color-muted-foreground)]">
         {formatPeriod(r.report.periodStart, r.report.periodEnd, r.report.weekLabel, locale)}
@@ -106,7 +117,9 @@ function ReopenRequestNotes({ request: r }: { readonly request: ReopenRequest })
           <div className="text-xs font-semibold uppercase tracking-wide text-[var(--color-muted-foreground)]">
             {t("review.reopen.reason")}
           </div>
-          <div className="mt-1 whitespace-pre-wrap">{r.reason}</div>
+          <div className="mt-1 whitespace-pre-wrap [overflow-wrap:anywhere] hyphens-auto">
+            {r.reason}
+          </div>
         </div>
       )}
 
@@ -115,7 +128,9 @@ function ReopenRequestNotes({ request: r }: { readonly request: ReopenRequest })
           <div className="text-xs font-semibold uppercase tracking-wide text-[var(--color-muted-foreground)]">
             {isSystemClosed(r) ? t("review.reopen.systemNote") : t("review.reopen.headComment")}
           </div>
-          <div className="mt-1 whitespace-pre-wrap">{r.reviewNote}</div>
+          <div className="mt-1 whitespace-pre-wrap [overflow-wrap:anywhere] hyphens-auto">
+            {r.reviewNote}
+          </div>
           {r.reviewedBy && r.reviewedAt && (
             <div className="mt-2 text-xs text-[var(--color-muted-foreground)]">
               {r.reviewedBy.name} · {formatDateTime(r.reviewedAt, locale)}
@@ -138,17 +153,17 @@ function RespondButton({
 }) {
   const t = useTranslations("leadRecords");
   return (
-    <div className="flex gap-2">
-      <button
-        ref={buttonRef}
-        type="button"
-        disabled={isSaving}
-        onClick={onStartRespond}
-        className="btn-press inline-flex items-center max-md:min-h-[var(--touch-target-min)] rounded-[var(--radius-pill)] border border-[var(--color-border-strong)] bg-transparent px-3 py-1.5 text-compact font-semibold text-[var(--color-foreground)] hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] focus-visible:ring-offset-2"
-      >
-        {t("review.reopen.respond")}
-      </button>
-    </div>
+    <Button
+      ref={buttonRef}
+      type="button"
+      variant="outline"
+      size="sm"
+      className="w-full md:w-auto"
+      disabled={isSaving}
+      onClick={onStartRespond}
+    >
+      {t("review.reopen.respond")}
+    </Button>
   );
 }
 
@@ -191,35 +206,42 @@ export function ReopenRequestCard({
   }, [isResponding]);
 
   return (
-    <li className="rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-card)] p-4 shadow-[var(--shadow-card-resting)]">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+    <li className="flex flex-col rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-card)] p-4 shadow-[var(--shadow-card-resting)] md:grid md:grid-cols-[minmax(0,1fr)_auto] md:items-start md:gap-x-3">
+      <div className="md:col-start-1 md:row-start-1">
         <ReopenRequestMeta request={r} />
-        {r.status === "pending" && !isResponding && (
+      </div>
+
+      <div className="md:col-span-2 md:row-start-2">
+        <ReopenRequestNotes request={r} />
+      </div>
+
+      {r.status === "pending" && !isResponding && (
+        <div className="mt-3 w-full md:col-start-2 md:row-start-1 md:mt-0 md:w-auto md:justify-self-end">
           <RespondButton
             onStartRespond={onStartRespond}
             isSaving={isSaving}
             buttonRef={respondButtonRef}
           />
-        )}
-      </div>
-
-      <ReopenRequestNotes request={r} />
+        </div>
+      )}
 
       {isResponding && (
-        <ReopenRespondForm
-          requestId={r.id}
-          note={note}
-          isPending={isSaving}
-          pendingDecision={pendingDecision}
-          textareaRef={noteFieldRef}
-          onNoteChange={onNoteChange}
-          onCancel={() => {
-            restoreFocusAfterCancelRef.current = true;
-            onCancelRespond();
-          }}
-          onReject={onReject}
-          onApprove={onApprove}
-        />
+        <div className="md:col-span-2 md:row-start-3">
+          <ReopenRespondForm
+            requestId={r.id}
+            note={note}
+            isPending={isSaving}
+            pendingDecision={pendingDecision}
+            textareaRef={noteFieldRef}
+            onNoteChange={onNoteChange}
+            onCancel={() => {
+              restoreFocusAfterCancelRef.current = true;
+              onCancelRespond();
+            }}
+            onReject={onReject}
+            onApprove={onApprove}
+          />
+        </div>
       )}
     </li>
   );

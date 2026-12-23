@@ -5,6 +5,7 @@ import type { JSX } from "react";
 
 import { useTranslations } from "../../../i18n/provider";
 import { NavIcon } from "./nav-icon";
+import { NavLinkMarkBadge } from "./nav-links/nav-link-mark";
 import type { ActiveNavLink } from "./nav-links/nav-links";
 
 export function MobileNavLinks({
@@ -32,6 +33,7 @@ export function MobileNavLinks({
         >
           <NavIcon href={link.href} />
           {t(link.labelKey)}
+          {link.mark ? <NavLinkMarkBadge mark={link.mark} /> : null}
         </Link>
       ))}
     </nav>

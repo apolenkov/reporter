@@ -5,6 +5,7 @@ export type {
   AutosaveSnapshot,
   AutosaveState,
 } from "./model/autosave/autosave-types";
+export type { UnsavedEditsHandle } from "./model/autosave/unsaved-edits/use-unsaved-edits";
 export type {
   LeadFormOutcomeResult,
   LeadFormWritePort,

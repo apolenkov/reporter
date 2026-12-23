@@ -1,3 +1,6 @@
+import { Badge } from "@weeklyreport/ui/components/ui/badge";
+import { Button } from "@weeklyreport/ui/components/ui/button";
+import { Input } from "@weeklyreport/ui/components/ui/forms/controls";
 import type { RefObject } from "react";
 import type { JSX } from "react";
 
@@ -36,12 +39,12 @@ function PeriodSearchInput({
       <label htmlFor="period-search" className="sr-only">
         {t("fillFrom.searchLabel")}
       </label>
-      <input
+      <Input
         id="period-search"
         name="periodSearch"
         autoComplete="off"
         type="text"
-        className="w-full max-md:min-h-[var(--touch-target-min)] rounded-xl border border-[var(--color-border-strong)] bg-[var(--color-card)] px-3 py-1.5 pl-8 text-compact text-[var(--color-foreground)] placeholder:text-[var(--color-muted-foreground)] focus:border-[var(--color-brand-accent)] focus:shadow-[0_0_0_3px_var(--color-ring)] focus:outline-none"
+        className="pl-8"
         placeholder={t("fillFrom.searchPlaceholder")}
         value={value}
         onChange={(e) => onChange(e.target.value)}
@@ -61,8 +64,9 @@ function PeriodRowButton({
 }) {
   const t = useTranslations("leadPeriod");
   return (
-    <button
+    <Button
       type="button"
+      variant="bare"
       className={[
         "flex w-full cursor-pointer items-center gap-3 rounded-lg p-2.5 text-left transition-colors",
         isPrevious
@@ -79,14 +83,14 @@ function PeriodRowButton({
             {period.weekLabel} &middot; {period.dateRange}
           </span>
           {period.archived && (
-            <span className="inline-flex shrink-0 items-center rounded-[var(--radius-pill)] bg-[var(--color-muted)] px-2 py-0.5 text-xs font-semibold text-[var(--color-muted-foreground)]">
+            <Badge tone="neutral" className="shrink-0 px-2">
               {t("fillFrom.archived")}
-            </span>
+            </Badge>
           )}
           {isPrevious && (
-            <span className="inline-flex shrink-0 items-center rounded-[var(--radius-pill)] bg-[var(--color-brand-accent)] px-2 py-0.5 text-xs font-semibold text-[var(--color-primary-foreground)]">
+            <Badge tone="brand" className="shrink-0 px-2">
               {t("fillFrom.latestSubmitted")}
-            </span>
+            </Badge>
           )}
         </div>
         <div className="text-xs text-[var(--color-muted-foreground)]">
@@ -95,7 +99,7 @@ function PeriodRowButton({
           {t("fillFrom.riskCount", { count: period.riskCount ?? 0 })}
         </div>
       </div>
-    </button>
+    </Button>
   );
 }
 
@@ -144,7 +148,7 @@ export function FillFromDropdownPanel({
         ref={panelRef}
         role="region"
         aria-label={t("fillFrom.panelLabel")}
-        className="fixed z-50 flex flex-col rounded-xl border border-[var(--color-muted)] bg-[var(--color-popover)] p-3 shadow-lg"
+        className="fixed z-[var(--layer-popover)] flex flex-col rounded-xl border border-[var(--color-muted)] bg-[var(--color-popover)] p-3 shadow-lg"
         style={{
           top: pos.top,
           bottom: pos.bottom,

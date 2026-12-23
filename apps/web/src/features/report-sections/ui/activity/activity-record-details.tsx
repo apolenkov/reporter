@@ -1,13 +1,23 @@
 "use client";
 
-import { type ComponentProps, type ComponentType, type JSX, useId, useState } from "react";
+import { Button } from "@weeklyreport/ui/components/ui/button";
+import { ChevronDown } from "lucide-react";
+import {
+  type ComponentProps,
+  type ComponentType,
+  type JSX,
+  useEffect,
+  useId,
+  useState,
+} from "react";
+import { flushSync } from "react-dom";
 
 import { type AppTranslator, useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { PAUSED_PROGRESS } from "../../../../shared/lib/status/item-progress-presentation";
 import { statusLabel } from "../../../../shared/lib/status/status-presentation";
 import type { AccordionReviewContext } from "../../../review/index";
 import type { ReviewedRow } from "../../../review/index";
-import type { HeadActivityRecords } from "../../model/head-activity-records";
+import { activityHasRecords, type HeadActivityRecords } from "../../model/head-activity-records";
 import { deriveItemStatus } from "../../model/item-status/item-status";
 import { sortByPriorityRank } from "../../model/priority/priority-sort";
 import {
@@ -138,6 +148,41 @@ function ActivityRisk({
   );
 }
 
+// Paper has no button to open a record, so printing shows every one of them.
+function useOpenWhilePrinting(): boolean {
+  const [printing, setPrinting] = useState(false);
+  useEffect(() => {
+    const onBeforePrint = () => {
+      flushSync(() => {
+        setPrinting(true);
+      });
+    };
+    const onAfterPrint = () => {
+      setPrinting(false);
+    };
+    window.addEventListener("beforeprint", onBeforePrint);
+    window.addEventListener("afterprint", onAfterPrint);
+    return () => {
+      window.removeEventListener("beforeprint", onBeforePrint);
+      window.removeEventListener("afterprint", onAfterPrint);
+    };
+  }, []);
+  return printing;
+}
+
+function activitySummary(card: HeadActivityRecords, t: AppTranslator<"leadOverview">): string {
+  const parts = [
+    { count: card.currentItems.length, key: "activitySummary.current" },
+    { count: card.nextItems.length, key: "activitySummary.next" },
+    { count: card.risks.length, key: "activitySummary.risks" },
+    { count: card.decisions.length, key: "activitySummary.decisions" },
+  ] as const;
+  return parts
+    .filter(({ count }) => count > 0)
+    .map(({ count, key }) => t(key, { count }))
+    .join(" · ");
+}
+
 export function ActivityRecordDetails({
   card,
   review,
@@ -146,29 +191,41 @@ export function ActivityRecordDetails({
   readonly card: HeadActivityRecords;
   readonly review?: AccordionReviewContext | undefined;
   readonly Row?: ActivityReviewRow | undefined;
-}): JSX.Element {
+}): JSX.Element | null {
   const t = useTranslations("leadOverview");
   const id = useId();
   const [expanded, setExpanded] = useState(false);
+  const summary = activitySummary(card, t);
+  const hasRecords = activityHasRecords(card);
+  const showDetails = useOpenWhilePrinting() || expanded;
+
+  if (!hasRecords) return null;
+
   return (
     <div className="mt-2 min-w-0">
-      <button
+      <Button
         type="button"
-        aria-label={t("ac.df", { name: card.activityName, author: card.authorName })}
-        aria-expanded={expanded}
+        variant="bare"
+        aria-label={t("ac.df", {
+          summary,
+          name: card.activityName,
+          author: card.authorName,
+        })}
+        aria-expanded={showDetails}
         aria-controls={id}
         onClick={() => setExpanded(!expanded)}
-        className="min-h-[var(--touch-target-min)] max-w-full rounded-[var(--radius-sm)] text-left text-compact font-medium text-[var(--color-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] [overflow-wrap:anywhere]"
+        className="inline-flex min-h-[var(--touch-target-min)] w-fit max-w-full items-center gap-1.5 rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-card)] px-3 py-1.5 text-left text-compact font-semibold text-[var(--color-foreground)] hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] [overflow-wrap:anywhere] hyphens-auto"
       >
-        {t("ac.c", {
-          current: card.currentItems.length,
-          next: card.nextItems.length,
-          risks: card.risks.length,
-          decisions: card.decisions.length,
-        })}
-      </button>
-      <div id={id} hidden={!expanded}>
-        {expanded ? <ActivityRecords card={card} review={review} Row={Row} /> : null}
+        {summary}
+        <ChevronDown
+          aria-hidden="true"
+          className={`h-4 w-4 shrink-0 transition-transform motion-reduce:transition-none ${
+            expanded ? "rotate-180" : ""
+          }`}
+        />
+      </Button>
+      <div id={id} hidden={!showDetails}>
+        {showDetails ? <ActivityRecords card={card} review={review} Row={Row} /> : null}
       </div>
     </div>
   );

@@ -25,32 +25,43 @@ const oneItem = [
   },
 ];
 
-describe("BlockedAtRiskTable — aria-hidden on decorative SVG icons", () => {
-  it("every decorative SVG inside the header button is hidden from the a11y tree", () => {
-    render(<BlockedAtRiskTable items={oneItem} />);
+function itemWithDescription(index: number) {
+  return {
+    productId: `10000000-0000-4000-8000-00000000000${index}`,
+    authorId: `10000000-0000-4000-8000-00000000001${index}`,
+    severity: index % 2 === 0 ? ("blocked" as const) : ("at-risk" as const),
+    product: "Billing",
+    stage: "Testing",
+    assignee: "Dmitry",
+    description: `Reason ${index}`,
+  };
+}
 
-    // Accessible ownership: the button's name comes from its text, never from
-    // the icons. Any exposed decorative svg (missing aria-hidden) fails here.
-    const button = screen.getByRole("button", { name: /blocked & at risk/i });
-    const svgs = button.querySelectorAll("svg");
+describe("BlockedAtRiskTable — aria-hidden on decorative SVG icons", () => {
+  it("hides every decorative SVG in the block from the a11y tree", () => {
+    const { container } = render(<BlockedAtRiskTable items={oneItem} />);
+
+    const svgs = container.querySelectorAll("svg");
     expect(svgs.length).toBeGreaterThan(0);
     for (const svg of svgs) {
       expect(svg).toHaveAttribute("aria-hidden", "true");
     }
   });
 
-  it("keeps the collapse indicator hidden when the list is empty", () => {
-    const { container } = render(<BlockedAtRiskTable items={[]} />);
-    const button = container.querySelector("button");
-    const svgs = button?.querySelectorAll("svg") ?? [];
-    expect(svgs.length).toBeGreaterThan(0);
-    for (const svg of svgs) {
-      expect(svg).toHaveAttribute("aria-hidden", "true");
-    }
+  it("keeps the empty state readable without a control", () => {
+    render(<BlockedAtRiskTable items={[]} />);
+
+    expect(screen.getByRole("heading", { name: "Blocked & At Risk" })).toBeVisible();
+    expect(screen.getByText("Blocked & At Risk")).toHaveClass(
+      "text-[var(--color-muted-foreground)]",
+    );
+    expect(screen.getByText("0 issues")).toBeVisible();
+    expect(screen.getByText("0 issues")).toHaveClass("text-[var(--color-muted-foreground)]");
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 });
 
-describe("BlockedAtRiskTable — grouping by product", () => {
+describe("BlockedAtRiskTable — preview and grouping by product", () => {
   const sameProduct = [
     {
       productId: "10000000-0000-4000-8000-000000000001",
@@ -75,10 +86,6 @@ describe("BlockedAtRiskTable — grouping by product", () => {
   it("shows the shared product name once as a card header, not on every issue row", () => {
     render(<BlockedAtRiskTable items={sameProduct} />);
 
-    fireEvent.click(screen.getByRole("button", { name: /blocked & at risk/i }));
-
-    // The repeated product collapses to a single product-card heading; both
-    // issues still render their own stage + description inside that card.
     const headings = screen.getAllByRole("heading", {
       name: "Marketing Portal",
     });
@@ -118,8 +125,6 @@ describe("BlockedAtRiskTable — grouping by product", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: /blocked & at risk/i }));
-
     const headings = screen.getAllByRole("heading", { level: 3 });
     expect(headings.map((h) => h.textContent)).toEqual(["Marketing Portal", "Billing"]);
     const billingHeader = screen.getByRole("heading", {
@@ -129,7 +134,6 @@ describe("BlockedAtRiskTable — grouping by product", () => {
     expect(within(billingHeader).getByText("At risk")).toHaveStyle({
       color: "var(--color-status-at-risk-fg)",
     });
-    // Total count badge sums across groups, not per-group.
     expect(screen.getByText("3 issues")).toBeVisible();
   });
 
@@ -154,17 +158,13 @@ describe("BlockedAtRiskTable — grouping by product", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: /blocked & at risk/i }));
-
     expect(screen.getByTestId("product-header-status")).toHaveTextContent("At risk");
-    expect(screen.getByText("Has a red mark without a blocker")).toBeVisible();
+    expect(screen.getByText("Blocked status without a blocker")).toBeVisible();
     expect(screen.queryByText("Blocked")).toBeNull();
   });
 
-  it("labels the header Blocked when a blocked row backs it (R26)", () => {
+  it("labels the header Blocked when a blocked row backs it", () => {
     render(<BlockedAtRiskTable items={oneItem} />);
-
-    fireEvent.click(screen.getByRole("button", { name: /blocked & at risk/i }));
 
     expect(screen.getByTestId("product-header-status")).toHaveTextContent("Blocked");
   });
@@ -187,84 +187,178 @@ describe("BlockedAtRiskTable — grouping by product", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: /blocked & at risk/i }));
-
     expect(screen.getAllByRole("heading", { name: "Marketing Portal" })).toHaveLength(2);
     expect(screen.getByText("Vendor patch pending")).toBeVisible();
     expect(screen.getByText("Other same-name product")).toBeVisible();
   });
 });
 
-describe("BlockedAtRiskTable", () => {
-  it("keeps the empty heading and count readable while disabling the toggle", () => {
-    render(<BlockedAtRiskTable items={[]} />);
+describe("BlockedAtRiskTable — preview and show more", () => {
+  it("shows the first three issues with blocked before at-risk without expanding", () => {
+    render(<BlockedAtRiskTable items={[1, 2, 3, 4].map((index) => itemWithDescription(index))} />);
 
-    const trigger = screen.getByRole("button", {
-      name: /blocked & at risk/i,
-    });
+    expect(screen.getByText("Reason 2")).toBeVisible();
+    expect(screen.getByText("Reason 4")).toBeVisible();
+    expect(screen.getByText("Reason 1")).toBeVisible();
+    expect(screen.queryByText("Reason 3")).not.toBeInTheDocument();
+    const rows = Array.from(document.querySelectorAll<HTMLElement>("[data-blocked-row]"));
+    expect(rows.map((row) => row.dataset.blockedRow)).toEqual(["blocked", "blocked", "at-risk"]);
+    const more = screen.getByRole("button", { name: "Show 1 more issue" });
+    expect(more).toHaveAttribute("aria-expanded", "false");
+    const contentId = more.getAttribute("aria-controls");
+    if (!contentId) throw new Error("Show more control is missing aria-controls");
 
-    expect(trigger).toBeDisabled();
-    expect(trigger).toHaveAttribute("aria-disabled", "true");
-    expect(trigger).toHaveClass("cursor-default");
-    expect(trigger.className).not.toMatch(/(?:^|\s)opacity-/);
-    expect(trigger).toHaveAttribute("aria-expanded", "false");
-    expect(screen.getByText("Blocked & At Risk")).toBeVisible();
-    expect(screen.getByText("Blocked & At Risk")).toHaveClass(
-      "text-[var(--color-muted-foreground)]",
-    );
-    expect(screen.getByText("0 issues")).toBeVisible();
-    expect(screen.getByText("0 issues")).toHaveClass("text-[var(--color-muted-foreground)]");
+    fireEvent.click(more);
+    expect(screen.getByText("Reason 3")).toBeVisible();
+    const collapse = screen.getByRole("button", { name: "Collapse" });
+    expect(collapse).toHaveAttribute("aria-expanded", "true");
+    expect(collapse).toHaveAttribute("aria-controls", contentId);
 
-    fireEvent.click(trigger);
-    expect(trigger).toHaveAttribute("aria-expanded", "false");
+    collapse.focus();
+    fireEvent.click(collapse);
+    expect(screen.queryByText("Reason 3")).not.toBeInTheDocument();
+    const showMore = screen.getByRole("button", { name: "Show 1 more issue" });
+    expect(showMore).toBeVisible();
+    expect(showMore).toHaveFocus();
   });
 
-  it("is collapsed by default and expands on click when issues exist", () => {
-    const { container } = render(
+  it("shows a blocked issue first when three at-risk issues precede it", () => {
+    const atRisk = [1, 2, 3].map((index) => ({
+      productId: `10000000-0000-4000-8000-00000000010${index}`,
+      authorId: "10000000-0000-4000-8000-000000000101",
+      severity: "at-risk" as const,
+      product: `Risk Product ${index}`,
+      stage: "Testing",
+      assignee: "Anna",
+      description: `Risk ${index}`,
+    }));
+    const blocked = {
+      productId: "10000000-0000-4000-8000-000000000200",
+      authorId: "10000000-0000-4000-8000-000000000201",
+      severity: "blocked" as const,
+      product: "Blocked Product",
+      stage: "Dev",
+      assignee: "Boris",
+      description: "Blocked reason",
+    };
+
+    render(<BlockedAtRiskTable items={[...atRisk, blocked]} />);
+
+    const rows = Array.from(document.querySelectorAll("[data-blocked-row]"));
+    expect(rows[0]).toHaveTextContent("Blocked reason");
+    expect(rows[0]).toHaveAttribute("data-blocked-row", "blocked");
+    expect(screen.getByText("Risk 1")).toBeVisible();
+    expect(screen.getByText("Risk 2")).toBeVisible();
+    expect(screen.queryByText("Risk 3")).not.toBeInTheDocument();
+  });
+
+  it("counts every product issue in the card header and assignee line", () => {
+    const productId = "10000000-0000-4000-8000-000000000301";
+    const base = {
+      productId,
+      product: "Marketing Portal",
+      stage: "Testing",
+    };
+    const items = [
+      {
+        ...base,
+        authorId: "10000000-0000-4000-8000-000000000302",
+        severity: "blocked" as const,
+        assignee: "Anna",
+        description: "Blocked one",
+      },
+      {
+        ...base,
+        authorId: "10000000-0000-4000-8000-000000000302",
+        severity: "blocked" as const,
+        assignee: "Anna",
+        description: "Blocked two",
+      },
+      {
+        ...base,
+        authorId: "10000000-0000-4000-8000-000000000302",
+        severity: "blocked" as const,
+        assignee: "Anna",
+        description: "Blocked three",
+      },
+      {
+        ...base,
+        authorId: "10000000-0000-4000-8000-000000000303",
+        severity: "at-risk" as const,
+        assignee: "Boris",
+        description: "Hidden risk",
+      },
+    ];
+
+    render(<BlockedAtRiskTable items={items} />);
+
+    expect(screen.queryByText("Hidden risk")).not.toBeInTheDocument();
+    const card = screen
+      .getByRole("heading", { name: "Marketing Portal" })
+      .closest("div.overflow-hidden");
+    if (!(card instanceof HTMLElement)) throw new TypeError("expected product card");
+    expect(within(card).getByText("Anna · Boris")).toBeVisible();
+    expect(within(card).getByTestId("product-header-status")).toHaveTextContent("Blocked");
+    expect(card.querySelectorAll("[data-blocked-row]")).toHaveLength(3);
+  });
+
+  it("puts the issue reason on its own full-width row on narrow screens", () => {
+    render(<BlockedAtRiskTable items={oneItem} />);
+
+    const row = document.querySelector("[data-blocked-row]");
+    if (!(row instanceof HTMLElement)) throw new TypeError("expected issue row");
+    expect(row).toHaveClass(
+      "grid-cols-[3px_minmax(0,1fr)_auto]",
+      "sm:grid-cols-[3px_minmax(0,116px)_minmax(0,1fr)_auto]",
+    );
+    const reason = within(row).getByText("Needs approval");
+    expect(reason).toHaveClass("col-span-2", "col-start-2", "sm:col-span-1", "sm:col-start-3");
+  });
+
+  it("renders no toggle when three or fewer issues are all visible", () => {
+    render(<BlockedAtRiskTable items={[1, 2, 3].map((index) => itemWithDescription(index))} />);
+
+    expect(screen.getByText("Reason 3")).toBeVisible();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it("renders no collapse control when an expanded block has nothing more to reveal", () => {
+    render(
       <BlockedAtRiskTable
-        items={[
-          {
-            productId: "10000000-0000-4000-8000-000000000001",
-            authorId: "10000000-0000-4000-8000-000000000002",
-            severity: "blocked",
-            product: "Billing",
-            stage: "Testing",
-            assignee: "Dmitry",
-            description: "Needs approval",
-          },
-        ]}
+        items={[1, 2, 3].map((index) => itemWithDescription(index))}
+        expanded
+        onExpandedChange={vi.fn()}
       />,
     );
 
-    const trigger = screen.getByRole("button", {
-      name: /blocked & at risk/i,
-    });
+    expect(screen.getByText("Reason 3")).toBeVisible();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
 
-    // Collapsed by default — the report below carries the same content.
-    expect(trigger).not.toBeDisabled();
-    expect(trigger).toHaveAttribute("aria-expanded", "false");
-    const panel = container.querySelector("[style*='grid-template-rows']");
-    const content = panel?.firstElementChild;
-    expect(content).toHaveAttribute("inert");
-    expect(content).toHaveAttribute("aria-hidden", "true");
-    expect(panel).toHaveClass("motion-reduce:transition-none");
-    expect(panel).toHaveStyle({ gridTemplateRows: "0fr" });
-    expect(trigger.querySelector("svg.lucide-chevron-down")).toHaveClass(
-      "motion-reduce:transition-none",
+  it("expands and collapses through the controlled URL state", () => {
+    const onExpandedChange = vi.fn();
+    const { rerender } = render(
+      <BlockedAtRiskTable
+        items={[1, 2, 3, 4].map((index) => itemWithDescription(index))}
+        expanded={false}
+        onExpandedChange={onExpandedChange}
+      />,
     );
 
-    fireEvent.click(trigger);
+    fireEvent.click(screen.getByRole("button", { name: "Show 1 more issue" }));
+    expect(onExpandedChange).toHaveBeenCalledWith(true);
+    expect(screen.queryByText("Reason 3")).not.toBeInTheDocument();
 
-    expect(trigger).toHaveAttribute("aria-expanded", "true");
-    expect(panel).toHaveStyle({ gridTemplateRows: "1fr" });
-    expect(content).not.toHaveAttribute("inert");
-    expect(content).toHaveAttribute("aria-hidden", "false");
-    expect(screen.getByText("Needs approval")).toBeVisible();
-    fireEvent.click(trigger);
-    expect(trigger).toHaveAttribute("aria-expanded", "false");
-    expect(panel).toHaveStyle({ gridTemplateRows: "0fr" });
-    expect(content).toHaveAttribute("inert");
-    expect(content).toHaveAttribute("aria-hidden", "true");
+    rerender(
+      <BlockedAtRiskTable
+        items={[1, 2, 3, 4].map((index) => itemWithDescription(index))}
+        expanded
+        onExpandedChange={onExpandedChange}
+      />,
+    );
+    expect(screen.getByText("Reason 3")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Collapse" }));
+    expect(onExpandedChange).toHaveBeenCalledWith(false);
   });
 });
 

@@ -14,14 +14,16 @@ vi.mock("next/navigation", () => ({
 
 describe("Head report lifecycle context parity", () => {
   it.each([
-    ["open", false, "Live"],
-    ["published", false, "Published"],
-    ["published", true, "Archived"],
-  ] as const)("keeps neutral detail for %s, archived %s", async (status, archived, label) => {
+    ["open", false, "Live", "Live · 4 of 6 submitted. Data may still change"],
+    ["published", false, "Published", "Published · 4 of 6 submitted"],
+    ["published", true, "Archived", "Archived · 4 of 6 submitted"],
+  ] as const)("keeps neutral detail for %s, archived %s", async (status, archived, label, text) => {
     renderWeeklyReportPage(makeWeeklyReportData(status, { archived }), {
       headerContextLabel: HEAD_DEPARTMENT_LABEL,
     });
-    expect(await screen.findByText(`${label} · 4/6 Submitted`)).toBeInTheDocument();
+    const badge = (await screen.findByText(label)).parentElement;
+    if (!(badge instanceof HTMLElement)) throw new TypeError("expected status badge");
+    expect(badge).toHaveTextContent(text);
     expect(screen.getByText("Portfolio report")).toBeInTheDocument();
     expect(screen.queryByText("Live portfolio review")).not.toBeInTheDocument();
   });
@@ -40,7 +42,38 @@ describe("Head report lifecycle context parity", () => {
     );
     await userEvent.click(await screen.findByRole("button", { name: "Review" }));
     expect(screen.getByText("Portfolio report")).toBeInTheDocument();
-    expect(screen.getByText("Live · 4/6 Submitted")).toBeInTheDocument();
+    const badge = screen.getByText("Live").parentElement;
+    if (!(badge instanceof HTMLElement)) throw new TypeError("expected status badge");
+    expect(badge).toHaveTextContent("Live · 4 of 6 submitted. Data may still change");
     expect(screen.getAllByRole("button", { name: /^Approve / })).toHaveLength(1);
+  });
+
+  it("shows approved and reopen-request totals for the head when provided", async () => {
+    renderWeeklyReportPage(
+      {
+        ...makeWeeklyReportData("open"),
+        publicationReadiness: { approved: 3, reopenRequests: 1 },
+      },
+      { headerContextLabel: HEAD_DEPARTMENT_LABEL },
+    );
+    const badge = (await screen.findByText("Live")).parentElement;
+    if (!(badge instanceof HTMLElement)) throw new TypeError("expected status badge");
+    expect(badge).toHaveTextContent(
+      "Live · 4 of 6 submitted · approved 3 · reopen requests 1. Data may still change",
+    );
+  });
+
+  it("shows the publication date and optional publisher on a published report", async () => {
+    renderWeeklyReportPage(makeWeeklyReportData("published"), {
+      headerContextLabel: HEAD_DEPARTMENT_LABEL,
+      publication: {
+        publishedAt: new Date("2026-04-20T10:00:00.000Z"),
+        publishedByName: "Ivanov Ivan",
+        timeZone: "UTC",
+      },
+    });
+    const badge = (await screen.findByText(/^Published Apr 20/u)).parentElement;
+    if (!(badge instanceof HTMLElement)) throw new TypeError("expected status badge");
+    expect(badge).toHaveTextContent("Published Apr 20, Ivanov I. · 4 of 6 submitted");
   });
 });

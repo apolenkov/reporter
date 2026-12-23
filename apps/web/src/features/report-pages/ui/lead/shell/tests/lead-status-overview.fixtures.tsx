@@ -45,6 +45,7 @@ export function Wrapper({
   reportId = REPORT_ID,
   client,
   failOverview,
+  failForm,
   failOpenWork,
   resolvePlan,
   promotePlan,
@@ -70,6 +71,7 @@ export function Wrapper({
   readonly reportId?: string;
   readonly client?: QueryClient;
   readonly failOverview?: () => boolean;
+  readonly failForm?: () => boolean;
   readonly failOpenWork?: () => boolean;
   readonly resolvePlan?: (input: unknown, section: ReportSectionReadModel) => Promise<unknown>;
   readonly promotePlan?: (
@@ -305,17 +307,30 @@ export function Wrapper({
     },
     {
       path: ["leadForm", "byPeriod"],
-      queryByInput: () => ({
-        section: sectionStore.read(),
-        readOnly: false,
-        canRequestReopen: false,
-        publishedLineage: {
-          itemStableIds: publishedItemStableIds,
-          decisionStableIds: [],
-        },
-      }),
+      queryByInput: () => {
+        if (failForm?.()) throw new Error("Form read failed");
+        return {
+          section: sectionStore.read(),
+          readOnly: false,
+          canRequestReopen: false,
+          publishedLineage: {
+            itemStableIds: publishedItemStableIds,
+            decisionStableIds: [],
+          },
+        };
+      },
     },
     { path: ["reports", "myHistory"], query: { items: [] } },
+    {
+      path: ["reports", "compiledHistory"],
+      query: {
+        entries: [],
+        archiveCount: 0,
+        completedStreak: 0,
+        truncated: false,
+        organizationTimeZone: "UTC",
+      },
+    },
     {
       path: ["leadForm", "viewSettings"],
       query: { unifiedActivityView: false },
@@ -404,7 +419,20 @@ export function Wrapper({
 export const pollUntil = <T,>(check: () => T | Promise<T>): Promise<T> =>
   vi.waitFor(check, { timeout: 5000 });
 
+// The read-only reason stays available to assistive technology without a
+// second visible copy beside the single status line.
+export function expectReadOnlyReasonWithoutVisibleDuplicate(): void {
+  const statusLine = screen.getByTestId("lead-report-status-line");
+  expect(statusLine).toHaveAttribute("title", "This report is read-only.");
+  const reason = within(statusLine).getByText("This report is read-only.");
+  expect(reason).toHaveClass("sr-only");
+  expect(screen.getAllByText("This report is read-only.")).toHaveLength(1);
+}
+
 export async function itemPreview(text: string): Promise<HTMLElement> {
+  // The overview renders a read-only projection until the editor handle is
+  // ready; wait for the ready header so the returned preview is the settled one.
+  await screen.findByTestId("overview-save-state");
   // The item text also renders in the details section; poll until the
   // overview preview that owns the row actions exists.
   return pollUntil(() => {
@@ -427,7 +455,7 @@ export async function openMoveMenu(
     name: new RegExp(`^Edit details: ${text}$`),
   });
   await userEvent.click(trigger);
-  return within(await screen.findByRole("dialog", { name: "Record" })).findByRole("button", {
+  return within(await screen.findByRole("dialog", { name: "Item" })).findByRole("button", {
     name: `Move to ${destination}`,
   });
 }
@@ -487,7 +515,7 @@ export async function openItemEditor(user: UserEvent, text: string): Promise<voi
       name: `Edit details: ${text}`,
     }),
   );
-  const record = await screen.findByRole("dialog", { name: "Record" });
+  const record = await screen.findByRole("dialog", { name: "Item" });
   await user.click(within(record).getByRole("button", { name: "More details" }));
 }
 

@@ -28,6 +28,8 @@ export const projectActivitySchema = z
     jiraAccounts: z.array(storedText()).readonly().default([]),
     archived: z.boolean(),
     leadIds: z.array(z.uuid()).readonly().default([]),
+    // Row version marker returned by reads; optional for legacy fixtures.
+    updatedAt: z.coerce.date().optional(),
   })
   .readonly();
 
@@ -51,7 +53,11 @@ export const projectActivityCreateSchema = projectActivityCreateObjectSchema.rea
 
 /** Accepts a reporting-activity update identified by activity id. */
 export const projectActivityUpdateSchema = projectActivityCreateObjectSchema
-  .extend({ id: canonicalUuid })
+  .extend({
+    id: canonicalUuid,
+    // Optimistic-lock token from a read; omitted by old tabs, sent by the current web.
+    expectedUpdatedAt: z.coerce.date().optional(),
+  })
   .readonly();
 
 /** Accepts an archive-state change for one reporting activity. */
@@ -59,6 +65,7 @@ export const projectActivityArchiveSchema = z
   .object({
     id: canonicalUuid,
     archived: z.boolean(),
+    expectedUpdatedAt: z.coerce.date().optional(),
   })
   .readonly();
 

@@ -1,5 +1,7 @@
 "use client";
 
+import { Select } from "@weeklyreport/ui/components/ui/forms/controls";
+import { Field } from "@weeklyreport/ui/components/ui/forms/field";
 import type { JSX } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
@@ -91,19 +93,11 @@ export function ParentPicker({
   const isUnresolved = value.kind === "unresolved";
 
   return (
-    <div>
-      <label
-        className="mb-1 block text-compact font-semibold text-[var(--color-muted-foreground)]"
-        htmlFor={id}
-      >
-        {label}
-      </label>
-      <select
+    <Field id={id} label={label} error={error}>
+      <Select
         id={id}
-        className={`select-chevron w-full max-md:min-h-[var(--touch-target-min)] rounded-xl border bg-[var(--color-card)] py-2.5 pl-3 text-base md:text-sm text-[var(--color-foreground)] focus:outline-none ${error ? "border-[var(--color-destructive)] focus:border-[var(--color-destructive)] focus:shadow-[var(--shadow-focus-destructive)]" : "border-[var(--color-border-strong)] focus:border-[var(--color-brand-accent)] focus:shadow-[0_0_0_3px_var(--color-ring)]"}`}
         value={encodeParent(value)}
         aria-invalid={error ? "true" : "false"}
-        aria-describedby={error ? `${id}-error` : undefined}
         onChange={(e) => onChange(decodeParent(e.target.value, products, activities))}
         disabled={totalOptions === 0 || (!isUnresolved && totalOptions <= 1)}
       >
@@ -118,16 +112,7 @@ export function ParentPicker({
         {hasActivities && (
           <ParentOptionGroup label={t("sh.as")} kind="activity" options={activities} />
         )}
-      </select>
-      {error && (
-        <p
-          id={`${id}-error`}
-          role="alert"
-          className="mt-1 text-compact text-[var(--color-destructive)]"
-        >
-          {error}
-        </p>
-      )}
-    </div>
+      </Select>
+    </Field>
   );
 }

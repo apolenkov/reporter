@@ -1,0 +1,82 @@
+import { render, screen } from "@testing-library/react";
+import type { AdminSnapshot } from "@weeklyreport/shared";
+import { describe, expect, it } from "vitest";
+
+import { SetupSteps } from "./setup-steps";
+
+const EMPTY: AdminSnapshot = {
+  users: [],
+  groups: [],
+  projects: [],
+  periods: [],
+  reminderRules: [],
+  reminderExecutions: [],
+  policies: [],
+};
+
+function reporter(isActive: boolean) {
+  return { role: "lead", isActive } as AdminSnapshot["users"][number];
+}
+const GROUP = { id: "group-1" } as AdminSnapshot["groups"][number];
+const PRODUCT = { id: "product-1" } as AdminSnapshot["projects"][number];
+const PERIOD = { id: "period-1" } as AdminSnapshot["periods"][number];
+
+function currentStep() {
+  return screen
+    .getAllByRole("listitem")
+    .find((item) => item.getAttribute("aria-current") === "step");
+}
+
+describe("SetupSteps", () => {
+  it("starts with the group and links every step to its section", () => {
+    render(<SetupSteps snapshot={EMPTY} />);
+
+    expect(screen.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
+      "/admin?tab=groups",
+      "/admin?tab=users",
+      "/admin?tab=products",
+      "/admin?tab=periods",
+    ]);
+    expect(currentStep()).toHaveTextContent("Create a group");
+  });
+
+  it("does not count an inactive Reporter", () => {
+    render(<SetupSteps snapshot={{ ...EMPTY, groups: [GROUP], users: [reporter(false)] }} />);
+
+    expect(screen.getByRole("link", { name: "Create a group, done" })).toBeInTheDocument();
+    expect(currentStep()).toHaveTextContent("Add people and assign Reporters");
+  });
+
+  it("does not count an archived group or product", () => {
+    render(
+      <SetupSteps
+        snapshot={{
+          ...EMPTY,
+          groups: [{ ...GROUP, archived: true }],
+          users: [reporter(true)],
+          projects: [{ ...PRODUCT, archived: true }],
+          periods: [PERIOD],
+        }}
+      />,
+    );
+
+    expect(currentStep()).toHaveTextContent("Create a group");
+    expect(screen.queryByRole("link", { name: /product.*, done/i })).toBeNull();
+  });
+
+  it("leaves once everything exists", () => {
+    const { container } = render(
+      <SetupSteps
+        snapshot={{
+          ...EMPTY,
+          groups: [GROUP],
+          users: [reporter(true)],
+          projects: [PRODUCT],
+          periods: [PERIOD],
+        }}
+      />,
+    );
+
+    expect(container).toBeEmptyDOMElement();
+  });
+});

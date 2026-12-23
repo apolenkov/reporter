@@ -36,6 +36,7 @@ describe("mapLeadPeriods", () => {
         reportId: REPORT_ID,
         periodStart: new Date("2026-04-14T00:00:00Z"),
         periodEnd: new Date("2026-04-20T00:00:00Z"),
+        deadline: null,
         reportStatus: "draft",
         sectionStatus: "draft",
         submittedAt: null,
@@ -49,6 +50,7 @@ describe("mapLeadPeriods", () => {
         reportId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
         periodStart: new Date("2026-04-07T00:00:00Z"),
         periodEnd: new Date("2026-04-13T00:00:00Z"),
+        deadline: null,
         reportStatus: "published",
         sectionStatus: "submitted",
         submittedAt: new Date("2026-04-13T17:42:00Z"),
@@ -63,6 +65,7 @@ describe("mapLeadPeriods", () => {
     expect(expectDefined(periods[1]).isCurrent).toBe(false);
     expect(expectDefined(periods[1]).isSubmitted).toBe(true);
     expect(expectDefined(periods[0]).dateRange).toBe("Apr 14–20, 2026");
+    expect(expectDefined(periods[0]).shortDateRange).toBe("Apr 14–20");
     expect(expectDefined(periods[0]).itemCount).toBe(7);
     expect(expectDefined(periods[0]).riskCount).toBe(2);
     expect(expectDefined(periods[0]).productCount).toBe(4);

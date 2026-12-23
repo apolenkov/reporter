@@ -115,10 +115,9 @@ describe("CurrentWeekSection — compact touch floor", () => {
 
     const firstName = twoProducts[0]?.name ?? "";
     const addButton = screen.getByRole("button", {
-      name: `Add item to ${firstName}`,
+      name: `+ Add item to ${firstName}`,
     });
-    expect(addButton.className).toContain("min-h-[var(--touch-target-min)]");
-    expect(addButton.className).toContain("md:min-h-[28px]");
+    expect(addButton.className).toContain("max-md:min-h-(--touch-target-min)");
   });
 
   it("the empty-state '+ Add item' CTA floors at the touch target below md", () => {
@@ -128,8 +127,8 @@ describe("CurrentWeekSection — compact touch floor", () => {
     render(<CurrentWeekSection items={[]} products={[]} />);
 
     const cta = screen.getByRole("button", { name: "+ Add item" });
-    expect(cta).toBeDisabled();
-    expect(cta.className).toContain("min-h-[var(--touch-target-min)]");
-    expect(cta.className).toContain("md:min-h-[40px]");
+    expect(cta).toHaveAttribute("aria-disabled", "true");
+    expect(cta.className).toContain("max-md:min-h-(--touch-target-min)");
+    expect(cta.className).toContain("min-h-9");
   });
 });

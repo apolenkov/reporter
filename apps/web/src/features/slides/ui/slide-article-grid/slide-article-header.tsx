@@ -1,8 +1,10 @@
 import { shortNameFromName, trafficLightToCanonical } from "@weeklyreport/shared";
+import { Badge } from "@weeklyreport/ui/components/ui/badge";
 import type { JSX, ReactNode } from "react";
 
 import { type AppTranslator, useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { SlideStatusBadge } from "../../../../shared/ui/feedback/slide-status-badge";
+import { HintTooltip } from "../../../../shared/ui/report-shell/reason-tooltip";
 import type {
   GridAuthor,
   GridPriorityCard,
@@ -51,6 +53,7 @@ export function SlideGridHeader({
   readonly pageLabel?: string | undefined;
 }): JSX.Element {
   const t = useTranslations("siteSlides");
+  const showOnTrackChip = grid.products.length > 1 && grid.onTrack.total > 0;
   const short = grid.onTrack.on < grid.onTrack.total;
   return (
     <div className="flex flex-wrap items-center gap-3 border-b border-[var(--color-border-subtle)] pb-3">
@@ -73,17 +76,14 @@ export function SlideGridHeader({
         <span aria-hidden="true">·</span>
         {metric(grid.counters.priorities, "priority", "metricPriority", t)}
       </span>
-      {grid.onTrack.total > 0 && (
-        <span
+      {showOnTrackChip && (
+        <Badge
+          tone={short ? "blocked" : "onTrack"}
+          className="px-2.5 py-1"
           data-testid="slide-on-track-chip"
-          className={`rounded-[var(--radius-pill)] px-2.5 py-1 text-xs font-semibold ${
-            short
-              ? "bg-[var(--color-status-blocked-bg)] text-[var(--color-destructive)]"
-              : "bg-[var(--color-chip-on-track-bg)] text-[var(--color-chip-on-track-text)]"
-          }`}
         >
           {t("header.onTrackChip", { on: grid.onTrack.on, total: grid.onTrack.total })}
-        </span>
+        </Badge>
       )}
       {heroControls}
     </div>
@@ -102,42 +102,46 @@ function PriorityAuthorBadge({
   if (author === undefined) {
     const unknownAuthor = t("header.unknownAuthor");
     return (
-      <span
-        data-testid="slide-priority-author-badge"
-        title={unknownAuthor}
-        className={SLIDE_AUTHOR_BADGE_CLASS}
-        style={{ background: "var(--color-muted)" }}
-      >
-        <span aria-hidden="true">?</span>
-        <span className="sr-only">{unknownAuthor}</span>
-      </span>
+      <HintTooltip content={unknownAuthor}>
+        <span
+          data-testid="slide-priority-author-badge"
+          className={SLIDE_AUTHOR_BADGE_CLASS}
+          style={{ background: "var(--color-muted)" }}
+        >
+          <span aria-hidden="true">?</span>
+          <span className="sr-only">{unknownAuthor}</span>
+        </span>
+      </HintTooltip>
     );
   }
   return (
-    <span
-      data-testid="slide-priority-author-badge"
-      title={author.name}
-      className={SLIDE_AUTHOR_BADGE_CLASS}
-      style={{ background: authorSlotBackground(author) }}
-    >
-      <span aria-hidden="true">{author.initials}</span>
-      <span className="sr-only">{author.name}</span>
-    </span>
+    <HintTooltip content={author.name}>
+      <span
+        data-testid="slide-priority-author-badge"
+        className={SLIDE_AUTHOR_BADGE_CLASS}
+        style={{ background: authorSlotBackground(author) }}
+      >
+        <span aria-hidden="true">{author.initials}</span>
+        <span className="sr-only">{author.name}</span>
+      </span>
+    </HintTooltip>
   );
 }
 
 function PriorityCard({
   card,
   author,
+  hideProductName,
   showAuthorBadge,
 }: {
   readonly card: GridPriorityCard;
   readonly author: GridAuthor | undefined;
+  readonly hideProductName: boolean;
   readonly showAuthorBadge: boolean;
 }) {
   const t = useTranslations("siteSlides");
   return (
-    <div className="flex w-full min-w-0 flex-col gap-1.5 rounded-[10px] border border-[var(--color-chip-at-risk-border)] bg-[var(--color-chip-at-risk-bg)] p-2.5 sm:w-auto sm:min-w-[180px] sm:max-w-[320px] sm:flex-1">
+    <div className="flex min-w-0 flex-col gap-1.5 rounded-[10px] border border-[var(--color-border)] bg-[var(--color-surface-muted)] p-2.5">
       <div className="flex items-start gap-1.5">
         {/* The rank badge uses the author's color when attribution is visible;
             Mine hides the selected owner, so its tint stays neutral. */}
@@ -152,17 +156,26 @@ function PriorityCard({
         >
           {t("header.priorityBadge", { rank: card.rank })}
         </span>
-        <span
-          title={card.text}
-          className="min-w-0 whitespace-normal break-words text-xs text-[var(--color-foreground)] sm:line-clamp-3"
-        >
-          {card.text}
-        </span>
+        <HintTooltip content={card.text} onlyWhenClipped>
+          <span className="min-w-0 flex-1 hyphens-auto whitespace-normal break-words text-xs text-[var(--color-foreground)] sm:line-clamp-3">
+            {card.text}
+          </span>
+        </HintTooltip>
       </div>
-      <div className="mt-auto flex items-center justify-between gap-2">
-        <span className="min-w-0 break-words text-xs text-[var(--color-muted-foreground)] sm:truncate">
-          {card.productName}
+      {author === undefined ? null : (
+        <span
+          data-testid="slide-priority-author-name"
+          className="min-w-0 break-words text-xs text-[var(--color-muted-foreground)]"
+        >
+          {shortNameFromName(author.name)}
         </span>
+      )}
+      <div className="mt-auto flex items-center justify-between gap-2">
+        {hideProductName ? null : (
+          <span className="min-w-0 break-words hyphens-auto text-xs text-[var(--color-muted-foreground)] sm:truncate">
+            {card.productName}
+          </span>
+        )}
         <PriorityAuthorBadge author={author} showAuthorBadge={showAuthorBadge} />
       </div>
     </div>
@@ -173,13 +186,18 @@ function PriorityCard({
 export function SlidePriorityStrip({
   grid,
   authorsById,
+  hideProductName = false,
 }: {
   readonly grid: SlideGridModel;
   readonly authorsById: ReadonlyMap<string, GridAuthor>;
+  readonly hideProductName?: boolean | undefined;
 }): JSX.Element | null {
   if (grid.priorityStrip.length === 0) return null;
   return (
-    <div className="flex flex-wrap gap-2" data-testid="slide-priority-strip">
+    <div
+      className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,260px),1fr))] gap-2"
+      data-testid="slide-priority-strip"
+    >
       {grid.priorityStrip.map((card, index) => {
         const author = authorsById.get(card.authorId);
         return (
@@ -187,6 +205,7 @@ export function SlidePriorityStrip({
             key={card.id ?? index}
             card={card}
             author={author}
+            hideProductName={hideProductName}
             showAuthorBadge={grid.showOwnerMarks || author?.isOwner !== true}
           />
         );

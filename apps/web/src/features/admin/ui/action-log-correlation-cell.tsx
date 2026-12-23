@@ -1,10 +1,12 @@
 "use client";
 
+import { Button } from "@weeklyreport/ui/components/ui/button";
 import { Check, Copy } from "lucide-react";
 import { type JSX, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { useTranslations } from "../../../i18n/provider";
+import { HintTooltip } from "../../../shared/ui/report-shell/reason-tooltip";
 import { copyToClipboard, shortId } from "../model/action-log-format";
 
 const COPY_FEEDBACK_MS = 1500;
@@ -41,14 +43,19 @@ export function CorrelationCell({ value }: { readonly value: string }): JSX.Elem
   return (
     <>
       <div className="flex items-center gap-2">
-        <code className="font-mono text-xs text-[var(--color-foreground)]" title={value}>
-          {shortId(value)}
-        </code>
-        <button
+        <HintTooltip content={value}>
+          <code className="font-mono text-xs text-[var(--color-foreground)]">{shortId(value)}</code>
+        </HintTooltip>
+        <Button
           type="button"
+          variant="outline"
+          size="xs"
           onClick={() => void handleCopy()}
-          className="btn-press inline-flex min-h-7 items-center gap-1 rounded-[var(--radius-pill)] border border-[var(--color-border)] px-2.5 text-compact font-semibold text-[var(--color-muted-foreground)] transition-colors hover:border-[var(--color-border-accent-hover)] hover:text-[var(--color-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
-          aria-label={t("actionLog.copyReferenceAria", { value })}
+          aria-label={
+            copied
+              ? t("actionLog.copiedReferenceAria", { value })
+              : t("actionLog.copyReferenceAria", { value })
+          }
         >
           {copied ? (
             <Check aria-hidden="true" className="size-3.5 text-[var(--color-primary)]" />
@@ -56,7 +63,7 @@ export function CorrelationCell({ value }: { readonly value: string }): JSX.Elem
             <Copy aria-hidden="true" className="size-3.5" />
           )}
           {copied ? t("actionLog.copied") : t("actionLog.copy")}
-        </button>
+        </Button>
       </div>
       {copied ? (
         <span className="sr-only" role="status" aria-live="polite" aria-atomic="true">

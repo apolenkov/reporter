@@ -302,7 +302,11 @@ describe("AiTab", () => {
 
     const providerTab = await screen.findByRole("tab", { name: "Provider" });
     const featuresTab = screen.getByRole("tab", { name: "Features" });
-    expect(screen.getByRole("tablist")).toHaveClass("grid", "grid-cols-2", "w-full");
+    expect(screen.getByRole("tablist")).toHaveClass(
+      "grid",
+      "w-full",
+      "grid-cols-[repeat(auto-fit,minmax(min(100%,7.5rem),1fr))]",
+    );
     // R58: readiness is a status strip, never part of a tab's name or text.
     const readiness = screen.getByRole("status", { name: "AI readiness" });
     await waitFor(() => expect(readiness).toHaveTextContent("Provider Ready"));

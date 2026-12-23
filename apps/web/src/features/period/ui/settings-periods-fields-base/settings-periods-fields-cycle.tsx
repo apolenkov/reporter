@@ -1,6 +1,8 @@
 "use client";
 
 import { type AppSettings, appSettingsUpdateSchema } from "@weeklyreport/shared";
+import { Input } from "@weeklyreport/ui/components/ui/forms/controls";
+import { Field } from "@weeklyreport/ui/components/ui/forms/field";
 import type { Dispatch, SetStateAction } from "react";
 import { type JSX, useEffect, useRef, useState } from "react";
 
@@ -10,12 +12,6 @@ import { useTranslations } from "../../../../i18n/provider";
 const REOPEN_WINDOW_HOURS_MIN = 0;
 const REOPEN_WINDOW_HOURS_MAX = 168;
 const REOPEN_WINDOW_FIELD_ID = "reopen-window-hours";
-
-const FIELD_INPUT_CLASS =
-  "w-40 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-card)] px-3 py-2.5 text-sm text-[var(--color-foreground)] focus:border-[var(--color-brand-accent)] focus:outline-none focus:ring-2 focus:ring-[var(--color-ring)]";
-const FIELD_LABEL_CLASS = "mb-1 block text-sm font-medium text-[var(--color-foreground)]";
-const FIELD_HINT_CLASS = "mt-1 text-compact text-[var(--color-muted-foreground)]";
-const FIELD_ERROR_CLASS = "mt-1 text-compact text-[var(--color-destructive)]";
 
 interface DraftFieldProps {
   readonly draft: AppSettings;
@@ -126,31 +122,24 @@ function DeadlineTimeField({ draft, setDraft, onValidityChange }: DraftFieldProp
     setDraft((current) => ({ ...current, deadlineTime: value }));
   }
   return (
-    <div>
-      <label htmlFor="deadline-time" className={FIELD_LABEL_CLASS}>
-        {t("settings.deadlineTimeLabel")}
-      </label>
-      <input
+    <Field
+      id="deadline-time"
+      label={t("settings.deadlineTimeLabel")}
+      hint={t("settings.deadlineTimeHint")}
+      error={error}
+    >
+      <Input
         id="deadline-time"
         name="deadline-time"
         type="time"
+        className="w-40"
         autoComplete="off"
         step={60}
         value={raw}
         onChange={(e) => handleChange(e.target.value)}
         aria-invalid={error !== null}
-        aria-describedby={`deadline-time-hint${error ? " deadline-time-error" : ""}`}
-        className={FIELD_INPUT_CLASS}
       />
-      <p id="deadline-time-hint" className={FIELD_HINT_CLASS}>
-        {t("settings.deadlineTimeHint")}
-      </p>
-      {error && (
-        <p id="deadline-time-error" role="alert" className={FIELD_ERROR_CLASS}>
-          {error}
-        </p>
-      )}
-    </div>
+    </Field>
   );
 }
 
@@ -200,34 +189,25 @@ function ReopenWindowField({
   const { raw, error, handleChange } = state;
   const showError = draft.allowReopenAfterPublish && error !== null;
   return (
-    <div className={draft.allowReopenAfterPublish ? "" : "pointer-events-none opacity-60"}>
-      <label htmlFor="reopen-window-hours" className={FIELD_LABEL_CLASS}>
-        {t("settings.reopenWindowLabel")}
-      </label>
-      <input
+    <div>
+      <Field
         id={REOPEN_WINDOW_FIELD_ID}
-        name={REOPEN_WINDOW_FIELD_ID}
-        type="text"
-        inputMode="numeric"
-        disabled={!draft.allowReopenAfterPublish}
-        aria-invalid={showError}
-        aria-describedby={
-          showError
-            ? `${REOPEN_WINDOW_FIELD_ID}-hint ${REOPEN_WINDOW_FIELD_ID}-error`
-            : `${REOPEN_WINDOW_FIELD_ID}-hint`
-        }
-        value={raw}
-        onChange={(e) => handleChange(e.target.value)}
-        className={`${FIELD_INPUT_CLASS} disabled:cursor-not-allowed`}
-      />
-      <p id={`${REOPEN_WINDOW_FIELD_ID}-hint`} className={FIELD_HINT_CLASS}>
-        {t("settings.reopenWindowHint")}
-      </p>
-      {showError && (
-        <p id={`${REOPEN_WINDOW_FIELD_ID}-error`} className={FIELD_ERROR_CLASS} role="alert">
-          {error}
-        </p>
-      )}
+        label={t("settings.reopenWindowLabel")}
+        hint={t("settings.reopenWindowHint")}
+        error={showError ? error : undefined}
+      >
+        <Input
+          id={REOPEN_WINDOW_FIELD_ID}
+          name={REOPEN_WINDOW_FIELD_ID}
+          type="text"
+          className="w-40"
+          inputMode="numeric"
+          disabled={!draft.allowReopenAfterPublish}
+          aria-invalid={showError}
+          value={raw}
+          onChange={(e) => handleChange(e.target.value)}
+        />
+      </Field>
     </div>
   );
 }

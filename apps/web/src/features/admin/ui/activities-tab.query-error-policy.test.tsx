@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ProjectActivity } from "@weeklyreport/shared";
 import type { ReactNode } from "react";
@@ -8,6 +8,19 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { TRPCProxyContext } from "../../../shared/lib/trpc/trpc-context";
 import { createMockTRPC } from "../../../test-utils/mock-trpc";
 import { ActivitiesTab } from "./activities-tab";
+
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/",
+  useRouter: () => ({
+    back: () => undefined,
+    forward: () => undefined,
+    refresh: () => undefined,
+    replace: () => undefined,
+    push: () => undefined,
+    prefetch: () => undefined,
+  }),
+  useSearchParams: () => new URLSearchParams(),
+}));
 
 const clientErrorReporting = vi.hoisted(() => ({
   logClientError: vi.fn(),
@@ -93,7 +106,17 @@ describe("ActivitiesTab — query error policy", () => {
         queryKey: [["projectActivity", "list"]],
       });
     });
-    expect(await screen.findByRole("alert")).toBeInTheDocument();
     await waitFor(() => expect(clientErrorReporting.logClientError).toHaveBeenCalledTimes(2));
+
+    // The loaded list stays, with its age and a way to repeat the load.
+    const notice = await screen.findByTestId("stale-data-notice");
+    expect(within(notice).getByRole("status")).toHaveTextContent(/\d{1,2}:\d{2}/u);
+    expect(screen.getByText("Onboarding Revamp")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+
+    fetchImpl.mockResolvedValueOnce([activity]);
+    await user.click(within(notice).getByRole("button", { name: "Retry" }));
+    await waitFor(() => expect(screen.queryByTestId("stale-data-notice")).not.toBeInTheDocument());
+    expect(screen.getByText("Onboarding Revamp")).toBeInTheDocument();
   });
 });

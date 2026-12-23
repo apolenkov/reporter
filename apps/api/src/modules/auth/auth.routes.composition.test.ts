@@ -116,6 +116,7 @@ function mountAuthSurface(samlStrategy: SamlStrategy | undefined, envValue: Node
     env: envValue,
     provisionLeadWorkspace: deps.provisionLeadWorkspace,
     auditLogger: createNullAuditLogger(),
+    reportSignInFailure: vi.fn(),
   });
   return { app, deps };
 }
@@ -138,6 +139,7 @@ describe("mountAuthRoutes composition", () => {
         env: env({ AUTH_DEV_MODE: "false" }),
         provisionLeadWorkspace: deps.provisionLeadWorkspace,
         auditLogger: createNullAuditLogger(),
+        reportSignInFailure: vi.fn(),
       }),
     ).toThrow("mountAuthRoutes: a SAML strategy is required when AUTH_DEV_MODE is off");
 
@@ -254,6 +256,7 @@ describe("mountAuthRoutes composition", () => {
       env: env({ AUTH_DEV_MODE: "true" }),
       provisionLeadWorkspace,
       auditLogger: createNullAuditLogger(),
+      reportSignInFailure: vi.fn(),
     });
     const server = await listen(app);
     try {

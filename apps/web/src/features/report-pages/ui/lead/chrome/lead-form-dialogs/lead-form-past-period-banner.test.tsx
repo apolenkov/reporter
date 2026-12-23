@@ -9,7 +9,7 @@ describe("LeadFormPastPeriodBanner", () => {
   // A submitted past period is still read-only context; the banner explains it.
   it("shows for a pinned report that is not the active one", () => {
     render(<LeadFormPastPeriodBanner pinnedReportId="report-old" activeReportId="report-new" />);
-    expect(screen.getByText("Viewing past period. This form is read-only.")).toBeInTheDocument();
+    expect(screen.getByText("Viewing past period. This section is read-only.")).toBeInTheDocument();
   });
 
   it.each([

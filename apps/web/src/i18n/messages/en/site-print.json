@@ -1,7 +1,7 @@
 {
   "errorTitle": "Report could not be rendered",
   "errorBody": "Report {reportId} failed to load and cannot be exported.",
-  "headerTitle": "Software Development — Status Report",
+  "headerTitle": "Software Development — Summary Report",
   "submissionSummary": "{submitted}/{total} reporters submitted",
   "executiveSummary": "Executive Summary",
   "submitted": "Submitted",
@@ -12,7 +12,7 @@
   "portfolioOverview": "Portfolio Overview",
   "productReports": "Product Reports",
   "activityReports": "Activity Reports",
-  "footer": "Generated {generatedAt} — Report ID: {reportId}",
+  "footer": "Generated {generatedAt}",
   "columns": {
     "product": "Product",
     "status": "Status",

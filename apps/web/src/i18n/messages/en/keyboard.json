@@ -1,0 +1,33 @@
+{
+  "quickJump": {
+    "title": "Quick jump",
+    "description": "Pages, weeks, products and leads of this report.",
+    "open": "Quick jump",
+    "searchLabel": "Search pages, weeks, products or leads",
+    "placeholder": "Page, week, product or lead",
+    "empty": "Nothing found",
+    "groups": {
+      "pages": "Pages",
+      "weeks": "Weeks",
+      "products": "Products",
+      "leads": "Leads"
+    },
+    "current": "Current",
+    "hint": "All keyboard shortcuts: press ? outside a text field."
+  },
+  "shortcuts": {
+    "title": "Keyboard shortcuts",
+    "description": "Work on this screen.",
+    "items": {
+      "quickJump": "Quick jump",
+      "shortcutsHelp": "Show keyboard shortcuts",
+      "saveRecord": "Save record",
+      "saveAndAdd": "Save and add another",
+      "moveNext": "Move record to next week",
+      "movePrev": "Move record to this week",
+      "slidesNext": "Next slide",
+      "slidesPrev": "Previous slide",
+      "fullscreen": "Fullscreen"
+    }
+  }
+}

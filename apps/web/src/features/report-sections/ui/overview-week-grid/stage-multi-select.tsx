@@ -1,4 +1,5 @@
 "use client";
+import { Button } from "@weeklyreport/ui/components/ui/button";
 import type { JSX } from "react";
 
 import { type AppTranslator, useAppLocale, useTranslations } from "../../../../i18n/provider";
@@ -146,7 +147,7 @@ function StageScopeBanner({ text }: { readonly text: string }) {
 // Saved names the lead can no longer assign: the record keeps them, so they are
 // visible and removable here instead of silently disappearing from the dialog.
 const UNASSIGNED_STAGE_CHIP_CLASS =
-  "inline-flex min-h-[var(--touch-target-min)] max-w-full items-center gap-2 rounded-[var(--radius-pill)] border border-dashed border-[var(--color-status-at-risk-border)] bg-[var(--color-status-at-risk-bg)] px-3 py-1 text-compact font-semibold text-[var(--color-status-at-risk-fg)] hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]";
+  "inline-flex min-h-[var(--touch-target-min)] max-w-full items-center gap-2 rounded-[var(--radius-pill)] border border-dashed border-[var(--color-status-at-risk-border)] bg-[var(--color-status-at-risk-bg)] px-3 py-1 text-compact font-semibold text-[var(--color-status-at-risk-fg)] hover:bg-[var(--color-surface-hover)]";
 
 function UnassignedStageChips({
   stages,
@@ -162,8 +163,9 @@ function UnassignedStageChips({
       {stages.map((stage) => {
         const displayName = stageDisplayName(stage, locale);
         return (
-          <button
+          <Button
             key={stage}
+            variant="bare"
             type="button"
             aria-label={t("ss.ra", { stage: displayName })}
             className={UNASSIGNED_STAGE_CHIP_CLASS}
@@ -171,7 +173,7 @@ function UnassignedStageChips({
           >
             <span className="truncate">{t("ss.na", { stage: displayName })}</span>
             <RemoveIcon />
-          </button>
+          </Button>
         );
       })}
     </div>

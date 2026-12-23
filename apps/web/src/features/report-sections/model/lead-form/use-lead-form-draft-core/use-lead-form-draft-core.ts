@@ -9,6 +9,10 @@ import type {
   AutosaveSaveReceipt,
   PersistedSaveResult,
 } from "../../autosave/autosave-types";
+import {
+  type UnsavedEditsHandle,
+  useDraftConflict,
+} from "../../autosave/unsaved-edits/use-unsaved-edits";
 import type { DraftStageMemory } from "../../draft-stage-memory";
 import type { DraftSaveContent } from "../../lead-form-2/lead-section-draft-payload";
 import type { DraftPatch } from "../draft/lead-form-draft-patch";
@@ -62,6 +66,8 @@ export interface LeadFormDraftCore {
   readonly submit: () => Promise<SubmitOutcome>;
   readonly reloadAfterConflict: () => void;
   readonly apply: (patch: DraftPatch) => void;
+  /** The author's edits a newer version replaced; null when there are none. */
+  readonly unsavedEdits: UnsavedEditsHandle | null;
 }
 
 // The local draft engine: editable section state, its optimistic-lock version,
@@ -79,7 +85,8 @@ export function useLeadFormDraftCore({
   const { version, versionRef, setVersionSafe, acceptVersion } =
     useDraftVersion(sectionIdForActions);
   const captureGeneration = useGenerationCapture(generation);
-  const handleConflict = useConflictReload(refetchSection, captureGeneration);
+  const conflict = useDraftConflict(draftSection, version);
+  const handleConflict = useConflictReload(refetchSection, captureGeneration, conflict.begin);
   const draftPayload = useDraftPayload(draftSection);
   const serverSync = useDraftSync({
     writePort,
@@ -95,8 +102,9 @@ export function useLeadFormDraftCore({
     setIsSubmitted,
     setDraftSection,
     handleConflict,
+    conflict,
   });
-  const { outcomeCoordinator, apply, outcomes } = useDraftOutcomes({
+  const { outcomeCoordinator, writes, outcomes } = useDraftOutcomes({
     writePort,
     generation,
     sectionId: sectionIdForActions,
@@ -107,15 +115,16 @@ export function useLeadFormDraftCore({
     isSubmitted,
     acceptVersion,
     setDraftSection,
+    conflict,
+    handleConflict,
   });
   const markUnsubmitted = useCallback(() => setIsSubmitted(false), []);
-  const draftGeneration = draftSection === null ? null : leadFormGenerationOf(draftSection);
   const submit = useDraftSubmit({
     writePort,
     generation,
     sectionIdForActions,
     draftPayload,
-    draftGeneration,
+    draftGeneration: draftSection && leadFormGenerationOf(draftSection),
     versionRef,
     isOutcomeLocked: outcomeCoordinator.isLocked,
     captureGeneration,
@@ -135,12 +144,11 @@ export function useLeadFormDraftCore({
     markUnsubmitted,
     setVersionSafe,
     save: serverSync.autosave.forceSave,
-    savePersisted: serverSync.autosave.savePersisted,
     abandonPersisted: serverSync.autosave.abandonPersisted,
     saveRecovery: serverSync.autosave.recovery ?? null,
     retrySameAttempt: serverSync.autosave.retrySameAttempt,
     submit,
     reloadAfterConflict: handleConflict,
-    apply,
+    ...writes,
   };
 }

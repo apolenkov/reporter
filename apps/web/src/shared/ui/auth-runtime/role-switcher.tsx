@@ -18,8 +18,8 @@ import { toast } from "sonner";
 
 import { useTranslations } from "../../../i18n/provider";
 import { useQueryErrorHandler } from "../../hooks/query/use-query-error-handler";
+import { logoutThenRedirect } from "../../lib/auth/logout-then-redirect";
 import { buildDevLoginHref } from "../../lib/navigation/dev-login-href";
-import { logoutThenRedirect } from "../../lib/navigation/logout-then-redirect";
 import { webEnv } from "../../lib/runtime/web-env";
 import { useTRPC } from "../../lib/trpc/trpc-context";
 import { ConfirmationDialog } from "../dialogs/confirmation-dialog";
@@ -243,7 +243,7 @@ export function DevRoleSwitcher(): JSX.Element | null {
         <DropdownMenuContent
           align="end"
           side="bottom"
-          className="max-h-[80vh] w-72 max-w-[calc(100vw-1rem)] overflow-y-auto"
+          className="max-h-[80dvh] w-72 max-w-[calc(100vw-1rem)] overflow-y-auto"
         >
           <DropdownMenuLabel>{t("roleSwitcher.loginAs")}</DropdownMenuLabel>
           <DropdownMenuSeparator />

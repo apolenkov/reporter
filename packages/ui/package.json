@@ -9,7 +9,13 @@
   "exports": {
     "./styles/globals.css": "./src/styles/globals.css",
     "./lib/utils": "./src/lib/utils.ts",
+    "./lib/ui-text": "./src/lib/ui-text.tsx",
+    "./components/ui/data/states": "./src/components/ui/data/states.tsx",
+    "./components/ui/data/table": "./src/components/ui/data/table.tsx",
+    "./components/ui/forms/controls": "./src/components/ui/forms/controls.tsx",
+    "./components/ui/forms/field": "./src/components/ui/forms/field.tsx",
     "./components/ui/alert": "./src/components/ui/alert.tsx",
+    "./components/ui/badge": "./src/components/ui/badge.tsx",
     "./components/ui/button": "./src/components/ui/button.tsx",
     "./components/ui/card": "./src/components/ui/card.tsx",
     "./components/ui/dialog": "./src/components/ui/dialog.tsx",
@@ -22,6 +28,7 @@
     "./components/ui/sheet/tooltip": "./src/components/ui/sheet/tooltip.tsx",
     "./components/ui/popover": "./src/components/ui/popover.tsx",
     "./components/ui/sheet/toggle-group": "./src/components/ui/sheet/toggle-group.tsx",
+    "./components/ui/sheet/segmented-choice": "./src/components/ui/sheet/segmented-choice.tsx",
     "./components/ui/growing-textarea": "./src/components/ui/growing-textarea.tsx",
     "./components/ui/alert-dialog": "./src/components/ui/alert-dialog.tsx"
   },

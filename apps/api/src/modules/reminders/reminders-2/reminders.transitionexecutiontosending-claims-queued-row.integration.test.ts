@@ -439,7 +439,7 @@ describe("RemindersPrismaRepository (integration)", () => {
       replaceTerminal: true,
     });
     await expect(repo.transitionExecutionToSending(faulted.id)).resolves.not.toBeNull();
-    await expect(repo.transitionExecutionToSending(faulted.id)).resolves.toBe(null);
+    await expect(repo.transitionExecutionToSending(faulted.id)).resolves.toBeNull();
   });
 
   it("escalation resolves the late lead's group head for an unpublished period", async () => {

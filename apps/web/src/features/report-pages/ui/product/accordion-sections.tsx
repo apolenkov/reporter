@@ -132,7 +132,9 @@ export function AccordionSections({
   return (
     <div className="space-y-5 border-t border-[var(--color-border-subtle)] px-5 pb-5 pt-4">
       {isEmpty && (
-        <p className="text-sm text-[var(--color-muted-foreground)]">{t("portfolio.noUpdates")}</p>
+        <p data-print-hide="true" className="text-sm text-[var(--color-muted-foreground)]">
+          {t("portfolio.noUpdates")}
+        </p>
       )}
       {report.currentWeek.length > 0 && (
         <ItemsSection

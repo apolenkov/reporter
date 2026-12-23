@@ -1,4 +1,6 @@
 "use client";
+
+import { Button } from "@weeklyreport/ui/components/ui/button";
 import type { JSX } from "react";
 
 import { useTranslations } from "../../../i18n/provider";
@@ -37,40 +39,39 @@ export function RecordDialogFooter({
       }
     >
       {onDelete ? (
-        <button
+        <Button
           type="button"
+          variant="destructive-outline"
+          size="touch"
+          className="mr-auto"
           onClick={onDelete}
-          className="btn-press mr-auto inline-flex min-h-[var(--touch-target-min)] items-center rounded-[var(--radius-pill)] border border-[var(--color-destructive)] bg-transparent px-4 py-2 text-sm font-semibold text-[var(--color-destructive)] transition-colors hover:bg-[var(--color-destructive-surface-subtle)] md:min-h-[40px]"
         >
           {common("actions.delete")}
-        </button>
+        </Button>
       ) : null}
-      <button
-        type="button"
-        onClick={onCancel}
-        className="btn-press inline-flex min-h-[var(--touch-target-min)] items-center rounded-[var(--radius-pill)] border border-[var(--color-border-strong)] bg-transparent px-4 py-2 text-sm font-semibold text-[var(--color-foreground)] transition-colors hover:bg-[var(--color-surface-hover)] md:min-h-[40px]"
-      >
+      <Button type="button" variant="outline" size="touch" onClick={onCancel}>
         {common("actions.cancel")}
-      </button>
+      </Button>
       {onSaveAndAddAnother ? (
-        <button
+        <Button
           type="button"
+          variant="outline"
+          size="touch"
           onClick={onSaveAndAddAnother}
           disabled={saveDisabled || savePending}
-          className="btn-press inline-flex min-h-[var(--touch-target-min)] items-center rounded-[var(--radius-pill)] border border-[var(--color-border-strong)] bg-transparent px-4 py-2 text-sm font-semibold text-[var(--color-foreground)] transition-colors hover:bg-[var(--color-surface-hover)] disabled:cursor-not-allowed disabled:opacity-50 md:min-h-[40px]"
         >
           {t("shared.forms.saveAndAddAnother")}
-        </button>
+        </Button>
       ) : null}
-      <button
+      <Button
         type="button"
+        size="touch"
         onClick={onSave}
-        disabled={saveDisabled || savePending}
-        aria-busy={savePending || undefined}
-        className="btn-press inline-flex min-h-[var(--touch-target-min)] items-center rounded-[var(--radius-pill)] bg-[var(--color-primary)] px-4 py-2 text-sm font-semibold text-[var(--color-primary-foreground)] transition-colors hover:bg-[var(--color-brand-accent)] disabled:cursor-not-allowed disabled:opacity-50 md:min-h-[40px]"
+        disabled={saveDisabled}
+        busy={savePending}
       >
         {savePending ? t("shared.forms.saving") : saveLabel}
-      </button>
+      </Button>
       {savePending ? (
         <span className="sr-only" role="status" aria-live="polite">
           {t("shared.forms.saving")}

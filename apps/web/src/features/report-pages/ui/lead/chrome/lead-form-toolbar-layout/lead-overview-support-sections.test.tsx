@@ -113,7 +113,7 @@ describe("LeadOverviewSupportSections", () => {
     async (kind) => {
       const user = userEvent.setup();
       render(<Harness />);
-      await user.click(screen.getByRole("button", { name: `Edit ${kind}: Existing ${kind}` }));
+      await user.click(screen.getByRole("button", { name: `Existing ${kind}: edit ${kind}` }));
       expect(screen.getByRole("dialog")).toBeVisible();
       expect(screen.getByDisplayValue(`Existing ${kind}`)).toBeVisible();
     },
@@ -123,7 +123,7 @@ describe("LeadOverviewSupportSections", () => {
     render(<Harness />);
 
     expect(screen.queryByText("Product Status")).toBeNull();
-    expect(screen.queryByText("Project Activities")).toBeNull();
+    expect(screen.queryByText("Activities")).toBeNull();
     expect(screen.getByText("Risks & Blockers")).toBeInTheDocument();
     expect(screen.getByText("Decisions")).toBeInTheDocument();
     expect(screen.getByTestId("lead-review-feedback")).toHaveTextContent(

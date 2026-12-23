@@ -27,6 +27,22 @@ const item: StatusOverviewItem = {
 const STATUS_BUTTON = "Choose outcome: Original text. Status: In progress";
 
 describe("StatusOverviewItemPreview at rest", () => {
+  it("keeps the record title and its status on paper, not the edit action", () => {
+    render(<StatusOverviewItemPreview item={item} onEditItem={vi.fn()} onSetStatus={vi.fn()} />);
+
+    const printed = (name: string) => screen.getByRole("button", { name }).dataset.printContent;
+    expect(printed("Original text: Edit text, This week")).toBe("true");
+    expect(printed(STATUS_BUTTON)).toBe("true");
+  });
+
+  it("names the title with the priority it shows", () => {
+    render(<StatusOverviewItemPreview item={{ ...item, priorityRank: 2 }} onEditItem={vi.fn()} />);
+
+    expect(
+      screen.getByRole("button", { name: "Original text, Priority 2: Edit text, This week" }),
+    ).toHaveTextContent("Priority 2");
+  });
+
   it("names the status icon with the full update text, like Edit item", () => {
     const text = `A long update ${"that keeps going ".repeat(8)}to the end`;
     render(
@@ -42,7 +58,7 @@ describe("StatusOverviewItemPreview at rest", () => {
         name: `Choose outcome: ${text}. Status: In progress`,
       }),
     ).toBeVisible();
-    expect(screen.getByRole("button", { name: `Edit text: ${text}, This week` })).toBeVisible();
+    expect(screen.getByRole("button", { name: `${text}: Edit text, This week` })).toBeVisible();
   });
 
   it("shows the status icon, the text and a short stage badge only", () => {
@@ -59,7 +75,7 @@ describe("StatusOverviewItemPreview at rest", () => {
     expect(screen.getByRole("button", { name: STATUS_BUTTON })).toBeVisible();
     expect(
       screen.getByRole("button", {
-        name: "Edit text: Original text, This week",
+        name: "Original text: Edit text, This week",
       }),
     ).toBeVisible();
     // No permanent text button and no metadata line.
@@ -99,15 +115,15 @@ describe("StatusOverviewItemPreview at rest", () => {
     const text = "Long update ".repeat(12).trim();
     render(<StatusOverviewItemPreview item={{ ...item, text }} />);
     expect(screen.getByText(text)).not.toHaveClass("line-clamp-2");
-    await user.click(screen.getByRole("button", { name: `View text: ${text}, This week` }));
-    expect(screen.getByRole("dialog", { name: "Record" })).toHaveTextContent(text);
+    await user.click(screen.getByRole("button", { name: `${text}: View text, This week` }));
+    expect(screen.getByRole("dialog", { name: "Item" })).toHaveTextContent(text);
   });
 
   it("keeps the full visible text inside the accessible name of the title button", () => {
     const text = "Long update ".repeat(12).trim();
     render(<StatusOverviewItemPreview item={{ ...item, text }} onEditItem={vi.fn()} />);
     expect(screen.getByRole("button", { name: /Edit text/ })).toHaveAccessibleName(
-      `Edit text: ${text}, This week`,
+      `${text}: Edit text, This week`,
     );
   });
 
@@ -165,7 +181,7 @@ describe("StatusOverviewItemPreview status menu", () => {
       />,
     );
 
-    await user.click(screen.getByRole("button", { name: /View text:/ }));
+    await user.click(screen.getByRole("button", { name: /View text,/ }));
     expect(screen.queryByRole("menu")).toBeNull();
     expect(screen.queryByRole("button", { name: /Choose outcome/ })).toBeNull();
   });
@@ -279,7 +295,7 @@ describe("StatusOverviewItemPreview status menu", () => {
     expect(screen.queryByRole("img", { name: /Choose outcome/ })).toBeNull();
     await user.click(
       screen.getByRole("button", {
-        name: "Edit text: Original text, Next week",
+        name: "Original text: Edit text, Next week",
       }),
     );
     expect(onEditItem).toHaveBeenCalledWith(projection.editTarget);
@@ -302,7 +318,7 @@ describe("StatusOverviewItemPreview revealed actions", () => {
     );
 
     const trigger = screen.getByRole("button", {
-      name: "Edit text: Original text, This week",
+      name: "Original text: Edit text, This week",
     });
     await user.click(trigger);
     const field = screen.getByRole("textbox", { name: "Edit item text" });
@@ -314,7 +330,7 @@ describe("StatusOverviewItemPreview revealed actions", () => {
     expect(onEditItem).not.toHaveBeenCalled();
     expect(
       screen.getByRole("button", {
-        name: "Edit text: Original text, This week",
+        name: "Original text: Edit text, This week",
       }),
     ).toHaveFocus();
   });
@@ -339,7 +355,7 @@ describe("StatusOverviewItemPreview revealed actions", () => {
 
     await user.click(
       screen.getByRole("button", {
-        name: "Edit text: Original text, Next week",
+        name: "Original text: Edit text, Next week",
       }),
     );
     const field = screen.getByRole("textbox", { name: "Edit item text" });
@@ -377,7 +393,7 @@ describe("StatusOverviewItemPreview revealed actions", () => {
 
     await user.click(
       screen.getByRole("button", {
-        name: "Edit text: Original text, This week",
+        name: "Original text: Edit text, This week",
       }),
     );
     const field = screen.getByRole("textbox", { name: "Edit item text" });
@@ -397,7 +413,7 @@ describe("StatusOverviewItemPreview revealed actions", () => {
 
     await user.click(
       screen.getByRole("button", {
-        name: "Edit text: Original text, This week",
+        name: "Original text: Edit text, This week",
       }),
     );
     const field = screen.getByRole("textbox", { name: "Edit item text" });
@@ -408,7 +424,7 @@ describe("StatusOverviewItemPreview revealed actions", () => {
     expect(onEditItemText).not.toHaveBeenCalled();
     expect(
       screen.getByRole("button", {
-        name: "Edit text: Original text, This week",
+        name: "Original text: Edit text, This week",
       }),
     ).toHaveFocus();
   });
@@ -429,7 +445,7 @@ describe("StatusOverviewItemPreview revealed actions", () => {
     expect(screen.queryByRole("button", { name: /More actions/ })).toBeNull();
     await user.click(
       screen.getByRole("button", {
-        name: "Edit text: Original text, This week",
+        name: "Original text: Edit text, This week",
       }),
     );
     expect(onEditItem).toHaveBeenCalledWith(item.editTarget);
@@ -490,7 +506,7 @@ describe("StatusOverviewItemPreview revealed actions", () => {
     expect(screen.queryByRole("button", { name: /Edit item/ })).toBeNull();
     expect(
       screen.getByRole("button", {
-        name: "Edit text: Original text, This week",
+        name: "Original text: Edit text, This week",
       }),
     ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^Move .* week$/ })).toBeNull();

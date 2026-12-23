@@ -133,7 +133,7 @@ describe("one product status on every screen", () => {
     expect(lead?.trafficLights.map(({ status }) => status)).toEqual(
       expected.flatMap(({ status }) => (status === "empty" ? [] : [status])),
     );
-    expect(lead?.attentionLabel).toBe("Blocked · Products marked without a risk: 2");
+    expect(lead?.attentionLabel).toBe("Blocked · Products with a status without a risk: 2");
   });
 });
 

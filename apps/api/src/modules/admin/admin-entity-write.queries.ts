@@ -1,10 +1,11 @@
 import type { Prisma as PrismaTypes } from "@prisma/client";
 import { Prisma } from "@prisma/client";
 import {
-  type AdminProject,
+  type AdminProjectSaveInput,
   type AdminReportPeriod,
-  type AdminUser,
+  type AdminUserInput,
   composeName,
+  nextUpdatedAt,
   normalizeEmail,
 } from "@weeklyreport/shared";
 
@@ -16,6 +17,7 @@ import { buildTransition } from "../period/index.js";
 import {
   AdminLastAdminError,
   AdminProjectNotFoundError,
+  AdminRecordChangedError,
   AdminUserConflictError,
   AdminUserNotFoundError,
   AdminUserPublishedHistoryError,
@@ -45,7 +47,7 @@ async function assertNotLastActiveAdmin(
 // Viewers carry no group. Any other role must name one explicitly: a lead or
 // head with no group is an incomplete admin write, not a reason to adopt the
 // default group silently.
-function resolveReportingGroupId(user: AdminUser): string | null {
+function resolveReportingGroupId(user: AdminUserInput): string | null {
   if (user.role === "viewer") return null;
   if (user.reportingGroupId === null || user.reportingGroupId === undefined) {
     throw new AdminUserReportingGroupRequiredError(
@@ -55,7 +57,7 @@ function resolveReportingGroupId(user: AdminUser): string | null {
   return user.reportingGroupId;
 }
 
-export async function upsertUser(prisma: PrismaService, user: AdminUser): Promise<void> {
+export async function upsertUser(prisma: PrismaService, user: AdminUserInput): Promise<void> {
   const reportingGroupId = resolveReportingGroupId(user);
   // The denormalized display name is recomputed from the structured parts
   // server-side so the `name === composeName(parts)` invariant holds for every
@@ -79,30 +81,34 @@ export async function upsertUser(prisma: PrismaService, user: AdminUser): Promis
         role: user.role,
         reportingGroupId,
       });
+      const fields = {
+        email,
+        name,
+        lastName: user.lastName,
+        firstName: user.firstName,
+        middleName: user.middleName,
+        position: user.position,
+        role: user.role,
+        reportingGroupId,
+      };
+      if (user.expectedUpdatedAt) {
+        // One conditional UPDATE: a concurrent save that advanced updatedAt
+        // matches zero rows and rolls back instead of overwriting it.
+        const { count } = await tx.user.updateMany({
+          where: { id: user.id, updatedAt: user.expectedUpdatedAt },
+          data: { ...fields, updatedAt: nextUpdatedAt(user.expectedUpdatedAt) },
+        });
+        if (count === 0) throw new AdminRecordChangedError();
+        return;
+      }
       await tx.user.upsert({
         where: { id: user.id },
         create: {
           id: user.id,
-          email,
-          name,
-          lastName: user.lastName,
-          firstName: user.firstName,
-          middleName: user.middleName,
-          position: user.position,
-          role: user.role,
+          ...fields,
           samlId: user.email,
-          reportingGroupId,
         },
-        update: {
-          email,
-          name,
-          lastName: user.lastName,
-          firstName: user.firstName,
-          middleName: user.middleName,
-          position: user.position,
-          role: user.role,
-          reportingGroupId,
-        },
+        update: fields,
       });
     });
   } catch (error) {
@@ -164,10 +170,29 @@ export async function removeUser(prisma: PrismaService, userId: string): Promise
 }
 
 // Session revocation is the caller's job.
-export async function deactivateUser(prisma: PrismaService, userId: string): Promise<void> {
+export async function deactivateUser(
+  prisma: PrismaService,
+  userId: string,
+  expectedUpdatedAt?: Date,
+): Promise<void> {
   try {
     await prisma.$transaction(async (tx) => {
       await assertNotLastActiveAdmin(tx, userId);
+      if (expectedUpdatedAt) {
+        const { count } = await tx.user.updateMany({
+          where: { id: userId, updatedAt: expectedUpdatedAt },
+          data: { isActive: false, updatedAt: nextUpdatedAt(expectedUpdatedAt) },
+        });
+        if (count === 0) {
+          const exists = await tx.user.findUnique({
+            where: { id: userId },
+            select: { id: true },
+          });
+          if (!exists) throw new AdminUserNotFoundError(`User ${userId} was not found.`);
+          throw new AdminRecordChangedError();
+        }
+        return;
+      }
       await tx.user.update({
         where: { id: userId },
         data: { isActive: false },
@@ -185,8 +210,25 @@ export async function deactivateUser(prisma: PrismaService, userId: string): Pro
 }
 
 // Session restoration is the caller's job.
-export async function activateUser(prisma: PrismaService, userId: string): Promise<void> {
+export async function activateUser(
+  prisma: PrismaService,
+  userId: string,
+  expectedUpdatedAt?: Date,
+): Promise<void> {
   try {
+    if (expectedUpdatedAt) {
+      const { count } = await prisma.user.updateMany({
+        where: { id: userId, updatedAt: expectedUpdatedAt },
+        data: { isActive: true, updatedAt: nextUpdatedAt(expectedUpdatedAt) },
+      });
+      if (count > 0) return;
+      const exists = await prisma.user.findUnique({
+        where: { id: userId },
+        select: { id: true },
+      });
+      if (!exists) throw new AdminUserNotFoundError(`User ${userId} was not found.`);
+      throw new AdminRecordChangedError();
+    }
     await prisma.user.update({
       where: { id: userId },
       data: { isActive: true },
@@ -200,12 +242,35 @@ export async function activateUser(prisma: PrismaService, userId: string): Promi
   }
 }
 
-export async function upsertProject(prisma: PrismaService, project: AdminProject): Promise<void> {
-  await prisma.$transaction((tx) => reconcileProjectAssignment(tx, project));
+export async function upsertProject(
+  prisma: PrismaService,
+  project: AdminProjectSaveInput,
+): Promise<void> {
+  await prisma.$transaction(async (tx) => {
+    const applied = await reconcileProjectAssignment(tx, project);
+    if (!applied) throw new AdminRecordChangedError();
+  });
 }
 
-export async function removeProject(prisma: PrismaService, projectId: string): Promise<void> {
+export async function removeProject(
+  prisma: PrismaService,
+  projectId: string,
+  expectedUpdatedAt?: Date,
+): Promise<void> {
   // Archive rather than delete: a project carries historical report content.
+  if (expectedUpdatedAt) {
+    const { count } = await prisma.project.updateMany({
+      where: { id: projectId, updatedAt: expectedUpdatedAt },
+      data: { archived: true, updatedAt: nextUpdatedAt(expectedUpdatedAt) },
+    });
+    if (count > 0) return;
+    const exists = await prisma.project.findUnique({
+      where: { id: projectId },
+      select: { id: true },
+    });
+    if (!exists) throw new AdminProjectNotFoundError(`Project ${projectId} was not found.`);
+    throw new AdminRecordChangedError();
+  }
   // Only a missing row (P2025) becomes a typed NOT_FOUND; any other failure
   // propagates unchanged.
   try {

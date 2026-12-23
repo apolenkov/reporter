@@ -63,7 +63,7 @@ it("keeps the draft and retranslates the open hint and error when the language s
 
   await user.click(screen.getByRole("button", { name: "Open status input" }));
   expect(screen.getByTestId("open-hint")).toHaveTextContent(
-    "Сохраните или отмените открытый ввод статуса, прежде чем выбирать другой статус.",
+    "Сохраните или сбросьте открытый ввод статуса, прежде чем выбирать другой статус.",
   );
   await user.type(screen.getByRole("textbox", { name: "Status draft" }), "Черновик причины");
   await user.click(screen.getByRole("button", { name: "Save draft status" }));
@@ -77,7 +77,7 @@ it("keeps the draft and retranslates the open hint and error when the language s
 
   expect(screen.getByRole("textbox", { name: "Status draft" })).toHaveValue("Черновик причины");
   expect(screen.getByTestId("open-hint")).toHaveTextContent(
-    "Save or cancel the open status input before choosing another status.",
+    "Save or discard the open status input before choosing another status.",
   );
   expect(screen.getByRole("alert")).toHaveTextContent("The status could not be saved. Try again.");
 });

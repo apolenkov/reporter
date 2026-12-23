@@ -1,6 +1,6 @@
 "use client";
 
-import { RefreshCw } from "lucide-react";
+import { ErrorState } from "@weeklyreport/ui/components/ui/data/states";
 import type { ReactNode } from "react";
 import type { JSX } from "react";
 
@@ -27,22 +27,12 @@ function TrendsQueryIssue({
   const t = useTranslations("headDashboard");
   const tc = useTranslations("common");
   return (
-    <div
-      aria-busy={isRetrying}
-      className="flex min-h-32 flex-col items-start justify-center gap-3 rounded-[var(--radius)] border border-dashed border-[var(--color-border)] bg-[var(--color-card)] p-6"
-      role="alert"
-    >
-      <p className="text-sm text-[var(--color-muted-foreground)]">{t("trends.loadTrendError")}</p>
-      <button
-        type="button"
-        className="btn-press inline-flex min-h-[var(--touch-target-min)] items-center gap-2 rounded-[var(--radius-pill)] bg-[var(--color-brand-accent)] px-4 py-2 text-sm font-semibold text-[var(--color-primary-foreground)] hover:bg-[var(--color-primary)] disabled:cursor-wait disabled:opacity-60"
-        disabled={isRetrying}
-        onClick={onRetry}
-      >
-        <RefreshCw aria-hidden="true" className="h-4 w-4" />
-        {isRetrying ? t("trends.retrying") : tc("actions.retry")}
-      </button>
-    </div>
+    <ErrorState
+      title={t("trends.loadTrendError")}
+      retrying={isRetrying}
+      retryLabel={isRetrying ? t("trends.retrying") : tc("actions.retry")}
+      onRetry={onRetry}
+    />
   );
 }
 
@@ -76,7 +66,7 @@ export function TrendsSection(props: TrendsSectionProps): JSX.Element {
   const { headingId, title } = props;
 
   return (
-    <section className="card-surface p-4 sm:p-6">
+    <section className="card-surface min-w-0 p-4 sm:p-6">
       <h2 id={headingId} className="section-title mb-3">
         {title}
       </h2>

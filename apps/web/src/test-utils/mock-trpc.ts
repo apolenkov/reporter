@@ -38,6 +38,12 @@ function ensureLeaf(root: Record<string, unknown>, path: string[]): Record<strin
   return node;
 }
 
+const ensureDefaultWeeklyReport = (root: Record<string, unknown>): void => {
+  const leaf = ensureLeaf(root, ["weeklyReport", "get"]);
+  if (typeof leaf.queryOptions === "function") return;
+  buildQuery(leaf, toQueryKey(["weeklyReport", "get"]), { status: "no-period", report: null });
+};
+
 export function createMockTRPC(descriptors: ProcedureDescriptor[]): {
   proxy: TRPCProxy;
   captured: Record<string, CapturedMutation>;
@@ -75,6 +81,8 @@ export function createMockTRPC(descriptors: ProcedureDescriptor[]): {
       buildMutation(leaf, dotted, captured);
     }
   }
+
+  ensureDefaultWeeklyReport(root);
 
   return {
     proxy: root as unknown as TRPCProxy,

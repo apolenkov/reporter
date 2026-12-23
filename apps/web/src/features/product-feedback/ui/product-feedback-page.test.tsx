@@ -144,7 +144,6 @@ describe("ProductFeedbackPage role controls", () => {
     setRole("admin");
     render(<ProductFeedbackPage />);
     expect(screen.getByText(/All Weekly Report feedback/)).toBeInTheDocument();
-    expect(screen.getByText(/proposed layout changes/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/Status for feedback/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Delete" })).toBeInTheDocument();
     expect(screen.queryByRole("link")).toBeNull();
@@ -264,7 +263,7 @@ describe("ProductFeedbackPage inbox states", () => {
 
     expect(screen.getByText(/Loading feedback/)).toBeInTheDocument();
     expect(screen.queryByRole("alert")).toBeNull();
-    expect(screen.queryByText("No loaded feedback matches these filters.")).toBeNull();
+    expect(screen.queryByText("No feedback yet")).toBeNull();
     expect(screen.queryByText("The row is difficult to read")).toBeNull();
   });
 
@@ -288,7 +287,7 @@ describe("ProductFeedbackPage inbox states", () => {
     expect(inboxState.refresh).toHaveBeenCalledTimes(1);
   });
 
-  it("shows the loaded-scope empty state when no feedback matches", () => {
+  it("shows the no-records empty state with the annotation hint when no filters are set", () => {
     setRole("lead");
     useProductFeedbackInbox.mockReturnValue({
       ...inboxState,
@@ -300,9 +299,55 @@ describe("ProductFeedbackPage inbox states", () => {
 
     render(<ProductFeedbackPage />);
 
-    expect(screen.getByText("No loaded feedback matches these filters.")).toBeInTheDocument();
+    expect(screen.getByText("No feedback yet")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Mark elements on the page with the annotation tool — the note will appear here.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Reset filters" })).toBeNull();
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.queryByText("The row is difficult to read")).toBeNull();
+  });
+
+  it("shows a no-match state with a filter reset when loaded records are filtered out", () => {
+    setRole("lead");
+    useProductFeedbackInbox.mockReturnValue({
+      ...inboxState,
+      view: "empty",
+      items: [],
+      loadedCount: 1,
+      total: 1,
+    });
+
+    render(<ProductFeedbackPage />);
+
+    expect(screen.getByText("Nothing found")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Reset filters" }));
+    expect(inboxState.setSearch).toHaveBeenCalledWith("");
+    expect(inboxState.setStatus).toHaveBeenCalledWith("all");
+    expect(inboxState.setType).toHaveBeenCalledWith("all");
+  });
+
+  it("describes the annotation hint without promising a screenshot", () => {
+    setRole("lead");
+    useProductFeedbackInbox.mockReturnValue({
+      ...inboxState,
+      view: "empty",
+      items: [],
+      loadedCount: 0,
+      total: 0,
+    });
+
+    render(<ProductFeedbackPage />);
+
+    expect(screen.getByText(/Mark elements, text, or page areas/i)).toBeInTheDocument();
+    expect(screen.queryByText(/screenshot/i)).toBeNull();
+    expect(
+      screen.getByText(
+        "Mark elements on the page with the annotation tool — the note will appear here.",
+      ),
+    ).toBeInTheDocument();
   });
 
   it("announces the bounded slice when more feedback exists than loaded", () => {
@@ -341,7 +386,7 @@ describe("ProductFeedbackPage inbox states", () => {
         "Showing the newest 100 of 150 feedback items. Search and filters apply to these loaded items.",
       ),
     ).toBeInTheDocument();
-    expect(screen.getByText("No loaded feedback matches these filters.")).toBeInTheDocument();
+    expect(screen.getByText("Nothing found")).toBeInTheDocument();
   });
 });
 
@@ -351,8 +396,8 @@ describe("ProductFeedbackPage readability", () => {
     render(<ProductFeedbackPage />);
 
     expect(screen.getByRole("searchbox", { name: "Search" })).toHaveClass(
-      "placeholder:text-[var(--color-muted-foreground)]",
+      "placeholder:text-muted-foreground",
     );
-    expect(screen.getByText(/proposed layout changes/i)).toHaveClass("max-w-[65ch]");
+    expect(screen.getByText(/Mark elements, text, or page areas/i)).toHaveClass("max-w-[65ch]");
   });
 });

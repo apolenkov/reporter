@@ -54,12 +54,12 @@ describe("ReportHealthPulseView", () => {
       "1 blocked · 0 at risk · 1 missing status · 3 products and activities in total",
     );
     expect(summary).toBeVisible();
-    expect(screen.getByText(/Products marked without a risk: 2/)).toBeVisible();
+    expect(screen.getByText(/Products with a status without a risk: 2/)).toBeVisible();
     const details = summary.closest("details");
     expect(details).not.toHaveAttribute("open");
-    expect(screen.queryByRole("button", { name: "Inspect health for Billing" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Billing: inspect status" })).toBeNull();
     fireEvent.click(summary);
-    expect(screen.getByRole("button", { name: "Inspect health for Billing" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Billing: inspect status" })).toBeVisible();
     expect(screen.getByText(/3 current reporting units ·/)).toBeVisible();
   });
 
@@ -81,7 +81,7 @@ describe("ReportHealthPulseView", () => {
     expect(healthLocations(unit)).toBe("");
     const flagged = { ...unit, missingStages: ["QA"] };
     render(<ReportHealthPulseView health={pulse([flagged])} onInspect={vi.fn()} />);
-    fireEvent.click(screen.getByText("Report health"));
+    fireEvent.click(screen.getByText("Report status"));
     expect(screen.getByText("Not reported: QA")).toBeInTheDocument();
   });
 });

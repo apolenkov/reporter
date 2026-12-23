@@ -1,6 +1,9 @@
 "use client";
 
 import { MAX_FULL_NAME_LENGTH, MAX_SHORT_NAME_LENGTH } from "@weeklyreport/shared";
+import { Button } from "@weeklyreport/ui/components/ui/button";
+import { Input } from "@weeklyreport/ui/components/ui/forms/controls";
+import { Field } from "@weeklyreport/ui/components/ui/forms/field";
 import type { JSX } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
@@ -28,31 +31,27 @@ function OrgIdentityField({
   readonly onChange: (next: string) => void;
 }) {
   return (
-    <div>
-      <label htmlFor={id} className="mb-1 block text-sm font-medium text-[var(--color-foreground)]">
-        {label}
-      </label>
-      <input
-        id={id}
+    <Field
+      id={id}
+      label={label}
+      hint={
+        <span className="flex w-full items-center justify-between">
+          <span>{hint}</span>
+          <span className={isOver ? "text-[var(--color-destructive)]" : undefined}>
+            {value.length}/{maxLength}
+          </span>
+        </span>
+      }
+    >
+      <Input
         name={id}
         type="text"
         autoComplete="off"
         maxLength={maxLength}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-card)] px-3 py-2.5 text-sm text-[var(--color-foreground)] focus:border-[var(--color-brand-accent)] focus:outline-none focus:ring-2 focus:ring-[var(--color-ring)]"
       />
-      <div className="mt-1 flex items-center justify-between text-compact">
-        <span className="text-[var(--color-muted-foreground)]">{hint}</span>
-        <span
-          className={
-            isOver ? "text-[var(--color-destructive)]" : "text-[var(--color-muted-foreground)]"
-          }
-        >
-          {value.length}/{maxLength}
-        </span>
-      </div>
-    </div>
+    </Field>
   );
 }
 
@@ -70,15 +69,15 @@ function SaveIdentityRow({
   const t = useTranslations("adminOrg");
   return (
     <div className="flex items-center gap-3 pt-2">
-      <button
+      <Button
         type="button"
         onClick={onSave}
-        disabled={!canSave}
-        className="btn-press inline-flex min-h-[var(--touch-target-min)] items-center gap-2 rounded-[var(--radius-pill)] bg-[var(--color-brand-accent)] px-6 py-2.5 text-sm font-semibold text-[var(--color-primary-foreground)] transition-colors hover:bg-[var(--color-primary)] disabled:cursor-not-allowed disabled:opacity-50"
-        aria-label={t("identity.saveAria")}
+        disabled={!canSave && !isSaving}
+        busy={isSaving}
+        aria-label={isSaving ? undefined : t("identity.saveAria")}
       >
         {isSaving ? t("identity.saving") : t("identity.saveLabel")}
-      </button>
+      </Button>
       {isSaved && (
         <span
           className="flex items-center gap-1 text-sm font-medium text-[var(--color-primary)]"

@@ -72,7 +72,7 @@ describe("StageChip — locked stage color", () => {
     expect(indicator).not.toHaveAttribute("tabindex");
     expect(indicator).not.toHaveAttribute("aria-disabled");
     expect(indicator).toHaveAccessibleName(
-      "DevOps: On track — locked; owned by Boris. You don't have edit permissions",
+      "DevOps: On track — locked; responsible: Boris. You don't have edit permissions",
     );
   });
 });
@@ -133,9 +133,8 @@ describe("StageChip — stretched row status visualization", () => {
   it("keeps a visible focus treatment for keyboard users", () => {
     render(<StageChip stage={{ ...BASE_MINE, status: "on-track" }} />);
     const button = screen.getByRole("button");
-    expect(button.className).toContain("focus-visible:outline-none");
-    expect(button.className).toContain("focus-visible:ring-2");
-    expect(button.className).toContain("focus-visible:ring-offset-1");
+    expect(button).toHaveAttribute("data-variant", "bare");
+    expect(button.className).not.toContain("focus-visible:outline-none");
   });
 });
 
@@ -156,7 +155,10 @@ describe("StageChip — covered-by-risk vs status-set distinction", () => {
         rawStatus="empty"
       />,
     );
-    expect(screen.getByRole("button", { name: "Design: Blocked by risk" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Design: Blocked by risk" })).toHaveAttribute(
+      "data-print-content",
+      "true",
+    );
   });
 
   it("a mine on-track chip announces 'status set' in its aria-label", () => {
@@ -207,7 +209,7 @@ describe("StageChip — covered-by-risk vs status-set distinction", () => {
   it("locked chip accessible name includes its non-editable reason", () => {
     render(<StageChip stage={{ ...BASE_LOCKED, status: "blocked" }} rawStatus="blocked" />);
     expect(screen.getByRole("img")).toHaveAccessibleName(
-      "DevOps: Blocked — locked; owned by Boris. You don't have edit permissions",
+      "DevOps: Blocked — locked; responsible: Boris. You don't have edit permissions",
     );
   });
 
@@ -253,19 +255,23 @@ describe("StageChip — assignee label invariants (mine/locked)", () => {
     expect(screen.getByText("Boris")).toBeInTheDocument();
   });
 
-  it("truncates long assignee labels to one line", () => {
-    render(
-      <StageChip
-        stage={{
-          ...BASE_LOCKED,
-          status: "on-track",
-          assignee: "A very long assignee name",
-        }}
-      />,
-    );
+  it("truncates long assignee labels to one line and exposes the full name on focus", async () => {
+    const stage = {
+      ...BASE_LOCKED,
+      status: "on-track" as const,
+      assignee: "A very long assignee name",
+    };
+    const view = render(<StageChip stage={stage} />);
     const assignee = screen.getByText("A very long assignee name");
     expect(assignee.className).toContain("truncate");
-    expect(assignee).toHaveAttribute("title", "A very long assignee name");
+    expect(assignee).not.toHaveAttribute("title");
+    expect(assignee).not.toHaveAttribute("tabindex");
+    Object.defineProperty(assignee, "scrollWidth", { configurable: true, value: 160 });
+    Object.defineProperty(assignee, "clientWidth", { configurable: true, value: 60 });
+    view.rerender(<StageChip stage={stage} />);
+    expect(assignee).toHaveAttribute("tabindex", "0");
+    assignee.focus();
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("A very long assignee name");
   });
 });
 

@@ -31,17 +31,26 @@ vi.mock("../../slides", () => ({
   ),
 }));
 
-vi.mock("../../report-pages", () => ({
+vi.mock("../../report-pages", async () => ({
+  findReportPublication: (await import("../../report-pages/ui/report-summary/report-publication"))
+    .findReportPublication,
   WeeklyReportPage: ({
     documentActionsLeading,
     contextControls,
+    publication,
   }: {
     documentActionsLeading?: React.ReactNode;
     contextControls?: React.ReactNode;
+    publication?: { readonly publishedAt: Date; readonly publishedByName?: string };
   }) => (
     <div data-testid="weekly-report-page-stub">
       <header>
-        <h1>Status Report</h1>
+        <h1>Summary report</h1>
+        <span data-testid="weekly-publication">
+          {publication
+            ? `${publication.publishedAt.toISOString()}|${publication.publishedByName ?? ""}`
+            : "none"}
+        </span>
       </header>
       <div data-testid="report-toolbar">
         <div role="group" aria-label="Document actions">
@@ -191,8 +200,39 @@ describe("ViewerReportShell — read-only toolbar parity", () => {
 
     expect(screen.getByTestId("viewer-history-error")).toBeInTheDocument();
     expect(
-      screen.queryByRole("combobox", { name: "Select reporting period" }),
+      screen.queryByRole("combobox", { name: /select reporting period/i }),
     ).not.toBeInTheDocument();
+  });
+
+  it("passes the matching history publication to the form header", () => {
+    const original = vi.mocked(useQuery).getMockImplementation();
+    if (!original) throw new Error("Query mock implementation is missing");
+    vi.mocked(useQuery).mockImplementation((options) =>
+      options.queryKey[0] === "reports.compiledHistory"
+        ? makeQueryState({
+            data: {
+              entries: [
+                {
+                  reportId: "another-report",
+                  publishedAt: new Date("2026-06-01T09:00:00.000Z"),
+                  publishedByName: "Other Head",
+                },
+                {
+                  reportId: REPORT_ID,
+                  publishedAt: new Date("2026-06-15T09:00:00.000Z"),
+                  publishedByName: "Ivanov Ivan",
+                },
+              ],
+            },
+          })
+        : original(options),
+    );
+
+    render(<ViewerReportShell reportId={REPORT_ID} mode="form" />);
+
+    expect(screen.getByTestId("weekly-publication")).toHaveTextContent(
+      "2026-06-15T09:00:00.000Z|Ivanov Ivan",
+    );
   });
 
   it("form mode renders the scope and view-mode toggles", () => {
@@ -233,7 +273,7 @@ describe("ViewerReportShell — read-only toolbar parity", () => {
   });
 
   it.each(["head", "admin", "viewer"] as const)(
-    "keeps the non-published export explanation for the %s role",
+    "hides Export PDF before publication for the %s role",
     (role) => {
       mockCurrentRole.mockReturnValue(role);
       vi.mocked(useQuery).mockImplementation((options) => {
@@ -253,10 +293,10 @@ describe("ViewerReportShell — read-only toolbar parity", () => {
 
       render(<ViewerReportShell reportId={REPORT_ID} mode="form" />);
 
-      expect(screen.getByRole("button", { name: /export pdf/i })).toBeDisabled();
+      expect(screen.queryByRole("button", { name: /export pdf/i })).not.toBeInTheDocument();
       expect(
-        screen.getByText("Publish or re-publish the report to export PDF."),
-      ).toBeInTheDocument();
+        screen.queryByText("Publish or re-publish the report to export PDF."),
+      ).not.toBeInTheDocument();
     },
   );
 
@@ -359,7 +399,7 @@ describe("ViewerReportShell — read-only toolbar parity", () => {
     render(<ViewerReportShell reportId={addressedReportId} mode="form" />);
 
     const periodTrigger = screen.getByRole("combobox", {
-      name: "Select reporting period",
+      name: /select reporting period/i,
     });
     expect(periodTrigger).toHaveTextContent("Apr 14–20, 2026");
     expect(periodTrigger).not.toHaveTextContent("Apr 21–27, 2026");
@@ -372,7 +412,7 @@ describe("ViewerReportShell — read-only toolbar parity", () => {
     expect(deck).toHaveAttribute("data-enable-activity", "false");
     expect(deck.closest("[data-layout-key]")).toHaveAttribute("data-layout-key", "report-page");
     expect(
-      screen.getByRole("heading", { name: "Status Report" }).closest("header"),
+      screen.getByRole("heading", { name: "Summary report" }).closest("header"),
     ).toHaveAttribute("data-layout-key", "weekly-report-header");
     expect(screen.getByRole("group", { name: "Context controls" })).toHaveAttribute(
       "data-layout-key",
@@ -389,7 +429,7 @@ describe("ViewerReportShell — read-only toolbar parity", () => {
 
     render(<ViewerReportShell reportId={REPORT_ID} mode="slides" />);
 
-    expect(screen.getByRole("heading", { name: "Status Report" }).closest("header")).toHaveClass(
+    expect(screen.getByRole("heading", { name: "Summary report" }).closest("header")).toHaveClass(
       "min-h-32",
       "sm:min-h-0",
     );

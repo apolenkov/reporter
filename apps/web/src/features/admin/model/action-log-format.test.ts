@@ -1,12 +1,28 @@
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import type { AppRouter } from "@weeklyreport/api/infrastructure/trpc/trpc/trpc.router";
+import { afterAll, beforeAll, describe, expect, expectTypeOf, it, vi } from "vitest";
 
 import {
   formatTimestamp,
-  humanizeProcedure,
+  matchingProcedureCodes,
+  PROCEDURE_LABEL_KEYS,
+  procedureLabel,
+  reasonLabel,
   shortId,
   statusLabel,
   truncate,
 } from "./action-log-format";
+
+type RouterMutationPaths<T, Prefix extends string = ""> = {
+  [K in keyof T & string]: T[K] extends { readonly _def: { readonly type: infer TType } }
+    ? TType extends "mutation"
+      ? `${Prefix}${K}`
+      : never
+    : T[K] extends object
+      ? RouterMutationPaths<T[K], `${Prefix}${K}.`>
+      : never;
+}[keyof T & string];
+
+type ApiMutationProcedure = RouterMutationPaths<AppRouter["_def"]["procedures"]>;
 
 // `formatTimestamp` renders in the viewer's zone, so the expected strings only
 // hold with the zone pinned; each block restores the ambient TZ afterwards.
@@ -65,28 +81,48 @@ describe("statusLabel", () => {
   });
 });
 
-describe("humanizeProcedure", () => {
-  it("preserves the existing two-segment label", () => {
-    expect(humanizeProcedure("admin.updateUser")).toBe("Admin: Update User");
-  });
-
+describe("procedureLabel", () => {
   it.each([
-    ["admin.aiProvider.activate", "Admin · AI Provider: Activate"],
-    ["admin.aiProvider.candidate", "Admin · AI Provider: Candidate"],
-    [
-      "admin.reminderPolicy.recovery.retryFailed",
-      "Admin · Reminder Policy · Recovery: Retry Failed",
-    ],
-  ])("keeps every segment in %s", (procedure, expected) => {
-    expect(humanizeProcedure(procedure)).toBe(expected);
+    ["admin.saveUser", "ru", "Сохранён пользователь"],
+    ["admin.saveUser", "en", "Saved user"],
+    ["leadForm.assistant", "ru", "Запрос к ИИ-помощнику"],
+    ["period.publish", "en", "Published report"],
+  ] as const)("renders %s in %s as %s", (procedure, locale, expected) => {
+    expect(procedureLabel(procedure, locale)).toBe(expected);
   });
 
-  it.each(["admin", "admin..activate", ".activate"])(
-    "leaves malformed procedure %s unchanged",
-    (procedure) => {
-      expect(humanizeProcedure(procedure)).toBe(procedure);
-    },
-  );
+  it("falls back to a generic label for an unknown procedure", () => {
+    expect(procedureLabel("unknown.procedure", "ru")).toBe("Действие в системе");
+    expect(procedureLabel("unknown.procedure", "en")).toBe("System action");
+  });
+
+  it("matches operation codes by their visible labels", () => {
+    expect(matchingProcedureCodes("Saved user", "en")).toContain("admin.saveUser");
+    expect(matchingProcedureCodes("Сохранён пользователь", "ru")).toContain("admin.saveUser");
+    expect(matchingProcedureCodes(" ".repeat(3), "en")).toEqual([]);
+  });
+});
+
+describe("router mutation dictionary", () => {
+  it("has a label for every API router mutation and no stale code", () => {
+    expectTypeOf<keyof typeof PROCEDURE_LABEL_KEYS>().toEqualTypeOf<ApiMutationProcedure>();
+  });
+});
+
+describe("reasonLabel", () => {
+  it.each([
+    ["BAD_REQUEST", "ru", "Неверные данные"],
+    ["BAD_REQUEST", "en", "Invalid data"],
+    ["TOO_MANY_REQUESTS", "ru", "Слишком много запросов"],
+    ["CONFLICT", "en", "Data conflict"],
+  ] as const)("renders %s in %s as %s", (reason, locale, expected) => {
+    expect(reasonLabel(reason, locale)).toBe(expected);
+  });
+
+  it("falls back to a generic label for an unknown reason code", () => {
+    expect(reasonLabel("SOMETHING_NEW", "ru")).toBe("Ошибка выполнения");
+    expect(reasonLabel("SOMETHING_NEW", "en")).toBe("Operation failed");
+  });
 });
 
 describe("truncate", () => {

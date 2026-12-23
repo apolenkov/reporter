@@ -56,9 +56,15 @@ interface WeeklyReportPageMutationState {
   readonly archiveFailure: string | undefined;
 }
 
+interface RefreshState {
+  readonly retry: () => void;
+  readonly retrying: boolean;
+}
+
 export type WeeklyReportPageState =
   | { readonly kind: "loading" }
   | { readonly kind: "notice"; readonly notice: TerminalNotice }
+  | ({ readonly kind: "failed" } & RefreshState)
   | { readonly kind: "empty" }
   | ({
       readonly kind: "ready";
@@ -67,11 +73,12 @@ export type WeeklyReportPageState =
       readonly reviewUnavailableNotice: string | null;
       readonly handlers: WeeklyReportPageHandlers;
       readonly mutationState: WeeklyReportPageMutationState;
+      /** The last refresh failed; the report on screen is from `updatedAt`. */
+      readonly stale: (RefreshState & { readonly updatedAt: number }) | null;
     } & WeeklyReportPageView);
 
 // Scope to reportId when given; otherwise the session's active period.
 function useWeeklyReportQuery(reportId: string | undefined, focusedAuthorId: string | null) {
-  const t = useTranslations("headReports");
   const trpc = useTRPC();
   const weeklyQ = useQuery({
     ...trpc.weeklyReport.get.queryOptions(reportId ? { reportId } : {}),
@@ -83,7 +90,6 @@ function useWeeklyReportQuery(reportId: string | undefined, focusedAuthorId: str
     component: "WeeklyReportPage",
     procedure: "weeklyReport.get",
     context: { reportId: reportId ?? null, authorId: focusedAuthorId },
-    toastPrefix: t("shell.loadFailedPrefix"),
   });
   // `reportData` narrows off `no-period` / undefined so every downstream
   // consumer sees only loaded, active report data.
@@ -154,6 +160,7 @@ function readyState({
   setReviewMode,
   mutations,
   reviewUnavailableNotice,
+  stale,
   t,
 }: {
   readonly view: WeeklyReportPageView;
@@ -163,6 +170,7 @@ function readyState({
   readonly setReviewMode: (next: ReviewMode) => void;
   readonly mutations: WeeklyReportMutations;
   readonly reviewUnavailableNotice: string | null;
+  readonly stale: Extract<WeeklyReportPageState, { kind: "ready" }>["stale"];
   readonly t: AppTranslator<"headReports">;
 }): WeeklyReportPageState {
   return {
@@ -171,6 +179,7 @@ function readyState({
     submissionFilter,
     reviewMode,
     reviewUnavailableNotice,
+    stale,
     handlers: {
       setSubmissionFilter,
       setReviewMode,
@@ -239,7 +248,6 @@ function resolveReviewPreference({
 // Discriminated-union return keeps early-return shell semantics: hooks always
 // run; only the final derivation is gated on loaded, non-terminal data.
 export function useWeeklyReportPage(params: UseWeeklyReportPageParams): WeeklyReportPageState {
-  const locale = useAppLocale();
   const t = useTranslations("headReports");
   const { reportId, redirectToCanonical, canonicalBasePath, scope } = params;
   const focusedAuthorId = params.authorId ?? null;
@@ -271,13 +279,16 @@ export function useWeeklyReportPage(params: UseWeeklyReportPageParams): WeeklyRe
 
   if (weeklyQ.isPending) return { kind: "loading" };
 
-  const terminalNotice = resolveTerminalNotice(weeklyQ, locale);
+  const terminalNotice = resolveTerminalNotice(weeklyQ);
   if (terminalNotice) return { kind: "notice", notice: terminalNotice };
 
+  const refresh = { retry: () => void weeklyQ.refetch(), retrying: weeklyQ.isFetching };
+  if (weeklyQ.isError && !weeklyQ.data) return { kind: "failed", ...refresh };
   if (!view) return { kind: "empty" };
 
   return readyState({
     view,
+    stale: weeklyQ.isError ? { ...refresh, updatedAt: weeklyQ.dataUpdatedAt } : null,
     mutations,
     t,
     ...preferences,

@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@weeklyreport/ui/components/ui/button";
 import { type JSX, type KeyboardEvent, useEffect, useRef } from "react";
 
 import { useTranslations } from "../../../../../../i18n/provider";
@@ -8,7 +9,6 @@ import { useInlineEditUnloadGuard } from "../../../../../report-sections/client"
 import { isPlanInputEdited } from "./overview-plan-command";
 import {
   ACTIVE_ITEM_CHOICES,
-  BUTTON,
   CHOICES,
   type ComposerProps,
   OutcomeChoices,
@@ -41,13 +41,9 @@ function OutcomeSaveButton({
   const label =
     state.mode === "restore" ? t("overview.plan.restorePlan") : t("overview.plan.saveOutcome");
   return (
-    <button
-      type="submit"
-      disabled={disabled}
-      className={`${BUTTON} bg-[var(--color-primary)] font-semibold text-[var(--color-primary-foreground)]`}
-    >
+    <Button type="submit" size="touch" disabled={disabled && !pending} busy={pending}>
       {pending ? t("overview.plan.savingOutcome") : label}
-    </button>
+    </Button>
   );
 }
 
@@ -85,9 +81,9 @@ function ComposerActions({
   return (
     <div className="flex flex-wrap gap-2">
       <OutcomeSaveButton state={state} pending={pending} disabled={!canSubmit} />
-      <button type="button" disabled={pending} className={BUTTON} onClick={onCancel}>
+      <Button type="button" variant="ghost" size="touch" disabled={pending} onClick={onCancel}>
         {common("actions.cancel")}
-      </button>
+      </Button>
     </div>
   );
 }
@@ -122,7 +118,9 @@ export function OverviewPlanComposer(props: ComposerProps): JSX.Element {
         onKeyDown={(event) => handleComposerKey(event, props, requestClose, canSubmit)}
       >
         <p className="break-words text-sm font-semibold">{title}</p>
-        <p className="break-words text-sm [overflow-wrap:anywhere]">{state.item.text}</p>
+        <p className="break-words text-sm [overflow-wrap:anywhere] hyphens-auto">
+          {state.item.text}
+        </p>
         <fieldset disabled={pending || recoveryReason !== null} className="min-w-0 space-y-3">
           {!restore ? (
             <OutcomeChoices

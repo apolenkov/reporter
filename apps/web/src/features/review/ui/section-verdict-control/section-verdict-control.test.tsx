@@ -114,6 +114,7 @@ describe("SectionVerdictControl — verdict buttons — 6", () => {
     expect(screen.getByRole("button", { name: "Approve" })).toMatchObject({
       disabled: false,
     });
+    expect(screen.getByRole("button", { name: "Approve" })).toHaveAttribute("data-slot", "button");
     expect(screen.getByRole("button", { name: "Approve" })).toHaveAttribute(
       "data-interaction-effect",
       "mutation-required",

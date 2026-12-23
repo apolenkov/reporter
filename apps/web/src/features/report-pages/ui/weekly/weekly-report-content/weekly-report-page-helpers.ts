@@ -19,42 +19,17 @@ import {
   type WeeklyProductReport,
 } from "../../../../report-sections";
 
-export interface TerminalNotice {
-  readonly title: string;
-  readonly body: string;
-}
+export type TerminalNotice = "not-found" | "no-period";
 
-// Terminal display after loading: invalid-link (400/404), transient failure
-// (5xx/network), or no active period — each is its own notice, so a failed
-// fetch is never rendered as "no active period".
-export function resolveTerminalNotice(
-  query: {
-    readonly isError: boolean;
-    readonly error: unknown;
-    readonly data: { readonly status: string } | undefined;
-  },
-  locale: AppLocale = "en",
-): TerminalNotice | null {
-  const t = createTranslatorFor(locale, "headReports");
-  if (query.isError && getClientErrorDetails(query.error).isInvalidLink) {
-    return {
-      title: t("notices.notFoundTitle"),
-      body: t("notices.notFoundBody"),
-    };
-  }
-  if (query.isError) {
-    return {
-      title: t("notices.loadFailedTitle"),
-      body: t("notices.loadFailedBody"),
-    };
-  }
-  if (query.data?.status === "no-period") {
-    return {
-      title: t("notices.noPeriodTitle"),
-      body: t("notices.noPeriodBody"),
-    };
-  }
-  return null;
+// Terminal display after loading: invalid-link (400/404) or no active period.
+// A transient failure (5xx/network) is not terminal: the page offers a retry.
+export function resolveTerminalNotice(query: {
+  readonly isError: boolean;
+  readonly error: unknown;
+  readonly data: { readonly status: string } | undefined;
+}): TerminalNotice | null {
+  if (query.isError && getClientErrorDetails(query.error).isInvalidLink) return "not-found";
+  return query.data?.status === "no-period" ? "no-period" : null;
 }
 
 export interface LeadGroup {

@@ -7,6 +7,7 @@ import type {
   RecordOmissionSummary,
   RetainedDraftCounts,
 } from "@weeklyreport/shared";
+import { formatOrganizationDate, MS_PER_DAY } from "@weeklyreport/shared";
 
 import type { AppLocale } from "../../../../i18n/config";
 import {
@@ -57,8 +58,13 @@ function formatHistoryTimestamp(
   value: Date | null | undefined,
   now: Date,
   locale: AppLocale,
+  timeZone: string,
 ): string | null {
-  return value == null ? null : formatRelativePast(value, now, "long", locale);
+  if (value == null) return null;
+  // The last day reads as "2 hours ago"; an older moment names its organization day.
+  return now.getTime() - value.getTime() < MS_PER_DAY
+    ? formatRelativePast(value, now, "long", locale)
+    : formatOrganizationDate(value, timeZone, locale);
 }
 
 function historySubmissionState(
@@ -83,6 +89,7 @@ export function mapHistoryEntries(
   api: readonly MyHistoryEntry[],
   now: Date = new Date(),
   locale: AppLocale = "en",
+  timeZone = "UTC",
 ): readonly HistoryEntry[] {
   return api.map((e) => ({
     id: e.sectionId,
@@ -95,15 +102,17 @@ export function mapHistoryEntries(
     archived: e.archived ?? false,
     reopened: e.reopened,
     submissionState: historySubmissionState(e.submittedAt !== null, e.sectionStatus),
-    submittedAt: formatHistoryTimestamp(e.submittedAt, now, locale),
-    submittedAtTitle: e.submittedAt ? formatDateTime(e.submittedAt, locale) : null,
-    publishedAt: formatHistoryTimestamp(e.publishedAt, now, locale),
-    publishedAtTitle: e.publishedAt ? formatDateTime(e.publishedAt, locale) : null,
-    createdAt: formatHistoryTimestamp(e.createdAt, now, locale),
-    createdAtTitle: e.createdAt ? formatDateTime(e.createdAt, locale) : null,
-    lastEditAt: formatHistoryTimestamp(e.lastEditAt ?? e.updatedAt, now, locale),
+    submittedAt: formatHistoryTimestamp(e.submittedAt, now, locale, timeZone),
+    submittedAtTitle: e.submittedAt ? formatDateTime(e.submittedAt, locale, timeZone) : null,
+    publishedAt: formatHistoryTimestamp(e.publishedAt, now, locale, timeZone),
+    publishedAtTitle: e.publishedAt ? formatDateTime(e.publishedAt, locale, timeZone) : null,
+    createdAt: formatHistoryTimestamp(e.createdAt, now, locale, timeZone),
+    createdAtTitle: e.createdAt ? formatDateTime(e.createdAt, locale, timeZone) : null,
+    lastEditAt: formatHistoryTimestamp(e.lastEditAt ?? e.updatedAt, now, locale, timeZone),
     lastEditAtTitle:
-      (e.lastEditAt ?? e.updatedAt) ? formatDateTime(e.lastEditAt ?? e.updatedAt, locale) : null,
+      (e.lastEditAt ?? e.updatedAt)
+        ? formatDateTime(e.lastEditAt ?? e.updatedAt, locale, timeZone)
+        : null,
     trafficLights: e.trafficLights ?? { green: 0, yellow: 0, red: 0, empty: 0 },
     markedWithoutRiskCount: e.markedWithoutRiskCount,
     itemCount: e.itemCount ?? 0,
@@ -120,6 +129,7 @@ export function mapCompiledHistoryEntries(
   api: readonly CompiledHistoryEntry[],
   now: Date = new Date(),
   locale: AppLocale = "en",
+  timeZone = "UTC",
 ): readonly HistoryEntry[] {
   return api.map((e) => ({
     id: e.reportId,
@@ -133,8 +143,8 @@ export function mapCompiledHistoryEntries(
     submissionState: "unavailable",
     submittedAt: null,
     submittedAtTitle: null,
-    publishedAt: formatHistoryTimestamp(e.publishedAt, now, locale),
-    publishedAtTitle: formatDateTime(e.publishedAt, locale),
+    publishedAt: formatHistoryTimestamp(e.publishedAt, now, locale, timeZone),
+    publishedAtTitle: formatDateTime(e.publishedAt, locale, timeZone),
     createdAt: null,
     createdAtTitle: null,
     lastEditAt: null,

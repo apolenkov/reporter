@@ -18,7 +18,6 @@ const MAIN_CONTENT_ROUTES = [
   "src/app/(app)/head/report/[reportId]/page.tsx",
   "src/app/(app)/reporter/report/page.tsx",
   "src/app/(app)/reporter/report/[reportId]/page.tsx",
-  "src/app/(app)/reporter/report/[reportId]/preview/page.tsx",
   "src/app/(app)/pdf-exports/page.tsx",
   "src/app/(app)/reports/page.tsx",
   "src/app/(app)/reports/[reportId]/page.tsx",

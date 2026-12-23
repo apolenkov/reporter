@@ -1,51 +1,54 @@
+import { Badge } from "@weeklyreport/ui/components/ui/badge";
+import { Button } from "@weeklyreport/ui/components/ui/button";
+import { Textarea } from "@weeklyreport/ui/components/ui/forms/controls";
 import { Pencil } from "lucide-react";
 import { type JSX, type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
 
-import type { AppLocale } from "../../../../i18n/config";
-import { type AppTranslator, useAppLocale, useTranslations } from "../../../../i18n/provider";
-import { stageDisplayName } from "../../../../shared/lib/format/stage-label";
+import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
 import type { StatusOverviewItem } from "../../model/status-overview-next-step/status-overview";
 import type { ActiveRecordEditor } from "../overview-record-context/overview-record-context";
 import { StageIcon } from "../overview-record-context/overview-stages";
 import type { ActionProps } from "../status-overview-inline-item-editor/status-overview-item-actions";
+
+function itemPriorityLabel(
+  item: StatusOverviewItem,
+  t: AppTranslator<"leadOverview">,
+): string | undefined {
+  return item.priorityRank != null ? t("sh.pr", { rank: item.priorityRank }) : undefined;
+}
+
+// The name starts with every word the button shows, so a spoken command finds it.
+function itemVisibleText(item: StatusOverviewItem, t: AppTranslator<"leadOverview">): string {
+  const priorityLabel = itemPriorityLabel(item, t);
+  return priorityLabel === undefined ? item.text : `${item.text}, ${priorityLabel}`;
+}
 
 function itemTitleContent({
   item,
   activity,
   history,
   t,
-  locale,
 }: {
   readonly item: StatusOverviewItem;
   readonly activity: boolean | undefined;
   readonly history: boolean;
   readonly t: AppTranslator<"leadOverview">;
-  readonly locale: AppLocale;
 }) {
-  const priorityLabel =
-    item.priorityRank != null ? t("sh.pr", { rank: item.priorityRank }) : undefined;
+  const priorityLabel = itemPriorityLabel(item, t);
   return (
     <>
-      <span className="min-w-0 whitespace-pre-wrap [overflow-wrap:anywhere]">{item.text}</span>
+      <span className="min-w-0 whitespace-pre-wrap [overflow-wrap:anywhere] hyphens-auto">
+        {item.text}
+      </span>{" "}
+      {/* The space keeps the text and the badge separate words when read aloud. */}
       {priorityLabel !== undefined ? (
-        <span
-          title={priorityLabel}
-          className="inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-xs font-semibold leading-none"
-          style={{
-            background: "var(--color-brand-gold)",
-            color: "var(--color-foreground)",
-          }}
-        >
+        <Badge tone="gold" className="shrink-0 rounded-full px-2 leading-none">
           {priorityLabel}
-        </span>
+        </Badge>
       ) : null}
       {!activity &&
         item.stageNames.map((name) => (
-          <span
-            key={name}
-            title={stageDisplayName(name, locale)}
-            className={history ? "opacity-60" : ""}
-          >
+          <span key={name} className={history ? "opacity-60" : ""}>
             <StageIcon name={name} />
           </span>
         ))}
@@ -66,6 +69,17 @@ function useRestoreTitleFocus(
   }, [editing, restoreFocusRef, triggerRef]);
 }
 
+interface StatusOverviewItemTitleProps {
+  readonly item: StatusOverviewItem;
+  readonly activity?: boolean;
+  readonly editable: boolean;
+  readonly reading: boolean;
+  readonly editor: ActiveRecordEditor | null;
+  readonly triggerRef: RefObject<HTMLButtonElement | null>;
+  readonly openRecord: () => void;
+  readonly onEditItemText: ActionProps["onEditItemText"];
+}
+
 export function StatusOverviewItemTitle({
   item,
   activity,
@@ -75,19 +89,9 @@ export function StatusOverviewItemTitle({
   triggerRef,
   openRecord,
   onEditItemText,
-}: {
-  readonly item: StatusOverviewItem;
-  readonly activity?: boolean;
-  readonly editable: boolean;
-  readonly reading: boolean;
-  readonly editor: ActiveRecordEditor | null;
-  readonly triggerRef: RefObject<HTMLButtonElement | null>;
-  readonly openRecord: () => void;
-  readonly onEditItemText: ActionProps["onEditItemText"];
-}): JSX.Element {
+}: StatusOverviewItemTitleProps): JSX.Element {
   const t = useTranslations("leadOverview");
   const tc = useTranslations("common");
-  const locale = useAppLocale();
   const inlineEditable = editable && !!onEditItemText && item.editTarget?.focusNextStep !== true;
   const [editing, setEditing] = useState(false);
   const [previousInlineEditable, setPreviousInlineEditable] = useState(inlineEditable);
@@ -101,7 +105,6 @@ export function StatusOverviewItemTitle({
     activity,
     history: item.source === "previous",
     t,
-    locale,
   });
   useRestoreTitleFocus(editing, restoreFocusRef, triggerRef);
   if (editing)
@@ -118,13 +121,15 @@ export function StatusOverviewItemTitle({
   if (item.source === "previous")
     return <span className="flex min-w-0 flex-1 flex-wrap items-center gap-1">{content}</span>;
   return (
-    <button
+    <Button
+      variant="bare"
       type="button"
       ref={triggerRef}
+      data-print-content="true"
       data-overview-focus={`title:${item.source}:${item.stableId ?? item.key}`}
       aria-label={t("mt.ta", {
         action: editable ? t("mt.et") : t("mt.vt"),
-        text: item.text,
+        text: itemVisibleText(item, t),
         week: item.source === "next" ? tc("weeks.next") : tc("weeks.current"),
       })}
       aria-expanded={!!editor || reading}
@@ -134,7 +139,7 @@ export function StatusOverviewItemTitle({
         else openRecord();
       }}
       data-editable={editable}
-      className="overview-record-trigger min-h-11 min-w-0 flex-1 rounded-md text-left focus-visible:ring-2 focus-visible:ring-ring"
+      className="overview-record-trigger min-h-11 min-w-0 flex-1 rounded-md text-left"
     >
       <span className="flex min-w-0 flex-wrap items-center gap-1">{content}</span>
       {editable && (
@@ -143,7 +148,7 @@ export function StatusOverviewItemTitle({
           <span>{t("mt.et")}</span>
         </span>
       )}
-    </button>
+    </Button>
   );
 }
 
@@ -229,13 +234,13 @@ function InlineDescriptionEditor({
   };
   return (
     <>
-      <textarea
+      <Textarea
         ref={field}
         aria-label={t("mt.eit")}
         data-overview-inline-editor=""
         value={text}
         rows={2}
-        className="min-h-11 min-w-0 flex-1 resize-none overflow-y-auto rounded-md border border-input bg-background px-2 py-1 text-left [max-height:50dvh] focus-visible:outline-2 focus-visible:outline-ring"
+        className="min-h-11 min-w-0 flex-1 resize-none overflow-y-auto text-left [max-height:50dvh]"
         onChange={(event) => setText(event.target.value)}
         onBlur={() => {
           if (skipBlurCommit.current) {
@@ -272,7 +277,8 @@ export function EditItemDetailsAction({
 }): JSX.Element {
   const t = useTranslations("leadOverview");
   return (
-    <button
+    <Button
+      variant="bare"
       type="button"
       aria-label={t("mt.edt", { text: item.text })}
       aria-haspopup="dialog"
@@ -282,6 +288,6 @@ export function EditItemDetailsAction({
       className="overview-record-detail-action"
     >
       <Pencil className="size-4" aria-hidden="true" />
-    </button>
+    </Button>
   );
 }

@@ -19,7 +19,6 @@ function PrimitiveHarness({
       </button>
       <Dialog open={open}>
         <DialogContent
-          restoreFocusToPrevious={true}
           onOpenAutoFocus={(event) => {
             if (preventOpenFocus) event.preventDefault();
           }}

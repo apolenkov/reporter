@@ -1,6 +1,7 @@
 import type { Dispatch, RefObject, SetStateAction } from "react";
 
 import { type AppTranslator, useAppLocale, useTranslations } from "../../../../i18n/provider";
+import { matchesShortcut } from "../../../../shared/lib/keyboard/shortcut-registry";
 import type {
   ParentActivityOption,
   RecordParent,
@@ -189,13 +190,15 @@ export function useItemEditSave(args: UseItemEditSaveArgs): {
     : undefined;
 
   function handleKeyDown(e: React.KeyboardEvent) {
-    if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+    if (matchesShortcut(e, "saveAndAdd")) {
       e.preventDefault();
-      if (e.shiftKey && handleSaveAndAddAnother) {
-        handleSaveAndAddAnother();
-      } else {
-        handleSave();
-      }
+      if (handleSaveAndAddAnother) handleSaveAndAddAnother();
+      else handleSave();
+      return;
+    }
+    if (matchesShortcut(e, "saveRecord")) {
+      e.preventDefault();
+      handleSave();
     }
   }
 

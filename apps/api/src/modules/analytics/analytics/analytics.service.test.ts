@@ -33,7 +33,7 @@ function makeCache(): {
 
 function makeRepo(overrides: Partial<AnalyticsRepository> = {}): AnalyticsRepository {
   return {
-    trafficLightHistory: vi.fn(() => Promise.resolve({ periods: [], rows: [] })),
+    trafficLightHistory: vi.fn(() => Promise.resolve({ periods: [], rows: [], openRisks: [] })),
     leadVelocity: vi.fn(() => Promise.resolve([])),
     periodComparison: vi.fn(() => Promise.resolve({ periodA: null, periodB: null, rows: [] })),
     ...overrides,
@@ -41,6 +41,8 @@ function makeRepo(overrides: Partial<AnalyticsRepository> = {}): AnalyticsReposi
 }
 
 const OMISSIONS = { risks: 0, decisions: 0, unknown: false };
+const REPORT_A = "10000000-0000-4000-8000-000000000001";
+const REPORT_B = "10000000-0000-4000-8000-000000000002";
 
 const headA: UserSession = {
   userId: "a0000000-0000-4000-8000-0000000000a1",
@@ -69,7 +71,7 @@ describe("AnalyticsService.trafficLightHistory", () => {
       headA,
     );
 
-    expect(out).toEqual({ periods: [], rows: [] });
+    expect(out).toEqual({ periods: [], rows: [], openRisks: [] });
   });
 
   it("returns multi-project, multi-period grid", async () => {
@@ -80,11 +82,13 @@ describe("AnalyticsService.trafficLightHistory", () => {
             {
               periodStart: "2026-04-15",
               periodEnd: "2026-04-21",
+              reportId: REPORT_A,
               omissions: OMISSIONS,
             },
             {
               periodStart: "2026-04-22",
               periodEnd: "2026-04-28",
+              reportId: REPORT_B,
               omissions: OMISSIONS,
             },
           ],
@@ -93,13 +97,16 @@ describe("AnalyticsService.trafficLightHistory", () => {
               projectId: "11111111-1111-4111-8111-111111111111",
               projectName: "A",
               statuses: ["green" as const, "red" as const],
+              riskCounts: [1, 2],
             },
             {
               projectId: "22222222-2222-4222-8222-222222222222",
               projectName: "B",
               statuses: ["yellow" as const, null],
+              riskCounts: [0, 0],
             },
           ],
+          openRisks: [1, 2],
         }),
       ),
     });
@@ -115,6 +122,7 @@ describe("AnalyticsService.trafficLightHistory", () => {
     expect(out.rows).toHaveLength(2);
     expect(out.rows[0]?.statuses).toEqual(["green", "red"]);
     expect(out.rows[1]?.statuses).toEqual(["yellow", null]);
+    expect(out.openRisks).toEqual([1, 2]);
   });
 
   it("cache hit short-circuits the repository on second call (same scope)", async () => {
@@ -124,10 +132,12 @@ describe("AnalyticsService.trafficLightHistory", () => {
           {
             periodStart: "2026-04-22",
             periodEnd: "2026-04-28",
+            reportId: REPORT_A,
             omissions: OMISSIONS,
           },
         ],
         rows: [],
+        openRisks: [0],
       }),
     );
     const repo = makeRepo({ trafficLightHistory });
@@ -145,7 +155,9 @@ describe("AnalyticsService.trafficLightHistory", () => {
   });
 
   it("uses stable cache keys regardless of input property order", async () => {
-    const trafficLightHistory = vi.fn(() => Promise.resolve({ periods: [], rows: [] }));
+    const trafficLightHistory = vi.fn(() =>
+      Promise.resolve({ periods: [], rows: [], openRisks: [] }),
+    );
     const repo = makeRepo({ trafficLightHistory });
     const { cache } = makeCache();
     const svc = new AnalyticsService(repo, cache);
@@ -165,7 +177,9 @@ describe("AnalyticsService cache scope partitioning", () => {
   };
 
   it("two heads in different groups do not share a cache entry", async () => {
-    const trafficLightHistory = vi.fn(() => Promise.resolve({ periods: [], rows: [] }));
+    const trafficLightHistory = vi.fn(() =>
+      Promise.resolve({ periods: [], rows: [], openRisks: [] }),
+    );
     const svc = new AnalyticsService(makeRepo({ trafficLightHistory }), makeCache().cache);
 
     await svc.trafficLightHistory(input, headA);
@@ -279,36 +293,78 @@ describe("AnalyticsService old nonempty cache shapes", () => {
           {
             periodStart: "2026-04-01",
             periodEnd: "2026-04-21",
+            reportId: REPORT_A,
             omissions: OMISSIONS,
           },
         ],
         rows: [],
+        openRisks: [0],
       }),
     );
     const { cache, store } = makeCache();
     const svc = new AnalyticsService(makeRepo({ trafficLightHistory }), cache);
     await svc.trafficLightHistory(input, headA);
-    for (const key of store.keys()) store.set(key, { periods: ["2026-04-21"], rows: [] });
+    for (const key of store.keys())
+      store.set(key, { periods: ["2026-04-21"], rows: [], openRisks: [] });
     expect(await svc.trafficLightHistory(input, headA)).toEqual({
       periods: [
         {
           periodStart: "2026-04-01",
           periodEnd: "2026-04-21",
+          reportId: REPORT_A,
           omissions: OMISSIONS,
         },
       ],
       rows: [],
+      openRisks: [0],
     });
     expect(trafficLightHistory).toHaveBeenCalledTimes(2);
   });
   it("recomputes history periods cached before omission totals", async () => {
-    const period = { periodStart: "2026-04-01", periodEnd: "2026-04-21" };
-    const fresh = { periods: [{ ...period, omissions: OMISSIONS }], rows: [] };
+    const period = {
+      periodStart: "2026-04-01",
+      periodEnd: "2026-04-21",
+      reportId: REPORT_A,
+      omissions: OMISSIONS,
+    };
+    const fresh = { periods: [period], rows: [], openRisks: [0] };
     const trafficLightHistory = vi.fn(() => Promise.resolve(fresh));
     const { cache, store } = makeCache();
     const svc = new AnalyticsService(makeRepo({ trafficLightHistory }), cache);
     await svc.trafficLightHistory(input, headA);
     for (const key of store.keys()) store.set(key, { periods: [period], rows: [] });
+    expect(await svc.trafficLightHistory(input, headA)).toEqual(fresh);
+    expect(trafficLightHistory).toHaveBeenCalledTimes(2);
+  });
+  it("recomputes history periods cached without a report id or risk counts", async () => {
+    const period = {
+      periodStart: "2026-04-01",
+      periodEnd: "2026-04-21",
+      reportId: REPORT_A,
+      omissions: OMISSIONS,
+    };
+    const fresh = {
+      periods: [period],
+      rows: [
+        {
+          projectId: "11111111-1111-4111-8111-111111111111",
+          projectName: "A",
+          statuses: ["green" as const],
+          riskCounts: [0],
+        },
+      ],
+      openRisks: [0],
+    };
+    const trafficLightHistory = vi.fn(() => Promise.resolve(fresh));
+    const { cache, store } = makeCache();
+    const svc = new AnalyticsService(makeRepo({ trafficLightHistory }), cache);
+    await svc.trafficLightHistory(input, headA);
+    for (const key of store.keys())
+      store.set(key, {
+        periods: [{ ...period, reportId: undefined }],
+        rows: fresh.rows.map(({ riskCounts: _dropped, ...row }) => row),
+        openRisks: [0],
+      });
     expect(await svc.trafficLightHistory(input, headA)).toEqual(fresh);
     expect(trafficLightHistory).toHaveBeenCalledTimes(2);
   });
@@ -318,6 +374,7 @@ describe("AnalyticsService old nonempty cache shapes", () => {
         {
           periodStart: "2026-04-01",
           periodEnd: "2026-04-21",
+          reportId: REPORT_A,
           omissions: OMISSIONS,
           leads: [],
         },
@@ -331,6 +388,7 @@ describe("AnalyticsService old nonempty cache shapes", () => {
       {
         periodStart: "2026-04-01",
         periodEnd: "2026-04-21",
+        reportId: REPORT_A,
         omissions: OMISSIONS,
         leads: [],
       },
@@ -343,6 +401,7 @@ describe("AnalyticsService old nonempty cache shapes", () => {
         periodA: {
           periodStart: "2026-04-01",
           periodEnd: "2026-04-21",
+          reportId: REPORT_A,
           omissions: OMISSIONS,
         },
         periodB: null,
@@ -371,6 +430,7 @@ describe("AnalyticsService old nonempty cache shapes", () => {
       periodA: {
         periodStart: "2026-04-01",
         periodEnd: "2026-04-21",
+        reportId: REPORT_A,
         omissions: OMISSIONS,
       },
       periodB: null,

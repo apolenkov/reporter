@@ -1,28 +1,95 @@
 "use client";
 
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
 import type { AdminActionLogEvent } from "@weeklyreport/shared";
-import { type JSX, useId, useMemo, useState } from "react";
+import { Button } from "@weeklyreport/ui/components/ui/button";
+import { EmptyState } from "@weeklyreport/ui/components/ui/data/states";
+import { Table, TableHead, TableHeader, TableRow } from "@weeklyreport/ui/components/ui/data/table";
+import { Switch } from "@weeklyreport/ui/components/ui/forms/controls";
+import {
+  type JSX,
+  useEffect,
+  useEffectEvent,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+} from "react";
 
 import { useAppLocale, useTranslations } from "../../../i18n/provider";
 import { useQueryErrorHandler } from "../../../shared/hooks/query/use-query-error-handler";
+import { useUrlFilters } from "../../../shared/lib/navigation/use-url-filters";
 import { useTRPC } from "../../../shared/lib/trpc/trpc-context";
+import { LoadProblem } from "../../../shared/ui/feedback/stale-data/load-problem";
 import { TabHeader, TabSearch } from "../../../shared/ui/tabs/tab-header";
-import { matchesActionLogSearch } from "../model/action-log-model";
+import { matchingProcedureCodes } from "../model/action-log-format";
 import type { AdminUserView } from "../model/admin-types/admin-types";
-import { ActionLogRow } from "./action-log-row";
+import { ActionLogCard, ActionLogRow } from "./action-log-row";
 import { ActionLogSkeleton } from "./action-log-skeleton";
 
 const PAGE_SIZE = 20;
-
-const COLUMN_SPECS = [
-  { key: "colTime", hiddenOnMobile: true },
-  { key: "colUser", hiddenOnMobile: false },
-  { key: "colProcedure", hiddenOnMobile: false },
-  { key: "colStatus", hiddenOnMobile: false },
-  { key: "colReference", hiddenOnMobile: true },
-  { key: "colDetails", hiddenOnMobile: false },
+const NARROW_MEDIA_QUERY = "(width < 40rem)";
+const FAILED_ONLY = "1";
+const ACTION_LOG_URL_FIELDS = [
+  { name: "query", param: "actionQuery", fallback: "" },
+  { name: "failed", param: "actionFailed", fallback: "", allowedValues: [FAILED_ONLY] },
 ] as const;
+const SEARCH_DEBOUNCE_MS = 300;
+const MAX_SEARCH_LENGTH = 100;
+const COLUMN_KEYS = [
+  "colTime",
+  "colUser",
+  "colProcedure",
+  "colStatus",
+  "colReference",
+  "colDetails",
+] as const;
+
+interface ActionLogFilters {
+  readonly query: string;
+  readonly failedOnly: boolean;
+}
+
+function subscribeNarrow(change: () => void): () => void {
+  if (typeof window.matchMedia !== "function") return () => undefined;
+  const media = window.matchMedia(NARROW_MEDIA_QUERY);
+  media.addEventListener("change", change);
+  return () => media.removeEventListener("change", change);
+}
+
+function useNarrowScreen(): boolean {
+  return useSyncExternalStore(
+    subscribeNarrow,
+    () => typeof window.matchMedia === "function" && window.matchMedia(NARROW_MEDIA_QUERY).matches,
+    () => false,
+  );
+}
+
+function useActionLogFilters() {
+  const url = useUrlFilters(ACTION_LOG_URL_FIELDS);
+  const filters: ActionLogFilters = {
+    query: url.values.query,
+    failedOnly: url.values.failed === FAILED_ONLY,
+  };
+  return {
+    filters,
+    setQuery: (query: string) => url.setFilter("query", query.trim() ? query : ""),
+    setFailedOnly: (failedOnly: boolean) => url.setFilter("failed", failedOnly ? FAILED_ONLY : ""),
+    reset: url.resetFilters,
+  };
+}
+
+function useDebouncedSearch(appliedQuery: string, applyQuery: (query: string) => void) {
+  const [state, setState] = useState({ applied: appliedQuery, input: appliedQuery });
+  if (state.applied !== appliedQuery) setState({ applied: appliedQuery, input: appliedQuery });
+  const input = state.applied === appliedQuery ? state.input : appliedQuery;
+  const applyLatest = useEffectEvent((query: string) => applyQuery(query));
+  useEffect(() => {
+    if (input === appliedQuery) return;
+    const timer = window.setTimeout(() => applyLatest(input), SEARCH_DEBOUNCE_MS);
+    return () => window.clearTimeout(timer);
+  }, [appliedQuery, input]);
+  return [input, (query: string) => setState({ applied: state.applied, input: query })] as const;
+}
 
 function ActionLogTable({
   rows,
@@ -32,64 +99,45 @@ function ActionLogTable({
   readonly userNames: ReadonlyMap<string, string>;
 }) {
   const t = useTranslations("adminOps");
-  const scrollHintId = useId();
   return (
-    <div className="space-y-2">
-      <p id={scrollHintId} className="text-xs text-[var(--color-muted-foreground)] sm:hidden">
-        {t("actionLog.scrollHint")}
-      </p>
-      <div
-        role="region"
-        aria-label={t("actionLog.tableAria")}
-        aria-describedby={scrollHintId}
-        tabIndex={0}
-        className="overflow-x-auto rounded-[var(--radius)] border border-[var(--color-border)] shadow-[var(--shadow-card-resting)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
-      >
-        <table className="w-full min-w-[32rem] text-left text-sm sm:min-w-0">
-          <thead>
-            <tr className="border-b border-[var(--color-border)] bg-[var(--color-background)]">
-              {COLUMN_SPECS.map((col) => (
-                <th
-                  key={col.key}
-                  className={`px-4 py-3 font-semibold text-[var(--color-foreground)]${col.hiddenOnMobile ? " hidden sm:table-cell" : ""}`}
-                >
-                  {t(`actionLog.${col.key}`)}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => (
-              <ActionLogRow key={row.id} row={row} userName={userNames.get(row.userId)} />
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </div>
+    <Table label={t("actionLog.tableAria")}>
+      <TableHeader>
+        <TableRow>
+          {COLUMN_KEYS.map((key) => (
+            <TableHead key={key}>{t(`actionLog.${key}`)}</TableHead>
+          ))}
+        </TableRow>
+      </TableHeader>
+      <tbody>
+        {rows.map((row) => (
+          <ActionLogRow key={row.id} row={row} userName={userNames.get(row.userId)} />
+        ))}
+      </tbody>
+    </Table>
   );
 }
 
-function ActionLogLoadFailed({ error }: { readonly error: unknown }) {
+function ActionLogEmpty({
+  hasFilters,
+  onReset,
+}: {
+  readonly hasFilters: boolean;
+  readonly onReset: () => void;
+}) {
   const t = useTranslations("adminOps");
   return (
-    <div
-      role="alert"
-      className="rounded-[var(--radius)] border border-[var(--color-destructive)] bg-[var(--color-destructive)] p-4 text-sm text-[var(--color-destructive-foreground)]"
-    >
-      {t("actionLog.loadFailed", {
-        message: error instanceof Error ? error.message : t("actionLog.unknownError"),
-      })}
-    </div>
-  );
-}
-
-// An empty log and a search that matched nothing read differently to the admin.
-function ActionLogEmpty({ hasLoadedRows }: { readonly hasLoadedRows: boolean }) {
-  const t = useTranslations("adminOps");
-  return (
-    <div className="rounded-[var(--radius)] border border-dashed border-[var(--color-border)] bg-[var(--color-surface-empty)] p-8 text-center text-sm text-[var(--color-muted-foreground)]">
-      {hasLoadedRows ? t("actionLog.emptySearch") : t("actionLog.empty")}
-    </div>
+    <EmptyState
+      title={hasFilters ? t("actionLog.emptySearch") : t("actionLog.empty")}
+      {...(hasFilters
+        ? {
+            action: (
+              <Button type="button" variant="outline" onClick={onReset}>
+                {t("actionLog.resetFilters")}
+              </Button>
+            ),
+          }
+        : {})}
+    />
   );
 }
 
@@ -103,65 +151,60 @@ function LoadMoreButton({
   const t = useTranslations("adminOps");
   return (
     <div className="flex justify-center">
-      <button
-        type="button"
-        onClick={onClick}
-        disabled={isFetching}
-        className="rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-background)] px-4 py-2 text-sm text-[var(--color-foreground)] hover:bg-[var(--color-surface-hover)] disabled:opacity-50"
-      >
+      <Button type="button" variant="outline" onClick={onClick} busy={isFetching}>
         {isFetching ? t("actionLog.loading") : t("actionLog.loadMore")}
-      </button>
+      </Button>
     </div>
   );
 }
 
-function useActionLogPagination() {
+function useActionLogPagination(filters: ActionLogFilters) {
   const trpc = useTRPC();
-  const query = useInfiniteQuery(
-    trpc.admin.actionLog.list.infiniteQueryOptions(
-      { limit: PAGE_SIZE },
-      {
-        getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
-      },
-    ),
+  const locale = useAppLocale();
+  const query = filters.query.trim();
+  const procedureCodes = matchingProcedureCodes(query, locale);
+  const queryInput = {
+    limit: PAGE_SIZE,
+    ...(query ? { query } : {}),
+    ...(procedureCodes.length > 0 ? { procedureCodes } : {}),
+    ...(filters.failedOnly ? { failedOnly: true } : {}),
+  };
+  const result = useInfiniteQuery(
+    trpc.admin.actionLog.list.infiniteQueryOptions(queryInput, {
+      getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
+      placeholderData: keepPreviousData,
+    }),
   );
-  useQueryErrorHandler(query, {
+  useQueryErrorHandler(result, {
     component: "ActionLogTab",
     event: "admin.action_log.list_failed",
     procedure: "admin.actionLog.list",
   });
-  const items = useMemo(
-    () => query.data?.pages.flatMap((page) => page.items) ?? [],
-    [query.data?.pages],
+  const loadedItems = useMemo(
+    () => result.data?.pages.flatMap((page) => page.items) ?? [],
+    [result.data?.pages],
   );
+  const [previous, setPrevious] = useState<{
+    readonly items: readonly AdminActionLogEvent[];
+    readonly hasNextPage: boolean;
+  }>({ items: [], hasNextPage: false });
+  if (
+    result.data !== undefined &&
+    (previous.items !== loadedItems || previous.hasNextPage !== result.hasNextPage)
+  ) {
+    setPrevious({ items: loadedItems, hasNextPage: result.hasNextPage });
+  }
+  const showingPrevious = result.data === undefined;
   return {
-    items,
-    isLoading: query.isLoading,
-    isError: query.isError,
-    error: query.error,
-    hasNextPage: query.hasNextPage,
-    isFetchingNextPage: query.isFetchingNextPage,
+    items: showingPrevious ? previous.items : loadedItems,
+    query: result,
+    isLoading: result.isLoading && previous.items.length === 0,
+    hasNextPage: showingPrevious ? previous.hasNextPage : result.hasNextPage,
+    isFetchingNextPage: result.isFetchingNextPage,
     fetchNextPage: () => {
-      void query.fetchNextPage({ cancelRefetch: false });
+      void result.fetchNextPage({ cancelRefetch: false });
     },
   };
-}
-
-function useActionLogRows(
-  rows: readonly AdminActionLogEvent[],
-  search: string,
-  userNames: ReadonlyMap<string, string>,
-) {
-  const locale = useAppLocale();
-  return useMemo(() => {
-    const needle = search.trim().toLowerCase();
-    if (!needle) return rows;
-    return rows.filter(
-      (row) =>
-        matchesActionLogSearch(row, search, locale) ||
-        (userNames.get(row.userId)?.toLowerCase().includes(needle) ?? false),
-    );
-  }, [rows, search, userNames, locale]);
 }
 
 export function ActionLogTab({
@@ -170,43 +213,66 @@ export function ActionLogTab({
   readonly users?: readonly Pick<AdminUserView, "id" | "name">[] | undefined;
 }): JSX.Element {
   const t = useTranslations("adminOps");
-  const [search, setSearch] = useState("");
   const userNames = useMemo(() => new Map(users?.map((user) => [user.id, user.name])), [users]);
-  const pagination = useActionLogPagination();
-  const visibleRows = useActionLogRows(pagination.items, search, userNames);
+  const filterState = useActionLogFilters();
+  const [queryInput, setQueryInput] = useDebouncedSearch(
+    filterState.filters.query,
+    filterState.setQuery,
+  );
+  const pagination = useActionLogPagination(filterState.filters);
+  const narrow = useNarrowScreen();
   const loadedCount = pagination.hasNextPage
     ? t("actionLog.loadedCountMore", { count: pagination.items.length })
     : t("actionLog.loadedCount", { count: pagination.items.length });
-  const count = search.trim()
-    ? t("actionLog.matchesCount", { matches: visibleRows.length, loaded: loadedCount })
-    : loadedCount;
+  const hasFilters = filterState.filters.query.trim() !== "" || filterState.filters.failedOnly;
 
   return (
     <div className="space-y-4" data-testid="action-log-tab">
       <TabHeader
         title={t("actionLog.title")}
         description={t("actionLog.description")}
-        count={pagination.isLoading ? t("actionLog.loading") : count}
+        count={pagination.isLoading ? t("actionLog.loading") : loadedCount}
         search={
-          <TabSearch
-            value={search}
-            onChange={setSearch}
-            placeholder={t("actionLog.searchPlaceholder")}
-            testId="action-log-search"
-            ariaLabel={t("actionLog.searchAria")}
-          />
+          <>
+            <label className="flex min-h-11 items-center gap-2 text-sm font-medium text-[var(--color-foreground)]">
+              <Switch
+                checked={filterState.filters.failedOnly}
+                onCheckedChange={filterState.setFailedOnly}
+                aria-label={t("actionLog.failedOnly")}
+                data-testid="action-log-failed-only"
+              />
+              {t("actionLog.failedOnly")}
+            </label>
+            <TabSearch
+              value={queryInput}
+              onChange={setQueryInput}
+              placeholder={t("actionLog.searchPlaceholder")}
+              testId="action-log-search"
+              ariaLabel={t("actionLog.searchAria")}
+              maxLength={MAX_SEARCH_LENGTH}
+            />
+          </>
         }
       />
 
       {pagination.isLoading && <ActionLogSkeleton />}
 
-      {pagination.isError && <ActionLogLoadFailed error={pagination.error} />}
+      <LoadProblem query={pagination.query} title={t("actionLog.loadFailed")} />
 
-      {!pagination.isLoading && !pagination.isError && visibleRows.length === 0 && (
-        <ActionLogEmpty hasLoadedRows={pagination.items.length > 0} />
+      {pagination.query.data !== undefined && pagination.items.length === 0 && (
+        <ActionLogEmpty hasFilters={hasFilters} onReset={filterState.reset} />
       )}
 
-      {visibleRows.length > 0 && <ActionLogTable rows={visibleRows} userNames={userNames} />}
+      {pagination.items.length > 0 &&
+        (narrow ? (
+          <ul aria-label={t("actionLog.cardsAria")} className="space-y-2">
+            {pagination.items.map((row) => (
+              <ActionLogCard key={row.id} row={row} userName={userNames.get(row.userId)} />
+            ))}
+          </ul>
+        ) : (
+          <ActionLogTable rows={pagination.items} userNames={userNames} />
+        ))}
 
       {pagination.hasNextPage && (
         <LoadMoreButton

@@ -8,7 +8,7 @@ import { expectDefined } from "../../../../test-utils/expect-defined.js";
 import { PublishLockButton } from "./publish-lock-button";
 
 describe("PublishLockButton", () => {
-  it('renders "Publish & lock" when periodStatus is open', () => {
+  it('renders "Publish" when periodStatus is open', () => {
     render(
       <PublishLockButton
         pendingCount={0}
@@ -18,10 +18,10 @@ describe("PublishLockButton", () => {
         onReopen={vi.fn()}
       />,
     );
-    expect(screen.getByRole("button", { name: /publish & lock/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^publish$/i })).toBeInTheDocument();
   });
 
-  it('renders "Publish & lock" when periodStatus is reopened', () => {
+  it('renders "Publish" when periodStatus is reopened', () => {
     render(
       <PublishLockButton
         pendingCount={0}
@@ -31,7 +31,7 @@ describe("PublishLockButton", () => {
         onReopen={vi.fn()}
       />,
     );
-    expect(screen.getByRole("button", { name: /publish & lock/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^publish$/i })).toBeInTheDocument();
   });
 
   it('renders "Reopen period" when periodStatus is published', () => {
@@ -59,10 +59,10 @@ describe("PublishLockButton", () => {
       />,
     );
 
-    await userEvent.click(screen.getByRole("button", { name: /publish & lock/i }));
+    await userEvent.click(screen.getByRole("button", { name: /^publish$/i }));
     // Dialog opens — only the dialog confirm button calls onPublish
     expect(onPublish).not.toHaveBeenCalled();
-    expect(screen.getByRole("alertdialog", { name: /publish & lock report/i })).toBeInTheDocument();
+    expect(screen.getByRole("alertdialog", { name: /publish report/i })).toBeInTheDocument();
 
     // Cancel does NOT call onPublish
     await userEvent.click(screen.getByRole("button", { name: /^cancel$/i }));
@@ -84,7 +84,7 @@ describe("PublishLockButton", () => {
       />
     );
     const { rerender } = render(control(true));
-    await user.click(screen.getByRole("button", { name: /publish & lock/i }));
+    await user.click(screen.getByRole("button", { name: /^publish$/i }));
     expect(screen.getByRole("alertdialog")).toBeInTheDocument();
 
     rerender(control(false));
@@ -96,7 +96,7 @@ describe("PublishLockButton", () => {
     expect(onPublish).not.toHaveBeenCalled();
     rerender(control(true));
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: /publish & lock/i }));
+    await user.click(screen.getByRole("button", { name: /^publish$/i }));
     expect(screen.getByRole("alertdialog")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /^cancel$/i }));
     expect(onPublish).not.toHaveBeenCalled();
@@ -114,9 +114,9 @@ describe("PublishLockButton", () => {
       />,
     );
 
-    await userEvent.click(screen.getByRole("button", { name: /publish & lock/i }));
+    await userEvent.click(screen.getByRole("button", { name: /^publish$/i }));
     const dialog = screen.getByRole("alertdialog", {
-      name: /publish & lock report/i,
+      name: /publish report/i,
     });
     const confirmBtn = dialog.querySelectorAll("button");
     // The last button of the footer confirms; its label depends on the readiness.
@@ -134,7 +134,7 @@ describe("PublishLockButton", () => {
         onReopen={vi.fn()}
       />,
     );
-    await userEvent.click(screen.getByRole("button", { name: /publish & lock/i }));
+    await userEvent.click(screen.getByRole("button", { name: /^publish$/i }));
     expect(screen.getByRole("alertdialog")).toHaveTextContent("Submitted4 of 6");
     expect(
       screen.getByText(
@@ -189,7 +189,10 @@ describe("PublishLockButton", () => {
         isPending
       />,
     );
-    expect(screen.getByRole("button", { name: /publish & lock/i })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /^publish$/i })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
   });
 
   it("disables publishing when there is no report content", async () => {
@@ -208,9 +211,7 @@ describe("PublishLockButton", () => {
     const button = screen.getByRole("button", { name: /nothing to publish/i });
     expect(button).toHaveAttribute("aria-disabled", "true");
     await userEvent.click(button);
-    expect(
-      screen.queryByRole("alertdialog", { name: /publish & lock report/i }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("alertdialog", { name: /publish report/i })).not.toBeInTheDocument();
     expect(onPublish).not.toHaveBeenCalled();
   });
 
@@ -224,7 +225,7 @@ describe("PublishLockButton", () => {
         onReopen={vi.fn()}
       />,
     );
-    await userEvent.click(screen.getByRole("button", { name: /publish & lock/i }));
+    await userEvent.click(screen.getByRole("button", { name: /^publish$/i }));
     const dialog = screen.getByRole("alertdialog");
     expect(dialog).not.toHaveTextContent("cannot be undone");
     expect(dialog).not.toHaveTextContent("can be reversed");
@@ -264,7 +265,7 @@ describe("PublishLockButton", () => {
     );
 
     async function confirmPublish() {
-      await userEvent.click(screen.getByRole("button", { name: /publish & lock/i }));
+      await userEvent.click(screen.getByRole("button", { name: /^publish$/i }));
       const dialog = screen.getByRole("alertdialog");
       await userEvent.click(expectDefined([...dialog.querySelectorAll("button")].at(-1)));
     }
@@ -368,13 +369,13 @@ describe("PublishLockButton", () => {
       await userEvent.click(screen.getByRole("button", { name: /^reopen$/i }));
     }
 
-    it("moves focus to Publish & lock once it replaces Reopen period", async () => {
+    it("moves focus to Publish once it replaces Reopen period", async () => {
       const { rerender } = render(renderStatus("published", true));
       await confirmReopen();
 
       rerender(renderStatus("open", true));
 
-      expect(screen.getByRole("button", { name: /publish & lock/i })).toHaveFocus();
+      expect(screen.getByRole("button", { name: /^publish$/i })).toHaveFocus();
     });
 
     it("falls back to the page when Publish is disabled for lack of submissions", async () => {
@@ -510,16 +511,16 @@ describe("PublishLockButton", () => {
         />,
       );
 
-      await userEvent.click(screen.getByRole("button", { name: /publish & lock/i }));
+      await userEvent.click(screen.getByRole("button", { name: /^publish$/i }));
       const dialog = screen.getByRole("alertdialog", {
-        name: /publish & lock report/i,
+        name: /publish report/i,
       });
       expect(dialog).toBeInTheDocument();
 
       fireEvent.keyDown(dialog, { key: "Escape" });
 
       expect(
-        screen.queryByRole("alertdialog", { name: /publish & lock report/i }),
+        screen.queryByRole("alertdialog", { name: /publish report/i }),
       ).not.toBeInTheDocument();
     });
 
@@ -534,7 +535,7 @@ describe("PublishLockButton", () => {
         />,
       );
 
-      await userEvent.click(screen.getByRole("button", { name: /publish & lock/i }));
+      await userEvent.click(screen.getByRole("button", { name: /^publish$/i }));
       expect(screen.getByRole("button", { name: "Cancel" })).toHaveFocus();
     });
 
@@ -550,16 +551,16 @@ describe("PublishLockButton", () => {
         />,
       );
 
-      await userEvent.click(screen.getByRole("button", { name: /publish & lock/i }));
+      await userEvent.click(screen.getByRole("button", { name: /^publish$/i }));
       screen.getByRole("alertdialog", {
-        name: /publish & lock report/i,
+        name: /publish report/i,
       });
       const backdrop = document.querySelector('[data-slot="dialog-overlay"]');
       if (!backdrop) throw new Error("dialog overlay not found");
       await userEvent.click(backdrop);
 
       expect(
-        screen.queryByRole("alertdialog", { name: /publish & lock report/i }),
+        screen.queryByRole("alertdialog", { name: /publish report/i }),
       ).not.toBeInTheDocument();
       expect(onPublish).not.toHaveBeenCalled();
     });

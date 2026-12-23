@@ -22,79 +22,58 @@ const user: AdminUserView = {
   isActive: true,
 };
 
+function renderActions(overrides: Partial<Parameters<typeof UserRowActions>[0]> = {}) {
+  return render(
+    <UserRowActions
+      user={user}
+      deactivatePending={false}
+      activatePending={false}
+      onEdit={vi.fn()}
+      onDeactivate={vi.fn()}
+      onActivate={vi.fn()}
+      onDelete={vi.fn()}
+      {...overrides}
+    />,
+  );
+}
+
 describe("UserRowActions", () => {
-  it("keeps activation actions in the admin token domains", () => {
-    const { rerender } = render(
-      <UserRowActions
-        user={user}
-        deactivatePending={false}
-        activatePending={false}
-        onEdit={vi.fn()}
-        onDeactivate={vi.fn()}
-        onActivate={vi.fn()}
-        onDelete={vi.fn()}
-      />,
-    );
+  it("keeps deactivation and activation neutral inside the menu", async () => {
+    const userEventApi = userEvent.setup();
+    renderActions();
 
-    const deactivate = screen.getByRole("button", {
-      name: "Deactivate Alice Lead",
-    });
-    expect(deactivate).toHaveClass(
-      "text-[var(--color-destructive)]",
-      "hover:border-[var(--color-destructive)]",
-      "hover:bg-[var(--color-destructive-surface-subtle)]",
+    await userEventApi.click(screen.getByRole("button", { name: "More actions for Alice Lead" }));
+    const deactivate = screen.getByRole("menuitem", { name: "Deactivate Alice Lead" });
+    expect(deactivate).toHaveAttribute("data-variant", "default");
+    expect(deactivate.className).not.toMatch(/(?:^|\s)text-destructive(?:\s|$)/);
+    expect(screen.getByRole("menuitem", { name: "Delete user" })).toHaveAttribute(
+      "data-variant",
+      "destructive",
     );
-    expect(deactivate.className).not.toMatch(/color-status-/);
+  });
 
-    rerender(
-      <UserRowActions
-        user={{ ...user, isActive: false }}
-        deactivatePending={false}
-        activatePending={false}
-        onEdit={vi.fn()}
-        onDeactivate={vi.fn()}
-        onActivate={vi.fn()}
-        onDelete={vi.fn()}
-      />,
-    );
+  it("shows Activate for an inactive user", async () => {
+    const userEventApi = userEvent.setup();
+    renderActions({ user: { ...user, isActive: false } });
 
-    const activate = screen.getByRole("button", {
-      name: "Activate Alice Lead",
-    });
-    expect(activate).toHaveClass(
-      "text-[var(--color-brand-accent)]",
-      "hover:border-[var(--color-border-accent-hover)]",
-      "hover:bg-[var(--color-success)]",
-    );
-    expect(activate.className).not.toMatch(/color-status-/);
+    await userEventApi.click(screen.getByRole("button", { name: "More actions for Alice Lead" }));
+    expect(screen.getByRole("menuitem", { name: "Activate Alice Lead" })).toBeInTheDocument();
   });
 
   it("gives every user action the mobile touch-target floor", async () => {
-    render(
-      <UserRowActions
-        user={user}
-        deactivatePending={false}
-        activatePending={false}
-        onEdit={vi.fn()}
-        onDeactivate={vi.fn()}
-        onActivate={vi.fn()}
-        onDelete={vi.fn()}
-      />,
-    );
+    const userEventApi = userEvent.setup();
+    renderActions();
 
-    for (const name of [
-      "Edit Alice Lead",
-      "Deactivate Alice Lead",
-      "More actions for Alice Lead",
-    ]) {
-      expect(screen.getByRole("button", { name })).toHaveClass(
-        "max-md:min-h-[var(--touch-target-min)]",
-        "max-md:min-w-[var(--touch-target-min)]",
-      );
+    for (const name of ["Edit Alice Lead", "More actions for Alice Lead"]) {
+      const action = screen.getByRole("button", { name });
+      expect(action.className).toMatch(/max-md:(min-h|size)-\(--touch-target-min\)/);
     }
 
-    await userEvent.click(screen.getByRole("button", { name: "More actions for Alice Lead" }));
+    await userEventApi.click(screen.getByRole("button", { name: "More actions for Alice Lead" }));
     expect(screen.getByRole("menuitem", { name: "Delete user" })).toHaveClass(
+      "max-md:min-h-[var(--touch-target-min)]",
+    );
+    expect(screen.getByRole("menuitem", { name: "Deactivate Alice Lead" })).toHaveClass(
       "max-md:min-h-[var(--touch-target-min)]",
     );
   });

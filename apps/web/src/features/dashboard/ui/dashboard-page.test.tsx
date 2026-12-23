@@ -17,8 +17,16 @@ import {
 } from "./dashboard-page.fixtures";
 import { DASHBOARD_LOAD_STALL_MS } from "./reopen-requests-card/use-dashboard-query-recovery";
 
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/head/dashboard",
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(),
+}));
 vi.mock("@tanstack/react-query", () => ({
   useQuery: vi.fn(),
+  useInfiniteQuery: () => ({
+    data: { pages: [{ items: [], nextCursor: null }] },
+  }),
   useMutation: vi.fn(() => ({ isPending: false, mutate: vi.fn() })),
   useQueryClient: vi.fn(() => ({
     invalidateQueries: vi.fn(),
@@ -40,6 +48,11 @@ vi.mock("../../../shared/lib/trpc/trpc-context", () => ({
     review: {
       dashboard: { queryOptions: () => ({ queryKey: ["review.dashboard"] }) },
     },
+    admin: {
+      listReopenRequests: {
+        infiniteQueryOptions: () => ({ queryKey: ["admin.listReopenRequests"] }),
+      },
+    },
     weeklyReport: {
       get: { queryOptions: () => ({ queryKey: ["weeklyReport.get"] }) },
     },
@@ -54,6 +67,7 @@ vi.mock("../model/dashboard", () => ({
   mapReviewDashboardData: () => ({
     leads: [],
     pendingLeads: [],
+    groupProgress: { submitted: 0, total: 0 },
   }),
 }));
 vi.mock("./dashboard-source-slot/kpi-cards", () => ({ KpiCards: () => <div>KPI</div> }));
@@ -260,6 +274,23 @@ describe("DashboardPage progressive readiness", () => {
     expect(weeklyRefetch).not.toHaveBeenCalled();
   });
 
+  it("keeps the loaded panels when a refresh fails and repeats it from one notice", () => {
+    const refetch = vi.fn(() => Promise.resolve());
+    setQueryState("review.dashboard", { data: [] });
+    setQueryState("weeklyReport.get", {
+      data: ACTIVE_WEEKLY,
+      error: new Error("offline"),
+      dataUpdatedAt: Date.now(),
+      refetch,
+    });
+    render(<DashboardPage />);
+
+    expect(screen.getByText("KPI")).toBeInTheDocument();
+    expect(screen.getByText("Blocked")).toBeInTheDocument();
+    fireEvent.click(within(screen.getByTestId("stale-data-notice")).getByRole("button"));
+    expect(refetch).toHaveBeenCalledTimes(1);
+  });
+
   it("surfaces the review query failure inline in the queue panel", () => {
     const reviewRefetch = vi.fn().mockResolvedValue({});
     setQueryState("review.dashboard", {
@@ -288,7 +319,7 @@ describe("DashboardPage progressive readiness", () => {
       data: { status: "no-period", report: null },
     });
     render(<DashboardPage />);
-    expect(screen.getByText("No active reporting period")).toBeInTheDocument();
+    expect(screen.getByText("No open period")).toBeInTheDocument();
     expect(screen.queryByTestId("dashboard-leads-loading")).not.toBeInTheDocument();
   });
 

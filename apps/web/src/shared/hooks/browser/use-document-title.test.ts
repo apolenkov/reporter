@@ -7,14 +7,14 @@ import { useDocumentTitle } from "./use-document-title";
 
 describe("useDocumentTitle", () => {
   beforeEach(() => {
-    document.title = "Status report";
+    document.title = "Summary report";
   });
 
   it("puts the period back after the router rewrites the route title", async () => {
     renderHook(() => useDocumentTitle("Week 16"));
     expect(document.title).toBe("Week 16");
 
-    document.title = "Status report";
+    document.title = "Summary report";
     await waitFor(() => expect(document.title).toBe("Week 16"));
   });
 
@@ -36,6 +36,6 @@ describe("useDocumentTitle", () => {
 
   it("leaves the route title alone until the period is known", () => {
     renderHook(() => useDocumentTitle(null));
-    expect(document.title).toBe("Status report");
+    expect(document.title).toBe("Summary report");
   });
 });

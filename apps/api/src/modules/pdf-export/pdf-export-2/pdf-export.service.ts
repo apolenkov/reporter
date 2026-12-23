@@ -211,6 +211,17 @@ export class PdfExportService {
     });
   }
 
+  async getPdfRenderPeriod(
+    jobId: string,
+    reportId: string,
+  ): Promise<{ readonly periodStart: Date; readonly periodEnd: Date }> {
+    const snapshot = await this.repository.getPublishedReportForJob(jobId);
+    if (snapshot?.reportId !== reportId) {
+      throw new PdfExportDomainError(`PDF export job ${jobId} was not found.`);
+    }
+    return { periodStart: snapshot.periodStart, periodEnd: snapshot.periodEnd };
+  }
+
   async getPdfExportStatus(jobId: string, requestedBy: string): Promise<PdfExportJob> {
     const job = await this.repository.getExportJob(jobId);
 

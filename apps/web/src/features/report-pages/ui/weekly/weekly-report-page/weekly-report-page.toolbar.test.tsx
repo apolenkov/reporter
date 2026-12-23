@@ -88,7 +88,7 @@ describe("WeeklyReportPage — shared period toolbar", () => {
   it("renders document actions on the header line and the context bar below it", async () => {
     renderWeeklyReportPage(makeWeeklyReportData("open"));
     await waitForReadyPage();
-    const heading = screen.getByRole("heading", { name: /status report/i });
+    const heading = screen.getByRole("heading", { name: /summary report/i });
     // The bordered toolbar IS the Context-control bar (one labeled group).
     const toolbar = screen.getByTestId("report-toolbar");
     expect(toolbar).toBeInTheDocument();
@@ -120,18 +120,16 @@ describe("WeeklyReportPage — shared period toolbar", () => {
     expect(within(contextRow).getByTestId("shell-context")).toBeInTheDocument();
   });
 
-  it("renders a shell-supplied leading document action before the built-in lifecycle actions", async () => {
-    // documentActionsLeading replaces the default export and renders before the
-    // page's own Publish & lock lifecycle action in the Document action row.
+  it("renders a shell-supplied document action after the primary lifecycle action", async () => {
     renderWeeklyReportPage(makeWeeklyReportData("open"), {
       documentActionsLeading: <a href="/custom-action">Custom action</a>,
     });
     const customAction = await screen.findByRole("link", {
       name: /custom action/i,
     });
-    const publish = screen.getByRole("button", { name: /publish . lock/i });
+    const publish = screen.getByRole("button", { name: "Publish" });
     expect(
-      customAction.compareDocumentPosition(publish) & Node.DOCUMENT_POSITION_FOLLOWING,
+      publish.compareDocumentPosition(customAction) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
   });
 });
@@ -152,7 +150,7 @@ describe("WeeklyReportPage — Export-PDF relocation + publish hint", () => {
     expect(exportButtons).toHaveLength(1);
 
     // The single Export-PDF lives on the header line, not the bordered toolbar.
-    const header = screen.getByRole("heading", { name: /status report/i }).closest("header");
+    const header = screen.getByRole("heading", { name: /summary report/i }).closest("header");
     if (header === null) {
       throw new Error("expected the report heading to sit inside a <header>");
     }
@@ -173,12 +171,14 @@ describe("WeeklyReportPage — Export-PDF relocation + publish hint", () => {
 
     // The spec pins PLACEMENT: the hint shares the status-pill cluster and must
     // NOT sit in the action cluster. Discriminate the two divs explicitly.
-    // 1) Same container as the status pill ("Live · X/Y Submitted").
-    const statusPill = screen.getByText(/live . 0\/6 submitted/i);
-    const statusRow = statusPill.parentElement;
-    if (statusRow === null) {
+    // 1) Same container as the status pill ("Live · X of Y submitted...").
+    const lifecycle = screen.getByText("Live");
+    const statusPill = lifecycle.parentElement;
+    const statusRow = statusPill?.parentElement;
+    if (statusPill === null || statusRow === null || statusRow === undefined) {
       throw new Error("expected the status pill to have a parent row");
     }
+    expect(statusPill).toHaveTextContent(/Live · 0 of 6 submitted\. Data may still change/i);
     expect(
       within(statusRow).getByText(/publish requires at least one submitted section/i),
     ).toBeInTheDocument();
@@ -191,8 +191,72 @@ describe("WeeklyReportPage — Export-PDF relocation + publish hint", () => {
       throw new Error("expected the publish button to have a parent row");
     }
     expect(
-      within(actionRow).queryByText(/publish requires at least one submitted section/i),
+      within(actionRow).queryByText(/publish requires at least one submitted section/i, {
+        ignore: ".sr-only",
+      }),
     ).not.toBeInTheDocument();
+  });
+
+  it("hides Export PDF until the period is published", async () => {
+    for (const periodStatus of ["open", "reopened"] as const) {
+      const rendered = renderWeeklyReportPage(makeWeeklyReportData(periodStatus), {
+        role: "head",
+      });
+      await waitForReadyPage();
+      expect(screen.queryByRole("button", { name: /export pdf/i })).not.toBeInTheDocument();
+      rendered.unmount();
+    }
+  });
+
+  it("keeps the primary action first in markup and full width on phones with centred secondary labels", async () => {
+    renderWeeklyReportPage(makeWeeklyReportData("published"), { role: "head" });
+    await waitForReadyPage();
+
+    const docGroup = screen.getByRole("group", { name: "Document actions" });
+    const slots = Array.from(docGroup.children);
+    const reopen = screen.getByRole("button", { name: /reopen period/i });
+    expect(reopen.parentElement).toHaveClass("max-sm:col-span-full", "max-sm:[&>button]:w-full");
+    expect(reopen.parentElement).not.toHaveClass("max-sm:order-1");
+    expect(reopen).toHaveClass("justify-center");
+
+    const exportButton = screen.getByRole("button", { name: /export pdf/i });
+    expect(slots[0]).toContainElement(reopen);
+    expect(slots[1]).toContainElement(exportButton);
+    expect(slots[1]).toHaveClass("max-sm:col-span-full");
+
+    const archive = screen.getByRole("button", { name: /archive this report/i });
+    expect(archive).toHaveClass("justify-center");
+    expect(slots[2]).toContainElement(archive);
+    expect(slots[2]).toHaveClass("max-sm:col-span-full");
+    expect(slots.every((slot) => !slot.className.includes("order-"))).toBe(true);
+
+    const statusBadge = screen.getByText("Published").parentElement;
+    if (!(statusBadge instanceof HTMLElement)) throw new TypeError("expected status badge");
+    expect(statusBadge).toHaveTextContent(/Published · 4 of 6 submitted/i);
+    expect(statusBadge).not.toHaveClass("whitespace-nowrap");
+    expect(within(statusBadge).getByText("4 of 6 submitted")).toHaveClass("whitespace-nowrap");
+  });
+
+  it("keeps an open period's publish control first on phones", async () => {
+    renderWeeklyReportPage(
+      {
+        ...makeWeeklyReportData("open", {
+          portfolioOverview: [],
+          leadSections: [],
+        }),
+        submissionCount: 0,
+      },
+      { role: "head" },
+    );
+    await waitForReadyPage();
+
+    const publish = screen.getByRole("button", { name: /nothing to publish/i });
+    const docGroup = screen.getByRole("group", { name: "Document actions" });
+    expect(docGroup.firstElementChild).toContainElement(publish);
+    expect(publish.parentElement).toHaveClass("max-sm:col-span-full", "max-sm:[&>button]:w-full");
+    expect(publish.parentElement).not.toHaveClass("max-sm:order-1");
+    expect(publish).toHaveClass("justify-center");
+    expect(screen.queryByRole("button", { name: /export pdf/i })).not.toBeInTheDocument();
   });
 
   it("hides the publish hint from the viewer (no publish capability)", async () => {
@@ -288,11 +352,9 @@ describe("WeeklyReportPage — load-failure state", () => {
     renderFailingPage();
 
     expect(await screen.findByText(/report not found/i)).toBeInTheDocument();
-    expect(
-      screen.getByText(/this link is invalid or the report no longer exists/i),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/has not opened yet, or the link is out of date/)).toBeInTheDocument();
     // The misleading no-period copy MUST NOT appear on a load failure.
-    expect(screen.queryByText(/no active reporting period/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/no open period/i)).not.toBeInTheDocument();
     expect(logClientError).toHaveBeenCalledWith(
       "weeklyReport.get.load_failed",
       expect.objectContaining({ message: "Invalid UUID" }),

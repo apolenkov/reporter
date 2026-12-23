@@ -9,27 +9,18 @@ import type {
   WeeklyPortfolioProduct,
   WeeklyProductReport,
 } from "../../../../report-sections";
-import { ActivityStatusStrip, PortfolioOverviewTable } from "../../../../report-sections";
+import {
+  ActivityStatusStrip,
+  PortfolioOverviewTable,
+  reportHasContent,
+} from "../../../../report-sections";
 import type { ReviewMode, ReviewModel } from "../../../../review";
 import { ReviewAcknowledgeBar, ReviewedRow, ReviewVerdictBand } from "../../../../review";
 import { SCROLL_INTO_VIEW_DELAY_MS } from "../../product/accordion-tokens";
 import { ProductAccordion } from "../../product/product-accordion/product-accordion";
+import { ProductNoUpdatesGroup } from "../../report-summary/no-updates-group";
 import type { LeadGroup } from "./weekly-report-page-helpers";
 
-export function CenteredNotice({
-  title,
-  body,
-}: {
-  readonly title: string;
-  readonly body: string;
-}): JSX.Element {
-  return (
-    <div className="flex flex-col items-center justify-center py-24 text-center">
-      <p className="text-lg font-semibold text-[var(--color-foreground)]">{title}</p>
-      <p className="mt-2 text-sm text-[var(--color-muted-foreground)]">{body}</p>
-    </div>
-  );
-}
 function SectionVerdict({
   groupId,
   review,
@@ -52,6 +43,8 @@ function SectionVerdict({
 interface ReportAccordionBodyProps {
   readonly scope: "product" | "lead";
   readonly products: WeeklyProductReport[];
+  // Full truth: a product without updates stays listed under any section filter.
+  readonly portfolio: readonly WeeklyPortfolioProduct[];
   readonly leadGroups: LeadGroup[];
   readonly focusedProductId: string | undefined;
   readonly scrollTargetProductId: string | undefined;
@@ -66,6 +59,7 @@ interface ReportAccordionBodyProps {
 export function ReportAccordionBody({
   scope,
   products,
+  portfolio,
   leadGroups,
   focusedProductId,
   scrollTargetProductId,
@@ -125,7 +119,12 @@ export function ReportAccordionBody({
       </div>
     );
   }
-  return <div className="space-y-3">{products.map((report) => renderAccordion(report))}</div>;
+  return (
+    <div className="space-y-3">
+      {products.filter(reportHasContent).map((report) => renderAccordion(report))}
+      <ProductNoUpdatesGroup products={portfolio.filter((product) => !product.hasContent)} />
+    </div>
+  );
 }
 function LeadSection({
   groupId,
@@ -179,21 +178,31 @@ export function ReportOverviewBand({
   portfolio,
   leadOverviewRows,
   mountedProductIds,
+  showSectionFilter,
   onNavigate,
 }: {
   readonly scope: "product" | "lead";
   readonly portfolio: WeeklyPortfolioProduct[];
   readonly leadOverviewRows: LeadOverviewRow[];
   readonly mountedProductIds: ReadonlySet<string>;
+  readonly showSectionFilter: boolean;
   readonly onNavigate: (targetId: string) => void;
 }): JSX.Element {
   if (scope === "lead") {
-    return <PortfolioOverviewTable scope="lead" leads={leadOverviewRows} onNavigate={onNavigate} />;
+    return (
+      <PortfolioOverviewTable
+        scope="lead"
+        leads={leadOverviewRows}
+        showSectionFilter={showSectionFilter}
+        onNavigate={onNavigate}
+      />
+    );
   }
   return (
     <PortfolioOverviewTable
       products={portfolio}
       mountedProductIds={mountedProductIds}
+      showSectionFilter={showSectionFilter}
       onNavigate={onNavigate}
     />
   );
@@ -207,7 +216,7 @@ export function ToolbarExportControl({
   reportId: string;
   periodStatus: PeriodStatus;
 }): JSX.Element | null {
-  if (canExportPdf) {
+  if (canExportPdf && periodStatus === "published") {
     return <ExportPdfButton reportId={reportId} periodStatus={periodStatus} />;
   }
   return null;
@@ -215,15 +224,13 @@ export function ToolbarExportControl({
 export function AcknowledgeSurface({
   reviewModel,
   reportId,
-  placement,
 }: {
   readonly reviewModel: ReviewModel;
   readonly reportId: string;
-  readonly placement: "header" | "body";
 }): JSX.Element | null {
   if (!reviewModel.context || reviewModel.groups.length === 0) return null;
   return (
-    <div data-testid={`acknowledge-${placement}`}>
+    <div data-testid="acknowledge-body" data-print-hide="true">
       <ReviewAcknowledgeBar
         reportId={reportId}
         groups={reviewModel.groups}

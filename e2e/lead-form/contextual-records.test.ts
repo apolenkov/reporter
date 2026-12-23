@@ -70,8 +70,8 @@ for (const kind of ["risk", "decision"] as const) {
       const [record] = matches;
       assert.ok(record);
       assert.match(record.snapshot, /Incomplete/u);
-      await findRole("button", "Continue to Step 3: Preview & submit", "click");
-      await waitScope({ role: "region", name: "Report preview before submission" });
+      await findRole("button", "Continue to Step 3: Review & submit", "click");
+      await waitScope({ role: "region", name: "Section preview before submission" });
       const blocker = oneRef(
         await snapshot(),
         "link",
@@ -84,8 +84,8 @@ for (const kind of ["risk", "decision"] as const) {
         "document.activeElement?.matches('[role=dialog] textarea[id$=impact]')",
       ]);
       await findRole("button", "Cancel", "click");
-      await findRole("button", "Continue to Step 3: Preview & submit", "click");
-      await waitScope({ role: "region", name: "Report preview before submission" });
+      await findRole("button", "Continue to Step 3: Review & submit", "click");
+      await waitScope({ role: "region", name: "Section preview before submission" });
       const previewSubmit = oneRef(await snapshot(), "button", /^Finish \d+ issues? first$/u);
       assert.notEqual(
         await getAttr(previewSubmit, "disabled"),

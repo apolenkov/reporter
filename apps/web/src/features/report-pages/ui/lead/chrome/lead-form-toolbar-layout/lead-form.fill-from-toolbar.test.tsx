@@ -16,7 +16,7 @@ import {
 } from "./lead-form.fill-from-toolbar.fixtures.js";
 
 vi.mock("sonner", () => ({
-  toast: { error: vi.fn(), success: vi.fn() },
+  toast: { error: vi.fn(), success: vi.fn(), info: vi.fn() },
 }));
 
 // Mutable so a test can drive the addressed-route path (`/reporter/report/<id>`),
@@ -74,7 +74,7 @@ describe("LeadForm mutation wiring — fill-from, toolbar & reopen", () => {
       within(dialog).getByRole("button", { name: "Replace & fill" }).click();
     });
     await waitFor(() =>
-      expect(toast.success).toHaveBeenCalledWith("Form filled from selected period"),
+      expect(toast.success).toHaveBeenCalledWith("Section filled from the selected period"),
     );
     // invalidateLeadForm covers reports.getActive + leadForm.byPeriod.
     expect(invalidateSpy.mock.calls.length).toBeGreaterThanOrEqual(2);
@@ -289,7 +289,7 @@ describe("LeadForm mutation wiring — fill-from, toolbar & reopen", () => {
     });
     const orderedTargets = [
       within(toolbar).getByRole("combobox", {
-        name: "Select reporting period",
+        name: /select reporting period/i,
       }),
       within(toolbar).getByRole("button", { name: "Next period" }),
       within(toolbar).getByRole("switch", {
@@ -318,6 +318,37 @@ describe("LeadForm mutation wiring — fill-from, toolbar & reopen", () => {
     const targetPositions = orderedTargets.map((target) => tabOrder.indexOf(target));
     expect(targetPositions.every((position) => position >= 0)).toBe(true);
     expect(targetPositions).toEqual([...targetPositions].toSorted((a, b) => a - b));
+  });
+
+  it("explains the unavailable next period in Slides mode", async () => {
+    const user = userEvent.setup();
+    mockPathname = `/reporter/report/${REPORT_ID}`;
+    const { Wrapper } = buildHarness({
+      myHistory: [
+        {
+          sectionId: SECTION_ID,
+          reportId: REPORT_ID,
+          periodStart: new Date("2026-07-06T00:00:00Z"),
+          periodEnd: new Date("2026-07-12T00:00:00Z"),
+          reportStatus: "draft" as const,
+          sectionStatus: "draft" as const,
+          submittedAt: null,
+          publishedAt: null,
+        },
+      ],
+    });
+    render(
+      <Wrapper>
+        <LeadForm reportId={REPORT_ID} mode="slides" />
+      </Wrapper>,
+    );
+
+    const next = await screen.findByRole("button", { name: "Next period" });
+    expect(next).toHaveAttribute("aria-disabled", "true");
+    await user.click(next);
+    expect(toast.info).toHaveBeenCalledWith(
+      "This is the latest week. The next report opens on Jul 13, 2026",
+    );
   });
 
   it("submitted-section action: Lead sees Request reopen, not Revoke", async () => {

@@ -2,6 +2,8 @@
 
 import { useMutation } from "@tanstack/react-query";
 import type { ReminderDispatchResult } from "@weeklyreport/shared";
+import { Button } from "@weeklyreport/ui/components/ui/button";
+import { TooltipProvider } from "@weeklyreport/ui/components/ui/sheet/tooltip";
 import Link from "next/link";
 import type { JSX } from "react";
 import { toast } from "sonner";
@@ -11,6 +13,7 @@ import { toastMutationError } from "../../../shared/lib/errors/mutation-error-me
 import { useTRPC } from "../../../shared/lib/trpc/trpc-context";
 import { IfRole } from "../../../shared/ui/auth-runtime/if-role";
 import { ADMIN_ROUTE } from "../../../shared/ui/navigation/nav-links/nav-links";
+import { ReasonTooltip } from "../../../shared/ui/report-shell/reason-tooltip";
 
 interface AlertBarProps {
   readonly pendingLeads: readonly string[];
@@ -141,18 +144,21 @@ export function AlertBar({ pendingLeads, reportId, ruleId }: AlertBarProps): JSX
           {t("alert.notStarted", { count: pendingLeads.length })}
         </span>
       </div>
-      <button
-        type="button"
-        onClick={() => {
-          if (ruleId) dispatchMut.mutate({ reportId, ruleId });
-        }}
-        disabled={dispatchMut.isPending || ruleId === null}
-        aria-busy={dispatchMut.isPending}
-        className="btn-press ml-auto inline-flex min-h-[36px] items-center rounded-[var(--radius-pill)] border border-[var(--color-brand-accent)] bg-[var(--color-brand-accent)] px-3.5 py-1.5 text-compact font-semibold text-[var(--color-primary-foreground)] transition-colors hover:bg-[var(--color-primary)] disabled:cursor-not-allowed disabled:opacity-50"
-        title={ruleId ? undefined : t("alert.ruleRequired")}
-      >
-        {dispatchMut.isPending ? t("alert.requesting") : t("alert.sendReminder")}
-      </button>
+      <TooltipProvider>
+        <ReasonTooltip reason={ruleId ? undefined : t("alert.ruleRequired")}>
+          <Button
+            type="button"
+            className="ml-auto"
+            onClick={() => {
+              if (ruleId) dispatchMut.mutate({ reportId, ruleId });
+            }}
+            busy={dispatchMut.isPending}
+            aria-disabled={ruleId === null}
+          >
+            {dispatchMut.isPending ? t("alert.requesting") : t("alert.sendReminder")}
+          </Button>
+        </ReasonTooltip>
+      </TooltipProvider>
       {!ruleId && <ConfigureRemindersLink />}
     </div>
   );

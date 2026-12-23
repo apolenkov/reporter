@@ -25,21 +25,21 @@ import { assertSubmitted, prepareSubmission, withTallViewport } from "./lifecycl
 registerE2eHooks();
 
 const GUIDED_NAV = { role: "navigation", name: "Weekly report steps" } as const;
-const CARRY_STEP = { role: "region", name: "Carry from last week" } as const;
-const PREVIEW_STEP = { role: "region", name: "Report preview before submission" } as const;
-const CONFIRM_SUBMIT = /^Submit(?:, mark these On Track)?$/u;
+const CARRY_STEP = { role: "region", name: "Review last week" } as const;
+const PREVIEW_STEP = { role: "region", name: "Section preview before submission" } as const;
+const CONFIRM_SUBMIT = /^Submit(?: and mark On Track)?$/u;
 
 void test("three-step guided flow carries, adds an entry, previews, and submits", async () => {
   const addedText = "E2E guided three-step entry";
   await openLeadReport();
 
-  // Step 1: Carry from last week opens when prior open work exists.
+  // Step 1: Review last week opens when prior open work exists.
   const step1 = await waitScope(CARRY_STEP);
   assert.equal(scopeCount(step1, GUIDED_NAV.role, GUIDED_NAV.name), 1);
   assert.equal(scopeCount(step1, "region", "Status overview"), 0);
   const step1Nav = scopeSnapshot(step1, GUIDED_NAV.role, GUIDED_NAV.name);
   assert.equal(
-    await getAttr(oneRef(step1Nav, "button", /^1\. Carry from last week/u), "aria-current"),
+    await getAttr(oneRef(step1Nav, "button", /^1\. Review last week/u), "aria-current"),
     "step",
   );
   assert.ok(
@@ -48,13 +48,16 @@ void test("three-step guided flow carries, adds an entry, previews, and submits"
     ),
   );
 
-  // Carry the prior plan into This week and verify the carried summary.
+  // A prior plan takes its verdict at once: In progress carries it into This
+  // week. Verify the carried summary.
   await command([
     "click",
-    await scopedRef(CARRY_STEP, "checkbox", `Select to carry: ${LEAD_FORM_FIXTURE.previousText}`),
+    await scopedRef(
+      { role: "group", name: `How did it go? ${LEAD_FORM_FIXTURE.previousText}` },
+      "button",
+      "In progress",
+    ),
   ]);
-  await command(["click", await scopedRef(CARRY_STEP, "button", "Carry to This week (1)")]);
-  await command(["click", await scopedRef(CARRY_STEP, "button", "Confirm carry")]);
   await waitSnapshot(
     (data) =>
       scopeCount(data, "list", "Carried items in current draft") === 1 &&
@@ -82,13 +85,13 @@ void test("three-step guided flow carries, adds an entry, previews, and submits"
   await saveDraft();
   await prepareSubmission();
 
-  // Step 3: Preview & submit — verify read-only preview and confirm submission.
-  await findRole("button", "Continue to Step 3: Preview & submit", "click");
+  // Step 3: Review & submit — verify read-only preview and confirm submission.
+  await findRole("button", "Continue to Step 3: Review & submit", "click");
   const step3 = await waitScope(PREVIEW_STEP);
   assert.equal(scopeCount(step3, "region", "Status overview"), 0);
   const step3Nav = scopeSnapshot(step3, GUIDED_NAV.role, GUIDED_NAV.name);
   assert.equal(
-    await getAttr(oneRef(step3Nav, "button", /^3\. Preview & submit/u), "aria-current"),
+    await getAttr(oneRef(step3Nav, "button", /^3\. Review & submit/u), "aria-current"),
     "step",
   );
   const previewText = await roleText(PREVIEW_STEP.role, PREVIEW_STEP.name);

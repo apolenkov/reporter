@@ -3,6 +3,7 @@ import { describe, expect, expectTypeOf, it } from "vitest";
 import {
   type AdminActionLogEvent,
   adminActionLogEventSchema,
+  adminActionLogListInputSchema,
   adminActionLogPageSchema,
 } from "../../index.js";
 
@@ -57,6 +58,52 @@ describe("adminActionLogEventSchema", () => {
     ["invalid role", { ...SUCCESS_EVENT, role: "director" }],
   ])("rejects %s", (_label, candidate) => {
     expect(adminActionLogEventSchema.safeParse(candidate).success).toBe(false);
+  });
+});
+
+describe("adminActionLogListInputSchema", () => {
+  it("accepts an optional trimmed query up to 100 characters and failedOnly", () => {
+    const input = adminActionLogListInputSchema.parse({
+      limit: 20,
+      query: `  ${"x".repeat(100)}  `,
+      failedOnly: true,
+    });
+
+    expect(input.query).toHaveLength(100);
+    expect(input.failedOnly).toBe(true);
+    expect(Object.isFrozen(input)).toBe(true);
+  });
+
+  it("rejects a query longer than 100 characters after trimming", () => {
+    expect(
+      adminActionLogListInputSchema.safeParse({ limit: 20, query: "x".repeat(101) }).success,
+    ).toBe(false);
+  });
+
+  it("accepts operation codes matched by the visible labels", () => {
+    const input = adminActionLogListInputSchema.parse({
+      limit: 20,
+      query: "Saved user",
+      procedureCodes: ["admin.saveUser", "admin.saveProject"],
+    });
+
+    expect(input.procedureCodes).toEqual(["admin.saveUser", "admin.saveProject"]);
+  });
+
+  it("rejects a non-boolean failure filter and an out-of-range limit", () => {
+    expect(adminActionLogListInputSchema.safeParse({ limit: 20, failedOnly: "yes" }).success).toBe(
+      false,
+    );
+    expect(adminActionLogListInputSchema.safeParse({ limit: 101 }).success).toBe(false);
+    expect(
+      adminActionLogListInputSchema.safeParse({ limit: 20, procedureCodes: [""] }).success,
+    ).toBe(false);
+    expect(
+      adminActionLogListInputSchema.safeParse({
+        limit: 20,
+        procedureCodes: Array.from({ length: 101 }, (_, index) => `code.${String(index)}`),
+      }).success,
+    ).toBe(false);
   });
 });
 

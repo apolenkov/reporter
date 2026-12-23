@@ -10,7 +10,7 @@ import {
   SheetTrigger,
 } from "@weeklyreport/ui/components/ui/sheet/sheet";
 import { TooltipProvider } from "@weeklyreport/ui/components/ui/sheet/tooltip";
-import { LoaderCircle, MessageCircle, RefreshCw, Sparkles } from "lucide-react";
+import { MessageCircle, RefreshCw, Sparkles } from "lucide-react";
 import { type JSX, useRef, useState } from "react";
 
 import { type AppTranslator, useTranslations } from "../../../i18n/provider";
@@ -99,20 +99,13 @@ function renderAssistantTrigger({
     <SheetTrigger asChild>
       <ToolbarIconButton
         aria-label={presentation.ariaLabel}
-        aria-busy={isChecking}
+        busy={isChecking}
         aria-disabled={presentation.disabled || undefined}
         data-testid="lead-report-assistant-trigger"
         title={presentation.disabled ? "" : undefined}
         className={ASSISTANT_TRIGGER_CLASS}
       >
-        {isChecking ? (
-          <LoaderCircle
-            className="size-4 animate-spin motion-reduce:animate-none"
-            aria-hidden="true"
-          />
-        ) : (
-          <MessageCircle className="size-4" aria-hidden="true" />
-        )}
+        {isChecking ? null : <MessageCircle className="size-4" aria-hidden="true" />}
       </ToolbarIconButton>
     </SheetTrigger>
   );
@@ -130,20 +123,13 @@ function AvailabilityRetryButton({
   return (
     <ToolbarIconButton
       aria-label={label}
-      aria-busy={isFetching}
+      busy={isFetching}
       disabled={isFetching}
       onClick={onRetry}
       title={label}
       className="border-[var(--color-border)] bg-transparent text-[var(--color-foreground)] hover:border-[var(--color-primary)] hover:text-[var(--color-primary)]"
     >
-      {isFetching ? (
-        <LoaderCircle
-          className="size-4 animate-spin motion-reduce:animate-none"
-          aria-hidden="true"
-        />
-      ) : (
-        <RefreshCw className="size-4" aria-hidden="true" />
-      )}
+      {isFetching ? null : <RefreshCw className="size-4" aria-hidden="true" />}
     </ToolbarIconButton>
   );
 }

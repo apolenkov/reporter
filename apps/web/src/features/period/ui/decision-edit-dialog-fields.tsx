@@ -1,6 +1,8 @@
 "use client";
 
 import { SAFE_TEXT_MAX_LENGTH } from "@weeklyreport/shared";
+import { Input } from "@weeklyreport/ui/components/ui/forms/controls";
+import { Field } from "@weeklyreport/ui/components/ui/forms/field";
 import type { RefObject } from "react";
 import type { JSX } from "react";
 
@@ -103,22 +105,16 @@ function DecisionDeadlineField({
   const isPast = deadline !== "" && deadline < new Date().toLocaleDateString("en-CA");
   return (
     <div>
-      <label
-        className="mb-1 block text-compact font-semibold text-[var(--color-muted-foreground)]"
-        htmlFor="dec-deadline"
-      >
-        {t("decision.deadline")}
-      </label>
-      <input
-        id="dec-deadline"
-        name="deadline"
-        autoComplete="off"
-        type="date"
-        className="w-full max-md:min-h-[var(--touch-target-min)] rounded-xl border border-[var(--color-border-strong)] bg-[var(--color-card)] px-3 py-2.5 text-base md:text-sm text-[var(--color-foreground)] focus:border-[var(--color-brand-accent)] focus:shadow-[0_0_0_3px_var(--color-ring)] focus:outline-none"
-        value={deadline}
-        aria-describedby={isPast ? "dec-deadline-warning" : undefined}
-        onChange={(e) => onDeadlineChange(e.target.value)}
-      />
+      <Field id="dec-deadline" label={t("decision.deadline")}>
+        <Input
+          name="deadline"
+          autoComplete="off"
+          type="date"
+          value={deadline}
+          aria-describedby={isPast ? "dec-deadline-warning" : undefined}
+          onChange={(e) => onDeadlineChange(e.target.value)}
+        />
+      </Field>
       {isPast ? (
         <p
           id="dec-deadline-warning"

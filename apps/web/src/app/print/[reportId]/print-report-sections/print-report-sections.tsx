@@ -17,13 +17,16 @@ import {
 export function PrintReportHeader({
   periodLabel,
   submissionSummary,
+  organizationName,
   locale = "en",
 }: {
   readonly periodLabel: string;
   readonly submissionSummary: string;
+  readonly organizationName?: string | undefined;
   readonly locale?: AppLocale;
 }): JSX.Element {
   const t = createTranslatorFor(locale, "sitePrint");
+  const title = organizationName?.trim() || t("headerTitle");
   return (
     <header
       style={{
@@ -42,7 +45,7 @@ export function PrintReportHeader({
           letterSpacing: "-0.16px",
         }}
       >
-        {t("headerTitle")}
+        {title}
       </h1>
       <p style={{ margin: 0, fontSize: "13px", color: TEXT_SECONDARY }}>
         {periodLabel} &middot; {submissionSummary}
@@ -140,11 +143,9 @@ export function PrintPortfolioOverview({
 
 export function PrintReportFooter({
   generatedAt,
-  reportId,
   locale = "en",
 }: {
   readonly generatedAt: string;
-  readonly reportId: string;
   readonly locale?: AppLocale;
 }): JSX.Element {
   const t = createTranslatorFor(locale, "sitePrint");
@@ -159,7 +160,7 @@ export function PrintReportFooter({
         color: TEXT_TERTIARY,
       }}
     >
-      {t("footer", { generatedAt, reportId })}
+      {t("footer", { generatedAt })}
     </footer>
   );
 }

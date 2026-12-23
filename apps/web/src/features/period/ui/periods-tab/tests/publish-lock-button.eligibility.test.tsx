@@ -34,21 +34,25 @@ function control(
 
 it("returns focus to the publish control when eligibility is lost", async () => {
   const { rerender } = render(control());
-  await userEvent.click(screen.getByRole("button", { name: "Publish & lock" }));
+  await userEvent.click(screen.getByRole("button", { name: "Publish" }));
 
   rerender(control({ canPublish: false }));
 
   expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
   const trigger = screen.getByRole("button", { name: "Nothing to publish" });
   expect(trigger).toHaveAttribute("aria-disabled", "true");
+  expect(trigger).not.toHaveAttribute("title");
   await waitFor(() => expect(trigger).toHaveFocus());
+  expect(await screen.findByRole("tooltip")).toHaveTextContent(
+    "Publish requires at least one submitted section.",
+  );
   await userEvent.click(trigger);
   expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
 });
 
 it("keeps a sent confirmation open when eligibility is lost before the answer", async () => {
   const { rerender } = render(control());
-  await userEvent.click(screen.getByRole("button", { name: "Publish & lock" }));
+  await userEvent.click(screen.getByRole("button", { name: "Publish" }));
   await userEvent.click(screen.getByRole("button", { name: "Publish anyway" }));
 
   rerender(control({ canPublish: false, isPending: true }));
@@ -60,7 +64,7 @@ it("keeps a sent confirmation open when eligibility is lost before the answer", 
 it("shows the refusal of a sent request when someone else published first", async () => {
   const onPublish = vi.fn();
   const { rerender } = render(control({ onPublish }));
-  await userEvent.click(screen.getByRole("button", { name: "Publish & lock" }));
+  await userEvent.click(screen.getByRole("button", { name: "Publish" }));
   await userEvent.click(screen.getByRole("button", { name: "Publish anyway" }));
 
   rerender(control({ onPublish, periodStatus: "published", isPending: true }));
@@ -82,7 +86,7 @@ it("hands focus to Reopen when the published status arrives before the answer", 
     succeed = onSuccess;
   };
   const { rerender } = render(control({ onPublish }));
-  await userEvent.click(screen.getByRole("button", { name: "Publish & lock" }));
+  await userEvent.click(screen.getByRole("button", { name: "Publish" }));
   await userEvent.click(screen.getByRole("button", { name: "Publish anyway" }));
   rerender(control({ onPublish, periodStatus: "published", isPending: true }));
 
@@ -95,7 +99,7 @@ it("hands focus to Reopen when the published status arrives before the answer", 
 
 it("does not reopen the publish confirmation after someone else published", async () => {
   const { rerender } = render(control());
-  await userEvent.click(screen.getByRole("button", { name: "Publish & lock" }));
+  await userEvent.click(screen.getByRole("button", { name: "Publish" }));
 
   rerender(control({ periodStatus: "published" }));
   rerender(control());

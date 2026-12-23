@@ -33,17 +33,31 @@ function makeProduct(overrides?: Partial<WeeklyPortfolioProduct>): WeeklyPortfol
   };
 }
 
+function makeLeadRow(overrides?: Partial<LeadOverviewRow>): LeadOverviewRow {
+  return {
+    id: "L1",
+    name: "Lead One",
+    worstStatus: "on-track",
+    markedProductIds: [],
+    currentCount: 2,
+    nextCount: 1,
+    riskCount: 0,
+    ...overrides,
+  };
+}
+
 const ONE_PRODUCT = [makeProduct()];
 
 function ancestorChain(node: HTMLElement | null): HTMLElement[] {
   return node === null ? [] : [node, ...ancestorChain(node.parentElement)];
 }
 
-describe("PortfolioOverviewTable — a11y regression", () => {
-  it("exposes the loaded overview geometry landmark", () => {
+describe("PortfolioOverviewTable — dense table of contents", () => {
+  it("exposes the loaded overview geometry landmark and an h2 heading", () => {
     render(<PortfolioOverviewTable products={ONE_PRODUCT} onNavigate={NOOP_NAVIGATE} />);
 
-    expect(screen.getByText("Portfolio Overview").closest(".card-surface")).toHaveAttribute(
+    const heading = screen.getByRole("heading", { level: 2, name: "Portfolio Overview" });
+    expect(heading.closest(".card-surface")).toHaveAttribute(
       "data-layout-key",
       "report-overview-band",
     );
@@ -55,13 +69,12 @@ describe("PortfolioOverviewTable — a11y regression", () => {
     );
     const svgs = container.querySelectorAll("svg");
     expect(svgs.length).toBeGreaterThan(0);
-    const gridIcon = svgs[0];
-    expect(gridIcon).toHaveAttribute("aria-hidden", "true");
+    expect(svgs[0]).toHaveAttribute("aria-hidden", "true");
   });
 
   it("'Portfolio Overview' text is readable by screen reader without SVG announcement", () => {
     render(<PortfolioOverviewTable products={ONE_PRODUCT} onNavigate={NOOP_NAVIGATE} />);
-    const heading = screen.getByText("Portfolio Overview");
+    const heading = screen.getByRole("heading", { level: 2, name: "Portfolio Overview" });
     expect(heading).toBeInTheDocument();
     const ariaHiddenUpTheTree = ancestorChain(heading).map((node) =>
       node.getAttribute("aria-hidden"),
@@ -69,69 +82,117 @@ describe("PortfolioOverviewTable — a11y regression", () => {
     expect(ariaHiddenUpTheTree).not.toContain("true");
   });
 
-  it("shows the draft note inside the tile, so its name carries it", () => {
+  it("names the product and its status without repeating leads or counts", () => {
     render(
-      <PortfolioOverviewTable
-        products={[makeProduct({ draftNote: "Submitted sections only: Blocked" })]}
-        onNavigate={NOOP_NAVIGATE}
-      />,
-    );
-
-    expect(
-      screen.getByRole("button", { name: /On track.*Submitted sections only: Blocked/ }),
-    ).toBeVisible();
-  });
-
-  it("marks decorative status badges aria-hidden in Lead and Product cards (C5026)", () => {
-    const { container, rerender } = render(
       <PortfolioOverviewTable
         products={[
           makeProduct({
             status: "blocked",
-            statusLabel: "Blocked",
+            currentWeekCount: 7,
+            nextWeekCount: 4,
+            riskCount: 3,
+            leads: "Alice and Bob",
           }),
         ]}
         onNavigate={NOOP_NAVIGATE}
       />,
     );
 
-    const productBadge = container.querySelector("button .rounded-full");
-    expect(productBadge).not.toBeNull();
-    expect(productBadge).toHaveAttribute("aria-hidden", "true");
+    const link = screen.getByRole("button", { name: "Product Alpha Blocked" });
+    expect(link).toBeVisible();
+    expect(link).not.toHaveTextContent("Alice");
+    expect(link).not.toHaveTextContent("7");
+  });
 
-    const productButton = screen.getByRole("button", {
-      name: /Product AlphaBlocked2 current · 1 next/i,
-    });
-    expect(productButton).toBeInTheDocument();
-    expect(productButton.textContent).not.toContain("✕ Product Alpha");
+  it("keeps the notes that only the overview can give", () => {
+    render(
+      <PortfolioOverviewTable
+        products={[
+          makeProduct({
+            ownerNote: "another group's product",
+            draftNote: "Submitted sections only: Blocked",
+          }),
+        ]}
+        onNavigate={NOOP_NAVIGATE}
+      />,
+    );
 
-    rerender(
+    const link = screen.getByRole("button", { name: /^Product Alpha/u });
+    expect(link).toHaveTextContent("another group's product");
+    expect(link).toHaveTextContent("Submitted sections only: Blocked");
+  });
+
+  it("tells statuses apart by shape and by words, not by colour alone", () => {
+    render(
       <PortfolioOverviewTable
         scope="lead"
         leads={[
-          makeLeadRow({
-            id: "L1",
-            name: "Иванова Анна Петровна",
-            worstStatus: "blocked",
-          }),
+          makeLeadRow({ id: "L1", name: "Иванова Анна Петровна", worstStatus: "blocked" }),
+          makeLeadRow({ id: "L2", name: "Кузнецов Борис Сергеевич", worstStatus: "at-risk" }),
         ]}
         onNavigate={NOOP_NAVIGATE}
       />,
     );
 
-    const leadBadge = container.querySelector("button .rounded-full");
-    expect(leadBadge).not.toBeNull();
-    expect(leadBadge).toHaveAttribute("aria-hidden", "true");
+    const icons = [
+      screen.getByRole("button", { name: "Иванова А.П. Blocked" }),
+      screen.getByRole("button", { name: "Кузнецов Б.С. At risk" }),
+    ].map((link) => link.querySelector("svg"));
+    expect(icons[0]).toHaveAttribute("aria-hidden", "true");
+    expect(icons[0]?.innerHTML).not.toBe(icons[1]?.innerHTML);
+  });
 
-    const leadButton = screen.getByRole("button", {
-      name: /Иванова А\.П\.Blocked2 current · 1 next/i,
-    });
-    expect(leadButton).toBeInTheDocument();
+  it("does not repeat products without detailed content in the overview", () => {
+    const onNavigate = vi.fn();
+    render(
+      <PortfolioOverviewTable
+        products={[
+          makeProduct(),
+          makeProduct({ id: "p2", name: "Empty Product", hasContent: false }),
+        ]}
+        onNavigate={onNavigate}
+      />,
+    );
+
+    expect(screen.queryByRole("button", { name: /Empty Product/u })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Product Alpha On track" })).toBeVisible();
+  });
+
+  it("renders no overview when no product or lead has a section to open", () => {
+    const { container, rerender } = render(
+      <PortfolioOverviewTable
+        products={[makeProduct({ hasContent: false })]}
+        onNavigate={NOOP_NAVIGATE}
+      />,
+    );
+    expect(container).toBeEmptyDOMElement();
+
+    rerender(<PortfolioOverviewTable scope="lead" leads={[]} onNavigate={NOOP_NAVIGATE} />);
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it("shows the section-filter sentence only when the section filter exists", () => {
+    const { rerender } = render(
+      <PortfolioOverviewTable products={ONE_PRODUCT} onNavigate={NOOP_NAVIGATE} />,
+    );
+    expect(screen.queryByText(/regardless of the section filter/)).not.toBeInTheDocument();
+    expect(screen.getByText("Products with records open detailed sections.")).toBeVisible();
+
+    rerender(
+      <PortfolioOverviewTable
+        products={ONE_PRODUCT}
+        showSectionFilter
+        onNavigate={NOOP_NAVIGATE}
+      />,
+    );
+    expect(
+      screen.getByText(/Status for all reporters regardless of the section filter/),
+    ).toBeVisible();
   });
 });
 
 describe("PortfolioOverviewTable — marks without a risk", () => {
-  it("notes the mark on its tile and gives the total its own number", () => {
+  it("gives the total its own number without repeating a note on the link", () => {
     render(
       <PortfolioOverviewTable
         products={[makeProduct({ unbackedMark: "red" }), makeProduct({ id: "p2", name: "Beta" })]}
@@ -139,10 +200,10 @@ describe("PortfolioOverviewTable — marks without a risk", () => {
       />,
     );
 
-    expect(screen.getByRole("button", { name: /Product Alpha/ })).toHaveTextContent(
-      "On trackHas a red mark without a blocker",
+    expect(screen.getByRole("button", { name: "Product Alpha On track" })).not.toHaveTextContent(
+      "Blocked status without a blocker",
     );
-    expect(screen.getByText("Products marked without a risk: 1")).toBeVisible();
+    expect(screen.getByText("Products with a status without a risk: 1")).toBeVisible();
   });
 
   it("counts a co-owned product once in the total by reporter", () => {
@@ -157,26 +218,9 @@ describe("PortfolioOverviewTable — marks without a risk", () => {
       />,
     );
 
-    const [first, second] = screen.getAllByRole("button");
-    expect(first).toHaveTextContent("Products marked without a risk: 2");
-    expect(second).toHaveTextContent("Products marked without a risk: 1");
-    expect(screen.getAllByText("Products marked without a risk: 2")).toHaveLength(2);
+    expect(screen.getByText("Products with a status without a risk: 2")).toBeVisible();
   });
 });
-
-// The overview band follows the report scope (by-product vs by-lead).
-function makeLeadRow(overrides?: Partial<LeadOverviewRow>): LeadOverviewRow {
-  return {
-    id: "L1",
-    name: "Lead One",
-    worstStatus: "on-track",
-    markedProductIds: [],
-    currentCount: 2,
-    nextCount: 1,
-    riskCount: 0,
-    ...overrides,
-  };
-}
 
 describe("PortfolioOverviewTable — scope-adaptive (by lead)", () => {
   afterEach(() => {
@@ -184,7 +228,7 @@ describe("PortfolioOverviewTable — scope-adaptive (by lead)", () => {
     vi.restoreAllMocks();
   });
 
-  it("renders lead cards with a leads heading in lead scope, not product cards", () => {
+  it("renders lead links with a leads heading in lead scope, not product links", () => {
     render(
       <PortfolioOverviewTable
         scope="lead"
@@ -204,80 +248,24 @@ describe("PortfolioOverviewTable — scope-adaptive (by lead)", () => {
       />,
     );
 
-    expect(screen.getByText("Reporters Overview")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Reporters Overview" }),
+    ).toBeInTheDocument();
     expect(screen.getByText("2 reporters")).toBeInTheDocument();
     expect(screen.getByText("Иванова А.П.")).toBeInTheDocument();
     expect(screen.getByText("Кузнецов Б.С.")).toBeInTheDocument();
-    // Product-scope heading is absent.
     expect(screen.queryByText("Portfolio Overview")).toBeNull();
-  });
-
-  it("renders an empty lead status as No status instead of On Track", () => {
-    render(
-      <PortfolioOverviewTable
-        scope="lead"
-        leads={[makeLeadRow({ worstStatus: "empty" })]}
-        onNavigate={NOOP_NAVIGATE}
-      />,
-    );
-
-    expect(screen.getByText("No status")).toBeInTheDocument();
-    expect(screen.queryByText("On Track")).toBeNull();
   });
 
   it("by-product scope still renders the product heading (unchanged)", () => {
     render(<PortfolioOverviewTable products={[makeProduct()]} onNavigate={NOOP_NAVIGATE} />);
-    expect(screen.getByText("Portfolio Overview")).toBeInTheDocument();
-    // Singular unit when there is exactly one (scope-adaptive copy).
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Portfolio Overview" }),
+    ).toBeInTheDocument();
     expect(screen.getByText("1 product")).toBeInTheDocument();
   });
 
-  it("renders empty product status with a neutral surface and explicit label", () => {
-    render(
-      <PortfolioOverviewTable
-        products={[
-          makeProduct({
-            currentWeekCount: 1,
-            status: "empty",
-            statusLabel: "No status",
-          }),
-        ]}
-        onNavigate={NOOP_NAVIGATE}
-      />,
-    );
-
-    expect(screen.getByText("No status")).toBeInTheDocument();
-    expect(screen.getByRole("button")).toHaveStyle({
-      background: "var(--color-surface-muted)",
-    });
-  });
-
-  it("keeps a product with no detailed content muted and disabled", () => {
-    const onNavigate = vi.fn();
-    render(
-      <PortfolioOverviewTable
-        products={[
-          makeProduct({
-            hasContent: false,
-            currentWeekCount: 0,
-            nextWeekCount: 0,
-            riskCount: 0,
-            status: "empty",
-            statusLabel: "No status",
-          }),
-        ]}
-        onNavigate={onNavigate}
-      />,
-    );
-
-    const card = screen.getByRole("button", { name: /Product Alpha/u });
-    expect(card).toBeDisabled();
-    expect(card).toHaveTextContent("No updates");
-    fireEvent.click(card);
-    expect(onNavigate).not.toHaveBeenCalled();
-  });
-
-  it("renders lead cards in the order given (the mapper pre-sorts them)", () => {
+  it("renders lead links in the order given (the mapper pre-sorts them)", () => {
     render(
       <PortfolioOverviewTable
         scope="lead"
@@ -288,15 +276,15 @@ describe("PortfolioOverviewTable — scope-adaptive (by lead)", () => {
         onNavigate={NOOP_NAVIGATE}
       />,
     );
-    const names = screen
-      .getAllByRole("button")
-      .map((b) => b.querySelector(".font-medium")?.textContent);
-    expect(names).toEqual(["Зорина З.И.", "Андреев А.Р."]);
+    const names = screen.getAllByRole("button").map((button) => button.textContent);
+    expect(names).toEqual([
+      expect.stringMatching(/^Зорина З\.И\./u),
+      expect.stringMatching(/^Андреев А\.Р\./u),
+    ]);
   });
 
-  it("a lead card click lifts the lead id to the report surface, never poking the DOM", () => {
+  it("a lead link click lifts the lead id to the report surface, never poking the DOM", () => {
     const onNavigate = vi.fn();
-    // Navigation must surface the target through React state without DOM lookup.
     const section = document.createElement("section");
     section.id = "report-lead-L1";
     section.tabIndex = -1;
@@ -317,7 +305,7 @@ describe("PortfolioOverviewTable — scope-adaptive (by lead)", () => {
     expect(scrollSpy).not.toHaveBeenCalled();
   });
 
-  it("a product card click lifts the product id to the report surface", () => {
+  it("a product link click lifts the product id to the report surface", () => {
     const onNavigate = vi.fn();
     render(
       <PortfolioOverviewTable
@@ -327,9 +315,9 @@ describe("PortfolioOverviewTable — scope-adaptive (by lead)", () => {
       />,
     );
 
-    const card = screen.getByRole("button", { name: /Product Alpha/u });
-    expect(card).toHaveAttribute("aria-controls", "report-product-p1");
-    fireEvent.click(card);
+    const link = screen.getByRole("button", { name: /Product Alpha/u });
+    expect(link).toHaveAttribute("aria-controls", "report-product-p1");
+    fireEvent.click(link);
     expect(onNavigate).toHaveBeenCalledWith("p1");
   });
 
@@ -399,11 +387,10 @@ describe("PortfolioOverviewTable — scope-adaptive (by lead)", () => {
       />,
     );
 
-    const card = screen.getByRole("button", { name: /Payments/u });
-    expect(card).toBeEnabled();
-    expect(card).not.toHaveTextContent("No updates");
-    expect(card).toHaveAttribute("aria-controls", `report-product-${projectId}`);
-    fireEvent.click(card);
+    const link = screen.getByRole("button", { name: /Payments/u });
+    expect(link).toBeEnabled();
+    expect(link).toHaveAttribute("aria-controls", `report-product-${projectId}`);
+    fireEvent.click(link);
     expect(onNavigate).toHaveBeenCalledWith(projectId);
   });
 
@@ -417,24 +404,15 @@ describe("PortfolioOverviewTable — scope-adaptive (by lead)", () => {
       />,
     );
 
-    const card = screen.getByRole("button", { name: /Product Alpha/u });
-    expect(card).not.toHaveAttribute("aria-controls");
-    fireEvent.click(card);
+    const link = screen.getByRole("button", { name: /Product Alpha/u });
+    expect(link).not.toHaveAttribute("aria-controls");
+    fireEvent.click(link);
     expect(onNavigate).toHaveBeenCalledWith("p1");
-  });
-
-  // R25: the overview must say it is not filtered like the Sections list.
-  it("states that product status spans all authors regardless of the Sections filter", () => {
-    render(<PortfolioOverviewTable products={ONE_PRODUCT} onNavigate={NOOP_NAVIGATE} />);
-
-    expect(
-      screen.getByText(/Status across all authors, whatever the Sections filter shows/),
-    ).toBeInTheDocument();
   });
 });
 
-describe("PortfolioOverviewTable jump affordance (R60)", () => {
-  it("shows the product jump chevron without hover", () => {
+describe("PortfolioOverviewTable jump affordance", () => {
+  it("shows the arrow affordance without hover", () => {
     render(
       <PortfolioOverviewTable
         products={[makeProduct({ id: "p1" })]}
@@ -443,10 +421,11 @@ describe("PortfolioOverviewTable jump affordance (R60)", () => {
       />,
     );
 
-    const chevron = screen
+    const arrow = screen
       .getByRole("button", { name: /Product Alpha/u })
-      .querySelector("[aria-hidden='true'].opacity-60");
-    expect(chevron).not.toBeNull();
+      .querySelector("[aria-hidden='true'][data-print-hide='true']");
+    expect(arrow).not.toBeNull();
+    expect(arrow).toHaveTextContent("↓");
   });
 });
 
@@ -517,19 +496,17 @@ describe("PortfolioOverviewTable — native button content", () => {
           />,
         );
       }
-      const card = screen.getByRole("button", {
+      const link = screen.getByRole("button", {
         name: scope === "product" ? /Product Alpha/u : /Test/u,
       });
-      // WHATWG button content is phrasing; flow div wrappers are invalid even
-      // when jsdom accepts them. This checks the public rendered consumer.
-      expect(card.querySelector("div")).toBeNull();
-      expect(card).toBeEnabled();
-      fireEvent.click(card);
+      expect(link.querySelector("div")).toBeNull();
+      expect(link).toBeEnabled();
+      fireEvent.click(link);
       expect(onNavigate).toHaveBeenCalledWith(scope === "product" ? projectId : authorId);
     },
   );
 
-  it("keeps an accepted empty product button phrasing and disabled", () => {
+  it("keeps an accepted empty product out of the overview links", () => {
     const onNavigate = vi.fn();
     render(
       <PortfolioOverviewTable
@@ -537,11 +514,26 @@ describe("PortfolioOverviewTable — native button content", () => {
         onNavigate={onNavigate}
       />,
     );
-    const card = screen.getByRole("button", { name: /Product Alpha/u });
-    expect(card.querySelector("div")).toBeNull();
-    expect(card).toBeDisabled();
-    expect(card).toHaveTextContent("No updates");
-    fireEvent.click(card);
-    expect(onNavigate).not.toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: /Product Alpha/u })).not.toBeInTheDocument();
+  });
+});
+
+describe("PortfolioOverviewTable — browser print", () => {
+  it("marks content links for print and omits empty products", () => {
+    render(
+      <PortfolioOverviewTable
+        products={[
+          makeProduct({ id: "p1" }),
+          makeProduct({ id: "p2", name: "Empty Product", hasContent: false }),
+        ]}
+        onNavigate={NOOP_NAVIGATE}
+      />,
+    );
+
+    const filled = screen.getByRole("button", { name: /Product Alpha/u });
+    expect(filled).toHaveAttribute("data-print-content", "true");
+    expect(filled).toHaveAttribute("data-print-card", "true");
+    expect(filled).not.toHaveAttribute("data-print-empty");
+    expect(screen.queryByRole("button", { name: /Empty Product/u })).not.toBeInTheDocument();
   });
 });

@@ -16,6 +16,7 @@ import type {
   AutosaveSaveReceipt,
   AutosaveSnapshot,
   LeadFormOutcomeActions,
+  UnsavedEditsHandle,
 } from "../../../../../report-sections/client";
 import {
   type LeadFormWritePort,
@@ -46,7 +47,10 @@ export interface LeadFormEditorInput {
   readonly redirectToCanonical?: boolean | undefined;
 }
 
-export type LeadFormEditorHandle =
+export type LeadFormEditorHandle = {
+  // Present in every status: a failed reload must not take the list away.
+  readonly unsavedEdits?: UnsavedEditsHandle | undefined;
+} & (
   | { readonly status: "unavailable" }
   | { readonly status: "no-active" }
   | {
@@ -65,7 +69,8 @@ export type LeadFormEditorHandle =
       readonly outcomes: LeadFormOutcomeActions;
       readonly writes: LeadFormWriteActions;
       readonly view: LeadFormLoadedProps;
-    };
+    }
+);
 
 type AutosaveRecovery =
   import("../../../../../report-sections/model/autosave/autosave-types").AutosaveRecovery;
@@ -218,11 +223,13 @@ function useLeadFormEditorWithData(
   const draft = { ...editing.draft, ...quickAdd };
 
   const pending = notReadyHandle(data, mode);
-  if (pending) return pending;
-  if (loaded === null || viewModel === null) return { status: "loading", mode };
+  const unsavedEdits = editing.draft.unsavedEdits ?? undefined;
+  if (pending) return { ...pending, unsavedEdits };
+  if (loaded === null || viewModel === null) return { status: "loading", mode, unsavedEdits };
 
   return {
     status: "ready",
+    unsavedEdits,
     generation: draft.generation,
     outcomes: draft.outcomes,
     draft: buildEditorDraftHandle(draft, loaded.draftSection),

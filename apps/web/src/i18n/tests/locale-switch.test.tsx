@@ -58,13 +58,13 @@ it("defaults to RU without a cookie, persists EN across reload, and switches bac
 
   expect(readLocaleFromCookie()).toBe(DEFAULT_LOCALE);
   const firstVisit = mountPage();
-  expect(await screen.findByText("1. Перенести")).toBeVisible();
+  expect(await screen.findByText("1. Разобрать прошлую неделю")).toBeVisible();
   expect(screen.getByRole("button", { name: "Русский" })).toHaveAttribute("aria-pressed", "true");
   expect(screen.getByRole("button", { name: "English" })).toHaveAttribute("aria-pressed", "false");
   expect(document.documentElement.lang).toBe("ru");
 
   await user.click(screen.getByRole("button", { name: "English" }));
-  expect(await screen.findByText("1. Carry from last week")).toBeVisible();
+  expect(await screen.findByText("1. Review last week")).toBeVisible();
   expect(screen.getByRole("button", { name: "English" })).toHaveAttribute("aria-pressed", "true");
   expect(document.documentElement.lang).toBe("en");
   expect(readLocaleFromCookie()).toBe("en");
@@ -73,7 +73,7 @@ it("defaults to RU without a cookie, persists EN across reload, and switches bac
   document.documentElement.lang = "";
 
   const reloadedEn = mountPage();
-  expect(await screen.findByText("1. Carry from last week")).toBeVisible();
+  expect(await screen.findByText("1. Review last week")).toBeVisible();
   expect(screen.getByRole("group", { name: "Interface language" })).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "English" })).toHaveAttribute("aria-pressed", "true");
   expect(screen.getByRole("button", { name: "Русский" })).toHaveAttribute("aria-pressed", "false");
@@ -90,7 +90,7 @@ it("defaults to RU without a cookie, persists EN across reload, and switches bac
   ).toHaveValue("Черновик после перезагрузки");
 
   await user.click(screen.getByRole("button", { name: "Русский" }));
-  expect(await screen.findByText("1. Перенести")).toBeVisible();
+  expect(await screen.findByText("1. Разобрать прошлую неделю")).toBeVisible();
   expect(screen.getByRole("group", { name: "Язык интерфейса" })).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Русский" })).toHaveAttribute("aria-pressed", "true");
   expect(screen.getByRole("button", { name: "English" })).toHaveAttribute("aria-pressed", "false");
@@ -98,7 +98,7 @@ it("defaults to RU without a cookie, persists EN across reload, and switches bac
   expect(readLocaleFromCookie()).toBe("ru");
   expect(
     screen.getByRole("textbox", {
-      name: "Добавить, что сделано — Payments, На этой неделе",
+      name: "На этой неделе: добавить, что сделано\u00A0— Payments",
     }),
   ).toHaveValue("Черновик после перезагрузки");
 
@@ -106,7 +106,7 @@ it("defaults to RU without a cookie, persists EN across reload, and switches bac
   document.documentElement.lang = "";
 
   mountPage();
-  expect(await screen.findByText("1. Перенести")).toBeVisible();
+  expect(await screen.findByText("1. Разобрать прошлую неделю")).toBeVisible();
   expect(screen.getByRole("button", { name: "Русский" })).toHaveAttribute("aria-pressed", "true");
   expect(document.documentElement.lang).toBe("ru");
 });

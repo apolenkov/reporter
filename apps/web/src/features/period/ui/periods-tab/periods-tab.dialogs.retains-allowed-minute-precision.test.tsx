@@ -4,6 +4,19 @@ import { expect, it, vi } from "vitest";
 
 import { expectDefined } from "../../../../test-utils/expect-defined.js";
 
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/",
+  useRouter: () => ({
+    back: () => undefined,
+    forward: () => undefined,
+    refresh: () => undefined,
+    replace: () => undefined,
+    push: () => undefined,
+    prefetch: () => undefined,
+  }),
+  useSearchParams: () => new URLSearchParams(),
+}));
+
 // ----- mocks ---------------------------------------------------------
 
 const toastSuccess = vi.fn();

@@ -200,7 +200,7 @@ describe("deriveLeadSubmitReadiness", () => {
     expect(readiness.blockingIssues).toEqual([
       {
         id: "submit-validation:MISSING_CURRENT_ITEM:0",
-        label: "Project Portal needs at least one Current Week item.",
+        label: "Product Portal needs at least one Current Week item.",
         overviewFocus: `add:product:${PRODUCT_ID}`,
       },
     ]);

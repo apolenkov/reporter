@@ -82,7 +82,9 @@ describe("LeadReportAssistant", () => {
     for (const spinner of spinners) {
       expect(spinner).toHaveClass("motion-reduce:animate-none");
     }
-    expect(screen.getByRole("button", { name: "Searching reports" })).toBeDisabled();
+    const searching = screen.getByRole("button", { name: "Searching reports" });
+    expect(searching).toHaveAttribute("aria-disabled", "true");
+    expect(searching).toHaveAttribute("aria-busy", "true");
     await act(async () => {
       resolveFirst?.(successOutcome);
       await pending;

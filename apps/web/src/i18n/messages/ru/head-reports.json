@@ -9,18 +9,13 @@
     "summaryPortfolio": "Сводка по истории портфеля"
   },
   "latest": {
-    "openingAria": "Открываем отчёт о статусе",
-    "openingText": "Открываем отчёт о статусе…",
-    "unavailableTitle": "Отчёт о статусе недоступен",
-    "unavailableBody": "Не удалось загрузить отчёт о статусе.",
+    "openingAria": "Открываем сводный отчёт",
+    "openingText": "Открываем сводный отчёт…",
+    "unavailableTitle": "Сводный отчёт недоступен",
+    "unavailableBody": "Не удалось загрузить сводный отчёт.",
     "tryAgain": "Попробовать снова",
-    "emptyTitle": "Отчёта о статусе пока нет",
-    "emptyBody": "Пока нет отчёта для просмотра."
-  },
-  "preview": {
-    "eyebrow": "Просмотр раздела",
-    "subtitle": "Ваш раздел в том виде, в котором он попадает в сводный отчёт руководителя.",
-    "backToForm": "← Вернуться к форме"
+    "emptyTitle": "Сводного отчёта пока нет",
+    "emptyBody": "Он появится здесь, когда руководитель опубликует первую неделю."
   },
   "viewer": {
     "workingBanner": "Рабочий отчёт (включает черновики)",
@@ -32,41 +27,37 @@
     "recordScopeAria": "Группировка записей"
   },
   "shell": {
-    "statusReport": "Отчёт о статусе",
+    "statusReport": "Сводный отчёт",
     "portfolioReport": "Сводный отчёт",
-    "loadingStatusReportAria": "Загрузка отчёта о статусе",
+    "loadingStatusReportAria": "Загрузка сводного отчёта",
     "lifecycleArchived": "В архиве",
     "lifecyclePublished": "Опубликован",
     "lifecycleLive": "В работе",
-    "submittedBadge": "{lifecycle} · Отправлено: {submitted}/{total}",
+    "submittedBadge": "Отправлено: {submitted}/{total}",
     "publishRequirementHint": "Для публикации нужен хотя бы один отправленный раздел.",
-    "archive": "В архив",
-    "archiving": "Перемещаем в архив…",
-    "restore": "Восстановить",
-    "restoring": "Восстанавливаем…",
-    "archiveAria": "Переместить этот отчёт в архив",
-    "restoreAria": "Восстановить этот отчёт из архива",
-    "archivedToast": "Отчёт перемещён в архив",
-    "archiveFailedToast": "Не удалось переместить отчёт в архив",
-    "restoredToast": "Отчёт восстановлен",
-    "restoreFailedToast": "Не удалось восстановить отчёт",
-    "loadFailedPrefix": "Не удалось загрузить отчёт о статусе",
+    "archive": "Архивировать",
+    "archiving": "Архивируем…",
+    "restore": "Вернуть из архива",
+    "restoring": "Возвращаем из архива…",
+    "archiveAria": "Архивировать этот отчёт",
+    "restoreAria": "Вернуть из архива этот отчёт",
+    "archivedToast": "Отчёт архивирован",
+    "archiveFailedToast": "Не удалось архивировать отчёт",
+    "restoredToast": "Отчёт возвращён из архива",
+    "restoreFailedToast": "Не удалось вернуть отчёт из архива",
     "reviewUnavailableSection": "Проверка для этого раздела недоступна.",
     "reviewUnavailableReport": "Проверка для этого отчёта недоступна.",
-    "documentTitle": "Неделя {week}, {range} · {brand}"
+    "documentTitle": "Неделя {week}, {range} · Сводный отчёт · {brand}"
   },
   "notices": {
-    "notFoundTitle": "Отчёт не найден",
-    "notFoundBody": "Ссылка недействительна или отчёт больше не существует.",
     "loadFailedTitle": "Не удалось загрузить отчёт",
-    "loadFailedBody": "Временная проблема помешала загрузить отчёт. Обновите страницу, чтобы повторить.",
-    "noPeriodTitle": "Нет активного отчётного периода",
-    "noPeriodBody": "Попросите администратора открыть новый период, чтобы начать сбор статус-отчётов."
+    "loadFailedBody": "Сервер не ответил. Попробуйте ещё раз через минуту.",
+    "retry": "Повторить"
   },
   "content": {
     "sectionsTitle": "Разделы",
     "sectionsAria": "Разделы отчёта",
-    "emptyTitle": "Нет данных отчёта за {periodLabel}",
+    "emptyTitle": "Нет данных отчёта за {periodLabel}",
     "emptySubmittedBody": "В отправленных разделах нет записей отчёта.",
     "emptyNoneBody": "За этот период ещё не отправлено ни одного раздела.",
     "viewHistoryLink": "Открыть историю отчётов →"
@@ -77,10 +68,9 @@
     "countReporters": "{count, plural, one {# лид} few {# лида} many {# лидов} other {# лидов}}",
     "countProducts": "{count, plural, one {# продукт} few {# продукта} many {# продуктов} other {# продуктов}}",
     "subtitleLead": "Вклад каждого лида: откройте его раздел ниже.",
-    "subtitleProduct": "Статус по всем авторам независимо от фильтра разделов. Продукты с записями открывают подробные разделы.",
-    "jumpToLeadTitle": "Перейти к разделу: {name}",
+    "subtitleProduct": "Статус по всем лидам независимо от фильтра разделов. Продукты с записями открывают подробные разделы.",
+    "jumpToLeadTitle": "Перейти к разделу: {name}",
     "openProductTitle": "Открыть подробности: {name}",
-    "cardCounts": "Текущие: {current} · Следующие: {next} · {risks, plural, one {# риск} few {# риска} many {# рисков} other {# рисков}}",
     "noUpdates": "Нет обновлений",
     "unassigned": "Не назначено",
     "otherGroupStatus": "{status} · продукт другой группы",
@@ -106,5 +96,15 @@
   "activityRecords": {
     "detailsUnavailable": "Данные направления недоступны",
     "detailsUnavailableNote": "Для этих сохранённых записей больше нет данных направления в этом разделе."
+  },
+  "reportSummary": {
+    "missingReason": "Причина не указана",
+    "noUpdates": "Без обновлений: {count}",
+    "portfolioSubtitleNoFilter": "Продукты с записями открывают подробные разделы.",
+    "dataMayChange": "Данные ещё изменятся",
+    "submittedRatio": "отправили {submitted} из {total}",
+    "approved": "проверено {count}",
+    "reopenRequests": "запросы на возврат: {count}",
+    "otherGroupProduct": "продукт другой группы"
   }
 }

@@ -61,12 +61,12 @@ describe("page titles", () => {
     const titles = await Promise.all(tabs.map((tab) => titleOf("(app)/admin/page.tsx", tab)));
 
     expect(new Set(titles).size).toBe(tabs.length);
-    expect(titles).toContain("Пользователи — Администрирование");
+    expect(titles).toContain("Пользователи\u00A0— Администрирование");
   });
 
   it("falls back to the default Admin section for an unknown tab", async () => {
     expect(await titleOf("(app)/admin/page.tsx", "nothing")).toBe(
-      "Пользователи — Администрирование",
+      "Пользователи\u00A0— Администрирование",
     );
   });
 });

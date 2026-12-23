@@ -28,11 +28,11 @@ export function TRPCProvider({ children }: TRPCProviderProps): JSX.Element {
     <QueryClientProvider client={queryClient}>
       <TRPCProxyContext.Provider value={trpc}>
         {children}
-        {/* top-center anchor; no closeButton — richColors already shows a status icon. */}
+        {/* At the bottom a notification leaves the menu, the page title and open dialogs readable. */}
         <Toaster
           containerAriaLabel={t("notifications")}
           richColors
-          position="top-center"
+          position="bottom-center"
           duration={TOAST_DURATION_MS}
         />
       </TRPCProxyContext.Provider>

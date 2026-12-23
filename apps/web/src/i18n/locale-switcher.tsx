@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@weeklyreport/ui/components/ui/button";
 import type { JSX } from "react";
 
 import { LOCALES } from "./config";
@@ -26,21 +27,22 @@ export function LocaleSwitcher(): JSX.Element {
       {LOCALES.map((code) => {
         const active = code === locale;
         return (
-          <button
+          <Button
             key={code}
+            variant="bare"
             type="button"
             lang={code}
             aria-pressed={active}
             data-locale={code}
             onClick={() => setLocale(code)}
-            className={`inline-flex h-full items-center rounded-[var(--radius-pill)] px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] xl:px-2.5 ${
+            className={`inline-flex h-full items-center rounded-[var(--radius-pill)] px-3 text-xs font-semibold transition-colors xl:px-2.5 ${
               active
                 ? "bg-[var(--color-success)] text-[var(--color-brand-accent)]"
                 : "text-[var(--color-muted-foreground)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-foreground)]"
             }`}
           >
             {labels[code]}
-          </button>
+          </Button>
         );
       })}
     </div>

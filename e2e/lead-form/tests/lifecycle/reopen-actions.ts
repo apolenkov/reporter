@@ -17,7 +17,7 @@ import { scopeSnapshots } from "../../overview/snapshot-scope.js";
 import { clickIn, fillIn, namedScope } from "./entry-controls.js";
 
 export function headLeadRow(data: BrowserSnapshot): BrowserSnapshot {
-  const summary = namedScope(data, { role: "region", name: "Period Summary" });
+  const summary = namedScope(data, { role: "region", name: "Review queue" });
   const rows = scopeSnapshots(summary, "listitem").filter((block) =>
     block.snapshot.includes(LEAD_FORM_FIXTURE.leadDisplayName),
   );

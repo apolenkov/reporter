@@ -4,12 +4,12 @@ import { test } from "node:test";
 import { openLeadReport } from "../access.js";
 import { command, findRole, reload, waitText } from "../browser.js";
 import { registerE2eHooks } from "../fixtures.js";
-import { continueToWriteStep, LEAD_FORM_FIXTURE, saveDraft } from "../helpers.js";
+import { continueToWriteStep, editTextName, LEAD_FORM_FIXTURE, saveDraft } from "../helpers.js";
 import { emulateTouchProfile } from "../overview/touch-profile.js";
 
 registerE2eHooks();
 
-const recordName = `Edit text: ${LEAD_FORM_FIXTURE.currentText}, This week`;
+const recordName = editTextName(LEAD_FORM_FIXTURE.currentText, { rank: 1 });
 const recordSelector = `.overview-record-trigger[aria-label=${JSON.stringify(recordName)}]`;
 
 async function bounds(selector: string) {
@@ -38,14 +38,14 @@ for (const width of [1280, 1728, 375]) {
       await command([
         "wait",
         "--fn",
-        `document.querySelector('.overview-table') && (document.querySelector('.overview-table').clientWidth < 1087) === Boolean(document.querySelector('[data-overview-week-tab]'))`,
+        `document.querySelector('.overview-table') && document.querySelectorAll('[data-testid=overview-lineage-row]').length > 0`,
       ]);
       const layout = await command([
         "eval",
         `(() => {
       const table = document.querySelector('.overview-table');
       if (document.documentElement.scrollWidth > innerWidth) return 'overflow';
-      if (table.clientWidth < 1087) return table.querySelector('[role=tab][aria-selected=true]')?.dataset.overviewWeekTab === 'current' ? 'tabs' : 'wrong tab';
+      if (table.querySelector('[data-overview-week-tab]')) return 'tabs';
       const articles = [...table.querySelectorAll('article')].filter(article => article.getClientRects().length);
       const rows = [...table.querySelectorAll('[data-testid=overview-lineage-row]')].filter(row => row.getClientRects().length);
       const stacked = articles.length > 0 && articles.every(article => {
@@ -57,11 +57,10 @@ for (const width of [1280, 1728, 375]) {
         const n = next.getBoundingClientRect();
         return Math.abs(c.left - n.left) <= 2 && Math.abs(c.width - n.width) <= 2 && c.left >= a.left - 1 && c.right <= a.right + 1 && n.top >= c.bottom - 1;
       });
-      return stacked && rows.length > 0 ? 'columns' : 'misaligned';
+      return stacked && rows.length > 0 ? 'stacked' : 'misaligned';
     })()`,
       ]);
-      assert.ok(layout.result === "tabs" || layout.result === "columns", String(layout.result));
-      if (width === 375) assert.equal(layout.result, "tabs");
+      assert.equal(layout.result, "stacked", String(layout.result));
       if (width === 375) {
         const touchProfile = await command([
           "eval",
@@ -117,7 +116,7 @@ for (const width of [1280, 1728, 375]) {
       await command([
         "wait",
         "--fn",
-        `document.querySelector('[data-overview-inline-editor]') && !document.querySelector('[role=dialog][aria-label=Record]') && !document.querySelector('[data-slot=sheet-content]')`,
+        `document.querySelector('[data-overview-inline-editor]') && !document.querySelector('[role=dialog][aria-label=Item]') && !document.querySelector('[data-slot=sheet-content]')`,
       ]);
       const placement = await command([
         "eval",

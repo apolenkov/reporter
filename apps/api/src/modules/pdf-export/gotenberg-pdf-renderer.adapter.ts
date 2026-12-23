@@ -2,6 +2,7 @@ import { UnrecoverableError } from "bullmq";
 
 import type { EnvConfig } from "../../infrastructure/config/env.schema.js";
 import { requireEnv } from "../../lib/dev-auth-fence/env.js";
+import { buildPdfFooterHtml, buildPdfHeaderHtml } from "./document/page-chrome.js";
 import type { PdfRenderer, PdfRenderRequest } from "./pdf-export/pdf-export.ports.js";
 
 // A4 in inches and the print template's terminal readiness contract
@@ -109,14 +110,34 @@ const parsePrintUrl = (raw: string): URL => {
   }
 };
 
-const buildConvertForm = (printUrl: URL, cookies: string): FormData => {
+const buildConvertForm = (printUrl: URL, input: PdfRenderRequest): FormData => {
   const form = new FormData();
   form.set("url", printUrl.toString());
   form.set("paperWidth", A4_PAPER_WIDTH_IN);
   form.set("paperHeight", A4_PAPER_HEIGHT_IN);
   form.set("printBackground", "true");
+  form.set("generateTaggedPdf", "true");
   form.set("waitForExpression", PRINT_READY_EXPRESSION);
-  form.set("cookies", cookies);
+  form.set("cookies", JSON.stringify(input.cookies));
+  form.set(
+    "header.html",
+    new Blob(
+      [
+        buildPdfHeaderHtml(
+          input.document.locale,
+          input.document.periodStart,
+          input.document.periodEnd,
+        ),
+      ],
+      { type: "text/html" },
+    ),
+    "header.html",
+  );
+  form.set(
+    "footer.html",
+    new Blob([buildPdfFooterHtml(input.document.locale)], { type: "text/html" }),
+    "footer.html",
+  );
   return form;
 };
 
@@ -183,10 +204,7 @@ export class GotenbergPdfRenderer implements PdfRenderer {
         `pdf render request rejected locally: unsupported print URL protocol "${printUrl.protocol}"`,
       );
     }
-    const response = await this.postConvert(
-      buildConvertForm(printUrl, JSON.stringify(input.cookies)),
-      input.traceId,
-    );
+    const response = await this.postConvert(buildConvertForm(printUrl, input), input.traceId);
     await GotenbergPdfRenderer.assertConvertStatus(response);
     const bytes = await GotenbergPdfRenderer.readPdfBody(response);
     if (!isMinimalPdf(bytes)) throw new InvalidRenderResponseError();

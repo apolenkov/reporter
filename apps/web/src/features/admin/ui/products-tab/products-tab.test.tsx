@@ -18,6 +18,19 @@ import {
 } from "../jobs-tab/products-tab.fixtures";
 import { ProductsTab } from "./products-tab";
 
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/",
+  useRouter: () => ({
+    back: () => undefined,
+    forward: () => undefined,
+    refresh: () => undefined,
+    replace: () => undefined,
+    push: () => undefined,
+    prefetch: () => undefined,
+  }),
+  useSearchParams: () => new URLSearchParams(),
+}));
+
 vi.mock("sonner", () => ({
   toast: {
     success: vi.fn(),
@@ -161,7 +174,7 @@ describe("ProductsTab — Add/Edit dialog a11y", () => {
     const user = userEvent.setup();
     renderTab();
 
-    await user.click(screen.getByRole("button", { name: /add new product/i }));
+    await user.click(screen.getByRole("button", { name: /add product/i }));
     expect(screen.getByRole("dialog")).toBeInTheDocument();
 
     // Fire Escape on the document — the useEffect listener should close it.
@@ -173,22 +186,21 @@ describe("ProductsTab — Add/Edit dialog a11y", () => {
     const user = userEvent.setup();
     renderTab();
 
-    await user.click(screen.getByRole("button", { name: /add new product/i }));
+    await user.click(screen.getByRole("button", { name: /add product/i }));
     expect(screen.getByRole("dialog")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: /^cancel$/i }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
-  it("clicking the backdrop (role=presentation) closes the Add/Edit dialog", async () => {
+  it("clicking the backdrop closes the Add/Edit dialog", async () => {
     const user = userEvent.setup();
     renderTab();
 
-    await user.click(screen.getByRole("button", { name: /add new product/i }));
+    await user.click(screen.getByRole("button", { name: /add product/i }));
     expect(screen.getByRole("dialog")).toBeInTheDocument();
 
-    // The backdrop is the outer div with role="presentation".
-    await user.click(screen.getByRole("presentation"));
+    await user.click(screen.getByTestId("crud-sheet"));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
@@ -196,7 +208,7 @@ describe("ProductsTab — Add/Edit dialog a11y", () => {
     const user = userEvent.setup();
     renderTab();
 
-    await user.click(screen.getByRole("button", { name: /add new product/i }));
+    await user.click(screen.getByRole("button", { name: /add product/i }));
     const dialog = screen.getByRole("dialog");
     expect(dialog).toBeInTheDocument();
 
@@ -219,7 +231,7 @@ describe("ProductsTab — Add/Edit dialog a11y", () => {
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.getByRole("dialog")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("presentation"));
+    await userEvent.click(screen.getByTestId("crud-sheet"));
     expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 
@@ -259,7 +271,7 @@ describe("ProductsTab — focus management", () => {
     const user = userEvent.setup();
     renderTab();
 
-    await user.click(screen.getByRole("button", { name: /add new product/i }));
+    await user.click(screen.getByRole("button", { name: /add product/i }));
 
     const input = screen.getByLabelText(/product name/i);
     // The shared dialog-focus hook moves focus to the first enabled control.
@@ -270,7 +282,7 @@ describe("ProductsTab — focus management", () => {
     const user = userEvent.setup();
     renderTab();
 
-    const addBtn = screen.getByRole("button", { name: /add new product/i });
+    const addBtn = screen.getByRole("button", { name: /add product/i });
     addBtn.focus();
     await user.click(addBtn);
 
@@ -279,21 +291,21 @@ describe("ProductsTab — focus management", () => {
     await user.click(screen.getByRole("button", { name: /^cancel$/i }));
 
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    expect(document.activeElement).toBe(addBtn);
+    await waitFor(() => expect(addBtn).toHaveFocus());
   });
 
   it("focus returns to the trigger button after the dialog closes via Escape", async () => {
     const user = userEvent.setup();
     renderTab();
 
-    const addBtn = screen.getByRole("button", { name: /add new product/i });
+    const addBtn = screen.getByRole("button", { name: /add product/i });
     addBtn.focus();
     await user.click(addBtn);
 
     fireEvent.keyDown(document, { key: "Escape" });
 
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    expect(document.activeElement).toBe(addBtn);
+    await waitFor(() => expect(addBtn).toHaveFocus());
   });
 });
 
@@ -324,9 +336,9 @@ describe("ProductsTab — slide-capacity advisory", () => {
 
   it("starts the add dialog with no preselected owner and blocks save until one is chosen", async () => {
     const user = userEvent.setup();
-    renderTab();
+    const { captured } = renderTab();
 
-    await user.click(screen.getByRole("button", { name: /add new product/i }));
+    await user.click(screen.getByRole("button", { name: /add product/i }));
 
     fireEvent.change(screen.getByLabelText(/product name/i), {
       target: { value: "New Product" },
@@ -334,13 +346,15 @@ describe("ProductsTab — slide-capacity advisory", () => {
 
     // The owner select is unselected — an accidental save cannot bind the new
     // product to the first lead on the list even though the name is filled.
-    expect(screen.getByLabelText(/^reporter$/i)).toHaveValue("");
-    expect(screen.getByRole("button", { name: "Add product" })).toBeDisabled();
+    const reporter = screen.getByLabelText(/^reporter$/i);
+    expect(reporter).toHaveValue("");
+    await user.click(screen.getByRole("button", { name: "Add product" }));
+    expect(reporter).toHaveFocus();
+    expect(reporter).toHaveAttribute("aria-invalid", "true");
+    expect(captured["admin.saveProject"]?.mutationFn).not.toHaveBeenCalled();
 
-    fireEvent.change(screen.getByLabelText(/^reporter$/i), {
-      target: { value: LEAD_ID },
-    });
-    expect(screen.getByRole("button", { name: "Add product" })).toBeEnabled();
+    fireEvent.change(reporter, { target: { value: LEAD_ID } });
+    expect(reporter).not.toHaveAttribute("aria-invalid");
   });
 
   it("shows no over-capacity advisory below the recommended ceiling", () => {
@@ -427,7 +441,7 @@ describe("ProductsTab — retained owner in edit dialog", () => {
       products: [product],
       users: [mockLead, inactiveLead],
     });
-    await user.click(screen.getByRole("button", { name: `Restore ${product.name}` }));
+    await user.click(screen.getByRole("button", { name: `Restore from archive: ${product.name}` }));
     await waitFor(() => expect(captured["admin.saveProject"]?.calls).toHaveLength(1));
     expect(captured["admin.saveProject"]?.calls[0]).toMatchObject({
       id: PRODUCT_ID,

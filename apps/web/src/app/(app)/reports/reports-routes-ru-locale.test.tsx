@@ -8,6 +8,7 @@ import { describe, expect, it, vi } from "vitest";
 import { I18nProvider } from "../../../i18n/provider";
 
 vi.mock("next/navigation", () => ({
+  usePathname: () => "/reports/trends",
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
 }));
@@ -82,7 +83,7 @@ describe("Reports routes Russian locale", () => {
     expect(screen.getByText("История сводных отчётов группы.")).toBeInTheDocument();
     expect(screen.getByText("Сводка по истории портфеля")).toBeInTheDocument();
     expect(
-      screen.getByRole("heading", { level: 1, name: "Отчёта о статусе пока нет" }),
+      screen.getByRole("heading", { level: 1, name: "Сводного отчёта пока нет" }),
     ).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 1, name: "Динамика" })).toBeInTheDocument();
     expect(screen.getByText("История статусов")).toBeInTheDocument();

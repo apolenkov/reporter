@@ -23,6 +23,7 @@ import {
   scopeCount,
   scopeSnapshot,
   scopeSnapshots,
+  SERVER_UNREACHABLE,
   waitClosed,
   waitScope,
   waitSnapshot,
@@ -127,10 +128,10 @@ export async function selectedParent(): Promise<string> {
 }
 
 export async function waitPlanFailure(name: "Resolve plan" | "Restore plan"): Promise<string> {
-  await waitText("Failed to fetch");
+  await waitText(SERVER_UNREACHABLE);
   const form = scopeSnapshot(await snapshot(), "form", name);
   assert.equal(scopeCount(form, "alert"), 1);
-  assert.ok(form.snapshot.includes("Failed to fetch"));
+  assert.ok(form.snapshot.includes(SERVER_UNREACHABLE));
   return form.snapshot;
 }
 
@@ -222,7 +223,7 @@ async function expandDisclosure(scope: string, pattern: RegExp): Promise<boolean
 }
 
 export async function expandHealth(): Promise<void> {
-  assert.ok(await expandDisclosure(HEALTH, HEALTH_SUMMARY), "Report health summary");
+  assert.ok(await expandDisclosure(HEALTH, HEALTH_SUMMARY), "Report status summary");
 }
 
 // The register stays out of the tree until the registry finishes loading.

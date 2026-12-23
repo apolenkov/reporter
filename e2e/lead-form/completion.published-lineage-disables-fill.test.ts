@@ -115,7 +115,7 @@ void test("archived-only history explains Fill from and preserves the draft afte
   await prepareE2eData("minimal", context.signal, "archived-fill-only");
   await openLeadReport();
   await continueToWriteStep();
-  const current = "Edit text: Minimal editable report item, This week";
+  const current = "Minimal editable report item: Edit text, This week";
   await waitButton(current);
   await clearRequests();
   const archiveSwitch = "Show closed (archived) report periods";
@@ -247,7 +247,8 @@ void test("report chat searching disables input and prevents duplicate questions
     await findRole("button", "Ask report chat", "click");
     await waitButton("Searching reports");
     const search = await refFor("button", "Searching reports");
-    assert.notEqual(await getAttr(search, "disabled"), null);
+    assert.equal(await getAttr(search, "aria-disabled"), "true");
+    assert.equal(await getAttr(search, "aria-busy"), "true");
     const question = await refFor("textbox", QUESTION_FIELD);
     assert.notEqual(await getAttr(question, "disabled"), null);
     assert.equal(await getAttr(question, "aria-busy"), "true");
@@ -327,7 +328,7 @@ void test("report chat questions, clarification, retry and sources stay read-onl
   await command(["click", await refFor("link", SOURCE_NAME)]);
   await command(["wait", "--url", `**/reporter/report/${LEAD_FORM_FIXTURE.previousReportId}`]);
   await waitClosed({ role: "dialog", name: "Report chat" });
-  await waitText("Read-only report and status context.");
+  await waitText("Published");
   await assertNoReportWrites();
   await revealViewOptions();
   await findRole("button", "Open report chat", "click");

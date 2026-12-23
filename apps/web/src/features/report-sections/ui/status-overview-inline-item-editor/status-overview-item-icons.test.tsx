@@ -79,7 +79,7 @@ describe("Record keyboard shortcuts — 13", () => {
   it("does not move while typing inside the inline editor", async () => {
     const user = userEvent.setup();
     const { move: onMoveItem } = setupPanel();
-    const area = screen.getByRole("textbox", { name: "Record text" });
+    const area = screen.getByRole("textbox", { name: "Item text" });
     expect(area).toHaveFocus();
     await user.keyboard("{Alt>}{ArrowRight}{/Alt}");
     expect(onMoveItem).not.toHaveBeenCalled();

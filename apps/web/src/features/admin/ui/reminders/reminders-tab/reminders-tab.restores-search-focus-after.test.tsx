@@ -14,6 +14,19 @@ import type {
 } from "../../../model/admin-types/admin-types";
 import { RemindersTab } from "./reminders-tab";
 
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/",
+  useRouter: () => ({
+    back: () => undefined,
+    forward: () => undefined,
+    refresh: () => undefined,
+    replace: () => undefined,
+    push: () => undefined,
+    prefetch: () => undefined,
+  }),
+  useSearchParams: () => new URLSearchParams(),
+}));
+
 const toastSuccess: (...args: unknown[]) => void = vi.fn();
 const toastError: (...args: unknown[]) => void = vi.fn();
 const toastInfo: (...args: unknown[]) => void = vi.fn();
@@ -278,15 +291,21 @@ describe("RemindersTab — permanent delete", () => {
     vi.clearAllMocks();
   });
 
-  it("outlines Remove like the other destructive capsules (R89)", () => {
+  it("keeps Remove as a destructive menu item", async () => {
+    const user = userEvent.setup();
     renderTab();
-    expect(screen.getByTestId(`remove-${policyDeadline.id}`)).not.toHaveClass("border-transparent");
+    await user.click(screen.getByTestId(`policy-menu-${policyDeadline.id}`));
+    expect(screen.getByTestId(`remove-${policyDeadline.id}`)).toHaveAttribute(
+      "data-variant",
+      "destructive",
+    );
   });
 
   it("warns that delete is permanent and calls removePolicy", async () => {
     const user = userEvent.setup();
     const { captured } = renderTab();
 
+    await user.click(screen.getByTestId(`policy-menu-${policyDeadline.id}`));
     await user.click(screen.getByTestId(`remove-${policyDeadline.id}`));
 
     const dialog = screen.getByRole("alertdialog");
@@ -323,6 +342,7 @@ describe("RemindersTab — copy says 'Reminder', never 'policy'", () => {
     // Mount the copy-heavy surfaces too: the add form and the delete dialog.
     await user.click(screen.getByTestId("new-policy-button"));
     expect(screen.getByTestId("policy-form")).toBeInTheDocument();
+    await user.click(screen.getByTestId(`policy-menu-${policyDeadline.id}`));
     await user.click(screen.getByTestId(`remove-${policyDeadline.id}`));
     expect(screen.getByRole("alertdialog")).toBeInTheDocument();
 

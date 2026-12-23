@@ -35,6 +35,7 @@ describe("ActivityStatusStrip — 1", () => {
             activityId: ACTIVITY_ID_A,
             activityName: "Jira triage duty",
             status: "green",
+            note: "Awaiting the next rota",
             linkedProducts: [],
             derivedStatus: null,
           },
@@ -52,9 +53,11 @@ describe("ActivityStatusStrip — 1", () => {
     expect(screen.getByText("Каштанова М.А.")).toBeInTheDocument();
     expect(screen.queryByText("Ильин Василий Петрович")).toBeNull();
     expect(screen.getByText("Blocked on vendor")).toBeInTheDocument();
-    expect(
-      screen.getByRole("heading", { level: 2, name: "Project Activities" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "Activities" })).toBeInTheDocument();
+    const statusIcons = document.querySelectorAll('[data-status-icon="true"]');
+    expect(statusIcons).toHaveLength(2);
+    expect(statusIcons[0]).toHaveAttribute("aria-hidden", "true");
+    expect(statusIcons[0]?.className).toContain("text-[var(--color-");
   });
 });
 describe("ActivityStatusStrip — 2", () => {
@@ -160,17 +163,73 @@ describe("ActivityStatusStrip — 2", () => {
     for (const button of screen.getAllByRole("button", { name: /details for/ }))
       fireEvent.click(button);
     const strip = screen.getByTestId("activity-status-strip");
-    const cards = Array.from(strip.querySelector(":scope > ul")?.children ?? []);
-    expect(cards.map((card) => card.textContent)).toEqual([
+    const eventCards = Array.from(strip.querySelector(":scope > ul")?.children ?? []);
+    expect(eventCards.map((card) => card.textContent)).toEqual([
       expect.stringContaining("Alpha dutyAt riskLead A.Products: Payments"),
-      expect.stringContaining("Alpha dutyOn trackLead B."),
       expect.stringContaining("Zulu dutyOn trackLead B."),
     ]);
-    expect(cards[0]).toHaveTextContent("Lead A current item");
-    expect(cards[0]).toHaveTextContent("Lead A blocker");
-    expect(cards[0]).toHaveTextContent("DecisionsLead A decision");
-    expect(cards[0]).not.toHaveTextContent("Product-only item");
-    expect(cards[2]).toHaveTextContent("Lead B next item");
-    expect(cards[2]).not.toHaveTextContent("Lead A current item");
+    expect(screen.getByRole("button", { name: "No events: 1" })).toBeInTheDocument();
+    expect(eventCards[0]).toHaveTextContent("Lead A current item");
+    expect(eventCards[0]).toHaveTextContent("Lead A blocker");
+    expect(eventCards[0]).toHaveTextContent("DecisionsLead A decision");
+    expect(eventCards[0]).not.toHaveTextContent("Product-only item");
+    expect(eventCards[1]).toHaveTextContent("Lead B next item");
+    expect(eventCards[1]).not.toHaveTextContent("Lead A current item");
+
+    const quietToggle = screen.getByRole("button", { name: "No events: 1" });
+    expect(quietToggle).toHaveAttribute("aria-expanded", "false");
+    expect(quietToggle.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+    fireEvent.click(quietToggle);
+    expect(quietToggle).toHaveAttribute("aria-expanded", "true");
+    const quietGroup = quietToggle.parentElement?.querySelector("ul");
+    const quietCard = quietGroup?.querySelector("li");
+    expect(quietCard).toHaveTextContent("Alpha dutyOn trackLead B.");
+    expect(quietCard).not.toHaveTextContent("Lead A current item");
+  });
+});
+
+describe("ActivityStatusStrip — 3", () => {
+  it("sorts activities by severity before name", () => {
+    const sections = [
+      sectionWithActivities({
+        authorName: "Lead One",
+        activities: [
+          {
+            activityId: ACTIVITY_ID_A,
+            activityName: "Calm duty",
+            status: "green",
+            note: "Stable week",
+            linkedProducts: [],
+            derivedStatus: null,
+          },
+          {
+            activityId: ACTIVITY_ID_B,
+            activityName: "Blocked duty",
+            status: "green",
+            note: "Vendor is down",
+            linkedProducts: [],
+            derivedStatus: "red",
+          },
+          {
+            activityId: "77777777-7777-4777-8777-777777777771",
+            activityName: "Risky duty",
+            status: "yellow",
+            note: "Capacity is tight",
+            linkedProducts: [],
+            derivedStatus: null,
+          },
+        ],
+      }),
+    ];
+
+    render(<ActivityStatusStrip sections={sections} />);
+
+    const strip = screen.getByTestId("activity-status-strip");
+    const cards = Array.from(strip.querySelector(":scope > ul")?.children ?? []);
+    expect(cards.map((card) => card.textContent)).toEqual([
+      expect.stringContaining("Blocked duty"),
+      expect.stringContaining("Risky duty"),
+      expect.stringContaining("Calm duty"),
+    ]);
   });
 });

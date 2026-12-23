@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import { SdlcTooltipProvider } from "../../../../shared/ui/feedback/sdlc-tooltip";
+import { expectDefined } from "../../../../test-utils/expect-defined";
 import type {
   GridAuthor,
   GridRow,
@@ -38,8 +39,8 @@ describe("AuthorBadge tooltip", () => {
         <AuthorBadge author={{ ...AUTHOR, name: "Ильин Василий Петрович", role: "Lead" }} />
       </SdlcTooltipProvider>,
     );
-    fireEvent.mouseEnter(screen.getByTestId("slide-author-badge"));
-    const tooltip = await screen.findByTestId("sdlc-tooltip");
+    fireEvent.pointerMove(screen.getByTestId("slide-author-badge"), { pointerType: "mouse" });
+    const tooltip = await screen.findByRole("tooltip");
     expect(tooltip).toHaveTextContent("Ильин В.П. · Lead");
     expect(tooltip).not.toHaveTextContent("Василий");
   });
@@ -52,10 +53,36 @@ describe("SlideCell row hover", () => {
         <SlideCell rows={[ROW]} authorsById={authorsById} showStages={false} label="Current work" />
       </SdlcTooltipProvider>,
     );
-    fireEvent.mouseEnter(screen.getByRole("listitem"));
-    const tooltip = await screen.findByTestId("sdlc-tooltip");
+    fireEvent.pointerMove(screen.getByTestId("slide-row-content"), { pointerType: "mouse" });
+    const tooltip = await screen.findByRole("tooltip");
     expect(tooltip.textContent).toContain("Paused");
     expect(tooltip.textContent).toContain(ROW.text);
+  });
+
+  it("shows one tooltip when an author or stage badge receives focus", async () => {
+    render(
+      <SdlcTooltipProvider>
+        <SlideCell
+          rows={[{ ...ROW, stageNames: ["Development"] }]}
+          authorsById={authorsById}
+          showStages
+          label="Current work"
+        />
+      </SdlcTooltipProvider>,
+    );
+
+    const authorBadge = screen.getByTestId("slide-author-badge");
+    authorBadge.focus();
+    expect(await screen.findAllByRole("tooltip")).toHaveLength(1);
+    expect(screen.getByRole("tooltip")).toHaveTextContent("Вадим И.");
+
+    const stageTrigger = screen
+      .getByTestId("slide-stage-watermarks")
+      .querySelector<HTMLElement>("[tabindex='0']");
+    expect(stageTrigger).not.toBeNull();
+    stageTrigger?.focus();
+    expect(await screen.findAllByRole("tooltip")).toHaveLength(1);
+    expect(screen.getByRole("tooltip")).toHaveTextContent("Development");
   });
 
   it("opens editable rows on double-click and through the expanded Edit action", async () => {
@@ -117,14 +144,15 @@ describe("SlideCell row hover", () => {
     expect(controlledId).not.toBeNull();
     const controlled = document.getElementById(controlledId ?? "");
     expect(controlled).not.toBeNull();
-    expect(screen.getByText(riskRow.text)).toHaveClass("line-clamp-4", "md:line-clamp-2");
+    expect(screen.getByText(riskRow.text)).not.toHaveClass("line-clamp-4");
+    expect(screen.getByText(riskRow.text)).not.toHaveClass("md:line-clamp-2");
     expect(disclosure).toHaveAttribute("aria-expanded", "false");
 
-    fireEvent.mouseEnter(screen.getByRole("listitem"));
-    const tooltip = await screen.findByTestId("sdlc-tooltip");
+    fireEvent.pointerMove(screen.getByTestId("slide-row-content"), { pointerType: "mouse" });
+    const tooltip = await screen.findByRole("tooltip");
     expect(tooltip).toHaveTextContent("Impact: The customer rollout pauses");
     expect(tooltip).toHaveTextContent("Mitigation: Escalate to the platform lead");
-    fireEvent.mouseLeave(screen.getByRole("listitem"));
+    fireEvent.pointerLeave(screen.getByTestId("slide-row-content"));
 
     await user.tab();
     expect(disclosure).toHaveFocus();
@@ -335,6 +363,104 @@ describe("SlideCell row hover", () => {
 
     expect(screen.getAllByTestId("slide-author-badge")).toHaveLength(2);
   });
+
+  it("shows a visible status glyph per row and keeps paused distinct from in-progress", () => {
+    render(
+      <SdlcTooltipProvider>
+        <SlideCell
+          rows={[
+            { ...ROW, id: "paused-row", tone: "paused" },
+            {
+              ...ROW,
+              id: "progress-row",
+              text: "Second row",
+              tone: "neutral",
+              hoverLabel: "In progress",
+            },
+          ]}
+          authorsById={authorsById}
+          showStages={false}
+          label="Current work"
+        />
+      </SdlcTooltipProvider>,
+    );
+
+    expect(screen.getByTestId("slide-row-status-paused")).toBeInTheDocument();
+    expect(screen.getByTestId("slide-row-status-neutral")).toBeInTheDocument();
+    const items = screen.getAllByRole("listitem");
+    const paused = expectDefined(items[0]);
+    const inProgress = expectDefined(items[1]);
+    expect(paused).toHaveClass("border-dotted");
+    expect(inProgress).toHaveClass("border-dashed");
+    expect(within(paused).getByText("Paused")).toHaveClass("sr-only");
+    expect(within(inProgress).getByText("In progress")).toHaveClass("sr-only");
+  });
+
+  it("keeps decision prose unclipped at rest while current work keeps its clamp", () => {
+    const decisionRow: GridRow = {
+      ...ROW,
+      id: "decision-1",
+      tone: "note",
+      hoverLabel: "Decision",
+      text: "A long decision that must stay fully readable on the slide",
+    };
+    render(
+      <SdlcTooltipProvider>
+        <SlideCell
+          rows={[
+            decisionRow,
+            { ...ROW, id: "current-1", tone: "neutral", text: "Clamped current item" },
+          ]}
+          authorsById={authorsById}
+          showStages={false}
+          label="Decisions"
+        />
+      </SdlcTooltipProvider>,
+    );
+
+    expect(screen.getByText(decisionRow.text)).not.toHaveClass("line-clamp-4");
+    expect(screen.getByText(decisionRow.text)).not.toHaveClass("md:line-clamp-2");
+    expect(screen.getByText("Clamped current item")).toHaveClass("line-clamp-4", "md:line-clamp-2");
+  });
+
+  it("keeps every record on paper and unclipped there", () => {
+    render(
+      <SdlcTooltipProvider>
+        <SlideCell rows={[ROW]} authorsById={authorsById} showStages={false} label="Current work" />
+      </SdlcTooltipProvider>,
+    );
+
+    const record = screen.getByText(ROW.text);
+    expect(record.dataset.printContent).toBe("true");
+    expect(record).toHaveClass("print:line-clamp-none");
+  });
+
+  it("lists the row stages in its expanded details", async () => {
+    const user = userEvent.setup();
+    render(
+      <SdlcTooltipProvider>
+        <SlideCell
+          rows={[
+            {
+              ...ROW,
+              id: "staged-row",
+              tone: "at-risk",
+              hoverLabel: "At risk",
+              stageNames: ["Development", "Support"],
+            },
+          ]}
+          authorsById={authorsById}
+          showStages
+          label="Risks"
+        />
+      </SdlcTooltipProvider>,
+    );
+
+    await user.click(screen.getByRole("button", { name: /expand full details for at risk/i }));
+    expect(screen.getByTestId("slide-row-details-stages")).toHaveTextContent(
+      "Stages: Development, Support",
+    );
+  });
 });
 
 describe("SlidePriorityStrip rank badge", () => {
@@ -359,10 +485,23 @@ describe("SlidePriorityStrip rank badge", () => {
 
   it("wears the author's identity color with dark foreground text", () => {
     render(<SlidePriorityStrip grid={grid} authorsById={authorsById} />);
-    const badge = screen.getByText("P2");
+    const badge = screen.getByTestId("slide-priority-rank-badge");
+    expect(badge).toHaveTextContent("P2");
+    expect(screen.getByTestId("slide-priority-author-name")).toHaveTextContent("Вадим И.");
     expect(badge).toHaveStyle({ background: "var(--slide-author-2)" });
     expect(badge.className).toContain("text-[var(--color-foreground)]");
     expect(badge.className).not.toContain("text-white");
+    const card = expectDefined(badge.closest("div.rounded-\\[10px\\]"));
+    expect(card).toHaveClass("bg-[var(--color-surface-muted)]");
+    expect(card).not.toHaveClass("bg-[var(--color-chip-at-risk-bg)]");
+  });
+
+  it("omits the repeated product name when the slide names one product", () => {
+    render(<SlidePriorityStrip grid={grid} authorsById={authorsById} hideProductName />);
+
+    expect(screen.queryByText("Portal")).not.toBeInTheDocument();
+    expect(screen.getByTestId("slide-priority-rank-badge")).toHaveTextContent("P2");
+    expect(screen.getByTestId("slide-priority-author-name")).toHaveTextContent("Вадим И.");
   });
 });
 
@@ -380,21 +519,21 @@ describe("hovered anchor lifetime", () => {
 
   it("removes the row tooltip when the hovered row leaves the list", async () => {
     const { rerender } = render(renderDeck([ROW], false));
-    fireEvent.mouseEnter(screen.getByRole("listitem"));
-    expect(await screen.findByTestId("sdlc-tooltip")).toBeInTheDocument();
+    fireEvent.pointerMove(screen.getByTestId("slide-row-content"), { pointerType: "mouse" });
+    expect(await screen.findByRole("tooltip")).toBeInTheDocument();
 
     rerender(renderDeck([], false));
 
-    expect(screen.queryByTestId("sdlc-tooltip")).toBeNull();
+    expect(screen.queryByRole("tooltip")).toBeNull();
   });
 
   it("keeps a hovered row's tooltip when an unrelated anchor unmounts", async () => {
     const { rerender } = render(renderDeck([ROW], true));
-    fireEvent.mouseEnter(screen.getByRole("listitem"));
-    expect(await screen.findByTestId("sdlc-tooltip")).toBeInTheDocument();
+    fireEvent.pointerMove(screen.getByTestId("slide-row-content"), { pointerType: "mouse" });
+    expect(await screen.findByRole("tooltip")).toBeInTheDocument();
 
     rerender(renderDeck([ROW], false));
 
-    expect(screen.getByTestId("sdlc-tooltip")).toBeInTheDocument();
+    expect(screen.getByRole("tooltip")).toBeInTheDocument();
   });
 });

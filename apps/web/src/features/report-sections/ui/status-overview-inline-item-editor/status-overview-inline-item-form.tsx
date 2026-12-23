@@ -1,17 +1,16 @@
+import { Button } from "@weeklyreport/ui/components/ui/button";
+import { Select, Textarea } from "@weeklyreport/ui/components/ui/forms/controls";
 import { type JSX, useId, useState } from "react";
 
 import { type AppTranslator, useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { stageDisplayName } from "../../../../shared/lib/format/stage-label";
+import { matchesShortcut } from "../../../../shared/lib/keyboard/shortcut-registry";
 import type { ItemComposerProps } from "../../model/contextual-entry-contract";
 import {
-  control,
   fieldHelpers,
   type FieldProps,
   TextFields,
 } from "./status-overview-inline-item-text-field";
-
-const button =
-  "min-h-11 rounded border border-[var(--color-border)] px-3 py-2 text-sm disabled:opacity-50";
 
 function statusLabel(
   status: ItemComposerProps["value"]["status"],
@@ -61,7 +60,7 @@ export function StatusOverviewInlineItemForm(props: ItemComposerProps): JSX.Elem
         if (!disabled) onSubmit("save");
       }}
       onKeyDown={(event) => {
-        if (event.key === "Enter" && event.shiftKey && (event.ctrlKey || event.metaKey)) {
+        if (matchesShortcut(event, "saveAndAdd")) {
           event.preventDefault();
           if (!disabled) onSubmit("save-and-add-another");
         }
@@ -90,15 +89,16 @@ export function StatusOverviewInlineItemForm(props: ItemComposerProps): JSX.Elem
       <p className="text-sm">
         {t("if.pl", { status: statusLabel(props.value.status, target.week, t, tc) })}
       </p>
-      <button
+      <Button
         type="button"
-        className={button}
+        variant="outline"
+        size="touch"
         aria-expanded={expanded}
         aria-controls={`${id}-details`}
         onClick={() => setDetailsOpen(!expanded)}
       >
         {t("if.d")}
-      </button>
+      </Button>
       {expanded && (
         <div id={`${id}-details`} className="space-y-3">
           <AdvancedFields {...props} id={id} />
@@ -132,20 +132,21 @@ function Actions({
   const tc = useTranslations("common");
   return (
     <div className="flex flex-wrap gap-2">
-      <button type="button" className={button} onClick={onCancel}>
+      <Button type="button" variant="outline" size="touch" onClick={onCancel}>
         {tc("actions.cancel")}
-      </button>
-      <button type="submit" className={button} disabled={disabled}>
+      </Button>
+      <Button type="submit" size="touch" disabled={disabled}>
         {tc("actions.save")}
-      </button>
-      <button
+      </Button>
+      <Button
         type="button"
-        className={button}
+        variant="outline"
+        size="touch"
         disabled={disabled}
         onClick={() => onSubmit("save-and-add-another")}
       >
         {t("sh.sa")}
-      </button>
+      </Button>
     </div>
   );
 }
@@ -158,9 +159,8 @@ function AdvancedFields(props: FieldProps) {
     <>
       <label className="block space-y-1 text-sm">
         {t("sh.ns")}
-        <textarea
+        <Textarea
           name="nextStepText"
-          className={control}
           value={value.nextStepText}
           aria-invalid={!!error("nextStepText")}
           aria-describedby={describedBy("nextStepText")}
@@ -181,8 +181,7 @@ function ProgressFields(props: FieldProps) {
     <>
       <label className="block space-y-1 text-sm">
         {t("sh.pg")}
-        <select
-          className={control}
+        <Select
           value={value.status}
           aria-invalid={!!error("status")}
           aria-describedby={describedBy("status")}
@@ -198,16 +197,15 @@ function ProgressFields(props: FieldProps) {
           <option value="paused">{statusLabel("paused", target.week, t, tc)}</option>
           <option value="postponed">{statusLabel("postponed", target.week, t, tc)}</option>
           <option value="done">{statusLabel("done", target.week, t, tc)}</option>
-        </select>
+        </Select>
       </label>
       {fieldError("status")}
       {value.status === "paused" && (
         <>
           <label className="block space-y-1 text-sm">
             {t("sh.pr2")}
-            <textarea
+            <Textarea
               name="pausedReason"
-              className={control}
               required
               value={value.pausedReason}
               aria-invalid={!!error("pausedReason")}
@@ -268,9 +266,10 @@ function StageFields(props: FieldProps) {
         .map((stage) => (
           <div key={stage} className="flex min-h-11 flex-wrap items-center gap-2">
             <span>{t("if.us", { stage: stageDisplayName(stage, locale) })}</span>
-            <button
+            <Button
               type="button"
-              className={button}
+              variant="outline"
+              size="touch"
               aria-label={t("if.ru", { stage: stageDisplayName(stage, locale) })}
               onClick={() =>
                 onChange({
@@ -280,7 +279,7 @@ function StageFields(props: FieldProps) {
               }
             >
               {tc("actions.remove")}
-            </button>
+            </Button>
           </div>
         ))}
       {fieldError("stageNames")}

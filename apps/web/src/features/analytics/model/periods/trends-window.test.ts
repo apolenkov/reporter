@@ -1,26 +1,41 @@
 import { describe, expect, it } from "vitest";
 
-import { deriveTrendsWindow } from "./trends-window";
+import {
+  deriveTrendsWindow,
+  trendsRangeParamValue,
+  trendsWindowRangeFromParam,
+} from "./trends-window";
 
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 
 describe("deriveTrendsWindow", () => {
-  it("spans exactly 12 months back from the anchor", () => {
+  it("defaults to a rolling 12 weeks ending on the anchor", () => {
     expect(deriveTrendsWindow(new Date("2026-06-14T00:00:00Z"))).toEqual({
+      periodFrom: "2026-03-22",
+      periodTo: "2026-06-14",
+    });
+  });
+
+  it("spans exactly 12 months back when the year range is chosen", () => {
+    expect(deriveTrendsWindow(new Date("2026-06-14T00:00:00Z"), "year")).toEqual({
       periodFrom: "2025-06-14",
       periodTo: "2026-06-14",
     });
   });
 
-  it("handles a year boundary", () => {
-    expect(deriveTrendsWindow(new Date("2027-03-15T00:00:00Z"))).toEqual({
+  it("handles a year boundary in both ranges", () => {
+    expect(deriveTrendsWindow(new Date("2027-01-10T00:00:00Z"))).toEqual({
+      periodFrom: "2026-10-18",
+      periodTo: "2027-01-10",
+    });
+    expect(deriveTrendsWindow(new Date("2027-03-15T00:00:00Z"), "year")).toEqual({
       periodFrom: "2026-03-15",
       periodTo: "2027-03-15",
     });
   });
 
   it("clamps a leap-day anchor to the prior year's Feb 28 instead of overflowing to Mar 1", () => {
-    const window = deriveTrendsWindow(new Date("2028-02-29T12:00:00.000Z"));
+    const window = deriveTrendsWindow(new Date("2028-02-29T12:00:00.000Z"), "year");
 
     expect(window.periodFrom).toBe("2027-02-28");
     expect(window.periodTo).toBe("2028-02-29");
@@ -28,11 +43,26 @@ describe("deriveTrendsWindow", () => {
 
   it("emits YYYY-MM-DD strings the analytics queries expect", () => {
     const window = deriveTrendsWindow(new Date("2026-01-05T12:34:56Z"));
+
     expect(window.periodFrom).toMatch(DATE_ONLY);
     expect(window.periodTo).toMatch(DATE_ONLY);
     expect(window).toEqual({
-      periodFrom: "2025-01-05",
+      periodFrom: "2025-10-13",
       periodTo: "2026-01-05",
     });
+  });
+});
+
+describe("trends window address value", () => {
+  it("reads the year choice and falls back to 12 weeks otherwise", () => {
+    expect(trendsWindowRangeFromParam("year")).toBe("year");
+    expect(trendsWindowRangeFromParam(null)).toBe("weeks");
+    expect(trendsWindowRangeFromParam("weeks")).toBe("weeks");
+    expect(trendsWindowRangeFromParam("other")).toBe("weeks");
+  });
+
+  it("writes only the year choice into the address", () => {
+    expect(trendsRangeParamValue("year")).toBe("year");
+    expect(trendsRangeParamValue("weeks")).toBeNull();
   });
 });

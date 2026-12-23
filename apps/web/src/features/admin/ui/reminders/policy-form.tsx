@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@weeklyreport/ui/components/ui/forms/controls";
 import { type JSX, useEffect, useRef } from "react";
 
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
@@ -12,7 +13,7 @@ import {
 import { PolicyFormAdvancedFields } from "./policy-form-advanced-fields";
 import { PolicyFormFooter } from "./policy-form-footer";
 import { ReminderOffsetRow } from "./policy-form-offset-row";
-import { POLICY_FORM_INPUT_CLASS, POLICY_FORM_LABEL_CLASS } from "./policy-form-styles";
+import { POLICY_FORM_LABEL_CLASS } from "./policy-form-styles";
 
 interface PolicyFormProps {
   readonly form: PolicyFormState;
@@ -45,20 +46,19 @@ function ReminderTypeField({ form, onChange }: PolicyFieldProps) {
       <label htmlFor="policy-type" className={POLICY_FORM_LABEL_CLASS}>
         {t("reminders.form.typeLabel")}
       </label>
-      <select
+      <Select
         id="policy-type"
         name="reminder-type"
         autoComplete="off"
         value={form.preset}
         onChange={(e) => selectPreset(e.target.value as ReminderPreset)}
-        className={POLICY_FORM_INPUT_CLASS}
       >
         {reminderPresets(locale).map((preset) => (
           <option key={preset.value} value={preset.value}>
             {preset.label}
           </option>
         ))}
-      </select>
+      </Select>
     </div>
   );
 }

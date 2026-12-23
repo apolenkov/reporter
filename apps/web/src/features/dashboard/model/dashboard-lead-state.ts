@@ -31,6 +31,7 @@ export interface LeadBuildContext {
   readonly now: Date;
   readonly currentUserId?: string | undefined;
   readonly locale?: AppLocale | undefined;
+  readonly pendingReopenLeadIds?: ReadonlySet<string> | undefined;
 }
 
 export interface LeadQueueState {

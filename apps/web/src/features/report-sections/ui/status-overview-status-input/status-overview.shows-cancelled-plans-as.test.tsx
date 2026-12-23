@@ -79,7 +79,7 @@ describe("StatusOverview", () => {
       />,
     );
 
-    expect(screen.queryByRole("button", { name: /Edit update: Work item 1/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Work item 1: Edit text/ })).toBeNull();
     expect(screen.getByText(/Won't do · The dependency closed/)).toBeVisible();
     const restore = screen.getByRole("button", {
       name: "Restore",
@@ -178,8 +178,8 @@ describe("StatusOverview", () => {
 
     expect(screen.getByText("Immutable prior plan")).toBeInTheDocument();
     expect(screen.getByText("Submitted current item")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /^Edit Immutable prior plan/i })).toBeNull();
-    expect(screen.queryByRole("button", { name: /^Edit Submitted current item/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Immutable prior plan: Edit text/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Submitted current item: Edit text/ })).toBeNull();
   });
 
   it('renders canonical status and all three real period ranges without a "Not in prior plan" label', () => {
@@ -215,7 +215,6 @@ describe("StatusOverview", () => {
     expect(status).toHaveAttribute("data-overview-focus", "edit:current:item-1");
     const preview = status.closest("[data-overview-item-preview]");
     expect(preview).not.toHaveTextContent("In progress");
-    expect(preview).not.toHaveTextContent("Update progress");
     expect(preview).not.toHaveTextContent("Not in prior plan");
     const row = status.closest("[data-testid=overview-lineage-row]");
     expect(row).toHaveTextContent(/^1\./);
@@ -257,7 +256,7 @@ describe("StatusOverview", () => {
 
     const products = screen.getByRole("region", { name: "Products" });
     const activities = screen.getByRole("region", {
-      name: "Project activities",
+      name: "Activities",
     });
     expect(within(products).getByText("1")).toBeVisible();
     expect(within(activities).getByText("1")).toBeVisible();
@@ -465,8 +464,14 @@ describe("StatusOverview", () => {
   });
 });
 
-it("shows the seven stage names in a single legend above the weeks", () => {
+it("collapses the seven stage names under a named button above the weeks", async () => {
+  const user = userEvent.setup();
   render(<StatusOverview model={model} />);
+  expect(screen.queryByRole("group", { name: "Stage legend" })).not.toBeInTheDocument();
+  const toggle = screen.getByRole("button", { name: "Stage legend" });
+  expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await user.click(toggle);
+  expect(toggle).toHaveAttribute("aria-expanded", "true");
   expect(
     within(screen.getByRole("group", { name: "Stage legend" })).getAllByRole("img"),
   ).toHaveLength(7);

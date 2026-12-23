@@ -4,6 +4,19 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { expectDefined } from "../../../../test-utils/expect-defined.js";
 
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/",
+  useRouter: () => ({
+    back: () => undefined,
+    forward: () => undefined,
+    refresh: () => undefined,
+    replace: () => undefined,
+    push: () => undefined,
+    prefetch: () => undefined,
+  }),
+  useSearchParams: () => new URLSearchParams(),
+}));
+
 // ----- mocks ---------------------------------------------------------
 
 const toastSuccess = vi.fn();
@@ -54,6 +67,13 @@ describe("PeriodsTab", () => {
     // state cell carries the 'published' badge.
     const publishedRow = screen.getByTestId(`periods-active-row-${publishedFresh.id}`);
     expect(publishedRow).toHaveAttribute("data-period-state", "published");
+  });
+
+  it("keeps the New period button a 44px touch target on tablets", async () => {
+    renderTab();
+
+    const button = await screen.findByTestId("periods-new-button");
+    expect(button).toHaveClass("min-h-9", "max-lg:min-h-(--touch-target-min)");
   });
 
   it("archive section is collapsed by default and does not render archive rows", async () => {
@@ -112,6 +132,33 @@ describe("PeriodsTab", () => {
     expect(screen.queryByRole("button", { name: "Load more" })).not.toBeInTheDocument();
   });
 
+  it("withholds the archive count while another archive page remains", async () => {
+    const user = userEvent.setup();
+    const older = makeRow({
+      id: "11111111-1111-4111-8111-1111111111a5",
+      periodStart: new Date("2026-03-02T00:00:00Z"),
+      periodEnd: new Date("2026-03-08T23:59:59Z"),
+      periodState: "archived",
+      periodStatus: "published",
+      archived: true,
+    });
+    const cursor = { periodStart: archivedRow.periodStart, id: archivedRow.id };
+    const archivePages = vi.fn((input: { cursor?: unknown }) =>
+      input.cursor === undefined
+        ? { periods: [archivedRow], nextCursor: cursor }
+        : { periods: [older], nextCursor: null },
+    );
+    renderTab({ archivePages });
+
+    await user.click(screen.getByTestId("periods-archive-toggle"));
+    await screen.findByTestId(`periods-archive-row-${archivedRow.id}`);
+    expect(screen.queryByText("1 archived")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Load more" }));
+    await screen.findByTestId(`periods-archive-row-${older.id}`);
+    expect(screen.getByText("2 archived")).toBeInTheDocument();
+  });
+
   it("keeps loaded archive rows when the next page fails (C0455)", async () => {
     const user = userEvent.setup();
     const cursor = { periodStart: archivedRow.periodStart, id: archivedRow.id };
@@ -149,7 +196,8 @@ describe("PeriodsTab", () => {
 
     // The archive mutation invalidates the period list; this follow-up refetch
     // fails in the background, but it is not a failed next-page load.
-    await user.click(screen.getByTestId(`action-archive-${publishedFresh.id}`));
+    await user.click(screen.getByTestId(`action-menu-trigger-${publishedFresh.id}`));
+    await user.click(await screen.findByTestId(`action-archive-${publishedFresh.id}`));
     await user.click(screen.getByRole("button", { name: "Archive" }));
     await waitFor(() => {
       expect(
@@ -201,26 +249,30 @@ describe("PeriodsTab", () => {
     expect(screen.queryByTestId(`periods-active-row-${openRow.id}`)).not.toBeInTheDocument();
   });
 
-  // Row actions render as inline icons; tests assert their visibility directly.
+  // Lifecycle actions: a labeled state button, Edit, and a menu for the rest.
 
   it("inline icons: published-fresh row shows Edit + Reopen + Archive", async () => {
+    const user = userEvent.setup();
     renderTab();
 
     await waitFor(() => {
       expect(screen.getByTestId(`action-edit-${publishedFresh.id}`)).toBeInTheDocument();
     });
     expect(screen.getByTestId(`action-reopen-${publishedFresh.id}`)).toBeInTheDocument();
-    expect(screen.getByTestId(`action-archive-${publishedFresh.id}`)).toBeInTheDocument();
+    await user.click(screen.getByTestId(`action-menu-trigger-${publishedFresh.id}`));
+    expect(await screen.findByTestId(`action-archive-${publishedFresh.id}`)).toBeInTheDocument();
   });
 
   it("inline icons: published-stale (canReopen=false) hides Reopen, keeps Edit + Archive", async () => {
+    const user = userEvent.setup();
     renderTab();
 
     await waitFor(() => {
       expect(screen.getByTestId(`action-edit-${publishedStale.id}`)).toBeInTheDocument();
     });
     expect(screen.queryByTestId(`action-reopen-${publishedStale.id}`)).not.toBeInTheDocument();
-    expect(screen.getByTestId(`action-archive-${publishedStale.id}`)).toBeInTheDocument();
+    await user.click(screen.getByTestId(`action-menu-trigger-${publishedStale.id}`));
+    expect(await screen.findByTestId(`action-archive-${publishedStale.id}`)).toBeInTheDocument();
   });
 
   it("inline icons: open row exposes Edit + Publish (no Archive when canArchive=false)", async () => {
@@ -245,10 +297,11 @@ describe("PeriodsTab", () => {
     expect(screen.getByTestId(`action-unarchive-${archivedRow.id}`)).toBeInTheDocument();
     expect(screen.queryByTestId(`action-archive-${archivedRow.id}`)).not.toBeInTheDocument();
     expect(screen.queryByTestId(`action-reopen-${archivedRow.id}`)).not.toBeInTheDocument();
-    expect(screen.getByTestId(`action-delete-${archivedRow.id}`)).toBeDisabled();
+    expect(screen.queryByTestId(`action-delete-${archivedRow.id}`)).not.toBeInTheDocument();
+    expect(screen.queryByTestId(`action-menu-trigger-${archivedRow.id}`)).not.toBeInTheDocument();
   });
 
-  it("reopened rows keep delete disabled despite periodState=open", async () => {
+  it("reopened rows do not offer delete despite periodState=open", async () => {
     const reopenedRow = makeRow({
       id: "11111111-1111-4111-8111-111111111177",
       periodState: "open",
@@ -256,10 +309,11 @@ describe("PeriodsTab", () => {
     });
     renderTab({ active: [reopenedRow] });
 
-    expect(await screen.findByTestId(`action-delete-${reopenedRow.id}`)).toBeDisabled();
+    expect(await screen.findByTestId(`action-edit-${reopenedRow.id}`)).toBeInTheDocument();
+    expect(screen.queryByTestId(`action-delete-${reopenedRow.id}`)).not.toBeInTheDocument();
   });
 
-  it("archived open-draft rows keep delete disabled", async () => {
+  it("archived open-draft rows do not offer delete", async () => {
     const user = userEvent.setup();
     // deleteReport rejects every archived row; the affordance must not
     // offer a delete the server will refuse.
@@ -272,7 +326,8 @@ describe("PeriodsTab", () => {
     renderTab({ archive: [archivedDraft] });
 
     await user.click(screen.getByTestId("periods-archive-toggle"));
-    expect(await screen.findByTestId(`action-delete-${archivedDraft.id}`)).toBeDisabled();
+    expect(await screen.findByTestId(`action-unarchive-${archivedDraft.id}`)).toBeInTheDocument();
+    expect(screen.queryByTestId(`action-delete-${archivedDraft.id}`)).not.toBeInTheDocument();
   });
 
   it("requires confirmation and cancels publish without side effects", async () => {
@@ -282,7 +337,7 @@ describe("PeriodsTab", () => {
 
     await user.click(await screen.findByTestId(`action-publish-${openRow.id}`));
 
-    expect(screen.getByRole("alertdialog", { name: "Publish & lock report?" })).toBeInTheDocument();
+    expect(screen.getByRole("alertdialog", { name: "Publish report?" })).toBeInTheDocument();
     expect(publishEntry.mutationFn).not.toHaveBeenCalled();
     // Same neutral wording as the head publish dialog: no reversibility claim.
     const dialogText = screen.getByRole("alertdialog").textContent;
@@ -326,7 +381,7 @@ describe("PeriodsTab", () => {
       name: "Reopen this period?",
     });
     expect(dialog).toHaveTextContent(
-      "Earlier submissions are not restored: sections must be submitted again.",
+      "Previous submissions will not be restored: sections will need to be submitted again.",
     );
     expect(reopenEntry.mutationFn).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "Cancel" })).toHaveFocus();

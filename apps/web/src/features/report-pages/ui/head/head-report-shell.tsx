@@ -4,9 +4,14 @@ import { useQuery } from "@tanstack/react-query";
 import type { WeeklyReportGetResponse } from "@weeklyreport/shared";
 import { type JSX, type RefObject, useMemo, useRef } from "react";
 
-import { useAppLocale } from "../../../../i18n/provider";
+import { type AppTranslator, useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { useFullscreen } from "../../../../shared/hooks/browser/use-fullscreen";
 import { useQueryErrorHandler } from "../../../../shared/hooks/query/use-query-error-handler";
+import {
+  formatPeriodRangeWithYear,
+  formatWeekLabel,
+  joinPeriodLabel,
+} from "../../../../shared/lib/format/format-date";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
 import { ReportToolbar } from "../../../../shared/ui/report-shell/report-breadcrumb/report-toolbar";
 import {
@@ -17,11 +22,17 @@ import { ExportPdfButton } from "../../../pdf-export";
 import { deriveHeadPeriods } from "../../../period";
 import type { ReportPeriod } from "../../../report-sections";
 import { DeckToolbarControls, HeadSlidesClient } from "../../../slides";
+import {
+  findReportPublication,
+  type ReportPublication,
+} from "../report-summary/report-publication";
+import { useReportDocumentTitle } from "../weekly/use-weekly-report-page-effects";
 import { WeeklyReportPage } from "../weekly/weekly-report-page/weekly-report-page";
 import {
   HEAD_DEPARTMENT_LABEL,
   HeadContextControls,
   type HeadReportMode,
+  type HeadSlidesHeaderSummary,
   SlidesModeHeader,
 } from "./head-report-chrome";
 
@@ -71,6 +82,7 @@ function useHeadPeriodData(reportId: string, includeArchive: boolean) {
   return {
     periods,
     displayed: displayedQ.data,
+    history: historyQ.data,
     historyError: historyQ.isError,
     historyTruncated: historyQ.data?.truncated === true,
     isLoading: historyQ.isLoading || displayedQ.isLoading || activeQ.isLoading,
@@ -80,7 +92,8 @@ function useHeadPeriodData(reportId: string, includeArchive: boolean) {
 // `undefined` (not a null-rendering element) when there is no period, so the
 // action groups receive no child at all.
 function renderExportPdf(displayed: WeeklyReportGetResponse | undefined): React.ReactNode {
-  if (!displayed || displayed.status === "no-period") return undefined;
+  if (!displayed || displayed.status === "no-period" || displayed.periodStatus !== "published")
+    return undefined;
   return <ExportPdfButton reportId={displayed.reportId} periodStatus={displayed.periodStatus} />;
 }
 
@@ -95,6 +108,8 @@ interface HeadReportBodyProps extends HeadReportShellProps {
   readonly isLoading: boolean;
   readonly exportPdf: React.ReactNode;
   readonly contextControls: React.ReactNode;
+  readonly headerSummary: HeadSlidesHeaderSummary | undefined;
+  readonly publication: ReportPublication | undefined;
 }
 
 function HeadReportBody(props: HeadReportBodyProps) {
@@ -111,6 +126,7 @@ function HeadReportBody(props: HeadReportBodyProps) {
             headerContextLabel={HEAD_DEPARTMENT_LABEL}
             exportPdf={props.exportPdf}
             isLoading={props.isLoading}
+            summary={props.headerSummary}
           />
           <ReportToolbar
             contextControls={props.contextControls}
@@ -137,6 +153,7 @@ function HeadReportBody(props: HeadReportBodyProps) {
             documentActionsLeading={props.exportPdf}
             contextControls={props.contextControls}
             headerContextLabel={HEAD_DEPARTMENT_LABEL}
+            publication={props.publication}
             loadingAudience="head"
           />
         </div>
@@ -145,16 +162,49 @@ function HeadReportBody(props: HeadReportBodyProps) {
   );
 }
 
+function lifecycleLabelFor(
+  report: { readonly archived: boolean; readonly periodStatus: string },
+  t: AppTranslator<"headReports">,
+): string {
+  if (report.archived) return t("shell.lifecycleArchived");
+  if (report.periodStatus === "published") return t("shell.lifecyclePublished");
+  return t("shell.lifecycleLive");
+}
+
 export function HeadReportShell({ reportId, mode, authorId }: HeadReportShellProps): JSX.Element {
   // Scope + archive filter in the URL so refresh/shared links restore them.
   const urlState = useReportShellUrlState({ stripParams: HEAD_STRIP_PARAMS });
   const deckRef = useRef<HTMLDivElement>(null);
   const fullscreenToggleRef = useRef<HTMLButtonElement>(null);
   const fullscreen = useFullscreen(deckRef, fullscreenToggleRef, mode === "slides");
-  const { periods, displayed, historyError, historyTruncated, isLoading } = useHeadPeriodData(
-    reportId,
-    urlState.includeArchive,
-  );
+  const { periods, displayed, history, historyError, historyTruncated, isLoading } =
+    useHeadPeriodData(reportId, urlState.includeArchive);
+  const locale = useAppLocale();
+  const tHead = useTranslations("headReports");
+  const activeDisplayed = displayed?.status === "active" ? displayed : undefined;
+  const publication = findReportPublication(history, activeDisplayed?.reportId);
+  const headerSummary = useMemo<HeadSlidesHeaderSummary | undefined>(() => {
+    if (!activeDisplayed) return undefined;
+    const weekLabel =
+      locale === "ru"
+        ? formatWeekLabel(activeDisplayed.periodStart, locale)
+        : (activeDisplayed.weekLabel ?? formatWeekLabel(activeDisplayed.periodStart, locale));
+    const dateRange = formatPeriodRangeWithYear(
+      activeDisplayed.periodStart,
+      activeDisplayed.periodEnd,
+      locale,
+    );
+    return {
+      periodLabel: joinPeriodLabel(weekLabel, dateRange, locale),
+      lifecycleLabel: lifecycleLabelFor(activeDisplayed, tHead),
+      submitted:
+        typeof activeDisplayed.submissionCount === "number" ? activeDisplayed.submissionCount : 0,
+      total: typeof activeDisplayed.totalLeads === "number" ? activeDisplayed.totalLeads : 0,
+    };
+  }, [activeDisplayed, locale, tHead]);
+  // Slides mode shares the document header, including the browser tab title;
+  // document mode sets the same title inside WeeklyReportPage.
+  useReportDocumentTitle(mode === "slides" ? activeDisplayed : undefined);
 
   const exportPdf = renderExportPdf(displayed);
   const contextControls = (
@@ -194,6 +244,8 @@ export function HeadReportShell({ reportId, mode, authorId }: HeadReportShellPro
       isLoading={isLoading}
       exportPdf={exportPdf}
       contextControls={contextControls}
+      headerSummary={headerSummary}
+      publication={publication}
     />
   );
 }

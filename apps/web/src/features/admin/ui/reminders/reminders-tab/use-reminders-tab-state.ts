@@ -1,10 +1,11 @@
 "use client";
-import type { Dispatch, SetStateAction } from "react";
-import { useMemo, useState } from "react";
+import type { Dispatch, RefObject, SetStateAction } from "react";
+import { useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import type { AppLocale } from "../../../../../i18n/config";
 import { type AppTranslator, useAppLocale, useTranslations } from "../../../../../i18n/provider";
+import { useUrlFilters } from "../../../../../shared/lib/navigation/use-url-filters";
 import { toReminderPolicyInput } from "../../../model/admin-types/admin";
 import type { AdminReminderPolicyView } from "../../../model/admin-types/admin-types";
 import {
@@ -114,8 +115,11 @@ function useReminderEditor(policies: readonly AdminReminderPolicyView[], default
 function useRemindersListState(policies: readonly AdminReminderPolicyView[]) {
   const t = useTranslations("adminOps");
   const locale = useAppLocale();
-  const [search, setSearch] = useState("");
+  const url = useUrlFilters([{ name: "search", param: "remindersSearch", fallback: "" }]);
+  const search = url.values.search;
+  const setSearch = (next: string): void => url.setFilter("search", next);
   const [pendingDelete, setPendingDelete] = useState<AdminReminderPolicyView | null>(null);
+  const deleteTriggerRef = useRef<HTMLElement | null>(null);
   // Ids of reminders whose own save/remove is in flight — so each mutation
   // disables only that row's controls, not the whole list. A set, not a
   // single id: overlapping row toggles must not free a row that is still
@@ -135,7 +139,12 @@ function useRemindersListState(policies: readonly AdminReminderPolicyView[]) {
     search,
     setSearch,
     pendingDelete,
-    setPendingDelete,
+    deleteTriggerRef,
+    openDelete: (policy: AdminReminderPolicyView, trigger?: HTMLButtonElement) => {
+      deleteTriggerRef.current = trigger ?? null;
+      setPendingDelete(policy);
+    },
+    closeDelete: () => setPendingDelete(null),
     busyIds,
     setBusyIds,
     now,
@@ -151,9 +160,11 @@ interface RemindersTabState {
   readonly handleToggleActive: (policy: AdminReminderPolicyView) => void;
   readonly handleConfirmRemove: () => void;
   readonly search: string;
-  readonly setSearch: Dispatch<SetStateAction<string>>;
+  readonly setSearch: (next: string) => void;
   readonly pendingDelete: AdminReminderPolicyView | null;
-  readonly setPendingDelete: Dispatch<SetStateAction<AdminReminderPolicyView | null>>;
+  readonly deleteTriggerRef: RefObject<HTMLElement | null>;
+  readonly openDelete: (policy: AdminReminderPolicyView, trigger?: HTMLButtonElement) => void;
+  readonly closeDelete: () => void;
   readonly busyIds: ReadonlySet<string>;
   readonly setBusyIds: Dispatch<SetStateAction<ReadonlySet<string>>>;
   readonly now: Date;
@@ -221,7 +232,7 @@ export function useRemindersTabState(
       if (!target) return;
       listState.setBusyIds((previous) => new Set(previous).add(target.id));
       removeMut.mutate({ id: target.id });
-      listState.setPendingDelete(null);
+      listState.closeDelete();
     },
   };
 }

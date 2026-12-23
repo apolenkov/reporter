@@ -61,8 +61,10 @@ function ExpandingSections({
       id={panelId}
       role="region"
       aria-labelledby={toggleId}
-      className="grid transition-[grid-template-rows] duration-300 motion-reduce:transition-none"
-      style={{ gridTemplateRows: expanded ? "1fr" : "0fr" }}
+      data-print-expand="true"
+      className={`grid transition-[grid-template-rows] duration-300 motion-reduce:transition-none ${
+        expanded ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
+      }`}
     >
       <div
         className="min-h-0 overflow-hidden"
@@ -116,16 +118,19 @@ export function ProductAccordion({
       ref={rootRef}
       id={rootId}
       data-feedback-anchor={rootId}
+      data-print-empty={hasContent ? undefined : "true"}
       {...surfaceProps(hasContent, isHighlightActive)}
     >
-      <AccordionHeader
-        report={report}
-        hasContent={hasContent}
-        expanded={expanded}
-        onToggle={() => setExpanded(!expanded)}
-        toggleId={toggleId}
-        panelId={panelId}
-      />
+      <h3 className="m-0 text-base font-normal">
+        <AccordionHeader
+          report={report}
+          hasContent={hasContent}
+          expanded={expanded}
+          onToggle={() => setExpanded(!expanded)}
+          toggleId={toggleId}
+          panelId={panelId}
+        />
+      </h3>
 
       {hasContent ? (
         <ExpandingSections

@@ -1,13 +1,12 @@
 "use client";
 
 import { SAFE_TEXT_MAX_LENGTH, safeText } from "@weeklyreport/shared";
+import { Button } from "@weeklyreport/ui/components/ui/button";
+import { Input } from "@weeklyreport/ui/components/ui/forms/controls";
 import { type JSX, type SubmitEvent, useContext, useEffect, useId, useRef, useState } from "react";
 
 import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
 import { OverviewRecordContext } from "../overview-record-context/overview-record-context";
-
-const FOCUS_RING =
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]";
 
 function ReasonActions({
   busy,
@@ -20,21 +19,12 @@ function ReasonActions({
   const tc = useTranslations("common");
   return (
     <>
-      <button
-        type="submit"
-        disabled={busy}
-        className={`min-h-[var(--touch-target-min)] rounded-[var(--radius-sm)] px-2 text-sm font-semibold text-[var(--color-primary)] hover:bg-[var(--color-surface-hover)] disabled:opacity-50 ${FOCUS_RING}`}
-      >
+      <Button type="submit" variant="ghost" size="touch" busy={busy}>
         {busy ? t("sh.sv2") : tc("actions.save")}
-      </button>
-      <button
-        type="button"
-        disabled={busy}
-        onClick={onCancel}
-        className={`min-h-[var(--touch-target-min)] rounded-[var(--radius-sm)] px-2 text-sm text-[var(--color-muted-foreground)] hover:bg-[var(--color-surface-hover)] disabled:opacity-50 ${FOCUS_RING}`}
-      >
+      </Button>
+      <Button type="button" variant="ghost" size="touch" disabled={busy} onClick={onCancel}>
         {tc("actions.cancel")}
-      </button>
+      </Button>
     </>
   );
 }
@@ -120,7 +110,7 @@ export function ReasonRow({
       data-testid="overview-status-reason"
     >
       <div className="flex min-w-0 flex-wrap items-center gap-1">
-        <input
+        <Input
           ref={input}
           id={`${errorId}-field`}
           type="text"
@@ -137,7 +127,7 @@ export function ReasonRow({
             setReason(event.target.value);
             setInvalid(null);
           }}
-          className={`min-h-[var(--touch-target-min)] min-w-0 basis-full rounded-[var(--radius-sm)] border border-[var(--color-border-strong)] bg-[var(--color-card)] px-2 text-sm ${FOCUS_RING}`}
+          className="basis-full"
         />
         <ReasonActions busy={busy} onCancel={() => onCancel(reason)} />
       </div>

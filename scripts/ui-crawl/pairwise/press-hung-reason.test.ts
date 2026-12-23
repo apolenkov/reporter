@@ -12,7 +12,7 @@ const target = {
   url: "http://127.0.0.1:50123/fixture",
   shotBase: "fixture",
 };
-const control = { name: "Inspect health", tag: "button" } as ProbedControl;
+const control = { name: "shared alpha: inspect status", tag: "button" } as ProbedControl;
 
 // a cause whose first line is empty must not erase the press-hung diagnostic.
 describe("press hung reason", () => {
@@ -23,7 +23,7 @@ describe("press hung reason", () => {
     const ctx = testContext();
     const step = hung(ctx, target, control, cause);
     expect(step.reason).toBe(expected);
-    expect(ctx.findings.at(-1)?.detail).toBe(`Inspect health: ${expected}`);
+    expect(ctx.findings.at(-1)?.detail).toBe(`shared alpha: inspect status: ${expected}`);
   });
 
   it("keeps the first line of a normal multi-line cause", () => {

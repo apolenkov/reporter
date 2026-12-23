@@ -1,3 +1,4 @@
+export { ADMIN_RECORD_CHANGED_MESSAGE, nextUpdatedAt } from "./admin/admin-record-changed.js";
 export type {
   ReminderAudience,
   ReminderPolicy,
@@ -28,6 +29,7 @@ export { omitUndefinedProperties } from "./object/omit-undefined-properties.js";
 export type { Plain } from "./object/plain.js";
 export * from "./organization/default-reporting-group.js";
 export {
+  formatOrganizationDate,
   formatOrganizationMoment,
   fromOrganizationWallClock,
   organizationZoneLabel,
@@ -36,6 +38,7 @@ export {
 export * from "./period/reopen-window.js";
 export * from "./period/week-streak.js";
 export * from "./schemas/admin/action-log.schema.js";
+export type { AdminUserInput } from "./schemas/admin/admin-user.schema.js";
 export { adminUserInputSchema, adminUserSchema } from "./schemas/admin/admin-user.schema.js";
 export {
   type ReminderDispatchResult,
@@ -87,6 +90,7 @@ export type {
   AdminCreatePeriodManualInput,
   AdminCreatePeriodManualResult,
   AdminProject,
+  AdminProjectSaveInput,
   AdminReminderExecution,
   AdminReminderRule,
   AdminReportPeriod,
@@ -144,6 +148,7 @@ export type {
   RecordCommentView,
   ReminderQueuePayload,
   ReportingGroup,
+  ReportingGroupSaveInput,
   ReportPeriod,
   ReportSectionReadModel,
   ReportSectionStatus,
@@ -172,6 +177,7 @@ export {
   activityLiveResponseSchema,
   adminCreatePeriodManualResultSchema,
   adminCreatePeriodManualSchema,
+  adminProjectSaveInputSchema,
   adminProjectSchema,
   adminReminderExecutionSchema,
   adminReminderRuleSchema,
@@ -237,6 +243,7 @@ export {
   reminderEscalationPayloadSchema,
   reminderQueuePayloadSchema,
   reportDate,
+  reportingGroupSaveInputSchema,
   reportingGroupSchema,
   reportSectionReadModelSchema,
   resolvePlanInputSchema,
@@ -288,4 +295,5 @@ export * from "./status/product-status.js";
 export * from "./status/traffic-light-aggregation.js";
 export { sanitizeClientLogUrl } from "./telemetry/sanitize-client-log-url.js";
 export { createSentryPrivacyOptions } from "./telemetry/sentry-policy.js";
+export * from "./theme.js";
 export * from "./time.js";

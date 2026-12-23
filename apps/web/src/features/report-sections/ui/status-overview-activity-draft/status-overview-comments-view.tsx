@@ -1,5 +1,7 @@
 "use client";
 
+import { Button } from "@weeklyreport/ui/components/ui/button";
+import { Textarea } from "@weeklyreport/ui/components/ui/forms/controls";
 import type { JSX } from "react";
 
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
@@ -47,13 +49,9 @@ export function StatusOverviewCommentsView({
         <span className="text-xs font-bold uppercase tracking-[0.09em] text-[var(--color-muted-foreground)]">
           {t("cm.t")}
         </span>
-        <button
-          type="button"
-          onClick={onClose}
-          className="min-h-11 px-2 text-compact text-[var(--color-foreground)]"
-        >
+        <Button type="button" variant="ghost" size="sm" onClick={onClose}>
           {t("cm.c")}
-        </button>
+        </Button>
       </div>
       {notice === "unavailable" ? (
         <p role="status" className="text-compact">
@@ -84,14 +82,14 @@ function Messages({ comments }: { readonly comments: CommentsViewProps["comments
           className="min-w-0 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface-muted)] px-2.5 py-1.5"
         >
           <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs">
-            <span className="min-w-0 font-semibold [overflow-wrap:anywhere]">
+            <span className="min-w-0 font-semibold [overflow-wrap:anywhere] hyphens-auto">
               {comment.reviewerName ?? t("cm.ua")}
             </span>
             <time dateTime={comment.createdAt.toISOString()}>
               {formatter.dateTime(comment.createdAt, { dateStyle: "medium", timeStyle: "short" })}
             </time>
           </div>
-          <p className="mt-0.5 whitespace-pre-wrap text-sm [overflow-wrap:anywhere]">
+          <p className="mt-0.5 whitespace-pre-wrap text-sm [overflow-wrap:anywhere] hyphens-auto">
             {comment.text}
           </p>
         </li>
@@ -108,9 +106,9 @@ function StaleNotice({ onRefresh }: { readonly onRefresh?: () => void }) {
         {t("cm.s")}
       </p>
       {onRefresh && (
-        <button type="button" className={LINK_BUTTON_CLASS} onClick={onRefresh}>
+        <Button variant="bare" type="button" className={LINK_BUTTON_CLASS} onClick={onRefresh}>
           {t("cm.r")}
-        </button>
+        </Button>
       )}
     </>
   );
@@ -145,9 +143,8 @@ function ReplyComposer({
       <label className="text-compact font-semibold" htmlFor={`${id}-reply`}>
         {t("cm.rt", { itemLabel })}
       </label>
-      <textarea
+      <Textarea
         id={`${id}-reply`}
-        className="min-h-11 w-full rounded border border-[var(--color-border)] bg-[var(--color-background)] p-2 text-sm"
         onKeyDown={(event) => {
           if (event.ctrlKey && event.key === "Enter" && !event.nativeEvent.isComposing) {
             event.preventDefault();
@@ -161,27 +158,35 @@ function ReplyComposer({
       {composer.state === "uncertain" && <p role="alert">{t("cm.su")}</p>}
       {composer.state === "refresh-failed" && <p role="alert">{t("cm.rf")}</p>}
       {"onRefresh" in composer && (
-        <button type="button" className={LINK_BUTTON_CLASS} onClick={composer.onRefresh}>
+        <Button
+          variant="bare"
+          type="button"
+          className={LINK_BUTTON_CLASS}
+          onClick={composer.onRefresh}
+        >
           {t("cm.r")}
-        </button>
+        </Button>
       )}
       {composer.state === "uncertain" && composer.onResend && (
-        <button
+        <Button
+          variant="bare"
           type="button"
           disabled={!composer.value.trim()}
           className={LINK_BUTTON_CLASS}
           onClick={composer.onResend}
         >
           {t("cm.sa")}
-        </button>
+        </Button>
       )}
-      <button
+      <Button
         type="submit"
-        disabled={!canSend(composer)}
-        className="min-h-11 min-w-11 self-start rounded bg-[var(--color-foreground)] px-4 text-sm text-[var(--color-background)] disabled:opacity-50"
+        size="touch"
+        className="self-start"
+        disabled={!canSend(composer) && composer.state !== "pending"}
+        busy={composer.state === "pending"}
       >
         {composer.state === "pending" ? t("cm.sn") : t("cm.sd")}
-      </button>
+      </Button>
     </form>
   );
 }

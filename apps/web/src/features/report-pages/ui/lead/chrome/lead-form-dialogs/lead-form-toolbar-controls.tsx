@@ -14,11 +14,7 @@ import { ReportToolbar } from "../../../../../../shared/ui/report-shell/report-b
 import { PeriodNavigator } from "../../../../../period";
 import type { LeadFormLoadedViewModel } from "../../../../../report-sections";
 import type { RecordVisibility } from "../../../../../report-sections/client";
-import {
-  type SlideDensity,
-  SlideDensityControl,
-  SlideFullscreenButton,
-} from "../../../../../slides";
+import type { SlideDensity } from "../../../../../slides";
 import { LeadReportAssistant } from "../../../lead-report-assistant";
 import {
   LEAD_TOOLBAR_CONTROLS_SLOT_CLASS,
@@ -27,8 +23,8 @@ import {
   LEAD_TOOLBAR_ROW_CLASS,
 } from "../lead-form-toolbar-layout/lead-form-toolbar-layout";
 import { LeadReportViewModeToggle } from "../lead-form-toolbar-layout/lead-report-view-mode-toggle";
+import { ToolbarTrailingSlot } from "../lead-report-header/lead-toolbar-trailing-slot";
 import { RecordVisibilityToggle } from "../visibility/record-visibility-toggle";
-import { CollapseIcon } from "./lead-form-icons";
 
 type SlidesFullscreen = FullscreenHandle;
 type LeadSubmittedAt = ComponentProps<typeof PeriodNavigator>["leadSubmittedAt"];
@@ -96,6 +92,7 @@ export function LeadFormToolbarControls({
         <ToolbarClusterRow>
           <div className={LEAD_TOOLBAR_PERIOD_SLOT_CLASS}>
             <ToolbarPeriodCluster
+              explainLatest
               viewModel={viewModel}
               leadSubmittedAt={leadSubmittedAt}
               showArchivePeriods={showArchivePeriods}
@@ -161,18 +158,9 @@ export function LeadOverviewToolbarControls({
               fallbackPeriodLabel={fallbackPeriodLabel}
             />
           </div>
-          {completion}
-          <details className="relative">
-            <summary className="flex min-h-11 cursor-pointer items-center rounded-md border border-border px-3 text-sm font-semibold focus-visible:ring-2">
-              {t("toolbar.viewOptions")}
-            </summary>
-            <div className="absolute right-0 z-10 grid w-max max-w-[80vw] gap-2 rounded-md border bg-card p-3 shadow-lg">
-              {canShowLeadReportAssistant(user?.role) && <LeadReportAssistant />}
-              <RecordVisibilityToggle
-                value={toolbarVisibility}
-                onChange={onVisibilityChange}
-                desktopLabels
-              />
+          <div className={`${LEAD_TOOLBAR_CONTROLS_SLOT_CLASS} justify-end`}>
+            {completion}
+            <div className="hidden lg:block" data-testid="overview-view-mode-desktop">
               <LeadReportViewModeToggle
                 mode="report"
                 reportHref={overviewHref}
@@ -180,7 +168,28 @@ export function LeadOverviewToolbarControls({
                 desktopLabels
               />
             </div>
-          </details>
+            <details className="relative">
+              <summary className="inline-flex min-h-[var(--toolbar-control-h)] cursor-pointer items-center rounded-[var(--radius-pill)] border border-[var(--color-border)] bg-[var(--color-surface-empty)] px-3 text-compact font-semibold text-[var(--color-foreground)] transition-colors hover:bg-[var(--color-surface-hover)] max-md:min-h-[var(--touch-target-min)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]">
+                {t("toolbar.viewOptions")}
+              </summary>
+              <div className="absolute right-0 z-10 grid w-max max-w-[80vw] gap-2 rounded-md border bg-card p-3 shadow-lg">
+                {canShowLeadReportAssistant(user?.role) && <LeadReportAssistant />}
+                <RecordVisibilityToggle
+                  value={toolbarVisibility}
+                  onChange={onVisibilityChange}
+                  desktopLabels
+                />
+                <div className="lg:hidden" data-testid="overview-view-mode-mobile">
+                  <LeadReportViewModeToggle
+                    mode="report"
+                    reportHref={overviewHref}
+                    slidesHref={`${overviewHref}?mode=slides`}
+                    desktopLabels
+                  />
+                </div>
+              </div>
+            </details>
+          </div>
         </ToolbarClusterRow>
       }
     />
@@ -208,6 +217,12 @@ export function ToolbarPeriodCluster({
   onShowArchivePeriodsChange,
   fallbackPeriodLabel,
 }: ToolbarPeriodClusterProps): JSX.Element {
+  const archiveControl = viewModel.hasArchivedPeriods ? (
+    <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap">
+      <Separator orientation="vertical" className="h-5 bg-[var(--color-border)]" />
+      <ArchiveToggle checked={showArchivePeriods} onChange={onShowArchivePeriodsChange} />
+    </span>
+  ) : undefined;
   return (
     <div data-testid="toolbar-period-cluster" className={LEAD_TOOLBAR_PERIOD_CLUSTER_CLASS}>
       <div className="min-w-0 flex-1 md:flex-none">
@@ -217,14 +232,9 @@ export function ToolbarPeriodCluster({
           showLeadSubmissionMarkers
           leadSubmittedAt={leadSubmittedAt}
           fallbackLabel={fallbackPeriodLabel}
+          trailingControls={archiveControl}
         />
       </div>
-      {viewModel.hasArchivedPeriods && (
-        <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap">
-          <Separator orientation="vertical" className="h-5 bg-[var(--color-border)]" />
-          <ArchiveToggle checked={showArchivePeriods} onChange={onShowArchivePeriodsChange} />
-        </span>
-      )}
     </div>
   );
 }
@@ -265,56 +275,5 @@ function ToolbarViewCluster({
         desktopLabels={desktopLabels}
       />
     </>
-  );
-}
-
-interface ToolbarTrailingSlotProps {
-  readonly isSlidesMode: boolean;
-  readonly density: SlideDensity;
-  readonly onDensityChange: (density: SlideDensity) => void;
-  readonly slidesFullscreen: SlidesFullscreen;
-  readonly fullscreenToggleRef: RefObject<HTMLButtonElement | null>;
-  readonly groupExpanded: boolean;
-  readonly setGroupExpanded: (update: (prev: boolean) => boolean) => void;
-}
-
-// The trailing cluster keeps density beside fullscreen in slides mode. In edit
-// mode it holds collapse/expand-all: the slot stays reserved so adding or
-// removing records in-session never shifts the row.
-function ToolbarTrailingSlot({
-  isSlidesMode,
-  density,
-  onDensityChange,
-  slidesFullscreen,
-  fullscreenToggleRef,
-  groupExpanded,
-  setGroupExpanded,
-}: ToolbarTrailingSlotProps) {
-  const t = useTranslations("leadHeader");
-  if (isSlidesMode) {
-    return (
-      <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-        <SlideDensityControl value={density} onChange={onDensityChange} />
-        <SlideFullscreenButton
-          isFullscreen={slidesFullscreen.isFullscreen}
-          onToggle={slidesFullscreen.toggle}
-          buttonRef={fullscreenToggleRef}
-        />
-      </div>
-    );
-  }
-
-  const collapseAllLabel = groupExpanded ? t("toolbar.collapseAll") : t("toolbar.expandAll");
-
-  return (
-    <button
-      type="button"
-      className="btn-press inline-flex h-[var(--toolbar-control-h)] w-[var(--toolbar-control-h)] max-md:min-h-[var(--touch-target-min)] max-md:min-w-[var(--touch-target-min)] items-center justify-center rounded-[var(--radius-pill)] border border-[var(--color-border)] bg-transparent text-[var(--color-foreground)] transition-colors hover:border-[var(--color-brand-accent)] hover:text-[var(--color-brand-accent)]"
-      onClick={() => setGroupExpanded((prev) => !prev)}
-      aria-label={collapseAllLabel}
-      title={collapseAllLabel}
-    >
-      <CollapseIcon />
-    </button>
   );
 }

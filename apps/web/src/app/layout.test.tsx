@@ -3,7 +3,7 @@
 import type { OrganizationPublic } from "@weeklyreport/shared";
 import { Children, isValidElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // Mock server-side dependencies before importing the component.
 // getOrgPublic is a server-only helper; the `server-only` guard is already
@@ -13,6 +13,9 @@ vi.mock("../shared/server/organization/get-org-public", () => ({
 }));
 vi.mock("next-intl/server", () => ({
   getLocale: vi.fn(),
+}));
+vi.mock("next/headers", () => ({
+  cookies: vi.fn(),
 }));
 vi.mock("next/font/google", () => ({
   Onest: () => ({ variable: "font-onest" }),
@@ -31,11 +34,13 @@ vi.mock("../shared/lib/trpc/trpc-provider", () => ({
 // Next.js CSS import — vitest cannot process it, stub it out.
 vi.mock("../styles/app.css", () => ({}));
 
+import { cookies } from "next/headers";
 import { getLocale } from "next-intl/server";
 
 import { I18nProvider } from "../i18n/provider";
 import { SkipToContentLink } from "../i18n/skip-to-content-link";
 import { getOrgPublic } from "../shared/server/organization/get-org-public";
+import { THEME_COOKIE } from "../theme/config";
 import RootLayout, { generateMetadata } from "./layout";
 
 const STUB_ORG: OrganizationPublic = {
@@ -43,14 +48,25 @@ const STUB_ORG: OrganizationPublic = {
   fullName: "Test Organization",
 };
 
+beforeEach(() => {
+  vi.mocked(cookies).mockResolvedValue({
+    get: () => undefined,
+  } as unknown as Awaited<ReturnType<typeof cookies>>);
+});
+
 afterEach(() => {
   vi.unstubAllEnvs();
   vi.mocked(getLocale).mockReset();
   vi.mocked(getOrgPublic).mockReset();
+  vi.mocked(cookies).mockReset();
 });
 
-async function renderLayout(locale: "en" | "ru" = "en"): Promise<Document> {
+async function renderLayout(locale: "en" | "ru" = "en", themeCookie?: string): Promise<Document> {
   vi.mocked(getLocale).mockResolvedValue(locale);
+  vi.mocked(cookies).mockResolvedValue({
+    get: (name: string) =>
+      name === THEME_COOKIE && themeCookie !== undefined ? { name, value: themeCookie } : undefined,
+  } as unknown as Awaited<ReturnType<typeof cookies>>);
   const html = renderToStaticMarkup(await RootLayout({ children: null }));
   return new DOMParser().parseFromString(html, "text/html");
 }
@@ -82,7 +98,7 @@ describe("RootLayout metadata, fonts, and inline-script safety", () => {
         default: STUB_ORG.fullName,
         template: `%s · ${STUB_ORG.fullName}`,
       },
-      description: "Weekly status reporting for a software department.",
+      description: "Weekly summary reports for a software department.",
     });
   });
 
@@ -91,7 +107,7 @@ describe("RootLayout metadata, fonts, and inline-script safety", () => {
     vi.mocked(getLocale).mockResolvedValue("ru");
 
     const metadata = await generateMetadata();
-    expect(metadata.description).toBe("Еженедельные статус-отчёты программного отдела.");
+    expect(metadata.description).toBe("Еженедельные сводные отчёты программного отдела.");
     const doc = await renderLayout("ru");
     expect(doc.documentElement.getAttribute("lang")).toBe("ru");
     expect(doc.body.textContent).toContain("Перейти к содержимому");
@@ -116,6 +132,26 @@ describe("RootLayout metadata, fonts, and inline-script safety", () => {
   it("emits no inline __org_data script element", async () => {
     const doc = await renderLayout();
     expect(doc.getElementById("__org_data")).toBeNull();
+  });
+
+  it("sets data-theme on the server only for explicit light and dark cookies", async () => {
+    const dark = await renderLayout("en", "dark");
+    expect(dark.documentElement.dataset.theme).toBe("dark");
+    expect(dark.querySelectorAll("script")).toHaveLength(0);
+    const light = await renderLayout("en", "light");
+    expect(light.documentElement.dataset.theme).toBe("light");
+  });
+
+  it("opens light until a reader chooses another theme", async () => {
+    for (const value of [undefined, "blue"]) {
+      const doc = await renderLayout("en", value);
+      expect(doc.documentElement.dataset.theme).toBe("light");
+    }
+  });
+
+  it("omits data-theme only for the system choice", async () => {
+    const doc = await renderLayout("en", "system");
+    expect(doc.documentElement.dataset.theme).toBeUndefined();
   });
 
   it("renders no inline script from layout-owned markup", async () => {

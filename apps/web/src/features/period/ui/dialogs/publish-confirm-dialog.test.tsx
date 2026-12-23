@@ -55,7 +55,7 @@ describe("PublishConfirmDialog", () => {
     });
 
     expect(dialog).not.toHaveTextContent("will appear empty");
-    expect(screen.getByRole("button", { name: "Publish & lock" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Publish" })).toBeEnabled();
   });
 
   it("calls missing review data unavailable, never zero", () => {

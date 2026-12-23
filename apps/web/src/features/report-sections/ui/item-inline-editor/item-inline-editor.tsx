@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@weeklyreport/ui/components/ui/button";
 import { type JSX, type RefObject, useEffect, useLayoutEffect, useRef } from "react";
 
 import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
@@ -39,11 +40,11 @@ function ActiveWeekFieldset({
       <legend className="text-compact font-semibold text-[var(--color-muted-foreground)]">
         {t("ii.aw")}
       </legend>
-      <div role="radiogroup" aria-label={t("ii.aw")} className="mt-1 flex gap-2">
+      <div role="radiogroup" aria-label={t("ii.aw")} className="mt-1 flex flex-wrap gap-2">
         {(["current", "next"] as const).map((week) => (
           <label
             key={week}
-            className={`inline-flex min-h-[var(--touch-target-min)] flex-1 cursor-pointer items-center justify-center rounded-[var(--radius-sm)] border px-3 text-sm font-semibold focus-within:ring-2 focus-within:ring-[var(--color-ring)] has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50 ${activeWeek === week ? "border-[var(--color-toggle-active)] bg-[var(--color-toggle-active)] text-[var(--color-primary-foreground)]" : "border-[var(--color-border)] bg-[var(--color-card)] text-[var(--color-foreground)]"}`}
+            className={`inline-flex min-h-[var(--touch-target-min)] flex-1 cursor-pointer items-center justify-center rounded-[var(--radius-sm)] border px-3 text-sm font-semibold has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--color-ring)] has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-(--opacity-disabled) ${activeWeek === week ? "border-[var(--color-toggle-active)] bg-[var(--color-toggle-active)] text-[var(--color-primary-foreground)]" : "border-[var(--color-border)] bg-[var(--color-card)] text-[var(--color-foreground)]"}`}
           >
             <input
               type="radio"
@@ -75,32 +76,25 @@ function InlineEditActions({
   const tc = useTranslations("common");
   const cancelRef = useFocusCancelWhenLocked(saveBlocked);
   return (
-    <div className="flex flex-wrap gap-2">
-      <button
-        type="submit"
-        disabled={saveBlocked}
-        className="min-h-[var(--touch-target-min)] rounded-[var(--radius-sm)] bg-[var(--color-primary)] px-3 text-sm font-semibold text-[var(--color-primary-foreground)] hover:bg-[var(--color-brand-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] disabled:opacity-50"
-      >
+    // The bar reaches the edges of the padded sheet, so no field shows under or beside it.
+    <div className="sticky -bottom-4 z-10 -mx-4 -mb-4 flex flex-wrap gap-2 border-t bg-[var(--color-popover)] px-4 pb-4 pt-3">
+      <Button type="submit" size="touch" disabled={saveBlocked}>
         {tc("actions.save")}
-      </button>
+      </Button>
       {onSaveAndAddAnother ? (
-        <button
+        <Button
           type="button"
+          variant="outline"
+          size="touch"
           onClick={onSaveAndAddAnother}
           disabled={saveBlocked}
-          className="min-h-[var(--touch-target-min)] rounded-[var(--radius-sm)] border border-[var(--color-border-strong)] bg-transparent px-3 text-sm font-semibold text-[var(--color-foreground)] hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] disabled:opacity-50"
         >
           {t("sh.sa")}
-        </button>
+        </Button>
       ) : null}
-      <button
-        ref={cancelRef}
-        type="button"
-        onClick={onCancel}
-        className="min-h-[var(--touch-target-min)] rounded-[var(--radius-sm)] px-3 text-sm text-[var(--color-foreground)] hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
-      >
+      <Button ref={cancelRef} type="button" variant="ghost" size="touch" onClick={onCancel}>
         {tc("actions.cancel")}
-      </button>
+      </Button>
     </div>
   );
 }
@@ -229,14 +223,14 @@ function InlineFormView({
         showPriority={showPriority}
         disabled={confirmationOnly}
       />
+      <InlineEditHint
+        confirmationOnly={confirmationOnly}
+        hasAddAnother={form.handleSaveAndAddAnother !== undefined}
+      />
       <InlineEditActions
         saveBlocked={form.isDeadEnd || saveDisabled}
         onCancel={form.requestClose}
         onSaveAndAddAnother={form.handleSaveAndAddAnother}
-      />
-      <InlineEditHint
-        confirmationOnly={confirmationOnly}
-        hasAddAnother={form.handleSaveAndAddAnother !== undefined}
       />
     </form>
   );

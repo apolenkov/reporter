@@ -250,7 +250,7 @@ describe("LeadForm mutation wiring", () => {
     });
     act(() =>
       within(dialog)
-        .getByRole("button", { name: /^Submit(?:, mark these On Track)?$/ })
+        .getByRole("button", { name: /^Submit(?: and mark On Track)?$/ })
         .click(),
     );
 
@@ -277,7 +277,7 @@ describe("LeadForm mutation wiring", () => {
     });
     act(() =>
       within(dialog)
-        .getByRole("button", { name: /^Submit(?:, mark these On Track)?$/ })
+        .getByRole("button", { name: /^Submit(?: and mark On Track)?$/ })
         .click(),
     );
 
@@ -341,7 +341,7 @@ describe("LeadForm mutation wiring", () => {
     });
     act(() => {
       within(dialog)
-        .getByRole("button", { name: /^Submit(?:, mark these On Track)?$/ })
+        .getByRole("button", { name: /^Submit(?: and mark On Track)?$/ })
         .click();
     });
 
@@ -438,7 +438,7 @@ describe("LeadForm mutation wiring", () => {
 
     act(() => {
       within(dialog)
-        .getByRole("button", { name: /^Submit(?:, mark these On Track)?$/ })
+        .getByRole("button", { name: /^Submit(?: and mark On Track)?$/ })
         .click();
     });
     const submitEntry = expectDefined(captured["reports.submit"]);
@@ -449,8 +449,7 @@ describe("LeadForm mutation wiring", () => {
     expect(sent.stageStatuses?.map((stage) => stage.status)).toEqual(["red", "yellow"]);
   });
 
-  it("byPeriod load failure: toast shows prefix + requestId reference", async () => {
-    // data.requestId makes formatClientErrorMessage append "Reference: req-X.".
+  it("byPeriod load failure: the page offers a retry and logs the request, without a toast", async () => {
     const err = new TRPCClientError("INTERNAL_SERVER_ERROR");
     Object.defineProperty(err, "data", {
       value: {
@@ -470,9 +469,8 @@ describe("LeadForm mutation wiring", () => {
       </Wrapper>,
     );
 
-    await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith("Failed to load form. Reference: req-X."),
-    );
+    expect(await screen.findByRole("button", { name: "Retry" })).toBeVisible();
+    expect(toast.error).not.toHaveBeenCalled();
     expect(logClientError).toHaveBeenCalledWith(
       "leadForm.byPeriod.load_failed",
       err,
@@ -503,10 +501,10 @@ describe("LeadForm mutation wiring", () => {
 
       expect(
         await screen.findByRole("heading", {
-          name: /report form unavailable/i,
+          name: /report section unavailable/i,
         }),
       ).toBeInTheDocument();
-      expect(screen.getByRole("status")).toHaveTextContent(/does not have an editable section/i);
+      expect(screen.getByText(/You have no section this week/)).toBeInTheDocument();
       expect(toast.error).not.toHaveBeenCalled();
       expect(consoleError).not.toHaveBeenCalled();
     } finally {

@@ -13,6 +13,7 @@ function historyEntry(reportId: string, periodStart: string, archived = false): 
     reportId,
     periodStart: new Date(periodStart),
     periodEnd: new Date(periodStart),
+    deadline: null,
     reportStatus: "published",
     sectionStatus: "submitted",
     archived,

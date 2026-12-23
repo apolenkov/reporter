@@ -40,7 +40,12 @@ function shortDateLabel(date: Date, locale: AppLocale): string {
   return formatterFor(locale).dateTime(date, { month: "short", day: "numeric", timeZone: "UTC" });
 }
 
-export function formatDateTime(date: DateInput, locale: AppLocale = "en"): string {
+/** Date and time; on the reader's clock unless a time zone is given. */
+export function formatDateTime(
+  date: DateInput,
+  locale: AppLocale = "en",
+  timeZone?: string,
+): string {
   if (!date) return "\u2014";
   const d = date instanceof Date ? date : new Date(date);
   if (Number.isNaN(d.getTime())) {
@@ -49,7 +54,19 @@ export function formatDateTime(date: DateInput, locale: AppLocale = "en"): strin
       timeStyle: "short",
     });
   }
-  return formatterFor(locale).dateTime(d, { dateStyle: "medium", timeStyle: "short" });
+  return formatterFor(locale).dateTime(d, {
+    dateStyle: "medium",
+    timeStyle: "short",
+    ...(timeZone === undefined ? {} : { timeZone }),
+  });
+}
+
+/** Clock time for today ("14:05"), with the date for an earlier day; both in the reader's time zone. */
+export function formatRecentMoment(epochMs: number, locale: AppLocale, now = new Date()): string {
+  const moment = new Date(epochMs);
+  return moment.toDateString() === now.toDateString()
+    ? formatterFor(locale).dateTime(moment, { timeStyle: "short" })
+    : formatDateTime(moment, locale);
 }
 
 // `YYYY-MM-DD` prefix of an ISO-8601 timestamp.
@@ -142,6 +159,19 @@ export function isoWeekNumber(date: Date | string): number {
 
 export function formatWeekLabel(date: Date | string, locale: AppLocale = "en"): string {
   return createTranslatorFor(locale, "common")("weekLabel", { week: isoWeekNumber(date) });
+}
+
+// Stored labels keep a person's own name; an untouched English default such
+// as "Week 52" follows the active interface language. The default is spelled
+// out here: a Russian page has no English dictionary to read it from.
+export function formatStoredWeekLabel(
+  periodStart: Date | string,
+  storedLabel: string | null | undefined,
+  locale: AppLocale = "en",
+): string {
+  const localized = formatWeekLabel(periodStart, locale);
+  if (!storedLabel || storedLabel === `Week ${isoWeekNumber(periodStart)}`) return localized;
+  return storedLabel;
 }
 
 // UTC getUTC* accessors prevent off-by-one day shifts in UTC+N timezones.

@@ -1,3 +1,4 @@
+import { Button } from "@weeklyreport/ui/components/ui/button";
 import { DropdownMenuTrigger } from "@weeklyreport/ui/components/ui/dropdown-menu";
 import type { ReactNode } from "react";
 import type { JSX } from "react";
@@ -34,17 +35,19 @@ export function StatusTrigger({
 }): JSX.Element {
   return (
     <DropdownMenuTrigger asChild>
-      <button
+      <Button
         // The submit-readiness summary deep-links to this id and focus key.
+        variant="bare"
         id={id}
         type="button"
+        data-print-content="true"
         aria-label={label}
         title={label}
         data-overview-focus={focusKey}
         className={ICON_BUTTON_CLASS}
       >
         {children}
-      </button>
+      </Button>
     </DropdownMenuTrigger>
   );
 }

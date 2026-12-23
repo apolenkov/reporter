@@ -1,3 +1,5 @@
+import { ADMIN_RECORD_CHANGED_MESSAGE } from "@weeklyreport/shared";
+
 export {
   AdminGroupProductConflictError,
   AdminUserActivityAssignmentConflictError,
@@ -57,6 +59,16 @@ export class AdminUserConflictError extends Error {
   constructor(message: string) {
     super(message);
     this.name = "AdminUserConflictError";
+  }
+}
+
+// An admin edit, archive, or restore carried an expectedUpdatedAt that does
+// not match the stored row (another administrator saved first) → CONFLICT with
+// a stable message the web matches to offer loading fresh data.
+export class AdminRecordChangedError extends Error {
+  constructor() {
+    super(ADMIN_RECORD_CHANGED_MESSAGE);
+    this.name = "AdminRecordChangedError";
   }
 }
 

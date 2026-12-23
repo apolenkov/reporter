@@ -3,6 +3,7 @@
 import { toast } from "sonner";
 
 import { useTranslations } from "../../../../i18n/provider";
+import { mutationErrorMessage } from "../../../../shared/lib/errors/mutation-error-message";
 import type { LeadFormGeneration } from "../../../report-sections";
 import type { LeadFormWritePort } from "../../../report-sections/client";
 import { useGenerationState } from "../../../report-sections/client";
@@ -57,8 +58,7 @@ export function useLeadFormReopenRequest({
       dialog.close();
       toast.success(t("errors.reopenSent"));
     } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : t("errors.reopenFailed");
-      dialog.setError(message);
+      dialog.setError(mutationErrorMessage(error, t("errors.reopenFailed")));
     }
   };
 

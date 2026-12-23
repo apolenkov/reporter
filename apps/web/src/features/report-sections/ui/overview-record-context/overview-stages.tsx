@@ -1,36 +1,30 @@
+import { Button } from "@weeklyreport/ui/components/ui/button";
 import { IconToggle, ToggleGroup } from "@weeklyreport/ui/components/ui/sheet/toggle-group";
-import {
-  Calendar,
-  CodeXml,
-  FlaskConical,
-  Infinity as InfinityIcon,
-  Layers,
-  LifeBuoy,
-  PenTool,
-  Search,
-} from "lucide-react";
-import type { JSX } from "react";
+import { ChevronDown, Layers } from "lucide-react";
+import { type JSX, useId, useState } from "react";
 import { toast } from "sonner";
 
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { stageDisplayName } from "../../../../shared/lib/format/stage-label";
-const stages = {
-  Planning: Calendar,
-  Analysis: Search,
-  Design: PenTool,
-  Development: CodeXml,
-  Testing: FlaskConical,
-  DevOps: InfinityIcon,
-  Support: LifeBuoy,
-};
+import {
+  STAGE_ICONS,
+  STAGE_ORDER,
+  stageColorVar,
+} from "../../../../shared/lib/format/stage-presentation";
 
 export function StageIcon({ name }: { readonly name: string }): JSX.Element {
   const t = useTranslations("leadOverview");
   const locale = useAppLocale();
   const displayName = stageDisplayName(name, locale);
-  const Icon = Object.hasOwn(stages, name) ? stages[name as keyof typeof stages] : Layers;
+  const Icon = STAGE_ICONS[name] ?? Layers;
+  const color = Object.hasOwn(STAGE_ICONS, name) ? { color: stageColorVar(name) } : undefined;
   return (
-    <Icon role="img" aria-label={t("sh.sl", { name: displayName })} className="size-4">
+    <Icon
+      role="img"
+      aria-label={t("sh.sl", { name: displayName })}
+      style={color}
+      className="size-4"
+    >
       <title>{displayName}</title>
     </Icon>
   );
@@ -38,18 +32,36 @@ export function StageIcon({ name }: { readonly name: string }): JSX.Element {
 export function StageLegend(): JSX.Element {
   const t = useTranslations("leadOverview");
   const locale = useAppLocale();
+  const [open, setOpen] = useState(false);
+  const panelId = useId();
   return (
-    <div
-      role="group"
-      aria-label={t("rec.sl")}
-      className="flex flex-wrap gap-x-4 gap-y-1 py-2 text-compact text-muted-foreground"
-    >
-      {Object.keys(stages).map((name) => (
-        <span key={name} className="inline-flex items-center gap-1">
-          <StageIcon name={name} />
-          {stageDisplayName(name, locale)}
-        </span>
-      ))}
+    <div className="mb-1">
+      <Button
+        type="button"
+        variant="bare"
+        aria-expanded={open}
+        aria-controls={panelId}
+        onClick={() => setOpen((previous) => !previous)}
+        className="inline-flex min-h-[var(--touch-target-min)] items-center gap-1.5 rounded-[var(--radius-sm)] px-1.5 text-compact font-semibold text-[var(--color-primary)] hover:bg-[var(--color-surface-hover)]"
+      >
+        <ChevronDown aria-hidden="true" className={`size-4 ${open ? "" : "-rotate-90"}`} />
+        {t("rec.sl")}
+      </Button>
+      {open ? (
+        <div
+          id={panelId}
+          role="group"
+          aria-label={t("rec.sl")}
+          className="flex flex-wrap gap-x-4 gap-y-1 py-1 text-compact text-muted-foreground"
+        >
+          {STAGE_ORDER.map((name) => (
+            <span key={name} className="inline-flex items-center gap-1">
+              <StageIcon name={name} />
+              {stageDisplayName(name, locale)}
+            </span>
+          ))}
+        </div>
+      ) : null}
     </div>
   );
 }

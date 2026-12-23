@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@weeklyreport/ui/components/ui/button";
 import { type JSX, useId, useState } from "react";
 
 import { useTranslations } from "../../../i18n/provider";
@@ -84,9 +85,10 @@ function AccordionActionsToggle({
 }) {
   const t = useTranslations("leadRecords");
   return (
-    <button
+    <Button
+      variant="bare"
       type="button"
-      className="flex h-10 w-10 max-md:min-h-[var(--touch-target-min)] max-md:min-w-[var(--touch-target-min)] shrink-0 items-center justify-center rounded-[var(--radius-pill)] transition-colors hover:bg-[var(--color-card)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] focus-visible:ring-offset-1"
+      className="flex h-10 w-10 max-md:min-h-[var(--touch-target-min)] max-md:min-w-[var(--touch-target-min)] shrink-0 items-center justify-center rounded-[var(--radius-pill)] transition-colors hover:bg-[var(--color-card)]"
       onClick={onToggle}
       aria-label={
         expanded ? t("shared.feedback.collapse", { title }) : t("shared.feedback.expand", { title })
@@ -95,7 +97,7 @@ function AccordionActionsToggle({
       aria-controls={panelId}
     >
       <RotatingChevron expanded={expanded} />
-    </button>
+    </Button>
   );
 }
 
@@ -115,8 +117,10 @@ function AccordionPanel({
       id={panelId}
       role="region"
       aria-labelledby={headingId}
-      className="grid transition-[grid-template-rows] duration-300 motion-reduce:transition-none"
-      style={{ gridTemplateRows: expanded ? "1fr" : "0fr" }}
+      data-print-expand="true"
+      className={`grid transition-[grid-template-rows] duration-300 motion-reduce:transition-none ${
+        expanded ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
+      }`}
     >
       <div
         className="min-h-0 overflow-hidden"
@@ -152,9 +156,11 @@ function AccordionHeader({
     >
       <div className={`min-w-0 flex-1 ${hasActions ? "max-sm:basis-full" : ""}`}>
         <h2>
-          <button
+          <Button
+            variant="bare"
             type="button"
-            className="flex w-full min-w-0 items-center justify-between gap-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] focus-visible:ring-offset-1"
+            data-print-content="true"
+            className="flex w-full min-w-0 items-center justify-between gap-3 text-left"
             onClick={onToggle}
             aria-expanded={expanded}
             aria-controls={panelId}
@@ -162,7 +168,7 @@ function AccordionHeader({
           >
             <AccordionHeading {...heading} headingId={headingId} />
             {!actions && <RotatingChevron expanded={expanded} />}
-          </button>
+          </Button>
         </h2>
         {heading.subtitle && (
           <p id={subtitleId} className="mt-1 text-compact text-[var(--color-muted-foreground)]">

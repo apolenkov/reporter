@@ -119,6 +119,8 @@ export function PrintPortfolioTable({
   products,
   locale = "en",
 }: PrintPortfolioTableProps): JSX.Element {
+  // Print-only table: it keeps inline print geometry instead of the interactive
+  // scroll region that the shared Table adds on screen.
   return (
     <table
       style={{

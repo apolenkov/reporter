@@ -3,6 +3,7 @@ import type { LeadStatusOverviewOutput, ReportSectionReadModel } from "@weeklyre
 import { useRef } from "react";
 
 import { type AppTranslator, useAppLocale, useTranslations } from "../../../../../../i18n/provider";
+import { mutationErrorMessage } from "../../../../../../shared/lib/errors/mutation-error-message";
 import {
   buildConfirmAllCarriedPatch,
   type PlanVerdict,
@@ -21,10 +22,6 @@ import type { OverviewUndoWrite, UndoOffer } from "./use-overview-undo";
 
 type ReadyEditor = Extract<LeadFormEditorHandle, { status: "ready" }>;
 type SectionItem = ReportSectionReadModel["items"][number];
-
-function messageOf(error: unknown, t: AppTranslator<"leadErrors">): string {
-  return error instanceof Error ? error.message : t(VERDICT_NOT_SAVED);
-}
 
 // Every selected-week record for a stableId.
 function focusCurrent(stableId: string) {
@@ -205,7 +202,7 @@ export function useOverviewVerdictActions(
           return await resolveVerdict(ready, item.stableId, write, verdict);
       }
     } catch (error) {
-      return messageOf(error, t);
+      return mutationErrorMessage(error, t(VERDICT_NOT_SAVED));
     } finally {
       running.current = false;
     }

@@ -1,6 +1,7 @@
 "use client";
 
 import type { AiProviderControlRead } from "@weeklyreport/shared";
+import { Button } from "@weeklyreport/ui/components/ui/button";
 import { type JSX, useState } from "react";
 
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
@@ -53,24 +54,28 @@ function RetainedRevisionRow({
         )}
       </div>
       {revision.lifecycle === "superseded" && (
-        <button
+        <Button
           type="button"
-          className="btn-press min-h-[var(--touch-target-min)] shrink-0 rounded-[var(--radius-pill)] border border-[var(--color-border)] px-4 py-2 text-sm font-semibold text-[var(--color-foreground)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] hover:bg-[var(--color-surface-hover)] disabled:cursor-not-allowed disabled:opacity-50"
-          disabled={busy}
+          variant="outline"
+          className="shrink-0"
+          disabled={busy && !restorePending}
+          busy={restorePending}
           onClick={() => onRequest("restore")}
         >
           {restorePending ? t("diagnostics.restoring") : t("diagnostics.restore")}
-        </button>
+        </Button>
       )}
       {(revision.lifecycle === "draft" || revision.lifecycle === "failed") && (
-        <button
+        <Button
           type="button"
-          className="btn-press min-h-[var(--touch-target-min)] shrink-0 rounded-[var(--radius-pill)] border border-[var(--color-destructive)] px-4 py-2 text-sm font-semibold text-[var(--color-destructive)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-status-blocked-bg)] hover:bg-[var(--color-status-blocked-bg)] disabled:cursor-not-allowed disabled:opacity-50"
-          disabled={busy}
+          variant="destructive-outline"
+          className="shrink-0"
+          disabled={busy && !discardPending}
+          busy={discardPending}
           onClick={() => onRequest("discard")}
         >
           {discardPending ? t("diagnostics.discarding") : t("diagnostics.discard")}
-        </button>
+        </Button>
       )}
     </div>
   );

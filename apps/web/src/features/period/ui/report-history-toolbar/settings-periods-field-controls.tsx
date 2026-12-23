@@ -1,18 +1,16 @@
 "use client";
 
 import type { AppSettings } from "@weeklyreport/shared";
+import { Input } from "@weeklyreport/ui/components/ui/forms/controls";
+import { Field } from "@weeklyreport/ui/components/ui/forms/field";
 import type { ReactNode } from "react";
 import { type JSX, useState } from "react";
 
 import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
 import { type IntegerBounds, parseIntegerInBounds } from "./settings-periods-fields-base-helpers";
 
-const NUMBER_INPUT_CLASS =
-  "w-40 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-card)] px-3 py-2.5 text-sm text-[var(--color-foreground)] focus:border-[var(--color-brand-accent)] focus:outline-none focus:ring-2 focus:ring-[var(--color-ring)]";
-const NUMBER_INPUT_ERROR_CLASS = `${NUMBER_INPUT_CLASS} border-[var(--color-destructive)]`;
 const FIELD_LABEL_CLASS = "mb-1 block text-sm font-medium text-[var(--color-foreground)]";
 const FIELD_HINT_CLASS = "mt-1 text-compact text-[var(--color-muted-foreground)]";
-const FIELD_ERROR_CLASS = "mt-1 text-compact text-[var(--color-destructive)]";
 const TOGGLE_CARD_CLASS =
   "flex items-start gap-3 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-card)] p-3 text-sm text-[var(--color-foreground)]";
 
@@ -80,31 +78,19 @@ export function NumberField({
   });
 
   return (
-    <div>
-      <label htmlFor={id} className={FIELD_LABEL_CLASS}>
-        {label}
-      </label>
-      <input
+    <Field id={id} label={label} hint={hint} error={error}>
+      <Input
         id={id}
         name={id}
         type="text"
+        className="w-40"
         autoComplete="off"
         inputMode="numeric"
         aria-invalid={error !== null}
-        aria-describedby={error ? `${id}-hint ${id}-error` : `${id}-hint`}
         value={raw}
         onChange={(e) => handleChange(e.target.value)}
-        className={error === null ? NUMBER_INPUT_CLASS : NUMBER_INPUT_ERROR_CLASS}
       />
-      <p id={`${id}-hint`} className={FIELD_HINT_CLASS}>
-        {hint}
-      </p>
-      {error !== null && (
-        <p id={`${id}-error`} className={FIELD_ERROR_CLASS} role="alert">
-          {error}
-        </p>
-      )}
-    </div>
+    </Field>
   );
 }
 

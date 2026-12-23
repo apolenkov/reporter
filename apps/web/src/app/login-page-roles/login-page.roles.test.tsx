@@ -42,8 +42,8 @@ vi.mock("../../features/landing/ui/pulse-background", () => ({
 vi.mock("../../features/landing/ui/pulse-mark", () => ({
   PulseMark: () => null,
 }));
-vi.mock("../../features/landing/ui/tagline-cycler", () => ({
-  TaglineCycler: () => null,
+vi.mock("../../features/landing/ui/tagline", () => ({
+  Tagline: () => null,
 }));
 
 function makeMemoryStorage(): Storage {

@@ -7,9 +7,9 @@
     "dev": "tsx watch --env-file-if-exists=../../.env --clear-screen=false --exclude '../../node_modules/**' --exclude 'node_modules/**' --exclude '.logs/**' --exclude 'storage/**' --include '../../packages/report-persistence/src/**' --include '../../packages/shared/src/**' src/main.ts",
     "build": "rm -rf dist && tsc6 -p tsconfig.production.json && tsx scripts/fix-esm-extensions.ts && tsx ../../scripts/gates/production-dist.ts --api",
     "typecheck": "tsc6 --noEmit -p tsconfig.json",
-    "test": "vitest run",
-    "test:coverage": "NODE_OPTIONS=--throw-deprecation vitest run --config vitest.coverage.config.ts --coverage --fileParallelism=false",
-    "test:integration": "NODE_OPTIONS=--throw-deprecation vitest run --config vitest.integration.config.ts --fileParallelism=false",
+    "test": "TEST_MIN_EXECUTED=3000 vitest run",
+    "test:coverage": "TEST_MIN_EXECUTED=3600 NODE_OPTIONS=--throw-deprecation vitest run --config vitest.coverage.config.ts --coverage --fileParallelism=false",
+    "test:integration": "TEST_MIN_EXECUTED=600 NODE_OPTIONS=--throw-deprecation vitest run --config vitest.integration.config.ts --fileParallelism=false",
     "db:generate": "prisma generate --schema=../../prisma",
     "test:mutation": "stryker run"
   },

@@ -73,11 +73,13 @@ describe("buildQueuePayload", () => {
       cycleDate: "2026-04-07",
       headName: "Test Head",
       reportPeriod: "2026-04-07 → 2026-04-13",
+      dashboardUrl: "https://example.test/head/dashboard",
       lateLeads: [
         {
           leadName: "Test Lead",
           sectionTitle: "Test Group",
           deadlineIso: "2026-04-13T18:00:00.000Z",
+          sectionUrl: "https://example.test/head/report/r1?authorId=lead-1",
         },
       ],
       organization,
@@ -91,6 +93,7 @@ describe("buildQueuePayload", () => {
       headName: payload.headName,
       cycleDate: payload.cycleDate,
       reportPeriod: payload.reportPeriod,
+      dashboardUrl: payload.dashboardUrl,
       lateLeads: payload.lateLeads,
       organization,
     });
@@ -110,6 +113,26 @@ describe("toQueuePayload", () => {
     });
 
     expect(toQueuePayload(payload)).toEqual(payload);
+  });
+
+  it("accepts an escalation stored before its links were added", () => {
+    const stored = {
+      contractVersion: 1,
+      kind: "escalation",
+      cycleDate: "2026-04-07",
+      headName: "Test Head",
+      reportPeriod: "Week",
+      lateLeads: [
+        {
+          leadName: "Test Lead",
+          sectionTitle: "Test Group",
+          deadlineIso: "2026-04-13T18:00:00.000Z",
+        },
+      ],
+      organization,
+    };
+
+    expect(toQueuePayload(stored)).toEqual(stored);
   });
 
   it.each([
@@ -139,6 +162,20 @@ describe("toQueuePayload", () => {
       headName: "Test Head",
       reportPeriod: "Week",
       lateLeads: [],
+      organization,
+    },
+    {
+      kind: "escalation",
+      cycleDate: "2026-04-07",
+      headName: "Test Head",
+      reportPeriod: "Week",
+      lateLeads: [
+        {
+          leadName: "Test Lead",
+          sectionTitle: "Test Group",
+          deadlineIso: "2026-04-13T18:00:00.000Z",
+        },
+      ],
       organization,
     },
   ])("rejects malformed persisted payload %#", (payload) => {
@@ -185,11 +222,13 @@ describe("parseReminderQueueJobData", () => {
         cycleDate: "2026-04-07",
         headName: "Test Head",
         reportPeriod: "2026-04-07 → 2026-04-13",
+        dashboardUrl: "https://example.test/head/dashboard",
         lateLeads: [
           {
             leadName: "Test Lead",
             sectionTitle: "Test Group",
             deadlineIso: "2026-04-13T18:00:00.000Z",
+            sectionUrl: "https://example.test/head/report/r1?authorId=lead-1",
           },
         ],
         organization,

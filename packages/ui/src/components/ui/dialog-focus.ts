@@ -9,7 +9,6 @@ type DialogAutoFocusEvent = Parameters<NonNullable<DialogContentProps["onOpenAut
 interface DialogFocusOptions {
   readonly initialFocusRef?: React.RefObject<HTMLElement | null> | undefined;
   readonly restoreFocusRef?: React.RefObject<HTMLElement | null> | undefined;
-  readonly restoreFocusToPrevious: boolean;
   readonly restoreFocusFallbackRef?: React.RefObject<HTMLElement | null> | undefined;
   readonly onOpenAutoFocus?: ((event: DialogAutoFocusEvent) => void) | undefined;
   readonly onCloseAutoFocus?: ((event: DialogAutoFocusEvent) => void) | undefined;
@@ -18,21 +17,10 @@ interface DialogFocusOptions {
 const focusedElement = (): HTMLElement | null =>
   document.activeElement instanceof HTMLElement ? document.activeElement : null;
 
-function resolveOpener(
-  explicit: HTMLElement | null | undefined,
-  restoreFocusToPrevious: boolean,
-  previousFocusRef: React.RefObject<HTMLElement | null>,
-): HTMLElement | null {
-  if (explicit?.isConnected) return explicit;
-  if (restoreFocusToPrevious) return previousFocusRef.current;
-  return null;
-}
-
 /** Composes caller focus handlers with dialog initial and restore targets. */
 export function useDialogFocus({
   initialFocusRef,
   restoreFocusRef,
-  restoreFocusToPrevious,
   restoreFocusFallbackRef,
   onOpenAutoFocus,
   onCloseAutoFocus,
@@ -43,7 +31,7 @@ export function useDialogFocus({
   const previousFocusRef = React.useRef<HTMLElement | null>(null);
 
   function handleOpenAutoFocus(event: DialogAutoFocusEvent) {
-    previousFocusRef.current = restoreFocusToPrevious ? focusedElement() : null;
+    previousFocusRef.current = focusedElement();
     onOpenAutoFocus?.(event);
     if (event.defaultPrevented || !initialFocusRef?.current) return;
     event.preventDefault();
@@ -57,7 +45,7 @@ export function useDialogFocus({
     // removed): fall back to the opener, then to the caller's container. With
     // no container left, focus stays where it is instead of inventing a target.
     const explicit = restoreFocusRef?.current;
-    const opener = resolveOpener(explicit, restoreFocusToPrevious, previousFocusRef);
+    const opener = explicit?.isConnected ? explicit : previousFocusRef.current;
     const target = opener?.isConnected ? opener : restoreFocusFallbackRef?.current;
     if (!target?.isConnected) return;
     event.preventDefault();

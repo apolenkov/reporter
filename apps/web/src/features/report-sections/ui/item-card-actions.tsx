@@ -1,11 +1,14 @@
 "use client";
 
+import { Badge } from "@weeklyreport/ui/components/ui/badge";
+import { Button } from "@weeklyreport/ui/components/ui/button";
 import type { ComponentType, ReactNode } from "react";
 import type { JSX } from "react";
 
 import { type AppTranslator, useTranslations } from "../../../i18n/provider";
 import { CheckIcon, DeleteIcon, EditIcon } from "../../../shared/ui/icons/action-icons";
 import { LockBadge } from "../../../shared/ui/report-shell/lock-badge";
+import { HintTooltip } from "../../../shared/ui/report-shell/reason-tooltip";
 import type { KanbanItem } from "../model/status-overview-next-step/types";
 import {
   ArrowLeftIcon,
@@ -13,29 +16,32 @@ import {
   PauseIcon,
 } from "./item-card-status-icons/item-card-status-icons";
 
-// Shared square icon-button shell; the two variants differ only in hover state.
-const ACTION_BUTTON_BASE =
-  "flex h-[var(--toolbar-control-h)] w-[var(--toolbar-control-h)] shrink-0 items-center justify-center rounded border border-[var(--color-muted)] bg-[var(--color-card)] text-[var(--color-muted-foreground)] transition-colors";
-const NEUTRAL_ACTION_CLASS = `${ACTION_BUTTON_BASE} hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-foreground)]`;
-const DESTRUCTIVE_ACTION_CLASS = `${ACTION_BUTTON_BASE} hover:border-[color-mix(in_srgb,var(--color-destructive)_20%,transparent)] hover:bg-[var(--color-status-blocked-bg)] hover:text-[var(--color-destructive)]`;
+type ActionVariant = "outline" | "destructive-outline";
 
 function ActionButton({
-  className,
+  variant,
   onClick,
   label,
   title,
   children,
 }: {
-  readonly className: string;
+  readonly variant: ActionVariant;
   readonly onClick: () => void;
   readonly label: string;
   readonly title?: string;
   readonly children: ReactNode;
 }) {
   return (
-    <button type="button" className={className} onClick={onClick} aria-label={label} title={title}>
+    <Button
+      type="button"
+      variant={variant}
+      size="icon-sm"
+      onClick={onClick}
+      aria-label={label}
+      title={title}
+    >
       {children}
-    </button>
+    </Button>
   );
 }
 
@@ -54,7 +60,7 @@ interface ItemCardActionsProps {
 }
 
 interface ActionBase {
-  readonly className: string;
+  readonly variant: ActionVariant;
   readonly Icon: ComponentType<{ readonly className?: string }>;
 }
 
@@ -65,15 +71,12 @@ interface StatusAction extends ActionBase {
 }
 
 const MOVE_TO_CURRENT_BASE: ActionBase = {
-  className: NEUTRAL_ACTION_CLASS,
+  variant: "outline",
   Icon: ArrowLeftIcon,
 };
-const PAUSE_BASE: ActionBase = { className: NEUTRAL_ACTION_CLASS, Icon: PauseIcon };
-const MARK_COMPLETE_BASE: ActionBase = {
-  className: `${NEUTRAL_ACTION_CLASS} hover:text-[var(--color-primary)]`,
-  Icon: CheckIcon,
-};
-const MOVE_TO_NEXT_BASE: ActionBase = { className: NEUTRAL_ACTION_CLASS, Icon: ArrowRightIcon };
+const PAUSE_BASE: ActionBase = { variant: "outline", Icon: PauseIcon };
+const MARK_COMPLETE_BASE: ActionBase = { variant: "outline", Icon: CheckIcon };
+const MOVE_TO_NEXT_BASE: ActionBase = { variant: "outline", Icon: ArrowRightIcon };
 
 function offerAction(
   onAct: ((id: string) => void) | undefined,
@@ -117,10 +120,10 @@ function StatusActions(props: ItemCardActionsProps) {
   const t = useTranslations("leadBoard");
   return (
     <>
-      {statusActions(props, t).map(({ label, title, className, Icon, onAct }) => (
+      {statusActions(props, t).map(({ label, title, variant, Icon, onAct }) => (
         <ActionButton
           key={label}
-          className={className}
+          variant={variant}
           onClick={() => onAct(props.item.id)}
           label={label}
           title={title}
@@ -142,17 +145,13 @@ function EditDeleteActions({
   return (
     <>
       {onEdit && (
-        <ActionButton
-          className={NEUTRAL_ACTION_CLASS}
-          onClick={() => onEdit(item.id)}
-          label={t("card.edit")}
-        >
+        <ActionButton variant="outline" onClick={() => onEdit(item.id)} label={t("card.edit")}>
           <EditIcon className="h-3 w-3" />
         </ActionButton>
       )}
       {onDelete && !publishedLocked && (
         <ActionButton
-          className={DESTRUCTIVE_ACTION_CLASS}
+          variant="destructive-outline"
           onClick={() => onDelete(item.id)}
           label={t("card.delete")}
         >
@@ -183,11 +182,10 @@ export function ItemCardActions(props: ItemCardActionsProps): JSX.Element | null
 export function PublishedRecordMarker(): JSX.Element {
   const t = useTranslations("leadBoard");
   return (
-    <span
-      className="inline-flex w-fit shrink-0 items-center rounded-[var(--radius-pill)] border border-[var(--color-primary)]/40 bg-[var(--color-card)] px-2 py-0.5 text-xs font-semibold text-[var(--color-primary)]"
-      title={t("card.publishedTitle")}
-    >
-      {t("card.published")}
-    </span>
+    <HintTooltip content={t("card.publishedTitle")} describedBy>
+      <Badge tone="primary" className="w-fit shrink-0 border bg-[var(--color-card)] px-2">
+        {t("card.published")}
+      </Badge>
+    </HintTooltip>
   );
 }

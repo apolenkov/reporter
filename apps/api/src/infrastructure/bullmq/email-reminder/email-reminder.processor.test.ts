@@ -427,6 +427,7 @@ describe("EmailReminderProcessor.processJob", () => {
         props: {
           headName: escalationJobData.headName,
           reportPeriod: escalationJobData.reportPeriod,
+          dashboardUrl: escalationJobData.dashboardUrl,
           lateLeads: escalationJobData.lateLeads,
           organization: escalationJobData.organization,
         },

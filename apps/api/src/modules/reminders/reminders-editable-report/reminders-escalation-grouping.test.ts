@@ -23,8 +23,10 @@ const section = (
   authorName: string,
   groupName: string,
   head: ReturnType<typeof activeHead> | null,
+  authorId = `id-${authorName}`,
 ) => ({
   author: {
+    id: authorId,
     name: authorName,
     reportingGroup: { name: groupName, head },
   },
@@ -55,11 +57,13 @@ describe("buildEscalationGroups", () => {
     });
     expect(groups[0]?.lateLeads).toEqual([
       {
+        leadId: "id-Lead A",
         leadName: "Lead A",
         sectionTitle: "Group Alpha",
         deadlineIso: "2026-07-21T12:00:00.000Z",
       },
       {
+        leadId: "id-Lead B",
         leadName: "Lead B",
         sectionTitle: "Group Alpha",
         deadlineIso: "2026-07-21T12:00:00.000Z",

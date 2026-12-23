@@ -123,7 +123,7 @@ describe("ReportSectionsService — product telemetry", () => {
         return Promise.resolve(structuredClone(current));
       },
       getMyHistoryPage() {
-        return Promise.resolve({ items: [], nextCursor: null });
+        return Promise.resolve({ items: [], nextCursor: null, organizationTimeZone: "UTC" });
       },
     };
   }

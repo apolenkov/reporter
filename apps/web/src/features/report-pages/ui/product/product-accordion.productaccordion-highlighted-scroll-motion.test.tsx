@@ -137,8 +137,8 @@ describe("ProductAccordion — escalation folds into Risks", () => {
       />,
     );
     expect(container.querySelector('[data-accordion-row="escalation"]')).not.toBeInTheDocument();
-    // The text shows once — as the item row, not also as an escalation.
-    expect(screen.getAllByText(DUP_TEXT)).toHaveLength(1);
+    // The text shows as the item row and as the header essence, not as an escalation.
+    expect(container.querySelector('[data-accordion-row="item"]')).toHaveTextContent(DUP_TEXT);
   });
 
   it("suppresses the escalation row when its text matches a rendered risk", () => {
@@ -154,8 +154,8 @@ describe("ProductAccordion — escalation folds into Risks", () => {
       />,
     );
     expect(container.querySelector('[data-accordion-row="escalation"]')).not.toBeInTheDocument();
-    // The text shows once — as the risk row, not also as an escalation.
-    expect(screen.getAllByText(RISK_TEXT)).toHaveLength(1);
+    // The text shows as the risk row and as the header essence, not as an escalation.
+    expect(container.querySelector('[data-accordion-row="risk"]')).toHaveTextContent(RISK_TEXT);
   });
 
   it("renders a distinct escalation as a leading Risks & Blockers row", () => {

@@ -78,6 +78,8 @@ export interface PrismaStubOptions {
     reportId: string;
     generation?: number;
     requestedBy?: string;
+    locale?: string;
+    report?: { readonly periodStart: Date; readonly periodEnd: Date };
   } | null;
   reportAuthorized?: boolean;
   isActive?: boolean;
@@ -110,16 +112,30 @@ export function makePrisma(opts: PrismaStubOptions = {}): PrismaService {
   return stub as unknown as PrismaService;
 }
 
+const COMPLETED_PERIOD_START = new Date("2026-12-21T00:00:00.000Z");
+const COMPLETED_PERIOD_END = new Date("2026-12-27T23:59:59.000Z");
+
 export function completedJob(
   requestedBy = headSession.userId,
   generation = 1,
-): { status: string; filePath: string; reportId: string; generation: number; requestedBy: string } {
+  locale = "ru",
+): {
+  status: string;
+  filePath: string;
+  reportId: string;
+  generation: number;
+  requestedBy: string;
+  locale: string;
+  report: { readonly periodStart: Date; readonly periodEnd: Date };
+} {
   return {
     status: "completed",
     filePath: `/pdfs/${JOB_ID}.pdf`,
     reportId: REPORT_ID,
     generation,
     requestedBy,
+    locale,
+    report: { periodStart: COMPLETED_PERIOD_START, periodEnd: COMPLETED_PERIOD_END },
   };
 }
 

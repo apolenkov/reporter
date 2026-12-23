@@ -99,7 +99,7 @@ describe("SettingsTab — Identity sub-tab", () => {
     // Save button is enabled with valid data — proves the form is wired
     // (the click→mutate path is exercised in admin.integration.test.ts).
     const saveButton = screen.getByRole<HTMLButtonElement>("button", {
-      name: /save organization identity/i,
+      name: /save identity/i,
     });
     await waitFor(() => expect(saveButton.disabled).toBe(false));
   });
@@ -129,9 +129,7 @@ describe("SettingsTab — Identity sub-tab", () => {
       "true",
     );
     expect(screen.queryByLabelText(/short name/i)).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: /save organization identity/i }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /save identity/i })).not.toBeInTheDocument();
 
     resolveOrganization(ORG_DATA);
 
@@ -143,7 +141,7 @@ describe("SettingsTab — Identity sub-tab", () => {
     ).not.toBeInTheDocument();
     expect(
       screen.getByRole<HTMLButtonElement>("button", {
-        name: /save organization identity/i,
+        name: /save identity/i,
       }),
     ).toBeEnabled();
   });
@@ -185,7 +183,7 @@ describe("SettingsTab — Identity sub-tab", () => {
     });
 
     const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: /save organization identity/i }));
+    await user.click(screen.getByRole("button", { name: /save identity/i }));
 
     const updateOrgFn = expectDefined(captured["admin.updateOrganization"]).mutationFn;
     await waitFor(() => {
@@ -229,7 +227,7 @@ describe("SettingsTab — Identity sub-tab", () => {
       fireEvent.change(shortNameInput, { target: { value: "SAVED" } });
 
       const saveButton = screen.getByRole<HTMLButtonElement>("button", {
-        name: /save organization identity/i,
+        name: /save identity/i,
       });
       await userEvent.setup().click(saveButton);
       await waitFor(() =>
@@ -271,7 +269,7 @@ describe("SettingsTab — Identity sub-tab", () => {
     await waitFor(() => expect(shortNameInput.value).toBe("Demo"));
 
     const saveButton = screen.getByRole<HTMLButtonElement>("button", {
-      name: /save organization identity/i,
+      name: /save identity/i,
     });
 
     // fireEvent.change bypasses the input's maxLength DOM attribute (which
@@ -311,7 +309,7 @@ describe("SettingsTab — Identity sub-tab", () => {
       fireEvent.change(shortNameInput, { target: { value: "NEWN" } });
 
       const user = userEvent.setup();
-      await user.click(screen.getByRole("button", { name: /save organization identity/i }));
+      await user.click(screen.getByRole("button", { name: /save identity/i }));
 
       // Wait for onSuccess to have fired and invalidateAdmin to have called
       // invalidateQueries with the specific admin.getOrganization key.

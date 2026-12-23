@@ -1,6 +1,6 @@
 import type { ReportSectionReadModel } from "@weeklyreport/shared";
 
-import type { DraftPatch } from "./lead-form/draft/lead-form-draft-patch";
+import { applyDraftPatch, type DraftPatch } from "./lead-form/draft/lead-form-draft-patch";
 import { applyCreatedRecordPatch } from "./lead-form/draft/lead-form-draft-record";
 
 // One record's stage choice made in this draft: the draft row it belongs to,
@@ -224,6 +224,20 @@ const productIdOfDecision = (
 // Every changed record selection a draft patch applies, so the memory only sees
 // the saves the lead actually made. Order is not a choice, so reordered stage
 // arrays are unchanged; status/placement patches carry no selection change.
+function sequenceStageSelections(
+  previous: ReportSectionReadModel,
+  patches: readonly DraftPatch[],
+): readonly SavedStageSelection[] {
+  const initial = { section: previous, selections: [] as readonly SavedStageSelection[] };
+  return patches.reduce(
+    (state, entry) => ({
+      section: applyDraftPatch(state.section, entry),
+      selections: [...state.selections, ...changedStageSelections(state.section, entry)],
+    }),
+    initial,
+  ).selections;
+}
+
 export function changedStageSelections(
   previous: ReportSectionReadModel | null,
   patch: DraftPatch,
@@ -281,6 +295,8 @@ export function changedStageSelections(
           stageNames: decision.stageNames,
         })),
       );
+    case "patch-sequence":
+      return sequenceStageSelections(previous, patch.patches);
     case "activity-status":
     case "complete-item":
     case "confirm-carried":
@@ -289,6 +305,7 @@ export function changedStageSelections(
     case "move-item":
     case "pause-item":
     case "products":
+    case "restore-edit":
     default:
       return [];
   }

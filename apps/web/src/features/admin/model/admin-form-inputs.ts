@@ -23,6 +23,13 @@ export interface AdminUserFormInput {
   readonly groupId: string | null;
 }
 
+/** Optimistic-lock field: sent whenever the row carried a stored version. */
+export function expectedUpdatedAtField(updatedAt: string | null | undefined): {
+  expectedUpdatedAt?: string;
+} {
+  return updatedAt ? { expectedUpdatedAt: updatedAt } : {};
+}
+
 export class MissingUserGroupError extends Error {
   override readonly name = "MissingUserGroupError";
 
@@ -42,6 +49,7 @@ export interface AdminUserWrite {
   role: DbRole;
   reportingGroupId: string | null;
   isActive: boolean;
+  expectedUpdatedAt?: string;
 }
 
 // existingId omitted → client mints UUID; name recomputed from full-name parts.
@@ -49,6 +57,7 @@ export function toAdminUserInput(
   form: AdminUserFormInput,
   existingId?: string,
   isActive = true,
+  expectedUpdatedAt?: string | null,
 ): AdminUserWrite {
   const lastName = form.lastName.trim();
   const firstName = form.firstName.trim();
@@ -68,6 +77,7 @@ export function toAdminUserInput(
     role: form.role,
     reportingGroupId: form.role === "viewer" ? null : groupId,
     isActive,
+    ...expectedUpdatedAtField(expectedUpdatedAt),
   };
 }
 
@@ -84,11 +94,13 @@ export interface ReportingGroupWrite {
   description: string | null;
   archived: boolean;
   headUserId: string | null;
+  expectedUpdatedAt?: string;
 }
 
 export function toReportingGroupInput(
   form: ReportingGroupFormInput,
   existingId?: string,
+  expectedUpdatedAt?: string | null,
 ): ReportingGroupWrite {
   return {
     id: existingId ?? newId(),
@@ -96,6 +108,7 @@ export function toReportingGroupInput(
     description: form.description?.trim() ? form.description.trim() : null,
     archived: form.archived ?? false,
     headUserId: form.headUserId ?? null,
+    ...expectedUpdatedAtField(expectedUpdatedAt),
   };
 }
 
@@ -120,12 +133,14 @@ export interface AdminProjectWrite {
   archived: boolean;
   leadId: string;
   leadName: string;
+  expectedUpdatedAt?: string;
 }
 
 // leadName required by schema; callers resolve from users list when missing.
 export function toAdminProjectInput(
   form: AdminProjectFormInput,
   existingId?: string,
+  expectedUpdatedAt?: string | null,
 ): AdminProjectWrite {
   const leadName = form.leadName?.trim();
   if (!leadName) {
@@ -138,6 +153,7 @@ export function toAdminProjectInput(
     archived: form.archived ?? false,
     leadId: form.leadOwnerId,
     leadName,
+    ...expectedUpdatedAtField(expectedUpdatedAt),
   };
 }
 

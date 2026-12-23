@@ -18,6 +18,7 @@ import {
   type Scope,
   scopeCount,
   scopedRef,
+  SERVER_UNREACHABLE,
   waitScope,
 } from "../../helpers.js";
 
@@ -73,7 +74,7 @@ export const DEADLINE_SEGMENTS = [
 
 export const SAVE_ROUTE = "**/trpc/*reports.saveDraft*";
 
-export const FETCH_FAILURE = "Slide save failed. Try again.";
+export const FETCH_FAILURE = `Slide save failed. ${SERVER_UNREACHABLE}`;
 
 export const MINIMAL_CURRENT_TEXT = "Minimal editable report item";
 

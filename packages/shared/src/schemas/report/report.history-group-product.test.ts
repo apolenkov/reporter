@@ -8,6 +8,7 @@ import {
   groupProductEdgeInputSchema,
   groupProductSchema,
   myHistoryEntrySchema,
+  myHistoryResultSchema,
 } from "../report-assistant-search-plan/report.js";
 
 const uuid = () => randomUUID();
@@ -59,6 +60,7 @@ describe("myHistoryEntrySchema", () => {
       reportId: uuid(),
       periodStart: "2026-05-11T00:00:00.000Z",
       periodEnd: "2026-05-17T23:59:59.000Z",
+      deadline: "2026-05-15T15:00:00.000Z",
       reportStatus: "draft",
       sectionStatus: "draft",
       archived: false,
@@ -77,10 +79,36 @@ describe("myHistoryEntrySchema", () => {
 
     expect(parsed.createdAt).toBeInstanceOf(Date);
     expect(parsed.lastEditAt).toBeInstanceOf(Date);
+    expect(parsed.deadline).toEqual(new Date("2026-05-15T15:00:00.000Z"));
     expect(parsed.itemCount).toBe(5);
     expect(parsed.riskCount).toBe(1);
     expect(parsed.archived).toBe(false);
     expect(parsed.trafficLights).toEqual({ green: 2, yellow: 0, red: 1, empty: 0 });
+  });
+
+  it("accepts a period without a deadline and requires the organization time zone on the page", () => {
+    const entry = {
+      sectionId: uuid(),
+      reportId: uuid(),
+      periodStart: "2026-05-11T00:00:00.000Z",
+      periodEnd: "2026-05-17T23:59:59.000Z",
+      deadline: null,
+      reportStatus: "draft",
+      sectionStatus: "draft",
+      submittedAt: null,
+      publishedAt: null,
+    };
+    expect(myHistoryEntrySchema.parse(entry).deadline).toBeNull();
+    expect(
+      myHistoryResultSchema.safeParse({
+        items: [entry],
+        nextCursor: null,
+        organizationTimeZone: "Europe/Moscow",
+      }).success,
+    ).toBe(true);
+    expect(myHistoryResultSchema.safeParse({ items: [entry], nextCursor: null }).success).toBe(
+      false,
+    );
   });
 });
 
@@ -122,6 +150,11 @@ describe("compiledHistoryEntrySchema", () => {
     expect(compiledHistoryEntrySchema.parse(validEntry()).markedWithoutRiskCount).toBe(0);
   });
 
+  it("accepts an entry that no person published", () => {
+    const parsed = compiledHistoryEntrySchema.parse({ ...validEntry(), publishedByName: null });
+    expect(parsed.publishedByName).toBeNull();
+  });
+
   it("requires the reopened flag", () => {
     const { reopened: _reopened, ...withoutFlag } = validEntry();
     expect(compiledHistoryEntrySchema.safeParse(withoutFlag).success).toBe(false);
@@ -143,6 +176,7 @@ describe("myHistoryEntrySchema — Report period date format", () => {
     reportId: "10000000-0000-4000-8000-000000000002",
     periodStart: "2000-01-01T00:00:00.000Z",
     periodEnd: "2000-01-01T00:00:00.000Z",
+    deadline: null,
     reportStatus: "draft",
     sectionStatus: "draft",
     submittedAt: null,
@@ -176,6 +210,7 @@ describe("myHistoryEntrySchema — omitted and retained drafts", () => {
     reportId: "10000000-0000-4000-8000-000000000002",
     periodStart: "2026-05-11T00:00:00.000Z",
     periodEnd: "2026-05-17T00:00:00.000Z",
+    deadline: null,
     reportStatus: "published",
     sectionStatus: "submitted",
     submittedAt: null,

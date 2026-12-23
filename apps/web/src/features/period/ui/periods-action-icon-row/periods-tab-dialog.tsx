@@ -12,6 +12,7 @@ import type { AppLocale } from "../../../../i18n/config";
 import { type AppTranslator, useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { useDialogFocus } from "../../../../shared/hooks/dialogs/use-dialog-focus";
 import { toIsoDateString } from "../../../../shared/lib/format/format-date";
+import { useFormDiscardGuard } from "../../../../shared/ui/dialogs/use-discard-guard";
 import { PeriodDialogActions, PeriodDialogSurface } from "./periods-tab-dialog-chrome";
 import { CreatePeriodFields } from "./periods-tab-dialog-fields";
 import { computeDeadlineError, nextMonday } from "./periods-tab-dialog-helpers";
@@ -64,7 +65,6 @@ interface PeriodFieldSetters {
 function usePeriodDialogForm(
   editedPeriod: PeriodListItem | undefined,
   timeZone: string,
-  onCancel: () => void,
 ): {
   readonly values: PeriodFieldValues;
   readonly setters: PeriodFieldSetters;
@@ -83,11 +83,6 @@ function usePeriodDialogForm(
   );
   const [weekLabel, setWeekLabel] = useState(editedPeriod?.weekLabel ?? "");
   const surfaceRef = useRef<HTMLDivElement>(null);
-
-  // Focus trap + Escape-to-close via the shared primitive. The dialog mounts on
-  // open and `autoFocus`es the first field; the primitive captures the opener at
-  // render, so it still restores focus to the trigger on close.
-  useDialogFocus({ open: true, onClose: onCancel, containerRef: surfaceRef });
 
   return {
     values: { periodStart, periodEnd, deadline, weekLabel },
@@ -124,6 +119,30 @@ function buildCreatePeriodValues(
     deadline: resolveDeadlineForSubmit(values.deadline, timeZone, isEdit),
     weekLabel: resolveWeekLabelForSubmit(values.weekLabel, isEdit),
   };
+}
+
+function buildPeriodSubmitValues({
+  values,
+  editedPeriod,
+  envelopeFrozen,
+  timeZone,
+  isEdit,
+}: {
+  readonly values: PeriodFieldValues;
+  readonly editedPeriod: PeriodListItem | undefined;
+  readonly envelopeFrozen: boolean;
+  readonly timeZone: string;
+  readonly isEdit: boolean;
+}): CreatePeriodValues {
+  if (envelopeFrozen && editedPeriod) {
+    return {
+      periodStart: editedPeriod.periodStart,
+      periodEnd: editedPeriod.periodEnd,
+      deadline: editedPeriod.deadline,
+      weekLabel: resolveWeekLabelForSubmit(values.weekLabel, true),
+    };
+  }
+  return buildCreatePeriodValues(values, timeZone, isEdit);
 }
 
 function computePeriodEndError(
@@ -227,13 +246,18 @@ export function CreatePeriodDialog({
     editedPeriod?.periodState === "published" || editedPeriod?.periodState === "archived";
   // While the mutation is in flight the dialog must stay put: Escape, backdrop
   // click, and the Cancel button are all suppressed so a submit can't be
-  // abandoned mid-flight.
-  const guardedCancel = isPending ? () => undefined : onCancel;
-  const { values, setters, surfaceRef } = usePeriodDialogForm(
-    editedPeriod,
-    timeZone,
-    guardedCancel,
-  );
+  // abandoned mid-flight. Once something differs from the opened values, every
+  // way out asks before dropping it.
+  const { values, setters, surfaceRef } = usePeriodDialogForm(editedPeriod, timeZone);
+  const { requestClose, discardDialog } = useFormDiscardGuard({
+    form: values,
+    isSaving: isPending,
+    onClose: onCancel,
+  });
+  // Focus trap + Escape/backdrop dismissal via the shared primitive. The dialog
+  // mounts on open and `autoFocus`es the first field; the primitive captures the
+  // opener at render, so it still restores focus to the trigger on close.
+  useDialogFocus({ open: true, onClose: requestClose, containerRef: surfaceRef });
   const validation = derivePeriodDialogValidation({
     values,
     isEdit,
@@ -246,52 +270,46 @@ export function CreatePeriodDialog({
 
   function handleSubmit() {
     if (!validation.canSubmit) return;
-    onSubmit(
-      envelopeFrozen
-        ? {
-            periodStart: editedPeriod.periodStart,
-            periodEnd: editedPeriod.periodEnd,
-            deadline: editedPeriod.deadline,
-            weekLabel: resolveWeekLabelForSubmit(values.weekLabel, true),
-          }
-        : buildCreatePeriodValues(values, timeZone, isEdit),
-    );
+    onSubmit(buildPeriodSubmitValues({ values, editedPeriod, envelopeFrozen, timeZone, isEdit }));
   }
 
   return (
-    <PeriodDialogSurface
-      mode={mode}
-      title={copy.title}
-      description={copy.description}
-      onCancel={guardedCancel}
-      surfaceRef={surfaceRef}
-    >
-      <fieldset disabled={isPending} className="m-0 min-w-0 border-0 p-0">
-        <CreatePeriodFields
-          envelopeFrozen={envelopeFrozen}
-          periodStart={values.periodStart}
-          periodStartError={validation.periodStartError}
-          onPeriodStartChange={setters.setPeriodStart}
-          periodEnd={values.periodEnd}
-          onPeriodEndChange={setters.setPeriodEnd}
-          isEdit={isEdit}
-          periodEndError={validation.periodEndError}
-          deadline={values.deadline}
-          onDeadlineChange={setters.setDeadline}
-          deadlineError={validation.deadlineError}
-          deadlineClearHint={validation.deadlineClearHint}
-          timeZone={timeZone}
-          weekLabel={values.weekLabel}
-          onWeekLabelChange={setters.setWeekLabel}
+    <>
+      <PeriodDialogSurface
+        mode={mode}
+        title={copy.title}
+        description={copy.description}
+        onCancel={requestClose}
+        surfaceRef={surfaceRef}
+      >
+        <fieldset disabled={isPending} className="m-0 min-w-0 border-0 p-0">
+          <CreatePeriodFields
+            envelopeFrozen={envelopeFrozen}
+            periodStart={values.periodStart}
+            periodStartError={validation.periodStartError}
+            onPeriodStartChange={setters.setPeriodStart}
+            periodEnd={values.periodEnd}
+            onPeriodEndChange={setters.setPeriodEnd}
+            isEdit={isEdit}
+            periodEndError={validation.periodEndError}
+            deadline={values.deadline}
+            onDeadlineChange={setters.setDeadline}
+            deadlineError={validation.deadlineError}
+            deadlineClearHint={validation.deadlineClearHint}
+            timeZone={timeZone}
+            weekLabel={values.weekLabel}
+            onWeekLabelChange={setters.setWeekLabel}
+          />
+        </fieldset>
+        <PeriodDialogActions
+          onCancel={requestClose}
+          onSubmit={handleSubmit}
+          isPending={isPending}
+          canSubmit={validation.canSubmit}
+          submitLabel={copy.submit[isPending ? "pending" : "idle"]}
         />
-      </fieldset>
-      <PeriodDialogActions
-        onCancel={guardedCancel}
-        onSubmit={handleSubmit}
-        isPending={isPending}
-        canSubmit={validation.canSubmit}
-        submitLabel={copy.submit[isPending ? "pending" : "idle"]}
-      />
-    </PeriodDialogSurface>
+      </PeriodDialogSurface>
+      {discardDialog}
+    </>
   );
 }

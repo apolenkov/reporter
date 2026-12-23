@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@weeklyreport/ui/components/ui/button";
 import type { JSX } from "react";
 
 import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
@@ -63,23 +64,18 @@ function PolicyFormActions({
           {validityReason}
         </span>
       )}
-      <button
-        type="button"
-        onClick={onCancel}
-        disabled={isSaving}
-        className="btn-press inline-flex min-h-[var(--touch-target-min)] items-center rounded-[var(--radius-pill)] border border-[var(--color-border)] bg-[var(--color-card)] px-4 py-2 text-sm font-semibold text-[var(--color-foreground)] disabled:cursor-not-allowed disabled:opacity-50"
-      >
+      <Button type="button" variant="outline" onClick={onCancel} disabled={isSaving}>
         {common("actions.cancel")}
-      </button>
-      <button
+      </Button>
+      <Button
         type="button"
         onClick={onSave}
-        disabled={isSaving || !validityValid}
+        disabled={!validityValid}
+        busy={isSaving}
         data-testid="policy-save-button"
-        className="btn-press inline-flex min-h-[var(--touch-target-min)] items-center rounded-[var(--radius-pill)] bg-[var(--color-brand-accent)] px-5 py-2 text-sm font-semibold text-[var(--color-primary-foreground)] transition-colors hover:bg-[var(--color-primary)] disabled:cursor-not-allowed disabled:opacity-50"
       >
         {saveButtonLabel(isSaving, editing, t)}
-      </button>
+      </Button>
     </div>
   );
 }

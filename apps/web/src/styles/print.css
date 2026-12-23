@@ -1,0 +1,99 @@
+/* Browser printing turns report and Trends pages into a paper sheet: no app
+   chrome, buttons, layers, backgrounds or shadows. The /print route owns its
+   inline document styles (marked by data-print-state) and is left untouched. */
+@media print {
+  body:not(:has([data-print-state])) {
+    background: #fff;
+    color: #000;
+  }
+
+  body:not(:has([data-print-state])) *,
+  body:not(:has([data-print-state])) *::before,
+  body:not(:has([data-print-state])) *::after {
+    background: transparent;
+    background-image: none;
+    box-shadow: none;
+  }
+
+  body:not(:has([data-print-state]))
+    :is(
+      header[data-testid="nav-bar"],
+      [data-testid="nav-bar"],
+      [data-testid="dev-role-switcher-trigger"],
+      agentation-toolbar,
+      [data-testid="report-toolbar"],
+      [data-print-hide="true"],
+      nav,
+      [role="dialog"],
+      [role="alertdialog"],
+      [data-slot="dialog-overlay"],
+      [data-slot="dialog-portal"],
+      [data-slot="dialog-content"],
+      [data-radix-popper-content-wrapper],
+      [data-slot="popover-content"],
+      [data-slot="tooltip-content"],
+      [data-slot="dropdown-menu-content"],
+      [data-slot="select-content"],
+      [data-sonner-toaster],
+      [data-sonner-toast],
+      .no-print,
+      a.sr-only
+    ) {
+    display: none;
+  }
+
+  body:not(:has([data-print-state]))
+    :is(
+      button,
+      [role="button"],
+      [role="tab"],
+      [role="combobox"],
+      [role="switch"],
+      [role="checkbox"],
+      [data-slot="button"]
+    ):not([data-print-content="true"]) {
+    display: none;
+  }
+
+  body:not(:has([data-print-state])) [data-print-expand="true"] {
+    grid-template-rows: 1fr;
+  }
+
+  body:not(:has([data-print-state])) [data-print-expand="true"] > * {
+    overflow: visible;
+  }
+
+  body:not(:has([data-print-state])) details::details-content {
+    display: block;
+    content-visibility: visible;
+  }
+
+  body:not(:has([data-print-state])) [data-print-empty="true"] {
+    display: none;
+  }
+
+  body:not(:has([data-print-state]))
+    :is(.card-surface, .card-surface-elevated, [data-print-card="true"]) {
+    break-inside: avoid;
+  }
+
+  body:not(:has([data-print-state])) tr {
+    break-inside: avoid;
+  }
+
+  body:not(:has([data-print-state])) thead {
+    display: table-header-group;
+  }
+
+  body:not(:has([data-print-state])) tfoot {
+    display: table-footer-group;
+  }
+
+  body:not(:has([data-print-state])) table {
+    break-inside: auto;
+  }
+
+  body:not(:has([data-print-state])) [class*="overflow-x-auto"] {
+    overflow: visible;
+  }
+}

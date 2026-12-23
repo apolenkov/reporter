@@ -3,6 +3,8 @@ import userEvent from "@testing-library/user-event";
 import type { ReportSectionReadModel } from "@weeklyreport/shared";
 import { afterEach, expect, it, vi } from "vitest";
 
+import { makeReportSectionFixture } from "../../../../../../test-utils/report-section-fixtures";
+import { WON_T_DO_RESOLUTION } from "../../../../../report-sections/model/status-overview-next-step/status-overview.fixtures";
 import { groupItemsByProject } from "../../../../../report-sections/model/weekly-report-groupers/weekly-report-groupers";
 import { AccordionSections } from "../../../product/accordion-sections";
 import { LeadForm } from "../lead-form-unfinished-save/lead-form";
@@ -12,6 +14,8 @@ import {
   REPORT_ID,
   Wrapper,
 } from "../tests/lead-status-overview.fixtures";
+import type { CarryCandidate } from "./guided-weekly-model";
+import { buildCarryApplyPatches } from "./guided-weekly-patches";
 
 vi.mock("next/navigation", () => ({
   usePathname: () => `/reporter/report/${REPORT_ID}`,
@@ -190,7 +194,7 @@ it("matches Head priority order and numbering across Last, This, and Next week o
   expect(laneRowTexts(step2Payments, "next")[1]).toContain("Next work");
 
   // Trigger a server-sorted save (stableId ascending on the server) and verify Step 2 order holds.
-  await user.click(screen.getByRole("button", { name: "Edit text: Current work, This week" }));
+  await user.click(screen.getByRole("button", { name: "Current work: Edit text, This week" }));
   const inlineEditor = await screen.findByRole("textbox", { name: "Edit item text" });
   await user.type(inlineEditor, " updated{Enter}");
   await waitFor(() => expect(saveDraft).toHaveBeenCalledOnce());
@@ -198,7 +202,7 @@ it("matches Head priority order and numbering across Last, This, and Next week o
   expect(laneRowTexts(step2Payments, "current")[1]).toContain("Current work updated");
 
   // Step 3 preview: Last week, This week, and Next week match Head view order and numbering.
-  await user.click(screen.getByRole("button", { name: "Continue to Step 3: Preview & submit" }));
+  await user.click(screen.getByRole("button", { name: "Continue to Step 3: Review & submit" }));
   const preview = await screen.findByTestId("guided-preview-step");
   const previewPayments = within(preview).getByRole("article", { name: "Product Payments" });
 
@@ -231,11 +235,11 @@ it("preserves priorityRank order after Step 1 carry and after moving an item bet
       stableId: "a0000000-0000-4000-8000-000000000072",
       projectId: PROJECT_ID,
       activityId: null,
-      type: "next",
+      type: "current",
       text: "Unranked carried plan",
       priorityRank: null,
       tag: "delivery",
-      workflowStatus: "planned",
+      workflowStatus: "in_progress",
       carriedOver: false,
       stageNames: ["Development"],
     },
@@ -244,11 +248,11 @@ it("preserves priorityRank order after Step 1 carry and after moving an item bet
       stableId: "a0000000-0000-4000-8000-000000000082",
       projectId: PROJECT_ID,
       activityId: null,
-      type: "next",
+      type: "current",
       text: "Top-priority carried plan",
       priorityRank: 1,
       tag: "delivery",
-      workflowStatus: "planned",
+      workflowStatus: "in_progress",
       carriedOver: false,
       stageNames: ["Development"],
     },
@@ -265,11 +269,10 @@ it("preserves priorityRank order after Step 1 carry and after moving an item bet
     </Wrapper>,
   );
 
-  // Carry both plans into This week on Step 1.
+  // Carry both last-week items into This week on Step 1.
   const carryStep = await screen.findByTestId("guided-carry-step");
-  await user.click(within(carryStep).getByRole("button", { name: "Select all (2)" }));
-  await user.click(within(carryStep).getByRole("button", { name: "Carry to This week (2)" }));
-  await user.click(within(carryStep).getByRole("button", { name: "Confirm carry" }));
+  await user.click(within(carryStep).getByRole("button", { name: "This week for all" }));
+  await user.click(within(carryStep).getByRole("button", { name: "Apply" }));
   await waitFor(() =>
     expect(within(carryStep).getByTestId("guided-carried-summary")).toBeVisible(),
   );
@@ -295,7 +298,7 @@ it("preserves priorityRank order after Step 1 carry and after moving an item bet
   expect(laneRowTexts(step2Payments, "next")[1]).toContain("Next work");
 
   // Step 3 preview and Head view agree after carry + week move + save.
-  await user.click(screen.getByRole("button", { name: "Continue to Step 3: Preview & submit" }));
+  await user.click(screen.getByRole("button", { name: "Continue to Step 3: Review & submit" }));
   const preview = await screen.findByTestId("guided-preview-step");
   const previewPayments = within(preview).getByRole("article", { name: "Product Payments" });
   if (!saved.current) throw new Error("Expected saved section");
@@ -304,4 +307,120 @@ it("preserves priorityRank order after Step 1 carry and after moving an item bet
   expect(head.next).toEqual(["Top-priority carried plan", "Next work"]);
   expect(laneRowTexts(previewPayments, "next")[0]).toContain("Top-priority carried plan");
   expect(laneRowTexts(previewPayments, "next")[1]).toContain("Next work");
+});
+
+const CARRY_ROW: ReportSectionReadModel["items"][number] = {
+  id: "a0000000-0000-4000-8000-000000000010",
+  stableId: "stable-1",
+  projectId: PROJECT_ID,
+  activityId: null,
+  type: "current",
+  text: "Ship the importer",
+  tag: "delivery",
+  workflowStatus: "in_progress",
+  pausedReason: null,
+  carriedOver: true,
+  stageNames: ["Development"],
+};
+
+function carryEditor(items: readonly ReportSectionReadModel["items"][number][]) {
+  const section = makeReportSectionFixture({
+    projects: [
+      {
+        projectId: PROJECT_ID,
+        projectName: "Payments",
+        trafficLight: "green",
+        ownedStages: [
+          {
+            stageId: "a0000000-0000-4000-8000-000000000003",
+            stageName: "Development",
+            sortOrder: 0,
+            status: "green",
+          },
+        ],
+      },
+    ],
+    items: [...items],
+  });
+  return {
+    draft: { section },
+    view: {
+      viewModel: {
+        currentUser: { name: "Test Lead" },
+        products: [{ id: PROJECT_ID, name: "Payments" }],
+        activityOptions: [],
+        ownCurrentWeekItems: [],
+        ownNextWeekItems: [],
+      },
+    },
+  } as unknown as Parameters<typeof buildCarryApplyPatches>[0];
+}
+
+function carryCandidate(overrides: Partial<CarryCandidate> = {}): CarryCandidate {
+  return {
+    id: "last:stable-1",
+    stableId: "stable-1",
+    source: "last-week",
+    unitKey: `product:${PROJECT_ID}`,
+    unitKind: "product",
+    unitId: PROJECT_ID,
+    unitName: "Payments",
+    periodLabel: "Aug 24–30, 2026",
+    text: "Ship the importer",
+    stageNames: ["Development"],
+    workflowStatus: "in_progress",
+    pausedReason: null,
+    batchEligible: true,
+    storedDestination: null,
+    ...overrides,
+  };
+}
+
+it("pausing a carried current draft row clears carriedOver", () => {
+  const built = buildCarryApplyPatches(carryEditor([CARRY_ROW]), [
+    {
+      candidate: carryCandidate({ storedDestination: "current" }),
+      destination: "pause",
+      pauseReason: "Waiting on vendor",
+    },
+  ]);
+  expect(built.failures).toEqual([]);
+  expect(built.appliedStableIds).toEqual(["stable-1"]);
+  const patch = built.patches.find((entry) => entry.kind === "item-patch");
+  if (!patch) throw new Error("Expected an item patch");
+  expect(patch.patch).toMatchObject({
+    workflowStatus: "paused",
+    pausedReason: "Waiting on vendor",
+    carriedOver: false,
+  });
+});
+
+it("refuses to change a done current occurrence and reports it", () => {
+  const built = buildCarryApplyPatches(
+    carryEditor([{ ...CARRY_ROW, workflowStatus: "done", carriedOver: false }]),
+    [
+      {
+        candidate: carryCandidate({ storedDestination: "current" }),
+        destination: "pause",
+        pauseReason: "Waiting on vendor",
+      },
+    ],
+  );
+  expect(built.patches).toEqual([]);
+  expect(built.appliedCount).toBe(0);
+  expect(built.failures).toEqual([
+    { stableId: "stable-1", text: "Ship the importer", reason: "move" },
+  ]);
+});
+
+it("refuses to create another row for a stableId already in the section", () => {
+  const built = buildCarryApplyPatches(
+    carryEditor([{ ...CARRY_ROW, resolution: WON_T_DO_RESOLUTION }]),
+    [{ candidate: carryCandidate(), destination: "current" }],
+  );
+  expect(built.patches).toEqual([]);
+  expect(built.appliedCount).toBe(0);
+  expect(built.failures).toEqual([
+    { stableId: "stable-1", text: "Ship the importer", reason: "exists" },
+  ]);
 });

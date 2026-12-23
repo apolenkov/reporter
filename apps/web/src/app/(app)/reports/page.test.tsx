@@ -103,6 +103,7 @@ function historyEntry(overrides: Partial<MyHistoryEntry>): MyHistoryEntry {
     reportId: "22222222-2222-4222-8222-222222222222",
     periodStart: new Date("2026-05-11T00:00:00.000Z"),
     periodEnd: new Date("2026-05-17T23:59:59.000Z"),
+    deadline: null,
     reportStatus: "draft",
     sectionStatus: "submitted",
     archived: false,

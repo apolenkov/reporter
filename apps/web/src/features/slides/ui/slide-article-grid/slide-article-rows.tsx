@@ -1,7 +1,14 @@
+import { Button } from "@weeklyreport/ui/components/ui/button";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@weeklyreport/ui/components/ui/sheet/tooltip";
 import { type JSX, type ReactNode, type RefObject, useId, useRef, useState } from "react";
 
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { shortItemLabel } from "../../../../shared/lib/format/short-label";
+import { stageDisplayList } from "../../../../shared/lib/format/stage-label";
 import type {
   GridAuthor,
   GridColumnKey,
@@ -10,10 +17,10 @@ import type {
 } from "../../model/slide-grid-authors/slide-grid-model";
 import {
   AuthorBadge,
+  RowStatusGlyph,
   StageWatermarks,
   TONE_BORDER,
   toneSrLabel,
-  useHoverTooltip,
 } from "../slide-layout/slide-row-marks";
 
 export { authorSlotBackground, StageLegend } from "../slide-layout/slide-row-marks";
@@ -42,6 +49,7 @@ function RowBody({
   ariaLabel,
   controls,
   expanded,
+  clamp,
   onEdit,
   onToggle,
   buttonRef,
@@ -50,27 +58,32 @@ function RowBody({
   readonly ariaLabel: string;
   readonly controls: string;
   readonly expanded: boolean;
+  readonly clamp: boolean;
   readonly onEdit: (() => void) | undefined;
   readonly onToggle: () => void;
   readonly buttonRef: RefObject<HTMLButtonElement | null>;
   readonly children: ReactNode;
 }) {
-  // R16: on the single-column mobile deck a two-line clamp cuts most
-  // headlines mid-thought; allow four lines below md, keep two on desktop.
-  const bodyClassName = `${expanded ? "" : "line-clamp-4 md:line-clamp-2"} min-h-[34px] whitespace-normal break-words`;
+  // Current work and Next focus keep the compact two-line clamp on desktop
+  // (four lines on phones); Risks and Decisions always show their full text.
+  const clampClass = clamp ? "line-clamp-4 md:line-clamp-2 print:line-clamp-none" : "";
+  const bodyClassName = `${expanded ? "" : clampClass} min-h-[34px] whitespace-normal break-words hyphens-auto`;
   return (
-    <button
+    <Button
+      variant="bare"
       ref={buttonRef}
       type="button"
+      // The button is the record itself, so paper keeps it and shows it in full.
+      data-print-content="true"
       aria-controls={controls}
       aria-expanded={expanded}
       aria-label={ariaLabel}
       onClick={onToggle}
       onDoubleClick={onEdit}
-      className={`${bodyClassName} w-full cursor-pointer rounded-sm text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)]`}
+      className={`${bodyClassName} w-full rounded-sm text-left`}
     >
       {children}
-    </button>
+    </Button>
   );
 }
 
@@ -89,6 +102,7 @@ function RowDetails({
 }) {
   const t = useTranslations("siteSlides");
   const tCommon = useTranslations("common");
+  const locale = useAppLocale();
   return (
     <div
       id={id}
@@ -103,18 +117,25 @@ function RowDetails({
               <span className="font-medium">{label}:</span> {text}
             </p>
           ))}
+          {row.stageNames.length > 0 && (
+            <p data-testid="slide-row-details-stages">
+              <span className="font-medium">{t("rows.detailStages")}:</span>{" "}
+              {stageDisplayList(row.stageNames, locale)}
+            </p>
+          )}
           {activatable && (
-            <button
+            <Button
+              variant="bare"
               type="button"
               aria-label={t("rows.editAria", {
                 hoverLabel: row.hoverLabel,
                 excerpt: shortItemLabel(row.text),
               })}
               onClick={onEdit}
-              className="rounded-sm px-1 py-0.5 font-medium text-[var(--color-muted-foreground)] underline-offset-2 hover:text-[var(--color-foreground)] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-primary)]"
+              className="rounded-sm px-1 py-0.5 font-medium text-[var(--color-muted-foreground)] underline-offset-2 hover:text-[var(--color-foreground)] hover:underline"
             >
               {tCommon("actions.edit")}
-            </button>
+            </Button>
           )}
         </>
       )}
@@ -124,10 +145,12 @@ function RowDetails({
 
 function RowMetadata({
   author,
+  tone,
   showStages,
   stageNames,
 }: {
   readonly author: GridAuthor | undefined;
+  readonly tone: GridRow["tone"];
   readonly showStages: boolean;
   readonly stageNames: GridRow["stageNames"];
 }) {
@@ -136,8 +159,9 @@ function RowMetadata({
       data-testid="slide-row-metadata"
       className="flex w-6 min-w-0 flex-col justify-between gap-1 self-stretch"
     >
-      <div data-testid="slide-row-metadata-top" className="flex items-start justify-end">
+      <div data-testid="slide-row-metadata-top" className="flex flex-col items-end gap-1">
         <AuthorBadge author={author} />
+        <RowStatusGlyph tone={tone} />
       </div>
       <div
         data-testid="slide-row-metadata-bottom"
@@ -166,6 +190,7 @@ function ItemRow({
   const detailsId = useId();
   const bodyRef = useRef<HTMLButtonElement>(null);
   const srLabel = toneSrLabel(row.tone, locale);
+  const clampText = row.tone !== "at-risk" && row.tone !== "blocked" && row.tone !== "note";
   const { activatable, activate } = createRowActivation({
     editableRef: row.editableRef,
     onRowActivate,
@@ -175,12 +200,9 @@ function ItemRow({
   const detailLines = (row.details ?? []).map(({ label, text }) =>
     t("rows.detailLine", { label, text }),
   );
-  const statusTooltip = useHoverTooltip<HTMLLIElement>(
-    [row.hoverLabel, row.text, ...detailLines].join("\n"),
-  );
+  const tooltipText = [row.hoverLabel, row.text, ...detailLines].join("\n");
   return (
     <li
-      {...statusTooltip}
       onKeyDown={(event) => {
         if (!expanded || event.key !== "Escape") return;
         event.preventDefault();
@@ -189,32 +211,43 @@ function ItemRow({
       }}
       className={`grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-stretch gap-x-1.5 rounded-md border px-2 py-1 text-compact leading-[1.3] ${TONE_BORDER[row.tone]}`}
     >
-      <div data-testid="slide-row-content" className="min-w-0">
-        {/* min-h = 2 lines at 13px x 1.3 line-height. */}
-        <RowBody
-          ariaLabel={
-            expanded
-              ? t("rows.collapseDetailsAria", { hoverLabel: row.hoverLabel, text: row.text })
-              : t("rows.expandDetailsAria", { hoverLabel: row.hoverLabel, text: row.text })
-          }
-          controls={detailsId}
-          expanded={expanded}
-          onEdit={activatable ? activate : undefined}
-          onToggle={() => setExpanded((current) => !current)}
-          buttonRef={bodyRef}
-        >
-          {row.text}
-          {srLabel !== null && <span className="sr-only">{srLabel}</span>}
-        </RowBody>
-        <RowDetails
-          id={detailsId}
-          row={row}
-          expanded={expanded}
-          activatable={activatable}
-          onEdit={activate}
-        />
-      </div>
-      <RowMetadata author={author} showStages={showStages} stageNames={row.stageNames} />
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <div data-testid="slide-row-content" className="min-w-0">
+            {/* min-h = 2 lines at 13px x 1.3 line-height. */}
+            <RowBody
+              ariaLabel={
+                expanded
+                  ? t("rows.collapseDetailsAria", { hoverLabel: row.hoverLabel, text: row.text })
+                  : t("rows.expandDetailsAria", { hoverLabel: row.hoverLabel, text: row.text })
+              }
+              controls={detailsId}
+              expanded={expanded}
+              clamp={clampText}
+              onEdit={activatable ? activate : undefined}
+              onToggle={() => setExpanded((current) => !current)}
+              buttonRef={bodyRef}
+            >
+              {row.text}
+              <span className="sr-only">{srLabel}</span>
+            </RowBody>
+            <RowDetails
+              id={detailsId}
+              row={row}
+              expanded={expanded}
+              activatable={activatable}
+              onEdit={activate}
+            />
+          </div>
+        </TooltipTrigger>
+        <TooltipContent className="whitespace-pre-line">{tooltipText}</TooltipContent>
+      </Tooltip>
+      <RowMetadata
+        author={author}
+        tone={row.tone}
+        showStages={showStages}
+        stageNames={row.stageNames}
+      />
     </li>
   );
 }

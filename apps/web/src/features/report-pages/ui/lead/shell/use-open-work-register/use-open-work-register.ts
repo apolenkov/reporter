@@ -12,6 +12,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { AppLocale } from "../../../../../../i18n/config";
 import { useAppLocale } from "../../../../../../i18n/provider";
 import { createTranslatorFor } from "../../../../../../i18n/translate";
+import { mutationErrorMessage } from "../../../../../../shared/lib/errors/mutation-error-message";
 import { useTRPC } from "../../../../../../shared/lib/trpc/trpc-context";
 import type { ActiveRecordEditor, StatusOverviewModel } from "../../../../../report-sections";
 import type { GuidedWeeklyFlowHandle } from "../guided-weekly-flow/use-guided-weekly-flow";
@@ -58,7 +59,7 @@ function openWorkError(
   const t = createTranslatorFor(locale, "leadErrors");
   if (cursorLoop) return t("overview.openWorkRepeatedCursor");
   if (!pageFailed) return null;
-  return queryError instanceof Error ? queryError.message : t("overview.openWorkLoadFailed");
+  return mutationErrorMessage(queryError, t("overview.openWorkLoadFailed"));
 }
 
 /** Automatically exhausts report-keyset pages so gaps never truncate the register. */
@@ -164,6 +165,7 @@ export function useOverviewFlow({
   output,
   editing,
   undo,
+  initialStep,
 }: {
   readonly targetReportId: string;
   readonly readyEditor: ReadyEditor | null;
@@ -174,6 +176,7 @@ export function useOverviewFlow({
     readonly write: (change: OverviewUndoWrite) => Promise<boolean>;
     readonly commit: (change: OverviewCommitChange) => Promise<boolean>;
   };
+  readonly initialStep?: "preview" | undefined;
 }): { readonly openWork: OpenWorkRegisterQuery; readonly guided: GuidedWeeklyFlowHandle } {
   const openWork = useOpenWorkRegister(
     targetReportId,
@@ -189,6 +192,7 @@ export function useOverviewFlow({
     writeFormOpen: editing.writeFormOpen,
     writeWithUndo: undo.write,
     commitBatch: undo.commit,
+    initialStep,
   });
   return { openWork, guided };
 }

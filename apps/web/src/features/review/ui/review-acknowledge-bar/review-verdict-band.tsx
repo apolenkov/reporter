@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@weeklyreport/ui/components/ui/button";
 import { type JSX, useState } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
@@ -7,6 +8,27 @@ import { useFocusAfterRowRemoved } from "../../../../shared/hooks/browser/use-fo
 import type { SectionReviewRow } from "../../model/section-review-rows";
 import { isSubmittedReviewableSection } from "../../model/section-review-rows";
 import { SectionVerdictControl } from "../section-verdict-control/section-verdict-control";
+
+function SectionAuthorLink({
+  sectionId,
+  authorName,
+  onNavigate,
+}: {
+  readonly sectionId: string;
+  readonly authorName: string;
+  readonly onNavigate: (reportSectionId: string) => void;
+}) {
+  return (
+    <Button
+      type="button"
+      variant="bare"
+      onClick={() => onNavigate(sectionId)}
+      className="min-h-[var(--touch-target-min)] rounded-[var(--radius-sm)] text-left text-compact font-semibold text-[var(--color-primary)] underline-offset-4 hover:underline"
+    >
+      {authorName}
+    </Button>
+  );
+}
 
 // In-report section verdicts for designated reviewers; no publish/lock control
 // (viewer-reviewers judge only). Self-suppresses when nothing is reviewable,
@@ -63,13 +85,11 @@ export function ReviewVerdictBand({
           {!inline ? (
             <span className="flex min-w-0 items-center gap-2">
               {onNavigateSection ? (
-                <button
-                  type="button"
-                  onClick={() => onNavigateSection(section.reportSectionId)}
-                  className="min-h-[var(--touch-target-min)] rounded-[var(--radius-sm)] text-left text-compact font-semibold text-[var(--color-primary)] underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
-                >
-                  {section.authorName}
-                </button>
+                <SectionAuthorLink
+                  sectionId={section.reportSectionId}
+                  authorName={section.authorName}
+                  onNavigate={onNavigateSection}
+                />
               ) : (
                 <span className="truncate text-compact font-semibold text-[var(--color-foreground)]">
                   {section.authorName}

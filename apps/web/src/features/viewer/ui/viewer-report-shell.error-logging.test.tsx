@@ -208,7 +208,7 @@ describe("ViewerReportShell query error reporting", () => {
 
     await waitFor(() => {
       expect(mockReplace).toHaveBeenCalledWith("/reports/latest?recovery=1");
-      expect(screen.getByText(/opening the status report/i)).toBeVisible();
+      expect(screen.getByText(/opening the summary report/i)).toBeVisible();
       expect(mockLogClientError).toHaveBeenCalledTimes(1);
     });
     expect(mockLogClientError).toHaveBeenCalledWith(

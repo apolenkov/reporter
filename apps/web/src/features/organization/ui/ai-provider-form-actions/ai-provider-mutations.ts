@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import type { AppLocale } from "../../../../i18n/config";
 import { type AppTranslator, useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { createTranslatorFor } from "../../../../i18n/translate";
+import { mutationErrorMessage } from "../../../../shared/lib/errors/mutation-error-message";
 import type { TRPCMutationResult, TRPCProxy } from "../../../../shared/lib/trpc/trpc";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
 
@@ -155,7 +156,7 @@ const useAiProviderDraftMutations = ({
         refresh();
       },
       onError: (error) => {
-        setMessage(error.message);
+        setMessage(mutationErrorMessage(error, t("operationFailed")));
         setOperationFailed(true);
       },
     }),
@@ -176,7 +177,7 @@ const useAiProviderDraftMutations = ({
         refresh();
       },
       onError: (error) => {
-        setMessage(error.message);
+        setMessage(mutationErrorMessage(error, t("operationFailed")));
         setOperationFailed(true);
       },
     }),
@@ -194,7 +195,7 @@ const useAiProviderDraftMutations = ({
         refresh();
       },
       onError: (error) => {
-        setMessage(error.message);
+        setMessage(mutationErrorMessage(error, t("operationFailed")));
         setOperationFailed(true);
       },
     }),
@@ -229,7 +230,7 @@ const useAiProviderLifecycleMutations = ({
       },
       onError: (error) => {
         onActivationPendingChange("activate", false);
-        setMessage(error.message);
+        setMessage(mutationErrorMessage(error, t("operationFailed")));
         setOperationFailed(true);
         refresh();
       },
@@ -247,7 +248,7 @@ const useAiProviderLifecycleMutations = ({
         refresh();
       },
       onError: (error) => {
-        setMessage(error.message);
+        setMessage(mutationErrorMessage(error, t("operationFailed")));
         setOperationFailed(true);
       },
     }),
@@ -268,7 +269,7 @@ const useAiProviderLifecycleMutations = ({
       },
       onError: (error) => {
         onActivationPendingChange("restore", false);
-        setMessage(error.message);
+        setMessage(mutationErrorMessage(error, t("operationFailed")));
         setOperationFailed(true);
         refresh();
       },

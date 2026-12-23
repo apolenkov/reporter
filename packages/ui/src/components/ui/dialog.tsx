@@ -1,5 +1,6 @@
 "use client";
 
+import { useUiText } from "@weeklyreport/ui/lib/ui-text";
 import { cn } from "@weeklyreport/ui/lib/utils";
 import { XIcon } from "lucide-react";
 import { Dialog as DialogPrimitive } from "radix-ui";
@@ -23,51 +24,57 @@ type DialogOverlayProps = React.ComponentProps<typeof DialogPrimitive.Overlay> &
   readonly testId?: string | undefined;
 };
 
-/** Full-screen dimming overlay behind dialog content. */
+/** Full-screen dimming overlay; it shares the dialog layer, so it also covers an outer dialog. */
 function DialogOverlay({ className, testId, ...props }: Readonly<DialogOverlayProps>) {
   return (
     <DialogPrimitive.Overlay
       data-slot="dialog-overlay"
       data-testid={testId}
-      className={cn("fixed inset-0 z-(--layer-overlay) animate-overlay-in bg-overlay", className)}
+      className={cn("fixed inset-0 z-(--layer-dialog) animate-overlay-in bg-overlay", className)}
       {...props}
     />
   );
 }
 
+const DIALOG_SIZE_CLASS = { sm: "sm:max-w-md", md: "sm:max-w-lg", lg: "sm:max-w-2xl" } as const;
+
 type DialogContentProps = React.ComponentProps<typeof DialogPrimitive.Content> & {
+  readonly size?: keyof typeof DIALOG_SIZE_CLASS | undefined;
+  /** An action is running: Escape, the backdrop and the close button do nothing. */
+  readonly pending?: boolean | undefined;
   readonly showCloseButton?: boolean | undefined;
-  readonly overlayClassName?: string | undefined;
   readonly overlayTestId?: string | undefined;
   readonly initialFocusRef?: React.RefObject<HTMLElement | null> | undefined;
   readonly restoreFocusRef?: React.RefObject<HTMLElement | null> | undefined;
-  readonly restoreFocusToPrevious?: boolean | undefined;
   readonly restoreFocusFallbackRef?: React.RefObject<HTMLElement | null> | undefined;
   readonly portalContainer?: HTMLElement | null | undefined;
 };
 
 /**
- * Dialog panel with owned portal, overlay, focus targets, and optional close control.
+ * Dialog panel that never outgrows the screen: DialogBody scrolls between
+ * DialogHeader and DialogFooter, so the actions stay in view.
  */
 function DialogContent({
   className,
   children,
+  size = "md",
+  pending = false,
   showCloseButton = true,
-  overlayClassName,
   overlayTestId,
   initialFocusRef,
   restoreFocusRef,
-  restoreFocusToPrevious = false,
   restoreFocusFallbackRef,
   portalContainer,
   onOpenAutoFocus,
   onCloseAutoFocus,
+  onEscapeKeyDown,
+  onInteractOutside,
   ...props
 }: Readonly<DialogContentProps>): React.JSX.Element {
+  const text = useUiText();
   const focus = useDialogFocus({
     initialFocusRef,
     restoreFocusRef,
-    restoreFocusToPrevious,
     restoreFocusFallbackRef,
     onOpenAutoFocus,
     onCloseAutoFocus,
@@ -75,29 +82,84 @@ function DialogContent({
 
   return (
     <DialogPortal data-slot="dialog-portal" container={portalContainer}>
-      <DialogOverlay className={overlayClassName} testId={overlayTestId} />
+      <DialogOverlay testId={overlayTestId} />
       <DialogPrimitive.Content
         data-slot="dialog-content"
+        aria-modal="true"
+        aria-busy={pending || undefined}
         className={cn(
-          "fixed top-1/2 left-1/2 z-(--layer-dialog) grid w-full max-w-[calc(100%-var(--spacing)*8)] -translate-x-1/2 -translate-y-1/2 gap-4 rounded-lg border border-border bg-background p-6 shadow-lg outline-none animate-layer-in sm:max-w-lg",
+          "fixed top-1/2 left-1/2 z-(--layer-dialog) flex max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-lg border border-border bg-popover text-popover-foreground shadow-xl outline-none animate-layer-in",
+          DIALOG_SIZE_CLASS[size],
           className,
         )}
         onOpenAutoFocus={focus.onOpenAutoFocus}
         onCloseAutoFocus={focus.onCloseAutoFocus}
+        onEscapeKeyDown={(event) => {
+          if (pending) event.preventDefault();
+          onEscapeKeyDown?.(event);
+        }}
+        onInteractOutside={(event) => {
+          if (pending) event.preventDefault();
+          onInteractOutside?.(event);
+        }}
         {...props}
       >
         {children}
+        {/* Last in the DOM, so opening the dialog focuses its first field. */}
         {showCloseButton && (
           <DialogPrimitive.Close
             data-slot="dialog-close"
-            className="absolute top-4 right-4 rounded-xs opacity-70 transition-opacity hover:opacity-100 focus-visible:opacity-100 disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
+            disabled={pending}
+            aria-label={text.close}
+            className="absolute top-2 right-2 inline-flex size-11 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground focus-visible:-outline-offset-2 disabled:pointer-events-none disabled:opacity-(--opacity-disabled)"
           >
-            <XIcon />
-            <span className="sr-only">Close</span>
+            <XIcon aria-hidden="true" className="size-5" />
           </DialogPrimitive.Close>
         )}
       </DialogPrimitive.Content>
     </DialogPortal>
+  );
+}
+
+/** Top slot for the title and description; keeps clear of the close button. */
+function DialogHeader({
+  className,
+  ...props
+}: Readonly<React.ComponentProps<"div">>): React.JSX.Element {
+  return (
+    <div
+      data-slot="dialog-header"
+      className={cn("flex shrink-0 flex-col gap-1 px-6 pt-5 pr-14 pb-3", className)}
+      {...props}
+    />
+  );
+}
+
+/** Scrolling middle slot; its padding keeps focus outlines from being cut. */
+function DialogBody({
+  className,
+  ...props
+}: Readonly<React.ComponentProps<"div">>): React.JSX.Element {
+  return (
+    <div
+      data-slot="dialog-body"
+      className={cn("min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 py-2", className)}
+      {...props}
+    />
+  );
+}
+
+/** Bottom slot for actions; it does not scroll away. */
+function DialogFooter({
+  className,
+  ...props
+}: Readonly<React.ComponentProps<"div">>): React.JSX.Element {
+  return (
+    <div
+      data-slot="dialog-footer"
+      className={cn("flex shrink-0 flex-wrap justify-end gap-3 px-6 pt-3 pb-5", className)}
+      {...props}
+    />
   );
 }
 
@@ -109,7 +171,7 @@ function DialogTitle({
   return (
     <DialogPrimitive.Title
       data-slot="dialog-title"
-      className={cn("text-lg leading-none font-semibold", className)}
+      className={cn("text-lg leading-snug font-semibold text-foreground", className)}
       {...props}
     />
   );
@@ -129,4 +191,12 @@ function DialogDescription({
   );
 }
 
-export { Dialog, DialogContent, DialogDescription, DialogTitle };
+export {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+};

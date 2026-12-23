@@ -1,6 +1,9 @@
 "use client";
 
 import { type AppSettings, appSettingsUpdateSchema } from "@weeklyreport/shared";
+import { Button } from "@weeklyreport/ui/components/ui/button";
+import { Input } from "@weeklyreport/ui/components/ui/forms/controls";
+import { Field } from "@weeklyreport/ui/components/ui/forms/field";
 import { type JSX, useState } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
@@ -18,35 +21,21 @@ function NotificationFromEmailField({
 }) {
   const t = useTranslations("adminOrg");
   return (
-    <div>
-      <label
-        htmlFor="notification-from-email"
-        className="mb-1 block text-sm font-medium text-[var(--color-foreground)]"
-      >
-        {t("notifications.fromEmailLabel")}
-      </label>
-      <input
-        id="notification-from-email"
+    <Field
+      id="notification-from-email"
+      label={t("notifications.fromEmailLabel")}
+      error={!isValid ? t("notifications.fromEmailInvalid") : undefined}
+    >
+      <Input
         name="notification-from-email"
         type="email"
         autoComplete="email"
         placeholder={t("notifications.fromEmailPlaceholder")}
         value={value}
         aria-invalid={!isValid}
-        aria-describedby={!isValid ? "notification-from-email-error" : undefined}
         onChange={(e) => onChange(e.target.value === "" ? null : e.target.value)}
-        className="w-full rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-card)] px-3 py-2.5 text-sm text-[var(--color-foreground)] focus:border-[var(--color-brand-accent)] focus:outline-none focus:ring-2 focus:ring-[var(--color-ring)]"
       />
-      {!isValid && (
-        <p
-          id="notification-from-email-error"
-          className="mt-1 text-compact text-[var(--color-destructive)]"
-          role="alert"
-        >
-          {t("notifications.fromEmailInvalid")}
-        </p>
-      )}
-    </div>
+    </Field>
   );
 }
 
@@ -64,15 +53,15 @@ function NotificationSaveRow({
   const t = useTranslations("adminOrg");
   return (
     <div className="flex items-center gap-3 pt-2">
-      <button
+      <Button
         type="button"
         onClick={onSave}
-        disabled={disabled}
-        className="btn-press inline-flex min-h-[var(--touch-target-min)] items-center gap-2 rounded-[var(--radius-pill)] bg-[var(--color-brand-accent)] px-6 py-2.5 text-sm font-semibold text-[var(--color-primary-foreground)] transition-colors hover:bg-[var(--color-primary)] disabled:cursor-not-allowed disabled:opacity-50"
-        aria-label={t("notifications.saveAria")}
+        disabled={disabled && !isSaving}
+        busy={isSaving}
+        aria-label={isSaving ? undefined : t("notifications.saveAria")}
       >
         {isSaving ? t("notifications.saving") : t("notifications.saveLabel")}
-      </button>
+      </Button>
       {showSaved && (
         <span
           className="flex items-center gap-1 text-sm font-medium text-[var(--color-primary)]"

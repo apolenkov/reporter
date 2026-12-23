@@ -57,7 +57,7 @@ it("lets keyboard users reach close after opening and restores focus", async () 
     <StatusOverviewItemPreview item={{ ...item, comments: [comment] }} onEditItem={vi.fn()} />,
   );
   const opener = screen.getByRole("button", {
-    name: "Discussion: First item, 1 comments",
+    name: "1 comment: First item",
   });
   opener.focus();
   await user.keyboard("{Enter}");
@@ -73,7 +73,7 @@ it("does not carry an open region to a different item in a reused card", async (
   const { rerender } = render(
     <StatusOverviewItemPreview item={{ ...item, comments: [comment] }} onEditItem={vi.fn()} />,
   );
-  await user.click(screen.getByRole("button", { name: "Discussion: First item, 1 comments" }));
+  await user.click(screen.getByRole("button", { name: "1 comment: First item" }));
   const second = {
     ...item,
     comments: [comment],
@@ -85,16 +85,18 @@ it("does not carry an open region to a different item in a reused card", async (
   };
   rerender(<StatusOverviewItemPreview item={second} onEditItem={vi.fn()} />);
   expect(screen.queryByRole("region", { name: "Comments for Second item" })).toBeNull();
-  expect(
-    screen.getByRole("button", { name: "Discussion: Second item, 1 comments" }),
-  ).toHaveAttribute("aria-expanded", "false");
+  expect(screen.getByRole("button", { name: "1 comment: Second item" })).toHaveAttribute(
+    "aria-expanded",
+    "false",
+  );
   rerender(
     <StatusOverviewItemPreview item={{ ...item, comments: [comment] }} onEditItem={vi.fn()} />,
   );
   expect(screen.queryByRole("region", { name: "Comments for First item" })).toBeNull();
-  expect(
-    screen.getByRole("button", { name: "Discussion: First item, 1 comments" }),
-  ).toHaveAttribute("aria-expanded", "false");
+  expect(screen.getByRole("button", { name: "1 comment: First item" })).toHaveAttribute(
+    "aria-expanded",
+    "false",
+  );
 });
 
 it("uses a plain read-comment icon, not an add-comment icon", () => {
@@ -102,7 +104,7 @@ it("uses a plain read-comment icon, not an add-comment icon", () => {
     <StatusOverviewItemPreview item={{ ...item, comments: [comment] }} onEditItem={vi.fn()} />,
   );
   const opener = screen.getByRole("button", {
-    name: "Discussion: First item, 1 comments",
+    name: "1 comment: First item",
   });
   expect(opener.querySelector(".lucide-message-square")).not.toBeNull();
   expect(opener.querySelector(".lucide-message-square-plus")).toBeNull();
@@ -143,7 +145,7 @@ it("shows only the selected item's comments once and offers no composer", async 
       <StatusOverviewItemPreview item={second} onEditItem={vi.fn()} />
     </>,
   );
-  await user.click(screen.getByRole("button", { name: "Discussion: First item, 1 comments" }));
+  await user.click(screen.getByRole("button", { name: "1 comment: First item" }));
   const region = screen.getByRole("region", {
     name: "Comments for First item",
   });
@@ -166,6 +168,6 @@ it("keeps the comments control on a resolved own item", async () => {
       onRestorePlan={vi.fn()}
     />,
   );
-  await user.click(screen.getByRole("button", { name: "Discussion: First item, 1 comments" }));
+  await user.click(screen.getByRole("button", { name: "1 comment: First item" }));
   expect(screen.getByRole("region", { name: "Comments for First item" })).toBeVisible();
 });

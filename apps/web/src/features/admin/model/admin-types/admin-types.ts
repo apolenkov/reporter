@@ -25,6 +25,8 @@ export interface AdminUserView {
   department: string;
   // Soft-deactivation flag from the API.
   isActive: boolean;
+  // Row version marker from the API, used as expectedUpdatedAt when saving.
+  updatedAt?: string | null;
 }
 
 export interface AdminGroupView {
@@ -33,6 +35,7 @@ export interface AdminGroupView {
   description: string | null;
   archived: boolean;
   headUserId: string | null;
+  updatedAt?: string | null;
 }
 
 export interface StageAssignment {
@@ -46,6 +49,7 @@ export interface AdminProductView {
   leadOwnerId: string;
   stages: StageAssignment[];
   status: "active" | "archived";
+  updatedAt?: string | null;
 }
 
 export interface AdminReminderView {

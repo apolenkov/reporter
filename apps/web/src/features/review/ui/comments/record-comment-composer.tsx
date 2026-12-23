@@ -1,6 +1,8 @@
 "use client";
 
 import { REVIEW_COMMENT_MAX_LENGTH } from "@weeklyreport/shared";
+import { Button } from "@weeklyreport/ui/components/ui/button";
+import { Textarea } from "@weeklyreport/ui/components/ui/forms/controls";
 import { type JSX, useId } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
@@ -46,8 +48,7 @@ export function RecordCommentComposer({
         onSubmit();
       }}
     >
-      <textarea
-        className="min-h-[52px] w-full resize-y rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-background)] px-2.5 py-1.5 text-sm text-[var(--color-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-accent)]"
+      <Textarea
         placeholder={t("review.comments.placeholder")}
         name="review-comment"
         autoComplete="off"
@@ -76,15 +77,15 @@ export function RecordCommentComposer({
         </p>
       </div>
       <div className="flex justify-end">
-        <button
+        <Button
           type="submit"
-          className="btn-press inline-flex items-center max-md:min-h-[var(--touch-target-min)] rounded-[var(--radius-pill)] bg-[var(--color-primary)] px-3 py-1 text-compact font-semibold text-[var(--color-primary-foreground)] transition-opacity disabled:cursor-not-allowed disabled:opacity-50"
+          size="sm"
+          busy={isPending}
           disabled={submitDisabled}
-          aria-busy={isPending || undefined}
           aria-label={isPending ? undefined : submitLabel}
         >
           {isPending ? t("review.comments.adding") : t("review.comments.comment")}
-        </button>
+        </Button>
       </div>
     </form>
   );

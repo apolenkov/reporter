@@ -15,6 +15,8 @@ import { mountDevLoginRoutes } from "./dev-login.routes.js";
 import {
   buildUserSession,
   type ProvisionLeadWorkspace,
+  ReportingGroupRequiredError,
+  SamlIdentityMismatchError,
   type SamlProfile,
 } from "./saml/user-session.js";
 
@@ -23,8 +25,41 @@ interface AuthRouteDeps {
   authController: ReturnType<typeof createAuthController>;
   auditLogger: AuditLogger;
   provisionLeadWorkspace: ProvisionLeadWorkspace;
+  // Sends the internal cause of a failed sign-in to logs and error tracking.
+  reportSignInFailure: (error: unknown) => void;
   frontendUrl: string;
   env: NodeJS.ProcessEnv;
+}
+
+type SignInErrorReason = "account_not_ready" | "invalid_assertion" | "sign_in_failed";
+
+// FRONTEND_URL is a validated URL but may carry a trailing slash; resolve
+// the fixed error path against it instead of concatenating.
+function redirectToSignInError(
+  res: Response,
+  frontendUrl: string,
+  reason: SignInErrorReason,
+): void {
+  res.redirect(new URL(`/auth/error?reason=${reason}`, frontendUrl).toString());
+}
+
+// One reason for both account problems: the page must not tell which emails are taken.
+function signInErrorReason(error: unknown): SignInErrorReason {
+  return error instanceof ReportingGroupRequiredError || error instanceof SamlIdentityMismatchError
+    ? "account_not_ready"
+    : "sign_in_failed";
+}
+
+// A broken logger or error tracker must not cost the person the error page.
+function reportWithoutThrowing(
+  deps: Pick<AuthRouteDeps, "reportSignInFailure">,
+  error: unknown,
+): void {
+  try {
+    deps.reportSignInFailure(error);
+  } catch {
+    // The failure is already audited and metered.
+  }
 }
 
 function rejectSamlAssertion(
@@ -39,9 +74,7 @@ function rejectSamlAssertion(
     reason: "invalid_assertion",
   });
   loginAttemptsTotal.inc({ method: "saml", outcome: "fail" });
-  // FRONTEND_URL is a validated URL but may carry a trailing slash; resolve
-  // the fixed error path against it instead of concatenating.
-  res.redirect(new URL("/auth/error?reason=invalid_assertion", deps.frontendUrl).toString());
+  redirectToSignInError(res, deps.frontendUrl, "invalid_assertion");
 }
 
 export function createSamlAuthenticationCallback(
@@ -72,7 +105,7 @@ function createSamlAuthenticationHandler(deps: AuthRouteDeps): RequestHandler {
 }
 
 export function createSamlCallbackHandler(deps: AuthRouteDeps): RequestHandler {
-  return async (req: Request, res: Response, next: NextFunction) => {
+  return async (req: Request, res: Response) => {
     try {
       const profile = req.user as SamlProfile | undefined;
 
@@ -104,7 +137,8 @@ export function createSamlCallbackHandler(deps: AuthRouteDeps): RequestHandler {
         reason: "callback-error",
       });
       loginAttemptsTotal.inc({ method: "saml", outcome: "fail" });
-      next(error);
+      reportWithoutThrowing(deps, error);
+      redirectToSignInError(res, deps.frontendUrl, signInErrorReason(error));
     }
   };
 }

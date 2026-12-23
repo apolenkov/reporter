@@ -1,6 +1,6 @@
 "use client";
 
-import type { JSX } from "react";
+import type { JSX, RefObject } from "react";
 
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { ConfirmDeleteDialog } from "../../../../shared/ui/dialogs/confirm-delete-dialog";
@@ -13,12 +13,14 @@ import {
 
 interface RemindersDeleteDialogProps {
   readonly policy: AdminReminderPolicyView | null;
+  readonly triggerRef?: RefObject<HTMLElement | null> | undefined;
   readonly onConfirm: () => void;
   readonly onCancel: () => void;
 }
 
 export function RemindersDeleteDialog({
   policy,
+  triggerRef,
   onConfirm,
   onCancel,
 }: RemindersDeleteDialogProps): JSX.Element {
@@ -38,6 +40,7 @@ export function RemindersDeleteDialog({
       consequence={t("reminders.delete.consequence")}
       confirmLabel={common("actions.delete")}
       reversible={false}
+      triggerRef={triggerRef}
       onConfirm={onConfirm}
       onCancel={onCancel}
     />

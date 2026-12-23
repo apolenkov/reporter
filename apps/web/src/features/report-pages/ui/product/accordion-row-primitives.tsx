@@ -1,4 +1,5 @@
-import type { JSX } from "react";
+import { Badge } from "@weeklyreport/ui/components/ui/badge";
+import type { CSSProperties, JSX } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
 import { STATUS_BADGE, type StatusBadgeStatus } from "./accordion-tokens";
@@ -20,14 +21,7 @@ export function RankMark({ rank }: { readonly rank: number }): JSX.Element {
   const t = useTranslations("headReports");
   const label = t("accordion.priority", { rank });
   return (
-    <span
-      className="mt-0.5 inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-xs font-semibold leading-none"
-      style={{
-        background: "var(--color-brand-gold)",
-        color: "var(--color-foreground)",
-      }}
-      title={label}
-    >
+    <span className="mt-0.5 inline-flex shrink-0 items-center rounded-full bg-[var(--color-brand-gold)] px-2 py-0.5 text-xs font-semibold leading-none text-[var(--color-foreground)]">
       {label}
     </span>
   );
@@ -44,7 +38,7 @@ export function Gutter({
   return (
     <span className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5 pt-px sm:flex-col sm:items-start sm:gap-x-0">
       {stage ? (
-        <span className="text-compact font-semibold text-[var(--color-foreground)] [overflow-wrap:anywhere]">
+        <span className="text-compact font-semibold text-[var(--color-foreground)] [overflow-wrap:anywhere] hyphens-auto">
           {stage}
         </span>
       ) : null}
@@ -61,12 +55,13 @@ export function StatusBadge({ status }: { readonly status: StatusBadgeStatus }):
   const labelKey = STATUS_BADGE_KEYS[status];
   return (
     <span className="flex justify-start pt-px sm:justify-end">
-      <span
-        className="whitespace-nowrap rounded-[var(--radius-pill)] px-2.5 py-0.5 text-xs font-semibold"
-        style={{ background: cfg.bg, color: cfg.fg }}
+      <Badge
+        tone="plain"
+        className="whitespace-nowrap bg-[var(--status-badge-bg)]"
+        style={{ "--status-badge-bg": cfg.bg, color: cfg.fg } as CSSProperties}
       >
         {tc(labelKey)}
-      </span>
+      </Badge>
     </span>
   );
 }

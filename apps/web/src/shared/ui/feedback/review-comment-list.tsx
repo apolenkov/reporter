@@ -32,7 +32,7 @@ export function ReviewCommentList({
           className="rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface-muted)] px-2.5 py-1.5"
         >
           <div className="flex items-baseline justify-between gap-2">
-            <span className="min-w-0 break-words text-xs font-semibold text-[var(--color-foreground)] [overflow-wrap:anywhere]">
+            <span className="min-w-0 break-words text-xs font-semibold text-[var(--color-foreground)] [overflow-wrap:anywhere] hyphens-auto">
               {comment.reviewerName ?? t("shared.feedback.reviewer")}
             </span>
             <span className="flex shrink-0 items-center gap-2">
@@ -42,7 +42,7 @@ export function ReviewCommentList({
               {renderAction?.(comment)}
             </span>
           </div>
-          <p className="mt-0.5 whitespace-pre-wrap break-words text-sm leading-snug text-[var(--color-foreground)] [overflow-wrap:anywhere]">
+          <p className="mt-0.5 whitespace-pre-wrap break-words text-sm leading-snug text-[var(--color-foreground)] [overflow-wrap:anywhere] hyphens-auto">
             {comment.text}
           </p>
         </li>

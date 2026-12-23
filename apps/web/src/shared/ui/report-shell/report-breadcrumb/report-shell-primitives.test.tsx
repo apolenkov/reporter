@@ -202,6 +202,18 @@ describe("AccordionSection", () => {
     expect(btn).toHaveAttribute("aria-expanded", "true");
   });
 
+  it("marks its trigger and panel for browser printing", () => {
+    render(
+      <AccordionSection icon={null} title="Risks" defaultOpen={false}>
+        Content
+      </AccordionSection>,
+    );
+    const btn = screen.getByRole("button", { name: /risks/i });
+    const panelId = btn.getAttribute("aria-controls") ?? "";
+    expect(btn).toHaveAttribute("data-print-content", "true");
+    expect(document.getElementById(panelId)).toHaveAttribute("data-print-expand", "true");
+  });
+
   it("collapses on click and re-expands on second click", () => {
     render(
       <AccordionSection icon={null} title="Risks">
@@ -349,11 +361,20 @@ describe("MetaRow a11y", () => {
     expect(screen.getByRole("img")).toBeInTheDocument();
   });
 
-  it("foreign indicator span has aria-label='Read-only — authored by another reporter'", () => {
+  it("foreign indicator span has aria-label='Read-only — responsible: another reporter'", () => {
     render(<MetaRow authorName="Alice" stageTags={[]} foreign={true} />);
     expect(screen.getByRole("img")).toHaveAttribute(
       "aria-label",
-      "Read-only — authored by another reporter",
+      "Read-only — responsible: another reporter",
+    );
+  });
+
+  it("explains the foreign read-only lock on focus", async () => {
+    render(<MetaRow authorName="Alice" stageTags={[]} foreign={true} />);
+    const lock = screen.getByRole("img");
+    lock.focus();
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(
+      "Read-only — responsible: another reporter",
     );
   });
 

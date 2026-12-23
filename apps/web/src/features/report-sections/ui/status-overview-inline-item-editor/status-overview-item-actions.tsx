@@ -26,14 +26,11 @@ export interface ActionProps {
   readonly onResolvePlan?: ((item: StatusOverviewItem, focusKey?: string) => void) | undefined;
   readonly onRestorePlan?: ((item: StatusOverviewItem, focusKey?: string) => void) | undefined;
   readonly onVerdict?: VerdictHandler | undefined;
+  readonly onClarify?: ((item: StatusOverviewItem) => void) | undefined;
 }
 
-// A solid primary outline: the translucent ring token is too faint on the
-// cream card to read as focus.
-const FOCUS_RING =
-  "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-primary)]";
 const HOVER_FILL = "hover:bg-[var(--color-muted)]";
-export const ICON_BUTTON_CLASS = `inline-flex min-h-[var(--touch-target-min)] min-w-[var(--touch-target-min)] items-center justify-center rounded-[var(--radius-sm)] text-[var(--color-primary)] ${HOVER_FILL} ${FOCUS_RING}`;
+export const ICON_BUTTON_CLASS = `inline-flex min-h-[var(--touch-target-min)] min-w-[var(--touch-target-min)] items-center justify-center rounded-[var(--radius-sm)] text-[var(--color-primary)] ${HOVER_FILL}`;
 export const MENU_ITEM_CLASS = "min-h-[var(--touch-target-min)] cursor-pointer";
 export function identityOf(item: StatusOverviewItem): string {
   return item.stableId ?? item.key;

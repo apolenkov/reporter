@@ -1,16 +1,11 @@
-import { type TrafficLightStatus, trafficLightToCanonical } from "@weeklyreport/shared";
+import type { TrafficLightStatus } from "@weeklyreport/shared";
 import { AlertTriangle, ArrowRight, Box, CornerDownRight, FileText, Target } from "lucide-react";
 import type { JSX } from "react";
 
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
-import { statusDotClassName, statusLabel } from "../../../../shared/lib/status/status-presentation";
 import { UnbackedMarkNote } from "../../../../shared/ui/feedback/slide-status-badge";
 import { columnsRowCount } from "../../model/slide-grid-authors/slide-grid-cells";
-import type {
-  GridAuthor,
-  GridColumnKey,
-  SlideTrafficStatus,
-} from "../../model/slide-grid-authors/slide-grid-model";
+import type { GridAuthor, GridColumnKey } from "../../model/slide-grid-authors/slide-grid-model";
 import type {
   GridProductCard,
   GridSubsection,
@@ -67,21 +62,6 @@ export function SlideColumnHeaderRow(): JSX.Element {
   );
 }
 
-function StatusDot({ status }: { readonly status: SlideTrafficStatus }) {
-  const locale = useAppLocale();
-  if (status == null) return null;
-  const canonical = trafficLightToCanonical(status);
-  return (
-    <>
-      <span
-        aria-hidden="true"
-        className={`mr-1.5 inline-block h-2 w-2 shrink-0 rounded-full align-middle ${statusDotClassName(canonical)}`}
-      />
-      <span className="sr-only">{statusLabel(canonical, "screen", locale)}</span>
-    </>
-  );
-}
-
 function ProductStatusMark({ status }: { readonly status: TrafficLightStatus }) {
   const locale = useAppLocale();
   const presentation = SLIDE_PRODUCT_STATUS_PRESENTATION[status];
@@ -99,7 +79,32 @@ function ProductStatusMark({ status }: { readonly status: TrafficLightStatus }) 
   );
 }
 
-function SubsectionHeader({ subsection }: { readonly subsection: GridSubsection }) {
+/** The title of a one-product slide shows the worst status, so the product's own status says its word here. */
+function UntitledProductStatus({
+  status,
+  name,
+}: {
+  readonly status: TrafficLightStatus | null;
+  readonly name: string;
+}) {
+  const locale = useAppLocale();
+  const Icon = status === null ? null : SLIDE_PRODUCT_STATUS_PRESENTATION[status].Icon;
+  return (
+    <h3 className="flex items-center gap-1.5 text-xs font-medium text-[var(--color-foreground)] sm:float-right sm:mb-0 sm:ml-3">
+      {Icon === null ? null : <Icon aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />}
+      {status === null ? null : <span>{slideProductStatusLabel(status, locale)}</span>}{" "}
+      <span className="sr-only">{name}</span>
+    </h3>
+  );
+}
+
+function SubsectionHeader({
+  subsection,
+  hiddenLinkedProductId,
+}: {
+  readonly subsection: GridSubsection;
+  readonly hiddenLinkedProductId: string | undefined;
+}) {
   const t = useTranslations("siteSlides");
   if (subsection.kind === "product-level") {
     return (
@@ -109,17 +114,24 @@ function SubsectionHeader({ subsection }: { readonly subsection: GridSubsection 
       </span>
     );
   }
+  const linkedProducts = subsection.linkedProducts.filter(
+    (product) => product.productId !== hiddenLinkedProductId,
+  );
   return (
-    <div className="min-w-0 text-xs font-semibold uppercase tracking-wide text-[var(--color-muted-foreground)]">
+    <div className="min-w-0 text-xs font-semibold uppercase tracking-wide text-[var(--color-muted-foreground)] hyphens-auto">
       {/* Inline flow keeps the marker glued to the first word of a long name. */}
-      <div className="min-w-0">
+      <div className="min-w-0 break-words">
         <CornerDownRight aria-hidden="true" className="mr-1.5 inline h-3 w-3 align-middle" />
-        <StatusDot status={subsection.status} />
+        {subsection.status == null ? null : (
+          <span className="mr-1.5 inline-flex align-middle">
+            <ProductStatusMark status={subsection.status} />
+          </span>
+        )}
         {subsection.name}
-        {subsection.linkedProducts.length > 0 && (
+        {linkedProducts.length > 0 && (
           <span className="ml-1.5 min-w-0 break-words font-normal normal-case tracking-normal">
             {t("subsection.linkedProducts", {
-              names: subsection.linkedProducts.map((product) => product.productName).join(", "),
+              names: linkedProducts.map((product) => product.productName).join(", "),
             })}
           </span>
         )}
@@ -135,11 +147,16 @@ function SubsectionHeader({ subsection }: { readonly subsection: GridSubsection 
 
 function SubsectionRow({
   subsection,
+  separated,
   authorsById,
+  hiddenLinkedProductId,
   onRowActivate,
 }: {
   readonly subsection: GridSubsection;
+  /** Draws the dashed line that parts this subsection from what is above it. */
+  readonly separated: boolean;
   readonly authorsById: ReadonlyMap<string, GridAuthor>;
+  readonly hiddenLinkedProductId: string | undefined;
   readonly onRowActivate?: SlideRowActivateHandler | undefined;
 }) {
   const t = useTranslations("siteSlides");
@@ -147,8 +164,10 @@ function SubsectionRow({
   // a 4-column row of em-dashes says nothing the status dot doesn't.
   const empty = columnsRowCount(subsection.columns) === 0;
   return (
-    <div className="border-t border-dashed border-[var(--card-surface-border)] pt-2">
-      <SubsectionHeader subsection={subsection} />
+    <div
+      className={separated ? "border-t border-dashed border-[var(--card-surface-border)] pt-2" : ""}
+    >
+      <SubsectionHeader subsection={subsection} hiddenLinkedProductId={hiddenLinkedProductId} />
       {!empty && (
         <div className={`grid ${SLIDE_GRID_CLASS} mt-1.5`}>
           {COLUMNS.map(({ key, icon: Icon, accent }) => {
@@ -187,10 +206,12 @@ function SubsectionRow({
 export function SlideProductCard({
   card,
   authorsById,
+  hideProductName = false,
   onRowActivate,
 }: {
   readonly card: GridProductCard;
   readonly authorsById: ReadonlyMap<string, GridAuthor>;
+  readonly hideProductName?: boolean | undefined;
   readonly onRowActivate?: SlideRowActivateHandler | undefined;
 }): JSX.Element {
   const t = useTranslations("siteSlides");
@@ -200,7 +221,13 @@ export function SlideProductCard({
         data-testid="slide-product-empty"
         className="flex flex-col items-start gap-1 rounded-[var(--radius)] border border-dashed border-[var(--color-border)] px-4 py-2.5 text-sm text-[var(--color-muted-foreground)] sm:flex-row sm:items-center sm:gap-2"
       >
-        <span className="min-w-0 break-words font-medium sm:truncate">{card.name}</span>
+        <span
+          className={
+            hideProductName ? "sr-only" : "min-w-0 break-words hyphens-auto font-medium sm:truncate"
+          }
+        >
+          {card.name}
+        </span>
         <span className="text-compact">{t("empty.noStatusForPeriod")}</span>
       </div>
     );
@@ -211,21 +238,25 @@ export function SlideProductCard({
     <section
       data-testid="slide-product-card"
       aria-label={card.name}
-      className={`space-y-2.5 rounded-[var(--radius)] border border-[var(--card-surface-border)] bg-[var(--color-card)] px-4 py-3 ${stripe}`}
+      className={`relative space-y-2.5 rounded-[var(--radius)] border border-[var(--card-surface-border)] bg-[var(--color-card)] px-4 py-3 ${stripe}`}
     >
-      <h3 className="flex min-w-0 items-center gap-2 text-base font-semibold text-[var(--color-foreground)]">
-        {card.status == null ? null : <ProductStatusMark status={card.status} />}
-        {card.status == null ? null : " "}
-        <span className="min-w-0 break-words" title={card.name}>
-          {card.name}
-        </span>
-      </h3>
+      {hideProductName ? (
+        <UntitledProductStatus status={card.status ?? null} name={card.name} />
+      ) : (
+        <h3 className="flex min-w-0 items-center gap-2 text-base font-semibold text-[var(--color-foreground)] [hyphenate-limit-chars:8_4_4]">
+          {card.status == null ? null : <ProductStatusMark status={card.status} />}
+          {card.status == null ? null : " "}
+          <span className="min-w-0 break-words">{card.name}</span>
+        </h3>
+      )}
       <UnbackedMarkNote mark={card.unbackedMark} />
-      {card.subsections.map((subsection) => (
+      {card.subsections.map((subsection, index) => (
         <SubsectionRow
           key={subsection.id}
           subsection={subsection}
+          separated={index > 0 || !hideProductName}
           authorsById={authorsById}
+          hiddenLinkedProductId={hideProductName ? card.id : undefined}
           onRowActivate={onRowActivate}
         />
       ))}

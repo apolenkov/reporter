@@ -43,3 +43,23 @@ export function useDiscardGuard(
     ),
   };
 }
+
+// Dialogs mount on open, so the first rendered form is the saved one. Any
+// later difference makes every way out ask before it drops the input.
+export function useFormDiscardGuard({
+  form,
+  isSaving,
+  onClose,
+}: {
+  readonly form: object;
+  readonly isSaving: boolean;
+  readonly onClose: () => void;
+}): {
+  readonly requestClose: () => void;
+  readonly discardDialog: ReactNode;
+  readonly isDirty: boolean;
+} {
+  const [openedWith] = useState(() => JSON.stringify(form));
+  const isDirty = JSON.stringify(form) !== openedWith;
+  return { ...useDiscardGuard(isDirty, onClose, isSaving), isDirty };
+}

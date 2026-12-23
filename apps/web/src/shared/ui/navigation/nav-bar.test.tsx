@@ -1,15 +1,19 @@
 // @vitest-environment jsdom
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render as testingRender, screen, within } from "@testing-library/react";
+import { act, render as testingRender, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { Role } from "@weeklyreport/shared";
+import type { Role, SectionReviewView } from "@weeklyreport/shared";
 import * as React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { createMockTRPC } from "../../../test-utils/mock-trpc";
+import { makeReportSectionFixture } from "../../../test-utils/report-section-fixtures";
 import type { SessionState } from "../../lib/auth/session-provider";
 import { makeTRPCProxy } from "../../lib/trpc/trpc";
 import { TRPCProxyContext } from "../../lib/trpc/trpc-context";
+import { leadReportNoticeFromSection } from "./nav-bar-model";
+import { LeadReportNavBar } from "./nav-links/lead-report-nav-bar";
 
 const navigationMock = vi.hoisted(() => ({
   pathname: "/reporter/report",
@@ -292,19 +296,6 @@ describe("NavBar — role-aware visibility", () => {
     expect(homeLink).toHaveAttribute("href", "/reporter/report");
   });
 
-  it("shows the short name and the role, and only the department may be cut", () => {
-    setRole("head", "Montgomery Alexandria Catherine");
-    render(<NavBar />);
-
-    const identity = screen.getByTestId("nav-identity");
-    expect(identity).toHaveTextContent("Montgomery A.C. · Head · Demo · Software Development");
-    expect(identity).toHaveAttribute(
-      "title",
-      "Montgomery Alexandria Catherine · Head · Demo · Software Development",
-    );
-    expect(within(identity).getByText(/Software Development/)).toHaveClass("hidden", "xl:inline");
-  });
-
   it("lists the home page of every role first", () => {
     const homes = {
       lead: "/reporter/report",
@@ -356,6 +347,7 @@ describe("NavBar — role-aware visibility", () => {
     expect(within(menu).getByText("Head · Demo · Software Development")).toBeVisible();
     expect(within(menu).getByRole("link", { name: "Dashboard" })).toBeVisible();
     expect(within(menu).getByRole("group", { name: "Interface language" })).toBeVisible();
+    expect(within(menu).getByRole("group", { name: "Theme" })).toBeVisible();
     expect(within(menu).getByRole("button", { name: "Sign out" })).toHaveTextContent("Sign out");
 
     await user.keyboard("{Escape}");
@@ -409,7 +401,7 @@ describe("NavBar — role-aware visibility", () => {
       "/",
     );
     expect(container.querySelector('[aria-label="Main navigation"]')).toBeEmptyDOMElement();
-    expect(container.querySelectorAll('[aria-hidden="true"]')).toHaveLength(3);
+    expect(container.querySelectorAll('div[aria-hidden="true"]')).toHaveLength(3);
     expect(screen.queryByRole("button", { name: "Open navigation menu" })).not.toBeInTheDocument();
   });
 
@@ -454,5 +446,100 @@ describe("NavBar — role-aware visibility", () => {
       expectActiveLink(container, "/reports/trends");
       unmount();
     }
+  });
+});
+
+describe("NavBar — returned section mark", () => {
+  const returnedReview = (isCurrent: boolean): SectionReviewView => ({
+    reviewerId: "99999999-9999-4999-8999-999999999999",
+    reviewerName: "Head",
+    verdict: "changes_requested",
+    judgedVersion: 1,
+    isCurrent,
+    comment: "Clarify the delivery outcome.",
+    createdAt: new Date("2026-07-01T00:00:00Z"),
+  });
+
+  beforeEach(() => {
+    vi.stubEnv("NEXT_PUBLIC_DEV_ROLE_SWITCHER", "false");
+    useSessionMock.mockReset();
+    setRoute("/reporter/report");
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("derives the returned count from current returned reviews and clears it after resubmission", () => {
+    const section = makeReportSectionFixture({
+      reviews: [returnedReview(true), returnedReview(true), returnedReview(false)],
+    });
+    const resubmitted = { ...section, version: 2, reviews: [returnedReview(false)] };
+
+    expect(leadReportNoticeFromSection(section)).toEqual({ returnedCount: 1 });
+    expect(leadReportNoticeFromSection(resubmitted)).toBeNull();
+  });
+
+  it("marks the Report item in desktop and mobile menus from the typed prop", async () => {
+    setRole("lead");
+    render(<NavBar leadReportNotice={{ returnedCount: 2 }} />);
+
+    const reportLink = screen.getByRole("link", {
+      name: /Report.*2 sections returned for changes/,
+    });
+    const mark = within(reportLink).getByTestId("nav-returned-mark");
+    expect(mark).toHaveTextContent("2");
+    expect(mark.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+
+    await userEvent.setup().click(screen.getByRole("button", { name: "Open navigation menu" }));
+    const menu = screen.getByRole("dialog", { name: "Menu" });
+    expect(within(menu).getByTestId("nav-returned-mark")).toHaveTextContent("2");
+  });
+
+  it("does not mark other navigation items or roles", () => {
+    setRole("lead");
+    const { container } = render(<NavBar leadReportNotice={{ returnedCount: 1 }} />);
+    expect(container.querySelectorAll('[data-testid="nav-returned-mark"]')).toHaveLength(1);
+    expect(
+      container.querySelector('a[href="/reports"] [data-testid="nav-returned-mark"]'),
+    ).toBeNull();
+
+    setRole("head");
+    const { container: headContainer, unmount } = render(
+      <NavBar leadReportNotice={{ returnedCount: 1 }} />,
+    );
+    expect(headContainer.querySelector('[data-testid="nav-returned-mark"]')).toBeNull();
+    unmount();
+  });
+
+  it("uses the existing active-section query for the lead and drops the mark after resubmission", async () => {
+    setRole("lead");
+    const active = {
+      current: makeReportSectionFixture({ reviews: [returnedReview(true)] }),
+    };
+    const { proxy } = createMockTRPC([
+      { path: ["reports", "getActive"], query: () => active.current },
+    ]);
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    testingRender(
+      <QueryClientProvider client={queryClient}>
+        <TRPCProxyContext.Provider value={proxy}>
+          <LeadReportNavBar />
+        </TRPCProxyContext.Provider>
+      </QueryClientProvider>,
+    );
+
+    expect(await screen.findByTestId("nav-returned-mark")).toHaveTextContent("1");
+    const resubmitted = makeReportSectionFixture({
+      version: 2,
+      reviews: [returnedReview(false)],
+    });
+    active.current = resubmitted;
+    act(() => {
+      queryClient.setQueryData([["reports", "getActive"]], resubmitted);
+    });
+    await waitFor(() => {
+      expect(screen.queryByTestId("nav-returned-mark")).not.toBeInTheDocument();
+    });
   });
 });

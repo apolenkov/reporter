@@ -1,5 +1,6 @@
 "use client";
 
+import { EmptyState } from "@weeklyreport/ui/components/ui/data/states";
 import type { JSX } from "react";
 
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
@@ -47,6 +48,7 @@ export function UsersTab({ users, groups }: UsersTabProps): JSX.Element {
 
       {state.showDialog && (
         <UserEditDialog
+          key={state.reloadKey}
           editingUser={state.editingUser}
           form={state.form}
           onFormChange={state.setForm}
@@ -54,6 +56,10 @@ export function UsersTab({ users, groups }: UsersTabProps): JSX.Element {
           activeGroups={state.activeGroups}
           canSave={state.canSave}
           isSaving={state.isSaving}
+          failure={state.saveFailure}
+          recordChanged={state.recordChanged}
+          onShowLatest={state.showLatest}
+          onCancelConflict={state.closeDialog}
           onSave={state.handleSave}
           onClose={state.closeDialog}
         />
@@ -103,9 +109,9 @@ function DeactivateUserDialog({
       }
       confirmLabel={t("users.deactivate")}
       pendingLabel={t("users.deactivating")}
-      variant="destructive"
       isPending={isPending}
       failure={deactivation.failure}
+      restoreFocusRef={deactivation.triggerRef}
       onConfirm={deactivation.confirm}
       onClose={deactivation.cancel}
     />
@@ -129,9 +135,5 @@ function GroupChangeDialog({ state }: { readonly state: ReturnType<typeof useUse
 
 function UsersEmptyState({ hasData }: { readonly hasData: boolean }) {
   const t = useTranslations("adminCore");
-  return (
-    <div className="rounded-[var(--radius)] border border-dashed border-[var(--color-border)] bg-[var(--color-surface-empty)] p-8 text-center text-sm text-[var(--color-muted-foreground)]">
-      {hasData ? t("users.emptySearch") : t("users.empty")}
-    </div>
-  );
+  return <EmptyState title={hasData ? t("users.emptySearch") : t("users.empty")} />;
 }

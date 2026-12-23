@@ -10,7 +10,7 @@ import type { AdminReminderView } from "../../model/admin-types/admin-types";
 import type { MappedAdminSnapshot } from "../../model/admin-types/admin-types";
 import { ActionLogTab } from "../action-log-tab";
 import { ActivitiesTab } from "../activities-tab";
-import { GroupsTab } from "../admin-tabs-mobile-select/groups-tab";
+import { GroupsTab } from "../groups/groups-tab";
 import { JobsTab } from "../jobs-tab/jobs-tab";
 import { ProductsTab } from "../products-tab/products-tab";
 import { SettingsTab } from "../products-tab/settings-tab";

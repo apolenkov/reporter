@@ -6,7 +6,7 @@ import userEvent from "@testing-library/user-event";
 import type { AdminActionLogEvent } from "@weeklyreport/shared";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ActionLogRow } from "../action-log-row";
+import { ActionLogCard, ActionLogRow } from "../action-log-row";
 
 const { copyToClipboard } = vi.hoisted(() => ({
   copyToClipboard: vi.fn<(_: string) => Promise<boolean>>(),
@@ -21,7 +21,7 @@ const EVENT: AdminActionLogEvent = {
   createdAt: "2026-08-14T10:15:30.000Z",
   userId: "full-admin-user-id",
   role: "admin",
-  procedure: "admin.updateUser",
+  procedure: "admin.saveUser",
   targetId: "full-target-user-id",
   status: "fail",
   reason: "BAD_REQUEST",
@@ -50,12 +50,16 @@ describe("ActionLogRow details", () => {
     const user = userEvent.setup();
     renderRow();
     const trigger = screen.getByRole("button", {
-      name: /show action details/i,
+      name: /details: show/i,
     });
 
     expect(trigger).toHaveAttribute("data-reveal-independence", "source-bound-row-local");
     expect(trigger).toHaveAttribute("aria-expanded", "false");
     expect(screen.queryByRole("region", { name: /action details/i })).toBeNull();
+    expect(screen.getByText("Saved user")).toBeInTheDocument();
+    expect(screen.getByText("Invalid data")).toBeInTheDocument();
+    expect(screen.queryByText("full-target-user-id")).toBeNull();
+    expect(screen.queryByText("BAD_REQUEST")).toBeNull();
 
     trigger.focus();
     await user.keyboard("{Enter}");
@@ -77,7 +81,7 @@ describe("ActionLogRow details", () => {
   it("copies exact safe JSON and announces success without moving focus", async () => {
     const user = userEvent.setup();
     renderRow();
-    await user.click(screen.getByRole("button", { name: /show action details/i }));
+    await user.click(screen.getByRole("button", { name: /details: show/i }));
     const copyButton = screen.getByRole("button", {
       name: /copy action details/i,
     });
@@ -91,12 +95,26 @@ describe("ActionLogRow details", () => {
     expect(screen.getByRole("status")).toHaveTextContent("Copied");
   });
 
+  it("opens the mobile card details from a shared button", async () => {
+    const user = userEvent.setup();
+    render(
+      <ul>
+        <ActionLogCard row={EVENT} />
+      </ul>,
+    );
+    const trigger = screen.getByRole("button", { name: /saved user/i });
+    expect(trigger).toHaveAttribute("data-slot", "button");
+    await user.click(trigger);
+    expect(trigger).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("region", { name: /action details/i })).toBeInTheDocument();
+  });
+
   it("announces clipboard failure and keeps the disclosure open", async () => {
     copyToClipboard.mockResolvedValueOnce(false);
     const user = userEvent.setup();
     renderRow();
     const trigger = screen.getByRole("button", {
-      name: /show action details/i,
+      name: /details: show/i,
     });
     await user.click(trigger);
 

@@ -20,11 +20,7 @@ function render(element: ReactElement) {
   return testingRender(<QueryClientProvider client={queryClient}>{element}</QueryClientProvider>);
 }
 
-const RESPONSIVE_GEOMETRY = [
-  "h-[var(--toolbar-control-h)]",
-  "min-w-[var(--toolbar-control-h)]",
-  "w-10",
-] as const;
+const RESPONSIVE_GEOMETRY = ["size-8", "max-md:size-(--touch-target-min)"] as const;
 
 describe("NavRightRail responsive geometry", () => {
   it("keeps the available sign-out action within the shared control geometry", () => {
@@ -39,8 +35,15 @@ describe("NavRightRail responsive geometry", () => {
       "aria-label",
       "Sign out",
     );
+    expect(screen.getByRole("button", { name: "Theme" })).toHaveClass(...RESPONSIVE_GEOMETRY);
+    const quickJump = screen.getByRole("button", { name: "Quick jump" });
+    expect(quickJump).toHaveClass(...RESPONSIVE_GEOMETRY);
+    expect(quickJump).toHaveAttribute("aria-keyshortcuts", "Meta+K Control+K");
+    expect(quickJump).toHaveAttribute("title", "Quick jump · Ctrl+K");
 
     for (const control of controls) {
+      expect(control).toHaveAttribute("data-slot", "button");
+      expect(control).toHaveAttribute("data-size", "icon-sm");
       expect(control).toHaveClass(...RESPONSIVE_GEOMETRY);
     }
   });
@@ -49,7 +52,7 @@ describe("NavRightRail responsive geometry", () => {
     const { container } = render(<NavRightRail sessionLoading hasUser={false} />);
 
     const placeholders = Array.from(
-      container.querySelectorAll<HTMLElement>('[aria-hidden="true"]'),
+      container.querySelectorAll<HTMLElement>('div[aria-hidden="true"]'),
     );
 
     expect(placeholders).toHaveLength(2);

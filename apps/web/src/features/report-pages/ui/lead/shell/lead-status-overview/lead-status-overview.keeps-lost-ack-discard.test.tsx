@@ -194,7 +194,9 @@ it.each(["success", "error"] as const)(
     });
     expect(inputB).toHaveValue("Only B's authored commitment");
     expect(screen.getByRole("form", { name: "Resolve plan" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Saving/ })).toBeDisabled();
+    const saving = screen.getByRole("button", { name: /Saving/ });
+    expect(saving).toHaveAttribute("aria-disabled", "true");
+    expect(saving).toHaveAttribute("aria-busy", "true");
     expect(screen.queryByText("Late A failure")).not.toBeInTheDocument();
     expect(toast.success).not.toHaveBeenCalled();
     await act(async () => {

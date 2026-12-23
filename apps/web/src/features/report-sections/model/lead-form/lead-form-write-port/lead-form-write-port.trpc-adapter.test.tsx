@@ -12,6 +12,7 @@ import type { AppRouter } from "@weeklyreport/api/infrastructure/trpc/trpc/trpc.
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 
+import { mutationErrorMessage } from "../../../../../shared/lib/errors/mutation-error-message";
 import { TRPCProxyContext } from "../../../../../shared/lib/trpc/trpc-context";
 import { expectDefined } from "../../../../../test-utils/expect-defined";
 import { createMockTRPC } from "../../../../../test-utils/mock-trpc";
@@ -58,6 +59,27 @@ function buildHarness() {
 }
 
 describe("useLeadFormWritePort", () => {
+  it("never shows the text of a parser when a proxy answers with a page", async () => {
+    const { Wrapper, captured } = buildHarness();
+    expectDefined(captured["leadForm.requestReopen"]).mutationFn.mockRejectedValueOnce(
+      TRPCClientError.from(new SyntaxError("Unexpected token '<'")),
+    );
+    const { result } = renderHook(() => useLeadFormWritePort(section.reportSectionId), {
+      wrapper: Wrapper,
+    });
+
+    let failure: unknown;
+    await act(async () => {
+      failure = await result.current
+        .requestReopen({ reportSectionId: section.reportSectionId })
+        .catch((error: unknown) => error);
+    });
+
+    expect(failure).toBeInstanceOf(LeadFormWriteError);
+    expect((failure as LeadFormWriteError).message).toContain("Could not save. Сервер временно");
+    expect(mutationErrorMessage(failure, "Request failed")).toContain("Request failed. Сервер");
+  });
+
   it("keeps transport pending state and success invalidation in the adapter", async () => {
     const { Wrapper, captured, queryClient } = buildHarness();
     let resolveSave!: () => void;

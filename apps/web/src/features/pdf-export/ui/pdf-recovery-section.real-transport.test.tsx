@@ -24,8 +24,11 @@ const JOB_ID = "de305d54-75b4-431b-adb2-eb6b9e546014";
 const RECOVERY_ROW = {
   jobId: JOB_ID,
   reportId: "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+  reportPeriodStart: "2026-04-27T00:00:00.000Z",
+  reportPeriodEnd: "2026-05-03T00:00:00.000Z",
   generation: 2,
   requestedBy: "1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed",
+  requesterName: "Head User",
   status: "recovery_required",
   createdAt: "2026-05-01T09:00:00.000Z",
 };
@@ -117,7 +120,7 @@ describe("PdfRecoverySection — real transport retry", () => {
     expect(row).toBeInTheDocument();
 
     recoveryListed = false;
-    await userEvent.click(screen.getByRole("button", { name: `Retry PDF export ${JOB_ID}` }));
+    await userEvent.click(screen.getByRole("button", { name: /Retry PDF export for/ }));
 
     await waitFor(() => {
       expect(mutationBodies).toContainEqual({

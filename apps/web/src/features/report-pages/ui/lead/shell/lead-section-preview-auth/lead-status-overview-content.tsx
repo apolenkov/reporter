@@ -1,11 +1,17 @@
 "use client";
 
+import { Button } from "@weeklyreport/ui/components/ui/button";
 import { useSearchParams } from "next/navigation";
-import type { ReactNode, RefObject } from "react";
+import type { JSX, ReactNode, RefObject } from "react";
 
 import { useTranslations } from "../../../../../../i18n/provider";
 import { SdlcTooltipProvider } from "../../../../../../shared/ui/feedback/sdlc-tooltip";
-import { countPendingPlans, type projectStatusOverview } from "../../../../../report-sections";
+import { StickyWeekTabsProvider } from "../../../../../../shared/ui/report-shell/report-breadcrumb/report-toolbar";
+import {
+  countPendingPlans,
+  type projectStatusOverview,
+  UnsavedEditsPanel,
+} from "../../../../../report-sections";
 import { LeadCompletionLayout } from "../../chrome/lead-completion-layout";
 import { LeadFormDialogs } from "../../chrome/lead-form-dialogs/lead-form-dialogs";
 import { EditorAvailabilityNotice } from "../lead-editor-availability-notice";
@@ -15,8 +21,6 @@ import {
 } from "../lead-form-unfinished-save/lead-overview-details";
 import { OverviewPlacementConfirmation } from "../overview-placement-confirmation/overview-placement-confirmation";
 export { buildStatusOverviewDetailsHref } from "./lead-status-overview-content-helpers";
-import type { JSX } from "react";
-
 import { GuidedWeeklyShell } from "../guided-weekly-flow/guided-weekly-shell";
 import { OverviewGrid } from "../lead-form-unfinished-save/lead-overview-grid";
 import { OpenWorkRegister } from "../lead-status-overview-2/open-work-register";
@@ -45,7 +49,6 @@ interface OverviewDialogSlice {
   readonly restoreDetailsFocus: () => void;
   readonly requestCloseRef: RefObject<(() => void) | null>;
 }
-
 function OverviewRefreshWarning({
   failed,
   onRetry,
@@ -61,13 +64,9 @@ function OverviewRefreshWarning({
       className="space-y-2 border-l-2 border-[var(--color-status-at-risk-border)] pl-3 text-sm"
     >
       <p>{t("page.refreshWarning")}</p>
-      <button
-        type="button"
-        onClick={onRetry}
-        className="min-h-[var(--touch-target-min)] rounded-[var(--radius-sm)] px-2 text-[var(--color-primary)] underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
-      >
+      <Button variant="link" size="sm" type="button" onClick={onRetry}>
         {t("page.retryOverview")}
-      </button>
+      </Button>
     </div>
   );
 }
@@ -196,6 +195,7 @@ function OverviewStatusBanners({
   return (
     <>
       <EditorAvailabilityNotice editor={editor} />
+      {editor.unsavedEdits && <UnsavedEditsPanel unsaved={editor.unsavedEdits} />}
       <OverviewRefreshWarning failed={refreshError} onRetry={onRefresh} />
       <RetainedRecordCopyRequest
         editor={readyEditor}
@@ -239,7 +239,8 @@ export function LeadStatusOverviewContent({
   refreshError,
   onRefresh,
 }: LeadStatusOverviewContentProps): JSX.Element {
-  const controller = useOverviewController({ targetReportId, output, editor });
+  const initialStep = useSearchParams().get("step") === "preview" ? "preview" : undefined;
+  const controller = useOverviewController({ targetReportId, output, editor, initialStep });
   const { readyEditor, model, plan, verdict, guided } = controller;
   const detailsHref = useOverviewDetailsHref(readyEditor, targetReportId);
   const guidedActive = controller.canEdit;
@@ -247,62 +248,65 @@ export function LeadStatusOverviewContent({
   useLandingEntryFocus(readyEditor !== null && (!guidedActive || guided.step === "write"));
   return (
     <SdlcTooltipProvider>
-      <LeadCompletionLayout>
-        <div
-          className="min-w-0 space-y-5 pb-6 md:pb-0"
-          data-testid="lead-status-overview-page"
-          data-layout-key="report-page"
-          data-layout-stability="position-width"
-        >
-          {readyEditor && (
-            <ReadyOverviewHeader
-              editor={readyEditor}
-              pendingInput={controller.pendingInput}
-              completionActions={controller.completion.completionActions}
-              saveStatus={controller.saveStatus}
-              blockers={controller.readiness.blockingIssues.length}
-              latestUndo={controller.latestUndo}
-              fallbackPeriodLabel={model.periods.currentWeek}
-              guidedStep={guidedActive ? guided.step : undefined}
-              onOpenPreview={() => guided.setStep("preview")}
-            />
-          )}
-          <OverviewStatusBanners
-            controller={controller}
-            editor={editor}
-            refreshError={refreshError}
-            onRefresh={onRefresh}
-            hasUnansweredPlans={hasUnansweredPlans}
-            guidedActive={guidedActive}
-          />
-          <GuidedWeeklyShell
-            active={guidedActive}
-            guided={guided}
-            model={model}
-            readiness={controller.readiness}
-            hasUnansweredPlans={hasUnansweredPlans}
-            pendingInput={controller.pendingInput}
-            canStartAction={controller.canStartAction}
-            submitDisabled={controller.completion.completionActions.submitDisabled}
-            onVerdict={verdict.onVerdict}
-            onOpenWork={plan.openWork}
-            onRequestSubmit={controller.completion.completionActions.onSubmit}
-            openWork={controller.openWork}
-            writeBody={
-              <OverviewWriteBody
-                controller={controller}
-                guidedActive={guidedActive}
-                detailsHref={detailsHref}
+      <StickyWeekTabsProvider>
+        <LeadCompletionLayout>
+          <div
+            className="min-w-0 space-y-3 pb-6 md:pb-0"
+            data-testid="lead-status-overview-page"
+            data-layout-key="report-page"
+            data-layout-stability="position-width"
+          >
+            {readyEditor && (
+              <ReadyOverviewHeader
+                editor={readyEditor}
+                pendingInput={controller.pendingInput}
+                completionActions={controller.completion.completionActions}
+                saveStatus={controller.saveStatus}
+                blockers={controller.readiness.blockingIssues.length}
+                latestUndo={controller.latestUndo}
+                fallbackPeriodLabel={model.periods.currentWeek}
+                guidedStep={guidedActive ? guided.step : undefined}
+                onOpenPreview={() => guided.setStep("preview")}
               />
-            }
-          />
-        </div>
-      </LeadCompletionLayout>
-      <OverviewPlacementConfirmation
-        week={verdict.placement.week}
-        choose={verdict.placement.choose}
-      />
-      <OverviewDialogs editor={readyEditor} />
+            )}
+            <OverviewStatusBanners
+              controller={controller}
+              editor={editor}
+              refreshError={refreshError}
+              onRefresh={onRefresh}
+              hasUnansweredPlans={hasUnansweredPlans}
+              guidedActive={guidedActive}
+            />
+            <GuidedWeeklyShell
+              active={guidedActive}
+              guided={guided}
+              model={model}
+              readiness={controller.readiness}
+              hasUnansweredPlans={hasUnansweredPlans}
+              pendingInput={controller.pendingInput}
+              canStartAction={controller.canStartAction}
+              submitDisabled={controller.completion.completionActions.submitDisabled}
+              onVerdict={verdict.onVerdict}
+              onOpenWork={plan.openWork}
+              onClarifyRecord={controller.dialog.editRecord}
+              onRequestSubmit={controller.completion.completionActions.onSubmit}
+              openWork={controller.openWork}
+              writeBody={
+                <OverviewWriteBody
+                  controller={controller}
+                  guidedActive={guidedActive}
+                  detailsHref={detailsHref}
+                />
+              }
+            />
+          </div>
+        </LeadCompletionLayout>
+        <OverviewPlacementConfirmation
+          week={verdict.placement.week}
+          choose={verdict.placement.choose}
+        />
+        <OverviewDialogs editor={readyEditor} />
+      </StickyWeekTabsProvider>
     </SdlcTooltipProvider>
   );
 }

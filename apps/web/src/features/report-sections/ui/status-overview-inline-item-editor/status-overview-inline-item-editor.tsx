@@ -2,6 +2,7 @@
 
 import { type JSX, type RefObject, useLayoutEffect } from "react";
 
+import { matchesShortcut } from "../../../../shared/lib/keyboard/shortcut-registry";
 import type { ItemInput, ItemTarget } from "../../model/contextual-entry-contract";
 import {
   persistableItemStatusToWorkflow,
@@ -85,7 +86,12 @@ export function StatusOverviewInlineItemEditor(
           event.stopPropagation();
           form.requestClose();
         }
-        if (event.key === "Enter" && (event.ctrlKey || event.metaKey) && !event.shiftKey) {
+        if (matchesShortcut(event, "saveAndAdd")) {
+          event.preventDefault();
+          if (!props.isPending) form.handleSaveAndAddAnother?.();
+          return;
+        }
+        if (matchesShortcut(event, "saveRecord")) {
           event.preventDefault();
           if (!props.isPending) form.handleSave();
         }

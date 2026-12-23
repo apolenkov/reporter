@@ -1,3 +1,4 @@
+import { Button } from "@weeklyreport/ui/components/ui/button";
 import type { ComponentProps, ReactNode } from "react";
 import type { JSX } from "react";
 
@@ -15,14 +16,17 @@ export function LeadFormAddButton({
   title,
 }: LeadFormAddButtonProps): JSX.Element {
   return (
-    <button
+    <Button
       type="button"
-      className="btn-press inline-flex min-h-[var(--touch-target-min)] min-w-[136px] items-center justify-center gap-2 rounded-[var(--radius-pill)] border border-[var(--color-border-strong)] bg-transparent px-4 py-2 text-sm font-semibold text-[var(--color-foreground)] transition-colors hover:bg-[var(--color-card)] disabled:cursor-not-allowed disabled:opacity-50 md:min-h-10"
+      variant="outline"
+      size="touch"
+      className="min-w-[136px]"
       onClick={onClick}
-      disabled={disabled}
+      // Stays reachable, so the title can say why nothing can be added.
+      aria-disabled={disabled}
       title={title}
     >
       {children}
-    </button>
+    </Button>
   );
 }

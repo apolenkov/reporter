@@ -1,0 +1,175 @@
+// @vitest-environment jsdom
+
+import "@testing-library/jest-dom/vitest";
+
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import {
+  activity,
+  LEAD_ID,
+  OTHER_LEAD_ID,
+  renderTab,
+} from "../activities-table/activities-tab.fixtures";
+
+vi.mock("sonner", () => ({
+  toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
+}));
+
+const navigation = vi.hoisted(() => ({
+  search: "",
+  replace: vi.fn(),
+}));
+
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/admin",
+  useRouter: () => ({ replace: navigation.replace }),
+  useSearchParams: () => new URLSearchParams(navigation.search),
+}));
+
+describe("ActivitiesTab — rendering", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    navigation.search = "";
+    navigation.replace.mockReset();
+  });
+
+  it.each([
+    { leadIds: [], expectedLead: "No lead" },
+    { leadIds: [LEAD_ID], expectedLead: "Alice" },
+    { leadIds: [LEAD_ID, OTHER_LEAD_ID], expectedLead: "Alice +1" },
+    { leadIds: [LEAD_ID, OTHER_LEAD_ID, "third-lead"], expectedLead: "Alice +2" },
+  ])(
+    "lists each activity with its group, linked products and lead name ($expectedLead)",
+    async ({ leadIds, expectedLead }) => {
+      renderTab({ activities: [{ ...activity, leadIds }] });
+
+      expect(await screen.findByText("Onboarding Revamp")).toBeInTheDocument();
+      expect(screen.getByText(/Group: Platform/)).toBeInTheDocument();
+      expect(screen.getByText(/Linked products: Checkout · Jira: ACME/)).toBeInTheDocument();
+      expect(
+        screen.getByTestId(leadIds.length === 0 ? "activity-no-lead" : "activity-leads"),
+      ).toHaveTextContent(expectedLead);
+    },
+  );
+
+  it("puts group and lead metadata under the title and actions on their own row", async () => {
+    renderTab({
+      activities: [{ ...activity, leadIds: [LEAD_ID, OTHER_LEAD_ID] }],
+    });
+
+    const title = await screen.findByText("Onboarding Revamp");
+    const lead = screen.getByTestId("activity-leads");
+    expect(title.parentElement).toContainElement(screen.getByText(/Group: Platform/));
+    expect(title.parentElement).toContainElement(lead);
+    const edit = screen.getByRole("button", { name: "Edit Onboarding Revamp" });
+    expect(title.parentElement).not.toContainElement(edit);
+    expect(edit.closest("div.flex-col")).toHaveClass("flex-col", "md:flex-row");
+    expect(screen.queryByTestId("activity-no-lead")).not.toBeInTheDocument();
+  });
+
+  it("makes the missing-lead notice noticeable without alarming", async () => {
+    renderTab({ activities: [{ ...activity, leadIds: [] }] });
+
+    expect(await screen.findByTestId("activity-no-lead")).toHaveClass(
+      "bg-[var(--color-status-at-risk-bg)]",
+      "font-semibold",
+    );
+  });
+
+  it("separates archived activities and offers a shared restore action", async () => {
+    renderTab({
+      activities: [activity, { ...activity, id: "arch", archived: true }],
+    });
+
+    expect(await screen.findByText("Archived (1)")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Restore from archive: Onboarding Revamp" }),
+    ).toBeInTheDocument();
+  });
+
+  it.each([{ activities: [] }, { activities: [{ ...activity, archived: true }] }])(
+    "shows the active empty state without a search even with archived rows",
+    async ({ activities }) => {
+      renderTab({ activities });
+      await screen.findByTestId("activities-table");
+      if (activities.length > 0) await screen.findByText("Archived (1)");
+      expect(screen.getByText("No active activities yet.")).toBeInTheDocument();
+      expect(screen.queryByText("No activities match the search.")).not.toBeInTheDocument();
+    },
+  );
+
+  it("shows the search empty state only for a nonblank filter", async () => {
+    const user = userEvent.setup();
+    renderTab();
+    await screen.findByText("Onboarding Revamp");
+    await user.type(screen.getByLabelText("Filter activities by name"), "absent");
+    expect(screen.getByText("No activities match the search.")).toBeInTheDocument();
+  });
+
+  it("lets accepted unbroken archived names wrap beside the restore action", async () => {
+    const name = "x".repeat(200);
+    renderTab({ activities: [{ ...activity, name, archived: true }] });
+    expect(await screen.findByText(name)).toHaveClass("min-w-0", "break-words");
+    expect(screen.getByRole("button", { name: `Restore from archive: ${name}` })).toBeEnabled();
+  });
+
+  it("restores and writes the search query in the page address", async () => {
+    navigation.search = "tab=activities&activitiesSearch=Migration";
+    renderTab({
+      activities: [activity, { ...activity, id: "other", name: "Migration" }],
+    });
+
+    expect(await screen.findByText("Migration")).toBeInTheDocument();
+    expect(screen.queryByText("Onboarding Revamp")).not.toBeInTheDocument();
+    const search = screen.getByLabelText("Filter activities by name");
+    expect(search).toHaveValue("Migration");
+
+    fireEvent.change(search, { target: { value: "Onboarding" } });
+
+    expect(screen.getByText("Onboarding Revamp")).toBeInTheDocument();
+    expect(screen.queryByText("Migration")).not.toBeInTheDocument();
+    const call = navigation.replace.mock.calls.at(-1);
+    const url = String(call?.[0]);
+    expect(new URLSearchParams(url.slice("/admin?".length)).get("activitiesSearch")).toBe(
+      "Onboarding",
+    );
+  });
+
+  it("filters the list by name", async () => {
+    const user = userEvent.setup();
+    renderTab({
+      activities: [activity, { ...activity, id: "other", name: "Migration" }],
+    });
+
+    await screen.findByText("Onboarding Revamp");
+    await user.type(screen.getByLabelText("Filter activities by name"), "migra");
+
+    expect(screen.queryByText("Onboarding Revamp")).not.toBeInTheDocument();
+    expect(screen.getByText("Migration")).toBeInTheDocument();
+  });
+
+  it.each(["cancel", "escape"] as const)(
+    "returns focus to the row menu button after %s in the archive dialog",
+    async (how) => {
+      renderTab();
+      const user = userEvent.setup();
+      await screen.findByText("Onboarding Revamp");
+      const trigger = screen.getByRole("button", {
+        name: `More actions for ${activity.name}`,
+      });
+      await user.click(trigger);
+      await user.click(screen.getByRole("menuitem", { name: "Archive" }));
+
+      const dialog = await screen.findByRole("alertdialog");
+      if (how === "cancel") {
+        await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+      } else {
+        fireEvent.keyDown(document, { key: "Escape" });
+      }
+      await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+      await waitFor(() => expect(trigger).toHaveFocus());
+    },
+  );
+});

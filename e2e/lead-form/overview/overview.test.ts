@@ -7,6 +7,7 @@ import { registerE2eHooks } from "../fixtures.js";
 import { assertFocused, centerControl } from "../focus.js";
 import {
   continueToWriteStep,
+  editTextName,
   entryLabel,
   LEAD_FORM_FIXTURE,
   roleText,
@@ -58,10 +59,10 @@ registerE2eHooks();
 void test("Overview shows product and activity lineage in all three weeks", async () => {
   await openLeadReport();
   await continueToWriteStep();
-  await waitText("Project activities");
+  await waitText("Activities");
   const headings = await snapshot();
   assert.equal(scopeCount(headings, "heading", "Products"), 1);
-  assert.equal(scopeCount(headings, "heading", "Project activities"), 1);
+  assert.equal(scopeCount(headings, "heading", "Activities"), 1);
   assert.ok(
     (await weekBlock("Planned last week", LEAD_FORM_FIXTURE.previousText, PRODUCT)).includes(
       LEAD_FORM_FIXTURE.previousText,
@@ -79,7 +80,10 @@ void test("Overview shows product and activity lineage in all three weeks", asyn
   );
   const activityScope = scopeSnapshot(headings, "article", `Activity ${ACTIVITY}`);
   assert.ok(activityScope.snapshot.includes("Products:"));
-  assert.equal(refsByRole(activityScope, "button", /^Edit text: /u).length, 0);
+  assert.equal(
+    refsByRole(activityScope, "button", /^.+: Edit text, (?:This|Next) week$/u).length,
+    0,
+  );
   assert.equal(refsByRole(activityScope, "textbox", entryLabel(ACTIVITY)).length, 1);
   assert.ok(!activityScope.snapshot.includes("owned stages"));
 });
@@ -87,7 +91,7 @@ void test("Overview shows product and activity lineage in all three weeks", asyn
 void test("items rest as a status icon, text and stage badge", async () => {
   await openLeadReport();
   await continueToWriteStep();
-  await waitText("Project activities");
+  await waitText("Activities");
   const text = LEAD_FORM_FIXTURE.currentText;
   const current = await weekGroup("This week", text, PRODUCT);
   const matchingItems = scopeSnapshots(current, "listitem").filter((row) =>
@@ -99,17 +103,19 @@ void test("items rest as a status icon, text and stage badge", async () => {
   const names = buttonNames(item.snapshot);
   // The edit-details icon remains in the accessibility tree and tab order,
   // while CSS keeps it visually hidden until the row receives focus or hover.
-  for (const prefix of ["Choose outcome: ", "Edit text: ", "Edit details: ", "Discussion: "])
-    assert.equal(
-      names.filter((name) => name.startsWith(prefix)).length,
-      1,
-      `${prefix}; buttons seen: ${names.join(" | ")}`,
-    );
+  const expectedButtons: readonly (readonly [string, (name: string) => boolean])[] = [
+    ["Choose outcome: ", (name) => name.startsWith("Choose outcome: ")],
+    ["Edit text", (name) => name === editTextName(text, { rank: 1 })],
+    ["Edit details: ", (name) => name.startsWith("Edit details: ")],
+    ["Comments: ", (name) => /^\d+ comments?: /.test(name)],
+  ];
+  for (const [label, matches] of expectedButtons)
+    assert.equal(names.filter(matches).length, 1, `${label}; buttons seen: ${names.join(" | ")}`);
   assert.equal(names.length, 4, `Unexpected buttons at rest: ${names.join(" | ")}`);
   const editAction = await command([
     "eval",
     `(() => {
-      const row = [...document.querySelectorAll('[data-overview-item-preview]')].find(candidate => candidate.querySelector('[aria-label=${JSON.stringify(`Edit text: ${LEAD_FORM_FIXTURE.currentText}, This week`)}]'));
+      const row = [...document.querySelectorAll('[data-overview-item-preview]')].find(candidate => candidate.querySelector('[aria-label=${JSON.stringify(editTextName(LEAD_FORM_FIXTURE.currentText, { rank: 1 }))}]'));
       const action = row?.querySelector('[data-overview-detail-action]');
       if (!action) return 'missing';
       const opacity = getComputedStyle(action).opacity;
@@ -118,7 +124,7 @@ void test("items rest as a status icon, text and stage badge", async () => {
   ]);
   assert.ok(editAction.result === "0" || editAction.result === "touch visible");
   assert.match(item.snapshot, /image "Stage: Development"/u);
-  assert.equal(refsByRole(await snapshot(), "button", /^Update progress/u).length, 0);
+  assert.equal(refsByRole(item, "button", /^Choose outcome: /u).length, 1);
   // A prior commitment awaiting its verdict shows a question mark, never a
   // status control: only the verdict rail answers it.
   const previous = await weekBlock("Planned last week", PREVIOUS_TEXT, PRODUCT);
@@ -145,7 +151,7 @@ void test("expanded units show every row and long updates stay in full", async (
   for (const text of EXTRA_UPDATES) assert.ok(article.snapshot.includes(text));
   // The long update is rendered in full: nothing is clamped behind a toggle.
   assert.ok((await weekBlock("This week", LONG_UPDATE)).includes(LONG_UPDATE));
-  const name = `Edit text: ${LONG_UPDATE}, This week`;
+  const name = `${LONG_UPDATE}: Edit text, This week`;
   const layout = await command([
     "eval",
     `(() => {
@@ -174,23 +180,23 @@ void test("expanded units show every row and long updates stay in full", async (
   assert.equal(await writeCount(), before);
 });
 
-void test("report health is one summary line that expands on demand", async () => {
+void test("report status is one summary line that expands on demand", async () => {
   await openLeadReport();
   await continueToWriteStep();
-  await waitText("Project activities");
-  const collapsed = scopeSnapshot(await snapshot(), "region", "Report health");
+  await waitText("Activities");
+  const collapsed = scopeSnapshot(await snapshot(), "region", "Report status");
   assert.equal(scopeCount(collapsed, "DisclosureTriangle", HEALTH_SUMMARY), 1);
-  assert.equal(refsByRole(collapsed, "button", /^Inspect health for /u).length, 0);
+  assert.equal(refsByRole(collapsed, "button", /: inspect status$/u).length, 0);
   await expandHealth();
-  const expanded = scopeSnapshot(await snapshot(), "region", "Report health");
-  assert.equal(refsByRole(expanded, "button", `Inspect health for ${PRODUCT}`).length, 1);
+  const expanded = scopeSnapshot(await snapshot(), "region", "Report status");
+  assert.equal(refsByRole(expanded, "button", `${PRODUCT}: inspect status`).length, 1);
 });
 
 void test("the item dialog preserves pending input and makes health inspection modal", async () => {
   await openLeadReport();
   await continueToWriteStep();
   await expandHealth();
-  const pulse = `Inspect health for ${PRODUCT}`;
+  const pulse = `${PRODUCT}: inspect status`;
   await namedRef("button", pulse);
   await openEditor("This week", LEAD_FORM_FIXTURE.currentText, PRODUCT);
   const pending = `${LEAD_FORM_FIXTURE.currentText} pending`;
@@ -225,8 +231,8 @@ void test("health inspection without an item dialog restores focus without write
   await continueToWriteStep();
   const before = await writeCount();
   await expandHealth();
-  const pulse = `Inspect health for ${PRODUCT}`;
-  const detailLabel = `Health details for ${PRODUCT}`;
+  const pulse = `${PRODUCT}: inspect status`;
+  const detailLabel = `Status for ${PRODUCT}`;
   await clickRole("button", pulse);
   const detail = await namedBlock("region", detailLabel);
   assert.ok(detail.includes(`All stages for ${PRODUCT}`));
@@ -246,7 +252,7 @@ void test("health inspection without an item dialog restores focus without write
     "Митигация: фолбэк через очередь повтора + эскалация партнёру",
   ])
     assert.ok(detail.includes(text));
-  await clickRole("button", "Close health details");
+  await clickRole("button", "Close status");
   assert.equal(
     (await command(["eval", "document.activeElement?.getAttribute('aria-label')"])).result,
     pulse,
@@ -273,17 +279,17 @@ void test("activity health stays stage-free and historical health stays read-onl
   const product = await roleText("article", `Product ${PRODUCT}`);
   await clickRole("button", ACTIVITY);
   const data = await snapshot();
-  const detail = scopeSnapshot(data, "region", `Health details for ${ACTIVITY}`);
+  const detail = scopeSnapshot(data, "region", `Status for ${ACTIVITY}`);
   assert.ok(detail.snapshot.includes("Activity health is independent of linked products."));
   assert.equal(scopeCount(detail, "list", `All stages for ${ACTIVITY}`), 0);
-  await clickRole("button", "Close health details");
+  await clickRole("button", "Close status");
   assert.equal(await roleText("article", `Product ${PRODUCT}`), product);
   await historyText(LEAD_FORM_FIXTURE.previousReportId);
   await clickRole("button", PRODUCT);
-  const historical = await namedBlock("region", `Health details for ${PRODUCT}`);
+  const historical = await namedBlock("region", `Status for ${PRODUCT}`);
   assert.ok(historical.includes("Read-only inspection."));
   assert.doesNotMatch(historical, /- (?:textbox|checkbox|radio|combobox)\b/u);
-  await clickRole("button", "Close health details");
+  await clickRole("button", "Close status");
   assert.equal(await writeCount(), before);
 });
 

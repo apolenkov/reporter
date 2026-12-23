@@ -1,0 +1,192 @@
+"use client";
+
+import { Button } from "@weeklyreport/ui/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@weeklyreport/ui/components/ui/dropdown-menu";
+import { TooltipProvider } from "@weeklyreport/ui/components/ui/sheet/tooltip";
+import { MoreHorizontal } from "lucide-react";
+import { type JSX, type RefObject, useId, useRef } from "react";
+
+import { useTranslations } from "../../../i18n/provider";
+import { ReasonTooltip } from "../report-shell/reason-tooltip";
+
+export interface RowActionItem {
+  readonly key: string;
+  readonly label: string;
+  readonly ariaLabel?: string | undefined;
+  readonly onSelect: (trigger: HTMLButtonElement) => void;
+  readonly destructive?: boolean | undefined;
+  readonly disabled?: boolean | undefined;
+  readonly disabledReason?: string | undefined;
+  readonly testId?: string | undefined;
+}
+
+interface RowActionEdit {
+  readonly ariaLabel: string;
+  readonly onClick: () => void;
+  readonly testId?: string | undefined;
+  readonly disabled?: boolean | undefined;
+  readonly disabledReason?: string | undefined;
+}
+
+export interface RowPrimaryAction {
+  readonly label: string;
+  readonly ariaLabel?: string | undefined;
+  readonly onClick: () => void;
+  readonly testId?: string | undefined;
+  readonly disabled?: boolean | undefined;
+  readonly busy?: boolean | undefined;
+  readonly variant?: "default" | "outline" | undefined;
+}
+
+interface RowActionsProps {
+  readonly name: string;
+  readonly edit?: RowActionEdit | undefined;
+  readonly items?: readonly RowActionItem[] | undefined;
+  readonly primaryAction?: RowPrimaryAction | undefined;
+  readonly menuTestId?: string | undefined;
+}
+
+const MENU_ITEM_CLASS =
+  "min-h-10 max-md:min-h-[var(--touch-target-min)] focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]";
+const CLASS_SIDE_OFFSET = 8;
+
+function RowEditButton({ edit }: { readonly edit: RowActionEdit }): JSX.Element {
+  const t = useTranslations("common");
+  return (
+    <TooltipProvider>
+      <ReasonTooltip reason={edit.disabled ? edit.disabledReason : undefined}>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={edit.onClick}
+          aria-disabled={edit.disabled ? true : undefined}
+          aria-label={edit.ariaLabel}
+          data-testid={edit.testId}
+        >
+          {t("actions.edit")}
+        </Button>
+      </ReasonTooltip>
+    </TooltipProvider>
+  );
+}
+
+function RowPrimaryButton({ action }: { readonly action: RowPrimaryAction }): JSX.Element {
+  return (
+    <Button
+      type="button"
+      variant={action.variant ?? "default"}
+      size="sm"
+      onClick={action.onClick}
+      disabled={action.disabled}
+      busy={action.busy}
+      aria-label={action.ariaLabel}
+      data-testid={action.testId}
+    >
+      {action.label}
+    </Button>
+  );
+}
+
+function RowMenuItem({
+  item,
+  triggerRef,
+}: {
+  readonly item: RowActionItem;
+  readonly triggerRef: RefObject<HTMLButtonElement | null>;
+}): JSX.Element {
+  const reasonId = useId();
+  const reason = item.disabled === true ? item.disabledReason : undefined;
+  return (
+    <DropdownMenuItem
+      variant={item.destructive === true ? "destructive" : "default"}
+      disabled={item.disabled}
+      aria-label={item.ariaLabel ?? item.label}
+      aria-describedby={reason ? reasonId : undefined}
+      data-testid={item.testId}
+      className={MENU_ITEM_CLASS}
+      onSelect={() => {
+        if (triggerRef.current) item.onSelect(triggerRef.current);
+      }}
+    >
+      <span className="flex min-w-0 flex-col gap-0.5">
+        <span>{item.label}</span>
+        {reason ? (
+          <span
+            id={reasonId}
+            className="text-xs font-normal whitespace-normal text-[var(--color-muted-foreground)]"
+          >
+            {reason}
+          </span>
+        ) : null}
+      </span>
+    </DropdownMenuItem>
+  );
+}
+
+function RowOverflowMenu({
+  name,
+  items,
+  testId,
+}: {
+  readonly name: string;
+  readonly items: readonly RowActionItem[];
+  readonly testId: string | undefined;
+}): JSX.Element {
+  const t = useTranslations("common");
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const menuLabel = t("actions.moreAria", { name });
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          ref={triggerRef}
+          type="button"
+          variant="outline"
+          size="icon-sm"
+          aria-label={menuLabel}
+          data-testid={testId}
+        >
+          <MoreHorizontal aria-hidden="true" className="h-4 w-4" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
+        align="end"
+        aria-label={menuLabel}
+        sideOffset={CLASS_SIDE_OFFSET}
+        className="min-w-44 shadow-lg"
+      >
+        {items.map((item) => (
+          <RowMenuItem key={item.key} item={item} triggerRef={triggerRef} />
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+// One action cluster for every admin list row: optional primary state action,
+// the shared Edit button and a labeled overflow menu.
+export function RowActions({
+  name,
+  edit,
+  items,
+  primaryAction,
+  menuTestId,
+}: RowActionsProps): JSX.Element | null {
+  const hasMenu = items !== undefined && items.length > 0;
+  if (edit === undefined && !hasMenu && primaryAction === undefined) return null;
+
+  return (
+    <div className="flex flex-wrap items-center justify-start gap-2 sm:flex-nowrap sm:justify-end">
+      {primaryAction ? <RowPrimaryButton action={primaryAction} /> : null}
+      {edit ? <RowEditButton edit={edit} /> : null}
+      {hasMenu ? <RowOverflowMenu name={name} items={items} testId={menuTestId} /> : null}
+    </div>
+  );
+}

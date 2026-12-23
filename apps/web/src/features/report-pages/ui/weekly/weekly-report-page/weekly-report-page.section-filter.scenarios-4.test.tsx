@@ -167,7 +167,7 @@ describe("WeeklyReportPage — Submitted/All filter + anti-empty-state (§7) —
     expect(screen.getByText("Jira triage duty")).toBeInTheDocument();
 
     // The submitted section satisfies the publish lifecycle gate.
-    const publish = screen.getByRole("button", { name: /publish & lock/i });
+    const publish = screen.getByRole("button", { name: /^publish$/i });
     expect(publish).not.toBeDisabled();
   });
 });

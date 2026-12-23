@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@weeklyreport/ui/components/ui/button";
 import { type JSX, type ReactNode, useCallback, useEffect, useReducer, useRef } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
@@ -40,7 +41,7 @@ function deriveSaveView(state: SaveState, isSaving: boolean, showSaved: boolean)
     return {
       ariaLabelKey: "saveNow.savingAria",
       labelKey: "saveNow.saving",
-      icon: <SpinnerIcon />,
+      icon: undefined,
     };
   if (state === "error")
     return {
@@ -52,13 +53,6 @@ function deriveSaveView(state: SaveState, isSaving: boolean, showSaved: boolean)
     return { ariaLabelKey: "saveNow.savedAria", labelKey: "saveNow.saved", icon: <CheckIcon /> };
   return { ariaLabelKey: "saveNow.saveAria", labelKey: "saveNow.save", icon: <DiscIcon /> };
 }
-
-// NOT green: brand green stays the single forward-commit (Submit). The busy
-// state is report-toolbar-layout's one exemption to that single-primary rule.
-const SAVING_CLASS_NAME =
-  "border-[var(--color-brand-accent)] bg-[var(--color-brand-accent)] text-[var(--color-primary-foreground)] disabled:opacity-100";
-const REST_CLASS_NAME =
-  "border-[var(--color-border)] bg-transparent text-[var(--color-foreground)] hover:bg-[var(--color-surface-hover)] disabled:opacity-40";
 
 // Post-success flash: true for SAVED_REVERT_MS after a save lands, and dropped
 // the moment autosave leaves "saved" (new edit → pending, failed save → error)
@@ -149,20 +143,20 @@ export function SaveNowButton({
   if (retryOnly && state !== "error" && !retryActive) return null;
 
   return (
-    <button
+    <Button
       ref={setButtonRef}
       type="button"
-      disabled={!isEnabled}
+      variant={isSaving ? "default" : "outline"}
+      size="sm"
+      className="min-w-[6.5rem] aria-busy:aria-disabled:opacity-100"
+      disabled={!isEnabled && !isSaving}
+      busy={isSaving}
       onClick={handleClick}
       aria-label={ariaLabel}
-      aria-busy={isSaving}
-      className={`btn-press inline-flex h-[var(--toolbar-control-h)] min-w-[6.5rem] items-center justify-center gap-1.5 rounded-[var(--radius-pill)] border px-4 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] focus-visible:ring-offset-1 disabled:cursor-not-allowed ${
-        isSaving ? SAVING_CLASS_NAME : REST_CLASS_NAME
-      }`}
     >
       {icon}
       <span>{label}</span>
-    </button>
+    </Button>
   );
 }
 
@@ -187,33 +181,6 @@ function DiscIcon() {
       <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
       <polyline points="17 21 17 13 7 13 7 21" />
       <polyline points="7 3 7 8 15 8" />
-    </svg>
-  );
-}
-
-// The reduced-motion variant must own the rotation: an inline animation style
-// would beat the stylesheet rule that stops it.
-function SpinnerIcon() {
-  return (
-    <svg
-      data-testid="save-now-spinner"
-      aria-hidden="true"
-      width="14"
-      height="14"
-      viewBox="0 0 12 12"
-      fill="none"
-      className="animate-spin motion-reduce:animate-none"
-    >
-      <circle
-        cx="6"
-        cy="6"
-        r="5"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeDasharray="20 11"
-        opacity="0.9"
-      />
     </svg>
   );
 }

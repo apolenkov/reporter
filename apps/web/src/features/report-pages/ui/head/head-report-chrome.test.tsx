@@ -3,13 +3,23 @@
 import "@testing-library/jest-dom/vitest";
 
 import { render, screen } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("../../../period", () => ({
   HeadPublishLockAction: () => null,
   PeriodNavigationSkeleton: ({ testId }: { testId: string }) => <div data-testid={testId} />,
-  PeriodNavigator: ({ urlBuilder }: { urlBuilder: (id: string) => string }) => (
-    <a href={urlBuilder("next-period")}>Next period</a>
+  PeriodNavigator: ({
+    urlBuilder,
+    trailingControls,
+  }: {
+    urlBuilder: (id: string) => string;
+    trailingControls?: ReactNode;
+  }) => (
+    <div data-testid="period-navigator-mock">
+      <a href={urlBuilder("next-period")}>Next period</a>
+      {trailingControls}
+    </div>
   ),
 }));
 vi.mock("../../../../shared/ui/report-shell/report-breadcrumb/scope-toggle", () => ({
@@ -56,6 +66,9 @@ describe("HeadContextControls", () => {
     expect(screen.getByRole("link", { name: "Next period" })).toHaveAttribute(
       "href",
       "/head/report/next-period?scope=lead&authorId=ada",
+    );
+    expect(screen.getByTestId("period-navigator-mock")).toContainElement(
+      screen.getByRole("switch", { name: "Show closed (archived) report periods" }),
     );
   });
   it.each([true, false])("discloses compiled history truncation=%s", (truncated) => {

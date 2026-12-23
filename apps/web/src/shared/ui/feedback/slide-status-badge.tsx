@@ -1,16 +1,39 @@
 "use client";
 
 import type { CanonicalStatus, UnbackedMark } from "@weeklyreport/shared";
+import { Badge } from "@weeklyreport/ui/components/ui/badge";
 import { createElement, type JSX } from "react";
 
 import { useAppLocale } from "../../../i18n/provider";
 import { unbackedMarkText } from "../../lib/format/unbacked-mark";
+import { statusIconClassName } from "../../lib/status/status-presentation";
 import {
   statusIcon,
   statusLabel,
   type StatusLabelVariant,
   statusToneClassName,
 } from "../../lib/status/status-presentation";
+
+// Triangle for at-risk, octagon for blocked (and the on-track/empty glyphs):
+// the shape carries the status even when the hue is lost.
+export function StatusGlyph({
+  status,
+  className = "h-3.5 w-3.5",
+}: {
+  readonly status: CanonicalStatus;
+  readonly className?: string | undefined;
+}): JSX.Element {
+  const Icon = statusIcon(status, "product");
+  return (
+    <span
+      data-status-icon="true"
+      aria-hidden="true"
+      className={`inline-flex shrink-0 items-center justify-center ${statusIconClassName(status)} ${className}`}
+    >
+      {createElement(Icon, { "aria-hidden": true, className: "size-full" })}
+    </span>
+  );
+}
 
 // No pre-formatted tone prop — callers must go through the canonical map.
 export function SlideStatusBadge({
@@ -21,14 +44,15 @@ export function SlideStatusBadge({
   readonly labelVariant: StatusLabelVariant;
 }): JSX.Element {
   const locale = useAppLocale();
-  const Icon = statusIcon(status);
   return (
-    <span
-      className={`inline-flex items-center gap-1 rounded-[var(--radius-pill)] border px-2.5 py-1 text-xs font-semibold ${statusToneClassName(status)}`}
+    <Badge
+      tone="plain"
+      data-testid="slide-status-badge"
+      className={`gap-1 border px-2.5 py-1 ${statusToneClassName(status)}`}
     >
-      {Icon !== null && createElement(Icon, { "aria-hidden": true, className: "h-3.5 w-3.5" })}
+      <StatusGlyph status={status} />
       {statusLabel(status, labelVariant, locale)}
-    </span>
+    </Badge>
   );
 }
 

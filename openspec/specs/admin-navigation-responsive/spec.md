@@ -68,7 +68,10 @@ picker; the full pill strip MUST appear only at a width where all destinations
 fit. Both presentations MUST preserve the same `/admin?tab=<id>` client-side
 navigation contract, active destination, canonical destination order, pending
 Reopen count, failed-job count, and an intentional token-driven `focus-visible`
-treatment bounded to the active control.
+treatment bounded to the active control. Both presentations MUST show the
+destinations in the same three named groups: people and catalog, reporting,
+system. Moving through the compact picker with the keyboard MUST NOT navigate
+before the choice is confirmed.
 
 #### Scenario: Tablet Admin navigation uses the compact picker
 
@@ -105,6 +108,11 @@ treatment bounded to the active control.
 - **AND** switching responsive presentation does not turn either operational
   signal into hidden information
 
+#### Scenario: Arrow keys do not leave the page
+
+- **WHEN** an Admin opens the compact picker and moves with the arrow keys
+- **THEN** the current destination stays open until Enter confirms another one
+
 ### Requirement: Settings Secondary Navigation Is Discoverable on Narrow Screens
 
 The Settings surface at `/admin?tab=settings` MUST expose every working
@@ -112,13 +120,14 @@ Settings section at 375 CSS px without relying on a visually clipped tab strip
 or an undisclosed horizontal gesture. Its narrow control and wide Radix tab
 list MUST operate the same active panel, preserve the existing section order,
 retain the shared token-driven keyboard focus treatment, and MUST NOT duplicate
-the top-level AI destination.
+the top-level AI destination. A Settings section MUST NOT share its name with a
+top-level Admin destination.
 
 #### Scenario: Mobile Admin reaches every working Settings section
 
 - **WHEN** an Admin opens Settings at 375 CSS px
-- **THEN** one compact labelled control exposes Identity, Periods, Reminders,
-  and Notifications in documented order
+- **THEN** one compact labelled control exposes Identity, Period rules,
+  Timezone, and Notifications in documented order
 - **AND** AI is absent because it is a top-level Admin destination
 - **AND** the clipped horizontal Settings tab strip is not presented
 
@@ -167,7 +176,8 @@ The compact navigation in `AdminTabsMobileSelect` MUST visibly describe a
 nonzero pending Reopen count as "1 pending reopen request" or "N pending
 reopen requests". Failed-job alerts MUST likewise state what their number
 counts. Each alert MUST retain its existing destination and accessible name
-without a detached duplicate count badge. Zero MUST NOT be presented as a
+without a detached duplicate count badge. An alert MUST NOT be shown on the
+destination it leads to. Zero MUST NOT be presented as a
 pending alert, and a failed count query MUST remain distinguishable from zero.
 
 #### Scenario: A Reopen request is pending

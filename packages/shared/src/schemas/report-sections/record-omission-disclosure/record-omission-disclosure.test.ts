@@ -16,7 +16,11 @@ import {
 const PRODUCT_ID = "10000000-0000-4000-8000-000000000003";
 const KNOWN_ZERO = { risks: 0, decisions: 0, unknown: false };
 const TWO_RISKS = { risks: 2, decisions: 0, unknown: false };
-const PERIOD = { periodStart: "2026-11-02", periodEnd: "2026-11-08" };
+const PERIOD = {
+  reportId: "11111111-1111-4111-8111-111111111111",
+  periodStart: "2026-11-02",
+  periodEnd: "2026-11-08",
+};
 
 const accepts =
   (schema: { safeParse: (v: unknown) => { success: boolean } }) =>
@@ -123,7 +127,9 @@ describe("assistant coverage", () => {
 
 describe("analytics disclosure", () => {
   it("rejects a cached period without the disclosure", () => {
-    expect(accepts(trafficLightHistoryOutputSchema)({ periods: [PERIOD], rows: [] })).toBe(false);
+    expect(
+      accepts(trafficLightHistoryOutputSchema)({ periods: [PERIOD], rows: [], openRisks: [2] }),
+    ).toBe(false);
     expect(accepts(leadVelocityRowSchema)({ ...PERIOD, leads: [] })).toBe(false);
     expect(
       accepts(periodComparisonOutputSchema)({
@@ -138,7 +144,8 @@ describe("analytics disclosure", () => {
     const period = { ...PERIOD, omissions: TWO_RISKS };
 
     expect(
-      trafficLightHistoryOutputSchema.parse({ periods: [period], rows: [] }).periods[0]?.omissions,
+      trafficLightHistoryOutputSchema.parse({ periods: [period], rows: [], openRisks: [2] })
+        .periods[0]?.omissions,
     ).toEqual(TWO_RISKS);
     expect(leadVelocityRowSchema.parse({ ...period, leads: [] }).omissions).toEqual(TWO_RISKS);
   });

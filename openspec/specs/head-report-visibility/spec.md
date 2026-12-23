@@ -24,8 +24,8 @@ Slide mode is outside this presentation requirement.
 - **GIVEN** one draft risk and one submitted contribution target the same product
 - **WHEN** the head views the submitted-only Sections body
 - **THEN** the draft risk is absent as both a record and a derived signal
-- **AND** genuine submitted blocked, unresolved-risk, and red-product signals
-  remain eligible
+- **AND** genuine submitted blocked and unresolved-risk signals and submitted
+  unbacked marks remain eligible
 - **AND** the Portfolio Overview still reflects the full authorized report
 - **AND** activating `Show all` renders the draft risk exactly once
 
@@ -34,22 +34,23 @@ Slide mode is outside this presentation requirement.
 - **GIVEN** a submitted section owns a product whose stored status is green
 - **AND** a blocked risk covers one of that section's owned product stages
 - **WHEN** the head views the submitted-only Sections body
-- **THEN** the canonical submitted projection retains the effective-red product
-  signal alongside the product-parented risk signals
+- **THEN** the canonical submitted projection keeps the product red alongside the
+  product-parented risk signals
 
 #### Scenario: the full-report red representative belongs to a draft co-owner
 
-- **GIVEN** a draft section and a submitted section co-own the same red product
-- **AND** full-report deduplication attributed the red signal to the draft lead
+- **GIVEN** a draft section and a submitted section both mark the same product red
+  without a covering risk
+- **AND** full-report deduplication attributed the mark to the draft lead
 - **WHEN** the head views the submitted-only Sections body in Product or Leads
   scope
-- **THEN** the red signal is re-derived from the submitted section and remains
-  eligible
+- **THEN** the unbacked mark is re-derived from the submitted section and remains
+  visible beside the product status
 
 #### Scenario: a draft co-owner has worse health than a submitted co-owner
 
-- **GIVEN** a draft red contribution and a submitted green contribution target
-  the same product
+- **GIVEN** a draft contribution with a blocked risk and a submitted green
+  contribution target the same product
 - **WHEN** the head views the submitted-only Sections body in Product scope
 - **THEN** the Product header is on track and names only the submitted lead
 - **AND** the Portfolio Overview remains blocked and retains both leads
@@ -229,7 +230,7 @@ status change arrives, that control MUST keep focus.
 
 ### Requirement: Publish confirmation expires with eligibility
 
-The existing publish confirmation intent MUST expire when submission eligibility becomes false. Restoring eligibility MUST NOT reopen confirmation without a fresh activation. The existing confirmation guard and close-before-publish ordering MUST remain.
+An open publish confirmation that has not been sent MUST expire when submission eligibility becomes false, and keyboard focus MUST return to the publish control. That control MUST stay focusable while publication is not eligible, MUST expose `aria-disabled="true"` and MUST NOT open the confirmation. Restoring eligibility MUST NOT reopen confirmation without a fresh activation. The existing confirmation guard MUST remain. After the head confirms, the confirmation MUST stay open until the server answers; losing eligibility or a publication by someone else while that request is in flight MUST NOT close it or send a second request. A refusal MUST stay readable until the head closes the confirmation, and Retry MUST be unavailable when nothing is left to publish.
 
 #### Scenario: Submission eligibility is lost and restored
 
@@ -237,6 +238,27 @@ The existing publish confirmation intent MUST expire when submission eligibility
 - **WHEN** the submitted count removes eligibility and later restores it
 - **THEN** confirmation remains closed until a fresh opener activation
 - **AND** losing eligibility emits no publish mutation
+
+#### Scenario: Focus returns when eligibility is lost
+
+- **GIVEN** keyboard focus is inside an open publish confirmation that was not sent
+- **WHEN** the submitted count removes eligibility
+- **THEN** the confirmation closes and the publish control has focus
+- **AND** activating that control opens nothing while publication is not eligible
+
+#### Scenario: Eligibility is lost while the request is in flight
+
+- **GIVEN** the head confirmed and the server has not answered
+- **WHEN** the submitted count removes eligibility
+- **THEN** the confirmation stays open with its pending state until the answer
+- **AND** exactly one publish request was sent
+
+#### Scenario: Someone else published before the answer
+
+- **GIVEN** the head confirmed and the server has not answered
+- **WHEN** the report becomes published by someone else and the head's request is refused
+- **THEN** the confirmation stays open with the reason and an unavailable Retry
+- **AND** closing it moves focus to the reopen control
 
 ### Requirement: A published report without section content shows the no-content empty state
 
@@ -260,3 +282,47 @@ absent content from absent submissions.
 - **WHEN** a viewer opens the weekly report
 - **THEN** the no-content empty state is not shown
 - **AND** the Sections body and Portfolio Overview render as before
+
+### Requirement: The live Portfolio Overview lists every delivered product
+
+The live Portfolio Overview MUST contain every active product owned by the
+reader's groups and every product that a delivered section owns or references.
+The delivered sections are the ones the reader's group scope already admits; the
+overview MUST NOT read further sections or products to build this list. A product
+owned by a group other than the group of every delivered section that owns it MUST
+be labeled as another group's product. A product found in no delivered section and
+outside the reader's groups MUST NOT appear.
+
+#### Scenario: A lead reports on another group's product
+
+- **GIVEN** a delivered section owns a blocked product whose owner is another group
+- **WHEN** the head opens the live report
+- **THEN** the Portfolio Overview lists that product as blocked
+- **AND** the tile says that the product belongs to another group
+
+#### Scenario: A foreign section stays outside the overview
+
+- **GIVEN** a lead of another group reports on that group's product
+- **WHEN** a head without access to that group opens the live report
+- **THEN** neither the section nor its product appears in the response
+
+### Requirement: An overview tile discloses what drafts add to its status
+
+On a live report under review, a Portfolio Overview tile with content MUST state
+the status that submitted sections alone give its product when it differs from the
+shown status, and MUST say that the product appears in drafts only when no
+submitted section reports on it. The tile keeps the status over all sections. A
+tile whose status is the same without drafts MUST NOT carry a note. The Sections
+filter MUST NOT change the note.
+
+#### Scenario: A draft blocks a product that is on track in submitted sections
+
+- **GIVEN** a submitted section reports a product on track and a draft blocks it
+- **WHEN** the head opens the live report
+- **THEN** the tile reads Blocked
+- **AND** the tile says that submitted sections alone give On track
+
+#### Scenario: Only a draft reports on a product
+
+- **WHEN** no submitted section reports on a product with draft content
+- **THEN** its tile says that the product appears in drafts only

@@ -2,21 +2,33 @@
 
 import { useQuery } from "@tanstack/react-query";
 import type { PeriodComparisonInput } from "@weeklyreport/shared";
-import type { JSX } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { type JSX, Suspense } from "react";
 
-import { deriveTrendsWindow, latestPeriodPair } from "../../../../features/analytics";
+import {
+  deriveTrendsWindow,
+  latestPeriodPair,
+  TRENDS_RANGE_PARAM,
+  trendsRangeParamValue,
+  type TrendsWindowRange,
+  trendsWindowRangeFromParam,
+} from "../../../../features/analytics";
 import { LeadSubmissionsTable } from "../../../../features/analytics/ui/lead-submissions.table";
 import { PeriodComparisonTable } from "../../../../features/analytics/ui/period-comparison.table";
 import { TrafficLightHistoryTable } from "../../../../features/analytics/ui/traffic-light-history.table";
+import { TrendsChangesBlock } from "../../../../features/analytics/ui/trends/trends-changes-block";
+import { TrendsWindowToggle } from "../../../../features/analytics/ui/trends/trends-window-toggle";
 import { TrendsSection } from "../../../../features/analytics/ui/trends-section";
 import { useTranslations } from "../../../../i18n/provider";
 import { useQueryErrorHandler } from "../../../../shared/hooks/query/use-query-error-handler";
+import { getScalarSearchParam } from "../../../../shared/lib/navigation/scalar-search-param";
 import type {
   TRPCProcedureOutput,
   TRPCProxy,
   TRPCQueryResult,
 } from "../../../../shared/lib/trpc/trpc";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
+import { StaleDataNotice } from "../../../../shared/ui/feedback/stale-data/stale-data-notice";
 
 interface TrendsQueries {
   readonly history: TRPCQueryResult<TRPCProxy["analytics"]["trafficLightHistory"]>;
@@ -27,10 +39,10 @@ interface TrendsQueries {
   readonly periodPair: PeriodComparisonInput | null;
 }
 
-function useTrendsQueries(): TrendsQueries {
+function useTrendsQueries(range: TrendsWindowRange): TrendsQueries {
   const trpc = useTRPC();
   // Window relative to now — seed period-ends and real reports keep advancing.
-  const { periodFrom, periodTo } = deriveTrendsWindow(new Date());
+  const { periodFrom, periodTo } = deriveTrendsWindow(new Date(), range);
   const history = useQuery(
     trpc.analytics.trafficLightHistory.queryOptions({
       periodFrom,
@@ -72,6 +84,31 @@ function useTrendsQueries(): TrendsQueries {
   return { history, historyData, velocity, comparison, periodPair };
 }
 
+type TrendsQueryState = Pick<
+  TrendsQueries["history"] | TrendsQueries["velocity"] | TrendsQueries["comparison"],
+  "data" | "dataUpdatedAt" | "isError" | "isFetching" | "refetch"
+>;
+
+// A failed refresh keeps the loaded table; only a load that never succeeded replaces it.
+function failedToLoad(query: TrendsQueryState): boolean {
+  return query.isError && query.data === undefined;
+}
+
+function TrendsStaleNotice({ history, velocity, comparison }: TrendsQueries): JSX.Element | null {
+  const queries: readonly TrendsQueryState[] = [history, velocity, comparison];
+  const stale = queries.filter((query) => query.isError && query.data !== undefined);
+  if (stale.length === 0) return null;
+  return (
+    <StaleDataNotice
+      updatedAt={Math.min(...stale.map((query) => query.dataUpdatedAt))}
+      retrying={stale.some((query) => query.isFetching)}
+      onRetry={() => {
+        for (const query of stale) void query.refetch().catch(() => undefined);
+      }}
+    />
+  );
+}
+
 function TrafficLightTrendsSection({
   history,
   historyData,
@@ -81,7 +118,7 @@ function TrafficLightTrendsSection({
     <TrendsSection
       headingId="trends-history-heading"
       title={t("trends.trafficLightTitle")}
-      isError={history.isError}
+      isError={failedToLoad(history)}
       isLoading={history.isLoading}
       isRetrying={history.isFetching}
       onRetry={() => {
@@ -101,7 +138,7 @@ function LeadSubmissionsTrendsSection({ velocity }: Pick<TrendsQueries, "velocit
     <TrendsSection
       headingId="trends-submissions-heading"
       title={t("trends.submissionsTitle")}
-      isError={velocity.isError}
+      isError={failedToLoad(velocity)}
       isLoading={velocity.isLoading}
       isRetrying={velocity.isFetching}
       onRetry={() => {
@@ -131,11 +168,11 @@ function PeriodComparisonTrendsSection({
       headingId="trends-comparison-heading"
       title={t("trends.comparisonTitle")}
       emptyMessage={
-        !history.isLoading && !history.isError && periodPair === null
+        !history.isLoading && !failedToLoad(history) && periodPair === null
           ? t("trends.comparisonNeedTwo")
           : undefined
       }
-      isError={history.isError || comparison.isError}
+      isError={failedToLoad(history) || failedToLoad(comparison)}
       isLoading={history.isLoading || comparison.isLoading}
       isRetrying={history.isFetching || comparison.isFetching}
       onRetry={retry}
@@ -147,10 +184,64 @@ function PeriodComparisonTrendsSection({
   );
 }
 
-export default function TrendsPage(): JSX.Element {
+function TrendsPageHeader({
+  range,
+  onRangeChange,
+}: {
+  readonly range: TrendsWindowRange;
+  readonly onRangeChange: (next: TrendsWindowRange) => void;
+}): JSX.Element {
   const t = useTranslations("headDashboard");
-  const queries = useTrendsQueries();
+  return (
+    <header className="space-y-3">
+      <h1 className="break-words font-[family-name:var(--font-sans)] text-2xl font-semibold tracking-tight text-[var(--color-primary)]">
+        {t("trends.title")}
+      </h1>
+      <p className="mt-1 break-words text-sm text-[var(--color-muted-foreground)]">
+        {t("trends.subtitle")}
+      </p>
+      <TrendsWindowToggle value={range} onChange={onRangeChange} />
+    </header>
+  );
+}
 
+function TrendsPageContent(): JSX.Element {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const range = trendsWindowRangeFromParam(getScalarSearchParam(searchParams, TRENDS_RANGE_PARAM));
+  const queries = useTrendsQueries(range);
+  const changeRange = (next: TrendsWindowRange) => {
+    if (next === range) return;
+    const nextParams = new URLSearchParams(searchParams.toString());
+    const value = trendsRangeParamValue(next);
+    if (value === null) nextParams.delete(TRENDS_RANGE_PARAM);
+    else nextParams.set(TRENDS_RANGE_PARAM, value);
+    const query = nextParams.toString();
+    const suffix = query.length > 0 ? `?${query}` : "";
+    router.replace(`${pathname}${suffix}`, { scroll: false });
+  };
+
+  return (
+    <main
+      id="main-content"
+      tabIndex={-1}
+      className="mx-auto w-full min-w-0 max-w-7xl space-y-8 px-4 py-6 sm:px-6 lg:px-8"
+    >
+      <TrendsPageHeader range={range} onRangeChange={changeRange} />
+      <TrendsStaleNotice {...queries} />
+      {queries.historyData !== undefined ? (
+        <TrendsChangesBlock history={queries.historyData} />
+      ) : null}
+      <TrafficLightTrendsSection {...queries} />
+      <LeadSubmissionsTrendsSection velocity={queries.velocity} />
+      <PeriodComparisonTrendsSection {...queries} />
+    </main>
+  );
+}
+
+function TrendsPageFallback(): JSX.Element {
+  const t = useTranslations("headDashboard");
   return (
     <main
       id="main-content"
@@ -163,9 +254,14 @@ export default function TrendsPage(): JSX.Element {
         </h1>
         <p className="mt-1 text-sm text-[var(--color-muted-foreground)]">{t("trends.subtitle")}</p>
       </header>
-      <TrafficLightTrendsSection {...queries} />
-      <LeadSubmissionsTrendsSection velocity={queries.velocity} />
-      <PeriodComparisonTrendsSection {...queries} />
     </main>
+  );
+}
+
+export default function TrendsPage(): JSX.Element {
+  return (
+    <Suspense fallback={<TrendsPageFallback />}>
+      <TrendsPageContent />
+    </Suspense>
   );
 }

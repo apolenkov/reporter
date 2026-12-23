@@ -174,7 +174,9 @@ describe("AiProviderCard wrapper states", () => {
     mocks.useQuery.mockReturnValue(queryResult({ isError: true, isFetching: true }));
     rerender(<AiProviderCard />);
 
-    expect(screen.getByRole("button", { name: "Retrying…" })).toBeDisabled();
+    const retrying = screen.getByRole("button", { name: "Retrying…" });
+    expect(retrying).toHaveAttribute("aria-disabled", "true");
+    expect(retrying).toHaveAttribute("aria-busy", "true");
   });
 
   it.each([

@@ -73,22 +73,26 @@ describe('renderEmail — kind="escalation"', () => {
   const escalationProps = {
     headName: "Department Head",
     reportPeriod: "2026-04-13 → 2026-04-19",
+    dashboardUrl: "https://example.test/head/dashboard",
     organization,
     lateLeads: [
       {
         leadName: "Lead Alpha",
         sectionTitle: "Backend section",
         deadlineIso: "2026-04-19T15:00:00.000Z",
+        sectionUrl: "https://example.test/head/report/r1?authorId=alpha",
       },
       {
         leadName: "Lead Beta",
         sectionTitle: "Frontend section",
         deadlineIso: "2026-04-19T15:00:00.000Z",
+        sectionUrl: "https://example.test/head/report/r1?authorId=beta",
       },
       {
         leadName: "Lead Gamma",
         sectionTitle: "Infra section",
         deadlineIso: "2026-04-19T15:00:00.000Z",
+        sectionUrl: "https://example.test/head/report/r1?authorId=gamma",
       },
     ],
   };
@@ -116,6 +120,38 @@ describe('renderEmail — kind="escalation"', () => {
     expect(out.text).toContain("Lead Beta");
     expect(out.text).toContain("Lead Gamma");
     expect(out.text).toContain("Department Head");
+    expect(out.text).toContain(`Open the queue: ${escalationProps.dashboardUrl}`);
+    for (const lead of escalationProps.lateLeads) {
+      expect(out.text).toContain(lead.sectionUrl);
+      expect(out.html).toContain(`href="${lead.sectionUrl}"`);
+    }
+    expect(out.html).toContain(`href="${escalationProps.dashboardUrl}"`);
+    expect(out.html).toContain("Open the queue");
+  });
+
+  it("puts late lead links and the queue button in the digest", async () => {
+    const out = await renderEnglish({ kind: "escalation", props: escalationProps });
+
+    expect(out.html).toContain('class="email-button"');
+    expect(out.html).toContain("Open the queue");
+    expect(out.html).toContain("Lead Alpha</a>");
+    expect(out.html).toContain("Lead Beta</a>");
+    expect(out.html).toContain("Lead Gamma</a>");
+  });
+
+  it("still renders a digest stored before the links were added", async () => {
+    const { dashboardUrl: _dashboardUrl, ...storedProps } = escalationProps;
+    const out = await renderEnglish({
+      kind: "escalation",
+      props: {
+        ...storedProps,
+        lateLeads: storedProps.lateLeads.map(({ sectionUrl: _sectionUrl, ...lead }) => lead),
+      },
+    });
+
+    expect(out.html).toContain("<strong>Lead Alpha</strong>");
+    expect(out.html).not.toContain("<a ");
+    expect(`${out.html}${out.text}`).not.toContain("undefined");
   });
 
   it("subject reports the late-lead count and the reported week", async () => {
@@ -192,16 +228,19 @@ describe("renderEmail — HTML escaping of interpolated values", () => {
   });
 
   it("escapes every escalation field", async () => {
+    const hostileUrl = `http://localhost/?q=${hostile}`;
     const out = await renderEnglish({
       kind: "escalation",
       props: {
         headName: hostile,
         reportPeriod: hostile,
+        dashboardUrl: hostileUrl,
         lateLeads: [
           {
             leadName: hostile,
             sectionTitle: hostile,
             deadlineIso: "2026-04-20T15:00:00.000Z",
+            sectionUrl: hostileUrl,
           },
         ],
         organization: evilOrg,
@@ -209,8 +248,9 @@ describe("renderEmail — HTML escaping of interpolated values", () => {
     });
 
     // reportPeriod in <title>, preview, heading and body, headName, leadName,
-    // sectionTitle, shortName, fullName
-    expectEscaped(out.html, 9);
+    // sectionTitle, dashboardUrl, sectionUrl, shortName, fullName
+    expectEscaped(out.html, 11);
+    expect(out.html).not.toContain("javascript:");
   });
 
   it("leaves the plaintext part unescaped", async () => {
@@ -219,7 +259,15 @@ describe("renderEmail — HTML escaping of interpolated values", () => {
       props: {
         headName: "A & B",
         reportPeriod: "P",
-        lateLeads: [{ leadName: "L", sectionTitle: "S", deadlineIso: "2026-04-19" }],
+        dashboardUrl: "https://example.test/head/dashboard",
+        lateLeads: [
+          {
+            leadName: "L",
+            sectionTitle: "S",
+            deadlineIso: "2026-04-19",
+            sectionUrl: "https://example.test/head/report/r1",
+          },
+        ],
         organization,
       },
     });
@@ -232,6 +280,24 @@ describe("renderEmail — HTML escaping of interpolated values", () => {
 describe("renderEmail — section link scheme", () => {
   const deadline = (sectionUrl: string) =>
     renderEnglish({ kind: "deadline", props: { ...baseProps, sectionUrl } });
+  const escalation = (dashboardUrl: string, sectionUrl: string) =>
+    renderEnglish({
+      kind: "escalation",
+      props: {
+        headName: "Department Head",
+        reportPeriod: "2026-04-13 → 2026-04-19",
+        dashboardUrl,
+        lateLeads: [
+          {
+            leadName: "Lead Alpha",
+            sectionTitle: "Backend section",
+            deadlineIso: "2026-04-19T15:00:00.000Z",
+            sectionUrl,
+          },
+        ],
+        organization,
+      },
+    });
 
   it("rejects a non-http(s) section URL", async () => {
     await expect(deadline("javascript:alert(1)//x")).rejects.toThrow(/http/);
@@ -241,6 +307,61 @@ describe("renderEmail — section link scheme", () => {
     const out = await deadline("https://example.com/lead/report");
     expect(out.html).toContain('href="https://example.com/lead/report"');
   });
+
+  it("rejects a non-http(s) escalation queue or section URL", async () => {
+    await expect(
+      escalation("https://example.test/head/dashboard", "javascript:alert(1)//x"),
+    ).rejects.toThrow(/http/);
+    await expect(
+      escalation("javascript:alert(1)//x", "https://example.test/head/report/r1"),
+    ).rejects.toThrow(/http/);
+  });
+
+  it("escapes a hostile section URL in the escalation digest", async () => {
+    const out = await escalation(
+      "https://example.test/head/dashboard",
+      'https://example.test/head/report/r1?x="<tag>"',
+    );
+    expect(out.html).toContain(
+      'href="https://example.test/head/report/r1?x=&quot;&lt;tag&gt;&quot;"',
+    );
+  });
+});
+
+describe("renderEmail — responsive and brand layout", () => {
+  it.each([
+    ["deadline", { kind: "deadline", props: baseProps } as const],
+    [
+      "escalation",
+      {
+        kind: "escalation",
+        props: {
+          headName: "Department Head",
+          reportPeriod: "2026-04-13 → 2026-04-19",
+          dashboardUrl: "https://example.test/head/dashboard",
+          lateLeads: [
+            {
+              leadName: "Lead Alpha",
+              sectionTitle: "Backend section",
+              deadlineIso: "2026-04-19T15:00:00.000Z",
+              sectionUrl: "https://example.test/head/report/r1?authorId=alpha",
+            },
+          ],
+          organization,
+        },
+      } as const,
+    ],
+  ])("gives the %s email a fluid card, brand green button and dark theme", async (_kind, input) => {
+    const out = await renderEnglish(input);
+
+    expect(out.html).toContain('name="viewport"');
+    expect(out.html).toContain('name="color-scheme" content="light dark"');
+    expect(out.html).toContain("@media (prefers-color-scheme: dark)");
+    expect(out.html).toContain("max-width:36rem");
+    expect(out.html).toContain("width:100%");
+    expect(out.html).toContain("background-color:#006241");
+    expect(out.html).not.toContain("#155dfc");
+  });
 });
 
 describe("renderEmail — Russian", () => {
@@ -248,6 +369,7 @@ describe("renderEmail — Russian", () => {
     leadName: "Анна",
     sectionTitle: "Платформа",
     deadlineIso: "2026-04-19T15:00:00.000Z",
+    sectionUrl: "https://example.test/head/report/r1?authorId=anna",
   };
   const digest = (count: number) =>
     renderRussian({
@@ -255,6 +377,7 @@ describe("renderEmail — Russian", () => {
       props: {
         headName: "Ирина",
         reportPeriod: "2026-04-13 → 2026-04-19",
+        dashboardUrl: "https://example.test/head/dashboard",
         lateLeads: Array.from({ length: count }, () => lead),
         organization,
       },
@@ -277,7 +400,10 @@ describe("renderEmail — Russian", () => {
     expect(out.subject).toContain("1 несданный раздел отчёта за 13–19 апреля 2026");
     expect(out.text).toContain("за 13–19 апреля 2026:");
     expect(out.text).toContain("Анна — Платформа (срок вс, 19 апр., 18:00 МСК)");
+    expect(out.text).toContain("https://example.test/head/report/r1?authorId=anna");
+    expect(out.text).toContain("Открыть очередь: https://example.test/head/dashboard");
     expect(out.html).toContain("(срок вс, 19 апр., 18:00 МСК)");
+    expect(out.html).toContain("Открыть очередь");
     expect(`${out.html}${out.text}`).not.toContain("2026-04");
   });
 

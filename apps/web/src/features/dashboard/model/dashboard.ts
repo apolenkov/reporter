@@ -3,6 +3,7 @@
 
 import type {
   ActivityLiveResponse,
+  ReportProgress,
   SubmissionDashboardRow,
   WeeklyReportReadModel,
 } from "@weeklyreport/shared";
@@ -15,7 +16,7 @@ import { buildLeadInfos } from "./dashboard-leads";
 
 export type { BlockedAtRiskItem } from "./dashboard-escalations";
 export type { KpiData } from "./dashboard-kpi";
-export type { LeadInfo } from "./dashboard-lead-presentation";
+export type { LeadInfo, LeadSignal } from "./dashboard-lead-presentation";
 
 // ---- Composer ----
 
@@ -34,6 +35,7 @@ export interface MapReviewDashboardArgs {
   readonly now?: Date;
   readonly currentUserId?: string;
   readonly locale?: AppLocale | undefined;
+  readonly pendingReopenLeadIds?: ReadonlySet<string> | undefined;
 }
 
 interface MappedDashboard {
@@ -45,7 +47,9 @@ interface MappedDashboard {
 
 export type MappedWeeklyDashboard = Pick<MappedDashboard, "kpi" | "blockedAtRisk">;
 
-export type MappedReviewDashboard = Pick<MappedDashboard, "leads" | "pendingLeads">;
+export type MappedReviewDashboard = Pick<MappedDashboard, "leads" | "pendingLeads"> & {
+  readonly groupProgress: ReportProgress | null;
+};
 
 // The list holds recorded risks only. A mark without a risk is a note on the
 // product's card here and a separate number in the KPI card.
@@ -84,6 +88,7 @@ export function mapReviewDashboardData({
   now = new Date(),
   currentUserId,
   locale = "en",
+  pendingReopenLeadIds,
 }: MapReviewDashboardArgs): MappedReviewDashboard {
   const leads = buildLeadInfos({
     review,
@@ -92,9 +97,17 @@ export function mapReviewDashboardData({
     locale,
     ...(activity ? { activity } : {}),
     ...(currentUserId ? { currentUserId } : {}),
+    ...(pendingReopenLeadIds ? { pendingReopenLeadIds } : {}),
   });
   return {
     leads,
     pendingLeads: leads.filter((lead) => lead.status === "pending").map((lead) => lead.name),
+    groupProgress:
+      review === undefined || activity === undefined
+        ? null
+        : {
+            submitted: leads.filter((lead) => lead.status === "submitted").length,
+            total: leads.length,
+          },
   };
 }

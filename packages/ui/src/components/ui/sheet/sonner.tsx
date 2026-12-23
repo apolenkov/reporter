@@ -7,8 +7,22 @@ import {
   OctagonXIcon,
   TriangleAlertIcon,
 } from "lucide-react";
-import type { JSX } from "react";
-import { Toaster as Sonner, type ToasterProps } from "sonner";
+import { type JSX, useEffect } from "react";
+import { toast, Toaster as Sonner, type ToasterProps, useSonner } from "sonner";
+
+import { useUiText } from "../../../lib/ui-text";
+
+/** An error stays until the user closes it, unless its caller chose a duration. */
+function useLastingErrors(): void {
+  const { toasts } = useSonner();
+  useEffect(() => {
+    for (const { id, type, title, duration } of toasts) {
+      if (type === "error" && duration === undefined) {
+        toast.error(title, { id, duration: Number.POSITIVE_INFINITY, closeButton: true });
+      }
+    }
+  }, [toasts]);
+}
 
 /** Global toast host for the current light design surface. */
 const Toaster = ({
@@ -16,10 +30,13 @@ const Toaster = ({
   style: styleOverride,
   ...props
 }: Readonly<ToasterProps>): JSX.Element => {
+  const { close } = useUiText();
+  useLastingErrors();
   return (
     <Sonner
       theme={themeOverride ?? "light"}
       className="toaster group"
+      toastOptions={{ closeButtonAriaLabel: close }}
       icons={{
         success: <CircleCheckIcon className="size-4" />,
         info: <InfoIcon className="size-4" />,

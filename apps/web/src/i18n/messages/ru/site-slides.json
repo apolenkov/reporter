@@ -12,7 +12,7 @@
     "controlsAria": "Управление каруселью слайдов",
     "deckAria": "Слайды статуса (переключайте слайды стрелками)",
     "noProductScope": "Нет назначенных продуктов",
-    "readyPercent": "Готовность: {score}%",
+    "filledCount": "Заполнено {filled} из {total}",
     "loadingAria": "Загрузка слайдов"
   },
   "density": {
@@ -23,12 +23,16 @@
   },
   "empty": {
     "loadErrorTitle": "Не удалось загрузить слайды",
+    "leadLoadErrorTitle": "Слайды не загрузились",
     "headLoadErrorMessage": "Обновите страницу, когда еженедельный отчёт станет доступен.",
     "noActiveDeckTitle": "Нет активного набора слайдов",
     "noActiveDeckMessage": "Нет открытого или возвращённого отчётного периода для сборки слайдов.",
-    "leadLoadErrorMessage": "Обновите страницу, когда данные отчёта станут доступны.",
+    "leadLoadErrorMessage": "Не удалось загрузить слайды. Попробуйте снова или откройте отчёт.",
+    "retry": "Повторить",
+    "retrying": "Повторяем…",
+    "openReport": "Открыть отчёт",
     "noActiveSlideTitle": "Нет активного слайда",
-    "noActiveSlideMessage": "Для этой сессии нет доступного раздела отчёта.",
+    "noActiveSlideMessage": "Откройте отчёт после того, как администратор откроет период и назначит вам раздел.",
     "noSlidesTitle": "Нет доступных слайдов",
     "noSlidesMessage": "В текущей выборке нет разделов отчёта.",
     "noProductsOnSlide": "На этом слайде нет продуктов",
@@ -71,15 +75,16 @@
   },
   "rows": {
     "editAria": "Изменить ({hoverLabel}): {excerpt}",
-    "expandDetailsAria": "Развернуть подробности ({hoverLabel}): {text}",
-    "collapseDetailsAria": "Свернуть подробности ({hoverLabel}): {text}",
+    "expandDetailsAria": "{text}: развернуть подробности ({hoverLabel})",
+    "collapseDetailsAria": "{text}: свернуть подробности ({hoverLabel})",
     "detailLine": "{label}: {text}",
-    "toneCompleted": "Завершено",
     "toneDecision": "Решение",
     "detailImpact": "Влияние",
     "detailMitigation": "Меры",
     "itemWithWontDo": "{text}. Не будем делать: {reason}",
-    "itemWithNext": "{text}. Далее: {next}"
+    "itemWithNext": "{text}. Далее: {next}",
+    "stageAria": "Этап: {stage}",
+    "detailStages": "Этапы"
   },
   "inlineEdit": {
     "savingStatus": "Сохранение изменений слайда…",
@@ -111,7 +116,7 @@
   },
   "readiness": {
     "scope": "Охват",
-    "traffic": "Светофоры",
+    "traffic": "Статусы",
     "current": "Текущая работа",
     "next": "Планы далее",
     "risks": "Риски",
@@ -131,7 +136,7 @@
     "everyProductHasStatus": "У каждого продукта указан статус",
     "addStatusToEveryProduct": "Укажите статус для каждого продукта",
     "addAtLeastOneCurrentItem": "Добавьте хотя бы одну текущую позицию",
-    "explainRiskSignal": "Поясните красный или жёлтый статус",
+    "explainRiskSignal": "Поясните статус «Под риском» или «Заблокировано»",
     "noActiveRiskSignal": "Нет активных рисков",
     "addAtLeastOnePriority": "Укажите хотя бы один приоритет",
     "countProduct": "{count, plural, one {# продукт} few {# продукта} many {# продуктов} other {# продуктов}}",

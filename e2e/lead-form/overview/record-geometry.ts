@@ -15,9 +15,9 @@ export const STICKY_OFFSET_PX_SCRIPT = `(() => {
 
 export const RECORD_GEOMETRY_SCRIPT = String.raw`(() => {
   const dialogs = Array.from(document.querySelectorAll('[role="dialog"]')).filter(dialog => {
-    if (dialog.getAttribute('aria-label') === 'Record') return true;
+    if (dialog.getAttribute('aria-label') === 'Item') return true;
     const labels = (dialog.getAttribute('aria-labelledby') ?? '').split(/\s+/);
-    return labels.map(id => document.getElementById(id)?.textContent?.replace(/\s+/g, ' ').trim() ?? '').join(' ') === 'Record';
+    return labels.map(id => document.getElementById(id)?.textContent?.replace(/\s+/g, ' ').trim() ?? '').join(' ') === 'Item';
   });
   const dialog = dialogs[0];
   const rect = dialog?.getBoundingClientRect();

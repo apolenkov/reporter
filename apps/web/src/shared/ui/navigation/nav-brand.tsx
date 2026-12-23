@@ -5,6 +5,7 @@ import Link from "next/link";
 import type { JSX } from "react";
 
 import { useTranslations } from "../../../i18n/provider";
+import { HintTooltip } from "../report-shell/reason-tooltip";
 import { getLogoHref } from "./nav-active";
 
 function IdentityLine({
@@ -18,17 +19,19 @@ function IdentityLine({
 }) {
   const t = useTranslations("common");
   const roleLabel = t(`roles.${role}`);
+  const identity = [userName, roleLabel, department].filter(Boolean).join(" · ");
   // The department comes last: it is the part to cut when the line is short.
   return (
-    <p
-      className="min-w-0 text-xs font-semibold text-[var(--color-muted-foreground)] [overflow-wrap:anywhere] xl:truncate"
-      data-testid="nav-identity"
-      title={[userName, roleLabel, department].filter(Boolean).join(" · ")}
-    >
-      <span className="text-[var(--color-foreground)]">{shortNameFromName(userName)}</span>
-      {` · ${roleLabel}`}
-      {department && <span className="hidden xl:inline">{` · ${department}`}</span>}
-    </p>
+    <HintTooltip content={identity} onlyWhenClipped>
+      <p
+        className="min-w-0 text-xs font-semibold text-[var(--color-muted-foreground)] [overflow-wrap:anywhere] hyphens-auto xl:truncate"
+        data-testid="nav-identity"
+      >
+        <span className="text-[var(--color-foreground)]">{shortNameFromName(userName)}</span>
+        {` · ${roleLabel}`}
+        {department && <span className="sr-only xl:not-sr-only">{` · ${department}`}</span>}
+      </p>
+    </HintTooltip>
   );
 }
 

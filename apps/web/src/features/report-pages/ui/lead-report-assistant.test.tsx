@@ -48,6 +48,16 @@ describe("LeadReportAssistant", () => {
     expect(trigger).toHaveAccessibleDescription(reason);
   });
 
+  it("explains the unavailable Chat on a tap that brings no focus", async () => {
+    renderAssistant("not_configured");
+
+    fireEvent.click(await screen.findByRole("button", { name: "Report chat unavailable" }));
+
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(
+      "Report chat is unavailable until an administrator configures AI",
+    );
+  });
+
   it("keeps Chat disabled while availability is pending", async () => {
     renderAssistant("pending");
 
@@ -87,7 +97,8 @@ describe("LeadReportAssistant", () => {
     renderAssistant();
     await openAssistant();
     const question = screen.getByRole("textbox", { name: "Your question" });
-    expect(question).toHaveClass("border-[var(--color-border)]");
+    expect(question).toHaveAttribute("data-slot", "textarea");
+    expect(question).toHaveClass("border-input");
     expect(
       screen.getByText(
         /This exchange stays in memory.*Reloading, signing out, or switching accounts clears it\./u,

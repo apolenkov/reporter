@@ -1,19 +1,26 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import Link from "next/link";
 import { type JSX, useContext } from "react";
 
 import { useAppLocale, useTranslations } from "../../../../../../i18n/provider";
 import { useQueryErrorHandler } from "../../../../../../shared/hooks/query/use-query-error-handler";
 import { isHeadLike } from "../../../../../../shared/lib/auth/role-predicates";
 import { SessionContext } from "../../../../../../shared/lib/auth/session-provider";
-import { formatClientErrorMessage } from "../../../../../../shared/lib/errors/client-error-reporting";
+import {
+  formatClientErrorMessage,
+  getClientErrorDetails,
+} from "../../../../../../shared/lib/errors/client-error-reporting";
 import { useTRPC } from "../../../../../../shared/lib/trpc/trpc-context";
-import { LEAD_REPORT_ROUTE } from "../../../../../../shared/ui/navigation/nav-links/nav-links";
+import { PageState } from "../../../../../../shared/ui/feedback/page-state/page-state";
+import {
+  NoPeriodState,
+  ReportNotFoundState,
+} from "../../../../../../shared/ui/feedback/page-state/report-states";
 import { DraftStageMemoryProvider, ItemReplyProvider } from "../../../../../report-sections";
-import { LeadFormEmptyState } from "../lead-form-empty-state";
 import { LeadFormLoadError } from "../lead-form-load-error";
+import { LeadFormSkeleton } from "../lead-form-loaded-inputs/lead-form-skeleton";
+import { LeadFormUnavailable } from "../lead-form-unavailable";
 import { LeadStatusOverviewContent } from "../lead-section-preview-auth/lead-status-overview-content";
 import {
   deriveActiveIds,
@@ -32,55 +39,6 @@ interface LeadStatusOverviewProps {
   readonly redirectToCanonical?: boolean | undefined;
 }
 
-function OverviewSkeleton() {
-  const t = useTranslations("leadHeader");
-  return (
-    <div
-      role="status"
-      aria-label={t("page.loadingOverview")}
-      className="space-y-3"
-      data-layout-key="report-page"
-      data-layout-stability="position-width"
-    >
-      <div className="h-12 animate-pulse motion-reduce:animate-none rounded-[var(--radius)] bg-[var(--color-muted)]" />
-      {Array.from({ length: 3 }, (_, index) => (
-        <div
-          key={index}
-          className="h-28 animate-pulse motion-reduce:animate-none rounded-[var(--radius)] bg-[var(--color-muted)]"
-        />
-      ))}
-    </div>
-  );
-}
-
-function OverviewUnavailable({
-  message,
-  onRetry,
-}: {
-  readonly message: string | null;
-  readonly onRetry: () => void;
-}) {
-  const t = useTranslations("leadHeader");
-  const action =
-    "btn-press rounded-[var(--radius-pill)] border border-[var(--color-border-strong)] px-4 py-2 text-sm font-semibold";
-  return (
-    <section className="card-surface space-y-3 p-6" role="alert">
-      <h1 className="text-xl font-semibold text-[var(--color-primary)]">
-        {t("page.unavailableTitle")}
-      </h1>
-      {message ? <p className="text-sm">{message}</p> : null}
-      <div className="flex flex-wrap gap-3">
-        <button type="button" className={action} onClick={onRetry}>
-          {t("page.tryAgain")}
-        </button>
-        <Link href={LEAD_REPORT_ROUTE} className={action}>
-          {t("page.goToCurrent")}
-        </Link>
-      </div>
-    </section>
-  );
-}
-
 function OverviewWithoutTarget({
   editor,
   activeAbsent,
@@ -88,28 +46,42 @@ function OverviewWithoutTarget({
   readonly editor: LeadFormEditorHandle;
   readonly activeAbsent: boolean;
 }) {
-  const t = useTranslations("leadHeader");
   if (editor.status === "error") {
     return <LeadFormLoadError isRetrying={editor.isRetrying} onRetry={editor.retry} />;
   }
-  if (activeAbsent) {
-    return (
-      <LeadFormEmptyState titleId="lead-overview-no-active-title" title={t("page.noActiveTitle")}>
-        <p role="status" className="text-sm text-[var(--color-foreground)]">
-          {t("page.noActiveText")}
-        </p>
-      </LeadFormEmptyState>
-    );
+  return activeAbsent ? <NoPeriodState /> : <LeadFormSkeleton mode="overview" />;
+}
+
+function OverviewUnavailable({
+  error,
+  isActiveReport,
+  isRetrying,
+  onRetry,
+}: {
+  readonly error: unknown;
+  readonly isActiveReport: boolean;
+  readonly isRetrying: boolean;
+  readonly onRetry: () => void;
+}) {
+  const t = useTranslations("leadHeader");
+  const locale = useAppLocale();
+  if (getClientErrorDetails(error).isInvalidLink) {
+    // The open week exists, so a refusal means that the lead has no section in it.
+    return isActiveReport ? <LeadFormUnavailable /> : <ReportNotFoundState />;
   }
-  return <OverviewSkeleton />;
+  return (
+    <PageState
+      title={t("page.unavailableTitle")}
+      description={formatClientErrorMessage(t("page.loadFailed"), error, locale)}
+      retry={{ label: t("page.tryAgain"), retrying: isRetrying, onRetry }}
+    />
+  );
 }
 
 export function LeadStatusOverview({
   reportId: pinnedReportId,
   redirectToCanonical,
 }: LeadStatusOverviewProps): JSX.Element {
-  const t = useTranslations("leadHeader");
-  const locale = useAppLocale();
   const trpc = useTRPC();
   const session = useContext(SessionContext);
   const editor = useLeadFormEditor({
@@ -139,23 +111,20 @@ export function LeadStatusOverview({
     component: "LeadStatusOverview",
     procedure: "leadForm.statusOverview",
     context: { reportId: targetReportId },
-    toastPrefix: t("page.loadFailed"),
   });
 
-  if (session?.isLoading || shouldRouteAway) return <OverviewSkeleton />;
+  if (session?.isLoading || shouldRouteAway) return <LeadFormSkeleton mode="overview" />;
   if (!targetReportId)
     return <OverviewWithoutTarget editor={editor} activeAbsent={activeQ.data === null} />;
   if (overviewQ.isLoading) {
-    return <OverviewSkeleton />;
+    return <LeadFormSkeleton mode="overview" />;
   }
   if (!overviewQ.data) {
     return (
       <OverviewUnavailable
-        message={
-          overviewQ.isError
-            ? formatClientErrorMessage(t("page.loadFailed"), overviewQ.error, locale)
-            : null
-        }
+        error={overviewQ.error}
+        isActiveReport={targetReportId === activeReportId}
+        isRetrying={overviewQ.isFetching}
         onRetry={() => void overviewQ.refetch()}
       />
     );

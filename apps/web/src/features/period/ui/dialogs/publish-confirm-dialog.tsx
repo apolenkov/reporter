@@ -1,6 +1,7 @@
 "use client";
 
 import type { PublicationReadiness, WeeklyReportReadModel } from "@weeklyreport/shared";
+import { ErrorState } from "@weeklyreport/ui/components/ui/data/states";
 import type { JSX, ReactNode } from "react";
 
 import type { AppLocale } from "../../../../i18n/config";
@@ -132,16 +133,12 @@ function ReadinessNotes({ facts }: { readonly facts: PublicationFacts }) {
 function ReadinessError({ onReload }: { readonly onReload: () => void }) {
   const t = useTranslations("adminPeriod");
   return (
-    <div role="alert" className="mt-2">
-      <p className="text-[var(--color-foreground)]">{t("publishLock.readinessError")}</p>
-      <button
-        type="button"
-        onClick={onReload}
-        className="btn-press mt-2 inline-flex items-center rounded-[var(--radius-pill)] border border-[var(--color-border)] bg-transparent px-4 py-2 font-semibold text-[var(--color-foreground)] transition-colors hover:bg-[var(--color-surface-hover)] max-md:min-h-[var(--touch-target-min)]"
-      >
-        {t("publishLock.readinessReload")}
-      </button>
-    </div>
+    <ErrorState
+      className="mt-2"
+      title={t("publishLock.readinessError")}
+      retryLabel={t("publishLock.readinessReload")}
+      onRetry={onReload}
+    />
   );
 }
 

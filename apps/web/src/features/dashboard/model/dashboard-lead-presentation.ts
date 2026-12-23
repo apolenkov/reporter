@@ -25,6 +25,8 @@ export interface ReviewPresentation {
 
 export type LeadPriority = "action-needed" | "stale" | "active" | "complete";
 
+export type LeadSignal = "blocked" | "at-risk" | "on-track" | "no-signal";
+
 export interface LeadInfo extends ReviewPresentation {
   readonly id: string;
   readonly initials: string;
@@ -32,6 +34,9 @@ export interface LeadInfo extends ReviewPresentation {
   readonly role: DbRole;
   readonly status: LeadStatus;
   readonly trafficLights: readonly TrafficLight[];
+  readonly signal: LeadSignal;
+  readonly requestsReopen: boolean;
+  readonly deadlinePassed: boolean;
   readonly lastEditAt: Date | null;
   readonly submittedAt: Date | null;
   readonly isStale: boolean;
@@ -94,10 +99,18 @@ export function attentionLabel(
     : status;
 }
 
+export function leadSignal(trafficLights: readonly TrafficLight[]): LeadSignal {
+  if (trafficLights.some((light) => light.status === "blocked")) return "blocked";
+  if (trafficLights.some((light) => light.status === "at-risk")) return "at-risk";
+  if (trafficLights.some((light) => light.status === "on-track")) return "on-track";
+  return "no-signal";
+}
+
 function worstStatusLabel(trafficLights: readonly TrafficLight[], locale: AppLocale): string {
   const tc = createTranslatorFor(locale, "common");
-  if (trafficLights.some((light) => light.status === "blocked")) return tc("statuses.blocked");
-  if (trafficLights.some((light) => light.status === "at-risk")) return tc("statuses.atRisk");
-  if (trafficLights.some((light) => light.status === "on-track")) return tc("statuses.onTrack");
+  const signal = leadSignal(trafficLights);
+  if (signal === "blocked") return tc("statuses.blocked");
+  if (signal === "at-risk") return tc("statuses.atRisk");
+  if (signal === "on-track") return tc("statuses.onTrack");
   return createTranslatorFor(locale, "headDashboard")("queue.attentionNoSignal");
 }

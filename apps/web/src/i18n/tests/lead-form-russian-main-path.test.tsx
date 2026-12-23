@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReportSectionReadModel } from "@weeklyreport/shared";
 import { expect, it, vi } from "vitest";
@@ -59,22 +59,22 @@ it("runs the Russian main path: carry, entry and preview", async () => {
   );
 
   const carry = await screen.findByTestId("guided-carry-step");
-  expect(screen.getByText("1. Перенести")).toBeVisible();
-  await user.click(
-    screen.getByRole("checkbox", { name: "Выбрать для переноса: Завершить миграцию шлюза" }),
-  );
-  await user.click(screen.getByRole("button", { name: /Перенести на эту неделю/ }));
-  expect(screen.getByText(/удалить или отменить перенос/i)).toBeVisible();
-  await user.click(screen.getByRole("button", { name: "Подтвердить перенос" }));
+  expect(screen.getByText("1. Разобрать прошлую неделю")).toBeVisible();
+  const destination = screen.getByRole("group", {
+    name: "Назначение: Завершить миграцию шлюза",
+  });
+  await user.click(within(destination).getByRole("button", { name: "Эта неделя" }));
+  expect(screen.getByText(/Прошлая неделя останется без изменений/i)).toBeVisible();
+  await user.click(screen.getByRole("button", { name: "Применить" }));
   await waitFor(() =>
     expect(screen.getByText("Перенесено в черновик этой недели (1)")).toBeVisible(),
   );
   expect(carry).toBeVisible();
 
-  await user.click(screen.getByRole("button", { name: /^2\. Заполнить/ }));
+  await user.click(screen.getByRole("button", { name: /^2\. Записать и запланировать/ }));
   expect(await screen.findByText("Завершить миграцию шлюза")).toBeVisible();
   const entry = await screen.findByRole("textbox", {
-    name: "Добавить, что сделано — Payments, На этой неделе",
+    name: "На этой неделе: добавить, что сделано\u00A0— Payments",
   });
   await user.type(entry, "Новая позиция этой недели");
   await user.click(screen.getByRole("button", { name: "Сохранить" }));
@@ -83,10 +83,12 @@ it("runs the Russian main path: carry, entry and preview", async () => {
 
   await user.click(screen.getByRole("button", { name: /3\. Проверить и отправить/ }));
   expect(await screen.findByTestId("guided-preview-step")).toBeVisible();
-  expect(screen.getByText("Просмотр отчёта · вид руководителя (только чтение)")).toBeVisible();
+  expect(
+    screen.getByText("Просмотр раздела · как видит руководитель (только чтение)"),
+  ).toBeVisible();
   expect(screen.getByText("Новая позиция этой недели")).toBeVisible();
   await user.click(
-    screen.getAllByRole("button", { name: "Вернуться к черновику" })[0] as HTMLButtonElement,
+    screen.getAllByRole("button", { name: "Вернуться к\u00A0черновику" })[0] as HTMLButtonElement,
   );
   expect(await screen.findByText("Новая позиция этой недели")).toBeVisible();
 });

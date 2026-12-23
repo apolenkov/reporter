@@ -62,7 +62,7 @@ describe("ForbiddenPage", () => {
     );
 
     expect(
-      screen.getByRole("heading", { level: 1, name: "Страница недоступна для вашей роли" }),
+      screen.getByRole("heading", { level: 1, name: "Страница недоступна для\u00A0вашей роли" }),
     ).toBeInTheDocument();
     expect(screen.getByText(/Руководитель или Администратор/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Перейти на главную" })).toHaveAttribute(

@@ -164,7 +164,7 @@ describe("DecisionEditDialog prose limits", () => {
     expect(impact).toHaveValue(invisibleOnly);
     expect(impact).toHaveAttribute("aria-invalid", "true");
     expect(impact).toHaveAccessibleDescription(
-      `2 / ${SAFE_TEXT_MAX_LENGTH} characters Impact must contain visible text.`,
+      `2 / ${SAFE_TEXT_MAX_LENGTH} characters Field "Impact": enter visible text.`,
     );
     expect(impact).toHaveFocus();
     expect(onSave).not.toHaveBeenCalled();

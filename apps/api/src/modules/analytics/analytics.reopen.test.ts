@@ -98,6 +98,7 @@ describe("AnalyticsPrismaRepository reopened-period floor", () => {
     await expect(repo.trafficLightHistory(RANGE, adminSession)).resolves.toEqual({
       periods: [],
       rows: [],
+      openRisks: [],
     });
     await expect(repo.leadVelocity(RANGE, adminSession)).resolves.toEqual([]);
     await expect(
@@ -109,11 +110,12 @@ describe("AnalyticsPrismaRepository reopened-period floor", () => {
     const reopened = await repositoryFor("reopened").trafficLightHistory(RANGE, adminSession);
     const republished = await repositoryFor("published").trafficLightHistory(RANGE, adminSession);
 
-    expect(reopened).toEqual({ periods: [], rows: [] });
+    expect(reopened).toEqual({ periods: [], rows: [], openRisks: [] });
     expect(republished.periods).toEqual([
       {
         periodStart: "2026-04-15",
         periodEnd: PERIOD,
+        reportId: REPORT_ID,
         omissions: UNCOUNTED_RECORD_OMISSIONS,
       },
     ]);
@@ -121,7 +123,9 @@ describe("AnalyticsPrismaRepository reopened-period floor", () => {
       projectId: PROJECT_ID,
       projectName: "Edited",
       statuses: ["red"],
+      riskCounts: [0],
     });
+    expect(republished.openRisks).toEqual([0]);
   });
 
   it("excludes reopened lead velocity until re-publication", async () => {
@@ -132,6 +136,7 @@ describe("AnalyticsPrismaRepository reopened-period floor", () => {
     expect(republished[0]).toMatchObject({
       periodStart: "2026-04-15",
       periodEnd: PERIOD,
+      reportId: REPORT_ID,
       leads: [{ leadId: LEAD_ID }],
     });
   });
@@ -145,6 +150,7 @@ describe("AnalyticsPrismaRepository reopened-period floor", () => {
     expect(republished.periodA).toEqual({
       periodStart: "2026-04-15",
       periodEnd: PERIOD,
+      reportId: REPORT_ID,
       omissions: UNCOUNTED_RECORD_OMISSIONS,
     });
     expect(republished.rows[0]).toMatchObject({

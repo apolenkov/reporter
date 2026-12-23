@@ -16,6 +16,7 @@ import type {
   AutosaveSnapshot,
   DraftSaveContent,
   LeadFormOutcomeActions,
+  UnsavedEditsHandle,
 } from "../../../../../report-sections/client";
 import type { LeadFormWritePort } from "../../../../../report-sections/client";
 import { useLeadFormDraft } from "../../../../../report-sections/client";
@@ -35,6 +36,7 @@ export interface LeadFormEditingData {
   readonly isEveryone: boolean;
   readonly activeReportId: string | null;
   readonly historyData: readonly MyHistoryEntry[] | undefined;
+  readonly organizationTimeZone?: string | undefined;
 }
 
 interface UseLeadFormEditingArgs {
@@ -79,6 +81,7 @@ interface LeadFormDraftResult {
   readonly reloadAfterConflict: () => void;
   readonly apply: (patch: DraftPatch) => void;
   readonly submitReadiness: LeadSubmitReadiness;
+  readonly unsavedEdits: UnsavedEditsHandle | null;
 }
 
 export interface LeadFormEditingResult {

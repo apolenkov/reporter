@@ -14,11 +14,13 @@ import { TrendsSection } from "./trends-section";
 const PERIOD_A = {
   periodStart: "2026-04-06",
   periodEnd: "2026-04-12",
+  reportId: "10000000-0000-4000-8000-000000000001",
   omissions: { risks: 0, decisions: 0, unknown: false },
 };
 const PERIOD_B = {
   periodStart: "2026-04-13",
   periodEnd: "2026-04-19",
+  reportId: "10000000-0000-4000-8000-000000000002",
   omissions: { risks: 1, decisions: 0, unknown: false },
 };
 
@@ -34,8 +36,10 @@ describe("Analytics Russian locale", () => {
               projectId: "p1",
               projectName: "Payments",
               statuses: ["green", "red"],
+              riskCounts: [0, 1],
             },
           ]}
+          openRisks={[0, 1]}
         />
         <LeadSubmissionsTable
           headingId="ru-submissions"
@@ -81,7 +85,8 @@ describe("Analytics Russian locale", () => {
     expect(screen.getByText(/Ухудшился/)).toBeInTheDocument();
     expect(screen.getByText("Лид")).toBeInTheDocument();
     expect(screen.getByText(/Отправлено/)).toBeInTheDocument();
-    expect(screen.getByText("Нет")).toBeInTheDocument();
+    expect(screen.getByText("Не отправлено")).toBeInTheDocument();
+    expect(screen.getByText("Открытые риски")).toBeInTheDocument();
     expect(screen.getByText("Последний статус")).toBeInTheDocument();
     expect(screen.getByText("Изменение рисков")).toBeInTheDocument();
     expect(

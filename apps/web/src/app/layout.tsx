@@ -14,6 +14,8 @@ import { SkipToContentLink } from "../i18n/skip-to-content-link";
 import { TRPCProvider } from "../shared/lib/trpc/trpc-provider";
 import { getOrgPublic } from "../shared/server/organization/get-org-public";
 import { QueryErrorBoundary } from "../shared/ui/auth-runtime/error-boundary";
+import { ThemeProvider } from "../theme/provider";
+import { readRequestTheme } from "../theme/server-theme";
 
 type RootLayoutProps = Readonly<{
   children: ReactNode;
@@ -39,17 +41,24 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function RootLayout({ children }: RootLayoutProps): Promise<JSX.Element> {
-  const locale = resolveLocale(await getLocale());
+  const [locale, theme] = await Promise.all([getLocale().then(resolveLocale), readRequestTheme()]);
   return (
-    <html lang={locale} suppressHydrationWarning className={onest.variable}>
+    <html
+      lang={locale}
+      data-theme={theme.attribute ?? undefined}
+      suppressHydrationWarning
+      className={onest.variable}
+    >
       <body className="min-h-svh bg-background font-sans antialiased tracking-[-0.01em]">
-        <I18nProvider initialLocale={locale}>
-          <SkipToContentLink />
-          <TRPCProvider>
-            <QueryErrorBoundary>{children}</QueryErrorBoundary>
-          </TRPCProvider>
-        </I18nProvider>
-        <WebVitalsReporter />
+        <ThemeProvider initialTheme={theme.choice}>
+          <I18nProvider initialLocale={locale}>
+            <SkipToContentLink />
+            <TRPCProvider>
+              <QueryErrorBoundary>{children}</QueryErrorBoundary>
+            </TRPCProvider>
+          </I18nProvider>
+          <WebVitalsReporter />
+        </ThemeProvider>
       </body>
     </html>
   );

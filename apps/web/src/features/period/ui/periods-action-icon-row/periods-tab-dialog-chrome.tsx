@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@weeklyreport/ui/components/ui/button";
 import type { ReactNode, RefObject } from "react";
 import type { JSX } from "react";
 
@@ -52,26 +53,25 @@ export function PeriodDialogActions({
 }): JSX.Element {
   const tCommon = useTranslations("common");
   return (
-    <div className="mt-6 flex justify-end gap-3">
-      <button
+    <div className="sticky -bottom-6 -mx-6 -mb-6 mt-6 flex flex-wrap justify-end gap-3 border-t border-[var(--color-border)] bg-[var(--color-popover)] px-6 pt-3 pb-6">
+      <Button
         type="button"
+        variant="outline"
         onClick={onCancel}
         disabled={isPending}
         data-testid="periods-create-cancel"
-        className="btn-press rounded-[var(--radius-pill)] border border-[var(--color-border-strong)] bg-transparent px-4 py-2 text-sm font-semibold text-[var(--color-foreground)] transition-colors hover:bg-[var(--color-surface-hover)] disabled:cursor-not-allowed disabled:opacity-50"
       >
         {tCommon("actions.cancel")}
-      </button>
-      <button
+      </Button>
+      <Button
         type="button"
         onClick={onSubmit}
         disabled={!canSubmit}
-        aria-busy={isPending}
+        busy={isPending}
         data-testid="periods-create-submit"
-        className="btn-press rounded-[var(--radius-pill)] bg-[var(--color-brand-accent)] px-4 py-2 text-sm font-semibold text-[var(--color-primary-foreground)] transition-colors hover:bg-[var(--color-primary)] disabled:cursor-not-allowed disabled:opacity-50"
       >
         {submitLabel}
-      </button>
+      </Button>
     </div>
   );
 }

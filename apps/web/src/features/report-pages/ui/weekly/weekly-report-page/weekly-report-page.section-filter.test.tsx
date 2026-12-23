@@ -45,6 +45,12 @@ import {
   submittedSection,
   TWO_PRODUCT_OVERVIEW,
 } from "./weekly-report-page.section-filter.test-support";
+function riskRows(text: string): readonly Element[] {
+  return [...document.querySelectorAll('[data-accordion-row="risk"]')].filter((row) =>
+    row.textContent.includes(text),
+  );
+}
+
 describe("WeeklyReportPage — Submitted/All filter + anti-empty-state (§7) — 1", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -75,7 +81,7 @@ describe("WeeklyReportPage — Submitted/All filter + anti-empty-state (§7) —
     // submission count and the portfolio overview band keep reporting all
     // sections — the hidden draft product still shows as an overview card
     // (a button; its accordion counterpart above is asserted null).
-    expect(screen.getByText(/4\/6 Submitted/i)).toBeInTheDocument();
+    expect(screen.getByText(/4 of 6 submitted/i)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Product Beta/ })).toBeInTheDocument();
 
     // The filter toggle is present (live period, head) and the draft-hidden
@@ -243,10 +249,10 @@ describe("WeeklyReportPage — Submitted/All filter + anti-empty-state (§7) —
       await waitForReadyPage();
 
       const overview = scope === "product" ? screen.getByTitle("Open Product Alpha details") : null;
-      if (overview) expect(overview).toHaveTextContent("3 risks");
+      if (overview) expect(overview).toHaveTextContent("Blocked");
       expect(screen.queryByText("Draft vendor outage")).not.toBeInTheDocument();
-      expect(screen.getByText("Submitted release blocker")).toBeInTheDocument();
-      expect(screen.getByText("Submitted capacity risk")).toBeInTheDocument();
+      expect(riskRows("Submitted release blocker")).toHaveLength(1);
+      expect(riskRows("Submitted capacity risk")).toHaveLength(1);
 
       await userEvent.click(
         within(screen.getByRole("group", { name: "Section filter" })).getByRole("button", {
@@ -254,8 +260,8 @@ describe("WeeklyReportPage — Submitted/All filter + anti-empty-state (§7) —
         }),
       );
 
-      expect(screen.getAllByText("Draft vendor outage")).toHaveLength(1);
-      if (overview) expect(overview).toHaveTextContent("3 risks");
+      expect(riskRows("Draft vendor outage")).toHaveLength(1);
+      if (overview) expect(overview).toHaveTextContent("Blocked");
     },
   );
 });

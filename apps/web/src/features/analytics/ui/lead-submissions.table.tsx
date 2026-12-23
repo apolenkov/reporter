@@ -1,18 +1,44 @@
 "use client";
 
 import type { LeadVelocityOutput } from "@weeklyreport/shared";
+import { TriangleAlert } from "lucide-react";
 import type { JSX } from "react";
 
-import { useAppLocale, useTranslations } from "../../../i18n/provider";
-import { formatPeriodRangeWithYear } from "../../../shared/lib/format/format-date";
+import { useTranslations } from "../../../i18n/provider";
+import { buildTrendsDisplayColumns } from "../model/periods/trends-columns";
 import {
+  type AnalyticsColumnKind,
   AnalyticsTable,
   ColumnHeader,
   DataCell,
+  GapCell,
+  GapColumnHeader,
   StickyColumnHeader,
   StickyRowHeader,
 } from "./analytics-table";
 import { buildLeadSubmissionsTableData } from "./analytics-table-data";
+import { PeriodReportLink } from "./trends/trends-links";
+
+function SubmissionCell({ submitted }: { readonly submitted: boolean }): JSX.Element {
+  const t = useTranslations("headDashboard");
+  if (submitted) {
+    return (
+      <DataCell className="whitespace-nowrap">
+        <span className="inline-flex items-center gap-1 text-muted-foreground">
+          <span aria-hidden="true">✓</span> {t("trends.submitted")}
+        </span>
+      </DataCell>
+    );
+  }
+  return (
+    <DataCell>
+      <span className="inline-flex items-center gap-1 rounded-[var(--radius-md)] border border-[var(--color-status-at-risk-border)] bg-[var(--color-status-at-risk-bg)] px-2 py-0.5 text-xs font-semibold text-[var(--color-status-at-risk-fg)]">
+        <TriangleAlert aria-hidden="true" className="size-3.5 shrink-0" />
+        {t("trends.missing")}
+      </span>
+    </DataCell>
+  );
+}
 
 export function LeadSubmissionsTable({
   rows,
@@ -21,53 +47,56 @@ export function LeadSubmissionsTable({
   readonly rows: LeadVelocityOutput;
   readonly headingId: string;
 }): JSX.Element {
-  const locale = useAppLocale();
   const t = useTranslations("headDashboard");
   if (rows.length === 0) {
     return <p className="text-sm text-muted-foreground">{t("trends.noSubmissions")}</p>;
   }
 
   const { data, series } = buildLeadSubmissionsTableData(rows);
-  const displayData = data.toReversed();
+  const displayColumns = buildTrendsDisplayColumns(data);
+  const columnKinds = displayColumns.map((column): AnalyticsColumnKind =>
+    column.kind === "gap" ? "gap" : "data",
+  );
 
   return (
     <AnalyticsTable
       headingId={headingId}
       caption={t("trends.submissionsTitle")}
-      dataColumns={displayData.length}
+      columns={columnKinds}
       showScrollHint={rows.length > 1}
     >
       <thead>
         <tr>
           <StickyColumnHeader>{t("trends.reporter")}</StickyColumnHeader>
-          {displayData.map((point) => (
-            <ColumnHeader key={point.periodEnd}>
-              {formatPeriodRangeWithYear(point.periodStart, point.periodEnd, locale)}
-            </ColumnHeader>
-          ))}
+          {displayColumns.map((column) =>
+            column.kind === "gap" ? (
+              <GapColumnHeader key={column.key} />
+            ) : (
+              <ColumnHeader key={column.period.periodEnd}>
+                <PeriodReportLink
+                  periodStart={column.period.periodStart}
+                  periodEnd={column.period.periodEnd}
+                  reportId={column.period.reportId}
+                />
+              </ColumnHeader>
+            ),
+          )}
         </tr>
       </thead>
       <tbody>
         {series.map((lead) => (
           <tr key={lead.dataKey}>
             <StickyRowHeader>{lead.name}</StickyRowHeader>
-            {displayData.map((point) => {
-              const submitted = Number(point[lead.dataKey] ?? 0) > 0;
-              return (
-                <DataCell
-                  key={point.periodEnd}
-                  className={`whitespace-nowrap ${submitted ? "" : "text-muted-foreground"}`}
-                >
-                  {submitted ? (
-                    <>
-                      <span aria-hidden="true">✓</span> {t("trends.submitted")}
-                    </>
-                  ) : (
-                    t("trends.missing")
-                  )}
-                </DataCell>
-              );
-            })}
+            {displayColumns.map((column) =>
+              column.kind === "gap" ? (
+                <GapCell key={column.key} />
+              ) : (
+                <SubmissionCell
+                  key={column.period.periodEnd}
+                  submitted={Number(column.period[lead.dataKey] ?? 0) > 0}
+                />
+              ),
+            )}
           </tr>
         ))}
       </tbody>

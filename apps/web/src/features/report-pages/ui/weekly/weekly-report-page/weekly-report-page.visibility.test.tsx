@@ -124,8 +124,10 @@ describe("WeeklyReportPage visibility states", () => {
     expect(await screen.findByTestId("empty-report-state")).toHaveTextContent(
       "Submitted sections contain no report content.",
     );
-    expect(screen.getByText(/Live.*1\/1 Submitted/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /publish & lock/i })).toBeEnabled();
+    const badge = screen.getByText("Live").parentElement;
+    if (!(badge instanceof HTMLElement)) throw new TypeError("expected status badge");
+    expect(badge).toHaveTextContent("Live · 1 of 1 submitted. Data may still change");
+    expect(screen.getByRole("button", { name: /^publish$/i })).toBeEnabled();
     expect(screen.queryByText(/No sections have been submitted/)).not.toBeInTheDocument();
   });
 
@@ -137,7 +139,13 @@ describe("WeeklyReportPage visibility states", () => {
     ["open", true, "Archived"],
   ] as const)("labels %s (archived=%s) as %s", async (periodStatus, archived, label) => {
     renderWeeklyReportPage(makeWeeklyReportData(periodStatus, { archived }));
-    expect(await screen.findByText(`${label} · 4/6 Submitted`)).toBeInTheDocument();
+    const badge = (await screen.findByText(label)).parentElement;
+    if (!(badge instanceof HTMLElement)) throw new TypeError("expected status badge");
+    const expected =
+      label === "Live"
+        ? "Live · 4 of 6 submitted. Data may still change"
+        : `${label} · 4 of 6 submitted`;
+    expect(badge).toHaveTextContent(expected);
   });
 
   it("shows the empty state for a published report without content", async () => {
@@ -210,7 +218,7 @@ describe("WeeklyReportPage visibility states", () => {
     expect(screen.getByTestId("draft-hidden-signal")).toBeInTheDocument();
     expect(screen.queryByTestId("empty-report-state")).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: /show all/i }));
-    expect(await screen.findByText("Draft task in progress")).toBeInTheDocument();
+    expect((await screen.findAllByText("Draft task in progress")).length).toBeGreaterThan(0);
     expect(screen.getByRole("button", { name: /nothing to publish/i })).toBeInTheDocument();
   });
 

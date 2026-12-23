@@ -1,6 +1,15 @@
 "use client";
 
 import { formatOrganizationMoment } from "@weeklyreport/shared";
+import { Badge } from "@weeklyreport/ui/components/ui/badge";
+import { EmptyState } from "@weeklyreport/ui/components/ui/data/states";
+import {
+  Table,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@weeklyreport/ui/components/ui/data/table";
 import { type JSX, useId } from "react";
 
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
@@ -31,8 +40,6 @@ function statusClass(status: AdminReminderExecutionView["status"]): string {
   }
 }
 
-const HEAD_CELL_CLASS = "px-3 py-3 font-semibold text-[var(--color-foreground)]";
-
 function ExecutionRow({
   execution,
   timeZone,
@@ -43,27 +50,25 @@ function ExecutionRow({
   const t = useTranslations("adminOps");
   const locale = useAppLocale();
   return (
-    <tr data-testid={`reminder-execution-${execution.id}`}>
-      <td className="px-3 py-3 text-[var(--color-foreground)]">{execution.recipientEmail}</td>
-      <td className="whitespace-nowrap px-3 py-3 text-[var(--color-muted-foreground)]">
+    <TableRow data-testid={`reminder-execution-${execution.id}`}>
+      <TableCell>{execution.recipientEmail}</TableCell>
+      <TableCell className="whitespace-nowrap text-[var(--color-muted-foreground)]">
         {formatOrganizationMoment(execution.scheduledFor, timeZone, locale)}
-      </td>
-      <td className="px-3 py-3">
-        <span
-          className={`inline-flex rounded-[var(--radius-pill)] px-2 py-1 text-xs font-semibold ${statusClass(execution.status)}`}
-        >
+      </TableCell>
+      <TableCell>
+        <Badge tone="plain" className={`px-2 py-1 ${statusClass(execution.status)}`}>
           {t(STATUS_KEYS[execution.status])}
-        </span>
-      </td>
-      <td className="whitespace-nowrap px-3 py-3 text-[var(--color-muted-foreground)]">
+        </Badge>
+      </TableCell>
+      <TableCell className="whitespace-nowrap text-[var(--color-muted-foreground)]">
         {execution.sentAt ? formatOrganizationMoment(execution.sentAt, timeZone, locale) : "—"}
-      </td>
-      <td
-        className={`max-w-[18rem] px-3 py-3 ${execution.errorMessage ? "text-[var(--color-destructive)]" : "text-[var(--color-muted-foreground)]"}`}
+      </TableCell>
+      <TableCell
+        className={`max-w-[18rem] ${execution.errorMessage ? "text-[var(--color-destructive)]" : "text-[var(--color-muted-foreground)]"}`}
       >
         {execution.errorMessage ?? "—"}
-      </td>
-    </tr>
+      </TableCell>
+    </TableRow>
   );
 }
 
@@ -96,9 +101,7 @@ export function ReminderExecutionList({
       </div>
 
       {executions.length === 0 ? (
-        <p className="rounded-[var(--radius-sm)] border border-dashed border-[var(--color-border)] px-3 py-4 text-sm text-[var(--color-muted-foreground)]">
-          {t("reminders.executions.empty")}
-        </p>
+        <EmptyState title={t("reminders.executions.empty")} />
       ) : (
         <>
           <p
@@ -107,41 +110,27 @@ export function ReminderExecutionList({
           >
             <span aria-hidden="true">↔</span> {t("reminders.executions.scrollHint")}
           </p>
-          <div
-            role="region"
-            aria-label={t("reminders.executions.tableAria")}
+          <Table
+            label={t("reminders.executions.tableAria")}
             aria-describedby={scrollHintId}
-            tabIndex={0}
-            className="overflow-x-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
+            className="min-w-[44rem]"
           >
-            <table className="w-full min-w-[44rem] text-left text-sm">
-              <caption className="sr-only">{t("reminders.executions.caption")}</caption>
-              <thead>
-                <tr className="border-b border-[var(--color-border)] bg-[var(--color-background)]">
-                  <th scope="col" className={HEAD_CELL_CLASS}>
-                    {t("reminders.executions.colRecipient")}
-                  </th>
-                  <th scope="col" className={HEAD_CELL_CLASS}>
-                    {t("reminders.executions.colScheduled")}
-                  </th>
-                  <th scope="col" className={HEAD_CELL_CLASS}>
-                    {t("reminders.executions.colStatus")}
-                  </th>
-                  <th scope="col" className={HEAD_CELL_CLASS}>
-                    {t("reminders.executions.colSent")}
-                  </th>
-                  <th scope="col" className={HEAD_CELL_CLASS}>
-                    {t("reminders.executions.colError")}
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[var(--color-border)]">
-                {executions.map((execution) => (
-                  <ExecutionRow key={execution.id} execution={execution} timeZone={timeZone} />
-                ))}
-              </tbody>
-            </table>
-          </div>
+            <caption className="sr-only">{t("reminders.executions.caption")}</caption>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t("reminders.executions.colRecipient")}</TableHead>
+                <TableHead>{t("reminders.executions.colScheduled")}</TableHead>
+                <TableHead>{t("reminders.executions.colStatus")}</TableHead>
+                <TableHead>{t("reminders.executions.colSent")}</TableHead>
+                <TableHead>{t("reminders.executions.colError")}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <tbody>
+              {executions.map((execution) => (
+                <ExecutionRow key={execution.id} execution={execution} timeZone={timeZone} />
+              ))}
+            </tbody>
+          </Table>
         </>
       )}
     </section>

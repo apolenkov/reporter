@@ -170,6 +170,29 @@ describe("SessionProvider + useSession", () => {
     expect(attempts).toBe(2);
   });
 
+  it("keeps the page and its typed text when a later session check fails", async () => {
+    let attempts = 0;
+    const { Wrapper, queryClient } = buildHarness(() =>
+      ++attempts === 1 ? session : Promise.reject(new Error("Synthetic network failure")),
+    );
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    render(<input aria-label="Comment" />, { wrapper: Wrapper });
+    await waitFor(() => expect(readLastRole()?.role).toBe("head"));
+    const field = screen.getByRole("textbox", { name: "Comment" });
+    fireEvent.change(field, { target: { value: "Typed text" } });
+
+    await act(async () => {
+      await queryClient.invalidateQueries({ queryKey: [["auth", "me"]] });
+    });
+    await waitFor(() =>
+      expect(queryClient.getQueryCache().getAll()[0]?.state.status).toBe("error"),
+    );
+    expect(attempts).toBe(2);
+    expect(screen.getByRole("textbox", { name: "Comment" })).toBe(field);
+    expect(field).toHaveValue("Typed text");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
   it("renders Russian session-error copy when the active locale is ru", async () => {
     const { Wrapper } = buildHarness(() => Promise.reject(new Error("Synthetic network failure")));
     vi.spyOn(console, "error").mockImplementation(() => undefined);

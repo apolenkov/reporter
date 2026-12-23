@@ -104,7 +104,7 @@ export function registerSubmissionReviewCases(): void {
     const session = headSession();
     try {
       await loginAsHead(session);
-      await waitText("Period Summary", session);
+      await waitText("Review queue", session);
       await command(
         [
           "click",

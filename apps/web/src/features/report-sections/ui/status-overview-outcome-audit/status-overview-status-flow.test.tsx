@@ -165,7 +165,7 @@ describe("Overview inline status input", () => {
         name: /^Choose outcome: Ship importer|^Status not set$/,
       }),
     );
-    const reason = "Save or cancel the open status input before choosing another status.";
+    const reason = "Save or discard the open status input before choosing another status.";
     expect(screen.getByTestId("overview-status-lock-reason")).toHaveTextContent(reason);
     expect(screen.getByRole("menu")).toHaveAccessibleDescription(reason);
     for (const entry of screen.getAllByRole("menuitem")) {

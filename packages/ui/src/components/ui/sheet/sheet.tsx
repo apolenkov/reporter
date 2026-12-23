@@ -1,5 +1,6 @@
 "use client";
 
+import { useUiText } from "@weeklyreport/ui/lib/ui-text";
 import { cn } from "@weeklyreport/ui/lib/utils";
 import { XIcon } from "lucide-react";
 import { Dialog as SheetPrimitive } from "radix-ui";
@@ -59,13 +60,14 @@ function SheetContent({
     showCloseButton?: boolean;
   }
 >): React.JSX.Element {
+  const text = useUiText();
   return (
     <SheetPortal>
       <SheetOverlay />
       <SheetPrimitive.Content
         data-slot="sheet-content"
         className={cn(
-          "fixed z-(--layer-dialog) flex max-h-screen flex-col gap-4 overflow-y-auto overscroll-contain bg-background shadow-lg animate-sheet-in",
+          "fixed z-(--layer-dialog) flex max-h-dvh flex-col gap-4 overflow-y-auto overscroll-contain bg-background shadow-lg animate-sheet-in",
           side === "right" &&
             "inset-y-0 right-0 h-full w-3/4 border-l border-l-border [--sheet-enter-x:100%] sm:max-w-sm",
           side === "left" &&
@@ -80,9 +82,11 @@ function SheetContent({
       >
         {children}
         {showCloseButton && (
-          <SheetPrimitive.Close className="absolute top-2 right-2 inline-flex size-11 items-center justify-center rounded-full opacity-70 transition-opacity hover:opacity-100 focus-visible:-outline-offset-2 focus-visible:opacity-100 disabled:pointer-events-none hover:bg-secondary">
-            <XIcon className="size-5" />
-            <span className="sr-only">Close</span>
+          <SheetPrimitive.Close
+            aria-label={text.close}
+            className="absolute top-2 right-2 inline-flex size-11 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground focus-visible:-outline-offset-2 disabled:pointer-events-none"
+          >
+            <XIcon aria-hidden="true" className="size-5" />
           </SheetPrimitive.Close>
         )}
       </SheetPrimitive.Content>

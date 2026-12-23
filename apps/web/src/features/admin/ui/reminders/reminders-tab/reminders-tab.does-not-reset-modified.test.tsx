@@ -14,6 +14,19 @@ import type {
 } from "../../../model/admin-types/admin-types";
 import { RemindersTab } from "./reminders-tab";
 
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/",
+  useRouter: () => ({
+    back: () => undefined,
+    forward: () => undefined,
+    refresh: () => undefined,
+    replace: () => undefined,
+    push: () => undefined,
+    prefetch: () => undefined,
+  }),
+  useSearchParams: () => new URLSearchParams(),
+}));
+
 const toastSuccess: (...args: unknown[]) => void = vi.fn();
 const toastError: (...args: unknown[]) => void = vi.fn();
 const toastInfo: (...args: unknown[]) => void = vi.fn();

@@ -136,6 +136,8 @@ export interface ReportPeriod {
   readonly sourceSectionId?: string | undefined;
   readonly weekLabel: string;
   readonly dateRange: string;
+  // Short day range without the year, for narrow period selectors.
+  readonly shortDateRange?: string | undefined;
   readonly isCurrent: boolean;
   // Present when the source read carries canonical lifecycle state.
   readonly periodState?: PeriodState | undefined;

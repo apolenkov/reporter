@@ -79,7 +79,7 @@ function CaptureScreenshot({ item }: { readonly item: FeedbackCaptureItem }) {
       {region ? (
         <span
           aria-label={t("evidence.annotatedRegionAria")}
-          className="pointer-events-none absolute border-2 border-amber-400 bg-amber-300/15 shadow-[0_0_0_1px_rgba(255,255,255,0.9)]"
+          className="pointer-events-none absolute border-2 border-[var(--color-warning)] bg-[var(--color-warning)]/15 ring-1 ring-[var(--color-primary-foreground)]/90"
           role="img"
           style={{
             height: `${region.hPct * PERCENT}%`,

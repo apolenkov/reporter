@@ -27,8 +27,13 @@ export interface ProjectActivityRepository {
     groupId: string;
     linkedProductIds: readonly string[];
     jiraAccounts: readonly string[];
+    expectedUpdatedAt?: Date;
   }): Promise<ProjectActivity>;
-  setArchived(activityId: string, archived: boolean): Promise<ProjectActivity>;
+  setArchived(
+    activityId: string,
+    archived: boolean,
+    expectedUpdatedAt?: Date,
+  ): Promise<ProjectActivity>;
   attachLead(edge: ProjectActivityLeadEdge): Promise<void>;
   detachLead(edge: ProjectActivityLeadEdge): Promise<void>;
   groupExists(groupId: string): Promise<boolean>;
@@ -63,12 +68,15 @@ export class ProjectActivityService {
       groupId: input.groupId,
       linkedProductIds: input.linkedProductIds,
       jiraAccounts: input.jiraAccounts,
+      ...(input.expectedUpdatedAt ? { expectedUpdatedAt: input.expectedUpdatedAt } : {}),
     });
   }
 
   async archive(input: ProjectActivityArchiveInput): Promise<ProjectActivity> {
     await this.getExisting(input.id);
-    return this.repository.setArchived(input.id, input.archived);
+    return input.expectedUpdatedAt
+      ? this.repository.setArchived(input.id, input.archived, input.expectedUpdatedAt)
+      : this.repository.setArchived(input.id, input.archived);
   }
 
   async attachLead(edge: ProjectActivityLeadEdge): Promise<void> {

@@ -2,10 +2,15 @@
 
 import { useQuery } from "@tanstack/react-query";
 import type { RetainedIncompleteRecordsOutput } from "@weeklyreport/shared";
+import { Button } from "@weeklyreport/ui/components/ui/button";
+import { ErrorState } from "@weeklyreport/ui/components/ui/data/states";
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
+  DialogFooter,
+  DialogHeader,
   DialogTitle,
 } from "@weeklyreport/ui/components/ui/dialog";
 import Link from "next/link";
@@ -37,9 +42,6 @@ interface RetainedDraftsDialogProps {
 }
 
 type AvailableDrafts = Extract<RetainedIncompleteRecordsOutput, { status: "available" }>;
-
-const BUTTON_CLASS =
-  "btn-press inline-flex min-h-[var(--touch-target-min)] shrink-0 items-center justify-center rounded-[var(--radius-pill)] border border-[var(--color-border)] bg-transparent px-3 py-1.5 text-sm font-semibold text-[var(--color-foreground)] transition-colors hover:bg-[var(--color-surface-hover)] sm:min-h-0";
 
 type DraftDetailKey = "owner" | "impact" | "mitigation" | "stages";
 
@@ -144,24 +146,25 @@ function DraftRow({ draft }: { readonly draft: DraftText }) {
         )}
       </div>
       <div className="flex flex-wrap gap-2">
-        <Link
-          href={`${LEAD_REPORT_ROUTE}?${query.toString()}`}
-          className={BUTTON_CLASS}
-          aria-label={t("retainedDrafts.copyToCurrentAria", {
-            kind: kindLower,
-            text: draft.text,
-          })}
-        >
-          {t("retainedDrafts.copyToCurrent")}
-        </Link>
-        <button
+        <Button asChild variant="outline">
+          <Link
+            href={`${LEAD_REPORT_ROUTE}?${query.toString()}`}
+            aria-label={t("retainedDrafts.copyToCurrentAria", {
+              kind: kindLower,
+              text: draft.text,
+            })}
+          >
+            {t("retainedDrafts.copyToCurrent")}
+          </Link>
+        </Button>
+        <Button
           type="button"
-          className={BUTTON_CLASS}
+          variant="outline"
           aria-label={t("retainedDrafts.copyTextAria", { kind: kindLower, text: draft.text })}
           onClick={() => void copyDraft(draft, t)}
         >
           {t("retainedDrafts.copyText")}
-        </button>
+        </Button>
       </div>
     </li>
   );
@@ -175,7 +178,7 @@ function AvailableBody({ drafts }: { readonly drafts: AvailableDrafts }) {
       <p className="text-sm text-[var(--color-foreground)]">
         {retainedDraftSourceReason(drafts.readOnlyReason, locale)}
       </p>
-      <ul className="max-h-[50vh] overflow-y-auto">
+      <ul>
         {toDraftTexts(drafts, locale).map((draft) => (
           <DraftRow key={draft.key} draft={draft} />
         ))}
@@ -187,7 +190,7 @@ function AvailableBody({ drafts }: { readonly drafts: AvailableDrafts }) {
   );
 }
 
-function DialogBody({ source }: { readonly source: RetainedDraftsSource }) {
+function DraftsContent({ source }: { readonly source: RetainedDraftsSource }) {
   const t = useTranslations("leadPeriod");
   const trpc = useTRPC();
   const query = useQuery(
@@ -205,17 +208,12 @@ function DialogBody({ source }: { readonly source: RetainedDraftsSource }) {
 
   if (query.isError) {
     return (
-      <div role="alert" className="space-y-3 text-sm">
-        <p>{t("retainedDrafts.loadFailed")}</p>
-        <button
-          type="button"
-          className={BUTTON_CLASS}
-          disabled={query.isFetching}
-          onClick={() => void query.refetch().catch(() => undefined)}
-        >
-          {query.isFetching ? t("retainedDrafts.retrying") : t("retainedDrafts.retry")}
-        </button>
-      </div>
+      <ErrorState
+        title={t("retainedDrafts.loadFailed")}
+        retrying={query.isFetching}
+        retryLabel={query.isFetching ? t("retainedDrafts.retrying") : t("retainedDrafts.retry")}
+        onRetry={() => void query.refetch().catch(() => undefined)}
+      />
     );
   }
   if (!query.data) {
@@ -242,17 +240,21 @@ export function RetainedDraftsDialog({ source, onClose }: RetainedDraftsDialogPr
   const t = useTranslations("leadPeriod");
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent restoreFocusToPrevious>
-        <DialogTitle>{t("retainedDrafts.title")}</DialogTitle>
-        <DialogDescription>
-          {t("retainedDrafts.description", { period: source.periodLabel })}
-        </DialogDescription>
-        <DialogBody source={source} />
-        <div className="flex justify-end">
-          <Link href={LEAD_REPORT_ROUTE} className={BUTTON_CLASS}>
-            {t("retainedDrafts.openCurrent")}
-          </Link>
-        </div>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{t("retainedDrafts.title")}</DialogTitle>
+          <DialogDescription>
+            {t("retainedDrafts.description", { period: source.periodLabel })}
+          </DialogDescription>
+        </DialogHeader>
+        <DialogBody className="space-y-4">
+          <DraftsContent source={source} />
+        </DialogBody>
+        <DialogFooter>
+          <Button asChild>
+            <Link href={LEAD_REPORT_ROUTE}>{t("retainedDrafts.openCurrent")}</Link>
+          </Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

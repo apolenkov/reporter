@@ -12,7 +12,7 @@
     "controlsAria": "Slide carousel controls",
     "deckAria": "Status slide deck (use arrow keys to navigate slides)",
     "noProductScope": "No product scope",
-    "readyPercent": "{score}% ready",
+    "filledCount": "Filled {filled} of {total}",
     "loadingAria": "Loading slides"
   },
   "density": {
@@ -23,12 +23,16 @@
   },
   "empty": {
     "loadErrorTitle": "Slides could not load",
+    "leadLoadErrorTitle": "Slides could not load",
     "headLoadErrorMessage": "Refresh the page after the weekly report is available.",
     "noActiveDeckTitle": "No active deck",
     "noActiveDeckMessage": "There is no open or reopened report period to assemble into slides.",
-    "leadLoadErrorMessage": "Refresh the page after the report data is available.",
+    "leadLoadErrorMessage": "The slides did not load. Try again or open the report.",
+    "retry": "Retry",
+    "retrying": "Retrying…",
+    "openReport": "Open report",
     "noActiveSlideTitle": "No active slide",
-    "noActiveSlideMessage": "There is no report section available for this session.",
+    "noActiveSlideMessage": "Open a report once an administrator opens the period and assigns you a section.",
     "noSlidesTitle": "No slides available",
     "noSlidesMessage": "There is no report section in the current scope.",
     "noProductsOnSlide": "No products on this slide",
@@ -71,15 +75,16 @@
   },
   "rows": {
     "editAria": "Edit {hoverLabel}: {excerpt}",
-    "expandDetailsAria": "Expand full details for {hoverLabel}: {text}",
-    "collapseDetailsAria": "Collapse full details for {hoverLabel}: {text}",
+    "expandDetailsAria": "{text}: expand full details for {hoverLabel}",
+    "collapseDetailsAria": "{text}: collapse full details for {hoverLabel}",
     "detailLine": "{label}: {text}",
-    "toneCompleted": "Completed",
     "toneDecision": "Decision",
     "detailImpact": "Impact",
     "detailMitigation": "Mitigation",
     "itemWithWontDo": "{text} — Won't do: {reason}",
-    "itemWithNext": "{text} — Next: {next}"
+    "itemWithNext": "{text} — Next: {next}",
+    "stageAria": "Stage: {stage}",
+    "detailStages": "Stages"
   },
   "inlineEdit": {
     "savingStatus": "Saving slide changes…",
@@ -111,7 +116,7 @@
   },
   "readiness": {
     "scope": "Scope",
-    "traffic": "Traffic lights",
+    "traffic": "Statuses",
     "current": "Current work",
     "next": "Next focus",
     "risks": "Risk story",
@@ -131,7 +136,7 @@
     "everyProductHasStatus": "Every product has a status",
     "addStatusToEveryProduct": "Add status to every product",
     "addAtLeastOneCurrentItem": "Add at least one current item",
-    "explainRiskSignal": "Explain the red or yellow signal",
+    "explainRiskSignal": "Explain the At risk or Blocked status",
     "noActiveRiskSignal": "No active risk signal",
     "addAtLeastOnePriority": "Add at least one priority",
     "countProduct": "{count, plural, one {# product} other {# products}}",

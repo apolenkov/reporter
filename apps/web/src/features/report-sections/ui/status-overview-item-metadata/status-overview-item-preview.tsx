@@ -1,3 +1,4 @@
+import { Button } from "@weeklyreport/ui/components/ui/button";
 import { Popover, PopoverAnchor } from "@weeklyreport/ui/components/ui/popover";
 import { MessageSquare } from "lucide-react";
 import {
@@ -33,6 +34,7 @@ import { StatusControl } from "../status-overview-outcome-audit/status-overview-
 import { StatusInput } from "../status-overview-status-input/status-overview-status-input";
 import { VerdictRail } from "../status-overview-status-input/status-overview-verdict-controls";
 import { useOverviewStatusInput } from "../use-item-reply-composer/use-overview-status-input";
+import { WeekChangesLine } from "../week-changes/week-changes-line";
 import { ResolutionNote } from "./status-overview-item-metadata";
 import { EditItemDetailsAction, StatusOverviewItemTitle } from "./status-overview-item-title";
 
@@ -140,7 +142,6 @@ function RecordStatus(props: LineProps) {
 }
 function RecordLine(props: LineProps) {
   const t = useTranslations("leadOverview");
-  const locale = useAppLocale();
   const { item, line } = props;
   const history = item.source === "previous";
   const hasDiscussion = item.comments.length > 0 && !history;
@@ -163,7 +164,7 @@ function RecordLine(props: LineProps) {
         onPointerUp={(event) => {
           if (event.target === event.currentTarget && line.editable) line.trigger.current?.click();
         }}
-        onKeyDown={(event) => moveShortcut(props, event, locale)}
+        onKeyDown={(event) => moveShortcut(props, event, t)}
       >
         <RecordStatus {...props} />
         <StatusOverviewItemTitle
@@ -180,7 +181,8 @@ function RecordLine(props: LineProps) {
           <EditItemDetailsAction item={item} open={line.openRecord} />
         )}
         {hasDiscussion && (
-          <button
+          <Button
+            variant="bare"
             aria-label={t("mt.dc", { text: item.text, count: item.comments.length })}
             data-review-discussion=""
             aria-controls={line.commentsId}
@@ -191,7 +193,7 @@ function RecordLine(props: LineProps) {
           >
             <MessageSquare className="size-4" />
             {item.comments.length}
-          </button>
+          </Button>
         )}
         <RecordLineNotes {...props} line={line} />
       </div>
@@ -199,15 +201,31 @@ function RecordLine(props: LineProps) {
   );
 }
 
-function RecordLineNotes({ item, line, onRestorePlan }: LineProps) {
+function RecordLineNotes({ item, line, onRestorePlan, onClarify }: LineProps) {
   const t = useTranslations("leadOverview");
+  const tg = useTranslations("guided");
   return (
     <>
+      {item.source === "current" && item.weekChanges && item.weekChanges.length > 0 ? (
+        <WeekChangesLine changes={item.weekChanges} />
+      ) : null}
       {line.dirty && <span className="text-compact text-muted-foreground">{t("mt.ns")}</span>}
       {item.source !== "next" && item.workflowStatus === "paused" && item.pausedReason && (
         <span className="text-compact text-muted-foreground">{item.pausedReason}</span>
       )}
       {item.needsConfirmation && <span>{t("mt.ns2")}</span>}
+      {item.needsConfirmation && onClarify && (
+        <Button
+          variant="outline"
+          size="sm"
+          type="button"
+          data-overview-focus={`clarify:${item.source}:${item.stableId ?? item.key}`}
+          aria-label={tg("preview.clarifyLabel", { text: item.text })}
+          onClick={() => onClarify(item)}
+        >
+          {tg("preview.clarify")}
+        </Button>
+      )}
       {item.source !== "next" && (
         <>
           <ResolutionNote item={item} />
@@ -215,12 +233,13 @@ function RecordLineNotes({ item, line, onRestorePlan }: LineProps) {
         </>
       )}
       {item.canRestore && onRestorePlan && (
-        <button
+        <Button
+          variant="bare"
           data-overview-focus={`restore:${item.source}:${item.stableId ?? item.key}`}
           onClick={() => onRestorePlan(item, `restore:${item.source}:${item.stableId ?? item.key}`)}
         >
           {t("mt.rs")}
-        </button>
+        </Button>
       )}
     </>
   );

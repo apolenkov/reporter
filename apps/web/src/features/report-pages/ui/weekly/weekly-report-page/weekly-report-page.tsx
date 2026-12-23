@@ -2,89 +2,57 @@
 
 import { type JSX, type ReactNode, useState } from "react";
 
-import { type AppTranslator, useAppLocale, useTranslations } from "../../../../../i18n/provider";
-import { publishOmissionNote } from "../../../../../shared/lib/format/record-omission-text";
+import { useTranslations } from "../../../../../i18n/provider";
+import { PageState } from "../../../../../shared/ui/feedback/page-state/page-state";
+import {
+  NoPeriodState,
+  ReportNotFoundState,
+} from "../../../../../shared/ui/feedback/page-state/report-states";
 import { RecordOmissionNotice } from "../../../../../shared/ui/feedback/record-omission-notice";
+import { StaleDataNotice } from "../../../../../shared/ui/feedback/stale-data/stale-data-notice";
 import { ReportBreadcrumb } from "../../../../../shared/ui/report-shell/report-breadcrumb/report-breadcrumb";
 import {
   DocumentActionGroup,
   ReportToolbar,
 } from "../../../../../shared/ui/report-shell/report-breadcrumb/report-toolbar";
-import { PeriodNavigator, PublishLockButton } from "../../../../period";
-import { ArchiveRestoreActions } from "../archive-restore-actions";
+import { PeriodNavigator } from "../../../../period";
+import { ReportHeaderStatus } from "../../report-summary/report-header-status";
+import type { ReportPublication } from "../../report-summary/report-publication";
 import { useWeeklyReportPage } from "../use-weekly-report-page";
+import { PeriodLifecycleActions } from "../weekly-report-actions/period-lifecycle-actions";
 import { ReportContent } from "../weekly-report-content/weekly-report-content";
-import {
-  AcknowledgeSurface,
-  CenteredNotice,
-  ToolbarExportControl,
-} from "../weekly-report-content/weekly-report-page-content";
+import { ToolbarExportControl } from "../weekly-report-content/weekly-report-page-content";
 import { WeeklyReportSkeleton } from "../weekly-report-query-transition/weekly-report-skeleton";
 import type { ReadyWeeklyReportPage, WeeklyReportPageProps } from "./weekly-report-page.types";
-
-function PeriodLifecycleActions({ page }: { readonly page: ReadyWeeklyReportPage }) {
-  const locale = useAppLocale();
-  return (
-    <>
-      {/* Archive/restore of this report, distinct from the archive filter. */}
-      {page.canMutatePeriod && (
-        <ArchiveRestoreActions
-          archived={page.archived}
-          periodStatus={page.periodStatus}
-          periodLabel={page.periodLabel}
-          onArchive={page.handlers.archive}
-          onClearFailure={page.handlers.clearFailures}
-          onRestore={page.handlers.restore}
-          mutationState={page.mutationState}
-        />
-      )}
-      {/* With Publish so review → acknowledge → publish reads as one sequence. */}
-      {page.canMutatePeriod && (
-        <AcknowledgeSurface
-          reviewModel={page.reviewModel}
-          reportId={page.reportId}
-          placement="header"
-        />
-      )}
-      {page.canMutatePeriod && !(page.archived && page.periodStatus === "published") && (
-        <PublishLockButton
-          pendingCount={page.pendingCount}
-          totalLeads={page.total}
-          periodStatus={page.periodStatus}
-          onPublish={page.handlers.publish}
-          onReopen={page.handlers.reopen}
-          isPending={page.mutationState.isLifecyclePending}
-          failure={page.mutationState.publishOrReopenFailure}
-          onClearFailure={page.handlers.clearFailures}
-          canPublish={page.canPublishReport}
-          periodLabel={page.periodLabel}
-          readiness={page.publicationReadiness}
-          omittedRecordsNote={publishOmissionNote(page.publicationOmissions, locale)}
-        />
-      )}
-    </>
-  );
-}
-
-function reportLifecycleLabel(
-  page: ReadyWeeklyReportPage,
-  t: AppTranslator<"headReports">,
-): string {
-  if (page.archived) return t("shell.lifecycleArchived");
-  if (page.periodStatus === "published") return t("shell.lifecyclePublished");
-  return t("shell.lifecycleLive");
-}
 
 function WeeklyReportHeader({
   page,
   documentActionsLeading,
   headerContextLabel,
+  liveLabel,
+  publication,
 }: {
   readonly page: ReadyWeeklyReportPage;
   readonly documentActionsLeading?: ReactNode;
   readonly headerContextLabel?: ReactNode;
+  readonly liveLabel?: string | undefined;
+  readonly publication?: ReportPublication | undefined;
 }) {
   const t = useTranslations("headReports");
+  const showLeadingExport =
+    (documentActionsLeading !== undefined && documentActionsLeading !== null) ||
+    (documentActionsLeading === undefined &&
+      page.canExportPdf &&
+      page.periodStatus === "published");
+  const exportAction = showLeadingExport
+    ? (documentActionsLeading ?? (
+        <ToolbarExportControl
+          canExportPdf={page.canExportPdf}
+          reportId={page.reportId}
+          periodStatus={page.periodStatus}
+        />
+      ))
+    : undefined;
   return (
     <header
       data-layout-key="weekly-report-header"
@@ -97,13 +65,15 @@ function WeeklyReportHeader({
           <h1 className="font-[family-name:var(--font-sans)] text-2xl font-semibold tracking-tight text-[var(--color-primary)]">
             {t("shell.statusReport")}
           </h1>
-          <span className="inline-flex items-center rounded-[var(--radius-pill)] bg-[var(--color-success)] px-2.5 py-1 text-xs font-semibold text-[var(--color-primary)]">
-            {t("shell.submittedBadge", {
-              lifecycle: reportLifecycleLabel(page, t),
-              submitted: page.submitted,
-              total: page.total,
-            })}
-          </span>
+          <ReportHeaderStatus
+            periodStatus={page.periodStatus}
+            liveLabel={liveLabel}
+            archived={page.archived}
+            submitted={page.submitted}
+            total={page.total}
+            publicationReadiness={page.publicationReadiness}
+            publication={publication}
+          />
           {page.showPublishHint && (
             <span className="text-compact text-[var(--color-muted-foreground)]">
               {t("shell.publishRequirementHint")}
@@ -113,14 +83,7 @@ function WeeklyReportHeader({
         </div>
       </div>
       <DocumentActionGroup>
-        {documentActionsLeading ?? (
-          <ToolbarExportControl
-            canExportPdf={page.canExportPdf}
-            reportId={page.reportId}
-            periodStatus={page.periodStatus}
-          />
-        )}
-        <PeriodLifecycleActions page={page} />
+        <PeriodLifecycleActions page={page} exportAction={exportAction} />
       </DocumentActionGroup>
     </header>
   );
@@ -244,8 +207,11 @@ export function WeeklyReportPage({
   contextControls,
   contextControlsLeading,
   headerContextLabel,
+  liveLabel,
+  publication,
   loadingAudience = "head",
 }: WeeklyReportPageProps): JSX.Element | null {
+  const t = useTranslations("headReports");
   const page = useWeeklyReportPage({
     reportId,
     redirectToCanonical,
@@ -259,8 +225,17 @@ export function WeeklyReportPage({
   if (page.kind === "loading") {
     return <WeeklyReportSkeleton audience={loadingAudience} />;
   }
+  if (page.kind === "failed") {
+    return (
+      <PageState
+        title={t("notices.loadFailedTitle")}
+        description={t("notices.loadFailedBody")}
+        retry={{ label: t("notices.retry"), retrying: page.retrying, onRetry: page.retry }}
+      />
+    );
+  }
   if (page.kind === "notice") {
-    return <CenteredNotice title={page.notice.title} body={page.notice.body} />;
+    return page.notice === "not-found" ? <ReportNotFoundState /> : <NoPeriodState />;
   }
   if (page.kind === "empty") {
     return null;
@@ -272,12 +247,21 @@ export function WeeklyReportPage({
         page={page}
         documentActionsLeading={documentActionsLeading}
         headerContextLabel={headerContextLabel}
+        liveLabel={liveLabel}
+        publication={publication}
       />
       <WeeklyReportContextToolbar
         page={page}
         contextControls={contextControls}
         contextControlsLeading={contextControlsLeading}
       />
+      {page.stale ? (
+        <StaleDataNotice
+          updatedAt={page.stale.updatedAt}
+          retrying={page.stale.retrying}
+          onRetry={page.stale.retry}
+        />
+      ) : null}
       <RecordOmissionNotice summary={page.shownRecordOmissions} />
       <WeeklyReportBody
         page={page}

@@ -1,3 +1,4 @@
+import { Button } from "@weeklyreport/ui/components/ui/button";
 import type { JSX } from "react";
 
 import { useTranslations } from "../../../../../i18n/provider";
@@ -33,14 +34,16 @@ export function EditorAvailabilityNotice({
     >
       <p>{t(availabilityNoticeKey(editor.status))}</p>
       {editor.status === "error" && (
-        <button
+        <Button
           type="button"
+          variant="link"
+          size="touch"
+          className="mt-2 px-2"
+          busy={editor.isRetrying}
           onClick={editor.retry}
-          disabled={editor.isRetrying}
-          className="mt-2 min-h-[var(--touch-target-min)] rounded-[var(--radius-sm)] px-2 text-[var(--color-primary)] underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] disabled:opacity-50"
         >
           {editor.isRetrying ? t("availability.retryingEditing") : t("availability.retryEditing")}
-        </button>
+        </Button>
       )}
     </div>
   );

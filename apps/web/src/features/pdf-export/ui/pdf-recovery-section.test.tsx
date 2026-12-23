@@ -28,9 +28,9 @@ vi.mock("sonner", () => ({
   },
 }));
 
-vi.mock("../../../shared/lib/errors/client-error-reporting", () => ({
+vi.mock("../../../shared/lib/errors/client-error-reporting", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../../shared/lib/errors/client-error-reporting")>()),
   logClientError: vi.fn(),
-  formatClientErrorMessage: vi.fn(),
 }));
 
 import { PdfRecoverySection } from "./pdf-recovery-section";
@@ -38,8 +38,11 @@ import { PdfRecoverySection } from "./pdf-recovery-section";
 const RECOVERY_JOB: PdfRecoveryJob = {
   jobId: "de305d54-75b4-431b-adb2-eb6b9e546014",
   reportId: "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+  reportPeriodStart: new Date("2026-04-27T00:00:00.000Z"),
+  reportPeriodEnd: new Date("2026-05-03T00:00:00.000Z"),
   generation: 2,
   requestedBy: "1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed",
+  requesterName: "Head User",
   status: "recovery_required",
   createdAt: new Date("2026-05-01T09:00:00.000Z"),
 };
@@ -48,8 +51,11 @@ const RECOVERY_JOB: PdfRecoveryJob = {
 const FAILED_JOB: PdfRecoveryJob = {
   jobId: "de305d54-75b4-431b-adb2-eb6b9e546015",
   reportId: "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+  reportPeriodStart: new Date("2026-04-27T00:00:00.000Z"),
+  reportPeriodEnd: new Date("2026-05-03T00:00:00.000Z"),
   generation: 3,
   requestedBy: "1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed",
+  requesterName: "Head User",
   status: "failed",
   createdAt: new Date("2026-05-02T09:00:00.000Z"),
 };
@@ -82,14 +88,87 @@ describe("PdfRecoverySection — DB-backed recovery list", () => {
     vi.clearAllMocks();
   });
 
-  it("lists a quarantined export row even though its queue job is gone", async () => {
+  it("lists a quarantined export row with the report week link and requester name", async () => {
     const recoveryQuery = vi.fn(() => Promise.resolve({ jobs: [RECOVERY_JOB], nextCursor: null }));
     renderSection(recoveryQuery);
 
     const row = await screen.findByTestId(`pdf-recovery-row-${RECOVERY_JOB.jobId}`);
-    expect(within(row).getByText(RECOVERY_JOB.jobId)).toBeInTheDocument();
-    expect(within(row).getByText(String(RECOVERY_JOB.generation))).toBeInTheDocument();
+    expect(within(row).getByRole("link", { name: "Week 18, Apr 27–May 3, 2026" })).toHaveAttribute(
+      "href",
+      `/reports/${RECOVERY_JOB.reportId}`,
+    );
+    expect(within(row).getByText(/Head User/)).toBeInTheDocument();
+    expect(within(row).queryByText(RECOVERY_JOB.jobId)).toBeNull();
+    expect(within(row).queryByText(RECOVERY_JOB.reportId)).toBeNull();
+    expect(within(row).queryByText(RECOVERY_JOB.requestedBy)).toBeNull();
     expect(recoveryQuery).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows a placeholder instead of crashing when the requester name is empty", async () => {
+    renderSection(() =>
+      Promise.resolve({ jobs: [{ ...RECOVERY_JOB, requesterName: "" }], nextCursor: null }),
+    );
+
+    const row = await screen.findByTestId(`pdf-recovery-row-${RECOVERY_JOB.jobId}`);
+    expect(within(row).getByText(/Name not specified/)).toBeInTheDocument();
+  });
+
+  it("shows the Russian placeholder for an empty requester name", async () => {
+    const qc = new QueryClient({
+      defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+    });
+    const { proxy } = createMockTRPC([
+      {
+        path: ["admin", "jobs", "listPdfRecovery"],
+        query: () =>
+          Promise.resolve({ jobs: [{ ...RECOVERY_JOB, requesterName: "" }], nextCursor: null }),
+      },
+      { path: ["admin", "jobs", "retryPdfRecovery"], mutation: true },
+    ]);
+    render(
+      <I18nProvider initialLocale="ru">
+        <QueryClientProvider client={qc}>
+          <TRPCProxyContext.Provider value={proxy}>
+            <PdfRecoverySection />
+          </TRPCProxyContext.Provider>
+        </QueryClientProvider>
+      </I18nProvider>,
+    );
+
+    const row = await screen.findByTestId(`pdf-recovery-row-${RECOVERY_JOB.jobId}`);
+    expect(within(row).getByText(/Имя не указано/)).toBeInTheDocument();
+  });
+
+  it("keeps raw identifiers in details and copies the exact recovery codes", async () => {
+    const user = userEvent.setup();
+    const writeText = vi.fn<(text: string) => Promise<void>>(() => Promise.resolve());
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText },
+    });
+    renderSection(() => Promise.resolve({ jobs: [RECOVERY_JOB], nextCursor: null }));
+    const row = await screen.findByTestId(`pdf-recovery-row-${RECOVERY_JOB.jobId}`);
+
+    await user.click(within(row).getByRole("button", { name: "Details: show" }));
+    const details = screen.getByRole("region", {
+      name: "Export details for Week 18, Apr 27–May 3, 2026",
+    });
+    expect(within(details).getByText(RECOVERY_JOB.jobId)).toBeInTheDocument();
+    expect(within(details).getByText(RECOVERY_JOB.reportId)).toBeInTheDocument();
+    expect(within(details).getByText(RECOVERY_JOB.requestedBy)).toBeInTheDocument();
+    expect(within(details).getByText(String(RECOVERY_JOB.generation))).toBeInTheDocument();
+
+    await user.click(within(details).getByRole("button", { name: "Copy export details" }));
+    expect(writeText).toHaveBeenCalledOnce();
+    expect(JSON.parse(writeText.mock.calls[0]?.[0] ?? "{}")).toEqual({
+      jobId: RECOVERY_JOB.jobId,
+      reportId: RECOVERY_JOB.reportId,
+      generation: RECOVERY_JOB.generation,
+      requestedBy: RECOVERY_JOB.requestedBy,
+      status: RECOVERY_JOB.status,
+      createdAt: RECOVERY_JOB.createdAt.toISOString(),
+    });
+    expect(within(details).getByRole("status")).toHaveTextContent("Copied");
   });
 
   it("lists a terminally failed export with its status and retries its listed generation", async () => {
@@ -107,11 +186,7 @@ describe("PdfRecoverySection — DB-backed recovery list", () => {
     expect(within(failedRow).getByText("Failed")).toBeInTheDocument();
     expect(within(quarantinedRow).getByText("Recovery required")).toBeInTheDocument();
 
-    await userEvent.click(
-      screen.getByRole("button", {
-        name: `Retry PDF export ${FAILED_JOB.jobId}`,
-      }),
-    );
+    await userEvent.click(within(failedRow).getByRole("button", { name: /Retry PDF export for/ }));
 
     await waitFor(() => expect(retryFn).toHaveBeenCalledTimes(1));
     expect(retryFn.mock.calls[0]?.[0]).toEqual({
@@ -123,9 +198,7 @@ describe("PdfRecoverySection — DB-backed recovery list", () => {
   it("renders the empty state when nothing awaits recovery", async () => {
     renderSection(() => Promise.resolve({ jobs: [], nextCursor: null }));
 
-    expect(
-      await screen.findByText("No failed exports. Every PDF export has finished."),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("No failed exports.")).toBeInTheDocument();
   });
 
   it("points to a report as the place where exports start", async () => {
@@ -148,10 +221,10 @@ describe("PdfRecoverySection — DB-backed recovery list", () => {
       outcome: "retried",
     });
 
-    await screen.findByTestId(`pdf-recovery-row-${RECOVERY_JOB.jobId}`);
+    const row = await screen.findByTestId(`pdf-recovery-row-${RECOVERY_JOB.jobId}`);
     await userEvent.click(
-      screen.getByRole("button", {
-        name: `Retry PDF export ${RECOVERY_JOB.jobId}`,
+      within(row).getByRole("button", {
+        name: /Retry PDF export for/,
       }),
     );
 
@@ -177,7 +250,7 @@ describe("PdfRecoverySection — DB-backed recovery list", () => {
     listed = false;
     await userEvent.click(
       screen.getByRole("button", {
-        name: `Retry PDF export ${RECOVERY_JOB.jobId}`,
+        name: /Retry PDF export for/,
       }),
     );
 
@@ -201,10 +274,10 @@ describe("PdfRecoverySection — DB-backed recovery list", () => {
         outcome,
       });
 
-      await screen.findByTestId(`pdf-recovery-row-${RECOVERY_JOB.jobId}`);
+      const row = await screen.findByTestId(`pdf-recovery-row-${RECOVERY_JOB.jobId}`);
       await userEvent.click(
-        screen.getByRole("button", {
-          name: `Retry PDF export ${RECOVERY_JOB.jobId}`,
+        within(row).getByRole("button", {
+          name: /Retry PDF export for/,
         }),
       );
 
@@ -260,9 +333,7 @@ describe("PdfRecoverySection — DB-backed recovery list", () => {
     await screen.findByTestId(`pdf-recovery-row-${RECOVERY_JOB.jobId}`);
     await userEvent.click(screen.getByRole("button", { name: "Load more" }));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Failed to refresh or load more exports: page unavailable",
-    );
+    expect(await screen.findByTestId("stale-data-notice")).toBeInTheDocument();
     expect(screen.getByTestId(`pdf-recovery-row-${RECOVERY_JOB.jobId}`)).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: "Load more" }));
@@ -270,7 +341,7 @@ describe("PdfRecoverySection — DB-backed recovery list", () => {
     expect(screen.getByTestId(`pdf-recovery-row-${RECOVERY_JOB.jobId}`)).toBeInTheDocument();
   });
 
-  it("keeps loaded rows and alerts when the post-retry refresh fails", async () => {
+  it("keeps loaded rows and says how old they are when the post-retry refresh fails", async () => {
     let refreshFails = false;
     const recoveryQuery = vi.fn(() =>
       refreshFails
@@ -287,13 +358,11 @@ describe("PdfRecoverySection — DB-backed recovery list", () => {
     refreshFails = true;
     await userEvent.click(
       screen.getByRole("button", {
-        name: `Retry PDF export ${RECOVERY_JOB.jobId}`,
+        name: /Retry PDF export for/,
       }),
     );
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Failed to refresh or load more exports: refresh unavailable",
-    );
+    expect(await screen.findByTestId("stale-data-notice")).toBeInTheDocument();
     expect(screen.getByTestId(`pdf-recovery-row-${RECOVERY_JOB.jobId}`)).toBeInTheDocument();
   });
 
@@ -322,7 +391,7 @@ describe("PdfRecoverySection — DB-backed recovery list", () => {
     retried = true;
     await userEvent.click(
       screen.getByRole("button", {
-        name: `Retry PDF export ${RECOVERY_JOB.jobId}`,
+        name: /Retry PDF export for/,
       }),
     );
     await waitFor(() => expect(recoveryQuery).toHaveBeenCalledTimes(2));
@@ -343,6 +412,22 @@ describe("PdfRecoverySection — DB-backed recovery list", () => {
     expect(status).toHaveAttribute("role", "status");
     expect(status).toHaveAttribute("aria-live", "polite");
     expect(status).toHaveAttribute("aria-label", "Loading PDF export recovery list");
+  });
+
+  it("loads the list when the admin repeats a failed load", async () => {
+    const recoveryQuery = vi
+      .fn<(input: unknown) => Promise<unknown>>(() =>
+        Promise.resolve({ jobs: [RECOVERY_JOB], nextCursor: null }),
+      )
+      .mockRejectedValueOnce(new Error("DB down"));
+    renderSection(recoveryQuery);
+
+    await userEvent.click(
+      within(await screen.findByRole("alert")).getByRole("button", { name: "Retry" }),
+    );
+
+    await screen.findByTestId(`pdf-recovery-row-${RECOVERY_JOB.jobId}`);
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   it("shows an alert and reports once when the recovery list fails", async () => {
@@ -386,9 +471,9 @@ describe("PdfRecoverySection — DB-backed recovery list", () => {
 
     expect(await screen.findByText("Требуется восстановление")).toBeInTheDocument();
     expect(screen.getByText("Неудачные выгрузки")).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: `Повторить выгрузку PDF ${RECOVERY_JOB.jobId}` }),
-    ).toHaveTextContent("Повторить");
+    expect(screen.getByRole("button", { name: /Повторить выгрузку PDF/ })).toHaveTextContent(
+      "Повторить",
+    );
     expect(screen.getByRole("link", { name: "Выгрузки создаются из отчёта" })).toHaveAttribute(
       "href",
       "/reports",

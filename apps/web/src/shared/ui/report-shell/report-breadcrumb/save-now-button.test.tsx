@@ -96,19 +96,24 @@ describe("SaveNowButton", () => {
     expect(screen.getByRole<HTMLButtonElement>("button").disabled).toBe(true);
 
     rerender(<SaveNowButton autosave={makeSnapshot({ state: "saving", isInFlight: true })} />);
-    expect(screen.getByRole<HTMLButtonElement>("button").disabled).toBe(true);
+    expect(screen.getByRole<HTMLButtonElement>("button").disabled).toBe(false);
+    expect(screen.getByRole<HTMLButtonElement>("button")).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByRole<HTMLButtonElement>("button")).toHaveAttribute("aria-busy", "true");
   });
 
   it("shows spinner icon and aria-label 'Saving draft' while in flight", () => {
     render(<SaveNowButton autosave={makeSnapshot({ state: "saving", isInFlight: true })} />);
     expect(screen.getByRole("button", { name: /saving draft/i })).toBeDefined();
-    // Spinner is identified by a stable data attribute.
-    expect(screen.getByTestId("save-now-spinner")).toBeDefined();
+    expect(
+      screen.getByRole("button", { name: /saving draft/i }).querySelector("svg.animate-spin"),
+    ).not.toBeNull();
   });
 
   it("keeps the in-flight spinner stationary when reduced motion is requested", () => {
     render(<SaveNowButton autosave={makeSnapshot({ state: "saving", isInFlight: true })} />);
-    const spinner = screen.getByTestId("save-now-spinner");
+    const spinner = screen
+      .getByRole("button", { name: /saving draft/i })
+      .querySelector("svg.animate-spin");
     // The reduced-motion variant must own the animation, not an inline style.
     expect(spinner).toHaveClass("animate-spin", "motion-reduce:animate-none");
     expect(spinner).not.toHaveAttribute("style");
@@ -129,7 +134,7 @@ describe("SaveNowButton", () => {
       />,
     );
 
-    expect(screen.getByRole("button", { name: /draft saved/i })).toBeDefined();
+    expect(screen.getByRole("button", { name: /saved draft/i })).toBeDefined();
     expect(screen.getByTestId("save-now-check")).toBeDefined();
 
     act(() => {
@@ -150,7 +155,7 @@ describe("SaveNowButton", () => {
     rerender(<SaveNowButton autosave={makeSnapshot({ state: "saving", isInFlight: true })} />);
     expect(screen.getByRole("button", { name: "Saving draft" })).toBe(retry);
     rerender(<SaveNowButton autosave={makeSnapshot({ state: "saved" })} />);
-    expect(screen.getByRole("button", { name: "Draft saved" })).toBe(retry);
+    expect(screen.getByRole("button", { name: "Saved draft" })).toBe(retry);
     await act(() => vi.advanceTimersByTimeAsync(1500));
     expect(screen.getByRole("button", { name: "Save draft now" })).toBe(retry);
     expect(retry).toHaveFocus();
@@ -209,7 +214,7 @@ describe("SaveNowButton", () => {
       />,
     );
 
-    expect(screen.getByRole("button", { name: /draft saved/i })).toBeDefined();
+    expect(screen.getByRole("button", { name: /saved draft/i })).toBeDefined();
     expect(screen.getByTestId("save-now-check")).toBeDefined();
 
     // New edit before 1500ms — must clear without advancing fake timers.
@@ -295,15 +300,13 @@ describe("SaveNowButton", () => {
   it("saving/in-flight render: spinner + aria-busy=true + accent fill + disabled", () => {
     render(<SaveNowButton autosave={makeSnapshot({ state: "saving", isInFlight: true })} />);
 
-    expect(screen.getByTestId("save-now-spinner")).toBeDefined();
-
     const btn = screen.getByRole<HTMLButtonElement>("button");
+    expect(btn.querySelector("svg.animate-spin")).not.toBeNull();
     expect(btn.getAttribute("aria-busy")).toBe("true");
-    expect(btn.className).toContain("bg-[var(--color-brand-accent)]");
-    expect(btn.className).toContain("text-[var(--color-primary-foreground)]");
-    // The busy accent is full opacity; the resting disabled fill is not.
-    expect(btn.className).toContain("disabled:opacity-100");
-    expect(btn.disabled).toBe(true);
+    expect(btn).toHaveAttribute("data-variant", "default");
+    expect(btn).toHaveAttribute("aria-disabled", "true");
+    // Spec report-toolbar-layout: the accent spinner treatment keeps full opacity.
+    expect(btn).toHaveClass("aria-busy:aria-disabled:opacity-100");
   });
 
   it.each([
@@ -314,8 +317,8 @@ describe("SaveNowButton", () => {
     render(<SaveNowButton autosave={makeSnapshot({ state, isInFlight, dirty })} />);
 
     const btn = screen.getByRole<HTMLButtonElement>("button");
-    expect(btn.getAttribute("aria-busy")).toBe("false");
-    expect(btn.className).not.toContain("bg-[var(--color-brand-accent)]");
+    expect(btn).not.toHaveAttribute("aria-busy");
+    expect(btn).toHaveAttribute("data-variant", "outline");
   });
 
   it("settled saved state: aria-busy=false, no accent fill", () => {
@@ -333,8 +336,8 @@ describe("SaveNowButton", () => {
     );
 
     const btn = screen.getByRole<HTMLButtonElement>("button");
-    expect(btn.getAttribute("aria-busy")).toBe("false");
-    expect(btn.className).not.toContain("bg-[var(--color-brand-accent)]");
+    expect(btn).not.toHaveAttribute("aria-busy");
+    expect(btn).toHaveAttribute("data-variant", "outline");
   });
 
   it("does not call forceSave when disabled in saving state (repeat-click guard)", () => {
@@ -350,7 +353,7 @@ describe("SaveNowButton", () => {
     );
 
     const btn = screen.getByRole<HTMLButtonElement>("button");
-    expect(btn.disabled).toBe(true);
+    expect(btn).toHaveAttribute("aria-disabled", "true");
     btn.click();
     expect(forceSave).not.toHaveBeenCalled();
   });
@@ -359,7 +362,7 @@ describe("SaveNowButton", () => {
     const frames: string[] = [];
     const { rerender } = render(<CommittedLabels state="pending" frames={frames} />);
     rerender(<CommittedLabels state="saved" frames={frames} />);
-    expect(screen.getByRole("button", { name: "Draft saved" })).toBeDefined();
+    expect(screen.getByRole("button", { name: "Saved draft" })).toBeDefined();
 
     rerender(<CommittedLabels state="error" frames={frames} />);
 

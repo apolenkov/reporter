@@ -4,6 +4,19 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { expectDefined } from "../../../../test-utils/expect-defined.js";
 
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/",
+  useRouter: () => ({
+    back: () => undefined,
+    forward: () => undefined,
+    refresh: () => undefined,
+    replace: () => undefined,
+    push: () => undefined,
+    prefetch: () => undefined,
+  }),
+  useSearchParams: () => new URLSearchParams(),
+}));
+
 // ----- mocks ---------------------------------------------------------
 
 const toastSuccess = vi.fn();
@@ -56,13 +69,13 @@ describe("PeriodsTab", () => {
     await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
   });
 
-  it("does not render action-menu triggers for active rows", async () => {
+  it("renders action-menu triggers for active rows", async () => {
     renderTab();
     await waitFor(() => {
       expect(screen.getByTestId(`action-edit-${openRow.id}`)).toBeInTheDocument();
     });
     for (const id of [openRow.id, publishedFresh.id, publishedStale.id]) {
-      expect(screen.queryByTestId(`action-menu-trigger-${id}`)).not.toBeInTheDocument();
+      expect(screen.getByTestId(`action-menu-trigger-${id}`)).toBeInTheDocument();
     }
   });
 

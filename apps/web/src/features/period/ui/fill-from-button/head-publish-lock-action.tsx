@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { Button } from "@weeklyreport/ui/components/ui/button";
 import { RefreshCw } from "lucide-react";
 import { type JSX, useContext } from "react";
 
@@ -28,17 +29,22 @@ function PublishStatusLoadError({
 }) {
   const t = useTranslations("leadPeriod");
   return (
-    <button
-      type="button"
-      aria-label={t("fillFrom.retryLoadPublish")}
-      className="btn-press inline-flex h-[var(--toolbar-control-h)] items-center gap-2 rounded-[var(--radius-pill)] border border-[var(--color-destructive)] bg-transparent px-4 py-1.5 text-sm font-semibold text-[var(--color-destructive)] hover:bg-[var(--color-surface-hover)] disabled:cursor-wait disabled:opacity-60"
-      disabled={isRetrying}
-      onClick={onRetry}
-      title={t("fillFrom.publishLoadFailed")}
-    >
-      <RefreshCw aria-hidden="true" className="h-4 w-4" />
-      {isRetrying ? t("fillFrom.retrying") : t("fillFrom.retryPublish")}
-    </button>
+    <div className="flex flex-wrap items-center gap-2">
+      <span role="alert" className="text-compact text-[var(--color-destructive)]">
+        {t("fillFrom.publishLoadFailed")}
+      </span>
+      <Button
+        type="button"
+        variant="destructive-outline"
+        size="sm"
+        aria-label={isRetrying ? undefined : t("fillFrom.retryLoadPublish")}
+        busy={isRetrying}
+        onClick={onRetry}
+      >
+        {!isRetrying && <RefreshCw aria-hidden="true" />}
+        {isRetrying ? t("fillFrom.retrying") : t("fillFrom.retryPublish")}
+      </Button>
+    </div>
   );
 }
 

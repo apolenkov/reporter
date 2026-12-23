@@ -35,6 +35,8 @@ interface LeadSlidesData {
   readonly formData: MappedLeadForm | null;
   readonly canInlineEdit: boolean;
   readonly refetchSection: () => Promise<unknown>;
+  readonly isRetrying: boolean;
+  readonly retry: () => void;
   /** What another author's deck leaves out; absent on the reader's own deck. */
   readonly recordOmissions: RecordOmissionSummary | undefined;
 }
@@ -90,6 +92,15 @@ export function useLeadSlidesData({
   });
   const formData = useMappedLeadForm(queries.byPeriodQ.data, period.history);
 
+  const refetchSection = () => queries.byPeriodQ.refetch({ throwOnError: true });
+  const retry = () => {
+    period.refetch();
+    if (targetReportId !== "") {
+      void refetchSection().catch(() => undefined);
+      if (request.isOwnDeck) void queries.crossAuthorsQ.refetch();
+    }
+  };
+
   return {
     inReportMode: request.inReportMode,
     targetReportId,
@@ -107,7 +118,9 @@ export function useLeadSlidesData({
       isOwnDeck: request.isOwnDeck,
       formData,
     }),
-    refetchSection: () => queries.byPeriodQ.refetch({ throwOnError: true }),
+    refetchSection,
+    isRetrying: period.isFetching || queries.byPeriodQ.isFetching,
+    retry,
     recordOmissions: queries.byPeriodQ.data?.recordOmissions,
   };
 }

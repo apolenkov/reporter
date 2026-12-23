@@ -1,17 +1,11 @@
+import { Button } from "@weeklyreport/ui/components/ui/button";
+import { Textarea } from "@weeklyreport/ui/components/ui/forms/controls";
 import type { JSX, RefObject } from "react";
 
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { stageDisplayName } from "../../../../shared/lib/format/stage-label";
 import type { ItemComposerProps, RiskComposerProps } from "../../model/contextual-entry-contract";
 import { useFocusOnMount } from "../status-overview/use-focus-on-mount";
-
-export const control =
-  "min-h-11 w-full min-w-0 rounded border border-[var(--color-border)] bg-transparent px-3 py-2 text-sm";
-
-export const INLINE_RECORD_CONTROL =
-  "min-h-11 w-full min-w-0 rounded border border-[var(--color-border)] bg-[var(--color-card)] px-3 py-2 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)] disabled:opacity-50 sm:text-sm";
-export const INLINE_RECORD_BUTTON =
-  "min-h-11 rounded border border-[var(--color-border)] px-3 py-2 text-sm hover:bg-[var(--color-accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)] disabled:opacity-50";
 
 type SharedRecordView = RiskComposerProps["view"];
 
@@ -28,7 +22,7 @@ export function fieldHelpers(
   const describedBy = (field: string) => (error(field) ? `${id}-${field}-error` : undefined);
   const fieldError = (field: string) =>
     error(field) ? (
-      <p id={`${id}-${field}-error`} className="text-sm text-red-700">
+      <p id={`${id}-${field}-error`} className="text-sm text-destructive">
         {error(field)}
       </p>
     ) : null;
@@ -44,10 +38,9 @@ export function TextFields(props: FieldProps): JSX.Element {
     <>
       <label className="block space-y-1 text-sm">
         {t("sh.d")}
-        <textarea
+        <Textarea
           ref={description}
           name="text"
-          className={control}
           required
           value={value.text}
           aria-invalid={!!error("text")}
@@ -93,7 +86,7 @@ export function InlineRecordTextField({
           <span className="text-xs text-[var(--color-muted-foreground)]">{suffix}</span>
         )}
       </span>
-      <textarea
+      <Textarea
         ref={inputRef}
         name={name}
         aria-label={label}
@@ -104,7 +97,6 @@ export function InlineRecordTextField({
         aria-invalid={Boolean(error)}
         aria-describedby={error ? `${id}-${name}` : undefined}
         onChange={(event) => onTextChange(event.target.value)}
-        className={INLINE_RECORD_CONTROL}
       />
       {error && (
         <span id={`${id}-${name}`} className="text-compact text-[var(--color-destructive)]">
@@ -140,7 +132,7 @@ export function InlineRecordOwnedStages({
       {stages.map((stage) => (
         <label
           key={stage}
-          className="relative inline-flex min-h-11 cursor-pointer items-center rounded-md border border-border px-3 text-sm has-checked:border-primary has-checked:bg-muted has-checked:text-primary has-focus-visible:ring-2 [overflow-wrap:anywhere]"
+          className="relative inline-flex min-h-11 cursor-pointer items-center rounded-md border border-border px-3 text-sm has-checked:border-primary has-checked:bg-muted has-checked:text-primary has-focus-visible:ring-2 [overflow-wrap:anywhere] hyphens-auto"
         >
           <input
             className="absolute inset-0 size-full cursor-pointer opacity-0"
@@ -178,16 +170,12 @@ export function InlineRecordActions({
   const tc = useTranslations("common");
   return (
     <div className="flex flex-wrap gap-2">
-      <button
-        type="submit"
-        disabled={!view.canSubmit || view.pending}
-        className={`${INLINE_RECORD_BUTTON} bg-primary font-semibold text-primary-foreground hover:bg-primary/90`}
-      >
+      <Button type="submit" size="touch" disabled={!view.canSubmit || view.pending}>
         {saveLabel}
-      </button>
-      <button type="button" onClick={onCancel} className={INLINE_RECORD_BUTTON}>
+      </Button>
+      <Button type="button" variant="outline" size="touch" onClick={onCancel}>
         {view.cancelLabel ?? tc("actions.cancel")}
-      </button>
+      </Button>
     </div>
   );
 }

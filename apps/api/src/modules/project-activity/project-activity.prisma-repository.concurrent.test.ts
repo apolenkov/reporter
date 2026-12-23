@@ -1,7 +1,9 @@
 import type { Prisma } from "@prisma/client";
+import { ADMIN_RECORD_CHANGED_MESSAGE } from "@weeklyreport/shared";
 import { describe, expect, it, vi } from "vitest";
 
 import type { PrismaService } from "../../infrastructure/prisma/prisma.service.js";
+import { expectDefined } from "../../test-utils/expect-defined.js";
 import { ProjectActivityConflictError } from "./project-activity.errors.js";
 import { ProjectActivityPrismaRepository } from "./project-activity.prisma-repository.js";
 
@@ -350,5 +352,132 @@ describe("ProjectActivityPrismaRepository conflict retries", () => {
       where: { id: { in: [] } },
       data: { version: { increment: 1 } },
     });
+  });
+});
+
+const STALE_EXPECTED = new Date("2020-01-01T00:00:00.000Z");
+
+function activityRow(archived = false) {
+  return {
+    id: ACTIVITY,
+    name: "Release duty",
+    groupId: GROUP_A,
+    jiraAccounts: [],
+    archived,
+    updatedAt: new Date("2026-07-15T10:00:00.000Z"),
+    leads: [],
+    activityProducts: [],
+  };
+}
+
+function staleUpdateTransaction(count: number) {
+  const tx = {
+    projectActivity: {
+      findUnique: vi.fn().mockResolvedValue({ groupId: GROUP_A }),
+      updateMany: vi.fn().mockResolvedValue({ count }),
+      update: vi.fn().mockResolvedValue({ id: ACTIVITY }),
+      findUniqueOrThrow: vi.fn().mockResolvedValue(activityRow()),
+    },
+    projectActivityProduct: {
+      findMany: vi.fn().mockResolvedValue([]),
+      deleteMany: vi.fn(),
+      createMany: vi.fn(),
+    },
+  };
+  return {
+    tx,
+    prisma: {
+      $transaction: vi.fn((operation: (client: typeof tx) => Promise<unknown>) => operation(tx)),
+    } as unknown as PrismaService,
+  };
+}
+
+describe("ProjectActivityPrismaRepository — expectedUpdatedAt", () => {
+  const updateInput = {
+    id: ACTIVITY,
+    name: "Release duty",
+    groupId: GROUP_A,
+    linkedProductIds: [],
+    jiraAccounts: [],
+    expectedUpdatedAt: STALE_EXPECTED,
+  };
+
+  it("rejects a stale activity edit before reconciling products", async () => {
+    const { prisma, tx } = staleUpdateTransaction(0);
+    const repository = new ProjectActivityPrismaRepository(prisma);
+
+    await expect(repository.update(updateInput)).rejects.toMatchObject({
+      name: "ProjectActivityConflictError",
+      message: ADMIN_RECORD_CHANGED_MESSAGE,
+    });
+
+    expect(tx.projectActivity.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: ACTIVITY, updatedAt: STALE_EXPECTED },
+      }),
+    );
+    expect(tx.projectActivity.update).not.toHaveBeenCalled();
+    expect(tx.projectActivityProduct.findMany).not.toHaveBeenCalled();
+  });
+
+  it("updates the activity conditionally and returns the fresh version", async () => {
+    const { prisma, tx } = staleUpdateTransaction(1);
+    const repository = new ProjectActivityPrismaRepository(prisma);
+
+    const updated = await repository.update({ ...updateInput, name: "Fresh name" });
+
+    expect(updated.name).toBe("Release duty");
+    expect(updated.updatedAt).toEqual(activityRow().updatedAt);
+    const call = tx.projectActivity.updateMany.mock.calls[0]?.[0] as {
+      where: { id: string; updatedAt: Date };
+      data: { name: string; updatedAt: Date };
+    };
+    expect(call.where).toEqual({ id: ACTIVITY, updatedAt: STALE_EXPECTED });
+    expect(call.data.name).toBe("Fresh name");
+    expect(call.data.updatedAt.getTime()).toBeGreaterThan(STALE_EXPECTED.getTime());
+    expect(tx.projectActivity.update).not.toHaveBeenCalled();
+  });
+
+  function staleArchiveTransaction(count: number) {
+    const updateMany = vi
+      .fn<
+        (arg: {
+          readonly where: { readonly id: string; readonly updatedAt: Date };
+          readonly data: { readonly archived: boolean; readonly updatedAt: Date };
+        }) => Promise<{ count: number }>
+      >()
+      .mockResolvedValue({ count });
+    const tx = {
+      projectActivity: {
+        updateMany,
+        findUniqueOrThrow: vi.fn().mockResolvedValue(activityRow(true)),
+      },
+    };
+    return {
+      tx,
+      prisma: {
+        $transaction: vi.fn((operation: (client: typeof tx) => Promise<unknown>) => operation(tx)),
+      } as unknown as PrismaService,
+    };
+  }
+
+  it("rejects a stale archive and accepts a matching version", async () => {
+    const stale = staleArchiveTransaction(0);
+    const repository = new ProjectActivityPrismaRepository(stale.prisma);
+
+    await expect(repository.setArchived(ACTIVITY, true, STALE_EXPECTED)).rejects.toBeInstanceOf(
+      ProjectActivityConflictError,
+    );
+    expect(stale.tx.projectActivity.findUniqueOrThrow).not.toHaveBeenCalled();
+
+    const fresh = staleArchiveTransaction(1);
+    const freshRepository = new ProjectActivityPrismaRepository(fresh.prisma);
+    const archived = await freshRepository.setArchived(ACTIVITY, true, STALE_EXPECTED);
+
+    expect(archived.archived).toBe(true);
+    const call = expectDefined(fresh.tx.projectActivity.updateMany.mock.calls[0]?.[0]);
+    expect(call.where).toEqual({ id: ACTIVITY, updatedAt: STALE_EXPECTED });
+    expect(call.data.archived).toBe(true);
+    expect(call.data.updatedAt.getTime()).toBeGreaterThan(STALE_EXPECTED.getTime());
   });
 });

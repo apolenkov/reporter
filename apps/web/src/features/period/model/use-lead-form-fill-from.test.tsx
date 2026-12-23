@@ -1,4 +1,5 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
+import { toast } from "sonner";
 import { describe, expect, it, vi } from "vitest";
 
 import { LeadFormWriteError } from "../../report-sections/model/lead-form/lead-form-write-port/lead-form-write-port";
@@ -124,6 +125,36 @@ describe("useLeadFormFillFrom", () => {
         "Fill from failed. Try again.",
       );
     });
+  });
+
+  it("names the failed action, never the server's own words", async () => {
+    const showError = vi.spyOn(toast, "error");
+    const writePort = new InMemoryLeadFormWriteAdapter({
+      saveDraft: () => Promise.reject(new Error("Unexpected save")),
+      submit: () => Promise.reject(new Error("Unexpected submit")),
+      fillFrom: () =>
+        Promise.reject(
+          new LeadFormWriteError("error", "Could not save. Try again.", {
+            cause: new TypeError("Failed to fetch"),
+          }),
+        ),
+    });
+    const { result } = renderHook(() =>
+      useLeadFormFillFrom({
+        generation: "report-a:section-a",
+        sectionIdForActions: "target",
+        autosaveDirty: false,
+        version: 4,
+        onConflict: () => undefined,
+        onFilled: () => undefined,
+        writePort,
+      }),
+    );
+
+    await act(async () => {
+      await expect(result.current.handleFillFrom("source")).rejects.toThrow();
+    });
+    expect(showError).toHaveBeenCalledWith(expect.stringMatching(/^Fill from failed\. /u));
   });
 
   it("routes a write conflict to the conflict callback", async () => {

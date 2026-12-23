@@ -1,13 +1,18 @@
 // Registers both dictionaries for the server components of this route.
 import "../../../i18n/messages";
 
-import type { Role } from "@weeklyreport/shared";
+import {
+  DEFAULT_ORGANIZATION_IDENTITY,
+  type OrganizationPublic,
+  type Role,
+} from "@weeklyreport/shared";
 import { redirect } from "next/navigation";
 import { getLocale } from "next-intl/server";
 import type { JSX } from "react";
 
 import { getPdfExportRender, getPrintRouteContext } from "../../../features/pdf-export/server";
 import { resolveLocale } from "../../../i18n/config";
+import { getOrgPublic } from "../../../shared/server/organization/get-org-public";
 import { ErrorShell } from "./print-report-sections/print-report-shell";
 import { PrintReportTemplate } from "./print-report-sections/print-report-template";
 
@@ -27,6 +32,15 @@ function humanRedirectPath(role: Role, reportId: string): string {
     case "lead":
       return "/reporter/report";
   }
+}
+
+// The transport fallback is a tenant-neutral placeholder, not a configured
+// organization name; keep the former generic print title in that case.
+function organizationNameForPrint(org: OrganizationPublic): string | undefined {
+  const placeholder =
+    org.shortName === DEFAULT_ORGANIZATION_IDENTITY.shortName &&
+    org.fullName === DEFAULT_ORGANIZATION_IDENTITY.fullName;
+  return placeholder ? undefined : org.fullName;
 }
 
 export default async function PrintReportPage({
@@ -51,14 +65,19 @@ export default async function PrintReportPage({
     // markup — the renderer's wait must not rely on client hydration. A null
     // read renders the error shell, which keeps the wait falsy until the
     // renderer's own bounded timeout fails the attempt.
-    const [data, locale] = await Promise.all([
+    const [data, locale, organization] = await Promise.all([
       getPdfExportRender(jobId, reportId),
       getLocale().then(resolveLocale),
+      getOrgPublic(),
     ]);
     return data === null ? (
       <ErrorShell reportId={reportId} locale={locale} />
     ) : (
-      <PrintReportTemplate data={data} locale={locale} />
+      <PrintReportTemplate
+        data={data}
+        locale={locale}
+        organizationName={organizationNameForPrint(organization)}
+      />
     );
   }
 

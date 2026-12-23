@@ -1,44 +1,24 @@
 "use client";
 
 import { shortName, shortNameFromName } from "@weeklyreport/shared";
+import { Select } from "@weeklyreport/ui/components/ui/forms/controls";
 import type { ReactNode } from "react";
 import type { JSX } from "react";
 
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { stageDisplayName } from "../../../../shared/lib/format/stage-label";
+import { stageColorVar } from "../../../../shared/lib/format/stage-presentation";
 import type { AdminUserView, StageName } from "../../model/admin-types/admin-types";
 import {
   useStageAssignmentData,
   useStageAssignmentMutations,
 } from "../../model/timezone-options/use-stage-assignments";
 
-const STAGE_COLORS: Record<StageName, string> = {
-  Planning: "var(--color-brand-green)",
-  Analysis: "var(--color-brand-accent)",
-  Design: "var(--color-brand-gold)",
-  Development: "var(--color-primary)",
-  Testing: "var(--color-destructive)",
-  DevOps: "var(--color-stage-devops)",
-  Support: "var(--color-muted-foreground)",
-};
-
-// stage.name is DB data cast to StageName; an unknown stage yields no
-// STAGE_COLORS entry at runtime. Partial keeps the lookup honestly
-// `string | undefined` so the fallback stays a real guard.
+// stage.name is DB data cast to StageName; an unknown stage yields the muted
+// fallback instead of an error-coloured dot.
 function stageColorOf(stageName: StageName): string {
-  return (
-    (STAGE_COLORS as Partial<Record<StageName, string>>)[stageName] ??
-    "var(--color-muted-foreground)"
-  );
+  return stageColorVar(stageName);
 }
-
-const STAGE_SELECT_BASE =
-  "w-full max-md:min-h-[var(--touch-target-min)] rounded-[var(--radius-sm)] border bg-[var(--color-card)] px-1.5 py-1.5 text-compact transition-colors focus:border-[var(--color-brand-accent)] focus:outline-none focus:ring-2 focus:ring-[var(--color-ring)] disabled:cursor-not-allowed disabled:opacity-50";
-// A dashed outline marks the coverage gap an unassigned stage represents.
-const STAGE_SELECT_CLASS = {
-  assigned: `${STAGE_SELECT_BASE} border-[var(--color-border)] text-[var(--color-foreground)]`,
-  unassigned: `${STAGE_SELECT_BASE} border-dashed border-[var(--color-muted-foreground)] text-[var(--color-muted-foreground)]`,
-} as const;
 
 interface StageCellProps {
   readonly stage: { readonly id: string; readonly name: string };
@@ -104,7 +84,7 @@ function StageCell({
         />
         {stageLabel}
       </label>
-      <select
+      <Select
         id={selectId}
         name={selectId}
         autoComplete="off"
@@ -112,7 +92,8 @@ function StageCell({
         value={currentAssignee}
         onChange={(e) => handleChange(e.target.value)}
         disabled={disabled}
-        className={STAGE_SELECT_CLASS[currentAssignee ? "assigned" : "unassigned"]}
+        // A dashed outline marks the coverage gap of a stage without an owner.
+        className={currentAssignee ? undefined : "border-dashed text-muted-foreground"}
         aria-label={t("products.stages.assignAria", { stage: stageLabel, project: projectName })}
       >
         <option value="">{t("products.stages.unassigned")}</option>
@@ -126,7 +107,7 @@ function StageCell({
             {shortName(lead)}
           </option>
         ))}
-      </select>
+      </Select>
     </div>
   );
 }

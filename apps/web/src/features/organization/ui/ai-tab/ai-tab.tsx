@@ -8,6 +8,7 @@ import {
   type AiPromptFeatureRead,
   type AiProviderControlRead,
 } from "@weeklyreport/shared";
+import { Button } from "@weeklyreport/ui/components/ui/button";
 import { Tabs, TabsContent } from "@weeklyreport/ui/components/ui/sheet/tabs";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { type JSX, useState } from "react";
@@ -147,17 +148,18 @@ function FeaturesPanel({
         aria-label={t("aiTab.registeredFeaturesAria")}
       >
         {features.map((feature) => (
-          <button
+          <Button
             key={feature.featureKey}
+            variant="bare"
             type="button"
             aria-pressed={selectedKey === feature.featureKey}
-            className={`btn-press min-h-[var(--touch-target-min)] rounded-[var(--radius-pill)] border px-3 py-2 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] hover:bg-[var(--color-surface-hover)] ${selectedKey === feature.featureKey ? "border-[var(--color-brand-accent)] bg-[var(--color-surface-hover)] text-[var(--color-foreground)]" : "border-[var(--color-border)] text-[var(--color-muted-foreground)]"}`}
+            className={`min-h-[var(--touch-target-min)] rounded-[var(--radius-pill)] border px-3 py-2 text-sm font-semibold transition-colors hover:bg-[var(--color-surface-hover)] ${selectedKey === feature.featureKey ? "border-[var(--color-brand-accent)] bg-[var(--color-surface-hover)] text-[var(--color-foreground)]" : "border-[var(--color-border)] text-[var(--color-muted-foreground)]"}`}
             onClick={() => {
               onSelect(feature.featureKey);
             }}
           >
             {feature.displayName}
-          </button>
+          </Button>
         ))}
       </div>
       {featureQ.isPending && selectedKey !== null && (

@@ -8,6 +8,7 @@ import {
   buildStatusOverviewLineage,
   type LeadSubmitReadiness,
   StatusOverviewColumnHeadings,
+  type StatusOverviewItem,
   type StatusOverviewModel,
   StatusOverviewUnitRow,
 } from "../../../../../report-sections";
@@ -21,10 +22,20 @@ interface GuidedPreviewStepProps {
   readonly pendingInput: boolean;
   readonly submitDisabled: boolean;
   readonly onBackToEdit: () => void;
+  readonly onClarifyRecord: (target: NonNullable<StatusOverviewItem["editTarget"]>) => void;
   readonly onRequestSubmit: () => void;
 }
 
 const noop = () => undefined;
+
+function clarifyRecord(
+  item: StatusOverviewItem,
+  onBackToEdit: () => void,
+  onClarifyRecord: (target: NonNullable<StatusOverviewItem["editTarget"]>) => void,
+): void {
+  onBackToEdit();
+  if (item.editTarget) onClarifyRecord(item.editTarget);
+}
 
 function PreviewReadinessPanel({
   hasUnansweredPlans,
@@ -96,6 +107,7 @@ export function GuidedPreviewStep({
   pendingInput,
   submitDisabled,
   onBackToEdit,
+  onClarifyRecord,
   onRequestSubmit,
 }: GuidedPreviewStepProps): JSX.Element {
   const t = useTranslations("guided");
@@ -134,6 +146,7 @@ export function GuidedPreviewStep({
                 healthExpanded={false}
                 onInspect={noop}
                 onCloseHealth={noop}
+                onClarify={(item) => clarifyRecord(item, onBackToEdit, onClarifyRecord)}
               />
             ))}
           </div>

@@ -1,7 +1,8 @@
 import type {
   AdminProject,
+  AdminProjectSaveInput,
   AdminSnapshot,
-  AdminUser,
+  AdminUserInput,
   AppSettings,
   DraftPeriodState,
   GroupProduct,
@@ -9,6 +10,7 @@ import type {
   PeriodState,
   ReminderPolicy,
   ReportingGroup,
+  ReportingGroupSaveInput,
   StageAssignment,
   UserSession,
 } from "@weeklyreport/shared";
@@ -40,14 +42,14 @@ export interface AdminRepository {
   // Targeted single-entity writes: each touches ONLY the named row (upsert /
   // delete / archive by id), so an edit never reconciles an unrelated
   // concurrently-inserted row. Callers re-read getSnapshot for the response.
-  upsertUser(user: AdminUser): Promise<void>;
+  upsertUser(user: AdminUserInput): Promise<void>;
   removeUser(userId: string): Promise<void>;
-  upsertProject(project: AdminProject): Promise<void>;
-  removeProject(projectId: string): Promise<void>;
+  upsertProject(project: AdminProjectSaveInput): Promise<void>;
+  removeProject(projectId: string, expectedUpdatedAt?: Date): Promise<void>;
   getSettings(): Promise<AppSettings>;
   updateSettings(data: Partial<AppSettings>): Promise<AppSettings>;
-  saveReportingGroup(group: ReportingGroup): Promise<ReportingGroup>;
-  archiveReportingGroup(groupId: string): Promise<ReportingGroup>;
+  saveReportingGroup(group: ReportingGroupSaveInput): Promise<ReportingGroup>;
+  archiveReportingGroup(groupId: string, expectedUpdatedAt?: Date): Promise<ReportingGroup>;
   saveStageAssignment(data: {
     userId: string;
     stageId: string;
@@ -129,9 +131,9 @@ export interface AdminRepository {
   // Deactivate/activate user, stage catalogue, reopen-request lifecycle.
   // Every AdminRepository double gets an explicit stub (see
   // unusedAdminRepositoryStubs). Flip isActive; revocation stays the caller's job.
-  deactivateUser(userId: string): Promise<void>;
+  deactivateUser(userId: string, expectedUpdatedAt?: Date): Promise<void>;
   // Flip `User.isActive=true`. Session restoration stays the caller's job.
-  activateUser(userId: string): Promise<void>;
+  activateUser(userId: string, expectedUpdatedAt?: Date): Promise<void>;
   // Full SDLC stage catalogue, ordered by `sortOrder`.
   listStages(): Promise<StageRow[]>;
   // Per-project `StageAssignment` counts (single grouped query).

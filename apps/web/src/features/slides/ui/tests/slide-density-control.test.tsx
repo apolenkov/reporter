@@ -15,6 +15,19 @@ describe("SlideDensityControl", () => {
     );
   });
 
+  it("uses the shared toolbar track height so it matches neighbouring segmented groups", () => {
+    render(<SlideDensityControl value="document" onChange={vi.fn()} />);
+
+    const group = screen.getByRole("group", { name: "Slide density" });
+    expect(group).toHaveClass("h-[var(--toolbar-control-h)]", "rounded-[var(--radius-pill)]");
+    for (const name of ["Document", "Presentation"]) {
+      expect(screen.getByRole("button", { name })).toHaveClass(
+        "h-full",
+        "max-md:min-h-[var(--touch-target-min)]",
+      );
+    }
+  });
+
   // R08: two visually identical segmented pills in the slides toolbar read as
   // peers; a muted "Format" caption nests the density group semantically.
   it("names the group with a visible Format caption", () => {

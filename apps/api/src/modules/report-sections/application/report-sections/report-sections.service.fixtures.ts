@@ -118,7 +118,7 @@ export function createRepository(section: ReportSectionReadModel): ReportSection
       return Promise.resolve(structuredClone(currentSection));
     },
     getMyHistoryPage() {
-      return Promise.resolve({ items: [], nextCursor: null });
+      return Promise.resolve({ items: [], nextCursor: null, organizationTimeZone: "UTC" });
     },
   };
 }

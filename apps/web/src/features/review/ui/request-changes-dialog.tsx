@@ -6,6 +6,8 @@ import {
   reviewVerdictInputSchema,
   type ReviewVerdictResult,
 } from "@weeklyreport/shared";
+import { Button } from "@weeklyreport/ui/components/ui/button";
+import { Textarea } from "@weeklyreport/ui/components/ui/forms/controls";
 import { type JSX, useId, useRef, useState } from "react";
 
 import { useTranslations } from "../../../i18n/provider";
@@ -13,6 +15,7 @@ import { useDialogFocus } from "../../../shared/hooks/dialogs/use-dialog-focus";
 import { mutationErrorMessage } from "../../../shared/lib/errors/mutation-error-message";
 import { useTRPC } from "../../../shared/lib/trpc/trpc-context";
 import { DialogSurface } from "../../../shared/ui/dialogs/dialog-surface";
+import { useFormDiscardGuard } from "../../../shared/ui/dialogs/use-discard-guard";
 
 interface RequestChangesDialogProps {
   readonly reportSectionId: string;
@@ -95,22 +98,18 @@ function FormActions({
   const common = useTranslations("common");
   const t = useTranslations("leadRecords");
   return (
-    <div className="mt-2 flex justify-end gap-3">
-      <button
-        type="button"
-        onClick={onCancel}
-        className="btn-press rounded-[var(--radius-pill)] border border-[var(--color-border-strong)] bg-transparent px-4 py-2 text-sm font-semibold text-[var(--color-foreground)] transition-colors hover:bg-[var(--color-surface-hover)] max-md:min-h-[var(--touch-target-min)]"
-      >
+    <div className="sticky -bottom-6 -mx-6 -mb-6 mt-2 flex flex-wrap justify-end gap-3 border-t border-[var(--color-border)] bg-[var(--color-card)] px-6 pt-3 pb-6">
+      <Button type="button" variant="outline" onClick={onCancel}>
         {common("actions.cancel")}
-      </button>
-      <button
+      </Button>
+      <Button
         type="submit"
-        disabled={isPending}
+        variant="destructive"
+        busy={isPending}
         data-interaction-effect="mutation-required"
-        className="btn-press rounded-[var(--radius-pill)] bg-[var(--color-destructive)] px-4 py-2 text-sm font-semibold text-[var(--color-destructive-foreground)] transition-opacity max-md:min-h-[var(--touch-target-min)] disabled:cursor-not-allowed disabled:opacity-50"
       >
         {isPending ? t("review.requestChanges.requesting") : t("review.requestChanges.submit")}
-      </button>
+      </Button>
     </div>
   );
 }
@@ -158,7 +157,7 @@ function RequestChangesForm({
       >
         {t("review.requestChanges.reasonLabel")}
       </label>
-      <textarea
+      <Textarea
         id={`${id}-reason`}
         name="request-changes-reason"
         autoComplete="off"
@@ -170,7 +169,6 @@ function RequestChangesForm({
           .filter(Boolean)
           .join(" ")}
         placeholder={t("review.requestChanges.placeholder")}
-        className="w-full resize-y rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2 text-sm text-[var(--color-foreground)] focus:border-[var(--color-brand-accent)] focus:outline-none focus:ring-2 focus:ring-[var(--color-ring)]"
       />
       <ReasonFeedback
         hintId={hintId}
@@ -205,12 +203,14 @@ export function RequestChangesDialog({
     onRequestError: (message) => setError({ kind: "request", message }),
   });
   const isPending = mutation.isPending;
-  const closeIfIdle = () => {
-    if (!isPending) onClose();
-  };
+  const { requestClose, discardDialog } = useFormDiscardGuard({
+    form: { reason },
+    isSaving: isPending,
+    onClose,
+  });
   useDialogFocus({
     open: true,
-    onClose: closeIfIdle,
+    onClose: requestClose,
     containerRef: surfaceRef,
   });
 
@@ -239,27 +239,30 @@ export function RequestChangesDialog({
   };
 
   return (
-    <DialogSurface
-      surfaceRef={surfaceRef}
-      onDismiss={closeIfIdle}
-      isPending={isPending}
-      surfaceClassName="animate-scale-in mx-4 flex max-h-[calc(100dvh-2rem)] w-full max-w-md flex-col overflow-y-auto rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-card)] p-6 shadow-xl"
-      ariaLabelledBy={`${id}-title`}
-      testId="request-changes-dialog"
-    >
-      <RequestChangesForm
-        id={id}
-        reason={reason}
-        error={error}
+    <>
+      <DialogSurface
+        surfaceRef={surfaceRef}
+        onDismiss={requestClose}
         isPending={isPending}
-        subjectName={subjectName}
-        onReasonChange={(next) => {
-          setReason(next);
-          setError(null);
-        }}
-        onSubmit={submit}
-        onCancel={closeIfIdle}
-      />
-    </DialogSurface>
+        surfaceClassName="animate-scale-in mx-4 flex max-h-[calc(100dvh-2rem)] w-full max-w-md flex-col overflow-y-auto rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-card)] p-6 shadow-xl"
+        ariaLabelledBy={`${id}-title`}
+        testId="request-changes-dialog"
+      >
+        <RequestChangesForm
+          id={id}
+          reason={reason}
+          error={error}
+          isPending={isPending}
+          subjectName={subjectName}
+          onReasonChange={(next) => {
+            setReason(next);
+            setError(null);
+          }}
+          onSubmit={submit}
+          onCancel={requestClose}
+        />
+      </DialogSurface>
+      {discardDialog}
+    </>
   );
 }

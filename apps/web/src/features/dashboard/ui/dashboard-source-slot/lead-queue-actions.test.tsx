@@ -4,8 +4,11 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
+import { readPackageStyleSource } from "../../../../test-utils/package-style-source";
 import type { LeadInfo } from "../../model/dashboard";
 import { LeadPrimaryAction, LeadSecondaryActions } from "./lead-queue-actions";
+
+const THEME_CSS = readPackageStyleSource();
 
 vi.mock("./remind-lead-button", () => ({
   RemindLeadButton: () => <button type="button">Remind</button>,
@@ -27,6 +30,9 @@ function lead(actions: LeadInfo["actions"]): LeadInfo {
     role: "lead",
     status: "draft",
     trafficLights: [],
+    signal: "no-signal",
+    requestsReopen: false,
+    deadlinePassed: false,
     lastEditAt: new Date(),
     submittedAt: null,
     isStale: false,
@@ -38,7 +44,7 @@ function lead(actions: LeadInfo["actions"]): LeadInfo {
     reminderRuleId: "40000000-0000-4000-8000-000000000001",
     reviewState: "none",
     reviewLabel: "Not reviewed",
-    attentionLabel: "No signal",
+    attentionLabel: "No status",
     markedProducts: [],
     actions,
     priority: "active",
@@ -159,7 +165,10 @@ describe("lead queue contextual actions", () => {
       "[&>a]:w-[var(--dashboard-detail-action-w)]",
       "[&>button]:h-[var(--dashboard-action-h)]",
       "[&>button]:w-[var(--dashboard-detail-action-w)]",
+      "max-sm:[&>a]:w-full",
+      "max-sm:[&>button]:w-full",
     );
+    expect(THEME_CSS).toMatch(/--dashboard-detail-action-w:\s*14rem/);
   });
 
   it("keeps a published content row navigation-only", () => {

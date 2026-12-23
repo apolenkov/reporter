@@ -1,8 +1,10 @@
 "use client";
 
+import { Switch } from "@weeklyreport/ui/components/ui/forms/controls";
 import type { JSX } from "react";
 
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
+import { RowActions } from "../../../../shared/ui/row-actions/row-actions";
 import type {
   AdminReminderPolicyView,
   AdminReminderView,
@@ -23,15 +25,8 @@ interface PolicyRowProps {
   readonly timeZone: string;
   readonly onToggleActive: () => void;
   readonly onEdit: () => void;
-  readonly onRemove: () => void;
+  readonly onRemove: (trigger?: HTMLButtonElement) => void;
 }
-
-const ACTION_BASE =
-  "btn-press inline-flex min-h-[34px] items-center rounded-[var(--radius-pill)] border bg-[var(--color-card)] px-3 text-compact font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50";
-
-const EDIT_ACTION_CLASS = `${ACTION_BASE} border-[var(--color-border)] text-[var(--color-foreground)] hover:bg-[var(--color-surface-empty)]`;
-
-const REMOVE_ACTION_CLASS = `${ACTION_BASE} border-[color-mix(in_srgb,var(--color-destructive)_30%,transparent)] text-[var(--color-destructive)] hover:bg-[var(--color-status-blocked-bg)]`;
 
 function PolicyToggle({
   policy,
@@ -46,32 +41,16 @@ function PolicyToggle({
 }) {
   const t = useTranslations("adminOps");
   return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={policy.active}
-      // Stable per-reminder name — on/off state is carried by aria-checked,
-      // and the timing phrase disambiguates this row from the others.
+    <Switch
+      checked={policy.active}
+      // Stable per-reminder name — the switch itself reports on or off, and the
+      // timing phrase disambiguates this row from the others.
       aria-label={t("reminders.row.toggleAria", { timing })}
       data-testid={`toggle-${policy.id}`}
       disabled={isBusy}
-      onClick={onToggleActive}
-      // The pseudo-element extends the 36x20 track to a 44px target.
-      className={`btn-press relative mt-0.5 inline-flex h-5 w-9 shrink-0 items-center rounded-full border-2 p-0.5 transition-colors before:absolute before:-inset-x-1.5 before:-inset-y-3.5 disabled:cursor-not-allowed disabled:opacity-50 ${
-        policy.active
-          ? "border-[var(--color-brand-accent)] bg-[var(--color-brand-accent)]"
-          : "border-[var(--color-input)] bg-[var(--color-card)]"
-      }`}
-    >
-      <span
-        aria-hidden="true"
-        className={`size-3 rounded-full transition-transform motion-reduce:transition-none ${
-          policy.active
-            ? "translate-x-4 bg-[var(--color-card)]"
-            : "translate-x-0 bg-[var(--color-input)]"
-        }`}
-      />
-    </button>
+      onCheckedChange={onToggleActive}
+      className="mt-0.5"
+    />
   );
 }
 
@@ -88,7 +67,7 @@ function PolicySummary({
 }) {
   const locale = useAppLocale();
   return (
-    <div className="min-w-0">
+    <div className="min-w-0 grow basis-40 break-words hyphens-auto">
       <h3
         id={headingId}
         className="text-base font-semibold leading-6 text-[var(--color-foreground)]"
@@ -114,33 +93,31 @@ function PolicyActions({
   readonly timing: string;
   readonly isBusy: boolean;
   readonly onEdit: () => void;
-  readonly onRemove: () => void;
+  readonly onRemove: (trigger?: HTMLButtonElement) => void;
 }) {
   const t = useTranslations("adminOps");
   const common = useTranslations("common");
   return (
-    <div className="flex flex-wrap items-center gap-2 lg:justify-end">
-      <button
-        type="button"
-        onClick={onEdit}
-        disabled={isBusy}
-        aria-label={t("reminders.row.editAria", { timing })}
-        data-testid={`edit-${policyId}`}
-        className={EDIT_ACTION_CLASS}
-      >
-        {common("actions.edit")}
-      </button>
-      <button
-        type="button"
-        onClick={onRemove}
-        disabled={isBusy}
-        aria-label={t("reminders.row.removeAria", { timing })}
-        data-testid={`remove-${policyId}`}
-        className={REMOVE_ACTION_CLASS}
-      >
-        {common("actions.remove")}
-      </button>
-    </div>
+    <RowActions
+      name={timing}
+      menuTestId={`policy-menu-${policyId}`}
+      edit={{
+        ariaLabel: t("reminders.row.editAria", { timing }),
+        onClick: onEdit,
+        disabled: isBusy,
+        testId: `edit-${policyId}`,
+      }}
+      items={[
+        {
+          key: "remove",
+          label: common("actions.remove"),
+          destructive: true,
+          disabled: isBusy,
+          testId: `remove-${policyId}`,
+          onSelect: (trigger) => onRemove(trigger),
+        },
+      ]}
+    />
   );
 }
 
@@ -168,7 +145,7 @@ export function PolicyRow({
       className="rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-card)] p-4 shadow-[var(--shadow-card-compact)]"
     >
       <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-        <div className="flex min-w-0 items-start gap-3">
+        <div className="flex min-w-0 flex-wrap items-start gap-x-3 gap-y-2 lg:flex-1">
           <PolicyToggle
             policy={policy}
             timing={timing}

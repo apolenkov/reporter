@@ -6,27 +6,22 @@ import { type JSX, useContext } from "react";
 import { useTranslations } from "../../../i18n/provider";
 import { SessionContext } from "../../../shared/lib/auth/session-provider";
 import { mutationFailure } from "../../../shared/lib/errors/mutation-error-message";
-import { DashboardContent } from "./dashboard-content";
+import { useDashboardViewState } from "../../../shared/lib/navigation/dashboard-view-state";
+import { NoPeriodState } from "../../../shared/ui/feedback/page-state/report-states";
+import { DashboardContent, type DashboardContentProps } from "./dashboard-content";
 import { useDashboardData } from "./reopen-requests-card/use-dashboard-data";
 
-function DashboardNoPeriod() {
-  const t = useTranslations("headDashboard");
+function DashboardContentWithAddress(props: DashboardContentProps): JSX.Element {
+  const view = useDashboardViewState();
   return (
-    <div className="space-y-6">
-      <header>
-        <h1 className="font-[family-name:var(--font-sans)] text-2xl font-semibold tracking-tight text-[var(--color-primary)]">
-          {t("header.title")}
-        </h1>
-      </header>
-      <div className="flex flex-col items-center justify-center rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-card)] py-24 text-center">
-        <p className="text-lg font-semibold text-[var(--color-foreground)]">
-          {t("header.noPeriodTitle")}
-        </p>
-        <p className="mt-2 text-sm text-[var(--color-muted-foreground)]">
-          {t("header.noPeriodBody")}
-        </p>
-      </div>
-    </div>
+    <DashboardContent
+      {...props}
+      queueFilter={view.queueFilter}
+      queueHref={view.queueHref}
+      risksExpanded={view.risksExpanded}
+      risksHref={view.risksHref}
+      onRisksExpandedChange={view.setRisksExpanded}
+    />
   );
 }
 
@@ -35,28 +30,34 @@ export function DashboardPage(): JSX.Element {
   const session = useContext(SessionContext);
   const data = useDashboardData();
   if (data.weeklyQ.data?.status === "no-period") {
-    return <DashboardNoPeriod />;
+    return <NoPeriodState />;
   }
 
   return (
-    <DashboardContent
+    <DashboardContentWithAddress
       organizationName={session?.organization?.fullName ?? DEFAULT_ORGANIZATION_IDENTITY.fullName}
       review={data.reviewQ.data}
       reviewState={{
         error: data.reviewQ.error,
         isError: data.reviewQ.isError,
+        isFetching: data.reviewQ.isFetching,
+        updatedAt: data.reviewQ.dataUpdatedAt,
         ...data.reviewRecovery,
       }}
       activity={data.activityQ.data}
       activityState={{
         error: data.activityQ.error,
         isError: data.activityQ.isError,
+        isFetching: data.activityQ.isFetching,
+        updatedAt: data.activityQ.dataUpdatedAt,
         ...data.activityRecovery,
       }}
       weeklyReport={data.weeklyQ.data}
       weeklyState={{
         error: data.weeklyQ.error,
         isError: data.weeklyQ.isError,
+        isFetching: data.weeklyQ.isFetching,
+        updatedAt: data.weeklyQ.dataUpdatedAt,
         ...data.weeklyRecovery,
       }}
       revokeAllPending={data.revokeAllMutation.isPending}

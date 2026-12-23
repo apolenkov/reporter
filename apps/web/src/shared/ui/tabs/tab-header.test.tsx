@@ -1,31 +1,152 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
 import { I18nProvider } from "../../../i18n/provider";
-import { TabFilter, TabHeader, TabSearch } from "./tab-header";
+import { TabCountParts, TabFilter, TabHeader, TabPrimaryButton, TabSearch } from "./tab-header";
 
-describe("TabHeader responsive composition", () => {
-  it("keeps content stacked and actions wrappable below xl", () => {
+function FilteredHeader() {
+  return (
+    <TabHeader
+      title="Users"
+      count="13 users"
+      filters={
+        <>
+          <TabFilter
+            value="all"
+            onChange={() => undefined}
+            options={[{ value: "all", label: "All roles" }]}
+            ariaLabel="Filter by role"
+          />
+          <TabFilter
+            value="active"
+            onChange={() => undefined}
+            options={[{ value: "active", label: "Active" }]}
+            ariaLabel="Filter by status"
+          />
+        </>
+      }
+      filtersActiveCount={2}
+      search={<TabSearch value="" onChange={() => undefined} placeholder="Search users…" />}
+      actions={
+        <TabPrimaryButton label="Add user" ariaLabel="Add new user" onClick={() => undefined} />
+      }
+    />
+  );
+}
+
+describe("TabHeader composition", () => {
+  it("keeps title, counter and primary action above filters and search", () => {
+    render(<FilteredHeader />);
+
+    const header = screen.getByTestId("users-tab-header");
+    const title = within(header).getByRole("heading", { name: "Users" });
+    const count = within(header).getByText("13 users");
+    const add = within(header).getByRole("button", { name: "Add new user" });
+    const firstRow = title.closest("div")?.parentElement?.parentElement;
+
+    expect(firstRow).toContainElement(count);
+    expect(firstRow).toContainElement(add);
+    expect(firstRow).not.toContainElement(screen.getByRole("searchbox"));
+    expect(header).not.toHaveClass("xl:flex-row");
+
+    const secondRow = screen.getByRole("searchbox").parentElement?.parentElement;
+    expect(secondRow).toContainElement(screen.getByRole("combobox", { name: "Filter by role" }));
+    expect(secondRow).toContainElement(screen.getByRole("combobox", { name: "Filter by status" }));
+  });
+
+  it("lets the counter text wrap inside its pill instead of overflowing it", () => {
     render(
       <TabHeader
         title="Products"
-        search={<input aria-label="Search products" />}
-        actions={<button type="button">Add product</button>}
+        count={<TabCountParts parts={["Active: 15", "archived: 3"]} />}
       />,
     );
 
-    const header = screen.getByTestId("products-tab-header");
-    const actionGroup = screen.getByRole("button", {
-      name: "Add product",
-    }).parentElement;
-
-    expect(header).toHaveClass("flex-col", "xl:flex-row");
-    expect(header).not.toHaveClass("sm:flex-row");
-    expect(actionGroup).toHaveClass("flex-wrap", "max-sm:grid-cols-1", "xl:flex-nowrap");
-    expect(actionGroup).not.toHaveClass("sm:flex-nowrap");
+    const pill = screen.getByText("Active: 15").parentElement;
+    expect(pill).toHaveClass("flex-wrap", "max-w-full");
+    expect(pill).not.toHaveClass("whitespace-nowrap");
+    expect(screen.getByText("Active: 15")).not.toHaveClass("whitespace-nowrap");
+    expect(screen.getByText("archived: 3")).not.toHaveClass("whitespace-nowrap");
   });
 
-  it("caps the description measure at 65ch (R18)", () => {
+  it("allows a single-text counter to wrap inside its pill", () => {
+    render(<TabHeader title="Users" count="13 users" />);
+
+    const count = screen.getByText("13 users");
+    expect(count).not.toHaveClass("whitespace-nowrap");
+    expect(count.parentElement).toHaveClass("max-w-full", "flex-wrap");
+  });
+
+  it("puts the title and primary action in one phone row with counter and description below", () => {
+    render(
+      <TabHeader
+        title="Users"
+        description="Manage group members and their roles."
+        count="13 users"
+        actions={
+          <TabPrimaryButton label="Add user" ariaLabel="Add new user" onClick={() => undefined} />
+        }
+      />,
+    );
+
+    const title = screen.getByRole("heading", { name: "Users" });
+    const add = screen.getByRole("button", { name: "Add new user" });
+    const count = screen.getByText("13 users").parentElement;
+    const description = screen.getByText("Manage group members and their roles.");
+    const row = title.parentElement?.parentElement?.parentElement;
+    expect(row).toHaveClass("grid", "grid-cols-[minmax(0,1fr)_auto]", "sm:flex");
+    expect(title).toHaveClass(
+      "col-start-1",
+      "row-start-1",
+      "hyphens-auto",
+      "[hyphenate-limit-chars:8_4_4]",
+    );
+    expect(add.parentElement).toHaveClass("col-start-2", "row-start-1");
+    expect(count).toHaveClass("col-span-2", "row-start-2");
+    expect(description).toHaveClass("col-span-2", "row-start-3");
+  });
+
+  it("puts the search field full width above the filters button on a phone", async () => {
+    const user = userEvent.setup();
+    render(<FilteredHeader />);
+
+    const search = screen.getByRole("searchbox");
+    const toggle = screen.getByRole("button", { name: "Filters (2)" });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(toggle).toHaveClass("sm:hidden", "shrink-0", "w-full");
+    expect(toggle.parentElement).toHaveClass("flex", "flex-col", "sm:flex-row");
+    expect(toggle.parentElement).toContainElement(search);
+    expect(search.parentElement).toHaveClass("w-full", "sm:w-auto");
+
+    const panel = document.getElementById(toggle.getAttribute("aria-controls") ?? "");
+    if (!(panel instanceof HTMLElement)) throw new TypeError("Filter panel missing");
+    expect(panel).toHaveClass("hidden", "sm:flex");
+    expect(panel).not.toHaveClass("order-2");
+    expect(panel).toContainElement(screen.getByRole("combobox", { name: "Filter by role" }));
+    expect(toggle.compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(panel).toHaveClass("flex");
+    expect(panel).not.toHaveClass("hidden");
+  });
+});
+
+describe("TabPrimaryButton", () => {
+  it("keeps its accessible name while hiding the label on a phone", () => {
+    render(
+      <TabPrimaryButton label="Add user" ariaLabel="Add new user" onClick={() => undefined} />,
+    );
+
+    const button = screen.getByRole("button", { name: "Add new user" });
+    expect(button).toHaveTextContent("Add user");
+    expect(within(button).getByText("Add user")).toHaveClass("max-sm:hidden");
+  });
+});
+
+describe("TabHeader description measure", () => {
+  it("caps the description at 65ch", () => {
     render(
       <TabHeader
         title="Products"
@@ -67,5 +188,26 @@ describe("TabSearch caption", () => {
     const search = screen.getByRole("searchbox", { name: "Поиск" });
     expect(search).toHaveAttribute("placeholder", "Поиск…");
     expect(screen.getByRole("combobox", { name: "Фильтр" })).toBeInTheDocument();
+  });
+
+  it("shows a visible caption for a labelled filter and names the field by it", () => {
+    render(
+      <TabFilter
+        value="pdf-export"
+        onChange={() => undefined}
+        options={[{ value: "pdf-export", label: "PDF export" }]}
+        label="Queue"
+      />,
+    );
+
+    expect(screen.getByText("Queue")).toBeInTheDocument();
+    const field = screen.getByRole("combobox", { name: "Queue" });
+    expect(field).not.toHaveAttribute("aria-label");
+  });
+
+  it("passes maxLength through to the search input", () => {
+    render(<TabSearch value="" onChange={() => undefined} maxLength={100} />);
+
+    expect(screen.getByRole("searchbox")).toHaveAttribute("maxlength", "100");
   });
 });

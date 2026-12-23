@@ -201,6 +201,7 @@ describe("composed reminder dispatch outcomes", () => {
           head: { userId, email, name },
           lateLeads: [
             {
+              leadId: "late-lead",
               leadName: "Late Lead",
               sectionTitle: "Engineering",
               deadlineIso: reportDeadline.toISOString(),

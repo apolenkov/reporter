@@ -58,12 +58,10 @@ describe("LeadStatusOverview loading layout", () => {
     expect(root).toHaveAttribute("data-layout-stability", "position-width");
   });
 
-  it("stills the skeleton pulse under reduced motion", () => {
+  it("uses the shared placeholder that stops under reduced motion", () => {
     const { container } = renderLoadingOverview();
-    const pulses = container.querySelectorAll(".animate-pulse");
-    expect(pulses.length).toBeGreaterThan(0);
-    for (const el of pulses) {
-      expect(el.className).toContain("motion-reduce:animate-none");
-    }
+    // The shared .skeleton class stops its shimmer under prefers-reduced-motion.
+    expect(container.querySelectorAll(".skeleton").length).toBeGreaterThan(0);
+    expect(container.querySelectorAll(".animate-pulse")).toHaveLength(0);
   });
 });

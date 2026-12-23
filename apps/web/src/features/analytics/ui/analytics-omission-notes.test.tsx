@@ -15,22 +15,27 @@ const NOTHING: RecordOmissionSummary = {
   unknown: false,
 };
 const PROJECT_ID = "10000000-0000-4000-8000-000000000001";
+const REPORT_A = "20000000-0000-4000-8000-000000000001";
+const REPORT_B = "20000000-0000-4000-8000-000000000002";
 
 const period = (
   periodStart: string,
   periodEnd: string,
   omissions: RecordOmissionSummary = NOTHING,
-) => ({ periodStart, periodEnd, omissions });
+  reportId = REPORT_A,
+) => ({ periodStart, periodEnd, reportId, omissions });
 
 const earlier = (omissions?: RecordOmissionSummary) =>
-  period("2026-08-17", "2026-08-23", omissions);
-const later = (omissions?: RecordOmissionSummary) => period("2026-08-24", "2026-08-30", omissions);
+  period("2026-08-17", "2026-08-23", omissions, REPORT_A);
+const later = (omissions?: RecordOmissionSummary) =>
+  period("2026-08-24", "2026-08-30", omissions, REPORT_B);
 
 const historyRows = [
   {
     projectId: PROJECT_ID,
     projectName: "Portal",
     statuses: ["green", "yellow"] as const,
+    riskCounts: [0, 0] as const,
   },
 ];
 const comparisonRows = [
@@ -50,7 +55,12 @@ const note = () => screen.getByRole("note", { name: "Records these figures leave
 describe("analytics omission notes", () => {
   it("stays silent when no period leaves anything out", () => {
     render(
-      <TrafficLightHistoryTable headingId="h" periods={[earlier(), later()]} rows={historyRows} />,
+      <TrafficLightHistoryTable
+        headingId="h"
+        periods={[earlier(), later()]}
+        rows={historyRows}
+        openRisks={[0, 0]}
+      />,
     );
 
     expect(screen.queryByRole("note")).not.toBeInTheDocument();
@@ -65,6 +75,7 @@ describe("analytics omission notes", () => {
           later({ risks: 2, decisions: 1, unknown: false }),
         ]}
         rows={historyRows}
+        openRisks={[0, 0]}
       />,
     );
 
@@ -81,6 +92,7 @@ describe("analytics omission notes", () => {
         headingId="h"
         periods={[later({ risks: 1, decisions: 0, unknown: true })]}
         rows={[]}
+        openRisks={[0]}
       />,
     );
 

@@ -5,14 +5,23 @@ import type {
   SubmissionDashboardRow,
   WeeklyReportReadModel,
 } from "@weeklyreport/shared";
-import type { JSX } from "react";
+import { type JSX, useContext } from "react";
 
 import type { AppLocale } from "../../../i18n/config";
 import { useAppLocale, useTranslations } from "../../../i18n/provider";
+import { SessionContext } from "../../../shared/lib/auth/session-provider";
 import { formatWeekLabel } from "../../../shared/lib/format/format-date";
-import { mapReviewDashboardData, mapWeeklyDashboardData } from "../model/dashboard";
+import type { DashboardQueueFilter } from "../../../shared/lib/navigation/dashboard-view-state";
+import { StaleDataNotice } from "../../../shared/ui/feedback/stale-data/stale-data-notice";
+import type { MappedReviewDashboard, MappedWeeklyDashboard } from "../model/dashboard";
 import { AlertBar } from "./alert-bar";
 import { BlockedAtRiskTable } from "./blocked-at-risk-table";
+import {
+  dashboardPanelModel,
+  groupScopeAvailable,
+  revealEscalationsBlock,
+  usePendingReopenLeadIds,
+} from "./dashboard-parts/dashboard-panel-helpers";
 import { DashboardRevokeAllControl } from "./dashboard-revoke-all-control";
 import {
   DashboardActivityIssue,
@@ -24,7 +33,7 @@ import { KpiCards } from "./dashboard-source-slot/kpi-cards";
 import { LeadSummaryTable } from "./dashboard-source-slot/lead-summary-table";
 import { ReopenRequestsCard } from "./reopen-requests-card/reopen-requests-card";
 
-interface DashboardContentProps {
+export interface DashboardContentProps {
   readonly organizationName: string;
   readonly activity?: ActivityLiveResponse | undefined;
   readonly activityState: DashboardSourceState;
@@ -37,6 +46,11 @@ interface DashboardContentProps {
   readonly onRevokeAll: (reportId: string, onSuccess: () => void) => void;
   readonly onClearRevokeAllFailure?: (() => void) | undefined;
   readonly onRefreshDashboard: () => void;
+  readonly queueFilter?: DashboardQueueFilter | null | undefined;
+  readonly queueHref?: string | undefined;
+  readonly risksExpanded?: boolean | undefined;
+  readonly risksHref?: string | undefined;
+  readonly onRisksExpandedChange?: ((expanded: boolean) => void) | undefined;
 }
 
 function DashboardHeader({
@@ -63,17 +77,25 @@ function DashboardHeader({
   );
 }
 
-interface DashboardPanelsProps {
+export interface DashboardPanelsProps {
   readonly activitySource: DashboardSourceState;
-  readonly queue?: ReturnType<typeof mapReviewDashboardData> | undefined;
+  readonly queue?: MappedReviewDashboard | undefined;
   readonly queueSource: DashboardSourceState;
   readonly reviewReady: boolean;
   readonly reviewSource: DashboardSourceState;
   readonly weeklySource: DashboardSourceState;
-  readonly weekly?: ReturnType<typeof mapWeeklyDashboardData> | undefined;
+  readonly weekly?: MappedWeeklyDashboard | undefined;
   readonly weeklyReport?: WeeklyReportReadModel | undefined;
   readonly reminderRuleId: string | null;
   readonly onRefreshDashboard: () => void;
+  readonly queueFilter?: DashboardQueueFilter | null | undefined;
+  readonly queueHref?: string | undefined;
+  readonly risksExpanded?: boolean | undefined;
+  readonly risksHref?: string | undefined;
+  readonly onRisksExpandedChange?: ((expanded: boolean) => void) | undefined;
+  readonly onRisksActivate?: (() => void) | undefined;
+  readonly groupScopeVisible?: boolean | undefined;
+  readonly queueLoaded?: boolean | undefined;
 }
 
 function DashboardKpiPanel(props: DashboardPanelsProps) {
@@ -85,7 +107,16 @@ function DashboardKpiPanel(props: DashboardPanelsProps) {
       source={props.weeklySource}
       title={t("panels.kpi")}
     >
-      {props.weekly ? <KpiCards data={props.weekly.kpi} /> : null}
+      {props.weekly ? (
+        <KpiCards
+          data={props.weekly.kpi}
+          queueHref={props.queueHref}
+          risksHref={props.risksHref}
+          queueFiltered={props.queueFilter === "pending"}
+          risksExpanded={props.risksExpanded ?? false}
+          onRisksActivate={props.onRisksActivate}
+        />
+      ) : null}
     </DashboardSourceSlot>
   );
 }
@@ -107,6 +138,10 @@ function DashboardQueuePanel(props: DashboardPanelsProps) {
             expectedLeads={props.weekly?.kpi.total}
             reportId={reportId}
             onMutated={props.onRefreshDashboard}
+            awaitingOnly={props.queueFilter === "pending"}
+            clearFilterHref={props.queueHref}
+            showGroupScope={props.groupScopeVisible ?? true}
+            queueLoaded={props.queueLoaded ?? true}
           />
           <DashboardReviewIssue ready={props.reviewReady} source={props.reviewSource} />
           <DashboardActivityIssue source={props.activitySource} />
@@ -146,8 +181,32 @@ function DashboardEscalationPanel(props: DashboardPanelsProps) {
       source={props.weeklySource}
       title={t("panels.escalations")}
     >
-      {props.weekly ? <BlockedAtRiskTable items={props.weekly.blockedAtRisk} /> : null}
+      {props.weekly ? (
+        <BlockedAtRiskTable
+          items={props.weekly.blockedAtRisk}
+          expanded={props.risksExpanded}
+          onExpandedChange={props.onRisksExpandedChange}
+        />
+      ) : null}
     </DashboardSourceSlot>
+  );
+}
+
+function DashboardStaleNotice({
+  sources,
+  onRetry,
+}: {
+  readonly sources: readonly DashboardSourceState[];
+  readonly onRetry: () => void;
+}) {
+  const stale = sources.filter((source) => source.isError && source.updatedAt > 0);
+  if (stale.length === 0) return null;
+  return (
+    <StaleDataNotice
+      updatedAt={Math.min(...stale.map((source) => source.updatedAt))}
+      retrying={stale.some((source) => source.isFetching)}
+      onRetry={onRetry}
+    />
   );
 }
 
@@ -179,39 +238,6 @@ function dashboardIsLoading(panelModel: DashboardPanelsProps): boolean {
   return kpiOrBlockedLoading || leadsLoading;
 }
 
-function dashboardPanelModel(
-  props: DashboardContentProps,
-  locale: AppLocale,
-): DashboardPanelsProps {
-  const { activity, review, weeklyReport, weeklyState } = props;
-  const queue = weeklyReport
-    ? mapReviewDashboardData({
-        weeklyReport,
-        locale,
-        ...(review ? { review } : {}),
-        ...(activity ? { activity } : {}),
-      })
-    : undefined;
-  const weekly = weeklyReport ? mapWeeklyDashboardData({ weeklyReport, locale }) : undefined;
-  return {
-    queue,
-    activitySource: props.activityState,
-    queueSource: weeklyState,
-    reviewReady: review !== undefined,
-    // Review failure must surface in the queue panel that consumes it, even
-    // while the weekly-backed panels stay available.
-    reviewSource: props.reviewState,
-    weeklySource: weeklyState,
-    weekly,
-    weeklyReport,
-    reminderRuleId:
-      weeklyReport?.periodStatus === "published"
-        ? null
-        : (weeklyReport?.activeDeadlineReminderRuleId ?? null),
-    onRefreshDashboard: props.onRefreshDashboard,
-  };
-}
-
 function resolveDashboardWeekLabel(
   weeklyReport: WeeklyReportReadModel | undefined,
   locale: AppLocale,
@@ -223,7 +249,18 @@ function resolveDashboardWeekLabel(
 
 export function DashboardContent(props: DashboardContentProps): JSX.Element {
   const locale = useAppLocale();
-  const panelModel = dashboardPanelModel(props, locale);
+  const session = useContext(SessionContext);
+  const pendingReopenLeadIds = usePendingReopenLeadIds();
+  const onRisksActivate = (): void => {
+    window.requestAnimationFrame(revealEscalationsBlock);
+  };
+  const panelModel = dashboardPanelModel({
+    props,
+    locale,
+    pendingReopenLeadIds,
+    groupScopeVisible: groupScopeAvailable(session),
+    onRisksActivate,
+  });
   const submittedCount = props.weeklyReport?.submissionCount ?? 0;
   const isLoading = dashboardIsLoading(panelModel);
   const resolvedWeekLabel = resolveDashboardWeekLabel(props.weeklyReport, locale);
@@ -231,6 +268,10 @@ export function DashboardContent(props: DashboardContentProps): JSX.Element {
   return (
     <div className="space-y-6" data-dashboard-loading={isLoading} aria-busy={isLoading}>
       <DashboardHeader weekLabel={resolvedWeekLabel} organizationName={props.organizationName} />
+      <DashboardStaleNotice
+        sources={[props.weeklyState, props.reviewState, props.activityState]}
+        onRetry={props.onRefreshDashboard}
+      />
       <DashboardPanels {...panelModel} />
       <DashboardRevokeAllControl
         pending={props.revokeAllPending}

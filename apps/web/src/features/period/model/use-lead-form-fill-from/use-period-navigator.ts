@@ -23,6 +23,7 @@ export type PeriodListboxNav = ReturnType<typeof usePeriodListboxNav>;
 interface PeriodListboxOption {
   readonly id: string;
   readonly dateRange: string;
+  readonly shortDateRange?: string | undefined;
   readonly isCurrent: boolean;
   readonly periodState?: PeriodState | undefined;
   readonly archived: boolean;
@@ -69,6 +70,7 @@ function toPeriodOptions(
   return periods.map((p) => ({
     id: p.id,
     dateRange: p.dateRange,
+    ...(p.shortDateRange === undefined ? {} : { shortDateRange: p.shortDateRange }),
     isCurrent: p.isCurrent,
     ...(p.periodState === undefined ? {} : { periodState: p.periodState }),
     archived: p.archived ?? false,

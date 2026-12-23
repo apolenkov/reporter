@@ -178,10 +178,18 @@ export class RemindersScheduler {
     // One digest email per (rule, group head) per cycle. Escalation always
     // notifies the head — it ignores notificationOptOut.
     const cycleDate = toReminderCycleDate(rule.fireAt);
+    const baseUrl = this.env.APP_BASE_URL;
+    const dashboardUrl = buildHeadDashboardUrl(baseUrl);
     return rule.groups.reduce<Promise<RuleDispatchOutcome>>(
       async (pending, group) => {
         const tally = await pending;
         try {
+          const lateLeads = group.lateLeads.map((lead) => ({
+            leadName: lead.leadName,
+            sectionTitle: lead.sectionTitle,
+            deadlineIso: lead.deadlineIso,
+            sectionUrl: buildHeadSectionUrl(baseUrl, rule.reportId, lead.leadId),
+          }));
           const result = await this.service.requestReminderExecutionWithOutcome(
             rule.id,
             group.head.email,
@@ -190,7 +198,8 @@ export class RemindersScheduler {
               cycleDate,
               headName: group.head.name,
               reportPeriod: rule.reportPeriodLabel,
-              lateLeads: group.lateLeads,
+              dashboardUrl,
+              lateLeads,
               organization,
             },
           );
@@ -205,5 +214,17 @@ export class RemindersScheduler {
 }
 
 function buildSectionUrl(baseUrl: string, reportId: string): string {
-  return `${baseUrl}/lead/report/${encodeURIComponent(reportId)}`;
+  return `${trimBaseUrl(baseUrl)}/lead/report/${encodeURIComponent(reportId)}`;
+}
+
+function buildHeadDashboardUrl(baseUrl: string): string {
+  return `${trimBaseUrl(baseUrl)}/head/dashboard`;
+}
+
+function buildHeadSectionUrl(baseUrl: string, reportId: string, leadId: string): string {
+  return `${trimBaseUrl(baseUrl)}/head/report/${encodeURIComponent(reportId)}?authorId=${encodeURIComponent(leadId)}`;
+}
+
+function trimBaseUrl(baseUrl: string): string {
+  return baseUrl.endsWith("/") ? baseUrl.slice(0, -1) : baseUrl;
 }

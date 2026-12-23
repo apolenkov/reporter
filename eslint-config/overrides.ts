@@ -1,6 +1,8 @@
 import vitest from "@vitest/eslint-plugin";
 import type { Linter } from "eslint";
+import nodeTest from "eslint-node-test";
 
+import { DESIGN_CLASS_RESTRICTIONS } from "./rules/design-classes.ts";
 import { testSyntaxPlugin } from "./rules/test-syntax.ts";
 import { NAMED_TEST_FILES, TEST_CONTOUR_IGNORES, TEST_SUPPORT_FILES } from "./test-contours.ts";
 
@@ -40,6 +42,7 @@ export const overrideConfig: Linter.Config[] = [
             "Immutability regime: prefer const; restructure the binding instead of using let.",
         },
         reflectRestriction,
+        ...DESIGN_CLASS_RESTRICTIONS,
       ],
     },
   },
@@ -123,8 +126,32 @@ export const overrideConfig: Linter.Config[] = [
   {
     // e2e also registers tests in helper files such as *.probe.ts.
     files: [...TEST_CONTOUR_IGNORES, "e2e/**/*.ts"],
-    plugins: { "test-syntax": testSyntaxPlugin },
-    rules: { "test-syntax/banned": "error" },
+    plugins: { "test-syntax": testSyntaxPlugin, "node-test": nodeTest },
+    rules: {
+      "test-syntax/banned": "error",
+      // Ready node:test rules; they look only at files that import node:test. Empty bodies,
+      // trivial assertions and duplicate titles also come from the sonarjs preset.
+      "node-test/no-only-test": "error",
+      "node-test/no-skip-test": "error",
+      "node-test/no-todo-test": "error",
+      "node-test/no-identical-title": "error",
+      "node-test/no-constant-assertion": "error",
+      // Reports a test without a function or with an empty one.
+      "node-test/prefer-todo": "error",
+    },
+  },
+  {
+    files: [...TEST_CONTOUR_IGNORES],
+    // These run on node:test, where vitest rules would reject a guarded t.skip().
+    ignores: ["e2e/**", "**/*.fixture.test.ts"],
+    plugins: { vitest },
+    rules: {
+      // Also reports a test without a function.
+      "vitest/no-disabled-tests": "error",
+      "vitest/warn-todo": "error",
+      // Turns toEqual(true) into toBe(true), which sonarjs/no-trivial-assertions rejects.
+      "vitest/prefer-to-be": "error",
+    },
   },
   // Fixture builders mirror the literal input values used by tests.
   { files: [...TEST_SUPPORT_FILES], rules: { "@typescript-eslint/no-magic-numbers": "off" } },

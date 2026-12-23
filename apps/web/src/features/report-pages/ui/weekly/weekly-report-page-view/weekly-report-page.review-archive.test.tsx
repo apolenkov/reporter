@@ -166,7 +166,7 @@ describe("WeeklyReportPage — review-mode split (report-review-mode) — 5", ()
   it("offers no review-mode toggle to a lead", async () => {
     renderWeeklyReportPage(makeReviewableData(), { role: "lead" });
 
-    await screen.findByRole("heading", { name: "Status Report" });
+    await screen.findByRole("heading", { name: "Summary report" });
     expect(screen.queryByRole("button", { name: "Review" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Read" })).not.toBeInTheDocument();
   });
@@ -179,7 +179,7 @@ describe("WeeklyReportPage — review-mode split (report-review-mode) — 6", ()
   it("offers no review-mode toggle for draft-only review capability", async () => {
     renderWeeklyReportPage(makeDraftOnlyReviewableData(), { role: "head" });
 
-    await screen.findByRole("heading", { name: "Status Report" });
+    await screen.findByRole("heading", { name: "Summary report" });
     expect(screen.queryByRole("button", { name: "Review" })).not.toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "Section reviews" })).not.toBeInTheDocument();
   });
@@ -205,14 +205,17 @@ describe("WeeklyReportPage — acknowledge placement — 8", () => {
     vi.clearAllMocks();
     window.HTMLElement.prototype.scrollIntoView = vi.fn();
   });
-  it("head: Acknowledge sits in the publish cluster on the header, not as a body band", async () => {
+  it("head: Mark as read sits after the report content, not in the header cluster", async () => {
     renderWeeklyReportPage(makeAcknowledgeableData(), { role: "head" });
 
-    const cluster = await screen.findByTestId("acknowledge-header");
-    expect(within(cluster).getByRole("button", { name: /acknowledge/i })).toBeInTheDocument();
-    expect(screen.queryByTestId("acknowledge-body")).not.toBeInTheDocument();
+    const band = await screen.findByTestId("acknowledge-body");
+    expect(await within(band).findByRole("button", { name: /mark as read/i })).toBeInTheDocument();
+    expect(screen.queryByTestId("acknowledge-header")).not.toBeInTheDocument();
+    const overview = document.querySelector('[data-layout-key="report-overview-band"]');
+    if (!overview) throw new Error("Expected the overview band");
+    expect(overview.compareDocumentPosition(band) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     // Acknowledgement never gates publish: the lifecycle button still renders
-    // alongside, un-acknowledged.
+    // un-acknowledged.
     expect(screen.getByRole("button", { name: /publish/i })).toBeInTheDocument();
   });
 });
@@ -221,11 +224,46 @@ describe("WeeklyReportPage — acknowledge placement — 9", () => {
     vi.clearAllMocks();
     window.HTMLElement.prototype.scrollIntoView = vi.fn();
   });
-  it("viewer: Acknowledge stays a body band (no publish cluster to host it)", async () => {
+  it.each(["head", "viewer"] as const)(
+    "%s: Mark as read stays reachable on an empty live report and off paper",
+    async (role) => {
+      const report = makeAcknowledgeableData();
+      renderWeeklyReportPage(
+        {
+          ...report,
+          portfolioOverview: [],
+          escalations: [],
+          leadSections: report.leadSections.map((section) => ({
+            ...section,
+            canReview: false,
+            projects: [],
+            referencedProjects: [],
+            activities: [],
+            items: [],
+            risks: [],
+            decisions: [],
+          })),
+        },
+        { role },
+      );
+
+      const emptyState = await screen.findByTestId("empty-report-state");
+      const band = screen.getByTestId("acknowledge-body");
+      expect(await within(band).findByRole("button", { name: /mark as read/i })).toBeEnabled();
+      expect(band).toHaveAttribute("data-print-hide", "true");
+      expect(
+        emptyState.compareDocumentPosition(band) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    },
+  );
+  it("viewer: Mark as read sits after the report content", async () => {
     renderWeeklyReportPage(makeAcknowledgeableData(), { role: "viewer" });
 
     const band = await screen.findByTestId("acknowledge-body");
-    expect(within(band).getByRole("button", { name: /acknowledge/i })).toBeInTheDocument();
+    expect(await within(band).findByRole("button", { name: /mark as read/i })).toBeInTheDocument();
     expect(screen.queryByTestId("acknowledge-header")).not.toBeInTheDocument();
+    const overview = document.querySelector('[data-layout-key="report-overview-band"]');
+    if (!overview) throw new Error("Expected the overview band");
+    expect(overview.compareDocumentPosition(band) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });

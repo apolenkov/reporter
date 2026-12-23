@@ -153,7 +153,7 @@ describe("Overview entry start", () => {
       );
       expect(
         screen.queryByRole("button", {
-          name: /Add item to .*Noncanonical stage/,
+          name: /\+ Add item to .*Noncanonical stage/,
         }),
       ).not.toBeInTheDocument();
       expect(

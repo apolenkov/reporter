@@ -1,19 +1,23 @@
 import { Inject, Injectable } from "@nestjs/common";
+import type { Prisma } from "@prisma/client";
 
 import { PrismaService } from "../../infrastructure/prisma/prisma.service";
-import type { ActionLogRepository, ActionLogRow } from "./action-log.service";
+import type { ActionLogQuery, ActionLogRepository, ActionLogRow } from "./action-log.service";
+
+// Name search is a convenience; the cap keeps the IN list bounded.
+const MAX_SEARCHED_USERS = 50;
+
 @Injectable()
 export class ActionLogPrismaRepository implements ActionLogRepository {
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
 
-  readonly listActionLog = (pagination: {
-    readonly limit: number;
-    readonly cursor?: string;
-  }): Promise<ActionLogRow[]> => {
+  readonly listActionLog = async (pagination: ActionLogQuery): Promise<ActionLogRow[]> => {
+    const where = await actionLogWhere(this.prisma, pagination);
     return this.prisma.userActionLog.findMany({
       take: pagination.limit,
       skip: pagination.cursor ? 1 : 0,
       ...(pagination.cursor ? { cursor: { id: pagination.cursor } } : {}),
+      ...(where ? { where } : {}),
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       select: {
         id: true,
@@ -30,4 +34,40 @@ export class ActionLogPrismaRepository implements ActionLogRepository {
       },
     });
   };
+}
+
+async function matchingUserIds(
+  prisma: Pick<PrismaService, "user">,
+  query: string,
+): Promise<readonly string[]> {
+  const users = await prisma.user.findMany({
+    where: { name: { contains: query, mode: "insensitive" } },
+    select: { id: true },
+    take: MAX_SEARCHED_USERS,
+  });
+  return users.map((user) => user.id);
+}
+
+async function actionLogWhere(
+  prisma: Pick<PrismaService, "user">,
+  pagination: ActionLogQuery,
+): Promise<Prisma.UserActionLogWhereInput | undefined> {
+  const query = pagination.query?.trim();
+  const filters: Prisma.UserActionLogWhereInput[] = [];
+  if (pagination.failedOnly) filters.push({ status: "fail" });
+  if (query) {
+    const userIds = await matchingUserIds(prisma, query);
+    const procedureCodes = pagination.procedureCodes ?? [];
+    filters.push({
+      OR: [
+        { procedure: { contains: query, mode: "insensitive" } },
+        { userId: { contains: query, mode: "insensitive" } },
+        { correlationId: { contains: query, mode: "insensitive" } },
+        ...(procedureCodes.length > 0 ? [{ procedure: { in: [...procedureCodes] } }] : []),
+        ...(userIds.length > 0 ? [{ userId: { in: [...userIds] } }] : []),
+      ],
+    });
+  }
+  if (filters.length === 0) return undefined;
+  return filters.length === 1 ? filters[0] : { AND: filters };
 }

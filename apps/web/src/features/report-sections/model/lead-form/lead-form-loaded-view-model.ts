@@ -2,6 +2,7 @@ import type {
   MyHistoryEntry,
   PublishedLineage,
   ReportSectionReadModel,
+  ReportStatus,
 } from "@weeklyreport/shared";
 
 import type { AppLocale } from "../../../../i18n/config";
@@ -52,6 +53,7 @@ export interface LeadFormLoadedInput {
   readonly hasPendingReopen?: boolean;
   readonly publishedLineage: PublishedLineage;
   readonly history: readonly MyHistoryEntry[];
+  readonly organizationTimeZone?: string | undefined;
   // Status-only cross-author data drives stage chips and is always fetched.
   readonly crossAuthors: readonly CrossAuthorRow[];
   // Full foreign content is gated and remains undefined until requested.
@@ -90,6 +92,13 @@ export interface LeadFormLoadedViewModel {
   readonly archivedHidden: boolean;
   readonly visiblePeriods: ReportPeriod[];
   readonly isReadOnly: boolean;
+  // Selected period's lifecycle facts for the header status line.
+  readonly reportStatus: ReportStatus;
+  readonly publishedAt: Date | null;
+  readonly submittedAt: Date | null;
+  readonly reopened: boolean;
+  readonly reportDeadline: Date | null;
+  readonly organizationTimeZone: string;
 }
 
 // The author's own records, before co-owners' rows are merged in for display.
@@ -172,6 +181,7 @@ function assembleLoadedViewModel({
     input.selectedPeriodId,
     input.showArchivePeriods,
   );
+  const historyEntry = input.history.find((entry) => entry.reportId === draftSection.reportId);
 
   return {
     products,
@@ -198,6 +208,12 @@ function assembleLoadedViewModel({
     archivedHidden: visiblePeriods.length < data.periods.length,
     visiblePeriods,
     isReadOnly: data.readOnly || input.isSubmitted,
+    reportStatus: historyEntry?.reportStatus ?? "draft",
+    publishedAt: historyEntry?.publishedAt ?? null,
+    submittedAt: draftSection.submittedAt ?? historyEntry?.submittedAt ?? null,
+    reopened: historyEntry?.reopened === true,
+    reportDeadline: historyEntry?.deadline ?? null,
+    organizationTimeZone: input.organizationTimeZone ?? "UTC",
   };
 }
 

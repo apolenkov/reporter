@@ -264,7 +264,7 @@ describe("HeadSlidesClient record omissions", () => {
     });
     await screen.findByTestId("head-slide-card-0");
     expect(screen.getByRole("note", { name: "Records not shown" })).toHaveTextContent(
-      "Not shown: 2 unfinished risks and 1 unfinished decision, still being written.",
+      "The report is incomplete. Still being written: 2 unfinished risks and 1 unfinished decision.",
     );
   });
 

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { I18nProvider } from "../../../../i18n/provider";
@@ -49,8 +49,9 @@ describe("LeadHistoryList", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("Last edit")).toBeInTheDocument();
     const lastEdit = screen.getByText("2 hours ago");
-    expect(lastEdit).toBeInTheDocument();
-    expect(lastEdit).toHaveAttribute("title", "May 17, 2026, 3:00 PM");
+    expect(lastEdit).toBeVisible();
+    expect(screen.getByText("May 17, 2026, 3:00 PM")).toBeVisible();
+    expect(fireEvent.click(lastEdit)).toBe(true);
     expect(screen.queryByText("Products")).not.toBeInTheDocument();
     expect(screen.queryByText("Versions")).not.toBeInTheDocument();
   });
@@ -100,7 +101,7 @@ describe("LeadHistoryList", () => {
       </I18nProvider>,
     );
 
-    expect(screen.getByText(/ · Продуктов с отметкой без риска: 2 · /)).toBeVisible();
+    expect(screen.getByText(/ · Продуктов со статусом, но без риска: 2 · /)).toBeVisible();
   });
 
   it("adds a chip for products without a status only when there are any", () => {

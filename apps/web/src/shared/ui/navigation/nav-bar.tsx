@@ -10,7 +10,7 @@ import { webEnv } from "../../lib/runtime/web-env";
 import { DesktopNav } from "./desktop-nav";
 import { MobileNav } from "./mobile-nav";
 import { isActiveLink } from "./nav-active";
-import { buildNavBarModel } from "./nav-bar-model";
+import { buildNavBarModel, type LeadReportNotice, navLinkMark } from "./nav-bar-model";
 import { NavBrand } from "./nav-brand";
 import { NavRightRail } from "./nav-links/nav-right-rail";
 
@@ -24,7 +24,11 @@ function useOpenedFromStatus(pathname: string): boolean {
   return nextPathname !== null;
 }
 
-export function NavBar(): JSX.Element {
+export interface NavBarProps {
+  readonly leadReportNotice?: LeadReportNotice | null | undefined;
+}
+
+export function NavBar({ leadReportNotice }: NavBarProps = {}): JSX.Element {
   const pathname = usePathname();
   const openedFromStatus = useOpenedFromStatus(pathname);
   const { user, organization, isLoading: sessionLoading } = useSession();
@@ -42,11 +46,13 @@ export function NavBar(): JSX.Element {
   const links = model.visibleLinks.map((link) => ({
     ...link,
     active: isActiveLink(pathname, link.href, model.role, openedFromStatus),
+    mark: navLinkMark(link, leadReportNotice),
   }));
 
   return (
     <header className="w-full bg-[var(--color-card)]" data-testid="nav-bar">
-      <div className="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 px-4 sm:px-6 lg:px-8 xl:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
+      {/* The actions keep their full width and the identity gives way, so nothing covers the links. */}
+      <div className="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 px-4 sm:px-6 lg:px-8 xl:grid-cols-[minmax(0,1fr)_auto_minmax(max-content,1fr)]">
         <NavBrand
           role={model.role}
           userName={model.userName}

@@ -14,6 +14,19 @@ vi.mock("sonner", () => ({
 
 import { JobsTab } from "./jobs-tab";
 
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/",
+  useRouter: () => ({
+    back: () => undefined,
+    forward: () => undefined,
+    refresh: () => undefined,
+    replace: () => undefined,
+    push: () => undefined,
+    prefetch: () => undefined,
+  }),
+  useSearchParams: () => new URLSearchParams(),
+}));
+
 const JOB: FailedJob = {
   id: "job-refresh-proof",
   name: "send-reminder-email",
@@ -126,15 +139,12 @@ describe("JobsTab failed-list refresh through the real tRPC transport", () => {
     async (action) => {
       const { invalidateSpy, proxy, requestPaths } = renderWithRealTransport(action);
 
-      expect(await screen.findByText(JOB.id)).toBeInTheDocument();
+      const row = await screen.findByTestId(`jobs-row-${JOB.id}`);
+      expect(row).toBeInTheDocument();
       if (action === "retry") {
-        await userEvent.click(screen.getByRole("button", { name: `Retry job ${JOB.id}` }));
+        await userEvent.click(within(row).getByRole("button", { name: /^Retry job from/ }));
       } else {
-        await userEvent.click(
-          screen.getByRole("button", {
-            name: `Remove failed job ${JOB.id}`,
-          }),
-        );
+        await userEvent.click(within(row).getByRole("button", { name: /^Remove failed job from/ }));
         const dialog = await screen.findByRole("alertdialog", {
           name: "Remove failed job?",
         });
@@ -191,12 +201,13 @@ describe("JobsTab failed-list refresh through the real tRPC transport", () => {
     }
     render(<JobsTab />, { wrapper: Wrapper });
 
-    expect(await screen.findByText(JOB.id)).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: `Retry job ${JOB.id}` }));
+    const row = await screen.findByTestId(`jobs-row-${JOB.id}`);
+    expect(row).toBeInTheDocument();
+    await userEvent.click(within(row).getByRole("button", { name: /^Retry job from/ }));
     await waitFor(() => {
       expect(requestPaths).toContain("admin.jobs.retryFailed");
     });
-    await userEvent.selectOptions(screen.getByLabelText("Failed job queue"), "pdf-export");
+    await userEvent.selectOptions(screen.getByLabelText("Queue"), "pdf-export");
 
     retryResponse.resolve(trpcResponse({ retried: true, jobId: JOB.id }));
     await waitFor(() => {

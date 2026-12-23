@@ -98,7 +98,7 @@ function WeekComparison({
   })).filter(({ key, now, before }) => key !== "noStatus" || now > 0 || (before ?? 0) > 0);
   return (
     <>
-      <p className="text-compact text-[var(--color-foreground)]">
+      <p className="break-words hyphens-auto text-compact text-[var(--color-foreground)]">
         {previous
           ? t("historySidebar.comparedWeeks", {
               latest: latest.weekLabel,
@@ -108,9 +108,11 @@ function WeekComparison({
       </p>
       <dl className="mt-3 space-y-1.5 text-compact">
         {rows.map(({ key, now, before }) => (
-          <div key={key} className="flex items-baseline justify-between gap-3">
-            <dt className="text-[var(--color-muted-foreground)]">{t(`historySidebar.${key}`)}</dt>
-            <dd className="text-right">
+          <div key={key} className="flex flex-wrap items-baseline justify-between gap-x-3">
+            <dt className="min-w-0 break-words hyphens-auto text-[var(--color-muted-foreground)]">
+              {t(`historySidebar.${key}`)}
+            </dt>
+            <dd className="ml-auto whitespace-nowrap text-right">
               <span className="font-semibold text-[var(--color-foreground)]">{now}</span>
               {before !== undefined && (
                 <span className="ml-2 text-[var(--color-muted-foreground)]">

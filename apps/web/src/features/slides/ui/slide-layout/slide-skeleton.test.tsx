@@ -38,14 +38,14 @@ describe("SlideSkeleton", () => {
     expect(screen.getByTestId("slide-skeleton-article")).toHaveClass(
       "slide-canvas",
       "min-w-0",
-      "sm:min-w-[var(--slide-canvas-min-w)]",
+      "lg:min-w-[var(--slide-canvas-min-w)]",
       "max-w-[var(--slide-canvas-max-w)]",
     );
     const columnHeaders = screen.getByTestId("slide-skeleton-column-headers");
     expect(columnHeaders).toHaveClass(
       "hidden",
       "sm:grid",
-      "sm:grid-cols-[1.35fr_1.25fr_0.85fr_0.85fr]",
+      "sm:grid-cols-[minmax(0,1.35fr)_minmax(0,1.25fr)_minmax(0,0.85fr)_minmax(0,0.85fr)]",
     );
     expect(columnHeaders.children).toHaveLength(4);
     for (const cell of columnHeaders.children) {

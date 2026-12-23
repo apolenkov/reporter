@@ -1,10 +1,15 @@
 "use client";
 
+import { Button } from "@weeklyreport/ui/components/ui/button";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { type JSX, type ReactNode, type RefObject, useRef } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
 import { useFullscreen } from "../../../../shared/hooks/browser/use-fullscreen";
+import {
+  isEditableTarget,
+  matchesShortcut,
+} from "../../../../shared/lib/keyboard/shortcut-registry";
 import type { SectionSlideModel } from "../../model/section-slide-contracts";
 import { slideArticleKey } from "../../model/section-slide-model/section-slide-pagination";
 import { DeckFullscreenOverlay, DeckToolbarControls } from "../deck-fullscreen-overlay";
@@ -36,13 +41,6 @@ function selectedSlide(
   return index >= 0 && index < slides.length ? slides[index] : undefined;
 }
 
-function isEditableTarget(target: EventTarget | null): boolean {
-  if (!(target instanceof Element)) return false;
-  if (target.matches("input, textarea, select")) return true;
-  const editableAncestor = target.closest("[contenteditable]");
-  return editableAncestor !== null && editableAncestor.getAttribute("contenteditable") !== "false";
-}
-
 // Arrow keys page the deck, except while a form control has focus or a
 // modifier is held: Ctrl/Meta/Alt/Shift+Arrow belongs to the browser and AT
 // (Find, word/selection movement, reading commands), so the deck leaves the
@@ -57,11 +55,11 @@ function makeArrowKeyHandler(
     if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
     if (isEditableTarget(e.target)) return;
     if (count === 0) return;
-    if (e.key === "ArrowRight") {
+    if (matchesShortcut(e, "slidesNext")) {
       e.preventDefault();
       onSelect(Math.min(selectedIndex + 1, count - 1));
     }
-    if (e.key === "ArrowLeft") {
+    if (matchesShortcut(e, "slidesPrev")) {
       e.preventDefault();
       onSelect(Math.max(selectedIndex - 1, 0));
     }
@@ -94,9 +92,6 @@ function HeadSlideFrame({
   );
 }
 
-const CAROUSEL_BUTTON_CLASSNAME =
-  "inline-flex h-10 w-10 items-center justify-center rounded-[var(--radius-pill)] border border-[var(--color-border)] bg-[var(--color-card)] text-[var(--color-foreground)] transition-colors hover:border-[var(--color-brand-accent)] hover:text-[var(--color-brand-accent)] disabled:cursor-not-allowed disabled:opacity-35";
-
 function LeadCarouselControls({
   selectedIndex,
   total,
@@ -113,30 +108,32 @@ function LeadCarouselControls({
       role="group"
       aria-label={t("carousel.controlsAria")}
     >
-      <button
+      <Button
         type="button"
+        variant="outline"
+        size="icon-touch"
         onClick={() => onSelect(selectedIndex - 1)}
         disabled={selectedIndex <= 0}
         aria-label={t("carousel.previousSlide")}
-        className={CAROUSEL_BUTTON_CLASSNAME}
       >
         <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-      </button>
+      </Button>
       <span
         aria-live="polite"
         className="min-w-14 text-center text-sm font-semibold text-[var(--color-muted-foreground)]"
       >
         {selectedIndex + 1} / {total}
       </span>
-      <button
+      <Button
         type="button"
+        variant="outline"
+        size="icon-touch"
         onClick={() => onSelect(selectedIndex + 1)}
         disabled={selectedIndex >= total - 1}
         aria-label={t("carousel.nextSlide")}
-        className={CAROUSEL_BUTTON_CLASSNAME}
       >
         <ArrowRight className="h-4 w-4" aria-hidden="true" />
-      </button>
+      </Button>
     </div>
   );
 }

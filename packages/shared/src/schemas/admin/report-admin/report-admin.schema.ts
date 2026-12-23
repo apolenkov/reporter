@@ -32,27 +32,55 @@ export {
 
 const MAX_REPORTING_GROUP_DESCRIPTION_LENGTH = 500;
 
+const reportingGroupFields = {
+  id: z.uuid(),
+  name: z.string().min(1).max(MAX_REPORTING_GROUP_NAME_LENGTH),
+  description: z.string().max(MAX_REPORTING_GROUP_DESCRIPTION_LENGTH).nullable().optional(),
+  archived: z.boolean(),
+  // Optional FK to the User (role=head or admin) that runs this group.
+  // null when the admin has not yet assigned a leader.
+  headUserId: z.uuid().nullable().optional(),
+};
+
 /** Validates one reporting group and its optional leader. */
 export const reportingGroupSchema = z
   .object({
-    id: z.uuid(),
-    name: z.string().min(1).max(MAX_REPORTING_GROUP_NAME_LENGTH),
-    description: z.string().max(MAX_REPORTING_GROUP_DESCRIPTION_LENGTH).nullable().optional(),
-    archived: z.boolean(),
-    // Optional FK to the User (role=head or admin) that runs this group.
-    // null when the admin has not yet assigned a leader.
-    headUserId: z.uuid().nullable().optional(),
+    ...reportingGroupFields,
+    // Row version marker returned by reads; optional for legacy snapshots.
+    updatedAt: z.coerce.date().optional(),
   })
   .readonly();
+
+/** Save input for one reporting group with the optimistic-lock token. */
+export const reportingGroupSaveInputSchema = z
+  .object({
+    ...reportingGroupFields,
+    expectedUpdatedAt: z.coerce.date().optional(),
+  })
+  .readonly();
+
+const adminProjectFields = {
+  id: z.uuid(),
+  name: z.string().min(1),
+  archived: z.boolean(),
+  leadId: z.uuid(),
+  leadName: z.string().min(1),
+};
 
 /** Validates the compact product row shown in admin management. */
 export const adminProjectSchema = z
   .object({
-    id: z.uuid(),
-    name: z.string().min(1),
-    archived: z.boolean(),
-    leadId: z.uuid(),
-    leadName: z.string().min(1),
+    ...adminProjectFields,
+    // Row version marker returned by reads; optional for legacy snapshots.
+    updatedAt: z.coerce.date().optional(),
+  })
+  .readonly();
+
+/** Save input for one product with the optimistic-lock token. */
+export const adminProjectSaveInputSchema = z
+  .object({
+    ...adminProjectFields,
+    expectedUpdatedAt: z.coerce.date().optional(),
   })
   .readonly();
 
@@ -251,8 +279,12 @@ export const pdfRecoveryJobSchema = z
   .object({
     jobId: z.uuid(),
     reportId: z.uuid(),
+    reportPeriodStart: z.coerce.date(),
+    reportPeriodEnd: z.coerce.date(),
     generation: z.number().int().min(1),
     requestedBy: z.uuid(),
+    // Empty when the requester record has no name; the web shows a placeholder.
+    requesterName: z.string(),
     status: pdfExportStatusSchema.extract(["failed", "recovery_required"]),
     createdAt: z.coerce.date(),
   })
@@ -323,8 +355,12 @@ export type QueueName = z.infer<typeof queueNameSchema>;
 export type AdminUser = z.infer<typeof adminUserSchema>;
 /** Reporting group identity with optional lead ownership. */
 export type ReportingGroup = z.infer<typeof reportingGroupSchema>;
+/** Reporting group save input carrying the expected version marker. */
+export type ReportingGroupSaveInput = z.infer<typeof reportingGroupSaveInputSchema>;
 /** Product identity and archive state shown by admin management. */
 export type AdminProject = z.infer<typeof adminProjectSchema>;
+/** Product save input carrying the expected version marker. */
+export type AdminProjectSaveInput = z.infer<typeof adminProjectSaveInputSchema>;
 /** Persisted relationship between one reporting group and one product. */
 export type GroupProduct = z.infer<typeof groupProductSchema>;
 /** Command that adds or removes one group-product relationship. */

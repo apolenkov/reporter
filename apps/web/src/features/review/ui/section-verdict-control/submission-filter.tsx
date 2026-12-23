@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@weeklyreport/ui/components/ui/button";
 import type { JSX } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
@@ -29,15 +30,16 @@ export function SubmissionFilterToggle({
   return (
     <SegmentedToggle ariaLabel={t("review.verdict.sectionFilter")}>
       {SEGMENTS.map((segment) => (
-        <button
+        <Button
           key={segment.value}
           type="button"
+          variant="bare"
           aria-pressed={value === segment.value}
           onClick={() => onChange(segment.value)}
-          className={`${segmentClassName(value === segment.value)} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] focus-visible:ring-offset-1`}
+          className={segmentClassName(value === segment.value)}
         >
           {t(`review.verdict.${segment.labelKey}`)}
-        </button>
+        </Button>
       ))}
     </SegmentedToggle>
   );
@@ -77,14 +79,15 @@ export function DraftHiddenSignal({
         {message}
       </div>
       {isVisible ? (
-        <button
+        <Button
           type="button"
+          variant="outline"
+          size="sm"
           aria-label={t("review.verdict.showAllAria")}
           onClick={onShowAll}
-          className="btn-press inline-flex items-center max-md:min-h-[var(--touch-target-min)] rounded-[var(--radius-pill)] border border-[var(--color-border)] bg-transparent px-3 py-1 text-compact font-semibold text-[var(--color-foreground)] transition-colors hover:border-[var(--color-brand-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] focus-visible:ring-offset-2"
         >
           {t("review.verdict.showAll")}
-        </button>
+        </Button>
       ) : null}
     </div>
   );

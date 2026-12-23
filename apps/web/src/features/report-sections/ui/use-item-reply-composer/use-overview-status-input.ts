@@ -4,6 +4,8 @@ import type { ItemWorkflowStatus } from "@weeklyreport/shared";
 import { useEffect, useRef, useState } from "react";
 
 import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
+import { getClientErrorDetails } from "../../../../shared/lib/errors/client-error-reporting";
+import { mutationErrorMessage } from "../../../../shared/lib/errors/mutation-error-message";
 import { statusInputKind } from "../../model/item-status/item-status";
 import type { ItemStatusInput } from "../../model/lead-actions/lead-item-status-patch";
 import type { StatusOverviewItem } from "../../model/status-overview-next-step/status-overview";
@@ -39,14 +41,13 @@ function useStatusFocusReturn() {
 }
 
 // A fallback failure keeps its dictionary key so a language switch retranslates
-// the visible error along with the open form; server text stays verbatim.
+// the visible error along with the open form; a message the server wrote for people stays verbatim.
 type StatusError =
   { readonly kind: "fallback" } | { readonly kind: "message"; readonly text: string };
 
 function errorFromThrown(error: unknown): StatusError {
-  return error instanceof Error && error.message.trim().length > 0
-    ? { kind: "message", text: error.message }
-    : { kind: "fallback" };
+  if (getClientErrorDetails(error).isUnreachable) return { kind: "fallback" };
+  return errorFromResult(mutationErrorMessage(error, ""));
 }
 
 function errorFromResult(result: string): StatusError {

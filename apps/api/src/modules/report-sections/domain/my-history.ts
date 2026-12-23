@@ -20,6 +20,7 @@ export interface MyHistorySectionRow {
     readonly id: string;
     readonly periodStart: Date;
     readonly periodEnd: Date;
+    readonly deadline: Date | null;
     readonly status: ReportStatus;
     readonly archived: boolean;
     readonly reopened: boolean;
@@ -100,6 +101,7 @@ function toHistoryEntry(s: MyHistorySectionRow) {
     reportId: s.report.id,
     periodStart: s.report.periodStart,
     periodEnd: s.report.periodEnd,
+    deadline: s.report.deadline,
     reportStatus: s.report.status,
     sectionStatus: s.status,
     archived: s.report.archived,

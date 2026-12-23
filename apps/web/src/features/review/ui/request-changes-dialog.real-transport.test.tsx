@@ -104,7 +104,7 @@ describe("Request changes rejection through the public tRPC client", () => {
     // A version conflict is not a bad reason value.
     expect(field).toBeValid();
     expect(field).toHaveAccessibleDescription(
-      `The reporter sees this note on the returned section. ${message} 17 / 2000`,
+      `The reporter will see the note when they open the report themselves. ${message} 17 / 2000`,
     );
     expect(fetcher).toHaveBeenCalledTimes(1);
     expect(onClose).not.toHaveBeenCalled();

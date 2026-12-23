@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  formatOrganizationDate,
   formatOrganizationMoment,
   fromOrganizationWallClock,
   organizationZoneLabel,
@@ -16,6 +17,13 @@ describe("formatOrganizationMoment", () => {
 
     expect(formatOrganizationMoment(deadline, MOSCOW, "ru")).toBe("пт, 25 дек., 18:00 МСК");
     expect(formatOrganizationMoment(deadline, MOSCOW, "en")).toBe("Fri, Dec 25, 6:00 PM MSK");
+  });
+
+  it("names the calendar day on the organization's clock", () => {
+    const lateEvening = new Date("2026-12-31T21:30:00.000Z");
+
+    expect(formatOrganizationDate(lateEvening, MOSCOW, "ru")).toBe("1 янв.");
+    expect(formatOrganizationDate(lateEvening, "UTC", "en")).toBe("Dec 31");
   });
 
   it("moves to the organization's day and year after its midnight", () => {

@@ -6,7 +6,7 @@ import { setupPanel } from "../overview-record-context/overview-record-panel.tes
 
 it("starts from the confirmed text and saves a new value only on Enter", async () => {
   const { store, save } = setupPanel();
-  const field = screen.getByRole("textbox", { name: "Record text" });
+  const field = screen.getByRole("textbox", { name: "Item text" });
   expect(store.isDirty()).toBe(false);
   await userEvent.clear(field);
   await userEvent.type(field, "Edited text{Enter}");
@@ -15,7 +15,7 @@ it("starts from the confirmed text and saves a new value only on Enter", async (
 });
 it("keeps Shift+Enter and composition Enter out of the save path", async () => {
   const { store, save } = setupPanel();
-  const field = screen.getByRole("textbox", { name: "Record text" });
+  const field = screen.getByRole("textbox", { name: "Item text" });
   await userEvent.type(field, "{Shift>}{Enter}{/Shift}second line");
   expect(store.getSnapshot().text).toContain("\nsecond line");
   fireEvent.keyDown(field, { key: "Enter", isComposing: true });
@@ -23,7 +23,7 @@ it("keeps Shift+Enter and composition Enter out of the save path", async () => {
 });
 it("refuses a blank commit and keeps the input available", async () => {
   const { save } = setupPanel();
-  const field = screen.getByRole("textbox", { name: "Record text" });
+  const field = screen.getByRole("textbox", { name: "Item text" });
   await userEvent.clear(field);
   await userEvent.type(field, " {Enter}");
   expect(screen.getByRole("alert")).toHaveTextContent("The text can’t be empty");
@@ -32,7 +32,7 @@ it("refuses a blank commit and keeps the input available", async () => {
 });
 it("preserves typed text after Escape and Keep editing", async () => {
   const { save, close } = setupPanel();
-  const field = screen.getByRole("textbox", { name: "Record text" });
+  const field = screen.getByRole("textbox", { name: "Item text" });
   await userEvent.type(field, " changed{Escape}");
   const alert = screen.getByRole("alertdialog", { name: "Discard changes?" });
   await userEvent.click(within(alert).getByRole("button", { name: "Keep editing" }));

@@ -3,6 +3,7 @@
 
 /* Landing hero styling — «Weekly Report» wordmark + static column */
 @import "./pulse.css";
+@import "./print.css";
 
 @source "../";
 @source "../../../../packages/ui/src";
@@ -25,25 +26,28 @@
     scroll-padding-block: var(--sticky-toolbar-offset, 5rem) 1rem;
     scrollbar-gutter: stable;
     padding: 0.25rem;
+
+    /* Sticky bars stop at the padding; pulling them up by it leaves no strip
+       where the records show through above the bar. */
+    --scrollport-inset: 0.25rem;
   }
 
   #main-content:focus {
     outline: none;
   }
 
-  /* Keeps focused controls clear of the sticky period toolbar (md and up). */
-  @media (width >= 48rem) {
-    html {
-      scroll-padding-top: var(--sticky-toolbar-offset, 5rem);
-    }
+  /* Keeps focused controls clear of the sticky report toolbar and week tabs.
+     Only pages that actually render a sticky toolbar reserve this space. */
+  html:has([data-sticky-toolbar="true"]) {
+    scroll-padding-top: var(--sticky-toolbar-offset, 5rem);
   }
 
   body {
     background-color: var(--color-background);
     background-image:
-      linear-gradient(180deg, rgb(255 255 255 / 68%), rgb(255 255 255 / 0%) 17rem),
-      linear-gradient(90deg, rgb(0 0 0 / 2.2%) 1px, transparent 1px),
-      linear-gradient(0deg, rgb(0 0 0 / 1.6%) 1px, transparent 1px);
+      linear-gradient(180deg, var(--color-paper-body-wash), var(--color-paper-body-wash-end) 17rem),
+      linear-gradient(90deg, var(--color-paper-body-grid-column) 1px, transparent 1px),
+      linear-gradient(0deg, var(--color-paper-body-grid-row) 1px, transparent 1px);
     background-size:
       auto,
       32px 32px,
@@ -64,18 +68,31 @@
 }
 
 @layer components {
+  /* Hatched narrow column that separates published periods with missing days. */
+  .analytics-gap-column {
+    background-image: repeating-linear-gradient(
+      135deg,
+      var(--color-border) 0,
+      var(--color-border) 1px,
+      transparent 1px,
+      transparent 6px
+    );
+  }
+
   .lead-overview-route {
     min-height: 0;
   }
 
   .lead-overview-route-frame {
-    padding-block: 0;
+    padding-block-start: 0.75rem;
   }
 
   /* At high zoom and short visual viewports, use document flow rather than
      constraining the editor behind an on-screen keyboard. */
   @media (height < 32rem) {
     .lead-completion-scrollport {
+      --scrollport-inset: 0rem;
+
       overflow-y: visible;
     }
   }
@@ -85,25 +102,25 @@
     background-image:
       linear-gradient(
         180deg,
-        rgb(255 255 255 / 78%) 0,
-        rgb(255 255 255 / 34%) 8rem,
-        rgb(255 255 255 / 0%) 24rem
+        var(--color-paper-shell-wash) 0,
+        var(--color-paper-shell-wash-mid) 8rem,
+        var(--color-paper-shell-wash-end) 24rem
       ),
       repeating-linear-gradient(
         90deg,
-        rgb(0 98 65 / 3.2%) 0,
-        rgb(0 98 65 / 3.2%) 1px,
+        var(--color-paper-shell-grid) 0,
+        var(--color-paper-shell-grid) 1px,
         transparent 1px,
         transparent 10rem
       ),
       repeating-linear-gradient(
         0deg,
-        rgb(0 0 0 / 1.8%) 0,
-        rgb(0 0 0 / 1.8%) 1px,
+        var(--color-paper-shell-row) 0,
+        var(--color-paper-shell-row) 1px,
         transparent 1px,
         transparent 2rem
       ),
-      linear-gradient(90deg, rgb(194 154 70 / 4.5%), rgb(194 154 70 / 0%) 22rem);
+      linear-gradient(90deg, var(--color-paper-shell-gold), var(--color-paper-shell-gold-end) 22rem);
     background-attachment: fixed;
   }
 }
@@ -132,25 +149,25 @@
       ),
       linear-gradient(
         180deg,
-        rgb(255 255 255 / 78%) 0,
-        rgb(255 255 255 / 34%) 8rem,
-        rgb(255 255 255 / 0%) 24rem
+        var(--color-paper-shell-wash) 0,
+        var(--color-paper-shell-wash-mid) 8rem,
+        var(--color-paper-shell-wash-end) 24rem
       ),
       repeating-linear-gradient(
         90deg,
-        rgb(0 98 65 / 3.2%) 0,
-        rgb(0 98 65 / 3.2%) 1px,
+        var(--color-paper-shell-grid) 0,
+        var(--color-paper-shell-grid) 1px,
         transparent 1px,
         transparent 10rem
       ),
       repeating-linear-gradient(
         0deg,
-        rgb(0 0 0 / 1.8%) 0,
-        rgb(0 0 0 / 1.8%) 1px,
+        var(--color-paper-shell-row) 0,
+        var(--color-paper-shell-row) 1px,
         transparent 1px,
         transparent 2rem
       ),
-      linear-gradient(90deg, rgb(194 154 70 / 4.5%), rgb(194 154 70 / 0%) 22rem);
+      linear-gradient(90deg, var(--color-paper-shell-gold), var(--color-paper-shell-gold-end) 22rem);
   }
 
   .operational-paper-shell > main#main-content {
@@ -233,11 +250,11 @@
 @keyframes sdlc-pulse {
   0%,
   100% {
-    box-shadow: 0 0 0 0 rgb(0 117 74 / 0%);
+    box-shadow: 0 0 0 0 transparent;
   }
 
   50% {
-    box-shadow: 0 0 0 4px rgb(0 117 74 / 18%);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-brand-accent) 18%, transparent);
   }
 }
 
@@ -308,16 +325,35 @@ body:has([data-slot="dialog-content"][data-state="open"])
 .overview-column-headings,
 .overview-week-tabs {
   position: sticky;
-  top: 0;
+  top: calc(0rem - var(--scrollport-inset, 0rem));
   z-index: 10;
   background-color: var(--color-card);
   box-shadow: 0 1px var(--color-border-subtle);
 }
 
 @media (width >= 48rem) {
+  [data-sticky-toolbar="true"] {
+    top: calc(0rem - var(--scrollport-inset, 0rem));
+  }
+
+  /* Cards of the same width scroll under the toolbar; fill its two rounded
+     corners with the page colour so their edges do not show there. */
+  [data-sticky-toolbar="true"]::before {
+    content: "";
+    position: absolute;
+    inset: -1px -1px auto;
+    height: var(--radius);
+    pointer-events: none;
+    background:
+      radial-gradient(circle at 100% 100%, transparent var(--radius), var(--color-background) 0)
+        left / var(--radius) 100% no-repeat,
+      radial-gradient(circle at 0 100%, transparent var(--radius), var(--color-background) 0)
+        right / var(--radius) 100% no-repeat;
+  }
+
   .overview-column-headings,
   .overview-week-tabs {
-    top: var(--sticky-toolbar-height, 3.75rem);
+    top: calc(var(--sticky-toolbar-height, 3.75rem) - var(--scrollport-inset, 0rem));
   }
 }
 

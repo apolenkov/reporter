@@ -3,9 +3,11 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ProjectActivity } from "@weeklyreport/shared";
 import type { ReactNode } from "react";
+import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { TRPCProxyContext } from "../../../../shared/lib/trpc/trpc-context";
+import { expectDefined } from "../../../../test-utils/expect-defined.js";
 import { type CapturedMutation, createMockTRPC } from "../../../../test-utils/mock-trpc";
 import type { AdminUserView } from "../../model/admin-types/admin-types";
 import { ActivityLeadsEditor } from "./activity-leads-editor";
@@ -138,4 +140,30 @@ describe("ActivityLeadsEditor", () => {
     expect(screen.getByText("Belongs to Data")).toBeInTheDocument();
     expect(captured["projectActivity.attachLead"]?.calls).toEqual([]);
   });
+
+  it.each([
+    [
+      "Cannot attach a lead to an archived activity.",
+      "Could not attach the reporter: the activity is archived",
+    ],
+    [
+      "Only users with the lead role can be attached to an activity.",
+      "Could not attach the reporter: only a user with the reporter role can be attached",
+    ],
+  ] as const)(
+    "shows the localized rule reason when attach fails with %s",
+    async (message, expected) => {
+      const user = userEvent.setup();
+      const { captured } = renderEditor();
+      expectDefined(captured["projectActivity.attachLead"]).mutationFn.mockRejectedValue(
+        new Error(message),
+      );
+
+      await user.click(screen.getByLabelText("Toggle Alice L. on Onboarding Revamp"));
+
+      await waitFor(() => {
+        expect(toast.error).toHaveBeenCalledWith(expected);
+      });
+    },
+  );
 });

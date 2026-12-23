@@ -39,7 +39,7 @@ describe("StatusOverviewItemPreview reveal and keyboard", () => {
   it("reserves a decorative pencil and keeps hover free of extra controls", async () => {
     render(<StatusOverviewItemPreview item={item} {...handlers} />);
     const title = screen.getByRole("button", {
-      name: "Edit text: Original text, This week",
+      name: "Original text: Edit text, This week",
     });
     expect(title.querySelector(".overview-pencil")).toHaveAttribute("aria-hidden", "true");
     const details = screen.getByRole("button", {
@@ -56,7 +56,7 @@ describe("StatusOverviewItemPreview reveal and keyboard", () => {
     await userEvent.tab();
     expect(screen.getByRole("button", { name: STATUS_BUTTON })).toHaveFocus();
     await userEvent.tab();
-    const title = screen.getByRole("button", { name: /Edit text:/ });
+    const title = screen.getByRole("button", { name: /Edit text,/ });
     expect(title).toHaveFocus();
     await userEvent.keyboard("{Enter}");
     expect(handlers.onEditItem).toHaveBeenCalledWith(item.editTarget);

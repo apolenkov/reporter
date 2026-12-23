@@ -2,7 +2,7 @@
 import "@testing-library/jest-dom/vitest";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { REVIEW_COMMENT_MAX_LENGTH, reviewVerdictInputSchema } from "@weeklyreport/shared";
 import type { ReactNode } from "react";
@@ -45,11 +45,12 @@ function setup() {
 const submitButton = () => screen.getByRole("button", { name: /Request changes|Requesting/u });
 
 describe("RequestChangesDialog", () => {
-  it("keeps its form in a viewport-bounded scroll surface", () => {
+  it("keeps its form in a viewport-bounded scroll surface with sticky actions", () => {
     setup();
     const dialog = screen.getByRole("dialog");
     expect(dialog).toHaveClass("max-h-[calc(100dvh-2rem)]", "overflow-y-auto");
     expect(dialog).toContainElement(screen.getByLabelText("Reason for the reporter"));
+    expect(submitButton().parentElement).toHaveClass("sticky");
     expect(dialog).toContainElement(submitButton());
   });
 
@@ -66,9 +67,11 @@ describe("RequestChangesDialog", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Enter a reason for the reporter.");
     expect(field).toBeInvalid();
     // The explanatory hint persists next to the error.
-    expect(screen.getByText("The reporter sees this note on the returned section.")).toBeVisible();
+    expect(
+      screen.getByText("The reporter will see the note when they open the report themselves."),
+    ).toBeVisible();
     expect(field).toHaveAccessibleDescription(
-      "The reporter sees this note on the returned section. Enter a reason for the reporter. 0 / 2000",
+      "The reporter will see the note when they open the report themselves. Enter a reason for the reporter. 0 / 2000",
     );
     expect(mutationFn).not.toHaveBeenCalled();
   });
@@ -106,9 +109,11 @@ describe("RequestChangesDialog", () => {
     // A request/version rejection is not a bad field value, so the reason
     // stays valid and the hint keeps its context.
     expect(field).toBeValid();
-    expect(screen.getByText("The reporter sees this note on the returned section.")).toBeVisible();
+    expect(
+      screen.getByText("The reporter will see the note when they open the report themselves."),
+    ).toBeVisible();
     expect(field).toHaveAccessibleDescription(
-      "The reporter sees this note on the returned section. The section changed. 5 / 2000",
+      "The reporter will see the note when they open the report themselves. The section changed. 5 / 2000",
     );
     expect(onClose).not.toHaveBeenCalled();
   });
@@ -118,6 +123,32 @@ describe("RequestChangesDialog", () => {
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(mutationFn).not.toHaveBeenCalled();
+  });
+
+  it("asks before Cancel, Escape or a backdrop click drops a typed reason", async () => {
+    const user = userEvent.setup();
+    const { onClose } = setup();
+    const field = screen.getByLabelText("Reason for the reporter");
+    await user.type(field, "Needs an owner");
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    const confirmation = await screen.findByRole("alertdialog", { name: "Discard changes?" });
+    expect(onClose).not.toHaveBeenCalled();
+    await user.click(within(confirmation).getByRole("button", { name: "Keep editing" }));
+    expect(field).toHaveValue("Needs an owner");
+
+    field.focus();
+    await user.keyboard("{Escape}");
+    const escapeConfirmation = await screen.findByRole("alertdialog", {
+      name: "Discard changes?",
+    });
+    await user.click(within(escapeConfirmation).getByRole("button", { name: "Keep editing" }));
+
+    await user.click(screen.getByTestId("request-changes-dialog"));
+    const backdropConfirmation = await screen.findByRole("alertdialog", {
+      name: "Discard changes?",
+    });
+    await user.click(within(backdropConfirmation).getByRole("button", { name: "Discard" }));
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it("disables submit while pending and ignores a second submit", async () => {
@@ -137,7 +168,7 @@ describe("RequestChangesDialog", () => {
     const field = screen.getByLabelText("Reason for the reporter");
     await userEvent.type(field, "  ab  ");
     expect(field).toHaveAccessibleDescription(
-      "The reporter sees this note on the returned section. 2 / 2000",
+      "The reporter will see the note when they open the report themselves. 2 / 2000",
     );
   });
 
@@ -165,7 +196,7 @@ describe("RequestChangesDialog", () => {
     await user.paste(reason);
     expect(field).toHaveValue(reason);
     expect(field).toHaveAccessibleDescription(
-      `The reporter sees this note on the returned section. ${Array.from(reason.trim()).length} / ${REVIEW_COMMENT_MAX_LENGTH}`,
+      `The reporter will see the note when they open the report themselves. ${Array.from(reason.trim()).length} / ${REVIEW_COMMENT_MAX_LENGTH}`,
     );
     await user.click(submitButton());
     await waitFor(() => {
@@ -196,7 +227,7 @@ describe("RequestChangesDialog", () => {
       });
       expect(await screen.findByRole("alert")).toHaveTextContent(error);
       expect(field).toHaveAccessibleDescription(
-        `The reporter sees this note on the returned section. ${error} ${REVIEW_COMMENT_MAX_LENGTH + 1} / ${REVIEW_COMMENT_MAX_LENGTH}`,
+        `The reporter will see the note when they open the report themselves. ${error} ${REVIEW_COMMENT_MAX_LENGTH + 1} / ${REVIEW_COMMENT_MAX_LENGTH}`,
       );
       expect(field).toBeInvalid();
       expect(field).toHaveValue(reason);
@@ -210,7 +241,7 @@ describe("RequestChangesDialog", () => {
       expect(field).toHaveAttribute("aria-invalid", "false");
       expect(field).toHaveValue(corrected);
       expect(field).toHaveAccessibleDescription(
-        `The reporter sees this note on the returned section. ${REVIEW_COMMENT_MAX_LENGTH} / ${REVIEW_COMMENT_MAX_LENGTH}`,
+        `The reporter will see the note when they open the report themselves. ${REVIEW_COMMENT_MAX_LENGTH} / ${REVIEW_COMMENT_MAX_LENGTH}`,
       );
       mutationFn.mockResolvedValue({
         verdict: "changes_requested",
@@ -250,7 +281,7 @@ describe("RequestChangesDialog", () => {
     await user.paste(reason);
     expect(field).toHaveValue(reason);
     expect(field).toHaveAccessibleDescription(
-      "The reporter sees this note on the returned section. 500 / 2000",
+      "The reporter will see the note when they open the report themselves. 500 / 2000",
     );
     await user.click(submitButton());
     await waitFor(() => {

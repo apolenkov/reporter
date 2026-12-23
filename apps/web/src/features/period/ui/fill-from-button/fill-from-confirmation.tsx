@@ -4,15 +4,12 @@ import Link from "next/link";
 import { type JSX, useState } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
+import { mutationErrorMessage } from "../../../../shared/lib/errors/mutation-error-message";
 import { ConfirmationDialog } from "../../../../shared/ui/dialogs/confirmation-dialog";
 import { REPORTS_ROUTE } from "../../../../shared/ui/navigation/nav-links/nav-links";
 import type { ReportPeriod } from "../../../report-sections";
 
 export type FillFromHandler = (sourceSectionId: string) => void | Promise<void>;
-
-function errorMessage(error: unknown, fallback: string): string {
-  return error instanceof Error && error.message ? error.message : fallback;
-}
 
 interface FillFromConfirmationState {
   period: ReportPeriod | null;
@@ -64,7 +61,7 @@ export function useFillFromConfirmation(
           await onFillFrom(sourceSectionId);
           dismiss();
         } catch (error_: unknown) {
-          setError(errorMessage(error_, t("errors.fillFailedTryAgain")));
+          setError(mutationErrorMessage(error_, t("errors.fillFailedTryAgain")));
         } finally {
           setPending(false);
         }

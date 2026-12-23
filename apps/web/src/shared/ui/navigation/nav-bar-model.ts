@@ -1,8 +1,37 @@
-import type { Role } from "@weeklyreport/shared";
+import type { ReportSectionReadModel, Role } from "@weeklyreport/shared";
 
 import type { SessionState } from "../../lib/auth/session-provider";
 import { initialsFromParts } from "../../lib/format/user-initials";
-import { NAV_LINKS, type NavLink } from "./nav-links/nav-links";
+import {
+  LEAD_REPORT_ROUTE,
+  NAV_LINKS,
+  type NavLink,
+  type NavLinkMark,
+} from "./nav-links/nav-links";
+
+/** The data a returned-section mark in the lead menu needs. */
+export interface LeadReportNotice {
+  readonly returnedCount: number;
+}
+
+/** Derives the lead menu notice from the existing active-section read model. */
+export function leadReportNoticeFromSection(
+  section: ReportSectionReadModel | null | undefined,
+): LeadReportNotice | null {
+  const returned = section?.reviews.some(
+    (review) => review.isCurrent && review.verdict === "changes_requested",
+  );
+  return returned === true ? { returnedCount: 1 } : null;
+}
+
+/** Resolves the typed mark for a link; only the lead report item can carry it. */
+export function navLinkMark(
+  link: NavLink,
+  notice: LeadReportNotice | null | undefined,
+): NavLinkMark | undefined {
+  if (link.href !== LEAD_REPORT_ROUTE || !notice || notice.returnedCount <= 0) return undefined;
+  return { kind: "returned", count: notice.returnedCount };
+}
 
 interface NavBarModel {
   readonly role: Role | null;

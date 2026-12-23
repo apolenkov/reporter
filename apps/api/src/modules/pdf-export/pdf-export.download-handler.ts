@@ -1,7 +1,12 @@
 import { constants, createReadStream, open as openFile } from "node:fs";
 import { resolve, sep } from "node:path";
 
-import type { UserSession } from "@weeklyreport/shared";
+import {
+  type AppLocale,
+  appLocaleSchema,
+  DEFAULT_LOCALE,
+  type UserSession,
+} from "@weeklyreport/shared";
 import type { Request, RequestHandler, Response } from "express";
 
 import { PrismaService } from "../../infrastructure/prisma/prisma.service.js";
@@ -10,6 +15,10 @@ import {
   resolveHumanSession,
 } from "../../lib/dev-auth-fence/human-session.js";
 import type { AppLogger } from "../../lib/logger/logger.js";
+import {
+  buildAttachmentContentDisposition,
+  buildReportFileNames,
+} from "./document/content-disposition.js";
 
 const JOB_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -109,12 +118,21 @@ function openReadOnlyNoFollow(filePath: string): Promise<number | "ENOENT" | "EL
   });
 }
 
-function streamArtifact(
-  res: Response,
-  artifact: { filePath: string; fd: number },
-  deps: PdfDownloadDeps,
-  jobId: string,
-): void {
+interface StreamArtifactInput {
+  readonly res: Response;
+  readonly artifact: { readonly filePath: string; readonly fd: number };
+  readonly deps: PdfDownloadDeps;
+  readonly jobId: string;
+  readonly contentDisposition: string;
+}
+
+function streamArtifact({
+  res,
+  artifact,
+  deps,
+  jobId,
+  contentDisposition,
+}: StreamArtifactInput): void {
   const stream = createReadStream(artifact.filePath, {
     fd: artifact.fd,
     autoClose: true,
@@ -144,9 +162,14 @@ function streamArtifact(
     return;
   }
   res.setHeader("Content-Type", "application/pdf");
-  res.setHeader("Content-Disposition", "attachment");
+  res.setHeader("Content-Disposition", contentDisposition);
   res.setHeader("Cache-Control", "private, no-store");
   stream.pipe(res);
+}
+
+function resolveJobLocale(locale: string): AppLocale {
+  const parsed = appLocaleSchema.safeParse(locale);
+  return parsed.success ? parsed.data : DEFAULT_LOCALE;
 }
 
 function errorCode(error: unknown): string {
@@ -180,6 +203,8 @@ export async function handlePdfDownload(
       reportId: true,
       requestedBy: true,
       generation: true,
+      locale: true,
+      report: { select: { periodStart: true, periodEnd: true } },
     },
   });
   // The job row — not the filesystem — decides whether bytes may be served:
@@ -211,7 +236,13 @@ export async function handlePdfDownload(
       return;
     }
 
-    streamArtifact(res, artifact, deps, jobId);
+    const names = buildReportFileNames(
+      resolveJobLocale(job.locale),
+      job.report.periodStart,
+      job.report.periodEnd,
+    );
+    const contentDisposition = buildAttachmentContentDisposition(names.utf8, names.asciiFallback);
+    streamArtifact({ res, artifact, deps, jobId, contentDisposition });
   } catch (error) {
     deps.logger.error("pdf artifact open failed", {
       jobId,

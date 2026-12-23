@@ -39,7 +39,7 @@ const INLINE_FORM = {
 } as const;
 const PUBLISH_DIALOG = {
   role: "alertdialog",
-  name: "Publish & lock report?",
+  name: "Publish report?",
 } as const;
 
 async function saveUnfinishedRisk(): Promise<void> {
@@ -75,8 +75,8 @@ void test("a risk saved with its name only survives reload and blocks submit by 
   await waitText(`Finish the risk "${NAME}"`);
   const data = await snapshot();
   assert.ok(data.snapshot.includes("unfinished"), "The saved risk is marked as unfinished");
-  await findRole("button", "Continue to Step 3: Preview & submit", "click");
-  await waitScope({ role: "region", name: "Report preview before submission" });
+  await findRole("button", "Continue to Step 3: Review & submit", "click");
+  await waitScope({ role: "region", name: "Section preview before submission" });
   const previewData = await snapshot();
   const submit = oneRef(previewData, "button", /^Submit(?: · \d+ to fix)?$/u);
   // Submit stays reachable on Step 3 (it focuses the blockers) but is aria-disabled.
@@ -94,20 +94,20 @@ void test("Head publication names the unfinished risk it leaves out and never sh
   await loginAsHead(session);
   const reportPath = `/head/report/${LEAD_FORM_FIXTURE.reportId}`;
   await open(reportPath, session);
-  await waitText("Publish & lock", session);
+  await waitText("Publish", session);
   // The Head never reads another author's unfinished text.
   assert.ok(!(await snapshot(session)).snapshot.includes(NAME));
 
-  await findRole("button", "Publish & lock", "click", { session });
+  await findRole("button", "Publish", "click", { session });
   await waitScope(PUBLISH_DIALOG, session);
   const confirmation = await roleText(PUBLISH_DIALOG.role, PUBLISH_DIALOG.name, session);
-  assert.match(confirmation, /1 unfinished risk will be left out of the published report\./u);
+  assert.match(confirmation, /Not included in the published report: 1 unfinished risk\./u);
   assert.ok(!confirmation.includes(NAME));
   await command(
     ["click", await scopedRef(PUBLISH_DIALOG, "button", "Publish anyway", session)],
     session,
   );
-  await waitText("Period published & locked", session);
+  await waitText("Period published and closed for edits", session);
 
   // Searching the published history finds no unfinished text, and says what
   // the searched reports leave out.
@@ -122,7 +122,7 @@ void test("Head publication names the unfinished risk it leaves out and never sh
   await waitText("Reopen period", session);
   const published = await snapshot(session);
   assert.ok(!published.snapshot.includes(NAME));
-  assert.equal(refsByRole(published, "button", "Publish & lock").length, 0);
+  assert.equal(refsByRole(published, "button", "Publish").length, 0);
 });
 
 void test("History recovery clears an open private draft when the same page observes author demotion", async () => {
@@ -130,18 +130,18 @@ void test("History recovery clears an open private draft when the same page obse
   const session = headSession();
   await loginAsHead(session);
   await open(`/head/report/${LEAD_FORM_FIXTURE.reportId}`, session);
-  await waitText("Publish & lock", session);
-  await findRole("button", "Publish & lock", "click", { session });
+  await waitText("Publish", session);
+  await findRole("button", "Publish", "click", { session });
   await waitScope(PUBLISH_DIALOG, session);
   await command(
     ["click", await scopedRef(PUBLISH_DIALOG, "button", "Publish anyway", session)],
     session,
   );
-  await waitText("Period published & locked", session);
+  await waitText("Period published and closed for edits", session);
 
   // The author alone is told the draft was kept and can read it back.
   await open("/reports");
-  const view = /^View 1 unfinished draft kept in /u;
+  const view = /^1 unfinished draft kept · View: /u;
   await waitSnapshot(
     (data) => refsByRole(data, "button", view).length === 1,
     "Expected the History card to name the kept unfinished draft",
@@ -150,7 +150,7 @@ void test("History recovery clears an open private draft when the same page obse
   const dialog = { role: "dialog", name: "Unfinished drafts" } as const;
   await waitScope(dialog);
   assert.ok((await roleText(dialog.role, dialog.name)).includes(NAME));
-  assert.equal(refsByRole(await snapshot(), "button", `Copy risk text: ${NAME}`).length, 1);
+  assert.equal(refsByRole(await snapshot(), "button", `Copy text (risk): ${NAME}`).length, 1);
 
   const documentBefore = await command(["eval", "performance.timeOrigin"]);
   await withDemotedFixtureAuthor(async () => {

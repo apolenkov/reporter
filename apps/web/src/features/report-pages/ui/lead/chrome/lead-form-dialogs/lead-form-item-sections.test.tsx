@@ -78,6 +78,8 @@ function unifiedViewModel(readOnly: boolean): LeadFormLoadedViewModel {
     isReadOnly: readOnly,
     ownPeriodRanks: [],
     products: [],
+    reportDeadline: null,
+    organizationTimeZone: "UTC",
     publishedLockedItemIds: new Set(),
     publishedLockedDecisionIds: new Set(),
     fillFromLocked: false,
@@ -88,6 +90,10 @@ function unifiedViewModel(readOnly: boolean): LeadFormLoadedViewModel {
     hasArchivedPeriods: false,
     archivedHidden: false,
     visiblePeriods: [],
+    reportStatus: "draft",
+    publishedAt: null,
+    submittedAt: null,
+    reopened: false,
   };
 }
 
@@ -124,7 +130,7 @@ describe("LeadFormItemSections — unified activity adapter", () => {
 
     expect(
       screen.getByText(
-        "Current and next week items in one list, grouped by state. Use + Add to create records.",
+        "Current and next week items in one list, grouped by state. Use + Add to create items.",
       ),
     ).toBeVisible();
     expect(screen.getByTestId("unified-host")).toHaveAttribute("data-add-signal", "7");

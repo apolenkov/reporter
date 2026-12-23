@@ -9,7 +9,7 @@ const baseProps = {
   isError: false,
   isRetrying: false,
   onRetry: vi.fn(),
-  title: "Traffic-light history",
+  title: "Status history",
 } as const;
 
 describe("TrendsSection", () => {
@@ -21,7 +21,7 @@ describe("TrendsSection", () => {
       </TrendsSection>,
     );
 
-    expect(screen.getByRole("heading", { name: "Traffic-light history" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Status history" })).toBeInTheDocument();
     expect(screen.getByRole("alert")).toHaveTextContent("Could not load this trend.");
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     expect(onRetry).toHaveBeenCalledOnce();
@@ -36,9 +36,9 @@ describe("TrendsSection", () => {
     // The scroll region inside the table carries the heading name; a second
     // landmark with the same name would fail axe landmark-unique.
     expect(screen.queryByRole("region")).toBeNull();
-    expect(
-      screen.getByRole("heading", { name: "Traffic-light history" }).closest("section"),
-    ).toHaveClass("card-surface");
+    expect(screen.getByRole("heading", { name: "Status history" }).closest("section")).toHaveClass(
+      "card-surface",
+    );
   });
 
   it("announces loading and renders an explicit empty state", () => {

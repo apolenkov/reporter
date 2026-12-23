@@ -4,6 +4,19 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 
 import { expectDefined } from "../../../../test-utils/expect-defined.js";
 
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/",
+  useRouter: () => ({
+    back: () => undefined,
+    forward: () => undefined,
+    refresh: () => undefined,
+    replace: () => undefined,
+    push: () => undefined,
+    prefetch: () => undefined,
+  }),
+  useSearchParams: () => new URLSearchParams(),
+}));
+
 // ----- mocks ---------------------------------------------------------
 
 const toastSuccess = vi.fn();
@@ -29,6 +42,14 @@ import {
   renderTab,
 } from "./periods-tab.test-harness";
 
+async function openDeleteDialog(
+  user: ReturnType<typeof userEvent.setup>,
+  rowId: string,
+): Promise<void> {
+  await user.click(await screen.findByTestId(`action-menu-trigger-${rowId}`));
+  await user.click(await screen.findByTestId(`action-delete-${rowId}`));
+}
+
 // A11y dialog behavioral regressions for periods-tab.tsx:
 //   - delete dialog: Escape key, backdrop click, Cancel button, inner-click
 //     stop-propagation
@@ -50,7 +71,7 @@ describe("PeriodsTab — a11y dialog behavioral regressions", () => {
     renderTab();
 
     // Wait for rows, then open the delete dialog via the delete icon.
-    await user.click(await screen.findByTestId(`action-delete-${openRow.id}`));
+    await openDeleteDialog(user, openRow.id);
     expect(screen.getByTestId("periods-delete-dialog")).toBeInTheDocument();
 
     // Fire Escape on the document — the shared focus hook closes the dialog.
@@ -65,7 +86,7 @@ describe("PeriodsTab — a11y dialog behavioral regressions", () => {
     const user = userEvent.setup();
     renderTab();
 
-    await user.click(await screen.findByTestId(`action-delete-${openRow.id}`));
+    await openDeleteDialog(user, openRow.id);
     expect(screen.getByTestId("periods-delete-dialog")).toBeInTheDocument();
 
     // The backdrop IS the element with data-testid="periods-delete-dialog"
@@ -82,7 +103,7 @@ describe("PeriodsTab — a11y dialog behavioral regressions", () => {
     const user = userEvent.setup();
     renderTab();
 
-    await user.click(await screen.findByTestId(`action-delete-${openRow.id}`));
+    await openDeleteDialog(user, openRow.id);
     expect(screen.getByTestId("periods-delete-dialog")).toBeInTheDocument();
 
     // The Cancel button is inside the dialog; its onClick calls
@@ -98,7 +119,7 @@ describe("PeriodsTab — a11y dialog behavioral regressions", () => {
     const user = userEvent.setup();
     renderTab();
 
-    await user.click(await screen.findByTestId(`action-delete-${openRow.id}`));
+    await openDeleteDialog(user, openRow.id);
     expect(screen.getByTestId("periods-delete-dialog")).toBeInTheDocument();
 
     // DialogSurface dismisses only when target and currentTarget are the
@@ -116,7 +137,7 @@ describe("PeriodsTab — a11y dialog behavioral regressions", () => {
       new Promise(() => undefined),
     );
 
-    await user.click(await screen.findByTestId(`action-delete-${openRow.id}`));
+    await openDeleteDialog(user, openRow.id);
     await user.click(screen.getByRole("button", { name: "Delete" }));
 
     expect(screen.getByTestId("periods-delete-dialog")).toBeInTheDocument();
@@ -224,7 +245,7 @@ describe("PeriodsTab — delete confirmation identity", () => {
     const { captured } = renderTab({ active: [row] });
     const deletePeriod = expectDefined(captured["admin.deleteReport"]);
 
-    await user.click(await screen.findByTestId(`action-delete-${row.id}`));
+    await openDeleteDialog(user, row.id);
 
     expect(screen.getByRole("alertdialog")).toHaveTextContent(label);
     expect(screen.getByRole("alertdialog")).toHaveTextContent(range);

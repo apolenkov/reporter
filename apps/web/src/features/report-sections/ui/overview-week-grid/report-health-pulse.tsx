@@ -1,3 +1,4 @@
+import { Button } from "@weeklyreport/ui/components/ui/button";
 import { type JSX, type MouseEvent, useState } from "react";
 
 import type { AppLocale } from "../../../../i18n/config";
@@ -53,7 +54,7 @@ function HealthyLine({ total, marked }: { readonly total: number; readonly marke
   const t = useTranslations("leadOverview");
   const locale = useAppLocale();
   return (
-    <p className="min-h-[var(--touch-target-min)] py-3 text-sm text-[var(--color-muted-foreground)]">
+    <p className="min-h-[var(--touch-target-min)] py-2 text-sm text-[var(--color-muted-foreground)]">
       <span className="font-semibold text-[var(--color-foreground)]">{t("hl.rh")}</span>
       {" · "}
       {healthyLabel(total, locale)}
@@ -75,12 +76,14 @@ function HealthAttentionList({
     <ul className="mt-3 grid min-w-0 gap-2 lg:grid-cols-2">
       {units.map((unit) => (
         <li key={unit.key} className="min-w-0">
-          <button
+          <Button
+            variant="bare"
             type="button"
+            data-print-content="true"
             onClick={(event: MouseEvent<HTMLButtonElement>) =>
               onInspect(unit.key, event.currentTarget)
             }
-            className="flex min-h-[var(--touch-target-min)] w-full min-w-0 flex-wrap items-center justify-between gap-2 rounded-[var(--radius-sm)] border border-[var(--color-border-subtle)] px-3 py-2 text-left hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
+            className="flex min-h-[var(--touch-target-min)] w-full min-w-0 flex-wrap items-center justify-between gap-2 rounded-[var(--radius-sm)] border border-[var(--color-border-subtle)] px-3 py-2 text-left hover:bg-[var(--color-surface-hover)]"
             aria-label={t("hl.i", { name: unit.name })}
           >
             <span className="min-w-0 flex-1 break-words">
@@ -94,7 +97,7 @@ function HealthAttentionList({
               ) : null}
             </span>
             <SlideStatusBadge status={unit.status} labelVariant="screen" />
-          </button>
+          </Button>
         </li>
       ))}
     </ul>
@@ -121,7 +124,7 @@ export function ReportHealthPulseView({
   return (
     <section
       aria-label={t("hl.rh")}
-      className="mb-5 min-w-0 rounded-[var(--radius)] border border-[var(--color-border-subtle)] bg-[var(--color-card)] px-4 md:mb-7"
+      className="mb-2 min-w-0 rounded-[var(--radius)] border border-[var(--color-border-subtle)] bg-[var(--color-card)] px-4 md:mb-3"
     >
       {attention.length === 0 ? (
         <HealthyLine total={health.total} marked={health.marked} />
@@ -132,7 +135,7 @@ export function ReportHealthPulseView({
               event.preventDefault();
               setOpen(!open);
             }}
-            className="min-h-[var(--touch-target-min)] cursor-pointer rounded-[var(--radius-sm)] py-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] md:py-4"
+            className="min-h-[var(--touch-target-min)] cursor-pointer rounded-[var(--radius-sm)] py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] md:py-3"
           >
             <span className="font-semibold text-[var(--color-foreground)]">{t("hl.rh")}</span>
             {" · "}
@@ -255,13 +258,9 @@ export function ReportHealthDetail({
             <UnbackedMarkNote mark={unit.unbackedMark} />
           </div>
         </div>
-        <button
-          type="button"
-          onClick={onClose}
-          className="min-h-[var(--touch-target-min)] rounded-[var(--radius-sm)] px-3 text-sm font-semibold text-[var(--color-primary)] hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
-        >
+        <Button variant="ghost" size="touch" type="button" onClick={onClose}>
           {t("hl.cl")}
-        </button>
+        </Button>
       </div>
       {unit.historical ? (
         <p className="mt-3 text-sm text-[var(--color-muted-foreground)]">{t("hl.hi")}</p>

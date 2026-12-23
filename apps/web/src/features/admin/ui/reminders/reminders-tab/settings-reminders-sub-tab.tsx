@@ -1,6 +1,9 @@
 "use client";
 
 import type { AppSettings } from "@weeklyreport/shared";
+import { Button } from "@weeklyreport/ui/components/ui/button";
+import { Select } from "@weeklyreport/ui/components/ui/forms/controls";
+import { Field } from "@weeklyreport/ui/components/ui/forms/field";
 import { type JSX, useState } from "react";
 
 import { useAppLocale, useTranslations } from "../../../../../i18n/provider";
@@ -18,20 +21,12 @@ function DefaultTimezoneField({
   const t = useTranslations("adminOps");
   const locale = useAppLocale();
   return (
-    <div>
-      <label
-        htmlFor="default-timezone"
-        className="mb-1 block text-sm font-medium text-[var(--color-foreground)]"
-      >
-        {t("reminders.settings.timezoneLabel")}
-      </label>
-      <select
-        id="default-timezone"
-        name="default-timezone"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className="w-full rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-card)] px-3 py-2.5 text-sm text-[var(--color-foreground)] focus:border-[var(--color-brand-accent)] focus:outline-none focus:ring-2 focus:ring-[var(--color-ring)]"
-      >
+    <Field
+      id="default-timezone"
+      label={t("reminders.settings.timezoneLabel")}
+      hint={t("reminders.settings.timezoneHint")}
+    >
+      <Select name="default-timezone" value={value} onChange={(e) => onChange(e.target.value)}>
         {timezoneOptionsWith(value, locale).map((group) => (
           <optgroup key={group.group} label={group.group}>
             {group.zones.map((z) => (
@@ -41,11 +36,8 @@ function DefaultTimezoneField({
             ))}
           </optgroup>
         ))}
-      </select>
-      <p className="mt-1 text-compact text-[var(--color-muted-foreground)]">
-        {t("reminders.settings.timezoneHint")}
-      </p>
-    </div>
+      </Select>
+    </Field>
   );
 }
 
@@ -87,15 +79,14 @@ export function RemindersSubTab({
       />
 
       <div className="flex items-center gap-3 pt-2">
-        <button
+        <Button
           type="button"
           onClick={handleSave}
-          disabled={isSaving}
-          className="btn-press inline-flex min-h-[var(--touch-target-min)] items-center gap-2 rounded-[var(--radius-pill)] bg-[var(--color-brand-accent)] px-6 py-2.5 text-sm font-semibold text-[var(--color-primary-foreground)] transition-colors hover:bg-[var(--color-primary)] disabled:cursor-not-allowed disabled:opacity-50"
-          aria-label={t("reminders.settings.saveAria")}
+          busy={isSaving}
+          aria-label={isSaving ? undefined : t("reminders.settings.saveAria")}
         >
           {isSaving ? t("reminders.settings.saving") : t("reminders.settings.saveLabel")}
-        </button>
+        </Button>
         {showSaved && (
           <span
             className="flex items-center gap-1 text-sm font-medium text-[var(--color-primary)]"

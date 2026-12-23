@@ -1,6 +1,7 @@
 "use client";
 
 import type { AppSettings } from "@weeklyreport/shared";
+import { Button } from "@weeklyreport/ui/components/ui/button";
 import type { Dispatch, SetStateAction } from "react";
 import { type JSX, useState } from "react";
 
@@ -51,15 +52,16 @@ function SavePeriodPolicyRow({
   const t = useTranslations("adminPeriod");
   return (
     <div className="flex items-center gap-3 pt-2">
-      <button
+      <Button
         type="button"
+        size="touch"
         onClick={onSave}
-        disabled={isSaving || disabled}
-        className="btn-press inline-flex min-h-[var(--touch-target-min)] items-center gap-2 rounded-[var(--radius-pill)] bg-[var(--color-brand-accent)] px-6 py-2.5 text-sm font-semibold text-[var(--color-primary-foreground)] transition-colors hover:bg-[var(--color-primary)] disabled:cursor-not-allowed disabled:opacity-50"
-        aria-label={t("settings.saveAria")}
+        busy={isSaving}
+        disabled={disabled}
+        aria-label={isSaving ? undefined : t("settings.saveAria")}
       >
         {isSaving ? t("settings.saving") : t("settings.saveLabel")}
-      </button>
+      </Button>
       {isSaved && (
         <span
           className="flex items-center gap-1 text-sm font-medium text-[var(--color-primary)]"

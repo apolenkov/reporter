@@ -47,6 +47,7 @@ export interface LeadFormViewModelData {
   readonly isEveryone: boolean;
   readonly visibilityHydrated: boolean;
   readonly isForeignSlidesDeck: boolean;
+  readonly organizationTimeZone?: string | undefined;
 }
 
 export interface LeadFormPresentationState {
@@ -96,6 +97,7 @@ export function leadFormViewModelInput(
     hasPendingReopen: loaded.byPeriodData.reopenBlockedReason === PENDING_REOPEN_REASON,
     publishedLineage: loaded.byPeriodData.publishedLineage,
     history: loaded.historyData,
+    organizationTimeZone: data.organizationTimeZone,
     crossAuthors: data.crossAuthors,
     foreignContent: data.foreignContent,
     isEveryone: data.isEveryone,

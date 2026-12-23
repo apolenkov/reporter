@@ -4,16 +4,16 @@
  * Aesthetic direction: calm editorial-industrial corporate SaaS. The hero is
  * static except for the JS-controlled tagline fade on `.pulse-tagline`.
  *
- * Tokens (mirrored from app palette):
+ * Tokens (one value for both themes: the backdrop is always dark):
  *  --pulse-deep       deepest forest backdrop
- *  --pulse-mid        existing brand-primary mid green
- *  --pulse-tip        existing brand-accent
+ *  --pulse-mid        brand primary mid green
+ *  --pulse-tip        brand accent
  */
 
 :root {
-  --pulse-deep: #0c2620;
-  --pulse-mid: #006241;
-  --pulse-tip: #00754a;
+  --pulse-deep: var(--color-landing-deep);
+  --pulse-mid: var(--color-landing-mid);
+  --pulse-tip: var(--color-landing-tip);
 }
 
 /* ───── PulseMark — display lettering for «Weekly Report» ───── */
@@ -24,7 +24,7 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 0.05em;
-  color: #fff;
+  color: var(--color-landing-text);
 
   /* Pull the whole mark slightly left of the eyeline to break visual
      symmetry; intentional. */
@@ -35,7 +35,7 @@
   font-size: clamp(0.95rem, 1vw + 0.5rem, 1.35rem);
   letter-spacing: 0.22em;
   text-transform: uppercase;
-  color: rgb(255 255 255 / 62%);
+  color: color-mix(in srgb, var(--color-landing-text) 62%, transparent);
   font-weight: 420;
   margin-bottom: 0.4em;
 }
@@ -48,36 +48,18 @@
   font-weight: 560;
 }
 
-/* ───── Tagline under PulseMark (cycling with fade) ───── */
+/* ───── Tagline under PulseMark ───── */
 
 .pulse-tagline {
-  opacity: 1;
   font-size: var(--text-base);
   letter-spacing: 0.01em;
-  color: rgb(255 255 255 / 78%);
+  color: color-mix(in srgb, var(--color-landing-text) 78%, transparent);
   line-height: 1.5;
   margin-top: 1.6rem;
   max-width: 32ch;
 
-  /* Reserve two lines (2 × 1.5em) so a rotation to a tagline wrapping to
-     the second line does not shift the hero layout. */
+  /* Two lines (2 × 1.5em): a shorter phrase does not move the text below. */
   min-height: 3em;
-
-  /* Duration comes from TaglineCycler's inline transition-duration
-     (FADE_MS) — the single source for the swap timing. */
-  transition-property: opacity;
-  transition-timing-function: ease-in-out;
-}
-
-.pulse-tagline[data-visible="false"] {
-  opacity: 0;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .pulse-tagline[data-visible] {
-    opacity: 1;
-    transition-property: none;
-  }
 }
 
 /* ───── Background — gradient + dot grid ───── */
@@ -88,11 +70,15 @@
   overflow: hidden;
   pointer-events: none;
   background:
-    radial-gradient(120% 80% at 50% 110%, transparent 0%, rgb(12 38 32 / 55%) 70%),
+    radial-gradient(
+      120% 80% at 50% 110%,
+      transparent 0%,
+      color-mix(in srgb, var(--pulse-deep) 55%, transparent) 70%
+    ),
     linear-gradient(
       135deg,
       var(--pulse-deep) 0%,
-      #143b30 30%,
+      var(--color-landing-shade) 30%,
       var(--pulse-mid) 65%,
       var(--pulse-tip) 100%
     );
@@ -102,14 +88,16 @@
 .pulse-bg-dots {
   position: absolute;
   inset: 0;
-  background-image: radial-gradient(circle at center, rgb(255 255 255 / 6%) 1px, transparent 1.5px);
+  background-image: radial-gradient(
+    circle at center,
+    color-mix(in srgb, var(--color-landing-text) 6%, transparent) 1px,
+    transparent 1.5px
+  );
   background-size: 32px 32px;
   mask-image: radial-gradient(
     120% 100% at 50% 50%,
-    rgb(0 0 0 / 100%) 30%,
-    rgb(0 0 0 / 30%) 80%,
+    var(--color-tooltip) 30%,
+    color-mix(in srgb, var(--color-tooltip) 30%, transparent) 80%,
     transparent 100%
   );
 }
-
-/* The tagline cycler uses the opacity transition above; no keyframes needed. */

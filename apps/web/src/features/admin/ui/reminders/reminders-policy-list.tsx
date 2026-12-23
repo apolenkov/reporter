@@ -36,7 +36,7 @@ interface RemindersPolicyListProps {
   readonly onNewReminder: () => void;
   readonly onToggleActive: (policy: AdminReminderPolicyView) => void;
   readonly onEdit: (policy: AdminReminderPolicyView) => void;
-  readonly onRemove: (policy: AdminReminderPolicyView) => void;
+  readonly onRemove: (policy: AdminReminderPolicyView, trigger?: HTMLButtonElement) => void;
 }
 
 export function RemindersPolicyList({
@@ -73,7 +73,7 @@ export function RemindersPolicyList({
             timeZone={timeZone}
             onToggleActive={() => onToggleActive(policy)}
             onEdit={() => onEdit(policy)}
-            onRemove={() => onRemove(policy)}
+            onRemove={(trigger) => onRemove(policy, trigger)}
           />
         ))}
     </div>

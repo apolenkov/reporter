@@ -1,3 +1,4 @@
+import { Button } from "@weeklyreport/ui/components/ui/button";
 import { type JSX, useContext, useState } from "react";
 
 import type { AppLocale } from "../../../../i18n/config";
@@ -35,11 +36,12 @@ export function OverviewUnitRecords({
     <div className="flex flex-wrap items-center gap-1.5 text-sm">
       {canShowStart ? (
         <>
-          <button
+          <Button
             type="button"
+            variant="outline"
+            size="sm"
             disabled={!onAddRecord}
             data-overview-focus={`add-risk:${unit.key}`}
-            className="inline-flex min-h-9 items-center rounded-md border border-[var(--color-border)] bg-[var(--color-card)] px-2.5 py-1 text-compact font-semibold text-[var(--color-primary)] transition-colors hover:bg-[var(--color-surface-muted)] disabled:opacity-50"
             onClick={() =>
               onAddRecord?.({
                 kind: "risk",
@@ -49,12 +51,13 @@ export function OverviewUnitRecords({
             }
           >
             {t("sv.ar")}
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
+            variant="outline"
+            size="sm"
             disabled={!onAddRecord}
             data-overview-focus={`add-decision:${unit.key}`}
-            className="inline-flex min-h-9 items-center rounded-md border border-[var(--color-border)] bg-[var(--color-card)] px-2.5 py-1 text-compact font-semibold text-[var(--color-primary)] transition-colors hover:bg-[var(--color-surface-muted)] disabled:opacity-50"
             onClick={() =>
               onAddRecord?.({
                 kind: "decision",
@@ -64,7 +67,7 @@ export function OverviewUnitRecords({
             }
           >
             {t("sv.ad")}
-          </button>
+          </Button>
         </>
       ) : (
         <span className="px-2 text-xs text-[var(--color-muted-foreground)]">
@@ -130,14 +133,15 @@ function SavedRecordActions({
   return (
     <div className="flex shrink-0 items-center gap-1.5">
       {editRecord ? (
-        <button
+        <Button
           type="button"
+          variant="outline"
+          size="sm"
           aria-label={t("sv.er", { kind: kindLabel(record, t), text: record.text })}
           onClick={() => editRecord(record.kind, stableId)}
-          className="min-h-8 rounded border border-[var(--color-border)] px-2 py-0.5 text-compact font-medium text-[var(--color-primary)] hover:bg-[var(--color-surface-hover)]"
         >
           {tc("actions.edit")}
-        </button>
+        </Button>
       ) : null}
       {deleteRecord ? (
         <DeleteRecordButton record={record} onConfirm={() => deleteRecord(record.kind, stableId)} />
@@ -200,15 +204,16 @@ function DeleteRecordButton({
   const [asking, setAsking] = useState(false);
   return (
     <>
-      <button
+      <Button
         type="button"
+        variant="destructive-outline"
+        size="sm"
         aria-haspopup="dialog"
         aria-label={t("sv.dr", { kind, text: record.text })}
         onClick={() => setAsking(true)}
-        className="min-h-8 rounded border border-[var(--color-border)] px-2 py-0.5 text-compact font-medium text-[var(--color-muted-foreground)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-destructive)]"
       >
         {tc("actions.delete")}
-      </button>
+      </Button>
       <ConfirmDeleteDialog
         open={asking}
         title={t("sv.dt", { kind })}

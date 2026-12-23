@@ -1,6 +1,7 @@
 "use client";
 
 import type { PeriodStatus } from "@weeklyreport/shared";
+import { Button } from "@weeklyreport/ui/components/ui/button";
 import {
   Tooltip,
   TooltipContent,
@@ -12,8 +13,6 @@ import { type JSX, useState } from "react";
 import { useTranslations } from "../../../i18n/provider";
 import { usePdfExportJob } from "./use-pdf-export-job";
 
-const EXPORT_BUTTON_CLASS =
-  "btn-press inline-flex h-[var(--toolbar-control-h)] shrink-0 items-center justify-center gap-1.5 rounded-[var(--radius-pill)] border px-3 lg:w-[var(--toolbar-control-h)] lg:px-0 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] focus-visible:ring-offset-1 disabled:cursor-not-allowed";
 const DISABLED_TRIGGER_CLASS =
   "inline-flex shrink-0 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] focus-visible:ring-offset-1";
 const FALLBACK_LINK_CLASS =
@@ -22,12 +21,6 @@ const FALLBACK_LINK_CLASS =
 interface ExportPdfButtonProps {
   readonly reportId: string;
   readonly periodStatus: PeriodStatus;
-}
-
-function exportButtonClassName(isGenerating: boolean): string {
-  return isGenerating
-    ? "border-[var(--color-brand-accent)] bg-[var(--color-brand-accent)] text-[var(--color-primary-foreground)] disabled:opacity-100"
-    : "border-[var(--color-border)] bg-transparent text-[var(--color-foreground)] hover:bg-[var(--color-surface-hover)] disabled:opacity-40";
 }
 
 function RecoveryNotice() {
@@ -48,30 +41,30 @@ function ExportActionButton({
   disabled,
   isGenerating,
   onExport,
-  className,
   describedBy,
 }: {
   readonly disabled: boolean;
   readonly isGenerating: boolean;
   readonly onExport: () => void;
-  readonly className: string;
   readonly describedBy?: string | undefined;
 }) {
   const t = useTranslations("site");
   const exportLabel = t("pdf.exportPdf");
   return (
-    <button
+    <Button
       type="button"
+      variant={isGenerating ? "default" : "outline"}
+      size="sm"
       aria-label={exportLabel}
       onClick={onExport}
-      disabled={disabled}
-      aria-busy={isGenerating}
+      disabled={disabled && !isGenerating}
+      busy={isGenerating}
       aria-describedby={describedBy}
-      className={`${EXPORT_BUTTON_CLASS} ${className}`}
+      className="shrink-0 lg:w-8 lg:px-0"
     >
-      {isGenerating ? <ExportSpinnerIcon /> : <ExportPdfIcon />}
+      {isGenerating ? null : <ExportPdfIcon />}
       <span className="lg:sr-only">{exportLabel}</span>
-    </button>
+    </Button>
   );
 }
 
@@ -91,8 +84,6 @@ export function ExportPdfButton({ reportId, periodStatus }: ExportPdfButtonProps
   // tooltip and the sr-only reason.
   const disabledCaption = t("pdf.disabledCaption");
 
-  const buttonClassName = exportButtonClassName(isGenerating);
-
   return (
     <>
       {!isExportable ? (
@@ -111,7 +102,6 @@ export function ExportPdfButton({ reportId, periodStatus }: ExportPdfButtonProps
                   disabled={disabled}
                   isGenerating={isGenerating}
                   onExport={handleExport}
-                  className={buttonClassName}
                   describedBy={disabledReasonId}
                 />
               </span>
@@ -126,7 +116,6 @@ export function ExportPdfButton({ reportId, periodStatus }: ExportPdfButtonProps
           disabled={disabled}
           isGenerating={isGenerating}
           onExport={handleExport}
-          className={buttonClassName}
         />
       )}
       {!isExportable ? (
@@ -171,31 +160,6 @@ function ExportPdfIcon() {
       <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
       <polyline points="7 10 12 15 17 10" />
       <line x1="12" y1="15" x2="12" y2="3" />
-    </svg>
-  );
-}
-
-function ExportSpinnerIcon() {
-  return (
-    <svg
-      data-testid="export-pdf-spinner"
-      aria-hidden="true"
-      width="14"
-      height="14"
-      viewBox="0 0 12 12"
-      fill="none"
-      className="animate-spin motion-reduce:animate-none"
-    >
-      <circle
-        cx="6"
-        cy="6"
-        r="5"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeDasharray="20 11"
-        opacity="0.9"
-      />
     </svg>
   );
 }

@@ -1,4 +1,5 @@
 import type { INestApplication } from "@nestjs/common";
+import * as Sentry from "@sentry/nestjs";
 import type { Express, RequestHandler } from "express";
 
 import type { PrismaService } from "../infrastructure/prisma/prisma.service";
@@ -53,5 +54,12 @@ export function mountAuthIngress(deps: {
     env: process.env,
     provisionLeadWorkspace,
     auditLogger,
+    reportSignInFailure: (error) => {
+      // The message may name the account, so the log keeps only the kind of the failure.
+      logger.error("Sign-in failed after the identity provider confirmed the user", {
+        errorName: error instanceof Error ? error.name : typeof error,
+      });
+      Sentry.captureException(error);
+    },
   });
 }

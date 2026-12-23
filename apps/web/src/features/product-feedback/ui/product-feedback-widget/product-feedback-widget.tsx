@@ -74,7 +74,8 @@ export function ProductFeedbackWidget(): JSX.Element | null {
           <AlertDescription>
             <p>{t("widget.unknownBody")}</p>
             <Button
-              disabled={!delivery.canRetry || delivery.retrying}
+              disabled={!delivery.canRetry}
+              busy={delivery.retrying}
               size="sm"
               variant="outline"
               onClick={delivery.retry}

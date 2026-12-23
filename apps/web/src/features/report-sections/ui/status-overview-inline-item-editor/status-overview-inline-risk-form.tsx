@@ -1,11 +1,11 @@
+import { Button } from "@weeklyreport/ui/components/ui/button";
+import { Select } from "@weeklyreport/ui/components/ui/forms/controls";
 import { type JSX, useId, useState } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
 import type { Parent, RiskComposerProps } from "../../model/contextual-entry-contract";
 import { useFocusOnMount } from "../status-overview/use-focus-on-mount";
 import {
-  INLINE_RECORD_BUTTON,
-  INLINE_RECORD_CONTROL,
   InlineRecordActions,
   InlineRecordOwnedStages,
   InlineRecordTextField,
@@ -35,7 +35,7 @@ export function InlineRecordHeader({
   const t = useTranslations("leadOverview");
   if (view.compactContext) return null;
   return (
-    <p className="text-sm [overflow-wrap:anywhere]">
+    <p className="text-sm [overflow-wrap:anywhere] hyphens-auto">
       {parent.kind === "product" ? t("sh.p") : t("sh.a")}: <strong>{parent.name}</strong> ·{" "}
       {t("sh.au")}: <strong>{view.authorName}</strong>
     </p>
@@ -94,15 +94,16 @@ function RiskDetailsSection({
       {!alwaysOpen && (
         <>
           <p className="text-sm text-[var(--color-muted-foreground)]">{t("rf.rh")}</p>
-          <button
+          <Button
             type="button"
-            className={INLINE_RECORD_BUTTON}
+            variant="outline"
+            size="touch"
             aria-expanded={expanded}
             aria-controls={`${id}-details`}
             onClick={onToggle}
           >
             {t("rf.ai")}
-          </button>
+          </Button>
         </>
       )}
       {expanded && (
@@ -211,7 +212,7 @@ function Severity({
   return (
     <label className="grid gap-1 text-sm">
       <span className="font-medium">{t("sh.sv")}</span>
-      <select
+      <Select
         name="severity"
         value={value.severity}
         required
@@ -221,11 +222,10 @@ function Severity({
         onChange={(event) =>
           onChange({ ...value, severity: event.target.value as typeof value.severity })
         }
-        className={INLINE_RECORD_CONTROL}
       >
         <option value="at-risk">{tc("statuses.atRisk")}</option>
         <option value="blocked">{tc("statuses.blocked")}</option>
-      </select>
+      </Select>
       {view.errors.severity && <span id={`${id}-severity`}>{view.errors.severity}</span>}
     </label>
   );

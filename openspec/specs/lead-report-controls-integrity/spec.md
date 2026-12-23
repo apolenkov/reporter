@@ -102,8 +102,9 @@ signal and MUST NOT read the persisted traffic-light value, so the health
 edge and visible risk-derived chips cannot contradict. The current lead's
 own-input completeness MUST remain a separate neutral affordance: an exact
 N/M counter with a dashed ring while incomplete, with the ring removed or
-non-dashed when complete. Head dashboards and slides keep consuming the
-persisted traffic light unchanged.
+non-dashed when complete. Head dashboards and slides take
+the product status from the single rule of `status-risk-unification`; no surface
+reads the stored product traffic light as a status.
 
 #### Scenario: a fresh week with no own statuses set
 

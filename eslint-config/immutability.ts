@@ -2,6 +2,7 @@ import eslintComments from "@eslint-community/eslint-plugin-eslint-comments";
 import type { ESLint, Linter } from "eslint";
 import functional from "eslint-plugin-functional";
 
+import { DESIGN_CLASS_RESTRICTIONS } from "./rules/design-classes.ts";
 import { TEST_CONTOUR_IGNORES } from "./test-contours.ts";
 
 const eslintCommentsPlugin = eslintComments as unknown as ESLint.Plugin;
@@ -39,6 +40,7 @@ export const immutabilityConfig: Linter.Config[] = [
           message:
             "Do not use Reflect.apply; call the function directly or through a typed helper.",
         },
+        ...DESIGN_CLASS_RESTRICTIONS,
       ],
     },
   },
@@ -71,6 +73,7 @@ export const immutabilityConfig: Linter.Config[] = [
           message:
             "Do not use Reflect.apply; call the function directly or through a typed helper.",
         },
+        ...DESIGN_CLASS_RESTRICTIONS,
       ],
     },
   },

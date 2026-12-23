@@ -56,7 +56,6 @@ function useQueryRecovery(
 }
 
 function useReviewDashboardQuery() {
-  const t = useTranslations("headDashboard");
   const trpc = useTRPC();
   const options = useMemo(() => trpc.review.dashboard.queryOptions(), [trpc]);
   const query = useQuery({
@@ -67,14 +66,12 @@ function useReviewDashboardQuery() {
     event: "dashboard.review.load_failed",
     component: "DashboardPage",
     procedure: "review.dashboard",
-    toastPrefix: t("actions.loadDashboardFailed"),
   });
   const recovery = useQueryRecovery("review", query, options.queryKey);
   return { query, recovery };
 }
 
 function useWeeklyDashboardQuery() {
-  const t = useTranslations("headDashboard");
   const trpc = useTRPC();
   const options = useMemo(() => trpc.weeklyReport.get.queryOptions({}), [trpc]);
   const query = useQuery({
@@ -86,14 +83,12 @@ function useWeeklyDashboardQuery() {
     component: "DashboardPage",
     procedure: "weeklyReport.get",
     context: { reportId: null },
-    toastPrefix: t("actions.loadStatusReportFailed"),
   });
   const recovery = useQueryRecovery("weeklyReport", query, options.queryKey);
   return { query, recovery };
 }
 
 function useActivityDashboardQuery() {
-  const t = useTranslations("headDashboard");
   const trpc = useTRPC();
   const options = useMemo(() => trpc.activity.live.queryOptions(), [trpc]);
   const query = useQuery({
@@ -105,7 +100,6 @@ function useActivityDashboardQuery() {
     event: "dashboard.activity.load_failed",
     component: "DashboardPage",
     procedure: "activity.live",
-    toastPrefix: t("actions.loadFreshnessFailed"),
   });
   const recovery = useQueryRecovery("activity", query, options.queryKey);
   return { query, recovery };

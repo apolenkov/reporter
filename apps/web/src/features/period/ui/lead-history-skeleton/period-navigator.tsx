@@ -1,6 +1,7 @@
 "use client";
 
-import { type JSX, useId } from "react";
+import { Button } from "@weeklyreport/ui/components/ui/button";
+import { type JSX, type ReactNode, useId } from "react";
 import { toast } from "sonner";
 
 import { type AppTranslator, useAppLocale, useTranslations } from "../../../../i18n/provider";
@@ -31,10 +32,10 @@ interface PeriodNavigatorProps {
   // fabricated flag.
   readonly leadSubmittedAt?: Date | string | null | undefined;
   readonly fallbackLabel?: string | undefined;
+  // Archive toggle and optional notice rendered beside the arrows on the
+  // second phone row and after the arrows on desktop.
+  readonly trailingControls?: ReactNode;
 }
-
-const PERIOD_NAV_ARROW_BUTTON_CLASS =
-  "inline-flex h-[var(--toolbar-control-h)] max-md:min-h-[var(--touch-target-min)] max-md:min-w-[var(--touch-target-min)] items-center justify-center gap-1.5 rounded-[var(--radius-pill)] border border-[var(--color-border)] bg-[var(--color-card)] px-3 py-1.5 text-[var(--color-foreground)] transition-colors hover:border-[var(--color-brand-accent)] hover:text-[var(--color-brand-accent)] focus-visible:shadow-[0_0_0_3px_var(--color-ring)] focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-35";
 
 function PeriodNavArrowButton({
   direction,
@@ -53,10 +54,23 @@ function PeriodNavArrowButton({
   const reasonId = useId();
   const isPrev = direction === "prev";
   return (
-    <button
+    <Button
       type="button"
-      className={PERIOD_NAV_ARROW_BUTTON_CLASS}
-      onClick={unavailableReason ? () => toast.info(unavailableReason) : onClick}
+      variant="outline"
+      size="sm"
+      className={`max-md:min-w-[var(--touch-target-min)] ${
+        isPrev
+          ? "col-start-1 row-start-2 md:col-auto md:row-auto"
+          : "col-start-2 row-start-2 md:col-auto md:row-auto"
+      }`}
+      onClick={onClick}
+      {...(unavailableReason
+        ? {
+            onUnavailable: () => {
+              toast.info(unavailableReason);
+            },
+          }
+        : {})}
       disabled={disabled && !unavailableReason}
       aria-disabled={unavailableReason ? true : undefined}
       aria-describedby={unavailableReason ? reasonId : undefined}
@@ -73,7 +87,7 @@ function PeriodNavArrowButton({
         {isPrev ? t("nav.previous") : t("nav.next")}
       </span>
       {!isPrev && <ChevronRight />}
-    </button>
+    </Button>
   );
 }
 
@@ -99,27 +113,38 @@ function PeriodSelectTrigger({
   const t = useTranslations("leadPeriod");
   const locale = useAppLocale();
   const label = selectedPeriod ? periodLabel(selectedPeriod, locale) : (fallbackLabel ?? "");
+  const shortLabel = selectedPeriod
+    ? periodLabel(
+        {
+          ...selectedPeriod,
+          dateRange: selectedPeriod.shortDateRange ?? selectedPeriod.dateRange,
+        },
+        locale,
+      )
+    : label;
   return (
-    <div className="relative min-w-0 flex-1 md:flex-none md:w-[24ch]">
-      <button
+    <div className="relative col-span-full row-start-1 min-w-0 flex-1 md:col-auto md:row-auto md:w-[24ch] md:flex-none">
+      <Button
         ref={triggerRef}
         type="button"
+        variant="bare"
         role="combobox"
-        aria-label={t("nav.selectReportingPeriod")}
+        aria-label={label ? t("nav.periodTriggerAria", { label }) : t("nav.selectReportingPeriod")}
         title={label || undefined}
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={listboxId}
         aria-activedescendant={open && hasOptions ? `${optionIdPrefix}${activeIdx}` : undefined}
-        className="flex h-[var(--toolbar-control-h)] w-full cursor-pointer items-center gap-1.5 truncate rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-card)] px-2 pr-7 text-left text-compact font-semibold text-[var(--color-foreground)] max-md:min-h-[var(--touch-target-min)] max-md:min-w-[var(--touch-target-min)] focus:border-[var(--color-brand-accent)] focus:outline-none focus:ring-2 focus:ring-[var(--color-ring)]"
+        className="flex h-[var(--toolbar-control-h)] w-full cursor-pointer items-center gap-1.5 truncate rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-card)] px-2 pr-7 text-left text-compact font-semibold text-[var(--color-foreground)] max-md:min-h-[var(--touch-target-min)] max-md:min-w-[var(--touch-target-min)] focus:border-[var(--color-brand-accent)]"
         onClick={toggleOpen}
         onKeyDown={handleTriggerKeyDown}
       >
-        <span className="truncate">{label}</span>
+        <span className="truncate md:hidden">{shortLabel}</span>
+        <span className="hidden truncate md:inline">{label}</span>
         {/* R30: no in-trigger Submitted badge — the header already announces
             the same displayed-period status; the marker stays in the listbox. */}
         {selectedPeriod?.archived && <ArchivedBadge />}
-      </button>
+      </Button>
       <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--color-muted-foreground)]">
         <ChevronDown />
       </span>
@@ -147,6 +172,7 @@ export function PeriodNavigator({
   showLeadSubmissionMarkers = false,
   leadSubmittedAt = null,
   fallbackLabel,
+  trailingControls,
 }: PeriodNavigatorProps): JSX.Element {
   const t = useTranslations("leadPeriod");
   const locale = useAppLocale();
@@ -162,7 +188,7 @@ export function PeriodNavigator({
 
   return (
     <div
-      className="flex min-w-0 max-w-full shrink-0 basis-full items-center gap-1.5 md:basis-auto"
+      className="grid min-w-0 max-w-full shrink-0 basis-full grid-cols-[auto_auto_minmax(0,1fr)] items-center gap-1.5 md:flex md:basis-auto"
       onTouchStart={listbox.handleTouchStart}
       onTouchEnd={listbox.handleTouchEnd}
       role="group"
@@ -192,6 +218,12 @@ export function PeriodNavigator({
         disabled={!selection.hasNext}
         title={selection.hasNext ? t("nav.nextPeriod") : t("nav.latestPeriod")}
       />
+
+      {trailingControls ? (
+        <div className="col-start-3 row-start-2 flex min-w-0 items-center gap-1.5 md:col-auto md:row-auto md:shrink-0">
+          {trailingControls}
+        </div>
+      ) : null}
 
       <PeriodOptionsPanel listbox={listbox} selection={selection} />
     </div>

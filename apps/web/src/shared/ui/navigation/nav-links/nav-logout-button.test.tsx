@@ -110,11 +110,10 @@ describe("NavLogoutButton", () => {
     renderWithQueryClient(<NavLogoutButton />);
 
     const button = screen.getByRole("button", { name: "Sign out" });
-    expect(button).toHaveClass(
-      "h-[var(--toolbar-control-h)]",
-      "min-w-[var(--toolbar-control-h)]",
-      "w-10",
-    );
+    expect(button).toHaveAttribute("data-slot", "button");
+    expect(button).toHaveAttribute("data-variant", "outline");
+    expect(button).toHaveAttribute("data-size", "icon-sm");
+    expect(button).toHaveClass("size-8", "max-md:size-(--touch-target-min)");
   });
 
   it("keeps transition pending until logout resolves and then redirects to root", async () => {
@@ -133,8 +132,9 @@ describe("NavLogoutButton", () => {
       method: "POST",
       credentials: "include",
     });
-    expect(button).toBeDisabled();
-    expect(screen.getByTestId("nav-logout-spinner")).toHaveClass(
+    expect(button).toHaveAttribute("aria-disabled", "true");
+    expect(button).toHaveAttribute("aria-busy", "true");
+    expect(button.querySelector("svg.animate-spin")).toHaveClass(
       "animate-spin",
       "motion-reduce:animate-none",
     );
@@ -174,7 +174,7 @@ describe("NavLogoutButton", () => {
     fireEvent.click(button);
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
-    expect(button).toBeDisabled();
+    expect(button).toHaveAttribute("aria-disabled", "true");
     expect(hrefAssign).not.toHaveBeenCalled();
     expect(document.cookie).toBe(preClickCookie);
 
@@ -183,7 +183,7 @@ describe("NavLogoutButton", () => {
     expect(toast.error).toHaveBeenCalledWith("Sign out failed. You are still signed in.");
     expect(hrefAssign).not.toHaveBeenCalled();
     expect(screen.getByTestId("nav-logout-icon")).toBeInTheDocument();
-    expect(screen.queryByTestId("nav-logout-spinner")).not.toBeInTheDocument();
+    expect(button.querySelector("svg.animate-spin")).toBeNull();
     expect(document.cookie).toBe(preClickCookie);
     expect(sessionTransition.isSessionTransitionActive()).toBe(false);
   });

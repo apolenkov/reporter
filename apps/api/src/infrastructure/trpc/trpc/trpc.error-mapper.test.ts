@@ -1,9 +1,11 @@
 import { TRPCError } from "@trpc/server";
+import { ADMIN_RECORD_CHANGED_MESSAGE } from "@weeklyreport/shared";
 import { describe, expect, it } from "vitest";
 
 import {
   AdminAccessError,
   AdminPeriodOverlapError,
+  AdminRecordChangedError,
   AdminUserNotFoundError,
 } from "../../../modules/admin/index.js";
 import { ArchiveDomainError } from "../../../modules/archive/index.js";
@@ -206,6 +208,14 @@ describe("mapDomainError", () => {
       expect(mapped.message).toBe("User user-1 was not found.");
       expect(mapped.cause).toBe(error);
     });
+  });
+
+  it("maps AdminRecordChangedError to CONFLICT with the stable message", () => {
+    const mapped = mapDomainError(new AdminRecordChangedError());
+
+    expect(mapped).toBeInstanceOf(TRPCError);
+    expect(mapped.code).toBe("CONFLICT");
+    expect(mapped.message).toBe(ADMIN_RECORD_CHANGED_MESSAGE);
   });
 
   describe("ReminderDomainError -> BAD_REQUEST", () => {

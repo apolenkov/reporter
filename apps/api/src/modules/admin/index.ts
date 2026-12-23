@@ -18,6 +18,7 @@ export {
   AdminPeriodOverlapError,
   AdminPeriodStaleStateError,
   AdminProjectNotFoundError,
+  AdminRecordChangedError,
   AdminReminderPolicyConflictError,
   AdminReminderPolicyNotFoundError,
   AdminReopenRequestAlreadyProcessedError,

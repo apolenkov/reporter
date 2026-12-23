@@ -17,6 +17,7 @@ import {
 } from "@trpc/server/observable";
 import { createTRPCOptionsProxy, type TRPCOptionsProxy } from "@trpc/tanstack-react-query";
 import type { AppRouter } from "@weeklyreport/api/infrastructure/trpc/trpc/trpc.router";
+import { ADMIN_RECORD_CHANGED_MESSAGE } from "@weeklyreport/shared";
 import superjson from "superjson";
 
 import { isSessionTransitionActive, runAfterSessionTransition } from "../auth/session-transition";
@@ -25,21 +26,29 @@ import { createTraceparent } from "../telemetry/trace-context";
 // Pages where a 401 must not redirect (would loop): login and /auth/* callbacks.
 const AUTH_REDIRECT_EXEMPT = /^\/(?:$|auth(?:\/|$))/;
 
+/** Tells the sign-in page why the reader is there. */
+export const SESSION_ENDED_REASON = "session-ended";
+
 const HTTP_UNAUTHORIZED = 401;
 const HTTP_CONFLICT = 409;
 
-const PROGRESSIVE_DASHBOARD_PROCEDURES = [
-  "admin.listReopenRequests",
+// Each goes in a request of its own: the menu must not wait for a heavy table, nor one panel for another.
+const SEPARATE_PROCEDURES = [
   "activity.live",
+  "admin.listReopenRequests",
+  "admin.snapshot",
+  "analytics.leadVelocity",
+  "analytics.trafficLightHistory",
+  "auth.me",
   "review.dashboard",
   "weeklyReport.get",
 ] as const;
 
-export function isProgressiveDashboardProcedure(path: string): boolean {
-  return (PROGRESSIVE_DASHBOARD_PROCEDURES as readonly string[]).includes(path);
+export function needsOwnRequest(path: string): boolean {
+  return (SEPARATE_PROCEDURES as readonly string[]).includes(path);
 }
 
-// Redirect target is '/' (no /login route); original path is ?next=.
+// Redirect target is '/' (no /login route); original path is ?next=, the cause is ?reason=.
 export function createAuthRedirectHandler(): (err: unknown) => boolean {
   return (err: unknown): boolean => {
     if (typeof window === "undefined") return false;
@@ -59,7 +68,9 @@ export function createAuthRedirectHandler(): (err: unknown) => boolean {
 
     // Use just pathname+search for assign — keeps the host and scheme
     // implicit (some tests stub window.location and don't include origin).
-    window.location.assign(`/?next=${encodeURIComponent(pathname + search)}`);
+    window.location.assign(
+      `/?next=${encodeURIComponent(pathname + search)}&reason=${SESSION_ENDED_REASON}`,
+    );
     return true;
   };
 }
@@ -125,6 +136,12 @@ export function isConflictError(err: unknown): boolean {
   return data?.code === "CONFLICT" || data?.httpStatus === HTTP_CONFLICT;
 }
 
+// Admin record version mismatch — the server sends one stable message so the
+// edit window can offer loading fresh data instead of a generic error.
+export function isRecordChangedError(err: unknown): boolean {
+  return err instanceof Error && err.message === ADMIN_RECORD_CHANGED_MESSAGE;
+}
+
 export function makeTRPCClient(): TRPCClient<AppRouter> {
   const transportOptions = {
     transformer: superjson,
@@ -140,10 +157,8 @@ export function makeTRPCClient(): TRPCClient<AppRouter> {
       // network error stream and short-circuit before the caller sees it.
       createAuthRedirectLink(),
       splitLink({
-        condition: ({ path }) => isProgressiveDashboardProcedure(path),
-        // A slow dashboard source must not hold ready sibling panels inside
-        // one batch response. Keep the batch wire format, but isolate each
-        // independently rendered root query at the transport boundary.
+        condition: ({ path }) => needsOwnRequest(path),
+        // Same batch wire format, one procedure per request.
         true: httpBatchLink({ ...transportOptions, maxItems: 1 }),
         false: httpBatchLink(transportOptions),
       }),

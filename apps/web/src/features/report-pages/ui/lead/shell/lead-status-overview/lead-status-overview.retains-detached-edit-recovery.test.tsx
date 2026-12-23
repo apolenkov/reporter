@@ -313,11 +313,13 @@ describe("LeadForm Overview", () => {
     }
     expect(saveDraft).toHaveBeenCalledOnce();
 
-    await pollUntil(() =>
-      expect(toast.error).toHaveBeenCalledWith(
-        "This section was changed elsewhere. Reloaded the latest version — re-apply your changes and save again.",
-      ),
+    // The refused move is listed instead of a message that it is gone.
+    const unsaved = await pollUntil(() =>
+      screen.getByRole("region", { name: "1 edit is not in the report" }),
     );
+    expect(unsaved).toHaveTextContent("Current work");
+    expect(unsaved).toHaveTextContent("Week:Next week");
+    expect(toast.error).not.toHaveBeenCalled();
     // The lanes render twice (mobile and desktop copies); the server text
     // must sit in a Current lane and nowhere in Next.
     const laneSelector = {
@@ -346,7 +348,7 @@ describe("LeadForm Overview", () => {
     );
 
     const preview = await itemPreview("Legacy next-week plan");
-    const opener = within(preview).getByRole("button", { name: /^Edit text:/ });
+    const opener = within(preview).getByRole("button", { name: /: Edit text, / });
     await user.click(opener);
     expect(screen.getByRole("button", { name: /^Move/ })).toHaveAttribute("aria-disabled", "true");
     await user.click(screen.getByRole("button", { name: "Cancel" }));

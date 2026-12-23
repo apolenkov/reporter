@@ -25,7 +25,7 @@ describe("RisksSection meta-row", () => {
 
   it("does not render a warning when a product has no stages", () => {
     render(<RisksSection risks={[{ ...BASE_RISK, stageNames: [] }]} sectionAuthorName="Anna" />);
-    expect(screen.queryByText("No stage set")).not.toBeInTheDocument();
+    expect(screen.queryByText("no stage set")).not.toBeInTheDocument();
     expect(screen.queryByText("All stages")).not.toBeInTheDocument();
     expect(screen.queryByRole("group", { name: /^Risk stages:/ })).not.toBeInTheDocument();
   });

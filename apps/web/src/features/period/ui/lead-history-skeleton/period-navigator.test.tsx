@@ -2,7 +2,7 @@
 // paths; the listbox keeps archived options compatible with neutral badges.
 import "@testing-library/jest-dom/vitest";
 
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
@@ -18,6 +18,7 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => navigationState.searchParams,
   usePathname: () => navigationState.pathname,
 }));
+import { I18nProvider } from "../../../../i18n/provider";
 import { PeriodNavigator } from "./period-navigator";
 import { getTrigger, PERIODS } from "./period-navigator.fixtures";
 
@@ -131,6 +132,38 @@ describe("PeriodNavigator (lead)", () => {
     });
   });
 
+  it("uses the short date label for narrow screens and the full label for desktop", () => {
+    const current = PERIODS[0];
+    if (!current) throw new Error("Expected the current period fixture");
+    render(
+      <PeriodNavigator
+        periods={[{ ...current, shortDateRange: "Apr 21–27" }, ...PERIODS.slice(1)]}
+      />,
+    );
+    const trigger = getTrigger();
+    expect(within(trigger).getByText("Apr 21–27 (Current)")).toHaveClass("md:hidden");
+    expect(within(trigger).getByText("Apr 21–27, 2026 (Current)")).toHaveClass(
+      "hidden",
+      "md:inline",
+    );
+  });
+
+  it("keeps the full date as the option's accessible name while showing the short date", () => {
+    const current = PERIODS[0];
+    if (!current) throw new Error("Expected the current period fixture");
+    render(
+      <PeriodNavigator
+        periods={[{ ...current, shortDateRange: "Apr 21–27" }, ...PERIODS.slice(1)]}
+      />,
+    );
+    fireEvent.click(getTrigger());
+    const option = screen.getByRole("option", { name: /Apr 21–27, 2026/ });
+    const shortLabel = within(option).getByText("Apr 21–27 (Current)");
+    expect(shortLabel).toHaveAttribute("aria-hidden", "true");
+    const fullLabel = within(option).getByText("Apr 21–27, 2026 (Current)");
+    expect(fullLabel).toHaveClass("sr-only", "md:not-sr-only", "md:flex-1", "md:truncate");
+  });
+
   it("container div has role='group' with the period navigation aria-label", () => {
     render(<PeriodNavigator periods={PERIODS} />);
     expect(
@@ -138,6 +171,43 @@ describe("PeriodNavigator (lead)", () => {
         name: "Period navigation (swipe left/right or use arrows)",
       }),
     ).toBeInTheDocument();
+  });
+
+  it("starts Russian period arrow accessible names with the visible word", () => {
+    render(
+      <I18nProvider initialLocale="ru">
+        <PeriodNavigator periods={PERIODS} />
+      </I18nProvider>,
+    );
+
+    expect(screen.getByRole("button", { name: "Назад: предыдущий период" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Вперёд: следующий период" })).toBeInTheDocument();
+  });
+
+  it("puts the week selector on its own phone row and arrows with trailing controls below", () => {
+    render(
+      <PeriodNavigator
+        periods={PERIODS}
+        trailingControls={<button type="button">Archive</button>}
+      />,
+    );
+    const navigation = screen.getByRole("group", {
+      name: "Period navigation (swipe left/right or use arrows)",
+    });
+
+    expect(navigation).toHaveClass("grid", "grid-cols-[auto_auto_minmax(0,1fr)]", "md:flex");
+    expect(getTrigger().parentElement).toHaveClass("col-span-full", "row-start-1");
+    expect(screen.getByRole("button", { name: "Previous period" })).toHaveClass(
+      "col-start-1",
+      "row-start-2",
+    );
+    expect(screen.getByRole("button", { name: "Next period" })).toHaveClass(
+      "col-start-2",
+      "row-start-2",
+    );
+    const archive = screen.getByRole("button", { name: "Archive" });
+    expect(navigation).toContainElement(archive);
+    expect(archive.parentElement).toHaveClass("col-start-3", "row-start-2");
   });
 
   it("uses a full compact row without growing across the desktop toolbar", () => {
@@ -159,7 +229,7 @@ describe("PeriodNavigator (lead)", () => {
     for (const arrow of screen.getAllByRole("button", {
       name: /period$/i,
     })) {
-      expect(arrow.className).toContain("max-md:min-h-[var(--touch-target-min)]");
+      expect(arrow.className).toContain("max-md:min-h-(--touch-target-min)");
       expect(arrow.className).toContain("max-md:min-w-[var(--touch-target-min)]");
       expect(arrow.querySelector("span")?.className).toContain("md:inline");
       // R46: labels must not drop again at xl — wide screens have room for text.

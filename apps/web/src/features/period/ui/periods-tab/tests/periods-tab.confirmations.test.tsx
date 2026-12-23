@@ -11,16 +11,32 @@ vi.mock("sonner", () => ({
 import { expectDefined } from "../../../../../test-utils/expect-defined.js";
 import { openReport, openRow, publishedFresh, renderTab } from "../periods-tab.test-harness";
 
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/",
+  useRouter: () => ({
+    back: () => undefined,
+    forward: () => undefined,
+    refresh: () => undefined,
+    replace: () => undefined,
+    push: () => undefined,
+    prefetch: () => undefined,
+  }),
+  useSearchParams: () => new URLSearchParams(),
+}));
+
 describe("PeriodsTab: confirmations", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
-  it("archives a period only after confirmation", async () => {
+  it("archives a period only after confirmation and offers restore in the notification", async () => {
     const { captured } = renderTab();
     const archive = expectDefined(captured["admin.archivePeriod"]);
+    const unarchive = expectDefined(captured["admin.unarchivePeriod"]);
     archive.mutationFn.mockResolvedValue({ success: true });
+    unarchive.mutationFn.mockResolvedValue({ success: true });
 
+    await userEvent.click(await screen.findByTestId(`action-menu-trigger-${publishedFresh.id}`));
     await userEvent.click(await screen.findByTestId(`action-archive-${publishedFresh.id}`));
 
     const dialog = screen.getByRole("alertdialog");
@@ -29,6 +45,24 @@ describe("PeriodsTab: confirmations", () => {
     await waitFor(() => expect(archive.mutationFn).toHaveBeenCalledOnce());
     expect(archive.calls[0]).toEqual({ periodId: publishedFresh.id });
     await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+
+    const toastCall = vi.mocked(toast.success).mock.calls.at(-1);
+    expect(toastCall?.[0]).toBe("Period archived");
+    const action = toastCall?.[1]?.action;
+    if (action === undefined || typeof action !== "object" || action === null) {
+      throw new TypeError("Restore toast action missing");
+    }
+    if (!("label" in action) || action.label !== "Restore") {
+      throw new TypeError("Restore toast label missing");
+    }
+    if (!("onClick" in action) || typeof action.onClick !== "function") {
+      throw new TypeError("Restore toast action is not callable");
+    }
+    await act(async () => {
+      await Promise.resolve();
+      (action.onClick as () => void)();
+    });
+    expect(unarchive.calls).toEqual([{ periodId: publishedFresh.id }]);
   });
 
   it("keeps a refused archive in its dialog and forgets the reason on the next open", async () => {
@@ -36,8 +70,9 @@ describe("PeriodsTab: confirmations", () => {
     expectDefined(captured["admin.archivePeriod"]).mutationFn.mockRejectedValue(
       new Error("Period is not published"),
     );
-    const trigger = await screen.findByTestId(`action-archive-${publishedFresh.id}`);
+    const trigger = await screen.findByTestId(`action-menu-trigger-${publishedFresh.id}`);
     await userEvent.click(trigger);
+    await userEvent.click(await screen.findByTestId(`action-archive-${publishedFresh.id}`));
     await userEvent.click(screen.getByRole("button", { name: "Archive" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Period is not published");
@@ -46,6 +81,7 @@ describe("PeriodsTab: confirmations", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
     await userEvent.click(trigger);
+    await userEvent.click(await screen.findByTestId(`action-archive-${publishedFresh.id}`));
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Archive" })).toBeEnabled();
   });
@@ -54,7 +90,7 @@ describe("PeriodsTab: confirmations", () => {
     renderTab();
     await userEvent.click(await screen.findByTestId(`action-publish-${openRow.id}`));
 
-    const dialog = screen.getByRole("alertdialog", { name: "Publish & lock report?" });
+    const dialog = screen.getByRole("alertdialog", { name: "Publish report?" });
     await waitFor(() => expect(dialog).toHaveTextContent("Submitted3 of 6"));
     expect(dialog).toHaveTextContent("Approved1 of 3");
     expect(dialog).toHaveTextContent("Reopen requests2");

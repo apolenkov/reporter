@@ -1,15 +1,13 @@
 "use client";
 
-import { type JSX, useRef } from "react";
+import type { JSX } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
-import { useDialogFocus } from "../../../../shared/hooks/dialogs/use-dialog-focus";
 import type { AdminGroupView, AdminUserView } from "../../model/admin-types/admin-types";
 import { useCurrentUserId } from "../../model/timezone-options/use-current-user-id";
 import type { UserFormData } from "../../model/timezone-options/user-form";
-import { AdminEntityDialogActions } from "../activities-table/admin-entity-dialog-actions";
+import { AdminEntityDialog } from "../entity-dialog/admin-entity-dialog";
 import { UserEditDialogFields } from "./user-edit-dialog-fields";
-import { UserEditDialogShell } from "./user-edit-dialog-shell";
 
 interface UserEditDialogProps {
   readonly editingUser: AdminUserView | null;
@@ -19,6 +17,10 @@ interface UserEditDialogProps {
   readonly activeGroups: readonly AdminGroupView[];
   readonly canSave: boolean;
   readonly isSaving: boolean;
+  readonly failure?: string | undefined;
+  readonly recordChanged?: boolean | undefined;
+  readonly onShowLatest?: (() => Promise<void> | void) | undefined;
+  readonly onCancelConflict?: (() => void) | undefined;
   readonly onSave: () => void;
   readonly onClose: () => void;
 }
@@ -31,6 +33,10 @@ export function UserEditDialog({
   activeGroups,
   canSave,
   isSaving,
+  failure,
+  recordChanged,
+  onShowLatest,
+  onCancelConflict,
   onSave,
   onClose,
 }: UserEditDialogProps): JSX.Element {
@@ -38,51 +44,30 @@ export function UserEditDialog({
   const currentUserId = useCurrentUserId();
   const isOwnAdminRow =
     currentUserId !== null && editingUser?.id === currentUserId && editingUser.role === "admin";
-  const surfaceRef = useRef<HTMLDivElement>(null);
-  const closeIfIdle = () => {
-    if (!isSaving) onClose();
-  };
-
-  // Focus trap + Escape-to-close + restore-to-trigger via the shared primitive.
-  // The dialog mounts on open, so the hook self-captures the opener at first
-  // render and restores focus to it on close.
-  useDialogFocus({
-    open: true,
-    onClose: closeIfIdle,
-    containerRef: surfaceRef,
-  });
-
-  const dialogTitle = editingUser ? t("users.editTitle") : t("users.addTitle");
   return (
-    <UserEditDialogShell
-      surfaceRef={surfaceRef}
-      title={dialogTitle}
-      ariaLabel={dialogTitle}
-      onClose={closeIfIdle}
+    <AdminEntityDialog
+      title={editingUser ? t("users.editTitle") : t("users.addTitle")}
+      saveLabel={editingUser ? t("users.saveChanges") : t("users.addTitle")}
+      form={form}
+      canSave={canSave}
+      isSaving={isSaving}
+      failure={failure}
+      recordChanged={recordChanged}
+      onShowLatest={onShowLatest}
+      onCancelConflict={onCancelConflict}
+      onSave={onSave}
+      onClose={onClose}
     >
-      <form
-        className="flex min-h-0 flex-1 flex-col"
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (!isSaving && canSave) onSave();
-        }}
-      >
-        <fieldset disabled={isSaving} className="contents">
-          <UserEditDialogFields
-            form={form}
-            onFormChange={onFormChange}
-            groupOptions={groupOptions}
-            activeGroups={activeGroups}
-            roleLocked={isOwnAdminRow}
-          />
-        </fieldset>
-        <AdminEntityDialogActions
-          canSave={canSave}
-          isSaving={isSaving}
-          saveLabel={editingUser ? t("users.saveChanges") : t("users.addTitle")}
-          onClose={closeIfIdle}
+      {(showErrors) => (
+        <UserEditDialogFields
+          form={form}
+          onFormChange={onFormChange}
+          groupOptions={groupOptions}
+          activeGroups={activeGroups}
+          roleLocked={isOwnAdminRow}
+          showErrors={showErrors}
         />
-      </form>
-    </UserEditDialogShell>
+      )}
+    </AdminEntityDialog>
   );
 }

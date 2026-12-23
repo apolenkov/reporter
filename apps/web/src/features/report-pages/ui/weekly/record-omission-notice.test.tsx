@@ -25,10 +25,10 @@ describe("recordOmissionNoticeText", () => {
 
   it("names each kind that is left out, in singular and plural", () => {
     expect(recordOmissionNoticeText({ risks: 2, decisions: 1, unknown: false })).toBe(
-      "Not shown: 2 unfinished risks and 1 unfinished decision, still being written. This report may be incomplete.",
+      "The report is incomplete. Still being written: 2 unfinished risks and 1 unfinished decision.",
     );
     expect(recordOmissionNoticeText({ risks: 0, decisions: 3, unknown: false })).toBe(
-      "Not shown: 3 unfinished decisions, still being written. This report may be incomplete.",
+      "The report is incomplete. Still being written: 3 unfinished decisions.",
     );
   });
 
@@ -40,7 +40,7 @@ describe("recordOmissionNoticeText", () => {
 
   it("names only what was counted when older sections sit beside it", () => {
     expect(recordOmissionNoticeText({ risks: 1, decisions: 0, unknown: true })).toBe(
-      "Not shown: 1 unfinished risk, still being written. This report may be incomplete.",
+      "The report is incomplete. Still being written: 1 unfinished risk.",
     );
   });
 });
@@ -48,7 +48,7 @@ describe("recordOmissionNoticeText", () => {
 describe("publishOmissionNote", () => {
   it("names what publishing leaves out, and is silent when nothing is", () => {
     expect(publishOmissionNote({ risks: 1, decisions: 2, unknown: false })).toBe(
-      "1 unfinished risk and 2 unfinished decisions will be left out of the published report.",
+      "Not included in the published report: 1 unfinished risk and 2 unfinished decisions.",
     );
     expect(publishOmissionNote({ risks: 0, decisions: 0, unknown: false })).toBeUndefined();
   });
@@ -77,16 +77,16 @@ describe("WeeklyReportPage — records not shown", () => {
 
       // Submitted sections hold no unfinished records, so the default
       // submitted-only view has nothing to disclose.
-      await screen.findByRole("heading", { name: "Status Report" });
+      await screen.findByRole("heading", { name: "Summary report" });
       expect(screen.queryByRole("note", { name: "Records not shown" })).not.toBeInTheDocument();
 
       await userEvent.click(await screen.findByRole("button", { name: "All" }));
 
       expect(await screen.findByRole("note", { name: "Records not shown" })).toHaveTextContent(
-        "Not shown: 2 unfinished risks and 1 unfinished decision, still being written.",
+        "The report is incomplete. Still being written: 2 unfinished risks and 1 unfinished decision.",
       );
       // The pending-section count keeps its own place in the header.
-      expect(screen.getByText(/4\/6\s+Submitted/u)).toBeInTheDocument();
+      expect(screen.getByText(/4 of 6 submitted/u)).toBeInTheDocument();
     },
   );
 
@@ -104,14 +104,14 @@ describe("WeeklyReportPage — records not shown", () => {
     await userEvent.click(await screen.findByRole("button", { name: /publish/iu }));
 
     expect(
-      await screen.findByText(/2 unfinished risks will be left out of the published report\./u),
+      await screen.findByText(/Not included in the published report: 2 unfinished risks\./u),
     ).toBeInTheDocument();
   });
 
   it("shows no notice when nothing is left out", async () => {
     renderWeeklyReportPage(makeWeeklyReportData("open"), { role: "head" });
 
-    await screen.findByRole("heading", { name: "Status Report" });
+    await screen.findByRole("heading", { name: "Summary report" });
     expect(screen.queryByRole("note", { name: "Records not shown" })).not.toBeInTheDocument();
   });
 });

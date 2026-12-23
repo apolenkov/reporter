@@ -27,6 +27,7 @@ function historyEntry(index: number) {
     reportId: `00000000-0000-4002-8000-${suffix}`,
     periodStart: new Date("2026-05-11T00:00:00.000Z"),
     periodEnd: new Date("2026-05-17T23:59:59.999Z"),
+    deadline: null,
     reportStatus: "draft",
     sectionStatus: "submitted",
     archived: false,
@@ -65,6 +66,7 @@ function compiledResult() {
     archiveCount: 0,
     completedStreak: 1,
     truncated: false,
+    organizationTimeZone: "UTC",
   });
 }
 
@@ -275,7 +277,7 @@ describe("ReportsPage history recovery", () => {
       Promise.resolve(response({ items: [], nextCursor: null })),
     );
     expect(await screen.findByTestId("history-empty-state")).toHaveTextContent(
-      "No current history yet.",
+      "No reports yet. Published reports will appear here.",
     );
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(requests).toHaveLength(1);

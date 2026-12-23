@@ -8,6 +8,7 @@ import { deriveStageStatus, shortNameFromName, STAGE_NAMES } from "@weeklyreport
 
 import type { AppLocale } from "../../../../i18n/config";
 import {
+  formatPeriodRange,
   formatPeriodRangeWithYear,
   formatWeekLabel,
 } from "../../../../shared/lib/format/format-date";
@@ -141,6 +142,7 @@ export function mapLeadPeriods(
       sourceSectionId: e.sectionId,
       weekLabel: formatWeekLabel(e.periodStart, locale),
       dateRange: formatPeriodRangeWithYear(e.periodStart, e.periodEnd, locale),
+      shortDateRange: formatPeriodRange(e.periodStart, e.periodEnd, locale),
       isCurrent: activeReportId !== null && e.reportId === activeReportId,
       isSubmitted: e.sectionStatus === "submitted",
       archived: e.archived ?? false,

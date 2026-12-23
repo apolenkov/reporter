@@ -129,9 +129,12 @@ export function useServerSectionReseed({
     const sameSection =
       ledger.lastRevision()?.startsWith(`${serverSection.reportSectionId}:`) ?? false;
     const saveEcho = findExactSaveEcho(ledger, serverDraftKey, revision, sameSection);
+    // A section submitted elsewhere takes no more saves, so local edits cannot
+    // stay in the draft even when its content did not change.
+    const closed = hasLocalEdits && serverSection.status !== "draft";
     const trigger = classifyReseed(
       serverDraftKey,
-      sameSection ? ledger.lastKey() : null,
+      sameSection && !closed ? ledger.lastKey() : null,
       hasLocalEdits && sameSection,
       saveEcho !== undefined,
     );

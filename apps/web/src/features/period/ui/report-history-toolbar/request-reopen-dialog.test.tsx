@@ -72,6 +72,14 @@ describe("RequestReopenDialog — a11y regression", () => {
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
 
+  it("keeps the dialog viewport-bounded with actions in a sticky footer", () => {
+    renderDialog();
+
+    const dialog = screen.getByRole("dialog");
+    expect(dialog).toHaveClass("max-h-[calc(100dvh-2rem)]", "overflow-y-auto");
+    expect(screen.getByRole("button", { name: /cancel/i }).parentElement).toHaveClass("sticky");
+  });
+
   it("autofocuses the textarea when the dialog opens", async () => {
     renderDialog();
 

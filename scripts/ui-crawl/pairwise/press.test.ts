@@ -8,7 +8,7 @@ import { parseCli } from "../config.ts";
 import type { Browser } from "../crawl/driver.ts";
 import type { Ctx } from "../full-probe/logs.ts";
 import { crawlPages } from "../full-probe/page.ts";
-import { planEntries, pressEntries } from "../report/round.ts";
+import { controlFamily, planEntries, pressEntries } from "../report/round.ts";
 import { runBatch } from "./press.ts";
 import type { ProbedControl } from "./probe.ts";
 import { settleRate } from "./rate.ts";
@@ -23,7 +23,7 @@ const control: ProbedControl = {
   selector: "#inspect",
   tag: "button",
   role: "button",
-  name: "Inspect health",
+  name: "shared alpha: inspect status",
   type: "button",
   href: null,
   disabled: false,
@@ -172,7 +172,7 @@ describe("hung batch recovery", () => {
     const round = pressEntries(ctx, { key: "/fixture", url, tag: "fixture" }, entries, counters);
 
     expect(round.steps[0]).toMatchObject({
-      name: "Inspect health",
+      name: "shared alpha: inspect status",
       action: "pressed",
     });
     expect(round.steps[1]).toMatchObject({
@@ -289,4 +289,13 @@ describe("generated fetch instrumentation", () => {
       iframe.remove();
     }
   });
+});
+
+it.each([
+  ["Portal: inspect status", "Billing Core: inspect status"],
+  ["Details for Portal", "Details for Billing"],
+])("treats %s and %s as one repeated control", (first, second) => {
+  expect(controlFamily({ ...control, name: first })).toBe(
+    controlFamily({ ...control, name: second }),
+  );
 });

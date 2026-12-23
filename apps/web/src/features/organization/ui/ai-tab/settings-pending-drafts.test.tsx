@@ -44,7 +44,7 @@ const forms = [
     name: "Identity",
     render: (_settings: AppSettings) => <IdentitySubTab />,
     field: /short name/i,
-    save: /save organization identity/i,
+    save: /save identity/i,
     value: "A1",
     replacement: "B",
     mutation: "admin.updateOrganization",
@@ -147,7 +147,7 @@ describe.each(forms)("$name pending draft", (form) => {
       await waitFor(() => expect(harness.mutation.calls).toHaveLength(1));
       expect(harness.mutation.calls[0]).toMatchObject(form.input);
       expect(control).toBeDisabled();
-      expect(screen.getByRole("button", { name: form.save })).toBeDisabled();
+      expect(screen.getByRole("button", { name: "Saving…" })).toBeDisabled();
 
       if (control instanceof HTMLSelectElement) {
         await user.selectOptions(control, form.replacement);

@@ -31,6 +31,18 @@ export async function waitNotification(text: string, session?: string): Promise<
   );
 }
 
+/** What a screen says after the action name when the request never reached the server. */
+export const SERVER_UNREACHABLE = "The server is temporarily unavailable. Try again in a minute.";
+
+/** The accessible name of a record's text button; a ranked record names its priority. */
+export function editTextName(
+  text: string,
+  { rank, week = "This week" }: { readonly rank?: number; readonly week?: string } = {},
+): string {
+  const priority = rank === undefined ? "" : `, Priority ${rank}`;
+  return `${text}${priority}: Edit text, ${week}`;
+}
+
 export function oneRef(data: BrowserSnapshot, role: string, name: string | RegExp): string {
   const refs = refsByRole(data, role, name);
   assert.equal(refs.length, 1, `Expected one ${role}: ${String(name)}`);
@@ -77,7 +89,7 @@ export async function waitScope(scope: Scope, session?: string): Promise<Browser
     session,
   );
   if (scope.role === "dialog" || scope.role === "alertdialog") {
-    const record = scope.role === "dialog" && scope.name === "Record";
+    const record = scope.role === "dialog" && scope.name === "Item";
     if (record) {
       await waitRecordGeometry(session);
     } else {
@@ -120,7 +132,7 @@ export async function waitButton(
       if (options.present === false) return refs.length === 0;
       if (options.busy === undefined) return refs.length > 0;
       for (const ref of refs) {
-        if ((await getAttr(ref, "aria-busy", options.session)) === String(options.busy))
+        if (((await getAttr(ref, "aria-busy", options.session)) === "true") === options.busy)
           return true;
       }
       return false;
@@ -218,7 +230,7 @@ export async function saveDraft(session?: string): Promise<void> {
   if (retries.length > 0) {
     const ref = oneRef(data, "button", retryName);
     assert.equal(await getAttr(ref, "disabled", session), null);
-    assert.equal(await getAttr(ref, "aria-busy", session), "false");
+    assert.notEqual(await getAttr(ref, "aria-busy", session), "true");
     await command(["click", ref], session);
   }
   await waitDraftSaved(session);
@@ -241,12 +253,12 @@ export async function openEntry(
 }
 
 const GUIDED_STEPS_NAV = { role: "navigation", name: "Weekly report steps" } as const;
-const CARRY_STEP_REGION = { role: "region", name: "Carry from last week" } as const;
+const CARRY_STEP_REGION = { role: "region", name: "Review last week" } as const;
 const STATUS_OVERVIEW_REGION = { role: "region", name: "Status overview" } as const;
 const CONTINUE_TO_WRITE = "Continue to Step 2: Write & plan";
 
 /**
- * Advances from guided Step 1 ("Carry from last week") to Step 2 ("Write & plan")
+ * Advances from guided Step 1 ("Review last week") to Step 2 ("Write & plan")
  * when the stepper and carry step are open; leaves read-only or Step 2 views untouched.
  */
 export async function continueToWriteStep(
@@ -260,7 +272,7 @@ export async function continueToWriteStep(
       (scopeCount(observed, GUIDED_STEPS_NAV.role, GUIDED_STEPS_NAV.name) === 1 &&
         scopeCount(observed, CARRY_STEP_REGION.role, CARRY_STEP_REGION.name) === 1 &&
         refsByRole(observed, "button", CONTINUE_TO_WRITE).length === 1),
-    "Expected Status overview or Carry from last week step",
+    "Expected Status overview or Review last week step",
     session,
   );
   if (

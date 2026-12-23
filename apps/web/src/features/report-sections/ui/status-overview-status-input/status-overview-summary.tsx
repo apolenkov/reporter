@@ -1,13 +1,14 @@
+import { Badge } from "@weeklyreport/ui/components/ui/badge";
+import { Button } from "@weeklyreport/ui/components/ui/button";
 import { type JSX, type ReactNode, useState } from "react";
 
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { stageDisplayName } from "../../../../shared/lib/format/stage-label";
 import {
-  statusDotClassName,
   statusLabel,
   statusToneClassName,
 } from "../../../../shared/lib/status/status-presentation";
-import { UnbackedMarkNote } from "../../../../shared/ui/feedback/slide-status-badge";
+import { StatusGlyph, UnbackedMarkNote } from "../../../../shared/ui/feedback/slide-status-badge";
 import type { ReportHealthUnit } from "../../model/lead-submit-readiness/report-health-pulse";
 import type { StatusOverviewUnit } from "../../model/status-overview-next-step/status-overview";
 import { healthLocations, type OpenHealthDetail } from "../overview-week-grid/report-health-pulse";
@@ -16,15 +17,10 @@ function StatusBadge({ unit }: { readonly unit: StatusOverviewUnit }) {
   const locale = useAppLocale();
   if (unit.status !== "blocked" && unit.status !== "at-risk") return null;
   return (
-    <span
-      className={`inline-flex items-center gap-1.5 rounded-[var(--radius-pill)] border px-2 py-0.5 text-xs font-semibold ${statusToneClassName(unit.status)}`}
-    >
-      <span
-        aria-hidden="true"
-        className={`h-1.5 w-1.5 rounded-full ${statusDotClassName(unit.status)}`}
-      />
+    <Badge tone="plain" className={`gap-1 border px-2 ${statusToneClassName(unit.status)}`}>
+      <StatusGlyph status={unit.status} className="size-3" />
       {statusLabel(unit.status, "screen", locale)}
-    </span>
+    </Badge>
   );
 }
 
@@ -42,12 +38,9 @@ function StageSummary({ unit }: { readonly unit: StatusOverviewUnit }) {
           {visibleStages.map((stage) => (
             <li
               key={stage.name}
-              className="flex items-baseline gap-1.5 break-words text-xs text-[var(--color-muted-foreground)]"
+              className="flex items-center gap-1.5 break-words text-xs text-[var(--color-muted-foreground)]"
             >
-              <span
-                aria-hidden="true"
-                className={`size-1.5 shrink-0 rounded-full ${statusDotClassName(stage.status)}`}
-              />
+              <StatusGlyph status={stage.status} className="size-3" />
               <span>
                 {stageDisplayName(stage.name, locale)} ·{" "}
                 {statusLabel(stage.status, "screen", locale)}
@@ -57,14 +50,15 @@ function StageSummary({ unit }: { readonly unit: StatusOverviewUnit }) {
         </ul>
       ) : null}
       {unit.stages.length > STAGE_PREVIEW_COUNT ? (
-        <button
+        <Button
+          variant="bare"
           type="button"
           aria-expanded={expanded}
           onClick={() => setExpanded(!expanded)}
-          className="min-h-[var(--touch-target-min)] rounded-[var(--radius-sm)] px-1 text-compact font-semibold text-[var(--color-primary)] hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
+          className="min-h-[var(--touch-target-min)] rounded-[var(--radius-sm)] px-1 text-compact font-semibold text-[var(--color-primary)] hover:bg-[var(--color-surface-hover)]"
         >
           {expanded ? t("sh.shf") : t("sh.sha", { count: unit.stages.length })}
-        </button>
+        </Button>
       ) : null}
     </>
   );
@@ -101,21 +95,25 @@ function UnitName({
 }) {
   if (!health) {
     return (
-      <p className="min-w-0 break-words font-semibold leading-5 text-[var(--color-foreground)]">
+      <h4 className="min-w-0 break-words font-semibold leading-5 text-[var(--color-foreground)]">
         {unit.name}
-      </p>
+      </h4>
     );
   }
   return (
-    <button
-      type="button"
-      aria-expanded={healthExpanded}
-      aria-controls={healthExpanded ? healthPanelId : undefined}
-      onClick={(event) => onInspect(unit.key, event.currentTarget)}
-      className="min-h-[var(--touch-target-min)] min-w-0 max-w-full rounded-[var(--radius-sm)] text-left font-semibold leading-5 break-words text-[var(--color-primary)] underline decoration-[var(--color-border-strong)] underline-offset-4 hover:decoration-current focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
-    >
-      {unit.name}
-    </button>
+    <h4 className="min-w-0">
+      <Button
+        variant="bare"
+        type="button"
+        data-print-content="true"
+        aria-expanded={healthExpanded}
+        aria-controls={healthExpanded ? healthPanelId : undefined}
+        onClick={(event) => onInspect(unit.key, event.currentTarget)}
+        className="min-h-[var(--touch-target-min)] min-w-0 max-w-full rounded-[var(--radius-sm)] text-left font-semibold leading-5 break-words text-[var(--color-primary)] underline decoration-[var(--color-border-strong)] underline-offset-4 hover:decoration-current"
+      >
+        {unit.name}
+      </Button>
+    </h4>
   );
 }
 

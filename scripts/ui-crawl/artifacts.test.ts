@@ -43,7 +43,7 @@ const control: ProbedControl = {
   selector: "#inspect",
   tag: "button",
   role: "button",
-  name: "Inspect health",
+  name: "shared alpha: inspect status",
   type: "button",
   href: null,
   disabled: false,

@@ -14,6 +14,10 @@ describe("createBootstrapJobsService — listPdfRecoveryJobs", () => {
   const FAILED_ROW = {
     id: "11111111-1111-4111-8111-111111111111",
     reportId: "22222222-2222-4222-8222-222222222222",
+    report: {
+      periodStart: new Date("2026-08-24T00:00:00.000Z"),
+      periodEnd: new Date("2026-08-30T00:00:00.000Z"),
+    },
     generation: 3,
     requestedBy: "33333333-3333-4333-8333-333333333333",
     status: "failed",
@@ -22,23 +26,33 @@ describe("createBootstrapJobsService — listPdfRecoveryJobs", () => {
   const QUARANTINED_ROW = {
     id: "55555555-5555-4555-8555-555555555555",
     reportId: "66666666-6666-4666-8666-666666666666",
+    report: {
+      periodStart: new Date("2026-08-31T00:00:00.000Z"),
+      periodEnd: new Date("2026-09-06T00:00:00.000Z"),
+    },
     generation: 2,
     requestedBy: "77777777-7777-4777-8777-777777777777",
     status: "recovery_required",
     createdAt: new Date("2026-09-02T10:00:00.000Z"),
   };
+  const REQUESTERS = [
+    { id: FAILED_ROW.requestedBy, name: "Head User" },
+    { id: QUARANTINED_ROW.requestedBy, name: "Admin User" },
+  ];
 
   function serviceReturning(rows: unknown[]) {
     const findMany = vi.fn().mockResolvedValue(rows);
+    const findUsers = vi.fn().mockResolvedValue(REQUESTERS);
     const service = createBootstrapJobsService({
       queueRegistry: { get: () => ({}) as unknown as Queue },
       prisma: {
         pdfExportJob: { findMany },
+        user: { findMany: findUsers },
       } as unknown as PrismaService,
       logger: createNullLogger(),
       pdfExportService: { retryExportGeneration: vi.fn() },
     });
-    return { service, findMany };
+    return { service, findMany, findUsers };
   }
 
   it("selects failed and recovery_required rows and passes each row's status through", async () => {
@@ -55,20 +69,45 @@ describe("createBootstrapJobsService — listPdfRecoveryJobs", () => {
       {
         jobId: FAILED_ROW.id,
         reportId: FAILED_ROW.reportId,
+        reportPeriodStart: FAILED_ROW.report.periodStart,
+        reportPeriodEnd: FAILED_ROW.report.periodEnd,
         generation: FAILED_ROW.generation,
         requestedBy: FAILED_ROW.requestedBy,
+        requesterName: "Head User",
         status: "failed",
         createdAt: FAILED_ROW.createdAt,
       },
       {
         jobId: QUARANTINED_ROW.id,
         reportId: QUARANTINED_ROW.reportId,
+        reportPeriodStart: QUARANTINED_ROW.report.periodStart,
+        reportPeriodEnd: QUARANTINED_ROW.report.periodEnd,
         generation: QUARANTINED_ROW.generation,
         requestedBy: QUARANTINED_ROW.requestedBy,
+        requesterName: "Admin User",
         status: "recovery_required",
         createdAt: QUARANTINED_ROW.createdAt,
       },
     ]);
+  });
+
+  it("looks up requester names in one bounded query and falls back when missing", async () => {
+    const { service, findUsers } = serviceReturning([
+      FAILED_ROW,
+      {
+        ...FAILED_ROW,
+        id: QUARANTINED_ROW.id,
+        requestedBy: "88888888-8888-4888-8888-888888888888",
+      },
+    ]);
+
+    const list = await service.listPdfRecovery();
+
+    expect(findUsers).toHaveBeenCalledWith({
+      where: { id: { in: [FAILED_ROW.requestedBy, "88888888-8888-4888-8888-888888888888"] } },
+      select: { id: true, name: true },
+    });
+    expect(list.jobs.map((job) => job.requesterName)).toEqual(["Head User", "—"]);
   });
 
   it("reads one bounded page strictly after the cursor in createdAt, id order", async () => {

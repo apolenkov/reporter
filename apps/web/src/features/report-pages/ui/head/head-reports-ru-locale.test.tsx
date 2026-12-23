@@ -10,7 +10,6 @@ import type { WeeklyProductReport } from "../../../report-sections";
 import { ProductAccordion } from "../product/product-accordion/product-accordion";
 import { ArchiveRestoreActions } from "../weekly/archive-restore-actions";
 import { ReportEmptyState } from "../weekly/weekly-report-content/weekly-report-empty-state";
-import { resolveTerminalNotice } from "../weekly/weekly-report-content/weekly-report-page-helpers";
 import { WeeklyReportSkeleton } from "../weekly/weekly-report-query-transition/weekly-report-skeleton";
 import { HEAD_DEPARTMENT_LABEL } from "./head-report-chrome";
 
@@ -63,12 +62,6 @@ const PRODUCT_REPORT: WeeklyProductReport = {
 
 describe("Report pages Russian locale", () => {
   it("renders head chrome, product accordion, archive action, skeleton, and empty state in Russian", () => {
-    const notice = resolveTerminalNotice(
-      { isError: false, error: null, data: { status: "no-period" } },
-      "ru",
-    );
-    expect(notice?.title).toBe("Нет активного отчётного периода");
-
     render(
       <I18nProvider initialLocale="ru">
         {HEAD_DEPARTMENT_LABEL}
@@ -82,8 +75,8 @@ describe("Report pages Russian locale", () => {
           onClearFailure={vi.fn()}
           mutationState={{
             isLifecyclePending: false,
-            archiveLabel: "В архив",
-            restoreLabel: "Восстановить",
+            archiveLabel: "Архивировать",
+            restoreLabel: "Вернуть из архива",
           }}
         />
         <ReportEmptyState periodLabel="Неделя 16" submissionCount={0} />
@@ -91,19 +84,17 @@ describe("Report pages Russian locale", () => {
       </I18nProvider>,
     );
 
-    expect(screen.getByText("Сводный отчёт")).toBeInTheDocument();
+    expect(screen.getAllByText("Сводный отчёт").length).toBeGreaterThan(0);
     expect(screen.getByText("Текущая неделя")).toBeInTheDocument();
     expect(screen.getByText("1 позиция")).toBeInTheDocument();
     expect(screen.getByText("Приоритет 1")).toBeInTheDocument();
     expect(screen.getByText("В работе")).toBeInTheDocument();
     expect(screen.getByText("Решения")).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Переместить этот отчёт в архив" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Архивировать этот отчёт" })).toBeInTheDocument();
     expect(screen.getByText("Нет данных отчёта за Неделя 16")).toBeInTheDocument();
     expect(
       screen.getByText("За этот период ещё не отправлено ни одного раздела."),
     ).toBeInTheDocument();
-    expect(screen.getByRole("status", { name: "Загрузка отчёта о статусе" })).toBeInTheDocument();
+    expect(screen.getByRole("status", { name: "Загрузка сводного отчёта" })).toBeInTheDocument();
   });
 });

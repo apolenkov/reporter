@@ -77,7 +77,7 @@ describe("StatusOverview", () => {
     const [unit] = model.units;
     if (!unit) throw new Error("Expected one unit");
     render(<StatusOverview model={{ ...model, units: [{ ...unit, unbackedMark: "yellow" }] }} />);
-    expect(screen.getByText("Has a yellow mark without a risk")).toBeVisible();
+    expect(screen.getByText("At-risk status without a risk")).toBeVisible();
   });
 
   it("names only the unplanned Current item as unplanned, without a badge", () => {
@@ -99,7 +99,7 @@ describe("StatusOverview", () => {
 
     expect(screen.queryByText(/next step/i)).toBeNull();
     expect(screen.queryByText(/drag/i)).toBeNull();
-    expect(screen.queryByRole("group", { name: "Displayed week" })).toBeNull();
+    expect(screen.queryByRole("group", { name: "Reporting week" })).toBeNull();
     expect(screen.getAllByText("This week").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Next week").length).toBeGreaterThan(0);
 
@@ -114,6 +114,21 @@ describe("StatusOverview", () => {
       "next",
       "move:current:item-1",
     );
+  });
+
+  it("does not intercept Alt+ArrowLeft outside a record", () => {
+    const onMoveItem = vi.fn();
+    render(<StatusOverview model={model} onMoveItem={onMoveItem} />);
+    const heading = screen.getByRole("heading", { name: "Status overview" });
+    const event = new KeyboardEvent("keydown", {
+      key: "ArrowLeft",
+      altKey: true,
+      bubbles: true,
+      cancelable: true,
+    });
+    heading.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(false);
+    expect(onMoveItem).not.toHaveBeenCalled();
   });
 
   it("confirms carried Current work through the status icon, with no Confirm button", async () => {
@@ -173,7 +188,7 @@ describe("StatusOverview", () => {
     if (!preview) throw new Error("Expected the item preview");
     expect(
       within(preview).getByRole("button", {
-        name: "Edit text: Work item 1, This week",
+        name: "Work item 1: Edit text, This week",
       }),
     ).toBeInTheDocument();
     expect(within(preview).queryByRole("button", { name: /^Move/ })).toBeNull();
@@ -319,7 +334,7 @@ describe("StatusOverview", () => {
       .getByText("Genuine next work")
       .closest<HTMLElement>("[data-overview-item-preview]");
     if (!preview) throw new Error("Expected the item preview");
-    await user.click(within(preview).getByRole("button", { name: /View text:/ }));
+    await user.click(within(preview).getByRole("button", { name: /View text,/ }));
     expect(screen.queryByRole("menu")).toBeNull();
     expect(onResolvePlan).not.toHaveBeenCalled();
   });
@@ -477,14 +492,14 @@ describe("StatusOverview", () => {
       />,
     );
 
-    await user.click(screen.getByText("Report health"));
+    await user.click(screen.getByText("Report status"));
     await user.click(
       screen.getByRole("button", {
-        name: "Inspect health for Payments platform with a deliberately long reporting name",
+        name: "Payments platform with a deliberately long reporting name: inspect status",
       }),
     );
     const detail = screen.getByRole("region", {
-      name: "Health details for Payments platform with a deliberately long reporting name",
+      name: "Status for Payments platform with a deliberately long reporting name",
     });
     const stageList = within(detail).getByRole("list", {
       name: "All stages for Payments platform with a deliberately long reporting name",

@@ -76,4 +76,6 @@ export interface ItemHandlers {
   readonly onPromoteContinuation?: ((item: StatusOverviewItem) => void) | undefined;
   /** Reports an open linked-continuation editor by its stable id. */
   readonly onLinkedEditingChange?: ((editorId: string, editing: boolean) => void) | undefined;
+  /** Routes an unconfirmed carried row from the read-only preview back to Step 2. */
+  readonly onClarify?: ((item: StatusOverviewItem) => void) | undefined;
 }

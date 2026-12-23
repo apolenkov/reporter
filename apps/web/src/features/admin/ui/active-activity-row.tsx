@@ -1,10 +1,13 @@
 "use client";
 
 import type { ProjectActivity } from "@weeklyreport/shared";
+import { Badge } from "@weeklyreport/ui/components/ui/badge";
+import { Button } from "@weeklyreport/ui/components/ui/button";
 import type { JSX } from "react";
 
 import { useTranslations } from "../../../i18n/provider";
 import { RotatingChevron } from "../../../shared/ui/report-shell/report-breadcrumb/rotating-chevron";
+import { RowActions } from "../../../shared/ui/row-actions/row-actions";
 import type { AdminUserView } from "../model/admin-types/admin-types";
 import { ActivityLeadsEditor } from "./activities-table/activity-leads-editor";
 
@@ -15,13 +18,50 @@ interface ActiveActivityRowProps {
   readonly isExpanded: boolean;
   readonly onToggleExpand: (id: string) => void;
   readonly onEdit: (activity: ProjectActivity) => void;
-  readonly onArchive: (activity: ProjectActivity) => void;
+  readonly onArchive: (activity: ProjectActivity, trigger?: HTMLButtonElement) => void;
   readonly isArchiving: boolean;
+}
+
+function leadNames(activity: ProjectActivity, users: readonly AdminUserView[]): string[] {
+  return activity.leadIds.flatMap((leadId) => {
+    const user = users.find((candidate) => candidate.id === leadId);
+    return user ? [user.name] : [];
+  });
+}
+
+function LeadNotice({
+  activity,
+  users,
+}: {
+  readonly activity: ProjectActivity;
+  readonly users: readonly AdminUserView[];
+}): JSX.Element {
+  const t = useTranslations("adminCore");
+  const names = leadNames(activity, users);
+  const [first] = names;
+  if (first === undefined) {
+    return (
+      <Badge tone="atRisk" className="w-fit px-2" data-testid="activity-no-lead">
+        {t("activities.noLead")}
+      </Badge>
+    );
+  }
+  const additional = activity.leadIds.length - 1;
+  const label = additional <= 0 ? first : `${first} +${additional}`;
+  return (
+    <span
+      className="min-w-0 break-words hyphens-auto text-xs text-[var(--color-foreground)]"
+      data-testid="activity-leads"
+    >
+      {label}
+    </span>
+  );
 }
 
 function ActivitySummary({
   activity,
   groupName,
+  users,
   isExpanded,
   onToggleExpand,
   toggleId,
@@ -29,6 +69,7 @@ function ActivitySummary({
 }: {
   readonly activity: ProjectActivity;
   readonly groupName: string;
+  readonly users: readonly AdminUserView[];
   readonly isExpanded: boolean;
   readonly onToggleExpand: (id: string) => void;
   readonly toggleId: string;
@@ -38,12 +79,13 @@ function ActivitySummary({
   const linkedNames = activity.linkedProducts.map((link) => link.productName).join(", ");
 
   return (
-    <div className="flex min-w-0 items-center gap-3">
-      <button
+    <div className="flex min-w-0 flex-1 flex-wrap items-start gap-x-3 gap-y-1">
+      <Button
+        variant="bare"
         id={toggleId}
         type="button"
         onClick={() => onToggleExpand(activity.id)}
-        className="flex h-7 w-7 max-md:min-h-[var(--touch-target-min)] max-md:min-w-[var(--touch-target-min)] items-center justify-center rounded-full text-[var(--color-muted-foreground)] transition-colors hover:bg-[var(--color-muted)]"
+        className="flex h-7 w-7 max-md:min-h-[var(--touch-target-min)] max-md:min-w-[var(--touch-target-min)] shrink-0 items-center justify-center rounded-full text-[var(--color-muted-foreground)] transition-colors hover:bg-[var(--color-muted)]"
         aria-label={
           isExpanded
             ? t("activities.collapseLeadsAria", { name: activity.name })
@@ -53,17 +95,18 @@ function ActivitySummary({
         aria-controls={panelId}
       >
         <RotatingChevron expanded={isExpanded} />
-      </button>
-      <div className="flex min-w-0 flex-col gap-1">
-        <div className="min-w-0">
-          <span className="break-words text-sm font-semibold text-[var(--color-foreground)]">
-            {activity.name}
-          </span>
-          <span className="ml-2 text-xs text-[var(--color-muted-foreground)]">
+      </Button>
+      <div className="min-w-0 grow basis-40 space-y-1">
+        <div className="break-words hyphens-auto text-sm font-semibold text-[var(--color-foreground)]">
+          {activity.name}
+        </div>
+        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+          <span className="min-w-0 break-words hyphens-auto text-xs text-[var(--color-muted-foreground)]">
             {t("activities.groupLabel", { name: groupName })}
           </span>
+          <LeadNotice activity={activity} users={users} />
         </div>
-        <span className="break-words text-xs text-[var(--color-muted-foreground)]">
+        <span className="block break-words hyphens-auto text-xs text-[var(--color-muted-foreground)]">
           {linkedNames
             ? t("activities.linkedProducts", { names: linkedNames })
             : t("activities.noLinkedProducts")}
@@ -84,33 +127,30 @@ function ActivityRowActions({
 }: {
   readonly activity: ProjectActivity;
   readonly onEdit: (activity: ProjectActivity) => void;
-  readonly onArchive: (activity: ProjectActivity) => void;
+  readonly onArchive: (activity: ProjectActivity, trigger?: HTMLButtonElement) => void;
   readonly isArchiving: boolean;
 }) {
   const t = useTranslations("adminCore");
   const common = useTranslations("common");
   return (
-    <div className="flex flex-wrap items-center gap-3 md:flex-nowrap">
-      <span className="text-xs text-[var(--color-muted-foreground)]">
-        {t("activities.reportersCount", { count: activity.leadIds.length })}
-      </span>
-      <button
-        type="button"
-        onClick={() => onEdit(activity)}
-        className="btn-press inline-flex min-h-[34px] max-md:min-h-[var(--touch-target-min)] items-center rounded-[var(--radius-pill)] border border-[var(--card-surface-border)] bg-[var(--color-card)] px-3 text-compact font-semibold text-[var(--color-brand-accent)] transition-colors hover:border-[var(--color-border-accent-hover)] hover:bg-[var(--color-success)]"
-        aria-label={t("activities.editAria", { name: activity.name })}
-      >
-        {common("actions.edit")}
-      </button>
-      <button
-        type="button"
-        onClick={() => onArchive(activity)}
-        disabled={isArchiving}
-        className="btn-press inline-flex min-h-[34px] max-md:min-h-[var(--touch-target-min)] items-center rounded-[var(--radius-pill)] border border-[var(--card-surface-border)] bg-[var(--color-card)] px-3 text-compact font-semibold text-[var(--color-muted-foreground)] transition-colors hover:border-[var(--color-border-strong)] hover:bg-[var(--color-muted)] disabled:cursor-not-allowed disabled:opacity-50"
-        aria-label={t("activities.archiveAria", { name: activity.name })}
-      >
-        {t("activities.archive")}
-      </button>
+    <div className="md:shrink-0">
+      <RowActions
+        name={activity.name}
+        menuTestId={`activity-row-menu-${activity.id}`}
+        edit={{
+          ariaLabel: t("activities.editAria", { name: activity.name }),
+          onClick: () => onEdit(activity),
+        }}
+        items={[
+          {
+            key: "archive",
+            label: common("actions.archive"),
+            testId: `archive-activity-${activity.id}`,
+            disabled: isArchiving,
+            onSelect: (trigger) => onArchive(activity, trigger),
+          },
+        ]}
+      />
     </div>
   );
 }
@@ -134,6 +174,7 @@ export function ActiveActivityRow({
         <ActivitySummary
           activity={activity}
           groupName={groupName}
+          users={users}
           isExpanded={isExpanded}
           onToggleExpand={onToggleExpand}
           toggleId={toggleId}

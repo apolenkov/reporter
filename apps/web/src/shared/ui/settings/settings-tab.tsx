@@ -8,6 +8,7 @@ import { readBrowserLocale } from "../../../i18n/browser-locale";
 import type { AppLocale } from "../../../i18n/config";
 import { useAppLocale, useTranslations } from "../../../i18n/provider";
 import { createTranslatorFor } from "../../../i18n/translate";
+import { toastMutationError } from "../../lib/errors/mutation-error-message";
 import { invalidateAdmin } from "../../lib/query/cache-keys";
 import type { TRPCMutationResult, TRPCProxy } from "../../lib/trpc/trpc";
 import { useTRPC } from "../../lib/trpc/trpc-context";
@@ -45,9 +46,7 @@ export function useUpdateSettingsMut(
         onSaved?.();
         await revalidateOrgLandingPage(locale);
       },
-      onError: (err) => {
-        toast.error(err.message);
-      },
+      onError: toastMutationError(t("settings.saveFailed", { label })),
     }),
   );
 }

@@ -118,13 +118,13 @@ describe("ReviewAcknowledgeBar", () => {
     renderBar({ acks: [CURRENT_USER_ACK] });
 
     const button = await screen.findByRole("button", {
-      name: `Acknowledged · ${GROUP_LABEL}`,
+      name: `Read · ${GROUP_LABEL}`,
     });
     expect(button).toBeDisabled();
     expect(button).toHaveAttribute("aria-pressed", "true");
   });
 
-  it("on Acknowledge: mutates reportId+groupId, toasts success, and locks after refetch", async () => {
+  it("on Mark as read: mutates reportId+groupId, toasts success, and locks after refetch", async () => {
     const { captured, getAcks } = renderBar({ acks: [] });
     const mutationFn = expectDefined(captured["review.acknowledge"]).mutationFn;
     mutationFn.mockImplementation(() => {
@@ -133,7 +133,7 @@ describe("ReviewAcknowledgeBar", () => {
     });
 
     const button = await screen.findByRole("button", {
-      name: `Acknowledge · ${GROUP_LABEL}`,
+      name: `Mark as read · ${GROUP_LABEL}`,
     });
     // The control is inert until the roster loads.
     await waitFor(() => expect(button).toBeEnabled());
@@ -150,12 +150,12 @@ describe("ReviewAcknowledgeBar", () => {
     });
 
     await waitFor(() => {
-      expect(toastSuccess).toHaveBeenCalledWith("Acknowledged");
+      expect(toastSuccess).toHaveBeenCalledWith("Read");
     });
 
     await waitFor(() => {
       const locked = screen.getByRole("button", {
-        name: `Acknowledged · ${GROUP_LABEL}`,
+        name: `Read · ${GROUP_LABEL}`,
       });
       expect(locked).toBeDisabled();
       expect(locked).toHaveAttribute("aria-pressed", "true");
@@ -173,20 +173,20 @@ describe("ReviewAcknowledgeBar", () => {
     const user = userEvent.setup();
 
     const button = await screen.findByRole("button", {
-      name: `Acknowledge · ${GROUP_LABEL}`,
+      name: `Mark as read · ${GROUP_LABEL}`,
     });
     await waitFor(() => expect(button).toBeEnabled());
     await user.click(button);
     await waitFor(() => expect(toastSuccess).toHaveBeenCalledTimes(1));
 
     // The refetch is still in flight: a second click must not reach the server.
-    expect(button).toBeDisabled();
+    expect(button).toHaveAttribute("aria-disabled", "true");
     await user.click(button);
     expect(mutationFn).toHaveBeenCalledTimes(1);
 
     refetch.resolve([CURRENT_USER_ACK]);
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: `Acknowledged · ${GROUP_LABEL}` })).toBeDisabled();
+      expect(screen.getByRole("button", { name: `Read · ${GROUP_LABEL}` })).toBeDisabled();
     });
     expect(toastSuccess).toHaveBeenCalledTimes(1);
   });
@@ -226,12 +226,12 @@ describe("ReviewAcknowledgeBar", () => {
 
     expect(
       await screen.findByRole("button", {
-        name: `Acknowledge · ${GROUP_LABEL}`,
+        name: `Mark as read · ${GROUP_LABEL}`,
       }),
     ).toBeVisible();
     expect(
       screen.getByRole("button", {
-        name: "Acknowledge · Finance Platforms",
+        name: "Mark as read · Finance Platforms",
       }),
     ).toBeVisible();
   });
@@ -244,9 +244,9 @@ describe("ReviewAcknowledgeBar", () => {
     const user = userEvent.setup();
 
     const button = await screen.findByRole("button", {
-      name: `Acknowledge… · ${GROUP_LABEL}`,
+      name: `Loading… · ${GROUP_LABEL}`,
     });
-    expect(button).toBeDisabled();
+    expect(button).toHaveAttribute("aria-disabled", "true");
     expect(button).toHaveAttribute("aria-busy", "true");
     expect(button).not.toHaveAttribute("aria-pressed");
 
@@ -260,7 +260,7 @@ describe("ReviewAcknowledgeBar", () => {
 
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("Could not load acknowledgements");
-    const button = screen.getByRole("button", { name: /^Acknowledge/ });
+    const button = screen.getByRole("button", { name: /^Mark as read/ });
     expect(button).toBeDisabled();
     expect(screen.queryByText(/^Seen by/)).not.toBeInTheDocument();
 

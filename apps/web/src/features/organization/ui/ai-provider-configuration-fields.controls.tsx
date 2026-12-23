@@ -1,14 +1,13 @@
 "use client";
 
 import type { AiProviderConnectionRole, AiProviderProfile } from "@weeklyreport/shared";
+import { Input, Select } from "@weeklyreport/ui/components/ui/forms/controls";
+import { Field as SharedField } from "@weeklyreport/ui/components/ui/forms/field";
 import type { ReactNode } from "react";
 import type { JSX } from "react";
 
 import { useAppLocale, useTranslations } from "../../../i18n/provider";
 import { profileLabel } from "./ai-provider-configuration-fields.types";
-
-export const FIELD_CLASS =
-  "mt-1.5 h-10 w-full rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-white px-3 text-sm text-[var(--color-foreground)] shadow-xs outline-none transition focus:border-[var(--color-brand-accent)] focus:ring-2 focus:ring-[var(--color-ring)] disabled:cursor-not-allowed disabled:bg-[var(--color-surface-hover)] disabled:text-[var(--color-muted-foreground)]";
 
 export function Field({
   label,
@@ -16,29 +15,19 @@ export function Field({
   children,
 }: Readonly<{ label: string; hint?: string; children: ReactNode }>): JSX.Element {
   return (
-    <label className="block text-sm font-medium text-[var(--color-foreground)]">
-      {label}
+    <SharedField label={label} hint={hint}>
       {children}
-      {hint && (
-        <span className="mt-1 block text-compact leading-4 font-normal text-[var(--color-muted-foreground)]">
-          {hint}
-        </span>
-      )}
-    </label>
+    </SharedField>
   );
 }
 
 export function SectionHeading({
-  eyebrow,
   title,
   description,
-}: Readonly<{ eyebrow: string; title: string; description: string }>): JSX.Element {
+}: Readonly<{ title: string; description: string }>): JSX.Element {
   return (
     <div>
-      <p className="text-xs font-semibold tracking-[0.12em] text-[var(--color-brand-accent)] uppercase">
-        {eyebrow}
-      </p>
-      <h4 className="mt-1 text-sm font-semibold text-[var(--color-foreground)]">{title}</h4>
+      <h4 className="text-sm font-semibold text-[var(--color-foreground)]">{title}</h4>
       <p className="mt-1 text-sm text-[var(--color-muted-foreground)]">{description}</p>
     </div>
   );
@@ -61,14 +50,13 @@ export function ProfileField({
   const locale = useAppLocale();
   return (
     <Field label={t("fields.provider")}>
-      <select
+      <Select
         name={`${connectionRole}.profile`}
         aria-label={
           connectionRole === "generation"
             ? t("fields.generationProfileAria")
             : t("fields.embeddingsProfileAria")
         }
-        className={FIELD_CLASS}
         value={value}
         onChange={(event) => onChange(event.target.value as AiProviderProfile)}
         disabled={busy}
@@ -78,7 +66,7 @@ export function ProfileField({
             {profileLabel(profile, locale)}
           </option>
         ))}
-      </select>
+      </Select>
     </Field>
   );
 }
@@ -101,11 +89,10 @@ export function EndpointField({
       : t("fields.embeddingsEndpointAria");
   return (
     <Field label={t("fields.endpoint")}>
-      <input
+      <Input
         name={`${connectionRole}.baseUrl`}
         type="url"
         aria-label={accessibleLabel}
-        className={FIELD_CLASS}
         value={baseUrl}
         onChange={(event) => onChange(event.target.value)}
         disabled={busy}
@@ -136,10 +123,9 @@ export function CredentialField({
       label={label}
       hint={configured ? t("fields.credentialKeepHint") : t("fields.credentialEncryptHint")}
     >
-      <input
+      <Input
         name={name}
         aria-label={label}
-        className={FIELD_CLASS}
         type="password"
         value={value}
         onChange={(event) => onChange(event.target.value)}

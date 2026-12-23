@@ -1,10 +1,13 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import { makeReportSectionFixture } from "../../../../../test-utils/report-section-fixtures";
+import type { WeeklyPortfolioProduct } from "../../../../report-sections";
 import type { ReviewModel } from "../../../../review";
+import { makeItem, makeReport } from "../../product/product-accordion.fixtures";
 import { ReportContent, type ReportContentProps } from "./weekly-report-content";
 
 // Head-shaped empty review model: mounts no reviewer affordances.
@@ -14,6 +17,22 @@ const HEAD_REVIEW_MODEL: ReviewModel = {
   sections: [],
   isHeadOrAdmin: true,
 };
+
+function makePortfolioProduct(overrides: Partial<WeeklyPortfolioProduct>): WeeklyPortfolioProduct {
+  return {
+    id: "p1",
+    initials: "PA",
+    name: "Product Alpha",
+    hasContent: true,
+    status: "on-track",
+    statusLabel: "On track",
+    leads: "Alice",
+    currentWeekCount: 1,
+    nextWeekCount: 0,
+    riskCount: 0,
+    ...overrides,
+  };
+}
 
 const baseProps: ReportContentProps = {
   hasAnyContent: true,
@@ -150,6 +169,87 @@ describe("ReportContent — Sections heading", () => {
     expect(controlsRow).toHaveClass("flex-nowrap");
     expect(controlsRow).toHaveClass("overflow-x-auto");
     expect(controlsRow).not.toHaveClass("flex-wrap");
+  });
+});
+
+describe("ReportContent — product sections order and no-updates fold", () => {
+  it("lists products with records and folds the rest of the portfolio into one line", () => {
+    const products = [
+      makeReport({
+        id: "calm",
+        name: "Calm",
+        currentWeek: [makeItem({ id: "i1", text: "Week work" })],
+      }),
+    ];
+    // The submitted-only filter narrows the products, never the portfolio.
+    render(
+      <ReportContent
+        {...baseProps}
+        reviewEnabled
+        submittedOnly
+        portfolio={[
+          makePortfolioProduct({ id: "calm", name: "Calm" }),
+          makePortfolioProduct({ id: "draft", name: "Draft Only" }),
+          makePortfolioProduct({ id: "quiet1", name: "Quiet One", hasContent: false }),
+          makePortfolioProduct({ id: "quiet2", name: "Quiet Two", hasContent: false }),
+        ]}
+        accordion={{ ...baseProps.accordion, products }}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "No updates: 2" }));
+
+    expect(screen.getByText("Quiet One")).toBeVisible();
+    expect(screen.getByText("Quiet Two")).toBeVisible();
+    expect(screen.getAllByRole("heading", { level: 3 })).toHaveLength(1);
+  });
+
+  it("gives the product essence line from its current-week work", () => {
+    const products = [
+      makeReport({
+        id: "calm",
+        name: "Calm",
+        currentWeek: [makeItem({ id: "i1", text: "Delivered the import" })],
+      }),
+    ];
+    render(<ReportContent {...baseProps} accordion={{ ...baseProps.accordion, products }} />);
+
+    expect(screen.getByRole("button", { name: /Calm/ })).toHaveTextContent("Delivered the import");
+  });
+
+  it("renders directions after the products in product scope", () => {
+    const products = [
+      makeReport({
+        id: "calm",
+        name: "Calm",
+        currentWeek: [makeItem({ id: "i1", text: "Delivered the import" })],
+      }),
+    ];
+    const activitySection = makeReportSectionFixture({
+      activities: [
+        {
+          activityId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+          activityName: "Duty",
+          status: "green",
+          note: "Weekly note",
+        },
+      ],
+    });
+    const { container } = render(
+      <ReportContent
+        {...baseProps}
+        activitySections={[activitySection]}
+        accordion={{ ...baseProps.accordion, products }}
+      />,
+    );
+
+    const product = container.querySelector('[id="report-product-calm"]');
+    const directions = screen.getByTestId("activity-status-strip");
+    expect(product).not.toBeNull();
+    if (!product) throw new Error("Missing product section");
+    expect(
+      product.compareDocumentPosition(directions) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 });
 

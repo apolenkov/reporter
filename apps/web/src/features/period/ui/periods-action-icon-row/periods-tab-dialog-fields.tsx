@@ -6,6 +6,7 @@ import {
   MAX_WEEK_LABEL_LENGTH,
   organizationZoneLabel,
 } from "@weeklyreport/shared";
+import { Input } from "@weeklyreport/ui/components/ui/forms/controls";
 import type { ReactNode } from "react";
 import type { JSX } from "react";
 
@@ -30,11 +31,6 @@ interface CreatePeriodFieldsProps {
 }
 
 const FROZEN_ENVELOPE_ID = "period-envelope-frozen";
-
-const FIELD_BASE_CLASS =
-  "w-full rounded-[var(--radius-sm)] border px-3 py-2 text-sm text-[var(--color-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]";
-const FIELD_CLASS = `${FIELD_BASE_CLASS} border-[var(--color-border)] bg-[var(--color-card)] focus-visible:border-[var(--color-brand-accent)]`;
-const INVALID_FIELD_CLASS = `${FIELD_BASE_CLASS} border-[var(--color-destructive)] bg-[var(--color-status-blocked-bg)] focus-visible:border-[var(--color-destructive)]`;
 
 function OptionalHint() {
   const t = useTranslations("adminPeriod");
@@ -120,7 +116,7 @@ function PeriodStartField({
         {t("dialog.periodStart")}
         <span className="text-[var(--color-destructive-emphasis)]">*</span>
       </FieldLabel>
-      <input
+      <Input
         id="period-start"
         disabled={envelopeFrozen}
         type="date"
@@ -132,7 +128,6 @@ function PeriodStartField({
         aria-invalid={periodStartError !== null}
         aria-describedby={fieldDescribedBy(envelopeFrozen, periodStartError, "period-start-error")}
         data-testid="periods-create-start"
-        className={periodStartError ? INVALID_FIELD_CLASS : FIELD_CLASS}
       />
       {periodStartError && (
         <FieldError
@@ -166,7 +161,7 @@ function PeriodEndField({
           <OptionalHint />
         )}
       </FieldLabel>
-      <input
+      <Input
         id="period-end"
         disabled={envelopeFrozen}
         type="date"
@@ -179,7 +174,6 @@ function PeriodEndField({
         aria-invalid={periodEndError !== null}
         aria-describedby={fieldDescribedBy(envelopeFrozen, periodEndError, "period-end-error")}
         data-testid="periods-create-end"
-        className={periodEndError ? INVALID_FIELD_CLASS : FIELD_CLASS}
       />
       {periodEndError && (
         <FieldError id="period-end-error" testId="periods-end-error" message={periodEndError} />
@@ -214,7 +208,7 @@ function DeadlineField({
       <FieldLabel htmlFor="period-deadline">
         {t("dialog.deadline", { zone })} <OptionalHint />
       </FieldLabel>
-      <input
+      <Input
         id="period-deadline"
         disabled={envelopeFrozen}
         type="datetime-local"
@@ -225,7 +219,6 @@ function DeadlineField({
         aria-invalid={deadlineError !== null}
         aria-describedby={deadlineDescribedBy(envelopeFrozen, deadlineError, deadlineClearHint)}
         data-testid="periods-create-deadline"
-        className={deadlineError ? INVALID_FIELD_CLASS : FIELD_CLASS}
       />
       <p
         id="period-deadline-timeframe-hint"
@@ -267,7 +260,7 @@ function WeekLabelField({
       <FieldLabel htmlFor="period-label">
         {t("dialog.periodLabel")} <OptionalHint />
       </FieldLabel>
-      <input
+      <Input
         id="period-label"
         type="text"
         name="weekLabel"
@@ -277,7 +270,6 @@ function WeekLabelField({
         maxLength={MAX_WEEK_LABEL_LENGTH}
         placeholder={t("dialog.periodLabelPlaceholder")}
         data-testid="periods-create-label"
-        className={FIELD_CLASS}
       />
     </div>
   );

@@ -8,7 +8,7 @@
   },
   "scripts": {
     "typecheck": "tsc6 --noEmit -p tsconfig.json",
-    "test": "TZ=UTC vitest run --config ../../vitest.base.config.ts --exclude '**/dist/**'"
+    "test": "TZ=UTC TEST_MIN_EXECUTED=60 vitest run --config ../../vitest.base.config.ts --exclude '**/dist/**'"
   },
   "dependencies": {
     "@weeklyreport/shared": "workspace:*"

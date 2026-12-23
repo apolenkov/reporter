@@ -50,8 +50,9 @@ export class LeadFormWriteError extends Error {
   constructor(
     readonly kind: LeadFormWriteErrorKind,
     message: string,
+    options?: ErrorOptions,
   ) {
-    super(message);
+    super(message, options);
     this.name = "LeadFormWriteError";
   }
 }

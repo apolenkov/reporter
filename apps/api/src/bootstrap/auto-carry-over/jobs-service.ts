@@ -64,7 +64,7 @@ export function createBootstrapJobsService(deps: {
 // does not shift later pages. Exported so the DB integration suite reads the
 // exact production query.
 export async function listPdfRecoveryPage(
-  prisma: Pick<PrismaService, "pdfExportJob">,
+  prisma: Pick<PrismaService, "pdfExportJob" | "user">,
   { cursor, take }: { cursor?: PdfRecoveryCursor; take: number },
 ): Promise<PdfRecoveryJob[]> {
   const rows = await prisma.pdfExportJob.findMany({
@@ -84,17 +84,30 @@ export async function listPdfRecoveryPage(
     select: {
       id: true,
       reportId: true,
+      report: { select: { periodStart: true, periodEnd: true } },
       generation: true,
       requestedBy: true,
       status: true,
       createdAt: true,
     },
   });
+  const requesterIds = [...new Set(rows.map((row) => row.requestedBy))];
+  const requesters =
+    requesterIds.length === 0
+      ? []
+      : await prisma.user.findMany({
+          where: { id: { in: requesterIds } },
+          select: { id: true, name: true },
+        });
+  const names = new Map(requesters.map((requester) => [requester.id, requester.name]));
   return rows.map((row) => ({
     jobId: row.id,
     reportId: row.reportId,
+    reportPeriodStart: row.report.periodStart,
+    reportPeriodEnd: row.report.periodEnd,
     generation: row.generation,
     requestedBy: row.requestedBy,
+    requesterName: names.get(row.requestedBy) ?? "—",
     // Narrowed by the `in` filter above, not coerced — the procedure's
     // output schema re-validates the vocabulary on the wire.
     status: row.status as "failed" | "recovery_required",

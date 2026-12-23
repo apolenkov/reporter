@@ -8,6 +8,12 @@ import TrendsPage from "./page";
 
 const comparisonQueryOptions = vi.hoisted(() => vi.fn());
 
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/reports/trends",
+  useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(),
+}));
+
 vi.mock("../../../../shared/lib/trpc/trpc-context", () => ({
   useTRPC: () => ({
     analytics: {
@@ -41,6 +47,8 @@ function renderPage(client: QueryClient) {
 }
 
 const NOTHING_OMITTED = { risks: 0, decisions: 0, unknown: false };
+const REPORT_A = "10000000-0000-4000-8000-000000000001";
+const REPORT_B = "10000000-0000-4000-8000-000000000002";
 
 describe("Trends query loading", () => {
   it("renders local skeletons for pending queries", () => {
@@ -63,11 +71,13 @@ describe("Trends query loading", () => {
         {
           periodStart: "2026-08-17",
           periodEnd: "2026-08-23",
+          reportId: REPORT_A,
           omissions: NOTHING_OMITTED,
         },
         {
           periodStart: "2026-08-24",
           periodEnd: "2026-08-30",
+          reportId: REPORT_B,
           omissions: NOTHING_OMITTED,
         },
       ],
@@ -76,18 +86,22 @@ describe("Trends query loading", () => {
           projectId: "alpha",
           projectName: "Alpha",
           statuses: ["green", "red"],
+          riskCounts: [0, 1],
         },
       ],
+      openRisks: [0, 1],
     });
     client.setQueryData(["comparison"], {
       periodA: {
         periodStart: "2026-08-01",
         periodEnd: "2026-08-23",
+        reportId: REPORT_A,
         omissions: NOTHING_OMITTED,
       },
       periodB: {
         periodStart: "2026-08-20",
         periodEnd: "2026-08-30",
+        reportId: REPORT_B,
         omissions: NOTHING_OMITTED,
       },
       rows: [
@@ -112,13 +126,13 @@ describe("Trends query loading", () => {
         "Latest period Aug 20–30, 2026 compared with previous period Aug 1–23, 2026. Risk change is latest minus previous.",
       ),
     ).toBeVisible();
-    expect(screen.getByRole("table", { name: "Traffic-light history data" })).toBeVisible();
+    expect(screen.getByRole("table", { name: "Status history data" })).toBeVisible();
     const historySection = screen
-      .getByRole("heading", { name: "Traffic-light history" })
+      .getByRole("heading", { name: "Status history" })
       .closest("section");
     expect(
       within(expectDefined(historySection)).getByRole("region", {
-        name: "Traffic-light history",
+        name: "Status history",
       }),
     ).toHaveAttribute("tabindex", "0");
     expect(
@@ -140,6 +154,8 @@ describe("Trends query loading", () => {
         {
           periodStart: "2026-08-24",
           periodEnd: "2026-08-30",
+          reportId: REPORT_A,
+          omissions: NOTHING_OMITTED,
           leads: [
             { leadId: "lead-a", leadName: "Alex", submittedSections: 3 },
             { leadId: "lead-b", leadName: "Blair", submittedSections: 0 },
@@ -150,7 +166,7 @@ describe("Trends query loading", () => {
     renderPage(client);
     const table = screen.getByRole("table", { name: "Reporter submissions" });
     expect(within(table).getByRole("cell", { name: "Submitted" })).toBeVisible();
-    expect(within(table).getByRole("cell", { name: "Missing" })).toBeVisible();
+    expect(within(table).getByRole("cell", { name: "Not submitted" })).toBeVisible();
     const submissionsSection = expectDefined(table.closest("section"));
     expect(
       within(submissionsSection).getByRole("region", {

@@ -7,11 +7,12 @@
     "shortNameHint": "Shown in the nav-bar brand pill (max {max} chars).",
     "fullNameLabel": "Full name",
     "fullNameHint": "Shown on the landing hero and in PDF report headers (max {max} chars).",
-    "saveAria": "Save organization identity",
+    "saveAria": "Save Identity: organization name",
     "saveLabel": "Save Identity",
     "saving": "Saving…",
     "saved": "Identity saved",
-    "savedToast": "Organization identity saved"
+    "savedToast": "Organization identity saved",
+    "saveFailed": "Could not save the organization identity"
   },
   "notifications": {
     "toastLabel": "Notification settings",
@@ -19,7 +20,7 @@
     "fromEmailLabel": "Notification from-email",
     "fromEmailPlaceholder": "reports@example.com",
     "fromEmailInvalid": "Enter a valid email or leave the field empty.",
-    "saveAria": "Save notification settings",
+    "saveAria": "Save Notification Settings",
     "saveLabel": "Save Notification Settings",
     "saving": "Saving…",
     "saved": "Notification settings saved"

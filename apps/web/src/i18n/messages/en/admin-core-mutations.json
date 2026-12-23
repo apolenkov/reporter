@@ -1,0 +1,17 @@
+{
+  "mutationErrors": {
+    "attachLead": "Could not attach the reporter",
+    "detachLead": "Could not detach the reporter",
+    "archiveGroup": "Could not archive the group",
+    "saveStageAssignment": "Could not save the stage assignment",
+    "deleteStageAssignment": "Could not remove the stage assignment",
+    "deleteUser": "Could not delete the user",
+    "activateUser": "Could not activate the user"
+  },
+  "mutationReasons": {
+    "selfLockout": "you cannot delete your own account",
+    "leadRoleOnly": "only a user with the reporter role can be attached",
+    "archivedActivity": "the activity is archived",
+    "otherGroupLead": "the reporter belongs to another reporting group"
+  }
+}

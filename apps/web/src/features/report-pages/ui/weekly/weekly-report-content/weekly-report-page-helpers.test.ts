@@ -25,13 +25,10 @@ describe("resolveTerminalNotice — failure classes stay distinct — 1", () => 
   });
 });
 describe("resolveTerminalNotice — failure classes stay distinct — 2", () => {
-  it("surfaces a transient failure instead of 'no active period'", () => {
-    const notice = resolveTerminalNotice({
-      isError: true,
-      error: new Error("boom"),
-      data: undefined,
-    });
-    expect(notice?.title).toBe("Report could not be loaded");
+  it("leaves a transient failure to the page, which offers a retry", () => {
+    expect(
+      resolveTerminalNotice({ isError: true, error: new Error("boom"), data: undefined }),
+    ).toBeNull();
   });
 });
 describe("resolveTerminalNotice — failure classes stay distinct — 3", () => {
@@ -41,7 +38,7 @@ describe("resolveTerminalNotice — failure classes stay distinct — 3", () => 
       error: null,
       data: { status: "no-period" },
     });
-    expect(notice?.title).toBe("No active reporting period");
+    expect(notice).toBe("no-period");
   });
 });
 describe("buildAccordionModel — draftCount includes activity-only drafts — 4", () => {
@@ -271,8 +268,6 @@ describe("terminal notice — missing healthy data is not no-period — 10", () 
         data: { httpStatus: 404, code: "NOT_FOUND" },
       },
     });
-    expect(resolveTerminalNotice({ isError: true, error, data: undefined })?.title).toBe(
-      "Report not found",
-    );
+    expect(resolveTerminalNotice({ isError: true, error, data: undefined })).toBe("not-found");
   });
 });

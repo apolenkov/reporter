@@ -51,5 +51,5 @@ export const SCHEDULED_PERIODS: ReportPeriod[] = [
 ];
 
 export function getTrigger(): HTMLElement {
-  return screen.getByRole("combobox", { name: "Select reporting period" });
+  return screen.getByRole("combobox", { name: /select reporting period/i });
 }

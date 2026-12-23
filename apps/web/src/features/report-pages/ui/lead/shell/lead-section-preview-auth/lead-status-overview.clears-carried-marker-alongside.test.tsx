@@ -180,7 +180,7 @@ describe("LeadForm Overview", () => {
 
     await user.click(
       within(await itemPreview("Legacy next-week plan")).getByRole("button", {
-        name: /^Edit text:/,
+        name: /: Edit text, /,
       }),
     );
     expect(screen.getByRole("textbox", { name: "Step text" })).toHaveValue("Legacy next-week plan");
@@ -189,7 +189,7 @@ describe("LeadForm Overview", () => {
     expect(saveDraft).not.toHaveBeenCalled();
   });
 
-  it("refuses Move when the current item has a saved next step", async () => {
+  it("confirms Move in place when the current item has a saved next step", async () => {
     const saveDraft = vi.fn((input: unknown, current: ReportSectionReadModel) => {
       const draft = input as {
         readonly version: number;
@@ -214,12 +214,20 @@ describe("LeadForm Overview", () => {
     );
 
     const move = await openMoveMenu("Current work", "next week");
-    const reason = "Its next step is already planned in Next week. Edit the next step instead";
-    expect(move).toHaveAttribute("aria-disabled", "true");
-    expect(move).toHaveAccessibleDescription(reason);
+    expect(move).not.toHaveAttribute("aria-disabled", "true");
     await userEvent.click(move);
-    expect(toast.info).toHaveBeenCalledWith(reason);
-    expect(saveDraft).not.toHaveBeenCalled();
+    await pollUntil(() => expect(saveDraft).toHaveBeenCalledOnce());
+    const saved = (
+      saveDraft.mock.calls[0]?.[0] as {
+        readonly items: ReportSectionReadModel["items"];
+      }
+    ).items.find((item) => item.text === "Current work");
+    expect(saved).toMatchObject({
+      type: "current",
+      nextStepText: "Legacy next-week plan",
+      carriedOver: false,
+    });
+    expect(toast.success).toHaveBeenCalledWith("Already planned for next week", expect.any(Object));
     expect(promotePlan).not.toHaveBeenCalled();
   });
 

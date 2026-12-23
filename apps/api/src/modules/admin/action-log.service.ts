@@ -2,9 +2,9 @@ import {
   actionLogFailureReasonSchema,
   type AdminActionLogEvent,
   adminActionLogEventSchema,
+  type AdminActionLogListInput,
   type AdminActionLogPage,
   adminActionLogPageSchema,
-  type PaginationInput,
   type Role,
 } from "@weeklyreport/shared";
 
@@ -26,24 +26,38 @@ interface ActionLogFields {
 
 export type ActionLogRow = ActionLogFields & { createdAt: Date };
 
+export interface ActionLogQuery {
+  readonly limit: number;
+  readonly cursor?: string;
+  readonly query?: string;
+  readonly procedureCodes?: readonly string[];
+  readonly failedOnly?: boolean;
+}
+
 export interface ActionLogRepository {
   // Newest-first composite keyset: `createdAt DESC`, then unique `id DESC`.
-  readonly listActionLog: (pagination: {
-    readonly limit: number;
-    readonly cursor?: string;
-  }) => Promise<readonly ActionLogRow[]>;
+  readonly listActionLog: (pagination: ActionLogQuery) => Promise<readonly ActionLogRow[]>;
+}
+
+function actionLogQuery(input: AdminActionLogListInput | undefined): ActionLogQuery {
+  const limit = input?.limit ?? DEFAULT_ACTION_LOG_LIMIT;
+  const query = input?.query?.trim();
+  return {
+    limit: limit + 1,
+    ...(input?.cursor === undefined ? {} : { cursor: input.cursor }),
+    ...(query ? { query } : {}),
+    ...(input?.procedureCodes?.length ? { procedureCodes: input.procedureCodes } : {}),
+    ...(input?.failedOnly ? { failedOnly: true } : {}),
+  };
 }
 
 export class ActionLogService {
   constructor(private readonly repository: ActionLogRepository) {}
 
   // limit+1 detects a further page without a separate count query.
-  async list(pagination?: PaginationInput): Promise<AdminActionLogPage> {
-    const limit = pagination?.limit ?? DEFAULT_ACTION_LOG_LIMIT;
-    const rows = await this.repository.listActionLog({
-      limit: limit + 1,
-      ...(pagination?.cursor === undefined ? {} : { cursor: pagination.cursor }),
-    });
+  async list(input?: AdminActionLogListInput): Promise<AdminActionLogPage> {
+    const limit = input?.limit ?? DEFAULT_ACTION_LOG_LIMIT;
+    const rows = await this.repository.listActionLog(actionLogQuery(input));
     const hasMore = rows.length > limit;
     const items = rows.slice(0, limit);
     const nextCursor = hasMore ? (items[items.length - 1]?.id ?? null) : null;

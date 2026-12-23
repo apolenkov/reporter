@@ -1,11 +1,13 @@
 "use client";
 
+import { EmptyState } from "@weeklyreport/ui/components/ui/data/states";
 import type { JSX } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
+import { RowActions } from "../../../../shared/ui/row-actions/row-actions";
 import type { AdminProductView, AdminUserView } from "../../model/admin-types/admin-types";
 import { ActiveProductRow } from "../active-product-row";
-import { useProductOwnership } from "./use-group-products";
+import type { OwningGroup } from "./use-group-products";
 
 interface ProductsTableProps {
   readonly activeProducts: readonly AdminProductView[];
@@ -14,11 +16,15 @@ interface ProductsTableProps {
   readonly getUserById: (id: string) => AdminUserView | undefined;
   readonly stageCountByProject: ReadonlyMap<string, number>;
   readonly countsError: boolean;
+  readonly countsLoading: boolean;
+  readonly owningGroupByProductId: ReadonlyMap<string, OwningGroup>;
+  readonly ownershipLoading: boolean;
+  readonly ownershipError: boolean;
   readonly leads: readonly AdminUserView[];
   readonly expandedId: string | null;
   readonly onToggleExpand: (id: string) => void;
   readonly onEdit: (product: AdminProductView) => void;
-  readonly onArchive: (product: AdminProductView) => void;
+  readonly onArchive: (product: AdminProductView, trigger?: HTMLButtonElement) => void;
   readonly onRestore: (product: AdminProductView) => void;
   readonly isArchiving: boolean;
   readonly isSaving: boolean;
@@ -31,6 +37,10 @@ export function ProductsTable({
   getUserById,
   stageCountByProject,
   countsError,
+  countsLoading,
+  owningGroupByProductId,
+  ownershipLoading,
+  ownershipError,
   leads,
   expandedId,
   onToggleExpand,
@@ -41,8 +51,6 @@ export function ProductsTable({
   isSaving,
 }: ProductsTableProps): JSX.Element {
   const t = useTranslations("adminCore");
-  const { owningGroupByProductId, ownershipLoading, ownershipError } =
-    useProductOwnership(activeProducts);
   return (
     <>
       <div className="space-y-3" data-testid="products-table">
@@ -63,6 +71,7 @@ export function ProductsTable({
             }}
             assignedCount={stageCountByProject.get(product.id) ?? 0}
             countsError={countsError}
+            countsLoading={countsLoading}
             isExpanded={expandedId === product.id}
             leads={leads}
             onToggleExpand={onToggleExpand}
@@ -72,9 +81,7 @@ export function ProductsTable({
           />
         ))}
         {activeProducts.length === 0 && (
-          <div className="rounded-[var(--radius)] border border-dashed border-[var(--color-border)] bg-[var(--color-surface-empty)] p-8 text-center text-sm text-[var(--color-muted-foreground)]">
-            {isFiltering ? t("products.emptySearch") : t("products.empty")}
-          </div>
+          <EmptyState title={isFiltering ? t("products.emptySearch") : t("products.empty")} />
         )}
       </div>
 
@@ -97,6 +104,7 @@ function ArchivedProductList({
   readonly isSaving: boolean;
 }) {
   const t = useTranslations("adminCore");
+  const common = useTranslations("common");
   if (archivedProducts.length === 0) return null;
   return (
     <div className="space-y-2">
@@ -106,18 +114,22 @@ function ArchivedProductList({
       {archivedProducts.map((product) => (
         <div
           key={product.id}
-          className="flex items-center justify-between rounded-[var(--radius)] border border-dashed border-[var(--color-border)] bg-[var(--color-background)] px-4 py-3"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius)] border border-dashed border-[var(--color-border)] bg-[var(--color-background)] px-4 py-3"
         >
-          <span className="text-sm text-[var(--color-muted-foreground)]">{product.name}</span>
-          <button
-            type="button"
-            onClick={() => onRestore(product)}
-            disabled={isSaving}
-            className="btn-press inline-flex min-h-[34px] max-md:min-h-[var(--touch-target-min)] items-center rounded-[var(--radius-pill)] border border-[var(--card-surface-border)] bg-[var(--color-card)] px-3 text-compact font-semibold text-[var(--color-brand-accent)] transition-colors hover:border-[var(--color-border-accent-hover)] hover:bg-[var(--color-success)] disabled:cursor-not-allowed disabled:opacity-50"
-            aria-label={t("products.restoreAria", { name: product.name })}
-          >
-            {t("products.restore")}
-          </button>
+          <span className="min-w-0 break-words text-sm text-[var(--color-muted-foreground)]">
+            {product.name}
+          </span>
+          <RowActions
+            name={product.name}
+            primaryAction={{
+              label: common("actions.restoreFromArchive"),
+              ariaLabel: t("products.restoreAria", { name: product.name }),
+              variant: "outline",
+              onClick: () => onRestore(product),
+              disabled: isSaving,
+              testId: `restore-product-${product.id}`,
+            }}
+          />
         </div>
       ))}
     </div>

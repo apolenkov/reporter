@@ -11,6 +11,7 @@ import { useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { useTranslations } from "../../../../i18n/provider";
+import { toastMutationError } from "../../../../shared/lib/errors/mutation-error-message";
 import { invalidateAdmin } from "../../../../shared/lib/query/cache-keys";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
 import { revalidateOrgLandingPage } from "../../../../shared/ui/settings/settings-tab";
@@ -36,7 +37,7 @@ function useSaveOrgIdentity(onSaved: () => void) {
         toast.success(t("identity.savedToast"));
         await revalidateOrgLandingPage();
       },
-      onError: (error) => toast.error(error.message),
+      onError: toastMutationError(t("identity.saveFailed")),
     }),
   );
 }

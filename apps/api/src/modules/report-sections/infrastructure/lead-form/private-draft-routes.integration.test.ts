@@ -246,6 +246,7 @@ describe("private draft route entitlement (PostgreSQL integration)", () => {
       await expect(actor.reports.myHistory({ limit: 20 })).resolves.toEqual({
         items: [],
         nextCursor: null,
+        organizationTimeZone: "Europe/Moscow",
       });
       if (role !== "lead") {
         const form = await actor.form.byPeriod({

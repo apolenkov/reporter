@@ -118,8 +118,11 @@ describe("JobsService — pdf recovery surface", () => {
   const RECOVERY_ROW: PdfRecoveryJob = {
     jobId: "55555555-5555-4555-8555-555555555555",
     reportId: "66666666-6666-4666-8666-666666666666",
+    reportPeriodStart: new Date("2026-08-24T00:00:00.000Z"),
+    reportPeriodEnd: new Date("2026-08-30T00:00:00.000Z"),
     generation: 2,
     requestedBy: "77777777-7777-4777-8777-777777777777",
+    requesterName: "Head User",
     status: "recovery_required",
     createdAt: new Date("2026-09-01T10:00:00.000Z"),
   };

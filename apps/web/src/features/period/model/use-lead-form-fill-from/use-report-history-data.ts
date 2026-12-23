@@ -113,7 +113,12 @@ export function useHistoryData(role: Role | null): HistoryView {
   const { allEntries, leadStreak } = useMemo(() => {
     const history = isLead ? (historyQ.data?.pages.flatMap((page) => page.items) ?? []) : [];
     return {
-      allEntries: mapHistoryEntries(history, new Date(), locale),
+      allEntries: mapHistoryEntries(
+        history,
+        new Date(),
+        locale,
+        historyQ.data?.pages[0]?.organizationTimeZone,
+      ),
       leadStreak: countCompletedWeekStreak(
         history.map(({ periodStart, periodEnd, sectionStatus, reopened }) => ({
           periodStart,
@@ -130,8 +135,14 @@ export function useHistoryData(role: Role | null): HistoryView {
 
   const compiledData = usesCompiledHistory ? loadedCompiledData : undefined;
   const compiledEntries = useMemo(
-    () => mapCompiledHistoryEntries(compiledData?.entries ?? [], new Date(), locale),
-    [compiledData?.entries, locale],
+    () =>
+      mapCompiledHistoryEntries(
+        compiledData?.entries ?? [],
+        new Date(),
+        locale,
+        compiledData?.organizationTimeZone,
+      ),
+    [compiledData?.entries, compiledData?.organizationTimeZone, locale],
   );
   const query = isLead ? historyQ : compiledHistoryQ;
   const failure =

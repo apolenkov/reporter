@@ -207,6 +207,35 @@ describe("PrintReportTemplate render outcome", () => {
     expect(screen.getByText("At-risk products / activities").parentElement).toHaveTextContent("2");
     expect(screen.getByText("Decisions").parentElement).toHaveTextContent("2");
   });
+
+  it("uses the configured organization name as the heading and keeps the report id out of the footer", () => {
+    const { container } = render(
+      <PrintReportTemplate data={DATA} organizationName="Platform Engineering" />,
+    );
+
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Platform Engineering");
+    const footer = container.querySelector("footer");
+    expect(footer).not.toBeNull();
+    expect(footer).toHaveTextContent("Generated");
+    expect(footer?.textContent ?? "").not.toContain("r1");
+    expect(footer?.textContent ?? "").not.toContain("Report ID");
+  });
+
+  it("uses the product Onest font in the print shell", () => {
+    const { container } = renderPage();
+    const style = container.querySelector("main")?.getAttribute("style") ?? "";
+
+    expect(style).toContain("var(--font-onest)");
+    expect(style).not.toContain("Inter");
+  });
+
+  it("keeps the generic heading when no organization name is supplied", () => {
+    renderPage();
+
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      "Software Development — Summary Report",
+    );
+  });
 });
 
 describe("PrintReportTemplate record omissions", () => {
@@ -224,7 +253,7 @@ describe("PrintReportTemplate record omissions", () => {
     });
 
     expect(screen.getByRole("note", { name: "Records not shown" })).toHaveTextContent(
-      "Not shown: 2 unfinished risks and 1 unfinished decision, still being written. This report may be incomplete.",
+      "The report is incomplete. Still being written: 2 unfinished risks and 1 unfinished decision.",
     );
     expect(container.querySelector("header")).toHaveTextContent("1/2 reporters submitted");
   });
@@ -243,7 +272,7 @@ describe("PrintReportTemplate record omissions", () => {
     const { container } = render(<PrintReportTemplate data={data} locale="ru" />);
 
     expect(
-      screen.getByText("Разработка программного обеспечения: статус-отчёт"),
+      screen.getByText("Разработка программного обеспечения: сводный отчёт"),
     ).toBeInTheDocument();
     expect(container.querySelector("header")).toHaveTextContent("Отправили отчёт: 1 из 2");
     expect(screen.getByText("Краткая сводка")).toBeInTheDocument();
@@ -255,5 +284,7 @@ describe("PrintReportTemplate record omissions", () => {
     expect(screen.getByRole("note", { name: "Записи не показаны" })).toHaveTextContent(
       /2 незавершённых риска и 1 незавершённое решение/,
     );
+    expect(container.querySelector("footer")).toHaveTextContent("Сформировано");
+    expect(container.querySelector("footer")).not.toHaveTextContent("ID отчёта");
   });
 });

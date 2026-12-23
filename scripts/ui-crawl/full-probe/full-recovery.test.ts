@@ -29,7 +29,7 @@ describe("full traversal after failed batch recovery", () => {
         selector: "#inspect",
         tag: "button",
         role: "button",
-        name: "Inspect health",
+        name: "shared alpha: inspect status",
         type: "button",
         href: null,
         disabled: false,
@@ -124,7 +124,7 @@ describe("full traversal after failed batch recovery", () => {
       const pages = crawlFullPages(ctx, url, "");
 
       expect(pages[0]?.steps[0]).toMatchObject({
-        name: "Inspect health",
+        name: "shared alpha: inspect status",
         responseMs: 1,
         logs: completed.logs,
       });

@@ -253,7 +253,7 @@ describe("mapWeeklyReport", () => {
     expect(result.period.isCurrent).toBe(false);
   });
 
-  it("orders overview tiles and sections alike: Blocked, At risk, On track, no updates, then name", () => {
+  it("orders overview tiles and sections alike: Blocked, At risk, no status, On track, then name", () => {
     const overview = (
       productId: string,
       productName: string,
@@ -277,7 +277,7 @@ describe("mapWeeklyReport", () => {
         ],
       }),
     );
-    const expected = ["Gamma", "Delta", "Альфа", "Бета", "Alpha"];
+    const expected = ["Gamma", "Delta", "Alpha", "Альфа", "Бета"];
     expect(result.portfolio.map(({ name }) => name)).toEqual(expected);
     expect(result.products.map(({ name }) => name)).toEqual(expected);
   });

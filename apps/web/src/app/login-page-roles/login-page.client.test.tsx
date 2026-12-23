@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { sessionRoleSchema } from "@weeklyreport/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -40,8 +40,8 @@ vi.mock("../../features/landing/ui/pulse-background", () => ({
 vi.mock("../../features/landing/ui/pulse-mark", () => ({
   PulseMark: () => null,
 }));
-vi.mock("../../features/landing/ui/tagline-cycler", () => ({
-  TaglineCycler: () => null,
+vi.mock("../../features/landing/ui/tagline", () => ({
+  Tagline: () => null,
 }));
 
 const STUB_ORG = {
@@ -119,7 +119,7 @@ describe("Landing identity", () => {
     render(<LoginPageClient initialOrg={STUB_ORG} />);
 
     expect(screen.getByText("Demo · Example Software Department")).toHaveClass(
-      "text-[var(--color-primary-foreground)]",
+      "text-[var(--color-on-dark)]",
     );
   });
 });
@@ -184,7 +184,11 @@ describe("Login page — session query failure", () => {
     render(<LoginPageClient initialOrg={STUB_ORG} />);
 
     expect(screen.getByTestId("landing-session-error")).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: /sign in/i })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute(
+      "href",
+      "/auth/saml/login",
+    );
+    expect(screen.getByRole("button", { name: "Check again" })).toBeInTheDocument();
   });
 
   it("renders Russian sign-in copy when the active locale is ru", async () => {
@@ -200,11 +204,74 @@ describe("Login page — session query failure", () => {
     );
 
     expect(screen.getByRole("heading", { name: "Вход" })).toBeInTheDocument();
-    expect(screen.getByText("Система статус-отчётов")).toBeInTheDocument();
+    expect(screen.getByText("Система сводных отчётов")).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "Войти в приложение как администратор" }),
     ).toHaveTextContent("Войти в приложение");
     expect(await screen.findByText("Войти как:")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Лид" })).toBeInTheDocument();
+  });
+});
+
+describe("The way back to the requested page", () => {
+  const replaceSpy = vi.fn();
+
+  function signedInAs(role: string | null) {
+    useQueryMock.mockImplementation((opts: { queryKey?: readonly unknown[] }) => {
+      const path = opts.queryKey?.[0];
+      const isSession = Array.isArray(path) && path[0] === "auth";
+      return makeQueryState({ data: isSession ? role && { role } : STUB_ORG });
+    });
+  }
+
+  beforeEach(() => {
+    vi.stubGlobal("location", { href: "http://localhost/", replace: replaceSpy });
+  });
+
+  afterEach(() => {
+    replaceSpy.mockReset();
+    window.sessionStorage.clear();
+    vi.unstubAllGlobals();
+  });
+
+  async function renderLogin(query = "") {
+    useSearchParamsMock.mockReturnValue(new URLSearchParams(query));
+    const LoginPageClient = await loadLoginPageClient();
+    return render(<LoginPageClient initialOrg={STUB_ORG} />);
+  }
+
+  it.each([
+    ["next=%2Freports%2Fone&reason=session-ended", /Your session has ended/],
+    ["next=%2Freports%2Fone", /we will open the page you asked for/],
+  ])("says why sign-in is shown: %s", async (query, text) => {
+    await renderLogin(query);
+    expect(screen.getByRole("status")).toHaveTextContent(text);
+  });
+
+  it("says nothing extra on a plain visit", async () => {
+    await renderLogin();
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("opens the page remembered before the identity provider, once", async () => {
+    signedInAs(null);
+    const { unmount } = await renderLogin("next=%2Freports%2Fone%3Fmode%3Dslides");
+    fireEvent.click(screen.getByRole("link", { name: "Sign in" }));
+    unmount();
+
+    signedInAs("head");
+    const second = await renderLogin();
+    expect(replaceSpy).toHaveBeenLastCalledWith("/reports/one?mode=slides");
+    second.unmount();
+
+    await renderLogin();
+    expect(replaceSpy).toHaveBeenLastCalledWith("/head/dashboard");
+  });
+
+  it("opens the home page when the remembered address points outside", async () => {
+    window.sessionStorage.setItem("weeklyreport:returnTo", "//evil.example/reports");
+    signedInAs("head");
+    await renderLogin();
+    expect(replaceSpy).toHaveBeenLastCalledWith("/head/dashboard");
   });
 });

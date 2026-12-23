@@ -1,13 +1,11 @@
 "use client";
 
+import { Button } from "@weeklyreport/ui/components/ui/button";
 import { type JSX, useEffect, useRef } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
 import type { StatusOverviewItem } from "../../model/status-overview-next-step/status-overview";
 import { ReasonRow } from "../status-overview-outcome-audit/status-overview-reason-row";
-
-const ACTION_CLASS =
-  "min-h-[var(--touch-target-min)] rounded-[var(--radius-sm)] px-2 text-sm text-[var(--color-primary)] hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] disabled:opacity-50";
 
 export interface StatusInputFlow {
   readonly asking: "paused" | "done" | null;
@@ -45,18 +43,25 @@ function CompletionChoice({ flow }: { readonly flow: StatusInputFlow }) {
     >
       <p className="text-sm">{t("in.mp")}</p>
       <div className="flex flex-wrap gap-1">
-        <button
+        <Button
           ref={firstAction}
           type="button"
+          variant="ghost"
+          size="touch"
           disabled={flow.busy}
           onClick={flow.finish}
-          className={ACTION_CLASS}
         >
           {t("in.cm")}
-        </button>
-        <button type="button" disabled={flow.busy} onClick={flow.cancel} className={ACTION_CLASS}>
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          size="touch"
+          disabled={flow.busy}
+          onClick={flow.cancel}
+        >
           {tc("actions.cancel")}
-        </button>
+        </Button>
       </div>
       {flow.error ? (
         <p role="alert" className="text-compact text-[var(--color-destructive)]">

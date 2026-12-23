@@ -26,6 +26,7 @@ import type { AnalyticsRepository } from "./analytics/analytics.service.js";
 import {
   collectComparisonCells,
   collectProjectNames,
+  countOpenRisks,
   groupReportsByLabel,
   isoDateOnly,
   nextUtcDay,
@@ -95,6 +96,7 @@ function mapPublishedAnalyticsReport(row: PublishedAnalyticsRow, session: UserSe
 }
 
 interface AnalyticsPeriodSource {
+  readonly id: string;
   readonly periodStart: Date;
   readonly periodEnd: Date;
   readonly sections: readonly {
@@ -108,6 +110,7 @@ function analyticsPeriod(report: AnalyticsPeriodSource, projectId?: string): Ana
   return {
     periodStart: isoDateOnly(report.periodStart),
     periodEnd: isoDateOnly(report.periodEnd),
+    reportId: report.id,
     omissions: summarizeRecordOmissions(
       report.sections.map((section) => section.recordOmission),
       projectId === undefined ? undefined : { parentKind: "product", parentId: projectId },
@@ -168,6 +171,7 @@ export class AnalyticsPrismaRepository implements AnalyticsRepository {
           ];
     });
     const periods = reports.map((report) => analyticsPeriod(report, input.projectId));
+    const openRisks = reports.map((report) => countOpenRisks(report, input.projectId));
 
     const projectMap = collectProjectNames(reports, input.projectId);
 
@@ -175,10 +179,11 @@ export class AnalyticsPrismaRepository implements AnalyticsRepository {
       const statuses: TrafficLightCell[] = reports.map((report) =>
         statusForProject([report], projectId),
       );
-      return { projectId, projectName, statuses };
+      const riskCounts = reports.map((report) => countOpenRisks(report, projectId));
+      return { projectId, projectName, statuses, riskCounts };
     });
 
-    return { periods, rows };
+    return { periods, rows, openRisks };
   };
 
   readonly leadVelocity = async (

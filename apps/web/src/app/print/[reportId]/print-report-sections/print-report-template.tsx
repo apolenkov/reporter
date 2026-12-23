@@ -24,6 +24,7 @@ import { PrintReportStyles } from "./print-report-styles";
 
 interface PrintReportTemplateProps {
   readonly data: WeeklyReportReadModel;
+  readonly organizationName?: string | undefined;
   readonly locale?: AppLocale;
 }
 
@@ -47,6 +48,7 @@ function formatPrintPeriodLabel(
 // PDF conversion never depends on client hydration in the embedded browser.
 export function PrintReportTemplate({
   data,
+  organizationName,
   locale = "en",
 }: PrintReportTemplateProps): JSX.Element {
   const t = createTranslatorFor(locale, "sitePrint");
@@ -72,6 +74,7 @@ export function PrintReportTemplate({
             submitted: view.submissionCount,
             total: view.totalLeads,
           })}
+          organizationName={organizationName}
           locale={locale}
         />
         <PrintExecutiveSummary
@@ -86,11 +89,7 @@ export function PrintReportTemplate({
         <PrintPortfolioOverview view={view} locale={locale} />
         <PrintProductReports view={view} locale={locale} />
         <PrintActivityReports reports={activityReports} locale={locale} />
-        <PrintReportFooter
-          generatedAt={formatDateTime(new Date(), locale)}
-          reportId={view.period.reportId}
-          locale={locale}
-        />
+        <PrintReportFooter generatedAt={formatDateTime(new Date(), locale)} locale={locale} />
       </main>
     </>
   );

@@ -90,7 +90,8 @@ async function resolveExistingUser(
   const existingByEmail = await findUserByEmail(prisma, profile.email);
   if (isSamlIdentityMismatch(existingByEmail, profile)) {
     throw new SamlIdentityMismatchError(
-      `SAML profile samlId does not match the samlId on record for email ${profile.email}`,
+      // The error reaches the error tracking, so its text names no account.
+      "SAML profile samlId does not match the samlId on record for its email",
     );
   }
   return existingByEmail ?? (await prisma.user.findFirst({ where: { samlId: profile.samlId } }));

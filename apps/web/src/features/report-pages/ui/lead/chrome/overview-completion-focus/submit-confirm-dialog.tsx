@@ -1,3 +1,4 @@
+import { Button } from "@weeklyreport/ui/components/ui/button";
 import { type JSX, useRef } from "react";
 
 import { useTranslations } from "../../../../../../i18n/provider";
@@ -53,6 +54,12 @@ function UnsetStageWarning({ count }: { readonly count: number }) {
   );
 }
 
+interface SubmitPromotion {
+  readonly id: string;
+  readonly label: string;
+  readonly kind: "product" | "activity" | "stage";
+}
+
 function SubmitConfirmDialog({
   counts,
   unsetOwnStageCount,
@@ -63,16 +70,21 @@ function SubmitConfirmDialog({
 }: {
   readonly counts: SubmitConfirmCounts;
   readonly unsetOwnStageCount: number;
-  readonly promotions?: readonly { id: string; label: string }[] | undefined;
+  readonly promotions?: readonly SubmitPromotion[] | undefined;
   readonly submitPending: boolean;
   readonly onConfirm: () => void;
   readonly onCancel: () => void;
 }) {
   const t = useTranslations("leadHeader");
   const statusTarget = useRef<HTMLElement | null>(null);
+  const setStatusesRef = useRef<HTMLButtonElement>(null);
+  const hasUnsetStatuses =
+    promotions?.some((status) => status.kind === "product" || status.kind === "activity") ?? false;
   return (
     <ConfirmationDialog
       restoreFocusRef={statusTarget}
+      initialFocusRef={hasUnsetStatuses ? setStatusesRef : undefined}
+      confirmVariant={hasUnsetStatuses ? "outline" : undefined}
       open
       onClose={onCancel}
       onConfirm={onConfirm}
@@ -93,10 +105,12 @@ function SubmitConfirmDialog({
               <li key={status.id}>{status.label}</li>
             ))}
           </ul>
-          <button
+          <Button
+            ref={setStatusesRef}
             type="button"
+            variant={hasUnsetStatuses ? "default" : "outline"}
+            size="touch"
             disabled={submitPending}
-            className="min-h-11 rounded-md border px-3 font-semibold"
             onClick={() => {
               const panel = document.getElementById("overview-status-editor");
               if (panel instanceof HTMLDetailsElement) {
@@ -113,7 +127,7 @@ function SubmitConfirmDialog({
             }}
           >
             {t("confirmDialog.setStatusesFirst")}
-          </button>
+          </Button>
         </div>
       ) : (
         <UnsetStageWarning count={unsetOwnStageCount} />
@@ -130,7 +144,7 @@ export function SubmitConfirmDialogHost({
   readonly viewModel: LeadFormLoadedViewModel;
   readonly writeActions: LeadFormDialogsWriteActions;
   readonly unsetOwnStageCount: number;
-  readonly promotions?: readonly { id: string; label: string }[] | undefined;
+  readonly promotions?: readonly SubmitPromotion[] | undefined;
 }): JSX.Element | null {
   if (!writeActions.showSubmitConfirm) return null;
   return (

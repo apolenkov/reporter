@@ -50,8 +50,11 @@ describe("Feedback route Russian locale", () => {
     expect(screen.getByPlaceholderText("Сообщение или автор")).toBeInTheDocument();
     expect(screen.getByText("Все статусы")).toBeInTheDocument();
     expect(screen.getByText("Все типы")).toBeInTheDocument();
+    expect(screen.getByText("Отзывов пока нет")).toBeInTheDocument();
     expect(
-      screen.getByText("Среди загруженных записей нет подходящих под фильтры."),
+      screen.getByText(
+        "Отмечайте элементы на странице с помощью инструмента аннотаций — запись появится здесь.",
+      ),
     ).toBeInTheDocument();
   });
 });

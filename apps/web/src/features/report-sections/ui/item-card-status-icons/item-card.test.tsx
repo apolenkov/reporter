@@ -38,7 +38,7 @@ it("keeps foreign item metadata opaque while retaining read-only actions", () =>
 describe("ItemCard — priority rank badge accessibility", () => {
   it("priority rank badge has role='img'", () => {
     render(<ItemCard item={{ ...BASE_ITEM, priorityRank: 2 }} />);
-    // Two role="img" elements: priority badge and stage-tags container.
+    // The priority badge keeps role="img"; the stage container is a group.
     // Disambiguate by accessible name.
     const badge = screen.getByRole("img", { name: /Priority 2/i });
     expect(badge).toBeInTheDocument();
@@ -53,9 +53,9 @@ describe("ItemCard — priority rank badge accessibility", () => {
 });
 
 describe("ItemCard — stage tags container accessibility", () => {
-  it("stage tags container has role='img'", () => {
+  it("stage tags container has role='group'", () => {
     render(<ItemCard item={{ ...BASE_ITEM, stageNames: ["S1", "S2"] }} />);
-    const container = screen.getByRole("img", {
+    const container = screen.getByRole("group", {
       name: /^Item stages:/,
     });
     expect(container).toBeInTheDocument();
@@ -63,7 +63,7 @@ describe("ItemCard — stage tags container accessibility", () => {
 
   it("stage tags container has aria-label 'Item stages: <stage-list>'", () => {
     render(<ItemCard item={{ ...BASE_ITEM, stageNames: ["S1", "S2"] }} />);
-    const container = screen.getByRole("img", {
+    const container = screen.getByRole("group", {
       name: "Item stages: S1, S2",
     });
     expect(container).toHaveAttribute("aria-label", "Item stages: S1, S2");
@@ -71,14 +71,14 @@ describe("ItemCard — stage tags container accessibility", () => {
 
   it("does not render a warning for an empty product stage list", () => {
     render(<ItemCard item={{ ...BASE_ITEM, stageNames: [] }} />);
-    expect(screen.queryByRole("img", { name: /^Item stages:/ })).not.toBeInTheDocument();
-    expect(screen.queryByText("No stage set")).not.toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: /^Item stages:/ })).not.toBeInTheDocument();
+    expect(screen.queryByText("no stage set")).not.toBeInTheDocument();
   });
 
   it("preserves distinct stage values instead of aliasing them", () => {
     render(<ItemCard item={{ ...BASE_ITEM, stageNames: ["Dev", "Development"] }} />);
 
-    const container = screen.getByRole("img", {
+    const container = screen.getByRole("group", {
       name: "Item stages: Dev, Development",
     });
     expect(within(container).getByText("Dev")).toBeInTheDocument();
@@ -134,8 +134,8 @@ describe("ItemCard — compact touch floor", () => {
   it.each(["Edit", "Delete"])("%s icon button sizes from the toolbar control token", (name) => {
     render(<ItemCard item={BASE_ITEM} onEdit={vi.fn()} onDelete={vi.fn()} />);
     const button = screen.getByRole("button", { name });
-    expect(button.className).toContain("h-[var(--toolbar-control-h)]");
-    expect(button.className).toContain("w-[var(--toolbar-control-h)]");
+    expect(button).toHaveAttribute("data-size", "icon-sm");
+    expect(button.className).toContain("max-md:size-(--touch-target-min)");
   });
 });
 
@@ -208,18 +208,6 @@ describe("ItemCard — uniform height", () => {
   });
 });
 
-describe("ItemCard — body text truncation + tooltip", () => {
-  const LONG_TEXT =
-    "A very long piece of item text that keeps going and going and going well past what three clamped lines can comfortably show in the card.";
-
-  it("static render clamps the body text and exposes the full text via a title tooltip", () => {
-    render(<ItemCard item={{ ...BASE_ITEM, text: LONG_TEXT }} />);
-    const body = screen.getByTitle(LONG_TEXT);
-    expect(body).toHaveClass("line-clamp-3");
-    expect(body).toHaveTextContent(LONG_TEXT);
-  });
-});
-
 describe("ItemCard — risk-derived alarm status", () => {
   const inProgress: KanbanItem = {
     ...BASE_ITEM,
@@ -248,10 +236,12 @@ describe("ItemCard — risk-derived alarm status", () => {
     expect(screen.getByText("At risk")).toBeInTheDocument();
   });
 
-  it("shows the covered-lock message on a derived alarm pill", () => {
+  it("shows the covered-lock message on a derived alarm pill", async () => {
     render(<ItemCard item={inProgress} risks={[risk("blocked")]} />);
-    expect(screen.getByText("Blocked")).toHaveAttribute(
-      "title",
+    const pill = screen.getByText("Blocked");
+    expect(pill).not.toHaveAttribute("title");
+    pill.focus();
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(
       "Status is set by the covering risk/blocker — resolve it to change.",
     );
   });
@@ -364,7 +354,7 @@ describe("ItemCard — foreign covering-risk attribution", () => {
     ...overrides,
   });
 
-  it("names the other author when their covering risk floors an own item", () => {
+  it("names the other author when their covering risk floors an own item", async () => {
     const foreign = risk({
       severity: "blocked",
       id: "r-foreign",
@@ -372,13 +362,14 @@ describe("ItemCard — foreign covering-risk attribution", () => {
       authorName: "Bob Lead",
     });
     render(<ItemCard item={inProgress} risks={[foreign]} />);
-    expect(screen.getByText("Blocked")).toHaveAttribute(
-      "title",
-      "Status is set by Bob Lead's covering risk/blocker — resolve it with them to change.",
+    const pill = screen.getByText("Blocked");
+    pill.focus();
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(
+      "Status is set by a risk or blocker (Bob Lead). To change it, resolve the risk with its author.",
     );
   });
 
-  it("retains a named contributor after a nameless foreign covering risk", () => {
+  it("retains a named contributor after a nameless foreign covering risk", async () => {
     const foreign = mapForeignRisks(
       ["", "Lead Bob"].map((authorName, index) => ({
         authorId: `author-${index}`,
@@ -401,13 +392,14 @@ describe("ItemCard — foreign covering-risk attribution", () => {
       new Map([["p1", "DevOps Tools"]]),
     );
     render(<ItemCard item={inProgress} risks={foreign} />);
-    expect(screen.getByText("Blocked")).toHaveAttribute(
-      "title",
-      "Status is set by Lead B.'s covering risk/blocker — resolve it with them to change.",
+    const pill = screen.getByText("Blocked");
+    pill.focus();
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(
+      "Status is set by a risk or blocker (Lead B.). To change it, resolve the risk with its author.",
     );
   });
 
-  it("keeps the generic lock when an OWN risk also produces the floor", () => {
+  it("keeps the generic lock when an OWN risk also produces the floor", async () => {
     const own = risk({ severity: "blocked" });
     const foreign = risk({
       severity: "blocked",
@@ -416,8 +408,9 @@ describe("ItemCard — foreign covering-risk attribution", () => {
       authorName: "Bob Lead",
     });
     render(<ItemCard item={inProgress} risks={[own, foreign]} />);
-    expect(screen.getByText("Blocked")).toHaveAttribute(
-      "title",
+    const pill = screen.getByText("Blocked");
+    pill.focus();
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(
       "Status is set by the covering risk/blocker — resolve it to change.",
     );
   });

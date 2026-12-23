@@ -1,7 +1,7 @@
 import type { AppLocale } from "../../../../i18n/config";
 import { createTranslatorFor } from "../../../../i18n/translate";
 import { formatRelativePast } from "../../../../shared/lib/format/format-date";
-import type { LeadInfo } from "../../model/dashboard";
+import type { LeadInfo, LeadSignal } from "../../model/dashboard";
 
 // The loading skeleton renders rows on this same grid so the loading state
 // reserves the loaded queue's track geometry (dashboard-interaction-stability).
@@ -9,7 +9,7 @@ import type { LeadInfo } from "../../model/dashboard";
 // line and one action line; at lg the meta and action wrappers dissolve into the
 // six desktop tracks.
 export const QUEUE_ROW_GRID_CLASS =
-  "flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 p-3 sm:p-4 lg:grid lg:grid-cols-[minmax(10rem,1.3fr)_minmax(9rem,0.8fr)_minmax(10rem,1fr)_minmax(9rem,0.8fr)_var(--dashboard-summary-action-w)_var(--dashboard-summary-action-w)] lg:gap-3";
+  "flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 p-3 sm:p-4 lg:grid lg:grid-cols-[minmax(8rem,1fr)_minmax(15rem,2fr)_minmax(6.5rem,0.7fr)_minmax(8rem,1fr)_var(--dashboard-summary-action-w)_var(--dashboard-summary-action-w)] lg:gap-3";
 
 export const QUEUE_META_CLASS =
   "flex min-w-0 flex-wrap items-baseline gap-x-2 max-lg:w-full lg:contents";
@@ -61,5 +61,26 @@ export function contentSummary(lead: LeadInfo, locale: AppLocale = "en"): string
   const productRecords = lead.reportContentCount ?? 0;
   const activityRecords = lead.activityCount ?? 0;
   const total = productRecords + activityRecords;
-  return t("queue.contentSummary", { count: total, attention: lead.attentionLabel });
+  return t("queue.contentSummary", { count: total });
 }
+
+export function signalLabel(signal: LeadSignal, locale: AppLocale = "en"): string {
+  if (signal === "no-signal") {
+    return createTranslatorFor(locale, "headDashboard")("queue.attentionNoSignal");
+  }
+  const tc = createTranslatorFor(locale, "common");
+  if (signal === "blocked") return tc("statuses.blocked");
+  if (signal === "at-risk") return tc("statuses.atRisk");
+  return tc("statuses.onTrack");
+}
+
+export const SIGNAL_BADGE_CLASSES: Readonly<Record<LeadSignal, string>> = {
+  blocked:
+    "border-[var(--color-chip-blocked-border)] bg-[var(--color-status-blocked-bg)] text-[var(--color-destructive)]",
+  "at-risk":
+    "border-[var(--color-chip-at-risk-border)] bg-[var(--color-chip-at-risk-bg)] text-[var(--color-chip-at-risk-text)]",
+  "on-track":
+    "border-[var(--color-chip-on-track-border)] bg-[var(--color-chip-on-track-bg)] text-[var(--color-chip-on-track-text)]",
+  "no-signal":
+    "border-[var(--color-border)] bg-[var(--color-surface-muted)] text-[var(--color-muted-foreground)]",
+};

@@ -357,4 +357,38 @@ describe("adminSnapshotSchema — autoArchived requires an archived period", () 
 
     expect(hasAutoArchivedIssue(adminSnapshotSchema.safeParse(snapshot))).toBe(true);
   });
+
+  it("accepts an ISO expectedUpdatedAt on user input and reads updatedAt", () => {
+    const stamp = "2026-07-15T10:00:00.000Z";
+    const input = adminUserInputSchema.parse({
+      id: USER_ID,
+      email: "user@example.test",
+      name: "User Example",
+      lastName: "User",
+      firstName: "Example",
+      middleName: null,
+      position: null,
+      role: "lead",
+      reportingGroupId: null,
+      isActive: true,
+      expectedUpdatedAt: stamp,
+    });
+    expect(input.expectedUpdatedAt).toEqual(new Date(stamp));
+
+    const read = adminUserSchema.parse({
+      id: USER_ID,
+      email: "user@example.test",
+      name: "User Example",
+      lastName: "User",
+      firstName: "Example",
+      middleName: null,
+      position: null,
+      role: "lead",
+      reportingGroupId: null,
+      reportingGroupName: null,
+      isActive: true,
+      updatedAt: stamp,
+    });
+    expect(read.updatedAt).toEqual(new Date(stamp));
+  });
 });

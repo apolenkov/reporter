@@ -101,8 +101,8 @@ describe("ItemEditDialog — compact touch floor", () => {
 
     for (const name of [/^Cancel$/, /Save item/]) {
       const button = screen.getByRole("button", { name });
-      expect(button.className).toContain("min-h-[var(--touch-target-min)]");
-      expect(button.className).toContain("md:min-h-[40px]");
+      expect(button).toHaveAttribute("data-size", "touch");
+      expect(button.className).toContain("min-h-(--touch-target-min)");
     }
 
     const statusChip = screen.getByRole("button", { name: /In Progress/i });
@@ -110,7 +110,8 @@ describe("ItemEditDialog — compact touch floor", () => {
     expect(statusChip.className).not.toContain("md:min-h-[34px]");
 
     const prioritySelect = document.querySelector("#item-priority-rank");
-    expect(prioritySelect?.className).toContain("max-md:min-h-[var(--touch-target-min)]");
+    expect(prioritySelect?.className).toContain("min-h-(--touch-target-min)");
+    expect(prioritySelect?.className).toContain("md:min-h-9");
   });
 });
 

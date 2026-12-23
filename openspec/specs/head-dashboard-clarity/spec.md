@@ -243,31 +243,6 @@ MUST remain the total across all cards. Each admitted risk occurrence MUST remai
 - **WHEN** the product name is Billing, Marketing Portal or starts with an emoji
 - **THEN** its dashboard avatar agrees with the canonical report avatar
 
-### Requirement: The product-level red roll-up does not duplicate stage rows
-
-The dashboard Blocked & At Risk list MUST suppress the product-level "flagged
-red" roll-up from a product's rows whenever that product already has a concrete
-blocked or unresolved-risk stage row. Blocked and at-risk issues in this list are
-stage-keyed (each names the SDLC stage it belongs to); the "flagged red"
-escalation is a stage-less product roll-up whose status the product card header's
-dot already conveys, so a duplicate row is noise. It MUST still surface when it
-is the product's only signal (a red product with no concrete blocker or risk),
-where its row MUST be labeled "Flagged" rather than "No stage set".
-
-#### Scenario: a redundant product roll-up is suppressed
-
-- **WHEN** a product has a concrete blocked or at-risk stage row AND a
-  product-level "flagged red" roll-up
-- **THEN** the dashboard Blocked & At Risk list omits the roll-up row
-- **AND** the product card header's status dot conveys the red status instead
-
-#### Scenario: a lone product roll-up is kept and labeled Flagged
-
-- **WHEN** a product is flagged red but has no concrete blocked or at-risk stage
-  row
-- **THEN** the roll-up surfaces as the product's single row
-- **AND** that row's stage reads "Flagged", never "No stage set"
-
 ### Requirement: Dashboard surfaces MUST NOT present placeholder state as live data
 
 The head dashboard SHALL only render loading affordances and KPI values that
@@ -301,21 +276,61 @@ placeholder.
 - **AND** it renders no last-week text at all, neither a number nor a
   placeholder constant
 
-### Requirement: A product card header names the source of its red status
+### Requirement: The dashboard states unbacked marks apart from issues
 
-The Blocked & At Risk product card header MUST render its status as the same
-pill chip used by the issue rows. When the header is red only because of the
-product-level "flagged red" roll-up (no blocked row backs it), its label MUST
-read "Flagged red" rather than "Blocked", so the header never contradicts its
-at-risk rows.
+The Blocked & At Risk list and the Risks & Blockers counts MUST contain only issues
+backed by a recorded risk. The Risks & Blockers card MUST state the number of
+products marked without a risk as a separate number when it is not zero, also in its
+accessible name. A product card in the list whose product also carries an unbacked
+mark MUST show the note under its name. A Period Summary row MUST state how many
+products of that lead's own section carry an unbacked mark, and its details MUST
+name each of them with the note, because the list of issues leaves out a product that
+is only marked.
 
-#### Scenario: A flag-only red product shows at-risk rows
+#### Scenario: A product is only marked red
 
-- **WHEN** a product is flagged red and its only concrete row is at risk
-- **THEN** the header chip reads "Flagged red"
-- **AND** the row badge reads "At risk"
+- **WHEN** a product is marked red and no risk is recorded for it
+- **THEN** the list has no row for it and the blocked and at-risk counts stay the same
+- **AND** the card says that one product is marked without a risk
+- **AND** the details of the lead who marked it name the product with the note
 
-#### Scenario: A blocked row backs the red header
+### Requirement: The risk card names what it counts
 
-- **WHEN** at least one of a product's rows is blocked
-- **THEN** the header chip reads "Blocked"
+The Risks & Blockers card MUST name its unit as issues, the unit of the Blocked &
+At Risk list, and MUST state how many products they belong to. When any counted
+section is a draft, the card MUST say that drafts are included. The same facts MUST
+be part of its accessible name.
+
+#### Scenario: Issues come from submitted and draft sections
+
+- **WHEN** 11 issues of 7 products are counted and at least one section is a draft
+- **THEN** the card says that there are 11 issues in 7 products, drafts included
+
+### Requirement: A lead row shows the status of the lead's own section
+
+A Period Summary row MUST show the worst product status of that lead's own
+section, labeled as a product status. It MUST NOT attribute a co-author's status of
+a shared product to the lead.
+
+#### Scenario: A co-author blocks a shared product
+
+- **GIVEN** two leads report on one product, one as on track and one as blocked
+- **WHEN** the head reads the Period Summary
+- **THEN** only the lead who reported the blocker has the Blocked status
+
+### Requirement: Dashboard revoke confirmations wait for the server
+
+The per-lead Revoke and Revoke all confirmations MUST follow the shared
+confirmation outcome contract in `shared-confirm-delete-dialog`. They MUST NOT
+say that a lead will be notified, because no letter is sent.
+
+#### Scenario: Revoking one submission fails
+
+- **WHEN** the head confirms Revoke for a lead and the request fails
+- **THEN** the dialog stays open with the reason and a Retry action
+- **AND** the lead's row still shows the submission
+
+#### Scenario: Revoke all is in flight
+
+- **WHEN** the head confirms Revoke all and the server has not answered
+- **THEN** the dialog shows a pending label and cannot be dismissed

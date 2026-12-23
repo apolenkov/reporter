@@ -1,10 +1,11 @@
 import type { CanonicalStatus } from "@weeklyreport/shared";
-import { AlertTriangle, CircleCheck, OctagonX, TriangleAlert } from "lucide-react";
+import { CircleCheck, Minus, OctagonX, TriangleAlert } from "lucide-react";
 import { describe, expect, it } from "vitest";
 
 import {
   statusDotClassName,
   statusIcon,
+  statusIconClassName,
   statusLabel,
   statusToneClassName,
 } from "./status-presentation";
@@ -42,6 +43,15 @@ describe("statusDotClassName", () => {
   });
 });
 
+describe("statusIconClassName", () => {
+  it("keeps the status hue on an icon that replaces a dot", () => {
+    expect(statusIconClassName("blocked")).toBe("text-[var(--color-destructive)]");
+    expect(statusIconClassName("at-risk")).toBe("text-[var(--color-chip-at-risk-text)]");
+    expect(statusIconClassName("on-track")).toBe("text-[var(--color-primary)]");
+    expect(statusIconClassName("empty")).toBe("text-[var(--color-muted-foreground)]");
+  });
+});
+
 describe("statusToneClassName", () => {
   it("keeps the blocked pill text on --color-destructive (not chip-blocked-text)", () => {
     expect(statusToneClassName("blocked")).toContain("text-[var(--color-destructive)]");
@@ -52,9 +62,9 @@ describe("statusToneClassName", () => {
 });
 
 describe("statusIcon", () => {
-  it("carries the alert glyph only for blocked and at-risk", () => {
-    expect(statusIcon("blocked")).toBe(AlertTriangle);
-    expect(statusIcon("at-risk")).toBe(AlertTriangle);
+  it("gives blocked and at-risk distinct alert shapes even by default", () => {
+    expect(statusIcon("blocked")).toBe(OctagonX);
+    expect(statusIcon("at-risk")).toBe(TriangleAlert);
     expect(statusIcon("on-track")).toBeNull();
     expect(statusIcon("empty")).toBeNull();
   });
@@ -63,5 +73,6 @@ describe("statusIcon", () => {
     expect(statusIcon("on-track", "product")).toBe(CircleCheck);
     expect(statusIcon("at-risk", "product")).toBe(TriangleAlert);
     expect(statusIcon("blocked", "product")).toBe(OctagonX);
+    expect(statusIcon("empty", "product")).toBe(Minus);
   });
 });

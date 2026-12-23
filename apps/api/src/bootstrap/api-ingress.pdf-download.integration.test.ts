@@ -43,6 +43,8 @@ interface PdfJob {
   reportId: string;
   generation: number;
   requestedBy: string;
+  locale: string;
+  report: { periodStart: Date; periodEnd: Date };
 }
 
 interface Fixture {
@@ -178,6 +180,11 @@ function completedJob(): PdfJob {
     reportId: "33333333-3333-4333-8333-333333333333",
     generation: 1,
     requestedBy: USER_ID,
+    locale: "ru",
+    report: {
+      periodStart: new Date("2026-04-07T00:00:00.000Z"),
+      periodEnd: new Date("2026-04-13T00:00:00.000Z"),
+    },
   };
 }
 
@@ -216,6 +223,8 @@ describe("mounted PDF download ingress", () => {
           reportId: true,
           generation: true,
           requestedBy: true,
+          locale: true,
+          report: { select: { periodStart: true, periodEnd: true } },
         },
       });
     } finally {
@@ -236,7 +245,9 @@ describe("mounted PDF download ingress", () => {
 
       expect(response.status).toBe(200);
       expect(response.headers["content-type"]).toBe("application/pdf");
-      expect(response.headers["content-disposition"]).toBe("attachment");
+      expect(response.headers["content-disposition"]).toContain(
+        encodeURIComponent("Отчёт, неделя 15, 7–13 апр 2026.pdf"),
+      );
       expect(response.body).toEqual(bytes);
     } finally {
       await close(server);

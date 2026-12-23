@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { REOPEN_AUTO_CLOSE_NOTES } from "@weeklyreport/shared";
 import { describe, expect, it, vi } from "vitest";
 
+import { I18nProvider } from "../../../i18n/provider";
 import { type ReopenRequest, ReopenRequestCard } from "./reopen-request-card";
 
 const REQUEST: ReopenRequest = {
@@ -144,5 +145,38 @@ describe("ReopenRequestCard", () => {
 
     expect(screen.getByText(/· requested /)).toBeInTheDocument();
     expect(screen.queryByText(/submitted \d/i)).toBeNull();
+  });
+
+  it("renders the singular Russian status and recalculates the week label", () => {
+    render(
+      <I18nProvider initialLocale="ru">
+        <ReopenRequestCard
+          request={REQUEST}
+          isResponding={false}
+          note=""
+          isSaving={false}
+          pendingDecision={undefined}
+          onStartRespond={vi.fn()}
+          onCancelRespond={vi.fn()}
+          onNoteChange={vi.fn()}
+          onReject={vi.fn()}
+          onApprove={vi.fn()}
+        />
+      </I18nProvider>,
+    );
+
+    expect(screen.getByText("Ожидает")).toBeInTheDocument();
+    expect(screen.queryByText("Ожидают")).toBeNull();
+    expect(screen.getByText(/Неделя 30/)).toBeInTheDocument();
+    expect(screen.queryByText(/Week 30/)).toBeNull();
+  });
+
+  it("places the respond action after the reason and makes it full width on mobile", () => {
+    renderCard(REQUEST);
+
+    const reason = screen.getByText(REQUEST.reason ?? "");
+    const button = screen.getByRole("button", { name: "Respond" });
+    expect(reason.compareDocumentPosition(button)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(button).toHaveClass("w-full", "md:w-auto");
   });
 });

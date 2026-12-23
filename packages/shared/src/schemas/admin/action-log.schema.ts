@@ -68,3 +68,21 @@ export const adminActionLogPageSchema = z
 export type AdminActionLogEvent = z.infer<typeof adminActionLogEventSchema>;
 /** Immutable cursor page of administrator-visible audit events. */
 export type AdminActionLogPage = z.infer<typeof adminActionLogPageSchema>;
+
+const MAX_ACTION_LOG_PAGE_SIZE = 100;
+const MAX_ACTION_LOG_QUERY_LENGTH = 100;
+const MAX_ACTION_LOG_PROCEDURE_CODES = 100;
+
+/** Cursor page request with optional server-side search and failure filter. */
+export const adminActionLogListInputSchema = z
+  .object({
+    cursor: z.string().min(1).optional(),
+    limit: z.number().int().min(1).max(MAX_ACTION_LOG_PAGE_SIZE),
+    query: z.string().trim().max(MAX_ACTION_LOG_QUERY_LENGTH).optional(),
+    procedureCodes: z.array(z.string().min(1)).max(MAX_ACTION_LOG_PROCEDURE_CODES).optional(),
+    failedOnly: z.boolean().optional(),
+  })
+  .readonly();
+
+/** Validated Action Log list input. */
+export type AdminActionLogListInput = z.infer<typeof adminActionLogListInputSchema>;

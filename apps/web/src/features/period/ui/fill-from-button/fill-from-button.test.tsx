@@ -373,7 +373,7 @@ describe("FillFromButton — icon triggers keep the fill flow", () => {
     expect(screen.getByRole("alertdialog", { name: "Fill from Week 16?" })).toBeInTheDocument();
 
     expect(screen.getByRole("alertdialog")).toHaveTextContent(
-      "This will overwrite your current draft with data from Week 16 (Apr 14–20, 2026). Current Week items, Risks, and Decisions will be replaced. Priorities will NOT be filled.",
+      "This will overwrite your current draft with data from Week 16 (Apr 14–20, 2026). Items for this week, risks and decisions will be replaced. Priorities are not carried over.",
     );
 
     fireEvent.click(screen.getByRole("button", { name: /Replace & fill/ }));

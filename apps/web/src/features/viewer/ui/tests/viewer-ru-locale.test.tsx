@@ -38,6 +38,9 @@ describe("Viewer Russian locale", () => {
     expect(screen.getByText("Черновик")).toBeInTheDocument();
     expect(screen.getByText("История периодов недоступна")).toBeInTheDocument();
     expect(screen.getByText(/Показаны последние \d+ периодов\./)).toBeInTheDocument();
-    expect(screen.getByLabelText("Группировка записей")).toBeInTheDocument();
+    const scope = screen.getByLabelText("Группировка записей");
+    expect(scope).toBeInTheDocument();
+    // The spacer pushes the switches right only where the toolbar is one row.
+    expect(scope.parentElement?.querySelector(".grow")).toHaveClass("max-md:hidden");
   });
 });

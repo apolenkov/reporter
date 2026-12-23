@@ -3,35 +3,21 @@ import { describe, expect, it } from "vitest";
 import { latestPeriodPair } from "./analytics-periods";
 
 const OMISSIONS = { risks: 0, decisions: 0, unknown: false };
+const period = (periodStart: string, periodEnd: string, reportId: string) => ({
+  periodStart,
+  periodEnd,
+  reportId,
+  omissions: OMISSIONS,
+});
 
 describe("latestPeriodPair", () => {
   it("returns the two most recent period-end labels (B is newest)", () => {
     const periods = [
-      {
-        periodStart: "2026-05-12",
-        periodEnd: "2026-05-17",
-        omissions: OMISSIONS,
-      },
-      {
-        periodStart: "2026-05-20",
-        periodEnd: "2026-05-24",
-        omissions: OMISSIONS,
-      },
-      {
-        periodStart: "2026-05-25",
-        periodEnd: "2026-05-31",
-        omissions: OMISSIONS,
-      },
-      {
-        periodStart: "2026-06-01",
-        periodEnd: "2026-06-07",
-        omissions: OMISSIONS,
-      },
-      {
-        periodStart: "2026-06-08",
-        periodEnd: "2026-06-14",
-        omissions: OMISSIONS,
-      },
+      period("2026-05-12", "2026-05-17", "10000000-0000-4000-8000-000000000001"),
+      period("2026-05-20", "2026-05-24", "10000000-0000-4000-8000-000000000002"),
+      period("2026-05-25", "2026-05-31", "10000000-0000-4000-8000-000000000003"),
+      period("2026-06-01", "2026-06-07", "10000000-0000-4000-8000-000000000004"),
+      period("2026-06-08", "2026-06-14", "10000000-0000-4000-8000-000000000005"),
     ];
     expect(latestPeriodPair(periods)).toEqual({
       periodA: "2026-06-07",
@@ -42,16 +28,8 @@ describe("latestPeriodPair", () => {
   it("works with exactly two periods", () => {
     expect(
       latestPeriodPair([
-        {
-          periodStart: "2026-05-12",
-          periodEnd: "2026-05-17",
-          omissions: OMISSIONS,
-        },
-        {
-          periodStart: "2026-05-20",
-          periodEnd: "2026-05-24",
-          omissions: OMISSIONS,
-        },
+        period("2026-05-12", "2026-05-17", "10000000-0000-4000-8000-000000000001"),
+        period("2026-05-20", "2026-05-24", "10000000-0000-4000-8000-000000000002"),
       ]),
     ).toEqual({
       periodA: "2026-05-17",
@@ -63,11 +41,7 @@ describe("latestPeriodPair", () => {
     expect(latestPeriodPair([])).toBeNull();
     expect(
       latestPeriodPair([
-        {
-          periodStart: "2026-05-20",
-          periodEnd: "2026-05-24",
-          omissions: OMISSIONS,
-        },
+        period("2026-05-20", "2026-05-24", "10000000-0000-4000-8000-000000000001"),
       ]),
     ).toBeNull();
   });

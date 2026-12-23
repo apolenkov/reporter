@@ -1,8 +1,7 @@
-import { AlertDialog } from "@weeklyreport/ui/components/ui/alert-dialog";
-import { Button } from "@weeklyreport/ui/components/ui/button";
 import { type JSX, useEffect, useRef, useState } from "react";
 
 import { useTranslations } from "../../../../../../i18n/provider";
+import { ConfirmationDialog } from "../../../../../../shared/ui/dialogs/confirmation-dialog";
 
 export type OccupiedWeek = "current" | "next";
 
@@ -49,43 +48,20 @@ export function OverviewPlacementConfirmation({
   if (!week) return null;
   const current = week === "current";
   return (
-    <AlertDialog.Root
+    <ConfirmationDialog
       open
-      onOpenChange={(open) => {
-        if (!open) choose(false);
-      }}
-    >
-      <AlertDialog.Portal>
-        <AlertDialog.Overlay className="fixed inset-0 z-(--layer-overlay) bg-overlay" />
-        <AlertDialog.Content className="fixed top-1/2 left-1/2 z-(--layer-dialog) w-[min(24rem,95vw)] -translate-x-1/2 -translate-y-1/2 rounded-lg border bg-card p-4 shadow-md">
-          <AlertDialog.Title>
-            {current
-              ? t("overview.placement.alreadyThisWeek")
-              : t("overview.placement.alreadyNextWeek")}
-          </AlertDialog.Title>
-          <AlertDialog.Description>
-            {current
-              ? t("overview.placement.nothingMovedThis")
-              : t("overview.placement.bringExisting")}
-          </AlertDialog.Description>
-          <div className="flex justify-end gap-2">
-            {!current && (
-              <AlertDialog.Cancel asChild>
-                <Button variant="ghost" onClick={() => choose(false)}>
-                  {common("actions.cancel")}
-                </Button>
-              </AlertDialog.Cancel>
-            )}
-            <AlertDialog.Action asChild>
-              <Button onClick={() => choose(true)}>
-                {current
-                  ? t("overview.placement.useThisWeek")
-                  : t("overview.placement.bringIntoThisWeek")}
-              </Button>
-            </AlertDialog.Action>
-          </div>
-        </AlertDialog.Content>
-      </AlertDialog.Portal>
-    </AlertDialog.Root>
+      onClose={() => choose(false)}
+      onConfirm={() => choose(true)}
+      title={
+        current ? t("overview.placement.alreadyThisWeek") : t("overview.placement.alreadyNextWeek")
+      }
+      description={
+        current ? t("overview.placement.nothingMovedThis") : t("overview.placement.bringExisting")
+      }
+      confirmLabel={
+        current ? t("overview.placement.useThisWeek") : t("overview.placement.bringIntoThisWeek")
+      }
+      cancelLabel={common("actions.cancel")}
+    />
   );
 }

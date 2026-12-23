@@ -26,7 +26,11 @@ function layerValue(name: string): number {
 }
 
 function themeLuminance(name: string): number {
-  const hex = new RegExp(String.raw`--color-${name}:\s*#([a-f0-9]{6});`, "i").exec(theme)?.[1];
+  const value = new RegExp(String.raw`--color-${name}:\s*([^;]+);`, "i").exec(theme)?.[1]?.trim();
+  const hex = value
+    ? (/^light-dark\(\s*#([a-f0-9]{6})\s*,/i.exec(value)?.[1] ??
+      /^#([a-f0-9]{6})$/i.exec(value)?.[1])
+    : undefined;
   if (!hex) throw new Error(`Missing hex theme token --color-${name}`);
   return [0.2126, 0.7152, 0.0722].reduce((luminance, weight, index) => {
     const channel = Number.parseInt(hex.slice(index * 2, index * 2 + 2), 16) / 255;
