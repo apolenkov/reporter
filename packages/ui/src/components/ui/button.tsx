@@ -63,10 +63,12 @@ function isUnavailable(busy: boolean, ariaDisabled: ButtonProps["aria-disabled"]
   return busy || ariaDisabled === true || ariaDisabled === "true";
 }
 
-type ClickGate = Pick<ButtonProps, "onClick" | "onUnavailable"> & {
+interface ClickGate {
   busy: boolean;
   unavailable: boolean;
-};
+  onClick: ButtonProps["onClick"];
+  onUnavailable: ButtonProps["onUnavailable"];
+}
 
 /** An unavailable button stays focusable, so its clicks are swallowed here. */
 function gatedClick({ busy, unavailable, onClick, onUnavailable }: ClickGate) {
