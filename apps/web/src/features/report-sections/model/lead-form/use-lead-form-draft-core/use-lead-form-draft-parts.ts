@@ -27,8 +27,8 @@ import { type LeadFormGeneration, leadFormGenerationOf } from "../lead-form-gene
 import type { SubmitOutcome } from "../lead-form-submit-context";
 import type { LeadFormWritePort } from "../lead-form-write-port/lead-form-write-port";
 import { isLeadFormWriteConflict } from "../lead-form-write-port/lead-form-write-port";
-import {
-  type LeadFormOutcomeActions,
+import type {
+  LeadFormOutcomeActions,
   useLeadFormOutcomeCoordinator,
 } from "./use-lead-form-outcome-coordinator";
 
@@ -151,67 +151,122 @@ interface DraftSubmitArgs {
   readonly setIsSubmitted: Dispatch<SetStateAction<boolean>>;
 }
 
-export function useDraftSubmit({
-  writePort,
-  generation,
-  sectionIdForActions,
-  draftPayload,
-  draftGeneration,
-  versionRef,
-  isOutcomeLocked,
-  captureGeneration,
-  acceptVersion,
-  handleConflict,
-  setIsSubmitted,
-}: DraftSubmitArgs): () => Promise<SubmitOutcome> {
-  const locale = useAppLocale();
-  return useCallback(async (): Promise<SubmitOutcome> => {
-    if (isOutcomeLocked()) return "not-ready";
-    if (!draftPayload) return "no-draft";
-    // Readiness names each unfinished record; a submission never drops one.
-    if (unfinishedDraftRecords(draftPayload, locale).length > 0) return "not-ready";
-    const isCurrent = captureGeneration();
+type DraftPayload = NonNullable<DraftSubmitArgs["draftPayload"]>;
+
+interface PreparedSubmit {
+  readonly refused: null;
+  readonly payload: DraftPayload;
+  readonly isCurrent: () => boolean;
+}
+
+type SubmitPreparation = PreparedSubmit | { readonly refused: "not-ready" | "no-draft" };
+
+type SubmitReadinessCheck = Pick<
+  DraftSubmitArgs,
+  | "generation"
+  | "sectionIdForActions"
+  | "draftPayload"
+  | "draftGeneration"
+  | "isOutcomeLocked"
+  | "captureGeneration"
+>;
+
+function prepareSubmit(
+  check: SubmitReadinessCheck,
+  locale: ReturnType<typeof useAppLocale>,
+): SubmitPreparation {
+  const { draftPayload } = check;
+  if (check.isOutcomeLocked()) return { refused: "not-ready" };
+  if (!draftPayload) return { refused: "no-draft" };
+  // Readiness names each unfinished record; a submission never drops one.
+  if (unfinishedDraftRecords(draftPayload, locale).length > 0) return { refused: "not-ready" };
+  const isCurrent = check.captureGeneration();
+  if (
+    !isCurrent ||
+    check.draftGeneration !== check.generation ||
+    draftPayload.reportSectionId !== check.sectionIdForActions
+  )
+    return { refused: "not-ready" };
+  return { refused: null, payload: draftPayload, isCurrent };
+}
+
+function useSubmitPreparation(args: DraftSubmitArgs, locale: ReturnType<typeof useAppLocale>) {
+  const { generation, sectionIdForActions, draftPayload } = args;
+  const { draftGeneration, isOutcomeLocked, captureGeneration } = args;
+  return useCallback(
+    () =>
+      prepareSubmit(
+        {
+          generation,
+          sectionIdForActions,
+          draftPayload,
+          draftGeneration,
+          isOutcomeLocked,
+          captureGeneration,
+        },
+        locale,
+      ),
+    [
+      captureGeneration,
+      draftPayload,
+      draftGeneration,
+      generation,
+      isOutcomeLocked,
+      locale,
+      sectionIdForActions,
+    ],
+  );
+}
+
+type SubmitSink = Pick<
+  DraftSubmitArgs,
+  "writePort" | "versionRef" | "acceptVersion" | "handleConflict" | "setIsSubmitted"
+> & { readonly locale: ReturnType<typeof useAppLocale> };
+
+function submitFailure(
+  error: unknown,
+  { handleConflict, locale }: SubmitSink,
+  isCurrent: () => boolean,
+): SubmitOutcome {
+  if (!isCurrent()) return "not-ready";
+  if (isLeadFormWriteConflict(error)) {
+    handleConflict();
+    return "conflict";
+  }
+  toast.error(submitErrorMessage(error, locale));
+  return "error";
+}
+
+async function sendDraft(
+  sink: SubmitSink,
+  { payload, isCurrent }: PreparedSubmit,
+): Promise<SubmitOutcome> {
+  const { writePort, versionRef, acceptVersion, setIsSubmitted } = sink;
+  try {
+    const saved = await writePort.submit(buildLeadSubmitPayload(payload, versionRef.current));
     if (
-      !isCurrent ||
-      draftGeneration !== generation ||
-      draftPayload.reportSectionId !== sectionIdForActions
+      !isCurrent() ||
+      saved.reportSectionId !== payload.reportSectionId ||
+      !acceptVersion(saved.reportSectionId, saved.version)
     )
       return "not-ready";
-    try {
-      const saved = await writePort.submit(
-        buildLeadSubmitPayload(draftPayload, versionRef.current),
-      );
-      if (
-        !isCurrent() ||
-        saved.reportSectionId !== draftPayload.reportSectionId ||
-        !acceptVersion(saved.reportSectionId, saved.version)
-      )
-        return "not-ready";
-      setIsSubmitted(true);
-      return "submitted";
-    } catch (error: unknown) {
-      if (!isCurrent()) return "not-ready";
-      if (isLeadFormWriteConflict(error)) {
-        handleConflict();
-        return "conflict";
-      }
-      toast.error(submitErrorMessage(error, locale));
-      return "error";
-    }
-  }, [
-    acceptVersion,
-    captureGeneration,
-    draftPayload,
-    draftGeneration,
-    generation,
-    handleConflict,
-    isOutcomeLocked,
-    locale,
-    setIsSubmitted,
-    sectionIdForActions,
-    versionRef,
-    writePort,
-  ]);
+    setIsSubmitted(true);
+    return "submitted";
+  } catch (error: unknown) {
+    return submitFailure(error, sink, isCurrent);
+  }
+}
+
+export function useDraftSubmit(args: DraftSubmitArgs): () => Promise<SubmitOutcome> {
+  const { writePort, versionRef, acceptVersion, handleConflict, setIsSubmitted } = args;
+  const locale = useAppLocale();
+  const prepare = useSubmitPreparation(args, locale);
+  return useCallback(async (): Promise<SubmitOutcome> => {
+    const prepared = prepare();
+    if (prepared.refused !== null) return prepared.refused;
+    const sink = { writePort, versionRef, acceptVersion, handleConflict, setIsSubmitted, locale };
+    return sendDraft(sink, prepared);
+  }, [acceptVersion, handleConflict, locale, prepare, setIsSubmitted, versionRef, writePort]);
 }
 
 export function useOutcomeActions(

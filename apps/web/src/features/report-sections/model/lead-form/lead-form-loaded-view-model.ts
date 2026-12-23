@@ -168,6 +168,53 @@ interface LoadedModelParts {
   readonly foreign: ForeignMergeResult;
 }
 
+/** Rows the publication froze against the draft: edits of those are locked. */
+function publishedLockFields(
+  draftSection: LeadFormLoadedInput["draftSection"],
+  lineage: LeadFormLoadedInput["publishedLineage"],
+) {
+  return {
+    publishedLockedItemIds: publishedLockedIds(draftSection.items, lineage.itemStableIds),
+    publishedLockedDecisionIds: publishedLockedIds(
+      draftSection.decisions,
+      lineage.decisionStableIds,
+    ),
+    fillFromLocked: isFillFromLocked(lineage),
+  };
+}
+
+/** Server flags and period visibility for the form chrome. */
+function chromeFields(input: LeadFormLoadedInput, data: MappedLeadForm) {
+  const { hasArchivedPeriods, visiblePeriods } = filterVisiblePeriods(
+    data.periods,
+    input.selectedPeriodId,
+    input.showArchivePeriods,
+  );
+  return {
+    currentUser: data.currentUser,
+    canRequestReopen: data.canRequestReopen,
+    hasPendingReopen: data.hasPendingReopen,
+    hasArchivedPeriods,
+    archivedHidden: visiblePeriods.length < data.periods.length,
+    visiblePeriods,
+    isReadOnly: data.readOnly || input.isSubmitted,
+  };
+}
+
+/** What the period history adds to the form: status, moments and deadline. */
+function historyReportFields(
+  historyEntry: LeadFormLoadedInput["history"][number] | undefined,
+  draftSection: LeadFormLoadedInput["draftSection"],
+) {
+  return {
+    reportStatus: historyEntry?.reportStatus ?? "draft",
+    publishedAt: historyEntry?.publishedAt ?? null,
+    submittedAt: draftSection.submittedAt ?? historyEntry?.submittedAt ?? null,
+    reopened: historyEntry?.reopened === true,
+    reportDeadline: historyEntry?.deadline ?? null,
+  };
+}
+
 function assembleLoadedViewModel({
   input,
   data,
@@ -176,11 +223,6 @@ function assembleLoadedViewModel({
   foreign,
 }: LoadedModelParts): LeadFormLoadedViewModel {
   const { draftSection, publishedLineage } = input;
-  const { hasArchivedPeriods, visiblePeriods } = filterVisiblePeriods(
-    data.periods,
-    input.selectedPeriodId,
-    input.showArchivePeriods,
-  );
   const historyEntry = input.history.find((entry) => entry.reportId === draftSection.reportId);
 
   return {
@@ -190,29 +232,14 @@ function assembleLoadedViewModel({
     activityCards: withLiveAlarmFloors(data.activityCards, own.ownRisks),
     ...foreign,
     ownPeriodRanks: collectOwnPeriodRanks(own),
-    publishedLockedItemIds: publishedLockedIds(draftSection.items, publishedLineage.itemStableIds),
-    publishedLockedDecisionIds: publishedLockedIds(
-      draftSection.decisions,
-      publishedLineage.decisionStableIds,
-    ),
-    fillFromLocked: isFillFromLocked(publishedLineage),
+    ...publishedLockFields(draftSection, publishedLineage),
     unifiedEntries: buildUnifiedEntries(
       draftSection.items,
       foreign.currentWeekItems,
       foreign.nextWeekItems,
     ),
-    currentUser: data.currentUser,
-    canRequestReopen: data.canRequestReopen,
-    hasPendingReopen: data.hasPendingReopen,
-    hasArchivedPeriods,
-    archivedHidden: visiblePeriods.length < data.periods.length,
-    visiblePeriods,
-    isReadOnly: data.readOnly || input.isSubmitted,
-    reportStatus: historyEntry?.reportStatus ?? "draft",
-    publishedAt: historyEntry?.publishedAt ?? null,
-    submittedAt: draftSection.submittedAt ?? historyEntry?.submittedAt ?? null,
-    reopened: historyEntry?.reopened === true,
-    reportDeadline: historyEntry?.deadline ?? null,
+    ...chromeFields(input, data),
+    ...historyReportFields(historyEntry, draftSection),
     organizationTimeZone: input.organizationTimeZone ?? "UTC",
   };
 }

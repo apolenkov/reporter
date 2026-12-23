@@ -117,6 +117,16 @@ function parsePriorityRank(raw: string): number | null {
   return /^-?\d+$/.test(raw) ? Number(raw) : null;
 }
 
+function RankOption({ rank, taken }: { readonly rank: number; readonly taken: boolean }) {
+  const t = useTranslations("leadOverview");
+  return (
+    <option value={rank} disabled={taken}>
+      {rank}
+      {taken ? t("fd.tk") : ""}
+    </option>
+  );
+}
+
 export function ItemPriorityRankField({
   priorityRank,
   onPriorityRankChange,
@@ -140,15 +150,9 @@ export function ItemPriorityRankField({
         }}
       >
         <option value="">{t("fd.no")}</option>
-        {rankOptions.map((r) => {
-          const taken = takenRanks.has(r);
-          return (
-            <option key={r} value={r} disabled={taken}>
-              {r}
-              {taken ? t("fd.tk") : ""}
-            </option>
-          );
-        })}
+        {rankOptions.map((r) => (
+          <RankOption key={r} rank={r} taken={takenRanks.has(r)} />
+        ))}
       </Select>
     </div>
   );
@@ -181,21 +185,37 @@ type ItemStatusProps = Pick<
   | "onPausedReasonChange"
 >;
 
-function ItemParentStageFields({
-  parent,
-  parentError,
-  products,
-  activities,
-  onParentChange,
-  isActivityParent,
+type ProductStageProps = Pick<
+  ItemEditDialogFieldsProps,
+  "stageNames" | "availableStages" | "isDeadEnd" | "stageError" | "parentName" | "onStageChange"
+>;
+
+function ProductStageStep({
   stageNames,
   availableStages,
   isDeadEnd,
   stageError,
   parentName,
   onStageChange,
-}: ItemParentStageProps) {
+}: ProductStageProps) {
   const t = useTranslations("leadOverview");
+  return (
+    <StageStep
+      id="item-stage"
+      stageNames={stageNames}
+      availableStages={availableStages}
+      isDeadEnd={isDeadEnd}
+      error={stageError}
+      deadEndNotice={t("fd.da", { name: parentName })}
+      onChange={(next) => {
+        onStageChange([...next]);
+      }}
+    />
+  );
+}
+
+function ItemParentStageFields(props: ItemParentStageProps) {
+  const { parent, parentError, products, activities, onParentChange, isActivityParent } = props;
   return (
     <>
       <ParentPicker
@@ -208,19 +228,7 @@ function ItemParentStageFields({
       />
 
       {/* Stage step is product-only — activities own no SDLC stage. */}
-      {!isActivityParent && (
-        <StageStep
-          id="item-stage"
-          stageNames={stageNames}
-          availableStages={availableStages}
-          isDeadEnd={isDeadEnd}
-          error={stageError}
-          deadEndNotice={t("fd.da", { name: parentName })}
-          onChange={(next) => {
-            onStageChange([...next]);
-          }}
-        />
-      )}
+      {!isActivityParent && <ProductStageStep {...props} />}
     </>
   );
 }

@@ -57,27 +57,37 @@ export interface HistoryEntry {
   retainedDrafts?: RetainedDraftCounts | undefined;
 }
 
+/** What history labels format against: the reference moment, language and zone. */
+interface HistoryFormatContext {
+  now: Date;
+  locale: AppLocale;
+  timeZone: string;
+}
+
 function formatHistoryTimestamp(
   value: Date | null | undefined,
-  now: Date,
-  locale: AppLocale,
-  timeZone: string,
+  context: HistoryFormatContext,
 ): string | null {
   if (value == null) return null;
   // The last day reads as "2 hours ago"; an older moment names its organization day.
-  return now.getTime() - value.getTime() < MS_PER_DAY
-    ? formatRelativePast(value, { now, timeZone, variant: "long", locale })
-    : formatOrganizationDate(value, timeZone, locale);
+  return context.now.getTime() - value.getTime() < MS_PER_DAY
+    ? formatRelativePast(value, {
+        now: context.now,
+        timeZone: context.timeZone,
+        variant: "long",
+        locale: context.locale,
+      })
+    : formatOrganizationDate(value, context.timeZone, context.locale);
 }
 
 // The hint on a history date: the exact moment with its zone.
 function formatHistoryTitle(
   value: Date | null | undefined,
-  now: Date,
-  locale: AppLocale,
-  timeZone: string,
+  context: HistoryFormatContext,
 ): string | null {
-  return value == null ? null : formatOrganizationMomentWithYear(value, timeZone, locale, now);
+  return value == null
+    ? null
+    : formatOrganizationMomentWithYear(value, context.timeZone, context.locale, context.now);
 }
 
 function historySubmissionState(
@@ -98,12 +108,28 @@ function compiledHistoryStatus(
   return "published";
 }
 
+/** The four rendered moment fields of a section row, each with its hover title. */
+function historyMomentFields(e: MyHistoryEntry, context: HistoryFormatContext) {
+  const lastEdit = e.lastEditAt ?? e.updatedAt;
+  return {
+    submittedAt: formatHistoryTimestamp(e.submittedAt, context),
+    submittedAtTitle: formatHistoryTitle(e.submittedAt, context),
+    publishedAt: formatHistoryTimestamp(e.publishedAt, context),
+    publishedAtTitle: formatHistoryTitle(e.publishedAt, context),
+    createdAt: formatHistoryTimestamp(e.createdAt, context),
+    createdAtTitle: formatHistoryTitle(e.createdAt, context),
+    lastEditAt: formatHistoryTimestamp(lastEdit, context),
+    lastEditAtTitle: formatHistoryTitle(lastEdit, context),
+  };
+}
+
 export function mapHistoryEntries(
   api: readonly MyHistoryEntry[],
   now: Date = new Date(),
   locale: AppLocale = "en",
   timeZone = "UTC",
 ): readonly HistoryEntry[] {
+  const context = { now, locale, timeZone };
   return api.map((e) => ({
     id: e.sectionId,
     // API has no separate periodId; report id routes the read-only history page.
@@ -115,14 +141,7 @@ export function mapHistoryEntries(
     archived: e.archived ?? false,
     reopened: e.reopened,
     submissionState: historySubmissionState(e.submittedAt !== null, e.sectionStatus),
-    submittedAt: formatHistoryTimestamp(e.submittedAt, now, locale, timeZone),
-    submittedAtTitle: formatHistoryTitle(e.submittedAt, now, locale, timeZone),
-    publishedAt: formatHistoryTimestamp(e.publishedAt, now, locale, timeZone),
-    publishedAtTitle: formatHistoryTitle(e.publishedAt, now, locale, timeZone),
-    createdAt: formatHistoryTimestamp(e.createdAt, now, locale, timeZone),
-    createdAtTitle: formatHistoryTitle(e.createdAt, now, locale, timeZone),
-    lastEditAt: formatHistoryTimestamp(e.lastEditAt ?? e.updatedAt, now, locale, timeZone),
-    lastEditAtTitle: formatHistoryTitle(e.lastEditAt ?? e.updatedAt, now, locale, timeZone),
+    ...historyMomentFields(e, context),
     trafficLights: e.trafficLights ?? { green: 0, yellow: 0, red: 0, empty: 0 },
     markedWithoutRiskCount: e.markedWithoutRiskCount,
     itemCount: e.itemCount ?? 0,
@@ -135,12 +154,27 @@ export function mapHistoryEntries(
   }));
 }
 
+/** Compiled history names only its publication moment; the other fields stay absent. */
+function compiledMomentFields(publishedAt: Date | null | undefined, context: HistoryFormatContext) {
+  return {
+    submittedAt: null,
+    submittedAtTitle: null,
+    publishedAt: formatHistoryTimestamp(publishedAt, context),
+    publishedAtTitle: formatHistoryTitle(publishedAt, context),
+    createdAt: null,
+    createdAtTitle: null,
+    lastEditAt: null,
+    lastEditAtTitle: null,
+  };
+}
+
 export function mapCompiledHistoryEntries(
   api: readonly CompiledHistoryEntry[],
   now: Date = new Date(),
   locale: AppLocale = "en",
   timeZone = "UTC",
 ): readonly HistoryEntry[] {
+  const context = { now, locale, timeZone };
   return api.map((e) => ({
     id: e.reportId,
     periodId: e.reportId,
@@ -151,14 +185,7 @@ export function mapCompiledHistoryEntries(
     archived: e.archived,
     reopened: e.reopened,
     submissionState: "unavailable",
-    submittedAt: null,
-    submittedAtTitle: null,
-    publishedAt: formatHistoryTimestamp(e.publishedAt, now, locale, timeZone),
-    publishedAtTitle: formatHistoryTitle(e.publishedAt, now, locale, timeZone),
-    createdAt: null,
-    createdAtTitle: null,
-    lastEditAt: null,
-    lastEditAtTitle: null,
+    ...compiledMomentFields(e.publishedAt, context),
     trafficLights: e.trafficLights,
     markedWithoutRiskCount: e.markedWithoutRiskCount,
     itemCount: e.itemCount,

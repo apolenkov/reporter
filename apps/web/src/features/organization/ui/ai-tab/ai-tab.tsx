@@ -1,62 +1,29 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
-import {
-  AI_PROMPT_FEATURE_KEYS,
-  type AiFeatureKey,
-  type AiPromptCatalogRead,
-  type AiPromptFeatureRead,
-  type AiProviderControlRead,
+import { useQuery, type UseQueryResult } from "@tanstack/react-query";
+import type {
+  AiFeatureKey,
+  AiPromptCatalogRead,
+  AiPromptFeatureRead,
+  AiProviderControlRead,
 } from "@weeklyreport/shared";
-import { Button } from "@weeklyreport/ui/components/ui/button";
 import { Tabs, TabsContent } from "@weeklyreport/ui/components/ui/sheet/tabs";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { type JSX, useState } from "react";
+import type { JSX } from "react";
 
 import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
-import {
-  copyScalarSearchParams,
-  getScalarSearchParam,
-} from "../../../../shared/lib/navigation/scalar-search-param";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
 import { AiProviderCard } from "../ai-provider-card";
 import { AiRuntimeFailureNotice } from "../ai-provider-form-actions/ai-runtime-failure-notice";
 import {
   AiDiscardDialog,
+  type AiSelectionGuard,
   AiTabsList,
   ReadinessSummary,
   RetryAlert,
   useAiSelectionGuard,
 } from "../ai-provider-form-actions/ai-tab-sections";
-import { SettingsAiFeatureDetail } from "./settings-ai-feature-detail";
-
-const sameFeatureKey = (left: unknown, right: unknown): boolean => left === right;
-
-type AiSettingsTab = "provider" | "features";
-
-type AiSettingsSelection = Readonly<{
-  source: string;
-  tab: AiSettingsTab;
-  feature: AiFeatureKey | null;
-}>;
-
-const featureKeyFromSearch = (value: string | null): AiFeatureKey | null =>
-  AI_PROMPT_FEATURE_KEYS.find((featureKey) => featureKey === value) ?? null;
-
-const tabFromSearch = (value: string | null): AiSettingsTab =>
-  value === "features" ? "features" : "provider";
-
-const selectionFromSearch = (source: string): AiSettingsSelection => {
-  const params = new URLSearchParams(source);
-  return {
-    source,
-    tab: tabFromSearch(getScalarSearchParam(params, "aiTab")),
-    feature: featureKeyFromSearch(getScalarSearchParam(params, "aiFeature")),
-  };
-};
-
-const isAiSettingsTab = (value: string): value is AiSettingsTab =>
-  value === "provider" || value === "features";
+import { FeaturesPanel } from "./ai-features-panel";
+import { isAiSettingsTab, useAiSettingsSelection } from "./use-ai-settings-selection";
 
 function providerReadinessLabel(
   provider: AiProviderControlRead | undefined,
@@ -91,105 +58,6 @@ function aiReadiness({
   };
 }
 
-function useAiSettingsSelection() {
-  const router = useRouter();
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const searchState = searchParams.toString();
-  const [optimisticSelection, setOptimisticSelection] = useState<AiSettingsSelection>(() =>
-    selectionFromSearch(searchState),
-  );
-  const urlSelection = selectionFromSearch(searchState);
-  if (optimisticSelection.source !== searchState) {
-    setOptimisticSelection(urlSelection);
-  }
-  const selection = optimisticSelection.source === searchState ? optimisticSelection : urlSelection;
-  const { feature: featureKey, tab: activeTab } = selection;
-
-  const setAiState = (values: { tab?: AiSettingsTab; feature?: AiFeatureKey }) => {
-    setOptimisticSelection({
-      source: searchState,
-      tab: values.tab ?? activeTab,
-      feature: values.feature ?? featureKey,
-    });
-    const params = copyScalarSearchParams(searchParams, ["aiTab", "aiFeature"]);
-    if (values.tab) params.set("aiTab", values.tab);
-    if (values.feature) params.set("aiFeature", values.feature);
-    router.replace(`${pathname}?${params.toString()}`, { scroll: false });
-  };
-  return { featureKey, activeTab, setAiState };
-}
-
-type FeatureQuery = Readonly<{
-  data: AiPromptFeatureRead | undefined;
-  isPending: boolean;
-  isError: boolean;
-  isFetching: boolean;
-  refetch: () => Promise<unknown>;
-}>;
-
-function FeaturesPanel({
-  features,
-  selectedKey,
-  featureQ,
-  onSelect,
-  onRefresh,
-  onDirtyChange,
-}: Readonly<{
-  features: AiPromptCatalogRead["features"];
-  selectedKey: AiFeatureKey | null;
-  featureQ: FeatureQuery;
-  onSelect: (featureKey: AiFeatureKey) => void;
-  onRefresh: () => Promise<unknown>;
-  onDirtyChange: ((dirty: boolean) => void) | undefined;
-}>) {
-  const t = useTranslations("adminOrg");
-  return (
-    <>
-      <div
-        className="flex flex-wrap gap-2"
-        role="group"
-        aria-label={t("aiTab.registeredFeaturesAria")}
-      >
-        {features.map((feature) => (
-          <Button
-            key={feature.featureKey}
-            variant="bare"
-            type="button"
-            aria-pressed={selectedKey === feature.featureKey}
-            className={`min-h-[var(--touch-target-min)] rounded-[var(--radius-pill)] border px-3 py-2 text-sm font-semibold transition-colors hover:bg-[var(--color-surface-hover)] ${selectedKey === feature.featureKey ? "border-[var(--color-brand-accent)] bg-[var(--color-surface-hover)] text-[var(--color-foreground)]" : "border-[var(--color-border)] text-[var(--color-muted-foreground)]"}`}
-            onClick={() => {
-              onSelect(feature.featureKey);
-            }}
-          >
-            {feature.displayName}
-          </Button>
-        ))}
-      </div>
-      {featureQ.isPending && selectedKey !== null && (
-        <p className="text-sm text-[var(--color-muted-foreground)]">{t("aiTab.loadingFeature")}</p>
-      )}
-      {featureQ.isError && (
-        <RetryAlert
-          message={t("aiTab.featureLoadError")}
-          isFetching={featureQ.isFetching}
-          onRetry={() => void featureQ.refetch()}
-        />
-      )}
-      {featureQ.data &&
-        selectedKey !== null &&
-        sameFeatureKey(featureQ.data.featureKey, selectedKey) && (
-          <SettingsAiFeatureDetail
-            key={featureQ.data.featureKey}
-            feature={featureQ.data}
-            onRefresh={onRefresh}
-            onDirtyChange={onDirtyChange}
-          />
-        )}
-    </>
-  );
-}
-
 function AiTabIntro({
   readiness,
 }: {
@@ -205,8 +73,18 @@ function AiTabIntro({
   );
 }
 
-export function AiTab(): JSX.Element {
-  const t = useTranslations("adminOrg");
+type AiTabData = Readonly<{
+  activeTab: "provider" | "features";
+  selectedKey: AiFeatureKey | null;
+  guard: AiSelectionGuard;
+  providerQ: UseQueryResult<AiProviderControlRead, unknown>;
+  catalogQ: UseQueryResult<AiPromptCatalogRead, unknown>;
+  featureQ: UseQueryResult<AiPromptFeatureRead, unknown>;
+  refreshFeature: () => Promise<void>;
+  refreshProviderDependents: () => Promise<void>;
+}>;
+
+function useAiTabData(): AiTabData {
   const trpc = useTRPC();
   const { featureKey, activeTab, setAiState } = useAiSettingsSelection();
   const providerQ = useQuery(trpc.admin.aiProvider.get.queryOptions());
@@ -219,13 +97,6 @@ export function AiTab(): JSX.Element {
     }),
     enabled: selectedKey !== null,
   });
-  const readiness = aiReadiness({
-    provider: providerQ.data,
-    catalog: catalogQ.data,
-    providerUnavailable: providerQ.isError,
-    t,
-  });
-
   const refreshFeature = async () => {
     await Promise.all([catalogQ.refetch(), providerQ.refetch(), featureQ.refetch()]);
   };
@@ -234,6 +105,89 @@ export function AiTab(): JSX.Element {
     if (selectedKey !== null) refreshes.push(featureQ.refetch());
     await Promise.all(refreshes);
   };
+  const queries = { providerQ, catalogQ, featureQ };
+  const refreshers = { refreshFeature, refreshProviderDependents };
+  return { activeTab, selectedKey, guard, ...queries, ...refreshers };
+}
+
+function FeaturesTabContent({ data }: { readonly data: AiTabData }) {
+  const { guard } = data;
+  return (
+    <FeaturesPanel
+      features={data.catalogQ.data?.features ?? []}
+      selectedKey={data.selectedKey}
+      featureQ={data.featureQ}
+      onSelect={(feature) => {
+        guard.requestAiState({ tab: "features", feature: feature });
+      }}
+      onRefresh={data.refreshFeature}
+      onDirtyChange={guard.setActiveDirty}
+    />
+  );
+}
+
+function AiTabPanels({ data }: { readonly data: AiTabData }) {
+  const { activeTab, guard } = data;
+  return (
+    <Tabs
+      value={activeTab}
+      onValueChange={(tab) => {
+        if (isAiSettingsTab(tab)) guard.requestAiState({ tab });
+      }}
+      className="w-full"
+    >
+      <AiTabsList activeTab={activeTab} restoreFocusRef={guard.activeTabRef} />
+
+      <TabsContent value="provider" className="pt-6">
+        <AiProviderCard
+          onRefreshDependents={data.refreshProviderDependents}
+          onDirtyChange={guard.setActiveDirty}
+        />
+      </TabsContent>
+
+      <TabsContent value="features" className="space-y-5 pt-6">
+        <FeaturesTabContent data={data} />
+      </TabsContent>
+    </Tabs>
+  );
+}
+
+function DiscardSelection({ guard }: { readonly guard: AiSelectionGuard }) {
+  return (
+    <AiDiscardDialog
+      open={guard.pendingSelection !== null}
+      restoreFocusRef={guard.activeTabRef}
+      onClose={guard.closeDiscard}
+      onConfirm={() => {
+        if (guard.pendingSelection !== null) guard.applyAiState(guard.pendingSelection);
+      }}
+    />
+  );
+}
+
+function CatalogError({ catalogQ }: Pick<AiTabData, "catalogQ">) {
+  const t = useTranslations("adminOrg");
+  return (
+    <RetryAlert
+      message={t("aiTab.catalogLoadError")}
+      isFetching={catalogQ.isFetching}
+      onRetry={() => {
+        void catalogQ.refetch();
+      }}
+    />
+  );
+}
+
+export function AiTab(): JSX.Element {
+  const t = useTranslations("adminOrg");
+  const data = useAiTabData();
+  const { providerQ, catalogQ, guard } = data;
+  const readiness = aiReadiness({
+    provider: providerQ.data,
+    catalog: catalogQ.data,
+    providerUnavailable: providerQ.isError,
+    t,
+  });
 
   return (
     <div className="space-y-6">
@@ -241,54 +195,11 @@ export function AiTab(): JSX.Element {
 
       <AiRuntimeFailureNotice provider={providerQ.data} />
 
-      {catalogQ.isError && (
-        <RetryAlert
-          message={t("aiTab.catalogLoadError")}
-          isFetching={catalogQ.isFetching}
-          onRetry={() => {
-            void catalogQ.refetch();
-          }}
-        />
-      )}
+      {catalogQ.isError && <CatalogError catalogQ={catalogQ} />}
 
-      <Tabs
-        value={activeTab}
-        onValueChange={(tab) => {
-          if (isAiSettingsTab(tab)) guard.requestAiState({ tab });
-        }}
-        className="w-full"
-      >
-        <AiTabsList activeTab={activeTab} restoreFocusRef={guard.activeTabRef} />
+      <AiTabPanels data={data} />
 
-        <TabsContent value="provider" className="pt-6">
-          <AiProviderCard
-            onRefreshDependents={refreshProviderDependents}
-            onDirtyChange={guard.setActiveDirty}
-          />
-        </TabsContent>
-
-        <TabsContent value="features" className="space-y-5 pt-6">
-          <FeaturesPanel
-            features={catalogQ.data?.features ?? []}
-            selectedKey={selectedKey}
-            featureQ={featureQ}
-            onSelect={(feature) => {
-              guard.requestAiState({ tab: "features", feature: feature });
-            }}
-            onRefresh={refreshFeature}
-            onDirtyChange={guard.setActiveDirty}
-          />
-        </TabsContent>
-      </Tabs>
-
-      <AiDiscardDialog
-        open={guard.pendingSelection !== null}
-        restoreFocusRef={guard.activeTabRef}
-        onClose={guard.closeDiscard}
-        onConfirm={() => {
-          if (guard.pendingSelection !== null) guard.applyAiState(guard.pendingSelection);
-        }}
-      />
+      <DiscardSelection guard={guard} />
       {guard.unloadGuardDialog}
     </div>
   );

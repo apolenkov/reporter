@@ -64,15 +64,11 @@ function buildQuery<K extends string>(
   return params.toString();
 }
 
-// Tab filters live in the page URL under tab-scoped names; values outside a
-// field's allowed set are ignored and fall back to the field default.
-export function useUrlFilters<K extends string>(
+/** Values read from the URL, kept while a write to this source is pending. */
+function usePendingValues<K extends string>(
   fields: readonly UrlFilterField<K>[],
-): UrlFilters<K> {
-  const router = useRouter();
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const source = searchParams.toString();
+  source: string,
+): [Record<K, string>, (nextValues: Readonly<Record<K, string>>) => void] {
   const [pending, setPending] = useState<PendingValues<K> | null>(null);
   const [seenSource, setSeenSource] = useState(source);
   const sourceChanged = seenSource !== source;
@@ -82,11 +78,27 @@ export function useUrlFilters<K extends string>(
   }
   const values =
     !sourceChanged && pending?.source === source ? pending.values : readValues(fields, source);
+  const markPending = (nextValues: Readonly<Record<K, string>>): void => {
+    setPending({ source, values: nextValues });
+  };
+  return [values, markPending];
+}
+
+// Tab filters live in the page URL under tab-scoped names; values outside a
+// field's allowed set are ignored and fall back to the field default.
+export function useUrlFilters<K extends string>(
+  fields: readonly UrlFilterField<K>[],
+): UrlFilters<K> {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const source = searchParams.toString();
+  const [values, markPending] = usePendingValues(fields, source);
 
   const apply = (nextValues: Readonly<Record<K, string>>): void => {
     const query = buildQuery(fields, source, nextValues);
     const suffix = query === "" ? "" : `?${query}`;
-    setPending({ source, values: nextValues });
+    markPending(nextValues);
     router.replace(`${pathname}${suffix}`, { scroll: false });
   };
 

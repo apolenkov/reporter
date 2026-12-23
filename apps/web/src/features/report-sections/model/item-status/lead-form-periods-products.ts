@@ -50,13 +50,18 @@ interface StageRisk {
   mitigation: string | null;
 }
 
+/** Shared inputs of one stage grid: who owns the rows and which risks cover them. */
+interface StageGridContext {
+  ownerLabel: string;
+  risks: readonly StageRisk[];
+}
+
 // Preserve raw empty for untouched stages; only covered stages derive a risk
 // floor, keeping chip display and completeness semantics distinct.
 function deriveOwnedStageRow(
   stageName: string,
   ownedStage: OwnedStageInput,
-  ownerLabel: string,
-  risks: readonly StageRisk[],
+  context: StageGridContext,
 ): LeadStageAssignment {
   return {
     stageName,
@@ -66,15 +71,17 @@ function deriveOwnedStageRow(
         : trafficToStageStatus(
             deriveStageStatus(
               ownedStage.status,
-              risks.filter((r) => hasCompleteRiskDetails(r) && riskCoversStage(r, stageName)),
+              context.risks.filter(
+                (r) => hasCompleteRiskDetails(r) && riskCoversStage(r, stageName),
+              ),
             ),
           ),
     ownership: "mine" as const,
     // Stage owner labels render the short form (surname + initials); the full name
     // is reserved for the top user badge. Avatar chips keep 2-letter initials.
-    assignee: shortNameFromName(ownerLabel),
+    assignee: shortNameFromName(context.ownerLabel),
     // Completeness counts only risks that explicitly name the stage.
-    coveredByOwnRisk: risks.some(
+    coveredByOwnRisk: context.risks.some(
       (r) =>
         Array.isArray(r.stageNames) && r.stageNames.length > 0 && riskCoversStage(r, stageName),
     ),
@@ -82,10 +89,9 @@ function deriveOwnedStageRow(
 }
 
 function buildStageGrid(
-  ownerLabel: string,
   ownedStages: readonly OwnedStageInput[],
   stageSet: readonly { stageName: string }[],
-  risks: readonly StageRisk[],
+  context: StageGridContext,
 ): LeadStageAssignment[] {
   // The product stage set provides the pipeline grid; a lead-owned assignment
   // always belongs to that current grid as well.
@@ -95,7 +101,7 @@ function buildStageGrid(
   return STAGE_NAMES.filter(inStageSet).map((stageName) => {
     const ownedStage = ownedStages.find((stage) => stage.stageName === stageName) ?? null;
     if (ownedStage) {
-      return deriveOwnedStageRow(stageName, ownedStage, ownerLabel, risks);
+      return deriveOwnedStageRow(stageName, ownedStage, context);
     }
     // A stage assigned to another lead is read-only. Everyone mode resolves
     // its assignee and status; Mine mode removes it with the visibility filter.
@@ -123,7 +129,10 @@ export function mapLeadProducts(section: ReportSectionReadModel): LeadProduct[] 
       id: p.projectId,
       name: p.projectName,
       overallStatus,
-      stages: buildStageGrid(section.authorName, ownedStages, p.stageSet, coveringRisks),
+      stages: buildStageGrid(ownedStages, p.stageSet, {
+        ownerLabel: section.authorName,
+        risks: coveringRisks,
+      }),
     };
   });
 }

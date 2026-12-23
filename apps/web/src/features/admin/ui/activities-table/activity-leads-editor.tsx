@@ -20,27 +20,47 @@ interface LeadToggleRowProps {
   readonly onToggle: (leadId: string, nextChecked: boolean) => void;
 }
 
-function LeadToggleRow({
+function LeadName({
   lead,
-  activityName,
-  checked,
   hint,
-  locked,
-  mutating,
-  onToggle,
-}: LeadToggleRowProps) {
+  hintId,
+  disabled,
+}: {
+  readonly lead: AdminUserView;
+  readonly hint: string | undefined;
+  readonly hintId: string;
+  readonly disabled: boolean;
+}) {
+  return (
+    <span className="min-w-0">
+      <span className={disabled ? "opacity-(--opacity-disabled)" : undefined}>
+        {shortName(lead)}
+      </span>
+      {hint && (
+        <span id={hintId} className={HINT_CLASS}>
+          {hint}
+        </span>
+      )}
+    </span>
+  );
+}
+
+function labelClass(disabled: boolean): string {
+  return [
+    "flex items-start gap-2 rounded-sm px-1 py-0.5 text-sm text-[var(--color-foreground)] hover:bg-[var(--color-muted)]",
+    disabled ? "cursor-not-allowed" : "cursor-pointer",
+  ].join(" ");
+}
+
+function LeadToggleRow(props: LeadToggleRowProps) {
+  const { lead, checked, hint, onToggle } = props;
   const t = useTranslations("adminCore");
   const hintId = `activity-lead-hint-${lead.id}`;
-  const disabled = mutating || locked;
+  const disabled = props.mutating || props.locked;
 
   return (
     <li>
-      <label
-        className={[
-          "flex items-start gap-2 rounded-sm px-1 py-0.5 text-sm text-[var(--color-foreground)] hover:bg-[var(--color-muted)]",
-          disabled ? "cursor-not-allowed" : "cursor-pointer",
-        ].join(" ")}
-      >
+      <label className={labelClass(disabled)}>
         <Checkbox
           checked={checked}
           disabled={disabled}
@@ -49,20 +69,11 @@ function LeadToggleRow({
           }}
           aria-label={t("activities.leadToggleAria", {
             lead: shortName(lead),
-            activity: activityName,
+            activity: props.activityName,
           })}
           aria-describedby={hint ? hintId : undefined}
         />
-        <span className="min-w-0">
-          <span className={disabled ? "opacity-(--opacity-disabled)" : undefined}>
-            {shortName(lead)}
-          </span>
-          {hint && (
-            <span id={hintId} className={HINT_CLASS}>
-              {hint}
-            </span>
-          )}
-        </span>
+        <LeadName lead={lead} hint={hint} hintId={hintId} disabled={disabled} />
       </label>
     </li>
   );
@@ -78,13 +89,43 @@ function leadHint(
   return undefined;
 }
 
-export function ActivityLeadsEditor({
-  activity,
-  users,
-}: {
+interface LeadsListProps {
+  readonly activityName: string;
+  readonly state: ReturnType<typeof useActivityLeads>;
+}
+
+function LeadsList({ activityName, state }: LeadsListProps) {
+  const t = useTranslations("adminCore");
+  return (
+    <ul className="max-h-40 space-y-1 overflow-y-auto pr-1" data-testid="activity-leads-list">
+      {state.visibleLeads.map((lead) => {
+        const attached = state.attachedIds.has(lead.id);
+        // A hint explains state but does not lock the row by itself: an
+        // attached lead must stay detachable even when deactivated.
+        const locked = !attached && state.isOutOfGroup(lead);
+        return (
+          <LeadToggleRow
+            key={lead.id}
+            lead={lead}
+            activityName={activityName}
+            checked={attached}
+            hint={leadHint(locked, lead, t)}
+            locked={locked}
+            mutating={state.mutating}
+            onToggle={state.toggle}
+          />
+        );
+      })}
+    </ul>
+  );
+}
+
+interface ActivityLeadsEditorProps {
   readonly activity: ProjectActivity;
   readonly users: readonly AdminUserView[];
-}): JSX.Element {
+}
+
+export function ActivityLeadsEditor({ activity, users }: ActivityLeadsEditorProps): JSX.Element {
   const t = useTranslations("adminCore");
   const state = useActivityLeads({ activity, users });
 
@@ -104,27 +145,7 @@ export function ActivityLeadsEditor({
           {t("activities.leadsEmpty")}
         </div>
       ) : (
-        <ul className="max-h-40 space-y-1 overflow-y-auto pr-1" data-testid="activity-leads-list">
-          {state.visibleLeads.map((lead) => {
-            const attached = state.attachedIds.has(lead.id);
-            // A hint explains state but does not lock the row by itself: an
-            // attached lead must stay detachable even when deactivated.
-            const locked = !attached && state.isOutOfGroup(lead);
-            const hint = leadHint(locked, lead, t);
-            return (
-              <LeadToggleRow
-                key={lead.id}
-                lead={lead}
-                activityName={activity.name}
-                checked={attached}
-                hint={hint}
-                locked={locked}
-                mutating={state.mutating}
-                onToggle={state.toggle}
-              />
-            );
-          })}
-        </ul>
+        <LeadsList activityName={activity.name} state={state} />
       )}
     </fieldset>
   );

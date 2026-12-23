@@ -33,21 +33,31 @@ export function SectionHeading({
   );
 }
 
+type ProfileFieldProps = Readonly<{
+  connectionRole: AiProviderConnectionRole;
+  value: AiProviderProfile;
+  profiles: readonly AiProviderProfile[];
+  busy: boolean;
+  onChange: (value: AiProviderProfile) => void;
+}>;
+
+function ProfileOptions({ profiles }: Pick<ProfileFieldProps, "profiles">) {
+  const locale = useAppLocale();
+  return profiles.map((profile) => (
+    <option key={profile} value={profile}>
+      {profileLabel(profile, locale)}
+    </option>
+  ));
+}
+
 export function ProfileField({
   connectionRole,
   value,
   profiles,
   busy,
   onChange,
-}: Readonly<{
-  connectionRole: AiProviderConnectionRole;
-  value: AiProviderProfile;
-  profiles: readonly AiProviderProfile[];
-  busy: boolean;
-  onChange: (value: AiProviderProfile) => void;
-}>): JSX.Element {
+}: ProfileFieldProps): JSX.Element {
   const t = useTranslations("adminAi");
-  const locale = useAppLocale();
   return (
     <Field label={t("fields.provider")}>
       <Select
@@ -63,27 +73,21 @@ export function ProfileField({
         }}
         disabled={busy}
       >
-        {profiles.map((profile) => (
-          <option key={profile} value={profile}>
-            {profileLabel(profile, locale)}
-          </option>
-        ))}
+        <ProfileOptions profiles={profiles} />
       </Select>
     </Field>
   );
 }
 
-export function EndpointField({
-  connectionRole,
-  baseUrl,
-  busy,
-  onChange,
-}: Readonly<{
+type EndpointFieldProps = Readonly<{
   connectionRole: AiProviderConnectionRole;
   baseUrl: string;
   busy: boolean;
   onChange: (value: string) => void;
-}>): JSX.Element {
+}>;
+
+export function EndpointField(props: EndpointFieldProps): JSX.Element {
+  const { connectionRole, onChange } = props;
   const t = useTranslations("adminAi");
   const accessibleLabel =
     connectionRole === "generation"
@@ -95,32 +99,28 @@ export function EndpointField({
         name={`${connectionRole}.baseUrl`}
         type="url"
         aria-label={accessibleLabel}
-        value={baseUrl}
+        value={props.baseUrl}
         onChange={(event) => {
           onChange(event.target.value);
         }}
-        disabled={busy}
+        disabled={props.busy}
         placeholder={t("fields.endpointPlaceholder")}
       />
     </Field>
   );
 }
 
-export function CredentialField({
-  name,
-  label,
-  value,
-  configured,
-  busy,
-  onChange,
-}: Readonly<{
+type CredentialFieldProps = Readonly<{
   name: string;
   label: string;
   value: string;
   configured: boolean;
   busy: boolean;
   onChange: (value: string) => void;
-}>): JSX.Element {
+}>;
+
+export function CredentialField(props: CredentialFieldProps): JSX.Element {
+  const { label, configured, onChange } = props;
   const t = useTranslations("adminAi");
   return (
     <Field
@@ -128,14 +128,14 @@ export function CredentialField({
       hint={configured ? t("fields.credentialKeepHint") : t("fields.credentialEncryptHint")}
     >
       <Input
-        name={name}
+        name={props.name}
         aria-label={label}
         type="password"
-        value={value}
+        value={props.value}
         onChange={(event) => {
           onChange(event.target.value);
         }}
-        disabled={busy}
+        disabled={props.busy}
         placeholder={
           configured
             ? t("fields.credentialSavedPlaceholder")

@@ -32,6 +32,24 @@ async function resolveFromPrefetchedContext(): Promise<ServerSessionResult | nul
   return session ? { status: "authenticated", session } : { status: "anonymous" };
 }
 
+function authMeHeaders(
+  token: string | undefined,
+  forwardedFor: string | undefined,
+): Record<string, string> {
+  return {
+    ...(token ? { cookie: `${AUTH_COOKIE_NAME}=${token}` } : {}),
+    ...(forwardedFor === undefined ? {} : { "X-Forwarded-For": forwardedFor }),
+  };
+}
+
+async function readAuthMeResponse(response: Response): Promise<ServerSessionResult> {
+  if (response.status === HTTP_UNAUTHORIZED || response.status === HTTP_FORBIDDEN) {
+    return { status: "anonymous" };
+  }
+  if (!response.ok) return { status: "unavailable" };
+  return decodeAuthMeResult((await response.json()) as unknown);
+}
+
 async function resolveUnprefetchedSession(): Promise<ServerSessionResult> {
   try {
     const cookieStore = await cookies();
@@ -41,21 +59,14 @@ async function resolveUnprefetchedSession(): Promise<ServerSessionResult> {
     const forwardedFor = await forwardedForHeader();
     const apiUrl = requireApiUrl();
     const url = `${apiUrl}/trpc/auth.me?batch=1&input=${TRPC_BATCH_EMPTY_INPUT}`;
-    const requestHeaders: Record<string, string> = {
-      ...(token ? { cookie: `${AUTH_COOKIE_NAME}=${token}` } : {}),
-      ...(forwardedFor === undefined ? {} : { "X-Forwarded-For": forwardedFor }),
-    };
+    const requestHeaders = authMeHeaders(token, forwardedFor);
     const response = await fetch(url, {
       method: "GET",
       ...(Object.keys(requestHeaders).length > 0 ? { headers: requestHeaders } : {}),
       cache: "no-store",
       signal: AbortSignal.timeout(SERVER_FETCH_TIMEOUT_MS),
     });
-    if (response.status === HTTP_UNAUTHORIZED || response.status === HTTP_FORBIDDEN) {
-      return { status: "anonymous" };
-    }
-    if (!response.ok) return { status: "unavailable" };
-    return decodeAuthMeResult((await response.json()) as unknown);
+    return await readAuthMeResponse(response);
   } catch {
     return { status: "unavailable" };
   }

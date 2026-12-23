@@ -26,10 +26,14 @@ const providerStateCopy = (
   };
 };
 
+interface Readiness {
+  readonly lifecycle: ProviderLifecycle;
+  readonly providerAvailable: boolean;
+  readonly executionPending: boolean;
+}
+
 const activationStepDetail = (
-  lifecycle: ProviderLifecycle,
-  providerAvailable: boolean,
-  executionPending: boolean,
+  { lifecycle, providerAvailable, executionPending }: Readiness,
   t: AppTranslator<"adminAi">,
 ): string => {
   if (executionPending) return t("status.stepActivateWaiting");
@@ -72,86 +76,128 @@ function stepClassName(isCurrent: boolean, isCompleted: boolean): string {
   return "border-[var(--color-border)] text-[var(--color-muted-foreground)]";
 }
 
-function SetupWorkflow({
-  lifecycle,
-  providerAvailable,
-  executionPending,
+function workflowSteps(readiness: Readiness, t: AppTranslator<"adminAi">) {
+  const { lifecycle } = readiness;
+  return [
+    {
+      id: "configure",
+      label: t("status.stepConfigure"),
+      detail:
+        lifecycle === "none" ? t("status.stepConfigureRequired") : t("status.stepConfigureSaved"),
+    },
+    { id: "test", label: t("status.stepTest"), detail: capabilityTestStepDetail(lifecycle, t) },
+    {
+      id: "activate",
+      label: t("status.stepActivate"),
+      detail: activationStepDetail(readiness, t),
+    },
+  ];
+}
+
+function StepMarker({
+  index,
+  isCurrent,
+  isCompleted,
+}: Readonly<{ index: number; isCurrent: boolean; isCompleted: boolean }>) {
+  return (
+    <span
+      className={`flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${
+        isCurrent
+          ? "bg-[var(--color-brand-accent)] text-[var(--color-primary-foreground)]"
+          : "bg-[var(--color-surface-hover)] text-[var(--color-foreground)]"
+      }`}
+    >
+      {isCompleted ? <Check aria-hidden="true" className="size-3.5" /> : index + 1}
+    </span>
+  );
+}
+
+function WorkflowStep({
+  step,
+  index,
+  isCurrent,
+  isCompleted,
 }: Readonly<{
-  lifecycle: ProviderLifecycle;
-  providerAvailable: boolean;
-  executionPending: boolean;
+  step: ReturnType<typeof workflowSteps>[number];
+  index: number;
+  isCurrent: boolean;
+  isCompleted: boolean;
 }>) {
   const t = useTranslations("adminAi");
-  const { currentIndex, allCompleted } = workflowPosition(lifecycle, providerAvailable);
+  return (
+    <li
+      aria-current={isCurrent ? "step" : undefined}
+      className={`flex min-h-11 items-center gap-2 rounded-[var(--radius-sm)] border px-3 py-2 ${stepClassName(isCurrent, isCompleted)}`}
+    >
+      <StepMarker index={index} isCurrent={isCurrent} isCompleted={isCompleted} />
+      <span className="min-w-0 hyphens-auto">
+        <span className="block text-[var(--color-foreground)]">{step.label}</span>
+        <span className="block text-compact">{step.detail}</span>
+        {isCompleted ? <span className="sr-only">{t("status.stepDone")}</span> : null}
+      </span>
+    </li>
+  );
+}
+
+function SetupWorkflow(readiness: Readonly<Readiness>) {
+  const t = useTranslations("adminAi");
+  const { currentIndex, allCompleted } = workflowPosition(
+    readiness.lifecycle,
+    readiness.providerAvailable,
+  );
   return (
     <ol
       className="mt-3 grid grid-cols-1 gap-2 text-sm sm:grid-cols-3"
       aria-label={t("status.workflowAria")}
     >
-      {[
-        {
-          id: "configure",
-          label: t("status.stepConfigure"),
-          detail:
-            lifecycle === "none"
-              ? t("status.stepConfigureRequired")
-              : t("status.stepConfigureSaved"),
-        },
-        {
-          id: "test",
-          label: t("status.stepTest"),
-          detail: capabilityTestStepDetail(lifecycle, t),
-        },
-        {
-          id: "activate",
-          label: t("status.stepActivate"),
-          detail: activationStepDetail(lifecycle, providerAvailable, executionPending, t),
-        },
-      ].map(({ id, label, detail }, index) => {
-        const isCurrent = index === currentIndex;
-        const isCompleted = index < currentIndex || allCompleted;
-        return (
-          <li
-            key={id}
-            aria-current={isCurrent ? "step" : undefined}
-            className={`flex min-h-11 items-center gap-2 rounded-[var(--radius-sm)] border px-3 py-2 ${stepClassName(isCurrent, isCompleted)}`}
-          >
-            <span
-              className={`flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${
-                isCurrent
-                  ? "bg-[var(--color-brand-accent)] text-[var(--color-primary-foreground)]"
-                  : "bg-[var(--color-surface-hover)] text-[var(--color-foreground)]"
-              }`}
-            >
-              {isCompleted ? <Check aria-hidden="true" className="size-3.5" /> : index + 1}
-            </span>
-            <span className="min-w-0 hyphens-auto">
-              <span className="block text-[var(--color-foreground)]">{label}</span>
-              <span className="block text-compact">{detail}</span>
-              {isCompleted ? <span className="sr-only">{t("status.stepDone")}</span> : null}
-            </span>
-          </li>
-        );
-      })}
+      {workflowSteps(readiness, t).map((step, index) => (
+        <WorkflowStep
+          key={step.id}
+          step={step}
+          index={index}
+          isCurrent={index === currentIndex}
+          isCompleted={index < currentIndex || allCompleted}
+        />
+      ))}
     </ol>
+  );
+}
+
+type ActiveActionsProps = Readonly<{
+  providerAvailable: boolean;
+  disablePending: boolean;
+  onEdit: () => void;
+  onDisable: () => void;
+}>;
+
+function ActiveActions({
+  providerAvailable,
+  disablePending,
+  onEdit,
+  onDisable,
+}: ActiveActionsProps) {
+  const t = useTranslations("adminAi");
+  return (
+    <div className="flex flex-wrap gap-2">
+      <Button type="button" variant="outline" onClick={onEdit}>
+        <Pencil aria-hidden="true" className="size-4" />
+        {t("status.editConfig")}
+      </Button>
+      {providerAvailable && (
+        <Button type="button" variant="outline" onClick={onDisable} disabled={disablePending}>
+          {t("status.disable")}
+        </Button>
+      )}
+    </div>
   );
 }
 
 function ActiveProviderSummary({
   revision,
-  providerAvailable,
   showActiveActions,
-  disablePending,
-  onEdit,
-  onDisable,
-}: Readonly<{
-  revision: AiProviderConfigurationRead;
-  providerAvailable: boolean;
-  showActiveActions: boolean;
-  disablePending: boolean;
-  onEdit: () => void;
-  onDisable: () => void;
-}>) {
+  ...actions
+}: ActiveActionsProps &
+  Readonly<{ revision: AiProviderConfigurationRead; showActiveActions: boolean }>) {
   const t = useTranslations("adminAi");
   const locale = useAppLocale();
   return (
@@ -171,32 +217,37 @@ function ActiveProviderSummary({
         </p>
         <p className="mt-1">{t("status.credentialsMasked")}</p>
       </div>
-      {showActiveActions && (
-        <div className="flex flex-wrap gap-2">
-          <Button type="button" variant="outline" onClick={onEdit}>
-            <Pencil aria-hidden="true" className="size-4" />
-            {t("status.editConfig")}
-          </Button>
-          {providerAvailable && (
-            <Button type="button" variant="outline" onClick={onDisable} disabled={disablePending}>
-              {t("status.disable")}
-            </Button>
-          )}
-        </div>
-      )}
+      {showActiveActions && <ActiveActions {...actions} />}
     </div>
   );
 }
 
-export function AiProviderStateSummary({
-  lifecycle,
-  availability,
-  revision,
-  onEdit,
-  onDisable,
-  disablePending,
-  showActiveActions,
-}: Readonly<{
+function StateHeading({ state }: Readonly<{ state: ReturnType<typeof providerStateCopy> }>) {
+  const t = useTranslations("adminAi");
+  return (
+    <>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <h3
+          id="ai-provider-state-heading"
+          className="text-base font-semibold text-[var(--color-foreground)]"
+        >
+          {t("status.heading")}
+        </h3>
+        <span className="rounded-[var(--radius-pill)] border border-[var(--color-border)] px-3 py-1 text-sm font-semibold text-[var(--color-foreground)]">
+          {state.label}
+        </span>
+        <p className="text-sm text-[var(--color-muted-foreground)]">{state.detail}</p>
+      </div>
+      {state.next ? (
+        <p className="mt-3 text-sm font-medium text-[var(--color-foreground)]">
+          {t("status.nextPrefix", { text: state.next })}
+        </p>
+      ) : null}
+    </>
+  );
+}
+
+type StateSummaryProps = Readonly<{
   lifecycle: AiProviderConfigurationRead["lifecycle"] | "none";
   availability: AiProviderAvailability;
   revision: AiProviderConfigurationRead | null;
@@ -204,50 +255,46 @@ export function AiProviderStateSummary({
   onDisable: () => void;
   disablePending: boolean;
   showActiveActions: boolean;
-}>): JSX.Element {
+}>;
+
+function StateSection({
+  lifecycle,
+  availability,
+  revision,
+}: Pick<StateSummaryProps, "lifecycle" | "availability" | "revision">) {
   const t = useTranslations("adminAi");
   const providerAvailable = availability === "available";
-  const state = providerStateCopy(lifecycle, providerAvailable, t);
-  const executionPending = hasPendingExecution(revision);
+  return (
+    <section
+      className="mb-4 border-b border-[var(--color-border)] pb-4"
+      aria-labelledby="ai-provider-state-heading"
+      data-testid="ai-provider-state-summary"
+    >
+      <StateHeading state={providerStateCopy(lifecycle, providerAvailable, t)} />
+      <SetupWorkflow
+        lifecycle={lifecycle}
+        providerAvailable={providerAvailable}
+        executionPending={hasPendingExecution(revision)}
+      />
+    </section>
+  );
+}
+
+export function AiProviderStateSummary({
+  lifecycle,
+  availability,
+  revision,
+  ...actions
+}: StateSummaryProps): JSX.Element {
   const active = lifecycle === "active" && revision;
   return (
     <>
-      <section
-        className="mb-4 border-b border-[var(--color-border)] pb-4"
-        aria-labelledby="ai-provider-state-heading"
-        data-testid="ai-provider-state-summary"
-      >
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <h3
-            id="ai-provider-state-heading"
-            className="text-base font-semibold text-[var(--color-foreground)]"
-          >
-            {t("status.heading")}
-          </h3>
-          <span className="rounded-[var(--radius-pill)] border border-[var(--color-border)] px-3 py-1 text-sm font-semibold text-[var(--color-foreground)]">
-            {state.label}
-          </span>
-          <p className="text-sm text-[var(--color-muted-foreground)]">{state.detail}</p>
-        </div>
-        {state.next ? (
-          <p className="mt-3 text-sm font-medium text-[var(--color-foreground)]">
-            {t("status.nextPrefix", { text: state.next })}
-          </p>
-        ) : null}
-        <SetupWorkflow
-          lifecycle={lifecycle}
-          providerAvailable={providerAvailable}
-          executionPending={executionPending}
-        />
-      </section>
+      <StateSection lifecycle={lifecycle} availability={availability} revision={revision} />
       {active && (
         <ActiveProviderSummary
+          {...actions}
           revision={revision}
-          providerAvailable={providerAvailable}
-          showActiveActions={showActiveActions}
-          disablePending={disablePending}
-          onEdit={onEdit}
-          onDisable={onDisable}
+          providerAvailable={availability === "available"}
         />
       )}
     </>

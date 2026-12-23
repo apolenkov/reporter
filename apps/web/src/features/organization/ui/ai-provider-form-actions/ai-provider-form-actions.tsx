@@ -4,51 +4,14 @@ import type { AiProviderConfigurationRead, AiProviderControlRead } from "@weekly
 import { Button } from "@weeklyreport/ui/components/ui/button";
 import { type JSX, useId, useState } from "react";
 
-import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
+import { useTranslations } from "../../../../i18n/provider";
 import { ConfirmationDialog } from "../../../../shared/ui/dialogs/confirmation-dialog";
 import { hasPendingExecution } from "../ai-provider-configuration-fields.types";
+import { actionCopy, activateButtonLabel, testButtonLabel } from "./ai-provider-action-labels";
 
 type RevisionRead = AiProviderConfigurationRead;
 
 type Confirmation = "activate" | "disable" | null;
-
-const actionCopy = (
-  lifecycle: RevisionRead["lifecycle"] | null,
-  revisionId: string | null,
-  executionPending: boolean,
-  t: AppTranslator<"adminAi">,
-): string => {
-  if (executionPending) return t("actions.guidancePending");
-  if (lifecycle === "validated") return t("actions.guidanceValidated");
-  if (lifecycle === "preparing") {
-    return t("actions.guidancePreparing");
-  }
-  if (lifecycle === "active") {
-    return t("actions.guidanceActive");
-  }
-  if (revisionId) return t("actions.guidanceDraft");
-  return t("actions.guidanceNew");
-};
-
-const testButtonLabel = (
-  testPending: boolean,
-  state: NonNullable<RevisionRead["latestExecution"]>["state"] | undefined,
-  t: AppTranslator<"adminAi">,
-): string => {
-  if (testPending) return t("actions.testing");
-  if (state === "queued") return t("actions.queued");
-  if (state === "running") return t("actions.testing");
-  return t("actions.test");
-};
-
-const activateButtonLabel = (
-  pending: boolean,
-  preparing: boolean,
-  t: AppTranslator<"adminAi">,
-): string => {
-  if (pending) return t("actions.activating");
-  return preparing ? t("actions.resumeActivation") : t("actions.activate");
-};
 
 function CancelEditButton({ onCancel }: Readonly<{ onCancel: () => void }>) {
   const t = useTranslations("adminAi");
@@ -63,6 +26,15 @@ function actionPendingElsewhere(busy: boolean, pending: boolean): boolean {
   return busy && !pending;
 }
 
+function NoChangesHint({ id }: Readonly<{ id: string }>) {
+  const tCommon = useTranslations("common");
+  return (
+    <span id={id} className="text-compact text-[var(--color-muted-foreground)]">
+      {tCommon("actions.noChangesHint")}
+    </span>
+  );
+}
+
 function SaveDraftAction({
   preparing,
   busy,
@@ -75,7 +47,6 @@ function SaveDraftAction({
   hasChanges: boolean;
 }>) {
   const t = useTranslations("adminAi");
-  const tCommon = useTranslations("common");
   const noChangesId = useId();
   const showNoChanges = !hasChanges && !preparing && !busy;
   return (
@@ -88,109 +59,12 @@ function SaveDraftAction({
       >
         {savePending ? t("actions.saving") : t("actions.saveDraft")}
       </Button>
-      {showNoChanges && (
-        <span id={noChangesId} className="text-compact text-[var(--color-muted-foreground)]">
-          {tCommon("actions.noChangesHint")}
-        </span>
-      )}
+      {showNoChanges && <NoChangesHint id={noChangesId} />}
     </>
   );
 }
 
-function ProviderActionButtons({
-  revision,
-  revisionId,
-  availability,
-  busy,
-  savePending,
-  testPending,
-  activatePending,
-  disablePending,
-  hasChanges,
-  onTest,
-  onCancel,
-  setConfirmation,
-}: Readonly<{
-  revision: RevisionRead | null;
-  revisionId: string | null;
-  availability: AiProviderControlRead["availability"];
-  busy: boolean;
-  savePending: boolean;
-  testPending: boolean;
-  activatePending: boolean;
-  disablePending: boolean;
-  hasChanges: boolean;
-  onTest: (revisionId: string) => void;
-  onCancel: (() => void) | undefined;
-  setConfirmation: (confirmation: Confirmation) => void;
-}>) {
-  const t = useTranslations("adminAi");
-  const preparing = revision?.lifecycle === "preparing";
-  const executionPending = hasPendingExecution(revision);
-  const canTest = revisionId !== null && !preparing && !executionPending;
-  const canActivate =
-    !executionPending &&
-    (revision?.lifecycle === "validated" || revision?.lifecycle === "preparing");
-  return (
-    <div className="flex flex-wrap items-center gap-2">
-      <SaveDraftAction
-        preparing={preparing}
-        busy={busy}
-        savePending={savePending}
-        hasChanges={hasChanges}
-      />
-      <Button
-        type="button"
-        variant="outline"
-        disabled={!canTest || actionPendingElsewhere(busy, testPending)}
-        busy={testPending}
-        aria-describedby="ai-provider-action-guidance"
-        onClick={() => {
-          if (revisionId) onTest(revisionId);
-        }}
-      >
-        {testButtonLabel(testPending, revision?.latestExecution?.state, t)}
-      </Button>
-      <Button
-        type="button"
-        disabled={!canActivate || actionPendingElsewhere(busy, activatePending)}
-        busy={activatePending}
-        aria-describedby="ai-provider-action-guidance"
-        onClick={() => setConfirmation("activate")}
-      >
-        {activateButtonLabel(activatePending, preparing, t)}
-      </Button>
-      {availability === "available" && (
-        <Button
-          type="button"
-          variant="outline"
-          disabled={actionPendingElsewhere(busy, disablePending)}
-          busy={disablePending}
-          onClick={() => setConfirmation("disable")}
-        >
-          {disablePending ? t("actions.disabling") : t("actions.disable")}
-        </Button>
-      )}
-      {onCancel && <CancelEditButton onCancel={onCancel} />}
-    </div>
-  );
-}
-
-export function AiProviderActions({
-  revision,
-  revisionId,
-  availability,
-  busy,
-  savePending,
-  testPending,
-  activatePending,
-  disablePending,
-  hasChanges,
-  onTest,
-  onActivate,
-  onDisable,
-  onCancel,
-}: Readonly<{
+type ActionsProps = Readonly<{
   revision: RevisionRead | null;
   revisionId: string | null;
   availability: AiProviderControlRead["availability"];
@@ -204,41 +78,140 @@ export function AiProviderActions({
   onActivate: (revisionId: string) => void;
   onDisable: () => void;
   onCancel: (() => void) | undefined;
-}>): JSX.Element {
+}>;
+
+type RequestConfirmation = Readonly<{ setConfirmation: (confirmation: Confirmation) => void }>;
+
+function TestButton({ revision, revisionId, busy, testPending, onTest }: ActionsProps) {
+  const t = useTranslations("adminAi");
+  const preparing = revision?.lifecycle === "preparing";
+  const canTest = revisionId !== null && !preparing && !hasPendingExecution(revision);
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      disabled={!canTest || actionPendingElsewhere(busy, testPending)}
+      busy={testPending}
+      aria-describedby="ai-provider-action-guidance"
+      onClick={() => {
+        if (revisionId) onTest(revisionId);
+      }}
+    >
+      {testButtonLabel(testPending, revision?.latestExecution?.state, t)}
+    </Button>
+  );
+}
+
+function ActivateButton({
+  revision,
+  busy,
+  activatePending,
+  setConfirmation,
+}: ActionsProps & RequestConfirmation) {
+  const t = useTranslations("adminAi");
+  const preparing = revision?.lifecycle === "preparing";
+  const canActivate =
+    !hasPendingExecution(revision) &&
+    (revision?.lifecycle === "validated" || revision?.lifecycle === "preparing");
+  return (
+    <Button
+      type="button"
+      disabled={!canActivate || actionPendingElsewhere(busy, activatePending)}
+      busy={activatePending}
+      aria-describedby="ai-provider-action-guidance"
+      onClick={() => {
+        setConfirmation("activate");
+      }}
+    >
+      {activateButtonLabel(activatePending, preparing, t)}
+    </Button>
+  );
+}
+
+function DisableButton({
+  busy,
+  disablePending,
+  setConfirmation,
+}: ActionsProps & RequestConfirmation) {
+  const t = useTranslations("adminAi");
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      disabled={actionPendingElsewhere(busy, disablePending)}
+      busy={disablePending}
+      onClick={() => {
+        setConfirmation("disable");
+      }}
+    >
+      {disablePending ? t("actions.disabling") : t("actions.disable")}
+    </Button>
+  );
+}
+
+function ProviderActionButtons(props: ActionsProps & RequestConfirmation) {
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <SaveDraftAction
+        preparing={props.revision?.lifecycle === "preparing"}
+        busy={props.busy}
+        savePending={props.savePending}
+        hasChanges={props.hasChanges}
+      />
+      <TestButton {...props} />
+      <ActivateButton {...props} />
+      {props.availability === "available" && <DisableButton {...props} />}
+      {props.onCancel && <CancelEditButton onCancel={props.onCancel} />}
+    </div>
+  );
+}
+
+function ActionConfirmation({
+  confirmation,
+  revision,
+  onActivate,
+  onDisable,
+  setConfirmation,
+}: ActionsProps & RequestConfirmation & Readonly<{ confirmation: Confirmation }>) {
+  const t = useTranslations("adminAi");
+  const activating = confirmation === "activate";
+  return (
+    <ConfirmationDialog
+      open={confirmation !== null}
+      onClose={() => {
+        setConfirmation(null);
+      }}
+      onConfirm={() => {
+        if (activating && revision) onActivate(revision.id);
+        if (confirmation === "disable") onDisable();
+        setConfirmation(null);
+      }}
+      title={activating ? t("activateTitle") : t("disableTitle")}
+      description={activating ? t("activateDescription") : t("disableDescription")}
+      confirmLabel={activating ? t("activateConfirm") : t("disableConfirm")}
+    />
+  );
+}
+
+export function AiProviderActions(props: ActionsProps): JSX.Element {
+  const { revision, revisionId } = props;
   const t = useTranslations("adminAi");
   const [confirmation, setConfirmation] = useState<Confirmation>(null);
+  const situation = {
+    lifecycle: revision?.lifecycle ?? null,
+    revisionId,
+    executionPending: hasPendingExecution(revision),
+  };
   return (
     <div className="flex flex-col gap-3 border-t border-[var(--color-border)] pt-4 sm:flex-row sm:items-center sm:justify-between">
       <p id="ai-provider-action-guidance" className="text-sm text-[var(--color-muted-foreground)]">
-        {actionCopy(revision?.lifecycle ?? null, revisionId, hasPendingExecution(revision), t)}
+        {actionCopy(situation, t)}
       </p>
-      <ProviderActionButtons
-        revision={revision}
-        revisionId={revisionId}
-        availability={availability}
-        busy={busy}
-        savePending={savePending}
-        testPending={testPending}
-        activatePending={activatePending}
-        disablePending={disablePending}
-        hasChanges={hasChanges}
-        onTest={onTest}
-        onCancel={onCancel}
+      <ProviderActionButtons {...props} setConfirmation={setConfirmation} />
+      <ActionConfirmation
+        {...props}
+        confirmation={confirmation}
         setConfirmation={setConfirmation}
-      />
-      <ConfirmationDialog
-        open={confirmation !== null}
-        onClose={() => setConfirmation(null)}
-        onConfirm={() => {
-          if (confirmation === "activate" && revision) onActivate(revision.id);
-          if (confirmation === "disable") onDisable();
-          setConfirmation(null);
-        }}
-        title={confirmation === "activate" ? t("activateTitle") : t("disableTitle")}
-        description={
-          confirmation === "activate" ? t("activateDescription") : t("disableDescription")
-        }
-        confirmLabel={confirmation === "activate" ? t("activateConfirm") : t("disableConfirm")}
       />
     </div>
   );

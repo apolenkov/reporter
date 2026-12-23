@@ -23,23 +23,18 @@ function useActivityLeadMutations() {
 
   const invalidateList = () =>
     qc.invalidateQueries(trpc.projectActivity.list.pathFilter()).catch(() => undefined);
+  const options = (title: string) => ({
+    onSuccess: () => invalidateList(),
+    onError: (err: Parameters<typeof formatAdminMutationError>[1]) => {
+      toast.error(formatAdminMutationError(title, err, locale));
+    },
+  });
 
   const attachMut = useMutation(
-    trpc.projectActivity.attachLead.mutationOptions({
-      onSuccess: () => invalidateList(),
-      onError: (err) => {
-        toast.error(formatAdminMutationError(t("mutationErrors.attachLead"), err, locale));
-      },
-    }),
+    trpc.projectActivity.attachLead.mutationOptions(options(t("mutationErrors.attachLead"))),
   );
-
   const detachMut = useMutation(
-    trpc.projectActivity.detachLead.mutationOptions({
-      onSuccess: () => invalidateList(),
-      onError: (err) => {
-        toast.error(formatAdminMutationError(t("mutationErrors.detachLead"), err, locale));
-      },
-    }),
+    trpc.projectActivity.detachLead.mutationOptions(options(t("mutationErrors.detachLead"))),
   );
 
   return {
@@ -49,40 +44,37 @@ function useActivityLeadMutations() {
   };
 }
 
-// The server accepts an attachment only when the lead's reporting group is the
-// activity's group, so out-of-group leads are listed but locked — hiding them
-// would read as "the lead vanished" after a group move.
-export function useActivityLeads({ activity, users }: ActivityLeadsArgs): {
-  visibleLeads: AdminUserView[];
-  attachedIds: Set<string>;
-  isOutOfGroup: (lead: AdminUserView) => boolean;
-  mutating: boolean;
-  toggle: (leadId: string, nextChecked: boolean) => void;
-} {
-  const t = useTranslations("adminCore");
+// An attached lead stays listed after deactivation so the edge can still be
+// removed; inactive leads that were never attached are not candidates.
+function useVisibleLeads({ activity, users }: ActivityLeadsArgs) {
   const attachedIds = useMemo(() => new Set(activity.leadIds), [activity.leadIds]);
-
-  // An attached lead stays listed after deactivation so the edge can still be
-  // removed; inactive leads that were never attached are not candidates.
   const visibleLeads = useMemo(
     () =>
       users.filter((user) => user.role === "lead" && (user.isActive || attachedIds.has(user.id))),
     [users, attachedIds],
   );
+  return { attachedIds, visibleLeads };
+}
 
+interface ActivityLeadsState {
+  visibleLeads: AdminUserView[];
+  attachedIds: Set<string>;
+  isOutOfGroup: (lead: AdminUserView) => boolean;
+  mutating: boolean;
+  toggle: (leadId: string, nextChecked: boolean) => void;
+}
+
+// The server accepts an attachment only when the lead's reporting group is the
+// activity's group, so out-of-group leads are listed but locked — hiding them
+// would read as "the lead vanished" after a group move.
+export function useActivityLeads({ activity, users }: ActivityLeadsArgs): ActivityLeadsState {
+  const t = useTranslations("adminCore");
+  const { attachedIds, visibleLeads } = useVisibleLeads({ activity, users });
   const { attach, detach, mutating } = useActivityLeadMutations();
 
   const isOutOfGroup = (lead: AdminUserView): boolean => lead.groupId !== activity.groupId;
 
-  function toggle(leadId: string, nextChecked: boolean): void {
-    if (!nextChecked) {
-      // Detach only removes an existing edge, so it stays allowed for a lead
-      // deactivated while attached.
-      if (attachedIds.has(leadId)) {
-        detach({ activityId: activity.id, leadId });
-      }
-      return;
-    }
+  function attachLead(leadId: string): void {
     const lead = visibleLeads.find((candidate) => candidate.id === leadId && candidate.isActive);
     if (!lead) return;
     if (isOutOfGroup(lead)) {
@@ -90,6 +82,16 @@ export function useActivityLeads({ activity, users }: ActivityLeadsArgs): {
       return;
     }
     attach({ activityId: activity.id, leadId });
+  }
+
+  function toggle(leadId: string, nextChecked: boolean): void {
+    if (nextChecked) {
+      attachLead(leadId);
+      return;
+    }
+    // Detach only removes an existing edge, so it stays allowed for a lead
+    // deactivated while attached.
+    if (attachedIds.has(leadId)) detach({ activityId: activity.id, leadId });
   }
 
   return { visibleLeads, attachedIds, isOutOfGroup, mutating, toggle };

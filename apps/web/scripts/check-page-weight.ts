@@ -187,7 +187,9 @@ export function dictionaryTexts(locale: "ru" | "en"): readonly string[] {
 
 const main = (): void => {
   const webRoot = resolve(import.meta.dirname, "..");
-  const dist = resolve(webRoot, process.env.NEXT_DIST_DIR || ".next");
+  const distDir = process.env.NEXT_DIST_DIR;
+  // An empty NEXT_DIST_DIR means unset here, so `??` would not keep the old meaning.
+  const dist = resolve(webRoot, distDir === undefined || distDir === "" ? ".next" : distDir);
   const markers = { ru: dictionaryTexts("ru"), en: dictionaryTexts("en") };
   const { routes, dictionaries, problems } = measure({ dist, markers }, BUDGET);
   const heaviest = Math.max(0, ...routes.values());

@@ -12,19 +12,28 @@ import {
 } from "../../lib/auth/session-continuity/session-keeper";
 import { useOrganizationTimeZone, useSession } from "../../lib/auth/session-provider";
 
-function ContinueButton({ onContinue }: { readonly onContinue: () => Promise<void> }) {
-  const t = useTranslations("site.sessionEnd");
-  const [busy, setBusy] = useState(false);
+// The button leaves with the message: a keyboard user goes back to the field.
+function useReturnFocus() {
   const buttonRef = useRef<HTMLButtonElement>(null);
   const cameFromRef = useRef<HTMLElement | null>(null);
 
-  // The button leaves with the message: a keyboard user goes back to the field.
   useLayoutEffect(() => {
     const button = buttonRef.current;
     return () => {
       if (document.activeElement === button) cameFromRef.current?.focus();
     };
   }, []);
+
+  const rememberOrigin = ({ relatedTarget }: FocusEvent) => {
+    cameFromRef.current = relatedTarget instanceof HTMLElement ? relatedTarget : null;
+  };
+  return { buttonRef, rememberOrigin };
+}
+
+function ContinueButton({ onContinue }: { readonly onContinue: () => Promise<void> }) {
+  const t = useTranslations("site.sessionEnd");
+  const [busy, setBusy] = useState(false);
+  const { buttonRef, rememberOrigin } = useReturnFocus();
 
   return (
     <Button
@@ -35,9 +44,7 @@ function ContinueButton({ onContinue }: { readonly onContinue: () => Promise<voi
       onMouseDown={(event) => {
         event.preventDefault();
       }}
-      onFocus={({ relatedTarget }: FocusEvent) => {
-        cameFromRef.current = relatedTarget instanceof HTMLElement ? relatedTarget : null;
-      }}
+      onFocus={rememberOrigin}
       onClick={() => {
         setBusy(true);
         void onContinue().finally(() => {

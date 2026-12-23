@@ -1,12 +1,6 @@
 "use client";
 
-import {
-  type QueryClient,
-  useInfiniteQuery,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import {
   EMAIL_REMINDER_QUEUE_NAME,
   type FailedJob,
@@ -14,54 +8,16 @@ import {
   type QueueName,
 } from "@weeklyreport/shared";
 import { type ComponentProps, type JSX, useEffect, useMemo, useState } from "react";
-import { toast } from "sonner";
 
-import type { AppLocale } from "../../../../i18n/config";
-import { type AppTranslator, useAppLocale, useTranslations } from "../../../../i18n/provider";
+import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { useQueryErrorHandler } from "../../../../shared/hooks/query/use-query-error-handler";
-import { formatClientErrorMessage } from "../../../../shared/lib/errors/client-error-reporting";
 import { useUrlFilters } from "../../../../shared/lib/navigation/use-url-filters";
-import type { TRPCProxy } from "../../../../shared/lib/trpc/trpc";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
 import { ConfirmDeleteDialog } from "../../../../shared/ui/dialogs/confirm-delete-dialog";
-import { truncate } from "../../model/action-log-format";
 import { JobsTabView } from "../jobs/jobs-tab-view";
-import { formatFailedJobTime } from "./jobs-table-row";
+import { jobToastFields, useRemoveFailedJob, useRetryFailedJob } from "./use-failed-job-actions";
 
 const DEFAULT_QUEUE: QueueName = EMAIL_REMINDER_QUEUE_NAME;
-const MAX_TOAST_ERROR_LENGTH = 80;
-
-function jobToastFields(job: FailedJob, locale: AppLocale, timeZone: string) {
-  return {
-    name: job.name,
-    time: formatFailedJobTime(job.timestamp, locale, timeZone),
-    error: truncate(job.failedReason, MAX_TOAST_ERROR_LENGTH),
-  };
-}
-
-interface RetryToast {
-  readonly tone: "success" | "info";
-  readonly message: string;
-}
-
-function retryToast(
-  result: { readonly retried: boolean; readonly removed?: boolean; readonly reason?: string },
-  fields: ReturnType<typeof jobToastFields>,
-  t: AppTranslator<"adminOps">,
-): RetryToast {
-  if (result.removed) {
-    return {
-      tone: "info",
-      message: result.reason
-        ? t("jobs.toastRemovedWithReason", { ...fields, reason: result.reason })
-        : t("jobs.toastRemoved", fields),
-    };
-  }
-  if (result.retried) return { tone: "success", message: t("jobs.toastQueued", fields) };
-  // The job no longer exists (e.g. pruned by removeOnFail or already retried
-  // elsewhere). Surface as a soft warning, not an error.
-  return { tone: "info", message: t("jobs.toastMissing", fields) };
-}
 
 const JOBS_URL_FIELDS = [
   { name: "search", param: "jobsSearch", fallback: "" },
@@ -99,10 +55,7 @@ function useFailedJobsPagination(queue: QueueName): FailedJobsPagination {
     procedure: "admin.jobs.listFailed",
     context: { queue },
   });
-  const jobs = useMemo(
-    () => query.data?.pages.flatMap((page) => page.jobs) ?? [],
-    [query.data?.pages],
-  );
+  const jobs = useMemo(() => query.data?.pages.flatMap((p) => p.jobs) ?? [], [query.data?.pages]);
   return {
     jobs,
     isLoading: query.isLoading,
@@ -111,82 +64,6 @@ function useFailedJobsPagination(queue: QueueName): FailedJobsPagination {
     isFetchingNextPage: query.isFetchingNextPage,
     fetchNextPage: () => {
       void query.fetchNextPage();
-    },
-  };
-}
-
-function refreshFailedJobs(qc: QueryClient, trpc: TRPCProxy, queue: QueueName): void {
-  void Promise.all([
-    qc.invalidateQueries(trpc.admin.jobs.listFailed.infiniteQueryFilter({ queue })),
-    qc.invalidateQueries(trpc.admin.dlqCount.pathFilter()),
-  ]).catch(() => undefined);
-}
-
-// Retry of a single failed job plus the id currently in flight, so the row
-// that was clicked is the only one showing a spinner.
-function useRetryFailedJob(queue: QueueName, timeZone: string) {
-  const t = useTranslations("adminOps");
-  const locale = useAppLocale();
-  const trpc = useTRPC();
-  const qc = useQueryClient();
-  const [retryingId, setRetryingId] = useState<string | null>(null);
-  const retryMut = useMutation(trpc.admin.jobs.retryFailed.mutationOptions());
-
-  return {
-    retryingId,
-    isPending: retryMut.isPending,
-    retry: (job: FailedJob) => {
-      setRetryingId(job.id);
-      retryMut.mutate(
-        { queue, jobId: job.id },
-        {
-          onSuccess: (result, variables) => {
-            const outcome = retryToast(result, jobToastFields(job, locale, timeZone), t);
-            if (outcome.tone === "success") toast.success(outcome.message);
-            else toast.info(outcome.message);
-            refreshFailedJobs(qc, trpc, variables.queue);
-            setRetryingId(null);
-          },
-          onError: (err) => {
-            toast.error(formatClientErrorMessage(t("jobs.toastRetryFailed"), err, locale));
-            setRetryingId(null);
-          },
-        },
-      );
-    },
-  };
-}
-
-function useRemoveFailedJob(onSuccess: () => void, timeZone: string) {
-  const t = useTranslations("adminOps");
-  const locale = useAppLocale();
-  const trpc = useTRPC();
-  const qc = useQueryClient();
-  const [removingId, setRemovingId] = useState<string | null>(null);
-  const removeMut = useMutation(trpc.admin.jobs.removeFailed.mutationOptions());
-
-  return {
-    removingId,
-    isPending: removeMut.isPending,
-    remove: (queue: QueueName, job: FailedJob) => {
-      setRemovingId(job.id);
-      removeMut.mutate(
-        { queue, jobId: job.id },
-        {
-          onSuccess: (result, variables) => {
-            const fields = jobToastFields(job, locale, timeZone);
-            if (result.removed) toast.success(t("jobs.toastRemoved", fields));
-            else toast.info(t("jobs.toastMissing", fields));
-            refreshFailedJobs(qc, trpc, variables.queue);
-            setRemovingId(null);
-            onSuccess();
-          },
-          onError: (err) => {
-            toast.error(formatClientErrorMessage(t("jobs.toastRemoveFailed"), err, locale));
-            setRemovingId(null);
-          },
-        },
-      );
     },
   };
 }
@@ -240,18 +117,20 @@ function useQueueOptions(counts: readonly { queue: QueueName; count: number }[] 
   }, [counts, t]);
 }
 
-export function JobsTab({ timeZone }: { readonly timeZone: string }): JSX.Element {
-  const t = useTranslations("adminOps");
-  const common = useTranslations("common");
-  const locale = useAppLocale();
+function useQueueSelection() {
   const url = useUrlFilters(JOBS_URL_FIELDS);
   const queueFromAddress = queueFromValue(url.values.queue);
-  const { queue, settled: queueSettled, counts } = useSelectedQueue(queueFromAddress);
+  const { queue, settled, counts } = useSelectedQueue(queueFromAddress);
   const queueOptions = useQueueOptions(counts);
-  const [pendingRemoval, setPendingRemoval] = useState<{
-    readonly queue: QueueName;
-    readonly job: FailedJob;
-  } | null>(null);
+  return { url, queueFromAddress, queue, queueSettled: settled, queueOptions };
+}
+
+function useListedJobs({
+  url,
+  queueFromAddress,
+  queue,
+  queueSettled,
+}: ReturnType<typeof useQueueSelection>) {
   const fetched = useFailedJobsPagination(queue);
   // Until the queue is settled the fetched list belongs to the placeholder
   // default queue, so it is neither shown nor counted as empty.
@@ -260,60 +139,117 @@ export function JobsTab({ timeZone }: { readonly timeZone: string }): JSX.Elemen
   useEffect(() => {
     if (queueSettled && queueFromAddress === undefined) url.setFilter("queue", queue);
   }, [queueSettled, queueFromAddress, queue, url]);
+  return listQuery;
+}
 
-  const search = url.values.search;
-  const setSearch = (next: string): void => {
-    url.setFilter("search", next);
-  };
-  const retry = useRetryFailedJob(queue, timeZone);
-  const remove = useRemoveFailedJob(() => {
+interface PendingRemoval {
+  readonly queue: QueueName;
+  readonly job: FailedJob;
+}
+
+interface RemoveJobDialogProps {
+  readonly pending: PendingRemoval | null;
+  readonly timeZone: string;
+  readonly isPending: boolean;
+  readonly onRemove: (queue: QueueName, job: FailedJob) => void;
+  readonly onCancel: () => void;
+}
+
+function RemoveJobDialog({
+  pending,
+  timeZone,
+  isPending,
+  onRemove,
+  onCancel,
+}: RemoveJobDialogProps) {
+  const t = useTranslations("adminOps");
+  const common = useTranslations("common");
+  const locale = useAppLocale();
+  return (
+    <ConfirmDeleteDialog
+      open={pending !== null}
+      title={t("jobs.removeTitle")}
+      preview={
+        pending ? t("jobs.removePreview", jobToastFields(pending.job, locale, timeZone)) : ""
+      }
+      consequence={t("jobs.removeConsequence")}
+      confirmLabel={common("actions.delete")}
+      reversible={false}
+      isPending={isPending}
+      onConfirm={() => {
+        if (pending) onRemove(pending.queue, pending.job);
+      }}
+      onCancel={onCancel}
+    />
+  );
+}
+
+function useJobsTab(timeZone: string) {
+  const selection = useQueueSelection();
+  const [pendingRemoval, setPendingRemoval] = useState<PendingRemoval | null>(null);
+  const listQuery = useListedJobs(selection);
+  const search = selection.url.values.search;
+  const retry = useRetryFailedJob(selection.queue, timeZone);
+  const clearPendingRemoval = () => {
     setPendingRemoval(null);
-  }, timeZone);
-
+  };
+  const remove = useRemoveFailedJob(clearPendingRemoval, timeZone);
   const filteredJobs = useFilteredJobs(listQuery.jobs, search);
+  const removal = { pendingRemoval, setPendingRemoval, clearPendingRemoval };
+  return { ...selection, ...removal, listQuery, search, retry, remove, filteredJobs };
+}
 
+function addressHandlers(url: ReturnType<typeof useQueueSelection>["url"]) {
+  return {
+    onQueueChange: (queue: QueueName) => {
+      url.setFilter("queue", queue);
+    },
+    onSearchChange: (search: string) => {
+      url.setFilter("search", search);
+    },
+  };
+}
+
+function JobsList({
+  tab,
+  timeZone,
+}: {
+  readonly tab: ReturnType<typeof useJobsTab>;
+  readonly timeZone: string;
+}) {
+  const { queue, url, retry, remove } = tab;
+  return (
+    <JobsTabView
+      {...tab.listQuery}
+      timeZone={timeZone}
+      queue={queue}
+      queueOptions={tab.queueOptions}
+      {...addressHandlers(url)}
+      filteredJobs={tab.filteredJobs}
+      search={tab.search}
+      retryingId={retry.retryingId}
+      retryPending={retry.isPending}
+      removingId={remove.removingId}
+      removePending={remove.isPending}
+      onRetry={retry.retry}
+      onRemove={(job) => {
+        tab.setPendingRemoval({ queue, job });
+      }}
+    />
+  );
+}
+
+export function JobsTab({ timeZone }: { readonly timeZone: string }): JSX.Element {
+  const tab = useJobsTab(timeZone);
   return (
     <div className="space-y-4">
-      <JobsTabView
-        {...listQuery}
+      <JobsList tab={tab} timeZone={timeZone} />
+      <RemoveJobDialog
+        pending={tab.pendingRemoval}
         timeZone={timeZone}
-        queue={queue}
-        queueOptions={queueOptions}
-        onQueueChange={(nextQueue) => {
-          url.setFilter("queue", nextQueue);
-        }}
-        filteredJobs={filteredJobs}
-        search={search}
-        onSearchChange={setSearch}
-        retryingId={retry.retryingId}
-        retryPending={retry.isPending}
-        removingId={remove.removingId}
-        removePending={remove.isPending}
-        onRetry={retry.retry}
-        onRemove={(job) => {
-          setPendingRemoval({ queue, job });
-        }}
-      />
-      <ConfirmDeleteDialog
-        open={pendingRemoval !== null}
-        title={t("jobs.removeTitle")}
-        preview={
-          pendingRemoval
-            ? t("jobs.removePreview", jobToastFields(pendingRemoval.job, locale, timeZone))
-            : ""
-        }
-        consequence={t("jobs.removeConsequence")}
-        confirmLabel={common("actions.delete")}
-        reversible={false}
-        isPending={remove.isPending}
-        onConfirm={() => {
-          if (pendingRemoval) {
-            remove.remove(pendingRemoval.queue, pendingRemoval.job);
-          }
-        }}
-        onCancel={() => {
-          setPendingRemoval(null);
-        }}
+        isPending={tab.remove.isPending}
+        onRemove={tab.remove.remove}
+        onCancel={tab.clearPendingRemoval}
       />
     </div>
   );

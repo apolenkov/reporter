@@ -69,13 +69,46 @@ function writeLocaleCookie(locale: AppLocale): void {
   (document as { cookie: string }).cookie = parts.join("; ");
 }
 
-export function I18nProvider({
-  initialLocale,
-  children,
-}: {
+// The last choice wins when an earlier dictionary arrives late.
+function useLocaleChoice(locale: AppLocale, commit: (next: AppLocale) => void) {
+  const requested = useRef(locale);
+  return useCallback(
+    (next: AppLocale) => {
+      const resolved = resolveLocale(next);
+      requested.current = resolved;
+      const apply = (): void => {
+        if (requested.current !== resolved) return;
+        writeLocaleCookie(resolved);
+        commit(resolved);
+      };
+      if (messagesIfLoaded(resolved) !== undefined) {
+        apply();
+        return;
+      }
+      void loadMessages(resolved).then(apply, (error: unknown) => {
+        // The page keeps its language; choosing again retries.
+        forgetFailedLoad(resolved);
+        reportError(error);
+      });
+    },
+    [commit],
+  );
+}
+
+function useUiText(messages: Messages) {
+  const { actions, optionalField } = messages.common;
+  return useMemo(
+    () => ({ close: actions.close, optional: optionalField, retry: actions.retry }),
+    [actions, optionalField],
+  );
+}
+
+interface I18nProviderProps {
   readonly initialLocale: AppLocale;
   readonly children: ReactNode;
-}): JSX.Element {
+}
+
+export function I18nProvider({ initialLocale, children }: I18nProviderProps): JSX.Element {
   const [locale, setLocaleState] = useState<AppLocale>(() => resolveLocale(initialLocale));
 
   // Suspends only until the dictionary chunk arrives; during hydration the server HTML stays on screen.
@@ -87,37 +120,12 @@ export function I18nProvider({
     document.documentElement.lang = locale;
   }, [locale]);
 
-  // The last choice wins when an earlier dictionary arrives late.
-  const requested = useRef(locale);
-  const setLocale = useCallback((next: AppLocale) => {
-    const resolved = resolveLocale(next);
-    requested.current = resolved;
-    const apply = (): void => {
-      if (requested.current !== resolved) return;
-      writeLocaleCookie(resolved);
-      setLocaleState(resolved);
-    };
-    if (messagesIfLoaded(resolved) !== undefined) {
-      apply();
-      return;
-    }
-    void loadMessages(resolved).then(apply, (error: unknown) => {
-      // The page keeps its language; choosing again retries.
-      forgetFailedLoad(resolved);
-      reportError(error);
-    });
-  }, []);
-
+  const setLocale = useLocaleChoice(locale, setLocaleState);
   const value = useMemo<I18nContextValue>(
     () => ({ locale, messages, setLocale }),
     [locale, messages, setLocale],
   );
-
-  const { actions, optionalField } = messages.common;
-  const uiText = useMemo(
-    () => ({ close: actions.close, optional: optionalField, retry: actions.retry }),
-    [actions, optionalField],
-  );
+  const uiText = useUiText(messages);
 
   return (
     <I18nContext.Provider value={value}>

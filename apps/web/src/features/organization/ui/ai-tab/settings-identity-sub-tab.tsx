@@ -16,16 +16,7 @@ import { useOrgIdentityForm } from "./use-org-identity-form";
 // Labelled text input with the hint and a live length counter; the counter
 // turns red once the value is past its cap (only reachable from server data —
 // typing is capped by maxLength).
-function OrgIdentityField({
-  id,
-  label,
-  hint,
-  maxLength,
-  value,
-  isOver,
-  error,
-  onChange,
-}: {
+interface OrgIdentityFieldProps {
   readonly id: string;
   readonly label: string;
   readonly hint: string;
@@ -34,20 +25,39 @@ function OrgIdentityField({
   readonly isOver: boolean;
   readonly error: string | undefined;
   readonly onChange: (next: string) => void;
-}) {
+}
+
+function CountedHint({
+  hint,
+  length,
+  maxLength,
+  isOver,
+}: Pick<OrgIdentityFieldProps, "hint" | "maxLength" | "isOver"> & { readonly length: number }) {
+  return (
+    <span className="flex w-full items-center justify-between">
+      <span>{hint}</span>
+      <span className={isOver ? "text-[var(--color-destructive)]" : undefined}>
+        {length}/{maxLength}
+      </span>
+    </span>
+  );
+}
+
+function OrgIdentityField(props: OrgIdentityFieldProps) {
+  const { id, maxLength, value, onChange } = props;
   return (
     <Field
       id={id}
-      label={label}
+      label={props.label}
       required
-      error={error}
+      error={props.error}
       hint={
-        <span className="flex w-full items-center justify-between">
-          <span>{hint}</span>
-          <span className={isOver ? "text-[var(--color-destructive)]" : undefined}>
-            {value.length}/{maxLength}
-          </span>
-        </span>
+        <CountedHint
+          hint={props.hint}
+          length={value.length}
+          maxLength={maxLength}
+          isOver={props.isOver}
+        />
       }
     >
       <Input
@@ -64,6 +74,29 @@ function OrgIdentityField({
   );
 }
 
+function NoChangesHint({ id }: { readonly id: string }) {
+  const tCommon = useTranslations("common");
+  return (
+    <span id={id} className="text-compact text-[var(--color-muted-foreground)]">
+      {tCommon("actions.noChangesHint")}
+    </span>
+  );
+}
+
+function SavedMark() {
+  const t = useTranslations("adminOrg");
+  return (
+    <span
+      className="flex items-center gap-1 text-sm font-medium text-[var(--color-primary)]"
+      role="status"
+      aria-live="polite"
+    >
+      <CheckIcon />
+      {t("identity.saved")}
+    </span>
+  );
+}
+
 function SaveIdentityRow({
   isOver,
   hasChanges,
@@ -76,7 +109,6 @@ function SaveIdentityRow({
   readonly isSaved: boolean;
 }) {
   const t = useTranslations("adminOrg");
-  const tCommon = useTranslations("common");
   const noChangesId = useId();
   const showNoChanges = !hasChanges && !isSaving && !isSaved;
   return (
@@ -90,21 +122,8 @@ function SaveIdentityRow({
       >
         {isSaving ? t("identity.saving") : t("identity.saveLabel")}
       </Button>
-      {showNoChanges && (
-        <span id={noChangesId} className="text-compact text-[var(--color-muted-foreground)]">
-          {tCommon("actions.noChangesHint")}
-        </span>
-      )}
-      {isSaved && (
-        <span
-          className="flex items-center gap-1 text-sm font-medium text-[var(--color-primary)]"
-          role="status"
-          aria-live="polite"
-        >
-          <CheckIcon />
-          {t("identity.saved")}
-        </span>
-      )}
+      {showNoChanges && <NoChangesHint id={noChangesId} />}
+      {isSaved && <SavedMark />}
     </div>
   );
 }
@@ -133,12 +152,48 @@ function IdentityLoading() {
   );
 }
 
+interface IdentityInputProps {
+  readonly form: OrgIdentityFormModel;
+  readonly tried: boolean;
+}
+
+function useMissingIdentity(tried: boolean): (value: string) => string | undefined {
+  const tCore = useTranslations("adminCore");
+  return (value) => (tried && !value.trim() ? tCore("shell.requiredField") : undefined);
+}
+
+function IdentityInputs({ form, tried }: IdentityInputProps) {
+  const t = useTranslations("adminOrg");
+  const missing = useMissingIdentity(tried);
+  return (
+    <div className="grid gap-5 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+      <OrgIdentityField
+        id="org-short-name"
+        label={t("identity.shortNameLabel")}
+        hint={t("identity.shortNameHint", { max: MAX_SHORT_NAME_LENGTH })}
+        maxLength={MAX_SHORT_NAME_LENGTH}
+        value={form.shortName}
+        isOver={form.shortNameOver}
+        error={missing(form.shortName)}
+        onChange={form.editShortName}
+      />
+      <OrgIdentityField
+        id="org-full-name"
+        label={t("identity.fullNameLabel")}
+        hint={t("identity.fullNameHint", { max: MAX_FULL_NAME_LENGTH })}
+        maxLength={MAX_FULL_NAME_LENGTH}
+        value={form.fullName}
+        isOver={form.fullNameOver}
+        error={missing(form.fullName)}
+        onChange={form.editFullName}
+      />
+    </div>
+  );
+}
+
 function IdentityFields({ form }: { readonly form: OrgIdentityFormModel }) {
   const t = useTranslations("adminOrg");
-  const tCore = useTranslations("adminCore");
   const [tried, setTried] = useState(false);
-  const missing = (value: string) =>
-    tried && !value.trim() ? tCore("shell.requiredField") : undefined;
   return (
     <Form
       onSubmit={() => {
@@ -151,29 +206,7 @@ function IdentityFields({ form }: { readonly form: OrgIdentityFormModel }) {
           {t("identity.intro")}
         </p>
 
-        <div className="grid gap-5 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-          <OrgIdentityField
-            id="org-short-name"
-            label={t("identity.shortNameLabel")}
-            hint={t("identity.shortNameHint", { max: MAX_SHORT_NAME_LENGTH })}
-            maxLength={MAX_SHORT_NAME_LENGTH}
-            value={form.shortName}
-            isOver={form.shortNameOver}
-            error={missing(form.shortName)}
-            onChange={form.editShortName}
-          />
-
-          <OrgIdentityField
-            id="org-full-name"
-            label={t("identity.fullNameLabel")}
-            hint={t("identity.fullNameHint", { max: MAX_FULL_NAME_LENGTH })}
-            maxLength={MAX_FULL_NAME_LENGTH}
-            value={form.fullName}
-            isOver={form.fullNameOver}
-            error={missing(form.fullName)}
-            onChange={form.editFullName}
-          />
-        </div>
+        <IdentityInputs form={form} tried={tried} />
 
         <SaveIdentityRow
           isOver={form.shortNameOver || form.fullNameOver}

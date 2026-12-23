@@ -41,13 +41,11 @@ export function useDashboardViewState(): DashboardViewState {
   const queueFilter: DashboardQueueFilter | null =
     getScalarSearchParam(params, QUEUE_PARAM) === PENDING_FILTER ? PENDING_FILTER : null;
   const risksExpanded = getScalarSearchParam(params, RISKS_PARAM) === "1";
-
   function navigate(overrides: Readonly<Record<string, string | null>>): void {
     router.push(buildHref(pathname, new URLSearchParams(searchParams.toString()), overrides), {
       scroll: false,
     });
   }
-
   function setRisksExpanded(expanded: boolean): void {
     navigate({ [RISKS_PARAM]: expanded ? "1" : null });
   }

@@ -4,7 +4,6 @@ import {
   type AnalyticsPeriod,
   CANONICAL_STATUS_PRECEDENCE,
   type CanonicalStatus,
-  canonicalStatusSchema,
   type TrafficLightHistoryOutput,
   trafficLightToCanonical,
 } from "@weeklyreport/shared";
@@ -13,7 +12,6 @@ import type { JSX } from "react";
 import { useAppLocale, useTranslations } from "../../../i18n/provider";
 import { formatPeriodRangeWithYear } from "../../../shared/lib/format/format-date";
 import { compareBySeverityThenName } from "../../../shared/lib/status/status-order";
-import { statusLabel } from "../../../shared/lib/status/status-presentation";
 import {
   buildTrendsDisplayColumns,
   type TrendsDisplayColumn,
@@ -30,6 +28,7 @@ import {
   StickyColumnHeader,
   StickyRowHeader,
 } from "./analytics-table";
+import { LatestPeriodSummary } from "./traffic-light-history-summary";
 import { PeriodReportLink, StatusReportLink } from "./trends/trends-links";
 
 type HistoryRow = TrafficLightHistoryOutput["rows"][number];
@@ -51,41 +50,6 @@ function StatusChange({
       <span aria-hidden="true">{recovered ? "↑" : "↓"}</span>{" "}
       {recovered ? t("trends.recovered") : t("trends.slipped")}
     </span>
-  );
-}
-
-function LatestPeriodSummary({
-  period,
-  rows,
-  index,
-}: {
-  readonly period: AnalyticsPeriod;
-  readonly rows: TrafficLightHistoryOutput["rows"];
-  readonly index: number;
-}) {
-  const locale = useAppLocale();
-  const t = useTranslations("headDashboard");
-  const counts = canonicalStatusSchema.options
-    .map((status) => ({
-      status,
-      count: rows.filter((row) => trafficLightToCanonical(row.statuses[index]) === status).length,
-    }))
-    .filter(({ count }) => count > 0);
-  const formattedCounts = counts
-    .map(({ status, count }, i) => {
-      const label = statusLabel(status, "screen", locale).toLowerCase();
-      return i === 0
-        ? t("trends.summaryFirstItem", { count, status: label })
-        : t("trends.summaryOtherItem", { count, status: label });
-    })
-    .join(", ");
-  return (
-    <p className="mb-3 text-sm text-muted-foreground">
-      {t("trends.periodSummary", {
-        range: formatPeriodRangeWithYear(period.periodStart, period.periodEnd, locale),
-        counts: formattedCounts,
-      })}
-    </p>
   );
 }
 
@@ -120,14 +84,53 @@ function HistoryCell({
   );
 }
 
+type PeriodColumns = readonly TrendsDisplayColumn<AnalyticsPeriod>[];
+
+function LatestBadge() {
+  const t = useTranslations("headDashboard");
+  return (
+    <span className="mt-0.5 block text-xs font-medium text-muted-foreground">
+      {" "}
+      {t("trends.latestWeek")}
+    </span>
+  );
+}
+
+function PeriodHeaderCell({
+  period,
+  latest,
+}: {
+  readonly period: AnalyticsPeriod;
+  readonly latest: boolean;
+}) {
+  const locale = useAppLocale();
+  const t = useTranslations("headDashboard");
+  return (
+    <ColumnHeader
+      ariaLabel={
+        latest
+          ? `${formatPeriodRangeWithYear(period.periodStart, period.periodEnd, locale)} ${t("trends.latestWeek")}`
+          : undefined
+      }
+      className={latest ? LATEST_CELL_CLASS : ""}
+    >
+      <PeriodReportLink
+        periodStart={period.periodStart}
+        periodEnd={period.periodEnd}
+        reportId={period.reportId}
+      />
+      {latest ? <LatestBadge /> : null}
+    </ColumnHeader>
+  );
+}
+
 function HistoryHeaderRow({
   columns,
   latestIndex,
 }: {
-  readonly columns: readonly TrendsDisplayColumn<AnalyticsPeriod>[];
+  readonly columns: PeriodColumns;
   readonly latestIndex: number;
 }) {
-  const locale = useAppLocale();
   const t = useTranslations("headDashboard");
   return (
     <thead>
@@ -137,31 +140,39 @@ function HistoryHeaderRow({
           column.kind === "gap" ? (
             <GapColumnHeader key={column.key} />
           ) : (
-            <ColumnHeader
+            <PeriodHeaderCell
               key={column.period.periodEnd}
-              ariaLabel={
-                column.index === latestIndex
-                  ? `${formatPeriodRangeWithYear(column.period.periodStart, column.period.periodEnd, locale)} ${t("trends.latestWeek")}`
-                  : undefined
-              }
-              className={column.index === latestIndex ? LATEST_CELL_CLASS : ""}
-            >
-              <PeriodReportLink
-                periodStart={column.period.periodStart}
-                periodEnd={column.period.periodEnd}
-                reportId={column.period.reportId}
-              />
-              {column.index === latestIndex ? (
-                <span className="mt-0.5 block text-xs font-medium text-muted-foreground">
-                  {" "}
-                  {t("trends.latestWeek")}
-                </span>
-              ) : null}
-            </ColumnHeader>
+              period={column.period}
+              latest={column.index === latestIndex}
+            />
           ),
         )}
       </tr>
     </thead>
+  );
+}
+
+function HistoryRowCells({
+  row,
+  columns,
+  latestIndex,
+}: {
+  readonly row: HistoryRow;
+  readonly columns: PeriodColumns;
+  readonly latestIndex: number;
+}) {
+  return columns.map((column) =>
+    column.kind === "gap" ? (
+      <GapCell key={column.key} />
+    ) : (
+      <HistoryCell
+        key={column.period.periodEnd}
+        row={row}
+        period={column.period}
+        index={column.index}
+        latest={column.index === latestIndex}
+      />
+    ),
   );
 }
 
@@ -171,7 +182,7 @@ function HistoryBodyRows({
   latestIndex,
 }: {
   readonly rankedRows: readonly { readonly row: HistoryRow }[];
-  readonly columns: readonly TrendsDisplayColumn<AnalyticsPeriod>[];
+  readonly columns: PeriodColumns;
   readonly latestIndex: number;
 }) {
   return (
@@ -179,19 +190,7 @@ function HistoryBodyRows({
       {rankedRows.map(({ row }) => (
         <tr key={row.projectId}>
           <StickyRowHeader>{row.projectName}</StickyRowHeader>
-          {columns.map((column) =>
-            column.kind === "gap" ? (
-              <GapCell key={column.key} />
-            ) : (
-              <HistoryCell
-                key={column.period.periodEnd}
-                row={row}
-                period={column.period}
-                index={column.index}
-                latest={column.index === latestIndex}
-              />
-            ),
-          )}
+          <HistoryRowCells row={row} columns={columns} latestIndex={latestIndex} />
         </tr>
       ))}
     </tbody>
@@ -204,7 +203,7 @@ function OpenRisksRow({
   latestIndex,
 }: {
   readonly openRisks: TrafficLightHistoryOutput["openRisks"];
-  readonly columns: readonly TrendsDisplayColumn<AnalyticsPeriod>[];
+  readonly columns: PeriodColumns;
   readonly latestIndex: number;
 }) {
   const t = useTranslations("headDashboard");
@@ -229,16 +228,51 @@ function OpenRisksRow({
   );
 }
 
-export function TrafficLightHistoryTable({
+type HistoryTableProps = Pick<TrafficLightHistoryOutput, "periods" | "rows" | "openRisks"> & {
+  readonly headingId: string;
+  readonly today?: string;
+};
+
+// Same order as the report overview: latest status by severity, then name.
+function rankByLatestStatus(rows: TrafficLightHistoryOutput["rows"], latestIndex: number) {
+  return rows
+    .map((row) => ({
+      row,
+      status: trafficLightToCanonical(row.statuses[latestIndex]),
+      name: row.projectName,
+    }))
+    .toSorted(compareBySeverityThenName);
+}
+
+function HistoryGrid({
   periods,
   rows,
   openRisks,
   headingId,
-  today,
-}: Pick<TrafficLightHistoryOutput, "periods" | "rows" | "openRisks"> & {
-  readonly headingId: string;
-  readonly today?: string;
-}): JSX.Element {
+  columns,
+}: HistoryTableProps & { readonly columns: PeriodColumns }) {
+  const t = useTranslations("headDashboard");
+  const latestIndex = periods.length - 1;
+  const rankedRows = rankByLatestStatus(rows, latestIndex);
+  const columnKinds = columns.map((column): AnalyticsColumnKind =>
+    column.kind === "gap" ? "gap" : "data",
+  );
+  return (
+    <AnalyticsTable
+      headingId={headingId}
+      caption={t("trends.historyCaption")}
+      columns={columnKinds}
+      showScrollHint={periods.length > 1}
+    >
+      <HistoryHeaderRow columns={columns} latestIndex={latestIndex} />
+      <HistoryBodyRows rankedRows={rankedRows} columns={columns} latestIndex={latestIndex} />
+      <OpenRisksRow openRisks={openRisks} columns={columns} latestIndex={latestIndex} />
+    </AnalyticsTable>
+  );
+}
+
+export function TrafficLightHistoryTable(props: HistoryTableProps): JSX.Element {
+  const { periods, rows } = props;
   const t = useTranslations("headDashboard");
   const latestPeriod = periods.at(-1);
   if (latestPeriod === undefined || rows.length === 0) {
@@ -250,40 +284,15 @@ export function TrafficLightHistoryTable({
     );
   }
 
-  const latestIndex = periods.length - 1;
-  // Same order as the report overview: latest status by severity, then name.
-  const rankedRows = rows
-    .map((row) => ({
-      row,
-      status: trafficLightToCanonical(row.statuses[latestIndex]),
-      name: row.projectName,
-    }))
-    .toSorted(compareBySeverityThenName);
-  const displayColumns = buildTrendsDisplayColumns(periods, today);
-  const columnKinds = displayColumns.map((column): AnalyticsColumnKind =>
-    column.kind === "gap" ? "gap" : "data",
-  );
-  const displayedPeriods = displayColumns.flatMap((column) =>
+  const columns = buildTrendsDisplayColumns(periods, props.today);
+  const displayedPeriods = columns.flatMap((column) =>
     column.kind === "period" ? [column.period] : [],
   );
 
   return (
     <>
-      <LatestPeriodSummary period={latestPeriod} rows={rows} index={latestIndex} />
-      <AnalyticsTable
-        headingId={headingId}
-        caption={t("trends.historyCaption")}
-        columns={columnKinds}
-        showScrollHint={periods.length > 1}
-      >
-        <HistoryHeaderRow columns={displayColumns} latestIndex={latestIndex} />
-        <HistoryBodyRows
-          rankedRows={rankedRows}
-          columns={displayColumns}
-          latestIndex={latestIndex}
-        />
-        <OpenRisksRow openRisks={openRisks} columns={displayColumns} latestIndex={latestIndex} />
-      </AnalyticsTable>
+      <LatestPeriodSummary period={latestPeriod} rows={rows} index={periods.length - 1} />
+      <HistoryGrid {...props} columns={columns} />
       <AnalyticsOmissionNotes periods={displayedPeriods} />
     </>
   );

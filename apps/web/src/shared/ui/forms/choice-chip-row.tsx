@@ -25,6 +25,37 @@ interface ChoiceChipRowProps<T extends string> {
 
 const CHIP_IDLE_BORDER = "var(--color-border-strong)";
 
+function Chip<T extends string>({
+  choice,
+  selected,
+  onSelect,
+}: {
+  readonly choice: ChipChoice<T>;
+  readonly selected: boolean;
+  readonly onSelect: (value: T) => void;
+}) {
+  const { icon: Icon } = choice;
+  return (
+    <Button
+      variant="bare"
+      type="button"
+      onClick={() => {
+        onSelect(choice.value);
+      }}
+      className="inline-flex min-h-[var(--touch-target-min)] items-center gap-1 rounded-[var(--radius-pill)] px-3 py-1 text-compact font-semibold transition-[background-color,border-color,color,opacity] motion-reduce:transition-none"
+      style={{
+        background: selected ? choice.bg : "transparent",
+        color: selected ? choice.color : "var(--color-foreground)",
+        border: `1.5px solid ${selected ? choice.border : CHIP_IDLE_BORDER}`,
+      }}
+      aria-pressed={selected}
+    >
+      {Icon ? <Icon aria-hidden="true" className="size-3.5" /> : null}
+      {choice.label}
+    </Button>
+  );
+}
+
 export function ChoiceChipRow<T extends string>({
   choices,
   value,
@@ -42,29 +73,9 @@ export function ChoiceChipRow<T extends string>({
         ? { "aria-labelledby": ariaLabelledBy }
         : { "aria-label": t("shared.forms.options") })}
     >
-      {choices.map(({ icon: Icon, ...c }) => {
-        const selected = value === c.value;
-        return (
-          <Button
-            key={c.value}
-            variant="bare"
-            type="button"
-            onClick={() => {
-              onSelect(c.value);
-            }}
-            className="inline-flex min-h-[var(--touch-target-min)] items-center gap-1 rounded-[var(--radius-pill)] px-3 py-1 text-compact font-semibold transition-[background-color,border-color,color,opacity] motion-reduce:transition-none"
-            style={{
-              background: selected ? c.bg : "transparent",
-              color: selected ? c.color : "var(--color-foreground)",
-              border: `1.5px solid ${selected ? c.border : CHIP_IDLE_BORDER}`,
-            }}
-            aria-pressed={selected}
-          >
-            {Icon ? <Icon aria-hidden="true" className="size-3.5" /> : null}
-            {c.label}
-          </Button>
-        );
-      })}
+      {choices.map((c) => (
+        <Chip key={c.value} choice={c} selected={value === c.value} onSelect={onSelect} />
+      ))}
     </div>
   );
 }

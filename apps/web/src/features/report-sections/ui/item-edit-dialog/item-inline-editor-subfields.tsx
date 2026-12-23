@@ -13,7 +13,7 @@ import {
 import { choicesForWeek } from "../item-inline-editor/item-status-choices";
 import { ParentPicker } from "../overview-week-grid/parent-picker";
 import { StageStep } from "../overview-week-grid/stage-step";
-import { useItemEditDialog } from "../status-overview/use-item-edit-dialog";
+import type { useItemEditDialog } from "../status-overview/use-item-edit-dialog";
 import type { ItemEditDialogProps } from "./item-edit-dialog";
 
 export type InlineForm = Omit<
@@ -26,6 +26,39 @@ export type InlineForm = Omit<
   | "discardDialog"
   | "unloadGuardDialog"
 >;
+
+function InlineStageStep({ form }: { readonly form: InlineForm }) {
+  const t = useTranslations("leadOverview");
+  return (
+    <StageStep
+      id="item-stage"
+      stageNames={form.stageNames}
+      availableStages={form.availableStages}
+      isDeadEnd={form.isDeadEnd}
+      error={form.stageError}
+      deadEndNotice={t("ii.da", { name: form.parentName })}
+      onChange={(next) => {
+        form.onStageChange([...next]);
+      }}
+    />
+  );
+}
+
+// Once an error has revealed the next-step field, it stays on screen.
+function useRevealedByError(hasError: boolean): boolean {
+  const [revealed, setRevealed] = useState(false);
+  if (hasError && !revealed) setRevealed(true);
+  return hasError || revealed;
+}
+
+function InlineStatusFields({ form, week }: { form: InlineForm; week: "current" | "next" }) {
+  const locale = useAppLocale();
+  return (
+    <div>
+      <ItemStatusFields {...form} choices={choicesForWeek(week, locale)} />
+    </div>
+  );
+}
 
 export function InlineEditPrimaryFields({
   form,
@@ -40,39 +73,36 @@ export function InlineEditPrimaryFields({
   readonly showStatus: boolean;
   readonly nextStepTextareaRef: RefObject<HTMLTextAreaElement | null>;
 }): JSX.Element {
-  const t = useTranslations("leadOverview");
-  const locale = useAppLocale();
-  const [nextStepRevealed, setNextStepRevealed] = useState(false);
-  const hasNextStepError = Boolean(form.nextStepTextError);
-  if (hasNextStepError && !nextStepRevealed) setNextStepRevealed(true);
+  const nextStepRevealed = useRevealedByError(Boolean(form.nextStepTextError));
   return (
     <>
       <ItemDescriptionField {...form} week={week} />
-      {(showNextStep || hasNextStepError || nextStepRevealed) && week === "current" ? (
+      {(showNextStep || nextStepRevealed) && week === "current" ? (
         <div className="space-y-1">
           <ItemNextStepField {...form} nextStepTextareaRef={nextStepTextareaRef} />
         </div>
       ) : null}
-      {!form.isActivityParent ? (
-        <StageStep
-          id="item-stage"
-          stageNames={form.stageNames}
-          availableStages={form.availableStages}
-          isDeadEnd={form.isDeadEnd}
-          error={form.stageError}
-          deadEndNotice={t("ii.da", { name: form.parentName })}
-          onChange={(next) => {
-            form.onStageChange([...next]);
-          }}
-        />
-      ) : null}
-      {showStatus && (
-        <div>
-          <ItemStatusFields {...form} choices={choicesForWeek(week, locale)} />
-        </div>
-      )}
+      {!form.isActivityParent ? <InlineStageStep form={form} /> : null}
+      {showStatus && <InlineStatusFields form={form} week={week} />}
     </>
   );
+}
+
+function DetailsSummary() {
+  const t = useTranslations("leadOverview");
+  return (
+    <summary className="min-h-[var(--touch-target-min)] cursor-pointer py-3 text-compact font-semibold text-[var(--color-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]">
+      {t("ii.ed")}
+    </summary>
+  );
+}
+
+interface InlineEditDetailsProps {
+  readonly form: InlineForm;
+  readonly products: ItemEditDialogProps["products"];
+  readonly activities: readonly ParentActivityOption[];
+  readonly showPriority: boolean;
+  readonly disabled: boolean;
 }
 
 export function InlineEditDetails({
@@ -81,20 +111,11 @@ export function InlineEditDetails({
   activities,
   showPriority,
   disabled,
-}: {
-  readonly form: InlineForm;
-  readonly products: ItemEditDialogProps["products"];
-  readonly activities: readonly ParentActivityOption[];
-  readonly showPriority: boolean;
-  readonly disabled: boolean;
-}): JSX.Element {
-  const t = useTranslations("leadOverview");
+}: InlineEditDetailsProps): JSX.Element {
   return (
     <fieldset disabled={disabled} className="min-w-0 border-0 p-0">
       <details>
-        <summary className="min-h-[var(--touch-target-min)] cursor-pointer py-3 text-compact font-semibold text-[var(--color-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]">
-          {t("ii.ed")}
-        </summary>
+        <DetailsSummary />
         <div className="space-y-3 pt-2">
           <ParentPicker
             id="item-product"

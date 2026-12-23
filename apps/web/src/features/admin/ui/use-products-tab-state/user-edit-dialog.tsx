@@ -24,36 +24,29 @@ interface UserEditDialogProps {
   readonly onClose: () => void;
 }
 
+function useIsOwnAdminRow(editingUser: AdminUserView | null): boolean {
+  const currentUserId = useCurrentUserId();
+  return (
+    currentUserId !== null && editingUser?.id === currentUserId && editingUser.role === "admin"
+  );
+}
+
 export function UserEditDialog({
   editingUser,
   form,
   onFormChange,
   groupOptions,
   activeGroups,
-  canSave,
-  isSaving,
-  failure,
-  recordChanged,
-  onShowLatest,
-  onSave,
-  onClose,
+  ...dialog
 }: UserEditDialogProps): JSX.Element {
   const t = useTranslations("adminCore");
-  const currentUserId = useCurrentUserId();
-  const isOwnAdminRow =
-    currentUserId !== null && editingUser?.id === currentUserId && editingUser.role === "admin";
+  const isOwnAdminRow = useIsOwnAdminRow(editingUser);
   return (
     <AdminEntityDialog
       title={editingUser ? t("users.editTitle") : t("users.addTitle")}
       saveLabel={editingUser ? t("users.saveChanges") : t("users.addTitle")}
       form={form}
-      canSave={canSave}
-      isSaving={isSaving}
-      failure={failure}
-      recordChanged={recordChanged}
-      onShowLatest={onShowLatest}
-      onSave={onSave}
-      onClose={onClose}
+      {...dialog}
     >
       {(showErrors) => (
         <UserEditDialogFields

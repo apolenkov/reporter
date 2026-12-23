@@ -62,7 +62,9 @@ export function toAdminUserInput(
   const lastName = form.lastName.trim();
   const firstName = form.firstName.trim();
   const middleName = form.middleName.trim() || null;
-  const groupId = form.groupId?.trim() || null;
+  const trimmedGroupId = form.groupId?.trim();
+  // "" means "no owning group" here, so `??` would not keep the old meaning.
+  const groupId = trimmedGroupId === undefined || trimmedGroupId === "" ? null : trimmedGroupId;
   if (form.role !== "viewer" && groupId === null) {
     throw new MissingUserGroupError();
   }

@@ -1,5 +1,8 @@
+import type { AppLocale } from "../../../../i18n/config";
 import type { Messages } from "../../../../i18n/messages";
 import { createTranslatorFor } from "../../../../i18n/translate";
+import { stageDisplayName } from "../../../../shared/lib/format/stage-label";
+import type { DraftSaveContent } from "../lead-form-2/lead-section-draft-payload";
 
 // Structural minimum for the content check: both the mapper's
 // `WeeklyProductReport` and the presentation `ProductReport` satisfy it.
@@ -53,6 +56,8 @@ const SCHEMA_MESSAGE_KEYS: Readonly<Record<string, ReadinessKey>> = {
   "Only a continue outcome may carry a next step.": "readiness.schemaContinueNextOnly",
 };
 
+const UNNAMED_PRODUCT = "readiness.unnamedProduct";
+
 function trafficLightIssueLabel(message: string, t: LeadHeaderTranslator): string {
   const project = /^Project (.+) must have a traffic light status\.$/u.exec(message);
   if (project?.[1] !== undefined)
@@ -86,7 +91,7 @@ export function validationIssueLabel(
 ): string {
   if (issue.code === "MISSING_CURRENT_ITEM") {
     return t("readiness.projectNeedsCurrentItem", {
-      name: projectName ?? t("readiness.unnamedProduct"),
+      name: projectName ?? t(UNNAMED_PRODUCT),
     });
   }
   if (issue.code === "MISSING_TRAFFIC_LIGHT") return trafficLightIssueLabel(issue.message, t);
@@ -99,4 +104,81 @@ export function submitSchemaIssueLabel(
   t: LeadHeaderTranslator,
 ): string {
   return schemaIssueLabel(issue, t);
+}
+
+// ---------------------------------------------------------------------------
+// Auto-promotion rows: the product/activity/stage statuses a submit will set
+// from names alone, labelled in the lead's language.
+// ---------------------------------------------------------------------------
+
+export interface LeadSubmitStatusIdentity {
+  readonly id: string;
+  readonly kind: "product" | "activity" | "stage";
+  readonly label: string;
+}
+
+/** Name lookups the promotion labels are built from. */
+export interface StatusPromotionLabels {
+  readonly products: ReadonlyMap<string, string>;
+  readonly stages: ReadonlyMap<string, string | null>;
+}
+
+export function projectPromotions(
+  draftPayload: DraftSaveContent | null,
+  labels: ReadonlyMap<string, string>,
+  locale: AppLocale,
+): LeadSubmitStatusIdentity[] {
+  const t: LeadHeaderTranslator = createTranslatorFor(locale, "leadHeader");
+  return (draftPayload?.projectStatuses ?? []).flatMap((status) =>
+    status.status == null
+      ? [
+          {
+            id: `product:${status.projectId}`,
+            kind: "product" as const,
+            label: labels.get(status.projectId) ?? t(UNNAMED_PRODUCT),
+          },
+        ]
+      : [],
+  );
+}
+
+export function activityPromotions(
+  draftPayload: DraftSaveContent | null,
+  labels: ReadonlyMap<string, string>,
+  locale: AppLocale,
+): LeadSubmitStatusIdentity[] {
+  const t: LeadHeaderTranslator = createTranslatorFor(locale, "leadHeader");
+  return (draftPayload?.activityStatuses ?? []).flatMap((status) =>
+    status.status == null
+      ? [
+          {
+            id: `activity:${status.activityId}`,
+            kind: "activity" as const,
+            label: labels.get(status.activityId) ?? t("readiness.unnamedActivity"),
+          },
+        ]
+      : [],
+  );
+}
+
+export function stagePromotions(
+  draftPayload: DraftSaveContent | null,
+  labels: StatusPromotionLabels,
+  locale: AppLocale,
+): LeadSubmitStatusIdentity[] {
+  const t: LeadHeaderTranslator = createTranslatorFor(locale, "leadHeader");
+  return (draftPayload?.stageStatuses ?? []).flatMap((status) => {
+    if (status.status != null) return [];
+    const product = labels.products.get(status.projectId) ?? t(UNNAMED_PRODUCT);
+    const rawStage = labels.stages.get(`${status.projectId}:${status.stageId}`);
+    const stage =
+      rawStage == null ? t("readiness.unnamedStage") : stageDisplayName(rawStage, locale);
+    return [
+      {
+        id: `stage:${status.projectId}:${status.stageId}`,
+        kind: "stage" as const,
+        label: `${product} / ${stage}`,
+      },
+    ];
+  });
 }

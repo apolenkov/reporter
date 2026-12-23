@@ -105,10 +105,10 @@ describe("useRecordVisibility", () => {
 
   it("renders the server snapshot first and reads browser storage after hydration", () => {
     window.localStorage.setItem(keyFor(USER_1, REPORT_A), "everyone");
-    function Probe() {
+    const Probe = () => {
       const { visibility, hydrated } = useRecordVisibility(USER_1, REPORT_A);
       return createElement("span", null, `${visibility}:${String(hydrated)}`);
-    }
+    };
 
     expect(renderToStaticMarkup(createElement(Probe))).toBe("<span>mine:false</span>");
     const view = render(createElement(Probe));

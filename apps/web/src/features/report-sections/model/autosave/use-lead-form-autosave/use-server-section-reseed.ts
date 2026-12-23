@@ -32,13 +32,17 @@ export function sectionRevision(section: ReportSectionReadModel): string {
   return `${section.reportSectionId}:${section.version}`;
 }
 
+interface DeliveredRevision {
+  readonly key: string;
+  readonly revision: string;
+}
+
 function findExactSaveEcho(
   ledger: SaveEchoLedger,
-  serverDraftKey: string,
-  revision: string,
+  { key, revision }: DeliveredRevision,
   sameSection: boolean,
 ): PendingSaveEcho | undefined {
-  const candidate = ledger.find(serverDraftKey);
+  const candidate = ledger.find(key);
   return sameSection && candidate && sectionRevision(candidate.savedSection) === revision
     ? candidate
     : undefined;
@@ -62,10 +66,17 @@ function recoveryBlocked(autosave: AutosaveController): boolean {
   return (autosave.isRecoveryBlocked?.() ?? false) && autosave.recovery?.phase !== "reconciliation";
 }
 
+interface LocalDraftState {
+  readonly autosave: AutosaveController;
+  // "Local edits exist": the payload difference OR a partially typed row the
+  // payload cannot carry. A server reseed must report those instead of
+  // replacing the draft without a word.
+  readonly hasLocalEdits: boolean;
+  readonly ledger: SaveEchoLedger;
+}
+
 function inFlightForSection(
-  autosave: AutosaveController,
-  hasLocalEdits: boolean,
-  ledger: SaveEchoLedger,
+  { autosave, hasLocalEdits, ledger }: LocalDraftState,
   section: ReportSectionReadModel,
 ): boolean {
   return Boolean(
@@ -78,26 +89,73 @@ function inFlightForSection(
 function refreshBaselineForNewRevision(
   ledger: SaveEchoLedger,
   autosave: AutosaveController,
-  key: string,
-  revision: string,
+  { key, revision }: DeliveredRevision,
 ) {
   if (ledger.lastRevision() === revision) return;
   ledger.consume(key, revision);
   if (autosave.lastFailureKind === "uncertain") autosave.primeBaseline(key);
 }
 
-interface ServerSectionReseedArgs {
+interface ServerSectionReseedArgs extends LocalDraftState {
   readonly serverSection: ReportSectionReadModel | null | undefined;
-  // "Local edits exist": the payload difference OR a partially typed row the
-  // payload cannot carry. A server reseed must report those instead of
-  // replacing the draft without a word.
-  readonly hasLocalEdits: boolean;
-  readonly ledger: SaveEchoLedger;
   readonly acceptVersion: (sectionId: string, next: number) => boolean;
-  readonly autosave: AutosaveController;
   readonly setIsSubmitted: Dispatch<SetStateAction<boolean>>;
   readonly setDraftSection: SetDraftSection;
   readonly handleConflict: () => void;
+}
+
+function classifyDelivery(
+  { ledger, hasLocalEdits }: LocalDraftState,
+  serverSection: ReportSectionReadModel,
+) {
+  const key = encodeDraftSaveComparisonKey(sectionToDraftPayload(serverSection));
+  const revision = sectionRevision(serverSection);
+  const sameSection =
+    ledger.lastRevision()?.startsWith(`${serverSection.reportSectionId}:`) ?? false;
+  const saveEcho = findExactSaveEcho(ledger, { key, revision }, sameSection);
+  // A section submitted elsewhere takes no more saves, so local edits cannot
+  // stay in the draft even when its content did not change.
+  const closed = hasLocalEdits && serverSection.status !== "draft";
+  const trigger = classifyReseed(
+    key,
+    sameSection && !closed ? ledger.lastKey() : null,
+    hasLocalEdits && sameSection,
+    saveEcho !== undefined,
+  );
+  return { key, revision, saveEcho, trigger };
+}
+
+interface ReseedWrites extends LocalDraftState {
+  readonly setDraftSection: SetDraftSection;
+  readonly handleConflict: () => void;
+}
+
+function rebaseDraft(
+  { ledger, autosave, setDraftSection, handleConflict, hasLocalEdits }: ReseedWrites,
+  serverSection: ReportSectionReadModel,
+): void {
+  const delivery = classifyDelivery({ ledger, autosave, hasLocalEdits }, serverSection);
+  const { key, revision, saveEcho, trigger } = delivery;
+  if (trigger === "unchanged") {
+    refreshBaselineForNewRevision(ledger, autosave, { key, revision });
+    // Reviewer feedback lands without moving the section version, so the merge
+    // runs on every delivery. It returns the current object unchanged when
+    // nothing differs, which keeps this idempotent instead of re-rendering.
+    setDraftSection((current) => reconcileServerRecordMetadata(current, serverSection));
+    return;
+  }
+
+  ledger.consume(key, revision);
+  if (trigger === "save-echo" && saveEcho) {
+    // A child may patch the draft on the receipt before this parent's effect
+    // runs. Reconcile against current state even if this render was clean.
+    autosave.primeBaseline(key);
+    setDraftSection(reconcileWithEcho(saveEcho));
+    return;
+  }
+  if (trigger === "external-dirty") handleConflict();
+  autosave.adoptBaseline(key, "read");
+  setDraftSection(serverSection);
 }
 
 // Server-section arrival re-bases the local draft engine (version, submitted
@@ -113,51 +171,14 @@ export function useServerSectionReseed({
   handleConflict,
 }: ServerSectionReseedArgs): void {
   useEffect(() => {
-    if (
-      !serverSection ||
-      recoveryBlocked(autosave) ||
-      inFlightForSection(autosave, hasLocalEdits, ledger, serverSection)
-    )
+    const local = { autosave, hasLocalEdits, ledger };
+    if (!serverSection || recoveryBlocked(autosave) || inFlightForSection(local, serverSection))
       return;
     if (!acceptVersion(serverSection.reportSectionId, serverSection.version)) {
       return;
     }
     setIsSubmitted(serverSection.status === "submitted");
-
-    const serverDraftKey = encodeDraftSaveComparisonKey(sectionToDraftPayload(serverSection));
-    const revision = sectionRevision(serverSection);
-    const sameSection =
-      ledger.lastRevision()?.startsWith(`${serverSection.reportSectionId}:`) ?? false;
-    const saveEcho = findExactSaveEcho(ledger, serverDraftKey, revision, sameSection);
-    // A section submitted elsewhere takes no more saves, so local edits cannot
-    // stay in the draft even when its content did not change.
-    const closed = hasLocalEdits && serverSection.status !== "draft";
-    const trigger = classifyReseed(
-      serverDraftKey,
-      sameSection && !closed ? ledger.lastKey() : null,
-      hasLocalEdits && sameSection,
-      saveEcho !== undefined,
-    );
-    if (trigger === "unchanged") {
-      refreshBaselineForNewRevision(ledger, autosave, serverDraftKey, revision);
-      // Reviewer feedback lands without moving the section version, so the merge
-      // runs on every delivery. It returns the current object unchanged when
-      // nothing differs, which keeps this idempotent instead of re-rendering.
-      setDraftSection((current) => reconcileServerRecordMetadata(current, serverSection));
-      return;
-    }
-
-    ledger.consume(serverDraftKey, revision);
-    if (trigger === "save-echo" && saveEcho) {
-      // A child may patch the draft on the receipt before this parent's effect
-      // runs. Reconcile against current state even if this render was clean.
-      autosave.primeBaseline(serverDraftKey);
-      setDraftSection(reconcileWithEcho(saveEcho));
-      return;
-    }
-    if (trigger === "external-dirty") handleConflict();
-    autosave.adoptBaseline(serverDraftKey, "read");
-    setDraftSection(serverSection);
+    rebaseDraft({ ...local, setDraftSection, handleConflict }, serverSection);
   }, [
     acceptVersion,
     autosave,

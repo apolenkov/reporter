@@ -26,6 +26,7 @@ vi.mock("next/navigation", () => ({
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn() } }));
 
 import LeadReportByIdPage from "../../../app/(app)/reporter/report/[reportId]/page";
+import { LeadReportAssistantStore } from "../../../features/report-pages/ui/lead-report-assistant-store";
 import { I18nProvider } from "../../../i18n/provider";
 import { makeReportSectionFixture } from "../../../test-utils/report-section-fixtures";
 import { SessionProvider } from "../../lib/auth/session-provider";
@@ -163,7 +164,9 @@ function pageWithHydratedLayout(ui: ReactNode, client: ReturnType<typeof makeQue
       <QueryClientProvider client={client}>
         <TRPCProxyContext.Provider value={proxy}>
           <ServerQueryHydrationBoundary state={layoutState} ownerUserId={LEAD_A.userId}>
-            <SessionProvider>{ui}</SessionProvider>
+            <SessionProvider>
+              <LeadReportAssistantStore>{ui}</LeadReportAssistantStore>
+            </SessionProvider>
           </ServerQueryHydrationBoundary>
         </TRPCProxyContext.Provider>
       </QueryClientProvider>

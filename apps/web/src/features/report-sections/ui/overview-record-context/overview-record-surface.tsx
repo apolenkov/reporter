@@ -42,12 +42,22 @@ function getStickyOffset() {
 function useStickyToolbarOffset() {
   return useSyncExternalStore(subscribeStickyOffset, getStickyOffset, () => COLLISION_GAP_PX);
 }
-function createSurfaceHandlers(
-  dirty: boolean,
-  nested: boolean,
-  close: () => void,
-  cancel: () => void,
-) {
+interface SurfaceHandlers {
+  readonly outside: (event: Event) => void;
+  readonly escape: (event: KeyboardEvent) => void;
+}
+
+function createSurfaceHandlers({
+  dirty,
+  nested,
+  close,
+  cancel,
+}: {
+  readonly dirty: boolean;
+  readonly nested: boolean;
+  readonly close: () => void;
+  readonly cancel: () => void;
+}): SurfaceHandlers {
   return {
     outside: (event: Event) => {
       event.preventDefault();
@@ -68,47 +78,41 @@ function focusFirstRecordField(event: Event) {
 function preventRestoreFocus(event: Event) {
   event.preventDefault();
 }
-export function OverviewRecordSurface({
+function SheetSurface({
   children,
-  trigger,
-  dirty,
-  nested,
-  close,
-  cancel,
-}: {
-  readonly children: ReactNode;
-  readonly trigger: RefObject<HTMLButtonElement | null>;
-  readonly dirty: boolean;
-  readonly nested: boolean;
-  readonly close: () => void;
-  readonly cancel: () => void;
-}): JSX.Element {
+  outside,
+  escape,
+}: SurfaceHandlers & { readonly children: ReactNode }) {
   const t = useTranslations("leadOverview");
-  const sheet = useSyncExternalStore(
-    subscribe,
-    () => typeof window.matchMedia === "function" && window.matchMedia(query).matches,
-    () => false,
+  return (
+    <Sheet open>
+      <SheetContent
+        side="bottom"
+        aria-describedby={undefined}
+        onEscapeKeyDown={escape}
+        onInteractOutside={outside}
+        onCloseAutoFocus={preventRestoreFocus}
+        onOpenAutoFocus={focusFirstRecordField}
+        showCloseButton={false}
+        className="p-4 [&_button]:min-h-11 [&_button]:min-w-11"
+      >
+        <SheetTitle className="sr-only">{t("rec.r")}</SheetTitle>
+        {children}
+      </SheetContent>
+    </Sheet>
   );
-  const stickyOffset = useStickyToolbarOffset();
-  const { outside, escape } = createSurfaceHandlers(dirty, nested, close, cancel);
-  if (sheet)
-    return (
-      <Sheet open>
-        <SheetContent
-          side="bottom"
-          aria-describedby={undefined}
-          onEscapeKeyDown={escape}
-          onInteractOutside={outside}
-          onCloseAutoFocus={preventRestoreFocus}
-          onOpenAutoFocus={focusFirstRecordField}
-          showCloseButton={false}
-          className="p-4 [&_button]:min-h-11 [&_button]:min-w-11"
-        >
-          <SheetTitle className="sr-only">{t("rec.r")}</SheetTitle>
-          {children}
-        </SheetContent>
-      </Sheet>
-    );
+}
+
+type PopoverSurfaceProps = SurfaceHandlers & {
+  readonly children: ReactNode;
+  readonly stickyOffset: number;
+  readonly nested: boolean;
+  readonly trigger: RefObject<HTMLButtonElement | null>;
+};
+
+function PopoverSurface(props: PopoverSurfaceProps) {
+  const { children, outside, escape, stickyOffset, nested, trigger } = props;
+  const t = useTranslations("leadOverview");
   return (
     <PopoverContent
       aria-label={t("rec.r")}
@@ -136,6 +140,60 @@ export function OverviewRecordSurface({
   );
 }
 
+export function OverviewRecordSurface({
+  children,
+  trigger,
+  dirty,
+  nested,
+  close,
+  cancel,
+}: {
+  readonly children: ReactNode;
+  readonly trigger: RefObject<HTMLButtonElement | null>;
+  readonly dirty: boolean;
+  readonly nested: boolean;
+  readonly close: () => void;
+  readonly cancel: () => void;
+}): JSX.Element {
+  const sheet = useSyncExternalStore(
+    subscribe,
+    () => typeof window.matchMedia === "function" && window.matchMedia(query).matches,
+    () => false,
+  );
+  const stickyOffset = useStickyToolbarOffset();
+  const handlers = createSurfaceHandlers({ dirty, nested, close, cancel });
+  if (sheet) return <SheetSurface {...handlers}>{children}</SheetSurface>;
+  return (
+    <PopoverSurface {...handlers} {...{ stickyOffset, nested, trigger }}>
+      {children}
+    </PopoverSurface>
+  );
+}
+
+// Which edge of the panel a Tab press is about to step over.
+function tabDirection(event: React.KeyboardEvent<HTMLDivElement>): "back" | "forward" | null {
+  const buttons = event.currentTarget.querySelectorAll<HTMLElement>(
+    "textarea:not(:disabled),button:not(:disabled),input:not(:disabled)",
+  );
+  if (event.shiftKey) return buttons[0]?.isSameNode(event.target as Node) ? "back" : null;
+  return buttons[buttons.length - 1]?.isSameNode(event.target as Node) ? "forward" : null;
+}
+
+// The next focusable element of the page after the panel's trigger.
+function elementAfter(anchor: HTMLElement): HTMLElement | undefined {
+  const candidates = [
+    ...document.querySelectorAll<HTMLElement>(
+      'a[href],button:not(:disabled),input:not(:disabled),textarea:not(:disabled),[tabindex="0"]',
+    ),
+  ].filter(
+    (node) =>
+      !node.closest(
+        "[hidden],[inert],[data-radix-focus-guard],[data-radix-popper-content-wrapper]",
+      ) && node.getClientRects().length > 0,
+  );
+  return candidates[candidates.indexOf(anchor) + 1];
+}
+
 function leaveOnTab(
   event: React.KeyboardEvent<HTMLDivElement>,
   {
@@ -147,75 +205,82 @@ function leaveOnTab(
   },
 ) {
   if (event.key !== "Tab" || nested) return;
-  const buttons = event.currentTarget.querySelectorAll<HTMLElement>(
-    "textarea:not(:disabled),button:not(:disabled),input:not(:disabled)",
-  );
-  const back = event.shiftKey && buttons[0]?.isSameNode(event.target as Node);
-  const forward = !event.shiftKey && buttons[buttons.length - 1]?.isSameNode(event.target as Node);
-  if (!back && !forward) return;
+  const direction = tabDirection(event);
+  if (!direction) return;
   event.preventDefault();
   const anchor = trigger.current;
   if (!anchor) return;
-  const candidates = [
-    ...document.querySelectorAll<HTMLElement>(
-      'a[href],button:not(:disabled),input:not(:disabled),textarea:not(:disabled),[tabindex="0"]',
-    ),
-  ].filter(
-    (node) =>
-      !node.closest(
-        "[hidden],[inert],[data-radix-focus-guard],[data-radix-popper-content-wrapper]",
-      ) && node.getClientRects().length > 0,
-  );
-  const next = candidates[candidates.indexOf(anchor) + 1];
-  (back ? anchor : (next ?? anchor)).focus();
+  (direction === "back" ? anchor : (elementAfter(anchor) ?? anchor)).focus();
 }
 
 export type PanelConfirmKind = "discard" | "delete" | null;
 
-export function PanelConfirm({
-  confirm,
-  setConfirm,
-  item,
-  editor,
-  step,
-  field,
-}: Pick<PanelProps, "item" | "editor"> & {
+type PanelConfirmProps = Pick<PanelProps, "item" | "editor"> & {
   readonly confirm: PanelConfirmKind;
   readonly setConfirm: (value: null) => void;
   readonly step: boolean;
   readonly field: RefObject<HTMLTextAreaElement | null>;
-}): JSX.Element {
+};
+
+function DeleteConfirm({
+  confirm,
+  item,
+  editor,
+  step,
+  close,
+}: Pick<PanelConfirmProps, "confirm" | "item" | "editor" | "step"> & {
+  readonly close: () => void;
+}) {
+  const t = useTranslations("leadOverview");
+  return (
+    <ConfirmDeleteDialog
+      open={confirm === "delete"}
+      title={step ? t("rec.dn") : t("rec.de")}
+      preview={item.text}
+      onConfirm={() => {
+        editor.remove?.(step);
+        close();
+      }}
+      onCancel={close}
+    />
+  );
+}
+
+function DiscardConfirm({
+  confirm,
+  editor,
+  field,
+  close,
+}: Pick<PanelConfirmProps, "confirm" | "editor" | "field"> & { readonly close: () => void }) {
   const t = useTranslations("leadOverview");
   const tRecords = useTranslations("leadRecords");
+  return (
+    <ConfirmationDialog
+      open={confirm === "discard"}
+      title={t("rec.dt")}
+      description={tRecords("shared.dialogs.discardDescription")}
+      confirmLabel={t("sh.ds")}
+      cancelLabel={t("sh.ke")}
+      variant="destructive"
+      restoreFocusRef={field}
+      onConfirm={() => {
+        (editor.discard ?? editor.close)();
+        close();
+      }}
+      onClose={close}
+    />
+  );
+}
+
+export function PanelConfirm(props: PanelConfirmProps): JSX.Element {
+  const { setConfirm } = props;
   const close = () => {
     setConfirm(null);
   };
   return (
     <>
-      <ConfirmDeleteDialog
-        open={confirm === "delete"}
-        title={step ? t("rec.dn") : t("rec.de")}
-        preview={item.text}
-        onConfirm={() => {
-          editor.remove?.(step);
-          close();
-        }}
-        onCancel={close}
-      />
-      <ConfirmationDialog
-        open={confirm === "discard"}
-        title={t("rec.dt")}
-        description={tRecords("shared.dialogs.discardDescription")}
-        confirmLabel={t("sh.ds")}
-        cancelLabel={t("sh.ke")}
-        variant="destructive"
-        restoreFocusRef={field}
-        onConfirm={() => {
-          (editor.discard ?? editor.close)();
-          close();
-        }}
-        onClose={close}
-      />
+      <DeleteConfirm {...props} close={close} />
+      <DiscardConfirm {...props} close={close} />
     </>
   );
 }

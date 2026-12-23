@@ -59,6 +59,46 @@ function riskIncrease(
   return { projectId: row.projectId, projectName: row.projectName, newRisks };
 }
 
+/** Status changes and risk increases between the two latest periods, name-sorted. */
+function collectChanges(
+  rows: TrafficLightHistoryOutput["rows"],
+  previousIndex: number,
+  latestIndex: number,
+): { statusChanges: TrendsStatusChange[]; newRisks: TrendsRiskIncrease[] } {
+  const changes = rows.map((row) => ({
+    status: statusChange(row, previousIndex, latestIndex),
+    risks: riskIncrease(row, latestIndex),
+  }));
+  return {
+    statusChanges: changes
+      .map((change) => change.status)
+      .filter((change): change is TrendsStatusChange => change !== null)
+      .toSorted(byProjectName),
+    newRisks: changes
+      .map((change) => change.risks)
+      .filter((change): change is TrendsRiskIncrease => change !== null)
+      .toSorted(byProjectName),
+  };
+}
+
+/** Changes where the product status appeared or went missing are unknown, not better or worse. */
+function classifyStatusChanges(statusChanges: readonly TrendsStatusChange[]): {
+  improved: TrendsStatusChange[];
+  worsened: TrendsStatusChange[];
+  unknown: TrendsStatusChange[];
+} {
+  const isKnown = (change: TrendsStatusChange) =>
+    change.previous !== "empty" && change.current !== "empty";
+  const rankShift = (change: TrendsStatusChange) =>
+    CANONICAL_STATUS_PRECEDENCE[change.current] - CANONICAL_STATUS_PRECEDENCE[change.previous];
+  const known = statusChanges.filter(isKnown);
+  return {
+    improved: known.filter((change) => rankShift(change) < 0),
+    worsened: known.filter((change) => rankShift(change) > 0),
+    unknown: statusChanges.filter((change) => !isKnown(change)),
+  };
+}
+
 export function summarizeTrendsChanges(history: HistoryForChanges): TrendsChanges {
   const latestIndex = history.periods.length - 1;
   const previousIndex = latestIndex - 1;
@@ -72,35 +112,10 @@ export function summarizeTrendsChanges(history: HistoryForChanges): TrendsChange
       hasChanges: false,
     };
   }
-  const changes = history.rows.map((row) => ({
-    status: statusChange(row, previousIndex, latestIndex),
-    risks: riskIncrease(row, latestIndex),
-  }));
-  const statusChanges = changes
-    .map((change) => change.status)
-    .filter((change): change is TrendsStatusChange => change !== null)
-    .toSorted(byProjectName);
-  const isKnown = (change: TrendsStatusChange) =>
-    change.previous !== "empty" && change.current !== "empty";
-  const known = statusChanges.filter(isKnown);
-  const unknown = statusChanges.filter((change) => !isKnown(change));
-  const improved = known.filter(
-    (change) =>
-      CANONICAL_STATUS_PRECEDENCE[change.current] < CANONICAL_STATUS_PRECEDENCE[change.previous],
-  );
-  const worsened = known.filter(
-    (change) =>
-      CANONICAL_STATUS_PRECEDENCE[change.current] > CANONICAL_STATUS_PRECEDENCE[change.previous],
-  );
-  const newRisks = changes
-    .map((change) => change.risks)
-    .filter((change): change is TrendsRiskIncrease => change !== null)
-    .toSorted(byProjectName);
+  const { statusChanges, newRisks } = collectChanges(history.rows, previousIndex, latestIndex);
   const otherNewRisks = history.newRisksWithoutProduct[latestIndex] ?? 0;
   return {
-    improved,
-    worsened,
-    unknown,
+    ...classifyStatusChanges(statusChanges),
     newRisks,
     otherNewRisks,
     hasChanges: statusChanges.length > 0 || newRisks.length > 0 || otherNewRisks > 0,

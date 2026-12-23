@@ -53,6 +53,18 @@ function normalizeDraftWriteError(error: unknown, fallbackMessage: string): Lead
   });
 }
 
+/** Publishes an outcome command's section in the form's shape and records it in the ledger. */
+function withOutcomeLedger<Input>(
+  ledger: ReturnType<typeof useStoredDraftLedger>,
+  run: (input: Input) => Promise<ItemOutcomeResult>,
+) {
+  return async (input: Input): Promise<LeadFormOutcomeResult> => {
+    const result = await run(input);
+    ledger.record(result.section);
+    return { ...result, section: formSectionOf(result.section) };
+  };
+}
+
 // Every section a write returns goes back to the form in the form's shape and
 // into the ledger, which tells the next save what the server still holds.
 function useFormSectionWrites() {
@@ -62,15 +74,8 @@ function useFormSectionWrites() {
   const { mutateAsync: resolvePlan } = useMutation(trpc.leadForm.resolvePlan.mutationOptions({}));
   const { mutateAsync: restorePlan } = useMutation(trpc.leadForm.restorePlan.mutationOptions({}));
   const { mutateAsync: promotePlan } = useMutation(trpc.leadForm.promotePlan.mutationOptions({}));
-  return useMemo(() => {
-    const outcome =
-      <Input>(run: (input: Input) => Promise<ItemOutcomeResult>) =>
-      async (input: Input): Promise<LeadFormOutcomeResult> => {
-        const result = await run(input);
-        ledger.record(result.section);
-        return { ...result, section: formSectionOf(result.section) };
-      };
-    return {
+  return useMemo(
+    () => ({
       saveDraft: {
         mutateAsync: async (input: LeadFormDraftSaveInput) => {
           const deleted = ledger.deletionsFor(input);
@@ -82,11 +87,12 @@ function useFormSectionWrites() {
           return formSectionOf(saved);
         },
       },
-      resolvePlan: { mutateAsync: outcome(resolvePlan) },
-      restorePlan: { mutateAsync: outcome(restorePlan) },
-      promotePlan: { mutateAsync: outcome(promotePlan) },
-    };
-  }, [ledger, promotePlan, resolvePlan, restorePlan, saveDraft]);
+      resolvePlan: { mutateAsync: withOutcomeLedger(ledger, resolvePlan) },
+      restorePlan: { mutateAsync: withOutcomeLedger(ledger, restorePlan) },
+      promotePlan: { mutateAsync: withOutcomeLedger(ledger, promotePlan) },
+    }),
+    [ledger, promotePlan, resolvePlan, restorePlan, saveDraft],
+  );
 }
 
 type Invalidate = (queryClient: QueryClient, trpc: ReturnType<typeof useTRPC>) => void;
@@ -100,26 +106,40 @@ const invalidateFormDashboardHistory: Invalidate = (queryClient, trpc) => {
   invalidateLeadHistory(queryClient, trpc);
 };
 
+interface WriteSpec<Input> {
+  invalidate: Invalidate;
+  sectionOf: (input: Input) => string;
+  normalize?: (error: unknown, fallbackMessage: string) => LeadFormWriteError;
+}
+
+interface SectionAttempt {
+  readonly sectionId: string | null;
+  readonly token: symbol;
+}
+
+/** A write with an unknown section covers every section, and any unknown write covers it. */
+function requestsPendingIn(requests: readonly SectionAttempt[], sectionId: string | null) {
+  return requests.some(
+    (request) =>
+      sectionId === null || request.sectionId === null || request.sectionId === sectionId,
+  );
+}
+
 // One write: run the mutation, refresh the caches it touched, and surface only
 // the normalized port error.
 function useWrite<Input, Output>(
   mutation: { readonly mutateAsync: (input: Input) => Promise<Output> },
-  invalidate: Invalidate,
-  sectionOf: (input: Input) => string,
-  normalize: (error: unknown, fallbackMessage: string) => LeadFormWriteError = normalizeWriteError,
+  spec: WriteSpec<Input>,
 ) {
+  const { invalidate, sectionOf } = spec;
+  const normalize = spec.normalize ?? normalizeWriteError;
   const t = useTranslations("leadShell");
   const trpc = useTRPC();
   const queryClient = useQueryClient();
-  const [requests, setRequests] = useState<
-    readonly { readonly sectionId: string | null; readonly token: symbol }[]
-  >([]);
+  const [requests, setRequests] = useState<readonly SectionAttempt[]>([]);
   const write = useCallback(
     async (input: Input): Promise<Output> => {
-      const attempt = {
-        sectionId: sectionOf(input) || null,
-        token: Symbol("section-write"),
-      };
+      const attempt = { sectionId: sectionOf(input) || null, token: Symbol("section-write") };
       setRequests((current) => [...current, attempt]);
       try {
         const result = await mutation.mutateAsync(input);
@@ -133,16 +153,72 @@ function useWrite<Input, Output>(
     },
     [invalidate, mutation, normalize, queryClient, sectionOf, t, trpc],
   );
-  const pendingIn = (sectionId: string | null): boolean =>
-    requests.some(
-      (request) =>
-        sectionId === null || request.sectionId === null || request.sectionId === sectionId,
-    );
-  return { write, pendingIn };
+  return { write, pendingIn: (id: string | null) => requestsPendingIn(requests, id) };
 }
 
 const reportSectionOf = (input: { readonly reportSectionId: string }) => input.reportSectionId;
 const fillTargetOf = (input: { readonly targetSectionId: string }) => input.targetSectionId;
+
+const sectionWriteSpec: WriteSpec<{ readonly reportSectionId: string }> = {
+  invalidate: invalidateForm,
+  sectionOf: reportSectionOf,
+};
+const wideWriteSpec: WriteSpec<{ readonly reportSectionId: string }> = {
+  invalidate: invalidateFormDashboardHistory,
+  sectionOf: reportSectionOf,
+};
+const planWriteSpec: WriteSpec<{ readonly reportSectionId: string }> = {
+  invalidate: invalidateLeadPlanOutcome,
+  sectionOf: reportSectionOf,
+};
+const fillWriteSpec: WriteSpec<{ readonly targetSectionId: string }> = {
+  invalidate: invalidateForm,
+  sectionOf: fillTargetOf,
+};
+const draftWriteSpec: WriteSpec<LeadFormDraftSaveInput> = {
+  ...sectionWriteSpec,
+  normalize: normalizeDraftWriteError,
+};
+
+type WriteName = Exclude<keyof LeadFormWritePort, "pending">;
+
+type PortHandles = {
+  readonly [Name in WriteName]: {
+    readonly write: LeadFormWritePort[Name];
+    readonly pendingIn: (id: string | null) => boolean;
+  };
+};
+
+function pendingFlags(
+  sectionId: string | null,
+  handles: PortHandles,
+): LeadFormWritePort["pending"] {
+  return {
+    saveDraft: handles.saveDraft.pendingIn(sectionId),
+    submit: handles.submit.pendingIn(sectionId),
+    resolvePlan: handles.resolvePlan.pendingIn(sectionId),
+    restorePlan: handles.restorePlan.pendingIn(sectionId),
+    promotePlan: handles.promotePlan.pendingIn(sectionId),
+    fillFrom: handles.fillFrom.pendingIn(sectionId),
+    revoke: handles.revoke.pendingIn(sectionId),
+    reopen: handles.requestReopen.pendingIn(sectionId),
+  };
+}
+
+/** The port object: every write paired with its pending flag for the form. */
+function buildWritePort(sectionId: string | null, handles: PortHandles): LeadFormWritePort {
+  return {
+    pending: pendingFlags(sectionId, handles),
+    saveDraft: handles.saveDraft.write,
+    submit: handles.submit.write,
+    resolvePlan: handles.resolvePlan.write,
+    restorePlan: handles.restorePlan.write,
+    promotePlan: handles.promotePlan.write,
+    fillFrom: handles.fillFrom.write,
+    revoke: handles.revoke.write,
+    requestReopen: handles.requestReopen.write,
+  };
+}
 
 // Production adapter at the owned-network seam. Transport details and cache
 // invalidation stay here; the editor implementation owns workflow decisions.
@@ -154,50 +230,23 @@ export function useLeadFormWritePort(sectionId: string | null): LeadFormWritePor
   const revokeMutation = useMutation(trpc.leadForm.revoke.mutationOptions({}));
   const reopenMutation = useMutation(trpc.leadForm.requestReopen.mutationOptions({}));
 
-  const saveDraft = useWrite(
-    sectionWrites.saveDraft,
-    invalidateForm,
-    reportSectionOf,
-    normalizeDraftWriteError,
-  );
-  const submit = useWrite(submitMutation, invalidateFormDashboardHistory, reportSectionOf);
-  const resolvePlan = useWrite(
-    sectionWrites.resolvePlan,
-    invalidateLeadPlanOutcome,
-    reportSectionOf,
-  );
-  const restorePlan = useWrite(
-    sectionWrites.restorePlan,
-    invalidateLeadPlanOutcome,
-    reportSectionOf,
-  );
-  const promotePlan = useWrite(
-    sectionWrites.promotePlan,
-    invalidateLeadPlanOutcome,
-    reportSectionOf,
-  );
-  const fillFrom = useWrite(fillFromMutation, invalidateForm, fillTargetOf);
-  const revoke = useWrite(revokeMutation, invalidateFormDashboardHistory, reportSectionOf);
-  const requestReopen = useWrite(reopenMutation, invalidateForm, reportSectionOf);
+  const saveDraft = useWrite(sectionWrites.saveDraft, draftWriteSpec);
+  const submit = useWrite(submitMutation, wideWriteSpec);
+  const resolvePlan = useWrite(sectionWrites.resolvePlan, planWriteSpec);
+  const restorePlan = useWrite(sectionWrites.restorePlan, planWriteSpec);
+  const promotePlan = useWrite(sectionWrites.promotePlan, planWriteSpec);
+  const fillFrom = useWrite(fillFromMutation, fillWriteSpec);
+  const revoke = useWrite(revokeMutation, wideWriteSpec);
+  const requestReopen = useWrite(reopenMutation, sectionWriteSpec);
 
-  return {
-    pending: {
-      saveDraft: saveDraft.pendingIn(sectionId),
-      submit: submit.pendingIn(sectionId),
-      resolvePlan: resolvePlan.pendingIn(sectionId),
-      restorePlan: restorePlan.pendingIn(sectionId),
-      promotePlan: promotePlan.pendingIn(sectionId),
-      fillFrom: fillFrom.pendingIn(sectionId),
-      revoke: revoke.pendingIn(sectionId),
-      reopen: requestReopen.pendingIn(sectionId),
-    },
-    saveDraft: saveDraft.write,
-    submit: submit.write,
-    resolvePlan: resolvePlan.write,
-    restorePlan: restorePlan.write,
-    promotePlan: promotePlan.write,
-    fillFrom: fillFrom.write,
-    revoke: revoke.write,
-    requestReopen: requestReopen.write,
-  };
+  return buildWritePort(sectionId, {
+    saveDraft,
+    submit,
+    resolvePlan,
+    restorePlan,
+    promotePlan,
+    fillFrom,
+    revoke,
+    requestReopen,
+  });
 }

@@ -67,16 +67,7 @@ function JobsListState({
   return <JobsEmptyState queue={queue} queueIsClean={jobs.length === 0} />;
 }
 
-function JobsTable({
-  jobs,
-  timeZone,
-  retryingId,
-  retryPending,
-  removingId,
-  removePending,
-  onRetry,
-  onRemove,
-}: Pick<
+type JobsTableProps = Pick<
   JobsTabViewProps,
   | "jobs"
   | "timeZone"
@@ -86,30 +77,40 @@ function JobsTable({
   | "removePending"
   | "onRetry"
   | "onRemove"
->) {
+>;
+
+function JobsTableHead() {
+  const t = useTranslations("adminOps");
+  return (
+    <TableHeader>
+      <TableRow>
+        <TableHead>{t("jobs.colAttempts")}</TableHead>
+        <TableHead>{t("jobs.colError")}</TableHead>
+        <TableHead>{t("jobs.colTime")}</TableHead>
+        <TableHead className="text-right">{t("jobs.colActions")}</TableHead>
+        <TableHead className="text-right">{t("jobs.colDetails")}</TableHead>
+      </TableRow>
+    </TableHeader>
+  );
+}
+
+function JobsTable(props: JobsTableProps) {
+  const { jobs, retryingId, retryPending, removingId, removePending } = props;
   const t = useTranslations("adminOps");
   return (
     <Table label={t("jobs.title")} data-testid="jobs-table">
       <caption className="sr-only">{t("jobs.caption")}</caption>
-      <TableHeader>
-        <TableRow>
-          <TableHead>{t("jobs.colAttempts")}</TableHead>
-          <TableHead>{t("jobs.colError")}</TableHead>
-          <TableHead>{t("jobs.colTime")}</TableHead>
-          <TableHead className="text-right">{t("jobs.colActions")}</TableHead>
-          <TableHead className="text-right">{t("jobs.colDetails")}</TableHead>
-        </TableRow>
-      </TableHeader>
+      <JobsTableHead />
       <tbody>
         {jobs.map((job) => (
           <JobsTableRow
             key={job.id}
             job={job}
-            timeZone={timeZone}
+            timeZone={props.timeZone}
             isRetrying={retryingId === job.id && retryPending}
             retryDisabled={retryPending || removePending}
-            onRetry={onRetry}
-            onRemove={onRemove}
+            onRetry={props.onRetry}
+            onRemove={props.onRemove}
             isRemoving={removingId === job.id && removePending}
             removeDisabled={removePending || retryPending}
           />
@@ -149,6 +150,32 @@ function jobsCount(
   return loaded;
 }
 
+function JobsSearch(props: JobsTabViewProps) {
+  const t = useTranslations("adminOps");
+  return (
+    <div className="space-y-2">
+      <TabFilter
+        value={props.queue}
+        onChange={(value) => {
+          props.onQueueChange(value as QueueName);
+        }}
+        options={props.queueOptions}
+        testId="jobs-queue-filter"
+        label={t("jobs.queueLabel")}
+      />
+      <TabSearch
+        value={props.search}
+        onChange={props.onSearchChange}
+        placeholder={t("jobs.searchPlaceholder")}
+        testId="jobs-search"
+        ariaLabel={t("jobs.searchAria")}
+        // R54: nothing to search in an empty queue.
+        disabled={props.query.data !== undefined && props.jobs.length === 0 && props.search === ""}
+      />
+    </div>
+  );
+}
+
 export function JobsTabView(props: JobsTabViewProps): JSX.Element {
   const t = useTranslations("adminOps");
   return (
@@ -157,30 +184,7 @@ export function JobsTabView(props: JobsTabViewProps): JSX.Element {
         title={t("jobs.title")}
         description={t(`jobs.queues.${props.queue}.description`)}
         count={jobsCount(props, t)}
-        search={
-          <div className="space-y-2">
-            <TabFilter
-              value={props.queue}
-              onChange={(value) => {
-                props.onQueueChange(value as QueueName);
-              }}
-              options={props.queueOptions}
-              testId="jobs-queue-filter"
-              label={t("jobs.queueLabel")}
-            />
-            <TabSearch
-              value={props.search}
-              onChange={props.onSearchChange}
-              placeholder={t("jobs.searchPlaceholder")}
-              testId="jobs-search"
-              ariaLabel={t("jobs.searchAria")}
-              // R54: nothing to search in an empty queue.
-              disabled={
-                props.query.data !== undefined && props.jobs.length === 0 && props.search === ""
-              }
-            />
-          </div>
-        }
+        search={<JobsSearch {...props} />}
       />
       <LoadProblem query={props.query} title={t("jobs.loadError")} />
       <JobsListState {...props} />

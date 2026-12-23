@@ -48,32 +48,29 @@ function activationItem(
   };
 }
 
-export function UserRowActions({
-  user,
-  deactivatePending,
-  activatePending,
-  onEdit,
-  onDeactivate,
-  onActivate,
-  onDelete,
-}: UserRowActionsProps): JSX.Element {
+function deleteItem(
+  { user, onDelete, isSelf }: Pick<UserRowActionsProps, "user" | "onDelete"> & { isSelf: boolean },
+  t: AppTranslator<"adminCore">,
+): RowActionItem {
+  return {
+    key: "delete",
+    label: t("users.deleteUser"),
+    destructive: true,
+    disabled: isSelf,
+    disabledReason: isSelf ? t("users.selfActionHint") : undefined,
+    onSelect: (trigger) => {
+      onDelete(user, trigger);
+    },
+  };
+}
+
+export function UserRowActions(props: UserRowActionsProps): JSX.Element {
+  const { user, onEdit } = props;
   const t = useTranslations("adminCore");
   const isSelf = useCurrentUserId() === user.id;
   const items: readonly RowActionItem[] = [
-    activationItem(
-      { user, deactivatePending, activatePending, onDeactivate, onActivate, isSelf },
-      t,
-    ),
-    {
-      key: "delete",
-      label: t("users.deleteUser"),
-      destructive: true,
-      disabled: isSelf,
-      disabledReason: isSelf ? t("users.selfActionHint") : undefined,
-      onSelect: (trigger) => {
-        onDelete(user, trigger);
-      },
-    },
+    activationItem({ ...props, isSelf }, t),
+    deleteItem({ ...props, isSelf }, t),
   ];
 
   return (

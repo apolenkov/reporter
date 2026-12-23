@@ -36,52 +36,64 @@ export function makeSection(): ReportSectionReadModel {
   };
 }
 
+function foreignItems(): CrossAuthorContentRow["items"] {
+  return [
+    {
+      id: "fi-current",
+      projectId: PROJECT_ID,
+      type: "current",
+      text: "Foreign current item",
+      workflowStatus: "paused",
+      stageNames: ["Development"],
+    },
+    {
+      id: "fi-next",
+      projectId: PROJECT_ID,
+      type: "next",
+      text: "Foreign next item",
+      workflowStatus: "planned",
+      stageNames: [],
+    },
+  ];
+}
+
+function foreignRisks(): CrossAuthorContentRow["risks"] {
+  return [
+    {
+      id: "fr-1",
+      projectId: PROJECT_ID,
+      risk: "Foreign risk",
+      impact: "Foreign impact",
+      mitigation: "Foreign mitigation",
+      severity: "at-risk",
+      stageNames: ["Testing"],
+    },
+  ];
+}
+
+function foreignDecisions(): CrossAuthorContentRow["decisions"] {
+  return [
+    {
+      id: "fd-1",
+      productId: PROJECT_ID,
+      text: "Foreign decision",
+      owner: "Foreign Owner",
+      impact: "Foreign impact",
+      deadline: null,
+      stageNames: [],
+    },
+  ];
+}
+
 function makeForeignContent(): CrossAuthorContentRow[] {
   return [
     {
       authorId: FOREIGN_AUTHOR_ID,
       authorName: "Foreign Lead",
       authorRole: "lead",
-      items: [
-        {
-          id: "fi-current",
-          projectId: PROJECT_ID,
-          type: "current",
-          text: "Foreign current item",
-          workflowStatus: "paused",
-          stageNames: ["Development"],
-        },
-        {
-          id: "fi-next",
-          projectId: PROJECT_ID,
-          type: "next",
-          text: "Foreign next item",
-          workflowStatus: "planned",
-          stageNames: [],
-        },
-      ],
-      risks: [
-        {
-          id: "fr-1",
-          projectId: PROJECT_ID,
-          risk: "Foreign risk",
-          impact: "Foreign impact",
-          mitigation: "Foreign mitigation",
-          severity: "at-risk",
-          stageNames: ["Testing"],
-        },
-      ],
-      decisions: [
-        {
-          id: "fd-1",
-          productId: PROJECT_ID,
-          text: "Foreign decision",
-          owner: "Foreign Owner",
-          impact: "Foreign impact",
-          deadline: null,
-          stageNames: [],
-        },
-      ],
+      items: foreignItems(),
+      risks: foreignRisks(),
+      decisions: foreignDecisions(),
     },
   ];
 }

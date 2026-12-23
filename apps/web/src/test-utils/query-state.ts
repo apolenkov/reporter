@@ -57,104 +57,127 @@ function resolveQueryStatus(
   return "success";
 }
 
-export function makeQueryState<TData, TError = Error>(
-  input: QueryStateInput<TData, TError>,
-): QueryObserverResult<TData, TError> {
-  const error = input.error ?? null;
-  const status = resolveQueryStatus(input.status, input.isLoading, error);
+type Result<TData, TError> = QueryObserverResult<TData, TError>;
+
+// The fields no result variant narrows; each variant adds its own literals.
+function sharedFields<TData, TError>(input: QueryStateInput<TData, TError>, isPending: boolean) {
   const fetchStatus = input.fetchStatus ?? (input.isLoading ? "fetching" : "idle");
   const isFetching = fetchStatus === "fetching";
-  const isPending = status === "pending";
-  const isLoading = isPending && isFetching;
-  const legacyFlags = legacyInitialLoading(isLoading);
-  const isPaused = fetchStatus === "paused";
-  const isRefetching = isFetching && !isPending;
-  const refetch = resolveRefetch(input);
-
-  if (status === "pending") {
-    return {
-      ...BASE,
-      data: undefined,
-      error: null,
-      failureReason: null,
-      fetchStatus,
-      isError: false,
-      isFetching,
-      ...legacyFlags,
-      isLoading,
-      isLoadingError: false,
-      isPaused,
-      isPending: true,
-      isRefetchError: false,
-      isRefetching,
-      isSuccess: false,
-      refetch,
-      status,
-    };
-  }
-
-  if (status === "error" || error !== null) {
-    const resolvedError = error ?? (new Error("query failed") as TError);
-    if (input.data === undefined) {
-      return {
-        ...BASE,
-        data: undefined,
-        error: resolvedError,
-        failureReason: resolvedError,
-        fetchStatus,
-        isError: true,
-        isFetching,
-        ...legacyFlags,
-        isLoading: false,
-        isLoadingError: true,
-        isPaused,
-        isPending: false,
-        isRefetchError: false,
-        isRefetching,
-        isSuccess: false,
-        refetch,
-        status: "error",
-      };
-    }
-    return {
-      ...BASE,
-      dataUpdatedAt: input.dataUpdatedAt ?? BASE.dataUpdatedAt,
-      data: input.data,
-      error: resolvedError,
-      failureReason: resolvedError,
-      fetchStatus,
-      isError: true,
-      isFetching,
-      ...legacyFlags,
-      isLoading: false,
-      isLoadingError: false,
-      isPaused,
-      isPending: false,
-      isRefetchError: true,
-      isRefetching,
-      isSuccess: false,
-      refetch,
-      status: "error",
-    };
-  }
-
   return {
     ...BASE,
-    data: input.data,
+    fetchStatus,
+    isFetching,
+    ...legacyInitialLoading(isPending && isFetching),
+    isPaused: fetchStatus === "paused",
+    isRefetching: isFetching && !isPending,
+    refetch: resolveRefetch(input),
+  };
+}
+
+type SharedFields<TData, TError> = Omit<typeof BASE, "dataUpdatedAt"> & {
+  readonly dataUpdatedAt: number;
+  readonly fetchStatus: QueryFetchStatus;
+  readonly isFetching: boolean;
+  readonly isInitialLoading: boolean;
+  readonly isPaused: boolean;
+  readonly isRefetching: boolean;
+  readonly refetch: Result<TData, TError>["refetch"];
+};
+
+function pendingState<TData, TError>(shared: SharedFields<TData, TError>): Result<TData, TError> {
+  return {
+    ...shared,
+    data: undefined,
     error: null,
     failureReason: null,
-    fetchStatus,
     isError: false,
-    isFetching,
-    ...legacyFlags,
-    isLoading: false,
+    isLoading: shared.isFetching,
     isLoadingError: false,
-    isPaused,
+    isPending: true,
+    isRefetchError: false,
+    isSuccess: false,
+    status: "pending",
+  };
+}
+
+function loadingErrorState<TData, TError>(
+  shared: SharedFields<TData, TError>,
+  error: TError,
+): Result<TData, TError> {
+  return {
+    ...shared,
+    data: undefined,
+    error,
+    failureReason: error,
+    isError: true,
+    isLoading: false,
+    isLoadingError: true,
     isPending: false,
     isRefetchError: false,
-    isRefetching,
+    isSuccess: false,
+    status: "error",
+  };
+}
+
+function refetchErrorState<TData, TError>(
+  shared: SharedFields<TData, TError>,
+  data: TData,
+  error: TError,
+): Result<TData, TError> {
+  return {
+    ...shared,
+    data,
+    error,
+    failureReason: error,
+    isError: true,
+    isLoading: false,
+    isLoadingError: false,
+    isPending: false,
+    isRefetchError: true,
+    isSuccess: false,
+    status: "error",
+  };
+}
+
+function errorState<TData, TError>(
+  shared: SharedFields<TData, TError>,
+  input: QueryStateInput<TData, TError>,
+  error: TError,
+): Result<TData, TError> {
+  if (input.data === undefined) return loadingErrorState(shared, error);
+  const dataUpdatedAt = input.dataUpdatedAt ?? BASE.dataUpdatedAt;
+  return refetchErrorState({ ...shared, dataUpdatedAt }, input.data, error);
+}
+
+function successState<TData, TError>(
+  shared: SharedFields<TData, TError>,
+  data: TData,
+): Result<TData, TError> {
+  return {
+    ...shared,
+    data,
+    error: null,
+    failureReason: null,
+    isError: false,
+    isLoading: false,
+    isLoadingError: false,
+    isPending: false,
+    isRefetchError: false,
     isSuccess: true,
-    refetch,
     status: "success",
   };
+}
+
+export function makeQueryState<TData, TError = Error>(
+  input: QueryStateInput<TData, TError>,
+): Result<TData, TError> {
+  const error = input.error ?? null;
+  const status = resolveQueryStatus(input.status, input.isLoading, error);
+  const shared = sharedFields(input, status === "pending");
+
+  if (status === "pending") return pendingState(shared);
+  if (status === "error" || error !== null) {
+    return errorState(shared, input, error ?? (new Error("query failed") as TError));
+  }
+  return successState(shared, input.data);
 }

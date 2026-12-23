@@ -19,6 +19,46 @@ import type {
 // A compact table-of-contents link: the section itself carries owners, counts
 // and records. The status shape stays, and so do the notes that only the
 // overview can give: another group's product and what drafts change.
+function EntryName({ name, notes }: { readonly name: string; readonly notes: readonly string[] }) {
+  return (
+    <span className="min-w-0 flex-1 [overflow-wrap:anywhere] hyphens-auto">
+      {name}
+      {notes.map((note) => (
+        <span key={note} className="block text-xs font-normal text-[var(--color-muted-foreground)]">
+          {note}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+function EntryStatus({ status }: { readonly status: WeeklyProductStatus }) {
+  const locale = useAppLocale();
+  return (
+    <>
+      <span className="text-xs font-normal text-[var(--color-muted-foreground)] max-sm:sr-only sm:shrink-0">
+        {statusLabel(status, "screen", locale)}
+      </span>
+      <span
+        aria-hidden="true"
+        data-print-hide="true"
+        className="shrink-0 text-[var(--color-muted-foreground)]"
+      >
+        ↓
+      </span>
+    </>
+  );
+}
+
+interface OverviewEntryProps {
+  readonly name: string;
+  readonly status: WeeklyProductStatus;
+  readonly notes?: readonly string[];
+  readonly title: string;
+  readonly controls?: string | undefined;
+  readonly onOpen: () => void;
+}
+
 function OverviewEntry({
   name,
   status,
@@ -26,15 +66,7 @@ function OverviewEntry({
   title,
   controls,
   onOpen,
-}: {
-  readonly name: string;
-  readonly status: WeeklyProductStatus;
-  readonly notes?: readonly string[];
-  readonly title: string;
-  readonly controls?: string | undefined;
-  readonly onOpen: () => void;
-}): JSX.Element {
-  const locale = useAppLocale();
+}: OverviewEntryProps): JSX.Element {
   return (
     <Button
       variant="bare"
@@ -50,27 +82,7 @@ function OverviewEntry({
         "aria-hidden": true,
         className: `h-4 w-4 shrink-0 ${statusIconClassName(status)}`,
       })}
-      <span className="min-w-0 flex-1 [overflow-wrap:anywhere] hyphens-auto">
-        {name}
-        {notes.map((note) => (
-          <span
-            key={note}
-            className="block text-xs font-normal text-[var(--color-muted-foreground)]"
-          >
-            {note}
-          </span>
-        ))}
-      </span>{" "}
-      <span className="text-xs font-normal text-[var(--color-muted-foreground)] max-sm:sr-only sm:shrink-0">
-        {statusLabel(status, "screen", locale)}
-      </span>
-      <span
-        aria-hidden="true"
-        data-print-hide="true"
-        className="shrink-0 text-[var(--color-muted-foreground)]"
-      >
-        ↓
-      </span>
+      <EntryName name={name} notes={notes} /> <EntryStatus status={status} />
     </Button>
   );
 }

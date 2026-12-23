@@ -40,7 +40,6 @@ function ReminderTypeField({ form, onChange }: PolicyFieldProps) {
     const { kind, audience } = presetPairing(preset);
     onChange((prev) => ({ ...prev, preset, kind, audience }));
   }
-
   return (
     <div className="md:col-span-2">
       <label htmlFor="policy-type" className={POLICY_FORM_LABEL_CLASS}>
@@ -65,58 +64,60 @@ function ReminderTypeField({ form, onChange }: PolicyFieldProps) {
   );
 }
 
-export function PolicyForm({
-  form,
-  editing,
-  isSaving,
-  validityValid,
-  validityReason,
-  onChange,
-  onOffsetValidityChange,
-  onCancel,
-  onSave,
-}: PolicyFormProps): JSX.Element {
-  const t = useTranslations("adminOps");
-  // Move focus into the editor when it opens inline so keyboard/screen-reader
-  // users are taken to it instead of silently losing their place (the row's
-  // Edit button unmounts). The labelled group announces what just appeared.
+// Move focus into the editor when it opens inline so keyboard/screen-reader
+// users are taken to it instead of silently losing their place (the row's
+// Edit button unmounts). The labelled group announces what just appeared.
+function useFocusOnOpen() {
   const regionRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     regionRef.current?.focus();
   }, []);
+  return regionRef;
+}
+
+function PolicyFieldset(props: PolicyFormProps) {
+  const { form, onChange, isSaving } = props;
+  return (
+    <fieldset disabled={isSaving} className="m-0 min-w-0 border-0 p-0">
+      <div className="grid gap-4 md:grid-cols-2">
+        <ReminderTypeField form={form} onChange={onChange} />
+        <ReminderOffsetRow
+          form={form}
+          onChange={onChange}
+          onValidityChange={props.onOffsetValidityChange}
+        />
+      </div>
+
+      <PolicyFormAdvancedFields form={form} onChange={onChange} />
+
+      <PolicyFormFooter
+        form={form}
+        onChange={onChange}
+        editing={props.editing}
+        isSaving={isSaving}
+        validityValid={props.validityValid}
+        validityReason={props.validityReason}
+        onCancel={props.onCancel}
+        onSave={props.onSave}
+      />
+    </fieldset>
+  );
+}
+
+export function PolicyForm(props: PolicyFormProps): JSX.Element {
+  const t = useTranslations("adminOps");
+  const regionRef = useFocusOnOpen();
 
   return (
     <div
       ref={regionRef}
       tabIndex={-1}
       role="group"
-      aria-label={editing ? t("reminders.form.editAria") : t("reminders.form.newAria")}
+      aria-label={props.editing ? t("reminders.form.editAria") : t("reminders.form.newAria")}
       data-testid="policy-form"
       className="rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-surface-empty)] p-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
     >
-      <fieldset disabled={isSaving} className="m-0 min-w-0 border-0 p-0">
-        <div className="grid gap-4 md:grid-cols-2">
-          <ReminderTypeField form={form} onChange={onChange} />
-          <ReminderOffsetRow
-            form={form}
-            onChange={onChange}
-            onValidityChange={onOffsetValidityChange}
-          />
-        </div>
-
-        <PolicyFormAdvancedFields form={form} onChange={onChange} />
-
-        <PolicyFormFooter
-          form={form}
-          onChange={onChange}
-          editing={editing}
-          isSaving={isSaving}
-          validityValid={validityValid}
-          validityReason={validityReason}
-          onCancel={onCancel}
-          onSave={onSave}
-        />
-      </fieldset>
+      <PolicyFieldset {...props} />
     </div>
   );
 }

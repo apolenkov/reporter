@@ -1,28 +1,19 @@
 "use client";
 
 import type { ReportSectionReadModel } from "@weeklyreport/shared";
-import { type Dispatch, type SetStateAction, useCallback, useMemo, useRef, useState } from "react";
+import { type Dispatch, type SetStateAction, useCallback, useMemo, useState } from "react";
 
 import { useAppLocale } from "../../../../../i18n/provider";
 import type { DraftStageMemory } from "../../draft-stage-memory";
-import {
-  type LeadFormGeneration,
-  leadFormGenerationOf,
-} from "../../lead-form/lead-form-generation";
+import type { LeadFormGeneration } from "../../lead-form/lead-form-generation";
 import type { LeadFormWritePort } from "../../lead-form/lead-form-write-port/lead-form-write-port";
 import { useLeadFormStageMemory } from "../../lead-form/lead-form-write-port/use-draft-stage-memory";
 import { sectionToDraftPayload } from "../../lead-form-2/lead-section-draft-payload";
 import type { AutosaveController } from "../autosave-types";
 import type { AutosaveSaveReceipt, DraftSaveContent } from "../autosave-types";
 import { encodeDraftSaveComparisonKey } from "../conflict-retained-edits/draft-save-comparison-key";
-import {
-  type PendingSaveEcho,
-  reconcileSavedIdentities,
-  reconcileSavedPayloadIdentities,
-  savedRecordIdentityPairs,
-} from "../conflict-retained-edits/lead-form-draft-reconcile";
 import { useAutosaveWithStaleRevert } from "../conflict-retained-edits/use-autosave-with-stale-revert";
-import { useLeadFormAutosave } from "./use-lead-form-autosave";
+import { useSaveEchoLedger, useSaveEchoRecorder } from "./use-save-echo-recorder";
 import {
   type SaveEchoLedger,
   sectionRevision,
@@ -39,107 +30,6 @@ export interface UseDraftServerSyncResult {
   receiptScope: string;
   stageMemory: DraftStageMemory;
   adoptServerSection: (section: ReportSectionReadModel) => void;
-}
-
-function withoutEcho(
-  echoes: readonly PendingSaveEcho[],
-  serverDraftKey: string,
-): PendingSaveEcho[] {
-  return echoes.filter((pending) => pending.serverDraftKey !== serverDraftKey);
-}
-
-function useSaveEchoLedger(): SaveEchoLedger {
-  const echoesRef = useRef<readonly PendingSaveEcho[]>([]);
-  const lastKeyRef = useRef<string | null>(null);
-  const lastRevisionRef = useRef<string | null>(null);
-  return useMemo(
-    () => ({
-      lastKey: () => lastKeyRef.current,
-      lastRevision: () => lastRevisionRef.current,
-      find: (serverDraftKey) =>
-        echoesRef.current.find((pending) => pending.serverDraftKey === serverDraftKey),
-      record: (echo) => {
-        echoesRef.current = [...withoutEcho(echoesRef.current, echo.serverDraftKey), echo];
-      },
-      consume: (serverDraftKey, revision) => {
-        lastKeyRef.current = serverDraftKey;
-        lastRevisionRef.current = revision;
-        echoesRef.current = withoutEcho(echoesRef.current, serverDraftKey);
-      },
-    }),
-    [],
-  );
-}
-
-function reconcileOnSave(savedSection: ReportSectionReadModel, persistedPayload: DraftSaveContent) {
-  return (current: ReportSectionReadModel | null) =>
-    current?.reportSectionId === savedSection.reportSectionId
-      ? reconcileSavedIdentities(current, savedSection, persistedPayload)
-      : current;
-}
-
-interface SaveEchoRecorderArgs {
-  readonly ledger: SaveEchoLedger;
-  readonly setDraftSection: SetDraftSection;
-  readonly setLastSaveReceipt: Dispatch<SetStateAction<AutosaveSaveReceipt | null>>;
-  readonly receiptScope: string;
-  readonly stageMemory: DraftStageMemory;
-  readonly onSectionWritten?: ((section: ReportSectionReadModel) => void) | undefined;
-}
-
-function useSaveEchoRecorder(args: SaveEchoRecorderArgs) {
-  const { ledger, setDraftSection, setLastSaveReceipt, receiptScope, stageMemory } = args;
-  const { onSectionWritten } = args;
-  return useCallback(
-    (
-      savedSection: ReportSectionReadModel,
-      persistedPayload: DraftSaveContent,
-      queuedPayload: DraftSaveContent | null,
-      attempt?: Parameters<NonNullable<Parameters<typeof useLeadFormAutosave>[0]["onSaved"]>>[3],
-    ) => {
-      onSectionWritten?.(savedSection);
-      const savedPayload = sectionToDraftPayload(savedSection);
-      // The save's row mapping is what ties a pending stage choice to its own
-      // record; the accepted section is the authority on what it now carries.
-      stageMemory.confirmPersisted(savedSection, [
-        ...savedRecordIdentityPairs(persistedPayload.items, savedPayload.items),
-        ...savedRecordIdentityPairs(persistedPayload.risks, savedPayload.risks),
-        ...savedRecordIdentityPairs(persistedPayload.decisions, savedPayload.decisions),
-      ]);
-      const serverDraftKey = encodeDraftSaveComparisonKey(savedPayload);
-      ledger.record({ persistedPayload, savedSection, serverDraftKey });
-      setLastSaveReceipt((current) => ({
-        sequence: (current?.sequence ?? 0) + 1,
-        scope: receiptScope,
-        generation: leadFormGenerationOf(savedSection),
-        reportSectionId: savedSection.reportSectionId,
-        version: savedSection.version,
-        attemptToken: attempt?.token,
-        expectedVersion: attempt?.expectedVersion,
-        submittedPayload: structuredClone(persistedPayload),
-        persistedRisks: structuredClone(savedSection.risks),
-        persistedDecisions: structuredClone(savedSection.decisions),
-        persistedItems: Object.freeze(
-          savedSection.items.map((item) =>
-            Object.freeze({
-              ...item,
-              stageNames: Object.freeze([...item.stageNames]),
-            }),
-          ),
-        ),
-        itemIdentities: savedRecordIdentityPairs(persistedPayload.items, savedPayload.items),
-      }));
-      setDraftSection(reconcileOnSave(savedSection, persistedPayload));
-      return {
-        savedKey: serverDraftKey,
-        queuedPayload:
-          queuedPayload === null
-            ? null
-            : reconcileSavedPayloadIdentities(queuedPayload, savedPayload, persistedPayload),
-      };
-    },
-    [ledger, onSectionWritten, receiptScope, setDraftSection, setLastSaveReceipt, stageMemory],
-  );
 }
 
 interface DraftServerSyncArgs {
@@ -161,67 +51,80 @@ interface DraftServerSyncArgs {
   readonly onSectionWritten?: ((section: ReportSectionReadModel) => void) | undefined;
 }
 
-// Both directions of the server conversation: autosave writes out, and the
-// reseed effect re-bases the draft when a new server section arrives.
-// On adoption a failed persistence keeps the previous default: `recall` skips
-// a pending choice.
-export function useDraftServerSync({
-  generation,
-  receiptScope,
-  writePort,
-  serverSection,
-  reportSectionId,
-  payload,
-  enabled,
-  version,
-  localOnlyRows,
-  setVersionSafe,
-  acceptVersion,
-  setIsSubmitted,
-  setDraftSection,
-  handleConflict,
-  onSectionWritten,
-}: DraftServerSyncArgs): UseDraftServerSyncResult {
+function useSyncStores(generation: LeadFormGeneration | null) {
   const locale = useAppLocale();
   const stageMemory = useLeadFormStageMemory(generation); // reset per generation
   const ledger = useSaveEchoLedger();
   const [lastSaveReceipt, setLastSaveReceipt] = useState<AutosaveSaveReceipt | null>(null);
+  return { locale, stageMemory, ledger, lastSaveReceipt, setLastSaveReceipt };
+}
+
+type AutosaveArguments = Parameters<typeof useAutosaveWithStaleRevert>[0]["autosaveArgs"];
+
+function draftAutosaveArgs(
+  args: DraftServerSyncArgs,
+  locale: AutosaveArguments["locale"],
+  onSaved: NonNullable<AutosaveArguments["onSaved"]>,
+): AutosaveArguments {
+  const { writePort, reportSectionId, payload, enabled, localOnlyRows, version } = args;
+  return {
+    writePort,
+    reportSectionId,
+    payload,
+    enabled,
+    localOnlyRows,
+    version,
+    locale,
+    onVersionChange: args.setVersionSafe,
+    onSaved,
+  };
+}
+
+function useSyncedAutosave(args: DraftServerSyncArgs, stores: ReturnType<typeof useSyncStores>) {
+  const { serverSection, payload, localOnlyRows, setDraftSection, handleConflict } = args;
+  const { ledger } = stores;
+  const onSaved = useSaveEchoRecorder({ ...args, ...stores });
   const { autosave, setDraftSection: setDraftWithRetained } = useAutosaveWithStaleRevert({
     serverSection,
     ledger,
     setDraftSection,
     handleConflict,
-    autosaveArgs: {
-      writePort,
-      reportSectionId,
-      payload,
-      enabled,
-      localOnlyRows,
-      version,
-      locale,
-      onVersionChange: setVersionSafe,
-      onSaved: useSaveEchoRecorder({
-        ledger,
-        setDraftSection,
-        setLastSaveReceipt,
-        receiptScope,
-        stageMemory,
-        onSectionWritten,
-      }),
-    },
+    autosaveArgs: draftAutosaveArgs(args, stores.locale, onSaved),
   });
   useServerSectionReseed({
     serverSection,
     hasLocalEdits:
       (payload !== null && !autosave.currentPayloadMatchesSavedBaseline) || localOnlyRows > 0,
     ledger,
-    acceptVersion,
+    acceptVersion: args.acceptVersion,
     autosave,
-    setIsSubmitted,
+    setIsSubmitted: args.setIsSubmitted,
     setDraftSection: setDraftWithRetained,
     handleConflict,
   });
-  const adoptServerSection = useCallback(
+  return autosave;
+}
+
+interface AdoptionArgs {
+  readonly autosave: UseDraftServerSyncResult["autosave"];
+  readonly ledger: SaveEchoLedger;
+  readonly stageMemory: DraftStageMemory;
+  readonly onSectionWritten: DraftServerSyncArgs["onSectionWritten"];
+  readonly setDraftSection: SetDraftSection;
+  readonly setIsSubmitted: Dispatch<SetStateAction<boolean>>;
+}
+
+// On adoption a failed persistence keeps the previous default: `recall` skips
+// a pending choice.
+function useAdoptServerSection({
+  autosave,
+  ledger,
+  stageMemory,
+  onSectionWritten,
+  setDraftSection,
+  setIsSubmitted,
+}: AdoptionArgs): (section: ReportSectionReadModel) => void {
+  return useCallback(
     (section: ReportSectionReadModel) => {
       if (autosave.isRecoveryBlocked()) return;
       // An adopted section carries no draft-save row mapping, so only records
@@ -236,6 +139,23 @@ export function useDraftServerSync({
     },
     [autosave, ledger, onSectionWritten, setDraftSection, setIsSubmitted, stageMemory],
   );
+}
+
+// Both directions of the server conversation: autosave writes out, and the
+// reseed effect re-bases the draft when a new server section arrives.
+export function useDraftServerSync(args: DraftServerSyncArgs): UseDraftServerSyncResult {
+  const { receiptScope, setDraftSection, setIsSubmitted } = args;
+  const stores = useSyncStores(args.generation);
+  const { stageMemory, ledger, lastSaveReceipt } = stores;
+  const autosave = useSyncedAutosave(args, stores);
+  const adoptServerSection = useAdoptServerSection({
+    autosave,
+    ledger,
+    stageMemory,
+    onSectionWritten: args.onSectionWritten,
+    setDraftSection,
+    setIsSubmitted,
+  });
 
   return useMemo(
     () => ({

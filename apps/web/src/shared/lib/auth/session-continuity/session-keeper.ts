@@ -2,8 +2,8 @@ import { MS_PER_MINUTE } from "@weeklyreport/shared";
 import { isOnNotice } from "@weeklyreport/ui/lib/notice";
 
 import { isSessionTransitionActive } from "../session-transition";
-import { requestRenewal, type SessionEnds } from "./renewal-request";
-import { joinRenewalTabs } from "./renewal-tabs";
+import { type RenewalOutcome, requestRenewal, type SessionEnds } from "./renewal-request";
+import { joinRenewalTabs, type RenewalTabs } from "./renewal-tabs";
 
 const RENEWAL_PAUSE_MINUTES = 10;
 const WARNING_MINUTES = 5;
@@ -114,6 +114,118 @@ function listenForActivity(onActivity: () => void): () => void {
   };
 }
 
+interface Keeper {
+  readonly state: KeeperState;
+  readonly tabs: RenewalTabs;
+  readonly onWarning: (warning: SessionEndWarning | null) => void;
+  readonly renew: () => Promise<void>;
+}
+
+function planWarning({ state, onWarning, renew }: Keeper): void {
+  const { ends } = state;
+  if (ends === null) return;
+  state.warning.set(ends.sessionEndsAt - WARNING_MS - Date.now(), () => {
+    const prolongable = canBeProlonged(ends);
+    if (prolongable) hastenPlannedRenewal(state, () => void renew());
+    onWarning({ endsAt: realEnd(ends), renew: prolongable ? renew : null });
+  });
+}
+
+function acceptEnds(keeper: Keeper, ends: SessionEnds): void {
+  const { state } = keeper;
+  if (state.stopped) return;
+  state.planned.clear();
+  state.ends = ends;
+  state.lastAttemptAt = Date.now();
+  state.unseen = false;
+  state.refused = false;
+  keeper.onWarning(null);
+  planWarning(keeper);
+}
+
+function renewWhenSeen(keeper: Keeper): void {
+  const { state } = keeper;
+  state.unseen = document.visibilityState === "hidden";
+  if (!state.unseen) void keeper.renew();
+}
+
+// Also replaces the later renewal that activity during the failed request has planned.
+function planRetry(keeper: Keeper): void {
+  const { state } = keeper;
+  state.planned.set(untilRenewal(state, RETRY_PAUSE_MS), () => {
+    renewWhenSeen(keeper);
+  });
+}
+
+function learnEnds(keeper: Keeper, ends: SessionEnds | undefined): void {
+  const { state } = keeper;
+  if (state.stopped) return;
+  if (ends === undefined) {
+    planRetry(keeper);
+    return;
+  }
+  state.ends = ends;
+  // Activity during the failed request may have planned a renewal that cannot move the end.
+  if (isRenewalPointless(state)) state.planned.clear();
+  planWarning(keeper);
+}
+
+function shareRenewal(keeper: Keeper, ends: SessionEnds): void {
+  acceptEnds(keeper, ends);
+  if (!keeper.state.stopped) keeper.tabs.announce(ends);
+}
+
+function applyOutcome(keeper: Keeper, outcome: RenewalOutcome): void {
+  const { state } = keeper;
+  if (outcome.status === "renewed") shareRenewal(keeper, outcome.ends);
+  if (outcome.status === "ended") {
+    state.refused = true;
+    // Activity during the refused request may have planned another turn.
+    state.planned.clear();
+  }
+  if (outcome.status === "failed" && state.ends === null) learnEnds(keeper, outcome.ends);
+}
+
+async function attemptRenewal(keeper: Keeper, endsBefore: SessionEnds | null): Promise<void> {
+  const { state } = keeper;
+  // Another tab may have renewed while this one waited for its turn.
+  const needless = state.stopped || state.ends !== endsBefore || isSessionTransitionActive();
+  if (needless) return;
+  applyOutcome(keeper, await requestRenewal());
+}
+
+function renewSession(keeper: Keeper): Promise<void> {
+  const { state, tabs } = keeper;
+  state.lastAttemptAt = Date.now();
+  const { ends } = state;
+  state.pending ??= tabs
+    .runAlone(() => attemptRenewal(keeper, ends))
+    .catch(() => undefined)
+    .finally(() => {
+      state.pending = null;
+    });
+  return state.pending;
+}
+
+/** Plans renewals by activity and visibility; returns the function that stops watching. */
+function watchPage(keeper: Keeper): () => void {
+  const { state, renew } = keeper;
+  const stopListening = listenForActivity(() => {
+    if (isRenewalPointless(state) || state.planned.isSet()) return;
+    state.planned.set(untilRenewal(state, renewalPause(state)), () => void renew());
+  });
+  const onVisibility = () => {
+    // Timers stand still while the computer sleeps.
+    planWarning(keeper);
+    if (state.unseen) renewWhenSeen(keeper);
+  };
+  document.addEventListener("visibilitychange", onVisibility);
+  return () => {
+    stopListening();
+    document.removeEventListener("visibilitychange", onVisibility);
+  };
+}
+
 /**
  * Prolongs the session while the person works: when the page is first seen, then at most
  * once per pause and only after some activity. Warns shortly before the end, and from then
@@ -122,94 +234,18 @@ function listenForActivity(onActivity: () => void): () => void {
  */
 export function keepSession(onWarning: (warning: SessionEndWarning | null) => void): () => void {
   const state = createState();
-
-  const accept = (ends: SessionEnds) => {
-    if (state.stopped) return;
-    state.planned.clear();
-    state.ends = ends;
-    state.lastAttemptAt = Date.now();
-    state.unseen = false;
-    state.refused = false;
-    onWarning(null);
-    planWarning();
-  };
-  const tabs = joinRenewalTabs(accept);
-
-  const attempt = async (endsBefore: SessionEnds | null) => {
-    // Another tab may have renewed while this one waited for its turn.
-    const needless = state.stopped || state.ends !== endsBefore || isSessionTransitionActive();
-    if (needless) return;
-    const outcome = await requestRenewal();
-    if (outcome.status === "renewed") {
-      accept(outcome.ends);
-      if (!state.stopped) tabs.announce(outcome.ends);
-    }
-    if (outcome.status === "ended") {
-      state.refused = true;
-      // Activity during the refused request may have planned another turn.
-      state.planned.clear();
-    }
-    if (outcome.status === "failed" && state.ends === null) learnEnds(outcome.ends);
-  };
-
-  function learnEnds(ends: SessionEnds | undefined): void {
-    if (state.stopped) return;
-    if (ends === undefined) {
-      // Also replaces the later renewal that activity during the failed request has planned.
-      state.planned.set(untilRenewal(state, RETRY_PAUSE_MS), renewWhenSeen);
-      return;
-    }
-    state.ends = ends;
-    // Activity during the failed request may have planned a renewal that cannot move the end.
-    if (isRenewalPointless(state)) state.planned.clear();
-    planWarning();
-  }
-
-  const renew = (): Promise<void> => {
-    state.lastAttemptAt = Date.now();
-    const { ends } = state;
-    state.pending ??= tabs
-      .runAlone(() => attempt(ends))
-      .catch(() => undefined)
-      .finally(() => {
-        state.pending = null;
-      });
-    return state.pending;
-  };
-
-  function planWarning(): void {
-    const { ends } = state;
-    if (ends === null) return;
-    state.warning.set(ends.sessionEndsAt - WARNING_MS - Date.now(), () => {
-      const prolongable = canBeProlonged(ends);
-      if (prolongable) hastenPlannedRenewal(state, () => void renew());
-      onWarning({ endsAt: realEnd(ends), renew: prolongable ? renew : null });
-    });
-  }
-
-  function renewWhenSeen(): void {
-    state.unseen = document.visibilityState === "hidden";
-    if (!state.unseen) void renew();
-  }
-
-  const stopListening = listenForActivity(() => {
-    if (isRenewalPointless(state) || state.planned.isSet()) return;
-    state.planned.set(untilRenewal(state, renewalPause(state)), () => void renew());
+  const tabs = joinRenewalTabs((ends) => {
+    acceptEnds(keeper, ends);
   });
-  const onVisibility = () => {
-    // Timers stand still while the computer sleeps.
-    planWarning();
-    if (state.unseen) renewWhenSeen();
-  };
-  document.addEventListener("visibilitychange", onVisibility);
-  renewWhenSeen();
+  const keeper: Keeper = { state, tabs, onWarning, renew: () => renewSession(keeper) };
+  const stopWatching = watchPage(keeper);
+  renewWhenSeen(keeper);
 
   return () => {
     state.stopped = true;
     state.planned.clear();
     state.warning.clear();
-    stopListening();
-    document.removeEventListener("visibilitychange", onVisibility);
+    stopWatching();
     tabs.close();
   };
 }

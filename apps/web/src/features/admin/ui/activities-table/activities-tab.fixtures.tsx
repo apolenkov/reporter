@@ -75,34 +75,34 @@ export const activity: ProjectActivity = {
   leadIds: [],
 };
 
-export function renderTab(opts?: {
-  activities?: ProjectActivity[];
-  groups?: AdminGroupView[];
-  users?: AdminUserView[];
-}): { captured: Record<string, CapturedMutation> } {
-  const { proxy, captured } = createMockTRPC([
-    {
-      path: ["projectActivity", "list"],
-      query: opts?.activities ?? [activity],
-    },
+function mockActivitiesTRPC(activities: ProjectActivity[]) {
+  return createMockTRPC([
+    { path: ["projectActivity", "list"], query: activities },
     { path: ["projectActivity", "create"], mutation: true },
     { path: ["projectActivity", "update"], mutation: true },
     { path: ["projectActivity", "archive"], mutation: true },
     { path: ["projectActivity", "attachLead"], mutation: true },
     { path: ["projectActivity", "detachLead"], mutation: true },
   ]);
+}
 
+function providersFor(proxy: ReturnType<typeof createMockTRPC>["proxy"]) {
   const qc = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
+  return ({ children }: { readonly children: ReactNode }) => (
+    <QueryClientProvider client={qc}>
+      <TRPCProxyContext.Provider value={proxy}>{children}</TRPCProxyContext.Provider>
+    </QueryClientProvider>
+  );
+}
 
-  function Wrapper({ children }: { readonly children: ReactNode }) {
-    return (
-      <QueryClientProvider client={qc}>
-        <TRPCProxyContext.Provider value={proxy}>{children}</TRPCProxyContext.Provider>
-      </QueryClientProvider>
-    );
-  }
+export function renderTab(opts?: {
+  activities?: ProjectActivity[];
+  groups?: AdminGroupView[];
+  users?: AdminUserView[];
+}): { captured: Record<string, CapturedMutation> } {
+  const { proxy, captured } = mockActivitiesTRPC(opts?.activities ?? [activity]);
 
   render(
     <ActivitiesTab
@@ -110,7 +110,7 @@ export function renderTab(opts?: {
       users={opts?.users ?? [lead, otherGroupLead]}
       products={[product]}
     />,
-    { wrapper: Wrapper },
+    { wrapper: providersFor(proxy) },
   );
 
   return { captured };

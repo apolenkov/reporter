@@ -8,7 +8,7 @@ import { Button } from "@weeklyreport/ui/components/ui/button";
 import { Textarea } from "@weeklyreport/ui/components/ui/forms/controls";
 import { Field } from "@weeklyreport/ui/components/ui/forms/field";
 import { cn } from "@weeklyreport/ui/lib/utils";
-import { type JSX, useEffect, useRef, useState } from "react";
+import { type JSX, type ReactNode, useEffect, useRef, useState } from "react";
 
 import { useTranslations } from "../../../i18n/provider";
 import { ConfirmationDialog } from "../../../shared/ui/dialogs/confirmation-dialog";
@@ -79,15 +79,37 @@ function useTextSubmit(text: string, failureMessage: string) {
   return { pending, error, fieldError, submit };
 }
 
-export function FeedbackEditForm({
-  item,
-  onEdit,
-  onCancel,
-}: {
+interface TextFormProps {
   readonly item: FeedbackCardItem;
-  readonly onEdit: (id: string, value: string) => Promise<void>;
   readonly onCancel: () => void;
-}): JSX.Element {
+}
+
+interface TextFieldProps {
+  readonly value: string;
+  readonly setValue: (value: string) => void;
+  readonly error: string | undefined;
+}
+
+function EditField({ value, setValue, error }: TextFieldProps) {
+  const t = useTranslations("headFeedback");
+  return (
+    <Field label={t("workflows.originalFeedback")} required error={error}>
+      <Textarea
+        maxLength={MAX_FEEDBACK_MESSAGE_LENGTH}
+        value={value}
+        onChange={(event) => {
+          setValue(event.target.value);
+        }}
+      />
+    </Field>
+  );
+}
+
+interface EditFormProps extends TextFormProps {
+  readonly onEdit: (id: string, value: string) => Promise<void>;
+}
+
+export function FeedbackEditForm({ item, onEdit, onCancel }: EditFormProps): JSX.Element {
   const t = useTranslations("headFeedback");
   const [value, setValue] = useState(item.message);
   const { pending, error, fieldError, submit } = useTextSubmit(value, t("workflows.editError"));
@@ -102,15 +124,7 @@ export function FeedbackEditForm({
         });
       }}
     >
-      <Field label={t("workflows.originalFeedback")} required error={fieldError}>
-        <Textarea
-          maxLength={MAX_FEEDBACK_MESSAGE_LENGTH}
-          value={value}
-          onChange={(event) => {
-            setValue(event.target.value);
-          }}
-        />
-      </Field>
+      <EditField value={value} setValue={setValue} error={fieldError} />
       <FormActions
         pending={pending}
         submitLabel={t("workflows.saveChanges")}
@@ -122,15 +136,27 @@ export function FeedbackEditForm({
   );
 }
 
-export function FeedbackReplyForm({
-  item,
-  onReply,
-  onCancel,
-}: {
-  readonly item: FeedbackCardItem;
+function ReplyField({ value, setValue, error }: TextFieldProps) {
+  const t = useTranslations("headFeedback");
+  return (
+    <Field label={t("workflows.reply")} required error={error}>
+      <Textarea
+        maxLength={MAX_FEEDBACK_MESSAGE_LENGTH}
+        placeholder={t("workflows.replyPlaceholder")}
+        value={value}
+        onChange={(event) => {
+          setValue(event.target.value);
+        }}
+      />
+    </Field>
+  );
+}
+
+interface ReplyFormProps extends TextFormProps {
   readonly onReply: (id: string, value: string) => Promise<void>;
-  readonly onCancel: () => void;
-}): JSX.Element {
+}
+
+export function FeedbackReplyForm({ item, onReply, onCancel }: ReplyFormProps): JSX.Element {
   const t = useTranslations("headFeedback");
   const [value, setValue] = useState("");
   const { pending, error, fieldError, submit } = useTextSubmit(value, t("workflows.replyError"));
@@ -145,16 +171,7 @@ export function FeedbackReplyForm({
         });
       }}
     >
-      <Field label={t("workflows.reply")} required error={fieldError}>
-        <Textarea
-          maxLength={MAX_FEEDBACK_MESSAGE_LENGTH}
-          placeholder={t("workflows.replyPlaceholder")}
-          value={value}
-          onChange={(event) => {
-            setValue(event.target.value);
-          }}
-        />
-      </Field>
+      <ReplyField value={value} setValue={setValue} error={fieldError} />
       <FormActions
         pending={pending}
         submitLabel={t("workflows.sendReply")}
@@ -166,31 +183,52 @@ export function FeedbackReplyForm({
   );
 }
 
-export function FeedbackDismissForm({
-  item,
-  onDismiss,
-  onCancel,
-}: {
-  readonly item: FeedbackCardItem;
-  readonly onDismiss: (id: string, reason: string) => Promise<void>;
-  readonly onCancel: () => void;
-}): JSX.Element {
+function DismissReasonField({ value, setValue, error }: TextFieldProps) {
   const t = useTranslations("headFeedback");
-  const [reason, setReason] = useState("");
-  const { pending, error, fieldError, submit } = useTextSubmit(reason, t("workflows.dismissError"));
   const reasonRef = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
     reasonRef.current?.focus();
   }, []);
   return (
+    <Field label={t("workflows.dismissReason")} required error={error}>
+      <Textarea
+        ref={reasonRef}
+        maxLength={MAX_FEEDBACK_DISMISS_REASON_LENGTH}
+        value={value}
+        onChange={(event) => {
+          setValue(event.target.value);
+        }}
+      />
+    </Field>
+  );
+}
+
+function DismissSection({ id, children }: { readonly id: string; readonly children: ReactNode }) {
+  const t = useTranslations("headFeedback");
+  return (
     <section
-      id={`feedback-dismiss-${item.id}`}
+      id={`feedback-dismiss-${id}`}
       aria-label={t("workflows.confirmDismissAria")}
       className="mt-4 w-full rounded-lg border border-[var(--color-status-blocked-bg)] bg-[var(--color-destructive-surface-subtle)] p-4"
     >
       <p className="text-sm font-medium text-[var(--color-destructive-emphasis)]">
         {t("workflows.dismissQuestion")}
       </p>
+      {children}
+    </section>
+  );
+}
+
+interface DismissFormProps extends TextFormProps {
+  readonly onDismiss: (id: string, reason: string) => Promise<void>;
+}
+
+export function FeedbackDismissForm({ item, onDismiss, onCancel }: DismissFormProps): JSX.Element {
+  const t = useTranslations("headFeedback");
+  const [reason, setReason] = useState("");
+  const { pending, error, fieldError, submit } = useTextSubmit(reason, t("workflows.dismissError"));
+  return (
+    <DismissSection id={item.id}>
       <Form
         className="mt-2 grid w-full gap-3"
         onSubmit={() => {
@@ -200,16 +238,7 @@ export function FeedbackDismissForm({
           });
         }}
       >
-        <Field label={t("workflows.dismissReason")} required error={fieldError}>
-          <Textarea
-            ref={reasonRef}
-            maxLength={MAX_FEEDBACK_DISMISS_REASON_LENGTH}
-            value={reason}
-            onChange={(event) => {
-              setReason(event.target.value);
-            }}
-          />
-        </Field>
+        <DismissReasonField value={reason} setValue={setReason} error={fieldError} />
         <FormActions
           pending={pending}
           submitVariant="destructive"
@@ -219,45 +248,51 @@ export function FeedbackDismissForm({
         />
       </Form>
       <FormError message={error} className="mt-2" />
-    </section>
+    </DismissSection>
   );
+}
+
+function useConfirmedDelete(remove: () => Promise<void>, failureMessage: string) {
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
+  // Same-tick double-submit guard; see FeedbackEditForm.
+  const busyRef = useRef(false);
+  const confirm = () => {
+    void (async () => {
+      if (busyRef.current) return;
+      busyRef.current = true;
+      setPending(true);
+      setError("");
+      try {
+        await remove();
+      } catch {
+        setError(failureMessage);
+        busyRef.current = false;
+        setPending(false);
+      }
+    })();
+  };
+  return { pending, error, confirm };
 }
 
 export function FeedbackDeleteForm({
   item,
   onDelete,
   onCancel,
-}: {
-  readonly item: FeedbackCardItem;
+}: TextFormProps & {
   readonly onDelete: (id: string) => Promise<void>;
-  readonly onCancel: () => void;
 }): JSX.Element {
   const t = useTranslations("headFeedback");
   const tc = useTranslations("common");
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState("");
-  // Same-tick double-submit guard; see FeedbackEditForm.
-  const busyRef = useRef(false);
+  const { pending, error, confirm } = useConfirmedDelete(async () => {
+    await onDelete(item.id);
+    onCancel();
+  }, t("workflows.deleteError"));
   return (
     <ConfirmationDialog
       open={true}
       onClose={onCancel}
-      onConfirm={() => {
-        void (async () => {
-          if (busyRef.current) return;
-          busyRef.current = true;
-          setPending(true);
-          setError("");
-          try {
-            await onDelete(item.id);
-            onCancel();
-          } catch {
-            setError(t("workflows.deleteError"));
-            busyRef.current = false;
-            setPending(false);
-          }
-        })();
-      }}
+      onConfirm={confirm}
       title={t("workflows.deleteTitle")}
       description={t("workflows.deleteDescription")}
       confirmLabel={pending ? t("workflows.deleting") : t("workflows.deletePermanently")}

@@ -18,15 +18,14 @@ export interface CopyValueButtonProps {
   readonly failedMessage: string;
 }
 
-/** Copies one raw value shown in a record's details and says whether it worked. */
-export function CopyValueButton(props: CopyValueButtonProps): JSX.Element {
+function useCopyFeedback(value: string, failedMessage: string) {
   const [copied, setCopied] = useState(false);
   const feedbackTimer = useRef<number | null>(null);
 
   async function handleCopy() {
-    const ok = await copyToClipboard(props.value);
+    const ok = await copyToClipboard(value);
     if (!ok) {
-      toast.error(props.failedMessage);
+      toast.error(failedMessage);
       return;
     }
     setCopied(true);
@@ -46,6 +45,13 @@ export function CopyValueButton(props: CopyValueButtonProps): JSX.Element {
       }
     };
   }, []);
+
+  return { copied, handleCopy };
+}
+
+/** Copies one raw value shown in a record's details and says whether it worked. */
+export function CopyValueButton(props: CopyValueButtonProps): JSX.Element {
+  const { copied, handleCopy } = useCopyFeedback(props.value, props.failedMessage);
 
   return (
     <>

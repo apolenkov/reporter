@@ -69,6 +69,72 @@ function UnchangedFold({ children }: { readonly children: ReactNode }) {
   );
 }
 
+function sortBySeverity(rows: readonly ComparisonRow[]): readonly ComparisonRow[] {
+  return rows
+    .map((row) => ({
+      row,
+      status: trafficLightToCanonical(row.statusB),
+      name: row.projectName,
+    }))
+    .toSorted(compareBySeverityThenName)
+    .map(({ row }) => row);
+}
+
+function ComparisonHead() {
+  const t = useTranslations("headDashboard");
+  return (
+    <thead>
+      <tr>
+        <StickyColumnHeader>{t("trends.colProject")}</StickyColumnHeader>
+        <ColumnHeader>{t("trends.colLatestStatus")}</ColumnHeader>
+        <ColumnHeader>{t("trends.colPreviousStatus")}</ColumnHeader>
+        <ColumnHeader numeric>{t("trends.colLatestRisks")}</ColumnHeader>
+        <ColumnHeader numeric>{t("trends.colPreviousRisks")}</ColumnHeader>
+        <ColumnHeader numeric>{t("trends.colRiskChange")}</ColumnHeader>
+      </tr>
+    </thead>
+  );
+}
+
+function ComparisonGrid({
+  headingId,
+  rows,
+}: {
+  readonly headingId: string;
+  readonly rows: readonly ComparisonRow[];
+}) {
+  const t = useTranslations("headDashboard");
+  return (
+    <AnalyticsTable
+      headingId={headingId}
+      caption={t("trends.comparisonCaption")}
+      columns={["data", "data", "data", "data", "data"]}
+      showScrollHint
+    >
+      <ComparisonHead />
+      <tbody>
+        <ComparisonRows rows={rows} />
+      </tbody>
+    </AnalyticsTable>
+  );
+}
+
+function ComparisonSummary({
+  periodA,
+  periodB,
+}: Pick<PeriodComparisonOutput, "periodA" | "periodB">) {
+  const locale = useAppLocale();
+  const t = useTranslations("headDashboard");
+  return (
+    <p className="mb-3 text-sm text-muted-foreground">
+      {t("trends.comparisonSummary", {
+        latest: formatPeriodRangeWithYear(periodB?.periodStart, periodB?.periodEnd, locale),
+        previous: formatPeriodRangeWithYear(periodA?.periodStart, periodA?.periodEnd, locale),
+      })}
+    </p>
+  );
+}
+
 export function PeriodComparisonTable({
   rows,
   periodA,
@@ -77,7 +143,6 @@ export function PeriodComparisonTable({
 }: PeriodComparisonOutput & {
   readonly headingId: string;
 }): JSX.Element {
-  const locale = useAppLocale();
   const t = useTranslations("headDashboard");
   if (rows.length === 0) {
     return (
@@ -88,47 +153,12 @@ export function PeriodComparisonTable({
     );
   }
 
-  const sortedRows = rows
-    .map((row) => ({
-      row,
-      status: trafficLightToCanonical(row.statusB),
-      name: row.projectName,
-    }))
-    .toSorted(compareBySeverityThenName)
-    .map(({ row }) => row);
   const unchanged = rows.every((row) => row.statusA === row.statusB && row.riskDelta === 0);
-
-  const table = (
-    <AnalyticsTable
-      headingId={headingId}
-      caption={t("trends.comparisonCaption")}
-      columns={["data", "data", "data", "data", "data"]}
-      showScrollHint
-    >
-      <thead>
-        <tr>
-          <StickyColumnHeader>{t("trends.colProject")}</StickyColumnHeader>
-          <ColumnHeader>{t("trends.colLatestStatus")}</ColumnHeader>
-          <ColumnHeader>{t("trends.colPreviousStatus")}</ColumnHeader>
-          <ColumnHeader numeric>{t("trends.colLatestRisks")}</ColumnHeader>
-          <ColumnHeader numeric>{t("trends.colPreviousRisks")}</ColumnHeader>
-          <ColumnHeader numeric>{t("trends.colRiskChange")}</ColumnHeader>
-        </tr>
-      </thead>
-      <tbody>
-        <ComparisonRows rows={sortedRows} />
-      </tbody>
-    </AnalyticsTable>
-  );
+  const table = <ComparisonGrid headingId={headingId} rows={sortBySeverity(rows)} />;
 
   return (
     <>
-      <p className="mb-3 text-sm text-muted-foreground">
-        {t("trends.comparisonSummary", {
-          latest: formatPeriodRangeWithYear(periodB?.periodStart, periodB?.periodEnd, locale),
-          previous: formatPeriodRangeWithYear(periodA?.periodStart, periodA?.periodEnd, locale),
-        })}
-      </p>
+      <ComparisonSummary periodA={periodA} periodB={periodB} />
       {unchanged ? <UnchangedFold>{table}</UnchangedFold> : table}
       <AnalyticsOmissionNotes periods={[periodB, periodA]} />
     </>

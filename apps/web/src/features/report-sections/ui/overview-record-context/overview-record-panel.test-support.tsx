@@ -43,20 +43,8 @@ interface SetupPanelResult {
   };
   move: Mock;
 }
-export function setupPanel(
-  step = false,
-  options: {
-    record?: StatusOverviewItem;
-    owned?: string[];
-    selected?: string[];
-    pending?: boolean;
-    error?: string;
-    occupied?: boolean;
-  } = {},
-): SetupPanelResult {
-  const record = options.record ?? (step ? projection : item);
-  const move = vi.fn();
-  const store = createItemEditDraftStore({
+function seedRecordStore(stageNames: string[]) {
+  return createItemEditDraftStore({
     item: {
       ...resolveInitialItem({
         item: null,
@@ -71,34 +59,42 @@ export function setupPanel(
       }),
       text: "Original text",
       nextStepText: "Draft plan",
-      stageNames: options.selected ?? ["Development"],
+      stageNames,
     },
     activities: [],
     products: [],
     week: "current",
   });
+}
 
-  const save = vi.fn(),
-    close = vi.fn(),
-    remove = vi.fn();
+interface SetupPanelOptions {
+  record?: StatusOverviewItem;
+  owned?: string[];
+  selected?: string[];
+  pending?: boolean;
+  error?: string;
+  occupied?: boolean;
+}
+
+function renderPanel(
+  record: StatusOverviewItem,
+  { save, close, remove, store, move }: SetupPanelResult,
+  options: SetupPanelOptions,
+): void {
+  const active = {
+    id: "item-1",
+    source: record.source,
+    store,
+    save,
+    close,
+    details: vi.fn(),
+    remove,
+    move,
+    pending: options.pending ?? false,
+    error: options.error ?? null,
+  };
   render(
-    <OverviewRecordContext.Provider
-      value={{
-        active: {
-          id: "item-1",
-          source: record.source,
-          store,
-          save,
-          close,
-          details: vi.fn(),
-          remove,
-          move,
-          pending: options.pending ?? false,
-          error: options.error ?? null,
-        },
-        submitted: false,
-      }}
-    >
+    <OverviewRecordContext.Provider value={{ active, submitted: false }}>
       <StatusOverviewItemPreview
         item={record}
         ownedStages={options.owned ?? ["Development", "Testing"]}
@@ -107,5 +103,16 @@ export function setupPanel(
       />
     </OverviewRecordContext.Provider>,
   );
-  return { save, close, remove, store, move };
+}
+
+export function setupPanel(step = false, options: SetupPanelOptions = {}): SetupPanelResult {
+  const record = options.record ?? (step ? projection : item);
+  const move = vi.fn();
+  const store = seedRecordStore(options.selected ?? ["Development"]);
+  const save = vi.fn(),
+    close = vi.fn(),
+    remove = vi.fn();
+  const panel = { save, close, remove, store, move };
+  renderPanel(record, panel, options);
+  return panel;
 }

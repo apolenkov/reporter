@@ -1,18 +1,14 @@
-import type { ItemWorkflowStatus } from "@weeklyreport/shared";
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuItem,
   DropdownMenuSeparator,
 } from "@weeklyreport/ui/components/ui/dropdown-menu";
-import { ArrowRight, Check, CircleHelp } from "lucide-react";
-import { type JSX, useId, useRef } from "react";
-import { toast } from "sonner";
+import { CircleHelp } from "lucide-react";
+import { type JSX, type RefObject, useId, useRef } from "react";
 
 import type { AppLocale } from "../../../../i18n/config";
-import { type AppTranslator, useAppLocale, useTranslations } from "../../../../i18n/provider";
+import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { createTranslatorFor } from "../../../../i18n/translate";
-import { statusInputKind } from "../../model/item-status/item-status";
 import { statusOverviewItemActions } from "../../model/stage-ownership/status-overview-items";
 import { overviewStatusControlId } from "../../model/stage-ownership/status-overview-lineage";
 import type { StatusOverviewItem } from "../../model/status-overview-next-step/status-overview";
@@ -20,14 +16,15 @@ import {
   StaticStatusIcon,
   StatusTrigger,
 } from "../overview-record-context/overview-status-trigger";
-import {
-  type ActionProps,
-  canResolveFromStatus,
-  identityOf,
-  MENU_ITEM_CLASS,
-} from "../status-overview-inline-item-editor/status-overview-item-actions";
+import type { ActionProps } from "../status-overview-inline-item-editor/status-overview-item-actions";
 import { ProgressIcon } from "../status-overview-inline-item-editor/status-overview-item-icons";
 import { statusOverviewProgressLabel } from "../status-overview-item-metadata/status-overview-item-metadata";
+import {
+  chooseStatus,
+  ResolvePlanMenuItem,
+  StatusMenuItems,
+  WeekMoveOption,
+} from "./status-overview-status-menu";
 
 function statusLabelOf(item: StatusOverviewItem, locale: AppLocale): string {
   const t = createTranslatorFor(locale, "leadOverview");
@@ -37,68 +34,6 @@ function statusLabelOf(item: StatusOverviewItem, locale: AppLocale): string {
     text: item.text,
     status: statusOverviewProgressLabel(item, locale),
     unplanned,
-  });
-}
-
-const CURRENT_CHOICES: readonly ItemWorkflowStatus[] = [
-  "done",
-  "in_progress",
-  "planned",
-  "paused",
-  "postponed",
-];
-function currentChoiceLabel(
-  status: ItemWorkflowStatus,
-  t: AppTranslator<"leadOverview">,
-  tc: AppTranslator<"common">,
-): string {
-  switch (status) {
-    case "done":
-      return tc("progress.done");
-    case "in_progress":
-      return tc("progress.inProgress");
-    case "planned":
-      return t("sh.ns2");
-    case "paused":
-      return t("sh.pe");
-    case "postponed":
-      return tc("progress.postponed");
-  }
-}
-
-function StatusMenuItems({
-  item,
-  onChoose,
-  canConfirm,
-  locked,
-  reasonIds,
-}: {
-  readonly item: StatusOverviewItem;
-  readonly onChoose: (status: ItemWorkflowStatus) => void;
-  readonly canConfirm: boolean;
-  readonly locked: boolean;
-  readonly reasonIds: string | undefined;
-}) {
-  const t = useTranslations("leadOverview");
-  const tc = useTranslations("common");
-  return CURRENT_CHOICES.map((status) => {
-    const current = status === item.workflowStatus;
-    return (
-      <DropdownMenuItem
-        key={status}
-        aria-current={current ? "true" : undefined}
-        disabled={locked || (Boolean(item.statusRiskText) && !(current && canConfirm))}
-        aria-describedby={reasonIds}
-        onSelect={() => {
-          onChoose(status);
-        }}
-        className={MENU_ITEM_CLASS}
-      >
-        <ProgressIcon status={status} />
-        <span className="flex-1">{currentChoiceLabel(status, t, tc)}</span>
-        {current ? <Check aria-hidden="true" className="size-4" /> : null}
-      </DropdownMenuItem>
-    );
   });
 }
 
@@ -143,167 +78,116 @@ function StatusLockReason({
   ) : null;
 }
 
-// Choosing the status a carried item already shows is the confirmation.
-function chooseStatus({
-  item,
-  status,
-  focusKey,
-  lockReason,
-  onSetStatus,
-  onConfirmItem,
-  inlineChoice,
-}: {
-  readonly item: StatusOverviewItem;
-  readonly status: ItemWorkflowStatus;
-  readonly focusKey: string;
-  readonly lockReason: string | null;
-  readonly onSetStatus: ActionProps["onSetStatus"];
-  readonly onConfirmItem: ActionProps["onConfirmItem"];
-  readonly inlineChoice: { current: boolean };
-}): void {
-  if (item.needsConfirmation === true && status === item.workflowStatus && onConfirmItem) {
-    onConfirmItem(item);
-    return;
-  }
-  if (item.statusRiskText || lockReason) return;
-  inlineChoice.current = statusInputKind(item, status) !== null;
-  void onSetStatus?.(item, status, focusKey);
-}
-
-// The terminal outcome is one level inside the status menu, never a second menu.
-function ResolvePlanMenuItem({
-  item,
-  lockReason,
-  onResolvePlan,
-}: {
-  readonly item: StatusOverviewItem;
-  readonly lockReason: string | null;
-  readonly onResolvePlan: ActionProps["onResolvePlan"];
-}) {
-  const t = useTranslations("leadOverview");
-  const reason =
-    lockReason ??
-    item.statusRiskText ??
-    (!onResolvePlan || !canResolveFromStatus(item) ? t("ctl.cc") : undefined);
-  return (
-    <DropdownMenuItem
-      aria-disabled={!!reason}
-      aria-description={reason}
-      onSelect={(event) => {
-        if (reason) {
-          event.preventDefault();
-          toast.info(reason);
-        } else onResolvePlan?.(item, `resolve:${item.source}:${identityOf(item)}`);
-      }}
-      className={MENU_ITEM_CLASS}
-    >
-      <ProgressIcon status="wont_do" />
-      {t("ctl.wd")}
-    </DropdownMenuItem>
-  );
-}
-
-function WeekMoveOption({
-  item,
-  moveReason,
-  focusKey,
-  onMoveItem,
-}: Pick<ActionProps, "item" | "onMoveItem"> & {
-  focusKey: string;
-  moveReason: string | undefined;
-}) {
-  const t = useTranslations("leadOverview");
-  const reason = moveReason ?? (!onMoveItem ? t("ctl.cm") : undefined);
-  return (
-    <DropdownMenuItem
-      aria-disabled={!!reason}
-      aria-description={reason}
-      onSelect={(event) => {
-        if (reason) {
-          event.preventDefault();
-          toast.info(reason);
-        } else onMoveItem?.(item, "next", focusKey);
-      }}
-    >
-      <ArrowRight />
-      {t("sh.mn")}
-    </DropdownMenuItem>
-  );
-}
 function StatusIcon({ item }: { item: StatusOverviewItem }) {
   if (item.needsConfirmation) return <CircleHelp aria-hidden="true" className="size-5" />;
   return <ProgressIcon status={item.resolution ? "wont_do" : item.workflowStatus} />;
 }
-/**
- * The status icon is the one primary interaction: it opens a menu of statuses
- * (a cycling click would pass over statuses that need a reason). Where no
- * status can be written it stays a plain, non-interactive image.
- */
-export function StatusControl({
-  item,
-  onSetStatus,
-  onConfirmItem,
-  onResolvePlan,
-  onMoveItem,
-  moveReason,
-  lockReason = null,
-}: Pick<ActionProps, "item" | "onSetStatus" | "onConfirmItem" | "onResolvePlan" | "onMoveItem"> & {
+type StatusControlProps = Pick<
+  ActionProps,
+  "item" | "onSetStatus" | "onConfirmItem" | "onResolvePlan" | "onMoveItem"
+> & {
   /** While set, every choice is inactive and this is shown as the reason. */
   readonly moveReason?: string | undefined;
   readonly lockReason?: string | null;
-}): JSX.Element {
-  const locale = useAppLocale();
-  const inlineChoice = useRef(false);
-  const { riskReasonId, lockReasonId, reasonIds } = useStatusReasons(item, lockReason);
-  const label = statusLabelOf(item, locale);
-  const carried = item.needsConfirmation === true;
-  const icon = <StatusIcon item={item} />;
-  if (statusOverviewItemActions(item).primary !== "status" || onSetStatus === undefined) {
-    return <StaticStatusIcon label={label}>{icon}</StaticStatusIcon>;
-  }
-  const focusKey = overviewStatusControlId(item);
+};
+
+interface StatusMenuContentProps extends StatusControlProps {
+  readonly lockReason: string | null;
+  readonly focusKey: string;
+  readonly reasons: StatusReasons;
+  readonly inlineChoice: RefObject<boolean>;
+  readonly onInlineChoice: (opensInput: boolean) => void;
+}
+
+function StatusChoices(props: StatusMenuContentProps) {
+  const { item, focusKey, lockReason, onSetStatus, onConfirmItem, onInlineChoice } = props;
   const statusActions = {
     item,
     focusKey,
     lockReason,
     onSetStatus,
     onConfirmItem,
-    inlineChoice,
+    onInlineChoice,
+  };
+  return (
+    <StatusMenuItems
+      item={item}
+      onChoose={(status) => {
+        chooseStatus({ ...statusActions, status });
+      }}
+      canConfirm={item.needsConfirmation === true && onConfirmItem !== undefined}
+      locked={lockReason !== null}
+      reasonIds={props.reasons.reasonIds}
+    />
+  );
+}
+
+function StatusMenuContent(props: StatusMenuContentProps) {
+  const { item, focusKey, lockReason, onMoveItem, onResolvePlan, inlineChoice } = props;
+  const { riskReasonId, lockReasonId, reasonIds } = props.reasons;
+  return (
+    <DropdownMenuContent
+      align="start"
+      aria-describedby={reasonIds}
+      onCloseAutoFocus={(event) => {
+        if (inlineChoice.current) event.preventDefault();
+        props.onInlineChoice(false);
+      }}
+      className="max-w-[min(24rem,calc(100vw-2rem))]"
+    >
+      <RiskStatusReason id={riskReasonId} text={item.statusRiskText} />
+      <StatusLockReason id={lockReasonId} text={lockReason} />
+      <StatusChoices {...props} />
+      <DropdownMenuSeparator />
+      <WeekMoveOption
+        {...{ item, focusKey, onMoveItem }}
+        moveReason={lockReason ?? props.moveReason}
+      />
+      <ResolvePlanMenuItem item={item} lockReason={lockReason} onResolvePlan={onResolvePlan} />
+    </DropdownMenuContent>
+  );
+}
+
+/**
+ * The status icon is the one primary interaction: it opens a menu of statuses
+ * (a cycling click would pass over statuses that need a reason). Where no
+ * status can be written it stays a plain, non-interactive image.
+ */
+export function StatusControl(props: StatusControlProps): JSX.Element {
+  const { item, onSetStatus, lockReason = null } = props;
+  const locale = useAppLocale();
+  const inlineChoice = useRef(false);
+  const reasons = useStatusReasons(item, lockReason);
+  const label = statusLabelOf(item, locale);
+  const icon = <StatusIcon item={item} />;
+  if (statusOverviewItemActions(item).primary !== "status" || onSetStatus === undefined) {
+    return <StaticStatusIcon label={label}>{icon}</StaticStatusIcon>;
+  }
+  const focusKey = overviewStatusControlId(item);
+  const carried = item.needsConfirmation === true;
+  const onInlineChoice = (opensInput: boolean) => {
+    inlineChoice.current = opensInput;
   };
   return (
     <DropdownMenu>
       <StatusTrigger id={carried ? focusKey : undefined} label={label} focusKey={focusKey}>
         {icon}
       </StatusTrigger>
-      <DropdownMenuContent
-        align="start"
-        aria-describedby={reasonIds}
-        onCloseAutoFocus={(event) => {
-          if (inlineChoice.current) event.preventDefault();
-          inlineChoice.current = false;
-        }}
-        className="max-w-[min(24rem,calc(100vw-2rem))]"
-      >
-        <RiskStatusReason id={riskReasonId} text={item.statusRiskText} />
-        <StatusLockReason id={lockReasonId} text={lockReason} />
-        <StatusMenuItems
-          item={item}
-          onChoose={(status) => {
-            chooseStatus({ ...statusActions, status });
-          }}
-          canConfirm={carried && onConfirmItem !== undefined}
-          locked={lockReason !== null}
-          reasonIds={reasonIds}
-        />
-        <DropdownMenuSeparator />
-        <WeekMoveOption {...{ item, focusKey, onMoveItem }} moveReason={lockReason ?? moveReason} />
-        <ResolvePlanMenuItem item={item} lockReason={lockReason} onResolvePlan={onResolvePlan} />
-      </DropdownMenuContent>
+      <StatusMenuContent
+        {...props}
+        {...{ lockReason, focusKey, reasons, inlineChoice, onInlineChoice }}
+      />
     </DropdownMenu>
   );
 }
 
-function useStatusReasons(item: StatusOverviewItem, lockReason: string | null) {
+interface StatusReasons {
+  readonly riskReasonId: string;
+  readonly lockReasonId: string;
+  readonly reasonIds: string | undefined;
+}
+
+function useStatusReasons(item: StatusOverviewItem, lockReason: string | null): StatusReasons {
   const riskReasonId = useId();
   const lockReasonId = useId();
   const reasonIds = describedByIds(

@@ -1,11 +1,14 @@
 "use client";
 
 import { Button } from "@weeklyreport/ui/components/ui/button";
-import { type JSX, useEffect, useRef } from "react";
+import { type JSX, type RefObject, useRef } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
 import type { StatusOverviewItem } from "../../model/status-overview-next-step/status-overview";
-import { ReasonRow } from "../status-overview-outcome-audit/status-overview-reason-row";
+import {
+  ReasonRow,
+  useFocusWhenIdle,
+} from "../status-overview-outcome-audit/status-overview-reason-row";
 
 export interface StatusInputFlow {
   readonly asking: "paused" | "done" | null;
@@ -16,18 +19,38 @@ export interface StatusInputFlow {
   readonly cancel: () => void;
 }
 
-function CompletionChoice({ flow }: { readonly flow: StatusInputFlow }) {
+function CompletionActions({
+  flow,
+  firstRef,
+}: {
+  readonly flow: StatusInputFlow;
+  readonly firstRef: RefObject<HTMLButtonElement | null>;
+}) {
   const t = useTranslations("leadOverview");
   const tc = useTranslations("common");
+  return (
+    <div className="flex flex-wrap gap-1">
+      <Button
+        ref={firstRef}
+        type="button"
+        variant="ghost"
+        size="touch"
+        disabled={flow.busy}
+        onClick={flow.finish}
+      >
+        {t("in.cm")}
+      </Button>
+      <Button type="button" variant="ghost" size="touch" disabled={flow.busy} onClick={flow.cancel}>
+        {tc("actions.cancel")}
+      </Button>
+    </div>
+  );
+}
+
+function CompletionChoice({ flow }: { readonly flow: StatusInputFlow }) {
+  const t = useTranslations("leadOverview");
   const firstAction = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    if (flow.busy) return;
-    firstAction.current?.focus();
-    const frame = requestAnimationFrame(() => firstAction.current?.focus());
-    return () => {
-      cancelAnimationFrame(frame);
-    };
-  }, [flow.busy]);
+  useFocusWhenIdle(firstAction, flow.busy);
   return (
     <div
       role="group"
@@ -44,27 +67,7 @@ function CompletionChoice({ flow }: { readonly flow: StatusInputFlow }) {
       }}
     >
       <p className="text-sm">{t("in.mp")}</p>
-      <div className="flex flex-wrap gap-1">
-        <Button
-          ref={firstAction}
-          type="button"
-          variant="ghost"
-          size="touch"
-          disabled={flow.busy}
-          onClick={flow.finish}
-        >
-          {t("in.cm")}
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          size="touch"
-          disabled={flow.busy}
-          onClick={flow.cancel}
-        >
-          {tc("actions.cancel")}
-        </Button>
-      </div>
+      <CompletionActions flow={flow} firstRef={firstAction} />
       {flow.error ? (
         <p role="alert" className="text-compact text-[var(--color-destructive)]">
           {flow.error}

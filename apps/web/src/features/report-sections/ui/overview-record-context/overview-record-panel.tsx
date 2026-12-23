@@ -1,4 +1,3 @@
-import { safeText } from "@weeklyreport/shared";
 import { Textarea } from "@weeklyreport/ui/components/ui/forms/controls";
 import { GrowingTextarea } from "@weeklyreport/ui/components/ui/growing-textarea";
 import {
@@ -20,6 +19,7 @@ import {
   PanelConfirm,
   type PanelConfirmKind,
 } from "./overview-record-surface";
+import { type RecordFields, validationError } from "./overview-record-validation";
 import { StageToggles } from "./overview-stages";
 import { OverviewStepDetails } from "./overview-step-details";
 
@@ -32,67 +32,91 @@ function isSaveKey(event: KeyboardEvent): boolean {
   );
 }
 
-export function OverviewRecordPanel({
-  item,
-  editor,
-  owned,
-  trigger,
-  discussion,
-  openDiscussion,
-  occupied,
-  published,
-  moveReason,
-}: PanelProps): JSX.Element {
+// The next-step details sheet and the button that gets focus back from it.
+function useStepDetails() {
+  const [open, setOpen] = useState(false);
+  const origin = useRef<HTMLButtonElement>(null);
+  const show = (from: HTMLButtonElement) => {
+    origin.current = from;
+    setOpen(true);
+  };
+  return { open, setOpen, origin, show };
+}
+
+interface PanelFormProps {
+  readonly panel: PanelProps;
+  readonly state: ReturnType<typeof usePanelFields>;
+  readonly details: ReturnType<typeof useStepDetails>;
+}
+
+function handlePanelKey(
+  event: KeyboardEvent,
+  { item, editor, moveReason }: PanelProps,
+  { dirty, save, t }: { dirty: boolean; save: () => void; t: AppTranslator<"leadOverview"> },
+): void {
+  if (isSaveKey(event)) {
+    event.preventDefault();
+    save();
+    return;
+  }
+  const reason = moveUnavailableReason(t, { moveReason, dirty, canMove: editor.move != null });
+  const move = () => editor.move?.();
+  moveOnWeekShortcut(event, { source: item.source, reason, move }, t);
+}
+
+function PanelFormActions({ panel, state, details }: PanelFormProps) {
+  const { item, editor, openDiscussion, moveReason } = panel;
+  return (
+    <PanelActions
+      {...state}
+      {...{ item, editor, openDiscussion, moveReason }}
+      details={state.step ? details.show : editor.details}
+    />
+  );
+}
+
+function PanelForm({ panel, state, details }: PanelFormProps) {
   const t = useTranslations("leadOverview");
-  const [stepDetails, setStepDetails] = useState(false);
-  const stepDetailsOrigin = useRef<HTMLButtonElement>(null);
+  const { item, editor, owned, occupied } = panel;
+  const { dirty, invalid, save } = state;
+  return (
+    <div
+      role="presentation"
+      inert={details.open || editor.detailsOpen === true}
+      className="grid min-w-0 gap-3 text-sm"
+      onKeyDown={(event) => {
+        handlePanelKey(event, panel, { dirty, save, t });
+      }}
+    >
+      <PanelFields {...state} {...{ item, editor, owned, occupied }} />
+      {(invalid || editor.error) && <p role="alert">{invalid || editor.error}</p>}
+      <PanelFormActions panel={panel} state={state} details={details} />
+    </div>
+  );
+}
+
+export function OverviewRecordPanel(props: PanelProps): JSX.Element {
+  const { item, editor, owned, trigger, discussion, published } = props;
+  const t = useTranslations("leadOverview");
+  const details = useStepDetails();
   const state = usePanelFields({ item, editor, owned, published, t });
   const { dirty, confirm, cancel, invalid, save } = state;
   return (
     <OverviewRecordSurface
       trigger={trigger}
       dirty={dirty || editor.pending}
-      nested={discussion || !!confirm || stepDetails || editor.detailsOpen === true}
+      nested={discussion || !!confirm || details.open || editor.detailsOpen === true}
       close={editor.leave ?? editor.close}
       cancel={cancel}
     >
-      <div
-        role="presentation"
-        inert={stepDetails || editor.detailsOpen === true}
-        className="grid min-w-0 gap-3 text-sm"
-        onKeyDown={(event) => {
-          if (isSaveKey(event)) {
-            event.preventDefault();
-            save();
-            return;
-          }
-          const reason = moveUnavailableReason(moveReason, dirty, editor.move != null, t);
-          const move = () => editor.move?.();
-          moveOnWeekShortcut(event, { source: item.source, reason, move }, t);
-        }}
-      >
-        <PanelFields {...state} {...{ item, editor, owned, occupied }} />
-        {(invalid || editor.error) && <p role="alert">{invalid || editor.error}</p>}
-        <PanelActions
-          {...state}
-          {...{ item, editor, openDiscussion, moveReason }}
-          details={
-            state.step
-              ? (origin) => {
-                  stepDetailsOrigin.current = origin;
-                  setStepDetails(true);
-                }
-              : editor.details
-          }
-        />
-      </div>
-      {stepDetails && (
+      <PanelForm panel={props} state={state} details={details} />
+      {details.open && (
         <OverviewStepDetails
           editor={editor}
           close={() => {
-            setStepDetails(false);
+            details.setOpen(false);
           }}
-          restoreFocus={() => stepDetailsOrigin.current?.focus()}
+          restoreFocus={() => details.origin.current?.focus()}
           save={save}
           error={invalid}
         />
@@ -120,19 +144,49 @@ function deletionReason({
   return undefined;
 }
 
-function usePanelFields({
-  item,
-  editor,
-  owned,
-  published,
-  t,
-}: {
+interface PanelCommandContext {
+  readonly editor: ActiveRecordEditor;
+  readonly value: RecordFields;
+  readonly step: boolean;
+  readonly owned: readonly string[];
+  readonly t: AppTranslator<"leadOverview">;
+  readonly dirty: boolean;
+  readonly setConfirm: (kind: PanelConfirmKind) => void;
+  readonly setInvalid: (message: string) => void;
+}
+
+interface PanelCommands {
+  readonly cancel: () => void;
+  readonly save: () => void;
+  readonly askDelete: () => void;
+}
+
+function panelCommands(context: PanelCommandContext): PanelCommands {
+  const { editor, value, step, owned, t, dirty, setConfirm, setInvalid } = context;
+  const cancel = () => {
+    if (dirty) setConfirm("discard");
+    else editor.close();
+  };
+  const save = () => {
+    const error = validationError(value, { step, owned }, t);
+    setInvalid(error);
+    if (!error && !editor.pending) editor.save();
+  };
+  const askDelete = () => {
+    setConfirm("delete");
+  };
+  return { cancel, save, askDelete };
+}
+
+interface PanelFieldsSource {
   readonly item: PanelProps["item"];
   readonly editor: ActiveRecordEditor;
   readonly owned: readonly string[];
   readonly published: boolean;
   readonly t: AppTranslator<"leadOverview">;
-}) {
+}
+
+function usePanelFields({ item, editor, owned, published, t }: PanelFieldsSource) {
   const { store } = editor;
   const value = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
   const dirty = store.isDirty(value);
@@ -140,15 +194,8 @@ function usePanelFields({
   const [confirm, setConfirm] = useState<PanelConfirmKind>(null);
   const [invalid, setInvalid] = useState("");
   const field = useRef<HTMLTextAreaElement>(null);
-  const cancel = () => {
-    if (dirty) setConfirm("discard");
-    else editor.close();
-  };
-  const save = () => {
-    const error = validationError(value, step, owned, t);
-    setInvalid(error);
-    if (!error && !editor.pending) editor.save();
-  };
+  const context = { editor, value, step, owned, t, dirty, setConfirm, setInvalid };
+  const commands = panelCommands(context);
   const deletion = deletionReason({
     published,
     editorPublished: editor.published,
@@ -156,113 +203,98 @@ function usePanelFields({
     canRemove: editor.remove != null,
     t,
   });
-  const askDelete = () => {
-    setConfirm("delete");
-  };
-  return {
-    store,
-    value,
-    dirty,
-    step,
-    confirm,
-    setConfirm,
-    invalid,
-    setInvalid,
-    field,
-    cancel,
-    save,
-    deletion,
-    askDelete,
-  };
+  const fields = { store, value, dirty, step, confirm, setConfirm, invalid, setInvalid, field };
+  return { ...fields, ...commands, deletion };
 }
 
-function validationError(
-  value: ReturnType<ActiveRecordEditor["store"]["getSnapshot"]>,
-  step: boolean,
-  owned: readonly string[],
-  t: AppTranslator<"leadOverview">,
-) {
-  const text = step ? value.nextStepText : value.text;
-  if (!text.trim()) return t("rec.te");
-  const parsed = safeText().safeParse(text);
-  if (!parsed.success) {
-    return parsed.error.issues[0]?.message ?? t("rec.ct");
-  }
-  if (!step && value.nextStepText.trim() && !safeText().safeParse(value.nextStepText).success) {
-    return t("rec.cn");
-  }
-  if (
-    !step &&
-    value.parent.kind === "product" &&
-    (value.stageNames.length === 0 || value.stageNames.some((name) => !owned.includes(name)))
-  ) {
-    return t("rec.cs");
-  }
-  return "";
-}
+type PanelFieldsProps = Pick<PanelProps, "item" | "editor" | "owned" | "occupied"> & {
+  step: boolean;
+  field: RefObject<HTMLTextAreaElement | null>;
+  store: ActiveRecordEditor["store"];
+  value: RecordFields;
+  setInvalid: (message: string) => void;
+};
 
-function PanelFields({
-  item,
-  editor,
-  owned,
-  occupied,
+function PrimaryTextField({
   step,
   field,
   store,
   value,
   setInvalid,
-}: Pick<PanelProps, "item" | "editor" | "owned" | "occupied"> & {
-  step: boolean;
-  field: RefObject<HTMLTextAreaElement | null>;
-  store: ActiveRecordEditor["store"];
-  value: ReturnType<ActiveRecordEditor["store"]["getSnapshot"]>;
-  setInvalid: (message: string) => void;
-}) {
+}: Pick<PanelFieldsProps, "step" | "field" | "store" | "value" | "setInvalid">) {
+  const t = useTranslations("leadOverview");
+  return (
+    <Textarea
+      ref={field}
+      rows={3}
+      aria-label={step ? t("rec.st") : t("rec.rt")}
+      value={step ? value.nextStepText : value.text}
+      onChange={(event) => {
+        setInvalid("");
+        (step ? store.setters.setNextStepText : store.setters.setText)(event.target.value);
+      }}
+    />
+  );
+}
+
+function RecordStageField({
+  editor,
+  owned,
+  store,
+  value,
+}: Pick<PanelFieldsProps, "editor" | "owned" | "store" | "value">) {
+  const t = useTranslations("leadOverview");
+  return (
+    <fieldset disabled={editor.pending}>
+      <legend>{t("sh.st")}</legend>
+      <StageToggles
+        owned={owned}
+        selected={value.stageNames}
+        onChange={store.setters.setStageNames}
+      />
+    </fieldset>
+  );
+}
+
+function NextStepArea({
+  occupied,
+  store,
+  value,
+}: Pick<PanelFieldsProps, "occupied" | "store" | "value">) {
   const t = useTranslations("leadOverview");
   const noteId = useId();
   return (
     <>
-      <Textarea
-        ref={field}
-        rows={3}
-        aria-label={step ? t("rec.st") : t("rec.rt")}
-        value={step ? value.nextStepText : value.text}
-        onChange={(event) => {
-          setInvalid("");
-          (step ? store.setters.setNextStepText : store.setters.setText)(event.target.value);
-        }}
-      />
-      {!step && (owned.length > 1 || value.stageNames.some((name) => !owned.includes(name))) && (
-        <fieldset disabled={editor.pending}>
-          <legend>{t("sh.st")}</legend>
-          <StageToggles
-            owned={owned}
-            selected={value.stageNames}
-            onChange={store.setters.setStageNames}
-          />
-        </fieldset>
+      <label>
+        {t("sh.ns")}
+        <GrowingTextarea
+          className="block rounded-md border px-2 py-1"
+          readOnly={occupied}
+          aria-describedby={occupied ? noteId : undefined}
+          value={value.nextStepText}
+          onChange={(event) => {
+            store.setters.setNextStepText(event.target.value);
+          }}
+        />
+      </label>
+      {occupied && (
+        <p id={noteId} className="mt-1 text-compact text-[var(--color-muted-foreground)]">
+          {t("rec.nw")}
+        </p>
       )}
-      {item.source === "current" && (
-        <>
-          <label>
-            {t("sh.ns")}
-            <GrowingTextarea
-              className="block rounded-md border px-2 py-1"
-              readOnly={occupied}
-              aria-describedby={occupied ? noteId : undefined}
-              value={value.nextStepText}
-              onChange={(event) => {
-                store.setters.setNextStepText(event.target.value);
-              }}
-            />
-          </label>
-          {occupied && (
-            <p id={noteId} className="mt-1 text-compact text-[var(--color-muted-foreground)]">
-              {t("rec.nw")}
-            </p>
-          )}
-        </>
-      )}
+    </>
+  );
+}
+
+function PanelFields(props: PanelFieldsProps) {
+  const { item, owned, step, value } = props;
+  const choosesStages =
+    !step && (owned.length > 1 || value.stageNames.some((name) => !owned.includes(name)));
+  return (
+    <>
+      <PrimaryTextField {...props} />
+      {choosesStages && <RecordStageField {...props} />}
+      {item.source === "current" && <NextStepArea {...props} />}
     </>
   );
 }

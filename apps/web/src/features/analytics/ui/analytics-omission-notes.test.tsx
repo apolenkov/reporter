@@ -19,16 +19,15 @@ const REPORT_A = "20000000-0000-4000-8000-000000000001";
 const REPORT_B = "20000000-0000-4000-8000-000000000002";
 
 const period = (
-  periodStart: string,
-  periodEnd: string,
+  { periodStart, periodEnd }: { readonly periodStart: string; readonly periodEnd: string },
   omissions: RecordOmissionSummary = NOTHING,
   reportId = REPORT_A,
 ) => ({ periodStart, periodEnd, reportId, omissions });
 
 const earlier = (omissions?: RecordOmissionSummary) =>
-  period("2026-08-17", "2026-08-23", omissions, REPORT_A);
+  period({ periodStart: "2026-08-17", periodEnd: "2026-08-23" }, omissions, REPORT_A);
 const later = (omissions?: RecordOmissionSummary) =>
-  period("2026-08-24", "2026-08-30", omissions, REPORT_B);
+  period({ periodStart: "2026-08-24", periodEnd: "2026-08-30" }, omissions, REPORT_B);
 
 const historyRows = [
   {

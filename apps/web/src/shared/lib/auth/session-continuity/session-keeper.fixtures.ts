@@ -3,11 +3,16 @@ import { vi } from "vitest";
 import { type RenewalOutcome, requestRenewal, type SessionEnds } from "./renewal-request";
 
 const MINUTE = 60_000;
-const HOUR = 60 * MINUTE;
+const MINUTES_PER_HOUR = 60;
+const HOUR = MINUTES_PER_HOUR * MINUTE;
+const SIGN_IN_HOURS = 10;
 
 export const renewalRequest = vi.mocked(requestRenewal);
 
-export function endsIn(sessionMinutes: number, signInMinutes = 10 * 60): SessionEnds {
+export function endsIn(
+  sessionMinutes: number,
+  signInMinutes = SIGN_IN_HOURS * MINUTES_PER_HOUR,
+): SessionEnds {
   return {
     sessionEndsAt: Date.now() + sessionMinutes * MINUTE,
     signInEndsAt: Date.now() + signInMinutes * MINUTE,
@@ -21,7 +26,7 @@ export const renewed = (ends: SessionEnds): RenewalOutcome => ({ status: "renewe
  * Answers as the server does for a sign-in made now: an hour each time, never past the end of
  * the sign-in. The page takes that end from the answer; a long one leaves room to prolong.
  */
-export function answerLikeTheServer(signInHours = 10): void {
+export function answerLikeTheServer(signInHours = SIGN_IN_HOURS): void {
   const signInEndsAt = Date.now() + signInHours * HOUR;
   renewalRequest.mockImplementation(() =>
     Promise.resolve(
@@ -42,34 +47,39 @@ export const act = (type = "keydown"): boolean => window.dispatchEvent(new Event
 
 type Listener = (event: MessageEvent<unknown>) => void;
 
-/** A lock and a channel shared by every "tab" of one test. */
-export function shareTabs(): void {
+interface FakeChannel {
+  readonly addEventListener: (type: string, listener: Listener) => void;
+  readonly postMessage: (data: unknown) => void;
+  readonly receive: (data: unknown) => void;
+  readonly close: () => void;
+}
+
+function shareChannel(): void {
   const channels = new Set<FakeChannel>();
-  class FakeChannel {
-    private readonly listeners = new Set<Listener>();
-
-    constructor() {
-      channels.add(this);
-    }
-
-    addEventListener(_type: string, listener: Listener): void {
-      this.listeners.add(listener);
-    }
-
-    postMessage(data: unknown): void {
-      for (const channel of channels) if (channel !== this) channel.receive(data);
-    }
-
-    receive(data: unknown): void {
-      for (const listener of this.listeners) listener(new MessageEvent("message", { data }));
-    }
-
-    close(): void {
-      channels.delete(this);
-    }
+  // Returns its own object, so `new BroadcastChannel(name)` yields it.
+  function openFakeChannel(): FakeChannel {
+    const listeners = new Set<Listener>();
+    const channel: FakeChannel = {
+      addEventListener: (_type, listener) => {
+        listeners.add(listener);
+      },
+      postMessage: (data) => {
+        for (const other of channels) if (other !== channel) other.receive(data);
+      },
+      receive: (data) => {
+        for (const listener of listeners) listener(new MessageEvent("message", { data }));
+      },
+      close: () => {
+        channels.delete(channel);
+      },
+    };
+    channels.add(channel);
+    return channel;
   }
-  vi.stubGlobal("BroadcastChannel", FakeChannel);
+  vi.stubGlobal("BroadcastChannel", openFakeChannel);
+}
 
+function shareLock(): void {
   const queue = { last: Promise.resolve() };
   const request = (_name: string, task: () => Promise<void>) => {
     const turn = queue.last.then(task);
@@ -77,6 +87,12 @@ export function shareTabs(): void {
     return turn;
   };
   Object.defineProperty(navigator, "locks", { configurable: true, value: { request } });
+}
+
+/** A lock and a channel shared by every "tab" of one test. */
+export function shareTabs(): void {
+  shareChannel();
+  shareLock();
 }
 
 /** A browser that offers neither locks nor channels. */

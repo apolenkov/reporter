@@ -18,6 +18,47 @@ const CONTEXT_FIELDS = [
   ["accessibility", "details.ctxAccessibility"],
 ] as const;
 
+function ThreadMessage({
+  item,
+  message,
+}: {
+  readonly item: FeedbackCardItem;
+  readonly message: FeedbackCardItem["thread"][number];
+}) {
+  const locale = useAppLocale();
+  const t = useTranslations("headFeedback");
+  const timeZone = useOrganizationTimeZone();
+  return (
+    <p className="rounded-lg border border-[var(--color-border)] p-3 text-sm">
+      <span className="font-medium">{threadActor(item, message, t)}</span>
+      <span className="ml-2 text-xs text-[var(--color-muted-foreground)]">
+        {formatOrganizationMomentWithYear(new Date(message.timestamp), timeZone, locale)}
+      </span>
+      <br />
+      {message.content}
+    </p>
+  );
+}
+
+function Conversation({ item }: { readonly item: FeedbackCardItem }) {
+  const t = useTranslations("headFeedback");
+  return (
+    <section aria-label={t("details.threadAria")} className="mt-4 space-y-3">
+      <h2 className="text-sm font-semibold">{t("details.conversation")}</h2>
+      <div className="rounded-lg bg-[var(--color-surface-muted)] p-3 text-sm">
+        <p className="font-medium">{t("details.originalBy", { author: item.authorName })}</p>
+        <p className="mt-1 whitespace-pre-wrap">{item.message}</p>
+      </div>
+      {item.thread.map((message) => (
+        <ThreadMessage key={message.id} item={item} message={message} />
+      ))}
+      {item.thread.length === 0 ? (
+        <p className="text-sm text-[var(--color-muted-foreground)]">{t("details.noReplies")}</p>
+      ) : null}
+    </section>
+  );
+}
+
 export function FeedbackRecordDetails({
   item,
   hasCapture,
@@ -25,9 +66,6 @@ export function FeedbackRecordDetails({
   readonly item: FeedbackCardItem;
   readonly hasCapture: boolean;
 }): JSX.Element {
-  const locale = useAppLocale();
-  const t = useTranslations("headFeedback");
-  const timeZone = useOrganizationTimeZone();
   const renderedContext =
     item.agentationContext !== null && Object.values(item.agentationContext).some(Boolean)
       ? item.agentationContext
@@ -37,37 +75,14 @@ export function FeedbackRecordDetails({
       <FeedbackRecordIdentity item={item} />
       {hasCapture ? <FeedbackCaptureEvidence item={item} /> : null}
       {renderedContext ? <ContextBlock context={renderedContext} /> : null}
-      <section aria-label={t("details.threadAria")} className="mt-4 space-y-3">
-        <h2 className="text-sm font-semibold">{t("details.conversation")}</h2>
-        <div className="rounded-lg bg-[var(--color-surface-muted)] p-3 text-sm">
-          <p className="font-medium">{t("details.originalBy", { author: item.authorName })}</p>
-          <p className="mt-1 whitespace-pre-wrap">{item.message}</p>
-        </div>
-        {item.thread.map((message) => (
-          <p
-            className="rounded-lg border border-[var(--color-border)] p-3 text-sm"
-            key={message.id}
-          >
-            <span className="font-medium">{threadActor(item, message, t)}</span>
-            <span className="ml-2 text-xs text-[var(--color-muted-foreground)]">
-              {formatOrganizationMomentWithYear(new Date(message.timestamp), timeZone, locale)}
-            </span>
-            <br />
-            {message.content}
-          </p>
-        ))}
-        {item.thread.length === 0 ? (
-          <p className="text-sm text-[var(--color-muted-foreground)]">{t("details.noReplies")}</p>
-        ) : null}
-      </section>
+      <Conversation item={item} />
     </div>
   );
 }
 
-function FeedbackRecordIdentity({ item }: { readonly item: FeedbackCardItem }) {
-  const t = useTranslations("headFeedback");
+function recordFields(item: FeedbackCardItem, t: AppTranslator<"headFeedback">) {
   const notRecorded = t("details.notRecorded");
-  const fields = [
+  return [
     ["page", t("details.page"), item.url],
     ...(item.source === "agentation"
       ? ([
@@ -76,6 +91,11 @@ function FeedbackRecordIdentity({ item }: { readonly item: FeedbackCardItem }) {
         ] as const)
       : []),
   ] as const;
+}
+
+function FeedbackRecordIdentity({ item }: { readonly item: FeedbackCardItem }) {
+  const t = useTranslations("headFeedback");
+  const fields = recordFields(item, t);
   const agentation = item.source === "agentation";
   return (
     <section

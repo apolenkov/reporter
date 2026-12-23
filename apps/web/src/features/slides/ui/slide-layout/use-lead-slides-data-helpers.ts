@@ -100,10 +100,7 @@ interface LeadDeckPeriod {
   readonly refetch: () => void;
 }
 
-// Preserve an explicit report request; otherwise select the active or newest
-// available history option according to the period resolver.
-export function useLeadDeckPeriod(requestedReportId: string | null): LeadDeckPeriod {
-  const locale = useAppLocale();
+function useLeadPeriodReads() {
   const trpc = useTRPC();
   const activeQ = useQuery(trpc.reports.getActive.queryOptions());
   const historyQ = useQuery(trpc.reports.myHistory.queryOptions({ limit: 50 }));
@@ -112,13 +109,22 @@ export function useLeadDeckPeriod(requestedReportId: string | null): LeadDeckPer
     component: "LeadSlidesClient",
     procedure: "reports.getActive",
   });
+  return { activeQ, historyQ };
+}
 
-  const activeReportId = activeQ.data?.reportId ?? null;
+// Preserve an explicit report request; otherwise select the active or newest
+// available history option according to the period resolver.
+function useTargetReportId(
+  history: readonly MyHistoryEntry[] | undefined,
+  activeReportId: string | null,
+  requestedReportId: string | null,
+): string {
+  const locale = useAppLocale();
   const periodOptions = useMemo(
-    () => buildLeadSlidePeriodOptions(historyQ.data?.items ?? [], activeReportId, locale),
-    [historyQ.data?.items, activeReportId, locale],
+    () => buildLeadSlidePeriodOptions(history ?? [], activeReportId, locale),
+    [history, activeReportId, locale],
   );
-  const targetReportId = useMemo(
+  return useMemo(
     () =>
       resolveLeadSlideReportId({
         options: periodOptions,
@@ -127,14 +133,20 @@ export function useLeadDeckPeriod(requestedReportId: string | null): LeadDeckPer
       }),
     [periodOptions, requestedReportId, activeReportId],
   );
+}
 
+export function useLeadDeckPeriod(requestedReportId: string | null): LeadDeckPeriod {
+  const { activeQ, historyQ } = useLeadPeriodReads();
+  const activeReportId = activeQ.data?.reportId ?? null;
+  const history = historyQ.data?.items;
+  const targetReportId = useTargetReportId(history, activeReportId, requestedReportId);
   const failedReads = [activeQ, historyQ].filter((query) => query.isError);
   const staleReads = failedReads
     .filter((query) => query.data !== undefined)
     .map((query) => ({ updatedAt: query.dataUpdatedAt, isFetching: query.isFetching }));
 
   return {
-    history: historyQ.data?.items,
+    history,
     targetReportId,
     isLoading: activeQ.isLoading || historyQ.isLoading,
     isError: failedReads.some((query) => query.data === undefined),
@@ -188,21 +200,24 @@ interface LeadDeckSourceData {
   readonly visibilityHydrated: boolean;
 }
 
-// The slide read models the deck renders. Foreign rows only ever reach the
-// model while "everyone" is on AND hydrated.
-export function useLeadDeckSlides({
-  byPeriodData,
-  crossAuthors,
+function useVisibleForeignRows({
   foreignContent,
   isOwnDeck,
   isEveryone,
   visibilityHydrated,
-}: LeadDeckSourceData): SectionSlideModel[] {
-  const locale = useAppLocale();
-  const foreignContentRows = useMemo(
+}: LeadDeckSourceData) {
+  return useMemo(
     () => (isOwnDeck && isEveryone && visibilityHydrated ? (foreignContent ?? []) : []),
     [foreignContent, isEveryone, isOwnDeck, visibilityHydrated],
   );
+}
+
+// The slide read models the deck renders. Foreign rows only ever reach the
+// model while "everyone" is on AND hydrated.
+export function useLeadDeckSlides(source: LeadDeckSourceData): SectionSlideModel[] {
+  const { byPeriodData, crossAuthors, isOwnDeck, isEveryone, visibilityHydrated } = source;
+  const locale = useAppLocale();
+  const foreignContentRows = useVisibleForeignRows(source);
   const sectionModel = useMemo(() => {
     if (!byPeriodData?.section) return null;
     return buildLeadDeckModel(

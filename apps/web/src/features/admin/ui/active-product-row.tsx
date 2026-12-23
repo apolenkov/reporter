@@ -30,80 +30,36 @@ interface ActiveProductRowProps {
   readonly isArchiving: boolean;
 }
 
-export function ActiveProductRow({
-  product,
-  owner,
-  groups,
-  assignedCount,
-  countsError,
-  countsLoading,
-  isExpanded,
-  leads,
-  onToggleExpand,
-  onEdit,
-  onArchive,
-  isArchiving,
-}: ActiveProductRowProps): JSX.Element {
-  const toggleId = `admin-product-${product.id}-stage-assignments-toggle`;
-  const panelId = `admin-product-${product.id}-stage-assignments-panel`;
+export function ActiveProductRow(props: ActiveProductRowProps): JSX.Element {
+  const toggleId = `admin-product-${props.product.id}-stage-assignments-toggle`;
+  const panelId = `admin-product-${props.product.id}-stage-assignments-panel`;
 
   return (
     <div className="rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-card)] transition-shadow hover:shadow-sm">
       <div className="flex flex-col gap-3 px-4 py-3 md:flex-row md:items-center md:justify-between">
-        <ProductSummary
-          product={product}
-          owner={owner}
-          groups={groups}
-          assignedCount={assignedCount}
-          countsError={countsError}
-          countsLoading={countsLoading}
-          isExpanded={isExpanded}
-          onToggleExpand={onToggleExpand}
-          toggleId={toggleId}
-          panelId={panelId}
-        />
-        <ProductRowActions
-          product={product}
-          onEdit={onEdit}
-          onArchive={onArchive}
-          isArchiving={isArchiving}
-        />
+        <ProductSummary {...props} toggleId={toggleId} panelId={panelId} />
+        <ProductRowActions {...props} />
       </div>
 
-      <StageAssignmentDrawer
-        product={product}
-        leads={leads}
-        isExpanded={isExpanded}
-        id={panelId}
-        labelledBy={toggleId}
-      />
+      <StageAssignmentDrawer {...props} id={panelId} labelledBy={toggleId} />
     </div>
   );
 }
+
+type StageCounts = Pick<ActiveProductRowProps, "assignedCount" | "countsError" | "countsLoading">;
 
 function StageNotice({
   assignedCount,
   countsError,
   countsLoading,
-}: {
-  readonly assignedCount: number;
-  readonly countsError: boolean;
-  readonly countsLoading: boolean;
-}): JSX.Element | null {
+}: StageCounts): JSX.Element | null {
   const t = useTranslations("adminCore");
   if (countsLoading) return null;
-  if (countsError) {
-    return (
-      <span className="text-xs text-[var(--color-muted-foreground)]">
-        {t("products.stagesUnavailable")}
-      </span>
-    );
-  }
   const unassigned = Math.max(0, STAGE_NAMES.length - assignedCount);
-  if (unassigned === 0) {
+  if (countsError || unassigned === 0) {
     return (
       <span className="text-xs text-[var(--color-muted-foreground)]">
-        {t("products.stagesAllAssigned")}
+        {countsError ? t("products.stagesUnavailable") : t("products.stagesAllAssigned")}
       </span>
     );
   }
@@ -114,50 +70,54 @@ function StageNotice({
   );
 }
 
-function ProductSummary({
-  product,
-  owner,
-  groups,
-  assignedCount,
-  countsError,
-  countsLoading,
-  isExpanded,
-  onToggleExpand,
-  toggleId,
-  panelId,
-}: {
+interface StagesDisclosureProps {
   readonly product: AdminProductView;
-  readonly owner: AdminUserView | undefined;
-  readonly groups: ProductGroupsView;
-  readonly assignedCount: number;
-  readonly countsError: boolean;
-  readonly countsLoading: boolean;
   readonly isExpanded: boolean;
   readonly onToggleExpand: (id: string) => void;
   readonly toggleId: string;
   readonly panelId: string;
-}) {
+}
+
+function ExpandStagesButton({
+  product,
+  isExpanded,
+  onToggleExpand,
+  toggleId,
+  panelId,
+}: StagesDisclosureProps) {
   const t = useTranslations("adminCore");
   return (
+    <Button
+      variant="bare"
+      id={toggleId}
+      type="button"
+      onClick={() => {
+        onToggleExpand(product.id);
+      }}
+      className={`flex h-7 w-7 ${PRODUCT_ROW_TOUCH_TARGET_CLASS} shrink-0 items-center justify-center rounded-full text-[var(--color-muted-foreground)] transition-colors hover:bg-[var(--color-muted)]`}
+      aria-label={
+        isExpanded
+          ? t("products.collapseStagesAria", { name: product.name })
+          : t("products.expandStagesAria", { name: product.name })
+      }
+      aria-expanded={isExpanded}
+      aria-controls={panelId}
+    >
+      <RotatingChevron expanded={isExpanded} />
+    </Button>
+  );
+}
+
+type ProductSummaryProps = StagesDisclosureProps &
+  StageCounts &
+  Pick<ActiveProductRowProps, "owner" | "groups">;
+
+function ProductSummary(props: ProductSummaryProps) {
+  const t = useTranslations("adminCore");
+  const { product, owner, groups } = props;
+  return (
     <div className="flex min-w-0 flex-1 flex-wrap items-start gap-x-3 gap-y-1">
-      <Button
-        variant="bare"
-        id={toggleId}
-        type="button"
-        onClick={() => {
-          onToggleExpand(product.id);
-        }}
-        className={`flex h-7 w-7 ${PRODUCT_ROW_TOUCH_TARGET_CLASS} shrink-0 items-center justify-center rounded-full text-[var(--color-muted-foreground)] transition-colors hover:bg-[var(--color-muted)]`}
-        aria-label={
-          isExpanded
-            ? t("products.collapseStagesAria", { name: product.name })
-            : t("products.expandStagesAria", { name: product.name })
-        }
-        aria-expanded={isExpanded}
-        aria-controls={panelId}
-      >
-        <RotatingChevron expanded={isExpanded} />
-      </Button>
+      <ExpandStagesButton {...props} />
       <div className="min-w-0 grow basis-40 space-y-1">
         <div className="break-words hyphens-auto text-sm font-semibold text-[var(--color-foreground)]">
           {product.name}
@@ -166,11 +126,7 @@ function ProductSummary({
           <span className="min-w-0 break-words hyphens-auto text-xs text-[var(--color-muted-foreground)]">
             {t("products.ownerLabel", { name: owner?.name ?? t("products.ownerUnknown") })}
           </span>
-          <StageNotice
-            assignedCount={assignedCount}
-            countsError={countsError}
-            countsLoading={countsLoading}
-          />
+          <StageNotice {...props} />
         </div>
         {/* read-only Groups chips showing which
             ReportingGroups own this product via the explicit
@@ -181,19 +137,27 @@ function ProductSummary({
   );
 }
 
-function ProductRowActions({
-  product,
-  onEdit,
-  onArchive,
-  isArchiving,
-}: {
-  readonly product: AdminProductView;
-  readonly onEdit: (product: AdminProductView) => void;
-  readonly onArchive: (product: AdminProductView, trigger?: HTMLButtonElement) => void;
-  readonly isArchiving: boolean;
-}) {
+type ProductActionsProps = Pick<
+  ActiveProductRowProps,
+  "product" | "onEdit" | "onArchive" | "isArchiving"
+>;
+
+function archiveItem({ product, onArchive, isArchiving }: ProductActionsProps, label: string) {
+  return {
+    key: "archive",
+    label,
+    testId: `archive-product-${product.id}`,
+    disabled: isArchiving,
+    onSelect: (trigger?: HTMLButtonElement) => {
+      onArchive(product, trigger);
+    },
+  };
+}
+
+function ProductRowActions(props: ProductActionsProps) {
   const t = useTranslations("adminCore");
   const common = useTranslations("common");
+  const { product, onEdit } = props;
   return (
     <div className="md:shrink-0">
       <RowActions
@@ -205,35 +169,18 @@ function ProductRowActions({
             onEdit(product);
           },
         }}
-        items={[
-          {
-            key: "archive",
-            label: common("actions.archive"),
-            testId: `archive-product-${product.id}`,
-            disabled: isArchiving,
-            onSelect: (trigger) => {
-              onArchive(product, trigger);
-            },
-          },
-        ]}
+        items={[archiveItem(props, common("actions.archive"))]}
       />
     </div>
   );
 }
 
-function StageAssignmentDrawer({
-  product,
-  leads,
-  isExpanded,
-  id,
-  labelledBy,
-}: {
-  readonly product: AdminProductView;
-  readonly leads: readonly AdminUserView[];
-  readonly isExpanded: boolean;
+type StageDrawerProps = Pick<ActiveProductRowProps, "product" | "leads" | "isExpanded"> & {
   readonly id: string;
   readonly labelledBy: string;
-}) {
+};
+
+function StageAssignmentDrawer({ product, leads, isExpanded, id, labelledBy }: StageDrawerProps) {
   return (
     <div
       id={id}

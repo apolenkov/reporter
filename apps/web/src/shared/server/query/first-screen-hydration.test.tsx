@@ -213,12 +213,12 @@ function layoutState(session: UserSession) {
   return dehydrate(server);
 }
 
-function appTree(
-  ui: ReactNode,
-  session: UserSession,
-  client: ReturnType<typeof makeQueryClient>,
-  authState: ReturnType<typeof layoutState>,
-) {
+interface TreeSide {
+  readonly client: ReturnType<typeof makeQueryClient>;
+  readonly authState: ReturnType<typeof layoutState>;
+}
+
+function appTree(ui: ReactNode, session: UserSession, { client, authState }: TreeSide) {
   const proxy = makeTRPCProxy(client);
   return (
     <I18nProvider initialLocale="en">
@@ -273,7 +273,7 @@ async function expectCleanHydration(input: {
 
   const authState = layoutState(input.session);
   const serverClient = makeQueryClient();
-  const html = renderToString(appTree(ui, input.session, serverClient, authState));
+  const html = renderToString(appTree(ui, input.session, { client: serverClient, authState }));
   expect(html).toContain(input.expectedText);
   expect(html).toContain(input.expectedHtml ?? "");
 
@@ -292,11 +292,15 @@ async function expectCleanHydration(input: {
   let root: Root | undefined;
   try {
     await act(async () => {
-      root = hydrateRoot(container, appTree(ui, input.session, browserClient, authState), {
-        onRecoverableError: (error) => {
-          recoverable.push(error);
+      root = hydrateRoot(
+        container,
+        appTree(ui, input.session, { client: browserClient, authState }),
+        {
+          onRecoverableError: (error) => {
+            recoverable.push(error);
+          },
         },
-      });
+      );
       await Promise.resolve();
     });
     await settle();

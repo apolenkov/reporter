@@ -115,7 +115,8 @@ const FOREIGN_ANSWER_MESSAGES = new Set([
 function computeIsUnreachable(error: unknown): boolean {
   if (!(error instanceof Error)) return false;
   if (TRANSPORT_FAILURE_MESSAGES.has(error.message)) return true;
-  // The batch link drops the response on this path, so the cause is the only sign of an answer that is not JSON.
+  // The batch link drops the response here, so the cause is the only sign
+  // of an answer that is not JSON.
   return (
     error instanceof TRPCClientError &&
     readErrorData(error) === null &&
@@ -154,12 +155,15 @@ function sentence(text: string): string {
   return /[.!?]$/u.test(text) ? text : `${text}.`;
 }
 
-function reportedMessage(
-  prefix: string,
-  error: unknown,
-  details: ClientErrorDetails,
-  locale: AppLocale,
-): string {
+interface ReportedMessageContext {
+  prefix: string;
+  error: unknown;
+  details: ClientErrorDetails;
+  locale: AppLocale;
+}
+
+function reportedMessage(context: ReportedMessageContext): string {
+  const { prefix, error, details, locale } = context;
   if (!(error instanceof Error) || !error.message) return prefix;
   const translated = hasLocalizedErrorMessage(error)
     ? error.message
@@ -195,7 +199,7 @@ export function formatClientErrorMessage(
     return `${prefix}: ${t("clientErrors.invalidLink")}`;
   }
 
-  const message = reportedMessage(prefix, error, details, locale);
+  const message = reportedMessage({ prefix, error, details, locale });
   return `${ref ? sentence(message) : message}${ref}`;
 }
 

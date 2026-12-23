@@ -29,34 +29,53 @@ export interface TabHarness {
   readonly deliver: (next: DeliveredView) => Promise<void>;
 }
 
-/** One open tab of the lead form; every save is refused as stale by default. */
-export function openTab(initial: ReportSectionReadModel): TabHarness {
+function createRefusingPort() {
   const saveDraft = vi
     .fn<LeadFormWritePort["saveDraft"]>()
     .mockRejectedValue(new LeadFormWriteError("conflict", "stale version"));
-  const refetchSection = vi.fn<() => Promise<unknown>>().mockResolvedValue(undefined);
   const writePort = new InMemoryLeadFormWriteAdapter({
     saveDraft,
     submit: () => Promise.reject(new Error("Unexpected submit")),
   });
+  return { saveDraft, writePort };
+}
+
+interface DraftProbeProps extends Omit<DeliveredView, "view"> {
+  readonly writePort: LeadFormWritePort;
+  readonly refetchSection: () => Promise<unknown>;
+  readonly onCore: (core: LeadFormDraftCore) => void;
+}
+
+function DraftProbe({
+  section,
+  readOnly = false,
+  writePort,
+  refetchSection,
+  onCore,
+}: DraftProbeProps) {
+  const core = useLeadFormDraftCore({
+    writePort,
+    generation: `${section.reportId}:${section.reportSectionId}`,
+    serverSection: section,
+    sectionIdForActions: section.reportSectionId,
+    serverReadOnly: readOnly,
+    refetchSection,
+  });
+  useEffect(() => {
+    onCore(core);
+  });
+  return null;
+}
+
+/** One open tab of the lead form; every save is refused as stale by default. */
+export function openTab(initial: ReportSectionReadModel): TabHarness {
+  const { saveDraft, writePort } = createRefusingPort();
+  const refetchSection = vi.fn<() => Promise<unknown>>().mockResolvedValue(undefined);
   const seen: LeadFormDraftCore[] = [];
-  function Draft({ section, readOnly = false }: DeliveredView) {
-    const core = useLeadFormDraftCore({
-      writePort,
-      generation: `${section.reportId}:${section.reportSectionId}`,
-      serverSection: section,
-      sectionIdForActions: section.reportSectionId,
-      serverReadOnly: readOnly,
-      refetchSection,
-    });
-    useEffect(() => {
-      seen.push(core);
-    });
-    return null;
-  }
+  const probe = { writePort, refetchSection, onCore: (core: LeadFormDraftCore) => seen.push(core) };
   const page = ({ view = "overview", ...props }: DeliveredView) => (
     <UnsavedEditsScopeProvider>
-      <Draft key={view} {...props} />
+      <DraftProbe key={view} {...props} {...probe} />
     </UnsavedEditsScopeProvider>
   );
   const { rerender } = render(page({ section: initial }));

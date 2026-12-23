@@ -101,7 +101,7 @@ function ownItemPlacements(
     .map((item, index) =>
       placeAt(resolveProductKey(item.projectId), item.activityId, {
         column: item.type === "current" ? "current" : "next",
-        row: buildOwnItemRow(item, owner(item), index, locale),
+        row: buildOwnItemRow(item, { owner: owner(item), index, locale }),
       }),
     );
 }
@@ -115,7 +115,7 @@ function ownRiskPlacements(
     .map((risk, index) =>
       placeAt(resolveProductKey(risk.projectId), risk.activityId, {
         column: "risks",
-        row: buildOwnRiskRow(risk, owner(risk), index, locale),
+        row: buildOwnRiskRow(risk, { owner: owner(risk), index, locale }),
       }),
     );
 }
@@ -129,7 +129,7 @@ function ownDecisionPlacements(
     .map((decision, index) =>
       placeAt(resolveProductKey(decision.productId), decision.activityId, {
         column: "decisions",
-        row: buildOwnDecisionRow(decision, owner(decision), index, locale),
+        row: buildOwnDecisionRow(decision, { owner: owner(decision), index, locale }),
       }),
     );
 }

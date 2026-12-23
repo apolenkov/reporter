@@ -72,9 +72,8 @@ function hasLifecycleShortcuts(entry: UnifiedActivityEntry): boolean {
   return entry.week === "current" && entry.bucket !== "done";
 }
 
-function ActivityBucketGroup({
-  bucket,
-  entries,
+function BucketItemCard({
+  entry,
   risks,
   readOnly,
   publishedLockedIds,
@@ -82,6 +81,30 @@ function ActivityBucketGroup({
   onDelete,
   onMarkComplete,
   onMoveToNextWeek,
+}: BucketCardProps & { readonly entry: UnifiedActivityEntry }) {
+  const shortcuts = hasLifecycleShortcuts(entry);
+  return (
+    <ItemCard
+      item={entry.item}
+      risks={risks}
+      readOnly={readOnly}
+      publishedLocked={publishedLockedIds?.has(entry.item.id)}
+      onEdit={() => {
+        onEdit(entry);
+      }}
+      onDelete={() => {
+        onDelete(entry);
+      }}
+      onMarkComplete={shortcuts ? onMarkComplete : undefined}
+      onMoveToNextWeek={shortcuts ? onMoveToNextWeek : undefined}
+    />
+  );
+}
+
+function ActivityBucketGroup({
+  bucket,
+  entries,
+  ...card
 }: BucketCardProps & {
   readonly bucket: ActivityBucket;
   readonly entries: readonly UnifiedActivityEntry[];
@@ -91,21 +114,7 @@ function ActivityBucketGroup({
       <BucketHeading bucket={bucket} count={entries.length} />
       <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
         {entries.map((entry) => (
-          <ItemCard
-            key={`${entry.week}-${entry.item.id}`}
-            item={entry.item}
-            risks={risks}
-            readOnly={readOnly}
-            publishedLocked={publishedLockedIds?.has(entry.item.id)}
-            onEdit={() => {
-              onEdit(entry);
-            }}
-            onDelete={() => {
-              onDelete(entry);
-            }}
-            onMarkComplete={hasLifecycleShortcuts(entry) ? onMarkComplete : undefined}
-            onMoveToNextWeek={hasLifecycleShortcuts(entry) ? onMoveToNextWeek : undefined}
-          />
+          <BucketItemCard key={`${entry.week}-${entry.item.id}`} entry={entry} {...card} />
         ))}
       </div>
     </div>
@@ -123,13 +132,7 @@ function groupByBucket(
 
 export function ActivityBucketList({
   entries,
-  risks,
-  readOnly,
-  publishedLockedIds,
-  onEdit,
-  onDelete,
-  onMarkComplete,
-  onMoveToNextWeek,
+  ...card
 }: BucketCardProps & {
   readonly entries: readonly UnifiedActivityEntry[];
 }): JSX.Element {
@@ -140,13 +143,7 @@ export function ActivityBucketList({
           key={group.bucket}
           bucket={group.bucket}
           entries={group.entries}
-          risks={risks}
-          readOnly={readOnly}
-          publishedLockedIds={publishedLockedIds}
-          onEdit={onEdit}
-          onDelete={onDelete}
-          onMarkComplete={onMarkComplete}
-          onMoveToNextWeek={onMoveToNextWeek}
+          {...card}
         />
       ))}
     </>

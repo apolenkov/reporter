@@ -43,6 +43,45 @@ function tabColumnSuffix(
   return "";
 }
 
+interface WeekTabProps {
+  readonly id: string;
+  readonly column: StatusColumn;
+  readonly suffix: string;
+  readonly period: string | null | undefined;
+}
+
+function WeekTab({ id, column, suffix, period }: WeekTabProps) {
+  const tc = useTranslations("common");
+  return (
+    <TabsTrigger
+      value={column.source}
+      data-overview-week-tab={column.source}
+      id={id + column.source}
+      aria-controls={id}
+      className="h-auto min-h-11 min-w-0 flex-col px-1 gap-0 self-stretch rounded-[var(--radius-sm)] data-[state=active]:bg-[var(--color-card)] data-[state=active]:shadow-xs"
+    >
+      <span className="max-w-full whitespace-normal text-center leading-tight wrap-anywhere hyphens-auto">
+        {tc(column.tabKey)}
+        {suffix}
+      </span>
+      {period && (
+        <span className="max-w-full whitespace-normal text-center text-xs leading-tight wrap-anywhere hyphens-auto">
+          {period}
+        </span>
+      )}
+    </TabsTrigger>
+  );
+}
+
+interface WeekTabsListProps {
+  readonly id: string;
+  readonly columns: readonly StatusColumn[];
+  readonly plans: number;
+  readonly hidePreviousColumn?: boolean | undefined;
+  readonly nextCount?: number | undefined;
+  readonly periods?: StatusOverviewModel["periods"] | undefined;
+}
+
 function WeekTabsList({
   id,
   columns,
@@ -50,16 +89,8 @@ function WeekTabsList({
   hidePreviousColumn,
   nextCount,
   periods,
-}: {
-  readonly id: string;
-  readonly columns: readonly StatusColumn[];
-  readonly plans: number;
-  readonly hidePreviousColumn?: boolean | undefined;
-  readonly nextCount?: number | undefined;
-  readonly periods?: StatusOverviewModel["periods"] | undefined;
-}): JSX.Element {
+}: WeekTabsListProps): JSX.Element {
   const t = useTranslations("leadOverview");
-  const tc = useTranslations("common");
   const tabsRef = useStickyWeekTabsRef();
   return (
     <TabsList
@@ -68,24 +99,13 @@ function WeekTabsList({
       className="overview-week-tabs mb-3 min-h-14 w-full group-data-[orientation=horizontal]/tabs:h-auto rounded-[var(--radius)] border border-[var(--color-border-strong)] bg-[var(--color-surface-muted)] p-1"
     >
       {columns.map((column) => (
-        <TabsTrigger
+        <WeekTab
           key={column.source}
-          value={column.source}
-          data-overview-week-tab={column.source}
-          id={id + column.source}
-          aria-controls={id}
-          className="h-auto min-h-11 min-w-0 flex-col px-1 gap-0 self-stretch rounded-[var(--radius-sm)] data-[state=active]:bg-[var(--color-card)] data-[state=active]:shadow-xs"
-        >
-          <span className="max-w-full whitespace-normal text-center leading-tight wrap-anywhere hyphens-auto">
-            {tc(column.tabKey)}
-            {tabColumnSuffix(column.source, plans, hidePreviousColumn ? nextCount : undefined)}
-          </span>
-          {periods?.[column.key] && (
-            <span className="max-w-full whitespace-normal text-center text-xs leading-tight wrap-anywhere hyphens-auto">
-              {periods[column.key]}
-            </span>
-          )}
-        </TabsTrigger>
+          id={id}
+          column={column}
+          suffix={tabColumnSuffix(column.source, plans, hidePreviousColumn ? nextCount : undefined)}
+          period={periods?.[column.key]}
+        />
       ))}
     </TabsList>
   );
@@ -110,44 +130,20 @@ function activeWeekOf(week: string, hidePreviousColumn: boolean | undefined): st
   return week;
 }
 
-function WeekGridTabs({
-  id,
-  narrow,
-  tabbed,
-  activeWeek,
-  columns,
-  plans,
-  hidePreviousColumn,
-  nextCount,
-  periods,
-  onWeekChange,
-  children,
-}: {
-  readonly id: string;
+interface WeekGridTabsProps extends WeekTabsListProps {
   readonly narrow: boolean;
   readonly tabbed: boolean;
   readonly activeWeek: string;
-  readonly columns: readonly StatusColumn[];
-  readonly plans: number;
-  readonly hidePreviousColumn?: boolean | undefined;
-  readonly nextCount?: number | undefined;
-  readonly periods?: StatusOverviewModel["periods"] | undefined;
   readonly onWeekChange: (week: string) => void;
   readonly children: ReactNode;
-}): JSX.Element {
+}
+
+function WeekGridTabs(props: WeekGridTabsProps): JSX.Element {
+  const { id, narrow, tabbed, activeWeek, onWeekChange, children } = props;
   const showTabs = narrow && tabbed;
   return (
     <Tabs value={activeWeek} onValueChange={onWeekChange}>
-      {tabbed && (
-        <WeekTabsList
-          id={id}
-          columns={columns}
-          plans={plans}
-          hidePreviousColumn={hidePreviousColumn}
-          nextCount={nextCount}
-          periods={periods}
-        />
-      )}
+      {tabbed && <WeekTabsList {...props} />}
       <div
         id={id}
         role={showTabs ? "tabpanel" : undefined}
@@ -161,29 +157,26 @@ function WeekGridTabs({
   );
 }
 
-export function OverviewWeekGrid({
-  children,
-  plans,
-  planCount,
-  answered,
-  planActionsBlocked,
-  periods,
-  showProgress,
-  firstPlanId,
-  hidePreviousColumn,
-  nextCount,
-  stackWeeks,
-}: OverviewWeekGridProps): JSX.Element {
+function visibleColumnsFor(hidePreviousColumn: boolean | undefined): readonly StatusColumn[] {
+  return hidePreviousColumn
+    ? STATUS_OVERVIEW_COLUMNS.filter((column) => column.source !== "previous")
+    : STATUS_OVERVIEW_COLUMNS;
+}
+
+function useWeekSelection({ hidePreviousColumn, stackWeeks }: OverviewWeekGridProps) {
   const { ref, narrow } = useNarrowWeekGrid();
   const [week, setWeek] = useState("current");
   const id = useId();
   // The server cannot measure the grid, so the tabs are always in the markup of a
   // grid that uses them, and the container query decides when they show.
   const tabbed = stackWeeks !== true;
-  const visibleColumns = hidePreviousColumn
-    ? STATUS_OVERVIEW_COLUMNS.filter((column) => column.source !== "previous")
-    : STATUS_OVERVIEW_COLUMNS;
   const activeWeek = activeWeekOf(week, hidePreviousColumn);
+  return { ref, narrow, setWeek, id, tabbed, activeWeek };
+}
+
+export function OverviewWeekGrid(props: OverviewWeekGridProps): JSX.Element {
+  const { children, planCount, showProgress, hidePreviousColumn } = props;
+  const { ref, narrow, setWeek, id, tabbed, activeWeek } = useWeekSelection(props);
   return (
     <div
       ref={ref}
@@ -193,28 +186,61 @@ export function OverviewWeekGrid({
     >
       {showProgress && planCount > 0 && (
         <PlanProgress
-          {...{ planCount, answered, plans, firstPlanId, planActionsBlocked }}
+          {...props}
           onReveal={() => {
             setWeek("current");
           }}
         />
       )}
       <WeekGridTabs
-        id={id}
-        narrow={narrow}
-        tabbed={tabbed}
-        activeWeek={activeWeek}
-        columns={visibleColumns}
-        plans={plans}
-        hidePreviousColumn={hidePreviousColumn}
-        nextCount={nextCount}
-        periods={periods}
+        {...props}
+        {...{ id, narrow, tabbed, activeWeek }}
+        columns={visibleColumnsFor(hidePreviousColumn)}
         onWeekChange={setWeek}
       >
         {children}
       </WeekGridTabs>
     </div>
   );
+}
+
+function RevealPlansLink({
+  plans,
+  firstPlanId,
+  onReveal,
+}: {
+  readonly plans: number;
+  readonly firstPlanId: string;
+  readonly onReveal: () => void;
+}) {
+  const t = useTranslations("leadOverview");
+  return (
+    <a
+      className="font-semibold text-primary underline underline-offset-4"
+      href={`#${firstPlanId}`}
+      onClick={(event) => {
+        event.preventDefault();
+        onReveal();
+        requestAnimationFrame(() => {
+          const target = document.getElementById(firstPlanId);
+          revealAndFocus(target, {
+            scope: target?.closest("article") ?? null,
+          });
+        });
+      }}
+    >
+      {t("gr.pa", { count: plans })}
+    </a>
+  );
+}
+
+interface PlanProgressProps {
+  readonly planCount: number;
+  readonly answered: number;
+  readonly planActionsBlocked?: boolean | undefined;
+  readonly plans: number;
+  readonly firstPlanId: string | undefined;
+  readonly onReveal: () => void;
 }
 
 function PlanProgress({
@@ -224,14 +250,7 @@ function PlanProgress({
   plans,
   firstPlanId,
   onReveal,
-}: {
-  readonly planCount: number;
-  readonly answered: number;
-  readonly planActionsBlocked?: boolean | undefined;
-  readonly plans: number;
-  readonly firstPlanId: string | undefined;
-  readonly onReveal: () => void;
-}): JSX.Element {
+}: PlanProgressProps): JSX.Element {
   const t = useTranslations("leadOverview");
   return (
     <p className="mb-2 flex flex-wrap items-center gap-x-3 text-sm">
@@ -239,22 +258,7 @@ function PlanProgress({
       <span className="text-muted-foreground">{t("gr.hn")}</span>
       {firstPlanId && planActionsBlocked && <span>{t("gr.sc")}</span>}
       {firstPlanId && !planActionsBlocked && (
-        <a
-          className="font-semibold text-primary underline underline-offset-4"
-          href={`#${firstPlanId}`}
-          onClick={(event) => {
-            event.preventDefault();
-            onReveal();
-            requestAnimationFrame(() => {
-              const target = document.getElementById(firstPlanId);
-              revealAndFocus(target, {
-                scope: target?.closest("article") ?? null,
-              });
-            });
-          }}
-        >
-          {t("gr.pa", { count: plans })}
-        </a>
+        <RevealPlansLink plans={plans} firstPlanId={firstPlanId} onReveal={onReveal} />
       )}
     </p>
   );

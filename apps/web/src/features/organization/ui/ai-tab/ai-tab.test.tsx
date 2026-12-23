@@ -166,14 +166,16 @@ const makeFeature = (
   };
 };
 
+type WorkspaceReads = Readonly<{
+  catalog?: () => Readonly<{ features: AiPromptFeatureRead[] }>;
+  provider?: () => AiProviderControlRead;
+  feature?: (featureKey: string) => AiPromptFeatureRead;
+}>;
+
 function renderWorkspace(
   feature: AiPromptFeatureRead,
   additionalFeatures: AiPromptFeatureRead[] = [],
-  catalogRead?: () => Readonly<{ features: AiPromptFeatureRead[] }>,
-  readOverrides?: Readonly<{
-    provider?: () => AiProviderControlRead;
-    feature?: (featureKey: string) => AiPromptFeatureRead;
-  }>,
+  readOverrides?: WorkspaceReads,
 ) {
   const features = [feature, ...additionalFeatures];
   const reads = { provider: 0, list: 0, feature: 0 };
@@ -195,7 +197,7 @@ function renderWorkspace(
       path: ["admin", "aiPrompts", "list"],
       query: () => {
         reads.list += 1;
-        return catalogRead?.() ?? { features };
+        return readOverrides?.catalog?.() ?? { features };
       },
     },
     {
@@ -349,19 +351,15 @@ describe("AiTab", () => {
     };
     let providerAvailable = true;
     const currentFeature = () => (providerAvailable ? availableFeature : unavailableFeature);
-    const { captured, reads } = renderWorkspace(
-      availableFeature,
-      [],
-      () => ({ features: [currentFeature()] }),
-      {
-        provider: () => ({
-          ...providerControl,
-          enabled: providerAvailable,
-          availability: providerAvailable ? "available" : "not_configured",
-        }),
-        feature: () => currentFeature(),
-      },
-    );
+    const { captured, reads } = renderWorkspace(availableFeature, [], {
+      catalog: () => ({ features: [currentFeature()] }),
+      provider: () => ({
+        ...providerControl,
+        enabled: providerAvailable,
+        availability: providerAvailable ? "available" : "not_configured",
+      }),
+      feature: () => currentFeature(),
+    });
     const disableMutation = captured["admin.aiProvider.disable"];
     if (!disableMutation) throw new Error("Disable mutation was not captured");
     disableMutation.mutationFn.mockImplementation(() => {
@@ -403,7 +401,6 @@ describe("AiTab", () => {
         }),
       ),
       [],
-      undefined,
       {
         provider: () => ({
           ...providerControl,
@@ -435,9 +432,11 @@ describe("AiTab", () => {
       }),
     );
     let catalogAvailable = false;
-    const { reads } = renderWorkspace(feature, [], () => {
-      if (!catalogAvailable) throw new Error("catalog unavailable");
-      return { features: [feature] };
+    const { reads } = renderWorkspace(feature, [], {
+      catalog: () => {
+        if (!catalogAvailable) throw new Error("catalog unavailable");
+        return { features: [feature] };
+      },
     });
 
     const error = await screen.findByText("AI feature catalog could not be loaded.");

@@ -6,6 +6,16 @@ import { stageDisplayList, stageDisplayName } from "../../../shared/lib/format/s
 import { HintTooltip } from "../../../shared/ui/report-shell/reason-tooltip";
 import type { ItemCardStageTags } from "../model/stage-ownership/stage-tags";
 
+function HiddenStagesBadge({ label, count }: { readonly label: string; readonly count: number }) {
+  return (
+    <HintTooltip content={label} describedBy>
+      <Badge tone="neutral" className="w-fit px-2">
+        +{count}
+      </Badge>
+    </HintTooltip>
+  );
+}
+
 export function ItemCardStageTagsRow(props: ItemCardStageTags): JSX.Element | null {
   const t = useTranslations("leadBoard");
   const locale = useAppLocale();
@@ -31,13 +41,7 @@ export function ItemCardStageTagsRow(props: ItemCardStageTags): JSX.Element | nu
           </HintTooltip>
         );
       })}
-      {hiddenStageCount > 0 && (
-        <HintTooltip content={stagesLabel} describedBy>
-          <Badge tone="neutral" className="w-fit px-2">
-            +{hiddenStageCount}
-          </Badge>
-        </HintTooltip>
-      )}
+      {hiddenStageCount > 0 && <HiddenStagesBadge label={stagesLabel} count={hiddenStageCount} />}
     </span>
   );
 }

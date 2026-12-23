@@ -37,30 +37,8 @@ export interface ProductGroupsView {
   readonly isError: boolean;
 }
 
-export function ProductGroupChips({ group, isLoading, isError }: ProductGroupsView): JSX.Element {
+function OwningGroupList({ group }: { readonly group: OwningGroup }) {
   const t = useTranslations("adminCore");
-  if (isLoading) {
-    return (
-      <ProductGroupChipsMessage kind="loading">
-        {t("products.groupsLoading")}
-      </ProductGroupChipsMessage>
-    );
-  }
-
-  if (isError) {
-    return (
-      <ProductGroupChipsMessage kind="error">
-        {t("products.groupsUnavailable")}
-      </ProductGroupChipsMessage>
-    );
-  }
-
-  if (group === undefined) {
-    return (
-      <ProductGroupChipsMessage kind="empty">{t("products.noGroups")}</ProductGroupChipsMessage>
-    );
-  }
-
   return (
     <ul
       className="flex flex-wrap gap-1"
@@ -72,4 +50,28 @@ export function ProductGroupChips({ group, isLoading, isError }: ProductGroupsVi
       </li>
     </ul>
   );
+}
+
+export function ProductGroupChips({ group, isLoading, isError }: ProductGroupsView): JSX.Element {
+  const t = useTranslations("adminCore");
+  if (isLoading) {
+    return (
+      <ProductGroupChipsMessage kind="loading">
+        {t("products.groupsLoading")}
+      </ProductGroupChipsMessage>
+    );
+  }
+  if (isError) {
+    return (
+      <ProductGroupChipsMessage kind="error">
+        {t("products.groupsUnavailable")}
+      </ProductGroupChipsMessage>
+    );
+  }
+  if (group === undefined) {
+    return (
+      <ProductGroupChipsMessage kind="empty">{t("products.noGroups")}</ProductGroupChipsMessage>
+    );
+  }
+  return <OwningGroupList group={group} />;
 }

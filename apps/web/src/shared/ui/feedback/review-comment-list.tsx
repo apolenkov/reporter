@@ -7,6 +7,35 @@ import type { JSX } from "react";
 import { useAppLocale, useTranslations } from "../../../i18n/provider";
 import { useOrganizationTimeZone } from "../../lib/auth/session-provider";
 
+interface ReviewCommentItemProps {
+  readonly comment: RecordCommentView;
+  readonly timeZone: string;
+  readonly renderAction: ((comment: RecordCommentView) => ReactNode) | undefined;
+}
+
+function ReviewCommentItem({ comment, timeZone, renderAction }: ReviewCommentItemProps) {
+  const t = useTranslations("leadRecords");
+  const locale = useAppLocale();
+  return (
+    <li className="rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface-muted)] px-2.5 py-1.5">
+      <div className="flex items-baseline justify-between gap-2">
+        <span className="min-w-0 break-words text-xs font-semibold text-[var(--color-foreground)] [overflow-wrap:anywhere] hyphens-auto">
+          {comment.reviewerName ?? t("shared.feedback.reviewer")}
+        </span>
+        <span className="flex shrink-0 items-center gap-2">
+          <span className="text-xs text-[var(--color-muted-foreground)]">
+            {formatOrganizationMomentWithYear(comment.createdAt, timeZone, locale)}
+          </span>
+          {renderAction?.(comment)}
+        </span>
+      </div>
+      <p className="mt-0.5 whitespace-pre-wrap break-words text-sm leading-snug text-[var(--color-foreground)] [overflow-wrap:anywhere] hyphens-auto">
+        {comment.text}
+      </p>
+    </li>
+  );
+}
+
 // Shared read-only comment stack. `renderAction` injects a per-comment control
 // (e.g. Delete) without this component owning mutations — lead surface passes nothing.
 export function ReviewCommentList({
@@ -19,7 +48,6 @@ export function ReviewCommentList({
   readonly renderAction?: (comment: RecordCommentView) => ReactNode;
 }): JSX.Element | null {
   const t = useTranslations("leadRecords");
-  const locale = useAppLocale();
   const timeZone = useOrganizationTimeZone();
   if (comments.length === 0) return null;
   return (
@@ -28,25 +56,12 @@ export function ReviewCommentList({
       aria-label={t("shared.feedback.commentsAria")}
     >
       {comments.map((comment) => (
-        <li
+        <ReviewCommentItem
           key={comment.id}
-          className="rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface-muted)] px-2.5 py-1.5"
-        >
-          <div className="flex items-baseline justify-between gap-2">
-            <span className="min-w-0 break-words text-xs font-semibold text-[var(--color-foreground)] [overflow-wrap:anywhere] hyphens-auto">
-              {comment.reviewerName ?? t("shared.feedback.reviewer")}
-            </span>
-            <span className="flex shrink-0 items-center gap-2">
-              <span className="text-xs text-[var(--color-muted-foreground)]">
-                {formatOrganizationMomentWithYear(comment.createdAt, timeZone, locale)}
-              </span>
-              {renderAction?.(comment)}
-            </span>
-          </div>
-          <p className="mt-0.5 whitespace-pre-wrap break-words text-sm leading-snug text-[var(--color-foreground)] [overflow-wrap:anywhere] hyphens-auto">
-            {comment.text}
-          </p>
-        </li>
+          comment={comment}
+          timeZone={timeZone}
+          renderAction={renderAction}
+        />
       ))}
     </ul>
   );

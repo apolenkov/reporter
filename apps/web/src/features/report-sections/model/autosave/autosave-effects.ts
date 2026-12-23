@@ -115,10 +115,7 @@ function reportedAutosaveState(
   return current;
 }
 
-// Render-visible save status of the current draft. A draft equal to the held
-// conflict key is unsaved and waits for the Lead, so it reports an error and
-// never arms the debounce.
-export function autosaveDraftView(view: {
+interface AutosaveViewInput {
   readonly payload: DraftSaveContent | null;
   readonly heldKey: string | null;
   readonly lastSavedKey: string;
@@ -126,14 +123,16 @@ export function autosaveDraftView(view: {
   readonly reportSectionId: string | null;
   readonly autosaveState: AutosaveState;
   readonly uncertain?: boolean;
-}): {
-  payloadKey: string;
-  currentPayloadMatchesSavedBaseline: boolean;
-  dirty: boolean;
-  armed: boolean;
-  state: AutosaveState;
-} {
-  const payloadKey = view.payload === null ? "" : encodeDraftSaveComparisonKey(view.payload);
+}
+
+interface AutosaveDraftFlags {
+  readonly currentPayloadMatchesSavedBaseline: boolean;
+  readonly dirty: boolean;
+  readonly held: boolean;
+  readonly armed: boolean;
+}
+
+function autosaveDraftFlags(view: AutosaveViewInput, payloadKey: string): AutosaveDraftFlags {
   const hasPayload = payloadKey !== "";
   const currentPayloadMatchesSavedBaseline =
     hasPayload && !view.uncertain && payloadKey === view.lastSavedKey;
@@ -144,20 +143,41 @@ export function autosaveDraftView(view: {
     !held &&
     (!view.uncertain || payloadKey !== view.lastSavedKey) &&
     Boolean(view.reportSectionId);
-  const state: AutosaveState =
-    held || (view.uncertain && payloadKey === view.lastSavedKey)
-      ? "error"
-      : reportedAutosaveState(
-          view.autosaveState,
-          armed,
-          !dirty && view.lastSavedKey === payloadKey,
-        );
+  return { currentPayloadMatchesSavedBaseline, dirty, held, armed };
+}
+
+function visibleAutosaveState(
+  view: AutosaveViewInput,
+  payloadKey: string,
+  { held, armed, dirty }: AutosaveDraftFlags,
+): AutosaveState {
+  if (held || (view.uncertain && payloadKey === view.lastSavedKey)) return "error";
+  return reportedAutosaveState(
+    view.autosaveState,
+    armed,
+    !dirty && view.lastSavedKey === payloadKey,
+  );
+}
+
+// Render-visible save status of the current draft. A draft equal to the held
+// conflict key is unsaved and waits for the Lead, so it reports an error and
+// never arms the debounce.
+export function autosaveDraftView(view: AutosaveViewInput): {
+  payloadKey: string;
+  currentPayloadMatchesSavedBaseline: boolean;
+  dirty: boolean;
+  armed: boolean;
+  state: AutosaveState;
+} {
+  const payloadKey = view.payload === null ? "" : encodeDraftSaveComparisonKey(view.payload);
+  const flags = autosaveDraftFlags(view, payloadKey);
+  const { currentPayloadMatchesSavedBaseline, dirty, armed } = flags;
   return {
     payloadKey,
     currentPayloadMatchesSavedBaseline,
     dirty,
     armed,
-    state,
+    state: visibleAutosaveState(view, payloadKey, flags),
   };
 }
 

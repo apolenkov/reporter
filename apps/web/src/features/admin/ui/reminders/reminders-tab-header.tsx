@@ -14,37 +14,44 @@ interface RemindersTabHeaderProps {
   readonly newReminderDisabled: boolean;
 }
 
-export function RemindersTabHeader({
-  policyCount,
-  search,
-  onSearchChange,
-  onNewReminder,
-  newReminderDisabled,
-}: RemindersTabHeaderProps): JSX.Element {
+function NewReminderButton({
+  onClick,
+  disabled,
+}: {
+  readonly onClick: () => void;
+  readonly disabled: boolean;
+}) {
+  const t = useTranslations("adminOps");
+  return (
+    <TabPrimaryButton
+      label={t("reminders.newButton")}
+      ariaLabel={t("reminders.newButton")}
+      icon={<PlusIcon />}
+      onClick={onClick}
+      disabled={disabled}
+      testId="new-policy-button"
+    />
+  );
+}
+
+export function RemindersTabHeader(props: RemindersTabHeaderProps): JSX.Element {
   const t = useTranslations("adminOps");
   return (
     <TabHeader
       title={t("reminders.title")}
       description={t("reminders.description")}
-      count={t("reminders.count", { count: policyCount })}
+      count={t("reminders.count", { count: props.policyCount })}
       search={
         <TabSearch
-          value={search}
-          onChange={onSearchChange}
+          value={props.search}
+          onChange={props.onSearchChange}
           placeholder={t("reminders.searchPlaceholder")}
           testId="reminders-search"
           ariaLabel={t("reminders.searchAria")}
         />
       }
       actions={
-        <TabPrimaryButton
-          label={t("reminders.newButton")}
-          ariaLabel={t("reminders.newButton")}
-          icon={<PlusIcon />}
-          onClick={onNewReminder}
-          disabled={newReminderDisabled}
-          testId="new-policy-button"
-        />
+        <NewReminderButton onClick={props.onNewReminder} disabled={props.newReminderDisabled} />
       }
     />
   );

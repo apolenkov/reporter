@@ -5,7 +5,7 @@ import { useUiText } from "@weeklyreport/ui/lib/ui-text";
 import { cn } from "@weeklyreport/ui/lib/utils";
 import { XIcon } from "lucide-react";
 import { Dialog as DialogPrimitive } from "radix-ui";
-import * as React from "react";
+import type * as React from "react";
 
 import { useDialogFocus } from "./dialog-focus";
 

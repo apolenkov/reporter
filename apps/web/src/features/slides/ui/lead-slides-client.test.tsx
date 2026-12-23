@@ -32,16 +32,19 @@ const ITEM_ID = "66666666-6666-4666-8666-666666666666";
 const ITEM_STABLE_ID = "77777777-7777-4777-8777-777777777777";
 const STAGE_ID = "88888888-8888-4888-8888-888888888888";
 
-let mockPathname = `/reporter/report/${REPORT_ID}`;
-let mockSearchParams = new URLSearchParams();
-let mockActivationRef: { kind: "item"; stableId: string } = {
-  kind: "item",
-  stableId: ITEM_STABLE_ID,
+const mock: {
+  pathname: string;
+  searchParams: URLSearchParams;
+  activationRef: { kind: "item"; stableId: string };
+} = {
+  pathname: `/reporter/report/${REPORT_ID}`,
+  searchParams: new URLSearchParams(),
+  activationRef: { kind: "item", stableId: ITEM_STABLE_ID },
 };
 
 vi.mock("next/navigation", () => ({
-  usePathname: () => mockPathname,
-  useSearchParams: () => mockSearchParams,
+  usePathname: () => mock.pathname,
+  useSearchParams: () => mock.searchParams,
 }));
 
 vi.mock("sonner", () => ({
@@ -65,7 +68,7 @@ vi.mock("./slide-layout/status-slide-deck", () => ({
       <button
         type="button"
         data-testid="activate-row"
-        onClick={() => onRowActivate?.(mockActivationRef)}
+        onClick={() => onRowActivate?.(mock.activationRef)}
       >
         activate row
       </button>
@@ -235,7 +238,7 @@ function renderHarness({
   readonly byPeriodQueryFn?: (input: unknown) => unknown;
   readonly pageHeading?: boolean;
 } = {}) {
-  mockSearchParams = new URLSearchParams(search);
+  mock.searchParams = new URLSearchParams(search);
   const densityProps =
     density === undefined
       ? {}
@@ -297,9 +300,9 @@ function renderHarness({
 }
 
 beforeEach(() => {
-  mockPathname = `/reporter/report/${REPORT_ID}`;
-  mockSearchParams = new URLSearchParams();
-  mockActivationRef = { kind: "item", stableId: ITEM_STABLE_ID };
+  mock.pathname = `/reporter/report/${REPORT_ID}`;
+  mock.searchParams = new URLSearchParams();
+  mock.activationRef = { kind: "item", stableId: ITEM_STABLE_ID };
 });
 
 afterEach(() => {
@@ -482,7 +485,7 @@ describe("LeadSlidesClient inline slide editing", () => {
   });
 
   it("keeps the no-report state under a stale notice when a refresh fails", async () => {
-    mockPathname = "/reporter/slides";
+    mock.pathname = "/reporter/slides";
     let fail = false;
     const { queryClient } = renderHarness({
       activeQueryFn: () => (fail ? Promise.reject(new Error("refresh failed")) : null),

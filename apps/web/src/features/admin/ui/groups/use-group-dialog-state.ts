@@ -24,10 +24,25 @@ export interface GroupDialogState {
   readonly openDialog: (group: AdminGroupView | null) => void;
 }
 
-export function useGroupDialogState(): GroupDialogState {
-  const [editingGroup, setEditingGroup] = useState<AdminGroupView | null>(null);
+function useArchiveTarget() {
   const [archiveTarget, setArchiveTarget] = useState<AdminGroupView | null>(null);
   const archiveTriggerRef = useRef<HTMLElement | null>(null);
+  return {
+    archiveTarget,
+    archiveTriggerRef,
+    openArchive: (group: AdminGroupView, trigger?: HTMLButtonElement) => {
+      archiveTriggerRef.current = trigger ?? null;
+      setArchiveTarget(group);
+    },
+    closeArchive: () => {
+      setArchiveTarget(null);
+    },
+  };
+}
+
+export function useGroupDialogState(): GroupDialogState {
+  const [editingGroup, setEditingGroup] = useState<AdminGroupView | null>(null);
+  const archive = useArchiveTarget();
   const [showDialog, setShowDialog] = useState(false);
   const [form, setForm] = useState<GroupFormData>(EMPTY_GROUP_FORM);
   const [reloadKey, setReloadKey] = useState(0);
@@ -39,29 +54,15 @@ export function useGroupDialogState(): GroupDialogState {
     setShowDialog(true);
   }
 
-  return {
-    editingGroup,
-    archiveTarget,
-    archiveTriggerRef,
-    openArchive: (group, trigger) => {
-      archiveTriggerRef.current = trigger ?? null;
-      setArchiveTarget(group);
-    },
-    closeArchive: () => {
-      setArchiveTarget(null);
-    },
-    showDialog,
-    closeDialog: () => {
-      setShowDialog(false);
-    },
-    form,
-    setForm,
-    reloadKey,
-    applyFreshGroup: (group: AdminGroupView) => {
-      setEditingGroup(group);
-      setForm(formFromGroup(group));
-      setReloadKey((key) => key + 1);
-    },
-    openDialog,
+  const closeDialog = () => {
+    setShowDialog(false);
   };
+  const applyFreshGroup = (group: AdminGroupView) => {
+    setEditingGroup(group);
+    setForm(formFromGroup(group));
+    setReloadKey((key) => key + 1);
+  };
+
+  const dialog = { editingGroup, showDialog, closeDialog, openDialog };
+  return { ...archive, ...dialog, form, setForm, reloadKey, applyFreshGroup };
 }

@@ -24,7 +24,7 @@ vi.mock("next/navigation", () => ({
 
 const clientErrorReporting = vi.hoisted(() => ({
   logClientError: vi.fn(),
-  formatClientErrorMessage: vi.fn((prefix: string, _error: unknown): string => `${prefix}.`),
+  formatClientErrorMessage: vi.fn((prefix: string): string => `${prefix}.`),
 }));
 vi.mock("../../../shared/lib/errors/client-error-reporting", () => clientErrorReporting);
 vi.mock("sonner", () => ({

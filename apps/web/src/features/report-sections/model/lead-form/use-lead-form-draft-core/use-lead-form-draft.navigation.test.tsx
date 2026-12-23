@@ -78,18 +78,19 @@ async function editAndSave(harness: Harness) {
   });
 }
 
+function savedSectionA(submit: boolean): ReportSectionReadModel {
+  return {
+    ...sectionA,
+    version: 11,
+    status: submit ? "submitted" : "draft",
+    submittedAt: submit ? new Date("2026-09-05T00:00:00Z") : null,
+  };
+}
+
 async function finish(harness: Harness, completion: Completion, submit = false) {
   await act(async () => {
-    if (completion === "success") {
-      harness.pending.resolve({
-        ...sectionA,
-        version: 11,
-        status: submit ? "submitted" : "draft",
-        submittedAt: submit ? new Date("2026-09-05T00:00:00Z") : null,
-      });
-    } else {
-      harness.pending.reject(new LeadFormWriteError(completion, "Old write failed"));
-    }
+    if (completion === "success") harness.pending.resolve(savedSectionA(submit));
+    else harness.pending.reject(new LeadFormWriteError(completion, "Old write failed"));
     await vi.advanceTimersByTimeAsync(0);
   });
 }

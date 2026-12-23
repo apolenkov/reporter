@@ -43,6 +43,40 @@ function shortDateLabel(date: Date, locale: AppLocale): string {
   return formatterFor(locale).dateTime(date, { month: "short", day: "numeric", timeZone: "UTC" });
 }
 
+// Same UTC month and day: one compact label names the whole range.
+function isSameUtcDay(s: Date, e: Date): boolean {
+  return sameUtcMonth(s, e) && s.getUTCDate() === e.getUTCDate();
+}
+
+function sameUtcMonth(s: Date, e: Date): boolean {
+  return s.getUTCMonth() === e.getUTCMonth() && s.getUTCFullYear() === e.getUTCFullYear();
+}
+
+// Inside one month Russian names the month once, after both days.
+function ruPeriodRange(s: Date, e: Date, locale: AppLocale): string {
+  if (sameUtcMonth(s, e))
+    return `${dayLabel(s, locale)}–${dayLabel(e, locale)} ${monthShortLabel(s, locale)}`;
+  return `${shortDateLabel(s, locale)} — ${shortDateLabel(e, locale)}`;
+}
+
+function enPeriodRange(s: Date, e: Date, locale: AppLocale): string {
+  if (sameUtcMonth(s, e)) return `${shortDateLabel(s, locale)}–${dayLabel(e, locale)}`;
+  return `${shortDateLabel(s, locale)}–${shortDateLabel(e, locale)}`;
+}
+
+// UTC getUTC* accessors prevent off-by-one day shifts in UTC+N timezones.
+export function formatPeriodRange(
+  start: DateInput,
+  end: DateInput,
+  locale: AppLocale = "en",
+): string {
+  if (!start || !end) return "\u2014";
+  const s = toDate(start);
+  const e = toDate(end);
+  if (isSameUtcDay(s, e)) return shortDateLabel(s, locale);
+  return locale === "ru" ? ruPeriodRange(s, e, locale) : enPeriodRange(s, e, locale);
+}
+
 /** Date and time in the explicitly supplied time zone. */
 export function formatDateTime(date: DateInput, locale: AppLocale, timeZone: string): string {
   if (!date) return "\u2014";
@@ -211,28 +245,6 @@ export function formatStoredWeekLabel(
   return storedLabel;
 }
 
-// UTC getUTC* accessors prevent off-by-one day shifts in UTC+N timezones.
-export function formatPeriodRange(
-  start: DateInput,
-  end: DateInput,
-  locale: AppLocale = "en",
-): string {
-  if (!start || !end) return "\u2014";
-  const s = toDate(start);
-  const e = toDate(end);
-  const sameMonth =
-    s.getUTCMonth() === e.getUTCMonth() && s.getUTCFullYear() === e.getUTCFullYear();
-  if (sameMonth && s.getUTCDate() === e.getUTCDate()) return shortDateLabel(s, locale);
-  if (locale === "ru") {
-    return sameMonth
-      ? `${dayLabel(s, locale)}–${dayLabel(e, locale)} ${monthShortLabel(s, locale)}`
-      : `${shortDateLabel(s, locale)} — ${shortDateLabel(e, locale)}`;
-  }
-  const sFull = shortDateLabel(s, locale);
-  if (sameMonth) return `${sFull}–${dayLabel(e, locale)}`;
-  return `${sFull}–${shortDateLabel(e, locale)}`;
-}
-
 export function formatPeriodRangeWithYear(
   start: DateInput,
   end: DateInput,
@@ -268,5 +280,8 @@ export function joinPeriodLabel(
   const week = weekLabel?.trim();
   const range = dateRange?.trim();
   if (week && range) return `${week}, ${range}`;
-  return week || range || createTranslatorFor(locale, "common")("periodUnavailable");
+  // An empty label counts as absent here, so the checks stay truthiness tests.
+  if (week) return week;
+  if (range) return range;
+  return createTranslatorFor(locale, "common")("periodUnavailable");
 }

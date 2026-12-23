@@ -149,61 +149,80 @@ function buildHeaderSummary(
   };
 }
 
-// Own rows carry the section author; Everyone-mode foreign rows keep real author identity.
-export function buildSlideGridModel(input: SlideGridInput): SlideGridModel {
-  const { section, foreign = [], locale = "en" } = input;
-  const resolvedSharedCardName = sharedCardName(locale);
-  const productStatuses = input.productStatuses ?? new Map<string, SlideTrafficStatus>();
+interface SectionLayout extends ProductLookup {
+  readonly input: SlideGridInput;
+  readonly locale: AppLocale;
+  readonly sharedName: string;
+  readonly authors: readonly GridAuthor[];
+  readonly owner: ReturnType<typeof buildAuthorRoster>["owner"];
+  readonly activityHomeById: ReadonlyMap<string, string>;
+}
 
+function buildSectionLayout(input: SlideGridInput): SectionLayout {
+  const { section, foreign = [], locale = "en" } = input;
+  const sharedName = sharedCardName(locale);
   const roster = buildAuthorRoster(section, foreign);
   const authors = input.recordAttribution?.authors ?? roster.authors;
-  const authorOrder = new Map(authors.map((author, index) => [author.id, index]));
-  const { realProducts, knownProductIds, productNameById } = deriveProductLookup(
-    section,
-    resolvedSharedCardName,
-  );
-
-  const { productLevel, activityCells } = collectCells({
-    section,
+  const lookup = deriveProductLookup(section, sharedName);
+  const activityHomeById = buildActivityHomeById(section, lookup.knownProductIds);
+  return {
+    ...lookup,
+    input,
+    locale,
+    sharedName,
+    authors,
     owner: roster.owner,
+    activityHomeById,
+  };
+}
+
+function buildCards(layout: SectionLayout) {
+  const { input, locale, knownProductIds, activityHomeById } = layout;
+  const { section, foreign = [] } = input;
+  const authorOrder = new Map(layout.authors.map((author, index) => [author.id, index]));
+  const cells = collectCells({
+    section,
+    owner: layout.owner,
     recordAttribution: input.recordAttribution,
     foreignRows: buildForeignRows(foreign, locale),
     knownProductIds,
     sharedCardId: SHARED_CARD_ID,
     locale,
   });
-  const activityHomeById = buildActivityHomeById(section, knownProductIds);
-
   const subsectionsByProduct = buildProductSubsections({
     section,
-    productLevel,
-    activityCells,
+    ...cells,
     activityHomeById,
     authorOrder,
     sharedCardId: SHARED_CARD_ID,
     locale,
   });
-  const { realCards, products } = deriveProductCards({
-    realProducts,
+  return deriveProductCards({
+    realProducts: layout.realProducts,
     subsectionsByProduct,
-    productStatuses,
+    productStatuses: input.productStatuses ?? new Map<string, SlideTrafficStatus>(),
     productMarks: input.productMarks,
     sharedCardId: SHARED_CARD_ID,
-    sharedCardName: resolvedSharedCardName,
+    sharedCardName: layout.sharedName,
   });
+}
 
+// Own rows carry the section author; Everyone-mode foreign rows keep real author identity.
+export function buildSlideGridModel(input: SlideGridInput): SlideGridModel {
+  const layout = buildSectionLayout(input);
+  const { realCards, products } = buildCards(layout);
   const priorityStrip = buildPriorityStrip({
-    section,
+    section: input.section,
     recordAttribution: input.recordAttribution,
-    knownProductIds,
-    productNameById,
-    activityHomeById,
+    knownProductIds: layout.knownProductIds,
+    productNameById: layout.productNameById,
+    activityHomeById: layout.activityHomeById,
     sharedCardId: SHARED_CARD_ID,
-    sharedCardName: resolvedSharedCardName,
+    sharedCardName: layout.sharedName,
   });
 
   return {
-    authors,
+    authors: layout.authors,
     showOwnerMarks: input.showOwnerBadges !== false,
     priorityStrip,
     products,

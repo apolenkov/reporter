@@ -6,6 +6,22 @@ import { useEffect, useRef } from "react";
 // gone too. Acts only when focus was inside the container before the removal
 // and is now lost, so a refetch that drops a foreign row never pulls focus to
 // the container for a user who is elsewhere on the page.
+// A click on empty page space blurs to body without a focusin, so the pointer
+// also says where the user is; the removal itself fires neither.
+// A window opened from the row is portaled out of the container, so moving
+// inside it keeps the last answer.
+function makeFocusTracker(
+  containerRef: RefObject<HTMLElement | null>,
+  onMove: (inside: boolean) => void,
+): (event: Event) => void {
+  return (event: Event) => {
+    if (!(event.target instanceof Element)) return;
+    const inside = containerRef.current?.contains(event.target) === true;
+    if (!inside && event.target.closest('[role="dialog"], [role="alertdialog"]')) return;
+    onMove(inside);
+  };
+}
+
 export function useFocusAfterRowRemoved<T extends HTMLElement>(
   rowCount: number,
 ): RefObject<T | null> {
@@ -13,16 +29,9 @@ export function useFocusAfterRowRemoved<T extends HTMLElement>(
   const previousCount = useRef(rowCount);
   const focusWasInside = useRef(false);
   useEffect(() => {
-    // A click on empty page space blurs to body without a focusin, so the
-    // pointer also says where the user is; the removal itself fires neither.
-    // A window opened from the row is portaled out of the container, so moving
-    // inside it keeps the last answer.
-    const track = (event: Event) => {
-      if (!(event.target instanceof Element)) return;
-      const inside = containerRef.current?.contains(event.target) === true;
-      if (!inside && event.target.closest('[role="dialog"], [role="alertdialog"]')) return;
+    const track = makeFocusTracker(containerRef, (inside) => {
       focusWasInside.current = inside;
-    };
+    });
     document.addEventListener("focusin", track);
     document.addEventListener("pointerdown", track);
     return () => {

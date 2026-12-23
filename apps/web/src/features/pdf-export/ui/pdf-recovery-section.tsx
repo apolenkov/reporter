@@ -9,7 +9,7 @@ import Link from "next/link";
 import { type JSX, useMemo, useState } from "react";
 import { toast } from "sonner";
 
-import { useAppLocale, useTranslations } from "../../../i18n/provider";
+import { type AppTranslator, useAppLocale, useTranslations } from "../../../i18n/provider";
 import { useQueryErrorHandler } from "../../../shared/hooks/query/use-query-error-handler";
 import { formatClientErrorMessage } from "../../../shared/lib/errors/client-error-reporting";
 import { useTRPC } from "../../../shared/lib/trpc/trpc-context";
@@ -39,42 +39,63 @@ function usePdfRecoveryList() {
   return { query, jobs };
 }
 
-// The id in flight marks which row shows the spinner; the settle path always
-// re-lists so idempotent retries cannot leave a stale row on screen.
-function useRetryPdfRecovery(jobs: readonly PdfRecoveryJob[]) {
+type RetryOutcome = "retried" | "already-advanced" | "not-eligible" | (string & {});
+
+interface RetryReport {
+  readonly period: string;
+  readonly t: AppTranslator<"site">;
+}
+
+function reportRetryOutcome(outcome: RetryOutcome, { period, t }: RetryReport): void {
+  if (outcome === "retried") {
+    toast.success(t("pdf.toastRetried", { period }));
+  } else if (outcome === "already-advanced") {
+    toast.info(t("pdf.toastAlreadyAdvanced", { period }));
+  } else {
+    toast.info(t("pdf.toastNotEligible", { period }));
+  }
+}
+
+function useRetryMutation(jobs: readonly PdfRecoveryJob[], onSettled: () => void) {
   const t = useTranslations("site");
   const locale = useAppLocale();
   const trpc = useTRPC();
   const qc = useQueryClient();
-  const [retryingId, setRetryingId] = useState<string | null>(null);
-
-  const retryMut = useMutation(
+  return useMutation(
     trpc.admin.jobs.retryPdfRecovery.mutationOptions({
       // Named before the request: the row may have left the list by the answer.
       onMutate: ({ jobId }) => ({
         period: jobs.flatMap((job) => (job.jobId === jobId ? periodLabel(job, locale) : [])).join(),
       }),
       onSuccess: (result, _input, { period }) => {
-        if (result.outcome === "retried") {
-          toast.success(t("pdf.toastRetried", { period }));
-        } else if (result.outcome === "already-advanced") {
-          toast.info(t("pdf.toastAlreadyAdvanced", { period }));
-        } else {
-          toast.info(t("pdf.toastNotEligible", { period }));
-        }
+        reportRetryOutcome(result.outcome, { period, t });
       },
       onError: (err) => {
         toast.error(formatClientErrorMessage(t("pdf.toastRetryFailed"), err, locale));
       },
       onSettled: () => {
-        setRetryingId(null);
+        onSettled();
         void qc
           .invalidateQueries(trpc.admin.jobs.listPdfRecovery.pathFilter())
           .catch(() => undefined);
       },
     }),
   );
+}
 
+interface PdfRecoveryRetry {
+  readonly retryingId: string | null;
+  readonly isPending: boolean;
+  readonly retry: (job: PdfRecoveryJob) => void;
+}
+
+// The id in flight marks which row shows the spinner; the settle path always
+// re-lists so idempotent retries cannot leave a stale row on screen.
+function useRetryPdfRecovery(jobs: readonly PdfRecoveryJob[]): PdfRecoveryRetry {
+  const [retryingId, setRetryingId] = useState<string | null>(null);
+  const retryMut = useRetryMutation(jobs, () => {
+    setRetryingId(null);
+  });
   return {
     retryingId,
     isPending: retryMut.isPending,
@@ -115,41 +136,37 @@ function PdfRecoveryEmptyState() {
   return <EmptyState data-testid="pdf-recovery-empty" title={t("pdf.empty")} />;
 }
 
-function PdfRecoveryTable({
-  jobs,
-  timeZone,
-  retryingId,
-  retryPending,
-  onRetry,
-}: {
+interface PdfRecoveryTableProps {
   readonly jobs: readonly PdfRecoveryJob[];
   readonly timeZone: string;
   readonly retryingId: string | null;
   readonly retryPending: boolean;
   readonly onRetry: (job: PdfRecoveryJob) => void;
-}) {
+}
+
+function PdfRecoveryHeader() {
+  const t = useTranslations("site");
+  return (
+    <TableHeader>
+      <TableRow>
+        <TableHead>{t("pdf.columns.report")}</TableHead>
+        <TableHead>{t("pdf.columns.status")}</TableHead>
+        <TableHead className="text-right">{t("pdf.columns.actions")}</TableHead>
+      </TableRow>
+    </TableHeader>
+  );
+}
+
+function PdfRecoveryTable({ jobs, ...row }: PdfRecoveryTableProps) {
   const t = useTranslations("site");
   // Both durable terminal states are listed: failed (whose queue job may still
   // be retained or already pruned) and quarantined recovery_required rows.
   return (
     <Table label={t("pdf.failedTitle")} data-testid="pdf-recovery-table">
-      <TableHeader>
-        <TableRow>
-          <TableHead>{t("pdf.columns.report")}</TableHead>
-          <TableHead>{t("pdf.columns.status")}</TableHead>
-          <TableHead className="text-right">{t("pdf.columns.actions")}</TableHead>
-        </TableRow>
-      </TableHeader>
+      <PdfRecoveryHeader />
       <tbody>
         {jobs.map((job) => (
-          <PdfRecoveryRow
-            key={job.jobId}
-            job={job}
-            timeZone={timeZone}
-            retryingId={retryingId}
-            retryPending={retryPending}
-            onRetry={onRetry}
-          />
+          <PdfRecoveryRow key={job.jobId} job={job} {...row} />
         ))}
       </tbody>
     </Table>
@@ -180,7 +197,7 @@ function PdfRecoveryBody({
 }: {
   readonly list: ReturnType<typeof usePdfRecoveryList>["query"];
   readonly jobs: readonly PdfRecoveryJob[];
-  readonly retry: ReturnType<typeof useRetryPdfRecovery>;
+  readonly retry: PdfRecoveryRetry;
 }): JSX.Element | null {
   if (list.isLoading) return <PdfRecoveryLoadingState />;
   if (list.data === undefined) return null;
@@ -198,12 +215,52 @@ function PdfRecoveryBody({
   );
 }
 
+function RecoveryFooter() {
+  const t = useTranslations("site");
+  return (
+    <p className="text-sm text-[var(--color-muted-foreground)]">
+      {t.rich("pdf.footer", {
+        link: (chunks) => (
+          <Link
+            href="/reports"
+            className="font-semibold text-[var(--color-brand-accent)] underline underline-offset-2 hover:text-[var(--color-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
+          >
+            {chunks}
+          </Link>
+        ),
+      })}
+    </p>
+  );
+}
+
+function RecoveryHeading({
+  loaded,
+  partial,
+}: {
+  readonly loaded: number | undefined;
+  readonly partial: boolean;
+}) {
+  const t = useTranslations("site");
+  // No total until the last page: a partial count would understate the set.
+  const count = partial && loaded !== undefined ? t("pdf.loadedMore", { count: loaded }) : loaded;
+  return (
+    <TabHeader
+      title={t("pdf.failedTitle")}
+      description={t("pdf.failedDescription")}
+      count={count}
+      testId="failed-exports-tab-header"
+    />
+  );
+}
+
 export function PdfRecoverySection(): JSX.Element {
   const t = useTranslations("site");
   const { query: list, jobs } = usePdfRecoveryList();
   const retry = useRetryPdfRecovery(jobs);
-  // No total until the last page: a partial count would understate the set.
-  const count = list.hasNextPage ? t("pdf.loadedMore", { count: jobs.length }) : jobs.length;
+  const loadMore = () => {
+    // Keeps a post-retry refetch alive so stale first pages are not kept.
+    void list.fetchNextPage({ cancelRefetch: false });
+  };
 
   return (
     <section
@@ -211,35 +268,13 @@ export function PdfRecoverySection(): JSX.Element {
       className="space-y-4"
       data-testid="pdf-recovery-section"
     >
-      <TabHeader
-        title={t("pdf.failedTitle")}
-        description={t("pdf.failedDescription")}
-        count={list.data ? count : undefined}
-        testId="failed-exports-tab-header"
-      />
+      <RecoveryHeading loaded={list.data ? jobs.length : undefined} partial={list.hasNextPage} />
       <LoadProblem query={list} title={t("pdf.loadFailed")} />
       <PdfRecoveryBody list={list} jobs={jobs} retry={retry} />
       {list.hasNextPage && (
-        <LoadMoreButton
-          onClick={() => {
-            // Keeps a post-retry refetch alive so stale first pages are not kept.
-            void list.fetchNextPage({ cancelRefetch: false });
-          }}
-          isFetching={list.isFetchingNextPage}
-        />
+        <LoadMoreButton onClick={loadMore} isFetching={list.isFetchingNextPage} />
       )}
-      <p className="text-sm text-[var(--color-muted-foreground)]">
-        {t.rich("pdf.footer", {
-          link: (chunks) => (
-            <Link
-              href="/reports"
-              className="font-semibold text-[var(--color-brand-accent)] underline underline-offset-2 hover:text-[var(--color-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
-            >
-              {chunks}
-            </Link>
-          ),
-        })}
-      </p>
+      <RecoveryFooter />
     </section>
   );
 }

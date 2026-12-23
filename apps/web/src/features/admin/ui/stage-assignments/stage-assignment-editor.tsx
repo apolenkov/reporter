@@ -41,53 +41,85 @@ interface StageCellProps {
   readonly onClear: (assignmentId: string) => void;
 }
 
+function StageLabel({
+  selectId,
+  stageName,
+}: {
+  readonly selectId: string;
+  readonly stageName: StageName;
+}) {
+  const locale = useAppLocale();
+  return (
+    <label
+      htmlFor={selectId}
+      className="flex items-center justify-center gap-1 text-center text-xs font-semibold uppercase tracking-wider text-[var(--color-foreground)]"
+    >
+      <span
+        aria-hidden="true"
+        className="h-1.5 w-1.5 rounded-full"
+        style={{ backgroundColor: stageColorOf(stageName) }}
+      />
+      {stageDisplayName(stageName, locale)}
+    </label>
+  );
+}
+
+// A stored assignee outside the eligible lead list (regrouped,
+// deactivated) still holds the slot: surface it as a disabled option so
+// the select keeps the value instead of rendering as unassigned.
+function RetainedAssigneeOption({
+  assignment,
+  leads,
+}: Pick<StageCellProps, "assignment" | "leads">) {
+  if (assignment === undefined || leads.some((lead) => lead.id === assignment.userId)) return null;
+  return (
+    <option value={assignment.userId} disabled>
+      {shortNameFromName(assignment.userName ?? "") || assignment.userId}
+    </option>
+  );
+}
+
+function AssigneeOptions({ assignment, leads }: Pick<StageCellProps, "assignment" | "leads">) {
+  const t = useTranslations("adminCore");
+  return (
+    <>
+      <option value="">{t("products.stages.unassigned")}</option>
+      <RetainedAssigneeOption assignment={assignment} leads={leads} />
+      {leads.map((lead) => (
+        <option key={lead.id} value={lead.id}>
+          {shortName(lead)}
+        </option>
+      ))}
+    </>
+  );
+}
+
+function pickAssignee(
+  { stage, assignment, onAssign, onClear }: StageCellProps,
+  nextUserId: string,
+): void {
+  if (!nextUserId) {
+    if (assignment) onClear(assignment.id);
+    return;
+  }
+  if (nextUserId === (assignment?.userId ?? "")) return;
+  onAssign(stage.id, nextUserId);
+}
+
 // One editable slot: the API treats (projectId, stageId) as a single
 // assignment, so picking a different lead replaces the assignee instead of
 // adding a second row, and clearing the select deletes the row.
-function StageCell({
-  stage,
-  assignment,
-  projectId,
-  projectName,
-  leads,
-  disabled,
-  onAssign,
-  onClear,
-}: StageCellProps) {
+function StageCell(props: StageCellProps) {
+  const { stage, assignment, projectName } = props;
   const t = useTranslations("adminCore");
   const locale = useAppLocale();
   const stageName = stage.name as StageName;
   const stageLabel = stageDisplayName(stageName, locale);
   const currentAssignee = assignment?.userId ?? "";
-  // A stored assignee outside the eligible lead list (regrouped,
-  // deactivated) still holds the slot: surface it as a disabled option so
-  // the select keeps the value instead of rendering as unassigned.
-  const isRetainedAssignee =
-    assignment !== undefined && !leads.some((lead) => lead.id === currentAssignee);
-  const selectId = `${projectId}-${stage.id}`;
-
-  function handleChange(nextUserId: string) {
-    if (!nextUserId) {
-      if (assignment) onClear(assignment.id);
-      return;
-    }
-    if (nextUserId === currentAssignee) return;
-    onAssign(stage.id, nextUserId);
-  }
-
+  const selectId = `${props.projectId}-${stage.id}`;
   return (
     <div className="space-y-1">
-      <label
-        htmlFor={selectId}
-        className="flex items-center justify-center gap-1 text-center text-xs font-semibold uppercase tracking-wider text-[var(--color-foreground)]"
-      >
-        <span
-          aria-hidden="true"
-          className="h-1.5 w-1.5 rounded-full"
-          style={{ backgroundColor: stageColorOf(stageName) }}
-        />
-        {stageLabel}
-      </label>
+      <StageLabel selectId={selectId} stageName={stageName} />
       <Select
         id={selectId}
         name={selectId}
@@ -95,24 +127,14 @@ function StageCell({
         data-interaction-effect="mutation-required"
         value={currentAssignee}
         onChange={(e) => {
-          handleChange(e.target.value);
+          pickAssignee(props, e.target.value);
         }}
-        disabled={disabled}
+        disabled={props.disabled}
         // A dashed outline marks the coverage gap of a stage without an owner.
         className={currentAssignee ? undefined : "border-dashed text-muted-foreground"}
         aria-label={t("products.stages.assignAria", { stage: stageLabel, project: projectName })}
       >
-        <option value="">{t("products.stages.unassigned")}</option>
-        {isRetainedAssignee ? (
-          <option value={currentAssignee} disabled>
-            {shortNameFromName(assignment.userName ?? "") || currentAssignee}
-          </option>
-        ) : null}
-        {leads.map((lead) => (
-          <option key={lead.id} value={lead.id}>
-            {shortName(lead)}
-          </option>
-        ))}
+        <AssigneeOptions assignment={assignment} leads={props.leads} />
       </Select>
     </div>
   );
@@ -138,74 +160,121 @@ interface StageAssignmentEditorProps {
   readonly leads: readonly AdminUserView[];
 }
 
+type StageData = ReturnType<typeof useStageAssignmentData>;
+type StageWrites = ReturnType<typeof useStageAssignmentMutations>;
+
+interface StageGridProps {
+  readonly projectId: string;
+  readonly projectName: string;
+  readonly stages: StageData["stages"];
+  readonly assignments: StageData["assignments"];
+  readonly leads: StageData["filteredLeads"];
+  readonly writes: StageWrites;
+}
+
+type AssignmentHandlersInput = Pick<StageGridProps, "projectId" | "writes"> & {
+  readonly assignmentByStage: ReadonlyMap<string, StageData["assignments"][number]>;
+};
+
+function assignmentHandlers(
+  { projectId, assignmentByStage, writes }: AssignmentHandlersInput,
+  stage: StageData["stages"][number],
+) {
+  return {
+    onAssign: (stageId: string, userId: string) => {
+      const expectedUserId = assignmentByStage.get(stageId)?.userId ?? null;
+      writes.saveMut.mutate({ userId, stageId, projectId, expectedUserId });
+    },
+    onClear: (assignmentId: string) => {
+      const expectedUserId = assignmentByStage.get(stage.id)?.userId;
+      writes.deleteMut.mutate({ id: assignmentId, expectedUserId });
+    },
+  };
+}
+
+function StageGrid(props: StageGridProps) {
+  const { projectId, stages, leads, writes } = props;
+  const assignmentByStage = new Map(props.assignments.map((a) => [a.stageId, a]));
+  const binding = { projectId, assignmentByStage, writes };
+  return (
+    <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
+      {stages.map((stage) => (
+        <StageCell
+          key={stage.id}
+          stage={stage}
+          assignment={assignmentByStage.get(stage.id)}
+          projectId={projectId}
+          projectName={props.projectName}
+          leads={leads}
+          disabled={writes.saveMut.isPending || writes.deleteMut.isPending}
+          {...assignmentHandlers(binding, stage)}
+        />
+      ))}
+      <StageAssignmentRefusal
+        writes={writes}
+        stages={stages}
+        leads={leads}
+        assignmentByStage={assignmentByStage}
+      />
+    </div>
+  );
+}
+
+function StaleStages({ stale, refetch }: Pick<StageData, "stale" | "refetch">) {
+  if (!stale) return null;
+  return (
+    <StaleDataNotice updatedAt={stale.updatedAt} retrying={stale.retrying} onRetry={refetch} />
+  );
+}
+
+function StageContent({
+  data,
+  writes,
+  projectId,
+  projectName,
+}: {
+  readonly data: StageData;
+  readonly writes: StageWrites;
+  readonly projectId: string;
+  readonly projectName: string;
+}) {
+  const t = useTranslations("adminCore");
+  return (
+    <>
+      <StaleStages {...data} />
+      {data.stages.length === 0 ? (
+        <StageEditorNotice tone="muted">{t("products.stages.empty")}</StageEditorNotice>
+      ) : (
+        <StageGrid
+          projectId={projectId}
+          projectName={projectName}
+          stages={data.stages}
+          assignments={data.assignments}
+          leads={data.filteredLeads}
+          writes={writes}
+        />
+      )}
+    </>
+  );
+}
+
 export function StageAssignmentEditor({
   projectId,
   projectName,
   leads,
 }: StageAssignmentEditorProps): JSX.Element {
   const t = useTranslations("adminCore");
-  const { stages, assignments, filteredLeads, isLoading, isError, stale, refetch } =
-    useStageAssignmentData(projectId, leads);
-  const { saveMut, deleteMut } = useStageAssignmentMutations();
+  const data = useStageAssignmentData(projectId, leads);
+  const writes = useStageAssignmentMutations();
 
-  if (isLoading) {
-    return (
-      <AdminTabSkeleton
-        variant="form"
-        label={t("products.stages.loadingAria", { project: projectName })}
-      />
-    );
+  if (data.isLoading) {
+    const label = t("products.stages.loadingAria", { project: projectName });
+    return <AdminTabSkeleton variant="form" label={label} />;
   }
-
-  if (isError) {
-    return <AdminQueryIssue description={t("products.stages.loadError")} onRetry={refetch} />;
+  if (data.isError) {
+    return <AdminQueryIssue description={t("products.stages.loadError")} onRetry={data.refetch} />;
   }
-
-  const notice = stale ? (
-    <StaleDataNotice updatedAt={stale.updatedAt} retrying={stale.retrying} onRetry={refetch} />
-  ) : null;
-
-  if (stages.length === 0) {
-    return (
-      <>
-        {notice}
-        <StageEditorNotice tone="muted">{t("products.stages.empty")}</StageEditorNotice>
-      </>
-    );
-  }
-
-  const assignmentByStage = new Map(assignments.map((a) => [a.stageId, a]));
-
   return (
-    <>
-      {notice}
-      <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
-        {stages.map((stage) => (
-          <StageCell
-            key={stage.id}
-            stage={stage}
-            assignment={assignmentByStage.get(stage.id)}
-            projectId={projectId}
-            projectName={projectName}
-            leads={filteredLeads}
-            disabled={saveMut.isPending || deleteMut.isPending}
-            onAssign={(stageId, userId) => {
-              const expectedUserId = assignmentByStage.get(stageId)?.userId ?? null;
-              saveMut.mutate({ userId, stageId, projectId, expectedUserId });
-            }}
-            onClear={(assignmentId) => {
-              const expectedUserId = assignmentByStage.get(stage.id)?.userId;
-              deleteMut.mutate({ id: assignmentId, expectedUserId });
-            }}
-          />
-        ))}
-        <StageAssignmentRefusal
-          writes={{ saveMut, deleteMut }}
-          stages={stages}
-          leads={filteredLeads}
-          assignmentByStage={assignmentByStage}
-        />
-      </div>
-    </>
+    <StageContent data={data} writes={writes} projectId={projectId} projectName={projectName} />
   );
 }

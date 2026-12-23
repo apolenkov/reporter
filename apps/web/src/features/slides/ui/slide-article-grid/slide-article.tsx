@@ -31,17 +31,19 @@ function ActivityFeedSlide({ slide }: { readonly slide: SectionSlideModel }) {
   );
 }
 
+interface SlideProductListProps {
+  readonly grid: SlideGridModel;
+  readonly authorsById: ReadonlyMap<string, GridAuthor>;
+  readonly hideProductName: boolean;
+  readonly onRowActivate?: SlideRowActivateHandler | undefined;
+}
+
 function SlideProductList({
   grid,
   authorsById,
   hideProductName,
   onRowActivate,
-}: {
-  readonly grid: SlideGridModel;
-  readonly authorsById: ReadonlyMap<string, GridAuthor>;
-  readonly hideProductName: boolean;
-  readonly onRowActivate?: SlideRowActivateHandler | undefined;
-}) {
+}: SlideProductListProps) {
   const t = useTranslations("siteSlides");
   return (
     <div className="flex flex-1 flex-col gap-3">
@@ -63,26 +65,42 @@ function SlideProductList({
   );
 }
 
+function SlideLegends({ grid }: { readonly grid: SlideGridModel }) {
+  return (
+    <>
+      <SlideLegend
+        authors={
+          grid.showOwnerMarks ? grid.authors : grid.authors.filter(({ isOwner }) => !isOwner)
+        }
+      />
+      <SlideStatusLegend tones={collectRowTones(grid)} />
+      <StageLegend stageNames={collectStageNames(grid)} />
+    </>
+  );
+}
+
+// A product owner with one product is already named by the slide header.
+function cardProps(slide: SectionSlideModel, grid: SlideGridModel) {
+  const authorsById = new Map(grid.authors.map((a) => [a.id, a]));
+  const hideProductName = slide.ownerRole === "product" && grid.products.length === 1;
+  return { authorsById, hideProductName };
+}
+
+interface SlideArticleProps {
+  readonly slide: SectionSlideModel;
+  readonly heroControls?: ReactNode;
+  readonly onRowActivate?: SlideRowActivateHandler | undefined;
+}
+
 // Shared auto-height canvas; wider decks own horizontal overflow below the desktop minimum.
 export function SlideArticle({
   slide,
   heroControls,
   onRowActivate,
-}: {
-  readonly slide: SectionSlideModel;
-  readonly heroControls?: ReactNode;
-  readonly onRowActivate?: SlideRowActivateHandler | undefined;
-}): JSX.Element {
+}: SlideArticleProps): JSX.Element {
   const grid = slide.grid;
-
-  if (grid === undefined) {
-    return <ActivityFeedSlide slide={slide} />;
-  }
-
-  const authorsById = new Map(grid.authors.map((a) => [a.id, a]));
-  const singleProduct = grid.products.length === 1;
-  const hideProductName = slide.ownerRole === "product" && singleProduct;
-
+  if (grid === undefined) return <ActivityFeedSlide slide={slide} />;
+  const cards = cardProps(slide, grid);
   return (
     <article
       data-testid="slide-article"
@@ -96,21 +114,10 @@ export function SlideArticle({
         heroControls={heroControls}
         pageLabel={slide.pageLabel}
       />
-      <SlidePriorityStrip grid={grid} authorsById={authorsById} hideProductName={hideProductName} />
+      <SlidePriorityStrip grid={grid} {...cards} />
       <SlideColumnHeaderRow />
-      <SlideProductList
-        grid={grid}
-        authorsById={authorsById}
-        hideProductName={hideProductName}
-        onRowActivate={onRowActivate}
-      />
-      <SlideLegend
-        authors={
-          grid.showOwnerMarks ? grid.authors : grid.authors.filter(({ isOwner }) => !isOwner)
-        }
-      />
-      <SlideStatusLegend tones={collectRowTones(grid)} />
-      <StageLegend stageNames={collectStageNames(grid)} />
+      <SlideProductList grid={grid} {...cards} onRowActivate={onRowActivate} />
+      <SlideLegends grid={grid} />
     </article>
   );
 }

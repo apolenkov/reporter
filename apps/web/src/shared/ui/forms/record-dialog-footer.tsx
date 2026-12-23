@@ -16,44 +16,48 @@ interface RecordDialogFooterProps {
   readonly savePending?: boolean | undefined;
 }
 
-export function RecordDialogFooter({
-  saveLabel,
-  onCancel,
-  onSave,
-  onSaveAndAddAnother,
-  onDelete,
-  saveDisabled = false,
-  savePending = false,
-}: RecordDialogFooterProps): JSX.Element {
+function DeleteButton({ onDelete }: { readonly onDelete: () => void }) {
   const common = useTranslations("common");
+  return (
+    <Button
+      type="button"
+      variant="destructive-outline"
+      size="touch"
+      className="mr-auto"
+      onClick={onDelete}
+    >
+      {common("actions.delete")}
+    </Button>
+  );
+}
+
+function AddAnotherButton({
+  onClick,
+  disabled,
+}: {
+  readonly onClick: () => void;
+  readonly disabled: boolean;
+}) {
   const t = useTranslations("leadRecords");
   return (
-    <DialogFooter>
-      {onDelete ? (
-        <Button
-          type="button"
-          variant="destructive-outline"
-          size="touch"
-          className="mr-auto"
-          onClick={onDelete}
-        >
-          {common("actions.delete")}
-        </Button>
-      ) : null}
-      <Button type="button" variant="outline" size="touch" onClick={onCancel}>
-        {common("actions.cancel")}
-      </Button>
-      {onSaveAndAddAnother ? (
-        <Button
-          type="button"
-          variant="outline"
-          size="touch"
-          onClick={onSaveAndAddAnother}
-          disabled={saveDisabled || savePending}
-        >
-          {t("shared.forms.saveAndAddAnother")}
-        </Button>
-      ) : null}
+    <Button type="button" variant="outline" size="touch" onClick={onClick} disabled={disabled}>
+      {t("shared.forms.saveAndAddAnother")}
+    </Button>
+  );
+}
+
+function SaveButton({
+  saveLabel,
+  onSave,
+  saveDisabled,
+  savePending,
+}: Pick<RecordDialogFooterProps, "saveLabel" | "onSave"> & {
+  readonly saveDisabled: boolean;
+  readonly savePending: boolean;
+}) {
+  const t = useTranslations("leadRecords");
+  return (
+    <>
       <Button
         type="button"
         size="touch"
@@ -68,6 +72,30 @@ export function RecordDialogFooter({
           {t("shared.forms.saving")}
         </span>
       ) : null}
+    </>
+  );
+}
+
+export function RecordDialogFooter({
+  saveLabel,
+  onCancel,
+  onSave,
+  onSaveAndAddAnother,
+  onDelete,
+  saveDisabled = false,
+  savePending = false,
+}: RecordDialogFooterProps): JSX.Element {
+  const common = useTranslations("common");
+  return (
+    <DialogFooter>
+      {onDelete ? <DeleteButton onDelete={onDelete} /> : null}
+      <Button type="button" variant="outline" size="touch" onClick={onCancel}>
+        {common("actions.cancel")}
+      </Button>
+      {onSaveAndAddAnother ? (
+        <AddAnotherButton onClick={onSaveAndAddAnother} disabled={saveDisabled || savePending} />
+      ) : null}
+      <SaveButton {...{ saveLabel, onSave, saveDisabled, savePending }} />
     </DialogFooter>
   );
 }

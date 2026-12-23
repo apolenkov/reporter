@@ -23,13 +23,12 @@ interface FilterOption {
   readonly label: string;
 }
 
-function UsersFilters({
-  filters,
-  groupFilterOptions,
-}: {
+interface UsersFiltersProps {
   readonly filters: UsersFilterState;
   readonly groupFilterOptions: readonly FilterOption[];
-}) {
+}
+
+function StatusAndRoleFilters({ filters }: Pick<UsersFiltersProps, "filters">) {
   const t = useTranslations("adminCore");
   const locale = useAppLocale();
   const statusOptions = userStatusFilterOptions(locale);
@@ -54,6 +53,15 @@ function UsersFilters({
         testId="users-role-filter"
         ariaLabel={t("users.filterRoleAria")}
       />
+    </>
+  );
+}
+
+function UsersFilters({ filters, groupFilterOptions }: UsersFiltersProps) {
+  const t = useTranslations("adminCore");
+  return (
+    <>
+      <StatusAndRoleFilters filters={filters} />
       <TabFilter
         value={filters.groupFilter ?? "all"}
         onChange={(v) => {
@@ -75,17 +83,30 @@ function activeUserFilterCount(filters: UsersFilterState): number {
   );
 }
 
+function UsersSearch({ filters }: Pick<UsersFiltersProps, "filters">) {
+  const t = useTranslations("adminCore");
+  return (
+    <TabSearch
+      value={filters.search}
+      onChange={filters.setSearch}
+      placeholder={t("users.searchPlaceholder")}
+      testId="users-search"
+      ariaLabel={t("users.searchAria")}
+    />
+  );
+}
+
+interface UsersTabHeaderProps extends UsersFiltersProps {
+  readonly userCount: number;
+  readonly onAdd: () => void;
+}
+
 export function UsersTabHeader({
   userCount,
   filters,
   groupFilterOptions,
   onAdd,
-}: {
-  readonly userCount: number;
-  readonly filters: UsersFilterState;
-  readonly groupFilterOptions: readonly FilterOption[];
-  readonly onAdd: () => void;
-}): JSX.Element {
+}: UsersTabHeaderProps): JSX.Element {
   const t = useTranslations("adminCore");
   return (
     <TabHeader
@@ -94,15 +115,7 @@ export function UsersTabHeader({
       count={t("users.count", { count: userCount })}
       filters={<UsersFilters filters={filters} groupFilterOptions={groupFilterOptions} />}
       filtersActiveCount={activeUserFilterCount(filters)}
-      search={
-        <TabSearch
-          value={filters.search}
-          onChange={filters.setSearch}
-          placeholder={t("users.searchPlaceholder")}
-          testId="users-search"
-          ariaLabel={t("users.searchAria")}
-        />
-      }
+      search={<UsersSearch filters={filters} />}
       actions={
         <TabPrimaryButton
           label={t("users.add")}

@@ -22,6 +22,22 @@ function auditTimestamp(occurredAt: string): string {
   return occurredAt.replace("T", " ").replace(/:\d{2}(?:\.\d+)?Z$/, " UTC");
 }
 
+type OutcomeEvent = NonNullable<WeeklyReportItem["outcomeHistory"]>[number];
+
+function OutcomeEventRow({ event }: { readonly event: OutcomeEvent }) {
+  const t = useTranslations("leadOverview");
+  return (
+    <li className="[overflow-wrap:anywhere] hyphens-auto">
+      {t("au.eb", {
+        label: t(OUTCOME_KEYS[event.outcome]),
+        actor: event.actorName,
+        time: auditTimestamp(event.occurredAt),
+      })}
+      {event.reason ? t("au.rS", { reason: event.reason }) : ""}
+    </li>
+  );
+}
+
 function ItemOutcomeDetails({ item }: { readonly item: WeeklyReportItem }) {
   const t = useTranslations("leadOverview");
   const events = item.outcomeHistory ?? [];
@@ -36,14 +52,7 @@ function ItemOutcomeDetails({ item }: { readonly item: WeeklyReportItem }) {
       </summary>
       <ul className="mt-1 space-y-1">
         {events.map((event) => (
-          <li key={event.id} className="[overflow-wrap:anywhere] hyphens-auto">
-            {t("au.eb", {
-              label: t(OUTCOME_KEYS[event.outcome]),
-              actor: event.actorName,
-              time: auditTimestamp(event.occurredAt),
-            })}
-            {event.reason ? t("au.rS", { reason: event.reason }) : ""}
-          </li>
+          <OutcomeEventRow key={event.id} event={event} />
         ))}
         {resolution != null && !resolutionListed ? (
           <li className="[overflow-wrap:anywhere] hyphens-auto">

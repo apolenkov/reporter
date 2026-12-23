@@ -210,9 +210,40 @@ function overviewCurrentSection(
 ): StatusOverviewSection {
   const draft = options?.currentSection;
   if (!draft) return output.current.section;
-  return options.currentItemsEditable === true
-    ? draft
-    : withSourceComments(draft, output.current.section);
+  if (options.currentItemsEditable === true) return draft;
+  return withSourceComments(draft, output.current.section);
+}
+
+/** Where the last plan came from, or the refusal to show it, in the lead's language. */
+function previousPlanField(
+  predecessor: LeadStatusOverviewOutput["predecessor"],
+  t: ReturnType<typeof createTranslatorFor>,
+): StatusOverviewProjectionSource["previousPlan"] {
+  if (predecessor.availability !== "available")
+    return {
+      availability: "unavailable",
+      reason: t(PREVIOUS_PLAN_UNAVAILABLE_KEY[predecessor.reason]),
+    };
+  return { availability: "available", source: predecessor.source, section: predecessor.section };
+}
+
+/** The three period labels the column heads show. */
+function periodFields(
+  output: LeadStatusOverviewOutput,
+  locale: AppLocale,
+): StatusOverviewProjectionSource["periods"] {
+  return {
+    previouslyPlanned:
+      "periodStart" in output.predecessor
+        ? formatPeriodRange(output.predecessor.periodStart, output.predecessor.periodEnd, locale)
+        : null,
+    currentWeek: formatPeriodRange(output.current.periodStart, output.current.periodEnd, locale),
+    nextWeek: formatPeriodRange(
+      shiftPeriod(output.current.periodStart),
+      shiftPeriod(output.current.periodEnd),
+      locale,
+    ),
+  };
 }
 
 function normalizeOverviewInput(
@@ -220,36 +251,30 @@ function normalizeOverviewInput(
   options: StatusOverviewProjectionOptions | undefined,
   locale: AppLocale,
 ): StatusOverviewProjectionSource {
-  const predecessor = output.predecessor;
   const t = createTranslatorFor(locale, "leadOverview");
   return {
     currentSection: overviewCurrentSection(output, options),
     currentItemsEditable: options?.currentItemsEditable === true,
     locale,
-    previousPlan:
-      predecessor.availability === "available"
-        ? {
-            availability: "available",
-            source: predecessor.source,
-            section: predecessor.section,
-          }
-        : {
-            availability: "unavailable",
-            reason: t(PREVIOUS_PLAN_UNAVAILABLE_KEY[predecessor.reason]),
-          },
-    periods: {
-      previouslyPlanned:
-        "periodStart" in predecessor
-          ? formatPeriodRange(predecessor.periodStart, predecessor.periodEnd, locale)
-          : null,
-      currentWeek: formatPeriodRange(output.current.periodStart, output.current.periodEnd, locale),
-      nextWeek: formatPeriodRange(
-        shiftPeriod(output.current.periodStart),
-        shiftPeriod(output.current.periodEnd),
-        locale,
-      ),
-    },
+    previousPlan: previousPlanField(output.predecessor, t),
+    periods: periodFields(output, locale),
   };
+}
+
+// The rendered columns are the counting authority: a source count is the
+// number of item rows the lead actually sees in that temporal lane, so
+// intentionally visible resolved history is counted too.
+function sumColumnCounts(
+  units: readonly StatusOverviewUnit[],
+): StatusOverviewModel["sourceCounts"] {
+  return units.reduce(
+    (counts, unit) => ({
+      previouslyPlanned: counts.previouslyPlanned + unit.columns.priorCommitments.items.length,
+      currentWeek: counts.currentWeek + unit.columns.currentWeek.items.length,
+      nextWeek: counts.nextWeek + unit.columns.nextWeek.items.length,
+    }),
+    { previouslyPlanned: 0, currentWeek: 0, nextWeek: 0 },
+  );
 }
 
 /** Projects the validated wire response into the route-independent Overview UI model. */
@@ -265,24 +290,11 @@ export function projectStatusOverview(
       buildStatusOverviewUnit(kind, id, input, previousSection),
     ),
   );
-
-  // The rendered columns are the counting authority: a source count is the
-  // number of item rows the lead actually sees in that temporal lane, so
-  // intentionally visible resolved history is counted too.
-  const sourceCounts = units.reduce(
-    (counts, unit) => ({
-      previouslyPlanned: counts.previouslyPlanned + unit.columns.priorCommitments.items.length,
-      currentWeek: counts.currentWeek + unit.columns.currentWeek.items.length,
-      nextWeek: counts.nextWeek + unit.columns.nextWeek.items.length,
-    }),
-    { previouslyPlanned: 0, currentWeek: 0, nextWeek: 0 },
-  );
-
   return {
     periods: input.periods,
     previousPlanSource:
       input.previousPlan.availability === "available" ? input.previousPlan.source : null,
     units,
-    sourceCounts,
+    sourceCounts: sumColumnCounts(units),
   };
 }

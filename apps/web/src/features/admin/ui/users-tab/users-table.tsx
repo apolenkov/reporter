@@ -37,15 +37,26 @@ const COLUMN_SPECS = [
 
 const USER_CELL_CLASS = "min-w-0 px-3 py-1 sm:px-4 sm:py-2 sm:align-middle";
 
-export function UsersTable({
-  users,
-  deactivatePending,
-  activatePending,
-  onEdit,
-  onDeactivate,
-  onActivate,
-  onDelete,
-}: UsersTableProps): JSX.Element {
+function UsersTableHead() {
+  const t = useTranslations("adminCore");
+  return (
+    <TableHeader className="sticky top-0 z-10 max-sm:sr-only">
+      <TableRow>
+        {COLUMN_SPECS.map(({ key, alignRight }) => (
+          <TableHead
+            key={key}
+            className={alignRight ? "text-right" : undefined}
+            stickyEnd={key === "colActions"}
+          >
+            {t(`users.${key}`)}
+          </TableHead>
+        ))}
+      </TableRow>
+    </TableHeader>
+  );
+}
+
+export function UsersTable({ users, ...rowActions }: UsersTableProps): JSX.Element {
   const t = useTranslations("adminCore");
   return (
     <Table
@@ -54,31 +65,10 @@ export function UsersTable({
       className="table-fixed sm:table-auto"
       data-testid="users-table"
     >
-      <TableHeader className="sticky top-0 z-10 max-sm:sr-only">
-        <TableRow>
-          {COLUMN_SPECS.map(({ key, alignRight }) => (
-            <TableHead
-              key={key}
-              className={alignRight ? "text-right" : undefined}
-              stickyEnd={key === "colActions"}
-            >
-              {t(`users.${key}`)}
-            </TableHead>
-          ))}
-        </TableRow>
-      </TableHeader>
+      <UsersTableHead />
       <tbody className="block sm:table-row-group">
         {users.map((user) => (
-          <UserRow
-            key={user.id}
-            user={user}
-            deactivatePending={deactivatePending}
-            activatePending={activatePending}
-            onEdit={onEdit}
-            onDeactivate={onDeactivate}
-            onActivate={onActivate}
-            onDelete={onDelete}
-          />
+          <UserRow key={user.id} user={user} {...rowActions} />
         ))}
       </tbody>
     </Table>
@@ -108,31 +98,49 @@ function UserMetadataCell({
   );
 }
 
-function UserRow({
-  user,
-  deactivatePending,
-  activatePending,
-  onEdit,
-  onDeactivate,
-  onActivate,
-  onDelete,
-}: UserRowProps) {
+function UserNameCell({ user }: { readonly user: AdminUserView }) {
   const t = useTranslations("adminCore");
-  const position = user.position?.trim() ?? "";
+  return (
+    <TableCell
+      className={`${USER_CELL_CLASS} col-span-full font-medium text-[var(--color-foreground)]`}
+    >
+      <span className="flex flex-wrap items-center gap-2 break-words">
+        {shortName(user)}
+        {!user.isActive && (
+          <Badge tone="neutral" className="px-2">
+            {t("users.inactiveBadge")}
+          </Badge>
+        )}
+      </span>
+    </TableCell>
+  );
+}
+
+function PositionCell({ position }: { readonly position: string }) {
+  const t = useTranslations("adminCore");
+  if (position) {
+    return (
+      <UserMetadataCell label={t("users.colPosition")} fullWidth>
+        {position}
+      </UserMetadataCell>
+    );
+  }
+  return (
+    <TableCell
+      className={`${USER_CELL_CLASS} hidden sm:table-cell`}
+      data-testid="users-empty-position-cell"
+    >
+      —
+    </TableCell>
+  );
+}
+
+function UserRow(props: UserRowProps) {
+  const { user } = props;
+  const t = useTranslations("adminCore");
   return (
     <TableRow className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,max(7rem,40%)),1fr))] gap-x-3 py-3 hover:bg-[var(--color-surface-hover)] has-[button[aria-expanded=true]]:bg-[color-mix(in_srgb,var(--color-muted)_45%,transparent)] sm:table-row sm:py-0">
-      <TableCell
-        className={`${USER_CELL_CLASS} col-span-full font-medium text-[var(--color-foreground)]`}
-      >
-        <span className="flex flex-wrap items-center gap-2 break-words">
-          {shortName(user)}
-          {!user.isActive && (
-            <Badge tone="neutral" className="px-2">
-              {t("users.inactiveBadge")}
-            </Badge>
-          )}
-        </span>
-      </TableCell>
+      <UserNameCell user={user} />
       <UserMetadataCell label={t("users.colEmail")} fullWidth>
         {user.email}
       </UserMetadataCell>
@@ -140,31 +148,12 @@ function UserRow({
         <RoleBadge role={user.role} />
       </UserMetadataCell>
       <UserMetadataCell label={t("users.colGroup")}>{user.department}</UserMetadataCell>
-      {position ? (
-        <UserMetadataCell label={t("users.colPosition")} fullWidth>
-          {position}
-        </UserMetadataCell>
-      ) : (
-        <TableCell
-          className={`${USER_CELL_CLASS} hidden sm:table-cell`}
-          data-testid="users-empty-position-cell"
-        >
-          —
-        </TableCell>
-      )}
+      <PositionCell position={user.position?.trim() ?? ""} />
       <TableCell
         stickyEnd
         className={`${USER_CELL_CLASS} col-span-full pt-3 text-right sm:align-middle`}
       >
-        <UserRowActions
-          user={user}
-          deactivatePending={deactivatePending}
-          activatePending={activatePending}
-          onEdit={onEdit}
-          onDeactivate={onDeactivate}
-          onActivate={onActivate}
-          onDelete={onDelete}
-        />
+        <UserRowActions {...props} />
       </TableCell>
     </TableRow>
   );

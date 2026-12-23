@@ -4,9 +4,10 @@ import { Badge } from "@weeklyreport/ui/components/ui/badge";
 import { Button } from "@weeklyreport/ui/components/ui/button";
 import { Input, Select } from "@weeklyreport/ui/components/ui/forms/controls";
 import { Field } from "@weeklyreport/ui/components/ui/forms/field";
-import { Fragment, type JSX, type ReactNode, useId, useState } from "react";
+import { Fragment, type JSX, type ReactNode } from "react";
 
 import { useTranslations } from "../../../i18n/provider";
+import { HeaderFilters } from "./tab-header-filters";
 
 export interface TabHeaderProps {
   readonly title: string;
@@ -19,10 +20,6 @@ export interface TabHeaderProps {
   readonly testId?: string;
 }
 
-const FILTERS_PANEL_BASE =
-  "w-full flex-col gap-3 rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-card)] p-3 sm:w-auto sm:flex-row sm:flex-wrap sm:items-end sm:border-0 sm:bg-transparent sm:p-0";
-const FILTERS_PANEL_OPEN = `${FILTERS_PANEL_BASE} flex`;
-const FILTERS_PANEL_CLOSED = `${FILTERS_PANEL_BASE} hidden sm:flex`;
 const COUNTER_PILL_CLASS = "max-w-full shrink-0 flex-wrap justify-center gap-x-1";
 const COUNTER_PART_CLASS = "min-w-0";
 
@@ -47,6 +44,21 @@ interface HeaderIdentityProps {
   readonly actions: ReactNode | undefined;
 }
 
+function CountBadge({ count }: { readonly count: ReactNode }) {
+  return (
+    <Badge
+      tone="neutral"
+      className={`${COUNTER_PILL_CLASS} col-span-2 row-start-2 justify-self-start sm:col-auto sm:row-auto`}
+    >
+      {typeof count === "string" || typeof count === "number" ? (
+        <span className={COUNTER_PART_CLASS}>{count}</span>
+      ) : (
+        count
+      )}
+    </Badge>
+  );
+}
+
 function HeaderIdentity({ title, description, count, actions }: HeaderIdentityProps): JSX.Element {
   return (
     <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-2 sm:flex sm:flex-wrap sm:items-start sm:justify-between sm:gap-x-4">
@@ -55,18 +67,7 @@ function HeaderIdentity({ title, description, count, actions }: HeaderIdentityPr
           <h2 className="section-title col-start-1 row-start-1 min-w-0 break-words hyphens-auto [hyphenate-limit-chars:8_4_4] sm:col-auto sm:row-auto">
             {title}
           </h2>
-          {count === undefined || count === null ? null : (
-            <Badge
-              tone="neutral"
-              className={`${COUNTER_PILL_CLASS} col-span-2 row-start-2 justify-self-start sm:col-auto sm:row-auto`}
-            >
-              {typeof count === "string" || typeof count === "number" ? (
-                <span className={COUNTER_PART_CLASS}>{count}</span>
-              ) : (
-                count
-              )}
-            </Badge>
-          )}
+          {count === undefined || count === null ? null : <CountBadge count={count} />}
         </div>
         {description ? (
           <p className="col-span-2 row-start-3 max-w-[65ch] text-sm text-[var(--color-muted-foreground)] sm:col-auto sm:row-auto">
@@ -77,59 +78,6 @@ function HeaderIdentity({ title, description, count, actions }: HeaderIdentityPr
       {actions ? (
         <div className="col-start-2 row-start-1 flex shrink-0 flex-wrap items-center justify-end gap-2 self-start sm:col-auto sm:row-auto">
           {actions}
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
-interface HeaderFiltersProps {
-  readonly search: ReactNode | undefined;
-  readonly filters: ReactNode | undefined;
-  readonly filtersActiveCount: number;
-  readonly testId: string;
-}
-
-function HeaderFilters({
-  search,
-  filters,
-  filtersActiveCount,
-  testId,
-}: HeaderFiltersProps): JSX.Element | null {
-  const t = useTranslations("common");
-  const [filtersOpen, setFiltersOpen] = useState(false);
-  const filtersPanelId = useId();
-  const hasFilters = filters !== undefined && filters !== null;
-  const hasSearch = search !== undefined && search !== null;
-  if (!hasFilters && !hasSearch) return null;
-
-  return (
-    <div className="flex flex-wrap items-center gap-2 sm:flex-row sm:flex-wrap sm:items-end sm:gap-3">
-      {hasSearch ? (
-        <div className="min-w-0 grow basis-40 sm:w-auto sm:flex-none">{search}</div>
-      ) : null}
-      {hasFilters ? (
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="shrink-0 whitespace-nowrap sm:hidden"
-          aria-expanded={filtersOpen}
-          aria-controls={filtersPanelId}
-          onClick={() => {
-            setFiltersOpen((open) => !open);
-          }}
-          data-testid={`${testId}-filters-toggle`}
-        >
-          {t("filters.toggle", { count: filtersActiveCount })}
-        </Button>
-      ) : null}
-      {hasFilters ? (
-        <div
-          id={filtersPanelId}
-          className={filtersOpen ? FILTERS_PANEL_OPEN : FILTERS_PANEL_CLOSED}
-        >
-          {filters}
         </div>
       ) : null}
     </div>
@@ -255,6 +203,14 @@ export interface TabFilterProps {
   readonly disabled?: boolean | undefined;
 }
 
+function FilterOptions({ options }: { readonly options: readonly TabFilterOption[] }) {
+  return options.map((opt) => (
+    <option key={opt.value} value={opt.value}>
+      {opt.label}
+    </option>
+  ));
+}
+
 export function TabFilter({
   value,
   onChange,
@@ -278,13 +234,8 @@ export function TabFilter({
       disabled={disabled}
       className="sm:w-auto"
     >
-      {options.map((opt) => (
-        <option key={opt.value} value={opt.value}>
-          {opt.label}
-        </option>
-      ))}
+      <FilterOptions options={options} />
     </Select>
   );
-  if (!label) return select;
-  return <Field label={label}>{select}</Field>;
+  return label ? <Field label={label}>{select}</Field> : select;
 }

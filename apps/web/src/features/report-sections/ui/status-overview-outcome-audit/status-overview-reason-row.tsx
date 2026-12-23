@@ -3,7 +3,17 @@
 import { SAFE_TEXT_MAX_LENGTH, safeText } from "@weeklyreport/shared";
 import { Button } from "@weeklyreport/ui/components/ui/button";
 import { Input } from "@weeklyreport/ui/components/ui/forms/controls";
-import { type JSX, type SubmitEvent, useContext, useEffect, useId, useRef, useState } from "react";
+import {
+  type JSX,
+  type KeyboardEvent,
+  type RefObject,
+  type SubmitEvent,
+  useContext,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
 
 import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
 import { OverviewRecordContext } from "../overview-record-context/overview-record-context";
@@ -48,7 +58,7 @@ interface ReasonRowProps {
 
 function usePendingReason(
   errorId: string,
-  input: React.RefObject<HTMLInputElement | null>,
+  input: RefObject<HTMLInputElement | null>,
   reason: string,
 ) {
   const t = useTranslations("leadOverview");
@@ -63,24 +73,67 @@ function usePendingReason(
   }, [errorId, onReasonDraft, reason, input, t]);
 }
 
-export function ReasonRow({
-  label,
-  placeholder,
-  busy,
-  error,
-  onSubmit,
-  onCancel,
-}: ReasonRowProps): JSX.Element {
+// Takes focus again once a write ends, after the menu that started it has closed.
+export function useFocusWhenIdle(target: RefObject<HTMLElement | null>, busy: boolean): void {
+  useEffect(() => {
+    if (busy) return;
+    target.current?.focus();
+    const frame = requestAnimationFrame(() => target.current?.focus());
+    return () => {
+      cancelAnimationFrame(frame);
+    };
+  }, [busy, target]);
+}
+
+function ReasonMessage({ id, message }: { readonly id: string; readonly message: string | null }) {
+  return message === null ? null : (
+    <p id={id} role="alert" className="text-compact text-[var(--color-destructive)]">
+      {message}
+    </p>
+  );
+}
+
+interface ReasonInputProps {
+  readonly errorId: string;
+  readonly inputRef: RefObject<HTMLInputElement | null>;
+  readonly value: string;
+  readonly message: string | null;
+  readonly busy: boolean;
+  readonly label: string;
+  readonly placeholder: string;
+  readonly onChange: (next: string) => void;
+}
+
+function ReasonInput({ inputRef, ...props }: ReasonInputProps) {
+  const { errorId, message } = props;
+  return (
+    <Input
+      ref={inputRef}
+      id={`${errorId}-field`}
+      type="text"
+      name="status-reason"
+      autoComplete="off"
+      value={props.value}
+      maxLength={SAFE_TEXT_MAX_LENGTH}
+      disabled={props.busy}
+      aria-label={props.label}
+      aria-invalid={message !== null}
+      aria-describedby={message === null ? undefined : errorId}
+      placeholder={props.placeholder}
+      onChange={(event) => {
+        props.onChange(event.target.value);
+      }}
+      className="basis-full"
+    />
+  );
+}
+
+function useReasonDraft({ busy, onSubmit }: Pick<ReasonRowProps, "busy" | "onSubmit">) {
   const t = useTranslations("leadOverview");
   const [reason, setReason] = useState("");
   const [invalid, setInvalid] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    if (busy) return;
-    input.current?.focus();
-    const frame = requestAnimationFrame(() => input.current?.focus());
-    return () => cancelAnimationFrame(frame);
-  }, [busy]);
+  useFocusWhenIdle(input, busy);
   const errorId = useId();
   usePendingReason(errorId, input, reason);
   const submit = (event: SubmitEvent) => {
@@ -94,48 +147,61 @@ export function ReasonRow({
     }
     onSubmit(parsed.data);
   };
+  const edit = (next: string) => {
+    setReason(next);
+    setInvalid(null);
+  };
+  return { reason, invalid, input, errorId, submit, edit };
+}
+
+interface ReasonControlsProps extends ReasonInputProps {
+  readonly onCancel: () => void;
+}
+
+function ReasonControls({ onCancel, ...input }: ReasonControlsProps) {
+  return (
+    <div className="flex min-w-0 flex-wrap items-center gap-1">
+      <ReasonInput {...input} />
+      <ReasonActions busy={input.busy} onCancel={onCancel} />
+    </div>
+  );
+}
+
+function cancelOnEscape(
+  event: KeyboardEvent,
+  { busy, cancel }: { readonly busy: boolean; readonly cancel: () => void },
+): void {
+  if (event.key !== "Escape" || busy) return;
+  event.preventDefault();
+  event.stopPropagation();
+  cancel();
+}
+
+export function ReasonRow(props: ReasonRowProps): JSX.Element {
+  const { label, placeholder, busy, error, onSubmit, onCancel } = props;
+  const { reason, invalid, input, errorId, submit, edit } = useReasonDraft({ busy, onSubmit });
   const message = invalid ?? error;
+  const cancel = () => {
+    onCancel(reason);
+  };
   return (
     <form
       onSubmit={submit}
       aria-busy={busy}
       onKeyDown={(event) => {
-        if (event.key === "Escape" && !busy) {
-          event.preventDefault();
-          event.stopPropagation();
-          onCancel(reason);
-        }
+        cancelOnEscape(event, { busy, cancel });
       }}
       className="flex min-w-0 flex-col gap-1"
       data-testid="overview-status-reason"
     >
-      <div className="flex min-w-0 flex-wrap items-center gap-1">
-        <Input
-          ref={input}
-          id={`${errorId}-field`}
-          type="text"
-          name="status-reason"
-          autoComplete="off"
-          value={reason}
-          maxLength={SAFE_TEXT_MAX_LENGTH}
-          disabled={busy}
-          aria-label={label}
-          aria-invalid={message !== null}
-          aria-describedby={message === null ? undefined : errorId}
-          placeholder={placeholder}
-          onChange={(event) => {
-            setReason(event.target.value);
-            setInvalid(null);
-          }}
-          className="basis-full"
-        />
-        <ReasonActions busy={busy} onCancel={() => onCancel(reason)} />
-      </div>
-      {message === null ? null : (
-        <p id={errorId} role="alert" className="text-compact text-[var(--color-destructive)]">
-          {message}
-        </p>
-      )}
+      <ReasonControls
+        {...{ errorId, message, busy, label, placeholder }}
+        inputRef={input}
+        value={reason}
+        onChange={edit}
+        onCancel={cancel}
+      />
+      <ReasonMessage id={errorId} message={message} />
     </form>
   );
 }

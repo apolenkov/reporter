@@ -1,75 +1,102 @@
-import { Button } from "@weeklyreport/ui/components/ui/button";
 import { Input } from "@weeklyreport/ui/components/ui/forms/controls";
-import { type JSX, useId, useState } from "react";
+import { type JSX, type RefObject, useId } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
 import type { DecisionComposerProps } from "../../model/contextual-entry-contract";
 import { useFocusOnMount } from "../status-overview/use-focus-on-mount";
 import {
-  InlineRecordActions,
-  InlineRecordOwnedStages,
+  InlineRecordDisclosure,
   InlineRecordTextField,
+  useRecordDetails,
 } from "../status-overview-inline-item-editor/status-overview-inline-item-text-field";
 import {
-  InlineRecordContextErrors,
-  InlineRecordHeader,
-  shouldHideSingleRecordStage,
+  InlineRecordForm,
+  InlineRecordProductStages,
 } from "../status-overview-inline-item-editor/status-overview-inline-risk-form";
 
+type DecisionPartProps = Pick<DecisionComposerProps, "value" | "view" | "onChange"> & {
+  readonly id: string;
+};
+
+function DecisionDetails({
+  compact,
+  ...fields
+}: DecisionPartProps & { readonly compact: boolean }) {
+  const t = useTranslations("leadOverview");
+  const { id, value, view, onChange } = fields;
+  return (
+    <div id={`${id}-details`} className="grid min-w-0 gap-2.5 sm:grid-cols-[minmax(0,1fr)_12rem]">
+      <InlineRecordTextField
+        id={id}
+        name="impact"
+        label={t("sh.i")}
+        required={false}
+        compact={compact}
+        value={value.impact ?? ""}
+        error={view.errors.impact}
+        pending={view.pending}
+        onTextChange={(impact) => {
+          onChange({ ...value, impact: impact || null });
+        }}
+      />
+      <Deadline {...fields} />
+    </div>
+  );
+}
+
 function DecisionDetailsSection({
-  id,
   alwaysOpen,
   expanded,
   onToggle,
-  value,
-  view,
-  onChange,
-}: Pick<DecisionComposerProps, "value" | "view" | "onChange"> & {
-  readonly id: string;
+  ...fields
+}: DecisionPartProps & {
   readonly alwaysOpen: boolean;
   readonly expanded: boolean;
   readonly onToggle: () => void;
 }) {
   const t = useTranslations("leadOverview");
+  const { id } = fields;
   return (
     <>
       {!alwaysOpen && (
-        <>
-          <p className="text-sm text-[var(--color-muted-foreground)]">{t("rf.dh")}</p>
-          <Button
-            type="button"
-            variant="outline"
-            size="touch"
-            aria-expanded={expanded}
-            aria-controls={`${id}-details`}
-            onClick={onToggle}
-          >
-            {t("rf.ad")}
-          </Button>
-        </>
+        <InlineRecordDisclosure
+          {...{ id, expanded, onToggle }}
+          hint={t("rf.dh")}
+          label={t("rf.ad")}
+        />
       )}
-      {expanded && (
-        <div
-          id={`${id}-details`}
-          className="grid min-w-0 gap-2.5 sm:grid-cols-[minmax(0,1fr)_12rem]"
-        >
-          <InlineRecordTextField
-            id={id}
-            name="impact"
-            label={t("sh.i")}
-            required={false}
-            compact={alwaysOpen}
-            value={value.impact ?? ""}
-            error={view.errors.impact}
-            pending={view.pending}
-            onTextChange={(impact) => {
-              onChange({ ...value, impact: impact || null });
-            }}
-          />
-          <Deadline value={value} view={view} onChange={onChange} id={id} />
-        </div>
-      )}
+      {expanded && <DecisionDetails {...fields} compact={alwaysOpen} />}
     </>
+  );
+}
+
+function DecisionTextField({
+  compact,
+  inputRef,
+  id,
+  value,
+  view,
+  onChange,
+}: DecisionPartProps & {
+  readonly compact: boolean;
+  readonly inputRef: RefObject<HTMLTextAreaElement | null>;
+}) {
+  const t = useTranslations("leadOverview");
+  return (
+    <InlineRecordTextField
+      id={id}
+      name="text"
+      label={t("sh.dc")}
+      required
+      compact={compact}
+      value={value.text}
+      error={view.errors.text}
+      pending={view.pending}
+      inputRef={inputRef}
+      onTextChange={(text) => {
+        onChange({ ...value, text });
+      }}
+    />
   );
 }
 
@@ -78,75 +105,31 @@ export function StatusOverviewInlineDecisionForm(props: DecisionComposerProps): 
   const { target, value, view, onChange, onSubmit, onCancel } = props;
   const id = useId();
   const primary = useFocusOnMount<HTMLTextAreaElement>();
-  const alwaysOpen = view.defaultDetailsOpen === true;
-  const [detailsOpen, setDetailsOpen] = useState(alwaysOpen);
-  if (Boolean(view.errors.impact || view.errors.deadline) && !detailsOpen) setDetailsOpen(true);
-  const expanded = alwaysOpen || detailsOpen;
-  const hideStage = shouldHideSingleRecordStage(view, value.stageNames);
+  const details = useRecordDetails(view, [view.errors.impact, view.errors.deadline]);
+  const fields = { id, value, view, onChange };
   return (
-    <form
-      autoComplete="off"
-      aria-label={t("rf.ad2", { name: target.parent.name })}
-      aria-busy={view.pending}
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (view.canSubmit && !view.pending) onSubmit();
-      }}
-      className="grid min-w-0 gap-2.5 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-3"
+    <InlineRecordForm
+      {...{ view, onSubmit, onCancel }}
+      parent={target.parent}
+      label={t("rf.ad2", { name: target.parent.name })}
+      pendingText={t("rf.sd")}
+      saveLabel={t("rf.sc")}
     >
-      <InlineRecordHeader parent={target.parent} view={view} />
-      <InlineRecordTextField
-        id={id}
-        name="text"
-        label={t("sh.dc")}
-        required
-        compact={alwaysOpen}
-        value={value.text}
-        error={view.errors.text}
-        pending={view.pending}
-        inputRef={primary}
-        onTextChange={(text) => {
-          onChange({ ...value, text });
+      <DecisionTextField {...fields} compact={details.alwaysOpen} inputRef={primary} />
+      <InlineRecordProductStages
+        {...{ id, view }}
+        parent={target.parent}
+        stageNames={value.stageNames}
+        onStagesChange={(stageNames) => {
+          onChange({ ...value, stageNames });
         }}
       />
-      {target.parent.kind === "product" && !hideStage && (
-        <InlineRecordOwnedStages
-          stageNames={value.stageNames}
-          view={view}
-          id={id}
-          onStagesChange={(stageNames) => {
-            onChange({ ...value, stageNames });
-          }}
-        />
-      )}
-      <DecisionDetailsSection
-        id={id}
-        alwaysOpen={alwaysOpen}
-        expanded={expanded}
-        onToggle={() => {
-          setDetailsOpen(!expanded);
-        }}
-        value={value}
-        view={view}
-        onChange={onChange}
-      />
-      <InlineRecordContextErrors parent={target.parent} view={view} />
-      {view.pending && (
-        <p role="status" className="text-sm">
-          {t("rf.sd")}
-        </p>
-      )}
-      <InlineRecordActions saveLabel={t("rf.sc")} view={view} onCancel={onCancel} />
-    </form>
+      <DecisionDetailsSection {...fields} {...details} />
+    </InlineRecordForm>
   );
 }
 
-function Deadline({
-  value,
-  view,
-  onChange,
-  id,
-}: Pick<DecisionComposerProps, "value" | "view" | "onChange"> & { readonly id: string }) {
+function Deadline({ value, view, onChange, id }: DecisionPartProps) {
   const t = useTranslations("leadOverview");
   return (
     <label className="grid min-w-0 gap-1 text-sm">

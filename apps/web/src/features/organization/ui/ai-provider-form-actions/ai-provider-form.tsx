@@ -7,7 +7,15 @@ import type {
   AiProviderProfileCapability,
 } from "@weeklyreport/shared";
 import { aiProviderGenerationDraftSchema } from "@weeklyreport/shared";
-import { type JSX, useId, useRef, useState } from "react";
+import {
+  type Dispatch,
+  type JSX,
+  type RefObject,
+  type SetStateAction,
+  useId,
+  useRef,
+  useState,
+} from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
 import { useReportDirty } from "../../../../shared/hooks/drafts/use-report-dirty";
@@ -171,6 +179,103 @@ type AiProviderFormProps = Readonly<{
   onDirtyChange?: ((dirty: boolean) => void) | undefined;
 }>;
 
+type FormState = Readonly<{
+  form: AiProviderFormState;
+  setForm: Dispatch<SetStateAction<AiProviderFormState>>;
+  visibleReasoningError: string | null;
+  setReasoningError: (error: string | null) => void;
+  reasoningErrorId: string;
+  reasoningRef: RefObject<HTMLInputElement | null>;
+}>;
+
+function useProviderForm(initial: AiProviderFormState): FormState {
+  const [form, setForm] = useState<AiProviderFormState>(initial);
+  const [reasoningError, setReasoningError] = useState<string | null>(null);
+  const reasoningErrorId = useId();
+  const reasoningRef = useRef<HTMLInputElement>(null);
+  const visibleReasoningError = form.generation.reasoningMode === "custom" ? reasoningError : null;
+  return {
+    form,
+    setForm,
+    visibleReasoningError,
+    setReasoningError,
+    reasoningErrorId,
+    reasoningRef,
+  };
+}
+
+type SubmitProps = Pick<
+  AiProviderFormProps,
+  "revision" | "revisionId" | "onSave" | "onDirtyChange"
+>;
+
+type FieldsProps = Pick<AiProviderFormProps, "revision" | "busy" | "profileCapabilities"> &
+  Readonly<{ state: FormState }>;
+
+function ConfigurationSection({ state, revision, busy, profileCapabilities }: FieldsProps) {
+  const { setForm, setReasoningError } = state;
+  return (
+    <AiProviderConfigurationFields
+      form={state.form}
+      busy={busy}
+      profileCapabilities={profileCapabilities}
+      generationCredentialConfigured={revision?.generation.credentialConfigured ?? false}
+      embeddingCredentialConfigured={
+        revision?.embeddings.mode === "separate" ? revision.embeddings.credentialConfigured : false
+      }
+      onGenerationChange={(generation) => {
+        if (!keepsReasoningError(generation)) setReasoningError(null);
+        setForm((current) => updateGeneration(current, generation, profileCapabilities));
+      }}
+      onEmbeddingsChange={(embeddings) => {
+        setForm((current) => updateEmbeddings(current, embeddings));
+      }}
+      reasoningInvalid={state.visibleReasoningError !== null}
+      reasoningErrorId={state.reasoningErrorId}
+      reasoningRef={state.reasoningRef}
+    />
+  );
+}
+
+const keepsReasoningError = (generation: AiProviderFormState["generation"]): boolean =>
+  generation.reasoningMode === "custom" &&
+  !aiProviderGenerationDraftSchema.shape.reasoningCustomValue.safeParse(
+    generation.reasoningCustomValue,
+  ).success;
+
+const lacksCustomReasoning = ({ generation }: AiProviderFormState): boolean =>
+  generation.reasoningMode === "custom" && generation.reasoningCustomValue.trim().length === 0;
+
+function ReasoningAlert({ state }: Readonly<{ state: FormState }>) {
+  if (!state.visibleReasoningError) return null;
+  return (
+    <p id={state.reasoningErrorId} className="text-sm text-[var(--color-destructive)]" role="alert">
+      {state.visibleReasoningError}
+    </p>
+  );
+}
+
+function useProviderSubmit(initial: AiProviderFormState, props: SubmitProps) {
+  const { revision, revisionId, onSave, onDirtyChange } = props;
+  const t = useTranslations("adminAi");
+  const state = useProviderForm(initial);
+  const { form } = state;
+  const dirty = JSON.stringify(form) !== JSON.stringify(initial);
+  const hasChanges = dirty || revision === null || revision.lifecycle === "failed";
+  useReportDirty(dirty, onDirtyChange);
+  const submit = () => {
+    if (!hasChanges) return;
+    if (lacksCustomReasoning(form)) {
+      state.setReasoningError(t("fields.customReasoningError"));
+      state.reasoningRef.current?.focus();
+      return;
+    }
+    state.setReasoningError(null);
+    onSave(toAiProviderDraft(form, revisionId));
+  };
+  return { state, hasChanges, submit };
+}
+
 export function AiProviderForm({
   initial,
   onSave,
@@ -178,15 +283,11 @@ export function AiProviderForm({
   onDirtyChange,
   ...props
 }: AiProviderFormProps): JSX.Element {
-  const t = useTranslations("adminAi");
-  const [form, setForm] = useState<AiProviderFormState>(initial);
-  const [reasoningError, setReasoningError] = useState<string | null>(null);
-  const reasoningErrorId = useId();
-  const reasoningRef = useRef<HTMLInputElement>(null);
-  const visibleReasoningError = form.generation.reasoningMode === "custom" ? reasoningError : null;
-  const dirty = JSON.stringify(form) !== JSON.stringify(initial);
-  const hasChanges = dirty || props.revision === null || props.revision.lifecycle === "failed";
-  useReportDirty(dirty, onDirtyChange);
+  const { state, hasChanges, submit } = useProviderSubmit(initial, {
+    ...props,
+    onSave,
+    onDirtyChange,
+  });
 
   return (
     <form
@@ -194,51 +295,11 @@ export function AiProviderForm({
       aria-busy={props.busy}
       onSubmit={(event) => {
         event.preventDefault();
-        if (!hasChanges) return;
-        if (
-          form.generation.reasoningMode === "custom" &&
-          form.generation.reasoningCustomValue.trim().length === 0
-        ) {
-          setReasoningError(t("fields.customReasoningError"));
-          reasoningRef.current?.focus();
-          return;
-        }
-        setReasoningError(null);
-        onSave(toAiProviderDraft(form, props.revisionId));
+        submit();
       }}
     >
-      <AiProviderConfigurationFields
-        form={form}
-        busy={props.busy}
-        profileCapabilities={props.profileCapabilities}
-        generationCredentialConfigured={props.revision?.generation.credentialConfigured ?? false}
-        embeddingCredentialConfigured={
-          props.revision?.embeddings.mode === "separate"
-            ? props.revision.embeddings.credentialConfigured
-            : false
-        }
-        onGenerationChange={(generation) => {
-          if (
-            generation.reasoningMode !== "custom" ||
-            aiProviderGenerationDraftSchema.shape.reasoningCustomValue.safeParse(
-              generation.reasoningCustomValue,
-            ).success
-          )
-            setReasoningError(null);
-          setForm((current) => updateGeneration(current, generation, props.profileCapabilities));
-        }}
-        onEmbeddingsChange={(embeddings) => {
-          setForm((current) => updateEmbeddings(current, embeddings));
-        }}
-        reasoningInvalid={visibleReasoningError !== null}
-        reasoningErrorId={reasoningErrorId}
-        reasoningRef={reasoningRef}
-      />
-      {visibleReasoningError && (
-        <p id={reasoningErrorId} className="text-sm text-[var(--color-destructive)]" role="alert">
-          {visibleReasoningError}
-        </p>
-      )}
+      <ConfigurationSection {...props} state={state} />
+      <ReasoningAlert state={state} />
       <AiProviderActions {...props} hasChanges={hasChanges} onCancel={onCancelEdit} />
     </form>
   );

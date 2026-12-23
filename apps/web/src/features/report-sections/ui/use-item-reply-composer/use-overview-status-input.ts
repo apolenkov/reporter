@@ -1,7 +1,7 @@
 "use client";
 
 import type { ItemWorkflowStatus } from "@weeklyreport/shared";
-import { useEffect, useRef, useState } from "react";
+import { type RefObject, useEffect, useRef, useState } from "react";
 
 import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
 import { getClientErrorDetails } from "../../../../shared/lib/errors/client-error-reporting";
@@ -72,21 +72,115 @@ function statusErrorText(
   return errorState.text;
 }
 
+interface StatusWrite {
+  readonly item: StatusOverviewItem;
+  readonly status: ItemWorkflowStatus;
+  readonly focusKey: string | undefined;
+  readonly input: ItemStatusInput | undefined;
+}
+
 async function sendStatus(
   handler: NonNullable<ActionProps["onSetStatus"]>,
-  item: StatusOverviewItem,
-  status: ItemWorkflowStatus,
-  context: {
-    readonly focusKey: string | undefined;
-    readonly input: ItemStatusInput | undefined;
-  },
+  { item, status, focusKey, input }: StatusWrite,
 ): Promise<unknown> {
-  return context.input === undefined
-    ? handler(item, status, context.focusKey)
-    : handler(item, status, context.focusKey, context.input);
+  return input === undefined
+    ? handler(item, status, focusKey)
+    : handler(item, status, focusKey, input);
 }
 
 type StatusLockAsking = "paused" | "done" | null;
+
+function useReturnToOrigin() {
+  const origin = useRef<string | undefined>(undefined);
+  const { mounted, returnFocus } = useStatusFocusReturn();
+  const remember = (focusKey: string | undefined) => {
+    origin.current = focusKey;
+  };
+  const returnToOrigin = () => {
+    returnFocus(origin.current);
+  };
+  return { origin, mounted, returnFocus, remember, returnToOrigin };
+}
+
+interface WriteProgressArgs {
+  readonly mounted: RefObject<boolean>;
+  readonly onSaved: (focusKey: string | undefined) => void;
+}
+
+function useWriteProgress({ mounted, onSaved }: WriteProgressArgs) {
+  const [busy, setBusy] = useState(false);
+  const [errorState, setErrorState] = useState<StatusError | null>(null);
+  const running = useRef(false);
+  const begin = () => {
+    running.current = true;
+    setBusy(true);
+    setErrorState(null);
+  };
+  const succeed = (result: unknown, focusKey: string | undefined) => {
+    if (!mounted.current) return;
+    if (typeof result === "string") setErrorState(errorFromResult(result));
+    else onSaved(focusKey);
+  };
+  const fail = (error: unknown) => {
+    if (mounted.current) setErrorState(errorFromThrown(error));
+  };
+  const end = () => {
+    running.current = false;
+    if (mounted.current) setBusy(false);
+  };
+  const clearError = () => {
+    setErrorState(null);
+  };
+  return { busy, errorState, running, begin, succeed, fail, end, clearError };
+}
+
+interface StatusWriteArgs {
+  readonly item: StatusOverviewItem;
+  readonly onSetStatus: ActionProps["onSetStatus"];
+  readonly setAsking: (asking: StatusLockAsking) => void;
+}
+
+function useStatusWrite({ item, onSetStatus, setAsking }: StatusWriteArgs) {
+  const focus = useReturnToOrigin();
+  const onSaved = (focusKey: string | undefined) => {
+    setAsking(null);
+    focus.returnFocus(focusKey);
+  };
+  const progress = useWriteProgress({ mounted: focus.mounted, onSaved });
+  const record = async (status: ItemWorkflowStatus, input?: ItemStatusInput) => {
+    if (!onSetStatus || progress.running.current) return;
+    progress.begin();
+    const focusKey = focus.origin.current;
+    try {
+      const write = { item, status, focusKey, input };
+      progress.succeed(await sendStatus(onSetStatus, write), focusKey);
+    } catch (error_) {
+      progress.fail(error_);
+    } finally {
+      progress.end();
+    }
+  };
+  const reset = () => {
+    progress.clearError();
+    focus.returnToOrigin();
+  };
+  return { ...progress, record, reset, remember: focus.remember };
+}
+
+interface StatusState {
+  readonly asking: StatusLockAsking;
+  readonly busy: boolean;
+  readonly errorState: StatusError | null;
+}
+
+// The status menu stays closed to new choices while an input is open or a
+// write is running; the reason is shown where the choices are.
+function statusTexts({ asking, busy, errorState }: StatusState, t: AppTranslator<"leadBoard">) {
+  return {
+    error: statusErrorText(errorState, t),
+    lockReason: statusLockReason(asking, busy, t),
+  };
+}
 
 interface OverviewStatusInput {
   readonly asking: StatusLockAsking;
@@ -109,60 +203,25 @@ export function useOverviewStatusInput(
 ): OverviewStatusInput {
   const t = useTranslations("leadBoard");
   const [asking, setAsking] = useState<StatusLockAsking>(null);
-  const [busy, setBusy] = useState(false);
-  const [errorState, setErrorState] = useState<StatusError | null>(null);
-  const running = useRef(false);
-  const origin = useRef<string | undefined>(undefined);
-  const { mounted, returnFocus } = useStatusFocusReturn();
-  const record = async (status: ItemWorkflowStatus, input?: ItemStatusInput) => {
-    if (!onSetStatus || running.current) return;
-    running.current = true;
-    setBusy(true);
-    setErrorState(null);
-    const focusKey = origin.current;
-    try {
-      const result = await sendStatus(onSetStatus, item, status, {
-        focusKey,
-        input,
-      });
-      if (mounted.current) {
-        if (typeof result === "string") setErrorState(errorFromResult(result));
-        else {
-          setAsking(null);
-          returnFocus(focusKey);
-        }
-      }
-    } catch (error_) {
-      if (mounted.current) setErrorState(errorFromThrown(error_));
-    } finally {
-      running.current = false;
-      if (mounted.current) setBusy(false);
-    }
-  };
-  // The status menu stays closed to new choices while an input is open or a
-  // write is running; the reason is shown where the choices are.
-  const lockReason = statusLockReason(asking, busy, t);
-  const error = statusErrorText(errorState, t);
+  const write = useStatusWrite({ item, onSetStatus, setAsking });
   return {
     asking,
-    busy,
-    error,
-    lockReason,
+    busy: write.busy,
+    ...statusTexts({ asking, ...write }, t),
     choose: (_item: StatusOverviewItem, status: ItemWorkflowStatus, focusKey?: string) => {
-      if (running.current || item.statusRiskText || asking !== null) return;
-      origin.current = focusKey;
-      setErrorState(null);
+      if (write.running.current || item.statusRiskText || asking !== null) return;
+      write.remember(focusKey);
+      write.clearError();
       const input = statusInputKind(item, status);
-      if (input === null) void record(status);
+      if (input === null) void write.record(status);
       else setAsking(input);
     },
-    pause: (pausedReason: string) => void record("paused", { pausedReason }),
-    finish: () => void record("done", { nextStepAction: "clear" }),
+    pause: (pausedReason: string) => void write.record("paused", { pausedReason }),
+    finish: () => void write.record("done", { nextStepAction: "clear" }),
     cancel: () => {
-      if (running.current) return;
+      if (write.running.current) return;
       setAsking(null);
-      setErrorState(null);
-      returnFocus(origin.current);
+      write.reset();
     },
   };
 }

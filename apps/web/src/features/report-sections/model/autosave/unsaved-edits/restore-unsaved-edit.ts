@@ -51,11 +51,15 @@ function narrowChange<T>(row: T, change: RowChange<T>, groups: FieldGroups<T>) {
     : { ...change, fields };
 }
 
+interface RowReader<T> {
+  readonly groups: FieldGroups<T>;
+  readonly idOf: (row: T) => string;
+}
+
 function remainingChange<T>(
   rows: readonly T[],
   change: RowChange<T>,
-  groups: FieldGroups<T>,
-  idOf: (row: T) => string,
+  { groups, idOf }: RowReader<T>,
 ): RowChange<T> | null {
   const row = byId(rows, idOf(change.local), idOf);
   if (change.kind === "deleted") return row ? change : null;
@@ -86,20 +90,22 @@ export function remainingEdit(section: Section, edit: UnsavedEdit): UnsavedEdit 
   switch (edit.kind) {
     case "product":
       return remainingStages(section, edit);
-    case "item":
-      return withChange(edit, remainingChange(section.items, edit.change, ITEM_FIELDS, recordId));
-    case "risk":
-      return withChange(edit, remainingChange(section.risks, edit.change, RISK_FIELDS, recordId));
-    case "decision":
-      return withChange(
-        edit,
-        remainingChange(section.decisions, edit.change, DECISION_FIELDS, recordId),
-      );
-    case "activity":
-      return withChange(
-        edit,
-        remainingChange(section.activities, edit.change, ACTIVITY_FIELDS, activityId),
-      );
+    case "item": {
+      const reader = { groups: ITEM_FIELDS, idOf: recordId };
+      return withChange(edit, remainingChange(section.items, edit.change, reader));
+    }
+    case "risk": {
+      const reader = { groups: RISK_FIELDS, idOf: recordId };
+      return withChange(edit, remainingChange(section.risks, edit.change, reader));
+    }
+    case "decision": {
+      const reader = { groups: DECISION_FIELDS, idOf: recordId };
+      return withChange(edit, remainingChange(section.decisions, edit.change, reader));
+    }
+    case "activity": {
+      const reader = { groups: ACTIVITY_FIELDS, idOf: activityId };
+      return withChange(edit, remainingChange(section.activities, edit.change, reader));
+    }
   }
 }
 
@@ -118,19 +124,22 @@ export function isRecordMissing(section: Section, edit: UnsavedEdit): boolean {
   return !recordRows(section, edit).some((row) => recordId(row) === id);
 }
 
-// A record under a product or activity taken from the author would be refused.
-function parentAvailable(section: Section, edit: RecordEdit): boolean {
+function parentExists(section: Section, edit: RecordEdit): boolean {
   const row = edit.change.local;
-  if (edit.change.kind === "deleted") return true;
-  const parentField = edit.kind === "decision" ? "productId" : "projectId";
-  const keepsParent =
-    !Object.hasOwn(edit.change.fields, parentField) && !isRecordMissing(section, edit);
-  if (keepsParent) return true;
   if (row.activityId)
     return section.activities.some((activity) => activity.activityId === row.activityId);
   const product =
     edit.kind === "decision" ? edit.change.local.productId : edit.change.local.projectId;
   return section.projects.some((project) => project.projectId === product);
+}
+
+// A record under a product or activity taken from the author would be refused.
+function parentAvailable(section: Section, edit: RecordEdit): boolean {
+  if (edit.change.kind === "deleted") return true;
+  const parentField = edit.kind === "decision" ? "productId" : "projectId";
+  const keepsParent =
+    !Object.hasOwn(edit.change.fields, parentField) && !isRecordMissing(section, edit);
+  return keepsParent || parentExists(section, edit);
 }
 
 /** Whether the current section still has a place for the edit. */

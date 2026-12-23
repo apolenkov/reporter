@@ -6,23 +6,58 @@ import { type JSX, useSyncExternalStore } from "react";
 import { useTranslations } from "../../../../i18n/provider";
 import type { ActiveRecordEditor } from "./overview-record-context";
 
-export function OverviewStepDetails({
-  editor,
-  close,
-  restoreFocus,
-  save,
-  error,
-}: {
+interface StepDetailsProps {
   editor: ActiveRecordEditor;
   close: () => void;
   restoreFocus: () => void;
   save: () => void;
   error: string;
-}): JSX.Element {
+}
+
+function StepNoteField({ editor, save }: Pick<StepDetailsProps, "editor" | "save">) {
   const t = useTranslations("leadOverview");
-  const tc = useTranslations("common");
   const { store } = editor;
   const fields = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
+  return (
+    <Textarea
+      aria-label={t("rec.st")}
+      value={fields.nextStepText}
+      disabled={editor.pending}
+      onChange={(event) => {
+        store.setters.setNextStepText(event.target.value);
+      }}
+      onKeyDown={(event) => {
+        if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+          event.preventDefault();
+          event.stopPropagation();
+          save();
+        }
+      }}
+    />
+  );
+}
+
+function StepDetailsButtons({
+  editor,
+  close,
+  save,
+}: Pick<StepDetailsProps, "editor" | "close" | "save">) {
+  const tc = useTranslations("common");
+  return (
+    <div>
+      <Button variant="ghost" onClick={close}>
+        {tc("actions.back")}
+      </Button>
+      <Button disabled={editor.pending} onClick={save}>
+        {tc("actions.save")}
+      </Button>
+    </div>
+  );
+}
+
+export function OverviewStepDetails(props: StepDetailsProps): JSX.Element {
+  const { editor, close, restoreFocus, error } = props;
+  const t = useTranslations("leadOverview");
   return (
     <Sheet
       open
@@ -39,30 +74,9 @@ export function OverviewStepDetails({
         }}
       >
         <SheetTitle>{t("rec.nd")}</SheetTitle>
-        <Textarea
-          aria-label={t("rec.st")}
-          value={fields.nextStepText}
-          disabled={editor.pending}
-          onChange={(event) => {
-            store.setters.setNextStepText(event.target.value);
-          }}
-          onKeyDown={(event) => {
-            if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
-              event.preventDefault();
-              event.stopPropagation();
-              save();
-            }
-          }}
-        />
+        <StepNoteField {...props} />
         {(error || editor.error) && <p role="alert">{error || editor.error}</p>}
-        <div>
-          <Button variant="ghost" onClick={close}>
-            {tc("actions.back")}
-          </Button>
-          <Button disabled={editor.pending} onClick={save}>
-            {tc("actions.save")}
-          </Button>
-        </div>
+        <StepDetailsButtons {...props} />
       </SheetContent>
     </Sheet>
   );

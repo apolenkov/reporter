@@ -12,7 +12,7 @@ import { ReminderExecutionList } from "../reminder-execution-list";
 import { RemindersDeleteDialog } from "../reminders-delete-dialog";
 import { RemindersPolicyList } from "../reminders-policy-list";
 import { RemindersTabHeader } from "../reminders-tab-header";
-import { useRemindersTabState } from "./use-reminders-tab-state";
+import { type RemindersEditor, useRemindersTabState } from "./use-reminders-tab-state";
 
 interface RemindersTabProps {
   readonly policies: readonly AdminReminderPolicyView[];
@@ -23,17 +23,12 @@ interface RemindersTabProps {
   readonly defaultTimezone: string;
 }
 
-export function RemindersTab({
-  policies,
-  derivedRulesByPolicyId,
-  executions,
-  defaultTimezone,
-}: RemindersTabProps): JSX.Element {
-  const state = useRemindersTabState(policies, defaultTimezone);
-  const previousEditor = useRef(state.editor);
+// Closing the editor puts focus back on the control that opened it.
+function useRestoreEditorFocus(editor: RemindersEditor) {
+  const previousEditor = useRef(editor);
   useEffect(() => {
     const wasOpen = previousEditor.current.mode !== "closed";
-    if (wasOpen && state.editor.mode === "closed") {
+    if (wasOpen && editor.mode === "closed") {
       const testId =
         previousEditor.current.mode === "edit"
           ? `edit-${previousEditor.current.id}`
@@ -42,9 +37,14 @@ export function RemindersTab({
       const fallback = document.querySelector<HTMLElement>('[data-testid="reminders-search"]');
       (target ?? fallback)?.focus();
     }
-    previousEditor.current = state.editor;
-  }, [state.editor]);
-  const editorProps = {
+    previousEditor.current = editor;
+  }, [editor]);
+}
+
+type TabState = ReturnType<typeof useRemindersTabState>;
+
+function editorPropsOf(state: TabState) {
+  return {
     form: state.form,
     isSaving: state.isSaving,
     validityValid: state.validityValid,
@@ -54,19 +54,18 @@ export function RemindersTab({
     onCancel: state.closeEditor,
     onSave: state.handleSave,
   };
+}
 
+function PolicySection({
+  state,
+  policies,
+  derivedRulesByPolicyId,
+  defaultTimezone,
+}: Omit<RemindersTabProps, "executions"> & { readonly state: TabState }) {
+  const editorProps = editorPropsOf(state);
   return (
-    <div className="space-y-4">
-      <RemindersTabHeader
-        policyCount={policies.length}
-        search={state.search}
-        onSearchChange={state.setSearch}
-        onNewReminder={state.handleNewReminder}
-        newReminderDisabled={state.editor.mode === "add" || state.isSaving}
-      />
-
+    <>
       {state.editor.mode === "add" && <PolicyForm editing={false} {...editorProps} />}
-
       <RemindersPolicyList
         policies={policies}
         filteredPolicies={state.filteredPolicies}
@@ -81,9 +80,26 @@ export function RemindersTab({
         onEdit={state.handleEditReminder}
         onRemove={state.openDelete}
       />
+    </>
+  );
+}
 
+export function RemindersTab(props: RemindersTabProps): JSX.Element {
+  const { policies, executions, defaultTimezone } = props;
+  const state = useRemindersTabState(policies, defaultTimezone);
+  useRestoreEditorFocus(state.editor);
+
+  return (
+    <div className="space-y-4">
+      <RemindersTabHeader
+        policyCount={policies.length}
+        search={state.search}
+        onSearchChange={state.setSearch}
+        onNewReminder={state.handleNewReminder}
+        newReminderDisabled={state.editor.mode === "add" || state.isSaving}
+      />
+      <PolicySection {...props} state={state} />
       <ReminderExecutionList executions={executions} timeZone={defaultTimezone} />
-
       <RemindersDeleteDialog
         policy={state.pendingDelete}
         triggerRef={state.deleteTriggerRef}

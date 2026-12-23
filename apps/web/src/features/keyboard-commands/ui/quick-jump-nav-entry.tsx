@@ -10,37 +10,31 @@ import { requestQuickJump } from "../../../shared/lib/keyboard/keyboard-events";
 import { ariaKeyshortcuts, formatShortcut } from "../../../shared/lib/keyboard/shortcut-registry";
 import { HintTooltip } from "../../../shared/ui/report-shell/reason-tooltip";
 
-// Visible way into the palette: the hamburger menu on compact screens and the
-// header rail on wide screens, so a phone can open it without a keyboard. The
-// rail shows an icon only: a wide label would cover the page links of the header.
-export function QuickJumpNavEntry({
-  variant,
-  onOpen = requestQuickJump,
-}: {
-  readonly variant: "menu" | "rail";
-  readonly onOpen?: (() => void) | undefined;
-}): JSX.Element {
-  const t = useTranslations("keyboard");
-  const isMac = useIsMac();
-  const label = t("quickJump.open");
-  const keys = formatShortcut("quickJump", isMac);
-  if (variant === "rail") {
-    return (
-      <HintTooltip content={`${label} · ${keys}`}>
-        <Button
-          variant="outline"
-          size="icon-sm"
-          type="button"
-          aria-label={label}
-          aria-keyshortcuts={ariaKeyshortcuts("quickJump")}
-          className="border-[var(--color-input)] bg-[var(--color-card)] hover:border-[var(--color-brand-accent)]"
-          onClick={onOpen}
-        >
-          <Search className="size-4" aria-hidden="true" />
-        </Button>
-      </HintTooltip>
-    );
-  }
+interface EntryProps {
+  readonly label: string;
+  readonly keys: string;
+  readonly onOpen: () => void;
+}
+
+function RailEntry({ label, keys, onOpen }: EntryProps) {
+  return (
+    <HintTooltip content={`${label} · ${keys}`}>
+      <Button
+        variant="outline"
+        size="icon-sm"
+        type="button"
+        aria-label={label}
+        aria-keyshortcuts={ariaKeyshortcuts("quickJump")}
+        className="border-[var(--color-input)] bg-[var(--color-card)] hover:border-[var(--color-brand-accent)]"
+        onClick={onOpen}
+      >
+        <Search className="size-4" aria-hidden="true" />
+      </Button>
+    </HintTooltip>
+  );
+}
+
+function MenuEntry({ label, keys, onOpen }: EntryProps) {
   return (
     <Button
       variant="bare"
@@ -53,5 +47,23 @@ export function QuickJumpNavEntry({
         {keys}
       </kbd>
     </Button>
+  );
+}
+
+// Visible way into the palette: the hamburger menu on compact screens and the
+// header rail on wide screens, so a phone can open it without a keyboard. The
+// rail shows an icon only: a wide label would cover the page links of the header.
+export function QuickJumpNavEntry({
+  variant,
+  onOpen = requestQuickJump,
+}: {
+  readonly variant: "menu" | "rail";
+  readonly onOpen?: (() => void) | undefined;
+}): JSX.Element {
+  const t = useTranslations("keyboard");
+  const isMac = useIsMac();
+  const Entry = variant === "rail" ? RailEntry : MenuEntry;
+  return (
+    <Entry label={t("quickJump.open")} keys={formatShortcut("quickJump", isMac)} onOpen={onOpen} />
   );
 }

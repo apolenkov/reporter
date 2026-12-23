@@ -12,6 +12,31 @@ import type { SlideDensity } from "../../model/section-slide-model/slide-density
 
 const DENSITIES: readonly SlideDensity[] = ["document", "presentation"];
 
+function DensityOption({
+  density,
+  active,
+  onChange,
+}: {
+  readonly density: SlideDensity;
+  readonly active: boolean;
+  readonly onChange: (density: SlideDensity) => void;
+}) {
+  const t = useTranslations("siteSlides");
+  return (
+    <Button
+      variant="bare"
+      type="button"
+      aria-pressed={active}
+      onClick={() => {
+        onChange(density);
+      }}
+      className={segmentClassName(active)}
+    >
+      {t(`density.${density}`)}
+    </Button>
+  );
+}
+
 export function SlideDensityControl({
   value,
   onChange,
@@ -28,23 +53,14 @@ export function SlideDensityControl({
         {t("density.format")}
       </span>
       <SegmentedToggle ariaLabel={t("density.ariaLabel")} wraps>
-        {DENSITIES.map((density) => {
-          const active = density === value;
-          return (
-            <Button
-              key={density}
-              variant="bare"
-              type="button"
-              aria-pressed={active}
-              onClick={() => {
-                onChange(density);
-              }}
-              className={segmentClassName(active)}
-            >
-              {t(`density.${density}`)}
-            </Button>
-          );
-        })}
+        {DENSITIES.map((density) => (
+          <DensityOption
+            key={density}
+            density={density}
+            active={density === value}
+            onChange={onChange}
+          />
+        ))}
       </SegmentedToggle>
     </div>
   );

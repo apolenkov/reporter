@@ -155,10 +155,9 @@ function remember(
   memory: ReturnType<typeof createDraftStageMemory>,
   recordId: string,
   stageName: string,
-  section: ReportSectionReadModel = makeSectionWithItems([makeItemRow(recordId, [stageName])]),
 ): void {
   memory.stageChangedSelections([{ recordId, productId: PRODUCT, stageNames: [stageName] }]);
-  memory.confirmPersisted(section);
+  memory.confirmPersisted(makeSectionWithItems([makeItemRow(recordId, [stageName])]));
 }
 
 describe("draft stage memory — only a server-confirmed singleton is the default", () => {

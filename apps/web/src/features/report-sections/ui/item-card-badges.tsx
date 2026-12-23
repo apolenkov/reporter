@@ -39,17 +39,9 @@ function statusLockTitle(
   return t("card.locked");
 }
 
-export function ItemCardBadges({
-  badge,
-  displayStatus,
-  alarmLocked,
-  lockAuthorName,
-  priorityRank,
-  publishedLocked,
-}: ItemCardBadgesProps): JSX.Element {
-  const t = useTranslations("leadBoard");
-  const lockTitle = statusLockTitle(alarmLocked, lockAuthorName, t);
-  const statusPill = (
+// A function, not a component: the tooltip hands its trigger props to the badge itself.
+function renderStatusPill(badge: StatusBadge, displayStatus: ItemStatus, t: CardTranslator) {
+  return (
     <Badge
       tone="plain"
       className="w-fit shrink-0 gap-1"
@@ -61,6 +53,39 @@ export function ItemCardBadges({
       {t(BADGE_LABEL_KEYS[displayStatus])}
     </Badge>
   );
+}
+
+function PriorityBadge({ rank }: { readonly rank: number }) {
+  const t = useTranslations("leadBoard");
+  return (
+    <HintTooltip content={t("card.priority", { rank })}>
+      <Badge
+        tone="plain"
+        role="img"
+        className="w-fit shrink-0 px-2 py-0.5 font-bold"
+        style={{
+          background: "var(--color-brand-gold)",
+          color: "var(--color-foreground)",
+        }}
+        aria-label={t("card.priority", { rank })}
+      >
+        {t("card.priorityShort", { rank })}
+      </Badge>
+    </HintTooltip>
+  );
+}
+
+export function ItemCardBadges({
+  badge,
+  displayStatus,
+  alarmLocked,
+  lockAuthorName,
+  priorityRank,
+  publishedLocked,
+}: ItemCardBadgesProps): JSX.Element {
+  const t = useTranslations("leadBoard");
+  const lockTitle = statusLockTitle(alarmLocked, lockAuthorName, t);
+  const statusPill = renderStatusPill(badge, displayStatus, t);
   return (
     <div className="flex shrink-0 flex-wrap items-center gap-1.5">
       {lockTitle ? (
@@ -70,22 +95,7 @@ export function ItemCardBadges({
       ) : (
         statusPill
       )}
-      {priorityRank != null && (
-        <HintTooltip content={t("card.priority", { rank: priorityRank })}>
-          <Badge
-            tone="plain"
-            role="img"
-            className="w-fit shrink-0 px-2 py-0.5 font-bold"
-            style={{
-              background: "var(--color-brand-gold)",
-              color: "var(--color-foreground)",
-            }}
-            aria-label={t("card.priority", { rank: priorityRank })}
-          >
-            {t("card.priorityShort", { rank: priorityRank })}
-          </Badge>
-        </HintTooltip>
-      )}
+      {priorityRank != null && <PriorityBadge rank={priorityRank} />}
       {publishedLocked && <PublishedRecordMarker />}
     </div>
   );

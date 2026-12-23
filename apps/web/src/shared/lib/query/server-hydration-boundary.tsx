@@ -49,8 +49,8 @@ function readAuthMeIdentity(client: QueryClient): string {
   const data: unknown = query?.state.data;
   if (data === undefined) return NO_SESSION_KNOWN;
   if (data === null) return ANONYMOUS_SESSION;
-  if (typeof data === "object" && "userId" in data) {
-    return typeof data.userId === "string" ? data.userId : NO_SESSION_KNOWN;
+  if (typeof data === "object" && "userId" in data && typeof data.userId === "string") {
+    return data.userId;
   }
   return NO_SESSION_KNOWN;
 }

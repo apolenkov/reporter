@@ -1,10 +1,10 @@
 import { Button } from "@weeklyreport/ui/components/ui/button";
-import { type JSX, type MouseEvent, useState } from "react";
+import { type JSX, type KeyboardEvent, type MouseEvent, useState } from "react";
 
 import type { AppLocale } from "../../../../i18n/config";
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { createTranslatorFor } from "../../../../i18n/translate";
-import { stageDisplayList, stageDisplayName } from "../../../../shared/lib/format/stage-label";
+import { stageDisplayList } from "../../../../shared/lib/format/stage-label";
 import {
   SlideStatusBadge,
   UnbackedMarkNote,
@@ -13,6 +13,7 @@ import type {
   ReportHealthPulse,
   ReportHealthUnit,
 } from "../../model/lead-submit-readiness/report-health-pulse";
+import { HealthRiskList, HealthStageList } from "../records/report-health-records";
 
 export type OpenHealthDetail = (key: string, opener: HTMLButtonElement) => void;
 
@@ -63,45 +64,131 @@ function HealthyLine({ total, marked }: { readonly total: number; readonly marke
   );
 }
 
-function HealthAttentionList({
-  units,
+function AttentionRowText({ unit }: { readonly unit: ReportHealthUnit }) {
+  const locale = useAppLocale();
+  const locations = healthLocations(unit, locale);
+  return (
+    <span className="min-w-0 flex-1 break-words">
+      <span className="block text-sm font-semibold text-[var(--color-primary)]">{unit.name}</span>{" "}
+      {locations ? (
+        <span className="block text-xs text-[var(--color-muted-foreground)]">{locations}</span>
+      ) : null}
+    </span>
+  );
+}
+
+function HealthAttentionRow({
+  unit,
   onInspect,
 }: {
-  readonly units: readonly ReportHealthUnit[];
+  readonly unit: ReportHealthUnit;
   readonly onInspect: OpenHealthDetail;
 }) {
   const t = useTranslations("leadOverview");
-  const locale = useAppLocale();
   return (
-    <ul className="mt-3 grid min-w-0 gap-2 lg:grid-cols-2">
-      {units.map((unit) => (
-        <li key={unit.key} className="min-w-0">
-          <Button
-            variant="bare"
-            type="button"
-            data-print-content="true"
-            onClick={(event: MouseEvent<HTMLButtonElement>) => {
-              onInspect(unit.key, event.currentTarget);
-            }}
-            className="flex min-h-[var(--touch-target-min)] w-full min-w-0 flex-wrap items-center justify-between gap-2 rounded-[var(--radius-sm)] border border-[var(--color-border-subtle)] px-3 py-2 text-left hover:bg-[var(--color-surface-hover)]"
-          >
-            <span className="min-w-0 flex-1 break-words">
-              <span className="block text-sm font-semibold text-[var(--color-primary)]">
-                {unit.name}
-              </span>{" "}
-              {healthLocations(unit, locale) ? (
-                <span className="block text-xs text-[var(--color-muted-foreground)]">
-                  {healthLocations(unit, locale)}
-                </span>
-              ) : null}
-            </span>{" "}
-            <SlideStatusBadge status={unit.status} labelVariant="screen" />{" "}
-            {/* The action follows the visible text, so the name starts with it. */}
-            <span className="sr-only">{t("hl.i")}</span>
-          </Button>
-        </li>
-      ))}
-    </ul>
+    <li className="min-w-0">
+      <Button
+        variant="bare"
+        type="button"
+        data-print-content="true"
+        onClick={(event: MouseEvent<HTMLButtonElement>) => {
+          onInspect(unit.key, event.currentTarget);
+        }}
+        className="flex min-h-[var(--touch-target-min)] w-full min-w-0 flex-wrap items-center justify-between gap-2 rounded-[var(--radius-sm)] border border-[var(--color-border-subtle)] px-3 py-2 text-left hover:bg-[var(--color-surface-hover)]"
+      >
+        <AttentionRowText unit={unit} />{" "}
+        <SlideStatusBadge status={unit.status} labelVariant="screen" />{" "}
+        {/* The action follows the visible text, so the name starts with it. */}
+        <span className="sr-only">{t("hl.i")}</span>
+      </Button>
+    </li>
+  );
+}
+
+function needsAttention(unit: ReportHealthUnit): boolean {
+  if (unit.historical) return false;
+  return (
+    unit.status === "blocked" ||
+    unit.status === "at-risk" ||
+    unit.status === "empty" ||
+    unit.missingStages.length > 0
+  );
+}
+
+interface AttentionProps {
+  readonly health: ReportHealthPulse;
+  readonly attention: readonly ReportHealthUnit[];
+  readonly onInspect: OpenHealthDetail;
+}
+
+function AttentionSummary({
+  health,
+  onToggle,
+}: {
+  readonly health: ReportHealthPulse;
+  readonly onToggle: () => void;
+}) {
+  const t = useTranslations("leadOverview");
+  return (
+    <summary
+      onClick={(event) => {
+        event.preventDefault();
+        onToggle();
+      }}
+      className="min-h-[var(--touch-target-min)] cursor-pointer rounded-[var(--radius-sm)] py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] md:py-3"
+    >
+      <span className="font-semibold text-[var(--color-foreground)]">{t("hl.rh")}</span>
+      {" · "}
+      <span className="text-[var(--color-muted-foreground)]">
+        {t("hl.s", {
+          blocked: health.blocked,
+          atRisk: health.atRisk,
+          missing: health.missing,
+          total: health.total,
+        })}
+      </span>
+      <MarkedCount count={health.marked} />
+    </summary>
+  );
+}
+
+function AttentionBody({ health, attention, onInspect }: AttentionProps) {
+  const t = useTranslations("leadOverview");
+  return (
+    <>
+      <p className="text-compact text-[var(--color-muted-foreground)]">
+        {t("hl.uc", { count: health.total })}
+      </p>
+      <ul className="mt-3 grid min-w-0 gap-2 lg:grid-cols-2">
+        {attention.map((unit) => (
+          <HealthAttentionRow key={unit.key} unit={unit} onInspect={onInspect} />
+        ))}
+      </ul>
+      <p className="my-3 text-compact text-[var(--color-muted-foreground)]">{t("hl.ih")}</p>
+    </>
+  );
+}
+
+function AttentionDetails({
+  open,
+  setOpen,
+  ...attention
+}: AttentionProps & { readonly open: boolean; readonly setOpen: (open: boolean) => void }) {
+  return (
+    <details
+      open={open}
+      onToggle={(event) => {
+        setOpen(event.currentTarget.open);
+      }}
+    >
+      <AttentionSummary
+        health={attention.health}
+        onToggle={() => {
+          setOpen(!open);
+        }}
+      />
+      {open ? <AttentionBody {...attention} /> : null}
+    </details>
   );
 }
 
@@ -114,14 +201,7 @@ export function ReportHealthPulseView({
 }): JSX.Element {
   const t = useTranslations("leadOverview");
   const [open, setOpen] = useState(false);
-  const attention = health.units.filter(
-    (unit) =>
-      !unit.historical &&
-      (unit.status === "blocked" ||
-        unit.status === "at-risk" ||
-        unit.status === "empty" ||
-        unit.missingStages.length > 0),
-  );
+  const attention = health.units.filter(needsAttention);
   return (
     <section
       aria-label={t("hl.rh")}
@@ -130,106 +210,56 @@ export function ReportHealthPulseView({
       {attention.length === 0 ? (
         <HealthyLine total={health.total} marked={health.marked} />
       ) : (
-        <details
-          open={open}
-          onToggle={(event) => {
-            setOpen(event.currentTarget.open);
-          }}
-        >
-          <summary
-            onClick={(event) => {
-              event.preventDefault();
-              setOpen(!open);
-            }}
-            className="min-h-[var(--touch-target-min)] cursor-pointer rounded-[var(--radius-sm)] py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] md:py-3"
-          >
-            <span className="font-semibold text-[var(--color-foreground)]">{t("hl.rh")}</span>
-            {" · "}
-            <span className="text-[var(--color-muted-foreground)]">
-              {t("hl.s", {
-                blocked: health.blocked,
-                atRisk: health.atRisk,
-                missing: health.missing,
-                total: health.total,
-              })}
-            </span>
-            <MarkedCount count={health.marked} />
-          </summary>
-          {open ? (
-            <>
-              <p className="text-compact text-[var(--color-muted-foreground)]">
-                {t("hl.uc", { count: health.total })}
-              </p>
-              <HealthAttentionList units={attention} onInspect={onInspect} />
-              <p className="my-3 text-compact text-[var(--color-muted-foreground)]">{t("hl.ih")}</p>
-            </>
-          ) : null}
-        </details>
+        <AttentionDetails {...{ health, attention, onInspect, open, setOpen }} />
       )}
     </section>
   );
 }
 
-function HealthStageList({ unit }: { readonly unit: ReportHealthUnit }) {
+function DetailHeading({
+  unit,
+  onClose,
+}: {
+  readonly unit: ReportHealthUnit;
+  readonly onClose: () => void;
+}) {
   const t = useTranslations("leadOverview");
-  const locale = useAppLocale();
-  if (unit.stages.length === 0) return null;
   return (
-    <ul
-      aria-label={t("hl.as", { name: unit.name })}
-      className="mt-4 grid min-w-0 gap-2 sm:grid-cols-2 lg:grid-cols-3"
-    >
-      {unit.stages.map((stage) => (
-        <li
-          key={stage.name}
-          className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-[var(--radius-sm)] border border-[var(--color-border-subtle)] p-2 text-sm"
-        >
-          <span className="min-w-0 break-words">{stageDisplayName(stage.name, locale)}</span>
-          <SlideStatusBadge status={stage.status} labelVariant="screen" />
-        </li>
-      ))}
-    </ul>
+    <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="min-w-0 flex-1">
+        <h4 className="break-words font-semibold">{t("hl.dh", { name: unit.name })}</h4>
+        <div className="mt-2">
+          <SlideStatusBadge status={unit.status} labelVariant="screen" />
+          <UnbackedMarkNote mark={unit.unbackedMark} />
+        </div>
+      </div>
+      <Button variant="ghost" size="touch" type="button" onClick={onClose}>
+        {t("hl.cl")}
+      </Button>
+    </div>
   );
 }
 
-function HealthRiskList({ risks }: { readonly risks: ReportHealthUnit["risks"] }) {
+function closeOnEscape(event: KeyboardEvent, onClose: () => void): void {
+  if (event.key !== "Escape") return;
+  event.stopPropagation();
+  onClose();
+}
+
+function DetailBody({ unit }: { readonly unit: ReportHealthUnit }) {
   const t = useTranslations("leadOverview");
-  const locale = useAppLocale();
   return (
-    <div className="mt-4 space-y-3">
-      <h5 className="text-sm font-semibold">{t("sh.rb")}</h5>
-      {risks.length === 0 ? (
-        <p className="text-sm text-[var(--color-muted-foreground)]">{t("hl.rd")}</p>
-      ) : (
-        risks.map((risk) => (
-          <div
-            key={risk.id}
-            className="min-w-0 rounded-[var(--radius-sm)] border border-[var(--color-border-subtle)] bg-[var(--color-card)] p-3"
-          >
-            <div className="mb-2 flex flex-wrap items-center gap-2">
-              <SlideStatusBadge status={risk.severity} labelVariant="screen" />
-              <span className="break-words text-xs text-[var(--color-muted-foreground)]">
-                {stageDisplayList(risk.locations, locale)}
-              </span>
-            </div>
-            <dl className="space-y-2 break-words text-sm">
-              <div>
-                <dt className="font-semibold">{t("hl.c")}</dt>
-                <dd className="whitespace-pre-wrap">{risk.description || t("hl.np")}</dd>
-              </div>
-              <div>
-                <dt className="font-semibold">{t("sh.i")}</dt>
-                <dd className="whitespace-pre-wrap">{risk.impact || t("hl.np")}</dd>
-              </div>
-              <div>
-                <dt className="font-semibold">{t("sh.m")}</dt>
-                <dd className="whitespace-pre-wrap">{risk.mitigation || t("hl.np")}</dd>
-              </div>
-            </dl>
-          </div>
-        ))
-      )}
-    </div>
+    <>
+      {unit.historical ? (
+        <p className="mt-3 text-sm text-[var(--color-muted-foreground)]">{t("hl.hi")}</p>
+      ) : null}
+      <HealthStageList unit={unit} />
+      {unit.kind === "activity" ? (
+        <p className="mt-3 text-compact text-[var(--color-muted-foreground)]">{t("hl.ai")}</p>
+      ) : null}
+      <HealthRiskList risks={unit.risks} />
+      <p className="mt-4 text-compact text-[var(--color-muted-foreground)]">{t("hl.ro")}</p>
+    </>
   );
 }
 
@@ -248,35 +278,13 @@ export function ReportHealthDetail({
       id={panelId}
       tabIndex={-1}
       onKeyDown={(event) => {
-        if (event.key === "Escape") {
-          event.stopPropagation();
-          onClose();
-        }
+        closeOnEscape(event, onClose);
       }}
       aria-label={t("hl.df", { name: unit.name })}
       className="m-3 min-w-0 scroll-mt-24 rounded-[var(--radius-sm)] border border-[var(--color-border-strong)] bg-[var(--color-surface-muted)] p-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
     >
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0 flex-1">
-          <h4 className="break-words font-semibold">{t("hl.dh", { name: unit.name })}</h4>
-          <div className="mt-2">
-            <SlideStatusBadge status={unit.status} labelVariant="screen" />
-            <UnbackedMarkNote mark={unit.unbackedMark} />
-          </div>
-        </div>
-        <Button variant="ghost" size="touch" type="button" onClick={onClose}>
-          {t("hl.cl")}
-        </Button>
-      </div>
-      {unit.historical ? (
-        <p className="mt-3 text-sm text-[var(--color-muted-foreground)]">{t("hl.hi")}</p>
-      ) : null}
-      <HealthStageList unit={unit} />
-      {unit.kind === "activity" ? (
-        <p className="mt-3 text-compact text-[var(--color-muted-foreground)]">{t("hl.ai")}</p>
-      ) : null}
-      <HealthRiskList risks={unit.risks} />
-      <p className="mt-4 text-compact text-[var(--color-muted-foreground)]">{t("hl.ro")}</p>
+      <DetailHeading unit={unit} onClose={onClose} />
+      <DetailBody unit={unit} />
     </section>
   );
 }

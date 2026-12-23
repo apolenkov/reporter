@@ -65,82 +65,132 @@ function limitState(
   return { characterCount, overBy };
 }
 
-export function RecordTextareaField({
+function FieldLabel({
   id,
   label,
-  required = false,
-  value,
-  onChange,
-  error,
-  placeholder,
-  minHeightPx,
-  focusOnMount = false,
-  textareaRef,
-  hint,
-  characterLimit,
-  characterCount: count,
-  describedBy,
-  fill = true,
-  disabled = false,
-}: RecordTextareaFieldProps): JSX.Element {
+  required,
+}: {
+  readonly id: string;
+  readonly label: string;
+  readonly required: boolean;
+}) {
+  return (
+    <label
+      className="mb-1 block text-compact font-semibold text-[var(--color-muted-foreground)]"
+      htmlFor={id}
+    >
+      {label}
+      {required ? " *" : ""}
+    </label>
+  );
+}
+
+interface CharacterLimitProps {
+  readonly id: string;
+  readonly count: number;
+  readonly limit: number;
+  readonly overBy: number;
+}
+
+function CharacterLimit({ id, count, limit, overBy }: CharacterLimitProps) {
   const t = useTranslations("leadRecords");
-  const errorId = `${id}-error`;
-  const limitId = `${id}-limit`;
-  const hintId = `${id}-hint`;
+  return (
+    <p
+      id={id}
+      className={`mt-1 text-compact ${
+        overBy > 0 ? "text-[var(--color-destructive)]" : "text-[var(--color-muted-foreground)]"
+      }`}
+    >
+      {t("shared.forms.charCount", { count, limit })}
+      {overBy > 0 ? t("shared.forms.overLimit", { over: overBy }) : ""}
+    </p>
+  );
+}
+
+// An absent part stays out of aria-describedby; no parts leave the attribute off.
+function describedByIds(ids: readonly (string | undefined)[]): string | undefined {
+  return ids.filter(Boolean).join(" ") || undefined;
+}
+
+// React writes the element into this ref (the caller's when given, else the
+// field's own), so the focus effect only ever READS .current.
+function useTextareaElement(
+  textareaRef: RefObject<HTMLTextAreaElement | null> | undefined,
+  focusOnMount: boolean,
+): RefObject<HTMLTextAreaElement | null> {
   const ownRef = useRef<HTMLTextAreaElement | null>(null);
-  // React writes the element into this ref (the caller's when given, else the
-  // field's own), so the focus effect only ever READS .current.
   const elementRef = textareaRef ?? ownRef;
   useInitialTextareaFocus(focusOnMount, elementRef);
-  const { characterCount, overBy } = limitState(value, characterLimit, count);
-  const isInvalid = Boolean(error) || overBy > 0;
+  return elementRef;
+}
+
+interface FieldIds {
+  readonly errorId: string;
+  readonly limitId: string;
+  readonly hintId: string;
+}
+
+const fieldIds = (id: string): FieldIds => ({
+  errorId: `${id}-error`,
+  limitId: `${id}-limit`,
+  hintId: `${id}-hint`,
+});
+
+function textareaDescription(field: RecordTextareaFieldProps): string | undefined {
+  const { errorId, limitId, hintId } = fieldIds(field.id);
+  return describedByIds([
+    field.hint ? hintId : undefined,
+    field.characterLimit === undefined ? undefined : limitId,
+    field.error ? errorId : undefined,
+    field.describedBy,
+  ]);
+}
+
+function FieldTextarea({
+  textareaRef,
+  isInvalid,
+  ...field
+}: RecordTextareaFieldProps & { readonly isInvalid: boolean }) {
+  const { id, fill = true } = field;
+  const elementRef = useTextareaElement(textareaRef, field.focusOnMount ?? false);
+  return (
+    <Textarea
+      id={id}
+      name={id}
+      autoComplete="off"
+      ref={elementRef}
+      required={field.required ?? false}
+      disabled={field.disabled ?? false}
+      aria-invalid={isInvalid ? "true" : "false"}
+      aria-describedby={textareaDescription(field)}
+      className={fill ? "flex-1" : undefined}
+      style={minHeightStyle(field.minHeightPx)}
+      value={field.value}
+      onChange={(e) => {
+        field.onChange(e.target.value);
+      }}
+      placeholder={field.placeholder}
+    />
+  );
+}
+
+export function RecordTextareaField(props: RecordTextareaFieldProps): JSX.Element {
+  const { id, label, value, error, hint, characterLimit, fill = true } = props;
+  const { errorId, limitId, hintId } = fieldIds(id);
+  const { characterCount, overBy } = limitState(value, characterLimit, props.characterCount);
 
   return (
     <div className={fill ? "flex flex-1 flex-col" : undefined}>
-      <label
-        className="mb-1 block text-compact font-semibold text-[var(--color-muted-foreground)]"
-        htmlFor={id}
-      >
-        {label}
-        {required ? " *" : ""}
-      </label>
+      <FieldLabel id={id} label={label} required={props.required ?? false} />
       {hint ? <div id={hintId}>{hint}</div> : null}
-      <Textarea
-        id={id}
-        name={id}
-        autoComplete="off"
-        ref={elementRef}
-        required={required}
-        disabled={disabled}
-        aria-invalid={isInvalid ? "true" : "false"}
-        aria-describedby={
-          [
-            hint ? hintId : undefined,
-            characterLimit === undefined ? undefined : limitId,
-            error ? errorId : undefined,
-            describedBy,
-          ]
-            .filter(Boolean)
-            .join(" ") || undefined
-        }
-        className={fill ? "flex-1" : undefined}
-        style={minHeightStyle(minHeightPx)}
-        value={value}
-        onChange={(e) => {
-          onChange(e.target.value);
-        }}
-        placeholder={placeholder}
-      />
+      <FieldTextarea {...props} isInvalid={Boolean(error) || overBy > 0} />
       {characterLimit !== undefined && (
-        <p
+        <CharacterLimit
           id={limitId}
-          className={`mt-1 text-compact ${
-            overBy > 0 ? "text-[var(--color-destructive)]" : "text-[var(--color-muted-foreground)]"
-          }`}
-        >
-          {t("shared.forms.charCount", { count: characterCount, limit: characterLimit })}
-          {overBy > 0 ? t("shared.forms.overLimit", { over: overBy }) : ""}
-        </p>
+          count={characterCount}
+          limit={characterLimit}
+          overBy={overBy}
+        />
       )}
       {error && <FieldErrorMessage id={errorId} error={error} />}
     </div>

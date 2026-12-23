@@ -91,31 +91,35 @@ function createServerTrpcClient(
   });
 }
 
+async function buildServerQueryContext(): Promise<ServerQueryContext | null> {
+  const cookieStore = await cookies();
+  const token = cookieStore.get(AUTH_COOKIE_NAME)?.value;
+  if (!token && !shouldUseDevAuthFallback()) return null;
+  const forwardedFor = await forwardedForHeader();
+  const apiUrl = requireApiUrl();
+  const queryClient = makeServerQueryClient();
+  const signal = AbortSignal.timeout(SERVER_PREFETCH_TIMEOUT_MS);
+  const requestHeaders: Record<string, string> = {
+    ...(token ? { cookie: `${AUTH_COOKIE_NAME}=${token}` } : {}),
+    ...(forwardedFor === undefined ? {} : { "X-Forwarded-For": forwardedFor }),
+  };
+  const client = createServerTrpcClient(
+    apiUrl,
+    Object.keys(requestHeaders).length > 0 ? requestHeaders : undefined,
+    signal,
+  );
+  const trpc = createTRPCOptionsProxy<AppRouter>({ client, queryClient });
+  return {
+    queryClient,
+    trpc,
+    deadline: Date.now() + SERVER_PREFETCH_TIMEOUT_MS,
+  };
+}
+
 export const getServerQueryContext = cache(async (): Promise<ServerQueryContext | null> => {
   try {
     if (!(await isDocumentNavigation())) return null;
-    const cookieStore = await cookies();
-    const token = cookieStore.get(AUTH_COOKIE_NAME)?.value;
-    if (!token && !shouldUseDevAuthFallback()) return null;
-    const forwardedFor = await forwardedForHeader();
-    const apiUrl = requireApiUrl();
-    const queryClient = makeServerQueryClient();
-    const signal = AbortSignal.timeout(SERVER_PREFETCH_TIMEOUT_MS);
-    const requestHeaders: Record<string, string> = {
-      ...(token ? { cookie: `${AUTH_COOKIE_NAME}=${token}` } : {}),
-      ...(forwardedFor === undefined ? {} : { "X-Forwarded-For": forwardedFor }),
-    };
-    const client = createServerTrpcClient(
-      apiUrl,
-      Object.keys(requestHeaders).length > 0 ? requestHeaders : undefined,
-      signal,
-    );
-    const trpc = createTRPCOptionsProxy<AppRouter>({ client, queryClient });
-    return {
-      queryClient,
-      trpc,
-      deadline: Date.now() + SERVER_PREFETCH_TIMEOUT_MS,
-    };
+    return await buildServerQueryContext();
   } catch {
     // Prefetch is only an acceleration; an unavailable request scope or API
     // configuration leaves the browser to load the page as before.

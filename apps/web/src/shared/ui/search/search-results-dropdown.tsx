@@ -21,6 +21,25 @@ export interface SearchResultsDropdownProps {
   readonly onSelectHit: (url: string) => void;
 }
 
+function StatusAction({
+  label,
+  onAction,
+}: {
+  readonly label: string;
+  readonly onAction: () => void;
+}) {
+  return (
+    <Button
+      variant="bare"
+      type="button"
+      className="ml-2 font-semibold underline underline-offset-2 focus-visible:ring-2 focus-visible:ring-[var(--color-brand-accent)] focus-visible:outline-none"
+      onClick={onAction}
+    >
+      {label}
+    </Button>
+  );
+}
+
 // Non-hit states (searching / failed / empty) share one polite live row.
 function StatusRow({
   children,
@@ -43,16 +62,7 @@ function StatusRow({
       className="px-3 py-2 text-sm text-[var(--color-muted-foreground)]"
     >
       <span>{children}</span>
-      {actionLabel && onAction ? (
-        <Button
-          variant="bare"
-          type="button"
-          className="ml-2 font-semibold underline underline-offset-2 focus-visible:ring-2 focus-visible:ring-[var(--color-brand-accent)] focus-visible:outline-none"
-          onClick={onAction}
-        >
-          {actionLabel}
-        </Button>
-      ) : null}
+      {actionLabel && onAction ? <StatusAction label={actionLabel} onAction={onAction} /> : null}
     </div>
   );
 }
@@ -89,15 +99,7 @@ function SearchHitContent({ hit }: { readonly hit: SearchHit }) {
   );
 }
 
-function SearchHitOption({
-  hit,
-  optionId,
-  index,
-  isActive,
-  isViewer,
-  onHoverHit,
-  onSelectHit,
-}: {
+interface SearchHitOptionProps {
   readonly hit: SearchHit;
   readonly optionId: string;
   readonly index: number;
@@ -105,30 +107,36 @@ function SearchHitOption({
   readonly isViewer: boolean;
   readonly onHoverHit: (idx: number) => void;
   readonly onSelectHit: (url: string) => void;
-}) {
+}
+
+function UnavailableHit({ hit, optionId }: Pick<SearchHitOptionProps, "hit" | "optionId">) {
   const t = useTranslations("site");
-  const target = targetUrlFor(hit, isViewer);
-  if (target.kind === "unavailable") {
-    return (
-      <Button
-        id={optionId}
-        variant="bare"
-        type="button"
-        role="option"
-        aria-selected={false}
-        disabled
-        className="flex w-full flex-col gap-1 border-b border-[var(--color-border)] px-3 py-2 text-left last:border-b-0"
-      >
-        <SearchHitContent hit={hit} />
-        <span className="text-compact text-[var(--color-muted-foreground)]">
-          {t("search.destinationUnavailable")}
-        </span>
-      </Button>
-    );
-  }
   return (
     <Button
       id={optionId}
+      variant="bare"
+      type="button"
+      role="option"
+      aria-selected={false}
+      disabled
+      className="flex w-full flex-col gap-1 border-b border-[var(--color-border)] px-3 py-2 text-left last:border-b-0"
+    >
+      <SearchHitContent hit={hit} />
+      <span className="text-compact text-[var(--color-muted-foreground)]">
+        {t("search.destinationUnavailable")}
+      </span>
+    </Button>
+  );
+}
+
+interface NavigableHitProps extends SearchHitOptionProps {
+  readonly url: string;
+}
+
+function NavigableHit({ url, isActive, ...option }: NavigableHitProps) {
+  return (
+    <Button
+      id={option.optionId}
       variant="bare"
       type="button"
       role="option"
@@ -140,10 +148,10 @@ function SearchHitOption({
         event.preventDefault();
       }}
       onMouseEnter={() => {
-        onHoverHit(index);
+        option.onHoverHit(option.index);
       }}
       onClick={() => {
-        onSelectHit(target.url);
+        option.onSelectHit(url);
       }}
       className={`flex w-full flex-col gap-1 border-b border-[var(--color-border)] px-3 py-2 text-left transition-colors last:border-b-0 ${
         isActive
@@ -151,9 +159,17 @@ function SearchHitOption({
           : "bg-[var(--color-card)] hover:bg-[var(--color-success)]"
       }`}
     >
-      <SearchHitContent hit={hit} />
+      <SearchHitContent hit={option.hit} />
     </Button>
   );
+}
+
+function SearchHitOption(props: SearchHitOptionProps) {
+  const target = targetUrlFor(props.hit, props.isViewer);
+  if (target.kind === "unavailable") {
+    return <UnavailableHit hit={props.hit} optionId={props.optionId} />;
+  }
+  return <NavigableHit {...props} url={target.url} />;
 }
 
 // The combobox keeps focus (aria-activedescendant), so the popup reveals its own
@@ -166,31 +182,16 @@ function useRevealActiveOption(resultsId: string, activeIndex: number): void {
   }, [resultsId, activeIndex]);
 }
 
-export function SearchResultsDropdown({
-  resultsId,
-  hits,
-  omissions,
-  activeIndex,
+function SearchStatus({
   isError,
   isFetching,
-  isViewer,
+  hits,
   onRetry,
-  onHoverHit,
-  onSelectHit,
-}: SearchResultsDropdownProps): JSX.Element {
+}: Pick<SearchResultsDropdownProps, "isError" | "isFetching" | "hits" | "onRetry">) {
   const t = useTranslations("site");
-  const locale = useAppLocale();
   const showEmpty = !isError && !isFetching && hits.length === 0;
-  // Said beside the results, zero hits included, once a search has answered.
-  const omissionNote =
-    omissions && !isError && !isFetching ? searchOmissionNote(omissions, locale) : null;
-  useRevealActiveOption(resultsId, activeIndex);
-
   return (
-    <div
-      tabIndex={-1}
-      className="absolute z-[var(--layer-popover)] mt-1 max-h-105 w-full overflow-y-auto rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-popover)] shadow-lg animate-layer-in origin-top"
-    >
+    <>
       {isFetching && <StatusRow loading>{t("search.searching")}</StatusRow>}
 
       {isError && (
@@ -205,31 +206,59 @@ export function SearchResultsDropdown({
           <span className="ml-1">{t("search.tryDifferent")}</span>
         </StatusRow>
       )}
+    </>
+  );
+}
 
-      <div id={resultsId} role="listbox" aria-label={t("search.resultsAria")}>
-        {hits.map((hit, idx) => (
-          <SearchHitOption
-            key={`${hit.type}-${hit.id}`}
-            hit={hit}
-            optionId={searchOptionId(resultsId, idx)}
-            index={idx}
-            isActive={idx === activeIndex}
-            isViewer={isViewer}
-            onHoverHit={onHoverHit}
-            onSelectHit={onSelectHit}
-          />
-        ))}
-      </div>
+function HitList(results: SearchResultsDropdownProps) {
+  const t = useTranslations("site");
+  return (
+    <div id={results.resultsId} role="listbox" aria-label={t("search.resultsAria")}>
+      {results.hits.map((hit, idx) => (
+        <SearchHitOption
+          key={`${hit.type}-${hit.id}`}
+          hit={hit}
+          optionId={searchOptionId(results.resultsId, idx)}
+          index={idx}
+          isActive={idx === results.activeIndex}
+          isViewer={results.isViewer}
+          onHoverHit={results.onHoverHit}
+          onSelectHit={results.onSelectHit}
+        />
+      ))}
+    </div>
+  );
+}
 
-      {omissionNote && (
-        <p
-          role="note"
-          aria-label={t("search.omissionsAria")}
-          className="border-t border-[var(--color-border)] bg-[var(--color-muted)] px-3 py-2 text-compact text-[var(--color-muted-foreground)]"
-        >
-          {omissionNote}
-        </p>
-      )}
+function OmissionNote({ note }: { readonly note: string }) {
+  const t = useTranslations("site");
+  return (
+    <p
+      role="note"
+      aria-label={t("search.omissionsAria")}
+      className="border-t border-[var(--color-border)] bg-[var(--color-muted)] px-3 py-2 text-compact text-[var(--color-muted-foreground)]"
+    >
+      {note}
+    </p>
+  );
+}
+
+export function SearchResultsDropdown(props: SearchResultsDropdownProps): JSX.Element {
+  const { omissions, isError, isFetching } = props;
+  const locale = useAppLocale();
+  // Said beside the results, zero hits included, once a search has answered.
+  const omissionNote =
+    omissions && !isError && !isFetching ? searchOmissionNote(omissions, locale) : null;
+  useRevealActiveOption(props.resultsId, props.activeIndex);
+
+  return (
+    <div
+      tabIndex={-1}
+      className="absolute z-[var(--layer-popover)] mt-1 max-h-105 w-full overflow-y-auto rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-popover)] shadow-lg animate-layer-in origin-top"
+    >
+      <SearchStatus {...props} />
+      <HitList {...props} />
+      {omissionNote && <OmissionNote note={omissionNote} />}
     </div>
   );
 }

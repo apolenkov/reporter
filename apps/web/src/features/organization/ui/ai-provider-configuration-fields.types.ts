@@ -50,3 +50,9 @@ export const embeddingDimensionsLabel = (
   locale: AppLocale = "en",
 ): string =>
   dimensions === null ? createTranslatorFor(locale, "adminAi")("notMeasured") : String(dimensions);
+
+export function fieldUpdater<T extends object>(form: T, onChange: (value: T) => void) {
+  return <K extends keyof T>(key: K, value: T[K]): void => {
+    onChange({ ...form, [key]: value });
+  };
+}

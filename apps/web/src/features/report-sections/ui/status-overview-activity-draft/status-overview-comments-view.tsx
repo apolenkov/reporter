@@ -46,14 +46,7 @@ export function StatusOverviewCommentsView({
   const t = useTranslations("leadOverview");
   return (
     <section id={id} aria-label={t("cm.fi", { itemLabel })} className="flex flex-col gap-1.5">
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-bold uppercase tracking-[0.09em] text-[var(--color-muted-foreground)]">
-          {t("cm.t")}
-        </span>
-        <Button type="button" variant="ghost" size="sm" onClick={onClose}>
-          {t("cm.c")}
-        </Button>
-      </div>
+      <CommentsHeader onClose={onClose} />
       {notice === "unavailable" ? (
         <p role="status" className="text-compact">
           {t("cm.u")}
@@ -66,6 +59,20 @@ export function StatusOverviewCommentsView({
       )}
       {composer && <ReplyComposer id={id} itemLabel={itemLabel} composer={composer} />}
     </section>
+  );
+}
+
+function CommentsHeader({ onClose }: { readonly onClose: CommentsViewProps["onClose"] }) {
+  const t = useTranslations("leadOverview");
+  return (
+    <div className="flex items-center justify-between gap-2">
+      <span className="text-xs font-bold uppercase tracking-[0.09em] text-[var(--color-muted-foreground)]">
+        {t("cm.t")}
+      </span>
+      <Button type="button" variant="ghost" size="sm" onClick={onClose}>
+        {t("cm.c")}
+      </Button>
+    </div>
   );
 }
 
@@ -123,24 +130,22 @@ function canSend(composer: ItemReplyComposer): boolean {
   );
 }
 
-function ReplyComposer({
+interface ComposerPartProps {
+  readonly composer: ItemReplyComposer;
+}
+
+function sendWhenAllowed(composer: ItemReplyComposer): void {
+  if (canSend(composer)) composer.onSend();
+}
+
+function ReplyField({
   id,
   itemLabel,
   composer,
-}: {
-  readonly id: string;
-  readonly itemLabel: string;
-  readonly composer: ItemReplyComposer;
-}) {
+}: ComposerPartProps & { readonly id: string; readonly itemLabel: string }) {
   const t = useTranslations("leadOverview");
   return (
-    <form
-      className="flex min-w-0 flex-col gap-2"
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (canSend(composer)) composer.onSend();
-      }}
-    >
+    <>
       <label className="text-compact font-semibold" htmlFor={`${id}-reply`}>
         {t("cm.rt", { itemLabel })}
       </label>
@@ -149,7 +154,7 @@ function ReplyComposer({
         onKeyDown={(event) => {
           if (event.ctrlKey && event.key === "Enter" && !event.nativeEvent.isComposing) {
             event.preventDefault();
-            if (canSend(composer)) composer.onSend();
+            sendWhenAllowed(composer);
           }
         }}
         value={composer.value}
@@ -157,9 +162,25 @@ function ReplyComposer({
           composer.onChange(event.target.value);
         }}
       />
+    </>
+  );
+}
+
+function ReplyFailure({ composer }: ComposerPartProps) {
+  const t = useTranslations("leadOverview");
+  return (
+    <>
       {composer.state === "error" && <p role="alert">{t("cm.se")}</p>}
       {composer.state === "uncertain" && <p role="alert">{t("cm.su")}</p>}
       {composer.state === "refresh-failed" && <p role="alert">{t("cm.rf")}</p>}
+    </>
+  );
+}
+
+function ReplyRecovery({ composer }: ComposerPartProps) {
+  const t = useTranslations("leadOverview");
+  return (
+    <>
       {"onRefresh" in composer && (
         <Button
           variant="bare"
@@ -181,6 +202,27 @@ function ReplyComposer({
           {t("cm.sa")}
         </Button>
       )}
+    </>
+  );
+}
+
+function ReplyComposer({
+  id,
+  itemLabel,
+  composer,
+}: ComposerPartProps & { readonly id: string; readonly itemLabel: string }) {
+  const t = useTranslations("leadOverview");
+  return (
+    <form
+      className="flex min-w-0 flex-col gap-2"
+      onSubmit={(event) => {
+        event.preventDefault();
+        sendWhenAllowed(composer);
+      }}
+    >
+      <ReplyField id={id} itemLabel={itemLabel} composer={composer} />
+      <ReplyFailure composer={composer} />
+      <ReplyRecovery composer={composer} />
       <Button
         type="submit"
         size="touch"

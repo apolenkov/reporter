@@ -82,6 +82,21 @@ function batchAware(handler: (path: string) => Promise<Response> | Response) {
   };
 }
 
+function actionResponse(path: string, action: "retry" | "remove"): Response {
+  if (path === "admin.jobs.retryFailed" && action === "retry") {
+    return trpcResponse({ retried: true, jobId: JOB.id });
+  }
+  if (path === "admin.jobs.removeFailed" && action === "remove") {
+    return trpcResponse({ removed: true, jobId: JOB.id });
+  }
+  throw new Error(`Unexpected tRPC request: ${path}`);
+}
+
+function listResponse(requestPaths: readonly string[]): Response {
+  const listRequestCount = requestPaths.filter((item) => item === "admin.jobs.listFailed").length;
+  return trpcResponse({ jobs: listRequestCount === 1 ? [JOB] : [], nextCursor: null });
+}
+
 function renderWithRealTransport(action: "retry" | "remove") {
   const requestPaths: string[] = [];
   vi.stubGlobal(
@@ -89,25 +104,9 @@ function renderWithRealTransport(action: "retry" | "remove") {
     vi.fn(
       batchAware((path) => {
         requestPaths.push(path);
-        if (path === "admin.dlqCount") {
-          return Promise.resolve(trpcResponse(DLQ_COUNT));
-        }
-        if (path === "admin.jobs.listFailed") {
-          const listRequestCount = requestPaths.filter((item) => item === path).length;
-          return Promise.resolve(
-            trpcResponse({
-              jobs: listRequestCount === 1 ? [JOB] : [],
-              nextCursor: null,
-            }),
-          );
-        }
-        if (path === "admin.jobs.retryFailed" && action === "retry") {
-          return Promise.resolve(trpcResponse({ retried: true, jobId: JOB.id }));
-        }
-        if (path === "admin.jobs.removeFailed" && action === "remove") {
-          return Promise.resolve(trpcResponse({ removed: true, jobId: JOB.id }));
-        }
-        throw new Error(`Unexpected tRPC request: ${path}`);
+        if (path === "admin.dlqCount") return trpcResponse(DLQ_COUNT);
+        if (path === "admin.jobs.listFailed") return listResponse(requestPaths);
+        return actionResponse(path, action);
       }),
     ),
   );

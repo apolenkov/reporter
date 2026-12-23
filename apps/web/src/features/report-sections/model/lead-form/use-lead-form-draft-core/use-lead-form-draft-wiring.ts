@@ -2,18 +2,16 @@
 import type { ReportSectionReadModel } from "@weeklyreport/shared";
 import { type Dispatch, type SetStateAction, useMemo } from "react";
 
-import type {
-  AutosaveController,
-  AutosaveSaveReceipt,
-  PersistedSaveResult,
-} from "../../autosave/autosave-types";
+import type { PersistedSaveResult } from "../../autosave/autosave-types";
+import { useConflictAwareWrites } from "../../autosave/unsaved-edits/use-conflict-aware-writes";
 import {
   type DraftConflict,
-  useConflictAwareWrites,
   useConflictBaseline,
 } from "../../autosave/unsaved-edits/use-unsaved-edits";
-import { useDraftServerSync } from "../../autosave/use-lead-form-autosave/use-lead-form-server-sync";
-import type { DraftStageMemory } from "../../draft-stage-memory";
+import {
+  useDraftServerSync,
+  type UseDraftServerSyncResult,
+} from "../../autosave/use-lead-form-autosave/use-lead-form-server-sync";
 import { countLocalOnlyRows } from "../../lead-form-2/lead-section-draft-payload";
 import type { LeadFormGeneration } from "../lead-form-generation";
 import type { LeadFormWritePort } from "../lead-form-write-port/lead-form-write-port";
@@ -43,60 +41,31 @@ interface DraftSyncArgs {
   readonly conflict: DraftConflict;
 }
 
-export function useDraftSync({
-  writePort,
-  generation,
-  serverSection,
-  sectionId,
-  draftSection,
-  draftPayload,
-  readOnly,
-  version,
-  setVersionSafe,
-  acceptVersion,
-  setIsSubmitted,
-  setDraftSection,
-  handleConflict,
-  conflict: { input },
-}: DraftSyncArgs): {
-  autosave: AutosaveController & {
-    retrySameAttempt: (token: string) => boolean;
-    isRecoveryBlocked: () => boolean;
-  };
-  lastSaveReceipt: AutosaveSaveReceipt | null;
-  receiptScope: string;
-  stageMemory: DraftStageMemory;
-  adoptServerSection: (section: ReportSectionReadModel) => void;
-} {
+function useReceiptScope(generation: LeadFormGeneration | null): string {
+  return useMemo(() => `${generation ?? "inactive"}:${crypto.randomUUID()}`, [generation]);
+}
+
+export function useDraftSync(args: DraftSyncArgs): UseDraftServerSyncResult {
+  const { sectionId, draftSection, draftPayload, readOnly, conflict, ...passed } = args;
+  const { input } = conflict;
   // Partially typed rows never reach the payload, so the autosave key cannot see
   // them. The reseed and unload paths still treat them as local edits.
   const localOnlyRows = draftSection === null ? 0 : countLocalOnlyRows(draftSection);
-  const receiptScope = useMemo(
-    () => `${generation ?? "inactive"}:${crypto.randomUUID()}`,
-    [generation],
-  );
+  const receiptScope = useReceiptScope(passed.generation);
   const serverSync = useDraftServerSync({
-    generation,
+    ...passed,
     receiptScope,
-    writePort,
-    serverSection,
-    reportSectionId: sectionId || null,
+    reportSectionId: sectionId === "" ? null : sectionId,
     payload: draftPayload,
     enabled: !readOnly && draftSection !== null,
     localOnlyRows,
-    version,
-    setVersionSafe,
-    acceptVersion,
-    setIsSubmitted,
-    setDraftSection,
-    handleConflict,
     onSectionWritten: input.confirmSaved,
   });
   // After the reseed, so a conflict still sees the section it replaces.
   useConflictBaseline({
     input,
-    serverSection,
-    version,
+    serverSection: passed.serverSection,
+    version: passed.version,
     recoveryOpen: serverSync.autosave.recovery != null,
   });
   return serverSync;
@@ -117,24 +86,30 @@ interface DraftOutcomesArgs {
   readonly handleConflict: () => void;
 }
 
-export function useDraftOutcomes({
-  writePort,
-  generation,
-  sectionId,
-  draftSection,
-  version,
-  serverSync,
-  serverReadOnly,
-  isSubmitted,
-  acceptVersion,
-  setDraftSection,
-  conflict,
-  handleConflict,
-}: DraftOutcomesArgs): {
+interface DraftOutcomes {
   outcomeCoordinator: LeadFormOutcomeActions & { readonly isLocked: () => boolean };
   writes: ReturnType<typeof useConflictAwareWrites<Promise<PersistedSaveResult>>>;
   outcomes: LeadFormOutcomeActions;
-} {
+}
+
+// Every record save enters the draft as a patch; remembering the changed
+// stage selections at this single seam covers Item, Risk and Decision saves
+// from any surface and keeps Cancel out of the memory.
+function useRememberedApply(
+  { generation, draftSection, serverSync, setDraftSection }: DraftOutcomesArgs,
+  isLocked: () => boolean,
+) {
+  const applyDraft = useGenerationBoundApply(generation, setDraftSection, isLocked);
+  return useStageMemoryApply({
+    apply: applyDraft,
+    draftSection,
+    stageMemory: serverSync.stageMemory,
+  });
+}
+
+export function useDraftOutcomes(args: DraftOutcomesArgs): DraftOutcomes {
+  const { writePort, generation, sectionId, draftSection, version, serverSync } = args;
+  const { serverReadOnly, isSubmitted, acceptVersion, conflict, handleConflict } = args;
   const outcomeCoordinator = useLeadFormOutcomeCoordinator({
     writePort,
     generation,
@@ -147,19 +122,7 @@ export function useDraftOutcomes({
     acceptVersion,
     adoptServerSection: serverSync.adoptServerSection,
   });
-  const applyDraft = useGenerationBoundApply(
-    generation,
-    setDraftSection,
-    outcomeCoordinator.isLocked,
-  );
-  // Every record save enters the draft as a patch; remembering the changed
-  // stage selections at this single seam covers Item, Risk and Decision saves
-  // from any surface and keeps Cancel out of the memory.
-  const apply = useStageMemoryApply({
-    apply: applyDraft,
-    draftSection,
-    stageMemory: serverSync.stageMemory,
-  });
+  const apply = useRememberedApply(args, outcomeCoordinator.isLocked);
   const outcomes = useOutcomeActions(outcomeCoordinator);
   const writes = useConflictAwareWrites({
     conflict,

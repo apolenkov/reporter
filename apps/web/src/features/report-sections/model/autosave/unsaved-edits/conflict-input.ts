@@ -23,21 +23,54 @@ export interface ConflictInput {
 interface LiveInput {
   draft: Section;
   version: number;
-  base: Section;
-  beforePatch: Section;
-  claimed: ReadonlySet<string>;
   recoveryOpen: boolean;
 }
 
-export function createConflictInput(): ConflictInput {
-  const live: LiveInput = {
-    draft: null,
-    version: 0,
-    base: null,
+function createBaseline() {
+  const held: { base: Section } = { base: null };
+  return {
+    base: (): Section => held.base,
+    rebase: (section: ReportSectionReadModel): void => {
+      held.base = section;
+    },
+    confirmSaved: (section: ReportSectionReadModel): void => {
+      if (held.base?.reportSectionId === section.reportSectionId) held.base = section;
+    },
+  };
+}
+
+// The edits a record editor took into its own save.
+function createPatchClaim() {
+  const held: { beforePatch: Section; claimed: ReadonlySet<string> } = {
     beforePatch: null,
     claimed: new Set(),
-    recoveryOpen: false,
   };
+  return {
+    note: (draft: Section): void => {
+      held.beforePatch = draft;
+    },
+    claim: (draft: Section): void => {
+      const { beforePatch } = held;
+      held.claimed = new Set(
+        beforePatch && draft ? editsSince(beforePatch, draft).map((edit) => edit.key) : [],
+      );
+    },
+    holds: (key: string): boolean => held.claimed.has(key),
+  };
+}
+
+function lostEdits(
+  base: Section,
+  draft: Section,
+  isKeptByEditor: (key: string) => boolean,
+): readonly UnsavedEdit[] {
+  return base && draft ? editsSince(base, draft).filter((edit) => !isKeptByEditor(edit.key)) : [];
+}
+
+export function createConflictInput(): ConflictInput {
+  const baseline = createBaseline();
+  const patch = createPatchClaim();
+  const live: LiveInput = { draft: null, version: 0, recoveryOpen: false };
   return {
     observeDraft: (draft, version) => {
       live.draft = draft;
@@ -46,30 +79,19 @@ export function createConflictInput(): ConflictInput {
     observeRecovery: (open) => {
       live.recoveryOpen = open;
     },
-    rebase: (section) => {
-      live.base = section;
-    },
-    confirmSaved: (section) => {
-      if (live.base?.reportSectionId === section.reportSectionId) live.base = section;
-    },
+    rebase: baseline.rebase,
+    confirmSaved: baseline.confirmSaved,
     notePatch: () => {
-      live.beforePatch = live.draft;
+      patch.note(live.draft);
     },
     claimPatch: () => {
-      const { beforePatch, draft } = live;
-      live.claimed = new Set(
-        beforePatch && draft ? editsSince(beforePatch, draft).map((edit) => edit.key) : [],
-      );
+      patch.claim(live.draft);
     },
     sectionId: () => live.draft?.reportSectionId ?? "",
     version: () => live.version,
     // While an editor shows its refused input for recovery, that input is not
     // lost: the editor keeps it and asks before it is discarded.
     lost: () =>
-      live.base && live.draft
-        ? editsSince(live.base, live.draft).filter(
-            (edit) => !live.recoveryOpen || !live.claimed.has(edit.key),
-          )
-        : [],
+      lostEdits(baseline.base(), live.draft, (key) => live.recoveryOpen && patch.holds(key)),
   };
 }
