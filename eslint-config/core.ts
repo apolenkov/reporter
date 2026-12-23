@@ -15,7 +15,6 @@ import { knownCustomPropertiesRule } from "./rules/known-custom-properties.ts";
 import { noLocalReturnTypeRule } from "./rules/no-local-return-type.ts";
 import { rawDesignValuesRule } from "./rules/raw-design-values.ts";
 import { webApiRuntimeRule } from "./rules/web-api-runtime.ts";
-import { SCREENS } from "./screens.ts";
 import { TEST_CONTOUR_IGNORES } from "./test-contours.ts";
 
 const DEPTH_LIMIT = 3;
@@ -366,7 +365,7 @@ export const coreConfig: Linter.Config[] = [
     },
   },
   {
-    files: SCREENS.map((folder) => `${folder}/*.{ts,tsx}`),
+    files: ["apps/web/**/*.{ts,tsx}"],
     rules: {
       // Empty strings intentionally fall through display-label defaults, while
       // number, boolean, and object defaults remain nullish-only.
