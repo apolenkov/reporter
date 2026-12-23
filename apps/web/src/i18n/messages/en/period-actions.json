@@ -35,6 +35,8 @@
     "emptyArchive": "No report history yet.",
     "emptyCurrent": "No reports yet.",
     "emptyWait": "They appear once the Head publishes a week.",
+    "emptyWaitHead": "They appear once you publish a week.",
+    "emptyWaitLead": "They appear once an Admin opens the week and you start your report.",
     "showAll": "Show all ({total})",
     "showAllAria": "Show all ({total}) — open the report list",
     "partialLoadError": "History could not be fully loaded. The list and summary show loaded reports only.",

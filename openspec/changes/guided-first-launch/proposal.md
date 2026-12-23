@@ -11,9 +11,9 @@ still offered as a link.
 - A finished step of the first launch is stated and not offered again.
 - With no open period an Admin is sent to the first open step, not straight to the periods.
 - An empty review queue, report history and slide deck name whom the reader waits for.
-- Add buttons and search hints in Admin are worded the same way in every section.
+- Add buttons, search hints and search field names in Admin are worded the same way in every section.
 
 ## Impact
 
-- Specs: `first-launch-guidance` (new).
+- Specs: `first-launch-guidance` (new), `admin-settings-ui` (the period dialog is named by its new title).
 - Code: Admin, the dashboard queue, report history, slides, the no-period page.

@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { OpenSetupStepContext } from "../../../../shared/hooks/query/use-open-setup-step";
+import { SetupEmptyState } from "../../../../shared/ui/feedback/admin-states/setup-empty-state";
 import { makeQueryState } from "../../../../test-utils/query-state";
 import type { AdminTab } from "../../model/admin-tab-dependencies";
 import { AdminPanel } from "./admin-panel";
@@ -124,6 +125,18 @@ describe("AdminPanel query gating", () => {
     render(<AdminPanel activeTab={"periods" satisfies AdminTab} />);
 
     expect(screen.getByRole("status")).toHaveTextContent("groups");
+  });
+
+  it("offers no action in an empty block until the first-launch data is loaded", () => {
+    vi.mocked(useQuery).mockReturnValue(makeQueryState({ data: undefined }));
+    vi.mocked(AdminPanelContent).mockImplementation(() => (
+      <SetupEmptyState title="No periods" addLabel="Add period" onAdd={vi.fn()} />
+    ));
+
+    render(<AdminPanel activeTab={"periods" satisfies AdminTab} />);
+
+    expect(screen.getByText("No periods")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Add period" })).toBeNull();
   });
 
   it("keeps the loaded data when a refresh fails and offers a retry", () => {

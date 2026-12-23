@@ -80,7 +80,7 @@ export function AdminPanel({ activeTab, productFilter }: AdminPanelProps): JSX.E
   );
 
   const data = snapshotQuery.data ? mapAdminSnapshot(snapshotQuery.data, locale) : undefined;
-  const openStep = snapshotQuery.data && openSetupStep(snapshotQuery.data);
+  const openStep = snapshotQuery.data ? openSetupStep(snapshotQuery.data) : null;
   return (
     <div data-testid="admin-panel" className="space-y-4">
       <AdminStaleNotice

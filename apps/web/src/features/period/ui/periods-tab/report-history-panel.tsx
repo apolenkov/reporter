@@ -1,12 +1,19 @@
 "use client";
 
-import { COMPILED_HISTORY_LIMIT } from "@weeklyreport/shared";
+import { COMPILED_HISTORY_LIMIT, type Role } from "@weeklyreport/shared";
 import { Button } from "@weeklyreport/ui/components/ui/button";
 import { EmptyState, ErrorState } from "@weeklyreport/ui/components/ui/data/states";
-import { type JSX, useState } from "react";
+import Link from "next/link";
+import { type JSX, useContext, useState } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
+import { SessionContext } from "../../../../shared/lib/auth/session-provider";
+import { OpenSetupStepLink } from "../../../../shared/ui/feedback/admin-states/open-setup-step-link";
 import { StaleDataNotice } from "../../../../shared/ui/feedback/stale-data/stale-data-notice";
+import {
+  HEAD_REPORT_ROUTE,
+  LEAD_REPORT_ROUTE,
+} from "../../../../shared/ui/navigation/nav-links/nav-links";
 import type { HistoryEntry } from "../../../report-sections";
 import type { HistoryView } from "../../model/use-lead-form-fill-from/use-report-history-data";
 import { LeadHistoryList } from "../fill-from-button/lead-history-list";
@@ -14,6 +21,18 @@ import { LeadHistorySidebar } from "../fill-from-button/lead-history-sidebar";
 import { LeadHistorySkeleton } from "../lead-history-skeleton/lead-history-skeleton";
 
 const HISTORY_INITIAL_VISIBLE = 10;
+
+// A Head and a lead fill the history themselves; the others wait for the Head.
+const EMPTY_HISTORY_HINT = {
+  admin: "history.emptyWait",
+  head: "history.emptyWaitHead",
+  lead: "history.emptyWaitLead",
+  viewer: "history.emptyWait",
+} as const satisfies Readonly<Record<Role, string>>;
+const REPORT_TO_FILL: Readonly<Partial<Record<Role, string>>> = {
+  head: HEAD_REPORT_ROUTE,
+  lead: LEAD_REPORT_ROUTE,
+};
 
 interface HistoryPanelProps {
   readonly entries: readonly HistoryEntry[];
@@ -26,14 +45,31 @@ interface HistoryPanelProps {
   readonly truncated: boolean;
 }
 
+function CurrentReportLink({ href }: { readonly href: string }) {
+  const t = useTranslations("site");
+  return (
+    <Button asChild size="touch">
+      <Link href={href}>{t("states.currentReport")}</Link>
+    </Button>
+  );
+}
+
+function emptyHistoryAction(role: Role): JSX.Element | undefined {
+  if (role === "admin") return <OpenSetupStepLink />;
+  const href = REPORT_TO_FILL[role];
+  return href ? <CurrentReportLink href={href} /> : undefined;
+}
+
 function HistoryEmptyState({ includeArchive }: { readonly includeArchive: boolean }) {
   const t = useTranslations("periodActions");
+  const role = useContext(SessionContext)?.user?.role ?? "viewer";
   return (
     <EmptyState
       data-testid="history-empty-state"
       className="flex-1 justify-center"
       title={includeArchive ? t("history.emptyArchive") : t("history.emptyCurrent")}
-      description={t("history.emptyWait")}
+      description={t(EMPTY_HISTORY_HINT[role])}
+      action={emptyHistoryAction(role)}
     />
   );
 }

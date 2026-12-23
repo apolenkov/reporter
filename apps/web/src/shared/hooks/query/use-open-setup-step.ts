@@ -4,8 +4,11 @@ import { createContext } from "react";
 import { useTRPC } from "../../lib/trpc/trpc-context";
 import { openSetupStep, type SetupStep } from "../../model/setup-steps";
 
-/** The open step of the first launch, as the Admin page has loaded it. */
-export const OpenSetupStepContext = createContext<SetupStep | undefined>(undefined);
+/**
+ * The open step of the first launch, as the Admin page has loaded it: undefined once
+ * every step is done, null while the page does not have the data.
+ */
+export const OpenSetupStepContext = createContext<SetupStep | null | undefined>(undefined);
 
 /** Reads the open step outside the Admin page. Only an Admin may call it. */
 export function useOpenSetupStep(): {

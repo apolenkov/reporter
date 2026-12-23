@@ -17,7 +17,10 @@ interface SetupEmptyStateProps {
   readonly testId?: string;
 }
 
-/** An empty Admin list: the button adds the first record or leads to the step it waits for. */
+/**
+ * An empty Admin list: the button adds the first record or leads to the step it waits for.
+ * Neither is offered while the open step is unknown.
+ */
 export function SetupEmptyState(props: SetupEmptyStateProps): JSX.Element {
   const t = useTranslations("adminCore");
   const open = useContext(OpenSetupStepContext);
@@ -32,5 +35,11 @@ export function SetupEmptyState(props: SetupEmptyStateProps): JSX.Element {
       {props.addLabel}
     </Button>
   );
-  return <EmptyState title={props.title} action={action} data-testid={props.testId} />;
+  return (
+    <EmptyState
+      title={props.title}
+      action={open === null ? undefined : action}
+      data-testid={props.testId}
+    />
+  );
 }

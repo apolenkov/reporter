@@ -18,6 +18,12 @@ A finished step of the first launch MUST NOT be offered again.
 - **THEN** the empty product list offers to add a product
 - **AND** the finished steps in the first-launch list are not links
 
+#### Scenario: The periods section does not have the first-launch data
+
+- **WHEN** an Admin opens periods and the first-launch data is still loading or has failed
+- **THEN** the empty list offers neither a button nor a step
+- **AND** after a failure the section says so and offers a retry, while the period list stays usable
+
 #### Scenario: No period is open in an unfinished installation
 
 - **WHEN** an Admin opens a report page and no reporting group exists
@@ -26,12 +32,35 @@ A finished step of the first launch MUST NOT be offered again.
 ### Requirement: Other roles learn whom they wait for
 
 An empty review queue, an empty report history and a slide deck without a period MUST name the role whose
-action fills them.
+action fills them. A reader who fills them MUST be told that step and offered the way to it instead.
 
 #### Scenario: A Head sees an empty queue
 
 - **WHEN** a Head opens the dashboard and the period has no Reporters
 - **THEN** the queue says that an Admin adds them
+
+#### Scenario: A lead has no report history
+
+- **WHEN** a lead opens an empty report history
+- **THEN** it says that entries appear once an Admin opens the week and the lead starts the report
+- **AND** it links to the lead's current report
+
+#### Scenario: A Head has no report history
+
+- **WHEN** a Head opens an empty report history
+- **THEN** it says that entries appear once the Head publishes a week
+- **AND** it links to the Head's current report
+
+#### Scenario: An Admin has no report history in an unfinished installation
+
+- **WHEN** an Admin opens an empty report history and a first-launch step is open
+- **THEN** the history links to that step
+
+#### Scenario: A viewer has no report history
+
+- **WHEN** a viewer opens an empty report history
+- **THEN** it says that entries appear once the Head publishes a week
+- **AND** it offers no action
 
 ### Requirement: Admin words the same control the same way
 

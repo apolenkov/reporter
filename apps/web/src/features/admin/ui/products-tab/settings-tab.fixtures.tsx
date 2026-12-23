@@ -57,7 +57,7 @@ export function renderSettings(
 
 // Defaults mirror SQL defaults so Periods / Reminders / Notifications
 // render with realistic initial state.
-const baseSettings: AppSettings = {
+export const baseSettings: AppSettings = {
   autoCreatePeriods: false,
   defaultDeadlineDays: 5,
   periodLengthDays: 7,

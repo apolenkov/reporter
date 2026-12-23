@@ -5,6 +5,7 @@ import userEvent from "@testing-library/user-event";
 import type { PeriodListItem } from "@weeklyreport/shared";
 import { describe, expect, it, vi } from "vitest";
 
+import { OpenSetupStepContext } from "../../../../shared/hooks/query/use-open-setup-step";
 import { PeriodsActiveSection } from "../periods-action-icon-row/periods-active-section";
 import { PeriodsArchiveSection } from "../periods-action-icon-row/periods-archive-section";
 
@@ -93,6 +94,37 @@ describe("PeriodsActiveSection without periods", () => {
     const empty = screen.getByTestId("periods-active-empty");
     await userEvent.setup().click(within(empty).getByRole("button", { name: "Add period" }));
     expect(onAdd).toHaveBeenCalledOnce();
+  });
+});
+
+describe("PeriodsActiveSection during the first launch", () => {
+  function renderAt(open: "products" | null) {
+    render(
+      <OpenSetupStepContext value={open}>
+        <PeriodsActiveSection
+          isLoading={false}
+          isError={false}
+          rows={[]}
+          onAdd={() => undefined}
+          {...rowActions}
+        />
+      </OpenSetupStepContext>,
+    );
+    return within(screen.getByTestId("periods-active-empty"));
+  }
+
+  it("leads to the products step before the first period", () => {
+    const empty = renderAt("products");
+
+    expect(empty.getByRole("link")).toHaveAttribute("href", "/admin?tab=products");
+    expect(empty.queryByRole("button")).toBeNull();
+  });
+
+  it("offers nothing while the open step is unknown", () => {
+    const empty = renderAt(null);
+
+    expect(empty.queryByRole("link")).toBeNull();
+    expect(empty.queryByRole("button")).toBeNull();
   });
 });
 
