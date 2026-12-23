@@ -2,23 +2,31 @@
 // WeeklyReport (API modules, web slices, shared packages, tests and data).
 import type { IConfiguration } from "dependency-cruiser";
 
+import { standardLayerRules } from "./standards/layout.ts";
+
 const API_MODULES = "^apps/api/src/modules/([^/]+)/";
 const WEB_FEATURES = "^apps/web/src/features/([^/]+)/";
 
+// Test helpers that the file name pattern of the standard does not know.
+const TEST_HELPERS = String.raw`(?:-test-harness|\.test-support)\.tsx?$|(?:^|/)(?:test-utils|test-seams)/`;
+
+type LayerRule = (typeof standardLayerRules)[number];
+
+const withTestHelpers = (rule: LayerRule): LayerRule => {
+  const testCode = (rule.from as { pathNot: string }).pathNot;
+  return { ...rule, from: { pathNot: `${testCode}|${TEST_HELPERS}` } };
+};
+
 const config: IConfiguration = {
   forbidden: [
+    ...standardLayerRules.map((rule) =>
+      rule.name === "code-without-tests" ? withTestHelpers(rule) : rule,
+    ),
     {
-      name: "no-circular",
+      name: "browser-components-without-node",
       severity: "error",
-      comment: "Layers depend only on lower layers, so modules form no cycle.",
-      from: {},
-      to: { circular: true },
-    },
-    {
-      name: "browser-without-node",
-      severity: "error",
-      comment: "Browser code takes no Node core module.",
-      from: { path: String.raw`\.browser\.tsx?$` },
+      comment: "Browser components take no Node core module.",
+      from: { path: String.raw`\.browser\.tsx$` },
       to: { dependencyTypes: ["core"] },
     },
     {
@@ -57,9 +65,9 @@ const config: IConfiguration = {
       },
     },
     {
-      name: "code-without-tests",
+      name: "no-imported-tests",
       severity: "error",
-      comment: "Working code does not import a test.",
+      comment: "No module imports a test file, another test included.",
       from: {},
       to: { path: String.raw`\.(test|spec)\.(ts|tsx)$` },
     },

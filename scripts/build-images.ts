@@ -54,8 +54,7 @@ export function parseCliArgs(args: readonly string[]): BuildOptions {
         break;
       case "-h":
       case "--help":
-        printHelpAndExit();
-        break;
+        return printHelpAndExit();
       case "--only":
       case "--target":
         targets.push(...parseTargetList(args, index++, argument));
