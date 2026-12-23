@@ -274,12 +274,14 @@ own names and ports, so running local dependencies stay untouched. Remove them a
 was not running before.
 
 First the services, with the images pinned in `deploy/local-dev/deps.yaml`. Wait until PostgreSQL answers
-(`docker exec wr-run-postgres pg_isready -U ci`) before the next step:
+(`docker exec wr-run-postgres pg_isready -U ci`) before the next step. The database is thrown away, so it does not wait
+for the disk; otherwise the integration tests time out while other checks load the machine:
 
 ```bash
 image() { grep -o "image: $1[^ ]*" deploy/local-dev/deps.yaml | head -1 | cut -c8-; }
 docker run -d --name wr-run-postgres -e POSTGRES_USER=ci -e POSTGRES_PASSWORD=ci \
-  -e POSTGRES_DB=weeklyreport_e2e -p 127.0.0.1:55470:5432 "$(image pgvector/pgvector)"
+  -e POSTGRES_DB=weeklyreport_e2e -p 127.0.0.1:55470:5432 "$(image pgvector/pgvector)" \
+  -c fsync=off -c synchronous_commit=off -c full_page_writes=off
 docker run -d --name wr-run-redis -p 127.0.0.1:56470:6379 "$(image redis)"
 docker run -d --name wr-run-mailpit -p 127.0.0.1:51470:1025 -p 127.0.0.1:58470:8025 "$(image axllent/mailpit)"
 docker run -d --name wr-run-gotenberg -p 127.0.0.1:53470:3000 --add-host=host.docker.internal:host-gateway \

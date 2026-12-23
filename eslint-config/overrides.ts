@@ -205,13 +205,6 @@ export const overrideConfig: Linter.Config[] = [
     ],
     rules: { "weeklyreport/max-params": "off" },
   },
-  // Scenario builders cover multiple independent input variants.
-  {
-    files: [
-      "apps/web/src/features/report-pages/ui/lead/shell/tests/lead-status-overview.fixtures.tsx",
-    ],
-    rules: { complexity: "off" },
-  },
   // Test orchestration models multiple conditional outcomes.
   {
     files: [
