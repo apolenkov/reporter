@@ -12,6 +12,8 @@ interface FakeRedis {
   srem: ReturnType<typeof vi.fn>;
   sismember: ReturnType<typeof vi.fn>;
   sscan: ReturnType<typeof vi.fn>;
+  set: ReturnType<typeof vi.fn>;
+  exists: ReturnType<typeof vi.fn>;
   quit: ReturnType<typeof vi.fn>;
 }
 
@@ -21,6 +23,8 @@ function createFakeRedis(): FakeRedis {
     srem: vi.fn().mockResolvedValue(1),
     sismember: vi.fn().mockResolvedValue(0),
     sscan: vi.fn().mockResolvedValue(["0", []]),
+    set: vi.fn().mockResolvedValue("OK"),
+    exists: vi.fn().mockResolvedValue(0),
     quit: vi.fn().mockResolvedValue(undefined),
   };
 }
@@ -163,6 +167,59 @@ describe("SessionRevocationService — Redis failure observability", () => {
     expect(await metricsRegistry.metrics()).toContain(
       'cr_session_revocation_failures_total{operation="restore"} 1',
     );
+  });
+});
+
+describe("SessionRevocationService — ended sign-ins", () => {
+  const SID = "00000000-0000-4000-8000-000000000021";
+  const KEY = `weeklyreport:ended-sign-in:${SID}`;
+
+  beforeEach(() => {
+    metricsRegistry.resetMetrics();
+  });
+
+  it("keeps an ended sign-in for the time it has left and finds it again", async () => {
+    const { redis, service } = createHarness();
+    await service.endSignIn(SID, 120);
+    expect(redis.set).toHaveBeenCalledExactlyOnceWith(KEY, "1", "EX", 120);
+
+    expect(await service.isSignInEnded(SID)).toBe(false);
+    redis.exists.mockResolvedValue(1);
+    expect(await service.isSignInEnded(SID)).toBe(true);
+    expect(redis.exists).toHaveBeenCalledWith(KEY);
+  });
+
+  it("lets only the first caller claim the single renewal", async () => {
+    const { redis, service } = createHarness();
+    expect(await service.claimSingleRenewal(SID, 120)).toBe(true);
+    expect(redis.set).toHaveBeenCalledWith(KEY, "1", "EX", 120, "NX");
+
+    redis.set.mockResolvedValue(null);
+    expect(await service.claimSingleRenewal(SID, 120)).toBe(false);
+  });
+
+  it.each([0, -1])("asks Redis nothing when %i seconds are left", async (secondsLeft) => {
+    const { redis, service } = createHarness();
+    await service.endSignIn(SID, secondsLeft);
+
+    expect(await service.claimSingleRenewal(SID, secondsLeft)).toBe(false);
+    expect(redis.set).not.toHaveBeenCalled();
+  });
+
+  it("lets a sign-out pass without Redis, refuses to guess about a renewal and counts both", async () => {
+    const { redis, service } = createHarness();
+    const down = new Error("redis down");
+    redis.set.mockRejectedValue(down);
+    redis.exists.mockRejectedValue(down);
+
+    await expect(service.endSignIn(SID, 120)).resolves.toBeUndefined();
+    await expect(service.isSignInEnded(SID)).rejects.toBe(down);
+    await expect(service.claimSingleRenewal(SID, 120)).rejects.toBe(down);
+
+    const metrics = await metricsRegistry.metrics();
+    for (const operation of ["end-sign-in", "check-sign-in", "claim-renewal"]) {
+      expect(metrics).toContain(`cr_session_revocation_failures_total{operation="${operation}"} 1`);
+    }
   });
 });
 

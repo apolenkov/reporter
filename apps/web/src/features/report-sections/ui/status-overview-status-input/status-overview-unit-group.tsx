@@ -14,7 +14,10 @@ import {
   useActivityFieldsDisclosure,
 } from "../status-overview-activity-draft/status-overview-activity-fields";
 import type { StatusOverviewProps } from "../status-overview-outcome-audit/status-overview-props";
-import { StatusOverviewUnitRow } from "../status-overview-outcome-audit/status-overview-row";
+import {
+  isEmptyOnPaper,
+  StatusOverviewUnitRow,
+} from "../status-overview-outcome-audit/status-overview-row";
 
 export const UNIT_GROUPS: readonly {
   readonly kind: StatusOverviewUnitKind;
@@ -121,9 +124,13 @@ export function UnitGroup({
   const units = model.units.filter((unit) => unit.kind === group.kind);
   if (units.length === 0) return null;
   const groupId = `${idPrefix}-${group.kind}-heading`;
+  const printEmpty = units.every((unit) =>
+    isEmptyOnPaper(unit, lineage.get(unit.key) ?? [], overview.hidePreviousColumn),
+  );
   return (
     <section
       aria-labelledby={groupId}
+      data-print-empty={printEmpty ? "true" : undefined}
       className="border-t border-[var(--color-border-subtle)] first:border-t-0"
     >
       <UnitGroupHeader groupId={groupId} label={t(group.labelKey)} count={units.length} />

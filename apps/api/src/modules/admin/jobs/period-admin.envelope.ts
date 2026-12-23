@@ -75,6 +75,30 @@ const labelEntry = (
 ): { from: string | null; to: string | null } | null =>
   to !== undefined && to !== from ? { from, to } : null;
 
+function diffPeriodEnvelope(existing: PeriodEnvelope, input: PeriodPatchInput): PeriodPatchDiff {
+  const start = dateEntry(existing.periodStart, input.periodStart);
+  const end = dateEntry(existing.periodEnd, input.periodEnd);
+  const deadline = nullableDateEntry(existing.deadline, input.deadline);
+  const label = labelEntry(existing.weekLabel, input.weekLabel);
+
+  return {
+    ...(start && { periodStart: start }),
+    ...(end && { periodEnd: end }),
+    ...(deadline && { deadline }),
+    ...(label && { weekLabel: label }),
+  };
+}
+
+function newValuesOf(diff: PeriodPatchDiff): PeriodPatchData {
+  const { periodStart, periodEnd, deadline, weekLabel } = diff;
+  return {
+    ...(periodStart && { periodStart: periodStart.to }),
+    ...(periodEnd && { periodEnd: periodEnd.to }),
+    ...(deadline && { deadline: deadline.to }),
+    ...(weekLabel && { weekLabel: weekLabel.to }),
+  };
+}
+
 // Diff an incoming PATCH against the current row: `data` carries only keys
 // whose new value differs (equal-value writes drop), plus the per-field `diff`.
 // An empty `data` is a no-op — the caller skips the write and the audit envelope.
@@ -82,24 +106,8 @@ export function computePeriodPatch(
   existing: PeriodEnvelope,
   input: PeriodPatchInput,
 ): { data: PeriodPatchData; diff: PeriodPatchDiff } {
-  const start = dateEntry(existing.periodStart, input.periodStart);
-  const end = dateEntry(existing.periodEnd, input.periodEnd);
-  const deadline = nullableDateEntry(existing.deadline, input.deadline);
-  const label = labelEntry(existing.weekLabel, input.weekLabel);
-
-  const data: PeriodPatchData = {
-    ...(start && { periodStart: start.to }),
-    ...(end && { periodEnd: end.to }),
-    ...(deadline && { deadline: deadline.to }),
-    ...(label && { weekLabel: label.to }),
-  };
-  const diff: PeriodPatchDiff = {
-    ...(start && { periodStart: start }),
-    ...(end && { periodEnd: end }),
-    ...(deadline && { deadline }),
-    ...(label && { weekLabel: label }),
-  };
-  return { data, diff };
+  const diff = diffPeriodEnvelope(existing, input);
+  return { data: newValuesOf(diff), diff };
 }
 
 // A published or archived period's date envelope is frozen content — reject

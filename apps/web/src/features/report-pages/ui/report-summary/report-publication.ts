@@ -7,10 +7,12 @@ export interface ReportPublication {
   readonly timeZone: string;
 }
 
+export type PublicationHistory = Pick<CompiledHistoryResult, "entries" | "organizationTimeZone">;
+
 // The report read model carries no publication metadata; compiled history does,
 // so the shell lifts the matching entry into the report header.
 export function findReportPublication(
-  history: Pick<CompiledHistoryResult, "entries" | "organizationTimeZone"> | undefined,
+  history: PublicationHistory | undefined,
   reportId: string | undefined,
 ): ReportPublication | undefined {
   const entry = history?.entries.find((row) => row.reportId === reportId);

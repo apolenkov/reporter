@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -247,6 +247,32 @@ describe("PeriodsTab", () => {
     });
     expect(screen.queryByTestId("periods-active-empty")).not.toBeInTheDocument();
     expect(screen.queryByTestId(`periods-active-row-${openRow.id}`)).not.toBeInTheDocument();
+  });
+
+  it("keeps loaded active periods with a stale notice and retries a failed refresh", async () => {
+    const user = userEvent.setup();
+    let reads = 0;
+    const { qc, trpc } = renderTab({
+      activeQuery: () => {
+        reads += 1;
+        if (reads === 1) return { periods: [openRow], nextCursor: null };
+        throw new Error("refresh failed");
+      },
+    });
+    await screen.findByTestId(`periods-active-row-${openRow.id}`);
+
+    await act(async () => {
+      await qc.invalidateQueries(trpc.admin.listPeriodsByState.pathFilter());
+    });
+
+    expect(screen.getByTestId(`periods-active-row-${openRow.id}`)).toBeInTheDocument();
+    expect(screen.queryByTestId("periods-active-error")).not.toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    const notice = await screen.findByTestId("stale-data-notice");
+    expect(within(notice).getByRole("status")).toHaveTextContent(/\d{1,2}:\d{2}/u);
+    const beforeRetry = reads;
+    await user.click(within(notice).getByRole("button", { name: "Retry" }));
+    await waitFor(() => expect(reads).toBeGreaterThan(beforeRetry));
   });
 
   // Lifecycle actions: a labeled state button, Edit, and a menu for the rest.

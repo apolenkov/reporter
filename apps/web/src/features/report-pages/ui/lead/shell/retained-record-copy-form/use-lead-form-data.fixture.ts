@@ -43,6 +43,7 @@ export function buildTRPC(
   const { proxy } = createMockTRPC([
     { path: ["auth", "me"], query: authQueryFn ?? (() => null) },
     { path: ["leadForm", "retainedIncompleteRecords"] },
+    { path: ["leadForm", "statusOverview"] },
     { path: ["leadForm", "assistant"], mutation: true },
     { path: ["leadForm", "resolvePlan"], mutation: true },
     { path: ["leadForm", "restorePlan"], mutation: true },

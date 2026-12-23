@@ -21,7 +21,7 @@ export function LockBadge({ authorName, variant = "default" }: LockBadgeProps): 
   });
   const tooltipContent = t("shared.feedback.lockTooltip", { description: lockDescription });
 
-  const sizing = variant === "slim" ? "min-h-6 min-w-6 p-1" : "min-h-[34px] min-w-[34px] p-1.5";
+  const sizing = variant === "slim" ? "min-h-6 min-w-6 p-1" : "min-h-8.5 min-w-8.5 p-1.5";
   const iconSize = variant === "slim" ? "h-3 w-3" : "h-4 w-4";
 
   return (

@@ -13,7 +13,7 @@ describe("closeBullMqResource", () => {
     const close = vi.fn(() => Promise.resolve());
     const forceClose = vi.fn(() => Promise.resolve());
 
-    await closeBullMqResource("worker", close, forceClose);
+    await closeBullMqResource("worker", close, { forceClose });
 
     expect(close).toHaveBeenCalledOnce();
     expect(forceClose).not.toHaveBeenCalled();
@@ -24,7 +24,7 @@ describe("closeBullMqResource", () => {
     const close = vi.fn(() => new Promise<void>(() => undefined));
     const forceClose = vi.fn(() => Promise.resolve());
 
-    const shutdown = closeBullMqResource("queue", close, forceClose);
+    const shutdown = closeBullMqResource("queue", close, { forceClose });
     await vi.advanceTimersByTimeAsync(BULLMQ_GRACEFUL_CLOSE_TIMEOUT_MS);
     await expect(shutdown).resolves.toBeUndefined();
     expect(forceClose).toHaveBeenCalledOnce();
@@ -35,7 +35,7 @@ describe("closeBullMqResource", () => {
     const close = vi.fn(() => new Promise<void>(() => undefined));
     const forceClose = vi.fn(() => new Promise<void>(() => undefined));
 
-    const shutdown = closeBullMqResource("queue", close, forceClose);
+    const shutdown = closeBullMqResource("queue", close, { forceClose });
     const rejection = shutdown.then(
       () => undefined,
       (error: unknown) => error,
@@ -61,9 +61,10 @@ describe("closeBullMqResource", () => {
     const close = vi.fn(() => new Promise<void>(() => undefined));
     const forceClose = vi.fn(() => late.promise);
 
-    const shutdown = closeBullMqResource("queue", close, forceClose, (error) =>
-      observed.push(error),
-    );
+    const shutdown = closeBullMqResource("queue", close, {
+      forceClose,
+      onLateError: (error) => observed.push(error),
+    });
     const rejection = shutdown.then(
       () => undefined,
       (error: unknown) => error,
@@ -91,7 +92,7 @@ describe("closeBullMqResource", () => {
     const close = vi.fn(() => Promise.reject(new Error("normal")));
     const forceClose = vi.fn(() => Promise.reject(new Error("force")));
 
-    await expect(closeBullMqResource("worker", close, forceClose)).rejects.toMatchObject({
+    await expect(closeBullMqResource("worker", close, { forceClose })).rejects.toMatchObject({
       message: "BullMQ worker force close failed",
     });
   });

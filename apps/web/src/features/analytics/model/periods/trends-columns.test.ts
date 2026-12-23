@@ -52,7 +52,24 @@ describe("buildTrendsDisplayColumns", () => {
     expect(columns.map((column) => column.kind)).toEqual(["period", "gap", "period", "period"]);
   });
 
+  it("marks the weeks missed since the last publication", () => {
+    const columns = buildTrendsDisplayColumns([period("2026-11-23", "2026-11-27")], "2026-12-23");
+
+    expect(columns.map((column) => column.kind)).toEqual(["gap", "period"]);
+    expect(columns[0]).toEqual({ kind: "gap", key: "gap-2026-11-27-2026-12-23" });
+  });
+
+  it.each([
+    ["2026-12-18", "2026-12-23", ["period"]],
+    ["2026-12-18", "2026-12-27", ["period"]],
+    ["2026-12-20", "2026-12-28", ["gap", "period"]],
+  ])("counts only whole weeks before the current one after %s on %s", (end, today, kinds) => {
+    const columns = buildTrendsDisplayColumns([period("2026-12-14", end)], today);
+
+    expect(columns.map((column) => column.kind)).toEqual(kinds);
+  });
+
   it("returns no columns for an empty list", () => {
-    expect(buildTrendsDisplayColumns([])).toEqual([]);
+    expect(buildTrendsDisplayColumns([], "2026-12-23")).toEqual([]);
   });
 });

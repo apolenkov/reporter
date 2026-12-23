@@ -23,10 +23,7 @@ const maintenanceUrlFor = (targetUrl: string): string => {
   return url.toString();
 };
 
-/** Create the exact disposable E2E database after the guard passes. */
-export async function createE2eDatabase(
-  environment: E2eDatabaseEnvironment = process.env,
-): Promise<void> {
+function guardedTargetUrl(environment: E2eDatabaseEnvironment): string {
   const targetUrl = environment.E2E_DATABASE_URL;
   if (!targetUrl) {
     throw new Error("[create-e2e-database] E2E_DATABASE_URL must be set before CREATE DATABASE.");
@@ -37,33 +34,36 @@ export async function createE2eDatabase(
   if (identity.database !== E2E_DATABASE_NAME) {
     throw new Error(`[create-e2e-database] CREATE DATABASE is reserved for ${E2E_DATABASE_NAME}.`);
   }
+  return targetUrl;
+}
 
-  const client = new pg.Client({
-    connectionString: maintenanceUrlFor(targetUrl),
-  });
-  const primary: { present: boolean; value: unknown } = {
-    present: false,
-    value: undefined,
-  };
-  try {
-    await client.connect();
-    const existing = await client.query<{ datname: string }>(
-      "SELECT datname FROM pg_database WHERE datname = $1",
-      [E2E_DATABASE_NAME],
-    );
-    if (existing.rows[0] === undefined) {
-      await client.query(`CREATE DATABASE ${quoteIdentifier(E2E_DATABASE_NAME)}`);
-    }
-  } catch (error) {
-    primary.present = true;
-    primary.value = error;
+async function createMissingDatabase(client: InstanceType<typeof pg.Client>): Promise<void> {
+  await client.connect();
+  const existing = await client.query<{ datname: string }>(
+    "SELECT datname FROM pg_database WHERE datname = $1",
+    [E2E_DATABASE_NAME],
+  );
+  if (existing.rows[0] === undefined) {
+    await client.query(`CREATE DATABASE ${quoteIdentifier(E2E_DATABASE_NAME)}`);
   }
-  const cleanupErrors: unknown[] = [];
+}
+
+async function closeClient(client: InstanceType<typeof pg.Client>): Promise<readonly unknown[]> {
   try {
     await client.end();
+    return [];
   } catch (error) {
-    cleanupErrors.push(error);
+    return [error];
   }
+}
+
+// `present` is separate from `value` because a client may reject with undefined.
+interface PrimaryFailure {
+  present: boolean;
+  value: unknown;
+}
+
+function rethrowFailures(primary: PrimaryFailure, cleanupErrors: readonly unknown[]): void {
   if (primary.present) {
     if (cleanupErrors.length > 0) {
       throw new AggregateError(
@@ -76,6 +76,24 @@ export async function createE2eDatabase(
   }
   if (cleanupErrors.length > 0)
     throw new AggregateError(cleanupErrors, "create-e2e-database cleanup failed");
+}
+
+/** Create the exact disposable E2E database after the guard passes. */
+export async function createE2eDatabase(
+  environment: E2eDatabaseEnvironment = process.env,
+): Promise<void> {
+  const targetUrl = guardedTargetUrl(environment);
+  const client = new pg.Client({
+    connectionString: maintenanceUrlFor(targetUrl),
+  });
+  const primary: PrimaryFailure = { present: false, value: undefined };
+  try {
+    await createMissingDatabase(client);
+  } catch (error) {
+    primary.present = true;
+    primary.value = error;
+  }
+  rethrowFailures(primary, await closeClient(client));
 }
 
 if (isEntrypoint(import.meta.url)) {

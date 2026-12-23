@@ -1,5 +1,5 @@
 import { Button } from "@weeklyreport/ui/components/ui/button";
-import { Textarea } from "@weeklyreport/ui/components/ui/forms/controls";
+import { Checkbox, Textarea } from "@weeklyreport/ui/components/ui/forms/controls";
 import type { JSX, RefObject } from "react";
 
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
@@ -134,9 +134,8 @@ export function InlineRecordOwnedStages({
           key={stage}
           className="relative inline-flex min-h-11 cursor-pointer items-center rounded-md border border-border px-3 text-sm has-checked:border-primary has-checked:bg-muted has-checked:text-primary has-focus-visible:ring-2 [overflow-wrap:anywhere] hyphens-auto"
         >
-          <input
+          <Checkbox
             className="absolute inset-0 size-full cursor-pointer opacity-0"
-            type="checkbox"
             name="stageNames"
             value={stage}
             checked={stageNames.includes(stage)}

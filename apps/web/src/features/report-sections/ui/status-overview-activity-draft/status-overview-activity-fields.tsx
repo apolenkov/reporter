@@ -7,7 +7,7 @@ import {
 import { Button } from "@weeklyreport/ui/components/ui/button";
 import { Input, Textarea } from "@weeklyreport/ui/components/ui/forms/controls";
 import { Pencil } from "lucide-react";
-import { type ReactElement, useEffect, useRef, useState } from "react";
+import { type ReactElement, type ReactNode, useEffect, useRef, useState } from "react";
 
 import type { AppLocale } from "../../../../i18n/config";
 import { useTranslations } from "../../../../i18n/provider";
@@ -71,6 +71,7 @@ interface ActivityFieldsDraft {
   readonly markClean: () => void;
   readonly reset: () => void;
   readonly cancel: () => void;
+  readonly unloadGuardDialog: ReactNode;
 }
 
 export function useActivityFieldsDraft(
@@ -90,7 +91,7 @@ export function useActivityFieldsDraft(
   const changed =
     authoritativeValues.titleOverride !== authoritativeTitle ||
     authoritativeValues.description !== authoritativeDescription;
-  useInlineEditUnloadGuard(dirty);
+  const unloadGuardDialog = useInlineEditUnloadGuard(dirty);
   // A pending edit belongs to its original pair, even after a server reseed.
   if (!dirty && changed) {
     setAuthoritativeValues({
@@ -136,6 +137,7 @@ export function useActivityFieldsDraft(
     markClean: () => setDraftDirty(false),
     reset,
     cancel,
+    unloadGuardDialog,
   };
 }
 

@@ -11,6 +11,7 @@ import type {
   VerdictHandler,
 } from "../../../../../report-sections";
 import { carryStepBadge } from "../guided-weekly-state/guided-weekly-carry-support";
+import { useProductJump } from "../guided-weekly-state/use-product-jump";
 import { OpenWorkRegister } from "../lead-status-overview-2/open-work-register";
 import type { OpenWorkRegisterItem } from "../lead-status-overview-2/open-work-register-model";
 import type { OpenWorkRegisterQuery } from "../use-open-work-register/use-open-work-register";
@@ -122,6 +123,7 @@ export function GuidedWeeklyShell({
   openWork,
   writeBody,
 }: GuidedWeeklyShellProps): JSX.Element {
+  useProductJump(guided.reportId, pendingInput, guided.setStep);
   if (!active) return writeBody;
   const currentCount = model.units.reduce(
     (sum, unit) => sum + unit.columns.currentWeek.items.length,
@@ -194,13 +196,10 @@ interface StepDefinition {
 
 function buildSteps(
   t: AppTranslator<"guided">,
-  counts: {
-    readonly openCarryCount: number;
-    readonly carriedCount: number;
-    readonly currentCount: number;
-    readonly nextCount: number;
-    readonly blockerCount: number;
-  },
+  counts: Pick<
+    GuidedStepperProps,
+    "openCarryCount" | "carriedCount" | "currentCount" | "nextCount" | "blockerCount"
+  >,
 ): readonly StepDefinition[] {
   return [
     {

@@ -62,6 +62,12 @@ export const baseSection: ReportSectionReadModel = {
   reviews: [],
 };
 
+function periodWriteGateReader(
+  periodStatus: PeriodStatus | null,
+): ReportSectionsRepository["getReportPeriodWriteGateForSection"] {
+  return () => Promise.resolve(periodStatus === null ? null : { periodStatus, archived: false });
+}
+
 export function createRepository(
   section: ReportSectionReadModel,
   periodStatus: PeriodStatus | null = "open",
@@ -78,9 +84,7 @@ export function createRepository(
           : null,
       );
     },
-    getReportPeriodWriteGateForSection() {
-      return Promise.resolve(periodStatus === null ? null : { periodStatus, archived: false });
-    },
+    getReportPeriodWriteGateForSection: periodWriteGateReader(periodStatus),
     getReportMeta: reportMetaReader(OPEN_REPORT_META),
     getPublishedLineage() {
       return Promise.resolve({ itemStableIds: [], decisionStableIds: [] });

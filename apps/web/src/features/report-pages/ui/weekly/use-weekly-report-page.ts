@@ -5,6 +5,7 @@ import { type AppTranslator, useAppLocale, useTranslations } from "../../../../i
 import { useQueryErrorHandler } from "../../../../shared/hooks/query/use-query-error-handler";
 import { SessionContext } from "../../../../shared/lib/auth/session-provider";
 import { invalidateReview } from "../../../../shared/lib/query/cache-keys";
+import { useWasQueryHydratedThisNavigation } from "../../../../shared/lib/query/server-hydration-boundary";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
 import type { ReviewMode, SubmissionFilter } from "../../../review";
 import { isSubmittedReviewableSection } from "../../../review";
@@ -80,10 +81,20 @@ export type WeeklyReportPageState =
 // Scope to reportId when given; otherwise the session's active period.
 function useWeeklyReportQuery(reportId: string | undefined, focusedAuthorId: string | null) {
   const trpc = useTRPC();
+  const queryClient = useQueryClient();
+  const options = trpc.weeklyReport.get.queryOptions(reportId ? { reportId } : {});
+  const queryKeyId = JSON.stringify(options.queryKey);
+  const hydratedNow = useWasQueryHydratedThisNavigation(queryClient, options.queryKey);
+  const [hydration] = useState(() => ({
+    queryKey: queryKeyId,
+    hydrated: hydratedNow,
+  }));
+  const hydratedOnMount = hydration.queryKey === queryKeyId && hydration.hydrated;
   const weeklyQ = useQuery({
-    ...trpc.weeklyReport.get.queryOptions(reportId ? { reportId } : {}),
-    // The active-period alias can change while its cached report remains fresh.
-    ...(reportId ? {} : { staleTime: 0 }),
+    ...options,
+    // The active-period alias can change while its cached report remains fresh;
+    // fresh server data for this navigation already answers that question.
+    ...(reportId || hydratedOnMount ? {} : { staleTime: 0 }),
   });
   useQueryErrorHandler(weeklyQ, {
     event: "weeklyReport.get.load_failed",
@@ -94,7 +105,7 @@ function useWeeklyReportQuery(reportId: string | undefined, focusedAuthorId: str
   // `reportData` narrows off `no-period` / undefined so every downstream
   // consumer sees only loaded, active report data.
   const reportData = weeklyQ.data && weeklyQ.data.status !== "no-period" ? weeklyQ.data : undefined;
-  return { weeklyQ, reportData };
+  return { weeklyQ, reportData, hydratedOnMount };
 }
 
 interface WeeklyReportPageViewArgs {
@@ -254,12 +265,12 @@ export function useWeeklyReportPage(params: UseWeeklyReportPageParams): WeeklyRe
   const mutations = useWeeklyReportMutations();
   const preferences = useReportViewPreferences();
 
-  const { weeklyQ, reportData } = useWeeklyReportQuery(reportId, focusedAuthorId);
+  const { weeklyQ, reportData, hydratedOnMount } = useWeeklyReportQuery(reportId, focusedAuthorId);
   useCanonicalReportRedirect({
     enabled: redirectToCanonical,
     reportId,
     resolvedReportId:
-      weeklyQ.isFetchedAfterMount &&
+      (weeklyQ.isFetchedAfterMount || hydratedOnMount) &&
       weeklyQ.isSuccess &&
       !weeklyQ.isFetching &&
       weeklyQ.data.status === "active"

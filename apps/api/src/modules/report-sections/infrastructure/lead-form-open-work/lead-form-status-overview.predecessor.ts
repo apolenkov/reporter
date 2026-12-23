@@ -17,6 +17,7 @@ import {
 } from "@weeklyreport/shared";
 
 import { filterSectionToSharedProducts } from "../../domain/lead-form-cross-author-scope.js";
+import type { StatusOverviewViewer } from "../../domain/lead-form-shared.js";
 import {
   frozenSharedProjectIds,
   getSharedNonArchivedProductIds,
@@ -34,12 +35,6 @@ export interface StatusOverviewPredecessorRow {
   }[];
 }
 
-export interface StatusOverviewViewer {
-  readonly authorId: string;
-  readonly viewerId: string;
-  readonly role: Role;
-}
-
 interface PredecessorScope extends StatusOverviewViewer {
   readonly viewerGroupId: string | null;
 }
@@ -55,19 +50,25 @@ const unavailable = (
   periodEnd: report.periodEnd,
 });
 
+function isPublishedInViewerGroup(
+  report: StatusOverviewPredecessorRow,
+  { authorId, viewerGroupId }: PredecessorScope,
+): boolean {
+  return (
+    viewerGroupId !== null &&
+    report.publishedSectionScopes.some(
+      (scope) => scope.authorId === authorId && scope.groupId === viewerGroupId,
+    )
+  );
+}
+
 function isPublishedScopeAdmitted(
   report: StatusOverviewPredecessorRow,
-  { authorId, viewerId, role, viewerGroupId }: PredecessorScope,
+  viewerScope: PredecessorScope,
 ): boolean {
+  const { authorId, viewerId, role } = viewerScope;
   if (role === "admin") return true;
-  if (role === "head") {
-    return (
-      viewerGroupId !== null &&
-      report.publishedSectionScopes.some(
-        (scope) => scope.authorId === authorId && scope.groupId === viewerGroupId,
-      )
-    );
-  }
+  if (role === "head") return isPublishedInViewerGroup(report, viewerScope);
   if (role !== "lead") return false;
 
   const admittedAuthors = new Set(report.publishedSectionScopes.map((scope) => scope.authorId));
@@ -104,31 +105,37 @@ function scopePublishedSectionForViewer(
       };
 }
 
+function readSnapshotPredecessor(
+  report: StatusOverviewPredecessorRow,
+  viewer: StatusOverviewViewer,
+): LeadStatusOverviewPredecessor {
+  const snapshot = requirePublishedSnapshot(report.publishedSnapshot, report.id);
+  const target = snapshot.sections.find((section) => section.authorId === viewer.authorId);
+  if (!target) return unavailable(report, "invalid_published_snapshot");
+
+  const resolution = scopePublishedSectionForViewer(snapshot, target, viewer);
+  if ("reason" in resolution) return unavailable(report, resolution.reason);
+
+  return {
+    availability: "available",
+    source: "published",
+    reportId: report.id,
+    periodStart: report.periodStart,
+    periodEnd: report.periodEnd,
+    section: resolution.section,
+  };
+}
+
 function publishedPredecessor(
   report: StatusOverviewPredecessorRow,
   scope: PredecessorScope,
 ): LeadStatusOverviewPredecessor {
-  const { authorId } = scope;
   if (!isPublishedScopeAdmitted(report, scope)) {
     return unavailable(report, "section_unavailable");
   }
 
   try {
-    const snapshot = requirePublishedSnapshot(report.publishedSnapshot, report.id);
-    const target = snapshot.sections.find((section) => section.authorId === authorId);
-    if (!target) return unavailable(report, "invalid_published_snapshot");
-
-    const resolution = scopePublishedSectionForViewer(snapshot, target, scope);
-    if ("reason" in resolution) return unavailable(report, resolution.reason);
-
-    return {
-      availability: "available",
-      source: "published",
-      reportId: report.id,
-      periodStart: report.periodStart,
-      periodEnd: report.periodEnd,
-      section: resolution.section,
-    };
+    return readSnapshotPredecessor(report, scope);
   } catch (error) {
     if (error instanceof PublishedSnapshotIntegrityError) {
       return unavailable(report, "invalid_published_snapshot");
@@ -171,6 +178,27 @@ async function resolveLiveSharedScope(
   return ids.length === 0 ? { admitted: false } : { admitted: true, projectIds: new Set(ids) };
 }
 
+interface SectionKey {
+  readonly reportId: string;
+  readonly authorId: string;
+}
+
+function findSubmittedSection(
+  tx: Prisma.TransactionClient,
+  { reportId, authorId }: SectionKey,
+  authorScope: Prisma.ReportSectionWhereInput,
+) {
+  return tx.reportSection.findFirst({
+    where: {
+      reportId,
+      authorId,
+      status: "submitted",
+      ...authorScope,
+    },
+    include: reportSectionFullInclude,
+  });
+}
+
 async function submittedPredecessor(
   tx: Prisma.TransactionClient,
   report: StatusOverviewPredecessorRow,
@@ -182,15 +210,7 @@ async function submittedPredecessor(
   const sharedScope = await resolveLiveSharedScope(tx, report.id, scope);
   if (!sharedScope.admitted) return unavailable(report, "section_unavailable");
 
-  const row = await tx.reportSection.findFirst({
-    where: {
-      reportId: report.id,
-      authorId,
-      status: "submitted",
-      ...authorScope,
-    },
-    include: reportSectionFullInclude,
-  });
+  const row = await findSubmittedSection(tx, { reportId: report.id, authorId }, authorScope);
   if (!row) return unavailable(report, "section_unavailable");
 
   const mapped = mapPrismaToReportSection(row);

@@ -1,4 +1,12 @@
-import { context, propagation, ROOT_CONTEXT, SpanStatusCode, trace } from "@opentelemetry/api";
+import {
+  type Context,
+  context,
+  propagation,
+  ROOT_CONTEXT,
+  type Span,
+  SpanStatusCode,
+  trace,
+} from "@opentelemetry/api";
 import { parseTraceParent } from "@opentelemetry/core";
 
 import type { JobTraceContext } from "../../../lib/dev-auth-fence/job-trace-context.js";
@@ -63,15 +71,17 @@ function jobTraceCarrier(data: unknown): JobTraceContext {
   };
 }
 
-// Link the job body to its enqueue trace and seed CLS with the enqueue
-// correlationId so job logs share the request's trace/correlation context.
-export async function runInJobTraceContext<T>(
-  jobContext: unknown,
-  spanName: string,
-  cls: JobCls | null,
-  body: () => Promise<T>,
-): Promise<T> {
-  const jobData = jobTraceCarrier(jobContext);
+interface JobSpan {
+  readonly parent: Context;
+  readonly span: Span;
+}
+
+interface JobSpanScope {
+  readonly spanName: string;
+  readonly cls: JobCls | null;
+}
+
+function startLinkedJobSpan(jobData: JobTraceContext, spanName: string): JobSpan {
   const parent = propagation.extract(ROOT_CONTEXT, {
     ...(jobData.traceparent ? { traceparent: jobData.traceparent } : {}),
     ...(jobData.tracestate ? { tracestate: jobData.tracestate } : {}),
@@ -84,20 +94,33 @@ export async function runInJobTraceContext<T>(
     },
     parent,
   );
+  return { parent, span };
+}
 
-  const runSpan = async (): Promise<T> => {
-    try {
-      return await context.with(trace.setSpan(parent, span), body);
-    } catch (error: unknown) {
-      // Mark the span ERROR so trace-only analysis sees the failure; the
-      // Sentry capture inside the body stays the sole owner of the raw
-      // exception, and no message/stack lands in span status.
-      span.setStatus({ code: SpanStatusCode.ERROR });
-      throw error;
-    } finally {
-      span.end();
-    }
-  };
+async function runWithinSpan<T>({ parent, span }: JobSpan, body: () => Promise<T>): Promise<T> {
+  try {
+    return await context.with(trace.setSpan(parent, span), body);
+  } catch (error: unknown) {
+    // Mark the span ERROR so trace-only analysis sees the failure; the
+    // Sentry capture inside the body stays the sole owner of the raw
+    // exception, and no message/stack lands in span status.
+    span.setStatus({ code: SpanStatusCode.ERROR });
+    throw error;
+  } finally {
+    span.end();
+  }
+}
+
+// Link the job body to its enqueue trace and seed CLS with the enqueue
+// correlationId so job logs share the request's trace/correlation context.
+export async function runInJobTraceContext<T>(
+  jobContext: unknown,
+  { spanName, cls }: JobSpanScope,
+  body: () => Promise<T>,
+): Promise<T> {
+  const jobData = jobTraceCarrier(jobContext);
+  const jobSpan = startLinkedJobSpan(jobData, spanName);
+  const runSpan = (): Promise<T> => runWithinSpan(jobSpan, body);
 
   if (cls) {
     // BullMQ callbacks may arrive inside an unrelated request scope. Start every

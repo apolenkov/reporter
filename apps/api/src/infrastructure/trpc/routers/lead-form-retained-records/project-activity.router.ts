@@ -55,14 +55,8 @@ export type ProjectActivityRouterRecord = {
 
 type ProjectActivityRouter = TrpcRouterOf<ProjectActivityRouterRecord>;
 
-export function createProjectActivityRouter(
-  deps: ProjectActivityRouterDeps,
-): ProjectActivityRouter {
-  return router({
-    list: adminProcedure.query(() =>
-      withDomainErrorMapping(() => deps.projectActivityService.list()),
-    ),
-
+function activityWriteProcedures(deps: ProjectActivityRouterDeps) {
+  return {
     create: adminProcedure
       .input(projectActivityCreateSchema)
       .use(captureMutationAuditInputMiddleware)
@@ -83,7 +77,11 @@ export function createProjectActivityRouter(
       .mutation(({ input }) =>
         withDomainErrorMapping(() => deps.projectActivityService.archive(input)),
       ),
+  };
+}
 
+function leadEdgeProcedures(deps: ProjectActivityRouterDeps) {
+  return {
     attachLead: adminProcedure
       .input(projectActivityLeadEdgeSchema)
       .use(captureMutationAuditInputMiddleware)
@@ -103,5 +101,17 @@ export function createProjectActivityRouter(
           return { success: true as const };
         }),
       ),
+  };
+}
+
+export function createProjectActivityRouter(
+  deps: ProjectActivityRouterDeps,
+): ProjectActivityRouter {
+  return router({
+    list: adminProcedure.query(() =>
+      withDomainErrorMapping(() => deps.projectActivityService.list()),
+    ),
+    ...activityWriteProcedures(deps),
+    ...leadEdgeProcedures(deps),
   });
 }

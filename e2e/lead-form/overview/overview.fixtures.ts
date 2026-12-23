@@ -43,7 +43,7 @@ export const EXTRA_UPDATES = [
 
 export const STATUS_CHOICES = ["In progress", "Paused", "Postponed", "Done"] as const;
 
-export const ITEM_LIMIT_MESSAGE = "This section has reached its item limit.";
+export const ITEM_LIMIT_MESSAGE = "The section has reached its item limit.";
 
 export const REGISTER_NAME = "Open work from earlier periods";
 
@@ -95,7 +95,7 @@ export async function clickRef(ref: string): Promise<void> {
   await command(["click", ref]);
 }
 
-export async function clickRole(role: string, name: string): Promise<void> {
+export async function clickRole(role: string, name: string | RegExp): Promise<void> {
   await clickRef(await namedRef(role, name));
 }
 

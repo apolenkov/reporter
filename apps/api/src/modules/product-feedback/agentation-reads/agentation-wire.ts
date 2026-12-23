@@ -16,7 +16,12 @@ import {
   type AgentationRole,
 } from "../agentation/agentation.repository.js";
 import { feedbackAccessFromSession } from "../agentation/product-feedback.repository.js";
-import { getAgentationSseConnectionCounts, startAgentationSse } from "./agentation-sse.js";
+import {
+  type AgentationSseOptions,
+  type AgentationSseSource,
+  getAgentationSseConnectionCounts,
+  startAgentationSse,
+} from "./agentation-sse.js";
 
 const HTTP_OK = 200;
 const HTTP_CREATED = 201;
@@ -34,6 +39,7 @@ type ResolvedOptions = Required<Pick<AgentationRequestOptions, "actor" | "isAgen
 type FeedbackAccess = ReturnType<typeof feedbackAccessFromSession>;
 
 interface AgentationRequestDeps {
+  readonly session: UserSession;
   readonly prisma: PrismaService;
   readonly logger: AppLogger;
   readonly options?: AgentationRequestOptions | AgentationRole;
@@ -46,11 +52,25 @@ interface AgentationRouteContext {
   readonly options: ResolvedOptions;
 }
 
+interface StreamTarget {
+  readonly context: AgentationRouteContext;
+  readonly id: string | undefined;
+}
+
+interface ResourceTarget extends StreamTarget {
+  readonly id: string;
+}
+
 function send(res: Response, status: number, body: unknown): void {
   res.status(status).json(body);
 }
 function missing(res: Response): true {
   send(res, HTTP_NOT_FOUND, { error: "Not found" });
+  return true;
+}
+function sendFound(res: Response, row: unknown, status = HTTP_OK): true {
+  if (!row) return missing(res);
+  send(res, status, row);
   return true;
 }
 function resolveOptions(value: AgentationRequestOptions | AgentationRole): ResolvedOptions {
@@ -65,36 +85,54 @@ function resolveOptions(value: AgentationRequestOptions | AgentationRole): Resol
 function requestsAgentSync(req: Request, options: ResolvedOptions): boolean {
   return options.isAgent && req.query.agent === "true";
 }
-async function events(
+function repositorySource(
+  repo: AgentationPrismaRepository,
+  access: FeedbackAccess,
+): AgentationSseSource {
+  return {
+    loadEvents: (after, id) => repo.events(access, after, { sessionId: id }),
+    loadPending: (id) => repo.pending(access, id),
+    loadLatestSequence: (id) => repo.latestEventSequence(access, id),
+    loadDeletionEvents: (id, range) => repo.deletionEvents(access, id, range),
+  };
+}
+function streamOptions(
   req: Request,
   res: Response,
-  context: AgentationRouteContext,
-  sessionId: string | undefined,
-): Promise<true> {
-  const { repo, access, options } = context;
-  if (!sessionId && !options.isAgent) {
+  { context: { repo, access, options }, id }: StreamTarget,
+): AgentationSseOptions {
+  return {
+    req,
+    res,
+    agent: requestsAgentSync(req, options),
+    allowGlobal: options.isAgent,
+    source: repositorySource(repo, access),
+    ...(id ? { scopedSessionId: id } : {}),
+    ...(options.frontendOrigin ? { expectedFrontendOrigin: options.frontendOrigin } : {}),
+  };
+}
+async function events(req: Request, res: Response, target: StreamTarget): Promise<true> {
+  const { context, id } = target;
+  if (!id && !context.options.isAgent) {
     send(res, HTTP_FORBIDDEN, {
       error: "Global Agentation stream is disabled.",
     });
     return true;
   }
-  if (sessionId && !(await repo.getSession(access, sessionId))) return missing(res);
-  const sseOptions = {
-    req,
-    res,
-    agent: requestsAgentSync(req, options),
-    allowGlobal: options.isAgent,
-    source: {
-      loadEvents: (after: bigint, id?: string) => repo.events(access, after, id),
-      loadPending: (id?: string) => repo.pending(access, id),
-      loadLatestSequence: (id?: string) => repo.latestEventSequence(access, id),
-      loadDeletionEvents: (id: string, after: bigint, through: bigint, limit: number) =>
-        repo.deletionEvents(access, id, { after, through, limit }),
-    },
-    ...(sessionId ? { scopedSessionId: sessionId } : {}),
-    ...(options.frontendOrigin ? { expectedFrontendOrigin: options.frontendOrigin } : {}),
+  if (id && !(await context.repo.getSession(context.access, id))) return missing(res);
+  await startAgentationSse(streamOptions(req, res, target));
+  return true;
+}
+function statusReport(): Record<string, unknown> {
+  return {
+    mode: "postgres",
+    webhooksConfigured: false,
+    webhookCount: 0,
+    ...getAgentationSseConnectionCounts(),
   };
-  await startAgentationSse(sseOptions);
+}
+function sendPending(res: Response, rows: readonly unknown[]): true {
+  send(res, HTTP_OK, { count: rows.length, annotations: rows });
   return true;
 }
 async function collection(
@@ -108,12 +146,7 @@ async function collection(
       send(res, HTTP_OK, { status: "ok", mode: "postgres" });
       return true;
     case "GET /status":
-      send(res, HTTP_OK, {
-        mode: "postgres",
-        webhooksConfigured: false,
-        webhookCount: 0,
-        ...getAgentationSseConnectionCounts(),
-      });
+      send(res, HTTP_OK, statusReport());
       return true;
     case "POST /sessions": {
       const input = agentationSessionCreateSchema.parse(req.body);
@@ -123,102 +156,91 @@ async function collection(
     case "GET /sessions":
       send(res, HTTP_OK, await repo.listSessions(access));
       return true;
-    case "GET /pending": {
-      const rows = await repo.pending(access);
-      send(res, HTTP_OK, { count: rows.length, annotations: rows });
-      return true;
-    }
+    case "GET /pending":
+      return sendPending(res, await repo.pending(access));
     case "GET /events":
-      return events(req, res, context, undefined);
+      return events(req, res, { context, id: undefined });
     default:
       return false;
   }
 }
-async function sessionRoute(
+async function sessionPending(res: Response, { context, id }: ResourceTarget): Promise<true> {
+  const { repo, access } = context;
+  if (!(await repo.getSession(access, id))) return missing(res);
+  return sendPending(res, await repo.pending(access, id));
+}
+async function sessionAction(
   req: Request,
   res: Response,
-  context: AgentationRouteContext,
-  id: string,
-): Promise<boolean> {
-  const { repo, access, path, options } = context;
+  { context, id }: ResourceTarget,
+): Promise<true> {
+  const { repo, access, options } = context;
+  const count = await repo.action(access, id, {
+    input: agentationActionSchema.parse(req.body),
+    role: options.actor,
+  });
+  if (count === null) return missing(res);
+  const listeners = getAgentationSseConnectionCounts().agentListeners;
+  send(res, HTTP_OK, {
+    success: true,
+    annotationCount: count,
+    delivered: {
+      sseListeners: listeners,
+      webhooks: 0,
+      total: listeners,
+    },
+  });
+  return true;
+}
+async function sessionRoute(req: Request, res: Response, target: ResourceTarget): Promise<boolean> {
+  const { context, id } = target;
+  const { repo, access, path } = context;
   switch (`${req.method} ${path}`) {
-    case `GET /sessions/${id}`: {
-      const row = await repo.getSession(access, id);
-      return row ? (send(res, HTTP_OK, row), true) : missing(res);
-    }
-    case `GET /sessions/${id}/pending`: {
-      if (!(await repo.getSession(access, id))) return missing(res);
-      const rows = await repo.pending(access, id);
-      send(res, HTTP_OK, { count: rows.length, annotations: rows });
-      return true;
-    }
+    case `GET /sessions/${id}`:
+      return sendFound(res, await repo.getSession(access, id));
+    case `GET /sessions/${id}/pending`:
+      return sessionPending(res, target);
     case `POST /sessions/${id}/annotations`: {
-      const row = await repo.addAnnotation(
-        access,
-        id,
-        agentationAnnotationCreateSchema.parse(req.body),
-      );
-      return row ? (send(res, HTTP_CREATED, row), true) : missing(res);
+      const input = agentationAnnotationCreateSchema.parse(req.body);
+      return sendFound(res, await repo.addAnnotation(access, id, input), HTTP_CREATED);
     }
-    case `POST /sessions/${id}/action`: {
-      const count = await repo.action(
-        access,
-        id,
-        agentationActionSchema.parse(req.body),
-        options.actor,
-      );
-      if (count === null) return missing(res);
-      const listeners = getAgentationSseConnectionCounts().agentListeners;
-      send(res, HTTP_OK, {
-        success: true,
-        annotationCount: count,
-        delivered: {
-          sseListeners: listeners,
-          webhooks: 0,
-          total: listeners,
-        },
-      });
-      return true;
-    }
+    case `POST /sessions/${id}/action`:
+      return sessionAction(req, res, target);
     case `GET /sessions/${id}/events`:
-      return events(req, res, context, id);
+      return events(req, res, target);
     default:
       return false;
   }
+}
+async function dismissAnnotation(res: Response, { context, id }: ResourceTarget): Promise<true> {
+  const { repo, access, options } = context;
+  const row = await repo.updateAnnotation(access, id, {
+    patch: { status: "dismissed" },
+    role: options.actor,
+    source: "native-delete",
+  });
+  if (!row) return missing(res);
+  send(res, HTTP_OK, { deleted: true, annotationId: id });
+  return true;
 }
 async function annotationRoute(
   req: Request,
   res: Response,
-  context: AgentationRouteContext,
-  id: string,
+  target: ResourceTarget,
 ): Promise<boolean> {
+  const { context, id } = target;
   const { repo, access, path, options } = context;
   switch (`${req.method} ${path}`) {
-    case `GET /annotations/${id}`: {
-      const row = await repo.getAnnotation(access, id);
-      return row ? (send(res, HTTP_OK, row), true) : missing(res);
-    }
+    case `GET /annotations/${id}`:
+      return sendFound(res, await repo.getAnnotation(access, id));
     case `PATCH /annotations/${id}`:
-      return patchAnnotation(req, res, context, id);
-    case `DELETE /annotations/${id}`: {
-      const row = await repo.updateAnnotation(
-        access,
-        id,
-        { status: "dismissed" },
-        { role: options.actor, source: "native-delete" },
-      );
-      if (!row) return missing(res);
-      send(res, HTTP_OK, { deleted: true, annotationId: id });
-      return true;
-    }
+      return patchAnnotation(req, res, target);
+    case `DELETE /annotations/${id}`:
+      return dismissAnnotation(res, target);
     case `POST /annotations/${id}/thread`: {
-      const row = await repo.addThreadMessage(
-        access,
-        id,
-        agentationThreadSchema.parse(req.body),
-        options.actor,
-      );
-      return row ? (send(res, HTTP_CREATED, row), true) : missing(res);
+      const input = agentationThreadSchema.parse(req.body);
+      const row = await repo.addThreadMessage(access, id, { input, role: options.actor });
+      return sendFound(res, row, HTTP_CREATED);
     }
     default:
       return false;
@@ -228,8 +250,7 @@ async function annotationRoute(
 async function patchAnnotation(
   req: Request,
   res: Response,
-  context: AgentationRouteContext,
-  id: string,
+  { context, id }: ResourceTarget,
 ): Promise<boolean> {
   const { repo, access, options } = context;
   const patch = agentationAnnotationPatchSchema.parse(req.body);
@@ -237,17 +258,26 @@ async function patchAnnotation(
     send(res, HTTP_BAD_REQUEST, { error: "dismiss_reason_required" });
     return true;
   }
-  const row = await repo.updateAnnotation(access, id, patch, {
-    role: options.actor,
-  });
-  return row ? (send(res, HTTP_OK, row), true) : missing(res);
+  const row = await repo.updateAnnotation(access, id, { patch, role: options.actor });
+  return sendFound(res, row);
+}
+
+async function dispatchRoute(
+  req: Request,
+  res: Response,
+  context: AgentationRouteContext,
+): Promise<boolean> {
+  if (await collection(req, res, context)) return true;
+  const sessionId = /^\/sessions\/([^/]+)(?:\/|$)/.exec(context.path)?.[1];
+  if (sessionId && (await sessionRoute(req, res, { context, id: sessionId }))) return true;
+  const annotationId = /^\/annotations\/([^/]+)(?:\/|$)/.exec(context.path)?.[1];
+  return annotationId ? annotationRoute(req, res, { context, id: annotationId }) : false;
 }
 
 export async function executeAgentationRequest(
   req: Request,
   res: Response,
-  session: UserSession,
-  { prisma, logger, options: actorOrOptions = "human" }: AgentationRequestDeps,
+  { session, prisma, logger, options: actorOrOptions = "human" }: AgentationRequestDeps,
 ): Promise<boolean> {
   const options = resolveOptions(actorOrOptions);
   // The handler is mounted at /api/v1 for both /feedback and /agentation —
@@ -263,11 +293,7 @@ export async function executeAgentationRequest(
     path,
     options,
   };
-  if (await collection(req, res, context)) return true;
-  const sessionId = /^\/sessions\/([^/]+)(?:\/|$)/.exec(path)?.[1];
-  if (sessionId && (await sessionRoute(req, res, context, sessionId))) return true;
-  const annotationId = /^\/annotations\/([^/]+)(?:\/|$)/.exec(path)?.[1];
-  if (annotationId && (await annotationRoute(req, res, context, annotationId))) return true;
+  if (await dispatchRoute(req, res, context)) return true;
   logger.debug("unhandled Agentation route", {
     path,
     method: req.method,

@@ -38,6 +38,8 @@ import { openRow, publishedFresh, publishedStale, renderTab } from "./periods-ta
 
 // ----- tests ---------------------------------------------------------
 
+const fieldError = (id: string) => document.getElementById(`${id}-error`);
+
 // ---------------------------------------------------------------------
 // «Edit period» dialog (mode='edit') + inline-icon Edit action
 // ---------------------------------------------------------------------
@@ -55,7 +57,9 @@ describe("PeriodsTab — «Edit period» dialog", () => {
 
     const endInput = screen.getByTestId<HTMLInputElement>("periods-create-end");
     const endLabel = document.querySelector('label[for="period-end"]');
-    expect(endLabel).toHaveTextContent(/Period end\s*\*/);
+    // The shared field draws the star with CSS, so it stays out of the accessible name.
+    expect(endLabel).toHaveClass("after:content-['_*'_/_'']");
+    expect(endInput).toHaveAccessibleName("Period end");
     expect(endLabel).not.toHaveTextContent("(optional)");
     expect(endInput).toBeRequired();
     expect(endInput).toHaveAttribute("aria-required", "true");
@@ -76,10 +80,8 @@ describe("PeriodsTab — «Edit period» dialog", () => {
 
     await user.click(await screen.findByTestId(`action-edit-${publishedFresh.id}`));
 
-    const dialog = screen.getByTestId("periods-create-dialog");
-    expect(dialog).toHaveAttribute("data-dialog-mode", "edit");
-    // Header should read «Edit period».
-    expect(dialog).toHaveTextContent(/edit period/i);
+    expect(screen.getByTestId("periods-create-dialog")).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: /edit period/i })).toBeInTheDocument();
     // Start input prefilled from the row's periodStart (2026-05-04 UTC).
     const startInput = screen.getByTestId<HTMLInputElement>("periods-create-start");
     expect(startInput.value).toBe("2026-05-04");
@@ -88,14 +90,17 @@ describe("PeriodsTab — «Edit period» dialog", () => {
     expect(endInput.value).toBe("2026-05-10");
   });
 
-  it("keeps the dialog actions in a sticky footer on short viewports", async () => {
+  it("keeps the dialog actions outside the scrolling body on short viewports", async () => {
     const user = userEvent.setup();
     renderTab();
     await user.click(await screen.findByTestId(`action-edit-${publishedFresh.id}`));
 
     const dialog = screen.getByRole("dialog");
-    expect(dialog).toHaveClass("max-h-[calc(100dvh-2rem)]", "overflow-y-auto");
-    expect(screen.getByTestId("periods-create-submit").parentElement).toHaveClass("sticky");
+    const body = dialog.querySelector('[data-slot="dialog-body"]');
+    expect(dialog).toHaveClass("max-h-[calc(100dvh-2rem)]");
+    expect(body).toHaveClass("overflow-y-auto");
+    expect(body).not.toContainElement(screen.getByTestId("periods-create-submit"));
+    expect(dialog).toContainElement(screen.getByTestId("periods-create-submit"));
   });
 
   it("submitting the edit dialog calls updatePeriodManual with reportId + changed fields", async () => {
@@ -131,7 +136,7 @@ describe("PeriodsTab — «Edit period» dialog", () => {
     await user.click(await screen.findByTestId(`action-edit-${openRow.id}`));
     await user.clear(screen.getByTestId("periods-create-end"));
 
-    expect(screen.getByTestId("periods-end-error")).toHaveTextContent(
+    expect(fieldError("period-end")).toHaveTextContent(
       "End date is required when editing a period.",
     );
     expect(screen.getByTestId("periods-create-submit")).toBeDisabled();
@@ -150,7 +155,7 @@ describe("PeriodsTab — «Edit period» dialog", () => {
     expect(screen.getByTestId("periods-deadline-hint")).toHaveTextContent(
       "No deadline: reminders and auto-publish will not run for this period.",
     );
-    expect(screen.queryByTestId("periods-deadline-error")).toBeNull();
+    expect(fieldError("period-deadline")).toBeNull();
     const submit = screen.getByTestId("periods-create-submit");
     expect(submit).toBeEnabled();
 
@@ -239,7 +244,12 @@ describe("PeriodsTab — «New period» dialog period-end semantics", () => {
 
     const endInput = screen.getByTestId<HTMLInputElement>("periods-create-end");
     const endLabel = document.querySelector('label[for="period-end"]');
-    expect(endLabel).toHaveTextContent(/Period end\s*\(optional\)/);
+    // The mark stands beside the label and stays out of the field's name.
+    expect(endInput).toHaveAccessibleName("Period end");
+    expect(endLabel?.parentElement).toHaveTextContent("Period end (optional)");
+    const deadline = screen.getByTestId("periods-create-deadline");
+    expect(deadline).toHaveAccessibleName(/^Deadline \([^)]+\)$/);
+    expect(screen.getByTestId("periods-create-label")).toHaveAccessibleName("Period label");
     expect(endInput).not.toBeRequired();
     expect(endInput).toHaveAttribute("aria-required", "false");
   });
@@ -279,16 +289,14 @@ describe.each([
     expect(start.value).toBe("2026-05-12");
     expect(end.value).toBe("2026-05-11");
     expect(submit).toBeDisabled();
-    expect(screen.getByTestId("periods-end-error")).toHaveTextContent(
-      "End date cannot be before period start.",
-    );
+    expect(fieldError("period-end")).toHaveTextContent("End date cannot be before period start.");
     expect(end).toHaveAttribute("aria-invalid", "true");
     expect(end).toHaveAttribute("aria-describedby", "period-end-error");
     await user.click(submit);
     expect(mutation.mutationFn).not.toHaveBeenCalled();
 
     fireEvent.change(end, { target: { value: "2026-05-12" } });
-    expect(screen.queryByTestId("periods-end-error")).not.toBeInTheDocument();
+    expect(fieldError("period-end")).not.toBeInTheDocument();
     expect(submit).toBeEnabled();
     await user.click(submit);
     await waitFor(() => expect(mutation.mutationFn).toHaveBeenCalledOnce());
@@ -302,12 +310,12 @@ describe.each([
   it.each([
     {
       field: "periods-create-start",
-      error: "periods-start-error",
+      error: "period-start",
       message: "Enter a valid period start.",
     },
     {
       field: "periods-create-end",
-      error: "periods-end-error",
+      error: "period-end",
       message: "Enter a valid period end.",
     },
   ])("blocks an unparseable $field until corrected", async (field) => {
@@ -328,15 +336,15 @@ describe.each([
     fireEvent.change(input, { target: { value: "999999-12-31" } });
     expect(input).toHaveValue("999999-12-31");
     expect(submit).toBeDisabled();
-    expect(screen.getByTestId(field.error)).toHaveTextContent(field.message);
+    expect(fieldError(field.error)).toHaveTextContent(field.message);
     expect(input).toHaveAttribute("aria-invalid", "true");
     expect(input).toHaveAccessibleDescription(field.message);
     await user.click(submit);
     expect(mutation.mutationFn).not.toHaveBeenCalled();
 
     fireEvent.change(input, { target: { value: "2026-05-12" } });
-    expect(screen.queryByTestId(field.error)).not.toBeInTheDocument();
-    expect(input).toHaveAttribute("aria-invalid", "false");
+    expect(fieldError(field.error)).not.toBeInTheDocument();
+    expect(input).not.toHaveAttribute("aria-invalid");
     expect(submit).toBeEnabled();
     await user.click(submit);
     await waitFor(() => expect(mutation.mutationFn).toHaveBeenCalledOnce());

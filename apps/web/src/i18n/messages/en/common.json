@@ -14,7 +14,8 @@
     "archive": "Archive",
     "restoreFromArchive": "Restore from archive",
     "restore": "Restore",
-    "moreAria": "More actions for {name}"
+    "moreAria": "More actions for {name}",
+    "noChangesHint": "No changes to save."
   },
   "filters": {
     "toggle": "Filters ({count})"
@@ -71,6 +72,10 @@
   },
   "metadata": {
     "description": "Weekly summary reports for a software department."
+  },
+  "figures": {
+    "draftsIncluded": "drafts included",
+    "submittedOnly": "submitted only"
   },
   "skipToContent": "Skip to content",
   "notAvailable": "Unavailable",

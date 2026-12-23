@@ -170,6 +170,7 @@ describe("JobsService — pdf-export generation retry (Postgres + BullMQ integra
         retryPdfExportGeneration: retrySpy,
         // The exact DB-backed page query the bootstrap wires.
         listPdfRecoveryJobs: (page) => listPdfRecoveryPage(prisma, page),
+        getOrganizationTimeZone: () => Promise.resolve("Europe/Moscow"),
       },
       createNullLogger(),
     );
@@ -188,25 +189,27 @@ describe("JobsService — pdf-export generation retry (Postgres + BullMQ integra
         templateVersion: "phase-2-pdf-v1",
         artifactUrl: null,
       },
-      testData.head.id,
-      publishedReportSnapshotSchema.parse(
-        publishedSnapshotFixture({
-          reportId: testData.report.id,
-          periodStart: testData.report.periodStart,
-          periodEnd: testData.report.periodEnd,
-          deadline: testData.report.deadline,
-          publishedAt: testData.report.publishedAt ?? new Date(),
-          sectionOwners: [
-            {
-              reportSectionId: testData.section.id,
-              authorId: testData.lead.id,
-              authorName: testData.lead.name,
-              groupId: TEST_IDS.group,
-              groupName: "Test Group",
-            },
-          ],
-        }),
-      ),
+      {
+        requestedBy: testData.head.id,
+        publicationSnapshot: publishedReportSnapshotSchema.parse(
+          publishedSnapshotFixture({
+            reportId: testData.report.id,
+            periodStart: testData.report.periodStart,
+            periodEnd: testData.report.periodEnd,
+            deadline: testData.report.deadline,
+            publishedAt: testData.report.publishedAt ?? new Date(),
+            sectionOwners: [
+              {
+                reportSectionId: testData.section.id,
+                authorId: testData.lead.id,
+                authorName: testData.lead.name,
+                groupId: TEST_IDS.group,
+                groupName: "Test Group",
+              },
+            ],
+          }),
+        ),
+      },
     );
   }
 
@@ -326,6 +329,7 @@ describe("JobsService — pdf-export generation retry (Postgres + BullMQ integra
     await expect(jobsService.listPdfRecovery()).resolves.toEqual({
       jobs: [],
       nextCursor: null,
+      organizationTimeZone: "Europe/Moscow",
     });
   });
 
@@ -358,6 +362,7 @@ describe("JobsService — pdf-export generation retry (Postgres + BullMQ integra
     expect(second).toEqual({
       jobs: [expect.objectContaining({ jobId: ordered[2] })],
       nextCursor: null,
+      organizationTimeZone: "Europe/Moscow",
     });
   });
 

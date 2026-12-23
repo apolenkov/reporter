@@ -58,6 +58,13 @@ export interface LeadFormDialogsWriteActions {
 
 type StagesForProduct = ComponentProps<typeof ItemEditDialog>["stagesForProduct"];
 
+/** Signal cursors owned by the non-lazy host so clicks survive chunk loading. */
+export interface LeadFormDialogsSignalCursors {
+  readonly risks: { current: number };
+  readonly decisions: { current: number };
+  readonly riskPrefill: { current: number };
+}
+
 interface LeadFormDialogsProps {
   readonly viewModel: LeadFormLoadedViewModel;
   readonly quickAdd: LeadFormDialogsQuickAdd;
@@ -68,6 +75,7 @@ interface LeadFormDialogsProps {
     readonly { id: string; label: string; kind: "product" | "activity" | "stage" }[] | undefined;
   readonly draftSection: ReportSectionReadModel;
   readonly isSlidesMode: boolean;
+  readonly signalCursors?: LeadFormDialogsSignalCursors | undefined;
 }
 
 // Current and Next share this form-level host in both public views. Overview
@@ -108,18 +116,22 @@ function SlidesQuickAddRiskDialog({
   viewModel,
   quickAdd,
   draftSection,
+  signalCursors,
 }: {
   readonly viewModel: LeadFormLoadedViewModel;
   readonly quickAdd: LeadFormDialogsQuickAdd;
   readonly draftSection: ReportSectionReadModel;
+  readonly signalCursors?: LeadFormDialogsSignalCursors | undefined;
 }) {
   const dialog = useEditableListDialog<RiskEntry>({
     readOnly: viewModel.isReadOnly,
     addSignal: quickAdd.risksAddSignal,
     seedProductId: viewModel.products[0]?.id,
+    handledSignalRef: signalCursors?.risks,
   });
   const { openCreate } = dialog;
-  const lastPrefillSignal = useRef(quickAdd.riskPrefill?.signal ?? 0);
+  const localLastPrefillSignal = useRef(quickAdd.riskPrefill?.signal ?? 0);
+  const lastPrefillSignal = signalCursors?.riskPrefill ?? localLastPrefillSignal;
   const [activePrefill, setActivePrefill] = useReducer(
     (_current: RiskPrefillRequest | null, next: RiskPrefillRequest | null) => next,
     null,
@@ -135,7 +147,7 @@ function SlidesQuickAddRiskDialog({
       ...(prefill.productId ? { productId: prefill.productId } : {}),
       ...(prefill.activityId ? { activityId: prefill.activityId } : {}),
     });
-  }, [quickAdd.riskPrefill, openCreate, viewModel.isReadOnly]);
+  }, [lastPrefillSignal, quickAdd.riskPrefill, openCreate, viewModel.isReadOnly]);
 
   const close = () => {
     setActivePrefill(null);
@@ -170,14 +182,17 @@ function SlidesQuickAddDecisionDialog({
   viewModel,
   quickAdd,
   draftSection,
+  signalCursors,
 }: {
   readonly viewModel: LeadFormLoadedViewModel;
   readonly quickAdd: LeadFormDialogsQuickAdd;
   readonly draftSection: ReportSectionReadModel;
+  readonly signalCursors?: LeadFormDialogsSignalCursors | undefined;
 }) {
   const dialog = useEditableListDialog<DecisionEntry>({
     readOnly: viewModel.isReadOnly,
     addSignal: quickAdd.decisionsAddSignal,
+    handledSignalRef: signalCursors?.decisions,
   });
 
   return (
@@ -204,10 +219,12 @@ function SlidesQuickAddDialogs({
   viewModel,
   quickAdd,
   draftSection,
+  signalCursors,
 }: {
   readonly viewModel: LeadFormLoadedViewModel;
   readonly quickAdd: LeadFormDialogsQuickAdd;
   readonly draftSection: ReportSectionReadModel;
+  readonly signalCursors?: LeadFormDialogsSignalCursors | undefined;
 }) {
   return (
     <>
@@ -215,11 +232,13 @@ function SlidesQuickAddDialogs({
         viewModel={viewModel}
         quickAdd={quickAdd}
         draftSection={draftSection}
+        signalCursors={signalCursors}
       />
       <SlidesQuickAddDecisionDialog
         viewModel={viewModel}
         quickAdd={quickAdd}
         draftSection={draftSection}
+        signalCursors={signalCursors}
       />
     </>
   );
@@ -233,6 +252,7 @@ export function LeadFormDialogs({
   promotions,
   draftSection,
   isSlidesMode,
+  signalCursors,
 }: LeadFormDialogsProps): JSX.Element {
   const t = useTranslations("leadHeader");
   return (
@@ -251,6 +271,7 @@ export function LeadFormDialogs({
           viewModel={viewModel}
           quickAdd={quickAdd}
           draftSection={draftSection}
+          signalCursors={signalCursors}
         />
       )}
 

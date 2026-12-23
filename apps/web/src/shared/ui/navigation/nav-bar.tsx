@@ -3,7 +3,6 @@
 import { usePathname, useSearchParams } from "next/navigation";
 import { type JSX, useState } from "react";
 
-import { useHydratedClient } from "../../hooks/browser/use-hydrated-client";
 import { useSession } from "../../lib/auth/session-provider";
 import { getScalarSearchParam } from "../../lib/navigation/scalar-search-param";
 import { webEnv } from "../../lib/runtime/web-env";
@@ -32,14 +31,12 @@ export function NavBar({ leadReportNotice }: NavBarProps = {}): JSX.Element {
   const pathname = usePathname();
   const openedFromStatus = useOpenedFromStatus(pathname);
   const { user, organization, isLoading: sessionLoading } = useSession();
-  const hydrated = useHydratedClient();
   const feedbackInboxRoles = webEnv.productFeedbackInboxRoles();
 
   const model = buildNavBarModel({
     user,
     organization,
     sessionLoading,
-    hydrated,
     productFeedbackInboxEnabled:
       webEnv.productFeedback() && user !== null && feedbackInboxRoles.includes(user.role),
   });
@@ -81,10 +78,7 @@ export function NavBar({ leadReportNotice }: NavBarProps = {}): JSX.Element {
 
       {/* Teal bottom accent — 3px tealA, rounded top corners. */}
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div
-          className="h-[3px] rounded-t bg-[var(--color-brand-accent)]"
-          data-testid="nav-accent"
-        />
+        <div className="h-0.75 rounded-t bg-[var(--color-brand-accent)]" data-testid="nav-accent" />
       </div>
     </header>
   );

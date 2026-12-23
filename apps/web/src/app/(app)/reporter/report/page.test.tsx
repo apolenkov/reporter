@@ -14,6 +14,7 @@ vi.mock("../../../../features/report-pages", () => ({
   ),
 }));
 
+import { QueryWrapper } from "../../../../test-utils/query-wrapper";
 import LeadReportPage from "./page";
 
 async function renderPage(mode?: string | string[]) {
@@ -21,6 +22,7 @@ async function renderPage(mode?: string | string[]) {
     await LeadReportPage({
       searchParams: Promise.resolve(mode === undefined ? {} : { mode }),
     }),
+    { wrapper: QueryWrapper },
   );
   return screen.getByTestId("lead-form");
 }

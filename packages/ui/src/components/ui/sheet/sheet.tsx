@@ -1,5 +1,6 @@
 "use client";
 
+import { isOnNotice } from "@weeklyreport/ui/lib/notice";
 import { useUiText } from "@weeklyreport/ui/lib/ui-text";
 import { cn } from "@weeklyreport/ui/lib/utils";
 import { XIcon } from "lucide-react";
@@ -45,6 +46,31 @@ function SheetOverlay({
   );
 }
 
+const SHEET_SIDE_CLASS = {
+  right:
+    "inset-y-0 right-0 h-full w-3/4 border-l border-l-border [--sheet-enter-x:100%] sm:max-w-sm",
+  left: "inset-y-0 left-0 h-full w-3/4 border-r border-r-border [--sheet-enter-x:-100%] sm:max-w-sm",
+  top: "inset-x-0 top-0 h-auto border-b border-b-border [--sheet-enter-y:-100%]",
+  bottom: "inset-x-0 bottom-0 h-auto border-t border-t-border [--sheet-enter-y:100%]",
+} as const;
+
+type SheetContentProps = React.ComponentProps<typeof SheetPrimitive.Content> & {
+  side?: keyof typeof SHEET_SIDE_CLASS;
+  showCloseButton?: boolean;
+};
+
+function SheetCloseButton(): React.JSX.Element {
+  const text = useUiText();
+  return (
+    <SheetPrimitive.Close
+      aria-label={text.close}
+      className="absolute top-2 right-2 inline-flex size-11 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground focus-visible:-outline-offset-2 disabled:pointer-events-none"
+    >
+      <XIcon aria-hidden="true" className="size-5" />
+    </SheetPrimitive.Close>
+  );
+}
+
 /**
  * Side panel content; side prop picks edge.
  */
@@ -53,14 +79,9 @@ function SheetContent({
   children,
   side = "right",
   showCloseButton = true,
+  onInteractOutside,
   ...props
-}: Readonly<
-  React.ComponentProps<typeof SheetPrimitive.Content> & {
-    side?: "top" | "right" | "bottom" | "left";
-    showCloseButton?: boolean;
-  }
->): React.JSX.Element {
-  const text = useUiText();
+}: Readonly<SheetContentProps>): React.JSX.Element {
   return (
     <SheetPortal>
       <SheetOverlay />
@@ -68,27 +89,17 @@ function SheetContent({
         data-slot="sheet-content"
         className={cn(
           "fixed z-(--layer-dialog) flex max-h-dvh flex-col gap-4 overflow-y-auto overscroll-contain bg-background shadow-lg animate-sheet-in",
-          side === "right" &&
-            "inset-y-0 right-0 h-full w-3/4 border-l border-l-border [--sheet-enter-x:100%] sm:max-w-sm",
-          side === "left" &&
-            "inset-y-0 left-0 h-full w-3/4 border-r border-r-border [--sheet-enter-x:-100%] sm:max-w-sm",
-          side === "top" &&
-            "inset-x-0 top-0 h-auto border-b border-b-border [--sheet-enter-y:-100%]",
-          side === "bottom" &&
-            "inset-x-0 bottom-0 h-auto border-t border-t-border [--sheet-enter-y:100%]",
+          SHEET_SIDE_CLASS[side],
           className,
         )}
+        onInteractOutside={(event) => {
+          if (isOnNotice(event)) event.preventDefault();
+          onInteractOutside?.(event);
+        }}
         {...props}
       >
         {children}
-        {showCloseButton && (
-          <SheetPrimitive.Close
-            aria-label={text.close}
-            className="absolute top-2 right-2 inline-flex size-11 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground focus-visible:-outline-offset-2 disabled:pointer-events-none"
-          >
-            <XIcon aria-hidden="true" className="size-5" />
-          </SheetPrimitive.Close>
-        )}
+        {showCloseButton && <SheetCloseButton />}
       </SheetPrimitive.Content>
     </SheetPortal>
   );

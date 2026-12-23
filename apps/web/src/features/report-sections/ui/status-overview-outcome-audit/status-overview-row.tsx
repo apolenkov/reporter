@@ -33,6 +33,34 @@ function previousUnavailableNoticeText(
   return column.availability === "unavailable" ? t("ln.pu") : t("ln.np");
 }
 
+// The header alone is worth paper with a note, an alarm or an unexplained mark,
+// as `isQuietActivity` and `reportHasContent` count them.
+function headerHasNews(unit: StatusOverviewUnit): boolean {
+  return (
+    unit.status === "blocked" ||
+    unit.status === "at-risk" ||
+    Boolean(unit.unbackedMark) ||
+    Boolean(unit.activityFields?.description?.trim())
+  );
+}
+
+// A card with a quiet header and neither a saved record nor a record line of a
+// shown week is an empty frame on paper.
+export function isEmptyOnPaper(
+  unit: StatusOverviewUnit,
+  rows: readonly StatusOverviewLineageRow[],
+  hidePreviousColumn?: boolean,
+): boolean {
+  if (headerHasNews(unit) || (unit.records?.length ?? 0) > 0) return false;
+  return rows.every(
+    (row) =>
+      row.current === null &&
+      row.next === null &&
+      row.answerState !== "pending" &&
+      (hidePreviousColumn === true || row.last === null),
+  );
+}
+
 interface StatusOverviewUnitRowProps extends ItemHandlers {
   readonly editable?: boolean | undefined;
   readonly hidePreviousColumn?: boolean | undefined;
@@ -138,9 +166,10 @@ export function StatusOverviewUnitRow({
         kind: unit.kind === "product" ? t("sh.p") : t("sh.a"),
         name: unit.name,
       })}
+      data-print-empty={isEmptyOnPaper(unit, rows, hidePreviousColumn) ? "true" : undefined}
       className="mb-3 min-w-0 rounded-lg border border-[var(--color-border-strong)] bg-card shadow-sm last:mb-0"
     >
-      <div className="overview-unit">
+      <div>
         <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-t-lg border-b border-border bg-[var(--color-surface-hover)] px-3 py-2">
           <StatusOverviewUnitSummary
             unit={unit}
@@ -154,7 +183,12 @@ export function StatusOverviewUnitRow({
           <CollapseUnit {...{ collapsed, setCollapsed, panelId }} name={unit.name} />
         </div>
         <OverviewUnitCollapsed.Provider value={collapsed}>
-          <div id={`${panelId}-body`} hidden={collapsed} inert={collapsed} className="min-w-0">
+          {/* Collapsed on screen only: paper prints every record. */}
+          <div
+            id={`${panelId}-body`}
+            inert={collapsed}
+            className={collapsed ? "hidden min-w-0 print:block" : "min-w-0"}
+          >
             <div id={panelId}>
               <UnitWeekSections
                 unit={unit}

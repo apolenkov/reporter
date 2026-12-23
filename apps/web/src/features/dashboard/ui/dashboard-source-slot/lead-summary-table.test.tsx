@@ -122,7 +122,7 @@ describe("LeadSummaryTable action queue", () => {
     expect(primaryAction).toBeVisible();
     expect(primaryAction.parentElement).toHaveClass(
       "w-[var(--dashboard-summary-action-w)]",
-      "max-sm:flex-1",
+      "max-sm:w-full",
       "[&>button]:w-full",
     );
     expect(within(row).queryByText("Products")).not.toBeInTheDocument();
@@ -157,7 +157,8 @@ describe("LeadSummaryTable action queue", () => {
     expect(actionLine).toContainElement(
       within(leadRow("Alice Lead")).getByRole("button", { name: "Open" }),
     );
-    expect(toggle).toHaveClass("w-fit", "border");
+    expect(toggle).toHaveClass("w-fit", "border", "max-sm:w-full", "max-sm:justify-center");
+    expect(screen.getByRole("button", { name: "Open" }).parentElement).toHaveClass("max-sm:w-full");
   });
 
   it("exposes expanded detail through a linked disclosure and preserves toggle focus", () => {

@@ -20,15 +20,14 @@ vi.mock("../../../features/dashboard/ui/reopen-requests-card/use-dashboard-data"
   }),
 }));
 
+import { QueryWrapper } from "../../../test-utils/query-wrapper";
 import HeadDashboardPage from "./dashboard/page";
 
 describe("Head routes Russian locale", () => {
-  it("renders /head/dashboard empty-period screen in Russian", () => {
-    render(
-      <I18nProvider initialLocale="ru">
-        <HeadDashboardPage />
-      </I18nProvider>,
-    );
+  it("renders /head/dashboard empty-period screen in Russian", async () => {
+    render(<I18nProvider initialLocale="ru">{await HeadDashboardPage()}</I18nProvider>, {
+      wrapper: QueryWrapper,
+    });
 
     expect(
       screen.getByRole("heading", { level: 1, name: "Нет открытого периода" }),

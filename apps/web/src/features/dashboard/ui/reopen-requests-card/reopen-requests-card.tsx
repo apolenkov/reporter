@@ -2,11 +2,12 @@
 
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Badge } from "@weeklyreport/ui/components/ui/badge";
-import { type ComponentProps, type JSX, useMemo, useState } from "react";
+import { type ComponentProps, type JSX, useMemo } from "react";
 import { toast } from "sonner";
 
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { useFocusAfterRowRemoved } from "../../../../shared/hooks/browser/use-focus-after-row-removed";
+import { useKeyedNotes } from "../../../../shared/hooks/drafts/use-keyed-notes";
 import { mutationErrorMessage } from "../../../../shared/lib/errors/mutation-error-message";
 import {
   invalidateLeadForm,
@@ -24,15 +25,15 @@ import {
 type DashboardReopenRequest = ComponentProps<typeof ReopenRequestRow>["request"];
 type ReopenDecision = "approved" | "rejected";
 
-function useRespondReopenRequest(onResolved: () => void) {
+function useRespondReopenRequest(onResolved: (id: string) => void) {
   const t = useTranslations("headDashboard");
   const trpc = useTRPC();
   const queryClient = useQueryClient();
 
   return useMutation(
     trpc.admin.respondReopenRequest.mutationOptions({
-      onSuccess: (result) => {
-        onResolved();
+      onSuccess: (result, variables) => {
+        onResolved(variables.id);
         if (result.staleAutoClosed) {
           toast.info(t("reopen.staleAutoClosed"));
         } else {
@@ -62,6 +63,7 @@ function useRespondReopenRequest(onResolved: () => void) {
 
 interface ReopenRequestListProps {
   readonly requests: readonly DashboardReopenRequest[];
+  readonly timeZone: string;
   readonly respondingId: string | null;
   readonly note: string;
   readonly onNoteChange: (note: string) => void;
@@ -74,6 +76,7 @@ interface ReopenRequestListProps {
 
 function ReopenRequestList({
   requests,
+  timeZone,
   respondingId,
   note,
   onNoteChange,
@@ -89,6 +92,7 @@ function ReopenRequestList({
         <ReopenRequestRow
           key={r.id}
           request={r}
+          timeZone={timeZone}
           isResponding={respondingId === r.id}
           note={note}
           onNoteChange={onNoteChange}
@@ -139,16 +143,15 @@ function ReopenRequestsHeader({ countLabel }: { readonly countLabel: string }) {
   );
 }
 
-export function ReopenRequestsCard(): JSX.Element | null {
+export function ReopenRequestsCard({
+  timeZone,
+}: {
+  readonly timeZone: string;
+}): JSX.Element | null {
   const locale = useAppLocale();
   const t = useTranslations("headDashboard");
   const trpc = useTRPC();
-  const [respondingId, setRespondingId] = useState<string | null>(null);
-  const [note, setNote] = useState("");
-  const closeResponder = () => {
-    setRespondingId(null);
-    setNote("");
-  };
+  const draft = useKeyedNotes<string>();
 
   const listQuery = useInfiniteQuery(
     trpc.admin.listReopenRequests.infiniteQueryOptions(
@@ -166,7 +169,7 @@ export function ReopenRequestsCard(): JSX.Element | null {
   // A decided request leaves the queue with its focused button: land on the
   // queue, or on the page when that was the last request.
   const queueRef = useFocusAfterRowRemoved<HTMLElement>(requests.length);
-  const respondMut = useRespondReopenRequest(closeResponder);
+  const respondMut = useRespondReopenRequest((id) => draft.clear(id));
 
   if (listQuery.isPending) {
     return <ReopenRequestsLoading />;
@@ -197,16 +200,14 @@ export function ReopenRequestsCard(): JSX.Element | null {
 
       <ReopenRequestList
         requests={requests}
-        respondingId={respondingId}
-        note={note}
-        onNoteChange={setNote}
-        onStartRespond={(id) => {
-          setRespondingId(id);
-          setNote("");
-        }}
-        onCancel={closeResponder}
+        timeZone={timeZone}
+        respondingId={draft.activeId}
+        note={draft.note}
+        onNoteChange={draft.setNote}
+        onStartRespond={draft.start}
+        onCancel={draft.cancel}
         onDecide={(id, decision) =>
-          respondMut.mutate({ id, decision, note: note.trim() || undefined })
+          respondMut.mutate({ id, decision, note: draft.noteFor(id).trim() || undefined })
         }
         isPending={respondMut.isPending}
         pendingDecision={respondMut.variables?.decision}

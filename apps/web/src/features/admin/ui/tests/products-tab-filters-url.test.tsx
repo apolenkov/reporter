@@ -76,7 +76,9 @@ describe("ProductsTab — filters and URL state", () => {
 
     renderFilteredTab();
 
-    expect(screen.getByRole("combobox", { name: "Filter by lead" })).toHaveValue(INACTIVE_LEAD_ID);
+    expect(screen.getByRole("combobox", { name: "Filter by reporter" })).toHaveValue(
+      INACTIVE_LEAD_ID,
+    );
     expect(screen.getByRole("combobox", { name: "Filter by unassigned stages" })).toHaveValue(
       "unassigned",
     );
@@ -119,7 +121,7 @@ describe("ProductsTab — filters and URL state", () => {
     fireEvent.change(screen.getByRole("combobox", { name: "Filter by group" }), {
       target: { value: "all" },
     });
-    fireEvent.change(screen.getByRole("combobox", { name: "Filter by lead" }), {
+    fireEvent.change(screen.getByRole("combobox", { name: "Filter by reporter" }), {
       target: { value: "u-lead-inactive" },
     });
     await waitFor(() => expect(screen.queryByText("Alpha Tool")).not.toBeInTheDocument());
@@ -133,7 +135,7 @@ describe("ProductsTab — filters and URL state", () => {
 
     renderFilteredTab();
 
-    expect(screen.getByRole("combobox", { name: "Filter by lead" })).toHaveValue("all");
+    expect(screen.getByRole("combobox", { name: "Filter by reporter" })).toHaveValue("all");
     expect(screen.getByRole("combobox", { name: "Filter by group" })).toHaveValue("all");
     expect(screen.getByRole("combobox", { name: "Filter by unassigned stages" })).toHaveValue(
       "all",

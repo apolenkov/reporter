@@ -1,31 +1,40 @@
 import { AiProviderLifecycle, type Prisma } from "@prisma/client";
 
 import type { PrismaService } from "../../../infrastructure/prisma/prisma.service.js";
+import {
+  type AiProviderActivationReadiness,
+  matchingPreparationEvidence,
+  passingCompositeEvidence,
+  type PreparationEvidence,
+} from "./ai-provider/activation-evidence.js";
 import { AI_PROVIDER_TEST_SUITE_VERSION } from "./ai-provider-test.queue.js";
 
-export type AiProviderActivationReadiness =
-  | Readonly<{
-      mode: "prepared";
-      sourceFingerprint: string;
-      sourceGeneration: bigint;
-    }>
-  | Readonly<{
-      mode: "reuse_active_scope";
-      activeRevisionId: string;
-      sourceFingerprint: string;
-      sourceGeneration: bigint;
-    }>;
+export type { AiProviderActivationReadiness };
 
-type PreparationEvidence = Readonly<{
-  preparationCompleted: number;
-  preparationTotal: number;
-  preparationFailed: number;
-  preparationStartedAt: Date | null;
-  preparationFinishedAt: Date | null;
-  preparationElapsedMs: number;
-  preparationSourceFingerprint: string;
-  preparationSourceGeneration: bigint;
-}>;
+interface AiProviderActivation {
+  readonly now: Date;
+  readonly readiness: AiProviderActivationReadiness;
+}
+
+type ActivationCandidate = Readonly<{
+  id: string;
+  lifecycle: AiProviderLifecycle;
+  testResult: unknown;
+  compositeTestIdentity: string;
+  embeddingScopeIdentity: string;
+}> &
+  Readonly<Record<keyof PreparationEvidence, unknown>>;
+
+interface ActivationEvidenceRequest {
+  readonly activeConfigurationId: string | null;
+  readonly candidate: ActivationCandidate;
+  readonly readiness: AiProviderActivationReadiness;
+}
+
+interface Replacement {
+  readonly candidateId: string;
+  readonly now: Date;
+}
 
 const preparationEvidenceSelect = {
   preparationCompleted: true,
@@ -41,63 +50,93 @@ const preparationEvidenceSelect = {
 export const activateAiProviderRevision = async (
   prisma: PrismaService,
   id: string,
-  now: Date,
-  readiness: AiProviderActivationReadiness,
+  activation: AiProviderActivation,
 ): Promise<boolean> => {
   try {
-    return await prisma.$transaction(async (transaction) => {
-      const control = await transaction.aiProviderControl.upsert({
-        where: { id: "singleton" },
-        update: {},
-        create: { id: "singleton" },
-        select: { activeConfigurationId: true },
-      });
-      const candidate = await transaction.aiProviderConfiguration.findUnique({
-        where: { id },
-        select: {
-          id: true,
-          lifecycle: true,
-          testResult: true,
-          compositeTestIdentity: true,
-          embeddingScopeIdentity: true,
-          ...preparationEvidenceSelect,
-        },
-      });
-      if (!candidate) return false;
-      if (candidate.lifecycle === AiProviderLifecycle.draft) return false;
-      if (readiness.mode === "prepared") {
-        const currentSource = await transaction.$queryRaw<
-          readonly { generation: bigint }[]
-        >`SELECT "generation" FROM "SemanticSourceState" WHERE "id" = 'singleton' FOR UPDATE`;
-        if (!matchesCurrentSourceGeneration(currentSource, readiness)) return false;
-      }
-      const preparationEvidence = await resolvePreparationEvidence(
-        transaction,
-        control.activeConfigurationId,
-        candidate,
-        readiness,
-      );
-      if (!preparationEvidence) return false;
-      if (!passingCompositeEvidence(candidate.testResult)) return false;
-      const hasExecution = await hasCurrentProviderExecution(
-        transaction,
-        candidate.id,
-        candidate.compositeTestIdentity,
-      );
-      if (!hasExecution) return false;
-      await supersedePrevious(transaction, control.activeConfigurationId, id, now);
-      await promoteCandidate(transaction, {
-        id,
-        now,
-        previousActiveId: control.activeConfigurationId,
-        preparationEvidence,
-      });
-      return true;
-    });
+    return await prisma.$transaction((transaction) =>
+      activateInTransaction(transaction, id, activation),
+    );
   } catch (error) {
     if (error instanceof ActivationRaceError) return false;
     throw error;
   }
+};
+
+const activateInTransaction = async (
+  transaction: Prisma.TransactionClient,
+  id: string,
+  { now, readiness }: AiProviderActivation,
+): Promise<boolean> => {
+  const control = await transaction.aiProviderControl.upsert({
+    where: { id: "singleton" },
+    update: {},
+    create: { id: "singleton" },
+    select: { activeConfigurationId: true },
+  });
+  const candidate = await findActivationCandidate(transaction, id);
+  if (!candidate) return false;
+  if (candidate.lifecycle === AiProviderLifecycle.draft) return false;
+  const preparationEvidence = await provenPreparationEvidence(transaction, {
+    activeConfigurationId: control.activeConfigurationId,
+    candidate,
+    readiness,
+  });
+  if (!preparationEvidence) return false;
+  const replacement = { candidateId: id, now };
+  await supersedePrevious(transaction, control.activeConfigurationId, replacement);
+  await promoteCandidate(transaction, {
+    id,
+    now,
+    previousActiveId: control.activeConfigurationId,
+    preparationEvidence,
+  });
+  return true;
+};
+
+const findActivationCandidate = (
+  transaction: Prisma.TransactionClient,
+  id: string,
+): Promise<ActivationCandidate | null> =>
+  transaction.aiProviderConfiguration.findUnique({
+    where: { id },
+    select: {
+      id: true,
+      lifecycle: true,
+      testResult: true,
+      compositeTestIdentity: true,
+      embeddingScopeIdentity: true,
+      ...preparationEvidenceSelect,
+    },
+  });
+
+// Returns the evidence to activate with, or null when any activation proof is missing.
+const provenPreparationEvidence = async (
+  transaction: Prisma.TransactionClient,
+  request: ActivationEvidenceRequest,
+): Promise<PreparationEvidence | null> => {
+  const { candidate, readiness } = request;
+  if (readiness.mode === "prepared" && !(await lockedSourceMatches(transaction, readiness))) {
+    return null;
+  }
+  const preparationEvidence = await resolvePreparationEvidence(transaction, request);
+  if (!preparationEvidence) return null;
+  if (!passingCompositeEvidence(candidate.testResult)) return null;
+  const hasExecution = await hasCurrentProviderExecution(
+    transaction,
+    candidate.id,
+    candidate.compositeTestIdentity,
+  );
+  return hasExecution ? preparationEvidence : null;
+};
+
+const lockedSourceMatches = async (
+  transaction: Prisma.TransactionClient,
+  readiness: AiProviderActivationReadiness,
+): Promise<boolean> => {
+  const currentSource = await transaction.$queryRaw<
+    readonly { generation: bigint }[]
+  >`SELECT "generation" FROM "SemanticSourceState" WHERE "id" = 'singleton' FOR UPDATE`;
+  return matchesCurrentSourceGeneration(currentSource, readiness);
 };
 
 class ActivationRaceError extends Error {}
@@ -116,6 +155,22 @@ const promoteCandidate = async (
     preparationEvidence: PreparationEvidence;
   }>,
 ): Promise<void> => {
+  await markCandidateActive(transaction, id, { ...preparationEvidence, activatedAt: now });
+  const pointer = await transaction.aiProviderControl.updateMany({
+    where: {
+      id: "singleton",
+      activeConfigurationId: previousActiveId,
+    },
+    data: { activeConfigurationId: id, enabled: true },
+  });
+  if (pointer.count !== 1) throw new ActivationRaceError();
+};
+
+const markCandidateActive = async (
+  transaction: Prisma.TransactionClient,
+  id: string,
+  activation: PreparationEvidence & Readonly<{ activatedAt: Date }>,
+): Promise<void> => {
   const activatedCandidate = await transaction.aiProviderConfiguration.updateMany({
     where: {
       id,
@@ -128,31 +183,14 @@ const promoteCandidate = async (
         ],
       },
     },
-    data: {
-      ...preparationEvidence,
-      lifecycle: AiProviderLifecycle.active,
-      activatedAt: now,
-    },
+    data: { ...activation, lifecycle: AiProviderLifecycle.active },
   });
   if (activatedCandidate.count !== 1) throw new ActivationRaceError();
-  const pointer = await transaction.aiProviderControl.updateMany({
-    where: {
-      id: "singleton",
-      activeConfigurationId: previousActiveId,
-    },
-    data: { activeConfigurationId: id, enabled: true },
-  });
-  if (pointer.count !== 1) throw new ActivationRaceError();
 };
 
 const resolvePreparationEvidence = async (
   transaction: Prisma.TransactionClient,
-  activeConfigurationId: string | null,
-  candidate: Readonly<{
-    embeddingScopeIdentity: string;
-  }> &
-    Readonly<Record<keyof PreparationEvidence, unknown>>,
-  readiness: AiProviderActivationReadiness,
+  { activeConfigurationId, candidate, readiness }: ActivationEvidenceRequest,
 ): Promise<PreparationEvidence | null> => {
   if (readiness.mode === "prepared") {
     return matchingPreparationEvidence(candidate, readiness);
@@ -178,8 +216,7 @@ const resolvePreparationEvidence = async (
 const supersedePrevious = async (
   transaction: Prisma.TransactionClient,
   previousId: string | null,
-  candidateId: string,
-  now: Date,
+  { candidateId, now }: Replacement,
 ): Promise<void> => {
   if (!previousId || previousId === candidateId) return;
   const superseded = await transaction.aiProviderConfiguration.updateMany({
@@ -193,66 +230,6 @@ const matchesCurrentSourceGeneration = (
   current: readonly { generation: bigint }[],
   readiness: AiProviderActivationReadiness,
 ): boolean => current.length === 1 && current[0]?.generation === readiness.sourceGeneration;
-
-const matchingPreparationEvidence = (
-  value: Readonly<Record<keyof PreparationEvidence, unknown>>,
-  readiness: AiProviderActivationReadiness,
-): PreparationEvidence | null => {
-  const evidence = value as Partial<PreparationEvidence>;
-  if (
-    evidence.preparationSourceFingerprint !== readiness.sourceFingerprint ||
-    evidence.preparationSourceFingerprint.length === 0 ||
-    evidence.preparationSourceGeneration !== readiness.sourceGeneration ||
-    typeof evidence.preparationCompleted !== "number" ||
-    evidence.preparationCompleted < 0 ||
-    typeof evidence.preparationTotal !== "number" ||
-    evidence.preparationTotal < 0 ||
-    evidence.preparationCompleted !== evidence.preparationTotal ||
-    evidence.preparationFailed !== 0 ||
-    (evidence.preparationStartedAt !== null && !(evidence.preparationStartedAt instanceof Date)) ||
-    !(evidence.preparationFinishedAt instanceof Date) ||
-    typeof evidence.preparationElapsedMs !== "number" ||
-    evidence.preparationElapsedMs < 0
-  ) {
-    return null;
-  }
-  return {
-    preparationCompleted: evidence.preparationCompleted,
-    preparationTotal: evidence.preparationTotal,
-    preparationFailed: evidence.preparationFailed,
-    preparationStartedAt: evidence.preparationStartedAt,
-    preparationFinishedAt: evidence.preparationFinishedAt,
-    preparationElapsedMs: evidence.preparationElapsedMs,
-    preparationSourceFingerprint: evidence.preparationSourceFingerprint,
-    preparationSourceGeneration: evidence.preparationSourceGeneration,
-  };
-};
-
-const passingCompositeEvidence = (value: unknown): boolean => {
-  if (!value || typeof value !== "object" || Array.isArray(value)) {
-    return false;
-  }
-  const result = value as Record<string, unknown>;
-  const lanePassed = (lane: unknown): boolean => {
-    if (!lane || typeof lane !== "object" || Array.isArray(lane)) return false;
-    const value = lane as Record<string, unknown>;
-    const capabilities = value.capabilities;
-    return (
-      value.status === "passed" &&
-      Array.isArray(capabilities) &&
-      capabilities.length > 0 &&
-      capabilities.every(
-        (capability) =>
-          Boolean(capability) &&
-          typeof capability === "object" &&
-          (capability as Record<string, unknown>).status === "passed",
-      )
-    );
-  };
-  return (
-    result.status === "passed" && lanePassed(result.generation) && lanePassed(result.embeddings)
-  );
-};
 
 const hasCurrentProviderExecution = async (
   transaction: Prisma.TransactionClient,

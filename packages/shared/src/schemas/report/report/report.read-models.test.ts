@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 
 import { describe, expect, it } from "vitest";
 
+import { omitProperties } from "../../../object/omit-properties.js";
 import {
   archiveReportSummarySchema,
   assembledReportSchema,
@@ -242,7 +243,7 @@ describe("pdfExportJobSchema", () => {
   });
 
   it("rejects a job without a generation", () => {
-    const { generation: _omitted, ...withoutGeneration } = validJob();
+    const withoutGeneration = omitProperties(validJob(), ["generation"]);
     expect(pdfExportJobSchema.safeParse(withoutGeneration).success).toBe(false);
   });
 

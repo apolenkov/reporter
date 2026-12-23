@@ -35,14 +35,7 @@ const ACTION_LOG_URL_FIELDS = [
 ] as const;
 const SEARCH_DEBOUNCE_MS = 300;
 const MAX_SEARCH_LENGTH = 100;
-const COLUMN_KEYS = [
-  "colTime",
-  "colUser",
-  "colProcedure",
-  "colStatus",
-  "colReference",
-  "colDetails",
-] as const;
+const COLUMN_KEYS = ["colTime", "colUser", "colProcedure", "colStatus", "colDetails"] as const;
 
 interface ActionLogFilters {
   readonly query: string;
@@ -94,23 +87,33 @@ function useDebouncedSearch(appliedQuery: string, applyQuery: (query: string) =>
 function ActionLogTable({
   rows,
   userNames,
+  timeZone,
 }: {
   readonly rows: readonly AdminActionLogEvent[];
-  readonly userNames: ReadonlyMap<string, string>;
+  readonly userNames: ReadonlyMap<string, string> | undefined;
+  readonly timeZone: string;
 }) {
   const t = useTranslations("adminOps");
   return (
     <Table label={t("actionLog.tableAria")}>
+      <caption className="sr-only">{t("actionLog.caption")}</caption>
       <TableHeader>
         <TableRow>
           {COLUMN_KEYS.map((key) => (
-            <TableHead key={key}>{t(`actionLog.${key}`)}</TableHead>
+            <TableHead key={key} stickyEnd={key === "colDetails"}>
+              {t(`actionLog.${key}`)}
+            </TableHead>
           ))}
         </TableRow>
       </TableHeader>
       <tbody>
         {rows.map((row) => (
-          <ActionLogRow key={row.id} row={row} userName={userNames.get(row.userId)} />
+          <ActionLogRow
+            key={row.id}
+            row={row}
+            userName={userNames && (userNames.get(row.userId) ?? null)}
+            timeZone={timeZone}
+          />
         ))}
       </tbody>
     </Table>
@@ -209,11 +212,14 @@ function useActionLogPagination(filters: ActionLogFilters) {
 
 export function ActionLogTab({
   users,
+  timeZone,
 }: {
   readonly users?: readonly Pick<AdminUserView, "id" | "name">[] | undefined;
+  readonly timeZone: string;
 }): JSX.Element {
   const t = useTranslations("adminOps");
-  const userNames = useMemo(() => new Map(users?.map((user) => [user.id, user.name])), [users]);
+  // Stays undefined until the directory loads: absent is not the same as deleted.
+  const userNames = useMemo(() => users && new Map(users.map((u) => [u.id, u.name])), [users]);
   const filterState = useActionLogFilters();
   const [queryInput, setQueryInput] = useDebouncedSearch(
     filterState.filters.query,
@@ -267,11 +273,16 @@ export function ActionLogTab({
         (narrow ? (
           <ul aria-label={t("actionLog.cardsAria")} className="space-y-2">
             {pagination.items.map((row) => (
-              <ActionLogCard key={row.id} row={row} userName={userNames.get(row.userId)} />
+              <ActionLogCard
+                key={row.id}
+                row={row}
+                userName={userNames && (userNames.get(row.userId) ?? null)}
+                timeZone={timeZone}
+              />
             ))}
           </ul>
         ) : (
-          <ActionLogTable rows={pagination.items} userNames={userNames} />
+          <ActionLogTable rows={pagination.items} userNames={userNames} timeZone={timeZone} />
         ))}
 
       {pagination.hasNextPage && (

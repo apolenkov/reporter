@@ -4,6 +4,7 @@ import { MAX_REOPEN_REASON_LENGTH } from "@weeklyreport/shared";
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 
+import { dialogOverlay } from "../../../../test-utils/dialog-overlay";
 import { RequestReopenDialog } from "./request-reopen-dialog";
 
 function renderDialog(props?: Partial<React.ComponentProps<typeof RequestReopenDialog>>) {
@@ -17,9 +18,7 @@ describe("RequestReopenDialog — a11y regression", () => {
     const onCancel = vi.fn();
     renderDialog({ onCancel });
 
-    const backdrop = document.querySelector('[role="presentation"]');
-    expect(backdrop).not.toBeNull();
-    if (!backdrop) throw new Error("backdrop not found");
+    const backdrop = dialogOverlay();
     fireEvent.keyDown(backdrop, { key: "Escape" });
 
     expect(onCancel).toHaveBeenCalledTimes(1);
@@ -34,11 +33,10 @@ describe("RequestReopenDialog — a11y regression", () => {
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
 
-  it("backdrop div has role='presentation'", () => {
+  it("opens as a modal window named by its title", () => {
     renderDialog();
 
-    const backdrop = document.querySelector('[role="presentation"]');
-    expect(backdrop).toHaveAttribute("role", "presentation");
+    expect(screen.getByRole("dialog", { name: /reopen/i })).toHaveAttribute("aria-modal", "true");
   });
 
   it("does NOT call onCancel when clicking inside the inner dialog div (stopPropagation)", () => {
@@ -60,24 +58,25 @@ describe("RequestReopenDialog — a11y regression", () => {
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
 
-  it("calls onCancel when the backdrop itself is clicked (positive polarity for stopPropagation test)", () => {
+  it("calls onCancel when the backdrop itself is clicked (positive polarity for stopPropagation test)", async () => {
     const onCancel = vi.fn();
     renderDialog({ onCancel });
 
-    const backdrop = document.querySelector('[role="presentation"]');
-    expect(backdrop).not.toBeNull();
-    if (!backdrop) throw new Error("backdrop not found");
-    fireEvent.click(backdrop);
+    const backdrop = dialogOverlay();
+    await userEvent.click(backdrop);
 
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
 
-  it("keeps the dialog viewport-bounded with actions in a sticky footer", () => {
+  it("keeps the dialog viewport-bounded with actions outside the scrolling body", () => {
     renderDialog();
 
     const dialog = screen.getByRole("dialog");
-    expect(dialog).toHaveClass("max-h-[calc(100dvh-2rem)]", "overflow-y-auto");
-    expect(screen.getByRole("button", { name: /cancel/i }).parentElement).toHaveClass("sticky");
+    const body = dialog.querySelector('[data-slot="dialog-body"]');
+    expect(dialog).toHaveClass("max-h-[calc(100dvh-2rem)]");
+    expect(body).toHaveClass("overflow-y-auto");
+    expect(body).not.toContainElement(screen.getByRole("button", { name: /cancel/i }));
+    expect(dialog).toContainElement(screen.getByRole("button", { name: /cancel/i }));
   });
 
   it("autofocuses the textarea when the dialog opens", async () => {
@@ -121,7 +120,7 @@ describe("RequestReopenDialog — a11y regression", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("Could not reach Head. Try again.");
   });
 
-  it("blocks keyboard submit and dismissal while the request is pending", () => {
+  it("blocks keyboard submit and dismissal while the request is pending", async () => {
     const onConfirm = vi.fn();
     const onCancel = vi.fn();
     renderDialog({ pending: true, onConfirm, onCancel });
@@ -133,8 +132,7 @@ describe("RequestReopenDialog — a11y regression", () => {
     expect(onConfirm).not.toHaveBeenCalled();
 
     fireEvent.keyDown(document, { key: "Escape" });
-    const backdrop = document.querySelector('[role="presentation"]');
-    if (backdrop) fireEvent.click(backdrop);
+    await userEvent.click(dialogOverlay());
     expect(onCancel).not.toHaveBeenCalled();
 
     expect(screen.getByRole("button", { name: "Sending…" })).toBeDisabled();

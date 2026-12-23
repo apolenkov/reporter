@@ -57,6 +57,7 @@ export interface WeeklyReportRepository {
   getCompiledHistory(
     session: WeeklyReportScopeSession,
     includeArchive: boolean,
+    reportId?: string,
   ): Promise<{
     readonly reports: readonly CompiledHistoryReportRow[];
     readonly archiveCount: number;
@@ -135,10 +136,12 @@ export class WeeklyReportService {
   async compiledHistory(
     session: WeeklyReportScopeSession,
     includeArchive: boolean,
+    reportId?: string,
   ): Promise<CompiledHistoryResult> {
     const { reports, ...totals } = await this.repository.getCompiledHistory(
       session,
       includeArchive,
+      reportId,
     );
     return compiledHistoryResultSchema.parse({
       entries: buildCompiledHistoryEntries(reports),

@@ -1,5 +1,5 @@
 import type { Prisma, PrismaClient } from "@prisma/client";
-import pg from "pg";
+import type pg from "pg";
 
 import type { PrismaService } from "../../../infrastructure/prisma/prisma.service.js";
 import { expectDefined } from "../../../test-utils/expect-defined.js";
@@ -56,10 +56,9 @@ export async function within<T>(promise: Promise<T>, timeoutMs: number, label: s
     return await Promise.race([
       promise,
       new Promise<never>((_resolve, reject) => {
-        timer = setTimeout(
-          () => reject(new Error(`${label} did not settle within ${timeoutMs}ms`)),
-          timeoutMs,
-        );
+        timer = setTimeout(() => {
+          reject(new Error(`${label} did not settle within ${timeoutMs}ms`));
+        }, timeoutMs);
       }),
     ]);
   } finally {

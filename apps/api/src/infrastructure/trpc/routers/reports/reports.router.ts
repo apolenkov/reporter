@@ -89,7 +89,11 @@ function createSectionProcedures(deps: ReportsRouterDeps) {
       .query(async ({ input, ctx }) => {
         try {
           const includeArchive = input?.includeArchive ?? false;
-          return await deps.weeklyReportService.compiledHistory(ctx.session, includeArchive);
+          return await deps.weeklyReportService.compiledHistory(
+            ctx.session,
+            includeArchive,
+            input?.reportId,
+          );
         } catch (error) {
           throw mapDomainError(error);
         }

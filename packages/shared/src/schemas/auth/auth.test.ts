@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 
 import { describe, expect, it } from "vitest";
 
+import { omitProperties } from "../../object/omit-properties.js";
 import { roleSchema, sessionRoleSchema, userSessionSchema } from "./auth.js";
 
 const createValidSession = () => ({
@@ -20,6 +21,7 @@ const createValidSession = () => ({
   organization: {
     shortName: "O".repeat(16),
     fullName: "O".repeat(200),
+    timeZone: "Europe/Moscow",
   },
 });
 
@@ -69,27 +71,8 @@ describe("userSessionSchema — required fields", () => {
     }
   });
 
-  it("rejects missing userId", () => {
-    const { userId, ...rest } = createValidSession();
-    const result = userSessionSchema.safeParse(rest);
-    expect(result.success).toBe(false);
-  });
-
-  it("rejects missing email", () => {
-    const { email, ...rest } = createValidSession();
-    const result = userSessionSchema.safeParse(rest);
-    expect(result.success).toBe(false);
-  });
-
-  it("rejects missing name", () => {
-    const { name, ...rest } = createValidSession();
-    const result = userSessionSchema.safeParse(rest);
-    expect(result.success).toBe(false);
-  });
-
-  it("rejects missing role", () => {
-    const { role, ...rest } = createValidSession();
-    const result = userSessionSchema.safeParse(rest);
+  it.each(["userId", "email", "name", "role"] as const)("rejects missing %s", (field) => {
+    const result = userSessionSchema.safeParse(omitProperties(createValidSession(), [field]));
     expect(result.success).toBe(false);
   });
 

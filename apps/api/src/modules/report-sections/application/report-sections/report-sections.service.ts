@@ -141,6 +141,45 @@ export class ReportSectionsService {
     return authorReportSectionReadModelSchema.parse(section);
   }
 
+  // Gate the destructive delete-recreate on the canonical period status, not
+  // the Report.status column: a section can sit in `draft` under a
+  // published period, and submitting would rewrite rows the snapshot froze.
+  private async assertPeriodAllows(
+    section: AuthorReportSectionReadModel,
+    action: "edit" | "submit",
+  ): Promise<void> {
+    const writeGate = await this.repository.getReportPeriodWriteGateForSection(
+      section.reportSectionId,
+    );
+    this.assertPeriodEditable(writeGate, action);
+  }
+
+  // Integrity before completeness: a stage the author does not own is a hard
+  // authz reject, checked before the traffic-light / current-item nags.
+  private async assertRecordsAllowed(
+    section: AuthorReportSectionReadModel,
+    input: IncompleteDraftSaveInput | SubmitSectionInput,
+  ): Promise<void> {
+    this.assertStageOwnership(section, input);
+    this.assertActivityAttachment(section, input);
+    await this.assertPublishedRecordsPreserved(section, input);
+  }
+
+  private persistDraft(
+    section: AuthorReportSectionReadModel,
+    input: IncompleteDraftSaveInput,
+  ): Promise<AuthorReportSectionReadModel> {
+    return this.repository.saveSection(
+      // Wall clock read at the boundary; mergeSection stays pure.
+      mergeSection(section, input, { nextStatus: "draft", now: new Date() }),
+      // Expected version is the CLIENT-loaded value, not the freshly-fetched
+      // row's — otherwise the compare-and-set always matches and the lock is a
+      // no-op.
+      input.version,
+      deletedIncompleteRecordsOf(input),
+    );
+  }
+
   async saveDraft(
     input: IncompleteDraftSavePayload,
     // Writing actor is mandatory: the authenticated caller, never an optional
@@ -151,12 +190,7 @@ export class ReportSectionsService {
     const parsedInput = incompleteDraftSaveSchema.parse(input);
     const section = await this.getSectionForWrite(parsedInput.reportSectionId);
     this.assertCanEditSection(section, actorUserId);
-
-    const writeGate = await this.repository.getReportPeriodWriteGateForSection(
-      section.reportSectionId,
-    );
-
-    this.assertPeriodEditable(writeGate, "edit");
+    await this.assertPeriodAllows(section, "edit");
 
     if (section.status === "submitted") {
       throw new ReportSectionDomainError(
@@ -165,24 +199,61 @@ export class ReportSectionsService {
       );
     }
 
-    this.assertStageOwnership(section, parsedInput);
-    this.assertActivityAttachment(section, parsedInput);
-    await this.assertPublishedRecordsPreserved(section, parsedInput);
-
-    const saved = await this.repository.saveSection(
-      // Wall clock read at the boundary; mergeSection stays pure.
-      mergeSection(section, parsedInput, "draft", new Date()),
-      // Expected version is the CLIENT-loaded value, not the freshly-fetched
-      // row's — otherwise the compare-and-set always matches and the lock is a
-      // no-op.
-      parsedInput.version,
-      deletedIncompleteRecordsOf(parsedInput),
-    );
+    await this.assertRecordsAllowed(section, parsedInput);
+    const saved = await this.persistDraft(section, parsedInput);
     this.logger.info("section draft saved", {
       reportSectionId: parsedInput.reportSectionId,
       authorId: section.authorId,
     });
     return saved;
+  }
+
+  private assertSubmitComplete(
+    section: AuthorReportSectionReadModel,
+    input: SubmitSectionInput,
+  ): void {
+    const firstError = validateSubmitInput(section, input).at(0);
+    if (firstError) {
+      throw new ReportSectionDomainError(firstError.code, firstError.message);
+    }
+  }
+
+  // A submitted section holds complete records only: the payload is strict,
+  // and the save rejects any stored incomplete draft it would silently drop,
+  // so both the merged and the saved section parse as the complete model.
+  private async persistSubmission(
+    section: AuthorReportSectionReadModel,
+    input: SubmitSectionInput,
+  ): Promise<ReportSectionReadModel> {
+    return reportSectionReadModelSchema.parse(
+      await this.repository.saveSection(
+        reportSectionReadModelSchema.parse(
+          mergeSection(section, input, { nextStatus: "submitted", now: new Date() }),
+        ),
+        input.version,
+        deletedIncompleteRecordsOf(input),
+      ),
+    );
+  }
+
+  // Always bump the submission counter, labelled by the same `late` flag
+  // persisted on the row, so dashboard math matches the UI badge. Telemetry
+  // must never break the write path, hence the defensive try/catch.
+  private async recordSubmission(reportId: string, late: boolean): Promise<void> {
+    try {
+      this.telemetry.recordSectionSubmitted(late);
+      // Diagnostic latency samples use the fresh post-save deadline. The late
+      // counter always uses the flag decided under the transaction lock.
+      const meta = await this.repository.getReportMeta(reportId);
+      if (meta?.deadline) {
+        // Signed seconds: positive = late, negative = submitted early. A
+        // cleared deadline has no reference point — no histogram sample.
+        const deltaSeconds = (Date.now() - meta.deadline.getTime()) / MS_PER_SECOND;
+        this.telemetry.observeSubmissionLatency(deltaSeconds);
+      }
+    } catch {
+      // Never let metric emission corrupt the submit response.
+    }
   }
 
   async submitSection(
@@ -193,63 +264,12 @@ export class ReportSectionsService {
     const parsedInput = submitSectionSchema.parse(input);
     const section = await this.getSectionForWrite(parsedInput.reportSectionId);
     this.assertCanEditSection(section, actorUserId);
+    await this.assertPeriodAllows(section, "submit");
+    await this.assertRecordsAllowed(section, parsedInput);
+    this.assertSubmitComplete(section, parsedInput);
 
-    // Gate the destructive delete-recreate on the canonical period status, not
-    // the Report.status column: a section can sit in `draft` under a
-    // published period, and submitting would rewrite rows the snapshot froze.
-    const writeGate = await this.repository.getReportPeriodWriteGateForSection(
-      section.reportSectionId,
-    );
-
-    this.assertPeriodEditable(writeGate, "submit");
-
-    // Integrity before completeness: a stage the author does not own is a hard
-    // authz reject, checked before the traffic-light / current-item nags.
-    this.assertStageOwnership(section, parsedInput);
-    this.assertActivityAttachment(section, parsedInput);
-    await this.assertPublishedRecordsPreserved(section, parsedInput);
-
-    const errors = validateSubmitInput(section, parsedInput);
-
-    if (errors.length > 0) {
-      const firstError = errors.at(0);
-      // `errors.length > 0` guarantees firstError exists, but TS narrows the
-      // field access to `T | undefined` — explicit guard satisfies strict.
-      if (firstError) {
-        throw new ReportSectionDomainError(firstError.code, firstError.message);
-      }
-    }
-
-    // A submitted section holds complete records only: the payload is strict,
-    // and the save rejects any stored incomplete draft it would silently drop,
-    // so both the merged and the saved section parse as the complete model.
-    const saved = reportSectionReadModelSchema.parse(
-      await this.repository.saveSection(
-        reportSectionReadModelSchema.parse(
-          mergeSection(section, parsedInput, "submitted", new Date()),
-        ),
-        parsedInput.version,
-        deletedIncompleteRecordsOf(parsedInput),
-      ),
-    );
-
-    // Always bump the submission counter, labelled by the same `late` flag
-    // persisted on the row, so dashboard math matches the UI badge. Telemetry
-    // must never break the write path, hence the defensive try/catch.
-    try {
-      this.telemetry.recordSectionSubmitted(saved.late);
-      // Diagnostic latency samples use the fresh post-save deadline. The late
-      // counter always uses the flag decided under the transaction lock.
-      const meta = await this.repository.getReportMeta(section.reportId);
-      if (meta?.deadline) {
-        // Signed seconds: positive = late, negative = submitted early. A
-        // cleared deadline has no reference point — no histogram sample.
-        const deltaSeconds = (Date.now() - meta.deadline.getTime()) / MS_PER_SECOND;
-        this.telemetry.observeSubmissionLatency(deltaSeconds);
-      }
-    } catch {
-      // Never let metric emission corrupt the submit response.
-    }
+    const saved = await this.persistSubmission(section, parsedInput);
+    await this.recordSubmission(section.reportId, saved.late);
 
     this.logger.info("section submitted", {
       reportSectionId: parsedInput.reportSectionId,

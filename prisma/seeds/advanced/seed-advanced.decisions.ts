@@ -75,7 +75,9 @@ export async function seedDecisions(
   ownership?: StageOwnership,
 ): Promise<number> {
   for (const { id, authorId, stageName, ...fields } of DECISION_ROWS) {
-    const stageNames = [ownedStageName(authorId, fields.productId, stageName, ownership)];
+    const stageNames = [
+      ownedStageName(authorId, fields.productId, { preferred: stageName, ownership }),
+    ];
     await prisma.decision.upsert({
       where: { id },
       update: { ...fields, stageNames },

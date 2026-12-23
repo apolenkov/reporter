@@ -4,6 +4,8 @@ import { TRPCClientError } from "@trpc/client";
 
 import type { AppLocale } from "../../../i18n/config";
 import { createTranslatorFor } from "../../../i18n/translate";
+import { hasLocalizedErrorMessage } from "./client-message-error";
+import { localizeServerMessage } from "./server-error-message";
 
 export type ClientErrorContext = Readonly<Record<string, unknown>>;
 
@@ -152,6 +154,23 @@ function sentence(text: string): string {
   return /[.!?]$/u.test(text) ? text : `${text}.`;
 }
 
+function reportedMessage(
+  prefix: string,
+  error: unknown,
+  details: ClientErrorDetails,
+  locale: AppLocale,
+): string {
+  if (!(error instanceof Error) || !error.message) return prefix;
+  const translated = hasLocalizedErrorMessage(error)
+    ? error.message
+    : localizeServerMessage(
+        error.message,
+        { trpcCode: details.trpcCode, httpStatus: details.httpStatus },
+        locale,
+      );
+  return translated ? `${prefix}: ${translated}` : prefix;
+}
+
 export function formatClientErrorMessage(
   prefix: string,
   error: unknown,
@@ -176,12 +195,8 @@ export function formatClientErrorMessage(
     return `${prefix}: ${t("clientErrors.invalidLink")}`;
   }
 
-  if (error instanceof Error && error.message) {
-    const message = `${prefix}: ${error.message}`;
-    return `${ref ? sentence(message) : message}${ref}`;
-  }
-
-  return `${ref ? sentence(prefix) : prefix}${ref}`;
+  const message = reportedMessage(prefix, error, details, locale);
+  return `${ref ? sentence(message) : message}${ref}`;
 }
 
 export function buildClientErrorLogEntry(

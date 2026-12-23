@@ -15,7 +15,7 @@ import { formatClientErrorMessage } from "../../../shared/lib/errors/client-erro
 import { useTRPC } from "../../../shared/lib/trpc/trpc-context";
 import { LoadProblem } from "../../../shared/ui/feedback/stale-data/load-problem";
 import { TabHeader } from "../../../shared/ui/tabs/tab-header";
-import { PdfRecoveryRow } from "./pdf-recovery-row";
+import { PdfRecoveryRow, periodLabel } from "./pdf-recovery-row";
 
 // DB-backed, not Redis-backed: a quarantined row's queue job may be gone.
 // Cursor-paginated so every row stays reachable without loading the whole set.
@@ -41,7 +41,7 @@ function usePdfRecoveryList() {
 
 // The id in flight marks which row shows the spinner; the settle path always
 // re-lists so idempotent retries cannot leave a stale row on screen.
-function useRetryPdfRecovery() {
+function useRetryPdfRecovery(jobs: readonly PdfRecoveryJob[]) {
   const t = useTranslations("site");
   const locale = useAppLocale();
   const trpc = useTRPC();
@@ -50,13 +50,17 @@ function useRetryPdfRecovery() {
 
   const retryMut = useMutation(
     trpc.admin.jobs.retryPdfRecovery.mutationOptions({
-      onSuccess: (result) => {
+      // Named before the request: the row may have left the list by the answer.
+      onMutate: ({ jobId }) => ({
+        period: jobs.flatMap((job) => (job.jobId === jobId ? periodLabel(job, locale) : [])).join(),
+      }),
+      onSuccess: (result, _input, { period }) => {
         if (result.outcome === "retried") {
-          toast.success(t("pdf.toastRetried", { jobId: result.jobId }));
+          toast.success(t("pdf.toastRetried", { period }));
         } else if (result.outcome === "already-advanced") {
-          toast.info(t("pdf.toastAlreadyAdvanced", { jobId: result.jobId }));
+          toast.info(t("pdf.toastAlreadyAdvanced", { period }));
         } else {
-          toast.info(t("pdf.toastNotEligible", { jobId: result.jobId }));
+          toast.info(t("pdf.toastNotEligible", { period }));
         }
       },
       onError: (err) => {
@@ -113,11 +117,13 @@ function PdfRecoveryEmptyState() {
 
 function PdfRecoveryTable({
   jobs,
+  timeZone,
   retryingId,
   retryPending,
   onRetry,
 }: {
   readonly jobs: readonly PdfRecoveryJob[];
+  readonly timeZone: string;
   readonly retryingId: string | null;
   readonly retryPending: boolean;
   readonly onRetry: (job: PdfRecoveryJob) => void;
@@ -139,6 +145,7 @@ function PdfRecoveryTable({
           <PdfRecoveryRow
             key={job.jobId}
             job={job}
+            timeZone={timeZone}
             retryingId={retryingId}
             retryPending={retryPending}
             onRetry={onRetry}
@@ -178,9 +185,12 @@ function PdfRecoveryBody({
   if (list.isLoading) return <PdfRecoveryLoadingState />;
   if (list.data === undefined) return null;
   if (jobs.length === 0) return <PdfRecoveryEmptyState />;
+  const timeZone = list.data.pages[0]?.organizationTimeZone;
+  if (timeZone === undefined) return null;
   return (
     <PdfRecoveryTable
       jobs={jobs}
+      timeZone={timeZone}
       retryingId={retry.retryingId}
       retryPending={retry.isPending}
       onRetry={retry.retry}
@@ -191,7 +201,7 @@ function PdfRecoveryBody({
 export function PdfRecoverySection(): JSX.Element {
   const t = useTranslations("site");
   const { query: list, jobs } = usePdfRecoveryList();
-  const retry = useRetryPdfRecovery();
+  const retry = useRetryPdfRecovery(jobs);
   // No total until the last page: a partial count would understate the set.
   const count = list.hasNextPage ? t("pdf.loadedMore", { count: jobs.length }) : jobs.length;
 

@@ -148,3 +148,104 @@ ru and en dictionaries.
 
 - **WHEN** the server rejects deleting oneself, attaching a user without the lead role or attaching to an archived activity
 - **THEN** the toast starts with the localized action phrase and shows the localized reason instead of "the link is invalid"
+
+### Requirement: Admin and export moments use the organization time zone
+
+`auth.me` MUST hydrate the organization time zone from the settings
+`defaultTimezone` alongside the organization names, and web screens MUST read
+it through one session hook. Moments shown in the admin Jobs, Reopen and Action
+Log lists and in the failed-export recovery list MUST be formatted through the
+shared organization-time formatter in the organization's time zone: the
+session organization clock for admin and dashboard surfaces and an
+`organizationTimeZone` field returned by the failed-export list response for
+exports. The formatter MUST include the year when the moment's year in the
+organization's time zone differs from the current year there. Moments MUST
+include the organization zone label; raw ISO values in details remain
+unchanged. Permissions, cookies, tokens and existing response fields MUST NOT
+change. The Reopen, Jobs and Action Log admin tabs MUST load without waiting
+for settings, so a failed settings read only affects the settings-bearing tabs.
+
+#### Scenario: An admin views moments in the organization's time zone
+
+- **WHEN** the admin opens the Jobs, Reopen or failed-export list and an event crosses a day boundary between UTC and the organization's time zone
+- **THEN** the moment shows the organization's day and time with the zone label
+- **AND** a moment from another year shows its year
+- **AND** raw values in details remain available
+
+#### Scenario: Admin tabs do not depend on settings for the clock
+
+- **WHEN** the admin opens the Reopen, Jobs or Action Log tab and the settings read fails
+- **THEN** the tab still renders its rows and their actions using the organization time zone from the session
+- **AND** the settings error does not replace the tab content
+
+#### Scenario: Failed exports without a surrounding settings screen
+
+- **WHEN** the failed-export recovery list is read
+- **THEN** the response carries `organizationTimeZone`
+- **AND** the row creation time and details use that zone without changing access
+
+### Requirement: Every shown time of day is on the organization clock with its zone
+
+Wherever a web screen or the printed report shows a time of day, it MUST be the
+organization's time with the zone label, taken from the screen data or from the
+session: feedback records and their replies, item comments, the AI runtime
+failure notice, the draft save time, the load time of stale data and the exact
+times hinted on history dates. A moment from another year MUST show its year,
+except where only the clock time is shown. Formatting MUST require an explicit
+time zone. Dates without a time of day are not changed.
+
+#### Scenario: The server and the browser are in another zone
+
+- **WHEN** a comment was written after the organization's date changed and before the UTC date did
+- **THEN** the server markup and the hydrated page show the same organization date, time and zone label
+
+### Requirement: The deadline time field names its time zone
+
+The period policy's deadline time field MUST show the organization time zone by
+name next to the field, in the interface language. It MUST NOT send the reader
+to another tab to find the zone.
+
+#### Scenario: An admin sets the deadline time
+
+- **WHEN** the organization time zone is Europe/Moscow and the admin opens the period policy
+- **THEN** the field label carries the zone label and its hint names Europe/Moscow
+
+### Requirement: Raw identifiers and server errors stay in record details
+
+A record row of the admin lists and the export retry message MUST NOT show a raw
+identifier or the server's untranslated failure text. They MUST name the actor,
+the report or the failure in words in the interface language. The raw value MUST stay available in
+the record's details with a control that copies it.
+
+#### Scenario: An action's actor is not in the directory
+
+- **WHEN** the Action Log shows a record whose actor has no name
+- **THEN** the row says who it was in words, such as a deleted user or the system
+- **AND** the details carry the actor's identifier and copy it
+
+#### Scenario: A background send or job failed
+
+- **WHEN** a failed job or reminder send is listed
+- **THEN** the row says in a short phrase that it failed
+- **AND** its details carry the original failure text and copy it
+
+#### Scenario: A failed export is retried
+
+- **WHEN** the admin retries a failed export
+- **THEN** the message names the report by its week and dates, not by an identifier
+
+### Requirement: "Today" is the organization's calendar day
+
+Default dates and windows that start from "today" MUST take the calendar day in
+the organization's time zone, not the UTC day: the start date of a new reminder
+policy, the default start of a new period (the Monday on or after that day) and
+the end of both Trends windows, on the server prefetch as in the browser.
+Relative day counts and the past-deadline notice MUST use the same calendar.
+Period and validity dates themselves stay UTC dates.
+
+#### Scenario: UTC and the organization are on different days
+
+- **WHEN** it is 22:30 UTC on Monday and the organization time zone is Europe/Moscow
+- **THEN** a new reminder policy is valid from Tuesday's date
+- **AND** a new period is proposed to start on the following Monday
+- **AND** the Trends window ends on Tuesday

@@ -24,9 +24,12 @@ import { summarizeAssistantCoverage } from "../report-assistant.coverage.js";
 import {
   type ReportSearchRepository,
   ReportSearchResultSetTooLargeError,
+  type ReportSourceOptions,
 } from "../report-assistant-2/report-search.repository.js";
 
 type RetrievalClock = Readonly<{ now: Date }>;
+
+type PublishedPeriods = SearchPlan["periods"]["published"];
 
 type CandidateResolutionContext = Pick<
   ResolveSearchPlanInput,
@@ -75,69 +78,77 @@ const resolutionInput = (
   tokenCodec,
 });
 
+const publishedSourceOptions = ({
+  mode,
+  count,
+  references,
+}: PublishedPeriods): ReportSourceOptions => ({
+  publishedMode: mode,
+  ...(count !== null ? { publishedCount: count } : {}),
+  ...(mode === "named" ? { publishedLabels: references } : {}),
+});
+
+type SourceSelection =
+  | Readonly<{ kind: "ok"; sources: readonly SelectableReportSource[] }>
+  | Readonly<{ kind: "result_set_too_large" }>;
+
+const selectReportSources = async (
+  repository: ReportSearchRepository,
+  plan: SearchPlan,
+  clock: RetrievalClock,
+): Promise<SourceSelection> => {
+  const publishedOptions = publishedSourceOptions(plan.periods.published);
+  try {
+    return {
+      kind: "ok",
+      sources: selectPeriodSources(await repository.listSources(publishedOptions), plan, clock.now),
+    };
+  } catch (error) {
+    if (error instanceof ReportSearchResultSetTooLargeError) {
+      return { kind: "result_set_too_large" };
+    }
+    throw error;
+  }
+};
+
+const nothingReadable = (): CandidateResolution => ({
+  kind: "no_results",
+  coverage: summarizeRecordOmissions([]),
+});
+
+const matchingCandidates = (
+  plan: ResolvedSearchPlan,
+  { clock, timeZone }: CandidateResolutionContext,
+): CandidateResolution => {
+  // Narrow coverage with the same corpus coordinates as candidates.
+  const coverage = summarizeAssistantCoverage(plan);
+
+  const candidates = filterCandidates(
+    projectCandidates(plan.occurrences, plan.sectionScopes),
+    plan,
+    { now: clock.now, timeZone },
+  );
+  return candidates.length === 0
+    ? { kind: "no_results", coverage }
+    : { kind: "resolved", plan, candidates, coverage };
+};
+
 export const resolveReportAssistantCandidates = async (
   repository: ReportSearchRepository,
   plan: SearchPlan,
   context: CandidateResolutionContext,
 ): Promise<CandidateResolution> => {
-  const { actorId, clock, timeZone } = context;
-  const publishedOptions = {
-    publishedMode: plan.periods.published.mode,
-    ...(plan.periods.published.count !== null
-      ? { publishedCount: plan.periods.published.count }
-      : {}),
-    ...(plan.periods.published.mode === "named"
-      ? { publishedLabels: plan.periods.published.references }
-      : {}),
-  };
-  const sourceSelection = await (async (): Promise<
-    | {
-        readonly kind: "ok";
-        readonly sources: readonly SelectableReportSource[];
-      }
-    | { readonly kind: "result_set_too_large" }
-  > => {
-    try {
-      return {
-        kind: "ok",
-        sources: selectPeriodSources(
-          await repository.listSources(publishedOptions),
-          plan,
-          clock.now,
-        ),
-      };
-    } catch (error) {
-      if (error instanceof ReportSearchResultSetTooLargeError) {
-        return { kind: "result_set_too_large" };
-      }
-      throw error;
-    }
-  })();
+  const sourceSelection = await selectReportSources(repository, plan, context.clock);
   if (sourceSelection.kind === "result_set_too_large") {
     return { kind: "result_set_too_large" };
   }
-  const { sources } = sourceSelection;
-  const occurrences = await repository.loadOccurrences(sources);
-  const authorized = await authorizeReportOccurrences(repository, actorId, occurrences);
-  if (authorized.occurrences.length === 0) {
-    return { kind: "no_results", coverage: summarizeRecordOmissions([]) };
-  }
+  const occurrences = await repository.loadOccurrences(sourceSelection.sources);
+  const authorized = await authorizeReportOccurrences(repository, context.actorId, occurrences);
+  if (authorized.occurrences.length === 0) return nothingReadable();
 
+  // Resolve only from readable content. Private buckets never resolve entities.
   const resolved = resolveSearchPlanEntities(resolutionInput(plan, authorized, context));
-  if (resolved.kind === "no_results")
-    return { kind: "no_results", coverage: summarizeRecordOmissions([]) };
+  if (resolved.kind === "no_results") return nothingReadable();
   if (resolved.kind !== "resolved") return resolved;
-
-  // Resolve only from readable content, then narrow coverage with the same
-  // corpus coordinates as candidates. Private buckets never resolve entities.
-  const coverage = summarizeAssistantCoverage(resolved.plan);
-
-  const candidates = filterCandidates(
-    projectCandidates(resolved.plan.occurrences, resolved.plan.sectionScopes),
-    resolved.plan,
-    { now: clock.now, timeZone },
-  );
-  return candidates.length === 0
-    ? { kind: "no_results", coverage }
-    : { kind: "resolved", plan: resolved.plan, candidates, coverage };
+  return matchingCandidates(resolved.plan, context);
 };

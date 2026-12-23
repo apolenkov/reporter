@@ -53,10 +53,10 @@ export type PublishPeriodOutcome =
       readonly reason: "raced" | "archived" | "stale";
     };
 
+type PeriodReport = PeriodLifecycleExpectation & { readonly id: string };
+
 export interface PeriodRepository {
-  getReportById(
-    reportId: string,
-  ): Promise<(PeriodLifecycleExpectation & { readonly id: string }) | null>;
+  getReportById(reportId: string): Promise<PeriodReport | null>;
   // Guarded compare-and-set is bound to the exact lifecycle and reporting
   // envelope authorized by the service, so side effects run once per real
   // transition; PublishPeriodOutcome carries the zero-row classification.
@@ -95,6 +95,19 @@ export type ReopenPolicyReader = () => Promise<{
   allowReopenAfterPublish: boolean;
   reopenWindowHours: number;
 }>;
+
+// openspec/specs/admin-settings-ui/spec.md measures the window from publish;
+// without publishedAt the service cannot establish eligibility.
+function assertWithinReopenWindow(windowHours: number, publishedAt: Date | null): void {
+  if (!publishedAt) {
+    throw new PeriodAccessError(
+      "Published period is missing publishedAt; reopen window cannot be enforced.",
+    );
+  }
+  if (!isWithinReopenWindow(windowHours, publishedAt, Date.now())) {
+    throw new PeriodAccessError(`Reopen window expired (${windowHours}h after publication).`);
+  }
+}
 
 // A zero-row compare-and-set is either an archive that landed inside the
 // read→write window (fail closed — the pre-write check cannot see it) or a
@@ -145,15 +158,7 @@ export class PeriodService {
     reportId: string,
     session: UserSession,
   ): Promise<{ success: true; reportId: string }> {
-    const report = await this.repository.getReportById(reportId);
-
-    if (!report) {
-      throw new PeriodNotFoundError(`Report ${reportId} not found.`);
-    }
-
-    if (report.archived) {
-      throw new PeriodScopeError("Archived periods cannot be published.");
-    }
+    const report = await this.readLiveReport(reportId, "Archived periods cannot be published.");
 
     // Idempotent success, mirroring the CAS-loser branch: a retry landing
     // after the winner committed already has the desired state — no error, and
@@ -168,31 +173,53 @@ export class PeriodService {
       this.resolveActiveIdFor(report.periodStatus),
     );
 
+    await this.commitPublish(reportId, session.userId, report);
+
+    return { success: true, reportId };
+  }
+
+  private async readLiveReport(reportId: string, archivedMessage: string): Promise<PeriodReport> {
+    const report = await this.repository.getReportById(reportId);
+
+    if (!report) {
+      throw new PeriodNotFoundError(`Report ${reportId} not found.`);
+    }
+
+    if (report.archived) {
+      throw new PeriodScopeError(archivedMessage);
+    }
+
+    return report;
+  }
+
+  private async commitPublish(
+    reportId: string,
+    userId: string,
+    report: PeriodReport,
+  ): Promise<void> {
     // Capture prior status before the write so the from-label reflects
     // the actual state (open or reopened), not a hardcoded value.
     const priorStatus = report.periodStatus;
 
-    const outcome = await this.repository.publishPeriod(reportId, session.userId, report);
+    const outcome = await this.repository.publishPeriod(reportId, userId, report);
 
     if (!outcome.transitioned) {
       // The loser of the race emits no counters and runs no post-publish
       // side-effects, so a redundant publish never inflates the on-time ratio.
       assertPublishRaceIsIdempotent(outcome.reason);
-      return { success: true, reportId };
+      return;
     }
 
     await emitPublishSideEffects(
       {
         telemetry: this.telemetry,
         invalidateAnalyticsCache: this.invalidateAnalyticsCache,
-        onSideEffectError: (error) => this.onSideEffectError("publish", error),
+        onSideEffectError: (error) => {
+          this.onSideEffectError("publish", error);
+        },
       },
-      {
-        priorStatus,
-      },
+      { priorStatus },
     );
-
-    return { success: true, reportId };
   }
 
   // A reopened target resolves to the ONE period the single-active-reopen guard
@@ -240,15 +267,7 @@ export class PeriodService {
     reportId: string,
     session: UserSession,
   ): Promise<{ success: true; reportId: string }> {
-    const report = await this.repository.getReportById(reportId);
-
-    if (!report) {
-      throw new PeriodNotFoundError(`Report ${reportId} not found.`);
-    }
-
-    if (report.archived) {
-      throw new PeriodScopeError("Archived periods cannot be reopened.");
-    }
+    const report = await this.readLiveReport(reportId, "Archived periods cannot be reopened.");
 
     if (report.periodStatus !== "published") {
       throw new PeriodAccessError("Only published periods can be reopened.");
@@ -259,7 +278,19 @@ export class PeriodService {
     );
 
     await this.assertNoConcurrentReopen(session);
+    await this.assertReopenPolicyAllows(report.publishedAt);
 
+    await this.repository.reopenPeriod(reportId, report, {
+      enforceSingleReopen: session.role !== "admin",
+    });
+    await invalidatePeriodAnalytics(this.invalidateAnalyticsCache, (error) => {
+      this.onSideEffectError("reopen", error);
+    });
+
+    return { success: true, reportId };
+  }
+
+  private async assertReopenPolicyAllows(publishedAt: Date | null): Promise<void> {
     const policy = await this.readReopenPolicy();
     if (!policy.allowReopenAfterPublish) {
       throw new PeriodAccessError(
@@ -267,27 +298,7 @@ export class PeriodService {
       );
     }
     if (policy.reopenWindowHours > 0) {
-      // openspec/specs/admin-settings-ui/spec.md measures the window from publish;
-      // without publishedAt the service cannot establish eligibility.
-      if (!report.publishedAt) {
-        throw new PeriodAccessError(
-          "Published period is missing publishedAt; reopen window cannot be enforced.",
-        );
-      }
-      if (!isWithinReopenWindow(policy.reopenWindowHours, report.publishedAt, Date.now())) {
-        throw new PeriodAccessError(
-          `Reopen window expired (${policy.reopenWindowHours}h after publication).`,
-        );
-      }
+      assertWithinReopenWindow(policy.reopenWindowHours, publishedAt);
     }
-
-    await this.repository.reopenPeriod(reportId, report, {
-      enforceSingleReopen: session.role !== "admin",
-    });
-    await invalidatePeriodAnalytics(this.invalidateAnalyticsCache, (error) =>
-      this.onSideEffectError("reopen", error),
-    );
-
-    return { success: true, reportId };
   }
 }

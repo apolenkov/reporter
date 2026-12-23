@@ -68,7 +68,7 @@ function renderTab(jobs: FailedJob[]) {
       </QueryClientProvider>
     );
   }
-  render(<JobsTab />, { wrapper: Wrapper });
+  render(<JobsTab timeZone="Europe/Moscow" />, { wrapper: Wrapper });
   return { captured, listQuery };
 }
 
@@ -107,7 +107,7 @@ describe("JobsTab — BullMQ DLQ admin UI", () => {
     await waitFor(() => {
       expect(toastInfo).toHaveBeenCalledWith(
         expect.stringMatching(
-          /^Job “send-reminder-email” from .+ \(error: SMTP timeout connecting to mailhog:1025\) removed: Reminder execution missing\.$/,
+          /^Job “send-reminder-email” from .+ \(error: SMTP timeout connecting to mailhog:1025\) deleted: Reminder execution missing\.$/,
         ),
       );
     });
@@ -127,16 +127,16 @@ describe("JobsTab — BullMQ DLQ admin UI", () => {
     const callsBeforeRemove = listQuery.mock.calls.length;
     const removeRow = await screen.findByTestId("jobs-row-job-remove");
     await userEvent.click(
-      within(removeRow).getByRole("button", { name: /^Remove failed job from/ }),
+      within(removeRow).getByRole("button", { name: /^Delete failed job from/ }),
     );
 
     const dialog = await screen.findByRole("alertdialog", {
-      name: "Remove failed job?",
+      name: "Delete failed job?",
     });
     expect(dialog).toHaveTextContent(/Job “send-reminder-email” from .+ \(error: SMTP timeout/);
     expect(dialog).not.toHaveTextContent("job-remove");
     expect(removeMutationFn).not.toHaveBeenCalled();
-    await userEvent.click(within(dialog).getByRole("button", { name: "Remove" }));
+    await userEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
 
     await waitFor(() => expect(removeMutationFn).toHaveBeenCalledOnce());
     expect(removeMutationFn.mock.calls[0]?.[0]).toEqual({
@@ -146,7 +146,7 @@ describe("JobsTab — BullMQ DLQ admin UI", () => {
     await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
     expect(toastSuccess).toHaveBeenCalledWith(
       expect.stringMatching(
-        /^Job “send-reminder-email” from .+ \(error: SMTP timeout connecting to mailhog:1025\) removed from failed jobs\.$/,
+        /^Job “send-reminder-email” from .+ \(error: SMTP timeout connecting to mailhog:1025\) deleted from failed jobs\.$/,
       ),
     );
     await waitFor(() => expect(listQuery).toHaveBeenCalledTimes(callsBeforeRemove + 1));
@@ -160,10 +160,10 @@ describe("JobsTab — BullMQ DLQ admin UI", () => {
 
     const cancelRow = await screen.findByTestId("jobs-row-job-cancel");
     await userEvent.click(
-      within(cancelRow).getByRole("button", { name: /^Remove failed job from/ }),
+      within(cancelRow).getByRole("button", { name: /^Delete failed job from/ }),
     );
     const dialog = await screen.findByRole("alertdialog", {
-      name: "Remove failed job?",
+      name: "Delete failed job?",
     });
     await userEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
     expect(removeMutationFn).not.toHaveBeenCalled();

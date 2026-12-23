@@ -50,8 +50,13 @@ export interface AuthenticatedFeedbackHandler {
   readonly handle: RequestHandler;
 }
 
-function sendError(res: Response, status: number, error: string, message: string): void {
-  res.status(status).json({ error, message });
+interface FeedbackErrorBody {
+  readonly error: string;
+  readonly message: string;
+}
+
+function sendError(res: Response, status: number, body: FeedbackErrorBody): void {
+  res.status(status).json(body);
 }
 
 function cookieToken(req: Request): string | undefined {
@@ -135,7 +140,10 @@ async function authenticateHumanSession(
   try {
     const session = await resolveRequestSession(req, deps);
     if (!session) {
-      sendError(res, HTTP_UNAUTHORIZED, "unauthorized", "Authentication required.");
+      sendError(res, HTTP_UNAUTHORIZED, {
+        error: "unauthorized",
+        message: "Authentication required.",
+      });
     }
     return session;
   } catch (error: unknown) {
@@ -143,9 +151,35 @@ async function authenticateHumanSession(
       phase: LOG_PHASE,
       error: error instanceof Error ? error.message : String(error),
     });
-    sendError(res, HTTP_SERVER_ERROR, "server_error", "Unable to authenticate request.");
+    sendError(res, HTTP_SERVER_ERROR, {
+      error: "server_error",
+      message: "Unable to authenticate request.",
+    });
     return null;
   }
+}
+
+/** Answers the failures the client can act on; false leaves the response to the caller. */
+function respondToExpectedFailure(res: Response, error: unknown): boolean {
+  if (error instanceof FeedbackNotFoundError) {
+    sendError(res, HTTP_NOT_FOUND, { error: "not_found", message: "Feedback not found." });
+    return true;
+  }
+  if (error instanceof FeedbackLimitError) {
+    sendError(res, HTTP_CONFLICT, {
+      error: "thread_limit_reached",
+      message: "This feedback thread has reached its message limit.",
+    });
+    return true;
+  }
+  if (invalidRequest(error)) {
+    sendError(res, HTTP_BAD_REQUEST, {
+      error: "invalid_request",
+      message: "Invalid feedback request.",
+    });
+    return true;
+  }
+  return false;
 }
 
 function respondToFeedbackFailure({
@@ -161,23 +195,7 @@ function respondToFeedbackFailure({
   error: unknown;
   logger: AuthenticatedFeedbackHandlerDeps["logger"];
 }): void {
-  if (error instanceof FeedbackNotFoundError) {
-    sendError(res, HTTP_NOT_FOUND, "not_found", "Feedback not found.");
-    return;
-  }
-  if (error instanceof FeedbackLimitError) {
-    sendError(
-      res,
-      HTTP_CONFLICT,
-      "thread_limit_reached",
-      "This feedback thread has reached its message limit.",
-    );
-    return;
-  }
-  if (invalidRequest(error)) {
-    sendError(res, HTTP_BAD_REQUEST, "invalid_request", "Invalid feedback request.");
-    return;
-  }
+  if (respondToExpectedFailure(res, error)) return;
   logger.error("product feedback request failed", {
     phase: LOG_PHASE,
     method: req.method,
@@ -185,35 +203,49 @@ function respondToFeedbackFailure({
     role: session.role,
     error: error instanceof Error ? error.message : String(error),
   });
-  sendError(res, HTTP_SERVER_ERROR, "server_error", "Feedback request failed.");
+  sendError(res, HTTP_SERVER_ERROR, { error: "server_error", message: "Feedback request failed." });
 }
 
-export function createAuthenticatedFeedbackHandler(
+function isKeyedAgentRequest(req: Request, deps: AuthenticatedFeedbackHandlerDeps): boolean {
+  return (
+    deps.agentationEnabled === true &&
+    validAgentKey(req, deps.agentationApiKey) &&
+    agentPathAllowed(req)
+  );
+}
+
+type PrincipalStore = WeakMap<Request, FeedbackRequestPrincipal>;
+
+/** Registers the agent principal for a loopback caller, answering the request itself otherwise. */
+function admitLoopbackAgent(req: Request, res: Response, principals: PrincipalStore): boolean {
+  if (!isLoopbackAddress(req.socket.remoteAddress)) {
+    sendError(res, HTTP_FORBIDDEN, {
+      error: "forbidden_agent_source",
+      message: "Agent access is restricted to loopback.",
+    });
+    return false;
+  }
+  principals.set(req, {
+    session: agentSession(),
+    agentationAgent: true,
+  });
+  return true;
+}
+
+function createAuthenticateStep(
   deps: AuthenticatedFeedbackHandlerDeps,
-): AuthenticatedFeedbackHandler {
-  const principals = new WeakMap<Request, FeedbackRequestPrincipal>();
-  const authenticate: RequestHandler = async (req, res, next) => {
-    const keyedAgentRequest =
-      deps.agentationEnabled && validAgentKey(req, deps.agentationApiKey) && agentPathAllowed(req);
-    if (keyedAgentRequest && !isLoopbackAddress(req.socket.remoteAddress)) {
-      sendError(
-        res,
-        HTTP_FORBIDDEN,
-        "forbidden_agent_source",
-        "Agent access is restricted to loopback.",
-      );
-      return;
-    }
-    if (keyedAgentRequest) {
-      principals.set(req, {
-        session: agentSession(),
-        agentationAgent: true,
-      });
-      next();
+  principals: PrincipalStore,
+): RequestHandler {
+  return async (req, res, next) => {
+    if (isKeyedAgentRequest(req, deps)) {
+      if (admitLoopbackAgent(req, res, principals)) next();
       return;
     }
     if (!allowedRequest(req, deps.frontendOrigin)) {
-      sendError(res, HTTP_FORBIDDEN, "forbidden_origin", "Request origin is not allowed.");
+      sendError(res, HTTP_FORBIDDEN, {
+        error: "forbidden_origin",
+        message: "Request origin is not allowed.",
+      });
       return;
     }
     const session = await authenticateHumanSession(req, res, deps);
@@ -221,17 +253,25 @@ export function createAuthenticatedFeedbackHandler(
     principals.set(req, { session, agentationAgent: false });
     next();
   };
+}
 
-  const handle: RequestHandler = async (req, res) => {
+function createHandleStep(
+  deps: AuthenticatedFeedbackHandlerDeps,
+  principals: PrincipalStore,
+): RequestHandler {
+  return async (req, res) => {
     const principal = principals.get(req);
     principals.delete(req);
     if (!principal) {
-      sendError(res, HTTP_UNAUTHORIZED, "unauthorized", "Authentication required.");
+      sendError(res, HTTP_UNAUTHORIZED, {
+        error: "unauthorized",
+        message: "Authentication required.",
+      });
       return;
     }
     const { session } = principal;
     try {
-      await executeFeedbackRequest(req, res, principal, deps);
+      await executeFeedbackRequest(req, res, { principal, deps });
     } catch (error: unknown) {
       respondToFeedbackFailure({
         req,
@@ -242,5 +282,13 @@ export function createAuthenticatedFeedbackHandler(
       });
     }
   };
+}
+
+export function createAuthenticatedFeedbackHandler(
+  deps: AuthenticatedFeedbackHandlerDeps,
+): AuthenticatedFeedbackHandler {
+  const principals: PrincipalStore = new WeakMap();
+  const authenticate = createAuthenticateStep(deps, principals);
+  const handle = createHandleStep(deps, principals);
   return { authenticate, handle };
 }

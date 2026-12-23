@@ -1,7 +1,5 @@
 "use client";
 
-import type { DbRole } from "@weeklyreport/shared";
-import { Badge } from "@weeklyreport/ui/components/ui/badge";
 import { Button } from "@weeklyreport/ui/components/ui/button";
 import { EmptyState } from "@weeklyreport/ui/components/ui/data/states";
 import { ChevronDown } from "lucide-react";
@@ -9,28 +7,24 @@ import type { RefObject } from "react";
 import { type JSX, useRef, useState } from "react";
 
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
+import { useOrganizationTimeZone } from "../../../../shared/lib/auth/session-provider";
 import type { LeadInfo } from "../../model/dashboard";
-import { LeadAttentionBadges } from "../dashboard-parts/lead-attention-badges";
+import {
+  LeadIdentity,
+  LeadMarkedProductsNote,
+  LeadStateBadges,
+} from "../dashboard-parts/lead-row-parts";
 import { LeadCountBadge, QueueFilterNotice } from "../dashboard-parts/queue-heading-chrome";
 import { LeadPrimaryAction } from "./lead-queue-actions";
 import { LeadQueueDetail } from "./lead-queue-detail";
 import {
   contentSummary,
   freshnessLabel,
-  leadStatusLabel,
   QUEUE_ACTION_CELL_CLASS,
   QUEUE_ACTIONS_CLASS,
   QUEUE_META_CLASS,
   QUEUE_ROW_GRID_CLASS,
-  STATUS_CLASSES,
 } from "./lead-row-format";
-
-const ROLE_KEY = {
-  lead: "roles.lead",
-  head: "roles.head",
-  admin: "roles.admin",
-  viewer: "roles.viewer",
-} as const satisfies Record<DbRole, string>;
 
 interface LeadSummaryTableProps {
   readonly leads: readonly LeadInfo[];
@@ -42,60 +36,7 @@ interface LeadSummaryTableProps {
   readonly clearFilterHref?: string | undefined;
   readonly showGroupScope?: boolean | undefined;
   readonly queueLoaded?: boolean | undefined;
-}
-
-function LeadIdentity({ lead }: { readonly lead: LeadInfo }) {
-  const tc = useTranslations("common");
-  return (
-    <div className="flex min-w-0 flex-1 basis-36 items-center gap-3">
-      <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--color-muted)] text-xs font-bold text-[var(--color-primary)]">
-        {lead.initials}
-      </span>
-      <span className="min-w-0">
-        <span className="block break-words font-semibold text-[var(--color-foreground)]">
-          {lead.name}
-        </span>
-        {lead.role === "lead" ? null : (
-          <span className="block truncate text-xs text-[var(--color-muted-foreground)]">
-            {tc(ROLE_KEY[lead.role])}
-          </span>
-        )}
-      </span>
-    </div>
-  );
-}
-
-function LeadMarkedProductsNote({ count }: { readonly count: number }) {
-  const tc = useTranslations("common");
-  if (count === 0) return null;
-  return (
-    <span
-      data-attention="marked-products"
-      className="mt-0.5 block break-words text-xs font-medium text-[var(--color-foreground)]"
-    >
-      {tc("statuses.markedCount", { count })}
-    </span>
-  );
-}
-
-function LeadStateBadges({ lead }: { readonly lead: LeadInfo }) {
-  const locale = useAppLocale();
-  return (
-    <div className="flex min-w-0 flex-wrap items-center gap-1.5 max-sm:justify-start max-lg:justify-end">
-      <Badge tone="plain" className={`whitespace-nowrap border ${STATUS_CLASSES[lead.status]}`}>
-        {leadStatusLabel(lead.status, locale)}
-      </Badge>
-      {lead.status === "submitted" || lead.reviewState === "changes-requested" ? (
-        <Badge
-          tone="plain"
-          className="whitespace-nowrap border border-[var(--color-border)] bg-[var(--color-surface-muted)] font-medium text-[var(--color-foreground)]"
-        >
-          {lead.reviewLabel}
-        </Badge>
-      ) : null}
-      <LeadAttentionBadges lead={lead} />
-    </div>
-  );
+  readonly now?: Date | undefined;
 }
 
 function LeadRowToggle({
@@ -126,7 +67,7 @@ function LeadRowToggle({
           : t("queue.detailsFor", { name: leadName })
       }
       onClick={onToggle}
-      className="h-[var(--dashboard-action-h)] w-fit max-w-full shrink-0 whitespace-nowrap"
+      className="h-[var(--dashboard-action-h)] w-fit max-w-full shrink-0 whitespace-nowrap max-sm:w-full max-sm:justify-center"
     >
       {expanded ? t("queue.less") : t("queue.details")}
       <ChevronDown
@@ -145,6 +86,7 @@ function LeadQueueRowSummary({
   detailId,
   expanded,
   onToggle,
+  now,
 }: {
   readonly lead: LeadInfo;
   readonly reportId: string;
@@ -153,10 +95,12 @@ function LeadQueueRowSummary({
   readonly detailId: string;
   readonly expanded: boolean;
   readonly onToggle: () => void;
+  readonly now?: Date | undefined;
 }) {
   const locale = useAppLocale();
   const t = useTranslations("headDashboard");
-  const freshness = freshnessLabel(lead, locale);
+  const timeZone = useOrganizationTimeZone();
+  const freshness = freshnessLabel(lead, { timeZone, locale, now });
   return (
     <div className={QUEUE_ROW_GRID_CLASS}>
       <LeadIdentity lead={lead} />
@@ -199,10 +143,12 @@ function LeadQueueRow({
   lead,
   reportId,
   onMutated,
+  now,
 }: {
   readonly lead: LeadInfo;
   readonly reportId: string;
   readonly onMutated: () => void;
+  readonly now?: Date | undefined;
 }) {
   const [expanded, setExpanded] = useState(false);
   const toggleRef = useRef<HTMLButtonElement>(null);
@@ -228,6 +174,7 @@ function LeadQueueRow({
         detailId={detailId}
         expanded={expanded}
         onToggle={() => setExpanded((current) => !current)}
+        now={now}
       />
 
       {expanded ? (
@@ -236,6 +183,7 @@ function LeadQueueRow({
           reportId={reportId}
           detailId={detailId}
           onMutated={restoreRowFocus}
+          now={now}
         />
       ) : null}
     </li>
@@ -251,6 +199,7 @@ export function LeadSummaryTable({
   clearFilterHref,
   showGroupScope = true,
   queueLoaded = true,
+  now,
 }: LeadSummaryTableProps): JSX.Element {
   const t = useTranslations("headDashboard");
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -299,7 +248,13 @@ export function LeadSummaryTable({
       ) : (
         <ul className="grid min-w-0 gap-2 p-3 sm:p-4">
           {visibleLeads.map((lead) => (
-            <LeadQueueRow key={lead.id} lead={lead} reportId={reportId} onMutated={onMutated} />
+            <LeadQueueRow
+              key={lead.id}
+              lead={lead}
+              reportId={reportId}
+              onMutated={onMutated}
+              now={now}
+            />
           ))}
         </ul>
       )}

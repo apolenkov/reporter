@@ -39,9 +39,9 @@ interface StoredRows {
 
 function setup(stored: StoredRows) {
   const deleteMany = vi.fn().mockResolvedValue({ count: 0 });
-  const createMany = vi.fn((_rows: { data: Record<string, unknown>[] }) =>
-    Promise.resolve({ count: 0 }),
-  );
+  const createMany = vi.fn<
+    (input: { data: Record<string, unknown>[] }) => Promise<{ count: number }>
+  >(() => Promise.resolve({ count: 0 }));
   const riskFindMany = vi.fn().mockResolvedValue(stored.risks ?? []);
   const tx = {
     $queryRaw: vi.fn().mockResolvedValue([OPEN_REPORT]),
@@ -85,7 +85,9 @@ describe("fillFromSection — stored incomplete target records", () => {
     async (_kind, stored) => {
       const { createMany, deleteMany, repo } = setup(stored);
 
-      await expect(repo.fillFromSection("target", "source", 1)).rejects.toMatchObject({
+      await expect(
+        repo.fillFromSection("target", "source", { expectedVersion: 1 }),
+      ).rejects.toMatchObject({
         code: "INCOMPLETE_RECORD_OMITTED",
       });
 
@@ -102,9 +104,9 @@ describe("fillFromSection — stored incomplete target records", () => {
       updateCount: 0,
     });
 
-    await expect(repo.fillFromSection("target", "source", 1)).rejects.toBeInstanceOf(
-      SectionVersionConflictError,
-    );
+    await expect(
+      repo.fillFromSection("target", "source", { expectedVersion: 1 }),
+    ).rejects.toBeInstanceOf(SectionVersionConflictError);
 
     expect(riskFindMany).not.toHaveBeenCalled();
     expect(deleteMany).not.toHaveBeenCalled();
@@ -116,7 +118,10 @@ describe("fillFromSection — stored incomplete target records", () => {
     });
 
     await expect(
-      repo.fillFromSection("target", "source", 1, [{ kind: "risk", stableId: "draft" }]),
+      repo.fillFromSection("target", "source", {
+        expectedVersion: 1,
+        deletions: [{ kind: "risk", stableId: "draft" }],
+      }),
     ).resolves.toBe(1);
 
     expect(deleteMany).toHaveBeenCalledTimes(3);
@@ -135,7 +140,10 @@ describe("fillFromSection — stored incomplete target records", () => {
     });
 
     await expect(
-      repo.fillFromSection("target", "source", 1, [{ kind: "risk", stableId: "draft" }, intent]),
+      repo.fillFromSection("target", "source", {
+        expectedVersion: 1,
+        deletions: [{ kind: "risk", stableId: "draft" }, intent],
+      }),
     ).rejects.toMatchObject({ code: "INCOMPLETE_RECORD_DELETION_INVALID" });
 
     expect(deleteMany).not.toHaveBeenCalled();
@@ -147,7 +155,7 @@ describe("fillFromSection — stored incomplete target records", () => {
       decisions: [{ stableId: "decided", impact: "Scope moves" }],
     });
 
-    await expect(repo.fillFromSection("target", "source", 1)).resolves.toBe(1);
+    await expect(repo.fillFromSection("target", "source", { expectedVersion: 1 })).resolves.toBe(1);
 
     expect(deleteMany).toHaveBeenCalledTimes(3);
     expect(createMany).toHaveBeenCalledOnce();
@@ -179,7 +187,7 @@ describe("fillFromSection — stored incomplete target records", () => {
     const before = structuredClone(source);
     const { createMany, repo, tx } = setup({ source });
 
-    await expect(repo.fillFromSection("target", "source", 1)).resolves.toBe(2);
+    await expect(repo.fillFromSection("target", "source", { expectedVersion: 1 })).resolves.toBe(2);
 
     const created = createMany.mock.calls.flatMap(([rows]) => rows.data);
     expect(created).toMatchObject([

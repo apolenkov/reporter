@@ -1,5 +1,6 @@
 import { spawnSync } from "node:child_process";
 
+import { omitProperties } from "@weeklyreport/shared";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { runMigrateDeploy } from "./migrate-deploy.js";
@@ -20,15 +21,17 @@ describe("migrate deploy boundary", () => {
     "postgresql://weeklyreport:secret@db.example.com:5432/weeklyreport_e2e_lane_a_test",
   ])("rejects unsafe targets before spawning Prisma: %s", (databaseUrl) => {
     const spawn = vi.fn(() => ({ status: 0, signal: null }));
-    expect(() => runMigrateDeploy({ ...environment, DATABASE_URL: databaseUrl }, spawn)).toThrow();
+    expect(() => {
+      runMigrateDeploy({ ...environment, DATABASE_URL: databaseUrl }, spawn);
+    }).toThrow();
     expect(spawn).not.toHaveBeenCalled();
   });
 
   it("rejects missing consent before spawning Prisma", () => {
     const spawn = vi.fn(() => ({ status: 0, signal: null }));
-    expect(() =>
-      runMigrateDeploy({ ...environment, PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION: "" }, spawn),
-    ).toThrow(/must equal/u);
+    expect(() => {
+      runMigrateDeploy({ ...environment, PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION: "" }, spawn);
+    }).toThrow(/must equal/u);
     expect(spawn).not.toHaveBeenCalled();
   });
 
@@ -40,20 +43,24 @@ describe("migrate deploy boundary", () => {
         "PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION",
         environment.PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION,
       );
-      const { [key]: _omitted, ...input } = environment;
+      const input = omitProperties(environment, [key]);
       const spawn = vi.fn(() => ({ status: 0, signal: null }));
 
-      expect(() => runMigrateDeploy(input, spawn)).toThrow();
+      expect(() => {
+        runMigrateDeploy(input, spawn);
+      }).toThrow();
       expect(spawn).not.toHaveBeenCalled();
     },
   );
 
   it("rejects inherited production before spawning when the input omits NODE_ENV", () => {
     vi.stubEnv("NODE_ENV", "production");
-    const { NODE_ENV: _omitted, ...input } = environment;
+    const input = omitProperties(environment, ["NODE_ENV"]);
     const spawn = vi.fn(() => ({ status: 0, signal: null }));
 
-    expect(() => runMigrateDeploy(input, spawn)).toThrow(/NODE_ENV=production/u);
+    expect(() => {
+      runMigrateDeploy(input, spawn);
+    }).toThrow(/NODE_ENV=production/u);
     expect(spawn).not.toHaveBeenCalled();
   });
 
@@ -127,7 +134,9 @@ it("preserves the actual signal from a bounded self-terminated Node child", () =
     signal: result.signal,
     error: result.error,
   });
-  expect(() => runMigrateDeploy(environment, () => result)).toThrow("SIGTERM");
+  expect(() => {
+    runMigrateDeploy(environment, () => result);
+  }).toThrow("SIGTERM");
 });
 
 it("keeps context and cause when the spawn boundary itself throws", () => {

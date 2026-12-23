@@ -19,18 +19,20 @@ import {
 } from "../../../test-utils/prisma-test-helper/prisma-test-helper";
 import { getAgentationSseConnectionCounts } from "./agentation-sse";
 
+function bodyContext(body: unknown, field: "error" | "message"): string {
+  if (typeof body !== "object" || body === null) return "";
+  const value: unknown = Reflect.get(body, field);
+  return typeof value === "string" ? `; ${field}=${value}` : "";
+}
+
 async function expectHttpStatus(response: Response, expected: number): Promise<void> {
   if (response.status === expected) return;
   const body: unknown = await response
     .clone()
     .json()
     .catch(() => null);
-  const error =
-    typeof body === "object" && body !== null && "error" in body ? body.error : undefined;
-  const message =
-    typeof body === "object" && body !== null && "message" in body ? body.message : undefined;
-  const errorContext = typeof error === "string" ? `; error=${error}` : "";
-  const messageContext = typeof message === "string" ? `; message=${message}` : "";
+  const errorContext = bodyContext(body, "error");
+  const messageContext = bodyContext(body, "message");
   throw new Error(
     `Expected HTTP ${expected}, received ${response.status}${errorContext}${messageContext}`,
   );
@@ -60,8 +62,9 @@ describe("installed Agentation MCP against the authenticated adapter", () => {
     callTool(server.client, name, args);
   async function fixture() {
     const author = server.actors[0];
-    const sessionResponse = await server.request("/agentation/sessions", author, "POST", {
-      url: `http://localhost:3000/contract/${randomUUID()}?private=discard#fragment`,
+    const sessionResponse = await server.request("/agentation/sessions", author, {
+      method: "POST",
+      body: { url: `http://localhost:3000/contract/${randomUUID()}?private=discard#fragment` },
     });
     await expectHttpStatus(sessionResponse, 201);
     const session = agentationSessionResponseSchema.parse(await sessionResponse.json());
@@ -75,12 +78,10 @@ describe("installed Agentation MCP against the authenticated adapter", () => {
       elementPath: "main > button",
       timestamp: Date.now(),
     };
-    const create = await server.request(
-      `/agentation/sessions/${session.id}/annotations`,
-      author,
-      "POST",
-      { ...input, authorId: server.actors[1]?.userId, status: "resolved" },
-    );
+    const create = await server.request(`/agentation/sessions/${session.id}/annotations`, author, {
+      method: "POST",
+      body: { ...input, authorId: server.actors[1]?.userId, status: "resolved" },
+    });
     await expectHttpStatus(create, 201);
     const annotation = agentationAnnotationResponseSchema.parse(await create.json());
     expect(annotation).toMatchObject({
@@ -91,12 +92,14 @@ describe("installed Agentation MCP against the authenticated adapter", () => {
   }
 
   function findMatchingEvent(frames: readonly string[], type: string) {
-    for (const frame of frames) {
+    const eventFromFrame = (frame: string) => {
       const data = frame.split("\n").find((line) => line.startsWith("data: "));
-      if (!!data) {
-        const event = agentationSseEventSchema.parse(JSON.parse(data.slice("data: ".length)));
-        if (event.type === type) return event;
-      }
+      if (!data) return undefined;
+      return agentationSseEventSchema.parse(JSON.parse(data.slice("data: ".length)));
+    };
+    for (const frame of frames) {
+      const event = eventFromFrame(frame);
+      if (event?.type === type) return event;
     }
     return undefined;
   }
@@ -105,8 +108,6 @@ describe("installed Agentation MCP against the authenticated adapter", () => {
     const response = await server.request(
       `/agentation/sessions/${sessionId}/events`,
       server.actors[0],
-      "GET",
-      undefined,
       {
         signal: AbortSignal.timeout(5000),
         headers: lastEventId ? { "last-event-id": lastEventId } : {},
@@ -118,7 +119,7 @@ describe("installed Agentation MCP against the authenticated adapter", () => {
     if (!reader) throw new Error("Missing SSE response body");
     const decoder = new TextDecoder();
     const state = { buffer: "" };
-    try {
+    const readEvent = async () => {
       for (;;) {
         const chunk = await reader.read();
         if (chunk.done) throw new Error("SSE ended without the expected event");
@@ -128,6 +129,9 @@ describe("installed Agentation MCP against the authenticated adapter", () => {
         const event = findMatchingEvent(frames, type);
         if (event) return event;
       }
+    };
+    try {
+      return await readEvent();
     } finally {
       await reader.cancel();
     }
@@ -202,14 +206,13 @@ describe("installed Agentation MCP against the authenticated adapter", () => {
       timeoutSeconds: 5,
       batchWindowSeconds: 0.1,
     });
-    await vi.waitFor(() =>
-      expect(getAgentationSseConnectionCounts().agentListeners).toBeGreaterThan(0),
-    );
+    await vi.waitFor(() => {
+      expect(getAgentationSseConnectionCounts().agentListeners).toBeGreaterThan(0);
+    });
     const response = await server.request(
       `/agentation/sessions/${session.id}/annotations`,
       author,
-      "POST",
-      { ...input, id: randomUUID(), comment: "Created while watching" },
+      { method: "POST", body: { ...input, id: randomUUID(), comment: "Created while watching" } },
     );
     const created = agentationAnnotationResponseSchema.parse(await response.json());
     expect(JSON.stringify(await watching)).toContain(created.id);
@@ -234,13 +237,13 @@ describe("installed Agentation MCP against the authenticated adapter", () => {
     const listenerBaseline = getAgentationSseConnectionCounts().activeListeners;
     const timedOut = nextEvent(session.id, "event.withheld.for.timeout", String(cursor));
 
-    await vi.waitFor(() =>
-      expect(getAgentationSseConnectionCounts().activeListeners).toBeGreaterThan(listenerBaseline),
-    );
+    await vi.waitFor(() => {
+      expect(getAgentationSseConnectionCounts().activeListeners).toBeGreaterThan(listenerBaseline);
+    });
     await expect(timedOut).rejects.toMatchObject({ name: "TimeoutError" });
-    await vi.waitFor(() =>
-      expect(getAgentationSseConnectionCounts().activeListeners).toBe(listenerBaseline),
-    );
+    await vi.waitFor(() => {
+      expect(getAgentationSseConnectionCounts().activeListeners).toBe(listenerBaseline);
+    });
 
     await tool("agentation_acknowledge", { annotationId: annotation.id });
     const persistedEvents = await server.prisma.agentationEvent.findMany({
@@ -269,9 +272,9 @@ describe("installed Agentation MCP against the authenticated adapter", () => {
         },
       }),
     ).toEqual(identity);
-    await vi.waitFor(() =>
-      expect(getAgentationSseConnectionCounts().activeListeners).toBe(listenerBaseline),
-    );
+    await vi.waitFor(() => {
+      expect(getAgentationSseConnectionCounts().activeListeners).toBe(listenerBaseline);
+    });
   }, 15_000);
 
   it("retains ownership, non-destructive toolbar delete and admin-only hard deletion", async () => {
@@ -281,29 +284,35 @@ describe("installed Agentation MCP against the authenticated adapter", () => {
       (await server.request(`/agentation/annotations/${annotation.id}`, server.actors[1])).status,
     ).toBe(404);
     const inboxPath = `/feedback/agentation_${annotation.id}`;
-    expect((await server.request(inboxPath, author, "DELETE")).status).toBe(404);
+    expect((await server.request(inboxPath, author, { method: "DELETE" })).status).toBe(404);
     expect(
       (
-        await server.request(`/agentation/annotations/${annotation.id}`, author, "PATCH", {
-          comment: "Edited through public HTTP",
+        await server.request(`/agentation/annotations/${annotation.id}`, author, {
+          method: "PATCH",
+          body: { comment: "Edited through public HTTP" },
         })
       ).status,
     ).toBe(200);
     expect(
-      (await server.request(`/agentation/annotations/${annotation.id}`, author, "DELETE")).status,
+      (
+        await server.request(`/agentation/annotations/${annotation.id}`, author, {
+          method: "DELETE",
+        })
+      ).status,
     ).toBe(200);
     expect(
       await server.prisma.agentationAnnotation.findUnique({
         where: { id: annotation.id },
       }),
     ).toMatchObject({ status: "dismissed" });
-    expect((await server.request(inboxPath, server.actors[2], "DELETE")).status).toBe(204);
+    expect((await server.request(inboxPath, server.actors[2], { method: "DELETE" })).status).toBe(
+      204,
+    );
     for (const id of [input.id, annotation.id]) {
       const replay = await server.request(
         `/agentation/sessions/${session.id}/annotations`,
         author,
-        "POST",
-        { ...input, id },
+        { method: "POST", body: { ...input, id } },
       );
       expect(agentationAnnotationResponseSchema.parse(await replay.json()).status).toBe(
         "dismissed",
@@ -323,25 +332,26 @@ describe("installed Agentation MCP against the authenticated adapter", () => {
       _max: { sequence: true },
     });
     const cursor = String(latest._max.sequence);
-    const action = await server.request(
-      `/agentation/sessions/${session.id}/action`,
-      author,
-      "POST",
-      { output: "Handle these annotations" },
-    );
+    const action = await server.request(`/agentation/sessions/${session.id}/action`, author, {
+      method: "POST",
+      body: { output: "Handle these annotations" },
+    });
     await expectHttpStatus(action, 200);
     expect((await nextEvent(session.id, "action.requested", cursor)).payload).toMatchObject({
       sessionId: session.id,
       output: "Handle these annotations",
     });
-    await server.request(`/agentation/annotations/${annotation.id}`, author, "PATCH", {
-      comment: "Updated before reconnect",
+    await server.request(`/agentation/annotations/${annotation.id}`, author, {
+      method: "PATCH",
+      body: { comment: "Updated before reconnect" },
     });
     expect((await nextEvent(session.id, "annotation.updated", cursor)).payload).toMatchObject({
       id: annotation.id,
       comment: "Updated before reconnect",
     });
-    await server.request(`/feedback/agentation_${annotation.id}`, server.actors[2], "DELETE");
+    await server.request(`/feedback/agentation_${annotation.id}`, server.actors[2], {
+      method: "DELETE",
+    });
     const deleted = await nextEvent(session.id, "annotation.updated");
     expect(deleted.payload).toMatchObject({
       id: annotation.id,
@@ -433,8 +443,9 @@ describe("installed Agentation MCP all-session watch", () => {
       annotations: [],
     });
     const author = server.actors[0];
-    const sessionResponse = await server.request("/agentation/sessions", author, "POST", {
-      url: `http://localhost:3000/contract/${randomUUID()}`,
+    const sessionResponse = await server.request("/agentation/sessions", author, {
+      method: "POST",
+      body: { url: `http://localhost:3000/contract/${randomUUID()}` },
     });
     await expectHttpStatus(sessionResponse, 201);
     const session = agentationSessionResponseSchema.parse(await sessionResponse.json());
@@ -443,14 +454,12 @@ describe("installed Agentation MCP all-session watch", () => {
       timeoutSeconds: 5,
       batchWindowSeconds: 0.1,
     });
-    await vi.waitFor(() =>
-      expect(getAgentationSseConnectionCounts().agentListeners).toBeGreaterThan(agentBaseline),
-    );
-    const create = await server.request(
-      `/agentation/sessions/${session.id}/annotations`,
-      author,
-      "POST",
-      {
+    await vi.waitFor(() => {
+      expect(getAgentationSseConnectionCounts().agentListeners).toBeGreaterThan(agentBaseline);
+    });
+    const create = await server.request(`/agentation/sessions/${session.id}/annotations`, author, {
+      method: "POST",
+      body: {
         id: randomUUID(),
         x: 10,
         y: 20,
@@ -459,7 +468,7 @@ describe("installed Agentation MCP all-session watch", () => {
         elementPath: "main > button",
         timestamp: Date.now(),
       },
-    );
+    });
     await expectHttpStatus(create, 201);
     const created = agentationAnnotationResponseSchema.parse(await create.json());
     const result = await watching;

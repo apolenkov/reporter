@@ -109,11 +109,15 @@ const periodRow = (overrides: Partial<PeriodRowFromRepo> = {}): PeriodRowFromRep
   ...overrides,
 });
 
+interface ReopenScenario {
+  row?: Partial<PeriodRowFromRepo>;
+  allowReopenAfterPublish?: boolean;
+}
+
 const canReopenAt = (
   now: number,
   reopenWindowHours = WINDOW_HOURS,
-  row: Partial<PeriodRowFromRepo> = {},
-  allowReopenAfterPublish = true,
+  { row = {}, allowReopenAfterPublish = true }: ReopenScenario = {},
 ): boolean =>
   toPeriodListItem(periodRow(row), { allowReopenAfterPublish, reopenWindowHours }, now).canReopen;
 
@@ -142,13 +146,14 @@ describe("toPeriodListItem — canReopen", () => {
   });
 
   it("is false when the reopen policy is off", () => {
-    expect(canReopenAt(PUBLISHED_AT.getTime() + MS_PER_HOUR, WINDOW_HOURS, {}, false)).toBe(false);
+    const now = PUBLISHED_AT.getTime() + MS_PER_HOUR;
+    expect(canReopenAt(now, WINDOW_HOURS, { allowReopenAfterPublish: false })).toBe(false);
   });
 
   it("is false without a publishedAt to measure the window from", () => {
     expect(
       canReopenAt(PUBLISHED_AT.getTime() + MS_PER_HOUR, WINDOW_HOURS, {
-        publishedAt: null,
+        row: { publishedAt: null },
       }),
     ).toBe(false);
   });
@@ -158,7 +163,7 @@ describe("toPeriodListItem — canReopen", () => {
     (periodState) => {
       expect(
         canReopenAt(PUBLISHED_AT.getTime() + MS_PER_HOUR, WINDOW_HOURS, {
-          periodState,
+          row: { periodState },
         }),
       ).toBe(false);
     },

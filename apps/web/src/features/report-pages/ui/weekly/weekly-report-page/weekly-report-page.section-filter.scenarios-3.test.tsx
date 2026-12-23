@@ -156,13 +156,17 @@ describe("WeeklyReportPage — Submitted/All filter + anti-empty-state (§7) —
       expectDefined(document.getElementById(`report-lead-${AUTHOR_ID_B}-product-${PRODUCT_ID_B}`)),
     ).getByRole("button", { name: /Product Beta/ });
 
-    await userEvent.click(productAToggle);
+    // Both content sections of a published report start expanded.
     expect(productAToggle).toHaveAttribute("aria-expanded", "true");
-    expect(productBToggle).toHaveAttribute("aria-expanded", "false");
+    expect(productBToggle).toHaveAttribute("aria-expanded", "true");
+
+    await userEvent.click(productAToggle);
+    expect(productAToggle).toHaveAttribute("aria-expanded", "false");
+    expect(productBToggle).toHaveAttribute("aria-expanded", "true");
 
     await userEvent.click(screen.getByTitle("Jump to Bob's section"));
-    expect(productAToggle).toHaveAttribute("aria-expanded", "true");
-    expect(productBToggle).toHaveAttribute("aria-expanded", "false");
+    expect(productAToggle).toHaveAttribute("aria-expanded", "false");
+    expect(productBToggle).toHaveAttribute("aria-expanded", "true");
   });
 });
 describe("WeeklyReportPage — Submitted/All filter + anti-empty-state (§7) — 4", () => {

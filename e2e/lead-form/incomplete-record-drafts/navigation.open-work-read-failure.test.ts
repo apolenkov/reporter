@@ -182,13 +182,13 @@ void test("empty report states explain why authoring is unavailable", async () =
   await loginAsLead();
   await command(["network", "requests"]);
   await open(`/reporter/report/${LEAD_FORM_FIXTURE.futureReportId}?mode=slides`);
-  await waitText("Report section unavailable");
-  assert.equal(
-    await roleText("heading", "Report section unavailable"),
-    "Report section unavailable",
-  );
+  // A week that has not opened is not found, in slides as in the document view.
+  await waitText("Report not found");
+  assert.equal(await roleText("heading", "Report not found"), "Report not found");
   assert.ok(
-    (await snapshot()).snapshot.includes("You have no section this week. Ask an Admin to add one."),
+    (await snapshot()).snapshot.includes(
+      "This week has not opened yet, or the link is out of date.",
+    ),
   );
   assert.equal(await getAttr(await roleRef("link", "Report history"), "href"), "/reports");
   assert.equal(

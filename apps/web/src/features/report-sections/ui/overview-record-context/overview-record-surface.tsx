@@ -1,5 +1,6 @@
 import { PopoverContent } from "@weeklyreport/ui/components/ui/popover";
 import { Sheet, SheetContent, SheetTitle } from "@weeklyreport/ui/components/ui/sheet/sheet";
+import { isOnNotice } from "@weeklyreport/ui/lib/notice";
 import { type JSX, type ReactNode, type RefObject, useSyncExternalStore } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
@@ -48,7 +49,7 @@ function createSurfaceHandlers(
   return {
     outside: (event: Event) => {
       event.preventDefault();
-      if (!dirty && !nested) close();
+      if (!dirty && !nested && !isOnNotice(event)) close();
     },
     escape: (event: KeyboardEvent) => {
       event.preventDefault();
@@ -109,7 +110,7 @@ export function OverviewRecordSurface({
   return (
     <PopoverContent
       aria-label={t("rec.r")}
-      className="w-[392px] overflow-y-auto overscroll-contain"
+      className="w-98 overflow-y-auto overscroll-contain"
       style={{
         maxHeight:
           "min(var(--radix-popover-content-available-height, calc(100dvh - 1rem)), calc(100dvh - var(--sticky-toolbar-offset, 0px) - 1rem))",

@@ -19,11 +19,13 @@ function expectPairCovered(left: Factor, right: Factor, rows: readonly Assignmen
   }
 }
 
+function expectCompleteRow(factors: readonly Factor[], row: Assignment): void {
+  expect(Object.keys(row).sort()).toEqual(factors.map(({ id }) => id).sort());
+  for (const factor of factors) expect(factor.values).toContain(row[factor.id]);
+}
+
 function expectCoverage(factors: readonly Factor[], rows: readonly Assignment[]): void {
-  for (const row of rows) {
-    expect(Object.keys(row).sort()).toEqual(factors.map(({ id }) => id).sort());
-    for (const factor of factors) expect(factor.values).toContain(row[factor.id]);
-  }
+  for (const row of rows) expectCompleteRow(factors, row);
   for (const [index, factor] of factors.entries()) {
     expect(new Set(rows.map((row) => row[factor.id]))).toEqual(new Set(factor.values));
     for (const other of factors.slice(index + 1)) expectPairCovered(factor, other, rows);

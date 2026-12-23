@@ -48,7 +48,8 @@ export function reportHref(role: Role, reportId: string): string {
 }
 
 export function leadHref(role: Role, reportId: string, authorId: string): string {
-  return `${reportHref(role, reportId)}?authorId=${encodeURIComponent(authorId)}&scope=lead`;
+  const author = encodeURIComponent(authorId);
+  return `${reportHref(role, reportId)}?authorId=${author}&scope=lead#report-lead-${author}`;
 }
 
 export function productHref(role: Role, reportId: string, productId: string): string {

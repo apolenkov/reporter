@@ -10,6 +10,7 @@
 - [x] 2.2 The sign-in button stays when the session check fails
 - [x] 2.3 A failed sign-in opens the error page without the internal cause
 - [x] 2.4 One tagline per page load
+- [x] 2.5 A sign-in over the rate limit opens the error page
 
 ## 3. First launch
 

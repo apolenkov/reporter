@@ -56,7 +56,7 @@ describe("productEssence", () => {
   it.each(["paused", "postponed"] as const)("never calls %s work the week outcome", (status) => {
     const putOff = makeItem({ id: "i1", text: "Put off", priorityRank: 1, status });
 
-    expect(productEssence(makeReport({ currentWeek: [putOff] }))).toBeNull();
+    expect(productEssence(makeReport({ currentWeek: [putOff] }))).toEqual({ kind: "noOutcome" });
     expect(
       productEssence(
         makeReport({ currentWeek: [putOff, makeItem({ id: "i2", text: "Shipped the import" })] }),
@@ -64,7 +64,18 @@ describe("productEssence", () => {
     ).toEqual({ kind: "text", text: "Shipped the import" });
   });
 
-  it("returns no essence for a calm product without work", () => {
-    expect(productEssence(makeReport())).toBeNull();
+  it("says there is no outcome for a calm product with only a plan", () => {
+    const report = makeReport({ nextWeek: [makeItem({ id: "i1", text: "Start the pilot" })] });
+
+    expect(productEssence(report)).toEqual({ kind: "noOutcome" });
+  });
+
+  it("leaves the line to the note about a mark without a risk", () => {
+    const report = makeReport({
+      unbackedMark: "yellow",
+      nextWeek: [makeItem({ id: "i1", text: "Start the pilot" })],
+    });
+
+    expect(productEssence(report)).toBeNull();
   });
 });

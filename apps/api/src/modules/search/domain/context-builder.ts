@@ -1,4 +1,4 @@
-import type { CanonicalStatus, SourceCitation } from "@weeklyreport/shared";
+import { type CanonicalStatus, omitProperties, type SourceCitation } from "@weeklyreport/shared";
 
 import {
   buildGroundingAggregates,
@@ -96,7 +96,7 @@ type EvidenceBudget = Readonly<{
   omittedCount: number;
 }>;
 
-const promptSource = ({ reportId: _reportId, ...source }: SourceCitation) => source;
+const promptSource = (source: SourceCitation) => omitProperties(source, ["reportId"]);
 
 export const groundingPromptData = (
   bundle: Omit<GroundingBundle, "estimatedTokens">,
@@ -128,11 +128,15 @@ const uniqueStatusFacts = (
         index,
     );
 
+interface BundleContents {
+  readonly evidence: readonly GroundingEvidence[];
+  readonly acceptedCandidates: readonly SearchCandidate[];
+  readonly truncated: boolean;
+}
+
 const bundleShape = (
   aggregates: GroundingAggregates,
-  evidence: readonly GroundingEvidence[],
-  acceptedCandidates: readonly SearchCandidate[],
-  truncated: boolean,
+  { evidence, acceptedCandidates, truncated }: BundleContents,
 ): Omit<GroundingBundle, "estimatedTokens"> => ({
   aggregates: {
     ...aggregates,
@@ -165,7 +169,7 @@ const budgetEvidence = (
         },
       ];
       const acceptedCandidates = [...budget.acceptedCandidates, candidate];
-      const tentative = bundleShape(aggregates, evidence, acceptedCandidates, false);
+      const tentative = bundleShape(aggregates, { evidence, acceptedCandidates, truncated: false });
       return estimatedPromptTokens(tentative) <= tokenBudget
         ? {
             evidence,
@@ -189,12 +193,11 @@ export function buildGroundingBundle(
   const { contextTokenBudget, classificationContext, evidenceCandidates = candidates } = options;
   const aggregates = buildGroundingAggregates(candidates, plan, classificationContext);
   const budget = budgetEvidence(evidenceCandidates, aggregates, contextTokenBudget);
-  const shape = bundleShape(
-    aggregates,
-    budget.evidence,
-    budget.acceptedCandidates,
-    budget.omittedCount > 0 || evidenceCandidates.length < candidates.length,
-  );
+  const shape = bundleShape(aggregates, {
+    evidence: budget.evidence,
+    acceptedCandidates: budget.acceptedCandidates,
+    truncated: budget.omittedCount > 0 || evidenceCandidates.length < candidates.length,
+  });
   const estimatedTokens = estimatedPromptTokens(shape);
   if (estimatedTokens > contextTokenBudget) {
     throw new GroundingContextBudgetExceededError();

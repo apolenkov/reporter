@@ -15,9 +15,13 @@ export function useFocusAfterRowRemoved<T extends HTMLElement>(
   useEffect(() => {
     // A click on empty page space blurs to body without a focusin, so the
     // pointer also says where the user is; the removal itself fires neither.
+    // A window opened from the row is portaled out of the container, so moving
+    // inside it keeps the last answer.
     const track = (event: Event) => {
-      focusWasInside.current =
-        event.target instanceof Node && containerRef.current?.contains(event.target) === true;
+      if (!(event.target instanceof Element)) return;
+      const inside = containerRef.current?.contains(event.target) === true;
+      if (!inside && event.target.closest('[role="dialog"], [role="alertdialog"]')) return;
+      focusWasInside.current = inside;
     };
     document.addEventListener("focusin", track);
     document.addEventListener("pointerdown", track);

@@ -2,7 +2,7 @@
 
 import "@testing-library/jest-dom/vitest";
 
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import type { HistoryEntry } from "../../../report-sections";
@@ -45,6 +45,30 @@ describe("HistoryPanel desktop empty composition", () => {
     expect(
       screen.getByText("No reports yet. Published reports will appear here."),
     ).toBeInTheDocument();
+  });
+});
+
+describe("HistoryPanel failed refresh", () => {
+  it("keeps the complete list and says how old it is instead of calling it partial", () => {
+    const retry = vi.fn();
+    render(
+      <HistoryPanel
+        entries={[]}
+        streak={0}
+        includeArchive={false}
+        isLoading={false}
+        failure={{ staleSince: Date.now(), isRetrying: false, retry }}
+        truncated={false}
+        summaryTitle="History Summary"
+        isLead
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(retry).toHaveBeenCalledOnce();
+    expect(screen.getByTestId("stale-data-notice")).toBeInTheDocument();
+    expect(screen.getByTestId("history-empty-state")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 });
 

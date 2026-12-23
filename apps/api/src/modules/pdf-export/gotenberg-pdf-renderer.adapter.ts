@@ -55,34 +55,42 @@ class InvalidRenderResponseError extends Error {
   }
 }
 
+const readBoundedChunks = async (
+  reader: ReadableStreamDefaultReader<Uint8Array>,
+): Promise<{ chunks: readonly Uint8Array[]; totalBytes: number }> => {
+  const chunks: Uint8Array[] = [];
+  const progress = { totalBytes: 0 };
+  for (;;) {
+    const result = await reader.read();
+    if (result.done) return { chunks, totalBytes: progress.totalBytes };
+    const nextTotal = progress.totalBytes + result.value.byteLength;
+    if (nextTotal > MAX_RENDER_RESPONSE_BYTES) throw new RenderResponseTooLargeError();
+    chunks.push(result.value);
+    progress.totalBytes = nextTotal;
+  }
+};
+
+const joinChunks = (chunks: readonly Uint8Array[], totalBytes: number): Uint8Array => {
+  const bytes = new Uint8Array(totalBytes);
+  const written = chunks.reduce((offset, chunk) => {
+    bytes.set(chunk, offset);
+    return offset + chunk.byteLength;
+  }, 0);
+  return bytes.subarray(0, written);
+};
+
 const readBoundedBody = async (body: ReadableStream<Uint8Array> | null): Promise<Uint8Array> => {
   if (body === null) return new Uint8Array(0);
   const reader = body.getReader();
-  const chunks: Uint8Array[] = [];
-  const progress = { totalBytes: 0 };
   try {
-    for (;;) {
-      const result = await reader.read();
-      if (result.done) break;
-      const nextTotal = progress.totalBytes + result.value.byteLength;
-      if (nextTotal > MAX_RENDER_RESPONSE_BYTES) {
-        throw new RenderResponseTooLargeError();
-      }
-      chunks.push(result.value);
-      progress.totalBytes = nextTotal;
-    }
+    const { chunks, totalBytes } = await readBoundedChunks(reader);
+    return joinChunks(chunks, totalBytes);
   } catch (error) {
     await reader.cancel().catch(() => undefined);
     throw error;
   } finally {
     reader.releaseLock();
   }
-  const bytes = new Uint8Array(progress.totalBytes);
-  const written = chunks.reduce((offset, chunk) => {
-    bytes.set(chunk, offset);
-    return offset + chunk.byteLength;
-  }, 0);
-  return bytes.subarray(0, written);
 };
 
 const hasPdfHeader = (bytes: Uint8Array): boolean =>

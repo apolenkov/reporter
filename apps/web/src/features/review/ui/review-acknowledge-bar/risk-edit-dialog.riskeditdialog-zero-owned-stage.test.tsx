@@ -63,8 +63,7 @@ describe("RiskEditDialog — zero-owned-stage guard", () => {
       target: { value: "Escalate" },
     });
 
-    const backdrop = document.querySelector<HTMLElement>('[role="presentation"]');
-    if (!backdrop) throw new Error("backdrop not found");
+    const backdrop = screen.getByRole("dialog");
     fireEvent.keyDown(backdrop, { key: "Enter", ctrlKey: true });
 
     // The keyboard shortcut routes through handleSave, which early-returns on

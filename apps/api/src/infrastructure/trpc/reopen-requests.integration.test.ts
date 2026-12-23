@@ -167,6 +167,16 @@ describe("ReopenRequest one-pending partial index (integration)", () => {
     const pages: Awaited<ReturnType<typeof service.listReopenRequests>>[] = [];
     const returnedIds: string[] = [];
     let cursor: Awaited<ReturnType<typeof service.listReopenRequests>>["nextCursor"] | undefined;
+    const deleteFirstPageAnchor = async (
+      page: Awaited<ReturnType<typeof service.listReopenRequests>>,
+    ): Promise<void> => {
+      const anchor = page.items.at(-1);
+      if (!anchor || !page.nextCursor) {
+        throw new Error("expected a full first page with a continuation");
+      }
+      expect(page.nextCursor.id).toBe(anchor.id);
+      await prisma.reopenRequest.delete({ where: { id: anchor.id } });
+    };
 
     do {
       const page = await service.listReopenRequests({
@@ -178,14 +188,7 @@ describe("ReopenRequest one-pending partial index (integration)", () => {
       pages.push(page);
       returnedIds.push(...page.items.map((item) => item.id));
 
-      if (pages.length === 1) {
-        const anchor = page.items.at(-1);
-        if (!anchor || !page.nextCursor) {
-          throw new Error("expected a full first page with a continuation");
-        }
-        expect(page.nextCursor.id).toBe(anchor.id);
-        await prisma.reopenRequest.delete({ where: { id: anchor.id } });
-      }
+      if (pages.length === 1) await deleteFirstPageAnchor(page);
       cursor = page.nextCursor ?? undefined;
     } while (cursor);
 

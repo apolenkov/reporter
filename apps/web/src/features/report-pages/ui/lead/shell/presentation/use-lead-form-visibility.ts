@@ -1,11 +1,12 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import type { ComponentProps } from "react";
 
-import { useTranslations } from "../../../../../../i18n/provider";
 import { useQueryErrorHandler } from "../../../../../../shared/hooks/query/use-query-error-handler";
 import type { SessionUser } from "../../../../../../shared/lib/auth/session-provider";
 import { useTRPC } from "../../../../../../shared/lib/trpc/trpc-context";
+import type { LoadProblem } from "../../../../../../shared/ui/feedback/stale-data/load-problem";
 import {
   crossAuthorContentFetchEnabled,
   type CrossAuthorContentRow,
@@ -13,6 +14,7 @@ import {
 import type { RecordVisibility } from "../../../../../report-sections/client";
 import { useRecordVisibility } from "../../../../../report-sections/client";
 import { deriveDeckVisibility } from "../retained-record-copy-form/use-lead-form-data-helpers";
+import type { RequiredRead } from "../use-lead-form-data/use-lead-form-required-reads";
 
 export interface DeckVisibilityState {
   readonly recordVisibility: RecordVisibility;
@@ -93,20 +95,22 @@ export function useCrossAuthorContent({
     viewerKey,
   ];
   const query = useQuery({ ...options, queryKey, enabled });
-  const t = useTranslations("leadShell");
+  // Log only: the form shows the failure in its notice or in an error block.
   useQueryErrorHandler(query, {
     event: "leadForm.crossAuthorContent.load_failed",
     component: "LeadForm",
     procedure: "leadForm.crossAuthorContent",
     context: { reportId: targetReportId || null },
-    toastPrefix: t("queries.failedCoOwnerContent"),
   });
   return {
     data: enabled ? query.data : undefined,
     isPending: enabled && query.isPending,
+    read: enabled ? query : null,
   };
 }
 export interface CrossAuthorContentResult {
   readonly data: readonly CrossAuthorContentRow[] | undefined;
   readonly isPending: boolean;
+  // Null while the read is switched off, so an earlier failure says nothing.
+  readonly read: (RequiredRead & ComponentProps<typeof LoadProblem>["query"]) | null;
 }

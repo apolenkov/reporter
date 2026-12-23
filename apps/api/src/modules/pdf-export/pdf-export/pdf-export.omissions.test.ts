@@ -151,6 +151,9 @@ function harness(firstPublication: readonly SectionInput[]) {
       findUnique: ({ where }: { where: { id: string } }) =>
         Promise.resolve(jobs.get(where.id) ?? null),
     },
+    appSettings: {
+      findUniqueOrThrow: () => Promise.resolve({ defaultTimezone: "Europe/Moscow" }),
+    },
   } as unknown as PrismaService;
   const repository = new PdfExportPrismaRepository(prisma);
   const service = new PdfExportService(
@@ -167,7 +170,10 @@ function harness(firstPublication: readonly SectionInput[]) {
   async function requestJob(session: UserSession): Promise<void> {
     const snapshot = await repository.getPublishedReportForExport(REPORT, session);
     if (!snapshot) throw new Error("The fixture report must be readable.");
-    await repository.createExportJob(pendingJob, session.userId, snapshot);
+    await repository.createExportJob(pendingJob, {
+      requestedBy: session.userId,
+      publicationSnapshot: snapshot,
+    });
   }
 
   return {
@@ -223,6 +229,15 @@ describe("PDF export omission totals", () => {
       decisions: 0,
       unknown: true,
     });
+  });
+
+  it("hands the render the organization clock to print moments on", async () => {
+    const { service, requestJob } = harness([own()]);
+    await requestJob(head);
+
+    const render = await service.getPdfExportRender(JOB, head.userId, REPORT);
+
+    expect(render.organizationTimeZone).toBe("Europe/Moscow");
   });
 
   it("refuses the render to anyone but the job's requester", async () => {

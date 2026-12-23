@@ -19,6 +19,27 @@ import {
   aiProviderTestJobDataSchema,
 } from "./ai-provider-test.queue.js";
 
+interface ExecutionClaim {
+  readonly executionId: string;
+  readonly executionAttempt: number;
+}
+
+interface ClaimedExecutionCompletion {
+  readonly failureCode: string | null;
+  readonly checks: ProviderExecutionCompletion["checks"];
+  readonly executionAttempt: number;
+}
+
+interface ProviderFailure {
+  readonly statusCode: number | undefined;
+  readonly retryable: boolean;
+}
+
+interface FailureClassification {
+  readonly outcome: Exclude<AiProviderTestOutcome, "passed">;
+  readonly failureCode: string;
+}
+
 @Injectable()
 export class AiProviderTestProcessor extends RawBullMqProcessor<AiProviderTestJobData> {
   protected readonly queueName = AI_PROVIDER_TEST_QUEUE_NAME;
@@ -47,7 +68,6 @@ export class AiProviderTestProcessor extends RawBullMqProcessor<AiProviderTestJo
 
   protected readonly onJobFailed = async (
     job: Job<AiProviderTestJobData> | undefined,
-    _error: Error,
   ): Promise<void> => {
     // job.data is untrusted Redis JSON: a null/primitive payload or a
     // non-string id must neither crash the hook nor reach durable writes.
@@ -57,24 +77,20 @@ export class AiProviderTestProcessor extends RawBullMqProcessor<AiProviderTestJo
       failureCode: AI_PROVIDER_TEST_JOB_FAILED,
     });
     if (!job) return;
-    // The enqueuer sets the BullMQ job id to the execution id, so a mismatched
-    // or empty identity marks a stale/foreign delivery that must not write.
-    if (!executionId || job.id !== executionId) return;
-    // The durable claim identity is attemptsStarted; attemptsMade only decides
-    // whether the retry budget is exhausted and this failure is terminal. A
-    // counter BullMQ never produced cannot prove exhaustion.
-    const executionAttempt = job.attemptsStarted;
-    if (!Number.isSafeInteger(executionAttempt) || executionAttempt < 1) return;
-    if (!Number.isSafeInteger(job.attemptsMade) || job.attemptsMade < (job.opts.attempts ?? 1)) {
-      return;
-    }
+    const claim = exhaustedExecutionClaim(job, executionId);
+    if (claim) await this.recordExhaustedExecution(claim);
+  };
+
+  private readonly recordExhaustedExecution = async ({
+    executionId,
+    executionAttempt,
+  }: ExecutionClaim): Promise<void> => {
     try {
-      await this.completeClaimedExecution(
-        executionId,
-        "inconclusive",
-        AI_PROVIDER_TEST_JOB_FAILED,
-        { checks: [], executionAttempt },
-      );
+      await this.completeClaimedExecution(executionId, "inconclusive", {
+        failureCode: AI_PROVIDER_TEST_JOB_FAILED,
+        checks: [],
+        executionAttempt,
+      });
     } catch {
       // A rejected terminal write leaves the row running for the manual queue
       // retry; log fixed identity fields only — error payloads can carry
@@ -94,7 +110,7 @@ export class AiProviderTestProcessor extends RawBullMqProcessor<AiProviderTestJo
     }
     const { executionId } = parsed.data;
     const executionAttempt = job.attemptsStarted;
-    if (!Number.isSafeInteger(executionAttempt) || executionAttempt < 1) {
+    if (!isProcessingAttempt(executionAttempt)) {
       throw new Error("AI provider test job has no processing attempt");
     }
     if (!(await this.repository.startExecution(executionId, executionAttempt))) {
@@ -109,56 +125,69 @@ export class AiProviderTestProcessor extends RawBullMqProcessor<AiProviderTestJo
       });
     } catch (error) {
       const classification = classifyFailure(error);
-      await this.completeClaimedExecution(
-        executionId,
-        classification.outcome,
-        classification.failureCode,
-        { checks: [], executionAttempt },
-      );
+      await this.completeClaimedExecution(executionId, classification.outcome, {
+        failureCode: classification.failureCode,
+        checks: [],
+        executionAttempt,
+      });
     }
   };
 
   private readonly completeClaimedExecution = async (
     executionId: string,
     outcome: AiProviderTestOutcome,
-    failureCode: string | null,
-    claim: Readonly<{
-      checks: ProviderExecutionCompletion["checks"];
-      executionAttempt: number;
-    }>,
+    completion: ClaimedExecutionCompletion,
   ): Promise<void> => {
-    const completed = await this.repository.completeExecution(executionId, outcome, {
-      failureCode,
-      ...claim,
-    });
+    const completed = await this.repository.completeExecution(executionId, outcome, completion);
     if (completed) return;
     this.logger.warn("AI provider test execution claim was superseded", {
       executionId,
-      executionAttempt: claim.executionAttempt,
+      executionAttempt: completion.executionAttempt,
     });
   };
 }
 
-const classifyFailure = (
-  error: unknown,
-): Readonly<{
-  outcome: Exclude<AiProviderTestOutcome, "passed">;
-  failureCode: string;
-}> => {
-  if (isProviderFailure(error)) {
-    if (error.statusCode === HTTP_UNAUTHORIZED || error.statusCode === HTTP_FORBIDDEN) {
-      return {
-        outcome: "configuration_error",
-        failureCode: "provider_authentication_failed",
-      };
-    }
-    if (error.retryable) {
-      return {
-        outcome: "inconclusive",
-        failureCode: "provider_transient_failure",
-      };
-    }
+const isProcessingAttempt = (attempt: number): boolean =>
+  Number.isSafeInteger(attempt) && attempt >= 1;
+
+// A counter BullMQ never produced cannot prove exhaustion.
+const mayStillRetry = (job: Job<AiProviderTestJobData>): boolean =>
+  !Number.isSafeInteger(job.attemptsMade) || job.attemptsMade < (job.opts.attempts ?? 1);
+
+/** The execution a terminally failed job may close, or null when it must not write. */
+const exhaustedExecutionClaim = (
+  job: Job<AiProviderTestJobData>,
+  executionId: string | undefined,
+): ExecutionClaim | null => {
+  // The enqueuer sets the BullMQ job id to the execution id, so a mismatched
+  // or empty identity marks a stale/foreign delivery that must not write.
+  if (!executionId || job.id !== executionId) return null;
+  // The durable claim identity is attemptsStarted; attemptsMade only decides
+  // whether the retry budget is exhausted and this failure is terminal.
+  const executionAttempt = job.attemptsStarted;
+  if (!isProcessingAttempt(executionAttempt) || mayStillRetry(job)) return null;
+  return { executionId, executionAttempt };
+};
+
+const classifyProviderFailure = (error: ProviderFailure): FailureClassification | null => {
+  if (error.statusCode === HTTP_UNAUTHORIZED || error.statusCode === HTTP_FORBIDDEN) {
+    return {
+      outcome: "configuration_error",
+      failureCode: "provider_authentication_failed",
+    };
   }
+  if (error.retryable) {
+    return {
+      outcome: "inconclusive",
+      failureCode: "provider_transient_failure",
+    };
+  }
+  return null;
+};
+
+const classifyFailure = (error: unknown): FailureClassification => {
+  const providerFailure = isProviderFailure(error) ? classifyProviderFailure(error) : null;
+  if (providerFailure) return providerFailure;
   if (error instanceof Error && /protocol|schema|shape|invalid/iu.test(error.message)) {
     return {
       outcome: "incompatible",
@@ -168,12 +197,8 @@ const classifyFailure = (
   return { outcome: "inconclusive", failureCode: "provider_unavailable" };
 };
 
-const isProviderFailure = (
-  error: unknown,
-): error is Readonly<{
-  statusCode: number | undefined;
-  retryable: boolean;
-}> => typeof error === "object" && error !== null && "statusCode" in error && "retryable" in error;
+const isProviderFailure = (error: unknown): error is ProviderFailure =>
+  typeof error === "object" && error !== null && "statusCode" in error && "retryable" in error;
 
 const HTTP_UNAUTHORIZED = 401;
 const HTTP_FORBIDDEN = 403;

@@ -74,16 +74,21 @@ function worstMark(marks: readonly (string | null)[]): string | null {
   return marks.includes("yellow") ? "yellow" : null;
 }
 
+function alarmFor(covering: readonly Risk[]): "red" | "yellow" | null {
+  if (covering.length === 0) return null;
+  return covering.some(({ severity }) => severity === "blocked") ? "red" : "yellow";
+}
+
+function recognisedMark(mark: StageMark): "red" | "yellow" | "green" | null {
+  return mark === "red" || mark === "yellow" || mark === "green" ? mark : null;
+}
+
 function expectedStage(stage: Stage, risks: readonly Risk[]) {
   const covering = risks.filter(
     (risk) => isCompleteRisk(risk) && (risk.stageNames?.includes(stage.stageName) ?? false),
   );
-  const alarmSeverity = covering.some(({ severity }) => severity === "blocked") ? "red" : "yellow";
-  const alarm = covering.length === 0 ? null : alarmSeverity;
-  const validMark =
-    stage.status === "red" || stage.status === "yellow" || stage.status === "green"
-      ? stage.status
-      : null;
+  const alarm = alarmFor(covering);
+  const validMark = recognisedMark(stage.status);
   const unbacked = validMark === "red" || validMark === "yellow" ? validMark : null;
   return {
     status: alarm ?? (validMark === null ? null : "green"),

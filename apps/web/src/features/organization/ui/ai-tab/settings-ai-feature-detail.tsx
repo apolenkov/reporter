@@ -9,6 +9,7 @@ import { Badge } from "@weeklyreport/ui/components/ui/badge";
 import { type JSX, useEffect, useRef, useState } from "react";
 
 import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
+import { useReportDirty } from "../../../../shared/hooks/drafts/use-report-dirty";
 import { ConfirmationDialog } from "../../../../shared/ui/dialogs/confirmation-dialog";
 import { SettingsAiPromptLifecycle } from "./settings-ai-prompt-lifecycle";
 import { PromptEditor, PromptHistory } from "./settings-ai-prompt-sections";
@@ -16,6 +17,7 @@ import { PromptEditor, PromptHistory } from "./settings-ai-prompt-sections";
 type FeatureDetailProps = Readonly<{
   feature: AiPromptFeatureRead;
   onRefresh: () => Promise<unknown>;
+  onDirtyChange?: ((dirty: boolean) => void) | undefined;
 }>;
 
 function lifecycleLabel(
@@ -66,13 +68,18 @@ function useFeaturePromptState(feature: AiPromptFeatureRead) {
         ["active", "validated", "superseded"].includes(bundle.lifecycle),
     ) ?? null;
   const selectedInstructions = instructions ?? selected?.promptContents ?? null;
+  const hasChanges =
+    dirty &&
+    selected !== null &&
+    selectedInstructions !== null &&
+    JSON.stringify(selectedInstructions) !== JSON.stringify(selected.promptContents);
   const selectVersionImmediately = (bundle: AiPromptBundleRead) => {
     setDirty(false);
     setSelectedId(bundle.id);
     setInstructions(bundle.promptContents);
   };
   const selectVersion = (bundle: AiPromptBundleRead) => {
-    if (dirty) {
+    if (hasChanges) {
       setPendingSelection(bundle);
       return;
     }
@@ -93,7 +100,7 @@ function useFeaturePromptState(feature: AiPromptFeatureRead) {
   return {
     updateInstruction,
     handleLifecycleSelection,
-    dirty,
+    hasChanges,
     setDirty,
     pendingSelection,
     setPendingSelection,
@@ -144,10 +151,14 @@ function FeatureDetailHeader({
   );
 }
 
-export function SettingsAiFeatureDetail({ feature, onRefresh }: FeatureDetailProps): JSX.Element {
+export function SettingsAiFeatureDetail({
+  feature,
+  onRefresh,
+  onDirtyChange,
+}: FeatureDetailProps): JSX.Element {
   const t = useTranslations("adminOrg");
   const {
-    dirty,
+    hasChanges,
     setDirty,
     pendingSelection,
     setPendingSelection,
@@ -160,6 +171,7 @@ export function SettingsAiFeatureDetail({ feature, onRefresh }: FeatureDetailPro
     updateInstruction,
     handleLifecycleSelection,
   } = useFeaturePromptState(feature);
+  useReportDirty(hasChanges, onDirtyChange);
 
   if (!selectedInstructions || !selected) {
     return (
@@ -175,7 +187,7 @@ export function SettingsAiFeatureDetail({ feature, onRefresh }: FeatureDetailPro
         selected={selected}
         base={base}
         selectedInstructions={selectedInstructions}
-        dirty={dirty}
+        dirty={hasChanges}
         active={active}
         onSelectionChange={handleLifecycleSelection}
         onDirtyChange={setDirty}
@@ -197,7 +209,7 @@ export function SettingsAiFeatureDetail({ feature, onRefresh }: FeatureDetailPro
         history={feature.control.history}
         active={active}
         selected={selected}
-        dirty={dirty}
+        dirty={hasChanges}
         onSelect={selectVersion}
       />
       <ConfirmationDialog

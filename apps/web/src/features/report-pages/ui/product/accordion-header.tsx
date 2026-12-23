@@ -1,3 +1,4 @@
+import type { UnbackedMark } from "@weeklyreport/shared";
 import { Button } from "@weeklyreport/ui/components/ui/button";
 import { type LucideIcon, Minus } from "lucide-react";
 import type { CSSProperties, JSX } from "react";
@@ -16,7 +17,7 @@ const EMPTY_CONFIG: StatusConfig = {
 };
 
 const ESSENCE_CLASS =
-  "line-clamp-2 text-compact text-[var(--color-foreground)] [overflow-wrap:anywhere] hyphens-auto";
+  "order-2 line-clamp-2 min-w-0 text-compact text-[var(--color-foreground)] [overflow-wrap:anywhere] hyphens-auto max-md:basis-full";
 
 // The line quotes a record, so it steps aside once the record itself is in
 // sight: in the open section and on paper. A missing reason is said nowhere else.
@@ -29,12 +30,66 @@ function EssenceLine({
 }): JSX.Element | null {
   const t = useTranslations("headReports");
   if (essence?.kind === "missingReason") {
-    return <span className={ESSENCE_CLASS}>{t("reportSummary.missingReason")}</span>;
+    return (
+      <span data-part="essence" className={ESSENCE_CLASS}>
+        {t("reportSummary.missingReason")}
+      </span>
+    );
   }
   if (essence === null || expanded) return null;
   return (
-    <span data-print-hide="true" className={ESSENCE_CLASS}>
-      {essence.text}
+    <span data-part="essence" data-print-hide="true" className={ESSENCE_CLASS}>
+      {essence.kind === "text" ? essence.text : t("reportSummary.noOutcome")}
+    </span>
+  );
+}
+
+function SummaryLine({
+  essence,
+  expanded,
+  mark,
+}: {
+  readonly essence: ProductEssence | null;
+  readonly expanded: boolean;
+  readonly mark: UnbackedMark | null | undefined;
+}): JSX.Element {
+  return (
+    <span
+      data-part="summary"
+      className="contents min-w-0 md:col-span-2 md:row-start-2 md:flex md:flex-wrap md:items-baseline md:gap-x-3 print:contents"
+    >
+      <EssenceLine essence={essence} expanded={expanded} />
+      {mark == null ? null : (
+        <span data-part="note" className="order-4 min-w-0 max-w-full print:order-2">
+          <UnbackedMarkNote mark={mark} />
+        </span>
+      )}
+    </span>
+  );
+}
+
+function StatusBadgeWord({
+  icon: StatusIcon,
+  label,
+  tone,
+}: {
+  readonly icon: LucideIcon;
+  readonly label: string;
+  readonly tone: string;
+}): JSX.Element {
+  return (
+    <span
+      className="inline-flex flex-shrink-0 items-center gap-1.5 whitespace-nowrap text-xs font-semibold"
+      style={{ color: tone }}
+    >
+      <span
+        data-status-icon="true"
+        aria-hidden="true"
+        className="inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center"
+      >
+        <StatusIcon aria-hidden="true" className="h-3.5 w-3.5" />
+      </span>
+      {label}
     </span>
   );
 }
@@ -46,7 +101,7 @@ function HeaderIdentity({
   config,
   statusLabel,
   statusTone,
-  icon: StatusIcon,
+  icon,
 }: {
   readonly report: WeeklyProductReport;
   readonly hasContent: boolean;
@@ -55,9 +110,10 @@ function HeaderIdentity({
   readonly statusLabel: string;
   readonly statusTone: string;
   readonly icon: LucideIcon;
-}) {
+}): JSX.Element {
+  const essence = hasContent ? productEssence(report) : null;
   return (
-    <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1 pr-3">
+    <span className="flex min-w-0 flex-1 items-center gap-3 pr-3">
       <span
         className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-[var(--avatar-bg)] text-xs font-semibold text-[var(--avatar-fg)]"
         style={
@@ -69,28 +125,21 @@ function HeaderIdentity({
       >
         {report.initials}
       </span>
-      <span className="flex min-w-0 grow basis-40 flex-col gap-0.5">
-        <span className="flex min-w-0 flex-col items-start gap-1 sm:flex-row sm:items-center sm:gap-2.5">
-          <span className="text-base font-semibold tracking-[-0.015em] [overflow-wrap:anywhere] hyphens-auto">
+      <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 gap-y-0.5 md:grid md:grid-cols-[minmax(0,1fr)_fit-content(45%)] md:items-start md:gap-x-3 print:flex print:flex-col print:items-start">
+        <span
+          data-part="title"
+          className="order-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 max-md:basis-full md:col-start-1 md:row-start-1 md:self-baseline"
+        >
+          <span className="min-w-0 text-base font-semibold tracking-[-0.015em] [overflow-wrap:anywhere] hyphens-auto">
             {report.name}
           </span>
-          <span
-            className="inline-flex flex-shrink-0 items-center gap-1.5 whitespace-nowrap text-xs font-semibold"
-            style={{ color: statusTone }}
-          >
-            <span
-              data-status-icon="true"
-              aria-hidden="true"
-              className="inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center"
-            >
-              <StatusIcon aria-hidden="true" className="h-3.5 w-3.5" />
-            </span>
-            {statusLabel}
-          </span>
+          <StatusBadgeWord icon={icon} label={statusLabel} tone={statusTone} />
         </span>
-        <EssenceLine essence={hasContent ? productEssence(report) : null} expanded={expanded} />
-        <UnbackedMarkNote mark={report.unbackedMark} />
-        <span className="text-compact text-[var(--color-muted-foreground)] [overflow-wrap:anywhere] hyphens-auto">
+        <SummaryLine essence={essence} expanded={expanded} mark={report.unbackedMark} />
+        <span
+          data-part="leads"
+          className="order-3 min-w-0 max-w-full text-compact text-[var(--color-muted-foreground)] [overflow-wrap:anywhere] hyphens-auto md:order-none md:col-start-2 md:row-start-1 md:justify-self-end md:self-baseline md:text-right print:order-3 print:text-left"
+        >
           {report.leads}
         </span>
       </span>
@@ -124,7 +173,7 @@ export function AccordionHeader({
       type="button"
       id={hasContent ? toggleId : undefined}
       data-print-content="true"
-      className={`flex w-full items-center justify-between gap-3 p-4 text-left transition-[background-color,border-color,box-shadow] motion-reduce:transition-none ${
+      className={`flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-[background-color,border-color,box-shadow] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--color-ring)] motion-reduce:transition-none max-md:min-h-[var(--touch-target-min)] ${
         hasContent
           ? "cursor-pointer hover:bg-[var(--color-surface-muted)]"
           : "cursor-default bg-[var(--color-background)] disabled:opacity-100 aria-disabled:cursor-default aria-disabled:opacity-100"

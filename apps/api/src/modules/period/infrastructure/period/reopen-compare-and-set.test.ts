@@ -35,7 +35,9 @@ describe("reopenCompareAndSet", () => {
   it("matches every lifecycle and boundary field and passes data verbatim", async () => {
     const db = client(1);
 
-    await expect(reopenCompareAndSet(db, "report-1", expected, data)).resolves.toBe("transitioned");
+    await expect(reopenCompareAndSet(db, "report-1", { expected, data })).resolves.toBe(
+      "transitioned",
+    );
 
     expect(db.report.updateMany).toHaveBeenCalledWith({
       where: {
@@ -50,7 +52,7 @@ describe("reopenCompareAndSet", () => {
     const db = client(1);
 
     await expect(
-      reopenCompareAndSet(db, "report-1", { ...expected, archived: true }, data),
+      reopenCompareAndSet(db, "report-1", { expected: { ...expected, archived: true }, data }),
     ).resolves.toBe("archived");
     expect(db.report.updateMany).not.toHaveBeenCalled();
   });
@@ -59,7 +61,10 @@ describe("reopenCompareAndSet", () => {
     const db = client(1);
 
     await expect(
-      reopenCompareAndSet(db, "report-1", { ...expected, periodStatus: "reopened" }, data),
+      reopenCompareAndSet(db, "report-1", {
+        expected: { ...expected, periodStatus: "reopened" },
+        data,
+      }),
     ).resolves.toBe("notReopenable");
     expect(db.report.updateMany).not.toHaveBeenCalled();
   });
@@ -72,7 +77,7 @@ describe("reopenCompareAndSet", () => {
   ] as const)("classifies a zero-row %s result", async (_name, current, outcome) => {
     const db = client(0, current);
 
-    await expect(reopenCompareAndSet(db, "report-1", expected, data)).resolves.toBe(outcome);
+    await expect(reopenCompareAndSet(db, "report-1", { expected, data })).resolves.toBe(outcome);
     expect(db.report.findUnique).toHaveBeenCalledWith({
       where: { id: "report-1" },
       select: { archived: true, periodStatus: true },

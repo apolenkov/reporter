@@ -129,7 +129,7 @@ describe("EmailService delivery behavior", () => {
     });
     const { sendMail } = service;
 
-    await sendMail("recipient@example.com", "Subject", "Body");
+    await sendMail("recipient@example.com", { subject: "Subject", text: "Body" });
 
     expect(sendMailMock).toHaveBeenCalledWith({
       from: "sender@example.com",
@@ -195,11 +195,11 @@ describe("EmailService delivery behavior", () => {
     const transportError = new Error("SMTP transport unavailable");
     sendMailMock.mockRejectedValueOnce(transportError).mockResolvedValueOnce(undefined);
 
-    await expect(service.sendMail("first@example.com", "First", "First body")).rejects.toThrow(
-      "SMTP transport unavailable",
-    );
     await expect(
-      service.sendMail("second@example.com", "Second", "Second body"),
+      service.sendMail("first@example.com", { subject: "First", text: "First body" }),
+    ).rejects.toThrow("SMTP transport unavailable");
+    await expect(
+      service.sendMail("second@example.com", { subject: "Second", text: "Second body" }),
     ).resolves.toBeUndefined();
 
     expect(sendMailMock).toHaveBeenCalledTimes(2);
@@ -223,7 +223,7 @@ describe("EmailService dev diagnostics", () => {
     const info = vi.fn();
     const service = createEmailService({}, { ...createNullLogger(), info });
 
-    await service.sendMail("recipient@example.com", "Subject", "Body");
+    await service.sendMail("recipient@example.com", { subject: "Subject", text: "Body" });
 
     expect(info).toHaveBeenCalledWith("email sent (dev/streamTransport)", {
       from: "noreply@example.com",
@@ -235,7 +235,7 @@ describe("EmailService dev diagnostics", () => {
     const info = vi.fn();
     const service = createEmailService({ SMTP_HOST }, { ...createNullLogger(), info });
 
-    await service.sendMail("recipient@example.com", "Subject", "Body");
+    await service.sendMail("recipient@example.com", { subject: "Subject", text: "Body" });
 
     expect(info).not.toHaveBeenCalled();
   });
@@ -248,7 +248,7 @@ describe("EmailService dev diagnostics", () => {
     });
     try {
       const dev = createEmailService({}, createAppLogger({ minLevel: "info" }));
-      await dev.sendMail("recipient@example.com", "Subject", "Body");
+      await dev.sendMail("recipient@example.com", { subject: "Subject", text: "Body" });
 
       expect(writes).toHaveLength(1);
       const entry = JSON.parse(writes[0] ?? "{}") as Record<string, unknown>;
@@ -259,7 +259,7 @@ describe("EmailService dev diagnostics", () => {
 
       writes.length = 0;
       const quietDev = createEmailService({}, createAppLogger({ minLevel: "error" }));
-      await quietDev.sendMail("recipient@example.com", "Subject", "Body");
+      await quietDev.sendMail("recipient@example.com", { subject: "Subject", text: "Body" });
       expect(writes).toHaveLength(0);
     } finally {
       spy.mockRestore();

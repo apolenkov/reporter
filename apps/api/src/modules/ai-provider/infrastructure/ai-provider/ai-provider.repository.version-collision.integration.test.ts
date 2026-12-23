@@ -1,7 +1,7 @@
 import { AiProviderLifecycle, AiProviderProfile } from "@prisma/client";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
-import { PrismaService } from "../../../../infrastructure/prisma/prisma.service.js";
+import type { PrismaService } from "../../../../infrastructure/prisma/prisma.service.js";
 import {
   cleanDatabase,
   createTestPrisma,
@@ -12,6 +12,20 @@ import { AiProviderConfigurationRepository } from "./ai-provider.repository.js";
 
 const prisma = createTestPrisma();
 const repository = new AiProviderConfigurationRepository(prisma as unknown as PrismaService);
+
+async function expectConcurrentExecution(
+  result: PromiseSettledResult<{ readonly id: string }>,
+  requestedVersion: string | undefined,
+): Promise<void> {
+  if (result.status === "rejected") {
+    expect(result.reason).toMatchObject({ code: "P2002" });
+    return;
+  }
+  const row = await prisma.aiProviderTestExecution.findUnique({
+    where: { id: result.value.id },
+  });
+  expect(row?.testSuiteVersion).toBe(requestedVersion);
+}
 
 const passingTestResult = {
   status: "passed",
@@ -160,14 +174,7 @@ describe("AI provider execution identity collisions (database)", () => {
         ),
       );
       for (const [index, result] of settled.entries()) {
-        if (result.status === "rejected") {
-          expect(result.reason).toMatchObject({ code: "P2002" });
-        } else {
-          const row = await prisma.aiProviderTestExecution.findUnique({
-            where: { id: result.value.id },
-          });
-          expect(row?.testSuiteVersion).toBe(requested[index]);
-        }
+        await expectConcurrentExecution(result, requested[index]);
       }
       const rows = await prisma.aiProviderTestExecution.findMany({
         where: { providerRevisionId: candidate.id },

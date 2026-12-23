@@ -60,9 +60,19 @@ const FAILED_JOB: PdfRecoveryJob = {
   createdAt: new Date("2026-05-02T09:00:00.000Z"),
 };
 
+const TIME_ZONE = "Europe/Moscow";
+
+function withTimeZone(query: unknown): unknown {
+  if (typeof query !== "function") return query;
+  return async (input: unknown) => {
+    const page = await (query as (value: unknown) => Promise<Record<string, unknown>>)(input);
+    return { ...page, organizationTimeZone: TIME_ZONE };
+  };
+}
+
 function makeRecoveryMockTRPC(recoveryQuery: ProcedureDescriptor["query"]) {
   return createMockTRPC([
-    { path: ["admin", "jobs", "listPdfRecovery"], query: recoveryQuery },
+    { path: ["admin", "jobs", "listPdfRecovery"], query: withTimeZone(recoveryQuery) },
     { path: ["admin", "jobs", "retryPdfRecovery"], mutation: true as const },
   ]);
 }
@@ -121,7 +131,11 @@ describe("PdfRecoverySection — DB-backed recovery list", () => {
       {
         path: ["admin", "jobs", "listPdfRecovery"],
         query: () =>
-          Promise.resolve({ jobs: [{ ...RECOVERY_JOB, requesterName: "" }], nextCursor: null }),
+          Promise.resolve({
+            jobs: [{ ...RECOVERY_JOB, requesterName: "" }],
+            nextCursor: null,
+            organizationTimeZone: TIME_ZONE,
+          }),
       },
       { path: ["admin", "jobs", "retryPdfRecovery"], mutation: true },
     ]);
@@ -246,7 +260,8 @@ describe("PdfRecoverySection — DB-backed recovery list", () => {
       outcome: "retried",
     });
 
-    await screen.findByTestId(`pdf-recovery-row-${RECOVERY_JOB.jobId}`);
+    const row = await screen.findByTestId(`pdf-recovery-row-${RECOVERY_JOB.jobId}`);
+    const period = within(row).getByRole("link").textContent;
     listed = false;
     await userEvent.click(
       screen.getByRole("button", {
@@ -259,8 +274,9 @@ describe("PdfRecoverySection — DB-backed recovery list", () => {
       expect(screen.queryByTestId(`pdf-recovery-row-${RECOVERY_JOB.jobId}`)).toBeNull(),
     );
     expect(toastSuccess).toHaveBeenCalledWith(
-      `Export ${RECOVERY_JOB.jobId} advanced to a fresh generation.`,
+      `Export for ${period} advanced to a fresh generation.`,
     );
+    expect(period).toMatch(/^Week /u);
   });
 
   it.each(["already-advanced", "ineligible"] as const)(
@@ -434,7 +450,7 @@ describe("PdfRecoverySection — DB-backed recovery list", () => {
     renderSection(() => Promise.reject(new Error("DB down")));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Failed to load recovery list: DB down",
+      "Failed to load recovery list: Something went wrong. Try again.",
     );
     await waitFor(() =>
       expect(logClientError).toHaveBeenCalledWith(
@@ -452,7 +468,12 @@ describe("PdfRecoverySection — DB-backed recovery list", () => {
     const { proxy } = createMockTRPC([
       {
         path: ["admin", "jobs", "listPdfRecovery"],
-        query: () => Promise.resolve({ jobs: [RECOVERY_JOB], nextCursor: null }),
+        query: () =>
+          Promise.resolve({
+            jobs: [RECOVERY_JOB],
+            nextCursor: null,
+            organizationTimeZone: TIME_ZONE,
+          }),
       },
       {
         path: ["admin", "jobs", "retryPdfRecovery"],

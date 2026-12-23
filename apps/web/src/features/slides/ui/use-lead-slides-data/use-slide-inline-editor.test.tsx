@@ -560,7 +560,7 @@ describe("useSlideInlineEditor — save failure copy", () => {
 
     await waitFor(() => expect(saveDraft?.calls).toHaveLength(1));
     await waitFor(() =>
-      expect(toastError).toHaveBeenCalledWith("This section is locked while its review is open."),
+      expect(toastError).toHaveBeenCalledWith("Раздел заблокирован, пока идёт его проверка."),
     );
   });
 });

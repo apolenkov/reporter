@@ -6,6 +6,7 @@ import {
   fullStep,
   type StateEvidence,
   stateEvidence,
+  type StepAttempt,
 } from "../crawl/full-evidence.ts";
 import { controlKey } from "../crawl/full-plan.ts";
 import { settle } from "../pairwise/press.ts";
@@ -66,12 +67,13 @@ export function captureState(session: FullSession, frame: FullFrame): StateEvide
   const audit = auditFullState(
     session.ctx,
     { key: session.home.key, shot: evidence.shot },
-    probe,
-    session.axeSource,
+    { probe, axeSource: session.axeSource },
   );
   session.states.push(evidence);
-  session.axeViolations += audit.axeViolations;
-  session.geometryIssues += audit.geometryIssues;
+  Object.assign(session, {
+    axeViolations: session.axeViolations + audit.axeViolations,
+    geometryIssues: session.geometryIssues + audit.geometryIssues,
+  });
   for (const link of probe.links) session.links.add(link);
   return evidence;
 }
@@ -86,7 +88,7 @@ export function restoreOrRebase(
   control: FullControl,
 ): StepRecord["restoredBy"] | null {
   try {
-    return restoreFullFrame(session.ctx, session.home, frame, control);
+    return restoreFullFrame(session.ctx, session.home, { frame, control });
   } catch (error: unknown) {
     add(
       session.ctx,
@@ -97,8 +99,7 @@ export function restoreOrRebase(
         detail: error instanceof Error ? error.message : "restore failed",
       },
     );
-    session.mutated = true;
-    session.limited = true;
+    Object.assign(session, { mutated: true, limited: true });
     return null;
   }
 }
@@ -107,22 +108,29 @@ export function restoreOrRebase(
 export function rebaseAfterWrite(session: FullSession): FullProbe {
   settle(session.ctx, session.home.url, "rebase");
   const probe = readFullProbe(session.ctx.browser);
-  session.home = { ...session.home, probe };
-  session.mutated = false;
-  session.probeCache = null;
+  Object.assign(session, {
+    home: { ...session.home, probe },
+    mutated: false,
+    probeCache: null,
+  });
   session.visited.clear();
   return probe;
+}
+
+interface SkippedControl {
+  readonly control: FullControl;
+  readonly reason: string;
 }
 
 export function recordSkip(
   session: FullSession,
   frame: FullFrame,
-  control: FullControl,
-  reason: string,
+  { control, reason }: SkippedControl,
 ): void {
   if (!reason.startsWith("baseline-mutated")) session.done.add(controlKey(control));
   session.steps.push(
-    fullStep(session.ctx, framePlace(session, frame), control, {
+    fullStep(session.ctx, framePlace(session, frame), {
+      control,
       reason,
       shot: session.states.at(-1)?.shot ?? "",
     }),
@@ -138,7 +146,7 @@ type Effect = Readonly<{
 
 function noteMutation(session: FullSession, press: PressResult): void {
   if (!isSyntheticMutation(press.logs)) return;
-  session.mutated = true;
+  Object.assign(session, { mutated: true });
   add(
     session.ctx,
     { page: session.home.key, shot: session.steps.at(-1)?.shot ?? null },
@@ -180,29 +188,43 @@ function stepShot(session: FullSession, restored: boolean, changed: boolean): st
   return session.states.at(-1)?.shot ?? "";
 }
 
+interface AttemptResult {
+  readonly shot: string | null;
+  readonly reason: string | null;
+}
+
+/** A vanished or covered control is recorded with its reason but is not an error. */
+function stepAttempt(
+  control: FullControl,
+  press: PressResult | undefined,
+  { shot, reason }: AttemptResult,
+): StepAttempt {
+  return {
+    control,
+    ...(press ? { press } : {}),
+    shot,
+    ...(reason ? { reason, error: reason !== "gone" && reason !== "obstructed" } : {}),
+  };
+}
+
 /** Each attempted action keeps its own screenshot and request/console evidence. */
 export function executeControl(
   session: FullSession,
   frame: FullFrame,
   control: FullControl,
 ): Effect | null {
-  session.presses += 1;
+  Object.assign(session, { presses: session.presses + 1 });
   const { outcome, hungReason, restored } = invokeFullControl(session.ctx, session.home, control);
   const press = outcome.results[0];
   const changed = press !== undefined && press.before !== press.after;
-  session.aborted = !restored;
+  Object.assign(session, { aborted: !restored });
   const shot = stepShot(session, restored, changed);
   session.done.add(controlKey(control));
   const reason = failure(press, hungReason);
   if (press?.status === "obstructed") noteObstructed(session, control);
   const index = session.steps.length;
-  session.steps.push(
-    fullStep(session.ctx, framePlace(session, frame), control, {
-      ...(press ? { press } : {}),
-      shot,
-      ...(reason ? { reason, error: reason !== "gone" && reason !== "obstructed" } : {}),
-    }),
-  );
+  const attempt = stepAttempt(control, press, { shot, reason });
+  session.steps.push(fullStep(session.ctx, framePlace(session, frame), attempt));
   if (press) noteMutation(session, press);
   if (reason || !press) return null;
   return { press, index, unchanged: leftAsItWas(control, press) };

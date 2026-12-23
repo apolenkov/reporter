@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import type {
   AiProviderConfigurationRead,
   AiProviderControlRead,
@@ -17,6 +17,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@tanstack/react-query", () => ({
   useQuery: mocks.useQuery,
+  onlineManager: { subscribe: () => vi.fn(), isOnline: () => true },
 }));
 
 vi.mock("../../../shared/lib/trpc/trpc-context", () => ({
@@ -37,6 +38,7 @@ interface QueryResult {
   readonly isError: boolean;
   readonly isFetching: boolean;
   readonly isLoading: boolean;
+  readonly dataUpdatedAt: number;
   readonly refetch: () => void;
 }
 
@@ -66,6 +68,7 @@ const queryResult = (overrides: Partial<QueryResult> = {}): QueryResult => ({
   isError: false,
   isFetching: false,
   isLoading: false,
+  dataUpdatedAt: Date.parse("2026-09-20T13:00:00.000Z"),
   refetch: mocks.refetch,
   ...overrides,
 });
@@ -177,6 +180,26 @@ describe("AiProviderCard wrapper states", () => {
     const retrying = screen.getByRole("button", { name: "Retrying…" });
     expect(retrying).toHaveAttribute("aria-disabled", "true");
     expect(retrying).toHaveAttribute("aria-busy", "true");
+  });
+
+  it("keeps loaded configuration with a stale notice on a failed refresh and retries from it", () => {
+    mocks.useQuery.mockReturnValue(
+      queryResult({
+        data: validatedControl(),
+        isError: true,
+        isFetching: false,
+        dataUpdatedAt: Date.parse("2026-09-20T13:00:00.000Z"),
+      }),
+    );
+
+    render(<AiProviderCard />);
+
+    expect(screen.getByTestId("integration-row-ai")).toBeInTheDocument();
+    expect(screen.queryByText("Failed to load AI configuration.")).not.toBeInTheDocument();
+    const notice = screen.getByTestId("stale-data-notice");
+    expect(within(notice).getByRole("status")).toHaveTextContent(/\d{1,2}:\d{2}/u);
+    fireEvent.click(within(notice).getByRole("button", { name: "Retry" }));
+    expect(mocks.refetch).toHaveBeenCalledTimes(1);
   });
 
   it.each([
@@ -390,5 +413,36 @@ describe("AI provider custom reasoning correction", () => {
       reasoningCustomValue: "low",
       plannerModel: "synthetic-planner",
     });
+  });
+});
+
+describe("AI provider disable from the form", () => {
+  it("confirms switching off without the deletion colour", () => {
+    const onDisable = vi.fn();
+    render(
+      <AiProviderForm
+        initial={toAiProviderForm(null)}
+        revision={null}
+        revisionId={null}
+        availability="available"
+        profileCapabilities={[{ profile: "mistral", roles: ["generation", "embeddings"] }]}
+        busy={false}
+        savePending={false}
+        testPending={false}
+        activatePending={false}
+        disablePending={false}
+        onSave={vi.fn()}
+        onTest={vi.fn()}
+        onActivate={vi.fn()}
+        onDisable={onDisable}
+        onCancelEdit={undefined}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Disable" }));
+    const dialog = screen.getByRole("alertdialog");
+    const confirm = within(dialog).getByRole("button", { name: "Disable" });
+    expect(confirm.dataset.variant).toBe("default");
+    fireEvent.click(confirm);
+    expect(onDisable).toHaveBeenCalledOnce();
   });
 });

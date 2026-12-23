@@ -81,6 +81,7 @@ const props: ReportContentProps = {
   scrollTargetProductId: undefined,
   focusedLeadId: undefined,
   overviewNavigationEpochs: new Map(),
+  defaultOpenContentSections: false,
   onNavigateOverview: vi.fn(),
 };
 

@@ -1,4 +1,8 @@
-import type { AuthorReportSectionReadModel, ReportSectionReadModel } from "@weeklyreport/shared";
+import {
+  type AuthorReportSectionReadModel,
+  omitProperties,
+  type ReportSectionReadModel,
+} from "@weeklyreport/shared";
 import { describe, expect, it } from "vitest";
 
 import { createNullLogger } from "../../../../lib/logger/logger.js";
@@ -329,7 +333,7 @@ describe("ReportSectionsService — stage-ownership guard", () => {
     // Neither side has lineage, so nothing proves the row is the stored one.
     const anonymousRowSection: ReportSectionReadModel = {
       ...crossRowSection,
-      risks: crossRowSection.risks.map(({ stableId: _stableId, ...risk }) => risk),
+      risks: crossRowSection.risks.map((risk) => omitProperties(risk, ["stableId"])),
     };
     const service = new ReportSectionsService(
       createRepository(anonymousRowSection),

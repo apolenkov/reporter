@@ -23,7 +23,7 @@ export function AddItemButton({ defaultProduct, onAdd }: AddItemButtonProps): JS
           <Button
             type="button"
             variant="outline"
-            className="min-w-[136px]"
+            className="min-w-34"
             onClick={() => defaultProduct && onAdd(defaultProduct.id)}
             aria-disabled={!defaultProduct}
           >

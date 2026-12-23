@@ -3,7 +3,10 @@ import { BlockList, isIP } from "node:net";
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
-import { parseE2eRuntimeDatabaseTarget } from "./e2e-destructive-target.js";
+import {
+  type E2eRuntimeDatabaseIdentity,
+  parseE2eRuntimeDatabaseTarget,
+} from "./e2e-destructive-target.js";
 
 const SCRIPT = "api-guard-property";
 const REFUSAL = /^\[api-guard-property\] Refusing E2E\/runtime destructive operation/u;
@@ -60,6 +63,34 @@ const structuredUrl = fc
       `${scheme}://guard:${encodeURIComponent(secret)}@${host}:${port}/${database}`,
   );
 
+function parseCandidate(url: string) {
+  try {
+    return {
+      state: "accepted" as const,
+      url,
+      target: parseE2eRuntimeDatabaseTarget(SCRIPT, url),
+    };
+  } catch (error) {
+    return { state: "refused" as const, error };
+  }
+}
+
+interface AcceptedUrl {
+  readonly url: string;
+  readonly target: E2eRuntimeDatabaseIdentity;
+}
+
+function expectLoopbackE2eTarget({ url, target }: AcceptedUrl, loopbackIps: BlockList): void {
+  const hostname = new URL(url).hostname;
+  expect(target.host).toBe(hostname);
+  expect(target.database).toMatch(/^weeklyreport_e2e(?:_lane_[a-o]_test)?$/u);
+  const host = hostname.startsWith("[") ? hostname.slice(1, -1) : hostname;
+  expect(
+    host.toLowerCase() === "localhost" ||
+      loopbackIps.check(host, isIP(host) === 6 ? "ipv6" : "ipv4"),
+  ).toBe(true);
+}
+
 describe("API destructive target parser properties", () => {
   it("never exposes raw or percent-encoded passwords in refusals", async () => {
     await fc.assert(
@@ -103,17 +134,7 @@ describe("API destructive target parser properties", () => {
             url: positiveUrl,
             target: parseE2eRuntimeDatabaseTarget(SCRIPT, positiveUrl),
           };
-          const candidate = (() => {
-            try {
-              return {
-                state: "accepted" as const,
-                url,
-                target: parseE2eRuntimeDatabaseTarget(SCRIPT, url),
-              };
-            } catch (error) {
-              return { state: "refused" as const, error };
-            }
-          })();
+          const candidate = parseCandidate(url);
           if (candidate.state === "refused") {
             expect(candidate.error).toBeInstanceOf(Error);
             expect(candidate.error instanceof Error ? candidate.error.message : "").toMatch(
@@ -121,15 +142,8 @@ describe("API destructive target parser properties", () => {
             );
           }
           const accepted = candidate.state === "accepted" ? [positive, candidate] : [positive];
-          for (const { url: acceptedUrl, target } of accepted) {
-            const hostname = new URL(acceptedUrl).hostname;
-            expect(target.host).toBe(hostname);
-            expect(target.database).toMatch(/^weeklyreport_e2e(?:_lane_[a-o]_test)?$/u);
-            const host = hostname.startsWith("[") ? hostname.slice(1, -1) : hostname;
-            expect(
-              host.toLowerCase() === "localhost" ||
-                loopbackIps.check(host, isIP(host) === 6 ? "ipv6" : "ipv4"),
-            ).toBe(true);
+          for (const acceptedUrl of accepted) {
+            expectLoopbackE2eTarget(acceptedUrl, loopbackIps);
           }
         },
       ),

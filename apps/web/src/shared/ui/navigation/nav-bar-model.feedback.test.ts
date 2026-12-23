@@ -15,7 +15,6 @@ describe("feedback navigation", () => {
         },
         organization: null,
         sessionLoading: false,
-        hydrated: true,
         productFeedbackInboxEnabled: true,
       });
       expect(model.visibleLinks).toContainEqual(
@@ -34,7 +33,6 @@ describe("feedback navigation", () => {
       },
       organization: null,
       sessionLoading: false,
-      hydrated: true,
       productFeedbackInboxEnabled: false,
     });
     expect(model.visibleLinks.some((link) => link.href === "/feedback")).toBe(false);

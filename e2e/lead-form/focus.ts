@@ -45,7 +45,9 @@ export async function assertFocused(name: string, session?: string): Promise<voi
             ],
             session,
           );
-          error.message += `\nFocus diagnostic: ${JSON.stringify(data.result)}`;
+          Object.assign(error, {
+            message: `${error.message}\nFocus diagnostic: ${JSON.stringify(data.result)}`,
+          });
         } catch {
           // Diagnostic failures must preserve the original wait cause.
         }

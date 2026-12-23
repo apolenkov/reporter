@@ -359,6 +359,24 @@ describe("compiled history immutable snapshots", () => {
     expect(result.reports[0]?.reopened).toBe(false);
   });
 
+  it("asks for one report inside the reader's scope", async () => {
+    const fixture = queryFixture("published");
+
+    await queryCompiledHistory(fixture.prisma, session("viewer"), true, reportId);
+
+    const listQuery = fixture.findMany.mock.calls[0]?.[0] as Prisma.ReportFindManyArgs | undefined;
+    expect(listQuery?.where).toEqual({
+      AND: [
+        {
+          status: "published",
+          periodStatus: "published",
+          publishedSectionScopes: { some: { groupId: { in: [groupId] } } },
+        },
+        { id: reportId },
+      ],
+    });
+  });
+
   it("bounds viewer history and archive count with the indexed frozen scope", async () => {
     const fixture = queryFixture("published");
     const viewer = session("viewer");

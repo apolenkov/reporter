@@ -45,14 +45,18 @@ describe("local disposable database bootstrap", () => {
     },
   ])("rejects unsafe input before spawning a child", (unsafeEnvironment) => {
     const spawn = vi.fn<LocalBootstrapSpawn>(passingSpawn);
-    expect(() => runLocalBootstrap("minimal", unsafeEnvironment, spawn)).toThrow();
+    expect(() => {
+      runLocalBootstrap("minimal", unsafeEnvironment, spawn);
+    }).toThrow();
     expect(spawn).not.toHaveBeenCalled();
   });
 
   it("rejects a missing or unknown profile before spawning a child", () => {
     for (const profile of [undefined, "unknown"]) {
       const spawn = vi.fn<LocalBootstrapSpawn>(passingSpawn);
-      expect(() => runLocalBootstrap(profile, environment, spawn)).toThrow(/Seed profile/u);
+      expect(() => {
+        runLocalBootstrap(profile, environment, spawn);
+      }).toThrow(/Seed profile/u);
       expect(spawn).not.toHaveBeenCalled();
     }
   });
@@ -93,7 +97,9 @@ describe("local disposable database bootstrap", () => {
     const spawn = vi
       .fn<LocalBootstrapSpawn>(passingSpawn)
       .mockReturnValueOnce({ status: 1, signal: null });
-    expect(() => runLocalBootstrap("demo", environment, spawn)).toThrow(/db:generate failed/u);
+    expect(() => {
+      runLocalBootstrap("demo", environment, spawn);
+    }).toThrow(/db:generate failed/u);
     expect(spawn).toHaveBeenCalledTimes(1);
   });
 
@@ -103,9 +109,9 @@ describe("local disposable database bootstrap", () => {
       .mockReturnValueOnce({ status: 0, signal: null })
       .mockReturnValueOnce({ status: 0, signal: null })
       .mockReturnValueOnce({ status: 1, signal: null });
-    expect(() => runLocalBootstrap("demo", environment, spawn)).toThrow(
-      /migrate-deploy\.ts failed/u,
-    );
+    expect(() => {
+      runLocalBootstrap("demo", environment, spawn);
+    }).toThrow(/migrate-deploy\.ts failed/u);
     expect(spawn).toHaveBeenCalledTimes(3);
   });
 });

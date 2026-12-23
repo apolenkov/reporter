@@ -31,11 +31,15 @@ const projectArchiveInputSchema = z.object({
 const projectIdInputSchema = z.object({ projectId: z.uuid() });
 const productIdInputSchema = z.object({ productId: z.uuid() });
 const productIdsInputSchema = z.object({ productIds: z.array(z.uuid()) });
-const stageAssignmentIdInputSchema = z.object({ id: z.uuid() });
+const stageAssignmentIdInputSchema = z.object({
+  id: z.uuid(),
+  expectedUserId: z.uuid().optional(),
+});
 const saveStageAssignmentInputSchema = z.object({
   userId: z.uuid(),
   stageId: z.uuid(),
   projectId: z.uuid(),
+  expectedUserId: z.uuid().nullable().optional(),
 });
 
 interface AdminCatalogProceduresFields {
@@ -140,7 +144,7 @@ function projectProcedures(deps: AdminCatalogDeps) {
   };
 }
 
-function stageAssignmentProcedures(deps: AdminCatalogDeps) {
+function stageAssignmentMutationProcedures(deps: AdminCatalogDeps) {
   return {
     saveStageAssignment: adminProcedure
       .input(saveStageAssignmentInputSchema)
@@ -153,9 +157,15 @@ function stageAssignmentProcedures(deps: AdminCatalogDeps) {
       .input(stageAssignmentIdInputSchema)
       .use(captureMutationAuditInputMiddleware)
       .mutation(({ input }) =>
-        withDomainErrorMapping(() => deps.projectAdminService.deleteStageAssignment(input.id)),
+        withDomainErrorMapping(() =>
+          deps.projectAdminService.deleteStageAssignment(input.id, input.expectedUserId),
+        ),
       ),
+  };
+}
 
+function stageAssignmentReadProcedures(deps: AdminCatalogDeps) {
+  return {
     listStageAssignments: adminProcedure
       .input(projectIdInputSchema)
       .query(({ input }) =>
@@ -182,7 +192,7 @@ function stageAssignmentProcedures(deps: AdminCatalogDeps) {
 
 // Group↔Product edges: attach upserts / detach deleteMany so double-click
 // is harmless. Generic mutation audit only (no dedicated SIEM event).
-function groupProductEdgeProcedures(deps: AdminCatalogDeps) {
+function groupProductEdgeMutationProcedures(deps: AdminCatalogDeps) {
   return {
     attachProductToGroup: adminProcedure
       .input(groupProductEdgeInputSchema)
@@ -197,7 +207,11 @@ function groupProductEdgeProcedures(deps: AdminCatalogDeps) {
       .mutation(({ input }) =>
         withDomainErrorMapping(() => deps.projectAdminService.detachProductFromGroup(input)),
       ),
+  };
+}
 
+function groupProductLookupProcedures(deps: AdminCatalogDeps) {
+  return {
     listGroupProducts: adminProcedure
       .input(groupIdInputSchema)
       .query(({ input }) =>
@@ -227,7 +241,9 @@ export function createAdminCatalogProcedures(deps: AdminCatalogDeps): AdminCatal
   return {
     ...reportingGroupProcedures(deps),
     ...projectProcedures(deps),
-    ...stageAssignmentProcedures(deps),
-    ...groupProductEdgeProcedures(deps),
+    ...stageAssignmentMutationProcedures(deps),
+    ...stageAssignmentReadProcedures(deps),
+    ...groupProductEdgeMutationProcedures(deps),
+    ...groupProductLookupProcedures(deps),
   };
 }

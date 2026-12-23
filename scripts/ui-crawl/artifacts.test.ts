@@ -63,15 +63,28 @@ const press: PressResult = {
   blockedMs: 0,
   logs: [],
 };
+function createIframeRealm(): { pageWindow: Window; pageDocument: Document } {
+  const iframe = document.createElement("iframe");
+  document.body.append(iframe);
+  const pageWindow = iframe.contentWindow;
+  const pageDocument = iframe.contentDocument;
+  if (!pageWindow || !pageDocument) throw new Error("Missing JSDOM iframe realm");
+  return { pageWindow, pageDocument };
+}
+
+function answerHealthyPageScript(source: string, probe: FullProbe): unknown {
+  if (source === "location.pathname") return "/fixture";
+  if (source.includes("const GEOM =")) return probe;
+  if (source.includes("await axe.run")) return [];
+  if (source.includes("const n = S.req")) return 0;
+  return "baseline";
+}
+
 describe("crawler screenshot evidence", () => {
   it.each(["initial", "completed"] as const)(
     "retains current evidence and aborts traversal after %s storage failure",
     async (phase) => {
-      const iframe = document.createElement("iframe");
-      document.body.append(iframe);
-      const pageWindow = iframe.contentWindow;
-      const pageDocument = iframe.contentDocument;
-      if (!pageWindow || !pageDocument) throw new Error("Missing JSDOM iframe realm");
+      const { pageWindow, pageDocument } = createIframeRealm();
       Object.defineProperty(pageWindow, "__crawl2", {
         value: { req: 0 },
         configurable: true,
@@ -217,11 +230,7 @@ describe("crawler screenshot evidence", () => {
           dependentReads++;
           throw new Error("Dependent probe/rebase on failed page");
         }
-        if (source === "location.pathname") return "/fixture";
-        if (source.includes("const GEOM =")) return probe;
-        if (source.includes("await axe.run")) return [];
-        if (source.includes("const n = S.req")) return 0;
-        return "baseline";
+        return answerHealthyPageScript(source, probe);
       });
       vi.mocked(ctx.browser.batch).mockImplementation((commands) => {
         if (failed) {

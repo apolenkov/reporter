@@ -22,7 +22,7 @@ function ActivityFeedSlide({ slide }: { readonly slide: SectionSlideModel }) {
     <article
       data-layout-key={SLIDE_ARTICLE_LAYOUT_KEY}
       data-layout-stability="position-width"
-      className="slide-canvas mx-auto w-full min-h-[var(--slide-canvas-min-h)] min-w-0 max-w-[var(--slide-canvas-max-w)] rounded-[var(--radius)] border border-[var(--card-surface-border)] bg-[var(--color-card)] p-5 shadow-[0_1px_2px_var(--color-border-subtle)] lg:min-w-[var(--slide-canvas-min-w)]"
+      className="mx-auto w-full min-h-[var(--slide-canvas-min-h)] min-w-0 max-w-[var(--slide-canvas-max-w)] rounded-[var(--radius)] border border-[var(--card-surface-border)] bg-[var(--color-card)] p-5 shadow-[0_0.0625rem_0.125rem_var(--color-border-subtle)] lg:min-w-[var(--slide-canvas-min-w)]"
     >
       <h2 className="break-words text-xl font-semibold text-[var(--color-foreground)]">
         {slide.ownerName}

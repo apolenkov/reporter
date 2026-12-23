@@ -170,6 +170,24 @@ describe("useProductFeedbackInbox mutations", () => {
     expect(result.current.view).toBe("ready");
     expect(result.current.items[0]?.message).toBe(feedback.message);
   });
+
+  it("keeps loaded records with stale time when a refresh fails and does not repeat the error callback", async () => {
+    fetchMock
+      .mockResolvedValueOnce(response({ feedback: [feedback], total: 1 }))
+      .mockResolvedValueOnce(response({}, false));
+    const onError = vi.fn();
+    const { result } = renderHook(() => useProductFeedbackInbox(onError));
+    await waitFor(() => expect(result.current.view).toBe("ready"));
+
+    await act(() => result.current.refresh());
+
+    expect(result.current.view).toBe("ready");
+    expect(result.current.items[0]?.message).toBe(feedback.message);
+    expect(result.current.stale).not.toBeNull();
+    expect(result.current.stale?.updatedAt).toBeTypeOf("number");
+    expect(result.current.stale?.retrying).toBe(false);
+    expect(onError).not.toHaveBeenCalled();
+  });
 });
 
 describe("useProductFeedbackInbox loaded scope", () => {

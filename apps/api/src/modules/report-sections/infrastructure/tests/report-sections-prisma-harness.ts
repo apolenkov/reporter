@@ -189,23 +189,23 @@ export function fullProjectStatus(overrides: {
   };
 }
 
-export function fullItem(
-  overrides: Partial<{
-    id: string;
-    projectId: string | null;
-    activityId: string | null;
-    type: "current" | "next";
-    text: string;
-    tag: string;
-    workflowStatus: "planned" | "in_progress" | "paused" | "postponed" | "done";
-    carriedOver: boolean;
-    priorityRank: number | null;
-    pausedReason: string | null;
-    nextStepText: string | null;
-    stageNames: string[];
-    project: { name: string } | null;
-  }> = {},
-): FullItemRecord {
+type ItemOverrides = Partial<{
+  id: string;
+  projectId: string | null;
+  activityId: string | null;
+  type: "current" | "next";
+  text: string;
+  tag: string;
+  workflowStatus: "planned" | "in_progress" | "paused" | "postponed" | "done";
+  carriedOver: boolean;
+  priorityRank: number | null;
+  pausedReason: string | null;
+  nextStepText: string | null;
+  stageNames: string[];
+  project: { name: string } | null;
+}>;
+
+export function fullItem(overrides: ItemOverrides = {}): FullItemRecord {
   return {
     id: overrides.id ?? "88888888-8888-4888-8888-888888888888",
     stableId: overrides.id ?? "88888888-8888-4888-8888-888888888888",
@@ -260,20 +260,20 @@ export function fullRisk(
   };
 }
 
-export function fullDecision(
-  overrides: Partial<{
-    id: string;
-    productId: string | null;
-    activityId: string | null;
-    text: string;
-    owner: string;
-    deadline: Date | null;
-    impact: string;
-    resolvedAt: Date | null;
-    stageNames: string[];
-    project: { name: string } | null;
-  }> = {},
-): FullDecisionRecord {
+type DecisionOverrides = Partial<{
+  id: string;
+  productId: string | null;
+  activityId: string | null;
+  text: string;
+  owner: string;
+  deadline: Date | null;
+  impact: string;
+  resolvedAt: Date | null;
+  stageNames: string[];
+  project: { name: string } | null;
+}>;
+
+export function fullDecision(overrides: DecisionOverrides = {}): FullDecisionRecord {
   return {
     id: overrides.id ?? "99999999-9999-4999-8999-999999999999",
     stableId: overrides.id ?? "99999999-9999-4999-8999-999999999999",

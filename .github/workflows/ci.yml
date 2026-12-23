@@ -120,13 +120,13 @@ jobs:
         # a new e2e file moves tests between shards; set these again then.
         include:
           - shard: 1
-            min-tests: 30
+            min-tests: 32
           - shard: 2
-            min-tests: 44
+            min-tests: 46
           - shard: 3
-            min-tests: 58
+            min-tests: 60
           - shard: 4
-            min-tests: 14
+            min-tests: 24
     # Same service images as the coverage job; the suite resets and seeds
     # weeklyreport_e2e before every test, so exactly one runner uses it.
     services:

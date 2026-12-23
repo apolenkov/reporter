@@ -15,6 +15,47 @@ import {
 import { freezePublishedSnapshot } from "../../search/index.js";
 import type { AutoPublishResult, PublicationRepository } from "../application/publication.service";
 
+type SnapshotRow = Parameters<typeof buildAssembledReportFromPrismaRow>[0];
+
+interface AutoPublishCandidate {
+  readonly report: AssembledReport;
+  readonly expectedDeadline: Date | null;
+}
+
+// Compare-and-set on the complete editable identity. In particular, the
+// overdue deadline captured by the scheduler must still be exact: a
+// moved/cleared deadline is a stale candidate and must not publish.
+function editableReportIdentity(reportId: string, deadline: Date | null) {
+  return {
+    id: reportId,
+    status: "draft",
+    archived: false,
+    periodState: "open",
+    periodStatus: "open",
+    autoPublished: false,
+    autoArchived: false,
+    publishedAt: null,
+    publishedById: null,
+    reopenedAt: null,
+    deadline,
+  } satisfies Prisma.ReportWhereInput;
+}
+
+// The scheduler's assembled payload was read before this transaction
+// began. Re-read the complete live graph on the transaction client so
+// user/project/rule/group changes cannot be published from a stale
+// payload. RepeatableRead makes that graph and the lifecycle CAS one
+// coherent snapshot for the whole admission/write/freeze sequence.
+// Editable graph writers write-fence Report in lockCurrentEditableReport.
+// If one commits after this snapshot, the CAS below must serialize-fail;
+// merely locking Report in those writers would allow stale child data.
+function readLiveReportGraph(tx: Prisma.TransactionClient, reportId: string) {
+  return tx.report.findUnique({
+    where: { id: reportId },
+    include: reportFullIncludeForSnapshot,
+  });
+}
+
 @Injectable()
 export class PublicationPrismaRepository implements PublicationRepository {
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
@@ -55,74 +96,61 @@ export class PublicationPrismaRepository implements PublicationRepository {
     report: AssembledReport,
     expectedDeadline: Date | null = report.deadline,
   ): Promise<AutoPublishResult> {
-    return this.prisma.$transaction(
-      async (tx) => {
-        await lockAllReminderPolicies(tx);
-        // The scheduler's assembled payload was read before this transaction
-        // began. Re-read the complete live graph on the transaction client so
-        // user/project/rule/group changes cannot be published from a stale
-        // payload. RepeatableRead makes that graph and the lifecycle CAS one
-        // coherent snapshot for the whole admission/write/freeze sequence.
-        // Editable graph writers write-fence Report in lockCurrentEditableReport.
-        // If one commits after this snapshot, the CAS below must serialize-fail;
-        // merely locking Report in those writers would allow stale child data.
-        const currentRow = await tx.report.findUnique({
-          where: { id: report.reportId },
-          include: reportFullIncludeForSnapshot,
-        });
-        if (!currentRow) {
-          return { published: false };
-        }
-        const currentReport = buildAssembledReportFromPrismaRow(currentRow);
-        const candidate: AssembledReport = {
-          ...currentReport,
-          status: "published",
-          publishedAt: report.publishedAt ?? new Date(),
-          publishedById: null,
-          publishedByName: "system",
-        };
-        // Compare-and-set on the complete editable identity. In particular, the
-        // overdue deadline captured by the scheduler must still be exact: a
-        // moved/cleared deadline is a stale candidate and must not publish.
-        const { count } = await tx.report.updateMany({
-          where: {
-            id: candidate.reportId,
-            status: "draft",
-            archived: false,
-            periodState: "open",
-            periodStatus: "open",
-            autoPublished: false,
-            autoArchived: false,
-            publishedAt: null,
-            publishedById: null,
-            reopenedAt: null,
-            deadline: expectedDeadline,
-          },
-          data: {
-            ...this.publishLifecycle(report),
-            publishedSnapshot: toPublishedSnapshotJson(
-              candidate,
-              toSectionRecordOmissions(currentRow),
-            ),
-          },
-        });
+    return this.prisma.$transaction((tx) => this.publishFreshGraph(tx, report, expectedDeadline), {
+      isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead,
+    });
+  }
 
-        if (count === 0) {
-          return { published: false };
-        }
+  private async publishFreshGraph(
+    tx: Prisma.TransactionClient,
+    report: AssembledReport,
+    expectedDeadline: Date | null,
+  ): Promise<AutoPublishResult> {
+    await lockAllReminderPolicies(tx);
+    const currentRow = await readLiveReportGraph(tx, report.reportId);
+    if (!currentRow) {
+      return { published: false };
+    }
+    const publishedId = await this.compareAndSetPublished(tx, currentRow, {
+      report,
+      expectedDeadline,
+    });
+    if (publishedId === null) {
+      return { published: false };
+    }
 
-        await pauseReminderRulesForReport(tx, candidate.reportId);
+    await pauseReminderRulesForReport(tx, publishedId);
 
-        return {
-          published: true,
-          // This layer only ever performs the write — the idempotent
-          // no-write short-circuit lives in `publishAuto`, above it.
-          wasAlreadyPublished: false,
-          report: await freezePublishedSnapshot(tx, candidate.reportId),
-        };
+    return {
+      published: true,
+      // This layer only ever performs the write — the idempotent
+      // no-write short-circuit lives in `publishAuto`, above it.
+      wasAlreadyPublished: false,
+      report: await freezePublishedSnapshot(tx, publishedId),
+    };
+  }
+
+  /** Writes the publication; returns the published report id, or null on a zero-row match. */
+  private async compareAndSetPublished(
+    tx: Prisma.TransactionClient,
+    currentRow: SnapshotRow,
+    { report, expectedDeadline }: AutoPublishCandidate,
+  ): Promise<string | null> {
+    const candidate: AssembledReport = {
+      ...buildAssembledReportFromPrismaRow(currentRow),
+      status: "published",
+      publishedAt: report.publishedAt ?? new Date(),
+      publishedById: null,
+      publishedByName: "system",
+    };
+    const { count } = await tx.report.updateMany({
+      where: editableReportIdentity(candidate.reportId, expectedDeadline),
+      data: {
+        ...this.publishLifecycle(report),
+        publishedSnapshot: toPublishedSnapshotJson(candidate, toSectionRecordOmissions(currentRow)),
       },
-      { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
-    );
+    });
+    return count === 0 ? null : candidate.reportId;
   }
 
   // Build the autoPublish lifecycle field set, sourcing the timestamp from the

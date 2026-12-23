@@ -27,6 +27,7 @@ function renderCard(
 ) {
   const props = {
     request,
+    timeZone: "Europe/Moscow",
     isResponding: false,
     note: "",
     isSaving: false,
@@ -70,6 +71,23 @@ describe("ReopenRequestCard", () => {
     expect(screen.queryByRole("button", { name: "Respond" })).not.toBeInTheDocument();
   });
 
+  it("shows the reviewed moment on the organization clock with the year when older", () => {
+    vi.stubEnv("TZ", "America/New_York");
+    try {
+      renderCard({
+        ...REQUEST,
+        status: "approved",
+        reviewNote: "Correction window reopened.",
+        reviewedAt: "2024-12-31T22:30:00.000Z",
+        reviewedBy: { name: "Head User" },
+      });
+
+      expect(screen.getByText(/Head User · Wed, Jan 1, 2025, 1:30\s+AM MSK/)).toBeInTheDocument();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it("presents the reviewer and review note for a decided request", () => {
     renderCard({
       ...REQUEST,
@@ -111,6 +129,11 @@ describe("ReopenRequestCard", () => {
     });
 
     expect(screen.getByText("Rejected")).toBeInTheDocument();
+    expect(screen.getByText("Rejected")).toHaveClass(
+      "bg-[var(--color-surface-hover)]",
+      "text-[var(--color-muted-foreground)]",
+    );
+    expect(screen.getByText("Rejected")).not.toHaveClass("text-[var(--color-destructive)]");
     expect(screen.getByText("Head Comment")).toBeInTheDocument();
   });
 
@@ -152,6 +175,7 @@ describe("ReopenRequestCard", () => {
       <I18nProvider initialLocale="ru">
         <ReopenRequestCard
           request={REQUEST}
+          timeZone="Europe/Moscow"
           isResponding={false}
           note=""
           isSaving={false}

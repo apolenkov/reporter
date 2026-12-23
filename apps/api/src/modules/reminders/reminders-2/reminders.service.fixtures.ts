@@ -34,11 +34,12 @@ export const testPayload = {
   },
 };
 
-export function createRepository(initialRule: AdminReminderRule): RemindersRepository {
-  const executions = new Map<string, AdminReminderExecution>();
+type ExecutionStore = Map<string, AdminReminderExecution>;
 
+function createExecutionLookups(
+  executions: ExecutionStore,
+): Pick<RemindersRepository, "findExecutionByDedupeKey" | "getExecution" | "listExecutions"> {
   return {
-    ...unusedRemindersRepositoryStubs(),
     findExecutionByDedupeKey(dedupeKey: string) {
       for (const execution of executions.values()) {
         if (execution.dedupeKey === dedupeKey) {
@@ -48,13 +49,24 @@ export function createRepository(initialRule: AdminReminderRule): RemindersRepos
 
       return Promise.resolve(null);
     },
-    getRule(ruleId: string) {
-      if (ruleId === initialRule.id) {
-        return Promise.resolve(structuredClone(initialRule));
-      }
-
-      return Promise.resolve(null);
+    getExecution(executionId: string) {
+      const execution = executions.get(executionId);
+      return Promise.resolve(execution ? structuredClone(execution) : null);
     },
+    listExecutions(ruleId: string) {
+      return Promise.resolve(
+        [...executions.values()]
+          .filter((execution) => execution.ruleId === ruleId)
+          .map((execution) => structuredClone(execution)),
+      );
+    },
+  };
+}
+
+function createDedupedInsert(
+  executions: ExecutionStore,
+): Pick<RemindersRepository, "insertExecutionOnConflict"> {
+  return {
     insertExecutionOnConflict(execution: AdminReminderExecution) {
       for (const existing of executions.values()) {
         if (existing.dedupeKey === execution.dedupeKey) {
@@ -70,20 +82,13 @@ export function createRepository(initialRule: AdminReminderRule): RemindersRepos
         outcome: "created" as const,
       });
     },
-    getExecutionQueuePayload() {
-      return Promise.resolve(structuredClone(testPayload));
-    },
-    getExecution(executionId: string) {
-      const execution = executions.get(executionId);
-      return Promise.resolve(execution ? structuredClone(execution) : null);
-    },
-    listExecutions(ruleId: string) {
-      return Promise.resolve(
-        [...executions.values()]
-          .filter((execution) => execution.ruleId === ruleId)
-          .map((execution) => structuredClone(execution)),
-      );
-    },
+  };
+}
+
+function createDeliveryTransitions(
+  executions: ExecutionStore,
+): Pick<RemindersRepository, "transitionExecutionToSending" | "markExecutionSent"> {
+  return {
     transitionExecutionToSending(executionId: string) {
       const execution = executions.get(executionId);
       if (execution?.status !== "queued") return Promise.resolve(null);
@@ -99,6 +104,27 @@ export function createRepository(initialRule: AdminReminderRule): RemindersRepos
       const sent = { ...execution, status: "sent" as const, sentAt };
       executions.set(executionId, sent);
       return Promise.resolve(structuredClone(sent));
+    },
+  };
+}
+
+export function createRepository(initialRule: AdminReminderRule): RemindersRepository {
+  const executions: ExecutionStore = new Map();
+
+  return {
+    ...unusedRemindersRepositoryStubs(),
+    ...createExecutionLookups(executions),
+    ...createDedupedInsert(executions),
+    ...createDeliveryTransitions(executions),
+    getRule(ruleId: string) {
+      if (ruleId === initialRule.id) {
+        return Promise.resolve(structuredClone(initialRule));
+      }
+
+      return Promise.resolve(null);
+    },
+    getExecutionQueuePayload() {
+      return Promise.resolve(structuredClone(testPayload));
     },
   };
 }

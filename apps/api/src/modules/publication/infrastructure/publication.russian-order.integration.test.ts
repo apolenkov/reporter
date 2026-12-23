@@ -58,7 +58,9 @@ describe("publication Russian author order (integration)", () => {
     await cleanDatabase();
     testData = await seedTestData(prisma);
     repo = new PublicationPrismaRepository(prisma as unknown as PrismaService);
-    service = new PublicationService(repo, createNullLogger(), () => Promise.resolve());
+    service = new PublicationService(repo, createNullLogger(), {
+      invalidateAnalyticsCache: () => Promise.resolve(),
+    });
     headSession = {
       userId: testData.head.id,
       email: testData.head.email,

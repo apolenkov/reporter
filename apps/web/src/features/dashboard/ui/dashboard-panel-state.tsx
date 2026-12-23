@@ -4,22 +4,48 @@ import type { JSX } from "react";
 
 import { useTranslations } from "../../../i18n/provider";
 import {
+  KPI_CARD_CLASS,
+  KPI_GRID_CLASS,
   QUEUE_ACTION_CELL_CLASS,
   QUEUE_ACTIONS_CLASS,
   QUEUE_META_CLASS,
   QUEUE_ROW_GRID_CLASS,
+  RISKS_CARD_CLASS,
 } from "./dashboard-source-slot/lead-row-format";
 
 const PANEL_HEIGHT_CLASS = {
-  kpi: "h-24",
   alert: "h-12",
   blocked: "h-40",
 } as const;
 
-// "leads" renders structured skeleton rows instead of a fixed-height block.
-export type DashboardPanelKind = keyof typeof PANEL_HEIGHT_CLASS | "leads";
+// "kpi" renders the loaded three-card grid; "leads" renders structured rows.
+export type DashboardPanelKind = "kpi" | keyof typeof PANEL_HEIGHT_CLASS | "leads";
 
 const QUEUE_SKELETON_ROW_KEYS = ["r1", "r2", "r3", "r4"] as const;
+const KPI_SKELETON_CARDS = [
+  { key: "submissions", className: KPI_CARD_CLASS },
+  { key: "deadline", className: KPI_CARD_CLASS },
+  { key: "risks", className: RISKS_CARD_CLASS },
+] as const;
+
+// Reserves the loaded KPI card grid and card surface instead of a fixed block.
+function KpiCardsSkeleton() {
+  return (
+    <div className={KPI_GRID_CLASS} aria-hidden="true">
+      {KPI_SKELETON_CARDS.map(({ key, className }) => (
+        <div key={key} className={className}>
+          <div className="flex w-full items-center gap-3 p-3">
+            <Skeleton className="h-12 w-12 shrink-0 rounded-full" />
+            <div className="min-w-0 flex-1 space-y-2">
+              <Skeleton className="h-4 w-24" />
+              <Skeleton className="h-4 w-32 max-w-full" />
+            </div>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
 
 // Reserves the loaded queue's row and action-track geometry instead of a
 // monolithic block (dashboard-interaction-stability).
@@ -66,6 +92,13 @@ export function DashboardPanelLoading({
   readonly kind: DashboardPanelKind;
 }): JSX.Element {
   const t = useTranslations("headDashboard");
+  if (kind === "kpi") {
+    return (
+      <div data-testid="dashboard-kpi-loading" role="status" aria-label={t(LOADING_ARIA_KEY.kpi)}>
+        <KpiCardsSkeleton />
+      </div>
+    );
+  }
   return (
     <div
       data-testid={`dashboard-${kind}-loading`}

@@ -13,7 +13,9 @@ describe("createAppLogger transport failures", () => {
     const stderr = vi.spyOn(process.stderr, "write").mockReturnValue(true);
     const logger = createAppLogger({ minLevel: "info" });
 
-    expect(() => logger.info("kept")).not.toThrow();
+    expect(() => {
+      logger.info("kept");
+    }).not.toThrow();
 
     expect(stderr).toHaveBeenCalledWith(expect.stringContaining('"message":"kept"'));
   });
@@ -25,7 +27,9 @@ describe("createAppLogger transport failures", () => {
     });
     const logger = createAppLogger({ minLevel: "info" });
 
-    expect(() => logger.error("kept")).not.toThrow();
+    expect(() => {
+      logger.error("kept");
+    }).not.toThrow();
 
     expect(stdout).toHaveBeenCalledWith(expect.stringContaining('"message":"kept"'));
   });
@@ -39,7 +43,9 @@ describe("createAppLogger transport failures", () => {
     });
     const logger = createAppLogger({ minLevel: "info" });
 
-    expect(() => logger.error("lost")).not.toThrow();
+    expect(() => {
+      logger.error("lost");
+    }).not.toThrow();
   });
 
   it("reports a failing OTel emit on stderr without affecting the stdout entry", () => {
@@ -52,7 +58,9 @@ describe("createAppLogger transport failures", () => {
     } as never);
     const logger = createAppLogger({ minLevel: "info" });
 
-    expect(() => logger.info("still logged")).not.toThrow();
+    expect(() => {
+      logger.info("still logged");
+    }).not.toThrow();
 
     expect(stdout).toHaveBeenCalledWith(expect.stringContaining('"message":"still logged"'));
     expect(stderr).toHaveBeenCalledWith(expect.stringContaining("[logger] otel emit failed"));

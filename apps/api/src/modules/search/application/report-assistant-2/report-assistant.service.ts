@@ -1,9 +1,9 @@
 import { Inject, Injectable } from "@nestjs/common";
 import {
   type ReportAssistantOutcome,
-  reportAssistantOutcomeSchema,
   type ReportAssistantRequest,
   reportAssistantRequestSchema,
+  type SearchPlan,
 } from "@weeklyreport/shared";
 
 import { ENV_CONFIG } from "../../../../infrastructure/config/config.module.js";
@@ -12,13 +12,18 @@ import { ReportAssistantResourceGuard } from "../../../../infrastructure/throttl
 import { buildGroundingBundle } from "../../domain/context-builder.js";
 import type { ClarificationTokenCodec } from "../../domain/decision-classification/entity-resolver.types.js";
 import { ReportSearchPrismaRepository } from "../../infrastructure/report-search/report-search.prisma-repository.js";
-import { AiRuntimeResolver, type AiRuntimeResolverPort } from "../ai-runtime.resolver.js";
+import {
+  AiRuntimeResolver,
+  type AiRuntimeResolverPort,
+  type AiRuntimeSnapshot,
+} from "../ai-runtime.resolver.js";
 import { createClarificationTokenCodec } from "../clarification-token.js";
 import {
   type CandidatePreparation,
   prepareReportAssistantCandidates,
 } from "../report-assistant.candidate-preparation.js";
 import {
+  type AnswerAttempt,
   type AnswerPort,
   answerWithCitationRepair,
   planWithOneRepair,
@@ -26,14 +31,19 @@ import {
 import {
   type GroundedAnswerInput,
   type ReportAssistantResourceGuardPort,
+  type ReportAssistantResourceLease,
 } from "../report-assistant/report-assistant.ports.js";
 import {
+  type AssistantExecution,
+  assistantOutcome,
+  completeExecution,
   createReportAssistantClock,
   failureOutcome,
   type ReportAssistantClock,
   type ReportAssistantConfig,
   resolveReportAssistantTimeZone,
 } from "../report-assistant/report-assistant.runtime.js";
+import type { SemanticRetrievalService } from "../semantic-preparation/semantic-retrieval.service.js";
 import {
   EMPTY_REPORT_ASSISTANT_TRACE,
   NOOP_REPORT_ASSISTANT_TELEMETRY,
@@ -47,22 +57,52 @@ import type { ReportSearchRepository } from "./report-search.repository.js";
 // per-call provider timeout allows (planner + answer + repairs add up).
 export const REPORT_ASSISTANT_REQUEST_DEADLINE_MS = 12_000;
 
-const outcome = (value: ReportAssistantOutcome): ReportAssistantOutcome =>
-  reportAssistantOutcomeSchema.parse(value);
+type ReadyCandidatePreparation = Extract<CandidatePreparation, { kind: "ready" }>;
 
-type AssistantExecution = Readonly<{
-  outcome: ReportAssistantOutcome;
+type AssistantTurn = Readonly<{
+  request: ReportAssistantRequest;
+  actorId: string;
+  signal: AbortSignal;
+  clock: ReportAssistantClock;
+}>;
+
+type AnsweringModel = Readonly<{
+  answerer: AnswerPort;
+  model: string;
+}>;
+
+type TelemetrySample = Readonly<{
+  outcomeKind: string;
   trace: ReportAssistantTrace;
   model: string;
 }>;
 
-type ReadyCandidatePreparation = Extract<CandidatePreparation, { kind: "ready" }>;
-
-const complete = (
-  result: ReportAssistantOutcome,
-  trace: ReportAssistantTrace,
-  model: string,
-): AssistantExecution => ({ outcome: outcome(result), trace, model });
+function completeGrounded(
+  preparation: ReadyCandidatePreparation,
+  { answer, citations, repaired }: AnswerAttempt,
+  {
+    evidenceCount,
+    truncated,
+    model,
+  }: Readonly<{ evidenceCount: number; truncated: boolean; model: string }>,
+): AssistantExecution {
+  return completeExecution(
+    {
+      kind: "ok",
+      answerMarkdown: answer.answerMarkdown,
+      citations: [...citations],
+      coverage: preparation.coverage,
+      metadata: { truncated, insufficientEvidence: answer.insufficientEvidence },
+    },
+    {
+      ...preparation.trace,
+      evidenceCount,
+      citationRepairCount: Number(repaired),
+      usage: answer.usage,
+    },
+    model,
+  );
+}
 
 @Injectable()
 export class ReportAssistantService {
@@ -105,42 +145,55 @@ export class ReportAssistantService {
     const startedAt = Date.now();
     const resource = await this.resourceGuard.acquire(actorId);
     if (resource.kind === "denied") {
-      return outcome({
+      return assistantOutcome({
         kind: "resource_limited",
         retryAfterSeconds: resource.retryAfterSeconds,
       });
     }
+    return this.answerUnderLease(request, actorId, { lease: resource.lease, startedAt });
+  }
+
+  private async answerUnderLease(
+    request: ReportAssistantRequest,
+    actorId: string,
+    { lease, startedAt }: Readonly<{ lease: ReportAssistantResourceLease; startedAt: number }>,
+  ): Promise<ReportAssistantOutcome> {
     const deadline = new AbortController();
-    const deadlineTimer = setTimeout(() => deadline.abort(), REPORT_ASSISTANT_REQUEST_DEADLINE_MS);
+    const deadlineTimer = setTimeout(() => {
+      deadline.abort();
+    }, REPORT_ASSISTANT_REQUEST_DEADLINE_MS);
     try {
       const execution = await this.answerInternal(
         request,
         actorId,
-        AbortSignal.any([resource.lease.signal, deadline.signal]),
+        AbortSignal.any([lease.signal, deadline.signal]),
       );
-      resource.lease.signal.throwIfAborted();
-      this.recordTelemetry(execution.outcome.kind, execution.trace, execution.model, startedAt);
+      lease.signal.throwIfAborted();
+      const { trace, model } = execution;
+      this.recordTelemetry({ outcomeKind: execution.outcome.kind, trace, model }, startedAt);
       return execution.outcome;
     } catch (error) {
-      const failure = failureOutcome(error, {
-        lease: resource.lease.signal,
-        deadline: deadline.signal,
-      });
-      if (failure) {
-        this.recordTelemetry(
-          failure.kind,
-          EMPTY_REPORT_ASSISTANT_TRACE,
-          this.config.model,
-          startedAt,
-        );
-        return failure;
-      }
-      this.recordTelemetry("error", EMPTY_REPORT_ASSISTANT_TRACE, this.config.model, startedAt);
-      throw error;
+      const signals = { lease: lease.signal, deadline: deadline.signal };
+      return this.recordFailure(error, signals, startedAt);
     } finally {
       clearTimeout(deadlineTimer);
-      await resource.lease.release();
+      await lease.release();
     }
+  }
+
+  private recordFailure(
+    error: unknown,
+    signals: Readonly<{ lease: AbortSignal; deadline: AbortSignal }>,
+    startedAt: number,
+  ): ReportAssistantOutcome {
+    const failure = failureOutcome(error, signals);
+    const unfinished = { trace: EMPTY_REPORT_ASSISTANT_TRACE, model: this.config.model };
+    if (failure) {
+      this.recordTelemetry({ ...unfinished, outcomeKind: failure.kind }, startedAt);
+      return failure;
+    }
+    this.recordTelemetry({ ...unfinished, outcomeKind: "error" }, startedAt);
+    throw error;
   }
 
   private async answerInternal(
@@ -154,41 +207,56 @@ export class ReportAssistantService {
     const runtime = await this.runtimeResolver.resolveActive();
     signal.throwIfAborted();
     if (!runtime) {
-      return complete(
+      return completeExecution(
         { kind: "ai_not_configured" },
         EMPTY_REPORT_ASSISTANT_TRACE,
         this.config.model,
       );
     }
+    return this.answerWithRuntime(runtime, { request: parsedRequest, actorId, signal, clock });
+  }
+
+  private async answerWithRuntime(
+    runtime: AiRuntimeSnapshot,
+    turn: AssistantTurn,
+  ): Promise<AssistantExecution> {
     const { planner, answerer, model, semanticRetrieval } = runtime;
+    const { request, signal, clock } = turn;
     const planAttempt = await planWithOneRepair(
       planner,
-      {
-        question: parsedRequest.question,
-        now: clock.now,
-        timeZone: this.config.timeZone,
-      },
+      { question: request.question, now: clock.now, timeZone: this.config.timeZone },
       signal,
     );
     const plannerRepairCount = Number(planAttempt.repaired);
     if (!planAttempt.parsed.success) {
-      return complete(
+      return completeExecution(
         { kind: "invalid_plan" },
         { ...EMPTY_REPORT_ASSISTANT_TRACE, plannerRepairCount },
         model,
       );
     }
-
     const plan = planAttempt.parsed.data;
-    const preparation = await prepareReportAssistantCandidates({
+    const retrieval = { plannerRepairCount, semanticRetrieval };
+    const preparation = await this.prepareCandidates(plan, turn, retrieval);
+    if (preparation.kind === "terminal") {
+      return completeExecution(preparation.outcome, preparation.trace, model);
+    }
+    return this.answerGroundedCandidates(preparation, turn, { answerer, model });
+  }
+
+  private prepareCandidates(
+    plan: SearchPlan,
+    { request, actorId, signal, clock }: AssistantTurn,
+    {
+      plannerRepairCount,
+      semanticRetrieval,
+    }: Readonly<{ plannerRepairCount: number; semanticRetrieval: SemanticRetrievalService }>,
+  ): Promise<CandidatePreparation> {
+    return prepareReportAssistantCandidates({
       plan,
       actorId,
-      resolutionTokens: parsedRequest.resolutionTokens,
-      trace: {
-        ...EMPTY_REPORT_ASSISTANT_TRACE,
-        mode: plan.retrieval.mode,
-        plannerRepairCount,
-      },
+      resolutionTokens: request.resolutionTokens,
+      trace: { ...EMPTY_REPORT_ASSISTANT_TRACE, mode: plan.retrieval.mode, plannerRepairCount },
       signal,
       dependencies: {
         repository: this.repository,
@@ -202,78 +270,36 @@ export class ReportAssistantService {
         },
       },
     });
-    if (preparation.kind === "terminal") {
-      return complete(preparation.outcome, preparation.trace, model);
-    }
-    return this.answerGroundedCandidates(
-      parsedRequest.question,
-      preparation,
-      { answerer, model, signal },
-      clock.now,
-    );
   }
 
   private async answerGroundedCandidates(
-    question: string,
     preparation: ReadyCandidatePreparation,
-    {
-      answerer,
-      model,
-      signal,
-    }: Readonly<{
-      answerer: AnswerPort;
-      model: string;
-      signal: AbortSignal;
-    }>,
-    now: Date,
+    { request, signal, clock }: AssistantTurn,
+    { answerer, model }: AnsweringModel,
   ): Promise<AssistantExecution> {
     signal.throwIfAborted();
     const grounding = buildGroundingBundle(preparation.sorted, preparation.plan, {
       contextTokenBudget: this.config.contextTokenBudget,
-      classificationContext: {
-        now,
-        timeZone: this.config.timeZone,
-      },
+      classificationContext: { now: clock.now, timeZone: this.config.timeZone },
       evidenceCandidates: preparation.limited.candidates,
     });
+    const truncated = grounding.truncated || preparation.limited.truncated;
     const answered = await answerWithCitationRepair(
       answerer,
       {
-        question,
-        grounding: {
-          ...grounding,
-          truncated: grounding.truncated || preparation.limited.truncated,
-        },
+        question: request.question,
+        grounding: { ...grounding, truncated },
       } satisfies GroundedAnswerInput,
       signal,
     );
-    return complete(
-      {
-        kind: "ok",
-        answerMarkdown: answered.answer.answerMarkdown,
-        citations: [...answered.citations],
-        coverage: preparation.coverage,
-        metadata: {
-          truncated: grounding.truncated || preparation.limited.truncated,
-          insufficientEvidence: answered.answer.insufficientEvidence,
-        },
-      },
-      {
-        ...preparation.trace,
-        evidenceCount: grounding.evidence.length,
-        citationRepairCount: Number(answered.repaired),
-        usage: answered.answer.usage,
-      },
+    return completeGrounded(preparation, answered, {
+      evidenceCount: grounding.evidence.length,
+      truncated,
       model,
-    );
+    });
   }
 
-  private recordTelemetry(
-    outcomeKind: string,
-    trace: ReportAssistantTrace,
-    model: string,
-    startedAt: number,
-  ): void {
+  private recordTelemetry({ outcomeKind, trace, model }: TelemetrySample, startedAt: number): void {
     this.telemetry.record({
       outcome: outcomeKind,
       latencyMs: Math.max(0, Date.now() - startedAt),

@@ -37,11 +37,11 @@ interface EmailCopy {
   };
 }
 
-const RU_SECTIONS_OTHER = "несданных разделов";
-const RU_SECTIONS_FEW = "несданных раздела";
+const RU_SECTIONS_OTHER = "неотправленных разделов";
+const RU_SECTIONS_FEW = "неотправленных раздела";
 const RU_SECTIONS: Readonly<Record<Intl.LDMLPluralRule, string>> = {
   zero: RU_SECTIONS_OTHER,
-  one: "несданный раздел",
+  one: "неотправленный раздел",
   two: RU_SECTIONS_FEW,
   few: RU_SECTIONS_FEW,
   many: RU_SECTIONS_OTHER,
@@ -58,19 +58,19 @@ const ru: EmailCopy = {
     greeting: (leadName) => `Здравствуйте, ${leadName}!`,
     heading: (leadName) => `${leadName}, заполните свой раздел отчёта`,
     body: ({ reportPeriod, deadline }) =>
-      `Напоминаем: ваш раздел еженедельного отчёта за ${reportPeriod} нужно сдать до ${deadline}.`,
+      `Напоминаем: ваш раздел еженедельного отчёта за ${reportPeriod} нужно отправить до ${deadline}.`,
     button: "Открыть мой раздел",
     link: "Открыть раздел",
     subject: (reportPeriod) => `Напоминание: срок сдачи раздела отчёта за ${reportPeriod}`,
   },
   escalation: {
     title: ({ count, reportPeriod }) => `${ruSections(count)} отчёта за ${reportPeriod}`,
-    heading: (reportPeriod) => `Несданные разделы отчёта за ${reportPeriod}`,
+    heading: (reportPeriod) => `Неотправленные разделы отчёта за ${reportPeriod}`,
     greeting: (headName) => `Здравствуйте, ${headName}!`,
     body: ({ count, reportPeriod }) =>
       count === 1
-        ? `Этот лид ещё не сдал свой раздел еженедельного отчёта за ${reportPeriod}:`
-        : `Эти лиды ещё не сдали свои разделы еженедельного отчёта за ${reportPeriod}:`,
+        ? `Этот лид ещё не отправил свой раздел еженедельного отчёта за ${reportPeriod}:`
+        : `Эти лиды ещё не отправили свои разделы еженедельного отчёта за ${reportPeriod}:`,
     item: (deadline) => `срок ${deadline}`,
     button: "Открыть очередь",
     subject: ({ count, reportPeriod }) =>

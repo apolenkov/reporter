@@ -21,6 +21,8 @@ const EMPTY_PROVENANCE: Provenance = {
   transition: false,
 };
 
+const UNRESOLVED_PROVENANCE: Provenance = { ...EMPTY_PROVENANCE, unresolved: true };
+
 function mergeProvenance(values: readonly Provenance[]): Provenance {
   return {
     unsafeFields: [...new Set(values.flatMap((value) => value.unsafeFields))],
@@ -74,58 +76,77 @@ function provenTypeProvenance(
     : undefined;
 }
 
+function propertyProvenance(
+  checker: ts.TypeChecker,
+  property: ts.ObjectLiteralElementLike,
+  seen: ReadonlySet<ts.Node>,
+): Provenance {
+  if (ts.isSpreadAssignment(property)) {
+    return analyzeExpression(checker, property.expression, seen);
+  }
+  const name = propertyName(property.name);
+  if (name && GOVERNED_FIELDS.has(name)) {
+    return { ...EMPTY_PROVENANCE, unsafeFields: [name] };
+  }
+  return !name && ts.isComputedPropertyName(property.name)
+    ? UNRESOLVED_PROVENANCE
+    : EMPTY_PROVENANCE;
+}
+
+function mergeExpressions(
+  checker: ts.TypeChecker,
+  expressions: readonly ts.Expression[],
+  seen: ReadonlySet<ts.Node>,
+): Provenance {
+  return mergeProvenance(
+    expressions.map((expression) => analyzeExpression(checker, expression, seen)),
+  );
+}
+
+function callProvenance(
+  checker: ts.TypeChecker,
+  call: ts.CallExpression,
+  seen: ReadonlySet<ts.Node>,
+): Provenance {
+  if (isTransitionCall(checker, call)) {
+    return { ...EMPTY_PROVENANCE, transition: true };
+  }
+  const returned = returnedExpressions(checker, call);
+  return returned.length > 0 ? mergeExpressions(checker, returned, seen) : UNRESOLVED_PROVENANCE;
+}
+
+function referenceProvenance(
+  checker: ts.TypeChecker,
+  expression: ts.Expression,
+  seen: ReadonlySet<ts.Node>,
+): Provenance {
+  const declaration = declarationExpression(checker, expression);
+  return declaration
+    ? analyzeExpression(checker, declaration, seen)
+    : (provenTypeProvenance(checker, expression) ?? UNRESOLVED_PROVENANCE);
+}
+
 export function analyzeExpression(
   checker: ts.TypeChecker,
   rawExpression: ts.Expression,
   seen: ReadonlySet<ts.Node> = new Set(),
 ): Provenance {
   const expression = unwrap(rawExpression);
-  if (seen.has(expression)) return { ...EMPTY_PROVENANCE, unresolved: true };
+  if (seen.has(expression)) return UNRESOLVED_PROVENANCE;
   const nextSeen = new Set([...seen, expression]);
 
   if (ts.isObjectLiteralExpression(expression)) {
     return mergeProvenance(
-      expression.properties.map((property): Provenance => {
-        if (ts.isSpreadAssignment(property)) {
-          return analyzeExpression(checker, property.expression, nextSeen);
-        }
-        const name = propertyName(property.name);
-        if (name && GOVERNED_FIELDS.has(name)) {
-          return { ...EMPTY_PROVENANCE, unsafeFields: [name] };
-        }
-        return !name && ts.isComputedPropertyName(property.name)
-          ? { ...EMPTY_PROVENANCE, unresolved: true }
-          : EMPTY_PROVENANCE;
-      }),
+      expression.properties.map((property) => propertyProvenance(checker, property, nextSeen)),
     );
   }
   if (ts.isArrayLiteralExpression(expression)) {
-    return mergeProvenance(
-      expression.elements
-        .filter(ts.isExpression)
-        .map((element) => analyzeExpression(checker, element, nextSeen)),
-    );
+    return mergeExpressions(checker, expression.elements.filter(ts.isExpression), nextSeen);
   }
   if (ts.isConditionalExpression(expression)) {
-    return mergeProvenance([
-      analyzeExpression(checker, expression.whenTrue, nextSeen),
-      analyzeExpression(checker, expression.whenFalse, nextSeen),
-    ]);
+    return mergeExpressions(checker, [expression.whenTrue, expression.whenFalse], nextSeen);
   }
-  if (ts.isCallExpression(expression)) {
-    if (isTransitionCall(checker, expression)) {
-      return { ...EMPTY_PROVENANCE, transition: true };
-    }
-    const returned = returnedExpressions(checker, expression);
-    return returned.length > 0
-      ? mergeProvenance(returned.map((value) => analyzeExpression(checker, value, nextSeen)))
-      : { ...EMPTY_PROVENANCE, unresolved: true };
-  }
-  const declaration = declarationExpression(checker, expression);
-  return declaration
-    ? analyzeExpression(checker, declaration, nextSeen)
-    : (provenTypeProvenance(checker, expression) ?? {
-        ...EMPTY_PROVENANCE,
-        unresolved: true,
-      });
+  return ts.isCallExpression(expression)
+    ? callProvenance(checker, expression, nextSeen)
+    : referenceProvenance(checker, expression, nextSeen);
 }

@@ -1,4 +1,6 @@
+import type { Prisma, ReminderPolicy } from "@prisma/client";
 import {
+  type CurrentPeriodLifecycle,
   currentPeriodLifecycleSchema,
   type DraftPeriodState,
   draftPeriodStateSchema,
@@ -22,26 +24,28 @@ export { updatePeriodManual } from "../period/manual-update.js";
 
 // Period (Report) lifecycle-transition writes for the Admin Periods tab.
 
-// Create the complete scheduled/open lifecycle tuple with the supplied dates.
-// The caller applies reminder rules after creating the report.
-export async function createPeriodManual(
-  prisma: PrismaService,
-  input: {
-    periodStart: Date;
-    periodEnd: Date;
-    deadline: Date;
-    weekLabel: string | null;
-    periodState: DraftPeriodState;
-  },
-): Promise<{
+interface ManualPeriodInput {
+  periodStart: Date;
+  periodEnd: Date;
+  deadline: Date;
+  weekLabel: string | null;
+  periodState: DraftPeriodState;
+}
+
+interface CreatedPeriod {
   id: string;
   periodStart: Date;
   periodEnd: Date;
   deadline: Date;
   periodState: DraftPeriodState;
-}> {
-  const periodState = draftPeriodStateSchema.parse(input.periodState);
-  const created = await periodOverlapGuarded(() =>
+}
+
+async function insertDraftPeriod(
+  prisma: PrismaService,
+  input: ManualPeriodInput,
+  periodState: DraftPeriodState,
+) {
+  return periodOverlapGuarded(() =>
     prisma.report.create({
       data: {
         periodStart: input.periodStart,
@@ -62,6 +66,16 @@ export async function createPeriodManual(
       },
     }),
   );
+}
+
+// Create the complete scheduled/open lifecycle tuple with the supplied dates.
+// The caller applies reminder rules after creating the report.
+export async function createPeriodManual(
+  prisma: PrismaService,
+  input: ManualPeriodInput,
+): Promise<CreatedPeriod> {
+  const periodState = draftPeriodStateSchema.parse(input.periodState);
+  const created = await insertDraftPeriod(prisma, input, periodState);
   // The insert above always writes a deadline (creation is never
   // deadline-less); a null read-back would mean schema drift — fail loud
   // rather than widen the create contract.
@@ -103,6 +117,8 @@ export async function archivePeriod(prisma: PrismaService, periodId: string): Pr
   }
 }
 
+type UnarchivedPeriodState = Extract<PeriodState, "open" | "published" | "scheduled">;
+
 // Un-archive: flips `archived=false` and derives the next draft state from the
 // persisted period start at the operation's exact clock instant. The archived
 // marker replaces periodState, so a future draft must be scheduled again while
@@ -111,10 +127,118 @@ function nextUnarchivedPeriodState(
   status: string,
   periodStart: Date,
   now: Date,
-): Extract<PeriodState, "open" | "published" | "scheduled"> {
+): UnarchivedPeriodState {
   if (status === "published") return "published";
   if (periodStart.getTime() > now.getTime()) return "scheduled";
   return "open";
+}
+
+const UNARCHIVE_PERIOD_SELECT = {
+  periodStart: true,
+  deadline: true,
+  status: true,
+  periodState: true,
+  periodStatus: true,
+  archived: true,
+  autoPublished: true,
+  autoArchived: true,
+  publishedAt: true,
+  publishedById: true,
+  reopenedAt: true,
+} as const satisfies Prisma.ReportSelect;
+
+interface ArchivedPeriod {
+  periodStart: Date;
+  deadline: Date | null;
+  lifecycle: CurrentPeriodLifecycle;
+}
+
+interface PeriodRestoration {
+  periodId: string;
+  period: ArchivedPeriod;
+  nextPeriodState: UnarchivedPeriodState;
+  now: Date;
+}
+
+async function requireArchivedPeriod(
+  tx: Prisma.TransactionClient,
+  periodId: string,
+): Promise<ArchivedPeriod> {
+  const row = await tx.report.findUnique({
+    where: { id: periodId },
+    select: UNARCHIVE_PERIOD_SELECT,
+  });
+  if (!row) {
+    throw new AdminPeriodNotFoundError(`Report ${periodId} not found.`);
+  }
+
+  const lifecycle = currentPeriodLifecycleSchema.safeParse(row);
+  if (!lifecycle.success) throw new PeriodLifecycleIntegrityError();
+  if (lifecycle.data.periodState !== "archived") {
+    throw new AdminPeriodStaleStateError("The period is no longer archived. Reload and retry.");
+  }
+  return { periodStart: row.periodStart, deadline: row.deadline, lifecycle: lifecycle.data };
+}
+
+async function writeUnarchivedState(
+  tx: Prisma.TransactionClient,
+  { periodId, period, nextPeriodState }: PeriodRestoration,
+): Promise<void> {
+  const { count } = await tx.report.updateMany({
+    where: {
+      id: periodId,
+      periodStart: period.periodStart,
+      ...period.lifecycle,
+    },
+    data: buildTransition("unarchive", { nextPeriodState }),
+  });
+  if (count !== 1) {
+    throw new AdminPeriodStaleStateError(
+      "The period changed while it was being unarchived. Reload and retry.",
+    );
+  }
+}
+
+async function reconcileRestoredReminders(
+  tx: Prisma.TransactionClient,
+  policies: readonly ReminderPolicy[],
+  { periodId, period, nextPeriodState, now }: PeriodRestoration,
+): Promise<void> {
+  if (nextPeriodState !== "scheduled" && nextPeriodState !== "open") return;
+  for (const policy of policies) {
+    await reconcileLockedPolicyForReport(tx, policy, {
+      report: {
+        id: periodId,
+        deadline: period.deadline,
+        periodState: nextPeriodState,
+        status: period.lifecycle.status,
+        periodStatus: period.lifecycle.periodStatus,
+        archived: false,
+      },
+      now,
+    });
+  }
+}
+
+async function restoreArchivedPeriod(
+  tx: Prisma.TransactionClient,
+  periodId: string,
+  now: Date,
+): Promise<{ nextPeriodState: PeriodState }> {
+  // Reminder writers share policy -> report -> rule ordering. Lock policies
+  // before restoring an editable Report so no active rule can retain the
+  // archived deadline or policy contract.
+  const policies = await lockAllReminderPolicies(tx);
+  const period = await requireArchivedPeriod(tx, periodId);
+  const nextPeriodState = nextUnarchivedPeriodState(
+    period.lifecycle.status,
+    period.periodStart,
+    now,
+  );
+  const restoration = { periodId, period, nextPeriodState, now };
+  await writeUnarchivedState(tx, restoration);
+  await reconcileRestoredReminders(tx, policies, restoration);
+  return { nextPeriodState };
 }
 
 export async function unarchivePeriod(
@@ -123,73 +247,6 @@ export async function unarchivePeriod(
   now: Date,
 ): Promise<{ nextPeriodState: PeriodState }> {
   return periodOverlapGuarded(() =>
-    prisma.$transaction(async (tx) => {
-      // Reminder writers share policy -> report -> rule ordering. Lock policies
-      // before restoring an editable Report so no active rule can retain the
-      // archived deadline or policy contract.
-      const policies = await lockAllReminderPolicies(tx);
-      const row = await tx.report.findUnique({
-        where: { id: periodId },
-        select: {
-          periodStart: true,
-          deadline: true,
-          status: true,
-          periodState: true,
-          periodStatus: true,
-          archived: true,
-          autoPublished: true,
-          autoArchived: true,
-          publishedAt: true,
-          publishedById: true,
-          reopenedAt: true,
-        },
-      });
-      if (!row) {
-        throw new AdminPeriodNotFoundError(`Report ${periodId} not found.`);
-      }
-
-      const lifecycle = currentPeriodLifecycleSchema.safeParse(row);
-      if (!lifecycle.success) throw new PeriodLifecycleIntegrityError();
-      if (lifecycle.data.periodState !== "archived") {
-        throw new AdminPeriodStaleStateError("The period is no longer archived. Reload and retry.");
-      }
-
-      const nextPeriodState = nextUnarchivedPeriodState(
-        lifecycle.data.status,
-        row.periodStart,
-        now,
-      );
-      const { count } = await tx.report.updateMany({
-        where: {
-          id: periodId,
-          periodStart: row.periodStart,
-          ...lifecycle.data,
-        },
-        data: buildTransition("unarchive", { nextPeriodState }),
-      });
-      if (count !== 1) {
-        throw new AdminPeriodStaleStateError(
-          "The period changed while it was being unarchived. Reload and retry.",
-        );
-      }
-      if (nextPeriodState === "scheduled" || nextPeriodState === "open") {
-        for (const policy of policies) {
-          await reconcileLockedPolicyForReport(
-            tx,
-            policy,
-            {
-              id: periodId,
-              deadline: row.deadline,
-              periodState: nextPeriodState,
-              status: lifecycle.data.status,
-              periodStatus: lifecycle.data.periodStatus,
-              archived: false,
-            },
-            now,
-          );
-        }
-      }
-      return { nextPeriodState };
-    }),
+    prisma.$transaction((tx) => restoreArchivedPeriod(tx, periodId, now)),
   );
 }

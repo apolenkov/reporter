@@ -16,15 +16,17 @@ describe("migrate reset boundary", () => {
     "postgresql://weeklyreport:secret@db.example.com:5432/weeklyreport_e2e",
   ])("rejects unsafe targets before spawning Prisma: %s", (databaseUrl) => {
     const spawn = vi.fn(() => ({ status: 0, signal: null }));
-    expect(() => runMigrateReset({ ...environment, DATABASE_URL: databaseUrl }, spawn)).toThrow();
+    expect(() => {
+      runMigrateReset({ ...environment, DATABASE_URL: databaseUrl }, spawn);
+    }).toThrow();
     expect(spawn).not.toHaveBeenCalled();
   });
 
   it("rejects missing consent before spawning Prisma", () => {
     const spawn = vi.fn(() => ({ status: 0, signal: null }));
-    expect(() =>
-      runMigrateReset({ ...environment, PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION: "" }, spawn),
-    ).toThrow(/must equal/u);
+    expect(() => {
+      runMigrateReset({ ...environment, PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION: "" }, spawn);
+    }).toThrow(/must equal/u);
     expect(spawn).not.toHaveBeenCalled();
   });
 

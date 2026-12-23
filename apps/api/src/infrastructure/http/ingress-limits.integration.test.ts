@@ -38,6 +38,7 @@ const silentLogger = createNullLogger();
 interface HttpResponse {
   status: number;
   body: string;
+  location: string | undefined;
 }
 
 async function listen(app: express.Express): Promise<Server> {
@@ -85,6 +86,7 @@ function postBody(
           resolve({
             status: res.statusCode ?? 0,
             body: Buffer.concat(chunks).toString(),
+            location: res.headers.location,
           });
         });
       },
@@ -296,7 +298,9 @@ function buildWebVitalsApp(): {
     PDF_OUTPUT_DIR: ".",
     PRODUCT_FEEDBACK_ENABLED: false,
   } as unknown as EnvConfig;
-  const passThrough: RequestHandler = (_req, _res, next) => next();
+  const passThrough: RequestHandler = (_req, _res, next) => {
+    next();
+  };
   const controller = new WebVitalsController();
   let calls = 0;
 
@@ -352,6 +356,7 @@ function buildSamlConfiguredApp(): {
       AUTH_DEV_MODE: "true",
       FRONTEND_URL: "http://localhost:3000",
     },
+    signInRevocation: { endSignIn: () => Promise.resolve() },
     provisionLeadWorkspace: () =>
       Promise.resolve({ reportId: "report-id", sectionId: "section-id" }),
     auditLogger: createAuditLogger(silentLogger),
@@ -407,10 +412,13 @@ describe("public ingress limits — route-owned parsers", () => {
     try {
       const accepted = await postForm(port, "/auth/saml/callback", underLimit);
       expect(accepted.status).toBe(302);
+      expect(accepted.location).toBe("http://localhost:3000/auth/error?reason=invalid_assertion");
       expect(fixture.strategyCalls()).toBe(1);
 
       const rejected = await postForm(port, "/auth/saml/callback", overLimit);
-      expect(rejected.status).toBe(413);
+      // The person lands on the sign-in error page instead of a raw 413.
+      expect(rejected.status).toBe(302);
+      expect(rejected.location).toBe("http://localhost:3000/auth/error?reason=sign_in_failed");
       expect(fixture.strategyCalls()).toBe(1);
     } finally {
       await close(server);

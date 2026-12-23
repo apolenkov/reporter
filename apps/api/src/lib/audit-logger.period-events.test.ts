@@ -275,7 +275,7 @@ describe("createAuditLogger — period.auto-*", () => {
 
   it("createNullAuditLogger noop branches for the period and scope events", () => {
     const audit = createNullAuditLogger();
-    expect(() =>
+    expect(() => {
       audit.periodAutoCreate({
         periodId: "p1",
         periodStart: "s",
@@ -283,24 +283,24 @@ describe("createAuditLogger — period.auto-*", () => {
         deadline: "d",
         from: null,
         to: "open",
-      }),
-    ).not.toThrow();
-    expect(() =>
+      });
+    }).not.toThrow();
+    expect(() => {
       audit.periodAutoPublish({
         periodId: "p2",
         missingSectionsCount: 0,
         from: "open",
         to: "published",
-      }),
-    ).not.toThrow();
-    expect(() =>
+      });
+    }).not.toThrow();
+    expect(() => {
       audit.periodAutoArchive({
         periodId: "p3",
         from: "published",
         to: "archived",
-      }),
-    ).not.toThrow();
-    expect(() =>
+      });
+    }).not.toThrow();
+    expect(() => {
       audit.periodManualCreate({
         userId: "admin-1",
         role: "admin",
@@ -311,18 +311,18 @@ describe("createAuditLogger — period.auto-*", () => {
         deadline: "d",
         from: null,
         to: "open",
-      }),
-    ).not.toThrow();
-    expect(() =>
+      });
+    }).not.toThrow();
+    expect(() => {
       audit.periodManualEdit({
         userId: "admin-1",
         role: "admin",
         ip: "10.0.0.1",
         periodId: "p5",
         changes: { deadline: { from: "a", to: "b" } },
-      }),
-    ).not.toThrow();
-    expect(() =>
+      });
+    }).not.toThrow();
+    expect(() => {
       audit.scopeAccessed({
         userId: "head-1",
         role: "head",
@@ -331,8 +331,8 @@ describe("createAuditLogger — period.auto-*", () => {
         productIds: ["00000000-0000-4000-8000-000000000001"],
         groupIds: ["00000000-0000-4000-8000-000000000002"],
         resourceId: "00000000-0000-4000-8000-000000000003",
-      }),
-    ).not.toThrow();
+      });
+    }).not.toThrow();
   });
 
   it("periodManualCreate emits {event, real-user attribution, periodId, dates} on info", () => {
@@ -442,7 +442,7 @@ describe("createAuditLogger — scopeAccessed", () => {
 
   it("no-op logger stays silent and does not throw", () => {
     const audit = createNullAuditLogger();
-    expect(() =>
+    expect(() => {
       audit.scopeAccessed({
         userId: "head-1",
         role: "head",
@@ -451,7 +451,7 @@ describe("createAuditLogger — scopeAccessed", () => {
         productIds: ["11111111-1111-4111-8111-111111111111"],
         groupIds: ["33333333-3333-4333-8333-333333333333"],
         resourceId: "44444444-4444-4444-8444-444444444444",
-      }),
-    ).not.toThrow();
+      });
+    }).not.toThrow();
   });
 });

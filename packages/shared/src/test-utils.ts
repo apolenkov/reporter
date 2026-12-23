@@ -89,6 +89,39 @@ export function statusRuleProductId(index: number): string {
   return statusRuleId("product", index);
 }
 
+type StatusRuleStage = ReportSectionReadModel["projects"][number]["stageSet"][number];
+
+function statusRuleProjects(stage: StatusRuleStage): ReportSectionReadModel["projects"] {
+  return STATUS_RULE_CASES.map((entry, index) => ({
+    projectId: statusRuleProductId(index),
+    projectName: entry.name,
+    trafficLight: "red",
+    ownedStages: [{ ...stage, status: entry.mark }],
+    stageSet: [stage],
+    ownerGroupId: null,
+  }));
+}
+
+function statusRuleRisks(): ReportSectionReadModel["risks"] {
+  return STATUS_RULE_CASES.flatMap(({ name, risk }, index) =>
+    risk
+      ? [
+          {
+            id: statusRuleId("risk", index),
+            stableId: statusRuleId("riskLineage", index),
+            projectId: statusRuleProductId(index),
+            activityId: null,
+            risk: `Risk of ${name}`,
+            impact: "Delivery slips",
+            mitigation: risk.mitigation ?? "",
+            severity: risk.severity,
+            stageNames: [STATUS_RULE_STAGE],
+          },
+        ]
+      : [],
+  );
+}
+
 /**
  * The data set as one live section. Every stored product status is red, as an
  * earlier blocker would leave it, so a surface that reads it gives a wrong answer.
@@ -106,33 +139,10 @@ export function statusRuleSection(): ReportSectionReadModel {
     status: "submitted",
     submittedAt: new Date("2026-05-08T10:00:00.000Z"),
     late: false,
-    projects: STATUS_RULE_CASES.map((entry, index) => ({
-      projectId: statusRuleProductId(index),
-      projectName: entry.name,
-      trafficLight: "red",
-      ownedStages: [{ ...stage, status: entry.mark }],
-      stageSet: [stage],
-      ownerGroupId: null,
-    })),
+    projects: statusRuleProjects(stage),
     referencedProjects: [],
     items: [],
-    risks: STATUS_RULE_CASES.flatMap(({ name, risk }, index) =>
-      risk
-        ? [
-            {
-              id: statusRuleId("risk", index),
-              stableId: statusRuleId("riskLineage", index),
-              projectId: statusRuleProductId(index),
-              activityId: null,
-              risk: `Risk of ${name}`,
-              impact: "Delivery slips",
-              mitigation: risk.mitigation ?? "",
-              severity: risk.severity,
-              stageNames: [STATUS_RULE_STAGE],
-            },
-          ]
-        : [],
-    ),
+    risks: statusRuleRisks(),
     decisions: [],
     activities: [],
     reviews: [],

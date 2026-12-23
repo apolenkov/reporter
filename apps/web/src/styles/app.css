@@ -8,6 +8,12 @@
 @source "../";
 @source "../../../../packages/ui/src";
 
+/* A sticky report toolbar measures itself and sets this on <html>; without one every reader falls back. */
+@property --sticky-toolbar-offset {
+  syntax: "*";
+  inherits: true;
+}
+
 @layer base {
   /* Separate scroll and action rows prevent overlap at every scroll position,
      including when the reason wraps or the safe-area inset grows. */
@@ -128,24 +134,20 @@
 @media (width >= 64rem) {
   .operational-paper-shell {
     background-image:
-      radial-gradient(
-        ellipse 34rem 22rem at 4% 6%,
-        color-mix(in srgb, var(--color-primary) 8%, transparent),
-        transparent 72%
-      ),
+      radial-gradient(ellipse 34rem 22rem at 4% 6%, var(--color-paper-shell-glow), transparent 72%),
       radial-gradient(
         ellipse 40rem 26rem at 94% 34%,
-        color-mix(in srgb, var(--color-brand-gold) 7%, transparent),
+        var(--color-paper-shell-glow-gold),
         transparent 74%
       ),
       conic-gradient(
         from 205deg at 54% 4%,
-        color-mix(in srgb, var(--color-brand-accent) 5%, transparent),
+        var(--color-paper-shell-beam),
         transparent 18%,
-        color-mix(in srgb, var(--color-brand-green) 3%, transparent) 36%,
+        var(--color-paper-shell-beam-soft) 36%,
         transparent 62%,
         transparent 80%,
-        color-mix(in srgb, var(--color-brand-accent) 5%, transparent)
+        var(--color-paper-shell-beam)
       ),
       linear-gradient(
         180deg,
@@ -331,6 +333,12 @@ body:has([data-slot="dialog-content"][data-state="open"])
   box-shadow: 0 1px var(--color-border-subtle);
 }
 
+/* Narrow overview layout: the weekly tabs are always in the markup so the
+   server and hydrated DOM agree, and only the container query shows them. */
+.overview-week-tabs {
+  display: none;
+}
+
 @media (width >= 48rem) {
   [data-sticky-toolbar="true"] {
     top: calc(0rem - var(--scrollport-inset, 0rem));
@@ -363,52 +371,60 @@ body:has([data-slot="dialog-content"][data-state="open"])
   padding-inline: calc(0.75rem + 1px);
 }
 
-@container overview (width < 1087px) {
-  .overview-week-grid,
-  .overview-week-grid-two-col {
-    grid-template-columns: minmax(0, 1fr);
-  }
+/* One week at a time is a screen layout: paper is narrower than the breakpoint
+   and still prints all the weeks, each under its own heading. */
+@media screen {
+  @container overview (width < 1087px) {
+    .overview-week-tabs {
+      display: flex;
+    }
 
-  .overview-column-headings,
-  .overview-empty-lane,
-  [data-week="previous"]
-    :is([data-overview-lineage-lane], [data-overview-create-lane]):not(
-      [data-overview-lineage-lane="previous"]
-    ),
-  [data-week="current"]
-    :is([data-overview-lineage-lane], [data-overview-create-lane]):not(
-      [data-overview-lineage-lane="current"],
-      [data-overview-create-lane="current"]
-    ),
-  [data-week="next"]
-    :is([data-overview-lineage-lane], [data-overview-create-lane]):not(
-      [data-overview-lineage-lane="next"],
-      [data-overview-create-lane="next"]
-    ) {
-    display: none;
-  }
+    .overview-week-grid,
+    .overview-week-grid-two-col {
+      grid-template-columns: minmax(0, 1fr);
+    }
 
-  [data-week="previous"]
-    li:has(
-      > :is(.overview-week-grid, .overview-week-grid-two-col)
-        > .overview-empty-lane[data-overview-lineage-lane="previous"]
-    ),
-  [data-week="current"]
-    li:has(
-      > :is(.overview-week-grid, .overview-week-grid-two-col)
-        > .overview-empty-lane[data-overview-lineage-lane="current"]
-    ),
-  [data-week="next"]
-    li:has(
-      > :is(.overview-week-grid, .overview-week-grid-two-col)
-        > .overview-empty-lane[data-overview-lineage-lane="next"]
-    ) {
-    display: none;
-  }
+    .overview-column-headings,
+    .overview-empty-lane,
+    [data-week="previous"]
+      :is([data-overview-lineage-lane], [data-overview-create-lane]):not(
+        [data-overview-lineage-lane="previous"]
+      ),
+    [data-week="current"]
+      :is([data-overview-lineage-lane], [data-overview-create-lane]):not(
+        [data-overview-lineage-lane="current"],
+        [data-overview-create-lane="current"]
+      ),
+    [data-week="next"]
+      :is([data-overview-lineage-lane], [data-overview-create-lane]):not(
+        [data-overview-lineage-lane="next"],
+        [data-overview-create-lane="next"]
+      ) {
+      display: none;
+    }
 
-  .overview-table button {
-    min-height: 44px;
-    min-width: 44px;
+    [data-week="previous"]
+      li:has(
+        > :is(.overview-week-grid, .overview-week-grid-two-col)
+          > .overview-empty-lane[data-overview-lineage-lane="previous"]
+      ),
+    [data-week="current"]
+      li:has(
+        > :is(.overview-week-grid, .overview-week-grid-two-col)
+          > .overview-empty-lane[data-overview-lineage-lane="current"]
+      ),
+    [data-week="next"]
+      li:has(
+        > :is(.overview-week-grid, .overview-week-grid-two-col)
+          > .overview-empty-lane[data-overview-lineage-lane="next"]
+      ) {
+      display: none;
+    }
+
+    .overview-table button {
+      min-height: 44px;
+      min-width: 44px;
+    }
   }
 }
 

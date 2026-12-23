@@ -26,6 +26,7 @@ import {
   DataCell,
   GapCell,
   GapColumnHeader,
+  STATUS_CELL_CLASS,
   StickyColumnHeader,
   StickyRowHeader,
 } from "./analytics-table";
@@ -101,7 +102,7 @@ function HistoryCell({
 }) {
   const canonical = trafficLightToCanonical(row.statuses[index] ?? null);
   return (
-    <DataCell className={`whitespace-nowrap ${latest ? LATEST_CELL_CLASS : ""}`}>
+    <DataCell className={`${STATUS_CELL_CLASS} ${latest ? LATEST_CELL_CLASS : ""}`}>
       <StatusReportLink
         projectName={row.projectName}
         periodStart={period.periodStart}
@@ -126,6 +127,7 @@ function HistoryHeaderRow({
   readonly columns: readonly TrendsDisplayColumn<AnalyticsPeriod>[];
   readonly latestIndex: number;
 }) {
+  const locale = useAppLocale();
   const t = useTranslations("headDashboard");
   return (
     <thead>
@@ -137,6 +139,11 @@ function HistoryHeaderRow({
           ) : (
             <ColumnHeader
               key={column.period.periodEnd}
+              ariaLabel={
+                column.index === latestIndex
+                  ? `${formatPeriodRangeWithYear(column.period.periodStart, column.period.periodEnd, locale)} ${t("trends.latestWeek")}`
+                  : undefined
+              }
               className={column.index === latestIndex ? LATEST_CELL_CLASS : ""}
             >
               <PeriodReportLink
@@ -144,6 +151,12 @@ function HistoryHeaderRow({
                 periodEnd={column.period.periodEnd}
                 reportId={column.period.reportId}
               />
+              {column.index === latestIndex ? (
+                <span className="mt-0.5 block text-xs font-medium text-muted-foreground">
+                  {" "}
+                  {t("trends.latestWeek")}
+                </span>
+              ) : null}
             </ColumnHeader>
           ),
         )}
@@ -221,7 +234,11 @@ export function TrafficLightHistoryTable({
   rows,
   openRisks,
   headingId,
-}: TrafficLightHistoryOutput & { readonly headingId: string }): JSX.Element {
+  today,
+}: Pick<TrafficLightHistoryOutput, "periods" | "rows" | "openRisks"> & {
+  readonly headingId: string;
+  readonly today?: string;
+}): JSX.Element {
   const t = useTranslations("headDashboard");
   const latestPeriod = periods.at(-1);
   if (latestPeriod === undefined || rows.length === 0) {
@@ -242,7 +259,7 @@ export function TrafficLightHistoryTable({
       name: row.projectName,
     }))
     .toSorted(compareBySeverityThenName);
-  const displayColumns = buildTrendsDisplayColumns(periods);
+  const displayColumns = buildTrendsDisplayColumns(periods, today);
   const columnKinds = displayColumns.map((column): AnalyticsColumnKind =>
     column.kind === "gap" ? "gap" : "data",
   );

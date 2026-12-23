@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 
 import { createNullLogger } from "../../../lib/logger/logger";
 import { expectDefined } from "../../../test-utils/expect-defined.js";
+import type { RepositoryStubOptions } from "../carry-over.contract.fixtures";
 import {
   CarryOverDomainError,
   type CarryOverRepository,
@@ -90,14 +91,16 @@ const sourceSection: ReportSectionReadModel = {
 
 function createRepository(
   section: ReportSectionReadModel,
-  // activity-first-class: the target period's re-attached activities. Defaults
-  // to the source's set (the common case); a test passes `[]` to model an
-  // activity archived/detached between periods (decision 0.3).
-  targetActivities: ReportSectionReadModel["activities"] = section.activities,
-  // Which side holds no sections; defaults to neither so both sides carry the
-  // source section. Empty-source and empty-target are the two failure modes.
-  emptySide: "source" | "target" | "neither" = "neither",
-  additionalTargetSections: ReportSectionReadModel[] = [],
+  {
+    // activity-first-class: the target period's re-attached activities. Defaults
+    // to the source's set (the common case); a test passes `[]` to model an
+    // activity archived/detached between periods (decision 0.3).
+    targetActivities = section.activities,
+    // Which side holds no sections; defaults to neither so both sides carry the
+    // source section. Empty-source and empty-target are the two failure modes.
+    emptySide = "neither",
+    additionalTargetSections = [],
+  }: RepositoryStubOptions = {},
 ): CarryOverRepository {
   const executions = new Map<string, CarryOverExecution>();
   let targetSection: ReportSectionReadModel = {
@@ -306,7 +309,7 @@ describe("CarryOverService", () => {
     });
 
     it("throws when source sections are empty", async () => {
-      const repo = createRepository(sourceSection, undefined, "source");
+      const repo = createRepository(sourceSection, { emptySide: "source" });
       const service = new CarryOverService(repo, createNullLogger());
 
       await expect(service.executeCarryOver(sourceReportId, targetReportId)).rejects.toBeInstanceOf(
@@ -315,7 +318,7 @@ describe("CarryOverService", () => {
     });
 
     it("throws when target sections are empty", async () => {
-      const repo = createRepository(sourceSection, undefined, "target");
+      const repo = createRepository(sourceSection, { emptySide: "target" });
       const service = new CarryOverService(repo, createNullLogger());
 
       await expect(service.executeCarryOver(sourceReportId, targetReportId)).rejects.toBeInstanceOf(
@@ -383,7 +386,7 @@ describe("CarryOverService — activity-parented carry-over", () => {
   it("drops the clone when the activity is not re-attached", async () => {
     const service = new CarryOverService(
       // Empty target activities model an archived/detached activity.
-      createRepository(activitySource, []),
+      createRepository(activitySource, { targetActivities: [] }),
       createNullLogger(),
     );
     const result = await service.executeCarryOver(sourceReportId, targetReportId);
@@ -416,8 +419,12 @@ describe("carry-over plan — boundary-provided lifecycle timestamps", () => {
   it("stamps every carried record with the same boundary-provided instant", () => {
     const item = expectDefined(sourceSection.items[0]);
     const decision = expectDefined(sourceSection.decisions[0]);
-    const itemClone = cloneCarriedItem(sourceReportId, targetReportId, item, NOW);
-    const decisionClone = cloneUnresolvedDecision(sourceReportId, targetReportId, decision, NOW);
+    const itemClone = cloneCarriedItem(item, { sourceReportId, targetReportId, carriedAt: NOW });
+    const decisionClone = cloneUnresolvedDecision(decision, {
+      sourceReportId,
+      targetReportId,
+      carriedAt: NOW,
+    });
 
     expect(itemClone.record.carriedAt).toEqual(NOW);
     expect(decisionClone.record.carriedAt).toEqual(NOW);

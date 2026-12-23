@@ -55,17 +55,21 @@ function quasiText(quasi: unknown): string {
   return typeof raw === "string" ? raw : "";
 }
 
+function stringField(node: AstRecord, key: string): string | undefined {
+  const value = field(node, key);
+  return typeof value === "string" ? value : undefined;
+}
+
+function templateText(node: AstRecord): string | undefined {
+  const quasis = field(node, "quasis");
+  return Array.isArray(quasis) ? quasis.map(quasiText).join(" ") : undefined;
+}
+
 function staticString(node: unknown): string | undefined {
   if (!isRecord(node)) return undefined;
   const type = field(node, "type");
-  if (type === "Literal") {
-    const value = field(node, "value");
-    return typeof value === "string" ? value : undefined;
-  }
-  if (type !== "TemplateLiteral") return undefined;
-  const quasis = field(node, "quasis");
-  if (!Array.isArray(quasis)) return undefined;
-  return quasis.map(quasiText).join(" ");
+  if (type === "Literal") return stringField(node, "value");
+  return type === "TemplateLiteral" ? templateText(node) : undefined;
 }
 
 function reportCopy(context: Rule.RuleContext, node: Rule.Node, text: string): void {
@@ -83,69 +87,68 @@ function checkText(context: Rule.RuleContext, node: Rule.Node, value: unknown): 
   if (hasLetter(withoutEntities)) reportCopy(context, node, value);
 }
 
-function checkAttribute(context: Rule.RuleContext, node: Rule.Node): void {
-  if (!isRecord(node)) return;
-  const name = field(node, "name");
-  if (!isRecord(name) || field(name, "type") !== "JSXIdentifier") return;
-  const attributeName = field(name, "name");
-  if (typeof attributeName !== "string" || !UI_ATTRIBUTES.has(attributeName)) return;
-  const value = field(node, "value");
-  let expressionNode: unknown = value;
-  if (isRecord(value) && field(value, "type") === "JSXExpressionContainer") {
-    expressionNode = field(value, "expression");
-  }
-  const text = staticString(expressionNode);
+function reportStaticCopy(context: Rule.RuleContext, node: Rule.Node, expression: unknown): void {
+  const text = staticString(expression);
   if (text !== undefined && hasLetter(text)) reportCopy(context, node, text);
+}
+
+function isUiAttribute(node: AstRecord): boolean {
+  const name = field(node, "name");
+  if (!isRecord(name) || field(name, "type") !== "JSXIdentifier") return false;
+  const attributeName = field(name, "name");
+  return typeof attributeName === "string" && UI_ATTRIBUTES.has(attributeName);
+}
+
+function unwrapExpressionContainer(value: unknown): unknown {
+  if (!isRecord(value) || field(value, "type") !== "JSXExpressionContainer") return value;
+  return field(value, "expression");
+}
+
+function checkAttribute(context: Rule.RuleContext, node: Rule.Node): void {
+  if (!isRecord(node) || !isUiAttribute(node)) return;
+  reportStaticCopy(context, node, unwrapExpressionContainer(field(node, "value")));
 }
 
 function checkExpression(context: Rule.RuleContext, node: Rule.Node): void {
   if (!isRecord(node)) return;
   const parent = field(node, "parent");
   if (isRecord(parent) && field(parent, "type") === "JSXAttribute") return;
-  const text = staticString(field(node, "expression"));
-  if (text !== undefined && hasLetter(text)) reportCopy(context, node, text);
+  reportStaticCopy(context, node, field(node, "expression"));
 }
 
 function propertyKeyName(key: unknown): string | undefined {
   if (!isRecord(key)) return undefined;
   const type = field(key, "type");
-  if (type === "Identifier") {
-    const name = field(key, "name");
-    return typeof name === "string" ? name : undefined;
-  }
-  if (type === "Literal") {
-    const value = field(key, "value");
-    return typeof value === "string" ? value : undefined;
-  }
-  return undefined;
+  if (type === "Identifier") return stringField(key, "name");
+  return type === "Literal" ? stringField(key, "value") : undefined;
 }
 
 function checkProperty(context: Rule.RuleContext, node: Rule.Node): void {
   if (!isRecord(node)) return;
   const keyName = propertyKeyName(field(node, "key"));
   if (keyName === undefined || !UI_PROPERTY_KEYS.has(keyName)) return;
-  const text = staticString(field(node, "value"));
-  if (text !== undefined && hasLetter(text)) reportCopy(context, node, text);
+  reportStaticCopy(context, node, field(node, "value"));
 }
 
-function checkToastArgument(context: Rule.RuleContext, node: Rule.Node, argument: unknown): void {
-  const text = staticString(argument);
-  if (text !== undefined && hasLetter(text)) reportCopy(context, node, text);
+function isToastMethod(property: unknown): boolean {
+  if (!isRecord(property) || field(property, "type") !== "Identifier") return false;
+  const method = field(property, "name");
+  return typeof method === "string" && TOAST_METHODS.has(method);
+}
+
+function isToastCall(node: AstRecord): boolean {
+  const callee = field(node, "callee");
+  if (!isRecord(callee) || field(callee, "type") !== "MemberExpression") return false;
+  const object = field(callee, "object");
+  if (!isRecord(object) || field(object, "name") !== "toast") return false;
+  return isToastMethod(field(callee, "property"));
 }
 
 function checkToastCall(context: Rule.RuleContext, node: Rule.Node): void {
-  if (!isRecord(node)) return;
-  const callee = field(node, "callee");
-  if (!isRecord(callee) || field(callee, "type") !== "MemberExpression") return;
-  const object = field(callee, "object");
-  const property = field(callee, "property");
-  if (!isRecord(object) || field(object, "name") !== "toast") return;
-  if (!isRecord(property) || field(property, "type") !== "Identifier") return;
-  const method = field(property, "name");
-  if (typeof method !== "string" || !TOAST_METHODS.has(method)) return;
+  if (!isRecord(node) || !isToastCall(node)) return;
   const args = field(node, "arguments");
   if (!Array.isArray(args)) return;
-  for (const argument of args) checkToastArgument(context, node, argument);
+  for (const argument of args) reportStaticCopy(context, node, argument);
 }
 
 function checkLiteral(context: Rule.RuleContext, node: Rule.Node): void {

@@ -271,9 +271,10 @@ export function GuidedCarryStep({
       <CarryStepHeader onContinue={onContinue} />
       <CarryFailures message={failureMessage} />
       {candidates.length === 0 ? (
-        settled && (
+        // With no rows left the write may still be running: its warning stays until it ends.
+        (busy || settled) && (
           <div className="px-4 py-6 text-sm text-[var(--color-muted-foreground)]">
-            {t("carry.empty")}
+            {busy ? <CarryWarning /> : t("carry.empty")}
           </div>
         )
       ) : (

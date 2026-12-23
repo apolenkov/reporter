@@ -213,7 +213,7 @@ function WeekSection({
       <div className="flex flex-wrap items-baseline justify-between gap-2 bg-[var(--color-surface-muted)]/55 px-4 py-1.5">
         <div className="flex flex-wrap items-baseline gap-2">
           <span className="text-xs font-bold uppercase tracking-[0.07em] text-[var(--color-muted-foreground)]">
-            {tc(column.labelKey)}
+            {tc(column.tabKey)}
           </span>
           {periodLabel ? (
             <span className="text-xs text-[var(--color-muted-foreground)]">· {periodLabel}</span>

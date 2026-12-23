@@ -161,16 +161,18 @@ describe("orphan scan (real Postgres + BullMQ)", () => {
         templateVersion: "phase-2-pdf-v1",
         artifactUrl: null,
       },
-      testData.head.id,
-      publishedReportSnapshotSchema.parse(
-        publishedSnapshotFixture({
-          reportId: testData.report.id,
-          periodStart: testData.report.periodStart,
-          periodEnd: testData.report.periodEnd,
-          deadline: testData.report.deadline,
-          publishedAt: testData.report.publishedAt ?? new Date(),
-        }),
-      ),
+      {
+        requestedBy: testData.head.id,
+        publicationSnapshot: publishedReportSnapshotSchema.parse(
+          publishedSnapshotFixture({
+            reportId: testData.report.id,
+            periodStart: testData.report.periodStart,
+            periodEnd: testData.report.periodEnd,
+            deadline: testData.report.deadline,
+            publishedAt: testData.report.publishedAt ?? new Date(),
+          }),
+        ),
+      },
     );
   }
 

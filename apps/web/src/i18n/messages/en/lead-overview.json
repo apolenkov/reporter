@@ -27,7 +27,12 @@
     "s": "Saved, unfinished",
     "n": "Unfinished"
   },
-  "uc": "You have an unsaved update. Do you want to leave this page?",
+  "leave": {
+    "title": "Leave without saving?",
+    "description": "The open editor has unsaved changes. They will be lost if you leave this page.",
+    "confirm": "Leave without saving",
+    "stay": "Stay"
+  },
   "gr": {
     "rw": "Reporting week",
     "rp": "Reporting periods",
@@ -134,7 +139,7 @@
     "sn": "Status not reported",
     "h": "{count, plural, =0 {No current reporting units.} one {1 current unit healthy} other {all # current units healthy}}",
     "rh": "Report status",
-    "i": "{name}: inspect status",
+    "i": "inspect status",
     "s": "{blocked} blocked · {atRisk} at risk · {missing} missing status · {total, plural, one {# product or activity} other {# products and activities}} in total",
     "uc": "{count, plural, one {# current reporting unit} other {# current reporting units}} · Products and activities",
     "ih": "Select a product or activity below. Change its status in Risks & Blockers.",

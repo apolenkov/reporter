@@ -5,7 +5,10 @@ import { TriangleAlert } from "lucide-react";
 import type { JSX } from "react";
 
 import { useTranslations } from "../../../i18n/provider";
-import { buildTrendsDisplayColumns } from "../model/periods/trends-columns";
+import {
+  buildTrendsDisplayColumns,
+  type TrendsDisplayColumn,
+} from "../model/periods/trends-columns";
 import {
   type AnalyticsColumnKind,
   AnalyticsTable,
@@ -13,17 +16,22 @@ import {
   DataCell,
   GapCell,
   GapColumnHeader,
+  STATUS_CELL_CLASS,
   StickyColumnHeader,
   StickyRowHeader,
 } from "./analytics-table";
-import { buildLeadSubmissionsTableData } from "./analytics-table-data";
+import {
+  buildLeadSubmissionsTableData,
+  countSubmittedLeads,
+  type LeadSubmissionPoint,
+} from "./analytics-table-data";
 import { PeriodReportLink } from "./trends/trends-links";
 
 function SubmissionCell({ submitted }: { readonly submitted: boolean }): JSX.Element {
   const t = useTranslations("headDashboard");
   if (submitted) {
     return (
-      <DataCell className="whitespace-nowrap">
+      <DataCell className={STATUS_CELL_CLASS}>
         <span className="inline-flex items-center gap-1 text-muted-foreground">
           <span aria-hidden="true">✓</span> {t("trends.submitted")}
         </span>
@@ -40,12 +48,43 @@ function SubmissionCell({ submitted }: { readonly submitted: boolean }): JSX.Ele
   );
 }
 
+function SubmissionsTotalsRow({
+  columns,
+  series,
+}: {
+  readonly columns: readonly TrendsDisplayColumn<LeadSubmissionPoint>[];
+  readonly series: ReturnType<typeof buildLeadSubmissionsTableData>["series"];
+}): JSX.Element {
+  const t = useTranslations("headDashboard");
+  return (
+    <tfoot>
+      <tr className="border-t">
+        <StickyRowHeader>{t("trends.submissionsTotalRow")}</StickyRowHeader>
+        {columns.map((column) =>
+          column.kind === "gap" ? (
+            <GapCell key={column.key} />
+          ) : (
+            <DataCell key={column.period.periodEnd} className="hyphens-auto break-words">
+              {t("trends.submissionsTotal", {
+                submitted: countSubmittedLeads(column.period, series),
+                total: series.length,
+              })}
+            </DataCell>
+          ),
+        )}
+      </tr>
+    </tfoot>
+  );
+}
+
 export function LeadSubmissionsTable({
   rows,
   headingId,
+  today,
 }: {
   readonly rows: LeadVelocityOutput;
   readonly headingId: string;
+  readonly today?: string;
 }): JSX.Element {
   const t = useTranslations("headDashboard");
   if (rows.length === 0) {
@@ -53,7 +92,7 @@ export function LeadSubmissionsTable({
   }
 
   const { data, series } = buildLeadSubmissionsTableData(rows);
-  const displayColumns = buildTrendsDisplayColumns(data);
+  const displayColumns = buildTrendsDisplayColumns(data, today);
   const columnKinds = displayColumns.map((column): AnalyticsColumnKind =>
     column.kind === "gap" ? "gap" : "data",
   );
@@ -100,6 +139,7 @@ export function LeadSubmissionsTable({
           </tr>
         ))}
       </tbody>
+      <SubmissionsTotalsRow columns={displayColumns} series={series} />
     </AnalyticsTable>
   );
 }

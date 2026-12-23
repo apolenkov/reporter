@@ -77,9 +77,10 @@ vi.mock("../../../modules/pdf-export/index.js", () => ({
 
 import { UnrecoverableError } from "bullmq";
 
-import type { EnvConfig } from "../../config/env.schema";
 import {
+  type MockJobOptions,
   type PdfExportJobData,
+  type ProcessorDoubles,
   type ProcessorTestSeam,
   RENDER_PERIOD,
   STUB_ENV,
@@ -117,12 +118,13 @@ class PdfExportProcessor extends ProductionPdfExportProcessor {
   constructor(
     service: ConstructorParameters<typeof ProductionPdfExportProcessor>[0],
     renderer: ConstructorParameters<typeof ProductionPdfExportProcessor>[1],
-    env: EnvConfig,
-    logger: AppLogger = createNullLogger(),
-    artifactStore: PdfArtifactStore = createMockArtifactStore(),
-    queues: Pick<QueueRegistry, "get"> = queuesWith(undefined).registry,
+    {
+      logger = createNullLogger(),
+      artifactStore = createMockArtifactStore(),
+      queues = queuesWith(undefined).registry,
+    }: ProcessorDoubles = {},
   ) {
-    super(service, renderer, env, logger, null, queues);
+    super(service, renderer, STUB_ENV, logger, null, queues);
     this.artifactStore = artifactStore;
   }
 
@@ -156,13 +158,7 @@ function createMockPdfExportService() {
 
 function createMockJob(
   input: Omit<PdfExportJobData, "generation"> & { generation?: unknown },
-  attemptsMade = 0,
-  attempts = 1,
-  options: {
-    state?: Awaited<ReturnType<Job["getState"]>>;
-    failedReason?: string;
-    queueJobId?: string | undefined;
-  } = {},
+  options: MockJobOptions = {},
 ): Job<PdfExportJobData> {
   // No generation argument models the valid legacy test fixture default;
   // an explicit `generation: undefined` stays malformed instead of being
@@ -171,8 +167,8 @@ function createMockJob(
   return {
     id: "queueJobId" in options ? options.queueJobId : `${data.jobId}-g${data.generation}`,
     data,
-    attemptsMade,
-    opts: { attempts },
+    attemptsMade: options.attemptsMade ?? 0,
+    opts: { attempts: options.attempts ?? 1 },
     failedReason: options.failedReason,
     getState: vi.fn().mockResolvedValue(options.state ?? "failed"),
   } as unknown as Job<PdfExportJobData>;
@@ -199,7 +195,7 @@ describe("PdfExportProcessor.processJob", () => {
   it("delegates capture to the renderer with the print URL, job-scoped cookies, and job-id trace", async () => {
     const renderer = createMockRenderer();
     const mockService = createMockPdfExportService();
-    const processor = new PdfExportProcessor(mockService as never, renderer, STUB_ENV);
+    const processor = new PdfExportProcessor(mockService as never, renderer);
     const job = createMockJob({
       reportId: "report-1",
       jobId: "job-1",
@@ -208,12 +204,12 @@ describe("PdfExportProcessor.processJob", () => {
 
     await (processor as unknown as ProcessorTestSeam).processJob(job);
 
-    expect(mockService.assertPdfExportJobIdentity).toHaveBeenCalledExactlyOnceWith(
-      "job-1",
-      "report-1",
-      "user-1",
-      1,
-    );
+    expect(mockService.assertPdfExportJobIdentity).toHaveBeenCalledExactlyOnceWith({
+      jobId: "job-1",
+      reportId: "report-1",
+      requestedBy: "user-1",
+      generation: 1,
+    });
 
     // Print route lives at /print/[id] (top-level, outside the (app) route
     // group) so the print viewport doesn't inherit NavBar/DEV switcher chrome.
@@ -241,7 +237,7 @@ describe("PdfExportProcessor.processJob", () => {
     mockService.assertPdfExportJobIdentity.mockRejectedValueOnce(
       new Error("PDF export job job-1 was not found."),
     );
-    const processor = new PdfExportProcessor(mockService as never, renderer, STUB_ENV);
+    const processor = new PdfExportProcessor(mockService as never, renderer);
     const job = createMockJob({
       reportId: "wrong-report",
       jobId: "job-1",
@@ -251,12 +247,12 @@ describe("PdfExportProcessor.processJob", () => {
     await expect((processor as unknown as ProcessorTestSeam).processJob(job)).rejects.toThrow(
       "PDF export job job-1 was not found.",
     );
-    expect(mockService.assertPdfExportJobIdentity).toHaveBeenCalledWith(
-      "job-1",
-      "wrong-report",
-      "user-1",
-      1,
-    );
+    expect(mockService.assertPdfExportJobIdentity).toHaveBeenCalledWith({
+      jobId: "job-1",
+      reportId: "wrong-report",
+      requestedBy: "user-1",
+      generation: 1,
+    });
     expect(renderer.render).not.toHaveBeenCalled();
   });
 
@@ -273,13 +269,7 @@ describe("PdfExportProcessor.processJob", () => {
       const renderer = createMockRenderer();
       const mockService = createMockPdfExportService();
       const artifactStore = createMockArtifactStore();
-      const processor = new PdfExportProcessor(
-        mockService as never,
-        renderer,
-        STUB_ENV,
-        createNullLogger(),
-        artifactStore,
-      );
+      const processor = new PdfExportProcessor(mockService as never, renderer, { artifactStore });
       const job = createMockJob({
         reportId: "report-1",
         jobId: "job-1",
@@ -301,23 +291,17 @@ describe("PdfExportProcessor.processJob", () => {
   );
 
   it.each([
-    ["job-1", "a legacy bare id"],
-    ["job-1-g9", "another generation's id"],
-    ["other-job", "a foreign job's id"],
-    [undefined, "a missing id"],
-  ] as const)(
-    "rejects queue id %s (%s) before the worker reads durable state or renders",
-    async (queueJobId, _label) => {
+    { queueJobId: "job-1", label: "a legacy bare id" },
+    { queueJobId: "job-1-g9", label: "another generation's id" },
+    { queueJobId: "other-job", label: "a foreign job's id" },
+    { queueJobId: undefined, label: "a missing id" },
+  ])(
+    "rejects queue id $queueJobId ($label) before the worker reads durable state or renders",
+    async ({ queueJobId }) => {
       const renderer = createMockRenderer();
       const mockService = createMockPdfExportService();
       const artifactStore = createMockArtifactStore();
-      const processor = new PdfExportProcessor(
-        mockService as never,
-        renderer,
-        STUB_ENV,
-        createNullLogger(),
-        artifactStore,
-      );
+      const processor = new PdfExportProcessor(mockService as never, renderer, { artifactStore });
       const job = createMockJob(
         {
           reportId: "report-1",
@@ -325,8 +309,6 @@ describe("PdfExportProcessor.processJob", () => {
           requestedBy: "user-1",
           generation: 1,
         },
-        0,
-        1,
         { queueJobId },
       );
 
@@ -382,13 +364,7 @@ describe("PdfExportProcessor.processJob", () => {
     const signToken = vi.spyOn(service, "signPdfExportToken");
     const renderer = createMockRenderer();
     const artifactStore = createMockArtifactStore();
-    const processor = new PdfExportProcessor(
-      service,
-      renderer,
-      STUB_ENV,
-      createNullLogger(),
-      artifactStore,
-    );
+    const processor = new PdfExportProcessor(service, renderer, { artifactStore });
     const staleJob = createMockJob({
       reportId,
       jobId,
@@ -409,7 +385,7 @@ describe("PdfExportProcessor.processJob", () => {
   it("mints a fresh render token at execution time and never reads one from job data", async () => {
     const renderer = createMockRenderer();
     const mockService = createMockPdfExportService();
-    const processor = new PdfExportProcessor(mockService as never, renderer, STUB_ENV);
+    const processor = new PdfExportProcessor(mockService as never, renderer);
     const job = createMockJob({
       reportId: "report-1",
       jobId: "job-1",
@@ -467,13 +443,7 @@ describe("PdfExportProcessor.processJob", () => {
       },
     );
     const renderer = createMockRenderer();
-    const processor = new PdfExportProcessor(
-      service,
-      renderer,
-      STUB_ENV,
-      createNullLogger(),
-      createMockArtifactStore(),
-    );
+    const processor = new PdfExportProcessor(service, renderer);
 
     await (processor as unknown as ProcessorTestSeam).processJob(
       createMockJob({
@@ -503,7 +473,7 @@ describe("PdfExportProcessor.processJob", () => {
   it("rejects queue payloads carrying an unsupported locale unrecoverably", async () => {
     const renderer = createMockRenderer();
     const mockService = createMockPdfExportService();
-    const processor = new PdfExportProcessor(mockService as never, renderer, STUB_ENV);
+    const processor = new PdfExportProcessor(mockService as never, renderer);
     const job = createMockJob({
       reportId: "report-1",
       jobId: "job-1",
@@ -522,13 +492,7 @@ describe("PdfExportProcessor.processJob", () => {
     const renderer = createMockRenderer();
     const mockService = createMockPdfExportService();
     const artifactStore = createMockArtifactStore();
-    const processor = new PdfExportProcessor(
-      mockService as never,
-      renderer,
-      STUB_ENV,
-      createNullLogger(),
-      artifactStore,
-    );
+    const processor = new PdfExportProcessor(mockService as never, renderer, { artifactStore });
     const job = createMockJob({
       reportId: "report-1",
       jobId: "job-1",
@@ -537,17 +501,13 @@ describe("PdfExportProcessor.processJob", () => {
 
     await (processor as unknown as ProcessorTestSeam).processJob(job);
 
-    expect(mockService.markExportCompleted).toHaveBeenCalledWith(
-      "job-1",
-      1,
-      "/pdfs/job-1.pdf",
-      "abc123hash",
-    );
+    expect(mockService.markExportCompleted).toHaveBeenCalledWith("job-1", 1, {
+      artifactUrl: "/pdfs/job-1.pdf",
+      checksum: "abc123hash",
+    });
     expect(artifactStore.createAttempt).toHaveBeenCalledWith(
       expect.stringMatching(/storage\/pdfs-test$/),
-      "job-1",
-      1,
-      Buffer.from("pdf-bytes"),
+      { jobId: "job-1", generation: 1, pdfBuffer: Buffer.from("pdf-bytes") },
     );
     expect(artifactStore.publishAndHash).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -572,7 +532,7 @@ describe("PdfExportProcessor.processJob", () => {
       child: () => logger,
     };
     const mockService = createMockPdfExportService();
-    const processor = new PdfExportProcessor(mockService as never, renderer, STUB_ENV, logger);
+    const processor = new PdfExportProcessor(mockService as never, renderer, { logger });
     const job = createMockJob({
       reportId: "report-1",
       jobId: "job-1",

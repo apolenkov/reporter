@@ -22,7 +22,7 @@ const MAIN_CONTENT_ROUTES = [
   "src/app/(app)/reports/page.tsx",
   "src/app/(app)/reports/[reportId]/page.tsx",
   "src/app/(app)/reports/latest/page.tsx",
-  "src/app/(app)/reports/trends/page.tsx",
+  "src/app/(app)/reports/trends/trends-page-client.tsx",
   "src/app/print/[reportId]/print-report-sections/print-report-shell.tsx",
   "src/app/print/[reportId]/print-report-sections/print-report-template.tsx",
   "src/features/product-feedback/ui/product-feedback-page.tsx",

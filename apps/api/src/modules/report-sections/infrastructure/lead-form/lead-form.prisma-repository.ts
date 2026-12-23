@@ -5,12 +5,12 @@ import {
 } from "@weeklyreport/report-persistence";
 import type {
   AuthorReportSectionReadModel,
-  IncompleteRecordDeletion,
   PromotePlanInput,
   PublishedLineage,
   ReportSectionReadModel,
   ResolvePlanInput,
   RestorePlanInput,
+  Role,
 } from "@weeklyreport/shared";
 
 import { PrismaService } from "../../../../infrastructure/prisma/prisma.service";
@@ -18,7 +18,11 @@ import type {
   CrossAuthorSectionRow,
   LeadFormRepository,
 } from "../../application/lead-form/lead-form.service";
-import { type ReopenEligibilityFacts } from "../../domain/lead-form-shared";
+import {
+  type FillIntent,
+  type ReopenEligibilityFacts,
+  type StatusOverviewViewer,
+} from "../../domain/lead-form-shared";
 import { fillFromSectionTx } from "../fill-from.transaction.js";
 import {
   promotePlanTx,
@@ -79,7 +83,7 @@ export class LeadFormPrismaRepository implements LeadFormRepository {
     authorId: string,
     pagination: { readonly cursor?: string; readonly limit: number },
   ): ReturnType<LeadFormRepository["getOpenWorkHistoryPage"]> {
-    return queryLeadOpenWorkPage(this.prisma, reportId, authorId, pagination);
+    return queryLeadOpenWorkPage(this.prisma, reportId, { authorId, pagination });
   }
 
   // The section read model carries no per-section brand label; frontends pull
@@ -160,20 +164,14 @@ export class LeadFormPrismaRepository implements LeadFormRepository {
     authorId: string,
     peerUserId: string,
   ): ReturnType<LeadFormRepository["getSectionForPeriodAsGroupPeer"]> {
-    return getSectionForPeriodAsGroupPeerRead(this.prisma, reportId, authorId, peerUserId);
+    return getSectionForPeriodAsGroupPeerRead(this.prisma, reportId, { authorId, peerUserId });
   }
 
   getStatusOverviewPeriods(
     reportId: string,
-    authorId: string,
-    viewerId: string,
-    role: import("@weeklyreport/shared").Role,
+    viewer: StatusOverviewViewer,
   ): ReturnType<LeadFormRepository["getStatusOverviewPeriods"]> {
-    return getStatusOverviewPeriodsRead(this.prisma, reportId, {
-      authorId,
-      viewerId,
-      role,
-    });
+    return getStatusOverviewPeriodsRead(this.prisma, reportId, viewer);
   }
 
   getSectionReopenContext(
@@ -187,7 +185,7 @@ export class LeadFormPrismaRepository implements LeadFormRepository {
     revokedBy: string,
     scope: Record<string, unknown>,
   ): Promise<void> {
-    await revokeSectionSubmissionTx(this.prisma, sectionId, revokedBy, scope);
+    await revokeSectionSubmissionTx(this.prisma, sectionId, { revokedBy, scope });
   }
 
   // Revoke every submitted section in a report.
@@ -196,14 +194,13 @@ export class LeadFormPrismaRepository implements LeadFormRepository {
     revokedBy: string,
     scope: Record<string, unknown>,
   ): Promise<number> {
-    return revokeAllSubmittedTx(this.prisma, reportId, revokedBy, scope);
+    return revokeAllSubmittedTx(this.prisma, reportId, { revokedBy, scope });
   }
 
   fillFromSection(
     targetSectionId: string,
     sourceSectionId: string,
-    expectedVersion: number,
-    deletions: readonly IncompleteRecordDeletion[] = [],
+    { expectedVersion, deletions = [] }: FillIntent,
   ): Promise<number> {
     return fillFromSectionTx(this.prisma, {
       targetSectionId,
@@ -214,7 +211,7 @@ export class LeadFormPrismaRepository implements LeadFormRepository {
   }
 
   async createReopenRequest(sectionId: string, userId: string, reason?: string): Promise<void> {
-    await createReopenRequestTx(this.prisma, sectionId, userId, reason);
+    await createReopenRequestTx(this.prisma, sectionId, { userId, reason });
   }
 
   getSharedNonArchivedProductIds(viewerId: string, authorId: string): Promise<string[]> {
@@ -226,15 +223,18 @@ export class LeadFormPrismaRepository implements LeadFormRepository {
     viewerId: string,
     authorId: string,
   ): Promise<string[]> {
-    return getSharedNonArchivedProductIdsForReportRead(this.prisma, reportId, viewerId, authorId);
+    return getSharedNonArchivedProductIdsForReportRead(this.prisma, reportId, {
+      viewerId,
+      authorId,
+    });
   }
 
   getCrossAuthors(
     reportId: string,
     userId: string,
-    role?: import("@weeklyreport/shared").Role,
+    role?: Role,
   ): ReturnType<LeadFormRepository["getCrossAuthors"]> {
-    return getCrossAuthorsRead(this.prisma, reportId, userId, role);
+    return getCrossAuthorsRead(this.prisma, reportId, { userId, role });
   }
 
   getCrossAuthorContent(

@@ -40,11 +40,15 @@ describe("trpcMetricsMiddleware", () => {
     vi.restoreAllMocks();
   });
 
+  interface InvocationDouble {
+    nextResult: { ok: true; data: unknown } | { ok: false; error: TRPCError } | { throws: Error };
+    tracer: SpanStarter;
+  }
+
   async function invoke(
     path: string,
     type: "query" | "mutation",
-    nextResult: { ok: true; data: unknown } | { ok: false; error: TRPCError } | { throws: Error },
-    tracer: SpanStarter,
+    { nextResult, tracer }: InvocationDouble,
   ) {
     return trpcMetricsMiddleware(
       {
@@ -61,8 +65,14 @@ describe("trpcMetricsMiddleware", () => {
 
   it("records a success label set for a passing query", async () => {
     const { span, startActiveSpan, tracer } = installSpanSpy();
-    await invoke("admin.snapshot", "query", { ok: true, data: { rows: 0 } }, tracer);
-    await invoke("admin.snapshot", "query", { ok: true, data: { rows: 0 } }, tracer);
+    await invoke("admin.snapshot", "query", {
+      nextResult: { ok: true, data: { rows: 0 } },
+      tracer,
+    });
+    await invoke("admin.snapshot", "query", {
+      nextResult: { ok: true, data: { rows: 0 } },
+      tracer,
+    });
 
     const counter = metricsRegistry.getSingleMetric("trpc_request_total");
     expect(counter).toBeDefined();
@@ -86,15 +96,13 @@ describe("trpcMetricsMiddleware", () => {
 
   it("records an error label when the inner middleware returns ok=false", async () => {
     const { span, startActiveSpan, tracer } = installSpanSpy();
-    await invoke(
-      "admin.snapshot",
-      "mutation",
-      {
+    await invoke("admin.snapshot", "mutation", {
+      nextResult: {
         ok: false,
         error: new TRPCError({ code: "FORBIDDEN", message: "denied" }),
       },
       tracer,
-    );
+    });
 
     const text = await metricsRegistry.metrics();
     expect(text).toContain(
@@ -117,9 +125,9 @@ describe("trpcMetricsMiddleware", () => {
   it("records an error label and rethrows when inner next() throws", async () => {
     const thrown = new Error("boom");
     const { span, tracer } = installSpanSpy();
-    await expect(invoke("weeklyReport.get", "query", { throws: thrown }, tracer)).rejects.toBe(
-      thrown,
-    );
+    await expect(
+      invoke("weeklyReport.get", "query", { nextResult: { throws: thrown }, tracer }),
+    ).rejects.toBe(thrown);
 
     const text = await metricsRegistry.metrics();
     expect(text).toContain(
@@ -137,7 +145,10 @@ describe("trpcMetricsMiddleware", () => {
     // Presence of the labelled sum series proves the timer fired; observed
     // duration is always >= 0 so a numeric floor assert would be vacuous.
     const { tracer } = installSpanSpy();
-    await invoke("analytics.leadVelocity", "query", { ok: true, data: { rows: [] } }, tracer);
+    await invoke("analytics.leadVelocity", "query", {
+      nextResult: { ok: true, data: { rows: [] } },
+      tracer,
+    });
     const histogram = metricsRegistry.getSingleMetric("trpc_request_duration_seconds");
     expect(histogram).toBe(trpcRequestDurationSeconds);
 

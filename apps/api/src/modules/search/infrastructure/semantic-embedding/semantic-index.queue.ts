@@ -8,6 +8,7 @@ import {
   SEMANTIC_INDEX_JOB_OPTS,
   SEMANTIC_INDEX_QUEUE_NAME,
 } from "../../../../infrastructure/bullmq/pdf-export/semantic-index-queue-contract.js";
+import { removeTerminalJob } from "../../../../infrastructure/bullmq/terminal-job-removal/remove-terminal-job.js";
 import type { JobTraceContext } from "../../../../infrastructure/bullmq/terminal-job-removal/worker-observability.js";
 import type { SemanticIndexEnqueuer } from "../../application/report-assistant-2/semantic-index.enqueuer.js";
 import type { SemanticIndexRuntimeContext } from "../../application/report-assistant-2/semantic-index.enqueuer.js";
@@ -90,13 +91,8 @@ export class SemanticIndexBullmqEnqueuer implements SemanticIndexEnqueuer {
     const existing = await this.queue.getJob?.(jobId);
     const state = await existing?.getState();
     if (existing && (state === "failed" || state === "completed")) {
-      try {
-        await existing.remove();
-      } catch (error) {
-        // Another enqueue may have replaced this id before a worker locks it.
-        if ((await existing.getState()) === "active") return;
-        throw error;
-      }
+      const removed = await removeTerminalJob(existing);
+      if (!removed) return;
     }
     await this.queue.add(SEMANTIC_INDEX_JOB_NAME, data, {
       attempts: SEMANTIC_INDEX_JOB_OPTS.attempts,

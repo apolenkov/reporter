@@ -34,6 +34,13 @@ import {
 } from "./infrastructure/period-creator.scheduler.js";
 import { PeriodPrometheusTelemetry } from "./infrastructure/period-prometheus-telemetry.adapter.js";
 
+const PERIOD_CARRY_OVER_SOURCES = Symbol("PeriodCarryOverSources");
+
+interface CarryOverSources {
+  readonly carryOverService: CarryOverService;
+  readonly repository: CarryOverPrismaRepository;
+}
+
 // Schedulers need ScheduleModule.forRoot() in AppModule and a real AuditLogger
 // DI (missing sink fails loud). See openspec/specs/period-scheduler-wiring.
 @Module({
@@ -57,33 +64,35 @@ import { PeriodPrometheusTelemetry } from "./infrastructure/period-prometheus-te
     // materialise reminder rules like admin-created ones.
     PolicyApplicatorService,
     {
+      provide: PERIOD_CARRY_OVER_SOURCES,
+      useFactory: (
+        carryOverService: CarryOverService,
+        repository: CarryOverPrismaRepository,
+      ): CarryOverSources => ({ carryOverService, repository }),
+      inject: [CarryOverService, CarryOverPrismaRepository],
+    },
+    {
       provide: PERIOD_AUTO_CARRY_OVER,
       useFactory: (
         prisma: PrismaService,
-        carryOverService: CarryOverService,
-        carryOverRepository: CarryOverPrismaRepository,
+        sources: CarryOverSources,
         logger: AppLogger,
       ): AutoCarryOver => {
         // Preserve outcome fields through the same structured logger as bootstrap carry-over.
         const autoCarryOverDeps = buildAutoCarryOverDeps({
           prisma,
-          repository: carryOverRepository,
-          carryOverService,
+          ...sources,
           logger: logger.child({ service: "AutoCarryOver" }),
         });
         return (targetReportId) => carryOverIntoOpenedPeriod(autoCarryOverDeps, targetReportId);
       },
-      inject: [PrismaService, CarryOverService, CarryOverPrismaRepository, APP_LOGGER],
+      inject: [PrismaService, PERIOD_CARRY_OVER_SOURCES, APP_LOGGER],
     },
     PeriodCreatorScheduler,
     {
       provide: AutoPublisherScheduler,
-      useFactory: (
-        prisma: PrismaService,
-        admin: SnapshotAdminService,
-        publication: PublicationService,
-        auditLogger: AuditLogger,
-      ) => new AutoPublisherScheduler(prisma, admin, publication, auditLogger),
+      useFactory: (...dependencies: ConstructorParameters<typeof AutoPublisherScheduler>) =>
+        new AutoPublisherScheduler(...dependencies),
       inject: [PrismaService, SnapshotAdminService, PublicationService, AUDIT_LOGGER],
     },
     {

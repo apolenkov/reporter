@@ -6,12 +6,17 @@ import { useTranslations } from "../../../i18n/provider";
 import { PageState } from "../../../shared/ui/feedback/page-state/page-state";
 
 type AuthErrorReasonKey =
-  "account_not_ready" | "invalid_assertion" | "session_expired" | "unauthorized";
+  | "account_not_ready"
+  | "invalid_assertion"
+  | "session_expired"
+  | "too_many_attempts"
+  | "unauthorized";
 
 const AUTH_ERROR_KEYS: Readonly<Record<string, AuthErrorReasonKey>> = {
   account_not_ready: "account_not_ready",
   invalid_assertion: "invalid_assertion",
   session_expired: "session_expired",
+  too_many_attempts: "too_many_attempts",
   unauthorized: "unauthorized",
 };
 

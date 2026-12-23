@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { omitProperties } from "../object/omit-properties.js";
 import { reminderPolicySchema } from "./reminder-policy.schema.js";
 
 const validPolicy = {
@@ -87,7 +88,7 @@ describe("reminderPolicySchema validity window", () => {
   });
 
   it("rejects an omitted validFrom at its own path", () => {
-    const { validFrom: _validFrom, ...withoutValidFrom } = validPolicy;
+    const withoutValidFrom = omitProperties(validPolicy, ["validFrom"]);
     const result = reminderPolicySchema.safeParse(withoutValidFrom);
 
     expect(result.success).toBe(false);

@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 
+import { useHydratedClient } from "../../../../../../shared/hooks/browser/use-hydrated-client";
 import { revealAndFocus } from "../../../../../../shared/ui/feedback/reveal-and-focus";
 
 // This-week entry lines carry `add:<unit>`; Next-week lines end in `:next`.
@@ -14,6 +15,11 @@ export function resetLandingEntryFocus(): void {
   landing.done = false;
 }
 
+// A jump to another target owns the focus: the landing must not take it afterwards.
+export function skipLandingEntryFocus(): void {
+  landing.done = true;
+}
+
 /**
  * On the first ready overview of a page load, put the Reporter's caret in the
  * first This week entry line, or on the page heading when the report offers no
@@ -21,8 +27,10 @@ export function resetLandingEntryFocus(): void {
  * included) is left alone.
  */
 export function useLandingEntryFocus(ready: boolean): void {
+  // The form is inert until hydration ends, and a browser ignores focus inside it.
+  const hydrated = useHydratedClient();
   useEffect(() => {
-    if (landing.done || !ready) return;
+    if (landing.done || !ready || !hydrated) return;
     landing.done = true;
     const active = document.activeElement;
     if (active !== null && active !== document.body) return;
@@ -35,5 +43,5 @@ export function useLandingEntryFocus(ready: boolean): void {
       return;
     }
     document.querySelector<HTMLElement>("[data-report-heading]")?.focus({ preventScroll: true });
-  }, [ready]);
+  }, [ready, hydrated]);
 }

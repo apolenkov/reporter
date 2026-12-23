@@ -21,6 +21,7 @@ interface ActivitiesTableProps {
   readonly onArchive: (activity: ProjectActivity, trigger?: HTMLButtonElement) => void;
   readonly onRestore: (activity: ProjectActivity) => void;
   readonly isArchiving: boolean;
+  readonly restoringId: string | undefined;
 }
 
 export function ActivitiesTable({
@@ -35,6 +36,7 @@ export function ActivitiesTable({
   onArchive,
   onRestore,
   isArchiving,
+  restoringId,
 }: ActivitiesTableProps): JSX.Element {
   const t = useTranslations("adminCore");
   return (
@@ -63,6 +65,7 @@ export function ActivitiesTable({
         archivedActivities={archivedActivities}
         onRestore={onRestore}
         isArchiving={isArchiving}
+        restoringId={restoringId}
       />
     </>
   );
@@ -72,10 +75,12 @@ function ArchivedActivityList({
   archivedActivities,
   onRestore,
   isArchiving,
+  restoringId,
 }: {
   readonly archivedActivities: readonly ProjectActivity[];
   readonly onRestore: (activity: ProjectActivity) => void;
   readonly isArchiving: boolean;
+  readonly restoringId: string | undefined;
 }) {
   const t = useTranslations("adminCore");
   const common = useTranslations("common");
@@ -100,7 +105,8 @@ function ArchivedActivityList({
               ariaLabel: t("activities.restoreAria", { name: activity.name }),
               variant: "outline",
               onClick: () => onRestore(activity),
-              disabled: isArchiving,
+              disabled: isArchiving && activity.id !== restoringId,
+              busy: activity.id === restoringId,
               testId: `restore-activity-${activity.id}`,
             }}
           />

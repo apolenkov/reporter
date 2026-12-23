@@ -55,12 +55,21 @@ export const ownedStageNames = (
   ownership?: StageOwnership,
 ): readonly string[] => requireOwned(leadId, productId, ownership);
 
+export interface StageRotation {
+  readonly seed: number;
+  readonly ownership?: StageOwnership | undefined;
+}
+
+export interface StagePreference {
+  readonly preferred: string;
+  readonly ownership?: StageOwnership | undefined;
+}
+
 /** Cycles the owned stages so repeated rows on one product keep varying. */
 export const ownedStageNameAt = (
   leadId: string,
   productId: string,
-  seed: number,
-  ownership?: StageOwnership,
+  { seed, ownership }: StageRotation,
 ): string => {
   const names = requireOwned(leadId, productId, ownership);
   const name = names[seed % names.length];
@@ -78,8 +87,7 @@ export const ownedStageNameAt = (
 export const ownedStageName = (
   leadId: string,
   productId: string,
-  preferred: string,
-  ownership?: StageOwnership,
+  { preferred, ownership }: StagePreference,
 ): string => {
   const names = requireOwned(leadId, productId, ownership);
   if (names.includes(preferred)) {
@@ -87,7 +95,7 @@ export const ownedStageName = (
   }
   const target = catalogueIndex(preferred);
   if (target === -1) {
-    return ownedStageNameAt(leadId, productId, 0, ownership);
+    return ownedStageNameAt(leadId, productId, { seed: 0, ownership });
   }
   const [closest] = [...names].sort(
     (a, b) => Math.abs(catalogueIndex(a) - target) - Math.abs(catalogueIndex(b) - target),

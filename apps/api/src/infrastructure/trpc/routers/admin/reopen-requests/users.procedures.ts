@@ -47,6 +47,49 @@ interface AdminUsersProceduresFields {
 
 export type AdminUsersProcedures = TrpcProcedureRecord<AdminUsersProceduresFields>;
 
+// Redis revoke so in-flight JWTs fail immediately (not only JWT TTL).
+function deactivateUserProcedure(deps: AdminUsersDeps) {
+  return adminProcedure
+    .input(userActivationInputSchema)
+    .use(captureMutationAuditInputMiddleware)
+    .mutation(async ({ input, ctx }) => {
+      try {
+        const { expectedUpdatedAt } = input;
+        const result = await (expectedUpdatedAt
+          ? deps.snapshotAdminService.deactivateUser(
+              input.userId,
+              ctx.session.userId,
+              expectedUpdatedAt,
+            )
+          : deps.snapshotAdminService.deactivateUser(input.userId, ctx.session.userId));
+        await deps.sessionRevocationService.revokeSession(input.userId);
+        return result;
+      } catch (error) {
+        throw mapDomainError(error);
+      }
+    });
+}
+
+// Clear Redis revoke so new logins are not blocked by a stale revoke set.
+// A failed removal converges via the service's hourly reconcile sweep.
+function activateUserProcedure(deps: AdminUsersDeps) {
+  return adminProcedure
+    .input(userActivationInputSchema)
+    .use(captureMutationAuditInputMiddleware)
+    .mutation(async ({ input }) => {
+      try {
+        const { expectedUpdatedAt } = input;
+        const result = await (expectedUpdatedAt
+          ? deps.snapshotAdminService.activateUser(input.userId, expectedUpdatedAt)
+          : deps.snapshotAdminService.activateUser(input.userId));
+        await deps.sessionRevocationService.restoreSession(input.userId);
+        return result;
+      } catch (error) {
+        throw mapDomainError(error);
+      }
+    });
+}
+
 export function createAdminUsersProcedures(deps: AdminUsersDeps): AdminUsersProcedures {
   return {
     saveUser: adminProcedure
@@ -67,43 +110,7 @@ export function createAdminUsersProcedures(deps: AdminUsersDeps): AdminUsersProc
         ),
       ),
 
-    // Redis revoke so in-flight JWTs fail immediately (not only JWT TTL).
-    deactivateUser: adminProcedure
-      .input(userActivationInputSchema)
-      .use(captureMutationAuditInputMiddleware)
-      .mutation(async ({ input, ctx }) => {
-        try {
-          const { expectedUpdatedAt } = input;
-          const result = await (expectedUpdatedAt
-            ? deps.snapshotAdminService.deactivateUser(
-                input.userId,
-                ctx.session.userId,
-                expectedUpdatedAt,
-              )
-            : deps.snapshotAdminService.deactivateUser(input.userId, ctx.session.userId));
-          await deps.sessionRevocationService.revokeSession(input.userId);
-          return result;
-        } catch (error) {
-          throw mapDomainError(error);
-        }
-      }),
-
-    // Clear Redis revoke so new logins are not blocked by a stale revoke set.
-    // A failed removal converges via the service's hourly reconcile sweep.
-    activateUser: adminProcedure
-      .input(userActivationInputSchema)
-      .use(captureMutationAuditInputMiddleware)
-      .mutation(async ({ input }) => {
-        try {
-          const { expectedUpdatedAt } = input;
-          const result = await (expectedUpdatedAt
-            ? deps.snapshotAdminService.activateUser(input.userId, expectedUpdatedAt)
-            : deps.snapshotAdminService.activateUser(input.userId));
-          await deps.sessionRevocationService.restoreSession(input.userId);
-          return result;
-        } catch (error) {
-          throw mapDomainError(error);
-        }
-      }),
+    deactivateUser: deactivateUserProcedure(deps),
+    activateUser: activateUserProcedure(deps),
   };
 }

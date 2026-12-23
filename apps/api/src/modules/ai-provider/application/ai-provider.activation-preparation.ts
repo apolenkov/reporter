@@ -4,14 +4,16 @@ import type { AiProviderControlRead } from "@weeklyreport/shared";
 import type { ResolvedEmbeddingProfile } from "../domain/provider-profile.js";
 import type { StoredAiProviderRevision } from "../infrastructure/ai-provider/ai-provider.repository.js";
 import { failActivation, type RequestedActivation } from "./ai-provider.activation-guards.js";
-import { AiProviderReadService } from "./ai-provider.read-service.js";
+import type { AiProviderReadService } from "./ai-provider.read-service.js";
 import {
   AiProviderConflictError,
+  type AiProviderPreparationCoordinator,
   type AiProviderServiceDependencies,
   now,
+  resolveProfileFromRevision,
 } from "./ai-provider/ai-provider.service-support.js";
 
-export type PreparationResult = Readonly<{
+type PreparationResult = Readonly<{
   completed: number;
   total: number;
   failed: number;
@@ -26,7 +28,34 @@ const PREPARATION_OWNER_CONFLICT = "AI provider preparation lost its owner";
  * Closed audit categories for a failed preparation. An exception's name,
  * message and stack are never recorded: they are caller-controlled strings.
  */
-export type PreparationFailureCause = "preparation_exception" | "preparation_incomplete";
+type PreparationFailureCause = "preparation_exception" | "preparation_incomplete";
+
+interface PreparationScope {
+  readonly previous: StoredAiProviderRevision | null;
+  readonly revision: StoredAiProviderRevision;
+}
+
+interface PreparationAttempt {
+  readonly requested: RequestedActivation;
+  readonly profile: ResolvedEmbeddingProfile;
+  readonly preparing: StoredAiProviderRevision;
+}
+
+interface ProgressUpdate {
+  readonly progress: PreparationResult;
+  readonly startedAt: Date;
+}
+
+interface CompletedPreparation {
+  readonly result: PreparationResult;
+  readonly startedAt: Date | null;
+}
+
+interface FailedPreparation {
+  readonly result: PreparationResult;
+  readonly startedAt: Date;
+  readonly cause: PreparationFailureCause;
+}
 
 const preparationAlreadyCompleted = (revision: StoredAiProviderRevision): boolean =>
   revision.lifecycle === AiProviderLifecycle.preparing &&
@@ -37,6 +66,16 @@ const preparationAlreadyCompleted = (revision: StoredAiProviderRevision): boolea
   typeof revision.preparationSourceFingerprint === "string" &&
   revision.preparationSourceFingerprint.length > 0 &&
   typeof revision.preparationSourceGeneration === "bigint";
+
+const interruptedPreparation = (
+  preparing: StoredAiProviderRevision,
+  observed: PreparationResult | null,
+): PreparationResult => ({
+  completed: observed?.completed ?? preparing.preparationCompleted,
+  total: Math.max(1, observed?.total ?? preparing.preparationTotal),
+  failed: observed?.failed ?? Math.max(1, preparing.preparationFailed),
+  elapsedMs: Math.max(0, Date.now() - (preparing.preparationStartedAt ?? now()).getTime()),
+});
 
 export class AiProviderActivationPreparation {
   constructor(
@@ -58,12 +97,61 @@ export class AiProviderActivationPreparation {
     requested: RequestedActivation,
   ): never {
     if (error instanceof AiProviderConflictError) {
-      return failActivation(this.dependencies, profile, error.message, {
+      return failActivation(this.dependencies, error.message, {
+        profile,
         requested,
         errorClass: AiProviderConflictError,
       });
     }
     throw error;
+  }
+
+  /** Prepares the new embedding scope; resolves to null once it is ready. */
+  async run(
+    coordinator: AiProviderPreparationCoordinator,
+    requested: RequestedActivation,
+    { previous, revision }: PreparationScope,
+  ): Promise<AiProviderControlRead | null> {
+    const profile = resolveProfileFromRevision(revision);
+    const preparing = await this.start(revision, profile);
+    const attempt = { requested, profile, preparing };
+    const latest: { progress: PreparationResult | null } = { progress: null };
+    try {
+      const result = await coordinator.prepare(preparing, previous, (progress) => {
+        latest.progress = progress;
+        const startedAt = preparing.preparationStartedAt ?? now();
+        return this.update(requested.revisionId, profile, { progress, startedAt });
+      });
+      return await this.settle(attempt, result);
+    } catch (error) {
+      if (error instanceof AiProviderConflictError) throw error;
+      const interrupted = interruptedPreparation(preparing, latest.progress);
+      return this.failAttempt(attempt, interrupted, "preparation_exception");
+    }
+  }
+
+  private async settle(
+    attempt: PreparationAttempt,
+    result: PreparationResult,
+  ): Promise<AiProviderControlRead | null> {
+    const { requested, profile, preparing } = attempt;
+    if (result.failed > 0 || result.completed < result.total) {
+      return this.failAttempt(attempt, result, "preparation_incomplete");
+    }
+    await this.complete(requested.revisionId, profile, {
+      result,
+      startedAt: preparing.preparationStartedAt,
+    });
+    return null;
+  }
+
+  private failAttempt(
+    { requested, profile, preparing }: PreparationAttempt,
+    result: PreparationResult,
+    cause: PreparationFailureCause,
+  ): Promise<AiProviderControlRead> {
+    const startedAt = preparing.preparationStartedAt ?? now();
+    return this.fail(requested, profile, { result, startedAt, cause });
   }
 
   async start(
@@ -99,8 +187,7 @@ export class AiProviderActivationPreparation {
   async update(
     revisionId: string,
     profile: ResolvedEmbeddingProfile,
-    progress: PreparationResult,
-    startedAt: Date,
+    { progress, startedAt }: ProgressUpdate,
   ): Promise<void> {
     const updated = await this.dependencies.repository.updateProgress(revisionId, {
       ...progress,
@@ -115,8 +202,7 @@ export class AiProviderActivationPreparation {
   async complete(
     revisionId: string,
     profile: ResolvedEmbeddingProfile,
-    result: PreparationResult,
-    startedAt: Date | null,
+    { result, startedAt }: CompletedPreparation,
   ): Promise<void> {
     const completed = await this.dependencies.repository.updateProgress(revisionId, {
       ...result,
@@ -129,16 +215,10 @@ export class AiProviderActivationPreparation {
   }
 
   async fail(
-    revisionId: string,
-    actorId: string,
+    { revisionId, actorId }: RequestedActivation,
     profile: ResolvedEmbeddingProfile,
-    preparation: Readonly<{
-      result: PreparationResult;
-      startedAt: Date;
-      cause: PreparationFailureCause;
-    }>,
+    { result, startedAt, cause }: FailedPreparation,
   ): Promise<AiProviderControlRead> {
-    const { result, startedAt, cause } = preparation;
     const failed = await this.dependencies.repository.updateProgress(revisionId, {
       ...result,
       elapsedMs: Math.max(0, result.elapsedMs),

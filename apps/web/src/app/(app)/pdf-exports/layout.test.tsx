@@ -8,17 +8,21 @@ import { isValidElement, type ReactElement, type ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // `server-only` inside get-server-session is aliased to a stub in
-// apps/web/vitest.config.ts; the network-touching getServerSession is mocked.
-import { getServerSession } from "../../../shared/server/auth/get-server-session";
+// apps/web/vitest.config.ts; the network-touching resolveServerSession is mocked.
+import { resolveServerSession } from "../../../shared/server/auth/get-server-session";
 
 vi.mock("../../../shared/server/auth/get-server-session", () => ({
-  getServerSession: vi.fn(),
+  resolveServerSession: vi.fn(),
 }));
 
 import AdminLayout from "../admin/layout";
 import PdfExportsLayout from "./layout";
 
-const mockedGetServerSession = vi.mocked(getServerSession);
+const mockedResolveServerSession = vi.mocked(resolveServerSession);
+
+function authenticated(session: UserSession) {
+  return { status: "authenticated" as const, session };
+}
 
 const baseSession: UserSession = {
   userId: "a0000000-0000-4000-8000-000000000001",
@@ -53,11 +57,11 @@ async function renderLayout(Layout: LayoutComponent) {
 
 describe("pdf-exports route role gate", () => {
   beforeEach(() => {
-    mockedGetServerSession.mockReset();
+    mockedResolveServerSession.mockReset();
   });
 
   it.each(["head", "admin"] as const)("allows the %s role to render the page", async (role) => {
-    mockedGetServerSession.mockResolvedValue(sessionWithRole(role));
+    mockedResolveServerSession.mockResolvedValue(authenticated(sessionWithRole(role)));
     await renderLayout(PdfExportsLayout);
     expect(screen.getByTestId("gated-child")).toBeInTheDocument();
     expect(screen.queryByText(/page unavailable/i)).not.toBeInTheDocument();
@@ -66,7 +70,7 @@ describe("pdf-exports route role gate", () => {
   it.each(["lead", "viewer"] as const)(
     "denies the %s role with the forbidden wall",
     async (role) => {
-      mockedGetServerSession.mockResolvedValue(sessionWithRole(role));
+      mockedResolveServerSession.mockResolvedValue(authenticated(sessionWithRole(role)));
       await renderLayout(PdfExportsLayout);
       expect(screen.getByText(/page unavailable/i)).toBeInTheDocument();
       expect(screen.queryByTestId("gated-child")).not.toBeInTheDocument();
@@ -78,7 +82,7 @@ describe("pdf-exports route role gate", () => {
   );
 
   it("still denies head on /admin — recovery access does not widen admin", async () => {
-    mockedGetServerSession.mockResolvedValue(sessionWithRole("head"));
+    mockedResolveServerSession.mockResolvedValue(authenticated(sessionWithRole("head")));
     await renderLayout(AdminLayout);
     expect(screen.getByText(/page unavailable/i)).toBeInTheDocument();
     expect(screen.queryByTestId("gated-child")).not.toBeInTheDocument();

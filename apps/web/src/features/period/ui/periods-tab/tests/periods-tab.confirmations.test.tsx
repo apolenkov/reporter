@@ -75,7 +75,7 @@ describe("PeriodsTab: confirmations", () => {
     await userEvent.click(await screen.findByTestId(`action-archive-${publishedFresh.id}`));
     await userEvent.click(screen.getByRole("button", { name: "Archive" }));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("Period is not published");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Failed to archive report");
     expect(screen.getByRole("button", { name: "Retry" })).toBeEnabled();
     expect(toast.error).not.toHaveBeenCalled();
 

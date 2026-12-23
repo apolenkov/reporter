@@ -21,6 +21,10 @@ const IMPACT_CLEARED: DraftSaveValidationError = {
     "This decision is part of the published report, so its Impact cannot be left empty. Restore the Impact or enter a new one.",
 };
 
+function collectStableIds(records: readonly IdentifiedRecord[]): ReadonlySet<string> {
+  return new Set(records.flatMap((record) => (record.stableId ? [record.stableId] : [])));
+}
+
 // Payload must retain every published item/decision stableId (rewrite = omit),
 // and a retained published decision must keep its Impact: the frozen report is
 // its only witness, so an emptied one would drop out of the next publication.
@@ -39,12 +43,8 @@ export function findPublishedRecordViolation(
   if (published.itemStableIds.length === 0 && published.decisionStableIds.length === 0) {
     return null;
   }
-  const payloadItemLineage = new Set(
-    input.items.flatMap((item) => (item.stableId ? [item.stableId] : [])),
-  );
-  const payloadDecisionLineage = new Set(
-    input.decisions.flatMap((decision) => (decision.stableId ? [decision.stableId] : [])),
-  );
+  const payloadItemLineage = collectStableIds(input.items);
+  const payloadDecisionLineage = collectStableIds(input.decisions);
   const dropped =
     published.itemStableIds.some((id) => !payloadItemLineage.has(id)) ||
     published.decisionStableIds.some((id) => !payloadDecisionLineage.has(id));

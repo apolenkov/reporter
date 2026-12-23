@@ -64,17 +64,14 @@ function assertGuardedTargets(
   }
 }
 
-export function runLocalBootstrap(
-  profileValue: string | undefined,
-  environment: LocalBootstrapEnvironment,
-  spawn: LocalBootstrapSpawn = (command, args, options) => spawnSync(command, [...args], options),
-): void {
-  const profile = parseSeedProfile(profileValue);
-  const databaseUrl = requireValue(environment, "DATABASE_URL");
-  const e2eDatabaseUrl = requireValue(environment, "E2E_DATABASE_URL");
-  assertGuardedTargets(databaseUrl, e2eDatabaseUrl, environment);
+interface BootstrapStep {
+  readonly command: string;
+  readonly args: readonly string[];
+  readonly label: string;
+}
 
-  const steps = [
+function bootstrapSteps(profile: string): readonly BootstrapStep[] {
+  return [
     {
       command: "pnpm",
       args: ["--filter", "@weeklyreport/api", "db:generate"],
@@ -100,28 +97,50 @@ export function runLocalBootstrap(
       ],
       label: "seed-profile.ts",
     },
-  ] as const;
-  for (const step of steps) {
-    let result: SpawnResult;
-    try {
-      result = spawn(step.command, step.args, {
-        cwd: REPO_ROOT,
-        env: { ...environment },
-        shell: false,
-        stdio: "inherit",
-      });
-    } catch (error) {
-      throw new Error(`[bootstrap-local] ${step.label} could not start`, {
-        cause: error,
-      });
-    }
-    const spawnDetail = result.error ? ` error=${result.error.message}` : "";
-    if (result.error || result.status !== 0) {
-      throw new Error(
-        `[bootstrap-local] ${step.label} failed with exit=${String(result.status)} signal=${String(result.signal)}${spawnDetail}`,
-        { cause: result.error },
-      );
-    }
+  ];
+}
+
+function spawnStep(
+  step: BootstrapStep,
+  environment: LocalBootstrapEnvironment,
+  spawn: LocalBootstrapSpawn,
+): SpawnResult {
+  try {
+    return spawn(step.command, step.args, {
+      cwd: REPO_ROOT,
+      env: { ...environment },
+      shell: false,
+      stdio: "inherit",
+    });
+  } catch (error) {
+    throw new Error(`[bootstrap-local] ${step.label} could not start`, {
+      cause: error,
+    });
+  }
+}
+
+function assertStepSucceeded(label: string, result: SpawnResult): void {
+  const spawnDetail = result.error ? ` error=${result.error.message}` : "";
+  if (result.error || result.status !== 0) {
+    throw new Error(
+      `[bootstrap-local] ${label} failed with exit=${String(result.status)} signal=${String(result.signal)}${spawnDetail}`,
+      { cause: result.error },
+    );
+  }
+}
+
+export function runLocalBootstrap(
+  profileValue: string | undefined,
+  environment: LocalBootstrapEnvironment,
+  spawn: LocalBootstrapSpawn = (command, args, options) => spawnSync(command, [...args], options),
+): void {
+  const profile = parseSeedProfile(profileValue);
+  const databaseUrl = requireValue(environment, "DATABASE_URL");
+  const e2eDatabaseUrl = requireValue(environment, "E2E_DATABASE_URL");
+  assertGuardedTargets(databaseUrl, e2eDatabaseUrl, environment);
+
+  for (const step of bootstrapSteps(profile)) {
+    assertStepSucceeded(step.label, spawnStep(step, environment, spawn));
   }
 }
 

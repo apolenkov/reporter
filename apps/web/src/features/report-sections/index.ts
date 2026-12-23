@@ -16,6 +16,7 @@ export { crossAuthorContentFetchEnabled } from "./model/cross-author/cross-autho
 export type { DraftStageMemory } from "./model/draft-stage-memory";
 export { createDraftStageMemory } from "./model/draft-stage-memory";
 export { formSectionOf, withFormSection, withSlideSections } from "./model/form-section";
+export { buildHeadActivityRecords, hasActivityEvents } from "./model/head-activity-records";
 export { STATUS_BADGE } from "./model/item-card-style";
 export { buildItemDialogProps } from "./model/item-dialog-props";
 export { persistableItemStatusToWorkflow } from "./model/item-status/item-status";

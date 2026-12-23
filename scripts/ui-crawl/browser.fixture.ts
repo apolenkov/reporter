@@ -4,14 +4,8 @@ import { once } from "node:events";
 
 import { type Browser, createBrowser } from "./crawl/driver.ts";
 
-/** A separate HTTP process can respond while the synchronous production CLI waits. */
-export async function browserFixture(html: string): Promise<{
-  browser: Browser;
-  url: string;
-  open: () => void;
-  close: () => Promise<void>;
-}> {
-  await using resources = new AsyncDisposableStack();
+/** Starts the page server and registers its shutdown; resolves to the server's loopback URL. */
+async function startPageServer(resources: AsyncDisposableStack, html: string): Promise<string> {
   const source = `import {createServer} from 'node:http';
     const server = createServer((request, response) => {
       response.setHeader('Content-Type', 'text/html');
@@ -34,8 +28,22 @@ export async function browserFixture(html: string): Promise<{
   const [chunk] = received;
   const url = String(chunk).trim();
   assert.equal(new URL(url).hostname, "127.0.0.1");
+  return url;
+}
+
+/** A separate HTTP process can respond while the synchronous production CLI waits. */
+export async function browserFixture(html: string): Promise<{
+  browser: Browser;
+  url: string;
+  open: () => void;
+  close: () => Promise<void>;
+}> {
+  await using resources = new AsyncDisposableStack();
+  const url = await startPageServer(resources, html);
   const browser = createBrowser("task-287-fixture");
-  resources.defer(() => browser.close());
+  resources.defer(() => {
+    browser.close();
+  });
   const open = (): void => {
     const [step] = browser.batch([["open", url]]);
     assert.ok(step?.ok, step?.error ?? "Fixture navigation failed");

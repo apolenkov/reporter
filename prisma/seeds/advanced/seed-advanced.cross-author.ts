@@ -38,15 +38,7 @@ const LOCKED_CHIP_STATUSES = [
   },
 ];
 
-/**
- * Seeds the cross-author overlay on Olga's Payment gateway: the primary lead's
- * locked stage chips, plus her DevOps item whose blocked pill DERIVES at render
- * from the covering blocked-severity risk rather than from a stored status.
- */
-export async function seedCrossAuthorOverlay(
-  prisma: PrismaClient,
-  ownership?: StageOwnership,
-): Promise<void> {
+async function seedLockedStageChips(prisma: PrismaClient): Promise<void> {
   for (const row of LOCKED_CHIP_STATUSES) {
     await prisma.stageStatus.upsert({
       where: {
@@ -60,6 +52,18 @@ export async function seedCrossAuthorOverlay(
       create: row,
     });
   }
+}
+
+/**
+ * Seeds the cross-author overlay on Olga's Payment gateway: the primary lead's
+ * locked stage chips, plus her DevOps item whose blocked pill DERIVES at render
+ * from the covering blocked-severity risk rather than from a stored status.
+ */
+export async function seedCrossAuthorOverlay(
+  prisma: PrismaClient,
+  ownership?: StageOwnership,
+): Promise<void> {
+  await seedLockedStageChips(prisma);
 
   await upsertItem(prisma, {
     id: itemId(ACTIVE_SUFFIX, LEAD_SLOT_OLGA, OLGA_DEVOPS_ITEM_SEQ),
@@ -71,7 +75,10 @@ export async function seedCrossAuthorOverlay(
     tag: "infra",
     workflowStatus: ItemWorkflowStatus.in_progress,
     stageNames: [
-      ownedStageName(LEAD_OLGA_ID, PRODUCT_PAYMENT_GATEWAY, STAGE_NAME_DEVOPS, ownership),
+      ownedStageName(LEAD_OLGA_ID, PRODUCT_PAYMENT_GATEWAY, {
+        preferred: STAGE_NAME_DEVOPS,
+        ownership,
+      }),
     ],
   });
 }

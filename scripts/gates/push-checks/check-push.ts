@@ -67,13 +67,11 @@ const readPackage = (root: string, dir: string): WorkspacePackage => {
     "peerDependencies",
     "optionalDependencies",
   ] as const;
-  const dependencies = new Set<string>();
-  for (const field of dependencyFields) {
+  const dependencyNames = dependencyFields.flatMap((field) => {
     const value = raw[field];
-    if (isRecord(value)) {
-      for (const name of Object.keys(value)) dependencies.add(name);
-    }
-  }
+    return isRecord(value) ? Object.keys(value) : [];
+  });
+  const dependencies = new Set(dependencyNames);
   const scripts = raw.scripts;
   const hasTestScript = isRecord(scripts) && typeof scripts.test === "string";
   return {
@@ -144,35 +142,39 @@ const rejectPush = (message: string): void => {
   process.exitCode = 1;
 };
 
-const main = async (): Promise<void> => {
-  const args = process.argv.slice(2);
-  const root = findRoot();
-  process.chdir(root);
+/** Reports whether the pushed refs call for checks; a rejected push is reported here. */
+const pushNeedsChecks = (root: string, args: readonly string[]): boolean => {
   const parsedRefs = parsePushRefs(readPushRefsArg(args));
   if (parsedRefs.error !== undefined) {
     rejectPush(parsedRefs.error);
-    return;
+    return false;
   }
   const headSha = runGit(root, ["rev-parse", "HEAD"]).stdout;
   const decision = decidePushRefs(parsedRefs.refs, headSha, (sha) => resolveCommit(root, sha));
   if (decision.kind === "reject") {
     rejectPush(decision.reason ?? "push rejected");
-    return;
+    return false;
   }
   if (decision.kind === "deletions-only") {
     console.log("check:push: push contains only branch deletions; no checks required");
-    return;
+    return false;
   }
-  const { plan, changedCount } = preparePlan(root, args.includes("--full"));
+  return true;
+};
+
+const announcePlan = ({ plan, changedCount }: PlanResult): void => {
   if (plan.kind === "full") {
     console.log(`check:push: running full checks (${plan.reason})`);
-  } else {
-    const direct = plan.directPackages.join(", ") || "none";
-    const dependent = plan.dependentPackages.join(", ") || "none";
-    console.log(
-      `check:push: affected-scope checks, the full run happens once per wave; changed files: ${changedCount}; direct packages: ${direct}; dependent packages: ${dependent}`,
-    );
+    return;
   }
+  const direct = plan.directPackages.join(", ") || "none";
+  const dependent = plan.dependentPackages.join(", ") || "none";
+  console.log(
+    `check:push: affected-scope checks, the full run happens once per wave; changed files: ${changedCount}; direct packages: ${direct}; dependent packages: ${dependent}`,
+  );
+};
+
+const runPlan = async (plan: PushPlan): Promise<void> => {
   const steps = plan.kind === "full" ? FULL_CHECK_STEPS : plan.steps;
   const summary = await runSteps(steps);
   console.log(
@@ -182,6 +184,16 @@ const main = async (): Promise<void> => {
     console.error(`check:push failed steps: ${summary.failed.join(", ")}`);
     process.exitCode = 1;
   }
+};
+
+const main = async (): Promise<void> => {
+  const args = process.argv.slice(2);
+  const root = findRoot();
+  process.chdir(root);
+  if (!pushNeedsChecks(root, args)) return;
+  const prepared = preparePlan(root, args.includes("--full"));
+  announcePlan(prepared);
+  await runPlan(prepared.plan);
 };
 
 await main();

@@ -48,13 +48,9 @@ export async function queryExecutionByDedupeKey(
   return execution ? toExecutionDomain(execution) : null;
 }
 
-async function lockEligibleRuleAndReport(
-  tx: Prisma.TransactionClient,
-  execution: AdminReminderExecution,
-  queuePayload: ReminderQueuePayload,
-): Promise<void> {
+async function lockActivePolicy(tx: Prisma.TransactionClient, ruleId: string): Promise<string> {
   const ruleOwner = await tx.reminderRule.findUnique({
-    where: { id: execution.ruleId },
+    where: { id: ruleId },
     select: { policyId: true },
   });
   if (!ruleOwner) throw new ReminderExecutionIneligibleError();
@@ -65,27 +61,34 @@ async function lockEligibleRuleAndReport(
     FOR UPDATE
   `;
   if (!policy?.active) throw new ReminderExecutionIneligibleError();
+  return ruleOwner.policyId;
+}
 
-  const executionDeadline = payloadDeadline(queuePayload);
-  // Lock the rule and owning Report under the exact editable predicate. A
-  // concurrent publish either commits first (zero rows, no insert) or waits
-  // for this transaction; it cannot slip between this guard and the write.
-  const eligible = await tx.$queryRaw<{ id: string }[]>`
-    SELECT rule."id"
-    FROM "ReminderRule" AS rule
+interface RuleMatch {
+  readonly execution: AdminReminderExecution;
+  readonly queuePayload: ReminderQueuePayload;
+  readonly policyId: string;
+  readonly executionDeadline: Date;
+}
+
+// Lock the rule and owning Report under the exact editable predicate. A
+// concurrent publish either commits first (zero rows, no insert) or waits
+// for this transaction; it cannot slip between this guard and the write.
+function selectEligibleRuleForUpdate(tx: Prisma.TransactionClient, match: RuleMatch) {
+  return tx.$queryRaw<{ id: string }[]>`
+    SELECT rule."id" FROM "ReminderRule" AS rule
     INNER JOIN "Report" AS report ON report."id" = rule."reportId"
     INNER JOIN "ReminderPolicy" AS policy ON policy."id" = rule."policyId"
-    WHERE rule."id" = ${execution.ruleId}
-      AND rule."policyId" = ${ruleOwner.policyId}
-      AND rule."reportId" = ${execution.reportId}
-      AND rule."fireAt" = ${execution.scheduledFor}
-      AND rule."kind" = ${queuePayload.kind}::"ReminderRuleKind"
-      AND rule."deadline" = ${executionDeadline}
-      AND rule."fireAt"::date = ${queuePayload.cycleDate}::date
+    WHERE rule."id" = ${match.execution.ruleId}
+      AND rule."policyId" = ${match.policyId}
+      AND rule."reportId" = ${match.execution.reportId}
+      AND rule."fireAt" = ${match.execution.scheduledFor}
+      AND rule."kind" = ${match.queuePayload.kind}::"ReminderRuleKind"
+      AND rule."deadline" = ${match.executionDeadline}
+      AND rule."fireAt"::date = ${match.queuePayload.cycleDate}::date
       AND rule."status" = 'active'::"ReminderRuleStatus"
       AND policy."active" = true
-      AND policy."kind" = rule."kind"
-      AND policy."timezone" = rule."timezone"
+      AND policy."kind" = rule."kind" AND policy."timezone" = rule."timezone"
       AND policy."validFrom" <= rule."deadline"
       AND (policy."validUntil" IS NULL OR policy."validUntil" >= rule."deadline")
       AND rule."fireAt" = rule."deadline" + policy."offsetMinutes" * INTERVAL '1 minute'
@@ -100,9 +103,57 @@ async function lockEligibleRuleAndReport(
       )
     FOR UPDATE OF rule, report
   `;
+}
+
+async function lockEligibleRuleAndReport(
+  tx: Prisma.TransactionClient,
+  execution: AdminReminderExecution,
+  queuePayload: ReminderQueuePayload,
+): Promise<void> {
+  const policyId = await lockActivePolicy(tx, execution.ruleId);
+  const executionDeadline = payloadDeadline(queuePayload);
+  const match = { execution, queuePayload, policyId, executionDeadline };
+  const eligible = await selectEligibleRuleForUpdate(tx, match);
   if (eligible.length === 0) {
     throw new ReminderExecutionIneligibleError();
   }
+}
+
+async function insertOrReadByDedupeKey(
+  tx: Prisma.TransactionClient,
+  execution: AdminReminderExecution,
+  queuePayload: ReminderQueuePayload,
+) {
+  // ON CONFLICT DO NOTHING keeps the transaction usable so the loser can
+  // return the canonical deduplicated row from the same locked snapshot.
+  const inserted = await tx.reminderExecution.createMany({
+    data: toExecutionCreateData(execution, queuePayload),
+    skipDuplicates: true,
+  });
+  const persisted = await tx.reminderExecution.findUnique({
+    where: { dedupeKey: execution.dedupeKey },
+    include: { rule: executionRule },
+  });
+  if (!persisted) {
+    throw new Error("Reminder execution insert conflicted without a matching dedupe row.");
+  }
+  return { created: inserted.count === 1, persisted };
+}
+
+async function reviveFailedExecution(
+  tx: Prisma.TransactionClient,
+  executionId: string,
+  queuePayload: ReminderQueuePayload,
+): Promise<boolean> {
+  const revived = await tx.reminderExecution.updateMany({
+    where: { id: executionId, status: "failed" },
+    data: {
+      status: "pending",
+      error: null,
+      queuePayload: reminderQueuePayloadSchema.parse(queuePayload),
+    },
+  });
+  return revived.count === 1;
 }
 
 export async function insertExecutionOnConflict(
@@ -113,43 +164,20 @@ export async function insertExecutionOnConflict(
 ): Promise<ReminderExecutionRecordResult> {
   return prisma.$transaction(async (tx) => {
     await lockEligibleRuleAndReport(tx, execution, queuePayload);
-
-    // ON CONFLICT DO NOTHING keeps the transaction usable so the loser can
-    // return the canonical deduplicated row from the same locked snapshot.
-    const inserted = await tx.reminderExecution.createMany({
-      data: toExecutionCreateData(execution, queuePayload),
-      skipDuplicates: true,
-    });
-    const persisted = await tx.reminderExecution.findUnique({
-      where: { dedupeKey: execution.dedupeKey },
-      include: { rule: executionRule },
-    });
-    if (!persisted) {
-      throw new Error("Reminder execution insert conflicted without a matching dedupe row.");
-    }
+    const { created, persisted } = await insertOrReadByDedupeKey(tx, execution, queuePayload);
     const domainExecution = toExecutionDomain(persisted);
-    if (inserted.count === 1) {
+    if (created) {
       return { execution: domainExecution, outcome: "created" };
     }
-    if (allowFailedRevival && persisted.status === "failed") {
-      const revived = await tx.reminderExecution.updateMany({
-        where: { id: persisted.id, status: "failed" },
-        data: {
-          status: "pending",
-          error: null,
-          queuePayload: reminderQueuePayloadSchema.parse(queuePayload),
-        },
-      });
-      if (revived.count === 1) {
-        return {
-          execution: {
-            ...domainExecution,
-            status: "queued",
-            errorMessage: null,
-          },
-          outcome: "revived",
-        };
-      }
+    if (
+      allowFailedRevival &&
+      persisted.status === "failed" &&
+      (await reviveFailedExecution(tx, persisted.id, queuePayload))
+    ) {
+      return {
+        execution: { ...domainExecution, status: "queued", errorMessage: null },
+        outcome: "revived",
+      };
     }
     return { execution: domainExecution, outcome: "deduplicated" };
   });

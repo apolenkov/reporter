@@ -6,7 +6,11 @@ import type {
 import type { GroundedAnswerInput } from "../application/report-assistant/report-assistant.ports.js";
 import { ReportAssistantProviderError } from "../application/report-assistant/report-assistant.ports.js";
 import type { GroundingBundle } from "../domain/context-builder.js";
-import { OpenAiCompatibleAnswerAdapter } from "./openai-compatible.answer-adapter.js";
+import {
+  OpenAiCompatibleAnswerAdapter,
+  type OpenAiCompatibleAnswerConfig,
+} from "./openai-compatible.answer-adapter.js";
+import type { OpenAiCompatibleReasoningConfig } from "./openai-compatible.reasoning.js";
 import { type OpenAiCompatibleTransport } from "./openai-compatible/openai-compatible.transport.js";
 
 const MAX_FAILURE_CODE_LENGTH = 80;
@@ -44,43 +48,47 @@ export type AnswerProbe = Readonly<{
   }>;
 }>;
 
+const SYNTHETIC_ANSWER_INPUT: GroundedAnswerInput = {
+  question: "Synthetic answer capability probe.",
+  grounding: SYNTHETIC_GROUNDING,
+};
+
+export const probeReasoning = (
+  profile: ResolvedProviderProfile["profile"],
+  runtime: AiProviderCapabilityRuntimeConfig | undefined,
+): OpenAiCompatibleReasoningConfig | undefined =>
+  runtime
+    ? { profile, mode: runtime.reasoningMode, customValue: runtime.reasoningCustomValue }
+    : undefined;
+
+const requireUsableAnswer = async (
+  transport: OpenAiCompatibleTransport,
+  config: OpenAiCompatibleAnswerConfig,
+): Promise<void> => {
+  const answerer = new OpenAiCompatibleAnswerAdapter(transport, config);
+  const answer = await answerer.answer(SYNTHETIC_ANSWER_INPUT);
+  if (answer.usage.totalTokens < 0) throw new Error("usage_invalid");
+};
+
+interface AnswerProbeSettings {
+  readonly answerMaxTokens: number;
+  readonly runtime: AiProviderCapabilityRuntimeConfig | undefined;
+  readonly prompts: AiComposedPromptSet;
+}
+
 export const runAnswer = async (
   transport: OpenAiCompatibleTransport,
   profile: ResolvedProviderProfile,
-  {
-    answerMaxTokens,
-    runtime,
-    prompts,
-  }: Readonly<{
-    answerMaxTokens: number;
-    runtime: AiProviderCapabilityRuntimeConfig | undefined;
-    prompts: AiComposedPromptSet;
-  }>,
+  { answerMaxTokens, runtime, prompts }: AnswerProbeSettings,
 ): Promise<AnswerProbe> => {
-  const input: GroundedAnswerInput = {
-    question: "Synthetic answer capability probe.",
-    grounding: SYNTHETIC_GROUNDING,
-  };
-  const reasoning = runtime
-    ? {
-        profile: profile.profile,
-        mode: runtime.reasoningMode,
-        customValue: runtime.reasoningCustomValue,
-      }
-    : undefined;
-  const probe = async () => {
-    const answerer = new OpenAiCompatibleAnswerAdapter(transport, {
+  const reasoning = probeReasoning(profile.profile, runtime);
+  try {
+    await requireUsableAnswer(transport, {
       model: profile.answerModel,
       maxTokens: answerMaxTokens,
       prompts,
       ...(reasoning ? { reasoning } : {}),
     });
-    const answer = await answerer.answer(input);
-    if (answer.usage.totalTokens < 0) throw new Error("usage_invalid");
-  };
-
-  try {
-    await probe();
     return {
       result: { capability: "structured_answer", status: "passed" },
     };

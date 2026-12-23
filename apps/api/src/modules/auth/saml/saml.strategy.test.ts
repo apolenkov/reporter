@@ -1,3 +1,4 @@
+import { omitProperties } from "@weeklyreport/shared";
 import { describe, expect, it } from "vitest";
 
 import { createSamlStrategyOptions, hasSamlEnv, verifySamlProfile } from "./saml.strategy.js";
@@ -153,10 +154,8 @@ describe("createSamlStrategyOptions — production posture", () => {
     "KEYCLOAK_SAML_ISSUER",
     "KEYCLOAK_SAML_CERT",
   ])("throws when %s is missing in production", (key) => {
-    // Build env without the key via destructuring rest, avoiding the
-    // dynamic `delete` (no-dynamic-delete) operator.
-    const { [key]: _omitted, ...env } = prodEnv as Record<string, unknown>;
-    expect(() => createSamlStrategyOptions(env as NodeJS.ProcessEnv)).toThrow(
+    const env = omitProperties(prodEnv as Record<string, unknown>, [key]);
+    expect(() => createSamlStrategyOptions(env)).toThrow(
       `Missing required environment variable: ${key}`,
     );
   });
@@ -184,9 +183,9 @@ describe("createSamlStrategyOptions — development posture", () => {
     "KEYCLOAK_SAML_ISSUER",
     "KEYCLOAK_SAML_CERT",
   ])("throws when %s is missing in development", (key) => {
-    const { [key]: _omitted, ...env } = devEnv as Record<string, unknown>;
+    const env = omitProperties(devEnv as Record<string, unknown>, [key]);
 
-    expect(() => createSamlStrategyOptions(env as NodeJS.ProcessEnv)).toThrow(
+    expect(() => createSamlStrategyOptions(env)).toThrow(
       `Missing required environment variable: ${key}`,
     );
   });
@@ -205,20 +204,19 @@ describe("hasSamlEnv", () => {
   ])(
     "stays true when only %s is absent — a partial set must reach requireEnv and fail loud, not degrade to dev-login",
     (key) => {
-      const { [key]: _omitted, ...env } = devEnv as Record<string, unknown>;
+      const env = omitProperties(devEnv as Record<string, unknown>, [key]);
 
-      expect(hasSamlEnv(env as NodeJS.ProcessEnv)).toBe(true);
+      expect(hasSamlEnv(env)).toBe(true);
     },
   );
 
   it("is false when no SAML variable is present", () => {
-    const {
-      KEYCLOAK_SAML_CALLBACK_URL: _cb,
-      KEYCLOAK_SAML_ENTRY_POINT: _ep,
-      KEYCLOAK_SAML_ISSUER: _iss,
-      KEYCLOAK_SAML_CERT: _cert,
-      ...env
-    } = devEnv as Record<string, unknown>;
+    const env = omitProperties(devEnv as Record<string, unknown>, [
+      "KEYCLOAK_SAML_CALLBACK_URL",
+      "KEYCLOAK_SAML_ENTRY_POINT",
+      "KEYCLOAK_SAML_ISSUER",
+      "KEYCLOAK_SAML_CERT",
+    ]);
 
     expect(hasSamlEnv(env as NodeJS.ProcessEnv)).toBe(false);
   });

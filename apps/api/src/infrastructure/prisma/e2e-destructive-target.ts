@@ -31,7 +31,17 @@ export interface E2eRuntimeDatabaseIdentity {
 
 const DEFAULT_POSTGRES_PORT = "5432";
 export const MAX_TCP_PORT = 65_535;
-const RAW_ASCII_SPACE_OR_CONTROL = /[\u0000-\u0020\u007F]/u;
+const ASCII_SPACE_CODE = 0x20;
+const ASCII_CONTROL_END_CODE = 0x1f;
+const ASCII_DELETE_CODE = 0x7f;
+
+const hasControlCharacter = (value: string, lastControlCode: number): boolean => {
+  for (const character of value) {
+    const code = character.codePointAt(0);
+    if (code !== undefined && (code <= lastControlCode || code === ASCII_DELETE_CODE)) return true;
+  }
+  return false;
+};
 
 const maskedUrl = (value: string): string => {
   try {
@@ -111,7 +121,7 @@ const rawPortFor = (scriptName: string, databaseUrl: string): string => {
 };
 
 const assertRawUrlSyntax = (scriptName: string, databaseUrl: string): void => {
-  if (RAW_ASCII_SPACE_OR_CONTROL.test(databaseUrl))
+  if (hasControlCharacter(databaseUrl, ASCII_SPACE_CODE))
     refuse(
       scriptName,
       databaseUrl,
@@ -137,6 +147,92 @@ const parseUrl = (scriptName: string, databaseUrl: string): URL => {
   return parsed;
 };
 
+const assertPostgresProtocol = (
+  scriptName: string,
+  databaseUrl: string,
+  protocol: string,
+): void => {
+  if (protocol !== "postgres:" && protocol !== "postgresql:") {
+    refuse(scriptName, databaseUrl, "DATABASE_URL must use the postgres or postgresql protocol.");
+  }
+};
+
+const assertTcpPort = (scriptName: string, databaseUrl: string, port: string): void => {
+  const numericPort = Number(port);
+  if (
+    !/^\d+$/u.test(port) ||
+    !Number.isInteger(numericPort) ||
+    numericPort < 1 ||
+    numericPort > MAX_TCP_PORT
+  ) {
+    refuse(scriptName, databaseUrl, "DATABASE_URL must use a TCP port from 1 through 65535.");
+  }
+};
+
+const assertLoopbackHostname = (
+  scriptName: string,
+  databaseUrl: string,
+  hostname: string,
+): void => {
+  if (!hostname || !isLoopbackHost(hostname)) {
+    refuse(
+      scriptName,
+      databaseUrl,
+      `DATABASE_URL host "${hostname || "<empty>"}" is not loopback.`,
+    );
+  }
+};
+
+const decodedPathSegment = (segment: string): string | null => {
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    return null;
+  }
+};
+
+const exactDatabaseName = (scriptName: string, databaseUrl: string, pathname: string): string => {
+  const database = decodedPathSegment(pathname.slice(1));
+  if (database === null) {
+    return refuse(scriptName, databaseUrl, "DATABASE_URL database path is not safely encoded.");
+  }
+  if (pathname !== `/${database}`) {
+    return refuse(
+      scriptName,
+      databaseUrl,
+      "DATABASE_URL database name must be an exact, unencoded path segment.",
+    );
+  }
+  return database;
+};
+
+interface DatabaseNameCheck {
+  readonly pathname: string;
+  readonly database: string;
+  readonly allowAnyDatabase: boolean;
+}
+
+const assertAllowedDatabaseName = (
+  scriptName: string,
+  databaseUrl: string,
+  { pathname, database, allowAnyDatabase }: DatabaseNameCheck,
+): void => {
+  if (
+    pathname === "" ||
+    !/^\/[^/]+$/u.test(pathname) ||
+    database.includes("/") ||
+    hasControlCharacter(database, ASCII_CONTROL_END_CODE) ||
+    (!allowAnyDatabase && !E2E_RUNTIME_DATABASE_PATTERN.test(database))
+  ) {
+    refuse(
+      scriptName,
+      databaseUrl,
+      `database name "${database || "<empty>"}" is not one of ` +
+        `"${E2E_DATABASE_NAME}" or weeklyreport_e2e_lane_[a-o]_test.`,
+    );
+  }
+};
+
 const parseDatabaseTarget = (
   scriptName: string,
   databaseUrl: string,
@@ -145,67 +241,15 @@ const parseDatabaseTarget = (
   assertRawUrlSyntax(scriptName, databaseUrl);
   const port = rawPortFor(scriptName, databaseUrl);
   const parsed = parseUrl(scriptName, databaseUrl);
-
-  if (parsed.protocol !== "postgres:" && parsed.protocol !== "postgresql:") {
-    return refuse(
-      scriptName,
-      databaseUrl,
-      "DATABASE_URL must use the postgres or postgresql protocol.",
-    );
-  }
-  const numericPort = Number(port);
-  if (
-    !/^\d+$/u.test(port) ||
-    !Number.isInteger(numericPort) ||
-    numericPort < 1 ||
-    numericPort > MAX_TCP_PORT
-  ) {
-    return refuse(
-      scriptName,
-      databaseUrl,
-      "DATABASE_URL must use a TCP port from 1 through 65535.",
-    );
-  }
-  if (!parsed.hostname || !isLoopbackHost(parsed.hostname)) {
-    return refuse(
-      scriptName,
-      databaseUrl,
-      `DATABASE_URL host "${parsed.hostname || "<empty>"}" is not loopback.`,
-    );
-  }
-
-  const decodedDatabase = ((): string | null => {
-    try {
-      return decodeURIComponent(parsed.pathname.slice(1));
-    } catch {
-      return null;
-    }
-  })();
-  if (decodedDatabase === null) {
-    return refuse(scriptName, databaseUrl, "DATABASE_URL database path is not safely encoded.");
-  }
-  const database = decodedDatabase;
-  if (parsed.pathname !== `/${database}`) {
-    return refuse(
-      scriptName,
-      databaseUrl,
-      "DATABASE_URL database name must be an exact, unencoded path segment.",
-    );
-  }
-  if (
-    parsed.pathname === "" ||
-    !/^\/[^/]+$/u.test(parsed.pathname) ||
-    database.includes("/") ||
-    /[\u0000-\u001F\u007F]/u.test(database) ||
-    (!allowAnyDatabase && !E2E_RUNTIME_DATABASE_PATTERN.test(database))
-  ) {
-    return refuse(
-      scriptName,
-      databaseUrl,
-      `database name "${database || "<empty>"}" is not one of ` +
-        `"${E2E_DATABASE_NAME}" or weeklyreport_e2e_lane_[a-o]_test.`,
-    );
-  }
+  assertPostgresProtocol(scriptName, databaseUrl, parsed.protocol);
+  assertTcpPort(scriptName, databaseUrl, port);
+  assertLoopbackHostname(scriptName, databaseUrl, parsed.hostname);
+  const database = exactDatabaseName(scriptName, databaseUrl, parsed.pathname);
+  assertAllowedDatabaseName(scriptName, databaseUrl, {
+    pathname: parsed.pathname,
+    database,
+    allowAnyDatabase,
+  });
 
   return {
     database,

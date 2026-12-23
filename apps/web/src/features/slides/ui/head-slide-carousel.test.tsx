@@ -214,7 +214,7 @@ describe("HeadSlideCarousel — meeting readability", () => {
     const name = card.querySelector("span");
     expect(name).toHaveClass("line-clamp-2");
     expect(name).not.toHaveClass("truncate");
-    expect(card).toHaveClass("w-[180px]");
+    expect(card).toHaveClass("w-45");
     const counter = screen.getByTestId("head-slide-counter");
     expect(counter).toHaveTextContent("2 / 3");
     const previous = screen.getByRole("button", { name: "Previous slide" });

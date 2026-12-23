@@ -105,15 +105,7 @@ const createHarness = (plan: unknown, options: HarnessOptions = {}): Harness => 
     listSources: vi.fn().mockResolvedValue([source]),
     loadOccurrences: vi
       .fn()
-      .mockResolvedValue([
-        occurrence(
-          options.recordText,
-          options.authorName,
-          options.additionalSections,
-          options.decisions,
-          options.activities,
-        ),
-      ]),
+      .mockResolvedValue([occurrence(options.recordText, options.authorName, options)]),
     getAuthorizationSnapshot: vi
       .fn()
       .mockImplementation(
@@ -296,11 +288,14 @@ describe("ReportAssistantService", () => {
     async (_label, filters, coverage) => {
       const otherProduct = "f0000000-0000-4000-a000-000000000001";
       const foreignSection = "f0000000-0000-4000-a000-000000000002";
+      interface BucketSize {
+        readonly stage: string;
+        readonly count: number;
+      }
       const bucket = (
         kind: "risk" | "decision",
         parentId: string,
-        stage: string,
-        count: number,
+        { stage, count }: BucketSize,
       ) => ({
         kind,
         parentKind: "product" as const,
@@ -323,10 +318,10 @@ describe("ReportAssistantService", () => {
             {
               version: 1,
               buckets: [
-                bucket("risk", PRODUCT_ID, "Development", 2),
-                bucket("risk", PRODUCT_ID, "Testing", 3),
-                bucket("risk", otherProduct, "Development", 5),
-                bucket("decision", PRODUCT_ID, "Development", 7),
+                bucket("risk", PRODUCT_ID, { stage: "Development", count: 2 }),
+                bucket("risk", PRODUCT_ID, { stage: "Testing", count: 3 }),
+                bucket("risk", otherProduct, { stage: "Development", count: 5 }),
+                bucket("decision", PRODUCT_ID, { stage: "Development", count: 7 }),
               ],
             },
           ],
@@ -334,7 +329,7 @@ describe("ReportAssistantService", () => {
             foreignSection,
             {
               version: 1,
-              buckets: [bucket("risk", PRODUCT_ID, "Development", 11)],
+              buckets: [bucket("risk", PRODUCT_ID, { stage: "Development", count: 11 })],
             },
           ],
         ]),

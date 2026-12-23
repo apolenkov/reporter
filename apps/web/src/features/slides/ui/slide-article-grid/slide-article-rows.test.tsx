@@ -1,6 +1,6 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { SdlcTooltipProvider } from "../../../../shared/ui/feedback/sdlc-tooltip";
 import { expectDefined } from "../../../../test-utils/expect-defined";
@@ -22,6 +22,14 @@ const AUTHOR: GridAuthor = {
 };
 
 const authorsById = new Map<string, GridAuthor>([[AUTHOR.id, AUTHOR]]);
+
+afterEach(() => vi.useRealTimers());
+
+async function flushTooltipTimer(): Promise<void> {
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(1000);
+  });
+}
 
 const ROW: GridRow = {
   id: "row-1",
@@ -47,16 +55,22 @@ describe("AuthorBadge tooltip", () => {
 });
 
 describe("SlideCell row hover", () => {
-  it("shows the status AND the full row text in the tooltip", async () => {
+  it("shows no repeating tooltip on row hover or focus", async () => {
+    vi.useFakeTimers();
     render(
       <SdlcTooltipProvider>
         <SlideCell rows={[ROW]} authorsById={authorsById} showStages={false} label="Current work" />
       </SdlcTooltipProvider>,
     );
     fireEvent.pointerMove(screen.getByTestId("slide-row-content"), { pointerType: "mouse" });
-    const tooltip = await screen.findByRole("tooltip");
-    expect(tooltip.textContent).toContain("Paused");
-    expect(tooltip.textContent).toContain(ROW.text);
+    await flushTooltipTimer();
+    expect(screen.queryByRole("tooltip")).toBeNull();
+
+    const disclosure = screen.getByRole("button", { name: /expand full details for paused/i });
+    act(() => disclosure.focus());
+    await flushTooltipTimer();
+    expect(screen.queryByRole("tooltip")).toBeNull();
+    expect(disclosure).toHaveTextContent(ROW.text);
   });
 
   it("shows one tooltip when an author or stage badge receives focus", async () => {
@@ -148,11 +162,11 @@ describe("SlideCell row hover", () => {
     expect(screen.getByText(riskRow.text)).not.toHaveClass("md:line-clamp-2");
     expect(disclosure).toHaveAttribute("aria-expanded", "false");
 
+    vi.useFakeTimers();
     fireEvent.pointerMove(screen.getByTestId("slide-row-content"), { pointerType: "mouse" });
-    const tooltip = await screen.findByRole("tooltip");
-    expect(tooltip).toHaveTextContent("Impact: The customer rollout pauses");
-    expect(tooltip).toHaveTextContent("Mitigation: Escalate to the platform lead");
-    fireEvent.pointerLeave(screen.getByTestId("slide-row-content"));
+    await flushTooltipTimer();
+    expect(screen.queryByRole("tooltip")).toBeNull();
+    vi.useRealTimers();
 
     await user.tab();
     expect(disclosure).toHaveFocus();
@@ -491,7 +505,7 @@ describe("SlidePriorityStrip rank badge", () => {
     expect(badge).toHaveStyle({ background: "var(--slide-author-2)" });
     expect(badge.className).toContain("text-[var(--color-foreground)]");
     expect(badge.className).not.toContain("text-white");
-    const card = expectDefined(badge.closest("div.rounded-\\[10px\\]"));
+    const card = expectDefined(badge.closest("div.rounded-md"));
     expect(card).toHaveClass("bg-[var(--color-surface-muted)]");
     expect(card).not.toHaveClass("bg-[var(--color-chip-at-risk-bg)]");
   });
@@ -517,19 +531,24 @@ describe("hovered anchor lifetime", () => {
     );
   }
 
-  it("removes the row tooltip when the hovered row leaves the list", async () => {
+  it("keeps a row free of tooltips when it is hovered or removed", async () => {
+    vi.useFakeTimers();
     const { rerender } = render(renderDeck([ROW], false));
     fireEvent.pointerMove(screen.getByTestId("slide-row-content"), { pointerType: "mouse" });
-    expect(await screen.findByRole("tooltip")).toBeInTheDocument();
+    await flushTooltipTimer();
+    expect(screen.queryByRole("tooltip")).toBeNull();
 
     rerender(renderDeck([], false));
-
+    await flushTooltipTimer();
     expect(screen.queryByRole("tooltip")).toBeNull();
   });
 
-  it("keeps a hovered row's tooltip when an unrelated anchor unmounts", async () => {
+  it("keeps a row's author tooltip when an unrelated badge unmounts", async () => {
     const { rerender } = render(renderDeck([ROW], true));
-    fireEvent.pointerMove(screen.getByTestId("slide-row-content"), { pointerType: "mouse" });
+    const row = expectDefined(screen.getAllByRole("listitem")[0]);
+    fireEvent.pointerMove(within(row).getByTestId("slide-author-badge"), {
+      pointerType: "mouse",
+    });
     expect(await screen.findByRole("tooltip")).toBeInTheDocument();
 
     rerender(renderDeck([ROW], false));

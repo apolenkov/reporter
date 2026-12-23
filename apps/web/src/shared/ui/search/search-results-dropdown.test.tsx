@@ -42,6 +42,12 @@ function renderDropdown(
 }
 
 describe("SearchResultsDropdown — loading semantics", () => {
+  it("enters like the shared lists, which reduced motion turns off", () => {
+    renderDropdown([makeHit()]);
+
+    expect(screen.getByRole("listbox").parentElement).toHaveClass("animate-layer-in", "origin-top");
+  });
+
   it("exposes the debounced query as a busy status", () => {
     renderDropdown([], { isFetching: true });
 
@@ -150,6 +156,6 @@ describe("SearchResultsDropdown — keyboard order", () => {
     expect(screen.getByText("Позиция")).toBeInTheDocument();
     expect(
       screen.getByRole("note", { name: "Записи, которые поиск не учитывает" }),
-    ).toHaveTextContent("Поиск не учитывает 1 незавершённый риск, которые ещё дописываются.");
+    ).toHaveTextContent("Поиск не учитывает то, что ещё дописывается: 1 незавершённый риск.");
   });
 });

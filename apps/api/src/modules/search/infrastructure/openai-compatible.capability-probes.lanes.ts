@@ -7,7 +7,7 @@ import type {
 } from "../../ai-provider/index.js";
 import type { PlannerInput } from "../application/report-assistant/report-assistant.ports.js";
 import { OpenAiCompatiblePlannerAdapter } from "./openai-compatible.adapters.js";
-import { runAnswer } from "./openai-compatible.answer-probe.js";
+import { type AnswerProbe, probeReasoning, runAnswer } from "./openai-compatible.answer-probe.js";
 import {
   type Capability,
   type CapabilityProbeResult,
@@ -52,76 +52,68 @@ const probePlanner = async (
   }
 };
 
+const PASSED_PLANNER_CAPABILITIES: readonly CapabilityProbeResult[] = [
+  { capability: "authentication", status: "passed" },
+  { capability: "structured_planner", status: "passed" },
+];
+
+const answeredLane = ({ result }: AnswerProbe): GenerationLaneResult => {
+  const capabilities: CapabilityProbeResult[] = [
+    ...PASSED_PLANNER_CAPABILITIES,
+    result,
+    {
+      capability: "token_usage",
+      status: result.status,
+      ...(result.failureCode ? { failureCode: result.failureCode } : {}),
+    },
+  ];
+  return {
+    status: statusOf(capabilities),
+    capabilities,
+    connectionFailed: false,
+  };
+};
+
+const failedAnswerLane = (error: unknown): GenerationLaneResult => ({
+  status: failureStatus(error),
+  capabilities: [...PASSED_PLANNER_CAPABILITIES, failureResult("structured_answer", error)],
+  connectionFailed: isConnectionFailure(error),
+});
+
+/** The answer probe never embeds, so the embedding half of the profile is a placeholder. */
+const answerOnlyProfile = (profile: ResolvedCompositeProviderProfile["generation"]) => ({
+  ...profile,
+  embeddingModel: "synthetic",
+  embeddingDimensions: null,
+  semanticInputVersion: "synthetic",
+});
+
+interface GenerationProbeSettings {
+  readonly plannerMaxTokens: number;
+  readonly answerMaxTokens: number;
+  readonly runtime?: AiProviderCapabilityRuntimeConfig;
+}
+
 export const generationLane = async (
   transport: OpenAiCompatibleTransport,
   profile: ResolvedCompositeProviderProfile["generation"],
-  {
-    plannerMaxTokens,
-    answerMaxTokens,
-    runtime,
-  }: Readonly<{
-    plannerMaxTokens: number;
-    answerMaxTokens: number;
-    runtime?: AiProviderCapabilityRuntimeConfig;
-  }>,
+  { plannerMaxTokens, answerMaxTokens, runtime }: GenerationProbeSettings,
 ): Promise<GenerationLaneResult> => {
   const prompts = baselineReportAssistantPrompts();
+  const reasoning = probeReasoning(profile.profile, runtime);
   const planner = new OpenAiCompatiblePlannerAdapter(transport, {
     model: profile.plannerModel,
     maxTokens: plannerMaxTokens,
-    ...(runtime
-      ? {
-          reasoning: {
-            profile: profile.profile,
-            mode: runtime.reasoningMode,
-            customValue: runtime.reasoningCustomValue,
-          },
-        }
-      : {}),
+    ...(reasoning ? { reasoning } : {}),
     prompts,
   });
   const plannerFailure = await probePlanner(planner);
   if (plannerFailure) return plannerFailure;
-  const authentication: CapabilityProbeResult = {
-    capability: "authentication",
-    status: "passed",
-  };
-  const structuredPlanner: CapabilityProbeResult = {
-    capability: "structured_planner",
-    status: "passed",
-  };
   try {
-    const answer = await runAnswer(
-      transport,
-      {
-        ...profile,
-        embeddingModel: "synthetic",
-        embeddingDimensions: null,
-        semanticInputVersion: "synthetic",
-      },
-      { answerMaxTokens, runtime, prompts },
-    );
-    const capabilities: CapabilityProbeResult[] = [
-      authentication,
-      structuredPlanner,
-      answer.result,
-      {
-        capability: "token_usage",
-        status: answer.result.status,
-        ...(answer.result.failureCode ? { failureCode: answer.result.failureCode } : {}),
-      },
-    ];
-    return {
-      status: statusOf(capabilities),
-      capabilities,
-      connectionFailed: false,
-    };
+    const settings = { answerMaxTokens, runtime, prompts };
+    return answeredLane(await runAnswer(transport, answerOnlyProfile(profile), settings));
   } catch (error) {
-    return {
-      status: failureStatus(error),
-      capabilities: [authentication, structuredPlanner, failureResult("structured_answer", error)],
-      connectionFailed: isConnectionFailure(error),
-    };
+    return failedAnswerLane(error);
   }
 };
 

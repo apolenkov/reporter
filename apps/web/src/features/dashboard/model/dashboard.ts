@@ -10,7 +10,7 @@ import type {
 
 import type { AppLocale } from "../../../i18n/config";
 import { type BlockedAtRiskItem, escalationToBlockedItem } from "./dashboard-escalations";
-import { buildKpiData, type KpiData } from "./dashboard-kpi";
+import { buildKpiData, includesDraftSections, type KpiData } from "./dashboard-kpi";
 import type { LeadInfo } from "./dashboard-lead-presentation";
 import { buildLeadInfos } from "./dashboard-leads";
 
@@ -62,10 +62,12 @@ function mapBlockedAtRisk(
       e.type === "unbacked_mark" ? [[e.productId, e.mark] as const] : [],
     ),
   );
+  const includesDrafts = includesDraftSections(weeklyReport);
   return weeklyReport.escalations.flatMap((e) => {
     if (e.type === "unbacked_mark") return [];
     const unbackedMark = marks.get(e.productId);
-    return [{ ...escalationToBlockedItem(e, locale), ...(unbackedMark ? { unbackedMark } : {}) }];
+    const item = { ...escalationToBlockedItem(e, locale), includesDrafts };
+    return [unbackedMark ? { ...item, unbackedMark } : item];
   });
 }
 

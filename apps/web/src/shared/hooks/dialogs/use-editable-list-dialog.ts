@@ -20,6 +20,9 @@ interface UseEditableListDialogOptions {
   // current/next-week require a product or activity parent to open from the
   // signal; risks/decisions do not.
   readonly requireSeed?: boolean | undefined;
+  // Kept outside a lazy dialog module so a click before its chunk loads is
+  // still handled when the dialog mounts. Defaults to a local mount-time seed.
+  readonly handledSignalRef?: { current: number } | undefined;
 }
 
 // Sentinel meaning the add-signal effect has not yet handled any signal.
@@ -61,6 +64,7 @@ export function useEditableListDialog<TEntity extends { id: string }>({
   seedProductId,
   seedActivityId,
   requireSeed = false,
+  handledSignalRef,
 }: UseEditableListDialogOptions): UseEditableListDialogResult<TEntity> {
   type DialogState = EditableListDialogState<TEntity>;
   const [dialogState, setDialogState] = useReducer(
@@ -74,7 +78,8 @@ export function useEditableListDialog<TEntity extends { id: string }>({
   // Seed from mount-time addSignal, not 0: slides/edit remounts while LeadForm
   // keeps a stale non-zero counter; only a later increment should open create.
   // See lead-dialog-lifecycle.
-  const lastHandledSignal = useRef(addSignal);
+  const localLastHandledSignal = useRef(addSignal);
+  const lastHandledSignal = handledSignalRef ?? localLastHandledSignal;
 
   // The callback follows readOnly so every caller uses the current edit guard.
   const openCreate = useCallback(
@@ -111,7 +116,7 @@ export function useEditableListDialog<TEntity extends { id: string }>({
       ...(seedProductId === undefined ? {} : { seedProductId }),
       ...(seedProductId !== undefined || seedActivityId === undefined ? {} : { seedActivityId }),
     });
-  }, [addSignal, readOnly, seedProductId, seedActivityId, requireSeed]);
+  }, [addSignal, lastHandledSignal, readOnly, seedProductId, seedActivityId, requireSeed]);
 
   const dialogKey = buildDialogKey(openSeq, dialogState);
 

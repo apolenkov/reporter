@@ -88,6 +88,11 @@ describe("dashboard risk KPI", () => {
 
     expect(blockedAtRisk).toHaveLength(2);
     expect([kpi.blockedCount, kpi.atRiskCount]).toEqual([1, 1]);
+    // The list says the same about drafts as the card that counts it.
+    expect(blockedAtRisk.map((item) => item.includesDrafts)).toEqual([
+      kpi.includesDrafts,
+      kpi.includesDrafts,
+    ]);
     expect(kpi.issueProductCount).toBe(1);
     expect(kpi.markedProductCount).toBe(1);
   });

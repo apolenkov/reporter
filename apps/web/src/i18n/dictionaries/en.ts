@@ -27,6 +27,7 @@ import enLeadRecords from "../messages/en/lead-records.json";
 import enLeadRecordsReview from "../messages/en/lead-records-review.json";
 import enLeadShell from "../messages/en/lead-shell.json";
 import enNav from "../messages/en/nav.json";
+import enServerErrors from "../messages/en/server-errors.json";
 import enSite from "../messages/en/site.json";
 import enSitePrint from "../messages/en/site-print.json";
 import enSiteSlides from "../messages/en/site-slides.json";
@@ -46,6 +47,7 @@ export const messages: MessageShape<Messages> = {
   guided: enGuided,
   leadBoard: enLeadBoard,
   nav: enNav,
+  serverErrors: enServerErrors,
   leadHeader: enLeadHeader,
   leadOverview: { ...enLeadOverview, ...enLeadOverviewEditor },
   leadRecords: { ...enLeadRecords, ...enLeadRecordsReview },

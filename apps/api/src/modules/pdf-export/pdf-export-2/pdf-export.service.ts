@@ -2,6 +2,7 @@ import { Inject, Injectable } from "@nestjs/common";
 import {
   type AppLocale,
   appLocaleSchema,
+  type AssembledReport,
   AUTH_COOKIE_NAME,
   DEFAULT_LOCALE,
   LOCALE_COOKIE,
@@ -22,6 +23,8 @@ import { PdfExportDomainError } from "../pdf-export/pdf-export.job-state.js";
 import {
   PDF_EXPORT_ENQUEUER,
   PDF_EXPORT_TELEMETRY,
+  type PdfExportArtifact,
+  type PdfExportEnqueueInput,
   type PdfExportEnqueuer,
   type PdfExportJobIdentity,
   type PdfExportRepository,
@@ -64,6 +67,25 @@ const parseExportLocale = (locale: AppLocale): AppLocale => {
 
 export type { PdfExportOrphanScanSummary, PdfExportRetryInput };
 
+export interface PdfExportRequestOptions {
+  // Role label for weeklyreport_pdf_export_requests_total; worker/cron default to 'system'.
+  readonly requestedByRole?: string;
+  readonly locale?: AppLocale;
+}
+
+const queuedExportJob = (reportId: string): PdfExportJob =>
+  pdfExportJobSchema.parse({
+    jobId: crypto.randomUUID(),
+    reportId,
+    status: "queued",
+    generation: PDF_EXPORT_INITIAL_GENERATION,
+    requestedAt: new Date(),
+    completedAt: null,
+    checksum: null,
+    templateVersion: PDF_EXPORT_TEMPLATE_VERSION,
+    artifactUrl: null,
+  });
+
 @Injectable()
 export class PdfExportService {
   private readonly logger: AppLogger;
@@ -100,11 +122,52 @@ export class PdfExportService {
   async requestPdfExport(
     reportId: string,
     session: UserSession,
-    // Role label for weeklyreport_pdf_export_requests_total; worker/cron default to 'system'.
-    requestedByRole?: string,
-    locale: AppLocale = DEFAULT_LOCALE,
+    options: PdfExportRequestOptions = {},
   ): Promise<PdfExportJob> {
+    const { requestedByRole, locale = DEFAULT_LOCALE } = options;
     const exportLocale = parseExportLocale(locale);
+    const job = await this.createQueuedExport(reportId, session, exportLocale);
+
+    // The durable job carries only non-credential identifiers; the worker
+    // mints a fresh short-lived token from them at execution time, so a
+    // persisted payload never holds a bearer credential.
+    const dispatched = await this.dispatchInitialGeneration({
+      reportId,
+      jobId: job.jobId,
+      generation: job.generation,
+      requestedBy: session.userId,
+      locale: exportLocale,
+    });
+    if (dispatched) {
+      this.logger.info("enqueued pdf-export job", { jobId: job.jobId, reportId });
+      this.telemetry.recordRequest(requestedByRole ?? SYSTEM_ROLE_LABEL);
+    }
+    return job;
+  }
+
+  // Persists a new export row frozen on the publication the caller may read.
+  private async createQueuedExport(
+    reportId: string,
+    session: UserSession,
+    locale: AppLocale,
+  ): Promise<PdfExportJob> {
+    const publicationSnapshot = await this.requirePublishedReport(reportId, session);
+    this.logger.info("requesting PDF export", {
+      reportId,
+      requestedBy: session.userId,
+      locale,
+    });
+    return this.repository.createExportJob(queuedExportJob(reportId), {
+      requestedBy: session.userId,
+      publicationSnapshot,
+      locale,
+    });
+  }
+
+  private async requirePublishedReport(
+    reportId: string,
+    session: UserSession,
+  ): Promise<AssembledReport> {
     const report = await this.repository.getPublishedReportForExport(reportId, session);
 
     if (!report) {
@@ -113,40 +176,14 @@ export class PdfExportService {
     if (report.status !== "published") {
       throw new PdfExportDomainError("PDF export requires a published report.");
     }
+    return report;
+  }
 
-    this.logger.info("requesting PDF export", {
-      reportId,
-      requestedBy: session.userId,
-      locale: exportLocale,
-    });
-    const job = await this.repository.createExportJob(
-      pdfExportJobSchema.parse({
-        jobId: crypto.randomUUID(),
-        reportId,
-        status: "queued",
-        generation: PDF_EXPORT_INITIAL_GENERATION,
-        requestedAt: new Date(),
-        completedAt: null,
-        checksum: null,
-        templateVersion: PDF_EXPORT_TEMPLATE_VERSION,
-        artifactUrl: null,
-      }),
-      session.userId,
-      report,
-      exportLocale,
-    );
-
-    // The durable job carries only non-credential identifiers; the worker
-    // mints a fresh short-lived token from them at execution time, so a
-    // persisted payload never holds a bearer credential.
+  // Resolves false when nothing was added to the queue; a thrown dispatch is
+  // compensated and rethrown.
+  private async dispatchInitialGeneration(input: PdfExportEnqueueInput): Promise<boolean> {
     try {
-      const dispatched = await dispatchExportGenerationPure(this.recoveryDeps, {
-        reportId,
-        jobId: job.jobId,
-        generation: job.generation,
-        requestedBy: session.userId,
-        locale: exportLocale,
-      });
+      const dispatched = await dispatchExportGenerationPure(this.recoveryDeps, input);
       if (!dispatched) {
         // The locked re-verification observed a row that is no longer pending
         // at this generation (a concurrent quarantine committed first). Abort
@@ -154,40 +191,39 @@ export class PdfExportService {
         // belongs to the recovery surface now.
         this.logger.error(
           "pdf-export initial dispatch aborted: row is not pending at its generation",
-          { jobId: job.jobId, reportId },
+          { jobId: input.jobId, reportId: input.reportId },
         );
-        return job;
       }
+      return dispatched;
     } catch (error) {
-      // Try to mark this generation failed so status/reaper surfaces the
-      // breakage. Persistence can fail; keep the dispatch error primary.
-      // A Redis command already issued with unknown outcome cannot be
-      // cancelled on lock release; the worker's
-      // pending+generation fence contains a job that executes late.
-      try {
-        await this.markExportFailed(
-          job.jobId,
-          job.generation,
-          error instanceof Error ? error.message : String(error),
-        );
-      } catch (compensationError) {
-        this.logger.error("PDF export failure compensation failed", {
-          jobId: job.jobId,
-          reportId,
-          generation: job.generation,
-          error: errorMessage(compensationError),
-        });
-      }
+      await this.compensateFailedDispatch(input, error);
       throw error;
     }
-    this.logger.info("enqueued pdf-export job", {
-      jobId: job.jobId,
-      reportId,
-    });
+  }
 
-    this.telemetry.recordRequest(requestedByRole ?? SYSTEM_ROLE_LABEL);
-
-    return job;
+  // Try to mark this generation failed so status/reaper surfaces the
+  // breakage. Persistence can fail; keep the dispatch error primary.
+  // A Redis command already issued with unknown outcome cannot be
+  // cancelled on lock release; the worker's
+  // pending+generation fence contains a job that executes late.
+  private async compensateFailedDispatch(
+    { jobId, reportId, generation }: PdfExportEnqueueInput,
+    error: unknown,
+  ): Promise<void> {
+    try {
+      await this.markExportFailed(
+        jobId,
+        generation,
+        error instanceof Error ? error.message : String(error),
+      );
+    } catch (compensationError) {
+      this.logger.error("PDF export failure compensation failed", {
+        jobId,
+        reportId,
+        generation,
+        error: errorMessage(compensationError),
+      });
+    }
   }
 
   async getPdfExportRender(
@@ -203,12 +239,14 @@ export class PdfExportService {
     if (!snapshot) {
       throw new PdfExportDomainError(`PDF export job ${jobId} was not found.`);
     }
-    return buildPublishedReadModelFromSnapshot(snapshot, {
+    const readModel = buildPublishedReadModelFromSnapshot(snapshot, {
       periodState: "published",
       periodStatus: "published",
       archived: false,
       weekLabel: null,
     });
+    const organizationTimeZone = await this.repository.getOrganizationTimeZone();
+    return { ...readModel, organizationTimeZone };
   }
 
   async getPdfRenderPeriod(
@@ -238,12 +276,8 @@ export class PdfExportService {
    * exactly the payload's generation. A stale-generation or terminal row
    * rejects — the worker performs no render and no write.
    */
-  async assertPdfExportJobIdentity(
-    jobId: string,
-    reportId: string,
-    requestedBy: string,
-    generation: number,
-  ): Promise<void> {
+  async assertPdfExportJobIdentity(identity: PdfExportJobIdentity): Promise<void> {
+    const { jobId, reportId, requestedBy, generation } = identity;
     const job = await this.repository.getExportJob(jobId);
     if (
       job?.reportId !== reportId ||
@@ -285,8 +319,7 @@ export class PdfExportService {
   async markExportCompleted(
     jobId: string,
     generation: number,
-    artifactUrl: string,
-    checksum: string,
+    { artifactUrl, checksum }: PdfExportArtifact,
   ): Promise<PdfExportJob> {
     const job = await this.repository.getExportJob(jobId);
     if (!job) {

@@ -38,6 +38,12 @@ type ReportDelegate = Pick<PrismaClient["report"], "findMany" | "create">;
 // Minimal applicator seam — injected so reminder-free tests need no mock.
 type ReminderApplicator = Pick<PolicyApplicatorService, "applyToPeriod" | "repairToPeriod">;
 
+interface EnsurePeriodOptions {
+  readonly settings: PeriodFactorySettings;
+  readonly now: Date;
+  readonly policyApplicator?: ReminderApplicator;
+}
+
 export { PeriodLifecycleIntegrityError } from "./period-factory-lookup.js";
 
 export class PeriodOverlapError extends Error {
@@ -80,14 +86,20 @@ async function materialiseReminders(
   }
 }
 
-async function createPeriod(args: {
-  readonly report: ReportDelegate;
+interface PeriodBounds {
   readonly periodStart: Date;
   readonly periodEnd: Date;
+}
+
+// Everything one creation attempt writes and reconciles.
+interface NewPeriod extends PeriodBounds {
+  readonly report: ReportDelegate;
   readonly deadline: Date;
   readonly now: Date;
   readonly policyApplicator?: ReminderApplicator;
-}): Promise<EnsuredPeriod> {
+}
+
+async function createPeriod(args: NewPeriod): Promise<EnsuredPeriod> {
   const created = await args.report.create({
     data: {
       periodStart: args.periodStart,
@@ -115,17 +127,36 @@ async function createPeriod(args: {
   };
 }
 
+// An exact-boundary row outranks a range that merely contains the anchor.
+async function readPeriodFor(
+  report: ReportDelegate,
+  bounds: PeriodBounds,
+  anchorDate: Date,
+): Promise<EnsuredPeriod | null> {
+  const exact = await readBoundaryPeriod(report, bounds.periodStart, bounds.periodEnd);
+  if (exact) return exact;
+  return readContainingPeriod(report, anchorDate);
+}
+
 async function recoverOverlappingCreate(
   report: ReportDelegate,
-  periodStart: Date,
-  periodEnd: Date,
+  bounds: PeriodBounds,
   anchorDate: Date,
 ): Promise<EnsuredPeriod> {
-  const exactWinner = await readBoundaryPeriod(report, periodStart, periodEnd);
-  if (exactWinner) return exactWinner;
-  const containingWinner = await readContainingPeriod(report, anchorDate);
-  if (containingWinner) return containingWinner;
+  const winner = await readPeriodFor(report, bounds, anchorDate);
+  if (winner) return winner;
   throw new PeriodOverlapError();
+}
+
+async function createOrRecover(period: NewPeriod, anchorDate: Date): Promise<EnsuredPeriod> {
+  try {
+    return await createPeriod(period);
+  } catch (error) {
+    if (!isPeriodOverlapConflict(error)) throw error;
+    // Creators converge on an exact-boundary winner first, then on a manual
+    // range that committed around the anchor while this request was creating.
+    return recoverOverlappingCreate(period.report, period, anchorDate);
+  }
 }
 
 async function repairExistingPeriod(
@@ -143,25 +174,15 @@ async function repairExistingPeriod(
 export async function ensureCurrentPeriod(
   prisma: { report: ReportDelegate },
   anchorDate: Date,
-  settings: PeriodFactorySettings,
-  options: {
-    readonly now: Date;
-    readonly policyApplicator?: ReminderApplicator;
-  },
+  options: EnsurePeriodOptions,
 ): Promise<EnsuredPeriod> {
-  const { now, policyApplicator } = options;
+  const { settings, now, policyApplicator } = options;
   const { periodStart, periodEnd } = getCurrentWeekBounds(anchorDate, settings.periodLengthDays);
 
-  const existing = await readBoundaryPeriod(prisma.report, periodStart, periodEnd);
+  const existing = await readPeriodFor(prisma.report, { periodStart, periodEnd }, anchorDate);
   if (existing) {
     await repairExistingPeriod(policyApplicator, existing);
     return existing;
-  }
-
-  const containing = await readContainingPeriod(prisma.report, anchorDate);
-  if (containing) {
-    await repairExistingPeriod(policyApplicator, containing);
-    return containing;
   }
 
   const deadline = computeDeadline(periodStart, settings.defaultDeadlineDays, {
@@ -169,22 +190,11 @@ export async function ensureCurrentPeriod(
     timezone: settings.defaultTimezone,
     deadlineTime: parseDeadlineTime(settings.deadlineTime),
   });
-
-  try {
-    return await createPeriod({
-      report: prisma.report,
-      periodStart,
-      periodEnd,
-      deadline,
-      now,
-      ...(policyApplicator === undefined ? {} : { policyApplicator }),
-    });
-  } catch (error) {
-    if (!isPeriodOverlapConflict(error)) throw error;
-    // Creators converge on an exact-boundary winner first, then on a manual
-    // range that committed around the anchor while this request was creating.
-    return recoverOverlappingCreate(prisma.report, periodStart, periodEnd, anchorDate);
-  }
+  const period = { report: prisma.report, periodStart, periodEnd, deadline, now };
+  return createOrRecover(
+    policyApplicator === undefined ? period : { ...period, policyApplicator },
+    anchorDate,
+  );
 }
 
 async function repairReminders(

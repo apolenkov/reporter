@@ -155,14 +155,25 @@ export const writeStageNamesField = z
   .readonly()
   .optional();
 
+/** The parent references a record carries; the stage and XOR rules judge them together. */
+interface RecordParents {
+  readonly productId: string | null | undefined;
+  readonly activityId: string | null | undefined;
+}
+
+/** The product side of a parent check: the id and the field name its issue points at. */
+export interface ProductParent {
+  readonly productId: string | null | undefined;
+  readonly productPath: "projectId" | "productId";
+}
+
 /**
  * Adds a Zod issue unless the record has exactly one parent — a product
  * (projectId/productId per productPath) or an activity — and reports whether
  * the XOR held.
  */
 export function addParentXorIssue(
-  productId: string | null | undefined,
-  activityId: string | null | undefined,
+  { productId, activityId }: RecordParents,
   productPath: "projectId" | "productId",
   ctx: z.RefinementCtx,
 ): boolean {
@@ -184,8 +195,7 @@ export function addParentXorIssue(
  * kind: a product parent requires at least one stage, an activity parent none.
  */
 export function addParentStageIssues(
-  productId: string | null | undefined,
-  activityId: string | null | undefined,
+  { productId, activityId }: RecordParents,
   stageCount: number,
   ctx: z.RefinementCtx,
 ): void {

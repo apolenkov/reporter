@@ -41,54 +41,62 @@ import { seedUsers } from "./seed-simple.users.js";
 
 const DATABASE_URL = requireEnv("DATABASE_URL");
 
-async function main(): Promise<void> {
-  assertE2eRuntimeDestructive("seed-simple");
-  const pool = new pg.Pool({ connectionString: DATABASE_URL });
-  const state: {
-    prisma: PrismaClient | null;
-    primaryFailed: boolean;
-    primary: unknown;
-  } = {
-    prisma: null,
-    primaryFailed: false,
-    primary: undefined,
-  };
+async function writeSeedDataset(prisma: PrismaClient): Promise<void> {
+  console.log("[seed-simple] Wiping existing data...");
+  await wipeSeedData(prisma);
+  await seedReportingGroups(prisma);
+  await seedOrganizationSettings(prisma);
+  await seedUsers(prisma);
+  await seedProducts(prisma);
+  await seedStages(prisma);
+  await seedStageAssignments(prisma);
+  await seedReports(prisma);
+  await seedActiveSections(prisma);
+  await seedCrossAuthorOverlay(prisma);
+  await seedProjectActivities(prisma);
+  await seedActivityParentedRecords(prisma);
+  await seedActivityOnlyLead(prisma);
+  await seedPublishedWeekSections(prisma);
+  await seedArchivedHistory(prisma);
+  await finalizePublishedSnapshots(prisma);
+  await seedGroupLeaderAndViewer(prisma);
+  await seedReopenRequest(prisma);
+  await seedActionLog(prisma);
+  await seedReminderPolicies(prisma);
+}
+
+async function verifySeedDataset(prisma: PrismaClient): Promise<void> {
+  await assertSeedCoverage(prisma, "seed-simple", REPORT_ACTIVE);
+  assertAssistantReadiness("demo");
+  await logSeedSummary(prisma);
+}
+
+interface SeedAttempt {
+  prisma: PrismaClient | null;
+  failed: boolean;
+  error: unknown;
+}
+
+// The client and the failure are captured, not thrown, so that cleanup always runs.
+async function attemptSeed(pool: pg.Pool): Promise<SeedAttempt> {
+  const attempt: SeedAttempt = { prisma: null, failed: false, error: undefined };
   try {
     const prisma = new PrismaClient({ adapter: new PrismaPg(pool) });
-    state.prisma = prisma;
-    console.log("[seed-simple] Wiping existing data...");
-    await wipeSeedData(prisma);
-    await seedReportingGroups(prisma);
-    await seedOrganizationSettings(prisma);
-    await seedUsers(prisma);
-    await seedProducts(prisma);
-    await seedStages(prisma);
-    await seedStageAssignments(prisma);
-    await seedReports(prisma);
-    await seedActiveSections(prisma);
-    await seedCrossAuthorOverlay(prisma);
-    await seedProjectActivities(prisma);
-    await seedActivityParentedRecords(prisma);
-    await seedActivityOnlyLead(prisma);
-    await seedPublishedWeekSections(prisma);
-    await seedArchivedHistory(prisma);
-    await finalizePublishedSnapshots(prisma);
-    await seedGroupLeaderAndViewer(prisma);
-    await seedReopenRequest(prisma);
-    await seedActionLog(prisma);
-    await seedReminderPolicies(prisma);
-
-    await assertSeedCoverage(prisma, "seed-simple", REPORT_ACTIVE);
-    assertAssistantReadiness("demo");
-    await logSeedSummary(prisma);
+    attempt.prisma = prisma;
+    await writeSeedDataset(prisma);
+    await verifySeedDataset(prisma);
   } catch (error) {
-    state.primaryFailed = true;
-    state.primary = error;
+    attempt.failed = true;
+    attempt.error = error;
   }
+  return attempt;
+}
+
+async function closeConnections(prisma: PrismaClient | null, pool: pg.Pool): Promise<unknown[]> {
   const cleanupErrors: unknown[] = [];
-  if (state.prisma) {
+  if (prisma) {
     try {
-      await state.prisma.$disconnect();
+      await prisma.$disconnect();
     } catch (error) {
       cleanupErrors.push(error);
     }
@@ -98,18 +106,31 @@ async function main(): Promise<void> {
   } catch (error) {
     cleanupErrors.push(error);
   }
-  if (state.primaryFailed) {
+  return cleanupErrors;
+}
+
+function throwSeedFailures(
+  { failed, error }: SeedAttempt,
+  cleanupErrors: readonly unknown[],
+): void {
+  if (failed) {
     if (cleanupErrors.length > 0) {
-      throw new AggregateError(
-        [state.primary, ...cleanupErrors],
-        "seed-simple failed during cleanup",
-        { cause: state.primary },
-      );
+      throw new AggregateError([error, ...cleanupErrors], "seed-simple failed during cleanup", {
+        cause: error,
+      });
     }
-    throw state.primary;
+    throw error;
   }
   if (cleanupErrors.length > 0)
     throw new AggregateError(cleanupErrors, "seed-simple cleanup failed");
+}
+
+async function main(): Promise<void> {
+  assertE2eRuntimeDestructive("seed-simple");
+  const pool = new pg.Pool({ connectionString: DATABASE_URL });
+  const attempt = await attemptSeed(pool);
+  const cleanupErrors = await closeConnections(attempt.prisma, pool);
+  throwSeedFailures(attempt, cleanupErrors);
 }
 
 void main().catch((error: unknown) => {

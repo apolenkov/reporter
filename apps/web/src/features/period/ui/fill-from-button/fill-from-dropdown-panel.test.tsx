@@ -59,5 +59,27 @@ describe("FillFromDropdownPanel counts", () => {
     expect(panel.style.top).toBe("116px");
     expect(panel.style.maxHeight).toBe("168px");
     expect(panel.className).toContain("flex-col");
+    // The shared list entrance, which reduced motion turns off.
+    expect(panel).toHaveClass("animate-layer-in", "origin-top");
+  });
+
+  it("grows from its lower edge when it opens above the trigger", () => {
+    render(
+      <FillFromDropdownPanel
+        open
+        id="fill-above"
+        pos={{ bottom: 40, left: 16, width: 340 }}
+        panelRef={createRef()}
+        pastPeriods={[]}
+        filteredPeriods={[]}
+        previousPeriodId={undefined}
+        archivedHidden={false}
+        search=""
+        onSearchChange={vi.fn()}
+        onSelect={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole("region", { name: "Past reports" })).toHaveClass("origin-bottom");
   });
 });

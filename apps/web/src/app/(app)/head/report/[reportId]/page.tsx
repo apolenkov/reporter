@@ -1,7 +1,16 @@
-import { type JSX, Suspense } from "react";
+import type { JSX } from "react";
 
-import { HeadReportShell, WeeklyReportSkeleton } from "../../../../../features/report-pages";
+import { HeadReportShell } from "../../../../../features/report-pages";
 import { pageMetadata } from "../../../../../shared/server/organization/page-metadata";
+import {
+  prefetchedAuthUserId,
+  prefetchHeadReportScreen,
+} from "../../../../../shared/server/query/screen-prefetch";
+import { ServerQueryBoundary } from "../../../../../shared/server/query/server-query-boundary";
+import {
+  dehydrateServerQueryClient,
+  getServerQueryContext,
+} from "../../../../../shared/server/query/server-query-context";
 
 export const generateMetadata = pageMetadata("headReport");
 
@@ -22,19 +31,24 @@ export default async function HeadReportByIdPage({
   const { authorId, mode: modeParam, review } = await searchParams;
   const mode = modeParam === "slides" ? "slides" : "form";
   const resolvedAuthorId = typeof authorId === "string" ? authorId : undefined;
+  const context = await getServerQueryContext();
+  if (context) await prefetchHeadReportScreen(context, reportId);
+  const ownerUserId = context ? prefetchedAuthUserId(context) : null;
+  const state = context ? dehydrateServerQueryClient(context.queryClient) : null;
 
   return (
-    <main id="main-content" tabIndex={-1} className="flex-1 bg-[var(--color-background)]">
-      <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
-        <Suspense fallback={<WeeklyReportSkeleton mode={mode} audience="head" />}>
+    <ServerQueryBoundary state={state} ownerUserId={ownerUserId}>
+      <main id="main-content" tabIndex={-1} className="flex-1 bg-[var(--color-background)]">
+        <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+          {/* No Suspense here: the server streams a large boundary hidden behind its placeholder. */}
           <HeadReportShell
             reportId={reportId}
             mode={mode}
             authorId={resolvedAuthorId}
             reviewIntent={review === "1"}
           />
-        </Suspense>
-      </div>
-    </main>
+        </div>
+      </main>
+    </ServerQueryBoundary>
   );
 }

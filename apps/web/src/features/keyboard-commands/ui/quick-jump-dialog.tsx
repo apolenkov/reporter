@@ -154,6 +154,13 @@ function QuickJumpInput({
   );
 }
 
+// An empty list before the reads end, or after they fail, is not "nothing found".
+const EMPTY_TEXT = {
+  ready: "quickJump.empty",
+  loading: "quickJump.loading",
+  failed: "quickJump.failed",
+} as const;
+
 // Mounted only while the palette is open, so the cache is read and watched just
 // then and every opening starts with an empty search.
 function QuickJumpPanel({
@@ -167,7 +174,7 @@ function QuickJumpPanel({
 }): JSX.Element {
   const t = useTranslations("keyboard");
   const listId = useId().replaceAll(":", "");
-  const options = useQuickJumpOptions(role);
+  const { options, reads } = useQuickJumpOptions(role);
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
   const groups = groupQuickJumpOptions(filterQuickJumpOptions(options, query));
@@ -200,7 +207,7 @@ function QuickJumpPanel({
       />
       {flat.length === 0 ? (
         <p role="status" className="px-3 py-6 text-center text-sm text-muted-foreground">
-          {t("quickJump.empty")}
+          {t(EMPTY_TEXT[reads])}
         </p>
       ) : (
         <div

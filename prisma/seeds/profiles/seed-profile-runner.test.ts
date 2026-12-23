@@ -88,7 +88,9 @@ describe("public profile run reference", () => {
 
   it("rejects an invalid explicit instant before the first child", () => {
     vi.stubEnv("SEED_REFERENCE_DATE", "invalid synthetic instant");
-    expect(() => runSeedProfile("demo")).toThrow("SEED_REFERENCE_DATE must be an ISO 8601 instant");
+    expect(() => {
+      runSeedProfile("demo");
+    }).toThrow("SEED_REFERENCE_DATE must be an ISO 8601 instant");
     expect(spawnSync).not.toHaveBeenCalled();
   });
 
@@ -101,11 +103,15 @@ describe("public profile run reference", () => {
       stdout: "",
       stderr: "",
     });
-    expect(() => runSeedProfile("full")).toThrow("failed for full");
+    expect(() => {
+      runSeedProfile("full");
+    }).toThrow("failed for full");
     expect(spawnSync).toHaveBeenCalledOnce();
     vi.mocked(spawnSync).mockClear();
     vi.stubEnv("PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION", "");
-    expect(() => runSeedProfile("full")).toThrow();
+    expect(() => {
+      runSeedProfile("full");
+    }).toThrow();
     expect(spawnSync).not.toHaveBeenCalled();
   });
 });

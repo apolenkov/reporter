@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { createNullLogger } from "../../../lib/logger/logger";
 import { expectDefined } from "../../../test-utils/expect-defined.js";
+import type { RepositoryStubOptions } from "../carry-over.contract.fixtures";
 import {
   CarryOverDomainError,
   type CarryOverRepository,
@@ -89,14 +90,16 @@ const sourceSection: ReportSectionReadModel = {
 
 function createRepository(
   section: ReportSectionReadModel,
-  // activity-first-class: the target period's re-attached activities. Defaults
-  // to the source's set (the common case); a test passes `[]` to model an
-  // activity archived/detached between periods (decision 0.3).
-  targetActivities: ReportSectionReadModel["activities"] = section.activities,
-  // Which side holds no sections; defaults to neither so both sides carry the
-  // source section. Empty-source and empty-target are the two failure modes.
-  emptySide: "source" | "target" | "neither" = "neither",
-  additionalTargetSections: ReportSectionReadModel[] = [],
+  {
+    // activity-first-class: the target period's re-attached activities. Defaults
+    // to the source's set (the common case); a test passes `[]` to model an
+    // activity archived/detached between periods (decision 0.3).
+    targetActivities = section.activities,
+    // Which side holds no sections; defaults to neither so both sides carry the
+    // source section. Empty-source and empty-target are the two failure modes.
+    emptySide = "neither",
+    additionalTargetSections = [],
+  }: RepositoryStubOptions = {},
 ): CarryOverRepository {
   const executions = new Map<string, CarryOverExecution>();
   let targetSection: ReportSectionReadModel = {
@@ -174,7 +177,9 @@ describe("CarryOverService", () => {
       status: "submitted" as const,
       submittedAt: new Date("2026-04-09T10:00:00.000Z"),
     };
-    const repo = createRepository(sourceSection, undefined, "neither", [unrelatedSubmitted]);
+    const repo = createRepository(sourceSection, {
+      additionalTargetSections: [unrelatedSubmitted],
+    });
     const saved = vi.spyOn(repo, "saveCarryOver");
     const result = await new CarryOverService(repo, createNullLogger()).executeCarryOver(
       sourceReportId,

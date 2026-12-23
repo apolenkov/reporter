@@ -52,10 +52,14 @@ function parseArguments(args: readonly string[]): Images {
   return images;
 }
 
-async function preflight(): Promise<string> {
+function requireTools(): void {
   for (const tool of "kubectl helm openssl envsubst curl lsof pnpm node".split(" ")) {
     if (!hasTool(tool)) fail(`Missing tool: ${tool} (see README.md)`);
   }
+}
+
+async function preflight(): Promise<string> {
+  requireTools();
   const context = await output("kubectl", ["config", "current-context"]);
   if (context !== "orbstack" && context !== "docker-desktop") {
     warn(`Kubernetes context is '${context}', not a local one (orbstack, docker-desktop).`);
@@ -75,13 +79,7 @@ async function newestTag(registry: string): Promise<string> {
   return list.split("\n")[0] ?? "";
 }
 
-async function resolveImages(images: Images): Promise<void> {
-  images.tag ||= await newestTag(images.registry);
-  const { registry, tag } = images;
-  if (!tag) {
-    fail("No wr/* images on this machine: run deploy/tester-kit/build-images.ts first.");
-  }
-  if (registry !== "wr") return;
+async function requireLocalImages(tag: string): Promise<void> {
   for (const image of ["api", "migrate", "web", "backup"]) {
     const args = ["image", "inspect", `wr/${image}:${tag}`];
     if ((await run("docker", args, QUIET)) !== 0) {
@@ -90,6 +88,16 @@ async function resolveImages(images: Images): Promise<void> {
       );
     }
   }
+}
+
+async function resolveImages(images: Images): Promise<Images> {
+  const tag = images.tag ? images.tag : await newestTag(images.registry);
+  const resolved = { registry: images.registry, tag };
+  if (!tag) {
+    fail("No wr/* images on this machine: run deploy/tester-kit/build-images.ts first.");
+  }
+  if (resolved.registry === "wr") await requireLocalImages(tag);
+  return resolved;
 }
 
 // The same document `kubectl create secret docker-registry` would build.
@@ -117,8 +125,8 @@ async function applyPullSecret(file: string): Promise<void> {
 async function pullArguments(registry: string): Promise<string[]> {
   const user = process.env.REGISTRY_USER;
   if (!user) return [];
-  const password =
-    process.env.REGISTRY_PASSWORD || fail(`${process.argv[1] ?? ""}: set REGISTRY_PASSWORD`);
+  const password = process.env.REGISTRY_PASSWORD;
+  if (!password) fail(`${process.argv[1] ?? ""}: set REGISTRY_PASSWORD`);
   const file = await output("mktemp", [`${STATE_DIR}/dockerconfigjson.XXXXXX`]);
   await withCleanup(
     async () => {
@@ -213,15 +221,15 @@ Reset data: reset.ts | stop: stop.ts`);
 }
 
 await main(async () => {
-  const images = parseArguments(process.argv.slice(2));
+  const requested = parseArguments(process.argv.slice(2));
   const context = await preflight();
-  await resolveImages(images);
+  const images = await resolveImages(requested);
   say(`Context: ${context} | namespace: ${NS} | images: ${images.registry}/*:${images.tag}`);
   await check("node", [`${HERE}/setup.ts`]);
   await install(images, await pullArguments(images.registry));
-  await pfStart("app", "edge", APP_PORT, "8080");
-  await pfStart("keycloak", "keycloak", KC_PORT, "8080");
-  await pfStart("mailpit", "mailpit", MAIL_PORT, "8025");
+  await pfStart({ name: "app", service: "edge", localPort: APP_PORT, remotePort: "8080" });
+  await pfStart({ name: "keycloak", service: "keycloak", localPort: KC_PORT, remotePort: "8080" });
+  await pfStart({ name: "mailpit", service: "mailpit", localPort: MAIL_PORT, remotePort: "8025" });
   await seedWhenEmpty();
   await awaitReady();
   await report();

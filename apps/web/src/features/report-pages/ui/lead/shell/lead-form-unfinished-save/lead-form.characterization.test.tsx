@@ -362,10 +362,9 @@ describe("lead-form draft: local section add", () => {
     await screen.findByRole("dialog", { name: /risk/i });
     await waitFor(
       () =>
-        expect(screen.getByRole("button", { name: "Collapse Risks & Blockers" })).toHaveAttribute(
-          "aria-expanded",
-          "true",
-        ),
+        expect(
+          screen.getByRole("button", { name: "Collapse Risks & Blockers", hidden: true }),
+        ).toHaveAttribute("aria-expanded", "true"),
       { timeout: 2000 },
     );
   });

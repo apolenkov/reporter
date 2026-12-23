@@ -42,11 +42,63 @@ function projectionFailure(reportId: string, detail: string): never {
   throw new Error(`Published snapshot integrity failure for report ${reportId}: ${detail}`);
 }
 
+type SnapshotSection = PublishedReportSnapshot["sections"][number];
+
+type SectionDocumentScope = Pick<
+  PublishedSearchDocumentProjection,
+  "reportId" | "reportSectionId" | "groupId" | "createdAt"
+>;
+
+function itemDocument(
+  scope: SectionDocumentScope,
+  item: SnapshotSection["items"][number],
+): PublishedSearchDocumentProjection {
+  return {
+    ...scope,
+    recordType: "item",
+    recordId: item.id,
+    stableId: item.stableId,
+    projectId: item.projectId ?? null,
+    title: item.text,
+    searchText: item.text,
+  };
+}
+
+function riskDocument(
+  scope: SectionDocumentScope,
+  risk: SnapshotSection["risks"][number],
+): PublishedSearchDocumentProjection {
+  return {
+    ...scope,
+    recordType: "risk",
+    recordId: risk.id,
+    stableId: risk.stableId,
+    projectId: risk.projectId ?? null,
+    title: risk.risk,
+    searchText: `${risk.risk} — ${risk.impact} — ${risk.mitigation}`,
+  };
+}
+
+function decisionDocument(
+  scope: SectionDocumentScope,
+  decision: SnapshotSection["decisions"][number],
+): PublishedSearchDocumentProjection {
+  return {
+    ...scope,
+    recordType: "decision",
+    recordId: decision.id,
+    stableId: decision.stableId,
+    projectId: null,
+    title: decision.text,
+    searchText: decision.text,
+  };
+}
+
 function documentsForSection(
   snapshot: PublishedReportSnapshot,
-  section: PublishedReportSnapshot["sections"][number],
+  section: SnapshotSection,
 ): readonly PublishedSearchDocumentProjection[] {
-  const common = {
+  const scope = {
     reportId: snapshot.reportId,
     reportSectionId: section.reportSectionId,
     groupId: section.groupId,
@@ -54,33 +106,9 @@ function documentsForSection(
   };
 
   return [
-    ...section.items.map((item) => ({
-      ...common,
-      recordType: "item" as const,
-      recordId: item.id,
-      stableId: item.stableId,
-      projectId: item.projectId ?? null,
-      title: item.text,
-      searchText: item.text,
-    })),
-    ...section.risks.map((risk) => ({
-      ...common,
-      recordType: "risk" as const,
-      recordId: risk.id,
-      stableId: risk.stableId,
-      projectId: risk.projectId ?? null,
-      title: risk.risk,
-      searchText: `${risk.risk} — ${risk.impact} — ${risk.mitigation}`,
-    })),
-    ...section.decisions.map((decision) => ({
-      ...common,
-      recordType: "decision" as const,
-      recordId: decision.id,
-      stableId: decision.stableId,
-      projectId: null,
-      title: decision.text,
-      searchText: decision.text,
-    })),
+    ...section.items.map((item) => itemDocument(scope, item)),
+    ...section.risks.map((risk) => riskDocument(scope, risk)),
+    ...section.decisions.map((decision) => decisionDocument(scope, decision)),
   ];
 }
 

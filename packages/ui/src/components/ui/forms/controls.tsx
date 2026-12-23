@@ -55,6 +55,22 @@ export function Select({
   );
 }
 
+/** Native checkbox; the label around it carries the touch area. */
+export function Checkbox({
+  className,
+  ...props
+}: Readonly<Omit<React.ComponentProps<"input">, "type">>): React.JSX.Element {
+  return (
+    <input
+      data-slot="checkbox"
+      {...props}
+      type="checkbox"
+      {...useFieldControl(props)}
+      className={cn("size-4 shrink-0 accent-brand-accent", className)}
+    />
+  );
+}
+
 /** On/off control; its touch area is 44px tall while the track stays compact. */
 export function Switch({
   className,

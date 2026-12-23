@@ -10,53 +10,61 @@ export interface PdfArtifactAttempt {
   canonicalPath: string;
 }
 
+export interface PdfArtifactContent {
+  jobId: string;
+  generation: number;
+  pdfBuffer: Buffer;
+}
+
 export interface PdfArtifactStore {
-  createAttempt(
-    outputDir: string,
-    jobId: string,
-    generation: number,
-    pdfBuffer: Buffer,
-  ): Promise<PdfArtifactAttempt>;
+  createAttempt(outputDir: string, content: PdfArtifactContent): Promise<PdfArtifactAttempt>;
   publishAndHash(attempt: PdfArtifactAttempt): Promise<string>;
   cleanupAttempt(attempt: PdfArtifactAttempt): Promise<void>;
 }
 
+async function writeTempArtifact(
+  outputDir: string,
+  { jobId, generation, pdfBuffer }: PdfArtifactContent,
+): Promise<PdfArtifactAttempt> {
+  await mkdir(outputDir, { recursive: true });
+  const tempPath = join(outputDir, `.${jobId}-g${generation}.${randomUUID()}.pdf.tmp`);
+  const canonicalPath = join(outputDir, `${jobId}-g${generation}.pdf`);
+  const handle = await open(tempPath, "wx", PDF_TEMP_FILE_MODE);
+  try {
+    await handle.writeFile(pdfBuffer);
+    await handle.sync();
+    await handle.close();
+    return { tempPath, canonicalPath };
+  } catch (error) {
+    await handle.close().catch(() => undefined);
+    await rm(tempPath, { force: true }).catch(() => undefined);
+    throw error;
+  }
+}
+
+async function publishArtifact(attempt: PdfArtifactAttempt): Promise<string> {
+  try {
+    await link(attempt.tempPath, attempt.canonicalPath);
+  } catch (error) {
+    if (!isFsError(error, "EEXIST")) {
+      throw error;
+    }
+  }
+
+  const checksum = await checksumCanonicalFile(attempt.canonicalPath);
+  await syncDirectory(dirname(attempt.canonicalPath));
+  return checksum;
+}
+
+async function removeTempArtifact(attempt: PdfArtifactAttempt): Promise<void> {
+  await rm(attempt.tempPath, { force: true });
+}
+
 export function createDefaultPdfArtifactStore(): PdfArtifactStore {
   return {
-    async createAttempt(outputDir, jobId, generation, pdfBuffer) {
-      await mkdir(outputDir, { recursive: true });
-      const tempPath = join(outputDir, `.${jobId}-g${generation}.${randomUUID()}.pdf.tmp`);
-      const canonicalPath = join(outputDir, `${jobId}-g${generation}.pdf`);
-      const handle = await open(tempPath, "wx", PDF_TEMP_FILE_MODE);
-      try {
-        await handle.writeFile(pdfBuffer);
-        await handle.sync();
-        await handle.close();
-        return { tempPath, canonicalPath };
-      } catch (error) {
-        await handle.close().catch(() => undefined);
-        await rm(tempPath, { force: true }).catch(() => undefined);
-        throw error;
-      }
-    },
-
-    async publishAndHash(attempt) {
-      try {
-        await link(attempt.tempPath, attempt.canonicalPath);
-      } catch (error) {
-        if (!isFsError(error, "EEXIST")) {
-          throw error;
-        }
-      }
-
-      const checksum = await checksumCanonicalFile(attempt.canonicalPath);
-      await syncDirectory(dirname(attempt.canonicalPath));
-      return checksum;
-    },
-
-    async cleanupAttempt(attempt) {
-      await rm(attempt.tempPath, { force: true });
-    },
+    createAttempt: writeTempArtifact,
+    publishAndHash: publishArtifact,
+    cleanupAttempt: removeTempArtifact,
   };
 }
 

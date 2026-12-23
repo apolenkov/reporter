@@ -56,6 +56,8 @@ import {
 
 registerE2eHooks();
 
+const PULSE = new RegExp(`^${PRODUCT} .*inspect status$`, "u");
+
 void test("Overview shows product and activity lineage in all three weeks", async () => {
   await openLeadReport();
   await continueToWriteStep();
@@ -186,18 +188,17 @@ void test("report status is one summary line that expands on demand", async () =
   await waitText("Activities");
   const collapsed = scopeSnapshot(await snapshot(), "region", "Report status");
   assert.equal(scopeCount(collapsed, "DisclosureTriangle", HEALTH_SUMMARY), 1);
-  assert.equal(refsByRole(collapsed, "button", /: inspect status$/u).length, 0);
+  assert.equal(refsByRole(collapsed, "button", / inspect status$/u).length, 0);
   await expandHealth();
   const expanded = scopeSnapshot(await snapshot(), "region", "Report status");
-  assert.equal(refsByRole(expanded, "button", `${PRODUCT}: inspect status`).length, 1);
+  assert.equal(refsByRole(expanded, "button", PULSE).length, 1);
 });
 
 void test("the item dialog preserves pending input and makes health inspection modal", async () => {
   await openLeadReport();
   await continueToWriteStep();
   await expandHealth();
-  const pulse = `${PRODUCT}: inspect status`;
-  await namedRef("button", pulse);
+  await namedRef("button", PULSE);
   await openEditor("This week", LEAD_FORM_FIXTURE.currentText, PRODUCT);
   const pending = `${LEAD_FORM_FIXTURE.currentText} pending`;
   await fill("Description *", pending);
@@ -211,7 +212,7 @@ void test("the item dialog preserves pending input and makes health inspection m
     })()`,
   ]);
   assert.equal(modalBackground.result, true);
-  assert.equal(refsByRole(await snapshot(), "button", pulse).length, 0);
+  assert.equal(refsByRole(await snapshot(), "button", PULSE).length, 0);
   assert.equal(await value("Description *"), pending);
   await cancelUpdate("This week", PRODUCT);
   await discardChanges();
@@ -231,9 +232,8 @@ void test("health inspection without an item dialog restores focus without write
   await continueToWriteStep();
   const before = await writeCount();
   await expandHealth();
-  const pulse = `${PRODUCT}: inspect status`;
   const detailLabel = `Status for ${PRODUCT}`;
-  await clickRole("button", pulse);
+  await clickRole("button", PULSE);
   const detail = await namedBlock("region", detailLabel);
   assert.ok(detail.includes(`All stages for ${PRODUCT}`));
   for (const label of [
@@ -253,9 +253,15 @@ void test("health inspection without an item dialog restores focus without write
   ])
     assert.ok(detail.includes(text));
   await clickRole("button", "Close status");
+  // The row has no label of its own: its name is what it shows, then the action.
   assert.equal(
-    (await command(["eval", "document.activeElement?.getAttribute('aria-label')"])).result,
-    pulse,
+    (
+      await command([
+        "eval",
+        `/^${PRODUCT} .*inspect status$/u.test(document.activeElement?.textContent ?? '')`,
+      ])
+    ).result,
+    true,
   );
   await clickRole("button", PRODUCT);
   await namedBlock("region", detailLabel);

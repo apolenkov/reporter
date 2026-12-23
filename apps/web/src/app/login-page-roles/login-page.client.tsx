@@ -91,7 +91,7 @@ function HeroPanel({
   return (
     <div className="relative hidden flex-1 flex-col items-start justify-center overflow-hidden p-16 text-[var(--color-on-dark)] lg:flex">
       <PulseBackground />
-      <div className="relative z-10 max-w-[480px]">
+      <div className="relative z-10 max-w-120">
         <PulseMark />
         <Tagline />
         <p className="mt-10 text-xs uppercase tracking-[0.22em] text-[var(--color-on-dark)]">
@@ -175,8 +175,8 @@ function SignInPanel({
 }) {
   const t = useTranslations("site");
   return (
-    <div className="relative flex w-full flex-col items-center justify-center bg-[var(--color-card)] px-6 sm:px-10 lg:w-[480px] lg:flex-none">
-      <div className="w-full max-w-[320px] text-center">
+    <div className="relative flex w-full flex-col items-center justify-center bg-[var(--color-card)] px-6 sm:px-10 lg:w-120 lg:flex-none">
+      <div className="w-full max-w-80 text-center">
         <h1 className="font-display text-2xl font-semibold leading-tight tracking-[-0.02em] lg:sr-only">
           {t("brand.name")}
         </h1>
@@ -213,7 +213,7 @@ function SignInPanel({
         {/* The hero already names the organization from lg up, so the footer
             keeps only the build version there. */}
         <div className={APP_VERSION ? undefined : "lg:hidden"}>
-          <div className="mx-auto my-10 h-px w-full max-w-[320px] bg-[var(--color-border-subtle)]" />
+          <div className="mx-auto my-10 h-px w-full max-w-80 bg-[var(--color-border-subtle)]" />
 
           <p className="text-xs tracking-[0.02em] text-[var(--color-muted-foreground)]">
             <span className="lg:hidden">{orgFullName}</span>

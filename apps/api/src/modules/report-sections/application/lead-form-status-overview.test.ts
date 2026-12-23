@@ -65,7 +65,11 @@ describe("LeadFormService — getStatusOverview", () => {
       availability: "unavailable",
       reason: "no_predecessor",
     });
-    expect(getStatusOverviewPeriods).toHaveBeenCalledWith(REPORT_ID, AUTHOR_ID, AUTHOR_ID, "lead");
+    expect(getStatusOverviewPeriods).toHaveBeenCalledWith(REPORT_ID, {
+      authorId: AUTHOR_ID,
+      viewerId: AUTHOR_ID,
+      role: "lead",
+    });
     // The overview shows finished records only, to the author as well.
     expect(repo.getOwnDraftSection).not.toHaveBeenCalled();
   });
@@ -136,11 +140,10 @@ describe("LeadFormService — getStatusOverview", () => {
       workflowStatus: "paused",
     });
     expect(result.current.section.items[0]).not.toHaveProperty("pausedReason");
-    expect(getStatusOverviewPeriods).toHaveBeenCalledWith(
-      REPORT_ID,
-      OTHER_USER_ID,
-      AUTHOR_ID,
-      "lead",
-    );
+    expect(getStatusOverviewPeriods).toHaveBeenCalledWith(REPORT_ID, {
+      authorId: OTHER_USER_ID,
+      viewerId: AUTHOR_ID,
+      role: "lead",
+    });
   });
 });

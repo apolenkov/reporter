@@ -27,6 +27,18 @@ the product, with no new font file or package.
 - **THEN** its shell font family resolves from the loaded Onest variable
 - **AND** it does not request Inter or another new font family
 
+### Requirement: The printed report is stamped on the organization clock
+
+The PDF render data MUST carry the organization time zone, and the print
+template MUST show its generation moment on that clock with the zone label. The
+renderer's own time zone MUST NOT change the text.
+
+#### Scenario: A report is generated around midnight
+
+- **GIVEN** the organization time zone is ahead of UTC
+- **WHEN** a report is rendered after the organization's date has changed and before the UTC date has
+- **THEN** the footer shows the organization's date and time with the zone label
+
 ### Requirement: Browser printing produces a paper report without app chrome
 
 On report pages and the Trends page, browser print media MUST hide navigation,
@@ -45,6 +57,32 @@ a distinct icon in black and white, not by colour alone.
 - **AND** empty product cards are absent
 - **AND** page and card backgrounds and shadows are absent
 - **AND** cards and table rows avoid page breaks
+
+#### Scenario: No activity of a section has an event
+
+- **WHEN** a report page is printed and none of the activities in its activities
+  section has an event
+- **THEN** the whole activities section is absent from the paper
+- **AND** the section stays on the screen
+
+#### Scenario: A reporter has neither product records nor activity events
+
+- **WHEN** a report grouped by reporter is printed and none of one reporter's
+  products has a record and none of their activities has an event
+- **THEN** that reporter's section, with its heading, is absent from the paper
+
+#### Scenario: A lead prints their own report
+
+- **WHEN** a lead prints a report with an empty product card and a collapsed one
+- **THEN** the empty card is absent
+- **AND** the collapsed card prints with its records
+- **AND** last, this and next week all print, each under its own heading
+
+#### Scenario: A card without records still says something
+
+- **WHEN** a lead prints a report with a card that has no records but has a note,
+  an at-risk or blocked status, or an unexplained status mark
+- **THEN** the card prints
 
 #### Scenario: A reader prints Trends
 

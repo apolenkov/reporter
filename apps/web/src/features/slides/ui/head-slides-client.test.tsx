@@ -3,7 +3,7 @@
 import "@testing-library/jest-dom/vitest";
 
 import { QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ActivityLiveResponse } from "@weeklyreport/shared";
 import type { ComponentProps } from "react";
 import { toast } from "sonner";
@@ -79,8 +79,9 @@ function setup({
   readonly cachedActivity?: ActivityLiveResponse | undefined;
 } = {}) {
   const liveRequest = vi.fn(live);
+  const weeklyRequest = vi.fn(weekly);
   const { proxy } = createMockTRPC([
-    { path: ["weeklyReport", "get"], queryByInput: weekly },
+    { path: ["weeklyReport", "get"], queryByInput: weeklyRequest },
     { path: ["activity", "live"], query: liveRequest },
   ]);
   const client = makeQueryClient();
@@ -101,6 +102,7 @@ function setup({
     client,
     proxy,
     liveRequest,
+    weeklyRequest,
     rerender: (nextProps: ComponentProps<typeof HeadSlidesClient>) =>
       rendered.rerender(view(nextProps)),
   };
@@ -177,11 +179,101 @@ describe("HeadSlidesClient with real query and deck boundaries", () => {
     await screen.findByTestId("head-slide-card-0");
   });
 
-  it("shows the error state after an empty report activity read fails", async () => {
-    setup({ live: () => Promise.reject(new Error("Activity unavailable")) });
+  it("shows the error state with retry after an empty report activity read fails", async () => {
+    const { liveRequest } = setup({
+      live: () => Promise.reject(new Error("Activity unavailable")),
+    });
     await screen.findByText("Slides could not load");
     expect(screen.queryByTestId("slide-skeleton")).not.toBeInTheDocument();
     expect(screen.queryByTestId("head-slides-deck")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    await waitFor(() => expect(liveRequest).toHaveBeenCalledTimes(2));
+  });
+
+  it("offers retry when the weekly report first load fails", async () => {
+    const { weeklyRequest } = setup({
+      weekly: () => Promise.reject(new Error("Weekly unavailable")),
+    });
+    await screen.findByText("Slides could not load");
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    await waitFor(() => expect(weeklyRequest).toHaveBeenCalledTimes(2));
+  });
+
+  it("keeps report slides with a stale notice when the weekly report refresh fails", async () => {
+    let reads = 0;
+    const { client, proxy } = setup({
+      weekly: () => {
+        reads += 1;
+        return reads === 1 ? report(true) : Promise.reject(new Error("Weekly refresh failed"));
+      },
+    });
+    await screen.findByTestId("head-slide-card-0");
+    await act(async () => {
+      await client.refetchQueries(proxy.weeklyReport.get.pathFilter()).catch(() => undefined);
+    });
+
+    expect(screen.getByTestId("head-slide-card-0")).toHaveTextContent("Owner A");
+    expect(screen.queryByText("Slides could not load")).not.toBeInTheDocument();
+    const notice = await screen.findByTestId("stale-data-notice");
+    expect(within(notice).getByRole("status")).toHaveTextContent(/\d{1,2}:\d{2}/u);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    const beforeRetry = reads;
+    fireEvent.click(within(notice).getByRole("button", { name: "Retry" }));
+    await waitFor(() => expect(reads).toBeGreaterThan(beforeRetry));
+  });
+
+  it("keeps activity fallback slides with a stale notice when the activity refresh fails", async () => {
+    let reads = 0;
+    const { client, proxy } = setup({
+      live: () => {
+        reads += 1;
+        return reads === 1 ? activity() : Promise.reject(new Error("Activity refresh failed"));
+      },
+    });
+    await screen.findByTestId("head-slide-card-0");
+    expect(screen.getByTestId("head-slide-card-0")).toHaveTextContent("Activity");
+    await act(async () => {
+      await client.refetchQueries(proxy.activity.live.pathFilter()).catch(() => undefined);
+    });
+
+    expect(screen.getByTestId("head-slide-card-0")).toHaveTextContent("Activity");
+    expect(screen.queryByText("Slides could not load")).not.toBeInTheDocument();
+    const notice = await screen.findByTestId("stale-data-notice");
+    expect(within(notice).getByRole("button", { name: "Retry" })).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("shows the error state when only another report's activity is cached and the read fails", async () => {
+    const { client, proxy } = setup({
+      live: () => Promise.reject(new Error("Activity unavailable")),
+      cachedActivity: activity(OTHER_REPORT_ID),
+    });
+    await waitFor(() => expect(client.isFetching()).toBe(0));
+    await act(async () => {
+      await client.refetchQueries(proxy.activity.live.pathFilter()).catch(() => undefined);
+    });
+
+    await screen.findByText("Slides could not load");
+    expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument();
+    expect(screen.queryByTestId("stale-data-notice")).not.toBeInTheDocument();
+  });
+
+  it("keeps the no-period state under a stale notice when the refresh fails", async () => {
+    let reads = 0;
+    const { client, proxy } = setup({
+      weekly: () => {
+        reads += 1;
+        return reads === 1 ? { status: "no-period" } : Promise.reject(new Error("Refresh failed"));
+      },
+    });
+    await screen.findByText("No active deck");
+    await act(async () => {
+      await client.refetchQueries(proxy.weeklyReport.get.pathFilter()).catch(() => undefined);
+    });
+
+    const notice = await screen.findByTestId("stale-data-notice");
+    expect(within(notice).getByRole("button", { name: "Retry" })).toBeInTheDocument();
+    expect(screen.queryByText("Slides could not load")).not.toBeInTheDocument();
   });
 
   it("replaces report A with a pending skeleton when requesting report B", async () => {
@@ -312,7 +404,9 @@ describe("HeadSlidesClient query error policy", () => {
     await act(async () => {
       await client.refetchQueries(proxy.activity.live.pathFilter());
     });
-    await screen.findByText("Slides could not load");
+    await screen.findByTestId("stale-data-notice");
+    expect(screen.getByTestId("head-slide-card-0")).toBeInTheDocument();
+    expect(screen.queryByText("Slides could not load")).not.toBeInTheDocument();
     expect(logClientError).toHaveBeenCalledTimes(2);
     expect(logClientError).toHaveBeenLastCalledWith("headSlides.activity.load_failed", second, {
       component: "HeadSlidesClient",

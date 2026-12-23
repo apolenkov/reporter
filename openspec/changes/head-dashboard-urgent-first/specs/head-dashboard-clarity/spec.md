@@ -90,7 +90,9 @@ reloading and the browser Back control restore the same view.
 Each Period Summary row MUST show a separate status label with an icon and a
 word next to its submission and review labels for: Blocked, At risk, No signal, a
 pending reopen request, and a passed deadline. Meaning MUST NOT rely on color
-alone. A deadline label MUST appear only after the report deadline has passed,
+alone. The reopen label MUST reflect only pending requests for the report shown
+on the dashboard, taken from every page of the pending request list; a pending
+request for another week's report MUST NOT produce it. A deadline label MUST appear only after the report deadline has passed,
 while the period is editable, and only while the lead has not submitted; it MUST
 NOT appear for a published period. The deadline MUST come from the report data
 already on the page, using the organization's deadline moment.
@@ -104,9 +106,15 @@ already on the page, using the organization's deadline moment.
 
 #### Scenario: A pending reopen request
 
-- **WHEN** a reporter has a pending reopen request in the loaded pending request
-  list
+- **WHEN** a reporter has a pending reopen request for the report shown on the
+  dashboard, on any page of the pending request list
 - **THEN** the reporter's row shows "Requests reopen" with an icon and word
+
+#### Scenario: A pending request left from an earlier week
+
+- **WHEN** a reporter's only pending reopen request belongs to an earlier week's
+  report
+- **THEN** the reporter's row has no "Requests reopen" label
 
 #### Scenario: Before and after the deadline
 
@@ -244,6 +252,50 @@ end a wrapped line.
 - **AND** only the number with its caption stays on one line
 - **AND** the separator does not remain at the end of a wrapped line
 
+### Requirement: Dashboard reopen moments use the organization time zone
+
+The Head dashboard MUST format reopen request moments through the shared
+organization-time formatter with the organization time zone hydrated into the
+session, including the zone label and the year when the moment is not in the
+current year on the organization's clock. The reopen request card MUST render
+without waiting for the weekly report payload. It MUST NOT use the browser's
+time zone. While the session is still unresolved, a moment is shown on UTC with
+the UTC label.
+
+#### Scenario: A reopen request is shown on the organization clock
+
+- **WHEN** the dashboard lists a reopen request created at a moment whose day differs between UTC and the organization's time zone
+- **THEN** the row shows the organization's day and time with the zone label
+- **AND** a request from an earlier year shows its year
+- **AND** the "requested" line renders from the session clock even when the weekly report payload is unavailable
+
+### Requirement: The head dashboard puts the review queue first on a phone
+
+Below the `md` breakpoint the Head dashboard MUST show the Review queue before
+the KPI cards, changing only CSS `order` and keeping the markup order unchanged.
+Below the `sm` breakpoint a queue row's primary action (Review, Open, Remind or
+another primary control) MUST span the full available width, with the Details
+disclosure on its own full-width line below it. From `md` up the layout stays
+unchanged.
+
+#### Scenario: The head opens the dashboard on a phone
+
+- **WHEN** the dashboard renders below the `md` breakpoint
+- **THEN** the Review queue appears before the KPI cards
+- **AND** the markup order of the panels is unchanged
+
+#### Scenario: A queue row renders below the small breakpoint
+
+- **WHEN** a queue row renders below `sm`
+- **THEN** its primary action takes the full width
+- **AND** its Details disclosure sits on a separate full-width line below the primary action
+
+#### Scenario: The dashboard renders from the medium breakpoint up
+
+- **WHEN** the dashboard renders at `md` or wider
+- **THEN** the KPI cards stay above the Review queue
+- **AND** row actions keep their previous layout
+
 ## REMOVED Requirements
 
 ### Requirement: The Blocked & At Risk dashboard block is collapsed by default
@@ -254,3 +306,15 @@ signals.
 
 **Migration**: "The Blocked & At Risk dashboard block previews the first three
 issues".
+
+### Requirement: The queue action link shows a focus frame that stands apart from its fill
+
+The Review and Open links of the review queue MUST use the shared keyboard focus
+outline: the ring colour with a gap between the outline and the control. They
+MUST NOT replace it with a ring of the fill colour, and the row MUST NOT clip
+the outline.
+
+#### Scenario: A keyboard user reaches the filled Review link
+
+- **WHEN** the Review link receives keyboard focus
+- **THEN** its outline is visible apart from the green fill

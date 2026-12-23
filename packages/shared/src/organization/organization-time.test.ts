@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  formatOrganizationClock,
   formatOrganizationDate,
   formatOrganizationMoment,
+  formatOrganizationMomentWithYear,
   fromOrganizationWallClock,
   organizationZoneLabel,
   toOrganizationWallClock,
@@ -31,6 +33,54 @@ describe("formatOrganizationMoment", () => {
 
     expect(formatOrganizationMoment(lateEvening, MOSCOW, "ru")).toBe("пт, 1 янв., 00:30 МСК");
     expect(formatOrganizationMoment(lateEvening, "UTC", "ru")).toBe("чт, 31 дек., 21:30 UTC");
+  });
+});
+
+describe("formatOrganizationClock", () => {
+  it("shows the clock with its zone label in both locales", () => {
+    const moment = new Date("2026-12-25T15:00:00.000Z");
+
+    expect(formatOrganizationClock(moment, MOSCOW, "ru")).toBe("18:00 МСК");
+    expect(formatOrganizationClock(moment, MOSCOW, "en")).toBe("6:00 PM MSK");
+    expect(formatOrganizationClock(moment, BERLIN, "en")).toBe("4:00 PM UTC+1");
+  });
+});
+
+describe("formatOrganizationMomentWithYear", () => {
+  const now = new Date("2026-12-23T09:00:00.000Z");
+
+  it("omits the year in the current organization year", () => {
+    const moment = new Date("2026-12-23T06:59:00.000Z");
+
+    expect(formatOrganizationMomentWithYear(moment, MOSCOW, "ru", now)).toBe(
+      "ср, 23 дек., 09:59 МСК",
+    );
+    expect(formatOrganizationMomentWithYear(moment, MOSCOW, "en", now)).toBe(
+      "Wed, Dec 23, 9:59 AM MSK",
+    );
+  });
+
+  it("adds the year when the organization day or year differs from UTC", () => {
+    const boundary = new Date("2026-12-31T22:30:00.000Z");
+    const beforeMidnight = new Date("2026-12-31T12:00:00.000Z");
+
+    expect(formatOrganizationMomentWithYear(boundary, MOSCOW, "ru", beforeMidnight)).toBe(
+      "пт, 1 янв. 2027 г., 01:30 МСК",
+    );
+    expect(formatOrganizationMomentWithYear(boundary, "UTC", "ru", beforeMidnight)).toBe(
+      "чт, 31 дек., 22:30 UTC",
+    );
+  });
+
+  it("shows the year of a past moment", () => {
+    const past = new Date("2025-03-05T06:59:00.000Z");
+
+    expect(formatOrganizationMomentWithYear(past, MOSCOW, "ru", now)).toBe(
+      "ср, 5 мар. 2025 г., 09:59 МСК",
+    );
+    expect(formatOrganizationMomentWithYear(past, MOSCOW, "en", now)).toBe(
+      "Wed, Mar 5, 2025, 9:59 AM MSK",
+    );
   });
 });
 

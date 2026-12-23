@@ -49,6 +49,8 @@ export const PARENTS: readonly ParentCase[] = [PRODUCT, ACTIVITY];
 
 export const PRIORITY_LABEL = "Priority rank (optional — leave blank if not a priority)";
 
+export const DESCRIPTION_LABEL = "Description *";
+
 export const WEEKLY_FORM: Scope = {
   role: "form",
   name: `Weekly fields for ${LEAD_FORM_FIXTURE.activityName}`,
@@ -78,8 +80,7 @@ export const FETCH_FAILURE = `Slide save failed. ${SERVER_UNREACHABLE}`;
 
 export const MINIMAL_CURRENT_TEXT = "Minimal editable report item";
 
-export const PUBLISHED_RECORD_LOCKED =
-  "This record is part of the published report. Mark it done or carry it forward — it cannot be deleted.";
+export const PUBLISHED_RECORD_LOCKED = "Published report records cannot be deleted or replaced.";
 
 const NO_MODALS =
   "!Array.from(document.getElementsByTagName('div')).some(element => ['dialog', 'alertdialog'].includes(element.getAttribute('role')) && element.getAttribute('aria-modal') === 'true')";
@@ -176,7 +177,7 @@ export async function assertModal(name: string): Promise<void> {
 export async function waitNoModals(session?: string): Promise<void> {
   await command(["wait", "--fn", NO_MODALS], session).catch(async (error: unknown) => {
     if (error instanceof Error && error.name !== "AbortError") {
-      error.message += `\n${(await snapshot(session)).snapshot}`;
+      Object.assign(error, { message: `${error.message}\n${(await snapshot(session)).snapshot}` });
     }
     throw error;
   });

@@ -114,6 +114,15 @@ describe("NavLogoutButton", () => {
     expect(button).toHaveAttribute("data-variant", "outline");
     expect(button).toHaveAttribute("data-size", "icon-sm");
     expect(button).toHaveClass("size-8", "max-md:size-(--touch-target-min)");
+    expect(button).not.toHaveAttribute("title");
+  });
+
+  it("shows the icon control hint on keyboard focus", async () => {
+    renderWithQueryClient(<NavLogoutButton />);
+
+    const button = screen.getByRole("button", { name: "Sign out" });
+    button.focus();
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("Sign out");
   });
 
   it("keeps transition pending until logout resolves and then redirects to root", async () => {

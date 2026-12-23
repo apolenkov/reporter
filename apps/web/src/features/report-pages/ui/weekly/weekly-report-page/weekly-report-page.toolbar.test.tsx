@@ -178,7 +178,9 @@ describe("WeeklyReportPage — Export-PDF relocation + publish hint", () => {
     if (statusPill === null || statusRow === null || statusRow === undefined) {
       throw new Error("expected the status pill to have a parent row");
     }
-    expect(statusPill).toHaveTextContent(/Live · 0 of 6 submitted\. Data may still change/i);
+    expect(statusPill).toHaveTextContent(
+      /Live · 0 of 6 reporters submitted\. Data may still change/i,
+    );
     expect(
       within(statusRow).getByText(/publish requires at least one submitted section/i),
     ).toBeInTheDocument();
@@ -232,9 +234,11 @@ describe("WeeklyReportPage — Export-PDF relocation + publish hint", () => {
 
     const statusBadge = screen.getByText("Published").parentElement;
     if (!(statusBadge instanceof HTMLElement)) throw new TypeError("expected status badge");
-    expect(statusBadge).toHaveTextContent(/Published · 4 of 6 submitted/i);
+    expect(statusBadge).toHaveTextContent(/Published · 4 of 6 reporters submitted/i);
     expect(statusBadge).not.toHaveClass("whitespace-nowrap");
-    expect(within(statusBadge).getByText("4 of 6 submitted")).toHaveClass("whitespace-nowrap");
+    expect(within(statusBadge).getByText("4 of 6 reporters submitted")).toHaveClass(
+      "whitespace-nowrap",
+    );
   });
 
   it("keeps an open period's publish control first on phones", async () => {

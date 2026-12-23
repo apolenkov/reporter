@@ -57,7 +57,7 @@ describe("LeadFormPrismaRepository.fillFromSection write lock", () => {
       $transaction: vi.fn((callback: (client: typeof tx) => Promise<unknown>) => callback(tx)),
     };
     const repo = new LeadFormPrismaRepository(prisma as never);
-    await expect(repo.fillFromSection("target", "source", 1)).rejects.toThrow(
+    await expect(repo.fillFromSection("target", "source", { expectedVersion: 1 })).rejects.toThrow(
       "Restore cancelled plans",
     );
     expect(tx.item.findFirst).toHaveBeenCalledOnce();
@@ -89,7 +89,7 @@ describe("LeadFormPrismaRepository.fillFromSection write lock", () => {
       repo.fillFromSection(
         "44444444-4444-4444-8444-444444444444",
         "55555555-5555-4555-8555-555555555555",
-        1,
+        { expectedVersion: 1 },
       ),
     ).rejects.toBeInstanceOf(LeadFormConstraintError);
     expect(tx.$queryRaw).toHaveBeenCalledOnce();
@@ -133,7 +133,7 @@ describe("LeadFormPrismaRepository.fillFromSection write lock", () => {
       };
       const repo = new LeadFormPrismaRepository(prisma as never);
 
-      const fill = repo.fillFromSection("target", "source", 1);
+      const fill = repo.fillFromSection("target", "source", { expectedVersion: 1 });
       await expect(fill).rejects.toBeInstanceOf(ReportSectionDomainError);
       await expect(fill).rejects.toMatchObject({
         code: "PUBLISHED_RECORD_LOCKED",
@@ -181,7 +181,7 @@ describe("LeadFormPrismaRepository.fillFromSection write lock", () => {
     };
     const repo = new LeadFormPrismaRepository(prisma as never);
 
-    await expect(repo.fillFromSection("target", "source", 1)).resolves.toBe(0);
+    await expect(repo.fillFromSection("target", "source", { expectedVersion: 1 })).resolves.toBe(0);
     expect(updateMany).toHaveBeenCalledOnce();
     expect(itemDeleteMany).toHaveBeenCalledOnce();
     expect(decisionDeleteMany).toHaveBeenCalledOnce();

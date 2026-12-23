@@ -29,11 +29,7 @@ const noopInvalidate: AnalyticsCacheInvalidator = () => Promise.resolve();
 const noGatingReopenPolicy: ReopenPolicyReader = () =>
   Promise.resolve({ allowReopenAfterPublish: true, reopenWindowHours: 0 });
 
-function reopenedPeriodState(
-  archived: boolean,
-  periodStatus: "published" | "reopened",
-): "archived" | "open" | "published" {
-  if (archived) return "archived";
+function reopenedPeriodState(periodStatus: "published" | "reopened"): "open" | "published" {
   if (periodStatus === "reopened") return "open";
   return "published";
 }
@@ -78,7 +74,6 @@ describe("PeriodService single-active-reopen guard (integration)", () => {
     id: string,
     periodStatus: "published" | "reopened",
     periodStart: string,
-    archived = false,
   ): Promise<void> {
     await prisma.report.create({
       data: {
@@ -90,10 +85,10 @@ describe("PeriodService single-active-reopen guard (integration)", () => {
         // canonical periodState to 'open' (the reopen transition's asymmetry).
         status: "published",
         periodStatus,
-        periodState: reopenedPeriodState(archived, periodStatus),
+        periodState: reopenedPeriodState(periodStatus),
         publishedAt: new Date(periodStart),
         ...(periodStatus === "reopened" ? { reopenedAt: new Date(periodStart) } : {}),
-        archived,
+        archived: false,
         publishedSnapshot: publishedSnapshotFixture({
           reportId: id,
           periodStart,
@@ -203,7 +198,9 @@ describe("PeriodService single-active-reopen guard (integration)", () => {
     return {
       service: pausedService,
       ready: ready.promise,
-      resume: () => resume.resolve(undefined),
+      resume: () => {
+        resume.resolve(undefined);
+      },
     };
   }
 
@@ -269,24 +266,27 @@ describe("PeriodService single-active-reopen guard (integration)", () => {
       await publishWritten.promise;
       reopen.resume();
       // Unserialized, the reopen commits now; serialized, it waits on the lane.
-      const deadline = Date.now() + ADVISORY_WAIT_TIMEOUT_MS;
-      while (Date.now() < deadline && !reopenState.finished) {
-        const rows = await prisma.$queryRaw<{ waiting: boolean }[]>`
-          SELECT EXISTS (
-            SELECT 1 FROM pg_locks
-            WHERE locktype = 'advisory'
-              AND NOT granted
-              AND database = (
-                SELECT oid FROM pg_database WHERE datname = current_database()
-              )
-              AND classid = 0
-              AND objid = ${STATUS_GRAPH_ADVISORY_LOCK_KEY}::bigint::oid
-              AND objsubid = 1
-          ) AS waiting
-        `;
-        if (expectDefined(rows[0]).waiting) break;
-        await new Promise((resolve) => setTimeout(resolve, ADVISORY_POLL_INTERVAL_MS));
-      }
+      const waitForPendingAdvisoryLock = async (): Promise<void> => {
+        const deadline = Date.now() + ADVISORY_WAIT_TIMEOUT_MS;
+        while (Date.now() < deadline && !reopenState.finished) {
+          const rows = await prisma.$queryRaw<{ waiting: boolean }[]>`
+            SELECT EXISTS (
+              SELECT 1 FROM pg_locks
+              WHERE locktype = 'advisory'
+                AND NOT granted
+                AND database = (
+                  SELECT oid FROM pg_database WHERE datname = current_database()
+                )
+                AND classid = 0
+                AND objid = ${STATUS_GRAPH_ADVISORY_LOCK_KEY}::bigint::oid
+                AND objsubid = 1
+            ) AS waiting
+          `;
+          if (expectDefined(rows[0]).waiting) return;
+          await new Promise((resolve) => setTimeout(resolve, ADVISORY_POLL_INTERVAL_MS));
+        }
+      };
+      await waitForPendingAdvisoryLock();
     } finally {
       reopen.resume();
       commitPublish.resolve(undefined);

@@ -1,7 +1,7 @@
 import { AiProviderLifecycle, AiProviderProfile } from "@prisma/client";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
-import { PrismaService } from "../../../../infrastructure/prisma/prisma.service.js";
+import type { PrismaService } from "../../../../infrastructure/prisma/prisma.service.js";
 import { createNullLogger } from "../../../../lib/logger/logger.js";
 import {
   cleanDatabase,
@@ -94,6 +94,20 @@ const createControl = (activeConfigurationId: string | null, enabled: boolean) =
     data: { id: "singleton", activeConfigurationId, enabled },
   });
 
+const staleCallbackUpdate = (callback: "progress" | "complete" | "fail", startedAt: Date) => ({
+  completed: 1,
+  total: 1,
+  failed: callback === "fail" ? 1 : 0,
+  elapsedMs: 1,
+  startedAt,
+  finishedAt: callback === "progress" ? null : new Date(),
+  ...(callback === "complete"
+    ? {}
+    : {
+        lifecycle: callback === "fail" ? AiProviderLifecycle.failed : AiProviderLifecycle.preparing,
+      }),
+});
+
 describe("AI provider control-plane database states", () => {
   beforeEach(async () => {
     await cleanDatabase();
@@ -164,20 +178,7 @@ describe("AI provider control-plane database states", () => {
       const owner = await repository.getRevision(candidate.id);
       expect(owner?.preparationStartedAt).not.toEqual(oldStartedAt);
       await expect(
-        repository.updateProgress(candidate.id, {
-          completed: 1,
-          total: 1,
-          failed: callback === "fail" ? 1 : 0,
-          elapsedMs: 1,
-          startedAt: oldStartedAt,
-          finishedAt: callback === "progress" ? null : new Date(),
-          ...(callback === "complete"
-            ? {}
-            : {
-                lifecycle:
-                  callback === "fail" ? AiProviderLifecycle.failed : AiProviderLifecycle.preparing,
-              }),
-        }),
+        repository.updateProgress(candidate.id, staleCallbackUpdate(callback, oldStartedAt)),
       ).resolves.toBeNull();
       expect(await repository.getRevision(candidate.id)).toEqual(owner);
     },

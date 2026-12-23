@@ -6,8 +6,11 @@ import type { QueryObserverResult } from "@tanstack/react-query";
 import { useQuery } from "@tanstack/react-query";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import type { PeriodComparisonInput } from "@weeklyreport/shared";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { ComponentProps } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import type * as LeadSubmissionsTableModule from "../../../../features/analytics/ui/lead-submissions.table";
+import type * as TrafficLightTableModule from "../../../../features/analytics/ui/traffic-light-history.table";
 import { expectDefined } from "../../../../test-utils/expect-defined";
 import { makeQueryState } from "../../../../test-utils/query-state";
 
@@ -59,29 +62,48 @@ vi.mock("../../../../shared/hooks/query/use-query-error-handler", () => ({
   useQueryErrorHandler: vi.fn(),
 }));
 
-vi.mock("../../../../features/analytics/ui/traffic-light-history.table", () => ({
-  TrafficLightHistoryTable: () => <div data-testid="traffic-light-history-table" />,
-}));
-vi.mock("../../../../features/analytics/ui/lead-submissions.table", () => ({
-  LeadSubmissionsTable: () => <div data-testid="lead-submissions-table" />,
-}));
+// Both tables stay real, so the test sees the columns the page asks them for.
+vi.mock("../../../../features/analytics/ui/traffic-light-history.table", async (importOriginal) => {
+  const { TrafficLightHistoryTable: Table } =
+    await importOriginal<typeof TrafficLightTableModule>();
+  return {
+    TrafficLightHistoryTable: (props: ComponentProps<typeof Table>) => (
+      <div data-testid="traffic-light-history-table">
+        <Table {...props} />
+      </div>
+    ),
+  };
+});
+vi.mock("../../../../features/analytics/ui/lead-submissions.table", async (importOriginal) => {
+  const { LeadSubmissionsTable: Table } = await importOriginal<typeof LeadSubmissionsTableModule>();
+  return {
+    LeadSubmissionsTable: (props: ComponentProps<typeof Table>) => (
+      <div data-testid="lead-submissions-table">
+        <Table {...props} />
+      </div>
+    ),
+  };
+});
 vi.mock("../../../../features/analytics/ui/period-comparison.table", () => ({
   PeriodComparisonTable: () => <div data-testid="period-comparison-table" />,
 }));
 
-import TrendsPage from "./page";
+import { TrendsPageClient as TrendsPage } from "./trends-page-client";
 
 const REPORT_OLD = "10000000-0000-4000-8000-000000000001";
 const REPORT_NEW = "10000000-0000-4000-8000-000000000002";
+const NOTHING_OMITTED = { risks: 0, decisions: 0, unknown: false };
 const PERIOD_OLD = {
   periodStart: "2026-08-31",
   periodEnd: "2026-09-06",
   reportId: REPORT_OLD,
+  omissions: NOTHING_OMITTED,
 };
 const PERIOD_NEW = {
   periodStart: "2026-09-07",
   periodEnd: "2026-09-13",
   reportId: REPORT_NEW,
+  omissions: NOTHING_OMITTED,
 };
 
 const HISTORY = {
@@ -92,9 +114,11 @@ const HISTORY = {
       projectName: "Alpha",
       statuses: ["green", "yellow"],
       riskCounts: [0, 1],
+      newRiskCounts: [0, 1],
     },
   ],
   openRisks: [0, 1],
+  newRisksWithoutProduct: [0, 1],
 } as const;
 
 const VELOCITY = [
@@ -111,8 +135,8 @@ const VELOCITY = [
 ] as const;
 
 const COMPARISON = {
-  periodA: { ...PERIOD_OLD, omissions: { risks: 0, decisions: 0, unknown: false } },
-  periodB: { ...PERIOD_NEW, omissions: { risks: 0, decisions: 0, unknown: false } },
+  periodA: PERIOD_OLD,
+  periodB: PERIOD_NEW,
   rows: [
     {
       projectId: "11111111-1111-4111-8111-111111111111",
@@ -168,6 +192,22 @@ describe("TrendsPage — three-section analytics shell", () => {
     velocityState = makeQueryState({ data: VELOCITY });
     comparisonState = makeQueryState({ data: COMPARISON });
     mockQueries();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("puts the weeks missed since the last publication first in both tables", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-23T12:00:00.000Z"));
+
+    render(<TrendsPage />);
+
+    for (const testId of ["traffic-light-history-table", "lead-submissions-table"]) {
+      const headers = within(screen.getByTestId(testId)).getAllByRole("columnheader");
+      expect(headers[1]).toHaveAccessibleName("No reports");
+    }
   });
 
   it("renders all three tables and compares the latest two periods", () => {
@@ -234,6 +274,17 @@ describe("TrendsPage — three-section analytics shell", () => {
     render(<TrendsPage />);
 
     expect(screen.getAllByRole("status", { name: "Loading data" })).toHaveLength(3);
+    const changes = screen.getByRole("status", { name: "Loading changes" });
+    const historySection = screen
+      .getByRole("heading", { name: "Status history" })
+      .closest("section");
+    expect(changes).toBeInTheDocument();
+    expect(historySection).not.toBeNull();
+    if (historySection) {
+      expect(changes.compareDocumentPosition(historySection)).toBe(
+        Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+    }
   });
 
   it("keeps every loaded table when a refresh fails and repeats only the failed loads", () => {

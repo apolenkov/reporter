@@ -1,8 +1,6 @@
-import type { Prisma, PrismaClient } from "@prisma/client";
+import type { PrismaClient } from "@prisma/client";
 
-import type { PeriodLifecycleExpectation } from "../../domain/period-lifecycle-expectation.js";
-import type { LifecycleWrite } from "../../domain/period-transition.js";
-import { reportLifecycleCasWhere } from "./report-lifecycle-cas.js";
+import { type LifecycleCasWrite, reportLifecycleCasWhere } from "./report-lifecycle-cas.js";
 
 // Guarded full-lifecycle-and-boundary predicate + zero-row classification for
 // reopen. Injected client/data keep the caller's transaction and
@@ -17,33 +15,45 @@ export interface ReopenCasClient {
 // Non-transitioned outcomes are fail-closed; split only tailors the message.
 export type ReopenCasOutcome = "transitioned" | "archived" | "notReopenable" | "stale";
 
+// Why a report in this state cannot be reopened, if its state alone rules it out.
+function closedToReopen(state: {
+  readonly archived: boolean;
+  readonly periodStatus: string;
+}): "archived" | "notReopenable" | undefined {
+  if (state.archived) return "archived";
+  return state.periodStatus === "published" ? undefined : "notReopenable";
+}
+
+async function classifyUnmatchedReopen(
+  client: ReopenCasClient,
+  reportId: string,
+): Promise<ReopenCasOutcome> {
+  const current = await client.report.findUnique({
+    where: { id: reportId },
+    select: { archived: true, periodStatus: true },
+  });
+  if (!current) return "stale";
+  return closedToReopen(current) ?? "stale";
+}
+
 // Predicate matches the complete expected lifecycle and reporting boundaries;
 // zero-row re-read through the SAME client splits archive-won from other stale
 // state. data is applied verbatim in updateMany.
 export async function reopenCompareAndSet(
   client: ReopenCasClient,
   reportId: string,
-  expected: PeriodLifecycleExpectation,
-  data: LifecycleWrite & Prisma.ReportUpdateManyMutationInput,
+  write: LifecycleCasWrite,
 ): Promise<ReopenCasOutcome> {
-  if (expected.archived) return "archived";
-  if (expected.periodStatus !== "published") return "notReopenable";
+  const { expected, data } = write;
+  const closed = closedToReopen(expected);
+  if (closed) return closed;
 
   const { count } = await client.report.updateMany({
     where: reportLifecycleCasWhere(reportId, expected),
     data,
   });
 
-  if (count === 0) {
-    const current = await client.report.findUnique({
-      where: { id: reportId },
-      select: { archived: true, periodStatus: true },
-    });
-    if (!current) return "stale";
-    if (current.archived) return "archived";
-    if (current.periodStatus !== "published") return "notReopenable";
-    return "stale";
-  }
+  if (count === 0) return classifyUnmatchedReopen(client, reportId);
 
   return "transitioned";
 }

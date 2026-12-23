@@ -32,6 +32,7 @@ describe("Trends gap columns and weekly risks", () => {
             projectName: "Alpha",
             statuses: ["green", "yellow", "red"],
             riskCounts: [1, 2, 3],
+            newRiskCounts: [1, 2, 3],
           },
         ]}
         openRisks={[1, 2, 3]}
@@ -43,7 +44,13 @@ describe("Trends gap columns and weekly risks", () => {
       within(table)
         .getAllByRole("columnheader")
         .map((header) => header.textContent),
-    ).toEqual(["Product", "Sep 21–27, 2026", "No reports", "Aug 24–30, 2026", "Aug 17–23, 2026"]);
+    ).toEqual([
+      "Product",
+      "Sep 21–27, 2026 Latest",
+      "No reports",
+      "Aug 24–30, 2026",
+      "Aug 17–23, 2026",
+    ]);
     const gapHeader = within(table).getByRole("columnheader", { name: "No reports" });
     expect(gapHeader).toHaveClass("analytics-gap-column");
 
@@ -87,6 +94,7 @@ describe("Trends gap columns and weekly risks", () => {
             projectName: "Alpha",
             statuses: ["green", "yellow"],
             riskCounts: [0, 0],
+            newRiskCounts: [0, 0],
           },
         ]}
         openRisks={[0, 0]}
@@ -131,7 +139,8 @@ describe("Trends gap columns and weekly risks", () => {
     const notSubmitted = within(table).getAllByRole("cell", { name: "Not submitted" });
     expect(notSubmitted).toHaveLength(2);
     expect(notSubmitted[0]).not.toHaveTextContent("No reports");
-    expect(within(table).getByRole("cell", { name: "No reports" })).toHaveClass(
+    const leadRow = screen.getByRole("rowheader", { name: "Alex" }).closest("tr");
+    expect(within(expectDefined(leadRow)).getByRole("cell", { name: "No reports" })).toHaveClass(
       "analytics-gap-column",
     );
   });
@@ -149,6 +158,7 @@ describe("Trends gap columns and weekly risks", () => {
               projectName: "Alpha",
               statuses: ["green"],
               riskCounts: [0],
+              newRiskCounts: [0],
             },
           ]}
           openRisks={[0]}
@@ -158,11 +168,101 @@ describe("Trends gap columns and weekly risks", () => {
 
     const table = screen.getByRole("table");
     expect(table.className).toContain("[--analytics-first-col:min(4.5rem,45cqw)]");
-    expect(table.className).toContain("[--analytics-data-col:7.25rem]");
+    expect(table.className).toContain(
+      "[--analytics-data-col:min(7.25rem,calc(100cqw-var(--analytics-first-col)))]",
+    );
     expect(table.className).toContain("[--analytics-gap-col:1.25rem]");
     const region = screen.getByRole("region", { name: "Status history" });
     expect(region).toHaveClass("w-full", "min-w-0", "max-w-full", "overflow-x-auto", "@container");
     // Without it the screen reader words in the cells widen the whole page.
     expect(region).toHaveClass("relative");
+  });
+
+  it("shows each period's submitted total and puts reporters with missed submissions first", () => {
+    render(
+      <LeadSubmissionsTable
+        headingId="submissions-heading"
+        rows={[
+          {
+            ...period("2026-08-17", "2026-08-23", REPORT_A),
+            leads: [
+              { leadId: "complete", leadName: "Complete", submittedSections: 1 },
+              { leadId: "missed", leadName: "Missed", submittedSections: 1 },
+            ],
+          },
+          {
+            ...period("2026-08-24", "2026-08-30", REPORT_B),
+            leads: [
+              { leadId: "complete", leadName: "Complete", submittedSections: 1 },
+              { leadId: "missed", leadName: "Missed", submittedSections: 0 },
+            ],
+          },
+        ]}
+      />,
+    );
+
+    const table = screen.getByRole("table", { name: "Reporter submissions" });
+    expect(
+      Array.from(table.querySelectorAll("tbody th")).map((header) => header.textContent),
+    ).toEqual(["Missed", "Complete"]);
+    const totalsRow = expectDefined(screen.getByRole("rowheader", { name: "Total" }).closest("tr"));
+    expect(
+      within(totalsRow)
+        .getAllByRole("cell")
+        .map((cell) => cell.textContent.trim()),
+    ).toEqual(["Submitted 1 of 2", "Submitted 2 of 2"]);
+  });
+
+  it("does not count a no-reports gap as a missed submission", () => {
+    render(
+      <LeadSubmissionsTable
+        headingId="submissions-heading"
+        rows={[
+          {
+            ...period("2026-08-17", "2026-08-23", REPORT_A),
+            leads: [{ leadId: "lead-a", leadName: "Alex", submittedSections: 1 }],
+          },
+          {
+            ...period("2026-09-21", "2026-09-27", REPORT_C),
+            leads: [{ leadId: "lead-a", leadName: "Alex", submittedSections: 1 }],
+          },
+        ]}
+      />,
+    );
+
+    expect(screen.getAllByRole("cell", { name: "Submitted 1 of 1" })).toHaveLength(2);
+    const leadRow = screen.getByRole("rowheader", { name: "Alex" }).closest("tr");
+    expect(within(expectDefined(leadRow)).getByRole("cell", { name: "No reports" })).toHaveClass(
+      "analytics-gap-column",
+    );
+  });
+
+  it("names the latest history header without changing newest-first order", () => {
+    render(
+      <TrafficLightHistoryTable
+        headingId="history-heading"
+        periods={[
+          period("2026-08-17", "2026-08-23", REPORT_A),
+          period("2026-08-24", "2026-08-30", REPORT_B),
+        ]}
+        rows={[
+          {
+            projectId: "alpha",
+            projectName: "Alpha",
+            statuses: ["green", "yellow"],
+            riskCounts: [0, 0],
+            newRiskCounts: [0, 0],
+          },
+        ]}
+        openRisks={[0, 0]}
+      />,
+    );
+
+    expect(screen.getAllByRole("columnheader").map((header) => header.textContent)).toEqual([
+      "Product",
+      "Aug 24–30, 2026 Latest",
+      "Aug 17–23, 2026",
+    ]);
+    expect(screen.getByText("Latest")).toBeVisible();
   });
 });

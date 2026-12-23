@@ -10,7 +10,7 @@ import {
   type UserSession,
 } from "@weeklyreport/shared";
 
-import { PrismaService } from "../../infrastructure/prisma/prisma.service.js";
+import type { PrismaService } from "../../infrastructure/prisma/prisma.service.js";
 import { editableReminderReportWhere } from "../reminders/index.js";
 import { mapPrismaToReportSection } from "../report-sections/index.js";
 import { isDesignatedReviewer } from "../review/index.js";
@@ -39,18 +39,17 @@ export async function buildLiveReportResult(
 ): Promise<WeeklyReportRepositoryResult> {
   const { userScope, projectScope } = deriveScopeFilters(session);
   const { progressLeads, progressSections, projects, activeDeadlineRuleId } =
-    await fetchReportDependencies(
-      db,
-      report,
-      isOrgWideProgressRole(session) ? undefined : userScope,
+    await fetchReportDependencies(db, report, {
+      progressScope: isOrgWideProgressRole(session) ? undefined : userScope,
       projectScope,
-    );
+    });
   const crossGroup = computeCrossGroupSignal(session, projects);
   const leadSections = await buildLiveSections(db, report, session);
   const expectedLeadIds = new Set(progressLeads.map((lead) => lead.id));
   const progress = computeReportProgress(expectedLeadIds, progressSections);
 
-  return buildLiveResult(report, leadSections, projects, {
+  return buildLiveResult(report, leadSections, {
+    projects,
     crossGroup,
     progress,
     activeDeadlineRuleId,
@@ -87,67 +86,111 @@ async function countPublicationOmissions(
   };
 }
 
-async function fetchReportDependencies(
-  db: WeeklyReportDb,
-  report: WeeklyReportRow,
-  progressScope: Record<string, unknown> | undefined,
-  projectScope: Record<string, unknown> | undefined,
-): Promise<{
+interface ReportDependencyScopes {
+  readonly progressScope: Record<string, unknown> | undefined;
+  readonly projectScope: Record<string, unknown> | undefined;
+}
+
+interface ReportDependencies {
   readonly progressLeads: { id: string }[];
   readonly progressSections: { authorId: string; status: string }[];
   readonly projects: WeeklyReportProjectRow[];
   readonly activeDeadlineRuleId: string | null;
-}> {
+}
+
+type DeadlineRuleCandidate = Prisma.ReminderRuleGetPayload<{
+  select: { id: true; fireAt: true; timezone: true; policy: true };
+}>;
+
+function findProgressLeads(db: WeeklyReportDb, progressScope: Record<string, unknown> | undefined) {
+  return db.user.findMany({
+    where: { role: "lead", isActive: true, ...progressScope },
+    select: { id: true },
+  });
+}
+
+function findProgressSections(
+  db: WeeklyReportDb,
+  reportId: string,
+  progressScope: Record<string, unknown> | undefined,
+) {
+  return db.reportSection.findMany({
+    where: {
+      reportId,
+      ...(progressScope ? { author: progressScope } : {}),
+    },
+    select: { authorId: true, status: true },
+  });
+}
+
+function findLiveProjects(db: WeeklyReportDb, projectScope: Record<string, unknown> | undefined) {
+  return db.project.findMany({
+    where: { archived: false, ...projectScope },
+    include: {
+      lead: { select: { reportingGroupId: true } },
+      stageAssignments: true,
+    },
+  });
+}
+
+function findDeadlineRule(db: WeeklyReportDb, report: WeeklyReportRow) {
+  return report.deadline === null
+    ? Promise.resolve(null)
+    : db.reminderRule.findFirst({
+        where: {
+          reportId: report.id,
+          kind: "deadline",
+          status: "active",
+          deadline: report.deadline,
+          policy: { active: true },
+          report: editableReminderReportWhere,
+        },
+        orderBy: { version: "desc" },
+        select: { id: true, fireAt: true, timezone: true, policy: true },
+      });
+}
+
+// The rule counts only while it still matches its policy and the current deadline.
+function toActiveDeadlineRuleId(
+  rule: DeadlineRuleCandidate | null,
+  deadline: Date | null,
+): string | null {
+  return rule &&
+    deadline &&
+    rule.policy.kind === "deadline" &&
+    rule.timezone === rule.policy.timezone &&
+    reminderPolicyAppliesTo(rule.policy, deadline) &&
+    rule.fireAt.getTime() === computeReminderFireAt(deadline, rule.policy.offsetMinutes).getTime()
+    ? rule.id
+    : null;
+}
+
+async function fetchReportDependencies(
+  db: WeeklyReportDb,
+  report: WeeklyReportRow,
+  { progressScope, projectScope }: ReportDependencyScopes,
+): Promise<ReportDependencies> {
   const [progressLeads, progressSections, projects, activeDeadlineRule] = await Promise.all([
-    db.user.findMany({
-      where: { role: "lead", isActive: true, ...progressScope },
-      select: { id: true },
-    }),
-    db.reportSection.findMany({
-      where: {
-        reportId: report.id,
-        ...(progressScope ? { author: progressScope } : {}),
-      },
-      select: { authorId: true, status: true },
-    }),
-    db.project.findMany({
-      where: { archived: false, ...projectScope },
-      include: {
-        lead: { select: { reportingGroupId: true } },
-        stageAssignments: true,
-      },
-    }),
-    report.deadline === null
-      ? Promise.resolve(null)
-      : db.reminderRule.findFirst({
-          where: {
-            reportId: report.id,
-            kind: "deadline",
-            status: "active",
-            deadline: report.deadline,
-            policy: { active: true },
-            report: editableReminderReportWhere,
-          },
-          orderBy: { version: "desc" },
-          select: { id: true, fireAt: true, timezone: true, policy: true },
-        }),
+    findProgressLeads(db, progressScope),
+    findProgressSections(db, report.id, progressScope),
+    findLiveProjects(db, projectScope),
+    findDeadlineRule(db, report),
   ]);
 
   return {
     progressLeads,
     progressSections,
     projects,
-    activeDeadlineRuleId:
-      activeDeadlineRule &&
-      report.deadline &&
-      activeDeadlineRule.policy.kind === "deadline" &&
-      activeDeadlineRule.timezone === activeDeadlineRule.policy.timezone &&
-      reminderPolicyAppliesTo(activeDeadlineRule.policy, report.deadline) &&
-      activeDeadlineRule.fireAt.getTime() ===
-        computeReminderFireAt(report.deadline, activeDeadlineRule.policy.offsetMinutes).getTime()
-        ? activeDeadlineRule.id
-        : null,
+    activeDeadlineRuleId: toActiveDeadlineRuleId(activeDeadlineRule, report.deadline),
   };
+}
+
+function distinctGroupIdsOf(sectionGroupIds: ReadonlyMap<string, string | null>): string[] {
+  return [
+    ...new Set(
+      [...sectionGroupIds.values()].filter((groupId): groupId is string => groupId !== null),
+    ),
+  ];
 }
 
 async function buildLiveSections(
@@ -158,11 +201,7 @@ async function buildLiveSections(
   const sectionGroupIds = new Map<string, string | null>(
     report.sections.map((section) => [section.id, section.author.reportingGroupId ?? null]),
   );
-  const distinctGroupIds = [
-    ...new Set(
-      [...sectionGroupIds.values()].filter((groupId): groupId is string => groupId !== null),
-    ),
-  ];
+  const distinctGroupIds = distinctGroupIdsOf(sectionGroupIds);
   const [viewerReviewGroupIds, namesByGroupId] = await Promise.all([
     resolveViewerReviewGroupIds(db, session, distinctGroupIds),
     resolveGroupNames(db, distinctGroupIds),

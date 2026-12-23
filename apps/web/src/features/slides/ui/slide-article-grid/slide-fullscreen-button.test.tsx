@@ -10,14 +10,20 @@ import { SlideFullscreenButton } from "./slide-fullscreen-button";
 const noop = vi.fn();
 
 describe("SlideFullscreenButton (presentational)", () => {
-  it("exposes toggle state via aria-pressed and flips the label/icon", () => {
+  it("exposes toggle state via aria-pressed, drops native title and shows the hint on focus", async () => {
     const { rerender } = render(<SlideFullscreenButton isFullscreen={false} onToggle={noop} />);
     const enter = screen.getByRole("button", { name: "Enter fullscreen" });
     expect(enter).toHaveAttribute("aria-pressed", "false");
+    expect(enter).not.toHaveAttribute("title");
+
+    enter.focus();
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("Enter fullscreen");
 
     rerender(<SlideFullscreenButton isFullscreen={true} onToggle={noop} />);
     const exit = screen.getByRole("button", { name: "Exit fullscreen" });
     expect(exit).toHaveAttribute("aria-pressed", "true");
+    expect(exit).not.toHaveAttribute("title");
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("Exit fullscreen");
   });
 
   it("calls onToggle exactly once when clicked", async () => {

@@ -16,6 +16,7 @@ vi.mock("../../../../shared/ui/settings/settings-tab", () => ({
   useUpdateSettingsMut: () => ({ isPending: false, mutate }),
 }));
 
+import { I18nProvider } from "../../../../i18n/provider";
 import { PeriodsSubTab } from "./settings-periods-sub-tab";
 
 const SETTINGS: AppSettings = {
@@ -35,6 +36,24 @@ const SETTINGS: AppSettings = {
   defaultReminderAudience: "lead-with-draft",
   notificationFromEmail: "a@example.com",
 };
+
+describe("PeriodsSubTab — deadline time zone", () => {
+  it.each([
+    ["en", "Europe/Moscow", "Deadline time (MSK)"],
+    ["ru", "Europe/Moscow", "Время срока сдачи (МСК)"],
+    ["en", "Asia/Yekaterinburg", "Deadline time (UTC+5)"],
+  ] as const)("names the organization zone next to the field (%s, %s)", (locale, zone, label) => {
+    render(
+      <I18nProvider initialLocale={locale}>
+        <PeriodsSubTab serverSettings={{ ...SETTINGS, defaultTimezone: zone }} />
+      </I18nProvider>,
+    );
+
+    const field = screen.getByLabelText(label);
+    expect(field).toHaveAccessibleDescription(new RegExp(zone, "u"));
+    expect(field).not.toHaveAccessibleDescription(/Reminders tab|Напоминания/u);
+  });
+});
 
 describe("PeriodsSubTab — disabled reopen-window validity", () => {
   beforeEach(() => mutate.mockReset());
@@ -175,6 +194,47 @@ describe("PeriodsSubTab — disabled reopen-window validity", () => {
     expect(save).toBeEnabled();
   });
 
+  it("blocks a no-op save and returns to unchanged after a real save with the same server reference", async () => {
+    const user = userEvent.setup();
+    const initialSettings = { ...SETTINGS, allowReopenAfterPublish: false };
+    const rendered = render(<PeriodsSubTab serverSettings={initialSettings} />);
+    const windowInput = screen.getByLabelText("Reopen window (hours)");
+    const allowReopen = screen.getByRole("checkbox", {
+      name: /allow reopen after publish/i,
+    });
+    const save = screen.getByRole("button", { name: "Save Period Policy" });
+
+    await user.click(allowReopen);
+    fireEvent.change(windowInput, { target: { value: "24" } });
+    fireEvent.change(windowInput, { target: { value: "48" } });
+    await user.click(allowReopen);
+    expect(save).toBeDisabled();
+    expect(save).toHaveAccessibleDescription("No changes to save.");
+    expect(mutate).not.toHaveBeenCalled();
+
+    await user.click(allowReopen);
+    expect(save).toBeEnabled();
+    await user.click(save);
+    expect(mutate.mock.calls[0]?.[0]).toMatchObject({
+      allowReopenAfterPublish: true,
+      reopenWindowHours: 48,
+    });
+    const saveOptions = mutate.mock.calls[0]?.[1];
+    await act(async () => {
+      await saveOptions?.onSuccess();
+    });
+    const savedSettings = { ...initialSettings, allowReopenAfterPublish: true };
+    rendered.rerender(<PeriodsSubTab serverSettings={savedSettings} />);
+    expect(save).toBeDisabled();
+    expect(screen.getByText("Period policy saved")).toBeInTheDocument();
+
+    rendered.rerender(<PeriodsSubTab serverSettings={savedSettings} />);
+    await user.click(allowReopen);
+    expect(windowInput).toHaveValue("48");
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(save).toBeEnabled();
+  });
+
   it("preserves invalid raw input across a dirty background refetch", () => {
     const rendered = render(<PeriodsSubTab serverSettings={SETTINGS} />);
     const windowInput = screen.getByLabelText("Reopen window (hours)");
@@ -250,7 +310,7 @@ describe("Period Policy active validity", () => {
   });
   it("rejects empty deadline time inline and preserves it through a background server update", () => {
     const { rerender } = render(<PeriodsSubTab serverSettings={SETTINGS} />);
-    const time = screen.getByLabelText("Deadline time");
+    const time = screen.getByLabelText("Deadline time (MSK)");
     fireEvent.change(time, { target: { value: "" } });
     expect(time).toHaveAttribute("aria-invalid", "true");
     expect(screen.getByRole("alert")).toHaveTextContent("Enter a valid time in HH:MM format.");

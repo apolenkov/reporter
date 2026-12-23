@@ -14,21 +14,27 @@ type BoundedChunks = Readonly<{
   totalBytes: number;
 }>;
 
-const readBoundedChunks = async (body: ReadableStream<Uint8Array>): Promise<BoundedChunks> => {
-  const reader = body.getReader();
+const readAllChunks = async (
+  reader: ReadableStreamDefaultReader<Uint8Array>,
+): Promise<BoundedChunks> => {
   const chunks: Uint8Array[] = [];
   const progress = { totalBytes: 0 };
-  try {
-    for (;;) {
-      const result = await reader.read();
-      if (result.done) return { chunks, totalBytes: progress.totalBytes };
-      const nextTotal = progress.totalBytes + result.value.byteLength;
-      if (nextTotal > MAX_PROVIDER_RESPONSE_BYTES) {
-        throw new ProviderResponseTooLargeError();
-      }
-      chunks.push(result.value);
-      progress.totalBytes = nextTotal;
+  for (;;) {
+    const result = await reader.read();
+    if (result.done) return { chunks, totalBytes: progress.totalBytes };
+    const nextTotal = progress.totalBytes + result.value.byteLength;
+    if (nextTotal > MAX_PROVIDER_RESPONSE_BYTES) {
+      throw new ProviderResponseTooLargeError();
     }
+    chunks.push(result.value);
+    progress.totalBytes = nextTotal;
+  }
+};
+
+const readBoundedChunks = async (body: ReadableStream<Uint8Array>): Promise<BoundedChunks> => {
+  const reader = body.getReader();
+  try {
+    return await readAllChunks(reader);
   } catch (error) {
     await reader.cancel().catch(() => undefined);
     throw error;

@@ -133,11 +133,15 @@ describe("group-scope visibility matrix (integration)", () => {
     await disconnectTestPrisma();
   });
 
+  interface SessionGroups {
+    groupId: string;
+    viewerGroupAccess?: string[];
+  }
+
   function makeSession(
     userId: string,
     role: UserSession["role"],
-    groupId: string,
-    viewerGroupAccess: string[] = [],
+    { groupId, viewerGroupAccess = [] }: SessionGroups,
   ): UserSession {
     return {
       userId,
@@ -159,44 +163,53 @@ describe("group-scope visibility matrix (integration)", () => {
   }
 
   it("head-A sees only group-A section", async () => {
-    const ids = await querySections(makeSession(IDS.headA, "head", IDS.groupA));
+    const ids = await querySections(makeSession(IDS.headA, "head", { groupId: IDS.groupA }));
     expect(ids).toEqual([IDS.sectionA]);
   });
 
   it("lead-A sees only group-A section", async () => {
-    const ids = await querySections(makeSession(IDS.leadA, "lead", IDS.groupA));
+    const ids = await querySections(makeSession(IDS.leadA, "lead", { groupId: IDS.groupA }));
     expect(ids).toEqual([IDS.sectionA]);
   });
 
   it("head-B sees only group-B section", async () => {
-    const ids = await querySections(makeSession(IDS.headB, "head", IDS.groupB));
+    const ids = await querySections(makeSession(IDS.headB, "head", { groupId: IDS.groupB }));
     expect(ids).toEqual([IDS.sectionB]);
   });
 
   it("admin sees both sections", async () => {
-    const ids = await querySections(makeSession(IDS.admin, "admin", IDS.groupA));
+    const ids = await querySections(makeSession(IDS.admin, "admin", { groupId: IDS.groupA }));
     expect(ids).toEqual([IDS.sectionA, IDS.sectionB].sort());
   });
 
   it("viewer with group-A access sees only group-A section", async () => {
-    const ids = await querySections(makeSession(IDS.viewer, "viewer", IDS.groupA, [IDS.groupA]));
+    const ids = await querySections(
+      makeSession(IDS.viewer, "viewer", { groupId: IDS.groupA, viewerGroupAccess: [IDS.groupA] }),
+    );
     expect(ids).toEqual([IDS.sectionA]);
   });
 
   it("viewer with group-B access sees only group-B section", async () => {
-    const ids = await querySections(makeSession(IDS.viewer, "viewer", IDS.groupA, [IDS.groupB]));
+    const ids = await querySections(
+      makeSession(IDS.viewer, "viewer", { groupId: IDS.groupA, viewerGroupAccess: [IDS.groupB] }),
+    );
     expect(ids).toEqual([IDS.sectionB]);
   });
 
   it("viewer with both groups sees both sections", async () => {
     const ids = await querySections(
-      makeSession(IDS.viewer, "viewer", IDS.groupA, [IDS.groupA, IDS.groupB]),
+      makeSession(IDS.viewer, "viewer", {
+        groupId: IDS.groupA,
+        viewerGroupAccess: [IDS.groupA, IDS.groupB],
+      }),
     );
     expect(ids).toEqual([IDS.sectionA, IDS.sectionB].sort());
   });
 
   it("viewer with empty access sees zero sections", async () => {
-    const ids = await querySections(makeSession(IDS.viewer, "viewer", IDS.groupA, []));
+    const ids = await querySections(
+      makeSession(IDS.viewer, "viewer", { groupId: IDS.groupA, viewerGroupAccess: [] }),
+    );
     expect(ids).toHaveLength(0);
   });
 });

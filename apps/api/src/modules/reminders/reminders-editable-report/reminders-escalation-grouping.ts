@@ -61,6 +61,31 @@ interface ResolvedSection {
   };
 }
 
+function toResolvedSection(
+  author: EscalationReport["sections"][number]["author"],
+  head: ResolvedSection["head"],
+  deadlineIso: string,
+): ResolvedSection {
+  return {
+    head,
+    lateLead: {
+      leadId: author.id,
+      leadName: author.name,
+      sectionTitle: requireReportingGroupName(author.reportingGroup),
+      deadlineIso,
+    },
+  };
+}
+
+// One digest per distinct head, first-appearance order; each head's late
+// leads follow in encounter order.
+function groupByHead(resolved: readonly ResolvedSection[]): EscalationGroupDigest[] {
+  return [...Map.groupBy(resolved, (entry) => entry.head.userId).values()].flatMap((entries) => {
+    const [first] = entries;
+    return first ? [{ head: first.head, lateLeads: entries.map((e) => e.lateLead) }] : [];
+  });
+}
+
 // One digest per active head (multi-group heads still get one). Unresolved
 // leads have no active head — caller logs count only, not names.
 export function buildEscalationGroups(report: EscalationReport): {
@@ -80,29 +105,8 @@ export function buildEscalationGroups(report: EscalationReport): {
   );
 
   const resolved = evaluated.flatMap<ResolvedSection>(({ section, head }) =>
-    head === null
-      ? []
-      : [
-          {
-            head,
-            lateLead: {
-              leadId: section.author.id,
-              leadName: section.author.name,
-              sectionTitle: requireReportingGroupName(section.author.reportingGroup),
-              deadlineIso,
-            },
-          },
-        ],
+    head === null ? [] : [toResolvedSection(section.author, head, deadlineIso)],
   );
 
-  // One digest per distinct head, first-appearance order; each head's late
-  // leads follow in encounter order.
-  const groups = [...Map.groupBy(resolved, (entry) => entry.head.userId).values()].flatMap(
-    (entries) => {
-      const [first] = entries;
-      return first ? [{ head: first.head, lateLeads: entries.map((e) => e.lateLead) }] : [];
-    },
-  );
-
-  return { groups, unresolved };
+  return { groups: groupByHead(resolved), unresolved };
 }

@@ -347,7 +347,9 @@ describe("leadForm.fillFrom content role and ownership", () => {
       } as never),
     ).rejects.toMatchObject({ code: "BAD_REQUEST" });
 
-    expect(fill.mock.calls).toEqual([[SECTION_ID, SOURCE_SECTION_ID, 1, deletedIncompleteRecords]]);
+    expect(fill.mock.calls).toEqual([
+      [SECTION_ID, SOURCE_SECTION_ID, { expectedVersion: 1, deletions: deletedIncompleteRecords }],
+    ]);
   });
 
   it("retains unauthenticated rejection without copying content", async () => {

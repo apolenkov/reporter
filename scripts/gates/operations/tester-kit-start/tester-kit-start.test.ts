@@ -49,19 +49,19 @@ const runStart = (overrides: NodeJS.ProcessEnv, args: readonly string[] = []) =>
   mkdirSync(bin);
   const path = process.env.PATH;
   assert.ok(path);
-  writeStub(bin, "kubectl", KUBECTL_STUB);
+  writeStub(bin, "kubectl", { body: KUBECTL_STUB });
   // Sibling scripts are recorded and skipped; inline programs run for real.
-  writeStub(bin, "node", `case "$1" in *.ts) exit 0 ;; esac\nexec "${process.execPath}" "$@"`);
-  writeStub(bin, "nohup", 'exec "$@"');
+  writeStub(bin, "node", {
+    body: `case "$1" in *.ts) exit 0 ;; esac\nexec "${process.execPath}" "$@"`,
+  });
+  writeStub(bin, "nohup", { body: 'exec "$@"' });
   // Busy checks see free ports; the owned-listener probe (-p) answers ready.
-  writeStub(bin, "lsof", 'case "$*" in *"-p "*) exit 0 ;; *) exit 1 ;; esac');
-  writeStub(
-    bin,
-    "curl",
-    `case "$WR_TEST_STALL:$*" in 1:*--max-time*|:*) printf '200' ;; *) exec /bin/sleep 60 ;; esac`,
-  );
+  writeStub(bin, "lsof", { body: 'case "$*" in *"-p "*) exit 0 ;; *) exit 1 ;; esac' });
+  writeStub(bin, "curl", {
+    body: `case "$WR_TEST_STALL:$*" in 1:*--max-time*|:*) printf '200' ;; *) exec /bin/sleep 60 ;; esac`,
+  });
   for (const name of ["helm", "openssl", "envsubst", "pnpm", "docker"]) {
-    writeStub(bin, name, "exit 0");
+    writeStub(bin, name, { body: "exit 0" });
   }
   const capturedCfg = join(directory, "captured.json");
   const result = spawnSync(process.execPath, [startScript, ...args], {
@@ -98,6 +98,15 @@ const runStart = (overrides: NodeJS.ProcessEnv, args: readonly string[] = []) =>
   }
   return { applied, calls, captured, result, stateDir };
 };
+
+test("an unknown flag exits with the usage status before kubectl", () => {
+  const { calls, result } = runStart({}, ["--bogus"]);
+
+  assertExited(result);
+  assert.equal(result.status, 2, result.stderr);
+  assert.match(result.stderr, /\[--tag <sha>\] \[--registry <prefix>\]/u);
+  assert.equal(calls, "");
+});
 
 test("a failed first-start User probe refuses instead of resetting", () => {
   const { calls, result } = runStart(
@@ -206,15 +215,13 @@ const runEnv = (directory: string, script: string, overrides: NodeJS.ProcessEnv 
   const probeLog = join(directory, "probe.log");
   const path = process.env.PATH;
   assert.ok(path);
-  writeStub(bin, "nohup", 'exec "$@"');
+  writeStub(bin, "nohup", { body: 'exec "$@"' });
   // Like real lsof, the owned probe (-p <pid>) answers only for a live process;
   // busy checks see free ports. Tests may replace it before their own call.
   if (!existsSync(join(bin, "lsof")))
-    writeStub(
-      bin,
-      "lsof",
-      String.raw`a="$*"; case "$a" in *"-p "*) p=$(printf '%s' "$a" | sed 's/.*-p \([0-9]*\).*/\1/'); kill -0 "$p" 2>/dev/null ;; *) exit 1 ;; esac`,
-    );
+    writeStub(bin, "lsof", {
+      body: String.raw`a="$*"; case "$a" in *"-p "*) p=$(printf '%s' "$a" | sed 's/.*-p \([0-9]*\).*/\1/'); kill -0 "$p" 2>/dev/null ;; *) exit 1 ;; esac`,
+    });
   const result = spawnSync("/bin/bash", ["-c", `${ENV_FUNCTIONS}\n${script}`], {
     env: {
       ...process.env,
@@ -236,6 +243,14 @@ const runEnv = (directory: string, script: string, overrides: NodeJS.ProcessEnv 
     // No stub ran.
   }
   return { bin, calls, probeLog, result, stateDir };
+};
+
+/** A fresh folder with the default stubs in place, removed after the test. */
+const preparedEnv = () => {
+  const directory = mkdtempSync(join(tmpdir(), "tester-kit-env-"));
+  fixtureRoots.add(directory);
+  const { bin, stateDir } = runEnv(directory, "true");
+  return { directory, bin, stateDir };
 };
 
 const readWhen = (file: string, pattern: RegExp): string => {
@@ -312,10 +327,8 @@ test("pf_stop does not signal a live foreign process from an old-format pidfile"
 });
 
 test("pf_start ignores a stale live PID and pf_stop reaps only the owned forward", () => {
-  const directory = mkdtempSync(join(tmpdir(), "tester-kit-env-"));
-  fixtureRoots.add(directory);
-  const { bin, stateDir } = runEnv(directory, "true");
-  writeStub(bin, "kubectl", FORWARD_STUB, "#!/bin/bash");
+  const { directory, bin, stateDir } = preparedEnv();
+  writeStub(bin, "kubectl", { body: FORWARD_STUB, shebang: "#!/bin/bash" });
   const foreign = spawnSleeper();
   try {
     // Stale record: a live foreign PID with an invented identity must not
@@ -347,12 +360,10 @@ test("pf_start ignores a stale live PID and pf_stop reaps only the owned forward
 
 // C0065/C0102: a forward is ready only when its own child owns the listener.
 test("pf_start refuses a forward whose child exits before listening", () => {
-  const directory = mkdtempSync(join(tmpdir(), "tester-kit-env-"));
-  fixtureRoots.add(directory);
-  const { bin } = runEnv(directory, "true");
-  writeStub(bin, "kubectl", String.raw`printf 'PF_BIND_REFUSED\n' >&2; exit 1`);
-  writeStub(bin, "lsof", "exit 1");
-  writeStub(bin, "sleep", "exit 0");
+  const { directory, bin } = preparedEnv();
+  writeStub(bin, "kubectl", { body: String.raw`printf 'PF_BIND_REFUSED\n' >&2; exit 1` });
+  writeStub(bin, "lsof", { body: "exit 1" });
+  writeStub(bin, "sleep", { body: "exit 0" });
   const started = runEnv(directory, "pf_start app edge 18080 8080");
   assertExited(started.result);
   assert.notEqual(started.result.status, 0, "dead forward reported ready");
@@ -361,16 +372,12 @@ test("pf_start refuses a forward whose child exits before listening", () => {
 });
 
 test("pf_start returns only after its own forward child listens", () => {
-  const directory = mkdtempSync(join(tmpdir(), "tester-kit-env-"));
-  fixtureRoots.add(directory);
-  const { bin } = runEnv(directory, "true");
-  writeStub(bin, "kubectl", FORWARD_STUB, "#!/bin/bash");
+  const { directory, bin } = preparedEnv();
+  writeStub(bin, "kubectl", { body: FORWARD_STUB, shebang: "#!/bin/bash" });
   // Busy check sees a free port; the owned probe (-p <pid>) answers on its third call.
-  writeStub(
-    bin,
-    "lsof",
-    'case "$*" in *"-p "*) n=$(cat "$PROBE_LOG.n" 2>/dev/null || echo 0); n=$((n + 1)); echo "$n" > "$PROBE_LOG.n"; [ "$n" -ge 3 ] ;; *) exit 1 ;; esac',
-  );
+  writeStub(bin, "lsof", {
+    body: 'case "$*" in *"-p "*) n=$(cat "$PROBE_LOG.n" 2>/dev/null || echo 0); n=$((n + 1)); echo "$n" > "$PROBE_LOG.n"; [ "$n" -ge 3 ] ;; *) exit 1 ;; esac',
+  });
   const started = runEnv(
     directory,
     'pf_start app edge 18080 8080; cut -f1 "$STATE_DIR/pf-app.pid"',
@@ -394,10 +401,8 @@ const startedForward = (directory: string, args: string) => {
 };
 
 test("pf_start reuses a ready forward for the same target without starting another", () => {
-  const directory = mkdtempSync(join(tmpdir(), "tester-kit-env-"));
-  fixtureRoots.add(directory);
-  const { bin } = runEnv(directory, "true");
-  writeStub(bin, "kubectl", FORWARD_STUB, "#!/bin/bash");
+  const { directory, bin } = preparedEnv();
+  writeStub(bin, "kubectl", { body: FORWARD_STUB, shebang: "#!/bin/bash" });
   const first = startedForward(directory, "app edge 18080 8080");
   try {
     const second = startedForward(directory, "app edge 18080 8080");
@@ -409,19 +414,15 @@ test("pf_start reuses a ready forward for the same target without starting anoth
 });
 
 test("pf_start replaces a live owned forward that does not listen", () => {
-  const directory = mkdtempSync(join(tmpdir(), "tester-kit-env-"));
-  fixtureRoots.add(directory);
-  const { bin, stateDir } = runEnv(directory, "true");
-  writeStub(bin, "kubectl", FORWARD_STUB, "#!/bin/bash");
+  const { directory, bin, stateDir } = preparedEnv();
+  writeStub(bin, "kubectl", { body: FORWARD_STUB, shebang: "#!/bin/bash" });
   const first = startedForward(directory, "app edge 18080 8080");
   try {
     // From now on the first child is alive but never owns the listener.
     writeFileSync(join(stateDir, "silent.pid"), String(first.pid));
-    writeStub(
-      bin,
-      "lsof",
-      String.raw`a="$*"; case "$a" in *"-p "*) p=$(printf '%s' "$a" | sed 's/.*-p \([0-9]*\).*/\1/'); [ "$p" != "$(cat "$STATE_DIR/silent.pid")" ] && kill -0 "$p" 2>/dev/null ;; *) exit 1 ;; esac`,
-    );
+    writeStub(bin, "lsof", {
+      body: String.raw`a="$*"; case "$a" in *"-p "*) p=$(printf '%s' "$a" | sed 's/.*-p \([0-9]*\).*/\1/'); [ "$p" != "$(cat "$STATE_DIR/silent.pid")" ] && kill -0 "$p" 2>/dev/null ;; *) exit 1 ;; esac`,
+    });
     const second = startedForward(directory, "app edge 18080 8080");
     assert.notEqual(second.pid, first.pid, "silent forward reported ready");
     assert.equal(alive(first.pid), false, "silent owned forward survived");
@@ -432,10 +433,8 @@ test("pf_start replaces a live owned forward that does not listen", () => {
 });
 
 test("pf_start does not report an old forward ready for a changed local port", () => {
-  const directory = mkdtempSync(join(tmpdir(), "tester-kit-env-"));
-  fixtureRoots.add(directory);
-  const { bin } = runEnv(directory, "true");
-  writeStub(bin, "kubectl", FORWARD_STUB, "#!/bin/bash");
+  const { directory, bin } = preparedEnv();
+  writeStub(bin, "kubectl", { body: FORWARD_STUB, shebang: "#!/bin/bash" });
   const first = startedForward(directory, "app edge 18080 8080");
   try {
     const second = startedForward(directory, "app edge 18081 8080");
@@ -453,24 +452,18 @@ test("pf_start does not report an old forward ready for a changed local port", (
 
 // C0068: two overlapping starts must not leave an unowned forward behind.
 test("concurrent pf_start leaves no forward alive after pf_stop", () => {
-  const directory = mkdtempSync(join(tmpdir(), "tester-kit-env-"));
-  fixtureRoots.add(directory);
-  const { bin } = runEnv(directory, "true");
-  writeStub(
-    bin,
-    "kubectl",
-    FORWARD_STUB.replace(
+  const { directory, bin } = preparedEnv();
+  writeStub(bin, "kubectl", {
+    body: FORWARD_STUB.replace(
       "child=$!",
       () => `child=$!\nprintf 'forwardpid=%s\\n' "$$" >> "$PROBE_LOG"`,
     ),
-    "#!/bin/bash",
-  );
+    shebang: "#!/bin/bash",
+  });
   // Keep the port check open so the starts overlap.
-  writeStub(
-    bin,
-    "lsof",
-    String.raw`a="$*"; case "$a" in *"-p "*) p=$(printf '%s' "$a" | sed 's/.*-p \([0-9]*\).*/\1/'); grep -q "^forwardpid=$p$" "$PROBE_LOG" ;; *) /bin/sleep 0.3; exit 1 ;; esac`,
-  );
+  writeStub(bin, "lsof", {
+    body: String.raw`a="$*"; case "$a" in *"-p "*) p=$(printf '%s' "$a" | sed 's/.*-p \([0-9]*\).*/\1/'); grep -q "^forwardpid=$p$" "$PROBE_LOG" ;; *) /bin/sleep 0.3; exit 1 ;; esac`,
+  });
   const raced = runEnv(
     directory,
     "pf_start app edge 18080 8080 & pf_start app edge 18080 8080 & wait; pf_stop app",

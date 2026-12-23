@@ -36,7 +36,7 @@ function AddItemButton({
             type="button"
             variant="outline"
             size="touch"
-            className="min-w-[136px]"
+            className="min-w-34"
             onClick={() => defaultProduct && onAdd({ productId: defaultProduct.id })}
             aria-disabled={!defaultProduct}
           >
@@ -110,7 +110,7 @@ export function NextWeekSection(props: NextWeekSectionProps): JSX.Element {
       tabIndex={0}
       role="group"
       aria-label={t("board.nextWeekItems")}
-      className="max-md:max-h-none max-md:overflow-visible md:max-h-[420px] md:overflow-y-auto"
+      className="max-md:max-h-none max-md:overflow-visible md:max-h-105 md:overflow-y-auto"
       style={{ scrollbarWidth: "thin" }}
     >
       <BoardGrid

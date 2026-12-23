@@ -69,6 +69,25 @@ describe("createAuditLogger", () => {
     expect(Object.keys(entry.context ?? {})).not.toContain("attemptedRole");
   });
 
+  it("sessionRenewed emits the actor only, whatever else the caller holds", () => {
+    const { logger, entries } = makeCapturingLogger();
+
+    createAuditLogger(logger).sessionRenewed({
+      userId: "u1",
+      role: "lead",
+      ip: "10.0.0.1",
+      ...sensitiveFields,
+    });
+
+    expect(entries).toEqual([
+      {
+        level: "info",
+        message: "audit",
+        context: { event: "session-renewed", userId: "u1", role: "lead", ip: "10.0.0.1" },
+      },
+    ]);
+  });
+
   it("roleDenied emits the {event, userId, role, attemptedRole, ip} envelope on warn", () => {
     const { logger, entries } = makeCapturingLogger();
     const audit = createAuditLogger(logger);
@@ -281,29 +300,35 @@ describe("audit.mutation", () => {
 describe("createNullAuditLogger", () => {
   it("all methods are no-ops and do not throw", () => {
     const audit = createNullAuditLogger();
-    expect(() => audit.loginSuccess({ userId: "u", role: "lead", ip: "x" })).not.toThrow();
-    expect(() => audit.loginFail({ userId: "u", role: null, ip: "x", reason: "r" })).not.toThrow();
-    expect(() => audit.logout({ userId: "u", role: "lead", ip: "x" })).not.toThrow();
-    expect(() =>
+    expect(() => {
+      audit.loginSuccess({ userId: "u", role: "lead", ip: "x" });
+    }).not.toThrow();
+    expect(() => {
+      audit.loginFail({ userId: "u", role: null, ip: "x", reason: "r" });
+    }).not.toThrow();
+    expect(() => {
+      audit.logout({ userId: "u", role: "lead", ip: "x" });
+    }).not.toThrow();
+    expect(() => {
       audit.roleDenied({
         userId: "u",
         role: "viewer",
         attemptedRole: "head",
         ip: "x",
-      }),
-    ).not.toThrow();
-    expect(() =>
+      });
+    }).not.toThrow();
+    expect(() => {
       audit.scopeDenied({
         userId: "u",
         role: "viewer",
         ip: "x",
         attemptedScope: "report",
         resourceId: "00000000-0000-4000-8000-000000000001",
-      }),
-    ).not.toThrow();
+      });
+    }).not.toThrow();
     // Null logger must accept the policy helpers without throwing — same
     // contract as the live impl.
-    expect(() =>
+    expect(() => {
       audit.policySave({
         userId: "u",
         role: "admin",
@@ -311,16 +336,16 @@ describe("createNullAuditLogger", () => {
         policyId: "00000000-0000-4000-8000-000000000010",
         kind: "deadline",
         action: "create",
-      }),
-    ).not.toThrow();
-    expect(() =>
+      });
+    }).not.toThrow();
+    expect(() => {
       audit.policyRemove({
         userId: "u",
         role: "admin",
         ip: "x",
         policyId: "00000000-0000-4000-8000-000000000010",
-      }),
-    ).not.toThrow();
+      });
+    }).not.toThrow();
   });
 });
 

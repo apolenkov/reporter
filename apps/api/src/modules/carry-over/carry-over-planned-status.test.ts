@@ -60,12 +60,11 @@ describe("carry-over preserves planning intent", () => {
       stageNames: ["Development"],
       carriedOver: true,
     };
-    const { item } = cloneCarriedItem(
-      randomUUID(),
-      randomUUID(),
-      source,
-      new Date("2026-09-07T00:00:00Z"),
-    );
+    const { item } = cloneCarriedItem(source, {
+      sourceReportId: randomUUID(),
+      targetReportId: randomUUID(),
+      carriedAt: new Date("2026-09-07T00:00:00Z"),
+    });
     expect(item).toMatchObject({
       stableId: source.stableId,
       text: "Run integration tests",
@@ -91,12 +90,11 @@ describe("carry-over preserves planning intent", () => {
       carriedOver: false,
     };
 
-    const { item } = cloneCarriedItem(
-      randomUUID(),
-      randomUUID(),
-      source,
-      new Date("2026-09-07T00:00:00.000Z"),
-    );
+    const { item } = cloneCarriedItem(source, {
+      sourceReportId: randomUUID(),
+      targetReportId: randomUUID(),
+      carriedAt: new Date("2026-09-07T00:00:00.000Z"),
+    });
 
     expect(item).toMatchObject({
       text: "Implement authorization",
@@ -122,12 +120,11 @@ describe("carry-over preserves planning intent", () => {
         priorityRank: 1,
       };
       const source = structuredClone(original);
-      const result = cloneCarriedItem(
-        randomUUID(),
-        randomUUID(),
-        source,
-        new Date("2026-09-07T00:00:00Z"),
-      );
+      const result = cloneCarriedItem(source, {
+        sourceReportId: randomUUID(),
+        targetReportId: randomUUID(),
+        carriedAt: new Date("2026-09-07T00:00:00Z"),
+      });
       expect(result.item).toMatchObject({
         stableId: source.stableId,
         type: "current",
@@ -302,12 +299,11 @@ describe("carry-over clone write-field projection", () => {
     };
     const original = structuredClone(source);
 
-    const { item, record } = cloneCarriedItem(
-      randomUUID(),
-      randomUUID(),
-      source,
-      new Date("2026-09-07T00:00:00.000Z"),
-    );
+    const { item, record } = cloneCarriedItem(source, {
+      sourceReportId: randomUUID(),
+      targetReportId: randomUUID(),
+      carriedAt: new Date("2026-09-07T00:00:00.000Z"),
+    });
 
     expect(item).not.toHaveProperty("comments");
     expect(item).not.toHaveProperty("resolution");
@@ -357,12 +353,11 @@ describe("carry-over clone write-field projection", () => {
     };
     const original = structuredClone(source);
 
-    const { decision, record } = cloneUnresolvedDecision(
-      randomUUID(),
-      randomUUID(),
-      source,
-      new Date("2026-09-07T00:00:00.000Z"),
-    );
+    const { decision, record } = cloneUnresolvedDecision(source, {
+      sourceReportId: randomUUID(),
+      targetReportId: randomUUID(),
+      carriedAt: new Date("2026-09-07T00:00:00.000Z"),
+    });
 
     expect(decision).not.toHaveProperty("comments");
     expect(decision).toMatchObject({

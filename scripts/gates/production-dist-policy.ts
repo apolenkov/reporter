@@ -17,20 +17,22 @@ const isInternalPackageSpecifier = (specifier: string): boolean =>
     (packageName) => specifier === packageName || specifier.startsWith(`${packageName}/`),
   );
 
-const literalModuleSpecifier = (node: ts.Node): string | undefined => {
-  if (
-    (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) &&
-    node.moduleSpecifier !== undefined &&
-    ts.isStringLiteralLike(node.moduleSpecifier)
-  ) {
-    return node.moduleSpecifier.text;
-  }
-  if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword) {
-    const [argument] = node.arguments;
-    return argument !== undefined && ts.isStringLiteralLike(argument) ? argument.text : undefined;
-  }
-  return undefined;
+const staticModuleSpecifier = (node: ts.Node): string | undefined => {
+  if (!ts.isImportDeclaration(node) && !ts.isExportDeclaration(node)) return undefined;
+  const specifier = node.moduleSpecifier;
+  return specifier !== undefined && ts.isStringLiteralLike(specifier) ? specifier.text : undefined;
 };
+
+const dynamicImportSpecifier = (node: ts.Node): string | undefined => {
+  if (!ts.isCallExpression(node) || node.expression.kind !== ts.SyntaxKind.ImportKeyword) {
+    return undefined;
+  }
+  const [argument] = node.arguments;
+  return argument !== undefined && ts.isStringLiteralLike(argument) ? argument.text : undefined;
+};
+
+const literalModuleSpecifier = (node: ts.Node): string | undefined =>
+  staticModuleSpecifier(node) ?? dynamicImportSpecifier(node);
 
 const containsInternalPackageImport = (node: ts.Node): boolean => {
   const specifier = literalModuleSpecifier(node);

@@ -6,6 +6,7 @@ import {
   createTestPrisma,
   disconnectTestPrisma,
   publishedSnapshotFixture,
+  type ReportSeed,
 } from "../../../test-utils/prisma-test-helper/prisma-test-helper";
 import { WeeklyReportPrismaRepository } from "../weekly-report/weekly-report.prisma-repository";
 
@@ -35,8 +36,7 @@ describe("WeeklyReportPrismaRepository.getCurrentEditableId (integration)", () =
   async function createReport(
     id: string,
     periodStatus: "open" | "published" | "reopened",
-    periodStart: string,
-    archived = false,
+    { periodStart, archived = false }: ReportSeed,
   ): Promise<void> {
     // Dual-state fixture: a reopened period keeps the published status
     // while `periodState` reverts to 'open'; archived flips `periodState` only.
@@ -81,15 +81,15 @@ describe("WeeklyReportPrismaRepository.getCurrentEditableId (integration)", () =
   });
 
   it("returns the newest editable (reopened over older open) started period", async () => {
-    await createReport(OLD_OPEN, "open", "2026-05-04T00:00:00.000Z");
-    await createReport(REOPENED, "reopened", "2026-05-18T00:00:00.000Z");
+    await createReport(OLD_OPEN, "open", { periodStart: "2026-05-04T00:00:00.000Z" });
+    await createReport(REOPENED, "reopened", { periodStart: "2026-05-18T00:00:00.000Z" });
 
     await expect(repository.getCurrentEditableId()).resolves.toBe(REOPENED);
   });
 
   it("prefers the newest open period when several started editable periods exist", async () => {
-    await createReport(OLD_OPEN, "open", "2026-05-04T00:00:00.000Z");
-    await createReport(NEW_OPEN, "open", "2026-05-25T00:00:00.000Z");
+    await createReport(OLD_OPEN, "open", { periodStart: "2026-05-04T00:00:00.000Z" });
+    await createReport(NEW_OPEN, "open", { periodStart: "2026-05-25T00:00:00.000Z" });
 
     await expect(repository.getCurrentEditableId()).resolves.toBe(NEW_OPEN);
   });
@@ -97,21 +97,24 @@ describe("WeeklyReportPrismaRepository.getCurrentEditableId (integration)", () =
   it("EXCLUDES an archived row still carrying periodStatus='open' (archived:false teeth)", async () => {
     // The archived-open period is NEWER than the live open period; without the
     // archived:false filter it would win the periodStart-desc ordering and leak.
-    await createReport(NEW_OPEN, "open", "2026-05-11T00:00:00.000Z");
-    await createReport(ARCHIVED_OPEN, "open", "2026-05-25T00:00:00.000Z", true);
+    await createReport(NEW_OPEN, "open", { periodStart: "2026-05-11T00:00:00.000Z" });
+    await createReport(ARCHIVED_OPEN, "open", {
+      periodStart: "2026-05-25T00:00:00.000Z",
+      archived: true,
+    });
 
     await expect(repository.getCurrentEditableId()).resolves.toBe(NEW_OPEN);
   });
 
   it("excludes a scheduled-future period (periodStart > now)", async () => {
-    await createReport(NEW_OPEN, "open", "2026-05-11T00:00:00.000Z");
-    await createReport(FUTURE_OPEN, "open", "2099-01-01T00:00:00.000Z");
+    await createReport(NEW_OPEN, "open", { periodStart: "2026-05-11T00:00:00.000Z" });
+    await createReport(FUTURE_OPEN, "open", { periodStart: "2099-01-01T00:00:00.000Z" });
 
     await expect(repository.getCurrentEditableId()).resolves.toBe(NEW_OPEN);
   });
 
   it("returns null with no editable period — a published-only state has NO fallback", async () => {
-    await createReport(PUBLISHED, "published", "2026-05-18T00:00:00.000Z");
+    await createReport(PUBLISHED, "published", { periodStart: "2026-05-18T00:00:00.000Z" });
 
     await expect(repository.getCurrentEditableId()).resolves.toBeNull();
   });

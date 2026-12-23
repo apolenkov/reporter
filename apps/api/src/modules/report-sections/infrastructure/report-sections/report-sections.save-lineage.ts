@@ -1,4 +1,4 @@
-import { Prisma } from "@prisma/client";
+import type { Prisma } from "@prisma/client";
 
 // Captured by durable stableId+kind (not volatile PK) so comments re-attach
 // after saveSection delete-recreates anchor rows.
@@ -13,24 +13,21 @@ export interface CapturedComment {
 }
 
 const lineageKey = (kind: RecordKind, stableId: string): string => `${kind}::${stableId}`;
-function commentAnchor(comment: {
+interface AnchorRelations {
   item: { stableId: string } | null;
   risk: { stableId: string } | null;
   decision: { stableId: string } | null;
-}): { kind: RecordKind; stableId: string } | null {
+}
+
+function commentAnchor(comment: AnchorRelations): { kind: RecordKind; stableId: string } | null {
   if (comment.item) return { kind: "item", stableId: comment.item.stableId };
   if (comment.risk) return { kind: "risk", stableId: comment.risk.stableId };
   if (comment.decision) return { kind: "decision", stableId: comment.decision.stableId };
   return null;
 }
 
-// Must run BEFORE saveSection deletes the child rows: the delete cascades the
-// comments away. Exactly one anchor relation is set per comment.
-export async function captureRecordComments(
-  tx: Prisma.TransactionClient,
-  sectionId: string,
-): Promise<CapturedComment[]> {
-  const comments = await tx.recordComment.findMany({
+function findSectionComments(tx: Prisma.TransactionClient, sectionId: string) {
+  return tx.recordComment.findMany({
     where: {
       OR: [
         { item: { reportSectionId: sectionId } },
@@ -48,21 +45,39 @@ export async function captureRecordComments(
       decision: { select: { stableId: true } },
     },
   });
+}
 
-  return comments.flatMap((comment) => {
-    const anchor = commentAnchor(comment);
-    if (!anchor) return [];
-    return [
-      {
-        id: comment.id,
-        stableId: anchor.stableId,
-        kind: anchor.kind,
-        reviewerId: comment.reviewerId,
-        text: comment.text,
-        createdAt: comment.createdAt,
-      },
-    ];
-  });
+interface StoredComment extends AnchorRelations {
+  readonly id: string;
+  readonly reviewerId: string;
+  readonly text: string;
+  readonly createdAt: Date;
+}
+
+// A comment with no anchor relation has nothing to re-attach to.
+function toCapturedComments(comment: StoredComment): CapturedComment[] {
+  const anchor = commentAnchor(comment);
+  if (!anchor) return [];
+  return [
+    {
+      id: comment.id,
+      stableId: anchor.stableId,
+      kind: anchor.kind,
+      reviewerId: comment.reviewerId,
+      text: comment.text,
+      createdAt: comment.createdAt,
+    },
+  ];
+}
+
+// Must run BEFORE saveSection deletes the child rows: the delete cascades the
+// comments away. Exactly one anchor relation is set per comment.
+export async function captureRecordComments(
+  tx: Prisma.TransactionClient,
+  sectionId: string,
+): Promise<CapturedComment[]> {
+  const comments = await findSectionComments(tx, sectionId);
+  return comments.flatMap(toCapturedComments);
 }
 
 interface LineageRow {

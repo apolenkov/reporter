@@ -39,45 +39,73 @@ const trafficLightCellSchema = trafficLightStatusSchema.nullable();
 /** One period status cell (null = no data). */
 export type TrafficLightCell = z.infer<typeof trafficLightCellSchema>;
 
-/** One project row of period statuses and open risk counts. */
+// Null marks a period with nothing earlier in the response to compare with.
+const newRiskSeriesSchema = z.array(z.number().int().nonnegative().nullable()).readonly();
+
+/** One project row of period statuses, open risk counts and new risk counts. */
 const trafficLightRowSchema = z
   .object({
     projectId: z.uuid(),
     projectName: z.string(),
     statuses: z.array(trafficLightCellSchema).readonly(),
     riskCounts: z.array(z.number().int().nonnegative()).readonly(),
+    newRiskCounts: newRiskSeriesSchema,
   })
   .readonly();
+
+interface SeriesPerPeriod {
+  readonly values: readonly unknown[];
+  readonly path: (string | number)[];
+  readonly message: string;
+}
+
+function rowSeries(
+  row: z.infer<typeof trafficLightRowSchema>,
+  index: number,
+): readonly SeriesPerPeriod[] {
+  return [
+    {
+      values: row.statuses,
+      path: ["rows", index, "statuses"],
+      message: "Status count must match period count.",
+    },
+    {
+      values: row.riskCounts,
+      path: ["rows", index, "riskCounts"],
+      message: "Risk count must match period count.",
+    },
+    {
+      values: row.newRiskCounts,
+      path: ["rows", index, "newRiskCounts"],
+      message: "New risk count must match period count.",
+    },
+  ];
+}
+
 /** Periods × rows history matrix for the traffic-light chart. */
 export const trafficLightHistoryOutputSchema = z
   .object({
     periods: z.array(analyticsPeriodSchema).readonly(),
     rows: z.array(trafficLightRowSchema).readonly(),
     openRisks: z.array(z.number().int().nonnegative()).readonly(),
+    newRisksWithoutProduct: newRiskSeriesSchema,
   })
-  .superRefine(({ periods, rows, openRisks }, context) => {
-    rows.forEach((row, index) => {
-      if (row.statuses.length !== periods.length) {
-        context.addIssue({
-          code: "custom",
-          path: ["rows", index, "statuses"],
-          message: "Status count must match period count.",
-        });
-      }
-      if (row.riskCounts.length !== periods.length) {
-        context.addIssue({
-          code: "custom",
-          path: ["rows", index, "riskCounts"],
-          message: "Risk count must match period count.",
-        });
-      }
-    });
-    if (openRisks.length !== periods.length) {
-      context.addIssue({
-        code: "custom",
+  .superRefine(({ periods, rows, openRisks, newRisksWithoutProduct }, context) => {
+    const series: readonly SeriesPerPeriod[] = [
+      ...rows.flatMap(rowSeries),
+      {
+        values: openRisks,
         path: ["openRisks"],
         message: "Open risk count must match period count.",
-      });
+      },
+      {
+        values: newRisksWithoutProduct,
+        path: ["newRisksWithoutProduct"],
+        message: "New risk count must match period count.",
+      },
+    ];
+    for (const { values, path, message } of series) {
+      if (values.length !== periods.length) context.addIssue({ code: "custom", path, message });
     }
   })
   .readonly();

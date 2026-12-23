@@ -82,11 +82,15 @@ function makeAuditSpy() {
   return { auditLogger, scopeDenied };
 }
 
+interface CallerContext {
+  auditLogger: AuditLogger;
+  session: UserSession;
+}
+
 function buildCaller(
   detail: ArchiveReportDetail,
   totalSectionCount: number,
-  auditLogger: AuditLogger,
-  session: UserSession,
+  { auditLogger, session }: CallerContext,
 ) {
   const archiveService = {
     getArchiveReport: vi.fn(() => Promise.resolve({ detail, totalSectionCount })),
@@ -107,7 +111,7 @@ function buildCaller(
 describe("archive.detail audit accuracy", () => {
   it("records no scopeDenied for a genuinely empty report (zero sections total)", async () => {
     const { auditLogger, scopeDenied } = makeAuditSpy();
-    const caller = buildCaller(makeDetail(0), 0, auditLogger, headSession);
+    const caller = buildCaller(makeDetail(0), 0, { auditLogger, session: headSession });
 
     const result = await caller.detail({ reportId: REPORT_ID });
 
@@ -117,7 +121,7 @@ describe("archive.detail audit accuracy", () => {
 
   it("records scopeDenied when a non-admin is scoped out of a report that has sections", async () => {
     const { auditLogger, scopeDenied } = makeAuditSpy();
-    const caller = buildCaller(makeDetail(0), 3, auditLogger, headSession);
+    const caller = buildCaller(makeDetail(0), 3, { auditLogger, session: headSession });
 
     const result = await caller.detail({ reportId: REPORT_ID });
 
@@ -133,7 +137,7 @@ describe("archive.detail audit accuracy", () => {
 
   it("records no scopeDenied for an admin reading a report with sections", async () => {
     const { auditLogger, scopeDenied } = makeAuditSpy();
-    const caller = buildCaller(makeDetail(3), 3, auditLogger, adminSession);
+    const caller = buildCaller(makeDetail(3), 3, { auditLogger, session: adminSession });
 
     const result = await caller.detail({ reportId: REPORT_ID });
 

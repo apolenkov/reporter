@@ -61,11 +61,15 @@ const sourceRows = (): Pick<Store, "currentRows" | "publishedRows"> => ({
   ],
 });
 
+interface SectionVariant {
+  readonly authorId?: string;
+  readonly duplicateItem?: boolean;
+}
+
 function liveSectionRow(
   reportId: string,
   sectionId: string,
-  authorId = ACTOR_ID,
-  duplicateItem = false,
+  { authorId = ACTOR_ID, duplicateItem = false }: SectionVariant = {},
 ): Record<string, unknown> {
   const stage = { id: STAGE_ID, name: "Development", sortOrder: 0 };
   const project = {
@@ -240,10 +244,14 @@ const options = {
   now: FIXTURE_NOW,
 };
 
+interface ExpectedFailure {
+  readonly stage: string;
+  readonly reportId: string;
+}
+
 async function expectReadinessFailure(
   store: Store,
-  stage: string,
-  reportId: string,
+  { stage, reportId }: ExpectedFailure,
   readinessOptions = options,
 ): Promise<void> {
   await expect(
@@ -281,12 +289,15 @@ describe("assistant seed readiness", () => {
         liveSections: new Map([
           [
             CURRENT_REPORT_ID,
-            [liveSectionRow(CURRENT_REPORT_ID, CURRENT_SECTION_ID, FOREIGN_AUTHOR_ID)],
+            [
+              liveSectionRow(CURRENT_REPORT_ID, CURRENT_SECTION_ID, {
+                authorId: FOREIGN_AUTHOR_ID,
+              }),
+            ],
           ],
         ]),
       }),
-      "current_primary",
-      CURRENT_REPORT_ID,
+      { stage: "current_primary", reportId: CURRENT_REPORT_ID },
     );
   });
 
@@ -314,8 +325,7 @@ describe("assistant seed readiness", () => {
           ],
         ]),
       }),
-      "current_candidates",
-      CURRENT_REPORT_ID,
+      { stage: "current_candidates", reportId: CURRENT_REPORT_ID },
     );
   });
 
@@ -340,17 +350,20 @@ describe("assistant seed readiness", () => {
           [newerReportId, []],
         ]),
       }),
-      "current_primary",
-      newerReportId,
+      { stage: "current_primary", reportId: newerReportId },
       { ...options, expectedCurrentReportId: newerReportId },
     );
   });
 
   it("rejects a selected current source that differs from the seed contract", async () => {
-    await expectReadinessFailure(validStore(), "current_source", WRONG_CURRENT_REPORT_ID, {
-      ...options,
-      expectedCurrentReportId: WRONG_CURRENT_REPORT_ID,
-    });
+    await expectReadinessFailure(
+      validStore(),
+      { stage: "current_source", reportId: WRONG_CURRENT_REPORT_ID },
+      {
+        ...options,
+        expectedCurrentReportId: WRONG_CURRENT_REPORT_ID,
+      },
+    );
   });
 
   it.each([
@@ -373,17 +386,15 @@ describe("assistant seed readiness", () => {
   ] as const)("rejects %s published snapshot before live fallback", async (_name, snapshot) => {
     await expectReadinessFailure(
       validStore({ snapshots: new Map([[PUBLISHED_REPORT_ID, snapshot]]) }),
-      "published_snapshot",
-      PUBLISHED_REPORT_ID,
+      { stage: "published_snapshot", reportId: PUBLISHED_REPORT_ID },
     );
   });
 
   it("fails when the published primary section is unauthorized", async () => {
-    await expectReadinessFailure(
-      validStore({ ownSectionReportIds: [CURRENT_REPORT_ID] }),
-      "authorization",
-      PUBLISHED_REPORT_ID,
-    );
+    await expectReadinessFailure(validStore({ ownSectionReportIds: [CURRENT_REPORT_ID] }), {
+      stage: "authorization",
+      reportId: PUBLISHED_REPORT_ID,
+    });
   });
 
   it("fails when only a shared foreign section can produce candidates", async () => {
@@ -392,14 +403,17 @@ describe("assistant seed readiness", () => {
         liveSections: new Map([
           [
             CURRENT_REPORT_ID,
-            [liveSectionRow(CURRENT_REPORT_ID, CURRENT_SECTION_ID, FOREIGN_AUTHOR_ID)],
+            [
+              liveSectionRow(CURRENT_REPORT_ID, CURRENT_SECTION_ID, {
+                authorId: FOREIGN_AUTHOR_ID,
+              }),
+            ],
           ],
         ]),
         ownSectionReportIds: [PUBLISHED_REPORT_ID],
         sharedProductIdsByAuthor: new Map([[FOREIGN_AUTHOR_ID, [PRODUCT_ID]]]),
       }),
-      "current_primary",
-      CURRENT_REPORT_ID,
+      { stage: "current_primary", reportId: CURRENT_REPORT_ID },
     );
   });
 
@@ -409,12 +423,11 @@ describe("assistant seed readiness", () => {
         liveSections: new Map([
           [
             CURRENT_REPORT_ID,
-            [liveSectionRow(CURRENT_REPORT_ID, CURRENT_SECTION_ID, ACTOR_ID, true)],
+            [liveSectionRow(CURRENT_REPORT_ID, CURRENT_SECTION_ID, { duplicateItem: true })],
           ],
         ]),
       }),
-      "identity",
-      CURRENT_REPORT_ID,
+      { stage: "identity", reportId: CURRENT_REPORT_ID },
     );
   });
 });

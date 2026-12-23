@@ -21,7 +21,7 @@ describe("Russian dates and numbers via the i18n library", () => {
   });
 
   it("formats timestamps and numbers with Russian locale rules", () => {
-    const formatted = formatDateTime(new Date("2026-04-20T12:30:00.000Z"), "ru");
+    const formatted = formatDateTime(new Date("2026-04-20T12:30:00.000Z"), "ru", "Europe/Moscow");
     expect(formatted).toContain("апр.");
     expect(createFormatterFor("ru").number(1234)).toMatch(/1\s234/u);
   });

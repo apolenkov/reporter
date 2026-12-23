@@ -43,7 +43,7 @@ function renderTab(jobs: FailedJob[]) {
   render(
     <QueryClientProvider client={client}>
       <TRPCProxyContext.Provider value={proxy}>
-        <JobsTab />
+        <JobsTab timeZone="Europe/Moscow" />
       </TRPCProxyContext.Provider>
     </QueryClientProvider>,
   );
@@ -58,14 +58,14 @@ describe("JobsTab — search address", () => {
       makeJob("job-050", { failedReason: "second failure" }),
     ]);
 
-    expect(await screen.findByText("first failure")).toBeInTheDocument();
-    expect(screen.queryByText("second failure")).not.toBeInTheDocument();
+    expect(await screen.findByTestId("jobs-row-job-049")).toBeInTheDocument();
+    expect(screen.queryByTestId("jobs-row-job-050")).not.toBeInTheDocument();
     const search = screen.getByTestId("jobs-search");
     expect(search).toHaveValue("job-049");
 
     fireEvent.change(search, { target: { value: "job-050" } });
 
-    expect(screen.getByText("second failure")).toBeInTheDocument();
+    expect(screen.getByTestId("jobs-row-job-050")).toBeInTheDocument();
     const call = navigation.replace.mock.calls.at(-1);
     const url = String(call?.[0]);
     expect(url.startsWith("/admin?")).toBe(true);
@@ -76,7 +76,7 @@ describe("JobsTab — search address", () => {
     navigation.search = "tab=jobs&jobsQueue=pdf-export";
     const { listQuery } = renderTab([makeJob("pdf-failure", { failedReason: "renderer is down" })]);
 
-    expect(await screen.findByText("renderer is down")).toBeInTheDocument();
+    expect(await screen.findByTestId("jobs-row-pdf-failure")).toBeInTheDocument();
     expect(screen.getByLabelText("Queue")).toHaveValue("pdf-export");
     expect(listQuery).toHaveBeenCalledWith(expect.objectContaining({ queue: "pdf-export" }));
   });

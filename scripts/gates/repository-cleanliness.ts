@@ -87,22 +87,23 @@ async function gitPaths(root: string, args: string[]): Promise<string[]> {
   return stdout.split("\0").filter(Boolean);
 }
 
+function isAllowedEmptyDirectory(root: string, directory: string): boolean {
+  const path = relative(root, directory);
+  if (ALLOWED_EMPTY_DIRECTORIES.has(path)) return true;
+  return (
+    /^(?:\.worktrees|\.pnpm-store|ci-reports|\.codegraph|\.kilo|\.superpowers|\.devin|\.devin-artifacts|apps\/api\/storage)(?:\/|$)/u.test(
+      path,
+    ) ||
+    /(^|\/)(?:node_modules|\.next(?:-docker-dev|-lane_[^/]+)?|dist|coverage|\.turbo|\.logs)(?:\/|$)/u.test(
+      path,
+    )
+  );
+}
+
 async function findEmptyDirectories(root: string): Promise<string[]> {
   const findings: string[] = [];
-  const isAllowedDirectory = (directory: string): boolean => {
-    const path = relative(root, directory);
-    if (ALLOWED_EMPTY_DIRECTORIES.has(path)) return true;
-    return (
-      /^(?:\.worktrees|\.pnpm-store|ci-reports|\.codegraph|\.kilo|\.superpowers|\.devin|\.devin-artifacts|apps\/api\/storage)(?:\/|$)/u.test(
-        path,
-      ) ||
-      /(^|\/)(?:node_modules|\.next(?:-docker-dev|-lane_[^/]+)?|dist|coverage|\.turbo|\.logs)(?:\/|$)/u.test(
-        path,
-      )
-    );
-  };
   const visit = async (directory: string): Promise<void> => {
-    if (isAllowedDirectory(directory)) return;
+    if (isAllowedEmptyDirectory(root, directory)) return;
     const entries = await readdir(directory, { withFileTypes: true });
     if (entries.length === 0) findings.push(relative(root, directory) || ".");
     for (const entry of entries) {
@@ -151,19 +152,14 @@ export function validateInventory(inventory: RepositoryInventory): string[] {
   ].sort((left, right) => left.localeCompare(right));
 }
 
-export async function validateOpenSpecIndex(
-  rootInput: string,
-  tracked: readonly string[],
-): Promise<string[]> {
-  const specNames = tracked.flatMap((path) => {
+function specNamesIn(tracked: readonly string[]): string[] {
+  return tracked.flatMap((path) => {
     const match = OPENSPEC_SPEC_PATH.exec(path);
     return match?.[1] ? [match[1]] : [];
   });
-  if (specNames.length === 0) return [];
-  if (!tracked.includes(OPENSPEC_INDEX_PATH)) {
-    return [`openspec-index: missing ${OPENSPEC_INDEX_PATH}`];
-  }
+}
 
+async function readIndexedNames(rootInput: string, tracked: readonly string[]): Promise<string[]> {
   // The index is README.md plus the sibling Markdown parts it links to.
   const parts = await Promise.all(
     tracked
@@ -171,9 +167,12 @@ export async function validateOpenSpecIndex(
       .map((path) => readFile(resolve(rootInput, path), "utf8")),
   );
   const index = parts.join("\n");
-  const indexedNames = [...index.matchAll(/\]\(\.\/([^/]+)\/spec\.md\)/gu)].flatMap((match) =>
+  return [...index.matchAll(/\]\(\.\/([^/]+)\/spec\.md\)/gu)].flatMap((match) =>
     match[1] ? [match[1]] : [],
   );
+}
+
+function compareSpecIndex(specNames: readonly string[], indexedNames: readonly string[]): string[] {
   const indexed = new Set(indexedNames);
   const specs = new Set(specNames);
   const duplicates = indexedNames.filter(
@@ -191,6 +190,18 @@ export async function validateOpenSpecIndex(
         .map((name) => `openspec-index: missing spec ${name}`),
     )
     .sort((left, right) => left.localeCompare(right));
+}
+
+export async function validateOpenSpecIndex(
+  rootInput: string,
+  tracked: readonly string[],
+): Promise<string[]> {
+  const specNames = specNamesIn(tracked);
+  if (specNames.length === 0) return [];
+  if (!tracked.includes(OPENSPEC_INDEX_PATH)) {
+    return [`openspec-index: missing ${OPENSPEC_INDEX_PATH}`];
+  }
+  return compareSpecIndex(specNames, await readIndexedNames(rootInput, tracked));
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -216,11 +227,11 @@ export async function validateDependencyIntegrity(
 ): Promise<string[]> {
   const root = resolve(rootInput);
   const findings: string[] = [];
-  for (const path of tracked) {
-    if (DEPENDENCY_MANIFEST_PATH.test(path)) {
-      const manifest = await readFile(resolve(root, path), "utf8");
-      if (manifestDeclaresPatchedDependencies(path, manifest))
-        findings.push(`dependency-patches: ${path}`);
+  const manifests = tracked.filter((path) => DEPENDENCY_MANIFEST_PATH.test(path));
+  for (const path of manifests) {
+    const manifest = await readFile(resolve(root, path), "utf8");
+    if (manifestDeclaresPatchedDependencies(path, manifest)) {
+      findings.push(`dependency-patches: ${path}`);
     }
   }
   return findings.sort((left, right) => left.localeCompare(right));

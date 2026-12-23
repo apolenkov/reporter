@@ -3,6 +3,7 @@ import { shortNameFromName } from "@weeklyreport/shared";
 import type { ReactNode } from "react";
 import { type JSX, useEffect, useRef } from "react";
 
+import { useTranslations } from "../../../../../i18n/provider";
 import { ExportPdfButton } from "../../../../pdf-export";
 import type {
   LeadOverviewRow,
@@ -11,6 +12,8 @@ import type {
 } from "../../../../report-sections";
 import {
   ActivityStatusStrip,
+  buildHeadActivityRecords,
+  hasActivityEvents,
   PortfolioOverviewTable,
   reportHasContent,
 } from "../../../../report-sections";
@@ -40,6 +43,12 @@ function SectionVerdict({
   );
   return <ReviewVerdictBand sections={sections} onMutated={review.onMutated} inline />;
 }
+// A reporter with no product records and no activity events would print as an empty frame.
+function leadPrintsEmpty(group: LeadGroup, sections: readonly ReportSectionReadModel[]): boolean {
+  if (group.products.some(reportHasContent)) return false;
+  const own = sections.filter((section) => section.authorId === group.id);
+  return !hasActivityEvents(buildHeadActivityRecords(own));
+}
 interface ReportAccordionBodyProps {
   readonly scope: "product" | "lead";
   readonly products: WeeklyProductReport[];
@@ -54,6 +63,8 @@ interface ReportAccordionBodyProps {
   readonly review: ReviewModel["context"];
   readonly reviewModel?: ReviewModel;
   readonly activitySections?: readonly ReportSectionReadModel[];
+  readonly defaultOpenContentSections?: boolean | undefined;
+  readonly includesDrafts: boolean;
 }
 
 export function ReportAccordionBody({
@@ -69,10 +80,14 @@ export function ReportAccordionBody({
   review,
   reviewModel,
   activitySections = [],
+  defaultOpenContentSections = false,
+  includesDrafts,
 }: ReportAccordionBodyProps): JSX.Element {
   const renderAccordion = (report: WeeklyProductReport, leadId?: string) => {
     const targetsInstance = leadId === undefined || focusedLeadId === leadId;
     const targetsProduct = focusedProductId === report.id && targetsInstance;
+    const openByDefault =
+      targetsProduct || (defaultOpenContentSections && reportHasContent(report));
     return (
       <ProductAccordion
         key={report.id}
@@ -80,7 +95,7 @@ export function ReportAccordionBody({
         instanceRootId={
           leadId === undefined ? undefined : `report-lead-${leadId}-product-${report.id}`
         }
-        defaultOpen={targetsProduct}
+        defaultOpen={openByDefault}
         highlighted={targetsProduct}
         scrollIntoViewOnHighlight={scrollTargetProductId === report.id && targetsInstance}
         navigationEpoch={scope === "product" ? (overviewNavigationEpochs.get(report.id) ?? 0) : 0}
@@ -99,6 +114,7 @@ export function ReportAccordionBody({
             groupName={group.name}
             focused={scrollTargetLeadId === group.id}
             navigationEpoch={overviewNavigationEpochs.get(group.id) ?? 0}
+            printEmpty={leadPrintsEmpty(group, activitySections)}
             verdict={
               <SectionVerdict
                 groupId={group.id}
@@ -120,9 +136,12 @@ export function ReportAccordionBody({
     );
   }
   return (
-    <div className="space-y-3">
+    <div className="space-y-2">
       {products.filter(reportHasContent).map((report) => renderAccordion(report))}
-      <ProductNoUpdatesGroup products={portfolio.filter((product) => !product.hasContent)} />
+      <ProductNoUpdatesGroup
+        products={portfolio.filter((product) => !product.hasContent)}
+        includesDrafts={includesDrafts}
+      />
     </div>
   );
 }
@@ -131,6 +150,7 @@ function LeadSection({
   groupName,
   focused,
   navigationEpoch,
+  printEmpty,
   children,
   verdict,
 }: {
@@ -138,9 +158,11 @@ function LeadSection({
   readonly groupName: string;
   readonly focused: boolean;
   readonly navigationEpoch: number | undefined;
+  readonly printEmpty: boolean;
   readonly children: ReactNode;
   readonly verdict: ReactNode;
 }) {
+  const t = useTranslations("headReports");
   const ref = useRef<HTMLElement | null>(null);
   const groupDisplayName = shortNameFromName(groupName);
   useEffect(() => {
@@ -163,12 +185,16 @@ function LeadSection({
       data-feedback-anchor={`report-lead-${groupId}`}
       tabIndex={-1}
       aria-label={groupDisplayName}
-      className="space-y-3 scroll-mt-4 rounded-[var(--radius-sm)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] focus-visible:ring-offset-2"
+      data-print-empty={printEmpty ? "true" : undefined}
+      className="space-y-2 scroll-mt-4 rounded-[var(--radius-sm)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] focus-visible:ring-offset-2"
     >
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
         <h2 className="text-sm font-semibold text-[var(--color-primary)]">{groupDisplayName}</h2>
         {verdict}
       </div>
+      {printEmpty ? (
+        <p className="text-sm text-[var(--color-muted-foreground)]">{t("portfolio.noUpdates")}</p>
+      ) : null}
       {children}
     </section>
   );
@@ -179,8 +205,10 @@ export function ReportOverviewBand({
   leadOverviewRows,
   mountedProductIds,
   showSectionFilter,
+  includesDrafts,
   onNavigate,
 }: {
+  readonly includesDrafts: boolean;
   readonly scope: "product" | "lead";
   readonly portfolio: WeeklyPortfolioProduct[];
   readonly leadOverviewRows: LeadOverviewRow[];
@@ -194,6 +222,7 @@ export function ReportOverviewBand({
         scope="lead"
         leads={leadOverviewRows}
         showSectionFilter={showSectionFilter}
+        includesDrafts={includesDrafts}
         onNavigate={onNavigate}
       />
     );
@@ -203,6 +232,7 @@ export function ReportOverviewBand({
       products={portfolio}
       mountedProductIds={mountedProductIds}
       showSectionFilter={showSectionFilter}
+      includesDrafts={includesDrafts}
       onNavigate={onNavigate}
     />
   );

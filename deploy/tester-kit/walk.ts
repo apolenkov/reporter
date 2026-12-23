@@ -55,18 +55,23 @@ const VALUE_FLAGS: ReadonlyMap<string, ValueFlag> = new Map([
 const SECRETS = `${STATE_DIR}/secrets.env`;
 const APP_URL = `http://localhost:${APP_PORT}`;
 
-function parseFlag(options: Options, flag: string, rest: string[]): void {
+function parseFlag(options: Options, flag: string, rest: string[]): Options {
   const key = VALUE_FLAGS.get(flag);
-  if (key) options[key] = optionValue(rest.shift(), `${flag} needs a value`);
-  else if (flag === "--reset") options.reset = true;
-  else if (flag === "--full") options.full = true;
-  else if (flag.startsWith("--out=")) {
-    options.out = optionValue(flag.slice("--out=".length), "--out needs a value");
-  } else if (flag !== "--quick") options.extra.push(flag);
+  if (key) return { ...options, [key]: optionValue(rest.shift(), `${flag} needs a value`) };
+  if (flag === "--reset") return { ...options, reset: true };
+  if (flag === "--full") return { ...options, full: true };
+  if (flag.startsWith("--out=")) {
+    return {
+      ...options,
+      out: optionValue(flag.slice("--out=".length), "--out needs a value"),
+    };
+  }
+  if (flag === "--quick") return options;
+  return { ...options, extra: [...options.extra, flag] };
 }
 
 function parseArguments(args: readonly string[]): Options {
-  const options: Options = {
+  let options: Options = {
     reset: false,
     full: false,
     states: "draft,submitted,returned,published,archived,closed,reopened",
@@ -76,7 +81,7 @@ function parseArguments(args: readonly string[]): Options {
   };
   const rest = [...args];
   for (let flag = rest.shift(); flag !== undefined; flag = rest.shift()) {
-    parseFlag(options, flag, rest);
+    options = parseFlag(options, flag, rest);
   }
   return options;
 }
@@ -89,8 +94,8 @@ async function preflight(): Promise<void> {
   if (!isDirectory(`${REPO}/node_modules`)) {
     await check("pnpm", ["install", "--frozen-lockfile"], { cwd: REPO });
   }
-  await pfStart("app", "edge", APP_PORT, "8080");
-  await pfStart("keycloak", "keycloak", KC_PORT, "8080");
+  await pfStart({ name: "app", service: "edge", localPort: APP_PORT, remotePort: "8080" });
+  await pfStart({ name: "keycloak", service: "keycloak", localPort: KC_PORT, remotePort: "8080" });
 }
 
 const crawler = (script: string, ...args: string[]): Promise<number> =>
@@ -137,10 +142,9 @@ interface Pass {
 interface FullWalk {
   readonly options: Options;
   readonly out: string;
-  failed: boolean;
 }
 
-async function crawl(walk: FullWalk, pass: Pass): Promise<void> {
+async function crawl(walk: FullWalk, pass: Pass): Promise<boolean> {
   const out = `${walk.out}/state-${pass.state}/${pass.name}`;
   // The pass directory exists before the crawler can fail, so the merge reports it as missing.
   mkdirSync(out, { recursive: true });
@@ -158,7 +162,7 @@ async function crawl(walk: FullWalk, pass: Pass): Promise<void> {
     ...walk.options.extra,
     ...pass.args,
   );
-  if (status !== 0) walk.failed = true;
+  return status !== 0;
 }
 
 // Admin tabs do not depend on the report lifecycle (except Periods and Reopen): every role walks every
@@ -166,42 +170,53 @@ async function crawl(walk: FullWalk, pass: Pass): Promise<void> {
 const withoutAdmin = (roles: string): string =>
   `,${roles},`.replace(",admin,", ",").replace(/^,/u, "").replace(/,$/u, "");
 
-async function walkState(walk: FullWalk, state: string, first: boolean): Promise<void> {
-  const { roles } = walk.options;
-  const manifest = `${walk.out}/fixtures/${state}.json`;
-  say(`== state: ${state}`);
-  const prepared = await reset("--crawl-state", state, "--manifest", manifest);
-  if (prepared !== 0) exit(prepared);
-  const pass = (name: string, ...args: string[]): Promise<void> =>
-    crawl(walk, { state, name, manifest, args });
-  // read pass: nothing is written; every role at every width
-  const readRoles = first ? roles : withoutAdmin(roles);
-  if (readRoles) await pass("read", "--roles", readRoles);
-  if (`,${roles},`.includes(",admin,") && readRoles !== roles) {
-    const args = "--roles admin --admin-state-tabs --max-pages 2";
-    await pass("read-admin", ...args.split(" "));
-  }
-  // synthetic pass: Lead and Head run the lifecycle actions on the prepared report, last in this state
-  const synthetic = roles
+const lifecycleRoles = (roles: string): string =>
+  roles
     .split(",")
     .filter((role) => role === "lead" || role === "head")
     .join(",");
+
+// A state that cannot be prepared ends the whole walk.
+async function prepareState(state: string, manifest: string): Promise<void> {
+  say(`== state: ${state}`);
+  const prepared = await reset("--crawl-state", state, "--manifest", manifest);
+  if (prepared !== 0) exit(prepared);
+}
+
+async function walkState(walk: FullWalk, state: string, first: boolean): Promise<boolean> {
+  const { roles } = walk.options;
+  const manifest = `${walk.out}/fixtures/${state}.json`;
+  await prepareState(state, manifest);
+  const pass = (name: string, ...args: string[]): Promise<boolean> =>
+    crawl(walk, { state, name, manifest, args });
+  const failures: boolean[] = [];
+  // read pass: nothing is written; every role at every width
+  const readRoles = first ? roles : withoutAdmin(roles);
+  if (readRoles) failures.push(await pass("read", "--roles", readRoles));
+  if (`,${roles},`.includes(",admin,") && readRoles !== roles) {
+    const args = "--roles admin --admin-state-tabs --max-pages 2";
+    failures.push(await pass("read-admin", ...args.split(" ")));
+  }
+  // synthetic pass: Lead and Head run the lifecycle actions on the prepared report, last in this state
+  const synthetic = lifecycleRoles(roles);
   if (synthetic) {
     const args = ["--synthetic", "--roles", synthetic, "--widths", "1280"];
-    await pass("synthetic", ...args);
+    failures.push(await pass("synthetic", ...args));
   }
+  return failures.some(Boolean);
 }
 
 async function walkStates(walk: FullWalk): Promise<void> {
   process.env.CRAWL_SYNTHETIC_ORIGIN = APP_URL;
   const states = (walk.options.states.split("\n")[0] ?? "").split(",");
   if (states.at(-1) === "") states.pop();
+  const failures: boolean[] = [];
   for (const [index, state] of states.entries()) {
-    await walkState(walk, state, index === 0);
+    failures.push(await walkState(walk, state, index === 0));
   }
-  if ((await crawler(mergeScript, walk.out)) !== 0) walk.failed = true;
+  if ((await crawler(mergeScript, walk.out)) !== 0) failures.push(true);
   say(`Full walk report: ${walk.out}/report.md`);
-  if (walk.failed) exit(1);
+  if (failures.some(Boolean)) exit(1);
 }
 
 async function finalReset(status: number): Promise<number> {
@@ -219,7 +234,7 @@ async function fullWalk(options: Options): Promise<void> {
   if (guard !== 0) exit(guard);
   const lock = testerLock();
   if (lock !== 0) exit(lock);
-  await withCleanup(() => walkStates({ options, out, failed: false }), finalReset);
+  await withCleanup(() => walkStates({ options, out }), finalReset);
 }
 
 await main(async () => {

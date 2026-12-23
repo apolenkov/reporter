@@ -85,6 +85,31 @@ describe("useFocusAfterRowRemoved", () => {
     expect(document.body).toHaveFocus();
   });
 
+  it.each([
+    ["Ada", "Rows"],
+    ["Elsewhere", undefined],
+  ])("remembers where the user opened a window from (%s)", async (opener, landing) => {
+    const page = (rows: readonly string[], open: boolean) => (
+      <>
+        <button type="button">Elsewhere</button>
+        <Rows rows={rows} />
+        {open ? (
+          <div role="dialog" aria-label="Window">
+            <input aria-label="Reason" />
+          </div>
+        ) : null}
+      </>
+    );
+    const { rerender } = render(page(["Ada", "Grace"], true));
+    await userEvent.click(screen.getByRole("button", { name: opener }));
+    await userEvent.type(screen.getByLabelText("Reason"), "Fix");
+
+    rerender(page(["Grace"], false));
+
+    if (landing) expect(screen.getByRole("list", { name: landing })).toHaveFocus();
+    else expect(document.body).toHaveFocus();
+  });
+
   it("does not steal focus when a row is added", () => {
     const { rerender } = render(<Rows rows={["Ada"]} />);
 

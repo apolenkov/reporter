@@ -1,4 +1,6 @@
-import { act, renderHook } from "@testing-library/react";
+import { act, render, renderHook } from "@testing-library/react";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useRecordVisibility } from "./use-record-visibility";
@@ -95,5 +97,17 @@ describe("useRecordVisibility", () => {
     expect(result.current.hydrated).toBe(false);
     rerender({ userId: USER_1 });
     expect(result.current.hydrated).toBe(true);
+  });
+
+  it("renders the server snapshot first and reads browser storage after hydration", () => {
+    window.localStorage.setItem(keyFor(USER_1, REPORT_A), "everyone");
+    function Probe() {
+      const { visibility, hydrated } = useRecordVisibility(USER_1, REPORT_A);
+      return createElement("span", null, `${visibility}:${String(hydrated)}`);
+    }
+
+    expect(renderToStaticMarkup(createElement(Probe))).toBe("<span>mine:false</span>");
+    const view = render(createElement(Probe));
+    expect(view.getByText("everyone:true")).toBeInTheDocument();
   });
 });

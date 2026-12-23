@@ -31,14 +31,26 @@ describe("Mailpit polling deadline", () => {
         if (!signal) throw new Error("Polling must supply an abort signal");
         if (phase === "headers") {
           return new Promise((resolve) => {
-            signal.addEventListener("abort", () => resolve(rejectWith(signal.reason)), {
-              once: true,
-            });
+            signal.addEventListener(
+              "abort",
+              () => {
+                resolve(rejectWith(signal.reason));
+              },
+              {
+                once: true,
+              },
+            );
           });
         }
         const body = new ReadableStream({
           start(controller) {
-            signal.addEventListener("abort", () => controller.error(signal.reason), { once: true });
+            signal.addEventListener(
+              "abort",
+              () => {
+                controller.error(signal.reason);
+              },
+              { once: true },
+            );
           },
         });
         return Promise.resolve(new Response(body));

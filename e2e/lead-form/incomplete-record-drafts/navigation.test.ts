@@ -29,11 +29,7 @@ import {
   waitDraftSaved,
   waitScope,
 } from "../helpers.js";
-import {
-  addRecoveryRisk,
-  assertOverviewEditingUnavailable,
-  assertOwnSavePayload,
-} from "./navigation.deck.fixtures.js";
+import { addRecoveryRisk, assertOwnSavePayload } from "./navigation.deck.fixtures.js";
 import {
   ACTIVITY_ENTRY,
   ARCHIVE_NAME,
@@ -390,24 +386,29 @@ void test("Status overview initial read failure recovers through Try again", asy
 });
 
 void test("required Slides read failure recovers through Retry", async () => {
-  await loginAsLead();
-  await command(["network", "requests"]);
+  await openReadOnlyReport("slides");
   const route = "**/trpc/*leadForm.byPeriod*";
   await command(["network", "route", route, "--abort"]);
   try {
-    await open(`/reporter/report/${LEAD_FORM_FIXTURE.reportId}?mode=slides`);
+    // The server reads the report for a document, so only an in-app transition reads it here.
+    await findRole("button", "Previous period", "click");
+    await command([
+      "wait",
+      "--url",
+      `**/reporter/report/${LEAD_FORM_FIXTURE.previousReportId}?mode=slides`,
+    ]);
     await waitText("Slides could not load");
     assert.ok(await isVisible(await roleRef("button", "Retry")));
   } finally {
     await command(["network", "unroute", route]);
   }
   await findRole("button", "Retry", "click");
-  await waitText(LEAD_FORM_FIXTURE.currentText);
-  await assertScope("group", DECK_NAME);
+  await waitScope({ role: "group", name: DECK_NAME });
+  await waitText("Viewing past period. This section is read-only.");
   await assertNoReportWrites();
 });
 
-void test("Overview editing read failure preserves data and recovers through Retry editing", async () => {
+void test("Overview refresh failure keeps the form editable and recovers through Retry", async () => {
   await openReadOnlyReport();
   const route = "**/trpc/*leadForm.byPeriod*";
   const risk = "E2E editing read recovery risk";
@@ -415,9 +416,10 @@ void test("Overview editing read failure preserves data and recovers through Ret
   await command(["network", "route", route, "--abort"]);
   try {
     await addRecoveryRisk(risk);
-    await waitText("Editing is temporarily unavailable. Overview remains read-only.");
-    await waitText("Retry editing");
-    await assertOverviewEditingUnavailable();
+    await waitText("Could not refresh. Showing data as of");
+    await waitButton("Retry");
+    await waitButton("+ Risk");
+    assert.equal(scopeCount(await snapshot(), "button", /^Retry(?:ing)? editing/), 0);
     assert.ok(
       (await trackedRequests()).some(
         ({ url, method, status }) =>
@@ -431,19 +433,17 @@ void test("Overview editing read failure preserves data and recovers through Ret
   await command(["network", "requests", "--clear"]);
   try {
     await setOffline(true);
-    await findRole("button", "Retry editing", "click");
-    await waitText("Retrying editing…");
-    await assertAttribute("button", "Retrying editing…", "aria-busy", "true");
-    assert.equal(refsByRole(await snapshot(), "button", "Retry editing").length, 0);
-    await assertOverviewEditingUnavailable();
+    await findRole("button", "Retry", "click");
+    await waitButton("Retry", { busy: true });
+    await waitButton("+ Risk");
   } finally {
     await setOffline(false);
   }
+  await waitButton("Retry", { present: false });
   await continueToWriteStep();
   await waitButton("+ Risk");
   await assertScope("region", "Status overview");
   assert.ok(await isVisible(await roleRef("textbox", ACTIVITY_ENTRY)));
-  assert.equal(scopeCount(await snapshot(), "button", /^Retry(?:ing)? editing/), 0);
   await reload();
   await continueToWriteStep();
   await waitText(LEAD_FORM_FIXTURE.currentText);

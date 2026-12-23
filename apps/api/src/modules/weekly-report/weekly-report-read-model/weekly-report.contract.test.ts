@@ -1,4 +1,5 @@
 import {
+  omitProperties,
   type UserSession,
   weeklyReportGetResponseSchema,
   type WeeklyReportReadModel,
@@ -160,7 +161,7 @@ describe("WeeklyReportService — contract tests", () => {
 
     // crossGroup is an internal audit signal stripped by the router before
     // the response is sent; exclude it from the schema round-trip check.
-    const { crossGroup: _cg, ...publicResult } = result;
+    const publicResult = omitProperties(result, ["crossGroup"]);
     const parsed = weeklyReportGetResponseSchema.parse(publicResult);
     expect(parsed).toEqual(publicResult);
   });

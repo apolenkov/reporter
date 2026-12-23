@@ -53,6 +53,9 @@ function makePrismaStub() {
         }),
       ),
     },
+    appSettings: {
+      findUnique: vi.fn(() => Promise.resolve({ defaultTimezone: "Europe/Moscow" })),
+    },
   };
 }
 
@@ -136,6 +139,9 @@ describe("resolveHumanSession", () => {
       organization: {
         findUnique: vi.fn(() => Promise.reject(hydrationError)),
       },
+      appSettings: {
+        findUnique: vi.fn(() => Promise.resolve({ defaultTimezone: "Europe/Moscow" })),
+      },
     };
 
     await expect(resolveHumanSession("valid-token", makeHumanSessionDeps(prisma))).rejects.toBe(
@@ -162,6 +168,9 @@ describe("resolveHumanSession", () => {
       reportSection: { findFirst: sectionFindFirst },
       organization: {
         findUnique: vi.fn(() => Promise.resolve({ shortName: "S", fullName: "Full" })),
+      },
+      appSettings: {
+        findUnique: vi.fn(() => Promise.resolve({ defaultTimezone: "Europe/Moscow" })),
       },
     };
 
@@ -283,6 +292,7 @@ describe("createContextFactory — dev-mode flag matrix", () => {
     expect(ctx.session?.organization).toEqual({
       shortName: "Demo",
       fullName: "Example Software Department",
+      timeZone: "Europe/Moscow",
     });
   });
 
@@ -296,6 +306,7 @@ describe("createContextFactory — dev-mode flag matrix", () => {
     expect(ctx.session?.organization).toEqual({
       shortName: "Demo",
       fullName: "Example Software Department",
+      timeZone: "Europe/Moscow",
     });
   });
 

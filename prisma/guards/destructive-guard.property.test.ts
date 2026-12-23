@@ -60,12 +60,10 @@ describe("destructive target parser properties", () => {
   it("rejects every non-loopback host", async () => {
     await fc.assert(
       fc.property(
-        scheme,
-        nonLoopbackHost,
-        port,
+        fc.record({ scheme, host: nonLoopbackHost, port }),
         fc.constantFrom(...ALLOWED_DATABASES),
-        (proto, host, portPart, database) => {
-          const url = buildUrl({ scheme: proto, userinfo: "", host, port: portPart }, database);
+        (parts, database) => {
+          const url = buildUrl({ ...parts, userinfo: "" }, database);
           expect(run(url)).toThrow(/not loopback/u);
         },
       ),

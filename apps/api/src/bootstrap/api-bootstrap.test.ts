@@ -109,6 +109,7 @@ const { bootstrapApi } = await import("./api-bootstrap.js");
 
 const pipelineResult = (overrides: Partial<PipelineResult> = {}): PipelineResult => ({
   authLimiter: {},
+  renewLimiter: {},
   trpcLimiter: {},
   vitalsLimiter: {},
   feedbackLimiter: {},
@@ -149,7 +150,9 @@ describe("bootstrapApi startup drain", () => {
     configureHttpPipelineMock.mockRejectedValue(new Error("rate-limit Redis connect failed"));
 
     await bootstrapApi(otelDecision);
-    await vi.waitFor(() => expect(exitSpy).toHaveBeenCalledWith(1));
+    await vi.waitFor(() => {
+      expect(exitSpy).toHaveBeenCalledWith(1);
+    });
 
     expect(closeMock).toHaveBeenCalledTimes(1);
     expect(shutdownOtelMock).toHaveBeenCalledTimes(1);
@@ -171,7 +174,9 @@ describe("bootstrapApi startup drain", () => {
     configureHttpPipelineMock.mockResolvedValue(pipeline);
 
     await bootstrapApi(otelDecision);
-    await vi.waitFor(() => expect(exitSpy).toHaveBeenCalledWith(1));
+    await vi.waitFor(() => {
+      expect(exitSpy).toHaveBeenCalledWith(1);
+    });
 
     expect(closeMock).toHaveBeenCalledTimes(1);
     expect(pipeline.shutdownRateLimitStore).toHaveBeenCalledTimes(1);
@@ -189,7 +194,9 @@ describe("bootstrapApi startup drain", () => {
     });
 
     await bootstrapApi(otelDecision);
-    await vi.waitFor(() => expect(exitSpy).toHaveBeenCalledWith(0));
+    await vi.waitFor(() => {
+      expect(exitSpy).toHaveBeenCalledWith(0);
+    });
 
     expect(exitSpy).toHaveBeenCalledTimes(1);
     expect(closeMock).toHaveBeenCalledTimes(1);
@@ -207,7 +214,9 @@ describe("bootstrapApi startup drain", () => {
     configureHttpPipelineMock.mockResolvedValue(pipelineResult());
 
     await bootstrapApi(otelDecision);
-    await vi.waitFor(() => expect(exitSpy).toHaveBeenCalledWith(0));
+    await vi.waitFor(() => {
+      expect(exitSpy).toHaveBeenCalledWith(0);
+    });
 
     // Once — either by the in-flight drain after arming, or by the startup
     // boundary's orphan close. Never twice.

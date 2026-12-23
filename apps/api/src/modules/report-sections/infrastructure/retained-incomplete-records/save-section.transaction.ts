@@ -37,6 +37,19 @@ import {
   preserveResolvedItemJson,
 } from "./save-section.item-resolutions";
 
+async function readDeadlineSettings(tx: Prisma.TransactionClient) {
+  const settings = await tx.appSettings.findUnique({
+    where: { id: "singleton" },
+    select: { gracePeriodHours: true, allowLateSubmissions: true },
+  });
+  if (!settings) {
+    throw new Error(
+      "AppSettings singleton row 'singleton' is missing — apply the canonical init migration or restore the row.",
+    );
+  }
+  return settings;
+}
+
 async function checkSubmissionDeadline(
   tx: Prisma.TransactionClient,
   section: AuthorReportSectionReadModel,
@@ -52,15 +65,7 @@ async function checkSubmissionDeadline(
   if (report.deadline === null) {
     return { ...section, late: false, submittedAt: new Date() };
   }
-  const settings = await tx.appSettings.findUnique({
-    where: { id: "singleton" },
-    select: { gracePeriodHours: true, allowLateSubmissions: true },
-  });
-  if (!settings) {
-    throw new Error(
-      "AppSettings singleton row 'singleton' is missing — apply the canonical init migration or restore the row.",
-    );
-  }
+  const settings = await readDeadlineSettings(tx);
   const submittedAt = new Date();
   const gate = evaluateSubmissionDeadline(report.deadline, settings, submittedAt.getTime());
   if (gate === "closed") {
@@ -89,14 +94,18 @@ async function lockReportForSave(tx: Prisma.TransactionClient, reportId: string)
   }
 }
 
+interface VersionClaim {
+  readonly sectionId: string;
+  readonly expectedVersion: number;
+}
+
 // Optimistic-concurrency compare-and-set, run BEFORE any deleteMany so a
 // conflict aborts with no child rows touched. `expectedVersion` is the
 // client-loaded version, NOT the freshly-fetched row's, so a stale writer 409s.
 async function bumpSectionVersion(
   tx: Prisma.TransactionClient,
   section: AuthorReportSectionReadModel,
-  sectionId: string,
-  expectedVersion: number,
+  { sectionId, expectedVersion }: VersionClaim,
 ): Promise<void> {
   const updated = await tx.reportSection.updateMany({
     where: { id: sectionId, version: expectedVersion },
@@ -130,11 +139,10 @@ async function assertPublishedLineagePreserved(
   }
 }
 
-async function recreateChildRows(
+async function recreateStatusRows(
   tx: Prisma.TransactionClient,
   section: AuthorReportSectionReadModel,
   sectionId: string,
-  resolutionByStableId: ReadonlyMap<string, Prisma.InputJsonValue>,
 ): Promise<void> {
   const projectData = toProjectStatusRows(section, sectionId);
   if (projectData.length > 0) {
@@ -153,6 +161,19 @@ async function recreateChildRows(
   if (activityStatusData.length > 0) {
     await tx.activityStatus.createMany({ data: activityStatusData });
   }
+}
+
+interface ChildRowWrite {
+  readonly sectionId: string;
+  readonly resolutionByStableId: ReadonlyMap<string, Prisma.InputJsonValue>;
+}
+
+async function recreateChildRows(
+  tx: Prisma.TransactionClient,
+  section: AuthorReportSectionReadModel,
+  { sectionId, resolutionByStableId }: ChildRowWrite,
+): Promise<void> {
+  await recreateStatusRows(tx, section, sectionId);
 
   if (section.items.length > 0) {
     await tx.item.createMany({
@@ -174,6 +195,22 @@ async function recreateChildRows(
       data: toDecisionRows(decisionsToSave, sectionId),
     });
   }
+}
+
+// Comment-aware save: lift reviewer comments out before the child
+// delete-recreate cascades them away, keyed by the record's durable lineage
+// (stableId + kind), then re-anchor survivors. Dropped records die with them.
+async function replaceChildRows(
+  tx: Prisma.TransactionClient,
+  section: AuthorReportSectionReadModel,
+  write: ChildRowWrite,
+): Promise<void> {
+  const capturedComments = await captureRecordComments(tx, write.sectionId);
+
+  await clearSectionChildRows(tx, write.sectionId);
+  await recreateChildRows(tx, section, write);
+  // Atomic with the caller's version bump.
+  await reinsertRecordComments(tx, write.sectionId, capturedComments);
 }
 
 // Re-read INSIDE the still-open transaction (read-your-own-writes), not after
@@ -200,12 +237,17 @@ async function readBackSavedSection(
   return mapPrismaToAuthorReportSection(saved);
 }
 
+export interface SectionSaveIntent {
+  // The version the client loaded, checked by the compare-and-set.
+  readonly expectedVersion: number;
+  readonly deletions?: readonly IncompleteRecordDeletion[];
+}
+
 export async function applySaveSection(
   tx: Prisma.TransactionClient,
   section: AuthorReportSectionReadModel,
-  expectedVersion: number,
-  // No intent deletes nothing, so an omitted argument cannot erase a draft.
-  deletions: readonly IncompleteRecordDeletion[] = [],
+  // No intent deletes nothing, so an omitted list cannot erase a draft.
+  { expectedVersion, deletions = [] }: SectionSaveIntent,
 ): Promise<AuthorReportSectionReadModel> {
   await lockStatusGraph(tx);
   const sectionId = section.reportSectionId;
@@ -213,8 +255,8 @@ export async function applySaveSection(
   await lockReportForSave(tx, section.reportId);
   const checkedSection = await checkSubmissionDeadline(tx, section);
   await assertPublishedLineagePreserved(tx, checkedSection);
-  await bumpSectionVersion(tx, checkedSection, sectionId, expectedVersion);
-  await assertIncompleteRecordsReleased(tx, sectionId, checkedSection, deletions);
+  await bumpSectionVersion(tx, checkedSection, { sectionId, expectedVersion });
+  await assertIncompleteRecordsReleased(tx, sectionId, { replacement: checkedSection, deletions });
 
   // The version CAS holds the section row before we inspect the rows that a
   // delete-recreate would otherwise erase. Client read metadata is ignored;
@@ -224,16 +266,7 @@ export async function applySaveSection(
     select: itemResolutionGuardSelect,
   });
   const resolutionByStableId = preserveResolvedItemJson(checkedSection.items, persistedItems);
-
-  // Comment-aware save: lift reviewer comments out before the child
-  // delete-recreate cascades them away, keyed by the record's durable lineage
-  // (stableId + kind), then re-anchor survivors. Dropped records die with them.
-  const capturedComments = await captureRecordComments(tx, sectionId);
-
-  await clearSectionChildRows(tx, sectionId);
-  await recreateChildRows(tx, checkedSection, sectionId, resolutionByStableId);
-  // Atomic with the version bump above.
-  await reinsertRecordComments(tx, sectionId, capturedComments);
+  await replaceChildRows(tx, checkedSection, { sectionId, resolutionByStableId });
 
   return readBackSavedSection(tx, sectionId);
 }

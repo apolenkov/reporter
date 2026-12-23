@@ -37,7 +37,7 @@ describe("AdminPrismaRepository — reopen-request lifecycle", () => {
   const adminSession: UserSession = { ...headSession, role: "admin" };
 
   it("listReopenRequests scopes a head to its own group", async () => {
-    const findMany = vi.fn((..._args: unknown[]) => Promise.resolve([]));
+    const findMany = vi.fn<(args: unknown) => Promise<unknown[]>>(() => Promise.resolve([]));
     const repo = new AdminPrismaRepository({
       reopenRequest: { findMany },
     } as unknown as PrismaService);
@@ -56,7 +56,7 @@ describe("AdminPrismaRepository — reopen-request lifecycle", () => {
   });
 
   it("listReopenRequests is global ({} scope) for admin", async () => {
-    const findMany = vi.fn((..._args: unknown[]) => Promise.resolve([]));
+    const findMany = vi.fn<(args: unknown) => Promise<unknown[]>>(() => Promise.resolve([]));
     const repo = new AdminPrismaRepository({
       reopenRequest: { findMany },
     } as unknown as PrismaService);
@@ -75,7 +75,7 @@ describe("AdminPrismaRepository — reopen-request lifecycle", () => {
   });
 
   it("listReopenRequests: status='all' drops the status filter", async () => {
-    const findMany = vi.fn((..._args: unknown[]) => Promise.resolve([]));
+    const findMany = vi.fn<(args: unknown) => Promise<unknown[]>>(() => Promise.resolve([]));
     const repo = new AdminPrismaRepository({
       reopenRequest: { findMany },
     } as unknown as PrismaService);
@@ -91,7 +91,7 @@ describe("AdminPrismaRepository — reopen-request lifecycle", () => {
   });
 
   it("continues below a compound cursor without looking up its anchor row", async () => {
-    const findMany = vi.fn((..._args: unknown[]) => Promise.resolve([]));
+    const findMany = vi.fn<(args: unknown) => Promise<unknown[]>>(() => Promise.resolve([]));
     const repo = new AdminPrismaRepository({
       reopenRequest: { findMany },
     } as unknown as PrismaService);
@@ -133,7 +133,7 @@ describe("AdminPrismaRepository — reopen-request lifecycle", () => {
   });
 
   it("applies case-insensitive rendered-field search in where before the probe take", async () => {
-    const findMany = vi.fn((..._args: unknown[]) => Promise.resolve([]));
+    const findMany = vi.fn<(args: unknown) => Promise<unknown[]>>(() => Promise.resolve([]));
     const repo = new AdminPrismaRepository({
       reopenRequest: { findMany },
     } as unknown as PrismaService);

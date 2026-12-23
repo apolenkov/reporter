@@ -82,6 +82,10 @@ function parseSecrets(contents: string) {
 }
 
 interface SetupRunOptions {
+  // Makes this openssl operation fail.
+  readonly failure?: string;
+  // Initial secrets.env contents; null starts without the file.
+  readonly secrets?: string | null;
   // Holds the writer mid-heredoc: only a prefix of the last value reaches the
   // file, then the process exits as interrupted.
   readonly interruptSecretsWrite?: boolean;
@@ -99,136 +103,196 @@ type PairState =
   | "corrupt-key"
   | "mismatched";
 
-function runSetup(
-  pairState: PairState,
-  failure = "",
-  secrets?: string | null,
-  options: SetupRunOptions = {},
-) {
-  mkdirSync(resolve("output"), { recursive: true });
-  const root = mkdtempSync(resolve("output/local-prod-certificate-"));
-  const state = join(root, "state"),
-    bin = join(root, "bin"),
-    events = join(root, "events"),
-    secretsPath = join(state, "secrets.env"),
-    key = join(state, "idp.key"),
-    cert = join(state, "idp.crt");
-  try {
-    for (const path of [state, bin]) mkdirSync(path);
-    const initialSecrets =
-      secrets === undefined
-        ? requiredSecretNames.map((name) => `${name}=${shapedSecret(name)}\n`).join("")
-        : secrets;
-    if (initialSecrets !== null) writeFileSync(secretsPath, initialSecrets, { mode: 0o600 });
-    if (pairState !== "fresh") {
-      execFileSync(
-        openssl,
-        [
-          "req",
-          "-x509",
-          "-newkey",
-          "rsa:2048",
-          "-nodes",
-          "-days",
-          "1",
-          "-subj",
-          "/CN=synthetic-local-stand",
-          "-keyout",
-          key,
-          "-out",
-          cert,
-        ],
-        { stdio: "ignore" },
-      );
-    }
-    if (pairState === "missing-cert") rmSync(cert);
-    if (pairState === "missing-key") rmSync(key);
-    if (pairState === "corrupt-cert") writeFileSync(cert, "invalid certificate\n");
-    if (pairState === "corrupt-key") writeFileSync(key, "invalid private key\n");
-    if (pairState === "mismatched") {
-      execFileSync(
-        openssl,
-        ["genpkey", "-algorithm", "RSA", "-pkeyopt", "rsa_keygen_bits:2048", "-out", key],
-        { stdio: "ignore" },
-      );
-    }
-    const beforeKey = existsSync(key) ? readFileSync(key, "utf8") : null;
-    const beforeCert = existsSync(cert) ? readFileSync(cert, "utf8") : null;
-    const stub = (name: string, body: string) =>
-      writeFileSync(join(bin, name), `#!/bin/bash\nset -euo pipefail\n${body}\n`, {
-        mode: 0o700,
-      });
-    stub("envsubst", "cat");
-    stub(
-      "cat",
-      `if [ "\${TEST_INTERRUPT_SECRETS_WRITE:-}" = "1" ]; then
+function readText(path: string): string | null {
+  return existsSync(path) ? readFileSync(path, "utf8") : null;
+}
+
+function generateIdentity(key: string, cert: string): void {
+  execFileSync(
+    openssl,
+    [
+      "req",
+      "-x509",
+      "-newkey",
+      "rsa:2048",
+      "-nodes",
+      "-days",
+      "1",
+      "-subj",
+      "/CN=synthetic-local-stand",
+      "-keyout",
+      key,
+      "-out",
+      cert,
+    ],
+    { stdio: "ignore" },
+  );
+}
+
+function applyPairDefect(pairState: PairState, key: string, cert: string): void {
+  if (pairState === "missing-cert") rmSync(cert);
+  if (pairState === "missing-key") rmSync(key);
+  if (pairState === "corrupt-cert") writeFileSync(cert, "invalid certificate\n");
+  if (pairState === "corrupt-key") writeFileSync(key, "invalid private key\n");
+  if (pairState === "mismatched") {
+    execFileSync(
+      openssl,
+      ["genpkey", "-algorithm", "RSA", "-pkeyopt", "rsa_keygen_bits:2048", "-out", key],
+      { stdio: "ignore" },
+    );
+  }
+}
+
+function prepareIdentity(pairState: PairState, key: string, cert: string): void {
+  if (pairState === "fresh") return;
+  generateIdentity(key, cert);
+  applyPairDefect(pairState, key, cert);
+}
+
+function writeStubs(bin: string): void {
+  const stub = (name: string, body: string) => {
+    writeFileSync(join(bin, name), `#!/bin/bash\nset -euo pipefail\n${body}\n`, {
+      mode: 0o700,
+    });
+  };
+  stub("envsubst", "cat");
+  stub(
+    "cat",
+    `if [ "\${TEST_INTERRUPT_SECRETS_WRITE:-}" = "1" ]; then
   data=$("$TEST_CAT")
   printf '%s' "\${data%????}"
   exit 137
 fi
 exec "$TEST_CAT" "$@"`,
-    );
-    stub(
-      "kubectl",
-      String.raw`printf 'mutation\n' >> "$TEST_EVENTS"
+  );
+  stub(
+    "kubectl",
+    String.raw`printf 'mutation\n' >> "$TEST_EVENTS"
 case "$*" in *'apply -f -'*) cat >/dev/null ;; esac`,
-    );
-    stub(
-      "openssl",
-      `if [ "$1" = "$TEST_OPENSSL_FAILURE" ] && [[ "$*" != *'-pubkey'* ]]; then
+  );
+  stub(
+    "openssl",
+    `if [ "$1" = "$TEST_OPENSSL_FAILURE" ] && [[ "$*" != *'-pubkey'* ]]; then
   echo "$TEST_FAILURE_MARKER" >&2
   exit 42
 fi
 exec "$TEST_OPENSSL" "$@"`,
-    );
-    const runDirectory = options.relativeStateDir === true ? root : process.cwd();
-    const runStateDir = options.relativeStateDir === true ? "state" : state;
-    const runOnce = (interruptSecretsWrite: boolean) =>
-      spawnSync(process.execPath, [resolve("deploy/local-prod/setup.ts")], {
-        cwd: runDirectory,
-        encoding: "utf8",
-        timeout: 15_000,
-        env: {
-          ...process.env,
-          PATH: `${bin}:${process.env.PATH ?? ""}`,
-          STATE_DIR: runStateDir,
-          NS: "synthetic-local-prod",
-          KUBECONFIG: "/dev/null",
-          TEST_EVENTS: events,
-          TEST_OPENSSL: openssl,
-          TEST_OPENSSL_FAILURE: failure,
-          TEST_FAILURE_MARKER: failureMarker,
-          TEST_CAT: cat,
-          ...(interruptSecretsWrite ? { TEST_INTERRUPT_SECRETS_WRITE: "1" } : {}),
-        },
-      });
-    const result = runOnce(options.interruptSecretsWrite === true);
-    const secretsAfterFirstRun = existsSync(secretsPath) ? readFileSync(secretsPath, "utf8") : null;
-    const rerun = options.rerun === true ? runOnce(false) : null;
-    const publishedSecrets = existsSync(secretsPath) ? readFileSync(secretsPath, "utf8") : null;
-    const afterKey = existsSync(key) ? readFileSync(key, "utf8") : null;
-    const afterCert = existsSync(cert) ? readFileSync(cert, "utf8") : null;
-    const matching =
-      (pairState === "valid" || pairState === "fresh") &&
-      result.status === 0 &&
-      execFileSync(openssl, ["x509", "-in", cert, "-pubkey", "-noout"], {
-        encoding: "utf8",
-      }) ===
-        execFileSync(openssl, ["pkey", "-in", key, "-pubout"], {
-          encoding: "utf8",
-        });
+  );
+}
+
+interface RunOnceOptions {
+  readonly cwd: string;
+  readonly stateDir: string;
+  readonly bin: string;
+  readonly events: string;
+  readonly failure: string;
+  readonly openssl: string;
+  readonly cat: string;
+  readonly interruptSecretsWrite: boolean;
+}
+
+function runOnce(options: RunOnceOptions) {
+  return spawnSync(process.execPath, [resolve("deploy/local-prod/setup.ts")], {
+    cwd: options.cwd,
+    encoding: "utf8",
+    timeout: 15_000,
+    env: {
+      ...process.env,
+      PATH: `${options.bin}:${process.env.PATH ?? ""}`,
+      STATE_DIR: options.stateDir,
+      NS: "synthetic-local-prod",
+      KUBECONFIG: "/dev/null",
+      TEST_EVENTS: options.events,
+      TEST_OPENSSL: options.openssl,
+      TEST_OPENSSL_FAILURE: options.failure,
+      TEST_FAILURE_MARKER: failureMarker,
+      TEST_CAT: options.cat,
+      ...(options.interruptSecretsWrite ? { TEST_INTERRUPT_SECRETS_WRITE: "1" } : {}),
+    },
+  });
+}
+
+interface IdentityFiles {
+  readonly key: string;
+  readonly cert: string;
+}
+
+function hasMatchingIdentity(
+  pairState: PairState,
+  status: number | null,
+  { key, cert }: IdentityFiles,
+): boolean {
+  if (pairState !== "valid" && pairState !== "fresh") return false;
+  if (status !== 0) return false;
+  return (
+    execFileSync(openssl, ["x509", "-in", cert, "-pubkey", "-noout"], {
+      encoding: "utf8",
+    }) ===
+    execFileSync(openssl, ["pkey", "-in", key, "-pubout"], {
+      encoding: "utf8",
+    })
+  );
+}
+
+// Absent secrets seed a complete shaped file, null seeds none.
+function seedSecrets(secretsPath: string, secrets: string | null | undefined): void {
+  const contents =
+    secrets === undefined
+      ? requiredSecretNames.map((name) => `${name}=${shapedSecret(name)}\n`).join("")
+      : secrets;
+  if (contents !== null) writeFileSync(secretsPath, contents, { mode: 0o600 });
+}
+
+function setupRunner(
+  root: string,
+  stand: Pick<RunOnceOptions, "bin" | "events" | "failure">,
+  relativeStateDir: boolean,
+) {
+  const runDirectory = relativeStateDir ? root : process.cwd();
+  const stateDir = relativeStateDir ? "state" : join(root, "state");
+  return (interruptSecretsWrite: boolean) =>
+    runOnce({ ...stand, cwd: runDirectory, stateDir, openssl, cat, interruptSecretsWrite });
+}
+
+function wasCertificateExported(state: string): boolean {
+  const exported = join(state, "idp-cert.b64");
+  return existsSync(exported) && readFileSync(exported, "utf8").length > 0;
+}
+
+function runSetup(pairState: PairState, options: SetupRunOptions = {}) {
+  const { failure = "", secrets } = options;
+  mkdirSync(resolve("output"), { recursive: true });
+  const root = mkdtempSync(resolve("output/local-prod-certificate-"));
+  const state = join(root, "state");
+  const bin = join(root, "bin");
+  const events = join(root, "events");
+  const secretsPath = join(state, "secrets.env");
+  const key = join(state, "idp.key");
+  const cert = join(state, "idp.crt");
+  try {
+    for (const path of [state, bin]) mkdirSync(path);
+    seedSecrets(secretsPath, secrets);
+    prepareIdentity(pairState, key, cert);
+    const beforeKey = readText(key);
+    const beforeCert = readText(cert);
+    writeStubs(bin);
+    const run = setupRunner(root, { bin, events, failure }, options.relativeStateDir === true);
+    const result = run(options.interruptSecretsWrite === true);
+    const secretsAfterFirstRun = readText(secretsPath);
+    const rerun = options.rerun === true ? run(false) : null;
+    const publishedSecrets = readText(secretsPath);
+    const afterKey = readText(key);
+    const afterCert = readText(cert);
     return {
       result,
       rerun,
-      matching,
+      matching: hasMatchingIdentity(pairState, result.status, { key, cert }),
       secretsAfterFirstRun,
       publishedSecrets,
       publishedSecretsMode: publishedSecrets === null ? null : statSync(secretsPath).mode & 0o777,
       unchanged: beforeKey === afterKey && beforeCert === afterCert,
       mutated: existsSync(events),
-      certificateExported:
-        existsSync(join(state, "idp-cert.b64")) &&
-        readFileSync(join(state, "idp-cert.b64"), "utf8").length > 0,
+      certificateExported: wasCertificateExported(state),
     };
   } finally {
     rmSync(root, { recursive: true, force: true });
@@ -266,7 +330,8 @@ test.each(["valid", "fresh"] as const)(
 );
 
 test("local-prod publishes fresh secrets under a relative STATE_DIR", () => {
-  const { result, mutated, publishedSecrets, publishedSecretsMode } = runSetup("fresh", "", null, {
+  const { result, mutated, publishedSecrets, publishedSecretsMode } = runSetup("fresh", {
+    secrets: null,
     relativeStateDir: true,
   });
   assert.equal(result.status, 0, result.stderr);
@@ -280,7 +345,9 @@ test("local-prod publishes fresh secrets under a relative STATE_DIR", () => {
 test.each(["req", "x509", "pkcs8"])(
   "local-prod propagates %s errors and stderr before Kubernetes",
   (operation) => {
-    const { result, mutated } = runSetup(operation === "req" ? "fresh" : "valid", operation);
+    const { result, mutated } = runSetup(operation === "req" ? "fresh" : "valid", {
+      failure: operation,
+    });
     assert.equal(result.status, 42);
     assert.match(result.stderr, new RegExp(failureMarker, "u"));
     assert.equal(mutated, false);
@@ -293,7 +360,7 @@ test.each(["req", "x509", "pkcs8"])(
 test.each(["", "DB_PASSWORD=ab", "DB_PASSWORD=ab\nAUTH_JWT_SECRET="])(
   "local-prod refuses an interrupted secrets.env %j before Kubernetes",
   (secrets) => {
-    const { result, mutated } = runSetup("valid", "", secrets);
+    const { result, mutated } = runSetup("valid", { secrets });
     assertExited(result);
     assert.notEqual(result.status, 0);
     assert.equal(mutated, false);
@@ -310,7 +377,7 @@ test.each([
   const contents = requiredSecretNames
     .map((name) => `${name}=${name === bad ? value : shapedSecret(name)}\n`)
     .join("");
-  const { result, mutated, publishedSecrets } = runSetup("valid", "", contents);
+  const { result, mutated, publishedSecrets } = runSetup("valid", { secrets: contents });
   assertExited(result);
   assert.notEqual(result.status, 0);
   assert.equal(mutated, false);
@@ -327,7 +394,7 @@ test.each([
 
 test("local-prod repairs a secrets.env interrupted mid-write on the next run", () => {
   const { result, rerun, mutated, secretsAfterFirstRun, publishedSecrets, publishedSecretsMode } =
-    runSetup("valid", "", null, { interruptSecretsWrite: true, rerun: true });
+    runSetup("valid", { secrets: null, interruptSecretsWrite: true, rerun: true });
   assertExited(result);
   assert.notEqual(result.status, 0, "the interrupted writer must abort its run");
   assert.equal(secretsAfterFirstRun, null, "the interrupted writer left a partial secrets.env");
@@ -341,7 +408,10 @@ test("local-prod repairs a secrets.env interrupted mid-write on the next run", (
 });
 
 test("local-prod writes no secrets when openssl rand fails", () => {
-  const { result, mutated, publishedSecrets } = runSetup("valid", "rand", null);
+  const { result, mutated, publishedSecrets } = runSetup("valid", {
+    failure: "rand",
+    secrets: null,
+  });
   assert.notEqual(result.status, null, "setup did not exit on its own");
   assert.notEqual(result.status, 0);
   assert.equal(publishedSecrets, null, "a short secret was published");

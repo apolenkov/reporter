@@ -14,9 +14,9 @@ vi.mock("next/navigation", () => ({
 
 describe("Head report lifecycle context parity", () => {
   it.each([
-    ["open", false, "Live", "Live · 4 of 6 submitted. Data may still change"],
-    ["published", false, "Published", "Published · 4 of 6 submitted"],
-    ["published", true, "Archived", "Archived · 4 of 6 submitted"],
+    ["open", false, "Live", "Live · 4 of 6 reporters submitted. Data may still change"],
+    ["published", false, "Published", "Published · 4 of 6 reporters submitted"],
+    ["published", true, "Archived", "Archived · 4 of 6 reporters submitted"],
   ] as const)("keeps neutral detail for %s, archived %s", async (status, archived, label, text) => {
     renderWeeklyReportPage(makeWeeklyReportData(status, { archived }), {
       headerContextLabel: HEAD_DEPARTMENT_LABEL,
@@ -44,7 +44,7 @@ describe("Head report lifecycle context parity", () => {
     expect(screen.getByText("Portfolio report")).toBeInTheDocument();
     const badge = screen.getByText("Live").parentElement;
     if (!(badge instanceof HTMLElement)) throw new TypeError("expected status badge");
-    expect(badge).toHaveTextContent("Live · 4 of 6 submitted. Data may still change");
+    expect(badge).toHaveTextContent("Live · 4 of 6 reporters submitted. Data may still change");
     expect(screen.getAllByRole("button", { name: /^Approve / })).toHaveLength(1);
   });
 
@@ -59,7 +59,7 @@ describe("Head report lifecycle context parity", () => {
     const badge = (await screen.findByText("Live")).parentElement;
     if (!(badge instanceof HTMLElement)) throw new TypeError("expected status badge");
     expect(badge).toHaveTextContent(
-      "Live · 4 of 6 submitted · approved 3 · reopen requests 1. Data may still change",
+      "Live · 4 of 6 reporters submitted · approved 3 sections · reopen requests 1. Data may still change",
     );
   });
 
@@ -74,6 +74,6 @@ describe("Head report lifecycle context parity", () => {
     });
     const badge = (await screen.findByText(/^Published Apr 20/u)).parentElement;
     if (!(badge instanceof HTMLElement)) throw new TypeError("expected status badge");
-    expect(badge).toHaveTextContent("Published Apr 20, Ivanov I. · 4 of 6 submitted");
+    expect(badge).toHaveTextContent("Published Apr 20, Ivanov I. · 4 of 6 reporters submitted");
   });
 });

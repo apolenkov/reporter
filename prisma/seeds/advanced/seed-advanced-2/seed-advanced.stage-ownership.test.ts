@@ -283,11 +283,11 @@ describe("advanced seed composition", () => {
     expect(() => ownedStageNames(LEAD_1_ID, PRODUCT_MARKETING_PORTAL, ownership)).toThrow(
       failClosed,
     );
-    expect(() => ownedStageNameAt(LEAD_1_ID, PRODUCT_MARKETING_PORTAL, 0, ownership)).toThrow(
-      failClosed,
-    );
     expect(() =>
-      ownedStageName(LEAD_1_ID, PRODUCT_MARKETING_PORTAL, "Planning", ownership),
+      ownedStageNameAt(LEAD_1_ID, PRODUCT_MARKETING_PORTAL, { seed: 0, ownership }),
+    ).toThrow(failClosed);
+    expect(() =>
+      ownedStageName(LEAD_1_ID, PRODUCT_MARKETING_PORTAL, { preferred: "Planning", ownership }),
     ).toThrow(failClosed);
 
     // The writer must refuse instead of selecting an unowned stage: the first

@@ -21,7 +21,8 @@ it("keeps a changed record draft when its Product is collapsed and expanded", as
   await user.click(within(row).getByRole("button", { name: /^Edit details:/ }));
   await user.type(screen.getByRole("textbox", { name: "Item text" }), " retained");
   await user.click(screen.getByRole("button", { name: "Collapse Payments" }));
-  expect(row).not.toBeVisible();
+  // Hidden on screen by a class, so that paper still prints the collapsed records.
+  expect(row.closest("[inert]")).toHaveClass("hidden");
   expect(screen.queryByRole("dialog", { name: "Item" })).toBeNull();
   await user.click(screen.getByRole("button", { name: "Expand Payments" }));
   expect(screen.getByRole("textbox", { name: "Item text" })).toHaveValue("Current work retained");

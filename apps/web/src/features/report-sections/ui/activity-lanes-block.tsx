@@ -1,5 +1,6 @@
 "use client";
 
+import { EmptyState } from "@weeklyreport/ui/components/ui/data/states";
 import type { ReactNode } from "react";
 import type { JSX } from "react";
 
@@ -47,9 +48,11 @@ export function ActivityLanesBlock({
               onAdd={onAdd}
             />
             {lane.items.length === 0 ? (
-              <div className="flex items-center justify-center rounded-lg border border-dashed border-[var(--card-surface-border)] bg-[color-mix(in_srgb,var(--color-card)_60%,transparent)] p-3 text-center text-compact text-[var(--color-muted-foreground)]">
-                {t("board.noItemsYet")}
-              </div>
+              <EmptyState
+                size="compact"
+                className="px-3 py-3 sm:px-3"
+                title={t("board.noItemsYet")}
+              />
             ) : (
               <div className="space-y-2">{lane.items.map(renderItem)}</div>
             )}

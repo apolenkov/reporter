@@ -144,8 +144,12 @@ describe("analytics disclosure", () => {
     const period = { ...PERIOD, omissions: TWO_RISKS };
 
     expect(
-      trafficLightHistoryOutputSchema.parse({ periods: [period], rows: [], openRisks: [2] })
-        .periods[0]?.omissions,
+      trafficLightHistoryOutputSchema.parse({
+        periods: [period],
+        rows: [],
+        openRisks: [2],
+        newRisksWithoutProduct: [null],
+      }).periods[0]?.omissions,
     ).toEqual(TWO_RISKS);
     expect(leadVelocityRowSchema.parse({ ...period, leads: [] }).omissions).toEqual(TWO_RISKS);
   });

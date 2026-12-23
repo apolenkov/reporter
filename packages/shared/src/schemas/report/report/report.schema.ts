@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { publicationReadinessSchema } from "../../period/publication-readiness.schema.js";
+import { addReportIdentityIssues } from "../../primitives/report-identity.validation.js";
 import {
   periodStateSchema,
   periodStatusSchema,
@@ -82,102 +83,6 @@ const assembledReportObjectSchema = z.object({
   portfolioOverview: portfolioOverviewSchema,
   sections: z.array(reportSectionReadModelSchema).readonly(),
 });
-
-interface ReportIdentitySection {
-  readonly reportSectionId: string;
-  readonly authorId: string;
-  readonly items: readonly { readonly id?: string | undefined }[];
-  readonly risks: readonly { readonly id?: string | undefined }[];
-  readonly decisions: readonly { readonly id?: string | undefined }[];
-}
-
-function indexFirstRecordLocations(sections: readonly ReportIdentitySection[]) {
-  return new Map(
-    sections
-      .flatMap((section, sectionIndex) =>
-        (
-          [
-            ["item", section.items],
-            ["risk", section.risks],
-            ["decision", section.decisions],
-          ] as const
-        ).flatMap(([recordType, records]) =>
-          records.flatMap((record, recordIndex) =>
-            record.id === undefined
-              ? []
-              : [
-                  [
-                    `${recordType}:${record.id}`,
-                    [sectionIndex, `${recordType}s`, recordIndex] as const,
-                  ] as const,
-                ],
-          ),
-        ),
-      )
-      .toReversed(),
-  );
-}
-
-/**
- * Keeps every report snapshot collection addressable without ambiguity.
- * Record ids are namespaced by their frozen collection type: an item and a
- * risk may legitimately share a database id, while two items may not.
- */
-function addReportIdentityIssues(
-  report: { readonly sections: readonly ReportIdentitySection[] },
-  context: z.RefinementCtx,
-): void {
-  const firstSectionIndexes = new Map(
-    report.sections.map((section, index) => [section.reportSectionId, index] as const).toReversed(),
-  );
-  const firstAuthorIndexes = new Map(
-    report.sections.map((section, index) => [section.authorId, index] as const).toReversed(),
-  );
-  const firstRecordLocations = indexFirstRecordLocations(report.sections);
-
-  report.sections.forEach((section, sectionIndex) => {
-    const previousSection = firstSectionIndexes.get(section.reportSectionId);
-    if (previousSection !== undefined && previousSection !== sectionIndex) {
-      context.addIssue({
-        code: "custom",
-        path: ["sections", sectionIndex, "reportSectionId"],
-        message: `Section ${section.reportSectionId} is duplicated (also at index ${previousSection}).`,
-      });
-    }
-
-    const previousAuthor = firstAuthorIndexes.get(section.authorId);
-    if (previousAuthor !== undefined && previousAuthor !== sectionIndex) {
-      context.addIssue({
-        code: "custom",
-        path: ["sections", sectionIndex, "authorId"],
-        message: `Author ${section.authorId} is duplicated (also at section index ${previousAuthor}).`,
-      });
-    }
-
-    const collections = [
-      ["item", section.items],
-      ["risk", section.risks],
-      ["decision", section.decisions],
-    ] as const;
-    collections.forEach(([recordType, records]) => {
-      records.forEach((record, recordIndex) => {
-        if (record.id === undefined) return;
-        const identity = `${recordType}:${record.id}` as const;
-        const previous = firstRecordLocations.get(identity);
-        if (
-          previous !== undefined &&
-          (previous[0] !== sectionIndex || previous[2] !== recordIndex)
-        ) {
-          context.addIssue({
-            code: "custom",
-            path: ["sections", sectionIndex, `${recordType}s`, recordIndex, "id"],
-            message: `Record identity ${identity} is duplicated (also at section index ${previous[0]}, ${previous[1]} index ${previous[2]}).`,
-          });
-        }
-      });
-    });
-  });
-}
 
 /** Validates the mutable assembled report read model and its publication invariant. */
 export const assembledReportSchema = assembledReportObjectSchema

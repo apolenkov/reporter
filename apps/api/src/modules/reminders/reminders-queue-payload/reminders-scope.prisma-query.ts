@@ -1,3 +1,4 @@
+import type { Prisma } from "@prisma/client";
 import {
   computeReminderFireAt,
   reminderPolicyAppliesTo,
@@ -60,11 +61,47 @@ export async function queryInScopeLeadId(
   return lead?.id ?? null;
 }
 
+const dispatchRuleSelect = {
+  id: true,
+  kind: true,
+  fireAt: true,
+  deadline: true,
+  timezone: true,
+  report: { select: { deadline: true } },
+  policy: true,
+} as const satisfies Prisma.ReminderRuleSelect;
+
+type DispatchRuleRow = Prisma.ReminderRuleGetPayload<{ select: typeof dispatchRuleSelect }>;
+
+interface DispatchableRule {
+  id: string;
+  fireAt: Date;
+  deadline: Date;
+}
+
+// Null unless the stored rule still matches its report deadline and current policy.
+function toDispatchableRule(rule: DispatchRuleRow | null): DispatchableRule | null {
+  if (rule === null) return null;
+  if (rule.report.deadline === null) return null;
+  const reportDeadline = rule.report.deadline;
+  if (
+    rule.deadline.getTime() !== reportDeadline.getTime() ||
+    rule.kind !== rule.policy.kind ||
+    rule.timezone !== rule.policy.timezone ||
+    !reminderPolicyAppliesTo(rule.policy, reportDeadline) ||
+    rule.fireAt.getTime() !==
+      computeReminderFireAt(reportDeadline, rule.policy.offsetMinutes).getTime()
+  ) {
+    return null;
+  }
+  return { id: rule.id, fireAt: rule.fireAt, deadline: rule.deadline };
+}
+
 export function queryActiveRuleForDispatch(
   prisma: PrismaService,
   reportId: string,
   ruleId: string,
-): Promise<{ id: string; fireAt: Date; deadline: Date } | null> {
+): Promise<DispatchableRule | null> {
   return prisma.reminderRule
     .findFirst({
       where: {
@@ -76,32 +113,9 @@ export function queryActiveRuleForDispatch(
         // Manual and automated dispatch share the exact editable lifecycle.
         report: editableReminderReportWhere,
       },
-      select: {
-        id: true,
-        kind: true,
-        fireAt: true,
-        deadline: true,
-        timezone: true,
-        report: { select: { deadline: true } },
-        policy: true,
-      },
+      select: dispatchRuleSelect,
     })
-    .then((rule) => {
-      if (rule === null) return null;
-      if (rule.report.deadline === null) return null;
-      const reportDeadline = rule.report.deadline;
-      if (
-        rule.deadline.getTime() !== reportDeadline.getTime() ||
-        rule.kind !== rule.policy.kind ||
-        rule.timezone !== rule.policy.timezone ||
-        !reminderPolicyAppliesTo(rule.policy, reportDeadline) ||
-        rule.fireAt.getTime() !==
-          computeReminderFireAt(reportDeadline, rule.policy.offsetMinutes).getTime()
-      ) {
-        return null;
-      }
-      return { id: rule.id, fireAt: rule.fireAt, deadline: rule.deadline };
-    });
+    .then(toDispatchableRule);
 }
 
 export async function queryDraftSectionsForDispatch(

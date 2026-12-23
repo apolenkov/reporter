@@ -32,8 +32,8 @@ describe("escalationToBlockedItem", () => {
   });
 
   it("keeps distinct same-name products in separate identity groups", () => {
-    const item = (productId: string, description: string) =>
-      escalationToBlockedItem({
+    const item = (productId: string, description: string) => ({
+      ...escalationToBlockedItem({
         type: "unresolved_risk",
         productId,
         productName: "Platform",
@@ -41,7 +41,9 @@ describe("escalationToBlockedItem", () => {
         authorId: AUTHOR_ID,
         leadName: "Alex Lead",
         description,
-      });
+      }),
+      includesDrafts: false,
+    });
 
     expect(
       groupByProduct([

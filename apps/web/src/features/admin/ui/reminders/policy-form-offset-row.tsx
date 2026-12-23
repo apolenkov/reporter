@@ -184,7 +184,7 @@ export function ReminderOffsetRow({
       <label htmlFor="policy-offset-minutes" className={POLICY_FORM_LABEL_CLASS}>
         {t("reminders.form.sendLabel")}
       </label>
-      <div className="grid gap-2 sm:grid-cols-[88px_minmax(120px,1fr)_minmax(168px,1.2fr)]">
+      <div className="grid gap-2 sm:grid-cols-[5.5rem_minmax(7.5rem,1fr)_minmax(10.5rem,1.2fr)]">
         <OffsetAmountInput {...controls} />
         <OffsetUnitSelect {...controls} />
         <OffsetDirectionSelect {...controls} />

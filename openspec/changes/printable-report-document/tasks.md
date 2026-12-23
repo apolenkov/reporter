@@ -26,6 +26,9 @@
       hides empty product sections, protects cards/table rows, and adds distinct
       status icons with words.
 
+- [x] 3.4 The lead's own report prints no empty card, opens collapsed cards and
+      keeps all weeks on a narrow sheet.
+
 ## 4. Verification
 
 - [x] 4.1 `npx openspec validate printable-report-document --strict`.

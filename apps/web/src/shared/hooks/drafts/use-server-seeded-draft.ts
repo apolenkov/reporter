@@ -6,6 +6,7 @@ export interface ServerSeededDraft<T> {
   readonly draft: T;
   readonly setDraft: (next: T | ((prev: T) => T)) => void;
   readonly markClean: () => void;
+  readonly isDirty: boolean;
 }
 
 // A local draft seeded from a server value that survives background refetches.
@@ -34,5 +35,5 @@ export function useServerSeededDraft<T>(server: T): ServerSeededDraft<T> {
 
   const markClean = useCallback(() => setIsDirty(false), []);
 
-  return { draft, setDraft, markClean };
+  return { draft, setDraft, markClean, isDirty };
 }

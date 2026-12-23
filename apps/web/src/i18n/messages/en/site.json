@@ -17,6 +17,7 @@
       "invalid_assertion": "The SSO response was invalid. Please try again.",
       "session_expired": "Your session has expired. Please sign in again.",
       "unauthorized": "You do not have access to this resource.",
+      "too_many_attempts": "Too many sign-in attempts in a row. Wait a minute, then sign in again.",
       "account_not_ready": "Your account is not ready for work. Ask an Admin to check your group and email."
     }
   },
@@ -38,6 +39,11 @@
     "checkAgain": "Check again",
     "sessionEnded": "Your session has ended. Sign in and we will take you back to the same page.",
     "returnAfterSignIn": "Sign in and we will open the page you asked for."
+  },
+  "sessionEnd": {
+    "session": "Your session ends at {time}. Save what you have typed.",
+    "signIn": "Your sign-in ends at {time}. Save what you have typed and sign in again.",
+    "continue": "Keep working"
   },
   "landing": {
     "taglines": {
@@ -143,6 +149,8 @@
     "copy": "Copy",
     "copied": "Copied",
     "copyFailed": "Copy failed",
+    "copyJobIdAria": "Copy job id {value}",
+    "jobIdCopiedAria": "Copied: job id {value}",
     "detailJobId": "Job ID",
     "detailReportId": "Report ID",
     "detailRequestedBy": "Requested by ID",
@@ -155,9 +163,9 @@
       "status": "Status",
       "actions": "Actions"
     },
-    "toastRetried": "Export {jobId} advanced to a fresh generation.",
-    "toastAlreadyAdvanced": "Export {jobId} already advanced; list refreshed.",
-    "toastNotEligible": "Export {jobId} is not eligible for retry.",
+    "toastRetried": "Export for {period} advanced to a fresh generation.",
+    "toastAlreadyAdvanced": "Export for {period} already advanced; list refreshed.",
+    "toastNotEligible": "Export for {period} is not eligible for retry.",
     "toastRetryFailed": "Could not retry the export",
     "footer": "<link>Exports are generated from a report</link>. Open one and choose Export PDF.",
     "unknownRequester": "Name not specified"

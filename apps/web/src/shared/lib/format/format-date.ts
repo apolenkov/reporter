@@ -3,6 +3,9 @@
 
 import {
   DAYS_PER_WEEK,
+  formatOrganizationClock,
+  formatOrganizationDate,
+  formatOrganizationMomentWithYear,
   HOURS_PER_DAY,
   MINUTES_PER_HOUR,
   MS_PER_DAY,
@@ -40,33 +43,54 @@ function shortDateLabel(date: Date, locale: AppLocale): string {
   return formatterFor(locale).dateTime(date, { month: "short", day: "numeric", timeZone: "UTC" });
 }
 
-/** Date and time; on the reader's clock unless a time zone is given. */
-export function formatDateTime(
-  date: DateInput,
-  locale: AppLocale = "en",
-  timeZone?: string,
-): string {
+/** Date and time in the explicitly supplied time zone. */
+export function formatDateTime(date: DateInput, locale: AppLocale, timeZone: string): string {
   if (!date) return "\u2014";
   const d = date instanceof Date ? date : new Date(date);
   if (Number.isNaN(d.getTime())) {
     return d.toLocaleString(locale === "en" ? "en-US" : "ru-RU", {
       dateStyle: "medium",
       timeStyle: "short",
+      timeZone,
     });
   }
   return formatterFor(locale).dateTime(d, {
     dateStyle: "medium",
     timeStyle: "short",
-    ...(timeZone === undefined ? {} : { timeZone }),
+    timeZone,
   });
 }
 
-/** Clock time for today ("14:05"), with the date for an earlier day; both in the reader's time zone. */
-export function formatRecentMoment(epochMs: number, locale: AppLocale, now = new Date()): string {
+/** The calendar day of a moment in the given time zone, as `YYYY-MM-DD`. */
+export function toZonedDayString(moment: Date, timeZone: string): string {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    timeZone,
+  }).formatToParts(moment);
+  const read = (type: Intl.DateTimeFormatPartTypes): string =>
+    parts.find((part) => part.type === type)?.value ?? "";
+  return `${read("year")}-${read("month")}-${read("day")}`;
+}
+
+/**
+ * Clock time with the zone label for today ("14:05 MSK"), with the organization
+ * date for an earlier day; "today" is the calendar day in the organization's
+ * time zone, not the browser's.
+ */
+export function formatRecentMoment(
+  epochMs: number,
+  locale: AppLocale,
+  timeZone: string,
+  now = new Date(),
+): string {
   const moment = new Date(epochMs);
-  return moment.toDateString() === now.toDateString()
-    ? formatterFor(locale).dateTime(moment, { timeStyle: "short" })
-    : formatDateTime(moment, locale);
+  if (Number.isNaN(moment.getTime())) return formatDateTime(moment, locale, timeZone);
+  if (toZonedDayString(moment, timeZone) === toZonedDayString(now, timeZone)) {
+    return formatOrganizationClock(moment, timeZone, locale);
+  }
+  return formatOrganizationMomentWithYear(moment, timeZone, locale, now);
 }
 
 // `YYYY-MM-DD` prefix of an ISO-8601 timestamp.
@@ -105,12 +129,29 @@ function formatRelativeHours(
   return t("relativePast.hoursAgoCompact", { hours });
 }
 
-export function formatRelativePast(
-  date: Date,
-  now: Date,
-  variant: RelativePastVariant = "compact",
-  locale: AppLocale = "en",
-): string {
+export interface RelativePastOptions {
+  readonly now: Date;
+  /** The organization's time zone: it decides where one day ends. */
+  readonly timeZone: string;
+  readonly variant?: RelativePastVariant;
+  readonly locale?: AppLocale;
+}
+
+// A day or more ago: days are counted and dates named on the organization's calendar.
+function formatPastDay(date: Date, options: Required<RelativePastOptions>): string {
+  const { now, timeZone, variant, locale } = options;
+  if (variant !== "activity") return formatOrganizationDate(date, timeZone, locale);
+  const between =
+    Date.parse(toZonedDayString(now, timeZone)) - Date.parse(toZonedDayString(date, timeZone));
+  // A day lengthened by a clock change can hold 24 hours; it still reads as one day ago.
+  const days = Math.max(1, between / MS_PER_DAY);
+  return days < DAYS_PER_WEEK
+    ? createTranslatorFor(locale, "common")("relativePast.daysAgo", { days })
+    : formatterFor(locale).dateTime(date, { timeZone });
+}
+
+export function formatRelativePast(date: Date, options: RelativePastOptions): string {
+  const { now, variant = "compact", locale = "en" } = options;
   const t = createTranslatorFor(locale, "common");
   const diffSeconds = Math.max(0, Math.floor((now.getTime() - date.getTime()) / MS_PER_SECOND));
   if (
@@ -125,11 +166,7 @@ export function formatRelativePast(
   if (minutes < MINUTES_PER_HOUR) return t("relativePast.minutesAgo", { count: minutes });
   const hours = Math.floor(minutes / MINUTES_PER_HOUR);
   if (hours < HOURS_PER_DAY) return formatRelativeHours(hours, variant, locale);
-  if (variant !== "activity") return shortDateLabel(date, locale);
-  const days = Math.floor(hours / HOURS_PER_DAY);
-  return days < DAYS_PER_WEEK
-    ? t("relativePast.daysAgo", { days })
-    : formatterFor(locale).dateTime(date, { timeZone: "UTC" });
+  return formatPastDay(date, { ...options, variant, locale });
 }
 
 function toDate(date: Date | string): Date {

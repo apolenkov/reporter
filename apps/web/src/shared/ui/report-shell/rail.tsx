@@ -8,7 +8,7 @@ export function Rail({
 }): JSX.Element {
   return (
     <span
-      className={`min-h-[22px] self-stretch rounded-[2px] bg-[var(--rail-tone)] ${className ?? ""}`}
+      className={`min-h-5.5 self-stretch rounded-[0.125rem] bg-[var(--rail-tone)] ${className ?? ""}`}
       style={{ "--rail-tone": tone } as CSSProperties}
       aria-hidden="true"
     />

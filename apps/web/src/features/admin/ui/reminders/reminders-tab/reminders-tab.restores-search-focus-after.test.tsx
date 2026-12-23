@@ -291,14 +291,13 @@ describe("RemindersTab — permanent delete", () => {
     vi.clearAllMocks();
   });
 
-  it("keeps Remove as a destructive menu item", async () => {
+  it("keeps Delete as a destructive menu item", async () => {
     const user = userEvent.setup();
     renderTab();
     await user.click(screen.getByTestId(`policy-menu-${policyDeadline.id}`));
-    expect(screen.getByTestId(`remove-${policyDeadline.id}`)).toHaveAttribute(
-      "data-variant",
-      "destructive",
-    );
+    const item = screen.getByTestId(`remove-${policyDeadline.id}`);
+    expect(item).toHaveAttribute("data-variant", "destructive");
+    expect(item).toHaveAccessibleName("Delete");
   });
 
   it("warns that delete is permanent and calls removePolicy", async () => {
@@ -322,7 +321,7 @@ describe("RemindersTab — permanent delete", () => {
     expect(removePolicyEntry.mutationFn.mock.calls[0]?.[0]).toEqual({
       id: policyDeadline.id,
     });
-    expect(toastSuccess).toHaveBeenCalledWith("Reminder removed");
+    expect(toastSuccess).toHaveBeenCalledWith("Reminder deleted");
   });
 });
 

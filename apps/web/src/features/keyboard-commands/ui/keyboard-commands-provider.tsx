@@ -6,7 +6,7 @@ import { type JSX, type ReactNode, useEffect, useRef, useState } from "react";
 
 import { useIsMac } from "../../../shared/hooks/browser/use-is-mac";
 import { useSession } from "../../../shared/lib/auth/session-provider";
-import { QUICK_JUMP_EVENT } from "../../../shared/lib/keyboard/keyboard-events";
+import { QUICK_JUMP_EVENT, requestJumpTarget } from "../../../shared/lib/keyboard/keyboard-events";
 import {
   isEditableTarget,
   type KeyboardScreen,
@@ -55,6 +55,7 @@ function usePendingFocus(paletteOpen: boolean, pendingFocusIdRef: React.RefObjec
       if (focusJumpTarget(id)) observer.disconnect();
     });
     observer.observe(document.body, { childList: true, subtree: true });
+    requestJumpTarget(id);
     const timer = window.setTimeout(() => observer.disconnect(), TARGET_WAIT_MS);
     return () => {
       observer.disconnect();

@@ -206,12 +206,12 @@ describe("assertPdfExportJobIdentity (pre-render gate)", () => {
     const job = await service.requestPdfExport(reportId, requesterSession);
 
     await expect(
-      service.assertPdfExportJobIdentity(
-        job.jobId,
+      service.assertPdfExportJobIdentity({
+        jobId: job.jobId,
         reportId,
-        requesterSession.userId,
-        job.generation,
-      ),
+        requestedBy: requesterSession.userId,
+        generation: job.generation,
+      }),
     ).resolves.toBeUndefined();
   });
 
@@ -227,7 +227,12 @@ describe("assertPdfExportJobIdentity (pre-render gate)", () => {
     });
 
     await expect(
-      service.assertPdfExportJobIdentity(job.jobId, reportId, requesterSession.userId, 1),
+      service.assertPdfExportJobIdentity({
+        jobId: job.jobId,
+        reportId,
+        requestedBy: requesterSession.userId,
+        generation: 1,
+      }),
     ).rejects.toBeInstanceOf(PdfExportDomainError);
   });
 
@@ -237,12 +242,12 @@ describe("assertPdfExportJobIdentity (pre-render gate)", () => {
     await service.markExportFailed(job.jobId, job.generation, "crashed");
 
     await expect(
-      service.assertPdfExportJobIdentity(
-        job.jobId,
+      service.assertPdfExportJobIdentity({
+        jobId: job.jobId,
         reportId,
-        requesterSession.userId,
-        job.generation,
-      ),
+        requestedBy: requesterSession.userId,
+        generation: job.generation,
+      }),
     ).rejects.toBeInstanceOf(PdfExportDomainError);
   });
 
@@ -251,12 +256,12 @@ describe("assertPdfExportJobIdentity (pre-render gate)", () => {
     const job = await service.requestPdfExport(reportId, requesterSession);
 
     await expect(
-      service.assertPdfExportJobIdentity(
-        job.jobId,
+      service.assertPdfExportJobIdentity({
+        jobId: job.jobId,
         reportId,
-        "00000000-0000-4000-8000-00000000bbbb",
-        job.generation,
-      ),
+        requestedBy: "00000000-0000-4000-8000-00000000bbbb",
+        generation: job.generation,
+      }),
     ).rejects.toBeInstanceOf(PdfExportDomainError);
   });
 });
@@ -274,7 +279,10 @@ describe("generation-fenced terminal writes", () => {
     // A generation-1 worker finishing late claims its own generation; the
     // pending(2) row rejects the write and stays queued.
     await expect(
-      service.markExportCompleted(job.jobId, 1, `/pdfs/${job.jobId}.pdf`, "stale-sha"),
+      service.markExportCompleted(job.jobId, 1, {
+        artifactUrl: `/pdfs/${job.jobId}.pdf`,
+        checksum: "stale-sha",
+      }),
     ).rejects.toBeInstanceOf(PdfExportStateConflictError);
     await expect(
       service.getPdfExportStatus(job.jobId, requesterSession.userId),

@@ -11,16 +11,50 @@ export type AuthorizedReportRetrieval = Readonly<{
   sectionScopes: readonly SectionScope[];
 }>;
 
-const sharedProductsByAuthor = (
-  entries: readonly (readonly [string, readonly string[]])[],
-): ReadonlyMap<string, ReadonlySet<string>> =>
-  new Map(entries.map(([authorId, productIds]) => [authorId, new Set(productIds)]));
+type AuthorizationSnapshot = Awaited<
+  ReturnType<ReportSearchAccessRepository["getAuthorizationSnapshot"]>
+>;
+
+interface ProvenReportAccess {
+  readonly actorId: string;
+  readonly reportIds: ReadonlySet<string>;
+  readonly sharedProducts: ReadonlyMap<string, ReadonlySet<string>>;
+}
+
+const foreignAuthorIds = (
+  actorId: string,
+  occurrences: readonly ReportOccurrence[],
+): readonly string[] =>
+  uniqueStrings(
+    occurrences.flatMap((occurrence) =>
+      occurrence.sections
+        .filter((section) => section.authorId !== actorId)
+        .map((section) => section.authorId),
+    ),
+  );
+
+const provenReportAccess = (
+  actorId: string,
+  occurrences: readonly ReportOccurrence[],
+  snapshot: AuthorizationSnapshot,
+): ProvenReportAccess => {
+  const reportIds = new Set(snapshot.ownSectionReportIds);
+  const accessibleOccurrences = occurrences.filter((occurrence) =>
+    reportIds.has(occurrence.reportId),
+  );
+  const sharedProducts = new Map(
+    foreignAuthorIds(actorId, accessibleOccurrences).map(
+      (authorId) =>
+        [authorId, new Set(snapshot.sharedProductIdsByAuthor.get(authorId) ?? [])] as const,
+    ),
+  );
+  return { actorId, reportIds, sharedProducts };
+};
 
 const authorizedSection = (
-  actorId: string,
   occurrence: ReportOccurrence,
   section: ReportOccurrence["sections"][number],
-  sharedProducts: ReadonlyMap<string, ReadonlySet<string>>,
+  { actorId, sharedProducts }: ProvenReportAccess,
 ): SectionScope | null => {
   if (section.authorId === actorId) {
     return {
@@ -46,18 +80,16 @@ const authorizedSection = (
 };
 
 const authorizedOccurrence = (
-  actorId: string,
   occurrence: ReportOccurrence,
-  reportAccess: ReadonlySet<string>,
-  sharedProducts: ReadonlyMap<string, ReadonlySet<string>>,
+  access: ProvenReportAccess,
 ): Readonly<{
   occurrence: ReportOccurrence;
   scopes: readonly SectionScope[];
 }> | null => {
-  if (!reportAccess.has(occurrence.reportId)) return null;
+  if (!access.reportIds.has(occurrence.reportId)) return null;
 
   const scopes = occurrence.sections.flatMap((section) => {
-    const scope = authorizedSection(actorId, occurrence, section, sharedProducts);
+    const scope = authorizedSection(occurrence, section, access);
     return scope ? [scope] : [];
   });
   return scopes.length > 0
@@ -82,39 +114,15 @@ export async function authorizeReportOccurrences(
   occurrences: readonly ReportOccurrence[],
 ): Promise<AuthorizedReportRetrieval> {
   const reportIds = uniqueStrings(occurrences.map((occurrence) => occurrence.reportId));
-  const candidateForeignAuthorIds = uniqueStrings(
-    occurrences.flatMap((occurrence) =>
-      occurrence.sections
-        .filter((section) => section.authorId !== actorId)
-        .map((section) => section.authorId),
-    ),
-  );
+  const candidateForeignAuthorIds = foreignAuthorIds(actorId, occurrences);
   const atomicSnapshot = await repository.getAuthorizationSnapshot(
     actorId,
     reportIds,
     candidateForeignAuthorIds,
   );
-  const reportAccess = new Set(atomicSnapshot.ownSectionReportIds);
-  const foreignAuthorIds = uniqueStrings(
-    occurrences
-      .filter((occurrence) => reportAccess.has(occurrence.reportId))
-      .flatMap((occurrence) =>
-        occurrence.sections
-          .filter((section) => section.authorId !== actorId)
-          .map((section) => section.authorId),
-      ),
-  );
-  const sharedProducts = foreignAuthorIds.map(
-    (authorId) => [authorId, atomicSnapshot.sharedProductIdsByAuthor.get(authorId) ?? []] as const,
-  );
-  const sharedProductsByAuthorIndex = sharedProductsByAuthor(sharedProducts);
+  const access = provenReportAccess(actorId, occurrences, atomicSnapshot);
   const authorized = occurrences.flatMap((occurrence) => {
-    const result = authorizedOccurrence(
-      actorId,
-      occurrence,
-      reportAccess,
-      sharedProductsByAuthorIndex,
-    );
+    const result = authorizedOccurrence(occurrence, access);
     return result ? [result] : [];
   });
 

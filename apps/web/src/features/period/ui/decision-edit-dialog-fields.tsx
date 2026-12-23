@@ -7,6 +7,8 @@ import type { RefObject } from "react";
 import type { JSX } from "react";
 
 import { useTranslations } from "../../../i18n/provider";
+import { useOrganizationTimeZone } from "../../../shared/lib/auth/session-provider";
+import { toZonedDayString } from "../../../shared/lib/format/format-date";
 import { RecordTextareaField } from "../../../shared/ui/forms/record-textarea-field";
 import type { ParentActivityOption, Product, RecordParent } from "../../report-sections";
 import { ParentPicker, StageStep } from "../../report-sections";
@@ -101,8 +103,9 @@ function DecisionDeadlineField({
   onDeadlineChange,
 }: Pick<DecisionProseColumnProps, "deadline" | "onDeadlineChange">) {
   const t = useTranslations("leadPeriod");
-  // ISO dates compare lexicographically; en-CA formats the local day as such.
-  const isPast = deadline !== "" && deadline < new Date().toLocaleDateString("en-CA");
+  const timeZone = useOrganizationTimeZone();
+  // ISO dates compare lexicographically; today is the organization's calendar day.
+  const isPast = deadline !== "" && deadline < toZonedDayString(new Date(), timeZone);
   return (
     <div>
       <Field id="dec-deadline" label={t("decision.deadline")}>

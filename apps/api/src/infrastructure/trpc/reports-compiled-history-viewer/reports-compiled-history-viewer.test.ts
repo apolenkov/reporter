@@ -57,7 +57,7 @@ describe("reports.compiledHistory — router delegation", () => {
       truncated: false,
       organizationTimeZone: "UTC",
     });
-    expect(compiledHistory).toHaveBeenCalledWith(viewerSession, true);
+    expect(compiledHistory).toHaveBeenCalledWith(viewerSession, true, undefined);
   });
 
   it("defaults includeArchive to false when the input is omitted", async () => {
@@ -74,6 +74,26 @@ describe("reports.compiledHistory — router delegation", () => {
 
     await caller.reports.compiledHistory();
 
-    expect(compiledHistory).toHaveBeenCalledWith(viewerSession, false);
+    expect(compiledHistory).toHaveBeenCalledWith(viewerSession, false, undefined);
+  });
+
+  it("forwards the one report asked for", async () => {
+    const compiledHistory = vi.fn(() =>
+      Promise.resolve({
+        entries: [],
+        archiveCount: 0,
+        completedStreak: 0,
+        truncated: false,
+        organizationTimeZone: "UTC",
+      }),
+    );
+    const reportId = "d4444444-4444-4444-8444-444444444444";
+
+    await buildCaller(compiledHistory, viewerSession).reports.compiledHistory({
+      includeArchive: true,
+      reportId,
+    });
+
+    expect(compiledHistory).toHaveBeenCalledWith(viewerSession, true, reportId);
   });
 });

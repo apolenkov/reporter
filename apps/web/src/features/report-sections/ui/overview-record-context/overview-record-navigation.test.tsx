@@ -1,5 +1,6 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { Popover, PopoverAnchor } from "@weeklyreport/ui/components/ui/popover";
 import { toast } from "sonner";
 import { afterEach, expect, it, vi } from "vitest";
 
@@ -7,6 +8,7 @@ import { item } from "../status-overview-inline-item-editor/status-overview-item
 import { StatusOverviewItemPreview } from "../status-overview-item-metadata/status-overview-item-preview";
 import { OverviewRecordContext } from "./overview-record-context";
 import { setupPanel } from "./overview-record-panel.test-support";
+import { OverviewRecordSurface } from "./overview-record-surface";
 
 afterEach(() => vi.restoreAllMocks());
 it.each([true, false])(
@@ -60,4 +62,41 @@ it("says why Alt+arrow does not move a record that is open for reading", async (
   act(() => screen.getByRole("button", { name: "Move to next week" }).focus());
   await userEvent.keyboard("{Alt>}{ArrowRight}{/Alt}");
   expect(info).toHaveBeenCalledExactlyOnceWith("You do not have permission to edit this item.");
+});
+
+it("closes a clean panel on a press outside, but not on a message above the page", async () => {
+  const close = vi.fn();
+  const onContinue = vi.fn();
+  render(
+    <>
+      <div role="status" data-notice="">
+        <button type="button" onClick={onContinue}>
+          Continue
+        </button>
+      </div>
+      <p>Page</p>
+      <Popover open>
+        <PopoverAnchor />
+        <OverviewRecordSurface
+          trigger={{ current: null }}
+          dirty={false}
+          nested={false}
+          close={close}
+          cancel={vi.fn()}
+        >
+          <button type="button">Save</button>
+        </OverviewRecordSurface>
+      </Popover>
+    </>,
+  );
+  // The popover listens for outside presses only from the next task on.
+  await new Promise((resolve) => setTimeout(resolve, 0));
+
+  await userEvent.click(screen.getByRole("button", { name: "Continue" }));
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  expect(onContinue).toHaveBeenCalledOnce();
+  expect(close).not.toHaveBeenCalled();
+
+  await userEvent.click(screen.getByText("Page"));
+  await waitFor(() => expect(close).toHaveBeenCalled());
 });

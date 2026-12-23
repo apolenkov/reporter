@@ -22,7 +22,7 @@ import { AssigneeLabel, StageChipContent } from "../stage/stage-chip-parts";
 const CHIP_BASE_CLASSES =
   "relative w-full max-lg:min-h-[var(--touch-target-min)] p-2 rounded-lg inline-flex items-center justify-start gap-2 text-left text-xs font-semibold transition-[background-color,border-color,box-shadow,opacity,filter] duration-150 lg:gap-1 lg:px-1.5";
 const CHIP_EDITABLE_CLASSES =
-  "cursor-pointer hover:opacity-80 hover:saturate-50 hover:shadow-[0_0_0_2.5px_var(--card-surface-border)]";
+  "cursor-pointer hover:opacity-80 hover:saturate-50 hover:shadow-[0_0_0_0.15625rem_var(--card-surface-border)]";
 const CHIP_EMPTY_CLASSES =
   "cursor-pointer border-dashed animate-[sdlc-pulse_3s_infinite] motion-reduce:animate-none hover:animate-none hover:shadow-[var(--shadow-stage-empty-hover)]";
 const CHIP_LOCKED_CLASSES = "cursor-not-allowed";

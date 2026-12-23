@@ -47,14 +47,22 @@ describe("TrafficLightHistoryTable", () => {
               projectName: "Alpha",
               statuses: ["green", null],
               riskCounts: noRisks,
+              newRiskCounts: noRisks,
             },
             {
               projectId: "beta",
               projectName: "Beta",
               statuses: ["yellow", "red"],
               riskCounts: noRisks,
+              newRiskCounts: noRisks,
             },
-            { projectId: "gamma", projectName: "Gamma", statuses: ["green"], riskCounts: noRisks },
+            {
+              projectId: "gamma",
+              projectName: "Gamma",
+              statuses: ["green"],
+              riskCounts: noRisks,
+              newRiskCounts: noRisks,
+            },
           ]}
           openRisks={noRisks}
         />
@@ -65,8 +73,8 @@ describe("TrafficLightHistoryTable", () => {
     });
     expect(table).toBeVisible();
     expect(table.closest(".sr-only")).toBeNull();
-    for (const range of ["Aug 17\u201323, 2026", "Aug 24\u201330, 2026"])
-      expect(within(table).getByRole("columnheader", { name: range })).toHaveAttribute(
+    for (const headerName of ["Aug 17\u201323, 2026", "Aug 24\u201330, 2026 Latest"] as const)
+      expect(within(table).getByRole("columnheader", { name: headerName })).toHaveAttribute(
         "scope",
         "col",
       );
@@ -103,32 +111,49 @@ describe("TrafficLightHistoryTable", () => {
         projectName: "Green A",
         statuses: ["green", "green"],
         riskCounts: noRisks,
+        newRiskCounts: noRisks,
       },
       {
         projectId: "yellow-a",
         projectName: "Yellow A",
         statuses: ["green", "yellow"],
         riskCounts: noRisks,
+        newRiskCounts: noRisks,
       },
-      { projectId: "empty", projectName: "Empty", statuses: [null, null], riskCounts: noRisks },
+      {
+        projectId: "empty",
+        projectName: "Empty",
+        statuses: [null, null],
+        riskCounts: noRisks,
+        newRiskCounts: noRisks,
+      },
       {
         projectId: "red-a",
         projectName: "Red A",
         statuses: ["yellow", "red"],
         riskCounts: noRisks,
+        newRiskCounts: noRisks,
       },
       {
         projectId: "yellow-b",
         projectName: "Yellow B",
         statuses: ["yellow", "green"],
         riskCounts: noRisks,
+        newRiskCounts: noRisks,
       },
-      { projectId: "red-b", projectName: "Red B", statuses: ["red", null], riskCounts: noRisks },
+      {
+        projectId: "red-b",
+        projectName: "Red B",
+        statuses: ["red", null],
+        riskCounts: noRisks,
+        newRiskCounts: noRisks,
+      },
       {
         projectId: "green-b",
         projectName: "Green B",
         statuses: ["green", "green"],
         riskCounts: noRisks,
+        newRiskCounts: noRisks,
       },
     ];
     const original = structuredClone(rows);
@@ -180,16 +205,18 @@ describe("TrafficLightHistoryTable", () => {
           projectName: "Alpha",
           statuses: ["yellow", "red", "green"],
           riskCounts: [0, 0, 0],
+          newRiskCounts: [0, 0, 0],
         },
       ],
       openRisks: [0, 0, 0],
+      newRisksWithoutProduct: [0, 0, 0],
     };
     const original = structuredClone(history);
     render(<TrafficLightHistoryTable {...history} headingId="history-heading" />);
 
     expect(screen.getAllByRole("columnheader").map((header) => header.textContent)).toEqual([
       "Product",
-      "Aug 31\u2013Sep 6, 2026",
+      "Aug 31\u2013Sep 6, 2026 Latest",
       "Aug 24\u201330, 2026",
       "Aug 17\u201323, 2026",
     ]);

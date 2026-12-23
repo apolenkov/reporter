@@ -5,6 +5,23 @@ import { recoveryReadOnlyReason } from "../../domain/report-section-merge/retain
 import { queryCurrentFormReportId } from "../retained-incomplete-records/retained-incomplete-records.query.js";
 import { privateDraftOwnerWhere } from "./private-draft-entitlement.js";
 
+function findOwnSectionRecords(
+  prisma: Prisma.TransactionClient,
+  actorId: string,
+  sectionIds: readonly string[],
+) {
+  return prisma.reportSection.findMany({
+    where: { id: { in: [...sectionIds] }, ...privateDraftOwnerWhere(actorId) },
+    select: {
+      id: true,
+      reportId: true,
+      report: { select: { status: true, periodStatus: true, archived: true } },
+      risks: { select: { impact: true, mitigation: true } },
+      decisions: { select: { impact: true } },
+    },
+  });
+}
+
 /**
  * Counts the unfinished risks and decisions the given own sections hold now,
  * keyed by section id, for history's recovery link. It answers only for
@@ -19,16 +36,7 @@ export async function queryRetainedDraftCounts(
   sectionIds: readonly string[],
 ): Promise<ReadonlyMap<string, RetainedDraftCounts>> {
   if (sectionIds.length === 0) return new Map();
-  const sources = await prisma.reportSection.findMany({
-    where: { id: { in: [...sectionIds] }, ...privateDraftOwnerWhere(actorId) },
-    select: {
-      id: true,
-      reportId: true,
-      report: { select: { status: true, periodStatus: true, archived: true } },
-      risks: { select: { impact: true, mitigation: true } },
-      decisions: { select: { impact: true } },
-    },
-  });
+  const sources = await findOwnSectionRecords(prisma, actorId, sectionIds);
   const drafted = sources.flatMap((source) => {
     const risks = source.risks.filter((risk) => !isCompleteRisk(risk)).length;
     const decisions = source.decisions.filter((decision) => !isCompleteDecision(decision)).length;

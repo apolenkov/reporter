@@ -3,9 +3,18 @@ import "@testing-library/jest-dom/vitest";
 
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
+import { SessionContext, type SessionState } from "../../../../shared/lib/auth/session-provider";
 import { StatusOverviewCommentsView } from "./status-overview-comments-view";
+
+const SESSION: SessionState = {
+  user: null,
+  organization: { shortName: "Demo", fullName: "Product Team", timeZone: "Europe/Moscow" },
+  isLoading: false,
+  isAuthenticated: true,
+};
 
 const comment = {
   id: "30000000-0000-4000-8000-000000000001",
@@ -232,6 +241,27 @@ it("hides supplied messages when the discussion is unavailable", () => {
   );
   expect(screen.getByRole("status")).toHaveTextContent(/no longer available/);
   expect(screen.queryByText(comment.text)).toBeNull();
+});
+
+it("shows one organization time with its zone on the server and in the browser", () => {
+  const previousTimeZone = process.env.TZ;
+  process.env.TZ = "America/New_York";
+  try {
+    const late = { ...comment, createdAt: new Date("2025-12-30T21:30:00.000Z") };
+    const view = (
+      <SessionContext.Provider value={SESSION}>
+        <StatusOverviewCommentsView id="c" itemLabel="Item" comments={[late]} onClose={vi.fn()} />
+      </SessionContext.Provider>
+    );
+    // Dec 31 of the past year in Moscow, still Dec 30 in UTC and on the host.
+    const expected = "Wed, Dec 31, 2025, 12:30 AM MSK";
+
+    expect(renderToStaticMarkup(view)).toContain(expected);
+    expect(render(view).container.textContent).toContain(expected);
+  } finally {
+    if (previousTimeZone === undefined) delete process.env.TZ;
+    else process.env.TZ = previousTimeZone;
+  }
 });
 
 it("labels messages as possibly outdated after a failed read", () => {

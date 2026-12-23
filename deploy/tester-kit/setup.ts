@@ -22,6 +22,7 @@ import {
   pipeline,
   say,
   sourceEnv,
+  valueOrFallback,
 } from "../shared/proc.ts";
 import { env, requireSecrets, requireSecretShapes, SECRET_SPECS } from "../shared/secrets.ts";
 import { APP_PORT, HERE, KC_PORT, NS, STATE_DIR } from "./env.ts";
@@ -100,12 +101,15 @@ const create = (...args: string[]): readonly [string, string[]] => [
   ["-n", NS, "create", ...args, "--dry-run=client", "-o", "yaml"],
 ];
 
-async function createResources(): Promise<void> {
+async function createNamespace(): Promise<void> {
   say(`Creating namespace ${NS}...`);
   await kubectlApply(
     ["kubectl", ["create", "namespace", NS, "--dry-run=client", "-o", "yaml"]],
     [],
   );
+}
+
+async function createSecrets(): Promise<void> {
   say("Creating Kubernetes secrets...");
   const literal = (name: string): string => `--from-literal=${name}=${env(name)}`;
   await kubectlApply(
@@ -128,6 +132,9 @@ async function createResources(): Promise<void> {
       `--from-literal=ADMIN_PASSWORD=${env("KC_ADMIN_PASSWORD")}`,
     ),
   );
+}
+
+async function createThemeConfig(): Promise<void> {
   await kubectlApply(
     create(
       "configmap",
@@ -137,6 +144,12 @@ async function createResources(): Promise<void> {
       `--from-file=roles.css=${HERE}/keycloak-theme/roles.css`,
     ),
   );
+}
+
+async function createResources(): Promise<void> {
+  await createNamespace();
+  await createSecrets();
+  await createThemeConfig();
 }
 
 async function deploy(): Promise<void> {
@@ -155,22 +168,15 @@ async function deploy(): Promise<void> {
   say("✓ Infrastructure ready");
 }
 
-await main(async () => {
-  const appOrigin = process.env.APP_ORIGIN || `http://localhost:${APP_PORT}`;
-  const kcOrigin = process.env.KC_ORIGIN || `http://localhost:${KC_PORT}`;
-  Object.assign(process.env, { APP_ORIGIN: appOrigin, KC_ORIGIN: kcOrigin });
-
+// Relative paths of the generated files resolve inside the private STATE_DIR.
+function enterStateDirectory(): void {
   mkdirSync(STATE_DIR, { recursive: true });
   chmodSync(STATE_DIR, PRIVATE_DIRECTORY);
   process.chdir(STATE_DIR);
+}
 
-  await ensureIdentity();
-  await ensureSecrets();
-  Object.assign(process.env, await sourceEnv("./secrets.env"));
-  requireSecrets();
-  requireSecretShapes();
-
-  // IdP identity for the Keycloak realm.
+// IdP identity for the Keycloak realm.
+async function renderRealm(): Promise<void> {
   process.env.IDP_CERT_B64 = await derBase64(
     "x509 -in idp.crt -outform der",
     "the IdP certificate",
@@ -181,11 +187,31 @@ await main(async () => {
   );
   await render(`${HERE}/realm.template.json`, "realm.json");
   writeFileSync("idp-cert.b64", env("IDP_CERT_B64"));
-  // Login theme with role buttons; the passwords come from secrets.env, outside Git.
+}
+
+// Login theme with role buttons; the passwords come from secrets.env, outside Git.
+async function renderLoginTheme(): Promise<void> {
   const passwords = ["PW_LEAD1", "PW_HEAD", "PW_VIEWER", "PW_ADMIN"];
   await render(`${HERE}/keycloak-theme/roles.js.tpl`, "roles.js", [
     passwords.map((name) => `\${${name}}`).join(" "),
   ]);
+}
+
+await main(async () => {
+  const appOrigin = valueOrFallback(process.env.APP_ORIGIN, `http://localhost:${APP_PORT}`);
+  const kcOrigin = valueOrFallback(process.env.KC_ORIGIN, `http://localhost:${KC_PORT}`);
+  Object.assign(process.env, { APP_ORIGIN: appOrigin, KC_ORIGIN: kcOrigin });
+
+  enterStateDirectory();
+
+  await ensureIdentity();
+  await ensureSecrets();
+  Object.assign(process.env, await sourceEnv("./secrets.env"));
+  requireSecrets();
+  requireSecretShapes();
+
+  await renderRealm();
+  await renderLoginTheme();
 
   await createResources();
   await deploy();

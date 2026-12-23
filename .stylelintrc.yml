@@ -1,5 +1,8 @@
 extends: stylelint-config-standard
 
+# A disable comment would be an exception nobody reviewed, as noInlineConfig forbids in ESLint.
+ignoreDisables: true
+
 # Theme tokens and Tailwind's default scale are defined outside the file being
 # linted, so no-unknown-custom-properties resolves against these references.
 referenceFiles:

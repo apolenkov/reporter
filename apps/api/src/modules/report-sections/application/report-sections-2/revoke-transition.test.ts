@@ -24,8 +24,7 @@ describe("applyRevokeTransition", () => {
           "reportSection"
         >,
         "44444444-4444-4444-8444-444444444444",
-        "55555555-5555-4555-8555-555555555555",
-        { scope: {}, expectedVersion: 3 },
+        { revokedBy: "55555555-5555-4555-8555-555555555555", scope: {}, expectedVersion: 3 },
       ),
     ).resolves.toBe(0);
     expect(updateMany).toHaveBeenCalledWith({

@@ -257,7 +257,9 @@ describe("WeeklyReportPrismaRepository.getVisibleReportId / getLatestPublishedVi
   };
 
   it("getVisibleReportId checks the exact id, group-scoped", async () => {
-    const findFirst = vi.fn((_args: unknown) => Promise.resolve({ id: CURRENT_ID }));
+    const findFirst = vi.fn<(args: unknown) => Promise<{ id: string }>>(() =>
+      Promise.resolve({ id: CURRENT_ID }),
+    );
     const repository = createLookupRepository({ findFirst });
 
     const result = await repository.getVisibleReportId(CURRENT_ID, viewerSession);

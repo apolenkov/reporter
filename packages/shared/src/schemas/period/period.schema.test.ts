@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { omitProperties } from "../../object/omit-properties.js";
 import {
   adminCreatePeriodManualSchema,
   adminUpdatePeriodManualSchema,
@@ -79,7 +80,7 @@ describe("reportPeriodSchema — publishedById", () => {
   });
 
   it("rejects an absent publisher id", () => {
-    const { publishedById: _publishedById, ...withoutPublisher } = validPeriod;
+    const withoutPublisher = omitProperties(validPeriod, ["publishedById"]);
     expect(() => reportPeriodSchema.parse(withoutPublisher)).toThrow();
   });
 });
@@ -120,7 +121,7 @@ describe("reportPeriodSchema — nullable deadline", () => {
   });
 
   it("still rejects an ABSENT deadline (null must be explicit)", () => {
-    const { deadline: _dropped, ...withoutDeadline } = validPeriod;
+    const withoutDeadline = omitProperties(validPeriod, ["deadline"]);
     expect(() => reportPeriodSchema.parse(withoutDeadline)).toThrow();
   });
 });

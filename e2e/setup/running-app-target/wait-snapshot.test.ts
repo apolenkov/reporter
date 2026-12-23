@@ -4,16 +4,18 @@ import test, { mock } from "node:test";
 import type { BrowserSnapshot } from "../../lead-form/browser.js";
 
 const commands: string[][] = [];
-let snapshots: BrowserSnapshot[] = [];
-let failWait: Error | null = null;
+const snapshotState: { snapshots: BrowserSnapshot[]; failWait: Error | null } = {
+  snapshots: [],
+  failWait: null,
+};
 
 const command = mock.fn((args: readonly string[]) => {
   commands.push([...args]);
-  if (args[0] === "wait" && failWait) return Promise.reject(failWait);
+  if (args[0] === "wait" && snapshotState.failWait) return Promise.reject(snapshotState.failWait);
   return Promise.resolve({});
 });
 const snapshot = mock.fn(() => {
-  const next = snapshots.shift();
+  const next = snapshotState.snapshots.shift();
   assert(next, "unexpected extra snapshot");
   return Promise.resolve(next);
 });
@@ -37,7 +39,7 @@ const page = (snapshotText: string): BrowserSnapshot => ({
 void test("waitSnapshot waits on a DOM change between snapshots instead of re-snapshotting", async () => {
   commands.length = 0;
   snapshot.mock.resetCalls();
-  snapshots = [page("loading"), page("loading"), page("ready")];
+  snapshotState.snapshots = [page("loading"), page("loading"), page("ready")];
   const observed = await waitSnapshot((data) => data.snapshot === "ready", "ready page");
   assert.equal(observed.snapshot, "ready");
   assert.deepEqual(
@@ -50,22 +52,22 @@ void test("waitSnapshot waits on a DOM change between snapshots instead of re-sn
 
 void test("waitSnapshot treats a failed or timed-out wait as a reason to re-observe", async () => {
   commands.length = 0;
-  failWait = new Error("Wait timed out");
-  snapshots = [page("loading"), page("ready")];
+  snapshotState.failWait = new Error("Wait timed out");
+  snapshotState.snapshots = [page("loading"), page("ready")];
   const observed = await waitSnapshot((data) => data.snapshot === "ready", "ready page");
-  failWait = null;
+  snapshotState.failWait = null;
   assert.equal(observed.snapshot, "ready");
 });
 
 void test("waitSnapshot propagates AbortError from the wait", async () => {
   commands.length = 0;
-  failWait = Object.assign(new Error("aborted"), { name: "AbortError" });
-  snapshots = [page("loading")];
+  snapshotState.failWait = Object.assign(new Error("aborted"), { name: "AbortError" });
+  snapshotState.snapshots = [page("loading")];
   await assert.rejects(
     waitSnapshot(() => false, "never"),
     { name: "AbortError" },
   );
-  failWait = null;
+  snapshotState.failWait = null;
 });
 
 void test("a lost observer reply accepts only a fresh matching snapshot", async () => {
@@ -77,7 +79,7 @@ void test("a lost observer reply accepts only a fresh matching snapshot", async 
   });
   for (const text of ["ready", "loading"]) {
     command.mock.mockImplementationOnce(() => Promise.reject(error));
-    snapshots = [page(text)];
+    snapshotState.snapshots = [page(text)];
     const observing = waitSnapshot((data) => data.snapshot === "ready", "ready");
     if (text === "ready") assert.equal((await observing).snapshot, text);
     else await assert.rejects(observing, (reason) => reason === error);
@@ -87,7 +89,7 @@ void test("a lost observer reply accepts only a fresh matching snapshot", async 
 void test("a different observer error propagates before taking a snapshot", async () => {
   const error = new Error("eval failed");
   command.mock.mockImplementationOnce(() => Promise.reject(error));
-  snapshots = [];
+  snapshotState.snapshots = [];
   await assert.rejects(
     waitSnapshot(() => true, "ready"),
     (reason) => reason === error,

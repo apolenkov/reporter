@@ -9,7 +9,7 @@ import {
 } from "@weeklyreport/shared";
 import type { Request, RequestHandler, Response } from "express";
 
-import { PrismaService } from "../../infrastructure/prisma/prisma.service.js";
+import type { PrismaService } from "../../infrastructure/prisma/prisma.service.js";
 import {
   type HumanSessionDeps,
   resolveHumanSession,
@@ -118,12 +118,44 @@ function openReadOnlyNoFollow(filePath: string): Promise<number | "ENOENT" | "EL
   });
 }
 
-interface StreamArtifactInput {
+interface DownloadTarget {
   readonly res: Response;
-  readonly artifact: { readonly filePath: string; readonly fd: number };
   readonly deps: PdfDownloadDeps;
   readonly jobId: string;
+}
+
+interface StreamArtifactInput extends DownloadTarget {
+  readonly artifact: { readonly filePath: string; readonly fd: number };
   readonly contentDisposition: string;
+}
+
+// The persisted fields that name and locate the artifact of a completed job.
+interface ServableJob {
+  readonly generation: number;
+  readonly locale: string;
+  readonly report: { readonly periodStart: Date; readonly periodEnd: Date };
+}
+
+// A mid-stream read failure after the no-follow open is rare, but an unhandled
+// stream 'error' would crash the process: 500 if nothing was sent yet, otherwise
+// tear down the half-written response.
+function answerStreamFailure({ res, deps, jobId }: DownloadTarget, error: unknown): void {
+  deps.logger.error("pdf stream read failed", {
+    phase: "pdf.download",
+    jobId,
+    error: error instanceof Error ? error.message : String(error),
+  });
+  if (res.headersSent) {
+    res.destroy();
+  } else {
+    res.status(HTTP.serverError).end();
+  }
+}
+
+function setPdfHeaders(res: Response, contentDisposition: string): void {
+  res.setHeader("Content-Type", "application/pdf");
+  res.setHeader("Content-Disposition", contentDisposition);
+  res.setHeader("Cache-Control", "private, no-store");
 }
 
 function streamArtifact({
@@ -143,27 +175,13 @@ function streamArtifact({
   res.once("close", stopReading);
   stream.once("close", () => res.off("close", stopReading));
   stream.on("error", (error: unknown) => {
-    // A mid-stream read failure after the no-follow open is rare, but an
-    // unhandled stream 'error' would crash the process: 500 if nothing was
-    // sent yet, otherwise tear down the half-written response.
-    deps.logger.error("pdf stream read failed", {
-      phase: "pdf.download",
-      jobId,
-      error: error instanceof Error ? error.message : String(error),
-    });
-    if (res.headersSent) {
-      res.destroy();
-    } else {
-      res.status(HTTP.serverError).end();
-    }
+    answerStreamFailure({ res, deps, jobId }, error);
   });
   if (res.destroyed) {
     stream.destroy();
     return;
   }
-  res.setHeader("Content-Type", "application/pdf");
-  res.setHeader("Content-Disposition", contentDisposition);
-  res.setHeader("Cache-Control", "private, no-store");
+  setPdfHeaders(res, contentDisposition);
   stream.pipe(res);
 }
 
@@ -176,6 +194,79 @@ function errorCode(error: unknown): string {
   return error instanceof Error && "code" in error && typeof error.code === "string"
     ? error.code
     : "UNKNOWN";
+}
+
+function warnRefusedSymlink(refusal: string | null, jobId: string, deps: PdfDownloadDeps): void {
+  if (refusal !== "ELOOP") return;
+  deps.logger.warn("pdf artifact symlink refused", { jobId, code: refusal });
+}
+
+function findDownloadJob(prisma: PrismaService, jobId: string) {
+  return prisma.pdfExportJob.findUnique({
+    where: { id: jobId },
+    select: {
+      status: true,
+      filePath: true,
+      reportId: true,
+      requestedBy: true,
+      generation: true,
+      locale: true,
+      report: { select: { periodStart: true, periodEnd: true } },
+    },
+  });
+}
+
+function jobContentDisposition(job: ServableJob): string {
+  const names = buildReportFileNames(
+    resolveJobLocale(job.locale),
+    job.report.periodStart,
+    job.report.periodEnd,
+  );
+  return buildAttachmentContentDisposition(names.utf8, names.asciiFallback);
+}
+
+async function serveArtifact(target: DownloadTarget, job: ServableJob): Promise<void> {
+  const { res, deps, jobId } = target;
+  try {
+    const artifact = await resolveArtifactPath(deps.pdfDir, jobId, job.generation);
+    if (artifact === null || typeof artifact === "string") {
+      // Same 404 as a missing file so the response does not reveal tampering; the log tells them apart.
+      warnRefusedSymlink(artifact, jobId, deps);
+      res.status(HTTP.notFound).end();
+      return;
+    }
+
+    const contentDisposition = jobContentDisposition(job);
+    streamArtifact({ res, artifact, deps, jobId, contentDisposition });
+  } catch (error) {
+    deps.logger.error("pdf artifact open failed", {
+      jobId,
+      code: errorCode(error),
+    });
+    res.status(HTTP.serverError).end();
+  }
+}
+
+// The persisted job decides whether this caller gets the artifact bytes.
+async function serveOwnedJob(target: DownloadTarget, userId: string): Promise<void> {
+  const { res, deps, jobId } = target;
+  const job = await findDownloadJob(deps.prisma, jobId);
+  // The job row — not the filesystem — decides whether bytes may be served:
+  // 404 when missing, not completed, or the persisted artifact URL is not the
+  // canonical public one (a path-mismatched row or orphan same-named file).
+  if (job?.status !== "completed" || job.filePath !== `/pdfs/${jobId}.pdf`) {
+    res.status(HTTP.notFound).end();
+    return;
+  }
+
+  // The artifact is requester-scoped at enqueue time. Current report/group
+  // membership is mutable and must not broaden access to an old PDF.
+  if (job.requestedBy !== userId) {
+    res.status(HTTP.forbidden).end();
+    return;
+  }
+
+  await serveArtifact(target, job);
 }
 
 export async function handlePdfDownload(
@@ -195,59 +286,5 @@ export async function handlePdfDownload(
     return;
   }
 
-  const job = await deps.prisma.pdfExportJob.findUnique({
-    where: { id: jobId },
-    select: {
-      status: true,
-      filePath: true,
-      reportId: true,
-      requestedBy: true,
-      generation: true,
-      locale: true,
-      report: { select: { periodStart: true, periodEnd: true } },
-    },
-  });
-  // The job row — not the filesystem — decides whether bytes may be served:
-  // 404 when missing, not completed, or the persisted artifact URL is not the
-  // canonical public one (a path-mismatched row or orphan same-named file).
-  if (job?.status !== "completed" || job.filePath !== `/pdfs/${jobId}.pdf`) {
-    res.status(HTTP.notFound).end();
-    return;
-  }
-
-  // The artifact is requester-scoped at enqueue time. Current report/group
-  // membership is mutable and must not broaden access to an old PDF.
-  if (job.requestedBy !== session.userId) {
-    res.status(HTTP.forbidden).end();
-    return;
-  }
-
-  try {
-    const artifact = await resolveArtifactPath(deps.pdfDir, jobId, job.generation);
-    if (artifact === null || typeof artifact === "string") {
-      // Same 404 as a missing file so the response does not reveal tampering; the log tells them apart.
-      if (artifact === "ELOOP") {
-        deps.logger.warn("pdf artifact symlink refused", {
-          jobId,
-          code: "ELOOP",
-        });
-      }
-      res.status(HTTP.notFound).end();
-      return;
-    }
-
-    const names = buildReportFileNames(
-      resolveJobLocale(job.locale),
-      job.report.periodStart,
-      job.report.periodEnd,
-    );
-    const contentDisposition = buildAttachmentContentDisposition(names.utf8, names.asciiFallback);
-    streamArtifact({ res, artifact, deps, jobId, contentDisposition });
-  } catch (error) {
-    deps.logger.error("pdf artifact open failed", {
-      jobId,
-      code: errorCode(error),
-    });
-    res.status(HTTP.serverError).end();
-  }
+  await serveOwnedJob({ res, deps, jobId }, session.userId);
 }

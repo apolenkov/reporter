@@ -53,9 +53,13 @@ interface AdminAiProviderProceduresFields {
 
 export type AdminAiProviderProcedures = TrpcProcedureRecord<AdminAiProviderProceduresFields>;
 
-export function createAdminAiProviderProcedures(
-  deps: AdminAiProviderDeps,
-): AdminAiProviderProcedures {
+type ProviderSetupProcedures = Pick<
+  AdminAiProviderProcedures,
+  "get" | "save" | "test" | "progress"
+>;
+type ProviderSwitchProcedures = Pick<AdminAiProviderProcedures, "activate" | "disable" | "restore">;
+
+function createProviderSetupProcedures(deps: AdminAiProviderDeps): ProviderSetupProcedures {
   return {
     get: adminProcedure
       .output(aiProviderControlReadSchema)
@@ -76,6 +80,17 @@ export function createAdminAiProviderProcedures(
           deps.aiProviderService.test(input.revisionId, ctx.session.userId),
         ),
       ),
+    progress: adminProcedure
+      .input(aiProviderRevisionInputSchema)
+      .output(aiProviderPreparationProgressSchema)
+      .query(({ input }) =>
+        withDomainErrorMapping(() => deps.aiProviderService.progress(input.revisionId)),
+      ),
+  };
+}
+
+function createProviderSwitchProcedures(deps: AdminAiProviderDeps): ProviderSwitchProcedures {
+  return {
     activate: adminProcedure
       .input(aiProviderRevisionInputSchema)
       .use(captureMutationAuditInputMiddleware)
@@ -99,6 +114,15 @@ export function createAdminAiProviderProcedures(
           deps.aiProviderService.restore(input.revisionId, ctx.session.userId),
         ),
       ),
+  };
+}
+
+export function createAdminAiProviderProcedures(
+  deps: AdminAiProviderDeps,
+): AdminAiProviderProcedures {
+  return {
+    ...createProviderSetupProcedures(deps),
+    ...createProviderSwitchProcedures(deps),
     discard: adminProcedure
       .input(aiProviderRevisionInputSchema)
       .use(captureMutationAuditInputMiddleware)
@@ -107,12 +131,6 @@ export function createAdminAiProviderProcedures(
         withDomainErrorMapping(() =>
           deps.aiProviderService.discard(input.revisionId, ctx.session.userId),
         ),
-      ),
-    progress: adminProcedure
-      .input(aiProviderRevisionInputSchema)
-      .output(aiProviderPreparationProgressSchema)
-      .query(({ input }) =>
-        withDomainErrorMapping(() => deps.aiProviderService.progress(input.revisionId)),
       ),
   };
 }

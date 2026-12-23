@@ -1,7 +1,7 @@
 import type { DbRole, Role } from "@weeklyreport/shared";
 import { ROLE_HOME_PATH, sessionRoleSchema } from "@weeklyreport/shared";
 
-import { buildDevLoginHref } from "../../shared/lib/navigation/dev-login-href";
+import { buildDevLoginHref } from "../../shared/lib/auth/dev-login-href";
 
 // Homed in shared so login, role-switcher, and api dev-login cannot drift.
 

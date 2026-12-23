@@ -170,12 +170,12 @@ describe("EmailReminderProcessor.onJobFailed malformed payloads", () => {
     const logger = makeSpyLogger();
     const processor = makeProcessor(logger);
 
-    expect(() =>
+    expect(() => {
       (processor as unknown as FailureSeam).onJobFailed(
         jobWithData<EmailReminderJobData>(data),
         new Error("SMTP down"),
-      ),
-    ).not.toThrow();
+      );
+    }).not.toThrow();
 
     expect(logger.error).toHaveBeenCalledWith(
       "email-reminder job failed",
@@ -191,9 +191,9 @@ describe("EmailReminderProcessor.onJobFailed malformed payloads", () => {
     const logger = makeSpyLogger();
     const processor = makeProcessor(logger);
 
-    expect(() =>
-      (processor as unknown as FailureSeam).onJobFailed(undefined, new Error("job payload lost")),
-    ).not.toThrow();
+    expect(() => {
+      (processor as unknown as FailureSeam).onJobFailed(undefined, new Error("job payload lost"));
+    }).not.toThrow();
 
     expect(logger.error).toHaveBeenCalledWith(
       "email-reminder job failed",

@@ -26,12 +26,10 @@ function itemVisibleText(item: StatusOverviewItem, t: AppTranslator<"leadOvervie
 function itemTitleContent({
   item,
   activity,
-  history,
   t,
 }: {
   readonly item: StatusOverviewItem;
   readonly activity: boolean | undefined;
-  readonly history: boolean;
   readonly t: AppTranslator<"leadOverview">;
 }) {
   const priorityLabel = itemPriorityLabel(item, t);
@@ -46,12 +44,7 @@ function itemTitleContent({
           {priorityLabel}
         </Badge>
       ) : null}
-      {!activity &&
-        item.stageNames.map((name) => (
-          <span key={name} className={history ? "opacity-60" : ""}>
-            <StageIcon name={name} />
-          </span>
-        ))}
+      {!activity && item.stageNames.map((name) => <StageIcon key={name} name={name} />)}
     </>
   );
 }
@@ -100,12 +93,7 @@ export function StatusOverviewItemTitle({
     setPreviousInlineEditable(inlineEditable);
     if (!inlineEditable) setEditing(false);
   }
-  const content = itemTitleContent({
-    item,
-    activity,
-    history: item.source === "previous",
-    t,
-  });
+  const content = itemTitleContent({ item, activity, t });
   useRestoreTitleFocus(editing, restoreFocusRef, triggerRef);
   if (editing)
     return (

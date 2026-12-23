@@ -1,7 +1,7 @@
 import { AiProviderLifecycle, AiProviderProfile } from "@prisma/client";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
-import { PrismaService } from "../../../infrastructure/prisma/prisma.service.js";
+import type { PrismaService } from "../../../infrastructure/prisma/prisma.service.js";
 import {
   cleanDatabase,
   createTestPrisma,

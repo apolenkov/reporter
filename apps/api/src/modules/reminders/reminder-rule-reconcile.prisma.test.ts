@@ -109,7 +109,9 @@ describe("reconcileLockedPolicyForReport", () => {
     };
 
     await expect(
-      reconcileLockedPolicyForReport(asNever(tx), asNever(outOfWindowPolicy), LIVE_REPORT),
+      reconcileLockedPolicyForReport(asNever(tx), asNever(outOfWindowPolicy), {
+        report: LIVE_REPORT,
+      }),
     ).resolves.toBe("skipped");
 
     expect(tx.reminderRule.findFirst).toHaveBeenCalledOnce();

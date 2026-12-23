@@ -1,4 +1,4 @@
-import { createTestPrisma } from "../../../test-utils/prisma-test-helper/prisma-test-helper";
+import type { createTestPrisma } from "../../../test-utils/prisma-test-helper/prisma-test-helper";
 
 const LOCK_WAIT_POLL_MS = 25;
 
@@ -30,15 +30,17 @@ export async function waitForReportLockWaiter(
   );
 }
 
-// Holds the Report row lock an editable-section write/carry-over would hold,
-// so a stage-assignment writer must queue behind it.
-export async function holdEditableReportLock(
+interface LockSignals {
+  readonly locked: PromiseWithResolvers<undefined>;
+  readonly release: PromiseWithResolvers<undefined>;
+}
+
+function holdReportRowUntilReleased(
   prisma: ReturnType<typeof createTestPrisma>,
   reportId: string,
-): Promise<{ holder: Promise<unknown>; release: () => void }> {
-  const locked = Promise.withResolvers<undefined>();
-  const release = Promise.withResolvers<undefined>();
-  const holder = prisma.$transaction(
+  { locked, release }: LockSignals,
+): Promise<unknown> {
+  return prisma.$transaction(
     async (tx) => {
       // Bound the FOR UPDATE at the PG level too — Prisma's callback deadline
       // cannot interrupt an in-flight lock wait, and the acquisition-failure
@@ -53,29 +55,50 @@ export async function holdEditableReportLock(
     // The waiter poll may run the full LOCK_WAIT_TIMEOUT_MS while held.
     { timeout: 15_000 },
   );
-  // Observe the holder immediately: a transaction that fails before acquiring
-  // the lock must not leave its rejection unhandled while acquisition waits.
-  void holder.catch(() => undefined);
+}
+
+async function waitForLockAcquisition(
+  locked: Promise<undefined>,
+  holder: Promise<unknown>,
+): Promise<void> {
   const acquisitionTimeout = Promise.withResolvers<never>();
-  const timer = setTimeout(
-    () =>
-      acquisitionTimeout.reject(
-        new Error(
-          `Timed out after ${String(LOCK_WAIT_TIMEOUT_MS)}ms acquiring the Report row lock`,
-        ),
-      ),
-    LOCK_WAIT_TIMEOUT_MS,
-  );
+  const timer = setTimeout(() => {
+    acquisitionTimeout.reject(
+      new Error(`Timed out after ${String(LOCK_WAIT_TIMEOUT_MS)}ms acquiring the Report row lock`),
+    );
+  }, LOCK_WAIT_TIMEOUT_MS);
   try {
     // A failed acquisition rejects `holder` before `locked` resolves — racing
     // both keeps the caller from hanging on a lock that will never arrive.
-    await Promise.race([locked.promise, holder, acquisitionTimeout.promise]);
+    await Promise.race([locked, holder, acquisitionTimeout.promise]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// Holds the Report row lock an editable-section write/carry-over would hold,
+// so a stage-assignment writer must queue behind it.
+export async function holdEditableReportLock(
+  prisma: ReturnType<typeof createTestPrisma>,
+  reportId: string,
+): Promise<{ holder: Promise<unknown>; release: () => void }> {
+  const locked = Promise.withResolvers<undefined>();
+  const release = Promise.withResolvers<undefined>();
+  const holder = holdReportRowUntilReleased(prisma, reportId, { locked, release });
+  // Observe the holder immediately: a transaction that fails before acquiring
+  // the lock must not leave its rejection unhandled while acquisition waits.
+  void holder.catch(() => undefined);
+  try {
+    await waitForLockAcquisition(locked.promise, holder);
   } catch (error) {
     release.resolve(undefined);
     await Promise.allSettled([holder]);
     throw error;
-  } finally {
-    clearTimeout(timer);
   }
-  return { holder, release: () => release.resolve(undefined) };
+  return {
+    holder,
+    release: () => {
+      release.resolve(undefined);
+    },
+  };
 }

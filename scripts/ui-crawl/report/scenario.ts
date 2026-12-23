@@ -20,18 +20,25 @@ function line(call: CallRecord): string {
   return `${call.ok === (call.expected === "ok") ? "ok  " : "FAIL"} ${call.role.padEnd(COLUMN.role)} ${call.path.padEnd(COLUMN.path)} ${call.step}${result}`;
 }
 
+/** Runs one group; returns the crash line when it throws, null when it ran to the end. */
+function runGroup(api: Api, name: string): string | null {
+  const group = GROUPS[name];
+  if (!group) throw new Error(`Unknown scenario group ${name}`);
+  try {
+    group(api);
+    return null;
+  } catch (error: unknown) {
+    const reason = error instanceof Error ? error.message : "failed";
+    return `${name}: ${reason}`;
+  }
+}
+
 /** Runs the groups; a group that throws is recorded and the next one still runs. */
 function runGroups(api: Api, names: readonly string[]): readonly string[] {
   const crashes: string[] = [];
   for (const name of names) {
-    const group = GROUPS[name];
-    if (!group) throw new Error(`Unknown scenario group ${name}`);
-    try {
-      group(api);
-    } catch (error: unknown) {
-      const reason = error instanceof Error ? error.message : "failed";
-      crashes.push(`${name}: ${reason}`);
-    }
+    const crash = runGroup(api, name);
+    if (crash !== null) crashes.push(crash);
   }
   return crashes;
 }

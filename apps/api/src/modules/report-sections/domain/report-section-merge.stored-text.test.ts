@@ -35,7 +35,7 @@ describe("mergeSection over a stored author name the write rule now rejects", ()
       ],
     };
 
-    const merged = mergeSection(section, input, "draft", NOW);
+    const merged = mergeSection(section, input, { nextStatus: "draft", now: NOW });
 
     expect(merged.decisions.map((decision) => decision.owner)).toEqual([LEGACY]);
   });

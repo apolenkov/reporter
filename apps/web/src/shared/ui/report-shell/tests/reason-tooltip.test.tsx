@@ -1,9 +1,11 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { TooltipProvider } from "@weeklyreport/ui/components/ui/sheet/tooltip";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { HintTooltip, ReasonTooltip } from "../reason-tooltip";
+
+afterEach(() => vi.useRealTimers());
 
 function makeClipped(element: HTMLElement, axis: "width" | "height" = "width"): void {
   if (axis === "width") {
@@ -54,11 +56,12 @@ describe("HintTooltip onlyWhenClipped", () => {
   });
 
   it("opens the full text on focus once clipped", async () => {
+    const user = userEvent.setup();
     const { trigger } = renderClippedHint();
     expect(trigger).toHaveAttribute("tabindex", "0");
 
-    trigger.focus();
-
+    await user.tab();
+    expect(trigger).toHaveFocus();
     expect(await screen.findByRole("tooltip")).toHaveTextContent("Full text");
   });
 
@@ -72,17 +75,19 @@ describe("HintTooltip onlyWhenClipped", () => {
   });
 
   it("treats vertical overflow as clipped", async () => {
+    const user = userEvent.setup();
     const { rerender } = render(clippedHint());
     const trigger = screen.getByTestId("hint-trigger");
     makeClipped(trigger, "height");
     rerender(clippedHint());
 
-    trigger.focus();
-
+    await user.tab();
+    expect(trigger).toHaveFocus();
     expect(await screen.findByRole("tooltip")).toHaveTextContent("Full text");
   });
 
   it("remeasures when ResizeObserver reports a box change", async () => {
+    const user = userEvent.setup();
     const callbacks: ResizeObserverCallback[] = [];
     class ResizeObserverMock {
       readonly observe = vi.fn();
@@ -109,7 +114,8 @@ describe("HintTooltip onlyWhenClipped", () => {
       });
 
       expect(trigger).toHaveAttribute("tabindex", "0");
-      trigger.focus();
+      await user.tab();
+      expect(trigger).toHaveFocus();
       expect(await screen.findByRole("tooltip")).toHaveTextContent("Full text");
     } finally {
       vi.unstubAllGlobals();
@@ -130,6 +136,34 @@ describe("HintTooltip touch", () => {
     fireEvent.click(trigger);
 
     expect(await screen.findByRole("tooltip")).toHaveTextContent("Full text");
+  });
+});
+
+describe("HintTooltip empty content", () => {
+  it("does not open for an empty hint and keeps the same trigger when content appears", async () => {
+    vi.useFakeTimers();
+    const { rerender } = render(
+      <HintTooltip content="">
+        <span data-testid="hint-trigger">Short</span>
+      </HintTooltip>,
+    );
+    const trigger = screen.getByTestId("hint-trigger");
+    expect(trigger).not.toHaveAttribute("tabindex");
+
+    fireEvent.pointerMove(trigger, { pointerType: "mouse" });
+    fireEvent.focus(trigger);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000);
+    });
+    expect(screen.queryByRole("tooltip")).toBeNull();
+
+    rerender(
+      <HintTooltip content="Full text">
+        <span data-testid="hint-trigger">Short</span>
+      </HintTooltip>,
+    );
+    expect(screen.getByTestId("hint-trigger")).toBe(trigger);
+    vi.useRealTimers();
   });
 });
 

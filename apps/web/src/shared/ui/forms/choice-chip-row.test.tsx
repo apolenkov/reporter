@@ -29,7 +29,7 @@ describe("ChoiceChipRow", () => {
     render(<ChoiceChipRow choices={CHOICES} value="at-risk" onSelect={vi.fn()} />);
     for (const button of screen.getAllByRole("button")) {
       expect(button).toHaveClass("min-h-[var(--touch-target-min)]");
-      expect(button).not.toHaveClass("md:min-h-[34px]");
+      expect(button).not.toHaveClass("md:min-h-8.5");
     }
     expect(screen.getByRole("button", { name: "! At Risk" })).toHaveAttribute("type", "button");
     expect(screen.getByRole("button", { name: "✕ Blocked" })).toHaveAttribute("type", "button");

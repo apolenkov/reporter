@@ -28,7 +28,7 @@ describe("lead-form cross-author atomic reads", () => {
       stageAssignmentFindMany,
     });
 
-    const rows = await getCrossAuthorsRead(prisma, REPORT_ID, USER_ID, "lead");
+    const rows = await getCrossAuthorsRead(prisma, REPORT_ID, { userId: USER_ID, role: "lead" });
 
     expect(rows).toEqual([]);
     expect(reportSectionFindUnique).toHaveBeenCalledWith({
@@ -70,7 +70,7 @@ describe("lead-form cross-author atomic reads", () => {
       },
     });
 
-    const rows = await getCrossAuthorsRead(prisma, REPORT_ID, USER_ID, "lead");
+    const rows = await getCrossAuthorsRead(prisma, REPORT_ID, { userId: USER_ID, role: "lead" });
 
     // only the frozen shared-product row; the author's unshared product stays hidden
     expect(rows).toEqual([
@@ -156,12 +156,10 @@ describe("lead-form cross-author atomic reads", () => {
       },
     });
 
-    const productIds = await getSharedNonArchivedProductIdsForReportRead(
-      prisma,
-      REPORT_ID,
-      USER_ID,
-      OTHER_AUTHOR_ID,
-    );
+    const productIds = await getSharedNonArchivedProductIdsForReportRead(prisma, REPORT_ID, {
+      viewerId: USER_ID,
+      authorId: OTHER_AUTHOR_ID,
+    });
 
     expect(productIds).toEqual([SHARED_PROJECT_ID]);
     // frozen dispatch: co-ownership comes from the snapshot, not live assignments

@@ -3,7 +3,7 @@ import type { CreateExpressContextOptions } from "@trpc/server/adapters/express"
 import { AUTH_COOKIE_NAME, type DbRole } from "@weeklyreport/shared";
 import type { Request, Response } from "express";
 
-import { createNullLogger } from "../../../lib/logger/logger";
+import type { createNullLogger } from "../../../lib/logger/logger";
 import { createContextFactory as createContextFactoryImpl } from "../trpc/trpc.context";
 import type { TrpcContext } from "../trpc/trpc.context.js";
 

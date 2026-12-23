@@ -22,7 +22,7 @@ import {
 import { LeadFormSkeleton } from "./lead-form-skeleton";
 
 vi.mock("../../../../../report-sections", () => ({
-  STAGE_CHIP_BOX_HEIGHT: "36px",
+  STAGE_CHIP_BOX_HEIGHT: "2.25rem",
   mapLeadReviewFeedback: () => [],
   ownedStagesForProject: () => [],
 }));
@@ -88,10 +88,25 @@ describe("LeadFormSkeleton", () => {
 
     const root = screen.getByTestId("lead-form-skeleton");
     expect(root).toContainElement(screen.getByTestId("lead-skeleton-context-toolbar"));
-    const placeholders = Array.from(root.children).filter(
-      (child) => (child as HTMLElement).dataset.slot === "skeleton",
-    );
-    expect(placeholders).toHaveLength(3);
+    expect(root.closest("[data-testid='lead-completion-layout']")).not.toBeNull();
+    expect(Array.from(root.children, (child) => (child as HTMLElement).dataset.testid)).toEqual([
+      "lead-skeleton-header",
+      "lead-skeleton-context-toolbar",
+      "lead-skeleton-records",
+    ]);
+  });
+
+  it("reserves the loaded overview records section and 44px record rows", () => {
+    render(<LeadFormSkeleton mode="overview" />);
+
+    const records = screen.getByTestId("lead-skeleton-records");
+    expect(records).toHaveAttribute("data-layout-key", "report-overview-records");
+    expect(records).toHaveAttribute("data-layout-stability", "position-width");
+    const rows = screen.getAllByTestId("lead-skeleton-record-row");
+    expect(rows).toHaveLength(3);
+    rows.forEach((row) => {
+      expect(row).toHaveClass("overview-record", "min-h-[var(--touch-target-min)]");
+    });
   });
 
   it("mirrors compact loaded toolbar clusters", () => {

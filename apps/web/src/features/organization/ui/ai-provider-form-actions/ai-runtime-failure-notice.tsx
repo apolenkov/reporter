@@ -1,10 +1,10 @@
 "use client";
 
-import type { AiProviderControlRead } from "@weeklyreport/shared";
+import { type AiProviderControlRead, formatOrganizationClock } from "@weeklyreport/shared";
 import type { JSX } from "react";
 
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
-import { createFormatterFor } from "../../../../i18n/translate";
+import { useOrganizationTimeZone } from "../../../../shared/lib/auth/session-provider";
 
 /** Explains a request-time provider failure that capability tests missed. */
 export function AiRuntimeFailureNotice({
@@ -12,12 +12,10 @@ export function AiRuntimeFailureNotice({
 }: Readonly<{ provider: AiProviderControlRead | undefined }>): JSX.Element | null {
   const t = useTranslations("adminOrg");
   const locale = useAppLocale();
+  const timeZone = useOrganizationTimeZone();
   const failure = provider?.runtimeFailure;
   if (!failure) return null;
-  const time = createFormatterFor(locale).dateTime(new Date(failure.occurredAt), {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  const time = formatOrganizationClock(new Date(failure.occurredAt), timeZone, locale);
   const message =
     failure.outcome === "provider_unavailable"
       ? t("runtimeFailure.providerUnavailable", { time })

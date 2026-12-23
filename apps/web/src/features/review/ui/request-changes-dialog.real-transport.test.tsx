@@ -91,20 +91,21 @@ describe("Request changes rejection through the public tRPC client", () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
-  it("preserves a meaningful domain conflict and the typed reason", async () => {
+  it("localizes a meaningful domain conflict and preserves the typed reason", async () => {
     const reason = "  Add a risk owner.  ";
     const message = "The section changed. Refresh and try again.";
+    const shown = "Раздел изменили в другом месте. Обновите страницу и повторите.";
     const { fetcher, onClose, parsed } = renderRejectedRequest(reason, message);
     expect(parsed.success).toBe(true);
     const field = screen.getByLabelText("Reason for the reporter");
     await userEvent.type(field, reason);
     await userEvent.click(screen.getByRole("button", { name: "Request changes" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent(message);
+    expect(await screen.findByRole("alert")).toHaveTextContent(shown);
     expect(field).toHaveValue(reason);
     // A version conflict is not a bad reason value.
     expect(field).toBeValid();
     expect(field).toHaveAccessibleDescription(
-      `The reporter will see the note when they open the report themselves. ${message} 17 / 2000`,
+      `The reporter will see the note when they open the report themselves. ${shown} 17 / 2000`,
     );
     expect(fetcher).toHaveBeenCalledTimes(1);
     expect(onClose).not.toHaveBeenCalled();

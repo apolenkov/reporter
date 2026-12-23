@@ -94,6 +94,7 @@ const folderTree: FolderTree = {
           },
           auth: {
             saml: {},
+            "session-renewal": {},
           },
           "carry-over": {
             "carry-over": {},
@@ -347,6 +348,7 @@ const folderTree: FolderTree = {
               lead: {
                 bridges: {},
                 chrome: {
+                  lazy: {},
                   "lead-form-dialogs": {},
                   "lead-form-toolbar-layout": {},
                   "lead-report-header": {},
@@ -489,10 +491,13 @@ const folderTree: FolderTree = {
           },
           lib: {
             activity: {},
-            auth: {},
+            auth: {
+              "session-continuity": {},
+            },
             errors: {},
             format: {},
             keyboard: {},
+            "leave-guard": {},
             navigation: {},
             query: {},
             runtime: {},
@@ -504,6 +509,7 @@ const folderTree: FolderTree = {
           server: {
             auth: {},
             organization: {},
+            query: {},
             transport: {},
           },
           ui: {
@@ -511,7 +517,11 @@ const folderTree: FolderTree = {
             dialogs: {
               "use-pending-focus-park": {},
             },
-            feedback: { "page-state": {}, "stale-data": {} },
+            feedback: {
+              "admin-states": {},
+              "page-state": {},
+              "stale-data": {},
+            },
             forms: {
               form: {},
             },

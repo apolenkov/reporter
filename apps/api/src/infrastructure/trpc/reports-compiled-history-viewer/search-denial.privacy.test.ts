@@ -24,7 +24,9 @@ describe("search denial privacy", () => {
     ["viewer", "mine"],
   ] as const)("keeps a denied %s query out of every log sink", async (role, scope) => {
     const logDir = mkdtempSync(join(tmpdir(), "search-log-privacy-"));
-    onTestFinished(() => rmSync(logDir, { recursive: true, force: true }));
+    onTestFinished(() => {
+      rmSync(logDir, { recursive: true, force: true });
+    });
     const stdout = vi.spyOn(process.stdout, "write").mockReturnValue(true);
     const stderr = vi.spyOn(process.stderr, "write").mockReturnValue(true);
     const emit = vi.fn();
@@ -75,7 +77,9 @@ describe("search denial privacy", () => {
       stderr.mock.calls.map(([line]) => line).join(""),
       file,
       JSON.stringify(emit.mock.calls),
-    ].forEach((sink) => expect(sink).not.toContain(SECRET));
+    ].forEach((sink) => {
+      expect(sink).not.toContain(SECRET);
+    });
     const entries = file
       .trim()
       .split("\n")

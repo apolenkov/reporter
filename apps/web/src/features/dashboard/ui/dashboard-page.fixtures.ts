@@ -19,6 +19,7 @@ export const ACTIVE_WEEKLY = {
   submissionCount: 2,
   activeDeadlineReminderRuleId: "a0000000-0000-4000-a000-000000000600",
   leadSections: [],
+  organizationTimeZone: "Europe/Moscow",
 };
 
 export const ACTIVE_ACTIVITY = {

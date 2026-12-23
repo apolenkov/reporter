@@ -1,5 +1,5 @@
-import { Prisma, type PrismaClient } from "@prisma/client";
-import type { ItemOutcomeResult } from "@weeklyreport/shared";
+import type { Prisma, PrismaClient } from "@prisma/client";
+import type { ItemOutcomeResult, ResolvePlanInput } from "@weeklyreport/shared";
 import pg from "pg";
 import { afterAll, afterEach, beforeEach, describe, expect, it } from "vitest";
 
@@ -102,10 +102,9 @@ async function within<T>(promise: Promise<T>, timeoutMs: number, label: string):
     return await Promise.race([
       promise,
       new Promise<never>((_resolve, reject) => {
-        timer = setTimeout(
-          () => reject(new Error(`${label} did not settle within ${timeoutMs}ms`)),
-          timeoutMs,
-        );
+        timer = setTimeout(() => {
+          reject(new Error(`${label} did not settle within ${timeoutMs}ms`));
+        }, timeoutMs);
       }),
     ]);
   } finally {
@@ -210,6 +209,35 @@ function resolvedItem(result: ItemOutcomeResult) {
   return expectDefined(result.section.items.find((item) => item.stableId === result.stableId));
 }
 
+interface LockedCommandFixture {
+  readonly setupClient: PrismaService;
+  readonly testData: TestData;
+  readonly source: ResolvePlanInput["source"];
+}
+
+async function prepareExecution(
+  operation: "resolve" | "restore",
+  { setupClient, testData, source }: LockedCommandFixture,
+): Promise<(client: PrismaService) => Promise<ItemOutcomeResult>> {
+  if (operation === "resolve") {
+    const command = outcomeCommand(testData.section.id, source, { outcome: "done" });
+    return (client) => resolvePlanTx(client, command, testData.lead.id);
+  }
+  const cancelled = await resolvePlanTx(
+    setupClient,
+    outcomeCommand(testData.section.id, source, { outcome: "wont_do" }),
+    testData.lead.id,
+  );
+  const cancelledItem = resolvedItem(cancelled);
+  const command = {
+    reportSectionId: testData.section.id,
+    version: cancelled.section.version,
+    commandId: crypto.randomUUID(),
+    recordId: expectDefined(cancelledItem.id),
+  };
+  return (client) => restorePlanTx(client, command, testData.lead.id);
+}
+
 describe("item outcome operational recovery (real PostgreSQL)", () => {
   const prisma = createTestPrisma();
   const prismaService = prisma as unknown as PrismaService;
@@ -233,25 +261,11 @@ describe("item outcome operational recovery (real PostgreSQL)", () => {
     "times out on a proven Report row-lock wait for %s, rolls back, then retries the same command",
     async (operation) => {
       const prepared = await prepareOutcomeSource(prisma, testData, "current");
-      let execute: (client: PrismaService) => Promise<ItemOutcomeResult>;
-      if (operation === "resolve") {
-        const command = outcomeCommand(testData.section.id, prepared.source, "done");
-        execute = (client) => resolvePlanTx(client, command, testData.lead.id);
-      } else {
-        const cancelled = await resolvePlanTx(
-          prismaService,
-          outcomeCommand(testData.section.id, prepared.source, "wont_do"),
-          testData.lead.id,
-        );
-        const cancelledItem = resolvedItem(cancelled);
-        const command = {
-          reportSectionId: testData.section.id,
-          version: cancelled.section.version,
-          commandId: crypto.randomUUID(),
-          recordId: expectDefined(cancelledItem.id),
-        };
-        execute = (client) => restorePlanTx(client, command, testData.lead.id);
-      }
+      const execute = await prepareExecution(operation, {
+        setupClient: prismaService,
+        testData,
+        source: prepared.source,
+      });
       const before = await readFixtureState(prisma, testData.section.id);
       const databaseUrl = requireEnv(process.env, "E2E_DATABASE_URL");
       assertTestDatabaseUrl(databaseUrl);
@@ -270,7 +284,7 @@ describe("item outcome operational recovery (real PostgreSQL)", () => {
         | { readonly error: unknown; readonly kind: "rejected" }
         | undefined;
       let blockerPid: number | undefined;
-      let elapsedMs = 0;
+      let elapsedMs: number;
 
       try {
         await Promise.all([blocker.connect(), oracle.connect()]);
@@ -354,7 +368,7 @@ describe("item outcome operational recovery (real PostgreSQL)", () => {
 
   it("rolls back a real SQL failure after outcome writes, then retries the same command", async () => {
     const prepared = await prepareOutcomeSource(prisma, testData, "current");
-    const command = outcomeCommand(testData.section.id, prepared.source, "wont_do");
+    const command = outcomeCommand(testData.section.id, prepared.source, { outcome: "wont_do" });
     const before = await readFixtureState(prisma, testData.section.id);
     const faultedPrisma = failAfterTransactionBody(prisma, async (tx) => {
       // Sequential reads: the interactive transaction runs on one pg client, and
@@ -400,7 +414,7 @@ describe("item outcome operational recovery (real PostgreSQL)", () => {
     const prepared = await prepareOutcomeSource(prisma, testData, "current");
     const cancelled = await resolvePlanTx(
       prismaService,
-      outcomeCommand(testData.section.id, prepared.source, "wont_do"),
+      outcomeCommand(testData.section.id, prepared.source, { outcome: "wont_do" }),
       testData.lead.id,
     );
     const originalItem = resolvedItem(cancelled);
@@ -416,7 +430,9 @@ describe("item outcome operational recovery (real PostgreSQL)", () => {
     const failure = await captureError(
       prisma.$transaction(
         async (tx) => {
-          const saved = await applySaveSection(tx, cancelled.section, cancelled.section.version);
+          const saved = await applySaveSection(tx, cancelled.section, {
+            expectedVersion: cancelled.section.version,
+          });
           const reminted = expectDefined(saved.items[0]);
           expect(saved.version).toBe(cancelled.section.version + 1);
           expect(reminted.id).not.toBe(originalItem.id);
@@ -443,7 +459,8 @@ describe("item outcome operational recovery (real PostgreSQL)", () => {
     await expect(readFixtureState(prisma, testData.section.id)).resolves.toEqual(before);
 
     const saved = await prisma.$transaction(
-      (tx) => applySaveSection(tx, cancelled.section, cancelled.section.version),
+      (tx) =>
+        applySaveSection(tx, cancelled.section, { expectedVersion: cancelled.section.version }),
       { timeout: OUTCOME_TX_TIMEOUT_MS },
     );
     const reminted = expectDefined(saved.items[0]);

@@ -59,7 +59,6 @@ export function UsersTab({ users, groups }: UsersTabProps): JSX.Element {
           failure={state.saveFailure}
           recordChanged={state.recordChanged}
           onShowLatest={state.showLatest}
-          onCancelConflict={state.closeDialog}
           onSave={state.handleSave}
           onClose={state.closeDialog}
         />

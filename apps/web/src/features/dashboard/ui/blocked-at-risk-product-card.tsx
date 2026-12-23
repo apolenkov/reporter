@@ -45,7 +45,7 @@ const SEVERITY_BADGE = {
 // Narrow screens stack the reason on its own full-width row; from sm the
 // columns are: status rail | gutter (stage + assignee) | description | badge.
 const ROW_GRID =
-  "grid grid-cols-[3px_minmax(0,1fr)_auto] items-start gap-x-3.5 gap-y-1 sm:grid-cols-[3px_minmax(0,116px)_minmax(0,1fr)_auto]";
+  "grid grid-cols-[0.1875rem_minmax(0,1fr)_auto] items-start gap-x-3.5 gap-y-1 sm:grid-cols-[0.1875rem_minmax(0,7.25rem)_minmax(0,1fr)_auto]";
 
 // A product's worst severity drives its avatar + header dot: blocked if any of
 // its issues is blocked, otherwise at-risk.
@@ -65,10 +65,10 @@ function IssueRow({ item }: { readonly item: BlockedAtRiskItem }) {
     <div className={ROW_GRID} data-blocked-row={item.severity}>
       <Rail tone={SEVERITY_TONE[item.severity]} className="row-span-2 sm:row-span-1" />
       <span className="col-start-2 row-start-1 flex min-w-0 flex-col gap-0.5 pt-px">
-        <span className="truncate text-compact font-semibold text-[var(--color-foreground)]">
+        <span className="hyphens-auto break-words text-compact font-semibold text-[var(--color-foreground)]">
           {item.stage}
         </span>
-        <span className="truncate text-xs font-medium text-[var(--color-muted-foreground)]">
+        <span className="break-words text-xs font-medium text-[var(--color-muted-foreground)]">
           {item.assignee}
         </span>
       </span>
@@ -111,8 +111,8 @@ export function ProductCard({
           {initialsFromName(group.product)}
         </div>
         <div className="flex min-w-0 flex-col gap-0.5">
-          <div className="flex min-w-0 items-center gap-2.5">
-            <h3 className="truncate text-base font-semibold tracking-[-0.015em] text-[var(--color-foreground)]">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
+            <h3 className="min-w-0 break-words text-base font-semibold tracking-[-0.015em] text-[var(--color-foreground)]">
               {group.product}
             </h3>
             <Badge
@@ -128,7 +128,7 @@ export function ProductCard({
               {statusLabel(severity, "screen", locale)}
             </Badge>
           </div>
-          <span className="truncate text-compact text-[var(--color-muted-foreground)]">
+          <span className="break-words text-compact text-[var(--color-muted-foreground)]">
             {assigneeLine(group)}
           </span>
           <UnbackedMarkNote mark={mark} />

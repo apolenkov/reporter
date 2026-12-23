@@ -8,6 +8,7 @@ import { useTranslations } from "../../../i18n/provider";
 import { useIsMac } from "../../../shared/hooks/browser/use-is-mac";
 import { requestQuickJump } from "../../../shared/lib/keyboard/keyboard-events";
 import { ariaKeyshortcuts, formatShortcut } from "../../../shared/lib/keyboard/shortcut-registry";
+import { HintTooltip } from "../../../shared/ui/report-shell/reason-tooltip";
 
 // Visible way into the palette: the hamburger menu on compact screens and the
 // header rail on wide screens, so a phone can open it without a keyboard. The
@@ -25,18 +26,19 @@ export function QuickJumpNavEntry({
   const keys = formatShortcut("quickJump", isMac);
   if (variant === "rail") {
     return (
-      <Button
-        variant="outline"
-        size="icon-sm"
-        type="button"
-        aria-label={label}
-        aria-keyshortcuts={ariaKeyshortcuts("quickJump")}
-        title={`${label} · ${keys}`}
-        className="border-[var(--color-border)] bg-[var(--color-card)] hover:border-[var(--color-brand-accent)]"
-        onClick={onOpen}
-      >
-        <Search className="size-4" aria-hidden="true" />
-      </Button>
+      <HintTooltip content={`${label} · ${keys}`}>
+        <Button
+          variant="outline"
+          size="icon-sm"
+          type="button"
+          aria-label={label}
+          aria-keyshortcuts={ariaKeyshortcuts("quickJump")}
+          className="border-[var(--color-input)] bg-[var(--color-card)] hover:border-[var(--color-brand-accent)]"
+          onClick={onOpen}
+        >
+          <Search className="size-4" aria-hidden="true" />
+        </Button>
+      </HintTooltip>
     );
   }
   return (

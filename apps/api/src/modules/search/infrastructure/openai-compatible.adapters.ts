@@ -15,10 +15,11 @@ import {
   type OpenAiCompatibleReasoningConfig,
   reasoningRequestOptions,
 } from "./openai-compatible.reasoning.js";
+import type { OpenAiCompatibleTransport } from "./openai-compatible/openai-compatible.transport.js";
 import {
+  type OpenAiCompatibleChatRequest,
   type OpenAiCompatibleChatResponse,
   OpenAiCompatibleProtocolError,
-  OpenAiCompatibleTransport,
 } from "./openai-compatible/openai-compatible.transport.js";
 
 export { reasoningRequestOptions } from "./openai-compatible.reasoning.js";
@@ -58,37 +59,40 @@ export type OpenAiCompatiblePlannerConfig = Readonly<{
   prompts: AiComposedPromptSet;
 }>;
 
+type PlannerPrompt = ReturnType<typeof buildPlannerPrompt>;
+
+interface PlannerCall {
+  readonly config: OpenAiCompatiblePlannerConfig;
+  readonly operation: "planner" | "planner repair";
+  readonly signal?: AbortSignal | undefined;
+}
+
+const plannerChatRequest = (
+  prompt: PlannerPrompt,
+  config: OpenAiCompatiblePlannerConfig,
+  temperature: number | undefined,
+): OpenAiCompatibleChatRequest => ({
+  model: config.model,
+  maxTokens: config.maxTokens,
+  messages: [
+    { role: "system", content: prompt.system },
+    { role: "user", content: prompt.data },
+  ],
+  tools: [prompt.tool],
+  toolChoice: prompt.toolChoice,
+  parallelToolCalls: prompt.parallelToolCalls,
+  ...reasoningRequestOptions(config.reasoning),
+  ...(temperature === undefined ? {} : { temperature }),
+});
+
 const plannerRequest = (
   transport: OpenAiCompatibleTransport,
-  prompt: ReturnType<typeof buildPlannerPrompt>,
-  config: OpenAiCompatiblePlannerConfig,
-  {
-    operation,
-    signal,
-  }: Readonly<{
-    operation: "planner" | "planner repair";
-    signal?: AbortSignal | undefined;
-  }>,
+  prompt: PlannerPrompt,
+  { config, operation, signal }: PlannerCall,
 ): Promise<unknown> => {
   const toolRequest = (temperature?: number) =>
     transport
-      .chat(
-        {
-          model: config.model,
-          maxTokens: config.maxTokens,
-          messages: [
-            { role: "system", content: prompt.system },
-            { role: "user", content: prompt.data },
-          ],
-          tools: [prompt.tool],
-          toolChoice: prompt.toolChoice,
-          parallelToolCalls: prompt.parallelToolCalls,
-          ...reasoningRequestOptions(config.reasoning),
-          ...(temperature === undefined ? {} : { temperature }),
-        },
-        operation,
-        signal,
-      )
+      .chat(plannerChatRequest(prompt, config, temperature), operation, signal)
       .then(parseToolArguments);
   return toolRequest().catch((error: unknown) => {
     if (!retryableToolGeneration(error)) throw error;
@@ -110,21 +114,19 @@ export class OpenAiCompatiblePlannerAdapter
   }
 
   plan(input: PlannerInput, signal?: AbortSignal): Promise<unknown> {
-    return plannerRequest(
-      this.transport,
-      buildPlannerPrompt(input, this.config.prompts),
-      this.config,
-      { operation: "planner", signal },
-    );
+    return plannerRequest(this.transport, buildPlannerPrompt(input, this.config.prompts), {
+      config: this.config,
+      operation: "planner",
+      signal,
+    });
   }
 
   repairPlan(input: PlannerRepairInput, signal?: AbortSignal): Promise<unknown> {
-    return plannerRequest(
-      this.transport,
-      buildPlannerRepairPrompt(input, this.config.prompts),
-      this.config,
-      { operation: "planner repair", signal },
-    );
+    return plannerRequest(this.transport, buildPlannerRepairPrompt(input, this.config.prompts), {
+      config: this.config,
+      operation: "planner repair",
+      signal,
+    });
   }
 }
 

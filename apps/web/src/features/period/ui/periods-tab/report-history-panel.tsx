@@ -6,6 +6,7 @@ import { EmptyState, ErrorState } from "@weeklyreport/ui/components/ui/data/stat
 import { type JSX, useState } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
+import { StaleDataNotice } from "../../../../shared/ui/feedback/stale-data/stale-data-notice";
 import type { HistoryEntry } from "../../../report-sections";
 import type { HistoryView } from "../../model/use-lead-form-fill-from/use-report-history-data";
 import { LeadHistoryList } from "../fill-from-button/lead-history-list";
@@ -32,6 +33,33 @@ function HistoryEmptyState({ includeArchive }: { readonly includeArchive: boolea
       data-testid="history-empty-state"
       className="flex-1 justify-center"
       title={includeArchive ? t("history.emptyArchive") : t("history.emptyCurrent")}
+    />
+  );
+}
+
+function HistoryFailureNotice({
+  failure,
+  hasEntries,
+}: {
+  readonly failure: NonNullable<HistoryView["failure"]>;
+  readonly hasEntries: boolean;
+}) {
+  const t = useTranslations("adminPeriod");
+  if (failure.staleSince !== null) {
+    return (
+      <StaleDataNotice
+        updatedAt={failure.staleSince}
+        retrying={failure.isRetrying}
+        onRetry={failure.retry}
+      />
+    );
+  }
+  return (
+    <ErrorState
+      title={hasEntries ? t("history.partialLoadError") : t("history.loadError")}
+      retrying={failure.isRetrying}
+      retryLabel={failure.isRetrying ? t("history.retrying") : t("history.retry")}
+      onRetry={failure.retry}
     />
   );
 }
@@ -81,14 +109,10 @@ export function HistoryPanel({
   if (isLoading) return <LeadHistorySkeleton />;
 
   const errorNotice = failure && (
-    <ErrorState
-      title={entries.length > 0 ? t("history.partialLoadError") : t("history.loadError")}
-      retrying={failure.isRetrying}
-      retryLabel={failure.isRetrying ? t("history.retrying") : t("history.retry")}
-      onRetry={failure.retry}
-    />
+    <HistoryFailureNotice failure={failure} hasEntries={entries.length > 0} />
   );
-  if (failure && entries.length === 0) return errorNotice;
+  // Nothing loaded: the error stands alone. A loaded empty list stays under its notice.
+  if (failure?.staleSince === null && entries.length === 0) return errorNotice;
 
   return (
     <div className="space-y-4">
@@ -100,7 +124,7 @@ export function HistoryPanel({
       )}
       <div
         data-testid="history-panel-grid"
-        className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-[minmax(0,1fr)_280px]"
+        className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-[minmax(0,1fr)_17.5rem]"
       >
         <div data-testid="history-panel-list" className="flex min-h-0 flex-col gap-6">
           {entries.length > 0 ? (

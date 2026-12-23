@@ -80,7 +80,9 @@ function executeClient(args: readonly string[], signal: AbortSignal, session?: s
   );
   // AbortError can precede child shutdown; cleanup waits for close.
   const closed = new Promise<void>((resolve) => {
-    client.child.once("close", () => resolve());
+    client.child.once("close", () => {
+      resolve();
+    });
   });
   return trackRuntimeOperation(client.finally(() => closed));
 }
@@ -137,7 +139,7 @@ export async function command(
     : runtimeSignal(sessions.signal);
   signal.throwIfAborted();
   sessions.used.add(selected);
-  if (await pressKey(selected, args, command, signal)) return {};
+  if (await pressKey(selected, args, { run: command, signal })) return {};
   const { stdout } = await executeClient(args, signal, selected).catch(async (error: unknown) => {
     await noteOverlays(error, command, selected);
     if (
@@ -146,7 +148,7 @@ export async function command(
       "stdout" in error &&
       typeof error.stdout === "string"
     ) {
-      error.message += `\n${error.stdout}`;
+      Object.assign(error, { message: `${error.message}\n${error.stdout}` });
     }
     throw error;
   });

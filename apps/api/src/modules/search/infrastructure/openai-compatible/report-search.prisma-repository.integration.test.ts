@@ -62,13 +62,21 @@ function periodIntent(
   };
 }
 
-function snapshotJson(
-  reportId: string,
-  periodStart: string,
-  sectionId: string,
-  itemId: string,
-  text: string,
-): Prisma.InputJsonValue {
+interface SnapshotFixture {
+  reportId: string;
+  sectionId: string;
+  itemId: string;
+  periodStart: string;
+  text: string;
+}
+
+function snapshotJson({
+  reportId,
+  periodStart,
+  sectionId,
+  itemId,
+  text,
+}: SnapshotFixture): Prisma.InputJsonValue {
   const section = reportSectionReadModelSchema.parse({
     reportSectionId: sectionId,
     reportId,
@@ -118,15 +126,9 @@ function snapshotJson(
   });
 }
 
-async function createReportFixture(input: {
-  reportId: string;
-  sectionId: string;
-  itemId: string;
-  periodStart: string;
-  weekLabel: string;
-  periodStatus: "open" | "published";
-  text: string;
-}): Promise<void> {
+async function createReportFixture(
+  input: SnapshotFixture & { weekLabel: string; periodStatus: "open" | "published" },
+): Promise<void> {
   const isPublished = input.periodStatus === "published";
   const periodStart = new Date(`${input.periodStart}T00:00:00.000Z`);
   const publishedAt = new Date(`${input.periodStart}T19:00:00.000Z`);
@@ -141,9 +143,7 @@ async function createReportFixture(input: {
       deadline: new Date(`${input.periodStart}T18:00:00.000Z`),
       ...lifecycle,
       weekLabel: input.weekLabel,
-      publishedSnapshot: isPublished
-        ? snapshotJson(input.reportId, input.periodStart, input.sectionId, input.itemId, input.text)
-        : Prisma.DbNull,
+      publishedSnapshot: isPublished ? snapshotJson(input) : Prisma.DbNull,
     },
   });
   await prisma.reportSection.create({

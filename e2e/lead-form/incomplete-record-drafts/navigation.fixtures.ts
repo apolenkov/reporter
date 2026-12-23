@@ -108,11 +108,15 @@ export async function trackedRequests(): Promise<
 
 export async function assertNoReportWrites(): Promise<void> {
   const requests = await trackedRequests();
+  // A report opened as a document is read by the server: the browser logs only the document.
   assert.ok(
     requests.some(
-      ({ url, method }) => method === "GET" && /leadForm\.(?:byPeriod|statusOverview)/.test(url),
+      ({ url, method }) =>
+        method === "GET" &&
+        (/leadForm\.(?:byPeriod|statusOverview)/.test(url) ||
+          new URL(url).pathname.startsWith("/reporter/report/")),
     ),
-    "The network log must contain real report reads before proving no writes",
+    "The network log must contain a real report read before proving no writes",
   );
   assert.deepEqual(
     requests.filter(
@@ -292,7 +296,7 @@ export async function openSupportingSections(): Promise<void> {
 
 export function supportEditingNames(data: Snapshot): string[] {
   return namedRefs(data, "button", (name) =>
-    /^(?:Edit risk(?: for |: )|Delete risk(?: for |: )|Escalate risk for |Downgrade risk for |Edit decision: |Delete decision(?: for |: ))/.test(
+    /^(?:Edit risk(?: for |: )|Delete risk(?: for |: )|Escalate risk for |Downgrade risk for |Edit decision: |Delete decision(?: for |: ))|: edit (?:risk|decision)$/.test(
       name,
     ),
   )

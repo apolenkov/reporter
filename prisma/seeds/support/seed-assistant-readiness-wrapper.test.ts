@@ -41,16 +41,18 @@ describe("seed assistant readiness wrapper", () => {
   });
 
   it("rejects an invalid tier without starting a child process", () => {
-    expect(() => assertAssistantReadiness("invalid")).toThrow(
-      "Unknown seed readiness tier: invalid",
-    );
+    expect(() => {
+      assertAssistantReadiness("invalid");
+    }).toThrow("Unknown seed readiness tier: invalid");
     expect(spawnSync).not.toHaveBeenCalled();
   });
 
   it("propagates a failed API readiness process", () => {
     spawnSync.mockReturnValue({ error: undefined, signal: null, status: 1 });
 
-    expect(() => assertAssistantReadiness("full")).toThrow("exit code 1");
+    expect(() => {
+      assertAssistantReadiness("full");
+    }).toThrow("exit code 1");
     expect(spawnSync).toHaveBeenCalledWith(
       process.execPath,
       [

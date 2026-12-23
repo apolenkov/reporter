@@ -1,6 +1,7 @@
 import {
   ItemType,
   ItemWorkflowStatus,
+  type Prisma,
   type PrismaClient,
   ReportSectionStatus,
   ReportStatus,
@@ -63,6 +64,61 @@ export function archiveHistoryRowIds(
   };
 }
 
+function buildPublishedCurrentItem(
+  lead: LeadCfg,
+  sectionId: string,
+  itemId: string,
+): Prisma.ItemCreateManyInput {
+  return {
+    id: itemId,
+    stableId: itemId,
+    reportSectionId: sectionId,
+    type: ItemType.current,
+    projectId: lead.productId,
+    text: `Закрыли спринтовые цели команды ${lead.label} на прошлой неделе`,
+    tag: "feature",
+    workflowStatus: ItemWorkflowStatus.done,
+    carriedOver: false,
+    priorityRank: 1,
+    stageNames: [requireAssignment(lead.id, lead.productId, 0).stageName],
+  };
+}
+
+function buildPublishedNextItem(
+  lead: LeadCfg,
+  sectionId: string,
+  itemId: string,
+): Prisma.ItemCreateManyInput {
+  return {
+    id: itemId,
+    stableId: itemId,
+    reportSectionId: sectionId,
+    type: ItemType.next,
+    projectId: lead.productId,
+    text: "Перенос: продолжить рефакторинг авторизации",
+    tag: "feature",
+    workflowStatus: ItemWorkflowStatus.planned,
+    carriedOver: false,
+    stageNames: [requireAssignment(lead.id, lead.productId, 0).stageName],
+  };
+}
+
+async function createPublishedItems(
+  prisma: PrismaClient,
+  lead: LeadCfg,
+  leadIdx: number,
+): Promise<void> {
+  const sectionId = publishedSectionId(leadIdx);
+  const currentItemId = historyRowId(PUBLISHED_CURRENT_ITEM_TAIL + leadIdx);
+  const nextItemId = historyRowId(PUBLISHED_NEXT_ITEM_TAIL + leadIdx);
+  await prisma.item.createMany({
+    data: [
+      buildPublishedCurrentItem(lead, sectionId, currentItemId),
+      buildPublishedNextItem(lead, sectionId, nextItemId),
+    ],
+  });
+}
+
 async function seedPublishedSection(
   prisma: PrismaClient,
   lead: LeadCfg,
@@ -70,8 +126,6 @@ async function seedPublishedSection(
 ): Promise<void> {
   const sectionId = publishedSectionId(leadIdx);
   const statusId = historyRowId(PUBLISHED_STATUS_TAIL + leadIdx);
-  const currentItemId = historyRowId(PUBLISHED_CURRENT_ITEM_TAIL + leadIdx);
-  const nextItemId = historyRowId(PUBLISHED_NEXT_ITEM_TAIL + leadIdx);
   await prisma.reportSection.create({
     data: {
       id: sectionId,
@@ -90,35 +144,7 @@ async function seedPublishedSection(
       status: TrafficLightStatus.green,
     },
   });
-  await prisma.item.createMany({
-    data: [
-      {
-        id: currentItemId,
-        stableId: currentItemId,
-        reportSectionId: sectionId,
-        type: ItemType.current,
-        projectId: lead.productId,
-        text: `Закрыли спринтовые цели команды ${lead.label} на прошлой неделе`,
-        tag: "feature",
-        workflowStatus: ItemWorkflowStatus.done,
-        carriedOver: false,
-        priorityRank: 1,
-        stageNames: [requireAssignment(lead.id, lead.productId, 0).stageName],
-      },
-      {
-        id: nextItemId,
-        stableId: nextItemId,
-        reportSectionId: sectionId,
-        type: ItemType.next,
-        projectId: lead.productId,
-        text: "Перенос: продолжить рефакторинг авторизации",
-        tag: "feature",
-        workflowStatus: ItemWorkflowStatus.planned,
-        carriedOver: false,
-        stageNames: [requireAssignment(lead.id, lead.productId, 0).stageName],
-      },
-    ],
-  });
+  await createPublishedItems(prisma, lead, leadIdx);
 }
 
 // Previous week's sections carry the RU content the "Fill from Previous"
@@ -142,39 +168,57 @@ interface ArchiveSectionContext {
   leadIdx: number;
 }
 
-function buildArchiveItemRows(lead: LeadCfg, ctx: ArchiveSectionContext) {
-  const { sectionId, submittedAt, createdAt, periodIdx, leadIdx } = ctx;
-  const { currentItemId, nextItemId } = archiveHistoryRowIds(periodIdx, leadIdx);
+function buildArchiveCurrentItem(
+  lead: LeadCfg,
+  { sectionId, submittedAt, createdAt }: ArchiveSectionContext,
+  itemId: string,
+): Prisma.ItemCreateManyInput {
+  return {
+    id: itemId,
+    stableId: itemId,
+    reportSectionId: sectionId,
+    type: ItemType.current,
+    projectId: lead.productId,
+    text: `Архив: закрыли ключевые задачи периода для команды ${lead.label}`,
+    tag: "feature",
+    workflowStatus: ItemWorkflowStatus.done,
+    carriedOver: false,
+    stageNames: [requireAssignment(lead.id, lead.productId, 0).stageName],
+    priorityRank: 1,
+    createdAt,
+    updatedAt: submittedAt,
+  };
+}
+
+function buildArchiveNextItem(
+  lead: LeadCfg,
+  { sectionId, submittedAt, createdAt }: ArchiveSectionContext,
+  itemId: string,
+): Prisma.ItemCreateManyInput {
+  return {
+    id: itemId,
+    stableId: itemId,
+    reportSectionId: sectionId,
+    type: ItemType.next,
+    projectId: lead.productId,
+    text: `Архив: перенесли следующий фокус команды ${lead.label} в новый период`,
+    tag: "ops",
+    workflowStatus: ItemWorkflowStatus.planned,
+    carriedOver: false,
+    stageNames: [requireAssignment(lead.id, lead.productId, 0).stageName],
+    createdAt,
+    updatedAt: submittedAt,
+  };
+}
+
+function buildArchiveItemRows(
+  lead: LeadCfg,
+  ctx: ArchiveSectionContext,
+): Prisma.ItemCreateManyInput[] {
+  const { currentItemId, nextItemId } = archiveHistoryRowIds(ctx.periodIdx, ctx.leadIdx);
   return [
-    {
-      id: currentItemId,
-      stableId: currentItemId,
-      reportSectionId: sectionId,
-      type: ItemType.current,
-      projectId: lead.productId,
-      text: `Архив: закрыли ключевые задачи периода для команды ${lead.label}`,
-      tag: "feature",
-      workflowStatus: ItemWorkflowStatus.done,
-      carriedOver: false,
-      stageNames: [requireAssignment(lead.id, lead.productId, 0).stageName],
-      priorityRank: 1,
-      createdAt,
-      updatedAt: submittedAt,
-    },
-    {
-      id: nextItemId,
-      stableId: nextItemId,
-      reportSectionId: sectionId,
-      type: ItemType.next,
-      projectId: lead.productId,
-      text: `Архив: перенесли следующий фокус команды ${lead.label} в новый период`,
-      tag: "ops",
-      workflowStatus: ItemWorkflowStatus.planned,
-      carriedOver: false,
-      stageNames: [requireAssignment(lead.id, lead.productId, 0).stageName],
-      createdAt,
-      updatedAt: submittedAt,
-    },
+    buildArchiveCurrentItem(lead, ctx, currentItemId),
+    buildArchiveNextItem(lead, ctx, nextItemId),
   ];
 }
 

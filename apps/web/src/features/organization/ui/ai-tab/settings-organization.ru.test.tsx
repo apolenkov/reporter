@@ -4,6 +4,7 @@ import "@testing-library/jest-dom/vitest";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import type { AppSettings, OrganizationPublic } from "@weeklyreport/shared";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -43,7 +44,7 @@ const SETTINGS: AppSettings = {
 };
 
 function renderWithLocale(locale: AppLocale, node: ReactNode) {
-  const { proxy } = createMockTRPC([
+  const { proxy, captured } = createMockTRPC([
     { path: ["admin", "getOrganization"], query: ORG },
     { path: ["admin", "updateOrganization"], mutation: true },
     { path: ["admin", "updateSettings"], mutation: true },
@@ -55,13 +56,14 @@ function renderWithLocale(locale: AppLocale, node: ReactNode) {
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
 
-  return render(
+  const view = render(
     <I18nProvider initialLocale={locale}>
       <QueryClientProvider client={qc}>
         <TRPCProxyContext.Provider value={proxy}>{node}</TRPCProxyContext.Provider>
       </QueryClientProvider>
     </I18nProvider>,
   );
+  return { ...view, updateOrganization: captured["admin.updateOrganization"] };
 }
 
 afterEach(() => {
@@ -78,6 +80,26 @@ describe("Organization settings — Russian screen", () => {
       screen.getByRole("button", { name: "Сохранить название организации" }),
     ).toBeInTheDocument();
   });
+
+  it.each(["Короткое название", "Полное название"])(
+    "names an empty %s at the field on Save and focuses it",
+    async (label) => {
+      const user = userEvent.setup();
+      const { updateOrganization } = renderWithLocale("ru", <IdentitySubTab />);
+      const field = await screen.findByLabelText(label);
+      await user.clear(field);
+      const save = screen.getByRole("button", { name: "Сохранить название организации" });
+      expect(save).toBeEnabled();
+
+      await user.click(save);
+
+      expect(screen.getByRole("alert")).toHaveTextContent("Заполните это поле.");
+      expect(field).toBeRequired();
+      expect(field).toHaveAttribute("aria-invalid", "true");
+      expect(field).toHaveFocus();
+      expect(updateOrganization?.mutationFn).not.toHaveBeenCalled();
+    },
+  );
 
   it("renders Notifications settings in Russian and English", () => {
     const ruView = renderWithLocale("ru", <NotificationsSubTab serverSettings={SETTINGS} />);

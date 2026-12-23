@@ -7,14 +7,14 @@ const { adapterConstructor, executeRawUnsafe, poolConstructor, prismaConstructor
     const executeRawUnsafe = vi.fn().mockResolvedValue(0);
     const queryRaw = vi.fn();
     return {
-      adapterConstructor: vi.fn(function AdapterMock() {
+      adapterConstructor: vi.fn(function adapterMock() {
         return {};
       }),
       executeRawUnsafe,
-      poolConstructor: vi.fn(function PoolMock() {
+      poolConstructor: vi.fn(function poolMock() {
         return { end: poolEnd };
       }),
-      prismaConstructor: vi.fn(function PrismaClientMock() {
+      prismaConstructor: vi.fn(function prismaClientMock() {
         return {
           $disconnect: disconnect,
           $executeRawUnsafe: executeRawUnsafe,
@@ -68,12 +68,12 @@ describe("assertTestDatabaseUrl", () => {
   ] as const)(
     "accepts matching host, database, and port despite other URL differences: %s vs %s",
     (e2eUrl, developerUrl) => {
-      expect(() =>
+      expect(() => {
         assertTestDatabaseUrl(e2eUrl, {
           ...consent,
           DATABASE_URL: developerUrl,
-        }),
-      ).not.toThrow();
+        });
+      }).not.toThrow();
     },
   );
 
@@ -82,27 +82,29 @@ describe("assertTestDatabaseUrl", () => {
     "postgresql://u:p@localhost:5432/weeklyreport_test",
     "postgresql://u:p@localhost:5432/weeklyreport_e2e_lane_a_test?schema=public",
   ])("rejects a suffix-based or ambiguous target before allocation: %s", (url) => {
-    expect(() => assertTestDatabaseUrl(url, consent)).toThrow();
+    expect(() => {
+      assertTestDatabaseUrl(url, consent);
+    }).toThrow();
   });
 
   it("requires exact per-operation consent", () => {
-    expect(() =>
+    expect(() => {
       assertTestDatabaseUrl(sharedUrl, {
         NODE_ENV: "test",
         DATABASE_URL: sharedUrl,
-      }),
-    ).toThrow(/must equal/iu);
+      });
+    }).toThrow(/must equal/iu);
   });
 
   it.each([undefined, ""])("requires an explicit developer target (%s)", (developerUrl) => {
-    expect(() =>
+    expect(() => {
       assertTestDatabaseUrl(sharedUrl, {
         NODE_ENV: "test",
         PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION:
           consent.PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION,
         ...(developerUrl === undefined ? {} : { DATABASE_URL: developerUrl }),
-      }),
-    ).toThrow(/DATABASE_URL.*required/iu);
+      });
+    }).toThrow(/DATABASE_URL.*required/iu);
   });
 
   it.each([
@@ -119,12 +121,12 @@ describe("assertTestDatabaseUrl", () => {
       "postgresql://u:p@localhost:5432/weeklyreport_e2e",
     ],
   ] as const)("rejects divergent logical targets: %s vs %s", (e2eUrl, developerUrl) => {
-    expect(() =>
+    expect(() => {
       assertTestDatabaseUrl(e2eUrl, {
         ...consent,
         DATABASE_URL: developerUrl,
-      }),
-    ).toThrow(/same database target/iu);
+      });
+    }).toThrow(/same database target/iu);
   });
 
   it.each([
@@ -134,12 +136,12 @@ describe("assertTestDatabaseUrl", () => {
     },
     { developerUrl: "not-a-postgres-url", reason: /not a parseable/iu },
   ])("rejects an unsafe developer target: $developerUrl", ({ developerUrl, reason }) => {
-    expect(() =>
+    expect(() => {
       assertTestDatabaseUrl(sharedUrl, {
         ...consent,
         DATABASE_URL: developerUrl,
-      }),
-    ).toThrow(reason);
+      });
+    }).toThrow(reason);
   });
 
   it.each([undefined, ""])(

@@ -65,6 +65,8 @@ describe("admin tab alert labels", () => {
     const count = screen.getByTestId("reopen-tab-count");
     expect(count).toHaveTextContent("3");
     expect(count).toHaveClass("absolute", "left-full", "-top-2");
+    expect(count).toHaveClass("bg-[var(--color-muted)]", "text-[var(--color-muted-foreground)]");
+    expect(count).not.toHaveClass("bg-[var(--color-destructive)]");
     expect(count).toHaveAttribute("aria-hidden", "true");
     expect(screen.getByText("3 pending reopen requests")).toHaveClass("sr-only");
   });
@@ -110,6 +112,7 @@ describe("admin tab alert labels", () => {
 
     const reopen = render(<ReopenTabLabel />);
     expect(screen.getByTestId("reopen-tab-count")).toHaveTextContent("!");
+    expect(screen.getByTestId("reopen-tab-count")).toHaveClass("bg-[var(--color-destructive)]");
     expect(screen.getByText("Pending reopen count unavailable")).toHaveClass("sr-only");
     reopen.unmount();
 

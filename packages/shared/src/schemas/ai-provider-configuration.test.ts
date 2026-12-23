@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { omitProperties } from "../object/omit-properties.js";
 import {
   AI_PROVIDER_PROFILE_CAPABILITIES,
   aiProviderAvailabilityReadSchema,
@@ -57,7 +58,7 @@ const draft = {
 };
 
 const builtInGeneration = (profile: "jina" | "groq") => {
-  const { baseUrl: _baseUrl, ...generation } = draft.generation;
+  const generation = omitProperties(draft.generation, ["baseUrl"]);
   return { ...generation, profile };
 };
 
@@ -385,25 +386,17 @@ describe("ai provider contracts", () => {
       });
       expect(nested.success).toBe(valid);
       expect(top.success).toBe(valid);
+      const message =
+        field === "completed"
+          ? "Completed progress cannot exceed total progress"
+          : "Failed progress cannot exceed total progress";
       if (!nested.success)
         expect(nested.error.issues).toContainEqual(
-          expect.objectContaining({
-            path: ["progress", field],
-            message:
-              field === "completed"
-                ? "Completed progress cannot exceed total progress"
-                : "Failed progress cannot exceed total progress",
-          }),
+          expect.objectContaining({ path: ["progress", field], message }),
         );
       if (!top.success)
         expect(top.error.issues).toContainEqual(
-          expect.objectContaining({
-            path: [field],
-            message:
-              field === "completed"
-                ? "Completed progress cannot exceed total progress"
-                : "Failed progress cannot exceed total progress",
-          }),
+          expect.objectContaining({ path: [field], message }),
         );
     },
   );
@@ -452,7 +445,7 @@ describe("ai provider contracts", () => {
       }).success,
     ).toBe(true);
 
-    const { revisions: _revisions, ...withoutRevisions } = baseline;
+    const withoutRevisions = omitProperties(baseline, ["revisions"]);
     const result = aiProviderControlReadSchema.safeParse(withoutRevisions);
     expect(result.success).toBe(false);
     if (!result.success) {

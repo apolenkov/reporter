@@ -160,6 +160,20 @@ function toProjectViews(row: SectionRow, owned: OwnedProjects) {
     .sort((a, b) => a.projectName.localeCompare(b.projectName, "ru"));
 }
 
+type ActivityProductLinks = SectionRow["activityStatuses"][number]["activity"]["activityProducts"];
+
+function toLinkedProducts(links: ActivityProductLinks) {
+  return links
+    .map((link) => ({
+      productId: link.product.id,
+      productName: link.product.name,
+    }))
+    .sort(
+      (a, b) =>
+        a.productName.localeCompare(b.productName, "ru") || a.productId.localeCompare(b.productId),
+    );
+}
+
 // Keep mid-period archived activity rows listed (history); name-sorted.
 function toActivityViews(rows: SectionRow["activityStatuses"], sectionRisks: SectionRisks) {
   return rows
@@ -170,16 +184,7 @@ function toActivityViews(rows: SectionRow["activityStatuses"], sectionRisks: Sec
       note: status.note,
       titleOverride: status.titleOverride,
       jiraAccounts: status.activity.jiraAccounts,
-      linkedProducts: status.activity.activityProducts
-        .map((link) => ({
-          productId: link.product.id,
-          productName: link.product.name,
-        }))
-        .sort(
-          (a, b) =>
-            a.productName.localeCompare(b.productName, "ru") ||
-            a.productId.localeCompare(b.productId),
-        ),
+      linkedProducts: toLinkedProducts(status.activity.activityProducts),
       ...deriveActivityStatus(
         asTraffic(status.status),
         sectionRisks
@@ -198,8 +203,9 @@ function toActivityViews(rows: SectionRow["activityStatuses"], sectionRisks: Sec
     );
 }
 
-function assertProductRelationsLoaded(row: SectionRow): void {
-  const missingRelation = [
+// Every record that may name a product, with the relation loaded for it.
+function toProductReferences(row: SectionRow) {
+  return [
     ...row.items.map((item) => ({
       id: item.id,
       parentId: item.projectId,
@@ -215,7 +221,11 @@ function assertProductRelationsLoaded(row: SectionRow): void {
       parentId: decision.productId,
       project: decision.project,
     })),
-  ].find(
+  ];
+}
+
+function assertProductRelationsLoaded(row: SectionRow): void {
+  const missingRelation = toProductReferences(row).find(
     (
       candidate,
     ): candidate is typeof candidate & {

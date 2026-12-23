@@ -34,19 +34,20 @@ type PublishedSnapshotRow = Readonly<{
 
 const uuidSchema = z.uuid();
 
-function fail(
-  options: AssistantReadinessOptions,
-  stage: string,
-  reportId: string,
-  detail: string,
-): never {
+interface ReportFailure {
+  readonly reportId: string;
+  readonly detail: string;
+}
+
+function fail(options: AssistantReadinessOptions, stage: string, failure: ReportFailure): never {
+  const { reportId, detail } = failure;
   throw new Error(
     `[${options.label}] assistant readiness ${stage} for report ${reportId}: ${detail}`,
   );
 }
 
 function failSnapshot(options: AssistantReadinessOptions, reportId: string, detail: string): never {
-  return fail(options, "published_snapshot", reportId, detail);
+  return fail(options, "published_snapshot", { reportId, detail });
 }
 
 function publishedLifecycleIsValid(row: PublishedSnapshotRow): boolean {
@@ -122,12 +123,17 @@ function isValidRecordIdentity(candidate: SearchCandidate): boolean {
   return uuidSchema.safeParse(candidate.identity.recordId).success;
 }
 
+interface IdentityCheck {
+  readonly options: AssistantReadinessOptions;
+  readonly seen: Set<string>;
+}
+
 function assertCandidateIdentity(
-  options: AssistantReadinessOptions,
-  occurrence: ReportOccurrence,
   candidate: SearchCandidate,
-  seen: Set<string>,
+  occurrence: ReportOccurrence,
+  check: IdentityCheck,
 ): AssistantReadinessDigestEntry {
+  const { options, seen } = check;
   const { identity } = candidate;
   const prefix = `${occurrence.reportId}:${candidate.context.sectionId}:${candidate.kind}:`;
   if (
@@ -135,49 +141,83 @@ function assertCandidateIdentity(
     identity.occurrenceId !== `${prefix}${identity.recordId}` ||
     !isValidRecordIdentity(candidate)
   ) {
-    fail(options, "identity", occurrence.reportId, "candidate identity is invalid");
+    fail(options, "identity", {
+      reportId: occurrence.reportId,
+      detail: "candidate identity is invalid",
+    });
   }
   if (seen.has(identity.occurrenceId)) {
-    fail(options, "identity", occurrence.reportId, "candidate occurrence is duplicated");
+    fail(options, "identity", {
+      reportId: occurrence.reportId,
+      detail: "candidate occurrence is duplicated",
+    });
   }
   seen.add(identity.occurrenceId);
   return { occurrenceId: identity.occurrenceId, kind: candidate.kind };
 }
 
+interface SourceFailure {
+  readonly detail: string;
+  readonly suffix: string;
+}
+
 const failSource = (
   options: AssistantReadinessOptions,
   source: SelectableReportSource,
-  detail: string,
-  suffix: string,
+  { detail, suffix }: SourceFailure,
 ): never =>
-  fail(
-    options,
-    `${source.source === "live" ? "current" : "published"}_${suffix}`,
-    source.reportId,
+  fail(options, `${source.source === "live" ? "current" : "published"}_${suffix}`, {
+    reportId: source.reportId,
     detail,
-  );
+  });
 
-export function assertSelectedSources(
+function assertCurrentSource(
   selected: readonly SelectableReportSource[],
   options: AssistantReadinessOptions,
 ): void {
   const current = selected.find((source) => source.source === "live");
   if (current?.reportId !== options.expectedCurrentReportId) {
-    fail(
-      options,
-      "current_source",
-      options.expectedCurrentReportId,
-      current === undefined
-        ? "no eligible current source was selected"
-        : `selected current source is ${current.reportId}`,
-    );
+    fail(options, "current_source", {
+      reportId: options.expectedCurrentReportId,
+      detail:
+        current === undefined
+          ? "no eligible current source was selected"
+          : `selected current source is ${current.reportId}`,
+    });
   }
+}
+
+function assertPublishedSources(
+  selected: readonly SelectableReportSource[],
+  options: AssistantReadinessOptions,
+): void {
   for (const reportId of options.expectedPublishedReportIds) {
     const source = selected.find((candidate) => candidate.reportId === reportId);
     if (source?.source !== "snapshot") {
-      fail(options, "published_source", reportId, "published source was not selected");
+      fail(options, "published_source", { reportId, detail: "published source was not selected" });
     }
   }
+}
+
+export function assertSelectedSources(
+  selected: readonly SelectableReportSource[],
+  options: AssistantReadinessOptions,
+): void {
+  assertCurrentSource(selected, options);
+  assertPublishedSources(selected, options);
+}
+
+function assertPrimarySection(
+  source: SelectableReportSource,
+  occurrence: ReportOccurrence | undefined,
+  options: AssistantReadinessOptions,
+): void {
+  if (occurrence?.sections.some((section) => section.authorId === options.actorId) === true) return;
+  const detail =
+    occurrence === undefined
+      ? "source has no readable occurrence"
+      : "source has no primary lead section";
+  failSource(options, source, { detail, suffix: "primary" });
 }
 
 export function assertPrimarySections(
@@ -189,17 +229,7 @@ export function assertPrimarySections(
     occurrences.map((occurrence) => [occurrence.reportId, occurrence]),
   );
   for (const source of selected) {
-    const occurrence = occurrenceByReportId.get(source.reportId);
-    if (occurrence?.sections.some((section) => section.authorId === options.actorId) !== true) {
-      failSource(
-        options,
-        source,
-        occurrence === undefined
-          ? "source has no readable occurrence"
-          : "source has no primary lead section",
-        "primary",
-      );
-    }
+    assertPrimarySection(source, occurrenceByReportId.get(source.reportId), options);
   }
   return occurrenceByReportId;
 }
@@ -214,7 +244,10 @@ function authorizedOccurrenceFor(
   );
   return (
     authorizedOccurrence ??
-    fail(options, "authorization", source.reportId, "primary lead access was not granted")
+    fail(options, "authorization", {
+      reportId: source.reportId,
+      detail: "primary lead access was not granted",
+    })
   );
 }
 
@@ -231,19 +264,30 @@ function ownScopesFor(
   );
   return ownScopes.length > 0
     ? ownScopes
-    : failSource(options, source, "primary lead section was not authorized", "primary");
+    : failSource(options, source, {
+        detail: "primary lead section was not authorized",
+        suffix: "primary",
+      });
+}
+
+interface OwnSections {
+  readonly occurrence: ReportOccurrence;
+  readonly ownScopes: readonly SectionScope[];
 }
 
 function projectOwnScopes(
   source: SelectableReportSource,
-  occurrence: ReportOccurrence,
-  ownScopes: readonly SectionScope[],
+  sections: OwnSections,
   options: AssistantReadinessOptions,
 ): readonly SearchCandidate[] {
+  const { occurrence, ownScopes } = sections;
   const candidates = ownScopes.flatMap((scope) => projectSectionCandidates(occurrence, scope));
   return candidates.length > 0
     ? candidates
-    : failSource(options, source, "primary lead has no projectable candidates", "candidates");
+    : failSource(options, source, {
+        detail: "primary lead has no projectable candidates",
+        suffix: "candidates",
+      });
 }
 
 export function digestSource(
@@ -259,7 +303,8 @@ export function digestSource(
   const { authorizedOccurrences, scopes, options, seen } = context;
   const authorizedOccurrence = authorizedOccurrenceFor(source, authorizedOccurrences, options);
   const ownScopes = ownScopesFor(source, scopes, options);
-  return projectOwnScopes(source, authorizedOccurrence, ownScopes, options).map((candidate) =>
-    assertCandidateIdentity(options, occurrence, candidate, seen),
+  const sections = { occurrence: authorizedOccurrence, ownScopes };
+  return projectOwnScopes(source, sections, options).map((candidate) =>
+    assertCandidateIdentity(candidate, occurrence, { options, seen }),
   );
 }

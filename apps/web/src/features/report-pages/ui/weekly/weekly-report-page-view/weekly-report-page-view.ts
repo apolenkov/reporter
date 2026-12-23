@@ -70,6 +70,7 @@ interface ReviewSurfaceParams {
   readonly scope: "product" | "lead";
   readonly currentRole: CurrentRole;
   readonly currentUserId: string | null;
+  readonly focusedAuthorId: string | null;
   readonly submissionFilter: "submitted" | "all";
   readonly onReviewMutated: () => void;
   readonly locale: AppLocale;
@@ -112,6 +113,7 @@ function deriveReviewSurface(
       submittedOnly,
       fullProducts: view.products,
       fullLeadGroups,
+      focusedAuthorId: params.focusedAuthorId,
       locale: params.locale,
     }),
   };

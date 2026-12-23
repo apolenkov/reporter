@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 
 import { describe, expect, it } from "vitest";
 
+import { omitProperties } from "../../../object/omit-properties.js";
 import {
   compiledHistoryResultSchema,
   escalationSchema,
@@ -118,18 +119,12 @@ describe("weeklyReportReadModelSchema", () => {
     expect(weeklyReportReadModelSchema.safeParse(report).success).toBe(false);
   });
 
-  it("requires reminder availability", () => {
-    const { activeDeadlineReminderRuleId: _ruleId, ...report } = validWeeklyReport();
-    expect(weeklyReportReadModelSchema.safeParse(report).success).toBe(false);
-  });
-
-  it("requires the archived lifecycle fact", () => {
-    const { archived: _archived, ...report } = validWeeklyReport();
-    expect(weeklyReportReadModelSchema.safeParse(report).success).toBe(false);
-  });
-
-  it("requires the canonical period state", () => {
-    const { periodState: _periodState, ...report } = validWeeklyReport();
+  it.each([
+    ["reminder availability", "activeDeadlineReminderRuleId"],
+    ["the archived lifecycle fact", "archived"],
+    ["the canonical period state", "periodState"],
+  ] as const)("requires %s", (_label, field) => {
+    const report = omitProperties(validWeeklyReport(), [field]);
     expect(weeklyReportReadModelSchema.safeParse(report).success).toBe(false);
   });
 
@@ -270,7 +265,7 @@ describe("escalationSchema", () => {
   });
 
   it("accepts a red or yellow mark without a risk and no other color", () => {
-    const { stageName: _stage, description: _text, ...product } = validEscalation();
+    const product = omitProperties(validEscalation(), ["stageName", "description"]);
     const parse = (mark: string) =>
       escalationSchema.safeParse({ ...product, type: "unbacked_mark", mark }).success;
 

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 
-import { draftSaveSchema } from "@weeklyreport/shared";
+import { type DraftSaveInput, draftSaveSchema } from "@weeklyreport/shared";
 import superjson from "superjson";
 
 import {
@@ -15,7 +15,6 @@ import {
 } from "../browser.js";
 import {
   LEAD_FORM_FIXTURE,
-  scopeCount,
   scopedRef,
   scopeSnapshot,
   waitButton,
@@ -30,7 +29,6 @@ import {
   DECK_NAME,
   FOREIGN_SUPPORT,
   namedRefs,
-  OVERVIEW_WRITE_CONTROL,
   roleRef,
   trackedRequests,
 } from "./navigation.fixtures.js";
@@ -57,6 +55,36 @@ function observedSaveInput(request: Awaited<ReturnType<typeof trackedRequests>>[
   return record(superjson.parse(JSON.stringify(envelope)));
 }
 
+function assertOwnSectionPayload(payload: DraftSaveInput, marker: string): void {
+  assert.equal(payload.reportSectionId, "a0000000-0000-4000-8000-000000000401");
+  assert.ok(
+    payload.items.some(
+      (item) =>
+        item.text === marker &&
+        item.type === "current" &&
+        item.activityId !== null &&
+        item.activityId !== undefined &&
+        item.projectId === null,
+    ),
+  );
+  assert.ok(payload.risks.length > 0 && payload.decisions.length > 0);
+  assert.ok(payload.decisions.every((decision) => decision.owner === LEAD_FORM_FIXTURE.leadName));
+}
+
+function assertNoForeignData(input: Record<string, unknown>): void {
+  const sent = JSON.stringify(input);
+  for (const foreign of [
+    LEAD_FORM_FIXTURE.foreignText,
+    FOREIGN_SUPPORT.risk,
+    FOREIGN_SUPPORT.decision,
+    ...FOREIGN_SUPPORT.ids,
+    ...Object.values(LEAD_FORM_FIXTURE.privateStrings),
+    "foreign:",
+  ]) {
+    assert.equal(sent.includes(foreign), false, `Foreign data sent: ${foreign}`);
+  }
+}
+
 export async function assertOwnSavePayload(marker: string): Promise<void> {
   const requests = (await trackedRequests()).filter(
     ({ url, method, status }) =>
@@ -67,31 +95,8 @@ export async function assertOwnSavePayload(marker: string): Promise<void> {
     const input = observedSaveInput(request);
     const parsed = draftSaveSchema.safeParse(input);
     assert.ok(parsed.success, parsed.success ? "" : parsed.error.message);
-    const payload = parsed.data;
-    assert.equal(payload.reportSectionId, "a0000000-0000-4000-8000-000000000401");
-    assert.ok(
-      payload.items.some(
-        (item) =>
-          item.text === marker &&
-          item.type === "current" &&
-          item.activityId !== null &&
-          item.activityId !== undefined &&
-          item.projectId === null,
-      ),
-    );
-    assert.ok(payload.risks.length > 0 && payload.decisions.length > 0);
-    assert.ok(payload.decisions.every((decision) => decision.owner === LEAD_FORM_FIXTURE.leadName));
-    const sent = JSON.stringify(input);
-    for (const foreign of [
-      LEAD_FORM_FIXTURE.foreignText,
-      FOREIGN_SUPPORT.risk,
-      FOREIGN_SUPPORT.decision,
-      ...FOREIGN_SUPPORT.ids,
-      ...Object.values(LEAD_FORM_FIXTURE.privateStrings),
-      "foreign:",
-    ]) {
-      assert.equal(sent.includes(foreign), false, `Foreign data sent: ${foreign}`);
-    }
+    assertOwnSectionPayload(parsed.data, marker);
+    assertNoForeignData(input);
   }
 }
 
@@ -119,25 +124,6 @@ export async function addRecoveryRisk(text: string): Promise<void> {
     "E2E editing recovery mitigation",
   ]);
   await command(["click", await scopedRef(form, "button", "Save risk")]);
-}
-
-export async function assertOverviewEditingUnavailable(): Promise<void> {
-  const data = await snapshot();
-  assert.ok(
-    scopeSnapshot(data, "region", "Status overview").snapshot.includes(
-      LEAD_FORM_FIXTURE.currentText,
-    ),
-  );
-  assert.equal(
-    namedRefs(
-      data,
-      "button",
-      (name) => OVERVIEW_WRITE_CONTROL.test(name) || name === "+ Risk" || name === "+ Decision",
-    ).length,
-    0,
-  );
-  assert.equal(scopeCount(data, "group", /^How did it go\? /u), 0);
-  await assertNoEditors();
 }
 
 export async function focusDeckArrowControl(): Promise<void> {

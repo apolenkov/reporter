@@ -67,20 +67,21 @@ function usage(): never {
   return fail(`Usage: ${process.argv[1] ?? ""} ${flags}`, USAGE_STATUS);
 }
 
-function parseFlag(options: Options, flag: string, rest: string[]): void {
+function parseFlag(options: Options, flag: string, rest: string[]): Options {
   const key = VALUE_FLAGS.get(flag);
-  if (key) options[key] = optionValue(rest.shift(), `${flag} needs a value`);
-  else if (flag === "--no-e2e") options.e2e = false;
-  else if (flag === "--walk-args") {
+  if (key) return { ...options, [key]: optionValue(rest.shift(), `${flag} needs a value`) };
+  if (flag === "--no-e2e") return { ...options, e2e: false };
+  if (flag === "--walk-args") {
     // pilot: e.g. "--roles lead --max-pages 3"
     const value = optionValue(rest.shift(), "--walk-args needs a value");
     const line = value.split("\n")[0] ?? "";
-    options.walkArgs = line.split(/[ \t]+/u).filter(Boolean);
-  } else usage();
+    return { ...options, walkArgs: line.split(/[ \t]+/u).filter(Boolean) };
+  }
+  return usage();
 }
 
 function parseArguments(args: readonly string[]): Options {
-  const options: Options = {
+  let options: Options = {
     states: "returned",
     widths: "1280",
     out: "",
@@ -89,9 +90,9 @@ function parseArguments(args: readonly string[]): Options {
   };
   const rest = [...args];
   for (let flag = rest.shift(); flag !== undefined; flag = rest.shift()) {
-    parseFlag(options, flag, rest);
+    options = parseFlag(options, flag, rest);
   }
-  if (options.states === "all") options.states = ALL_STATES;
+  if (options.states === "all") return { ...options, states: ALL_STATES };
   return options;
 }
 

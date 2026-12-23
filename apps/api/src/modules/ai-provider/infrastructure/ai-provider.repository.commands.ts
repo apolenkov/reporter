@@ -1,9 +1,4 @@
-import {
-  AiProviderLifecycle,
-  type AiProviderProfile,
-  type AiProviderReasoningMode,
-  type Prisma,
-} from "@prisma/client";
+import { AiProviderLifecycle, type Prisma } from "@prisma/client";
 import type { AiProviderCapabilityTestResult, AiProviderTestOutcome } from "@weeklyreport/shared";
 
 import type { PrismaService } from "../../../infrastructure/prisma/prisma.service.js";
@@ -11,41 +6,12 @@ import {
   type AiProviderRevisionRecord,
   aiProviderRevisionSelect,
 } from "./ai-provider/ai-provider.repository.select.js";
-import type { EncryptedCredential } from "./ai-provider/credential-codec.js";
+import {
+  draftRevisionData,
+  type NewAiProviderRevision,
+} from "./ai-provider/draft-revision-data.js";
 
-export type NewAiProviderRevision = Readonly<{
-  id: string;
-  generation: Readonly<{
-    profile: AiProviderProfile;
-    baseUrl: string;
-    endpointIdentity: string;
-    credential: EncryptedCredential;
-  }>;
-  plannerModel: string;
-  answerModel: string;
-  reasoningMode: AiProviderReasoningMode;
-  reasoningCustomValue: string | null;
-  embeddings:
-    | Readonly<{
-        mode: "reuse_generation";
-        model: string;
-        dimensions: number | null;
-        semanticInputVersion: string;
-      }>
-    | Readonly<{
-        mode: "separate";
-        profile: AiProviderProfile;
-        baseUrl: string;
-        endpointIdentity: string;
-        model: string;
-        dimensions: number | null;
-        semanticInputVersion: string;
-        credential: EncryptedCredential;
-      }>;
-  generationCompatibilityIdentity: string;
-  embeddingScopeIdentity: string;
-  compositeTestIdentity: string;
-}>;
+export type { NewAiProviderRevision };
 
 export type AiProviderPreparationUpdate = Readonly<{
   completed: number;
@@ -92,42 +58,7 @@ export const createDraftRecord = (
 ): Promise<AiProviderRevisionRecord> =>
   prisma.$transaction(async (transaction) => {
     const created = await transaction.aiProviderConfiguration.create({
-      data: {
-        id: input.id,
-        generationProfile: input.generation.profile,
-        generationBaseUrl: input.generation.baseUrl,
-        generationEndpointIdentity: input.generation.endpointIdentity,
-        plannerModel: input.plannerModel,
-        answerModel: input.answerModel,
-        reasoningMode: input.reasoningMode,
-        reasoningCustomValue: input.reasoningCustomValue,
-        generationCredentialCiphertext: input.generation.credential.ciphertext,
-        generationCredentialNonce: input.generation.credential.nonce,
-        generationCredentialTag: input.generation.credential.tag,
-        generationCredentialKeyVersion: input.generation.credential.keyVersion,
-        generationCredentialMaskedSuffix: input.generation.credential.maskedSuffix,
-        embeddingMode: input.embeddings.mode,
-        embeddingProfile: input.embeddings.mode === "separate" ? input.embeddings.profile : null,
-        embeddingBaseUrl: input.embeddings.mode === "separate" ? input.embeddings.baseUrl : null,
-        embeddingEndpointIdentity:
-          input.embeddings.mode === "separate" ? input.embeddings.endpointIdentity : null,
-        embeddingModel: input.embeddings.model,
-        embeddingDimensions: input.embeddings.dimensions,
-        embeddingCredentialCiphertext:
-          input.embeddings.mode === "separate" ? input.embeddings.credential.ciphertext : null,
-        embeddingCredentialNonce:
-          input.embeddings.mode === "separate" ? input.embeddings.credential.nonce : null,
-        embeddingCredentialTag:
-          input.embeddings.mode === "separate" ? input.embeddings.credential.tag : null,
-        embeddingCredentialKeyVersion:
-          input.embeddings.mode === "separate" ? input.embeddings.credential.keyVersion : null,
-        embeddingCredentialMaskedSuffix:
-          input.embeddings.mode === "separate" ? input.embeddings.credential.maskedSuffix : null,
-        semanticInputVersion: input.embeddings.semanticInputVersion,
-        generationCompatibilityIdentity: input.generationCompatibilityIdentity,
-        embeddingScopeIdentity: input.embeddingScopeIdentity,
-        compositeTestIdentity: input.compositeTestIdentity,
-      },
+      data: draftRevisionData(input),
       select: aiProviderRevisionSelect,
     });
     await transaction.aiProviderControl.upsert({
@@ -203,39 +134,46 @@ export const setClaimedTestResultRecord = (
 ): Promise<AiProviderRevisionRecord | null> => {
   const compositeTestIdentity = input.compositeTestIdentity;
   if (!compositeTestIdentity) return Promise.resolve(null);
-  return prisma.$transaction(async (transaction) => {
-    const execution = await transaction.aiProviderTestExecution.findFirst({
-      where: {
-        id: input.executionId,
-        providerRevisionId: input.id,
-        state: "running",
-        executionAttempt: input.executionAttempt,
-      },
-      select: { identity: true },
-    });
-    if (!execution) return null;
+  return prisma.$transaction((transaction) =>
+    persistClaimedTestResult(transaction, input, compositeTestIdentity),
+  );
+};
 
-    const retrySuffix = /:retry:\d+$/u.exec(execution.identity)?.[0] ?? "";
-    const claimed = await transaction.aiProviderTestExecution.updateMany({
-      where: {
-        id: input.executionId,
-        providerRevisionId: input.id,
-        state: "running",
-        executionAttempt: input.executionAttempt,
-      },
-      data: {
-        identity: `${compositeTestIdentity}:revision:${input.id}${retrySuffix}`,
-        state: "completed",
-        outcome: input.outcome,
-        failureCode: input.failureCode,
-        checks: input.checks,
-        completedAt: new Date(),
-      },
-    });
-    if (claimed.count !== 1) return null;
+const runningExecutionWhere = (
+  input: SetClaimedTestResultInput,
+): Prisma.AiProviderTestExecutionWhereInput => ({
+  id: input.executionId,
+  providerRevisionId: input.id,
+  state: "running",
+  executionAttempt: input.executionAttempt,
+});
 
-    return persistTestResult(transaction, input);
+const persistClaimedTestResult = async (
+  transaction: Prisma.TransactionClient,
+  input: SetClaimedTestResultInput,
+  compositeTestIdentity: string,
+): Promise<AiProviderRevisionRecord | null> => {
+  const execution = await transaction.aiProviderTestExecution.findFirst({
+    where: runningExecutionWhere(input),
+    select: { identity: true },
   });
+  if (!execution) return null;
+
+  const retrySuffix = /:retry:\d+$/u.exec(execution.identity)?.[0] ?? "";
+  const claimed = await transaction.aiProviderTestExecution.updateMany({
+    where: runningExecutionWhere(input),
+    data: {
+      identity: `${compositeTestIdentity}:revision:${input.id}${retrySuffix}`,
+      state: "completed",
+      outcome: input.outcome,
+      failureCode: input.failureCode,
+      checks: input.checks,
+      completedAt: new Date(),
+    },
+  });
+  if (claimed.count !== 1) return null;
+
+  return persistTestResult(transaction, input);
 };
 
 export const updateProgressRecord = (
@@ -245,33 +183,8 @@ export const updateProgressRecord = (
 ): Promise<AiProviderRevisionRecord | null> =>
   prisma.$transaction(async (transaction) => {
     const updated = await transaction.aiProviderConfiguration.updateMany({
-      where: {
-        id,
-        ...(progress.expectedRevision
-          ? {
-              ...progress.expectedRevision,
-              lifecycle: {
-                equals: progress.expectedRevision.lifecycle,
-                not: AiProviderLifecycle.active,
-              },
-            }
-          : {
-              lifecycle: AiProviderLifecycle.preparing,
-              preparationStartedAt: progress.startedAt,
-              preparationFinishedAt: null,
-            }),
-      },
-      data: {
-        preparationCompleted: progress.completed,
-        preparationTotal: progress.total,
-        preparationFailed: progress.failed,
-        preparationElapsedMs: progress.elapsedMs,
-        preparationStartedAt: progress.startedAt,
-        preparationFinishedAt: progress.finishedAt,
-        preparationSourceFingerprint: progress.sourceFingerprint ?? null,
-        preparationSourceGeneration: progress.sourceGeneration ?? null,
-        ...(progress.lifecycle ? { lifecycle: progress.lifecycle } : {}),
-      },
+      where: { id, ...progressOwnerGuard(progress) },
+      data: preparationProgressData(progress),
     });
     if (updated.count !== 1) return null;
     return transaction.aiProviderConfiguration.findUniqueOrThrow({
@@ -279,3 +192,35 @@ export const updateProgressRecord = (
       select: aiProviderRevisionSelect,
     });
   });
+
+// Only the current preparation owner may write, and never over an active revision.
+const progressOwnerGuard = (
+  progress: AiProviderPreparationUpdate,
+): Prisma.AiProviderConfigurationWhereInput =>
+  progress.expectedRevision
+    ? {
+        ...progress.expectedRevision,
+        lifecycle: {
+          equals: progress.expectedRevision.lifecycle,
+          not: AiProviderLifecycle.active,
+        },
+      }
+    : {
+        lifecycle: AiProviderLifecycle.preparing,
+        preparationStartedAt: progress.startedAt,
+        preparationFinishedAt: null,
+      };
+
+const preparationProgressData = (
+  progress: AiProviderPreparationUpdate,
+): Prisma.AiProviderConfigurationUpdateManyMutationInput => ({
+  preparationCompleted: progress.completed,
+  preparationTotal: progress.total,
+  preparationFailed: progress.failed,
+  preparationElapsedMs: progress.elapsedMs,
+  preparationStartedAt: progress.startedAt,
+  preparationFinishedAt: progress.finishedAt,
+  preparationSourceFingerprint: progress.sourceFingerprint ?? null,
+  preparationSourceGeneration: progress.sourceGeneration ?? null,
+  ...(progress.lifecycle ? { lifecycle: progress.lifecycle } : {}),
+});

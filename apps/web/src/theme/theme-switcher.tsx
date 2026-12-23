@@ -11,6 +11,7 @@ import { Check, type LucideIcon, Monitor, Moon, Sun } from "lucide-react";
 import { type JSX, useId } from "react";
 
 import { useTranslations } from "../i18n/provider";
+import { HintTooltip } from "../shared/ui/report-shell/reason-tooltip";
 import { type AppTheme, THEMES } from "./config";
 import { useAppTheme, useSetAppTheme } from "./provider";
 
@@ -37,18 +38,19 @@ export function ThemeMenu(): JSX.Element {
   const CurrentIcon = THEME_ICONS[theme];
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button
-          type="button"
-          variant="outline"
-          size="icon-sm"
-          aria-label={label}
-          title={label}
-          className="border-[var(--color-border)] bg-[var(--color-card)] hover:border-[var(--color-brand-accent)]"
-        >
-          <CurrentIcon className="size-4" aria-hidden="true" />
-        </Button>
-      </DropdownMenuTrigger>
+      <HintTooltip content={label} openOnClick={false}>
+        <DropdownMenuTrigger asChild>
+          <Button
+            type="button"
+            variant="outline"
+            size="icon-sm"
+            aria-label={label}
+            className="border-[var(--color-input)] bg-[var(--color-card)] hover:border-[var(--color-brand-accent)]"
+          >
+            <CurrentIcon className="size-4" aria-hidden="true" />
+          </Button>
+        </DropdownMenuTrigger>
+      </HintTooltip>
       <DropdownMenuContent align="end">
         {THEMES.map((choice) => {
           const active = choice === theme;
@@ -101,7 +103,7 @@ export function ThemeGroup(): JSX.Element {
               className={`inline-flex min-h-11 max-w-full items-center justify-center gap-1.5 rounded-[var(--radius-pill)] border px-3 py-2 text-compact font-semibold transition-colors [overflow-wrap:anywhere] ${
                 active
                   ? "border-[var(--color-brand-accent)] bg-[var(--color-success)] text-[var(--color-primary)]"
-                  : "border-[var(--color-border)] bg-[var(--color-card)] text-[var(--color-muted-foreground)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-foreground)]"
+                  : "border-[var(--color-input)] bg-[var(--color-card)] text-[var(--color-muted-foreground)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-foreground)]"
               }`}
             >
               {active ? <Check className="size-4 shrink-0" aria-hidden="true" /> : null}

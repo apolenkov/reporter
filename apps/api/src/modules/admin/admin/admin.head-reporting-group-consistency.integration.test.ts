@@ -1,4 +1,5 @@
-import { Prisma, type PrismaClient } from "@prisma/client";
+import type { Prisma } from "@prisma/client";
+import { type PrismaClient } from "@prisma/client";
 import { callUnchecked } from "@weeklyreport/shared/test-utils";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 

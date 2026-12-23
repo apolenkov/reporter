@@ -59,7 +59,7 @@ describe("NextWeekSection — compact touch floor (responsive-compact-layout)", 
     const board = screen.getByRole("group", { name: "Next week items" });
     expect(board.className).toContain("max-md:max-h-none");
     expect(board.className).toContain("max-md:overflow-visible");
-    expect(board.className).toContain("md:max-h-[420px]");
+    expect(board.className).toContain("md:max-h-105");
     expect(board.className).toContain("md:overflow-y-auto");
   });
 

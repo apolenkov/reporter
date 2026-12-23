@@ -61,6 +61,17 @@ function buildPublishedOmissionQuery(params: OmissionParams): Prisma.Sql {
   `;
 }
 
+function toOmissionSummary(
+  row: RawOmissionTotals,
+  excludeTypes: OmissionParams["excludeTypes"],
+): RecordOmissionSummary {
+  return {
+    risks: excludeTypes.includes("risk") ? 0 : row.risks,
+    decisions: excludeTypes.includes("decision") ? 0 : row.decisions,
+    unknown: row.unknown,
+  };
+}
+
 /**
  * Counts the unfinished risks and decisions a search corpus leaves out. An
  * excluded record kind contributes nothing, as it is not part of the corpus.
@@ -78,9 +89,5 @@ export async function countSearchOmissions(
       : buildLiveOmissionQuery(params);
   const [row] = await prisma.$queryRaw<RawOmissionTotals[]>(query);
   if (!row) return { risks: 0, decisions: 0, unknown: false };
-  return {
-    risks: params.excludeTypes.includes("risk") ? 0 : row.risks,
-    decisions: params.excludeTypes.includes("decision") ? 0 : row.decisions,
-    unknown: row.unknown,
-  };
+  return toOmissionSummary(row, params.excludeTypes);
 }

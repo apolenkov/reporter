@@ -67,7 +67,10 @@ describe("LeadFormService — getByPeriod cross-author scoping", () => {
       NOOP_REPORT_SECTIONS_TELEMETRY,
     );
 
-    const result = await service.getByPeriod(REPORT_ID, AUTHOR_ID, "lead", OTHER_USER_ID);
+    const result = await service.getByPeriod(REPORT_ID, AUTHOR_ID, {
+      role: "lead",
+      requestedAuthorId: OTHER_USER_ID,
+    });
 
     expect(result.publishedLineage).toEqual(publishedLineage);
     expect(getPublishedLineage).toHaveBeenCalledExactlyOnceWith(result.section);
@@ -78,7 +81,10 @@ describe("LeadFormService — getByPeriod cross-author scoping", () => {
     const repo = crossAuthorRepo();
     const service = new LeadFormService(repo, NOOP_REPORT_SECTIONS_TELEMETRY);
 
-    const { section } = await service.getByPeriod(REPORT_ID, AUTHOR_ID, "lead", OTHER_USER_ID);
+    const { section } = await service.getByPeriod(REPORT_ID, AUTHOR_ID, {
+      role: "lead",
+      requestedAuthorId: OTHER_USER_ID,
+    });
 
     // no report-scoped override → the report-independent fallback is used with
     // (viewerId, authorId) only — no reportId.
@@ -102,7 +108,10 @@ describe("LeadFormService — getByPeriod cross-author scoping", () => {
     const repo = crossAuthorRepo({ getSharedNonArchivedProductIdsForReport });
     const service = new LeadFormService(repo, NOOP_REPORT_SECTIONS_TELEMETRY);
 
-    const { section } = await service.getByPeriod(REPORT_ID, AUTHOR_ID, "lead", OTHER_USER_ID);
+    const { section } = await service.getByPeriod(REPORT_ID, AUTHOR_ID, {
+      role: "lead",
+      requestedAuthorId: OTHER_USER_ID,
+    });
 
     // exact dispatch: (reportId, viewerId, requestedAuthorId)
     expect(getSharedNonArchivedProductIdsForReport).toHaveBeenCalledExactlyOnceWith(
@@ -120,7 +129,10 @@ describe("LeadFormService — getByPeriod cross-author scoping", () => {
   it("drops both a non-product-scoped (null productId) decision and the unshared-product one, mirroring getCrossAuthorContent", async () => {
     const service = new LeadFormService(crossAuthorRepo(), NOOP_REPORT_SECTIONS_TELEMETRY);
 
-    const { section } = await service.getByPeriod(REPORT_ID, AUTHOR_ID, "lead", OTHER_USER_ID);
+    const { section } = await service.getByPeriod(REPORT_ID, AUTHOR_ID, {
+      role: "lead",
+      requestedAuthorId: OTHER_USER_ID,
+    });
 
     const texts = section.decisions.map((d) => d.text);
     // The co-lead lens mirrors getCrossAuthorContent's sharedIds.has(productId):
@@ -136,7 +148,10 @@ describe("LeadFormService — getByPeriod cross-author scoping", () => {
   it("drops the unshared product card, its stage data, and its referenced name", async () => {
     const service = new LeadFormService(crossAuthorRepo(), NOOP_REPORT_SECTIONS_TELEMETRY);
 
-    const { section } = await service.getByPeriod(REPORT_ID, AUTHOR_ID, "lead", OTHER_USER_ID);
+    const { section } = await service.getByPeriod(REPORT_ID, AUTHOR_ID, {
+      role: "lead",
+      requestedAuthorId: OTHER_USER_ID,
+    });
 
     expect(section.projects.map((p) => p.projectId)).toEqual([PROJECT_ID]);
     // no leak of the unshared product's name, traffic light, or stage grid
@@ -189,7 +204,10 @@ describe("LeadFormService — getByPeriod cross-author scoping", () => {
     });
     const service = new LeadFormService(repo, NOOP_REPORT_SECTIONS_TELEMETRY);
 
-    const { section } = await service.getByPeriod(REPORT_ID, AUTHOR_ID, "lead", OTHER_USER_ID);
+    const { section } = await service.getByPeriod(REPORT_ID, AUTHOR_ID, {
+      role: "lead",
+      requestedAuthorId: OTHER_USER_ID,
+    });
 
     expect(section.activities).toEqual([]);
     expect(section.reviews).toEqual([]);
@@ -238,7 +256,10 @@ describe("LeadFormService — getByPeriod cross-author scoping", () => {
     });
     const service = new LeadFormService(repo, NOOP_REPORT_SECTIONS_TELEMETRY);
 
-    const { section } = await service.getByPeriod(REPORT_ID, AUTHOR_ID, "lead", OTHER_USER_ID);
+    const { section } = await service.getByPeriod(REPORT_ID, AUTHOR_ID, {
+      role: "lead",
+      requestedAuthorId: OTHER_USER_ID,
+    });
     const retainedRows = [...section.items, ...section.risks, ...section.decisions];
     const serialized = JSON.stringify(section);
 
@@ -262,12 +283,10 @@ describe("LeadFormService — getByPeriod cross-author scoping", () => {
     const repo = crossAuthorRepo();
     const service = new LeadFormService(repo, NOOP_REPORT_SECTIONS_TELEMETRY);
 
-    const { section, readOnly } = await service.getByPeriod(
-      REPORT_ID,
-      AUTHOR_ID,
-      "head",
-      OTHER_USER_ID,
-    );
+    const { section, readOnly } = await service.getByPeriod(REPORT_ID, AUTHOR_ID, {
+      role: "head",
+      requestedAuthorId: OTHER_USER_ID,
+    });
 
     expect(section.authorId).toBe(OTHER_USER_ID);
     expect(section.projects).toHaveLength(2);
@@ -295,9 +314,9 @@ describe("LeadFormService — getByPeriod cross-author scoping", () => {
     });
     const service = new LeadFormService(repo, NOOP_REPORT_SECTIONS_TELEMETRY);
 
-    await expect(service.getByPeriod(REPORT_ID, AUTHOR_ID, "head", OTHER_USER_ID)).rejects.toThrow(
-      LeadFormAccessError,
-    );
+    await expect(
+      service.getByPeriod(REPORT_ID, AUTHOR_ID, { role: "head", requestedAuthorId: OTHER_USER_ID }),
+    ).rejects.toThrow(LeadFormAccessError);
 
     // the pre-check rejected before the atomic group-scoped read ever ran
     expect(repo.getSectionForPeriodAsGroupPeer).not.toHaveBeenCalled();
@@ -313,12 +332,12 @@ describe("LeadFormService — getByPeriod cross-author scoping", () => {
     });
     const service = new LeadFormService(repo, NOOP_REPORT_SECTIONS_TELEMETRY);
 
-    await expect(service.getByPeriod(REPORT_ID, AUTHOR_ID, "head", OTHER_USER_ID)).rejects.toThrow(
-      LeadFormAccessError,
-    );
-    await expect(service.getByPeriod(REPORT_ID, AUTHOR_ID, "head", OTHER_USER_ID)).rejects.toThrow(
-      "Cannot read a section outside your reporting group.",
-    );
+    await expect(
+      service.getByPeriod(REPORT_ID, AUTHOR_ID, { role: "head", requestedAuthorId: OTHER_USER_ID }),
+    ).rejects.toThrow(LeadFormAccessError);
+    await expect(
+      service.getByPeriod(REPORT_ID, AUTHOR_ID, { role: "head", requestedAuthorId: OTHER_USER_ID }),
+    ).rejects.toThrow("Cannot read a section outside your reporting group.");
 
     // the pre-check DID pass (same group, per the stale snapshot above) — the
     // rejection came from the atomic read itself, proving it re-checks the
@@ -340,7 +359,10 @@ describe("LeadFormService — getByPeriod cross-author scoping", () => {
     });
     const service = new LeadFormService(repo, NOOP_REPORT_SECTIONS_TELEMETRY);
 
-    const { section } = await service.getByPeriod(REPORT_ID, AUTHOR_ID, "admin", OTHER_USER_ID);
+    const { section } = await service.getByPeriod(REPORT_ID, AUTHOR_ID, {
+      role: "admin",
+      requestedAuthorId: OTHER_USER_ID,
+    });
 
     expect(section.authorId).toBe(OTHER_USER_ID);
     expect(section.projects).toHaveLength(2);
@@ -355,9 +377,9 @@ describe("LeadFormService — getByPeriod cross-author scoping", () => {
     });
     const service = new LeadFormService(repo, NOOP_REPORT_SECTIONS_TELEMETRY);
 
-    await expect(service.getByPeriod(REPORT_ID, AUTHOR_ID, "lead", OTHER_USER_ID)).rejects.toThrow(
-      LeadFormAccessError,
-    );
+    await expect(
+      service.getByPeriod(REPORT_ID, AUTHOR_ID, { role: "lead", requestedAuthorId: OTHER_USER_ID }),
+    ).rejects.toThrow(LeadFormAccessError);
 
     // the foreign section's status/metadata were never read
     expect(repo.getSectionForPeriod).not.toHaveBeenCalledWith(REPORT_ID, OTHER_USER_ID);
@@ -375,9 +397,9 @@ describe("LeadFormService — getByPeriod cross-author scoping", () => {
     });
     const service = new LeadFormService(repo, NOOP_REPORT_SECTIONS_TELEMETRY);
 
-    await expect(service.getByPeriod(REPORT_ID, AUTHOR_ID, "lead", OTHER_USER_ID)).rejects.toThrow(
-      LeadFormDomainError,
-    );
+    await expect(
+      service.getByPeriod(REPORT_ID, AUTHOR_ID, { role: "lead", requestedAuthorId: OTHER_USER_ID }),
+    ).rejects.toThrow(LeadFormDomainError);
 
     // report-access precheck runs FIRST: co-ownership is never consulted and the
     // foreign section is never read.

@@ -22,9 +22,11 @@ import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
 import { AiProviderCard } from "../ai-provider-card";
 import { AiRuntimeFailureNotice } from "../ai-provider-form-actions/ai-runtime-failure-notice";
 import {
+  AiDiscardDialog,
   AiTabsList,
   ReadinessSummary,
   RetryAlert,
+  useAiSelectionGuard,
 } from "../ai-provider-form-actions/ai-tab-sections";
 import { SettingsAiFeatureDetail } from "./settings-ai-feature-detail";
 
@@ -132,12 +134,14 @@ function FeaturesPanel({
   featureQ,
   onSelect,
   onRefresh,
+  onDirtyChange,
 }: Readonly<{
   features: AiPromptCatalogRead["features"];
   selectedKey: AiFeatureKey | null;
   featureQ: FeatureQuery;
   onSelect: (featureKey: AiFeatureKey) => void;
   onRefresh: () => Promise<unknown>;
+  onDirtyChange: ((dirty: boolean) => void) | undefined;
 }>) {
   const t = useTranslations("adminOrg");
   return (
@@ -175,9 +179,29 @@ function FeaturesPanel({
       {featureQ.data &&
         selectedKey !== null &&
         sameFeatureKey(featureQ.data.featureKey, selectedKey) && (
-          <SettingsAiFeatureDetail feature={featureQ.data} onRefresh={onRefresh} />
+          <SettingsAiFeatureDetail
+            key={featureQ.data.featureKey}
+            feature={featureQ.data}
+            onRefresh={onRefresh}
+            onDirtyChange={onDirtyChange}
+          />
         )}
     </>
+  );
+}
+
+function AiTabIntro({
+  readiness,
+}: {
+  readonly readiness: Readonly<{ provider: string; features: string }>;
+}) {
+  const t = useTranslations("adminOrg");
+  return (
+    <div>
+      <h2 className="text-xl font-semibold text-[var(--color-foreground)]">{t("aiTab.title")}</h2>
+      <p className="mt-1 text-sm text-[var(--color-muted-foreground)]">{t("aiTab.description")}</p>
+      <ReadinessSummary readiness={readiness} />
+    </div>
   );
 }
 
@@ -188,6 +212,7 @@ export function AiTab(): JSX.Element {
   const providerQ = useQuery(trpc.admin.aiProvider.get.queryOptions());
   const catalogQ = useQuery(trpc.admin.aiPrompts.list.queryOptions());
   const selectedKey = featureKey ?? catalogQ.data?.features[0]?.featureKey ?? null;
+  const guard = useAiSelectionGuard(activeTab, selectedKey, setAiState);
   const featureQ = useQuery({
     ...trpc.admin.aiPrompts.get.queryOptions({
       featureKey: selectedKey ?? "lead-report-assistant",
@@ -212,13 +237,7 @@ export function AiTab(): JSX.Element {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="text-xl font-semibold text-[var(--color-foreground)]">{t("aiTab.title")}</h2>
-        <p className="mt-1 text-sm text-[var(--color-muted-foreground)]">
-          {t("aiTab.description")}
-        </p>
-        <ReadinessSummary readiness={readiness} />
-      </div>
+      <AiTabIntro readiness={readiness} />
 
       <AiRuntimeFailureNotice provider={providerQ.data} />
 
@@ -235,14 +254,17 @@ export function AiTab(): JSX.Element {
       <Tabs
         value={activeTab}
         onValueChange={(tab) => {
-          if (isAiSettingsTab(tab)) setAiState({ tab });
+          if (isAiSettingsTab(tab)) guard.requestAiState({ tab });
         }}
         className="w-full"
       >
-        <AiTabsList />
+        <AiTabsList activeTab={activeTab} restoreFocusRef={guard.activeTabRef} />
 
         <TabsContent value="provider" className="pt-6">
-          <AiProviderCard onRefreshDependents={refreshProviderDependents} />
+          <AiProviderCard
+            onRefreshDependents={refreshProviderDependents}
+            onDirtyChange={guard.setActiveDirty}
+          />
         </TabsContent>
 
         <TabsContent value="features" className="space-y-5 pt-6">
@@ -250,11 +272,21 @@ export function AiTab(): JSX.Element {
             features={catalogQ.data?.features ?? []}
             selectedKey={selectedKey}
             featureQ={featureQ}
-            onSelect={(feature) => setAiState({ tab: "features", feature: feature })}
+            onSelect={(feature) => guard.requestAiState({ tab: "features", feature: feature })}
             onRefresh={refreshFeature}
+            onDirtyChange={guard.setActiveDirty}
           />
         </TabsContent>
       </Tabs>
+
+      <AiDiscardDialog
+        open={guard.pendingSelection !== null}
+        restoreFocusRef={guard.activeTabRef}
+        onClose={guard.closeDiscard}
+        onConfirm={() => {
+          if (guard.pendingSelection !== null) guard.applyAiState(guard.pendingSelection);
+        }}
+      />
     </div>
   );
 }

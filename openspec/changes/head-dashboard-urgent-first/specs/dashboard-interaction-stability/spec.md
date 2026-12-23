@@ -18,7 +18,7 @@ expanded detail content MAY increase only the row height.
 At desktop width, Dashboard controls within the same action tier MUST use the
 same outer height and alignment. Summary-row primary actions MUST fill a
 `6.75rem` track; the disclosure control MUST size to its content with a
-non-shrinking chevron. Expanded-row actions MUST each fill a `12.5rem` cell
+non-shrinking chevron. Expanded-row actions MUST each fill a `14rem` cell
 sized to hold the longest Russian action label on one line, and use the shared
 `44px` action height. Different labels, icons, pending copy, and disclosure
 state MUST NOT resize an individual primary or expanded-row control. Below the

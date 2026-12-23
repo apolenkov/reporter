@@ -3,7 +3,7 @@ import { act, fireEvent, render, renderHook, screen, waitFor } from "@testing-li
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { toast } from "sonner";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { TRPCProxyContext } from "../../../../shared/lib/trpc/trpc-context";
 import { expectDefined } from "../../../../test-utils/expect-defined.js";
@@ -212,7 +212,35 @@ describe("UsersTab — dialog keyboard and click behavior", () => {
     await waitFor(() => expect(lastName).toBeEnabled());
     expect(lastName).toHaveValue("Petrov");
     expect(screen.getByRole("dialog")).toBeInTheDocument();
-    expect(screen.getByRole("alert")).toHaveTextContent("save failed");
+    expect(screen.getByRole("alert")).toHaveTextContent("Could not save. Try again.");
+  });
+
+  it("shows a known duplicate-email refusal at the email field and keeps the footer as fallback", async () => {
+    document.cookie = "NEXT_LOCALE=en";
+    onTestFinished(() => {
+      document.cookie = "NEXT_LOCALE=; max-age=0";
+    });
+    const { captured } = renderTab([], [GROUP]);
+    expectDefined(captured["admin.saveUser"]).mutationFn.mockRejectedValueOnce(
+      new Error("A user with this email or SAML identity already exists."),
+    );
+    const user = userEvent.setup();
+
+    openDialog();
+    await user.type(screen.getByLabelText(/^last name$/i), "Petrov");
+    await user.type(screen.getByLabelText(/^first name$/i), "Ivan");
+    const email = screen.getByLabelText<HTMLInputElement>(/^email$/i);
+    await user.type(email, "ivan@example.com");
+    await user.click(screen.getByRole("button", { name: "Add user" }));
+
+    await waitFor(() => expect(email).toHaveAttribute("aria-invalid", "true"));
+    expect(email).toHaveAttribute("aria-describedby", "user-email-error");
+    const shown = "A user with this email or sign-in identity already exists.";
+    expect(email).toHaveAccessibleDescription(shown);
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
+    expect(screen.getByRole("alert")).toHaveTextContent(shown);
+    expect(screen.getAllByText(shown)).toHaveLength(1);
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 
   it("names every missing field on Save and focuses the first one", async () => {

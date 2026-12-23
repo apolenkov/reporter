@@ -52,6 +52,6 @@ export class AiProviderDraftService {
     actorId = "worker",
     executionClaim?: AiProviderExecutionClaim,
   ): Promise<AiProviderConfigurationRead> {
-    return executeAiProviderTest(this.dependencies, revisionId, actorId, executionClaim);
+    return executeAiProviderTest(this.dependencies, revisionId, { actorId, executionClaim });
   }
 }

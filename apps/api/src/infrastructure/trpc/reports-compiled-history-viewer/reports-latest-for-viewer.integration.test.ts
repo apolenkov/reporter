@@ -26,6 +26,45 @@ function resolvePeriodState(
   return "open";
 }
 
+const GROUP_A_ID = "c0000000-0000-4000-a000-0000000000a1";
+const GROUP_B_ID = "c0000000-0000-4000-a000-0000000000a2";
+
+interface SectionOwner {
+  readonly groupId: string;
+  readonly authorId: string;
+  readonly authorName: string;
+}
+
+interface ReportSetup {
+  readonly periodStatus: "open" | "published" | "reopened";
+  readonly periodStart: string;
+  readonly archived?: boolean;
+  readonly sectionOwner?: SectionOwner;
+}
+
+function snapshotSectionOwners(reportSectionId: string, sectionOwner: SectionOwner | undefined) {
+  if (sectionOwner === undefined) return [];
+  const groupName = sectionOwner.groupId === GROUP_A_ID ? "Group A" : "Group B";
+  return [{ reportSectionId, ...sectionOwner, groupName }];
+}
+
+function publicationColumns(id: string, { periodStatus, periodStart, sectionOwner }: ReportSetup) {
+  const periodEnd = new Date(periodStart);
+  const publishedAt = new Date(periodStart);
+  return {
+    publishedAt,
+    ...(periodStatus === "reopened" ? { reopenedAt: publishedAt } : {}),
+    publishedSnapshot: publishedSnapshotFixture({
+      reportId: id,
+      periodStart,
+      periodEnd,
+      deadline: periodEnd,
+      publishedAt,
+      sectionOwners: snapshotSectionOwners(id, sectionOwner),
+    }),
+  };
+}
+
 // Real-Prisma: latestForViewer prefers current editable (viewer-visible
 // section via getCurrentEditableId) else newest published else null. Shared
 // repository query means the two paths cannot diverge.
@@ -35,8 +74,6 @@ describe("reports.latestForViewer (integration)", () => {
   const repository = new WeeklyReportPrismaRepository(prisma as unknown as PrismaService);
   const weeklyReportService = new WeeklyReportService(repository, createNullLogger());
 
-  const GROUP_A_ID = "c0000000-0000-4000-a000-0000000000a1";
-  const GROUP_B_ID = "c0000000-0000-4000-a000-0000000000a2";
   const LEAD_A_ID = "c0000000-0000-4000-a000-0000000000c1";
   const LEAD_B_ID = "c0000000-0000-4000-a000-0000000000c2";
 
@@ -46,52 +83,19 @@ describe("reports.latestForViewer (integration)", () => {
   const REPORT_NEW_PUB_B = "c0000000-0000-4000-a000-0000000000e3";
   const REPORT_REOPENED_A = "c0000000-0000-4000-a000-0000000000e4";
 
-  async function createReport(
-    id: string,
-    status: ReportStatus,
-    periodStatus: "open" | "published" | "reopened",
-    periodStart: string,
-    archived = false,
-    sectionOwner?: {
-      readonly groupId: string;
-      readonly authorId: string;
-      readonly authorName: string;
-    },
-  ): Promise<void> {
-    const periodEnd = new Date(periodStart);
-    const publishedAt = new Date(periodStart);
+  async function createReport(id: string, status: ReportStatus, setup: ReportSetup): Promise<void> {
+    const { periodStatus, periodStart, archived = false, sectionOwner } = setup;
     await prisma.report.create({
       data: {
         id,
         periodStart: new Date(periodStart),
-        periodEnd,
+        periodEnd: new Date(periodStart),
         deadline: new Date(periodStart),
         status,
         periodStatus,
         archived,
-        ...(periodStatus !== "open" ? { publishedAt } : {}),
-        ...(periodStatus === "reopened" ? { reopenedAt: publishedAt } : {}),
         periodState: resolvePeriodState(archived, periodStatus),
-        ...(periodStatus !== "open"
-          ? {
-              publishedSnapshot: publishedSnapshotFixture({
-                reportId: id,
-                periodStart,
-                periodEnd,
-                deadline: periodEnd,
-                publishedAt,
-                sectionOwners: sectionOwner
-                  ? [
-                      {
-                        reportSectionId: id,
-                        ...sectionOwner,
-                        groupName: sectionOwner.groupId === GROUP_A_ID ? "Group A" : "Group B",
-                      },
-                    ]
-                  : [],
-              }),
-            }
-          : {}),
+        ...(periodStatus === "open" ? {} : publicationColumns(id, setup)),
       },
     });
     if (periodStatus !== "open" && sectionOwner) {
@@ -174,31 +178,25 @@ describe("reports.latestForViewer (integration)", () => {
     await prisma.reportSection.deleteMany();
     await prisma.report.deleteMany();
 
-    await createReport(
-      REPORT_OLD_PUB_A,
-      "published",
-      "published",
-      "2026-05-04T00:00:00.000Z",
-      false,
-      { groupId: GROUP_A_ID, authorId: LEAD_A_ID, authorName: "Lead A" },
-    );
-    await createReport(REPORT_OPEN_A, "draft", "open", "2026-05-11T00:00:00.000Z");
-    await createReport(
-      REPORT_NEW_PUB_B,
-      "published",
-      "published",
-      "2026-05-18T00:00:00.000Z",
-      false,
-      { groupId: GROUP_B_ID, authorId: LEAD_B_ID, authorName: "Lead B" },
-    );
-    await createReport(
-      REPORT_REOPENED_A,
-      "published",
-      "reopened",
-      "2026-05-25T00:00:00.000Z",
-      false,
-      { groupId: GROUP_A_ID, authorId: LEAD_A_ID, authorName: "Lead A" },
-    );
+    await createReport(REPORT_OLD_PUB_A, "published", {
+      periodStatus: "published",
+      periodStart: "2026-05-04T00:00:00.000Z",
+      sectionOwner: { groupId: GROUP_A_ID, authorId: LEAD_A_ID, authorName: "Lead A" },
+    });
+    await createReport(REPORT_OPEN_A, "draft", {
+      periodStatus: "open",
+      periodStart: "2026-05-11T00:00:00.000Z",
+    });
+    await createReport(REPORT_NEW_PUB_B, "published", {
+      periodStatus: "published",
+      periodStart: "2026-05-18T00:00:00.000Z",
+      sectionOwner: { groupId: GROUP_B_ID, authorId: LEAD_B_ID, authorName: "Lead B" },
+    });
+    await createReport(REPORT_REOPENED_A, "published", {
+      periodStatus: "reopened",
+      periodStart: "2026-05-25T00:00:00.000Z",
+      sectionOwner: { groupId: GROUP_A_ID, authorId: LEAD_A_ID, authorName: "Lead A" },
+    });
 
     await createSection(REPORT_OLD_PUB_A, LEAD_A_ID);
     await createSection(REPORT_OPEN_A, LEAD_A_ID);
@@ -247,22 +245,17 @@ describe("reports.latestForViewer (integration)", () => {
   it("skips a newer archived published report in favor of a visible fallback", async () => {
     await prisma.reportSection.deleteMany();
     await prisma.report.deleteMany();
-    await createReport(
-      REPORT_OLD_PUB_A,
-      "published",
-      "published",
-      "2026-05-04T00:00:00.000Z",
-      false,
-      { groupId: GROUP_A_ID, authorId: LEAD_A_ID, authorName: "Lead A" },
-    );
-    await createReport(
-      REPORT_NEW_PUB_B,
-      "published",
-      "published",
-      "2026-05-25T00:00:00.000Z",
-      true,
-      { groupId: GROUP_A_ID, authorId: LEAD_A_ID, authorName: "Lead A" },
-    );
+    await createReport(REPORT_OLD_PUB_A, "published", {
+      periodStatus: "published",
+      periodStart: "2026-05-04T00:00:00.000Z",
+      sectionOwner: { groupId: GROUP_A_ID, authorId: LEAD_A_ID, authorName: "Lead A" },
+    });
+    await createReport(REPORT_NEW_PUB_B, "published", {
+      periodStatus: "published",
+      periodStart: "2026-05-25T00:00:00.000Z",
+      archived: true,
+      sectionOwner: { groupId: GROUP_A_ID, authorId: LEAD_A_ID, authorName: "Lead A" },
+    });
     await createSection(REPORT_OLD_PUB_A, LEAD_A_ID);
     await createSection(REPORT_NEW_PUB_B, LEAD_A_ID);
 
@@ -273,14 +266,12 @@ describe("reports.latestForViewer (integration)", () => {
   it("returns null when no non-archived visible published report exists", async () => {
     await prisma.reportSection.deleteMany();
     await prisma.report.deleteMany();
-    await createReport(
-      REPORT_NEW_PUB_B,
-      "published",
-      "published",
-      "2026-05-25T00:00:00.000Z",
-      true,
-      { groupId: GROUP_A_ID, authorId: LEAD_A_ID, authorName: "Lead A" },
-    );
+    await createReport(REPORT_NEW_PUB_B, "published", {
+      periodStatus: "published",
+      periodStart: "2026-05-25T00:00:00.000Z",
+      archived: true,
+      sectionOwner: { groupId: GROUP_A_ID, authorId: LEAD_A_ID, authorName: "Lead A" },
+    });
     await createSection(REPORT_NEW_PUB_B, LEAD_A_ID);
 
     const result = await viewerCaller([GROUP_A_ID]).reports.latestForViewer();
@@ -290,14 +281,11 @@ describe("reports.latestForViewer (integration)", () => {
   it("returns null when the only published report is out of the viewer's groups", async () => {
     await prisma.reportSection.deleteMany();
     await prisma.report.deleteMany();
-    await createReport(
-      REPORT_NEW_PUB_B,
-      "published",
-      "published",
-      "2026-05-18T00:00:00.000Z",
-      false,
-      { groupId: GROUP_B_ID, authorId: LEAD_B_ID, authorName: "Lead B" },
-    );
+    await createReport(REPORT_NEW_PUB_B, "published", {
+      periodStatus: "published",
+      periodStart: "2026-05-18T00:00:00.000Z",
+      sectionOwner: { groupId: GROUP_B_ID, authorId: LEAD_B_ID, authorName: "Lead B" },
+    });
     await createSection(REPORT_NEW_PUB_B, LEAD_B_ID);
 
     const result = await viewerCaller([GROUP_A_ID]).reports.latestForViewer();

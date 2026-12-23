@@ -35,7 +35,8 @@ function requireJob(name: string): Job {
 
 const deployJob = requireJob("deploy-production");
 
-function assertParseableEntries(name: string, key: string, lines: readonly unknown[]): void {
+function assertParseableEntries(name: string, key: string, lines: unknown): void {
+  if (!Array.isArray(lines)) return;
   for (const entry of lines) {
     assert.ok(
       typeof entry === "string" || Array.isArray(entry),
@@ -48,7 +49,7 @@ test("every CI script entry is a string GitLab can parse", () => {
   for (const [name, job] of Object.entries(jobs)) {
     for (const key of ["before_script", "script", "after_script"]) {
       const lines = (job as Record<string, unknown> | undefined)?.[key];
-      if (Array.isArray(lines)) assertParseableEntries(name, key, lines);
+      assertParseableEntries(name, key, lines);
     }
   }
 });

@@ -206,6 +206,8 @@ describe("AdminTabsMobileSelect", () => {
       name: "1 pending reopen request",
     });
     expect(link).toHaveAttribute("href", "/admin?tab=reopen");
+    expect(link).toHaveClass("text-[var(--color-muted-foreground)]");
+    expect(link).not.toHaveClass("text-[var(--color-destructive)]");
     expect(within(link).getByText("1 pending reopen request")).not.toHaveClass("sr-only");
     expect(within(link).queryByText("1", { exact: true })).toBeNull();
   });

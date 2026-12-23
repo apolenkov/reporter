@@ -4,8 +4,7 @@ import { type JSX, useId } from "react";
 
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { stageDisplayName } from "../../../../shared/lib/format/stage-label";
-import { DialogSurface } from "../../../../shared/ui/dialogs/dialog-surface";
-import { DocumentBodyPortal } from "../../../../shared/ui/dialogs/document-body-portal";
+import { FormDialog } from "../../../../shared/ui/dialogs/form-dialog";
 import { RecordDialogFooter } from "../../../../shared/ui/forms/record-dialog-footer";
 import type { ParentActivityOption, Product, RiskEntry } from "../../../report-sections";
 import { RiskEditDialogFields } from "../review-acknowledge-bar/risk-edit-dialog-fields";
@@ -142,53 +141,50 @@ function RiskDialogBody({
   );
 }
 
-interface RiskDialogSurfaceProps {
+interface RiskDialogWindowProps {
   readonly isPending?: boolean | undefined;
   readonly dialog: RiskDialogState;
   readonly surfaceRef: RiskDialog["dialogSurfaceRef"];
-  readonly onCancel: () => void;
   readonly onDelete?: (() => void) | undefined;
   readonly children: React.ReactNode;
 }
 
-function RiskDialogSurface({
+function RiskDialogWindow({
   isPending,
   dialog,
   surfaceRef,
-  onCancel,
   onDelete,
   children,
-}: RiskDialogSurfaceProps) {
+}: RiskDialogWindowProps) {
   const t = useTranslations("leadRecords");
-  const headingId = useId();
   return (
-    <DialogSurface
-      isPending={isPending}
+    <FormDialog
+      title={
+        <>
+          {dialog.headerVerb}{" "}
+          {dialog.parentName ? (
+            <span className="text-muted-foreground">— {dialog.parentName}</span>
+          ) : null}
+        </>
+      }
+      size="xl"
+      pending={isPending}
       surfaceRef={surfaceRef}
-      onDismiss={onCancel}
-      onBackdropKeyDown={dialog.handleKeyDown}
-      surfaceClassName="mx-4 max-h-[92dvh] w-full max-w-3xl overflow-y-auto rounded-[var(--radius)] bg-[var(--color-popover)] p-4 md:p-6 shadow-2xl"
-      ariaLabelledBy={headingId}
+      onRequestClose={dialog.requestClose}
+      onSubmitShortcut={dialog.handleSave}
+      footer={
+        <RecordDialogFooter
+          saveLabel={t("review.riskDialog.saveRisk")}
+          onCancel={dialog.requestClose}
+          onSave={dialog.handleSave}
+          onDelete={onDelete}
+          saveDisabled={dialog.isDeadEnd}
+          savePending={isPending}
+        />
+      }
     >
-      <h2 id={headingId} className="mb-4 text-lg font-semibold text-[var(--color-foreground)]">
-        {dialog.headerVerb}{" "}
-        {dialog.parentName ? (
-          <span className="text-[var(--color-muted-foreground)]">— {dialog.parentName}</span>
-        ) : null}
-      </h2>
-
       {children}
-
-      <RecordDialogFooter
-        sticky
-        saveLabel={t("review.riskDialog.saveRisk")}
-        onCancel={onCancel}
-        onSave={dialog.handleSave}
-        onDelete={onDelete}
-        saveDisabled={dialog.isDeadEnd}
-        savePending={isPending}
-      />
-    </DialogSurface>
+    </FormDialog>
   );
 }
 
@@ -214,12 +210,11 @@ function RiskEditDialogContent(props: RiskEditDialogProps) {
   });
 
   return (
-    <DocumentBodyPortal>
-      <RiskDialogSurface
+    <>
+      <RiskDialogWindow
         isPending={props.isPending}
         dialog={dialog}
         surfaceRef={dialogSurfaceRef}
-        onCancel={dialog.requestClose}
         onDelete={props.onDelete}
       >
         <RiskDialogBody
@@ -231,8 +226,8 @@ function RiskEditDialogContent(props: RiskEditDialogProps) {
           impactRef={impactRef}
           mitigationRef={mitigationRef}
         />
-      </RiskDialogSurface>
+      </RiskDialogWindow>
       {dialog.discardDialog}
-    </DocumentBodyPortal>
+    </>
   );
 }

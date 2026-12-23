@@ -182,28 +182,7 @@ export class ProjectActivityPrismaRepository implements ProjectActivityRepositor
         create: edge,
         update: {},
       });
-      const sections = await tx.reportSection.findMany({
-        where: {
-          authorId: edge.leadId,
-          reportId: { in: lockedReports },
-          status: "draft",
-        },
-        select: { id: true, reportId: true },
-      });
-      await tx.activityStatus.createMany({
-        data: sections.map((section) => ({
-          reportSectionId: section.id,
-          activityId: edge.activityId,
-          status: null,
-        })),
-        skipDuplicates: true,
-      });
-      // Bump the affected drafts so an in-flight save holding a pre-attach model
-      // fails its version CAS instead of erasing the freshly created status rows.
-      await tx.reportSection.updateMany({
-        where: { id: { in: sections.map((section) => section.id) } },
-        data: { version: { increment: 1 } },
-      });
+      await addStatusRowsToDrafts(tx, edge, lockedReports);
     });
   }
 
@@ -253,6 +232,35 @@ export class ProjectActivityPrismaRepository implements ProjectActivityRepositor
     });
     return products.map(({ id }) => id);
   }
+}
+
+async function addStatusRowsToDrafts(
+  tx: Prisma.TransactionClient,
+  edge: ProjectActivityLeadEdge,
+  reportIds: string[],
+): Promise<void> {
+  const sections = await tx.reportSection.findMany({
+    where: {
+      authorId: edge.leadId,
+      reportId: { in: reportIds },
+      status: "draft",
+    },
+    select: { id: true, reportId: true },
+  });
+  await tx.activityStatus.createMany({
+    data: sections.map((section) => ({
+      reportSectionId: section.id,
+      activityId: edge.activityId,
+      status: null,
+    })),
+    skipDuplicates: true,
+  });
+  // Bump the affected drafts so an in-flight save holding a pre-attach model
+  // fails its version CAS instead of erasing the freshly created status rows.
+  await tx.reportSection.updateMany({
+    where: { id: { in: sections.map((section) => section.id) } },
+    data: { version: { increment: 1 } },
+  });
 }
 
 async function lockAllEditableReports(tx: Prisma.TransactionClient): Promise<string[]> {

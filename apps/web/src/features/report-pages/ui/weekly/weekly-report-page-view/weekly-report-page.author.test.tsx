@@ -126,7 +126,7 @@ describe("WeeklyReportPage author highlighting — 3", () => {
     window.HTMLElement.prototype.scrollIntoView = vi.fn();
   });
   it("highlights only one authored section when an author maps to multiple products", async () => {
-    const data = makeWeeklyReportData("published", {
+    const data = makeWeeklyReportData("open", {
       portfolioOverview: [
         {
           productId: PRODUCT_ID_A,
@@ -186,7 +186,7 @@ describe("WeeklyReportPage author highlighting — 3", () => {
             {
               projectId: PRODUCT_ID_B,
               projectName: "Product Beta",
-              trafficLight: "green",
+              trafficLight: "yellow",
             },
           ],
           items: [

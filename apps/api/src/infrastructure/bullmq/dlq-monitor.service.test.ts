@@ -213,8 +213,9 @@ describe("DLQMonitorService.pollQueueMetrics", () => {
     const queues = QUEUE_NAMES.reduce<
       Record<QueueName, Pick<Queue, "getFailedCount" | "getJobCounts">>
     >(
-      (acc, name, index) => {
-        acc[name] = {
+      (acc, name, index) => ({
+        ...acc,
+        [name]: {
           getJobCounts: vi.fn(() =>
             Promise.resolve({
               waiting: index + 1,
@@ -223,9 +224,8 @@ describe("DLQMonitorService.pollQueueMetrics", () => {
             }),
           ),
           getFailedCount: vi.fn(() => Promise.resolve(index + 4)),
-        };
-        return acc;
-      },
+        },
+      }),
       {} as Record<QueueName, Pick<Queue, "getFailedCount" | "getJobCounts">>,
     );
     const registry: QueueRegistryLike = {

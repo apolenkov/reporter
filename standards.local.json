@@ -1,0 +1,28 @@
+{
+  "profile": "monorepo",
+  "nest": ["apps/api"],
+  "eslint": {
+    "max-lines-per-function:apps/api/**": "428 functions are longer than 30 lines; the limit stays 80 until they are split in a separate task.",
+    "max-lines-per-function:deploy/**": "2 functions are longer than 30 lines; the limit stays 80 until they are split in a separate task.",
+    "max-lines-per-function:e2e/**": "62 functions are longer than 30 lines; the limit stays 80 until they are split in a separate task.",
+    "max-lines-per-function:packages/report-persistence/**": "3 functions are longer than 30 lines; the limit stays 80 until they are split in a separate task.",
+    "max-lines-per-function:packages/shared/**": "15 functions are longer than 30 lines; the limit stays 80 until they are split in a separate task.",
+    "max-lines-per-function:prisma/**": "50 functions are longer than 30 lines; the limit stays 80 until they are split in a separate task.",
+    "max-lines-per-function:scripts/**": "35 functions are longer than 30 lines; the limit stays 80 until they are split in a separate task.",
+    "max-params:apps/api/**": "266 functions take more than 3 parameters; weeklyreport/max-params keeps the limit of 4 and exempts Nest injection.",
+    "max-params:deploy/**": "2 functions take more than 3 parameters; weeklyreport/max-params keeps the limit of 4 and exempts Nest injection.",
+    "max-params:e2e/**": "17 functions take more than 3 parameters; weeklyreport/max-params keeps the limit of 4 and exempts Nest injection.",
+    "max-params:packages/report-persistence/**": "2 functions take more than 3 parameters; weeklyreport/max-params keeps the limit of 4 and exempts Nest injection.",
+    "max-params:packages/shared/**": "17 functions take more than 3 parameters; weeklyreport/max-params keeps the limit of 4 and exempts Nest injection.",
+    "max-params:prisma/**": "16 functions take more than 3 parameters; weeklyreport/max-params keeps the limit of 4 and exempts Nest injection.",
+    "max-params:scripts/**": "54 functions take more than 3 parameters; weeklyreport/max-params keeps the limit of 4 and exempts Nest injection.",
+    "sonarjs/cognitive-complexity:apps/api/**": "139 functions are above 5; the limit stays 10 until they are split in a separate task.",
+    "sonarjs/cognitive-complexity:deploy/**": "11 functions are above 5; the limit stays 10 until they are split in a separate task.",
+    "sonarjs/cognitive-complexity:e2e/**": "16 functions are above 5; the limit stays 10 until they are split in a separate task.",
+    "sonarjs/cognitive-complexity:eslint-config/**": "6 functions are above 5; the limit stays 10 until they are split in a separate task.",
+    "sonarjs/cognitive-complexity:packages/report-persistence/**": "1 functions are above 5; the limit stays 10 until they are split in a separate task.",
+    "sonarjs/cognitive-complexity:packages/shared/**": "11 functions are above 5; the limit stays 10 until they are split in a separate task.",
+    "sonarjs/cognitive-complexity:prisma/**": "13 functions are above 5; the limit stays 10 until they are split in a separate task.",
+    "sonarjs/cognitive-complexity:scripts/**": "58 functions are above 5; the limit stays 10 until they are split in a separate task."
+  }
+}

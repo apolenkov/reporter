@@ -1,4 +1,4 @@
-import type { Role } from "@weeklyreport/shared";
+import { omitProperties, type Role } from "@weeklyreport/shared";
 import { z } from "zod";
 
 import type { AppLogger } from "../../../../lib/logger/logger.js";
@@ -86,14 +86,19 @@ function shouldEmitScopeAudit<T extends { productIds: readonly string[] }>(
   return crossGroup !== null && role !== "admin" && crossGroup.productIds.length > 0;
 }
 
+// The cross-group data one read surfaced, and the report it came from.
+interface CrossGroupRead {
+  readonly crossGroup: {
+    readonly productIds: readonly string[];
+    readonly groupIds: readonly string[];
+  };
+  readonly resourceId: string;
+}
+
 function emitScopeAudit(
   ctx: Pick<TrpcContext, "auditLogger" | "ip">,
   session: { readonly userId: string; readonly role: Role },
-  crossGroup: {
-    readonly productIds: readonly string[];
-    readonly groupIds: readonly string[];
-  },
-  resourceId: string,
+  { crossGroup, resourceId }: CrossGroupRead,
 ): void {
   ctx.auditLogger.scopeAccessed({
     userId: session.userId,
@@ -140,12 +145,12 @@ export function createWeeklyReportRouter(deps: WeeklyReportRouterDeps): WeeklyRe
         if (result.status === "no-period") {
           ctx.logger.info("weekly report: no active period", loadLogFields(scope));
           // crossGroup is an internal audit signal — strip before sending.
-          const { crossGroup: _crossGroup, ...publicResult } = result;
+          const publicResult = omitProperties(result, ["crossGroup"]);
           return publicResult;
         }
         const { crossGroup, ...publicResult } = result;
         if (shouldEmitScopeAudit(crossGroup, ctx.session.role)) {
-          emitScopeAudit(ctx, ctx.session, crossGroup, result.reportId);
+          emitScopeAudit(ctx, ctx.session, { crossGroup, resourceId: result.reportId });
         }
         logWeeklyReportSuccess(ctx.logger, scope, result);
         return publicResult;

@@ -12,6 +12,7 @@ import {
 
 import {
   type AppTheme,
+  DEFAULT_THEME,
   resolveTheme,
   THEME_COOKIE,
   THEME_COOKIE_MAX_AGE_SECONDS,
@@ -25,12 +26,12 @@ interface ThemeContextValue {
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
-// Unit tests render leaves without the root provider; they keep the system
-// choice, while explicit theme tests mount ThemeProvider.
+// Unit tests render leaves without the root provider; they get the
+// default theme, while explicit theme tests mount ThemeProvider.
 const TEST_FALLBACK: ThemeContextValue | null =
   process.env.NODE_ENV === "test"
     ? {
-        theme: "system",
+        theme: DEFAULT_THEME,
         setTheme: () => undefined,
       }
     : null;

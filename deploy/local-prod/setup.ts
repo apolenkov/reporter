@@ -25,6 +25,7 @@ import {
   pipeline,
   say,
   sourceEnv,
+  valueOrFallback,
   withCleanup,
 } from "../shared/proc.ts";
 import { env, requireSecrets, requireSecretShapes, SECRET_SPECS } from "../shared/secrets.ts";
@@ -33,7 +34,7 @@ const PRIVATE_DIRECTORY = 0o700;
 const PRIVATE_FILE = 0o600;
 const SECRET_UMASK = 0o077;
 const HERE = import.meta.dirname;
-const NS = process.env.NS || "wr-local-prod";
+const NS = valueOrFallback(process.env.NS, "wr-local-prod");
 
 async function publicKey(args: string, file: string): Promise<string> {
   const result = await capture("openssl", args.split(" "));
@@ -126,11 +127,12 @@ async function createResources(): Promise<void> {
 }
 
 await main(async () => {
-  const origin = process.env.APP_ORIGIN || "http://localhost:8080";
+  const origin = valueOrFallback(process.env.APP_ORIGIN, "http://localhost:8080");
   process.env.APP_ORIGIN = origin;
-  const stateDir =
-    process.env.STATE_DIR ||
+  const stateDir = valueOrFallback(process.env.STATE_DIR, "");
+  if (!stateDir) {
     fail(`${process.argv[1] ?? ""}: set STATE_DIR to a directory outside Git`);
+  }
   mkdirSync(stateDir, { recursive: true });
   chmodSync(stateDir, PRIVATE_DIRECTORY);
   process.chdir(stateDir);

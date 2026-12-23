@@ -72,7 +72,9 @@ describe("API shutdown", () => {
     );
     signalHandlers.get("SIGTERM")?.("SIGTERM");
     signalHandlers.get("SIGINT")?.("SIGINT");
-    await vi.waitFor(() => expect(exit).toHaveBeenCalledOnce());
+    await vi.waitFor(() => {
+      expect(exit).toHaveBeenCalledOnce();
+    });
 
     expect(order.filter((step) => step === "app-close")).toHaveLength(1);
     expect(exit).toHaveBeenCalledWith(0);
@@ -110,13 +112,17 @@ describe("API shutdown", () => {
     );
 
     expect(signalEvents.emit("SIGTERM", "SIGTERM")).toBe(true);
-    await vi.waitFor(() => expect(order).toEqual(["app-close"]));
+    await vi.waitFor(() => {
+      expect(order).toEqual(["app-close"]);
+    });
     expect(signalEvents.listenerCount("SIGTERM")).toBe(1);
     expect(signalEvents.emit("SIGTERM", "SIGTERM")).toBe(true);
     expect(order.filter((step) => step === "app-close")).toHaveLength(1);
 
     close.resolve(undefined);
-    await vi.waitFor(() => expect(exit).toHaveBeenCalledOnce());
+    await vi.waitFor(() => {
+      expect(exit).toHaveBeenCalledOnce();
+    });
 
     expect(exit).toHaveBeenCalledWith(0);
   });
@@ -153,15 +159,21 @@ describe("API shutdown", () => {
 
       if (orderOfRequests === "signal-first") {
         signal();
-        await vi.waitFor(() => expect(order).toEqual(["app-close"]));
+        await vi.waitFor(() => {
+          expect(order).toEqual(["app-close"]);
+        });
         fatal(new Error("fatal during signal shutdown"));
       } else {
         fatal(new Error("fatal before signal shutdown"));
-        await vi.waitFor(() => expect(order).toEqual(["app-close"]));
+        await vi.waitFor(() => {
+          expect(order).toEqual(["app-close"]);
+        });
         signal();
       }
       close.resolve(undefined);
-      await vi.waitFor(() => expect(exit).toHaveBeenCalledOnce());
+      await vi.waitFor(() => {
+        expect(exit).toHaveBeenCalledOnce();
+      });
 
       expect(exit).toHaveBeenCalledWith(1);
       expect(order).toEqual([

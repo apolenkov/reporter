@@ -46,27 +46,35 @@ describe("formatRelativePast long variant", () => {
 
   it("returns 'just now' for a submission less than a minute old", () => {
     const submitted = new Date(now.getTime() - 30 * 1000);
-    expect(formatRelativePast(submitted, now, "long")).toBe("just now");
+    expect(formatRelativePast(submitted, { now, timeZone: "UTC", variant: "long" })).toBe(
+      "just now",
+    );
   });
 
   it("returns 'N min ago' for a submission 2 minutes old", () => {
     const submitted = new Date(now.getTime() - 2 * 60 * 1000);
-    expect(formatRelativePast(submitted, now, "long")).toBe("2 min ago");
+    expect(formatRelativePast(submitted, { now, timeZone: "UTC", variant: "long" })).toBe(
+      "2 min ago",
+    );
   });
 
   it("returns '1 hour ago' for a submission exactly 1 hour old (singular)", () => {
     const submitted = new Date(now.getTime() - 60 * 60 * 1000);
-    expect(formatRelativePast(submitted, now, "long")).toBe("1 hour ago");
+    expect(formatRelativePast(submitted, { now, timeZone: "UTC", variant: "long" })).toBe(
+      "1 hour ago",
+    );
   });
 
   it("returns 'N hours ago' for a submission 5 hours old (plural)", () => {
     const submitted = new Date(now.getTime() - 5 * 60 * 60 * 1000);
-    expect(formatRelativePast(submitted, now, "long")).toBe("5 hours ago");
+    expect(formatRelativePast(submitted, { now, timeZone: "UTC", variant: "long" })).toBe(
+      "5 hours ago",
+    );
   });
 
   it("formats a multi-day-old submission as a short 'Apr 18' style", () => {
     const submitted = new Date("2026-04-18T15:30:00.000Z");
-    expect(formatRelativePast(submitted, now, "long")).toBe("Apr 18");
+    expect(formatRelativePast(submitted, { now, timeZone: "UTC", variant: "long" })).toBe("Apr 18");
   });
 });
 
@@ -274,12 +282,43 @@ describe("mapCompiledHistoryEntries", () => {
   it("shows the publication day on the organization clock", () => {
     const entries = [compiledEntry({ publishedAt: new Date("2026-04-10T22:59:00.000Z") })];
     expect(mapCompiledHistoryEntries(entries, now, "en")[0]?.publishedAt).toBe("Apr 10");
+    expect(mapCompiledHistoryEntries(entries, now, "en", "UTC")[0]?.publishedAtTitle).toMatch(
+      /^Fri, Apr 10, (2026, )?10:59\sPM UTC$/u,
+    );
     expect(mapCompiledHistoryEntries(entries, now, "en", "Europe/Moscow")[0]?.publishedAt).toBe(
       "Apr 11",
     );
     expect(
       mapCompiledHistoryEntries(entries, now, "en", "Europe/Moscow")[0]?.publishedAtTitle,
-    ).toMatch(/^Apr 11, 2026, 1:59/u);
+    ).toMatch(/^Sat, Apr 11, (2026, )?1:59\sAM MSK$/u);
+  });
+
+  it("shows exact times on the organization clock wherever the page renders", () => {
+    const entry = baseEntry({
+      sectionStatus: "submitted",
+      submittedAt: new Date("2026-05-15T09:00:00.000Z"),
+    });
+    expect(mapHistoryEntries([entry], now, "en")[0]?.submittedAtTitle).toMatch(/9:00\sAM UTC$/u);
+    expect(mapHistoryEntries([entry], now, "en", "Europe/Moscow")[0]?.submittedAtTitle).toMatch(
+      /12:00\sPM MSK$/u,
+    );
+  });
+
+  it("names the year and the zone in the hint of an earlier year", () => {
+    const entry = baseEntry({
+      sectionStatus: "submitted",
+      submittedAt: new Date("2025-12-30T21:30:00.000Z"),
+      createdAt: new Date("2025-12-30T21:30:00.000Z"),
+      lastEditAt: new Date("2025-12-30T21:30:00.000Z"),
+      publishedAt: new Date("2025-12-30T21:30:00.000Z"),
+    });
+    const [mapped] = mapHistoryEntries([entry], now, "en", "Europe/Moscow");
+    const expected = "Wed, Dec 31, 2025, 12:30 AM MSK";
+
+    expect(mapped?.submittedAtTitle).toBe(expected);
+    expect(mapped?.publishedAtTitle).toBe(expected);
+    expect(mapped?.createdAtTitle).toBe(expected);
+    expect(mapped?.lastEditAtTitle).toBe(expected);
   });
 
   it("maps compiled published reports to /reports/[reportId] history cards", () => {

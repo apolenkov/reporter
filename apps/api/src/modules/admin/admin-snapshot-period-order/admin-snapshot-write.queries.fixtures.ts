@@ -74,6 +74,57 @@ export const liveExecution = (
   updatedAt: new Date("2026-04-10T10:00:00.000Z"),
 });
 
+type SnapshotPeriod = AdminSnapshot["periods"][number];
+type SnapshotPolicy = AdminSnapshot["policies"][number];
+type SnapshotReminderRule = AdminSnapshot["reminderRules"][number];
+
+function recoveryPeriod(deadline: Date): SnapshotPeriod {
+  return {
+    id: recoveryExecution.reportId,
+    periodStart: new Date("2026-04-06T00:00:00.000Z"),
+    periodEnd: new Date("2026-04-12T23:59:59.000Z"),
+    deadline,
+    weekLabel: null,
+    status: "draft",
+    periodState: "open",
+    periodStatus: "open",
+    archived: false,
+    autoPublished: false,
+    autoArchived: false,
+    publishedAt: null,
+    publishedById: null,
+    reopenedAt: null,
+    publishedSnapshot: null,
+  };
+}
+
+function recoveryPolicy(policyId: string): SnapshotPolicy {
+  return {
+    id: policyId,
+    kind: "deadline",
+    offsetMinutes: 0,
+    timezone: "Europe/Moscow",
+    audience: "lead-with-draft",
+    active: true,
+    validFrom: new Date("2026-01-01T00:00:00.000Z"),
+    validUntil: null,
+  };
+}
+
+function recoveryReminderRule(policyId: string, deadline: Date): SnapshotReminderRule {
+  return {
+    id: recoveryExecution.ruleId,
+    reportId: recoveryExecution.reportId,
+    policyId,
+    kind: "deadline",
+    fireAt: deadline,
+    deadline,
+    timezone: "Europe/Moscow",
+    status: "active",
+    version: 1,
+  };
+}
+
 export function requiredDateRecoverySnapshot(): AdminSnapshot {
   const deadline = recoveryExecution.scheduledFor;
   const policyId = "10000000-0000-4000-8000-000000000099";
@@ -81,50 +132,9 @@ export function requiredDateRecoverySnapshot(): AdminSnapshot {
     users: [],
     groups: [],
     projects: [],
-    periods: [
-      {
-        id: recoveryExecution.reportId,
-        periodStart: new Date("2026-04-06T00:00:00.000Z"),
-        periodEnd: new Date("2026-04-12T23:59:59.000Z"),
-        deadline,
-        weekLabel: null,
-        status: "draft",
-        periodState: "open",
-        periodStatus: "open",
-        archived: false,
-        autoPublished: false,
-        autoArchived: false,
-        publishedAt: null,
-        publishedById: null,
-        reopenedAt: null,
-        publishedSnapshot: null,
-      },
-    ],
-    policies: [
-      {
-        id: policyId,
-        kind: "deadline",
-        offsetMinutes: 0,
-        timezone: "Europe/Moscow",
-        audience: "lead-with-draft",
-        active: true,
-        validFrom: new Date("2026-01-01T00:00:00.000Z"),
-        validUntil: null,
-      },
-    ],
-    reminderRules: [
-      {
-        id: recoveryExecution.ruleId,
-        reportId: recoveryExecution.reportId,
-        policyId,
-        kind: "deadline",
-        fireAt: deadline,
-        deadline,
-        timezone: "Europe/Moscow",
-        status: "active",
-        version: 1,
-      },
-    ],
+    periods: [recoveryPeriod(deadline)],
+    policies: [recoveryPolicy(policyId)],
+    reminderRules: [recoveryReminderRule(policyId, deadline)],
     reminderExecutions: [recoveryExecution],
   };
 }

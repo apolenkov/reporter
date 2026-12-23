@@ -14,14 +14,19 @@ describe("ArchiveToggle", () => {
     expect(btn).toHaveTextContent("");
   });
 
-  it("is a token-sized icon button with aria-label and matching tooltip", () => {
+  it("is a token-sized icon button with aria-label and matching hint", async () => {
     render(<ArchiveToggle checked={false} onChange={vi.fn()} />);
     const btn = screen.getByRole("switch", {
       name: "Show closed (archived) report periods",
     });
-    expect(btn).toHaveAttribute("title", "Show closed (archived) report periods");
+    expect(btn).not.toHaveAttribute("title");
     expect(btn.className).toContain("h-[var(--toolbar-control-h)]");
     expect(btn.className).toContain("w-[var(--toolbar-control-h)]");
+
+    btn.focus();
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(
+      "Show closed (archived) report periods",
+    );
   });
 
   it("is a switch with aria-checked reflecting the checked prop", () => {

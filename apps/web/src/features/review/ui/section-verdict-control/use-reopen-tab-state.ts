@@ -7,10 +7,11 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import type { ReopenRequestStatusFilter } from "@weeklyreport/shared";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { toast } from "sonner";
 
 import { useTranslations } from "../../../../i18n/provider";
+import { useKeyedNotes } from "../../../../shared/hooks/drafts/use-keyed-notes";
 import { useQueryErrorHandler } from "../../../../shared/hooks/query/use-query-error-handler";
 import { mutationErrorMessage } from "../../../../shared/lib/errors/mutation-error-message";
 import { useUrlFilters } from "../../../../shared/lib/navigation/use-url-filters";
@@ -80,26 +81,6 @@ function listInput(filter: ReopenFilterStatus, search: string) {
   };
 }
 
-// The response draft: which request is open in the respond form, plus its note.
-function useRespondDraft() {
-  const [respondingId, setRespondingId] = useState<string | null>(null);
-  const [note, setNote] = useState("");
-
-  return {
-    respondingId,
-    note,
-    setNote,
-    start: (id: string) => {
-      setRespondingId(id);
-      setNote("");
-    },
-    reset: () => {
-      setRespondingId(null);
-      setNote("");
-    },
-  };
-}
-
 function refreshReopenRequests(queryClient: QueryClient, trpc: TRPCProxy): void {
   void Promise.all([
     queryClient.invalidateQueries(trpc.admin.listReopenRequests.pathFilter()),
@@ -107,16 +88,16 @@ function refreshReopenRequests(queryClient: QueryClient, trpc: TRPCProxy): void 
   ]).catch(() => undefined);
 }
 
-function useRespondReopenMutation(onResponded: () => void) {
+function useRespondReopenMutation(onResponded: (id: string) => void) {
   const t = useTranslations("leadErrors");
   const trpc = useTRPC();
   const queryClient = useQueryClient();
 
   return useMutation(
     trpc.admin.respondReopenRequest.mutationOptions({
-      onSuccess: ({ decision }) => {
+      onSuccess: ({ decision }, variables) => {
         toast.success(decision === "approved" ? t("reopen.approved") : t("reopen.rejected"));
-        onResponded();
+        onResponded(variables.id);
       },
       onError: (err: unknown) => {
         toast.error(mutationErrorMessage(err, t("reopen.failed")));
@@ -136,7 +117,7 @@ export function useReopenTabState(): ReopenTabState {
   const url = useUrlFilters(REOPEN_URL_FIELDS);
   const filter = reopenFilterFrom(url.values.filter);
   const search = url.values.search;
-  const draft = useRespondDraft();
+  const draft = useKeyedNotes<string>();
 
   const listQuery = useInfiniteQuery(
     trpc.admin.listReopenRequests.infiniteQueryOptions(listInput(filter, search), {
@@ -150,8 +131,8 @@ export function useReopenTabState(): ReopenTabState {
     context: { status: filter, search: search.trim() || null },
   });
 
-  const respondMut = useRespondReopenMutation(() => {
-    draft.reset();
+  const respondMut = useRespondReopenMutation((id) => {
+    draft.clear(id);
   });
 
   const requests = useMemo(
@@ -183,15 +164,16 @@ export function useReopenTabState(): ReopenTabState {
     },
     requests,
     listQuery,
-    respondingId: draft.respondingId,
+    respondingId: draft.activeId,
     note: draft.note,
     onNoteChange: draft.setNote,
     isSaving: respondMut.isPending,
     pendingDecision: respondMut.variables?.decision,
     startRespond: draft.start,
-    cancelRespond: draft.reset,
+    cancelRespond: draft.cancel,
     respond: (id: string, decision: ReopenDecision) => {
-      respondMut.mutate({ id, decision, note: draft.note.trim() || undefined });
+      const note = draft.noteFor(id).trim();
+      respondMut.mutate({ id, decision, note: note || undefined });
     },
   };
 }

@@ -8,35 +8,36 @@ import { ChevronDown, Copy } from "lucide-react";
 import { Fragment, type JSX, useId, useState } from "react";
 
 import { type AppTranslator, useAppLocale, useTranslations } from "../../../i18n/provider";
+import { CopyValueButton } from "../../../shared/ui/row-actions/copy-value-button";
+import { DetailField } from "../../../shared/ui/row-actions/detail-field";
 import {
+  actorLabel,
   copyToClipboard,
   formatTimestamp,
   procedureLabel,
   reasonLabel,
   statusLabel,
-  truncate,
 } from "../model/action-log-format";
 import { serializeActionLogEvent } from "../model/action-log-model";
-import { CorrelationCell } from "./action-log-correlation-cell";
+import { CorrelationDetail } from "./action-log-correlation-cell";
 
-const COLUMN_COUNT = 6;
-
-const MAX_USER_ID_LENGTH = 18;
+const COLUMN_COUNT = 5;
 
 function UserCell({
   row,
   userName,
 }: {
   readonly row: AdminActionLogEvent;
-  readonly userName?: string | undefined;
+  readonly userName?: string | null | undefined;
 }) {
   const common = useTranslations("common");
+  const locale = useAppLocale();
   return (
     <TableCell>
       <div
-        className={`break-words text-compact text-[var(--color-foreground)]${userName ? " font-medium" : " font-mono"}`}
+        className={`break-words text-compact text-[var(--color-foreground)]${userName ? " font-medium" : ""}`}
       >
-        {userName ?? truncate(row.userId, MAX_USER_ID_LENGTH)}
+        {actorLabel(row.userId, userName, locale)}
       </div>
       <div className="text-xs text-[var(--color-muted-foreground)]">
         {row.role ? common(`roles.${row.role}`) : "-"}
@@ -80,17 +81,6 @@ function StatusCell({ row }: { readonly row: AdminActionLogEvent }) {
   );
 }
 
-function DetailField({ label, value }: { readonly label: string; readonly value: string | null }) {
-  return (
-    <div className="min-w-0">
-      <dt className="text-xs font-semibold text-[var(--color-muted-foreground)]">{label}</dt>
-      <dd className="mt-1 break-all font-mono text-xs text-[var(--color-foreground)]">
-        {value ?? "-"}
-      </dd>
-    </div>
-  );
-}
-
 function copyStatusMessage(
   result: "idle" | "success" | "error",
   t: AppTranslator<"adminOps">,
@@ -100,7 +90,13 @@ function copyStatusMessage(
   return "";
 }
 
-function ActionLogDetails({ row }: { readonly row: AdminActionLogEvent }) {
+function ActionLogDetails({
+  row,
+  timeZone,
+}: {
+  readonly row: AdminActionLogEvent;
+  readonly timeZone: string;
+}) {
   const t = useTranslations("adminOps");
   const common = useTranslations("common");
   const locale = useAppLocale();
@@ -142,9 +138,22 @@ function ActionLogDetails({ row }: { readonly row: AdminActionLogEvent }) {
         <DetailField label={t("actionLog.detailEventId")} value={row.id} />
         <DetailField
           label={t("actionLog.detailTimestamp")}
-          value={`${formatTimestamp(row.createdAt, locale)} (${row.createdAt})`}
+          value={`${formatTimestamp(row.createdAt, locale, timeZone)} (${row.createdAt})`}
         />
-        <DetailField label={t("actionLog.detailUserId")} value={row.userId} />
+        <DetailField
+          label={t("actionLog.detailUserId")}
+          value={row.userId}
+          action={
+            <CopyValueButton
+              value={row.userId}
+              ariaLabel={t("actionLog.copyUserIdAria", { value: row.userId })}
+              copiedAriaLabel={t("actionLog.userIdCopiedAria", { value: row.userId })}
+              copyLabel={t("actionLog.copy")}
+              copiedLabel={t("actionLog.copied")}
+              failedMessage={t("actionLog.copyFailedToast")}
+            />
+          }
+        />
         <DetailField
           label={t("actionLog.detailRole")}
           value={row.role === null ? null : common(`roles.${row.role}`)}
@@ -154,7 +163,7 @@ function ActionLogDetails({ row }: { readonly row: AdminActionLogEvent }) {
         <DetailField label={t("actionLog.detailStatus")} value={row.status} />
         <DetailField label={t("actionLog.detailReason")} value={row.reason} />
         <DetailField label={t("actionLog.detailIp")} value={row.ip} />
-        <DetailField label={t("actionLog.detailCorrelationId")} value={row.correlationId} />
+        <CorrelationDetail value={row.correlationId} />
         <DetailField
           label={t("actionLog.detailDuration")}
           value={t("actionLog.durationMs", { ms: String(row.durationMs) })}
@@ -167,9 +176,11 @@ function ActionLogDetails({ row }: { readonly row: AdminActionLogEvent }) {
 export function ActionLogRow({
   row,
   userName,
+  timeZone,
 }: {
   readonly row: AdminActionLogEvent;
-  readonly userName?: string | undefined;
+  readonly userName?: string | null | undefined;
+  readonly timeZone: string;
 }): JSX.Element {
   const t = useTranslations("adminOps");
   const locale = useAppLocale();
@@ -180,15 +191,12 @@ export function ActionLogRow({
     <Fragment>
       <TableRow className="hover:bg-[var(--color-surface-hover)]">
         <TableCell className="whitespace-nowrap text-[var(--color-muted-foreground)]">
-          {formatTimestamp(row.createdAt, locale)}
+          {formatTimestamp(row.createdAt, locale, timeZone)}
         </TableCell>
         <UserCell row={row} userName={userName} />
         <ProcedureCell row={row} />
         <StatusCell row={row} />
-        <TableCell>
-          <CorrelationCell value={row.correlationId} />
-        </TableCell>
-        <TableCell className="text-right">
+        <TableCell className="text-right" stickyEnd>
           <Button
             variant="bare"
             type="button"
@@ -215,7 +223,7 @@ export function ActionLogRow({
               role="region"
               aria-label={t("actionLog.detailsRegionAria", { id: row.id })}
             >
-              <ActionLogDetails row={row} />
+              <ActionLogDetails row={row} timeZone={timeZone} />
             </div>
           </TableCell>
         </TableRow>
@@ -227,9 +235,11 @@ export function ActionLogRow({
 export function ActionLogCard({
   row,
   userName,
+  timeZone,
 }: {
   readonly row: AdminActionLogEvent;
-  readonly userName?: string | undefined;
+  readonly userName?: string | null | undefined;
+  readonly timeZone: string;
 }): JSX.Element {
   const t = useTranslations("adminOps");
   const common = useTranslations("common");
@@ -250,7 +260,7 @@ export function ActionLogCard({
       >
         <span className="flex flex-wrap items-start justify-between gap-2">
           <span className="text-compact text-[var(--color-muted-foreground)]">
-            {formatTimestamp(row.createdAt, locale)}
+            {formatTimestamp(row.createdAt, locale, timeZone)}
           </span>
           <StatusBadge row={row} />
         </span>
@@ -258,9 +268,9 @@ export function ActionLogCard({
           {procedureLabel(row.procedure, locale)}
         </span>
         <span
-          className={`break-words text-compact text-[var(--color-foreground)]${userName ? " font-medium" : " font-mono"}`}
+          className={`break-words text-compact text-[var(--color-foreground)]${userName ? " font-medium" : ""}`}
         >
-          {userName ?? truncate(row.userId, MAX_USER_ID_LENGTH)}
+          {actorLabel(row.userId, userName, locale)}
         </span>
         <span className="text-xs text-[var(--color-muted-foreground)]">
           {row.role ? common(`roles.${row.role}`) : "-"}
@@ -277,7 +287,7 @@ export function ActionLogCard({
           aria-label={t("actionLog.detailsRegionAria", { id: row.id })}
           className="border-t border-[var(--color-border)] p-4"
         >
-          <ActionLogDetails row={row} />
+          <ActionLogDetails row={row} timeZone={timeZone} />
         </div>
       ) : null}
     </li>

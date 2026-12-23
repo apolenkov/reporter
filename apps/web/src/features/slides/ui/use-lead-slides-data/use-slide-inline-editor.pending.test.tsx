@@ -7,10 +7,12 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import userEvent from "@testing-library/user-event";
 import { TRPCClientError } from "@trpc/client";
 import type { ReportSectionReadModel } from "@weeklyreport/shared";
+import { useRef } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import { makeQueryClient } from "../../../../shared/lib/query/query-client";
 import { TRPCProxyContext } from "../../../../shared/lib/trpc/trpc-context";
+import { dialogOverlay } from "../../../../test-utils/dialog-overlay";
 import { createMockTRPC } from "../../../../test-utils/mock-trpc";
 import { makeReportSectionFixture } from "../../../../test-utils/report-section-fixtures";
 import { mapLeadFormData } from "../../../report-sections";
@@ -88,6 +90,7 @@ function makeSection(sectionId = "section-1"): ReportSectionReadModel {
 }
 
 function Harness({ section }: { readonly section: ReportSectionReadModel }) {
+  const deckRef = useRef<HTMLDivElement>(null);
   const formData = mapLeadFormData({
     active: section,
     byPeriod: { section, readOnly: false },
@@ -98,16 +101,23 @@ function Harness({ section }: { readonly section: ReportSectionReadModel }) {
     formData,
     canInlineEdit: true,
     refetchSection: () => Promise.resolve(undefined),
+    restoreFocusFallbackRef: deckRef,
   });
+  const rows = { item: section.items, risk: section.risks, decision: section.decisions };
   return (
-    <>
-      {(["item", "risk", "decision"] as const).map((kind) => (
-        <button key={kind} onClick={() => editor.onRowActivate?.({ kind, stableId: `${kind}-1` })}>
-          Open {kind}
-        </button>
-      ))}
+    <div ref={deckRef} tabIndex={-1} data-testid="deck">
+      {(["item", "risk", "decision"] as const)
+        .filter((kind) => rows[kind].length > 0)
+        .map((kind) => (
+          <button
+            key={kind}
+            onClick={() => editor.onRowActivate?.({ kind, stableId: `${kind}-1` })}
+          >
+            Open {kind}
+          </button>
+        ))}
       {editor.dialogs}
-    </>
+    </div>
   );
 }
 
@@ -184,9 +194,11 @@ describe("slide pending writes with real record dialogs", () => {
       await user.click(screen.getByRole("button", { name: "Cancel" }));
       fireEvent.keyDown(document, { key: "Escape" });
       fireEvent.keyDown(dialog, { key: "Enter", ctrlKey: true });
-      if (dialog.parentElement) fireEvent.click(dialog.parentElement);
-      await user.click(
+      await user.click(dialogOverlay());
+      // The page behind the window is hidden from the user; the click is forced.
+      fireEvent.click(
         screen.getByRole("button", {
+          hidden: true,
           name: kind === "risk" ? "Open decision" : "Open risk",
         }),
       );
@@ -210,6 +222,39 @@ describe("slide pending writes with real record dialogs", () => {
       });
     },
   );
+
+  it.each(cases)("returns focus to the $kind row after a cancelled delete", async ({ kind }) => {
+    setup();
+    const user = userEvent.setup();
+    const row = screen.getByRole("button", { name: `Open ${kind}` });
+    await user.click(row);
+    await user.click(screen.getByRole("button", { name: "Delete" }));
+    const cancel = within(screen.getByRole("alertdialog")).getByRole("button", { name: "Cancel" });
+    // The closed editor restores focus in a later task, so let that task run.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+    expect(cancel).toHaveFocus();
+    await user.click(cancel);
+    await waitFor(() => expect(row).toHaveFocus());
+  });
+
+  it("moves focus to the deck when the deleted row is gone", async () => {
+    const { pending, rerenderSection } = setup();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Open item" }));
+    await user.click(screen.getByRole("button", { name: "Delete" }));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+    await user.click(
+      within(screen.getByRole("alertdialog")).getByRole("button", { name: "Delete" }),
+    );
+    await act(async () => {
+      const section = { ...makeSection(), version: 2, items: [] };
+      pending.resolve(section);
+      await pending.promise;
+      rerenderSection(section);
+    });
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.getByTestId("deck")).toHaveFocus());
+  });
 
   it("locks the actual delete confirmation and closes on success", async () => {
     const { pending, save } = setup();
@@ -362,7 +407,7 @@ describe("slide editor same-record placement refresh", () => {
       version: 2,
       items: section.items.map((item) => ({ ...item, type: "next" as const })),
     };
-    await user.click(screen.getByRole("button", { name: "Refresh loaded section" }));
+    fireEvent.click(screen.getByRole("button", { name: "Refresh loaded section", hidden: true }));
     await screen.findByRole("button", { name: "Planned" });
     expect(screen.queryByRole("button", { name: "Not started" })).not.toBeInTheDocument();
     expect(screen.getByLabelText(/Description/)).toHaveValue("Unsaved author text");

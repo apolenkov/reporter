@@ -47,18 +47,17 @@ and set Onest explicitly through `--font-onest`.
 `theme.css` keeps the Tailwind sizes from `xs` to `2xl`, adds `compact` and
 removes the larger ones, so a class outside the scale produces no CSS.
 
-| Class          | Size | Use                                                                        |
-| -------------- | ---- | -------------------------------------------------------------------------- |
-| `text-xs`      | 12px | Badges, chips, counters, timestamps, uppercase labels and other captions   |
-| `text-compact` | 13px | Button and link labels in dense rows, field hints, errors, slide rows      |
-| `text-sm`      | 14px | Record text, notes, comments, table cells, form fields and default buttons |
-| `text-base`    | 16px | Card and section headings, larger body text                                |
-| `text-lg`      | 18px | Dialog, tab and table-section headings                                     |
-| `text-xl`      | 20px | Dashboard totals, slide titles and the report overview heading             |
-| `text-2xl`     | 24px | Page titles                                                                |
+| Class          | Size | Use                                                                         |
+| -------------- | ---- | --------------------------------------------------------------------------- |
+| `text-xs`      | 12px | Badges, chips, counters, timestamps, uppercase labels and other captions    |
+| `text-compact` | 13px | Button and link labels in dense rows, field hints, errors, slide rows       |
+| `text-sm`      | 14px | Record text, notes, comments, table cells, form fields and default buttons  |
+| `text-base`    | 16px | Card and section headings, larger body text                                 |
+| `text-lg`      | 18px | Dialog, tab and table-section headings                                      |
+| `text-xl`      | 20px | Dashboard totals, slide titles, sign-in, assistant and AI settings headings |
+| `text-2xl`     | 24px | Page titles                                                                 |
 
-- Never use an arbitrary size such as `text-[13px]`; the UI class lint rule
-  rejects arbitrary px text sizes. 12px is the floor, and body copy or a control
+- Never use an arbitrary size such as `text-[13px]`; lint rejects it. 12px is the floor, and body copy or a control
   label never uses it. Only the locale switcher, the development role switcher
   and SDLC stage chips keep 12px labels.
 - `tabular-nums` belongs to numeric table columns only. Onest gives a tabular
@@ -80,6 +79,12 @@ Common current values are `gap-1.5` (6px) for control clusters, `gap-2` (8px)
 for icon/label pairs, `gap-3` (12px) for card/header content, `gap-4` (16px)
 for shell sections, and `p-5`/`p-6` (20/24px) for report/card surfaces.
 
+Classes carry no px values: a size comes from the spacing scale (`h-4.5` is
+18px), a token, or rem inside the brackets, so it follows the reader's text
+size. ESLint rejects px in brackets, raw and Tailwind palette colours, a class
+that neither Tailwind nor a stylesheet defines, and a `var(--…)` nobody
+declares; Stylelint applies the colour and custom-property rules to CSS.
+
 ### Page geometry
 
 - The shared navigation and primary app frame use `max-w-7xl` (80rem / 1280px)
@@ -90,13 +95,14 @@ for shell sections, and `p-5`/`p-6` (20/24px) for report/card surfaces.
   `py-1.5`, and `gap-1.5`. The toolbar and its labelled groups wrap at narrow
   widths so every action stays visible; a consumer may add an explicitly
   bounded inner scroll surface only when its content cannot reflow. Sticky
-  toolbars use `top-0`, `z-20`, an opaque surface, and `shadow-md`.
+  toolbars use `md:sticky md:top-0 md:z-20` (the `--layer-sticky` level), an
+  opaque surface, and `md:shadow-md`.
 - The default toolbar control height is `--toolbar-control-h: 2rem` (32px).
   Under `width < 48rem` (768px), it becomes `--touch-target-min: 44px`.
   Primary mobile controls explicitly use the 44px minimum.
 - Dashboard queue actions use two stable component tokens:
   `--dashboard-summary-action-w: 6.75rem` for each summary-row action track and
-  `--dashboard-detail-action-w: 12.5rem` for each expanded-row action cell.
+  `--dashboard-detail-action-w: 14rem` for each expanded-row action cell.
   Both tiers use `--dashboard-action-h: var(--touch-target-min)` so labels,
   icons, pending copy, and disclosure state never change the outer geometry.
 - Standard Tailwind breakpoints are used in components: `sm` 640px, `md`
@@ -129,10 +135,10 @@ The state contracts below describe what the current code already provides.
 - Styles and helpers: `styles/globals.css` imports `theme.css` and
   `utilities.css`; `lib/utils.ts` exports `cn`; `lib/ui-text.tsx` exports
   `UiTextProvider` and `useUiText` for the few built-in words.
-- `button`: `Button`.
+- `button`: `Button`; `badge`: `Badge`.
 - `card`: `Card`, `CardHeader`, `CardContent`.
 - `forms/field`: `Field`, `useFieldControl`; `forms/controls`: `Input`,
-  `Textarea`, `Select`, `Switch`; `growing-textarea`: `GrowingTextarea`.
+  `Textarea`, `Select`, `Checkbox`, `Switch`; `growing-textarea`: `GrowingTextarea`.
 - `data/table`: `Table`, `TableHeader`, `TableRow`, `TableHead`, `TableCell`;
   `data/states`: `EmptyState`, `ErrorState`.
 - `dialog`: `Dialog`, `DialogContent`, `DialogHeader`, `DialogTitle`,
@@ -140,7 +146,8 @@ The state contracts below describe what the current code already provides.
   `AlertDialog`; `sheet/sheet`: `Sheet`, `SheetTrigger`, `SheetContent`,
   `SheetHeader`, `SheetTitle`, `SheetDescription`; `sheet/tabs`: `Tabs`,
   `TabsList`, `TabsTrigger`, `TabsContent`; `sheet/toggle-group`: `ToggleGroup`,
-  `IconToggle`; `sheet/tooltip`: `TooltipProvider`, `Tooltip`,
+  `IconToggle`; `sheet/segmented-choice`: `SegmentedChoice`;
+  `sheet/tooltip`: `TooltipProvider`, `Tooltip`,
   `TooltipTrigger`, `TooltipContent`; `sheet/sonner`: `Toaster`;
   `sheet/skeleton`: `Skeleton`.
 - `dropdown-menu`: `DropdownMenu`, `DropdownMenuTrigger`, `DropdownMenuContent`,
@@ -156,26 +163,26 @@ The state contracts below describe what the current code already provides.
   `NavBrand`, `NavIcon`, `NavRightRail`, `NavLogoutButton`, `LeadReportNavBar`,
   `NavLinkMarkBadge`, plus `nav-links`, `nav-active` and `nav-bar-model`.
 - `report-shell`: `AccordionSection`, `ArchiveToggle`, `LockBadge`, `MetaRow`,
-  `Rail`, `RecordSummary`, `ReasonTooltip`; `report-breadcrumb`:
-  `ReportBreadcrumb`, `ReportToolbar`, `DocumentActionGroup`,
-  `ReportToolbarCenterLabel`, `SaveNowButton`, `ScopeToggle`,
+  `Rail`, `RecordSummary`, `ReasonTooltip`, `HintTooltip`; `report-breadcrumb`:
+  `ReportBreadcrumb`, `ReportToolbar`, `StickyWeekTabsProvider`,
+  `DocumentActionGroup`, `ReportToolbarCenterLabel`, `SaveNowButton`, `ScopeToggle`,
   `RotatingChevron`; `segmented-toggle`: `SegmentedToggle`, `ViewModeToggle`,
   `ToolbarIconButton`, `useReportShellUrlState`, `segmentClassName`.
 - `tabs`: `TabHeader`, `TabSearch`, `TabFilter`, `TabPrimaryButton`,
   `TabCountParts`, `TabCountPill`.
-- `dialogs`: `DialogSurface`, `ConfirmationDialog`, `ConfirmDeleteDialog`,
-  `DocumentBodyPortal`, `useDiscardGuard`, `useBodyScrollLock`,
+- `dialogs`: `FormDialog`, `ConfirmationDialog`, `ConfirmDeleteDialog`,
+  `DocumentBodyPortal`, `useDiscardGuard`,
   `usePendingFocusPark`, `ConfirmationOutcome`, `useConfirmLabel`.
 - `forms`: `Form`, `ChoiceChipRow`, `RecordTextareaField`, `RecordDialogFooter`,
   `ReopenRespondForm`, `OfflineActionStatus`, plus field validation helpers.
 - `feedback`: `PageState`, `ReportNotFoundState`, `NoPeriodState`, `LoadProblem`,
   `StaleDataNotice`, `RecordOmissionNotice`, `ReviewCommentList`,
-  `SlideStatusBadge`, `UnbackedMarkNote`, `SdlcTooltipProvider`, plus
-  `revealAndFocus` and review focus helpers.
+  `SlideStatusBadge`, `StatusGlyph`, `UnbackedMarkNote`,
+  `SdlcTooltipProvider`, plus `revealAndFocus` and review focus helpers.
 - `search`: `SearchInput`, `SearchResultsDropdown` and the search controller
   utilities; `row-actions`: `RowActions`; `settings`: settings mutation hook and
   revalidation helper; `icons`: `PlusIcon`, `EditIcon`, `DeleteIcon`,
-  `CheckIcon`; `layout`: `responsiveBoardGridClassName`.
+  `CheckIcon`; `layout`: `responsiveBoardGridClassName`, `FoldedGroup`.
 
 ### Button and action controls
 
@@ -213,10 +220,11 @@ The state contracts below describe what the current code already provides.
 ### Forms and selection
 
 - **Structure**: package `Field` joins label, hint, error and control; `Input`,
-  `Textarea`, `Select` and `Switch` pick up its ids and state through
-  `useFieldControl`. Shared web wrappers include `TabSearch`, `SearchInput`,
-  `RecordTextareaField` and `ChoiceChipRow`; selects and menus are Radix
-  primitives and `GrowingTextarea` grows with its content.
+  `Textarea` and `Select` pick up its ids and state through
+  `useFieldControl`; `Switch` stands outside a `Field`, so its caller names it.
+  Shared web wrappers include `TabSearch`, `SearchInput`,
+  `RecordTextareaField` and `ChoiceChipRow`; `Select` is the native
+  list, menus are Radix primitives, and `GrowingTextarea` grows with its content.
 - **Variants/states**: placeholder, hover, focus-visible ring, invalid border
   and ring, disabled opacity/cursor, open/closed menu, selected/active option,
   and loading/error states at the form owner.
@@ -230,8 +238,8 @@ The state contracts below describe what the current code already provides.
 
 - **Structure**: package `Dialog`/`DialogContent` uses a portal, overlay,
   labelled header/title/description, scrollable `DialogBody`, footer, and close
-  button; `Sheet` mirrors it from a screen edge. Web `DialogSurface` provides
-  the target/currentTarget backdrop guard, body scroll lock and portal;
+  button; `Sheet` mirrors it from a screen edge. Web `FormDialog`
+  composes it for editors: pending lock, one close path, Ctrl/Cmd+Enter;
   `ConfirmationDialog` and `ConfirmDeleteDialog` compose the package dialog
   with pending focus handling.
 - **Variants/states**: default/destructive confirmation, open/closed overlay,
@@ -266,9 +274,11 @@ The state contracts below describe what the current code already provides.
 
 ### Feedback and data states
 
-- **Alert/Toast**: `Alert` has default/destructive variants and `role="alert"`;
-  `Toaster` maps success/info/warning/error/loading to Lucide icons and follows
-  the current theme.
+- **Alert/Toast**: `Alert` has default/destructive variants; calm messages use
+  `role="status"` and the destructive variant uses `role="alert"`. `Toaster`
+  maps success/info/warning/error/loading to Lucide icons. Plain and success
+  toasts take theme tokens; info, warning and error keep the light colors in
+  both themes.
 - **Status badges**: `SlideStatusBadge` renders the canonical status glyph,
   label and token tone; `UnbackedMarkNote` discloses a red or yellow mark
   without a covering risk beside the status.
@@ -276,7 +286,8 @@ The state contracts below describe what the current code already provides.
   report/admin/slide skeletons mirror the eventual shell to reduce layout
   shift.
 - **Empty/error**: package `EmptyState` says what is missing and what to do
-  next; `ErrorState` names the failure and offers Retry. Shared web `PageState`,
+  next; `size="compact"` is for a one-line note inside a section or column.
+  `ErrorState` names the failure and offers Retry. Shared web `PageState`,
   `ReportNotFoundState`, `NoPeriodState`, `LoadProblem` and `StaleDataNotice`
   cover page-level states and recoverable reads.
 - **Forms**: shared `Form` shows errors at the fields after an attempt to save
@@ -326,15 +337,16 @@ The system uses a **mixed** strategy:
 2. **Card material**: `.card-surface` combines a 1px translucent border, a
    white two-stop gradient, and a three-layer soft shadow. Hover adds a slightly
    larger shadow; it does not recolor the card.
-3. **Chrome**: report toolbars use a translucent white gradient and subtle
-   border; sticky toolbars become opaque and gain `shadow-md` so content cannot
+3. **Chrome**: report toolbars use a translucent `--color-surface-hover` fill and
+   a subtle border; sticky toolbars become opaque and gain `shadow-md` so content cannot
    bleed through. Segmented controls use a neutral dark-slate active capsule.
 4. **Modal layers**: from bottom to top, `--layer-sticky: 20`,
    `--layer-popover: 50` and `--layer-overlay: 50`, `--layer-dialog: 100`,
    `--layer-menu: 110`, `--layer-tooltip: 120`, `--layer-toast: 130`. Page
    popovers stay below the dialogs they open; menus also work inside a dialog.
-   Dialog/popover surfaces use `--color-popover`/`--color-background` with
-   `shadow-lg`/`shadow-xl`.
+   Popovers, menus and dialogs use `--color-popover`, with `shadow-md` for
+   popovers and menus (`shadow-lg` for row menus) and `shadow-xl` for dialogs;
+   sheets use `--color-background` with `shadow-lg`.
 5. **Brand depth**: the landing panel uses a dark forest multi-stop gradient,
    radial shading, and a 32px dot grid. This is the signature focal surface, not
    a generic flat hero.
@@ -361,9 +373,9 @@ when the control is not a forward action.
 
 - Target WCAG 2.2 AA: body text requires a 4.5:1 contrast floor, large text
   3:1, and UI boundaries/focus indicators 3:1 where the criterion applies.
-  The token contract intentionally pairs white
-  `--color-primary-foreground` with green primary fills and white destructive
-  foreground with `--color-destructive`; verify any new token pair rather than
+  The token contract pairs `--color-primary-foreground` with primary fills and
+  `--color-destructive-foreground` with `--color-destructive`: white text in the
+  light theme, near-black in the dark one; verify any new token pair rather than
   assuming it.
 - Every interactive control must be keyboard reachable and expose a visible
   focus-visible treatment. The base stylesheet draws a 2px `--color-ring` outline

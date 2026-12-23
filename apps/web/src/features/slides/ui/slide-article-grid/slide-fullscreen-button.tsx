@@ -5,6 +5,7 @@ import { Maximize2, Minimize2 } from "lucide-react";
 import type { JSX, Ref } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
+import { HintTooltip } from "../../../../shared/ui/report-shell/reason-tooltip";
 
 interface SlideFullscreenButtonProps {
   readonly isFullscreen: boolean;
@@ -30,27 +31,28 @@ export function SlideFullscreenButton({
   const label = isFullscreen ? t("fullscreen.exit") : t("fullscreen.enter");
 
   return (
-    <Button
-      ref={buttonRef}
-      type="button"
-      variant="outline"
-      size={variant === "floating" ? "touch" : "icon-sm"}
-      className={
-        variant === "floating" ? "fixed top-4 right-4 z-[var(--layer-popover)]" : undefined
-      }
-      onClick={onToggle}
-      aria-pressed={isFullscreen}
-      aria-label={label}
-      title={label}
-    >
-      {isFullscreen ? (
-        <Minimize2 className="h-4 w-4" aria-hidden="true" />
-      ) : (
-        <Maximize2 className="h-4 w-4" aria-hidden="true" />
-      )}
-      {/* The self-gate above means a rendered floating variant is always
-          fullscreen — the pill only ever needs to offer "Exit". */}
-      {variant === "floating" && ` ${t("fullscreen.exitShort")}`}
-    </Button>
+    <HintTooltip content={label}>
+      <Button
+        ref={buttonRef}
+        type="button"
+        variant="outline"
+        size={variant === "floating" ? "touch" : "icon-sm"}
+        className={
+          variant === "floating" ? "fixed top-4 right-4 z-[var(--layer-popover)]" : undefined
+        }
+        onClick={onToggle}
+        aria-pressed={isFullscreen}
+        aria-label={label}
+      >
+        {isFullscreen ? (
+          <Minimize2 className="h-4 w-4" aria-hidden="true" />
+        ) : (
+          <Maximize2 className="h-4 w-4" aria-hidden="true" />
+        )}
+        {/* The self-gate above means a rendered floating variant is always
+            fullscreen — the pill only ever needs to offer "Exit". */}
+        {variant === "floating" && ` ${t("fullscreen.exitShort")}`}
+      </Button>
+    </HintTooltip>
   );
 }

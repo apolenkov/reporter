@@ -67,6 +67,43 @@ async function withDatabase<T>(read: (prisma: PrismaClient) => Promise<T>): Prom
   }
 }
 
+function sourceOnlyComment() {
+  return {
+    create: {
+      reviewerId: HEAD_USER_ID,
+      text: RETAINED_COPY_FIXTURE.comment,
+    },
+  };
+}
+
+function retainedRisk(reportSectionId: string): Prisma.RiskUncheckedCreateInput {
+  return {
+    reportSectionId,
+    activityId: ACTIVITY_ID,
+    stableId: RETAINED_COPY_FIXTURE.riskStableId,
+    risk: RETAINED_COPY_FIXTURE.riskText,
+    impact: null,
+    mitigation: "Retained mitigation",
+    severity: "blocked",
+    stageNames: [],
+    recordComments: sourceOnlyComment(),
+  };
+}
+
+function retainedDecision(reportSectionId: string): Prisma.DecisionUncheckedCreateInput {
+  return {
+    reportSectionId,
+    activityId: ACTIVITY_ID,
+    stableId: RETAINED_COPY_FIXTURE.decisionStableId,
+    text: RETAINED_COPY_FIXTURE.decisionText,
+    impact: null,
+    owner: "Historical source owner",
+    resolvedAt: new Date("2026-01-01T00:00:00Z"),
+    stageNames: [],
+    recordComments: sourceOnlyComment(),
+  };
+}
+
 export async function prepareRetainedCopySource(): Promise<void> {
   await withDatabase(async (prisma) => {
     const section = await prisma.reportSection.findUniqueOrThrow({
@@ -79,42 +116,8 @@ export async function prepareRetainedCopySource(): Promise<void> {
     });
     validateE2eRuntimeTarget("e2e-retained-copy-create");
     await prisma.$transaction([
-      prisma.risk.create({
-        data: {
-          reportSectionId: section.id,
-          activityId: ACTIVITY_ID,
-          stableId: RETAINED_COPY_FIXTURE.riskStableId,
-          risk: RETAINED_COPY_FIXTURE.riskText,
-          impact: null,
-          mitigation: "Retained mitigation",
-          severity: "blocked",
-          stageNames: [],
-          recordComments: {
-            create: {
-              reviewerId: HEAD_USER_ID,
-              text: RETAINED_COPY_FIXTURE.comment,
-            },
-          },
-        },
-      }),
-      prisma.decision.create({
-        data: {
-          reportSectionId: section.id,
-          activityId: ACTIVITY_ID,
-          stableId: RETAINED_COPY_FIXTURE.decisionStableId,
-          text: RETAINED_COPY_FIXTURE.decisionText,
-          impact: null,
-          owner: "Historical source owner",
-          resolvedAt: new Date("2026-01-01T00:00:00Z"),
-          stageNames: [],
-          recordComments: {
-            create: {
-              reviewerId: HEAD_USER_ID,
-              text: RETAINED_COPY_FIXTURE.comment,
-            },
-          },
-        },
-      }),
+      prisma.risk.create({ data: retainedRisk(section.id) }),
+      prisma.decision.create({ data: retainedDecision(section.id) }),
     ]);
     // Complete the synthetic publication fixture before recording its pre-state.
     validateE2eRuntimeTarget("e2e-retained-copy-freeze");

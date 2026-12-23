@@ -3,11 +3,14 @@
 import "@testing-library/jest-dom/vitest";
 
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import type { WeeklyReportReadModel } from "@weeklyreport/shared";
+import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { SessionState } from "../../../../shared/lib/auth/session-provider";
 import {
   queueActivity,
+  queueActivityRow,
   queueLeadId,
   queueReport,
   queueSection,
@@ -15,6 +18,7 @@ import {
 
 interface ReopenRequestItem {
   readonly requestedBy: { readonly id: string };
+  readonly report: { readonly id: string };
 }
 
 const reopenState: { items: ReopenRequestItem[] } = vi.hoisted(() => ({
@@ -90,6 +94,9 @@ function reportWithIssues(escalationCount = 4) {
   };
 }
 
+const MINUTE_MS = 60_000;
+const HOUR_MS = 60 * MINUTE_MS;
+
 function renderContent(options: {
   readonly queueFilter?: "pending" | null;
   readonly risksExpanded?: boolean;
@@ -97,17 +104,24 @@ function renderContent(options: {
   readonly activityPending?: boolean;
   readonly escalations?: number;
   readonly session?: SessionState;
-  readonly weeklyReport?: ReturnType<typeof reportWithIssues>;
+  readonly weeklyReport?: WeeklyReportReadModel;
+  readonly weeklyUpdatedAt?: number | undefined;
+  readonly reviewUpdatedAt?: number | undefined;
+  readonly activityUpdatedAt?: number | undefined;
+  readonly activityRows?: Parameters<typeof queueActivity>[0] | undefined;
 }) {
+  const weeklyState = { ...READY_STATE, updatedAt: options.weeklyUpdatedAt ?? 0 };
+  const reviewState = { ...READY_STATE, updatedAt: options.reviewUpdatedAt ?? 0 };
+  const activityState = { ...READY_STATE, updatedAt: options.activityUpdatedAt ?? 0 };
   const content = (
     <DashboardContent
       organizationName="Organization"
       weeklyReport={options.weeklyReport ?? reportWithIssues(options.escalations)}
-      weeklyState={READY_STATE}
+      weeklyState={weeklyState}
       review={options.reviewPending ? undefined : []}
-      reviewState={READY_STATE}
-      activity={options.activityPending ? undefined : queueActivity([])}
-      activityState={READY_STATE}
+      reviewState={reviewState}
+      activity={options.activityPending ? undefined : queueActivity(options.activityRows ?? [])}
+      activityState={activityState}
       revokeAllPending={false}
       onRevokeAll={vi.fn()}
       onRefreshDashboard={vi.fn()}
@@ -127,13 +141,39 @@ function renderContent(options: {
   );
 }
 
+function timedReport(editTime: Date): {
+  readonly report: ReturnType<typeof queueReport>;
+  readonly leadId: string;
+  readonly editTime: Date;
+} {
+  const leadId = queueLeadId(1);
+  return {
+    leadId,
+    editTime,
+    report: queueReport([queueSection(leadId, "Dana Draft", "draft")]),
+  };
+}
+
 describe("DashboardContent URL-driven views", () => {
   beforeEach(() => {
     reopenState.items = [];
   });
 
+  it("puts the review queue before the KPI cards on a phone using CSS order only", () => {
+    renderContent({});
+
+    const queuePanel = screen.getByRole("heading", { name: "Review queue" }).closest("section")
+      ?.parentElement?.parentElement;
+    const kpiRegion = screen.getByRole("region", { name: /^Reporter submissions:/ });
+    if (!queuePanel) throw new TypeError("Queue panel missing");
+    expect(queuePanel).toHaveClass("max-md:order-first");
+    expect(queuePanel.parentElement).toHaveClass("flex", "flex-col", "gap-6");
+    expect(kpiRegion.compareDocumentPosition(queuePanel)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
   it("filters the queue, marks reopen requests, and expands the blocked block", () => {
-    reopenState.items = [{ requestedBy: { id: queueLeadId(1) } }];
+    const openWeek = { id: queueReport([]).reportId };
+    reopenState.items = [{ requestedBy: { id: queueLeadId(1) }, report: openWeek }];
     renderContent({ queueFilter: "pending", risksExpanded: true });
 
     const queueRows = screen.getAllByTestId("lead-queue-row");
@@ -146,7 +186,7 @@ describe("DashboardContent URL-driven views", () => {
       "/head/dashboard",
     );
     expect(screen.getByText("Requests reopen")).toBeVisible();
-    const submissions = screen.getByRole("region", { name: /^Lead reports:/ });
+    const submissions = screen.getByRole("region", { name: /^Reporter submissions:/ });
     expect(submissions).toHaveTextContent("My group 1 of 2 · whole organization 1 of 5");
 
     expect(screen.getByText("Reason 4")).toBeVisible();
@@ -201,7 +241,7 @@ describe("DashboardContent URL-driven views", () => {
     renderContent({ reviewPending: true });
 
     const submissions = screen.getByRole("region", {
-      name: "Lead reports: whole organization 1 of 5",
+      name: "Reporter submissions: whole organization 1 of 5",
     });
     expect(submissions).toHaveTextContent("whole organization 1 of 5");
     expect(submissions).not.toHaveTextContent("My group");
@@ -212,7 +252,7 @@ describe("DashboardContent URL-driven views", () => {
     renderContent({ activityPending: true });
 
     const submissions = screen.getByRole("region", {
-      name: "Lead reports: whole organization 1 of 5",
+      name: "Reporter submissions: whole organization 1 of 5",
     });
     expect(submissions).not.toHaveTextContent("My group");
   });
@@ -233,7 +273,7 @@ describe("DashboardContent URL-driven views", () => {
     });
 
     const submissions = screen.getByRole("region", {
-      name: "Lead reports: whole organization 1 of 5",
+      name: "Reporter submissions: whole organization 1 of 5",
     });
     expect(submissions).toHaveTextContent("whole organization 1 of 5");
     expect(submissions).not.toHaveTextContent("My group");
@@ -254,9 +294,46 @@ describe("DashboardContent URL-driven views", () => {
     });
 
     const submissions = screen.getByRole("region", {
-      name: "Lead reports: whole organization 1 of 5",
+      name: "Reporter submissions: whole organization 1 of 5",
     });
     expect(submissions).not.toHaveTextContent("My group");
+  });
+
+  it("shows relative edit time from the current clock after hydration even when the weekly report loaded an hour ago", () => {
+    const now = Date.now();
+    const { report, leadId, editTime } = timedReport(new Date(now - 20 * MINUTE_MS));
+    renderContent({
+      weeklyReport: report,
+      weeklyUpdatedAt: now - HOUR_MS,
+      reviewUpdatedAt: now,
+      activityUpdatedAt: now,
+      activityRows: [queueActivityRow(leadId, "Dana Draft", { content: 1, lastEditAt: editTime })],
+    });
+
+    expect(screen.getByText("Edited 20 min ago")).toBeVisible();
+    expect(screen.queryByText("Edited just now")).not.toBeInTheDocument();
+  });
+
+  it("uses the newest of the three query update times for the first server render", () => {
+    const { report, leadId, editTime } = timedReport(new Date("2026-07-16T11:20:00.000Z"));
+    const props = {
+      organizationName: "Organization",
+      weeklyReport: report,
+      weeklyState: { ...READY_STATE, updatedAt: editTime.getTime() - HOUR_MS },
+      review: [],
+      reviewState: { ...READY_STATE, updatedAt: editTime.getTime() + 20 * MINUTE_MS },
+      activity: queueActivity([
+        queueActivityRow(leadId, "Dana Draft", { content: 1, lastEditAt: editTime }),
+      ]),
+      activityState: { ...READY_STATE, updatedAt: editTime.getTime() + 10 * MINUTE_MS },
+      revokeAllPending: false,
+      onRevokeAll: vi.fn(),
+      onRefreshDashboard: vi.fn(),
+    };
+    const html = renderToStaticMarkup(<DashboardContent {...props} />);
+
+    expect(html).toContain("Edited 20 min ago");
+    expect(html).not.toContain("Edited just now");
   });
 
   it("shows the previous empty state while the filtered queue has not loaded", () => {

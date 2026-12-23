@@ -20,7 +20,9 @@ const postStatus = (port: number): Promise<number> =>
       { host: "127.0.0.1", port, path: "/", method: "POST" },
       (response) => {
         response.resume();
-        response.on("end", () => resolve(response.statusCode ?? 0));
+        response.on("end", () => {
+          resolve(response.statusCode ?? 0);
+        });
       },
     );
     clientRequest.on("error", reject);
@@ -40,6 +42,33 @@ function createPrimary(overrides: Partial<Store>): Store {
     ...overrides,
   };
 }
+
+interface BoundedOperationCase {
+  readonly hang: (pending: Promise<unknown>) => Partial<Store>;
+  readonly start: (store: RateLimitDegradedStore) => Promise<unknown>;
+}
+
+const BOUNDED_OPERATIONS: Record<
+  "get" | "decrement" | "resetKey" | "resetAll",
+  BoundedOperationCase
+> = {
+  get: {
+    hang: (pending) => ({ get: () => pending as Promise<ClientRateLimitInfo> }),
+    start: (store) => store.get("client"),
+  },
+  decrement: {
+    hang: (pending) => ({ decrement: () => pending as Promise<void> }),
+    start: (store) => store.decrement("client"),
+  },
+  resetKey: {
+    hang: (pending) => ({ resetKey: () => pending as Promise<void> }),
+    start: (store) => store.resetKey("client"),
+  },
+  resetAll: {
+    hang: (pending) => ({ resetAll: () => pending as Promise<void> }),
+    start: (store) => store.resetAll(),
+  },
+};
 
 afterEach(() => {
   vi.useRealTimers();
@@ -66,9 +95,11 @@ describe("rate-limit Redis readiness", () => {
       isTest: false,
       redis: redis as unknown as Redis,
     });
-    // Five independent buckets load their Redis script once (two commands per
+    // Six independent buckets load their Redis script once (two commands per
     // store); adding an ingress must deliberately update this readiness count.
-    await vi.waitFor(() => expect(call).toHaveBeenCalledTimes(10));
+    await vi.waitFor(() => {
+      expect(call).toHaveBeenCalledTimes(12);
+    });
     app.use(authLimiter);
     app.post("/", (_request, response) => response.sendStatus(204));
 
@@ -97,7 +128,11 @@ describe("rate-limit Redis readiness", () => {
       expect(call.mock.calls.some(([command]) => command === "EVALSHA")).toBe(true);
       expect(storeError).toHaveBeenCalledOnce();
     } finally {
-      await new Promise<void>((resolve) => server.close(() => resolve()));
+      await new Promise<void>((resolve) =>
+        server.close(() => {
+          resolve();
+        }),
+      );
     }
   });
 });
@@ -134,30 +169,12 @@ describe("rate-limit degraded-store command bounds", () => {
     async (operation) => {
       vi.useFakeTimers();
       const deferred = Promise.withResolvers<unknown>();
-      let overrides: Partial<Store>;
-      if (operation === "get") {
-        overrides = { get: () => deferred.promise as Promise<ClientRateLimitInfo> };
-      } else if (operation === "decrement") {
-        overrides = { decrement: () => deferred.promise as Promise<void> };
-      } else if (operation === "resetKey") {
-        overrides = { resetKey: () => deferred.promise as Promise<void> };
-      } else {
-        overrides = { resetAll: () => deferred.promise as Promise<void> };
-      }
+      const { hang, start } = BOUNDED_OPERATIONS[operation];
       const reportError = vi.fn<(error: unknown) => void>();
-      const store = new RateLimitDegradedStore(createPrimary(overrides), reportError);
+      const store = new RateLimitDegradedStore(createPrimary(hang(deferred.promise)), reportError);
       await store.init(storeOptions);
 
-      let operationPromise: Promise<unknown>;
-      if (operation === "get") {
-        operationPromise = store.get("client");
-      } else if (operation === "decrement") {
-        operationPromise = store.decrement("client");
-      } else if (operation === "resetKey") {
-        operationPromise = store.resetKey("client");
-      } else {
-        operationPromise = store.resetAll();
-      }
+      const operationPromise = start(store);
       await vi.advanceTimersByTimeAsync(RATE_LIMIT_REDIS_COMMAND_TIMEOUT_MS);
       await expect(operationPromise).resolves.toBeUndefined();
       expect(reportError).toHaveBeenCalledOnce();

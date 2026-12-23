@@ -1,4 +1,4 @@
-import { AiPromptBundleLifecycle } from "@prisma/client";
+import type { AiPromptBundleLifecycle } from "@prisma/client";
 import type { AiPromptActivationInput, AiPromptOperationResult } from "@weeklyreport/shared";
 
 import type {
@@ -7,23 +7,28 @@ import type {
 } from "../infrastructure/ai-prompt.repository.js";
 import {
   type AiFeaturePromptCatalog,
+  type AiFeaturePromptCatalogEntry,
   REPORT_ASSISTANT_FEATURE_KEY,
 } from "./ai-feature-prompt-catalog.js";
 import {
-  type AiPromptAuditSink,
   AiPromptConfigurationError,
   AiPromptConflictError,
-  type AiPromptMetricsSink,
   AiPromptNotFoundError,
+  type AiPromptTelemetry,
   composedFromRevision,
   featureFromCatalog,
 } from "./ai-prompt.service-support.js";
 
-type ActivationDependencies = Readonly<{
-  repository: AiPromptRepository;
-  catalog: AiFeaturePromptCatalog;
-  audit: AiPromptAuditSink;
-  metrics: AiPromptMetricsSink;
+export type ActivationDependencies = AiPromptTelemetry &
+  Readonly<{
+    repository: AiPromptRepository;
+    catalog: AiFeaturePromptCatalog;
+  }>;
+
+type ActivationRequest = Readonly<{
+  actorId: string;
+  allowedLifecycle: readonly AiPromptBundleLifecycle[];
+  operation: "activation" | "restore";
 }>;
 
 const requireRevision = async (
@@ -36,16 +41,11 @@ const requireRevision = async (
   return revision;
 };
 
-export const activateAiPromptRevision = async (
+// The stored revision must still compose under the current serving contract.
+const requireActivatableRevision = async (
   dependencies: ActivationDependencies,
   input: AiPromptActivationInput,
-  actorId: string,
-  activation: Readonly<{
-    allowedLifecycle: readonly AiPromptBundleLifecycle[];
-    operation: "activation" | "restore";
-  }>,
-): Promise<AiPromptOperationResult> => {
-  const { allowedLifecycle, operation } = activation;
+): Promise<{ entry: AiFeaturePromptCatalogEntry; revision: StoredAiPromptBundleRevision }> => {
   const entry = featureFromCatalog(dependencies.catalog, input.featureKey);
   const revision = await requireRevision(
     dependencies.repository,
@@ -58,6 +58,40 @@ export const activateAiPromptRevision = async (
     );
   }
   composedFromRevision(entry, revision);
+  return { entry, revision };
+};
+
+const recordActivation = (
+  { audit, metrics }: AiPromptTelemetry,
+  revision: StoredAiPromptBundleRevision,
+  activation: Readonly<{
+    actorId: string;
+    featureKey: string;
+    operation: "activation" | "restore";
+  }>,
+): void => {
+  const { actorId, featureKey, operation } = activation;
+  audit.record({
+    event: operation === "restore" ? "ai_prompt.restored" : "ai_prompt.activated",
+    actorId,
+    featureKey,
+    revisionId: revision.id,
+    contentHash: revision.effectiveContentHash,
+    contractVersion: revision.coreContractVersion,
+  });
+  metrics.record({
+    feature: REPORT_ASSISTANT_FEATURE_KEY,
+    operation,
+    outcome: "passed",
+  });
+};
+
+export const activateAiPromptRevision = async (
+  dependencies: ActivationDependencies,
+  input: AiPromptActivationInput,
+  { actorId, allowedLifecycle, operation }: ActivationRequest,
+): Promise<AiPromptOperationResult> => {
+  const { entry, revision } = await requireActivatableRevision(dependencies, input);
   const activated = await dependencies.repository.activate(input.featureKey, revision.id, {
     allowedLifecycle,
     now: new Date(),
@@ -66,19 +100,7 @@ export const activateAiPromptRevision = async (
   if (!activated) {
     throw new AiPromptConflictError("Prompt activation lost a lifecycle race");
   }
-  dependencies.audit.record({
-    event: operation === "restore" ? "ai_prompt.restored" : "ai_prompt.activated",
-    actorId,
-    featureKey: input.featureKey,
-    revisionId: revision.id,
-    contentHash: revision.effectiveContentHash,
-    contractVersion: revision.coreContractVersion,
-  });
-  dependencies.metrics.record({
-    feature: REPORT_ASSISTANT_FEATURE_KEY,
-    operation,
-    outcome: "passed",
-  });
+  recordActivation(dependencies, revision, { actorId, featureKey: input.featureKey, operation });
   return {
     featureKey: REPORT_ASSISTANT_FEATURE_KEY,
     revisionId: revision.id,

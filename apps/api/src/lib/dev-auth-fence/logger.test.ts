@@ -16,7 +16,9 @@ import { createAppLogger, createNullLogger } from "../logger/logger.js";
 
 const createLogDir = (): string => {
   const directory = mkdtempSync(join(tmpdir(), "logger-test-"));
-  onTestFinished(() => rmSync(directory, { recursive: true, force: true }));
+  onTestFinished(() => {
+    rmSync(directory, { recursive: true, force: true });
+  });
   return directory;
 };
 
@@ -90,7 +92,9 @@ describe("createAppLogger", () => {
     const context: Record<string, unknown> = kind === "BigInt" ? { value: 1n } : {};
     if (kind === "cyclic") context.self = context;
 
-    expect(() => logger.info(kind, { ref: context })).not.toThrow();
+    expect(() => {
+      logger.info(kind, { ref: context });
+    }).not.toThrow();
 
     expect(spy).toHaveBeenCalledOnce();
     const parsed = JSON.parse(expectDefined(spy.mock.calls[0])[0] as string) as Record<
@@ -388,7 +392,9 @@ describe("createAppLogger", () => {
       rmSync(logDir, { recursive: true });
       writeFileSync(logDir, "");
 
-      expect(() => logger.info("no-sink")).not.toThrow();
+      expect(() => {
+        logger.info("no-sink");
+      }).not.toThrow();
       expect(stderr).toHaveBeenCalledWith(expect.stringContaining("[logger] file reopen failed"));
     });
   });

@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 
 import { describe, expect, it } from "vitest";
 
+import { omitProperties } from "../../../object/omit-properties.js";
 import {
   decisionReadModelSchema,
   decisionWriteSchema,
@@ -105,7 +106,7 @@ describe("record write parent validation", () => {
   });
 
   it("rejects an item without a parent", () => {
-    const { projectId: _projectId, ...itemWithoutParent } = validItem();
+    const itemWithoutParent = omitProperties(validItem(), ["projectId"]);
     expect(itemWriteSchema.safeParse(itemWithoutParent).success).toBe(false);
   });
 

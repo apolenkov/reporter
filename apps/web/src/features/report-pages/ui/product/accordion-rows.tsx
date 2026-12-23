@@ -25,7 +25,7 @@ export function ItemRow({
 }): JSX.Element {
   return (
     <div className={ROW_GRID} data-accordion-row="item">
-      <span className="flex min-h-[22px] items-center justify-center pt-px">
+      <span className="flex min-h-5.5 items-center justify-center pt-px">
         {index !== undefined ? (
           <RowOrderNumber
             index={index}
@@ -54,7 +54,7 @@ export function RiskRow({ risk }: { readonly risk: WeeklyReportRisk }): JSX.Elem
   const tone = severityRailTone(risk.severity);
   return (
     <div className={ROW_GRID} data-accordion-row="risk">
-      <span className="min-h-[18px]" aria-hidden="true" />
+      <span className="min-h-4.5" aria-hidden="true" />
       <Rail tone={tone} />
       <Gutter stage={risk.stage} owner={risk.owner} />
       <RiskRecordContent risk={risk} />
@@ -77,7 +77,7 @@ export function EscalationRow({
   const tone = severityRailTone(severity);
   return (
     <div className={ROW_GRID} data-accordion-row="escalation">
-      <span className="min-h-[18px]" aria-hidden="true" />
+      <span className="min-h-4.5" aria-hidden="true" />
       <Rail tone={tone} />
       <Gutter stage={t("accordion.flagged")} owner="" />
       <span className="pt-px text-sm leading-snug text-[var(--color-foreground)]">
@@ -100,7 +100,7 @@ export function DecisionRow({
   const t = useTranslations("headReports");
   return (
     <div className={ROW_GRID} data-accordion-row="decision">
-      <span className="min-h-[18px]" aria-hidden="true" />
+      <span className="min-h-4.5" aria-hidden="true" />
       <Rail tone="var(--color-decisions-accent)" />
       <Gutter stage={t("accordion.decision")} owner={decision.owner} />
       <DecisionRecordContent decision={decision} />

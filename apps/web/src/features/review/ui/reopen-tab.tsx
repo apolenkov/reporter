@@ -56,10 +56,11 @@ function ReopenFilterBar({
   );
 }
 
-// The respond form is single-open: one `respondingId` and one shared note draft
-// serve the whole list, so the draft lives here rather than inside each card.
+// The respond form is single-open: one `respondingId` serves the whole list
+// while each request keeps its own note draft in the tab state.
 interface ReopenRequestListProps {
   readonly requests: readonly ReopenRequest[];
+  readonly timeZone: string;
   readonly respondingId: string | null;
   readonly note: string;
   readonly isSaving: boolean;
@@ -77,6 +78,7 @@ function ReopenRequestList(props: ReopenRequestListProps) {
         <ReopenRequestCard
           key={r.id}
           request={r}
+          timeZone={props.timeZone}
           isResponding={props.respondingId === r.id}
           note={props.note}
           isSaving={props.isSaving}
@@ -178,7 +180,7 @@ function ReopenPagination({
   return null;
 }
 
-export function ReopenTab(): JSX.Element {
+export function ReopenTab({ timeZone }: { readonly timeZone: string }): JSX.Element {
   const t = useTranslations("leadRecords");
   const locale = useAppLocale();
   const {
@@ -244,6 +246,7 @@ export function ReopenTab(): JSX.Element {
 
         <ReopenRequestList
           requests={requests}
+          timeZone={timeZone}
           respondingId={respondingId}
           note={note}
           isSaving={isSaving}

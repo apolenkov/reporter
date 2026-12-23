@@ -25,16 +25,11 @@ export {
   shortName,
   shortNameFromName,
 } from "./name/user-name.js";
+export { omitProperties } from "./object/omit-properties.js";
 export { omitUndefinedProperties } from "./object/omit-undefined-properties.js";
 export type { Plain } from "./object/plain.js";
 export * from "./organization/default-reporting-group.js";
-export {
-  formatOrganizationDate,
-  formatOrganizationMoment,
-  fromOrganizationWallClock,
-  organizationZoneLabel,
-  toOrganizationWallClock,
-} from "./organization/organization-time.js";
+export * from "./organization/organization-time.js";
 export * from "./period/reopen-window.js";
 export * from "./period/week-streak.js";
 export * from "./schemas/admin/action-log.schema.js";

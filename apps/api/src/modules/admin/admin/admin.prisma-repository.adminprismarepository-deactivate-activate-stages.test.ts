@@ -220,7 +220,7 @@ describe("AdminPrismaRepository — deactivate/activate, stages", () => {
   });
 
   it("listStages orders by sortOrder asc", async () => {
-    const findMany = vi.fn((..._args: unknown[]) => Promise.resolve([]));
+    const findMany = vi.fn(() => Promise.resolve([]));
     const repo = new AdminPrismaRepository({
       stage: { findMany },
     } as unknown as PrismaService);

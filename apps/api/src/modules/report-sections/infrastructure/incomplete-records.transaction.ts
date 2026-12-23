@@ -8,8 +8,41 @@ import {
 import { ReportSectionDomainError } from "../application/report-sections/report-sections.service";
 import {
   findIncompleteRecordViolation,
+  type PersistedRecord,
   type ReplacementRecords,
 } from "../domain/incomplete-record-guard.js";
+
+interface ReplacementIntent {
+  readonly replacement: ReplacementRecords;
+  readonly deletions: readonly IncompleteRecordDeletion[];
+}
+
+async function readStoredRecords(
+  tx: Prisma.TransactionClient,
+  sectionId: string,
+): Promise<PersistedRecord[]> {
+  const where = { reportSectionId: sectionId };
+  const risks = await tx.risk.findMany({
+    where,
+    select: { stableId: true, impact: true, mitigation: true },
+  });
+  const decisions = await tx.decision.findMany({
+    where,
+    select: { stableId: true, impact: true },
+  });
+  return [
+    ...risks.map((risk) => ({
+      kind: "risk" as const,
+      stableId: risk.stableId,
+      complete: isCompleteRisk(risk),
+    })),
+    ...decisions.map((decision) => ({
+      kind: "decision" as const,
+      stableId: decision.stableId,
+      complete: isCompleteDecision(decision),
+    })),
+  ];
+}
 
 /**
  * Rejects a whole-collection replacement that would erase a stored incomplete
@@ -22,31 +55,10 @@ import {
 export async function assertIncompleteRecordsReleased(
   tx: Prisma.TransactionClient,
   sectionId: string,
-  replacement: ReplacementRecords,
-  deletions: readonly IncompleteRecordDeletion[],
+  { replacement, deletions }: ReplacementIntent,
 ): Promise<void> {
-  const where = { reportSectionId: sectionId };
-  const risks = await tx.risk.findMany({
-    where,
-    select: { stableId: true, impact: true, mitigation: true },
-  });
-  const decisions = await tx.decision.findMany({
-    where,
-    select: { stableId: true, impact: true },
-  });
   const violation = findIncompleteRecordViolation(
-    [
-      ...risks.map((risk) => ({
-        kind: "risk" as const,
-        stableId: risk.stableId,
-        complete: isCompleteRisk(risk),
-      })),
-      ...decisions.map((decision) => ({
-        kind: "decision" as const,
-        stableId: decision.stableId,
-        complete: isCompleteDecision(decision),
-      })),
-    ],
+    await readStoredRecords(tx, sectionId),
     replacement,
     deletions,
   );

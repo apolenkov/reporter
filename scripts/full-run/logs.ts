@@ -64,14 +64,16 @@ function entryFor(used: Map<string, ProcedureUse>, procedure: string): Procedure
   return use;
 }
 
+function recordCall(used: Map<string, ProcedureUse>, entry: Entry): void {
+  const use = entryFor(used, text(entry.procedure));
+  use.calls += 1;
+  use.roles.add(typeof entry.role === "string" ? entry.role : "anonymous");
+}
+
 /** tRPC procedures called (`trpc request start`) and finished successfully (`trpc request end`). */
 export function procedureCalls(lines: readonly string[]): Map<string, ProcedureUse> {
   const used = new Map<string, ProcedureUse>();
-  for (const e of trpcEntries(lines, "start")) {
-    const use = entryFor(used, text(e.procedure));
-    use.calls += 1;
-    use.roles.add(typeof e.role === "string" ? e.role : "anonymous");
-  }
+  for (const e of trpcEntries(lines, "start")) recordCall(used, e);
   for (const e of trpcEntries(lines, "end"))
     if (e.status === "success") entryFor(used, text(e.procedure)).ok += 1;
   return used;
@@ -119,19 +121,23 @@ export function intervals(lines: readonly string[]): Interval[] {
 const PG_HEAD =
   /^(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d\.\d+) (\w+) \[(\d+)\] LOG:\s+(?:execute [^:]*|statement): (.*)$/;
 
+function parsePgLine(line: string): PgStatement | null {
+  const m = PG_HEAD.exec(line);
+  if (!m) return null;
+  const zone = m[2] === "UTC" ? "Z" : "";
+  return {
+    time: Date.parse(`${(m[1] ?? "").replace(" ", "T")}${zone}`),
+    pid: m[3] ?? "",
+    sql: m[4] ?? "",
+  };
+}
+
 /** Statements of the Postgres log (log_statement=all, prefix "%m [%p] "). */
 export function pgStatements(logText: string): PgStatement[] {
   const out: PgStatement[] = [];
   for (const line of logText.split("\n")) {
-    const m = PG_HEAD.exec(line);
-    if (!!m) {
-      const zone = m[2] === "UTC" ? "Z" : "";
-      out.push({
-        time: Date.parse(`${(m[1] ?? "").replace(" ", "T")}${zone}`),
-        pid: m[3] ?? "",
-        sql: m[4] ?? "",
-      });
-    }
+    const statement = parsePgLine(line);
+    if (statement) out.push(statement);
   }
   return out;
 }
@@ -140,15 +146,26 @@ const NOISE = /^(BEGIN|COMMIT|ROLLBACK|SET |SHOW |SELECT 1$|DEALLOCATE)/i;
 
 function timesByStatement(statements: readonly PgStatement[]): Map<string, number[]> {
   const byKey = new Map<string, number[]>();
-  for (const s of statements) {
-    if (!NOISE.test(s.sql)) {
-      const key = `${s.pid}\u0000${s.sql}`;
-      const times = byKey.get(key);
-      if (times) times.push(s.time);
-      else byKey.set(key, [s.time]);
-    }
+  const relevant = statements.filter((statement) => !NOISE.test(statement.sql));
+  for (const s of relevant) {
+    const key = `${s.pid}\u0000${s.sql}`;
+    const times = byKey.get(key);
+    if (times) times.push(s.time);
+    else byKey.set(key, [s.time]);
   }
   return byKey;
+}
+
+interface TimeWindow {
+  readonly endsAt: number;
+  readonly ms: number;
+}
+
+/** Index of the first time, at `from` or later, that still fits in the window. */
+function windowStart(times: readonly number[], from: number, window: TimeWindow): number {
+  let lo = from;
+  while (window.endsAt - (times[lo] ?? 0) > window.ms) lo += 1;
+  return lo;
 }
 
 /** Start time and size of each burst: `min` or more times inside `windowMs`. */
@@ -160,7 +177,7 @@ function bursts(
   const found: { at: number; count: number }[] = [];
   let lo = 0;
   for (let hi = 0; hi < times.length; hi += 1) {
-    while ((times[hi] ?? 0) - (times[lo] ?? 0) > windowMs) lo += 1;
+    lo = windowStart(times, lo, { endsAt: times[hi] ?? 0, ms: windowMs });
     const last = (times[hi + 1] ?? Infinity) - (times[lo] ?? 0) > windowMs;
     if (hi - lo + 1 >= min && last) {
       found.push({ at: times[lo] ?? 0, count: hi - lo + 1 });
@@ -170,12 +187,16 @@ function bursts(
   return found;
 }
 
+interface BurstLimits {
+  readonly windowMs?: number;
+  readonly min?: number;
+}
+
 /** N+1 candidates: one backend runs the same statement at least `min` times within `windowMs`. */
 export function repeats(
   statements: readonly PgStatement[],
   windows: readonly Interval[],
-  windowMs = NPLUS1_WINDOW_MS,
-  min = NPLUS1_MIN_REPEATS,
+  { windowMs = NPLUS1_WINDOW_MS, min = NPLUS1_MIN_REPEATS }: BurstLimits = {},
 ): Repeat[] {
   const found: Repeat[] = [];
   for (const [key, times] of timesByStatement(statements)) {
@@ -203,7 +224,7 @@ export function metricsCalls(metrics: string): Map<string, number> {
   const seen = new Map<string, number>();
   for (const line of metrics.split("\n")) {
     const m = METRIC.exec(line);
-    if (!!m) {
+    if (m) {
       const key = `${m[1] ?? ""} ${m[2] ?? ""}`;
       seen.set(key, (seen.get(key) ?? 0) + Number(m[3]));
     }

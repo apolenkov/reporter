@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { PrismaService } from "../../../infrastructure/prisma/prisma.service";
+import type { PrismaService } from "../../../infrastructure/prisma/prisma.service";
 import { expectDefined } from "../../../test-utils/expect-defined.js";
 import { PdfExportDomainError, PdfExportStateConflictError } from "./pdf-export.job-state.js";
 import { PdfExportPrismaRepository } from "./pdf-export.prisma-repository";
@@ -316,34 +316,39 @@ describe("PdfExportPrismaRepository runLockedExportJob", () => {
 });
 
 describe("PdfExportPrismaRepository listPendingExportCandidates", () => {
+  interface ListingWhere {
+    status: string;
+    createdAt: { lte: Date };
+    OR?: [{ createdAt: { gt: Date } }, { createdAt: Date; id: { gt: string } }];
+  }
+
+  function isPastKeyset(row: PdfExportRow, keyset: ListingWhere["OR"]): boolean {
+    if (keyset === undefined) return true;
+    const [afterCreatedAt, tieBreak] = keyset;
+    const past = row.createdAt > afterCreatedAt.createdAt.gt;
+    const tied =
+      row.createdAt.getTime() === new Date(tieBreak.createdAt).getTime() && row.id > tieBreak.id.gt;
+    return past || tied;
+  }
+
+  function matchesListingWhere(row: PdfExportRow, where: ListingWhere): boolean {
+    if (row.status !== where.status) return false;
+    if (row.createdAt > where.createdAt.lte) return false;
+    return isPastKeyset(row, where.OR);
+  }
+
   // Applies the real where/orderBy/take semantics to an in-memory row set so
   // the tests exercise keyset behavior, not just emitted argument shapes.
   function createListingPrisma(rows: PdfExportRow[]) {
     const findMany = vi.fn(
       (args: {
-        where: {
-          status: string;
-          createdAt: { lte: Date };
-          OR?: [{ createdAt: { gt: Date } }, { createdAt: Date; id: { gt: string } }];
-        };
+        where: ListingWhere;
         orderBy: [{ createdAt: "asc" }, { id: "asc" }];
         take: number;
         select: Record<string, true>;
       }) => {
         const matched = rows
-          .filter((row) => {
-            if (row.status !== args.where.status) return false;
-            if (row.createdAt > args.where.createdAt.lte) return false;
-            if (args.where.OR !== undefined) {
-              const [afterCreatedAt, tieBreak] = args.where.OR;
-              const past = row.createdAt > afterCreatedAt.createdAt.gt;
-              const tied =
-                row.createdAt.getTime() === new Date(tieBreak.createdAt).getTime() &&
-                row.id > tieBreak.id.gt;
-              if (!past && !tied) return false;
-            }
-            return true;
-          })
+          .filter((row) => matchesListingWhere(row, args.where))
           .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime() || a.id.localeCompare(b.id))
           .slice(0, args.take);
         return Promise.resolve(

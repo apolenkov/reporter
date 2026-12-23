@@ -137,6 +137,13 @@ function isReadonly(member: ts.Node): boolean {
     : false;
 }
 
+function assertPortMember(member: ts.Node, interfaceName: string): void {
+  expect(ts.isMethodSignature(member), interfaceName).toBe(false);
+  if (ts.isPropertySignature(member)) {
+    expect(isReadonly(member), member.name.getText()).toBe(true);
+  }
+}
+
 describe("application port declaration shapes", () => {
   it.each(Object.entries(PORT_INTERFACES))(
     "%s declares no method signatures and marks properties readonly",
@@ -147,10 +154,7 @@ describe("application port declaration shapes", () => {
         const declaration = declarations.find(({ name }) => name.text === interfaceName);
         expect(declaration, interfaceName).toBeDefined();
         for (const member of declaration?.members ?? []) {
-          expect(ts.isMethodSignature(member), interfaceName).toBe(false);
-          if (ts.isPropertySignature(member)) {
-            expect(isReadonly(member), member.name.getText()).toBe(true);
-          }
+          assertPortMember(member, interfaceName);
         }
       }
     },

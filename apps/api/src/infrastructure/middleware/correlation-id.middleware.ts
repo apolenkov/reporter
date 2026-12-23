@@ -36,7 +36,7 @@ export class CorrelationIdMiddleware implements NestMiddleware {
     const inbound = typeof header === "string" ? header : undefined;
     const correlationId =
       inbound !== undefined && VALID_REQUEST_ID.test(inbound) ? inbound : randomUUID();
-    req.headers["x-request-id"] = correlationId;
+    Object.assign(req.headers, { "x-request-id": correlationId });
     res.setHeader("x-request-id", correlationId);
     // Write into the CLS store so any downstream code (logger, services)
     // can read the id without threading it through every call.

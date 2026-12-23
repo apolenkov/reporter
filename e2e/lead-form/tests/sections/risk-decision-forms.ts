@@ -26,6 +26,8 @@ export async function selectRiskSeverity(name: "At risk" | "Blocked"): Promise<v
   assert.equal(await getAttr(await scopedRef(RISK_DIALOG, "button", name), "aria-pressed"), "true");
 }
 
+const DEADLINE_SEGMENT_COUNT = 3;
+
 export type RecordKind = "Risk" | "Decision";
 
 function recordForm(parent: ParentCase, kind: RecordKind): Scope {
@@ -86,7 +88,7 @@ export async function deadlineValue(): Promise<unknown> {
 async function deadlineSegmentNames(scope: Scope): Promise<ReadonlyMap<string, string>> {
   const data = scopeSnapshot(await snapshot(), scope.role, scope.name);
   const segments = Object.values(data.refs).filter((entry) => entry.role === "spinbutton");
-  assert.equal(segments.length, 3, "Expected three native date segments");
+  assert.equal(segments.length, DEADLINE_SEGMENT_COUNT, "Expected three native date segments");
   const names = new Set<string>();
   const ranges = new Map<string, string>();
   for (const segment of segments) {

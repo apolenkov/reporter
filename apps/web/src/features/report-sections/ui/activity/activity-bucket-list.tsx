@@ -1,6 +1,7 @@
 "use client";
 
 import { Badge } from "@weeklyreport/ui/components/ui/badge";
+import { EmptyState } from "@weeklyreport/ui/components/ui/data/states";
 import type { JSX } from "react";
 
 import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
@@ -25,11 +26,7 @@ export function EmptyActivityPlaceholder({
   readonly readOnly?: boolean;
 }): JSX.Element {
   const t = useTranslations("leadOverview");
-  return (
-    <div className="rounded-lg border border-dashed border-[var(--color-border-strong)] bg-[var(--color-surface-empty)] p-6 text-center text-sm text-[var(--color-muted-foreground)]">
-      {readOnly ? t("ac.nr") : t("ac.ne")}
-    </div>
-  );
+  return <EmptyState size="compact" title={readOnly ? t("ac.nr") : t("ac.ne")} />;
 }
 
 function commonBucketLabel(bucket: ActivityBucket, tc: AppTranslator<"common">): string | null {

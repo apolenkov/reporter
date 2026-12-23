@@ -3,7 +3,7 @@ import { type Job, UnrecoverableError } from "bullmq";
 import { describe, expect, it, vi } from "vitest";
 
 import { type AppLogger, createNullLogger } from "../../../lib/logger/logger.js";
-import { AiProviderConfigurationService } from "../application/ai-provider/ai-provider.service.js";
+import type { AiProviderConfigurationService } from "../application/ai-provider/ai-provider.service.js";
 import {
   type Completion,
   createJob,
@@ -208,7 +208,9 @@ describe("AiProviderTestProcessor.processJob", () => {
     const processor = createProcessor(harness.repository, executeTest);
 
     const firstAttempt = (processor as unknown as ProcessorTestSeam).processJob(createJob());
-    await vi.waitFor(() => expect(executeTest).toHaveBeenCalledTimes(1));
+    await vi.waitFor(() => {
+      expect(executeTest).toHaveBeenCalledTimes(1);
+    });
 
     await (processor as unknown as ProcessorTestSeam).processJob({
       data: jobData,

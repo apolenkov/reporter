@@ -13,11 +13,13 @@ import {
   resolvePlanInputSchema as resolveInput,
   restorePlanInputSchema as restoreInput,
   type Role,
+  type UserSession,
 } from "@weeklyreport/shared";
 import { assertRole } from "@weeklyreport/shared/trpc";
 import { z } from "zod";
 
 import { groupScopeFilter } from "../../../../lib/dev-auth-fence/group-scope.js";
+import type { AppLogger } from "../../../../lib/logger/logger.js";
 import type { SnapshotAdminService } from "../../../../modules/admin/index.js";
 import {
   LeadFormAccessError,
@@ -101,44 +103,47 @@ function describeError(error: unknown): { name: string; message: string } {
     : { name: typeof error, message: String(error) };
 }
 
+function byPeriodLogFields(session: UserSession, input: z.output<typeof byPeriodInput>) {
+  return {
+    phase: "lead-form.load",
+    procedure: "leadForm.byPeriod",
+    userId: session.userId,
+    role: session.role,
+    reportId: input.reportId,
+    requestedAuthorId: input.authorId ?? null,
+  };
+}
+
+// Expected refusals log at warn: a missing target (LeadFormDomainError,
+// NOT_FOUND) and a foreign-author scope denial (LeadFormAccessError,
+// FORBIDDEN). Anything else is an operational fault (error).
+function logByPeriodFailure(
+  { logger, session }: { logger: AppLogger; session: UserSession },
+  input: z.output<typeof byPeriodInput>,
+  error: unknown,
+): void {
+  const isExpectedRefusal =
+    error instanceof LeadFormDomainError || error instanceof LeadFormAccessError;
+  const logFailure = isExpectedRefusal ? logger.warn.bind(logger) : logger.error.bind(logger);
+  const fields = byPeriodLogFields(session, input);
+  logFailure("lead form load failed", { ...fields, error: describeError(error) });
+}
+
 function byPeriodProcedure(deps: LeadFormRouterDeps) {
   return protectedProcedure.input(byPeriodInput).query(async ({ input, ctx }) => {
     try {
-      const form = await deps.leadFormService.getByPeriod(
-        input.reportId,
-        ctx.session.userId,
-        ctx.session.role,
-        input.authorId,
-      );
-      ctx.logger.info("lead form load succeeded", {
-        phase: "lead-form.load",
-        procedure: "leadForm.byPeriod",
-        userId: ctx.session.userId,
+      const form = await deps.leadFormService.getByPeriod(input.reportId, ctx.session.userId, {
         role: ctx.session.role,
-        reportId: input.reportId,
-        requestedAuthorId: input.authorId ?? null,
+        requestedAuthorId: input.authorId,
+      });
+      ctx.logger.info("lead form load succeeded", {
+        ...byPeriodLogFields(ctx.session, input),
         resolvedAuthorId: form.section.authorId,
         readOnly: form.readOnly,
       });
       return form;
     } catch (error) {
-      // Expected refusals log at warn: a missing target (LeadFormDomainError,
-      // NOT_FOUND) and a foreign-author scope denial (LeadFormAccessError,
-      // FORBIDDEN). Anything else is an operational fault (error).
-      const isExpectedRefusal =
-        error instanceof LeadFormDomainError || error instanceof LeadFormAccessError;
-      const logFailure = isExpectedRefusal
-        ? ctx.logger.warn.bind(ctx.logger)
-        : ctx.logger.error.bind(ctx.logger);
-      logFailure("lead form load failed", {
-        phase: "lead-form.load",
-        procedure: "leadForm.byPeriod",
-        userId: ctx.session.userId,
-        role: ctx.session.role,
-        reportId: input.reportId,
-        requestedAuthorId: input.authorId ?? null,
-        error: describeError(error),
-      });
+      logByPeriodFailure(ctx, input, error);
       throw mapDomainError(error);
     }
   });
@@ -219,15 +224,11 @@ function fillFromProcedure(deps: LeadFormRouterDeps) {
           }
           throw error;
         }
-        return deps.leadFormService.fillFrom(
-          input.targetSectionId,
-          input.sourceSectionId,
-          ctx.session.userId,
-          {
-            expectedVersion: input.version,
-            deletions: input.deletedIncompleteRecords,
-          },
-        );
+        return deps.leadFormService.fillFrom(input.targetSectionId, input.sourceSectionId, {
+          userId: ctx.session.userId,
+          expectedVersion: input.version,
+          deletions: input.deletedIncompleteRecords,
+        });
       }),
     );
 }

@@ -19,13 +19,14 @@ export interface ImageTarget {
 
 export function parseEnvFile(text: string): Record<string, string> {
   const parsed: Record<string, string> = {};
-  for (const line of text.split("\n")) {
-    const trimmed = line.trim();
-    if (!(!trimmed || trimmed.startsWith("#"))) {
-      const splitIndex = trimmed.indexOf("=");
-      if (splitIndex > 0) {
-        parsed[trimmed.slice(0, splitIndex).trim()] = trimmed.slice(splitIndex + 1).trim();
-      }
+  const meaningfulLines = text
+    .split("\n")
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0 && !line.startsWith("#"));
+  for (const line of meaningfulLines) {
+    const splitIndex = line.indexOf("=");
+    if (splitIndex > 0) {
+      parsed[line.slice(0, splitIndex).trim()] = line.slice(splitIndex + 1).trim();
     }
   }
   return parsed;
@@ -47,6 +48,25 @@ export function readReleaseConfig(text: string): ReleaseConfig {
   return { registry: values.IMAGE_REGISTRY ?? "", platform };
 }
 
+function webImageTarget(commitSha: string, webEnv: Record<string, string>): ImageTarget {
+  return {
+    name: "web",
+    context: ".",
+    dockerfile: "Dockerfile.web",
+    buildArgs: [
+      "API_URL=http://api:3001",
+      "NEXT_PUBLIC_AUTH_STUB=false",
+      "NEXT_PUBLIC_DEV_ROLE_SWITCHER=false",
+      `NEXT_PUBLIC_SENTRY_DSN=${process.env.NEXT_PUBLIC_SENTRY_DSN ?? ""}`,
+      `NEXT_PUBLIC_APP_VERSION=${commitSha}`,
+      `NEXT_PUBLIC_CLIENT_LOG_FORWARDING=${webEnv.WR_NEXT_PUBLIC_CLIENT_LOG_FORWARDING ?? ""}`,
+      `NEXT_PUBLIC_WEB_VITALS=${webEnv.WR_NEXT_PUBLIC_WEB_VITALS ?? ""}`,
+      `NEXT_PUBLIC_PRODUCT_FEEDBACK_ENABLED=${webEnv.WR_NEXT_PUBLIC_PRODUCT_FEEDBACK_ENABLED ?? ""}`,
+      `NEXT_PUBLIC_PRODUCT_FEEDBACK_INBOX_ROLES=${webEnv.WR_NEXT_PUBLIC_PRODUCT_FEEDBACK_INBOX_ROLES ?? ""}`,
+    ],
+  };
+}
+
 export function getImageTargets(
   commitSha: string,
   webEnv: Record<string, string>,
@@ -65,22 +85,7 @@ export function getImageTargets(
       target: "migrator",
       buildArgs: [`BUILD_VERSION=${commitSha}`],
     },
-    {
-      name: "web",
-      context: ".",
-      dockerfile: "Dockerfile.web",
-      buildArgs: [
-        "API_URL=http://api:3001",
-        "NEXT_PUBLIC_AUTH_STUB=false",
-        "NEXT_PUBLIC_DEV_ROLE_SWITCHER=false",
-        `NEXT_PUBLIC_SENTRY_DSN=${process.env.NEXT_PUBLIC_SENTRY_DSN || ""}`,
-        `NEXT_PUBLIC_APP_VERSION=${commitSha}`,
-        `NEXT_PUBLIC_CLIENT_LOG_FORWARDING=${webEnv.WR_NEXT_PUBLIC_CLIENT_LOG_FORWARDING ?? ""}`,
-        `NEXT_PUBLIC_WEB_VITALS=${webEnv.WR_NEXT_PUBLIC_WEB_VITALS ?? ""}`,
-        `NEXT_PUBLIC_PRODUCT_FEEDBACK_ENABLED=${webEnv.WR_NEXT_PUBLIC_PRODUCT_FEEDBACK_ENABLED ?? ""}`,
-        `NEXT_PUBLIC_PRODUCT_FEEDBACK_INBOX_ROLES=${webEnv.WR_NEXT_PUBLIC_PRODUCT_FEEDBACK_INBOX_ROLES ?? ""}`,
-      ],
-    },
+    webImageTarget(commitSha, webEnv),
     {
       name: "backup",
       context: "deploy/postgres",
@@ -90,11 +95,15 @@ export function getImageTargets(
   ];
 }
 
+interface BuildxOutput {
+  readonly platform: string;
+  readonly push: boolean;
+}
+
 export function buildxArgs(
   target: ImageTarget,
   fullImageTag: string,
-  platform: string,
-  push: boolean,
+  { platform, push }: BuildxOutput,
 ): string[] {
   const args = [
     "buildx",

@@ -110,7 +110,7 @@ function PolicyActions({
       items={[
         {
           key: "remove",
-          label: common("actions.remove"),
+          label: common("actions.delete"),
           destructive: true,
           disabled: isBusy,
           testId: `remove-${policyId}`,

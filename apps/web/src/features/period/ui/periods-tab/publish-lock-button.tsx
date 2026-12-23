@@ -33,7 +33,7 @@ interface PublishLockButtonProps {
   // keeps the dialog and must not leave a request that a later foreign status
   // change would consume.
   readonly onPublish: (onSuccess: () => void) => void;
-  // Reopen unlocks a published period — confirm gate for a destructive action.
+  // Reopen unlocks a published period behind a confirm gate; it deletes nothing.
   readonly onReopen: (onSuccess: () => void) => void;
   readonly isPending?: boolean;
   // Reason of the last refused publish or reopen, shown in its dialog.
@@ -110,6 +110,7 @@ function ReopenPeriodControl({
         consequence={t("publishLock.reopenConsequence")}
         confirmLabel={t("publishLock.reopenConfirm")}
         showReversibility={false}
+        tone="primary"
         pendingLabel={t("confirm.reopenPending")}
         isPending={isPending}
         failure={failure}
@@ -234,7 +235,6 @@ export function PublishLockButton({
   );
 
   const canConfirm = canPublish && periodStatus !== "published";
-
   function handleConfirm() {
     if (!canConfirm) return;
     onPublish(() => {

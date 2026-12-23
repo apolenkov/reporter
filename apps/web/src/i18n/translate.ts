@@ -15,11 +15,8 @@ export function createTranslatorFor<Namespace extends AppNamespace>(
   return createTranslator({ ...loadedDictionary(locale), namespace });
 }
 
-// Moments such as "saved at" follow the reader's clock. Calendar dates of a
-// reporting period pass `timeZone: "UTC"` at the call site.
+// Calendar dates of a reporting period are read in UTC, the default here, never
+// on the reader's clock. A moment passes the organization's zone at the call site.
 export function createFormatterFor(locale: AppLocale): ReturnType<typeof createFormatter> {
-  return createFormatter({
-    locale,
-    timeZone: new Intl.DateTimeFormat().resolvedOptions().timeZone,
-  });
+  return createFormatter({ locale, timeZone: "UTC" });
 }

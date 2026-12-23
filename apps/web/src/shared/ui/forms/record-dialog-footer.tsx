@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@weeklyreport/ui/components/ui/button";
+import { DialogFooter } from "@weeklyreport/ui/components/ui/dialog";
 import type { JSX } from "react";
 
 import { useTranslations } from "../../../i18n/provider";
@@ -13,7 +14,6 @@ interface RecordDialogFooterProps {
   readonly onDelete?: (() => void) | undefined;
   readonly saveDisabled?: boolean | undefined;
   readonly savePending?: boolean | undefined;
-  readonly sticky?: boolean | undefined;
 }
 
 export function RecordDialogFooter({
@@ -24,20 +24,11 @@ export function RecordDialogFooter({
   onDelete,
   saveDisabled = false,
   savePending = false,
-  sticky = false,
 }: RecordDialogFooterProps): JSX.Element {
   const common = useTranslations("common");
   const t = useTranslations("leadRecords");
-  // Sticky offsets measure from the padding edge, so -bottom-* cancels the
-  // surface's p-4 / md:p-6 and the bar ends flush with the dialog bottom.
   return (
-    <div
-      className={
-        sticky
-          ? "sticky -bottom-4 -mx-4 -mb-4 mt-5 flex flex-wrap justify-end gap-3 border-t bg-[var(--color-popover)] px-4 pb-4 pt-3 md:-bottom-6 md:-mx-6 md:-mb-6 md:px-6 md:pb-6"
-          : "mt-5 flex flex-wrap justify-end gap-3"
-      }
-    >
+    <DialogFooter>
       {onDelete ? (
         <Button
           type="button"
@@ -77,6 +68,6 @@ export function RecordDialogFooter({
           {t("shared.forms.saving")}
         </span>
       ) : null}
-    </div>
+    </DialogFooter>
   );
 }

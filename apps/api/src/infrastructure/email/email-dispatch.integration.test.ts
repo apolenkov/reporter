@@ -1,8 +1,7 @@
-// it.skipIf cannot gate on mailpitUp — the async probe runs in beforeAll after
-// vitest registers tests, so each `it` self-skips when Mailpit is unreachable.
+// The probe runs once while the file loads; each `it` skips itself when Mailpit is unreachable.
 
 import type { Job } from "bullmq";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@nestjs/common", () => ({
   Injectable: () => (target: unknown) => target,
@@ -31,12 +30,16 @@ import { EmailReminderProcessor as ProductionEmailReminderProcessor } from "../b
 import type { EnvConfig } from "../config/env.schema.js";
 import { EmailService } from "./email.service.js";
 
+interface ProcessorSettings {
+  env: EnvConfig;
+  snapshot: ConstructorParameters<typeof ProductionEmailReminderProcessor>[3];
+}
+
 class EmailReminderProcessor extends ProductionEmailReminderProcessor {
   constructor(
     reminders: ConstructorParameters<typeof ProductionEmailReminderProcessor>[0],
     email: ConstructorParameters<typeof ProductionEmailReminderProcessor>[1],
-    env: EnvConfig,
-    snapshot: ConstructorParameters<typeof ProductionEmailReminderProcessor>[3],
+    { env, snapshot }: ProcessorSettings,
   ) {
     super(reminders, email, env, snapshot, createNullLogger(), null);
   }
@@ -53,20 +56,17 @@ const SMTP_ENV = {
   REDIS_DB: 15,
 } as unknown as EnvConfig;
 
-let mailpitUp = false;
 const REQUIRED_INTEGRATION_DEPS = process.env.REQUIRED_INTEGRATION_DEPS === "true";
+const mailpitUp = await isMailpitUp();
 
-beforeAll(async () => {
-  mailpitUp = await isMailpitUp();
-  if (!mailpitUp) {
-    if (REQUIRED_INTEGRATION_DEPS) {
-      throw new Error(`Required integration dependency unavailable: Mailpit at ${mailpitBase()}`);
-    }
-    console.warn(
-      `[email-dispatch] Mailpit unreachable at ${mailpitBase()} — start local stack to run live assertions.`,
-    );
-  }
-});
+if (!mailpitUp && REQUIRED_INTEGRATION_DEPS) {
+  throw new Error(`Required integration dependency unavailable: Mailpit at ${mailpitBase()}`);
+}
+if (!mailpitUp) {
+  console.warn(
+    `[email-dispatch] Mailpit unreachable at ${mailpitBase()} — start local stack to run live assertions.`,
+  );
+}
 
 const PERIOD = "2026-06-02 → 2026-06-08";
 const ORG = { shortName: "TEST", fullName: "Test Organisation" };
@@ -120,12 +120,10 @@ describe("email-dispatch integration", () => {
       const recipient = `deadline-dispatch-${Date.now()}@test.local`;
 
       const emailService = new EmailService(env, createNullLogger());
-      const processor = new EmailReminderProcessor(
-        remindersStub as never,
-        emailService,
+      const processor = new EmailReminderProcessor(remindersStub as never, emailService, {
         env,
-        adminStub as never,
-      );
+        snapshot: adminStub as never,
+      });
 
       const executionId = `exec-integration-${Date.now()}`;
 
@@ -164,7 +162,7 @@ describe("email-dispatch integration", () => {
     {
       name: "Russian by default",
       env: SMTP_ENV,
-      words: ["Нужно ваше внимание:", "несданный раздел"],
+      words: ["Нужно ваше внимание:", "неотправленный раздел"],
     },
     { name: "English", env: EN_ENV, words: ["Action required:", "late section"] },
   ])(
@@ -182,12 +180,10 @@ describe("email-dispatch integration", () => {
       const headRecipient = `escalation-dispatch-${Date.now()}@test.local`;
 
       const emailService = new EmailService(env, createNullLogger());
-      const processor = new EmailReminderProcessor(
-        remindersStub as never,
-        emailService,
+      const processor = new EmailReminderProcessor(remindersStub as never, emailService, {
         env,
-        adminStub as never,
-      );
+        snapshot: adminStub as never,
+      });
 
       const executionId = `exec-escalation-${Date.now()}`;
 

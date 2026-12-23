@@ -2,7 +2,10 @@ import assert from "node:assert/strict";
 
 import { command, getUrl } from "../browser.js";
 
-const AUDIT_WIDTHS = [320, 768, 1440] as const;
+const PHONE_WIDTH = 320;
+const TABLET_WIDTH = 768;
+const DESKTOP_WIDTH = 1440;
+const AUDIT_WIDTHS = [PHONE_WIDTH, TABLET_WIDTH, DESKTOP_WIDTH] as const;
 
 const DEFAULT_VIEWPORT = { width: 1280, height: 900 } as const;
 

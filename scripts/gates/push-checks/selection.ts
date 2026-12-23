@@ -50,6 +50,21 @@ export const directPackagesFor = (
   packages: readonly WorkspacePackage[],
 ): readonly string[] => packagesTouchedBy(changedFiles, packages).map((pkg) => pkg.name);
 
+function addAffectedDependents(
+  packages: readonly WorkspacePackage[],
+  affected: Set<string>,
+): boolean {
+  let grew = false;
+  for (const pkg of packages) {
+    const isDependent = pkg.dependencies.some((dependency) => affected.has(dependency));
+    if (!affected.has(pkg.name) && isDependent) {
+      affected.add(pkg.name);
+      grew = true;
+    }
+  }
+  return grew;
+}
+
 export const affectedPackagesFor = (
   changedFiles: readonly string[],
   packages: readonly WorkspacePackage[],
@@ -58,14 +73,7 @@ export const affectedPackagesFor = (
   const affected = new Set(direct);
   let grew = true;
   while (grew) {
-    grew = false;
-    for (const pkg of packages) {
-      const isDependent = pkg.dependencies.some((dependency) => affected.has(dependency));
-      if (!affected.has(pkg.name) && isDependent) {
-        affected.add(pkg.name);
-        grew = true;
-      }
-    }
+    grew = addAffectedDependents(packages, affected);
   }
   return packages.filter((pkg) => affected.has(pkg.name)).map((pkg) => pkg.name);
 };

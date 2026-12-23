@@ -105,6 +105,12 @@ interface DevReseedResult {
 
 const wipeAndReseedInputSchema = z.object({ variant: reseedVariantSchema });
 
+// Where the reset/seed children run and with which environment.
+interface ReseedTarget {
+  repoRoot: string;
+  env: NodeJS.ProcessEnv;
+}
+
 interface DevRouterRecordFields {
   listUsers: TrpcQueryProcedure<void, DevUser[]>;
   runtimeTarget: TrpcQueryProcedure<void, DevRuntimeTarget>;
@@ -117,16 +123,11 @@ export type DevRouterRecord = {
 
 type DevRouter = TrpcRouterOf<DevRouterRecord>;
 
-async function runReseed(
-  logger: AppLogger,
-  variant: ReseedVariant,
-  repoRoot: string,
-  env: NodeJS.ProcessEnv,
-) {
+async function runReseed(logger: AppLogger, variant: ReseedVariant, target: ReseedTarget) {
   const options = {
-    cwd: repoRoot,
+    cwd: target.repoRoot,
     encoding: "utf8",
-    env,
+    env: target.env,
     timeout: reseedTimeoutMs(variant),
   } as const;
   const runStep = async (step: "reset" | "seed", args: string[]): Promise<void> => {
@@ -168,77 +169,102 @@ const resolveRepoRoot = (envRoot: string | undefined): string => {
   return repoRoot;
 };
 
-export function createDevRouter(deps: DevRouterDeps): DevRouter {
+const prepareReseedTarget = (env: EnvConfig): ReseedTarget => {
+  // Run Prisma reset as a child process so "wipe & reseed" is a
+  // real clean-slate operation in Docker too.
+  const repoRoot = resolveRepoRoot(env.WEEKLYREPORT_REPO_ROOT);
+  // The explicit dev-mode click with a chosen variant is the operator's
+  // per-run consent (owner, 2026-11-02). It is passed only to this guard
+  // check and the reset/seed children; the target allowlist still applies.
+  const childEnv: NodeJS.ProcessEnv = {
+    ...process.env,
+    PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION: E2E_DESTRUCTIVE_CONSENT,
+  };
+  assertE2eRuntimeDestructiveTarget("dev-reseed", env.DATABASE_URL, childEnv);
+  return { repoRoot, env: childEnv };
+};
+
+type ExclusiveReseed = (run: () => Promise<DevReseedResult>) => Promise<DevReseedResult>;
+
+// Refuses a second run while one is in flight and hides child failure details.
+function createExclusiveReseed(): ExclusiveReseed {
   // ponytail: per-process flag; a multi-replica dev stack would need a DB lock.
   const reseed = { inFlight: false };
-  return router({
-    // Lists every seeded user so a dev-mode login picker can show all of
-    // them (not just the 3 hardcoded role buckets). publicProcedure so
-    // the picker works before any session exists.
-    listUsers: publicProcedure.query(async () => {
-      assertDevMode(deps.env);
-      const users = await deps.prisma.user.findMany({
-        select: devUserSelect,
-        orderBy: [{ role: "asc" }, { name: "asc" }],
+  return async (run) => {
+    if (reseed.inFlight) {
+      throw new TRPCError({
+        code: "CONFLICT",
+        message: "A wipe and reseed is already running",
       });
-      return users;
-    }),
+    }
+    reseed.inFlight = true;
+    try {
+      return await run();
+    } catch {
+      throw new TRPCError({
+        code: "INTERNAL_SERVER_ERROR",
+        message: "Reseed failed",
+      });
+    } finally {
+      reseed.inFlight = false;
+    }
+  };
+}
 
-    // Lets the E2E setup observe what this process is actually connected to:
-    // the database name comes from the live connection, and every Redis client
-    // reads REDIS_DB through buildRedisConnectionOptions. No host or credentials.
-    // ponytail: config-level Redis signal; upgrade to CLIENT INFO if insufficient.
-    runtimeTarget: publicProcedure.query(async () => {
+// Lists every seeded user so a dev-mode login picker can show all of
+// them (not just the 3 hardcoded role buckets). publicProcedure so
+// the picker works before any session exists.
+function listUsersProcedure(deps: DevRouterDeps) {
+  return publicProcedure.query(async () => {
+    assertDevMode(deps.env);
+    const users = await deps.prisma.user.findMany({
+      select: devUserSelect,
+      orderBy: [{ role: "asc" }, { name: "asc" }],
+    });
+    return users;
+  });
+}
+
+// Lets the E2E setup observe what this process is actually connected to:
+// the database name comes from the live connection, and every Redis client
+// reads REDIS_DB through buildRedisConnectionOptions. No host or credentials.
+// ponytail: config-level Redis signal; upgrade to CLIENT INFO if insufficient.
+function runtimeTargetProcedure(deps: DevRouterDeps) {
+  return publicProcedure.query(async () => {
+    assertDevMode(deps.env);
+    const rows = await deps.prisma.$queryRaw<
+      { database: string }[]
+    >`SELECT current_database() AS database`;
+    const database = rows[0]?.database;
+    if (database === undefined) {
+      throw new TRPCError({
+        code: "INTERNAL_SERVER_ERROR",
+        message: "Database did not report its name",
+      });
+    }
+    return { database, redisDb: deps.env.REDIS_DB };
+  });
+}
+
+// Dev-only test affordance guarded by AUTH_DEV_MODE at execution. Variant
+// is required because a wipe is too destructive to run on an implicit
+// default an operator did not choose.
+function wipeAndReseedProcedure(deps: DevRouterDeps, exclusively: ExclusiveReseed) {
+  return protectedProcedure
+    .input(wipeAndReseedInputSchema)
+    .use(captureMutationAuditInputMiddleware)
+    .mutation(async ({ input, ctx }) => {
       assertDevMode(deps.env);
-      const rows = await deps.prisma.$queryRaw<
-        { database: string }[]
-      >`SELECT current_database() AS database`;
-      const database = rows[0]?.database;
-      if (database === undefined) {
-        throw new TRPCError({
-          code: "INTERNAL_SERVER_ERROR",
-          message: "Database did not report its name",
-        });
-      }
-      return { database, redisDb: deps.env.REDIS_DB };
-    }),
+      const target = prepareReseedTarget(deps.env);
+      return exclusively(() => runReseed(ctx.logger, input.variant, target));
+    });
+}
 
-    // Dev-only test affordance guarded by AUTH_DEV_MODE at execution. Variant
-    // is required because a wipe is too destructive to run on an implicit
-    // default an operator did not choose.
-    wipeAndReseed: protectedProcedure
-      .input(wipeAndReseedInputSchema)
-      .use(captureMutationAuditInputMiddleware)
-      .mutation(async ({ input, ctx }) => {
-        assertDevMode(deps.env);
-        // Run Prisma reset as a child process so "wipe & reseed" is a
-        // real clean-slate operation in Docker too.
-        const repoRoot = resolveRepoRoot(deps.env.WEEKLYREPORT_REPO_ROOT);
-        // The explicit dev-mode click with a chosen variant is the operator's
-        // per-run consent (owner, 2026-11-02). It is passed only to this guard
-        // check and the reset/seed children; the target allowlist still applies.
-        const childEnv: NodeJS.ProcessEnv = {
-          ...process.env,
-          PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION: E2E_DESTRUCTIVE_CONSENT,
-        };
-        assertE2eRuntimeDestructiveTarget("dev-reseed", deps.env.DATABASE_URL, childEnv);
-        if (reseed.inFlight) {
-          throw new TRPCError({
-            code: "CONFLICT",
-            message: "A wipe and reseed is already running",
-          });
-        }
-        reseed.inFlight = true;
-        try {
-          return await runReseed(ctx.logger, input.variant, repoRoot, childEnv);
-        } catch {
-          throw new TRPCError({
-            code: "INTERNAL_SERVER_ERROR",
-            message: "Reseed failed",
-          });
-        } finally {
-          reseed.inFlight = false;
-        }
-      }),
+export function createDevRouter(deps: DevRouterDeps): DevRouter {
+  const exclusively = createExclusiveReseed();
+  return router({
+    listUsers: listUsersProcedure(deps),
+    runtimeTarget: runtimeTargetProcedure(deps),
+    wipeAndReseed: wipeAndReseedProcedure(deps, exclusively),
   });
 }

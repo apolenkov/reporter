@@ -67,11 +67,9 @@ describe("Agentation inbox thread order", () => {
     // stands for replies that land in the same tick.
     vi.spyOn(Date, "now").mockReturnValue(Date.UTC(2026, 9, 15, 12));
     for (let index = 0; index < replies; index += 1) {
-      const reply = await repository.addThreadMessageForInbox(
-        author,
-        annotation.id,
-        `Reply ${index}`,
-      );
+      const reply = await repository.addThreadMessageForInbox(author, annotation.id, {
+        input: `Reply ${index}`,
+      });
       if (!reply) throw new Error("Fixture reply was not created");
     }
     vi.restoreAllMocks();
@@ -120,7 +118,9 @@ describe("Agentation inbox thread order", () => {
       ["Earlier", Date.UTC(2026, 9, 15, 12, 0, 1)],
     ] as const) {
       now.mockReturnValue(at);
-      const row = await repository.addThreadMessageForInbox(author, fixture.annotationId, content);
+      const row = await repository.addThreadMessageForInbox(author, fixture.annotationId, {
+        input: content,
+      });
       if (!row) throw new Error("Fixture reply was not created");
     }
     now.mockRestore();

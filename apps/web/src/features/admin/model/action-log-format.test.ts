@@ -1,5 +1,5 @@
 import type { AppRouter } from "@weeklyreport/api/infrastructure/trpc/trpc/trpc.router";
-import { afterAll, beforeAll, describe, expect, expectTypeOf, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from "vitest";
 
 import {
   formatTimestamp,
@@ -24,44 +24,50 @@ type RouterMutationPaths<T, Prefix extends string = ""> = {
 
 type ApiMutationProcedure = RouterMutationPaths<AppRouter["_def"]["procedures"]>;
 
-// `formatTimestamp` renders in the viewer's zone, so the expected strings only
-// hold with the zone pinned; each block restores the ambient TZ afterwards.
-// `vi.stubEnv` restores an originally-unset TZ by deleting the key, which a
-// plain save/reassign cannot do (`process.env` stringifies `undefined`).
-// ICU separates the meridiem with a narrow no-break space; compare on plain spaces.
+// `formatTimestamp` renders on the given organization clock, so the host zone
+// never changes the expected text. ICU separates the meridiem with a narrow
+// no-break space; compare on plain spaces.
 const plain = (value: string): string => value.replaceAll(/\s/g, " ");
 
-function withTimeZone(timeZone: string): void {
-  beforeAll(() => {
-    vi.stubEnv("TZ", timeZone);
+describe("formatTimestamp on the organization clock", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-23T09:00:00.000Z"));
   });
-  afterAll(() => {
+
+  afterEach(() => {
+    vi.useRealTimers();
     vi.unstubAllEnvs();
   });
-}
-
-describe("formatTimestamp in UTC", () => {
-  withTimeZone("UTC");
 
   it.each([
-    ["2026-07-26T09:05:00.000Z", "Jul 26, 2026, 9:05 AM"],
-    ["2026-01-02T23:45:00.000Z", "Jan 2, 2026, 11:45 PM"],
-    ["2026-12-31T00:00:00.000Z", "Dec 31, 2026, 12:00 AM"],
-    ["2026-03-09T00:07:00.000Z", "Mar 9, 2026, 12:07 AM"],
-  ])("renders %s as %s", (input, expected) => {
-    expect(plain(formatTimestamp(input))).toBe(expected);
-  });
-});
-
-describe("formatTimestamp across a day boundary", () => {
-  withTimeZone("America/New_York");
-
-  it("rolls the local date back when the UTC instant is past midnight", () => {
-    expect(plain(formatTimestamp("2026-12-31T00:00:00.000Z"))).toBe("Dec 30, 2026, 7:00 PM");
+    ["2026-07-26T09:05:00.000Z", "en", "Sun, Jul 26, 12:05 PM MSK"],
+    ["2026-01-02T23:45:00.000Z", "en", "Sat, Jan 3, 2:45 AM MSK"],
+    ["2026-12-23T06:59:00.000Z", "ru", "ср, 23 дек., 09:59 МСК"],
+    ["2026-03-09T00:07:00.000Z", "en", "Mon, Mar 9, 3:07 AM MSK"],
+  ])("renders %s in %s as %s", (input, locale, expected) => {
+    vi.stubEnv("TZ", "America/New_York");
+    expect(plain(formatTimestamp(input, locale as "en" | "ru", "Europe/Moscow"))).toBe(expected);
   });
 
-  it("keeps a two-digit local hour past noon", () => {
-    expect(plain(formatTimestamp("2026-01-02T23:45:00.000Z"))).toBe("Jan 2, 2026, 6:45 PM");
+  it("changes the day at the organization midnight rather than the host or UTC day", () => {
+    vi.stubEnv("TZ", "America/New_York");
+
+    expect(plain(formatTimestamp("2026-12-23T22:30:00.000Z", "en", "Europe/Moscow"))).toBe(
+      "Thu, Dec 24, 1:30 AM MSK",
+    );
+    expect(plain(formatTimestamp("2026-12-23T22:30:00.000Z", "en", "UTC"))).toBe(
+      "Wed, Dec 23, 10:30 PM UTC",
+    );
+  });
+
+  it("shows the year for an older record and for a new year on the organization clock", () => {
+    expect(plain(formatTimestamp("2025-03-05T06:59:00.000Z", "ru", "Europe/Moscow"))).toBe(
+      "ср, 5 мар. 2025 г., 09:59 МСК",
+    );
+    expect(plain(formatTimestamp("2026-12-31T22:30:00.000Z", "ru", "Europe/Moscow"))).toBe(
+      "пт, 1 янв. 2027 г., 01:30 МСК",
+    );
   });
 });
 
@@ -69,7 +75,7 @@ describe("formatTimestamp on unusable input", () => {
   it.each([[""], ["not a date"], ["2026-13-45T99:99:99Z"]])(
     "renders %o as the hyphen sentinel",
     (input) => {
-      expect(formatTimestamp(input)).toBe("-");
+      expect(formatTimestamp(input, "en", "Europe/Moscow")).toBe("-");
     },
   );
 });
@@ -87,6 +93,8 @@ describe("procedureLabel", () => {
     ["admin.saveUser", "en", "Saved user"],
     ["leadForm.assistant", "ru", "Запрос к ИИ-помощнику"],
     ["period.publish", "en", "Published report"],
+    ["admin.removePolicy", "en", "Deleted reminder rule"],
+    ["admin.jobs.removeFailed", "en", "Deleted failed job"],
   ] as const)("renders %s in %s as %s", (procedure, locale, expected) => {
     expect(procedureLabel(procedure, locale)).toBe(expected);
   });

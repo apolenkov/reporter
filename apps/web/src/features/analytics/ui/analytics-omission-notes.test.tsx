@@ -36,6 +36,7 @@ const historyRows = [
     projectName: "Portal",
     statuses: ["green", "yellow"] as const,
     riskCounts: [0, 0] as const,
+    newRiskCounts: [0, 0] as const,
   },
 ];
 const comparisonRows = [

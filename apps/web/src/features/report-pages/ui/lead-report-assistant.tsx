@@ -102,6 +102,7 @@ function renderAssistantTrigger({
         busy={isChecking}
         aria-disabled={presentation.disabled || undefined}
         data-testid="lead-report-assistant-trigger"
+        hintOpenOnClick={false}
         title={presentation.disabled ? "" : undefined}
         className={ASSISTANT_TRIGGER_CLASS}
       >

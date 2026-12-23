@@ -66,10 +66,19 @@ describe("computeDeadlineError", () => {
 
 describe("nextMonday", () => {
   it("keeps a Monday date on the same day", () => {
-    expect(nextMonday(new Date("2026-10-05T12:00:00.000Z"))).toBe("2026-10-05");
+    expect(nextMonday(new Date("2026-10-05T12:00:00.000Z"), "UTC")).toBe("2026-10-05");
   });
 
   it("rolls a midweek date to the following Monday", () => {
-    expect(nextMonday(new Date("2026-10-07T12:00:00.000Z"))).toBe("2026-10-12");
+    expect(nextMonday(new Date("2026-10-07T12:00:00.000Z"), "UTC")).toBe("2026-10-12");
+  });
+
+  it.each([
+    // Monday in UTC, already Tuesday in Moscow.
+    ["2026-12-21T22:30:00.000Z", "Europe/Moscow", "2026-12-28"],
+    // Tuesday in UTC, still Monday in New York.
+    ["2026-12-22T02:00:00.000Z", "America/New_York", "2026-12-21"],
+  ])("takes the day of %s on the %s calendar", (moment, timeZone, monday) => {
+    expect(nextMonday(new Date(moment), timeZone)).toBe(monday);
   });
 });

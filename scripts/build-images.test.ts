@@ -138,7 +138,10 @@ test("every image is built for the release platform with its Dockerfile and buil
     ["api", "migrate", "web", "backup"],
   );
   for (const target of targets) {
-    const args = buildxArgs(target, `example.test/x/${target.name}:${SHA}`, "linux/amd64", true);
+    const args = buildxArgs(target, `example.test/x/${target.name}:${SHA}`, {
+      platform: "linux/amd64",
+      push: true,
+    });
     assert.equal(args[args.indexOf("--platform") + 1], "linux/amd64", target.name);
     assert.equal(args.at(-2), "--push", target.name);
     assert.equal(args.at(-1), target.context, target.name);
@@ -150,7 +153,10 @@ test("the migrator target and web build args match the former CI job", () => {
   const targets = getImageTargets(SHA, WEB_ENV);
   const migrateTarget = targets.find((target) => target.name === "migrate");
   assert.ok(migrateTarget);
-  const migrate = buildxArgs(migrateTarget, "example.test/x/migrate:tag", "linux/amd64", false);
+  const migrate = buildxArgs(migrateTarget, "example.test/x/migrate:tag", {
+    platform: "linux/amd64",
+    push: false,
+  });
   assert.deepEqual(migrate.slice(migrate.indexOf("--target"), migrate.indexOf("--target") + 2), [
     "--target",
     "migrator",
@@ -163,28 +169,31 @@ test("the migrator target and web build args match the former CI job", () => {
 });
 
 test("the pushed registry index must list the release platform", () => {
-  assert.doesNotThrow(() =>
-    assertPlatformInIndex(PUSHED_INDEX, "example.test/x/api:tag", "linux/amd64"),
-  );
+  assert.doesNotThrow(() => {
+    assertPlatformInIndex(PUSHED_INDEX, "example.test/x/api:tag", "linux/amd64");
+  });
 });
 
 test("an index without the release platform fails and names image and platform", () => {
   const arm64Only = JSON.stringify({
     manifests: [{ platform: { architecture: "arm64", os: "linux" } }],
   });
-  assert.throws(
-    () => assertPlatformInIndex(arm64Only, "example.test/x/api:tag", "linux/amd64"),
-    /example\.test\/x\/api:tag does not list platform linux\/amd64/u,
-  );
+  assert.throws(() => {
+    assertPlatformInIndex(arm64Only, "example.test/x/api:tag", "linux/amd64");
+  }, /example\.test\/x\/api:tag does not list platform linux\/amd64/u);
 });
 
 test("a single manifest without an index cannot prove the platform", () => {
   const single = JSON.stringify({ schemaVersion: 2, config: {} });
-  assert.throws(() => assertPlatformInIndex(single, "example.test/x/api:tag", "linux/amd64"));
+  assert.throws(() => {
+    assertPlatformInIndex(single, "example.test/x/api:tag", "linux/amd64");
+  });
 });
 
 test("a registry answer that is not JSON fails closed", () => {
-  assert.throws(() => assertPlatformInIndex("not json", "example.test/x/api:tag", "linux/amd64"));
+  assert.throws(() => {
+    assertPlatformInIndex("not json", "example.test/x/api:tag", "linux/amd64");
+  });
 });
 
 test("the CLI refuses before any git or Docker call when the release file is missing", () => {

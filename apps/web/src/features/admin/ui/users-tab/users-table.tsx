@@ -35,7 +35,7 @@ const COLUMN_SPECS = [
   { key: "colActions", alignRight: true },
 ] as const;
 
-const USER_CELL_CLASS = "min-w-0 px-3 py-1 sm:px-4 sm:py-3 sm:align-middle";
+const USER_CELL_CLASS = "min-w-0 px-3 py-1 sm:px-4 sm:py-2 sm:align-middle";
 
 export function UsersTable({
   users,
@@ -48,11 +48,20 @@ export function UsersTable({
 }: UsersTableProps): JSX.Element {
   const t = useTranslations("adminCore");
   return (
-    <Table label={t("users.title")} className="table-fixed sm:table-auto" data-testid="users-table">
-      <TableHeader className="sr-only sm:not-sr-only">
+    <Table
+      label={t("users.title")}
+      stickyHeader
+      className="table-fixed sm:table-auto"
+      data-testid="users-table"
+    >
+      <TableHeader className="sticky top-0 z-10 max-sm:sr-only">
         <TableRow>
           {COLUMN_SPECS.map(({ key, alignRight }) => (
-            <TableHead key={key} className={alignRight ? "text-right" : undefined}>
+            <TableHead
+              key={key}
+              className={alignRight ? "text-right" : undefined}
+              stickyEnd={key === "colActions"}
+            >
               {t(`users.${key}`)}
             </TableHead>
           ))}
@@ -109,6 +118,7 @@ function UserRow({
   onDelete,
 }: UserRowProps) {
   const t = useTranslations("adminCore");
+  const position = user.position?.trim() ?? "";
   return (
     <TableRow className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,max(7rem,40%)),1fr))] gap-x-3 py-3 hover:bg-[var(--color-surface-hover)] has-[button[aria-expanded=true]]:bg-[color-mix(in_srgb,var(--color-muted)_45%,transparent)] sm:table-row sm:py-0">
       <TableCell
@@ -130,11 +140,21 @@ function UserRow({
         <RoleBadge role={user.role} />
       </UserMetadataCell>
       <UserMetadataCell label={t("users.colGroup")}>{user.department}</UserMetadataCell>
-      <UserMetadataCell label={t("users.colPosition")} fullWidth>
-        {user.position ?? "—"}
-      </UserMetadataCell>
+      {position ? (
+        <UserMetadataCell label={t("users.colPosition")} fullWidth>
+          {position}
+        </UserMetadataCell>
+      ) : (
+        <TableCell
+          className={`${USER_CELL_CLASS} hidden sm:table-cell`}
+          data-testid="users-empty-position-cell"
+        >
+          —
+        </TableCell>
+      )}
       <TableCell
-        className={`${USER_CELL_CLASS} col-span-full pt-3 text-right sm:align-middle sm:pt-3`}
+        stickyEnd
+        className={`${USER_CELL_CLASS} col-span-full pt-3 text-right sm:align-middle`}
       >
         <UserRowActions
           user={user}

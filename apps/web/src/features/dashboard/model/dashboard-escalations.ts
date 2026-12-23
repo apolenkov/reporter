@@ -10,6 +10,8 @@ export interface BlockedAtRiskItem {
   readonly productId: string;
   readonly authorId: string;
   readonly severity: "blocked" | "at-risk";
+  // Whether the list this row belongs to was built with draft sections.
+  readonly includesDrafts: boolean;
   // The product's own mark that no risk explains; a note, not a severity.
   readonly unbackedMark?: UnbackedMark;
   readonly product: string;
@@ -34,7 +36,7 @@ export function groupByProduct(items: readonly BlockedAtRiskItem[]): readonly Pr
 export function escalationToBlockedItem(
   escalation: Exclude<Escalation, { readonly type: "unbacked_mark" }>,
   locale: AppLocale = "en",
-): BlockedAtRiskItem {
+): Omit<BlockedAtRiskItem, "includesDrafts"> {
   return {
     productId: escalation.productId,
     authorId: escalation.authorId,

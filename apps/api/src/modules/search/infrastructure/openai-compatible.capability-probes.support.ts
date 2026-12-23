@@ -62,15 +62,7 @@ export const isAuthenticationFailure = (error: unknown): boolean =>
   error instanceof ReportAssistantProviderError &&
   [HTTP_UNAUTHORIZED, HTTP_FORBIDDEN].includes(error.statusCode ?? 0);
 
-export const embeddingContract = async (
-  transport: OpenAiCompatibleTransport,
-  model: string,
-): Promise<Readonly<{ dimensions: number }>> => {
-  const response = await transport.embeddings(model, [
-    "Synthetic document A",
-    "Synthetic document B",
-  ]);
-  const documents = response.data ?? [];
+const requireBothDocumentsIndexed = (documents: readonly Readonly<{ index?: unknown }>[]): void => {
   if (
     documents.length !== 2 ||
     new Set(documents.map(({ index }) => index)).size !== 2 ||
@@ -78,7 +70,9 @@ export const embeddingContract = async (
   ) {
     throw new OpenAiCompatibleProtocolError("embedding_order_invalid");
   }
-  const vectors = documents.map(({ embedding }) => embedding);
+};
+
+const sharedVectorDimensions = (vectors: readonly unknown[]): number => {
   const firstVector = vectors[0];
   if (!Array.isArray(firstVector)) {
     throw new OpenAiCompatibleProtocolError("embedding_vector_invalid");
@@ -99,6 +93,20 @@ export const embeddingContract = async (
   ) {
     throw new OpenAiCompatibleProtocolError("embedding_vector_invalid");
   }
+  return dimensions;
+};
+
+export const embeddingContract = async (
+  transport: OpenAiCompatibleTransport,
+  model: string,
+): Promise<Readonly<{ dimensions: number }>> => {
+  const response = await transport.embeddings(model, [
+    "Synthetic document A",
+    "Synthetic document B",
+  ]);
+  const documents = response.data ?? [];
+  requireBothDocumentsIndexed(documents);
+  const dimensions = sharedVectorDimensions(documents.map(({ embedding }) => embedding));
   const totalTokens = response.usage?.total_tokens;
   if (typeof totalTokens !== "number" || !Number.isInteger(totalTokens) || totalTokens < 0) {
     throw new OpenAiCompatibleProtocolError("embedding_usage_invalid", "usage");

@@ -21,20 +21,57 @@ interface ShutdownCoordinatorOptions {
   readonly fatalDeadlineMs?: number;
 }
 
+interface ShutdownState {
+  drain: Promise<void> | null;
+  fatal: boolean;
+  finished: boolean;
+  fatalTimeout: ReturnType<typeof setTimeout> | undefined;
+}
+
+type Finish = (code: number) => void;
+
+const createIdleState = (): ShutdownState => ({
+  drain: null,
+  fatal: false,
+  finished: false,
+  fatalTimeout: undefined,
+});
+
+const armFatalDeadline = (deadlineMs: number, finish: Finish): ReturnType<typeof setTimeout> =>
+  setTimeout(() => {
+    reportTerminal("[fatal] shutdown timed out\n");
+    finish(1);
+  }, deadlineMs);
+
+// The state is read when the drain settles: a fatal cause may arrive while it runs.
+function exitWhenDrained(
+  drained: Promise<void>,
+  state: Readonly<ShutdownState>,
+  finish: Finish,
+): void {
+  void drained.then(
+    () => {
+      finish(state.fatal ? 1 : 0);
+    },
+    (error: unknown) => {
+      if (state.finished) return;
+      reportTerminal(
+        `[${state.fatal ? "fatal" : "shutdown"}] shutdown failed: ${error instanceof Error ? error.message : "unknown failure"}\n`,
+      );
+      finish(1);
+    },
+  );
+}
+
 export function createShutdownCoordinator(
   drain: () => Promise<void>,
   options: ShutdownCoordinatorOptions = {},
 ): ShutdownCoordinator {
   const exit = options.exit ?? ((code: number) => process.exit(code));
   const deadlineMs = options.fatalDeadlineMs ?? FATAL_SHUTDOWN_DEADLINE_MS;
-  const state: {
-    drain: Promise<void> | null;
-    fatal: boolean;
-    finished: boolean;
-    fatalTimeout: ReturnType<typeof setTimeout> | undefined;
-  } = { drain: null, fatal: false, finished: false, fatalTimeout: undefined };
+  const state = createIdleState();
 
-  const finish = (code: number): void => {
+  const finish: Finish = (code) => {
     if (state.finished) return;
     state.finished = true;
     clearTimeout(state.fatalTimeout);
@@ -46,23 +83,11 @@ export function createShutdownCoordinator(
       if (state.finished) return;
       if (cause === "fatal" && !state.fatal) {
         state.fatal = true;
-        state.fatalTimeout = setTimeout(() => {
-          reportTerminal("[fatal] shutdown timed out\n");
-          finish(1);
-        }, deadlineMs);
+        state.fatalTimeout = armFatalDeadline(deadlineMs, finish);
       }
       if (state.drain) return;
       state.drain = Promise.resolve().then(drain);
-      void state.drain.then(
-        () => finish(state.fatal ? 1 : 0),
-        (error: unknown) => {
-          if (state.finished) return;
-          reportTerminal(
-            `[${state.fatal ? "fatal" : "shutdown"}] shutdown failed: ${error instanceof Error ? error.message : "unknown failure"}\n`,
-          );
-          finish(1);
-        },
-      );
+      exitWhenDrained(state.drain, state, finish);
     },
   };
 }

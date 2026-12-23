@@ -29,6 +29,9 @@
       whole, "No reports" repeats only in the gap header visibly, and open-risk
       numbers align left like status labels.
 
+- [x] 3.8 "New risks" counted on the server from the risk records (identity,
+      then text, one to one, per product) and shown as received.
+
 ## 4. Verification
 
 - [x] 4.1 `openspec validate trends-show-what-changed --strict`.

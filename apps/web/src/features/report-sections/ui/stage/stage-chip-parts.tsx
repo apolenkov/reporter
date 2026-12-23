@@ -14,7 +14,7 @@ const ASSIGNEE_FONT_WEIGHT_OTHER = 400;
 function StageIconGlyph({ stageName }: { readonly stageName: string }) {
   const StageIcon = STAGE_ICONS[stageName];
   if (!StageIcon) return null;
-  return <StageIcon className="inline-block h-[12px] w-[12px] shrink-0" aria-hidden="true" />;
+  return <StageIcon className="inline-block h-3 w-3 shrink-0" aria-hidden="true" />;
 }
 
 function LockBadge() {
@@ -23,7 +23,7 @@ function LockBadge() {
       className="absolute -top-1.5 -right-1.5 inline-flex h-4 w-4 items-center justify-center rounded-full border border-[var(--card-surface-border)] bg-[var(--color-card)]"
       aria-hidden="true"
     >
-      <Lock className="h-[9px] w-[9px] text-[var(--color-muted-foreground)]" />
+      <Lock className="h-2.25 w-2.25 text-[var(--color-muted-foreground)]" />
     </span>
   );
 }

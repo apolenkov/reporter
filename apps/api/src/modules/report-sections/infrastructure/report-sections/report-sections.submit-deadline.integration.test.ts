@@ -41,7 +41,7 @@ function trackTransaction(
           transaction(
             async (tx) => {
               const rows = await tx.$queryRaw<{ pid: number }[]>`SELECT pg_backend_pid() AS pid`;
-              writer.pid = expectDefined(rows[0]).pid;
+              Object.assign(writer, { pid: expectDefined(rows[0]).pid });
               const result = await callback(tx);
               if (gate) await gate.pause();
               return result;
@@ -56,10 +56,9 @@ function trackTransaction(
 
 async function waitForPause(gate: PauseGate, writer: Promise<unknown>): Promise<void> {
   const timeout = Promise.withResolvers<never>();
-  const timer = setTimeout(
-    () => timeout.reject(new Error("Writer did not reach the commit barrier")),
-    LOCK_TIMEOUT_MS,
-  );
+  const timer = setTimeout(() => {
+    timeout.reject(new Error("Writer did not reach the commit barrier"));
+  }, LOCK_TIMEOUT_MS);
   try {
     await Promise.race([
       gate.paused,
@@ -184,8 +183,10 @@ describe("submit versus manual deadline update (PostgreSQL interleaving)", () =>
     const waiter: { pid?: number } = {};
     const heldPrisma = trackTransaction(prisma, holder, gate);
     const waitingPrisma = trackTransaction(prisma, waiter);
-    const adminPrisma = order === "admin-first" ? heldPrisma : waitingPrisma;
-    const submitPrisma = order === "submit-first" ? heldPrisma : waitingPrisma;
+    const adminFirst = order === "admin-first";
+    const [adminPrisma, submitPrisma] = adminFirst
+      ? [heldPrisma, waitingPrisma]
+      : [waitingPrisma, heldPrisma];
     const admin = new AdminPrismaRepository(adminPrisma as unknown as PrismaService);
     const sections = new ReportSectionsPrismaRepository(submitPrisma as unknown as PrismaService);
     const service = new ReportSectionsService(
@@ -201,12 +202,12 @@ describe("submit versus manual deadline update (PostgreSQL interleaving)", () =>
         data: { deadline },
       });
     const submit = () => service.submitSection(payload, testData.lead.id);
-    const first = order === "admin-first" ? update() : submit();
+    const first = adminFirst ? update() : submit();
     void first.catch(() => undefined);
     let second: ReturnType<typeof submit> | ReturnType<typeof update> | undefined;
     try {
       await waitForPause(gate, first);
-      second = order === "admin-first" ? submit() : update();
+      second = adminFirst ? submit() : update();
       void second.catch(() => undefined);
       await waitForBlockedWriter(prisma, expectDefined(holder.pid), waiter);
     } finally {
@@ -214,8 +215,9 @@ describe("submit versus manual deadline update (PostgreSQL interleaving)", () =>
       await Promise.allSettled([first, ...(second ? [second] : [])]);
     }
     const results = await Promise.allSettled([first, expectDefined(second)]);
-    const adminResult = expectDefined(results[order === "admin-first" ? 0 : 1]);
-    const submitResult = expectDefined(results[order === "admin-first" ? 1 : 0]);
+    const adminIndex = adminFirst ? 0 : 1;
+    const adminResult = expectDefined(results[adminIndex]);
+    const submitResult = expectDefined(results[1 - adminIndex]);
     return { adminResult, submitResult };
   }
 

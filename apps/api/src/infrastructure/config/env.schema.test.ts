@@ -1,3 +1,4 @@
+import { omitProperties } from "@weeklyreport/shared";
 import { describe, expect, it } from "vitest";
 
 import { envSchema } from "./env.schema";
@@ -111,7 +112,7 @@ describe("envSchema — no defaults, every product var required", () => {
     "HEAP_HEALTH_THRESHOLD_BYTES",
     ...REQUIRED_REPORT_ASSISTANT_ENV_KEYS,
   ] as const)("rejects a config missing %s", (key) => {
-    const { [key]: _omit, ...without } = COMPLETE;
+    const without = omitProperties(COMPLETE, [key]);
     expect(envSchema.safeParse(without).success).toBe(false);
   });
 
@@ -384,12 +385,11 @@ describe("envSchema — no defaults, every product var required", () => {
   );
 
   it("rejects a config with the DB_POOL_* vars absent", () => {
-    const {
-      DB_POOL_MAX: _max,
-      DB_POOL_IDLE_TIMEOUT_MS: _idle,
-      DB_POOL_CONNECTION_TIMEOUT_MS: _connection,
-      ...without
-    } = COMPLETE;
+    const without = omitProperties(COMPLETE, [
+      "DB_POOL_MAX",
+      "DB_POOL_IDLE_TIMEOUT_MS",
+      "DB_POOL_CONNECTION_TIMEOUT_MS",
+    ]);
     expect(envSchema.safeParse(without).success).toBe(false);
   });
 

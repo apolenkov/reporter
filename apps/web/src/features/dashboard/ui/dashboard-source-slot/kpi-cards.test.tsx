@@ -36,7 +36,7 @@ describe("KpiCards — a11y regression", () => {
     regions.forEach((region) => expect(region.tagName.toLowerCase()).toBe("section"));
     const names = regions.map((r) => r.getAttribute("aria-label"));
     expect(names).toEqual([
-      "Lead reports: my group 5 of 8, whole organization 5 of 10, 3 awaiting in my group",
+      "Reporter submissions: my group 5 of 8, whole organization 5 of 10, 3 awaiting in my group",
       "Deadline: Thu, 5:00 PM",
       "Risks: 2 blocked, 1 at risk, 4 decisions. 3 issues in 2 products, drafts included",
     ]);
@@ -45,7 +45,7 @@ describe("KpiCards — a11y regression", () => {
   it("labels my group and the whole organization directly without a title explanation", () => {
     render(<KpiCards data={baseData} />);
 
-    const submissions = screen.getByRole("region", { name: /^Lead reports:/ });
+    const submissions = screen.getByRole("region", { name: /^Reporter submissions:/ });
     expect(submissions).toHaveTextContent("My group 5 of 8 · whole organization 5 of 10");
     expect(submissions).toHaveTextContent("3 awaiting in my group");
     expect(submissions.querySelectorAll("[title]")).toHaveLength(0);
@@ -86,7 +86,7 @@ describe("KpiCards — a11y regression", () => {
     render(<KpiCards data={{ ...baseData, groupScopeVisible: false }} />);
 
     const submissions = screen.getByRole("region", {
-      name: "Lead reports: whole organization 5 of 10",
+      name: "Reporter submissions: whole organization 5 of 10",
     });
     expect(submissions).toHaveTextContent("whole organization 5 of 10");
     expect(submissions).not.toHaveTextContent("My group");
@@ -98,7 +98,7 @@ describe("KpiCards — a11y regression", () => {
   it("wraps phrases between the count caption pair at narrow widths", () => {
     render(<KpiCards data={baseData} />);
 
-    const submissions = screen.getByRole("region", { name: /^Lead reports:/ });
+    const submissions = screen.getByRole("region", { name: /^Reporter submissions:/ });
     const nowrap = Array.from(submissions.querySelectorAll(".whitespace-nowrap")).map(
       (element) => element.textContent,
     );
@@ -158,28 +158,52 @@ describe("KpiCards — a11y regression", () => {
     );
 
     const risksRegion = screen.getByRole("region", {
-      name: "Risks: 1 blocked, 0 at risk, 1 decision. 1 issue in 1 product",
+      name: "Risks: 1 blocked, 0 at risk, 1 decision. 1 issue in 1 product, submitted only",
     });
-    expect(within(risksRegion).getByText("1 issue in 1 product")).toBeVisible();
+    expect(within(risksRegion).getByText("1 issue in 1 product, submitted only")).toBeVisible();
     expect(within(risksRegion).getByText("decision")).toBeVisible();
     expect(within(risksRegion).queryByText("decisions")).toBeNull();
   });
 
   it.each([
-    [{ blockedCount: 8, atRiskCount: 3, issueProductCount: 7 }, "11 проблем в 7 продуктах"],
-    [{ blockedCount: 1, atRiskCount: 0, issueProductCount: 1 }, "1 проблема в 1 продукте"],
-    [{ blockedCount: 0, atRiskCount: 0, issueProductCount: 0 }, "Проблем нет"],
-  ])("names the unit and the draft selection in Russian for %o", (counts, scope) => {
+    {
+      locale: "ru" as const,
+      counts: { blockedCount: 8, atRiskCount: 3, issueProductCount: 7 },
+      submitted: "11 проблем в 7 продуктах, только отправленное",
+      drafts: "11 проблем в 7 продуктах, с учётом черновиков",
+    },
+    {
+      locale: "ru" as const,
+      counts: { blockedCount: 1, atRiskCount: 0, issueProductCount: 1 },
+      submitted: "1 проблема в 1 продукте, только отправленное",
+      drafts: "1 проблема в 1 продукте, с учётом черновиков",
+    },
+    {
+      locale: "ru" as const,
+      counts: { blockedCount: 0, atRiskCount: 0, issueProductCount: 0 },
+      submitted: "В отправленных разделах проблем нет",
+      drafts: "Проблем нет, с учётом черновиков",
+    },
+    {
+      locale: "en" as const,
+      counts: { blockedCount: 0, atRiskCount: 0, issueProductCount: 0 },
+      submitted: "No issues in submitted sections",
+      drafts: "No issues, drafts included",
+    },
+  ])("names the unit and the draft selection: $submitted", (scenario) => {
+    const { locale, counts, submitted, drafts } = scenario;
     const card = (includesDrafts: boolean) => (
-      <I18nProvider initialLocale="ru">
+      <I18nProvider initialLocale={locale}>
         <KpiCards data={{ ...baseData, ...counts, includesDrafts }} />
       </I18nProvider>
     );
     const { rerender } = render(card(false));
-    expect(screen.getByText(scope)).toBeVisible();
+    expect(screen.getByText(submitted)).toBeVisible();
+    expect(screen.getByRole("region", { name: (name) => name.endsWith(submitted) })).toBeVisible();
 
     rerender(card(true));
-    expect(screen.getByText(`${scope}, с учётом черновиков`)).toBeVisible();
+    expect(screen.getByText(drafts)).toBeVisible();
+    expect(screen.getByRole("region", { name: (name) => name.endsWith(drafts) })).toBeVisible();
   });
 
   it("reflects updated counts when data changes", () => {
@@ -198,7 +222,7 @@ describe("KpiCards — a11y regression", () => {
     );
     expect(
       screen.getByRole("region", {
-        name: "Lead reports: my group 8 of 8, whole organization 8 of 8, 0 awaiting in my group",
+        name: "Reporter submissions: my group 8 of 8, whole organization 8 of 8, 0 awaiting in my group",
       }),
     ).toBeInTheDocument();
   });
@@ -207,7 +231,7 @@ describe("KpiCards — a11y regression", () => {
     render(<KpiCards data={baseData} />);
 
     const section = screen.getByRole("region", {
-      name: /^Lead reports: my group 5 of 8, whole organization 5 of 10, 3 awaiting in my group$/,
+      name: /^Reporter submissions: my group 5 of 8, whole organization 5 of 10, 3 awaiting in my group$/,
     });
     expect(section.textContent).not.toMatch(/last week/i);
     expect(section).toHaveTextContent("3 awaiting in my group");
@@ -226,7 +250,7 @@ describe("KpiCards — a11y regression", () => {
     const { container } = render(<KpiCards data={zeroData} />);
 
     const section = screen.getByRole("region", {
-      name: /^Lead reports: my group 0 of 0, whole organization 0 of 0, 0 awaiting in my group$/,
+      name: /^Reporter submissions: my group 0 of 0, whole organization 0 of 0, 0 awaiting in my group$/,
     });
     expect(section.getAttribute("aria-label")).not.toContain("NaN");
 

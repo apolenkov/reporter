@@ -26,6 +26,11 @@ import {
 import { LeadFormPrismaRepository } from "../lead-form/lead-form.prisma-repository";
 import { ReportSectionsPrismaRepository } from "../report-sections/report-sections.prisma-repository";
 
+interface SeededItemContent {
+  readonly text: string;
+  readonly type?: "current" | "next";
+}
+
 // Real-DB coverage for the unified-activity-entry lifecycle rules:
 // resolve-not-delete on reopened-period saves, deletable-until-republished
 // additions, carried-clone lineage locks, and move-to-next-week identity survival.
@@ -68,8 +73,7 @@ describe("unified-activity lifecycle (integration)", () => {
   async function seedItem(
     sectionId: string,
     stableId: string,
-    text: string,
-    type: "current" | "next" = "current",
+    { text, type = "current" }: SeededItemContent,
   ) {
     return prisma.item.create({
       data: {
@@ -140,7 +144,7 @@ describe("unified-activity lifecycle (integration)", () => {
   });
 
   it("rejects dropping a published-lineage item from a reopened period", async () => {
-    await seedItem(testData.section.id, PUBLISHED_ITEM_LINEAGE, "Published");
+    await seedItem(testData.section.id, PUBLISHED_ITEM_LINEAGE, { text: "Published" });
     await publishThenReopen();
 
     await expect(
@@ -168,7 +172,7 @@ describe("unified-activity lifecycle (integration)", () => {
   });
 
   it("a record added after reopen stays deletable until re-published", async () => {
-    await seedItem(testData.section.id, PUBLISHED_ITEM_LINEAGE, "Published");
+    await seedItem(testData.section.id, PUBLISHED_ITEM_LINEAGE, { text: "Published" });
     await publishThenReopen();
 
     // Add a fresh record post-reopen (not in the snapshot), then drop it.
@@ -210,7 +214,7 @@ describe("unified-activity lifecycle (integration)", () => {
 
   it("a carried clone of a published record stays locked by lineage in the new period", async () => {
     // The prior period holds the lineage and is frozen-published.
-    await seedItem(testData.section.id, PUBLISHED_ITEM_LINEAGE, "Origin");
+    await seedItem(testData.section.id, PUBLISHED_ITEM_LINEAGE, { text: "Origin" });
     await publishCurrentReport();
 
     // A new open period holds the carried clone (same stableId, new row).
@@ -229,7 +233,7 @@ describe("unified-activity lifecycle (integration)", () => {
         status: "draft",
       },
     });
-    await seedItem(nextSection.id, PUBLISHED_ITEM_LINEAGE, "Carried clone");
+    await seedItem(nextSection.id, PUBLISHED_ITEM_LINEAGE, { text: "Carried clone" });
 
     await expect(
       service.saveDraft(
@@ -252,7 +256,7 @@ describe("unified-activity lifecycle (integration)", () => {
   it("a carried clone stays locked while its SOURCE period is reopened", async () => {
     // The prior period holds the lineage and is REOPENED (a reopened period was
     // published before, so its live rows still continue a published lineage).
-    await seedItem(testData.section.id, PUBLISHED_ITEM_LINEAGE, "Origin");
+    await seedItem(testData.section.id, PUBLISHED_ITEM_LINEAGE, { text: "Origin" });
     await publishThenReopen();
 
     // A new open period holds the carried clone (same stableId, new row).
@@ -271,7 +275,7 @@ describe("unified-activity lifecycle (integration)", () => {
         status: "draft",
       },
     });
-    await seedItem(nextSection.id, PUBLISHED_ITEM_LINEAGE, "Carried clone");
+    await seedItem(nextSection.id, PUBLISHED_ITEM_LINEAGE, { text: "Carried clone" });
 
     // Without `reopened` in the cross-report lineage filter this would resolve
     // to an empty lineage and the drop would succeed.
@@ -294,7 +298,9 @@ describe("unified-activity lifecycle (integration)", () => {
   });
 
   it("move-to-next-week keeps the durable identity and its comment anchor", async () => {
-    const row = await seedItem(testData.section.id, PUBLISHED_ITEM_LINEAGE, "Item with feedback");
+    const row = await seedItem(testData.section.id, PUBLISHED_ITEM_LINEAGE, {
+      text: "Item with feedback",
+    });
     await prisma.recordComment.create({
       data: {
         reviewerId: testData.head.id,
@@ -338,7 +344,7 @@ describe("unified-activity lifecycle (integration)", () => {
   });
 
   it("fill-from is rejected when the target holds a published-lineage record", async () => {
-    await seedItem(testData.section.id, PUBLISHED_ITEM_LINEAGE, "Published");
+    await seedItem(testData.section.id, PUBLISHED_ITEM_LINEAGE, { text: "Published" });
     await publishThenReopen();
 
     // A source section owned by the same lead; its content is irrelevant — the
@@ -366,7 +372,8 @@ describe("unified-activity lifecycle (integration)", () => {
     );
 
     await expect(
-      leadService.fillFrom(testData.section.id, sourceSection.id, testData.lead.id, {
+      leadService.fillFrom(testData.section.id, sourceSection.id, {
+        userId: testData.lead.id,
         expectedVersion: 1,
       }),
     ).rejects.toMatchObject({ code: "PUBLISHED_RECORD_LOCKED" });
@@ -380,7 +387,10 @@ describe("unified-activity lifecycle (integration)", () => {
 
   it("a carried item advances to the following period each week", async () => {
     // Period N: one next-week item (carryable), then publish.
-    await seedItem(testData.section.id, PUBLISHED_ITEM_LINEAGE, "Plan work", "next");
+    await seedItem(testData.section.id, PUBLISHED_ITEM_LINEAGE, {
+      text: "Plan work",
+      type: "next",
+    });
     await publishCurrentReport();
 
     const carryService = new CarryOverService(
@@ -456,7 +466,10 @@ describe("unified-activity lifecycle (integration)", () => {
 
   it("auto carry-over materializes the section, carries only open work, and never duplicates", async () => {
     // Prior period: one open next-week item, one unresolved decision, one done item.
-    await seedItem(testData.section.id, PUBLISHED_ITEM_LINEAGE, "Open planned work", "next");
+    await seedItem(testData.section.id, PUBLISHED_ITEM_LINEAGE, {
+      text: "Open planned work",
+      type: "next",
+    });
     await prisma.item.create({
       data: {
         reportSectionId: testData.section.id,

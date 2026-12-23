@@ -39,78 +39,89 @@ export async function reconcileRestoredProjectAssignment(
   await reconcileProjectAssignmentRows(tx, project, previousLeadId);
 }
 
+function affectedLeadIds(previousLeadId: string | null | undefined, leadId: string): string[] {
+  return [...new Set([previousLeadId, leadId].filter((id): id is string => id != null))].sort(
+    (a, b) => a.localeCompare(b),
+  );
+}
+
+// False means expectedUpdatedAt was stale and no row was written.
+async function writeProjectRow(
+  tx: Prisma.TransactionClient,
+  project: ProjectAssignmentInput,
+): Promise<boolean> {
+  const { id, name, archived, leadId, expectedUpdatedAt } = project;
+  // Admin snapshots also carry the denormalized `leadName` display field.
+  // It is not a Project column and must never cross the Prisma write boundary.
+  const columns = { name, archived, leadId };
+  if (!expectedUpdatedAt) {
+    await tx.project.upsert({ where: { id }, create: { id, ...columns }, update: columns });
+    return true;
+  }
+  // One conditional UPDATE: a stale expectedUpdatedAt matches zero rows, so
+  // the caller aborts the transaction before any status reconciliation.
+  const { count } = await tx.project.updateMany({
+    where: { id, updatedAt: expectedUpdatedAt },
+    data: { ...columns, updatedAt: nextUpdatedAt(expectedUpdatedAt) },
+  });
+  return count !== 0;
+}
+
+interface AuthoredSection {
+  readonly id: string;
+  readonly authorId: string;
+}
+
+async function deleteFormerLeadStatuses(
+  tx: Prisma.TransactionClient,
+  project: ProjectAssignmentInput,
+  sections: readonly AuthoredSection[],
+): Promise<void> {
+  const oldSections = sections
+    .filter(({ authorId }) => authorId !== project.leadId)
+    .map(({ id }) => id);
+  if (oldSections.length === 0) return;
+  await tx.projectStatus.deleteMany({
+    where: { reportSectionId: { in: oldSections }, projectId: project.id },
+  });
+}
+
+async function createLeadStatuses(
+  tx: Prisma.TransactionClient,
+  project: ProjectAssignmentInput,
+  sections: readonly AuthoredSection[],
+): Promise<void> {
+  const newSections = sections
+    .filter(({ authorId }) => authorId === project.leadId)
+    .map(({ id }) => id);
+  if (newSections.length === 0) return;
+  await tx.projectStatus.createMany({
+    data: newSections.map((reportSectionId) => ({
+      reportSectionId,
+      projectId: project.id,
+      status: null,
+    })),
+    skipDuplicates: true,
+  });
+}
+
 async function reconcileProjectAssignmentRows(
   tx: Prisma.TransactionClient,
   project: ProjectAssignmentInput,
   previousLeadId: string | null | undefined,
 ): Promise<boolean> {
   const editableReports = await lockAllEditableReports(tx);
-  const leadIds = [
-    ...new Set(
-      [previousLeadId, project.leadId].filter((leadId): leadId is string => leadId != null),
-    ),
-  ].sort((a, b) => a.localeCompare(b));
+  const leadIds = affectedLeadIds(previousLeadId, project.leadId);
 
-  if (project.expectedUpdatedAt) {
-    // One conditional UPDATE: a stale expectedUpdatedAt matches zero rows, so
-    // the caller aborts the transaction before any status reconciliation.
-    const { count } = await tx.project.updateMany({
-      where: { id: project.id, updatedAt: project.expectedUpdatedAt },
-      data: {
-        name: project.name,
-        archived: project.archived,
-        leadId: project.leadId,
-        updatedAt: nextUpdatedAt(project.expectedUpdatedAt),
-      },
-    });
-    if (count === 0) return false;
-  } else {
-    await tx.project.upsert({
-      where: { id: project.id },
-      // Admin snapshots also carry the denormalized `leadName` display field.
-      // It is not a Project column and must never cross the Prisma write boundary.
-      create: {
-        id: project.id,
-        name: project.name,
-        archived: project.archived,
-        leadId: project.leadId,
-      },
-      update: {
-        name: project.name,
-        archived: project.archived,
-        leadId: project.leadId,
-      },
-    });
-  }
+  if (!(await writeProjectRow(tx, project))) return false;
   if (editableReports.length === 0) return true;
 
   const sections = await tx.reportSection.findMany({
     where: { reportId: { in: editableReports }, authorId: { in: leadIds } },
     select: { id: true, authorId: true },
   });
-  const oldSections = sections
-    .filter(({ authorId }) => authorId !== project.leadId)
-    .map(({ id }) => id);
-  if (oldSections.length > 0) {
-    await tx.projectStatus.deleteMany({
-      where: { reportSectionId: { in: oldSections }, projectId: project.id },
-    });
-  }
-  if (!project.archived) {
-    const newSections = sections
-      .filter(({ authorId }) => authorId === project.leadId)
-      .map(({ id }) => id);
-    if (newSections.length > 0) {
-      await tx.projectStatus.createMany({
-        data: newSections.map((reportSectionId) => ({
-          reportSectionId,
-          projectId: project.id,
-          status: null,
-        })),
-        skipDuplicates: true,
-      });
-    }
-  }
+  await deleteFormerLeadStatuses(tx, project, sections);
+  if (!project.archived) await createLeadStatuses(tx, project, sections);
   return true;
 }
 

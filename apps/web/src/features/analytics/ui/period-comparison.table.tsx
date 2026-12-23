@@ -15,6 +15,7 @@ import {
   AnalyticsTable,
   ColumnHeader,
   DataCell,
+  STATUS_CELL_CLASS,
   StickyColumnHeader,
   StickyRowHeader,
 } from "./analytics-table";
@@ -35,10 +36,10 @@ function ComparisonRows({ rows }: { readonly rows: readonly ComparisonRow[] }) {
   return rows.map((r) => (
     <tr key={r.projectId}>
       <StickyRowHeader>{r.projectName}</StickyRowHeader>
-      <DataCell className="whitespace-nowrap">
+      <DataCell className={STATUS_CELL_CLASS}>
         <SlideStatusBadge status={trafficLightToCanonical(r.statusB)} labelVariant="screen" />
       </DataCell>
-      <DataCell className="whitespace-nowrap">
+      <DataCell className={STATUS_CELL_CLASS}>
         <SlideStatusBadge status={trafficLightToCanonical(r.statusA)} labelVariant="screen" />
       </DataCell>
       <DataCell numeric>{r.riskCountB}</DataCell>

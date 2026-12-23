@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useQueries } from "@tanstack/react-query";
 import type { JSX } from "react";
 
 import { useHydratedClient } from "../../../hooks/browser/use-hydrated-client";
@@ -17,11 +17,12 @@ export function LeadReportNavBar(): JSX.Element {
   const { user } = useSession();
   const hydrated = useHydratedClient();
   const isLead = hydrated && user?.role === "lead";
-  const activeQuery = useQuery({
-    ...trpc.reports.getActive.queryOptions(),
-    enabled: isLead,
-    staleTime: 30_000,
+  // No query before hydration: a disabled one would still take the place of the answer
+  // the page brings from the server, and the report header would wait for the browser.
+  const readers = isLead ? [user] : [];
+  const [activeQuery] = useQueries({
+    queries: readers.map(() => ({ ...trpc.reports.getActive.queryOptions(), staleTime: 30_000 })),
   });
-  const notice = isLead ? leadReportNoticeFromSection(activeQuery.data) : null;
+  const notice = leadReportNoticeFromSection(activeQuery?.data);
   return <NavBar leadReportNotice={notice} />;
 }

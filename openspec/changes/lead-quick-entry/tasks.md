@@ -6,7 +6,8 @@
 ## 2. Quick jump
 
 - [x] Add the quick-jump dialog (dialog, combobox search, listbox, arrows, Enter, Escape, focus return) and global `Cmd/Ctrl+K` handler that ignores an open modal.
-- [x] Build options only from the role's menu pages, the existing report-list read, and report-screen products/leads already loaded; add no request or address and hide other roles' data.
+- [x] Build options from the role's menu pages, week list, and the products/leads of the shown or current report; read with existing queries only what the screen has not read, add no address and hide other roles' data.
+- [x] Focus a lead's section, and show a product or lead that a folded group or the submitted-only view keeps off the page.
 - [x] Add the visible `Quick jump` entry with key labels to the header menu for desktop and phones.
 
 ## 3. Shortcut list

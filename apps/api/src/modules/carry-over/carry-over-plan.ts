@@ -6,16 +6,13 @@ import {
   reportSectionReadModelSchema,
 } from "@weeklyreport/shared";
 
-import { cloneCarriedItem, cloneUnresolvedDecision } from "./carry-over-clones";
-
-type SourceItem = ReportSectionReadModel["items"][number];
-type SourceDecision = ReportSectionReadModel["decisions"][number];
-
-interface CarryOverContext {
-  readonly sourceReportId: string;
-  readonly targetReportId: string;
-  readonly carriedAt: Date;
-}
+import {
+  type CarryOverContext,
+  cloneCarriedItem,
+  cloneUnresolvedDecision,
+  type SourceDecision,
+  type SourceItem,
+} from "./carry-over-clones";
 
 export interface CarriedAuthorEntry {
   readonly authorId: string;
@@ -32,24 +29,25 @@ export interface MatchedCarryOverSection {
   readonly targetSection: ReportSectionReadModel;
 }
 
-// A carried record must keep a valid target parent. A product/activity which
-// is no longer attached to the target section cannot receive carried work.
-function isParentCarryable(
-  productId: string | null | undefined,
-  activityId: string | null | undefined,
-  targetProjectIds: ReadonlySet<string>,
-  targetActivityIds: ReadonlySet<string>,
-): boolean {
-  if (productId != null) {
-    return targetProjectIds.has(productId);
-  }
-  return activityId != null && targetActivityIds.has(activityId);
-}
-
-function targetParentIds(targetSection: ReportSectionReadModel): {
+export interface SectionParentIds {
   readonly projectIds: ReadonlySet<string>;
   readonly activityIds: ReadonlySet<string>;
-} {
+}
+
+// A carried record must keep a valid target parent. A product/activity which
+// is no longer attached to the target section cannot receive carried work.
+export function isParentCarryable(
+  productId: string | null | undefined,
+  activityId: string | null | undefined,
+  targetIds: SectionParentIds,
+): boolean {
+  if (productId != null) {
+    return targetIds.projectIds.has(productId);
+  }
+  return activityId != null && targetIds.activityIds.has(activityId);
+}
+
+export function targetParentIds(targetSection: ReportSectionReadModel): SectionParentIds {
   return {
     projectIds: new Set(targetSection.projects.map((project) => project.projectId)),
     activityIds: new Set(targetSection.activities.map((activity) => activity.activityId)),
@@ -81,11 +79,7 @@ function isContinuation(item: SourceItem): boolean {
   return item.type === "current" && item.workflowStatus === "in_progress";
 }
 
-function isEligibleItemForTarget(
-  item: SourceItem,
-  targetProjectIds: ReadonlySet<string>,
-  targetActivityIds: ReadonlySet<string>,
-): boolean {
+function isEligibleItemForTarget(item: SourceItem, targetIds: SectionParentIds): boolean {
   return (
     (isExplicitCommitment(item) || isContinuation(item)) &&
     // Finished work is closed; postponed work was explicitly pushed beyond
@@ -94,18 +88,17 @@ function isEligibleItemForTarget(
     item.workflowStatus !== "postponed" &&
     item.workflowStatus !== "paused" &&
     item.resolution == null &&
-    isParentCarryable(item.projectId, item.activityId, targetProjectIds, targetActivityIds)
+    isParentCarryable(item.projectId, item.activityId, targetIds)
   );
 }
 
 function isCarryableItem(
   item: SourceItem,
-  targetProjectIds: ReadonlySet<string>,
-  targetActivityIds: ReadonlySet<string>,
+  targetIds: SectionParentIds,
   targetItemLineage: ReadonlySet<string>,
 ): boolean {
   return (
-    isEligibleItemForTarget(item, targetProjectIds, targetActivityIds) &&
+    isEligibleItemForTarget(item, targetIds) &&
     !(item.stableId !== undefined && targetItemLineage.has(item.stableId))
   );
 }
@@ -115,21 +108,22 @@ function isCarryableItem(
 // continuation carry. Occurrences without a stableId are singleton lineages.
 function selectRolloverItems(
   items: readonly SourceItem[],
-  targetProjectIds: ReadonlySet<string>,
-  targetActivityIds: ReadonlySet<string>,
+  targetIds: SectionParentIds,
   targetItemLineage: ReadonlySet<string>,
 ): SourceItem[] {
   const lineages = new Map<string | SourceItem, SourceItem[]>();
-  for (const item of items) {
-    if (isCarryableItem(item, targetProjectIds, targetActivityIds, targetItemLineage)) {
-      const key = item.stableId ?? item;
-      const lineage = lineages.get(key);
-      if (lineage === undefined) {
-        lineages.set(key, [item]);
-      } else {
-        lineage.push(item);
-      }
+  const addItem = (item: SourceItem): void => {
+    if (!isCarryableItem(item, targetIds, targetItemLineage)) return;
+    const key = item.stableId ?? item;
+    const lineage = lineages.get(key);
+    if (lineage === undefined) {
+      lineages.set(key, [item]);
+    } else {
+      lineage.push(item);
     }
+  };
+  for (const item of items) {
+    addItem(item);
   }
   const selected: SourceItem[] = [];
   for (const lineage of lineages.values()) {
@@ -143,23 +137,20 @@ function selectRolloverItems(
 
 function isEligibleDecisionForTarget(
   decision: SourceDecision,
-  targetProjectIds: ReadonlySet<string>,
-  targetActivityIds: ReadonlySet<string>,
+  targetIds: SectionParentIds,
 ): boolean {
   return (
-    !decision.resolvedAt &&
-    isParentCarryable(decision.productId, decision.activityId, targetProjectIds, targetActivityIds)
+    !decision.resolvedAt && isParentCarryable(decision.productId, decision.activityId, targetIds)
   );
 }
 
 function isCarryableDecision(
   decision: SourceDecision,
-  targetProjectIds: ReadonlySet<string>,
-  targetActivityIds: ReadonlySet<string>,
+  targetIds: SectionParentIds,
   targetDecisionLineage: ReadonlySet<string>,
 ): boolean {
   return (
-    isEligibleDecisionForTarget(decision, targetProjectIds, targetActivityIds) &&
+    isEligibleDecisionForTarget(decision, targetIds) &&
     !(decision.stableId !== undefined && targetDecisionLineage.has(decision.stableId))
   );
 }
@@ -168,12 +159,10 @@ export function hasPreDedupeEligibleWork(
   sourceSection: ReportSectionReadModel,
   targetSection: ReportSectionReadModel,
 ): boolean {
-  const { projectIds, activityIds } = targetParentIds(targetSection);
+  const targetIds = targetParentIds(targetSection);
   return (
-    sourceSection.items.some((item) => isEligibleItemForTarget(item, projectIds, activityIds)) ||
-    sourceSection.decisions.some((decision) =>
-      isEligibleDecisionForTarget(decision, projectIds, activityIds),
-    )
+    sourceSection.items.some((item) => isEligibleItemForTarget(item, targetIds)) ||
+    sourceSection.decisions.some((decision) => isEligibleDecisionForTarget(decision, targetIds))
   );
 }
 
@@ -195,29 +184,21 @@ export function matchCarryOverSections(
 function carryEntryForAuthor(
   sourceSection: ReportSectionReadModel,
   targetSection: ReportSectionReadModel,
-  { sourceReportId, targetReportId, carriedAt }: CarryOverContext,
+  context: CarryOverContext,
 ): CarriedAuthorEntry {
   // Records can only carry into parents attached to this target section.
-  const { projectIds: targetProjectIds, activityIds: targetActivityIds } =
-    targetParentIds(targetSection);
+  const targetIds = targetParentIds(targetSection);
   const targetItemLineage = stableIdSet(targetSection.items);
   const targetDecisionLineage = stableIdSet(targetSection.decisions);
 
   return {
     authorId: targetSection.authorId,
-    items: selectRolloverItems(
-      sourceSection.items,
-      targetProjectIds,
-      targetActivityIds,
-      targetItemLineage,
-    ).map((item) => cloneCarriedItem(sourceReportId, targetReportId, item, carriedAt)),
+    items: selectRolloverItems(sourceSection.items, targetIds, targetItemLineage).map((item) =>
+      cloneCarriedItem(item, context),
+    ),
     decisions: sourceSection.decisions
-      .filter((decision) =>
-        isCarryableDecision(decision, targetProjectIds, targetActivityIds, targetDecisionLineage),
-      )
-      .map((decision) =>
-        cloneUnresolvedDecision(sourceReportId, targetReportId, decision, carriedAt),
-      ),
+      .filter((decision) => isCarryableDecision(decision, targetIds, targetDecisionLineage))
+      .map((decision) => cloneUnresolvedDecision(decision, context)),
   };
 }
 

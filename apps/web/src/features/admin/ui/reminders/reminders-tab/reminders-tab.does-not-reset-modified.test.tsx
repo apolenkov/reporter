@@ -196,7 +196,7 @@ describe("RemindersTab — add / edit form", () => {
     expect(offsetInput).toHaveValue(3);
     expect(screen.getByTestId("policy-save-button")).not.toBeDisabled();
     expect(screen.getByTestId("new-policy-button")).not.toBeDisabled();
-    expect(toastError).toHaveBeenCalledWith("save failed");
+    expect(toastError).toHaveBeenCalledWith("Failed to save reminder");
   });
 
   it("keeps the editor locked until its own save succeeds after a faster row toggle", async () => {
@@ -265,7 +265,7 @@ describe("RemindersTab — add / edit form", () => {
     expect(offsetInput).toHaveValue(3);
     expect(screen.getByTestId("policy-save-button")).toBeEnabled();
     expect(screen.getByTestId("new-policy-button")).toBeEnabled();
-    expect(toastError).toHaveBeenCalledWith("editor save failed");
+    expect(toastError).toHaveBeenCalledWith("Failed to save reminder");
     expect(toastSuccess).toHaveBeenCalledTimes(1);
   });
 

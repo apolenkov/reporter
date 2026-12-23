@@ -18,12 +18,14 @@ type PortfolioOverviewTableProps =
       readonly products: WeeklyPortfolioProduct[];
       readonly mountedProductIds?: ReadonlySet<string>;
       readonly showSectionFilter?: boolean | undefined;
+      readonly includesDrafts?: boolean | undefined;
       readonly onNavigate: (productId: string) => void;
     }
   | {
       readonly scope: "lead";
       readonly leads: readonly LeadOverviewRow[];
       readonly showSectionFilter?: boolean | undefined;
+      readonly includesDrafts?: boolean | undefined;
       readonly onNavigate: (leadId: string) => void;
     };
 
@@ -43,6 +45,17 @@ function GridIcon() {
       <rect x="3" y="14" width="7" height="7" />
       <rect x="14" y="14" width="7" height="7" />
     </svg>
+  );
+}
+
+// Says which sections the tiles below are counted from.
+function FiguresScope({ includesDrafts }: { readonly includesDrafts: boolean | undefined }) {
+  const tc = useTranslations("common");
+  if (includesDrafts === undefined) return null;
+  return (
+    <span className="block text-xs text-[var(--color-muted-foreground)] first-letter:uppercase">
+      {tc(includesDrafts ? "figures.draftsIncluded" : "figures.submittedOnly")}
+    </span>
   );
 }
 
@@ -118,6 +131,7 @@ export function PortfolioOverviewTable(props: PortfolioOverviewTableProps): JSX.
           <span className="mt-1 block text-compact text-[var(--color-muted-foreground)]">
             {subtitle}
           </span>
+          <FiguresScope includesDrafts={props.includesDrafts} />
           {marked > 0 ? (
             <span className="mt-0.5 block text-xs font-medium text-[var(--color-foreground)]">
               {tc("statuses.markedCount", { count: marked })}

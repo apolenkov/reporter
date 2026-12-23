@@ -50,13 +50,17 @@ const frozenOrLiveVisibility = {
   ],
 };
 
+interface SectionSeed {
+  readonly sectionId: string;
+  readonly sectionStatus: "draft" | "submitted";
+}
+
 describe("TelemetryPrismaRepository bounded group queries", () => {
   function publication(id: string, status: "draft" | "submitted", late = false) {
     const section = (
       groupId: string,
       authorId: string,
-      sectionId: string,
-      sectionStatus: "draft" | "submitted",
+      { sectionId, sectionStatus }: SectionSeed,
     ) => ({
       reportSectionId: sectionId,
       reportId: id,
@@ -93,18 +97,14 @@ describe("TelemetryPrismaRepository bounded group queries", () => {
           totals: { green: 0, yellow: 0, red: 0 },
         },
         sections: [
-          section(
-            GROUP_A,
-            "30000000-0000-4000-8000-000000000001",
-            "20000000-0000-4000-8000-000000000001",
-            status,
-          ),
-          section(
-            "40000000-0000-4000-8000-000000000002",
-            "30000000-0000-4000-8000-000000000002",
-            "20000000-0000-4000-8000-000000000002",
-            "submitted",
-          ),
+          section(GROUP_A, "30000000-0000-4000-8000-000000000001", {
+            sectionId: "20000000-0000-4000-8000-000000000001",
+            sectionStatus: status,
+          }),
+          section("40000000-0000-4000-8000-000000000002", "30000000-0000-4000-8000-000000000002", {
+            sectionId: "20000000-0000-4000-8000-000000000002",
+            sectionStatus: "submitted",
+          }),
         ],
       },
     };

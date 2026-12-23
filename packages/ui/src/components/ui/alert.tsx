@@ -18,19 +18,21 @@ const alertVariants = cva(
 );
 
 /**
- * Inline status container with `role="alert"`; variants `default` | `destructive`.
+ * Inline status container; variants `default` | `destructive`.
+ * Calm notes are a status; the destructive error variant is an alert.
  */
 function Alert({
   className,
   variant,
+  role,
   ...props
 }: Readonly<React.ComponentProps<"div"> & VariantProps<typeof alertVariants>>): React.JSX.Element {
   return (
     <div
       data-slot="alert"
       className={cn(alertVariants({ variant }), className)}
+      role={role ?? (variant === "destructive" ? "alert" : "status")}
       {...props}
-      role="alert"
     />
   );
 }

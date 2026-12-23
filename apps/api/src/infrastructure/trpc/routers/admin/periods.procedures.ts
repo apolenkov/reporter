@@ -112,65 +112,65 @@ export type AdminPeriodsProcedures = TrpcProcedureRecord<AdminPeriodsProceduresF
 // real-user attribution (vs system+cron auto-create).
 // Escape hatch past the daily cron; audit stays on the router so SIEM gets
 // real-user attribution (vs system+cron auto-create).
-function createManualPeriodProcedures(deps: AdminPeriodsDeps) {
-  return {
-    createPeriodManual: adminProcedure
-      .input(adminCreatePeriodManualSchema)
-      .use(captureMutationAuditInputMiddleware)
-      .mutation(({ ctx, input }) =>
-        withDomainErrorMapping(async () => {
-          const result = await deps.periodAdminService.createPeriodManual(input);
-          ctx.auditLogger.periodManualCreate({
+function createPeriodManualProcedure(deps: AdminPeriodsDeps) {
+  return adminProcedure
+    .input(adminCreatePeriodManualSchema)
+    .use(captureMutationAuditInputMiddleware)
+    .mutation(({ ctx, input }) =>
+      withDomainErrorMapping(async () => {
+        const result = await deps.periodAdminService.createPeriodManual(input);
+        ctx.auditLogger.periodManualCreate({
+          userId: ctx.session.userId,
+          role: ctx.session.role,
+          ip: ctx.ip,
+          periodId: result.periodId,
+          periodStart: result.periodStart.toISOString(),
+          periodEnd: result.periodEnd.toISOString(),
+          deadline: result.deadline.toISOString(),
+          from: null,
+          to: result.periodState,
+        });
+        // Only an open-born period carries now; a future-dated one is
+        // minted `scheduled` and the scheduler carries it at flip time.
+        if (result.periodState === "open" && deps.autoCarryOver) {
+          await runAutoCarryOverWithRetry(deps.autoCarryOver, result.periodId);
+        }
+        return result;
+      }),
+    );
+}
+
+// Audit only on non-empty diff so no-op PATCHes stay out of SIEM.
+function updatePeriodManualProcedure(deps: AdminPeriodsDeps) {
+  return adminProcedure
+    .input(adminUpdatePeriodManualSchema)
+    .use(captureMutationAuditInputMiddleware)
+    .mutation(({ ctx, input }) =>
+      withDomainErrorMapping(async () => {
+        const { result, diff } = await deps.periodAdminService.updatePeriodManual(input);
+        if (Object.keys(diff).length > 0) {
+          ctx.auditLogger.periodManualEdit({
             userId: ctx.session.userId,
             role: ctx.session.role,
             ip: ctx.ip,
             periodId: result.periodId,
-            periodStart: result.periodStart.toISOString(),
-            periodEnd: result.periodEnd.toISOString(),
-            deadline: result.deadline.toISOString(),
-            from: null,
-            to: result.periodState,
+            changes: buildPeriodEditChanges(diff),
           });
-          // Only an open-born period carries now; a future-dated one is
-          // minted `scheduled` and the scheduler carries it at flip time.
-          if (result.periodState === "open" && deps.autoCarryOver) {
-            await runAutoCarryOverWithRetry(deps.autoCarryOver, result.periodId);
-          }
-          return result;
-        }),
-      ),
-    // Audit only on non-empty diff so no-op PATCHes stay out of SIEM.
-    updatePeriodManual: adminProcedure
-      .input(adminUpdatePeriodManualSchema)
-      .use(captureMutationAuditInputMiddleware)
-      .mutation(({ ctx, input }) =>
-        withDomainErrorMapping(async () => {
-          const { result, diff } = await deps.periodAdminService.updatePeriodManual(input);
-          if (Object.keys(diff).length > 0) {
-            ctx.auditLogger.periodManualEdit({
-              userId: ctx.session.userId,
-              role: ctx.session.role,
-              ip: ctx.ip,
-              periodId: result.periodId,
-              changes: buildPeriodEditChanges(diff),
-            });
-          }
-          return result;
-        }),
-      ),
+        }
+        return result;
+      }),
+    );
+}
+
+function createManualPeriodProcedures(deps: AdminPeriodsDeps) {
+  return {
+    createPeriodManual: createPeriodManualProcedure(deps),
+    updatePeriodManual: updatePeriodManualProcedure(deps),
   };
 }
 
-function createPeriodLifecycleProcedures(deps: AdminPeriodsDeps) {
+function createPeriodArchiveProcedures(deps: AdminPeriodsDeps) {
   return {
-    // Server-precomputed canReopen/canArchive so the UI needs no policy rules.
-    listPeriodsByState: adminProcedure
-      .input(listPeriodsByStateInputSchema)
-      .query(({ input }) =>
-        withDomainErrorMapping(() =>
-          deps.periodAdminService.listPeriodsByState(omitUndefinedProperties(input)),
-        ),
-      ),
     // Atomic archived=true + periodState=archived (dual-state invariant).
     archivePeriod: adminProcedure
       .input(periodIdInputSchema)
@@ -186,6 +186,20 @@ function createPeriodLifecycleProcedures(deps: AdminPeriodsDeps) {
       .mutation(({ input }) =>
         withDomainErrorMapping(() => deps.periodAdminService.unarchivePeriod(input.periodId)),
       ),
+  };
+}
+
+function createPeriodLifecycleProcedures(deps: AdminPeriodsDeps) {
+  return {
+    // Server-precomputed canReopen/canArchive so the UI needs no policy rules.
+    listPeriodsByState: adminProcedure
+      .input(listPeriodsByStateInputSchema)
+      .query(({ input }) =>
+        withDomainErrorMapping(() =>
+          deps.periodAdminService.listPeriodsByState(omitUndefinedProperties(input)),
+        ),
+      ),
+    ...createPeriodArchiveProcedures(deps),
     // Guard: published periods cannot be deleted.
     deleteReport: adminProcedure
       .input(reportIdInputSchema)

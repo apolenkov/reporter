@@ -22,12 +22,16 @@ export function ErrorRecoveryContent({
   }, [error]);
 
   return (
-    <div className="flex min-h-svh items-center justify-center p-6">
+    <main
+      id="main-content"
+      tabIndex={-1}
+      className="flex min-h-svh items-center justify-center p-6"
+    >
       <PageState
         title={copy.title}
         description={copy.description}
         retry={{ label: copy.tryAgain, onRetry: reset }}
       />
-    </div>
+    </main>
   );
 }

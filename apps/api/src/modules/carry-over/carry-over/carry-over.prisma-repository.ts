@@ -12,6 +12,7 @@ import {
   reportSectionFullInclude,
   requirePublishedSnapshot,
 } from "../../report-sections/index.js";
+import { mapPrismaToExecution } from "../carry-over-2/carry-over.replay";
 import {
   CarryOverConflictError,
   type CarryOverRepository,
@@ -19,7 +20,7 @@ import {
   type ExistingCarryOverExecution,
   type TargetReportState,
 } from "../carry-over-2/carry-over.service";
-import { mapPrismaToExecution, writeCarryOver } from "../carry-over-2/carry-over.write-transaction";
+import { writeCarryOver } from "../carry-over-2/carry-over.write-transaction";
 import {
   areCarryOverRecordsCoveredBySections,
   recordedTargetRows,
@@ -129,7 +130,7 @@ export class CarryOverPrismaRepository implements CarryOverRepository {
   ): Promise<CarryOverResult> {
     try {
       return await this.prisma.$transaction(
-        (tx) => writeCarryOver(tx, execution, records, targetSections),
+        (tx) => writeCarryOver(tx, execution, { records, targetSections }),
         { timeout: CARRY_OVER_TX_TIMEOUT_MS },
       );
     } catch (error) {
@@ -153,41 +154,49 @@ export class CarryOverPrismaRepository implements CarryOverRepository {
     plannedTargetSections: readonly ReportSectionReadModel[],
   ): Promise<CarryOverResult> {
     const recorded = await this.readExecutionByDedupeKey(execution.dedupeKey);
-    if (recorded) {
-      const rows = recordedTargetRows(recorded.records);
-      const plannedIds = new Set(
-        plannedTargetSections
-          .filter((section) => section.reportId === recorded.execution.targetReportId)
-          .map((section) => section.reportSectionId),
+    if (!recorded) {
+      throw new CarryOverConflictError(
+        "Carry-over is already in progress for this source and target report.",
       );
-      // A losing plan may refer to a different report and a recorded row
-      // may have been deleted. Resolve both the draft anchor and submission
-      // guard from the winning report in one read.
-      const winnerSections = await this.getTargetSections(recorded.execution.targetReportId);
-      const draftSections = winnerSections.filter((section) => section.status !== "submitted");
-      const planned = (section: ReportSectionReadModel) => plannedIds.has(section.reportSectionId);
-      if (
-        winnerSections.some(
-          (section) =>
-            section.status === "submitted" && (planned(section) || rows.belongsTo(section)),
-        ) ||
-        (!areCarryOverRecordsCoveredBySections(recorded.records, draftSections) &&
-          winnerSections.some((section) => section.status === "submitted"))
-      ) {
-        throw new CarryOverConflictError(
-          "Cannot verify the editable sections of the winning carry-over.",
-        );
-      }
-      return {
-        ...recorded,
-        targetSection:
-          draftSections.find(rows.belongsTo) ??
-          draftSections.find(planned) ??
-          requirePrimaryTargetSection(draftSections),
-      };
     }
+    // A losing plan may refer to a different report and a recorded row
+    // may have been deleted. Resolve both the draft anchor and submission
+    // guard from the winning report in one read.
+    const winnerSections = await this.getTargetSections(recorded.execution.targetReportId);
+    return {
+      ...recorded,
+      targetSection: selectWinnerAnchor(winnerSections, recorded, plannedTargetSections),
+    };
+  }
+}
+
+function selectWinnerAnchor(
+  winnerSections: readonly ReportSectionReadModel[],
+  winner: ExistingCarryOverExecution,
+  plannedTargetSections: readonly ReportSectionReadModel[],
+): ReportSectionReadModel {
+  const rows = recordedTargetRows(winner.records);
+  const plannedIds = new Set(
+    plannedTargetSections
+      .filter((section) => section.reportId === winner.execution.targetReportId)
+      .map((section) => section.reportSectionId),
+  );
+  const draftSections = winnerSections.filter((section) => section.status !== "submitted");
+  const planned = (section: ReportSectionReadModel) => plannedIds.has(section.reportSectionId);
+  if (
+    winnerSections.some(
+      (section) => section.status === "submitted" && (planned(section) || rows.belongsTo(section)),
+    ) ||
+    (!areCarryOverRecordsCoveredBySections(winner.records, draftSections) &&
+      winnerSections.some((section) => section.status === "submitted"))
+  ) {
     throw new CarryOverConflictError(
-      "Carry-over is already in progress for this source and target report.",
+      "Cannot verify the editable sections of the winning carry-over.",
     );
   }
+  return (
+    draftSections.find(rows.belongsTo) ??
+    draftSections.find(planned) ??
+    requirePrimaryTargetSection(draftSections)
+  );
 }

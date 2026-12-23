@@ -25,16 +25,16 @@ type ResolvedPublishedScope =
   | { readonly kind: "author"; readonly authorId: string }
   | { readonly kind: "groups"; readonly groupIds: readonly string[] };
 
+function ownAuthorScope(userId: string | undefined): ResolvedPublishedScope {
+  return userId === undefined ? { kind: "none" } : { kind: "author", authorId: userId };
+}
+
 function resolvePublishedScope(
   session: PublishedSnapshotScopeSession,
   mode: PublishedSnapshotScopeMode,
 ): ResolvedPublishedScope {
   if (session.role === "admin") return { kind: "all" };
-  if (mode === "lead-own" && session.role === "lead") {
-    return session.userId === undefined
-      ? { kind: "none" }
-      : { kind: "author", authorId: session.userId };
-  }
+  if (mode === "lead-own" && session.role === "lead") return ownAuthorScope(session.userId);
   const groupIds = computeAllowedGroupIds(session);
   return groupIds.length === 0 ? { kind: "none" } : { kind: "groups", groupIds };
 }
@@ -54,6 +54,13 @@ function filterSnapshotSections(
     portfolioOverview: computePortfolioOverviewFromReadSections(sections),
     sections,
   });
+}
+
+function sectionIdsWhere(
+  snapshot: PublishedReportSnapshot,
+  isAllowed: (section: PublishedReportSnapshot["sections"][number]) => boolean,
+): ReadonlySet<string> {
+  return new Set(snapshot.sections.filter(isAllowed).map((section) => section.reportSectionId));
 }
 
 /**
@@ -104,22 +111,14 @@ export function filterPublishedSnapshotForSession(
   if (scope.kind === "author") {
     return filterSnapshotSections(
       snapshot,
-      new Set(
-        snapshot.sections
-          .filter((section) => section.authorId === scope.authorId)
-          .map((section) => section.reportSectionId),
-      ),
+      sectionIdsWhere(snapshot, (section) => section.authorId === scope.authorId),
     );
   }
 
   const allowedGroupIds = new Set(scope.groupIds);
   return filterSnapshotSections(
     snapshot,
-    new Set(
-      snapshot.sections
-        .filter((section) => allowedGroupIds.has(section.groupId))
-        .map((section) => section.reportSectionId),
-    ),
+    sectionIdsWhere(snapshot, (section) => allowedGroupIds.has(section.groupId)),
   );
 }
 

@@ -121,7 +121,7 @@ describe("WeeklyReportPage — Archive / Restore wiring — 4", () => {
     await userEvent.click(await screen.findByRole("button", { name: RESTORE_BUTTON }));
 
     await waitFor(() => {
-      expect(toastError).toHaveBeenCalledWith("Report not found");
+      expect(toastError).toHaveBeenCalledWith("Failed to restore report");
     });
     expect(invalidatePeriodLifecycle).not.toHaveBeenCalled();
   });

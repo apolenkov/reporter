@@ -43,12 +43,21 @@ An admin period row and its confirmations MUST show the week name through the sh
 
 ### Requirement: Admin desktop table rows are vertically centred
 
-On a wide screen the Users table text and row actions MUST align to the middle of the row, matching the other admin tables.
+On a wide screen the Users table text and row actions MUST align to the middle
+of the row, matching the other admin tables. From the `sm` breakpoint up its
+cells MUST use 8 px vertical padding so each row measures 49 CSS pixels tall,
+within the 48–56 px budget. Phone cards keep their current spacing.
 
 #### Scenario: An administrator views users on a desktop
 
 - **WHEN** the Users table renders at 1440 CSS pixels
 - **THEN** every text cell and the actions cell align vertically to the middle of the row
+- **AND** every cell uses `sm:py-2` and the row is 49 px tall
+
+#### Scenario: Users render as cards on a phone
+
+- **WHEN** the Users table renders below the `sm` breakpoint
+- **THEN** the record card spacing is unchanged
 
 ### Requirement: Russian admin text hyphenates by syllables
 
@@ -86,10 +95,10 @@ The admin lists MUST use one shared row-actions control for the visible Edit but
 - **WHEN** an administrator opens a row's archive or remove confirmation from the row menu and closes it with Cancel or Escape
 - **THEN** focus returns to the menu button of that row
 
-#### Scenario: A group restore is busy
+#### Scenario: A restore is busy
 
-- **WHEN** an administrator activates Restore from archive on an archived group
-- **THEN** the button reports a busy state while the request runs
+- **WHEN** an administrator activates Restore from archive on an archived group, product or activity
+- **THEN** that button, and no other row's button, reports a busy state while the request runs
 - **AND** a second activation does not send another request
 
 ### Requirement: Period rows lead with their state action
@@ -118,6 +127,48 @@ A period row MUST expose its state action as a labeled button: Publish for an op
 
 - **WHEN** an administrator opens the menu of a published or archived period
 - **THEN** no delete action is rendered
+
+### Requirement: Pinned Actions column stays visible on wide admin tables
+
+The Users, Periods and Action Log tables at the `sm` breakpoint and above,
+including 768 px, MUST keep their last Actions column pinned to the right edge
+while the table scrolls sideways. The shared `packages/ui` table primitive
+MUST provide that pinned cell and heading treatment instead of copied classes:
+an opaque cell background that stays opaque on row hover and while the row menu
+is open, and a left edge line that stays with the pinned cell while the table
+scrolls (an inset shadow in the border colour, because a collapsed cell border
+is left behind). With a sticky header, the pinned corner heading
+MUST stack above the other heading cells and the pinned body cells. Row menus
+and focus rings MUST NOT be clipped by the pinned cell. The Periods deadline
+value MUST stay on one line from `sm` up instead of wrapping into several
+lines. Phone cards keep their layout.
+
+#### Scenario: An administrator opens a wide table at 768 px
+
+- **WHEN** the Users, Periods or Action Log table renders at 768 CSS pixels
+- **THEN** the last Actions heading and cells are pinned to the right during horizontal scroll
+- **AND** their background is opaque on hover and with the row menu open
+- **AND** a left edge line separates the pinned column and moves with it
+
+#### Scenario: The sticky heading meets the pinned column
+
+- **WHEN** the Users table with its sticky header scrolls both vertically and sideways
+- **THEN** the pinned corner heading stays above the other heading cells and the pinned body cells
+
+#### Scenario: A period deadline is shown on a wide table
+
+- **WHEN** a Period row renders from `sm` up
+- **THEN** its deadline stays on one line
+
+#### Scenario: A row menu opens from the pinned column
+
+- **WHEN** an administrator opens the overflow menu or focuses a button in the pinned column
+- **THEN** the menu and the focus ring are fully visible
+
+#### Scenario: Content inside a cell reacts to hover
+
+- **WHEN** a cell holds its own hover group
+- **THEN** hovering elsewhere in the row does not trigger it, because the row group of the table primitive is named
 
 ### Requirement: Groups are cards on phones
 
@@ -246,3 +297,44 @@ Admin tab filters and searches MUST be stored in tab-scoped page URL parameters,
 - **WHEN** an administrator sets a Reopen requests status or search, or picks a Jobs queue
 - **THEN** the address contains the tab-scoped value
 - **AND** opening that address restores the same selection and list
+
+### Requirement: Red marks only irreversible, overdue and error states
+
+Red MUST be reserved for irreversible actions, overdue states and errors. The
+pending Reopen tab counter MUST use neutral styling both on the wide tab and in
+the phone alert links; the `rejected` status label on a reopen request card
+MUST be neutral. The Jobs failure counter, Action Log error markings and an
+overdue incomplete submission from the previous week MUST remain red. Meaning
+MUST NOT rely on color alone: the visible label or screen-reader text MUST
+continue to name the state.
+
+#### Scenario: The Reopen tab shows pending requests
+
+- **WHEN** pending reopen requests are counted on the wide tab or in a phone alert link
+- **THEN** the counter uses neutral styling
+- **AND** its accessible label still states the pending request count
+
+#### Scenario: A reopen request is rejected
+
+- **WHEN** a card shows a human-rejected request
+- **THEN** its status label uses neutral styling and still reads Rejected
+
+#### Scenario: Error and overdue signals stay red
+
+- **WHEN** failed jobs, failed action log events or an overdue incomplete previous-week submission are shown
+- **THEN** their error or overdue marking keeps the red treatment
+
+### Requirement: A pending count that failed to load is marked as an error
+
+The pending reopen requests badge MUST use the error colour when its count could
+not be loaded, and MUST stay neutral when it shows a number.
+
+#### Scenario: The count request fails
+
+- **WHEN** the pending reopen count cannot be loaded
+- **THEN** the badge shows its unavailable mark in the error colour
+
+#### Scenario: The count loaded
+
+- **WHEN** there are pending reopen requests
+- **THEN** the badge shows their number in the neutral tone

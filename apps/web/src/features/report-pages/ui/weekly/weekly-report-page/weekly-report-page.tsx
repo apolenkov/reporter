@@ -20,6 +20,7 @@ import { ReportHeaderStatus } from "../../report-summary/report-header-status";
 import type { ReportPublication } from "../../report-summary/report-publication";
 import { useWeeklyReportPage } from "../use-weekly-report-page";
 import { PeriodLifecycleActions } from "../weekly-report-actions/period-lifecycle-actions";
+import { useReportJump } from "../weekly-report-actions/use-report-jump";
 import { ReportContent } from "../weekly-report-content/weekly-report-content";
 import { ToolbarExportControl } from "../weekly-report-content/weekly-report-page-content";
 import { WeeklyReportSkeleton } from "../weekly-report-query-transition/weekly-report-skeleton";
@@ -156,6 +157,7 @@ function WeeklyReportBody({
       return { basis: navBasis, targetId, epochs };
     });
   };
+  useReportJump(page, navigateOverview);
 
   return (
     <ReportContent
@@ -187,6 +189,7 @@ function WeeklyReportBody({
           : undefined
       }
       overviewNavigationEpochs={overviewNavigation.epochs}
+      defaultOpenContentSections={page.archived || page.periodStatus === "published"}
       onNavigateOverview={navigateOverview}
       onNavigateAuthor={onNavigateAuthor}
       reviewUnavailableNotice={page.reviewUnavailableNotice}

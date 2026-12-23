@@ -3,6 +3,7 @@ import type { Job, Queue } from "bullmq";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
+  fixtureQueueJobId,
   type ReconcileTerminalState,
   type ScanOrphanedPendingExports,
 } from "./pdf-export-reconciliation.scheduler.fixtures.js";
@@ -21,18 +22,8 @@ function job(input: {
   stateError?: Error;
 }): Job<unknown> {
   const generation = input.omitGeneration ? undefined : (input.generation ?? 1);
-  // `in` keeps an explicit `undefined` — an id-less delivery — distinct
-  // from an omitted option that defaults to the dispatch-correct id.
-  let id: string | undefined;
-  if ("queueId" in input) {
-    id = input.queueId;
-  } else if (generation === undefined) {
-    id = input.jobId;
-  } else {
-    id = `${input.jobId}-g${generation}`;
-  }
   return {
-    id,
+    id: fixtureQueueJobId(input, generation),
     data: {
       jobId: input.jobId,
       reportId: input.reportId ?? "report-1",

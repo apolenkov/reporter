@@ -2,6 +2,7 @@ import type { ReportSectionReadModel, ResolvePlanInput } from "@weeklyreport/sha
 
 import type { AppLocale } from "../../../../../../i18n/config";
 import { createTranslatorFor } from "../../../../../../i18n/translate";
+import { localizedUiError } from "../../../../../../shared/lib/errors/client-message-error";
 import type {
   RecordParent,
   StatusOverviewItem,
@@ -242,14 +243,14 @@ export function stageRequiredError(locale: AppLocale = "en"): string {
 
 function validateFields(fields: OverviewPlanFields, locale: AppLocale) {
   const t = createTranslatorFor(locale, "leadErrors");
-  if (fields.outcome === null) throw new Error(t("overview.planOutcomeRequired"));
-  if (fields.parent.kind === "unresolved") throw new Error(t("overview.parentRequired"));
+  if (fields.outcome === null) throw localizedUiError(t("overview.planOutcomeRequired"));
+  if (fields.parent.kind === "unresolved") throw localizedUiError(t("overview.parentRequired"));
   const text = fields.outcome === "plan_next" ? fields.planText.trim() : fields.resultText.trim();
-  if (fields.outcome !== "wont_do" && !text) throw new Error(t("overview.describeResult"));
+  if (fields.outcome !== "wont_do" && !text) throw localizedUiError(t("overview.describeResult"));
   if (fields.outcome === "wont_do" && !fields.reason.trim())
-    throw new Error(t("overview.explainWontDo"));
+    throw localizedUiError(t("overview.explainWontDo"));
   if (fields.parent.kind === "product" && fields.stageNames.length === 0)
-    throw new Error(stageRequiredError(locale));
+    throw localizedUiError(stageRequiredError(locale));
   return { text, outcome: fields.outcome, parent: fields.parent };
 }
 

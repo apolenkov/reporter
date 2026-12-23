@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { type AppLogger, createNullLogger } from "../../../lib/logger/logger.js";
-import { AiProviderConfigurationService } from "../application/ai-provider/ai-provider.service.js";
+import type { AiProviderConfigurationService } from "../application/ai-provider/ai-provider.service.js";
 import {
   type Completion,
   createFailedJob,
@@ -110,7 +110,7 @@ describe("AiProviderTestProcessor.onJobFailed", () => {
       new Error("provider timeout"),
     );
 
-    await vi.waitFor(() =>
+    await vi.waitFor(() => {
       expect(harness.repository.completeExecution).toHaveBeenCalledWith(
         "execution-1",
         "inconclusive",
@@ -119,8 +119,8 @@ describe("AiProviderTestProcessor.onJobFailed", () => {
           checks: [],
           executionAttempt: 4,
         },
-      ),
-    );
+      );
+    });
     expect(harness.completion()).toStrictEqual({
       outcome: "inconclusive",
       failureCode: "ai_provider_test_job_failed",
@@ -140,7 +140,7 @@ describe("AiProviderTestProcessor.onJobFailed", () => {
       new Error("provider timeout"),
     );
 
-    await vi.waitFor(() =>
+    await vi.waitFor(() => {
       expect(harness.repository.completeExecution).toHaveBeenCalledWith(
         "execution-1",
         "inconclusive",
@@ -149,8 +149,8 @@ describe("AiProviderTestProcessor.onJobFailed", () => {
           checks: [],
           executionAttempt: 1,
         },
-      ),
-    );
+      );
+    });
     expect(harness.completion()?.failureCode).toBe("ai_provider_test_job_failed");
   });
 
@@ -286,11 +286,11 @@ describe("AiProviderTestProcessor.onJobFailed", () => {
       new Error("provider timeout"),
     );
 
-    await vi.waitFor(() =>
+    await vi.waitFor(() => {
       expect(
         entries.some((entry) => entry.level === "warn" && entry.message.includes("superseded")),
-      ).toBe(true),
-    );
+      ).toBe(true);
+    });
     expect(harness.completion()).toBeNull();
     expect(harness.stateHistory).toStrictEqual(["queued", "running"]);
   });
@@ -318,11 +318,11 @@ describe("AiProviderTestProcessor.onJobFailed", () => {
         createFailedJob({ attemptsStarted: 3, attemptsMade: 3 }),
         new Error("provider timeout sk-job-secret"),
       );
-      await vi.waitFor(() =>
+      await vi.waitFor(() => {
         expect(
           entries.some((entry) => entry.level === "error" && entry.context?.executionAttempt === 3),
-        ).toBe(true),
-      );
+        ).toBe(true);
+      });
       await flushAsync();
       const terminalLog = entries.find(
         (entry) => entry.level === "error" && entry.context?.executionAttempt === 3,

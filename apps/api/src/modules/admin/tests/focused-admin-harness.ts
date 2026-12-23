@@ -9,7 +9,7 @@ import { type AppRouter, createAppRouter } from "../../../infrastructure/trpc/tr
 import { createNullLogger } from "../../../lib/logger/logger.js";
 import { createNullAuditLogger } from "../../../test-utils/audit-logger.js";
 import { type AdminRepository } from "../admin-reopen-request-lifecycle/admin-shared.js";
-import { SnapshotAdminService } from "../reminder-policy-audit/snapshot-admin.service.js";
+import type { SnapshotAdminService } from "../reminder-policy-audit/snapshot-admin.service.js";
 import { unusedAdminRepositoryStubs } from "./admin-repository-unused-stubs.js";
 
 export const adminSession: UserSession = {

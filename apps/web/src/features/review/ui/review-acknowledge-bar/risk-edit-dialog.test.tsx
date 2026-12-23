@@ -2,9 +2,11 @@
 // options come from the lead's StageAssignment rows via stagesForProduct.
 
 import { fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { SAFE_TEXT_MAX_LENGTH } from "@weeklyreport/shared";
 import { describe, expect, it, vi } from "vitest";
 
+import { dialogOverlay } from "../../../../test-utils/dialog-overlay";
 import type { Product, RiskEntry } from "../../../report-sections";
 import { RiskEditDialog } from "../risk-edit-dialog/risk-edit-dialog";
 import { collectRiskErrors } from "./risk-edit-dialog-helpers";
@@ -153,8 +155,7 @@ describe("RiskEditDialog — stale create parent", () => {
     fireEvent.click(saveButton);
     expect(onSave).not.toHaveBeenCalled();
 
-    const backdrop = document.querySelector<HTMLElement>('[role="presentation"]');
-    if (!backdrop) throw new Error("backdrop not found");
+    const backdrop = screen.getByRole("dialog");
     fireEvent.keyDown(backdrop, { key: "Enter", ctrlKey: true });
     fireEvent.keyDown(backdrop, { key: "Enter", metaKey: true });
     expect(onSave).not.toHaveBeenCalled();
@@ -197,7 +198,7 @@ describe("RiskEditDialog — compact touch floor", () => {
     for (const name of [/At risk$/, /Blocked$/]) {
       const chip = screen.getByRole("button", { name });
       expect(chip.className).toContain("min-h-[var(--touch-target-min)]");
-      expect(chip.className).not.toContain("md:min-h-[34px]");
+      expect(chip.className).not.toContain("md:min-h-8.5");
     }
   });
 });
@@ -216,9 +217,7 @@ describe("RiskEditDialog — backdrop dismissal and focus", () => {
     const onCancel = vi.fn();
     render(<RiskEditDialog {...a11yProps} onCancel={onCancel} />);
 
-    const backdrop = document.querySelector<HTMLElement>('[role="presentation"]');
-    expect(backdrop).not.toBeNull();
-    if (!backdrop) throw new Error("backdrop not found");
+    const backdrop = dialogOverlay();
     fireEvent.keyDown(backdrop, { key: "Escape" });
 
     expect(onCancel).toHaveBeenCalledTimes(1);
@@ -228,9 +227,7 @@ describe("RiskEditDialog — backdrop dismissal and focus", () => {
     const onCancel = vi.fn();
     render(<RiskEditDialog {...a11yProps} onCancel={onCancel} />);
 
-    const backdrop = document.querySelector<HTMLElement>('[role="presentation"]');
-    expect(backdrop).not.toBeNull();
-    if (!backdrop) throw new Error("backdrop not found");
+    const backdrop = dialogOverlay();
 
     const event = new KeyboardEvent("keydown", {
       key: "Escape",
@@ -253,14 +250,12 @@ describe("RiskEditDialog — backdrop dismissal and focus", () => {
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
 
-  it("clicking the backdrop calls onCancel", () => {
+  it("clicking the backdrop calls onCancel", async () => {
     const onCancel = vi.fn();
     render(<RiskEditDialog {...a11yProps} onCancel={onCancel} />);
 
-    const backdrop = document.querySelector<HTMLElement>('[role="presentation"]');
-    expect(backdrop).not.toBeNull();
-    if (!backdrop) throw new Error("backdrop not found");
-    fireEvent.click(backdrop);
+    const backdrop = dialogOverlay();
+    await userEvent.click(backdrop);
 
     expect(onCancel).toHaveBeenCalledTimes(1);
   });

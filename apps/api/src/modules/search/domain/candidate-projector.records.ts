@@ -28,11 +28,12 @@ const projectItems = (
     return [
       {
         kind: "item",
-        identity: candidateIdentity(occurrence, section, "item", {
+        identity: candidateIdentity(occurrence, section, {
+          kind: "item",
           recordId: item.id ?? item.stableId ?? `${item.type}:${item.text}`,
           lineageId: item.stableId,
         }),
-        context: candidateContext(occurrence, section, subject, item.stageNames),
+        context: candidateContext(occurrence, section, { subject, stageIds: item.stageNames }),
         text: item.text,
         itemType: item.type,
         workflowStatus: item.workflowStatus,
@@ -52,11 +53,12 @@ const projectRisks = (
     return [
       {
         kind: "risk",
-        identity: candidateIdentity(occurrence, section, "risk", {
+        identity: candidateIdentity(occurrence, section, {
+          kind: "risk",
           recordId: risk.id ?? risk.stableId ?? `${risk.severity}:${risk.risk}`,
           lineageId: risk.stableId,
         }),
-        context: candidateContext(occurrence, section, subject, risk.stageNames),
+        context: candidateContext(occurrence, section, { subject, stageIds: risk.stageNames }),
         risk: risk.risk,
         impact: risk.impact,
         mitigation: risk.mitigation,
@@ -75,11 +77,12 @@ const projectDecisions = (
     return [
       {
         kind: "decision",
-        identity: candidateIdentity(occurrence, section, "decision", {
+        identity: candidateIdentity(occurrence, section, {
+          kind: "decision",
           recordId: decision.id ?? decision.stableId ?? decision.text,
           lineageId: decision.stableId,
         }),
-        context: candidateContext(occurrence, section, subject, decision.stageNames),
+        context: candidateContext(occurrence, section, { subject, stageIds: decision.stageNames }),
         text: decision.text,
         impact: decision.impact,
         owner: decision.owner,
@@ -95,15 +98,14 @@ const projectProductStatuses = (
 ): readonly ProductStatusCandidate[] =>
   section.projects.map((project) => ({
     kind: "product_status",
-    identity: candidateIdentity(occurrence, section, "product_status", {
+    identity: candidateIdentity(occurrence, section, {
+      kind: "product_status",
       recordId: project.projectId,
     }),
-    context: candidateContext(
-      occurrence,
-      section,
-      { kind: "product", id: project.projectId, name: project.projectName },
-      project.ownedStages.map((stage) => stage.stageName),
-    ),
+    context: candidateContext(occurrence, section, {
+      subject: { kind: "product", id: project.projectId, name: project.projectName },
+      stageIds: project.ownedStages.map((stage) => stage.stageName),
+    }),
     status: trafficLightToCanonical(project.trafficLight),
   }));
 
@@ -114,15 +116,14 @@ const projectStageStatuses = (
   section.projects.flatMap((project) =>
     project.ownedStages.map((stage) => ({
       kind: "stage_status" as const,
-      identity: candidateIdentity(occurrence, section, "stage_status", {
+      identity: candidateIdentity(occurrence, section, {
+        kind: "stage_status",
         recordId: `${project.projectId}:${stage.stageId}`,
       }),
-      context: candidateContext(
-        occurrence,
-        section,
-        { kind: "product", id: project.projectId, name: project.projectName },
-        [stage.stageName],
-      ),
+      context: candidateContext(occurrence, section, {
+        subject: { kind: "product", id: project.projectId, name: project.projectName },
+        stageIds: [stage.stageName],
+      }),
       status: trafficLightToCanonical(stage.status),
     })),
   );
@@ -133,19 +134,18 @@ const projectActivityStatuses = (
 ): readonly ActivityStatusCandidate[] =>
   section.activities.map((activity) => ({
     kind: "activity_status",
-    identity: candidateIdentity(occurrence, section, "activity_status", {
+    identity: candidateIdentity(occurrence, section, {
+      kind: "activity_status",
       recordId: activity.activityId,
     }),
-    context: candidateContext(
-      occurrence,
-      section,
-      {
+    context: candidateContext(occurrence, section, {
+      subject: {
         kind: "activity",
         id: activity.activityId,
         name: activity.activityName,
       },
-      [],
-    ),
+      stageIds: [],
+    }),
     status: trafficLightToCanonical(activity.derivedStatus ?? activity.status),
     note: activity.note ?? null,
   }));

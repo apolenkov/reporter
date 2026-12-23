@@ -110,7 +110,7 @@ describe("loadOutcomeTarget", () => {
     });
 
     await expect(
-      loadOutcomeTarget(transaction as never, command, AUTHOR_ID, "resolve"),
+      loadOutcomeTarget(transaction as never, command, { userId: AUTHOR_ID, operation: "resolve" }),
     ).rejects.toBeInstanceOf(LeadFormDomainError);
     expect(transaction.user.findUnique).not.toHaveBeenCalled();
     expect(transaction.reportSection.updateMany).not.toHaveBeenCalled();
@@ -122,7 +122,7 @@ describe("loadOutcomeTarget", () => {
     });
 
     await expect(
-      loadOutcomeTarget(transaction as never, command, AUTHOR_ID, "resolve"),
+      loadOutcomeTarget(transaction as never, command, { userId: AUTHOR_ID, operation: "resolve" }),
     ).rejects.toBeInstanceOf(LeadFormDomainError);
     expect(transaction.itemOutcomeEvent.findUnique).not.toHaveBeenCalled();
     expect(transaction.reportSection.updateMany).not.toHaveBeenCalled();
@@ -148,7 +148,7 @@ describe("loadOutcomeTarget", () => {
     const { transaction } = createTransaction({ row, report });
 
     await expect(
-      loadOutcomeTarget(transaction as never, command, AUTHOR_ID, "resolve"),
+      loadOutcomeTarget(transaction as never, command, { userId: AUTHOR_ID, operation: "resolve" }),
     ).rejects.toBeInstanceOf(LeadFormConstraintError);
     expect(transaction.itemOutcomeEvent.findUnique).toHaveBeenCalledOnce();
     expect(transaction.reportSection.updateMany).not.toHaveBeenCalled();
@@ -167,7 +167,10 @@ describe("loadOutcomeTarget", () => {
       updateCount: 0,
     });
 
-    const target = await loadOutcomeTarget(transaction as never, command, AUTHOR_ID, "resolve");
+    const target = await loadOutcomeTarget(transaction as never, command, {
+      userId: AUTHOR_ID,
+      operation: "resolve",
+    });
 
     expect(target.replay).toMatchObject({ stableId, replayed: true });
     expect(transaction.reportSection.updateMany).not.toHaveBeenCalled();
@@ -190,7 +193,10 @@ describe("loadOutcomeTarget", () => {
       },
       updateCount: 0,
     });
-    const target = await loadOutcomeTarget(transaction as never, command, AUTHOR_ID, "resolve");
+    const target = await loadOutcomeTarget(transaction as never, command, {
+      userId: AUTHOR_ID,
+      operation: "resolve",
+    });
     expect(target.replay).toMatchObject({
       stableId: RECORD_ID,
       replayed: true,
@@ -218,8 +224,14 @@ describe("loadOutcomeTarget", () => {
       Promise.resolve(args?.where.id === COMMAND_ID ? receipt : null),
     );
 
-    const replayed = await loadOutcomeTarget(transaction as never, command, AUTHOR_ID, "resolve");
-    const fresh = await loadOutcomeTarget(transaction as never, sameIntent, AUTHOR_ID, "resolve");
+    const replayed = await loadOutcomeTarget(transaction as never, command, {
+      userId: AUTHOR_ID,
+      operation: "resolve",
+    });
+    const fresh = await loadOutcomeTarget(transaction as never, sameIntent, {
+      userId: AUTHOR_ID,
+      operation: "resolve",
+    });
 
     expect(replayed.replay).toMatchObject({ stableId, replayed: true });
     expect(transaction.itemOutcomeEvent.findUnique).toHaveBeenNthCalledWith(1, {
@@ -256,7 +268,7 @@ describe("loadOutcomeTarget", () => {
     const { transaction } = createTransaction({ receipt });
 
     await expect(
-      loadOutcomeTarget(transaction as never, command, AUTHOR_ID, "resolve"),
+      loadOutcomeTarget(transaction as never, command, { userId: AUTHOR_ID, operation: "resolve" }),
     ).rejects.toBeInstanceOf(LeadFormConstraintError);
     expect(transaction.reportSection.updateMany).not.toHaveBeenCalled();
   });
@@ -280,7 +292,10 @@ describe("loadOutcomeTarget", () => {
     });
 
     await expect(
-      loadOutcomeTarget(transaction as never, promotion, AUTHOR_ID, "promote"),
+      loadOutcomeTarget(transaction as never, promotion, {
+        userId: AUTHOR_ID,
+        operation: "promote",
+      }),
     ).rejects.toBeInstanceOf(LeadFormConstraintError);
   });
 
@@ -303,7 +318,7 @@ describe("loadOutcomeTarget", () => {
     });
 
     await expect(
-      loadOutcomeTarget(transaction as never, restore, AUTHOR_ID, "restore"),
+      loadOutcomeTarget(transaction as never, restore, { userId: AUTHOR_ID, operation: "restore" }),
     ).rejects.toBeInstanceOf(LeadFormConstraintError);
   });
 
@@ -311,7 +326,7 @@ describe("loadOutcomeTarget", () => {
     const { transaction } = createTransaction({ row: baseRow({ version: 2 }) });
 
     await expect(
-      loadOutcomeTarget(transaction as never, command, AUTHOR_ID, "resolve"),
+      loadOutcomeTarget(transaction as never, command, { userId: AUTHOR_ID, operation: "resolve" }),
     ).rejects.toBeInstanceOf(SectionVersionConflictError);
     expect(transaction.item.create).not.toHaveBeenCalled();
     expect(transaction.itemOutcomeEvent.create).not.toHaveBeenCalled();
@@ -334,7 +349,10 @@ describe("loadOutcomeTarget", () => {
   it("loads the locked target without writing before source locks are acquired", async () => {
     const { calls, transaction } = createTransaction();
 
-    const target = await loadOutcomeTarget(transaction as never, command, AUTHOR_ID, "resolve");
+    const target = await loadOutcomeTarget(transaction as never, command, {
+      userId: AUTHOR_ID,
+      operation: "resolve",
+    });
 
     expect(target.replay).toBeNull();
     expect(calls).toEqual([

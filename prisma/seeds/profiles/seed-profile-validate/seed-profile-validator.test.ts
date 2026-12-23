@@ -1,4 +1,5 @@
 import type { PrismaClient } from "@prisma/client";
+import { omitProperties } from "@weeklyreport/shared";
 import { describe, expect, it, vi } from "vitest";
 
 import { provisionalPublishedSnapshot } from "../../support/published-snapshot.js";
@@ -33,17 +34,17 @@ const snapshot = provisionalPublishedSnapshot({
 
 describe("seed profile product-group integrity", () => {
   it("accepts the product edge that matches its lead's effective group", () => {
-    expect(() =>
+    expect(() => {
       assertProjectGroupIntegrity(
         "full",
         [{ id: LEAD, reportingGroupId: GROUP }],
         [{ id: PRODUCT, leadId: LEAD, groupProducts: [{ groupId: GROUP }] }],
-      ),
-    ).not.toThrow();
+      );
+    }).not.toThrow();
   });
 
   it("rejects a product edge assigned to another group", () => {
-    expect(() =>
+    expect(() => {
       assertProjectGroupIntegrity(
         "full",
         [{ id: LEAD, reportingGroupId: GROUP }],
@@ -54,14 +55,14 @@ describe("seed profile product-group integrity", () => {
             groupProducts: [{ groupId: OTHER_GROUP }],
           },
         ],
-      ),
-    ).toThrow(/product-group integrity failed/);
+      );
+    }).toThrow(/product-group integrity failed/);
   });
 });
 
 describe("seed profile published-snapshot integrity", () => {
   it("accepts a valid snapshot matching the published row", () => {
-    expect(() =>
+    expect(() => {
       assertPublishedSnapshotIntegrity("full", [
         {
           id: REPORT,
@@ -69,12 +70,12 @@ describe("seed profile published-snapshot integrity", () => {
           publishedSnapshot: snapshot as never,
           sections: [],
         },
-      ]),
-    ).not.toThrow();
+      ]);
+    }).not.toThrow();
   });
 
   it("rejects a published row whose live sections were not finalized", () => {
-    expect(() =>
+    expect(() => {
       assertPublishedSnapshotIntegrity("full", [
         {
           id: REPORT,
@@ -82,12 +83,12 @@ describe("seed profile published-snapshot integrity", () => {
           publishedSnapshot: snapshot as never,
           sections: [{ id: SECTION }],
         },
-      ]),
-    ).toThrow(/snapshot sections do not match live seeded sections/);
+      ]);
+    }).toThrow(/snapshot sections do not match live seeded sections/);
   });
 
   it("rejects a missing published snapshot", () => {
-    expect(() =>
+    expect(() => {
       assertPublishedSnapshotIntegrity("full", [
         {
           id: REPORT,
@@ -95,8 +96,8 @@ describe("seed profile published-snapshot integrity", () => {
           publishedSnapshot: null,
           sections: [],
         },
-      ]),
-    ).toThrow(/snapshot is absent or malformed/);
+      ]);
+    }).toThrow(/snapshot is absent or malformed/);
   });
 });
 
@@ -119,20 +120,20 @@ describe("seed profile reminder integrity", () => {
   };
 
   it("accepts a rule derived from its report and policy", () => {
-    expect(() =>
+    expect(() => {
       assertActiveReminderRuleIntegrity([
         {
           ...baseRule,
           fireAt: new Date("2026-09-03T12:00:00.000Z"),
         },
-      ]),
-    ).not.toThrow();
+      ]);
+    }).not.toThrow();
   });
 
   it("rejects a stale rule scheduled at the report deadline", () => {
-    expect(() =>
-      assertActiveReminderRuleIntegrity([{ ...baseRule, fireAt: reportDeadline }]),
-    ).toThrow(/schedule does not match report and policy/);
+    expect(() => {
+      assertActiveReminderRuleIntegrity([{ ...baseRule, fireAt: reportDeadline }]);
+    }).toThrow(/schedule does not match report and policy/);
   });
 });
 
@@ -151,7 +152,9 @@ describe("seed profile reopen-request integrity", () => {
   };
 
   it("accepts one pending request on a current submitted section", () => {
-    expect(() => assertPendingReopenRequestIntegrity([actionableRequest])).not.toThrow();
+    expect(() => {
+      assertPendingReopenRequestIntegrity([actionableRequest]);
+    }).not.toThrow();
   });
 
   it("rejects a pending request on another scoped open report", () => {
@@ -166,13 +169,13 @@ describe("seed profile reopen-request integrity", () => {
         },
       },
     };
-    expect(() => assertPendingReopenRequestIntegrity([foreignReportRequest])).toThrow(
-      /not actionable/,
-    );
+    expect(() => {
+      assertPendingReopenRequestIntegrity([foreignReportRequest]);
+    }).toThrow(/not actionable/);
   });
 
   it("rejects a published-period request that cannot be decided", () => {
-    expect(() =>
+    expect(() => {
       assertPendingReopenRequestIntegrity([
         {
           ...actionableRequest,
@@ -185,8 +188,8 @@ describe("seed profile reopen-request integrity", () => {
             },
           },
         },
-      ]),
-    ).toThrow(/not actionable/);
+      ]);
+    }).toThrow(/not actionable/);
   });
 });
 
@@ -304,12 +307,13 @@ describe("seed profile snapshot content proof", () => {
         count: vi.fn((args: IdFilter) => Promise.resolve(selected(reports, args).length)),
         findMany: vi.fn((args: IdFilter) =>
           Promise.resolve(
-            selected(reports, args).map(
-              ({ periodState: _periodState, sections: reportSections, ...report }) => ({
+            selected(reports, args).map((row) => {
+              const report = omitProperties(row, ["periodState", "sections"]);
+              return {
                 ...report,
-                sections: reportSections.map(({ id }) => ({ id })),
-              }),
-            ),
+                sections: row.sections.map(({ id }) => ({ id })),
+              };
+            }),
           ),
         ),
         findUnique: vi.fn(({ where }: { where: { id: string } }) =>

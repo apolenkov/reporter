@@ -18,10 +18,10 @@ import { leadPeriodLabel } from "../../../../../report-sections";
 import type { AutosaveSnapshot } from "../../../../../report-sections/client";
 import type { RecordVisibility } from "../../../../../report-sections/client";
 import { LeadSlidesClient, type SlideDensity } from "../../../../../slides";
-import {
-  LeadFormDialogs,
-  type LeadFormDialogsQuickAdd,
-  type LeadFormDialogsWriteActions,
+import { LeadFormDialogsLazy } from "../../chrome/lazy/lead-form-dialogs-lazy";
+import type {
+  LeadFormDialogsQuickAdd,
+  LeadFormDialogsWriteActions,
 } from "../../chrome/lead-form-dialogs/lead-form-dialogs";
 import {
   LeadFormEditSections,
@@ -80,6 +80,8 @@ export interface LeadFormLoadedProps {
   readonly unsetOwnStageCount: number;
   // Lets the host keep an open Slides editor mounted after Slides mode is left.
   readonly onSlidesEditorOpenChange?: (open: boolean) => void;
+  // The host already shows a stale-data notice above the form.
+  readonly hasStaleNotice?: boolean;
 }
 
 interface LeadFormPresentationState {
@@ -167,6 +169,7 @@ function LoadedReportContent({
         density={presentation.density}
         onDensityChange={presentation.onDensityChange}
         onEditorOpenChange={props.onSlidesEditorOpenChange}
+        hideStaleNotice={props.hasStaleNotice}
       />
     );
   }
@@ -243,7 +246,7 @@ export function LeadFormLoaded(props: LeadFormLoadedProps): JSX.Element | null {
           serverSection={byPeriod.section}
         />
       </form>
-      <LeadFormDialogs
+      <LeadFormDialogsLazy
         viewModel={props.viewModel}
         quickAdd={props.draftActions}
         writeActions={props.writeActions}

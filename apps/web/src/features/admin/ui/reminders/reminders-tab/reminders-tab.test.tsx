@@ -189,7 +189,7 @@ describe("RemindersTab — delivery activity", () => {
     expect(activity).toHaveTextContent("Sending");
     expect(activity).toHaveTextContent("Sent");
     expect(activity).toHaveTextContent("Failed");
-    expect(activity).toHaveTextContent("SMTP unavailable");
+    expect(activity).toHaveTextContent("Sending failed");
   });
 
   it("styles the table like the other admin tables: plain-case semibold headers, regular e-mail", () => {

@@ -213,12 +213,14 @@ describe("generated fetch instrumentation", () => {
     const pageWindow = iframe.contentWindow;
     const pageDocument = iframe.contentDocument;
     if (!pageWindow || !pageDocument) throw new Error("Missing JSDOM iframe realm");
-    class NoopObserver {
-      observe = (): void => undefined;
-      takeRecords = (): [] => [];
-      disconnect = (): void => undefined;
-      unobserve = (): void => undefined;
-    }
+    const NoopObserver = function () {
+      return {
+        observe: (): void => undefined,
+        takeRecords: (): [] => [],
+        disconnect: (): void => undefined,
+        unobserve: (): void => undefined,
+      };
+    };
     const transport = vi.fn().mockRejectedValue(new TypeError("network down"));
     Object.defineProperty(pageWindow, "fetch", {
       value: transport,
@@ -292,7 +294,7 @@ describe("generated fetch instrumentation", () => {
 });
 
 it.each([
-  ["Portal: inspect status", "Billing Core: inspect status"],
+  ["Portal Blocked inspect status", "Billing Core Development At risk inspect status"],
   ["Details for Portal", "Details for Billing"],
 ])("treats %s and %s as one repeated control", (first, second) => {
   expect(controlFamily({ ...control, name: first })).toBe(

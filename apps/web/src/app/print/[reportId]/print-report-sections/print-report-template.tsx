@@ -1,11 +1,10 @@
-import type { WeeklyReportReadModel } from "@weeklyreport/shared";
+import { formatOrganizationMomentWithYear, type WeeklyReportReadModel } from "@weeklyreport/shared";
 import type { JSX } from "react";
 
 import { mapWeeklyReport } from "../../../../features/report-sections/model/weekly-report-groupers/weekly-report";
 import type { AppLocale } from "../../../../i18n/config";
 import { createTranslatorFor } from "../../../../i18n/translate";
 import {
-  formatDateTime,
   formatPeriodRangeWithYear,
   formatWeekLabel,
   joinPeriodLabel,
@@ -58,6 +57,7 @@ export function PrintReportTemplate({
   const blockedCount = summaryReports.filter((report) => report.status === "blocked").length;
   const atRiskCount = summaryReports.filter((report) => report.status === "at-risk").length;
   const decisionCount = summaryReports.reduce((sum, report) => sum + report.decisions.length, 0);
+  const includesDrafts = data.leadSections.some((section) => section.status !== "submitted");
   const periodLabel = formatPrintPeriodLabel(data, view.period, locale);
   return (
     <>
@@ -83,13 +83,21 @@ export function PrintReportTemplate({
           blockedCount={blockedCount}
           atRiskCount={atRiskCount}
           decisionCount={decisionCount}
+          includesDrafts={includesDrafts}
           locale={locale}
         />
         <PrintRecordOmissionNotice summary={data.recordOmissions} locale={locale} />
         <PrintPortfolioOverview view={view} locale={locale} />
         <PrintProductReports view={view} locale={locale} />
         <PrintActivityReports reports={activityReports} locale={locale} />
-        <PrintReportFooter generatedAt={formatDateTime(new Date(), locale)} locale={locale} />
+        <PrintReportFooter
+          generatedAt={formatOrganizationMomentWithYear(
+            new Date(),
+            data.organizationTimeZone ?? "UTC",
+            locale,
+          )}
+          locale={locale}
+        />
       </main>
     </>
   );

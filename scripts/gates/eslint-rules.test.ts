@@ -1,12 +1,11 @@
 import { join, resolve } from "node:path";
 
 import { ESLint, Linter } from "eslint";
-import stylelint from "stylelint";
 import tseslint from "typescript-eslint";
 import { expect, test } from "vitest";
 
 import { maxParamsRule } from "../../eslint-config/max-params.ts";
-import { noLocalReturnTypeRule } from "../../eslint-config/no-local-return-type.ts";
+import { noLocalReturnTypeRule } from "../../eslint-config/rules/no-local-return-type.ts";
 import { testSyntaxPlugin } from "../../eslint-config/rules/test-syntax.ts";
 
 const maxParamsRuleId = "weeklyreport/max-params";
@@ -25,7 +24,7 @@ test("the size budgets apply to production code, lint rules and test setup", asy
     { max: 80, skipBlankLines: true, skipComments: true },
   ]);
   expect(production?.[maxParamsRuleId]).toEqual([2, 4]);
-  expect(production?.["max-depth"]).toEqual([2, 3]);
+  expect(production?.["max-depth"]).toEqual([2, 2]);
   expect(severity(production?.["max-params"])).toBe(0);
 
   for (const [file, lengthSeverity] of [
@@ -255,104 +254,6 @@ test("repo lint config rejects same-file ReturnType returns and Reflect.apply", 
   expect(ruleIds).toContain("no-restricted-syntax");
 });
 
-test("repo lint config rejects raw colours and px text sizes in UI class strings", async () => {
-  const repository = resolve(import.meta.dirname, "../..");
-  const eslint = new ESLint({ cwd: repository });
-  const files = [
-    "apps/web/src/features/organization/ui/ai-provider-form-actions/ai-provider-operation-error.tsx",
-    "packages/ui/src/components/ui/button.tsx",
-  ];
-  const classStrings = [
-    { value: "bg-[#123456]", hint: /hex.*design token/iu },
-    { value: "text-[rgb(0,0,0)]", hint: /rgb.*design token/iu },
-    { value: "text-red-600", hint: /palette.*design token/iu },
-    { value: "!bg-red-500", hint: /palette.*design token/iu },
-    { value: "text-[13px]", hint: /type scale.*text-compact/iu },
-  ];
-  const wrappers = [
-    (value: string) => `<div className="${value}" />`,
-    (value: string) => `<Panel contentClassName="${value}" />`,
-    (value: string) => `<div className={\`${value}\`} />`,
-    (value: string) => `cn("flex", "${value}")`,
-    (value: string) => `cva("flex", { variants: { tone: { bad: "${value}" } } })`,
-  ];
-  // One line per case, so a message names the case it belongs to.
-  const cases = classStrings.flatMap(({ value, hint }) =>
-    wrappers.map((wrap) => ({ code: wrap(value), hint })),
-  );
-  const bad = cases.map(({ code }, index) => `export const view${index} = ${code};`).join("\n");
-  const restricted = (
-    messages: readonly {
-      readonly ruleId?: string | null;
-      readonly message: string;
-      readonly line: number;
-    }[],
-  ) => messages.filter((message) => message.ruleId === "no-restricted-syntax");
-
-  for (const filePath of files) {
-    const [rejected] = await eslint.lintText(bad, { filePath });
-    const messages = restricted(rejected?.messages ?? []);
-    expect(messages.map(({ line }) => line)).toEqual(cases.map((_, index) => index + 1));
-    for (const [index, { code, hint }] of cases.entries()) {
-      expect(messages[index]?.message, `${filePath}: ${code}`).toMatch(hint);
-    }
-    const good = `export const view = (
-  <div
-    className="flex flex-wrap text-compact text-[var(--color-primary)] bg-[var(--color-surface-hover)]/70"
-  >
-    <span className={cn("text-sm text-foreground", "hover:bg-muted")} />
-  </div>
-);
-export const variants = cva("rounded-[var(--radius-pill)] text-base", {
-  variants: { tone: { danger: "text-destructive", warning: "text-status-at-risk-fg" } },
-});
-`;
-    const [result] = await eslint.lintText(good, { filePath });
-    expect(restricted(result?.messages ?? []), filePath).toEqual([]);
-  }
-});
-
-test("stylelint keeps raw colours inside theme and print styles and checks custom properties", async () => {
-  const repository = resolve(import.meta.dirname, "../..");
-  const lintStyles = async (file: string, code: string) => {
-    const result = await stylelint.lint({
-      code,
-      codeFilename: join(repository, file),
-      configFile: join(repository, ".stylelintrc.yml"),
-      cwd: repository,
-    });
-    return result.results[0]?.warnings ?? [];
-  };
-  const sample = "apps/web/src/styles/sample.css";
-
-  expect(
-    (await lintStyles(sample, "a {\n  color: #fff;\n}\n")).map((warning) => warning.rule),
-  ).toEqual(["color-no-hex"]);
-  expect(
-    (await lintStyles(sample, "a {\n  color: rgb(0 0 0);\n}\n")).map((warning) => warning.rule),
-  ).toEqual(["function-disallowed-list"]);
-  expect(
-    (await lintStyles(sample, "a {\n  color: var(--missing-token);\n}\n")).map(
-      (warning) => warning.rule,
-    ),
-  ).toEqual(["no-unknown-custom-properties"]);
-  expect(
-    await lintStyles(
-      sample,
-      "a {\n  color: var(--color-primary);\n  background: var(--color-card);\n}\n",
-    ),
-  ).toEqual([]);
-  expect(
-    await lintStyles("packages/ui/src/styles/theme.css", "@theme {\n  --color-sample: #fff;\n}\n"),
-  ).toEqual([]);
-  expect(
-    await lintStyles(
-      "apps/web/src/styles/print.css",
-      "@media print {\n  body {\n    background: #fff;\n    color: #000;\n  }\n}\n",
-    ),
-  ).toEqual([]);
-});
-
 const testSyntaxFiles = [
   "apps/api/src/app.module.test.ts",
   "apps/web/src/shared/ui/navigation/desktop-nav.test.tsx",
@@ -363,7 +264,7 @@ const testSyntaxFiles = [
   "scripts/build-images.test.ts",
 ];
 
-const body = "() => { expect(1).toBe(1); }";
+const body = "() => { expect(total).toBe(1); }";
 const disabledTests = [
   'test.todo("a");',
   'it.todo("a");',

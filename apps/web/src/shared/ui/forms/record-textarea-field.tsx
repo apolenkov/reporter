@@ -46,10 +46,13 @@ function useInitialTextareaFocus(
   }, [focusOnMount, elementRef]);
 }
 
+const PX_PER_REM = 16;
+
+// The prop counts px at the default text size; the field grows with the reader's text.
 function minHeightStyle(
   minHeightPx: number | undefined,
 ): { readonly minHeight: string } | undefined {
-  return minHeightPx === undefined ? undefined : { minHeight: `${minHeightPx}px` };
+  return minHeightPx === undefined ? undefined : { minHeight: `${minHeightPx / PX_PER_REM}rem` };
 }
 
 function limitState(

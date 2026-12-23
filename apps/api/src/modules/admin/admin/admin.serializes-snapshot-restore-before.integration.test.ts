@@ -6,8 +6,10 @@ import {
 } from "@weeklyreport/shared";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
+type RaceOperation = "publish" | "archive" | "reopen";
+
 function expectedRestoredReport(
-  operation: "publish" | "archive" | "reopen",
+  operation: RaceOperation,
 ): Readonly<Record<string, string | boolean>> {
   if (operation === "publish") {
     return {
@@ -78,6 +80,66 @@ describe("AdminPrismaRepository (integration)", () => {
     await disconnectTestPrisma();
   });
 
+  type LifecycleReport = Awaited<ReturnType<PeriodPrismaRepository["getReportById"]>>;
+
+  const publishedReportData = (publishedAt: Date, snapshot: Prisma.InputJsonValue) =>
+    ({
+      status: "published",
+      periodStatus: "published",
+      periodState: "published",
+      archived: false,
+      publishedAt,
+      publishedById: testData.head.id,
+      publishedSnapshot: snapshot,
+    }) as const;
+
+  const reopenedDraftData = () =>
+    ({
+      status: "draft",
+      periodStatus: "open",
+      periodState: "open",
+      archived: false,
+      publishedAt: null,
+      publishedById: null,
+      publishedSnapshot: Prisma.JsonNull,
+    }) as const;
+
+  async function seedPublishedReport(publishedAt: Date, snapshot: Prisma.InputJsonValue) {
+    await prisma.report.update({
+      where: { id: testData.report.id },
+      data: publishedReportData(publishedAt, snapshot),
+    });
+    const projections = buildPublishedProjections(publishedReportSnapshotSchema.parse(snapshot));
+    await prisma.publishedSectionScope.createMany({
+      data: [...projections.sectionScopes],
+    });
+    await prisma.publishedSearchDocument.createMany({
+      data: [...projections.searchDocuments],
+    });
+  }
+
+  function startCompetingTransition(
+    operation: RaceOperation,
+    periodRepository: PeriodPrismaRepository,
+    lifecycleExpected: LifecycleReport,
+  ): Promise<unknown> {
+    const reportId = testData.report.id;
+    if (operation === "archive") return archivePeriod(prisma as never, reportId);
+    if (!lifecycleExpected) {
+      throw new Error(`fixture report ${reportId} was not found`);
+    }
+    return operation === "publish"
+      ? periodRepository.publishPeriod(reportId, testData.head.id, lifecycleExpected)
+      : periodRepository.reopenPeriod(reportId, lifecycleExpected, {
+          enforceSingleReopen: false,
+        });
+  }
+
+  const projectionsOf = (publishedSnapshotJson: unknown) =>
+    publishedSnapshotJson
+      ? buildPublishedProjections(publishedReportSnapshotSchema.parse(publishedSnapshotJson))
+      : { sectionScopes: [], searchDocuments: [] };
+
   it.each([
     ["publish", "draft"],
     ["archive", "published"],
@@ -91,29 +153,7 @@ describe("AdminPrismaRepository (integration)", () => {
         publishedAt,
         publishedById: testData.head.id,
       });
-      if (initialState === "published") {
-        await prisma.report.update({
-          where: { id: reportId },
-          data: {
-            status: "published",
-            periodStatus: "published",
-            periodState: "published",
-            archived: false,
-            publishedAt,
-            publishedById: testData.head.id,
-            publishedSnapshot: snapshot,
-          },
-        });
-        const projections = buildPublishedProjections(
-          publishedReportSnapshotSchema.parse(snapshot),
-        );
-        await prisma.publishedSectionScope.createMany({
-          data: [...projections.sectionScopes],
-        });
-        await prisma.publishedSearchDocument.createMany({
-          data: [...projections.searchDocuments],
-        });
-      }
+      if (initialState === "published") await seedPublishedReport(publishedAt, snapshot);
 
       const periodRepository = new PeriodPrismaRepository(
         prisma as never,
@@ -133,7 +173,11 @@ describe("AdminPrismaRepository (integration)", () => {
       const restoreGate = createPauseGate();
       const restore = prisma.$transaction(async (tx) => {
         await lockAllReminderPolicies(tx);
-        await lockReminderRestoreGraph(tx, [], [], [reportId]);
+        await lockReminderRestoreGraph(tx, {
+          ruleIds: [],
+          targetPolicyIds: [],
+          reportIds: [reportId],
+        });
         await restoreGate.pause();
         await tx.$queryRaw`
           SELECT "id" FROM "Report" WHERE "id" = ${reportId} FOR UPDATE
@@ -142,42 +186,13 @@ describe("AdminPrismaRepository (integration)", () => {
           where: { id: reportId },
           data:
             initialState === "published"
-              ? {
-                  status: "published",
-                  periodStatus: "published",
-                  periodState: "published",
-                  archived: false,
-                  publishedAt,
-                  publishedById: testData.head.id,
-                  publishedSnapshot: snapshot,
-                }
-              : {
-                  status: "draft",
-                  periodStatus: "open",
-                  periodState: "open",
-                  archived: false,
-                  publishedAt: null,
-                  publishedById: null,
-                  publishedSnapshot: Prisma.JsonNull,
-                },
+              ? publishedReportData(publishedAt, snapshot)
+              : reopenedDraftData(),
         });
       });
       await restoreGate.paused;
 
-      let competing: Promise<unknown>;
-      if (operation === "archive") {
-        competing = archivePeriod(prisma as never, reportId);
-      } else {
-        if (!lifecycleExpected) {
-          throw new Error(`fixture report ${reportId} was not found`);
-        }
-        competing =
-          operation === "publish"
-            ? periodRepository.publishPeriod(reportId, testData.head.id, lifecycleExpected)
-            : periodRepository.reopenPeriod(reportId, lifecycleExpected, {
-                enforceSingleReopen: false,
-              });
-      }
+      const competing = startCompetingTransition(operation, periodRepository, lifecycleExpected);
       restoreGate.release();
       await expect(restore).resolves.toBeUndefined();
       await competing;
@@ -194,11 +209,7 @@ describe("AdminPrismaRepository (integration)", () => {
       });
       expect(finalReport).not.toBeNull();
       expect(finalReport).toMatchObject(expectedRestoredReport(operation));
-      const expected = finalReport?.publishedSnapshot
-        ? buildPublishedProjections(
-            publishedReportSnapshotSchema.parse(finalReport.publishedSnapshot),
-          )
-        : { sectionScopes: [], searchDocuments: [] };
+      const expected = projectionsOf(finalReport?.publishedSnapshot);
       await expect(prisma.publishedSectionScope.findMany({ where: { reportId } })).resolves.toEqual(
         expected.sectionScopes,
       );

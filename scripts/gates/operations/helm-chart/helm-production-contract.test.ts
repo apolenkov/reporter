@@ -20,6 +20,12 @@ import {
   withValuesFile,
 } from "../helm-chart-render.ts";
 
+function assertNoHostPorts(container: Container): void {
+  for (const port of container.ports ?? []) {
+    assert.equal(port.hostPort, undefined, container.name);
+  }
+}
+
 function environment(container: Container): Record<string, string | undefined> {
   return Object.fromEntries((container.env ?? []).map((entry) => [entry.name, entry.value]));
 }
@@ -47,6 +53,18 @@ function assertInternalHttpUrl(url: string | undefined, host: string, port: stri
   );
 }
 
+type EnvEntry = NonNullable<Container["env"]>[number];
+
+function suppliedValue(manifests: readonly Manifest[], entry: EnvEntry): string | undefined {
+  const secret = entry.valueFrom?.secretKeyRef;
+  return (
+    entry.value ??
+    (secret === undefined
+      ? undefined
+      : findManifest(manifests, "Secret", secret.name).stringData?.[secret.key])
+  );
+}
+
 function renderedApiEnvironment(manifests: readonly Manifest[]): Record<string, string> {
   const container = mainContainer(manifests, "Deployment", "api");
   const resolved: Record<string, string> = {};
@@ -55,13 +73,8 @@ function renderedApiEnvironment(manifests: readonly Manifest[]): Record<string, 
     Object.assign(resolved, findManifest(manifests, "ConfigMap", source.configMapRef.name).data);
   }
   for (const entry of container.env ?? []) {
-    const secret = entry.valueFrom?.secretKeyRef;
-    const value =
-      entry.value ??
-      (secret === undefined
-        ? undefined
-        : findManifest(manifests, "Secret", secret.name).stringData?.[secret.key]);
-    if (!(value === undefined && secret?.optional === true)) {
+    const value = suppliedValue(manifests, entry);
+    if (!(value === undefined && entry.valueFrom?.secretKeyRef?.optional === true)) {
       assert.ok(value !== undefined, `${entry.name} is not supplied`);
       resolved[entry.name] = value.replaceAll(/\$\(([A-Z_]+)\)/gu, (_, key: string) => {
         const expanded = resolved[key];
@@ -208,13 +221,17 @@ test("the API pools connections while migration and backup use direct postgres s
   );
 });
 
+function assertClusterInternal(service: Manifest): void {
+  assert.equal(service.spec.type ?? "ClusterIP", "ClusterIP", service.metadata.name);
+  assert.deepEqual(service.spec.externalIPs ?? [], []);
+  assert.equal(service.spec.externalName, undefined);
+  for (const port of service.spec.ports ?? []) assert.equal(port.nodePort, undefined);
+}
+
 test("workloads remain private behind the edge without host networking or ports", () => {
   const { manifests } = renderExample();
-  for (const manifest of manifests.filter((item) => item.kind === "Service")) {
-    assert.equal(manifest.spec.type ?? "ClusterIP", "ClusterIP", manifest.metadata.name);
-    assert.deepEqual(manifest.spec.externalIPs ?? [], []);
-    assert.equal(manifest.spec.externalName, undefined);
-    for (const port of manifest.spec.ports ?? []) assert.equal(port.nodePort, undefined);
+  for (const service of manifests.filter((item) => item.kind === "Service")) {
+    assertClusterInternal(service);
   }
   for (const manifest of manifests.filter((item) =>
     ["Deployment", "StatefulSet", "CronJob"].includes(item.kind),
@@ -222,8 +239,7 @@ test("workloads remain private behind the edge without host networking or ports"
     const pod = podSpecOf(manifest);
     assert.notEqual(pod.hostNetwork, true, manifest.metadata.name);
     for (const container of [...(pod.initContainers ?? []), ...pod.containers]) {
-      for (const port of container.ports ?? [])
-        assert.equal(port.hostPort, undefined, container.name);
+      assertNoHostPorts(container);
     }
   }
   const caddyfile = findManifest(manifests, "ConfigMap", "edge-caddyfile").data?.Caddyfile;

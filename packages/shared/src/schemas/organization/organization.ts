@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { resolvableTimeZoneSchema } from "../report-assistant-search-plan/time-zone.schema.js";
+
 /** Canonical identity of the seeded Organization singleton. */
 export const ORGANIZATION_SINGLETON_ID = "singleton";
 
@@ -56,12 +58,27 @@ export const organizationPublicSchema = z
   })
   .readonly();
 
+/**
+ * Organization identity hydrated for a session: brand plus the organization
+ * clock every screen formats moments in. The anonymous public projection stays
+ * brand-only.
+ */
+export const sessionOrganizationSchema = z
+  .object({
+    shortName: orgBrandString(MAX_SHORT_NAME_LENGTH),
+    fullName: orgBrandString(MAX_FULL_NAME_LENGTH),
+    timeZone: resolvableTimeZoneSchema,
+  })
+  .readonly();
+
 /** Persisted singleton organization identity. */
 export type Organization = z.infer<typeof organizationSchema>;
 /** Brand fields accepted for the implicit organization singleton. */
 export type OrganizationUpdate = z.infer<typeof organizationUpdateSchema>;
 /** Anonymous organization brand projection. */
 export type OrganizationPublic = z.infer<typeof organizationPublicSchema>;
+/** Hydrated organization identity and clock carried by a session. */
+export type SessionOrganization = z.infer<typeof sessionOrganizationSchema>;
 
 /**
  * Immutable brand snapshot carried by asynchronous rendering jobs.

@@ -96,11 +96,13 @@ describe("SettingsTab — Identity sub-tab", () => {
     expect(screen.getByText(`${ORG_DATA.fullName.length}/${MAX_FULL_NAME_LENGTH}`)).toBeTruthy();
     expect(screen.getByText(new RegExp(`max ${MAX_FULL_NAME_LENGTH} chars`, "i"))).toBeTruthy();
 
-    // Save button is enabled with valid data — proves the form is wired
-    // (the click→mutate path is exercised in admin.integration.test.ts).
+    // Save is unavailable without changes and says why; editing enables it.
     const saveButton = screen.getByRole<HTMLButtonElement>("button", {
       name: /save identity/i,
     });
+    await waitFor(() => expect(saveButton.disabled).toBe(true));
+    expect(saveButton).toHaveAccessibleDescription("No changes to save.");
+    fireEvent.change(shortNameInput, { target: { value: "Demo 2" } });
     await waitFor(() => expect(saveButton.disabled).toBe(false));
   });
 
@@ -139,11 +141,11 @@ describe("SettingsTab — Identity sub-tab", () => {
     expect(
       screen.queryByRole("status", { name: "Loading organization identity" }),
     ).not.toBeInTheDocument();
-    expect(
-      screen.getByRole<HTMLButtonElement>("button", {
-        name: /save identity/i,
-      }),
-    ).toBeEnabled();
+    const saveButton = screen.getByRole<HTMLButtonElement>("button", {
+      name: /save identity/i,
+    });
+    expect(saveButton).toBeDisabled();
+    expect(saveButton).toHaveAccessibleDescription("No changes to save.");
   });
 
   it("surfaces an organization-query failure instead of a disabled blank form", async () => {

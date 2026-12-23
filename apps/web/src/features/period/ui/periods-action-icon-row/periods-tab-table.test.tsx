@@ -82,6 +82,34 @@ describe("PeriodTable responsive rows", () => {
     expect(screen.queryByText("Неделя 19")).toBeNull();
   });
 
+  it("pins the actions column and keeps the deadline on one line from sm", () => {
+    const row = makeRow({});
+    renderTable([row]);
+
+    const actionHeader = screen.getAllByRole("columnheader").at(-1);
+    expect(actionHeader).toHaveClass(
+      "sm:sticky",
+      "sm:right-0",
+      "sm:z-20",
+      "sm:shadow-pinned-column",
+      "sm:bg-background",
+    );
+    const record = screen.getByTestId(`periods-active-row-${row.id}`);
+    const cells = record.querySelectorAll("td");
+    const deadlineCell = cells[3];
+    expect(deadlineCell).toHaveClass("sm:whitespace-nowrap");
+    const actionCell = cells[4];
+    expect(actionCell).toHaveClass(
+      "sm:sticky",
+      "sm:right-0",
+      "sm:z-0",
+      "sm:shadow-pinned-column",
+      "sm:bg-card",
+      "sm:group-hover/row:bg-[var(--color-surface-hover)]",
+    );
+    expect(actionCell?.className).toContain("sm:group-has-[[data-state=open]]/row:bg-[");
+  });
+
   it("names the row actions by period dates instead of the raw id", () => {
     const row = makeRow({});
     renderTable([row]);

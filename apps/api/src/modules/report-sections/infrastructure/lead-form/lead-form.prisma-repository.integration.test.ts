@@ -143,11 +143,9 @@ describe("LeadFormPrismaRepository (integration)", () => {
       },
     });
 
-    const copiedCount = await repo.fillFromSection(
-      testData.section.id,
-      sourceSection.id,
-      testData.section.version,
-    );
+    const copiedCount = await repo.fillFromSection(testData.section.id, sourceSection.id, {
+      expectedVersion: testData.section.version,
+    });
 
     const [items, risks, decisions] = await Promise.all([
       prisma.item.findMany({
@@ -271,7 +269,9 @@ describe("LeadFormPrismaRepository (integration)", () => {
     const missingSourceId = "99999999-9999-4999-8999-999999999999";
 
     await expect(
-      repo.fillFromSection(testData.section.id, missingSourceId, testData.section.version),
+      repo.fillFromSection(testData.section.id, missingSourceId, {
+        expectedVersion: testData.section.version,
+      }),
     ).rejects.toBeInstanceOf(LeadFormDomainError);
   });
 

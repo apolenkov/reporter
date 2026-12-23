@@ -36,11 +36,9 @@ export class QueueRegistry implements OnModuleDestroy {
   async onModuleDestroy(): Promise<void> {
     await Promise.all(
       [...this.queues.entries()].map(([name, queue]) =>
-        closeBullMqResource(
-          `queue ${name}`,
-          () => queue.close(),
-          () => queue.disconnect(),
-        ),
+        closeBullMqResource(`queue ${name}`, () => queue.close(), {
+          forceClose: () => queue.disconnect(),
+        }),
       ),
     );
   }

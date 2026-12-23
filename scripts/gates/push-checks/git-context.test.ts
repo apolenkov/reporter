@@ -210,7 +210,6 @@ describe("real Git changed files and selection", () => {
       const matching = parsePushRefs(`refs/heads/topic ${head} refs/heads/topic ${ZERO}\n`);
       expect(decidePushRefs(matching.refs, head, (sha) => resolveCommit(root, sha))).toEqual({
         kind: "checks",
-        targetIsMain: false,
       });
 
       const mismatchLines = parsePushRefs(
@@ -225,7 +224,6 @@ describe("real Git changed files and selection", () => {
       const deletion = parsePushRefs(`refs/heads/old ${ZERO} refs/heads/old ${head}\n`);
       expect(decidePushRefs(deletion.refs, head, (sha) => resolveCommit(root, sha))).toEqual({
         kind: "deletions-only",
-        targetIsMain: false,
       });
 
       git(root, ["tag", "-a", "-m", "annotated", "v1", head]);
@@ -235,7 +233,6 @@ describe("real Git changed files and selection", () => {
       const tagRef = parsePushRefs(`refs/tags/v1 ${tagSha} refs/tags/v1 ${ZERO}\n`);
       expect(decidePushRefs(tagRef.refs, head, (sha) => resolveCommit(root, sha))).toEqual({
         kind: "checks",
-        targetIsMain: false,
       });
 
       const mainPlan = selectPushPlan({

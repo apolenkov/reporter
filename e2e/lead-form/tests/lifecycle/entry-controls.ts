@@ -17,6 +17,8 @@ export const SAVE_ROUTE = "**/trpc/*reports.saveDraft*";
 
 export const REOPEN_ROUTE = "**/trpc/*leadForm.requestReopen*";
 
+export const REQUEST_REOPEN_LABEL = "Request reopen";
+
 export const ACTIVITY_FORM = {
   role: "form",
   name: `This week update for ${LEAD_FORM_FIXTURE.activityName}`,
@@ -124,17 +126,9 @@ export function statusName(text: string): RegExp {
   return new RegExp(String.raw`^Choose outcome: ${label}\. Status: `);
 }
 
-/** Opens the canonical item editor from the separate Edit details action. */
-export async function openItemEditor(
-  text: string,
-  session?: string,
-  week: "This week" | "Next week" = "This week",
-): Promise<void> {
-  const titleName = `${text}: Edit text, ${week}`;
-  const context = await command(
-    [
-      "eval",
-      String.raw`(() => {
+// The accessible name carries a priority suffix, so the page strips it before matching.
+function detailsTargetScript(titleName: string): string {
+  return String.raw`(() => {
       const titles = [...document.querySelectorAll('.overview-record-trigger')]
         .filter(
           (element) =>
@@ -151,12 +145,17 @@ export async function openItemEditor(
         focus: actions[0]?.getAttribute('data-overview-focus'),
         parent: title?.closest('article')?.getAttribute('aria-label'),
       };
-    })()`,
-    ],
-    session,
-  );
-  assert(typeof context.result === "object" && context.result !== null);
-  const target = context.result as Record<string, unknown>;
+    })()`;
+}
+
+interface DetailsTarget {
+  readonly focus: string;
+  readonly parent: string;
+}
+
+function assertDetailsTarget(result: unknown, titleName: string): DetailsTarget {
+  assert(typeof result === "object" && result !== null);
+  const target = result as Record<string, unknown>;
   assert.equal(target.titleCount, 1, `Expected one ${titleName} trigger`);
   assert.equal(target.actionCount, 1, `Expected one details action for ${titleName}`);
   assert(
@@ -167,7 +166,11 @@ export async function openItemEditor(
     typeof target.parent === "string" && /^(Activity|Product) /u.test(target.parent),
     `Expected an Activity or Product owner for ${titleName}`,
   );
-  const selector = `[data-overview-focus=${JSON.stringify(target.focus)}]`;
+  return { focus: target.focus, parent: target.parent };
+}
+
+async function clickDetailsAction(focusKey: string, session?: string): Promise<void> {
+  const selector = `[data-overview-focus=${JSON.stringify(focusKey)}]`;
   const keyCount = await command(
     ["eval", `document.querySelectorAll(${JSON.stringify(selector)}).length`],
     session,
@@ -175,6 +178,18 @@ export async function openItemEditor(
   assert.equal(keyCount.result, 1, `Expected one ${selector}`);
   await centerControl(selector, session);
   await command(["click", selector], session);
+}
+
+/** Opens the canonical item editor from the separate Edit details action. */
+export async function openItemEditor(
+  text: string,
+  session?: string,
+  week: "This week" | "Next week" = "This week",
+): Promise<void> {
+  const titleName = `${text}: Edit text, ${week}`;
+  const context = await command(["eval", detailsTargetScript(titleName)], session);
+  const target = assertDetailsTarget(context.result, titleName);
+  await clickDetailsAction(target.focus, session);
   await waitScope({ role: "dialog", name: "Item" }, session);
   await findRole("button", "More details", "click", { session });
   const parent = target.parent.replace(/^(?:Activity|Product) /u, "");

@@ -51,21 +51,33 @@ export async function addExplicitNextCommitment(
   });
 }
 
-export async function addPrivacySentinels(
-  prisma: PrismaClient,
-  ownSection: ReportSection,
-  foreignSection: ReportSection,
-): Promise<void> {
+interface HeadComment {
+  id: string;
+  itemId: string;
+  text: string;
+}
+
+async function addHeadComment(prisma: PrismaClient, comment: HeadComment): Promise<void> {
+  await prisma.recordComment.create({
+    data: {
+      id: comment.id,
+      reviewerId: HEAD_ID,
+      text: comment.text,
+      itemId: comment.itemId,
+    },
+  });
+}
+
+async function addForeignSentinels(prisma: PrismaClient, section: ReportSection): Promise<void> {
   const foreignItem = await prisma.item.findFirst({
     where: {
-      reportSectionId: foreignSection.id,
+      reportSectionId: section.id,
       text: LEAD_FORM_FIXTURE.foreignText,
     },
   });
   if (!foreignItem) {
     throw new Error("E2E overlay: foreign privacy item not found");
   }
-
   await prisma.item.update({
     where: { id: foreignItem.id },
     data: {
@@ -73,40 +85,40 @@ export async function addPrivacySentinels(
       pausedReason: LEAD_FORM_FIXTURE.privateStrings.pausedReason,
     },
   });
-
-  await prisma.recordComment.create({
-    data: {
-      id: E2E_FOREIGN_COMMENT_ID,
-      reviewerId: HEAD_ID,
-      text: LEAD_FORM_FIXTURE.privateStrings.headComment,
-      itemId: foreignItem.id,
-    },
+  await addHeadComment(prisma, {
+    id: E2E_FOREIGN_COMMENT_ID,
+    text: LEAD_FORM_FIXTURE.privateStrings.headComment,
+    itemId: foreignItem.id,
   });
+}
 
+async function addOwnReviewComment(prisma: PrismaClient, section: ReportSection): Promise<void> {
   const ownItem = await prisma.item.findFirst({
     where: {
-      reportSectionId: ownSection.id,
+      reportSectionId: section.id,
       text: LEAD_FORM_FIXTURE.currentText,
     },
   });
   if (!ownItem) {
     throw new Error("E2E overlay: own current item not found");
   }
-
-  await prisma.recordComment.create({
-    data: {
-      id: E2E_OWN_COMMENT_ID,
-      reviewerId: HEAD_ID,
-      text: LEAD_FORM_FIXTURE.ownReviewComment,
-      itemId: ownItem.id,
-    },
+  await addHeadComment(prisma, {
+    id: E2E_OWN_COMMENT_ID,
+    text: LEAD_FORM_FIXTURE.ownReviewComment,
+    itemId: ownItem.id,
   });
 }
 
-export async function addSingleStageProduct(
+export async function addPrivacySentinels(
   prisma: PrismaClient,
-  section: ReportSection,
+  ownSection: ReportSection,
+  foreignSection: ReportSection,
 ): Promise<void> {
+  await addForeignSentinels(prisma, foreignSection);
+  await addOwnReviewComment(prisma, ownSection);
+}
+
+async function createStageProduct(prisma: PrismaClient): Promise<void> {
   await prisma.project.create({
     data: {
       id: E2E_PRODUCT_ID,
@@ -132,11 +144,13 @@ export async function addSingleStageProduct(
       projectId: E2E_PRODUCT_ID,
     },
   });
+}
 
+async function addGreenStatuses(prisma: PrismaClient, reportSectionId: string): Promise<void> {
   await prisma.projectStatus.create({
     data: {
       id: E2E_PROJECT_STATUS_ID,
-      reportSectionId: section.id,
+      reportSectionId,
       projectId: E2E_PRODUCT_ID,
       status: TrafficLightStatus.green,
     },
@@ -145,10 +159,18 @@ export async function addSingleStageProduct(
   await prisma.stageStatus.create({
     data: {
       id: E2E_STAGE_STATUS_ID,
-      reportSectionId: section.id,
+      reportSectionId,
       projectId: E2E_PRODUCT_ID,
       stageId: STAGE_DEV,
       status: TrafficLightStatus.green,
     },
   });
+}
+
+export async function addSingleStageProduct(
+  prisma: PrismaClient,
+  section: ReportSection,
+): Promise<void> {
+  await createStageProduct(prisma);
+  await addGreenStatuses(prisma, section.id);
 }

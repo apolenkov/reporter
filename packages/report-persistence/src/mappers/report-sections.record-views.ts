@@ -71,10 +71,9 @@ interface ItemView {
   comments: CommentView[];
 }
 
-export const toItemViews = (
-  items: SectionRow["items"],
+const groupOutcomeHistory = (
   events: SectionRow["itemOutcomeEvents"],
-): ItemView[] => {
+): ReadonlyMap<string, readonly ItemOutcomeEvent[]> => {
   const history = new Map<string, ItemOutcomeEvent[]>();
   for (const event of events) {
     const entry = itemOutcomeEventSchema.parse({
@@ -93,6 +92,14 @@ export const toItemViews = (
     entries.push(entry);
     history.set(event.stableId, entries);
   }
+  return history;
+};
+
+export const toItemViews = (
+  items: SectionRow["items"],
+  events: SectionRow["itemOutcomeEvents"],
+): ItemView[] => {
+  const history = groupOutcomeHistory(events);
   return items.map((item) => ({
     id: item.id,
     stableId: item.stableId,

@@ -55,17 +55,16 @@ const parseStructuredAnswer = (response: OpenAiCompatibleChatResponse): Grounded
   };
 };
 
+interface AnswerCall {
+  readonly config: OpenAiCompatibleAnswerConfig;
+  readonly operation: "answer" | "citation repair";
+  readonly signal?: AbortSignal | undefined;
+}
+
 const answerRequest = (
   transport: OpenAiCompatibleTransport,
   prompt: ReturnType<typeof buildGroundedAnswerPrompt>,
-  config: OpenAiCompatibleAnswerConfig,
-  {
-    operation,
-    signal,
-  }: Readonly<{
-    operation: "answer" | "citation repair";
-    signal?: AbortSignal | undefined;
-  }>,
+  { config, operation, signal }: AnswerCall,
 ): Promise<GroundedAnswer> => {
   return transport
     .chat(
@@ -99,20 +98,18 @@ export class OpenAiCompatibleAnswerAdapter
   }
 
   answer(input: GroundedAnswerInput, signal?: AbortSignal): Promise<GroundedAnswer> {
-    return answerRequest(
-      this.transport,
-      buildGroundedAnswerPrompt(input, this.config.prompts),
-      this.config,
-      { operation: "answer", signal },
-    );
+    return answerRequest(this.transport, buildGroundedAnswerPrompt(input, this.config.prompts), {
+      config: this.config,
+      operation: "answer",
+      signal,
+    });
   }
 
   repairAnswer(input: CitationRepairInput, signal?: AbortSignal): Promise<GroundedAnswer> {
-    return answerRequest(
-      this.transport,
-      buildCitationRepairPrompt(input, this.config.prompts),
-      this.config,
-      { operation: "citation repair", signal },
-    );
+    return answerRequest(this.transport, buildCitationRepairPrompt(input, this.config.prompts), {
+      config: this.config,
+      operation: "citation repair",
+      signal,
+    });
   }
 }

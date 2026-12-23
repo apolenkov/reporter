@@ -84,34 +84,34 @@ function load(ctx: Ctx, url: string | null): number {
   }
   quietState(ctx.browser);
   const loadMs = Math.round(performance.now() - start);
-  settleRate("trpc", reservedAt, PAGE_LOAD_COST, takeRequests(ctx.browser));
+  const actual = takeRequests(ctx.browser);
+  settleRate("trpc", reservedAt, { reserved: PAGE_LOAD_COST, actual });
   return loadMs;
 }
 
-type Outcome = Readonly<{
-  before: string;
-  after: string;
-  escaped: string;
-}>;
+/** A control and what pressing it produced. */
+interface Press {
+  readonly control: ProbedControl;
+  readonly result: PressResult;
+}
 
-function restore(
-  ctx: Ctx,
-  target: Target,
-  outcome: Outcome,
-  control: ProbedControl,
-): StepRecord["restoredBy"] {
-  const urlChanged = outcome.after.split("|")[0] !== outcome.before.split("|")[0];
+/** Undoes a visible change. Escape is tried first, unless the press navigated. */
+function restore(ctx: Ctx, target: Target, { control, result }: Press): StepRecord["restoredBy"] {
+  const { before, after } = result;
+  const escaped = result.urlChanged ? after : escapeState(ctx.browser);
+  const urlChanged = after.split("|")[0] !== before.split("|")[0];
   if (urlChanged) {
     settle(ctx, target.url, "navigate");
     return "navigate";
   }
-  if (outcome.after === outcome.before) return "none";
-  if (outcome.escaped === outcome.before) return "escape";
+  if (after === before) return "none";
+  if (escaped === before) return "escape";
   // An expander or toggle: pressing it again is cheaper than reloading the page.
   const reservedAt = pace("trpc", REPRESS_COST);
   const again = repress(ctx.browser, control);
-  settleRate("trpc", reservedAt, REPRESS_COST, takeRequests(ctx.browser));
-  if (again === outcome.before) return "toggle";
+  const actual = takeRequests(ctx.browser);
+  settleRate("trpc", reservedAt, { reserved: REPRESS_COST, actual });
+  if (again === before) return "toggle";
   settle(ctx, null, "reload");
   return "reload";
 }
@@ -121,7 +121,13 @@ const LOG_SEVERITY: Readonly<Record<string, "high" | "medium" | "low">> = {
   "page-error": "high",
 };
 
-function reportLogs(ctx: Ctx, place: Place, logs: readonly PressLog[], name: string): void {
+/** Logs captured during a press and the name of the pressed control. */
+interface PressLogs {
+  readonly logs: readonly PressLog[];
+  readonly name: string;
+}
+
+function reportLogs(ctx: Ctx, place: Place, { logs, name }: PressLogs): void {
   for (const log of logs)
     if (log.kind !== "network")
       add(ctx, place, {
@@ -153,16 +159,35 @@ export function hung(ctx: Ctx, target: Target, control: ProbedControl, cause: st
   };
 }
 
-/** Runs one batch; a failed browser call keeps the presses finished before it and flags the next one as hung. */
-export function runBatch(
-  ctx: Ctx,
-  target: Target,
-  controls: readonly ProbedControl[],
-): Readonly<{
+function reportBatchFailure(ctx: Ctx, target: Target, detail: string): void {
+  for (const kind of ["press-batch-failed", "coverage-incomplete"])
+    add(
+      ctx,
+      { page: target.key, shot: null },
+      {
+        severity: "medium",
+        kind,
+        detail,
+      },
+    );
+}
+
+type BatchRun = Readonly<{
   outcome: BatchOutcome;
   hungReason: string | null;
   restored: boolean;
-}> {
+}>;
+
+function logSlowBatch(ctx: Ctx, outcome: BatchOutcome, sent: number): void {
+  const total = Math.round(performance.now() - sent);
+  if (total > STALL_MS)
+    console.error(
+      `[${ctx.role.name}@${ctx.width}] slow batch: ${total} ms, in page ${outcome.took} ms, ${outcome.results.length} presses`,
+    );
+}
+
+/** Runs one batch; a failed browser call keeps the presses finished before it and flags the next one as hung. */
+export function runBatch(ctx: Ctx, target: Target, controls: readonly ProbedControl[]): BatchRun {
   const reservedAt = pace("trpc", BATCH_COST);
   try {
     const sent = performance.now();
@@ -172,28 +197,19 @@ export function runBatch(
       mode: ctx.config.mode,
     });
     if (outcome.error !== undefined) {
-      for (const kind of ["press-batch-failed", "coverage-incomplete"])
-        add(
-          ctx,
-          { page: target.key, shot: null },
-          {
-            severity: "medium",
-            kind,
-            detail: outcome.error,
-          },
-        );
+      reportBatchFailure(ctx, target, outcome.error);
       return { outcome, hungReason: outcome.error, restored: false };
     }
-    if (outcome.req !== null) settleRate("trpc", reservedAt, BATCH_COST, outcome.req);
-    const total = Math.round(performance.now() - sent);
-    if (total > STALL_MS)
-      console.error(
-        `[${ctx.role.name}@${ctx.width}] slow batch: ${total} ms, in page ${outcome.took} ms, ${outcome.results.length} presses`,
-      );
+    if (outcome.req !== null)
+      settleRate("trpc", reservedAt, { reserved: BATCH_COST, actual: outcome.req });
+    logSlowBatch(ctx, outcome, sent);
     return { outcome, hungReason: null, restored: true };
   } catch (error: unknown) {
-    return recoverBatch(ctx, target, error, () => {
-      settle(ctx, target.url, "hung");
+    return recoverBatch(ctx, target, {
+      primaryError: error,
+      restorePage: () => {
+        settle(ctx, target.url, "hung");
+      },
     });
   }
 }
@@ -205,7 +221,7 @@ export function recoveredPress(
   control: ProbedControl,
   result: PressResult,
 ): StepRecord {
-  reportLogs(ctx, { page: target.key, shot: null }, result.logs, control.name);
+  reportLogs(ctx, { page: target.key, shot: null }, { logs: result.logs, name: control.name });
   return {
     name: control.name,
     tag: control.tag,
@@ -219,46 +235,30 @@ export function recoveredPress(
   };
 }
 
-/** Turns one finished press into a step; a visible change is photographed, then undone. */
-export function finishPress(
-  ctx: Ctx,
-  target: Target,
-  control: ProbedControl,
-  result: PressResult,
-): StepRecord {
-  const base = { name: control.name, tag: control.tag };
-  if (result.status === "stale")
-    return {
-      ...base,
-      ...NO_EFFECT,
-      action: "error",
-      reason: result.reason ?? "stale select",
-    };
-  if (result.status === "invisible" || result.status === "obstructed") {
-    const reason =
-      result.status === "invisible"
-        ? "control is invisible or unreachable"
-        : "covered by another element";
-    add(
-      ctx,
-      { page: target.key, shot: null },
-      {
-        severity: "low",
-        kind: "click-failed",
-        detail: `${control.name}: ${reason}`,
-      },
-    );
-    return { ...base, ...NO_EFFECT, action: "error", reason };
-  }
-  const changed = result.after !== result.before;
-  const shot = changed
-    ? captureScreenshot(ctx, {
-        page: target.key,
-        filename: `${target.shotBase}.png`,
-      })
-    : null;
-  const place = { page: target.key, shot };
-  reportLogs(ctx, place, result.logs, control.name);
+function errorStep(control: ProbedControl, reason: string): StepRecord {
+  return { name: control.name, tag: control.tag, ...NO_EFFECT, action: "error", reason };
+}
+
+/** The press never landed: the control could not be clicked. */
+function clickFailedStep(ctx: Ctx, target: Target, { control, result }: Press): StepRecord {
+  const reason =
+    result.status === "invisible"
+      ? "control is invisible or unreachable"
+      : "covered by another element";
+  add(
+    ctx,
+    { page: target.key, shot: null },
+    {
+      severity: "low",
+      kind: "click-failed",
+      detail: `${control.name}: ${reason}`,
+    },
+  );
+  return errorStep(control, reason);
+}
+
+function reportPressEvidence(ctx: Ctx, place: Place, { control, result }: Press): void {
+  reportLogs(ctx, place, { logs: result.logs, name: control.name });
   if (result.ms > SLOW_MS) {
     add(ctx, place, {
       severity: "low",
@@ -266,20 +266,24 @@ export function finishPress(
       detail: `${control.name}: ${result.ms} ms`,
     });
   }
-  let restoredBy: StepRecord["restoredBy"] = "none";
-  if (changed) {
-    const urlMoved = result.urlChanged;
-    const escaped = urlMoved ? result.after : escapeState(ctx.browser);
-    restoredBy = restore(
-      ctx,
-      target,
-      { before: result.before, after: result.after, escaped },
-      control,
-    );
-  }
+}
+
+/** A visible change is photographed, then undone. */
+function pressedStep(ctx: Ctx, target: Target, press: Press): StepRecord {
+  const { control, result } = press;
+  const changed = result.after !== result.before;
+  const shot = changed
+    ? captureScreenshot(ctx, {
+        page: target.key,
+        filename: `${target.shotBase}.png`,
+      })
+    : null;
+  reportPressEvidence(ctx, { page: target.key, shot }, press);
+  const restoredBy = changed ? restore(ctx, target, press) : "none";
   if (process.env.CRAWL_TRACE) console.error(`[${ctx.role.name}] ${control.name} -> ${restoredBy}`);
   return {
-    ...base,
+    name: control.name,
+    tag: control.tag,
     action: "pressed",
     reason: null,
     urlChanged: restoredBy === "navigate",
@@ -289,6 +293,19 @@ export function finishPress(
     shot,
     logs: result.logs,
   };
+}
+
+/** Turns one finished press into a step. */
+export function finishPress(
+  ctx: Ctx,
+  target: Target,
+  control: ProbedControl,
+  result: PressResult,
+): StepRecord {
+  if (result.status === "stale") return errorStep(control, result.reason ?? "stale select");
+  if (result.status === "invisible" || result.status === "obstructed")
+    return clickFailedStep(ctx, target, { control, result });
+  return pressedStep(ctx, target, { control, result });
 }
 
 export function skipped(control: ProbedControl, reason: string): StepRecord {

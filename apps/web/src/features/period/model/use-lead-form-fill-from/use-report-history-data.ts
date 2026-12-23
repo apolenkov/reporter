@@ -30,6 +30,8 @@ export interface HistoryView {
   readonly truncated: boolean;
   readonly isLoading: boolean;
   readonly failure: {
+    // Set when the list is complete and only a refresh of it failed: when it was loaded.
+    readonly staleSince: number | null;
     readonly isRetrying: boolean;
     readonly retry: () => void;
   } | null;
@@ -97,6 +99,34 @@ function historyIsLoading(
   return false;
 }
 
+// A lead list with pages still to come is partial; rows kept from another archive scope are not
+// the data of this one. Only a complete list of this scope is merely out of date.
+function historyFailure(
+  query: {
+    readonly isError: boolean;
+    readonly isFetching: boolean;
+    readonly data: unknown;
+    readonly dataUpdatedAt: number;
+    readonly refetch: (options: { cancelRefetch: boolean }) => unknown;
+  },
+  // The paged list of a lead; the compiled history arrives whole.
+  pages: ReturnType<typeof useHistoryQueryState>["historyQ"] | null,
+): HistoryView["failure"] {
+  if (!query.isError) return null;
+  const partial = pages !== null && (pages.isFetchNextPageError || pages.hasNextPage);
+  return {
+    staleSince: query.data === undefined || partial ? null : query.dataUpdatedAt,
+    isRetrying: query.isFetching,
+    retry: () => {
+      if (pages?.isFetchNextPageError) {
+        void pages.fetchNextPage({ cancelRefetch: false });
+      } else {
+        void query.refetch({ cancelRefetch: false });
+      }
+    },
+  };
+}
+
 // Role selection also applies to cached data from disabled queries.
 export function useHistoryData(role: Role | null): HistoryView {
   const {
@@ -109,13 +139,20 @@ export function useHistoryData(role: Role | null): HistoryView {
     compiledData: loadedCompiledData,
   } = useHistoryQueryState(role);
   const locale = useAppLocale();
+  const dataUpdatedAt = isLead ? historyQ.dataUpdatedAt : compiledHistoryQ.dataUpdatedAt;
+  // Relative labels use the query's own update time, so the hydrated server
+  // and client renders read the same clock.
+  const now = useMemo(
+    () => (dataUpdatedAt > 0 ? new Date(dataUpdatedAt) : new Date()),
+    [dataUpdatedAt],
+  );
 
   const { allEntries, leadStreak } = useMemo(() => {
     const history = isLead ? (historyQ.data?.pages.flatMap((page) => page.items) ?? []) : [];
     return {
       allEntries: mapHistoryEntries(
         history,
-        new Date(),
+        now,
         locale,
         historyQ.data?.pages[0]?.organizationTimeZone,
       ),
@@ -127,7 +164,7 @@ export function useHistoryData(role: Role | null): HistoryView {
         })),
       ),
     };
-  }, [historyQ.data?.pages, isLead, locale]);
+  }, [historyQ.data?.pages, isLead, locale, now]);
 
   // Personal archive filtering applies locally. Compiled rows follow the server
   // scope, retaining the previous result while that scope loads or fails.
@@ -138,26 +175,14 @@ export function useHistoryData(role: Role | null): HistoryView {
     () =>
       mapCompiledHistoryEntries(
         compiledData?.entries ?? [],
-        new Date(),
+        now,
         locale,
         compiledData?.organizationTimeZone,
       ),
-    [compiledData?.entries, compiledData?.organizationTimeZone, locale],
+    [compiledData?.entries, compiledData?.organizationTimeZone, locale, now],
   );
-  const query = isLead ? historyQ : compiledHistoryQ;
-  const failure =
-    (isLead || usesCompiledHistory) && query.isError
-      ? {
-          isRetrying: query.isFetching,
-          retry: () => {
-            if (isLead && historyQ.isFetchNextPageError) {
-              void historyQ.fetchNextPage({ cancelRefetch: false });
-            } else {
-              void query.refetch({ cancelRefetch: false });
-            }
-          },
-        }
-      : null;
+  const leadFailure = isLead ? historyFailure(historyQ, historyQ) : null;
+  const failure = usesCompiledHistory ? historyFailure(compiledHistoryQ, null) : leadFailure;
 
   return {
     isLead,

@@ -58,7 +58,9 @@ describe("admin user deletion retains live reviewer history (integration)", () =
           groupId: expectDefined(data.lead.reportingGroupId),
         },
       });
-    } else if (kind === "verdict") {
+      return;
+    }
+    if (kind === "verdict") {
       await prisma.sectionReview.create({
         data: {
           reviewerId,
@@ -67,22 +69,24 @@ describe("admin user deletion retains live reviewer history (integration)", () =
           verdict: "approved",
         },
       });
-    } else if (kind === "comment") {
+      return;
+    }
+    if (kind === "comment") {
       await prisma.recordComment.create({
         data: { reviewerId, itemId, text: "Retained review comment" },
       });
-    } else {
-      await prisma.reopenRequest.create({
-        data: {
-          reportSectionId: data.section.id,
-          requestedById: data.lead.id,
-          status: kind === "reopen-approved" ? "approved" : "rejected",
-          reviewedById: reviewerId,
-          reviewedAt: new Date(),
-          reviewNote: "Retained reopen decision",
-        },
-      });
+      return;
     }
+    await prisma.reopenRequest.create({
+      data: {
+        reportSectionId: data.section.id,
+        requestedById: data.lead.id,
+        status: kind === "reopen-approved" ? "approved" : "rejected",
+        reviewedById: reviewerId,
+        reviewedAt: new Date(),
+        reviewNote: "Retained reopen decision",
+      },
+    });
   }
 
   function historyInsert(

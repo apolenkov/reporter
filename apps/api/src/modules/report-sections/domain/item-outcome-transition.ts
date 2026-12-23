@@ -60,6 +60,16 @@ function continueNextStepText(source: Item, command: ResolvePlanInput): string |
   return null;
 }
 
+function continuedState(source: Item, command: ResolvePlanInput): ItemOutcomeState {
+  return {
+    type: "current",
+    workflowStatus: "in_progress",
+    pausedReason: null,
+    nextStepText: continueNextStepText(source, command),
+    text: source.text,
+  };
+}
+
 function resolvedState(source: Item, command: ResolvePlanInput): ItemOutcomeState {
   switch (command.outcome) {
     case "done":
@@ -71,13 +81,7 @@ function resolvedState(source: Item, command: ResolvePlanInput): ItemOutcomeStat
         text: source.text,
       };
     case "continue":
-      return {
-        type: "current",
-        workflowStatus: "in_progress",
-        pausedReason: null,
-        nextStepText: continueNextStepText(source, command),
-        text: source.text,
-      };
+      return continuedState(source, command);
     case "plan_next":
       return nextPlanState(source, command);
     case "wont_do":
@@ -92,30 +96,28 @@ function resolvedState(source: Item, command: ResolvePlanInput): ItemOutcomeStat
   }
 }
 
-// The prior occurrence is evidence, never a mutation target. Current Plan next
-// keeps this week's result and stores a separate commitment on the same task.
 type ItemTransitionWorkflowStatus = "paused" | "planned" | "in_progress" | "postponed" | "done";
 
+// A type alias on purpose: Prisma Json input requires an index signature, which an interface lacks.
+type TransitionState = Readonly<{
+  type: "current" | "next";
+  workflowStatus: ItemTransitionWorkflowStatus;
+  pausedReason: string | null;
+  nextStepText: string | null;
+  text: string | null;
+}>;
+
+interface PlanTransition {
+  beforeState: TransitionState;
+  afterState: TransitionState;
+}
+
+// The prior occurrence is evidence, never a mutation target. Current Plan next
+// keeps this week's result and stores a separate commitment on the same task.
 export function resolveItemTransition(
   original: Item,
   command: ResolvePlanInput,
-): {
-  beforeState: Readonly<{
-    type: "current" | "next";
-    workflowStatus: ItemTransitionWorkflowStatus;
-    pausedReason: string | null;
-    nextStepText: string | null;
-    text: string | null;
-  }>;
-  afterState: Readonly<{
-    type: "current" | "next";
-    workflowStatus: ItemTransitionWorkflowStatus;
-    pausedReason: string | null;
-    nextStepText: string | null;
-    text: string | null;
-  }>;
-  text: string;
-} {
+): PlanTransition & { text: string } {
   const source = commandSource(original, command);
   if (command.source.kind === "current" && source.resolution != null) {
     throw new LeadFormConstraintError("Restore this plan before changing it.");
@@ -138,23 +140,7 @@ export function resolveItemTransition(
   };
 }
 
-export function restoreItemTransition(source: Item): {
-  beforeState: Readonly<{
-    type: "current" | "next";
-    workflowStatus: ItemTransitionWorkflowStatus;
-    pausedReason: string | null;
-    nextStepText: string | null;
-    text: string | null;
-  }>;
-  afterState: Readonly<{
-    type: "current" | "next";
-    workflowStatus: ItemTransitionWorkflowStatus;
-    pausedReason: string | null;
-    nextStepText: string | null;
-    text: string | null;
-  }>;
-  reversesEventId: string;
-} {
+export function restoreItemTransition(source: Item): PlanTransition & { reversesEventId: string } {
   if (source.resolution == null) {
     throw new LeadFormConstraintError("This plan is not cancelled.");
   }
@@ -176,22 +162,7 @@ export function restoreItemTransition(source: Item): {
 export function promoteItemTransition(
   source: Item,
   target: PromotePlanInput["target"] = "current",
-): {
-  beforeState: Readonly<{
-    type: "current" | "next";
-    workflowStatus: ItemTransitionWorkflowStatus;
-    pausedReason: string | null;
-    nextStepText: string | null;
-    text: string | null;
-  }>;
-  afterState: Readonly<{
-    type: "current" | "next";
-    workflowStatus: ItemTransitionWorkflowStatus;
-    pausedReason: string | null;
-    nextStepText: string | null;
-    text: string | null;
-  }>;
-} {
+): PlanTransition {
   if (source.workflowStatus === "done") {
     throw new LeadFormConstraintError("Completed work cannot be promoted.");
   }

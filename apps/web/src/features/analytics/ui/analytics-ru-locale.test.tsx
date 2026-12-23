@@ -37,6 +37,7 @@ describe("Analytics Russian locale", () => {
               projectName: "Payments",
               statuses: ["green", "red"],
               riskCounts: [0, 1],
+              newRiskCounts: [0, 1],
             },
           ]}
           openRisks={[0, 1]}
@@ -86,6 +87,8 @@ describe("Analytics Russian locale", () => {
     expect(screen.getByText("Лид")).toBeInTheDocument();
     expect(screen.getByText(/Отправлено/)).toBeInTheDocument();
     expect(screen.getByText("Не отправлено")).toBeInTheDocument();
+    expect(screen.getByText("Отправили 1 из 2")).toBeInTheDocument();
+    expect(screen.getByText("Последняя")).toBeInTheDocument();
     expect(screen.getByText("Открытые риски")).toBeInTheDocument();
     expect(screen.getByText("Последний статус")).toBeInTheDocument();
     expect(screen.getByText("Изменение рисков")).toBeInTheDocument();

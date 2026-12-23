@@ -7,6 +7,7 @@ import { useState } from "react";
 import { describe, expect, it } from "vitest";
 
 import { PortalTargetProvider } from "../../../../shared/ui/dialogs/document-body-portal";
+import { dialogOverlay } from "../../../../test-utils/dialog-overlay";
 import { RiskEditDialog } from "../../../review";
 import type { Product } from "../../model/status-overview-next-step/types";
 import { ItemEditDialog } from "./item-edit-dialog";
@@ -68,9 +69,7 @@ describe.each(["item", "risk"] as const)("%s editor discard focus", (kind) => {
     const field = document.querySelector<HTMLTextAreaElement>("textarea");
     if (!field) throw new Error("editor field missing");
     fireEvent.change(field, { target: { value: "changed" } });
-    const backdrop = screen.getByRole("dialog").parentElement;
-    if (!backdrop) throw new Error("backdrop missing");
-    await user.click(backdrop);
+    await user.click(dialogOverlay());
     await user.click(screen.getByRole("button", { name: "Keep editing" }));
     await user.keyboard("{Escape}");
     await user.click(screen.getByRole("button", { name: "Discard" }));

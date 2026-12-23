@@ -9,6 +9,7 @@ const config: KnipConfig = {
     ".": {
       entry: [
         "eslint-config/*.ts",
+        "standards/eslint.ts",
         "e2e/**/*.test.ts",
         "e2e/setup/lane/prepare.ts",
         "prisma/**/*.test.ts",

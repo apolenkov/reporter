@@ -44,7 +44,9 @@ describe("registerProcessErrorHandlers", () => {
 
     listener(new Error("boom"), Promise.resolve());
     listener(new Error("second"), Promise.resolve());
-    await vi.waitFor(() => expect(exitSpy).toHaveBeenCalledOnce());
+    await vi.waitFor(() => {
+      expect(exitSpy).toHaveBeenCalledOnce();
+    });
     expect(shutdown).toHaveBeenCalledOnce();
     expect(errorSpy).toHaveBeenCalledOnce();
     expect(errorSpy.mock.calls[0]?.[0]).toBe("unhandled rejection");
@@ -67,7 +69,9 @@ describe("registerProcessErrorHandlers", () => {
     const listener = process.listeners("uncaughtException").at(-1);
     if (!listener) throw new Error("uncaughtException listener not registered");
     listener(new Error("boom"), "uncaughtException");
-    await vi.waitFor(() => expect(exit).toHaveBeenCalledWith(1));
+    await vi.waitFor(() => {
+      expect(exit).toHaveBeenCalledWith(1);
+    });
     expect(writeSync).toHaveBeenCalledWith(
       process.stderr.fd,
       expect.stringContaining("shutdown timed out"),

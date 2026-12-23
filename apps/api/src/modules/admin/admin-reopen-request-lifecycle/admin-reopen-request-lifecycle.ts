@@ -19,46 +19,84 @@ import {
 // Group-scoped list/count + race-safe decide for reopen requests.
 const REQUEST_NOT_FOUND = "Reopen request not found.";
 
+function buildCursorFilter(
+  cursor: ListReopenRequestsInput["cursor"],
+): Prisma.ReopenRequestWhereInput | undefined {
+  return cursor
+    ? {
+        OR: [
+          { createdAt: { lt: new Date(cursor.createdAt) } },
+          {
+            createdAt: new Date(cursor.createdAt),
+            id: { lt: cursor.id },
+          },
+        ],
+      }
+    : undefined;
+}
+
+function buildSearchFilter(
+  search: ListReopenRequestsInput["search"],
+): Prisma.ReopenRequestWhereInput | undefined {
+  if (!search) return undefined;
+  const match = { contains: search, mode: "insensitive" } as const;
+  return {
+    OR: [
+      { requestedBy: { name: match } },
+      { requestedBy: { email: match } },
+      { reportSection: { report: { weekLabel: match } } },
+      { reason: match },
+      { reviewNote: match },
+    ],
+  };
+}
+
 function buildReopenListFilters(input: ListReopenRequestsInput): Prisma.ReopenRequestWhereInput[] {
-  const cursorFilter: Prisma.ReopenRequestWhereInput | undefined = input.cursor
-    ? {
-        OR: [
-          { createdAt: { lt: new Date(input.cursor.createdAt) } },
-          {
-            createdAt: new Date(input.cursor.createdAt),
-            id: { lt: input.cursor.id },
-          },
-        ],
-      }
-    : undefined;
-  const searchFilter: Prisma.ReopenRequestWhereInput | undefined = input.search
-    ? {
-        OR: [
-          {
-            requestedBy: {
-              name: { contains: input.search, mode: "insensitive" },
-            },
-          },
-          {
-            requestedBy: {
-              email: { contains: input.search, mode: "insensitive" },
-            },
-          },
-          {
-            reportSection: {
-              report: {
-                weekLabel: { contains: input.search, mode: "insensitive" },
-              },
-            },
-          },
-          { reason: { contains: input.search, mode: "insensitive" } },
-          { reviewNote: { contains: input.search, mode: "insensitive" } },
-        ],
-      }
-    : undefined;
+  const cursorFilter = buildCursorFilter(input.cursor);
+  const searchFilter = buildSearchFilter(input.search);
   return [cursorFilter, searchFilter].filter(
     (filter): filter is Prisma.ReopenRequestWhereInput => filter !== undefined,
   );
+}
+
+const REOPEN_ROW_INCLUDE = {
+  requestedBy: { select: { id: true, name: true, email: true } },
+  reviewedBy: { select: { id: true, name: true, email: true } },
+  reportSection: {
+    include: {
+      report: {
+        select: {
+          id: true,
+          weekLabel: true,
+          periodStart: true,
+          periodEnd: true,
+        },
+      },
+    },
+  },
+} as const satisfies Prisma.ReopenRequestInclude;
+
+type IncludedReopenRequest = Prisma.ReopenRequestGetPayload<{ include: typeof REOPEN_ROW_INCLUDE }>;
+
+function toReopenRequestRow(r: IncludedReopenRequest): ReopenRequestRow {
+  return {
+    id: r.id,
+    reportSectionId: r.reportSectionId,
+    reason: r.reason,
+    status: r.status,
+    reviewNote: r.reviewNote,
+    reviewedAt: r.reviewedAt,
+    createdAt: r.createdAt,
+    requestedBy: r.requestedBy,
+    reviewedBy: r.reviewedBy,
+    sectionStatus: r.reportSection.status,
+    report: {
+      id: r.reportSection.report.id,
+      weekLabel: r.reportSection.report.weekLabel,
+      periodStart: r.reportSection.report.periodStart,
+      periodEnd: r.reportSection.report.periodEnd,
+    },
+  };
 }
 
 // Scope is ReportSectionWhereInput, so it nests under reportSection.
@@ -77,41 +115,9 @@ export async function listReopenRequests(
     },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     take: input.limit + 1,
-    include: {
-      requestedBy: { select: { id: true, name: true, email: true } },
-      reviewedBy: { select: { id: true, name: true, email: true } },
-      reportSection: {
-        include: {
-          report: {
-            select: {
-              id: true,
-              weekLabel: true,
-              periodStart: true,
-              periodEnd: true,
-            },
-          },
-        },
-      },
-    },
+    include: REOPEN_ROW_INCLUDE,
   });
-  return rows.map((r) => ({
-    id: r.id,
-    reportSectionId: r.reportSectionId,
-    reason: r.reason,
-    status: r.status,
-    reviewNote: r.reviewNote,
-    reviewedAt: r.reviewedAt,
-    createdAt: r.createdAt,
-    requestedBy: r.requestedBy,
-    reviewedBy: r.reviewedBy,
-    sectionStatus: r.reportSection.status,
-    report: {
-      id: r.reportSection.report.id,
-      weekLabel: r.reportSection.report.weekLabel,
-      periodStart: r.reportSection.report.periodStart,
-      periodEnd: r.reportSection.report.periodEnd,
-    },
-  }));
+  return rows.map(toReopenRequestRow);
 }
 
 export async function countPendingReopenRequests(
@@ -192,6 +198,114 @@ async function applyDecision(
   return applyApproval(tx, req, input);
 }
 
+interface ScopedReopenRequest extends DecidableReopenRequest {
+  readonly reportSection: { readonly authorId: string };
+}
+
+// The actor's entitlement as re-read under the user lock.
+interface CurrentReviewer {
+  readonly role: "head" | "admin";
+  readonly reportingGroupId: string | null;
+}
+
+async function findRequestInScope(
+  tx: Prisma.TransactionClient,
+  requestId: string,
+  scope: Record<string, unknown>,
+): Promise<ScopedReopenRequest> {
+  const req = await tx.reopenRequest.findFirst({
+    where: { id: requestId, reportSection: scope },
+    select: {
+      id: true,
+      reportSectionId: true,
+      reportSection: { select: { authorId: true } },
+    },
+  });
+  if (!req) {
+    throw new AdminReopenRequestNotFoundError(REQUEST_NOT_FOUND);
+  }
+  return req;
+}
+
+async function lockDecisionUsers(
+  tx: Prisma.TransactionClient,
+  actorId: string,
+  authorId: string,
+): Promise<void> {
+  const userIds = [...new Set([actorId, authorId])].sort((left, right) =>
+    left.localeCompare(right),
+  );
+  for (const userId of userIds) {
+    if (!(await lockUser(tx, userId))) {
+      throw new AdminReopenRequestNotFoundError(REQUEST_NOT_FOUND);
+    }
+  }
+}
+
+async function lockEditableReportForDecision(
+  tx: Prisma.TransactionClient,
+  sectionId: string,
+): Promise<void> {
+  const gate = await lockCurrentEditableReport(tx, { sectionId });
+  if (gate.kind === "inconsistent") {
+    throw new PeriodLifecycleIntegrityError();
+  }
+  // A period deletion that won before this lock cascaded the request away.
+  if (gate.kind === "not-found") {
+    throw new AdminReopenRequestNotFoundError(REQUEST_NOT_FOUND);
+  }
+  if (gate.kind !== "editable") {
+    throw new LeadFormConstraintError("Cannot decide a reopen request outside an editable report.");
+  }
+}
+
+async function requireCurrentReviewer(
+  tx: Prisma.TransactionClient,
+  input: DecideReopenRequestInput,
+): Promise<CurrentReviewer> {
+  const actor = await tx.user.findUnique({
+    where: { id: input.session.userId },
+    select: { isActive: true, role: true, reportingGroupId: true },
+  });
+  if (
+    !actor?.isActive ||
+    (actor.role !== "head" && actor.role !== "admin") ||
+    input.decidedBy !== input.session.userId
+  ) {
+    throw new AdminAccessError("You can no longer decide reopen requests.");
+  }
+  return { role: actor.role, reportingGroupId: actor.reportingGroupId };
+}
+
+async function findRequestStillInScope(
+  tx: Prisma.TransactionClient,
+  req: ScopedReopenRequest,
+  reviewer: CurrentReviewer,
+): Promise<DecidableReopenRequest> {
+  const current = await tx.reopenRequest.findFirst({
+    where: {
+      id: req.id,
+      reportSectionId: req.reportSectionId,
+      reportSection: {
+        ...groupScopeFilter(
+          {
+            role: reviewer.role,
+            reportingGroupId: reviewer.reportingGroupId ?? undefined,
+            viewerGroupAccess: [],
+          },
+          "reportSection",
+        ),
+        authorId: req.reportSection.authorId,
+      },
+    },
+    select: { id: true, reportSectionId: true },
+  });
+  if (!current) {
+    throw new AdminReopenRequestNotFoundError(REQUEST_NOT_FOUND);
+  }
+  return current;
+}
+
 // User locks exclude actor/author reassignment until the decision commits.
 // Keep the shared User -> Report order, then re-read current entitlement.
 // Contract: openspec/specs/reopen-requests/spec.md (current group scope).
@@ -201,72 +315,11 @@ export async function decideReopenRequest(
 ): Promise<ReopenDecisionOutcome> {
   const scope = groupScopeFilter(input.session, "reportSection");
   return prisma.$transaction(async (tx) => {
-    const req = await tx.reopenRequest.findFirst({
-      where: { id: input.id, reportSection: scope },
-      select: {
-        id: true,
-        reportSectionId: true,
-        reportSection: { select: { authorId: true } },
-      },
-    });
-    if (!req) {
-      throw new AdminReopenRequestNotFoundError(REQUEST_NOT_FOUND);
-    }
-    const userIds = [...new Set([input.session.userId, req.reportSection.authorId])].sort(
-      (left, right) => left.localeCompare(right),
-    );
-    for (const userId of userIds) {
-      if (!(await lockUser(tx, userId))) {
-        throw new AdminReopenRequestNotFoundError(REQUEST_NOT_FOUND);
-      }
-    }
-    const gate = await lockCurrentEditableReport(tx, {
-      sectionId: req.reportSectionId,
-    });
-    if (gate.kind === "inconsistent") {
-      throw new PeriodLifecycleIntegrityError();
-    }
-    // A period deletion that won before this lock cascaded the request away.
-    if (gate.kind === "not-found") {
-      throw new AdminReopenRequestNotFoundError(REQUEST_NOT_FOUND);
-    }
-    if (gate.kind !== "editable") {
-      throw new LeadFormConstraintError(
-        "Cannot decide a reopen request outside an editable report.",
-      );
-    }
-    const actor = await tx.user.findUnique({
-      where: { id: input.session.userId },
-      select: { isActive: true, role: true, reportingGroupId: true },
-    });
-    if (
-      !actor?.isActive ||
-      (actor.role !== "head" && actor.role !== "admin") ||
-      input.decidedBy !== input.session.userId
-    ) {
-      throw new AdminAccessError("You can no longer decide reopen requests.");
-    }
-    const current = await tx.reopenRequest.findFirst({
-      where: {
-        id: req.id,
-        reportSectionId: req.reportSectionId,
-        reportSection: {
-          ...groupScopeFilter(
-            {
-              role: actor.role,
-              reportingGroupId: actor.reportingGroupId ?? undefined,
-              viewerGroupAccess: [],
-            },
-            "reportSection",
-          ),
-          authorId: req.reportSection.authorId,
-        },
-      },
-      select: { id: true, reportSectionId: true },
-    });
-    if (!current) {
-      throw new AdminReopenRequestNotFoundError(REQUEST_NOT_FOUND);
-    }
+    const req = await findRequestInScope(tx, input.id, scope);
+    await lockDecisionUsers(tx, input.session.userId, req.reportSection.authorId);
+    await lockEditableReportForDecision(tx, req.reportSectionId);
+    const reviewer = await requireCurrentReviewer(tx, input);
+    const current = await findRequestStillInScope(tx, req, reviewer);
     return applyDecision(tx, current, input);
   });
 }

@@ -56,6 +56,42 @@ async function requireProjectLead(
   return project.leadId;
 }
 
+// A concurrent attach won the unique index: the winner's row decides.
+async function resolveConcurrentAttach(
+  tx: Prisma.TransactionClient,
+  input: GroupProductEdgeInput,
+): Promise<GroupProduct> {
+  const winner = await tx.groupProduct.findUnique({
+    where: { productId: input.productId },
+  });
+  if (winner?.groupId === input.groupId) return groupProductSchema.parse(winner);
+  if (winner) return throwProductOwnershipConflict(tx, winner.groupId);
+  throw new AdminGroupProductConflictError(
+    "Product ownership changed concurrently. Refresh and try again.",
+  );
+}
+
+async function createProductEdge(
+  tx: Prisma.TransactionClient,
+  input: GroupProductEdgeInput,
+): Promise<GroupProduct> {
+  try {
+    const row = await tx.groupProduct.create({
+      data: { groupId: input.groupId, productId: input.productId },
+    });
+    return groupProductSchema.parse(row);
+  } catch (error) {
+    if (
+      !isUniqueViolation(error, {
+        index: "GroupProduct_productId_key",
+        columns: ["productId"],
+      })
+    )
+      throw error;
+    return resolveConcurrentAttach(tx, input);
+  }
+}
+
 // One group per product: same group is idempotent; different group rejects
 // (no silent ownership move — UI must detach first).
 export async function attachProductToGroup(
@@ -76,28 +112,7 @@ export async function attachProductToGroup(
     if (existing) {
       return throwProductOwnershipConflict(tx, existing.groupId);
     }
-    try {
-      const row = await tx.groupProduct.create({
-        data: { groupId: input.groupId, productId: input.productId },
-      });
-      return groupProductSchema.parse(row);
-    } catch (error) {
-      if (
-        !isUniqueViolation(error, {
-          index: "GroupProduct_productId_key",
-          columns: ["productId"],
-        })
-      )
-        throw error;
-      const winner = await tx.groupProduct.findUnique({
-        where: { productId: input.productId },
-      });
-      if (winner?.groupId === input.groupId) return groupProductSchema.parse(winner);
-      if (winner) return throwProductOwnershipConflict(tx, winner.groupId);
-      throw new AdminGroupProductConflictError(
-        "Product ownership changed concurrently. Refresh and try again.",
-      );
-    }
+    return createProductEdge(tx, input);
   });
 }
 

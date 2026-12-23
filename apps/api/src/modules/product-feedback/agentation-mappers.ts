@@ -75,6 +75,63 @@ function present<const Key extends string, Value>(
   return value === null ? {} : ({ [key]: value } as Record<Key, Value>);
 }
 
+type ElementDetail =
+  | "selectedText"
+  | "boundingBox"
+  | "nearbyText"
+  | "cssClasses"
+  | "nearbyElements"
+  | "computedStyles"
+  | "fullPath"
+  | "accessibility";
+
+function elementDetails(
+  row: AnnotationWithThread,
+): Pick<MappedAgentationAnnotation, ElementDetail> {
+  return {
+    ...present("selectedText", row.selectedText),
+    ...present("boundingBox", row.boundingBox),
+    ...present("nearbyText", row.nearbyText),
+    ...present("cssClasses", row.cssClasses),
+    ...present("nearbyElements", row.nearbyElements),
+    ...present("computedStyles", row.computedStyles),
+    ...present("fullPath", row.fullPath),
+    ...present("accessibility", row.accessibility),
+  };
+}
+
+type SourceDetail =
+  | "reactComponents"
+  | "sourceFile"
+  | "drawingIndex"
+  | "elementBoundingBoxes"
+  | "placement"
+  | "rearrange"
+  | "url";
+
+function sourceDetails(row: AnnotationWithThread): Pick<MappedAgentationAnnotation, SourceDetail> {
+  return {
+    ...present("reactComponents", row.reactComponents),
+    ...present("sourceFile", row.sourceFile),
+    ...present("drawingIndex", row.drawingIndex),
+    ...present("elementBoundingBoxes", row.elementBoundingBoxes),
+    ...present("placement", row.placement),
+    ...present("rearrange", row.rearrange),
+    ...present("url", row.url),
+  };
+}
+
+function mapThreadMessage(
+  message: AnnotationWithThread["threadMessages"][number],
+): MappedAgentationThreadMessage {
+  return {
+    id: message.id,
+    role: message.role,
+    content: message.content,
+    timestamp: Number(message.timestamp),
+  };
+}
+
 export function mapAnnotation(row: AnnotationWithThread): MappedAgentationAnnotation {
   return {
     id: row.id,
@@ -86,33 +143,15 @@ export function mapAnnotation(row: AnnotationWithThread): MappedAgentationAnnota
     element: row.element,
     elementPath: row.elementPath,
     timestamp: Number(row.timestamp),
-    ...present("selectedText", row.selectedText),
-    ...present("boundingBox", row.boundingBox),
-    ...present("nearbyText", row.nearbyText),
-    ...present("cssClasses", row.cssClasses),
-    ...present("nearbyElements", row.nearbyElements),
-    ...present("computedStyles", row.computedStyles),
-    ...present("fullPath", row.fullPath),
-    ...present("accessibility", row.accessibility),
+    ...elementDetails(row),
     isMultiSelect: row.isMultiSelect,
     isFixed: row.isFixed,
-    ...present("reactComponents", row.reactComponents),
-    ...present("sourceFile", row.sourceFile),
-    ...present("drawingIndex", row.drawingIndex),
-    ...present("elementBoundingBoxes", row.elementBoundingBoxes),
-    ...present("placement", row.placement),
-    ...present("rearrange", row.rearrange),
-    ...present("url", row.url),
+    ...sourceDetails(row),
     kind: row.kind,
     ...present("intent", row.intent),
     ...present("severity", row.severity),
     status: row.status,
-    thread: row.threadMessages.map((message) => ({
-      id: message.id,
-      role: message.role,
-      content: message.content,
-      timestamp: Number(message.timestamp),
-    })),
+    thread: row.threadMessages.map(mapThreadMessage),
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
     ...present("resolvedAt", row.resolvedAt?.toISOString() ?? null),

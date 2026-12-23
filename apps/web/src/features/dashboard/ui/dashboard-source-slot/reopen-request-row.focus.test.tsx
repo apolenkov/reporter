@@ -4,7 +4,7 @@ import "@testing-library/jest-dom/vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ReopenRequestRow } from "./reopen-request-row";
 
@@ -49,6 +49,7 @@ function FocusHarness({
         <ReopenRequestRow
           key={request.id}
           request={request}
+          timeZone="Europe/Moscow"
           isResponding={respondingId === request.id}
           note={note}
           onNoteChange={setNote}
@@ -65,6 +66,33 @@ function FocusHarness({
 }
 
 describe("ReopenRequestRow response focus", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("shows the requested moment on the organization clock with the year when older", () => {
+    vi.stubEnv("TZ", "America/New_York");
+    render(
+      <ul>
+        <ReopenRequestRow
+          request={{ ...requests[0], createdAt: "2024-12-31T22:30:00.000Z" }}
+          timeZone="Europe/Moscow"
+          isResponding={false}
+          note=""
+          onNoteChange={vi.fn()}
+          onStartRespond={vi.fn()}
+          onCancel={vi.fn()}
+          onReject={vi.fn()}
+          onApprove={vi.fn()}
+          isPending={false}
+          pendingDecision={undefined}
+        />
+      </ul>,
+    );
+
+    expect(screen.getByText(/Wed, Jan 1, 2025, 1:30\s+AM MSK/)).toBeVisible();
+  });
+
   it("moves focus into the keyboard-selected row and restores its Respond action on Cancel", async () => {
     const user = userEvent.setup();
     const onApprove = vi.fn();

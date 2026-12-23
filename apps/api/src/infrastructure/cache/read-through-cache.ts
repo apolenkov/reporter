@@ -3,11 +3,11 @@ import { Redis } from "ioredis";
 
 import type { EnvConfig } from "../config/env.schema";
 import { buildFailOpenRedisConnectionOptions } from "../config/redis-connection";
-import { redisCacheErrorsTotal } from "../metrics/metrics.registry.js";
-import { parseJson, serializeForCache } from "./read-through-cache.serialization.js";
+import { describeError, reportDegraded } from "./read-through-cache.degradation.js";
+import { readCachedHit, readCacheState } from "./read-through-cache.read.js";
+import { serializeForCache } from "./read-through-cache.serialization.js";
 
 const SCAN_BATCH_SIZE = 100;
-const CACHE_READ_PHASE = "cache.read";
 const CACHE_INVALIDATE_PHASE = "cache.invalidate";
 // One epoch per cache instance: invalidateByPrefix bumps it before its scan, and
 // a compute that started earlier refuses to cache its pre-invalidation value.
@@ -35,50 +35,6 @@ export interface ReadThroughCacheOptions {
   readonly keyPrefix: string;
 }
 
-function describeError(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
-
-function parseCachedValue(
-  logger: Logger,
-  key: string,
-  cached: string,
-  validate: ((value: unknown) => boolean) | undefined,
-): unknown {
-  const outcome = parseJson(cached);
-  if (!outcome.ok) {
-    logger.warn("cache value parse failed; recomputing", {
-      phase: CACHE_READ_PHASE,
-      key,
-    });
-    redisCacheErrorsTotal.inc({ operation: "parse" });
-    return undefined;
-  }
-  const parsed = outcome.value;
-  if (validate === undefined) {
-    return parsed;
-  }
-  try {
-    if (validate(parsed)) {
-      return parsed;
-    }
-  } catch (error) {
-    logger.warn("cache value validator threw; recomputing", {
-      phase: CACHE_READ_PHASE,
-      key,
-      error: describeError(error),
-    });
-    redisCacheErrorsTotal.inc({ operation: "validation" });
-    return undefined;
-  }
-  logger.warn("cache value failed validation; recomputing", {
-    phase: CACHE_READ_PHASE,
-    key,
-  });
-  redisCacheErrorsTotal.inc({ operation: "validation" });
-  return undefined;
-}
-
 // The epoch comparison and the write happen in ONE Redis round trip, so an
 // invalidation cannot land between them and be overwritten by a compute that
 // already captured its pre-invalidation epoch. Returns 1 when the value was
@@ -97,13 +53,18 @@ interface CacheRuntime {
   readonly ttlSeconds: number;
   readonly generationKey: string;
   readonly localInvalidations: () => number;
+  readonly noteInvalidation: () => void;
+}
+
+interface GenerationWrite {
+  readonly namespaced: string;
+  readonly expectedGeneration: string;
+  readonly serialized: string;
 }
 
 async function writeIfGenerationMatches(
   runtime: CacheRuntime,
-  namespaced: string,
-  expectedGeneration: string,
-  serialized: string,
+  { namespaced, expectedGeneration, serialized }: GenerationWrite,
 ): Promise<boolean> {
   const { redis, generationKey, ttlSeconds } = runtime;
   const result: unknown = await redis.eval(
@@ -118,98 +79,89 @@ async function writeIfGenerationMatches(
   return result === 1;
 }
 
-type CacheReadState =
-  | { readonly ok: false; readonly error: unknown }
-  | {
-      readonly ok: true;
-      readonly cached: string | null;
-      readonly generation: string;
-    };
-
-const READ_STATE_SCRIPT = `
-local cached, generation = redis.call('GET', KEYS[1]), redis.call('GET', KEYS[2])
-return {cached, (generation or '0')}`;
-
-async function readCacheState(
-  redis: Redis,
-  namespaced: string,
-  generationKey: string,
-): Promise<CacheReadState> {
-  try {
-    const raw: unknown = await redis.eval(READ_STATE_SCRIPT, 2, namespaced, generationKey);
-    if (!Array.isArray(raw) || raw.length !== 2)
-      return { ok: false, error: new Error("cache state script shape") };
-    const [cachedRaw, generationRaw] = raw as [unknown, unknown];
-    const cached = typeof cachedRaw === "string" ? cachedRaw : null;
-    const generation = typeof generationRaw === "string" ? generationRaw : "0";
-    return { ok: true, cached, generation };
-  } catch (error) {
-    return { ok: false, error };
-  }
+interface CacheEntry {
+  readonly key: string;
+  readonly namespaced: string;
 }
 
-async function getOrComputeImpl<T>(
+interface CacheLoader<T> {
+  readonly fn: () => Promise<T>;
+  readonly validate: ((value: unknown) => boolean) | undefined;
+}
+
+async function persistValue(
   runtime: CacheRuntime,
-  entry: { readonly key: string; readonly namespaced: string },
-  fn: () => Promise<T>,
-  validate: ((value: unknown) => boolean) | undefined,
-): Promise<T> {
-  const { redis, logger, generationKey } = runtime;
-  const { key, namespaced } = entry;
-  const invalidationsBefore = runtime.localInvalidations();
-  const state = await readCacheState(redis, namespaced, generationKey);
-  if (state.ok && state.cached !== null) {
-    const parsed = parseCachedValue(logger, key, state.cached, validate);
-    if (parsed !== undefined) {
-      logger.debug(`cache hit key=${key}`);
-      return parsed as T;
-    }
-  }
-  if (!state.ok) {
-    logger.warn("cache read failed; falling through to compute", {
-      phase: CACHE_READ_PHASE,
-      key,
-      error: describeError(state.error),
-    });
-    redisCacheErrorsTotal.inc({ operation: "read" });
-  }
-  // Captured before the compute: an invalidation that commits while fn() runs
-  // must stop this value from being cached.
-  const generationBefore = state.ok ? state.generation : null;
-  logger.debug(`cache miss key=${key}`);
-  const fresh = await fn();
-  const serialized = serializeForCache(fresh);
-  if (!serialized.ok || generationBefore === null) {
-    // Either the value has no cacheable JSON form, or the epoch could not be read
-    // before the compute so freshness cannot be proven; the caller still gets its
-    // value and the cache simply stays unwritten.
-    logger.debug(`cache write skipped key=${key}`);
-    return fresh;
-  }
-  if (runtime.localInvalidations() !== invalidationsBefore) {
-    logger.debug(`cache write skipped after in-process invalidation key=${key}`);
-    return fresh;
-  }
+  key: string,
+  write: GenerationWrite,
+): Promise<void> {
+  const { logger } = runtime;
   try {
-    const written = await writeIfGenerationMatches(
-      runtime,
-      namespaced,
-      generationBefore,
-      serialized.value,
-    );
+    const written = await writeIfGenerationMatches(runtime, write);
     if (!written) {
       // An invalidation committed while this compute was running, so its input
       // may predate that commit; caching it would resurrect stale data.
       logger.debug(`cache write skipped after invalidation key=${key}`);
     }
   } catch (error) {
-    logger.warn("cache write failed", {
-      phase: "cache.write",
-      key,
-      error: describeError(error),
+    reportDegraded(logger, {
+      operation: "write",
+      message: "cache write failed",
+      context: { phase: "cache.write", key, error: describeError(error) },
     });
-    redisCacheErrorsTotal.inc({ operation: "write" });
   }
+}
+
+// Freshness baseline captured before the compute started.
+interface ComputeBaseline {
+  readonly generationBefore: string | null;
+  readonly invalidationsBefore: number;
+}
+
+async function cacheFreshValue(
+  runtime: CacheRuntime,
+  { key, namespaced }: CacheEntry,
+  computed: ComputeBaseline & { readonly fresh: unknown },
+): Promise<void> {
+  const { logger } = runtime;
+  const { fresh, generationBefore, invalidationsBefore } = computed;
+  const serialized = serializeForCache(fresh);
+  if (!serialized.ok || generationBefore === null) {
+    // Either the value has no cacheable JSON form, or the epoch could not be read
+    // before the compute so freshness cannot be proven; the caller still gets its
+    // value and the cache simply stays unwritten.
+    logger.debug(`cache write skipped key=${key}`);
+    return;
+  }
+  if (runtime.localInvalidations() !== invalidationsBefore) {
+    logger.debug(`cache write skipped after in-process invalidation key=${key}`);
+    return;
+  }
+  await persistValue(runtime, key, {
+    namespaced,
+    expectedGeneration: generationBefore,
+    serialized: serialized.value,
+  });
+}
+
+async function getOrComputeImpl<T>(
+  runtime: CacheRuntime,
+  entry: CacheEntry,
+  { fn, validate }: CacheLoader<T>,
+): Promise<T> {
+  const { redis, logger, generationKey } = runtime;
+  const { key, namespaced } = entry;
+  const invalidationsBefore = runtime.localInvalidations();
+  const state = await readCacheState(redis, namespaced, generationKey);
+  const hit = readCachedHit(logger, { key, state }, validate);
+  if (hit !== undefined) {
+    return hit as T;
+  }
+  // Captured before the compute: an invalidation that commits while fn() runs
+  // must stop this value from being cached.
+  const generationBefore = state.ok ? state.generation : null;
+  logger.debug(`cache miss key=${key}`);
+  const fresh = await fn();
+  await cacheFreshValue(runtime, entry, { fresh, generationBefore, invalidationsBefore });
   return fresh;
 }
 
@@ -223,11 +175,11 @@ async function deleteBatch(redis: Redis, logger: Logger, batch: readonly string[
   try {
     await redis.del(...batch);
   } catch (error) {
-    logger.warn("cache invalidation delete failed", {
-      phase: CACHE_INVALIDATE_PHASE,
-      error: describeError(error),
+    reportDegraded(logger, {
+      operation: "delete",
+      message: "cache invalidation delete failed",
+      context: { phase: CACHE_INVALIDATE_PHASE, error: describeError(error) },
     });
-    redisCacheErrorsTotal.inc({ operation: "delete" });
   }
 }
 
@@ -244,32 +196,86 @@ async function scanAndDelete(runtime: CacheRuntime, match: string): Promise<void
   }
 }
 
-export function createRedisReadThroughCache(
-  options: ReadThroughCacheOptions,
-): RedisReadThroughCache {
-  const { connection, loggerName, ttlSeconds, keyPrefix } = options;
-  const logger = new Logger(loggerName);
+function connectCacheRedis(
+  connection: ReadThroughCacheOptions["connection"],
+  logger: Logger,
+): Redis {
   const redis = new Redis({
     ...buildFailOpenRedisConnectionOptions(connection),
   });
-  const generationKey = `${keyPrefix}${GENERATION_KEY}`;
-  const invalidations = { count: 0 };
-  const runtime: CacheRuntime = {
-    redis,
-    logger,
-    ttlSeconds,
-    generationKey,
-    localInvalidations: () => invalidations.count,
-  };
   // A Redis blip must not crash the process, but it also must not pass
   // unseen: log AND count every connection-level error event.
   redis.on("error", (error: unknown) => {
-    logger.warn("redis connection error", {
-      phase: "cache.redis",
-      error: describeError(error),
+    reportDegraded(logger, {
+      operation: "connection",
+      message: "redis connection error",
+      context: { phase: "cache.redis", error: describeError(error) },
     });
-    redisCacheErrorsTotal.inc({ operation: "connection" });
   });
+  return redis;
+}
+
+async function bumpGeneration(runtime: CacheRuntime, prefix: string): Promise<void> {
+  const { redis, logger, generationKey } = runtime;
+  try {
+    await redis.incr(generationKey);
+  } catch (error) {
+    reportDegraded(logger, {
+      operation: "write",
+      message: "cache invalidation epoch bump failed",
+      context: { phase: CACHE_INVALIDATE_PHASE, prefix, error: describeError(error) },
+    });
+  }
+}
+
+async function purgePrefix(
+  runtime: CacheRuntime,
+  keyPrefix: string,
+  prefix: string,
+): Promise<void> {
+  try {
+    await scanAndDelete(runtime, `${keyPrefix}${prefix}*`);
+  } catch (error) {
+    reportDegraded(runtime.logger, {
+      operation: "scan",
+      message: "cache invalidation failed",
+      context: { phase: CACHE_INVALIDATE_PHASE, prefix, error: describeError(error) },
+    });
+  }
+}
+
+async function quitRedis(redis: Redis, logger: Logger): Promise<void> {
+  await redis.quit().catch((error: unknown) => {
+    reportDegraded(logger, {
+      operation: "connection",
+      message: "redis quit failed",
+      context: { phase: "cache.redis", error: describeError(error) },
+    });
+  });
+}
+
+function createCacheRuntime(options: ReadThroughCacheOptions): CacheRuntime {
+  const { connection, loggerName, ttlSeconds, keyPrefix } = options;
+  const logger = new Logger(loggerName);
+  const invalidations = { count: 0 };
+  return {
+    redis: connectCacheRedis(connection, logger),
+    logger,
+    ttlSeconds,
+    generationKey: `${keyPrefix}${GENERATION_KEY}`,
+    localInvalidations: () => invalidations.count,
+    noteInvalidation: () => {
+      invalidations.count += 1;
+    },
+  };
+}
+
+export function createRedisReadThroughCache(
+  options: ReadThroughCacheOptions,
+): RedisReadThroughCache {
+  const { keyPrefix } = options;
+  const runtime = createCacheRuntime(options);
+  const { redis, logger } = runtime;
 
   return {
     getOrCompute: <T>(
@@ -277,44 +283,18 @@ export function createRedisReadThroughCache(
       fn: () => Promise<T>,
       validate?: (value: unknown) => value is T,
     ): Promise<T> =>
-      getOrComputeImpl(runtime, { key, namespaced: `${keyPrefix}${key}` }, fn, validate),
+      getOrComputeImpl(runtime, { key, namespaced: `${keyPrefix}${key}` }, { fn, validate }),
 
     invalidateByPrefix: async (prefix: string): Promise<void> => {
       // The epoch bump precedes the scan: a compute that is already running when
       // the invalidation commits must not cache its pre-commit value afterwards.
       // Advanced before any Redis call so this process fences its in-flight computes
       // even when the epoch INCR fails.
-      invalidations.count += 1;
-      try {
-        await redis.incr(generationKey);
-      } catch (error) {
-        logger.warn("cache invalidation epoch bump failed", {
-          phase: CACHE_INVALIDATE_PHASE,
-          prefix,
-          error: describeError(error),
-        });
-        redisCacheErrorsTotal.inc({ operation: "write" });
-      }
-      try {
-        await scanAndDelete(runtime, `${keyPrefix}${prefix}*`);
-      } catch (error) {
-        logger.warn("cache invalidation failed", {
-          phase: CACHE_INVALIDATE_PHASE,
-          prefix,
-          error: describeError(error),
-        });
-        redisCacheErrorsTotal.inc({ operation: "scan" });
-      }
+      runtime.noteInvalidation();
+      await bumpGeneration(runtime, prefix);
+      await purgePrefix(runtime, keyPrefix, prefix);
     },
 
-    close: async (): Promise<void> => {
-      await redis.quit().catch((error: unknown) => {
-        logger.warn("redis quit failed", {
-          phase: "cache.redis",
-          error: describeError(error),
-        });
-        redisCacheErrorsTotal.inc({ operation: "connection" });
-      });
-    },
+    close: (): Promise<void> => quitRedis(redis, logger),
   };
 }

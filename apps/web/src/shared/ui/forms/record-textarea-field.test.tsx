@@ -75,7 +75,7 @@ describe("RecordTextareaField", () => {
     expect(screen.getByText("Phrase it as a yes/no.")).toBeInTheDocument();
   });
 
-  it("applies minHeightPx as an inline style", () => {
+  it("applies minHeightPx in rem, so it follows the reader's text size", () => {
     render(
       <RecordTextareaField
         id="risk-mitigation"
@@ -85,9 +85,7 @@ describe("RecordTextareaField", () => {
         minHeightPx={50}
       />,
     );
-    expect(screen.getByLabelText("Mitigation")).toHaveStyle({
-      minHeight: "50px",
-    });
+    expect(screen.getByLabelText("Mitigation").style.minHeight).toBe("3.125rem");
   });
 
   it("applies flex fill classes to the wrapper and textarea when fill is enabled", () => {

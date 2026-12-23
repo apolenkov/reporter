@@ -151,6 +151,7 @@ interface ActivitiesTabState {
   readonly isSaving: boolean;
   readonly saveFailure: string | undefined;
   readonly isArchiving: boolean;
+  readonly restoringId: string | undefined;
 }
 
 export function useActivitiesTabState(): ActivitiesTabState {
@@ -234,5 +235,6 @@ export function useActivitiesTabState(): ActivitiesTabState {
     isSaving,
     saveFailure: mutationFailure(saveError, t("activities.toastSaveFailed")),
     isArchiving: archiveMut.isPending,
+    restoringId: archiveMut.isPending ? archiveMut.variables.id : undefined,
   };
 }

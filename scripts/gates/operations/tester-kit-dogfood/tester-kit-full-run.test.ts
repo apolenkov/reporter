@@ -2,34 +2,32 @@ import assert from "node:assert/strict";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
-import { afterEach, beforeEach, test, vi } from "vitest";
+import { test, vi } from "vitest";
 
 import { createFullRunStand, steps } from "./tester-kit-full-run.fixtures.ts";
-import { named, type Stand } from "./tester-kit-stand.fixtures.ts";
+import { createTestStand, named } from "./tester-kit-stand.fixtures.ts";
 
 vi.setConfig({ testTimeout: 30_000 });
 
 const SELF = resolve("deploy/tester-kit/full-run.ts");
 const ALL_STATES = "draft,submitted,returned,published,archived,closed,reopened";
 
-let stand: Stand;
-let out = "";
-
-beforeEach(() => {
-  stand = createFullRunStand();
-  out = join(stand.root, "run");
-});
-
-afterEach(() => {
-  stand.remove();
-});
-
-const run = (args: string[] = [], environment: Record<string, string> = {}) =>
-  stand.run("full-run.ts", ["--out", out, ...args], environment);
-
-const read = (file: string) => readFileSync(join(out, file), "utf8");
+const setup = () => {
+  const stand = createTestStand(createFullRunStand);
+  const out = join(stand.root, "run");
+  const run = (args: string[] = [], environment: Record<string, string> = {}) =>
+    stand.run("full-run.ts", ["--out", out, ...args], environment);
+  const read = (file: string) => readFileSync(join(out, file), "utf8");
+  const holdLock = (owner: string) => {
+    mkdirSync(join(stand.state, "mutation.lock"));
+    writeFileSync(join(stand.state, "mutation.lock/owner"), `${owner}\n`);
+  };
+  const lockOwner = () => readFileSync(join(stand.state, "mutation.lock/owner"), "utf8");
+  return { holdLock, lockOwner, out, read, run, stand };
+};
 
 test("the whole run: every step in order with its waits", () => {
+  const { out, read, run, stand } = setup();
   const result = run();
 
   assert.equal(result.status, 0, result.stderr);
@@ -63,6 +61,7 @@ test("the whole run: every step in order with its waits", () => {
 });
 
 test("the cluster commands of a run, in order", () => {
+  const { run } = setup();
   const result = run();
   const label = (line: string) => line.replace(/SELECT json_build_object.*/su, "SNAPSHOT");
   const psql =
@@ -87,6 +86,7 @@ test("the cluster commands of a run, in order", () => {
 });
 
 test("logs are collected from the four sources", () => {
+  const { read, run } = setup();
   const result = run([], { LOGS_STATUS: "1" });
 
   assert.equal(result.status, 0, result.stderr);
@@ -97,6 +97,7 @@ test("logs are collected from the four sources", () => {
 });
 
 test("reset hooks are set for all three resets and cleared before analysis", () => {
+  const { out, run } = setup();
   const result = run();
   const hooks = [`node '${SELF}' hook-pre`, `node '${SELF}' hook-post`, out];
   const resets = named(result.calls, "reset-env");
@@ -111,6 +112,7 @@ test("reset hooks are set for all three resets and cleared before analysis", () 
 });
 
 test("the hook commands work when reset runs them", () => {
+  const { out, read, run } = setup();
   const result = run([], { RUN_HOOKS: "1" });
 
   assert.equal(result.status, 0, result.stderr);
@@ -119,6 +121,7 @@ test("the hook commands work when reset runs them", () => {
 });
 
 test("flags reach the walks; --no-e2e writes no note", () => {
+  const { out, run } = setup();
   const result = run(
     [
       ...["--states", "all", "--widths-full", "1280,375", "--no-e2e"],
@@ -141,6 +144,7 @@ test("flags reach the walks; --no-e2e writes no note", () => {
 });
 
 test("a custom state list is passed through", () => {
+  const { out, run } = setup();
   const result = run(["--states", "draft,closed"]);
 
   assert.ok(
@@ -157,6 +161,7 @@ test.each([
   [["--out"], 1, /--out needs a value/u],
   [["--walk-args"], 1, /--walk-args needs a value/u],
 ])("arguments %j exit %s before any tool", (args, status, message) => {
+  const { stand } = setup();
   const result = stand.run("full-run.ts", args);
 
   assert.equal(result.status, status);
@@ -165,6 +170,7 @@ test.each([
 });
 
 test("the evidence directory defaults to STATE_DIR", () => {
+  const { stand } = setup();
   const result = stand.run("full-run.ts", []);
   const directory = named(result.calls, "reset-env")[0]?.[2] ?? "";
 
@@ -176,6 +182,7 @@ test.each([
   [{ IMAGE: "registry:5000/wr/api:abc" }, ["--registry", "registry:5000/wr", "--tag", "abc"]],
   [{ IMAGE: "", COVERAGE_STATUS: "0" }, []],
 ])("collection off with %j starts the stand first", (environment, args) => {
+  const { out, read, run } = setup();
   const result = run([], { COLLECTION_OFF: "1", ...environment });
   const lines = steps(result.calls, out);
 
@@ -189,6 +196,7 @@ test.each([
   [{ COLLECTION_OFF: "1", KEEP_OFF: "1" }, 1, /Collection is still off/u],
   [{ COVERAGE_STATUS: "1" }, 1, /Collection is still off/u],
 ])("stand that cannot collect %j exits %s", (environment, status, message) => {
+  const { run } = setup();
   const result = run([], environment);
 
   assert.equal(result.status, status);
@@ -200,6 +208,7 @@ test.each([
   [{ CONTEXT: "shared-staging" }, 1],
   [{ GUARD_STATUS: "8" }, 8],
 ])("the target guard %j stops before any reset", (environment, status) => {
+  const { run } = setup();
   const result = run([], environment);
 
   assert.equal(result.status, status);
@@ -207,6 +216,7 @@ test.each([
 });
 
 test("low memory and an unhealthy api are waited for", () => {
+  const { out, run } = setup();
   const result = run([], { LOW_MEMORY: "2", UNHEALTHY: "2" });
   const lines = steps(result.calls, out);
 
@@ -220,6 +230,7 @@ test("low memory and an unhealthy api are waited for", () => {
 });
 
 test("waits give up after 60 attempts and the run goes on", () => {
+  const { out, run } = setup();
   const result = run([], { LOW_MEMORY: "60", UNHEALTHY: "999" });
   const lines = steps(result.calls, out);
   const reset = lines.indexOf("reset.ts --yes");
@@ -230,6 +241,7 @@ test("waits give up after 60 attempts and the run goes on", () => {
 });
 
 test("walk and dogfood failures are only noted", () => {
+  const { read, run } = setup();
   const result = run([], { WALK_STATUS: "1", DOGFOOD_STATUS: "1" });
 
   assert.equal(result.status, 0, result.stderr);
@@ -243,6 +255,7 @@ test.each([
   [{ FAIL_RESET: "2" }, 2],
   [{ FAIL_RESET: "3" }, 3],
 ])("a failed reset %j ends the run with its status", (environment, count) => {
+  const { run } = setup();
   const result = run([], environment);
 
   assert.equal(result.status, 6);
@@ -254,6 +267,7 @@ test.each([
   [{ PNPM_STATUS: "3" }, 3, 0],
   [{ ANALYZE_STATUS: "4" }, 4, 1],
 ])("a failed analysis %j", (environment, status, analyses) => {
+  const { run } = setup();
   const result = run([], environment);
 
   assert.equal(result.status, status);
@@ -261,6 +275,7 @@ test.each([
 });
 
 test("the scenario runs under the tester lock of this process", () => {
+  const { run } = setup();
   const result = run();
   const [directory, owner, parent] = named(result.calls, "scenario-env")[0] ?? [];
 
@@ -273,6 +288,7 @@ test("the scenario runs under the tester lock of this process", () => {
 test.each([{ SCENARIO_STATUS: "1" }, { TERMINATE: "1" }])(
   "the lock is released after %j",
   (environment) => {
+    const { read, run, stand } = setup();
     const result = run([], environment);
     const terminated = "TERMINATE" in environment;
 
@@ -283,15 +299,9 @@ test.each([{ SCENARIO_STATUS: "1" }, { TERMINATE: "1" }])(
   },
 );
 
-const holdLock = (owner: string) => {
-  mkdirSync(join(stand.state, "mutation.lock"));
-  writeFileSync(join(stand.state, "mutation.lock/owner"), `${owner}\n`);
-};
-
-const lockOwner = () => readFileSync(join(stand.state, "mutation.lock/owner"), "utf8");
-
 // Whether the scenario runs on a busy lock is a known defect, not asserted here.
 test("a busy tester lock is reported and left to its owner", () => {
+  const { holdLock, lockOwner, run } = setup();
   holdLock("4242");
   const result = run();
 
@@ -300,6 +310,7 @@ test("a busy tester lock is reported and left to its owner", () => {
 });
 
 test("a valid inherited lock is used and left in place", () => {
+  const { holdLock, lockOwner, run } = setup();
   holdLock(String(process.pid));
   const result = run([], { WR_TESTER_LOCK_OWNER: String(process.pid) });
 

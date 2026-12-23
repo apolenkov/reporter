@@ -31,7 +31,7 @@ const runBackupHealth = (interval: string) => {
   mkdirSync(bin);
   const path = process.env.PATH;
   assert.ok(path);
-  writeCommandStub(bin, probeLog, "find", "exit 99");
+  writeCommandStub(bin, probeLog, { name: "find", body: "exit 99" });
   const result = spawnSync("/bin/sh", [backupHealthScript], {
     env: {
       ...process.env,

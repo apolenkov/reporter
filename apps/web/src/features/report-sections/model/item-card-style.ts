@@ -72,7 +72,8 @@ export const STATUS_BADGE = {
 
 // Uniform static-render height, sized to fit the chrome rows plus three clamped
 // body lines. Rules: openspec/specs/lead-item-card-uniformity/spec.md.
-const ITEM_CARD_REFERENCE_HEIGHT = 150;
+// In rem, so the card and the empty-column placeholder grow with the reader's text.
+export const ITEM_CARD_REFERENCE_HEIGHT = "9.375rem";
 
 export function cardContainerStyle(opts: {
   isPlanned: boolean;

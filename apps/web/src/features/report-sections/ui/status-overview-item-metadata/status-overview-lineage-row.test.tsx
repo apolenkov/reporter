@@ -262,6 +262,19 @@ describe("timeline lanes", () => {
     expect(container.querySelectorAll("[data-overview-create-origin]")).toHaveLength(0);
   });
 
+  it("heads each stacked week section with its short week name", () => {
+    const { container } = render(<Rows />);
+
+    for (const [source, short, full] of [
+      ["previous", "Last", "Last week"],
+      ["current", "This", "This week"],
+      ["next", "Next", "Next week"],
+    ] as const) {
+      expect(within(lane(container, source)).getByText(short)).toBeInTheDocument();
+      expect(within(lane(container, source)).queryByText(full)).not.toBeInTheDocument();
+    }
+  });
+
   it("shows a concise empty notice inside an empty stacked week section without placeholder dashes", () => {
     const { container } = render(<Rows onAddItem={vi.fn()} />);
     const nextLane = lane(container, "next");

@@ -6,7 +6,7 @@ import superjson from "superjson";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 
-import ReportsPage from "../../../../app/(app)/reports/page";
+import { ReportsPageClient as ReportsPage } from "../../../../app/(app)/reports/reports-page-client";
 import { SessionContext } from "../../../../shared/lib/auth/session-provider";
 import { makeTRPCProxy } from "../../../../shared/lib/trpc/trpc";
 import { TRPCProxyContext } from "../../../../shared/lib/trpc/trpc-context";
@@ -151,7 +151,9 @@ describe("ReportsPage history streak", () => {
     ];
     renderHistory("lead", () => Promise.resolve(response({ items, nextCursor: null })));
 
-    expect(await screen.findByText("Submitted 3 weeks in a row.")).toBeVisible();
+    expect(
+      await screen.findByText("Submitted 3 weeks in a row. Archived weeks count too."),
+    ).toBeVisible();
     fireEvent.click(screen.getByLabelText("Show archived reports (2)"));
     expect(within(screen.getByTestId("history-panel-list")).getAllByRole("link")).toHaveLength(4);
     expect(screen.getByText("Submitted 3 weeks in a row.")).toBeVisible();
@@ -174,7 +176,9 @@ describe("ReportsPage history streak", () => {
       Promise.resolve(response({ ...compiledResult(), completedStreak: 6 })),
     );
 
-    expect(await screen.findByText("Completed 6 weeks in a row.")).toBeVisible();
+    expect(
+      await screen.findByText("Completed 6 weeks in a row. Archived weeks count too."),
+    ).toBeVisible();
   });
 });
 
@@ -272,6 +276,26 @@ describe("ReportsPage history recovery", () => {
     });
   });
 
+  it("shows exact history times on the organization clock", async () => {
+    const previousTimeZone = process.env.TZ;
+    process.env.TZ = "America/New_York";
+    try {
+      renderHistory("lead", () =>
+        Promise.resolve(
+          response({
+            items: [historyEntry(1)],
+            nextCursor: null,
+            organizationTimeZone: "Europe/Moscow",
+          }),
+        ),
+      );
+      expect(await screen.findByText(/Fri, May 15, (2026, )?12:00\sPM MSK/u)).toBeVisible();
+    } finally {
+      if (previousTimeZone === undefined) delete process.env.TZ;
+      else process.env.TZ = previousTimeZone;
+    }
+  });
+
   it("renders a successful empty response as empty history", async () => {
     const { requests } = renderHistory("lead", () =>
       Promise.resolve(response({ items: [], nextCursor: null })),
@@ -297,11 +321,15 @@ describe("ReportsPage history recovery", () => {
       await act(async () => {
         await client.invalidateQueries();
       });
-      expect(await screen.findByRole("alert")).toHaveTextContent("loaded reports only");
+      // The list is complete and only old: its age is named, nothing is called missing.
+      const notice = await screen.findByTestId("stale-data-notice");
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
       expect(within(screen.getByTestId("history-panel-list")).getAllByRole("link")).toHaveLength(1);
       expect(requests).toHaveLength(2);
-      fireEvent.click(screen.getByRole("button", { name: "Retry history" }));
-      await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
+      fireEvent.click(within(notice).getByRole("button", { name: "Retry" }));
+      await waitFor(() =>
+        expect(screen.queryByTestId("stale-data-notice")).not.toBeInTheDocument(),
+      );
       expect(requests).toHaveLength(3);
       expect(requests[2]).toEqual(requests[0]);
     },

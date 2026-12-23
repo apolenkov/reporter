@@ -143,7 +143,7 @@ describe("FeedbackRecordCard workbench", () => {
     expect(screen.getByText("SaveButton")).toBeVisible();
     expect(screen.getByText("User · reviewer-user")).toBeVisible();
     expect(screen.getByText("I can reproduce this.")).toBeVisible();
-    expect(screen.getAllByText(/Sep 4, 2026/)).toHaveLength(2);
+    expect(screen.getAllByText(/Sep 4(, 2026)?, 10:0\d\sAM UTC/)).toHaveLength(2);
   });
 
   it("derives the source badge from the server source", () => {
@@ -201,7 +201,7 @@ describe("FeedbackRecordCard workbench", () => {
     const trigger = screen.getByRole("button", { name: "Reply" });
     fireEvent.click(trigger);
     const input = screen.getByRole("textbox", { name: "Reply" });
-    expect(screen.getByRole("button", { name: "Send reply" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Send reply" })).toBeEnabled();
     fireEvent.change(input, { target: { value: "  Please retest  " } });
     fireEvent.click(screen.getByRole("button", { name: "Send reply" }));
 
@@ -216,8 +216,8 @@ describe("FeedbackRecordCard workbench", () => {
     const trigger = screen.getByRole("button", { name: "Dismiss" });
     fireEvent.click(trigger);
     const confirm = screen.getByRole("button", { name: "Confirm dismiss" });
-    expect(confirm).toBeDisabled();
-    const reason = screen.getByRole("textbox", { name: "Reason (required)" });
+    expect(confirm).toBeEnabled();
+    const reason = screen.getByRole("textbox", { name: "Reason" });
     expect(reason).toHaveFocus();
     fireEvent.change(reason, { target: { value: "  Not actionable  " } });
     fireEvent.click(confirm);

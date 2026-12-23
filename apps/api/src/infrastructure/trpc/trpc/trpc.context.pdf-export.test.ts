@@ -51,6 +51,9 @@ function makePrismaStub() {
         }),
       ),
     },
+    appSettings: {
+      findUnique: vi.fn(() => Promise.resolve({ defaultTimezone: "Europe/Moscow" })),
+    },
   };
 }
 
@@ -180,6 +183,7 @@ describe("createContextFactory — PDF JWT verifier path", () => {
     expect(ctx.session?.organization).toEqual({
       shortName: "Demo",
       fullName: "Example Software Department",
+      timeZone: "Europe/Moscow",
     });
   });
 });
@@ -211,6 +215,9 @@ function makeRequesterPrisma(user: RequesterUser | null) {
           fullName: "Example Software Department",
         }),
       ),
+    },
+    appSettings: {
+      findUnique: vi.fn(() => Promise.resolve({ defaultTimezone: "Europe/Moscow" })),
     },
   };
 }

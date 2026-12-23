@@ -205,7 +205,7 @@ describe("AgentationPrismaRepository", () => {
 
       await expect(
         repository.addThreadMessage(leadA, "annotation-1", {
-          content: "Reply",
+          input: { content: "Reply" },
         }),
       ).rejects.toMatchObject({ code: "STORE_LIMIT" });
       expect(tx.agentationThreadMessage.create).not.toHaveBeenCalled();
@@ -217,7 +217,7 @@ describe("AgentationPrismaRepository", () => {
       const repository = new AgentationPrismaRepository(transactionPrisma(tx));
 
       await repository.addThreadMessage(leadA, "annotation-1", {
-        content: "Reply",
+        input: { content: "Reply" },
       });
 
       expect(tx.agentationThreadMessage.create).toHaveBeenCalledTimes(1);
@@ -252,18 +252,14 @@ describe("AgentationPrismaRepository", () => {
     };
     const repository = new AgentationPrismaRepository(transactionPrisma(tx));
 
-    const replied = await repository.addThreadMessage(
-      leadA,
-      "annotation-1",
-      { content: "Implemented" },
-      "agent",
-    );
-    const count = await repository.action(
-      leadA,
-      "session-1",
-      { output: "Review these annotations" },
-      "agent",
-    );
+    const replied = await repository.addThreadMessage(leadA, "annotation-1", {
+      input: { content: "Implemented" },
+      role: "agent",
+    });
+    const count = await repository.action(leadA, "session-1", {
+      input: { output: "Review these annotations" },
+      role: "agent",
+    });
 
     expect(replied?.thread).toEqual([
       expect.objectContaining({ role: "agent", content: "Implemented" }),
@@ -377,9 +373,7 @@ describe("AgentationPrismaRepository", () => {
     const result = await new AgentationPrismaRepository(transactionPrisma(tx)).updateAnnotation(
       headOfGroupA,
       "annotation-1",
-      {
-        status: "acknowledged",
-      },
+      { patch: { status: "acknowledged" } },
     );
 
     expect(tx.agentationAnnotation.findFirst.mock.calls[0]?.[0]).not.toMatchObject({
@@ -396,7 +390,7 @@ describe("AgentationPrismaRepository", () => {
     const result = await new AgentationPrismaRepository(transactionPrisma(tx)).updateAnnotation(
       leadA,
       "annotation-1",
-      { status: "resolved" },
+      { patch: { status: "resolved" } },
     );
 
     expect(result).toBeNull();
@@ -412,8 +406,7 @@ describe("AgentationPrismaRepository", () => {
     const result = await new AgentationPrismaRepository(transactionPrisma(tx)).updateAnnotation(
       leadA,
       "annotation-1",
-      { status: "acknowledged" },
-      { role: "agent" },
+      { patch: { status: "acknowledged" }, role: "agent" },
     );
 
     expect(result).not.toBeNull();
@@ -428,8 +421,7 @@ describe("AgentationPrismaRepository", () => {
     const result = await new AgentationPrismaRepository(transactionPrisma(tx)).updateAnnotation(
       leadA,
       "annotation-1",
-      { status: "dismissed" },
-      { role: "human", source: "native-delete" },
+      { patch: { status: "dismissed" }, role: "human", source: "native-delete" },
     );
 
     expect(result).not.toBeNull();
@@ -444,8 +436,7 @@ describe("AgentationPrismaRepository", () => {
     const result = await new AgentationPrismaRepository(transactionPrisma(tx)).updateAnnotation(
       headOfGroupA,
       "annotation-1",
-      { status: "dismissed" },
-      { role: "human", source: "native-delete" },
+      { patch: { status: "dismissed" }, role: "human", source: "native-delete" },
     );
 
     expect(result).toBeNull();
@@ -460,7 +451,7 @@ describe("AgentationPrismaRepository", () => {
     const result = await new AgentationPrismaRepository(transactionPrisma(tx)).updateAnnotation(
       headOfGroupA,
       "annotation-1",
-      { comment: "edited" },
+      { patch: { comment: "edited" } },
     );
 
     expect(tx.agentationAnnotation.findFirst.mock.calls[0]?.[0]).toMatchObject({
@@ -476,7 +467,7 @@ describe("AgentationPrismaRepository", () => {
     const result = await new AgentationPrismaRepository(transactionPrisma(tx)).updateAnnotation(
       leadA,
       "annotation-1",
-      { comment: "reworded" },
+      { patch: { comment: "reworded" } },
     );
 
     expect(update).toHaveBeenCalled();
@@ -495,7 +486,7 @@ describe("AgentationPrismaRepository", () => {
     const result = await new AgentationPrismaRepository(transactionPrisma(tx)).updateAnnotation(
       admin,
       "annotation-1",
-      { intent: "fix" },
+      { patch: { intent: "fix" } },
     );
 
     expect(tx.agentationAnnotation.findFirst.mock.calls[0]?.[0]).toMatchObject({

@@ -1,7 +1,6 @@
 import type { Dispatch, ReactNode, RefObject, SetStateAction } from "react";
 import { useRef, useState, useSyncExternalStore } from "react";
 
-import { useDialogFocus } from "../../../../shared/hooks/dialogs/use-dialog-focus";
 import { useDiscardGuard } from "../../../../shared/ui/dialogs/use-discard-guard";
 import type { KanbanItem } from "../../model/status-overview-next-step/types";
 import {
@@ -26,7 +25,6 @@ export interface ItemEditDiscardBaseline {
 }
 
 interface UseItemEditFormStateArgs extends ItemEditDraftSeed {
-  readonly presentation?: "dialog" | "inline" | undefined;
   readonly draftStore?: ItemEditDraftStore | undefined;
   readonly discardBaseline?: ItemEditDiscardBaseline | undefined;
   readonly onCancel: () => void;
@@ -49,7 +47,6 @@ export function useItemEditFormState(args: UseItemEditFormStateArgs): ItemEditFo
   const fields = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
   const [errors, setErrors] = useState<ItemEditErrors>({});
   const dialogSurfaceRef = useRef<HTMLDivElement>(null);
-  const isDialog = (args.presentation ?? "dialog") === "dialog";
   // Make the subscribed snapshot an explicit dependency for React Compiler.
   const dirty = store.isDirty(fields);
   const discardBaseline = args.discardBaseline;
@@ -60,11 +57,6 @@ export function useItemEditFormState(args: UseItemEditFormStateArgs): ItemEditFo
     args.onCancel,
     args.isPending,
   );
-  useDialogFocus({
-    open: isDialog,
-    onClose: requestClose,
-    containerRef: dialogSurfaceRef,
-  });
   return {
     isCreate: store.isCreate,
     initial: store.initial,

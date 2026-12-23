@@ -13,6 +13,7 @@ import type { JSX } from "react";
 
 import { useAppLocale, useTranslations } from "../../../../../../i18n/provider";
 import { isLead } from "../../../../../../shared/lib/auth/role-predicates";
+import { useOrganizationTimeZone } from "../../../../../../shared/lib/auth/session-provider";
 import { DocumentActionGroup } from "../../../../../../shared/ui/report-shell/report-breadcrumb/report-toolbar";
 import { FillFromButton } from "../../../../../period";
 import type { LeadFormLoadedViewModel } from "../../../../../report-sections";
@@ -65,6 +66,7 @@ function AutosaveBadge({
   readonly announce: boolean;
 }) {
   const locale = useAppLocale();
+  const timeZone = useOrganizationTimeZone();
   const toneClassName =
     autosave.state === "error"
       ? "bg-[var(--color-status-blocked-bg)] text-[var(--color-destructive)]"
@@ -78,7 +80,7 @@ function AutosaveBadge({
       className={`inline-flex items-center gap-1 rounded-[var(--radius-pill)] px-2.5 py-1 text-xs font-semibold ${toneClassName}`}
     >
       {Icon ? <Icon aria-hidden="true" className="size-3" /> : null}
-      {formatAutosaveLabel(autosave, locale)}
+      {formatAutosaveLabel(autosave, locale, timeZone)}
     </span>
   );
 }

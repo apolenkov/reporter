@@ -190,6 +190,15 @@ function isManifest(value: unknown): value is Manifest {
   return typeof kind === "string" && isRecord(metadata) && typeof metadata.name === "string";
 }
 
+function requireManifest(value: unknown, number: number): Manifest {
+  if (!isManifest(value)) {
+    throw new Error(
+      `Helm rendered document ${number} that is not a Kubernetes manifest: expected an object with string kind and metadata.name`,
+    );
+  }
+  return value;
+}
+
 export function parseManifests(output: string): readonly Manifest[] {
   const manifests: Manifest[] = [];
   for (const [position, document] of parseAllDocuments(output).entries()) {
@@ -201,14 +210,7 @@ export function parseManifests(output: string): readonly Manifest[] {
     }
     const value: unknown = document.toJS();
     // Helm renders a comment-only document, such as a disabled template, as null.
-    if (value !== null) {
-      if (!isManifest(value)) {
-        throw new Error(
-          `Helm rendered document ${number} that is not a Kubernetes manifest: expected an object with string kind and metadata.name`,
-        );
-      }
-      manifests.push(value);
-    }
+    if (value !== null) manifests.push(requireManifest(value, number));
   }
   return manifests;
 }

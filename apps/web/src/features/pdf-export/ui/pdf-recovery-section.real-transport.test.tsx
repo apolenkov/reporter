@@ -88,6 +88,7 @@ describe("PdfRecoverySection — real transport retry", () => {
             return {
               jobs: recoveryListed ? [RECOVERY_ROW] : [],
               nextCursor: null,
+              organizationTimeZone: "Europe/Moscow",
             };
           }
           if (path === "admin.jobs.retryPdfRecovery") {

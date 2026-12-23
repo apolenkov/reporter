@@ -22,8 +22,9 @@ vi.mock("node:child_process", () => ({
 }));
 
 vi.mock("dotenv", () => ({ config: vi.fn() }));
+type CreateConnection = (options?: unknown, callback?: () => void) => unknown;
 const socketMock = vi.hoisted(() => ({
-  createConnection: vi.fn((_options?: unknown, _callback?: () => void): unknown => {
+  createConnection: vi.fn<CreateConnection>(() => {
     throw new Error("Unexpected socket access in an offline producer check");
   }),
 }));
@@ -53,19 +54,17 @@ afterEach(() => {
 describe("runResetHard logging", () => {
   it("does not leak a colon-containing DATABASE_URL password into console output", async () => {
     const poolEnd = vi.fn().mockResolvedValue(undefined);
-    pgMock.Pool.mockImplementation(
-      class {
-        end = poolEnd;
-      },
-    );
+    pgMock.Pool.mockImplementation(function () {
+      return { end: poolEnd };
+    });
     const disconnect = vi.fn().mockResolvedValue(undefined);
-    prismaMock.PrismaClient.mockImplementation(
-      class {
-        $disconnect = disconnect;
-        $executeRawUnsafe = vi.fn().mockResolvedValue(0);
-        $queryRawUnsafe = vi.fn().mockResolvedValue([]);
-      },
-    );
+    prismaMock.PrismaClient.mockImplementation(function () {
+      return {
+        $disconnect: disconnect,
+        $executeRawUnsafe: vi.fn().mockResolvedValue(0),
+        $queryRawUnsafe: vi.fn().mockResolvedValue([]),
+      };
+    });
     // Fail the migration spawn so the run aborts before any truncate, Redis
     // flush, or seed side effect — the log under test happens before it.
     childProcessMock.spawnSync.mockReturnValue({ status: 1 });
@@ -109,18 +108,16 @@ function offlineClient(queryRows: { tablename: string }[] = []) {
   const end = vi.fn().mockResolvedValue(undefined);
   const disconnect = vi.fn().mockResolvedValue(undefined);
   const execute = vi.fn<(sql: string) => Promise<number>>().mockResolvedValue(0);
-  pgMock.Pool.mockImplementation(
-    class {
-      end = end;
-    },
-  );
-  prismaMock.PrismaClient.mockImplementation(
-    class {
-      $disconnect = disconnect;
-      $executeRawUnsafe = execute;
-      $queryRawUnsafe = vi.fn().mockResolvedValue(queryRows);
-    },
-  );
+  pgMock.Pool.mockImplementation(function () {
+    return { end };
+  });
+  prismaMock.PrismaClient.mockImplementation(function () {
+    return {
+      $disconnect: disconnect,
+      $executeRawUnsafe: execute,
+      $queryRawUnsafe: vi.fn().mockResolvedValue(queryRows),
+    };
+  });
   vi.stubEnv("DATABASE_URL", COLON_PASSWORD_URL);
   vi.stubEnv("NODE_ENV", "test");
   vi.stubEnv("PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION", "e2e test database only");

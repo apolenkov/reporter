@@ -12,21 +12,29 @@ type ParameterizedNode = Rule.Node & {
   })[];
 };
 
+type EstreeNode = Parameters<SourceCode["getScope"]>[0];
+type Identifier = Extract<EstreeNode, { type: "Identifier" }>;
+type MemberExpression = Extract<EstreeNode, { type: "MemberExpression" }>;
+type ImportBinding = Extract<Scope.Definition, { type: "ImportBinding" }>;
+
+function isNestValueImport(definition: ImportBinding): boolean {
+  return (
+    definition.parent.source.value === "@nestjs/common" &&
+    !("importKind" in definition.parent && definition.parent.importKind === "type") &&
+    !("importKind" in definition.node && definition.node.importKind === "type")
+  );
+}
+
 function importDefinition(
   scope: Scope.Scope,
   identifier: Scope.Reference["identifier"],
-): Extract<Scope.Definition, { type: "ImportBinding" }> | undefined {
+): ImportBinding | undefined {
   const reference = scope.references.find((entry) => entry.identifier === identifier);
   if (!reference) {
     return scope.upper ? importDefinition(scope.upper, identifier) : undefined;
   }
   const definition = reference.resolved?.defs.find(({ type }) => type === "ImportBinding");
-  if (
-    definition?.type !== "ImportBinding" ||
-    definition.parent.source.value !== "@nestjs/common" ||
-    ("importKind" in definition.parent && definition.parent.importKind === "type") ||
-    ("importKind" in definition.node && definition.node.importKind === "type")
-  ) {
+  if (definition?.type !== "ImportBinding" || !isNestValueImport(definition)) {
     return undefined;
   }
   return definition;
@@ -47,6 +55,27 @@ function memberName(
   return undefined;
 }
 
+function namedImportName(identifier: Identifier, sourceCode: SourceCode): string | undefined {
+  const definition = importDefinition(sourceCode.getScope(identifier), identifier);
+  if (definition?.node.type !== "ImportSpecifier") return undefined;
+  const imported = definition.node.imported;
+  const name = imported.type === "Identifier" ? imported.name : imported.value;
+  return typeof name === "string" ? name : undefined;
+}
+
+function namespaceMemberName(member: MemberExpression, sourceCode: SourceCode): string | undefined {
+  if (member.object.type !== "Identifier") return undefined;
+  const definition = importDefinition(sourceCode.getScope(member.object), member.object);
+  if (definition?.node.type !== "ImportNamespaceSpecifier") return undefined;
+  return memberName(member.property, member.computed);
+}
+
+function nestImportName(target: EstreeNode, sourceCode: SourceCode): string | undefined {
+  if (target.type === "Identifier") return namedImportName(target, sourceCode);
+  if (target.type === "MemberExpression") return namespaceMemberName(target, sourceCode);
+  return undefined;
+}
+
 function isNestMarker(
   decorator: { readonly expression: Rule.Node },
   markers: readonly string[],
@@ -56,23 +85,8 @@ function isNestMarker(
     decorator.expression.type === "CallExpression"
       ? decorator.expression.callee
       : decorator.expression;
-  if (target.type === "Identifier") {
-    const definition = importDefinition(sourceCode.getScope(target), target);
-    if (definition?.node.type !== "ImportSpecifier") return false;
-    const imported = definition.node.imported;
-    const name = imported.type === "Identifier" ? imported.name : imported.value;
-    return typeof name === "string" && markers.includes(name);
-  }
-  if (target.type === "MemberExpression" && target.object.type === "Identifier") {
-    const definition = importDefinition(sourceCode.getScope(target.object), target.object);
-    const name = memberName(target.property, target.computed);
-    return (
-      definition?.node.type === "ImportNamespaceSpecifier" &&
-      typeof name === "string" &&
-      markers.includes(name)
-    );
-  }
-  return false;
+  const name = nestImportName(target, sourceCode);
+  return name !== undefined && markers.includes(name);
 }
 
 function isNestDiConstructor(node: Rule.Node, sourceCode: SourceCode) {

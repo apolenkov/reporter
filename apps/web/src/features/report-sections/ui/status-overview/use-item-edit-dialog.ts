@@ -51,6 +51,7 @@ interface ItemEditDialogHandle {
   readonly dialogSurfaceRef: RefObject<HTMLDivElement | null>;
   readonly requestClose: () => void;
   readonly discardDialog: ReactNode;
+  readonly unloadGuardDialog: ReactNode;
   readonly headerVerb: string;
   readonly parentName: string;
   readonly text: string;
@@ -91,17 +92,20 @@ function buildItemEditHandle({
   save,
   week,
   locale,
+  unloadGuardDialog,
 }: {
   readonly formState: ItemEditFormState;
   readonly derived: ItemEditDerived;
   readonly save: ItemEditSave;
   readonly week: "current" | "next" | undefined;
   readonly locale: AppLocale;
+  readonly unloadGuardDialog: ReactNode;
 }): ItemEditDialogHandle {
   return {
     dialogSurfaceRef: formState.dialogSurfaceRef,
     requestClose: formState.requestClose,
     discardDialog: formState.discardDialog,
+    unloadGuardDialog,
     headerVerb: derived.headerVerb,
     parentName: derived.parentName,
     text: formState.text,
@@ -176,7 +180,6 @@ export function useItemEditDialog(args: UseItemEditDialogArgs): ItemEditDialogHa
     defaultActivityId: args.defaultActivityId,
     onCancel: args.onCancel,
     isPending: args.isPending,
-    presentation: args.presentation,
     draftStore: args.draftStore,
     discardBaseline: args.discardBaseline,
     stageMemory: stageMemory ?? undefined,
@@ -184,7 +187,11 @@ export function useItemEditDialog(args: UseItemEditDialogArgs): ItemEditDialogHa
   });
   // Only the inline composer can strand unsaved input on a page it leaves, and
   // a pristine composer has nothing to lose, so it prompts only while dirty.
-  useInlineEditUnloadGuard(args.presentation === "inline" && formState.dirty);
+  // A draft store handed in from outside outlives the page it is edited on.
+  const unloadGuardDialog = useInlineEditUnloadGuard(
+    args.presentation === "inline" && formState.dirty,
+    { keptInApp: args.draftStore !== undefined },
+  );
 
   const derived = deriveItemEditFields({
     locale,
@@ -233,5 +240,6 @@ export function useItemEditDialog(args: UseItemEditDialogArgs): ItemEditDialogHa
     save,
     week: args.item === null ? args.week : undefined,
     locale,
+    unloadGuardDialog,
   });
 }

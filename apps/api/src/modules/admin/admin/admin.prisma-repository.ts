@@ -37,6 +37,7 @@ import type {
   ReopenDecisionOutcome,
   ReopenRequestRow,
   StageAssignmentCountRow,
+  StageAssignmentSaveInput,
   StageRow,
 } from "../admin-reopen-request-lifecycle/admin-shared";
 import * as snapshotQueries from "../admin-snapshot-period-order/admin-snapshot.queries";
@@ -79,16 +80,12 @@ export class AdminPrismaRepository implements AdminRepository {
     return groupQueries.archiveReportingGroup(this.prisma, groupId, expectedUpdatedAt);
   }
 
-  saveStageAssignment(data: {
-    userId: string;
-    stageId: string;
-    projectId: string;
-  }): Promise<StageAssignment> {
+  saveStageAssignment(data: StageAssignmentSaveInput): Promise<StageAssignment> {
     return stageQueries.saveStageAssignment(this.prisma, data);
   }
 
-  deleteStageAssignment(id: string): Promise<void> {
-    return stageQueries.deleteStageAssignment(this.prisma, id);
+  deleteStageAssignment(id: string, expectedUserId?: string): Promise<void> {
+    return stageQueries.deleteStageAssignment(this.prisma, id, expectedUserId);
   }
 
   listStageAssignments(projectId: string): Promise<StageAssignment[]> {
@@ -116,12 +113,10 @@ export class AdminPrismaRepository implements AdminRepository {
   }
 
   saveSnapshot(snapshot: AdminSnapshot): Promise<AdminSnapshot> {
-    return snapshotWriteQueries.saveSnapshot(
-      this.prisma,
-      this.policyApplicator,
-      snapshot,
-      this.logger,
-    );
+    return snapshotWriteQueries.saveSnapshot(this.prisma, snapshot, {
+      policyApplicator: this.policyApplicator,
+      logger: this.logger,
+    });
   }
 
   // ---- Targeted single-entity writes ----
@@ -165,24 +160,27 @@ export class AdminPrismaRepository implements AdminRepository {
     now?: Date,
   ): ReturnType<AdminRepository["createPeriodManual"]> {
     const created = await periodLifecycle.createPeriodManual(this.prisma, input);
-    // Materialize one ReminderRule per active policy on the fresh period. `now`
-    // is forwarded so a backfilled period with a past deadline does not arm
-    // elapsed reminders as active. Runs after the create commits: a hook
-    // failure is logged for the hourly missing-rule repair sweep, not
-    // propagated — the period row already exists.
-    if (this.policyApplicator) {
-      try {
-        await this.policyApplicator.applyToPeriod(created.id, now);
-      } catch (error: unknown) {
-        this.logger.error("post-commit reminder policy application failed", {
-          phase: "create-period-manual",
-          committed: true,
-          reportIds: [created.id],
-          error: error instanceof Error ? error.message : String(error),
-        });
-      }
-    }
+    await this.materializeReminderRules(created.id, now);
     return created;
+  }
+
+  // Materialize one ReminderRule per active policy on the fresh period. `now`
+  // is forwarded so a backfilled period with a past deadline does not arm
+  // elapsed reminders as active. Runs after the create commits: a hook
+  // failure is logged for the hourly missing-rule repair sweep, not
+  // propagated — the period row already exists.
+  private async materializeReminderRules(periodId: string, now: Date | undefined): Promise<void> {
+    if (!this.policyApplicator) return;
+    try {
+      await this.policyApplicator.applyToPeriod(periodId, now);
+    } catch (error: unknown) {
+      this.logger.error("post-commit reminder policy application failed", {
+        phase: "create-period-manual",
+        committed: true,
+        reportIds: [periodId],
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
   }
 
   readPeriodById(periodId: string): ReturnType<AdminRepository["readPeriodById"]> {

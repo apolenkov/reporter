@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { Button } from "@weeklyreport/ui/components/ui/button";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
@@ -78,6 +79,25 @@ describe("ThemeGroup", () => {
   });
 });
 
+describe("button borders", () => {
+  it("bounds outline buttons and theme controls with the field border measured at 3:1", () => {
+    mount(
+      <>
+        <Button variant="outline">Outline</Button>
+        <Button variant="destructive-outline">Delete</Button>
+        <ThemeGroup />
+        <ThemeMenu />
+      </>,
+    );
+    expect(screen.getByRole("button", { name: "Outline" })).toHaveClass("border-input");
+    expect(screen.getByRole("button", { name: "Delete" })).toHaveClass("border-destructive");
+    expect(screen.getByRole("button", { name: "Тёмная" })).toHaveClass(
+      "border-[var(--color-input)]",
+    );
+    expect(screen.getByRole("button", { name: "Тема" })).toHaveClass("border-[var(--color-input)]");
+  });
+});
+
 describe("ThemeMenu", () => {
   it("opens one icon trigger with three radio-like items and applies the choice", async () => {
     const user = userEvent.setup();
@@ -85,6 +105,7 @@ describe("ThemeMenu", () => {
 
     const trigger = screen.getByRole("button", { name: "Тема" });
     expect(trigger).toHaveClass("size-8");
+    expect(trigger).not.toHaveAttribute("title");
     await user.click(trigger);
 
     const menu = await screen.findByRole("menu");
@@ -111,5 +132,36 @@ describe("ThemeMenu", () => {
       "aria-checked",
       "true",
     );
+  });
+
+  it("shows the hint on keyboard focus and keeps the menu keyboard-operable", async () => {
+    const user = userEvent.setup();
+    mount(<ThemeMenu />, "light");
+
+    const trigger = screen.getByRole("button", { name: "Тема" });
+    await user.tab();
+    expect(trigger).toHaveFocus();
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("Тема");
+
+    await user.keyboard("{Enter}");
+    const menu = await screen.findByRole("menu");
+    expect(within(menu).getByRole("menuitemradio", { name: "Светлая" })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("menu")).not.toBeInTheDocument());
+    await waitFor(() => expect(trigger).toHaveFocus());
+    expect(readThemeCookie()).toBeUndefined();
+
+    await user.keyboard("{Enter}");
+    const reopened = await screen.findByRole("menu");
+    within(reopened).getByRole("menuitemradio", { name: "Тёмная" }).focus();
+    await user.keyboard("{Enter}");
+    await waitFor(() => expect(screen.queryByRole("menu")).not.toBeInTheDocument());
+    expect(readThemeCookie()).toBe("dark");
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    await waitFor(() => expect(trigger).toHaveFocus());
   });
 });

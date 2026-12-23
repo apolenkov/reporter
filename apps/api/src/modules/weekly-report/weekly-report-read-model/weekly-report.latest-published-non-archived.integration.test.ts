@@ -8,6 +8,7 @@ import {
   createTestPrisma,
   disconnectTestPrisma,
   publishedSnapshotFixture,
+  type ReportSeed,
 } from "../../../test-utils/prisma-test-helper/prisma-test-helper";
 import { WeeklyReportPrismaRepository } from "../weekly-report/weekly-report.prisma-repository";
 import { WeeklyReportService } from "../weekly-report/weekly-report.service";
@@ -43,8 +44,7 @@ describe("WeeklyReportPrismaRepository.getLatestPublishedNonArchivedId (integrat
   async function createReport(
     id: string,
     periodStatus: "open" | "published",
-    periodStart: string,
-    archived = false,
+    { periodStart, archived = false }: ReportSeed,
   ): Promise<void> {
     const periodEnd = new Date(periodStart);
     const publishedAt = new Date(periodStart);
@@ -87,8 +87,8 @@ describe("WeeklyReportPrismaRepository.getLatestPublishedNonArchivedId (integrat
   });
 
   it("returns the newest non-archived published period", async () => {
-    await createReport(OLD_PUBLISHED, "published", "2026-05-04T00:00:00.000Z");
-    await createReport(NEW_PUBLISHED, "published", "2026-05-18T00:00:00.000Z");
+    await createReport(OLD_PUBLISHED, "published", { periodStart: "2026-05-04T00:00:00.000Z" });
+    await createReport(NEW_PUBLISHED, "published", { periodStart: "2026-05-18T00:00:00.000Z" });
 
     await expect(repository.getLatestPublishedNonArchivedId()).resolves.toBe(NEW_PUBLISHED);
   });
@@ -96,28 +96,37 @@ describe("WeeklyReportPrismaRepository.getLatestPublishedNonArchivedId (integrat
   it("EXCLUDES an archived newest published row and returns the older non-archived one", async () => {
     // The archived period is NEWER; the archived:false filter must skip it so
     // a head can reopen the older non-archived published period.
-    await createReport(OLD_PUBLISHED, "published", "2026-05-04T00:00:00.000Z");
-    await createReport(ARCHIVED_PUBLISHED, "published", "2026-05-25T00:00:00.000Z", true);
+    await createReport(OLD_PUBLISHED, "published", { periodStart: "2026-05-04T00:00:00.000Z" });
+    await createReport(ARCHIVED_PUBLISHED, "published", {
+      periodStart: "2026-05-25T00:00:00.000Z",
+      archived: true,
+    });
 
     await expect(repository.getLatestPublishedNonArchivedId()).resolves.toBe(OLD_PUBLISHED);
   });
 
   it("ignores non-published periods", async () => {
-    await createReport(OPEN, "open", "2026-05-25T00:00:00.000Z");
-    await createReport(OLD_PUBLISHED, "published", "2026-05-04T00:00:00.000Z");
+    await createReport(OPEN, "open", { periodStart: "2026-05-25T00:00:00.000Z" });
+    await createReport(OLD_PUBLISHED, "published", { periodStart: "2026-05-04T00:00:00.000Z" });
 
     await expect(repository.getLatestPublishedNonArchivedId()).resolves.toBe(OLD_PUBLISHED);
   });
 
   it("returns null when no non-archived published period exists", async () => {
-    await createReport(ARCHIVED_PUBLISHED, "published", "2026-05-18T00:00:00.000Z", true);
-    await createReport(OPEN, "open", "2026-05-25T00:00:00.000Z");
+    await createReport(ARCHIVED_PUBLISHED, "published", {
+      periodStart: "2026-05-18T00:00:00.000Z",
+      archived: true,
+    });
+    await createReport(OPEN, "open", { periodStart: "2026-05-25T00:00:00.000Z" });
 
     await expect(repository.getLatestPublishedNonArchivedId()).resolves.toBeNull();
   });
 
   it("does not default to an archived-only published report", async () => {
-    await createReport(ARCHIVED_PUBLISHED, "published", "2026-05-18T00:00:00.000Z", true);
+    await createReport(ARCHIVED_PUBLISHED, "published", {
+      periodStart: "2026-05-18T00:00:00.000Z",
+      archived: true,
+    });
 
     const service = new WeeklyReportService(repository, createNullLogger());
     await expect(service.getWeeklyReport(undefined, viewerSession)).resolves.toEqual({
@@ -128,8 +137,8 @@ describe("WeeklyReportPrismaRepository.getLatestPublishedNonArchivedId (integrat
   });
 
   it("breaks a same-periodStart tie deterministically by id desc", async () => {
-    await createReport(TIE_LOW, "published", "2026-05-18T00:00:00.000Z");
-    await createReport(TIE_HIGH, "published", "2026-05-18T00:00:00.000Z");
+    await createReport(TIE_LOW, "published", { periodStart: "2026-05-18T00:00:00.000Z" });
+    await createReport(TIE_HIGH, "published", { periodStart: "2026-05-18T00:00:00.000Z" });
 
     const tiedIds = await prisma.report.findMany({
       where: { id: { in: [TIE_LOW, TIE_HIGH] } },

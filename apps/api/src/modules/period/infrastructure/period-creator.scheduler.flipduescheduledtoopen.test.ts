@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { asStub, sqlText, W, W_END } from "./period-creator.scheduler.fixtures.js";
+import type { PrismaService } from "../../../infrastructure/prisma/prisma.service.js";
+import { sqlText, W, W_END } from "./period-creator.scheduler.fixtures.js";
 import { flipDueScheduledToOpen } from "./period-creator.scheduler.js";
 
 interface FlipReportStub {
@@ -79,7 +80,7 @@ describe("flipDueScheduledToOpen", () => {
     };
     const prisma = makeFlipPrisma(report, [policy]);
 
-    await flipDueScheduledToOpen(asStub(prisma), now, logger);
+    await flipDueScheduledToOpen(prisma as unknown as PrismaService, now, logger);
 
     expect(report.updateMany).toHaveBeenCalledWith({
       where: {
@@ -144,7 +145,7 @@ describe("flipDueScheduledToOpen", () => {
     const logger = { log: vi.fn(), warn: vi.fn() };
     const prisma = makeFlipPrisma(report);
 
-    await flipDueScheduledToOpen(asStub(prisma), now, logger);
+    await flipDueScheduledToOpen(prisma as unknown as PrismaService, now, logger);
 
     const updateArgs = report.updateMany.mock.calls[0]?.[0] as unknown as {
       where: Record<string, unknown>;
@@ -195,7 +196,7 @@ describe("flipDueScheduledToOpen", () => {
       updateMany,
     };
 
-    await flipDueScheduledToOpen(asStub(makeFlipPrisma(report)), now, {
+    await flipDueScheduledToOpen(makeFlipPrisma(report) as unknown as PrismaService, now, {
       log: vi.fn(),
       warn: vi.fn(),
     });
@@ -230,7 +231,7 @@ describe("flipDueScheduledToOpen", () => {
     };
 
     await expect(
-      flipDueScheduledToOpen(asStub(makeFlipPrisma(report)), now, {
+      flipDueScheduledToOpen(makeFlipPrisma(report) as unknown as PrismaService, now, {
         log: vi.fn(),
         warn: vi.fn(),
       }),

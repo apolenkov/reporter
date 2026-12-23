@@ -90,8 +90,8 @@ describe("item outcome history across reporting gaps (real database)", () => {
         outcomeCommand(
           period1.section.id,
           { kind: "current", recordId: expectDefined(period1Item.id) },
-          "continue",
           {
+            outcome: "continue",
             version: carried1.targetSection.version,
             text: "Delivered the API slice",
             nextStepText: "Finish integration verification",
@@ -171,7 +171,7 @@ describe("item outcome history across reporting gaps (real database)", () => {
             reportId: gapOccurrence.reportId,
             recordId: expectDefined(gapOccurrence.item.id),
           },
-          "continue",
+          { outcome: "continue" },
         ),
         testData.lead.id,
       );
@@ -181,8 +181,7 @@ describe("item outcome history across reporting gaps (real database)", () => {
         outcomeCommand(
           period5.section.id,
           { kind: "current", recordId: expectDefined(resumedItem.id) },
-          "done",
-          { version: resumed.section.version },
+          { outcome: "done", version: resumed.section.version },
         ),
         testData.lead.id,
       );

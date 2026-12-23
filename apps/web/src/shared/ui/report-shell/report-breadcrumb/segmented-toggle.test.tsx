@@ -38,6 +38,6 @@ describe("SegmentedToggle", () => {
     const classes = segmentClassName(false);
 
     expect(classes).toContain("max-md:min-h-[var(--touch-target-min)]");
-    expect(classes).toContain("min-w-[64px]");
+    expect(classes).toContain("min-w-16");
   });
 });

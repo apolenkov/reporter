@@ -45,18 +45,21 @@ function setup() {
 const submitButton = () => screen.getByRole("button", { name: /Request changes|Requesting/u });
 
 describe("RequestChangesDialog", () => {
-  it("keeps its form in a viewport-bounded scroll surface with sticky actions", () => {
+  it("keeps its form in a viewport-bounded window with actions outside the scrolling body", () => {
     setup();
     const dialog = screen.getByRole("dialog");
-    expect(dialog).toHaveClass("max-h-[calc(100dvh-2rem)]", "overflow-y-auto");
-    expect(dialog).toContainElement(screen.getByLabelText("Reason for the reporter"));
-    expect(submitButton().parentElement).toHaveClass("sticky");
+    const body = dialog.querySelector('[data-slot="dialog-body"]');
+    expect(dialog).toHaveClass("max-h-[calc(100dvh-2rem)]");
+    expect(body).toHaveClass("overflow-y-auto");
+    expect(body).not.toContainElement(submitButton());
     expect(dialog).toContainElement(submitButton());
+    expect(body).toContainElement(screen.getByLabelText("Reason for the reporter"));
   });
 
-  it("focuses the reason field on open", () => {
+  it("opens with focus on the reason, marked as required", () => {
     setup();
     expect(screen.getByLabelText("Reason for the reporter")).toHaveFocus();
+    expect(screen.getByText("Reason for the reporter")).toHaveClass("after:content-['_*'_/_'']");
   });
 
   it("blocks an empty reason with a field error while the hint stays described", async () => {
@@ -66,6 +69,7 @@ describe("RequestChangesDialog", () => {
     await userEvent.click(submitButton());
     expect(await screen.findByRole("alert")).toHaveTextContent("Enter a reason for the reporter.");
     expect(field).toBeInvalid();
+    expect(field).toHaveFocus();
     // The explanatory hint persists next to the error.
     expect(
       screen.getByText("The reporter will see the note when they open the report themselves."),
@@ -104,7 +108,9 @@ describe("RequestChangesDialog", () => {
     const field = screen.getByLabelText("Reason for the reporter");
     await userEvent.type(field, "Fix X");
     await userEvent.click(submitButton());
-    expect(await screen.findByRole("alert")).toHaveTextContent("The section changed.");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Раздел изменили в другом месте. Обновите страницу и повторите.",
+    );
     expect(field).toHaveValue("Fix X");
     // A request/version rejection is not a bad field value, so the reason
     // stays valid and the hint keeps its context.
@@ -113,7 +119,7 @@ describe("RequestChangesDialog", () => {
       screen.getByText("The reporter will see the note when they open the report themselves."),
     ).toBeVisible();
     expect(field).toHaveAccessibleDescription(
-      "The reporter will see the note when they open the report themselves. The section changed. 5 / 2000",
+      "The reporter will see the note when they open the report themselves. Раздел изменили в другом месте. Обновите страницу и повторите. 5 / 2000",
     );
     expect(onClose).not.toHaveBeenCalled();
   });

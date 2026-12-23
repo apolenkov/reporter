@@ -30,7 +30,9 @@ export async function noteClickPoint(
         list: hit?.closest('li')?.parentElement?.tagName, toast: Boolean(hit?.closest('[data-sonner-toast]')) };
     })()`;
     const { result: hit } = await run(["eval", script]);
-    error.message += `\nClick target and hit after failure: ${JSON.stringify({ ref, text, x, y, width, height, hit })}`;
+    Object.assign(error, {
+      message: `${error.message}\nClick target and hit after failure: ${JSON.stringify({ ref, text, x, y, width, height, hit })}`,
+    });
   } catch {
     // The original click failure is the one to report.
   }

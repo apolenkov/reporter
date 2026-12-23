@@ -79,7 +79,7 @@ describe("item outcome source freshness (real database)", () => {
           reportId: older.report.id,
           recordId: older.item.id,
         },
-        "done",
+        { outcome: "done" },
       );
 
       const failure = resolvePlanTx(prismaService, input, testData.lead.id);
@@ -125,7 +125,7 @@ describe("item outcome source freshness (real database)", () => {
           reportId: testData.report.id,
           recordId: latest.id,
         },
-        "plan_next",
+        { outcome: "plan_next" },
       ),
       testData.lead.id,
     );
@@ -201,7 +201,7 @@ describe("item outcome source freshness (real database)", () => {
           reportId: older.report.id,
           recordId: older.item.id,
         },
-        "done",
+        { outcome: "done" },
       ),
       testData.lead.id,
     );
@@ -258,7 +258,7 @@ describe("item outcome source freshness (real database)", () => {
           reportId: older.report.id,
           recordId: older.item.id,
         },
-        "done",
+        { outcome: "done" },
       ),
       testData.lead.id,
     );
@@ -310,7 +310,7 @@ describe("item outcome source freshness (real database)", () => {
           reportId: older.report.id,
           recordId: older.item.id,
         },
-        "done",
+        { outcome: "done" },
       ),
       testData.lead.id,
     );

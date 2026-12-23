@@ -13,6 +13,22 @@ MUST be announced as an alert and MUST offer a retry. The other states MUST NOT 
 - **AND** it links to the current report and to the report history
 - **AND** it shows no request code and no notification
 
+#### Scenario: A report link leads nowhere in slides
+
+- **WHEN** a reader opens in slides a link to a report that does not exist, is not theirs to open or is malformed
+- **THEN** the page says that the report is not found, as the document view does
+- **AND** it offers no retry
+
+#### Scenario: The open week is not known yet
+
+- **WHEN** the section behind a Lead's link is refused while the open week is still loading
+- **THEN** the page stays loading until it can tell a missing section from a missing report
+
+#### Scenario: The crash screen
+
+- **WHEN** the application fails to draw a page
+- **THEN** the whole screen, its heading and its actions sit inside one main landmark
+
 #### Scenario: No period is open
 
 - **WHEN** an Admin opens a report page and no period is open

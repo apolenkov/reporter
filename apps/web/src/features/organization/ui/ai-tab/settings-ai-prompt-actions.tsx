@@ -1,5 +1,5 @@
 import { Button } from "@weeklyreport/ui/components/ui/button";
-import { type JSX, useState } from "react";
+import { type JSX, useId, useState } from "react";
 
 import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
 import { ConfirmationDialog } from "../../../../shared/ui/dialogs/confirmation-dialog";
@@ -78,6 +78,43 @@ function confirmPromptAction(
   clear();
 }
 
+function SaveDraftAction({
+  canDraft,
+  draftPending,
+  busy,
+  dirty,
+  onDraft,
+}: Readonly<{
+  canDraft: boolean;
+  draftPending: boolean;
+  busy: boolean;
+  dirty: boolean;
+  onDraft: () => void;
+}>) {
+  const t = useTranslations("adminOrg");
+  const tCommon = useTranslations("common");
+  const noChangesId = useId();
+  const showNoChanges = canDraft && !dirty && !busy;
+  return (
+    <>
+      <Button
+        type="button"
+        disabled={!canDraft || !dirty || (busy && !draftPending)}
+        busy={draftPending}
+        aria-describedby={showNoChanges ? noChangesId : undefined}
+        onClick={onDraft}
+      >
+        {draftPending ? t("prompts.saving") : t("prompts.saveDraft")}
+      </Button>
+      {showNoChanges && (
+        <span id={noChangesId} className="text-compact text-[var(--color-muted-foreground)]">
+          {tCommon("actions.noChangesHint")}
+        </span>
+      )}
+    </>
+  );
+}
+
 export function PromptActions({
   busy,
   canDraft,
@@ -106,14 +143,13 @@ export function PromptActions({
   const copy = confirmation === null ? null : getConfirmationCopy(confirmation, t);
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <Button
-        type="button"
-        disabled={!canDraft || (busy && !draftPending)}
-        busy={draftPending}
-        onClick={onDraft}
-      >
-        {draftPending ? t("prompts.saving") : t("prompts.saveDraft")}
-      </Button>
+      <SaveDraftAction
+        canDraft={canDraft}
+        draftPending={draftPending}
+        busy={busy}
+        dirty={dirty}
+        onDraft={onDraft}
+      />
       <Button
         type="button"
         variant="outline"

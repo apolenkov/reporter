@@ -75,8 +75,11 @@ describe("Agentation rich-context feedback acceptance", () => {
   }
 
   async function createSession(author: UserSession) {
-    const response = await server.request("/agentation/sessions", author, "POST", {
-      url: `http://localhost:3000/feedback-acceptance/${randomUUID()}?secret=discard#fragment`,
+    const response = await server.request("/agentation/sessions", author, {
+      method: "POST",
+      body: {
+        url: `http://localhost:3000/feedback-acceptance/${randomUUID()}?secret=discard#fragment`,
+      },
     });
     await expectStatus(response, 201);
     return agentationSessionResponseSchema.parse(await response.json());
@@ -87,12 +90,10 @@ describe("Agentation rich-context feedback acceptance", () => {
     sessionId: string,
     input: AgentationAnnotationCreate,
   ) {
-    const response = await server.request(
-      `/agentation/sessions/${sessionId}/annotations`,
-      author,
-      "POST",
-      input,
-    );
+    const response = await server.request(`/agentation/sessions/${sessionId}/annotations`, author, {
+      method: "POST",
+      body: input,
+    });
     await expectStatus(response, 201);
     return agentationAnnotationResponseSchema.parse(await response.json());
   }
@@ -211,8 +212,7 @@ describe("Agentation rich-context feedback acceptance", () => {
     const response = await server.request(
       `/feedback/agentation_${annotation.id}/replies`,
       reviewer,
-      "POST",
-      { content: "Reviewer reply" },
+      { method: "POST", body: { content: "Reviewer reply" } },
     );
     await expectStatus(response, 200);
     const completedAt = Date.now();
@@ -246,8 +246,7 @@ describe("Agentation rich-context feedback acceptance", () => {
     const initialThreadResponse = await server.request(
       `/agentation/annotations/${annotation.id}/thread`,
       author,
-      "POST",
-      { content: "Original author follow-up" },
+      { method: "POST", body: { content: "Original author follow-up" } },
     );
     await expectStatus(initialThreadResponse, 201);
     const before = await server.prisma.agentationAnnotation.findUniqueOrThrow({
@@ -284,8 +283,7 @@ describe("Agentation rich-context feedback acceptance", () => {
       const response = await server.request(
         `/feedback/agentation_${annotation.id}/dismiss`,
         reviewer,
-        "POST",
-        { reason },
+        { method: "POST", body: { reason } },
       );
       await expectStatus(response, 200);
 
@@ -355,8 +353,7 @@ describe("Agentation rich-context feedback acceptance", () => {
     const initialThreadResponse = await server.request(
       `/agentation/annotations/${annotation.id}/thread`,
       author,
-      "POST",
-      { content: "Evidence retained across public DELETE" },
+      { method: "POST", body: { content: "Evidence retained across public DELETE" } },
     );
     await expectStatus(initialThreadResponse, 201);
     const before = await server.prisma.agentationAnnotation.findUniqueOrThrow({
@@ -388,7 +385,7 @@ describe("Agentation rich-context feedback acceptance", () => {
       const deleteResponse = await server.request(
         `/agentation/annotations/${annotation.id}`,
         author,
-        "DELETE",
+        { method: "DELETE" },
       );
       await expectStatus(deleteResponse, 200);
       expect(await deleteResponse.json()).toEqual({

@@ -19,7 +19,9 @@ vi.mock("next/navigation", () => ({
 function sessionProvider(orgName: string | null) {
   return {
     user: { id: "u1", name: "Head", email: "head@example.test", role: "head" },
-    organization: orgName ? { shortName: "ORG", fullName: orgName } : null,
+    organization: orgName
+      ? { shortName: "ORG", fullName: orgName, timeZone: "Europe/Moscow" }
+      : null,
     isLoading: false,
     isAuthenticated: true,
   } as const;

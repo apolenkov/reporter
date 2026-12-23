@@ -48,7 +48,7 @@ function QueueLink({
     <a
       href={href}
       aria-label={ariaLabel}
-      className={`inline-flex min-h-[var(--touch-target-min)] items-center rounded-[var(--radius-pill)] border border-[var(--color-brand-accent)] px-3 py-1.5 text-compact font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-accent)] ${
+      className={`inline-flex min-h-[var(--touch-target-min)] items-center rounded-[var(--radius-pill)] border border-[var(--color-brand-accent)] px-3 py-1.5 text-compact font-semibold transition-colors ${
         isReview
           ? "bg-[var(--color-brand-accent)] text-[var(--color-primary-foreground)] hover:bg-[var(--color-primary)]"
           : "bg-[var(--color-card)] text-[var(--color-brand-accent)] hover:bg-[var(--color-success)]"

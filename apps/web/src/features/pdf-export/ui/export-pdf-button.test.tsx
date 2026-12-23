@@ -284,7 +284,7 @@ describe("ExportPdfButton", () => {
     await userEvent.click(button);
 
     await waitFor(() => {
-      expect(toastError).toHaveBeenCalledWith("request failed");
+      expect(toastError).toHaveBeenCalledWith("Failed to start PDF export");
       expect(button).not.toBeDisabled();
     });
     expect(openMock).not.toHaveBeenCalled();
@@ -307,7 +307,7 @@ describe("ExportPdfButton", () => {
 
     await userEvent.click(button);
     await waitFor(() => {
-      expect(toastError).toHaveBeenCalledWith("request failed");
+      expect(toastError).toHaveBeenCalledWith("Failed to start PDF export");
       expect(button).not.toBeDisabled();
     });
     expect(screen.getByRole("link", { name: "Download PDF" })).toHaveAttribute(

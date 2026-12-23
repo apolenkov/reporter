@@ -6,7 +6,7 @@ import {
   type TRPCQueryProcedure,
   type TRPCRouterRecord,
 } from "@trpc/server";
-import { type Role, type UserSession } from "@weeklyreport/shared";
+import { omitProperties, type Role, type UserSession } from "@weeklyreport/shared";
 import { assertRole } from "@weeklyreport/shared/trpc";
 import superjson from "superjson";
 
@@ -27,7 +27,7 @@ export { deriveCauseInfo } from "./trpc.logging.js";
 const t = initTRPC.context<TrpcContext>().create({
   transformer: superjson,
   errorFormatter({ shape, ctx }) {
-    const { stack: _stack, cause: _cause, ...safeData } = shape.data as Record<string, unknown>;
+    const safeData = omitProperties(shape.data as Record<string, unknown>, ["stack", "cause"]);
     return {
       ...shape,
       data: {
@@ -65,15 +65,15 @@ export const loggingMiddleware = t.middleware(async ({ ctx, next, path, type, ge
   };
 
   logRequestStart(ctx.logger, identity);
-  await logInputBreadcrumb(ctx.logger, path, type, getRawInput);
+  await logInputBreadcrumb(ctx.logger, { path, type, getRawInput });
 
   const result = await next();
   const duration = Math.round(performance.now() - start);
 
   if (result.ok) {
-    recordTrpcSuccess(ctx.logger, identity, duration, result.data);
+    recordTrpcSuccess(ctx.logger, identity, { duration, data: result.data });
   } else {
-    recordTrpcFailure(ctx.logger, identity, duration, result.error);
+    recordTrpcFailure(ctx.logger, identity, { duration, error: result.error });
   }
 
   return result;
@@ -90,10 +90,12 @@ type MutationAuditContext = TrpcContext & {
   readonly [MUTATION_AUDIT_INPUT_STATE]?: MutationAuditInputState;
 };
 
+function isAuditedMutation(path: string, type: string): boolean {
+  return type === "mutation" && !path.startsWith("auth.") && !path.startsWith("ai.");
+}
+
 const mutationAuditMiddleware = t.middleware(async ({ ctx, next, path, type }) => {
-  if (type !== "mutation") return next();
-  if (path.startsWith("auth.")) return next();
-  if (path.startsWith("ai.")) return next();
+  if (!isAuditedMutation(path, type)) return next();
 
   const start = performance.now();
   const inputState: MutationAuditInputState = {
@@ -180,6 +182,19 @@ function assertPdfExportRenderInput(
   }
 }
 
+function assertPdfExportReadInput(raw: unknown, pdfReportId: string | null): void {
+  const inputReportId =
+    raw && typeof raw === "object" && "reportId" in raw
+      ? (raw as { reportId?: unknown }).reportId
+      : undefined;
+  if (typeof inputReportId !== "string" || inputReportId !== pdfReportId) {
+    throw new TRPCError({
+      code: "FORBIDDEN",
+      message: "PDF-export session reportId does not match procedure input",
+    });
+  }
+}
+
 const pdfExportGuard = t.middleware(async ({ ctx, path, next, getRawInput }) => {
   if (!ctx.isPdfExport) {
     return next();
@@ -195,21 +210,10 @@ const pdfExportGuard = t.middleware(async ({ ctx, path, next, getRawInput }) => 
   // Cross-check the input reportId against the JWT claim. A PDF cookie
   // bound to report X must not be reusable to read report Y.
   const raw = await readOptionalRawInput(getRawInput);
-  const inputReportId =
-    raw && typeof raw === "object" && "reportId" in raw
-      ? (raw as { reportId?: unknown }).reportId
-      : undefined;
-
   if (path === "pdfExport.render") {
     assertPdfExportRenderInput(raw, ctx);
-    return next();
-  }
-
-  if (typeof inputReportId !== "string" || inputReportId !== ctx.pdfReportId) {
-    throw new TRPCError({
-      code: "FORBIDDEN",
-      message: "PDF-export session reportId does not match procedure input",
-    });
+  } else {
+    assertPdfExportReadInput(raw, ctx.pdfReportId);
   }
 
   return next();

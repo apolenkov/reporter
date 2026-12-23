@@ -21,6 +21,7 @@ import type {
   AdminRepository,
   ProductGroupOwnership,
   StageAssignmentCountRow,
+  StageAssignmentSaveInput,
   StageRow,
 } from "../admin-reopen-request-lifecycle/admin-shared";
 
@@ -72,16 +73,12 @@ export class ProjectAdminService {
     return this.getSnapshot();
   }
 
-  async saveStageAssignment(data: {
-    userId: string;
-    stageId: string;
-    projectId: string;
-  }): Promise<StageAssignment> {
+  async saveStageAssignment(data: StageAssignmentSaveInput): Promise<StageAssignment> {
     return stageAssignmentSchema.parse(await this.repository.saveStageAssignment(data));
   }
 
-  async deleteStageAssignment(id: string): Promise<{ success: true }> {
-    await this.repository.deleteStageAssignment(id);
+  async deleteStageAssignment(id: string, expectedUserId?: string): Promise<{ success: true }> {
+    await this.repository.deleteStageAssignment(id, expectedUserId);
     return { success: true };
   }
 

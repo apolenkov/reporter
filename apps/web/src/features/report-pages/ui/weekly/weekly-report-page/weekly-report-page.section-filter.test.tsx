@@ -81,8 +81,9 @@ describe("WeeklyReportPage — Submitted/All filter + anti-empty-state (§7) —
     // submission count and the portfolio overview band keep reporting all
     // sections — the hidden draft product still shows as an overview card
     // (a button; its accordion counterpart above is asserted null).
-    expect(screen.getByText(/4 of 6 submitted/i)).toBeInTheDocument();
+    expect(screen.getByText(/4 of 6 reporters submitted/i)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Product Beta/ })).toBeInTheDocument();
+    expect(screen.getByText("drafts included")).toBeInTheDocument();
 
     // The filter toggle is present (live period, head) and the draft-hidden
     // signal names the one hidden section.
@@ -95,6 +96,7 @@ describe("WeeklyReportPage — Submitted/All filter + anti-empty-state (§7) —
     await waitFor(() => {
       expect(accordionCard(PRODUCT_ID_B)).not.toBeNull();
     });
+    expect(screen.getByText("drafts included")).toBeInTheDocument();
   });
 });
 describe("WeeklyReportPage — Submitted/All filter + anti-empty-state (§7) — 2", () => {

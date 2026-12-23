@@ -1,0 +1,19 @@
+- [x] Add the per-request server query client, no-store API transport with the auth cookie, and success-only dehydration
+- [x] Prefetch auth.me in the shared signed-in layout and hydrate it before navigation
+- [x] Prefetch the main query of reporter/report, head/dashboard, head/report and reports and hydrate their markup
+- [x] Keep error, timeout > 1.5 s and access-denied behavior unchanged; prove per-request cache isolation
+- [x] Avoid an immediate refetch of hydrated data on screens whose client query overrides staleTime
+- [x] Match the overview and trends loading placeholders to the loaded records section and changes block
+- [x] Lazy-load heavy off-screen dialogs, report assistant and feedback widget on first use
+- [x] Run targeted vitest suites, eslint, tsc6 and prettier; validate this OpenSpec change
+- [x] Guard hydration by the owner user id and clear statusOverview with private drafts
+- [x] Forward X-Forwarded-For to the API and let UX gates pass through on 429 or transport failure
+- [x] Prefetch only when sec-fetch-dest is document and keep lead report address changes request-free
+- [x] Keep dashboard relative times live from the current clock after hydration
+- [x] Show comment and history times on the organization clock on the server and after hydration without markup mismatch
+- [x] Load lead form dialog code on click or hover and keep early add signals outside the lazy module
+- [x] Keep overview week tabs and data-week in the markup and let CSS container queries pick the narrow layout
+- [x] Share one server auth.me answer across layout, RoleGate and screen and start screen reads in parallel
+- [x] Remove every cached answer but auth.me when the signed-in user changes
+- [x] Keep the page and offer Retry and Close when a dialog fails to load
+- [x] Prove real hydrateRoot hydration without React warnings or repeated requests, plus user switch, early click, 429 and long-open dashboard cases

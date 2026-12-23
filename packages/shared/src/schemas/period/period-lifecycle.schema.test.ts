@@ -19,14 +19,21 @@ const baseLifecycle = {
   reopenedAt: null,
 };
 
-const validCoreTuples = [
-  ["scheduled", "draft", false, "open"],
-  ["open", "draft", false, "open"],
-  ["open", "published", false, "reopened"],
-  ["published", "published", false, "published"],
-  ["archived", "draft", true, "open"],
-  ["archived", "published", true, "published"],
-] as const;
+interface LifecycleTuple {
+  readonly periodState: string;
+  readonly status: string;
+  readonly archived: boolean;
+  readonly periodStatus: string;
+}
+
+const validCoreTuples: readonly LifecycleTuple[] = [
+  { periodState: "scheduled", status: "draft", archived: false, periodStatus: "open" },
+  { periodState: "open", status: "draft", archived: false, periodStatus: "open" },
+  { periodState: "open", status: "published", archived: false, periodStatus: "reopened" },
+  { periodState: "published", status: "published", archived: false, periodStatus: "published" },
+  { periodState: "archived", status: "draft", archived: true, periodStatus: "open" },
+  { periodState: "archived", status: "published", archived: true, periodStatus: "published" },
+];
 
 const allCoreTuples = ["scheduled", "open", "published", "archived"].flatMap((periodState) =>
   ["draft", "published"].flatMap((status) =>
@@ -41,19 +48,17 @@ const allCoreTuples = ["scheduled", "open", "published", "archived"].flatMap((pe
   ),
 );
 
-const validTupleKeys = new Set(validCoreTuples.map((tuple) => tuple.map(String).join("|")));
+function tupleKey({ periodState, status, archived, periodStatus }: LifecycleTuple): string {
+  return [periodState, status, archived, periodStatus].map(String).join("|");
+}
+
+const validTupleKeys = new Set(validCoreTuples.map(tupleKey));
 
 const contradictoryCoreTuples = allCoreTuples.filter(
-  ({ periodState, status, archived, periodStatus }) =>
-    !validTupleKeys.has([periodState, status, archived, periodStatus].map(String).join("|")),
+  (tuple) => !validTupleKeys.has(tupleKey(tuple)),
 );
 
-function lifecycleForTuple(
-  periodState: string,
-  status: string,
-  archived: boolean,
-  periodStatus: string,
-) {
+function lifecycleForTuple({ periodState, status, archived, periodStatus }: LifecycleTuple) {
   const published = status === "published";
   const reopened = periodStatus === "reopened";
   return {
@@ -74,24 +79,16 @@ describe("currentPeriodLifecycleSchema", () => {
   });
 
   it.each(validCoreTuples)(
-    "accepts %s/%s/archived=%s/%s",
-    (periodState, status, archived, periodStatus) => {
-      expect(
-        currentPeriodLifecycleSchema.safeParse(
-          lifecycleForTuple(periodState, status, archived, periodStatus),
-        ).success,
-      ).toBe(true);
+    "accepts $periodState/$status/archived=$archived/$periodStatus",
+    (tuple) => {
+      expect(currentPeriodLifecycleSchema.safeParse(lifecycleForTuple(tuple)).success).toBe(true);
     },
   );
 
   it.each(contradictoryCoreTuples)(
     "rejects contradictory lifecycle combination $periodState/$status/archived=$archived/$periodStatus",
-    ({ periodState, status, archived, periodStatus }) => {
-      expect(
-        currentPeriodLifecycleSchema.safeParse(
-          lifecycleForTuple(periodState, status, archived, periodStatus),
-        ).success,
-      ).toBe(false);
+    (tuple) => {
+      expect(currentPeriodLifecycleSchema.safeParse(lifecycleForTuple(tuple)).success).toBe(false);
     },
   );
 
@@ -119,7 +116,12 @@ describe("currentPeriodLifecycleSchema", () => {
 
   it("rejects autoArchived on a nonarchived publication at the audit flag", () => {
     const result = currentPeriodLifecycleSchema.safeParse({
-      ...lifecycleForTuple("published", "published", false, "published"),
+      ...lifecycleForTuple({
+        periodState: "published",
+        status: "published",
+        archived: false,
+        periodStatus: "published",
+      }),
       autoArchived: true,
     });
     expect(result.success).toBe(false);
@@ -129,13 +131,23 @@ describe("currentPeriodLifecycleSchema", () => {
   it("retains an autoarchived publication and rejects autoarchived drafts", () => {
     expect(
       currentPeriodLifecycleSchema.safeParse({
-        ...lifecycleForTuple("archived", "published", true, "published"),
+        ...lifecycleForTuple({
+          periodState: "archived",
+          status: "published",
+          archived: true,
+          periodStatus: "published",
+        }),
         autoArchived: true,
       }).success,
     ).toBe(true);
     expect(
       currentPeriodLifecycleSchema.safeParse({
-        ...lifecycleForTuple("archived", "draft", true, "open"),
+        ...lifecycleForTuple({
+          periodState: "archived",
+          status: "draft",
+          archived: true,
+          periodStatus: "open",
+        }),
         autoArchived: true,
       }).success,
     ).toBe(false);
@@ -144,7 +156,12 @@ describe("currentPeriodLifecycleSchema", () => {
   it("requires reopenedAt for the reopened lifecycle combination", () => {
     expect(
       currentPeriodLifecycleSchema.safeParse({
-        ...lifecycleForTuple("open", "published", false, "reopened"),
+        ...lifecycleForTuple({
+          periodState: "open",
+          status: "published",
+          archived: false,
+          periodStatus: "reopened",
+        }),
         reopenedAt: null,
       }).success,
     ).toBe(false);
@@ -153,7 +170,12 @@ describe("currentPeriodLifecycleSchema", () => {
   it("requires publishedAt for every published lifecycle", () => {
     expect(
       currentPeriodLifecycleSchema.safeParse({
-        ...lifecycleForTuple("published", "published", false, "published"),
+        ...lifecycleForTuple({
+          periodState: "published",
+          status: "published",
+          archived: false,
+          periodStatus: "published",
+        }),
         publishedAt: null,
       }).success,
     ).toBe(false);

@@ -13,7 +13,7 @@ vi.mock("../../../../shared/lib/query/cache-keys", () => ({
 import "@testing-library/jest-dom/vitest";
 
 import { onlineManager } from "@tanstack/react-query";
-import { act, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
   reviewVerdictInputSchema,
@@ -68,7 +68,7 @@ describe("SectionVerdictControl — verdict buttons — 2", () => {
     expect(approve).toHaveAttribute("aria-disabled", "true");
     expect(approve).toHaveTextContent("Approve");
     expect(requestChanges).toHaveAttribute("aria-disabled", "true");
-    await user.click(approve);
+    fireEvent.click(approve);
     expect(mutationFn).not.toHaveBeenCalled();
 
     await user.click(dialog.getByRole("button", { name: "Cancel" }));
@@ -102,7 +102,7 @@ describe("SectionVerdictControl — verdict buttons — 3", () => {
     });
 
     expect(approve).toHaveAttribute("aria-disabled", "true");
-    await user.click(approve);
+    fireEvent.click(approve);
     expect(mutationFn).toHaveBeenCalledTimes(1);
 
     response.resolve(
@@ -214,7 +214,10 @@ describe("SectionVerdictControl — verdict buttons — 6", () => {
     const field = within(dialog).getByLabelText("Reason for the reporter");
     expect(field).toHaveFocus();
     await user.tab({ shift: true });
+    expect(within(dialog).getByRole("button", { name: "Close" })).toHaveFocus();
+    await user.tab({ shift: true });
     expect(within(dialog).getByRole("button", { name: "Request changes" })).toHaveFocus();
+    await user.tab();
     await user.tab();
     expect(field).toHaveFocus();
     await user.type(field, "Add the missing risk owner.");

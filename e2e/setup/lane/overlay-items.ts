@@ -112,6 +112,27 @@ export function buildOpenWorkItemData(sectionId: string): OpenWorkItemCreateMany
   }));
 }
 
+function sectionLimitFiller(sectionId: string, ordinal: number): Prisma.ItemCreateManyInput {
+  const stableId = randomUUID();
+  return {
+    id: stableId,
+    stableId,
+    reportSectionId: sectionId,
+    activityId: ACTIVITY_ID,
+    projectId: null,
+    type: ItemType.current,
+    text: `E2E section limit filler ${ordinal}`,
+    tag: "feature",
+    workflowStatus: ItemWorkflowStatus.in_progress,
+    carriedOver: false,
+    stageNames: [],
+    priorityRank: null,
+    pausedReason: null,
+    nextStepText: null,
+    resolution: Prisma.DbNull,
+  };
+}
+
 export function buildSectionItemLimitData(
   sectionId: string,
   existingCount: number,
@@ -122,26 +143,24 @@ export function buildSectionItemLimitData(
       existingCount <= MAX_RECORDS_PER_SECTION_SAVE,
     "E2E section item-limit baseline item count must be within the canonical cap",
   );
-  return Array.from({ length: MAX_RECORDS_PER_SECTION_SAVE - existingCount }, (_, index) => {
-    const stableId = randomUUID();
-    return {
-      id: stableId,
-      stableId,
-      reportSectionId: sectionId,
-      activityId: ACTIVITY_ID,
-      projectId: null,
-      type: ItemType.current,
-      text: `E2E section limit filler ${index + 1}`,
-      tag: "feature",
-      workflowStatus: ItemWorkflowStatus.in_progress,
-      carriedOver: false,
-      stageNames: [],
-      priorityRank: null,
-      pausedReason: null,
-      nextStepText: null,
-      resolution: Prisma.DbNull,
-    };
-  });
+  return Array.from({ length: MAX_RECORDS_PER_SECTION_SAVE - existingCount }, (_, index) =>
+    sectionLimitFiller(sectionId, index + 1),
+  );
+}
+
+async function assertContinueWorkAbsent(
+  prisma: PrismaClient,
+  where: { reportSectionId: string },
+): Promise<void> {
+  const continuation = OPEN_WORK_ITEMS.find(({ text }) => text === OPEN_WORK_FIXTURE.continue);
+  assert(continuation, "E2E historical Continue fixture is required");
+  assert.equal(
+    await prisma.item.count({
+      where: { ...where, stableId: continuation.id },
+    }),
+    0,
+    "E2E historical Continue work must be absent from the active owning section",
+  );
 }
 
 export async function fillSectionItemLimit(
@@ -156,15 +175,7 @@ export async function fillSectionItemLimit(
   );
   const where = { reportSectionId: section.id };
   const existingCount = await prisma.item.count({ where });
-  const continuation = OPEN_WORK_ITEMS.find(({ text }) => text === OPEN_WORK_FIXTURE.continue);
-  assert(continuation, "E2E historical Continue fixture is required");
-  assert.equal(
-    await prisma.item.count({
-      where: { ...where, stableId: continuation.id },
-    }),
-    0,
-    "E2E historical Continue work must be absent from the active owning section",
-  );
+  await assertContinueWorkAbsent(prisma, where);
   const data = buildSectionItemLimitData(section.id, existingCount);
   if (data.length > 0) {
     validateE2eRuntimeTarget(scriptName);
@@ -178,27 +189,68 @@ export async function fillSectionItemLimit(
   );
 }
 
+interface HashedOutcomeEvent {
+  requestHash: string;
+  payload: ItemOutcomeEvent;
+}
+
 async function createItemOutcomeEvent(
   prisma: PrismaClient,
   section: ReportSection,
-  requestHashValue: string,
-  payload: ItemOutcomeEvent,
+  event: HashedOutcomeEvent,
 ): Promise<void> {
   await prisma.itemOutcomeEvent.create({
     data: {
-      ...payload,
+      ...event.payload,
       reportSectionId: section.id,
-      requestHash: requestHashValue,
-      occurredAt: new Date(payload.occurredAt),
+      requestHash: event.requestHash,
+      occurredAt: new Date(event.payload.occurredAt),
     },
+  });
+}
+
+export interface OutcomeAttribution {
+  occurredAt: string;
+  actorName: string;
+}
+
+function cancellationResolution(
+  { occurredAt, actorName }: OutcomeAttribution,
+  previousState: ItemOutcomeEvent["beforeState"],
+) {
+  return itemResolutionSchema.parse({
+    kind: "wont_do",
+    eventId: E2E_CANCEL_EVENT_ID,
+    reason: "E2E cancellation reason",
+    actorId: LEAD_1,
+    actorName,
+    occurredAt,
+    previousState,
+  });
+}
+
+function cancellationEvent(
+  { occurredAt, actorName }: OutcomeAttribution,
+  beforeState: ItemOutcomeEvent["beforeState"],
+): ItemOutcomeEvent {
+  return itemOutcomeEventSchema.parse({
+    id: E2E_CANCEL_EVENT_ID,
+    stableId: E2E_CANCELLED_ITEM_ID,
+    outcome: "wont_do",
+    reason: "E2E cancellation reason",
+    actorId: LEAD_1,
+    actorName,
+    occurredAt,
+    beforeState,
+    afterState: beforeState,
+    reversesEventId: null,
   });
 }
 
 export async function createCancelledEvent(
   prisma: PrismaClient,
   section: ReportSection,
-  occurredAt: string,
-  actorName: string,
+  attribution: OutcomeAttribution,
 ): Promise<void> {
   const beforeState = itemOutcomeStateSchema.parse({
     type: "current",
@@ -208,51 +260,37 @@ export async function createCancelledEvent(
     text: OPEN_WORK_FIXTURE.cancelled,
   });
 
-  const resolution = itemResolutionSchema.parse({
-    kind: "wont_do",
-    eventId: E2E_CANCEL_EVENT_ID,
-    reason: "E2E cancellation reason",
-    actorId: LEAD_1,
-    actorName,
-    occurredAt,
-    previousState: beforeState,
-  });
+  const resolution = cancellationResolution(attribution, beforeState);
 
   await prisma.item.update({
     where: { id: E2E_CANCELLED_ITEM_ID },
     data: { resolution },
   });
 
-  await createItemOutcomeEvent(
-    prisma,
-    section,
-    requestHash(E2E_CANCEL_EVENT_ID),
-    itemOutcomeEventSchema.parse({
-      id: E2E_CANCEL_EVENT_ID,
-      stableId: E2E_CANCELLED_ITEM_ID,
-      outcome: "wont_do",
-      reason: "E2E cancellation reason",
-      actorId: LEAD_1,
-      actorName,
-      occurredAt,
-      beforeState,
-      afterState: beforeState,
-      reversesEventId: null,
-    }),
-  );
+  await createItemOutcomeEvent(prisma, section, {
+    requestHash: requestHash(E2E_CANCEL_EVENT_ID),
+    payload: cancellationEvent(attribution, beforeState),
+  });
+}
+
+function completedWorkState(workflowStatus: "in_progress" | "done") {
+  return {
+    type: "current",
+    workflowStatus,
+    pausedReason: null,
+    nextStepText: null,
+    text: OPEN_WORK_FIXTURE.completed,
+  };
 }
 
 export async function createCompletedEvent(
   prisma: PrismaClient,
   section: ReportSection,
-  occurredAt: string,
-  actorName: string,
+  { occurredAt, actorName }: OutcomeAttribution,
 ): Promise<void> {
-  await createItemOutcomeEvent(
-    prisma,
-    section,
-    requestHash(E2E_COMPLETED_EVENT_ID),
-    itemOutcomeEventSchema.parse({
+  await createItemOutcomeEvent(prisma, section, {
+    requestHash: requestHash(E2E_COMPLETED_EVENT_ID),
+    payload: itemOutcomeEventSchema.parse({
       id: E2E_COMPLETED_EVENT_ID,
       stableId: "e2e00000-0000-4000-8000-000000000005",
       outcome: "done",
@@ -260,21 +298,9 @@ export async function createCompletedEvent(
       actorId: LEAD_1,
       actorName,
       occurredAt,
-      beforeState: {
-        type: "current",
-        workflowStatus: "in_progress",
-        pausedReason: null,
-        nextStepText: null,
-        text: OPEN_WORK_FIXTURE.completed,
-      },
-      afterState: {
-        type: "current",
-        workflowStatus: "done",
-        pausedReason: null,
-        nextStepText: null,
-        text: OPEN_WORK_FIXTURE.completed,
-      },
+      beforeState: completedWorkState("in_progress"),
+      afterState: completedWorkState("done"),
       reversesEventId: null,
     }),
-  );
+  });
 }

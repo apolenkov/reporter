@@ -66,7 +66,8 @@ draft data intact and MUST show the message "Запись изменил дру�
 fresh data MUST ask for confirmation when the form differs from the opened
 values, then replace the form and version with the fresh server row. It MUST
 NOT overwrite the draft automatically. Cancel MUST close the dialog without
-saving.
+saving; when the form differs from the opened values it MUST ask first, as every
+other way out of the dialog does.
 
 #### Scenario: Conflict keeps the entered text
 
@@ -97,9 +98,16 @@ saving.
 
 #### Scenario: Cancel closes without saving
 
-- **GIVEN** the conflict banner is shown
+- **GIVEN** the conflict banner is shown and the form equals the opened values
 - **WHEN** the administrator chooses "Отмена"
 - **THEN** the dialog closes and no save is sent
+
+#### Scenario: Cancel asks before dropping typed text
+
+- **GIVEN** the conflict banner is shown and the form differs from the opened values
+- **WHEN** the administrator chooses "Отмена"
+- **THEN** a confirmation asks before the draft is discarded
+- **AND** choosing to keep editing leaves every typed value in place
 
 ### Requirement: A refused one-click action refreshes the list
 

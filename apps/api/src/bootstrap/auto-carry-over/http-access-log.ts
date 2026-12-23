@@ -47,6 +47,36 @@ function selectAccessLevel(status: number, isHealthPath: boolean): AccessLogLeve
   return isHealthPath ? "debug" : "info";
 }
 
+interface FinishedRequest {
+  readonly req: Request;
+  readonly res: Response;
+  readonly duration: number;
+}
+
+function recordFinishedRequest(logger: AppLogger, { req, res, duration }: FinishedRequest): void {
+  const status = res.statusCode;
+  const isHealthPath = req.path === "/health" || req.path.startsWith("/health/");
+  const level = selectAccessLevel(status, isHealthPath);
+  const route = normalizeHttpRoute(req.path);
+  logger[level]("http request", {
+    phase: "http.request",
+    method: req.method,
+    path: route,
+    status,
+    duration,
+    ip: req.ip,
+    userAgent: req.get("user-agent"),
+  });
+  httpRequestDurationSeconds.observe(
+    {
+      method: req.method,
+      route,
+      status_code: String(status),
+    },
+    duration / MS_PER_SECOND,
+  );
+}
+
 // HTTP access log for everything outside the tRPC adapter (/auth, /pdfs,
 // /health, /metrics, /admin/queues). tRPC has its own procedure-level
 // middleware, so the /trpc mount is skipped here to avoid duplicate envelopes.
@@ -64,27 +94,7 @@ export function createHttpAccessLog(logger: AppLogger): RequestHandler {
     const start = performance.now();
     res.on("finish", () => {
       const duration = Math.round(performance.now() - start);
-      const status = res.statusCode;
-      const isHealthPath = req.path === "/health" || req.path.startsWith("/health/");
-      const level = selectAccessLevel(status, isHealthPath);
-      const route = normalizeHttpRoute(req.path);
-      logger[level]("http request", {
-        phase: "http.request",
-        method: req.method,
-        path: route,
-        status,
-        duration,
-        ip: req.ip,
-        userAgent: req.get("user-agent"),
-      });
-      httpRequestDurationSeconds.observe(
-        {
-          method: req.method,
-          route,
-          status_code: String(status),
-        },
-        duration / MS_PER_SECOND,
-      );
+      recordFinishedRequest(logger, { req, res, duration });
     });
     next();
   };

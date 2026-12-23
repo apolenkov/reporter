@@ -23,6 +23,12 @@ const publishedReportId = SEED_REPORTS.published.id;
 
 const CLOSING_ITEM_TAG = "feature";
 
+interface PublishedLeadSlot {
+  readonly cfg: LeadConfig;
+  readonly leadIdx: number;
+  readonly ownership: StageOwnership | undefined;
+}
+
 // The published week is deliberately compact: everything green, one closing
 // item per product, so it reads as settled content next to the open period.
 async function seedProductRows(
@@ -48,16 +54,16 @@ async function seedProductRows(
       text: `Закрыли недельные цели по продукту «${product.name}»`,
       tag: CLOSING_ITEM_TAG,
       workflowStatus: ItemWorkflowStatus.done,
-      stageNames: [ownedStageNameAt(cfg.leadId, product.id, cfg.leadIndex + productIdx, ownership)],
+      stageNames: [
+        ownedStageNameAt(cfg.leadId, product.id, { seed: cfg.leadIndex + productIdx, ownership }),
+      ],
     });
   }
 }
 
 async function seedPublishedSection(
   prisma: PrismaClient,
-  cfg: LeadConfig,
-  leadIdx: number,
-  ownership?: StageOwnership,
+  { cfg, leadIdx, ownership }: PublishedLeadSlot,
 ): Promise<SectionCounts> {
   await upsertSection(prisma, {
     id: sectionId(PUBLISHED_SUFFIX, cfg.leadIndex),
@@ -87,7 +93,10 @@ export async function seedPublishedSections(
 ): Promise<SectionCounts> {
   return ACTIVE_LEAD_CONFIGS.reduce<Promise<SectionCounts>>(
     async (total, cfg, leadIdx) =>
-      addSectionCounts(await total, await seedPublishedSection(prisma, cfg, leadIdx, ownership)),
+      addSectionCounts(
+        await total,
+        await seedPublishedSection(prisma, { cfg, leadIdx, ownership }),
+      ),
     Promise.resolve(NO_SECTION_COUNTS),
   );
 }

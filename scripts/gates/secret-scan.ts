@@ -11,7 +11,13 @@ import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-const BIN = process.env.GITLEAKS_BIN || "gitleaks";
+// An empty variable counts as not set.
+const envOr = (name: string, fallback: string): string => {
+  const value = process.env[name];
+  return value === undefined || value === "" ? fallback : value;
+};
+
+const BIN = envOr("GITLEAKS_BIN", "gitleaks");
 
 const GIT = "git";
 const CONFIG_NAME = ".gitleaks.toml";
@@ -22,13 +28,11 @@ const DECIMAL_RADIX = 10;
 const CONTROL_PREFIX = ["gh", "p_"].join("");
 const CONTROL_SUFFIX = "R7kP2mXq9ZtL4vBn8WcD1sYh6JfA3gUe5NoE";
 
-class ScanFailure extends Error {
-  readonly status: number;
-  constructor(status: number, message: string) {
-    super(message);
-    this.status = status;
-  }
-}
+/** A failed scan; the exit code travels as the cause. */
+class ScanFailure extends Error {}
+
+const scanFailure = (status: number, message: string): ScanFailure =>
+  new ScanFailure(message, { cause: status });
 
 function run(command: string, args: readonly string[], cwd?: string): number {
   const result = spawnSync(command, args, { cwd, stdio: "inherit" });
@@ -49,7 +53,7 @@ function capture(command: string, args: readonly string[]) {
 function git(repo: string, ...args: string[]): string {
   const result = capture(GIT, ["-C", repo, ...args]);
   if (result.status !== 0) {
-    throw new ScanFailure(result.status ?? 1, `secret-scan: git ${args[0] ?? ""} failed`);
+    throw scanFailure(result.status ?? 1, `secret-scan: git ${args[0] ?? ""} failed`);
   }
   return result.stdout.trim();
 }
@@ -72,7 +76,7 @@ const historyArgs = (repo: string, revision: string) => [
 function assertControl(want: "pass" | "fail", label: string, passed: boolean): void {
   const got = passed ? "pass" : "fail";
   if (got !== want) {
-    throw new ScanFailure(
+    throw scanFailure(
       CONTROL_FAILED,
       `secret-scan: control '${label}' expected ${want}, got ${got}`,
     );
@@ -84,44 +88,57 @@ function writeControlSecret(control: string): void {
   writeFileSync(join(control, "leak.txt"), `token=${CONTROL_PREFIX}${CONTROL_SUFFIX}\n`);
 }
 
-function proveScannerFails(control: string, config: string): void {
-  const tree = () => succeeds(BIN, treeArgs, control);
-  const history = () => succeeds(BIN, historyArgs(control, HEAD));
-  const commit = (message: string, ...flags: string[]) =>
-    git(control, "commit", "-q", ...flags, "-m", message);
+const scanControlTree = (control: string) => succeeds(BIN, treeArgs, control);
+const scanControlHistory = (control: string) => succeeds(BIN, historyArgs(control, HEAD));
+const commitControl = (control: string, message: string, ...flags: string[]) =>
+  git(control, "commit", "-q", ...flags, "-m", message);
 
+function commitCleanControl(control: string, config: string): string {
   copyFileSync(config, join(control, CONFIG_NAME));
   git(control, "init", "-q", "--initial-branch=control");
   git(control, "config", "user.email", "control@example.invalid");
   git(control, "config", "user.name", "control");
   writeFileSync(join(control, "clean.txt"), "clean\n");
   git(control, "add", "-A");
-  commit("clean");
-  const cleanCommit = git(control, "rev-parse", HEAD);
-  assertControl("pass", "clean tree", tree());
-  assertControl("pass", "clean history", history());
+  commitControl(control, "clean");
+  return git(control, "rev-parse", HEAD);
+}
 
+function proveHeadSecretFails(control: string): void {
   writeControlSecret(control);
   git(control, "add", "-A");
-  commit("control: leak in HEAD");
-  assertControl("fail", "secret in HEAD tree", tree());
-  assertControl("fail", "secret in HEAD history", history());
+  commitControl(control, "control: leak in HEAD");
+  assertControl("fail", "secret in HEAD tree", scanControlTree(control));
+  assertControl("fail", "secret in HEAD history", scanControlHistory(control));
+}
 
+function proveRemovedSecretStaysInHistory(control: string): void {
   git(control, "rm", "-q", "leak.txt");
-  commit("control: remove leak");
-  assertControl("pass", "history-only secret, tree", tree());
-  assertControl("fail", "history-only secret, history", history());
+  commitControl(control, "control: remove leak");
+  assertControl("pass", "history-only secret, tree", scanControlTree(control));
+  assertControl("fail", "history-only secret, history", scanControlHistory(control));
+}
 
+function proveMergeSecretFails(control: string, cleanCommit: string): void {
   // Start from clean history so the match must come from the merge itself.
   git(control, "switch", "-qc", "merge-control", cleanCommit);
-  commit("control: clean merge parent", "--allow-empty");
-  assertControl("pass", "merge parents, history", history());
+  commitControl(control, "control: clean merge parent", "--allow-empty");
+  assertControl("pass", "merge parents, history", scanControlHistory(control));
   git(control, "switch", "-q", "--detach", cleanCommit);
   git(control, "merge", "-q", "--no-ff", "--no-commit", "merge-control");
   writeControlSecret(control);
   git(control, "add", "leak.txt");
-  commit("control: secret in merge resolution");
-  assertControl("fail", "merge resolution, history", history());
+  commitControl(control, "control: secret in merge resolution");
+  assertControl("fail", "merge resolution, history", scanControlHistory(control));
+}
+
+function proveScannerFails(control: string, config: string): void {
+  const cleanCommit = commitCleanControl(control, config);
+  assertControl("pass", "clean tree", scanControlTree(control));
+  assertControl("pass", "clean history", scanControlHistory(control));
+  proveHeadSecretFails(control);
+  proveRemovedSecretStaysInHistory(control);
+  proveMergeSecretFails(control, cleanCommit);
 }
 
 function scan(control: string): void {
@@ -130,7 +147,7 @@ function scan(control: string): void {
   // A reused runner checkout is usually shallow; history needs every commit.
   if (shallow() === "true") git(root, "fetch", "--unshallow", "--quiet");
   if (shallow() !== "false") {
-    throw new ScanFailure(2, "secret-scan: shallow clone; cannot scan history");
+    throw scanFailure(2, "secret-scan: shallow clone; cannot scan history");
   }
 
   proveScannerFails(control, join(root, CONFIG_NAME));
@@ -138,17 +155,17 @@ function scan(control: string): void {
   // Match a clean CI checkout, excluding local dependencies and build caches.
   const tree = join(control, "published-tree");
   const archive = join(control, "published.tar");
-  const revision = process.env.CI_COMMIT_SHA || HEAD;
+  const revision = envOr("CI_COMMIT_SHA", HEAD);
   mkdirSync(tree);
   git(root, "archive", "--format=tar", `--output=${archive}`, revision);
   if (run("tar", ["-xf", archive, "-C", tree]) !== 0) {
-    throw new ScanFailure(1, "secret-scan: cannot extract the published tree");
+    throw scanFailure(1, "secret-scan: cannot extract the published tree");
   }
   if (run(BIN, treeArgs, tree) !== 0) {
-    throw new ScanFailure(1, "secret-scan: secrets found in the published tree");
+    throw scanFailure(1, "secret-scan: secrets found in the published tree");
   }
   if (run(BIN, historyArgs(root, revision)) !== 0) {
-    throw new ScanFailure(1, "secret-scan: secrets found in Git history");
+    throw scanFailure(1, "secret-scan: secrets found in Git history");
   }
   console.log("secret-scan: published tree and history clean; controls passed");
 }
@@ -160,43 +177,46 @@ interface ScanOptions {
 function parseOptions(args: readonly string[]): ScanOptions {
   const index = args.indexOf("--commits");
   if (index === -1) {
-    if (args.length > 0) throw new ScanFailure(2, "secret-scan: unknown arguments");
+    if (args.length > 0) throw scanFailure(2, "secret-scan: unknown arguments");
     return {};
   }
   const range = args.at(index + 1);
   if (range === undefined || range.length === 0) {
-    throw new ScanFailure(2, "secret-scan: --commits needs a range");
+    throw scanFailure(2, "secret-scan: --commits needs a range");
   }
   return { commits: range };
 }
 
-function scanCommits(range: string): void {
+function scanCommits(control: string, range: string): void {
   const root = git(process.cwd(), "rev-parse", "--show-toplevel");
   const count = Number.parseInt(git(root, "rev-list", "--count", range), DECIMAL_RADIX);
   if (count === 0) {
     console.log(`secret-scan: no new commits in ${range}`);
     return;
   }
+  // The pushed commits may change the scan rules themselves.
+  proveScannerFails(control, join(root, CONFIG_NAME));
   if (run(BIN, historyArgs(root, range)) !== 0) {
-    throw new ScanFailure(1, `secret-scan: secrets found in new commits (${range})`);
+    throw scanFailure(1, `secret-scan: secrets found in new commits (${range})`);
   }
-  console.log(`secret-scan: new commits clean (${range})`);
+  console.log(`secret-scan: new commits clean (${range}); controls passed`);
+}
+
+function scanRequested(commits: string | undefined): void {
+  const control = mkdtempSync(join(tmpdir(), "secret-scan-"));
+  try {
+    if (commits === undefined) scan(control);
+    else scanCommits(control, commits);
+  } finally {
+    rmSync(control, { recursive: true, force: true });
+  }
 }
 
 try {
-  const options = parseOptions(process.argv.slice(2));
-  if (options.commits !== undefined) {
-    scanCommits(options.commits);
-  } else {
-    const control = mkdtempSync(join(tmpdir(), "secret-scan-"));
-    try {
-      scan(control);
-    } finally {
-      rmSync(control, { recursive: true, force: true });
-    }
-  }
+  const { commits } = parseOptions(process.argv.slice(2));
+  scanRequested(commits);
 } catch (error) {
   if (!(error instanceof ScanFailure)) throw error;
   console.error(error.message);
-  process.exitCode = error.status;
+  process.exitCode = typeof error.cause === "number" ? error.cause : 1;
 }

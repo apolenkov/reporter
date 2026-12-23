@@ -95,7 +95,7 @@ function probePath(targetPath: string, name: string): string {
 }
 
 function removeStaleProbesSync(): void {
-  for (const probe of probes) {
+  for (const probe of boundaryProbes.probes) {
     rmSync(probe.path, { force: true });
   }
 }
@@ -188,7 +188,7 @@ async function resolveSearchServicePath(): Promise<string> {
   return servicePath;
 }
 
-let probes: readonly BoundaryProbe[] = [];
+const boundaryProbes: { probes: readonly BoundaryProbe[] } = { probes: [] };
 const messagesByKey = new Map<string, readonly LintMessage[]>();
 
 // Rewriting the probe set is enough for ESLint to re-read every case, and the
@@ -202,7 +202,7 @@ const ESLINT_RUN_BUDGET_MS = 240_000;
 // Every case still lints the real configuration through the real CLI.
 beforeAll(async () => {
   const publicSource = await readFile(FIXTURE_PATH, "utf8");
-  probes = [
+  boundaryProbes.probes = [
     {
       key: "internal-import",
       path: probePath(FIXTURE_PATH, "internal-import"),
@@ -298,12 +298,17 @@ beforeAll(async () => {
   ];
   await writeFile(UNPLANNED_PROBE_SENTINEL_PATH, "// test-owned cleanup sentinel\n", "utf8");
   removeStaleProbesSync();
-  await Promise.all(probes.map((probe) => writeFile(probe.path, probe.source, "utf8")));
-  const results = await runEslint([FIXTURE_PATH, ...probes.map((probe) => probe.path)]);
+  await Promise.all(
+    boundaryProbes.probes.map((probe) => writeFile(probe.path, probe.source, "utf8")),
+  );
+  const results = await runEslint([
+    FIXTURE_PATH,
+    ...boundaryProbes.probes.map((probe) => probe.path),
+  ]);
   const byPath = new Map(results.map((result) => [result.filePath, result.messages]));
   for (const [key, path] of [
     ["fixture", FIXTURE_PATH],
-    ...probes.map((probe) => [probe.key, probe.path] as const),
+    ...boundaryProbes.probes.map((probe) => [probe.key, probe.path] as const),
   ] as const) {
     const messages = byPath.get(path);
     if (!messages) throw new Error(`ESLint returned no results for ${key}`);
@@ -313,7 +318,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await Promise.all([
-    ...probes.map((probe) => rm(probe.path, { force: true })),
+    ...boundaryProbes.probes.map((probe) => rm(probe.path, { force: true })),
     rm(UNPLANNED_PROBE_SENTINEL_PATH, { force: true }),
   ]);
   removeStaleProbesSync();

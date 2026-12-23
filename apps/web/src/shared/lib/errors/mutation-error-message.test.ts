@@ -1,7 +1,16 @@
 import { TRPCClientError } from "@trpc/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { localizedUiError } from "./client-message-error";
 import { mutationErrorMessage } from "./mutation-error-message";
+
+// Stands in for a feature write error whose message is already localized.
+class LocalizedWriteError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "LeadFormWriteError";
+  }
+}
 
 describe("mutationErrorMessage", () => {
   afterEach(() => vi.unstubAllGlobals());
@@ -27,6 +36,15 @@ describe("mutationErrorMessage", () => {
     ).toBe("Не удалось отправить. Сервер временно недоступен. Попробуйте через минуту.");
   });
 
+  it.each(["Не удалось вернуть раздел (Иванов И. П.)", "Failed to revoke J. R. Smith"])(
+    "keeps a name with initials whole: %s",
+    (action) => {
+      expect(mutationErrorMessage(new TypeError("Failed to fetch"), action)).toBe(
+        `${action}. Сервер временно недоступен. Попробуйте через минуту.`,
+      );
+    },
+  );
+
   it("reads the request error that a write port wrapped", () => {
     const wrapped = (cause: Error) => new Error("Не удалось сохранить.", { cause });
     expect(mutationErrorMessage(wrapped(new TypeError("Failed to fetch")), "Не отозвано")).toBe(
@@ -36,7 +54,7 @@ describe("mutationErrorMessage", () => {
       "Не отозвано",
     );
     expect(mutationErrorMessage(wrapped(new Error("Report is published.")), "Не отозвано")).toBe(
-      "Report is published.",
+      "Не отозвано",
     );
   });
 
@@ -56,9 +74,48 @@ describe("mutationErrorMessage", () => {
     );
   });
 
-  it("preserves a domain or server message", () => {
+  it("names the action for an unknown server message", () => {
     expect(mutationErrorMessage(new Error("Forbidden"), "Failed to publish period")).toBe(
-      "Forbidden",
+      "Failed to publish period",
+    );
+  });
+
+  it("keeps a locally localized validation error", () => {
+    expect(
+      mutationErrorMessage(localizedUiError("Explain why this plan is paused."), "Не сохранено"),
+    ).toBe("Explain why this plan is paused.");
+    expect(mutationErrorMessage(new LocalizedWriteError("Draft not saved"), "Не сохранено")).toBe(
+      "Draft not saved",
+    );
+  });
+
+  it("keeps the action name for an unknown server refusal", () => {
+    const unknown = new TRPCClientError<never>("Some new server detail");
+    Object.defineProperty(unknown, "data", {
+      value: { code: "BAD_REQUEST", httpStatus: 400 },
+      configurable: true,
+    });
+    expect(mutationErrorMessage(unknown, "Не удалось сохранить")).toBe("Не удалось сохранить");
+  });
+
+  it("translates a known refusal and keeps the action for an unknown one", () => {
+    const deadline = new TRPCClientError<never>("Past deadline; submissions closed.");
+    expect(mutationErrorMessage(deadline, "Не удалось отправить")).toBe(
+      "Срок сдачи прошёл — отправка отчёта закрыта.",
+    );
+    const forbidden = new TRPCClientError<never>("Some new refusal");
+    Object.defineProperty(forbidden, "data", {
+      value: { code: "FORBIDDEN", httpStatus: 403 },
+      configurable: true,
+    });
+    expect(mutationErrorMessage(forbidden, "Не удалось сохранить")).toBe("Не удалось сохранить");
+  });
+
+  it("uses the English dictionary for a known refusal in the English interface", () => {
+    vi.stubGlobal("document", { cookie: "NEXT_LOCALE=en" });
+    const deadline = new TRPCClientError<never>("Past deadline; submissions closed.");
+    expect(mutationErrorMessage(deadline, "Failed to submit")).toBe(
+      "The deadline has passed; submission is closed.",
     );
   });
 

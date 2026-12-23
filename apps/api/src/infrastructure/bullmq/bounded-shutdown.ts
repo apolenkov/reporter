@@ -10,12 +10,49 @@ async function raceWithDeadline<T>(
   timeoutError: Error,
 ): Promise<T> {
   const timeout = Promise.withResolvers<never>();
-  const timer = setTimeout(() => timeout.reject(timeoutError), timeoutMs);
+  const timer = setTimeout(() => {
+    timeout.reject(timeoutError);
+  }, timeoutMs);
   timer.unref();
   try {
     return await Promise.race([operation, timeout.promise]);
   } finally {
     clearTimeout(timer);
+  }
+}
+
+interface BoundedCloseFallback {
+  readonly forceClose: AsyncClose;
+  readonly onLateError?: (error: unknown) => void;
+}
+
+// A fallback may return the same pending promise, so each error is reported once.
+function reportOncePerError(
+  onLateError: ((error: unknown) => void) | undefined,
+): (error: unknown) => void {
+  const reported = new Set<unknown>();
+  return (error) => {
+    if (reported.has(error)) return;
+    reported.add(error);
+    onLateError?.(error);
+  };
+}
+
+async function awaitForceClose(
+  label: string,
+  forced: Promise<void>,
+  gracefulError: unknown,
+): Promise<void> {
+  try {
+    await raceWithDeadline(
+      forced,
+      BULLMQ_FORCE_CLOSE_TIMEOUT_MS,
+      new Error(`BullMQ ${label} force close exceeded ${BULLMQ_FORCE_CLOSE_TIMEOUT_MS}ms`),
+    );
+  } catch (forceError: unknown) {
+    throw new AggregateError([gracefulError, forceError], `BullMQ ${label} force close failed`, {
+      cause: forceError,
+    });
   }
 }
 
@@ -28,19 +65,12 @@ async function raceWithDeadline<T>(
 export async function closeBullMqResource(
   label: string,
   close: AsyncClose,
-  forceClose: AsyncClose,
-  onLateError?: (error: unknown) => void,
+  { forceClose, onLateError }: BoundedCloseFallback,
 ): Promise<void> {
   const graceful = close();
   // Observe every close rejection so a timed-out close never becomes an
-  // unhandled rejection. A fallback may return the same pending promise, so
-  // each error is reported once.
-  const reported = new Set<unknown>();
-  const report = (error: unknown): void => {
-    if (reported.has(error)) return;
-    reported.add(error);
-    onLateError?.(error);
-  };
+  // unhandled rejection.
+  const report = reportOncePerError(onLateError);
   void graceful.catch(report);
   try {
     await raceWithDeadline(
@@ -51,15 +81,7 @@ export async function closeBullMqResource(
   } catch (error: unknown) {
     const forced = Promise.resolve().then(forceClose);
     void forced.catch(report);
-    try {
-      await raceWithDeadline(
-        forced,
-        BULLMQ_FORCE_CLOSE_TIMEOUT_MS,
-        new Error(`BullMQ ${label} force close exceeded ${BULLMQ_FORCE_CLOSE_TIMEOUT_MS}ms`),
-      );
-    } catch (forceError: unknown) {
-      throw new AggregateError([error, forceError], `BullMQ ${label} force close failed`);
-    }
+    await awaitForceClose(label, forced, error);
   }
 }
 

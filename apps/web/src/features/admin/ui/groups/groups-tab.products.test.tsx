@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { toast } from "sonner";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { TRPCProxyContext } from "../../../../shared/lib/trpc/trpc-context";
 import { expectDefined } from "../../../../test-utils/expect-defined.js";
@@ -42,7 +42,7 @@ const product = (id: string, name: string): AdminProductView => ({
 });
 
 // Checkout belongs to the group on the server; Billing belongs to no group.
-function renderTab() {
+function renderTab(groups: AdminGroupView[] = [GROUP]) {
   const { proxy, captured } = createMockTRPC([
     { path: ["admin", "saveReportingGroup"], mutation: true },
     { path: ["admin", "archiveReportingGroup"], mutation: true },
@@ -66,7 +66,7 @@ function renderTab() {
     <QueryClientProvider client={client}>
       <TRPCProxyContext.Provider value={proxy}>
         <GroupsTab
-          groups={[GROUP]}
+          groups={groups}
           users={[]}
           products={[product("p-1", "Checkout"), product("p-2", "Billing")]}
         />
@@ -136,7 +136,7 @@ describe("GroupsTab products", () => {
     await user.click(screen.getByRole("button", { name: "Save changes" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "The group is saved, but its product list is not complete. Product is already attached to Beta.",
+      "The group is saved, but its product list is not complete. Продукт уже привязан к группе Beta.",
     );
     expect(toast.error).not.toHaveBeenCalled();
     expect(billing).toBeChecked();
@@ -144,6 +144,32 @@ describe("GroupsTab products", () => {
     await user.click(await screen.findByRole("button", { name: "Save changes" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(attach.calls).toHaveLength(2);
+  });
+
+  it("shows the last-active-group refusal at the archived checkbox", async () => {
+    document.cookie = "NEXT_LOCALE=en";
+    onTestFinished(() => {
+      document.cookie = "NEXT_LOCALE=; max-age=0";
+    });
+    const user = userEvent.setup();
+    const { save } = renderTab([GROUP, { ...GROUP, id: "g-2", name: "Beta Group" }]);
+    save.mutationFn.mockRejectedValueOnce(
+      new Error(
+        "The last active reporting group cannot be archived. Create or restore another group first.",
+      ),
+    );
+    await user.click(screen.getByRole("button", { name: "Edit Alpha Group" }));
+
+    const archived = await screen.findByRole("checkbox", { name: /Archived/ });
+    await user.click(archived);
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+
+    await waitFor(() => expect(archived).toHaveAttribute("aria-invalid", "true"));
+    expect(archived).toHaveAttribute("aria-describedby", "group-archived-error");
+    expect(archived).toHaveAccessibleDescription(
+      "The last active reporting group cannot be archived. Create or restore another group first.",
+    );
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
   });
 
   it("sends no product when the group itself is refused", async () => {

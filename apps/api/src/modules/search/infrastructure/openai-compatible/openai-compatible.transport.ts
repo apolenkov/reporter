@@ -158,28 +158,43 @@ const assertResponse = async (
   return body;
 };
 
+interface ProviderPayload {
+  readonly path: string;
+  readonly body: unknown;
+}
+
+const providerUrl = (baseUrl: string, path: string): string =>
+  `${baseUrl.endsWith("/") ? baseUrl.slice(0, -1) : baseUrl}/${path}`;
+
+const providerPost = (
+  config: OpenAiCompatibleTransportConfig,
+  body: unknown,
+  signal: AbortSignal | undefined,
+): RequestInit => {
+  const timeoutSignal = AbortSignal.timeout(config.timeoutMs);
+  return {
+    method: "POST",
+    headers: {
+      authorization: `Bearer ${config.credential}`,
+      "content-type": "application/json",
+    },
+    body: JSON.stringify(body),
+    redirect: "error",
+    signal: signal ? AbortSignal.any([signal, timeoutSignal]) : timeoutSignal,
+  };
+};
+
 const requestJsonOnce = async (
   config: OpenAiCompatibleTransportConfig,
-  path: string,
-  body: unknown,
+  { path, body }: ProviderPayload,
   { operation, signal }: ProviderRequestContext,
 ): Promise<unknown> => {
   const fetcher = config.fetcher ?? fetch;
   try {
     signal?.throwIfAborted();
-    const timeoutSignal = AbortSignal.timeout(config.timeoutMs);
     const response = await fetcher(
-      `${config.baseUrl.endsWith("/") ? config.baseUrl.slice(0, -1) : config.baseUrl}/${path}`,
-      {
-        method: "POST",
-        headers: {
-          authorization: `Bearer ${config.credential}`,
-          "content-type": "application/json",
-        },
-        body: JSON.stringify(body),
-        redirect: "error",
-        signal: signal ? AbortSignal.any([signal, timeoutSignal]) : timeoutSignal,
-      },
+      providerUrl(config.baseUrl, path),
+      providerPost(config, body, signal),
     );
     return await assertResponse(response, operation);
   } catch (error) {
@@ -194,11 +209,48 @@ const requestJsonOnce = async (
 
 const requestJson = (
   config: OpenAiCompatibleTransportConfig,
-  path: string,
-  body: unknown,
+  payload: ProviderPayload,
   context: ProviderRequestContext,
 ): Promise<unknown> =>
-  withTransientRetry(() => requestJsonOnce(config, path, body, context), context.signal);
+  withTransientRetry(() => requestJsonOnce(config, payload, context), context.signal);
+
+const chatToolFields = (request: OpenAiCompatibleChatRequest) => ({
+  ...(request.tools ? { tools: request.tools } : {}),
+  ...(request.toolChoice ? { tool_choice: request.toolChoice } : {}),
+  ...(request.parallelToolCalls === undefined
+    ? {}
+    : { parallel_tool_calls: request.parallelToolCalls }),
+});
+
+const chatGenerationFields = (request: OpenAiCompatibleChatRequest) => ({
+  ...(request.responseFormat ? { response_format: request.responseFormat } : {}),
+  ...(request.reasoningEffort ? { reasoning_effort: request.reasoningEffort } : {}),
+  ...(request.reasoning ? { reasoning: request.reasoning } : {}),
+  ...(request.temperature === undefined ? {} : { temperature: request.temperature }),
+});
+
+const chatBody = (request: OpenAiCompatibleChatRequest) => ({
+  model: request.model,
+  max_tokens: request.maxTokens,
+  messages: request.messages,
+  ...chatToolFields(request),
+  ...chatGenerationFields(request),
+});
+
+// A reasoning model can spend the whole budget thinking and return no
+// content or tool call; classify it instead of failing later in parsing.
+const rejectTruncatedResponse = (
+  response: OpenAiCompatibleChatResponse,
+  operation: ReportAssistantProviderOperation,
+): void => {
+  if (response.choices?.some((choice) => choice.finish_reason === "length")) {
+    throw new ReportAssistantProviderError(operation, new Error(PROVIDER_RESPONSE_INCOMPLETE), {
+      statusCode: undefined,
+      retryable: false,
+      providerCode: PROVIDER_RESPONSE_INCOMPLETE,
+    });
+  }
+};
 
 const asObject = (value: unknown, label: string): Record<string, unknown> => {
   if (!isRecord(value)) throw new OpenAiCompatibleProtocolError(`${label} is invalid`);
@@ -217,33 +269,11 @@ export class OpenAiCompatibleTransport {
   ): Promise<OpenAiCompatibleChatResponse> {
     const value = await requestJson(
       this.config,
-      "chat/completions",
-      {
-        model: request.model,
-        max_tokens: request.maxTokens,
-        messages: request.messages,
-        ...(request.tools ? { tools: request.tools } : {}),
-        ...(request.toolChoice ? { tool_choice: request.toolChoice } : {}),
-        ...(request.parallelToolCalls === undefined
-          ? {}
-          : { parallel_tool_calls: request.parallelToolCalls }),
-        ...(request.responseFormat ? { response_format: request.responseFormat } : {}),
-        ...(request.reasoningEffort ? { reasoning_effort: request.reasoningEffort } : {}),
-        ...(request.reasoning ? { reasoning: request.reasoning } : {}),
-        ...(request.temperature === undefined ? {} : { temperature: request.temperature }),
-      },
+      { path: "chat/completions", body: chatBody(request) },
       { operation, signal },
     );
     const response: OpenAiCompatibleChatResponse = asObject(value, "Provider chat response");
-    // A reasoning model can spend the whole budget thinking and return no
-    // content or tool call; classify it instead of failing later in parsing.
-    if (response.choices?.some((choice) => choice.finish_reason === "length")) {
-      throw new ReportAssistantProviderError(operation, new Error(PROVIDER_RESPONSE_INCOMPLETE), {
-        statusCode: undefined,
-        retryable: false,
-        providerCode: PROVIDER_RESPONSE_INCOMPLETE,
-      });
-    }
+    rejectTruncatedResponse(response, operation);
     return response;
   }
 
@@ -254,8 +284,7 @@ export class OpenAiCompatibleTransport {
   ): Promise<OpenAiCompatibleEmbeddingResponse> {
     const value = await requestJson(
       this.config,
-      "embeddings",
-      { model, input },
+      { path: "embeddings", body: { model, input } },
       { operation: "embedding", signal },
     );
     return asObject(value, "Provider embedding response");

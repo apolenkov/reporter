@@ -34,12 +34,7 @@ export type PageProbe = Readonly<{
 
 const MIN_TARGET = 24;
 
-/**
- * Visible controls, page links and, when `geometry` is set, geometry issues (overflow, clipping, overlap,
- * obstruction, small targets). Without it the probe skips the costly layout checks: enough to find and compare controls.
- */
-export const pageProbeScript = (geometry: boolean): string => String.raw`(() => {
-  const GEOM = ${geometry};
+const DOM_SCRIPT = String.raw`
   const short = (v, n = 90) => { const t = String(v ?? '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1) + '…' : t; };
   const path = (el) => {
     if (!el || el === document.documentElement) return 'html';
@@ -57,7 +52,8 @@ export const pageProbeScript = (geometry: boolean): string => String.raw`(() => 
       if (n.tagName === 'DETAILS' && !n.open && !n.querySelector(':scope > summary')?.contains(el)) return false;
     }
     return true;
-  };
+  };`;
+const NAMING_SCRIPT = String.raw`
   const name = (el) => {
     const by = el.getAttribute('aria-labelledby')?.split(/\s+/).map((id) => document.getElementById(id)?.textContent ?? '').join(' ');
     const labels = el.labels ? [...el.labels].map((l) => l.textContent).join(' ') : '';
@@ -68,7 +64,8 @@ export const pageProbeScript = (geometry: boolean): string => String.raw`(() => 
   const INPUT_ROLES = {button: 'button', submit: 'button', reset: 'button', image: 'button', number: 'spinbutton', range: 'slider', checkbox: 'checkbox', radio: 'radio'};
   const inputRole = (el) => Object.hasOwn(TEXT_ROLES, el.type) ? (el.hasAttribute('list') ? 'combobox' : TEXT_ROLES[el.type]) : INPUT_ROLES[el.type] ?? null;
   const role = (el) => el.getAttribute('role') || ({A: 'link', BUTTON: 'button', SELECT: 'combobox', TEXTAREA: 'textbox', SUMMARY: 'button'})[el.tagName] || (el.tagName === 'INPUT' ? inputRole(el) : null);
-  const intentional = (el) => [el, ...el.querySelectorAll('*')].some((n) => { const s = getComputedStyle(n); return s.textOverflow === 'ellipsis' || (s.webkitLineClamp && s.webkitLineClamp !== 'none'); });
+  const intentional = (el) => [el, ...el.querySelectorAll('*')].some((n) => { const s = getComputedStyle(n); return s.textOverflow === 'ellipsis' || (s.webkitLineClamp && s.webkitLineClamp !== 'none'); });`;
+const CONTROLS_SCRIPT = `
   const sel = 'button, a[href], input:not([type=hidden]), select, textarea, summary, [role=button], [role=link], [role=tab], [role=switch], [role=checkbox], [role=radio], [role=menuitem], [role=combobox]';
   const all = [...document.querySelectorAll(sel)].filter((el) => !el.closest('[inert], [aria-hidden=true]') && visible(el) && el.getBoundingClientRect().width > 2);
   const geometry = [];
@@ -91,14 +88,22 @@ export const pageProbeScript = (geometry: boolean): string => String.raw`(() => 
       bounds: {x: Math.round(r.x), y: Math.round(r.y), width: Math.round(r.width), height: Math.round(r.height)}, clipped, obstructedBy: reachable ? null : path(top),
       selected: el.checked === true || ['aria-checked', 'aria-selected', 'aria-pressed'].some((a) => el.getAttribute(a) === 'true') || el.getAttribute('data-state') === 'on',
       alternatives: el.tagName === 'SELECT' ? [...el.options].filter((o) => !o.disabled && o.value !== el.value).map((o) => o.value) : []};
-  });
+  });`;
+const OVERLAP_SCRIPT = `
   if (GEOM) for (let i = 0; i < controls.length; i++) for (let j = i + 1; j < controls.length; j++) {
     const a = controls[i].bounds, b = controls[j].bounds;
     const w = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x);
     const h = Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y);
     const nested = (p, q) => p.x <= q.x && p.y <= q.y && p.x + p.width >= q.x + q.width && p.y + p.height >= q.y + q.height;
     if (w > 4 && h > 4 && !nested(a, b) && !nested(b, a)) geometry.push({kind: 'controls-overlap', target: controls[i].name + ' / ' + controls[j].name, detail: w + 'x' + h + ' px'});
-  }
+  }`;
+
+/**
+ * Visible controls, page links and, when `geometry` is set, geometry issues (overflow, clipping, overlap,
+ * obstruction, small targets). Without it the probe skips the costly layout checks: enough to find and compare controls.
+ */
+export const pageProbeScript = (geometry: boolean): string => `(() => {
+  const GEOM = ${String(geometry)};${DOM_SCRIPT}${NAMING_SCRIPT}${CONTROLS_SCRIPT}${OVERLAP_SCRIPT}
   const links = [...new Set([...document.querySelectorAll('a[href]')].map((a) => a.href.split('#')[0]).filter(Boolean))];
   return {url: location.href, title: document.title, viewport: {width: innerWidth, height: innerHeight}, controls, links, geometry};
 })()`;

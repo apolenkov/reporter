@@ -28,50 +28,72 @@ const allowedTransitions: Readonly<
   failed: new Set(["failed"]),
 };
 
-function assertSameTimestampLifecycle(
-  existingStatus: StoredExecutionStatus,
-  snapshotStatus: StoredExecutionStatus,
-  sameOutcome: boolean,
-  executionId: string,
-): void {
+interface LiveLifecycle {
+  readonly status: StoredExecutionStatus;
+  readonly sentAt: Date | null;
+  readonly error: string | null;
+  readonly updatedAt: Date;
+}
+
+interface LifecycleComparison {
+  readonly executionId: string;
+  readonly existingStatus: StoredExecutionStatus;
+  readonly snapshotStatus: StoredExecutionStatus;
+  readonly sameOutcome: boolean;
+}
+
+function assertSameTimestampLifecycle({
+  executionId,
+  existingStatus,
+  snapshotStatus,
+  sameOutcome,
+}: LifecycleComparison): void {
   if (snapshotStatus === existingStatus && sameOutcome) return;
   throw new AdminSnapshotConflictError(
     `Reminder execution ${executionId} has divergent lifecycle data at the same timestamp.`,
   );
 }
 
-function snapshotLifecycleWins(
-  existing: {
-    readonly status: StoredExecutionStatus;
-    readonly sentAt: Date | null;
-    readonly error: string | null;
-    readonly updatedAt: Date;
-  },
-  snapshot: SnapshotExecution,
-): boolean {
-  const snapshotStatus = executionStatusToStored[snapshot.status];
+function assertForwardTransition({
+  executionId,
+  existingStatus,
+  snapshotStatus,
+  sameOutcome,
+}: LifecycleComparison): void {
+  if (isTerminal(existingStatus) && !sameOutcome) {
+    throw new AdminSnapshotConflictError(
+      `Reminder execution ${executionId} has conflicting terminal outcome data.`,
+    );
+  }
+  if (allowedTransitions[existingStatus].has(snapshotStatus)) return;
+  const conflict =
+    isTerminal(existingStatus) && isTerminal(snapshotStatus)
+      ? "conflicting terminal states"
+      : `forbidden ${existingStatus} to ${snapshotStatus} recovery transition`;
+  throw new AdminSnapshotConflictError(`Reminder execution ${executionId} has ${conflict}.`);
+}
+
+function hasSameOutcome(existing: LiveLifecycle, snapshot: SnapshotExecution): boolean {
   const sameSentAt =
     snapshot.sentAt?.getTime() === existing.sentAt?.getTime() &&
     (snapshot.sentAt !== null) === (existing.sentAt !== null);
-  const sameOutcome = sameSentAt && snapshot.errorMessage === existing.error;
+  return sameSentAt && snapshot.errorMessage === existing.error;
+}
+
+function snapshotLifecycleWins(existing: LiveLifecycle, snapshot: SnapshotExecution): boolean {
+  const lifecycle: LifecycleComparison = {
+    executionId: snapshot.id,
+    existingStatus: existing.status,
+    snapshotStatus: executionStatusToStored[snapshot.status],
+    sameOutcome: hasSameOutcome(existing, snapshot),
+  };
   const timestampDelta = snapshot.updatedAt.getTime() - existing.updatedAt.getTime();
   if (timestampDelta < 0) return false;
   if (timestampDelta === 0) {
-    assertSameTimestampLifecycle(existing.status, snapshotStatus, sameOutcome, snapshot.id);
+    assertSameTimestampLifecycle(lifecycle);
     return false;
   }
-  if (isTerminal(existing.status) && !sameOutcome) {
-    throw new AdminSnapshotConflictError(
-      `Reminder execution ${snapshot.id} has conflicting terminal outcome data.`,
-    );
-  }
-  if (!allowedTransitions[existing.status].has(snapshotStatus)) {
-    const conflict =
-      isTerminal(existing.status) && isTerminal(snapshotStatus)
-        ? "conflicting terminal states"
-        : `forbidden ${existing.status} to ${snapshotStatus} recovery transition`;
-    throw new AdminSnapshotConflictError(`Reminder execution ${snapshot.id} has ${conflict}.`);
-  }
+  assertForwardTransition(lifecycle);
   return true;
 }
 
@@ -134,30 +156,39 @@ async function lockExecutions(
   );
 }
 
-async function applyReminderExecution(
-  tx: Prisma.TransactionClient,
-  execution: SnapshotExecution,
-  existing: StoredExecutionRow | undefined,
-): Promise<void> {
-  const data = {
+type StoredExecutionData = Pick<
+  StoredExecutionRow,
+  | "ruleId"
+  | "recipientEmail"
+  | "dedupeKey"
+  | "status"
+  | "sentAt"
+  | "error"
+  | "createdAt"
+  | "updatedAt"
+> & { queuePayload: Prisma.InputJsonValue };
+
+function toStoredExecution(execution: SnapshotExecution): StoredExecutionData {
+  return {
     ruleId: execution.ruleId,
     recipientEmail: execution.recipientEmail,
     dedupeKey: execution.dedupeKey,
     status: executionStatusToStored[execution.status],
     sentAt: execution.sentAt,
     error: execution.errorMessage,
-    queuePayload: execution.queuePayload as Prisma.InputJsonValue,
+    queuePayload: execution.queuePayload,
     createdAt: execution.createdAt,
     updatedAt: execution.updatedAt,
   };
-  if (!existing) {
-    await tx.reminderExecution.create({
-      data: { id: execution.id, ...data },
-    });
-    return;
-  }
-  assertExecutionIdentity(existing, execution);
-  if (!snapshotLifecycleWins(existing, execution)) return;
+}
+
+// Compare-and-set on the state read above, so a concurrent delivery is never overwritten.
+async function advanceExecutionLifecycle(
+  tx: Prisma.TransactionClient,
+  existing: StoredExecutionRow,
+  execution: SnapshotExecution,
+): Promise<void> {
+  const data = toStoredExecution(execution);
   const update = await tx.reminderExecution.updateMany({
     where: {
       id: execution.id,
@@ -176,6 +207,22 @@ async function applyReminderExecution(
       `Reminder execution ${execution.id} changed during recovery.`,
     );
   }
+}
+
+async function applyReminderExecution(
+  tx: Prisma.TransactionClient,
+  execution: SnapshotExecution,
+  existing: StoredExecutionRow | undefined,
+): Promise<void> {
+  if (!existing) {
+    await tx.reminderExecution.create({
+      data: { id: execution.id, ...toStoredExecution(execution) },
+    });
+    return;
+  }
+  assertExecutionIdentity(existing, execution);
+  if (!snapshotLifecycleWins(existing, execution)) return;
+  await advanceExecutionLifecycle(tx, existing, execution);
 }
 
 /** Restores exact execution identity while advancing lifecycle monotonically. */

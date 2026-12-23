@@ -7,6 +7,7 @@ import {
 } from "@weeklyreport/shared";
 
 import { resolveProviderProfile } from "../domain/provider-profile.js";
+import type { NewAiProviderRevision } from "../infrastructure/ai-provider/ai-provider.repository.js";
 import {
   buildDraftIdentities,
   buildNewRevision,
@@ -18,12 +19,10 @@ import {
   safeRevision,
 } from "./ai-provider/ai-provider.service-support.js";
 
-export const saveAiProviderDraft = async (
+const prepareNewRevision = async (
   dependencies: AiProviderServiceDependencies,
-  input: AiProviderDraft,
-  actorId: string,
-): Promise<AiProviderConfigurationRead> => {
-  const draft = aiProviderDraftSchema.parse(input);
+  draft: AiProviderDraft,
+): Promise<NewAiProviderRevision> => {
   const profile = resolveProviderProfile(
     draft,
     dependencies.env.AI_PROVIDER_ALLOWED_ORIGINS,
@@ -46,9 +45,17 @@ export const saveAiProviderDraft = async (
     credentials,
     revisionId,
   });
-  const revision = await dependencies.repository.createDraft(
-    buildNewRevision({ profile, credentials, identities, revisionId }),
-  );
+  return buildNewRevision({ profile, credentials, identities, revisionId });
+};
+
+export const saveAiProviderDraft = async (
+  dependencies: AiProviderServiceDependencies,
+  input: AiProviderDraft,
+  actorId: string,
+): Promise<AiProviderConfigurationRead> => {
+  const draft = aiProviderDraftSchema.parse(input);
+  const newRevision = await prepareNewRevision(dependencies, draft);
+  const revision = await dependencies.repository.createDraft(newRevision);
   dependencies.audit.record({
     event: "ai_provider.draft_saved",
     actorId,

@@ -50,7 +50,7 @@ describe("WeeklyReportSkeleton", () => {
   it("reserves the loaded form header height through the 640px wrap", () => {
     render(<WeeklyReportSkeleton audience="head" mode="form" />);
 
-    expect(screen.getByTestId("weekly-skeleton-header")).toHaveClass("max-[641px]:min-h-32");
+    expect(screen.getByTestId("weekly-skeleton-header")).toHaveClass("max-[40.0625rem]:min-h-32");
   });
 
   it("reserves audience- and mode-specific document actions", () => {

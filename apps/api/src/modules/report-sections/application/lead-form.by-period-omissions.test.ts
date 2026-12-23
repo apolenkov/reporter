@@ -74,12 +74,10 @@ function serviceFor(recordOmission?: RecordOmission) {
 
 describe("LeadFormService — getByPeriod omitted-record counts", () => {
   it("tells a head the whole section's count, apart from its content", async () => {
-    const result = await serviceFor(OMISSION).getByPeriod(
-      REPORT_ID,
-      AUTHOR_ID,
-      "head",
-      OTHER_USER_ID,
-    );
+    const result = await serviceFor(OMISSION).getByPeriod(REPORT_ID, AUTHOR_ID, {
+      role: "head",
+      requestedAuthorId: OTHER_USER_ID,
+    });
 
     expect(result.recordOmissions).toEqual({
       risks: 3,
@@ -92,12 +90,10 @@ describe("LeadFormService — getByPeriod omitted-record counts", () => {
   });
 
   it("tells a co-owner only the shared Product's count", async () => {
-    const result = await serviceFor(OMISSION).getByPeriod(
-      REPORT_ID,
-      AUTHOR_ID,
-      "lead",
-      OTHER_USER_ID,
-    );
+    const result = await serviceFor(OMISSION).getByPeriod(REPORT_ID, AUTHOR_ID, {
+      role: "lead",
+      requestedAuthorId: OTHER_USER_ID,
+    });
 
     // The author's other Product and the Activity add nothing to the total.
     expect(result.recordOmissions).toEqual({
@@ -109,7 +105,10 @@ describe("LeadFormService — getByPeriod omitted-record counts", () => {
   });
 
   it("answers unknown, never zero, for a section frozen before counts existed", async () => {
-    const result = await serviceFor().getByPeriod(REPORT_ID, AUTHOR_ID, "head", OTHER_USER_ID);
+    const result = await serviceFor().getByPeriod(REPORT_ID, AUTHOR_ID, {
+      role: "head",
+      requestedAuthorId: OTHER_USER_ID,
+    });
 
     expect(result.recordOmissions).toEqual({
       risks: 0,

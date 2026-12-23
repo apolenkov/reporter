@@ -63,6 +63,7 @@ export async function queryCompiledHistory(
   prisma: PrismaService,
   session: WeeklyReportScopeSession,
   includeArchive: boolean,
+  reportId?: string,
 ): Promise<{
   reports: readonly CompiledHistoryReportRow[];
   archiveCount: number;
@@ -70,9 +71,11 @@ export async function queryCompiledHistory(
   truncated: boolean;
   organizationTimeZone: string;
 }> {
+  const listed = historyListWhere(session, includeArchive);
   const [reportCandidates, archiveCount, streakPeriods, settings] = await Promise.all([
     prisma.report.findMany({
-      where: historyListWhere(session, includeArchive),
+      // One asked report keeps the reader's scope.
+      where: reportId === undefined ? listed : { AND: [listed, { id: reportId }] },
       orderBy: [{ periodStart: "desc" }, { publishedAt: "desc" }, { id: "desc" }],
       take: COMPILED_HISTORY_LIMIT + 1,
       select: {

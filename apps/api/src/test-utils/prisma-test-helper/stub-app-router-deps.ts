@@ -16,20 +16,43 @@ export type StubAppRouterDepsOverrides = Partial<{
   [K in keyof AppRouterDeps]: unknown;
 }>;
 
-export function createStubAppRouterDeps(overrides: StubAppRouterDepsOverrides = {}): AppRouterDeps {
+function stubReportWorkflowServices() {
   return {
-    prisma: stub(),
-    env: stub(),
     reportSectionsService: stub(),
     reviewService: stub(),
     reviewActionsService: stub(),
     publicationService: stub(),
     pdfExportService: stub(),
+  } satisfies StubAppRouterDepsOverrides;
+}
+
+function stubAdminServices() {
+  return {
     snapshotAdminService: stub(),
     projectAdminService: stub(),
     reminderAdminService: stub(),
     periodAdminService: stub(),
     reopenRequestAdminService: stub(),
+    jobsService: stub(),
+    actionLogService: stub(),
+  } satisfies StubAppRouterDepsOverrides;
+}
+
+function stubAssistantServices() {
+  return {
+    reportAssistantService: stub(),
+    aiProviderService: stub(),
+    aiPromptService: stub(),
+  } satisfies StubAppRouterDepsOverrides;
+}
+
+export function createStubAppRouterDeps(overrides: StubAppRouterDepsOverrides = {}): AppRouterDeps {
+  return {
+    prisma: stub(),
+    env: stub(),
+    ...stubReportWorkflowServices(),
+    ...stubAdminServices(),
+    ...stubAssistantServices(),
     organizationService: stub(),
     remindersService: stub(),
     archiveService: stub(),
@@ -39,13 +62,8 @@ export function createStubAppRouterDeps(overrides: StubAppRouterDepsOverrides = 
     retainedIncompleteRecordsService: stub(),
     analyticsService: stub(),
     searchService: stub(),
-    reportAssistantService: stub(),
-    aiProviderService: stub(),
-    aiPromptService: stub(),
     activityService: stub(),
     projectActivityService: stub(),
-    jobsService: stub(),
-    actionLogService: stub(),
     telemetryService: stub(),
     sessionRevocationService: stub(),
     ...overrides,

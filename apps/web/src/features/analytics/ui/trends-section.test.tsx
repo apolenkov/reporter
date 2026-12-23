@@ -49,7 +49,14 @@ describe("TrendsSection", () => {
     );
     const status = screen.getByRole("status", { name: "Loading data" });
     expect(status).toBeVisible();
-    expect(status).toHaveClass("animate-pulse", "motion-reduce:animate-none");
+    expect(status).toHaveClass("@container", "animate-pulse", "motion-reduce:animate-none");
+    const skeletonTable = status.querySelector("table");
+    expect(skeletonTable).not.toBeNull();
+    expect(skeletonTable).toHaveClass("table-fixed");
+    expect(skeletonTable?.className).toContain("[--analytics-first-col:");
+    expect(skeletonTable?.className).toContain("[--analytics-data-col:");
+    expect(skeletonTable?.querySelector("thead th")).toHaveClass("sticky", "left-0");
+    expect(skeletonTable?.querySelectorAll("tbody tr").length).toBeGreaterThan(0);
 
     rerender(
       <TrendsSection {...baseProps} emptyMessage="Two periods are required.">

@@ -48,8 +48,6 @@ function workingDaySet(wd: WorkingDays): ReadonlySet<number> {
   }
 }
 
-// n=0 is as-is (no snap).
-// n≠0 walks strictly forward/back by |n| business days.
 function startDateTime(date: Date, tz: string): DateTime {
   if (Number.isNaN(date.getTime())) {
     throw new TypeError(`business-date: input date must be valid (got ${String(date)})`);
@@ -61,25 +59,47 @@ function startDateTime(date: Date, tz: string): DateTime {
   return dt;
 }
 
-export function addBusinessDays(date: Date, n: number, wd: WorkingDays, tz: string): Date {
-  const dt = startDateTime(date, tz);
+export interface BusinessCalendar {
+  readonly workingDays: WorkingDays;
+  readonly timezone: string;
+}
+
+// n is a non-zero integer here; undefined means the iteration budget ran out.
+function findNthBusinessDay(
+  origin: DateTime,
+  n: number,
+  workingDays: WorkingDays,
+): DateTime | undefined {
+  const weekdays = workingDaySet(workingDays);
+  const step = Math.sign(n);
+  const walk = { offset: 0, remaining: Math.abs(n) };
+  while (walk.offset < MAX_ITER) {
+    walk.offset += 1;
+    // Anchor each offset to the original time so a DST gap cannot shift later days.
+    const candidate = origin.plus({ days: step * walk.offset });
+    if (weekdays.has(candidate.weekday)) walk.remaining -= 1;
+    if (walk.remaining === 0) return candidate;
+  }
+  return undefined;
+}
+
+// n=0 is as-is (no snap).
+// n≠0 walks strictly forward/back by |n| business days.
+export function addBusinessDays(date: Date, n: number, calendar: BusinessCalendar): Date {
+  const { workingDays, timezone } = calendar;
+  const dt = startDateTime(date, timezone);
   if (n === 0) return dt.toJSDate();
   if (!Number.isInteger(n)) {
     throw new TypeError(`business-date: n must be a finite integer (got ${n})`);
   }
 
-  const set = workingDaySet(wd);
-  const step = n > 0 ? 1 : -1;
-  const walk = { offset: 0, remaining: Math.abs(n) };
-  while (walk.offset < MAX_ITER) {
-    walk.offset += 1;
-    // Anchor each offset to the original time so a DST gap cannot shift later days.
-    const candidate = dt.plus({ days: step * walk.offset });
-    const matches = set.has(candidate.weekday);
-    if (matches && walk.remaining === 1) return candidate.toJSDate();
-    if (matches) walk.remaining -= 1;
+  const found = findNthBusinessDay(dt, n, workingDays);
+  if (!found) {
+    throw new Error(
+      `business-date: addBusinessDays exceeded iteration budget (n=${n}, wd=${workingDays})`,
+    );
   }
-  throw new Error(`business-date: addBusinessDays exceeded iteration budget (n=${n}, wd=${wd})`);
+  return found.toJSDate();
 }
 
 // Discards periodStart clock time and applies an explicit wall-clock time in tz.
@@ -95,7 +115,7 @@ export function computeDeadline(
   },
 ): Date {
   const { workingDays, timezone, deadlineTime } = schedule;
-  const shifted = addBusinessDays(periodStart, deadlineDays, workingDays, timezone);
+  const shifted = addBusinessDays(periodStart, deadlineDays, { workingDays, timezone });
   const dt = DateTime.fromJSDate(shifted).setZone(timezone);
   const resolved = dt.set({ ...deadlineTime, second: 0, millisecond: 0 });
   // Temporal "compatible": a gap time is already moved forward by set(); an

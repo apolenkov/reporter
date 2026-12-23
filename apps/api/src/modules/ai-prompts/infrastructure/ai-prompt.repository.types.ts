@@ -1,4 +1,4 @@
-import { AiPromptBundleLifecycle, Prisma } from "@prisma/client";
+import type { AiPromptBundleLifecycle, Prisma } from "@prisma/client";
 
 export const revisionSelect = {
   id: true,

@@ -27,14 +27,17 @@ const ipv4MappedLoopbackTail = (mapped: string): boolean => {
   return high >= IPV4_MAPPED_HIGH_WORD_MIN && high <= IPV4_MAPPED_HIGH_WORD_MAX;
 };
 
-const loopbackHostCandidate = (host: string, bracketed: boolean): string | null => {
+const loopbackIpv6Candidate = (host: string): string | null => {
   const lower = host.toLowerCase();
-  if (lower === "localhost") return bracketed ? null : "localhost";
-  if (isLoopbackIpv4(host)) return host;
-  if (isIP(host) !== IPV6_FAMILY) return null;
   if (lower === "::1") return lower;
   if (!lower.startsWith(IPV6_MAPPED_PREFIX)) return null;
   return ipv4MappedLoopbackTail(lower.slice(IPV6_MAPPED_PREFIX.length)) ? host : null;
+};
+
+const loopbackHostCandidate = (host: string, bracketed: boolean): string | null => {
+  if (host.toLowerCase() === "localhost") return bracketed ? null : "localhost";
+  if (isLoopbackIpv4(host)) return host;
+  return isIP(host) === IPV6_FAMILY ? loopbackIpv6Candidate(host) : null;
 };
 
 export const parseLoopbackHost = (hostname: string): string | null => {

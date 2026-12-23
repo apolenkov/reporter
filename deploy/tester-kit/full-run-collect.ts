@@ -73,15 +73,16 @@ const inApi = (...command: string[]): string[] => [
   ...command,
 ];
 
-// Coverage is written when node exits: stop pid 1 gracefully, the container restarts in the same pod
-// and keeps the emptyDir.
-async function collectCoverage(target: string): Promise<void> {
+async function restartApiContainer(): Promise<void> {
   const before = await restartCount();
   await run("kubectl", inApi("sh", "-c", "kill -TERM 1"));
   for (let attempt = 0; attempt < RESTART_ATTEMPTS; attempt += 1) {
     if ((await restartCount()) !== before) break;
     await pause(1);
   }
+}
+
+async function copyCoverage(target: string): Promise<void> {
   for (let attempt = 0; attempt < RESTART_ATTEMPTS; attempt += 1) {
     const archive = inApi("tar", "cf", "-", "-C", "/app/data/pdfs/cov", ".");
     const status = await pipeline(
@@ -91,6 +92,13 @@ async function collectCoverage(target: string): Promise<void> {
     if (status === 0) break;
     await pause(COPY_WAIT);
   }
+}
+
+// Coverage is written when node exits: stop pid 1 gracefully, the container restarts in the same pod
+// and keeps the emptyDir.
+async function collectCoverage(target: string): Promise<void> {
+  await restartApiContainer();
+  await copyCoverage(target);
   await run("kubectl", inApi("sh", "-c", "rm -rf /app/data/pdfs/cov/*"));
 }
 

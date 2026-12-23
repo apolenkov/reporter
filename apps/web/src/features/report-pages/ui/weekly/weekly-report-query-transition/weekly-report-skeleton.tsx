@@ -65,7 +65,7 @@ function headerActionWidths(
 }
 
 function headerHeightClass(audience: "head" | "viewer", mode: "form" | "slides"): string {
-  if (mode !== "slides") return "max-[641px]:min-h-32";
+  if (mode !== "slides") return "max-[40.0625rem]:min-h-32";
   if (audience === "head") return "min-h-36 sm:min-h-0";
   return "min-h-32 sm:min-h-0";
 }

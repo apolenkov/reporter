@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { reportSectionReadModelSchema } from "@weeklyreport/shared";
 import { describe, expect, it, vi } from "vitest";
 
@@ -370,9 +371,11 @@ describe("MetaRow a11y", () => {
   });
 
   it("explains the foreign read-only lock on focus", async () => {
+    const user = userEvent.setup();
     render(<MetaRow authorName="Alice" stageTags={[]} foreign={true} />);
     const lock = screen.getByRole("img");
-    lock.focus();
+    await user.tab();
+    expect(lock).toHaveFocus();
     expect(await screen.findByRole("tooltip")).toHaveTextContent(
       "Read-only — responsible: another reporter",
     );

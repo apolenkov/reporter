@@ -1,6 +1,6 @@
 import { MINUTES_PER_DAY } from "@weeklyreport/shared";
 
-import { toIsoDateString } from "../../../../shared/lib/format/format-date";
+import { toIsoDateString, toZonedDayString } from "../../../../shared/lib/format/format-date";
 import type { AdminReminderPolicyFormInput } from "./admin";
 import type { AdminReminderPolicyView } from "./admin-types";
 import { presetForPolicy, presetPairing, type ReminderPreset } from "./reminders-tab-format";
@@ -17,9 +17,9 @@ export type PolicyFormState = AdminReminderPolicyFormInput & {
 const DEFAULT_PRESET = "deadline-leads" as const;
 
 // Start from a valid preset; never blend org audience (produced invalid pairs).
-// Only timezone comes from AppSettings.
+// Only timezone comes from AppSettings; it also decides which day "today" is.
 export function emptyPolicyForm(timezone: string): PolicyFormState {
-  const today = toIsoDateString(new Date());
+  const today = toZonedDayString(new Date(), timezone);
   const { kind, audience } = presetPairing(DEFAULT_PRESET);
   return {
     preset: DEFAULT_PRESET,

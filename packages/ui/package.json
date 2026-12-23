@@ -10,6 +10,7 @@
     "./styles/globals.css": "./src/styles/globals.css",
     "./lib/utils": "./src/lib/utils.ts",
     "./lib/ui-text": "./src/lib/ui-text.tsx",
+    "./lib/notice": "./src/lib/notice.ts",
     "./components/ui/data/states": "./src/components/ui/data/states.tsx",
     "./components/ui/data/table": "./src/components/ui/data/table.tsx",
     "./components/ui/forms/controls": "./src/components/ui/forms/controls.tsx",

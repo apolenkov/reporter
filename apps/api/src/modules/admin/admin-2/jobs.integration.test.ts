@@ -140,6 +140,7 @@ describe("JobsService — integration (BullMQ failed jobs)", () => {
         retryPdfExportGeneration: () =>
           Promise.reject(new Error("pdf-export retry is not exercised by this suite")),
         listPdfRecoveryJobs: () => Promise.resolve([]),
+        getOrganizationTimeZone: () => Promise.resolve("UTC"),
       },
       createNullLogger(),
     );
@@ -273,6 +274,7 @@ describe("JobsService — integration (BullMQ failed jobs)", () => {
         retryPdfExportGeneration: () =>
           Promise.reject(new Error("pdf-export retry is not exercised by this suite")),
         listPdfRecoveryJobs: () => Promise.resolve([]),
+        getOrganizationTimeZone: () => Promise.resolve("UTC"),
       },
       createNullLogger(),
     );

@@ -28,11 +28,16 @@ type AnnotationForSync = PrismaTypes.AgentationAnnotationGetPayload<{
   include: typeof THREAD_MESSAGES_INCLUDE;
 }>;
 
+// The id may be either the server id or the id the client generated.
+interface AnnotationSyncKey {
+  readonly sessionId: string;
+  readonly id: string;
+}
+
 export async function findDeletionForSync(
   db: Db,
   access: FeedbackAccess,
-  sessionId: string,
-  id: string,
+  { sessionId, id }: AnnotationSyncKey,
 ): Promise<{ createdAt: Date; annotationId: string | null } | null> {
   return db.agentationEvent.findFirst({
     where: {
@@ -54,8 +59,7 @@ export async function findDeletionForSync(
 export async function findAnnotationForSync(
   db: Db,
   access: FeedbackAccess,
-  sessionId: string,
-  id: string,
+  { sessionId, id }: AnnotationSyncKey,
 ): Promise<AnnotationForSync | null> {
   return db.agentationAnnotation.findFirst({
     where: {
@@ -74,11 +78,20 @@ export async function lockAgentationSession(db: Db, sessionId: string): Promise<
   return rows.length > 0;
 }
 
+export interface SessionRef {
+  readonly id: string;
+  readonly url: string;
+}
+
+interface DeletedReplay {
+  readonly input: AgentationAnnotationCreate;
+  readonly tombstone: { readonly annotationId: string | null; readonly createdAt: Date };
+}
+
 export function deletedAnnotationResponse(
   access: FeedbackAccess,
-  session: { readonly id: string; readonly url: string },
-  input: AgentationAnnotationCreate,
-  tombstone: { readonly annotationId: string | null; readonly createdAt: Date },
+  session: SessionRef,
+  { input, tombstone }: DeletedReplay,
 ): AgentationAnnotationResponse {
   const deletedAt = tombstone.createdAt.toISOString();
   return agentationAnnotationResponseSchema.parse({
@@ -124,42 +137,19 @@ export function assertActionEventFits(payload: unknown): void {
     throw new FeedbackLimitError("Action event size limit reached");
 }
 
-export async function lockVisibleAnnotation(
+interface VisibleAnnotation {
+  readonly id: string;
+  readonly sessionId: string;
+  readonly clientId: string;
+  readonly kind: string;
+  readonly authorUserId: string;
+}
+
+async function findVisibleAnnotation(
   db: Db,
   access: FeedbackAccess,
   id: string,
-): Promise<{
-  id: string;
-  sessionId: string;
-  clientId: string;
-  kind: string;
-  authorUserId: string;
-} | null> {
-  const current = await db.agentationAnnotation.findFirst({
-    where: { id, ...annotationScope(access) },
-    select: {
-      id: true,
-      sessionId: true,
-      clientId: true,
-      kind: true,
-      authorUserId: true,
-    },
-  });
-  if (!current) return null;
-
-  // Serialize replay/deletion even when no annotation row exists. NO KEY UPDATE
-  // remains compatible with FK checks made by concurrent status/edit writers.
-  if (!(await lockAgentationSession(db, current.sessionId))) return null;
-
-  // Serialize thread writes with hard deletion so event cleanup observes every
-  // committed reply without widening the caller's authorization scope.
-  const locked = await db.$queryRaw<{ id: string }[]>`
-    SELECT "id"
-    FROM "AgentationAnnotation"
-    WHERE "id" = ${id}
-    FOR UPDATE
-  `;
-  if (locked.length === 0) return null;
+): Promise<VisibleAnnotation | null> {
   return db.agentationAnnotation.findFirst({
     where: { id, ...annotationScope(access) },
     select: {
@@ -170,6 +160,34 @@ export async function lockVisibleAnnotation(
       authorUserId: true,
     },
   });
+}
+
+async function lockAnnotationRow(db: Db, id: string): Promise<boolean> {
+  const locked = await db.$queryRaw<{ id: string }[]>`
+    SELECT "id"
+    FROM "AgentationAnnotation"
+    WHERE "id" = ${id}
+    FOR UPDATE
+  `;
+  return locked.length > 0;
+}
+
+export async function lockVisibleAnnotation(
+  db: Db,
+  access: FeedbackAccess,
+  id: string,
+): Promise<VisibleAnnotation | null> {
+  const current = await findVisibleAnnotation(db, access, id);
+  if (!current) return null;
+
+  // Serialize replay/deletion even when no annotation row exists. NO KEY UPDATE
+  // remains compatible with FK checks made by concurrent status/edit writers.
+  if (!(await lockAgentationSession(db, current.sessionId))) return null;
+
+  // Serialize thread writes with hard deletion so event cleanup observes every
+  // committed reply without widening the caller's authorization scope.
+  if (!(await lockAnnotationRow(db, id))) return null;
+  return findVisibleAnnotation(db, access, id);
 }
 
 const json = (value: unknown): PrismaTypes.InputJsonValue | typeof Prisma.JsonNull =>
@@ -191,9 +209,8 @@ interface AnnotationState {
   readonly status: string;
 }
 
-export function updateData(
+function contentUpdate(
   patch: AgentationAnnotationPatch,
-  role: AgentationRole,
   current: AnnotationState,
 ): PrismaTypes.AgentationAnnotationUpdateInput {
   const result: PrismaTypes.AgentationAnnotationUpdateInput = {};
@@ -206,12 +223,28 @@ export function updateData(
   for (const [field, value, previous] of fields) {
     if (value !== undefined && value !== previous) result[field] = value;
   }
-  if (patch.status !== undefined && patch.status !== current.status) {
-    result.status = patch.status;
-    result.resolvedAt = terminal(patch.status) ? new Date() : null;
-    result.resolvedBy = terminal(patch.status) ? role : null;
-  }
   return result;
+}
+
+function statusUpdate(
+  status: AgentationStatus | undefined,
+  role: AgentationRole,
+  previous: string,
+): PrismaTypes.AgentationAnnotationUpdateInput {
+  if (status === undefined || status === previous) return {};
+  return {
+    status,
+    resolvedAt: terminal(status) ? new Date() : null,
+    resolvedBy: terminal(status) ? role : null,
+  };
+}
+
+export function updateData(
+  patch: AgentationAnnotationPatch,
+  role: AgentationRole,
+  current: AnnotationState,
+): PrismaTypes.AgentationAnnotationUpdateInput {
+  return { ...contentUpdate(patch, current), ...statusUpdate(patch.status, role, current.status) };
 }
 
 export async function emit(
@@ -236,22 +269,20 @@ export async function emit(
   });
 }
 
-export function annotationData(
-  id: string,
-  access: FeedbackAccess,
-  session: { readonly id: string; readonly url: string },
-  input: AgentationAnnotationCreate,
-): PrismaTypes.AgentationAnnotationUncheckedCreateInput {
+type CapturedText = "selectedText" | "nearbyText" | "cssClasses" | "nearbyElements";
+type CapturedSource = "fullPath" | "accessibility" | "reactComponents" | "sourceFile";
+type CapturedState = "computedStyles" | "isMultiSelect" | "isFixed" | "drawingIndex";
+type CapturedGeometry = "boundingBox" | "elementBoundingBoxes" | "placement" | "rearrange";
+// Required makes the compiler report a captured field that is no longer returned.
+type CapturedContext = Required<
+  Pick<
+    PrismaTypes.AgentationAnnotationUncheckedCreateInput,
+    CapturedText | CapturedSource | CapturedState | CapturedGeometry
+  >
+>;
+
+function capturedContext(input: AgentationAnnotationCreate): CapturedContext {
   return {
-    id,
-    clientId: input.id,
-    sessionId: session.id,
-    x: input.x,
-    y: input.y,
-    comment: input.comment,
-    element: input.element,
-    elementPath: input.elementPath,
-    timestamp: BigInt(input.timestamp),
     selectedText: input.selectedText ?? null,
     boundingBox: json(input.boundingBox),
     nearbyText: input.nearbyText ?? null,
@@ -268,14 +299,49 @@ export function annotationData(
     elementBoundingBoxes: json(input.elementBoundingBoxes),
     placement: json(input.placement),
     rearrange: json(input.rearrange),
-    url: session.url,
-    kind: input.kind ?? "feedback",
-    intent: input.intent ?? null,
-    severity: input.severity ?? null,
+  };
+}
+
+type AuthorStamp = Pick<
+  PrismaTypes.AgentationAnnotationUncheckedCreateInput,
+  "authorUserId" | "authorReportingGroupId" | "authorRole" | "authorName" | "authorEmail"
+>;
+
+function authorStamp(access: FeedbackAccess): AuthorStamp {
+  return {
     authorUserId: access.userId,
     authorReportingGroupId: access.reportingGroupId ?? null,
     authorRole: access.role,
     authorName: access.name,
     authorEmail: access.email,
+  };
+}
+
+interface NewAnnotationSource {
+  readonly session: SessionRef;
+  readonly input: AgentationAnnotationCreate;
+}
+
+export function annotationData(
+  id: string,
+  access: FeedbackAccess,
+  { session, input }: NewAnnotationSource,
+): PrismaTypes.AgentationAnnotationUncheckedCreateInput {
+  return {
+    id,
+    clientId: input.id,
+    sessionId: session.id,
+    x: input.x,
+    y: input.y,
+    comment: input.comment,
+    element: input.element,
+    elementPath: input.elementPath,
+    timestamp: BigInt(input.timestamp),
+    ...capturedContext(input),
+    url: session.url,
+    kind: input.kind ?? "feedback",
+    intent: input.intent ?? null,
+    severity: input.severity ?? null,
+    ...authorStamp(access),
   };
 }

@@ -4,7 +4,7 @@
 import "@testing-library/jest-dom/vitest";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { RetainedIncompleteRecordsOutput } from "@weeklyreport/shared";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -74,9 +74,9 @@ const AVAILABLE: RetainedIncompleteRecordsOutput = {
   decisions: [],
 };
 
-function renderList(over: Partial<HistoryEntry>) {
+function renderList(over: Partial<HistoryEntry>, client = new QueryClient()) {
   render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider client={client}>
       <LeadHistoryList entries={[{ ...entry, ...over }]} />
     </QueryClientProvider>,
   );
@@ -176,6 +176,20 @@ describe("history: kept unfinished drafts", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent("The drafts could not be loaded.");
     expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument();
+  });
+
+  it("keeps the read drafts and says how old they are when a refresh fails", async () => {
+    read.mockResolvedValueOnce(AVAILABLE).mockRejectedValue(new Error("offline"));
+    const client = new QueryClient();
+    renderList(RETAINED, client);
+
+    await userEvent.click(screen.getByRole("button", { name: /^1 unfinished draft kept/u }));
+    await screen.findByText("Vendor may slip");
+    await act(() => client.invalidateQueries());
+
+    expect(await screen.findByTestId("stale-data-notice")).toBeInTheDocument();
+    expect(screen.getByText("Vendor may slip")).toBeInTheDocument();
+    expect(screen.queryByText("The drafts could not be loaded.")).not.toBeInTheDocument();
   });
 
   it("keeps the frozen omission note when the source holds no drafts any more", () => {

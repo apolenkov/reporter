@@ -67,49 +67,52 @@ export function StatusOverviewActivityEditor({
   const errors = activityFieldErrors(draft.title, draft.description, locale);
 
   return (
-    <form
-      ref={formRef}
-      tabIndex={-1}
-      className="min-w-0 border-t border-[var(--color-border-subtle)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] bg-[color-mix(in_srgb,var(--color-card)_88%,transparent)] px-4 py-3"
-      aria-label={t("dr.fn", { name: values.catalogueName })}
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (errors.invalid || draft.stale) return;
-        onChange(activityId, {
-          titleOverride: normalize(draft.title),
-          description: normalize(draft.description),
-        });
-        draft.markClean();
-        onClose();
-      }}
-    >
-      <ActivityFieldsNotice stale={draft.stale} warningId={warningId} />
-      <div className="mt-2 grid gap-2 md:grid-cols-2">
-        <ActivityTitleField
-          activityId={activityId}
-          value={draft.title}
-          placeholder={values.catalogueName}
-          error={errors.titleError}
-          onChange={draft.editTitle}
-        />
-        <ActivityDescriptionField
-          activityId={activityId}
-          value={draft.description}
-          error={errors.descriptionError}
-          onChange={draft.editDescription}
-        />
-      </div>
-      <ActivityFieldActions
-        activityId={activityId}
-        dirty={draft.dirty}
-        invalid={errors.invalid || draft.stale}
-        descriptionId={draft.stale ? warningId : undefined}
-        onCancel={() => {
-          draft.cancel();
+    <>
+      <form
+        ref={formRef}
+        tabIndex={-1}
+        className="min-w-0 border-t border-[var(--color-border-subtle)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] bg-[color-mix(in_srgb,var(--color-card)_88%,transparent)] px-4 py-3"
+        aria-label={t("dr.fn", { name: values.catalogueName })}
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (errors.invalid || draft.stale) return;
+          onChange(activityId, {
+            titleOverride: normalize(draft.title),
+            description: normalize(draft.description),
+          });
+          draft.markClean();
           onClose();
         }}
-        onReset={draft.reset}
-      />
-    </form>
+      >
+        <ActivityFieldsNotice stale={draft.stale} warningId={warningId} />
+        <div className="mt-2 grid gap-2 md:grid-cols-2">
+          <ActivityTitleField
+            activityId={activityId}
+            value={draft.title}
+            placeholder={values.catalogueName}
+            error={errors.titleError}
+            onChange={draft.editTitle}
+          />
+          <ActivityDescriptionField
+            activityId={activityId}
+            value={draft.description}
+            error={errors.descriptionError}
+            onChange={draft.editDescription}
+          />
+        </div>
+        <ActivityFieldActions
+          activityId={activityId}
+          dirty={draft.dirty}
+          invalid={errors.invalid || draft.stale}
+          descriptionId={draft.stale ? warningId : undefined}
+          onCancel={() => {
+            draft.cancel();
+            onClose();
+          }}
+          onReset={draft.reset}
+        />
+      </form>
+      {draft.unloadGuardDialog}
+    </>
   );
 }

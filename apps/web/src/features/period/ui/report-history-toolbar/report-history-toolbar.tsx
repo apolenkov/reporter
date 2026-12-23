@@ -1,6 +1,7 @@
 "use client";
 
 import type { Role } from "@weeklyreport/shared";
+import { Checkbox } from "@weeklyreport/ui/components/ui/forms/controls";
 import { Archive } from "lucide-react";
 import type { JSX } from "react";
 
@@ -21,11 +22,9 @@ function HistoryArchiveToggle({
   return (
     <div className="flex min-h-10 max-w-full items-center">
       <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-[var(--radius-pill)] border border-[var(--color-brand-accent)] bg-[var(--color-card)] px-3 text-sm font-semibold text-[var(--color-brand-accent)] transition-colors hover:bg-[var(--color-success)] hover:text-[var(--color-brand-accent)] focus-within:ring-2 focus-within:ring-[var(--color-ring)]">
-        <input
-          type="checkbox"
+        <Checkbox
           checked={checked}
           onChange={(event) => onChange(event.target.checked)}
-          className="h-4 w-4 accent-[var(--color-brand-accent)]"
           aria-label={
             archiveCount > 0
               ? t("history.showArchivedCountAria", { count: archiveCount })
@@ -64,7 +63,7 @@ export function HistoryToolbar({
       aria-hidden={role ? undefined : true}
       inert={role ? undefined : true}
     >
-      <div className="min-h-[var(--touch-target-min)] min-w-[220px] flex-1">
+      <div className="min-h-[var(--touch-target-min)] min-w-[min(100%,13.75rem)] flex-1">
         {searchScope ? (
           <SearchInput scope={searchScope} placeholder={historySearchPlaceholder(role, locale)} />
         ) : null}

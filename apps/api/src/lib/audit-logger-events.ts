@@ -14,10 +14,28 @@ function pickActor(input: ActorFields): ActorFields {
   return { userId: input.userId, role: input.role, ip: input.ip };
 }
 
+function createSessionAuditEvents(emit: AuditEmit): Pick<AuditLogger, "logout" | "sessionRenewed"> {
+  return {
+    logout(input) {
+      emit("info", {
+        event: "logout",
+        ...pickActor(input),
+      });
+    },
+    sessionRenewed(input) {
+      emit("info", {
+        event: "session-renewed",
+        ...pickActor(input),
+      });
+    },
+  };
+}
+
 export function createAuthAuditEvents(
   emit: AuditEmit,
-): Pick<AuditLogger, "loginSuccess" | "loginFail" | "logout"> {
+): Pick<AuditLogger, "loginSuccess" | "loginFail" | "logout" | "sessionRenewed"> {
   return {
+    ...createSessionAuditEvents(emit),
     loginSuccess(input) {
       emit("info", {
         event: "login-success",
@@ -31,18 +49,10 @@ export function createAuthAuditEvents(
         reason: input.reason,
       });
     },
-    logout(input) {
-      emit("info", {
-        event: "logout",
-        ...pickActor(input),
-      });
-    },
   };
 }
 
-export function createAuthorizationAuditEvents(
-  emit: AuditEmit,
-): Pick<AuditLogger, "roleDenied" | "scopeDenied" | "scopeAccessed"> {
+function createDenialAuditEvents(emit: AuditEmit): Pick<AuditLogger, "roleDenied" | "scopeDenied"> {
   return {
     roleDenied(input) {
       emit("warn", {
@@ -59,6 +69,14 @@ export function createAuthorizationAuditEvents(
         resourceId: input.resourceId,
       });
     },
+  };
+}
+
+export function createAuthorizationAuditEvents(
+  emit: AuditEmit,
+): Pick<AuditLogger, "roleDenied" | "scopeDenied" | "scopeAccessed"> {
+  return {
+    ...createDenialAuditEvents(emit),
     scopeAccessed(input) {
       emit("info", {
         event: "scope-accessed",
@@ -90,9 +108,9 @@ export function createMutationAuditEvents(emit: AuditEmit): Pick<AuditLogger, "m
   };
 }
 
-export function createAdminAuditEvents(
+function createPolicyAuditEvents(
   emit: AuditEmit,
-): Pick<AuditLogger, "policySave" | "policyRemove" | "organizationUpdate"> {
+): Pick<AuditLogger, "policySave" | "policyRemove"> {
   return {
     policySave(input) {
       emit("info", {
@@ -110,6 +128,14 @@ export function createAdminAuditEvents(
         policyId: input.policyId,
       });
     },
+  };
+}
+
+export function createAdminAuditEvents(
+  emit: AuditEmit,
+): Pick<AuditLogger, "policySave" | "policyRemove" | "organizationUpdate"> {
+  return {
+    ...createPolicyAuditEvents(emit),
     organizationUpdate(input) {
       emit("info", {
         event: "admin.organization.update",
@@ -131,22 +157,10 @@ const CRON_ACTOR = {
   ip: "cron",
 } as const;
 
-export function createPeriodCronAuditEvents(
+function createPeriodTransitionAuditEvents(
   emit: AuditEmit,
-): Pick<AuditLogger, "periodAutoCreate" | "periodAutoPublish" | "periodAutoArchive"> {
+): Pick<AuditLogger, "periodAutoPublish" | "periodAutoArchive"> {
   return {
-    periodAutoCreate(input) {
-      emit("info", {
-        event: "period.auto-create",
-        ...CRON_ACTOR,
-        periodId: input.periodId,
-        periodStart: input.periodStart,
-        periodEnd: input.periodEnd,
-        deadline: input.deadline,
-        from: input.from,
-        to: input.to,
-      });
-    },
     periodAutoPublish(input) {
       emit("info", {
         event: "period.auto-publish",
@@ -162,6 +176,26 @@ export function createPeriodCronAuditEvents(
         event: "period.auto-archive",
         ...CRON_ACTOR,
         periodId: input.periodId,
+        from: input.from,
+        to: input.to,
+      });
+    },
+  };
+}
+
+export function createPeriodCronAuditEvents(
+  emit: AuditEmit,
+): Pick<AuditLogger, "periodAutoCreate" | "periodAutoPublish" | "periodAutoArchive"> {
+  return {
+    ...createPeriodTransitionAuditEvents(emit),
+    periodAutoCreate(input) {
+      emit("info", {
+        event: "period.auto-create",
+        ...CRON_ACTOR,
+        periodId: input.periodId,
+        periodStart: input.periodStart,
+        periodEnd: input.periodEnd,
+        deadline: input.deadline,
         from: input.from,
         to: input.to,
       });

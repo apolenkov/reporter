@@ -6,92 +6,63 @@ import type {
   AiPromptRestoreInput,
 } from "@weeklyreport/shared";
 
-import type {
-  AiPromptRepository,
-  StoredAiPromptBundleRevision,
-} from "../infrastructure/ai-prompt.repository.js";
+import type { StoredAiPromptBundleRevision } from "../infrastructure/ai-prompt.repository.js";
+import { REPORT_ASSISTANT_FEATURE_KEY } from "./ai-feature-prompt-catalog.js";
+import { activateAiPromptRevision, type ActivationDependencies } from "./ai-prompt.activation.js";
 import {
-  type AiFeaturePromptCatalog,
-  REPORT_ASSISTANT_FEATURE_KEY,
-} from "./ai-feature-prompt-catalog.js";
-import { activateAiPromptRevision } from "./ai-prompt.activation.js";
-import {
-  type AiPromptAuditSink,
   AiPromptConfigurationError,
   AiPromptConflictError,
-  type AiPromptMetricsSink,
   AiPromptNotFoundError,
   featureFromCatalog,
 } from "./ai-prompt.service-support.js";
 
+const assertDiscardable = ({ lifecycle }: StoredAiPromptBundleRevision): void => {
+  if (lifecycle !== AiPromptBundleLifecycle.draft && lifecycle !== AiPromptBundleLifecycle.failed) {
+    throw new AiPromptConfigurationError(
+      "Only draft or failed AI prompt attempts can be discarded",
+    );
+  }
+};
+
 export class AiPromptLifecycleService {
-  constructor(
-    private readonly repository: AiPromptRepository,
-    private readonly catalog: AiFeaturePromptCatalog,
-    private readonly audit: AiPromptAuditSink,
-    private readonly metrics: AiPromptMetricsSink,
-  ) {}
+  constructor(private readonly dependencies: ActivationDependencies) {}
 
   async activate(
     input: AiPromptActivationInput,
     actorId: string,
   ): Promise<AiPromptOperationResult> {
-    return activateAiPromptRevision(
-      {
-        repository: this.repository,
-        catalog: this.catalog,
-        audit: this.audit,
-        metrics: this.metrics,
-      },
-      input,
+    return activateAiPromptRevision(this.dependencies, input, {
       actorId,
-      {
-        allowedLifecycle: [
-          AiPromptBundleLifecycle.draft,
-          AiPromptBundleLifecycle.validated,
-          AiPromptBundleLifecycle.failed,
-          AiPromptBundleLifecycle.active,
-        ],
-        operation: "activation",
-      },
-    );
+      allowedLifecycle: [
+        AiPromptBundleLifecycle.draft,
+        AiPromptBundleLifecycle.validated,
+        AiPromptBundleLifecycle.failed,
+        AiPromptBundleLifecycle.active,
+      ],
+      operation: "activation",
+    });
   }
 
   async restore(input: AiPromptRestoreInput, actorId: string): Promise<AiPromptOperationResult> {
-    return activateAiPromptRevision(
-      {
-        repository: this.repository,
-        catalog: this.catalog,
-        audit: this.audit,
-        metrics: this.metrics,
-      },
-      input,
+    return activateAiPromptRevision(this.dependencies, input, {
       actorId,
-      {
-        allowedLifecycle: [AiPromptBundleLifecycle.superseded],
-        operation: "restore",
-      },
-    );
+      allowedLifecycle: [AiPromptBundleLifecycle.superseded],
+      operation: "restore",
+    });
   }
 
   async discard(
     input: AiPromptDiscardInput,
     actorId: string,
   ): Promise<{ featureKey: "lead-report-assistant"; revisionId: string; discarded: true }> {
-    featureFromCatalog(this.catalog, input.featureKey);
+    const { repository, catalog, audit, metrics } = this.dependencies;
+    featureFromCatalog(catalog, input.featureKey);
     const revision = await this.requireRevision(input.featureKey, input.revisionId);
-    if (
-      revision.lifecycle !== AiPromptBundleLifecycle.draft &&
-      revision.lifecycle !== AiPromptBundleLifecycle.failed
-    ) {
-      throw new AiPromptConfigurationError(
-        "Only draft or failed AI prompt attempts can be discarded",
-      );
-    }
-    if (!(await this.repository.discardDisposable(input.featureKey, input.revisionId))) {
+    assertDiscardable(revision);
+    if (!(await repository.discardDisposable(input.featureKey, input.revisionId))) {
       throw new AiPromptConflictError("AI prompt attempt could not be discarded");
     }
-    this.audit.record({
+    audit.record({
       event: "ai_prompt.discarded",
       actorId,
       featureKey: input.featureKey,
@@ -99,7 +70,7 @@ export class AiPromptLifecycleService {
       contentHash: revision.effectiveContentHash,
       contractVersion: revision.coreContractVersion,
     });
-    this.metrics.record({
+    metrics.record({
       feature: REPORT_ASSISTANT_FEATURE_KEY,
       operation: "discard",
       outcome: "passed",
@@ -115,7 +86,7 @@ export class AiPromptLifecycleService {
     featureKey: string,
     revisionId: string,
   ): Promise<StoredAiPromptBundleRevision> {
-    const revision = await this.repository.getRevision(featureKey, revisionId);
+    const revision = await this.dependencies.repository.getRevision(featureKey, revisionId);
     if (!revision) throw new AiPromptNotFoundError();
     return revision;
   }

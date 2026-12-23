@@ -127,6 +127,27 @@ function WeekComparison({
   );
 }
 
+function LongStreak({
+  streak,
+  total,
+  viewerMode,
+}: {
+  readonly streak: number;
+  readonly total: number;
+  readonly viewerMode: boolean;
+}) {
+  const t = useTranslations("leadPeriod");
+  const copy = viewerMode
+    ? t("historySidebar.streakCompleted", { count: streak })
+    : t("historySidebar.streakSubmitted", { count: streak });
+  return (
+    <p className="text-compact text-[var(--color-foreground)]">
+      {/* The list may hide archived weeks, so a longer streak says where it comes from. */}
+      {streak > total ? `${copy} ${t("historySidebar.streakWithArchive")}` : copy}
+    </p>
+  );
+}
+
 function StreakLine({
   streak,
   total,
@@ -138,13 +159,7 @@ function StreakLine({
 }) {
   const t = useTranslations("leadPeriod");
   if (streak >= 2) {
-    return (
-      <p className="text-compact text-[var(--color-foreground)]">
-        {viewerMode
-          ? t("historySidebar.streakCompleted", { count: streak })
-          : t("historySidebar.streakSubmitted", { count: streak })}
-      </p>
-    );
+    return <LongStreak streak={streak} total={total} viewerMode={viewerMode} />;
   }
   if (streak === 1) {
     return (

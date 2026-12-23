@@ -2,22 +2,24 @@ import { DAYS_PER_WEEK, fromOrganizationWallClock } from "@weeklyreport/shared";
 
 import type { AppLocale } from "../../../../i18n/config";
 import { createTranslatorFor } from "../../../../i18n/translate";
-import { toIsoDateString } from "../../../../shared/lib/format/format-date";
+import { toIsoDateString, toZonedDayString } from "../../../../shared/lib/format/format-date";
 
 const ISO_DATE_LENGTH = 10;
 const NEXT_MONDAY_OFFSET_BASE = DAYS_PER_WEEK + 1;
 
 // Scheduler-aligned default start date. Manual periods are not restricted to
 // Mondays; this only keeps the untouched create dialog on the weekly cadence.
-export function nextMonday(from: Date): string {
+export function nextMonday(from: Date, timeZone: string): string {
+  // The organization's calendar day of `from`, held as UTC midnight.
+  const today = new Date(toZonedDayString(from, timeZone));
   // getUTCDay: 0=Sun, 1=Mon..6=Sat. For Sun add 1 day; for any other
   // weekday add (NEXT_MONDAY_OFFSET_BASE - day) % DAYS_PER_WEEK days. For
-  // Monday this evaluates to 0 → returns `from`'s own date.
-  const day = from.getUTCDay();
+  // Monday this evaluates to 0 → returns that day itself.
+  const day = today.getUTCDay();
   const offset = day === 0 ? 1 : (NEXT_MONDAY_OFFSET_BASE - day) % DAYS_PER_WEEK;
   // Date.UTC normalises the day overflow and pins the time to UTC midnight.
   const monday = new Date(
-    Date.UTC(from.getUTCFullYear(), from.getUTCMonth(), from.getUTCDate() + offset),
+    Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() + offset),
   );
   // Render as `YYYY-MM-DD` for the date input value.
   return toIsoDateString(monday);

@@ -1,7 +1,7 @@
 "use client";
 
 import { shortName } from "@weeklyreport/shared";
-import { Input, Select, Textarea } from "@weeklyreport/ui/components/ui/forms/controls";
+import { Checkbox, Input, Select, Textarea } from "@weeklyreport/ui/components/ui/forms/controls";
 import { Field } from "@weeklyreport/ui/components/ui/forms/field";
 import type { JSX } from "react";
 
@@ -12,7 +12,11 @@ import type {
   AdminUserView,
 } from "../../model/admin-types/admin-types";
 import type { GroupFormData } from "../../model/admin-types/group-form";
-import { AdminEntityDialog, useMissingValue } from "../entity-dialog/admin-entity-dialog";
+import {
+  AdminEntityDialog,
+  useAdminFieldError,
+  useMissingValue,
+} from "../entity-dialog/admin-entity-dialog";
 import { GroupProductsEditor } from "./group-products-editor";
 
 interface GroupEditDialogProps {
@@ -27,7 +31,6 @@ interface GroupEditDialogProps {
   readonly failure: string | undefined;
   readonly recordChanged?: boolean | undefined;
   readonly onShowLatest?: (() => Promise<void> | void) | undefined;
-  readonly onCancelConflict?: (() => void) | undefined;
   readonly onSave: () => void;
   readonly onClose: () => void;
 }
@@ -71,17 +74,19 @@ function GroupArchivedField({
   canArchive,
 }: GroupFieldProps & Pick<GroupEditDialogProps, "canArchive">) {
   const t = useTranslations("adminCore");
+  const serverError = useAdminFieldError("archived");
   const blocked = !canArchive && !form.archived;
   return (
     <div>
       <label className={`flex items-start gap-3${blocked ? "" : " cursor-pointer"}`}>
-        <input
-          type="checkbox"
+        <Checkbox
           name="archived"
           checked={form.archived}
           disabled={blocked}
           onChange={(e) => onFormChange({ ...form, archived: e.target.checked })}
-          className="mt-0.5 h-4 w-4 rounded border-[var(--color-border)] text-[var(--color-brand-accent)] focus:ring-2 focus:ring-[var(--color-ring)]"
+          aria-invalid={serverError ? true : undefined}
+          aria-describedby={serverError ? "group-archived-error" : undefined}
+          className="mt-0.5"
         />
         <span className="block text-sm">
           <span className="font-medium text-[var(--color-foreground)]">
@@ -92,6 +97,11 @@ function GroupArchivedField({
           </span>
         </span>
       </label>
+      {serverError ? (
+        <p id="group-archived-error" role="alert" className="text-compact text-destructive">
+          {serverError}
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -154,7 +164,6 @@ export function GroupEditDialog({
   failure,
   recordChanged,
   onShowLatest,
-  onCancelConflict,
   onSave,
   onClose,
   ...fields
@@ -172,7 +181,6 @@ export function GroupEditDialog({
       failure={failure}
       recordChanged={recordChanged}
       onShowLatest={onShowLatest}
-      onCancelConflict={onCancelConflict}
       onSave={onSave}
       onClose={onClose}
     >

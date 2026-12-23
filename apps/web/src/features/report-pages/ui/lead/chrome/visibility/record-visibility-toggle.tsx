@@ -5,6 +5,7 @@ import { User, Users } from "lucide-react";
 import type { JSX } from "react";
 
 import { useTranslations } from "../../../../../../i18n/provider";
+import { HintTooltip } from "../../../../../../shared/ui/report-shell/reason-tooltip";
 import {
   segmentClassName,
   SegmentedToggle,
@@ -41,23 +42,23 @@ export function RecordVisibilityToggle({
       {RECORD_VISIBILITY_OPTIONS.map((option) => {
         const label = option.key === "mine" ? t("toolbar.mineOnly") : t("toolbar.everyone");
         return (
-          <Button
-            variant="bare"
-            key={option.key}
-            type="button"
-            aria-pressed={value === option.key}
-            aria-label={label}
-            title={label}
-            disabled={disabled}
-            onClick={() => onChange(option.key)}
-            className={segmentClassName(value === option.key, {
-              iconOnly: true,
-              desktopLabels,
-            })}
-          >
-            <option.Icon className="h-4 w-4" aria-hidden="true" />
-            <span className={labelClassName}>{label}</span>
-          </Button>
+          <HintTooltip key={option.key} content={label}>
+            <Button
+              variant="bare"
+              type="button"
+              aria-pressed={value === option.key}
+              aria-label={label}
+              disabled={disabled}
+              onClick={() => onChange(option.key)}
+              className={segmentClassName(value === option.key, {
+                iconOnly: true,
+                desktopLabels,
+              })}
+            >
+              <option.Icon className="h-4 w-4" aria-hidden="true" />
+              <span className={labelClassName}>{label}</span>
+            </Button>
+          </HintTooltip>
         );
       })}
     </SegmentedToggle>

@@ -96,7 +96,7 @@ describe("Agentation SSE transport", () => {
     }));
     const s = source(tombstones);
     s.loadDeletionEvents = vi.fn<AgentationSseSource["loadDeletionEvents"]>(
-      (_id, after, through, limit) =>
+      (_id, { after, through, limit }) =>
         Promise.resolve(
           tombstones
             .filter((event) => event.sequence > after && event.sequence <= through)
@@ -115,8 +115,16 @@ describe("Agentation SSE transport", () => {
       setIntervalFn: vi.fn(),
       clearIntervalFn: vi.fn(),
     });
-    expect(s.loadDeletionEvents).toHaveBeenNthCalledWith(1, "s-1", 0n, 5n, 2);
-    expect(s.loadDeletionEvents).toHaveBeenNthCalledWith(2, "s-1", 3n, 5n, 2);
+    expect(s.loadDeletionEvents).toHaveBeenNthCalledWith(1, "s-1", {
+      after: 0n,
+      through: 5n,
+      limit: 2,
+    });
+    expect(s.loadDeletionEvents).toHaveBeenNthCalledWith(2, "s-1", {
+      after: 3n,
+      through: 5n,
+      limit: 2,
+    });
     expect(
       response.write.mock.calls.filter(([value]) => String(value).startsWith("id:")),
     ).toHaveLength(3);

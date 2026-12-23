@@ -26,30 +26,31 @@ export const encrypted = codec.encrypt("secret-provider-key", {
   role: "generation",
 });
 
-export const revision = (
-  id: string,
-  overrides: Partial<StoredAiProviderRevision> = {},
-): StoredAiProviderRevision => {
+const generationFields = (id: string) => {
   const credential = codec.encrypt("secret-provider-key", {
     revisionId: id,
     role: "generation",
   });
   return {
-    id,
     generationProfile: AiProviderProfile.mistral,
     generationBaseUrl: "https://api.mistral.ai/v1",
     generationEndpointIdentity: "mistral:stable-endpoint",
     plannerModel: "planner",
     answerModel: "answer",
-    embeddingModel: "embed",
-    embeddingDimensions: 1024,
-    semanticInputVersion: "report-assistant/v1",
     reasoningMode: AiProviderReasoningMode.provider_default,
     generationCredentialCiphertext: credential.ciphertext,
     generationCredentialNonce: credential.nonce,
     generationCredentialTag: credential.tag,
     generationCredentialKeyVersion: credential.keyVersion,
     generationCredentialMaskedSuffix: credential.maskedSuffix,
+  } satisfies Partial<StoredAiProviderRevision>;
+};
+
+const embeddingFields = () =>
+  ({
+    embeddingModel: "embed",
+    embeddingDimensions: 1024,
+    semanticInputVersion: "report-assistant/v1",
     embeddingMode: "reuse_generation",
     embeddingProfile: null,
     embeddingBaseUrl: null,
@@ -59,10 +60,13 @@ export const revision = (
     embeddingCredentialTag: null,
     embeddingCredentialKeyVersion: null,
     embeddingCredentialMaskedSuffix: null,
+  }) satisfies Partial<StoredAiProviderRevision>;
+
+const testEvidenceFields = () =>
+  ({
     generationCompatibilityIdentity: "generation-identity",
     embeddingScopeIdentity: "embedding-identity",
     compositeTestIdentity: "composite-identity",
-    lifecycle: AiProviderLifecycle.draft,
     testResult: passedResult,
     latestExecution: {
       id: "44444444-4444-4444-8444-444444444444",
@@ -76,6 +80,10 @@ export const revision = (
       completedAt: now,
     },
     testedAt: now,
+  }) satisfies Partial<StoredAiProviderRevision>;
+
+const preparationFields = () =>
+  ({
     preparationCompleted: 0,
     preparationTotal: 0,
     preparationFailed: 0,
@@ -86,10 +94,21 @@ export const revision = (
     supersededAt: null,
     createdAt: now,
     updatedAt: now,
-    reasoningCustomValue: overrides.reasoningCustomValue ?? null,
-    ...overrides,
-  };
-};
+  }) satisfies Partial<StoredAiProviderRevision>;
+
+export const revision = (
+  id: string,
+  overrides: Partial<StoredAiProviderRevision> = {},
+): StoredAiProviderRevision => ({
+  id,
+  ...generationFields(id),
+  ...embeddingFields(),
+  lifecycle: AiProviderLifecycle.draft,
+  ...testEvidenceFields(),
+  ...preparationFields(),
+  reasoningCustomValue: overrides.reasoningCustomValue ?? null,
+  ...overrides,
+});
 
 export const control = (active: StoredAiProviderRevision | null): StoredAiProviderControl => ({
   id: "singleton",

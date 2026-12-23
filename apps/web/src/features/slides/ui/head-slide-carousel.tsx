@@ -100,7 +100,7 @@ function SlideCard({
       aria-current={selected ? "true" : undefined}
       data-testid={`head-slide-card-${index}`}
       className={[
-        "flex w-[180px] shrink-0 snap-start flex-col gap-1 rounded-[var(--radius)] border px-3 py-2.5 text-left transition-colors",
+        "flex w-45 shrink-0 snap-start flex-col gap-1 rounded-[var(--radius)] border px-3 py-2.5 text-left transition-colors",
         selected
           ? "border-[var(--color-brand-accent)] bg-[var(--color-card)] shadow-[var(--shadow-slide-card-selected)]"
           : "border-[var(--card-surface-border)] bg-[var(--color-card)] hover:border-[var(--color-border)]",

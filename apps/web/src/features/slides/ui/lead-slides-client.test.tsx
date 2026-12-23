@@ -3,7 +3,7 @@
 import "@testing-library/jest-dom/vitest";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type {
   MyHistoryEntry,
   RecordOmissionSummary,
@@ -221,7 +221,9 @@ function renderHarness({
   recordOmissions,
   byPeriodQueryFn,
   pageHeading = false,
+  activeQueryFn,
 }: {
+  readonly activeQueryFn?: () => unknown;
   readonly recordOmissions?: RecordOmissionSummary;
   readonly section?: ReportSectionReadModel;
   readonly readOnly?: boolean;
@@ -240,7 +242,10 @@ function renderHarness({
           onDensityChange: onDensityChange ?? (() => undefined),
         };
   const { proxy, captured } = createMockTRPC([
-    { path: ["reports", "getActive"], query: { reportId: REPORT_ID } },
+    {
+      path: ["reports", "getActive"],
+      query: activeQueryFn ?? { reportId: REPORT_ID },
+    },
     {
       path: ["reports", "myHistory"],
       query: () => [makeHistoryEntry(section)],
@@ -432,5 +437,56 @@ describe("LeadSlidesClient inline slide editing", () => {
     const callsBefore = byPeriodQuery.mock.calls.length;
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     await waitFor(() => expect(byPeriodQuery.mock.calls.length).toBeGreaterThan(callsBefore));
+  });
+
+  it("keeps loaded slides with one stale notice when a refresh fails", async () => {
+    let attempts = 0;
+    let fail = false;
+    const { queryClient } = renderHarness({
+      byPeriodQueryFn: () => {
+        attempts += 1;
+        if (fail) return Promise.reject(new Error("slides refresh failed"));
+        return {
+          section: makeSection(),
+          readOnly: false,
+          canRequestReopen: false,
+        };
+      },
+    });
+    await screen.findByTestId("status-slide-deck");
+    fail = true;
+    await act(async () => {
+      await queryClient.invalidateQueries().catch(() => undefined);
+    });
+
+    expect(screen.getByTestId("status-slide-deck")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "Slides could not load", level: 2 }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    const notice = await screen.findByTestId("stale-data-notice");
+    expect(within(notice).getByRole("status")).toHaveTextContent(/\d{1,2}:\d{2}/u);
+    const beforeRetry = attempts;
+    fireEvent.click(within(notice).getByRole("button", { name: "Retry" }));
+    await waitFor(() => expect(attempts).toBeGreaterThan(beforeRetry));
+  });
+
+  it("keeps the no-report state under a stale notice when a refresh fails", async () => {
+    mockPathname = "/reporter/slides";
+    let fail = false;
+    const { queryClient } = renderHarness({
+      activeQueryFn: () => (fail ? Promise.reject(new Error("refresh failed")) : null),
+    });
+    await screen.findByText("No active slide");
+    fail = true;
+    await act(async () => {
+      await queryClient.invalidateQueries().catch(() => undefined);
+    });
+
+    const notice = await screen.findByTestId("stale-data-notice");
+    expect(within(notice).getByRole("button", { name: "Retry" })).toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "Slides could not load", level: 2 }),
+    ).not.toBeInTheDocument();
   });
 });

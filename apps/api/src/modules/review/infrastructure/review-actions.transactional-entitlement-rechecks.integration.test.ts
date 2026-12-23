@@ -287,7 +287,8 @@ describe("review-actions (integration)", () => {
           verdict: "changes_requested",
           expectedVersion: 1,
         }),
-        applyRevokeTransition(prisma, testData.section.id, admin.id, {
+        applyRevokeTransition(prisma, testData.section.id, {
+          revokedBy: admin.id,
           scope: {},
         }),
       ]);

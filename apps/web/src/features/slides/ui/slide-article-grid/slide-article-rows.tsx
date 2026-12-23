@@ -1,9 +1,4 @@
 import { Button } from "@weeklyreport/ui/components/ui/button";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@weeklyreport/ui/components/ui/sheet/tooltip";
 import { type JSX, type ReactNode, type RefObject, useId, useRef, useState } from "react";
 
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
@@ -67,7 +62,7 @@ function RowBody({
   // Current work and Next focus keep the compact two-line clamp on desktop
   // (four lines on phones); Risks and Decisions always show their full text.
   const clampClass = clamp ? "line-clamp-4 md:line-clamp-2 print:line-clamp-none" : "";
-  const bodyClassName = `${expanded ? "" : clampClass} min-h-[34px] whitespace-normal break-words hyphens-auto`;
+  const bodyClassName = `${expanded ? "" : clampClass} min-h-8.5 whitespace-normal break-words hyphens-auto`;
   return (
     <Button
       variant="bare"
@@ -195,12 +190,8 @@ function ItemRow({
     editableRef: row.editableRef,
     onRowActivate,
   });
-  // Keep the card at two lines; pointer hover exposes its status and full text.
-  // The metadata rail cannot change the prose's stable left edge.
-  const detailLines = (row.details ?? []).map(({ label, text }) =>
-    t("rows.detailLine", { label, text }),
-  );
-  const tooltipText = [row.hoverLabel, row.text, ...detailLines].join("\n");
+  // Keep the card at two lines; the disclosure exposes its full text and
+  // details. The metadata rail cannot change the prose's stable left edge.
   return (
     <li
       onKeyDown={(event) => {
@@ -211,37 +202,32 @@ function ItemRow({
       }}
       className={`grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-stretch gap-x-1.5 rounded-md border px-2 py-1 text-compact leading-[1.3] ${TONE_BORDER[row.tone]}`}
     >
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <div data-testid="slide-row-content" className="min-w-0">
-            {/* min-h = 2 lines at 13px x 1.3 line-height. */}
-            <RowBody
-              ariaLabel={
-                expanded
-                  ? t("rows.collapseDetailsAria", { hoverLabel: row.hoverLabel, text: row.text })
-                  : t("rows.expandDetailsAria", { hoverLabel: row.hoverLabel, text: row.text })
-              }
-              controls={detailsId}
-              expanded={expanded}
-              clamp={clampText}
-              onEdit={activatable ? activate : undefined}
-              onToggle={() => setExpanded((current) => !current)}
-              buttonRef={bodyRef}
-            >
-              {row.text}
-              <span className="sr-only">{srLabel}</span>
-            </RowBody>
-            <RowDetails
-              id={detailsId}
-              row={row}
-              expanded={expanded}
-              activatable={activatable}
-              onEdit={activate}
-            />
-          </div>
-        </TooltipTrigger>
-        <TooltipContent className="whitespace-pre-line">{tooltipText}</TooltipContent>
-      </Tooltip>
+      <div data-testid="slide-row-content" className="min-w-0">
+        {/* min-h = 2 lines at 13px x 1.3 line-height. */}
+        <RowBody
+          ariaLabel={
+            expanded
+              ? t("rows.collapseDetailsAria", { hoverLabel: row.hoverLabel, text: row.text })
+              : t("rows.expandDetailsAria", { hoverLabel: row.hoverLabel, text: row.text })
+          }
+          controls={detailsId}
+          expanded={expanded}
+          clamp={clampText}
+          onEdit={activatable ? activate : undefined}
+          onToggle={() => setExpanded((current) => !current)}
+          buttonRef={bodyRef}
+        >
+          {row.text}
+          <span className="sr-only">{srLabel}</span>
+        </RowBody>
+        <RowDetails
+          id={detailsId}
+          row={row}
+          expanded={expanded}
+          activatable={activatable}
+          onEdit={activate}
+        />
+      </div>
       <RowMetadata
         author={author}
         tone={row.tone}

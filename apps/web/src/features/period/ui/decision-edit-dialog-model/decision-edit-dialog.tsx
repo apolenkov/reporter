@@ -1,10 +1,9 @@
 "use client";
 
-import { type JSX, type KeyboardEventHandler, type ReactNode, type RefObject, useId } from "react";
+import type { JSX } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
-import { DialogSurface } from "../../../../shared/ui/dialogs/dialog-surface";
-import { DocumentBodyPortal } from "../../../../shared/ui/dialogs/document-body-portal";
+import { FormDialog } from "../../../../shared/ui/dialogs/form-dialog";
 import { RecordDialogFooter } from "../../../../shared/ui/forms/record-dialog-footer";
 import type { DecisionEntry, ParentActivityOption, Product } from "../../../report-sections";
 import { DecisionEditDialogFields } from "../decision-edit-dialog-fields";
@@ -34,39 +33,6 @@ interface DecisionEditDialogProps {
 export function DecisionEditDialog(props: DecisionEditDialogProps): JSX.Element | null {
   if (!props.open) return null;
   return <DecisionEditDialogContent {...props} />;
-}
-
-function DecisionDialogShell({
-  isPending,
-  surfaceRef,
-  headerVerb,
-  onCancel,
-  onKeyDown,
-  children,
-}: {
-  readonly isPending?: boolean | undefined;
-  readonly surfaceRef: RefObject<HTMLDivElement | null>;
-  readonly headerVerb: string;
-  readonly onCancel: () => void;
-  readonly onKeyDown: KeyboardEventHandler<HTMLDivElement>;
-  readonly children: ReactNode;
-}) {
-  const headingId = useId();
-  return (
-    <DialogSurface
-      isPending={isPending}
-      surfaceRef={surfaceRef}
-      onDismiss={onCancel}
-      onBackdropKeyDown={onKeyDown}
-      surfaceClassName="mx-4 w-full max-w-3xl rounded-[var(--radius)] bg-[var(--color-popover)] p-4 md:p-6 shadow-2xl max-h-[85dvh] overflow-y-auto"
-      ariaLabelledBy={headingId}
-    >
-      <h2 id={headingId} className="mb-4 text-lg font-semibold text-[var(--color-foreground)]">
-        {headerVerb}
-      </h2>
-      {children}
-    </DialogSurface>
-  );
 }
 
 function DecisionEditDialogContent({
@@ -101,29 +67,30 @@ function DecisionEditDialogContent({
   });
 
   return (
-    <DocumentBodyPortal>
-      <DecisionDialogShell
-        isPending={isPending}
+    <>
+      <FormDialog
+        title={decision === null ? t("decision.headerAdd") : t("decision.headerEdit")}
+        size="xl"
+        pending={isPending}
         surfaceRef={dialog.dialogSurfaceRef}
-        headerVerb={decision === null ? t("decision.headerAdd") : t("decision.headerEdit")}
-        onCancel={dialog.requestClose}
-        onKeyDown={dialog.handleKeyDown}
+        onRequestClose={dialog.requestClose}
+        onSubmitShortcut={dialog.handleSave}
+        footer={
+          <RecordDialogFooter
+            saveLabel={t("decision.saveDecision")}
+            onCancel={dialog.requestClose}
+            onSave={dialog.handleSave}
+            onDelete={onDelete}
+            saveDisabled={dialog.isDeadEnd}
+            savePending={isPending}
+          />
+        }
       >
         {/* The risk-dialog layout keeps prose on the left and product/stage
           classification on the right. Decisions have no status or severity. */}
         <DecisionEditDialogFields {...dialog} products={products ?? []} activities={activities} />
-
-        <RecordDialogFooter
-          sticky
-          saveLabel={t("decision.saveDecision")}
-          onCancel={dialog.requestClose}
-          onSave={dialog.handleSave}
-          onDelete={onDelete}
-          saveDisabled={dialog.isDeadEnd}
-          savePending={isPending}
-        />
-      </DecisionDialogShell>
+      </FormDialog>
       {dialog.discardDialog}
-    </DocumentBodyPortal>
+    </>
   );
 }

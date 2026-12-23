@@ -72,13 +72,17 @@ export function pauseReminderRulesForReport(
   });
 }
 
+interface ReportSynchronization {
+  readonly reportId: string;
+  readonly now?: Date | undefined;
+}
+
 // Caller must already hold the sorted policy locks. Re-reading the Report with
 // FOR UPDATE makes the lifecycle transition and rule state one atomic unit.
 export async function synchronizeReminderRulesForReport(
   tx: Prisma.TransactionClient,
   policies: readonly ReminderPolicy[],
-  reportId: string,
-  now?: Date,
+  { reportId, now }: ReportSynchronization,
 ): Promise<void> {
   const report = await lockReminderReport(tx, reportId);
   if (!report) return;
@@ -87,7 +91,7 @@ export async function synchronizeReminderRulesForReport(
     return;
   }
   for (const policy of policies) {
-    await reconcileLockedPolicyForReport(tx, policy, report, now);
+    await reconcileLockedPolicyForReport(tx, policy, { report, now });
   }
 }
 
@@ -123,15 +127,13 @@ interface ReminderRuleSchedule {
 
 function ruleScheduleChanged(
   current: CurrentReminderRule,
-  policy: ReminderPolicy,
-  deadline: Date,
-  fireAt: Date,
+  { policy, report, fireAt }: ReminderRuleSchedule,
 ): boolean {
   return (
     current.kind !== policy.kind ||
     current.timezone !== policy.timezone ||
     !sameInstant(current.fireAt, fireAt) ||
-    !sameInstant(current.deadline, deadline)
+    !sameInstant(current.deadline, report.deadline)
   );
 }
 
@@ -154,20 +156,27 @@ function createRuleVersion(
   });
 }
 
+async function pauseRuleUnlessPaused(
+  tx: Prisma.TransactionClient,
+  rule: ReminderRule | null,
+): Promise<"skipped" | "updated"> {
+  if (!rule || rule.status === "paused") return "skipped";
+  await tx.reminderRule.update({
+    where: { id: rule.id },
+    data: { status: "paused" },
+  });
+  return "updated";
+}
+
 async function reconcileCurrentRule(
   tx: Prisma.TransactionClient,
   current: CurrentReminderRule,
   schedule: ReminderRuleSchedule,
 ): Promise<ReminderRuleReconcileOutcome> {
   const { policy, report, fireAt, status } = schedule;
-  const identityChanged = ruleScheduleChanged(current, policy, report.deadline, fireAt);
+  const identityChanged = ruleScheduleChanged(current, schedule);
   if (identityChanged && current._count.executions > 0) {
-    if (current.status !== "paused") {
-      await tx.reminderRule.update({
-        where: { id: current.id },
-        data: { status: "paused" },
-      });
-    }
+    await pauseRuleUnlessPaused(tx, current);
     await createRuleVersion(tx, schedule, current.version + 1);
     return "created";
   }
@@ -217,11 +226,52 @@ export async function repairMissingRuleForLockedReport(
   return "created";
 }
 
+function planRuleSchedule(
+  policy: ReminderPolicy,
+  report: ReminderRuleSchedule["report"],
+  now: Date | undefined,
+): ReminderRuleSchedule {
+  const fireAt = computeReminderFireAt(report.deadline, policy.offsetMinutes);
+  const active =
+    reminderPolicyAppliesTo(policy, report.deadline) &&
+    (now === undefined || fireAt.getTime() > now.getTime());
+  return { policy, report, fireAt, status: active ? "active" : "paused" };
+}
+
+async function createFirstRuleVersion(
+  tx: Prisma.TransactionClient,
+  schedule: ReminderRuleSchedule,
+): Promise<"created" | "skipped"> {
+  if (schedule.status !== "active") return "skipped";
+  await createRuleVersion(tx, schedule, 1);
+  return "created";
+}
+
+async function pauseOlderRuleVersions(
+  tx: Prisma.TransactionClient,
+  currentVersion: number,
+  { policy, report }: ReminderRuleSchedule,
+): Promise<void> {
+  await tx.reminderRule.updateMany({
+    where: {
+      reportId: report.id,
+      policyId: policy.id,
+      version: { lt: currentVersion },
+      status: "active",
+    },
+    data: { status: "paused" },
+  });
+}
+
+interface PolicyTarget {
+  readonly report: LockedReminderReport;
+  readonly now?: Date | undefined;
+}
+
 export async function reconcileLockedPolicyForReport(
   tx: Prisma.TransactionClient,
   policy: ReminderPolicy,
-  report: LockedReminderReport,
-  now?: Date,
+  { report, now }: PolicyTarget,
 ): Promise<ReminderRuleReconcileOutcome> {
   const current = await tx.reminderRule.findFirst({
     where: { reportId: report.id, policyId: policy.id },
@@ -230,50 +280,11 @@ export async function reconcileLockedPolicyForReport(
   });
 
   if (!isLiveReport(report) || report.deadline === null) {
-    if (!current || current.status === "paused") return "skipped";
-    await tx.reminderRule.update({
-      where: { id: current.id },
-      data: { status: "paused" },
-    });
-    return "updated";
+    return pauseRuleUnlessPaused(tx, current);
   }
-  const schedulableReport = { ...report, deadline: report.deadline };
+  const schedule = planRuleSchedule(policy, { ...report, deadline: report.deadline }, now);
+  if (!current) return createFirstRuleVersion(tx, schedule);
 
-  const fireAt = computeReminderFireAt(schedulableReport.deadline, policy.offsetMinutes);
-  const active =
-    reminderPolicyAppliesTo(policy, schedulableReport.deadline) &&
-    (now === undefined || fireAt.getTime() > now.getTime());
-
-  if (!current && !active) return "skipped";
-  if (!current) {
-    await createRuleVersion(
-      tx,
-      {
-        policy,
-        report: schedulableReport,
-        fireAt,
-        status: "active",
-      },
-      1,
-    );
-    return "created";
-  }
-
-  await tx.reminderRule.updateMany({
-    where: {
-      reportId: report.id,
-      policyId: policy.id,
-      version: { lt: current.version },
-      status: "active",
-    },
-    data: { status: "paused" },
-  });
-
-  const status = active ? ("active" as const) : ("paused" as const);
-  return reconcileCurrentRule(tx, current, {
-    policy,
-    report: schedulableReport,
-    fireAt,
-    status,
-  });
+  await pauseOlderRuleVersions(tx, current.version, schedule);
+  return reconcileCurrentRule(tx, current, schedule);
 }

@@ -7,11 +7,15 @@ import type { StageAssignment } from "@weeklyreport/shared";
 import { useMemo } from "react";
 import { toast } from "sonner";
 
-import type { StageRow } from "../../../../../../api/src/modules/admin/admin-reopen-request-lifecycle/admin-shared-types";
+import type {
+  StageAssignmentSaveInput,
+  StageRow,
+} from "../../../../../../api/src/modules/admin/admin-reopen-request-lifecycle/admin-shared-types";
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { formatClientErrorMessage } from "../../../../shared/lib/errors/client-error-reporting";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
 import type { AdminUserView } from "../admin-types/admin-types";
+import { useRecordChangedRefusal } from "../mutation-reasons/use-record-changed-refusal";
 
 // Both writes move the same (projectId, stageId) slot, so both refresh the
 // assignment list and the per-product coverage counts.
@@ -19,25 +23,25 @@ export function useStageAssignmentMutations(): {
   saveMut: UseMutationResult<
     StageAssignment,
     TRPCClientErrorLike<{
-      input: { userId: string; stageId: string; projectId: string };
+      input: StageAssignmentSaveInput;
       output: StageAssignment;
       transformer: true;
       errorShape: { data: { requestId: string }; message: string; code: TRPC_ERROR_CODE_NUMBER };
       featureFlags: { keyPrefix: false };
     }>,
-    { userId: string; stageId: string; projectId: string },
+    StageAssignmentSaveInput,
     undefined
   >;
   deleteMut: UseMutationResult<
     { success: true },
     TRPCClientErrorLike<{
-      input: { id: string };
+      input: { id: string; expectedUserId?: string | undefined };
       output: { success: true };
       transformer: true;
       errorShape: { data: { requestId: string }; message: string; code: TRPC_ERROR_CODE_NUMBER };
       featureFlags: { keyPrefix: false };
     }>,
-    { id: string },
+    { id: string; expectedUserId?: string | undefined },
     undefined
   >;
 } {
@@ -46,36 +50,39 @@ export function useStageAssignmentMutations(): {
   const trpc = useTRPC();
   const qc = useQueryClient();
 
+  // Returned from onSuccess so the slots stay disabled until the list is fresh:
+  // a pick made over the old one would be refused as somebody else's change.
   function invalidateAssignments() {
-    void qc.invalidateQueries(trpc.admin.listStageAssignments.pathFilter()).catch(() => undefined);
-    void qc
-      .invalidateQueries(trpc.admin.listStageAssignmentCounts.pathFilter())
-      .catch(() => undefined);
+    return Promise.all([
+      qc.invalidateQueries(trpc.admin.listStageAssignments.pathFilter()),
+      qc.invalidateQueries(trpc.admin.listStageAssignmentCounts.pathFilter()),
+    ]).catch(() => undefined);
   }
+  const refusal = useRecordChangedRefusal(invalidateAssignments);
 
   const saveMut = useMutation(
     trpc.admin.saveStageAssignment.mutationOptions({
       onSuccess: () => {
-        invalidateAssignments();
         toast.success(t("products.stages.toastSaved"));
+        return invalidateAssignments();
       },
-      onError: (err) => {
+      onError: refusal((err) => {
         toast.error(formatClientErrorMessage(t("mutationErrors.saveStageAssignment"), err, locale));
-      },
+      }),
     }),
   );
 
   const deleteMut = useMutation(
     trpc.admin.deleteStageAssignment.mutationOptions({
       onSuccess: () => {
-        invalidateAssignments();
         toast.success(t("products.stages.toastRemoved"));
+        return invalidateAssignments();
       },
-      onError: (err) => {
+      onError: refusal((err) => {
         toast.error(
           formatClientErrorMessage(t("mutationErrors.deleteStageAssignment"), err, locale),
         );
-      },
+      }),
     }),
   );
 
@@ -93,6 +100,8 @@ export function useStageAssignmentData(
   filteredLeads: AdminUserView[];
   isLoading: boolean;
   isError: boolean;
+  stale: { readonly updatedAt: number; readonly retrying: boolean } | null;
+  refetch: () => void;
 } {
   const trpc = useTRPC();
 
@@ -106,19 +115,38 @@ export function useStageAssignmentData(
   const filteredLeads = useMemo(() => {
     const groups = productGroupsQuery.data ?? [];
     // Unknown ownership must not widen the picker to every lead: while the
-    // group query is unsettled, or when the product has no owning group, no
+    // group read has no data, or when the product has no owning group, no
     // lead is a provable assignee, so fail closed with an empty list.
-    if (productGroupsQuery.isLoading || productGroupsQuery.isError) return [];
+    if (productGroupsQuery.data === undefined) return [];
     if (groups.length === 0) return [];
     const groupIds = new Set(groups.map((g) => g.id));
     return leads.filter((lead) => lead.groupId !== null && groupIds.has(lead.groupId));
-  }, [leads, productGroupsQuery.data, productGroupsQuery.isLoading, productGroupsQuery.isError]);
+  }, [leads, productGroupsQuery.data]);
+
+  const failedQueries = [stagesQuery, assignmentsQuery, productGroupsQuery].filter(
+    (query) => query.isError,
+  );
+  const staleQueries = failedQueries.filter((query) => query.data !== undefined);
 
   return {
     stages: stagesQuery.data ?? [],
     assignments: assignmentsQuery.data ?? [],
     filteredLeads,
     isLoading: stagesQuery.isLoading || assignmentsQuery.isLoading || productGroupsQuery.isLoading,
-    isError: stagesQuery.isError || assignmentsQuery.isError || productGroupsQuery.isError,
+    isError: failedQueries.some((query) => query.data === undefined),
+    stale:
+      staleQueries.length === 0
+        ? null
+        : {
+            updatedAt: Math.min(...staleQueries.map((query) => query.dataUpdatedAt)),
+            retrying: staleQueries.some((query) => query.isFetching),
+          },
+    refetch: () => {
+      void Promise.all([
+        stagesQuery.refetch(),
+        assignmentsQuery.refetch(),
+        productGroupsQuery.refetch(),
+      ]).catch(() => undefined);
+    },
   };
 }

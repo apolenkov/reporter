@@ -119,7 +119,7 @@ describe("RecordComments — mutation success", () => {
           text: "Alpha",
         },
       ]);
-      expect(screen.getByRole("alert")).toHaveTextContent("Comment could not be saved");
+      expect(screen.getByRole("alert")).toHaveTextContent("Failed to add comment");
       expect(draft).toHaveValue("Alpha");
       expect(draft).not.toBeDisabled();
     });
@@ -220,7 +220,7 @@ describe("RecordComments — mutation success", () => {
     fireEvent.click(screen.getByRole("button", { name: "Comment" }));
 
     await waitFor(() => {
-      expect(screen.getByRole("alert")).toHaveTextContent("Comment could not be saved");
+      expect(screen.getByRole("alert")).toHaveTextContent("Failed to add comment");
     });
   });
 

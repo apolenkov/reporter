@@ -2,7 +2,7 @@
   "errorTitle": "Report could not be rendered",
   "errorBody": "Report {reportId} failed to load and cannot be exported.",
   "headerTitle": "Software Development — Summary Report",
-  "submissionSummary": "{submitted}/{total} reporters submitted",
+  "submissionSummary": "{submitted} of {total, plural, one {# reporter} other {# reporters}} submitted",
   "executiveSummary": "Executive Summary",
   "submitted": "Submitted",
   "blockedEntities": "Blocked products / activities",

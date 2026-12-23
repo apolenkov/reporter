@@ -12,6 +12,11 @@ import {
 import { replacePublishedProjections } from "../../published-search-projection";
 import { SearchPrismaRepository } from "./search.prisma-repository";
 
+interface ReportPeriod {
+  readonly periodStatus: "open" | "published" | "reopened";
+  readonly periodStart: string;
+}
+
 // Published search is an immutable consumer: current period lifecycle selects
 // snapshots, while content and group ownership come only from those snapshots.
 describe("SearchPrismaRepository — immutable published scope (integration)", () => {
@@ -152,8 +157,7 @@ describe("SearchPrismaRepository — immutable published scope (integration)", (
   async function createReport(
     id: string,
     status: ReportStatus,
-    periodStatus: "open" | "published" | "reopened",
-    periodStart: string,
+    { periodStatus, periodStart }: ReportPeriod,
   ): Promise<void> {
     const periodDate = new Date(periodStart);
     await prisma.report.create({
@@ -287,11 +291,20 @@ describe("SearchPrismaRepository — immutable published scope (integration)", (
       data: { groupId: GROUP_A_ID, productId: PROJECT_ID },
     });
 
-    await createReport(REPORT_PUB_ID, "published", "published", "2026-05-04T00:00:00.000Z");
-    await createReport(REPORT_OPEN_ID, "draft", "open", "2026-05-11T00:00:00.000Z");
+    await createReport(REPORT_PUB_ID, "published", {
+      periodStatus: "published",
+      periodStart: "2026-05-04T00:00:00.000Z",
+    });
+    await createReport(REPORT_OPEN_ID, "draft", {
+      periodStatus: "open",
+      periodStart: "2026-05-11T00:00:00.000Z",
+    });
     // Reopened: status stays 'published' (list column) but periodStatus makes
     // content unreadable — the leak the gate fixes.
-    await createReport(REPORT_REOPENED_ID, "published", "reopened", "2026-05-18T00:00:00.000Z");
+    await createReport(REPORT_REOPENED_ID, "published", {
+      periodStatus: "reopened",
+      periodStart: "2026-05-18T00:00:00.000Z",
+    });
 
     await createSection(SECTION_PUB_A_ID, REPORT_PUB_ID, LEAD_A_ID);
     await createSection(SECTION_PUB_B_ID, REPORT_PUB_ID, LEAD_B_ID);

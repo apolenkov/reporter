@@ -58,6 +58,21 @@ const ICON_TOKENS = [
 
 const ICON_SURFACES = ["card", "background", "popover", "surface-empty"] as const;
 
+const STATUS_DOT_TOKENS = [
+  "destructive",
+  "status-dot-at-risk",
+  "primary",
+  "muted-foreground",
+] as const;
+
+const STATUS_DOT_SURFACES = [
+  "card",
+  "background",
+  "muted",
+  "popover",
+  "status-at-risk-bg",
+] as const;
+
 const STAGE_TOKENS = [
   "planning",
   "analysis",
@@ -227,6 +242,9 @@ function uiPairs(): readonly Pair[] {
     ),
     ...STAGE_TOKENS.flatMap((stage): Pair[] =>
       ICON_SURFACES.map((surface) => ({ fg: stage, bg: color(surface) })),
+    ),
+    ...STATUS_DOT_TOKENS.flatMap((dot): Pair[] =>
+      STATUS_DOT_SURFACES.map((surface) => ({ fg: color(dot), bg: color(surface) })),
     ),
   ];
 }

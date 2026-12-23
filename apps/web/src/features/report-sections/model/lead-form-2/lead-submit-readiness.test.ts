@@ -298,6 +298,30 @@ describe("deriveLeadSubmitReadiness", () => {
     ]);
   });
 
+  it("labels schema blockers in Russian from the dictionary", () => {
+    const readiness = deriveLeadSubmitReadiness(
+      {
+        ...baseInput,
+        draftPayload: {
+          ...draft,
+          items: draft.items.map((item) => ({
+            ...item,
+            id: CARRIED_ITEM_ID,
+            stableId: CARRIED_ITEM_ID,
+            type: "next",
+            workflowStatus: "planned",
+            nextStepText: "A second next plan",
+          })),
+        },
+      },
+      "ru",
+    );
+
+    expect(readiness.blockingIssues[0]?.label).toBe(
+      "Следующий шаг можно указать только для незавершённой текущей работы.",
+    );
+  });
+
   it("blocks an absent draft and disables confirmation while submit is pending", () => {
     const absent = deriveLeadSubmitReadiness({
       ...baseInput,

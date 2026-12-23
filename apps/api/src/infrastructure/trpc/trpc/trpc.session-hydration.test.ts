@@ -9,10 +9,12 @@ const REPORT_ID = "a0000000-0000-4000-8000-000000000201";
 const SECTION_ID = "a0000000-0000-4000-8000-000000000301";
 const GROUP_ID = "a0000000-0000-4000-8000-000000000401";
 const VIEWER_GROUP_ID = "a0000000-0000-4000-8000-000000000501";
+const ORGANIZATION_TIME_ZONE = "Europe/Moscow";
 
 interface PrismaStubs {
   organizationFindUnique?: ReturnType<typeof vi.fn>;
   organizationUpsert?: ReturnType<typeof vi.fn>;
+  appSettingsFindUnique?: ReturnType<typeof vi.fn>;
   reportingGroupFindUnique?: ReturnType<typeof vi.fn>;
   viewerGroupAccessFindMany?: ReturnType<typeof vi.fn>;
 }
@@ -37,6 +39,11 @@ function makePrisma(stubs: PrismaStubs = {}): PrismaService {
         stubs.organizationFindUnique ??
         vi.fn().mockResolvedValue({ shortName: "Demo", fullName: "Product Team" }),
       upsert: stubs.organizationUpsert ?? vi.fn(),
+    },
+    appSettings: {
+      findUnique:
+        stubs.appSettingsFindUnique ??
+        vi.fn().mockResolvedValue({ defaultTimezone: ORGANIZATION_TIME_ZONE }),
     },
   };
   return stub as unknown as PrismaService;
@@ -72,7 +79,11 @@ describe("hydrateSession", () => {
       activeReportSectionId: SECTION_ID,
       viewerGroupAccess: [VIEWER_GROUP_ID],
       reportingGroupName: "Software Development",
-      organization: { shortName: "Demo", fullName: "Product Team" },
+      organization: {
+        shortName: "Demo",
+        fullName: "Product Team",
+        timeZone: ORGANIZATION_TIME_ZONE,
+      },
     });
   });
 
@@ -93,7 +104,18 @@ describe("hydrateSession", () => {
     expect(result.organization).toEqual({
       shortName: "Demo",
       fullName: "Product Team",
+      timeZone: ORGANIZATION_TIME_ZONE,
     });
+  });
+
+  it("fails loud when the app settings singleton row is absent", async () => {
+    const findSettings = vi.fn().mockResolvedValue(null);
+
+    await expect(
+      hydrateSession(viewerSession(), makePrisma({ appSettingsFindUnique: findSettings })),
+    ).rejects.toThrow(/AppSettings singleton row 'singleton' is missing/);
+
+    expect(findSettings).toHaveBeenCalledOnce();
   });
 
   it("fails loud when the singleton organization row is absent (no code-default upsert)", async () => {
@@ -143,6 +165,7 @@ describe("hydrateSession", () => {
     expect(second.organization).toEqual({
       shortName: "Demo",
       fullName: "Product Team",
+      timeZone: ORGANIZATION_TIME_ZONE,
     });
   });
 

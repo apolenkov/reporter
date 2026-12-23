@@ -1,7 +1,7 @@
 import { UNCOUNTED_RECORD_OMISSIONS, type UserSession } from "@weeklyreport/shared";
 import { describe, expect, it, vi } from "vitest";
 
-import { PrismaService } from "../../infrastructure/prisma/prisma.service";
+import type { PrismaService } from "../../infrastructure/prisma/prisma.service";
 import { AnalyticsPrismaRepository } from "./analytics.prisma-repository";
 
 const REPORT_ID = "10000000-0000-4000-8000-000000000001";
@@ -99,6 +99,7 @@ describe("AnalyticsPrismaRepository reopened-period floor", () => {
       periods: [],
       rows: [],
       openRisks: [],
+      newRisksWithoutProduct: [],
     });
     await expect(repo.leadVelocity(RANGE, adminSession)).resolves.toEqual([]);
     await expect(
@@ -110,7 +111,12 @@ describe("AnalyticsPrismaRepository reopened-period floor", () => {
     const reopened = await repositoryFor("reopened").trafficLightHistory(RANGE, adminSession);
     const republished = await repositoryFor("published").trafficLightHistory(RANGE, adminSession);
 
-    expect(reopened).toEqual({ periods: [], rows: [], openRisks: [] });
+    expect(reopened).toEqual({
+      periods: [],
+      rows: [],
+      openRisks: [],
+      newRisksWithoutProduct: [],
+    });
     expect(republished.periods).toEqual([
       {
         periodStart: "2026-04-15",
@@ -124,6 +130,7 @@ describe("AnalyticsPrismaRepository reopened-period floor", () => {
       projectName: "Edited",
       statuses: ["red"],
       riskCounts: [0],
+      newRiskCounts: [null],
     });
     expect(republished.openRisks).toEqual([0]);
   });

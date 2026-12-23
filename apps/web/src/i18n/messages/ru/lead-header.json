@@ -135,7 +135,26 @@
     "projectNeedsCurrentItem": "У продукта «{name}» нет ни одной позиции на этой неделе.",
     "activityNeedsTrafficLight": "У направления «{name}» не установлен статус.",
     "stageNeedsTrafficLight": "У этапа «{stage}» продукта «{project}» не установлен статус.",
-    "alreadySubmitted": "Раздел уже отправлен."
+    "alreadySubmitted": "Раздел уже отправлен.",
+    "issueFallback": "Проверьте заполнение раздела перед отправкой.",
+    "schemaTooLong": "Слишком длинный текст.",
+    "schemaTooShort": "Слишком короткий текст.",
+    "schemaRequired": "Заполните обязательное поле.",
+    "schemaNextPlanUnfinished": "Следующий шаг можно указать только для незавершённой текущей работы.",
+    "schemaPausedReasonRequired": "У приостановленной позиции должна быть причина.",
+    "schemaPausedReasonOnly": "Причину можно указывать только у приостановленной позиции.",
+    "schemaParentRequired": "У записи должен быть ровно один родитель — продукт или направление.",
+    "schemaProductStageRequired": "Записи продукта нужен хотя бы один этап.",
+    "schemaActivityNoStage": "Запись направления не должна содержать этапы.",
+    "schemaDeleteOnce": "Удалить запись можно только один раз за сохранение.",
+    "schemaSaveAndDelete": "Запись нельзя одновременно сохранить и удалить.",
+    "schemaNullBytes": "Текст не должен содержать нулевые символы.",
+    "schemaVisibleText": "Текст должен содержать видимые символы.",
+    "schemaBlankActivity": "Пустой текст сбрасывает описание направления.",
+    "schemaOutcomeCommitment": "Опишите обязательство на следующий период явно.",
+    "schemaWontDoReasonRequired": "Для исхода «не будем делать» нужна причина.",
+    "schemaWontDoReasonOnly": "Причину можно указывать только для «не будем делать».",
+    "schemaContinueNextOnly": "Следующий шаг можно указывать только для продолжения."
   },
   "confirmDialog": {
     "title": "Подтвердить отправку",
@@ -152,6 +171,8 @@
     "setStatusesFirst": "Сначала установите статусы"
   },
   "dialogs": {
+    "notLoadedTitle": "Окно не загрузилось",
+    "notLoadedDescription": "Проверьте связь и повторите. Всё введённое осталось на странице.",
     "revokeTitle": "Вернуть раздел в черновик?",
     "revokeSubtitle": "Раздел вернётся в черновик, лид сможет его править.",
     "revokeConsequence": "Раздел нужно будет отправить заново. Письмо лиду не уйдёт. Сообщите ему сами.",

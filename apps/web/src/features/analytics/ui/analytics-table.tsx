@@ -12,13 +12,17 @@ const TABLE_CLASS = [
   // Dates in the headings are text: a tabular "1" reads as "1 4".
   "[&_td]:tabular-nums",
   "[--analytics-first-col:min(4.5rem,45cqw)] sm:[--analytics-first-col:16rem]",
-  "[--analytics-data-col:7.25rem] sm:[--analytics-data-col:7.5rem] lg:[--analytics-data-col:9.5rem]",
+  // One data column always fits beside the names, also with large text on a phone.
+  "[--analytics-data-col:min(7.25rem,calc(100cqw-var(--analytics-first-col)))] sm:[--analytics-data-col:7.5rem] lg:[--analytics-data-col:9.5rem]",
   "[--analytics-gap-col:1.25rem] sm:[--analytics-gap-col:4.5rem]",
   "[&_tr]:border-b [&_tr]:border-[var(--color-border)]",
   "[&_tbody_tr:last-child]:border-b-0",
 ].join(" ");
 const STICKY =
-  "sticky left-0 whitespace-normal break-words hyphens-auto bg-[var(--color-background)] px-1.5 py-2 text-left sm:px-3 shadow-[1px_0_0_var(--color-border)]";
+  "sticky left-0 whitespace-normal break-words hyphens-auto bg-[var(--color-background)] px-1.5 py-2 text-left sm:px-3 shadow-[0.0625rem_0_0_var(--color-border)]";
+
+/** Status words stay on one line, except on a phone, where they may wrap instead of being cut. */
+export const STATUS_CELL_CLASS = "max-sm:break-words max-sm:hyphens-auto sm:whitespace-nowrap";
 
 export type AnalyticsColumnKind = "data" | "gap";
 
@@ -37,6 +41,64 @@ function columnMinWidth(columns: readonly AnalyticsColumnKind[]): string {
   const gapColumns = columns.length - dataColumns;
   const gapPart = gapColumns > 0 ? ` + ${String(gapColumns)} * var(--analytics-gap-col)` : "";
   return `calc(var(--analytics-first-col) + ${String(dataColumns)} * var(--analytics-data-col)${gapPart})`;
+}
+
+// Skeleton uses the same table grid and column variables as loaded tables so
+// the card does not change its geometry when data arrives.
+const SKELETON_COLUMN_KINDS: readonly AnalyticsColumnKind[] = ["data", "data", "data", "data"];
+const SKELETON_ROW_KEYS = ["r1", "r2", "r3", "r4", "r5"] as const;
+
+function SkeletonBar({ className = "w-full" }: { readonly className?: string }): JSX.Element {
+  return <span aria-hidden="true" className={`block h-3.5 rounded-md bg-muted/50 ${className}`} />;
+}
+
+export function AnalyticsTableSkeleton({ label }: { readonly label: string }): JSX.Element {
+  return (
+    <div
+      aria-label={label}
+      className="w-full min-w-0 max-w-full animate-pulse overflow-hidden rounded-md bg-[var(--color-background)] @container motion-reduce:animate-none"
+      role="status"
+    >
+      <table
+        aria-hidden="true"
+        className={TABLE_CLASS}
+        style={{ minWidth: columnMinWidth(SKELETON_COLUMN_KINDS) }}
+      >
+        <colgroup>
+          <col className="w-[var(--analytics-first-col)]" />
+          {SKELETON_COLUMN_KINDS.map((_, index) => (
+            <col key={`skeleton-column-${String(index)}`} />
+          ))}
+        </colgroup>
+        <thead>
+          <tr className="border-b border-[var(--color-border)]">
+            <th scope="col" className={`${STICKY} z-20`}>
+              <SkeletonBar className="w-2/3" />
+            </th>
+            {SKELETON_COLUMN_KINDS.map((_, index) => (
+              <th key={`skeleton-head-${String(index)}`} scope="col" className="px-1 py-2 sm:px-3">
+                <SkeletonBar className="w-4/5" />
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {SKELETON_ROW_KEYS.map((key) => (
+            <tr key={key} className="border-b border-[var(--color-border)] last:border-b-0">
+              <th scope="row" className={`${STICKY} z-10`}>
+                <SkeletonBar className="w-3/4" />
+              </th>
+              {SKELETON_COLUMN_KINDS.map((_, index) => (
+                <td key={`${key}-cell-${String(index)}`} className="px-1 py-2 sm:px-3">
+                  <SkeletonBar className="w-1/2" />
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
 }
 
 export function AnalyticsTable({
@@ -122,14 +184,17 @@ export function ColumnHeader({
   children,
   className = "",
   numeric = false,
+  ariaLabel,
 }: {
   readonly children: ReactNode;
   readonly className?: string;
   readonly numeric?: boolean;
+  readonly ariaLabel?: string | undefined;
 }): JSX.Element {
   return (
     <th
       scope="col"
+      aria-label={ariaLabel}
       className={`px-1 py-2 font-semibold sm:px-3 lg:whitespace-nowrap ${numeric ? "text-right" : "text-left"} ${className}`}
     >
       {children}

@@ -34,12 +34,17 @@ export function annotationScope(access: FeedbackAccess): Prisma.AgentationAnnota
   };
 }
 
+interface AnnotationPatchRequest {
+  readonly patch: AgentationAnnotationPatch;
+  readonly actor: "human" | "agent";
+  readonly source: "patch" | "native-delete";
+}
+
 function mayUpdateAnnotationStatus(
   access: FeedbackAccess,
-  actor: "human" | "agent",
-  source: "patch" | "native-delete",
-  status: AgentationAnnotationPatch["status"],
+  { patch, actor, source }: AnnotationPatchRequest,
 ): boolean {
+  const { status } = patch;
   if (status === undefined) return true;
   if (source === "native-delete") return status === "dismissed";
   if (actor === "agent" || access.role === "admin" || access.role === "head") return true;
@@ -49,15 +54,14 @@ function mayUpdateAnnotationStatus(
 // Original content stays author-only; lifecycle status is role-gated above.
 export function annotationPatchScope(
   access: FeedbackAccess,
-  patch: AgentationAnnotationPatch,
-  actor: "human" | "agent",
-  source: "patch" | "native-delete",
+  request: AnnotationPatchRequest,
 ): Prisma.AgentationAnnotationWhereInput {
+  const { patch, source } = request;
   const authorOnly =
     source === "native-delete" || Object.keys(patch).some((key) => key !== "status");
   return {
     ...annotationScope(access),
-    ...(!mayUpdateAnnotationStatus(access, actor, source, patch.status) ? { id: { in: [] } } : {}),
+    ...(!mayUpdateAnnotationStatus(access, request) ? { id: { in: [] } } : {}),
     ...(authorOnly ? { authorUserId: access.userId } : {}),
   };
 }

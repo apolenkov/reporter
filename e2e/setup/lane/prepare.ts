@@ -6,18 +6,12 @@ import { parseSeedProfile } from "../../../prisma/seeds/profiles/seed-profile-co
 import { applyArchivedFillFixture } from "../archived-fill.js";
 import { validateE2eRuntimeTarget } from "../running-app-target/runtime-target.js";
 import { applyE2eFixtureOverlay } from "./overlay.js";
-import { parseE2eScenario } from "./reset.js";
+import { type E2eScenario, type E2eSeedProfile, parseE2eScenario } from "./reset.js";
 
 const REPO_ROOT = path.resolve(import.meta.dirname, "../../..");
 const RESET_SCRIPT = path.resolve(REPO_ROOT, "prisma/operations/reset-hard.ts");
 
-async function prepare(): Promise<void> {
-  const profile = parseSeedProfile(process.argv[2]);
-  if (profile !== "demo" && profile !== "minimal") {
-    throw new Error("E2E preparation supports only demo or minimal seeds");
-  }
-  const scenario = parseE2eScenario(profile, process.argv[3]);
-  validateE2eRuntimeTarget(`e2e-prepare-${profile}`);
+function resetAndSeed(profile: E2eSeedProfile): void {
   const pnpmExecPath = process.env.npm_execpath;
   if (!pnpmExecPath) {
     throw new Error("E2E preparation must run through pnpm (npm_execpath is not set).");
@@ -37,10 +31,27 @@ async function prepare(): Promise<void> {
   if (reset.status !== 0 || reset.signal !== null) {
     throw new Error(`E2E reset failed: ${reset.status ?? reset.signal ?? "unknown"}`);
   }
+}
+
+async function applyScenarioFixtures(
+  profile: E2eSeedProfile,
+  scenario: E2eScenario | undefined,
+): Promise<void> {
   if (profile === "demo") {
     await applyE2eFixtureOverlay(scenario === "section-item-limit" ? scenario : undefined);
   }
   if (scenario === "archived-fill-only") await applyArchivedFillFixture();
+}
+
+async function prepare(): Promise<void> {
+  const profile = parseSeedProfile(process.argv[2]);
+  if (profile !== "demo" && profile !== "minimal") {
+    throw new Error("E2E preparation supports only demo or minimal seeds");
+  }
+  const scenario = parseE2eScenario(profile, process.argv[3]);
+  validateE2eRuntimeTarget(`e2e-prepare-${profile}`);
+  resetAndSeed(profile);
+  await applyScenarioFixtures(profile, scenario);
 }
 
 if (isEntrypoint(import.meta.url)) {

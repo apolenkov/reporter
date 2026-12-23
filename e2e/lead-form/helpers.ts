@@ -20,6 +20,9 @@ export interface Scope {
   readonly name: string | RegExp;
 }
 
+export const ARIA_INVALID_ATTRIBUTE = "aria-invalid";
+export const WEEKLY_TITLE_LABEL = "Weekly title";
+
 export async function waitNotification(text: string, session?: string): Promise<void> {
   await waitSnapshot(
     (data) =>
@@ -137,7 +140,7 @@ export async function waitButton(
       }
       return false;
     },
-    `Expected button ${name}, present=${options.present ?? true}, busy=${String(options.busy)}`,
+    `Expected button ${name}, present=${String(options.present ?? true)}, busy=${String(options.busy)}`,
     options.session,
   );
 }
@@ -171,7 +174,7 @@ export async function roleText(role: string, name: string, session?: string): Pr
 
 export async function setOffline(offline: boolean, session?: string): Promise<void> {
   await command(["set", "offline", offline ? "on" : "off"], session);
-  await command(["wait", "--fn", `navigator.onLine === ${!offline}`], session);
+  await command(["wait", "--fn", `navigator.onLine === ${String(!offline)}`], session);
 }
 
 const AUTOSAVE_STATUS_TEXTS = `Array.from(document.querySelectorAll('[role="status"]'))

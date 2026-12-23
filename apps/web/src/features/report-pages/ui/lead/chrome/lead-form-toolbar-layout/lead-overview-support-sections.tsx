@@ -4,6 +4,7 @@ import type { ReportSectionReadModel } from "@weeklyreport/shared";
 import { type JSX, useCallback } from "react";
 
 import { useTranslations } from "../../../../../../i18n/provider";
+import { STATUS_EDITOR_TARGET } from "../../../../../../shared/lib/keyboard/keyboard-events";
 import { ActivityStatusPills, type CrossAuthorEntry } from "../../../../../period";
 import type {
   DraftPatch,
@@ -62,7 +63,7 @@ function OverviewStatusEditor({
 }: Pick<LeadOverviewSupportSectionsProps, "viewModel" | "actions">) {
   const t = useTranslations("leadHeader");
   return (
-    <details id="overview-status-editor" className="rounded-md border bg-card px-4 py-2">
+    <details id={STATUS_EDITOR_TARGET} className="rounded-md border bg-card px-4 py-2">
       <summary className="min-h-11 cursor-pointer content-center font-semibold">
         {t("toolbar.setStatuses")}
       </summary>

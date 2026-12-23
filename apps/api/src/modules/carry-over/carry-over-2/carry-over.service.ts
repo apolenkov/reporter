@@ -8,13 +8,17 @@ import {
 import type { AppLogger } from "../../../lib/logger/logger";
 import {
   buildCarryOverExecution,
+  type CarriedAuthorEntry,
   carriedCounts,
   collectCarryOverRecords,
   matchCarryOverSections,
   mergeCarriedIntoTargets,
   planCarriedEntries,
 } from "../carry-over-plan";
-import { selectParticipantAuthorIds } from "./carry-over-participants";
+import {
+  type PriorCarryOverExecution,
+  selectParticipantAuthorIds,
+} from "./carry-over-participants";
 
 export class CarryOverDomainError extends Error {
   constructor(message: string) {
@@ -118,6 +122,110 @@ function assertUniqueCarriedAuthors(entries: readonly { authorId: string }[]): v
   }
 }
 
+interface CarryOverInputs {
+  readonly existingExecution: PriorCarryOverExecution | null;
+  readonly sourceSections: ReportSectionReadModel[];
+  readonly targetSections: ReportSectionReadModel[];
+}
+
+interface CarryOverRun {
+  readonly sourceReportId: string;
+  readonly targetReportId: string;
+  readonly dedupeKey: string;
+}
+
+interface CarriedRunPlan {
+  readonly targetSections: ReportSectionReadModel[];
+  readonly carriedByAuthor: readonly CarriedAuthorEntry[];
+  readonly carriedAt: Date;
+  readonly counts: { readonly items: number; readonly decisions: number };
+}
+
+interface CarryOverWrite {
+  readonly execution: CarryOverExecution;
+  readonly records: CarryOverRecord[];
+  readonly targetSections: ReportSectionReadModel[];
+}
+
+async function findPriorExecution(
+  repository: CarryOverRepository,
+  dedupeKey: string,
+): Promise<PriorCarryOverExecution | null> {
+  if (repository.findExecutionWithRecordsByDedupeKey) {
+    return repository.findExecutionWithRecordsByDedupeKey(dedupeKey);
+  }
+  const execution = await repository.findExecutionByDedupeKey(dedupeKey);
+  return execution ? { execution, records: null } : null;
+}
+
+// Only write path without built-in period check — must match fillFrom/saveDraft.
+async function assertTargetPeriodEditable(
+  repository: CarryOverRepository,
+  targetReportId: string,
+): Promise<void> {
+  const targetState = await repository.getTargetReportState(targetReportId);
+  if (!targetState || !isTargetEditable(targetState)) {
+    throw new CarryOverDomainError(
+      "Carry-over requires an editable target period (open or reopened, not archived).",
+    );
+  }
+}
+
+function selectWritableTargetSections({
+  existingExecution,
+  sourceSections,
+  targetSections,
+}: CarryOverInputs): ReportSectionReadModel[] {
+  const matchedPairs = matchCarryOverSections(sourceSections, targetSections);
+  assertUniqueCarriedAuthors(matchedPairs);
+  const participantAuthorIds = selectParticipantAuthorIds({
+    matchedPairs,
+    sourceSections,
+    targetSections,
+    existingExecution,
+  });
+  const plannedTargetSections = selectPlannedTargetSections(
+    targetSections,
+    matchedPairs,
+    participantAuthorIds,
+  );
+  assertNoSubmittedTarget(plannedTargetSections);
+  return plannedTargetSections;
+}
+
+function planCarriedRun(inputs: CarryOverInputs, run: CarryOverRun): CarriedRunPlan {
+  const targetSections = selectWritableTargetSections(inputs);
+  // ONE lifecycle instant for the whole run, minted at the domain boundary:
+  // the plan clones and the execution builder consume it and never invent
+  // their own timestamps.
+  const carriedAt = new Date();
+  const carriedByAuthor = planCarriedEntries(inputs.sourceSections, targetSections, {
+    ...run,
+    carriedAt,
+  });
+  return { targetSections, carriedByAuthor, carriedAt, counts: carriedCounts(carriedByAuthor) };
+}
+
+// Replaying a completed carry-over must stay a no-op write: reuse the
+// stored execution and leave every target section as it stands.
+function buildCarryOverWrite(
+  plan: CarriedRunPlan,
+  run: CarryOverRun,
+  existing: PriorCarryOverExecution | null,
+): CarryOverWrite {
+  if (existing) {
+    return { execution: existing.execution, records: [], targetSections: plan.targetSections };
+  }
+  const targetSections = mergeCarriedIntoTargets(plan.targetSections, plan.carriedByAuthor);
+  const execution = buildCarryOverExecution({
+    ...run,
+    carriedItemCount: plan.counts.items,
+    carriedDecisionCount: plan.counts.decisions,
+    now: plan.carriedAt,
+  });
+  return { execution, records: collectCarryOverRecords(plan.carriedByAuthor), targetSections };
+}
+
 export class CarryOverService {
   private readonly logger: AppLogger;
 
@@ -130,23 +238,12 @@ export class CarryOverService {
 
   // The dedupe lookup and both section reads run before the period gate; the
   // gate still rejects a replay whose target period is no longer editable.
-  private async loadCarryOverInputs(
-    sourceReportId: string,
-    targetReportId: string,
-    dedupeKey: string,
-  ): Promise<{
-    existingExecution: {
-      readonly execution: CarryOverExecution;
-      readonly records: readonly CarryOverRecord[] | null;
-    } | null;
-    sourceSections: ReportSectionReadModel[];
-    targetSections: ReportSectionReadModel[];
-  }> {
-    const existingExecution = this.repository.findExecutionWithRecordsByDedupeKey
-      ? await this.repository.findExecutionWithRecordsByDedupeKey(dedupeKey)
-      : await this.repository
-          .findExecutionByDedupeKey(dedupeKey)
-          .then((execution) => (execution ? { execution, records: null } : null));
+  private async loadCarryOverInputs({
+    sourceReportId,
+    targetReportId,
+    dedupeKey,
+  }: CarryOverRun): Promise<CarryOverInputs> {
+    const existingExecution = await findPriorExecution(this.repository, dedupeKey);
     const sourceSections = await this.repository.getSourceSections(sourceReportId);
     const targetSections = await this.repository.getTargetSections(targetReportId);
 
@@ -154,13 +251,7 @@ export class CarryOverService {
       throw new CarryOverDomainError("Carry-over requires both source and target sections.");
     }
 
-    // Only write path without built-in period check — must match fillFrom/saveDraft.
-    const targetState = await this.repository.getTargetReportState(targetReportId);
-    if (!targetState || !isTargetEditable(targetState)) {
-      throw new CarryOverDomainError(
-        "Carry-over requires an editable target period (open or reopened, not archived).",
-      );
-    }
+    await assertTargetPeriodEditable(this.repository, targetReportId);
 
     return { existingExecution, sourceSections, targetSections };
   }
@@ -170,63 +261,23 @@ export class CarryOverService {
       throw new CarryOverDomainError("Carry-over requires different source and target reports.");
     }
 
-    const dedupeKey = `${sourceReportId}:${targetReportId}`;
-    const { existingExecution, sourceSections, targetSections } = await this.loadCarryOverInputs(
+    const run = {
       sourceReportId,
       targetReportId,
-      dedupeKey,
-    );
-    const matchedPairs = matchCarryOverSections(sourceSections, targetSections);
-    assertUniqueCarriedAuthors(matchedPairs);
-    const participantAuthorIds = selectParticipantAuthorIds({
-      matchedPairs,
-      sourceSections,
-      targetSections,
-      existingExecution,
-    });
-    const plannedTargetSections = selectPlannedTargetSections(
-      targetSections,
-      matchedPairs,
-      participantAuthorIds,
-    );
-    assertNoSubmittedTarget(plannedTargetSections);
-
-    // ONE lifecycle instant for the whole run, minted at the domain boundary:
-    // the plan clones and the execution builder consume it and never invent
-    // their own timestamps.
-    const now = new Date();
-    const carriedByAuthor = planCarriedEntries(sourceSections, plannedTargetSections, {
-      sourceReportId,
-      targetReportId,
-      carriedAt: now,
-    });
-    const counts = carriedCounts(carriedByAuthor);
-
-    // Replaying a completed carry-over must stay a no-op write: reuse the
-    // stored execution and leave every target section as it stands.
-    const nextTargetSections = existingExecution
-      ? plannedTargetSections
-      : mergeCarriedIntoTargets(plannedTargetSections, carriedByAuthor);
-    const execution =
-      existingExecution?.execution ??
-      buildCarryOverExecution({
-        sourceReportId,
-        targetReportId,
-        dedupeKey,
-        carriedItemCount: counts.items,
-        carriedDecisionCount: counts.decisions,
-        now,
-      });
-    const records = existingExecution ? [] : collectCarryOverRecords(carriedByAuthor);
+      dedupeKey: `${sourceReportId}:${targetReportId}`,
+    };
+    const inputs = await this.loadCarryOverInputs(run);
+    const plan = planCarriedRun(inputs, run);
+    const write = buildCarryOverWrite(plan, run, inputs.existingExecution);
 
     this.logger.info("executing carry-over", {
       sourceReportId,
       targetReportId,
-      sourceSections: sourceSections.length,
-      carriedItems: counts.items,
-      carriedDecisions: counts.decisions,
+      sourceSections: inputs.sourceSections.length,
+      carriedItems: plan.counts.items,
+      carriedDecisions: plan.counts.decisions,
     });
-    return this.repository.saveCarryOver(execution, records, nextTargetSections);
+    return this.repository.saveCarryOver(write.execution, write.records, write.targetSections);
   }
 }
 

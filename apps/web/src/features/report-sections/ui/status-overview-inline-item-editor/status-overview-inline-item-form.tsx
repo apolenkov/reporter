@@ -1,5 +1,5 @@
 import { Button } from "@weeklyreport/ui/components/ui/button";
-import { Select, Textarea } from "@weeklyreport/ui/components/ui/forms/controls";
+import { Checkbox, Select, Textarea } from "@weeklyreport/ui/components/ui/forms/controls";
 import { type JSX, useId, useState } from "react";
 
 import { type AppTranslator, useAppLocale, useTranslations } from "../../../../i18n/provider";
@@ -245,9 +245,8 @@ function StageFields(props: FieldProps) {
       {view.eligibleStages.length === 0 && <p id={`${id}-no-stages`}>{t("if.ns")}</p>}
       {view.eligibleStages.map((stage) => (
         <label key={stage} className="flex min-h-11 items-center gap-2">
-          <input
+          <Checkbox
             name="stageNames"
-            type="checkbox"
             checked={value.stageNames.includes(stage)}
             onChange={(event) =>
               onChange({

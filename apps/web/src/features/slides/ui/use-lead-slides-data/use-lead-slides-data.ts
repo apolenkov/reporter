@@ -25,11 +25,17 @@ interface UseLeadSlidesDataArgs {
   readonly visibilityHydrated: boolean;
 }
 
+interface LeadSlidesStale {
+  readonly updatedAt: number;
+  readonly isRetrying: boolean;
+}
+
 interface LeadSlidesData {
   readonly inReportMode: boolean;
   readonly targetReportId: string;
   readonly isLoading: boolean;
   readonly isError: boolean;
+  readonly stale: LeadSlidesStale | null;
   readonly slides: readonly SectionSlideModel[];
   readonly section: ReportSectionReadModel | null;
   readonly formData: MappedLeadForm | null;
@@ -91,6 +97,27 @@ export function useLeadSlidesData({
     visibilityHydrated,
   });
   const formData = useMappedLeadForm(queries.byPeriodQ.data, period.history);
+  const failedReads = [
+    ...period.staleReads,
+    ...(queries.byPeriodQ.isError && queries.byPeriodQ.data !== undefined
+      ? [{ updatedAt: queries.byPeriodQ.dataUpdatedAt, isFetching: queries.byPeriodQ.isFetching }]
+      : []),
+    ...(queries.crossAuthorsQ.isError && queries.crossAuthorsQ.data !== undefined
+      ? [
+          {
+            updatedAt: queries.crossAuthorsQ.dataUpdatedAt,
+            isFetching: queries.crossAuthorsQ.isFetching,
+          },
+        ]
+      : []),
+  ];
+  const stale =
+    failedReads.length === 0
+      ? null
+      : {
+          updatedAt: Math.min(...failedReads.map((read) => read.updatedAt)),
+          isRetrying: failedReads.some((read) => read.isFetching),
+        };
 
   const refetchSection = () => queries.byPeriodQ.refetch({ throwOnError: true });
   const retry = () => {
@@ -109,7 +136,8 @@ export function useLeadSlidesData({
       queries.byPeriodQ.isLoading ||
       (request.isOwnDeck && queries.crossAuthorsQ.isLoading) ||
       foreignContentPending,
-    isError: period.isError || queries.byPeriodQ.isError,
+    isError: period.isError || (queries.byPeriodQ.isError && queries.byPeriodQ.data === undefined),
+    stale,
     slides,
     section: queries.byPeriodQ.data?.editableSection ?? null,
     formData,

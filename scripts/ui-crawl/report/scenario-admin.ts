@@ -1,6 +1,6 @@
 import { randomInt, randomUUID } from "node:crypto";
 
-import type { Api } from "./scenario-api.ts";
+import type { Api, RoleCalls } from "./scenario-api.ts";
 
 type Row = Readonly<{ id: string }>;
 
@@ -32,32 +32,48 @@ const DEMO_GROUP = "a0000000-0000-4000-8000-000000000301";
 const DEMO_LEAD = "a0000000-0000-4000-8000-000000000011";
 const PROMPT_FEATURE = "lead-report-assistant";
 const PROMPT_BASE = "a0000000-0000-4000-8000-00000000a001";
+const PROMPT_CONTENTS = {
+  planner: "Scenario planner prompt.",
+  "planner-repair": "Scenario repair prompt.",
+  "grounded-answer": "Scenario answer prompt.",
+  "citation-repair": "Scenario citation prompt.",
+};
 
 function activities(api: Api): void {
   const admin = api.as("admin");
   const created = admin.mutate("create an activity", "projectActivity.create", {
-    name: "Scenario activity",
-    groupId: DEMO_GROUP,
+    input: { name: "Scenario activity", groupId: DEMO_GROUP },
   }).data as Readonly<{ id?: string }> | undefined;
   const id = created?.id;
   if (!id) return;
   admin.mutate("rename the activity", "projectActivity.update", {
-    id,
-    name: "Scenario activity renamed",
-    groupId: DEMO_GROUP,
+    input: { id, name: "Scenario activity renamed", groupId: DEMO_GROUP },
   });
   admin.mutate("attach a lead", "projectActivity.attachLead", {
-    activityId: id,
-    leadId: DEMO_LEAD,
+    input: { activityId: id, leadId: DEMO_LEAD },
   });
   admin.mutate("detach the lead", "projectActivity.detachLead", {
-    activityId: id,
-    leadId: DEMO_LEAD,
+    input: { activityId: id, leadId: DEMO_LEAD },
   });
   admin.mutate("archive the activity", "projectActivity.archive", {
-    id,
-    archived: true,
+    input: { id, archived: true },
   });
+}
+
+function saveProviderDraft(admin: RoleCalls): string | undefined {
+  const saved = admin.mutate("save a provider draft", "admin.aiProvider.save", {
+    input: {
+      generation: {
+        profile: "openai",
+        plannerModel: "scenario-model",
+        answerModel: "scenario-model",
+        reasoningMode: "off",
+        credential: "scenario-credential",
+      },
+      embeddings: { mode: "reuse_generation", model: "scenario-embeddings" },
+    },
+  }).data as Readonly<{ id?: string }> | undefined;
+  return saved?.id;
 }
 
 /**
@@ -67,65 +83,132 @@ function activities(api: Api): void {
  */
 function aiProvider(api: Api): void {
   const admin = api.as("admin");
-  const saved = admin.mutate("save a provider draft", "admin.aiProvider.save", {
-    generation: {
-      profile: "openai",
-      plannerModel: "scenario-model",
-      answerModel: "scenario-model",
-      reasoningMode: "off",
-      credential: "scenario-credential",
-    },
-    embeddings: { mode: "reuse_generation", model: "scenario-embeddings" },
-  }).data as Readonly<{ id?: string }> | undefined;
-  const revisionId = saved?.id;
+  const revisionId = saveProviderDraft(admin);
   if (!revisionId) return;
   admin.query("read the preparation progress", "admin.aiProvider.progress", {
-    revisionId,
+    input: { revisionId },
   });
-  admin.mutate(
-    "activate an untested draft",
-    "admin.aiProvider.activate",
-    { revisionId },
-    "refused",
-  );
-  admin.mutate("restore an untested draft", "admin.aiProvider.restore", { revisionId }, "refused");
-  admin.mutate("discard the draft", "admin.aiProvider.discard", { revisionId });
+  admin.mutate("activate an untested draft", "admin.aiProvider.activate", {
+    input: { revisionId },
+    expected: "refused",
+  });
+  admin.mutate("restore an untested draft", "admin.aiProvider.restore", {
+    input: { revisionId },
+    expected: "refused",
+  });
+  admin.mutate("discard the draft", "admin.aiProvider.discard", { input: { revisionId } });
   admin.mutate("disable the provider", "admin.aiProvider.disable");
+}
+
+function draftPrompt(admin: RoleCalls, step: string): string | undefined {
+  const drafted = admin.mutate(step, "admin.aiPrompts.draft", {
+    input: {
+      featureKey: PROMPT_FEATURE,
+      baseRevisionId: PROMPT_BASE,
+      promptContents: PROMPT_CONTENTS,
+    },
+  }).data as Readonly<{ id?: string }> | undefined;
+  return drafted?.id;
 }
 
 /** A prompt draft is activated, the seeded revision restored, and a second draft discarded. */
 function aiPrompts(api: Api): void {
   const admin = api.as("admin");
-  const contents = {
-    planner: "Scenario planner prompt.",
-    "planner-repair": "Scenario repair prompt.",
-    "grounded-answer": "Scenario answer prompt.",
-    "citation-repair": "Scenario citation prompt.",
-  };
-  const draft = (step: string): string | undefined =>
-    (
-      admin.mutate(step, "admin.aiPrompts.draft", {
-        featureKey: PROMPT_FEATURE,
-        baseRevisionId: PROMPT_BASE,
-        promptContents: contents,
-      }).data as Readonly<{ id?: string }> | undefined
-    )?.id;
-  const first = draft("draft a prompt");
+  const first = draftPrompt(admin, "draft a prompt");
   if (first)
     admin.mutate("activate the draft", "admin.aiPrompts.activate", {
-      featureKey: PROMPT_FEATURE,
-      revisionId: first,
+      input: { featureKey: PROMPT_FEATURE, revisionId: first },
     });
   admin.mutate("restore the seeded revision", "admin.aiPrompts.restore", {
-    featureKey: PROMPT_FEATURE,
-    revisionId: PROMPT_BASE,
+    input: { featureKey: PROMPT_FEATURE, revisionId: PROMPT_BASE },
   });
-  const second = draft("draft another prompt");
+  const second = draftPrompt(admin, "draft another prompt");
   if (second)
     admin.mutate("discard the draft", "admin.aiPrompts.discard", {
-      featureKey: PROMPT_FEATURE,
-      revisionId: second,
+      input: { featureKey: PROMPT_FEATURE, revisionId: second },
     });
+}
+
+function createGroup(admin: RoleCalls, groupId: string): void {
+  admin.mutate("create a group", "admin.saveReportingGroup", {
+    input: {
+      id: groupId,
+      name: `Scenario group ${groupId.slice(0, ID_PREFIX)}`,
+      description: null,
+      archived: false,
+      headUserId: null,
+    },
+  });
+}
+
+function createLead(admin: RoleCalls, userId: string, groupId: string): void {
+  admin.mutate("create a user", "admin.saveUser", {
+    input: {
+      id: userId,
+      email: `scenario.${userId.slice(0, ID_PREFIX)}@weeklyreport.local`,
+      name: "Scenario User",
+      lastName: "User",
+      firstName: "Scenario",
+      middleName: null,
+      position: null,
+      role: "lead",
+      reportingGroupId: groupId,
+      reportingGroupName: null,
+      isActive: true,
+    },
+  });
+}
+
+function createProduct(admin: RoleCalls, productId: string, leadId: string): void {
+  admin.mutate("create a product", "admin.saveProject", {
+    input: {
+      id: productId,
+      name: `Scenario product ${productId.slice(0, ID_PREFIX)}`,
+      archived: false,
+      leadId,
+      leadName: "Scenario User",
+    },
+  });
+}
+
+/** The new product is listed in the group, detached from it and attached back. */
+function relinkProduct(admin: RoleCalls, groupId: string, productId: string): void {
+  admin.query("list the group's products", "admin.listGroupProducts", {
+    input: { groupId },
+  });
+  admin.mutate("detach the product", "admin.detachProductFromGroup", {
+    input: { groupId, productId },
+  });
+  admin.mutate("attach the product", "admin.attachProductToGroup", {
+    input: { groupId, productId },
+  });
+}
+
+function removeProductAndCycleUser(admin: RoleCalls, productId: string, userId: string): void {
+  admin.mutate("delete the product", "admin.deleteProject", { input: { projectId: productId } });
+  admin.mutate("deactivate the user", "admin.deactivateUser", { input: { userId } });
+  admin.mutate("activate the user", "admin.activateUser", { input: { userId } });
+}
+
+/** A lead that has report sections cannot be deleted: a plain viewer shows the deletion. */
+function createAndDeleteViewer(admin: RoleCalls): void {
+  const viewer = randomUUID();
+  admin.mutate("create a viewer", "admin.saveUser", {
+    input: {
+      id: viewer,
+      email: `scenario.${viewer.slice(0, ID_PREFIX)}@weeklyreport.local`,
+      name: "Scenario Viewer",
+      lastName: "Viewer",
+      firstName: "Scenario",
+      middleName: null,
+      position: null,
+      role: "viewer",
+      reportingGroupId: null,
+      reportingGroupName: null,
+      isActive: true,
+    },
+  });
+  admin.mutate("delete the viewer", "admin.deleteUser", { input: { userId: viewer } });
 }
 
 /** One group with a lead and a product of its own: created, linked, unlinked and removed. */
@@ -134,69 +217,14 @@ function records(api: Api): void {
   const group = randomUUID();
   const user = randomUUID();
   const product = randomUUID();
-  admin.mutate("create a group", "admin.saveReportingGroup", {
-    id: group,
-    name: `Scenario group ${group.slice(0, ID_PREFIX)}`,
-    description: null,
-    archived: false,
-    headUserId: null,
-  });
-  admin.mutate("create a user", "admin.saveUser", {
-    id: user,
-    email: `scenario.${user.slice(0, ID_PREFIX)}@weeklyreport.local`,
-    name: "Scenario User",
-    lastName: "User",
-    firstName: "Scenario",
-    middleName: null,
-    position: null,
-    role: "lead",
-    reportingGroupId: group,
-    reportingGroupName: null,
-    isActive: true,
-  });
-  admin.mutate("create a product", "admin.saveProject", {
-    id: product,
-    name: `Scenario product ${product.slice(0, ID_PREFIX)}`,
-    archived: false,
-    leadId: user,
-    leadName: "Scenario User",
-  });
-  admin.query("list the group's products", "admin.listGroupProducts", {
-    groupId: group,
-  });
-  admin.mutate("detach the product", "admin.detachProductFromGroup", {
-    groupId: group,
-    productId: product,
-  });
-  admin.mutate("attach the product", "admin.attachProductToGroup", {
-    groupId: group,
-    productId: product,
-  });
+  createGroup(admin, group);
+  createLead(admin, user, group);
+  createProduct(admin, product, user);
+  relinkProduct(admin, group, product);
   stages(api, user, product);
-  admin.mutate("delete the product", "admin.deleteProject", {
-    projectId: product,
-  });
-  admin.mutate("deactivate the user", "admin.deactivateUser", { userId: user });
-  admin.mutate("activate the user", "admin.activateUser", { userId: user });
-  // a lead that has report sections cannot be deleted: a plain viewer shows the deletion
-  const viewer = randomUUID();
-  admin.mutate("create a viewer", "admin.saveUser", {
-    id: viewer,
-    email: `scenario.${viewer.slice(0, ID_PREFIX)}@weeklyreport.local`,
-    name: "Scenario Viewer",
-    lastName: "Viewer",
-    firstName: "Scenario",
-    middleName: null,
-    position: null,
-    role: "viewer",
-    reportingGroupId: null,
-    reportingGroupName: null,
-    isActive: true,
-  });
-  admin.mutate("delete the viewer", "admin.deleteUser", { userId: viewer });
-  admin.mutate("archive the group", "admin.archiveReportingGroup", {
-    groupId: group,
-  });
+  removeProductAndCycleUser(admin, product, user);
+  createAndDeleteViewer(admin);
+  admin.mutate("archive the group", "admin.archiveReportingGroup", { input: { groupId: group } });
 }
 
 function stages(api: Api, userId: string, projectId: string): void {
@@ -204,65 +232,65 @@ function stages(api: Api, userId: string, projectId: string): void {
   const stage = (admin.query("list stages", "admin.listStages").data as readonly Row[])[0];
   if (!stage) return;
   admin.mutate("assign a stage", "admin.saveStageAssignment", {
-    userId,
-    stageId: stage.id,
-    projectId,
+    input: { userId, stageId: stage.id, projectId },
   });
   const assignment = (
     admin.query("list the assignments", "admin.listStageAssignments", {
-      projectId,
+      input: { projectId },
     }).data as readonly Row[] | undefined
   )?.[0];
   if (assignment)
     admin.mutate("remove the assignment", "admin.deleteStageAssignment", {
-      id: assignment.id,
+      input: { id: assignment.id },
     });
 }
 
 function periods(api: Api): void {
   const admin = api.as("admin");
   const created = admin.mutate("create a period", "admin.createPeriodManual", {
-    periodStart: new Date(FAR_MONDAY),
-    periodEnd: new Date(FAR_MONDAY + (WEEK_DAYS - 1) * DAY_MS),
-    weekLabel: "Scenario week",
+    input: {
+      periodStart: new Date(FAR_MONDAY),
+      periodEnd: new Date(FAR_MONDAY + (WEEK_DAYS - 1) * DAY_MS),
+      weekLabel: "Scenario week",
+    },
   }).data as Readonly<{ periodId?: string }> | undefined;
   const reportId = created?.periodId;
   if (!reportId) return;
   admin.mutate("rename the period", "admin.updatePeriodManual", {
-    reportId,
-    weekLabel: "Scenario week renamed",
+    input: { reportId, weekLabel: "Scenario week renamed" },
   });
   admin.mutate("archive the period", "admin.archivePeriod", {
-    periodId: reportId,
+    input: { periodId: reportId },
   });
   admin.mutate("unarchive the period", "admin.unarchivePeriod", {
-    periodId: reportId,
+    input: { periodId: reportId },
   });
-  admin.mutate("delete the period", "admin.deleteReport", { reportId });
+  admin.mutate("delete the period", "admin.deleteReport", { input: { reportId } });
 }
 
 function settings(api: Api): void {
   const admin = api.as("admin");
   const current = admin.query("read settings", "admin.getSettings").data as
     Readonly<Record<string, unknown>> | undefined;
-  if (current) admin.mutate("save the same settings", "admin.updateSettings", current);
+  if (current) admin.mutate("save the same settings", "admin.updateSettings", { input: current });
   const org = admin.query("read the organization", "admin.getOrganization").data as
     Readonly<{ shortName: string; fullName: string }> | undefined;
   if (org)
     admin.mutate("save the same organization", "admin.updateOrganization", {
-      shortName: org.shortName,
-      fullName: org.fullName,
+      input: { shortName: org.shortName, fullName: org.fullName },
     });
   const policyId = randomUUID();
   admin.mutate("create a reminder policy", "admin.savePolicy", {
-    id: policyId,
-    kind: "deadline",
-    offsetMinutes: -60,
-    timezone: "Europe/Moscow",
-    audience: "lead-with-draft",
-    active: false,
-    validFrom: new Date(FAR_MONDAY),
+    input: {
+      id: policyId,
+      kind: "deadline",
+      offsetMinutes: -60,
+      timezone: "Europe/Moscow",
+      audience: "lead-with-draft",
+      active: false,
+      validFrom: new Date(FAR_MONDAY),
+    },
   });
   admin.query("list the policies", "admin.listPolicies");
-  admin.mutate("remove the policy", "admin.removePolicy", { id: policyId });
+  admin.mutate("remove the policy", "admin.removePolicy", { input: { id: policyId } });
 }

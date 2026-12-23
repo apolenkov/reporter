@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import { type Api, sleep } from "./scenario-api.ts";
+import { type Api, type RoleCalls, sleep } from "./scenario-api.ts";
 
 type Json = Readonly<Record<string, unknown>>;
 type Section = Readonly<{
@@ -125,8 +125,7 @@ function formInput(section: Section, edited: boolean): Json {
 function readSection(api: Api, role: "lead" | "head", authorId?: string): Section | undefined {
   return (
     api.as(role).query("read the form", "leadForm.byPeriod", {
-      reportId: ACTIVE_REPORT,
-      ...(authorId ? { authorId } : {}),
+      input: { reportId: ACTIVE_REPORT, ...(authorId ? { authorId } : {}) },
     }).data as FormRead | undefined
   )?.section;
 }
@@ -134,49 +133,118 @@ function readSection(api: Api, role: "lead" | "head", authorId?: string): Sectio
 function submitAgain(api: Api, step: string): Section | undefined {
   const section = readSection(api, "lead");
   if (!section) return undefined;
-  api.as("lead").mutate(step, "reports.submit", formInput(section, false));
+  api.as("lead").mutate(step, "reports.submit", { input: formInput(section, false) });
   return readSection(api, "lead");
+}
+
+/** The input every plan command starts with; each command gets an id of its own. */
+function planCommand(section: Section): Json {
+  return {
+    reportSectionId: section.reportSectionId,
+    version: section.version,
+    commandId: randomUUID(),
+  };
+}
+
+type PlanStep = Readonly<{ step: string; path: string; fields: Json }>;
+
+/** Each command carries the version read right before it; an unreadable section ends the chain. */
+function runPlanSteps(api: Api, steps: readonly PlanStep[]): void {
+  const lead = api.as("lead");
+  for (const { step, path, fields } of steps) {
+    const section = readSection(api, "lead");
+    if (!section) return;
+    lead.mutate(step, path, { input: { ...planCommand(section), ...fields } });
+  }
 }
 
 /** Plan outcomes on the lead's open section: cancel and restore an item, continue one with a next step, promote that step. */
 function planOutcomes(api: Api): void {
-  const lead = api.as("lead");
-  const current = (): Section | undefined => readSection(api, "lead");
-  const items = current()?.items.filter((item) => item.type === "current");
+  const items = readSection(api, "lead")?.items.filter((item) => item.type === "current");
   const [cancelled, continued] = items ?? [];
   if (!cancelled || !continued) return;
-  const command = (section: Section): Json => ({
-    reportSectionId: section.reportSectionId,
-    version: section.version,
-    commandId: randomUUID(),
-  });
-  let section = current();
-  if (!section) return;
-  lead.mutate("cancel an item", "leadForm.resolvePlan", {
-    ...command(section),
+  const cancel = {
     source: { kind: "current", recordId: cancelled.id },
     outcome: "wont_do",
     reason: "Scenario: cancelled",
-  });
-  section = current();
-  if (!section) return;
-  lead.mutate("restore the item", "leadForm.restorePlan", {
-    ...command(section),
-    recordId: cancelled.id,
-  });
-  section = current();
-  if (!section) return;
-  lead.mutate("continue an item", "leadForm.resolvePlan", {
-    ...command(section),
+  };
+  const proceed = {
     source: { kind: "current", recordId: continued.id },
     outcome: "continue",
     nextStepText: "Scenario next step",
+  };
+  runPlanSteps(api, [
+    { step: "cancel an item", path: "leadForm.resolvePlan", fields: cancel },
+    { step: "restore the item", path: "leadForm.restorePlan", fields: { recordId: cancelled.id } },
+    { step: "continue an item", path: "leadForm.resolvePlan", fields: proceed },
+    {
+      step: "promote the next step",
+      path: "leadForm.promotePlan",
+      fields: { recordId: continued.id },
+    },
+  ]);
+}
+
+/** The admin sends the lead's section back, which leaves the lead an open form to read. */
+function openReturnedDraft(api: Api): Section {
+  api.as("admin").mutate("send the section back", "admin.respondReopenRequest", {
+    input: { id: REOPEN_REQUEST, decision: "approved", note: "scenario" },
   });
-  section = current();
-  if (!section) return;
-  lead.mutate("promote the next step", "leadForm.promotePlan", {
-    ...command(section),
-    recordId: continued.id,
+  const draft = readSection(api, "lead");
+  if (!draft) throw new Error("the lead's form is not readable");
+  return draft;
+}
+
+/** The lead saves and submits; returns the head's view of the section once both can be read. */
+function saveAndSubmit(api: Api, draft: Section): Section | undefined {
+  api.as("lead").mutate("save the draft", "reports.saveDraft", { input: formInput(draft, true) });
+  const saved = submitAgain(api, "submit the report");
+  const submitted = readSection(api, "head", draft.authorId);
+  return saved ? submitted : undefined;
+}
+
+/** The head comments on an item, takes the comment back and revokes the submission. */
+function reviewSubmission(head: RoleCalls, submitted: Section): void {
+  const comment = head.mutate("comment on an item", "review.comment", {
+    input: { itemId: submitted.items[0]?.id, text: "Scenario comment" },
+  }).data as Json | undefined;
+  if (typeof comment?.id === "string")
+    head.mutate("delete the comment", "review.deleteComment", {
+      input: { commentId: comment.id },
+    });
+  head.mutate("revoke the submission", "leadForm.revoke", {
+    input: { reportSectionId: submitted.reportSectionId },
+  });
+}
+
+/** The lead works the plan and submits again, then once more after the head revokes everything. */
+function replanAndResubmit(api: Api): void {
+  planOutcomes(api);
+  submitAgain(api, "submit again");
+  api.as("head").mutate("revoke every submission", "leadForm.revokeAllSubmitted", {
+    input: { reportId: ACTIVE_REPORT },
+  });
+  submitAgain(api, "submit once more");
+}
+
+/** The read models, the assistant, the reminders and the search around the report. */
+function exerciseReportTools(api: Api): void {
+  const lead = api.as("lead");
+  const head = api.as("head");
+  head.query("read the assembled report", "review.assembledReport");
+  head.query("read the telemetry summary", "telemetry.summary");
+  // the stand has no AI provider: the assistant answers that it is not configured
+  lead.mutate("ask the assistant", "leadForm.assistant", {
+    input: { question: "What is blocked this week?", resolutionTokens: [] },
+  });
+  head.mutate("send the reminders", "reminders.dispatchPending", {
+    input: { reportId: ACTIVE_REPORT, ruleId: DEADLINE_RULE },
+  });
+  head.query("list the reminder executions", "reminders.listExecutions", {
+    input: { ruleId: DEADLINE_RULE },
+  });
+  lead.query("search the reports", "search.query", {
+    input: { q: "OAuth", scope: "mine", limit: 5 },
   });
 }
 
@@ -186,61 +254,16 @@ function planOutcomes(api: Api): void {
  * head publishes, reopens, archives and exports the period.
  */
 export function reportScenario(api: Api): void {
-  const admin = api.as("admin");
-  const lead = api.as("lead");
-  const head = api.as("head");
-  admin.mutate("send the section back", "admin.respondReopenRequest", {
-    id: REOPEN_REQUEST,
-    decision: "approved",
-    note: "scenario",
-  });
-  const draft = readSection(api, "lead");
-  if (!draft) throw new Error("the lead's form is not readable");
-  lead.mutate("save the draft", "reports.saveDraft", formInput(draft, true));
-  const saved = submitAgain(api, "submit the report");
-  const submitted = readSection(api, "head", draft.authorId);
-  if (!saved || !submitted) return;
-  const comment = head.mutate("comment on an item", "review.comment", {
-    itemId: submitted.items[0]?.id,
-    text: "Scenario comment",
-  }).data as Json | undefined;
-  if (typeof comment?.id === "string")
-    head.mutate("delete the comment", "review.deleteComment", {
-      commentId: comment.id,
-    });
-  head.mutate("revoke the submission", "leadForm.revoke", {
-    reportSectionId: submitted.reportSectionId,
-  });
-  planOutcomes(api);
-  submitAgain(api, "submit again");
-  head.mutate("revoke every submission", "leadForm.revokeAllSubmitted", {
-    reportId: ACTIVE_REPORT,
-  });
-  submitAgain(api, "submit once more");
-  lead.mutate("ask to reopen", "leadForm.requestReopen", {
-    reportSectionId: draft.reportSectionId,
-    reason: "Scenario: a late correction",
+  const draft = openReturnedDraft(api);
+  const submitted = saveAndSubmit(api, draft);
+  if (!submitted) return;
+  reviewSubmission(api.as("head"), submitted);
+  replanAndResubmit(api);
+  api.as("lead").mutate("ask to reopen", "leadForm.requestReopen", {
+    input: { reportSectionId: draft.reportSectionId, reason: "Scenario: a late correction" },
   });
   answerReopenRequests(api);
-  head.query("read the assembled report", "review.assembledReport");
-  head.query("read the telemetry summary", "telemetry.summary");
-  // the stand has no AI provider: the assistant answers that it is not configured
-  lead.mutate("ask the assistant", "leadForm.assistant", {
-    question: "What is blocked this week?",
-    resolutionTokens: [],
-  });
-  head.mutate("send the reminders", "reminders.dispatchPending", {
-    reportId: ACTIVE_REPORT,
-    ruleId: DEADLINE_RULE,
-  });
-  head.query("list the reminder executions", "reminders.listExecutions", {
-    ruleId: DEADLINE_RULE,
-  });
-  lead.query("search the reports", "search.query", {
-    q: "OAuth",
-    scope: "mine",
-    limit: 5,
-  });
+  exerciseReportTools(api);
   publishAndExport(api);
 }
 
@@ -252,9 +275,7 @@ function answerReopenRequests(api: Api): void {
   )?.items.filter((request) => request.status === "pending");
   for (const request of pending ?? [])
     admin.mutate("answer a reopen request", "admin.respondReopenRequest", {
-      id: request.id,
-      decision: "rejected",
-      note: "scenario",
+      input: { id: request.id, decision: "rejected", note: "scenario" },
     });
 }
 
@@ -265,29 +286,29 @@ const EXPORT_POLL_MS = 3000;
 function publishAndExport(api: Api): void {
   const head = api.as("head");
   head.mutate("publish the period", "period.publish", {
-    reportId: ACTIVE_REPORT,
+    input: { reportId: ACTIVE_REPORT },
   });
   const job = head.mutate("request a PDF export", "pdfExport.request", {
-    reportId: ACTIVE_REPORT,
+    input: { reportId: ACTIVE_REPORT },
   }).data as Readonly<{ jobId?: string }> | undefined;
   for (let poll = 0; job?.jobId && poll < EXPORT_POLLS; poll += 1) {
     const state = head.query("poll the export", "pdfExport.status", {
-      jobId: job.jobId,
+      input: { jobId: job.jobId },
     }).data as Readonly<{ status?: string }> | undefined;
     if (state?.status === "completed" || state?.status === "failed") break;
     sleep(EXPORT_POLL_MS);
   }
-  head.query("list the archive", "archive.list", { limit: 10 });
+  head.query("list the archive", "archive.list", { input: { limit: 10 } });
   head.mutate("archive the report", "archive.archiveReport", {
-    reportId: ACTIVE_REPORT,
+    input: { reportId: ACTIVE_REPORT },
   });
   head.query("read the archived report", "archive.detail", {
-    reportId: ACTIVE_REPORT,
+    input: { reportId: ACTIVE_REPORT },
   });
   head.mutate("unarchive the report", "archive.unarchiveReport", {
-    reportId: ACTIVE_REPORT,
+    input: { reportId: ACTIVE_REPORT },
   });
   head.mutate("reopen the period", "period.reopen", {
-    reportId: ACTIVE_REPORT,
+    input: { reportId: ACTIVE_REPORT },
   });
 }

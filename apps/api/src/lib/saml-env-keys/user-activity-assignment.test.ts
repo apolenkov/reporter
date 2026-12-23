@@ -37,12 +37,19 @@ function hasMockCalls(value: unknown): value is { mock: { calls: unknown[][] } }
   );
 }
 
-function fakeTx(
-  edges: unknown[] = [],
-  projects: unknown[] = [],
-  headed: unknown[] = [],
-  users: unknown[] = [{ id: USER_ID }],
-): Prisma.TransactionClient {
+interface AssignmentGraph {
+  readonly edges?: unknown[];
+  readonly projects?: unknown[];
+  readonly headed?: unknown[];
+  readonly users?: unknown[];
+}
+
+function fakeTx({
+  edges = [],
+  projects = [],
+  headed = [],
+  users = [{ id: USER_ID }],
+}: AssignmentGraph = {}): Prisma.TransactionClient {
   return {
     $queryRaw: vi.fn().mockResolvedValue(users),
     projectActivityLead: {
@@ -73,7 +80,9 @@ describe("user assignment integrity", () => {
   });
 
   it("rejects a role change for an attached activity", async () => {
-    const tx = fakeTx([{ activityId: ACTIVITY_ID, activity: { groupId: GROUP_A } }]);
+    const tx = fakeTx({
+      edges: [{ activityId: ACTIVITY_ID, activity: { groupId: GROUP_A } }],
+    });
 
     await expect(
       lockUserAndAssertActivityAssignments(tx, {
@@ -85,7 +94,9 @@ describe("user assignment integrity", () => {
   });
 
   it("rejects a group change for an attached activity", async () => {
-    const tx = fakeTx([{ activityId: ACTIVITY_ID, activity: { groupId: GROUP_A } }]);
+    const tx = fakeTx({
+      edges: [{ activityId: ACTIVITY_ID, activity: { groupId: GROUP_A } }],
+    });
 
     await expect(
       lockUserAndAssertActivityAssignments(tx, {
@@ -97,7 +108,9 @@ describe("user assignment integrity", () => {
   });
 
   it("rejects a role change for an owned project", async () => {
-    const tx = fakeTx([], [{ id: PROJECT_ID, groupProducts: [{ groupId: GROUP_A }] }]);
+    const tx = fakeTx({
+      projects: [{ id: PROJECT_ID, groupProducts: [{ groupId: GROUP_A }] }],
+    });
 
     await expect(
       lockUserAndAssertActivityAssignments(tx, {
@@ -109,7 +122,7 @@ describe("user assignment integrity", () => {
   });
 
   it("rejects demoting a reporting-group head to a non-head role", async () => {
-    const tx = fakeTx([], [], [{ id: GROUP_A }]);
+    const tx = fakeTx({ headed: [{ id: GROUP_A }] });
 
     await expect(
       lockUserAndAssertActivityAssignments(tx, {
@@ -121,7 +134,7 @@ describe("user assignment integrity", () => {
   });
 
   it("returns false without reading the graph when the user is missing", async () => {
-    const tx = fakeTx([], [], [], []);
+    const tx = fakeTx({ users: [] });
 
     await expect(
       lockUserAndAssertActivityAssignments(tx, {
@@ -136,10 +149,10 @@ describe("user assignment integrity", () => {
   });
 
   it("allows a compatible lead assignment", async () => {
-    const tx = fakeTx(
-      [{ activityId: ACTIVITY_ID, activity: { groupId: GROUP_A } }],
-      [{ id: PROJECT_ID, groupProducts: [{ groupId: GROUP_A }] }],
-    );
+    const tx = fakeTx({
+      edges: [{ activityId: ACTIVITY_ID, activity: { groupId: GROUP_A } }],
+      projects: [{ id: PROJECT_ID, groupProducts: [{ groupId: GROUP_A }] }],
+    });
 
     await expect(
       lockUserAndAssertActivityAssignments(tx, {
@@ -187,7 +200,7 @@ describe("Head reporting-group membership", () => {
   it.each(["viewer", "lead"] as const)(
     "rejects a %s change for a user who still heads a group",
     async (role) => {
-      const tx = fakeTx([], [], [{ id: GROUP_A }]);
+      const tx = fakeTx({ headed: [{ id: GROUP_A }] });
 
       await expect(
         lockUserAndAssertActivityAssignments(tx, {
@@ -256,11 +269,7 @@ describe("Head reporting-group membership", () => {
   ])(
     "checks every retained heading for desired $role/$reportingGroupId with $headed",
     async ({ role, reportingGroupId, headed, conflict }) => {
-      const tx = fakeTx(
-        [],
-        [],
-        headed.map((id) => ({ id })),
-      );
+      const tx = fakeTx({ headed: headed.map((id) => ({ id })) });
       const transfer = lockUserAndAssertActivityAssignments(tx, {
         userId: USER_ID,
         role,

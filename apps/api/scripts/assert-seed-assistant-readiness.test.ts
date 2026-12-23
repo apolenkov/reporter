@@ -7,7 +7,7 @@ vi.mock("./seed-assistant-readiness.js", () => ({
 }));
 vi.mock("../src/modules/search/index.js", () => ({}));
 vi.mock("@prisma/adapter-pg", () => ({
-  PrismaPg: function PrismaPg() {
+  PrismaPg: function prismaPg() {
     return {};
   },
 }));

@@ -11,9 +11,17 @@ import { requireEnv } from "../../lib/dev-auth-fence/env.js";
 
 const SCRIPT_NAME = "api-integration-test";
 
-let pool: pg.Pool | null = null;
-let prismaInstance: PrismaClient | null = null;
-let prismaDatabaseUrl: string | null = null;
+const testPrismaState: {
+  pool: pg.Pool | null;
+  prismaInstance: PrismaClient | null;
+  prismaDatabaseUrl: string | null;
+  memoizedTableList: string | null;
+} = {
+  pool: null,
+  prismaInstance: null,
+  prismaDatabaseUrl: null,
+  memoizedTableList: null,
+};
 
 export function assertTestDatabaseUrl(
   url: string,
@@ -33,14 +41,11 @@ export function assertTestDatabaseUrl(
   }
 }
 
-// Memoized quoted table list for TRUNCATE (schema static per test run).
-let memoizedTableList: string | null = null;
-
 // PascalCase tables need quoting (User is reserved). CASCADE truncates any
 // FK-linked table omitted from the list — only _prisma_migrations is excluded.
 async function discoverTables(prisma: PrismaClient): Promise<string> {
-  if (memoizedTableList !== null) {
-    return memoizedTableList;
+  if (testPrismaState.memoizedTableList !== null) {
+    return testPrismaState.memoizedTableList;
   }
 
   const rows = await prisma.$queryRaw<{ tablename: string }[]>`
@@ -59,7 +64,7 @@ async function discoverTables(prisma: PrismaClient): Promise<string> {
 
   const list = rows.map((r) => `"public"."${r.tablename.replaceAll('"', '""')}"`).join(", ");
 
-  memoizedTableList = list;
+  testPrismaState.memoizedTableList = list;
   return list;
 }
 
@@ -67,23 +72,23 @@ export function createTestPrisma(): PrismaClient {
   const databaseUrl = requireEnv(process.env, "E2E_DATABASE_URL");
   assertTestDatabaseUrl(databaseUrl);
   if (
-    prismaInstance !== null &&
-    (prismaDatabaseUrl === null ||
-      !sameLocalPostgresDatabaseTarget(SCRIPT_NAME, prismaDatabaseUrl, databaseUrl))
+    testPrismaState.prismaInstance !== null &&
+    (testPrismaState.prismaDatabaseUrl === null ||
+      !sameLocalPostgresDatabaseTarget(SCRIPT_NAME, testPrismaState.prismaDatabaseUrl, databaseUrl))
   ) {
     throw new Error(
       "createTestPrisma: the existing client belongs to a different E2E database target",
     );
   }
-  if (!prismaInstance) {
-    pool = new pg.Pool({
+  if (!testPrismaState.prismaInstance) {
+    testPrismaState.pool = new pg.Pool({
       connectionString: databaseUrl,
     });
-    const adapter = new PrismaPg(pool);
-    prismaInstance = new PrismaClient({ adapter });
-    prismaDatabaseUrl = databaseUrl;
+    const adapter = new PrismaPg(testPrismaState.pool);
+    testPrismaState.prismaInstance = new PrismaClient({ adapter });
+    testPrismaState.prismaDatabaseUrl = databaseUrl;
   }
-  return prismaInstance;
+  return testPrismaState.prismaInstance;
 }
 
 // TRUNCATE ACCESS EXCLUSIVE is safe only with --fileParallelism=false;
@@ -95,12 +100,12 @@ export async function cleanDatabase(): Promise<void> {
 }
 
 export async function disconnectTestPrisma(): Promise<void> {
-  const activePrisma = prismaInstance;
-  const activePool = pool;
-  prismaInstance = null;
-  pool = null;
-  prismaDatabaseUrl = null;
-  memoizedTableList = null;
+  const activePrisma = testPrismaState.prismaInstance;
+  const activePool = testPrismaState.pool;
+  testPrismaState.prismaInstance = null;
+  testPrismaState.pool = null;
+  testPrismaState.prismaDatabaseUrl = null;
+  testPrismaState.memoizedTableList = null;
   try {
     if (activePrisma) await activePrisma.$disconnect();
   } finally {
@@ -127,6 +132,19 @@ export const TEST_IDS = {
   reminderExec2: "a0000000-0000-4000-a000-000000000611",
 } as const;
 
+export interface ReportSeed {
+  readonly periodStart: string;
+  readonly archived?: boolean;
+}
+
+interface SnapshotSectionOwner {
+  readonly reportSectionId: string;
+  readonly authorId: string;
+  readonly authorName: string;
+  readonly groupId: string;
+  readonly groupName: string;
+}
+
 interface PublishedSnapshotFixtureInput {
   readonly reportId: string;
   readonly periodStart: Date | string;
@@ -135,17 +153,34 @@ interface PublishedSnapshotFixtureInput {
   readonly publishedAt: Date | string;
   readonly publishedById?: string | null;
   readonly publishedByName?: string | null;
-  readonly sectionOwners?: readonly {
-    readonly reportSectionId: string;
-    readonly authorId: string;
-    readonly authorName: string;
-    readonly groupId: string;
-    readonly groupName: string;
-  }[];
+  readonly sectionOwners?: readonly SnapshotSectionOwner[];
 }
 
 const toIsoString = (value: Date | string): string =>
   value instanceof Date ? value.toISOString() : new Date(value).toISOString();
+
+function snapshotSection(owner: SnapshotSectionOwner, reportId: string): Prisma.InputJsonObject {
+  return {
+    reportSectionId: owner.reportSectionId,
+    reportId,
+    authorId: owner.authorId,
+    authorName: owner.authorName,
+    authorRole: "lead",
+    version: 1,
+    status: "submitted",
+    submittedAt: null,
+    late: false,
+    projects: [],
+    referencedProjects: [],
+    items: [],
+    risks: [],
+    decisions: [],
+    activities: [],
+    reviews: [],
+    groupId: owner.groupId,
+    groupName: owner.groupName,
+  };
+}
 
 /** Minimal immutable snapshot for integration fixtures that do not test content. */
 export function publishedSnapshotFixture(
@@ -164,26 +199,7 @@ export function publishedSnapshotFixture(
       status: "green",
       totals: { green: 0, yellow: 0, red: 0 },
     },
-    sections: (input.sectionOwners ?? []).map((owner) => ({
-      reportSectionId: owner.reportSectionId,
-      reportId: input.reportId,
-      authorId: owner.authorId,
-      authorName: owner.authorName,
-      authorRole: "lead",
-      version: 1,
-      status: "submitted",
-      submittedAt: null,
-      late: false,
-      projects: [],
-      referencedProjects: [],
-      items: [],
-      risks: [],
-      decisions: [],
-      activities: [],
-      reviews: [],
-      groupId: owner.groupId,
-      groupName: owner.groupName,
-    })),
+    sections: (input.sectionOwners ?? []).map((owner) => snapshotSection(owner, input.reportId)),
   };
 }
 
@@ -238,24 +254,22 @@ export async function seedAppSettings(prisma: PrismaClient): Promise<void> {
   });
 }
 
-export async function seedTestData(prisma: PrismaClient): Promise<SeedTestData> {
-  await seedAppSettings(prisma);
-
-  const group = await prisma.reportingGroup.create({
+function seedTestGroup(prisma: PrismaClient) {
+  return prisma.reportingGroup.create({
     data: {
       id: TEST_IDS.group,
       name: "Test Group",
       description: "Test reporting group",
     },
   });
+}
 
-  const { head, lead } = await seedUsers(prisma, group.id);
-
+async function seedOwnedProject(prisma: PrismaClient, groupId: string, leadId: string) {
   const project = await prisma.project.create({
     data: {
       id: TEST_IDS.project,
       name: "Test Project 1",
-      leadId: lead.id,
+      leadId,
     },
   });
 
@@ -263,11 +277,15 @@ export async function seedTestData(prisma: PrismaClient): Promise<SeedTestData> 
   // have exactly one GroupProduct edge, independently of the lead's group.
   await prisma.groupProduct.create({
     data: {
-      groupId: group.id,
+      groupId,
       productId: project.id,
     },
   });
 
+  return project;
+}
+
+async function seedDraftReport(prisma: PrismaClient, authorId: string) {
   const report = await prisma.report.create({
     data: {
       id: TEST_IDS.report,
@@ -281,10 +299,20 @@ export async function seedTestData(prisma: PrismaClient): Promise<SeedTestData> 
   const section = await prisma.reportSection.create({
     data: {
       reportId: report.id,
-      authorId: lead.id,
+      authorId,
       status: "draft",
     },
   });
+
+  return { report, section };
+}
+
+export async function seedTestData(prisma: PrismaClient): Promise<SeedTestData> {
+  await seedAppSettings(prisma);
+  const group = await seedTestGroup(prisma);
+  const { head, lead } = await seedUsers(prisma, group.id);
+  const project = await seedOwnedProject(prisma, group.id, lead.id);
+  const { report, section } = await seedDraftReport(prisma, lead.id);
 
   return { head, lead, project, report, section };
 }

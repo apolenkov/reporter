@@ -16,15 +16,20 @@ export interface FeedbackRequestPrincipal {
   readonly agentationAgent?: boolean;
 }
 
+interface FeedbackRequestContext {
+  readonly principal: FeedbackRequestPrincipal;
+  readonly deps: FeedbackRouteDeps;
+}
+
 async function executeAgentationRoute(
   req: Request,
   res: Response,
-  principal: FeedbackRequestPrincipal,
-  deps: FeedbackRouteDeps,
+  { principal, deps }: FeedbackRequestContext,
 ): Promise<boolean> {
   if (deps.agentationEnabled !== true || !deps.prisma) return false;
   const { session, agentationAgent = false } = principal;
-  return executeAgentationRequest(req, res, session, {
+  return executeAgentationRequest(req, res, {
+    session,
     prisma: deps.prisma,
     logger: deps.logger,
     options: {
@@ -38,13 +43,13 @@ async function executeAgentationRoute(
 export async function executeFeedbackRequest(
   req: Request,
   res: Response,
-  principal: FeedbackRequestPrincipal,
-  deps: FeedbackRouteDeps,
+  context: FeedbackRequestContext,
 ): Promise<void> {
+  const { principal, deps } = context;
   const { session } = principal;
   res.setHeader("cache-control", "no-store");
-  if (await executeAgentationRoute(req, res, principal, deps)) return;
-  if (await executeFeedbackCollectionRoute(req, res, session, deps)) return;
-  if (await executeFeedbackItemRoute(req, res, session, deps)) return;
+  if (await executeAgentationRoute(req, res, context)) return;
+  if (await executeFeedbackCollectionRoute(req, res, { session, deps })) return;
+  if (await executeFeedbackItemRoute(req, res, { session, deps })) return;
   res.status(HTTP_NOT_FOUND).json({ error: "not_found", message: NOT_FOUND_ERROR });
 }

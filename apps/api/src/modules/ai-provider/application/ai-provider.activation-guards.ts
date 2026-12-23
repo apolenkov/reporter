@@ -1,11 +1,11 @@
-import { AiProviderLifecycle } from "@prisma/client";
+import type { AiProviderLifecycle } from "@prisma/client";
 
 import { AI_PROVIDER_TEST_SUITE_VERSION } from "../infrastructure/ai-provider-test.queue.js";
+import type { requireRevision } from "./ai-provider/ai-provider.service-support.js";
 import {
   AiProviderConfigurationError,
   type AiProviderServiceDependencies,
   completeCapabilityResult,
-  requireRevision,
   toSharedProfile,
 } from "./ai-provider/ai-provider.service-support.js";
 
@@ -23,11 +23,21 @@ export type RequestedActivation = Readonly<{
   revisionId: string;
 }>;
 
+// The profile under activation and, once requested, its audit correlation.
+type ActivationAttempt = Readonly<{
+  profile: ReturnType<typeof toSharedProfile>;
+  requested?: RequestedActivation | undefined;
+}>;
+
+type ActivationFailure = ActivationAttempt &
+  Readonly<{
+    errorClass?: new (message: string) => Error;
+  }>;
+
 export const requirePreparationEvidence = (
   dependencies: AiProviderServiceDependencies,
-  profile: ReturnType<typeof toSharedProfile>,
   revision: ProviderRevision,
-  requested?: RequestedActivation,
+  { profile, requested }: ActivationAttempt,
 ): PreparedProviderRevision => {
   if (
     typeof revision.preparationSourceFingerprint !== "string" ||
@@ -39,9 +49,8 @@ export const requirePreparationEvidence = (
   ) {
     return failActivation(
       dependencies,
-      profile,
       "Semantic preparation evidence is incomplete; activation must be retried",
-      { requested },
+      { profile, requested },
     );
   }
   return revision as PreparedProviderRevision;
@@ -76,14 +85,9 @@ export const assertRevisionReady = (
 
 export const failActivation = (
   dependencies: AiProviderServiceDependencies,
-  profile: ReturnType<typeof toSharedProfile>,
   message: string,
-  failure: Readonly<{
-    requested?: RequestedActivation | undefined;
-    errorClass?: new (message: string) => Error;
-  }> = {},
+  { profile, requested, errorClass = AiProviderConfigurationError }: ActivationFailure,
 ): never => {
-  const { requested, errorClass = AiProviderConfigurationError } = failure;
   if (requested) {
     dependencies.audit.record({
       event: "ai_provider.activation_failed",
@@ -99,26 +103,23 @@ export const failActivation = (
 export const requirePreparedRevision = async (
   dependencies: AiProviderServiceDependencies,
   revisionId: string,
-  profile: ReturnType<typeof toSharedProfile>,
-  requested?: RequestedActivation,
+  attempt: ActivationAttempt,
 ): Promise<PreparedProviderRevision> => {
   const revision = await dependencies.repository.getRevision(revisionId);
   if (!revision) {
     return failActivation(
       dependencies,
-      profile,
       "AI provider revision disappeared during activation",
-      { requested },
+      attempt,
     );
   }
-  return requirePreparationEvidence(dependencies, profile, revision, requested);
+  return requirePreparationEvidence(dependencies, revision, attempt);
 };
 
 export const verifyCurrentSourceFingerprint = async (
   dependencies: AiProviderServiceDependencies,
-  profile: ReturnType<typeof toSharedProfile>,
   revision: PreparedProviderRevision,
-  requested?: RequestedActivation,
+  { profile, requested }: ActivationAttempt,
 ): Promise<void> => {
   const preparation = dependencies.preparation;
   if (!preparation?.currentSourceFingerprint) return;
@@ -126,9 +127,8 @@ export const verifyCurrentSourceFingerprint = async (
   if (current !== revision.preparationSourceFingerprint) {
     failActivation(
       dependencies,
-      profile,
       "Report sources changed after embedding preparation; activation must be retried",
-      { requested },
+      { profile, requested },
     );
   }
 };
@@ -148,7 +148,7 @@ export const requireOutboundApproval = (
   });
   failActivation(
     dependencies,
-    profile,
     "Outbound report-data approval is required before AI provider activation",
+    { profile },
   );
 };

@@ -40,7 +40,9 @@ it("keeps polling after the GET request has finished while its response stays op
   const server = app.listen(0, "127.0.0.1");
   await new Promise<void>((resolve) => server.once("listening", resolve));
   const controller = new AbortController();
-  const deadline = setTimeout(() => controller.abort(), 2000);
+  const deadline = setTimeout(() => {
+    controller.abort();
+  }, 2000);
   try {
     const port = (server.address() as AddressInfo).port;
     const response = await fetch(`http://127.0.0.1:${port}/events`, {
@@ -60,8 +62,11 @@ it("keeps polling after the GET request has finished while its response stays op
     clearTimeout(deadline);
     controller.abort();
     server.closeAllConnections();
-    await new Promise<void>((resolve, reject) =>
-      server.close((error) => (error ? reject(error) : resolve())),
-    );
+    await new Promise<void>((resolve, reject) => {
+      server.close((error) => {
+        if (error) reject(error);
+        else resolve();
+      });
+    });
   }
 });

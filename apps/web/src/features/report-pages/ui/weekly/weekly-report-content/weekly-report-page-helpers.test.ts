@@ -66,6 +66,37 @@ describe("buildAccordionModel — draftCount includes activity-only drafts — 4
     expect(accordion.leadGroups.map((group) => group.id)).toEqual([AUTHOR_A]);
   });
 });
+describe("buildAccordionModel — a reporter named by the address in an empty report", () => {
+  const model = (submittedOnly: boolean): ReturnType<typeof buildAccordionModel> =>
+    buildAccordionModel({
+      reportData: baseReport({
+        leadSections: [
+          {
+            reportSectionId: SECTION_A,
+            authorId: AUTHOR_A,
+            authorName: "Alice",
+            status: "draft",
+            activities: [],
+          },
+        ],
+      }),
+      scope: "lead",
+      submittedOnly,
+      fullProducts: [],
+      fullLeadGroups: [],
+      focusedAuthorId: AUTHOR_A,
+    });
+
+  it("keeps the empty-report screen while the view leaves the draft out", () => {
+    expect(model(true)).toMatchObject({ hasAnyContent: false, leadGroups: [] });
+  });
+
+  it("gives the reporter a section once drafts are shown", () => {
+    const shown = model(false);
+    expect(shown.hasAnyContent).toBe(true);
+    expect(shown.leadGroups.map((group) => group.id)).toEqual([AUTHOR_A]);
+  });
+});
 describe("buildAccordionModel — draftCount includes activity-only drafts — 5", () => {
   it("keeps Activity-only and empty submitted reviewable author regions", () => {
     const report = baseReport({

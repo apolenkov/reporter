@@ -183,6 +183,11 @@ const ADMIN_TABS = [
 const STATE_ADMIN_TABS = ["periods", "reopen"] as const;
 const TRENDS_PATH = "/reports/trends";
 
+function adminEntryPaths(stateTabsOnly: boolean): readonly string[] {
+  if (stateTabsOnly) return STATE_ADMIN_TABS.map((tab) => `/admin?tab=${tab}`);
+  return [...ADMIN_TABS.map((tab) => `/admin?tab=${tab}`), "/pdf-exports"];
+}
+
 /** Explicit entries prevent UUID collapsing or link discovery from hiding a state. */
 export function stateEntryPaths(
   role: string,
@@ -191,11 +196,7 @@ export function stateEntryPaths(
 ): readonly string[] {
   const archive = state === "archived" || state === "closed" ? "?archive=1" : "";
   const report = `${CRAWL_REPORT_ID}${archive}`;
-  if (role === "admin") {
-    return stateTabsOnly
-      ? STATE_ADMIN_TABS.map((tab) => `/admin?tab=${tab}`)
-      : [...ADMIN_TABS.map((tab) => `/admin?tab=${tab}`), "/pdf-exports"];
-  }
+  if (role === "admin") return adminEntryPaths(stateTabsOnly);
   if (role === "head") {
     return ["/head/dashboard", `/head/report/${report}`, "/reports", TRENDS_PATH, "/pdf-exports"];
   }

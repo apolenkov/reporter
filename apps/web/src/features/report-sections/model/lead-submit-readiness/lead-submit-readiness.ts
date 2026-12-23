@@ -17,7 +17,7 @@ import {
 } from "../lead-form-2/lead-submit-payload";
 import type { Product, RiskEntry } from "../status-overview-next-step/types";
 import { computeCoupling, validateCoupling } from "../status-risk/coupling";
-import { validationIssueLabel } from "./report-content";
+import { submitSchemaIssueLabel, validationIssueLabel } from "./report-content";
 
 interface LeadSubmitStatusIdentity {
   readonly id: string;
@@ -155,13 +155,14 @@ function submissionIssues(
     buildLeadSubmitPayload(draftPayload, input.draftSection.version),
   );
   if (!submitInput.success) {
+    const t = createTranslatorFor(locale, "leadHeader");
     return submitInput.error.issues.map((issue, index) => {
       const itemIndex = issue.path[0] === "items" ? issue.path[1] : undefined;
       const item = typeof itemIndex === "number" ? draftPayload.items[itemIndex] : undefined;
       const identity = item?.stableId ?? item?.id;
       return {
         id: `submit-schema:${issue.path.join(".")}:${issue.code}:${index}`,
-        label: issue.message,
+        label: submitSchemaIssueLabel(issue, t),
         ...(item && identity ? { overviewFocus: `edit:${item.type}:${identity}` } : {}),
       };
     });

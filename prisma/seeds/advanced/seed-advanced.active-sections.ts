@@ -1,4 +1,4 @@
-import type { PrismaClient } from "@prisma/client";
+import type { PrismaClient, TrafficLightStatus } from "@prisma/client";
 import { ItemType, ItemWorkflowStatus } from "@prisma/client";
 
 import {
@@ -6,6 +6,7 @@ import {
   SEED_PRODUCTS,
   SEED_REPORTS,
   SEED_STAGES,
+  type SeedStage,
 } from "../support/seed-constants.js";
 import { LEAD_SLOT_PRIMARY } from "./seed-advanced.anchors.js";
 import { contentFor } from "./seed-advanced.content.js";
@@ -53,42 +54,76 @@ const POSTPONED_NEXT_INDEX = 0;
 // a lead's two lists do not land on the same stage label.
 const NEXT_ITEM_STAGE_SHIFT = 3;
 
-// Retain the planned offsets; effective composition may own only part of them.
-async function seedStageStatuses(
-  prisma: PrismaClient,
-  cfg: LeadConfig,
-  { projectId, productIdx }: { projectId: string; productIdx: number },
-  ownership?: StageOwnership,
-): Promise<number> {
-  const reportSectionId = sectionId(ACTIVE_SUFFIX, cfg.leadIndex);
-  const globalIdx = SEED_PRODUCTS.findIndex((p) => p.id === projectId);
-  if (globalIdx === -1) {
+interface ProductSlot {
+  readonly projectId: string;
+  readonly productIdx: number;
+  readonly ownership: StageOwnership | undefined;
+}
+
+interface SectionProduct {
+  readonly reportSectionId: string;
+  readonly projectId: string;
+}
+
+interface StageSlot {
+  readonly stage: SeedStage;
+  readonly id: string;
+  readonly status: TrafficLightStatus;
+}
+
+function catalogueProductIndex(projectId: string): number {
+  const index = SEED_PRODUCTS.findIndex((p) => p.id === projectId);
+  if (index === -1) {
     throw new Error(`Product seed: product ${projectId} is not in catalogue`);
   }
-  const names = ownedStageNames(cfg.leadId, projectId, ownership);
+  return index;
+}
+
+function knownOwnedStageNames(
+  leadId: string,
+  projectId: string,
+  ownership: StageOwnership | undefined,
+): readonly string[] {
+  const names = ownedStageNames(leadId, projectId, ownership);
   if (names.some((name) => !SEED_STAGES.some((stage) => stage.name === name))) {
     throw new Error(`Product seed: ${projectId} has unknown owned stages`);
   }
-  const slots = CONSECUTIVE_STAGE_OFFSETS.map((offset) => ({
+  return names;
+}
+
+function plannedStageSlots(cfg: LeadConfig, { projectId, productIdx }: ProductSlot): StageSlot[] {
+  const globalIdx = catalogueProductIndex(projectId);
+  return CONSECUTIVE_STAGE_OFFSETS.map((offset) => ({
     stage: stageAt(globalIdx + offset),
     id: stageStatusId(cfg.leadIndex, productIdx + 1, offset + 1),
     status: trafficLightFor(cfg.leadIndex + productIdx + offset),
   }));
-  const unowned = slots.filter(({ stage }) => !names.includes(stage.name));
-  if (unowned.length > 0) {
-    await prisma.stageStatus.deleteMany({
-      where: {
-        OR: unowned.map(({ id, stage }) => ({
-          id,
-          stageId: stage.id,
-          reportSectionId,
-          projectId,
-        })),
-      },
-    });
-  }
-  const owned = slots.filter(({ stage }) => names.includes(stage.name));
-  for (const { stage, id, status } of owned) {
+}
+
+async function deleteStageSlots(
+  prisma: PrismaClient,
+  slots: readonly StageSlot[],
+  { reportSectionId, projectId }: SectionProduct,
+): Promise<void> {
+  if (slots.length === 0) return;
+  await prisma.stageStatus.deleteMany({
+    where: {
+      OR: slots.map(({ id, stage }) => ({
+        id,
+        stageId: stage.id,
+        reportSectionId,
+        projectId,
+      })),
+    },
+  });
+}
+
+async function upsertStageSlots(
+  prisma: PrismaClient,
+  slots: readonly StageSlot[],
+  { reportSectionId, projectId }: SectionProduct,
+): Promise<void> {
+  for (const { stage, id, status } of slots) {
     await prisma.stageStatus.upsert({
       where: {
         reportSectionId_projectId_stageId: {
@@ -101,6 +136,22 @@ async function seedStageStatuses(
       create: { id, reportSectionId, projectId, stageId: stage.id, status },
     });
   }
+}
+
+// Retain the planned offsets; effective composition may own only part of them.
+async function seedStageStatuses(
+  prisma: PrismaClient,
+  cfg: LeadConfig,
+  product: ProductSlot,
+): Promise<number> {
+  const reportSectionId = sectionId(ACTIVE_SUFFIX, cfg.leadIndex);
+  const scope = { reportSectionId, projectId: product.projectId };
+  const slots = plannedStageSlots(cfg, product);
+  const names = knownOwnedStageNames(cfg.leadId, product.projectId, product.ownership);
+  const unowned = slots.filter(({ stage }) => !names.includes(stage.name));
+  await deleteStageSlots(prisma, unowned, scope);
+  const owned = slots.filter(({ stage }) => names.includes(stage.name));
+  await upsertStageSlots(prisma, owned, scope);
   return owned.length;
 }
 
@@ -126,7 +177,7 @@ async function seedProductStatuses(
       });
       return (
         previous +
-        (await seedStageStatuses(prisma, cfg, { projectId: product.id, productIdx }, ownership))
+        (await seedStageStatuses(prisma, cfg, { projectId: product.id, productIdx, ownership }))
       );
     },
     Promise.resolve(0),
@@ -144,6 +195,54 @@ const nextStatusFor = (cfg: LeadConfig, index: number): ItemWorkflowStatus =>
     ? ItemWorkflowStatus.postponed
     : ItemWorkflowStatus.planned;
 
+interface ItemDraft {
+  readonly text: string;
+  readonly index: number;
+  readonly ownership: StageOwnership | undefined;
+}
+
+function currentItemRow(cfg: LeadConfig, { text, index, ownership }: ItemDraft) {
+  const id = itemId(ACTIVE_SUFFIX, cfg.leadIndex, index + 1);
+  const productId = cyclic(cfg.products, index).id;
+  return {
+    id,
+    stableId: id,
+    reportSectionId: sectionId(ACTIVE_SUFFIX, cfg.leadIndex),
+    projectId: productId,
+    type: ItemType.current,
+    text,
+    tag: tagFor(index),
+    workflowStatus: currentStatusFor(cfg, index),
+    ...(cfg.leadIndex === LEAD_SLOT_PRIMARY && index === PAUSED_CURRENT_INDEX
+      ? { pausedReason: "Ожидаем подтверждение владельца этапа" }
+      : {}),
+    stageNames: [
+      ownedStageNameAt(cfg.leadId, productId, { seed: cfg.leadIndex + index, ownership }),
+    ],
+  };
+}
+
+interface NextItemDraft extends ItemDraft {
+  readonly currentCount: number;
+}
+
+function nextItemRow(cfg: LeadConfig, { text, index, ownership, currentCount }: NextItemDraft) {
+  const id = itemId(ACTIVE_SUFFIX, cfg.leadIndex, currentCount + index + 1);
+  const productId = cyclic(cfg.products, index).id;
+  const seed = cfg.leadIndex + index + NEXT_ITEM_STAGE_SHIFT;
+  return {
+    id,
+    stableId: id,
+    reportSectionId: sectionId(ACTIVE_SUFFIX, cfg.leadIndex),
+    projectId: productId,
+    type: ItemType.next,
+    text,
+    tag: tagFor(index),
+    workflowStatus: nextStatusFor(cfg, index),
+    stageNames: [ownedStageNameAt(cfg.leadId, productId, { seed, ownership })],
+  };
+}
+
 // Items are distributed across the lead's products in order, cycling once the
 // list runs out. Current rows take the first id slots, next rows continue the
 // same sequence.
@@ -152,47 +251,12 @@ async function seedItems(
   cfg: LeadConfig,
   ownership?: StageOwnership,
 ): Promise<number> {
-  const reportSectionId = sectionId(ACTIVE_SUFFIX, cfg.leadIndex);
   const { current, next } = contentFor(cfg.leadId);
   const rows = [
-    ...current.map((text, i) => {
-      const productId = cyclic(cfg.products, i).id;
-      return {
-        id: itemId(ACTIVE_SUFFIX, cfg.leadIndex, i + 1),
-        stableId: itemId(ACTIVE_SUFFIX, cfg.leadIndex, i + 1),
-        reportSectionId,
-        projectId: productId,
-        type: ItemType.current,
-        text,
-        tag: tagFor(i),
-        workflowStatus: currentStatusFor(cfg, i),
-        ...(cfg.leadIndex === LEAD_SLOT_PRIMARY && i === PAUSED_CURRENT_INDEX
-          ? { pausedReason: "Ожидаем подтверждение владельца этапа" }
-          : {}),
-        stageNames: [ownedStageNameAt(cfg.leadId, productId, cfg.leadIndex + i, ownership)],
-      };
-    }),
-    ...next.map((text, i) => {
-      const productId = cyclic(cfg.products, i).id;
-      return {
-        id: itemId(ACTIVE_SUFFIX, cfg.leadIndex, current.length + i + 1),
-        stableId: itemId(ACTIVE_SUFFIX, cfg.leadIndex, current.length + i + 1),
-        reportSectionId,
-        projectId: productId,
-        type: ItemType.next,
-        text,
-        tag: tagFor(i),
-        workflowStatus: nextStatusFor(cfg, i),
-        stageNames: [
-          ownedStageNameAt(
-            cfg.leadId,
-            productId,
-            cfg.leadIndex + i + NEXT_ITEM_STAGE_SHIFT,
-            ownership,
-          ),
-        ],
-      };
-    }),
+    ...current.map((text, index) => currentItemRow(cfg, { text, index, ownership })),
+    ...next.map((text, index) =>
+      nextItemRow(cfg, { text, index, ownership, currentCount: current.length }),
+    ),
   ];
 
   for (const row of rows) {

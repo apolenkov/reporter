@@ -46,6 +46,9 @@ inbox tells people to use a tool that may not be present in the build.
   step marked by `aria-current="step"` and completed steps marked with a check;
   the next-step hint stays only for disabled and superseded states, duplicate
   numbering and unused copy keys are removed.
+- "Today" is the organization's calendar day: relative days, the past-deadline
+  notice, the start of a new reminder policy or period and the Trends windows.
+  Period and validity dates stay UTC dates.
 - Admin and PDF-export mutation failures use the shared client error formatter
   with a plain-language prefix instead of showing `err.message` directly; known
   rule refusals keep their localized reason.

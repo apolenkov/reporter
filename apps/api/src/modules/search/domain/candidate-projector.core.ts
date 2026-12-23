@@ -40,11 +40,15 @@ const activityNames = (section: ReportSectionReadModel): ReadonlyMap<string, str
     section.activities.map((activity) => [activity.activityId, activity.activityName] as const),
   );
 
+interface CandidatePlacement {
+  readonly subject: Subject;
+  readonly stageIds: readonly string[];
+}
+
 export const candidateContext = (
   occurrence: ReportOccurrence,
   section: ReportSectionReadModel,
-  subject: Subject,
-  stageIds: readonly string[],
+  { subject, stageIds }: CandidatePlacement,
 ): CandidateContext => ({
   reportId: occurrence.reportId,
   periodId: occurrence.periodId,
@@ -64,22 +68,31 @@ export const candidateContext = (
       : [],
 });
 
+interface CandidateRecordRef {
+  readonly kind: SearchCandidate["kind"];
+  readonly recordId: string;
+  readonly lineageId?: string | undefined;
+}
+
 export const candidateIdentity = (
   occurrence: ReportOccurrence,
   section: ReportSectionReadModel,
-  kind: SearchCandidate["kind"],
-  {
-    recordId,
-    lineageId,
-  }: Readonly<{
-    recordId: string;
-    lineageId?: string | undefined;
-  }>,
+  { kind, recordId, lineageId }: CandidateRecordRef,
 ): CandidateIdentity => ({
   occurrenceId: `${occurrence.reportId}:${section.reportSectionId}:${kind}:${recordId}`,
   recordId,
   lineageId: lineageId ?? null,
 });
+
+const activitySubject = (section: ReportSectionReadModel, activityId: string): Subject | null => {
+  const name = activityNames(section).get(activityId);
+  return name ? { kind: "activity", id: activityId, name } : null;
+};
+
+const productSubject = (section: ReportSectionReadModel, productId: string): Subject | null => {
+  const name = productNames(section).get(productId);
+  return name ? { kind: "product", id: productId, name } : null;
+};
 
 export const recordSubject = (
   section: ReportSectionReadModel,
@@ -89,18 +102,9 @@ export const recordSubject = (
     activityId?: string | null | undefined;
   }>,
 ): Subject | null => {
-  const names = productNames(section);
-  const activities = activityNames(section);
-  if (record.activityId != null) {
-    const name = activities.get(record.activityId);
-    return name ? { kind: "activity", id: record.activityId, name } : null;
-  }
+  if (record.activityId != null) return activitySubject(section, record.activityId);
   const productId = record.projectId ?? record.productId;
-  if (productId != null) {
-    const name = names.get(productId);
-    return name ? { kind: "product", id: productId, name } : null;
-  }
-  return null;
+  return productId != null ? productSubject(section, productId) : null;
 };
 
 const hasPrivateForeignFields = (section: ReportSectionReadModel): boolean =>

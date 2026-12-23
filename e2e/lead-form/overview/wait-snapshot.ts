@@ -45,6 +45,30 @@ function lostObserverReply(error: unknown): error is Error {
   }
 }
 
+function armDomChangeSignal(session?: string): Promise<Record<string, unknown> | Error> {
+  return command(["eval", ARM_DOM_CHANGE_SIGNAL], session).catch((error: unknown) => {
+    if (!lostObserverReply(error)) throw error;
+    return error;
+  });
+}
+
+async function awaitDomChange(remaining: number, session?: string): Promise<void> {
+  // A timed-out or interrupted wait only triggers the next observation;
+  // a dead session fails there.
+  await command(
+    [
+      "wait",
+      "--fn",
+      DOM_CHANGED,
+      "--timeout",
+      String(Math.ceil(Math.min(remaining, DOM_CHANGE_WAIT_MS))),
+    ],
+    session,
+  ).catch((error: unknown) => {
+    if (error instanceof Error && error.name === "AbortError") throw error;
+  });
+}
+
 /**
  * Re-evaluates `condition` on a fresh snapshot only after the DOM changed
  * since the previous one; the CLI waits for the change instead of repeatedly
@@ -58,12 +82,7 @@ export async function waitSnapshot(
 ): Promise<BrowserSnapshot> {
   const deadline = performance.now() + VISIBILITY_TIMEOUT_MS;
   for (;;) {
-    const armed = await command(["eval", ARM_DOM_CHANGE_SIGNAL], session).catch(
-      (error: unknown) => {
-        if (!lostObserverReply(error)) throw error;
-        return error;
-      },
-    );
+    const armed = await armDomChangeSignal(session);
     const observed = await snapshot(session);
     if (await condition(observed)) return observed;
     // A fresh snapshot can prove readiness even after a lost observer reply.
@@ -71,19 +90,6 @@ export async function waitSnapshot(
     if (armed instanceof Error) throw armed;
     const remaining = deadline - performance.now();
     assert(remaining > 0, `${description}\n${observed.snapshot}`);
-    // A timed-out or interrupted wait only triggers the next observation;
-    // a dead session fails there.
-    await command(
-      [
-        "wait",
-        "--fn",
-        DOM_CHANGED,
-        "--timeout",
-        String(Math.ceil(Math.min(remaining, DOM_CHANGE_WAIT_MS))),
-      ],
-      session,
-    ).catch((error: unknown) => {
-      if (error instanceof Error && error.name === "AbortError") throw error;
-    });
+    await awaitDomChange(remaining, session);
   }
 }

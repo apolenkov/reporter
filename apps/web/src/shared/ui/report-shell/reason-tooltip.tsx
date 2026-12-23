@@ -8,29 +8,33 @@ import {
 } from "@weeklyreport/ui/components/ui/sheet/tooltip";
 import {
   cloneElement,
+  type FocusEvent,
   type JSX,
   type MouseEvent,
   type ReactElement,
   type Ref,
+  type SyntheticEvent,
   useCallback,
   useId,
   useLayoutEffect,
   useState,
 } from "react";
 
+const DESCRIBED_BY = "aria-describedby";
+
 interface ReasonTooltipProps {
   readonly reason: string | undefined;
   /** What hover and focus show while nothing blocks the control. */
   readonly hint?: string | undefined;
   readonly children: ReactElement<{
-    "aria-describedby"?: string | undefined;
+    [DESCRIBED_BY]?: string | undefined;
     onClickCapture?: (event: MouseEvent) => void;
   }>;
 }
 
 interface HintTooltipChildProps {
   tabIndex?: number | undefined;
-  "aria-describedby"?: string | undefined;
+  [DESCRIBED_BY]?: string | undefined;
   onClickCapture?: (event: MouseEvent) => void;
   ref?: Ref<HTMLElement> | undefined;
 }
@@ -41,12 +45,24 @@ interface HintTooltipProps {
   readonly describedBy?: boolean | undefined;
   /** Only make the hint focusable and visible while the trigger is clipped. */
   readonly onlyWhenClipped?: boolean | undefined;
+  /** Opens on click/tap while keeping any action the trigger performs. */
+  readonly openOnClick?: boolean | undefined;
   readonly children: ReactElement<HintTooltipChildProps>;
 }
 
 function assignRef(ref: Ref<HTMLElement> | undefined, node: HTMLElement | null): void {
   if (typeof ref === "function") ref(node);
   else if (ref) ref.current = node;
+}
+
+function keepKeyboardFocusOpen(event: FocusEvent<HTMLElement>): void {
+  if (!event.currentTarget.matches(":focus-visible")) event.preventDefault();
+}
+
+// Radix closes every other open tooltip before it asks to open this one, so a
+// hint with nothing to say has to stop the event, not only stay closed.
+function keepClosed(event: SyntheticEvent): void {
+  event.preventDefault();
 }
 
 // Measures whether the trigger overflows either axis and remeasures when its
@@ -78,46 +94,101 @@ function useOpenWhile(hasContent: boolean): readonly [boolean, (open: boolean) =
   return [open, setOpen];
 }
 
+function describedByValue(
+  describedBy: boolean,
+  open: boolean,
+  hintId: string,
+  childDescribedBy: string | undefined,
+): string | undefined {
+  if (!describedBy) return childDescribedBy;
+  return open ? undefined : hintId;
+}
+
+function triggerProps({
+  tabIndex,
+  childDescribedBy,
+  showHint,
+  describedBy,
+  open,
+  hintId,
+  openOnClick,
+  openFromClick,
+}: {
+  readonly tabIndex: number | undefined;
+  readonly childDescribedBy: string | undefined;
+  readonly showHint: boolean;
+  readonly describedBy: boolean;
+  readonly open: boolean;
+  readonly hintId: string;
+  readonly openOnClick: boolean;
+  readonly openFromClick: (event: MouseEvent) => void;
+}): HintTooltipChildProps {
+  if (!showHint) return {};
+  return {
+    tabIndex: tabIndex ?? 0,
+    [DESCRIBED_BY]: describedByValue(describedBy, open, hintId, childDescribedBy),
+    ...(openOnClick ? { onClickCapture: openFromClick } : {}),
+  };
+}
+
 // Non-interactive hover hint: a focusable trigger opens it on hover, keyboard
-// focus and tap (controlled open, because Radix ignores touch). The sr-only
-// copy keeps the hint as the trigger's description while the tooltip is closed.
+// focus and tap (controlled open, because Radix ignores touch). Pointer focus,
+// such as focus returned after a touch closes a sheet, keeps the hint closed.
+// The sr-only copy keeps the hint as the trigger's description while the
+// tooltip is closed. `openOnClick` can be turned off for triggers that open
+// their own layer, so their click handler still receives the event.
 export function HintTooltip({
   content,
   describedBy = false,
   onlyWhenClipped = false,
+  openOnClick = true,
   children,
 }: HintTooltipProps): JSX.Element {
   const hintId = useId();
   const { attach, clipped } = useClippingTrigger(children);
-  const childRef = children.props.ref;
   const mergeRef = useCallback(
     (node: HTMLElement | null) => {
       attach(node);
-      assignRef(childRef, node);
+      assignRef(children.props.ref, node);
     },
-    [attach, childRef],
+    [attach, children],
   );
-  const showHint = !onlyWhenClipped || clipped;
+  const hasContent = content.length > 0;
+  const showHint = hasContent && (!onlyWhenClipped || clipped);
   const [open, setOpen] = useOpenWhile(showHint);
+  const openFromClick = (event: MouseEvent) => {
+    // Keep the tooltip open through the close Radix requests from this click;
+    // activation-sensitive triggers opt out instead so their own handler runs.
+    event.preventDefault();
+    setOpen(true);
+  };
+  const trigger = triggerProps({
+    tabIndex: children.props.tabIndex,
+    childDescribedBy: children.props[DESCRIBED_BY],
+    showHint,
+    describedBy,
+    open,
+    hintId,
+    openOnClick,
+    openFromClick,
+  });
   return (
     <>
       <TooltipProvider delayDuration={0}>
-        <Tooltip open={open} onOpenChange={setOpen}>
-          <TooltipTrigger asChild>
+        <Tooltip
+          open={open}
+          onOpenChange={(nextOpen) => {
+            if (showHint || !nextOpen) setOpen(nextOpen);
+          }}
+        >
+          <TooltipTrigger
+            asChild
+            onFocus={showHint ? keepKeyboardFocusOpen : keepClosed}
+            onPointerMove={showHint ? undefined : keepClosed}
+          >
             {cloneElement(children, {
+              ...trigger,
               ...(onlyWhenClipped ? { ref: mergeRef } : {}),
-              ...(showHint
-                ? {
-                    tabIndex: children.props.tabIndex ?? 0,
-                    ...(describedBy
-                      ? { "aria-describedby": open ? undefined : hintId }
-                      : { "aria-describedby": children.props["aria-describedby"] }),
-                    onClickCapture: (event: MouseEvent) => {
-                      event.preventDefault();
-                      setOpen(true);
-                    },
-                  }
-                : {}),
             })}
           </TooltipTrigger>
           <TooltipContent>{content}</TooltipContent>

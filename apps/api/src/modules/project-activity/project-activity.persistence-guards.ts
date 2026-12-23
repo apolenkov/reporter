@@ -56,6 +56,25 @@ export async function reconcileProducts(
   }
 }
 
+function assertLeadMatchesActivity(
+  lead: { readonly role: string; readonly reportingGroupId: string | null },
+  activity: { readonly groupId: string; readonly archived: boolean },
+): void {
+  if (activity.archived) {
+    throw new ProjectActivityDomainError("Cannot attach a lead to an archived activity.");
+  }
+  if (lead.role !== "lead") {
+    throw new ProjectActivityDomainError(
+      "Only users with the lead role can be attached to an activity.",
+    );
+  }
+  if (lead.reportingGroupId !== activity.groupId) {
+    throw new ProjectActivityDomainError(
+      "The lead belongs to another reporting group than this activity.",
+    );
+  }
+}
+
 export async function assertLeadAttachable(
   tx: Prisma.TransactionClient,
   edge: ProjectActivityLeadEdge,
@@ -74,17 +93,5 @@ export async function assertLeadAttachable(
   if (!lead) {
     throw new ProjectActivityNotFoundError(`Lead ${edge.leadId} was not found.`);
   }
-  if (activity.archived) {
-    throw new ProjectActivityDomainError("Cannot attach a lead to an archived activity.");
-  }
-  if (lead.role !== "lead") {
-    throw new ProjectActivityDomainError(
-      "Only users with the lead role can be attached to an activity.",
-    );
-  }
-  if (lead.reportingGroupId !== activity.groupId) {
-    throw new ProjectActivityDomainError(
-      "The lead belongs to another reporting group than this activity.",
-    );
-  }
+  assertLeadMatchesActivity(lead, activity);
 }

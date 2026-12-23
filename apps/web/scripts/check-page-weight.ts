@@ -10,7 +10,8 @@ interface Budget {
 }
 
 // Set on 22.12.2026 from a build with one language per page: heaviest route 851 KB, dictionaries 50 and 38 KB.
-const BUDGET: Budget = { routeKb: 900, dictionaryKb: 55 };
+// Dictionaries raised from 55 on 23.12.2026 for the translated server refusals (change clear-errors-and-leaving).
+const BUDGET: Budget = { routeKb: 900, dictionaryKb: 58 };
 
 const BYTES_PER_KB = 1024;
 const ROUTE_MANIFEST = "page_client-reference-manifest.js";

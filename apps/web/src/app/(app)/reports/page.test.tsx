@@ -8,7 +8,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { SessionState } from "../../../shared/lib/auth/session-provider";
 import { legacyInitialLoading } from "../../../test-utils/query-state";
-import ReportsPage from "./page";
+import { ReportsPageClient as ReportsPage } from "./reports-page-client";
 
 const navigationMock = vi.hoisted(() => ({
   searchParams: new URLSearchParams("tab=drafts"),

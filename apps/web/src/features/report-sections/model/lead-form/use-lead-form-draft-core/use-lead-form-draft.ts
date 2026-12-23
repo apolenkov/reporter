@@ -5,6 +5,7 @@ import { useMemo } from "react";
 
 import { useAppLocale } from "../../../../../i18n/provider";
 import type { CrossAuthorRow } from "../../item-status/lead-cross-author";
+import { sectionToDraftPayload } from "../../lead-form-2/lead-section-draft-payload";
 import type { LeadSubmitReadiness } from "../../lead-submit-readiness/lead-submit-readiness";
 import type { LeadFormGeneration } from "../lead-form-generation";
 import { buildLeadSubmitReadiness, buildReadinessProducts } from "../lead-form-submit-context";
@@ -49,17 +50,32 @@ export function useLeadFormDraft({
     refetchSection,
   });
 
+  // An effect seeds the draft, so the server page and the first paint show the section
+  // as it was read. Saving and patches wait for the seeded draft.
+  const unseeded = core.draft === null ? (serverSection ?? null) : null;
+  const draft = core.draft ?? unseeded;
+  const draftPayload = useMemo(
+    () => (unseeded ? sectionToDraftPayload(unseeded) : core.draftPayload),
+    [unseeded, core.draftPayload],
+  );
   const readinessProducts = useMemo(
-    () => (core.draft ? buildReadinessProducts(core.draft, isEveryone, crossAuthors) : []),
-    [core.draft, isEveryone, crossAuthors],
+    () => (draft ? buildReadinessProducts(draft, isEveryone, crossAuthors) : []),
+    [draft, isEveryone, crossAuthors],
   );
   const submitReadiness = buildLeadSubmitReadiness({
-    draftSection: core.draft,
-    draftPayload: core.draftPayload,
+    draftSection: draft,
+    draftPayload,
     products: readinessProducts,
     autosaveState: core.autosave.state,
     submitPending: writePort.pending.submit,
     locale,
   });
-  return { ...core, submitReadiness };
+  return {
+    ...core,
+    draft,
+    draftPayload,
+    isSubmitted: unseeded ? unseeded.status === "submitted" : core.isSubmitted,
+    version: unseeded ? unseeded.version : core.version,
+    submitReadiness,
+  };
 }

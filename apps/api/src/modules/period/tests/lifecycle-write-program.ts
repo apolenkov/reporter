@@ -25,9 +25,9 @@ export function syntheticProgram(fileName: string, source: string): ts.Program {
   const getSourceFile = host.getSourceFile.bind(host);
   host.fileExists = (path) => files.has(path) || ts.sys.fileExists(path);
   host.readFile = (path) => files.get(path) ?? ts.sys.readFile(path);
-  host.getSourceFile = (path, languageVersion, onError, shouldCreate) =>
+  host.getSourceFile = (path, languageVersion, ...loadOptions) =>
     files.has(path)
       ? ts.createSourceFile(path, files.get(path) ?? "", languageVersion, true)
-      : getSourceFile(path, languageVersion, onError, shouldCreate);
+      : getSourceFile(path, languageVersion, ...loadOptions);
   return ts.createProgram([...files.keys()], { target: ts.ScriptTarget.ESNext }, host);
 }

@@ -13,7 +13,7 @@ const LOGIN_HAIRLINE_CLASSNAME = "border-[var(--color-border-warm)]";
 // Reserve room for the last-session state while AUTH_STUB resolves it.
 const STUB_CARD_CLASSNAME = `min-h-40 rounded-md border ${LOGIN_HAIRLINE_CLASSNAME} bg-[var(--color-surface-empty)] px-3 py-2.5 text-left`;
 
-const PRIMARY_CTA_MIN_HEIGHT = "52px";
+const PRIMARY_CTA_MIN_HEIGHT = "3.25rem";
 
 function RoleOptionsList() {
   const t = useTranslations("site");

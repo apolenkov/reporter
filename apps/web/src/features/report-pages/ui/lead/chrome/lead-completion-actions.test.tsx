@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import type { AutosaveSnapshot } from "../../../../report-sections/client";
+import { OverviewWeekGrid } from "../../../../report-sections/ui/overview-week-grid/overview-week-grid";
 import { LeadCompletionActions } from "./lead-completion-actions";
 import { focusCompletionIssue } from "./overview-completion-focus/overview-completion-focus";
 
@@ -14,6 +15,44 @@ const autosave: AutosaveSnapshot = {
   isInFlight: false,
   forceSave: vi.fn(() => Promise.resolve()),
 };
+
+const NARROW_GRID_WIDTH = 768;
+const WIDE_GRID_WIDTH = 1280;
+
+function jumpToNextWeekRecord(width: number): Element | null {
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      constructor(private readonly notify: ResizeObserverCallback) {}
+      observe(): void {
+        this.notify([{ contentRect: { width } }] as ResizeObserverEntry[], this);
+      }
+      unobserve = vi.fn();
+      disconnect = vi.fn();
+    },
+  );
+  try {
+    const { container } = render(
+      <OverviewWeekGrid
+        plans={0}
+        planCount={0}
+        answered={0}
+        firstPlanId={undefined}
+        showProgress={false}
+      >
+        <article>
+          <div data-overview-lineage-lane="next">
+            <button data-overview-focus="title:next:record">Next record</button>
+          </div>
+        </article>
+      </OverviewWeekGrid>,
+    );
+    act(() => focusCompletionIssue("title:next:record"));
+    return container.querySelector(".overview-table");
+  } finally {
+    vi.unstubAllGlobals();
+  }
+}
 
 describe("LeadCompletionActions", () => {
   it.each(["idle", "pending", "saving", "saved"] as const)(
@@ -48,6 +87,20 @@ describe("LeadCompletionActions", () => {
     );
     await userEvent.click(screen.getByRole("button", { name: "1 to review" }));
     expect(screen.getByRole("button", { name: "Carried status" })).toHaveFocus();
+  });
+
+  // jsdom applies no container query, so a narrow jump can only prove the week
+  // switch; whether the record takes focus is checked on the wide grid.
+  it("switches to the next week tab after a jump there on a narrow grid", () => {
+    const table = jumpToNextWeekRecord(NARROW_GRID_WIDTH);
+    expect(table).toHaveAttribute("data-week", "next");
+    expect(screen.getByRole("tab", { name: "Next" })).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("focuses a next week record without switching weeks on a wide grid", () => {
+    const table = jumpToNextWeekRecord(WIDE_GRID_WIDTH);
+    expect(table).toHaveAttribute("data-week", "current");
+    expect(screen.getByRole("button", { name: "Next record" })).toHaveFocus();
   });
 
   it("offers Retry only after a save error", async () => {

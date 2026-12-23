@@ -3,6 +3,7 @@ import {
   type DraftRiskRecord,
   isCompleteDecision,
   isCompleteRisk,
+  omitProperties,
   type RetainedIncompleteRecordsInput,
   type RetainedIncompleteRecordsOutput,
   retainedIncompleteRecordsOutputSchema,
@@ -41,10 +42,9 @@ export interface RetainedSourceReader {
 const UNAVAILABLE: RetainedIncompleteRecordsOutput = { status: "unavailable" };
 
 // Recovery shows the text only; reviewer discussion stays with the source.
-const withoutComments = <T extends { readonly comments?: unknown }>({
-  comments: _comments,
-  ...record
-}: T): Omit<T, "comments"> => record;
+const withoutComments = <T extends { readonly comments?: unknown }>(
+  record: T,
+): Omit<T, "comments"> => omitProperties(record, ["comments"]);
 
 /**
  * Private, read-only recovery of an author's retained incomplete risks and

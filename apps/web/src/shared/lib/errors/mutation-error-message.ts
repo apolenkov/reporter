@@ -4,6 +4,8 @@ import { toast } from "sonner";
 
 import { readBrowserLocale } from "../../../i18n/browser-locale";
 import { formatClientErrorMessage, getClientErrorDetails } from "./client-error-reporting";
+import { hasLocalizedErrorMessage } from "./client-message-error";
+import { translateKnownServerMessage } from "./server-error-message";
 
 // A tRPC input-validation rejection reaches the client as the ZodError's own
 // `.message` — a JSON issues array like `[{"code":"too_big",...}]`. Domain
@@ -25,8 +27,9 @@ function requestErrorOf(error: Error): Error {
 
 // "Could not save. Try again." names the action first and then advises. The
 // server notice brings its own advice, so only the action goes in front of it.
+// A dot after a single capital belongs to a person's initials, not to a sentence.
 function actionOnly(actionFailure: string): string {
-  return actionFailure.split(/(?<=[.!?])\s/u, 1)[0] ?? actionFailure;
+  return actionFailure.split(/(?<![\s(.]\p{Lu}\.)(?<=[.!?])\s/u, 1)[0] ?? actionFailure;
 }
 
 export function mutationErrorMessage(failure: unknown, actionFailure: string): string {
@@ -34,7 +37,8 @@ export function mutationErrorMessage(failure: unknown, actionFailure: string): s
   const error = requestErrorOf(failure);
   // An empty message names nothing, so the action stands alone.
   if (!error.message.trim()) return actionFailure;
-  const { isInternal, isUnreachable } = getClientErrorDetails(error);
+  const details = getClientErrorDetails(error);
+  const { isInternal, isUnreachable } = details;
   if (isUnreachable) {
     return formatClientErrorMessage(actionOnly(actionFailure), error, readBrowserLocale());
   }
@@ -49,7 +53,12 @@ export function mutationErrorMessage(failure: unknown, actionFailure: string): s
   // The server's English conflict marker stays out of the screen; the
   // localized action prefix carries the failure.
   if (error.message === ADMIN_RECORD_CHANGED_MESSAGE) return actionFailure;
-  return error.message;
+  if (hasLocalizedErrorMessage(error)) return error.message;
+  return (
+    translateKnownServerMessage(error.message, readBrowserLocale()) ??
+    // An unknown refusal keeps the named action instead of a guessed cause.
+    actionFailure
+  );
 }
 
 // The reason a confirmed action failed, for the dialog that stays open with it.

@@ -1,6 +1,6 @@
 {
   "identity": {
-    "loadError": "Organization identity could not be loaded. Refresh the page and try again.",
+    "loadError": "Organization identity could not be loaded",
     "loading": "Loading organization identity",
     "intro": "These values brand the application chrome: the nav-bar shows the short name, the landing page hero shows both, and PDF report headers use the full name.",
     "shortNameLabel": "Short name",

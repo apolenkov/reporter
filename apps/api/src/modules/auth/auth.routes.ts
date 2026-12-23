@@ -1,6 +1,6 @@
 import type { Strategy as SamlStrategy } from "@node-saml/passport-saml";
 import type { PrismaClient } from "@prisma/client";
-import type { UserSession } from "@weeklyreport/shared";
+import { AUTH_COOKIE_NAME, type UserSession } from "@weeklyreport/shared";
 import type { Express, NextFunction, Request, RequestHandler, Response } from "express";
 import express from "express";
 import passport from "passport";
@@ -10,44 +10,29 @@ import { loginAttemptsTotal } from "../../infrastructure/metrics/metrics.registr
 import { ANONYMOUS_USER_ID, UNKNOWN_CLIENT_IP } from "../../lib/actor-sentinels.js";
 import type { AuditLogger } from "../../lib/audit-logger.js";
 import { requireEnv } from "../../lib/dev-auth-fence/env.js";
+import { readRequestCookie } from "../../lib/logger/request-boundary.js";
+import type { SessionRevocationService } from "../admin/index.js";
 import { type createAuthController, createSessionCookie } from "./auth.controller.js";
 import { mountDevLoginRoutes } from "./dev-login.routes.js";
+import { redirectToSignInError, signInErrorReason } from "./saml/sign-in-error-page.js";
 import {
   buildUserSession,
   type ProvisionLeadWorkspace,
-  ReportingGroupRequiredError,
-  SamlIdentityMismatchError,
   type SamlProfile,
 } from "./saml/user-session.js";
+import { secondsLeftOfSignIn } from "./session-renewal/session-token.js";
 
 interface AuthRouteDeps {
   prisma: PrismaClient;
   authController: ReturnType<typeof createAuthController>;
   auditLogger: AuditLogger;
+  // Never rejects: a sign-out must succeed without Redis.
+  signInRevocation: Pick<SessionRevocationService, "endSignIn">;
   provisionLeadWorkspace: ProvisionLeadWorkspace;
   // Sends the internal cause of a failed sign-in to logs and error tracking.
   reportSignInFailure: (error: unknown) => void;
   frontendUrl: string;
   env: NodeJS.ProcessEnv;
-}
-
-type SignInErrorReason = "account_not_ready" | "invalid_assertion" | "sign_in_failed";
-
-// FRONTEND_URL is a validated URL but may carry a trailing slash; resolve
-// the fixed error path against it instead of concatenating.
-function redirectToSignInError(
-  res: Response,
-  frontendUrl: string,
-  reason: SignInErrorReason,
-): void {
-  res.redirect(new URL(`/auth/error?reason=${reason}`, frontendUrl).toString());
-}
-
-// One reason for both account problems: the page must not tell which emails are taken.
-function signInErrorReason(error: unknown): SignInErrorReason {
-  return error instanceof ReportingGroupRequiredError || error instanceof SamlIdentityMismatchError
-    ? "account_not_ready"
-    : "sign_in_failed";
 }
 
 // A broken logger or error tracker must not cost the person the error page.
@@ -88,7 +73,8 @@ export function createSamlAuthenticationCallback(
       rejectSamlAssertion(deps, req, res);
       return;
     }
-    req.user = user;
+    // Passport leaves this assignment to a custom callback.
+    Object.assign(req, { user });
     next();
   };
 }
@@ -101,6 +87,37 @@ function createSamlAuthenticationHandler(deps: AuthRouteDeps): RequestHandler {
       createSamlAuthenticationCallback(deps, req, res, next),
     ) as RequestHandler;
     authenticate(req, res, next);
+  };
+}
+
+type SignInFailureDeps = Pick<AuthRouteDeps, "auditLogger" | "frontendUrl" | "reportSignInFailure">;
+
+// The audit record carries a fixed reason only; the internal detail goes to the
+// error path (Sentry/logs), not the SIEM audit envelope.
+function failSignIn(
+  deps: SignInFailureDeps,
+  { req, res }: { req: Request; res: Response },
+  error: unknown,
+): void {
+  deps.auditLogger.loginFail({
+    userId: ANONYMOUS_USER_ID,
+    role: null,
+    ip: req.ip ?? UNKNOWN_CLIENT_IP,
+    reason: "callback-error",
+  });
+  loginAttemptsTotal.inc({ method: "saml", outcome: "fail" });
+  reportWithoutThrowing(deps, error);
+  redirectToSignInError(res, deps.frontendUrl, signInErrorReason(error));
+}
+
+// A middleware failure (the strategy, an oversized body) would end on Express's
+// default handler with a raw page; the person gets the sign-in error page instead.
+function orSignInError(deps: SignInFailureDeps, handler: RequestHandler): RequestHandler {
+  return (req, res, next) => {
+    handler(req, res, (error?: unknown) => {
+      if (error) failSignIn(deps, { req, res }, error);
+      else next();
+    });
   };
 }
 
@@ -127,18 +144,8 @@ export function createSamlCallbackHandler(deps: AuthRouteDeps): RequestHandler {
       res.setHeader("Set-Cookie", setCookieHeader);
       res.redirect(deps.frontendUrl);
     } catch (error) {
-      // Any post-passport failure is still a failed login. The audit record
-      // carries a fixed reason only — the internal detail goes to the error
-      // path (Sentry/logs), not the SIEM audit envelope.
-      deps.auditLogger.loginFail({
-        userId: ANONYMOUS_USER_ID,
-        role: null,
-        ip: req.ip ?? UNKNOWN_CLIENT_IP,
-        reason: "callback-error",
-      });
-      loginAttemptsTotal.inc({ method: "saml", outcome: "fail" });
-      reportWithoutThrowing(deps, error);
-      redirectToSignInError(res, deps.frontendUrl, signInErrorReason(error));
+      // Any post-passport failure is still a failed login.
+      failSignIn(deps, { req, res }, error);
     }
   };
 }
@@ -167,11 +174,11 @@ export function deriveLogoutOrigins(
 }
 
 export function createLogoutHandler(
-  deps: Pick<AuthRouteDeps, "auditLogger" | "env"> & {
+  deps: Pick<AuthRouteDeps, "auditLogger" | "authController" | "env" | "signInRevocation"> & {
     allowedOrigins: ReadonlySet<string>;
   },
 ): RequestHandler {
-  return (request: Request, res: Response) => {
+  return async (request: Request, res: Response) => {
     // Present Origin must be a configured frontend origin; missing Origin passes
     // (same-origin form / server-to-server), matching revalidate-org CSRF.
     const requestOrigin = request.headers.origin;
@@ -187,6 +194,13 @@ export function createLogoutHandler(
       role: reqUser?.role ?? null,
       ip: request.ip ?? UNKNOWN_CLIENT_IP,
     });
+
+    // A copy of the token must not be renewed after this sign-out.
+    const token = readRequestCookie(request, AUTH_COOKIE_NAME);
+    const signIn = token ? deps.authController.readSignIn(token) : null;
+    if (signIn) {
+      await deps.signInRevocation.endSignIn(signIn.sid, secondsLeftOfSignIn(signIn));
+    }
 
     // Reuse the cookie issuer with an empty token + maxAge 0 so the cleared
     // cookie matches the set cookie's name and attributes exactly.
@@ -236,16 +250,16 @@ function mountSamlRoutes(
       "/auth/saml/login",
       passport.initialize(),
       // @types/passport types authenticate() as `any`; it is a RequestHandler.
-      passport.authenticate("saml", { session: false }) as RequestHandler,
+      orSignInError(deps, passport.authenticate("saml", { session: false }) as RequestHandler),
     );
   }
 
   expressApp.post(
     "/auth/saml/callback",
-    express.urlencoded({
-      extended: false,
-      limit: SAML_CALLBACK_URLENCODED_LIMIT,
-    }),
+    orSignInError(
+      deps,
+      express.urlencoded({ extended: false, limit: SAML_CALLBACK_URLENCODED_LIMIT }),
+    ),
     passport.initialize(),
     createSamlAuthenticationHandler(deps),
     createSamlCallbackHandler(deps),

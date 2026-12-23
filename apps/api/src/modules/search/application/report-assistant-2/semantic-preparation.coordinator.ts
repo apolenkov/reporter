@@ -26,7 +26,11 @@ import type {
   SemanticEmbeddingRepository,
   SemanticEmbeddingScope,
 } from "./semantic-embedding.repository.js";
-import { SEMANTIC_INDEX_ENQUEUER, type SemanticIndexEnqueuer } from "./semantic-index.enqueuer.js";
+import {
+  SEMANTIC_INDEX_ENQUEUER,
+  type SemanticIndexEnqueuer,
+  type SemanticIndexRuntimeContext,
+} from "./semantic-index.enqueuer.js";
 
 type PreparationResult = Readonly<{
   completed: number;
@@ -62,6 +66,13 @@ type PreparationContext = Readonly<{
   startedAt: number;
   onProgress: ProgressSink;
 }>;
+
+type AttemptState = Readonly<{
+  attempt: number;
+  sourceGeneration: bigint;
+}>;
+
+type BatchCount = Readonly<{ completed: number; failed: number }>;
 
 @Injectable()
 export class SemanticPreparationCoordinator implements AiProviderPreparationCoordinator {
@@ -102,8 +113,7 @@ export class SemanticPreparationCoordinator implements AiProviderPreparationCoor
         startedAt,
         onProgress,
       },
-      0,
-      sourceGeneration,
+      { attempt: 0, sourceGeneration },
     );
   }
 
@@ -114,10 +124,8 @@ export class SemanticPreparationCoordinator implements AiProviderPreparationCoor
   private async prepareAttempt(
     revision: StoredAiProviderRevision,
     context: PreparationContext,
-    attempt: number,
-    sourceGeneration: bigint,
+    { attempt, sourceGeneration }: AttemptState,
   ): Promise<PreparationResult> {
-    const { scope, startedAt } = context;
     const documents = await this.collect(revision.semanticInputVersion);
     const result = await this.embedMissing(documents, revision.id, context);
     const current = await this.collect(revision.semanticInputVersion);
@@ -134,23 +142,34 @@ export class SemanticPreparationCoordinator implements AiProviderPreparationCoor
       };
     }
     if (attempt >= 2) {
-      const currentCached = new Set(
-        await this.semanticRepository.findCachedHashes(
-          scope,
-          current.map(({ input }) => input.contentHash),
-        ),
-      );
-      const completed = current.filter(({ input }) => currentCached.has(input.contentHash)).length;
-      return {
-        completed,
-        total: current.length,
-        failed: Math.max(1, current.length - completed),
-        elapsedMs: Math.max(0, Date.now() - startedAt),
-        sourceFingerprint: sourceFingerprint(current),
-        sourceGeneration: currentSourceGeneration,
-      };
+      return this.describeUnsettled(current, context, currentSourceGeneration);
     }
-    return this.prepareAttempt(revision, context, attempt + 1, currentSourceGeneration);
+    return this.prepareAttempt(revision, context, {
+      attempt: attempt + 1,
+      sourceGeneration: currentSourceGeneration,
+    });
+  }
+
+  private async describeUnsettled(
+    current: readonly PreparationDocument[],
+    { scope, startedAt }: PreparationContext,
+    sourceGeneration: bigint,
+  ): Promise<PreparationResult> {
+    const currentCached = new Set(
+      await this.semanticRepository.findCachedHashes(
+        scope,
+        current.map(({ input }) => input.contentHash),
+      ),
+    );
+    const completed = current.filter(({ input }) => currentCached.has(input.contentHash)).length;
+    return {
+      completed,
+      total: current.length,
+      failed: Math.max(1, current.length - completed),
+      elapsedMs: Math.max(0, Date.now() - startedAt),
+      sourceFingerprint: sourceFingerprint(current),
+      sourceGeneration,
+    };
   }
 
   private async collect(inputVersion: string): Promise<readonly PreparationDocument[]> {
@@ -165,43 +184,18 @@ export class SemanticPreparationCoordinator implements AiProviderPreparationCoor
   private async embedMissing(
     documents: readonly PreparationDocument[],
     revisionId: string,
-    { scope, embeddings, startedAt, onProgress }: PreparationContext,
+    context: PreparationContext,
   ): Promise<PreparationResult> {
+    const { scope, startedAt, onProgress } = context;
     const hashes = documents.map(({ input }) => input.contentHash);
     const cached = new Set(await this.semanticRepository.findCachedHashes(scope, hashes));
     const missing = documents.filter(({ input }) => !cached.has(input.contentHash));
-    const total = documents.length;
-    const initial = {
-      completed: cached.size,
-      total,
-      failed: 0,
-      elapsedMs: Math.max(0, Date.now() - startedAt),
-      sourceFingerprint: sourceFingerprint(documents),
-      sourceGeneration: await this.reports.getSourceGeneration(),
-    };
-    await onProgress(initial);
-    const results = await mapWithConcurrency(
-      chunks(missing, this.batchSize),
-      this.batchConcurrency,
-      (batch) =>
-        this.embedBatch(batch, scope, embeddings).catch(() =>
-          Promise.allSettled(
-            batch.map(({ locator }) =>
-              this.enqueuer.enqueue(locator, {
-                configurationRevisionId: revisionId,
-                scope,
-              }),
-            ),
-          ).then(() => ({ completed: 0, failed: batch.length })),
-        ),
-    );
-    const completed =
-      initial.completed + results.reduce((sum, result) => sum + result.completed, 0);
-    const failed = results.reduce((sum, result) => sum + result.failed, 0);
+    await this.reportCachedProgress(documents, cached.size, context);
+    const results = await this.embedInBatches(missing, revisionId, context);
     const progress = {
-      completed,
-      total,
-      failed,
+      completed: cached.size + results.reduce((sum, result) => sum + result.completed, 0),
+      total: documents.length,
+      failed: results.reduce((sum, result) => sum + result.failed, 0),
       elapsedMs: Math.max(0, Date.now() - startedAt),
     };
     await onProgress(progress);
@@ -212,11 +206,49 @@ export class SemanticPreparationCoordinator implements AiProviderPreparationCoor
     };
   }
 
+  private async reportCachedProgress(
+    documents: readonly PreparationDocument[],
+    completed: number,
+    { startedAt, onProgress }: PreparationContext,
+  ): Promise<void> {
+    const initial = {
+      completed,
+      total: documents.length,
+      failed: 0,
+      elapsedMs: Math.max(0, Date.now() - startedAt),
+      sourceFingerprint: sourceFingerprint(documents),
+      sourceGeneration: await this.reports.getSourceGeneration(),
+    };
+    await onProgress(initial);
+  }
+
+  private embedInBatches(
+    missing: readonly PreparationDocument[],
+    revisionId: string,
+    { scope, embeddings }: PreparationContext,
+  ) {
+    return mapWithConcurrency(chunks(missing, this.batchSize), this.batchConcurrency, (batch) =>
+      this.embedBatch(batch, scope, embeddings).catch(() =>
+        this.requeueBatch(batch, { configurationRevisionId: revisionId, scope }),
+      ),
+    );
+  }
+
+  // A batch that failed to embed is queued document by document for a later run.
+  private requeueBatch(
+    batch: readonly PreparationDocument[],
+    target: SemanticIndexRuntimeContext,
+  ): Promise<BatchCount> {
+    return Promise.allSettled(
+      batch.map(({ locator }) => this.enqueuer.enqueue(locator, target)),
+    ).then(() => ({ completed: 0, failed: batch.length }));
+  }
+
   private async embedBatch(
     batch: readonly PreparationDocument[],
     scope: SemanticEmbeddingScope,
     embeddings: EmbeddingPort,
-  ): Promise<Readonly<{ completed: number; failed: number }>> {
+  ): Promise<BatchCount> {
     const documents = await embeddings.embedDocuments(
       batch.map(({ input }) => ({
         contentHash: input.contentHash,

@@ -110,7 +110,8 @@ function makeHarness(error: TRPCClientError<never>) {
   ]);
   const client = new QueryClient({
     defaultOptions: {
-      queries: { retry: false },
+      // As in the app, a view that mounts over just-loaded data does not read it again.
+      queries: { retry: false, staleTime: 60_000 },
       mutations: { retry: false },
     },
   });
@@ -147,15 +148,16 @@ describe("ViewerReportShell query error reporting", () => {
         wrapper: Providers,
       });
 
-      if (mode === "form") {
-        expect(await screen.findByText(/report not found/i)).toBeVisible();
-      } else {
-        expect(await screen.findByText(/slides could not load/i)).toBeVisible();
-      }
+      expect(await screen.findByText(/report not found/i)).toBeVisible();
+      // Slides drop their own header too, so the state is the whole page in both views.
+      expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+      expect(screen.queryByRole("button", { name: "Retry" })).not.toBeInTheDocument();
 
+      const event =
+        mode === "form" ? "weeklyReport.get.load_failed" : "reportSlides.weeklyReport.load_failed";
       expect(mockLogClientError).toHaveBeenCalledTimes(1);
       expect(mockLogClientError).toHaveBeenCalledWith(
-        mode === "form" ? "weeklyReport.get.load_failed" : "headSlides.weeklyReport.load_failed",
+        event,
         error,
         expect.objectContaining({ procedure: "weeklyReport.get" }),
       );
@@ -190,7 +192,8 @@ describe("ViewerReportShell query error reporting", () => {
       });
       expect(mockLogClientError).toHaveBeenNthCalledWith(
         2,
-        mode === "form" ? "weeklyReport.get.load_failed" : "headSlides.weeklyReport.load_failed",
+        // The slides are loaded by now, so their deck reports the failed refresh.
+        mode === "form" ? event : "headSlides.weeklyReport.load_failed",
         error,
         expect.objectContaining({ procedure: "weeklyReport.get" }),
       );

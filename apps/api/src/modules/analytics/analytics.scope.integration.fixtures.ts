@@ -52,6 +52,60 @@ export interface AnalyticsSnapshotSection {
   readonly risks?: number;
 }
 
+function snapshotProjects(section: AnalyticsSnapshotSection) {
+  if (section.projectId === undefined) return [];
+  return [
+    {
+      projectId: section.projectId,
+      projectName: section.projectName ?? "Project",
+      trafficLight: section.status ?? null,
+      ownedStages: [],
+      stageSet: [],
+      ownerGroupId: section.groupId,
+    },
+  ];
+}
+
+function snapshotRisks(section: AnalyticsSnapshotSection) {
+  return Array.from({ length: section.risks ?? 0 }, (_unused, index) => ({
+    id: `${section.sectionId.slice(0, -4)}1${String(index).padStart(3, "0")}`,
+    stableId: `${section.sectionId.slice(0, -4)}2${String(index).padStart(3, "0")}`,
+    projectId: section.projectId,
+    activityId: null,
+    risk: `risk ${String(index)}`,
+    impact: "impact",
+    mitigation: "mitigation",
+    severity: "at-risk",
+    stageNames: ["Development"],
+  }));
+}
+
+function snapshotSection(
+  section: AnalyticsSnapshotSection,
+  report: { readonly reportId: string; readonly publishedAt: Date },
+) {
+  return {
+    reportSectionId: section.sectionId,
+    reportId: report.reportId,
+    authorId: section.authorId,
+    authorName: section.authorName,
+    authorRole: "lead",
+    version: 1,
+    status: section.sectionStatus,
+    submittedAt: section.sectionStatus === "submitted" ? report.publishedAt.toISOString() : null,
+    late: false,
+    projects: snapshotProjects(section),
+    referencedProjects: [],
+    items: [],
+    risks: snapshotRisks(section),
+    decisions: [],
+    activities: [],
+    reviews: [],
+    groupId: section.groupId,
+    groupName: section.groupName,
+  };
+}
+
 export function analyticsSnapshot(args: {
   readonly reportId: string;
   readonly periodStart: Date | string;
@@ -73,47 +127,6 @@ export function analyticsSnapshot(args: {
       status: "green",
       totals: { green: 0, yellow: 0, red: 0 },
     },
-    sections: args.sections.map((section) => ({
-      reportSectionId: section.sectionId,
-      reportId: args.reportId,
-      authorId: section.authorId,
-      authorName: section.authorName,
-      authorRole: "lead",
-      version: 1,
-      status: section.sectionStatus,
-      submittedAt: section.sectionStatus === "submitted" ? args.publishedAt.toISOString() : null,
-      late: false,
-      projects:
-        section.projectId === undefined
-          ? []
-          : [
-              {
-                projectId: section.projectId,
-                projectName: section.projectName ?? "Project",
-                trafficLight: section.status ?? null,
-                ownedStages: [],
-                stageSet: [],
-                ownerGroupId: section.groupId,
-              },
-            ],
-      referencedProjects: [],
-      items: [],
-      risks: Array.from({ length: section.risks ?? 0 }, (_unused, index) => ({
-        id: `${section.sectionId.slice(0, -4)}1${String(index).padStart(3, "0")}`,
-        stableId: `${section.sectionId.slice(0, -4)}2${String(index).padStart(3, "0")}`,
-        projectId: section.projectId,
-        activityId: null,
-        risk: `risk ${String(index)}`,
-        impact: "impact",
-        mitigation: "mitigation",
-        severity: "at-risk",
-        stageNames: ["Development"],
-      })),
-      decisions: [],
-      activities: [],
-      reviews: [],
-      groupId: section.groupId,
-      groupName: section.groupName,
-    })),
+    sections: args.sections.map((section) => snapshotSection(section, args)),
   };
 }

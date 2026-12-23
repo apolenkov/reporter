@@ -122,24 +122,26 @@ const createEntry = (): AiFeaturePromptCatalogEntry => {
   return entry;
 };
 
-export const composePromptSet = (
-  entry: Pick<
-    AiFeaturePromptCatalogEntry,
-    | "featureKey"
-    | "slots"
-    | "lockedCore"
-    | "promptVersions"
-    | "coreContractVersion"
-    | "composerVersion"
-    | "servingContractVersion"
-  >,
-  editable: AiPromptContents,
-  snapshot: Readonly<Record<AiPromptSlot, string>>,
-): AiComposedPromptSet => {
-  const parsed = aiPromptContentsSchema.safeParse(editable);
-  if (!parsed.success) throw new Error("Invalid report-assistant prompt edit");
-  const promptContents = parsed.data;
-  const effectivePrompts = Object.fromEntries(
+type ComposableEntry = Pick<
+  AiFeaturePromptCatalogEntry,
+  | "featureKey"
+  | "slots"
+  | "lockedCore"
+  | "promptVersions"
+  | "coreContractVersion"
+  | "composerVersion"
+  | "servingContractVersion"
+>;
+
+type SlotPrompts = Readonly<Record<AiPromptSlot, string>>;
+
+// Rejects a core snapshot that differs from the catalog's locked core.
+const appendEditableTails = (
+  entry: ComposableEntry,
+  promptContents: AiPromptContents,
+  snapshot: SlotPrompts,
+): SlotPrompts =>
+  Object.fromEntries(
     entry.slots.map((slot) => {
       const core = snapshot[slot];
       if (!core || core !== entry.lockedCore[slot]) {
@@ -147,7 +149,17 @@ export const composePromptSet = (
       }
       return [slot, `${core}${AI_PROMPT_EDITABLE_TAIL_SEPARATOR}${promptContents[slot]}`];
     }),
-  ) as Readonly<Record<AiPromptSlot, string>>;
+  ) as SlotPrompts;
+
+export const composePromptSet = (
+  entry: ComposableEntry,
+  editable: AiPromptContents,
+  snapshot: SlotPrompts,
+): AiComposedPromptSet => {
+  const parsed = aiPromptContentsSchema.safeParse(editable);
+  if (!parsed.success) throw new Error("Invalid report-assistant prompt edit");
+  const promptContents = parsed.data;
+  const effectivePrompts = appendEditableTails(entry, promptContents, snapshot);
   const serialized = canonicalContent(entry.featureKey, entry.slots, effectivePrompts);
   if (serialized.length > AI_PROMPT_BUNDLE_EFFECTIVE_LIMIT) {
     throw new AiPromptCompositionLimitError();

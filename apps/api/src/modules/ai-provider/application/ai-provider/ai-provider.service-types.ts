@@ -1,4 +1,5 @@
-import { AiProviderLifecycle, AiProviderProfile, type Prisma } from "@prisma/client";
+import type { AiProviderLifecycle } from "@prisma/client";
+import { AiProviderProfile, type Prisma } from "@prisma/client";
 import type {
   AiProviderCapabilityTestResult,
   AiProviderProfile as SharedAiProviderProfile,
@@ -14,10 +15,8 @@ import type {
   AiProviderConfigurationRepository,
   StoredAiProviderRevision,
 } from "../../infrastructure/ai-provider/ai-provider.repository.js";
-import {
-  AesGcmCredentialCodec,
-  type StoredCredential,
-} from "../../infrastructure/ai-provider/credential-codec.js";
+import type { AesGcmCredentialCodec } from "../../infrastructure/ai-provider/credential-codec.js";
+import { type StoredCredential } from "../../infrastructure/ai-provider/credential-codec.js";
 import type { AiProviderTestEnqueuer } from "../../infrastructure/ai-provider-test.queue.js";
 import type { AiRuntimeHealth } from "./ai-runtime-health.js";
 

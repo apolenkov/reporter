@@ -1,4 +1,4 @@
-import { Prisma } from "@prisma/client";
+import type { Prisma } from "@prisma/client";
 import {
   mapPrismaToReportSection,
   reportSectionFullInclude,
@@ -29,6 +29,22 @@ type SectionForPeriodRow = Prisma.ReportSectionGetPayload<{
 }>;
 
 export type SectionForPeriodResult = SectionForPeriodRead;
+
+export interface GroupPeerTarget {
+  readonly authorId: string;
+  readonly peerUserId: string;
+}
+
+const reopenContextSelect = {
+  authorId: true,
+  status: true,
+  report: { select: { periodStatus: true, archived: true } },
+  reopenRequests: {
+    where: { status: "pending" },
+    select: { id: true },
+    take: 1,
+  },
+} as const satisfies Prisma.ReportSectionSelect;
 
 // Shared mapping for `getSectionForPeriod` and its group-scoped twin — both
 // share `sectionForPeriodInclude`, so the row shape and derived
@@ -83,8 +99,7 @@ export async function getSectionForPeriod(
 export async function getSectionForPeriodAsGroupPeer(
   prisma: PrismaReader,
   reportId: string,
-  authorId: string,
-  peerUserId: string,
+  { authorId, peerUserId }: GroupPeerTarget,
 ): Promise<SectionForPeriodResult | null> {
   const row = await prisma.reportSection.findFirst({
     where: {
@@ -108,16 +123,7 @@ export async function getSectionReopenContext(
 ): Promise<{ authorId: string; facts: ReopenEligibilityFacts } | null> {
   const row = await prisma.reportSection.findUnique({
     where: { id: sectionId },
-    select: {
-      authorId: true,
-      status: true,
-      report: { select: { periodStatus: true, archived: true } },
-      reopenRequests: {
-        where: { status: "pending" },
-        select: { id: true },
-        take: 1,
-      },
-    },
+    select: reopenContextSelect,
   });
 
   if (!row) {

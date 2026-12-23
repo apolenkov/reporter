@@ -178,7 +178,9 @@ async function publishFailsWith(error: Error): Promise<void> {
 
 async function preservesProjectionOnPublishFailure(): Promise<void> {
   await publishFailsWith(new Error("publish failed"));
-  await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("publish failed"));
+  await waitFor(() =>
+    expect(screen.getByRole("status")).toHaveTextContent("Failed to publish period"),
+  );
   expect(invalidatePeriodLifecycle).not.toHaveBeenCalled();
   expect(toast.error).not.toHaveBeenCalled();
 }
@@ -200,13 +202,15 @@ async function keepsRefusalWhenReportReloadFails(): Promise<void> {
   );
   render(<HeadPublishLockAction reportId="report-a" />, { wrapper: Providers });
   await userEvent.click(await screen.findByRole("button", { name: /^publish$/i }));
-  await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("publish failed"));
+  await waitFor(() =>
+    expect(screen.getByRole("status")).toHaveTextContent("Failed to publish period"),
+  );
 
   reportFails = true;
   await act(() => client.refetchQueries());
 
   await waitFor(() => expect(logClientError).toHaveBeenCalled());
-  expect(screen.getByRole("status")).toHaveTextContent("publish failed");
+  expect(screen.getByRole("status")).toHaveTextContent("Failed to publish period");
 }
 
 async function exposesQueryRecovery(): Promise<void> {

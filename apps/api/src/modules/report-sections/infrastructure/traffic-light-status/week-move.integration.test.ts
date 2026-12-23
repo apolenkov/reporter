@@ -94,13 +94,17 @@ async function leadCaller() {
   ).createCaller({ ...ctx, auditLogger: createNullAuditLogger() });
 }
 
+interface ItemPlacement {
+  readonly projectId: string;
+  readonly type: "current" | "next";
+}
+
 // One item in the fixture stage. Only `type` changes between the week moves;
 // the stableId, text, tag and progress are the same on every save.
 function draftPayload(
   reportSectionId: string,
   version: number,
-  projectId: string,
-  type: "current" | "next",
+  { projectId, type }: ItemPlacement,
 ): DraftSavePayload {
   return {
     reportSectionId,
@@ -156,7 +160,10 @@ describe("week move through reports.saveDraft (integration)", () => {
     // the current week; the week-move scenarios start from that state.
     const lead = await leadCaller();
     await lead.reports.saveDraft(
-      draftPayload(testData.section.id, testData.section.version, testData.project.id, "current"),
+      draftPayload(testData.section.id, testData.section.version, {
+        projectId: testData.project.id,
+        type: "current",
+      }),
     );
     expectDefined(await readSection());
   });
@@ -172,7 +179,10 @@ describe("week move through reports.saveDraft (integration)", () => {
     expect(before.items.at(0)?.type).toBe("current");
 
     await lead.reports.saveDraft(
-      draftPayload(testData.section.id, before.version, testData.project.id, "next"),
+      draftPayload(testData.section.id, before.version, {
+        projectId: testData.project.id,
+        type: "next",
+      }),
     );
 
     const after = expectDefined(await readSection());
@@ -192,11 +202,17 @@ describe("week move through reports.saveDraft (integration)", () => {
     const start = expectDefined(await readSection());
 
     await lead.reports.saveDraft(
-      draftPayload(testData.section.id, start.version, testData.project.id, "next"),
+      draftPayload(testData.section.id, start.version, {
+        projectId: testData.project.id,
+        type: "next",
+      }),
     );
     const middle = expectDefined(await readSection());
     await lead.reports.saveDraft(
-      draftPayload(testData.section.id, middle.version, testData.project.id, "current"),
+      draftPayload(testData.section.id, middle.version, {
+        projectId: testData.project.id,
+        type: "current",
+      }),
     );
 
     const end = expectDefined(await readSection());
@@ -217,14 +233,20 @@ describe("week move through reports.saveDraft (integration)", () => {
     const start = expectDefined(await readSection());
 
     await lead.reports.saveDraft(
-      draftPayload(testData.section.id, start.version, testData.project.id, "next"),
+      draftPayload(testData.section.id, start.version, {
+        projectId: testData.project.id,
+        type: "next",
+      }),
     );
     const moved = expectDefined(await readSection());
 
     // The expected version was used by the successful move, so the write is stale.
     await expect(
       lead.reports.saveDraft(
-        draftPayload(testData.section.id, start.version, testData.project.id, "current"),
+        draftPayload(testData.section.id, start.version, {
+          projectId: testData.project.id,
+          type: "current",
+        }),
       ),
     ).rejects.toMatchObject({ code: "CONFLICT" });
 

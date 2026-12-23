@@ -3,10 +3,10 @@ import { reportSectionReadModelSchema } from "@weeklyreport/shared";
 import { type Mock } from "vitest";
 
 import type { ReportOccurrence } from "../../domain/period-source-selection/report-retrieval.types.js";
-import { ReportAssistantService } from "../report-assistant-2/report-assistant.service.js";
+import type { ReportAssistantService } from "../report-assistant-2/report-assistant.service.js";
 import type { ReportAssistantTelemetry } from "../report-assistant-2/report-assistant.telemetry.js";
 import type { ReportSearchRepository } from "../report-assistant-2/report-search.repository.js";
-import { SemanticRetrievalService } from "../semantic-preparation/semantic-retrieval.service.js";
+import type { SemanticRetrievalService } from "../semantic-preparation/semantic-retrieval.service.js";
 import type {
   CitationRepairInput,
   GroundedAnswer,
@@ -28,6 +28,35 @@ export const PRODUCT_ID = "eeb16c80-2f85-48a0-b838-d8096981ddba";
 
 export const FOREIGN_AUTHOR_ID = "9f57f7b0-5c30-4d16-b5b0-07cfb3beab6c";
 
+const ownedProject = (): ReportSectionReadModel["projects"][number] => ({
+  projectId: PRODUCT_ID,
+  projectName: "CRM Portal",
+  trafficLight: "green",
+  ownedStages: [],
+  stageSet: [],
+  ownerGroupId: null,
+});
+
+const releaseItem = (text: string): ReportSectionReadModel["items"][number] => ({
+  projectId: PRODUCT_ID,
+  type: "current",
+  text,
+  tag: "release",
+  workflowStatus: "in_progress",
+  carriedOver: false,
+  priorityRank: null,
+  stageNames: ["Development"],
+});
+
+const releaseRisk = (): ReportSectionReadModel["risks"][number] => ({
+  projectId: PRODUCT_ID,
+  risk: "Release blocker",
+  impact: "Customer delay",
+  mitigation: "Roll back safely",
+  severity: "blocked",
+  stageNames: ["Development"],
+});
+
 export const section = (
   itemText = "Ship the release",
   authorId = ACTOR_ID,
@@ -42,40 +71,11 @@ export const section = (
   status: "submitted",
   submittedAt: null,
   late: false,
-  projects: [
-    {
-      projectId: PRODUCT_ID,
-      projectName: "CRM Portal",
-      trafficLight: "green",
-      ownedStages: [],
-      stageSet: [],
-      ownerGroupId: null,
-    },
-  ],
+  projects: [ownedProject()],
   referencedProjects: [],
   reviews: [],
-  items: [
-    {
-      projectId: PRODUCT_ID,
-      type: "current",
-      text: itemText,
-      tag: "release",
-      workflowStatus: "in_progress",
-      carriedOver: false,
-      priorityRank: null,
-      stageNames: ["Development"],
-    },
-  ],
-  risks: [
-    {
-      projectId: PRODUCT_ID,
-      risk: "Release blocker",
-      impact: "Customer delay",
-      mitigation: "Roll back safely",
-      severity: "blocked",
-      stageNames: ["Development"],
-    },
-  ],
+  items: [releaseItem(itemText)],
+  risks: [releaseRisk()],
   decisions: [],
   activities: [],
 });
@@ -83,12 +83,12 @@ export const section = (
 export const parsedActivities = (activities: unknown): ReportSectionReadModel["activities"] =>
   reportSectionReadModelSchema.parse({ ...section(), activities }).activities;
 
+type OccurrenceContents = Pick<HarnessOptions, "additionalSections" | "decisions" | "activities">;
+
 export const occurrence = (
   itemText = "Ship the release",
   authorName = "Own Lead",
-  additionalSections: readonly ReportSectionReadModel[] = [],
-  decisions: ReportSectionReadModel["decisions"] = [],
-  activities: ReportSectionReadModel["activities"] = [],
+  { additionalSections = [], decisions = [], activities = [] }: OccurrenceContents = {},
 ): ReportOccurrence => ({
   reportId: REPORT_ID,
   periodId: PERIOD_ID,

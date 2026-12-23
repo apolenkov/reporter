@@ -216,7 +216,7 @@ describe("SlidePriorityStrip", () => {
     expect(name).toHaveClass("min-w-0", "break-words");
     const body = screen.getByText("Ship the export");
     expect(body).toHaveClass("min-w-0", "flex-1");
-    const card = expectDefined(badge.closest("div.rounded-\\[10px\\]"));
+    const card = expectDefined(badge.closest("div.rounded-md"));
     expect(card).toHaveClass("min-w-0");
     expect(card).not.toHaveClass("sm:flex-1");
   });
@@ -234,10 +234,13 @@ describe("SlidePriorityStrip", () => {
     render(<SlidePriorityStrip grid={grid} authorsById={new Map()} />);
 
     const strip = screen.getByTestId("slide-priority-strip");
-    expect(strip).toHaveClass("grid", "grid-cols-[repeat(auto-fill,minmax(min(100%,260px),1fr))]");
+    expect(strip).toHaveClass(
+      "grid",
+      "grid-cols-[repeat(auto-fill,minmax(min(100%,16.25rem),1fr))]",
+    );
     const cardElements = screen
       .getAllByText(/^Priority [a-e]$/)
-      .map((text) => text.closest("div.rounded-\\[10px\\]"));
+      .map((text) => text.closest("div.rounded-md"));
     expect(cardElements).toHaveLength(5);
     for (const card of cardElements) {
       expect(card).not.toHaveClass("sm:flex-1");

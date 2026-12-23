@@ -60,6 +60,21 @@ const sameSnapshot = (left: Prisma.JsonValue | null, right: Prisma.JsonValue | n
 const periodLabel = (row: Pick<ReportRow, "periodStart" | "weekLabel">): string =>
   row.weekLabel ?? row.periodStart.toISOString().slice(0, ISO_DATE_LENGTH);
 
+function parseSnapshotOrNull(payload: Prisma.JsonValue | null) {
+  try {
+    return parsePublishedSnapshot(payload);
+  } catch {
+    return null;
+  }
+}
+
+function findSnapshotSection(report: ReportRow, sectionId: string) {
+  const snapshot = parseSnapshotOrNull(report.publishedSnapshot);
+  return snapshot?.reportId === report.id
+    ? snapshot.sections.find(({ reportSectionId }) => reportSectionId === sectionId)
+    : undefined;
+}
+
 const occurrence = (
   report: ReportRow,
   source: ReportOccurrence["source"],
@@ -134,17 +149,7 @@ export class SemanticIndexPrismaSourceLoader implements SemanticIndexSourceLoade
     report: ReportRow,
   ): Promise<SearchCandidate | null> {
     if (!isPublishedSnapshotLifecycle(report)) return null;
-    const snapshot = (() => {
-      try {
-        return parsePublishedSnapshot(report.publishedSnapshot);
-      } catch {
-        return null;
-      }
-    })();
-    const section =
-      snapshot?.reportId === report.id
-        ? snapshot.sections.find(({ reportSectionId }) => reportSectionId === locator.sectionId)
-        : undefined;
+    const section = findSnapshotSection(report, locator.sectionId);
     if (!section) return null;
 
     // The published payload is immutable for this source. Re-read both the
@@ -154,15 +159,14 @@ export class SemanticIndexPrismaSourceLoader implements SemanticIndexSourceLoade
       where: { id: report.id },
       select: reportSelect,
     });
-    const currentRow = current;
     if (
-      !currentRow ||
-      !isPublishedSnapshotLifecycle(currentRow) ||
-      !sameSnapshot(currentRow.publishedSnapshot, report.publishedSnapshot)
+      !current ||
+      !isPublishedSnapshotLifecycle(current) ||
+      !sameSnapshot(current.publishedSnapshot, report.publishedSnapshot)
     ) {
       return null;
     }
-    return this.findCandidate(occurrence(currentRow, "snapshot", section), section, locator);
+    return this.findCandidate(occurrence(current, "snapshot", section), section, locator);
   }
 
   private findCandidate(

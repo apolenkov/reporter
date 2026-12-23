@@ -24,14 +24,24 @@ const DEV_TRANSPORT: EmailTransport = {
   sendMail: () => Promise.resolve(undefined),
 };
 
+function createSmtpTransport(env: EnvConfig, host: string): EmailTransport {
+  // env.schema guarantees the pair is all-or-none; the pass check keeps
+  // the types honest for callers that bypass env validation.
+  const auth =
+    env.SMTP_USER && env.SMTP_PASS ? { user: env.SMTP_USER, pass: env.SMTP_PASS } : undefined;
+  const port = env.SMTP_PORT ?? DEFAULT_SMTP_PORT;
+  return createMailTransport({
+    host,
+    port,
+    secure: port === IMPLICIT_TLS_SMTP_PORT,
+    auth,
+    ...(auth ? { requireTLS: true } : {}),
+  });
+}
+
 // EMAIL_PORT binds consumers to the interface so tests inject a double without nodemailer.
 export interface EmailPort {
-  readonly sendMail: (
-    to: string,
-    subject: string,
-    text: string,
-    from?: string | null,
-  ) => Promise<void>;
+  readonly sendMail: (to: string, content: PlainMail, from?: string | null) => Promise<void>;
   readonly sendMailMultipart: (
     to: string,
     content: MultipartMail,
@@ -39,10 +49,13 @@ export interface EmailPort {
   ) => Promise<void>;
 }
 
-export interface MultipartMail {
+interface PlainMail {
   readonly subject: string;
-  readonly html: string;
   readonly text: string;
+}
+
+export interface MultipartMail extends PlainMail {
+  readonly html: string;
 }
 
 export const EMAIL_PORT = Symbol("EMAIL_PORT");
@@ -62,31 +75,15 @@ export class EmailService implements EmailPort {
     this.fromAddress = env.SMTP_FROM ?? DEV_STREAM_TRANSPORT_FROM;
     const host = env.SMTP_HOST;
 
-    if (host) {
-      this.isDev = false;
-      // env.schema guarantees the pair is all-or-none; the pass check keeps
-      // the types honest for callers that bypass env validation.
-      const auth =
-        env.SMTP_USER && env.SMTP_PASS ? { user: env.SMTP_USER, pass: env.SMTP_PASS } : undefined;
-      this.transporter = createMailTransport({
-        host,
-        port: env.SMTP_PORT ?? DEFAULT_SMTP_PORT,
-        secure: (env.SMTP_PORT ?? DEFAULT_SMTP_PORT) === IMPLICIT_TLS_SMTP_PORT,
-        auth,
-        ...(auth ? { requireTLS: true } : {}),
-      });
-    } else {
-      this.isDev = true;
-      this.transporter = DEV_TRANSPORT;
-    }
+    this.isDev = !host;
+    this.transporter = host ? createSmtpTransport(env, host) : DEV_TRANSPORT;
   }
 
   // Per-call `from` lets the reminder processor pass AppSettings.notificationFromEmail
   // without mutating service state.
   readonly sendMail = async (
     to: string,
-    subject: string,
-    text: string,
+    { subject, text }: PlainMail,
     from?: string | null,
   ): Promise<void> => {
     const fromAddr = from ?? this.fromAddress;

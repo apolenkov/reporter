@@ -84,19 +84,20 @@ function HealthAttentionList({
               onInspect(unit.key, event.currentTarget)
             }
             className="flex min-h-[var(--touch-target-min)] w-full min-w-0 flex-wrap items-center justify-between gap-2 rounded-[var(--radius-sm)] border border-[var(--color-border-subtle)] px-3 py-2 text-left hover:bg-[var(--color-surface-hover)]"
-            aria-label={t("hl.i", { name: unit.name })}
           >
             <span className="min-w-0 flex-1 break-words">
               <span className="block text-sm font-semibold text-[var(--color-primary)]">
                 {unit.name}
-              </span>
+              </span>{" "}
               {healthLocations(unit, locale) ? (
                 <span className="block text-xs text-[var(--color-muted-foreground)]">
                   {healthLocations(unit, locale)}
                 </span>
               ) : null}
-            </span>
-            <SlideStatusBadge status={unit.status} labelVariant="screen" />
+            </span>{" "}
+            <SlideStatusBadge status={unit.status} labelVariant="screen" />{" "}
+            {/* The action follows the visible text, so the name starts with it. */}
+            <span className="sr-only">{t("hl.i")}</span>
           </Button>
         </li>
       ))}

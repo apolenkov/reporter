@@ -2,20 +2,11 @@
 
 import { MAX_REOPEN_REASON_LENGTH } from "@weeklyreport/shared";
 import { Button } from "@weeklyreport/ui/components/ui/button";
-import {
-  type JSX,
-  type ReactNode,
-  type RefObject,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-} from "react";
+import { DialogFooter } from "@weeklyreport/ui/components/ui/dialog";
+import { type JSX, type RefObject, useEffect, useRef, useState } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
-import { useDialogFocus } from "../../../../shared/hooks/dialogs/use-dialog-focus";
-import { DialogSurface } from "../../../../shared/ui/dialogs/dialog-surface";
-import { DocumentBodyPortal } from "../../../../shared/ui/dialogs/document-body-portal";
+import { FormDialog } from "../../../../shared/ui/dialogs/form-dialog";
 import { useDiscardGuard } from "../../../../shared/ui/dialogs/use-discard-guard";
 import { RecordTextareaField } from "../../../../shared/ui/forms/record-textarea-field";
 
@@ -44,26 +35,19 @@ function RequestReopenDialogContent({
   onConfirm,
   onCancel,
 }: Omit<RequestReopenDialogProps, "open">) {
+  const t = useTranslations("leadPeriod");
   const [reason, setReason] = useState("");
-  const dialogSurfaceRef = useRef<HTMLDivElement>(null);
   const reasonRef = useRef<HTMLTextAreaElement>(null);
-  const headingId = useId();
   const trimmedReason = reason.trim();
   const characterCount = Array.from(trimmedReason).length;
   const isTooLong = characterCount > MAX_REOPEN_REASON_LENGTH;
-  const { requestClose, discardDialog } = useDiscardGuard(trimmedReason.length > 0, onCancel);
-
-  // While the request is in flight the dialog stays put: no keyboard submit,
-  // no Escape/backdrop dismissal — the submit cannot be abandoned mid-flight.
-  const guardedCancel = pending ? () => undefined : requestClose;
-
-  // Escape + focus trap + restore-to-trigger via the shared primitive. The
-  // content component exists only while open.
-  useDialogFocus({
-    open: true,
-    onClose: guardedCancel,
-    containerRef: dialogSurfaceRef,
-  });
+  // While the request is in flight nothing dismisses the window, so the submit
+  // cannot be abandoned.
+  const { requestClose, discardDialog } = useDiscardGuard(
+    trimmedReason.length > 0,
+    onCancel,
+    pending,
+  );
 
   // The field is disabled while sending, which drops focus; a failed submit
   // hands it back so the lead can retry without re-finding the field.
@@ -78,23 +62,23 @@ function RequestReopenDialogContent({
     onConfirm(trimmedReason.length > 0 ? trimmedReason : undefined);
   }
 
-  function handleKeyDown(e: React.KeyboardEvent) {
-    if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
-      e.preventDefault();
-      handleConfirm();
-    }
-  }
-
   return (
-    <DocumentBodyPortal>
-      <ReopenDialogShell
-        surfaceRef={dialogSurfaceRef}
-        headingId={headingId}
+    <>
+      <FormDialog
+        title={t("requestReopen.title")}
+        description={t("requestReopen.description")}
         pending={pending}
-        onDismiss={guardedCancel}
-        onKeyDown={handleKeyDown}
+        onRequestClose={requestClose}
+        onSubmitShortcut={handleConfirm}
+        footer={
+          <ReopenDialogActions
+            pending={pending}
+            sendDisabled={isTooLong}
+            onCancel={requestClose}
+            onConfirm={handleConfirm}
+          />
+        }
       >
-        <ReopenDialogHeader headingId={headingId} />
         <ReopenReasonField
           reason={reason}
           characterCount={characterCount}
@@ -103,16 +87,10 @@ function RequestReopenDialogContent({
           error={error}
           textareaRef={reasonRef}
         />
-        <ReopenDialogFootnote />
-        <ReopenDialogActions
-          pending={pending}
-          sendDisabled={isTooLong}
-          onCancel={requestClose}
-          onConfirm={handleConfirm}
-        />
-      </ReopenDialogShell>
+        <p className="mt-3 text-compact text-muted-foreground">{t("requestReopen.footnote")}</p>
+      </FormDialog>
       {discardDialog}
-    </DocumentBodyPortal>
+    </>
   );
 }
 
@@ -134,7 +112,7 @@ function ReopenReasonField({
   const t = useTranslations("leadPeriod");
   return (
     <>
-      <div className="mt-4">
+      <div>
         <RecordTextareaField
           id="reopen-reason"
           label={t("requestReopen.label")}
@@ -159,60 +137,6 @@ function ReopenReasonField({
   );
 }
 
-// Backdrop + centred surface. Clicking the backdrop dismisses; clicks inside
-// the surface are stopped so they never reach it.
-function ReopenDialogShell({
-  surfaceRef,
-  headingId,
-  pending,
-  onDismiss,
-  onKeyDown,
-  children,
-}: {
-  readonly surfaceRef: RefObject<HTMLDivElement | null>;
-  readonly headingId: string;
-  readonly pending: boolean;
-  readonly onDismiss: () => void;
-  readonly onKeyDown: (e: React.KeyboardEvent) => void;
-  readonly children: ReactNode;
-}) {
-  return (
-    <DialogSurface
-      isPending={pending}
-      surfaceRef={surfaceRef}
-      onDismiss={onDismiss}
-      onBackdropKeyDown={onKeyDown}
-      surfaceClassName="mx-4 flex max-h-[calc(100dvh-2rem)] w-full max-w-lg flex-col overflow-y-auto rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-popover)] p-6 shadow-2xl"
-      ariaLabelledBy={headingId}
-    >
-      {children}
-    </DialogSurface>
-  );
-}
-
-function ReopenDialogHeader({ headingId }: { readonly headingId: string }) {
-  const t = useTranslations("leadPeriod");
-  return (
-    <>
-      <h2 id={headingId} className="text-lg font-semibold text-[var(--color-foreground)]">
-        {t("requestReopen.title")}
-      </h2>
-      <p className="mt-2 text-sm text-[var(--color-muted-foreground)]">
-        {t("requestReopen.description")}
-      </p>
-    </>
-  );
-}
-
-function ReopenDialogFootnote() {
-  const t = useTranslations("leadPeriod");
-  return (
-    <p className="mt-3 text-compact text-[var(--color-muted-foreground)]">
-      {t("requestReopen.footnote")}
-    </p>
-  );
-}
-
 interface ReopenDialogActionsProps {
   readonly pending: boolean;
   readonly sendDisabled: boolean;
@@ -229,7 +153,7 @@ function ReopenDialogActions({
   const t = useTranslations("leadPeriod");
   const common = useTranslations("common");
   return (
-    <div className="sticky -bottom-6 -mx-6 -mb-6 mt-5 flex flex-wrap justify-end gap-3 border-t border-[var(--color-border)] bg-[var(--color-popover)] px-6 pt-3 pb-6">
+    <DialogFooter>
       <Button type="button" variant="outline" onClick={onCancel} disabled={pending}>
         {common("actions.cancel")}
       </Button>
@@ -241,6 +165,6 @@ function ReopenDialogActions({
           {t("requestReopen.sending")}
         </span>
       ) : null}
-    </div>
+    </DialogFooter>
   );
 }

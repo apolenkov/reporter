@@ -45,6 +45,8 @@ export function ReopenTabLabel(): JSX.Element {
         count={count}
         testId="reopen-tab-count"
         unavailable={countQuery.isError}
+        // Red is for the failed load; a number that loaded is only information.
+        tone={countQuery.isError ? "destructive" : "neutral"}
       />
     </span>
   );

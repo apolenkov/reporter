@@ -32,8 +32,9 @@ vi.mock("../../slides", () => ({
 }));
 
 vi.mock("../../report-pages", async () => ({
-  findReportPublication: (await import("../../report-pages/ui/report-summary/report-publication"))
-    .findReportPublication,
+  useReportPublication: (
+    await import("../../report-pages/ui/report-summary/use-report-publication")
+  ).useReportPublication,
   WeeklyReportPage: ({
     documentActionsLeading,
     contextControls,

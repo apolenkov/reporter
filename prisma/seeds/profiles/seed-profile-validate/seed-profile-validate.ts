@@ -7,7 +7,7 @@ import pg from "pg";
 import { assertE2eRuntimeDestructive } from "../../../guards/destructive-guard.js";
 import { isEntrypoint } from "../../../guards/entrypoint.js";
 import { requireEnv } from "../../../guards/require-env.js";
-import { parseSeedProfile } from "../seed-profile-contract.js";
+import { parseSeedProfile, type SeedProfile } from "../seed-profile-contract.js";
 import { type SeedProfileSnapshot, validateSeedProfile } from "./seed-profile-validator.js";
 
 export function formatSeedProfileValidationSummary(snapshot: SeedProfileSnapshot): string {
@@ -17,33 +17,37 @@ export function formatSeedProfileValidationSummary(snapshot: SeedProfileSnapshot
   return `[seed-profile:${snapshot.profile}] validated: ${counts}`;
 }
 
-async function main(): Promise<void> {
-  const profile = parseSeedProfile(process.argv[2]);
-  const databaseUrl = requireEnv("DATABASE_URL");
-  assertE2eRuntimeDestructive("seed-profile-validate");
-  const pool = new pg.Pool({ connectionString: databaseUrl });
-  const state: {
-    prisma: PrismaClient | null;
-    primaryFailed: boolean;
-    primary: unknown;
-  } = {
+interface ValidationAttempt {
+  prisma: PrismaClient | null;
+  failed: boolean;
+  error: unknown;
+  readonly summaries: string[];
+}
+
+// The client and the failure are captured, not thrown, so that cleanup always runs.
+async function attemptValidation(pool: pg.Pool, profile: SeedProfile): Promise<ValidationAttempt> {
+  const attempt: ValidationAttempt = {
     prisma: null,
-    primaryFailed: false,
-    primary: undefined,
+    failed: false,
+    error: undefined,
+    summaries: [],
   };
-  const summaries: string[] = [];
   try {
     const prisma = new PrismaClient({ adapter: new PrismaPg(pool) });
-    state.prisma = prisma;
+    attempt.prisma = prisma;
     const snapshot = await validateSeedProfile(prisma, profile);
-    summaries.push(formatSeedProfileValidationSummary(snapshot));
+    attempt.summaries.push(formatSeedProfileValidationSummary(snapshot));
   } catch (error) {
-    state.primaryFailed = true;
-    state.primary = error;
+    attempt.failed = true;
+    attempt.error = error;
   }
+  return attempt;
+}
+
+async function closeConnections(prisma: PrismaClient | null, pool: pg.Pool): Promise<unknown[]> {
   const cleanupErrors: unknown[] = [];
   try {
-    if (state.prisma) await state.prisma.$disconnect();
+    if (prisma) await prisma.$disconnect();
   } catch (error) {
     cleanupErrors.push(error);
   }
@@ -52,20 +56,37 @@ async function main(): Promise<void> {
   } catch (error) {
     cleanupErrors.push(error);
   }
-  if (state.primaryFailed) {
+  return cleanupErrors;
+}
+
+function throwValidationFailures(
+  { failed, error }: ValidationAttempt,
+  cleanupErrors: readonly unknown[],
+): void {
+  if (failed) {
     if (cleanupErrors.length > 0) {
       throw new AggregateError(
-        [state.primary, ...cleanupErrors],
+        [error, ...cleanupErrors],
         "Seed profile validation and cleanup failed",
-        { cause: state.primary },
+        { cause: error },
       );
     }
-    throw state.primary;
+    throw error;
   }
   if (cleanupErrors.length > 0) {
     throw new AggregateError(cleanupErrors, "Seed profile validation cleanup failed");
   }
-  for (const summary of summaries) console.log(summary);
+}
+
+async function main(): Promise<void> {
+  const profile = parseSeedProfile(process.argv[2]);
+  const databaseUrl = requireEnv("DATABASE_URL");
+  assertE2eRuntimeDestructive("seed-profile-validate");
+  const pool = new pg.Pool({ connectionString: databaseUrl });
+  const attempt = await attemptValidation(pool, profile);
+  const cleanupErrors = await closeConnections(attempt.prisma, pool);
+  throwValidationFailures(attempt, cleanupErrors);
+  for (const summary of attempt.summaries) console.log(summary);
 }
 
 if (isEntrypoint(import.meta.url)) {

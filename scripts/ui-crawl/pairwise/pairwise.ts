@@ -21,10 +21,9 @@ function combinations(left: Factor, right: Factor): readonly Pair[] {
 function requirements(factors: readonly Factor[]): Map<string, Pair> {
   const remaining = new Map<string, Pair>();
   for (const [index, left] of factors.entries()) {
-    for (const right of factors.slice(index + 1)) {
-      for (const pair of combinations(left, right)) {
-        remaining.set(pairKey(...pair), pair);
-      }
+    const pairs = factors.slice(index + 1).flatMap((right) => combinations(left, right));
+    for (const pair of pairs) {
+      remaining.set(pairKey(...pair), pair);
     }
   }
   return remaining;

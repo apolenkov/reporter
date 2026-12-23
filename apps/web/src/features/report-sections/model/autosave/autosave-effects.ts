@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import type { AppLocale } from "../../../../i18n/config";
 import { createTranslatorFor } from "../../../../i18n/translate";
 import { mutationErrorMessage } from "../../../../shared/lib/errors/mutation-error-message";
+import { isLeaveApproved } from "../../../../shared/lib/leave-guard/leave-guard";
 import {
   isLeadFormWriteConflict,
   LeadFormWriteError,
@@ -159,6 +160,7 @@ export function useBeforeUnloadGuard(dirty: boolean): void {
   useEffect(() => {
     if (!dirty) return;
     const handler: EventListener = (event: Event) => {
+      if (isLeaveApproved()) return;
       event.preventDefault();
     };
     window.addEventListener("beforeunload", handler);

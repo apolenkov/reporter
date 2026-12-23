@@ -1,4 +1,4 @@
-import type { Prisma, PrismaClient } from "@prisma/client";
+import type { Prisma, PrismaClient, RecordComment } from "@prisma/client";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
 import type { PrismaService } from "../../../infrastructure/prisma/prisma.service.js";
@@ -57,6 +57,19 @@ function pauseAfterLineageRead(prisma: PrismaClient, pause: () => Promise<void>)
         }, options);
     },
   });
+}
+
+function expectLeadReplies(
+  rows: readonly RecordComment[],
+  { authorId, earliestId }: { authorId: string; earliestId: string },
+) {
+  for (const row of rows) {
+    expect(row.reviewerId).toBe(authorId);
+    expect(row.createdAt).toEqual(
+      row.id === earliestId ? new Date(EQUAL_TIME.getTime() - 1000) : EQUAL_TIME,
+    );
+    expect(row.text).toBe(row.id === earliestId ? "Earlier timestamp" : "Identical text");
+  }
 }
 
 describe("Lead replies versus canonical save (PostgreSQL integration)", () => {
@@ -267,13 +280,7 @@ describe("Lead replies versus canonical save (PostgreSQL integration)", () => {
         expectedIds,
       );
       expect((await liveRows()).map((c) => c.id)).toEqual(expectedIds);
-      for (const row of await liveRows()) {
-        expect(row.reviewerId).toBe(data.lead.id);
-        expect(row.createdAt).toEqual(
-          row.id === third.id ? new Date(EQUAL_TIME.getTime() - 1000) : EQUAL_TIME,
-        );
-        expect(row.text).toBe(row.id === third.id ? "Earlier timestamp" : "Identical text");
-      }
+      expectLeadReplies(await liveRows(), { authorId: data.lead.id, earliestId: third.id });
     }
     const staleDraft = await model();
     await repo.deleteComment(first.id, {

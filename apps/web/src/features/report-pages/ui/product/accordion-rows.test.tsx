@@ -113,6 +113,6 @@ describe("ItemRow", () => {
 
     const marker = screen.getByText("1.");
     expect(marker).toHaveClass("leading-none");
-    expect(marker.parentElement).toHaveClass("flex", "min-h-[22px]", "items-center");
+    expect(marker.parentElement).toHaveClass("flex", "min-h-5.5", "items-center");
   });
 });

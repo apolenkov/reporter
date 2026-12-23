@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { z } from "zod";
 
 import { leadItemCommentInputSchema } from "./lead-item-discussion.schema.js";
 import {
@@ -102,30 +103,40 @@ describe("sectionReviewViewSchema", () => {
   });
 });
 
+interface ReadFormatCase {
+  readonly schema: z.ZodType;
+  readonly view: Readonly<Record<string, unknown>>;
+  readonly field: string;
+}
+
 describe.each([
   [
     "record comment text",
-    recordCommentViewSchema,
     {
-      id: "6f1b0c5e-2f0a-4b53-9d43-0c2f4a1b7e12",
-      reviewerId: base.reportSectionId,
-      createdAt: "2026-10-12T00:00:00.000Z",
+      schema: recordCommentViewSchema,
+      view: {
+        id: "6f1b0c5e-2f0a-4b53-9d43-0c2f4a1b7e12",
+        reviewerId: base.reportSectionId,
+        createdAt: "2026-10-12T00:00:00.000Z",
+      },
+      field: "text",
     },
-    "text",
   ],
   [
     "verdict comment",
-    sectionReviewViewSchema,
     {
-      reviewerId: base.reportSectionId,
-      verdict: "changes_requested",
-      judgedVersion: 2,
-      isCurrent: true,
-      createdAt: "2026-10-12T00:00:00.000Z",
+      schema: sectionReviewViewSchema,
+      view: {
+        reviewerId: base.reportSectionId,
+        verdict: "changes_requested",
+        judgedVersion: 2,
+        isCurrent: true,
+        createdAt: "2026-10-12T00:00:00.000Z",
+      },
+      field: "comment",
     },
-    "comment",
   ],
-] as const)("%s read format", (_label, schema, view, field) => {
+] as const)("%s read format", (_label, { schema, view, field }: ReadFormatCase) => {
   // reads return stored comments as written; only the
   // composer and command inputs apply the comment write rule.
   it.each([

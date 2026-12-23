@@ -30,7 +30,9 @@ describe.runIf(process.env.CRAWL_BROWSER_TESTS === "1")("native crawler observat
   beforeAll(async () => {
     fixture = await browserFixture(html);
   }, 30_000);
-  beforeEach(() => fixture.open());
+  beforeEach(() => {
+    fixture.open();
+  });
   afterAll(async () => {
     await fixture.close();
   }, 30_000);
@@ -50,7 +52,7 @@ describe.runIf(process.env.CRAWL_BROWSER_TESTS === "1")("native crawler observat
               xhr.addEventListener('loadend', () => {clearTimeout(deadline); resolve();}, {once: true});
             });
             xhr.send();
-            if (${abortFirst} && url === '/first') xhr.abort();
+            if (${String(abortFirst)} && url === '/first') xhr.abort();
             await finished;
           }
           return {initialError, inflight: window.__crawl2.inflight, logs: window.__crawl2.logs.filter((log) => log.kind === 'network')};
@@ -140,7 +142,7 @@ describe.runIf(process.env.CRAWL_BROWSER_TESTS === "1")("native crawler observat
           });
           xhr.onreadystatechange = () => {
             if (xhr.readyState !== XMLHttpRequest.OPENED) return;
-            if (${nested} && opened++ === 0) xhr.open('GET', '/second');
+            if (${String(nested)} && opened++ === 0) xhr.open('GET', '/second');
             xhr.send();
           };
           xhr.open('GET', '/first');

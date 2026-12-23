@@ -59,7 +59,7 @@ describe("WeeklyReportPage: confirmations wait for the server", () => {
 
     const dialog = screen.getByRole("alertdialog");
     expect(await within(dialog).findByRole("alert", {}, { timeout: 1000 })).toHaveTextContent(
-      "Forbidden",
+      "Failed to publish period",
     );
     expect(toastError).not.toHaveBeenCalled();
     await userEvent.click(within(dialog).getByRole("button", { name: "Retry" }));

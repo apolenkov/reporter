@@ -15,10 +15,8 @@ import {
   aiPromptFeatureReadSchema,
 } from "@weeklyreport/shared";
 
-import {
-  AiProviderConfigurationRepository,
-  type StoredAiProviderRevision,
-} from "../../ai-provider/index.js";
+import type { AiProviderConfigurationRepository } from "../../ai-provider/index.js";
+import { type StoredAiProviderRevision } from "../../ai-provider/index.js";
 import type {
   AiPromptRepository,
   StoredAiPromptBundleRevision,
@@ -66,24 +64,32 @@ const composeDraftPrompts = (
   }
 };
 
+export type AiPromptServiceOptions = Readonly<{
+  catalog?: AiFeaturePromptCatalog;
+  audit?: AiPromptAuditSink;
+  metrics?: AiPromptMetricsSink;
+}>;
+
 export class AiPromptService {
   private readonly lifecycle: AiPromptLifecycleService;
 
   constructor(
     private readonly repository: AiPromptRepository,
     private readonly providerRepository: AiProviderConfigurationRepository,
-    private readonly catalog: AiFeaturePromptCatalog = aiFeaturePromptCatalog,
-    telemetry: Readonly<{
-      audit?: AiPromptAuditSink;
-      metrics?: AiPromptMetricsSink;
-    }> = {},
+    options: AiPromptServiceOptions = {},
   ) {
-    const { audit = NOOP_AI_PROMPT_AUDIT, metrics = NOOP_AI_PROMPT_METRICS } = telemetry;
-    this.lifecycle = new AiPromptLifecycleService(repository, catalog, audit, metrics);
+    const {
+      catalog = aiFeaturePromptCatalog,
+      audit = NOOP_AI_PROMPT_AUDIT,
+      metrics = NOOP_AI_PROMPT_METRICS,
+    } = options;
+    this.lifecycle = new AiPromptLifecycleService({ repository, catalog, audit, metrics });
+    this.catalog = catalog;
     this.audit = audit;
     this.metrics = metrics;
   }
 
+  private readonly catalog: AiFeaturePromptCatalog;
   private readonly audit: AiPromptAuditSink;
   private readonly metrics: AiPromptMetricsSink;
 
@@ -104,19 +110,7 @@ export class AiPromptService {
 
   async draft(input: AiPromptDraftInput, actorId: string): Promise<AiPromptBundleRead> {
     const entry = featureFromCatalog(this.catalog, input.featureKey);
-    const base = await this.requireRevision(input.featureKey, input.baseRevisionId);
-    if (
-      base.lifecycle === AiPromptBundleLifecycle.draft ||
-      base.lifecycle === AiPromptBundleLifecycle.failed
-    ) {
-      throw new AiPromptConfigurationError("A draft must be based on a retained prompt revision");
-    }
-    if (base.servingContractVersion !== entry.servingContractVersion) {
-      throw new AiPromptConfigurationError(
-        "A draft must be based on the current serving prompt contract",
-      );
-    }
-    composedFromRevision(entry, base);
+    const base = await this.requireDraftBase(entry, input);
     const promptContents = aiPromptContentsSchema.parse(input.promptContents);
     const lockedCoreSnapshot = lockedCoreFrom(base.lockedCoreSnapshot);
     const composed = composeDraftPrompts(entry, promptContents, lockedCoreSnapshot);
@@ -131,12 +125,40 @@ export class AiPromptService {
       effectiveContentHash: composed.contentHash,
       createdBy: actorId,
     });
+    this.recordDraft(created, { actorId, featureKey: input.featureKey, baseRevisionId: base.id });
+    return bundleRead(entry, created);
+  }
+
+  private async requireDraftBase(
+    entry: AiFeaturePromptCatalogEntry,
+    input: AiPromptDraftInput,
+  ): Promise<StoredAiPromptBundleRevision> {
+    const base = await this.requireRevision(input.featureKey, input.baseRevisionId);
+    if (
+      base.lifecycle === AiPromptBundleLifecycle.draft ||
+      base.lifecycle === AiPromptBundleLifecycle.failed
+    ) {
+      throw new AiPromptConfigurationError("A draft must be based on a retained prompt revision");
+    }
+    if (base.servingContractVersion !== entry.servingContractVersion) {
+      throw new AiPromptConfigurationError(
+        "A draft must be based on the current serving prompt contract",
+      );
+    }
+    composedFromRevision(entry, base);
+    return base;
+  }
+
+  private recordDraft(
+    created: StoredAiPromptBundleRevision,
+    draft: Readonly<{ actorId: string; featureKey: string; baseRevisionId: string }>,
+  ): void {
     this.audit.record({
       event: "ai_prompt.draft_created",
-      actorId,
-      featureKey: input.featureKey,
+      actorId: draft.actorId,
+      featureKey: draft.featureKey,
       revisionId: created.id,
-      baseRevisionId: base.id,
+      baseRevisionId: draft.baseRevisionId,
       contentHash: created.effectiveContentHash,
       contractVersion: created.coreContractVersion,
     });
@@ -145,7 +167,6 @@ export class AiPromptService {
       operation: "draft",
       outcome: "passed",
     });
-    return bundleRead(entry, created);
   }
 
   activate(

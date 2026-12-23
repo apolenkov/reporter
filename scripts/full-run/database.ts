@@ -1,5 +1,5 @@
 import { MIN_MEAN_CALLS, NPLUS1_LIST } from "./constants.ts";
-import { type Interval, pgStatements, repeats } from "./logs.ts";
+import { type Interval, pgStatements, type Repeat, repeats } from "./logs.ts";
 import { mergeSnapshots, type Snapshot, type Statement, top } from "./pg.ts";
 import type { RunDir } from "./procedures/run-dir.ts";
 
@@ -53,22 +53,26 @@ export function loadStatistics(run: RunDir): {
   };
 }
 
+function recordRepeat(grouped: Map<string, Grouped>, repeat: Repeat): void {
+  const have = grouped.get(repeat.sql) ?? {
+    sql: repeat.sql,
+    max: 0,
+    windows: 0,
+    procedures: new Set<string>(),
+  };
+  have.max = Math.max(have.max, repeat.count);
+  have.windows += 1;
+  for (const procedure of repeat.procedures) have.procedures.add(procedure);
+  grouped.set(repeat.sql, have);
+}
+
 /** N+1 candidates: only SELECTs that ran inside a tRPC window (seed and fixture inserts are not screen behaviour). */
 export function nPlusOne(run: RunDir, windows: readonly Interval[]): Grouped[] {
   const log = run.exists("logs/postgres-wr-run.log") ? run.read("logs/postgres-wr-run.log") : "";
   const grouped = new Map<string, Grouped>();
-  for (const r of repeats(pgStatements(log), windows)) {
-    if (!(!/^\s*select/i.test(r.sql) || r.procedures.length === 0)) {
-      const have = grouped.get(r.sql) ?? {
-        sql: r.sql,
-        max: 0,
-        windows: 0,
-        procedures: new Set<string>(),
-      };
-      have.max = Math.max(have.max, r.count);
-      have.windows += 1;
-      for (const p of r.procedures) have.procedures.add(p);
-      grouped.set(r.sql, have);
+  for (const repeat of repeats(pgStatements(log), windows)) {
+    if (/^\s*select/i.test(repeat.sql) && repeat.procedures.length > 0) {
+      recordRepeat(grouped, repeat);
     }
   }
   return [...grouped.values()].toSorted((a, b) => b.windows - a.windows).slice(0, NPLUS1_LIST);
@@ -80,9 +84,12 @@ const richer = (have: ExplainItem | undefined, e: ExplainItem): boolean =>
 /** One explain file per segment; keeps the richest result per statement text. */
 export function loadExplain(run: RunDir): ExplainItem[] {
   const byQuery = new Map<string, ExplainItem>();
-  for (const f of run.files("segments", /^explain-(?!00)\d+\.json$/))
-    for (const e of JSON.parse(run.read(`segments/${f}`)) as ExplainItem[])
-      if (richer(byQuery.get(e.query), e)) byQuery.set(e.query, e);
+  const segments = run
+    .files("segments", /^explain-(?!00)\d+\.json$/)
+    .flatMap((file) => JSON.parse(run.read(`segments/${file}`)) as ExplainItem[]);
+  for (const entry of segments) {
+    if (richer(byQuery.get(entry.query), entry)) byQuery.set(entry.query, entry);
+  }
   return [...byQuery.values()]
     .filter((e) => e.plan !== "")
     .toSorted(

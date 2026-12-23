@@ -281,7 +281,11 @@ describe("LeadForm mutation wiring", () => {
         .click(),
     );
 
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Submit blew up"));
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        "Submit failed. Check your connection and try again.",
+      ),
+    );
   });
 
   it("submit after an autosave version bump carries the bumped version, not a stale closure", async () => {

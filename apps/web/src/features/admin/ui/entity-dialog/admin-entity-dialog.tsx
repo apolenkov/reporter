@@ -9,12 +9,30 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@weeklyreport/ui/components/ui/dialog";
-import { type JSX, type ReactNode, useState } from "react";
+import { createContext, type JSX, type ReactNode, useContext, useState } from "react";
 
-import { useTranslations } from "../../../../i18n/provider";
+import type { AppLocale } from "../../../../i18n/config";
+import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { ConfirmationDialog } from "../../../../shared/ui/dialogs/confirmation-dialog";
 import { Form } from "../../../../shared/ui/forms/form/form";
+import {
+  type AdminFieldRefusalField,
+  adminRefusedField,
+} from "../../model/mutation-reasons/admin-field-refusal";
 import { useAdminFormGuard } from "./use-admin-form-guard";
+
+interface AdminFieldError {
+  readonly field: AdminFieldRefusalField;
+  readonly message: string;
+}
+
+const AdminFieldErrorContext = createContext<AdminFieldError | undefined>(undefined);
+
+/** Error of a known server refusal for one field, when the dialog holds one. */
+export function useAdminFieldError(field: AdminFieldRefusalField): string | undefined {
+  const fieldError = useContext(AdminFieldErrorContext);
+  return fieldError?.field === field ? fieldError.message : undefined;
+}
 
 interface AdminEntityDialogProps {
   readonly title: string;
@@ -30,8 +48,6 @@ interface AdminEntityDialogProps {
   readonly recordChanged?: boolean | undefined;
   /** Loads the fresh server row into the form; rejects when that read fails. */
   readonly onShowLatest?: (() => Promise<void> | void) | undefined;
-  /** Closes the dialog from the conflict banner without saving. */
-  readonly onCancelConflict?: (() => void) | undefined;
   readonly onSave: () => void;
   readonly onClose: () => void;
   /** Fields of the form; they show what is missing only after a save attempt. */
@@ -123,6 +139,11 @@ function ConflictBanner({
   );
 }
 
+function fieldErrorOf(failure: string | undefined, locale: AppLocale): AdminFieldError | undefined {
+  const field = adminRefusedField(failure, locale);
+  return field && failure ? { field, message: failure } : undefined;
+}
+
 interface AdminEntityFormProps {
   readonly saveLabel: string;
   readonly fieldsLabel?: string | undefined;
@@ -131,7 +152,6 @@ interface AdminEntityFormProps {
   readonly failure?: string | undefined;
   readonly recordChanged: boolean;
   readonly latest: LatestSelection;
-  readonly onCancelConflict: () => void;
   readonly onRequestClose: () => void;
   readonly onSave: () => void;
   readonly children: (showErrors: boolean) => ReactNode;
@@ -145,16 +165,17 @@ function AdminEntityForm({
   failure,
   recordChanged,
   latest,
-  onCancelConflict,
   onRequestClose,
   onSave,
   children,
 }: AdminEntityFormProps): JSX.Element {
   const t = useTranslations("adminCore");
   const common = useTranslations("common");
+  const locale = useAppLocale();
   const [showErrors, setShowErrors] = useState(false);
   // The mutation outlives this window, so an old refusal must not greet a new form.
   const [sent, setSent] = useState(false);
+  const fieldError = sent && !recordChanged ? fieldErrorOf(failure, locale) : undefined;
   return (
     <Form
       className="contents"
@@ -171,16 +192,16 @@ function AdminEntityForm({
             loading={latest.loading}
             failure={latest.failure}
             onShowLatest={latest.choose}
-            onCancel={onCancelConflict}
+            onCancel={onRequestClose}
           />
         ) : null}
         <fieldset disabled={isSaving} aria-label={fieldsLabel} className="min-w-0 space-y-4">
-          {children(showErrors)}
+          <AdminFieldErrorContext value={fieldError}>{children(showErrors)}</AdminFieldErrorContext>
         </fieldset>
       </DialogBody>
       {recordChanged ? null : (
         <DialogFooter>
-          {sent && failure ? (
+          {sent && failure && !fieldError ? (
             <p role="alert" className="w-full text-sm text-destructive">
               {failure}
             </p>
@@ -208,7 +229,6 @@ export function AdminEntityDialog({
   failure,
   recordChanged = false,
   onShowLatest,
-  onCancelConflict,
   onSave,
   onClose,
   children,
@@ -237,7 +257,6 @@ export function AdminEntityDialog({
             failure={failure}
             recordChanged={recordChanged}
             latest={latest}
-            onCancelConflict={onCancelConflict ?? onClose}
             onRequestClose={requestClose}
             onSave={onSave}
           >

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { z } from "zod";
 
 import { recordCommentViewSchema, reviewCommentInputSchema } from "../../review/review.schema.js";
 import {
@@ -109,6 +110,12 @@ const sharedItem = {
   nextStepText: undefined,
 };
 
+interface WriteFieldCase {
+  readonly schema: z.ZodType;
+  readonly record: Readonly<Record<string, unknown>>;
+  readonly fields: readonly string[];
+}
+
 describe("stored text read compatibility", () => {
   it.each([
     ["item", itemReadModelSchema, item],
@@ -142,12 +149,22 @@ describe("stored text read compatibility", () => {
   });
 
   it.each([
-    ["item", itemWriteSchema, item, ["text", "tag", "pausedReason", "nextStepText"]],
-    ["risk", riskWriteSchema, risk, ["risk", "impact", "mitigation"]],
-    ["decision", decisionWriteSchema, decision, ["text", "owner", "impact"]],
+    [
+      "item",
+      {
+        schema: itemWriteSchema,
+        record: item,
+        fields: ["text", "tag", "pausedReason", "nextStepText"],
+      },
+    ],
+    ["risk", { schema: riskWriteSchema, record: risk, fields: ["risk", "impact", "mitigation"] }],
+    [
+      "decision",
+      { schema: decisionWriteSchema, record: decision, fields: ["text", "owner", "impact"] },
+    ],
   ] as const)(
     "keeps rejecting that text in every %s write field and stage name",
-    (_name, schema, record, fields) => {
+    (_name, { schema, record, fields }: WriteFieldCase) => {
       const visible = {
         ...Object.fromEntries(fields.map((field) => [field, "Visible"])),
         stageNames: ["Development"],

@@ -30,6 +30,11 @@ type PromptRecord = Prisma.AiPromptBundleRevisionGetPayload<{
   select: typeof revisionSelect;
 }>;
 
+interface ActiveSelection {
+  readonly provider: ProviderRecord;
+  readonly prompt: PromptRecord;
+}
+
 export type AiRuntimeConfigurationSnapshot = Readonly<{
   provider: StoredAiProviderRevision;
   featureKey: typeof REPORT_ASSISTANT_FEATURE_KEY;
@@ -80,50 +85,60 @@ const resolvePrompt = (value: PromptRecord): AiComposedPromptSet => {
   return composed;
 };
 
+const readActiveSelection = async (
+  transaction: Prisma.TransactionClient,
+): Promise<ActiveSelection | null> => {
+  const [providerControl, promptControl] = await Promise.all([
+    transaction.aiProviderControl.findUnique({
+      where: { id: "singleton" },
+      include: { activeConfiguration: { select: providerSelect } },
+    }),
+    transaction.aiFeaturePromptControl.findUnique({
+      where: { featureKey: REPORT_ASSISTANT_FEATURE_KEY },
+      include: { activeRevision: { select: revisionSelect } },
+    }),
+  ]);
+  const provider = providerControl?.activeConfiguration;
+  const prompt = promptControl?.activeRevision;
+  if (
+    providerControl?.enabled !== true ||
+    provider?.lifecycle !== "active" ||
+    prompt?.featureKey !== REPORT_ASSISTANT_FEATURE_KEY ||
+    prompt.servingContractVersion !== REPORT_ASSISTANT_SERVING_CONTRACT_VERSION
+  ) {
+    return null;
+  }
+  return { provider, prompt };
+};
+
+/** An active selection whose stored prompt fails validation is not served. */
+const configurationSnapshot = ({
+  provider,
+  prompt,
+}: ActiveSelection): AiRuntimeConfigurationSnapshot | null => {
+  try {
+    const prompts = resolvePrompt(prompt);
+    return {
+      provider: storedProvider(provider),
+      featureKey: REPORT_ASSISTANT_FEATURE_KEY,
+      promptRevisionId: prompt.id,
+      servingContractVersion: REPORT_ASSISTANT_SERVING_CONTRACT_VERSION,
+      coreContractVersion: prompt.coreContractVersion,
+      prompts,
+    };
+  } catch {
+    return null;
+  }
+};
+
 @Injectable()
 export class AiRuntimeConfigurationRepository {
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
 
   async resolveReportAssistant(): Promise<AiRuntimeConfigurationSnapshot | null> {
-    const result = await this.prisma.$transaction(
-      async (transaction) => {
-        const [providerControl, promptControl] = await Promise.all([
-          transaction.aiProviderControl.findUnique({
-            where: { id: "singleton" },
-            include: { activeConfiguration: { select: providerSelect } },
-          }),
-          transaction.aiFeaturePromptControl.findUnique({
-            where: { featureKey: REPORT_ASSISTANT_FEATURE_KEY },
-            include: { activeRevision: { select: revisionSelect } },
-          }),
-        ]);
-        const provider = providerControl?.activeConfiguration;
-        const prompt = promptControl?.activeRevision;
-        if (
-          providerControl?.enabled !== true ||
-          provider?.lifecycle !== "active" ||
-          prompt?.featureKey !== REPORT_ASSISTANT_FEATURE_KEY ||
-          prompt.servingContractVersion !== REPORT_ASSISTANT_SERVING_CONTRACT_VERSION
-        ) {
-          return null;
-        }
-        return { provider, prompt };
-      },
-      { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
-    );
-    if (!result) return null;
-    try {
-      const prompts = resolvePrompt(result.prompt);
-      return {
-        provider: storedProvider(result.provider),
-        featureKey: REPORT_ASSISTANT_FEATURE_KEY,
-        promptRevisionId: result.prompt.id,
-        servingContractVersion: REPORT_ASSISTANT_SERVING_CONTRACT_VERSION,
-        coreContractVersion: result.prompt.coreContractVersion,
-        prompts,
-      };
-    } catch {
-      return null;
-    }
+    const result = await this.prisma.$transaction(readActiveSelection, {
+      isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead,
+    });
+    return result ? configurationSnapshot(result) : null;
   }
 }

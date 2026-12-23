@@ -9,6 +9,7 @@ import {
   REPORT_TOOLBAR_ROW_CLASS,
 } from "../../../../../../shared/ui/report-shell/report-breadcrumb/report-toolbar-layout";
 import { SlideSkeleton } from "../../../../../slides";
+import { LeadCompletionLayout } from "../../chrome/lead-completion-layout";
 import {
   LEAD_HEADER_ACTIONS_BELOW_TITLE_CLASS,
   LEAD_HEADER_ROW_CLASS,
@@ -112,6 +113,51 @@ function ContextToolbarSkeleton({ isSlidesMode = false } = {}) {
   );
 }
 
+const OVERVIEW_RECORD_ROWS = 3;
+
+// Mirrors the loaded status overview: its heading block, health/steps rows and
+// the records section with one 44px `.overview-record` row per placeholder.
+function OverviewRecordsSkeleton() {
+  return (
+    <section
+      data-testid="lead-skeleton-records"
+      data-layout-key="report-overview-records"
+      data-layout-stability="position-width"
+      className="min-w-0 max-w-full"
+    >
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-3 md:mb-6 md:border-b md:border-[var(--color-border-subtle)] md:pb-4">
+        <div>
+          <Skeleton className="h-7 w-48 max-w-[70vw]" />
+          <Skeleton className="mt-2 h-4 w-72 max-w-full" />
+        </div>
+      </div>
+      <Skeleton className="mb-3 h-11 w-full rounded-md" />
+      <Skeleton className="mb-3 h-10 w-full rounded-md" />
+      <Skeleton className="mb-3 h-6 w-36" />
+      <div className="rounded-lg bg-[var(--color-surface-muted)] p-2 md:p-3">
+        <div className="mb-2 flex items-center gap-3 px-1">
+          <Skeleton className="h-4 w-24" />
+          <Skeleton className="h-4 w-24" />
+          <Skeleton className="h-4 w-20" />
+        </div>
+        <div className="space-y-1 rounded-md bg-[var(--color-card)] p-2">
+          {Array.from({ length: OVERVIEW_RECORD_ROWS }, (_, index) => (
+            <div
+              key={index}
+              data-testid="lead-skeleton-record-row"
+              className="overview-record flex min-h-[var(--touch-target-min)] min-w-0 items-center gap-2 rounded-md px-1.5"
+            >
+              <Skeleton className="h-4 w-4 shrink-0 rounded-full" />
+              <Skeleton className="h-4 min-w-0 flex-1 max-w-[18rem]" />
+              <Skeleton className="h-5 w-16 shrink-0 rounded-[var(--radius-pill)]" />
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function EditSectionSkeleton({ id, rows }: { readonly id: string; readonly rows: number }) {
   return (
     <section data-testid={`lead-skeleton-section-${id}`} className="card-surface p-5">
@@ -141,21 +187,21 @@ export function LeadFormSkeleton({
   const isSlidesMode = mode === "slides";
   if (mode === "overview") {
     return (
-      <div
-        role="status"
-        aria-busy="true"
-        aria-label={t("page.loadingOverview")}
-        data-testid="lead-form-skeleton"
-        data-layout-key="report-page"
-        data-layout-stability="position-width"
-        className="space-y-4"
-      >
-        <HeaderSkeleton isSlidesMode={false} />
-        <ContextToolbarSkeleton />
-        {Array.from({ length: 3 }, (_, index) => (
-          <Skeleton key={index} className="h-28 w-full rounded-[var(--radius)]" />
-        ))}
-      </div>
+      <LeadCompletionLayout>
+        <div
+          role="status"
+          aria-busy="true"
+          aria-label={t("page.loadingOverview")}
+          data-testid="lead-form-skeleton"
+          data-layout-key="report-page"
+          data-layout-stability="position-width"
+          className="min-w-0 space-y-5 pb-6 md:pb-0"
+        >
+          <HeaderSkeleton isSlidesMode={false} />
+          <ContextToolbarSkeleton />
+          <OverviewRecordsSkeleton />
+        </div>
+      </LeadCompletionLayout>
     );
   }
   return (

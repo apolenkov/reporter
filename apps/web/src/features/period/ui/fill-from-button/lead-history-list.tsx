@@ -2,6 +2,7 @@
 
 import type { CanonicalStatus } from "@weeklyreport/shared";
 import { Badge } from "@weeklyreport/ui/components/ui/badge";
+import { EmptyState } from "@weeklyreport/ui/components/ui/data/states";
 import Link from "next/link";
 import type { JSX } from "react";
 
@@ -26,24 +27,18 @@ interface LeadHistoryListProps {
 
 function TrafficDot({
   status,
-  label,
   short,
   count,
 }: {
   readonly status: CanonicalStatus;
-  readonly label: string;
   readonly short: string;
   readonly count: number;
 }) {
   const t = useTranslations("leadPeriod");
   return (
-    <span
-      role="img"
-      className="inline-flex h-7 min-w-12 items-center justify-center gap-1.5 rounded-[var(--radius-pill)] border border-[var(--color-border-subtle)] bg-[color-mix(in_srgb,var(--color-card)_70%,transparent)] px-2 text-xs font-semibold text-[var(--color-foreground)]"
-      aria-label={t("historyList.trafficLabel", { label, count })}
-    >
+    <span className="inline-flex h-7 min-w-12 items-center justify-center gap-1.5 rounded-[var(--radius-pill)] border border-[var(--color-border-subtle)] bg-[color-mix(in_srgb,var(--color-card)_70%,transparent)] px-2 text-xs font-semibold text-[var(--color-foreground)]">
       <StatusGlyph status={status} className="size-3" />
-      {count} {short}
+      {t("fillFrom.productCount", { count })} {short}
     </span>
   );
 }
@@ -54,31 +49,26 @@ function TrafficChips({ lights }: { readonly lights: HistoryEntry["trafficLights
     [
       {
         status: "on-track",
-        label: t("historyList.onTrackStatuses"),
         short: t("historyList.onTrackShort"),
         count: lights.green,
       },
       {
         status: "at-risk",
-        label: t("historyList.atRiskStatuses"),
         short: t("historyList.atRiskShort"),
         count: lights.yellow,
       },
       {
         status: "blocked",
-        label: t("historyList.blockedStatuses"),
-        short: t("historyList.blockedShort"),
+        short: t("historyList.blockedShort", { count: lights.red }),
         count: lights.red,
       },
       {
         status: "empty",
-        label: t("historyList.emptyStatuses"),
         short: t("historyList.emptyShort"),
         count: lights.empty,
       },
     ] satisfies readonly {
       status: CanonicalStatus;
-      label: string;
       short: string;
       count: number;
     }[]
@@ -86,7 +76,7 @@ function TrafficChips({ lights }: { readonly lights: HistoryEntry["trafficLights
   return (
     <div className="mt-3 flex flex-wrap items-center gap-2">
       {chips.map((chip) => (
-        <TrafficDot key={chip.label} {...chip} />
+        <TrafficDot key={chip.status} {...chip} />
       ))}
     </div>
   );
@@ -274,11 +264,7 @@ function HistoryCard({ entry }: { readonly entry: HistoryEntry }) {
 export function LeadHistoryList({ entries }: LeadHistoryListProps): JSX.Element {
   const t = useTranslations("leadPeriod");
   if (entries.length === 0) {
-    return (
-      <div className="rounded-[var(--radius)] border border-dashed border-[var(--color-border)] bg-[var(--color-card)] p-8 text-center">
-        <p className="text-sm text-[var(--color-muted-foreground)]">{t("historyList.empty")}</p>
-      </div>
-    );
+    return <EmptyState size="compact" title={t("historyList.empty")} />;
   }
 
   return (

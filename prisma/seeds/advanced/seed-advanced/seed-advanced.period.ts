@@ -14,8 +14,17 @@ export const MOSCOW_TIMEZONE = "Europe/Moscow";
 export const SUBMIT_DAY_SPAN = 5;
 export const FIRST_SUBMIT_HOUR_UTC = 10;
 
+interface UtcTimeOfDay {
+  readonly hours: number;
+  readonly minutes?: number;
+}
+
 /** A whole-minute timestamp `days` after `anchor`, in UTC. */
-export function periodOffset(anchor: Date, days: number, hours: number, minutes = 0): Date {
+export function periodOffset(
+  anchor: Date,
+  days: number,
+  { hours, minutes = 0 }: UtcTimeOfDay,
+): Date {
   const d = new Date(anchor);
   d.setUTCDate(d.getUTCDate() + days);
   d.setUTCHours(hours, minutes, 0, 0);
@@ -23,9 +32,9 @@ export function periodOffset(anchor: Date, days: number, hours: number, minutes 
 }
 
 export function activeOffset(days: number, hours = DEFAULT_OFFSET_HOUR_UTC, minutes = 0): Date {
-  return periodOffset(ACTIVE_PERIOD_START, days, hours, minutes);
+  return periodOffset(ACTIVE_PERIOD_START, days, { hours, minutes });
 }
 
 export function publishedOffset(days: number, hours = DEFAULT_OFFSET_HOUR_UTC, minutes = 0): Date {
-  return periodOffset(PUBLISHED_PERIOD_START, days, hours, minutes);
+  return periodOffset(PUBLISHED_PERIOD_START, days, { hours, minutes });
 }

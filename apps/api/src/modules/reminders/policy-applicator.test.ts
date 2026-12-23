@@ -9,16 +9,16 @@ describe("reminderPolicyAppliesTo", () => {
   const validUntil = new Date("2026-08-01T00:00:00.000Z");
 
   it.each([
-    [true, validFrom, validUntil, new Date("2026-06-15T18:00:00.000Z"), true],
-    [false, validFrom, validUntil, new Date("2026-06-15T18:00:00.000Z"), false],
-    [true, validFrom, validUntil, new Date("2026-04-15T18:00:00.000Z"), false],
-    [true, validFrom, validUntil, new Date("2026-09-15T18:00:00.000Z"), false],
-    [true, validFrom, null, new Date("2030-01-01T00:00:00.000Z"), true],
-  ] as const)(
-    "checks active=%s and the inclusive validity window",
-    (active, from, until, deadline, expected) => {
+    { active: true, until: validUntil, deadline: "2026-06-15T18:00:00.000Z", expected: true },
+    { active: false, until: validUntil, deadline: "2026-06-15T18:00:00.000Z", expected: false },
+    { active: true, until: validUntil, deadline: "2026-04-15T18:00:00.000Z", expected: false },
+    { active: true, until: validUntil, deadline: "2026-09-15T18:00:00.000Z", expected: false },
+    { active: true, until: null, deadline: "2030-01-01T00:00:00.000Z", expected: true },
+  ])(
+    "checks active=$active and the inclusive validity window",
+    ({ active, until, deadline, expected }) => {
       expect(
-        reminderPolicyAppliesTo({ active, validFrom: from, validUntil: until }, deadline),
+        reminderPolicyAppliesTo({ active, validFrom, validUntil: until }, new Date(deadline)),
       ).toBe(expected);
     },
   );

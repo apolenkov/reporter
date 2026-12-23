@@ -95,16 +95,7 @@ export class WeeklyReportPrismaRepository implements WeeklyReportRepository {
       // envelope is exposed. This prevents an unauthorized id from becoming
       // an observable empty/active report; admin remains the explicit
       // sectionless-report exception through the shared scope policy.
-      if (session.role !== "admin") {
-        const admitted = await db.report.findFirst({
-          where: {
-            id: reportId,
-            ...publishedReportScopeWhere(session),
-          },
-          select: { id: true },
-        });
-        if (!admitted) return null;
-      }
+      if (!(await this.isPublishedReportAdmitted(db, reportId, session))) return null;
       return this.buildPublishedResult(metadata, session);
     }
 
@@ -174,9 +165,10 @@ export class WeeklyReportPrismaRepository implements WeeklyReportRepository {
   getCompiledHistory(
     session: WeeklyReportScopeSession,
     includeArchive: boolean,
+    reportId?: string,
   ): ReturnType<typeof queryCompiledHistory> {
     guardGroupScope(session);
-    return queryCompiledHistory(this.prisma, session, includeArchive);
+    return queryCompiledHistory(this.prisma, session, includeArchive, reportId);
   }
 
   getVisibleReportId(reportId: string, session: UserSession): Promise<string | null> {

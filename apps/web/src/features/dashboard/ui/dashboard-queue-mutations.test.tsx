@@ -361,7 +361,7 @@ describe("dashboard queue mutation transitions", () => {
     [
       "a curated server message",
       "Only submitted sections can be revoked.",
-      "Only submitted sections can be revoked.",
+      "Вернуть в черновик можно только отправленный раздел.",
     ],
   ])("keeps a failed revoke in its dialog with %s", (_case, message, shown) => {
     useMutationMock.mockReturnValue({

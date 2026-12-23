@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { afterEach, beforeEach, test, vi } from "vitest";
+import { test, vi } from "vitest";
 
 import { DOGFOOD_STUBS } from "./tester-kit-dogfood.fixtures.ts";
-import { createStand, named, type Stand } from "./tester-kit-stand.fixtures.ts";
+import { createTestStand, named } from "./tester-kit-stand.fixtures.ts";
 
 vi.setConfig({ testTimeout: 30_000 });
 
@@ -15,26 +15,18 @@ const SECRETS = ["LEAD1", "HEAD", "VIEWER", "ADMIN"]
   .map((role) => `PW_${role}=pw-${role === "LEAD1" ? "lead" : role.toLowerCase()}\n`)
   .join("");
 
-let stand: Stand;
-let out = "";
-
-beforeEach(() => {
-  stand = createStand();
-  out = join(stand.root, "evidence");
+const setup = () => {
+  const stand = createTestStand();
+  const out = join(stand.root, "evidence");
   writeFileSync(join(stand.state, "secrets.env"), SECRETS);
   for (const [name, body] of Object.entries(DOGFOOD_STUBS)) {
     stand.stub(name, body);
   }
-});
-
-afterEach(() => {
-  stand.remove();
-});
-
-const run = (args: string[] = [], environment: Record<string, string> = {}) =>
-  stand.run("dogfood.ts", ["--out", out, ...args], environment);
-
-const summary = () => readFileSync(join(out, "summary.tsv"), "utf8").trimEnd().split("\n");
+  const run = (args: string[] = [], environment: Record<string, string> = {}) =>
+    stand.run("dogfood.ts", ["--out", out, ...args], environment);
+  const summary = () => readFileSync(join(out, "summary.tsv"), "utf8").trimEnd().split("\n");
+  return { out, run, stand, summary };
+};
 
 const PAGES = {
   lead: ["/home/lead", "/reports", "/reports/trends"],
@@ -63,6 +55,7 @@ const loginSteps = (email: string, password: string) => [
 ];
 
 test("without a Jev key: four roles, every key page, no npx", () => {
+  const { out, run, summary } = setup();
   const result = run();
 
   assert.equal(result.status, 0, result.stderr);
@@ -84,6 +77,7 @@ test("without a Jev key: four roles, every key page, no npx", () => {
 });
 
 test("browser calls of the first page, in order, under the session it asked for", () => {
+  const { out, run } = setup();
   const result = run(["--no-jev"]);
   const calls = named(result.calls, "agent-browser");
   const directory = join(out, "lead");
@@ -114,6 +108,7 @@ test("browser calls of the first page, in order, under the session it asked for"
 });
 
 test("an inherited browser session is kept", () => {
+  const { run } = setup();
   const result = run(["--no-jev"], { AGENT_BROWSER_SESSION: "mine" });
 
   assert.equal(result.status, 0, result.stderr);
@@ -125,6 +120,7 @@ test("an inherited browser session is kept", () => {
 });
 
 test("with a key Jev reads each page with a private cookie file; its failure is ignored", () => {
+  const { out, run, summary } = setup();
   const result = run([], { TYPESAFE_API_KEY: "fake-key", NPX_STATUS: "3" });
   const directory = join(out, "lead");
 
@@ -159,6 +155,7 @@ test.each([
     "head\t/head/dashboard\tPASS\t5 snapshot lines; landed on /elsewhere\t-",
   ],
 ])("verdict with %j", (environment, row) => {
+  const { run, summary } = setup();
   const result = run(["--no-jev"], environment);
 
   assert.equal(result.status, 0, result.stderr);
@@ -166,6 +163,7 @@ test.each([
 });
 
 test("a sign-in step failing before the last one causes no retry", () => {
+  const { run } = setup();
   const result = run(["--no-jev"], { FAIL_ON: "wait #username", FAILS: "1" });
 
   assert.equal(result.status, 0, result.stderr);
@@ -173,6 +171,7 @@ test("a sign-in step failing before the last one causes no retry", () => {
 });
 
 test("a failed last sign-in step is retried once after 65 seconds", () => {
+  const { run } = setup();
   const result = run(["--no-jev"], {
     FAIL_ON: "wait --load networkidle",
     FAILS: "2",
@@ -184,6 +183,7 @@ test("a failed last sign-in step is retried once after 65 seconds", () => {
 });
 
 test("a failed retry stops at its first failing step with that status", () => {
+  const { run } = setup();
   const result = run(["--no-jev"], { FAIL_ON: "wait *", FAILS: "99" });
   const steps = loginSteps("lead1@weeklyreport.local", "pw-lead");
 
@@ -192,6 +192,7 @@ test("a failed retry stops at its first failing step with that status", () => {
 });
 
 test("a failing page command stops the pass with its status", () => {
+  const { run, summary } = setup();
   const result = run(["--no-jev"], { FAIL_ON: "screenshot *", FAILS: "1" });
 
   assert.equal(result.status, 4);
@@ -202,6 +203,7 @@ test.each([
   [{ COOKIES: '{"data":{"cookies":[]}}' }, /No weeklyreport_session cookie/u],
   [{ SECRETS: "PW_HEAD=x\n" }, /PW_LEAD1: unbound variable/u],
 ])("%j fails with status 1", (environment, message) => {
+  const { run, stand } = setup();
   if ("SECRETS" in environment) {
     writeFileSync(join(stand.state, "secrets.env"), environment.SECRETS);
   }
@@ -215,6 +217,7 @@ test.each([
   [["--bogus"], 2, /Usage: .*\[--out <dir>\] \[--no-jev\]/u],
   [["--out"], 1, /--out needs a value/u],
 ])("arguments %j exit %s before any tool", (args, status, message) => {
+  const { stand } = setup();
   const result = stand.run("dogfood.ts", args);
 
   assert.equal(result.status, status);
@@ -223,6 +226,7 @@ test.each([
 });
 
 test("a machine without agent-browser is refused", () => {
+  const { run, stand } = setup();
   rmSync(join(stand.bin, "agent-browser"));
   const result = run();
 
@@ -232,6 +236,7 @@ test("a machine without agent-browser is refused", () => {
 });
 
 test("the evidence directory defaults to STATE_DIR", () => {
+  const { stand } = setup();
   const result = stand.run("dogfood.ts", ["--no-jev"]);
 
   assert.equal(result.status, 0, result.stderr);

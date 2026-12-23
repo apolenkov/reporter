@@ -92,6 +92,7 @@ function harness(initial: UserSession | null = AUTHOR) {
     { path: ["auth", "me"], query: () => current },
     { path: ["reports", "getActive"] },
     { path: ["leadForm", "byPeriod"] },
+    { path: ["leadForm", "statusOverview"] },
     { path: ["reports", "myHistory"], query: () => PUBLIC_HISTORY },
     {
       path: ["leadForm", "retainedIncompleteRecords"],

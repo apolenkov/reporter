@@ -31,6 +31,19 @@ describe("LeadReportAssistantMarkdown paragraph grammar", () => {
     expect(container.querySelectorAll('[aria-hidden="true"]')).toHaveLength(2);
   });
 
+  it("keeps assistant headings below the page title", () => {
+    const { container } = render(
+      <LeadReportAssistantMarkdown markdown={"# First\n\n## Second\n\n### Third\n\n#### Fourth"} />,
+    );
+
+    expect(container.querySelector("h1")).toBeNull();
+    expect(container.querySelector("h2")).toBeNull();
+    expect(container.querySelector("h3")).toHaveTextContent("First");
+    expect(container.querySelector("h4")).toHaveTextContent("Second");
+    expect(container.querySelector("h5")).toHaveTextContent("Third");
+    expect(container.querySelector("h6")).toHaveTextContent("Fourth");
+  });
+
   it("parses 100 000 paragraphs and a 100 000-item list in one pass", () => {
     const paragraphs = parseBlocks("line\n".repeat(100_000).trimEnd());
     expect(paragraphs).toHaveLength(100_000);

@@ -18,7 +18,11 @@ import {
   ReportNotFoundState,
 } from "../../../../../../shared/ui/feedback/page-state/report-states";
 import { DraftStageMemoryProvider, ItemReplyProvider } from "../../../../../report-sections";
-import { LeadFormLoadError } from "../lead-form-load-error";
+import {
+  LeadFormLoadError,
+  LeadFormSharedContentError,
+  LeadFormStaleNotice,
+} from "../lead-form-load-error";
 import { LeadFormSkeleton } from "../lead-form-loaded-inputs/lead-form-skeleton";
 import { LeadFormUnavailable } from "../lead-form-unavailable";
 import { LeadStatusOverviewContent } from "../lead-section-preview-auth/lead-status-overview-content";
@@ -30,6 +34,7 @@ import {
   type LeadFormEditorHandle,
   useLeadFormEditor,
 } from "../use-lead-form-data/use-lead-form-editor";
+import type { LeadFormStaleReads } from "../use-lead-form-data/use-lead-form-required-reads";
 import { useLeadItemReplyPort } from "../use-lead-form-data/use-lead-item-reply-port";
 
 export { buildStatusOverviewDetailsHref } from "../lead-section-preview-auth/lead-status-overview-content";
@@ -49,8 +54,37 @@ function OverviewWithoutTarget({
   if (editor.status === "error") {
     return <LeadFormLoadError isRetrying={editor.isRetrying} onRetry={editor.retry} />;
   }
-  return activeAbsent ? <NoPeriodState /> : <LeadFormSkeleton mode="overview" />;
+  if (!activeAbsent) return <LeadFormSkeleton mode="overview" />;
+  return (
+    <>
+      <LeadFormStaleNotice stale={editor.status === "no-active" ? editor.stale : null} />
+      <NoPeriodState />
+    </>
+  );
 }
+
+// One lost connection fails the form reads and the overview read together: one notice covers both.
+function overviewStaleReads(
+  editor: LeadFormEditorHandle,
+  overviewQ: {
+    readonly isError: boolean;
+    readonly isFetching: boolean;
+    readonly dataUpdatedAt: number;
+    readonly refetch: () => Promise<unknown>;
+  },
+): LeadFormStaleReads | null {
+  if (editor.status !== "ready" && editor.status !== "no-active") return null;
+  const { stale } = editor;
+  if (!stale || !overviewQ.isError) return stale ?? null;
+  return {
+    updatedAt: Math.min(stale.updatedAt, overviewQ.dataUpdatedAt),
+    isRetrying: stale.isRetrying || overviewQ.isFetching,
+    retry: () => Promise.all([stale.retry(), overviewQ.refetch()]),
+  };
+}
+
+const sharedContentFailure = (editor: LeadFormEditorHandle) =>
+  editor.status === "ready" ? editor.foreignContentFailure : null;
 
 function OverviewUnavailable({
   error,
@@ -116,7 +150,8 @@ export function LeadStatusOverview({
   if (session?.isLoading || shouldRouteAway) return <LeadFormSkeleton mode="overview" />;
   if (!targetReportId)
     return <OverviewWithoutTarget editor={editor} activeAbsent={activeQ.data === null} />;
-  if (overviewQ.isLoading) {
+  // A refusal reads differently for the open week, so wait until getActive answers.
+  if (overviewQ.isLoading || (!overviewQ.data && activeQ.isPending)) {
     return <LeadFormSkeleton mode="overview" />;
   }
   if (!overviewQ.data) {
@@ -130,15 +165,18 @@ export function LeadStatusOverview({
     );
   }
 
+  const stale = overviewStaleReads(editor, overviewQ);
   return (
     <DraftStageMemoryProvider memory={editor.status === "ready" ? editor.draft.stageMemory : null}>
       <ItemReplyProvider value={replyPort}>
+        <LeadFormStaleNotice stale={stale} />
+        <LeadFormSharedContentError query={sharedContentFailure(editor)} />
         <LeadStatusOverviewContent
           key={targetReportId}
           targetReportId={targetReportId}
           output={overviewQ.data}
           editor={editor}
-          refreshError={overviewQ.isError}
+          refreshError={overviewQ.isError && !stale}
           onRefresh={() => void overviewQ.refetch()}
         />
       </ItemReplyProvider>

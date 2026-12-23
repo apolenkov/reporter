@@ -17,25 +17,28 @@ describe("TrendsChangesBlock", () => {
       <TrendsChangesBlock
         history={{
           periods,
-          openRisks: [3, 6],
+          newRisksWithoutProduct: [null, 2],
           rows: [
             {
               projectId: "alpha",
               projectName: "Alpha",
               statuses: ["red", "yellow"],
               riskCounts: [1, 3],
+              newRiskCounts: [null, 2],
             },
             {
               projectId: "beta",
               projectName: "Beta",
               statuses: ["green", "yellow"],
               riskCounts: [0, 0],
+              newRiskCounts: [null, 0],
             },
             {
               projectId: "gamma",
               projectName: "Gamma",
               statuses: ["yellow", "yellow"],
               riskCounts: [2, 1],
+              newRiskCounts: [null, 0],
             },
           ],
         }}
@@ -64,13 +67,14 @@ describe("TrendsChangesBlock", () => {
       <TrendsChangesBlock
         history={{
           periods,
-          openRisks: [1, 1],
+          newRisksWithoutProduct: [null, 0],
           rows: [
             {
               projectId: "alpha",
               projectName: "Alpha",
               statuses: ["green", "green"],
               riskCounts: [1, 1],
+              newRiskCounts: [null, 0],
             },
           ],
         }}
@@ -86,13 +90,14 @@ describe("TrendsChangesBlock", () => {
       <TrendsChangesBlock
         history={{
           periods: [periods[0]],
-          openRisks: [0],
+          newRisksWithoutProduct: [null],
           rows: [
             {
               projectId: "alpha",
               projectName: "Alpha",
               statuses: ["green"],
               riskCounts: [0],
+              newRiskCounts: [null],
             },
           ],
         }}

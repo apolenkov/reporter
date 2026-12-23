@@ -75,11 +75,14 @@ second token list or `dark:` class variants. `:root` MUST declare
 ### Requirement: Both themes meet the contrast contract
 
 In both themes, every text-on-surface pair taken from real product surfaces
-MUST reach at least 4.5:1, and field boundaries, the focus ring, icon colors and
-stage colors MUST reach at least 3:1. Translucent colors MUST be composited over
-the surface they are painted on before measuring. The dark palette MUST keep a
-green-tinted paper tone, MUST NOT use pure black, and its surfaces MUST grow
-lighter from background through card to popover. Green, red and amber accents
+MUST reach at least 4.5:1, and field boundaries, the borders of the shared
+outline `Button` variants and of the theme, quick-jump, menu and section-verdict
+buttons, the focus ring, icon colors and stage colors MUST reach at least 3:1. A
+screen MUST NOT give an outline `Button` the decorative border. Translucent
+colors MUST be composited over the surface they are painted on before measuring. The dark palette MUST be
+near-neutral graphite without the paper grid and washes, MUST NOT use pure
+black, and its surfaces MUST grow lighter from background through card to
+popover. Green, red and amber accents
 MUST stay recognizable without glowing.
 
 #### Scenario: Text is measured in both themes

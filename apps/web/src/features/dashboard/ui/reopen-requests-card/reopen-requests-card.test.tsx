@@ -78,7 +78,7 @@ function renderCard({ list, count = { count: 2 } }: RenderCardOptions) {
       </QueryClientProvider>
     );
   }
-  const rendered = render(<ReopenRequestsCard />, { wrapper: Wrapper });
+  const rendered = render(<ReopenRequestsCard timeZone="Europe/Moscow" />, { wrapper: Wrapper });
   return { ...mock, invalidateSpy, queryClient, ...rendered };
 }
 
@@ -122,7 +122,9 @@ describe("ReopenRequestsCard", () => {
       count: { count: 1 },
     });
 
-    expect(await screen.findByTestId("reopen-requests-error")).toHaveTextContent("queue failed");
+    expect(await screen.findByTestId("reopen-requests-error")).toHaveTextContent(
+      "The reopen queue could not be loaded.",
+    );
     await userEvent.click(screen.getByRole("button", { name: "Retry" }));
     expect(await screen.findByText("Alice L.")).toBeInTheDocument();
   });
@@ -158,7 +160,7 @@ describe("ReopenRequestsCard", () => {
     await userEvent.type(within(alice).getByRole("textbox"), "Keep this draft");
     await userEvent.click(screen.getByRole("button", { name: "Load more" }));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("next page failed");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Something went wrong. Try again.");
     expect(screen.getByText("Alice L.")).toBeInTheDocument();
     expect(within(alice).getByRole("textbox")).toHaveValue("Keep this draft");
 
@@ -349,7 +351,7 @@ it("preserves response focus when a background refetch fails", async () => {
   await act(async () => {
     await queryClient.refetchQueries({ type: "active" });
   });
-  expect(await screen.findByRole("alert")).toHaveTextContent("background refresh failed");
+  expect(await screen.findByRole("alert")).toHaveTextContent("Something went wrong. Try again.");
   expect(screen.getByRole("button", { name: "Retry" })).toBeEnabled();
   expect(response).toHaveFocus();
   expect(response).toHaveValue("Unsaved response");

@@ -97,6 +97,7 @@ export function ActivitiesTab({ groups, users, products }: ActivitiesTabProps): 
             onArchive={state.openArchive}
             onRestore={state.handleRestore}
             isArchiving={state.isArchiving}
+            restoringId={state.restoringId}
           />
         )}
       </div>
@@ -163,7 +164,6 @@ function ActivitiesTabDialogs({
           failure={saveFailure}
           recordChanged={recordChanged}
           onShowLatest={showLatest}
-          onCancelConflict={closeDialog}
           onSave={handleSave}
           onClose={closeDialog}
         />

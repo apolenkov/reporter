@@ -10,10 +10,12 @@ const H3_PREFIX_LENGTH = 4;
 const H2_PREFIX_LENGTH = 3;
 const H1_PREFIX_LENGTH = 2;
 
+type HeadingTag = "h3" | "h4" | "h5" | "h6";
+
 type MarkdownLine =
   | Readonly<{
       kind: "heading";
-      tag: "h1" | "h2" | "h3" | "h4" | "h5" | "h6";
+      tag: HeadingTag;
       text: string;
     }>
   | Readonly<{ kind: "list"; text: string }>
@@ -24,7 +26,7 @@ type MarkdownBlock =
   | Readonly<{
       key: string;
       kind: "heading";
-      tag: "h1" | "h2" | "h3" | "h4" | "h5" | "h6";
+      tag: HeadingTag;
       text: string;
     }>
   | Readonly<{
@@ -61,35 +63,35 @@ const lineContent = (line: string): MarkdownLine => {
   if (trimmed.startsWith("##### ")) {
     return {
       kind: "heading",
-      tag: "h5",
+      tag: "h6",
       text: trimmed.slice(H5_PREFIX_LENGTH),
     };
   }
   if (trimmed.startsWith("#### ")) {
     return {
       kind: "heading",
-      tag: "h4",
+      tag: "h6",
       text: trimmed.slice(H4_PREFIX_LENGTH),
     };
   }
   if (trimmed.startsWith("### ")) {
     return {
       kind: "heading",
-      tag: "h3",
+      tag: "h5",
       text: trimmed.slice(H3_PREFIX_LENGTH),
     };
   }
   if (trimmed.startsWith("## ")) {
     return {
       kind: "heading",
-      tag: "h2",
+      tag: "h4",
       text: trimmed.slice(H2_PREFIX_LENGTH),
     };
   }
   if (trimmed.startsWith("# ")) {
     return {
       kind: "heading",
-      tag: "h1",
+      tag: "h3",
       text: trimmed.slice(H1_PREFIX_LENGTH),
     };
   }
@@ -133,24 +135,24 @@ export const parseBlocks = (markdown: string): MarkdownBlock[] => {
 };
 
 const renderHeading = (content: Extract<MarkdownBlock, { kind: "heading" }>): ReactElement => {
-  if (content.tag === "h1") {
+  if (content.tag === "h3") {
     return (
-      <h1
+      <h3
         key={content.key}
         className="mt-4 text-base font-semibold text-[var(--color-foreground)] first:mt-0"
       >
         {inlineNodes(content.text)}
-      </h1>
+      </h3>
     );
   }
-  if (content.tag === "h2") {
+  if (content.tag === "h4") {
     return (
-      <h2
+      <h4
         key={content.key}
         className="mt-3 text-sm font-semibold text-[var(--color-foreground)] first:mt-0"
       >
         {inlineNodes(content.text)}
-      </h2>
+      </h4>
     );
   }
   const Heading = content.tag;

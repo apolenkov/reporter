@@ -148,7 +148,10 @@ function useFocusNextStep(focusNextStep: boolean, week: "current" | "next") {
   return ref;
 }
 
-type DialogForm = Omit<ReturnType<typeof useItemEditDialog>, "dialogSurfaceRef" | "discardDialog">;
+type DialogForm = Omit<
+  ReturnType<typeof useItemEditDialog>,
+  "dialogSurfaceRef" | "discardDialog" | "unloadGuardDialog"
+>;
 
 interface InlineFormViewProps {
   readonly form: DialogForm;
@@ -249,7 +252,7 @@ export function ItemInlineEditor({
 }: ItemInlineEditorProps): JSX.Element {
   const nextStepTextareaRef = useFocusNextStep(focusNextStep, props.week);
   const activities = props.activities ?? EMPTY_ACTIVITIES;
-  const { dialogSurfaceRef, discardDialog, ...dialogForm } = useItemEditDialog({
+  const { dialogSurfaceRef, discardDialog, unloadGuardDialog, ...dialogForm } = useItemEditDialog({
     ...props,
     activities,
     presentation: "inline",
@@ -288,6 +291,7 @@ export function ItemInlineEditor({
         nextStepTextareaRef={nextStepTextareaRef}
       />
       {discardDialog}
+      {unloadGuardDialog}
     </div>
   );
 }

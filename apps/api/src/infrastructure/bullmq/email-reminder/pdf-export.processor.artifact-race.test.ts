@@ -26,6 +26,7 @@ import {
   PdfExportProcessor as ProductionPdfExportProcessor,
 } from "../pdf-export/pdf-export.processor.js";
 import type { QueueRegistry } from "../pdf-export/queue-registry.js";
+import type { PdfArtifactContent } from "./pdf-export.artifact-store.js";
 
 const TEST_OUTPUT_DIR = "artifact-test-output";
 
@@ -52,7 +53,7 @@ function createMockPdfExportService() {
 // `${jobId}-g${generation}.pdf` and never replaces surviving bytes per path.
 class ImmediateArtifactStore implements PdfArtifactStore {
   readonly createAttempt = vi.fn(
-    (_outputDir: string, jobId: string, generation: number, pdfBuffer: Buffer) => {
+    (_outputDir: string, { jobId, generation, pdfBuffer }: PdfArtifactContent) => {
       const tempPath = `${TEST_OUTPUT_DIR}/.${jobId}-g${generation}.attempt-${this.attempts.size}.pdf.tmp`;
       const attempt = {
         tempPath,
@@ -108,7 +109,9 @@ class InterleavingArtifactStore extends ImmediateArtifactStore {
 
     if (this.publishCount === 1) {
       return new Promise<string>((resolve) => {
-        this.releaseFirstPublish = () => resolve(checksum);
+        this.releaseFirstPublish = () => {
+          resolve(checksum);
+        };
       });
     }
 
@@ -118,14 +121,21 @@ class InterleavingArtifactStore extends ImmediateArtifactStore {
   });
 }
 
+interface ProcessorCollaborators {
+  readonly logger: AppLogger;
+  readonly artifactStore: PdfArtifactStore;
+}
+
 class PdfExportProcessor extends ProductionPdfExportProcessor {
+  private readonly artifactStore: PdfArtifactStore;
+
   constructor(
     service: ConstructorParameters<typeof ProductionPdfExportProcessor>[0],
     env: EnvConfig,
-    logger: AppLogger,
-    private readonly artifactStore: PdfArtifactStore,
+    { logger, artifactStore }: ProcessorCollaborators,
   ) {
     super(service, UNUSED_RENDERER, env, logger, null, UNUSED_QUEUES);
+    this.artifactStore = artifactStore;
   }
 
   protected override createArtifactStore(): PdfArtifactStore {
@@ -150,11 +160,15 @@ interface ProcessorArtifactSeam {
   }): Promise<{ artifactUrl: string; checksum: string }>;
 }
 
+interface RenderedJob {
+  readonly jobId: string;
+  readonly pdfBuffer: Buffer;
+  readonly generation?: number;
+}
+
 function persist(
   processor: PdfExportProcessor,
-  jobId: string,
-  pdfBuffer: Buffer,
-  generation = 1,
+  { jobId, pdfBuffer, generation = 1 }: RenderedJob,
 ): Promise<{ artifactUrl: string; checksum: string }> {
   return (processor as unknown as ProcessorArtifactSeam).persistCompletedArtifact({
     artifactUrl: `/pdfs/${jobId}.pdf`,
@@ -172,7 +186,7 @@ describe("PdfExportProcessor artifact publication races", () => {
     let completionCount = 0;
     let dbChecksum: string | undefined;
     mockService.markExportCompleted.mockImplementation(
-      (_jobId: string, _generation: number, _artifactUrl: string, checksum: string) => {
+      (_jobId: string, _generation: number, { checksum }: { checksum: string }) => {
         completionCount += 1;
         if (completionCount === 1) {
           dbChecksum = checksum;
@@ -182,14 +196,20 @@ describe("PdfExportProcessor artifact publication races", () => {
       },
     );
     const logger = createNullLogger();
-    const processorA = new PdfExportProcessor(mockService as never, STUB_ENV, logger, store);
-    const processorB = new PdfExportProcessor(mockService as never, STUB_ENV, logger, store);
+    const processorA = new PdfExportProcessor(mockService as never, STUB_ENV, {
+      logger,
+      artifactStore: store,
+    });
+    const processorB = new PdfExportProcessor(mockService as never, STUB_ENV, {
+      logger,
+      artifactStore: store,
+    });
     const winnerBytes = Buffer.from("attempt-a-bytes");
     const loserBytes = Buffer.from("attempt-b-bytes");
 
     const results = await Promise.allSettled([
-      persist(processorA, "job-1", winnerBytes),
-      persist(processorB, "job-1", loserBytes),
+      persist(processorA, { jobId: "job-1", pdfBuffer: winnerBytes }),
+      persist(processorB, { jobId: "job-1", pdfBuffer: loserBytes }),
     ]);
 
     expect(results.filter(({ status }) => status === "rejected")).toHaveLength(1);
@@ -221,15 +241,15 @@ describe("PdfExportProcessor artifact publication races", () => {
       };
       return Promise.reject(new Error("terminal state conflict"));
     });
-    const processor = new PdfExportProcessor(
-      mockService as never,
-      STUB_ENV,
-      createNullLogger(),
-      store,
-    );
+    const processor = new PdfExportProcessor(mockService as never, STUB_ENV, {
+      logger: createNullLogger(),
+      artifactStore: store,
+    });
     const bytes = Buffer.from("published-but-failed");
 
-    await expect(persist(processor, "job-1", bytes)).rejects.toThrow("terminal state conflict");
+    await expect(persist(processor, { jobId: "job-1", pdfBuffer: bytes })).rejects.toThrow(
+      "terminal state conflict",
+    );
 
     expect(row).toEqual({
       status: "failed",
@@ -245,25 +265,25 @@ describe("PdfExportProcessor artifact publication races", () => {
     const store = new ImmediateArtifactStore();
     const mockService = createMockPdfExportService();
     mockService.markExportCompleted.mockRejectedValueOnce(new Error("crash before CAS"));
-    const processor = new PdfExportProcessor(
-      mockService as never,
-      STUB_ENV,
-      createNullLogger(),
-      store,
-    );
+    const processor = new PdfExportProcessor(mockService as never, STUB_ENV, {
+      logger: createNullLogger(),
+      artifactStore: store,
+    });
     const publishedBytes = Buffer.from("published-before-crash");
 
-    await expect(persist(processor, "job-1", publishedBytes)).rejects.toThrow("crash before CAS");
+    await expect(persist(processor, { jobId: "job-1", pdfBuffer: publishedBytes })).rejects.toThrow(
+      "crash before CAS",
+    );
     const retryChecksum = createHash("sha256").update(publishedBytes).digest("hex");
     let observedChecksum: string | undefined;
     mockService.markExportCompleted.mockImplementationOnce(
-      (_jobId: string, _generation: number, _artifactUrl: string, checksum: string) => {
+      (_jobId: string, _generation: number, { checksum }: { checksum: string }) => {
         observedChecksum = checksum;
         return Promise.resolve();
       },
     );
 
-    await persist(processor, "job-1", Buffer.from("retry-bytes"));
+    await persist(processor, { jobId: "job-1", pdfBuffer: Buffer.from("retry-bytes") });
 
     expect(observedChecksum).toBe(retryChecksum);
     expect(store.canonicalByPath.get(`${TEST_OUTPUT_DIR}/job-1-g1.pdf`)).toEqual(publishedBytes);
@@ -275,7 +295,7 @@ describe("PdfExportProcessor artifact publication races", () => {
     const mockService = createMockPdfExportService();
     let completedChecksum: string | undefined;
     mockService.markExportCompleted.mockImplementation(
-      (_jobId: string, _generation: number, _artifactUrl: string, checksum: string) => {
+      (_jobId: string, _generation: number, { checksum }: { checksum: string }) => {
         if (completedChecksum === undefined) {
           completedChecksum = checksum;
           return Promise.resolve();
@@ -284,16 +304,14 @@ describe("PdfExportProcessor artifact publication races", () => {
         return Promise.resolve();
       },
     );
-    const processor = new PdfExportProcessor(
-      mockService as never,
-      STUB_ENV,
-      createNullLogger(),
-      store,
-    );
+    const processor = new PdfExportProcessor(mockService as never, STUB_ENV, {
+      logger: createNullLogger(),
+      artifactStore: store,
+    });
     const bytes = Buffer.from("idempotent-bytes");
 
-    await persist(processor, "job-1", bytes);
-    await persist(processor, "job-1", Buffer.from("different-retry-bytes"));
+    await persist(processor, { jobId: "job-1", pdfBuffer: bytes });
+    await persist(processor, { jobId: "job-1", pdfBuffer: Buffer.from("different-retry-bytes") });
 
     expect(mockService.markExportCompleted).toHaveBeenCalledTimes(2);
     expect(store.canonicalByPath.get(`${TEST_OUTPUT_DIR}/job-1-g1.pdf`)).toEqual(bytes);
@@ -303,45 +321,39 @@ describe("PdfExportProcessor artifact publication races", () => {
   it("never lets an older generation overwrite or adopt a newer generation's file", async () => {
     const store = new ImmediateArtifactStore();
     const mockService = createMockPdfExportService();
-    const processor = new PdfExportProcessor(
-      mockService as never,
-      STUB_ENV,
-      createNullLogger(),
-      store,
-    );
+    const processor = new PdfExportProcessor(mockService as never, STUB_ENV, {
+      logger: createNullLogger(),
+      artifactStore: store,
+    });
     const g2Bytes = Buffer.from("generation-2-bytes");
     const staleG1Bytes = Buffer.from("stale-generation-1-bytes");
 
     // The row completed at g2; a stale g1 worker publishing afterwards must
     // write only `${jobId}-g1.pdf` — the newer generation's path is
     // unreachable from its generation-scoped attempt.
-    await persist(processor, "job-1", g2Bytes, 2);
-    await persist(processor, "job-1", staleG1Bytes, 1);
+    await persist(processor, { jobId: "job-1", pdfBuffer: g2Bytes, generation: 2 });
+    await persist(processor, { jobId: "job-1", pdfBuffer: staleG1Bytes, generation: 1 });
 
-    expect(store.createAttempt).toHaveBeenNthCalledWith(1, TEST_OUTPUT_DIR, "job-1", 2, g2Bytes);
-    expect(store.createAttempt).toHaveBeenNthCalledWith(
-      2,
-      TEST_OUTPUT_DIR,
-      "job-1",
-      1,
-      staleG1Bytes,
-    );
+    expect(store.createAttempt).toHaveBeenNthCalledWith(1, TEST_OUTPUT_DIR, {
+      jobId: "job-1",
+      generation: 2,
+      pdfBuffer: g2Bytes,
+    });
+    expect(store.createAttempt).toHaveBeenNthCalledWith(2, TEST_OUTPUT_DIR, {
+      jobId: "job-1",
+      generation: 1,
+      pdfBuffer: staleG1Bytes,
+    });
     expect(store.canonicalByPath.get(`${TEST_OUTPUT_DIR}/job-1-g2.pdf`)).toEqual(g2Bytes);
     expect(store.canonicalByPath.get(`${TEST_OUTPUT_DIR}/job-1-g1.pdf`)).toEqual(staleG1Bytes);
-    expect(mockService.markExportCompleted).toHaveBeenNthCalledWith(
-      1,
-      "job-1",
-      2,
-      "/pdfs/job-1.pdf",
-      createHash("sha256").update(g2Bytes).digest("hex"),
-    );
-    expect(mockService.markExportCompleted).toHaveBeenNthCalledWith(
-      2,
-      "job-1",
-      1,
-      "/pdfs/job-1.pdf",
-      createHash("sha256").update(staleG1Bytes).digest("hex"),
-    );
+    expect(mockService.markExportCompleted).toHaveBeenNthCalledWith(1, "job-1", 2, {
+      artifactUrl: "/pdfs/job-1.pdf",
+      checksum: createHash("sha256").update(g2Bytes).digest("hex"),
+    });
+    expect(mockService.markExportCompleted).toHaveBeenNthCalledWith(2, "job-1", 1, {
+      artifactUrl: "/pdfs/job-1.pdf",
+      checksum: createHash("sha256").update(staleG1Bytes).digest("hex"),
+    });
   });
 
   it("does not turn a completed DB write into a retry when temp cleanup fails", async () => {
@@ -356,9 +368,12 @@ describe("PdfExportProcessor artifact publication races", () => {
       error: vi.fn(),
       child: () => logger,
     };
-    const processor = new PdfExportProcessor(mockService as never, STUB_ENV, logger, store);
+    const processor = new PdfExportProcessor(mockService as never, STUB_ENV, {
+      logger,
+      artifactStore: store,
+    });
 
-    await persist(processor, "job-1", Buffer.from("completed-bytes"));
+    await persist(processor, { jobId: "job-1", pdfBuffer: Buffer.from("completed-bytes") });
 
     expect(mockService.markExportCompleted).toHaveBeenCalledOnce();
     expect(warn).toHaveBeenCalledWith(

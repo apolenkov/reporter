@@ -9,6 +9,11 @@ import {
 
 type PayloadMap = ReadonlyMap<string, ts.Expression | undefined>;
 
+interface PayloadSearch {
+  readonly keys: readonly string[];
+  readonly seen: ReadonlySet<ts.Node>;
+}
+
 function unresolvedPayloads(keys: readonly string[]): PayloadMap {
   return new Map(keys.map((key) => [key, undefined]));
 }
@@ -16,12 +21,12 @@ function unresolvedPayloads(keys: readonly string[]): PayloadMap {
 function propertyPayloads(
   checker: ts.TypeChecker,
   property: ts.ObjectLiteralElementLike,
-  keys: readonly string[],
-  seen: ReadonlySet<ts.Node>,
+  search: PayloadSearch,
 ): PayloadMap {
   if (ts.isSpreadAssignment(property)) {
-    return resolvePayloads(checker, property.expression, keys, seen);
+    return resolvePayloads(checker, property.expression, search);
   }
+  const { keys } = search;
   const name = propertyName(property.name);
   if (!name) return unresolvedPayloads(keys);
   if (!keys.includes(name)) return new Map();
@@ -32,29 +37,34 @@ function propertyPayloads(
   return new Map([[name, ts.isPropertyAssignment(property) ? property.initializer : undefined]]);
 }
 
-function resolvePayloads(
+function literalPayloads(
   checker: ts.TypeChecker,
-  rawExpression: ts.Expression,
-  keys: readonly string[],
-  seen: ReadonlySet<ts.Node>,
+  literal: ts.ObjectLiteralExpression,
+  search: PayloadSearch,
 ): PayloadMap {
-  const expression = unwrap(rawExpression);
-  if (seen.has(expression)) return unresolvedPayloads(keys);
-  const nextSeen = new Set([...seen, expression]);
-  if (!ts.isObjectLiteralExpression(expression)) {
-    const declaration = declarationExpression(checker, expression);
-    return declaration
-      ? resolvePayloads(checker, declaration, keys, nextSeen)
-      : unresolvedPayloads(keys);
-  }
   const payloads = new Map<string, ts.Expression | undefined>();
-  for (const property of expression.properties) {
+  for (const property of literal.properties) {
     // Root spreads and explicit properties use JavaScript's last-write order.
-    for (const [name, value] of propertyPayloads(checker, property, keys, nextSeen)) {
+    for (const [name, value] of propertyPayloads(checker, property, search)) {
       payloads.set(name, value);
     }
   }
   return payloads;
+}
+
+function resolvePayloads(
+  checker: ts.TypeChecker,
+  rawExpression: ts.Expression,
+  { keys, seen }: PayloadSearch,
+): PayloadMap {
+  const expression = unwrap(rawExpression);
+  if (seen.has(expression)) return unresolvedPayloads(keys);
+  const search = { keys, seen: new Set([...seen, expression]) };
+  if (ts.isObjectLiteralExpression(expression)) {
+    return literalPayloads(checker, expression, search);
+  }
+  const declaration = declarationExpression(checker, expression);
+  return declaration ? resolvePayloads(checker, declaration, search) : unresolvedPayloads(keys);
 }
 
 export function payloadExpressions(
@@ -64,6 +74,6 @@ export function payloadExpressions(
 ): readonly (ts.Expression | undefined)[] {
   if (!argument) return [undefined];
   const keys = method === "upsert" ? ["create", "update"] : ["data"];
-  const payloads = resolvePayloads(checker, argument, keys, new Set());
+  const payloads = resolvePayloads(checker, argument, { keys, seen: new Set() });
   return keys.map((key) => payloads.get(key));
 }

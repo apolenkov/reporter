@@ -25,12 +25,7 @@ import { ACTIVE_MONDAY, plusDaysUTC, SUBMIT_DAY_OFFSET } from "./seed-simple/see
 const POPULATED_ACTIVITY_ID = "a0000000-0000-4000-8000-00000000ca10";
 const POPULATED_ACTIVITY_SECTION_ID = "a0000000-0000-4000-8000-000000000402";
 
-// XOR parent shape: the product FK is null, `activityId` is set, and
-// `stageNames` is [] because an activity carries no SDLC stage.
-export async function seedActivityParentedRecords(prisma: PrismaClient): Promise<void> {
-  console.log(
-    "[seed-simple] Creating activity-parented item/risk/decision (populated activity)...",
-  );
+async function createPopulatedActivityItem(prisma: PrismaClient): Promise<void> {
   await prisma.item.create({
     data: {
       id: "a0000000-0000-4000-8000-00000000ac10",
@@ -46,6 +41,9 @@ export async function seedActivityParentedRecords(prisma: PrismaClient): Promise
       stageNames: [],
     },
   });
+}
+
+async function createPopulatedActivityRisk(prisma: PrismaClient): Promise<void> {
   await prisma.risk.create({
     data: {
       id: "a0000000-0000-4000-8000-00000000ad10",
@@ -60,6 +58,9 @@ export async function seedActivityParentedRecords(prisma: PrismaClient): Promise
       stageNames: [],
     },
   });
+}
+
+async function createPopulatedActivityDecision(prisma: PrismaClient): Promise<void> {
   await prisma.decision.create({
     data: {
       id: "a0000000-0000-4000-8000-00000000ae10",
@@ -75,7 +76,18 @@ export async function seedActivityParentedRecords(prisma: PrismaClient): Promise
   });
 }
 
-async function seedActivityOnlySection(prisma: PrismaClient): Promise<void> {
+// XOR parent shape: the product FK is null, `activityId` is set, and
+// `stageNames` is [] because an activity carries no SDLC stage.
+export async function seedActivityParentedRecords(prisma: PrismaClient): Promise<void> {
+  console.log(
+    "[seed-simple] Creating activity-parented item/risk/decision (populated activity)...",
+  );
+  await createPopulatedActivityItem(prisma);
+  await createPopulatedActivityRisk(prisma);
+  await createPopulatedActivityDecision(prisma);
+}
+
+async function createSupportActivity(prisma: PrismaClient): Promise<void> {
   await prisma.projectActivity.create({
     data: {
       id: ACTIVITY_ONLY_ID,
@@ -97,6 +109,9 @@ async function seedActivityOnlySection(prisma: PrismaClient): Promise<void> {
       productId: PROD_CRM,
     },
   });
+}
+
+async function seedActivityOnlySection(prisma: PrismaClient): Promise<void> {
   await prisma.reportSection.create({
     data: {
       id: ACTIVITY_ONLY_SECTION_ID,
@@ -154,6 +169,7 @@ async function seedActivityOnlyRecords(prisma: PrismaClient): Promise<void> {
 // end to end instead of leaving it dead code.
 export async function seedActivityOnlyLead(prisma: PrismaClient): Promise<void> {
   console.log("[seed-simple] Creating activity-only lead + section...");
+  await createSupportActivity(prisma);
   await seedActivityOnlySection(prisma);
   await seedActivityOnlyRecords(prisma);
 }

@@ -1,4 +1,4 @@
-import type { Prisma } from "@prisma/client";
+import type { Prisma, ReminderPolicy } from "@prisma/client";
 import {
   currentPeriodLifecycleSchema,
   type PeriodState,
@@ -112,11 +112,15 @@ function assertUpdateAllowed(
   }
 }
 
+interface LockedWrite {
+  lifecycle: LockedLifecycle;
+  data: ManualUpdateData;
+}
+
 async function writeManualUpdate(
   tx: Prisma.TransactionClient,
   reportId: string,
-  lifecycle: LockedLifecycle,
-  data: ManualUpdateData,
+  { lifecycle, data }: LockedWrite,
 ): Promise<UpdatedPeriod> {
   const { count } = await tx.report.updateMany({
     where: { id: reportId, ...lifecycle },
@@ -129,6 +133,31 @@ async function writeManualUpdate(
     where: { id: reportId },
     select: UPDATED_PERIOD_SELECT,
   });
+}
+
+interface PolicyReconciliation {
+  report: UpdatedPeriod;
+  now: Date;
+}
+
+async function reconcilePolicies(
+  tx: Prisma.TransactionClient,
+  policies: readonly ReminderPolicy[],
+  { report, now }: PolicyReconciliation,
+): Promise<void> {
+  for (const policy of policies) {
+    await reconcileLockedPolicyForReport(tx, policy, {
+      report: {
+        id: report.id,
+        deadline: report.deadline,
+        periodState: report.periodState,
+        status: report.status,
+        periodStatus: report.periodStatus,
+        archived: report.archived,
+      },
+      now,
+    });
+  }
 }
 
 // Patch an existing Report's date envelope + weekLabel. The service has already
@@ -150,22 +179,9 @@ export async function updatePeriodManual(
       const { lifecycle, envelope } = await lockLifecycle(tx, input.reportId);
       assertUpdateAllowed(lifecycle, input.expectedPeriodState, input.data);
       assertExpectedEnvelope(envelope, input.expectedEnvelope, input.data);
-      const updated = await writeManualUpdate(tx, input.reportId, lifecycle, input.data);
-      for (const policy of policies) {
-        await reconcileLockedPolicyForReport(
-          tx,
-          policy,
-          {
-            id: updated.id,
-            deadline: updated.deadline,
-            periodState: updated.periodState,
-            status: updated.status,
-            periodStatus: updated.periodStatus,
-            archived: updated.archived,
-          },
-          now,
-        );
-      }
+      const write = { lifecycle, data: input.data };
+      const updated = await writeManualUpdate(tx, input.reportId, write);
+      await reconcilePolicies(tx, policies, { report: updated, now });
       return updated;
     }),
   );

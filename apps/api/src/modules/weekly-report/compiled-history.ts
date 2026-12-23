@@ -23,19 +23,40 @@ function countMarkedProducts(sections: AssembledReport["sections"]): number {
   ).size;
 }
 
+// Activity-parented rows carry a null product FK and contribute no product id.
+function collectProductIds(sections: AssembledReport["sections"]): ReadonlySet<string> {
+  return new Set([
+    ...sections.flatMap((section) => section.projects.map(({ projectId }) => projectId)),
+    ...sections
+      .flatMap((section) => section.items)
+      .flatMap((row) => (row.projectId ? [row.projectId] : [])),
+    ...sections
+      .flatMap((section) => section.risks)
+      .flatMap((row) => (row.projectId ? [row.projectId] : [])),
+    ...sections
+      .flatMap((section) => section.decisions)
+      .flatMap((row) => (row.productId ? [row.productId] : [])),
+  ]);
+}
+
+// The frozen totals skip products without a status, including those only a
+// record names.
+function trafficLightsWithEmpty(
+  snapshot: AssembledReport,
+  productCount: number,
+): CompiledHistoryEntry["trafficLights"] {
+  const lit = buildPortfolioProductsFromSnapshotSections(snapshot.sections).filter(
+    ({ worstStatus }) => worstStatus !== null,
+  );
+  return { ...snapshot.portfolioOverview.totals, empty: productCount - lit.length };
+}
+
 function foldReportEntry(report: CompiledHistoryReportRow): CompiledHistoryEntry {
   const { snapshot } = report;
   const items = snapshot.sections.flatMap((section) => section.items);
   const risks = snapshot.sections.flatMap((section) => section.risks);
   const decisions = snapshot.sections.flatMap((section) => section.decisions);
-
-  // Activity-parented rows carry a null product FK and contribute no product id.
-  const productIds = new Set([
-    ...snapshot.sections.flatMap((section) => section.projects.map(({ projectId }) => projectId)),
-    ...items.flatMap((row) => (row.projectId ? [row.projectId] : [])),
-    ...risks.flatMap((row) => (row.projectId ? [row.projectId] : [])),
-    ...decisions.flatMap((row) => (row.productId ? [row.productId] : [])),
-  ]);
+  const productIds = collectProductIds(snapshot.sections);
 
   return {
     reportId: snapshot.reportId,
@@ -46,16 +67,7 @@ function foldReportEntry(report: CompiledHistoryReportRow): CompiledHistoryEntry
     reopened: report.reopened,
     // The auto-publisher signs a snapshot without a person behind it.
     publishedByName: snapshot.publishedById === null ? null : snapshot.publishedByName,
-    // The frozen totals skip products without a status, including those only a
-    // record names.
-    trafficLights: {
-      ...snapshot.portfolioOverview.totals,
-      empty:
-        productIds.size -
-        buildPortfolioProductsFromSnapshotSections(snapshot.sections).filter(
-          ({ worstStatus }) => worstStatus !== null,
-        ).length,
-    },
+    trafficLights: trafficLightsWithEmpty(snapshot, productIds.size),
     markedWithoutRiskCount: countMarkedProducts(snapshot.sections),
     itemCount: items.length,
     riskCount: risks.length,

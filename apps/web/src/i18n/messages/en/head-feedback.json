@@ -106,7 +106,7 @@
     "replyError": "Could not send reply. Try again.",
     "confirmDismissAria": "Confirm dismissal",
     "dismissQuestion": "Dismiss this feedback?",
-    "reasonRequired": "Reason (required)",
+    "dismissReason": "Reason",
     "dismissing": "Dismissing…",
     "confirmDismiss": "Confirm dismiss",
     "dismissError": "Could not dismiss feedback. Try again.",

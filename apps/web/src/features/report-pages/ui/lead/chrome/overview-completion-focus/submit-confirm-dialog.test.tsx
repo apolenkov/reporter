@@ -2,7 +2,7 @@
 
 import "@testing-library/jest-dom/vitest";
 
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import type { LeadFormLoadedViewModel } from "../../../../../report-sections";
@@ -81,14 +81,19 @@ describe("SubmitConfirmDialog", () => {
     await waitFor(() => expect(setStatuses).toHaveFocus());
   });
 
-  it("keeps promotion primary when only own stages are unset", () => {
+  it("also prioritizes setting statuses when only own stages are unset", async () => {
     render(
-      <SubmitConfirmDialogHost
-        viewModel={viewModel()}
-        writeActions={writeActions()}
-        unsetOwnStageCount={1}
-        promotions={[{ id: "stage:p1:s1", kind: "stage", label: "Payments / Development" }]}
-      />,
+      <>
+        <details id="overview-status-editor">
+          <summary>Set statuses</summary>
+        </details>
+        <SubmitConfirmDialogHost
+          viewModel={viewModel()}
+          writeActions={writeActions()}
+          unsetOwnStageCount={1}
+          promotions={[{ id: "stage:p1:s1", kind: "stage", label: "Payments / Development" }]}
+        />
+      </>,
     );
     const dialog = screen.getByRole("alertdialog", { name: "Confirm submission" });
     const setStatuses = within(dialog).getByRole("button", { name: "Set statuses first" });
@@ -96,7 +101,12 @@ describe("SubmitConfirmDialog", () => {
       name: "Submit and mark On Track",
     });
     expect(within(dialog).getByText("Payments / Development")).toBeVisible();
-    expect(submitAsOnTrack).toHaveClass("bg-brand-accent");
-    expect(setStatuses).not.toHaveClass("bg-brand-accent");
+    expect(setStatuses).toHaveClass("bg-brand-accent");
+    expect(submitAsOnTrack).not.toHaveClass("bg-brand-accent");
+    await waitFor(() => expect(setStatuses).toHaveFocus());
+
+    // The stage pipeline sits in the status editor, so the same button reaches stages.
+    fireEvent.click(setStatuses);
+    expect(document.getElementById("overview-status-editor")).toHaveAttribute("open");
   });
 });

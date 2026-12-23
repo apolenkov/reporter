@@ -73,6 +73,30 @@ interface ForeignAssignmentRow {
   readonly user: { id: string; name: string };
 }
 
+interface ForeignStageEntry {
+  readonly row: ForeignAssignmentRow;
+  readonly stageEntry: { stageName: string; status: StageTrafficStatus };
+}
+
+// One author's stages on one product, folded into a single row.
+function foldAuthorProductRow(group: readonly ForeignStageEntry[]): CrossAuthorStatusRow[] {
+  const [head] = group;
+  if (!head) return [];
+  const stageEntries = group.map((entry) => entry.stageEntry);
+  return [
+    {
+      projectId: head.row.projectId,
+      projectName: head.row.project.name,
+      authorId: head.row.user.id,
+      // Server-side initials + short name only — full name never leaves.
+      authorInitials: initialsFromName(head.row.user.name),
+      authorShortName: shortNameFromName(head.row.user.name),
+      stageNames: [...new Set(stageEntries.map((e) => e.stageName))],
+      stages: stageEntries,
+    },
+  ];
+}
+
 export function buildCrossAuthorStatusRows(
   others: readonly ForeignAssignmentRow[],
   statusMap: ReadonlyMap<string, TrafficLightStatus>,
@@ -90,22 +114,6 @@ export function buildCrossAuthorStatusRows(
     });
 
   return [...Map.groupBy(withStatus, ({ row }) => `${row.projectId}::${row.user.id}`)].flatMap(
-    ([, group]) => {
-      const [head] = group;
-      if (!head) return [];
-      const stageEntries = group.map((entry) => entry.stageEntry);
-      return [
-        {
-          projectId: head.row.projectId,
-          projectName: head.row.project.name,
-          authorId: head.row.user.id,
-          // Server-side initials + short name only — full name never leaves.
-          authorInitials: initialsFromName(head.row.user.name),
-          authorShortName: shortNameFromName(head.row.user.name),
-          stageNames: [...new Set(stageEntries.map((e) => e.stageName))],
-          stages: stageEntries,
-        },
-      ];
-    },
+    ([, group]) => foldAuthorProductRow(group),
   );
 }

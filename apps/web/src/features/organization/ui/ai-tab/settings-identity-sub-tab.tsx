@@ -4,9 +4,12 @@ import { MAX_FULL_NAME_LENGTH, MAX_SHORT_NAME_LENGTH } from "@weeklyreport/share
 import { Button } from "@weeklyreport/ui/components/ui/button";
 import { Input } from "@weeklyreport/ui/components/ui/forms/controls";
 import { Field } from "@weeklyreport/ui/components/ui/forms/field";
-import type { JSX } from "react";
+import { type JSX, useId, useState } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
+import { useReportDirty } from "../../../../shared/hooks/drafts/use-report-dirty";
+import { LoadProblem } from "../../../../shared/ui/feedback/stale-data/load-problem";
+import { Form } from "../../../../shared/ui/forms/form/form";
 import { CheckIcon } from "../../../../shared/ui/settings/settings-tab";
 import { useOrgIdentityForm } from "./use-org-identity-form";
 
@@ -20,6 +23,7 @@ function OrgIdentityField({
   maxLength,
   value,
   isOver,
+  error,
   onChange,
 }: {
   readonly id: string;
@@ -28,12 +32,15 @@ function OrgIdentityField({
   readonly maxLength: number;
   readonly value: string;
   readonly isOver: boolean;
+  readonly error: string | undefined;
   readonly onChange: (next: string) => void;
 }) {
   return (
     <Field
       id={id}
       label={label}
+      required
+      error={error}
       hint={
         <span className="flex w-full items-center justify-between">
           <span>{hint}</span>
@@ -56,28 +63,36 @@ function OrgIdentityField({
 }
 
 function SaveIdentityRow({
-  canSave,
+  isOver,
+  hasChanges,
   isSaving,
   isSaved,
-  onSave,
 }: {
-  readonly canSave: boolean;
+  readonly isOver: boolean;
+  readonly hasChanges: boolean;
   readonly isSaving: boolean;
   readonly isSaved: boolean;
-  readonly onSave: () => void;
 }) {
   const t = useTranslations("adminOrg");
+  const tCommon = useTranslations("common");
+  const noChangesId = useId();
+  const showNoChanges = !hasChanges && !isSaving && !isSaved;
   return (
-    <div className="flex items-center gap-3 pt-2">
+    <div className="flex flex-wrap items-center gap-3 pt-2">
       <Button
-        type="button"
-        onClick={onSave}
-        disabled={!canSave && !isSaving}
+        type="submit"
+        disabled={(!hasChanges || isOver) && !isSaving}
         busy={isSaving}
         aria-label={isSaving ? undefined : t("identity.saveAria")}
+        aria-describedby={showNoChanges ? noChangesId : undefined}
       >
         {isSaving ? t("identity.saving") : t("identity.saveLabel")}
       </Button>
+      {showNoChanges && (
+        <span id={noChangesId} className="text-compact text-[var(--color-muted-foreground)]">
+          {tCommon("actions.noChangesHint")}
+        </span>
+      )}
       {isSaved && (
         <span
           className="flex items-center gap-1 text-sm font-medium text-[var(--color-primary)]"
@@ -94,19 +109,10 @@ function SaveIdentityRow({
 
 type OrgIdentityFormModel = ReturnType<typeof useOrgIdentityForm>;
 
-function IdentityLoadError() {
+// A first load that failed shows an error, a failed refresh a notice above the form.
+function IdentityLoadProblem({ query }: { readonly query: OrgIdentityFormModel["query"] }) {
   const t = useTranslations("adminOrg");
-  return (
-    <div className="max-w-lg space-y-5">
-      <p
-        className="text-sm text-[var(--color-destructive)]"
-        role="alert"
-        data-testid="org-identity-load-error"
-      >
-        {t("identity.loadError")}
-      </p>
-    </div>
-  );
+  return <LoadProblem query={query} title={t("identity.loadError")} />;
 }
 
 function IdentityLoading() {
@@ -127,47 +133,76 @@ function IdentityLoading() {
 
 function IdentityFields({ form }: { readonly form: OrgIdentityFormModel }) {
   const t = useTranslations("adminOrg");
+  const tCore = useTranslations("adminCore");
+  const [tried, setTried] = useState(false);
+  const missing = (value: string) =>
+    tried && !value.trim() ? tCore("shell.requiredField") : undefined;
   return (
-    <fieldset disabled={form.isSaving} className="min-w-0 max-w-4xl space-y-5">
-      <p className="max-w-[65ch] text-sm text-[var(--color-muted-foreground)]">
-        {t("identity.intro")}
-      </p>
+    <Form
+      onSubmit={() => {
+        setTried(true);
+        if (form.canSave) form.save();
+      }}
+    >
+      <fieldset disabled={form.isSaving} className="min-w-0 max-w-4xl space-y-5">
+        <p className="max-w-[65ch] text-sm text-[var(--color-muted-foreground)]">
+          {t("identity.intro")}
+        </p>
 
-      <div className="grid gap-5 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-        <OrgIdentityField
-          id="org-short-name"
-          label={t("identity.shortNameLabel")}
-          hint={t("identity.shortNameHint", { max: MAX_SHORT_NAME_LENGTH })}
-          maxLength={MAX_SHORT_NAME_LENGTH}
-          value={form.shortName}
-          isOver={form.shortNameOver}
-          onChange={form.editShortName}
+        <div className="grid gap-5 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+          <OrgIdentityField
+            id="org-short-name"
+            label={t("identity.shortNameLabel")}
+            hint={t("identity.shortNameHint", { max: MAX_SHORT_NAME_LENGTH })}
+            maxLength={MAX_SHORT_NAME_LENGTH}
+            value={form.shortName}
+            isOver={form.shortNameOver}
+            error={missing(form.shortName)}
+            onChange={form.editShortName}
+          />
+
+          <OrgIdentityField
+            id="org-full-name"
+            label={t("identity.fullNameLabel")}
+            hint={t("identity.fullNameHint", { max: MAX_FULL_NAME_LENGTH })}
+            maxLength={MAX_FULL_NAME_LENGTH}
+            value={form.fullName}
+            isOver={form.fullNameOver}
+            error={missing(form.fullName)}
+            onChange={form.editFullName}
+          />
+        </div>
+
+        <SaveIdentityRow
+          isOver={form.shortNameOver || form.fullNameOver}
+          hasChanges={form.hasChanges}
+          isSaving={form.isSaving}
+          isSaved={form.isSaved}
         />
-
-        <OrgIdentityField
-          id="org-full-name"
-          label={t("identity.fullNameLabel")}
-          hint={t("identity.fullNameHint", { max: MAX_FULL_NAME_LENGTH })}
-          maxLength={MAX_FULL_NAME_LENGTH}
-          value={form.fullName}
-          isOver={form.fullNameOver}
-          onChange={form.editFullName}
-        />
-      </div>
-
-      <SaveIdentityRow
-        canSave={form.canSave}
-        isSaving={form.isSaving}
-        isSaved={form.isSaved}
-        onSave={form.save}
-      />
-    </fieldset>
+      </fieldset>
+    </Form>
   );
 }
 
-export function IdentitySubTab(): JSX.Element {
+export function IdentitySubTab({
+  onDirtyChange,
+}: {
+  readonly onDirtyChange?: (dirty: boolean) => void;
+} = {}): JSX.Element {
   const form = useOrgIdentityForm();
-  if (form.loadError) return <IdentityLoadError />;
+  useReportDirty(form.hasChanges, onDirtyChange);
+  if (form.loadError) {
+    return (
+      <div className="max-w-lg" data-testid="org-identity-load-error">
+        <IdentityLoadProblem query={form.query} />
+      </div>
+    );
+  }
   if (!form.isHydrated) return <IdentityLoading />;
-  return <IdentityFields form={form} />;
+  return (
+    <div className="space-y-4">
+      <IdentityLoadProblem query={form.query} />
+      <IdentityFields form={form} />
+    </div>
+  );
 }

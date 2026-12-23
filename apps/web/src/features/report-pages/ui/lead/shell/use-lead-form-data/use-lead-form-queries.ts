@@ -3,7 +3,6 @@
 import { useQuery } from "@tanstack/react-query";
 import type { ReportSectionReadModel } from "@weeklyreport/shared";
 
-import { useTranslations } from "../../../../../../i18n/provider";
 import { useQueryErrorHandler } from "../../../../../../shared/hooks/query/use-query-error-handler";
 import type { SessionUser } from "../../../../../../shared/lib/auth/session-provider";
 import { getClientErrorDetails } from "../../../../../../shared/lib/errors/client-error-reporting";
@@ -28,12 +27,9 @@ interface QueryErrorSource {
   readonly data: unknown;
 }
 
-// A first load that fails has its own block with a retry; a notification is only for a failed refresh.
-const refreshToast = (query: QueryErrorSource, prefix: string) =>
-  query.data === undefined ? {} : { toastPrefix: prefix };
-
+// A missing section or a malformed id: the link opens nothing, and a retry cannot help.
 function isLeadFormUnavailableError(error: unknown): boolean {
-  return getClientErrorDetails(error).trpcCode === "NOT_FOUND";
+  return getClientErrorDetails(error).isInvalidLink;
 }
 
 export interface LeadFormErrorSources {
@@ -44,8 +40,9 @@ export interface LeadFormErrorSources {
   readonly crossAuthorsQ: QueryErrorSource;
 }
 
-// Registered by the caller, after the navigation effects, so a failing load
-// never toasts ahead of a pending redirect.
+// Log only: a first load that fails has its own block with a retry, and a failed
+// refresh keeps the loaded form under its stale-data notice. Registered by the
+// caller, after the navigation effects.
 export function useLeadFormLoadErrors({
   activeQ,
   byPeriodQ,
@@ -60,13 +57,11 @@ export function useLeadFormLoadErrors({
   readonly targetReportId: string | null;
   readonly sessionRole: SessionUser["role"] | null;
 }): void {
-  const t = useTranslations("leadShell");
   useQueryErrorHandler(activeQ, {
     event: "leadForm.activeReport.load_failed",
     component: "LeadForm",
     procedure: "reports.getActive",
     context: { reportId: pinnedReportId ?? null },
-    ...refreshToast(activeQ, t("queries.failedActive")),
   });
 
   useQueryErrorHandler(byPeriodQ, {
@@ -74,14 +69,12 @@ export function useLeadFormLoadErrors({
     component: "LeadForm",
     procedure: "leadForm.byPeriod",
     context: { reportId: targetReportId || null, role: sessionRole },
-    ...refreshToast(byPeriodQ, t("queries.failedForm")),
   });
 
   useQueryErrorHandler(historyQ, {
     event: "leadForm.history.load_failed",
     component: "LeadForm",
     procedure: "reports.myHistory",
-    ...refreshToast(historyQ, t("queries.failedHistory")),
   });
 
   useQueryErrorHandler(viewSettingsQ, {
@@ -89,7 +82,6 @@ export function useLeadFormLoadErrors({
     component: "LeadForm",
     procedure: "leadForm.viewSettings",
     context: { reportId: targetReportId || null },
-    ...refreshToast(viewSettingsQ, t("queries.failedSettings")),
   });
 
   useQueryErrorHandler(crossAuthorsQ, {
@@ -97,7 +89,6 @@ export function useLeadFormLoadErrors({
     component: "LeadForm",
     procedure: "leadForm.crossAuthors",
     context: { reportId: targetReportId || null },
-    ...refreshToast(crossAuthorsQ, t("queries.failedCrossAuthors")),
   });
 }
 

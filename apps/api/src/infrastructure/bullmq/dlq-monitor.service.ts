@@ -103,11 +103,9 @@ export class DLQMonitorService implements OnModuleInit, OnModuleDestroy {
     try {
       await Promise.all(
         [...this.queueEvents.entries()].map(([name, events]) =>
-          closeBullMqResource(
-            `queue events ${name}`,
-            () => events.close(),
-            () => events.disconnect(),
-          ),
+          closeBullMqResource(`queue events ${name}`, () => events.close(), {
+            forceClose: () => events.disconnect(),
+          }),
         ),
       );
     } finally {
@@ -138,19 +136,23 @@ export class DLQMonitorService implements OnModuleInit, OnModuleDestroy {
     await Promise.all([this.checkThresholds(threshold), this.checkQueueDepths()]);
   }
 
+  private async checkThreshold(threshold: number, name: QueueName): Promise<void> {
+    try {
+      const count = await this.registry.get(name).getFailedCount();
+      dlqFailedCurrent.set({ queue: name }, count);
+      if (count > threshold) {
+        this.logger.error(
+          `[dlq-alert] queue=${name} failedCount=${count} threshold=${threshold} — investigate via /admin/queues`,
+        );
+      }
+    } catch (error) {
+      this.logger.warn(`[dlq] threshold check failed for ${name}: ${errorMessage(error)}`);
+    }
+  }
+
   private async checkThresholds(threshold: number): Promise<void> {
     for (const name of QUEUE_NAMES) {
-      try {
-        const count = await this.registry.get(name).getFailedCount();
-        dlqFailedCurrent.set({ queue: name }, count);
-        if (count > threshold) {
-          this.logger.error(
-            `[dlq-alert] queue=${name} failedCount=${count} threshold=${threshold} — investigate via /admin/queues`,
-          );
-        }
-      } catch (error) {
-        this.logger.warn(`[dlq] threshold check failed for ${name}: ${errorMessage(error)}`);
-      }
+      await this.checkThreshold(threshold, name);
     }
   }
 

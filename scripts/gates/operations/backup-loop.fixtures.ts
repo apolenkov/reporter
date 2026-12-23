@@ -26,11 +26,15 @@ export const removeFixtureRoots = (): void => {
   fixtureRoots.clear();
 };
 
+interface CommandStub {
+  readonly name: string;
+  readonly body: string;
+}
+
 export const writeCommandStub = (
   bin: string,
   probeLog: string,
-  name: string,
-  body: string,
+  { name, body }: CommandStub,
 ): void => {
   const file = join(bin, name);
   writeFileSync(file, `#!/bin/sh\nprintf '%s\\n' '${name}' >> '${probeLog}'\n${body}\n`);
@@ -43,6 +47,46 @@ export interface BackupCommandStubs {
   readonly additional?: Readonly<Record<string, string>>;
   readonly timeoutMs?: number;
 }
+
+const installCommandStubs = (
+  bin: string,
+  probeLog: string,
+  commandStubs: BackupCommandStubs,
+): void => {
+  // If validation regresses, these stubs turn the retry loop into a hot loop;
+  // the spawn timeout then makes that regression observable.
+  writeCommandStub(bin, probeLog, { name: "pg_dump", body: commandStubs.pgDump ?? "exit 1" });
+  writeCommandStub(bin, probeLog, { name: "sleep", body: commandStubs.sleep ?? "exit 0" });
+  // Hosts such as macOS lack flock(1); a silent grant keeps call logs exact.
+  // Tests that exercise the lock replace it through `additional`.
+  writeFileSync(join(bin, "flock"), "#!/bin/sh\nexit 0\n");
+  chmodSync(join(bin, "flock"), 0o755);
+  for (const [name, body] of Object.entries(commandStubs.additional ?? {})) {
+    writeCommandStub(bin, probeLog, { name, body });
+  }
+};
+
+interface BackupPaths {
+  readonly directory: string;
+  readonly bin: string;
+  readonly path: string;
+}
+
+const backupEnvironment =
+  ({ directory, bin, path }: BackupPaths, overrides: NodeJS.ProcessEnv) =>
+  (extraEnv: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv => ({
+    ...process.env,
+    PATH: `${bin}:${path}`,
+    PGHOST: "postgres",
+    PGUSER: "backup",
+    PGPASSWORD: fixtureCredential,
+    PGDATABASE: "weeklyreport",
+    BACKUP_DIR: join(directory, "backups"),
+    BACKUP_INTERVAL_SECONDS: "3600",
+    BACKUP_RETENTION_DAYS: "14",
+    ...overrides,
+    ...extraEnv,
+  });
 
 export const createBackupFixture = (
   overrides: NodeJS.ProcessEnv,
@@ -60,30 +104,8 @@ export const createBackupFixture = (
   mkdirSync(bin);
   const path = process.env.PATH;
   assert.ok(path);
-  // If validation regresses, these stubs turn the retry loop into a hot loop;
-  // the spawn timeout then makes that regression observable.
-  writeCommandStub(bin, probeLog, "pg_dump", commandStubs.pgDump ?? "exit 1");
-  writeCommandStub(bin, probeLog, "sleep", commandStubs.sleep ?? "exit 0");
-  // Hosts such as macOS lack flock(1); a silent grant keeps call logs exact.
-  // Tests that exercise the lock replace it through `additional`.
-  writeFileSync(join(bin, "flock"), "#!/bin/sh\nexit 0\n");
-  chmodSync(join(bin, "flock"), 0o755);
-  for (const [name, body] of Object.entries(commandStubs.additional ?? {})) {
-    writeCommandStub(bin, probeLog, name, body);
-  }
-  const environment = (extraEnv: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv => ({
-    ...process.env,
-    PATH: `${bin}:${path}`,
-    PGHOST: "postgres",
-    PGUSER: "backup",
-    PGPASSWORD: fixtureCredential,
-    PGDATABASE: "weeklyreport",
-    BACKUP_DIR: join(directory, "backups"),
-    BACKUP_INTERVAL_SECONDS: "3600",
-    BACKUP_RETENTION_DAYS: "14",
-    ...overrides,
-    ...extraEnv,
-  });
+  installCommandStubs(bin, probeLog, commandStubs);
+  const environment = backupEnvironment({ directory, bin, path }, overrides);
   return {
     directory,
     environment,

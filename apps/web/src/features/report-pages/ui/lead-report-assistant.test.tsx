@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { reportAssistantOutcomeSchema } from "@weeklyreport/shared";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -48,6 +49,20 @@ describe("LeadReportAssistant", () => {
     expect(trigger).toHaveAccessibleDescription(reason);
   });
 
+  it("keeps the reason open when the pointer reaches the focused button", async () => {
+    renderAssistant("not_configured");
+    const trigger = await screen.findByRole("button", { name: "Report chat unavailable" });
+    act(() => trigger.focus());
+    const reason = "Report chat is unavailable until an administrator configures AI";
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(reason);
+
+    await userEvent.hover(trigger);
+    // Radix opens and closes hints on timers, so give a wrong close time to show.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+
+    expect(screen.getByRole("tooltip")).toHaveTextContent(reason);
+  });
+
   it("explains the unavailable Chat on a tap that brings no focus", async () => {
     renderAssistant("not_configured");
 
@@ -91,6 +106,19 @@ describe("LeadReportAssistant", () => {
     expect(retry).toBeEnabled();
     fireEvent.click(retry);
     expect(await screen.findByRole("button", { name: "Open report chat" })).toBeEnabled();
+  });
+
+  it("keeps the same focused Chat trigger when availability recovers", async () => {
+    renderAssistant("error_then_available");
+    const trigger = await screen.findByRole("button", { name: "Report chat unavailable" });
+    act(() => trigger.focus());
+    expect(trigger).toHaveFocus();
+    fireEvent.click(screen.getByRole("button", { name: "Retry report chat availability check" }));
+
+    const availableTrigger = await screen.findByRole("button", { name: "Open report chat" });
+    expect(availableTrigger).toBe(trigger);
+    expect(availableTrigger).toHaveFocus();
+    expect(availableTrigger).toBeEnabled();
   });
 
   it("opens a focus-safe Sheet and retains transient state on close", async () => {
@@ -149,7 +177,7 @@ describe("LeadReportAssistant", () => {
   });
 
   it.each([4, 5, 6] as const)(
-    "preserves original H%d answer headings and semantic bullets through Chat",
+    "keeps H%d answer headings below the page title and semantic bullets through Chat",
     async (level) => {
       const mutation = renderAssistant();
       const heading = `Depth ${level}`;
@@ -172,16 +200,16 @@ describe("LeadReportAssistant", () => {
 
       expect(
         await within(dialog).findByRole("heading", {
-          level: 1,
+          level: 3,
           name: "Overview",
         }),
       ).toBeInTheDocument();
       expect(
-        within(dialog).getByRole("heading", { level: 2, name: "Details" }),
+        within(dialog).getByRole("heading", { level: 4, name: "Details" }),
       ).toBeInTheDocument();
-      expect(within(dialog).getByRole("heading", { level: 3, name: "Note" })).toBeInTheDocument();
+      expect(within(dialog).getByRole("heading", { level: 5, name: "Note" })).toBeInTheDocument();
       expect(within(within(dialog).getByRole("list")).getAllByRole("listitem")).toHaveLength(2);
-      expect(within(dialog).getByRole("heading", { level, name: heading })).toBeInTheDocument();
+      expect(within(dialog).getByRole("heading", { level: 6, name: heading })).toBeInTheDocument();
     },
   );
 

@@ -71,7 +71,9 @@ describe("RemindersReaperScheduler", () => {
   });
 
   it("queries executions older than the stuck timeout", async () => {
-    const lister = vi.fn((_olderThan: Date) => Promise.resolve([] as AdminReminderExecution[]));
+    const lister = vi.fn<(olderThan: Date) => Promise<AdminReminderExecution[]>>(() =>
+      Promise.resolve([] as AdminReminderExecution[]),
+    );
     const repository = {
       listStuckQueuedExecutions: lister,
     } as unknown as RemindersPrismaRepository;
@@ -93,7 +95,7 @@ describe("RemindersReaperScheduler", () => {
     const repository = {
       listStuckQueuedExecutions: vi.fn(() => Promise.resolve([])),
     } as unknown as RemindersPrismaRepository;
-    const reconcile = vi.fn((_olderThan: Date) => Promise.resolve(2));
+    const reconcile = vi.fn<(olderThan: Date) => Promise<number>>(() => Promise.resolve(2));
     const service = {
       reEnqueueStuckExecution: vi.fn(() => Promise.resolve()),
       reconcileStuckSendingExecutions: reconcile,

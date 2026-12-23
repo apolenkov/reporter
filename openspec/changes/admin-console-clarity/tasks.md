@@ -48,3 +48,8 @@
 - [x] 7.5 Restore the AI next-step hint for disabled and superseded states and remove unused next keys.
 - [x] 7.6 Show a localized placeholder for an empty requester name instead of failing the failed-export list.
 - [x] 7.7 Add tests for each new behavior and run focused checks.
+
+## 8. Organization calendar day
+
+- [x] 8.1 Count relative days and the past-deadline notice on the organization's calendar.
+- [x] 8.2 Take "today" for a new reminder policy, a new period and the Trends windows from the organization's calendar, with tests next to midnight.

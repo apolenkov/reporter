@@ -16,10 +16,12 @@ if (!isProductionDistMode(requestedMode)) {
   process.exit(2);
 }
 const mode = requestedMode;
-let roots: string[];
-if (mode === "--api") roots = [resolve(repoRoot, "apps/api/dist")];
-else if (mode === "--shared") roots = [resolve(repoRoot, "packages/shared/dist")];
-else roots = [resolve(repoRoot, "apps/api/dist"), resolve(repoRoot, "packages/shared/dist")];
+function distRoots(): string[] {
+  if (mode === "--api") return [resolve(repoRoot, "apps/api/dist")];
+  if (mode === "--shared") return [resolve(repoRoot, "packages/shared/dist")];
+  return [resolve(repoRoot, "apps/api/dist"), resolve(repoRoot, "packages/shared/dist")];
+}
+const roots = distRoots();
 const apiSharedEmitRoot = resolve(repoRoot, "apps/api/dist/packages/shared/src");
 const apiPersistenceEmitRoot = resolve(repoRoot, "apps/api/dist/packages/report-persistence/src");
 const requiredEntrypoints = [

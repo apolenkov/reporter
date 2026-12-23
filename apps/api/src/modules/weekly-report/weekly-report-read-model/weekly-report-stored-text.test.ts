@@ -102,8 +102,7 @@ describe("weekly read model over stored text the write rule now rejects", () => 
     const { readModel } = buildLiveResult(
       report,
       [{ ...storedSection, groupId: null, groupName: null, canReview: false }],
-      [],
-      { crossGroup: [] as never, progress, activeDeadlineRuleId: null },
+      { projects: [], crossGroup: [] as never, progress, activeDeadlineRuleId: null },
     );
 
     expectStoredRows(readModel.leadSections);

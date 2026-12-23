@@ -77,7 +77,6 @@
     "editAria": "Edit {hoverLabel}: {excerpt}",
     "expandDetailsAria": "{text}: expand full details for {hoverLabel}",
     "collapseDetailsAria": "{text}: collapse full details for {hoverLabel}",
-    "detailLine": "{label}: {text}",
     "toneDecision": "Decision",
     "detailImpact": "Impact",
     "detailMitigation": "Mitigation",

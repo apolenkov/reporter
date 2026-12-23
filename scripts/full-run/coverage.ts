@@ -33,12 +33,17 @@ function mark(perFile: Map<string, boolean[]>, script: V8Script): void {
   perFile.set(file, flags);
 }
 
+function markFile(perFile: Map<string, boolean[]>, path: string): void {
+  for (const script of readScripts(path)) mark(perFile, script);
+}
+
 /** Per router file: functions that ran at least once (any collected process) against all functions. */
 export function coverageByRouter(dirs: readonly string[]): RouterCoverage[] {
   const perFile = new Map<string, boolean[]>();
   for (const dir of dirs.filter((d) => existsSync(d))) {
-    for (const name of readdirSync(dir).filter((f) => f.endsWith(".json")))
-      for (const script of readScripts(join(dir, name))) mark(perFile, script);
+    for (const name of readdirSync(dir).filter((f) => f.endsWith(".json"))) {
+      markFile(perFile, join(dir, name));
+    }
   }
   return [...perFile]
     .map(([file, flags]) => ({

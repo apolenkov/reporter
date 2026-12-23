@@ -299,7 +299,9 @@ describe("useLeadFormAutosave — queueing, versioning & conflicts", () => {
 
       expect(result.current.state).toBe("error");
       expect(toast.error).toHaveBeenCalledTimes(1);
-      expect(toast.error).toHaveBeenCalledWith("queued save failed");
+      expect(toast.error).toHaveBeenCalledWith(
+        "Autosave failed. Check your connection and use Save to retry.",
+      );
       expect(unhandled).not.toHaveBeenCalled();
     } finally {
       process.off("unhandledRejection", unhandled);

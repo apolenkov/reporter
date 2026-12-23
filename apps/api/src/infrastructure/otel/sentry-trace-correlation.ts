@@ -1,5 +1,6 @@
 import { isSpanContextValid, trace } from "@opentelemetry/api";
 import type { ErrorEvent } from "@sentry/nestjs";
+import { omitProperties } from "@weeklyreport/shared";
 
 // A valid active OTel span must override Sentry's own trace context, or the
 // Tempo pivot silently breaks. With no valid active span, Sentry's pre-filled
@@ -26,6 +27,5 @@ export function stampActiveTrace(event: ErrorEvent): ErrorEvent {
     return { ...event };
   }
 
-  const { trace: _prefilledTrace, ...contexts } = event.contexts;
-  return { ...event, contexts };
+  return { ...event, contexts: omitProperties(event.contexts, ["trace"]) };
 }

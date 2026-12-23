@@ -70,15 +70,19 @@ function sessionId(label: string, timeoutMs: number): string {
   return session;
 }
 
-/** One named agent-browser session; every call is a plain CLI invocation. */
-export function createBrowser(label: string, timeoutMs = CLI_TIMEOUT_MS): Browser {
-  const session = sessionId(label, timeoutMs);
-  /** Wall time per kind of CLI call, for the speed profile. */
-  const profile = new Map<string, ProfileEntry>();
-  const diagnostics = createDiagnostics(label);
-  const env: Env = { ...process.env, AGENT_BROWSER_SESSION: session };
-  /** A batch with a failed command exits non-zero but still prints every result: keep that output. */
-  const exec = (args: readonly string[], input?: string): string => {
+type Exec = (args: readonly string[], input?: string) => string;
+
+function printedOutput(error: unknown): string {
+  return isRecord(error) && typeof error.stdout === "string" ? error.stdout : "";
+}
+
+function exitedWithFailure(error: unknown): boolean {
+  return isRecord(error) && typeof error.status === "number" && error.status !== 0;
+}
+
+/** A batch with a failed command exits non-zero but still prints every result: keep that output. */
+function createExec(env: Env, timeoutMs: number): Exec {
+  return (args, input) => {
     try {
       return execFileSync(BIN, [...args], {
         env,
@@ -89,15 +93,36 @@ export function createBrowser(label: string, timeoutMs = CLI_TIMEOUT_MS): Browse
         stdio: ["pipe", "pipe", "pipe"],
       });
     } catch (error: unknown) {
-      const stdout = isRecord(error) && typeof error.stdout === "string" ? error.stdout : "";
-      const exited = isRecord(error) && typeof error.status === "number" && error.status !== 0;
-      if (exited && args[0] === "batch" && completeBatch(stdout)) return stdout;
+      const stdout = printedOutput(error);
+      if (exitedWithFailure(error) && args[0] === "batch" && completeBatch(stdout)) return stdout;
       throw error;
     }
   };
+}
 
-  /** Runs commands in one CLI call; a failed command does not stop the rest. */
-  const batch = (commands: readonly (readonly string[])[]): readonly Step[] => {
+function addToProfile(profile: Browser["profile"], kind: string, took: number): void {
+  const entry = profile.get(kind) ?? { calls: 0, ms: 0 };
+  profile.set(kind, { calls: entry.calls + 1, ms: entry.ms + took });
+}
+
+function toStep(entry: unknown): Step {
+  assert.ok(isRecord(entry), "batch: malformed entry");
+  assert.equal(typeof entry.success, "boolean", "batch: missing success flag");
+  const result = entry.result;
+  const value = isRecord(result) && "result" in result ? result.result : result;
+  const error = typeof entry.error === "string" ? entry.error : null;
+  return { ok: entry.success === true, error, value };
+}
+
+interface BatchSinks {
+  exec: Exec;
+  profile: Browser["profile"];
+  diagnostics: ReturnType<typeof createDiagnostics>;
+}
+
+/** Runs commands in one CLI call; a failed command does not stop the rest. */
+function createBatch({ exec, profile, diagnostics }: BatchSinks): Browser["batch"] {
+  return (commands) => {
     const started = performance.now();
     const kind = commands.map((c) => c[0]).join("+");
     let parsed: unknown;
@@ -106,28 +131,24 @@ export function createBrowser(label: string, timeoutMs = CLI_TIMEOUT_MS): Browse
     } finally {
       const took = performance.now() - started;
       diagnostics.noteCall(kind, took);
-      const entry = profile.get(kind) ?? { calls: 0, ms: 0 };
-      profile.set(kind, { calls: entry.calls + 1, ms: entry.ms + took });
+      addToProfile(profile, kind, took);
     }
     assert.ok(Array.isArray(parsed), "batch: expected an array");
     for (const entry of parsed) diagnostics.noteLifecycle(entry, kind);
-    return parsed.map((entry: unknown): Step => {
-      assert.ok(isRecord(entry), "batch: malformed entry");
-      assert.equal(typeof entry.success, "boolean", "batch: missing success flag");
-      const result = entry.result;
-      const value = isRecord(result) && "result" in result ? result.result : result;
-      const error = typeof entry.error === "string" ? entry.error : null;
-      return { ok: entry.success === true, error, value };
-    });
+    return parsed.map(toStep);
   };
+}
 
-  const evaluate = (source: string): unknown => {
+function createEvaluate(batch: Browser["batch"]): Browser["evaluate"] {
+  return (source) => {
     const [step] = batch([["eval", source]]);
     assert.ok(step?.ok, `eval failed: ${step?.error ?? "no result"}`);
     return step.value;
   };
+}
 
-  const close = (): void => {
+function createClose(exec: Exec, session: string): Browser["close"] {
+  return () => {
     try {
       exec(["close"]);
     } catch (error) {
@@ -135,11 +156,22 @@ export function createBrowser(label: string, timeoutMs = CLI_TIMEOUT_MS): Browse
       throw new Error(message, { cause: error });
     }
   };
+}
+
+/** One named agent-browser session; every call is a plain CLI invocation. */
+export function createBrowser(label: string, timeoutMs = CLI_TIMEOUT_MS): Browser {
+  const session = sessionId(label, timeoutMs);
+  /** Wall time per kind of CLI call, for the speed profile. */
+  const profile = new Map<string, ProfileEntry>();
+  const diagnostics = createDiagnostics(label);
+  const env: Env = { ...process.env, AGENT_BROWSER_SESSION: session };
+  const exec = createExec(env, timeoutMs);
+  const batch = createBatch({ exec, profile, diagnostics });
   return {
     session,
     batch,
-    evaluate,
-    close,
+    evaluate: createEvaluate(batch),
+    close: createClose(exec, session),
     profile,
     stalls: diagnostics.stalls,
     restarts: diagnostics.restarts,

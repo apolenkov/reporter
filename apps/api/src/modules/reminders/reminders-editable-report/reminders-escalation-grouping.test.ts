@@ -19,14 +19,9 @@ const activeHead = (overrides: Partial<TestHead> = {}): TestHead => ({
   ...overrides,
 });
 
-const section = (
-  authorName: string,
-  groupName: string,
-  head: ReturnType<typeof activeHead> | null,
-  authorId = `id-${authorName}`,
-) => ({
+const section = (authorName: string, groupName: string, head: TestHead | null) => ({
   author: {
-    id: authorId,
+    id: `id-${authorName}`,
     name: authorName,
     reportingGroup: { name: groupName, head },
   },

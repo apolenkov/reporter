@@ -33,12 +33,10 @@ import { PublicationPrometheusTelemetry } from "./infrastructure/publication-pro
         telemetry: PublicationTelemetry,
         logger: AppLogger,
       ) =>
-        new PublicationService(
-          repo,
-          logger.child({ service: "PublicationService" }),
-          () => analyticsCache.invalidateAll(),
+        new PublicationService(repo, logger.child({ service: "PublicationService" }), {
+          invalidateAnalyticsCache: () => analyticsCache.invalidateAll(),
           telemetry,
-        ),
+        }),
       inject: [PUBLICATION_REPOSITORY, AnalyticsCache, PUBLICATION_TELEMETRY, APP_LOGGER],
     },
   ],

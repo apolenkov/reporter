@@ -79,14 +79,18 @@ export class PdfExportReconciliationScheduler {
         this.loadCurrentTerminalState(identity),
       );
     } catch (error: unknown) {
-      const jobData = asRecord(job.data);
-      const payloadJobId = typeof jobData?.jobId === "string" ? jobData.jobId : undefined;
-      this.logger.error("pdf-export terminal reconciliation failed", {
-        jobId: payloadJobId ?? job.id,
-        error: error instanceof Error ? error.message : String(error),
-      });
+      this.logReconcileFailure(job, error);
       return false;
     }
+  }
+
+  private logReconcileFailure(job: Job<unknown>, error: unknown): void {
+    const jobData = asRecord(job.data);
+    const payloadJobId = typeof jobData?.jobId === "string" ? jobData.jobId : undefined;
+    this.logger.error("pdf-export terminal reconciliation failed", {
+      jobId: payloadJobId ?? job.id,
+      error: error instanceof Error ? error.message : String(error),
+    });
   }
 
   // Runs inside the export row lock: the listing's captured state is already
@@ -120,14 +124,16 @@ function toTerminalState(
   const jobData = asRecord(job.data);
   const identity = terminalIdentity(job, jobData);
   if (!identity) return null;
-  if (queueState === "failed") {
-    return {
-      ...identity,
-      status: "failed",
-      ...(job.failedReason ? { error: job.failedReason } : {}),
-    };
-  }
+  if (queueState === "failed") return failedState(job, identity);
   return completedState(job, identity);
+}
+
+function failedState(job: Job<unknown>, identity: PdfExportJobIdentity): PdfExportTerminalState {
+  return {
+    ...identity,
+    status: "failed",
+    ...(job.failedReason ? { error: job.failedReason } : {}),
+  };
 }
 
 function terminalIdentity(

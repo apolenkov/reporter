@@ -23,6 +23,7 @@
 - [x] 3.2 Ask before Escape, backdrop or Cancel drops input in the new-period and request-changes dialogs.
 - [x] 3.3 Move the form discard guard to shared UI and keep the admin guard as a re-export.
 - [x] 3.4 Apply the 44px/16px phone field floor to raw search/growing text fields and shared base classes.
+- [x] 3.5 Move the seven remaining custom form windows to the shared dialog and delete the old surface.
 
 ## 4. Acceptance
 

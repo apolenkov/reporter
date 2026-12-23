@@ -14,34 +14,47 @@ export type FilterPlan = Readonly<{
   combinations: readonly Readonly<Record<string, string>>[];
 }>;
 
+function addSelect(factors: Map<string, FullFactor>, control: FullControl): void {
+  factors.set(control.elementId, {
+    id: control.elementId,
+    values: control.options,
+    controls: [control],
+    kind: "select",
+  });
+}
+
+/** Tabs and radios of one group are values of a single factor. */
+function addChoice(factors: Map<string, FullFactor>, group: string, control: FullControl): void {
+  const previous = factors.get(group);
+  factors.set(group, {
+    id: group,
+    values: [...(previous?.values ?? []), control.elementId],
+    controls: [...(previous?.controls ?? []), control],
+    kind: "choice",
+  });
+}
+
+function addToggle(factors: Map<string, FullFactor>, control: FullControl): void {
+  factors.set(control.elementId, {
+    id: control.elementId,
+    values: ["off", "on"],
+    controls: [control],
+    kind: "toggle",
+  });
+}
+
+function addFactor(factors: Map<string, FullFactor>, control: FullControl): void {
+  const role = control.role ?? "";
+  if (control.tag === "select") addSelect(factors, control);
+  else if (["tab", "radio"].includes(role) && control.group)
+    addChoice(factors, control.group, control);
+  else if (["switch", "checkbox"].includes(role)) addToggle(factors, control);
+}
+
 /** Only finite, policy-approved controls participate; free text requires a named fixture. */
 export function filterPlan(controls: readonly FullControl[]): FilterPlan {
   const factors = new Map<string, FullFactor>();
-  for (const control of controls) {
-    if (control.tag === "select") {
-      factors.set(control.elementId, {
-        id: control.elementId,
-        values: control.options,
-        controls: [control],
-        kind: "select",
-      });
-    } else if (["tab", "radio"].includes(control.role ?? "") && control.group) {
-      const previous = factors.get(control.group);
-      factors.set(control.group, {
-        id: control.group,
-        values: [...(previous?.values ?? []), control.elementId],
-        controls: [...(previous?.controls ?? []), control],
-        kind: "choice",
-      });
-    } else if (["switch", "checkbox"].includes(control.role ?? "")) {
-      factors.set(control.elementId, {
-        id: control.elementId,
-        values: ["off", "on"],
-        controls: [control],
-        kind: "toggle",
-      });
-    }
-  }
+  for (const control of controls) addFactor(factors, control);
   const finite = [...factors.values()].filter((factor) => factor.values.length > 1);
   return {
     factors: finite,

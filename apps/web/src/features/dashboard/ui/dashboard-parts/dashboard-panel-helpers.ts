@@ -1,6 +1,6 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import type { ReportProgress } from "@weeklyreport/shared";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 
 import type { AppLocale } from "../../../../i18n/config";
 import type { SessionState } from "../../../../shared/lib/auth/session-provider";
@@ -42,12 +42,14 @@ export function revealEscalationsBlock(): void {
 export function dashboardPanelModel({
   props,
   locale,
+  now,
   pendingReopenLeadIds,
   groupScopeVisible,
   onRisksActivate,
 }: {
   readonly props: DashboardContentProps;
   readonly locale: AppLocale;
+  readonly now: Date;
   readonly pendingReopenLeadIds: ReadonlySet<string>;
   readonly groupScopeVisible: boolean;
   readonly onRisksActivate: () => void;
@@ -57,12 +59,15 @@ export function dashboardPanelModel({
     ? mapReviewDashboardData({
         weeklyReport,
         locale,
+        now,
         ...(review ? { review } : {}),
         ...(activity ? { activity } : {}),
         pendingReopenLeadIds,
       })
     : undefined;
-  const mappedWeekly = weeklyReport ? mapWeeklyDashboardData({ weeklyReport, locale }) : undefined;
+  const mappedWeekly = weeklyReport
+    ? mapWeeklyDashboardData({ weeklyReport, locale, now })
+    : undefined;
   const groupProgress = groupScopeVisible ? queue?.groupProgress : null;
   const weekly = mappedWeekly
     ? { ...mappedWeekly, kpi: applyGroupProgress(mappedWeekly.kpi, groupProgress) }
@@ -91,20 +96,30 @@ export function dashboardPanelModel({
     onRisksActivate,
     groupScopeVisible,
     queueLoaded: review !== undefined && activity !== undefined,
+    now,
   };
 }
 
-export function usePendingReopenLeadIds(): ReadonlySet<string> {
+// The largest page the server gives. Its own input keeps the reopen card's paging apart.
+const PENDING_REOPEN_PAGES = { status: "pending", limit: 100 } as const;
+
+// Leads asking to reopen the open week: a publish leaves older requests pending.
+export function usePendingReopenLeadIds(reportId: string | undefined): ReadonlySet<string> {
   const trpc = useTRPC();
   const query = useInfiniteQuery(
-    trpc.admin.listReopenRequests.infiniteQueryOptions(
-      { status: "pending" },
-      { getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined },
-    ),
+    trpc.admin.listReopenRequests.infiniteQueryOptions(PENDING_REOPEN_PAGES, {
+      getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
+    }),
   );
+  const { hasNextPage, isFetching, isError, fetchNextPage } = query;
+  useEffect(() => {
+    if (!hasNextPage || isFetching || isError) return;
+    void fetchNextPage().catch(() => undefined);
+  }, [hasNextPage, isFetching, isError, fetchNextPage]);
   const pages = query.data?.pages;
-  return useMemo(
-    () => new Set(pages?.flatMap((page) => page.items.map((item) => item.requestedBy.id)) ?? []),
-    [pages],
-  );
+  return useMemo(() => {
+    const requests = pages?.flatMap((page) => page.items) ?? [];
+    const open = requests.filter((request) => request.report.id === reportId);
+    return new Set(open.map((request) => request.requestedBy.id));
+  }, [pages, reportId]);
 }

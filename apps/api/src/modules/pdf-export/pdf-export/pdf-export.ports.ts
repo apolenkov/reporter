@@ -66,6 +66,19 @@ export interface PdfRenderer {
 
 export type PdfExportJobRecord = PdfExportJob & { requestedBy: string; locale: AppLocale };
 
+/** What a new export row freezes at request time besides the job itself. */
+export interface PdfExportJobRequest {
+  readonly requestedBy: string;
+  readonly publicationSnapshot: AssembledReport;
+  readonly locale?: AppLocale;
+}
+
+/** The published bytes a completed export points at. */
+export interface PdfExportArtifact {
+  readonly artifactUrl: string;
+  readonly checksum: string;
+}
+
 /** The non-credential identity every durable mutation binds against. */
 export interface PdfExportJobIdentity {
   readonly jobId: string;
@@ -127,11 +140,11 @@ export interface PdfExportRepository {
   // bug and must fail loud rather than be relabelled as a system actor.
   readonly createExportJob: (
     job: PdfExportJob,
-    requestedBy: string,
-    publicationSnapshot: AssembledReport,
-    locale?: AppLocale,
+    request: PdfExportJobRequest,
   ) => Promise<PdfExportJob>;
   readonly getPublishedReportForJob: (jobId: string) => Promise<PublishedReportSnapshot | null>;
+  // The clock the rendered document prints its moments on.
+  readonly getOrganizationTimeZone: () => Promise<string>;
   readonly getExportJob: (jobId: string) => Promise<PdfExportJobRecord | null>;
   readonly saveExportJob: (job: PdfExportJob) => Promise<PdfExportJob>;
   readonly markExportFailed: (jobId: string, generation: number, error: string) => Promise<void>;

@@ -2,8 +2,12 @@ import { type SearchPlan, searchPlanSchema, type SourceCitation } from "@weeklyr
 
 import { validateGroundedAnswerCitations } from "../../domain/citation-validator.js";
 import type { SearchCandidate } from "../../domain/period-source-selection/report-retrieval.types.js";
-import type { SemanticRetrievalService } from "../semantic-preparation/semantic-retrieval.service.js";
 import type {
+  SemanticCacheState,
+  SemanticRetrievalService,
+} from "../semantic-preparation/semantic-retrieval.service.js";
+import type {
+  CitationRepairInput,
   GroundedAnswer,
   GroundedAnswerInput,
   PlannerInput,
@@ -51,27 +55,28 @@ export const planWithOneRepair = async (
   return { parsed: searchPlanSchema.safeParse(repairedPlan), repaired: true };
 };
 
-type SemanticCache = Readonly<{
-  hitCount: number;
-  missCount: number;
-  readThrough: boolean;
+export type RankedCandidates = Readonly<{
+  kind: "ranked";
+  candidates: readonly SearchCandidate[];
+  scores: ReadonlyMap<string, number>;
+  cache: SemanticCacheState;
 }>;
+
+export type SemanticRanking =
+  | RankedCandidates
+  | Readonly<{ kind: "semantic_index_pending"; cache: SemanticCacheState }>
+  | Readonly<{ kind: "no_results"; cache: SemanticCacheState }>;
+
+interface SemanticSearchScope {
+  readonly candidates: readonly SearchCandidate[];
+  readonly signal?: AbortSignal | undefined;
+}
 
 export const semanticCandidates = async (
   retrieval: SemanticRetrievalService | undefined,
   query: string,
-  candidates: readonly SearchCandidate[],
-  signal?: AbortSignal,
-): Promise<
-  | Readonly<{
-      kind: "ranked";
-      candidates: readonly SearchCandidate[];
-      scores: ReadonlyMap<string, number>;
-      cache: SemanticCache;
-    }>
-  | Readonly<{ kind: "semantic_index_pending"; cache: SemanticCache }>
-  | Readonly<{ kind: "no_results"; cache: SemanticCache }>
-> => {
+  { candidates, signal }: SemanticSearchScope,
+): Promise<SemanticRanking> => {
   if (!retrieval) throw new Error("Semantic retrieval is not configured");
   signal?.throwIfAborted();
   const result = await retrieval.retrieve(query, candidates, signal);
@@ -98,6 +103,37 @@ export type AnswerAttempt = Readonly<{
   repaired: boolean;
 }>;
 
+type RejectedAnswer = Omit<CitationRepairInput, "allowedSourceIds">;
+
+const repairCitations = async (
+  answerer: AnswerPort,
+  { original, previousAnswer, issues }: RejectedAnswer,
+  signal?: AbortSignal,
+): Promise<AnswerAttempt> => {
+  if (!answerer.repairAnswer) {
+    throw new Error("Grounded answer citation repair is not configured");
+  }
+  const repaired = await answerer.repairAnswer(
+    {
+      original,
+      previousAnswer,
+      allowedSourceIds: original.grounding.evidence.map(({ source }) => source.sourceId),
+      issues,
+    },
+    signal,
+  );
+  signal?.throwIfAborted();
+  const repairedValidation = validateGroundedAnswerCitations(repaired, original.grounding);
+  if (repairedValidation.kind !== "valid") {
+    throw new Error("Grounded answer citation repair failed");
+  }
+  return {
+    answer: repaired,
+    citations: repairedValidation.citations,
+    repaired: true,
+  };
+};
+
 export const answerWithCitationRepair = async (
   answerer: AnswerPort,
   input: GroundedAnswerInput,
@@ -110,28 +146,11 @@ export const answerWithCitationRepair = async (
   if (validation.kind === "valid") {
     return { answer, citations: validation.citations, repaired: false };
   }
-  if (!answerer.repairAnswer) {
-    throw new Error("Grounded answer citation repair is not configured");
-  }
-  const repaired = await answerer.repairAnswer(
-    {
-      original: input,
-      previousAnswer: answer,
-      allowedSourceIds: input.grounding.evidence.map(({ source }) => source.sourceId),
-      issues: validation.issues,
-    },
+  return repairCitations(
+    answerer,
+    { original: input, previousAnswer: answer, issues: validation.issues },
     signal,
   );
-  signal?.throwIfAborted();
-  const repairedValidation = validateGroundedAnswerCitations(repaired, input.grounding);
-  if (repairedValidation.kind !== "valid") {
-    throw new Error("Grounded answer citation repair failed");
-  }
-  return {
-    answer: repaired,
-    citations: repairedValidation.citations,
-    repaired: true,
-  };
 };
 
 export const semanticQuery = (plan: SearchPlan): string => {

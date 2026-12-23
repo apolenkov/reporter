@@ -362,7 +362,10 @@ describe("writeCarryOver — replay of a completed execution", () => {
       existingRecords: [winnerRecord],
     });
 
-    const result = await writeCarryOver(tx as never, execution, [], [loserPlan]);
+    const result = await writeCarryOver(tx as never, execution, {
+      records: [],
+      targetSections: [loserPlan],
+    });
 
     expect(result.execution.id).toBe(existingExecution.id);
     expect(result.records.map((record) => record.id)).toEqual([winnerRecord.id]);
@@ -386,9 +389,9 @@ describe("writeCarryOver — replay of a completed execution", () => {
       existing: existingExecution,
     });
 
-    await expect(writeCarryOver(tx as never, execution, [], [targetSection()])).rejects.toThrow(
-      "Carry-over cannot overwrite a submitted target section.",
-    );
+    await expect(
+      writeCarryOver(tx as never, execution, { records: [], targetSections: [targetSection()] }),
+    ).rejects.toThrow("Carry-over cannot overwrite a submitted target section.");
     expect(tx.carryOverExecution.findFirst).not.toHaveBeenCalled();
     expect(tx.reportSection.update).not.toHaveBeenCalled();
   });
@@ -412,12 +415,10 @@ describe("writeCarryOver — fresh writes and section versions", () => {
       decisionInsertCounts: [1],
     });
 
-    const result = await writeCarryOver(
-      tx as never,
-      execution,
-      [itemCarryRecord(item), decisionCarryRecord(decision)],
-      [planned],
-    );
+    const result = await writeCarryOver(tx as never, execution, {
+      records: [itemCarryRecord(item), decisionCarryRecord(decision)],
+      targetSections: [planned],
+    });
 
     expect(tx.reportSection.update).toHaveBeenCalledExactlyOnceWith({
       where: { id: sectionAId },
@@ -487,7 +488,10 @@ describe("writeCarryOver — fresh writes and section versions", () => {
       decisionInsertCounts: [1],
     });
 
-    const result = await writeCarryOver(tx as never, execution, records, [stalePlannedTarget]);
+    const result = await writeCarryOver(tx as never, execution, {
+      records,
+      targetSections: [stalePlannedTarget],
+    });
 
     expect(tx.item.createMany).toHaveBeenCalledExactlyOnceWith({
       data: [

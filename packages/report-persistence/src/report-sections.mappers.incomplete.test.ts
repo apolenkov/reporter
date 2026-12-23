@@ -33,10 +33,14 @@ const risk = (
   ...details,
 });
 
+interface DecisionProduct {
+  readonly productId: string;
+  readonly projectName: string;
+}
+
 const decision = (
   suffix: number,
-  productId: string,
-  projectName: string,
+  { productId, projectName }: DecisionProduct,
   impact: string | null,
 ) => ({
   id: id(suffix),
@@ -114,8 +118,8 @@ const MIXED = section({
     risk(22, { projectId: REFERENCED_BY_INCOMPLETE, projectName: "Private" }, NO_DETAILS),
   ],
   decisions: [
-    decision(30, REFERENCED_BY_COMPLETE, "Shared", "Scope moves"),
-    decision(31, OWNED, "Owned", null),
+    decision(30, { productId: REFERENCED_BY_COMPLETE, projectName: "Shared" }, "Scope moves"),
+    decision(31, { productId: OWNED, projectName: "Owned" }, null),
   ],
 });
 

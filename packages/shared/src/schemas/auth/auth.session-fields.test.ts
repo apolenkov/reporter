@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 
 import { describe, expect, it } from "vitest";
 
+import { omitProperties } from "../../object/omit-properties.js";
 import { sessionRoleSchema, userSessionSchema } from "./auth.js";
 
 const createValidSession = () => ({
@@ -20,6 +21,7 @@ const createValidSession = () => ({
   organization: {
     shortName: "O".repeat(16),
     fullName: "O".repeat(200),
+    timeZone: "Europe/Moscow",
   },
 });
 
@@ -36,6 +38,10 @@ describe("userSessionSchema hydrated identity bounds", () => {
     [
       "long organization full name",
       { organization: { shortName: "Org", fullName: "O".repeat(201) } },
+    ],
+    [
+      "invalid organization time zone",
+      { organization: { shortName: "Org", fullName: "Org", timeZone: "+03:00" } },
     ],
     ["invalid viewer group access", { viewerGroupAccess: ["not-a-uuid"] }],
   ])("rejects %s", (_label, override) => {
@@ -61,11 +67,10 @@ describe("userSessionSchema nullable JWT fields", () => {
       activeReportId: null,
       activeReportSectionId: null,
     };
-    const {
-      activeReportId: _activeReportId,
-      activeReportSectionId: _activeReportSectionId,
-      ...withoutIds
-    } = createValidSession();
+    const withoutIds = omitProperties(createValidSession(), [
+      "activeReportId",
+      "activeReportSectionId",
+    ]);
 
     expect(userSessionSchema.safeParse(withNulls).success).toBe(true);
     expect(userSessionSchema.safeParse(withoutIds).success).toBe(true);
@@ -76,7 +81,7 @@ describe("userSessionSchema nullable JWT fields", () => {
       ...createValidSession(),
       activeReportId: null,
     });
-    const { activeReportId: _activeReportId, ...withoutReportId } = createValidSession();
+    const withoutReportId = omitProperties(createValidSession(), ["activeReportId"]);
     const withoutValue = userSessionSchema.parse(withoutReportId);
 
     expect(withNull.activeReportId).toBeNull();

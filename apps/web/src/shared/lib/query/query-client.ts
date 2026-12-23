@@ -1,12 +1,8 @@
 import { defaultShouldDehydrateQuery, QueryClient } from "@tanstack/react-query";
-import { MS_PER_SECOND } from "@weeklyreport/shared";
 import superjson from "superjson";
 
 import { getClientErrorDetails } from "../errors/client-error-reporting";
-
-// Query results are considered fresh for this many seconds before a refetch.
-const STALE_TIME_SECONDS = 30;
-const STALE_TIME_MS = STALE_TIME_SECONDS * MS_PER_SECOND;
+import { QUERY_STALE_TIME_MS } from "./query-constants";
 
 // Preserve three transient retries; the 4xx predicate only short-circuits
 // deterministic client errors.
@@ -24,7 +20,7 @@ export function makeQueryClient(): QueryClient {
   return new QueryClient({
     defaultOptions: {
       queries: {
-        staleTime: STALE_TIME_MS,
+        staleTime: QUERY_STALE_TIME_MS,
         refetchOnWindowFocus: true,
         retry: shouldRetryQuery,
       },

@@ -50,6 +50,24 @@ async function collectScoped(
   });
 }
 
+async function readFullHistory(
+  fetchPage: FetchExecutionsPage,
+  matches: (execution: AdminReminderExecution) => boolean,
+): Promise<PaginatedResult<AdminReminderExecution>> {
+  const all = await collectScoped(fetchPage, matches, {
+    batchSize: FULL_SCAN_BATCH_SIZE,
+    cursor: null,
+    needed: UNPAGINATED_HARD_CAP + 1,
+    acc: [],
+  });
+  if (all.length > UNPAGINATED_HARD_CAP) {
+    throw new Error(
+      `Reminder execution history exceeds the unpaginated cap of ${UNPAGINATED_HARD_CAP} rows; pass pagination.`,
+    );
+  }
+  return { items: all, nextCursor: null };
+}
+
 // Recipient allowlist is derived outside persistence: filter explicit
 // recipientEmail values in batches until the page fills. Cursor is a
 // previously returned row id (valid keyset input).
@@ -61,20 +79,7 @@ export async function paginateReminderExecutions(
   const matches = (execution: AdminReminderExecution): boolean =>
     !recipientAllowlist || recipientAllowlist.has(execution.recipientEmail);
 
-  if (!pagination) {
-    const all = await collectScoped(fetchPage, matches, {
-      batchSize: FULL_SCAN_BATCH_SIZE,
-      cursor: null,
-      needed: UNPAGINATED_HARD_CAP + 1,
-      acc: [],
-    });
-    if (all.length > UNPAGINATED_HARD_CAP) {
-      throw new Error(
-        `Reminder execution history exceeds the unpaginated cap of ${UNPAGINATED_HARD_CAP} rows; pass pagination.`,
-      );
-    }
-    return { items: all, nextCursor: null };
-  }
+  if (!pagination) return readFullHistory(fetchPage, matches);
 
   const batchSize = Math.max(pagination.limit + 1, MIN_BATCH_SIZE);
   const scoped = await collectScoped(fetchPage, matches, {

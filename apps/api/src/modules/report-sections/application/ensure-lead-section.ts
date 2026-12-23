@@ -73,16 +73,18 @@ async function seedActivityStatuses(
   });
 }
 
+type LeadSectionClient = Pick<
+  PrismaClient,
+  | "reportSection"
+  | "project"
+  | "projectStatus"
+  | "projectActivityLead"
+  | "activityStatus"
+  | "$transaction"
+>;
+
 export async function ensureLeadSection(
-  prisma: Pick<
-    PrismaClient,
-    | "reportSection"
-    | "project"
-    | "projectStatus"
-    | "projectActivityLead"
-    | "activityStatus"
-    | "$transaction"
-  >,
+  prisma: LeadSectionClient,
   reportId: string,
   userId: string,
 ): Promise<{ sectionId: string }> {

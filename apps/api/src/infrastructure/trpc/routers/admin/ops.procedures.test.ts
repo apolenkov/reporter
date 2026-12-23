@@ -307,6 +307,7 @@ describe("jobs pdf recovery contract", () => {
     const listPdfRecovery = vi.fn().mockResolvedValue({
       jobs: [RECOVERY_ROW],
       nextCursor: null,
+      organizationTimeZone: "Europe/Moscow",
     });
     const retryPdfRecovery = vi.fn().mockResolvedValue({
       jobId: RECOVERY_ROW.jobId,
@@ -327,6 +328,7 @@ describe("jobs pdf recovery contract", () => {
       await expect(buildJobsCaller(service, role).admin.jobs.listPdfRecovery()).resolves.toEqual({
         jobs: [RECOVERY_ROW],
         nextCursor: null,
+        organizationTimeZone: "Europe/Moscow",
       });
       expect(listPdfRecovery).toHaveBeenCalledOnce();
     },

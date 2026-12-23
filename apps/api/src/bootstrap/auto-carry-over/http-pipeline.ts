@@ -20,19 +20,20 @@ import { CLIENT_LOGS_ROUTE, createHttpAccessLog } from "./http-access-log";
 // are only reachable once the Express instance and the tRPC router exist.
 export interface DeferredIngressLimiters {
   readonly authLimiter: RequestHandler;
+  readonly renewLimiter: RequestHandler;
   readonly trpcLimiter: RequestHandler;
   readonly vitalsLimiter: RequestHandler;
   readonly feedbackLimiter: RequestHandler;
   readonly shutdownRateLimitStore: () => Promise<void>;
 }
 
-export async function configureHttpPipeline(deps: {
+export interface BootstrapContext {
   app: INestApplication;
   env: EnvConfig;
   logger: AppLogger;
-}): Promise<DeferredIngressLimiters> {
-  const { app, env, logger } = deps;
+}
 
+function applyRequestMiddleware(app: INestApplication): void {
   app.use(helmet());
   app.use(cookieParser());
 
@@ -41,7 +42,9 @@ export async function configureHttpPipeline(deps: {
   app.use(new ClsMiddleware({ generateId: false, saveReq: false }).use);
   const correlationIdMiddleware = app.get(CorrelationIdMiddleware);
   app.use(correlationIdMiddleware.use.bind(correlationIdMiddleware));
+}
 
+function enableConfiguredCors({ app, env, logger }: BootstrapContext): void {
   const allowedOrigins = resolveAllowedOrigins(env);
   logger.info("cors origins configured", {
     phase: "cors",
@@ -49,38 +52,39 @@ export async function configureHttpPipeline(deps: {
     origins: allowedOrigins,
   });
   app.enableCors({ origin: allowedOrigins, credentials: true });
+}
 
-  app.use(createHttpAccessLog(logger));
-
-  // Per-IP limiters for every public ingress surface. Built once here so the
-  // client-logs forwarder below is guarded ahead of its terminating handler.
-  const {
-    authLimiter,
-    trpcLimiter,
-    vitalsLimiter,
-    clientLogsLimiter,
-    feedbackLimiter,
-    shutdownRateLimitStore,
-  } = await createRateLimits({
-    logger,
-    isTest: env.NODE_ENV === "test" || env.AUTH_DEV_MODE,
-    env,
-  });
-
+function mountClientLogsForwarder(
+  { app, env, logger }: BootstrapContext,
+  limiter: RequestHandler,
+): void {
   const clientLogsEnabled = env.NODE_ENV === "development" || env.CLIENT_LOG_FORWARDING === "true";
   // `trust proxy: 1` (set by the caller) makes req.ip the real client, so the
   // limiter keys per client, not per proxy hop; mount order lives in the helper.
   mountClientLogsIngress(app, CLIENT_LOGS_ROUTE, {
-    limiter: clientLogsLimiter,
+    limiter,
     jsonParser: express.json({ limit: CLIENT_LOGS_JSON_LIMIT }),
     handler: createClientLogsHandler({ logger, enabled: clientLogsEnabled }),
   });
+}
 
-  return {
-    authLimiter,
-    trpcLimiter,
-    vitalsLimiter,
-    feedbackLimiter,
-    shutdownRateLimitStore,
-  };
+export async function configureHttpPipeline(
+  deps: BootstrapContext,
+): Promise<DeferredIngressLimiters> {
+  const { app, env, logger } = deps;
+
+  applyRequestMiddleware(app);
+  enableConfiguredCors(deps);
+  app.use(createHttpAccessLog(logger));
+
+  // Per-IP limiters for every public ingress surface. Built once here so the
+  // client-logs forwarder below is guarded ahead of its terminating handler.
+  const { clientLogsLimiter, ...deferredLimiters } = await createRateLimits({
+    logger,
+    isTest: env.NODE_ENV === "test" || env.AUTH_DEV_MODE,
+    env,
+  });
+  mountClientLogsForwarder(deps, clientLogsLimiter);
+
+  return deferredLimiters;
 }

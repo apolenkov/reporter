@@ -446,4 +446,51 @@ describe("AiProviderCardContent", () => {
       }),
     );
   });
+
+  it("disables Save draft with a reason until an active configuration changes", () => {
+    const active = revision("active");
+    render(
+      <AiProviderCardContent
+        data={control(active)}
+        savedRevision={null}
+        message={null}
+        mutations={mutations() as never}
+        onSave={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Edit configuration" }));
+    const save = screen.getByRole("button", { name: "Save draft" });
+    expect(save).toBeDisabled();
+    expect(save).toHaveAccessibleDescription("No changes to save.");
+
+    fireEvent.change(screen.getByLabelText("Planner model"), { target: { value: "changed" } });
+    expect(save).toBeEnabled();
+  });
+
+  it("keeps Save draft available for first setup and a failed revision", () => {
+    const { unmount } = render(
+      <AiProviderCardContent
+        data={control(null)}
+        savedRevision={null}
+        message={null}
+        mutations={mutations() as never}
+        onSave={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Save draft" })).toBeEnabled();
+    unmount();
+
+    const failed = revision("failed");
+    render(
+      <AiProviderCardContent
+        data={{ ...control(null), revisions: [failed] }}
+        savedRevision={failed}
+        message={null}
+        mutations={mutations() as never}
+        onSave={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Save draft" })).toBeEnabled();
+  });
 });

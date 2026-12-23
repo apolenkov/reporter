@@ -49,6 +49,11 @@ export function isQuietActivity(card: HeadActivityRecords): boolean {
   return calm && noNote && !activityHasRecords(card);
 }
 
+// A list of quiet cards only has no events, so it would print as an empty frame.
+export function hasActivityEvents(cards: readonly HeadActivityRecords[]): boolean {
+  return cards.some((card) => !isQuietActivity(card));
+}
+
 const ACTIVITY_SEVERITY_ORDER = ["blocked", "at-risk", "empty", null, "on-track"] as const;
 
 function activitySeverityRank(tone: CanonicalStatus | null): number {

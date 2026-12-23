@@ -26,6 +26,9 @@ loud, and neither week dates nor statuses lead to the report of that week.
 
 - Review fixes: the page itself never scrolls sideways at phone width; the sticky name column stays within 40% of the visible width and hyphenates Russian words; data columns hold the "No status" label whole; "No reports" is written visibly only in the gap header and kept for screen readers in cells; open-risk numbers align left like status labels.
 
+- "New risks" compares the records of the two newest periods on the server
+  instead of subtracting open counts. Only numbers leave the server.
+
 ## Non-goals
 
 - No charts, no dense icon-only status matrix, no status vocabulary or ordering

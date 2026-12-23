@@ -5,6 +5,7 @@ import type { PeriodLifecycleExpectation } from "../../domain/period-lifecycle-e
 import {
   type AnalyticsCacheInvalidator,
   type PeriodRepository,
+  type PublishPeriodOutcome,
   type ReopenPolicyReader,
 } from "../period.service";
 
@@ -94,43 +95,47 @@ function matchesExpected(report: SpyReport, expected: PeriodLifecycleExpectation
   );
 }
 
-export function createSpyRepository(reports: Map<string, SpyReport>): PeriodRepository & {
-  publishPeriod: ReturnType<typeof vi.fn>;
-  reopenPeriod: ReturnType<typeof vi.fn>;
-} {
-  const publishFn = vi.fn((id: string, _userId: string, expected: PeriodLifecycleExpectation) => {
-    const r = reports.get(id);
-    // Mirror the guarded compare-and-set: only a not-yet-published, non-archived
-    // row transitions. A zero-row match is "raced" (already published — no-op)
-    // vs "archived" (archived inside the window — a domain error).
-    if (!r || !matchesExpected(r, expected)) {
-      return Promise.resolve({
-        transitioned: false as const,
-        reason: "stale" as const,
-      });
-    }
-    if (r.periodStatus === "published" || r.archived) {
-      const reason: "raced" | "archived" = r.periodStatus === "published" ? "raced" : "archived";
-      return Promise.resolve({ transitioned: false as const, reason });
-    }
-    reports.set(id, {
-      ...r,
-      periodStatus: "published",
-      publishedAt: new Date(),
-    });
-    return Promise.resolve({ transitioned: true as const });
+// Mirrors the guarded compare-and-set: only a not-yet-published, non-archived
+// row transitions. A zero-row match is "raced" (already published — no-op)
+// vs "archived" (archived inside the window — a domain error).
+function publishSpyReport(
+  reports: Map<string, SpyReport>,
+  id: string,
+  expected: PeriodLifecycleExpectation,
+): Promise<PublishPeriodOutcome> {
+  const r = reports.get(id);
+  if (!r || !matchesExpected(r, expected)) {
+    return Promise.resolve({ transitioned: false, reason: "stale" });
+  }
+  if (r.periodStatus === "published" || r.archived) {
+    const reason = r.periodStatus === "published" ? "raced" : "archived";
+    return Promise.resolve({ transitioned: false, reason });
+  }
+  reports.set(id, {
+    ...r,
+    periodStatus: "published",
+    publishedAt: new Date(),
   });
+  return Promise.resolve({ transitioned: true });
+}
 
-  const reopenFn = vi.fn((id: string, expected: PeriodLifecycleExpectation) => {
-    const r = reports.get(id);
-    if (r && matchesExpected(r, expected)) {
-      reports.set(id, { ...r, periodStatus: "reopened" });
-    }
-    return Promise.resolve();
-  });
+function reopenSpyReport(
+  reports: Map<string, SpyReport>,
+  id: string,
+  expected: PeriodLifecycleExpectation,
+): Promise<void> {
+  const r = reports.get(id);
+  if (r && matchesExpected(r, expected)) {
+    reports.set(id, { ...r, periodStatus: "reopened" });
+  }
+  return Promise.resolve();
+}
 
-  // Resolve the lifecycle targets from the LIVE map on every call (like the real
-  // resolvers) so the publish→reopen→republish cycle stays self-consistent.
+// Resolves the lifecycle reads from the LIVE map on every call (like the real
+// resolvers) so the publish→reopen→republish cycle stays self-consistent.
+function createSpyReads(
+  reports: Map<string, SpyReport>,
+): Omit<PeriodRepository, "publishPeriod" | "reopenPeriod"> {
   const resolveFirstId = (match: (r: SpyReport) => boolean): string | null =>
     [...reports.values()].find(match)?.id ?? null;
 
@@ -149,8 +154,21 @@ export function createSpyRepository(reports: Map<string, SpyReport>): PeriodRepo
       Promise.resolve(resolveFirstId((r) => r.periodStatus === "published" && !r.archived)),
     getReopenedNonArchivedId: () =>
       Promise.resolve(resolveFirstId((r) => r.periodStatus === "reopened" && !r.archived)),
-    publishPeriod: publishFn,
-    reopenPeriod: reopenFn,
+  };
+}
+
+export function createSpyRepository(reports: Map<string, SpyReport>): PeriodRepository & {
+  publishPeriod: ReturnType<typeof vi.fn>;
+  reopenPeriod: ReturnType<typeof vi.fn>;
+} {
+  return {
+    ...createSpyReads(reports),
+    publishPeriod: vi.fn((id: string, _userId: string, expected: PeriodLifecycleExpectation) =>
+      publishSpyReport(reports, id, expected),
+    ),
+    reopenPeriod: vi.fn((id: string, expected: PeriodLifecycleExpectation) =>
+      reopenSpyReport(reports, id, expected),
+    ),
   };
 }
 

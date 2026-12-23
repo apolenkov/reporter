@@ -68,6 +68,27 @@ describe("history cursors with UUID v6/v7/v8 identities (real database)", () => 
       : collectPages(authorId, page.nextCursor, collected);
   }
 
+  // limit 1 forces one keyset hop per historical period; bounded so a
+  // repeating cursor fails fast like collectPages above.
+  async function collectOpenWorkPages(
+    cursor?: string,
+    pages: LeadOpenWorkHistoryOutput[] = [],
+  ): Promise<LeadOpenWorkHistoryOutput[]> {
+    if (pages.length >= MAX_PAGES) return pages;
+    const result = await leadFormRepo.getOpenWorkHistoryPage(
+      testData.report.id,
+      testData.lead.id,
+      cursor === undefined ? { limit: 1 } : { limit: 1, cursor },
+    );
+    if (result === null) {
+      throw new Error("open-work page was null for the seeded target report");
+    }
+    const collected = [...pages, result];
+    return result.nextCursor === null
+      ? collected
+      : collectOpenWorkPages(result.nextCursor, collected);
+  }
+
   it.each([4, 6, 7, 8])(
     "pages my-history through UUID v%s report and section identities",
     async (version) => {
@@ -192,23 +213,7 @@ describe("history cursors with UUID v6/v7/v8 identities (real database)", () => 
         }),
       );
 
-      // limit 1 forces one keyset hop per historical period; bounded so a
-      // repeating cursor fails fast like collectPages above.
-      const pages: LeadOpenWorkHistoryOutput[] = [];
-      let cursor: string | undefined;
-      for (let page = 0; page < MAX_PAGES; page += 1) {
-        const result = await leadFormRepo.getOpenWorkHistoryPage(
-          testData.report.id,
-          testData.lead.id,
-          cursor === undefined ? { limit: 1 } : { limit: 1, cursor },
-        );
-        if (result === null) {
-          throw new Error("open-work page was null for the seeded target report");
-        }
-        pages.push(result);
-        if (result.nextCursor === null) break;
-        cursor = result.nextCursor;
-      }
+      const pages = await collectOpenWorkPages();
 
       // Newest historical period first; one seeded item per published period.
       const expected = [...periods].reverse();

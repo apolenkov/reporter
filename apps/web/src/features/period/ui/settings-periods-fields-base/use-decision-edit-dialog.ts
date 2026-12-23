@@ -2,7 +2,6 @@ import type { Dispatch, ReactNode, RefObject, SetStateAction } from "react";
 import { useRef, useState } from "react";
 
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
-import { useDialogFocus } from "../../../../shared/hooks/dialogs/use-dialog-focus";
 import { useDiscardGuard } from "../../../../shared/ui/dialogs/use-discard-guard";
 import type { RecordParent } from "../../../report-sections";
 import { useDraftStageMemory } from "../../../report-sections";
@@ -24,7 +23,6 @@ interface UseDecisionEditDialogResult {
   impactOptional: boolean;
   headerProductName: string;
   handleSave: () => void;
-  handleKeyDown: (e: React.KeyboardEvent) => void;
   requestClose: () => void;
   discardDialog: ReactNode;
   text: string;
@@ -79,13 +77,6 @@ export function useDecisionEditDialog(
     onCancel,
     args.isPending,
   );
-  // Escape + focus trap via the shared primitive; the surface autofocuses its
-  // first field, and the primitive restores focus to the opener on close.
-  useDialogFocus({
-    open: true,
-    onClose: requestClose,
-    containerRef: dialogSurfaceRef,
-  });
   const model = deriveDecisionDialogModel(args, fields.parent, fields.stageNames);
 
   function handleSave() {
@@ -97,13 +88,6 @@ export function useDecisionEditDialog(
       focusTargets: { textRef, impactRef, dialogSurfaceRef },
       locale,
     });
-  }
-
-  function handleKeyDown(e: React.KeyboardEvent) {
-    if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
-      e.preventDefault();
-      handleSave();
-    }
   }
 
   return {
@@ -118,7 +102,6 @@ export function useDecisionEditDialog(
     impactOptional: isDecisionImpactOptional(args),
     headerProductName: model.headerProductName,
     handleSave,
-    handleKeyDown,
     requestClose,
     discardDialog,
   };

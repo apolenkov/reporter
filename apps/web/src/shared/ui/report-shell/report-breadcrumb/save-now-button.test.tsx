@@ -192,11 +192,7 @@ describe("SaveNowButton", () => {
 
     const sharedCheck = screen.getByTestId("shared-action-check");
     expect(screen.getByTestId("save-now-check")).toContainElement(sharedCheck);
-    expect(sharedCheck).toHaveClass(
-      "h-[14px]",
-      "w-[14px]",
-      "text-[var(--color-success-foreground)]",
-    );
+    expect(sharedCheck).toHaveClass("h-3.5", "w-3.5", "text-[var(--color-success-foreground)]");
   });
 
   it("clears the saved indicator synchronously when state leaves saved before the revert timer", () => {

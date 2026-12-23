@@ -2,6 +2,8 @@ import type { Prisma } from "@prisma/client";
 import type { CarryOverRecord, ReportSectionReadModel } from "@weeklyreport/shared";
 
 import { ReportSectionNotFoundError } from "../report-sections/index.js";
+import type { SourceDecision, SourceItem } from "./carry-over-clones";
+import { isParentCarryable, type SectionParentIds, targetParentIds } from "./carry-over-plan";
 
 // Planned targets can vanish between the service precheck and this locked
 // re-read; surface the typed missing-resource error, not a generic 500.
@@ -15,19 +17,73 @@ export function requirePrimaryTargetSection(
   return primary;
 }
 
-// The plan-time parent check ran on a pre-transaction snapshot; the locked
-// re-read is authoritative. A product or activity detached in between leaves
-// the clone ineligible — current rows are never membership-filtered.
-function isParentAttached(
-  productId: string | null | undefined,
-  activityId: string | null | undefined,
-  currentProjectIds: ReadonlySet<string>,
-  currentActivityIds: ReadonlySet<string>,
-): boolean {
-  if (productId != null) {
-    return currentProjectIds.has(productId);
-  }
-  return activityId != null && currentActivityIds.has(activityId);
+interface LockedMergeScope {
+  readonly records: readonly CarryOverRecord[];
+  readonly parentIds: SectionParentIds;
+}
+
+function lineageKeys(
+  rows: readonly { readonly id?: string | undefined; readonly stableId?: string | undefined }[],
+): Set<string> {
+  return new Set(
+    rows.flatMap((row) => {
+      const key = row.stableId ?? row.id;
+      return key === undefined ? [] : [key];
+    }),
+  );
+}
+
+// Takes the key, so a later planned row of the same lineage is rejected.
+function claimLineageKey(takenKeys: Set<string>, key: string): boolean {
+  if (takenKeys.has(key)) return false;
+  takenKeys.add(key);
+  return true;
+}
+
+function selectAddableItems(
+  currentItems: readonly SourceItem[],
+  plannedItems: readonly SourceItem[],
+  { records, parentIds }: LockedMergeScope,
+): SourceItem[] {
+  const plannedTargetItemIds = new Set(
+    records.flatMap((record) => (record.targetItemId === null ? [] : [record.targetItemId])),
+  );
+  const takenKeys = lineageKeys(currentItems);
+  return plannedItems.filter((item) => {
+    if (
+      !item.carriedOver ||
+      item.id === undefined ||
+      !plannedTargetItemIds.has(item.id) ||
+      !isParentCarryable(item.projectId, item.activityId, parentIds)
+    ) {
+      return false;
+    }
+    return claimLineageKey(takenKeys, item.stableId ?? item.id);
+  });
+}
+
+function selectAddableDecisions(
+  currentDecisions: readonly SourceDecision[],
+  plannedDecisions: readonly SourceDecision[],
+  { records, parentIds }: LockedMergeScope,
+): SourceDecision[] {
+  const plannedTargetDecisionIds = new Set(
+    records.flatMap((record) =>
+      record.targetDecisionId === null ? [] : [record.targetDecisionId],
+    ),
+  );
+  const takenKeys = lineageKeys(currentDecisions);
+  return plannedDecisions.filter((decision) => {
+    if (
+      decision.id === undefined ||
+      !plannedTargetDecisionIds.has(decision.id) ||
+      (decision.resolvedAt !== null && decision.resolvedAt !== undefined) ||
+      !isParentCarryable(decision.productId, decision.activityId, parentIds)
+    ) {
+      return false;
+    }
+    return claimLineageKey(takenKeys, decision.stableId ?? decision.id);
+  });
 }
 
 export function mergePlannedCarriedRows(
@@ -39,71 +95,18 @@ export function mergePlannedCarriedRows(
 
   // The plan also contains its pre-transaction target snapshot. Record target
   // ids identify the clones this execution may add after the locked re-read.
-  const plannedTargetItemIds = new Set(
-    records.flatMap((record) => (record.targetItemId === null ? [] : [record.targetItemId])),
-  );
-  const plannedTargetDecisionIds = new Set(
-    records.flatMap((record) =>
-      record.targetDecisionId === null ? [] : [record.targetDecisionId],
-    ),
-  );
-
-  const currentProjectIds = new Set(current.projects.map((project) => project.projectId));
-  const currentActivityIds = new Set(current.activities.map((activity) => activity.activityId));
-
-  const existingItemKeys = new Set(
-    current.items.flatMap((item) => {
-      const key = item.stableId ?? item.id;
-      return key === undefined ? [] : [key];
-    }),
-  );
-  const carriedItems = planned.items.filter((item) => {
-    if (
-      !item.carriedOver ||
-      item.id === undefined ||
-      !plannedTargetItemIds.has(item.id) ||
-      !isParentAttached(item.projectId, item.activityId, currentProjectIds, currentActivityIds)
-    ) {
-      return false;
-    }
-    const key = item.stableId ?? item.id;
-    if (existingItemKeys.has(key)) return false;
-    existingItemKeys.add(key);
-    return true;
-  });
-
-  const existingDecisionKeys = new Set(
-    current.decisions.flatMap((decision) => {
-      const key = decision.stableId ?? decision.id;
-      return key === undefined ? [] : [key];
-    }),
-  );
-  const carriedDecisions = planned.decisions.filter((decision) => {
-    if (
-      decision.id === undefined ||
-      !plannedTargetDecisionIds.has(decision.id) ||
-      (decision.resolvedAt !== null && decision.resolvedAt !== undefined) ||
-      !isParentAttached(
-        decision.productId,
-        decision.activityId,
-        currentProjectIds,
-        currentActivityIds,
-      )
-    ) {
-      return false;
-    }
-    const key = decision.stableId ?? decision.id;
-    if (existingDecisionKeys.has(key)) {
-      return false;
-    }
-    existingDecisionKeys.add(key);
-    return true;
-  });
+  // The plan-time parent check ran on that snapshot; the locked re-read is
+  // authoritative. A product or activity detached in between leaves the clone
+  // ineligible — current rows are never membership-filtered.
+  const scope = { records, parentIds: targetParentIds(current) };
 
   return {
     ...current,
-    items: [...current.items, ...carriedItems],
-    decisions: [...current.decisions, ...carriedDecisions],
+    items: [...current.items, ...selectAddableItems(current.items, planned.items, scope)],
+    decisions: [
+      ...current.decisions,
+      ...selectAddableDecisions(current.decisions, planned.decisions, scope),
+    ],
   };
 }
 
@@ -119,6 +122,29 @@ export async function persistCarriedRowsForSection(
   return { insertedItems, insertedDecisions };
 }
 
+function carriedItemData(item: SourceItem, reportSectionId: string): Prisma.ItemCreateManyInput {
+  return {
+    ...(item.id === undefined ? {} : { id: item.id }),
+    // Item replay defense relies on the non-null stableId unique index;
+    // decisions use the same durable lineage key below.
+    stableId: requireStableItemId(item.stableId),
+    reportSectionId,
+    // XOR parent preserved onto the clone (product FK null for an
+    // activity-parented carried item).
+    projectId: item.projectId ?? null,
+    activityId: item.activityId ?? null,
+    type: item.type,
+    text: item.text,
+    tag: item.tag,
+    workflowStatus: item.workflowStatus,
+    carriedOver: true,
+    priorityRank: item.priorityRank ?? null,
+    pausedReason: item.pausedReason ?? null,
+    nextStepText: item.nextStepText ?? null,
+    stageNames: [...item.stageNames],
+  };
+}
+
 async function insertCarriedItems(
   tx: Prisma.TransactionClient,
   targetSection: ReportSectionReadModel,
@@ -127,35 +153,16 @@ async function insertCarriedItems(
   if (carriedItems.length === 0) return 0;
 
   const result = await tx.item.createMany({
-    data: carriedItems.map((i) => ({
-      ...(i.id === undefined ? {} : { id: i.id }),
-      // Item replay defense relies on the non-null stableId unique index;
-      // decisions use the same durable lineage key below.
-      stableId: requireStableItemId(i.stableId),
-      reportSectionId: targetSection.reportSectionId,
-      // XOR parent preserved onto the clone (product FK null for an
-      // activity-parented carried item).
-      projectId: i.projectId ?? null,
-      activityId: i.activityId ?? null,
-      type: i.type,
-      text: i.text,
-      tag: i.tag,
-      workflowStatus: i.workflowStatus,
-      carriedOver: true,
-      priorityRank: i.priorityRank ?? null,
-      pausedReason: i.pausedReason ?? null,
-      nextStepText: i.nextStepText ?? null,
-      stageNames: [...i.stageNames],
-    })),
+    data: carriedItems.map((i) => carriedItemData(i, targetSection.reportSectionId)),
     skipDuplicates: true,
   });
   return result.count;
 }
 
-async function insertCarriedDecisions(
+async function selectUnwrittenDecisions(
   tx: Prisma.TransactionClient,
   targetSection: ReportSectionReadModel,
-): Promise<number> {
+): Promise<SourceDecision[]> {
   const carriedDecisions = targetSection.decisions.filter((d) => !d.resolvedAt);
   const existingDecisionKeys = new Set(
     (
@@ -166,10 +173,39 @@ async function insertCarriedDecisions(
     ).map((d) => d.stableId),
   );
 
-  const newDecisions = carriedDecisions.filter((d) => {
+  return carriedDecisions.filter((d) => {
     const key = d.stableId ?? d.id;
     return key !== undefined && !existingDecisionKeys.has(key);
   });
+}
+
+function carriedDecisionData(
+  decision: SourceDecision,
+  reportSectionId: string,
+): Prisma.DecisionCreateManyInput {
+  return {
+    ...(decision.id === undefined ? {} : { id: decision.id }),
+    // Carry the source decision's durable lineage key onto the clone
+    // (cloneUnresolvedDecision assigns stableId explicitly).
+    ...(decision.stableId === undefined ? {} : { stableId: decision.stableId }),
+    reportSectionId,
+    text: decision.text,
+    owner: decision.owner,
+    deadline: decision.deadline ?? null,
+    impact: decision.impact,
+    resolvedAt: decision.resolvedAt ?? null,
+    stageNames: [...decision.stageNames],
+    // XOR parent preserved (product FK null for the activity case).
+    productId: decision.productId ?? null,
+    activityId: decision.activityId ?? null,
+  };
+}
+
+async function insertCarriedDecisions(
+  tx: Prisma.TransactionClient,
+  targetSection: ReportSectionReadModel,
+): Promise<number> {
+  const newDecisions = await selectUnwrittenDecisions(tx, targetSection);
   if (newDecisions.length === 0) return 0;
 
   // The DB CHECK guarantees exactly one parent (product XOR activity); a
@@ -180,22 +216,7 @@ async function insertCarriedDecisions(
   }
 
   const result = await tx.decision.createMany({
-    data: newDecisions.map((d) => ({
-      ...(d.id === undefined ? {} : { id: d.id }),
-      // Carry the source decision's durable lineage key onto the clone
-      // (cloneUnresolvedDecision assigns stableId explicitly).
-      ...(d.stableId === undefined ? {} : { stableId: d.stableId }),
-      reportSectionId: targetSection.reportSectionId,
-      text: d.text,
-      owner: d.owner,
-      deadline: d.deadline ?? null,
-      impact: d.impact,
-      resolvedAt: d.resolvedAt ?? null,
-      stageNames: [...d.stageNames],
-      // XOR parent preserved (product FK null for the activity case).
-      productId: d.productId ?? null,
-      activityId: d.activityId ?? null,
-    })),
+    data: newDecisions.map((d) => carriedDecisionData(d, targetSection.reportSectionId)),
     skipDuplicates: true,
   });
   return result.count;

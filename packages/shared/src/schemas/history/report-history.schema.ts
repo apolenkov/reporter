@@ -69,10 +69,12 @@ export const archiveReportDetailSchema = z
   })
   .readonly();
 
-/** Validates whether compiled history includes archived periods. */
+/** Validates which periods compiled history includes. */
 export const compiledHistoryInputSchema = z
   .object({
     includeArchive: z.boolean().optional(),
+    // Narrows the list to one report, however far back it is.
+    reportId: z.uuid().optional(),
   })
   .readonly();
 

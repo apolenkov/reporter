@@ -56,32 +56,31 @@ export function dueRuleFromRecipients(
   };
 }
 
-export function createServiceRepo(
-  overrides: Partial<RemindersRepository> = {},
-): RemindersRepository {
-  const executions = new Map<string, AdminReminderExecution>();
+function findByDedupeKey(
+  executions: ReadonlyMap<string, AdminReminderExecution>,
+  dedupeKey: string,
+): AdminReminderExecution | undefined {
+  return [...executions.values()].find((exec) => exec.dedupeKey === dedupeKey);
+}
 
+type ExecutionStubs = Pick<
+  RemindersRepository,
+  "findExecutionByDedupeKey" | "insertExecutionOnConflict" | "getExecution" | "listExecutions"
+>;
+
+function createExecutionStubs(executions: Map<string, AdminReminderExecution>): ExecutionStubs {
   return {
-    ...unusedRemindersRepositoryStubs(),
-    getRule(rid) {
-      return Promise.resolve(rid === activeRule.id ? structuredClone(activeRule) : null);
-    },
     findExecutionByDedupeKey(dedupeKey) {
-      for (const exec of executions.values()) {
-        if (exec.dedupeKey === dedupeKey) {
-          return Promise.resolve(structuredClone(exec));
-        }
-      }
-      return Promise.resolve(null);
+      const exec = findByDedupeKey(executions, dedupeKey);
+      return Promise.resolve(exec ? structuredClone(exec) : null);
     },
     insertExecutionOnConflict(execution) {
-      for (const exec of executions.values()) {
-        if (exec.dedupeKey === execution.dedupeKey) {
-          return Promise.resolve({
-            execution: structuredClone(exec),
-            outcome: "deduplicated" as const,
-          });
-        }
+      const existing = findByDedupeKey(executions, execution.dedupeKey);
+      if (existing) {
+        return Promise.resolve({
+          execution: structuredClone(existing),
+          outcome: "deduplicated" as const,
+        });
       }
       executions.set(execution.id, structuredClone(execution));
       return Promise.resolve({
@@ -95,6 +94,20 @@ export function createServiceRepo(
     listExecutions(rid) {
       return Promise.resolve([...executions.values()].filter((e) => e.ruleId === rid));
     },
+  };
+}
+
+export function createServiceRepo(
+  overrides: Partial<RemindersRepository> = {},
+): RemindersRepository {
+  const executions = new Map<string, AdminReminderExecution>();
+
+  return {
+    ...unusedRemindersRepositoryStubs(),
+    getRule(rid) {
+      return Promise.resolve(rid === activeRule.id ? structuredClone(activeRule) : null);
+    },
+    ...createExecutionStubs(executions),
     ...overrides,
   };
 }

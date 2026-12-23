@@ -46,9 +46,7 @@ function addIssue(context: z.RefinementCtx, path: keyof LifecycleFields, message
   context.addIssue({ code: "custom", path: [path], message });
 }
 
-function validateDraftMetadata(value: LifecycleFields, context: z.RefinementCtx): void {
-  if (value.status === "published") return;
-
+function validateDraftPublicationFields(value: LifecycleFields, context: z.RefinementCtx): void {
   if (value.publishedAt !== null) {
     addIssue(context, "publishedAt", "Draft periods cannot have publishedAt.");
   }
@@ -58,12 +56,22 @@ function validateDraftMetadata(value: LifecycleFields, context: z.RefinementCtx)
   if (value.reopenedAt !== null) {
     addIssue(context, "reopenedAt", "Draft periods cannot have reopenedAt.");
   }
+}
+
+function validateDraftAutoFlags(value: LifecycleFields, context: z.RefinementCtx): void {
   if (value.autoPublished) {
     addIssue(context, "autoPublished", "Draft periods cannot be marked auto-published.");
   }
   if (value.autoArchived) {
     addIssue(context, "autoArchived", "Draft periods cannot be marked auto-archived.");
   }
+}
+
+function validateDraftMetadata(value: LifecycleFields, context: z.RefinementCtx): void {
+  if (value.status === "published") return;
+
+  validateDraftPublicationFields(value, context);
+  validateDraftAutoFlags(value, context);
 }
 
 function validatePublishedMetadata(value: LifecycleFields, context: z.RefinementCtx): void {

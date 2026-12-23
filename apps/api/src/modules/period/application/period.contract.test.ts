@@ -123,7 +123,7 @@ function createRepository(report: MockReport | null): PeriodRepository & {
     getReopenedNonArchivedId: () =>
       Promise.resolve(matchId((r) => r.periodStatus === "reopened" && !r.archived)),
 
-    publishPeriod(id: string, userId: string, _expected: PeriodLifecycleExpectation) {
+    publishPeriod(id: string, userId: string) {
       // Mirror the guarded compare-and-set: only a not-yet-published,
       // non-archived row transitions. A zero-row match splits into "raced" (now
       // published) vs "archived" (archived inside the window).
@@ -142,7 +142,7 @@ function createRepository(report: MockReport | null): PeriodRepository & {
       return Promise.resolve({ transitioned: false as const, reason });
     },
 
-    reopenPeriod(id: string, _expected: PeriodLifecycleExpectation) {
+    reopenPeriod(id: string) {
       if (id === current?.id) {
         current = {
           ...current,

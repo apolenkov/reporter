@@ -36,6 +36,45 @@ async function assertNotLastActiveGroup(
   }
 }
 
+// A conditional archive matched no row: tell a vanished group from a newer save.
+async function rejectStaleGroupArchive(
+  tx: Prisma.TransactionClient,
+  groupId: string,
+): Promise<never> {
+  const exists = await tx.reportingGroup.findUnique({
+    where: { id: groupId },
+    select: { id: true },
+  });
+  if (!exists) {
+    throw new AdminReportingGroupNotFoundError(`Reporting group ${groupId} was not found.`);
+  }
+  throw new AdminRecordChangedError();
+}
+
+async function writeReportingGroup(tx: Prisma.TransactionClient, group: ReportingGroupSaveInput) {
+  const fields = {
+    name: group.name,
+    description: group.description ?? null,
+    archived: group.archived,
+    headUserId: group.headUserId ?? null,
+  };
+  if (group.expectedUpdatedAt) {
+    // One conditional UPDATE: a concurrent save that advanced updatedAt
+    // matches zero rows and rolls back instead of overwriting it.
+    const { count } = await tx.reportingGroup.updateMany({
+      where: { id: group.id, updatedAt: group.expectedUpdatedAt },
+      data: { ...fields, updatedAt: nextUpdatedAt(group.expectedUpdatedAt) },
+    });
+    if (count === 0) throw new AdminRecordChangedError();
+    return tx.reportingGroup.findUniqueOrThrow({ where: { id: group.id } });
+  }
+  return tx.reportingGroup.upsert({
+    where: { id: group.id },
+    create: { id: group.id, ...fields },
+    update: fields,
+  });
+}
+
 export async function saveReportingGroup(
   prisma: PrismaService,
   group: ReportingGroupSaveInput,
@@ -44,32 +83,31 @@ export async function saveReportingGroup(
     async (tx) => {
       await lockAndAssertGroupHead(tx, group.headUserId, group.id);
       if (group.archived) await assertNotLastActiveGroup(tx, group.id);
-      const fields = {
-        name: group.name,
-        description: group.description ?? null,
-        archived: group.archived,
-        headUserId: group.headUserId ?? null,
-      };
-      if (group.expectedUpdatedAt) {
-        // One conditional UPDATE: a concurrent save that advanced updatedAt
-        // matches zero rows and rolls back instead of overwriting it.
-        const { count } = await tx.reportingGroup.updateMany({
-          where: { id: group.id, updatedAt: group.expectedUpdatedAt },
-          data: { ...fields, updatedAt: nextUpdatedAt(group.expectedUpdatedAt) },
-        });
-        if (count === 0) throw new AdminRecordChangedError();
-        return tx.reportingGroup.findUniqueOrThrow({ where: { id: group.id } });
-      }
-      return tx.reportingGroup.upsert({
-        where: { id: group.id },
-        create: { id: group.id, ...fields },
-        update: fields,
-      });
+      return writeReportingGroup(tx, group);
     },
     { isolationLevel: "ReadCommitted" },
   );
 
   return reportingGroupSchema.parse(row);
+}
+
+async function writeGroupArchive(
+  tx: Prisma.TransactionClient,
+  groupId: string,
+  expectedUpdatedAt: Date | undefined,
+) {
+  if (expectedUpdatedAt) {
+    const { count } = await tx.reportingGroup.updateMany({
+      where: { id: groupId, updatedAt: expectedUpdatedAt },
+      data: { archived: true, updatedAt: nextUpdatedAt(expectedUpdatedAt) },
+    });
+    if (count === 0) await rejectStaleGroupArchive(tx, groupId);
+    return tx.reportingGroup.findUniqueOrThrow({ where: { id: groupId } });
+  }
+  return tx.reportingGroup.update({
+    where: { id: groupId },
+    data: { archived: true },
+  });
 }
 
 export async function archiveReportingGroup(
@@ -84,29 +122,7 @@ export async function archiveReportingGroup(
     .$transaction(
       async (tx) => {
         await assertNotLastActiveGroup(tx, groupId);
-        if (expectedUpdatedAt) {
-          const { count } = await tx.reportingGroup.updateMany({
-            where: { id: groupId, updatedAt: expectedUpdatedAt },
-            data: { archived: true, updatedAt: nextUpdatedAt(expectedUpdatedAt) },
-          });
-          if (count === 0) {
-            const exists = await tx.reportingGroup.findUnique({
-              where: { id: groupId },
-              select: { id: true },
-            });
-            if (!exists) {
-              throw new AdminReportingGroupNotFoundError(
-                `Reporting group ${groupId} was not found.`,
-              );
-            }
-            throw new AdminRecordChangedError();
-          }
-          return tx.reportingGroup.findUniqueOrThrow({ where: { id: groupId } });
-        }
-        return tx.reportingGroup.update({
-          where: { id: groupId },
-          data: { archived: true },
-        });
+        return writeGroupArchive(tx, groupId, expectedUpdatedAt);
       },
       { isolationLevel: "ReadCommitted" },
     )

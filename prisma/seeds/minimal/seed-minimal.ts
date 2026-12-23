@@ -37,7 +37,14 @@ const requireFirst = <T>(values: readonly T[], label: string): T => {
   return value;
 };
 
-export async function seedMinimal(prisma: PrismaClient): Promise<void> {
+interface MinimalCast {
+  readonly dataset: SeedDataset;
+  readonly leadId: string;
+  readonly productId: string;
+  readonly stage: (typeof SEED_STAGES)[number];
+}
+
+function selectMinimalCast(): MinimalCast {
   const lead = requireFirst(DEMO_LEADS, "one canonical lead");
   const nonOwnerLead = requireFirst(
     DEMO_LEADS.filter(({ id }) => id === LEAD_MARIA_ID),
@@ -49,11 +56,11 @@ export async function seedMinimal(prisma: PrismaClient): Promise<void> {
     leads: [lead, nonOwnerLead],
     products: [{ ...product, leadId: lead.id }],
   };
-  const active = SEED_REPORTS.active;
+  return { dataset, leadId: lead.id, productId: product.id, stage };
+}
 
-  console.log("[seed-minimal] Wiping existing data...");
-  await wipeSeedData(prisma);
-  await seedScaffold(prisma, dataset);
+async function createOpenReport(prisma: PrismaClient): Promise<void> {
+  const active = SEED_REPORTS.active;
   await prisma.report.create({
     data: {
       id: active.id,
@@ -66,27 +73,39 @@ export async function seedMinimal(prisma: PrismaClient): Promise<void> {
       periodState: PeriodState.open,
     },
   });
+}
+
+async function createDraftSection(
+  prisma: PrismaClient,
+  { leadId, productId, stage }: MinimalCast,
+): Promise<void> {
   await prisma.stageAssignment.create({
     data: {
       id: ID.assignment,
-      userId: lead.id,
+      userId: leadId,
       stageId: stage.id,
-      projectId: product.id,
+      projectId: productId,
     },
   });
   await prisma.reportSection.create({
     data: {
       id: ID.section,
-      reportId: active.id,
-      authorId: lead.id,
+      reportId: SEED_REPORTS.active.id,
+      authorId: leadId,
       status: ReportSectionStatus.draft,
     },
   });
+}
+
+async function createGreenStatuses(
+  prisma: PrismaClient,
+  { productId, stage }: MinimalCast,
+): Promise<void> {
   await prisma.projectStatus.create({
     data: {
       id: ID.projectStatus,
       reportSectionId: ID.section,
-      projectId: product.id,
+      projectId: productId,
       status: TrafficLightStatus.green,
     },
   });
@@ -94,17 +113,23 @@ export async function seedMinimal(prisma: PrismaClient): Promise<void> {
     data: {
       id: ID.stageStatus,
       reportSectionId: ID.section,
-      projectId: product.id,
+      projectId: productId,
       stageId: stage.id,
       status: TrafficLightStatus.green,
     },
   });
+}
+
+async function createEditableItem(
+  prisma: PrismaClient,
+  { productId, stage }: MinimalCast,
+): Promise<void> {
   await prisma.item.create({
     data: {
       id: ID.item,
       stableId: ID.itemStable,
       reportSectionId: ID.section,
-      projectId: product.id,
+      projectId: productId,
       type: ItemType.current,
       text: "Minimal editable report item",
       tag: "smoke",
@@ -112,6 +137,18 @@ export async function seedMinimal(prisma: PrismaClient): Promise<void> {
       stageNames: [stage.name],
     },
   });
+}
+
+export async function seedMinimal(prisma: PrismaClient): Promise<void> {
+  const cast = selectMinimalCast();
+
+  console.log("[seed-minimal] Wiping existing data...");
+  await wipeSeedData(prisma);
+  await seedScaffold(prisma, cast.dataset);
+  await createOpenReport(prisma);
+  await createDraftSection(prisma, cast);
+  await createGreenStatuses(prisma, cast);
+  await createEditableItem(prisma, cast);
 }
 
 async function main(): Promise<void> {

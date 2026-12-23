@@ -1,5 +1,9 @@
 import { Prisma } from "@prisma/client";
-import type { LeadItemDiscussionInput, LeadItemDiscussionView } from "@weeklyreport/shared";
+import type {
+  LeadItemDiscussionInput,
+  LeadItemDiscussionView,
+  RecordCommentView,
+} from "@weeklyreport/shared";
 
 import type { PrismaService } from "../../../../infrastructure/prisma/prisma.service.js";
 import { editableReportLifecycleWhere } from "../../../../lib/logger/report-lifecycle.js";
@@ -7,13 +11,89 @@ import type { ReviewWriteActor } from "../../application/review-actions.service.
 
 const UNAVAILABLE = { status: "unavailable" } as const;
 
-const commentSelect = {
+export const commentSelect = {
   id: true,
   reviewerId: true,
   text: true,
   createdAt: true,
   reviewer: { select: { name: true } },
 } as const;
+
+interface CommentRow {
+  readonly id: string;
+  readonly reviewerId: string;
+  readonly text: string;
+  readonly createdAt: Date;
+  readonly reviewer: { readonly name: string };
+}
+
+export function toCommentView(row: CommentRow): RecordCommentView {
+  return {
+    id: row.id,
+    reviewerId: row.reviewerId,
+    reviewerName: row.reviewer.name,
+    text: row.text,
+    createdAt: row.createdAt,
+  };
+}
+
+export async function isActiveLead(tx: Prisma.TransactionClient, userId: string): Promise<boolean> {
+  const user = await tx.user.findUnique({
+    where: { id: userId },
+    select: { isActive: true, role: true },
+  });
+  if (!user?.isActive) return false;
+  return user.role === "lead";
+}
+
+function findOwnEditableSection(
+  tx: Prisma.TransactionClient,
+  authorId: string,
+  reportSectionId: string,
+) {
+  return tx.reportSection.findFirst({
+    where: {
+      id: reportSectionId,
+      authorId,
+      report: editableReportLifecycleWhere(),
+    },
+    select: { id: true },
+  });
+}
+
+function findItemWithComments(
+  tx: Prisma.TransactionClient,
+  reportSectionId: string,
+  stableId: string,
+) {
+  return tx.item.findUnique({
+    where: {
+      reportSectionId_stableId: { reportSectionId, stableId },
+    },
+    select: {
+      recordComments: {
+        select: commentSelect,
+        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+      },
+    },
+  });
+}
+
+async function readDiscussionSnapshot(
+  tx: Prisma.TransactionClient,
+  actor: ReviewWriteActor,
+  input: LeadItemDiscussionInput,
+): Promise<LeadItemDiscussionView> {
+  if (!(await isActiveLead(tx, actor.userId))) return UNAVAILABLE;
+  const section = await findOwnEditableSection(tx, actor.userId, input.reportSectionId);
+  if (!section) return UNAVAILABLE;
+  const item = await findItemWithComments(tx, section.id, input.stableId);
+  if (!item) return UNAVAILABLE;
+  return {
+    status: "available",
+    comments: item.recordComments.map(toCommentView),
+  };
+}
 
 /**
  * Reads one own-Lead item discussion in a single repeatable-read snapshot:
@@ -27,48 +107,7 @@ export function readLeadItemDiscussion(
   actor: ReviewWriteActor,
   input: LeadItemDiscussionInput,
 ): Promise<LeadItemDiscussionView> {
-  return prisma.$transaction(
-    async (tx) => {
-      const user = await tx.user.findUnique({
-        where: { id: actor.userId },
-        select: { isActive: true, role: true },
-      });
-      if (!user?.isActive || user.role !== "lead") return UNAVAILABLE;
-      const section = await tx.reportSection.findFirst({
-        where: {
-          id: input.reportSectionId,
-          authorId: actor.userId,
-          report: editableReportLifecycleWhere(),
-        },
-        select: { id: true },
-      });
-      if (!section) return UNAVAILABLE;
-      const item = await tx.item.findUnique({
-        where: {
-          reportSectionId_stableId: {
-            reportSectionId: section.id,
-            stableId: input.stableId,
-          },
-        },
-        select: {
-          recordComments: {
-            select: commentSelect,
-            orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-          },
-        },
-      });
-      if (!item) return UNAVAILABLE;
-      return {
-        status: "available",
-        comments: item.recordComments.map((comment) => ({
-          id: comment.id,
-          reviewerId: comment.reviewerId,
-          reviewerName: comment.reviewer.name,
-          text: comment.text,
-          createdAt: comment.createdAt,
-        })),
-      };
-    },
-    { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
-  );
+  return prisma.$transaction((tx) => readDiscussionSnapshot(tx, actor, input), {
+    isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead,
+  });
 }

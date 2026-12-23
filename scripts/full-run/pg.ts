@@ -63,11 +63,9 @@ export function mergeSnapshots(snaps: readonly Snapshot[]): Snapshot {
   const statements = new Map<string, Statement>();
   const tables = new Map<string, TableStat>();
   const indexes = new Map<string, IndexStat>();
-  for (const snap of snaps) {
-    for (const s of snap.statements) addStatement(statements, s);
-    for (const t of snap.tables) addTable(tables, t);
-    for (const i of snap.indexes) addIndex(indexes, i);
-  }
+  for (const s of snaps.flatMap((snap) => snap.statements)) addStatement(statements, s);
+  for (const t of snaps.flatMap((snap) => snap.tables)) addTable(tables, t);
+  for (const i of snaps.flatMap((snap) => snap.indexes)) addIndex(indexes, i);
   return {
     statements: [...statements.values()],
     tables: [...tables.values()],

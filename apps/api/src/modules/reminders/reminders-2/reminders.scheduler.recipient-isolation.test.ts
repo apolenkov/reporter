@@ -6,7 +6,7 @@ import {
   schedulerTestEnv,
 } from "../tests/reminders-scheduler-harness.js";
 import { RemindersScheduler } from "./reminders.scheduler";
-import { RemindersService } from "./reminders.service";
+import type { RemindersService } from "./reminders.service";
 
 describe("RemindersScheduler — per-recipient isolation", () => {
   it("continues to the remaining recipients when one dispatch throws, reporting the failure", async () => {

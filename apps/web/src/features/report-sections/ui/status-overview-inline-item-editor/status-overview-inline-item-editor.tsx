@@ -43,7 +43,10 @@ function useCloseRef(ref: RefObject<(() => void) | null> | undefined, close: () 
 }
 
 function fieldErrors(
-  form: Omit<ReturnType<typeof useItemEditDialog>, "dialogSurfaceRef" | "discardDialog">,
+  form: Omit<
+    ReturnType<typeof useItemEditDialog>,
+    "dialogSurfaceRef" | "discardDialog" | "unloadGuardDialog"
+  >,
 ) {
   const errors: Record<string, string> = {};
   if (form.textError) errors.text = form.textError;
@@ -55,7 +58,10 @@ function fieldErrors(
 }
 
 function itemValue(
-  form: Omit<ReturnType<typeof useItemEditDialog>, "dialogSurfaceRef" | "discardDialog">,
+  form: Omit<
+    ReturnType<typeof useItemEditDialog>,
+    "dialogSurfaceRef" | "discardDialog" | "unloadGuardDialog"
+  >,
 ): ItemInput {
   return {
     text: form.text,
@@ -70,7 +76,7 @@ export function StatusOverviewInlineItemEditor(
   props: StatusOverviewInlineItemEditorProps,
 ): JSX.Element {
   const { target } = props;
-  const { dialogSurfaceRef, discardDialog, ...form } = useEntryForm(props);
+  const { dialogSurfaceRef, discardDialog, unloadGuardDialog, ...form } = useEntryForm(props);
   useCloseRef(props.requestCloseRef, form.requestClose);
   const value = itemValue(form);
   const errors = fieldErrors(form);
@@ -128,6 +134,7 @@ export function StatusOverviewInlineItemEditor(
         onCancel={form.requestClose}
       />
       {discardDialog}
+      {unloadGuardDialog}
     </div>
   );
 }

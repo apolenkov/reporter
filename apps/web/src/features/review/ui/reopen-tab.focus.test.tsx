@@ -77,7 +77,7 @@ async function renderTab(rows = ["Alice", "Bob"]) {
       <TRPCProxyContext.Provider value={proxy}>{children}</TRPCProxyContext.Provider>
     </QueryClientProvider>
   );
-  render(<ReopenTab />, { wrapper });
+  render(<ReopenTab timeZone="Europe/Moscow" />, { wrapper });
   const alice = expectDefined((await screen.findByText("Alice")).closest("li"));
   return {
     alice,

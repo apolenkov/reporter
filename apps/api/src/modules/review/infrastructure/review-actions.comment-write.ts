@@ -7,6 +7,11 @@ import { lockCurrentEditableReport } from "../../../lib/logger/report-lifecycle.
 import { ReviewNotFoundError } from "../application/review.service.js";
 import type { RecordAnchor, ReviewWriteActor } from "../application/review-actions.service.js";
 import {
+  commentSelect,
+  isActiveLead,
+  toCommentView,
+} from "./review-lead-discussion/review-lead-discussion.read.js";
+import {
   assertReviewEntitlement,
   lockEditableReport,
   lockReviewUsers,
@@ -37,14 +42,6 @@ const anchorLineageSelect = {
   stableId: true,
   reportSectionId: true,
   reportSection: { select: { reportId: true, authorId: true } },
-} as const;
-
-const createdCommentSelect = {
-  id: true,
-  reviewerId: true,
-  text: true,
-  createdAt: true,
-  reviewer: { select: { name: true } },
 } as const;
 
 function toLineage(kind: RecordKind, row: AnchorLineageRow | null): AnchorLineage {
@@ -92,6 +89,43 @@ interface CurrentAnchor {
   readonly complete: boolean;
 }
 
+interface LineageKey {
+  readonly reportSectionId_stableId: { reportSectionId: string; stableId: string };
+}
+
+async function loadCurrentItem(
+  tx: Prisma.TransactionClient,
+  where: LineageKey,
+): Promise<CurrentAnchor> {
+  const row = await tx.item.findUnique({ where, select: { id: true } });
+  if (row === null) throwAnchorNotFound();
+  return { id: row.id, complete: true };
+}
+
+async function loadCurrentRisk(
+  tx: Prisma.TransactionClient,
+  where: LineageKey,
+): Promise<CurrentAnchor> {
+  const row = await tx.risk.findUnique({
+    where,
+    select: { id: true, impact: true, mitigation: true },
+  });
+  if (row === null) throwAnchorNotFound();
+  return { id: row.id, complete: isCompleteRisk(row) };
+}
+
+async function loadCurrentDecision(
+  tx: Prisma.TransactionClient,
+  where: LineageKey,
+): Promise<CurrentAnchor> {
+  const row = await tx.decision.findUnique({
+    where,
+    select: { id: true, impact: true },
+  });
+  if (row === null) throwAnchorNotFound();
+  return { id: row.id, complete: isCompleteDecision(row) };
+}
+
 // Re-read under the locks: the row that now carries the lineage, and whether
 // a risk or decision is finished. Items have no unfinished state.
 async function loadCurrentAnchor(
@@ -104,25 +138,9 @@ async function loadCurrentAnchor(
       stableId: lineage.stableId,
     },
   };
-  if (lineage.kind === "item") {
-    const row = await tx.item.findUnique({ where, select: { id: true } });
-    if (row === null) throwAnchorNotFound();
-    return { id: row.id, complete: true };
-  }
-  if (lineage.kind === "risk") {
-    const row = await tx.risk.findUnique({
-      where,
-      select: { id: true, impact: true, mitigation: true },
-    });
-    if (row === null) throwAnchorNotFound();
-    return { id: row.id, complete: isCompleteRisk(row) };
-  }
-  const row = await tx.decision.findUnique({
-    where,
-    select: { id: true, impact: true },
-  });
-  if (row === null) throwAnchorNotFound();
-  return { id: row.id, complete: isCompleteDecision(row) };
+  if (lineage.kind === "item") return loadCurrentItem(tx, where);
+  if (lineage.kind === "risk") return loadCurrentRisk(tx, where);
+  return loadCurrentDecision(tx, where);
 }
 
 // The anchor FK a P2003 can trip — only a violation on THIS constraint means
@@ -135,31 +153,31 @@ const ANCHOR_FK_CONSTRAINT: Record<RecordKind, string> = {
   decision: "RecordComment_decisionId_fkey",
 };
 
+interface NewComment {
+  readonly anchorId: string;
+  readonly reviewerId: string;
+  readonly text: string;
+}
+
+function anchorForeignKeys(kind: RecordKind, anchorId: string) {
+  return {
+    itemId: kind === "item" ? anchorId : null,
+    riskId: kind === "risk" ? anchorId : null,
+    decisionId: kind === "decision" ? anchorId : null,
+  };
+}
+
 async function createComment(
   tx: Prisma.TransactionClient,
   lineage: AnchorLineage,
-  currentAnchorId: string,
-  content: { readonly reviewerId: string; readonly text: string },
+  { anchorId, reviewerId, text }: NewComment,
 ): Promise<RecordCommentView> {
-  const { reviewerId, text } = content;
   try {
     const created = await tx.recordComment.create({
-      data: {
-        reviewerId,
-        text,
-        itemId: lineage.kind === "item" ? currentAnchorId : null,
-        riskId: lineage.kind === "risk" ? currentAnchorId : null,
-        decisionId: lineage.kind === "decision" ? currentAnchorId : null,
-      },
-      select: createdCommentSelect,
+      data: { reviewerId, text, ...anchorForeignKeys(lineage.kind, anchorId) },
+      select: commentSelect,
     });
-    return {
-      id: created.id,
-      reviewerId: created.reviewerId,
-      reviewerName: created.reviewer.name,
-      text: created.text,
-      createdAt: created.createdAt,
-    };
+    return toCommentView(created);
   } catch (error) {
     if (
       isForeignKeyViolation(error, {
@@ -172,30 +190,43 @@ async function createComment(
   }
 }
 
+// The section must still belong to the author seen before the locks.
+async function assertSectionReviewable(
+  tx: Prisma.TransactionClient,
+  actor: ReviewWriteActor,
+  lineage: AnchorLineage,
+): Promise<void> {
+  const section = await tx.reportSection.findFirst({
+    where: { id: lineage.reportSectionId, reportId: lineage.reportId },
+    select: {
+      authorId: true,
+      author: { select: { reportingGroupId: true } },
+    },
+  });
+  if (!section) throwAnchorNotFound();
+  if (section.authorId !== lineage.authorId) throwAnchorNotFound();
+  const groupId = section.author.reportingGroupId;
+  if (!groupId) throw new ReviewNotFoundError("Review group not found.");
+  await assertReviewEntitlement(tx, actor, groupId);
+}
+
+interface AnchoredComment {
+  readonly anchor: RecordAnchor;
+  readonly text: string;
+}
+
 // Takes the same Report-row lock ordering as the section delete-recreate
 // transaction, then anchors the comment by durable lineage.
 export function insertCoordinatedComment(
   prisma: PrismaService,
   actor: ReviewWriteActor,
-  anchor: RecordAnchor,
-  text: string,
+  { anchor, text }: AnchoredComment,
 ): Promise<RecordCommentView> {
   return prisma.$transaction(async (tx) => {
     const lineage = await loadAnchorLineage(tx, anchor);
     await lockReviewUsers(tx, [actor.userId, lineage.authorId]);
     await lockEditableReport(tx, lineage.reportId);
-    const section = await tx.reportSection.findFirst({
-      where: { id: lineage.reportSectionId, reportId: lineage.reportId },
-      select: {
-        authorId: true,
-        author: { select: { reportingGroupId: true } },
-      },
-    });
-    if (!section) throwAnchorNotFound();
-    if (section.authorId !== lineage.authorId) throwAnchorNotFound();
-    const groupId = section.author.reportingGroupId;
-    if (!groupId) throw new ReviewNotFoundError("Review group not found.");
-    await assertReviewEntitlement(tx, actor, groupId);
+    await assertSectionReviewable(tx, actor, lineage);
     const current = await loadCurrentAnchor(tx, lineage);
     // An unfinished risk or decision is its author's private draft (openspec:
     // record-comment-save-coordination): to anyone else it is not found, with
@@ -203,51 +234,64 @@ export function insertCoordinatedComment(
     if (!current.complete && actor.userId !== lineage.authorId) {
       throwAnchorNotFound();
     }
-    return createComment(tx, lineage, current.id, {
+    return createComment(tx, lineage, {
+      anchorId: current.id,
       reviewerId: actor.userId,
       text,
     });
   });
 }
 
+// A participant missing at lock time reads like a missing record to the Lead.
+async function lockReplyUsers(
+  tx: Prisma.TransactionClient,
+  userIds: readonly string[],
+): Promise<void> {
+  try {
+    await lockReviewUsers(tx, userIds);
+  } catch (error) {
+    if (error instanceof ReviewNotFoundError) throwAnchorNotFound();
+    throw error;
+  }
+}
+
+async function lockOwnEditableSection(
+  tx: Prisma.TransactionClient,
+  actorUserId: string,
+  lineage: AnchorLineage,
+): Promise<void> {
+  // Lifecycle-only eligibility; do not imply globally latest-period selection.
+  const gate = await lockCurrentEditableReport(tx, {
+    reportId: lineage.reportId,
+  });
+  if (gate.kind !== "editable") throwAnchorNotFound();
+  const section = await tx.reportSection.findFirst({
+    where: { id: lineage.reportSectionId, reportId: lineage.reportId },
+    select: { authorId: true },
+  });
+  if (section?.authorId !== lineage.authorId || section.authorId !== actorUserId) {
+    throwAnchorNotFound();
+  }
+}
+
+interface LeadReply {
+  readonly itemId: string;
+  readonly text: string;
+}
+
 /** Lead replies share lineage/insert mechanics, never reviewer entitlement. */
 export function insertCoordinatedLeadItemComment(
   prisma: PrismaService,
   actor: ReviewWriteActor,
-  itemId: string,
-  text: string,
+  { itemId, text }: LeadReply,
 ): Promise<RecordCommentView> {
   return prisma.$transaction(async (tx) => {
     const lineage = await loadAnchorLineage(tx, { itemId });
-    try {
-      await lockReviewUsers(tx, [actor.userId, lineage.authorId]);
-    } catch (error) {
-      if (error instanceof ReviewNotFoundError) throwAnchorNotFound();
-      throw error;
-    }
-    // Lifecycle-only eligibility; do not imply globally latest-period selection.
-    const gate = await lockCurrentEditableReport(tx, {
-      reportId: lineage.reportId,
-    });
-    if (gate.kind !== "editable") throwAnchorNotFound();
-    const section = await tx.reportSection.findFirst({
-      where: { id: lineage.reportSectionId, reportId: lineage.reportId },
-      select: { authorId: true },
-    });
-    if (section?.authorId !== lineage.authorId || section.authorId !== actor.userId) {
-      throwAnchorNotFound();
-    }
-    const user = await tx.user.findUnique({
-      where: { id: actor.userId },
-      select: { isActive: true, role: true },
-    });
-    if (!user?.isActive || user.role !== "lead" || actor.role !== "lead") {
-      throwAnchorNotFound();
-    }
-    const { id: currentAnchorId } = await loadCurrentAnchor(tx, lineage);
-    return createComment(tx, lineage, currentAnchorId, {
-      reviewerId: actor.userId,
-      text,
-    });
+    await lockReplyUsers(tx, [actor.userId, lineage.authorId]);
+    await lockOwnEditableSection(tx, actor.userId, lineage);
+    const activeLead = await isActiveLead(tx, actor.userId);
+    if (!activeLead || actor.role !== "lead") throwAnchorNotFound();
+    const { id: anchorId } = await loadCurrentAnchor(tx, lineage);
+    return createComment(tx, lineage, { anchorId, reviewerId: actor.userId, text });
   });
 }

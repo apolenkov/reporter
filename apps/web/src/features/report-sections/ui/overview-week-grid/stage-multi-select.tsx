@@ -1,5 +1,6 @@
 "use client";
 import { Button } from "@weeklyreport/ui/components/ui/button";
+import { Checkbox } from "@weeklyreport/ui/components/ui/forms/controls";
 import type { JSX } from "react";
 
 import { type AppTranslator, useAppLocale, useTranslations } from "../../../../i18n/provider";
@@ -203,7 +204,7 @@ function StageChoices({
   }
   if (singleStage) {
     return (
-      <div className="inline-flex min-h-[34px] items-center rounded-[var(--radius-pill)] border border-[var(--color-border)] bg-[var(--color-surface-empty)] px-3 py-1 text-compact font-semibold text-[var(--color-muted-foreground)]">
+      <div className="inline-flex min-h-8.5 items-center rounded-[var(--radius-pill)] border border-[var(--color-border)] bg-[var(--color-surface-empty)] px-3 py-1 text-compact font-semibold text-[var(--color-muted-foreground)]">
         {stageDisplayName(singleStage, locale)}
         <span className="ml-2 text-compact font-medium">{t("ss.aa")}</span>
       </div>
@@ -241,12 +242,7 @@ function StageChoice({
         checked ? STAGE_CHOICE_CHECKED_CLASS : STAGE_CHOICE_UNCHECKED_CLASS
       }`}
     >
-      <input
-        type="checkbox"
-        className="h-3.5 w-3.5 accent-[var(--color-brand-accent)]"
-        checked={checked}
-        onChange={() => onToggle(stage)}
-      />
+      <Checkbox checked={checked} onChange={() => onToggle(stage)} />
       {stageDisplayName(stage, locale)}
     </label>
   );

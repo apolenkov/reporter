@@ -2,12 +2,12 @@
 
 import { SAFE_TEXT_MAX_LENGTH } from "@weeklyreport/shared";
 import { Button } from "@weeklyreport/ui/components/ui/button";
-import { type JSX, useRef, useState } from "react";
+import { DialogFooter } from "@weeklyreport/ui/components/ui/dialog";
+import { type JSX, useState } from "react";
 
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
-import { useDialogFocus } from "../../../../shared/hooks/dialogs/use-dialog-focus";
-import { DialogSurface } from "../../../../shared/ui/dialogs/dialog-surface";
-import { DocumentBodyPortal } from "../../../../shared/ui/dialogs/document-body-portal";
+import { FormDialog } from "../../../../shared/ui/dialogs/form-dialog";
+import { useDiscardGuard } from "../../../../shared/ui/dialogs/use-discard-guard";
 import { getPauseReasonError } from "../../../../shared/ui/forms/pause-reason-validation";
 import { RecordTextareaField } from "../../../../shared/ui/forms/record-textarea-field";
 
@@ -26,7 +26,6 @@ interface PauseReasonDialogProps {
 }
 
 // Required pause-reason prompt: confirm stays disabled until non-empty.
-// Portaled to escape overflow:hidden.
 export function PauseReasonDialog({
   open,
   ...contentProps
@@ -42,14 +41,14 @@ function PauseReasonDialogContent({
   onConfirm,
   onCancel,
 }: Omit<PauseReasonDialogProps, "open">) {
+  const t = useTranslations("leadPeriod");
   const locale = useAppLocale();
   const [reason, setReason] = useState(initialReason);
-  const surfaceRef = useRef<HTMLDivElement>(null);
-
-  // Escape/Tab-trap/focus-restore via shared primitive; first focusable (textarea) autofocuses.
-  useDialogFocus({ open: true, onClose: onCancel, containerRef: surfaceRef });
-
   const trimmed = reason.trim();
+  const { requestClose, discardDialog } = useDiscardGuard(
+    trimmed !== initialReason.trim(),
+    onCancel,
+  );
   const pauseReasonError = getPauseReasonError(trimmed, locale);
   // Blank still means "not entered yet"; only a typed invalid value is flagged
   // before confirm, while the item editor reports the required message on save.
@@ -59,41 +58,30 @@ function PauseReasonDialogContent({
   const savedReasonCharacterCount = Array.from(trimmed).length;
 
   return (
-    <DocumentBodyPortal>
-      <DialogSurface
-        surfaceRef={surfaceRef}
-        onDismiss={onCancel}
-        surfaceClassName="animate-scale-in mx-4 flex max-h-[calc(100dvh-2rem)] w-full max-w-md flex-col overflow-y-auto rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-popover)] p-6 shadow-xl"
-        ariaLabelledBy="pause-reason-title"
+    <>
+      <FormDialog
+        title={t("pause.title")}
+        size="sm"
+        onRequestClose={requestClose}
+        footer={
+          <PauseReasonActions
+            canConfirm={pauseReasonError === undefined}
+            onCancel={requestClose}
+            onConfirm={() => onConfirm(trimmed)}
+          />
+        }
       >
-        <PauseReasonPreview preview={preview} />
+        <p className="rounded-md border border-muted bg-surface-hover px-3 py-2 text-sm font-medium break-words text-foreground">
+          {preview}
+        </p>
         <PauseReasonField
           reason={reason}
           characterCount={savedReasonCharacterCount}
           onReasonChange={setReason}
           error={visibleError}
         />
-        <PauseReasonActions
-          canConfirm={pauseReasonError === undefined}
-          onCancel={onCancel}
-          onConfirm={() => onConfirm(trimmed)}
-        />
-      </DialogSurface>
-    </DocumentBodyPortal>
-  );
-}
-
-function PauseReasonPreview({ preview }: { readonly preview: string }) {
-  const t = useTranslations("leadPeriod");
-  return (
-    <>
-      <h3 id="pause-reason-title" className="text-lg font-semibold text-[var(--color-foreground)]">
-        {t("pause.title")}
-      </h3>
-
-      <p className="mt-3 break-words rounded-md border border-[var(--color-muted)] bg-[var(--color-surface-hover)] px-3 py-2 text-sm font-medium text-[var(--color-foreground)]">
-        {preview}
-      </p>
+      </FormDialog>
+      {discardDialog}
     </>
   );
 }
@@ -141,13 +129,13 @@ function PauseReasonActions({
   const common = useTranslations("common");
   const t = useTranslations("leadPeriod");
   return (
-    <div className="sticky -bottom-6 -mx-6 -mb-6 mt-5 flex flex-wrap justify-end gap-2 border-t border-[var(--color-border)] bg-[var(--color-popover)] px-6 pt-3 pb-6">
+    <DialogFooter>
       <Button type="button" variant="outline" onClick={onCancel}>
         {common("actions.cancel")}
       </Button>
       <Button type="button" disabled={!canConfirm} onClick={onConfirm}>
         {t("pause.confirm")}
       </Button>
-    </div>
+    </DialogFooter>
   );
 }

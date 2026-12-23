@@ -12,6 +12,7 @@ import type { AppLocale } from "../../../i18n/config";
 import { useAppLocale, useTranslations } from "../../../i18n/provider";
 import { useTRPC } from "../../../shared/lib/trpc/trpc-context";
 import { ConfirmationDialog } from "../../../shared/ui/dialogs/confirmation-dialog";
+import { StaleDataNotice } from "../../../shared/ui/feedback/stale-data/stale-data-notice";
 import { AiProviderCardFeedback } from "./ai-provider-card-feedback";
 import { AiProviderDiagnostics, AiProviderLoadError } from "./ai-provider-diagnostics";
 import { AiProviderForm, toAiProviderForm } from "./ai-provider-form-actions/ai-provider-form";
@@ -41,6 +42,7 @@ type AiProviderCardContentProps = Readonly<{
   operationFailed?: boolean;
   mutations: AiProviderMutations;
   onSave: (draft: AiProviderDraft) => void;
+  onDirtyChange?: ((dirty: boolean) => void) | undefined;
 }>;
 
 const mutationsAreBusy = (mutations: AiProviderMutations): boolean =>
@@ -87,6 +89,16 @@ function observeMessage(
     : (message ?? executionMessage);
 }
 
+function cancelEditing(
+  stopEditing: () => void,
+  onDirtyChange?: (dirty: boolean) => void,
+): () => void {
+  return () => {
+    onDirtyChange?.(false);
+    stopEditing();
+  };
+}
+
 export function AiProviderCardContent({
   data,
   savedRevision,
@@ -94,6 +106,7 @@ export function AiProviderCardContent({
   operationFailed = false,
   mutations,
   onSave,
+  onDirtyChange,
 }: AiProviderCardContentProps): JSX.Element {
   const t = useTranslations("adminAi");
   const locale = useAppLocale();
@@ -133,7 +146,8 @@ export function AiProviderCardContent({
           onTest={(id) => mutations.test.mutate({ revisionId: id })}
           onActivate={(id) => mutations.activate.mutate({ revisionId: id })}
           onDisable={() => mutations.disable.mutate()}
-          onCancelEdit={editing ? () => stopEditing() : undefined}
+          onCancelEdit={editing ? cancelEditing(stopEditing, onDirtyChange) : undefined}
+          onDirtyChange={onDirtyChange}
         />
       )}
 
@@ -147,7 +161,6 @@ export function AiProviderCardContent({
         title={t("disableTitle")}
         description={t("disableDescription")}
         confirmLabel={t("disableConfirm")}
-        variant="destructive"
       />
 
       <AiProviderCardFeedback
@@ -169,8 +182,10 @@ export function AiProviderCardContent({
 
 export function AiProviderCard({
   onRefreshDependents,
+  onDirtyChange,
 }: Readonly<{
   onRefreshDependents?: (() => Promise<unknown>) | (() => void);
+  onDirtyChange?: ((dirty: boolean) => void) | undefined;
 }> = {}): JSX.Element {
   const t = useTranslations("adminAi");
   const pollIntervalMs = 1500;
@@ -219,17 +234,27 @@ export function AiProviderCard({
   if (aiQ.isLoading) {
     return <p className="text-sm text-[var(--color-muted-foreground)]">{t("loading")}</p>;
   }
-  if (aiQ.isError || !aiQ.data) {
+  if (!aiQ.data) {
     return <AiProviderLoadError isFetching={aiQ.isFetching} onRetry={() => void aiQ.refetch()} />;
   }
   return (
-    <AiProviderCardContent
-      data={aiQ.data}
-      savedRevision={savedRevision}
-      message={message}
-      operationFailed={operationFailed}
-      mutations={mutations}
-      onSave={(draft) => mutations.save.mutate(draft)}
-    />
+    <>
+      {aiQ.isError ? (
+        <StaleDataNotice
+          updatedAt={aiQ.dataUpdatedAt}
+          retrying={aiQ.isFetching}
+          onRetry={() => void aiQ.refetch()}
+        />
+      ) : null}
+      <AiProviderCardContent
+        data={aiQ.data}
+        savedRevision={savedRevision}
+        message={message}
+        operationFailed={operationFailed}
+        mutations={mutations}
+        onSave={(draft) => mutations.save.mutate(draft)}
+        onDirtyChange={onDirtyChange}
+      />
+    </>
   );
 }

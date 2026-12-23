@@ -1,7 +1,9 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import React from "react";
 import { describe, expect, it, vi } from "vitest";
 
+import { dialogOverlay } from "../../../../test-utils/dialog-overlay";
 import type { KanbanItem, Product, RiskEntry } from "../../model/status-overview-next-step/types";
 import { ItemEditDialog } from "./item-edit-dialog";
 
@@ -35,9 +37,7 @@ describe("ItemEditDialog — backdrop keyboard and click behavior", () => {
     const onCancel = vi.fn();
     render(<ItemEditDialog {...defaultA11yProps} onCancel={onCancel} />);
 
-    const backdrop = document.querySelector<HTMLElement>('[role="presentation"]');
-    expect(backdrop).not.toBeNull();
-    if (!backdrop) throw new Error("backdrop not found");
+    const backdrop = dialogOverlay();
     fireEvent.keyDown(backdrop, { key: "Escape" });
 
     expect(onCancel).toHaveBeenCalledTimes(1);
@@ -47,9 +47,7 @@ describe("ItemEditDialog — backdrop keyboard and click behavior", () => {
     const onCancel = vi.fn();
     render(<ItemEditDialog {...defaultA11yProps} onCancel={onCancel} />);
 
-    const backdrop = document.querySelector<HTMLElement>('[role="presentation"]');
-    expect(backdrop).not.toBeNull();
-    if (!backdrop) throw new Error("backdrop not found");
+    const backdrop = dialogOverlay();
 
     const event = new KeyboardEvent("keydown", {
       key: "Escape",
@@ -81,14 +79,12 @@ describe("ItemEditDialog — backdrop keyboard and click behavior", () => {
     expect(onCancel).not.toHaveBeenCalled();
   });
 
-  it("clicking the backdrop div calls onCancel", () => {
+  it("clicking the backdrop div calls onCancel", async () => {
     const onCancel = vi.fn();
     render(<ItemEditDialog {...defaultA11yProps} onCancel={onCancel} />);
 
-    const backdrop = document.querySelector('[role="presentation"]');
-    if (!backdrop) throw new Error("backdrop [role=presentation] not found");
-    // Fire click directly on the backdrop element (not on a child).
-    fireEvent.click(backdrop);
+    const backdrop = dialogOverlay();
+    await userEvent.click(backdrop);
 
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
@@ -306,8 +302,7 @@ describe("ItemEditDialog — stage-ownership scoping", () => {
       />,
     );
 
-    const backdrop = document.querySelector<HTMLElement>('[role="presentation"]');
-    if (!backdrop) throw new Error("backdrop not found");
+    const backdrop = screen.getByRole("dialog");
     fireEvent.keyDown(backdrop, { key: "Enter", ctrlKey: true });
 
     expect(onSave).not.toHaveBeenCalled();

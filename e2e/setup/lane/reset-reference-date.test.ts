@@ -8,13 +8,13 @@ import { mondayOfWeekUTC } from "../../../prisma/seeds/support/seed-periods/utc-
 const BEFORE_MONDAY = "2026-12-13T23:59:59.000Z";
 const AFTER_MONDAY = "2026-12-14T00:00:01.000Z";
 
-let childEnv: NodeJS.ProcessEnv | undefined;
+const spawnState: { childEnv: NodeJS.ProcessEnv | undefined } = { childEnv: undefined };
 
 mock.module("node:child_process", {
   exports: {
     ...childProcess,
     spawn: (_command: string, _args: readonly string[], options: childProcess.SpawnOptions) => {
-      childEnv = options.env;
+      spawnState.childEnv = options.env;
       const child = new EventEmitter();
       queueMicrotask(() => child.emit("close", 0, null));
       return child;
@@ -45,6 +45,7 @@ void test("a run that crosses Monday 00:00 UTC keeps seeding the weeks it expect
   await prepareE2eData("demo", new AbortController().signal);
 
   // The child picks its weeks as the seed does: from its environment and clock.
+  const childEnv = spawnState.childEnv;
   assert.ok(childEnv);
   const reference = childEnv.SEED_REFERENCE_DATE;
   if (reference !== undefined) process.env.SEED_REFERENCE_DATE = reference;

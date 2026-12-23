@@ -10,7 +10,7 @@ import { observable } from "@trpc/server/observable";
 import { createTRPCOptionsProxy } from "@trpc/tanstack-react-query";
 import type { AppRouter } from "@weeklyreport/api/infrastructure/trpc/trpc/trpc.router";
 import type { ReactNode } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { mutationErrorMessage } from "../../../../../shared/lib/errors/mutation-error-message";
 import { TRPCProxyContext } from "../../../../../shared/lib/trpc/trpc-context";
@@ -60,6 +60,10 @@ function buildHarness() {
 
 describe("useLeadFormWritePort", () => {
   it("never shows the text of a parser when a proxy answers with a page", async () => {
+    document.cookie = "NEXT_LOCALE=en";
+    onTestFinished(() => {
+      document.cookie = "NEXT_LOCALE=; max-age=0";
+    });
     const { Wrapper, captured } = buildHarness();
     expectDefined(captured["leadForm.requestReopen"]).mutationFn.mockRejectedValueOnce(
       TRPCClientError.from(new SyntaxError("Unexpected token '<'")),
@@ -76,8 +80,8 @@ describe("useLeadFormWritePort", () => {
     });
 
     expect(failure).toBeInstanceOf(LeadFormWriteError);
-    expect((failure as LeadFormWriteError).message).toContain("Could not save. Сервер временно");
-    expect(mutationErrorMessage(failure, "Request failed")).toContain("Request failed. Сервер");
+    expect((failure as LeadFormWriteError).message).toContain("Could not save. The server is");
+    expect(mutationErrorMessage(failure, "Request failed")).toContain("Request failed. The server");
   });
 
   it("keeps transport pending state and success invalidation in the adapter", async () => {
@@ -148,7 +152,7 @@ describe("useLeadFormWritePort", () => {
         risks: [],
         decisions: [],
       }),
-    ).rejects.toEqual(new LeadFormWriteError("conflict", "stale"));
+    ).rejects.toEqual(new LeadFormWriteError("conflict", "Could not save. Try again."));
   });
 
   it("owns success invalidation for every lifecycle command", async () => {
@@ -373,7 +377,7 @@ describe("useLeadFormWritePort", () => {
               });
             } else {
               await expect(write(result.current)).rejects.toEqual(
-                new LeadFormWriteError("error", "offline"),
+                new LeadFormWriteError("error", "Could not save. Try again."),
               );
             }
           });
@@ -415,7 +419,7 @@ describe("useLeadFormWritePort", () => {
 
     await expect(
       result.current.revoke({ reportSectionId: section.reportSectionId }),
-    ).rejects.toEqual(new LeadFormWriteError("error", "offline"));
+    ).rejects.toEqual(new LeadFormWriteError("error", "Could not save. Try again."));
   });
 });
 

@@ -52,33 +52,39 @@ const emptyActivity = (): ActivityLiveResponse => ({
   rows: [],
 });
 
-function buildActivityRow(
-  reportId: string,
-  lead: ActivityLead,
-  section?: ActivitySection,
-): ActivityLiveRow {
-  if (!section) {
-    return {
-      reportId,
-      reportSectionId: null,
-      leadId: lead.id,
-      leadName: lead.name,
-      email: lead.email,
-      status: "draft",
-      itemCount: 0,
-      riskCount: 0,
-      decisionCount: 0,
-      priorityCount: 0,
-      lastEditAt: null,
-      submittedAt: null,
-    };
-  }
+function buildUnstartedActivityRow(reportId: string, lead: ActivityLead): ActivityLiveRow {
+  return {
+    reportId,
+    reportSectionId: null,
+    leadId: lead.id,
+    leadName: lead.name,
+    email: lead.email,
+    status: "draft",
+    itemCount: 0,
+    riskCount: 0,
+    decisionCount: 0,
+    priorityCount: 0,
+    lastEditAt: null,
+    submittedAt: null,
+  };
+}
+
+function latestEditAt(section: ActivitySection): Date {
   const timestamps = [
     section.updatedAt,
     ...section.items.map(({ updatedAt }) => updatedAt),
     ...section.risks.map(({ updatedAt }) => updatedAt),
     ...section.decisions.map(({ updatedAt }) => updatedAt),
   ];
+  return new Date(Math.max(...timestamps.map((date) => date.getTime())));
+}
+
+function buildActivityRow(
+  reportId: string,
+  lead: ActivityLead,
+  section?: ActivitySection,
+): ActivityLiveRow {
+  if (!section) return buildUnstartedActivityRow(reportId, lead);
   return {
     reportId,
     reportSectionId: section.id,
@@ -90,7 +96,7 @@ function buildActivityRow(
     riskCount: section.risks.length,
     decisionCount: section.decisions.length,
     priorityCount: section.items.filter(({ priorityRank }) => priorityRank != null).length,
-    lastEditAt: new Date(Math.max(...timestamps.map((date) => date.getTime()))),
+    lastEditAt: latestEditAt(section),
     submittedAt: section.submittedAt,
   };
 }
@@ -156,78 +162,106 @@ async function readPublishedActivity(
   };
 }
 
+function findActivityLeads(
+  tx: Prisma.TransactionClient,
+  session: UserSession,
+): Promise<ActivityLead[]> {
+  return tx.user.findMany({
+    where: { role: "lead", ...groupScopeFilter(session, "user") },
+    select: { id: true, name: true, email: true },
+    orderBy: { name: "asc" },
+  });
+}
+
+// Single join of sections+children avoids N round-trips for counts and last-edit.
+function findActivitySections(
+  tx: Prisma.TransactionClient,
+  reportId: string,
+  session: UserSession,
+): Promise<ActivitySection[]> {
+  return tx.reportSection.findMany({
+    where: {
+      reportId,
+      ...groupScopeFilter(session, "reportSection"),
+    },
+    include: {
+      items: { select: { updatedAt: true, priorityRank: true } },
+      // Unfinished risks and decisions are the author's private
+      // drafts (openspec: lead-incomplete-record-drafts): the
+      // board counts finished records only.
+      risks: {
+        where: { impact: { not: null }, mitigation: { not: null } },
+        select: { updatedAt: true },
+      },
+      decisions: {
+        where: { impact: { not: null } },
+        select: { updatedAt: true },
+      },
+    },
+  });
+}
+
+async function readDraftActivity(
+  tx: Prisma.TransactionClient,
+  report: ActivityReport,
+  session: UserSession,
+): Promise<ActivityLiveResponse> {
+  const [leads, sections] = await Promise.all([
+    findActivityLeads(tx, session),
+    findActivitySections(tx, report.id, session),
+  ]);
+
+  const sectionByAuthor = new Map(sections.map((s) => [s.authorId, s] as const));
+
+  const rows = sortActivityRows(
+    leads.map((lead) => buildActivityRow(report.id, lead, sectionByAuthor.get(lead.id))),
+  );
+
+  return {
+    reportId: report.id,
+    periodStart: report.periodStart,
+    periodEnd: report.periodEnd,
+    periodStatus: report.periodStatus,
+    rows,
+  };
+}
+
+async function readActivity(
+  tx: Prisma.TransactionClient,
+  reportId: string,
+  session: UserSession,
+): Promise<ActivityLiveResponse> {
+  const report: ActivityReport | null = await tx.report.findUnique({
+    where: { id: reportId },
+    select: {
+      id: true,
+      periodStart: true,
+      periodEnd: true,
+      periodStatus: true,
+      publishedSnapshot: true,
+    },
+  });
+
+  if (!report) return emptyActivity();
+
+  if (report.periodStatus === "published") {
+    return readPublishedActivity(tx, report, session);
+  }
+
+  return readDraftActivity(tx, report, session);
+}
+
 @Injectable()
 export class ActivityPrismaRepository implements ActivityRepository {
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
 
-  // Single join of sections+children avoids N round-trips for counts and last-edit.
   readonly getLiveActivity = async (
     reportId: string | null,
     session: UserSession,
   ): Promise<ActivityLiveResponse> => {
     if (!reportId) return emptyActivity();
-    return this.prisma.$transaction(
-      async (tx) => {
-        const report: ActivityReport | null = await tx.report.findUnique({
-          where: { id: reportId },
-          select: {
-            id: true,
-            periodStart: true,
-            periodEnd: true,
-            periodStatus: true,
-            publishedSnapshot: true,
-          },
-        });
-
-        if (!report) return emptyActivity();
-
-        if (report.periodStatus === "published") {
-          return readPublishedActivity(tx, report, session);
-        }
-
-        const [leads, sections]: [ActivityLead[], ActivitySection[]] = await Promise.all([
-          tx.user.findMany({
-            where: { role: "lead", ...groupScopeFilter(session, "user") },
-            select: { id: true, name: true, email: true },
-            orderBy: { name: "asc" },
-          }),
-          tx.reportSection.findMany({
-            where: {
-              reportId: report.id,
-              ...groupScopeFilter(session, "reportSection"),
-            },
-            include: {
-              items: { select: { updatedAt: true, priorityRank: true } },
-              // Unfinished risks and decisions are the author's private
-              // drafts (openspec: lead-incomplete-record-drafts): the
-              // board counts finished records only.
-              risks: {
-                where: { impact: { not: null }, mitigation: { not: null } },
-                select: { updatedAt: true },
-              },
-              decisions: {
-                where: { impact: { not: null } },
-                select: { updatedAt: true },
-              },
-            },
-          }),
-        ]);
-
-        const sectionByAuthor = new Map(sections.map((s) => [s.authorId, s] as const));
-
-        const rows = sortActivityRows(
-          leads.map((lead) => buildActivityRow(report.id, lead, sectionByAuthor.get(lead.id))),
-        );
-
-        return {
-          reportId: report.id,
-          periodStart: report.periodStart,
-          periodEnd: report.periodEnd,
-          periodStatus: report.periodStatus,
-          rows,
-        };
-      },
-      { isolationLevel: "RepeatableRead" },
-    );
+    return this.prisma.$transaction((tx) => readActivity(tx, reportId, session), {
+      isolationLevel: "RepeatableRead",
+    });
   };
 }

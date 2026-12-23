@@ -9,7 +9,10 @@ import type {
   AdminPdfExportIdentity,
 } from "../admin-jobs/admin-jobs.port.js";
 import { JobsService } from "./jobs.service";
-import { type RetryPdfExportGeneration } from "./jobs.service.fixtures.js";
+import {
+  type DomainReferenceSource,
+  type RetryPdfExportGeneration,
+} from "./jobs.service.fixtures.js";
 
 interface FakeJob extends AdminJobHandle {
   readonly getState: ReturnType<typeof vi.fn<() => Promise<string>>>;
@@ -19,9 +22,7 @@ interface FakeJob extends AdminJobHandle {
 
 function makeDomainReference(
   queue: QueueName,
-  reminderExecutionId: string | null,
-  pdfExportIdentity: AdminPdfExportIdentity | null | undefined,
-  id: string,
+  { reminderExecutionId, pdfExportIdentity, id }: DomainReferenceSource,
 ): AdminJobHandle["domainReference"] {
   if (queue === "email-reminder") return { queue, reminderExecutionId };
   if (queue === "pdf-export") {
@@ -66,12 +67,11 @@ function makeJob(
       timestamp: 1_700_000_000_000,
       ...failedJobOverrides,
     },
-    domainReference: makeDomainReference(
-      queue,
+    domainReference: makeDomainReference(queue, {
       reminderExecutionId,
       pdfExportIdentity,
-      overrides.id,
-    ),
+      id: overrides.id,
+    }),
     getState: vi.fn<() => Promise<string>>().mockResolvedValue(state),
     retry: vi.fn<() => Promise<void>>().mockResolvedValue(undefined),
     removeIfTerminal: vi.fn<AdminJobHandle["removeIfTerminal"]>().mockResolvedValue("removed"),
@@ -111,6 +111,7 @@ const defaultOptions = {
   reminderExecutionExists: vi.fn().mockResolvedValue(true),
   retryPdfExportGeneration: vi.fn<RetryPdfExportGeneration>().mockResolvedValue("retried"),
   listPdfRecoveryJobs: vi.fn().mockResolvedValue([]),
+  getOrganizationTimeZone: () => Promise.resolve("UTC"),
 };
 
 describe("JobsService — DLQ admin surface", () => {
@@ -130,6 +131,7 @@ describe("JobsService — DLQ admin surface", () => {
         reminderExecutionExists,
         retryPdfExportGeneration: vi.fn<RetryPdfExportGeneration>(),
         listPdfRecoveryJobs: vi.fn().mockResolvedValue([]),
+        getOrganizationTimeZone: () => Promise.resolve("UTC"),
       },
       createNullLogger(),
     );
@@ -303,6 +305,7 @@ describe("JobsService — pdf-export generation retry", () => {
         reminderExecutionExists: vi.fn(),
         retryPdfExportGeneration,
         listPdfRecoveryJobs: vi.fn().mockResolvedValue([]),
+        getOrganizationTimeZone: () => Promise.resolve("UTC"),
       },
       createNullLogger(),
     );
@@ -343,6 +346,7 @@ describe("JobsService — pdf-export generation retry", () => {
         reminderExecutionExists: vi.fn(),
         retryPdfExportGeneration,
         listPdfRecoveryJobs: vi.fn().mockResolvedValue([]),
+        getOrganizationTimeZone: () => Promise.resolve("UTC"),
       },
       createNullLogger(),
     );
@@ -375,6 +379,7 @@ describe("JobsService — pdf-export generation retry", () => {
         reminderExecutionExists: vi.fn(),
         retryPdfExportGeneration,
         listPdfRecoveryJobs: vi.fn().mockResolvedValue([]),
+        getOrganizationTimeZone: () => Promise.resolve("UTC"),
       },
       createNullLogger(),
     );
@@ -441,6 +446,7 @@ describe("JobsService — pdf-export generation retry", () => {
           reminderExecutionExists: vi.fn(),
           retryPdfExportGeneration,
           listPdfRecoveryJobs: vi.fn().mockResolvedValue([]),
+          getOrganizationTimeZone: () => Promise.resolve("UTC"),
         },
         createNullLogger(),
       );
@@ -473,6 +479,7 @@ describe("JobsService — pdf-export generation retry", () => {
         reminderExecutionExists: vi.fn(),
         retryPdfExportGeneration,
         listPdfRecoveryJobs: vi.fn().mockResolvedValue([]),
+        getOrganizationTimeZone: () => Promise.resolve("UTC"),
       },
       createNullLogger(),
     );
@@ -496,6 +503,7 @@ describe("JobsService — pdf-export generation retry", () => {
         reminderExecutionExists: vi.fn(),
         retryPdfExportGeneration,
         listPdfRecoveryJobs: vi.fn().mockResolvedValue([]),
+        getOrganizationTimeZone: () => Promise.resolve("UTC"),
       },
       createNullLogger(),
     );

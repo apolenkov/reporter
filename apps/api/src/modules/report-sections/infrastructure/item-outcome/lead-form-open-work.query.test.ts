@@ -51,12 +51,17 @@ function item(
   };
 }
 
-function section(
-  reportId: string,
-  reportSectionId: string,
-  authorId: string,
-  items: readonly ReturnType<typeof item>[],
-) {
+interface AuthoredItems {
+  readonly authorId: string;
+  readonly items: readonly ReturnType<typeof item>[];
+}
+
+interface PeriodItems {
+  readonly periodStart: string;
+  readonly items: readonly ReturnType<typeof item>[];
+}
+
+function section(reportId: string, reportSectionId: string, { authorId, items }: AuthoredItems) {
   return {
     reportSectionId,
     reportId,
@@ -88,12 +93,7 @@ function section(
   };
 }
 
-function snapshot(
-  reportId: string,
-  reportSectionId: string,
-  periodStart: string,
-  items: readonly ReturnType<typeof item>[],
-) {
+function snapshot(reportId: string, reportSectionId: string, { periodStart, items }: PeriodItems) {
   return {
     reportId,
     periodStart,
@@ -108,22 +108,20 @@ function snapshot(
       totals: { green: 0, yellow: 0, red: 0 },
     },
     sections: [
-      section(reportId, reportSectionId, AUTHOR_ID, items),
-      section(reportId, OTHER_SECTION_ID, OTHER_AUTHOR_ID, [
-        item("c0000000-0000-4000-8000-000000000012", {
-          text: "Private item",
-        }),
-      ]),
+      section(reportId, reportSectionId, { authorId: AUTHOR_ID, items }),
+      section(reportId, OTHER_SECTION_ID, {
+        authorId: OTHER_AUTHOR_ID,
+        items: [
+          item("c0000000-0000-4000-8000-000000000012", {
+            text: "Private item",
+          }),
+        ],
+      }),
     ],
   };
 }
 
-function reportRow(
-  id: string,
-  reportSectionId: string,
-  periodStart: string,
-  items: readonly ReturnType<typeof item>[],
-) {
+function reportRow(id: string, reportSectionId: string, { periodStart, items }: PeriodItems) {
   return {
     id,
     periodStart: new Date(periodStart),
@@ -131,7 +129,7 @@ function reportRow(
     createdAt: new Date(`${periodStart.slice(0, 10)}T10:00:00.000Z`),
     status: "published" as const,
     periodStatus: "published" as const,
-    publishedSnapshot: snapshot(id, reportSectionId, periodStart, items),
+    publishedSnapshot: snapshot(id, reportSectionId, { periodStart, items }),
     publishedSectionScopes: [{ authorId: AUTHOR_ID, reportSectionId, groupId: GROUP_ID }],
   };
 }
@@ -155,8 +153,7 @@ function client(options: {
     reportSection: { findFirst, findUnique: vi.fn() },
   };
   const prisma = {
-    $transaction: (operation: (transaction: typeof tx) => Promise<unknown>, _options: unknown) =>
-      operation(tx),
+    $transaction: (operation: (transaction: typeof tx) => Promise<unknown>) => operation(tx),
   } as never;
   return { prisma, findMany, findFirst };
 }
@@ -180,18 +177,23 @@ describe("queryLeadOpenWorkPage", () => {
           nextStepText: null,
         },
       };
-      const newer = reportRow(newerReportId, NEWER_SECTION_ID, "2026-08-17T00:00:00.000Z", [
-        item(NEWER_ITEM_ID, { workflowStatus: "done" }),
-      ]);
-      const older = reportRow(OLDER_REPORT_ID, OLDER_SECTION_ID, "2026-08-03T00:00:00.000Z", [
-        item(OLDER_ITEM_ID, { resolution: cancelledResolution }),
-      ]);
+      const newer = reportRow(newerReportId, NEWER_SECTION_ID, {
+        periodStart: "2026-08-17T00:00:00.000Z",
+        items: [item(NEWER_ITEM_ID, { workflowStatus: "done" })],
+      });
+      const older = reportRow(OLDER_REPORT_ID, OLDER_SECTION_ID, {
+        periodStart: "2026-08-03T00:00:00.000Z",
+        items: [item(OLDER_ITEM_ID, { resolution: cancelledResolution })],
+      });
       const { prisma, findMany } = client({
         firstPage: [newer, older],
         laterPage: [older],
       });
 
-      const first = await queryLeadOpenWorkPage(prisma, TARGET_REPORT_ID, AUTHOR_ID, { limit: 1 });
+      const first = await queryLeadOpenWorkPage(prisma, TARGET_REPORT_ID, {
+        authorId: AUTHOR_ID,
+        pagination: { limit: 1 },
+      });
       expect(first).toMatchObject({
         occurrences: [
           {
@@ -221,9 +223,9 @@ describe("queryLeadOpenWorkPage", () => {
         take: 2,
       });
 
-      const second = await queryLeadOpenWorkPage(prisma, TARGET_REPORT_ID, AUTHOR_ID, {
-        cursor: first?.nextCursor ?? undefined,
-        limit: 1,
+      const second = await queryLeadOpenWorkPage(prisma, TARGET_REPORT_ID, {
+        authorId: AUTHOR_ID,
+        pagination: { cursor: first?.nextCursor ?? undefined, limit: 1 },
       });
       expect(second).toMatchObject({
         occurrences: [
@@ -273,7 +275,10 @@ describe("queryLeadOpenWorkPage", () => {
       liveSection: ownSection,
     });
 
-    const result = await queryLeadOpenWorkPage(prisma, TARGET_REPORT_ID, AUTHOR_ID, { limit: 10 });
+    const result = await queryLeadOpenWorkPage(prisma, TARGET_REPORT_ID, {
+      authorId: AUTHOR_ID,
+      pagination: { limit: 10 },
+    });
 
     expect(result?.occurrences[0]).toMatchObject({
       source: "submitted",
@@ -310,7 +315,10 @@ describe("queryLeadOpenWorkPage", () => {
     const probe = { ...empty, id: OLDER_REPORT_ID };
     const { prisma } = client({ firstPage: [empty, probe] });
 
-    const result = await queryLeadOpenWorkPage(prisma, TARGET_REPORT_ID, AUTHOR_ID, { limit: 1 });
+    const result = await queryLeadOpenWorkPage(prisma, TARGET_REPORT_ID, {
+      authorId: AUTHOR_ID,
+      pagination: { limit: 1 },
+    });
 
     expect(result).toMatchObject({ occurrences: [] });
     expect(result?.nextCursor).not.toBeNull();
@@ -318,7 +326,10 @@ describe("queryLeadOpenWorkPage", () => {
 
   it("fails the whole page on a malformed frozen snapshot without live fallback", async () => {
     const malformed = {
-      ...reportRow(NEWER_REPORT_ID, NEWER_SECTION_ID, "2026-08-17T00:00:00.000Z", []),
+      ...reportRow(NEWER_REPORT_ID, NEWER_SECTION_ID, {
+        periodStart: "2026-08-17T00:00:00.000Z",
+        items: [],
+      }),
       publishedSnapshot: { reportId: NEWER_REPORT_ID },
     };
     const { prisma, findFirst } = client({
@@ -327,8 +338,9 @@ describe("queryLeadOpenWorkPage", () => {
     });
 
     await expect(
-      queryLeadOpenWorkPage(prisma, TARGET_REPORT_ID, AUTHOR_ID, {
-        limit: 10,
+      queryLeadOpenWorkPage(prisma, TARGET_REPORT_ID, {
+        authorId: AUTHOR_ID,
+        pagination: { limit: 10 },
       }),
     ).rejects.toBeInstanceOf(PublishedSnapshotIntegrityError);
     expect(findFirst).not.toHaveBeenCalled();
@@ -336,23 +348,28 @@ describe("queryLeadOpenWorkPage", () => {
 
   it("reads a page whose stored historical period is inverted", async () => {
     const inverted = {
-      ...reportRow(NEWER_REPORT_ID, NEWER_SECTION_ID, "2026-08-17T00:00:00.000Z", [
-        item(NEWER_ITEM_ID),
-      ]),
+      ...reportRow(NEWER_REPORT_ID, NEWER_SECTION_ID, {
+        periodStart: "2026-08-17T00:00:00.000Z",
+        items: [item(NEWER_ITEM_ID)],
+      }),
       periodEnd: new Date("2026-08-10T00:00:00.000Z"),
     };
     const { prisma } = client({ firstPage: [inverted] });
 
     // Order is enforced on writes (snapshot restore); old stored rows stay readable.
-    const page = await queryLeadOpenWorkPage(prisma, TARGET_REPORT_ID, AUTHOR_ID, { limit: 5 });
+    const page = await queryLeadOpenWorkPage(prisma, TARGET_REPORT_ID, {
+      authorId: AUTHOR_ID,
+      pagination: { limit: 5 },
+    });
     expect(page?.occurrences).toHaveLength(1);
   });
 
   it("fails when the frozen author scope names a different section", async () => {
     const mismatchedScope = {
-      ...reportRow(NEWER_REPORT_ID, NEWER_SECTION_ID, "2026-08-17T00:00:00.000Z", [
-        item(NEWER_ITEM_ID),
-      ]),
+      ...reportRow(NEWER_REPORT_ID, NEWER_SECTION_ID, {
+        periodStart: "2026-08-17T00:00:00.000Z",
+        items: [item(NEWER_ITEM_ID)],
+      }),
       publishedSectionScopes: [
         {
           authorId: AUTHOR_ID,
@@ -364,22 +381,27 @@ describe("queryLeadOpenWorkPage", () => {
     const { prisma } = client({ firstPage: [mismatchedScope] });
 
     await expect(
-      queryLeadOpenWorkPage(prisma, TARGET_REPORT_ID, AUTHOR_ID, {
-        limit: 10,
+      queryLeadOpenWorkPage(prisma, TARGET_REPORT_ID, {
+        authorId: AUTHOR_ID,
+        pagination: { limit: 10 },
       }),
     ).rejects.toBeInstanceOf(PublishedSnapshotIntegrityError);
   });
 
   it("fails published lifecycle rows whose required snapshot is absent", async () => {
     const missing = {
-      ...reportRow(NEWER_REPORT_ID, NEWER_SECTION_ID, "2026-08-17T00:00:00.000Z", []),
+      ...reportRow(NEWER_REPORT_ID, NEWER_SECTION_ID, {
+        periodStart: "2026-08-17T00:00:00.000Z",
+        items: [],
+      }),
       publishedSnapshot: null,
     };
     const { prisma, findFirst } = client({ firstPage: [missing] });
 
     await expect(
-      queryLeadOpenWorkPage(prisma, TARGET_REPORT_ID, AUTHOR_ID, {
-        limit: 10,
+      queryLeadOpenWorkPage(prisma, TARGET_REPORT_ID, {
+        authorId: AUTHOR_ID,
+        pagination: { limit: 10 },
       }),
     ).rejects.toBeInstanceOf(PublishedSnapshotIntegrityError);
     expect(findFirst).not.toHaveBeenCalled();
@@ -387,15 +409,19 @@ describe("queryLeadOpenWorkPage", () => {
 
   it("skips a snapshot-less published report that has no frozen author scope", async () => {
     const unrelated = {
-      ...reportRow(NEWER_REPORT_ID, NEWER_SECTION_ID, "2026-08-17T00:00:00.000Z", []),
+      ...reportRow(NEWER_REPORT_ID, NEWER_SECTION_ID, {
+        periodStart: "2026-08-17T00:00:00.000Z",
+        items: [],
+      }),
       publishedSnapshot: null,
       publishedSectionScopes: [],
     };
     const { prisma, findFirst } = client({ firstPage: [unrelated] });
 
     await expect(
-      queryLeadOpenWorkPage(prisma, TARGET_REPORT_ID, AUTHOR_ID, {
-        limit: 10,
+      queryLeadOpenWorkPage(prisma, TARGET_REPORT_ID, {
+        authorId: AUTHOR_ID,
+        pagination: { limit: 10 },
       }),
     ).resolves.toEqual({ occurrences: [], nextCursor: null });
     expect(findFirst).not.toHaveBeenCalled();
@@ -406,9 +432,9 @@ describe("queryLeadOpenWorkPage", () => {
 
     expect(() => decodeOpenWorkCursor("not-a-cursor")).toThrow("Invalid open-work cursor.");
     await expect(
-      queryLeadOpenWorkPage(prisma, TARGET_REPORT_ID, AUTHOR_ID, {
-        cursor: "not-a-cursor",
-        limit: 10,
+      queryLeadOpenWorkPage(prisma, TARGET_REPORT_ID, {
+        authorId: AUTHOR_ID,
+        pagination: { cursor: "not-a-cursor", limit: 10 },
       }),
     ).rejects.toThrow("Invalid open-work cursor.");
     expect(findMany).not.toHaveBeenCalled();

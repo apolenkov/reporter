@@ -29,8 +29,13 @@ function Tooltip({
 function TooltipTrigger({
   ...props
 }: Readonly<React.ComponentProps<typeof TooltipPrimitive.Trigger>>): React.JSX.Element {
-  return <TooltipPrimitive.Trigger data-slot="tooltip-trigger" {...props} />;
+  return <TooltipPrimitive.Trigger {...props} />;
 }
+
+type TooltipContentProps = React.ComponentProps<typeof TooltipPrimitive.Content> & {
+  /** Hides the default arrow for a consumer-provided tooltip surface. */
+  readonly hideArrow?: boolean;
+};
 
 /** Positioned tooltip panel. */
 function TooltipContent({
@@ -39,26 +44,21 @@ function TooltipContent({
   hideArrow = false,
   children,
   ...props
-}: Readonly<
-  React.ComponentProps<typeof TooltipPrimitive.Content> & {
-    /** Hides the default arrow for a consumer-provided tooltip surface. */
-    readonly hideArrow?: boolean;
-  }
->): React.JSX.Element {
+}: Readonly<TooltipContentProps>): React.JSX.Element {
   return (
     <TooltipPrimitive.Portal>
       <TooltipPrimitive.Content
         data-slot="tooltip-content"
         sideOffset={sideOffset}
         className={cn(
-          "z-(--layer-tooltip) w-fit origin-(--radix-tooltip-content-transform-origin) rounded-md bg-tooltip px-3 py-1.5 text-compact text-balance text-background animate-layer-in",
+          "z-(--layer-tooltip) w-fit origin-(--radix-tooltip-content-transform-origin) rounded-md bg-tooltip px-3 py-1.5 text-compact text-balance text-tooltip-foreground animate-layer-in",
           className,
         )}
         {...props}
       >
         {children}
         {hideArrow ? null : (
-          <TooltipPrimitive.Arrow className="z-(--layer-tooltip) size-2.5 translate-y-[calc(-50%_-_2px)] rotate-45 rounded-[2px] bg-tooltip fill-tooltip" />
+          <TooltipPrimitive.Arrow className="z-(--layer-tooltip) size-2.5 translate-y-[calc(-50%_-_0.125rem)] rotate-45 rounded-[0.125rem] bg-tooltip fill-tooltip" />
         )}
       </TooltipPrimitive.Content>
     </TooltipPrimitive.Portal>

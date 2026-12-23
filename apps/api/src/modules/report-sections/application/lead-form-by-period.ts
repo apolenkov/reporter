@@ -86,19 +86,13 @@ async function readSection(
   // `assertHeadTargetInGroup` is only the fast defense-in-depth pre-check;
   // `readSectionForByPeriod` is the actual enforcement — its head-cross branch
   // re-evaluates group membership in the SAME query as the section load.
-  const result = await readSectionForByPeriod(
-    repository,
-    request,
+  const result = await readSectionForByPeriod(repository, request, {
     sectionAuthorId,
     isHeadCrossRead,
-  );
+  });
   const isOwnSection = sectionAuthorId === request.userId;
-  return buildByPeriodResult(
-    repository,
-    result,
-    sharedScope,
-    isOwnSection ? await readOwn(repository, request, result) : null,
-  );
+  const ownRead = isOwnSection ? await readOwn(repository, request, result) : null;
+  return buildByPeriodResult(repository, result, { sharedScope, ownRead });
 }
 
 // The own form shows the author's unfinished drafts too. A published period
@@ -123,6 +117,37 @@ interface OwnRead {
 
 const NO_DRAFTS: OwnRead = { drafts: null };
 
+// A head is a single-group role: it may read another author's section only
+// inside its own reporting group. `requestedAuthorId` is a client URL param,
+// so bound it before the target section is loaded. admin is exempt (global).
+async function authorizeHeadCrossRead(
+  repository: LeadFormRepository,
+  { userId, role, requestedAuthorId }: ByPeriodRequest,
+): Promise<boolean> {
+  if (role !== "head" || !isCrossAuthorRequest(requestedAuthorId, userId)) return false;
+  await assertHeadTargetInGroup(repository, userId, requestedAuthorId);
+  return true;
+}
+
+// A lead reading another author's section needs a shared non-archived
+// product. Without one the request is DENIED — never a silent fallback to
+// the caller's own section, which would mislabel the form as the target's.
+// Report access (own section) is checked first: a caller with no section in
+// the report stays on the NOT_FOUND path (no existence oracle).
+async function denyUnsharedForeignRead(
+  repository: LeadFormRepository,
+  { reportId, userId, role, requestedAuthorId }: ByPeriodRequest,
+  sharedScope: Awaited<ReturnType<typeof resolveCrossAuthorScope>>,
+): Promise<void> {
+  const isForeignLeadRead =
+    !isHeadLikeRole(role) && isCrossAuthorRequest(requestedAuthorId, userId);
+  if (!isForeignLeadRead || sharedScope !== null) return;
+  const ownSection = await repository.getSectionForPeriod(reportId, userId);
+  if (ownSection) {
+    throw new LeadFormAccessError("Cannot read another lead's section without a shared product.");
+  }
+}
+
 async function resolveSectionAuthor(
   repository: LeadFormRepository,
   request: ByPeriodRequest,
@@ -131,36 +156,17 @@ async function resolveSectionAuthor(
   sectionAuthorId: string;
   isHeadCrossRead: boolean;
 }> {
-  const { reportId, userId, role, requestedAuthorId } = request;
-  const isHeadLike = isHeadLikeRole(role);
+  const { userId, role, requestedAuthorId } = request;
   // One shared non-archived set gates AND scopes the lead cross-author read
   // (null = not granted, incl. archived-only sharing or no report access). The
   // head branch is group-scoped below; admin is global by design.
   const sharedScope = await resolveCrossAuthorScope(repository, request);
-  // A head is a single-group role: it may read another author's section only
-  // inside its own reporting group. `requestedAuthorId` is a client URL param,
-  // so bound it before the target section is loaded. admin is exempt (global).
-  const crossAuthorRequest = isCrossAuthorRequest(requestedAuthorId, userId);
-  const isHeadCrossRead = role === "head" && crossAuthorRequest;
-  if (isHeadCrossRead) {
-    await assertHeadTargetInGroup(repository, userId, requestedAuthorId);
-  }
-  // A lead reading another author's section needs a shared non-archived
-  // product. Without one the request is DENIED — never a silent fallback to
-  // the caller's own section, which would mislabel the form as the target's.
-  // Report access (own section) is checked first: a caller with no section in
-  // the report stays on the NOT_FOUND path (no existence oracle).
-  const isForeignLeadRead = !isHeadLike && crossAuthorRequest;
-  if (isForeignLeadRead && sharedScope === null) {
-    const ownSection = await repository.getSectionForPeriod(reportId, userId);
-    if (ownSection) {
-      throw new LeadFormAccessError("Cannot read another lead's section without a shared product.");
-    }
-  }
+  const isHeadCrossRead = await authorizeHeadCrossRead(repository, request);
+  await denyUnsharedForeignRead(repository, request, sharedScope);
   const sectionAuthorId = selectSectionAuthor(
     userId,
     requestedAuthorId,
-    isHeadLike || sharedScope !== null,
+    isHeadLikeRole(role) || sharedScope !== null,
   );
   return { sharedScope, sectionAuthorId, isHeadCrossRead };
 }
@@ -183,20 +189,33 @@ function scopedRecordOmissions(
       );
 }
 
-async function buildByPeriodResult(
-  repository: LeadFormRepository,
+/** What the reader may see: the shared-product scope and the own-form read. */
+interface ReaderView {
+  readonly sharedScope: Awaited<ReturnType<typeof resolveCrossAuthorScope>>;
+  readonly ownRead: OwnRead | null;
+}
+
+// A lead cross-author read returns only the records on products the two
+// leads share; the own-section and head/admin reads return the full section.
+function selectVisibleSection(
   result: Awaited<ReturnType<typeof readSectionForByPeriod>>,
-  sharedScope: Awaited<ReturnType<typeof resolveCrossAuthorScope>>,
-  ownRead: OwnRead | null,
-): Promise<GetByPeriodResult> {
-  const isOwnSection = ownRead !== null;
-  // A lead cross-author read returns only the records on products the two
-  // leads share; the own-section and head/admin reads return the full section.
+  { sharedScope, ownRead }: ReaderView,
+): AuthorReportSectionReadModel {
   const visible =
     sharedScope !== null
       ? filterSectionToSharedProducts(result.section, sharedScope)
       : result.section;
-  const section: AuthorReportSectionReadModel = ownRead?.drafts ?? visible;
+  return ownRead?.drafts ?? visible;
+}
+
+async function buildByPeriodResult(
+  repository: LeadFormRepository,
+  result: Awaited<ReturnType<typeof readSectionForByPeriod>>,
+  view: ReaderView,
+): Promise<GetByPeriodResult> {
+  const { sharedScope, ownRead } = view;
+  const isOwnSection = ownRead !== null;
+  const section = selectVisibleSection(result, view);
 
   // The lead-only Request-Reopen affordance uses the same `computeReopenEligibility`
   // as the write guard, so the button shows exactly when `requestReopen` would

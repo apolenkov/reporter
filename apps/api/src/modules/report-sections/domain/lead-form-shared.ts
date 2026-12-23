@@ -28,6 +28,19 @@ export interface StatusOverviewPeriodRead {
   readonly predecessor: LeadStatusOverviewPredecessor;
 }
 
+export interface StatusOverviewViewer {
+  readonly authorId: string;
+  readonly viewerId: string;
+  readonly role: Role;
+}
+
+/** The author's side of one fill: the target version they loaded and the drafts to drop. */
+export interface FillIntent {
+  readonly expectedVersion: number;
+  // Omitted deletions delete nothing, so a caller that forgets them cannot erase a draft.
+  readonly deletions?: readonly IncompleteRecordDeletion[];
+}
+
 export class LeadFormDomainError extends Error {
   constructor(message: string) {
     super(message);
@@ -104,9 +117,7 @@ export interface LeadFormRepository {
   // The implementation applies the same author/report scope as byPeriod.
   getStatusOverviewPeriods(
     reportId: string,
-    authorId: string,
-    viewerId: string,
-    role: Role,
+    viewer: StatusOverviewViewer,
   ): Promise<StatusOverviewPeriodRead | null>;
   // Same rule as canRequestReopen; null when section missing.
   getSectionReopenContext(
@@ -124,9 +135,7 @@ export interface LeadFormRepository {
   fillFromSection(
     targetSectionId: string,
     sourceSectionId: string,
-    expectedVersion: number,
-    // No intent deletes nothing, so an omitted argument cannot erase a draft.
-    deletions?: readonly IncompleteRecordDeletion[],
+    intent: FillIntent,
   ): Promise<number>;
   createReopenRequest(sectionId: string, userId: string, reason?: string): Promise<void>;
   // Shared non-archived products: both gate and content filter (cannot diverge).

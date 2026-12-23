@@ -44,7 +44,16 @@ function shapedSecret(key: (typeof requiredKeys)[number]): string {
   return prefix + "a".repeat(length);
 }
 
-function setupFixture(owner: "tester-kit" | "local-prod", missing: string | null, empty: boolean) {
+type SetupOwner = "tester-kit" | "local-prod";
+
+function copySetupSources(root: string, owner: SetupOwner): void {
+  const sources = ["shared/proc.ts", "shared/secrets.ts", `${owner}/setup.ts`];
+  if (owner === "tester-kit") sources.push("tester-kit/env.ts");
+  for (const source of sources)
+    copyFileSync(resolve("deploy", source), join(root, "deploy", source));
+}
+
+function setupFixture(owner: SetupOwner, missing: string | null, empty: boolean) {
   mkdirSync(resolve("output"), { recursive: true });
   const root = mkdtempSync(resolve("output/d37-f07-secret-"));
   const here = join(root, "deploy", owner),
@@ -53,10 +62,7 @@ function setupFixture(owner: "tester-kit" | "local-prod", missing: string | null
     events = join(root, "events");
   const shared = join(root, "deploy/shared");
   for (const path of [shared, here, bin, state]) mkdirSync(path, { recursive: true });
-  const sources = ["shared/proc.ts", "shared/secrets.ts", `${owner}/setup.ts`];
-  if (owner === "tester-kit") sources.push("tester-kit/env.ts");
-  for (const source of sources)
-    copyFileSync(resolve("deploy", source), join(root, "deploy", source));
+  copySetupSources(root, owner);
   for (const name of ["idp.key", "idp.crt"])
     writeFileSync(join(state, name), "synthetic certificate marker\n");
   for (const name of ["realm.template.json", "keycloak.yaml", "mailpit.yaml"])
@@ -76,8 +82,9 @@ function setupFixture(owner: "tester-kit" | "local-prod", missing: string | null
       .join("\n")}\n`,
     { mode: 0o600 },
   );
-  const stub = (name: string, body: string) =>
+  const stub = (name: string, body: string) => {
     writeFileSync(join(bin, name), `#!/bin/bash\nset -euo pipefail\n${body}\n`, { mode: 0o700 });
+  };
   stub("openssl", 'printf "fixture-certificate"');
   stub("envsubst", "cat");
   stub(

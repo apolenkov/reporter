@@ -2,6 +2,7 @@
 
 import type { PeriodState } from "@weeklyreport/shared";
 import { Badge } from "@weeklyreport/ui/components/ui/badge";
+import { cn } from "@weeklyreport/ui/lib/utils";
 import { type JSX, type KeyboardEvent as ReactKeyboardEvent } from "react";
 
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
@@ -146,7 +147,11 @@ export function PeriodListboxPanel({
         role="listbox"
         aria-label={t("nav.listboxLabel")}
         tabIndex={-1}
-        className="fixed z-[var(--layer-popover)] overflow-y-auto rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-popover)] py-1 shadow-lg"
+        className={cn(
+          "fixed z-[var(--layer-popover)] overflow-y-auto rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-popover)] py-1 shadow-lg animate-layer-in",
+          // Grows from the side that touches the trigger.
+          pos.bottom === undefined ? "origin-top" : "origin-bottom",
+        )}
         style={{
           top: pos.top,
           bottom: pos.bottom,
@@ -154,7 +159,7 @@ export function PeriodListboxPanel({
           minWidth: pos.width,
           // Long option labels truncate inside this bound instead of pushing
           // the panel past the right edge on narrow viewports.
-          maxWidth: "calc(100vw - 32px)",
+          maxWidth: "calc(100vw - 2rem)",
           maxHeight: pos.maxHeight,
         }}
         onKeyDown={onKeyDown}

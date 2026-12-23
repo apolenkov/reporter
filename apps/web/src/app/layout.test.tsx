@@ -134,7 +134,7 @@ describe("RootLayout metadata, fonts, and inline-script safety", () => {
     expect(doc.getElementById("__org_data")).toBeNull();
   });
 
-  it("sets data-theme on the server only for explicit light and dark cookies", async () => {
+  it("sets data-theme on the server for explicit light and dark cookies", async () => {
     const dark = await renderLayout("en", "dark");
     expect(dark.documentElement.dataset.theme).toBe("dark");
     expect(dark.querySelectorAll("script")).toHaveLength(0);

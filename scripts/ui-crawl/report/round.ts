@@ -17,9 +17,12 @@ export type PageRef = Readonly<{ key: string; url: string; tag: string }>;
 
 export const identity = (c: ProbedControl): string => `${c.tag}|${c.role ?? ""}|${c.name}`;
 
-/** Row-repeated controls ("Details for X", "X: inspect status") share a family: only the first few are pressed. */
+/** Row-repeated controls ("Details for X", "X inspect status") share a family: only the first few are pressed. */
 export function controlFamily(control: ProbedControl): string {
-  const name = control.name.replace(/^.+: (?=[a-z ]+$)/, "*: ");
+  const name = control.name
+    // a health row's name starts with its visible product, stages and status, all row data
+    .replace(/^.+ inspect status$/, "* inspect status")
+    .replace(/^.+: (?=[a-z ]+$)/, "*: ");
   const [first = "", ...rest] = name.split(" ");
   // plain lowercase words are the label; names, codes and numbers are row data
   const shape = [first, ...rest.map((w) => (/^[a-z()]+$/.test(w) ? w : "*"))]
@@ -110,7 +113,7 @@ function pressOne(
 }
 
 function countPress(counters: Counters, control: ProbedControl): void {
-  counters.pressed += 1;
+  Object.assign(counters, { pressed: counters.pressed + 1 });
   const family = controlFamily(control);
   counters.families.set(family, (counters.families.get(family) ?? 0) + 1);
 }
@@ -156,6 +159,21 @@ function recoveredStep(
   return { step, stop: false };
 }
 
+function recordRecoveredEntry(
+  scope: RecoveryScope,
+  entry: Entry,
+  result: PressResult | undefined,
+  steps: StepRecord[],
+): boolean {
+  if (entry.reason || !entry.live) {
+    steps.push(skipped(entry.control, entry.reason ?? "gone"));
+    return false;
+  }
+  const recovered = recoveredStep(scope, entry, result);
+  steps.push(recovered.step);
+  return recovered.stop;
+}
+
 function recoveredRound(
   ctx: Ctx,
   page: PageRef,
@@ -175,14 +193,9 @@ function recoveredRound(
   };
   let used = 0;
   for (const entry of entries) {
-    if (entry.reason || !entry.live) {
-      steps.push(skipped(entry.control, entry.reason ?? "gone"));
-    } else {
-      const result = recovery.outcome.results[used++];
-      const recovered = recoveredStep(scope, entry, result);
-      steps.push(recovered.step);
-      if (recovered.stop) break;
-    }
+    const live = !entry.reason && entry.live;
+    const result = live ? recovery.outcome.results[used++] : undefined;
+    if (recordRecoveredEntry(scope, entry, result, steps)) break;
   }
   return { steps, next: null, aborted: true };
 }

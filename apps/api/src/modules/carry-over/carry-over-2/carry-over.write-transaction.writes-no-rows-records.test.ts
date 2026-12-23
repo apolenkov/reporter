@@ -28,15 +28,15 @@ const execution: CarryOverExecution = {
   carriedDecisionCount: 1,
 };
 
-const _existingExecution = {
-  id: "bbbb0000-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
-  sourceReportId,
-  targetReportId,
-  dedupeKey: execution.dedupeKey,
-  status: "completed",
-  createdAt: new Date("2026-05-04T09:30:00.000Z"),
-  updatedAt: new Date("2026-05-04T09:30:00.000Z"),
-};
+interface ExistingExecution {
+  readonly id: string;
+  readonly sourceReportId: string;
+  readonly targetReportId: string;
+  readonly dedupeKey: string;
+  readonly status: "completed";
+  readonly createdAt: Date;
+  readonly updatedAt: Date;
+}
 
 const editableReportLock = {
   id: targetReportId,
@@ -281,7 +281,7 @@ function createTransaction({
 }: {
   readonly currentSections: readonly ReportSectionReadModel[];
   readonly readbackSections?: readonly ReportSectionReadModel[];
-  readonly existing?: typeof _existingExecution | null;
+  readonly existing?: ExistingExecution | null;
   readonly existingRecords?: readonly Record<string, unknown>[];
   readonly itemInsertCounts?: readonly number[];
   readonly decisionInsertCounts?: readonly number[];
@@ -349,15 +349,13 @@ describe("writeCarryOver — fresh writes and section versions", () => {
       decisionInsertCounts: [1],
     });
 
-    const result = await writeCarryOver(
-      tx as never,
-      execution,
-      [
+    const result = await writeCarryOver(tx as never, execution, {
+      records: [
         itemCarryRecord(detachedItem, "65656565-6565-4656-8565-656565656565"),
         decisionCarryRecord(detachedDecision, "67676767-6767-4767-8767-676767676767"),
       ],
-      [stalePlanned],
-    );
+      targetSections: [stalePlanned],
+    });
 
     expect(tx.item.createMany).not.toHaveBeenCalled();
     expect(tx.decision.createMany).not.toHaveBeenCalled();
@@ -397,15 +395,13 @@ describe("writeCarryOver — fresh writes and section versions", () => {
       itemInsertCounts: [1, 0],
     });
 
-    await writeCarryOver(
-      tx as never,
-      execution,
-      [
+    await writeCarryOver(tx as never, execution, {
+      records: [
         itemCarryRecord(sectionAItem),
         itemCarryRecord(sectionBItem, "31313131-3131-4131-8131-313131313131"),
       ],
-      [plannedA, plannedB],
-    );
+      targetSections: [plannedA, plannedB],
+    });
 
     expect(tx.reportSection.update).toHaveBeenCalledTimes(1);
     expect(tx.reportSection.update).toHaveBeenCalledWith({
@@ -439,7 +435,10 @@ describe("writeCarryOver — fresh writes and section versions", () => {
       itemInsertCounts: current.items.length === 0 ? [] : [0],
     });
 
-    const result = await writeCarryOver(tx as never, execution, records, [planned]);
+    const result = await writeCarryOver(tx as never, execution, {
+      records,
+      targetSections: [planned],
+    });
 
     expect(tx.reportSection.update).not.toHaveBeenCalled();
     expect(result.targetSection.version).toBe(current.version);
@@ -471,9 +470,9 @@ describe("writeCarryOver — scheduled dual-state interleaving", () => {
       decision: { findMany: vi.fn(), createMany: vi.fn() },
     };
 
-    await expect(writeCarryOver(tx as never, execution, [], [targetSection()])).rejects.toThrow(
-      "Carry-over target period is no longer editable.",
-    );
+    await expect(
+      writeCarryOver(tx as never, execution, { records: [], targetSections: [targetSection()] }),
+    ).rejects.toThrow("Carry-over target period is no longer editable.");
     expect(tx.reportSection.findMany).not.toHaveBeenCalled();
     expect(tx.carryOverExecution.create).not.toHaveBeenCalled();
     expect(tx.carryOverRecord.createMany).not.toHaveBeenCalled();
@@ -488,7 +487,7 @@ describe("writeCarryOver — empty locked target re-read", () => {
     const tx = createTransaction({ currentSections: [] });
 
     await expect(
-      writeCarryOver(tx as never, execution, [], [targetSection()]),
+      writeCarryOver(tx as never, execution, { records: [], targetSections: [targetSection()] }),
     ).rejects.toBeInstanceOf(ReportSectionNotFoundError);
 
     expect(tx.carryOverExecution.findFirst).not.toHaveBeenCalled();

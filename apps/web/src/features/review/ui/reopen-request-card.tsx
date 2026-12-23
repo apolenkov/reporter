@@ -1,11 +1,10 @@
-import { isReopenAutoCloseNote } from "@weeklyreport/shared";
+import { formatOrganizationMomentWithYear, isReopenAutoCloseNote } from "@weeklyreport/shared";
 import { Badge } from "@weeklyreport/ui/components/ui/badge";
 import { Button } from "@weeklyreport/ui/components/ui/button";
 import { type JSX, type Ref, useEffect, useRef } from "react";
 
 import { type AppTranslator, useAppLocale, useTranslations } from "../../../i18n/provider";
 import {
-  formatDateTime,
   formatPeriodRangeWithYear,
   formatWeekLabel,
   joinPeriodLabel,
@@ -40,13 +39,13 @@ function isSystemClosed(r: ReopenRequest): boolean {
   return r.status === "rejected" && isReopenAutoCloseNote(r.reviewNote);
 }
 
+const NEUTRAL_PALETTE = "bg-[var(--color-surface-hover)] text-[var(--color-muted-foreground)]";
+
 const STATUS_PALETTE: Record<ReopenRequest["status"], string> = {
   pending: "bg-[var(--color-status-at-risk-bg)] text-[var(--color-status-at-risk-fg)]",
   approved: "bg-[var(--color-success)] text-[var(--color-brand-accent)]",
-  rejected: "bg-[var(--color-status-blocked-bg)] text-[var(--color-destructive)]",
+  rejected: NEUTRAL_PALETTE,
 };
-
-const NEUTRAL_PALETTE = "bg-[var(--color-surface-hover)] text-[var(--color-muted-foreground)]";
 
 function formatPeriod(
   periodStart: string,
@@ -77,7 +76,13 @@ function reopenStatusLabel(
   return t(REOPEN_STATUS_KEYS[request.status]);
 }
 
-function ReopenRequestMeta({ request: r }: { readonly request: ReopenRequest }) {
+function ReopenRequestMeta({
+  request: r,
+  timeZone,
+}: {
+  readonly request: ReopenRequest;
+  readonly timeZone: string;
+}) {
   const t = useTranslations("leadRecords");
   const locale = useAppLocale();
   const systemClosed = isSystemClosed(r);
@@ -101,13 +106,19 @@ function ReopenRequestMeta({ request: r }: { readonly request: ReopenRequest }) 
       <div className="text-xs text-[var(--color-muted-foreground)]">
         {formatPeriod(r.report.periodStart, r.report.periodEnd, r.report.weekLabel, locale)}
         {t("review.reopen.requestedSuffix")}
-        {formatDateTime(r.createdAt, locale)}
+        {formatOrganizationMomentWithYear(new Date(r.createdAt), timeZone, locale)}
       </div>
     </div>
   );
 }
 
-function ReopenRequestNotes({ request: r }: { readonly request: ReopenRequest }) {
+function ReopenRequestNotes({
+  request: r,
+  timeZone,
+}: {
+  readonly request: ReopenRequest;
+  readonly timeZone: string;
+}) {
   const t = useTranslations("leadRecords");
   const locale = useAppLocale();
   return (
@@ -133,7 +144,8 @@ function ReopenRequestNotes({ request: r }: { readonly request: ReopenRequest })
           </div>
           {r.reviewedBy && r.reviewedAt && (
             <div className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-              {r.reviewedBy.name} · {formatDateTime(r.reviewedAt, locale)}
+              {r.reviewedBy.name} ·{" "}
+              {formatOrganizationMomentWithYear(new Date(r.reviewedAt), timeZone, locale)}
             </div>
           )}
         </div>
@@ -169,6 +181,7 @@ function RespondButton({
 
 export function ReopenRequestCard({
   request: r,
+  timeZone,
   isResponding,
   note,
   isSaving,
@@ -180,6 +193,7 @@ export function ReopenRequestCard({
   onApprove,
 }: {
   readonly request: ReopenRequest;
+  readonly timeZone: string;
   readonly isResponding: boolean;
   readonly note: string;
   readonly isSaving: boolean;
@@ -208,11 +222,11 @@ export function ReopenRequestCard({
   return (
     <li className="flex flex-col rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-card)] p-4 shadow-[var(--shadow-card-resting)] md:grid md:grid-cols-[minmax(0,1fr)_auto] md:items-start md:gap-x-3">
       <div className="md:col-start-1 md:row-start-1">
-        <ReopenRequestMeta request={r} />
+        <ReopenRequestMeta request={r} timeZone={timeZone} />
       </div>
 
       <div className="md:col-span-2 md:row-start-2">
-        <ReopenRequestNotes request={r} />
+        <ReopenRequestNotes request={r} timeZone={timeZone} />
       </div>
 
       {r.status === "pending" && !isResponding && (
