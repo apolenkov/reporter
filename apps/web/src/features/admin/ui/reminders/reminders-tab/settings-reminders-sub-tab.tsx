@@ -27,7 +27,13 @@ function DefaultTimezoneField({
       label={t("reminders.settings.timezoneLabel")}
       hint={t("reminders.settings.timezoneHint")}
     >
-      <Select name="default-timezone" value={value} onChange={(e) => onChange(e.target.value)}>
+      <Select
+        name="default-timezone"
+        value={value}
+        onChange={(e) => {
+          onChange(e.target.value);
+        }}
+      >
         {timezoneOptionsWith(value, locale).map((group) => (
           <optgroup key={group.group} label={group.group}>
             {group.zones.map((z) => (

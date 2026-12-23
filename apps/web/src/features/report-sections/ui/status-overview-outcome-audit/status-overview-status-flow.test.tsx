@@ -45,14 +45,16 @@ describe("Overview inline status input", () => {
     const reason = screen.getByRole("textbox", {
       name: "Paused reason — Ship importer",
     });
-    await waitFor(() => expect(reason).toHaveFocus());
+    await waitFor(() => {
+      expect(reason).toHaveFocus();
+    });
     expect(onSetStatus).not.toHaveBeenCalled();
     await user.keyboard("Waiting for access{Enter}");
-    await waitFor(() =>
+    await waitFor(() => {
       expect(onSetStatus).toHaveBeenCalledWith(item, "paused", "edit:current:stable-1", {
         pausedReason: "Waiting for access",
-      }),
-    );
+      });
+    });
     expect(onEditItem).not.toHaveBeenCalled();
     expect(screen.queryByRole("textbox", { name: /Description/ })).toBeNull();
   });
@@ -62,7 +64,9 @@ describe("Overview inline status input", () => {
     const onSetStatus = vi.fn();
     render(<StatusOverviewItemPreview item={item} onSetStatus={onSetStatus} />);
     await choose(user, "Paused…");
-    await waitFor(() => expect(screen.getByRole("textbox")).toHaveFocus());
+    await waitFor(() => {
+      expect(screen.getByRole("textbox")).toHaveFocus();
+    });
     await user.keyboard("{Enter}");
     expect(screen.getByRole("alert")).toBeVisible();
     await user.type(screen.getByRole("textbox"), "\u200B");
@@ -82,7 +86,9 @@ describe("Overview inline status input", () => {
     const reason = screen.getByRole("textbox", {
       name: "Paused reason — Ship importer",
     });
-    await waitFor(() => expect(reason).toHaveFocus());
+    await waitFor(() => {
+      expect(reason).toHaveFocus();
+    });
     await user.keyboard("   {Enter}");
     expect(screen.getByRole("alert")).toBeVisible();
     expect(reason).toHaveAttribute("aria-invalid", "true");
@@ -90,11 +96,11 @@ describe("Overview inline status input", () => {
     await user.clear(reason);
     await user.type(reason, "Waiting for access");
     await user.keyboard("{Enter}");
-    await waitFor(() =>
+    await waitFor(() => {
       expect(onSetStatus).toHaveBeenCalledWith(item, "paused", "edit:current:stable-1", {
         pausedReason: "Waiting for access",
-      }),
-    );
+      });
+    });
   });
 
   it("returns focus to the status icon on Escape without writing", async () => {
@@ -102,16 +108,18 @@ describe("Overview inline status input", () => {
     const onSetStatus = vi.fn();
     render(<StatusOverviewItemPreview item={item} onSetStatus={onSetStatus} />);
     await choose(user, "Paused…");
-    await waitFor(() => expect(screen.getByRole("textbox")).toHaveFocus());
+    await waitFor(() => {
+      expect(screen.getByRole("textbox")).toHaveFocus();
+    });
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("textbox")).toBeNull();
-    await waitFor(() =>
+    await waitFor(() => {
       expect(
         screen.getByRole("button", {
           name: /^Choose outcome: Ship importer|^Status not set$/,
         }),
-      ).toHaveFocus(),
-    );
+      ).toHaveFocus();
+    });
     expect(onSetStatus).not.toHaveBeenCalled();
   });
 
@@ -144,7 +152,9 @@ describe("Overview inline status input", () => {
     const clear = within(choice).getByRole("button", {
       name: "Clear and mark done",
     });
-    await waitFor(() => expect(clear).toHaveFocus());
+    await waitFor(() => {
+      expect(clear).toHaveFocus();
+    });
     await user.keyboard("{Enter}");
     expect(onSetStatus).toHaveBeenCalledWith(committed, "done", "edit:current:stable-1", {
       nextStepAction: "clear",
@@ -158,7 +168,9 @@ describe("Overview inline status input", () => {
     const onSetStatus = vi.fn().mockResolvedValue(null);
     render(<StatusOverviewItemPreview item={item} onSetStatus={onSetStatus} />);
     await choose(user, "Paused…");
-    await waitFor(() => expect(screen.getByRole("textbox")).toHaveFocus());
+    await waitFor(() => {
+      expect(screen.getByRole("textbox")).toHaveFocus();
+    });
     await user.keyboard("Waiting for access");
     await user.click(
       screen.getByRole("button", {
@@ -177,7 +189,9 @@ describe("Overview inline status input", () => {
     expect(screen.getByRole("menu")).toBeVisible();
     expect(onSetStatus).not.toHaveBeenCalled();
     await user.keyboard("{Escape}");
-    await waitFor(() => expect(screen.getByRole("textbox")).toHaveValue("Waiting for access"));
+    await waitFor(() => {
+      expect(screen.getByRole("textbox")).toHaveValue("Waiting for access");
+    });
     await user.click(screen.getByRole("button", { name: "Save" }));
     expect(onSetStatus).toHaveBeenCalledWith(item, "paused", "edit:current:stable-1", {
       pausedReason: "Waiting for access",
@@ -189,7 +203,9 @@ describe("Overview inline status input", () => {
     const onSetStatus = vi.fn().mockResolvedValue(null);
     render(<StatusOverviewItemPreview item={item} onSetStatus={onSetStatus} />);
     await choose(user, "Paused…");
-    await waitFor(() => expect(screen.getByRole("textbox")).toHaveFocus());
+    await waitFor(() => {
+      expect(screen.getByRole("textbox")).toHaveFocus();
+    });
     await user.click(
       screen.getByRole("button", {
         name: /^Choose outcome: Ship importer|^Status not set$/,
@@ -198,13 +214,13 @@ describe("Overview inline status input", () => {
     await user.click(screen.getByRole("menuitem", { name: "Paused…" }));
     await user.keyboard("{Escape}");
     await user.click(screen.getByRole("button", { name: "Cancel" }));
-    await waitFor(() =>
+    await waitFor(() => {
       expect(
         screen.getByRole("button", {
           name: /^Choose outcome: Ship importer|^Status not set$/,
         }),
-      ).toHaveFocus(),
-    );
+      ).toHaveFocus();
+    });
     expect(onSetStatus).not.toHaveBeenCalled();
   });
 
@@ -223,19 +239,19 @@ describe("Overview inline status input", () => {
       );
       await choose(user, "Done");
       const choice = screen.getByTestId("overview-status-next-step");
-      await waitFor(() =>
-        expect(within(choice).getByRole("button", { name: "Clear and mark done" })).toHaveFocus(),
-      );
+      await waitFor(() => {
+        expect(within(choice).getByRole("button", { name: "Clear and mark done" })).toHaveFocus();
+      });
       if (dismiss === "Escape") await user.keyboard("{Escape}");
       else await user.click(within(choice).getByRole("button", { name: "Cancel" }));
       expect(screen.queryByTestId("overview-status-next-step")).toBeNull();
-      await waitFor(() =>
+      await waitFor(() => {
         expect(
           screen.getByRole("button", {
             name: /^Choose outcome: Ship importer|^Status not set$/,
           }),
-        ).toHaveFocus(),
-      );
+        ).toHaveFocus();
+      });
       expect(onSetStatus).not.toHaveBeenCalled();
     },
   );
@@ -300,7 +316,9 @@ describe("Overview inline status input", () => {
         }),
       );
       if (action === "paused") {
-        await waitFor(() => expect(screen.getByRole("textbox")).toHaveFocus());
+        await waitFor(() => {
+          expect(screen.getByRole("textbox")).toHaveFocus();
+        });
         await user.keyboard("Waiting{Enter}");
       } else await user.click(screen.getByRole("button", { name: "Clear and mark done" }));
       rerender(
@@ -312,13 +330,13 @@ describe("Overview inline status input", () => {
           onSetStatus={onSetStatus}
         />,
       );
-      await waitFor(() =>
+      await waitFor(() => {
         expect(
           screen.getByRole("button", {
             name: /^Choose outcome: Ship importer|^Status not set$/,
           }),
-        ).toHaveFocus(),
-      );
+        ).toHaveFocus();
+      });
     },
   );
 

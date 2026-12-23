@@ -204,7 +204,9 @@ export function ActionLogRow({
             aria-controls={detailId}
             data-reveal-independence="source-bound-row-local"
             aria-label={expanded ? t("actionLog.hideDetailsAria") : t("actionLog.showDetailsAria")}
-            onClick={() => setExpanded((current) => !current)}
+            onClick={() => {
+              setExpanded((current) => !current);
+            }}
             className="inline-flex min-h-11 items-center gap-1 rounded-[var(--radius-sm)] px-2 text-compact font-semibold text-[var(--color-foreground)] hover:bg-[var(--color-surface-hover)] md:min-h-8"
           >
             {t("actionLog.detailsButton")}
@@ -256,7 +258,9 @@ export function ActionLogCard({
         aria-expanded={expanded}
         aria-controls={detailId}
         data-reveal-independence="source-bound-row-local"
-        onClick={() => setExpanded((current) => !current)}
+        onClick={() => {
+          setExpanded((current) => !current);
+        }}
       >
         <span className="flex flex-wrap items-start justify-between gap-2">
           <span className="text-compact text-[var(--color-muted-foreground)]">

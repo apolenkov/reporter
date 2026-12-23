@@ -157,7 +157,9 @@ describe("server hydration session ownership", () => {
     const first = render(page());
     expect(screen.getByTestId("secret")).toHaveTextContent("draft-a");
 
-    act(() => browser.clear());
+    act(() => {
+      browser.clear();
+    });
     first.rerender(page());
     act(() => {
       browser.setQueryData([["auth", "me"], { type: "query" }], {

@@ -214,7 +214,9 @@ function ItemRow({
           expanded={expanded}
           clamp={clampText}
           onEdit={activatable ? activate : undefined}
-          onToggle={() => setExpanded((current) => !current)}
+          onToggle={() => {
+            setExpanded((current) => !current);
+          }}
           buttonRef={bodyRef}
         >
           {row.text}

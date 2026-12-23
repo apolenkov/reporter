@@ -85,7 +85,9 @@ export async function save(tab: TabHarness): Promise<void> {
 type Item = ReportSectionReadModel["items"][number];
 
 export function editItem(tab: TabHarness, itemId: string, patch: Partial<Item>): void {
-  act(() => tab.core().apply({ kind: "item-patch", itemId, patch }));
+  act(() => {
+    tab.core().apply({ kind: "item-patch", itemId, patch });
+  });
 }
 
 /** The next version of the section, with one item changed in another tab. */

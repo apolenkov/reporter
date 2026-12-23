@@ -52,7 +52,9 @@ function renderTab(
   });
   return {
     ...result,
-    rerenderTab: () => result.rerender(<ActionLogTab users={users} timeZone="Europe/Moscow" />),
+    rerenderTab: () => {
+      result.rerender(<ActionLogTab users={users} timeZone="Europe/Moscow" />);
+    },
   };
 }
 
@@ -115,13 +117,14 @@ describe("ActionLogTab pagination", () => {
     await user.type(screen.getByRole("searchbox", { name: "Search action log" }), "Saved user");
 
     await waitFor(
-      () =>
+      () => {
         expect(list).toHaveBeenLastCalledWith({
           limit: 20,
           query: "Saved user",
           procedureCodes: ["admin.saveUser"],
           direction: "forward",
-        }),
+        });
+      },
       { timeout: 1500 },
     );
     expect(await screen.findByText("1 loaded")).toBeInTheDocument();
@@ -139,7 +142,12 @@ describe("ActionLogTab pagination", () => {
     const search = screen.getByRole("searchbox", { name: "Search action log" });
     await user.type(search, "alice");
     expect(list).toHaveBeenCalledTimes(1);
-    await waitFor(() => expect(list).toHaveBeenCalledTimes(2), { timeout: 1500 });
+    await waitFor(
+      () => {
+        expect(list).toHaveBeenCalledTimes(2);
+      },
+      { timeout: 1500 },
+    );
     expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ query: "alice" }));
   });
 
@@ -160,7 +168,12 @@ describe("ActionLogTab pagination", () => {
     expect(search).toHaveProperty("maxLength", 100);
 
     await user.type(search, "first");
-    await waitFor(() => expect(list).toHaveBeenCalledTimes(2), { timeout: 1500 });
+    await waitFor(
+      () => {
+        expect(list).toHaveBeenCalledTimes(2);
+      },
+      { timeout: 1500 },
+    );
     expect(screen.getAllByText("first-user").length).toBeGreaterThan(0);
     expect(screen.getByRole("region", { name: "Action details for first" })).toBeInTheDocument();
 
@@ -180,22 +193,28 @@ describe("ActionLogTab pagination", () => {
     const search = screen.getByRole("searchbox", { name: "Search action log" });
     await user.type(search, "stale");
     await waitFor(
-      () => expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ query: "stale" })),
+      () => {
+        expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ query: "stale" }));
+      },
       { timeout: 1500 },
     );
     await user.click(screen.getByRole("switch", { name: "Errors only" }));
-    await waitFor(() =>
+    await waitFor(() => {
       expect(nav.replace).toHaveBeenLastCalledWith(expect.stringContaining("actionFailed=1"), {
         scroll: false,
-      }),
-    );
+      });
+    });
 
     nav.currentSearch = "";
     view.rerenderTab();
 
-    await waitFor(() => expect(search).toHaveValue(""));
+    await waitFor(() => {
+      expect(search).toHaveValue("");
+    });
     expect(screen.getByRole("switch", { name: "Errors only" })).not.toBeChecked();
-    await waitFor(() => expect(list).toHaveBeenLastCalledWith({ limit: 20, direction: "forward" }));
+    await waitFor(() => {
+      expect(list).toHaveBeenLastCalledWith({ limit: 20, direction: "forward" });
+    });
   });
 
   it("resets the cursor when the search changes and keeps the next page available", async () => {
@@ -223,12 +242,13 @@ describe("ActionLogTab pagination", () => {
 
     await user.type(search, "matching-user");
     await waitFor(
-      () =>
+      () => {
         expect(list).toHaveBeenLastCalledWith({
           limit: 20,
           query: "matching-user",
           direction: "forward",
-        }),
+        });
+      },
       { timeout: 1500 },
     );
     expect(await screen.findByText("2 loaded")).toBeInTheDocument();
@@ -294,7 +314,9 @@ describe("ActionLogTab pagination", () => {
 
     expect(await screen.findByText("first-user")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Load more" }));
-    await waitFor(() => expect(list).toHaveBeenCalledTimes(2));
+    await waitFor(() => {
+      expect(list).toHaveBeenCalledTimes(2);
+    });
 
     expect(screen.getByText("first-user")).toBeInTheDocument();
     const retry = screen.getByRole("button", { name: "Load more" });
@@ -322,32 +344,33 @@ describe("ActionLogTab filters", () => {
     expect(await screen.findByText("2 loaded")).toBeInTheDocument();
     await user.type(screen.getByRole("searchbox", { name: "Search action log" }), "second");
     await waitFor(
-      () =>
+      () => {
         expect(nav.replace).toHaveBeenLastCalledWith("/admin?actionQuery=second", {
           scroll: false,
-        }),
+        });
+      },
       { timeout: 1500 },
     );
-    await waitFor(() =>
+    await waitFor(() => {
       expect(list).toHaveBeenLastCalledWith({
         limit: 20,
         query: "second",
         direction: "forward",
-      }),
-    );
+      });
+    });
 
     await user.click(screen.getByRole("switch", { name: "Errors only" }));
     expect(nav.replace).toHaveBeenLastCalledWith("/admin?actionQuery=second&actionFailed=1", {
       scroll: false,
     });
-    await waitFor(() =>
+    await waitFor(() => {
       expect(list).toHaveBeenLastCalledWith({
         limit: 20,
         query: "second",
         failedOnly: true,
         direction: "forward",
-      }),
-    );
+      });
+    });
     expect(await screen.findByText("1 loaded")).toBeInTheDocument();
     expect(screen.getByText("Invalid data")).toBeInTheDocument();
     expect(screen.queryByText("BAD_REQUEST")).toBeNull();

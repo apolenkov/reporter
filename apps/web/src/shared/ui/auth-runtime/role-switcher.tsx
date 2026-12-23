@@ -62,7 +62,9 @@ function RoleUserItems({
           ...list.map((u) => (
             <DropdownMenuItem
               key={u.id}
-              onSelect={() => onSelect({ role, email: u.email })}
+              onSelect={() => {
+                onSelect({ role, email: u.email });
+              }}
               data-testid={`dev-role-switcher-${role}-${u.email}`}
               className={`${MOBILE_MENU_ITEM_CLASS} flex flex-col items-start gap-0.5`}
             >
@@ -91,7 +93,9 @@ function DataResetItems({ onReseed }: { readonly onReseed: (variant: DataResetVa
       {DATA_RESET_ACTIONS.map(([variant, testId]) => (
         <DropdownMenuItem
           key={variant}
-          onSelect={() => onReseed(variant)}
+          onSelect={() => {
+            onReseed(variant);
+          }}
           data-testid={`dev-role-switcher-${testId}`}
           className={MOBILE_MENU_ITEM_CLASS}
         >
@@ -199,7 +203,9 @@ function useDevRoleSwitcher() {
     requestReseed: (variant: DataResetVariant) => {
       setResetVariant(variant);
     },
-    cancelReseed: () => setResetVariant(null),
+    cancelReseed: () => {
+      setResetVariant(null);
+    },
     confirmReseed: () => {
       if (resetVariant === null) return;
       setPending(true);
@@ -252,7 +258,9 @@ export function DevRoleSwitcher(): JSX.Element | null {
           )}
           {usersQ.error && (
             <DropdownMenuItem
-              onSelect={() => retryUsers()}
+              onSelect={() => {
+                retryUsers();
+              }}
               className="text-[var(--color-destructive)]"
             >
               {t("roleSwitcher.retryLoading")}
@@ -263,7 +271,9 @@ export function DevRoleSwitcher(): JSX.Element | null {
           <DataResetItems onReseed={requestReseed} />
           <DropdownMenuSeparator />
           <DropdownMenuItem
-            onSelect={() => logout()}
+            onSelect={() => {
+              logout();
+            }}
             data-testid="dev-role-switcher-logout"
             className={MOBILE_MENU_ITEM_CLASS}
           >

@@ -46,7 +46,9 @@ function subscribeNarrow(change: () => void): () => void {
   if (typeof window.matchMedia !== "function") return () => undefined;
   const media = window.matchMedia(NARROW_MEDIA_QUERY);
   media.addEventListener("change", change);
-  return () => media.removeEventListener("change", change);
+  return () => {
+    media.removeEventListener("change", change);
+  };
 }
 
 function useNarrowScreen(): boolean {
@@ -65,8 +67,12 @@ function useActionLogFilters() {
   };
   return {
     filters,
-    setQuery: (query: string) => url.setFilter("query", query.trim() ? query : ""),
-    setFailedOnly: (failedOnly: boolean) => url.setFilter("failed", failedOnly ? FAILED_ONLY : ""),
+    setQuery: (query: string) => {
+      url.setFilter("query", query.trim() ? query : "");
+    },
+    setFailedOnly: (failedOnly: boolean) => {
+      url.setFilter("failed", failedOnly ? FAILED_ONLY : "");
+    },
     reset: url.resetFilters,
   };
 }
@@ -75,13 +81,24 @@ function useDebouncedSearch(appliedQuery: string, applyQuery: (query: string) =>
   const [state, setState] = useState({ applied: appliedQuery, input: appliedQuery });
   if (state.applied !== appliedQuery) setState({ applied: appliedQuery, input: appliedQuery });
   const input = state.applied === appliedQuery ? state.input : appliedQuery;
-  const applyLatest = useEffectEvent((query: string) => applyQuery(query));
+  const applyLatest = useEffectEvent((query: string) => {
+    applyQuery(query);
+  });
   useEffect(() => {
     if (input === appliedQuery) return;
-    const timer = window.setTimeout(() => applyLatest(input), SEARCH_DEBOUNCE_MS);
-    return () => window.clearTimeout(timer);
+    const timer = window.setTimeout(() => {
+      applyLatest(input);
+    }, SEARCH_DEBOUNCE_MS);
+    return () => {
+      window.clearTimeout(timer);
+    };
   }, [appliedQuery, input]);
-  return [input, (query: string) => setState({ applied: state.applied, input: query })] as const;
+  return [
+    input,
+    (query: string) => {
+      setState({ applied: state.applied, input: query });
+    },
+  ] as const;
 }
 
 function ActionLogTable({

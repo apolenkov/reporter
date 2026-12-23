@@ -71,11 +71,15 @@ export function AiProviderDiagnostics({
             restorePendingRevisionId={
               mutations.restore.isPending ? mutations.restore.variables.revisionId : null
             }
-            onRestore={(id) => mutations.restore.mutate({ revisionId: id })}
+            onRestore={(id) => {
+              mutations.restore.mutate({ revisionId: id });
+            }}
             discardPendingRevisionId={
               mutations.discard.isPending ? mutations.discard.variables.revisionId : null
             }
-            onDiscard={(id) => mutations.discard.mutate({ revisionId: id })}
+            onDiscard={(id) => {
+              mutations.discard.mutate({ revisionId: id });
+            }}
           />
         )}
       </div>

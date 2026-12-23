@@ -126,7 +126,9 @@ export function RecordTextareaField({
         className={fill ? "flex-1" : undefined}
         style={minHeightStyle(minHeightPx)}
         value={value}
-        onChange={(e) => onChange(e.target.value)}
+        onChange={(e) => {
+          onChange(e.target.value);
+        }}
         placeholder={placeholder}
       />
       {characterLimit !== undefined && (

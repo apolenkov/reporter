@@ -17,7 +17,9 @@ it("moves the open record with Alt+arrow and leaves the keys to the text field",
   await userEvent.keyboard("{Alt>}{ArrowRight}{/Alt}");
   expect(move).not.toHaveBeenCalled();
 
-  act(() => screen.getByRole("button", { name: "Move to next week" }).focus());
+  act(() => {
+    screen.getByRole("button", { name: "Move to next week" }).focus();
+  });
   await userEvent.keyboard("{Alt>}{ArrowLeft}{/Alt}");
   expect(move).not.toHaveBeenCalled();
   await userEvent.keyboard("{Alt>}{ArrowRight}{/Alt}");
@@ -27,7 +29,9 @@ it("moves the open record with Alt+arrow and leaves the keys to the text field",
 it("does not move a record with unsaved text", async () => {
   const { move } = setup();
   await userEvent.type(screen.getByRole("textbox", { name: "Item text" }), " revised");
-  act(() => screen.getByRole("button", { name: "Move to next week" }).focus());
+  act(() => {
+    screen.getByRole("button", { name: "Move to next week" }).focus();
+  });
   await userEvent.keyboard("{Alt>}{ArrowRight}{/Alt}");
   expect(move).not.toHaveBeenCalled();
 });

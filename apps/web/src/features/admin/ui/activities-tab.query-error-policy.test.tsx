@@ -85,7 +85,9 @@ describe("ActivitiesTab — query error policy", () => {
     const { qc, view } = renderTab(fetchImpl);
 
     expect(await screen.findByRole("alert")).toBeInTheDocument();
-    await waitFor(() => expect(clientErrorReporting.logClientError).toHaveBeenCalledTimes(1));
+    await waitFor(() => {
+      expect(clientErrorReporting.logClientError).toHaveBeenCalledTimes(1);
+    });
     expect(clientErrorReporting.logClientError).toHaveBeenLastCalledWith(
       "admin.activities.load_failed",
       expect.any(Error),
@@ -106,7 +108,9 @@ describe("ActivitiesTab — query error policy", () => {
         queryKey: [["projectActivity", "list"]],
       });
     });
-    await waitFor(() => expect(clientErrorReporting.logClientError).toHaveBeenCalledTimes(2));
+    await waitFor(() => {
+      expect(clientErrorReporting.logClientError).toHaveBeenCalledTimes(2);
+    });
 
     // The loaded list stays, with its age and a way to repeat the load.
     const notice = await screen.findByTestId("stale-data-notice");
@@ -116,7 +120,9 @@ describe("ActivitiesTab — query error policy", () => {
 
     fetchImpl.mockResolvedValueOnce([activity]);
     await user.click(within(notice).getByRole("button", { name: "Retry" }));
-    await waitFor(() => expect(screen.queryByTestId("stale-data-notice")).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByTestId("stale-data-notice")).not.toBeInTheDocument();
+    });
     expect(screen.getByText("Onboarding Revamp")).toBeInTheDocument();
   });
 });

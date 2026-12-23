@@ -70,7 +70,9 @@ export function UserRowActions({
       destructive: true,
       disabled: isSelf,
       disabledReason: isSelf ? t("users.selfActionHint") : undefined,
-      onSelect: (trigger) => onDelete(user, trigger),
+      onSelect: (trigger) => {
+        onDelete(user, trigger);
+      },
     },
   ];
 
@@ -79,7 +81,9 @@ export function UserRowActions({
       name={user.name}
       edit={{
         ariaLabel: t("users.editAria", { name: user.name }),
-        onClick: () => onEdit(user),
+        onClick: () => {
+          onEdit(user);
+        },
       }}
       items={items}
     />

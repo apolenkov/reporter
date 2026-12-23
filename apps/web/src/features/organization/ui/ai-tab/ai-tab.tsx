@@ -272,7 +272,9 @@ export function AiTab(): JSX.Element {
             features={catalogQ.data?.features ?? []}
             selectedKey={selectedKey}
             featureQ={featureQ}
-            onSelect={(feature) => guard.requestAiState({ tab: "features", feature: feature })}
+            onSelect={(feature) => {
+              guard.requestAiState({ tab: "features", feature: feature });
+            }}
             onRefresh={refreshFeature}
             onDirtyChange={guard.setActiveDirty}
           />

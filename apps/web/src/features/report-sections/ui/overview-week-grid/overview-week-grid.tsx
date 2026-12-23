@@ -24,7 +24,9 @@ function useNarrowWeekGrid() {
       if (entry) setNarrow(entry.contentRect.width < TABLE_BREAKPOINT);
     });
     observer.observe(node);
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+    };
   }, []);
   return { ref, narrow };
 }
@@ -192,7 +194,9 @@ export function OverviewWeekGrid({
       {showProgress && planCount > 0 && (
         <PlanProgress
           {...{ planCount, answered, plans, firstPlanId, planActionsBlocked }}
-          onReveal={() => setWeek("current")}
+          onReveal={() => {
+            setWeek("current");
+          }}
         />
       )}
       <WeekGridTabs

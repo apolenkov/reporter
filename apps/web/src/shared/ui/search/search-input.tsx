@@ -114,7 +114,9 @@ function SearchField({
         expanded={expanded}
         value={q}
         placeholder={placeholder}
-        onOpen={() => setOpen(true)}
+        onOpen={() => {
+          setOpen(true);
+        }}
         onBlur={handleBlur}
         onValueChange={setQ}
         onKeyDown={handleKeyDown}

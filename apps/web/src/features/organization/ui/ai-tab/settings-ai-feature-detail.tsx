@@ -214,7 +214,9 @@ export function SettingsAiFeatureDetail({
       />
       <ConfirmationDialog
         open={pendingSelection !== null}
-        onClose={() => setPendingSelection(null)}
+        onClose={() => {
+          setPendingSelection(null);
+        }}
         onConfirm={() => {
           if (pendingSelection) selectVersionImmediately(pendingSelection);
           setPendingSelection(null);

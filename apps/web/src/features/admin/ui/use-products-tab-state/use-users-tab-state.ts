@@ -117,7 +117,9 @@ function useUserEditDialog(groups: AdminGroupView[]) {
     reloadKey,
     activeGroups,
     groupOptions,
-    closeDialog: () => setShowDialog(false),
+    closeDialog: () => {
+      setShowDialog(false);
+    },
     applyFreshUser: (user: AdminUserView) => {
       setEditingUser(user);
       setForm(formFromUser(user));
@@ -147,14 +149,18 @@ function useUserDeletion(deleteUser: (userId: string, onSettled: () => void) => 
   return {
     deleteTarget,
     deleteTriggerRef,
-    cancelDelete: () => setDeleteTarget(null),
+    cancelDelete: () => {
+      setDeleteTarget(null);
+    },
     openDelete: (user: AdminUserView, trigger: HTMLButtonElement) => {
       deleteTriggerRef.current = trigger;
       setDeleteTarget(user);
     },
     handleDelete: () => {
       if (!deleteTarget) return;
-      deleteUser(deleteTarget.id, () => setDeleteTarget(null));
+      deleteUser(deleteTarget.id, () => {
+        setDeleteTarget(null);
+      });
     },
   };
 }
@@ -174,13 +180,17 @@ function useUserDeactivation(
       triggerRef.current = trigger ?? null;
       setTarget(user);
     },
-    cancel: () => setTarget(null),
+    cancel: () => {
+      setTarget(null);
+    },
     confirm: () => {
       if (!target) return;
       mutation.mutate(
         { userId: target.id, ...expectedUpdatedAtField(target.updatedAt) },
         {
-          onSuccess: () => setTarget(null),
+          onSuccess: () => {
+            setTarget(null);
+          },
           // Retry would send the same old version; the refreshed row has the new one.
           onError: (error) => {
             if (isRecordChangedError(error)) setTarget(null);
@@ -204,18 +214,22 @@ export function useUsersTabState(
   const [pendingGroupChange, setPendingGroupChange] = useState<ReturnType<
     typeof toAdminUserInput
   > | null>(null);
-  const deletion = useUserDeletion((userId, onSettled) =>
-    deleteUserMut.mutate({ userId }, { onSettled }),
-  );
+  const deletion = useUserDeletion((userId, onSettled) => {
+    deleteUserMut.mutate({ userId }, { onSettled });
+  });
   const deactivation = useUserDeactivation(deactivateUserMut);
   const isSaving = saveUserMut.isPending;
   const showLatest = useFreshAdminRecord({
     select: (snapshot) => snapshot.users,
     recordId: dialog.editingUser?.id,
     applyFresh: dialog.applyFreshUser,
-    resetSave: () => saveUserMut.reset(),
+    resetSave: () => {
+      saveUserMut.reset();
+    },
   });
-  const dialogActions = dialogActionsWithReset(dialog, () => saveUserMut.reset());
+  const dialogActions = dialogActionsWithReset(dialog, () => {
+    saveUserMut.reset();
+  });
 
   return {
     ...dialog,
@@ -255,9 +269,12 @@ export function useUsersTabState(
       setPendingGroupChange(null);
       saveUserMut.mutate(input);
     },
-    cancelGroupChange: () => setPendingGroupChange(null),
+    cancelGroupChange: () => {
+      setPendingGroupChange(null);
+    },
     deactivation,
-    activateUser: (user: AdminUserView) =>
-      activateUserMut.mutate({ userId: user.id, ...expectedUpdatedAtField(user.updatedAt) }),
+    activateUser: (user: AdminUserView) => {
+      activateUserMut.mutate({ userId: user.id, ...expectedUpdatedAtField(user.updatedAt) });
+    },
   };
 }

@@ -30,7 +30,9 @@ export function FoldedGroup({
         variant="bare"
         aria-expanded={expanded}
         aria-controls={panelId}
-        onClick={() => setExpanded((current) => !current)}
+        onClick={() => {
+          setExpanded((current) => !current);
+        }}
         className="flex min-h-[var(--touch-target-min)] w-full items-center justify-between gap-3 rounded-[var(--radius)] border border-[var(--color-border-subtle)] bg-[var(--color-background)] px-4 py-2 text-left text-compact font-semibold text-[var(--color-muted-foreground)] hover:bg-[var(--color-surface-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
       >
         <span>{label}</span>

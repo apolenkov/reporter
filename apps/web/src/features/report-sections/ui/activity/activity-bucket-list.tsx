@@ -97,8 +97,12 @@ function ActivityBucketGroup({
             risks={risks}
             readOnly={readOnly}
             publishedLocked={publishedLockedIds?.has(entry.item.id)}
-            onEdit={() => onEdit(entry)}
-            onDelete={() => onDelete(entry)}
+            onEdit={() => {
+              onEdit(entry);
+            }}
+            onDelete={() => {
+              onDelete(entry);
+            }}
             onMarkComplete={hasLifecycleShortcuts(entry) ? onMarkComplete : undefined}
             onMoveToNextWeek={hasLifecycleShortcuts(entry) ? onMoveToNextWeek : undefined}
           />

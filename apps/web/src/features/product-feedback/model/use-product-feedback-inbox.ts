@@ -201,7 +201,9 @@ export function useProductFeedbackInbox(onError: () => void): UseProductFeedback
 
   useEffect(() => {
     const refreshTimer = window.setTimeout(() => void refresh(), 0);
-    return () => window.clearTimeout(refreshTimer);
+    return () => {
+      window.clearTimeout(refreshTimer);
+    };
   }, [refresh]);
 
   const filteredItems = useMemo(() => {

@@ -49,7 +49,9 @@ export function ChoiceChipRow<T extends string>({
             key={c.value}
             variant="bare"
             type="button"
-            onClick={() => onSelect(c.value)}
+            onClick={() => {
+              onSelect(c.value);
+            }}
             className="inline-flex min-h-[var(--touch-target-min)] items-center gap-1 rounded-[var(--radius-pill)] px-3 py-1 text-compact font-semibold transition-[background-color,border-color,color,opacity] motion-reduce:transition-none"
             style={{
               background: selected ? c.bg : "transparent",

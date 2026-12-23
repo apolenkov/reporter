@@ -60,7 +60,9 @@ export function ThemeMenu(): JSX.Element {
               key={choice}
               role="menuitemradio"
               aria-checked={active}
-              onSelect={() => setTheme(choice)}
+              onSelect={() => {
+                setTheme(choice);
+              }}
               className="min-h-11 gap-2"
             >
               <Icon className="size-4" aria-hidden="true" />
@@ -99,7 +101,9 @@ export function ThemeGroup(): JSX.Element {
               variant="bare"
               aria-pressed={active}
               data-theme-option={choice}
-              onClick={() => setTheme(choice)}
+              onClick={() => {
+                setTheme(choice);
+              }}
               className={`inline-flex min-h-11 max-w-full items-center justify-center gap-1.5 rounded-[var(--radius-pill)] border px-3 py-2 text-compact font-semibold transition-colors [overflow-wrap:anywhere] ${
                 active
                   ? "border-[var(--color-brand-accent)] bg-[var(--color-success)] text-[var(--color-primary)]"

@@ -98,7 +98,9 @@ export function ParentPicker({
         id={id}
         value={encodeParent(value)}
         aria-invalid={error ? "true" : "false"}
-        onChange={(e) => onChange(decodeParent(e.target.value, products, activities))}
+        onChange={(e) => {
+          onChange(decodeParent(e.target.value, products, activities));
+        }}
         disabled={totalOptions === 0 || (!isUnresolved && totalOptions <= 1)}
       >
         {isUnresolved && (

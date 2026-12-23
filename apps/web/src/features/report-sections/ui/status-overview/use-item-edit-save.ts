@@ -186,7 +186,9 @@ export function useItemEditSave(args: UseItemEditSaveArgs): {
 
   const onSaveAndAddAnother = args.onSaveAndAddAnother;
   const handleSaveAndAddAnother = onSaveAndAddAnother
-    ? () => executeSave(onSaveAndAddAnother)
+    ? () => {
+        executeSave(onSaveAndAddAnother);
+      }
     : undefined;
 
   function handleKeyDown(e: React.KeyboardEvent) {

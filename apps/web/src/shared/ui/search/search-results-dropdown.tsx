@@ -136,9 +136,15 @@ function SearchHitOption({
       // The combobox owns the keyboard: Tab leaves the whole popup instead of
       // walking its options, so the input stays the only stop.
       tabIndex={-1}
-      onMouseDown={(event) => event.preventDefault()}
-      onMouseEnter={() => onHoverHit(index)}
-      onClick={() => onSelectHit(target.url)}
+      onMouseDown={(event) => {
+        event.preventDefault();
+      }}
+      onMouseEnter={() => {
+        onHoverHit(index);
+      }}
+      onClick={() => {
+        onSelectHit(target.url);
+      }}
       className={`flex w-full flex-col gap-1 border-b border-[var(--color-border)] px-3 py-2 text-left transition-colors last:border-b-0 ${
         isActive
           ? "bg-[var(--color-success)]"

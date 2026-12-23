@@ -178,7 +178,9 @@ function CardActionBar({
         aria-controls={`feedback-details-${item.id}`}
         id={detailsToggleId(item.id)}
         className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-[var(--color-border)] px-3 py-2 text-sm font-medium"
-        onClick={() => setDetailsOpen((current) => !current)}
+        onClick={() => {
+          setDetailsOpen((current) => !current);
+        }}
         type="button"
         aria-expanded={detailsOpen}
       >
@@ -239,7 +241,9 @@ function StatusField({
       <Select
         className="w-auto"
         aria-label={t("card.statusForAria", { author: item.authorName })}
-        onChange={(event) => onChangeStatus(item.id, event.target.value as FeedbackStatus)}
+        onChange={(event) => {
+          onChangeStatus(item.id, event.target.value as FeedbackStatus);
+        }}
         value={item.status}
       >
         {statuses.map((status) => (

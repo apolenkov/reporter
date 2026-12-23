@@ -22,7 +22,9 @@ function installStorageStub(): void {
     get length() {
       return store.size;
     },
-    clear: () => store.clear(),
+    clear: () => {
+      store.clear();
+    },
     getItem: (k: string) => store.get(k) ?? null,
     key: (i: number) => [...store.keys()][i] ?? null,
     removeItem: (k: string) => {
@@ -62,7 +64,9 @@ describe("useRecordVisibility", () => {
 
   it("persists the choice under the per-user, per-report key", () => {
     const { result } = renderHook(() => useRecordVisibility(USER_1, REPORT_A));
-    act(() => result.current.setVisibility("everyone"));
+    act(() => {
+      result.current.setVisibility("everyone");
+    });
     expect(window.localStorage.getItem(keyFor(USER_1, REPORT_A))).toBe("everyone");
   });
 

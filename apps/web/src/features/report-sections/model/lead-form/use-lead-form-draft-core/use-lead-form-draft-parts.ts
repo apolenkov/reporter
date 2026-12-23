@@ -93,8 +93,12 @@ export function useConflictReload(
     if (!captureGeneration()) return;
     const settle = beginConflict();
     refetchSection().then(
-      (version) => settle({ status: "done", version: typeof version === "number" ? version : 0 }),
-      () => settle({ status: "failed" }),
+      (version) => {
+        settle({ status: "done", version: typeof version === "number" ? version : 0 });
+      },
+      () => {
+        settle({ status: "failed" });
+      },
     );
   }, [beginConflict, captureGeneration, refetchSection]);
 }

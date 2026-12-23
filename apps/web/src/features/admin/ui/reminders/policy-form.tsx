@@ -51,7 +51,9 @@ function ReminderTypeField({ form, onChange }: PolicyFieldProps) {
         name="reminder-type"
         autoComplete="off"
         value={form.preset}
-        onChange={(e) => selectPreset(e.target.value as ReminderPreset)}
+        onChange={(e) => {
+          selectPreset(e.target.value as ReminderPreset);
+        }}
       >
         {reminderPresets(locale).map((preset) => (
           <option key={preset.value} value={preset.value}>

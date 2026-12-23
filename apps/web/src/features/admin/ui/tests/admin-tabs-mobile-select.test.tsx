@@ -89,7 +89,9 @@ describe("AdminTabsMobileSelect", () => {
 
   it("moves with the arrow keys and opens a section only on Enter", async () => {
     render(<AdminTabsMobileSelect activeTab="users" />);
-    const opened = vi.fn((event: Event) => event.preventDefault());
+    const opened = vi.fn((event: Event) => {
+      event.preventDefault();
+    });
 
     const user = await openPicker();
     const groups = screen.getByRole("menuitem", { name: "Groups" });

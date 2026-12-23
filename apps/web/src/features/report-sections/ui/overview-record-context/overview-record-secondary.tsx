@@ -53,9 +53,9 @@ export function ReadOnlyPanel({
         <div
           role="presentation"
           className="contents"
-          onKeyDown={(event) =>
-            moveOnWeekShortcut(event, { source: item.source, reason, move: () => undefined }, t)
-          }
+          onKeyDown={(event) => {
+            moveOnWeekShortcut(event, { source: item.source, reason, move: () => undefined }, t);
+          }}
         >
           {(
             [
@@ -131,7 +131,13 @@ export function RecordDiscussion({
         }}
       >
         <SheetTitle tabIndex={-1}>{t("rec.d")}</SheetTitle>
-        <ItemCommentsView id={id} item={item} onClose={() => setDiscussion(false)} />
+        <ItemCommentsView
+          id={id}
+          item={item}
+          onClose={() => {
+            setDiscussion(false);
+          }}
+        />
       </SheetContent>
     </Sheet>
   );

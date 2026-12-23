@@ -103,7 +103,9 @@ function groupMenuItems(
       key: "archive",
       label: archiveLabel,
       testId: `archive-group-${group.id}`,
-      onSelect: (trigger) => onArchive(group, trigger),
+      onSelect: (trigger) => {
+        onArchive(group, trigger);
+      },
     },
   ];
 }
@@ -145,7 +147,9 @@ function GroupRow({
           name={group.name}
           edit={{
             ariaLabel: t("groups.editAria", { name: group.name }),
-            onClick: () => onEdit(group),
+            onClick: () => {
+              onEdit(group);
+            },
             testId: `edit-group-${group.id}`,
           }}
           primaryAction={
@@ -158,7 +162,9 @@ function GroupRow({
                   busy: restoringId === group.id,
                   // One restore runs at a time, so the other rows wait.
                   disabled: restoringId !== undefined && restoringId !== group.id,
-                  onClick: () => onRestore(group),
+                  onClick: () => {
+                    onRestore(group);
+                  },
                 }
               : undefined
           }

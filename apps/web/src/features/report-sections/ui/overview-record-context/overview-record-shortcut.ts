@@ -46,7 +46,9 @@ export function moveShortcut(
     {
       source: item.source,
       reason: line.moveReason,
-      move: () => onMoveItem(item, target, weekMoveFocusKey(item)),
+      move: () => {
+        onMoveItem(item, target, weekMoveFocusKey(item));
+      },
     },
     t,
   );

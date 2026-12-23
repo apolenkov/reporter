@@ -95,18 +95,20 @@ export function FeedbackEditForm({
     <Form
       id={`feedback-edit-${item.id}`}
       className="mt-4 grid w-full gap-2"
-      onSubmit={() =>
+      onSubmit={() => {
         submit(async (text) => {
           await onEdit(item.id, text);
           onCancel();
-        })
-      }
+        });
+      }}
     >
       <Field label={t("workflows.originalFeedback")} required error={fieldError}>
         <Textarea
           maxLength={MAX_FEEDBACK_MESSAGE_LENGTH}
           value={value}
-          onChange={(event) => setValue(event.target.value)}
+          onChange={(event) => {
+            setValue(event.target.value);
+          }}
         />
       </Field>
       <FormActions
@@ -136,19 +138,21 @@ export function FeedbackReplyForm({
     <Form
       id={`feedback-reply-${item.id}`}
       className="mt-4 grid w-full gap-2"
-      onSubmit={() =>
+      onSubmit={() => {
         submit(async (text) => {
           await onReply(item.id, text);
           onCancel();
-        })
-      }
+        });
+      }}
     >
       <Field label={t("workflows.reply")} required error={fieldError}>
         <Textarea
           maxLength={MAX_FEEDBACK_MESSAGE_LENGTH}
           placeholder={t("workflows.replyPlaceholder")}
           value={value}
-          onChange={(event) => setValue(event.target.value)}
+          onChange={(event) => {
+            setValue(event.target.value);
+          }}
         />
       </Field>
       <FormActions
@@ -189,19 +193,21 @@ export function FeedbackDismissForm({
       </p>
       <Form
         className="mt-2 grid w-full gap-3"
-        onSubmit={() =>
+        onSubmit={() => {
           submit(async (text) => {
             await onDismiss(item.id, text);
             onCancel();
-          })
-        }
+          });
+        }}
       >
         <Field label={t("workflows.dismissReason")} required error={fieldError}>
           <Textarea
             ref={reasonRef}
             maxLength={MAX_FEEDBACK_DISMISS_REASON_LENGTH}
             value={reason}
-            onChange={(event) => setReason(event.target.value)}
+            onChange={(event) => {
+              setReason(event.target.value);
+            }}
           />
         </Field>
         <FormActions

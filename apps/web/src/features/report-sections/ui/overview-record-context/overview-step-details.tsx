@@ -43,7 +43,9 @@ export function OverviewStepDetails({
           aria-label={t("rec.st")}
           value={fields.nextStepText}
           disabled={editor.pending}
-          onChange={(event) => store.setters.setNextStepText(event.target.value)}
+          onChange={(event) => {
+            store.setters.setNextStepText(event.target.value);
+          }}
           onKeyDown={(event) => {
             if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
               event.preventDefault();

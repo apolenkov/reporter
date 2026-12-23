@@ -161,7 +161,9 @@ export function JobsTabView(props: JobsTabViewProps): JSX.Element {
           <div className="space-y-2">
             <TabFilter
               value={props.queue}
-              onChange={(value) => props.onQueueChange(value as QueueName)}
+              onChange={(value) => {
+                props.onQueueChange(value as QueueName);
+              }}
               options={props.queueOptions}
               testId="jobs-queue-filter"
               label={t("jobs.queueLabel")}

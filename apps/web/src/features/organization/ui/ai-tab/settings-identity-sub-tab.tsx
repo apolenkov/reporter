@@ -56,7 +56,9 @@ function OrgIdentityField({
         autoComplete="off"
         maxLength={maxLength}
         value={value}
-        onChange={(e) => onChange(e.target.value)}
+        onChange={(e) => {
+          onChange(e.target.value);
+        }}
       />
     </Field>
   );

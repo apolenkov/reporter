@@ -22,7 +22,9 @@ export function useUserMutations(onSaved: () => void): UserMutations {
   const locale = useAppLocale();
   const trpc = useTRPC();
   const qc = useQueryClient();
-  const refusal = useRecordChangedRefusal(() => invalidateAdmin(qc, trpc));
+  const refusal = useRecordChangedRefusal(() => {
+    invalidateAdmin(qc, trpc);
+  });
 
   const onSuccess = (message: string, after?: () => void) => () => {
     invalidateAdmin(qc, trpc);

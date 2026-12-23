@@ -153,7 +153,9 @@ function ReplyComposer({
           }
         }}
         value={composer.value}
-        onChange={(event) => composer.onChange(event.target.value)}
+        onChange={(event) => {
+          composer.onChange(event.target.value);
+        }}
       />
       {composer.state === "error" && <p role="alert">{t("cm.se")}</p>}
       {composer.state === "uncertain" && <p role="alert">{t("cm.su")}</p>}

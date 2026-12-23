@@ -23,7 +23,12 @@ function Sample({ onSave }: { readonly onSave: () => void }): JSX.Element {
         <Textarea />
       </Field>
       <Field label="Name" required error={checked && !name ? "Fill in the name" : undefined}>
-        <Input value={name} onChange={(event) => setName(event.target.value)} />
+        <Input
+          value={name}
+          onChange={(event) => {
+            setName(event.target.value);
+          }}
+        />
       </Field>
       <Button type="submit">Save</Button>
     </Form>

@@ -95,7 +95,9 @@ export function ReopenRespondForm({
         autoComplete="off"
         value={note}
         disabled={isPending}
-        onChange={(event) => onNoteChange(event.target.value)}
+        onChange={(event) => {
+          onNoteChange(event.target.value);
+        }}
         maxLength={MAX_REOPEN_NOTE_LENGTH}
         placeholder={t("shared.forms.reopenNotePlaceholder")}
         style={{ minHeight: "3.75rem" }}

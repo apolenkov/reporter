@@ -36,13 +36,13 @@ export function BoardColumnHeader({
           type="button"
           variant="secondary"
           size="xs"
-          onClick={() =>
+          onClick={() => {
             onAdd(
               col.parent.kind === "activity"
                 ? { activityId: col.parent.id }
                 : { productId: col.parent.id },
-            )
-          }
+            );
+          }}
           aria-label={t("board.addItemTo", { name: col.productName })}
         >
           {t("board.addShort")}

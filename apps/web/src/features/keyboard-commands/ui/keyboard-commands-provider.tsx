@@ -56,7 +56,9 @@ function usePendingFocus(paletteOpen: boolean, pendingFocusIdRef: React.RefObjec
     });
     observer.observe(document.body, { childList: true, subtree: true });
     requestJumpTarget(id);
-    const timer = window.setTimeout(() => observer.disconnect(), TARGET_WAIT_MS);
+    const timer = window.setTimeout(() => {
+      observer.disconnect();
+    }, TARGET_WAIT_MS);
     return () => {
       observer.disconnect();
       window.clearTimeout(timer);
@@ -88,9 +90,12 @@ function useShortcutDialogEvents(
   setHelpOpen: (open: boolean) => void,
 ): void {
   useEffect(() => {
-    const openPalette = () => setPaletteOpen(true);
-    const onKeyDown = (event: KeyboardEvent) =>
+    const openPalette = () => {
+      setPaletteOpen(true);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
       handleShortcutKey(event, setPaletteOpen, setHelpOpen);
+    };
     window.addEventListener(QUICK_JUMP_EVENT, openPalette);
     document.addEventListener("keydown", onKeyDown);
     return () => {
@@ -128,7 +133,9 @@ function ActiveKeyboardCommands({
       <QuickJumpDialog
         open={paletteOpen}
         role={role}
-        onClose={() => setPaletteOpen(false)}
+        onClose={() => {
+          setPaletteOpen(false);
+        }}
         onSelect={(option) => {
           setPaletteOpen(false);
           const id = hashTargetId(option.href);
@@ -141,7 +148,9 @@ function ActiveKeyboardCommands({
         role={role}
         screen={screen}
         isMac={isMac}
-        onClose={() => setHelpOpen(false)}
+        onClose={() => {
+          setHelpOpen(false);
+        }}
       />
     </>
   );

@@ -62,10 +62,14 @@ describe("Toaster", () => {
       toast.error("Save failed");
     });
     await screen.findByText("Saved");
-    await waitFor(() => expect(screen.queryByText("Saved")).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByText("Saved")).not.toBeInTheDocument();
+    });
     expect(screen.getByText("Save failed")).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: "Закрыть" }));
-    await waitFor(() => expect(screen.queryByText("Save failed")).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByText("Save failed")).not.toBeInTheDocument();
+    });
   });
 });

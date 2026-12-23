@@ -72,13 +72,21 @@ export function useUsersFilterState(
   );
   return {
     search,
-    setSearch: (next) => url.setFilter("search", next),
+    setSearch: (next) => {
+      url.setFilter("search", next);
+    },
     roleFilter,
-    setRoleFilter: (next) => url.setFilter("role", next),
+    setRoleFilter: (next) => {
+      url.setFilter("role", next);
+    },
     groupFilter,
-    setGroupFilter: (next) => url.setFilter("group", next ?? "all"),
+    setGroupFilter: (next) => {
+      url.setFilter("group", next ?? "all");
+    },
     statusFilter,
-    setStatusFilter: (next) => url.setFilter("status", next),
+    setStatusFilter: (next) => {
+      url.setFilter("status", next);
+    },
     filteredUsers,
   };
 }

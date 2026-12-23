@@ -45,7 +45,9 @@ describe("useLeadFormAutosave — queueing, versioning & conflicts", () => {
         if (callCount === 1) {
           // First call: slow — held until we call resolveMutation().
           return new Promise<ReportSectionReadModel>((resolve) => {
-            resolveMutation = () => resolve(makeResponse(request));
+            resolveMutation = () => {
+              resolve(makeResponse(request));
+            };
           });
         }
         // Subsequent calls (queued save): resolve immediately.
@@ -141,8 +143,14 @@ describe("useLeadFormAutosave — queueing, versioning & conflicts", () => {
       mutationFn: (request) => {
         n += 1;
         return new Promise<ReportSectionReadModel>((resolve) => {
-          if (n === 1) resolveFirst = () => resolve(makeResponse(request));
-          else resolveSecond = () => resolve(makeResponse(request));
+          if (n === 1)
+            resolveFirst = () => {
+              resolve(makeResponse(request));
+            };
+          else
+            resolveSecond = () => {
+              resolve(makeResponse(request));
+            };
         });
       },
     });
@@ -200,7 +208,9 @@ describe("useLeadFormAutosave — queueing, versioning & conflicts", () => {
         callCount += 1;
         if (callCount === 1) {
           return new Promise<ReportSectionReadModel>((_resolve, reject) => {
-            rejectFirst = () => reject(new Error("save A failed"));
+            rejectFirst = () => {
+              reject(new Error("save A failed"));
+            };
           });
         }
         return Promise.resolve(makeResponse(request));
@@ -261,7 +271,9 @@ describe("useLeadFormAutosave — queueing, versioning & conflicts", () => {
           n += 1;
           if (n === 1) {
             return new Promise<ReportSectionReadModel>((resolve) => {
-              resolveFirst = () => resolve(makeResponse(request));
+              resolveFirst = () => {
+                resolve(makeResponse(request));
+              };
             });
           }
           return Promise.reject(new Error("queued save failed"));
@@ -318,7 +330,9 @@ describe("useLeadFormAutosave — queueing, versioning & conflicts", () => {
           return new Promise<ReportSectionReadModel>((resolve) => {
             // First save advances the row to version 2; the queued drain must
             // rebase onto THIS value, not the stale prop (version 1).
-            resolveFirst = () => resolve(makeResponse(request, 2));
+            resolveFirst = () => {
+              resolve(makeResponse(request, 2));
+            };
           });
         }
         return Promise.resolve(makeResponse(request, 3));
@@ -404,7 +418,9 @@ describe("useLeadFormAutosave — queueing, versioning & conflicts", () => {
     const { wrapper, calls, writePort } = buildHarness({
       mutationFn: (request) =>
         new Promise<ReportSectionReadModel>((resolve) => {
-          resolveFirst = () => resolve(makeResponse(request));
+          resolveFirst = () => {
+            resolve(makeResponse(request));
+          };
         }),
     });
     const bPayload = makePayloadFor(SECTION_B, "b-clean");

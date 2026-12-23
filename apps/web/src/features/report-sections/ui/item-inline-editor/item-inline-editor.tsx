@@ -52,7 +52,9 @@ function ActiveWeekFieldset({
               value={week}
               checked={activeWeek === week}
               disabled={disabled}
-              onChange={() => onWeekChange(week)}
+              onChange={() => {
+                onWeekChange(week);
+              }}
               className="sr-only"
             />
             {overviewWeekLabel(week, tc)}

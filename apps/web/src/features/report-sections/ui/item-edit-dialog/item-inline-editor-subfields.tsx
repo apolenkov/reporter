@@ -61,7 +61,9 @@ export function InlineEditPrimaryFields({
           isDeadEnd={form.isDeadEnd}
           error={form.stageError}
           deadEndNotice={t("ii.da", { name: form.parentName })}
-          onChange={(next) => form.onStageChange([...next])}
+          onChange={(next) => {
+            form.onStageChange([...next]);
+          }}
         />
       ) : null}
       {showStatus && (

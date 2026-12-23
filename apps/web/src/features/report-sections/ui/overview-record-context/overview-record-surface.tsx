@@ -14,7 +14,9 @@ function subscribe(change: () => void) {
   if (typeof window.matchMedia !== "function") return () => undefined;
   const media = window.matchMedia(query);
   media.addEventListener("change", change);
-  return () => media.removeEventListener("change", change);
+  return () => {
+    media.removeEventListener("change", change);
+  };
 }
 function subscribeStickyOffset(change: () => void) {
   const observer = new MutationObserver(change);
@@ -185,7 +187,9 @@ export function PanelConfirm({
 }): JSX.Element {
   const t = useTranslations("leadOverview");
   const tRecords = useTranslations("leadRecords");
-  const close = () => setConfirm(null);
+  const close = () => {
+    setConfirm(null);
+  };
   return (
     <>
       <ConfirmDeleteDialog

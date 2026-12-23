@@ -99,8 +99,12 @@ describe("useLeadFormRevoke", () => {
       const revoke = vi.fn<LeadFormWritePort["revoke"]>(() => pending.promise);
       const harness = mountRevoke(revoke);
 
-      act(() => harness.result.current.handleRevoke());
-      act(() => harness.result.current.confirmRevoke());
+      act(() => {
+        harness.result.current.handleRevoke();
+      });
+      act(() => {
+        harness.result.current.confirmRevoke();
+      });
       expect(harness.result.current.showRevokeDialog).toBe(true);
       await settle(pending, completion);
 
@@ -118,7 +122,9 @@ describe("useLeadFormRevoke", () => {
         expect(harness.result.current.showRevokeDialog).toBe(true);
         expect(harness.result.current.revokeFailure).toBe("Revoke failed");
         expect(toast.error).not.toHaveBeenCalled();
-        act(() => harness.result.current.handleRevoke());
+        act(() => {
+          harness.result.current.handleRevoke();
+        });
         expect(harness.result.current.revokeFailure).toBeNull();
       }
     },
@@ -130,7 +136,9 @@ describe("useLeadFormRevoke", () => {
     const revoke = vi.fn<LeadFormWritePort["revoke"]>(() => pending.promise);
     const harness = mountRevoke(revoke);
 
-    act(() => harness.result.current.confirmRevoke());
+    act(() => {
+      harness.result.current.confirmRevoke();
+    });
     await act(async () => {
       pending.reject(new Error("Failed to fetch"));
       await pending.promise.catch(() => undefined);
@@ -155,7 +163,9 @@ describe("useLeadFormRevoke", () => {
       const revoke = vi.fn<LeadFormWritePort["revoke"]>(() => pending.promise);
       const harness = mountRevoke(revoke);
 
-      act(() => harness.result.current.confirmRevoke());
+      act(() => {
+        harness.result.current.confirmRevoke();
+      });
       harness.rerender({
         generation: GENERATION_B,
         sectionIdForActions: "section-b",

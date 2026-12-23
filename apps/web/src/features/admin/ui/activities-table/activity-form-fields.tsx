@@ -38,7 +38,9 @@ function ReportingGroupField({
         name="groupId"
         autoComplete="off"
         value={value ?? ""}
-        onChange={(e) => onChange(e.target.value)}
+        onChange={(e) => {
+          onChange(e.target.value);
+        }}
         disabled={lockedByLeads}
       >
         {value === null && (
@@ -93,9 +95,9 @@ function LinkedProductsField({
                 <Checkbox
                   name="linkedProductIds"
                   checked={linkedProductIds.has(product.id)}
-                  onChange={(e) =>
-                    onFormChange(toggleLinkedProduct(form, product.id, e.target.checked))
-                  }
+                  onChange={(e) => {
+                    onFormChange(toggleLinkedProduct(form, product.id, e.target.checked));
+                  }}
                   aria-label={t("activities.linkProductAria", { name: product.name })}
                 />
                 {product.name}
@@ -138,12 +140,16 @@ export function ActivityFormFields({
           name="activityName"
           autoComplete="off"
           value={form.name}
-          onChange={(e) => onFormChange({ ...form, name: e.target.value })}
+          onChange={(e) => {
+            onFormChange({ ...form, name: e.target.value });
+          }}
         />
       </Field>
       <ReportingGroupField
         value={form.groupId}
-        onChange={(groupId) => onFormChange({ ...form, groupId })}
+        onChange={(groupId) => {
+          onFormChange({ ...form, groupId });
+        }}
         groups={groups}
         lockedByLeads={groupLockedByLeads}
         error={missing(form.groupId)}
@@ -160,7 +166,9 @@ export function ActivityFormFields({
           name="jiraAccounts"
           autoComplete="off"
           value={form.jiraAccounts}
-          onChange={(e) => onFormChange({ ...form, jiraAccounts: e.target.value })}
+          onChange={(e) => {
+            onFormChange({ ...form, jiraAccounts: e.target.value });
+          }}
           placeholder={t("activities.jiraPlaceholder")}
         />
       </Field>

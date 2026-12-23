@@ -47,7 +47,9 @@ export function FeedbackRecordWorkflows({
         <WorkflowToggleButton
           active={active === "edit"}
           controlsId={`feedback-edit-${item.id}`}
-          onOpen={(event) => open("edit", true, event)}
+          onOpen={(event) => {
+            open("edit", true, event);
+          }}
         >
           {tc("actions.edit")}
         </WorkflowToggleButton>
@@ -56,7 +58,9 @@ export function FeedbackRecordWorkflows({
         <WorkflowToggleButton
           active={active === "reply"}
           controlsId={`feedback-reply-${item.id}`}
-          onOpen={(event) => open("reply", true, event)}
+          onOpen={(event) => {
+            open("reply", true, event);
+          }}
         >
           {t("workflows.reply")}
         </WorkflowToggleButton>
@@ -66,7 +70,9 @@ export function FeedbackRecordWorkflows({
           active={active === "dismiss"}
           controlsId={`feedback-dismiss-${item.id}`}
           danger
-          onOpen={(event) => open("dismiss", false, event)}
+          onOpen={(event) => {
+            open("dismiss", false, event);
+          }}
         >
           {t("workflows.dismiss")}
         </WorkflowToggleButton>
@@ -75,7 +81,9 @@ export function FeedbackRecordWorkflows({
         active={active === "delete"}
         item={item}
         onDelete={onDelete}
-        onOpen={(event) => open("delete", false, event)}
+        onOpen={(event) => {
+          open("delete", false, event);
+        }}
         onCancel={close}
       />
       {active === "edit" && onEdit ? (

@@ -78,7 +78,9 @@ function LeadOwnerField({
         name="leadId"
         autoComplete="off"
         value={value}
-        onChange={(e) => onChange(e.target.value)}
+        onChange={(e) => {
+          onChange(e.target.value);
+        }}
       >
         {value === "" && (
           <option value="" disabled>
@@ -129,12 +131,16 @@ function ProductFormFields({
           name="productName"
           autoComplete="off"
           value={form.name}
-          onChange={(e) => onFormChange({ ...form, name: e.target.value })}
+          onChange={(e) => {
+            onFormChange({ ...form, name: e.target.value });
+          }}
         />
       </Field>
       <LeadOwnerField
         value={form.leadId}
-        onChange={(leadId) => onFormChange({ ...form, leadId })}
+        onChange={(leadId) => {
+          onFormChange({ ...form, leadId });
+        }}
         leads={leads}
         retainedOwner={retainedOwner}
         leadProductCount={leadProductCount}

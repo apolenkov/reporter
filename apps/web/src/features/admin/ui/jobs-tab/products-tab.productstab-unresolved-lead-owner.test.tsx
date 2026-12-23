@@ -111,7 +111,9 @@ describe("ProductsTab — unresolved lead owner", () => {
     await user.selectOptions(select, replacementLead.id);
     await user.click(screen.getByRole("button", { name: "Add product" }));
 
-    await waitFor(() => expect(captured["admin.saveProject"]?.calls).toHaveLength(1));
+    await waitFor(() => {
+      expect(captured["admin.saveProject"]?.calls).toHaveLength(1);
+    });
     expect(captured["admin.saveProject"]?.calls[0]).toMatchObject({
       name: "New Product",
       leadId: replacementLead.id,

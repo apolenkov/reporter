@@ -86,7 +86,12 @@ export function armSaveTimer(
   delay: number,
 ): { timer: NodeJS.Timeout; cancel: () => void } {
   const timer = setTimeout(callback, delay);
-  return { timer, cancel: () => clearTimeout(timer) };
+  return {
+    timer,
+    cancel: () => {
+      clearTimeout(timer);
+    },
+  };
 }
 
 // A bare browser transport message ("Failed to fetch") is not actionable.
@@ -164,6 +169,8 @@ export function useBeforeUnloadGuard(dirty: boolean): void {
       event.preventDefault();
     };
     window.addEventListener("beforeunload", handler);
-    return () => window.removeEventListener("beforeunload", handler);
+    return () => {
+      window.removeEventListener("beforeunload", handler);
+    };
   }, [dirty]);
 }

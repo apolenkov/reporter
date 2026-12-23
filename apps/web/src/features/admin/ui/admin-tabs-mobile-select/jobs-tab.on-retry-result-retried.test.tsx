@@ -28,9 +28,15 @@ const toastError = vi.fn<(...args: unknown[]) => void>();
 const toastInfo = vi.fn<(...args: unknown[]) => void>();
 vi.mock("sonner", () => ({
   toast: {
-    success: (...args: unknown[]) => toastSuccess(...args),
-    error: (...args: unknown[]) => toastError(...args),
-    info: (...args: unknown[]) => toastInfo(...args),
+    success: (...args: unknown[]) => {
+      toastSuccess(...args);
+    },
+    error: (...args: unknown[]) => {
+      toastError(...args);
+    },
+    info: (...args: unknown[]) => {
+      toastInfo(...args);
+    },
   },
 }));
 
@@ -138,18 +144,24 @@ describe("JobsTab — BullMQ DLQ admin UI", () => {
     expect(removeMutationFn).not.toHaveBeenCalled();
     await userEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
 
-    await waitFor(() => expect(removeMutationFn).toHaveBeenCalledOnce());
+    await waitFor(() => {
+      expect(removeMutationFn).toHaveBeenCalledOnce();
+    });
     expect(removeMutationFn.mock.calls[0]?.[0]).toEqual({
       queue: "pdf-export",
       jobId: "job-remove",
     });
-    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    });
     expect(toastSuccess).toHaveBeenCalledWith(
       expect.stringMatching(
         /^Job “send-reminder-email” from .+ \(error: SMTP timeout connecting to mailhog:1025\) deleted from failed jobs\.$/,
       ),
     );
-    await waitFor(() => expect(listQuery).toHaveBeenCalledTimes(callsBeforeRemove + 1));
+    await waitFor(() => {
+      expect(listQuery).toHaveBeenCalledTimes(callsBeforeRemove + 1);
+    });
     expect(screen.queryByTestId("jobs-row-job-remove")).not.toBeInTheDocument();
     expect(screen.getByText("No failed PDF export jobs. Queue is clean.")).toBeInTheDocument();
   });

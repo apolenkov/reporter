@@ -136,7 +136,9 @@ function renderTab(tab: ReactElement, listActivities: () => unknown = () => [ACT
 }
 
 async function expectListRefresh(refreshed: { mock: { calls: unknown[][] } }, list: string[]) {
-  await waitFor(() => expect(toast.error).toHaveBeenCalledWith(LIST_REFRESHED));
+  await waitFor(() => {
+    expect(toast.error).toHaveBeenCalledWith(LIST_REFRESHED);
+  });
   expect(refreshed.mock.calls).toContainEqual([{ queryKey: [list] }]);
 }
 
@@ -156,7 +158,9 @@ describe("One-click admin actions on a changed record", () => {
 
     await expectListRefresh(refreshed, ["admin", "snapshot"]);
     expect(deactivate.calls).toEqual([{ userId: "u1", expectedUpdatedAt: VERSION }]);
-    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    });
   });
 
   it("refreshes the groups after a refused restore", async () => {

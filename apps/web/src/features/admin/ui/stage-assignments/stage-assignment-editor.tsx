@@ -94,7 +94,9 @@ function StageCell({
         autoComplete="off"
         data-interaction-effect="mutation-required"
         value={currentAssignee}
-        onChange={(e) => handleChange(e.target.value)}
+        onChange={(e) => {
+          handleChange(e.target.value);
+        }}
         disabled={disabled}
         // A dashed outline marks the coverage gap of a stage without an owner.
         className={currentAssignee ? undefined : "border-dashed text-muted-foreground"}

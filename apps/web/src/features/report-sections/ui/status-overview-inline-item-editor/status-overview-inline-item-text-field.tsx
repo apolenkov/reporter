@@ -45,7 +45,9 @@ export function TextFields(props: FieldProps): JSX.Element {
           value={value.text}
           aria-invalid={!!error("text")}
           aria-describedby={describedBy("text")}
-          onChange={(event) => onChange({ ...value, text: event.target.value })}
+          onChange={(event) => {
+            onChange({ ...value, text: event.target.value });
+          }}
         />
       </label>
       {fieldError("text")}
@@ -96,7 +98,9 @@ export function InlineRecordTextField({
         disabled={pending}
         aria-invalid={Boolean(error)}
         aria-describedby={error ? `${id}-${name}` : undefined}
-        onChange={(event) => onTextChange(event.target.value)}
+        onChange={(event) => {
+          onTextChange(event.target.value);
+        }}
       />
       {error && (
         <span id={`${id}-${name}`} className="text-compact text-[var(--color-destructive)]">
@@ -140,13 +144,13 @@ export function InlineRecordOwnedStages({
             value={stage}
             checked={stageNames.includes(stage)}
             disabled={view.pending}
-            onChange={(event) =>
+            onChange={(event) => {
               onStagesChange(
                 event.target.checked
                   ? [...stageNames, stage]
                   : stageNames.filter((name) => name !== stage),
-              )
-            }
+              );
+            }}
           />
           {stageDisplayName(stage, locale)}
           {!view.eligibleStages.includes(stage) && t("rf.nl")}

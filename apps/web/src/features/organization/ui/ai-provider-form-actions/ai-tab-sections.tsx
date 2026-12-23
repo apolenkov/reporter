@@ -56,7 +56,9 @@ export function useAiSelectionGuard(
     pendingSelection,
     requestAiState,
     applyAiState,
-    closeDiscard: () => setPendingSelection(null),
+    closeDiscard: () => {
+      setPendingSelection(null);
+    },
     setActiveDirty,
     unloadGuardDialog,
   };

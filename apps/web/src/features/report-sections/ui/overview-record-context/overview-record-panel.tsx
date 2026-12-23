@@ -89,7 +89,9 @@ export function OverviewRecordPanel({
       {stepDetails && (
         <OverviewStepDetails
           editor={editor}
-          close={() => setStepDetails(false)}
+          close={() => {
+            setStepDetails(false);
+          }}
           restoreFocus={() => stepDetailsOrigin.current?.focus()}
           save={save}
           error={invalid}
@@ -154,7 +156,9 @@ function usePanelFields({
     canRemove: editor.remove != null,
     t,
   });
-  const askDelete = () => setConfirm("delete");
+  const askDelete = () => {
+    setConfirm("delete");
+  };
   return {
     store,
     value,
@@ -247,7 +251,9 @@ function PanelFields({
               readOnly={occupied}
               aria-describedby={occupied ? noteId : undefined}
               value={value.nextStepText}
-              onChange={(event) => store.setters.setNextStepText(event.target.value)}
+              onChange={(event) => {
+                store.setters.setNextStepText(event.target.value);
+              }}
             />
           </label>
           {occupied && (

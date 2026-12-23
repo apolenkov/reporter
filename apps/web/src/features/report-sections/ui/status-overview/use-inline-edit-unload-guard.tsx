@@ -61,10 +61,14 @@ function navigateTo(href: string, push: (path: string) => void): void {
   const destination = new URL(href, window.location.href);
   if (isAppAddress(destination)) {
     const path = `${destination.pathname}${destination.search}${destination.hash}`;
-    runApprovedClientNavigation(() => push(path));
+    runApprovedClientNavigation(() => {
+      push(path);
+    });
     return;
   }
-  runApprovedDocumentNavigation(() => window.location.assign(destination.href));
+  runApprovedDocumentNavigation(() => {
+    window.location.assign(destination.href);
+  });
 }
 
 // Mounted only while the dialog is open, so components with an idle guard do
@@ -76,7 +80,9 @@ function RouterBridge({
 }): null {
   const router = useRouter();
   useEffect(() => {
-    pushRef.current = (path) => router.push(path);
+    pushRef.current = (path) => {
+      router.push(path);
+    };
     return () => {
       pushRef.current = null;
     };

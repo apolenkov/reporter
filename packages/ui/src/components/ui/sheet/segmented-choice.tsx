@@ -44,7 +44,9 @@ export function SegmentedChoice<T extends string>({
           aria-pressed={value === option.value}
           aria-describedby={describedBy}
           disabled={disabled}
-          onClick={() => onChange(option.value)}
+          onClick={() => {
+            onChange(option.value);
+          }}
           className="aria-pressed:border-[var(--color-toggle-active)] aria-pressed:bg-[var(--color-toggle-active)] aria-pressed:text-[var(--color-primary-foreground)]"
         >
           {option.label}

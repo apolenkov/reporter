@@ -42,7 +42,9 @@ export function PromptEditor({
             aria-label={t("prompts.textareaAria", { displayName })}
             className="mt-3 min-h-64"
             value={instructions[slot]}
-            onChange={(event) => onChange(slot, event.target.value)}
+            onChange={(event) => {
+              onChange(slot, event.target.value);
+            }}
             disabled={busy}
           />
         </details>
@@ -105,7 +107,9 @@ export function PromptHistory({
             type="button"
             className={`flex w-full items-center justify-between rounded border px-3 py-2 text-left text-sm ${bundle.id === selected.id ? "border-[var(--color-brand-accent)] bg-[var(--color-surface-hover)]" : "border-[var(--color-border)]"}`}
             aria-pressed={bundle.id === selected.id}
-            onClick={() => onSelect(bundle)}
+            onClick={() => {
+              onSelect(bundle);
+            }}
           >
             <span>
               {t("prompts.versionItem", {

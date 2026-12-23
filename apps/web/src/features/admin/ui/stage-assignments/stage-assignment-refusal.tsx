@@ -51,12 +51,12 @@ export function StageAssignmentRefusal({
           <Button
             type="button"
             variant="outline"
-            onClick={() =>
+            onClick={() => {
               saveMut.mutate({
                 ...choice,
                 expectedUserId: assignmentByStage.get(choice.stageId)?.userId ?? null,
-              })
-            }
+              });
+            }}
           >
             {t("products.stages.assignRefused", { name: shortName(lead) })}
           </Button>

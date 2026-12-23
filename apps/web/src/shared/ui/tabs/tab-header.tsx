@@ -116,7 +116,9 @@ function HeaderFilters({
           className="shrink-0 whitespace-nowrap sm:hidden"
           aria-expanded={filtersOpen}
           aria-controls={filtersPanelId}
-          onClick={() => setFiltersOpen((open) => !open)}
+          onClick={() => {
+            setFiltersOpen((open) => !open);
+          }}
           data-testid={`${testId}-filters-toggle`}
         >
           {t("filters.toggle", { count: filtersActiveCount })}
@@ -222,7 +224,9 @@ export function TabSearch({
       type="search"
       disabled={disabled}
       value={value}
-      onChange={(e) => onChange(e.target.value)}
+      onChange={(e) => {
+        onChange(e.target.value);
+      }}
       placeholder={placeholder ?? t("tabs.searchPlaceholder")}
       data-testid={testId}
       aria-label={label ? undefined : (ariaLabel ?? placeholder ?? t("tabs.searchAria"))}
@@ -265,7 +269,9 @@ export function TabFilter({
   const select = (
     <Select
       value={value}
-      onChange={(e) => onChange(e.target.value)}
+      onChange={(e) => {
+        onChange(e.target.value);
+      }}
       data-testid={testId}
       aria-label={label ? undefined : (ariaLabel ?? t("tabs.filterAria"))}
       aria-describedby={ariaDescribedBy}

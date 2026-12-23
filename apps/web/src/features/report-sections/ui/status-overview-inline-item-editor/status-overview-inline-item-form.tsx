@@ -95,7 +95,9 @@ export function StatusOverviewInlineItemForm(props: ItemComposerProps): JSX.Elem
         size="touch"
         aria-expanded={expanded}
         aria-controls={`${id}-details`}
-        onClick={() => setDetailsOpen(!expanded)}
+        onClick={() => {
+          setDetailsOpen(!expanded);
+        }}
       >
         {t("if.d")}
       </Button>
@@ -143,7 +145,9 @@ function Actions({
         variant="outline"
         size="touch"
         disabled={disabled}
-        onClick={() => onSubmit("save-and-add-another")}
+        onClick={() => {
+          onSubmit("save-and-add-another");
+        }}
       >
         {t("sh.sa")}
       </Button>
@@ -164,7 +168,9 @@ function AdvancedFields(props: FieldProps) {
           value={value.nextStepText}
           aria-invalid={!!error("nextStepText")}
           aria-describedby={describedBy("nextStepText")}
-          onChange={(event) => onChange({ ...value, nextStepText: event.target.value })}
+          onChange={(event) => {
+            onChange({ ...value, nextStepText: event.target.value });
+          }}
         />
       </label>
       {fieldError("nextStepText")}
@@ -185,12 +191,12 @@ function ProgressFields(props: FieldProps) {
           value={value.status}
           aria-invalid={!!error("status")}
           aria-describedby={describedBy("status")}
-          onChange={(event) =>
+          onChange={(event) => {
             onChange({
               ...value,
               status: event.target.value as ItemComposerProps["value"]["status"],
-            })
-          }
+            });
+          }}
         >
           <option value="planned">{statusLabel("planned", target.week, t, tc)}</option>
           <option value="in_progress">{statusLabel("in_progress", target.week, t, tc)}</option>
@@ -210,7 +216,9 @@ function ProgressFields(props: FieldProps) {
               value={value.pausedReason}
               aria-invalid={!!error("pausedReason")}
               aria-describedby={describedBy("pausedReason")}
-              onChange={(event) => onChange({ ...value, pausedReason: event.target.value })}
+              onChange={(event) => {
+                onChange({ ...value, pausedReason: event.target.value });
+              }}
             />
           </label>
           {fieldError("pausedReason")}
@@ -248,14 +256,14 @@ function StageFields(props: FieldProps) {
           <Checkbox
             name="stageNames"
             checked={value.stageNames.includes(stage)}
-            onChange={(event) =>
+            onChange={(event) => {
               onChange({
                 ...value,
                 stageNames: event.target.checked
                   ? [...value.stageNames, stage]
                   : value.stageNames.filter((name) => name !== stage),
-              })
-            }
+              });
+            }}
           />
           {stageDisplayName(stage, locale)}
         </label>
@@ -270,12 +278,12 @@ function StageFields(props: FieldProps) {
               variant="outline"
               size="touch"
               aria-label={t("if.ru", { stage: stageDisplayName(stage, locale) })}
-              onClick={() =>
+              onClick={() => {
                 onChange({
                   ...value,
                   stageNames: value.stageNames.filter((name) => name !== stage),
-                })
-              }
+                });
+              }}
             >
               {tc("actions.remove")}
             </Button>

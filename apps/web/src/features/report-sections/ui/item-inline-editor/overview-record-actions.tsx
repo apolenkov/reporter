@@ -60,7 +60,9 @@ export function RecordAction({
           aria-keyshortcuts={shortcutId ? ariaKeyshortcuts(shortcutId) : undefined}
           aria-disabled={!!reason}
           onUnavailable={() => toast.info(reason)}
-          onClick={(event) => act(event.currentTarget)}
+          onClick={(event) => {
+            act(event.currentTarget);
+          }}
         >
           <Icon aria-hidden="true" />
         </Button>

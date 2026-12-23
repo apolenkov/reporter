@@ -27,7 +27,9 @@ function ActiveToggle({ form, onChange }: Pick<PolicyFormFooterProps, "form" | "
         name="reminder-active"
         autoComplete="off"
         checked={form.active}
-        onChange={(e) => onChange((prev) => ({ ...prev, active: e.target.checked }))}
+        onChange={(e) => {
+          onChange((prev) => ({ ...prev, active: e.target.checked }));
+        }}
       />
       <span>{t("reminders.form.activeLabel")}</span>
     </label>

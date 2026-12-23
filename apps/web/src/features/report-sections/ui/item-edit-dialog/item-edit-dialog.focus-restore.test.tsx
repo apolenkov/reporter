@@ -24,11 +24,18 @@ function Harness({ kind }: { readonly kind: "item" | "risk" }) {
     products,
     stagesForProduct: () => ["Dev"],
     onSave: () => undefined,
-    onCancel: () => setOpen(false),
+    onCancel: () => {
+      setOpen(false);
+    },
   };
   return (
     <main tabIndex={-1}>
-      <button type="button" onClick={() => setOpen(true)}>
+      <button
+        type="button"
+        onClick={() => {
+          setOpen(true);
+        }}
+      >
         Edit
       </button>
       <PortalTargetProvider target={target}>

@@ -73,9 +73,9 @@ describe("OverviewWeekGrid", () => {
     expect(screen.getByText("1 of 3 answered")).toBeVisible();
 
     await user.click(screen.getByRole("link", { name: "2 plans to answer" }));
-    await vi.waitFor(() =>
-      expect(screen.getByRole("button", { name: "Answer first plan" })).toHaveFocus(),
-    );
+    await vi.waitFor(() => {
+      expect(screen.getByRole("button", { name: "Answer first plan" })).toHaveFocus();
+    });
     expect(table).toHaveAttribute("data-week", "current");
     expect(screen.getByRole("textbox")).toHaveValue("Retained text");
   });
@@ -144,10 +144,11 @@ function stubResizeWidth() {
       disconnect = vi.fn();
     },
   );
-  return (value: number) =>
+  return (value: number) => {
     act(() =>
       resize?.([{ contentRect: { width: value } }] as ResizeObserverEntry[], {} as ResizeObserver),
     );
+  };
 }
 
 it("stacks editable weeks without tabs and keeps tabs for non-stacked week grids", () => {
@@ -190,8 +191,19 @@ function DraftAndEditor() {
   const [editorOpen, setEditorOpen] = useState(false);
   return (
     <div>
-      <input aria-label="Draft" value={text} onChange={(event) => setText(event.target.value)} />
-      <button type="button" onClick={() => setEditorOpen(true)}>
+      <input
+        aria-label="Draft"
+        value={text}
+        onChange={(event) => {
+          setText(event.target.value);
+        }}
+      />
+      <button
+        type="button"
+        onClick={() => {
+          setEditorOpen(true);
+        }}
+      >
         Open editor
       </button>
       {editorOpen && <p>Editor open</p>}

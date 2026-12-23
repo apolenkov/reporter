@@ -238,7 +238,9 @@ describe("lead draft writes across navigation", () => {
       const harness = mountDraft();
       const reload = Promise.withResolvers<unknown>();
       harness.refetchSection.mockReturnValue(reload.promise);
-      act(() => harness.result.current.reloadAfterConflict());
+      act(() => {
+        harness.result.current.reloadAfterConflict();
+      });
       expect(harness.refetchSection).toHaveBeenCalledOnce();
       harness.rerender(sectionB);
 

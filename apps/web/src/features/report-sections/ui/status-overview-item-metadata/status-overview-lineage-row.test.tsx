@@ -180,7 +180,9 @@ describe("mobile lineage layout", () => {
             <button
               aria-expanded={expanded}
               aria-controls="previous-rows"
-              onClick={() => setExpanded(!expanded)}
+              onClick={() => {
+                setExpanded(!expanded);
+              }}
             >
               Show previous rows
             </button>

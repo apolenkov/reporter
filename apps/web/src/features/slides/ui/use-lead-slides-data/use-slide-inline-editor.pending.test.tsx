@@ -144,7 +144,9 @@ function setup() {
   return {
     pending,
     save,
-    rerenderSection: (section: ReportSectionReadModel) => rendered.rerender(ui(section)),
+    rerenderSection: (section: ReportSectionReadModel) => {
+      rendered.rerender(ui(section));
+    },
   };
 }
 
@@ -183,7 +185,9 @@ describe("slide pending writes with real record dialogs", () => {
       await user.clear(input);
       await user.type(input, "Sent A");
       await user.click(screen.getByRole("button", { name: saveLabel }));
-      await waitFor(() => expect(save.calls).toHaveLength(1));
+      await waitFor(() => {
+        expect(save.calls).toHaveLength(1);
+      });
       const dialog = screen.getByRole("dialog");
       expect(dialog).toHaveAttribute("aria-busy", "true");
       for (const role of ["textbox", "combobox", "button"] as const) {
@@ -211,11 +215,15 @@ describe("slide pending writes with real record dialogs", () => {
         pending.reject(new Error("Save unavailable"));
         await pending.promise.catch(() => undefined);
       });
-      await waitFor(() => expect(input).toBeEnabled());
+      await waitFor(() => {
+        expect(input).toBeEnabled();
+      });
       expect(input).toHaveValue("Sent A");
       await user.type(input, " revised");
       await user.click(screen.getByRole("button", { name: saveLabel }));
-      await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+      await waitFor(() => {
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      });
       expect(save.calls).toHaveLength(2);
       expect(save.calls[1]).toMatchObject({
         [field]: [expect.objectContaining({ [textKey]: "Sent A revised" })],
@@ -234,7 +242,9 @@ describe("slide pending writes with real record dialogs", () => {
     await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
     expect(cancel).toHaveFocus();
     await user.click(cancel);
-    await waitFor(() => expect(row).toHaveFocus());
+    await waitFor(() => {
+      expect(row).toHaveFocus();
+    });
   });
 
   it("moves focus to the deck when the deleted row is gone", async () => {
@@ -252,8 +262,12 @@ describe("slide pending writes with real record dialogs", () => {
       await pending.promise;
       rerenderSection(section);
     });
-    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
-    await waitFor(() => expect(screen.getByTestId("deck")).toHaveFocus());
+    await waitFor(() => {
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    });
+    await waitFor(() => {
+      expect(screen.getByTestId("deck")).toHaveFocus();
+    });
   });
 
   it("locks the actual delete confirmation and closes on success", async () => {
@@ -263,7 +277,9 @@ describe("slide pending writes with real record dialogs", () => {
     await user.click(screen.getByRole("button", { name: "Delete" }));
     const confirmation = screen.getByRole("alertdialog");
     await user.click(within(confirmation).getByRole("button", { name: "Delete" }));
-    await waitFor(() => expect(save.calls).toHaveLength(1));
+    await waitFor(() => {
+      expect(save.calls).toHaveLength(1);
+    });
     expect(within(confirmation).getByRole("button", { name: "Delete" })).toBeDisabled();
     expect(within(confirmation).getByRole("button", { name: "Cancel" })).toBeDisabled();
     fireEvent.keyDown(document, { key: "Escape" });
@@ -272,7 +288,9 @@ describe("slide pending writes with real record dialogs", () => {
       pending.resolve({ ...makeSection(), version: 2 });
       await pending.promise;
     });
-    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    });
     expect(save.calls[0]).toMatchObject({ items: [] });
   });
 
@@ -344,10 +362,14 @@ describe("slide conflict through its real section query producer", () => {
         </TRPCProxyContext.Provider>
       </QueryClientProvider>,
     );
-    await waitFor(() => expect(screen.getByTestId("read-state")).toHaveTextContent("loaded"));
+    await waitFor(() => {
+      expect(screen.getByTestId("read-state")).toHaveTextContent("loaded");
+    });
     fireEvent.click(screen.getByRole("button", { name: "Open loaded item" }));
     fireEvent.click(screen.getByRole("button", { name: "Save item" }));
-    await waitFor(() => expect(reads).toBe(2));
+    await waitFor(() => {
+      expect(reads).toBe(2);
+    });
     expect(toastError).not.toHaveBeenCalled();
     await act(async () => {
       if (fails) reload.reject(new Error("Read unavailable"));
@@ -358,11 +380,11 @@ describe("slide conflict through its real section query producer", () => {
         });
       await reload.promise.catch(() => undefined);
     });
-    await waitFor(() =>
+    await waitFor(() => {
       expect(toastError).toHaveBeenCalledWith(
         expect.stringContaining(fails ? "Reload failed" : "Reloaded the latest version"),
-      ),
-    );
+      );
+    });
     expect(toastError).not.toHaveBeenCalledWith(
       expect.stringContaining(fails ? "Reloaded the latest version" : "Reload failed"),
     );
@@ -396,7 +418,9 @@ describe("slide editor same-record placement refresh", () => {
       </QueryClientProvider>,
     );
     const user = userEvent.setup();
-    await waitFor(() => expect(screen.getByTestId("read-state")).toHaveTextContent("loaded"));
+    await waitFor(() => {
+      expect(screen.getByTestId("read-state")).toHaveTextContent("loaded");
+    });
     await user.click(screen.getByRole("button", { name: "Open loaded item" }));
     const input = screen.getByLabelText(/Description/);
     await user.clear(input);
@@ -412,7 +436,9 @@ describe("slide editor same-record placement refresh", () => {
     expect(screen.queryByRole("button", { name: "Not started" })).not.toBeInTheDocument();
     expect(screen.getByLabelText(/Description/)).toHaveValue("Unsaved author text");
     await user.click(screen.getByRole("button", { name: "Save item" }));
-    await waitFor(() => expect(save.calls).toHaveLength(1));
+    await waitFor(() => {
+      expect(save.calls).toHaveLength(1);
+    });
     expect(save.calls[0]).toMatchObject({
       version: 2,
       items: [
@@ -429,7 +455,9 @@ describe("slide editor same-record placement refresh", () => {
       pending.reject(new Error("Save unavailable"));
       await pending.promise.catch(() => undefined);
     });
-    await waitFor(() => expect(screen.getByLabelText(/Description/)).toBeEnabled());
+    await waitFor(() => {
+      expect(screen.getByLabelText(/Description/)).toBeEnabled();
+    });
     expect(screen.getByLabelText(/Description/)).toHaveValue("Unsaved author text");
     expect(screen.getByRole("button", { name: "Planned" })).toBeInTheDocument();
   });

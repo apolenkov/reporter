@@ -24,7 +24,9 @@ function CompletionChoice({ flow }: { readonly flow: StatusInputFlow }) {
     if (flow.busy) return;
     firstAction.current?.focus();
     const frame = requestAnimationFrame(() => firstAction.current?.focus());
-    return () => cancelAnimationFrame(frame);
+    return () => {
+      cancelAnimationFrame(frame);
+    };
   }, [flow.busy]);
   return (
     <div

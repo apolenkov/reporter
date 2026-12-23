@@ -119,9 +119,9 @@ function leadProductCandidates(
     });
   };
 
-  section.referencedProjects.forEach((project) =>
-    addReferenced(project.projectId, project.projectName),
-  );
+  section.referencedProjects.forEach((project) => {
+    addReferenced(project.projectId, project.projectName);
+  });
   section.items.forEach((item) => {
     if (item.projectId) addReferenced(item.projectId);
   });

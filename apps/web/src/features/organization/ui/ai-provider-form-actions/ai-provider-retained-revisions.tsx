@@ -60,7 +60,9 @@ function RetainedRevisionRow({
           className="shrink-0"
           disabled={busy && !restorePending}
           busy={restorePending}
-          onClick={() => onRequest("restore")}
+          onClick={() => {
+            onRequest("restore");
+          }}
         >
           {restorePending ? t("diagnostics.restoring") : t("diagnostics.restore")}
         </Button>
@@ -72,7 +74,9 @@ function RetainedRevisionRow({
           className="shrink-0"
           disabled={busy && !discardPending}
           busy={discardPending}
-          onClick={() => onRequest("discard")}
+          onClick={() => {
+            onRequest("discard");
+          }}
         >
           {discardPending ? t("diagnostics.discarding") : t("diagnostics.discard")}
         </Button>
@@ -118,12 +122,16 @@ export function AiProviderRetainedRevisions({
           busy={busy}
           restorePending={restorePendingRevisionId === revision.id}
           discardPending={discardPendingRevisionId === revision.id}
-          onRequest={(action) => setConfirmation({ action, revisionId: revision.id })}
+          onRequest={(action) => {
+            setConfirmation({ action, revisionId: revision.id });
+          }}
         />
       ))}
       <ConfirmationDialog
         open={confirmation !== null}
-        onClose={() => setConfirmation(null)}
+        onClose={() => {
+          setConfirmation(null);
+        }}
         onConfirm={() => {
           if (!confirmation) return;
           if (confirmation.action === "restore") onRestore(confirmation.revisionId);

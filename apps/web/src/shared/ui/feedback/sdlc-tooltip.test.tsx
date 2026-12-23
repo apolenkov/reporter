@@ -40,7 +40,9 @@ describe("SdlcTooltipProvider", () => {
     expect(await screen.findByRole("tooltip")).toHaveTextContent("probe tooltip");
 
     fireEvent.blur(trigger);
-    await waitFor(() => expect(screen.queryByRole("tooltip")).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+    });
 
     trigger.focus();
     expect(await screen.findByRole("tooltip")).toHaveTextContent("probe tooltip");

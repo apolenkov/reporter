@@ -21,8 +21,12 @@ const toastError = vi.fn<(...args: unknown[]) => void>();
 const anchorClick = vi.fn();
 vi.mock("sonner", () => ({
   toast: {
-    success: (...args: unknown[]) => toastSuccess(...args),
-    error: (...args: unknown[]) => toastError(...args),
+    success: (...args: unknown[]) => {
+      toastSuccess(...args);
+    },
+    error: (...args: unknown[]) => {
+      toastError(...args);
+    },
   },
 }));
 
@@ -203,7 +207,9 @@ describe("ExportPdfButton", () => {
       target: document.body,
       coords: { clientX: 1000, clientY: 1000 },
     });
-    await waitFor(() => expect(screen.queryByRole("tooltip")).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+    });
     expect(trigger).toHaveAccessibleDescription(DISABLED_REASON);
     expect(trigger).toHaveAttribute("aria-describedby", reason.id);
   });
@@ -239,8 +245,12 @@ describe("ExportPdfButton", () => {
     expect(button).toBeDisabled();
     expect(expectDefined(captured["pdfExport.request"]).mutationFn).not.toHaveBeenCalled();
 
-    act(() => trigger.blur());
-    await waitFor(() => expect(screen.queryByRole("tooltip")).not.toBeInTheDocument());
+    act(() => {
+      trigger.blur();
+    });
+    await waitFor(() => {
+      expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+    });
     expect(trigger).toHaveAccessibleDescription(DISABLED_REASON);
     expect(trigger).toHaveAttribute("aria-describedby", reason.id);
   });
@@ -303,7 +313,9 @@ describe("ExportPdfButton", () => {
       "href",
       ARTIFACT_URL,
     );
-    await waitFor(() => expect(button).not.toBeDisabled());
+    await waitFor(() => {
+      expect(button).not.toBeDisabled();
+    });
 
     await userEvent.click(button);
     await waitFor(() => {
@@ -446,7 +458,12 @@ describe("ExportPdfButton", () => {
     function LocaleToggle() {
       const setLocale = useSetAppLocale();
       return (
-        <button type="button" onClick={() => setLocale("en")}>
+        <button
+          type="button"
+          onClick={() => {
+            setLocale("en");
+          }}
+        >
           Switch to EN
         </button>
       );

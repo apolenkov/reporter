@@ -117,7 +117,9 @@ function useRemindersListState(policies: readonly AdminReminderPolicyView[]) {
   const locale = useAppLocale();
   const url = useUrlFilters([{ name: "search", param: "remindersSearch", fallback: "" }]);
   const search = url.values.search;
-  const setSearch = (next: string): void => url.setFilter("search", next);
+  const setSearch = (next: string): void => {
+    url.setFilter("search", next);
+  };
   const [pendingDelete, setPendingDelete] = useState<AdminReminderPolicyView | null>(null);
   const deleteTriggerRef = useRef<HTMLElement | null>(null);
   // Ids of reminders whose own save/remove is in flight — so each mutation
@@ -144,7 +146,9 @@ function useRemindersListState(policies: readonly AdminReminderPolicyView[]) {
       deleteTriggerRef.current = trigger ?? null;
       setPendingDelete(policy);
     },
-    closeDelete: () => setPendingDelete(null),
+    closeDelete: () => {
+      setPendingDelete(null);
+    },
     busyIds,
     setBusyIds,
     now,
@@ -185,13 +189,13 @@ export function useRemindersTabState(
   const t = useTranslations("adminOps");
   const editorState = useReminderEditor(policies, defaultTimezone);
   const listState = useRemindersListState(policies);
-  const { editorSaveMut, toggleMut, removeMut } = useReminderPolicyMutations((policyId) =>
+  const { editorSaveMut, toggleMut, removeMut } = useReminderPolicyMutations((policyId) => {
     listState.setBusyIds((previous) => {
       const next = new Set(previous);
       next.delete(policyId);
       return next;
-    }),
-  );
+    });
+  });
 
   return {
     ...editorState,

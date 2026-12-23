@@ -128,7 +128,9 @@ export function useDraftConflict(
   }, [conflict, draft, reload]);
   const visible = open.length > 0 && (reload !== "pending" || conflict?.listed === true);
 
-  useEffect(() => input.observeDraft(draft, version), [draft, input, version]);
+  useEffect(() => {
+    input.observeDraft(draft, version);
+  }, [draft, input, version]);
   useBeforeUnloadGuard(open.length > 0);
 
   useEffect(() => {
@@ -157,10 +159,9 @@ export function useDraftConflict(
       );
   }, [conflict, id, open, reload, t]);
 
-  const close = useCallback(
-    () => setConflicts((all) => ({ ...all, [id]: undefined })),
-    [id, setConflicts],
-  );
+  const close = useCallback(() => {
+    setConflicts((all) => ({ ...all, [id]: undefined }));
+  }, [id, setConflicts]);
   return { input, begin, open, reload, visible, close };
 }
 
@@ -179,7 +180,9 @@ export function useConflictBaseline({
   useEffect(() => {
     if (serverSection?.version === version) input.rebase(serverSection);
   }, [input, serverSection, version]);
-  useEffect(() => input.observeRecovery(recoveryOpen), [input, recoveryOpen]);
+  useEffect(() => {
+    input.observeRecovery(recoveryOpen);
+  }, [input, recoveryOpen]);
 }
 
 // A record editor saves its own patch and keeps the input if the save is
@@ -249,7 +252,9 @@ export function useConflictAwareWrites<Saved>({
         canRestore: !readOnly && reload === "done" && canRestoreEdit(draft, edit),
       })),
       reload,
-      restore: (edit) => apply({ kind: "restore-edit", edit }),
+      restore: (edit) => {
+        apply({ kind: "restore-edit", edit });
+      },
       loadAgain,
       close,
     };

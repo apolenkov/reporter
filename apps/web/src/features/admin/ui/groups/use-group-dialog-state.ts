@@ -47,9 +47,13 @@ export function useGroupDialogState(): GroupDialogState {
       archiveTriggerRef.current = trigger ?? null;
       setArchiveTarget(group);
     },
-    closeArchive: () => setArchiveTarget(null),
+    closeArchive: () => {
+      setArchiveTarget(null);
+    },
     showDialog,
-    closeDialog: () => setShowDialog(false),
+    closeDialog: () => {
+      setShowDialog(false);
+    },
     form,
     setForm,
     reloadKey,

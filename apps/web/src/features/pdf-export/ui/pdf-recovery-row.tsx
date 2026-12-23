@@ -154,7 +154,9 @@ function PdfRecoveryActions({
           type="button"
           variant="outline"
           size="sm"
-          onClick={() => onRetry(job)}
+          onClick={() => {
+            onRetry(job);
+          }}
           busy={isRetrying}
           disabled={retryPending && retryingId !== job.jobId}
           aria-label={isRetrying ? undefined : t("pdf.retryAria", { period, time: created })}
@@ -227,7 +229,9 @@ export function PdfRecoveryRow({
           retryingId={retryingId}
           retryPending={retryPending}
           onRetry={onRetry}
-          onToggle={() => setExpanded((current) => !current)}
+          onToggle={() => {
+            setExpanded((current) => !current);
+          }}
         />
       </TableRow>
       {expanded ? (

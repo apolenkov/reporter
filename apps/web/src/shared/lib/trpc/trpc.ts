@@ -109,15 +109,21 @@ function forwardUnlessRedirecting<TValue, TError>(
   handle: (err: unknown) => boolean,
 ): () => void {
   const subscription = source.subscribe({
-    next: (value) => observer.next(value),
+    next: (value) => {
+      observer.next(value);
+    },
     error: (err) => {
       // Redirect is in flight — do not propagate the error.
       if (handle(err)) return;
       observer.error(err);
     },
-    complete: () => observer.complete(),
+    complete: () => {
+      observer.complete();
+    },
   });
-  return () => subscription.unsubscribe();
+  return () => {
+    subscription.unsubscribe();
+  };
 }
 
 // Runs before httpBatchLink; swallows the error once redirect is in flight

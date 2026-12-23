@@ -32,13 +32,17 @@ function ContinueButton({ onContinue }: { readonly onContinue: () => Promise<voi
       size="touch"
       busy={busy}
       // A press keeps the cursor in the field where the person is typing.
-      onMouseDown={(event) => event.preventDefault()}
+      onMouseDown={(event) => {
+        event.preventDefault();
+      }}
       onFocus={({ relatedTarget }: FocusEvent) => {
         cameFromRef.current = relatedTarget instanceof HTMLElement ? relatedTarget : null;
       }}
       onClick={() => {
         setBusy(true);
-        void onContinue().finally(() => setBusy(false));
+        void onContinue().finally(() => {
+          setBusy(false);
+        });
       }}
     >
       {t("continue")}

@@ -116,10 +116,11 @@ describe("Action Log request code", () => {
     );
 
     await waitFor(
-      () =>
+      () => {
         expect(listQuery).toHaveBeenLastCalledWith(
           expect.objectContaining({ query: EVENT.correlationId }),
-        ),
+        );
+      },
       { timeout: 1500 },
     );
     expect(await screen.findByText("Saved user")).toBeInTheDocument();

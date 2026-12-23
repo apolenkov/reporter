@@ -161,9 +161,9 @@ describe("main-content skip-link focus contract", () => {
     ).toBe(false);
   });
 
-  it.each(MAIN_CONTENT_ROUTES)("$path exposes a programmatically focusable main target", (path) =>
-    expect(hasFocusableMainContentRoute(path)).toBe(true),
-  );
+  it.each(MAIN_CONTENT_ROUTES)("$path exposes a programmatically focusable main target", (path) => {
+    expect(hasFocusableMainContentRoute(path)).toBe(true);
+  });
 });
 
 describe("main-content focus presentation contract", () => {

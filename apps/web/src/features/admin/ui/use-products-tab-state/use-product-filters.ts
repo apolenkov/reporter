@@ -180,13 +180,21 @@ export function useProductFilters({
 
   return {
     localSearch,
-    setLocalSearch: (next) => url.setFilter("search", next),
+    setLocalSearch: (next) => {
+      url.setFilter("search", next);
+    },
     unassignedOnly,
-    setUnassignedOnly: (next) => url.setFilter("unassigned", next ? "unassigned" : "all"),
+    setUnassignedOnly: (next) => {
+      url.setFilter("unassigned", next ? "unassigned" : "all");
+    },
     groupFilter,
-    setGroupFilter: (next) => url.setFilter("group", next),
+    setGroupFilter: (next) => {
+      url.setFilter("group", next);
+    },
     leadFilter,
-    setLeadFilter: (next) => url.setFilter("lead", next),
+    setLeadFilter: (next) => {
+      url.setFilter("lead", next);
+    },
     groupOptions,
     leadOptions,
     activeFilterCount:

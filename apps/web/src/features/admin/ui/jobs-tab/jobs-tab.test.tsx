@@ -16,9 +16,15 @@ const toastError = vi.fn<(...args: unknown[]) => void>();
 const toastInfo = vi.fn<(...args: unknown[]) => void>();
 vi.mock("sonner", () => ({
   toast: {
-    success: (...args: unknown[]) => toastSuccess(...args),
-    error: (...args: unknown[]) => toastError(...args),
-    info: (...args: unknown[]) => toastInfo(...args),
+    success: (...args: unknown[]) => {
+      toastSuccess(...args);
+    },
+    error: (...args: unknown[]) => {
+      toastError(...args);
+    },
+    info: (...args: unknown[]) => {
+      toastInfo(...args);
+    },
   },
 }));
 
@@ -328,7 +334,9 @@ describe("JobsTab — BullMQ DLQ admin UI", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Failed to load list. The server is temporarily unavailable. Try again in a minute.",
     );
-    await waitFor(() => expect(logClientError).toHaveBeenCalledTimes(1));
+    await waitFor(() => {
+      expect(logClientError).toHaveBeenCalledTimes(1);
+    });
     expect(logClientError).toHaveBeenCalledWith(
       "admin.jobs.list_failed",
       expect.objectContaining({ message: "Failed to fetch" }),

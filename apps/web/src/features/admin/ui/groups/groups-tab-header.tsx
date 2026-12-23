@@ -49,11 +49,11 @@ export function GroupsTabHeader({
       filters={
         <TabFilter
           value={archiveFilter}
-          onChange={(value) =>
+          onChange={(value) => {
             onArchiveFilterChange(
               archiveOptions.find((option) => option.value === value)?.value ?? "active",
-            )
-          }
+            );
+          }}
           options={archiveOptions}
           testId="groups-archive-filter"
           ariaLabel={t("groups.filterAria")}

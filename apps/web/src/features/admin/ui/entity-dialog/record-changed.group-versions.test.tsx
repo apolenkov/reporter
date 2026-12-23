@@ -86,11 +86,15 @@ describe("GroupsTab row versions", () => {
     const { save } = renderTab();
     await openNewGroup(user, "First");
     await submitGroup(user);
-    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
 
     await openNewGroup(user, "Second");
     await submitGroup(user);
-    await waitFor(() => expect(save.calls).toHaveLength(2));
+    await waitFor(() => {
+      expect(save.calls).toHaveLength(2);
+    });
 
     expect(save.calls[1]).toMatchObject({ name: "Second" });
     expect(save.calls[1]).not.toHaveProperty("expectedUpdatedAt");
@@ -106,7 +110,9 @@ describe("GroupsTab row versions", () => {
     await screen.findByRole("alert");
 
     await submitGroup(user);
-    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
 
     expect(save.calls).toMatchObject([
       { id: "g-1", expectedUpdatedAt: GROUP.updatedAt },

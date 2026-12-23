@@ -41,7 +41,9 @@ export function StageLegend(): JSX.Element {
         variant="bare"
         aria-expanded={open}
         aria-controls={panelId}
-        onClick={() => setOpen((previous) => !previous)}
+        onClick={() => {
+          setOpen((previous) => !previous);
+        }}
         className="inline-flex min-h-[var(--touch-target-min)] items-center gap-1.5 rounded-[var(--radius-sm)] px-1.5 text-compact font-semibold text-[var(--color-primary)] hover:bg-[var(--color-surface-hover)]"
       >
         <ChevronDown aria-hidden="true" className={`size-4 ${open ? "" : "-rotate-90"}`} />

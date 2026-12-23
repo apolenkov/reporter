@@ -48,7 +48,9 @@ function NameFields({ form, onFormChange, showErrors }: FormBinding & ErrorVisib
         name={key}
         autoComplete={autoComplete}
         value={form[key]}
-        onChange={(e) => onFormChange({ ...form, [key]: e.target.value })}
+        onChange={(e) => {
+          onFormChange({ ...form, [key]: e.target.value });
+        }}
       />
     </Field>
   ));
@@ -72,8 +74,12 @@ function EmailField({ form, onFormChange, showErrors }: FormBinding & ErrorVisib
         autoComplete="email"
         spellCheck={false}
         value={form.email}
-        onChange={(e) => onFormChange({ ...form, email: e.target.value })}
-        onBlur={() => setVisited(true)}
+        onChange={(e) => {
+          onFormChange({ ...form, email: e.target.value });
+        }}
+        onBlur={() => {
+          setVisited(true);
+        }}
       />
     </Field>
   );
@@ -117,7 +123,9 @@ function RoleField({
         autoComplete="off"
         value={form.role}
         disabled={roleLocked}
-        onChange={(e) => onFormChange(withRole(form, e.target.value as DbRole, activeGroups))}
+        onChange={(e) => {
+          onFormChange(withRole(form, e.target.value as DbRole, activeGroups));
+        }}
       >
         <option value="lead">{common("roles.lead")}</option>
         <option value="head">{common("roles.head")}</option>
@@ -145,7 +153,9 @@ function GroupField({
         name="groupId"
         autoComplete="off"
         value={form.groupId ?? ""}
-        onChange={(e) => onFormChange({ ...form, groupId: e.target.value })}
+        onChange={(e) => {
+          onFormChange({ ...form, groupId: e.target.value });
+        }}
         disabled={isViewer || groupOptions.length <= 1}
       >
         {isViewer && <option value="">{t("users.noOwningGroup")}</option>}

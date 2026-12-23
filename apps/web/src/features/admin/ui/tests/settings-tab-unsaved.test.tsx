@@ -30,7 +30,9 @@ describe("SettingsTab — unsaved input and unchanged saves", () => {
     const user = userEvent.setup();
 
     const identitySave = await screen.findByRole("button", { name: /save identity/i });
-    await waitFor(() => expect(identitySave).toBeDisabled());
+    await waitFor(() => {
+      expect(identitySave).toBeDisabled();
+    });
     expect(identitySave).toHaveAccessibleDescription("No changes to save.");
 
     await user.click(screen.getByRole("tab", { name: "Period rules" }));
@@ -212,7 +214,9 @@ describe("SettingsTab — unsaved input and unchanged saves", () => {
       const dialog = await screen.findByRole("alertdialog");
       await user.click(within(dialog).getByRole("button", { name: "Keep editing" }));
 
-      await waitFor(() => expect(selector).toHaveFocus());
+      await waitFor(() => {
+        expect(selector).toHaveFocus();
+      });
       expect(matchMedia).toHaveBeenCalledWith("(width < 48rem)");
     } finally {
       vi.unstubAllGlobals();

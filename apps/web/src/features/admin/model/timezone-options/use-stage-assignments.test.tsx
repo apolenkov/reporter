@@ -124,7 +124,9 @@ describe("useStageAssignmentData — lead scoping", () => {
       },
     ]);
 
-    await waitFor(() => expect(result.current.filteredLeads).toHaveLength(1));
+    await waitFor(() => {
+      expect(result.current.filteredLeads).toHaveLength(1);
+    });
     expect(result.current.filteredLeads[0]?.id).toBe("u-1");
   });
 
@@ -137,7 +139,9 @@ describe("useStageAssignmentData — lead scoping", () => {
       },
     ]);
 
-    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    await waitFor(() => {
+      expect(result.current.isLoading).toBe(false);
+    });
     expect(result.current.isError).toBe(true);
     expect(result.current.filteredLeads).toEqual([]);
   });
@@ -151,7 +155,9 @@ describe("useStageAssignmentData — lead scoping", () => {
       },
     ]);
 
-    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    await waitFor(() => {
+      expect(result.current.isLoading).toBe(false);
+    });
     expect(result.current.isError).toBe(false);
     expect(result.current.filteredLeads).toEqual([]);
     expect(result.current.filteredLeads).not.toEqual(leads);
@@ -167,13 +173,17 @@ describe("useStageAssignmentData — lead scoping", () => {
       { path: ["admin", "listProductGroups"], query: groups },
     ]);
 
-    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    await waitFor(() => {
+      expect(result.current.isLoading).toBe(false);
+    });
     const before = [
       stages.mock.calls.length,
       assignments.mock.calls.length,
       groups.mock.calls.length,
     ];
-    act(() => result.current.refetch());
+    act(() => {
+      result.current.refetch();
+    });
     await waitFor(() => {
       expect(stages.mock.calls.length).toBeGreaterThan(before[0] ?? 0);
       expect(assignments.mock.calls.length).toBeGreaterThan(before[1] ?? 0);
@@ -199,7 +209,9 @@ describe("useStageAssignmentData — lead scoping", () => {
         queryByInput: () => [{ id: GROUP_ID, name: "Platform" }],
       },
     ]);
-    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    await waitFor(() => {
+      expect(result.current.isLoading).toBe(false);
+    });
     expect(result.current.stages).toHaveLength(1);
 
     await act(async () => {
@@ -208,7 +220,9 @@ describe("useStageAssignmentData — lead scoping", () => {
 
     expect(result.current.stages).toHaveLength(1);
     expect(result.current.isError).toBe(false);
-    await waitFor(() => expect(result.current.stale).toMatchObject({ retrying: false }));
+    await waitFor(() => {
+      expect(result.current.stale).toMatchObject({ retrying: false });
+    });
     expect(result.current.stale?.updatedAt).toEqual(expect.any(Number));
   });
 });
@@ -316,21 +330,29 @@ describe("useStageAssignmentMutations", () => {
           ),
         },
       );
-      await waitFor(() => expect(result.current.list.isSuccess).toBe(true));
+      await waitFor(() => {
+        expect(result.current.list.isSuccess).toBe(true);
+      });
       const pending = () => result.current.writes[`${kind}Mut`].isPending;
 
       act(() => {
         if (kind === "save") result.current.writes.saveMut.mutate(SAVE_INPUT);
         else result.current.writes.deleteMut.mutate(DELETE_INPUT);
       });
-      await waitFor(() => expect(toast.error).toHaveBeenCalledOnce());
+      await waitFor(() => {
+        expect(toast.error).toHaveBeenCalledOnce();
+      });
       // Lets React Query publish a settled state, had the write not waited.
       await act(() => new Promise((resolve) => setTimeout(resolve)));
       expect(read).toHaveBeenCalledTimes(2);
       expect(pending()).toBe(true);
 
-      act(() => reread.resolve([]));
-      await waitFor(() => expect(pending()).toBe(false));
+      act(() => {
+        reread.resolve([]);
+      });
+      await waitFor(() => {
+        expect(pending()).toBe(false);
+      });
     },
   );
 

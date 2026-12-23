@@ -262,9 +262,13 @@ export function JobsTab({ timeZone }: { readonly timeZone: string }): JSX.Elemen
   }, [queueSettled, queueFromAddress, queue, url]);
 
   const search = url.values.search;
-  const setSearch = (next: string): void => url.setFilter("search", next);
+  const setSearch = (next: string): void => {
+    url.setFilter("search", next);
+  };
   const retry = useRetryFailedJob(queue, timeZone);
-  const remove = useRemoveFailedJob(() => setPendingRemoval(null), timeZone);
+  const remove = useRemoveFailedJob(() => {
+    setPendingRemoval(null);
+  }, timeZone);
 
   const filteredJobs = useFilteredJobs(listQuery.jobs, search);
 
@@ -275,7 +279,9 @@ export function JobsTab({ timeZone }: { readonly timeZone: string }): JSX.Elemen
         timeZone={timeZone}
         queue={queue}
         queueOptions={queueOptions}
-        onQueueChange={(nextQueue) => url.setFilter("queue", nextQueue)}
+        onQueueChange={(nextQueue) => {
+          url.setFilter("queue", nextQueue);
+        }}
         filteredJobs={filteredJobs}
         search={search}
         onSearchChange={setSearch}
@@ -284,7 +290,9 @@ export function JobsTab({ timeZone }: { readonly timeZone: string }): JSX.Elemen
         removingId={remove.removingId}
         removePending={remove.isPending}
         onRetry={retry.retry}
-        onRemove={(job) => setPendingRemoval({ queue, job })}
+        onRemove={(job) => {
+          setPendingRemoval({ queue, job });
+        }}
       />
       <ConfirmDeleteDialog
         open={pendingRemoval !== null}
@@ -303,7 +311,9 @@ export function JobsTab({ timeZone }: { readonly timeZone: string }): JSX.Elemen
             remove.remove(pendingRemoval.queue, pendingRemoval.job);
           }
         }}
-        onCancel={() => setPendingRemoval(null)}
+        onCancel={() => {
+          setPendingRemoval(null);
+        }}
       />
     </div>
   );

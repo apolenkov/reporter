@@ -21,8 +21,12 @@ const toastError = vi.fn<(...args: unknown[]) => void>();
 const anchorClick = vi.fn();
 vi.mock("sonner", () => ({
   toast: {
-    success: (...args: unknown[]) => toastSuccess(...args),
-    error: (...args: unknown[]) => toastError(...args),
+    success: (...args: unknown[]) => {
+      toastSuccess(...args);
+    },
+    error: (...args: unknown[]) => {
+      toastError(...args);
+    },
   },
 }));
 
@@ -278,7 +282,9 @@ describe("ExportPdfButton", () => {
     const button = screen.getByRole("button", { name: "Export PDF" });
 
     expect(await screen.findByText(RECOVERY_MESSAGE)).toBeVisible();
-    await waitFor(() => expect(button).toBeEnabled());
+    await waitFor(() => {
+      expect(button).toBeEnabled();
+    });
     expect(window.sessionStorage.getItem(ACTIVE_JOB_STORAGE_KEY)).toBeNull();
     expect(requestMutation).not.toHaveBeenCalled();
 

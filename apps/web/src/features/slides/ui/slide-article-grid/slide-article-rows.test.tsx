@@ -67,7 +67,9 @@ describe("SlideCell row hover", () => {
     expect(screen.queryByRole("tooltip")).toBeNull();
 
     const disclosure = screen.getByRole("button", { name: /expand full details for paused/i });
-    act(() => disclosure.focus());
+    act(() => {
+      disclosure.focus();
+    });
     await flushTooltipTimer();
     expect(screen.queryByRole("tooltip")).toBeNull();
     expect(disclosure).toHaveTextContent(ROW.text);

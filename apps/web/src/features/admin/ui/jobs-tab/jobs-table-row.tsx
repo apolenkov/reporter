@@ -156,7 +156,9 @@ function JobActions({
         variant="outline"
         size="sm"
         aria-label={isRetrying ? undefined : t("jobs.retryAria", { time })}
-        onClick={() => onRetry(job)}
+        onClick={() => {
+          onRetry(job);
+        }}
         busy={isRetrying}
         disabled={!isRetrying && retryDisabled}
       >
@@ -168,7 +170,9 @@ function JobActions({
         size="sm"
         className="ml-2"
         aria-label={isRemoving ? undefined : t("jobs.removeAria", { time })}
-        onClick={() => onRemove(job)}
+        onClick={() => {
+          onRemove(job);
+        }}
         busy={isRemoving}
         disabled={!isRemoving && removeDisabled}
       >
@@ -228,7 +232,9 @@ export function JobsTableRow({
                 ? t("jobs.hideDetailsAria", { time })
                 : t("jobs.showDetailsAria", { time })
             }
-            onClick={() => setDetailsOpen((current) => !current)}
+            onClick={() => {
+              setDetailsOpen((current) => !current);
+            }}
             className="inline-flex min-h-11 items-center gap-1 rounded-[var(--radius-sm)] px-2 text-compact font-semibold text-[var(--color-foreground)] hover:bg-[var(--color-surface-hover)] md:min-h-8"
           >
             {t("jobs.detailsButton")}

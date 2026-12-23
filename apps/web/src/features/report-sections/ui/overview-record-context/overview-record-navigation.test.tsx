@@ -59,7 +59,9 @@ it("says why Alt+arrow does not move a record that is open for reading", async (
     </OverviewRecordContext.Provider>,
   );
   await userEvent.click(screen.getByRole("button", { name: new RegExp(item.text, "u") }));
-  act(() => screen.getByRole("button", { name: "Move to next week" }).focus());
+  act(() => {
+    screen.getByRole("button", { name: "Move to next week" }).focus();
+  });
   await userEvent.keyboard("{Alt>}{ArrowRight}{/Alt}");
   expect(info).toHaveBeenCalledExactlyOnceWith("You do not have permission to edit this item.");
 });
@@ -98,5 +100,7 @@ it("closes a clean panel on a press outside, but not on a message above the page
   expect(close).not.toHaveBeenCalled();
 
   await userEvent.click(screen.getByText("Page"));
-  await waitFor(() => expect(close).toHaveBeenCalled());
+  await waitFor(() => {
+    expect(close).toHaveBeenCalled();
+  });
 });

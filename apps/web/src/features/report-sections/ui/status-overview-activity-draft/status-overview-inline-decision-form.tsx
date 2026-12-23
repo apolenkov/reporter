@@ -62,7 +62,9 @@ function DecisionDetailsSection({
             value={value.impact ?? ""}
             error={view.errors.impact}
             pending={view.pending}
-            onTextChange={(impact) => onChange({ ...value, impact: impact || null })}
+            onTextChange={(impact) => {
+              onChange({ ...value, impact: impact || null });
+            }}
           />
           <Deadline value={value} view={view} onChange={onChange} id={id} />
         </div>
@@ -103,21 +105,27 @@ export function StatusOverviewInlineDecisionForm(props: DecisionComposerProps): 
         error={view.errors.text}
         pending={view.pending}
         inputRef={primary}
-        onTextChange={(text) => onChange({ ...value, text })}
+        onTextChange={(text) => {
+          onChange({ ...value, text });
+        }}
       />
       {target.parent.kind === "product" && !hideStage && (
         <InlineRecordOwnedStages
           stageNames={value.stageNames}
           view={view}
           id={id}
-          onStagesChange={(stageNames) => onChange({ ...value, stageNames })}
+          onStagesChange={(stageNames) => {
+            onChange({ ...value, stageNames });
+          }}
         />
       )}
       <DecisionDetailsSection
         id={id}
         alwaysOpen={alwaysOpen}
         expanded={expanded}
-        onToggle={() => setDetailsOpen(!expanded)}
+        onToggle={() => {
+          setDetailsOpen(!expanded);
+        }}
         value={value}
         view={view}
         onChange={onChange}
@@ -150,7 +158,9 @@ function Deadline({
         disabled={view.pending}
         aria-invalid={Boolean(view.errors.deadline)}
         aria-describedby={view.errors.deadline ? `${id}-deadline` : undefined}
-        onChange={(event) => onChange({ ...value, deadline: event.target.value })}
+        onChange={(event) => {
+          onChange({ ...value, deadline: event.target.value });
+        }}
       />
       {view.errors.deadline && <span id={`${id}-deadline`}>{view.errors.deadline}</span>}
     </label>

@@ -36,8 +36,12 @@ describe("MobileNav menu trigger hint", () => {
     expect(await screen.findByRole("dialog", { name: "Menu" })).toBeInTheDocument();
 
     await user.keyboard("{Escape}");
-    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-    await waitFor(() => expect(trigger).toHaveFocus());
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+    await waitFor(() => {
+      expect(trigger).toHaveFocus();
+    });
   });
 
   it("leaves no hint open after a touch closes the menu", async () => {
@@ -56,8 +60,12 @@ describe("MobileNav menu trigger hint", () => {
       target: screen.getByRole("button", { name: "Close" }),
     });
 
-    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-    await waitFor(() => expect(trigger).toHaveFocus());
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+    await waitFor(() => {
+      expect(trigger).toHaveFocus();
+    });
     expect(screen.queryByRole("tooltip")).toBeNull();
   });
 });

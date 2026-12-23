@@ -36,7 +36,9 @@ export function SlideDensityControl({
               variant="bare"
               type="button"
               aria-pressed={active}
-              onClick={() => onChange(density)}
+              onClick={() => {
+                onChange(density);
+              }}
               className={segmentClassName(active)}
             >
               {t(`density.${density}`)}

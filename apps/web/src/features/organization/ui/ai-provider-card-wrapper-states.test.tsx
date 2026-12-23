@@ -332,16 +332,24 @@ describe("AiProviderCard wrapper states", () => {
 
     expect(interval()).toBe(false);
 
-    act(() => input.onActivationPendingChange("activate", true));
+    act(() => {
+      input.onActivationPendingChange("activate", true);
+    });
     rerender(<AiProviderCard />);
     expect(interval()).toBe(1500);
 
-    act(() => input.onActivationPendingChange("restore", true));
-    act(() => input.onActivationPendingChange("activate", false));
+    act(() => {
+      input.onActivationPendingChange("restore", true);
+    });
+    act(() => {
+      input.onActivationPendingChange("activate", false);
+    });
     rerender(<AiProviderCard />);
     expect(interval()).toBe(1500);
 
-    act(() => input.onActivationPendingChange("restore", false));
+    act(() => {
+      input.onActivationPendingChange("restore", false);
+    });
     rerender(<AiProviderCard />);
     expect(interval()).toBe(false);
   });

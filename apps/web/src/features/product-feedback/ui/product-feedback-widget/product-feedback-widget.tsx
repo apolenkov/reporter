@@ -46,7 +46,9 @@ export function ProductFeedbackWidget(): JSX.Element | null {
       if (event.persisted) setRestoreRevision((revision) => revision + 1);
     };
     window.addEventListener("pageshow", onPageShow);
-    return () => window.removeEventListener("pageshow", onPageShow);
+    return () => {
+      window.removeEventListener("pageshow", onPageShow);
+    };
   }, []);
 
   if (process.env.NODE_ENV === "production" || !enabled || user === null) return null;
@@ -60,9 +62,9 @@ export function ProductFeedbackWidget(): JSX.Element | null {
         onAnnotationAdd={delivery.onAnnotationAdd}
         onAnnotationDelete={delivery.onAnnotationDelete}
         onAnnotationsClear={delivery.onAnnotationsClear}
-        onSessionCreated={(createdSessionId) =>
-          delivery.onSessionCreated(createdSessionId, delivery.retryRevision)
-        }
+        onSessionCreated={(createdSessionId) => {
+          delivery.onSessionCreated(createdSessionId, delivery.retryRevision);
+        }}
         {...(nativeSessionId ? { sessionId: nativeSessionId } : {})}
       />
       {delivery.unconfirmed ? (

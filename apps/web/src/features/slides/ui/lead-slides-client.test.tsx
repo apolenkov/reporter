@@ -95,7 +95,9 @@ vi.mock("../../report-sections", async () => {
           <button
             type="button"
             data-testid="save-item"
-            onClick={() => onSave({ ...item, text: "Edited from slide" })}
+            onClick={() => {
+              onSave({ ...item, text: "Edited from slide" });
+            }}
           >
             save
           </button>
@@ -340,7 +342,9 @@ describe("LeadSlidesClient inline slide editing", () => {
     fireEvent.click(screen.getByTestId("save-item"));
 
     const saveDraft = expectDefined(captured["reports.saveDraft"]);
-    await waitFor(() => expect(saveDraft.calls).toHaveLength(1));
+    await waitFor(() => {
+      expect(saveDraft.calls).toHaveLength(1);
+    });
     expect(saveDraft.calls[0]).toEqual(
       expect.objectContaining({
         reportSectionId: SECTION_ID,
@@ -369,7 +373,9 @@ describe("LeadSlidesClient inline slide editing", () => {
     fireEvent.click(screen.getByTestId("confirm-delete"));
 
     const saveDraft = expectDefined(captured["reports.saveDraft"]);
-    await waitFor(() => expect(saveDraft.calls).toHaveLength(1));
+    await waitFor(() => {
+      expect(saveDraft.calls).toHaveLength(1);
+    });
     expect(saveDraft.calls[0]).toEqual(
       expect.objectContaining({
         reportSectionId: SECTION_ID,
@@ -436,7 +442,9 @@ describe("LeadSlidesClient inline slide editing", () => {
     );
     const callsBefore = byPeriodQuery.mock.calls.length;
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
-    await waitFor(() => expect(byPeriodQuery.mock.calls.length).toBeGreaterThan(callsBefore));
+    await waitFor(() => {
+      expect(byPeriodQuery.mock.calls.length).toBeGreaterThan(callsBefore);
+    });
   });
 
   it("keeps loaded slides with one stale notice when a refresh fails", async () => {
@@ -468,7 +476,9 @@ describe("LeadSlidesClient inline slide editing", () => {
     expect(within(notice).getByRole("status")).toHaveTextContent(/\d{1,2}:\d{2}/u);
     const beforeRetry = attempts;
     fireEvent.click(within(notice).getByRole("button", { name: "Retry" }));
-    await waitFor(() => expect(attempts).toBeGreaterThan(beforeRetry));
+    await waitFor(() => {
+      expect(attempts).toBeGreaterThan(beforeRetry);
+    });
   });
 
   it("keeps the no-report state under a stale notice when a refresh fails", async () => {

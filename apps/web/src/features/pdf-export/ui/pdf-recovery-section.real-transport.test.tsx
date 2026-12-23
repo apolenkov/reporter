@@ -132,7 +132,9 @@ describe("PdfRecoverySection — real transport retry", () => {
     await waitFor(() => {
       expect(requestPaths.filter((path) => path === "admin.jobs.listPdfRecovery")).toHaveLength(2);
     });
-    await waitFor(() => expect(screen.queryByTestId(`pdf-recovery-row-${JOB_ID}`)).toBeNull());
+    await waitFor(() => {
+      expect(screen.queryByTestId(`pdf-recovery-row-${JOB_ID}`)).toBeNull();
+    });
     expect(invalidateSpy).toHaveBeenCalled();
   });
 });

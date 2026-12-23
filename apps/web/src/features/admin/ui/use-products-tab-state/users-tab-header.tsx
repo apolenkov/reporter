@@ -38,21 +38,27 @@ function UsersFilters({
     <>
       <TabFilter
         value={filters.statusFilter}
-        onChange={(v) => filters.setStatusFilter(v as UserStatusFilter)}
+        onChange={(v) => {
+          filters.setStatusFilter(v as UserStatusFilter);
+        }}
         options={statusOptions}
         testId="users-status-filter"
         ariaLabel={t("users.filterStatusAria")}
       />
       <TabFilter
         value={filters.roleFilter}
-        onChange={(v) => filters.setRoleFilter(v as UserRoleFilter)}
+        onChange={(v) => {
+          filters.setRoleFilter(v as UserRoleFilter);
+        }}
         options={roleOptions}
         testId="users-role-filter"
         ariaLabel={t("users.filterRoleAria")}
       />
       <TabFilter
         value={filters.groupFilter ?? "all"}
-        onChange={(v) => filters.setGroupFilter(v === "all" ? null : v)}
+        onChange={(v) => {
+          filters.setGroupFilter(v === "all" ? null : v);
+        }}
         options={groupFilterOptions}
         testId="users-group-filter"
         ariaLabel={t("users.filterGroupAria")}

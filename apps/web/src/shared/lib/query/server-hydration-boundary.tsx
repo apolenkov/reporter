@@ -107,7 +107,9 @@ export function ServerQueryHydrationBoundary({
   const stale = decided.client !== client || decided.source !== state;
   const current = stale ? decideHydration(client, state, ownerUserId) : decided;
   if (stale) setDecided(current);
-  useEffect(() => markTaken(client, state), [client, state]);
+  useEffect(() => {
+    markTaken(client, state);
+  }, [client, state]);
   return (
     <HydratedQueriesContext.Provider value={current.hydrated}>
       <HydrationBoundary state={current.state}>{children}</HydrationBoundary>

@@ -216,7 +216,9 @@ function ItemParentStageFields({
           isDeadEnd={isDeadEnd}
           error={stageError}
           deadEndNotice={t("fd.da", { name: parentName })}
-          onChange={(next) => onStageChange([...next])}
+          onChange={(next) => {
+            onStageChange([...next]);
+          }}
         />
       )}
     </>

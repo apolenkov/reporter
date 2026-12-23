@@ -11,8 +11,12 @@ const toastSuccess = vi.fn<(...args: unknown[]) => void>();
 const toastError = vi.fn<(...args: unknown[]) => void>();
 vi.mock("sonner", () => ({
   toast: {
-    success: (...args: unknown[]) => toastSuccess(...args),
-    error: (...args: unknown[]) => toastError(...args),
+    success: (...args: unknown[]) => {
+      toastSuccess(...args);
+    },
+    error: (...args: unknown[]) => {
+      toastError(...args);
+    },
     info: vi.fn(),
   },
 }));
@@ -88,7 +92,9 @@ describe("SettingsTab — Identity sub-tab", () => {
 
     // Wait for the org query to populate the form.
     const shortNameInput = await screen.findByLabelText<HTMLInputElement>(/short name/i);
-    await waitFor(() => expect(shortNameInput.value).toBe("Demo"));
+    await waitFor(() => {
+      expect(shortNameInput.value).toBe("Demo");
+    });
 
     const fullNameInput = screen.getByLabelText<HTMLInputElement>(/full name/i);
     expect(fullNameInput.value).toBe("Example Software Department");
@@ -100,10 +106,14 @@ describe("SettingsTab — Identity sub-tab", () => {
     const saveButton = screen.getByRole<HTMLButtonElement>("button", {
       name: /save identity/i,
     });
-    await waitFor(() => expect(saveButton.disabled).toBe(true));
+    await waitFor(() => {
+      expect(saveButton.disabled).toBe(true);
+    });
     expect(saveButton).toHaveAccessibleDescription("No changes to save.");
     fireEvent.change(shortNameInput, { target: { value: "Demo 2" } });
-    await waitFor(() => expect(saveButton.disabled).toBe(false));
+    await waitFor(() => {
+      expect(saveButton.disabled).toBe(false);
+    });
   });
 
   it("keeps the Identity form busy until the organization query hydrates it", async () => {
@@ -175,7 +185,9 @@ describe("SettingsTab — Identity sub-tab", () => {
     renderSettings(proxy);
 
     const shortNameInput = await screen.findByLabelText<HTMLInputElement>(/short name/i);
-    await waitFor(() => expect(shortNameInput.value).toBe("Demo"));
+    await waitFor(() => {
+      expect(shortNameInput.value).toBe("Demo");
+    });
 
     const fullNameInput = screen.getByLabelText<HTMLInputElement>(/full name/i);
 
@@ -225,16 +237,18 @@ describe("SettingsTab — Identity sub-tab", () => {
     try {
       const { qc } = renderSettings(proxy);
       const shortNameInput = await screen.findByLabelText<HTMLInputElement>(/short name/i);
-      await waitFor(() => expect(shortNameInput.value).toBe("Demo"));
+      await waitFor(() => {
+        expect(shortNameInput.value).toBe("Demo");
+      });
       fireEvent.change(shortNameInput, { target: { value: "SAVED" } });
 
       const saveButton = screen.getByRole<HTMLButtonElement>("button", {
         name: /save identity/i,
       });
       await userEvent.setup().click(saveButton);
-      await waitFor(() =>
-        expect(expectDefined(captured["admin.updateOrganization"]).mutationFn).toHaveBeenCalled(),
-      );
+      await waitFor(() => {
+        expect(expectDefined(captured["admin.updateOrganization"]).mutationFn).toHaveBeenCalled();
+      });
       const pendingOptions = expectDefined(captured["admin.updateOrganization"]).lastOptions;
       const pendingOnSuccess = pendingOptions.onSuccess;
 
@@ -253,7 +267,9 @@ describe("SettingsTab — Identity sub-tab", () => {
       });
       resolveUpdate();
 
-      await waitFor(() => expect(shortNameInput.value).toBe("LIVE"));
+      await waitFor(() => {
+        expect(shortNameInput.value).toBe("LIVE");
+      });
       expect(screen.getByLabelText<HTMLInputElement>(/full name/i).value).toBe(
         "Live server identity",
       );
@@ -268,7 +284,9 @@ describe("SettingsTab — Identity sub-tab", () => {
     renderSettings(proxy);
 
     const shortNameInput = await screen.findByLabelText<HTMLInputElement>(/short name/i);
-    await waitFor(() => expect(shortNameInput.value).toBe("Demo"));
+    await waitFor(() => {
+      expect(shortNameInput.value).toBe("Demo");
+    });
 
     const saveButton = screen.getByRole<HTMLButtonElement>("button", {
       name: /save identity/i,
@@ -282,14 +300,18 @@ describe("SettingsTab — Identity sub-tab", () => {
     });
 
     expect(screen.getByText(/17\/16/)).toBeTruthy();
-    await waitFor(() => expect(saveButton.disabled).toBe(true));
+    await waitFor(() => {
+      expect(saveButton.disabled).toBe(true);
+    });
 
     fireEvent.change(shortNameInput, {
       target: { value: "ABCDEFGHIJKLMNOP" },
     });
 
     expect(screen.getByText(/16\/16/)).toBeTruthy();
-    await waitFor(() => expect(saveButton.disabled).toBe(false));
+    await waitFor(() => {
+      expect(saveButton.disabled).toBe(false);
+    });
   });
 
   // Spy on the exact query key because an active query may refetch and clear
@@ -307,7 +329,9 @@ describe("SettingsTab — Identity sub-tab", () => {
       const invalidateSpy = vi.spyOn(qc, "invalidateQueries");
 
       const shortNameInput = await screen.findByLabelText<HTMLInputElement>(/short name/i);
-      await waitFor(() => expect(shortNameInput.value).toBe("Demo"));
+      await waitFor(() => {
+        expect(shortNameInput.value).toBe("Demo");
+      });
       fireEvent.change(shortNameInput, { target: { value: "NEWN" } });
 
       const user = userEvent.setup();

@@ -71,9 +71,15 @@ export function RemindersPolicyList({
             isBusy={busyIds.has(policy.id)}
             now={now}
             timeZone={timeZone}
-            onToggleActive={() => onToggleActive(policy)}
-            onEdit={() => onEdit(policy)}
-            onRemove={(trigger) => onRemove(policy, trigger)}
+            onToggleActive={() => {
+              onToggleActive(policy);
+            }}
+            onEdit={() => {
+              onEdit(policy);
+            }}
+            onRemove={(trigger) => {
+              onRemove(policy, trigger);
+            }}
           />
         ))}
     </div>

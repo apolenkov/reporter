@@ -117,7 +117,9 @@ function RiskDetailsSection({
             value={value.impact ?? ""}
             error={view.errors.impact}
             pending={view.pending}
-            onTextChange={(impact) => onChange({ ...value, impact: impact || null })}
+            onTextChange={(impact) => {
+              onChange({ ...value, impact: impact || null });
+            }}
           />
           <InlineRecordTextField
             id={id}
@@ -128,7 +130,9 @@ function RiskDetailsSection({
             value={value.mitigation ?? ""}
             error={view.errors.mitigation}
             pending={view.pending}
-            onTextChange={(mitigation) => onChange({ ...value, mitigation: mitigation || null })}
+            onTextChange={(mitigation) => {
+              onChange({ ...value, mitigation: mitigation || null });
+            }}
           />
         </div>
       )}
@@ -169,7 +173,9 @@ export function StatusOverviewInlineRiskForm(props: RiskComposerProps): JSX.Elem
           error={view.errors.text}
           pending={view.pending}
           inputRef={primary}
-          onTextChange={(text) => onChange({ ...value, text })}
+          onTextChange={(text) => {
+            onChange({ ...value, text });
+          }}
         />
         <Severity value={value} view={view} onChange={onChange} id={id} />
       </div>
@@ -178,14 +184,18 @@ export function StatusOverviewInlineRiskForm(props: RiskComposerProps): JSX.Elem
           stageNames={value.stageNames}
           view={view}
           id={id}
-          onStagesChange={(stageNames) => onChange({ ...value, stageNames })}
+          onStagesChange={(stageNames) => {
+            onChange({ ...value, stageNames });
+          }}
         />
       )}
       <RiskDetailsSection
         id={id}
         alwaysOpen={alwaysOpen}
         expanded={expanded}
-        onToggle={() => setDetailsOpen(!expanded)}
+        onToggle={() => {
+          setDetailsOpen(!expanded);
+        }}
         value={value}
         view={view}
         onChange={onChange}
@@ -219,9 +229,9 @@ function Severity({
         disabled={view.pending}
         aria-invalid={Boolean(view.errors.severity)}
         aria-describedby={view.errors.severity ? `${id}-severity` : undefined}
-        onChange={(event) =>
-          onChange({ ...value, severity: event.target.value as typeof value.severity })
-        }
+        onChange={(event) => {
+          onChange({ ...value, severity: event.target.value as typeof value.severity });
+        }}
       >
         <option value="at-risk">{tc("statuses.atRisk")}</option>
         <option value="blocked">{tc("statuses.blocked")}</option>

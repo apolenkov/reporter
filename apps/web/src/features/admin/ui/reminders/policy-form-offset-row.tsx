@@ -86,7 +86,9 @@ function OffsetAmountInput({
         aria-invalid={error !== null}
         aria-describedby={error ? "policy-offset-minutes-error" : undefined}
         value={raw}
-        onChange={(e) => handleChange(e.target.value)}
+        onChange={(e) => {
+          handleChange(e.target.value);
+        }}
         aria-label={t("reminders.form.offsetAmountAria")}
       />
       {error !== null && (
@@ -166,11 +168,12 @@ export function ReminderOffsetRow({
   const unit = getOffsetUnit(form.offsetMinutes);
   const magnitude = getOffsetAmount(form.offsetMinutes, unit);
 
-  const applyOffset = (amount: number, toUnit: OffsetUnit, before: boolean) =>
+  const applyOffset = (amount: number, toUnit: OffsetUnit, before: boolean) => {
     onChange((prev) => ({
       ...prev,
       offsetMinutes: signedOffsetMinutes(amount, toUnit, before),
     }));
+  };
   const controls = {
     magnitude,
     unit,

@@ -64,12 +64,12 @@ function RetainedPlan() {
     <div>
       <span>{value?.fields.reason ?? "No retained input"}</span>
       <button
-        onClick={() =>
+        onClick={() => {
           setValue({
             fields: { reason: "Retained reason" },
             baseline: { reason: "" },
-          } as OverviewPlanState)
-        }
+          } as OverviewPlanState);
+        }}
       >
         Type
       </button>
@@ -114,7 +114,9 @@ function pendingUnloadEvent() {
 
 afterEach(() => {
   cleanup();
-  document.querySelectorAll("body > a").forEach((link) => link.remove());
+  document.querySelectorAll("body > a").forEach((link) => {
+    link.remove();
+  });
   if (realLocationDescriptor) {
     Object.defineProperty(window, "location", realLocationDescriptor);
   }
@@ -149,7 +151,9 @@ describe("useInlineEditUnloadGuard", () => {
 
     await userEvent.click(within(dialog).getByRole("button", { name: "Stay" }));
 
-    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    await waitFor(() => {
+      expect(screen.queryByRole("alertdialog")).toBeNull();
+    });
     expect(onNavigate).not.toHaveBeenCalled();
     expect(routerPush).not.toHaveBeenCalled();
   });
@@ -166,7 +170,9 @@ describe("useInlineEditUnloadGuard", () => {
 
     expect(routerPush).toHaveBeenCalledWith("/reports");
     expect(assign).not.toHaveBeenCalled();
-    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    await waitFor(() => {
+      expect(screen.queryByRole("alertdialog")).toBeNull();
+    });
   });
 
   it("assigns an external link after confirmation", async () => {

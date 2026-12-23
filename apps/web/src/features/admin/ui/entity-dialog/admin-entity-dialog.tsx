@@ -101,7 +101,9 @@ function useLatestSelection(
       setAsking(false);
       void load();
     },
-    cancel: () => setAsking(false),
+    cancel: () => {
+      setAsking(false);
+    },
   };
 }
 

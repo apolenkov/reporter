@@ -75,9 +75,15 @@ function QuickJumpOptionsList({
                       ? "bg-[var(--color-toggle-active)] text-primary-foreground"
                       : "hover:bg-[var(--color-muted)]"
                   }`}
-                  onMouseDown={(event) => event.preventDefault()}
-                  onMouseMove={() => onHover(index)}
-                  onClick={() => onChoose(option)}
+                  onMouseDown={(event) => {
+                    event.preventDefault();
+                  }}
+                  onMouseMove={() => {
+                    onHover(index);
+                  }}
+                  onClick={() => {
+                    onChoose(option);
+                  }}
                   onKeyDown={(event) => {
                     if (event.key === "Enter" || event.key === " ") {
                       event.preventDefault();
@@ -137,7 +143,9 @@ function QuickJumpInput({
       autoComplete="off"
       placeholder={t("quickJump.placeholder")}
       value={query}
-      onChange={(event) => onQueryChange(event.target.value)}
+      onChange={(event) => {
+        onQueryChange(event.target.value);
+      }}
       onKeyDown={(event) => {
         if (event.key === "ArrowDown") {
           event.preventDefault();

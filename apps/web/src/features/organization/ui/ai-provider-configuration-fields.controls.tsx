@@ -58,7 +58,9 @@ export function ProfileField({
             : t("fields.embeddingsProfileAria")
         }
         value={value}
-        onChange={(event) => onChange(event.target.value as AiProviderProfile)}
+        onChange={(event) => {
+          onChange(event.target.value as AiProviderProfile);
+        }}
         disabled={busy}
       >
         {profiles.map((profile) => (
@@ -94,7 +96,9 @@ export function EndpointField({
         type="url"
         aria-label={accessibleLabel}
         value={baseUrl}
-        onChange={(event) => onChange(event.target.value)}
+        onChange={(event) => {
+          onChange(event.target.value);
+        }}
         disabled={busy}
         placeholder={t("fields.endpointPlaceholder")}
       />
@@ -128,7 +132,9 @@ export function CredentialField({
         aria-label={label}
         type="password"
         value={value}
-        onChange={(event) => onChange(event.target.value)}
+        onChange={(event) => {
+          onChange(event.target.value);
+        }}
         disabled={busy}
         placeholder={
           configured

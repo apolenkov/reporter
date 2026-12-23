@@ -55,7 +55,9 @@ function ExecutionRow({
   const locale = useAppLocale();
   const [expanded, setExpanded] = useState(false);
   const detailId = useId();
-  const onToggle = () => setExpanded((current) => !current);
+  const onToggle = () => {
+    setExpanded((current) => !current);
+  };
   return (
     <Fragment>
       <TableRow data-testid={`reminder-execution-${execution.id}`}>

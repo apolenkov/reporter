@@ -88,7 +88,9 @@ export function LeadOverviewCard({
       name={shortNameFromName(lead.name)}
       status={lead.worstStatus}
       title={t("portfolio.jumpToLeadTitle", { name: lead.name })}
-      onOpen={() => onNavigate(lead.id)}
+      onOpen={() => {
+        onNavigate(lead.id);
+      }}
     />
   );
 }
@@ -110,7 +112,9 @@ export function ProductOverviewCard({
       notes={[product.ownerNote, product.draftNote].filter((note) => note !== undefined)}
       title={t("portfolio.openProductTitle", { name: product.name })}
       controls={controlsDetails ? `report-product-${product.id}` : undefined}
-      onOpen={() => onNavigate(product.id)}
+      onOpen={() => {
+        onNavigate(product.id);
+      }}
     />
   );
 }

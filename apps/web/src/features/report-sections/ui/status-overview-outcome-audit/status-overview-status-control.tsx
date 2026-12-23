@@ -89,7 +89,9 @@ function StatusMenuItems({
         aria-current={current ? "true" : undefined}
         disabled={locked || (Boolean(item.statusRiskText) && !(current && canConfirm))}
         aria-describedby={reasonIds}
-        onSelect={() => onChoose(status)}
+        onSelect={() => {
+          onChoose(status);
+        }}
         className={MENU_ITEM_CLASS}
       >
         <ProgressIcon status={status} />
@@ -286,7 +288,9 @@ export function StatusControl({
         <StatusLockReason id={lockReasonId} text={lockReason} />
         <StatusMenuItems
           item={item}
-          onChoose={(status) => chooseStatus({ ...statusActions, status })}
+          onChoose={(status) => {
+            chooseStatus({ ...statusActions, status });
+          }}
           canConfirm={carried && onConfirmItem !== undefined}
           locked={lockReason !== null}
           reasonIds={reasonIds}

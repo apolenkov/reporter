@@ -144,7 +144,9 @@ function ProductSummary({
         variant="bare"
         id={toggleId}
         type="button"
-        onClick={() => onToggleExpand(product.id)}
+        onClick={() => {
+          onToggleExpand(product.id);
+        }}
         className={`flex h-7 w-7 ${PRODUCT_ROW_TOUCH_TARGET_CLASS} shrink-0 items-center justify-center rounded-full text-[var(--color-muted-foreground)] transition-colors hover:bg-[var(--color-muted)]`}
         aria-label={
           isExpanded
@@ -199,7 +201,9 @@ function ProductRowActions({
         menuTestId={`product-row-menu-${product.id}`}
         edit={{
           ariaLabel: t("products.editAria", { name: product.name }),
-          onClick: () => onEdit(product),
+          onClick: () => {
+            onEdit(product);
+          },
         }}
         items={[
           {
@@ -207,7 +211,9 @@ function ProductRowActions({
             label: common("actions.archive"),
             testId: `archive-product-${product.id}`,
             disabled: isArchiving,
-            onSelect: (trigger) => onArchive(product, trigger),
+            onSelect: (trigger) => {
+              onArchive(product, trigger);
+            },
           },
         ]}
       />

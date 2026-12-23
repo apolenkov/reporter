@@ -128,6 +128,8 @@ describe("FeedbackEditForm identity and concurrent updates", () => {
       expect(onEdit).toHaveBeenCalledWith("feedback-1", "Edited text");
     });
     expect(onEdit).toHaveBeenCalledTimes(1);
-    await waitFor(() => expect(onCancel).toHaveBeenCalledTimes(1));
+    await waitFor(() => {
+      expect(onCancel).toHaveBeenCalledTimes(1);
+    });
   });
 });

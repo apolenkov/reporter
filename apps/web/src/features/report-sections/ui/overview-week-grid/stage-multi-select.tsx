@@ -86,8 +86,9 @@ export function StageMultiSelect({
   const errorId = `${id}-error`;
 
   const isSelected = (stage: string) => isStageSelected(selected, stage);
-  const toggle = (stage: string) =>
+  const toggle = (stage: string) => {
     onChange(isSelected(stage) ? value.filter((item) => item !== stage) : [...value, stage]);
+  };
 
   const { bannerText } = deriveStageScopePresentation({
     selected,
@@ -111,7 +112,9 @@ export function StageMultiSelect({
       {unavailable.length > 0 && (
         <UnassignedStageChips
           stages={unavailable}
-          onRemove={(stage) => onChange(value.filter((item) => item !== stage))}
+          onRemove={(stage) => {
+            onChange(value.filter((item) => item !== stage));
+          }}
         />
       )}
       {error && (
@@ -170,7 +173,9 @@ function UnassignedStageChips({
             type="button"
             aria-label={t("ss.ra", { stage: displayName })}
             className={UNASSIGNED_STAGE_CHIP_CLASS}
-            onClick={() => onRemove(stage)}
+            onClick={() => {
+              onRemove(stage);
+            }}
           >
             <span className="truncate">{t("ss.na", { stage: displayName })}</span>
             <RemoveIcon />
@@ -242,7 +247,12 @@ function StageChoice({
         checked ? STAGE_CHOICE_CHECKED_CLASS : STAGE_CHOICE_UNCHECKED_CLASS
       }`}
     >
-      <Checkbox checked={checked} onChange={() => onToggle(stage)} />
+      <Checkbox
+        checked={checked}
+        onChange={() => {
+          onToggle(stage);
+        }}
+      />
       {stageDisplayName(stage, locale)}
     </label>
   );

@@ -96,7 +96,9 @@ export function useUrlFilters<K extends string>(
     apply({ ...values, [name]: acceptedValue(field, value) });
   };
 
-  const resetFilters = (): void => apply(readValues(fields, ""));
+  const resetFilters = (): void => {
+    apply(readValues(fields, ""));
+  };
 
   return { values, setFilter, resetFilters };
 }

@@ -44,7 +44,9 @@ function LeadToggleRow({
         <Checkbox
           checked={checked}
           disabled={disabled}
-          onChange={(e) => onToggle(lead.id, e.target.checked)}
+          onChange={(e) => {
+            onToggle(lead.id, e.target.checked);
+          }}
           aria-label={t("activities.leadToggleAria", {
             lead: shortName(lead),
             activity: activityName,

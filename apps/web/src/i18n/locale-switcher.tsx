@@ -34,7 +34,9 @@ export function LocaleSwitcher(): JSX.Element {
             lang={code}
             aria-pressed={active}
             data-locale={code}
-            onClick={() => setLocale(code)}
+            onClick={() => {
+              setLocale(code);
+            }}
             className={`inline-flex h-full items-center rounded-[var(--radius-pill)] px-3 text-xs font-semibold transition-colors xl:px-2.5 ${
               active
                 ? "bg-[var(--color-success)] text-[var(--color-brand-accent)]"

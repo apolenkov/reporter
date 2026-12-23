@@ -84,7 +84,9 @@ function ActivitySummary({
         variant="bare"
         id={toggleId}
         type="button"
-        onClick={() => onToggleExpand(activity.id)}
+        onClick={() => {
+          onToggleExpand(activity.id);
+        }}
         className="flex h-7 w-7 max-md:min-h-[var(--touch-target-min)] max-md:min-w-[var(--touch-target-min)] shrink-0 items-center justify-center rounded-full text-[var(--color-muted-foreground)] transition-colors hover:bg-[var(--color-muted)]"
         aria-label={
           isExpanded
@@ -139,7 +141,9 @@ function ActivityRowActions({
         menuTestId={`activity-row-menu-${activity.id}`}
         edit={{
           ariaLabel: t("activities.editAria", { name: activity.name }),
-          onClick: () => onEdit(activity),
+          onClick: () => {
+            onEdit(activity);
+          },
         }}
         items={[
           {
@@ -147,7 +151,9 @@ function ActivityRowActions({
             label: common("actions.archive"),
             testId: `archive-activity-${activity.id}`,
             disabled: isArchiving,
-            onSelect: (trigger) => onArchive(activity, trigger),
+            onSelect: (trigger) => {
+              onArchive(activity, trigger);
+            },
           },
         ]}
       />

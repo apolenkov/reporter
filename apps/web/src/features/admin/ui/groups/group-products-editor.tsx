@@ -120,7 +120,9 @@ function ProductToggleRow({
         <Checkbox
           checked={checked}
           disabled={disabled}
-          onChange={(e) => onToggle(product.id, e.target.checked)}
+          onChange={(e) => {
+            onToggle(product.id, e.target.checked);
+          }}
           aria-label={t("groups.productsToggleAria", { name: product.name })}
           aria-describedby={describedByHint(
             hintId,
@@ -232,14 +234,14 @@ function GroupProductsContent({
       attachedError={state.attachedError}
       ownershipLoading={state.ownershipLoading}
       ownershipError={state.ownershipError}
-      onToggle={(productId, attached) =>
+      onToggle={(productId, attached) => {
         onFormChange(
           changeGroupProduct(form, productId, {
             attached,
             savedAttached: state.attachedIds.has(productId),
           }),
-        )
-      }
+        );
+      }}
     />
   );
 }

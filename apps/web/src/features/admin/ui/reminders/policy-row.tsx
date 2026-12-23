@@ -114,7 +114,9 @@ function PolicyActions({
           destructive: true,
           disabled: isBusy,
           testId: `remove-${policyId}`,
-          onSelect: (trigger) => onRemove(trigger),
+          onSelect: (trigger) => {
+            onRemove(trigger);
+          },
         },
       ]}
     />

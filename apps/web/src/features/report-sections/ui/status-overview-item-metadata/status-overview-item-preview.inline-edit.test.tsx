@@ -151,9 +151,9 @@ describe("StatusOverviewItemPreview inline edit", () => {
 
     await user.pointer({ keys: "[/MouseLeft]", target: details });
     expect(onEditItem).toHaveBeenCalledExactlyOnceWith(item.editTarget);
-    await waitFor(() =>
-      expect(screen.queryByRole("textbox", { name: "Edit item text" })).toBeNull(),
-    );
+    await waitFor(() => {
+      expect(screen.queryByRole("textbox", { name: "Edit item text" })).toBeNull();
+    });
   });
 
   it("closes a pressed editor at once when the window loses focus", async () => {

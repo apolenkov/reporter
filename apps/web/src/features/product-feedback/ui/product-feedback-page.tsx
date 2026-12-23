@@ -49,7 +49,9 @@ function FeedbackFilters({ inbox }: { readonly inbox: Inbox }) {
         <Input
           autoComplete="off"
           name="feedbackSearch"
-          onChange={(event) => inbox.setSearch(event.target.value)}
+          onChange={(event) => {
+            inbox.setSearch(event.target.value);
+          }}
           placeholder={t("page.searchPlaceholder")}
           type="search"
           value={inbox.search}
@@ -58,7 +60,9 @@ function FeedbackFilters({ inbox }: { readonly inbox: Inbox }) {
       <Field label={t("page.status")}>
         <Select
           name="feedbackStatus"
-          onChange={(event) => inbox.setStatus(event.target.value as FeedbackStatus | "all")}
+          onChange={(event) => {
+            inbox.setStatus(event.target.value as FeedbackStatus | "all");
+          }}
           value={inbox.status}
         >
           <option value="all">{t("page.allStatuses")}</option>
@@ -72,7 +76,9 @@ function FeedbackFilters({ inbox }: { readonly inbox: Inbox }) {
       <Field label={t("page.type")}>
         <Select
           name="feedbackType"
-          onChange={(event) => inbox.setType(event.target.value as FeedbackType | "all")}
+          onChange={(event) => {
+            inbox.setType(event.target.value as FeedbackType | "all");
+          }}
           value={inbox.type}
         >
           <option value="all">{t("page.allTypes")}</option>

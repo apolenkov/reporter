@@ -96,7 +96,9 @@ function SlideCard({
       variant="bare"
       ref={selected ? selectedCardRef : undefined}
       type="button"
-      onClick={() => onSelect(index)}
+      onClick={() => {
+        onSelect(index);
+      }}
       aria-current={selected ? "true" : undefined}
       data-testid={`head-slide-card-${index}`}
       className={[
@@ -183,7 +185,9 @@ export function HeadSlideCarousel({
       <div className="flex min-w-0 items-center gap-2">
         <CarouselArrow
           direction="previous"
-          onClick={() => onSelect(Math.max(selectedIndex - 1, 0))}
+          onClick={() => {
+            onSelect(Math.max(selectedIndex - 1, 0));
+          }}
           disabled={slides.length === 0 || selectedIndex <= 0}
         />
 
@@ -208,7 +212,9 @@ export function HeadSlideCarousel({
 
         <CarouselArrow
           direction="next"
-          onClick={() => onSelect(Math.min(selectedIndex + 1, Math.max(slides.length - 1, 0)))}
+          onClick={() => {
+            onSelect(Math.min(selectedIndex + 1, Math.max(slides.length - 1, 0)));
+          }}
           disabled={slides.length === 0 || selectedIndex >= slides.length - 1}
         />
       </div>

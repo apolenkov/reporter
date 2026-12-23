@@ -54,7 +54,9 @@ function GroupLeaderField({
         name="headUserId"
         autoComplete="off"
         value={form.headUserId}
-        onChange={(e) => onFormChange({ ...form, headUserId: e.target.value })}
+        onChange={(e) => {
+          onFormChange({ ...form, headUserId: e.target.value });
+        }}
       >
         <option value="">{t("groups.noLeaderOption")}</option>
         {headCandidates.map((u) => (
@@ -83,7 +85,9 @@ function GroupArchivedField({
           name="archived"
           checked={form.archived}
           disabled={blocked}
-          onChange={(e) => onFormChange({ ...form, archived: e.target.checked })}
+          onChange={(e) => {
+            onFormChange({ ...form, archived: e.target.checked });
+          }}
           aria-invalid={serverError ? true : undefined}
           aria-describedby={serverError ? "group-archived-error" : undefined}
           className="mt-0.5"
@@ -130,7 +134,9 @@ function GroupFormFields({
           name="groupName"
           autoComplete="off"
           value={form.name}
-          onChange={(e) => onFormChange({ ...form, name: e.target.value })}
+          onChange={(e) => {
+            onFormChange({ ...form, name: e.target.value });
+          }}
         />
       </Field>
       <Field id="group-description" label={t("groups.fieldDescription")} markOptional>
@@ -139,7 +145,9 @@ function GroupFormFields({
           autoComplete="off"
           rows={3}
           value={form.description}
-          onChange={(e) => onFormChange({ ...form, description: e.target.value })}
+          onChange={(e) => {
+            onFormChange({ ...form, description: e.target.value });
+          }}
         />
       </Field>
       <GroupLeaderField form={form} onFormChange={onFormChange} headCandidates={headCandidates} />

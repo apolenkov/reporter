@@ -80,9 +80,9 @@ function HealthAttentionList({
             variant="bare"
             type="button"
             data-print-content="true"
-            onClick={(event: MouseEvent<HTMLButtonElement>) =>
-              onInspect(unit.key, event.currentTarget)
-            }
+            onClick={(event: MouseEvent<HTMLButtonElement>) => {
+              onInspect(unit.key, event.currentTarget);
+            }}
             className="flex min-h-[var(--touch-target-min)] w-full min-w-0 flex-wrap items-center justify-between gap-2 rounded-[var(--radius-sm)] border border-[var(--color-border-subtle)] px-3 py-2 text-left hover:bg-[var(--color-surface-hover)]"
           >
             <span className="min-w-0 flex-1 break-words">
@@ -130,7 +130,12 @@ export function ReportHealthPulseView({
       {attention.length === 0 ? (
         <HealthyLine total={health.total} marked={health.marked} />
       ) : (
-        <details open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
+        <details
+          open={open}
+          onToggle={(event) => {
+            setOpen(event.currentTarget.open);
+          }}
+        >
           <summary
             onClick={(event) => {
               event.preventDefault();
