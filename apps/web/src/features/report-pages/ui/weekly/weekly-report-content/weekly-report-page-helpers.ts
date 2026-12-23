@@ -100,14 +100,19 @@ export function withDraftNotes(
   });
 }
 
+// The lead named by the address (a quick jump, a review link) keeps a section
+// without updates too, so the jump has a place to land.
 function withActivityLeadGroups(
   sections: readonly ReportSectionReadModel[],
   groups: LeadGroup[],
+  focusedAuthorId: string | null,
 ): LeadGroup[] {
   return sections.flatMap((section) => {
     const existing = groups.find((group) => group.id === section.authorId);
     if (existing) return [existing];
-    return sectionHasActivityContent(section) || (isSubmittedSection(section) && section.canReview)
+    return section.authorId === focusedAuthorId ||
+      sectionHasActivityContent(section) ||
+      (isSubmittedSection(section) && section.canReview)
       ? [{ id: section.authorId, name: section.authorName, products: [] }]
       : [];
   });
@@ -131,28 +136,33 @@ export function buildAccordionModel(params: {
   readonly submittedOnly: boolean;
   readonly fullProducts: WeeklyProductReport[];
   readonly fullLeadGroups: LeadGroup[];
+  readonly focusedAuthorId?: string | null | undefined;
   readonly locale?: AppLocale | undefined;
 }): AccordionModel {
   const { reportData, scope, submittedOnly, fullProducts, fullLeadGroups, locale = "en" } = params;
+  const focusedAuthorId = params.focusedAuthorId ?? null;
+  const submittedSections = reportData.leadSections.filter(isSubmittedSection);
+  const shownSections = submittedOnly ? submittedSections : reportData.leadSections;
   // Product content OR a touched activity (an all-activity period is real content).
   const hasAnyContent =
     fullProducts.some(reportHasContent) ||
     reportData.leadSections.some(sectionHasActivityContent) ||
     reportData.leadSections.some(
       (section) => isSubmittedSection(section) && section.canReview === true,
-    );
+    ) ||
+    // A draft the submitted-only view leaves out is no content: the page says it is empty.
+    (scope === "lead" && shownSections.some((section) => section.authorId === focusedAuthorId));
   if (!submittedOnly) {
     return {
       products: fullProducts,
       leadGroups:
         scope === "lead"
-          ? withActivityLeadGroups(reportData.leadSections, fullLeadGroups)
+          ? withActivityLeadGroups(reportData.leadSections, fullLeadGroups, focusedAuthorId)
           : fullLeadGroups,
       hasAnyContent,
       draftCount: 0,
     };
   }
-  const submittedSections = reportData.leadSections.filter(isSubmittedSection);
   const submittedData: WeeklyReportReadModel = {
     ...reportData,
     leadSections: submittedSections,
@@ -163,7 +173,11 @@ export function buildAccordionModel(params: {
   const products = mapWeeklyReport(submittedData, locale).products.filter(reportHasContent);
   const leadGroups =
     scope === "lead"
-      ? withActivityLeadGroups(submittedSections, mapWeeklyReportLeadGroups(submittedData, locale))
+      ? withActivityLeadGroups(
+          submittedSections,
+          mapWeeklyReportLeadGroups(submittedData, locale),
+          focusedAuthorId,
+        )
       : [];
   // Count product OR activity content so activity-only drafts stay visible.
   const draftCount = draftSections.filter(

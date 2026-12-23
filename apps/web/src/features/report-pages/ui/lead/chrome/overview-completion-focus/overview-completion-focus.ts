@@ -12,6 +12,16 @@ function findOverviewTarget(focus: string): HTMLElement | undefined {
   );
 }
 
+function focusWeekTab(article: Element | null | undefined, week: string): void {
+  const table = article?.closest<HTMLElement>(".overview-table");
+  if (table?.dataset.narrow !== "true") return;
+  table
+    .querySelector<HTMLButtonElement>(
+      `[data-overview-week-tab="${CSS.escape(week)}"][aria-selected="false"]`,
+    )
+    ?.focus();
+}
+
 export function focusCompletionIssue(focus?: string): void {
   const target = focus
     ? findOverviewTarget(focus)
@@ -38,13 +48,7 @@ export function focusCompletionIssue(focus?: string): void {
     "[data-overview-lineage-lane],[data-overview-create-lane]",
   );
   const week = lane?.dataset.overviewLineageLane ?? lane?.dataset.overviewCreateLane;
-  if (week)
-    article
-      ?.closest(".overview-table")
-      ?.querySelector<HTMLButtonElement>(
-        `[data-overview-week-tab="${CSS.escape(week)}"][aria-selected="false"]`,
-      )
-      ?.focus();
+  if (week) focusWeekTab(article, week);
   if (article === target)
     article
       .querySelector<HTMLButtonElement>('[data-unit-collapse][aria-expanded="false"]')

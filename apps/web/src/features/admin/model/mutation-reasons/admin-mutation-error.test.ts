@@ -50,6 +50,6 @@ describe("formatAdminMutationError", () => {
   it("keeps the shared formatter for other errors", () => {
     expect(
       formatAdminMutationError("Could not delete the user", new Error("Server refused"), "en"),
-    ).toBe("Could not delete the user: Server refused");
+    ).toBe("Could not delete the user: Something went wrong. Try again.");
   });
 });

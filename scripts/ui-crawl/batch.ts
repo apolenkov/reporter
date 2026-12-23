@@ -158,16 +158,10 @@ type BatchOptions = Readonly<{
   mode: "quick" | "full";
 }>;
 
-function batchScript(
-  items: readonly Readonly<{
-    selector: string;
-    tag: string;
-    alternative?: string;
-  }>[],
-  options: BatchOptions,
-): string {
-  return `(async () => {
-  const S = ${HOOKS};
+type BatchItem = Readonly<{ selector: string; tag: string; alternative?: string }>;
+
+/** Page-side helpers, the items and the sessionStorage checkpoint shared by every loop step. */
+const batchSetup = (items: readonly BatchItem[]): string => `  const S = ${HOOKS};
   const quiet = ${QUIET};
   const press = ${PRESS};
   const selectAssignment = ${SELECT_ASSIGNMENT};
@@ -188,9 +182,12 @@ function batchScript(
   const initialFailure = keep();
   if (initialFailure) return initialFailure;
   const { isVisibleAndReachable, covered } = ${VISIBILITY_SCRIPT};
-  let waitedOut = false;
-  for (let n = 0; n < items.length; n++) {
-    let el = document.querySelector(items[n].selector);
+  let waitedOut = false;`;
+
+/** Page-side loop step: finds the control and records why it cannot be pressed. */
+const locateControl = (
+  mode: BatchOptions["mode"],
+): string => `    let el = document.querySelector(items[n].selector);
     // a control missing because the page is still coming back is waited for; after one wait that ran out the rest are gone for good
     if (!el && !waitedOut) {
       waitedOut = !(await until(() => !!document.querySelector(items[n].selector), ${RETURN_WAIT_MS}));
@@ -200,20 +197,25 @@ function batchScript(
     if (!el) { results.push({...base, status: 'gone'}); const failure = keep(); if (failure) return failure; continue; }
     let alternative = items[n].alternative;
     if (items[n].tag === 'select') {
-      const assignment = selectAssignment(el, items[n], ${JSON.stringify(options.mode)});
+      const assignment = selectAssignment(el, items[n], ${JSON.stringify(mode)});
       if (assignment.reason) {results.push({...base, status: 'stale', reason: assignment.reason}); const failure = keep(); if (failure) return failure; continue;}
       alternative = assignment.value;
     }
     el.scrollIntoView?.({block: 'nearest'});
     if (!isVisibleAndReachable(el)) { results.push({...base, status: 'invisible'}); const failure = keep(); if (failure) return failure; continue; }
-    if (items[n].alternative === undefined && covered(el)) { results.push({...base, status: 'obstructed'}); const failure = keep(); if (failure) return failure; continue; }
-    S.logs = []; S.longTasks = []; S.longObserver?.takeRecords();
+    if (items[n].alternative === undefined && covered(el)) { results.push({...base, status: 'obstructed'}); const failure = keep(); if (failure) return failure; continue; }`;
+
+/** Page-side loop step: presses the control, measures the effect and decides whether to stop. */
+const pressAndMeasure = ({
+  maxQuietMs,
+  budgetMs,
+}: BatchOptions): string => `    S.logs = []; S.longTasks = []; S.longObserver?.takeRecords();
     const before = state();
     const url = location.href;
     const t0 = performance.now();
     S.last = t0; S.longStart = t0;
     press(el, alternative);
-    await quiet(S, ${options.maxQuietMs});
+    await quiet(S, ${maxQuietMs});
     const finished = performance.now();
     if (globalThis.scheduler?.yield) await scheduler.yield();
     else await new Promise((resolve) => setTimeout(resolve, 0));
@@ -226,7 +228,14 @@ function batchScript(
     results.push({...base, status: 'ok', before, after, urlChanged, ms: Math.round(Math.min(S.last, Math.max(S.net, t0) + ${DOM_GRACE_MS}) - t0), blockedMs, logs: S.logs});
     const persistenceFailure = keep();
     if (persistenceFailure) return persistenceFailure;
-    if (after !== before || urlChanged || performance.now() - started > ${options.budgetMs}) return {results, stopped: n + 1 < items.length || after !== before || urlChanged, req: S.req, took: Math.round(performance.now() - started)};
+    if (after !== before || urlChanged || performance.now() - started > ${budgetMs}) return {results, stopped: n + 1 < items.length || after !== before || urlChanged, req: S.req, took: Math.round(performance.now() - started)};`;
+
+function batchScript(items: readonly BatchItem[], options: BatchOptions): string {
+  return `(async () => {
+${batchSetup(items)}
+  for (let n = 0; n < items.length; n++) {
+${locateControl(options.mode)}
+${pressAndMeasure(options)}
   }
   return {results, stopped: false, req: S.req, took: Math.round(performance.now() - started)};
 })()`;

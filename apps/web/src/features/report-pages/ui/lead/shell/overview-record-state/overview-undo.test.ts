@@ -1,5 +1,9 @@
+import { TRPCClientError } from "@trpc/client";
+import { UNDO_REVIEW_COMMENTS_MESSAGE } from "@weeklyreport/shared";
 import { describe, expect, it } from "vitest";
 
+import { mutationErrorMessage } from "../../../../../../shared/lib/errors/mutation-error-message";
+import { LeadFormWriteError } from "../../../../../report-sections/model/lead-form/lead-form-write-port/lead-form-write-port";
 import { undoFailureMessage, undoRefusal } from "./overview-undo";
 const clear = { saving: false, editing: false, reply: false, changed: false };
 describe.each(["record", "next step", "risk", "decision"])("Undo after deleting a %s", () => {
@@ -43,4 +47,18 @@ it("explains a review-comment refusal and leaves other failures unconfirmed", ()
   const refusal = "Can’t undo: the record has review comments.";
   expect(undoFailureMessage(new Error(refusal))).toBe(refusal);
   expect(undoFailureMessage(new Error("Failed to fetch"))).toBe("Undo was not confirmed.");
+});
+
+it("keeps the review-comment refusal in Russian through the write port", () => {
+  const server = new TRPCClientError<never>(UNDO_REVIEW_COMMENTS_MESSAGE);
+  const portError = new LeadFormWriteError(
+    "restriction",
+    mutationErrorMessage(server, "Не удалось отменить"),
+    { cause: server },
+  );
+
+  expect(portError.message).toBe("Нельзя отменить: у записи есть комментарии руководителя.");
+  expect(undoFailureMessage(portError, "ru")).toBe(
+    "Нельзя отменить: у записи есть комментарии руководителя.",
+  );
 });

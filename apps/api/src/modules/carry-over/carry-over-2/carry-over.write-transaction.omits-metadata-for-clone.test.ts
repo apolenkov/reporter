@@ -360,7 +360,10 @@ describe("writeCarryOver — fresh writes and section versions", () => {
     const record = itemCarryRecord(plannedClone);
     const tx = createTransaction({ currentSections: [current] });
 
-    const result = await writeCarryOver(tx as never, plannedExecution, [record], [planned]);
+    const result = await writeCarryOver(tx as never, plannedExecution, {
+      records: [record],
+      targetSections: [planned],
+    });
 
     expect(result.execution).toMatchObject({
       id: plannedExecution.id,
@@ -392,7 +395,10 @@ describe("writeCarryOver — fresh writes and section versions", () => {
       },
       existingRecords: [],
     });
-    const replay = await writeCarryOver(replayTx as never, plannedExecution, [record], [planned]);
+    const replay = await writeCarryOver(replayTx as never, plannedExecution, {
+      records: [record],
+      targetSections: [planned],
+    });
 
     expect(replay.execution).toMatchObject({
       id: plannedExecution.id,
@@ -489,7 +495,10 @@ describe("writeCarryOver — fresh writes and section versions", () => {
       itemInsertCounts: [1],
     });
 
-    const result = await writeCarryOver(tx as never, execution, records, [stalePlanned]);
+    const result = await writeCarryOver(tx as never, execution, {
+      records,
+      targetSections: [stalePlanned],
+    });
 
     expect(tx.item.createMany).toHaveBeenCalledExactlyOnceWith({
       data: [expect.objectContaining({ id: attachedItem.id })],

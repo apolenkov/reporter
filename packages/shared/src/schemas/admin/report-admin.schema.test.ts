@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { omitProperties } from "../../object/omit-properties.js";
 import { publishedReportSnapshotSchema } from "../report/report/report.schema.js";
 import {
   adminSnapshotRestoreSchema,
@@ -107,7 +108,7 @@ describe("adminSnapshotSchema — reporting group restore integrity", () => {
   });
 
   it("requires an explicit user lifecycle flag in a restore snapshot", () => {
-    const { isActive: _omitted, ...withoutLifecycleFlag } = user("viewer");
+    const withoutLifecycleFlag = omitProperties(user("viewer"), ["isActive"]);
 
     expect(adminSnapshotSchema.safeParse(snapshotWithUser(withoutLifecycleFlag)).success).toBe(
       false,
@@ -424,8 +425,7 @@ describe("adminSnapshotSchema — deterministic identity and FK closure", () => 
   it.each([
     [
       "case-insensitive user email",
-      "users",
-      "email",
+      { collection: "users", field: "email" },
       (snapshot: ReturnType<typeof completeSnapshot>) => ({
         ...snapshot,
         users: [
@@ -440,8 +440,7 @@ describe("adminSnapshotSchema — deterministic identity and FK closure", () => 
     ],
     [
       "report-policy-version rule tuple",
-      "reminderRules",
-      "policyId",
+      { collection: "reminderRules", field: "policyId" },
       (snapshot: ReturnType<typeof completeSnapshot>) => ({
         ...snapshot,
         reminderRules: [
@@ -452,8 +451,7 @@ describe("adminSnapshotSchema — deterministic identity and FK closure", () => 
     ],
     [
       "execution dedupe key",
-      "reminderExecutions",
-      "dedupeKey",
+      { collection: "reminderExecutions", field: "dedupeKey" },
       (snapshot: ReturnType<typeof completeSnapshot>) => ({
         ...snapshot,
         reminderExecutions: [
@@ -462,7 +460,7 @@ describe("adminSnapshotSchema — deterministic identity and FK closure", () => 
         ],
       }),
     ],
-  ] as const)("rejects a duplicate %s business key", (_label, collection, field, mutate) => {
+  ] as const)("rejects a duplicate %s business key", (_label, { collection, field }, mutate) => {
     const result = adminSnapshotSchema.safeParse(mutate(completeSnapshot()));
 
     expect(result.success).toBe(false);

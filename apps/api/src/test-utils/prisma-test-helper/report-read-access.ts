@@ -1,6 +1,6 @@
 import type { PublishedReportSnapshot, UserSession } from "@weeklyreport/shared";
 
-import { PrismaService } from "../../infrastructure/prisma/prisma.service.js";
+import type { PrismaService } from "../../infrastructure/prisma/prisma.service.js";
 import { groupScopeFilter } from "../../lib/dev-auth-fence/group-scope.js";
 import {
   filterPublishedSnapshotForSession,
@@ -16,6 +16,21 @@ export function canReadPublishedSnapshot(
     session.role === "admin" ||
     filterPublishedSnapshotForSession(snapshot, session, mode).sections.length > 0
   );
+}
+
+async function hasLiveSectionInGroupScope(
+  session: UserSession,
+  reportId: string,
+  prisma: PrismaService,
+): Promise<boolean> {
+  const visibleLiveReport = await prisma.report.findFirst({
+    where: {
+      id: reportId,
+      sections: { some: groupScopeFilter(session, "reportSection") },
+    },
+    select: { id: true },
+  });
+  return visibleLiveReport !== null;
 }
 
 // Per-request group-scope re-check — not a stored grant (e.g. export job
@@ -43,12 +58,5 @@ export async function canReadReport(
 
   if (session.role === "admin") return true;
 
-  const visibleLiveReport = await prisma.report.findFirst({
-    where: {
-      id: reportId,
-      sections: { some: groupScopeFilter(session, "reportSection") },
-    },
-    select: { id: true },
-  });
-  return visibleLiveReport !== null;
+  return hasLiveSectionInGroupScope(session, reportId, prisma);
 }

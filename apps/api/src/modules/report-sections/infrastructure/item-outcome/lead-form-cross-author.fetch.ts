@@ -42,6 +42,19 @@ export function fetchForeignStatusAssignments(
   });
 }
 
+const foreignStatusSectionSelect = {
+  authorId: true,
+  // Complete risks only: an incomplete risk is its author's private
+  // draft and colours no stage for a co-owner.
+  risks: {
+    where: { impact: { not: null }, mitigation: { not: null } },
+    select: { projectId: true, severity: true, stageNames: true },
+  },
+  stageStatuses: {
+    select: { projectId: true, stageId: true, status: true },
+  },
+} as const;
+
 // Persisted stage traffic + covering risks per foreign author. Stage status is
 // RISK-DERIVED (covering risks that name the stage), never the foreign item
 // text; persisted traffic is the empty/non-empty base when no risk covers it.
@@ -62,18 +75,7 @@ export function fetchForeignStatusSections(
 > {
   return prisma.reportSection.findMany({
     where: { reportId, authorId: { in: otherUserIds } },
-    select: {
-      authorId: true,
-      // Complete risks only: an incomplete risk is its author's private
-      // draft and colours no stage for a co-owner.
-      risks: {
-        where: { impact: { not: null }, mitigation: { not: null } },
-        select: { projectId: true, severity: true, stageNames: true },
-      },
-      stageStatuses: {
-        select: { projectId: true, stageId: true, status: true },
-      },
-    },
+    select: foreignStatusSectionSelect,
   });
 }
 

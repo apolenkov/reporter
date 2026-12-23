@@ -1,5 +1,6 @@
 "use client";
 
+import { EmptyState } from "@weeklyreport/ui/components/ui/data/states";
 import { Fragment, type JSX } from "react";
 
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
@@ -141,9 +142,10 @@ function DecisionsList({
   const t = useTranslations("leadPeriod");
   if (decisions.length === 0) {
     return (
-      <div className="rounded-lg border border-dashed border-[var(--color-border-strong)] bg-[var(--color-surface-empty)] p-6 text-center text-sm text-[var(--color-muted-foreground)]">
-        {readOnly ? t("decision.emptyReadOnly") : t("decision.emptyEditable")}
-      </div>
+      <EmptyState
+        size="compact"
+        title={readOnly ? t("decision.emptyReadOnly") : t("decision.emptyEditable")}
+      />
     );
   }
 

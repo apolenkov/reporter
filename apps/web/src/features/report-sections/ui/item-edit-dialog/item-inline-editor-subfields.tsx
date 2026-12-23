@@ -24,6 +24,7 @@ export type InlineForm = Omit<
   | "handleSaveAndAddAnother"
   | "requestClose"
   | "discardDialog"
+  | "unloadGuardDialog"
 >;
 
 export function InlineEditPrimaryFields({

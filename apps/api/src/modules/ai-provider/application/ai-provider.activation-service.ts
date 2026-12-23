@@ -2,6 +2,10 @@ import { AiProviderLifecycle } from "@prisma/client";
 import type { AiProviderControlRead } from "@weeklyreport/shared";
 
 import { embeddingScopeChanged } from "../domain/provider-profile.js";
+import type {
+  AiProviderActivationReadiness,
+  StoredAiProviderRevision,
+} from "../infrastructure/ai-provider/ai-provider.repository.js";
 import {
   assertRevisionReady,
   failActivation,
@@ -11,12 +15,8 @@ import {
   requirePreparedRevision,
   verifyCurrentSourceFingerprint,
 } from "./ai-provider.activation-guards.js";
-import {
-  AiProviderActivationPreparation,
-  type PreparationFailureCause,
-  type PreparationResult,
-} from "./ai-provider.activation-preparation.js";
-import { AiProviderReadService } from "./ai-provider.read-service.js";
+import { AiProviderActivationPreparation } from "./ai-provider.activation-preparation.js";
+import type { AiProviderReadService } from "./ai-provider.read-service.js";
 import {
   AiProviderConfigurationError,
   AiProviderConflictError,
@@ -33,6 +33,38 @@ const RETAINED_LIFECYCLES: readonly AiProviderLifecycle[] = [
   AiProviderLifecycle.superseded,
 ];
 
+type ActivationOperation = "activate" | "restore";
+type GenerationProfileName = ReturnType<typeof toSharedProfile>;
+type ReadyRevision = Awaited<ReturnType<typeof requirePreparedRevision>>;
+
+interface ActivationCandidate {
+  readonly revision: StoredAiProviderRevision;
+  readonly previous: StoredAiProviderRevision | null;
+  readonly generationProfile: GenerationProfileName;
+  readonly changed: boolean;
+}
+
+interface ActivationCommit {
+  readonly requested: RequestedActivation;
+  readonly operation: ActivationOperation;
+  readonly generationProfile: GenerationProfileName;
+  readonly changed: boolean;
+  readonly readyRevision: ReadyRevision;
+}
+
+const activationReadiness = (
+  changed: boolean,
+  revision: ReadyRevision,
+): AiProviderActivationReadiness => {
+  const evidence = {
+    sourceFingerprint: revision.preparationSourceFingerprint,
+    sourceGeneration: revision.preparationSourceGeneration,
+  };
+  return changed
+    ? { mode: "prepared", ...evidence }
+    : { mode: "reuse_active_scope", activeRevisionId: revision.id, ...evidence };
+};
+
 export class AiProviderActivationService {
   private readonly preparationState: AiProviderActivationPreparation;
 
@@ -45,19 +77,36 @@ export class AiProviderActivationService {
 
   async activate(revisionId: string, actorId: string): Promise<AiProviderControlRead> {
     return this.activateWithLifecycles(
-      revisionId,
-      actorId,
+      { actorId, revisionId },
       [AiProviderLifecycle.validated, AiProviderLifecycle.preparing, AiProviderLifecycle.failed],
       "activate",
     );
   }
 
   private async activateWithLifecycles(
-    revisionId: string,
-    actorId: string,
+    requested: RequestedActivation,
     allowedLifecycles: readonly AiProviderLifecycle[],
-    operation: "activate" | "restore",
+    operation: ActivationOperation,
   ): Promise<AiProviderControlRead> {
+    const candidate = await this.inspectCandidate(requested, allowedLifecycles);
+    const { changed, generationProfile } = candidate;
+    this.recordActivationRequested(requested, generationProfile);
+    const preparationFailure = await this.prepareEmbeddingScope(candidate, requested);
+    if (preparationFailure) return preparationFailure;
+    const readyRevision = await this.requireReadyRevision(candidate, requested);
+    return this.commitActivation({
+      requested,
+      operation,
+      generationProfile,
+      changed,
+      readyRevision,
+    });
+  }
+
+  private async inspectCandidate(
+    { actorId, revisionId }: RequestedActivation,
+    allowedLifecycles: readonly AiProviderLifecycle[],
+  ): Promise<ActivationCandidate> {
     const revision = await requireRevision(this.dependencies, revisionId);
     assertRevisionReady(revision, allowedLifecycles);
     requireOutboundApproval(this.dependencies, actorId, revision);
@@ -68,61 +117,12 @@ export class AiProviderActivationService {
     const changed = previous
       ? embeddingScopeChanged(embeddingScope, resolveProfileFromRevision(previous))
       : true;
-    this.recordActivationRequested(actorId, revisionId, generationProfile);
-    const requested = { actorId, revisionId };
-    if (changed && !this.dependencies.preparation)
-      return failActivation(
-        this.dependencies,
-        generationProfile,
-        "Embedding preparation is not configured",
-        { requested },
-      );
-    const preparationFailure = await this.prepareIfChanged(
-      changed && !(await this.preparationState.isFresh(revision)),
-      requested,
-      previous,
-      revision,
-    ).catch((error: unknown) =>
-      this.preparationState.rethrowConflict(error, generationProfile, requested),
-    );
-    if (preparationFailure) return preparationFailure;
-    const readyRevision = changed
-      ? await requirePreparedRevision(this.dependencies, revisionId, generationProfile, requested)
-      : requirePreparationEvidence(
-          this.dependencies,
-          generationProfile,
-          previous ??
-            failActivation(
-              this.dependencies,
-              generationProfile,
-              "Current embedding-scope readiness evidence is unavailable",
-              { requested },
-            ),
-          requested,
-        );
-    if (changed) {
-      await verifyCurrentSourceFingerprint(
-        this.dependencies,
-        generationProfile,
-        readyRevision,
-        requested,
-      );
-    }
-    return this.commitActivation({
-      revisionId,
-      actorId,
-      operation,
-      generationProfile,
-      changed,
-      readyRevision,
-      requested,
-    });
+    return { revision, previous, generationProfile, changed };
   }
 
   private recordActivationRequested(
-    actorId: string,
-    revisionId: string,
-    profile: ReturnType<typeof toSharedProfile>,
+    { actorId, revisionId }: RequestedActivation,
+    profile: GenerationProfileName,
   ): void {
     this.dependencies.audit.record({
       event: "ai_provider.activation_requested",
@@ -136,46 +136,81 @@ export class AiProviderActivationService {
     });
   }
 
-  private async commitActivation({
-    revisionId,
-    actorId,
-    operation,
-    generationProfile,
-    changed,
-    readyRevision,
-    requested,
-  }: {
-    revisionId: string;
-    actorId: string;
-    operation: "activate" | "restore";
-    generationProfile: ReturnType<typeof toSharedProfile>;
-    changed: boolean;
-    readyRevision: Awaited<ReturnType<typeof requirePreparedRevision>>;
-    requested: RequestedActivation;
-  }): Promise<AiProviderControlRead> {
+  private async prepareEmbeddingScope(
+    candidate: ActivationCandidate,
+    requested: RequestedActivation,
+  ): Promise<AiProviderControlRead | null> {
+    const { changed, generationProfile, revision } = candidate;
+    const coordinator = this.dependencies.preparation;
+    if (changed && !coordinator)
+      return failActivation(this.dependencies, "Embedding preparation is not configured", {
+        profile: generationProfile,
+        requested,
+      });
+    const stale = changed && !(await this.preparationState.isFresh(revision));
+    if (!stale || !coordinator) return null;
+    return this.preparationState
+      .run(coordinator, requested, candidate)
+      .catch((error: unknown) =>
+        this.preparationState.rethrowConflict(error, generationProfile, requested),
+      );
+  }
+
+  private requireReusedEvidence(
+    { generationProfile, previous }: ActivationCandidate,
+    requested: RequestedActivation,
+  ): ReadyRevision {
+    const attempt = { profile: generationProfile, requested };
+    return requirePreparationEvidence(
+      this.dependencies,
+      previous ??
+        failActivation(
+          this.dependencies,
+          "Current embedding-scope readiness evidence is unavailable",
+          attempt,
+        ),
+      attempt,
+    );
+  }
+
+  private async requireReadyRevision(
+    candidate: ActivationCandidate,
+    requested: RequestedActivation,
+  ): Promise<ReadyRevision> {
+    const { changed, generationProfile } = candidate;
+    if (!changed) return this.requireReusedEvidence(candidate, requested);
+    const attempt = { profile: generationProfile, requested };
+    const readyRevision = await requirePreparedRevision(
+      this.dependencies,
+      requested.revisionId,
+      attempt,
+    );
+    await verifyCurrentSourceFingerprint(this.dependencies, readyRevision, attempt);
+    return readyRevision;
+  }
+
+  private async commitActivation(commit: ActivationCommit): Promise<AiProviderControlRead> {
+    const { requested, generationProfile, changed, readyRevision } = commit;
     const activated = await this.dependencies.repository.activateRevision(
-      revisionId,
+      requested.revisionId,
       now(),
-      changed
-        ? {
-            mode: "prepared",
-            sourceFingerprint: readyRevision.preparationSourceFingerprint,
-            sourceGeneration: readyRevision.preparationSourceGeneration,
-          }
-        : {
-            mode: "reuse_active_scope",
-            activeRevisionId: readyRevision.id,
-            sourceFingerprint: readyRevision.preparationSourceFingerprint,
-            sourceGeneration: readyRevision.preparationSourceGeneration,
-          },
+      activationReadiness(changed, readyRevision),
     );
     if (!activated)
-      return failActivation(
-        this.dependencies,
-        generationProfile,
-        "AI provider activation lost a lifecycle race",
-        { requested, errorClass: AiProviderConflictError },
-      );
+      return failActivation(this.dependencies, "AI provider activation lost a lifecycle race", {
+        profile: generationProfile,
+        requested,
+        errorClass: AiProviderConflictError,
+      });
+    this.recordActivationSucceeded(commit);
+    return this.reader.read();
+  }
+
+  private recordActivationSucceeded({
+    requested: { actorId, revisionId },
+    operation,
+    generationProfile,
+  }: ActivationCommit): void {
     this.dependencies.audit.record({
       event: "ai_provider.activation_succeeded",
       actorId,
@@ -194,63 +229,6 @@ export class AiProviderActivationService {
         profile: generationProfile,
       });
     }
-    return this.reader.read();
-  }
-
-  private async prepareIfChanged(
-    changed: boolean,
-    requested: RequestedActivation,
-    previous: Awaited<ReturnType<typeof requireRevision>> | null,
-    revision: Awaited<ReturnType<typeof requireRevision>>,
-  ): Promise<AiProviderControlRead | null> {
-    if (!changed || !this.dependencies.preparation) return null;
-    const embeddingScope = resolveProfileFromRevision(revision);
-    const { revisionId, actorId } = requested;
-    const preparing = await this.preparationState.start(revision, embeddingScope);
-    const state: { progress: PreparationResult | null } = { progress: null };
-    const fail = (result: PreparationResult, cause: PreparationFailureCause) =>
-      this.preparationState.fail(revisionId, actorId, embeddingScope, {
-        result,
-        startedAt: preparing.preparationStartedAt ?? now(),
-        cause,
-      });
-    try {
-      const result = await this.dependencies.preparation.prepare(
-        preparing,
-        previous,
-        (progress) => {
-          state.progress = progress;
-          return this.preparationState.update(
-            revisionId,
-            embeddingScope,
-            progress,
-            preparing.preparationStartedAt ?? now(),
-          );
-        },
-      );
-      if (result.failed > 0 || result.completed < result.total) {
-        return await fail(result, "preparation_incomplete");
-      }
-      await this.preparationState.complete(
-        revisionId,
-        embeddingScope,
-        result,
-        preparing.preparationStartedAt,
-      );
-      return null;
-    } catch (error) {
-      if (error instanceof AiProviderConflictError) throw error;
-      const observed = state.progress;
-      return fail(
-        {
-          completed: observed?.completed ?? preparing.preparationCompleted,
-          total: Math.max(1, observed?.total ?? preparing.preparationTotal),
-          failed: observed?.failed ?? Math.max(1, preparing.preparationFailed),
-          elapsedMs: Math.max(0, Date.now() - (preparing.preparationStartedAt ?? now()).getTime()),
-        },
-        "preparation_exception",
-      );
-    }
   }
 
   async disable(actorId: string): Promise<AiProviderControlRead> {
@@ -268,6 +246,6 @@ export class AiProviderActivationService {
     if (!RETAINED_LIFECYCLES.includes(revision.lifecycle)) {
       throw new AiProviderConfigurationError("Only a tested retained revision can be restored");
     }
-    return this.activateWithLifecycles(revisionId, actorId, RETAINED_LIFECYCLES, "restore");
+    return this.activateWithLifecycles({ actorId, revisionId }, RETAINED_LIFECYCLES, "restore");
   }
 }

@@ -52,12 +52,12 @@ export const ADMIN_TAB_QUERY_DEPENDENCIES = {
   // The activity list is its own query; the snapshot supplies the groups,
   // leads, and products the tab picks from.
   activities: { snapshot: true, settings: false },
-  // Settings carry the time zone deadlines are entered and shown in.
+  // Settings carry the time zone deadlines are entered in.
   periods: { snapshot: false, settings: true },
   reminders: { snapshot: true, settings: true },
   reopen: { snapshot: false, settings: false },
   jobs: { snapshot: false, settings: false },
-  // The snapshot user list turns actor ids into names.
+  // The snapshot user list turns actor ids into names; the session gives the clock.
   actions: { snapshot: true, settings: false },
   ai: { snapshot: false, settings: false },
   settings: { snapshot: false, settings: true },

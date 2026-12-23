@@ -351,6 +351,7 @@ describe("LeadForm — addressable URLs", () => {
             organization: {
               shortName: "Demo",
               fullName: "Example Software Department",
+              timeZone: "Europe/Moscow",
             },
             isLoading: false,
             isAuthenticated: true,

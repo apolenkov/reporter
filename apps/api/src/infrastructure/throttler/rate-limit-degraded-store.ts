@@ -11,15 +11,13 @@ export const RATE_LIMIT_REDIS_COMMAND_TIMEOUT_MS = 12_000;
 
 async function withRateLimitTimeout<T>(operation: string, value: T | PromiseLike<T>): Promise<T> {
   const timeout = Promise.withResolvers<never>();
-  const timer = setTimeout(
-    () =>
-      timeout.reject(
-        new Error(
-          `rate-limit Redis ${operation} timed out after ${RATE_LIMIT_REDIS_COMMAND_TIMEOUT_MS}ms`,
-        ),
+  const timer = setTimeout(() => {
+    timeout.reject(
+      new Error(
+        `rate-limit Redis ${operation} timed out after ${RATE_LIMIT_REDIS_COMMAND_TIMEOUT_MS}ms`,
       ),
-    RATE_LIMIT_REDIS_COMMAND_TIMEOUT_MS,
-  );
+    );
+  }, RATE_LIMIT_REDIS_COMMAND_TIMEOUT_MS);
   timer.unref();
 
   try {

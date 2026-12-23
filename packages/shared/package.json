@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "sideEffects": false,
   "exports": {
     ".": "./src/index.ts",
     "./test-utils": "./src/test-utils.ts",
@@ -11,13 +12,16 @@
   "scripts": {
     "build": "rm -rf dist && tsc6 -p tsconfig.production.json && tsx ../../scripts/gates/production-dist.ts --shared",
     "typecheck": "tsc6 --noEmit -p tsconfig.json",
-    "test": "TZ=UTC TEST_MIN_EXECUTED=1230 vitest run --config ../../vitest.base.config.ts --exclude '**/dist/**'"
+    "test": "TZ=UTC TEST_MIN_EXECUTED=1230 vitest run --config ../../vitest.base.config.ts --exclude '**/dist/**'",
+    "test:mutation": "stryker run"
   },
   "dependencies": {
     "@trpc/server": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {
+    "@stryker-mutator/core": "10.2.0",
+    "@stryker-mutator/vitest-runner": "10.2.0",
     "@types/node": "catalog:"
   }
 }

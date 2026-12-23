@@ -23,21 +23,25 @@ const control: ProbedControl = {
 };
 
 /** Browsers without longtask timing reject the type in observe(), everything else works. */
-class NoLongTaskObserver {
-  observe = (options: { type: string }): void => {
-    if (options.type === "longtask")
-      throw new TypeError("longtask is not a valid observation type");
+const NoLongTaskObserver = function () {
+  return {
+    observe: (options: { type: string }): void => {
+      if (options.type === "longtask")
+        throw new TypeError("longtask is not a valid observation type");
+    },
+    takeRecords: (): never[] => [],
+    disconnect: (): void => undefined,
   };
-  takeRecords = (): never[] => [];
-  disconnect = (): void => undefined;
-}
+};
 
 /** A browser that supports longtask; the fake never delivers entries, so durations stay empty. */
-class LongTaskObserver {
-  observe = (): void => undefined;
-  takeRecords = (): never[] => [];
-  disconnect = (): void => undefined;
-}
+const LongTaskObserver = function () {
+  return {
+    observe: (): void => undefined,
+    takeRecords: (): never[] => [],
+    disconnect: (): void => undefined,
+  };
+};
 
 function fakeBrowser(): { browser: Browser; source: () => string } {
   let source = "";
@@ -87,15 +91,9 @@ async function pressWithObserver(
   // jsdom performs no layout: give the pressed control a real box...
   button.getBoundingClientRect = (): DOMRect => rect as unknown as DOMRect;
   // ...text for the state signature (jsdom has no innerText)...
-  const realmHTMLElement = (
-    pageWindow as unknown as {
-      HTMLElement: { prototype: HTMLElement };
-    }
-  ).HTMLElement;
-  Object.defineProperty(realmHTMLElement.prototype, "innerText", {
-    get(this: HTMLElement) {
-      return this.textContent;
-    },
+  const body = pageDocument.body;
+  Object.defineProperty(body, "innerText", {
+    get: () => body.textContent,
     configurable: true,
   });
   // ...and a hit test that finds the pressed control, so it is not reported obstructed.

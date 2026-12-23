@@ -55,6 +55,13 @@ export function createBootstrapJobsService(deps: {
       // removed failed queue job would leave the row with no Head retry
       // surface even though retryExportGeneration accepts it.
       listPdfRecoveryJobs: (page) => listPdfRecoveryPage(prisma, page),
+      getOrganizationTimeZone: async () => {
+        const settings = await prisma.appSettings.findUniqueOrThrow({
+          where: { id: "singleton" },
+          select: { defaultTimezone: true },
+        });
+        return settings.defaultTimezone;
+      },
     },
     logger,
   );

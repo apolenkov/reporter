@@ -84,6 +84,19 @@ export function createTraceContextPropagator(): CompositePropagator {
   });
 }
 
+const resolveRequestHostname = (request: {
+  readonly hostname?: string | null | undefined;
+  readonly host?: string | null | undefined;
+}): string => {
+  if (request.hostname !== undefined && request.hostname !== null && request.hostname !== "") {
+    return request.hostname;
+  }
+  if (request.host !== undefined && request.host !== null && request.host !== "") {
+    return request.host;
+  }
+  return "localhost";
+};
+
 // sdk-trace 3.x keeps any AnyValue on span attributes and the OTLP transformer
 // serializes nested objects as kvlistValue; pre-3.x runtimes dropped non-primitive
 // values. Third-party instrumentations can pass such payloads, so keep the
@@ -111,6 +124,12 @@ const deleteUnexportableAttributes = (attributes: Attributes): void => {
   }
 };
 
+const deleteUnexportableLinkAttributes = (span: ReadableSpan): void => {
+  for (const link of span.links) {
+    if (link.attributes) deleteUnexportableAttributes(link.attributes);
+  }
+};
+
 class SpanAttributePrivacyExporter implements SpanExporter {
   constructor(private readonly exporter: SpanExporter) {}
 
@@ -119,11 +138,7 @@ class SpanAttributePrivacyExporter implements SpanExporter {
     // unsafe values here is the last point before serialization.
     for (const span of spans) {
       deleteUnexportableAttributes(span.attributes);
-      for (const link of span.links) {
-        if (link.attributes) {
-          deleteUnexportableAttributes(link.attributes);
-        }
-      }
+      deleteUnexportableLinkAttributes(span);
     }
     this.exporter.export(spans, resultCallback);
   }
@@ -149,6 +164,80 @@ const otelLifecycle = new OtelLifecycle();
 
 export const shutdownOtel = (): Promise<void> => otelLifecycle.shutdown();
 
+const createOtelResource = (env: NodeJS.ProcessEnv) =>
+  resourceFromAttributes({
+    [ATTR_SERVICE_NAME]: env.OTEL_SERVICE_NAME ?? DEFAULT_SERVICE_NAME,
+    [ATTR_SERVICE_VERSION]: env.OTEL_SERVICE_VERSION ?? DEFAULT_SERVICE_VERSION,
+  });
+
+// Start hooks also cover native request errors that precede requestHook.
+const createHttpInstrumentation = (): HttpInstrumentation =>
+  new HttpInstrumentation({
+    startIncomingSpanHook: (request) =>
+      request.url?.includes("?") ? { [ATTR_URL_QUERY]: "" } : {},
+    startOutgoingSpanHook: (request) => ({
+      [ATTR_URL_FULL]: format({
+        protocol: request.protocol ?? "http:",
+        hostname: resolveRequestHostname(request),
+        port: request.port,
+        pathname: request.path?.startsWith("/")
+          ? request.path.split("?")[0]
+          : (URL.parse(request.path ?? "/", "http://localhost")?.pathname ?? "/"),
+        slashes: true,
+      }),
+    }),
+  });
+
+// Explicit processors stop the SDK from building an env-driven OTLP log
+// provider; the SDK registers this one as the single global logger provider.
+const createLogRecordProcessor = (collectorBase: string): BatchLogRecordProcessor =>
+  new BatchLogRecordProcessor({
+    exporter: new OTLPLogExporter({ url: `${collectorBase}/v1/logs` }),
+  });
+
+function createOtelSdk(
+  env: NodeJS.ProcessEnv,
+  { endpoint, samplingRatio }: Extract<OtelBootstrapResult, { started: true }>,
+): NodeSDK {
+  const base = endpoint.replace(/\/$/, "");
+  return new NodeSDK({
+    resource: createOtelResource(env),
+    // ParentBased keeps a sampled-in parent; a bare ratio re-dices every span
+    // and can drop the api hop from a browser-kept trace.
+    sampler: new ParentBasedSampler({
+      root: new TraceIdRatioBasedSampler(samplingRatio),
+    }),
+    traceExporter: new SpanAttributePrivacyExporter(
+      new OTLPTraceExporter({ url: `${base}/v1/traces` }),
+    ),
+    logRecordProcessors: [createLogRecordProcessor(base)],
+    // Metrics are application-owned (Prometheus scrape), so the SDK must not
+    // create an env-driven meter provider.
+    metricReaders: [],
+    // Browser→api shared trace id; W3C-wins precedence in createTraceContextPropagator.
+    textMapPropagator: createTraceContextPropagator(),
+    instrumentations: [
+      createHttpInstrumentation(),
+      new ExpressInstrumentation(),
+      new PrismaInstrumentation(),
+    ],
+  });
+}
+
+// A start failure is written to stderr and reported as false, never thrown.
+function startSdkWithoutBlockingBoot(sdk: NodeSDK): boolean {
+  try {
+    sdk.start();
+    return true;
+  } catch (error) {
+    // Non-fatal: api should still boot if the collector is unreachable. The
+    // SDK failed to start, so the reported result must not claim "started",
+    // and no shutdown handler may be registered for it.
+    process.stderr.write(`[otel] start failed: ${errorMessage(error)}\n`);
+    return false;
+  }
+}
+
 // Starts the OpenTelemetry SDK, or records why it stayed off.
 export function startOtel(env: NodeJS.ProcessEnv = process.env): OtelBootstrapResult {
   // Always register (even when export is off) so BullMQ inject/extract speaks
@@ -161,63 +250,8 @@ export function startOtel(env: NodeJS.ProcessEnv = process.env): OtelBootstrapRe
     return decision;
   }
 
-  const base = decision.endpoint.replace(/\/$/, "");
-  const resource = resourceFromAttributes({
-    [ATTR_SERVICE_NAME]: env.OTEL_SERVICE_NAME ?? DEFAULT_SERVICE_NAME,
-    [ATTR_SERVICE_VERSION]: env.OTEL_SERVICE_VERSION ?? DEFAULT_SERVICE_VERSION,
-  });
-
-  const sdk = new NodeSDK({
-    resource,
-    // ParentBased keeps a sampled-in parent; a bare ratio re-dices every span
-    // and can drop the api hop from a browser-kept trace.
-    sampler: new ParentBasedSampler({
-      root: new TraceIdRatioBasedSampler(decision.samplingRatio),
-    }),
-    traceExporter: new SpanAttributePrivacyExporter(
-      new OTLPTraceExporter({ url: `${base}/v1/traces` }),
-    ),
-    // Explicit processors stop the SDK from building an env-driven OTLP log
-    // provider; the SDK registers this one as the single global logger provider.
-    logRecordProcessors: [
-      new BatchLogRecordProcessor({
-        exporter: new OTLPLogExporter({ url: `${base}/v1/logs` }),
-      }),
-    ],
-    // Metrics are application-owned (Prometheus scrape), so the SDK must not
-    // create an env-driven meter provider.
-    metricReaders: [],
-    // Browser→api shared trace id; W3C-wins precedence in createTraceContextPropagator.
-    textMapPropagator: createTraceContextPropagator(),
-    instrumentations: [
-      // Start hooks also cover native request errors that precede requestHook.
-      new HttpInstrumentation({
-        startIncomingSpanHook: (request) =>
-          request.url?.includes("?") ? { [ATTR_URL_QUERY]: "" } : {},
-        startOutgoingSpanHook: (request) => ({
-          [ATTR_URL_FULL]: format({
-            protocol: request.protocol ?? "http:",
-            hostname: request.hostname || request.host || "localhost",
-            port: request.port,
-            pathname: request.path?.startsWith("/")
-              ? request.path.split("?")[0]
-              : (URL.parse(request.path ?? "/", "http://localhost")?.pathname ?? "/"),
-            slashes: true,
-          }),
-        }),
-      }),
-      new ExpressInstrumentation(),
-      new PrismaInstrumentation(),
-    ],
-  });
-
-  try {
-    sdk.start();
-  } catch (error) {
-    // Non-fatal: api should still boot if the collector is unreachable. The
-    // SDK failed to start, so the reported result must not claim "started",
-    // and no shutdown handler may be registered for it.
-    process.stderr.write(`[otel] start failed: ${errorMessage(error)}\n`);
+  const sdk = createOtelSdk(env, decision);
+  if (!startSdkWithoutBlockingBoot(sdk)) {
     return { started: false, reason: "start-failed" };
   }
 

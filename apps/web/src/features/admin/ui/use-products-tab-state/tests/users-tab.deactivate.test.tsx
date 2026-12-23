@@ -116,7 +116,7 @@ describe("UsersTab: deactivating a user asks first", () => {
     await userEvent.click(within(dialog).getByRole("button", { name: "Deactivate" }));
 
     expect(await within(dialog).findByRole("alert", {}, { timeout: 1000 })).toHaveTextContent(
-      "Last active admin",
+      "Failed to deactivate the user",
     );
     expect(within(dialog).getByRole("button", { name: "Retry" })).toBeEnabled();
   });

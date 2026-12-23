@@ -28,7 +28,9 @@ function barrier() {
   const released = Promise.withResolvers<undefined>();
   return {
     reached: reached.promise,
-    release: () => released.resolve(undefined),
+    release: () => {
+      released.resolve(undefined);
+    },
     pause: async () => {
       reached.resolve(undefined);
       await released.promise;

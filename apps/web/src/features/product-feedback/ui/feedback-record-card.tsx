@@ -7,15 +7,15 @@ import {
   type FeedbackStatus,
   type FeedbackThreadItem,
   type FeedbackType,
+  formatOrganizationMomentWithYear,
 } from "@weeklyreport/shared";
 import { Button } from "@weeklyreport/ui/components/ui/button";
 import { Select } from "@weeklyreport/ui/components/ui/forms/controls";
 import { ChevronDown } from "lucide-react";
 import { type JSX, useState } from "react";
 
-import type { AppLocale } from "../../../i18n/config";
 import { type AppTranslator, useAppLocale, useTranslations } from "../../../i18n/provider";
-import { createFormatterFor } from "../../../i18n/translate";
+import { useOrganizationTimeZone } from "../../../shared/lib/auth/session-provider";
 import type { FeedbackCaptureItem } from "./feedback-capture-evidence";
 import { FeedbackRecordDetails } from "./feedback-record-details";
 import { FeedbackRecordWorkflows } from "./feedback-record-workflows";
@@ -73,12 +73,6 @@ export interface FeedbackCardItem {
   readonly agentationContext: AgentationContext | null;
 }
 type FeedbackCapability = FeedbackCapabilities;
-function formatSubmitted(value: Date, locale: AppLocale): string {
-  return createFormatterFor(locale).dateTime(value, {
-    dateStyle: "medium",
-    timeStyle: "short",
-  });
-}
 export function FeedbackRecordCard({
   item,
   onChangeStatus,
@@ -96,20 +90,23 @@ export function FeedbackRecordCard({
 }): JSX.Element {
   const locale = useAppLocale();
   const t = useTranslations("headFeedback");
+  const timeZone = useOrganizationTimeZone();
+  const formatSubmitted = (value: Date): string =>
+    formatOrganizationMomentWithYear(value, timeZone, locale);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const hasAnnotation = item.annotations.length > 0;
   const hasCapture = hasAnnotation && Boolean(item.screenshotUrl);
   const sourceLabel =
     item.source === "agentation" ? t("card.sourceAgentation") : t("card.sourceLegacy");
   const capabilities = item.capabilities;
-  const createdFormatted = formatSubmitted(item.createdAt, locale);
+  const createdFormatted = formatSubmitted(item.createdAt);
   const timestampMeta =
     item.updatedAt.getTime() === item.createdAt.getTime()
       ? t("card.submitted", { author: item.authorName, date: createdFormatted })
       : t("card.submittedUpdated", {
           author: item.authorName,
           created: createdFormatted,
-          updated: formatSubmitted(item.updatedAt, locale),
+          updated: formatSubmitted(item.updatedAt),
         });
   return (
     <article className="min-w-0 rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] p-5">

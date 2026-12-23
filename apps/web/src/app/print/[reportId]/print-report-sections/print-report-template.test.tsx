@@ -203,7 +203,7 @@ describe("PrintReportTemplate render outcome", () => {
     expect(screen.getByRole("cell", { name: "Core" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Core" })).toBeInTheDocument();
     expect(screen.getByText("Ship release")).toBeInTheDocument();
-    expect(container.querySelector("header")).toHaveTextContent("1/2 reporters submitted");
+    expect(container.querySelector("header")).toHaveTextContent("1 of 2 reporters submitted");
     expect(screen.getByText("At-risk products / activities").parentElement).toHaveTextContent("2");
     expect(screen.getByText("Decisions").parentElement).toHaveTextContent("2");
   });
@@ -229,12 +229,40 @@ describe("PrintReportTemplate render outcome", () => {
     expect(style).not.toContain("Inter");
   });
 
+  it("stamps the generation time on the report's organization clock with its zone", () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-23T21:30:00.000Z") });
+    const data = { ...(DATA as object), organizationTimeZone: "Europe/Moscow" } as never;
+    const { container } = render(<PrintReportTemplate data={data} />);
+    vi.useRealTimers();
+
+    // Already Dec 24 in Moscow while UTC and the host are on Dec 23.
+    expect(container.querySelector("footer")).toHaveTextContent("Thu, Dec 24, 12:30 AM MSK");
+  });
+
   it("keeps the generic heading when no organization name is supplied", () => {
     renderPage();
 
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
       "Software Development — Summary Report",
     );
+  });
+});
+
+describe("PrintReportTemplate selection behind the summary", () => {
+  it.each([
+    ["draft", "en", "drafts included"],
+    ["submitted", "en", "submitted only"],
+    ["draft", "ru", "с учётом черновиков"],
+    ["submitted", "ru", "только отправленное"],
+  ] as const)("names the selection for a %s section in %s", (status, locale, selection) => {
+    const { leadSections } = DATA as { readonly leadSections: readonly object[] };
+    const data = {
+      ...(DATA as object),
+      leadSections: leadSections.map((section) => ({ ...section, status })),
+    } as never;
+    render(<PrintReportTemplate data={data} locale={locale} />);
+
+    expect(screen.getByText(selection)).toBeInTheDocument();
   });
 });
 
@@ -255,7 +283,7 @@ describe("PrintReportTemplate record omissions", () => {
     expect(screen.getByRole("note", { name: "Records not shown" })).toHaveTextContent(
       "The report is incomplete. Still being written: 2 unfinished risks and 1 unfinished decision.",
     );
-    expect(container.querySelector("header")).toHaveTextContent("1/2 reporters submitted");
+    expect(container.querySelector("header")).toHaveTextContent("1 of 2 reporters submitted");
   });
 
   it("prints no warning on a publication frozen before counts", () => {

@@ -194,7 +194,17 @@ describe("Admin record version conflict", () => {
     await user.click(screen.getByRole("button", { name: "Сохранить изменения" }));
     expect(await screen.findByText("Запись изменил другой администратор")).toBeInTheDocument();
 
+    // Typed input is not dropped silently: Cancel asks, as Escape does.
     await user.click(screen.getByRole("button", { name: "Отмена" }));
+    const keep = await screen.findByRole("alertdialog");
+    await user.click(within(keep).getByRole("button", { name: "Продолжить редактирование" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(lastName).toHaveValue("Черновик");
+
+    await user.click(screen.getByRole("button", { name: "Отмена" }));
+    const discard = await screen.findByRole("alertdialog");
+    await user.click(within(discard).getByRole("button", { name: "Сбросить правки" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   });
 });

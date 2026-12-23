@@ -13,7 +13,12 @@ import { I18nProvider } from "../../../i18n/provider";
 import { createMockTRPC } from "../../../test-utils/mock-trpc";
 import { TRPCProxyContext } from "../trpc/trpc-context";
 import { LAST_ROLE_STORAGE_KEY, readLastRole } from "./last-role";
-import { SessionProvider, useSession } from "./session-provider";
+import {
+  SessionContext,
+  SessionProvider,
+  useOrganizationTimeZone,
+  useSession,
+} from "./session-provider";
 
 const session = userSessionSchema.parse({
   userId: "a0000000-0000-4000-8000-000000000099",
@@ -41,6 +46,7 @@ function buildHarness(
     { path: ["reports", "myHistory"] },
     { path: ["leadForm", "byPeriod"] },
     { path: ["leadForm", "retainedIncompleteRecords"] },
+    { path: ["leadForm", "statusOverview"] },
   ]);
   const queryClient = new QueryClient({
     defaultOptions: { queries: queryOptions, mutations: { retry: false } },
@@ -138,10 +144,44 @@ describe("SessionProvider + useSession", () => {
     const organization = {
       shortName: "SYN",
       fullName: "Synthetic Organization",
+      timeZone: "Asia/Yekaterinburg",
     };
     const { Wrapper } = buildHarness(() => userSessionSchema.parse({ ...session, organization }));
     const { result } = renderHook(() => useSession(), { wrapper: Wrapper });
     await waitFor(() => expect(result.current.organization).toEqual(organization));
+  });
+
+  it("reads the organization clock from the session through one hook", () => {
+    const organization = {
+      shortName: "SYN",
+      fullName: "Synthetic Organization",
+      timeZone: "Europe/Moscow",
+    };
+    const { result } = renderHook(() => useOrganizationTimeZone(), {
+      wrapper: ({ children }: { readonly children: ReactNode }) => (
+        <SessionContext.Provider
+          value={{
+            user: {
+              id: session.userId,
+              name: session.name,
+              email: session.email,
+              role: session.role,
+            },
+            organization,
+            isLoading: false,
+            isAuthenticated: true,
+          }}
+        >
+          {children}
+        </SessionContext.Provider>
+      ),
+    });
+    expect(result.current).toBe("Europe/Moscow");
+  });
+
+  it("shows moments on UTC while the session is unresolved, not on the browser clock", () => {
+    const { result } = renderHook(() => useOrganizationTimeZone());
+    expect(result.current).toBe("UTC");
   });
 
   it("returns unauthenticated state when auth.me resolves with null", async () => {

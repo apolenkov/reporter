@@ -1,10 +1,5 @@
 {
   "queries": {
-    "failedActive": "Failed to load active report",
-    "failedForm": "Failed to load form",
-    "failedHistory": "Failed to load history",
-    "failedSettings": "Failed to load form settings",
-    "failedCrossAuthors": "Failed to load cross-author data",
     "failedCoOwnerContent": "Failed to load co-owner content"
   },
   "grid": {

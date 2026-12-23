@@ -130,12 +130,10 @@ describe("EmailReminderProcessor.processJob", () => {
     };
     const mockReminders = createMockRemindersService(durablePayloadB);
     const mockEmail = createMockEmailService();
-    const processor = new EmailReminderProcessor(
-      mockReminders as never,
-      mockEmail,
-      STUB_ENV,
-      createMockSnapshotAdminService() as never,
-    );
+    const processor = new EmailReminderProcessor(mockReminders as never, mockEmail, {
+      env: STUB_ENV,
+      snapshot: createMockSnapshotAdminService() as never,
+    });
 
     await (processor as unknown as ProcessorTestSeam).processJob(createMockJob(staleJobA));
 
@@ -175,13 +173,11 @@ describe("EmailReminderProcessor.onJobFailed — traceparent validation", () => 
   function makeProcessorWithLogger(logger: AppLogger) {
     const mockReminders = createMockRemindersService();
     const mockEmail = createMockEmailService();
-    return new EmailReminderProcessor(
-      mockReminders as never,
-      mockEmail,
-      STUB_ENV,
-      createMockSnapshotAdminService() as never,
+    return new EmailReminderProcessor(mockReminders as never, mockEmail, {
+      env: STUB_ENV,
+      snapshot: createMockSnapshotAdminService() as never,
       logger,
-    );
+    });
   }
 
   it("warns loudly when a failed job carries a malformed traceparent", () => {

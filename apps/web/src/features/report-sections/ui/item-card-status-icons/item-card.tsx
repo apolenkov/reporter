@@ -45,7 +45,7 @@ export function ItemCard(props: ItemCardProps): JSX.Element {
   return (
     <div
       data-testid="item-card"
-      className="group relative flex min-w-0 flex-col rounded-[10px] border bg-[var(--color-background)] p-2.5 transition-[border-color,box-shadow,background-color] hover:border-[var(--color-border-strong)] hover:shadow-[0_2px_8px_var(--color-highlight-shadow)]"
+      className="group relative flex min-w-0 flex-col rounded-md border bg-[var(--color-background)] p-2.5 transition-[border-color,box-shadow,background-color] hover:border-[var(--color-border-strong)] hover:shadow-[0_0.125rem_0.5rem_var(--color-highlight-shadow)]"
       style={cardContainerStyle({
         isPlanned,
         isBlocked,

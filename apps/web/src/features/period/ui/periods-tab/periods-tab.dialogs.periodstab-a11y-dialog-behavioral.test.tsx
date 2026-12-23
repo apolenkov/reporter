@@ -122,7 +122,7 @@ describe("PeriodsTab — a11y dialog behavioral regressions", () => {
     await openDeleteDialog(user, openRow.id);
     expect(screen.getByTestId("periods-delete-dialog")).toBeInTheDocument();
 
-    // DialogSurface dismisses only when target and currentTarget are the
+    // The window dismisses only when target and currentTarget are the
     // backdrop, so a click on the panel is ignored.
     await user.click(screen.getByRole("alertdialog"));
 
@@ -189,8 +189,6 @@ describe("PeriodsTab — a11y dialog behavioral regressions", () => {
     await user.click(await screen.findByTestId("periods-new-button"));
     expect(screen.getByTestId("periods-create-dialog")).toBeInTheDocument();
 
-    // The backdrop IS the element with data-testid="periods-create-dialog"
-    // and role="presentation". Its onClick calls onCancel.
     await user.click(screen.getByTestId("periods-create-dialog"));
 
     await waitFor(() => {
@@ -205,7 +203,7 @@ describe("PeriodsTab — a11y dialog behavioral regressions", () => {
     await user.click(await screen.findByTestId("periods-new-button"));
     expect(screen.getByTestId("periods-create-dialog")).toBeInTheDocument();
 
-    // DialogSurface dismisses only direct backdrop clicks, so clicking the
+    // The window dismisses only direct backdrop clicks, so clicking the
     // panel does not call onCancel.
     await user.click(screen.getByRole("dialog"));
 
@@ -393,7 +391,7 @@ describe("PeriodsTab — deadline on the organization's clock", () => {
     const deadlineInput = screen.getByTestId("periods-create-deadline");
     fireEvent.change(deadlineInput, { target: { value: "2026-05-04T01:00" } });
 
-    expect(screen.queryByTestId("periods-deadline-error")).not.toBeInTheDocument();
+    expect(document.getElementById("period-deadline-error")).not.toBeInTheDocument();
 
     await user.click(screen.getByTestId("periods-create-submit"));
 

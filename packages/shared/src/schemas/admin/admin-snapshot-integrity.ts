@@ -1,4 +1,4 @@
-import { z } from "zod";
+import type { z } from "zod";
 
 import type { DbRole } from "../auth/auth.js";
 import {
@@ -29,16 +29,16 @@ interface AdminSnapshotIntegrityInput extends ReminderRecoverySnapshot {
   })[];
 }
 
-interface SnapshotUniqueKey {
+interface SnapshotUniqueKey<Row> {
   readonly collection: SnapshotCollectionName;
   readonly field: string;
   readonly label: string;
+  readonly keyOf: (row: Row) => string;
 }
 
 function validateUniqueKey<Row>(
   rows: readonly Row[],
-  { collection, field, label }: SnapshotUniqueKey,
-  keyOf: (row: Row) => string,
+  { collection, field, label, keyOf }: SnapshotUniqueKey<Row>,
   context: z.RefinementCtx,
 ): void {
   const firstIndexes = new Map(rows.map((row, index) => [keyOf(row), index] as const).toReversed());
@@ -69,11 +69,36 @@ function validateIds(
 ): void {
   validateUniqueKey(
     rows,
-    { collection, field: "id", label: "Snapshot id" },
-    (row) => row.id,
+    { collection, field: "id", label: "Snapshot id", keyOf: (row) => row.id },
     context,
   );
 }
+
+type SnapshotUser = AdminSnapshotIntegrityInput["users"][number];
+type SnapshotGroup = AdminSnapshotIntegrityInput["groups"][number];
+type SnapshotRule = AdminSnapshotIntegrityInput["reminderRules"][number];
+type SnapshotExecution = AdminSnapshotIntegrityInput["reminderExecutions"][number];
+
+const USER_EMAIL_KEY: SnapshotUniqueKey<SnapshotUser> = {
+  collection: "users",
+  field: "email",
+  label: "User email",
+  keyOf: (user) => normalizeEmail(user.email),
+};
+
+const REMINDER_RULE_KEY: SnapshotUniqueKey<SnapshotRule> = {
+  collection: "reminderRules",
+  field: "policyId",
+  label: "Reminder report-policy-version tuple",
+  keyOf: (rule) => `${rule.reportId}\u0000${rule.policyId}\u0000${rule.version}`,
+};
+
+const REMINDER_EXECUTION_KEY: SnapshotUniqueKey<SnapshotExecution> = {
+  collection: "reminderExecutions",
+  field: "dedupeKey",
+  label: "Reminder execution dedupe key",
+  keyOf: (execution) => execution.dedupeKey,
+};
 
 function validateUniqueIdentities(
   snapshot: AdminSnapshotIntegrityInput,
@@ -86,32 +111,9 @@ function validateUniqueIdentities(
   validateIds(snapshot.reminderRules, "reminderRules", context);
   validateIds(snapshot.reminderExecutions, "reminderExecutions", context);
   validateIds(snapshot.policies, "policies", context);
-  validateUniqueKey(
-    snapshot.users,
-    { collection: "users", field: "email", label: "User email" },
-    (user) => normalizeEmail(user.email),
-    context,
-  );
-  validateUniqueKey(
-    snapshot.reminderRules,
-    {
-      collection: "reminderRules",
-      field: "policyId",
-      label: "Reminder report-policy-version tuple",
-    },
-    (rule) => `${rule.reportId}\u0000${rule.policyId}\u0000${rule.version}`,
-    context,
-  );
-  validateUniqueKey(
-    snapshot.reminderExecutions,
-    {
-      collection: "reminderExecutions",
-      field: "dedupeKey",
-      label: "Reminder execution dedupe key",
-    },
-    (execution) => execution.dedupeKey,
-    context,
-  );
+  validateUniqueKey(snapshot.users, USER_EMAIL_KEY, context);
+  validateUniqueKey(snapshot.reminderRules, REMINDER_RULE_KEY, context);
+  validateUniqueKey(snapshot.reminderExecutions, REMINDER_EXECUTION_KEY, context);
 }
 
 function validateUserGroups(snapshot: AdminSnapshotIntegrityInput, context: z.RefinementCtx): void {
@@ -134,36 +136,36 @@ function validateUserGroups(snapshot: AdminSnapshotIntegrityInput, context: z.Re
   });
 }
 
-function validateUserReferences(
-  snapshot: AdminSnapshotIntegrityInput,
+function findGroupHeadProblem(head: SnapshotUser | undefined, group: SnapshotGroup) {
+  if (!head) return "Group headUserId must reference a snapshot user.";
+  if (head.role !== "head" && head.role !== "admin") {
+    return "Group headUserId must reference a head or admin user.";
+  }
+  if (head.role === "head" && head.reportingGroupId !== group.id) {
+    return "Group headUserId must belong to that reporting group.";
+  }
+  return undefined;
+}
+
+function validateGroupHeads(
+  groups: AdminSnapshotIntegrityInput["groups"],
+  usersById: ReadonlyMap<string, SnapshotUser>,
   context: z.RefinementCtx,
 ): void {
-  const usersById = new Map(snapshot.users.map((user) => [user.id, user]));
-  snapshot.groups.forEach((group, index) => {
+  groups.forEach((group, index) => {
     if (group.headUserId == null) return;
-    const head = usersById.get(group.headUserId);
-    const path = ["groups", index, "headUserId"] as const;
-    if (!head) {
-      context.addIssue({
-        code: "custom",
-        path: [...path],
-        message: "Group headUserId must reference a snapshot user.",
-      });
-    } else if (head.role !== "head" && head.role !== "admin") {
-      context.addIssue({
-        code: "custom",
-        path: [...path],
-        message: "Group headUserId must reference a head or admin user.",
-      });
-    } else if (head.role === "head" && head.reportingGroupId !== group.id) {
-      context.addIssue({
-        code: "custom",
-        path: [...path],
-        message: "Group headUserId must belong to that reporting group.",
-      });
-    }
+    const message = findGroupHeadProblem(usersById.get(group.headUserId), group);
+    if (message === undefined) return;
+    context.addIssue({ code: "custom", path: ["groups", index, "headUserId"], message });
   });
-  snapshot.projects.forEach((project, index) => {
+}
+
+function validateProjectLeads(
+  projects: AdminSnapshotIntegrityInput["projects"],
+  usersById: ReadonlyMap<string, SnapshotUser>,
+  context: z.RefinementCtx,
+): void {
+  projects.forEach((project, index) => {
     if (!usersById.has(project.leadId)) {
       context.addIssue({
         code: "custom",
@@ -172,7 +174,14 @@ function validateUserReferences(
       });
     }
   });
-  snapshot.periods.forEach((period, index) => {
+}
+
+function validatePeriodPublishers(
+  periods: AdminSnapshotIntegrityInput["periods"],
+  usersById: ReadonlyMap<string, SnapshotUser>,
+  context: z.RefinementCtx,
+): void {
+  periods.forEach((period, index) => {
     if (period.publishedById && !usersById.has(period.publishedById)) {
       context.addIssue({
         code: "custom",
@@ -181,6 +190,16 @@ function validateUserReferences(
       });
     }
   });
+}
+
+function validateUserReferences(
+  snapshot: AdminSnapshotIntegrityInput,
+  context: z.RefinementCtx,
+): void {
+  const usersById = new Map(snapshot.users.map((user) => [user.id, user]));
+  validateGroupHeads(snapshot.groups, usersById, context);
+  validateProjectLeads(snapshot.projects, usersById, context);
+  validatePeriodPublishers(snapshot.periods, usersById, context);
 }
 
 /** Validates deterministic identities and same-snapshot foreign-key closure. */

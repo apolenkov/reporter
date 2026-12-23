@@ -17,44 +17,48 @@ const operationError = new Error("Synthetic fixture failure");
 const disconnectError = new Error("Synthetic disconnect failure");
 const poolError = new Error("Synthetic pool failure");
 const events: string[] = [];
-let scenario: Scenario = { name: "success" };
+const fixtureState: { scenario: Scenario } = { scenario: { name: "success" } };
 
-class Pool {
-  end() {
-    events.push("pool.end");
-    if (scenario.pool) throw poolError;
-    return Promise.resolve();
-  }
-}
-class PrismaClient {
-  constructor() {
-    if (scenario.construct) throw constructorError;
-  }
-  user = {
-    findUniqueOrThrow: () => Promise.resolve({ id: "head", name: "Head" }),
-  };
-  report = {
-    create: () => {
-      events.push("write");
-      return scenario.primaryFailed ? rejectWith(scenario.primary) : Promise.resolve();
+function poolMock() {
+  return {
+    end() {
+      events.push("pool.end");
+      if (fixtureState.scenario.pool) throw poolError;
+      return Promise.resolve();
     },
   };
-  $disconnect() {
-    events.push("disconnect");
-    return scenario.disconnect ? Promise.reject(disconnectError) : Promise.resolve();
-  }
+}
+function prismaClientMock() {
+  if (fixtureState.scenario.construct) throw constructorError;
+  return {
+    user: {
+      findUniqueOrThrow: () => Promise.resolve({ id: "head", name: "Head" }),
+    },
+    report: {
+      create: () => {
+        events.push("write");
+        return fixtureState.scenario.primaryFailed
+          ? rejectWith(fixtureState.scenario.primary)
+          : Promise.resolve();
+      },
+    },
+    $disconnect() {
+      events.push("disconnect");
+      return fixtureState.scenario.disconnect ? Promise.reject(disconnectError) : Promise.resolve();
+    },
+  };
 }
 
-mock.module("pg", { exports: { default: { Pool } } });
+mock.module("pg", { exports: { default: { Pool: poolMock } } });
 mock.module("@prisma/adapter-pg", {
   exports: {
-    PrismaPg: function PrismaPg() {
+    PrismaPg: function prismaPg() {
       return {};
     },
   },
 });
 mock.module("@prisma/client", {
-  exports: { ...(await import("@prisma/client")), PrismaClient },
+  exports: { ...(await import("@prisma/client")), PrismaClient: prismaClientMock },
 });
 mock.module(new URL("./running-app-target/runtime-target.ts", import.meta.url).href, {
   exports: {
@@ -104,37 +108,60 @@ const scenarios: readonly Scenario[] = [
   { name: "constructor and pool failures", construct: true, pool: true },
 ];
 
+interface Outcome {
+  readonly failed: boolean;
+  readonly reported: unknown;
+}
+
+async function runFixture(): Promise<Outcome> {
+  try {
+    await applyArchivedFillFixture();
+  } catch (error) {
+    return { failed: true, reported: error };
+  }
+  return { failed: false, reported: undefined };
+}
+
+function assertReleased(current: Scenario): void {
+  assert.equal(events.filter((event) => event === "pool.end").length, 1);
+  assert.equal(events.filter((event) => event === "disconnect").length, current.construct ? 0 : 1);
+}
+
+function hasPrimaryFailure(current: Scenario): boolean {
+  return current.construct === true || current.primaryFailed === true;
+}
+
+function expectedCleanupErrors(current: Scenario): unknown[] {
+  return [current.disconnect ? disconnectError : null, current.pool ? poolError : null].filter(
+    (error) => error !== null,
+  );
+}
+
+function assertAggregate(reported: unknown, current: Scenario, cleanup: readonly unknown[]): void {
+  const hasPrimary = hasPrimaryFailure(current);
+  const primary = current.construct ? constructorError : current.primary;
+  assert(reported instanceof AggregateError);
+  assert.deepEqual(reported.errors, hasPrimary ? [primary, ...cleanup] : cleanup);
+  assert.equal(reported.cause, hasPrimary ? primary : undefined);
+}
+
+function assertReported(current: Scenario, { failed, reported }: Outcome): void {
+  const primary = current.construct ? constructorError : current.primary;
+  const cleanup = expectedCleanupErrors(current);
+  assert.equal(failed, hasPrimaryFailure(current) || cleanup.length > 0);
+  if (cleanup.length > 0) assertAggregate(reported, current, cleanup);
+  else assert.equal(reported, primary);
+}
+
 for (const current of scenarios) {
   void test(`archived Fill fixture releases resources: ${current.name}`, async () => {
-    scenario = current;
+    fixtureState.scenario = current;
     events.length = 0;
-    let failed = false;
-    let reported: unknown;
-    try {
-      await applyArchivedFillFixture();
-    } catch (error) {
-      failed = true;
-      reported = error;
-    }
+    const outcome = await runFixture();
 
-    assert.equal(events.filter((event) => event === "pool.end").length, 1);
-    assert.equal(
-      events.filter((event) => event === "disconnect").length,
-      current.construct ? 0 : 1,
-    );
-    const hasPrimary = current.construct === true || current.primaryFailed === true;
-    const primary = current.construct ? constructorError : current.primary;
-    const cleanup = [
-      current.disconnect ? disconnectError : null,
-      current.pool ? poolError : null,
-    ].filter((error) => error !== null);
-    assert.equal(failed, hasPrimary || cleanup.length > 0);
-    if (cleanup.length > 0) {
-      assert(reported instanceof AggregateError);
-      assert.deepEqual(reported.errors, hasPrimary ? [primary, ...cleanup] : cleanup);
-      assert.equal(reported.cause, hasPrimary ? primary : undefined);
-    } else assert.equal(reported, primary);
+    assertReleased(current);
+    assertReported(current, outcome);
     assert.equal(events.includes("write"), !current.construct);
-    assert.equal(events.includes("finalize"), !hasPrimary);
+    assert.equal(events.includes("finalize"), !hasPrimaryFailure(current));
   });
 }

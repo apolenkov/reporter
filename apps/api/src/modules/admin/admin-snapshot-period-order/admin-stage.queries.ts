@@ -7,15 +7,11 @@ import { isUniqueViolation } from "../../../lib/logger/prisma-unique-violation";
 import { lockAllEditableReports } from "../../../lib/logger/project-assignment.js";
 import { lockStatusGraph } from "../../../lib/saml-env-keys/status-graph-lock.js";
 import {
+  AdminRecordChangedError,
   AdminStageAssignmentNotFoundError,
   AdminStageAssignmentReferenceNotFoundError,
+  type StageAssignmentSaveInput,
 } from "../admin-reopen-request-lifecycle/admin-shared.js";
-
-interface StageAssignmentInput {
-  readonly userId: string;
-  readonly stageId: string;
-  readonly projectId: string;
-}
 
 const STAGE_ASSIGNMENT_RELATIONS = {
   stage: { select: { name: true } },
@@ -43,26 +39,64 @@ function throwIfMissingStageAssignmentReference(error: unknown): void {
   }
 }
 
+// Takes the write locks, then refuses a save made over another administrator's
+// change. Choosing whoever already holds the slot overwrites nothing.
+async function lockSeenSlot(tx: Prisma.TransactionClient, data: StageAssignmentSaveInput) {
+  await lockStatusGraph(tx);
+  await lockAllEditableReports(tx);
+  if (data.expectedUserId === undefined) return;
+  const current = await tx.stageAssignment.findUnique({
+    where: { stageId_projectId: { stageId: data.stageId, projectId: data.projectId } },
+    select: { userId: true },
+  });
+  const holder = current?.userId ?? null;
+  if (holder !== data.expectedUserId && holder !== data.userId) throw new AdminRecordChangedError();
+}
+
+const stageSlot = ({ stageId, projectId }: StageAssignmentSaveInput) => ({
+  stageId_projectId: { stageId, projectId },
+});
+
+function upsertSeenSlot(prisma: PrismaService, data: StageAssignmentSaveInput) {
+  const { userId, stageId, projectId } = data;
+  return prisma.$transaction(async (tx) => {
+    await lockSeenSlot(tx, data);
+    return tx.stageAssignment.upsert({
+      where: stageSlot(data),
+      create: { userId, stageId, projectId },
+      update: { userId: data.userId },
+      include: STAGE_ASSIGNMENT_RELATIONS,
+    });
+  });
+}
+
+// The conflict aborted the first transaction — never write through its
+// client again. Recovery relocks the graph and reports on a fresh client
+// before the same compound-identity update.
+async function updateAfterSlotConflict(prisma: PrismaService, data: StageAssignmentSaveInput) {
+  try {
+    return await prisma.$transaction(async (tx) => {
+      await lockSeenSlot(tx, data);
+      return tx.stageAssignment.update({
+        where: stageSlot(data),
+        data: { userId: data.userId },
+        include: STAGE_ASSIGNMENT_RELATIONS,
+      });
+    });
+  } catch (retryError) {
+    throwIfMissingStageAssignmentReference(retryError);
+    throw retryError;
+  }
+}
+
 // Reassign updates userId only. Prisma upsert on this compound key is not
 // native ON CONFLICT, so concurrent first-assigns race P2002 and the loser
 // applies the same update explicitly. StageAssignment writes change the live
 // `current.projects` section projection, so the DML serializes on the status
 // graph and every editable Report row — the locks carry-over shares.
-async function upsertStageAssignmentRow(prisma: PrismaService, data: StageAssignmentInput) {
-  const where = {
-    stageId_projectId: { stageId: data.stageId, projectId: data.projectId },
-  };
+async function upsertStageAssignmentRow(prisma: PrismaService, data: StageAssignmentSaveInput) {
   try {
-    return await prisma.$transaction(async (tx) => {
-      await lockStatusGraph(tx);
-      await lockAllEditableReports(tx);
-      return tx.stageAssignment.upsert({
-        where,
-        create: data,
-        update: { userId: data.userId },
-        include: STAGE_ASSIGNMENT_RELATIONS,
-      });
-    });
+    return await upsertSeenSlot(prisma, data);
   } catch (error) {
     throwIfMissingStageAssignmentReference(error);
     if (
@@ -73,29 +107,13 @@ async function upsertStageAssignmentRow(prisma: PrismaService, data: StageAssign
     ) {
       throw error;
     }
-    // The conflict aborted the first transaction — never write through its
-    // client again. Recovery relocks the graph and reports on a fresh client
-    // before the same compound-identity update.
-    try {
-      return await prisma.$transaction(async (tx) => {
-        await lockStatusGraph(tx);
-        await lockAllEditableReports(tx);
-        return tx.stageAssignment.update({
-          where,
-          data: { userId: data.userId },
-          include: STAGE_ASSIGNMENT_RELATIONS,
-        });
-      });
-    } catch (retryError) {
-      throwIfMissingStageAssignmentReference(retryError);
-      throw retryError;
-    }
+    return updateAfterSlotConflict(prisma, data);
   }
 }
 
 export async function saveStageAssignment(
   prisma: PrismaService,
-  data: StageAssignmentInput,
+  data: StageAssignmentSaveInput,
 ): Promise<StageAssignment> {
   const row = await upsertStageAssignmentRow(prisma, data);
 
@@ -109,11 +127,22 @@ export async function saveStageAssignment(
   });
 }
 
-export async function deleteStageAssignment(prisma: PrismaService, id: string): Promise<void> {
+export async function deleteStageAssignment(
+  prisma: PrismaService,
+  id: string,
+  expectedUserId?: string,
+): Promise<void> {
   try {
     await prisma.$transaction(async (tx) => {
       await lockStatusGraph(tx);
       await lockAllEditableReports(tx);
+      if (expectedUserId !== undefined) {
+        const current = await tx.stageAssignment.findUnique({
+          where: { id },
+          select: { userId: true },
+        });
+        if (current?.userId !== expectedUserId) throw new AdminRecordChangedError();
+      }
       await tx.stageAssignment.delete({ where: { id } });
     });
   } catch (error: unknown) {

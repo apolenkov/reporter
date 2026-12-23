@@ -31,7 +31,7 @@ export const AI_PROMPT_DESCRIPTION_LIMIT = 500;
 /** Maximum number of prompt revisions returned in feature history. */
 export const AI_PROMPT_HISTORY_LIMIT = 100;
 
-const CONTROL_CHARACTER_PATTERN = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/u;
+const CONTROL_CHARACTER_PATTERN = /[^\P{Cc}\t\n\r\u0080-\u009F]/u;
 const HASH_PATTERN = /^[a-f0-9]{64}$/u;
 
 const safePromptText = (max: number) =>

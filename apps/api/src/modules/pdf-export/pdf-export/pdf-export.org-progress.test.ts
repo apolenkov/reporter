@@ -1,7 +1,7 @@
 import type { PublishedReportSnapshot, UserSession } from "@weeklyreport/shared";
 import { describe, expect, it, vi } from "vitest";
 
-import { PrismaService } from "../../../infrastructure/prisma/prisma.service";
+import type { PrismaService } from "../../../infrastructure/prisma/prisma.service";
 import { PdfExportPrismaRepository } from "./pdf-export.prisma-repository";
 
 const REPORT_ID = "659b2767-0f86-41e2-b025-49730ca010e4";

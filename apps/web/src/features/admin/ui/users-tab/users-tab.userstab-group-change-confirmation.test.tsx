@@ -465,7 +465,9 @@ describe("UsersTab — delete modal focus management", () => {
     act(() => deferred.reject(new Error("delete failed")));
 
     await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
-    expect(toast.error).toHaveBeenCalledWith("Could not delete the user: delete failed");
+    expect(toast.error).toHaveBeenCalledWith(
+      "Could not delete the user: Something went wrong. Try again.",
+    );
   });
 
   it("explains the self-delete rule instead of calling the link invalid", async () => {

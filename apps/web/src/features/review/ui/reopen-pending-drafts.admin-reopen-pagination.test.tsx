@@ -84,7 +84,7 @@ function renderAdminList(
       </QueryClientProvider>
     );
   }
-  render(<ReopenTab />, { wrapper: Wrapper });
+  render(<ReopenTab timeZone="Europe/Moscow" />, { wrapper: Wrapper });
 }
 
 describe("Admin reopen pagination", () => {
@@ -155,7 +155,7 @@ describe("Admin reopen pagination", () => {
     await userEvent.type(within(alice).getByRole("textbox"), "Keep admin draft");
     await userEvent.click(screen.getByRole("button", { name: "Load more" }));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("older requests failed");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Something went wrong. Try again.");
     expect(screen.getByText("Alice")).toBeInTheDocument();
     expect(within(alice).getByRole("textbox")).toHaveValue("Keep admin draft");
 
@@ -286,7 +286,7 @@ describe("Admin reopen pagination through the real tRPC transport", () => {
         </QueryClientProvider>
       );
     }
-    render(<ReopenTab />, { wrapper: Wrapper });
+    render(<ReopenTab timeZone="Europe/Moscow" />, { wrapper: Wrapper });
 
     expect(await screen.findByText("Alice")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Load more" }));
@@ -316,7 +316,7 @@ it("preserves response focus when a background refetch fails", async () => {
   await act(async () => {
     await queryClient.refetchQueries({ type: "active" });
   });
-  expect(await screen.findByRole("alert")).toHaveTextContent("background refresh failed");
+  expect(await screen.findByRole("alert")).toHaveTextContent("Something went wrong. Try again.");
   expect(screen.getByRole("button", { name: "Retry" })).toBeEnabled();
   expect(response).toHaveFocus();
   expect(response).toHaveValue("Unsaved response");

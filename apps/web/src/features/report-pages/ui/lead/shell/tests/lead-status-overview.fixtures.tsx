@@ -66,6 +66,7 @@ export function Wrapper({
   submitted = false,
   reviewerFeedback = false,
   extraCurrentRow = false,
+  unsetAnalyticsStatus = false,
 }: {
   readonly children: ReactNode;
   readonly reportId?: string;
@@ -98,6 +99,7 @@ export function Wrapper({
   readonly submitted?: boolean;
   readonly reviewerFeedback?: boolean;
   readonly extraCurrentRow?: boolean;
+  readonly unsetAnalyticsStatus?: boolean;
 }): JSX.Element {
   const section = makeReportSectionFixture({
     ...(submitted
@@ -145,13 +147,13 @@ export function Wrapper({
       {
         projectId: SECOND_PROJECT_ID,
         projectName: "Analytics",
-        trafficLight: "green",
+        trafficLight: unsetAnalyticsStatus ? null : "green",
         ownedStages: [
           {
             stageId: SECOND_STAGE_ID,
             stageName: "Analysis",
             sortOrder: 0,
-            status: "green",
+            status: unsetAnalyticsStatus ? null : "green",
           },
         ],
         stageSet: [
@@ -422,11 +424,12 @@ export const pollUntil = <T,>(check: () => T | Promise<T>): Promise<T> =>
 // The read-only reason stays available to assistive technology without a
 // second visible copy beside the single status line.
 export function expectReadOnlyReasonWithoutVisibleDuplicate(): void {
+  const text = "This report is read-only.";
   const statusLine = screen.getByTestId("lead-report-status-line");
-  expect(statusLine).toHaveAttribute("title", "This report is read-only.");
-  const reason = within(statusLine).getByText("This report is read-only.");
+  expect(statusLine).toHaveAttribute("title", text);
+  const reason = within(statusLine).getByText(text);
   expect(reason).toHaveClass("sr-only");
-  expect(screen.getAllByText("This report is read-only.")).toHaveLength(1);
+  expect(screen.getAllByText(text)).toHaveLength(1);
 }
 
 export async function itemPreview(text: string): Promise<HTMLElement> {

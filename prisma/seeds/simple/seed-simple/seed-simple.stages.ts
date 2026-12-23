@@ -1,4 +1,5 @@
 import type { PrismaClient } from "@prisma/client";
+import { omitProperties } from "@weeklyreport/shared";
 
 import {
   LEAD_1,
@@ -224,6 +225,6 @@ export async function seedStages(prisma: PrismaClient): Promise<void> {
 export async function seedStageAssignments(prisma: PrismaClient): Promise<void> {
   console.log("[seed-simple] Creating stage assignments...");
   await prisma.stageAssignment.createMany({
-    data: DEMO_STAGE_ASSIGNMENTS.map(({ stageName, ...assignment }) => assignment),
+    data: DEMO_STAGE_ASSIGNMENTS.map((assignment) => omitProperties(assignment, ["stageName"])),
   });
 }

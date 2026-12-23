@@ -28,7 +28,7 @@ function asTrpcError(code: string): TRPCError {
 
 function observedStatusCode(code: string): unknown {
   const observe = vi.spyOn(httpRequestDurationSeconds, "observe");
-  recordTrpcFailure(silentLogger, IDENTITY, 12, asTrpcError(code));
+  recordTrpcFailure(silentLogger, IDENTITY, { duration: 12, error: asTrpcError(code) });
   const [labels] = observe.mock.calls[0] ?? [];
   return (labels as Record<string, unknown> | undefined)?.status_code;
 }
@@ -96,7 +96,11 @@ describe("describeShape bounds through logInputBreadcrumb", () => {
       child: () => logger,
     };
 
-    await logInputBreadcrumb(logger, "p", "mutation", () => Promise.resolve(value));
+    await logInputBreadcrumb(logger, {
+      path: "p",
+      type: "mutation",
+      getRawInput: () => Promise.resolve(value),
+    });
 
     const meta = debug.mock.calls[0]?.[1];
     return {

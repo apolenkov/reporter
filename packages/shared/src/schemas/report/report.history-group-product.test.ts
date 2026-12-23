@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 
 import { describe, expect, it } from "vitest";
 
+import { omitProperties } from "../../object/omit-properties.js";
 import {
   compiledHistoryEntrySchema,
   compiledHistoryInputSchema,
@@ -156,7 +157,7 @@ describe("compiledHistoryEntrySchema", () => {
   });
 
   it("requires the reopened flag", () => {
-    const { reopened: _reopened, ...withoutFlag } = validEntry();
+    const withoutFlag = omitProperties(validEntry(), ["reopened"]);
     expect(compiledHistoryEntrySchema.safeParse(withoutFlag).success).toBe(false);
   });
 

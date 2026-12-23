@@ -3,14 +3,14 @@ import { z } from "zod";
 import type { RiskSeverity, TrafficLightStatus } from "../primitives/report-primitives.schema.js";
 
 /**
- * Canonical severity ladder shared by web presentation and API traffic-light folds.
+ * Canonical severity ladder, worst first, shared by web presentation and API traffic-light folds.
  */
 export const canonicalStatusSchema = z.enum(["blocked", "at-risk", "on-track", "empty"]);
 
 /** Canonical status accepted at application boundaries. */
 export type CanonicalStatus = z.infer<typeof canonicalStatusSchema>;
 
-/** Numeric severity order used to fold canonical statuses to their worst value. */
+/** Numeric severity order used to compare and sort canonical statuses. */
 export const CANONICAL_STATUS_PRECEDENCE: Readonly<Record<CanonicalStatus, number>> = Object.freeze(
   {
     blocked: 3,
@@ -22,15 +22,11 @@ export const CANONICAL_STATUS_PRECEDENCE: Readonly<Record<CanonicalStatus, numbe
 
 /**
  * The worst (highest-precedence) status across a set of values. `"empty"` —
- * the ladder's lowest rung — is the fold identity, so an empty input (or an
+ * the ladder's lowest rung — is the default, so an empty input (or an
  * input of only `"empty"` values) resolves to `"empty"`.
  */
 export function worstCanonicalStatus(values: readonly CanonicalStatus[]): CanonicalStatus {
-  return values.reduce<CanonicalStatus>(
-    (worst, value) =>
-      CANONICAL_STATUS_PRECEDENCE[value] > CANONICAL_STATUS_PRECEDENCE[worst] ? value : worst,
-    "empty",
-  );
+  return canonicalStatusSchema.options.find((status) => values.includes(status)) ?? "empty";
 }
 
 /**

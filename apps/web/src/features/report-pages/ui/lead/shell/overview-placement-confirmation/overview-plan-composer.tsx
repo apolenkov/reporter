@@ -90,7 +90,9 @@ function ComposerActions({
 
 export function OverviewPlanComposer(props: ComposerProps): JSX.Element {
   const t = useTranslations("leadRecords");
-  useInlineEditUnloadGuard(isPlanInputEdited(props.state));
+  const unloadGuardDialog = useInlineEditUnloadGuard(isPlanInputEdited(props.state), {
+    keptInApp: true,
+  });
   const firstChoice = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     firstChoice.current?.focus();
@@ -147,6 +149,7 @@ export function OverviewPlanComposer(props: ComposerProps): JSX.Element {
         />
       </form>
       {discardDialog}
+      {unloadGuardDialog}
     </>
   );
 }

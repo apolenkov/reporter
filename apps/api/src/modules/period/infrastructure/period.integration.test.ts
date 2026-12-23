@@ -78,7 +78,7 @@ function createSpyRepository(reports: Map<string, SpyReport>): PeriodRepository 
   publishPeriod: ReturnType<typeof vi.fn>;
   reopenPeriod: ReturnType<typeof vi.fn>;
 } {
-  const publishFn = vi.fn((id: string, _userId: string, _expected: PeriodLifecycleExpectation) => {
+  const publishFn = vi.fn((id: string) => {
     const r = reports.get(id);
     // Mirror the guarded compare-and-set: only a not-yet-published,
     // non-archived row transitions. A zero-row match splits into "raced" (now
@@ -92,7 +92,7 @@ function createSpyRepository(reports: Map<string, SpyReport>): PeriodRepository 
     return Promise.resolve({ transitioned: true as const });
   });
 
-  const reopenFn = vi.fn((id: string, _expected: PeriodLifecycleExpectation) => {
+  const reopenFn = vi.fn((id: string) => {
     const r = reports.get(id);
     if (r) {
       r.periodStatus = "reopened";

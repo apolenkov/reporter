@@ -37,15 +37,17 @@ function invokeChecked(ctx: Ctx, home: FullHome, control: FullControl): void {
     );
 }
 
+/** A radio or tab is only ever selected, never cleared, by its own press. */
+function selectionDiffers(previous: FullControl, live: FullControl): boolean {
+  const choice = previous.role === "radio" || previous.role === "tab";
+  return choice ? previous.selected && !live.selected : previous.selected !== live.selected;
+}
+
 /** The press that puts a control back to its first-visit selection, or null when it already matches. */
 function selectionRestore(previous: FullControl, live: FullControl): FullControl | null {
   if (previous.tag === "select")
     return previous.value === live.value ? null : { ...live, alternatives: [previous.value] };
-  const choice = previous.role === "radio" || previous.role === "tab";
-  const differs = choice
-    ? previous.selected && !live.selected
-    : previous.selected !== live.selected;
-  return differs ? live : null;
+  return selectionDiffers(previous, live) ? live : null;
 }
 
 /** A reload can keep a view choice (tab, filter, switch) in local storage: the original selection comes back first. */
@@ -54,7 +56,7 @@ function restoreSelections(ctx: Ctx, home: FullHome): void {
   for (const previous of home.probe.controls) {
     const live = findFullControl(probe, previous.elementId);
     const press = live ? selectionRestore(previous, live) : null;
-    if (!!press) {
+    if (press) {
       invokeChecked(ctx, home, press);
       probe = readFullProbe(ctx.browser);
     }
@@ -64,6 +66,22 @@ function restoreSelections(ctx: Ctx, home: FullHome): void {
 const stateOf = (control: FullControl): string =>
   JSON.stringify([control.selected, control.expanded, control.value, control.disabled]);
 
+type ControlsById = ReadonlyMap<string, FullControl>;
+
+function lostOrChanged(before: ControlsById, after: ControlsById): string | null {
+  for (const [id, control] of before) {
+    const now = after.get(id);
+    if (!now) return `missing ${id}`;
+    if (stateOf(control) !== stateOf(now)) return `${id}: ${stateOf(control)} -> ${stateOf(now)}`;
+  }
+  return null;
+}
+
+function appeared(before: ControlsById, after: ControlsById): string | null {
+  for (const id of after.keys()) if (!before.has(id)) return `new ${id}`;
+  return null;
+}
+
 /** First observable difference between two probes, for a restore failure message. */
 function describeDiff(expected: FullProbe, actual: FullProbe): string {
   if (expected.url !== actual.url) return `url ${expected.url} -> ${actual.url}`;
@@ -71,16 +89,10 @@ function describeDiff(expected: FullProbe, actual: FullProbe): string {
     return `surface ${String(expected.surface)} -> ${String(actual.surface)}`;
   const before = new Map(expected.controls.map((c) => [c.elementId, c] as const));
   const after = new Map(actual.controls.map((c) => [c.elementId, c] as const));
-  for (const [id, control] of before) {
-    const now = after.get(id);
-    if (!now) return `missing ${id}`;
-    if (stateOf(control) !== stateOf(now)) return `${id}: ${stateOf(control)} -> ${stateOf(now)}`;
-  }
-  for (const id of after.keys()) if (!before.has(id)) return `new ${id}`;
-  return "signature differs";
+  return lostOrChanged(before, after) ?? appeared(before, after) ?? "signature differs";
 }
 
-function replayFrame(ctx: Ctx, home: FullHome, frame: FullFrame): void {
+function reloadBaseline(ctx: Ctx, home: FullHome): void {
   settle(ctx, home.url, "replay");
   restoreSelections(ctx, home);
   const reloaded = awaitFullProbe(ctx.browser, home.probe.signature);
@@ -88,16 +100,22 @@ function replayFrame(ctx: Ctx, home: FullHome, frame: FullFrame): void {
     throw new Error(
       `Restore failed: page baseline changed after reload (${describeDiff(home.probe, reloaded)})`,
     );
-  for (const action of frame.path) {
-    const live = findFullControl(readFullProbe(ctx.browser), action.control.elementId);
-    if (!live) throw new Error(`Restore failed: ${action.control.name} vanished`);
-    invokeChecked(ctx, home, {
-      ...live,
-      alternatives: action.control.alternatives,
-    });
-    if (awaitFullProbe(ctx.browser, action.expected).signature !== action.expected)
-      throw new Error(`Restore failed: unexpected state after ${action.control.name}`);
-  }
+}
+
+function replayAction(ctx: Ctx, home: FullHome, action: ReplayAction): void {
+  const live = findFullControl(readFullProbe(ctx.browser), action.control.elementId);
+  if (!live) throw new Error(`Restore failed: ${action.control.name} vanished`);
+  invokeChecked(ctx, home, {
+    ...live,
+    alternatives: action.control.alternatives,
+  });
+  if (awaitFullProbe(ctx.browser, action.expected).signature !== action.expected)
+    throw new Error(`Restore failed: unexpected state after ${action.control.name}`);
+}
+
+function replayFrame(ctx: Ctx, home: FullHome, frame: FullFrame): void {
+  reloadBaseline(ctx, home);
+  for (const action of frame.path) replayAction(ctx, home, action);
 }
 
 function restoreViewSelection(ctx: Ctx, home: FullHome, previous: FullControl): boolean {
@@ -122,12 +140,17 @@ function returnedWithin(ctx: Ctx, frame: FullFrame, ms: number): boolean {
   return awaitFullProbe(ctx.browser, frame.probe.signature, ms).signature === frame.probe.signature;
 }
 
+/** The parent state to return to and the control whose press left it. */
+interface ReturnTarget {
+  readonly frame: FullFrame;
+  readonly control: FullControl;
+}
+
 /** Fast dismissal is accepted only when its observable state equals the recorded parent. */
 export function restoreFullFrame(
   ctx: Ctx,
   home: FullHome,
-  frame: FullFrame,
-  control: FullControl,
+  { frame, control }: ReturnTarget,
 ): StepRecord["restoredBy"] {
   if (readFullProbe(ctx.browser).signature === frame.probe.signature) return "none";
   escapeState(ctx.browser);

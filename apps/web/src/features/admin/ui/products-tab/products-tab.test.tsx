@@ -430,6 +430,21 @@ describe("ProductsTab — retained owner in edit dialog", () => {
     expect(toast.error).not.toHaveBeenCalled();
   });
 
+  it("shows progress on the restored product only and sends once", async () => {
+    const archived = { ...mockProduct, status: "archived" as const };
+    const other = { ...secondProduct, status: "archived" as const };
+    const { captured } = renderTab({ products: [archived, other] });
+    captured["admin.saveProject"]?.mutationFn.mockReturnValue(new Promise(() => undefined));
+    const restore = screen.getByRole("button", { name: `Restore from archive: ${archived.name}` });
+
+    await userEvent.dblClick(restore);
+
+    await waitFor(() => expect(restore).toHaveAttribute("aria-busy", "true"));
+    const idle = screen.getByRole("button", { name: `Restore from archive: ${other.name}` });
+    expect(idle).not.toHaveAttribute("aria-busy");
+    expect(captured["admin.saveProject"]?.mutationFn).toHaveBeenCalledTimes(1);
+  });
+
   it("restores an archived product with its unchanged inactive owner", async () => {
     const product = {
       ...mockProduct,

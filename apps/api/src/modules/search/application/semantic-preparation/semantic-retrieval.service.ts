@@ -26,32 +26,26 @@ type SemanticRankedCandidate = Readonly<{
   similarity: number;
 }>;
 
+export type SemanticCacheState = Readonly<{
+  hitCount: number;
+  missCount: number;
+  readThrough: boolean;
+}>;
+
 export type SemanticRetrievalOutcome =
   | Readonly<{
       kind: "ranked";
       candidates: readonly SemanticRankedCandidate[];
-      cache: Readonly<{
-        hitCount: number;
-        missCount: number;
-        readThrough: boolean;
-      }>;
+      cache: SemanticCacheState;
     }>
   | Readonly<{
       kind: "semantic_index_pending";
       missingHashes: readonly string[];
-      cache: Readonly<{
-        hitCount: number;
-        missCount: number;
-        readThrough: boolean;
-      }>;
+      cache: SemanticCacheState;
     }>
   | Readonly<{
       kind: "no_results";
-      cache: Readonly<{
-        hitCount: number;
-        missCount: number;
-        readThrough: boolean;
-      }>;
+      cache: SemanticCacheState;
     }>;
 
 type SemanticCandidate = Readonly<{
@@ -120,18 +114,17 @@ const completeEmbeddings = (expected: readonly string[], actual: readonly string
   );
 };
 
-const readThroughMissing = async (
+interface ReadThroughDependencies {
+  readonly config: SemanticRetrievalConfig;
+  readonly embeddings: EmbeddingPort;
+  readonly repository: SemanticEmbeddingRepository;
+}
+
+const embedCompleteBatch = async (
+  embeddings: EmbeddingPort,
   missing: readonly SemanticGroup[],
-  config: SemanticRetrievalConfig,
-  {
-    embeddings,
-    repository,
-  }: Readonly<{
-    embeddings: EmbeddingPort;
-    repository: SemanticEmbeddingRepository;
-  }>,
   signal?: AbortSignal,
-): Promise<void> => {
+) => {
   const inputs = missing.map(({ input }) => ({
     contentHash: input.contentHash,
     text: input.text,
@@ -149,6 +142,15 @@ const readThroughMissing = async (
   ) {
     throw new Error("Embedding provider returned an incomplete document batch");
   }
+  return documents;
+};
+
+const readThroughMissing = async (
+  missing: readonly SemanticGroup[],
+  { config, embeddings, repository }: ReadThroughDependencies,
+  signal?: AbortSignal,
+): Promise<void> => {
+  const documents = await embedCompleteBatch(embeddings, missing, signal);
   await Promise.all(
     documents.map(({ contentHash, vector }) =>
       repository.upsert({ ...config.scope, contentHash, vector }),
@@ -192,6 +194,29 @@ export class SemanticRetrievalService {
       return { kind: "no_results", cache: cacheState(0, 0, false) };
     }
     const hashes = hashSet(groups);
+    const { missing, cache } = await this.lookUpCache(groups, hashes, signal);
+    if (missing.length > this.config.readThroughLimit) {
+      return this.deferToIndex(missing, cache);
+    }
+    if (missing.length > 0) {
+      await readThroughMissing(
+        missing,
+        { config: this.config, embeddings: this.embeddings, repository: this.repository },
+        signal,
+      );
+    }
+    const matches = await this.rankByQuery(query, hashes, signal);
+    const ranked = rankCandidates(groups, matches);
+    return ranked.length > 0
+      ? { kind: "ranked", candidates: ranked, cache }
+      : { kind: "no_results", cache };
+  }
+
+  private async lookUpCache(
+    groups: readonly SemanticGroup[],
+    hashes: readonly string[],
+    signal?: AbortSignal,
+  ): Promise<Readonly<{ missing: readonly SemanticGroup[]; cache: SemanticCacheState }>> {
     const cached = await this.repository.findCachedHashes(this.config.scope, hashes);
     signal?.throwIfAborted();
     const cachedSet = new Set(cached);
@@ -201,22 +226,26 @@ export class SemanticRetrievalService {
       missing.length,
       missing.length > 0 && missing.length <= this.config.readThroughLimit,
     );
-    if (missing.length > this.config.readThroughLimit) {
-      await enqueueMissing(missing, this.config);
-      return {
-        kind: "semantic_index_pending",
-        missingHashes: missing.map(({ input }) => input.contentHash),
-        cache,
-      };
-    }
-    if (missing.length > 0) {
-      await readThroughMissing(
-        missing,
-        this.config,
-        { embeddings: this.embeddings, repository: this.repository },
-        signal,
-      );
-    }
+    return { missing, cache };
+  }
+
+  private async deferToIndex(
+    missing: readonly SemanticGroup[],
+    cache: SemanticCacheState,
+  ): Promise<SemanticRetrievalOutcome> {
+    await enqueueMissing(missing, this.config);
+    return {
+      kind: "semantic_index_pending",
+      missingHashes: missing.map(({ input }) => input.contentHash),
+      cache,
+    };
+  }
+
+  private async rankByQuery(
+    query: string,
+    hashes: readonly string[],
+    signal?: AbortSignal,
+  ): Promise<readonly SemanticEmbeddingMatch[]> {
     signal?.throwIfAborted();
     const queryVector = signal
       ? await this.embeddings.embedQuery(query, signal)
@@ -230,9 +259,6 @@ export class SemanticRetrievalService {
       limit: hashes.length,
     });
     signal?.throwIfAborted();
-    const ranked = rankCandidates(groups, matches);
-    return ranked.length > 0
-      ? { kind: "ranked", candidates: ranked, cache }
-      : { kind: "no_results", cache };
+    return matches;
   }
 }

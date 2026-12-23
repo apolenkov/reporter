@@ -22,9 +22,7 @@ export type FullProbe = Omit<PageProbe, "controls"> &
     surface: string | null;
   }>;
 
-/** Ancestry, not the label alone, distinguishes identical actions in different rows. */
-const fullProbeScript = (geometry: boolean): string => String.raw`(() => {
-  const page = ${pageProbeScript(geometry)};
+const DOM_HELPERS_SCRIPT = String.raw`
   const compact = (v) => String(v ?? '').replace(/\s+/g, ' ').trim();
   const path = (el) => {
     if (!el || el === document.documentElement) return 'html';
@@ -35,7 +33,8 @@ const fullProbeScript = (geometry: boolean): string => String.raw`(() => {
   const surfaceSelector = 'dialog[open],[role=dialog],[role=alertdialog],[role=menu],[role=listbox]';
   const surfaces = [...document.querySelectorAll(surfaceSelector)].filter(visible);
   const surfaceId = (el) => el ? path(el) + '|' + compact(el.getAttribute('aria-label') || el.getAttribute('aria-labelledby')) : null;
-  const active = surfaces.at(-1) ?? null;
+  const active = surfaces.at(-1) ?? null;`;
+const ROW_SCRIPT = String.raw`
   const rowSelector = 'tr,[role=row],li,article,[data-overview-item-preview]';
   const actionSelector = 'button,a[href],select,summary,[role=button],[role=tab],[role=switch],[role=checkbox],[role=radio],[role=menuitem]';
   const actionName = (el) => compact(el.getAttribute('data-overview-focus')?.split(':')[0] || el.textContent || el.getAttribute('aria-label')).replace(/\s+for\s+.+|:\s+.+$/i, '');
@@ -44,7 +43,8 @@ const fullProbeScript = (geometry: boolean): string => String.raw`(() => {
     if (!row || row.closest(surfaceSelector)) return null;
     const shape = [...row.querySelectorAll(actionSelector)].map((n) => [n.tagName,n.getAttribute('role'),actionName(n),n.matches(':disabled')]);
     return {id: path(row), family: path(row.parentElement) + '|' + JSON.stringify(shape)};
-  };
+  };`;
+const CONTROLS_SCRIPT = `
   const controls = page.controls.map((control) => {
     const el = document.querySelector(control.selector);
     const owner = el.closest(surfaceSelector);
@@ -55,11 +55,16 @@ const fullProbeScript = (geometry: boolean): string => String.raw`(() => {
       row: rowInfo(el), surface: surfaceId(owner), form: !!el.closest('form'), group,
       value: String(el.value ?? ''), expanded: el.getAttribute('aria-expanded') === 'true' || (el.tagName === 'SUMMARY' && el.parentElement.open),
       options: el.tagName === 'SELECT' ? [...el.options].filter((o) => !o.disabled).map((o) => o.value) : []};
-  });
+  });`;
+const SIGNATURE_SCRIPT = `
   // Order- and path-independent: a list that re-sorts itself is still the same state.
   const surfaceLabel = (el) => (el.getAttribute('role') || el.tagName.toLowerCase()) + ':' + compact(el.getAttribute('aria-label') || document.getElementById(el.getAttribute('aria-labelledby') || '')?.textContent || el.textContent).slice(0, 60);
   const signature = JSON.stringify([location.origin + location.pathname + location.search, surfaces.map(surfaceLabel), controls.map((c) => JSON.stringify([c.tag,c.role,c.name,c.selected,c.expanded,c.value,c.disabled,!!c.surface])).sort()]);
-  return {...page, controls, signature, surface: surfaceId(active)};
+  return {...page, controls, signature, surface: surfaceId(active)};`;
+
+/** Ancestry, not the label alone, distinguishes identical actions in different rows. */
+const fullProbeScript = (geometry: boolean): string => `(() => {
+  const page = ${pageProbeScript(geometry)};${DOM_HELPERS_SCRIPT}${ROW_SCRIPT}${CONTROLS_SCRIPT}${SIGNATURE_SCRIPT}
 })()`;
 
 const FULL_PROBE = fullProbeScript(true);

@@ -17,6 +17,7 @@ vi.mock("../model/use-product-feedback-inbox", () => ({
 }));
 vi.mock("../../../shared/lib/auth/session-provider", () => ({
   useSession: () => ({ user: { role: "admin" } }),
+  useOrganizationTimeZone: () => "UTC",
 }));
 
 function record(id: string, message: string): FeedbackCardItem {

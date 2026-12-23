@@ -62,58 +62,71 @@ function withDerivedTrafficLight(
   };
 }
 
-// The merged model is the author's: a draft may carry risks and decisions with
-// missing details. A caller that must not persist one (submission) parses the
-// result with the complete read model.
-export function mergeSection(
-  section: AuthorReportSectionReadModel,
-  input: SectionWritePayload,
-  nextStatus: ReportSectionStatus,
-  // Pending submit uses the request timestamp; persistence replaces it with
-  // the authoritative time under the Report lock. Draft keeps its timestamp.
-  now: Date,
-): AuthorReportSectionReadModel {
+function mergeProjects(
+  projects: readonly SectionProject[],
+  input: Pick<SectionWritePayload, "stageStatuses" | "projectStatuses" | "risks">,
+): SectionProject[] {
   const stageStatusByKey = new Map(
     input.stageStatuses.map((status) => [
       stageKey(status.projectId, status.stageId),
       status.status,
     ]),
   );
+  return projects
+    .map((project) => applyStageStatuses(project, stageStatusByKey))
+    .map((project) => withDerivedTrafficLight(project, input));
+}
 
-  // Fold the client's activity-status slice onto the SEEDED server-side set.
-  // The seeded rows are the identity source — an entry the payload omits keeps
-  // its current status, and an id outside the seeded set never enters the
-  // merged model (the write guard has already rejected it).
-  const activityStatusById = new Map(
-    input.activityStatuses.map((status) => [status.activityId, status]),
-  );
+// Fold the client's activity-status slice onto the SEEDED server-side set.
+// The seeded rows are the identity source — an entry the payload omits keeps
+// its current status, and an id outside the seeded set never enters the
+// merged model (the write guard has already rejected it).
+function mergeActivities(
+  activities: AuthorReportSectionReadModel["activities"],
+  activityStatuses: SectionWritePayload["activityStatuses"],
+) {
+  const activityStatusById = new Map(activityStatuses.map((status) => [status.activityId, status]));
+  return activities.map((activity) => {
+    const written = activityStatusById.get(activity.activityId);
+    if (!written) return activity;
+    return {
+      ...activity,
+      ...(written.status === undefined ? {} : { status: written.status }),
+      ...(written.titleOverride === undefined ? {} : { titleOverride: written.titleOverride }),
+      ...(written.note === undefined ? {} : { note: written.note }),
+    };
+  });
+}
 
+interface SectionMergeStamp {
+  readonly nextStatus: ReportSectionStatus;
+  // Pending submit uses the request timestamp; persistence replaces it with
+  // the authoritative time under the Report lock. Draft keeps its timestamp.
+  readonly now: Date;
+}
+
+// The merged model is the author's: a draft may carry risks and decisions with
+// missing details. A caller that must not persist one (submission) parses the
+// result with the complete read model.
+export function mergeSection(
+  section: AuthorReportSectionReadModel,
+  input: SectionWritePayload,
+  { nextStatus, now }: SectionMergeStamp,
+): AuthorReportSectionReadModel {
   return authorReportSectionReadModelSchema.parse({
     ...section,
     status: nextStatus,
     submittedAt: nextStatus === "submitted" ? now : section.submittedAt,
-    projects: section.projects
-      .map((project) => applyStageStatuses(project, stageStatusByKey))
-      .map((project) => withDerivedTrafficLight(project, input)),
+    projects: mergeProjects(section.projects, input),
     items: input.items.map(withStageNames),
     risks: input.risks.map(withStageNames),
     decisions: input.decisions.map((decision) => ({
-      ...decision,
-      stageNames: decision.stageNames ?? [],
+      ...withStageNames(decision),
       // The lead form owner input is read-only and represents the section owner.
       // Persisting a stale display name here makes the lead's own rows look
       // foreign and disables edit/delete in the UI.
       owner: section.authorName,
     })),
-    activities: section.activities.map((activity) => {
-      const written = activityStatusById.get(activity.activityId);
-      if (!written) return activity;
-      return {
-        ...activity,
-        ...(written.status === undefined ? {} : { status: written.status }),
-        ...(written.titleOverride === undefined ? {} : { titleOverride: written.titleOverride }),
-        ...(written.note === undefined ? {} : { note: written.note }),
-      };
-    }),
+    activities: mergeActivities(section.activities, input.activityStatuses),
   });
 }

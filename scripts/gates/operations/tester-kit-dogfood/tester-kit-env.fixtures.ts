@@ -6,6 +6,6 @@ const [command, name = "", service = "", localPort = "", remotePort = ""] = proc
 
 await main(async () => {
   if (command === "pf_start") {
-    await pfStart(name, service, localPort, remotePort);
+    await pfStart({ name, service, localPort, remotePort });
   } else process.exitCode = await pfStop(name);
 });

@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { TRPCClientError } from "@trpc/client";
+import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { logClientError } from "../../../../../shared/lib/errors/client-error-reporting";
@@ -78,6 +80,39 @@ describe("LeadForm primary-read recovery", () => {
     ).toBeVisible();
     expect(screen.queryByRole("heading", { name: "Slides could not load" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+  });
+
+  it("waits for the open week before naming a refused slides link", async () => {
+    const notFound = new TRPCClientError("No section found for user");
+    Object.defineProperty(notFound, "data", {
+      value: { httpStatus: 404, code: "NOT_FOUND" },
+      configurable: true,
+    });
+    const answer = Promise.withResolvers<unknown>();
+    const { Wrapper, section, queryClient } = buildLeadLoadHarness({
+      activeQueryFn: () => answer.promise,
+      byPeriodQueryFn: () => Promise.reject(notFound),
+    });
+    render(
+      <Wrapper>
+        <LeadForm reportId={section.reportId} mode="slides" />
+      </Wrapper>,
+    );
+
+    await waitFor(() =>
+      expect(
+        queryClient
+          .getQueryCache()
+          .getAll()
+          .some((query) => query.state.status === "error"),
+      ).toBe(true),
+    );
+    expect(screen.queryByRole("heading", { name: "Report not found" })).toBeNull();
+
+    act(() => answer.resolve(makeReportSectionFixture()));
+    expect(
+      await screen.findByRole("heading", { name: "Report section unavailable" }),
+    ).toBeVisible();
   });
 
   it("renders persistent guidance without stale editable controls after failure", async () => {
@@ -182,7 +217,7 @@ describe("LeadForm primary-read recovery", () => {
     expect(logClientError).toHaveBeenCalledTimes(2);
   });
 
-  it("hides cached editable controls when a primary refetch fails", async () => {
+  it("keeps loaded controls with a stale notice when a primary refetch fails", async () => {
     let shouldFail = false;
     const { Wrapper, queryClient } = buildLeadLoadHarness({
       byPeriodQueryFn: () =>
@@ -209,10 +244,89 @@ describe("LeadForm primary-read recovery", () => {
         queryKey: [["leadForm", "byPeriod"]],
       });
     });
-    await screen.findByRole("alert", {
-      name: "Report section could not be loaded",
-    });
-    expect(screen.queryByRole("button", { name: "Submit" })).toBeNull();
+    const notice = await screen.findByTestId("stale-data-notice");
+    expect(notice).toHaveTextContent(/\d{1,2}:\d{2}/u);
+    expect(screen.getByRole("button", { name: "Submit" })).toBeInTheDocument();
+    expect(
+      screen.queryByRole("alert", { name: "Report section could not be loaded" }),
+    ).not.toBeInTheDocument();
     expect(logClientError).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps typed text and the open item editor with one stale notice and no toast on refresh", async () => {
+    const user = userEvent.setup();
+    let reads = 0;
+    const loaded = {
+      section: makeReportSectionFixture({
+        projects: [
+          {
+            projectId: "22222222-2222-4222-8222-222222222222",
+            projectName: "Test Product",
+            trafficLight: "green",
+            ownedStages: [
+              {
+                stageId: "88888888-8888-4888-8888-888888888888",
+                stageName: "Development",
+                sortOrder: 3,
+              },
+            ],
+          },
+        ],
+        items: [
+          {
+            id: "55555555-5555-4555-8555-555555555555",
+            stableId: "5a5a5a5a-5a5a-4a5a-8a5a-5a5a5a5a5a5a",
+            projectId: "22222222-2222-4222-8222-222222222222",
+            type: "current",
+            text: "Existing item",
+            stageNames: ["Development"],
+            tag: "tag",
+            workflowStatus: "in_progress",
+            carriedOver: false,
+          },
+        ],
+      }),
+      readOnly: false,
+      canRequestReopen: false,
+      publishedLineage: { itemStableIds: [], decisionStableIds: [] },
+    };
+    const { Wrapper, queryClient } = buildLeadLoadHarness({
+      byPeriodQueryFn: () => {
+        reads += 1;
+        return reads === 1
+          ? Promise.resolve(loaded)
+          : Promise.reject(new Error("Section refresh failed"));
+      },
+    });
+    render(
+      <Wrapper>
+        <LeadForm />
+      </Wrapper>,
+    );
+    expect(await screen.findByText("Autosaved")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Edit" }));
+    const description = screen.getByRole("textbox", { name: /Description/ });
+    await user.clear(description);
+    await user.type(description, "Draft survives refresh");
+    await act(async () => {
+      await queryClient.invalidateQueries().catch(() => undefined);
+    });
+
+    const notice = await screen.findByTestId("stale-data-notice");
+    expect(screen.getByRole("textbox", { name: /Description/ })).toHaveValue(
+      "Draft survives refresh",
+    );
+    expect(notice).toHaveTextContent(/\d{1,2}:\d{2}/u);
+    expect(within(notice).getByText("Retry")).toBeInTheDocument();
+    expect(screen.queryByText("Report section could not be loaded")).not.toBeInTheDocument();
+    expect(toast.error).not.toHaveBeenCalled();
+    expect(logClientError).toHaveBeenCalledWith(
+      "leadForm.byPeriod.load_failed",
+      expect.any(Error),
+      expect.objectContaining({ component: "LeadForm", procedure: "leadForm.byPeriod" }),
+    );
+    const beforeRetry = reads;
+    fireEvent.click(within(notice).getByText("Retry"));
+    await waitFor(() => expect(reads).toBeGreaterThan(beforeRetry));
   });
 });

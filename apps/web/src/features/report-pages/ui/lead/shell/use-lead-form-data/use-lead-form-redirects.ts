@@ -1,12 +1,12 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect } from "react";
+import { useEffect } from "react";
 
 import {
-  readRetainedDraftCopy,
-  writeRetainedDraftCopy,
-} from "../../../../../../shared/lib/navigation/retained-draft-copy";
+  canonicalLeadReportPath,
+  feedbackSearchParams,
+} from "../../../../../../shared/lib/navigation/canonical-lead-report-path";
 import { getScalarSearchParam } from "../../../../../../shared/lib/navigation/scalar-search-param";
 
 interface UseLeadFormRedirectsInput {
@@ -43,20 +43,6 @@ export function useLeadFormRedirects({
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  const feedbackQuery = useCallback(() => {
-    const next = new URLSearchParams();
-    for (const key of [
-      "feedback",
-      "feedbackUrl",
-      "agentationSession",
-      "agentationAnnotation",
-    ] as const) {
-      const value = getScalarSearchParam(searchParams, key);
-      if (value) next.set(key, value);
-    }
-    return next;
-  }, [searchParams]);
-
   // Resolve the unpinned entry route once the active reportId is known; skip
   // if already pinned or no active period is available yet.
   useEffect(() => {
@@ -64,15 +50,8 @@ export function useLeadFormRedirects({
     if (pinnedReportId) return;
     if (shouldRouteHeadLikeAwayFromLeadForm) return;
     if (!activeReportId) return;
-    const next = feedbackQuery();
-    writeRetainedDraftCopy(next, readRetainedDraftCopy(searchParams));
-    const authorId = getScalarSearchParam(searchParams, "authorId");
-    if (authorId) next.set("authorId", authorId);
-    if (canonicalMode) next.set("mode", canonicalMode);
-    else if (isSlidesMode) next.set("mode", "slides");
-    const query = next.toString();
-    const suffix = query ? `?${query}` : "";
-    router.replace(`/reporter/report/${activeReportId}${suffix}`);
+    const mode = canonicalMode ?? (isSlidesMode ? "slides" : undefined);
+    router.replace(canonicalLeadReportPath(activeReportId, searchParams, mode));
   }, [
     redirectToCanonical,
     pinnedReportId,
@@ -82,17 +61,16 @@ export function useLeadFormRedirects({
     searchParams,
     shouldRouteHeadLikeAwayFromLeadForm,
     router,
-    feedbackQuery,
   ]);
 
   useEffect(() => {
     if (!shouldRouteHeadLikeAwayFromLeadForm) return;
-    const next = feedbackQuery();
+    const next = feedbackSearchParams(searchParams);
     const authorId = getScalarSearchParam(searchParams, "authorId");
     if (authorId) next.set("authorId", authorId);
     const query = next.toString();
     const querySuffix = query ? `?${query}` : "";
     const destination = headReportDestination({ pinnedReportId, query, querySuffix });
     router.replace(destination);
-  }, [feedbackQuery, pinnedReportId, router, searchParams, shouldRouteHeadLikeAwayFromLeadForm]);
+  }, [pinnedReportId, router, searchParams, shouldRouteHeadLikeAwayFromLeadForm]);
 }

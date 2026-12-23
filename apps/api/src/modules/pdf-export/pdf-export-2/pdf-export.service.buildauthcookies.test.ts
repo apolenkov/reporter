@@ -145,12 +145,10 @@ describe("requestPdfExport + getPdfExportStatus round trip", () => {
   it("returns the latest async export status for an existing job", async () => {
     const service = createPdfExportService(createRepository(publishedReport));
     const queued = await service.requestPdfExport(reportId, requesterSession);
-    const completed = await service.markExportCompleted(
-      queued.jobId,
-      queued.generation,
-      "/exports/report.pdf",
-      "phase-2-demo-checksum",
-    );
+    const completed = await service.markExportCompleted(queued.jobId, queued.generation, {
+      artifactUrl: "/exports/report.pdf",
+      checksum: "phase-2-demo-checksum",
+    });
 
     await expect(
       service.getPdfExportStatus(queued.jobId, requesterSession.userId),
@@ -221,12 +219,10 @@ describe("reconcileTerminalState", () => {
   it("never regresses a completed export and never consults the queue for it", async () => {
     const service = createPdfExportService(createRepository(publishedReport));
     const job = await service.requestPdfExport(reportId, requesterSession);
-    await service.markExportCompleted(
-      job.jobId,
-      job.generation,
-      `/pdfs/${job.jobId}.pdf`,
-      "sha-256",
-    );
+    await service.markExportCompleted(job.jobId, job.generation, {
+      artifactUrl: `/pdfs/${job.jobId}.pdf`,
+      checksum: "sha-256",
+    });
     const loadCurrent = vi
       .fn()
       .mockResolvedValue(terminalState(job, { status: "failed", error: "late failure" }));
@@ -313,7 +309,7 @@ describe("requestPdfExport initial dispatch", () => {
   it("creates the row pending at generation 1 and issues the queue add while holding the row lock", async () => {
     const events: string[] = [];
     const queue = {
-      enqueue: vi.fn((_input: PdfExportEnqueueInput) => {
+      enqueue: vi.fn(() => {
         events.push("queue:add");
         return Promise.resolve();
       }),
@@ -321,7 +317,7 @@ describe("requestPdfExport initial dispatch", () => {
     const service = createPdfExportService(
       createRepository(publishedReport, { events }),
       undefined,
-      queue,
+      { queue },
     );
 
     const job = await service.requestPdfExport(reportId, requesterSession);
@@ -348,22 +344,23 @@ describe("requestPdfExport initial dispatch", () => {
     const events: string[] = [];
     const repository = createRepository(publishedReport, { events });
     const baseCreateExportJob = repository.createExportJob.bind(repository);
-    vi.spyOn(repository, "createExportJob").mockImplementation(
-      async (job, requestedBy, snapshot) => {
-        const created = await baseCreateExportJob(job, requestedBy, snapshot);
-        // A concurrent quarantine committed while the dispatcher was still on
-        // its way to the row lock: pending(1) -> recovery_required(1).
-        await repository.runLockedExportJob(job.jobId, (_row, writes) =>
-          writes.markRecoveryRequired(job.generation),
-        );
-        return created;
-      },
-    );
+    vi.spyOn(repository, "createExportJob").mockImplementation(async (job, request) => {
+      const created = await baseCreateExportJob(job, request);
+      // A concurrent quarantine committed while the dispatcher was still on
+      // its way to the row lock: pending(1) -> recovery_required(1).
+      await repository.runLockedExportJob(job.jobId, (_row, writes) =>
+        writes.markRecoveryRequired(job.generation),
+      );
+      return created;
+    });
     const queue = { enqueue: vi.fn() };
     const recordRequest = vi.fn();
-    const service = createPdfExportService(repository, undefined, queue, {
-      captureJobContext: () => ({}),
-      recordRequest,
+    const service = createPdfExportService(repository, undefined, {
+      queue,
+      telemetry: {
+        captureJobContext: () => ({}),
+        recordRequest,
+      },
     });
 
     const job = await service.requestPdfExport(reportId, requesterSession);
@@ -389,7 +386,7 @@ describe("requestPdfExport initial dispatch", () => {
       },
     };
     const repository = createRepository(publishedReport);
-    const service = createPdfExportService(repository, undefined, queue);
+    const service = createPdfExportService(repository, undefined, { queue });
 
     const job = await service.requestPdfExport(reportId, requesterSession);
 
@@ -419,9 +416,12 @@ describe("requestPdfExport initial dispatch", () => {
 
   it("enqueues the explicit English locale when requested", async () => {
     const queue = { enqueue: vi.fn().mockResolvedValue(undefined) };
-    const service = createPdfExportService(createRepository(publishedReport), undefined, queue);
+    const service = createPdfExportService(createRepository(publishedReport), undefined, { queue });
 
-    const job = await service.requestPdfExport(reportId, requesterSession, "head", "en");
+    const job = await service.requestPdfExport(reportId, requesterSession, {
+      requestedByRole: "head",
+      locale: "en",
+    });
 
     expect(queue.enqueue).toHaveBeenCalledExactlyOnceWith(
       {

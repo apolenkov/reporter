@@ -16,11 +16,10 @@ vi.mock("sonner", () => ({
 }));
 
 const copyToClipboard = vi.fn();
-vi.mock("../model/action-log-format", () => ({
+vi.mock("../../../shared/lib/runtime/clipboard", () => ({
   copyToClipboard: (...args: unknown[]) => {
     return copyToClipboard(...args) as Promise<boolean>;
   },
-  shortId: (value: string) => value,
 }));
 
 describe("CorrelationCell", () => {

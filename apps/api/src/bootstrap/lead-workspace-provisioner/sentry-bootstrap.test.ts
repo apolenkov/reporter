@@ -55,7 +55,9 @@ describe("initializeSentry", () => {
     (dsn) => {
       process.env.SENTRY_DSN = dsn;
 
-      expect(() => initializeSentry()).toThrow(/SENTRY_DSN must be a Sentry DSN/u);
+      expect(() => {
+        initializeSentry();
+      }).toThrow(/SENTRY_DSN must be a Sentry DSN/u);
       expect(Sentry.init).not.toHaveBeenCalled();
     },
   );

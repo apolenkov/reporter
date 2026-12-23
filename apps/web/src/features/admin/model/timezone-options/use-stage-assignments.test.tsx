@@ -1,5 +1,6 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
+import { ADMIN_RECORD_CHANGED_MESSAGE } from "@weeklyreport/shared";
 import type { ReactNode } from "react";
 import { toast } from "sonner";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -62,7 +63,7 @@ function renderHookInProvider(descriptors: Parameters<typeof createMockTRPC>[0])
   const rendered = renderHook(() => useStageAssignmentData(PROJECT_ID, leads), {
     wrapper: Wrapper,
   });
-  return rendered;
+  return { ...rendered, qc };
 }
 
 function renderMutationHook() {
@@ -155,6 +156,61 @@ describe("useStageAssignmentData — lead scoping", () => {
     expect(result.current.filteredLeads).toEqual([]);
     expect(result.current.filteredLeads).not.toEqual(leads);
   });
+
+  it("retries every stage read when refetch is called", async () => {
+    const stages = vi.fn(() => []);
+    const assignments = vi.fn(() => []);
+    const groups = vi.fn(() => []);
+    const { result } = renderHookInProvider([
+      { path: ["admin", "listStages"], query: stages },
+      { path: ["admin", "listStageAssignments"], query: assignments },
+      { path: ["admin", "listProductGroups"], query: groups },
+    ]);
+
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    const before = [
+      stages.mock.calls.length,
+      assignments.mock.calls.length,
+      groups.mock.calls.length,
+    ];
+    act(() => result.current.refetch());
+    await waitFor(() => {
+      expect(stages.mock.calls.length).toBeGreaterThan(before[0] ?? 0);
+      expect(assignments.mock.calls.length).toBeGreaterThan(before[1] ?? 0);
+      expect(groups.mock.calls.length).toBeGreaterThan(before[2] ?? 0);
+    });
+  });
+
+  it("keeps loaded stage data and exposes stale timing when a refresh fails", async () => {
+    let reads = 0;
+    const { result, qc } = renderHookInProvider([
+      {
+        path: ["admin", "listStages"],
+        query: () => {
+          reads += 1;
+          return reads === 1
+            ? [{ id: "design", name: "Design", sortOrder: 1 }]
+            : Promise.reject(new Error("refresh failed"));
+        },
+      },
+      { path: ["admin", "listStageAssignments"], queryByInput: () => [] },
+      {
+        path: ["admin", "listProductGroups"],
+        queryByInput: () => [{ id: GROUP_ID, name: "Platform" }],
+      },
+    ]);
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(result.current.stages).toHaveLength(1);
+
+    await act(async () => {
+      await qc.invalidateQueries();
+    });
+
+    expect(result.current.stages).toHaveLength(1);
+    expect(result.current.isError).toBe(false);
+    await waitFor(() => expect(result.current.stale).toMatchObject({ retrying: false }));
+    expect(result.current.stale?.updatedAt).toEqual(expect.any(Number));
+  });
 });
 
 describe("useStageAssignmentMutations", () => {
@@ -202,9 +258,81 @@ describe("useStageAssignmentMutations", () => {
 
     expect(hook.qc.getQueryState(hook.assignmentKey)?.isInvalidated).toBe(false);
     expect(hook.qc.getQueryState(hook.countsKey)?.isInvalidated).toBe(false);
-    expect(toast.error).toHaveBeenCalledWith("Could not save the stage assignment: save failed");
+    expect(toast.error).toHaveBeenCalledWith(
+      "Could not save the stage assignment: Something went wrong. Try again.",
+    );
     expect(toast.success).not.toHaveBeenCalled();
   });
+
+  it.each(["save", "delete"] as const)(
+    "a %s refused as stale reloads the assignments and names the reason",
+    async (kind) => {
+      const hook = renderMutationHook();
+      hook.captured[`admin.${kind}StageAssignment`]?.mutationFn.mockRejectedValue(
+        new Error(ADMIN_RECORD_CHANGED_MESSAGE),
+      );
+
+      await act(async () => {
+        const write =
+          kind === "save"
+            ? hook.result.current.saveMut.mutateAsync(SAVE_INPUT)
+            : hook.result.current.deleteMut.mutateAsync(DELETE_INPUT);
+        await expect(write).rejects.toThrow(ADMIN_RECORD_CHANGED_MESSAGE);
+      });
+
+      expect(hook.qc.getQueryState(hook.assignmentKey)?.isInvalidated).toBe(true);
+      expect(hook.qc.getQueryState(hook.countsKey)?.isInvalidated).toBe(true);
+      expect(toast.error).toHaveBeenCalledExactlyOnceWith(
+        "Another administrator changed this record. The list is up to date now: check the record and try again.",
+      );
+    },
+  );
+
+  it.each(["save", "delete"] as const)(
+    "a %s refused as stale stays pending until the assignments are read again",
+    async (kind) => {
+      const reread = Promise.withResolvers<[]>();
+      const read = vi.fn<() => [] | Promise<[]>>(() => reread.promise).mockReturnValueOnce([]);
+      const { proxy, captured } = createMockTRPC([
+        { path: ["admin", "listStageAssignments"], queryByInput: read },
+        { path: ["admin", "listStageAssignmentCounts"] },
+        { path: ["admin", "saveStageAssignment"], mutation: true },
+        { path: ["admin", "deleteStageAssignment"], mutation: true },
+      ]);
+      captured[`admin.${kind}StageAssignment`]?.mutationFn.mockRejectedValue(
+        new Error(ADMIN_RECORD_CHANGED_MESSAGE),
+      );
+      const qc = new QueryClient();
+      const { result } = renderHook(
+        () => ({
+          list: useQuery(proxy.admin.listStageAssignments.queryOptions({ projectId: PROJECT_ID })),
+          writes: useStageAssignmentMutations(),
+        }),
+        {
+          wrapper: ({ children }: { readonly children: ReactNode }) => (
+            <QueryClientProvider client={qc}>
+              <TRPCProxyContext.Provider value={proxy}>{children}</TRPCProxyContext.Provider>
+            </QueryClientProvider>
+          ),
+        },
+      );
+      await waitFor(() => expect(result.current.list.isSuccess).toBe(true));
+      const pending = () => result.current.writes[`${kind}Mut`].isPending;
+
+      act(() => {
+        if (kind === "save") result.current.writes.saveMut.mutate(SAVE_INPUT);
+        else result.current.writes.deleteMut.mutate(DELETE_INPUT);
+      });
+      await waitFor(() => expect(toast.error).toHaveBeenCalledOnce());
+      // Lets React Query publish a settled state, had the write not waited.
+      await act(() => new Promise((resolve) => setTimeout(resolve)));
+      expect(read).toHaveBeenCalledTimes(2);
+      expect(pending()).toBe(true);
+
+      act(() => reread.resolve([]));
+      await waitFor(() => expect(pending()).toBe(false));
+    },
+  );
 
   it("delete failure shows the server error without invalidating queries", async () => {
     const hook = renderMutationHook();
@@ -221,7 +349,7 @@ describe("useStageAssignmentMutations", () => {
     expect(hook.qc.getQueryState(hook.assignmentKey)?.isInvalidated).toBe(false);
     expect(hook.qc.getQueryState(hook.countsKey)?.isInvalidated).toBe(false);
     expect(toast.error).toHaveBeenCalledWith(
-      "Could not remove the stage assignment: delete failed",
+      "Could not remove the stage assignment: Something went wrong. Try again.",
     );
     expect(toast.success).not.toHaveBeenCalled();
   });

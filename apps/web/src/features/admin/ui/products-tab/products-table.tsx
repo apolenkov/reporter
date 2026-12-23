@@ -28,6 +28,7 @@ interface ProductsTableProps {
   readonly onRestore: (product: AdminProductView) => void;
   readonly isArchiving: boolean;
   readonly isSaving: boolean;
+  readonly restoringId: string | undefined;
 }
 
 export function ProductsTable({
@@ -49,6 +50,7 @@ export function ProductsTable({
   onRestore,
   isArchiving,
   isSaving,
+  restoringId,
 }: ProductsTableProps): JSX.Element {
   const t = useTranslations("adminCore");
   return (
@@ -89,6 +91,7 @@ export function ProductsTable({
         archivedProducts={archivedProducts}
         onRestore={onRestore}
         isSaving={isSaving}
+        restoringId={restoringId}
       />
     </>
   );
@@ -98,10 +101,12 @@ function ArchivedProductList({
   archivedProducts,
   onRestore,
   isSaving,
+  restoringId,
 }: {
   readonly archivedProducts: readonly AdminProductView[];
   readonly onRestore: (product: AdminProductView) => void;
   readonly isSaving: boolean;
+  readonly restoringId: string | undefined;
 }) {
   const t = useTranslations("adminCore");
   const common = useTranslations("common");
@@ -126,7 +131,8 @@ function ArchivedProductList({
               ariaLabel: t("products.restoreAria", { name: product.name }),
               variant: "outline",
               onClick: () => onRestore(product),
-              disabled: isSaving,
+              disabled: isSaving && product.id !== restoringId,
+              busy: product.id === restoringId,
               testId: `restore-product-${product.id}`,
             }}
           />

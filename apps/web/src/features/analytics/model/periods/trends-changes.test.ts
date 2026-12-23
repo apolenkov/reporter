@@ -24,25 +24,28 @@ describe("summarizeTrendsChanges", () => {
   it("splits improved and worsened statuses and lists products with new risks", () => {
     const changes = summarizeTrendsChanges({
       periods,
-      openRisks: [],
+      newRisksWithoutProduct: [null, 0],
       rows: [
         {
           projectId: "alpha",
           projectName: "Alpha",
           statuses: ["red", "yellow"],
           riskCounts: [1, 3],
+          newRiskCounts: [null, 2],
         },
         {
           projectId: "beta",
           projectName: "Beta",
           statuses: ["green", "yellow"],
           riskCounts: [0, 0],
+          newRiskCounts: [null, 0],
         },
         {
           projectId: "gamma",
           projectName: "Gamma",
           statuses: ["yellow", "yellow"],
           riskCounts: [2, 1],
+          newRiskCounts: [null, 0],
         },
       ],
     });
@@ -70,13 +73,14 @@ describe("summarizeTrendsChanges", () => {
   it("reports no changes when statuses match and no product gained risks", () => {
     const changes = summarizeTrendsChanges({
       periods,
-      openRisks: [],
+      newRisksWithoutProduct: [null, 0],
       rows: [
         {
           projectId: "alpha",
           projectName: "Alpha",
           statuses: ["green", "green"],
           riskCounts: [1, 1],
+          newRiskCounts: [null, 0],
         },
       ],
     });
@@ -87,13 +91,14 @@ describe("summarizeTrendsChanges", () => {
   it("reports no changes below two periods", () => {
     const single = summarizeTrendsChanges({
       periods: [periods[0]],
-      openRisks: [0],
+      newRisksWithoutProduct: [null],
       rows: [
         {
           projectId: "alpha",
           projectName: "Alpha",
           statuses: ["green"],
           riskCounts: [0],
+          newRiskCounts: [null],
         },
       ],
     });
@@ -103,19 +108,21 @@ describe("summarizeTrendsChanges", () => {
   it("names a product whose status went missing or appeared", () => {
     const changes = summarizeTrendsChanges({
       periods,
-      openRisks: [3, 0],
+      newRisksWithoutProduct: [null, 0],
       rows: [
         {
           projectId: "beta",
           projectName: "Beta",
           statuses: [null, "red"],
           riskCounts: [0, 0],
+          newRiskCounts: [null, 0],
         },
         {
           projectId: "alpha",
           projectName: "Alpha",
           statuses: ["red", null],
           riskCounts: [3, 0],
+          newRiskCounts: [null, 0],
         },
       ],
     });
@@ -129,16 +136,17 @@ describe("summarizeTrendsChanges", () => {
     expect(changes.hasChanges).toBe(true);
   });
 
-  it("counts the growth of risks that belong to no product", () => {
+  it("lists the new risks that belong to no product", () => {
     const changes = summarizeTrendsChanges({
       periods,
-      openRisks: [1, 5],
+      newRisksWithoutProduct: [null, 3],
       rows: [
         {
           projectId: "alpha",
           projectName: "Alpha",
           statuses: ["green", "green"],
           riskCounts: [1, 2],
+          newRiskCounts: [null, 1],
         },
       ],
     });
@@ -148,22 +156,44 @@ describe("summarizeTrendsChanges", () => {
     expect(changes.hasChanges).toBe(true);
   });
 
+  it("takes the server's count even when the number of open risks did not grow", () => {
+    const changes = summarizeTrendsChanges({
+      periods,
+      newRisksWithoutProduct: [null, 1],
+      rows: [
+        {
+          projectId: "alpha",
+          projectName: "Alpha",
+          statuses: ["green", "green"],
+          riskCounts: [1, 1],
+          newRiskCounts: [null, 1],
+        },
+      ],
+    });
+
+    expect(changes.newRisks).toEqual([{ projectId: "alpha", projectName: "Alpha", newRisks: 1 }]);
+    expect(changes.otherNewRisks).toBe(1);
+    expect(changes.hasChanges).toBe(true);
+  });
+
   it("sorts each list by product name", () => {
     const changes = summarizeTrendsChanges({
       periods,
-      openRisks: [],
+      newRisksWithoutProduct: [null, 0],
       rows: [
         {
           projectId: "z",
           projectName: "Zeta",
           statuses: ["green", "red"],
           riskCounts: [0, 1],
+          newRiskCounts: [null, 1],
         },
         {
           projectId: "a",
           projectName: "Alpha",
           statuses: ["green", "yellow"],
           riskCounts: [0, 1],
+          newRiskCounts: [null, 1],
         },
       ],
     });

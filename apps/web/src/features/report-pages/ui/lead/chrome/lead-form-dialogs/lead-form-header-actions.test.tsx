@@ -3,9 +3,20 @@ import { act, render, screen } from "@testing-library/react";
 import { createElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import {
+  SessionContext,
+  type SessionState,
+} from "../../../../../../shared/lib/auth/session-provider";
 import type { LeadFormLoadedViewModel } from "../../../../../report-sections";
 import type { AutosaveSnapshot } from "../../../../../report-sections/client";
 import { LeadFormHeaderActions } from "./lead-form-header-actions";
+
+const SESSION: SessionState = {
+  user: null,
+  organization: { shortName: "Demo", fullName: "Product Team", timeZone: "Europe/Moscow" },
+  isLoading: false,
+  isAuthenticated: true,
+};
 
 vi.mock("../../../../../period", () => ({
   FillFromButton: () => createElement("button", { type: "button" }, "Fill from previous"),
@@ -254,6 +265,35 @@ describe("LeadFormHeaderActions", () => {
     );
     expect(screen.queryByRole("status")).toBeNull();
     expect(screen.queryByText("Save failed")).toBeNull();
+  });
+
+  it("shows the save time on the organization clock with its zone", () => {
+    render(
+      <SessionContext.Provider value={SESSION}>
+        <LeadFormHeaderActions
+          viewModel={{ ...viewModel, isReadOnly: false }}
+          writeActions={{
+            fillFromPending: false,
+            handleFillFrom: vi.fn(),
+            reopenPending: false,
+            openReopenDialog: vi.fn(),
+            revokePending: false,
+            handleRevoke: vi.fn(),
+          }}
+          completionActions={{
+            autosave: { ...autosave, lastSavedAt: new Date("2026-12-23T21:30:00.000Z") },
+            onSubmit: vi.fn(),
+            onReviewPending: vi.fn(),
+            submitDisabled: false,
+          }}
+          isSlidesMode={false}
+          isSubmitted={false}
+          isForeignSlidesDeck={false}
+        />
+      </SessionContext.Provider>,
+    );
+
+    expect(screen.getByRole("status")).toHaveTextContent("12:30 AM MSK");
   });
 
   describe("submitted lead reopen state", () => {

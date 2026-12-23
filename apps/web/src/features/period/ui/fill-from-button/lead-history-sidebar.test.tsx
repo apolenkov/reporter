@@ -102,10 +102,13 @@ describe("LeadHistorySidebar week comparison", () => {
 describe("LeadHistorySidebar streak", () => {
   it("shows the calendar streak it is given, not the number of listed weeks", () => {
     const { rerender } = render(<LeadHistorySidebar entries={[latest, previous]} streak={5} />);
-    expect(screen.getByText("Submitted 5 weeks in a row.")).toBeVisible();
+    expect(screen.getByText("Submitted 5 weeks in a row. Archived weeks count too.")).toBeVisible();
 
     rerender(<LeadHistorySidebar entries={[latest, previous]} streak={5} viewerMode />);
-    expect(screen.getByText("Completed 5 weeks in a row.")).toBeVisible();
+    expect(screen.getByText("Completed 5 weeks in a row. Archived weeks count too.")).toBeVisible();
+
+    rerender(<LeadHistorySidebar entries={[latest, previous]} streak={2} />);
+    expect(screen.getByText("Submitted 2 weeks in a row.")).toBeVisible();
   });
 
   it.each([
@@ -118,7 +121,7 @@ describe("LeadHistorySidebar streak", () => {
         <LeadHistorySidebar entries={[latest]} streak={streak} />
       </I18nProvider>,
     );
-    expect(screen.getByText(copy)).toBeVisible();
+    expect(screen.getByText(copy, { exact: false })).toBeVisible();
   });
 });
 

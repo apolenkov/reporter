@@ -19,11 +19,13 @@ What the repository records, at commit `413df32` (2026-12-06):
 Decisions are recorded in [docs/adr/](adr/). These set the shape of the
 project:
 
-- [ADR 0026](adr/0026-github-actions-checks-coverage-and-supply-chain.md) runs
-  the checks, coverage and supply-chain jobs on GitHub Actions and keeps
-  `.gitlab-ci.yml` only as the deployment pipeline for a GitLab-hosted
-  installation; [ADR 0032](adr/0032-each-check-runs-in-one-place.md) later moved
-  the checks to the workstation and left these jobs as a backup.
+- [ADR 0032](adr/0032-each-check-runs-in-one-place.md) runs each check in one
+  place: static checks, tests, audit and secret scan on the workstation. GitHub
+  Actions, set up in
+  [ADR 0026](adr/0026-github-actions-checks-coverage-and-supply-chain.md), keeps
+  coverage, browser scenarios and the production build as a backup started by
+  hand; `.gitlab-ci.yml` is only the deployment pipeline for a GitLab-hosted
+  installation.
 - [ADR 0020](adr/0020-mvp-shares-one-disposable-database.md) makes the MVP
   share one disposable database, which is why destructive scripts guard the
   exact target.

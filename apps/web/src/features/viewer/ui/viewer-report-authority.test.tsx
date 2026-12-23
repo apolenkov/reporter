@@ -137,8 +137,9 @@ vi.mock("../../slides", () => ({
 }));
 
 vi.mock("../../report-pages", async () => ({
-  findReportPublication: (await import("../../report-pages/ui/report-summary/report-publication"))
-    .findReportPublication,
+  useReportPublication: (
+    await import("../../report-pages/ui/report-summary/use-report-publication")
+  ).useReportPublication,
   WeeklyReportPage: (
     await import("../../report-pages/ui/weekly/weekly-report-page/weekly-report-page")
   ).WeeklyReportPage,
@@ -183,9 +184,9 @@ const AUTHORITY_CASES = [
 const MODES = ["form", "slides"] as const;
 
 const FORM_PHRASES = {
-  open: ["Live", "Live · 6 of 8 submitted. Data may still change"],
-  reopened: ["Reopened", "Reopened · 6 of 8 submitted. Data may still change"],
-  published: ["Published", "Published · 6 of 8 submitted"],
+  open: ["Live", "Live · 6 of 8 reporters submitted. Data may still change"],
+  reopened: ["Reopened", "Reopened · 6 of 8 reporters submitted. Data may still change"],
+  published: ["Published", "Published · 6 of 8 reporters submitted"],
 } as const;
 
 function expectFormAuthority(periodStatus: (typeof AUTHORITY_CASES)[number]["periodStatus"]) {
@@ -242,6 +243,6 @@ it("keeps the archived document lifecycle and submission ratio without another s
   const badge = screen.getByText("Archived").parentElement;
   if (!(badge instanceof HTMLElement)) throw new TypeError("expected status badge");
   expect(badge).toBeVisible();
-  expect(badge).toHaveTextContent("Archived · 6 of 8 submitted");
+  expect(badge).toHaveTextContent("Archived · 6 of 8 reporters submitted");
   expect(screen.queryByText("Published")).not.toBeInTheDocument();
 });

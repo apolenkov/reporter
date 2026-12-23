@@ -14,7 +14,7 @@ import {
 } from "../pdf-export/pdf-export.ports.js";
 import { PdfExportBullmqEnqueuer } from "../pdf-export-bullmq-enqueuer.adapter.js";
 import { PdfExportInfrastructureTelemetry } from "../pdf-export-telemetry.adapter.js";
-import { PdfExportService } from "./pdf-export.service";
+import type { PdfExportService } from "./pdf-export.service";
 import {
   createPdfExportService,
   createRepository,
@@ -42,7 +42,7 @@ describe("PdfExportService", () => {
     const repository = createRepository(null);
     const createExportJob = vi.spyOn(repository, "createExportJob");
     const queue = { enqueue: vi.fn() };
-    const service = createPdfExportService(repository, undefined, queue);
+    const service = createPdfExportService(repository, undefined, { queue });
 
     await expect(service.requestPdfExport(reportId, requesterSession)).rejects.toThrow(
       new PdfExportDomainError("PDF export is not available for this caller."),
@@ -63,10 +63,13 @@ describe("PdfExportService", () => {
     const repository = createRepository(publishedReport);
     const createExportJob = vi.spyOn(repository, "createExportJob");
     const queue = { enqueue: vi.fn() };
-    const service = createPdfExportService(repository, undefined, queue);
+    const service = createPdfExportService(repository, undefined, { queue });
 
     await expect(
-      service.requestPdfExport(reportId, requesterSession, "head", "de" as never),
+      service.requestPdfExport(reportId, requesterSession, {
+        requestedByRole: "head",
+        locale: "de" as never,
+      }),
     ).rejects.toThrow(new PdfExportDomainError("Unsupported PDF export locale."));
     expect(createExportJob).not.toHaveBeenCalled();
     expect(queue.enqueue).not.toHaveBeenCalled();
@@ -84,12 +87,10 @@ describe("PdfExportService", () => {
   it("marks export jobs complete with deterministic metadata", async () => {
     const service = createPdfExportService(createRepository(publishedReport));
     const queued = await service.requestPdfExport(reportId, requesterSession);
-    const completed = await service.markExportCompleted(
-      queued.jobId,
-      queued.generation,
-      "/exports/report.pdf",
-      "phase-2-demo-checksum",
-    );
+    const completed = await service.markExportCompleted(queued.jobId, queued.generation, {
+      artifactUrl: "/exports/report.pdf",
+      checksum: "phase-2-demo-checksum",
+    });
 
     expect(completed.status).toBe("completed");
     expect(completed.checksum).toBe("phase-2-demo-checksum");
@@ -145,7 +146,7 @@ describe("PdfExportService", () => {
     const service = createPdfExportService(
       createRepository(publishedReport, undefined, false),
       undefined,
-      queue,
+      { queue },
     );
 
     await expect(service.requestPdfExport(reportId, requesterSession)).rejects.toThrow(
@@ -158,19 +159,17 @@ describe("PdfExportService", () => {
     const queue = {
       enqueue: vi.fn().mockRejectedValue(new Error("Redis down")),
     };
-    const service = createPdfExportService(
-      createRepository(publishedReport),
-      undefined,
+    const service = createPdfExportService(createRepository(publishedReport), undefined, {
       queue,
-      new PdfExportInfrastructureTelemetry(null),
-    );
+      telemetry: new PdfExportInfrastructureTelemetry(null),
+    });
     const before = await getCounterValue(weeklyreportPdfExportRequestsTotal, {
       role: "head",
     });
 
-    await expect(service.requestPdfExport(reportId, requesterSession, "head")).rejects.toThrow(
-      "Redis down",
-    );
+    await expect(
+      service.requestPdfExport(reportId, requesterSession, { requestedByRole: "head" }),
+    ).rejects.toThrow("Redis down");
 
     expect(
       await getCounterValue(weeklyreportPdfExportRequestsTotal, {
@@ -237,11 +236,9 @@ describe("PdfExportService", () => {
           },
         );
       }
-      const service = createPdfExportService(
-        repository,
-        logger,
-        new PdfExportBullmqEnqueuer({ add }),
-      );
+      const service = createPdfExportService(repository, logger, {
+        queue: new PdfExportBullmqEnqueuer({ add }),
+      });
 
       await expect(service.requestPdfExport(reportId, requesterSession)).rejects.toBe(
         dispatchError,
@@ -275,12 +272,9 @@ describe("PdfExportService", () => {
   // confirm the optional `requestedByRole` is threaded through and the
   // omission path defaults to 'system' (worker / cron callers).
   it("bumps weeklyreport_pdf_export_requests_total{role} per call", async () => {
-    const service = createPdfExportService(
-      createRepository(publishedReport),
-      undefined,
-      undefined,
-      new PdfExportInfrastructureTelemetry(null),
-    );
+    const service = createPdfExportService(createRepository(publishedReport), undefined, {
+      telemetry: new PdfExportInfrastructureTelemetry(null),
+    });
     const beforeHead = await getCounterValue(weeklyreportPdfExportRequestsTotal, {
       role: "head",
     });
@@ -291,8 +285,10 @@ describe("PdfExportService", () => {
       role: "system",
     });
 
-    await service.requestPdfExport(reportId, sessionFor("u-head"), "head");
-    await service.requestPdfExport(reportId, sessionFor("u-viewer", "viewer"), "viewer");
+    await service.requestPdfExport(reportId, sessionFor("u-head"), { requestedByRole: "head" });
+    await service.requestPdfExport(reportId, sessionFor("u-viewer", "viewer"), {
+      requestedByRole: "viewer",
+    });
     await service.requestPdfExport(reportId, requesterSession);
 
     expect(
@@ -387,7 +383,9 @@ describe("PDF export JWT signing", () => {
       },
     };
 
-    const service = createPdfExportService(createRepository(publishedReport), undefined, fakeQueue);
+    const service = createPdfExportService(createRepository(publishedReport), undefined, {
+      queue: fakeQueue,
+    });
     await service.requestPdfExport(reportId, requesterSession);
 
     expect(enqueued).toHaveLength(1);
@@ -408,7 +406,9 @@ describe("PDF export JWT signing", () => {
       },
     };
 
-    const service = createPdfExportService(createRepository(publishedReport), undefined, fakeQueue);
+    const service = createPdfExportService(createRepository(publishedReport), undefined, {
+      queue: fakeQueue,
+    });
     await service.requestPdfExport(reportId, requesterSession);
 
     const serialized = JSON.stringify(enqueued[0]);

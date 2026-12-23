@@ -137,7 +137,9 @@ const RISK_ROWS: readonly RiskRow[] = [
 /** Seeds the active period's risks; returns the row count for the summary. */
 export async function seedRisks(prisma: PrismaClient, ownership?: StageOwnership): Promise<number> {
   for (const { id, authorId, stageName, ...fields } of RISK_ROWS) {
-    const stageNames = [ownedStageName(authorId, fields.projectId, stageName, ownership)];
+    const stageNames = [
+      ownedStageName(authorId, fields.projectId, { preferred: stageName, ownership }),
+    ];
     await prisma.risk.upsert({
       where: { id },
       update: { ...fields, stageNames },

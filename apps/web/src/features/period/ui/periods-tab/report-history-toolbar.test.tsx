@@ -37,7 +37,7 @@ describe("HistoryToolbar loading reserve", () => {
     expect(loading.className).toBe(`${resolved.className} invisible`);
     for (const token of ["px-3", "py-3", "border", "flex-wrap"])
       expect(loading.className).toContain(token);
-    expect(loading.className).not.toContain("min-h-[44px]");
+    expect(loading.className).not.toContain("min-h-11");
   });
 
   it("reserves the search slot and the archive toggle without a search", () => {

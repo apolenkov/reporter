@@ -50,11 +50,14 @@ import {
   PRODUCT,
   quickMove,
   recordCount,
+  type Week,
   weekBlock,
   weekGroup,
 } from "./overview.fixtures.js";
 
 registerE2eHooks();
+
+const PULSE = new RegExp(`^${PRODUCT} .*inspect status$`, "u");
 
 void test("Overview shows product and activity lineage in all three weeks", async () => {
   await openLeadReport();
@@ -186,18 +189,17 @@ void test("report status is one summary line that expands on demand", async () =
   await waitText("Activities");
   const collapsed = scopeSnapshot(await snapshot(), "region", "Report status");
   assert.equal(scopeCount(collapsed, "DisclosureTriangle", HEALTH_SUMMARY), 1);
-  assert.equal(refsByRole(collapsed, "button", /: inspect status$/u).length, 0);
+  assert.equal(refsByRole(collapsed, "button", / inspect status$/u).length, 0);
   await expandHealth();
   const expanded = scopeSnapshot(await snapshot(), "region", "Report status");
-  assert.equal(refsByRole(expanded, "button", `${PRODUCT}: inspect status`).length, 1);
+  assert.equal(refsByRole(expanded, "button", PULSE).length, 1);
 });
 
 void test("the item dialog preserves pending input and makes health inspection modal", async () => {
   await openLeadReport();
   await continueToWriteStep();
   await expandHealth();
-  const pulse = `${PRODUCT}: inspect status`;
-  await namedRef("button", pulse);
+  await namedRef("button", PULSE);
   await openEditor("This week", LEAD_FORM_FIXTURE.currentText, PRODUCT);
   const pending = `${LEAD_FORM_FIXTURE.currentText} pending`;
   await fill("Description *", pending);
@@ -211,7 +213,7 @@ void test("the item dialog preserves pending input and makes health inspection m
     })()`,
   ]);
   assert.equal(modalBackground.result, true);
-  assert.equal(refsByRole(await snapshot(), "button", pulse).length, 0);
+  assert.equal(refsByRole(await snapshot(), "button", PULSE).length, 0);
   assert.equal(await value("Description *"), pending);
   await cancelUpdate("This week", PRODUCT);
   await discardChanges();
@@ -231,9 +233,8 @@ void test("health inspection without an item dialog restores focus without write
   await continueToWriteStep();
   const before = await writeCount();
   await expandHealth();
-  const pulse = `${PRODUCT}: inspect status`;
   const detailLabel = `Status for ${PRODUCT}`;
-  await clickRole("button", pulse);
+  await clickRole("button", PULSE);
   const detail = await namedBlock("region", detailLabel);
   assert.ok(detail.includes(`All stages for ${PRODUCT}`));
   for (const label of [
@@ -253,9 +254,15 @@ void test("health inspection without an item dialog restores focus without write
   ])
     assert.ok(detail.includes(text));
   await clickRole("button", "Close status");
+  // The row has no label of its own: its name is what it shows, then the action.
   assert.equal(
-    (await command(["eval", "document.activeElement?.getAttribute('aria-label')"])).result,
-    pulse,
+    (
+      await command([
+        "eval",
+        `/^${PRODUCT} .*inspect status$/u.test(document.activeElement?.textContent ?? '')`,
+      ])
+    ).result,
+    true,
   );
   await clickRole("button", PRODUCT);
   await namedBlock("region", detailLabel);
@@ -326,33 +333,37 @@ for (const [width, height] of [
   });
 }
 
+// Edits one week's item through the canonical form and reads the saved record
+// back from the Overview.
+async function saveCanonicalFormEdit(week: Week): Promise<void> {
+  const text = `E2E canonical ${week} activity`;
+  await addActivity(text, week);
+  await openEditor(week, text);
+  const updated = `${text} updated`;
+  await fill("Description *", updated);
+  // A Next week plan carries no status: only This week has the status chips.
+  if (week === "This week") await clickRole("button", "In progress");
+  await pressSaveShortcut("Description *");
+  await waitClosed({ role: "form", name: `${week} update for ${ACTIVITY}` });
+  await saveDraft();
+  await reloadOverview();
+  const stored = await weekBlock(week, updated);
+  // A Next week plan has no status icon: its status is read in the editor.
+  if (week === "This week") await assertStatus({ column: week, text: updated }, "In progress");
+  assert.equal(stored.includes("Unplanned"), week === "This week");
+  await openEditor(week, updated);
+  assert.equal(await value("Description *"), updated);
+  if (week === "This week")
+    assert.equal(await getAttr(await namedRef("button", "In progress"), "aria-pressed"), "true");
+  else assert.equal(refsByRole(await snapshot(), "button", "In progress").length, 0);
+  await cancelUpdate(week);
+  await waitClosed({ role: "form", name: `${week} update for ${ACTIVITY}` });
+}
+
 void test("the item editor saves current and next week through the canonical form", async () => {
   await openLeadReport();
   await continueToWriteStep();
-  for (const week of ["This week", "Next week"] as const) {
-    const text = `E2E canonical ${week} activity`;
-    await addActivity(text, week);
-    await openEditor(week, text);
-    const updated = `${text} updated`;
-    await fill("Description *", updated);
-    // A Next week plan carries no status: only This week has the status chips.
-    if (week === "This week") await clickRole("button", "In progress");
-    await pressSaveShortcut("Description *");
-    await waitClosed({ role: "form", name: `${week} update for ${ACTIVITY}` });
-    await saveDraft();
-    await reloadOverview();
-    const stored = await weekBlock(week, updated);
-    // A Next week plan has no status icon: its status is read in the editor.
-    if (week === "This week") await assertStatus(week, updated, "In progress");
-    assert.equal(stored.includes("Unplanned"), week === "This week");
-    await openEditor(week, updated);
-    assert.equal(await value("Description *"), updated);
-    if (week === "This week")
-      assert.equal(await getAttr(await namedRef("button", "In progress"), "aria-pressed"), "true");
-    else assert.equal(refsByRole(await snapshot(), "button", "In progress").length, 0);
-    await cancelUpdate(week);
-    await waitClosed({ role: "form", name: `${week} update for ${ACTIVITY}` });
-  }
+  for (const week of ["This week", "Next week"] as const) await saveCanonicalFormEdit(week);
   await addActivity(
     "E2E canonical product stages",
     "This week",
@@ -375,20 +386,20 @@ void test("direct item actions edit details and move between current and next we
   await continueToWriteStep();
   const text = "E2E reversible week placement";
   await addInProgress(text);
-  await itemAction("This week", text, "More details");
+  await itemAction({ column: "This week", text }, "More details");
   await clickRole("radio", "Next week");
   await fill("Description *", `${text} discarded`);
   await command(["press", "Escape"]);
   await discardChanges();
   await reloadOverview();
   assert.ok((await weekBlock("This week", text)).includes(text));
-  await itemAction("This week", text, "More details");
+  await itemAction({ column: "This week", text }, "More details");
   await clickRole("radio", "Next week");
   await namedBlock("form", `Next week update for ${ACTIVITY}`);
   await saveUpdate("Next week");
   await reloadOverview();
   await assertPlacement("Next week", text);
-  await itemAction("Next week", text, "Move to this week");
+  await itemAction({ column: "Next week", text }, "Move to this week");
   await waitText("Moved to This week.");
   assert.equal(scopeCount(await snapshot(), "dialog", "Edit item"), 0);
   await saveDraft();
@@ -406,7 +417,7 @@ void test("direct item actions edit details and move between current and next we
   await saveDraft();
   await reloadOverview();
   await assertPlacement("This week", text);
-  await itemAction("This week", text, "Move to next week");
+  await itemAction({ column: "This week", text }, "Move to next week");
   await waitText("Moved to Next week.");
   assert.equal(scopeCount(await snapshot(), "dialog", "Edit item"), 0);
   await saveDraft();
@@ -420,7 +431,7 @@ void test("Edit details changes the parent and persists its owned stage", async 
   await continueToWriteStep();
   const text = "E2E canonical parent placement";
   await addActivity(text);
-  await itemAction("This week", text, "More details");
+  await itemAction({ column: "This week", text }, "More details");
   // The form slides in from the screen edge; click once it has arrived.
   await command([
     "wait",

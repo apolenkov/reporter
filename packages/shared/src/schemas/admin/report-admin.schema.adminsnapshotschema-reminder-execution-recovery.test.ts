@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { omitProperties } from "../../object/omit-properties.js";
 import {
   adminReportPeriodSchema,
   adminSnapshotSchema,
@@ -230,7 +231,7 @@ describe("adminSnapshotSchema — reminder execution recovery", () => {
     "requires the current-version %s array",
     (field) => {
       const snapshot = snapshotWithReminderExecution();
-      const { [field]: _omitted, ...withoutRequiredArray } = snapshot;
+      const withoutRequiredArray = omitProperties(snapshot, [field]);
       expect(adminSnapshotSchema.safeParse(withoutRequiredArray).success).toBe(false);
     },
   );
@@ -265,7 +266,7 @@ describe("adminSnapshotSchema — reminder execution recovery", () => {
     const snapshot = snapshotWithReminderExecution();
     const sourceExecution = snapshot.reminderExecutions.at(0);
     if (!sourceExecution) throw new Error("missing reminder execution fixture");
-    const { queuePayload: _queuePayload, ...execution } = sourceExecution;
+    const execution = omitProperties(sourceExecution, ["queuePayload"]);
 
     expect(
       adminSnapshotSchema.safeParse({
@@ -441,7 +442,7 @@ describe("adminReportPeriodSchema — week label recovery", () => {
 
   it("requires the nullable admin-owned week label", () => {
     expect(adminReportPeriodSchema.safeParse(draft).success).toBe(true);
-    const { weekLabel: _omitted, ...withoutWeekLabel } = draft;
+    const withoutWeekLabel = omitProperties(draft, ["weekLabel"]);
     expect(adminReportPeriodSchema.safeParse(withoutWeekLabel).success).toBe(false);
   });
 });
@@ -485,10 +486,10 @@ describe("PDF export recovery contracts", () => {
   );
 
   it("wraps one DB-backed recovery page, empty or populated", () => {
-    expect(
-      pdfRecoveryJobListSchema.parse({ jobs: [recoveryJob], nextCursor: null }).jobs,
-    ).toHaveLength(1);
-    expect(pdfRecoveryJobListSchema.safeParse({ jobs: [], nextCursor: null }).success).toBe(true);
+    const page = { nextCursor: null, organizationTimeZone: "Europe/Moscow" } as const;
+    expect(pdfRecoveryJobListSchema.parse({ ...page, jobs: [recoveryJob] }).jobs).toHaveLength(1);
+    expect(pdfRecoveryJobListSchema.safeParse({ ...page, jobs: [] }).success).toBe(true);
+    expect(pdfRecoveryJobListSchema.safeParse({ jobs: [], nextCursor: null }).success).toBe(false);
   });
 
   it("carries the last row as the next-page cursor", () => {
@@ -501,6 +502,7 @@ describe("PDF export recovery contracts", () => {
       pdfRecoveryJobListSchema.parse({
         jobs: [recoveryJob],
         nextCursor: cursor,
+        organizationTimeZone: "Europe/Moscow",
       }).nextCursor,
     ).toEqual(cursor);
     expect(pdfRecoveryCursorSchema.safeParse({ ...cursor, jobId: "not-a-uuid" }).success).toBe(

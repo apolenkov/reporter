@@ -10,39 +10,52 @@ const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 
 describe("deriveTrendsWindow", () => {
   it("defaults to a rolling 12 weeks ending on the anchor", () => {
-    expect(deriveTrendsWindow(new Date("2026-06-14T00:00:00Z"))).toEqual({
+    expect(deriveTrendsWindow(new Date("2026-06-14T00:00:00Z"), "UTC")).toEqual({
       periodFrom: "2026-03-22",
       periodTo: "2026-06-14",
     });
   });
 
   it("spans exactly 12 months back when the year range is chosen", () => {
-    expect(deriveTrendsWindow(new Date("2026-06-14T00:00:00Z"), "year")).toEqual({
+    expect(deriveTrendsWindow(new Date("2026-06-14T00:00:00Z"), "UTC", "year")).toEqual({
       periodFrom: "2025-06-14",
       periodTo: "2026-06-14",
     });
   });
 
   it("handles a year boundary in both ranges", () => {
-    expect(deriveTrendsWindow(new Date("2027-01-10T00:00:00Z"))).toEqual({
+    expect(deriveTrendsWindow(new Date("2027-01-10T00:00:00Z"), "UTC")).toEqual({
       periodFrom: "2026-10-18",
       periodTo: "2027-01-10",
     });
-    expect(deriveTrendsWindow(new Date("2027-03-15T00:00:00Z"), "year")).toEqual({
+    expect(deriveTrendsWindow(new Date("2027-03-15T00:00:00Z"), "UTC", "year")).toEqual({
       periodFrom: "2026-03-15",
       periodTo: "2027-03-15",
     });
   });
 
   it("clamps a leap-day anchor to the prior year's Feb 28 instead of overflowing to Mar 1", () => {
-    const window = deriveTrendsWindow(new Date("2028-02-29T12:00:00.000Z"), "year");
+    const window = deriveTrendsWindow(new Date("2028-02-29T12:00:00.000Z"), "UTC", "year");
 
     expect(window.periodFrom).toBe("2027-02-28");
     expect(window.periodTo).toBe("2028-02-29");
   });
 
+  it.each([
+    ["weeks", "2026-10-01"],
+    ["year", "2025-12-24"],
+  ] as const)("ends the %s window on the organization's day, not the UTC one", (range, from) => {
+    // 01:30 on Dec 24 in Moscow while UTC still reads Dec 23.
+    const now = new Date("2026-12-23T22:30:00.000Z");
+
+    expect(deriveTrendsWindow(now, "Europe/Moscow", range)).toEqual({
+      periodFrom: from,
+      periodTo: "2026-12-24",
+    });
+  });
+
   it("emits YYYY-MM-DD strings the analytics queries expect", () => {
-    const window = deriveTrendsWindow(new Date("2026-01-05T12:34:56Z"));
+    const window = deriveTrendsWindow(new Date("2026-01-05T12:34:56Z"), "UTC");
 
     expect(window.periodFrom).toMatch(DATE_ONLY);
     expect(window.periodTo).toMatch(DATE_ONLY);

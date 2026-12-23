@@ -5,7 +5,7 @@ import {
 } from "@weeklyreport/shared";
 import { describe, expect, it, vi } from "vitest";
 
-import { PrismaService } from "../../../infrastructure/prisma/prisma.service";
+import type { PrismaService } from "../../../infrastructure/prisma/prisma.service";
 import {
   PdfExportDomainError,
   PdfExportStateConflictError,
@@ -223,8 +223,7 @@ describe("PdfExportPrismaRepository template provenance", () => {
         templateVersion: "phase-2-pdf-v1",
         artifactUrl: null,
       },
-      AUTHOR_ID,
-      parsedSnapshot,
+      { requestedBy: AUTHOR_ID, publicationSnapshot: parsedSnapshot },
     );
 
     expect(create).toHaveBeenCalledWith(
@@ -268,8 +267,10 @@ describe("PdfExportPrismaRepository template provenance", () => {
           templateVersion: "phase-2-pdf-v1",
           artifactUrl: null,
         },
-        "",
-        publishedReportSnapshotSchema.parse(publishedSnapshot),
+        {
+          requestedBy: "",
+          publicationSnapshot: publishedReportSnapshotSchema.parse(publishedSnapshot),
+        },
       ),
     ).rejects.toBeInstanceOf(PdfExportDomainError);
     expect(create).not.toHaveBeenCalled();
@@ -295,9 +296,7 @@ describe("PdfExportPrismaRepository template provenance", () => {
         templateVersion: "phase-2-pdf-v1",
         artifactUrl: null,
       },
-      AUTHOR_ID,
-      parsedSnapshot,
-      "en",
+      { requestedBy: AUTHOR_ID, publicationSnapshot: parsedSnapshot, locale: "en" },
     );
 
     expect(create).toHaveBeenCalledWith(

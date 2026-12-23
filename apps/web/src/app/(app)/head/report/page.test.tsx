@@ -11,6 +11,7 @@ vi.mock("../../../../features/report-pages", () => ({
   ),
 }));
 
+import { QueryWrapper } from "../../../../test-utils/query-wrapper";
 import HeadReportPage from "./page";
 
 async function renderPage(authorId?: string | string[]) {
@@ -18,6 +19,7 @@ async function renderPage(authorId?: string | string[]) {
     await HeadReportPage({
       searchParams: Promise.resolve(authorId === undefined ? {} : { authorId }),
     }),
+    { wrapper: QueryWrapper },
   );
   return screen.getByTestId("report-page");
 }

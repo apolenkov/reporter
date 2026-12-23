@@ -181,7 +181,6 @@ describe("saveSnapshot — lifecycle ordering", () => {
 
     await saveSnapshot(
       { $transaction: transaction } as unknown as PrismaService,
-      undefined,
       snapshot as never,
     );
 
@@ -206,7 +205,7 @@ describe("mandatory recovery dates before restore", () => {
       ]);
       const transaction = vi.fn().mockRejectedValue(new Error("transaction entered"));
       await expect(
-        saveSnapshot({ $transaction: transaction } as unknown as PrismaService, undefined, invalid),
+        saveSnapshot({ $transaction: transaction } as unknown as PrismaService, invalid),
       ).rejects.toBeInstanceOf(ZodError);
       expect(transaction).not.toHaveBeenCalled();
     },
@@ -242,7 +241,7 @@ describe("mandatory recovery dates before restore", () => {
     expect(parsed.reminderExecutions[0]?.sentAt).toBeNull();
     const transaction = vi.fn().mockRejectedValue(new Error("transaction entered"));
     await expect(
-      saveSnapshot({ $transaction: transaction } as unknown as PrismaService, undefined, parsed),
+      saveSnapshot({ $transaction: transaction } as unknown as PrismaService, parsed),
     ).rejects.toThrow("transaction entered");
     expect(transaction).toHaveBeenCalledOnce();
   });
@@ -323,11 +322,7 @@ it("rejects a contradictory autoArchive recovery flag before its transaction", a
     expect.objectContaining({ path: ["periods", 0, "autoArchived"] }),
   ]);
   await expect(
-    saveSnapshot(
-      { $transaction: transaction } as unknown as PrismaService,
-      undefined,
-      invalid as never,
-    ),
+    saveSnapshot({ $transaction: transaction } as unknown as PrismaService, invalid as never),
   ).rejects.toBeInstanceOf(ZodError);
   expect(transaction).not.toHaveBeenCalled();
 });

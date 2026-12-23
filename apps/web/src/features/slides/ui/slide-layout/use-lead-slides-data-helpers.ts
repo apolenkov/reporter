@@ -85,12 +85,18 @@ export function useLeadDeckRequest(
   };
 }
 
+interface LeadDeckStaleRead {
+  readonly updatedAt: number;
+  readonly isFetching: boolean;
+}
+
 interface LeadDeckPeriod {
   readonly history: readonly MyHistoryEntry[] | undefined;
   readonly targetReportId: string;
   readonly isLoading: boolean;
   readonly isError: boolean;
   readonly isFetching: boolean;
+  readonly staleReads: readonly LeadDeckStaleRead[];
   readonly refetch: () => void;
 }
 
@@ -122,12 +128,18 @@ export function useLeadDeckPeriod(requestedReportId: string | null): LeadDeckPer
     [periodOptions, requestedReportId, activeReportId],
   );
 
+  const failedReads = [activeQ, historyQ].filter((query) => query.isError);
+  const staleReads = failedReads
+    .filter((query) => query.data !== undefined)
+    .map((query) => ({ updatedAt: query.dataUpdatedAt, isFetching: query.isFetching }));
+
   return {
     history: historyQ.data?.items,
     targetReportId,
     isLoading: activeQ.isLoading || historyQ.isLoading,
-    isError: activeQ.isError || historyQ.isError,
+    isError: failedReads.some((query) => query.data === undefined),
     isFetching: activeQ.isFetching || historyQ.isFetching,
+    staleReads,
     refetch: () => {
       if (activeQ.isError) void activeQ.refetch();
       if (historyQ.isError) void historyQ.refetch();

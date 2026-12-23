@@ -24,7 +24,7 @@ export type RuntimeClients = Readonly<{
   model: string;
 }>;
 
-export type RuntimeClientEnvironment = Pick<
+type RuntimeClientEnvironment = Pick<
   EnvConfig,
   | "REPORT_ASSISTANT_PROVIDER_TIMEOUT_MS"
   | "REPORT_ASSISTANT_PLANNER_MAX_TOKENS"
@@ -74,40 +74,44 @@ const decryptCredential = (
     { revisionId: revision.id, role },
   );
 
-export const createRuntimeClients = (
+type RuntimeClientDependencies = Readonly<{
+  codec: AesGcmCredentialCodec;
+  env: RuntimeClientEnvironment;
+  createError: RuntimeErrorFactory;
+}>;
+
+const createTransports = (
   revision: StoredAiProviderRevision,
-  prompts: AiComposedPromptSet | null,
-  {
-    codec,
-    env,
-    createError,
-  }: Readonly<{
-    codec: AesGcmCredentialCodec;
-    env: RuntimeClientEnvironment;
-    createError: RuntimeErrorFactory;
-  }>,
-): RuntimeClients => {
-  const dimensions = required(revision.embeddingDimensions, createError);
-  const generationTransport = new OpenAiCompatibleTransport({
+  { codec, env, createError }: RuntimeClientDependencies,
+) => {
+  const generation = new OpenAiCompatibleTransport({
     baseUrl: revision.generationBaseUrl,
     credential: decryptCredential(codec, revision, "generation"),
     timeoutMs: env.REPORT_ASSISTANT_PROVIDER_TIMEOUT_MS,
   });
-  const embeddingTransport =
+  const embedding =
     revision.embeddingMode === "reuse_generation"
-      ? generationTransport
+      ? generation
       : new OpenAiCompatibleTransport({
           baseUrl: required(revision.embeddingBaseUrl, createError),
           credential: decryptCredential(codec, revision, "embeddings"),
           timeoutMs: env.REPORT_ASSISTANT_PROVIDER_TIMEOUT_MS,
         });
+  return { generation, embedding };
+};
+
+const createGenerationClients = (
+  revision: StoredAiProviderRevision,
+  prompts: AiComposedPromptSet | null,
+  { transport, env }: { transport: OpenAiCompatibleTransport; env: RuntimeClientEnvironment },
+): Pick<RuntimeClients, "planner" | "answerer"> => {
   const reasoning = {
     profile: toSharedProfile(revision.generationProfile),
     mode: revision.reasoningMode,
     customValue: revision.reasoningCustomValue,
   } as const;
   const planner = prompts
-    ? new OpenAiCompatiblePlannerAdapter(generationTransport, {
+    ? new OpenAiCompatiblePlannerAdapter(transport, {
         model: revision.plannerModel,
         maxTokens: env.REPORT_ASSISTANT_PLANNER_MAX_TOKENS,
         reasoning,
@@ -115,33 +119,53 @@ export const createRuntimeClients = (
       })
     : runtimeOnlyPlannerWithRepair();
   const answerer = prompts
-    ? new OpenAiCompatibleAnswerAdapter(generationTransport, {
+    ? new OpenAiCompatibleAnswerAdapter(transport, {
         model: revision.answerModel,
         maxTokens: env.REPORT_ASSISTANT_ANSWER_MAX_TOKENS,
         reasoning,
         prompts,
       })
     : runtimeOnlyAnswererWithRepair();
-  const embeddings = new OpenAiCompatibleEmbeddingAdapter(embeddingTransport, {
+  return { planner, answerer };
+};
+
+const embeddingScope = (
+  revision: StoredAiProviderRevision,
+  dimensions: number,
+  createError: RuntimeErrorFactory,
+): SemanticEmbeddingScope => ({
+  embeddingScopeIdentity: revision.embeddingScopeIdentity,
+  provider:
+    revision.embeddingMode === "reuse_generation"
+      ? revision.generationEndpointIdentity
+      : required(revision.embeddingEndpointIdentity, createError),
+  model: revision.embeddingModel,
+  inputVersion: revision.semanticInputVersion,
+  dimensions,
+});
+
+export const createRuntimeClients = (
+  revision: StoredAiProviderRevision,
+  prompts: AiComposedPromptSet | null,
+  dependencies: RuntimeClientDependencies,
+): RuntimeClients => {
+  const { env, createError } = dependencies;
+  const dimensions = required(revision.embeddingDimensions, createError);
+  const transports = createTransports(revision, dependencies);
+  const generation = createGenerationClients(revision, prompts, {
+    transport: transports.generation,
+    env,
+  });
+  const embeddings = new OpenAiCompatibleEmbeddingAdapter(transports.embedding, {
     model: revision.embeddingModel,
     dimensions,
     batchSize: env.REPORT_ASSISTANT_EMBEDDING_BATCH_SIZE,
     tokenBudget: env.REPORT_ASSISTANT_EMBEDDING_TOKEN_BUDGET,
   });
   return {
-    planner,
-    answerer,
+    ...generation,
     embeddings,
-    scope: {
-      embeddingScopeIdentity: revision.embeddingScopeIdentity,
-      provider:
-        revision.embeddingMode === "reuse_generation"
-          ? revision.generationEndpointIdentity
-          : required(revision.embeddingEndpointIdentity, createError),
-      model: revision.embeddingModel,
-      inputVersion: revision.semanticInputVersion,
-      dimensions,
-    },
+    scope: embeddingScope(revision, dimensions, createError),
     model: `${toSharedProfile(revision.generationProfile)}:${revision.answerModel}`,
   };
 };

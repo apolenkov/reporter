@@ -60,9 +60,33 @@ export class AiRuntimeNotConfiguredError extends Error {
   }
 }
 
+const CLIENT_CACHE_LIMIT = 4;
+
+type RuntimePrompt = Pick<
+  AiRuntimeSnapshot,
+  "prompts" | "featureKey" | "promptRevisionId" | "servingContractVersion" | "coreContractVersion"
+>;
+
+const clientCacheKey = (
+  revision: StoredAiProviderRevision,
+  prompts: AiComposedPromptSet | null,
+): string => {
+  // Exact embedding workers intentionally have no generation prompts. The
+  // active assistant has a persisted prompt identity, so its client set is
+  // kept separate even when both snapshots use the same provider revision.
+  const promptIdentity = prompts
+    ? `prompt:${prompts.servingContractVersion}:${prompts.contentHash}`
+    : "embedding-only";
+  return [
+    revision.id,
+    promptIdentity,
+    revision.generationCompatibilityIdentity,
+    revision.embeddingScopeIdentity,
+  ].join(":");
+};
+
 @Injectable()
 export class AiRuntimeResolver implements AiRuntimeResolverPort {
-  private static readonly CLIENT_CACHE_LIMIT = 4;
   private readonly clients = new Map<string, RuntimeClients>();
 
   constructor(
@@ -118,36 +142,11 @@ export class AiRuntimeResolver implements AiRuntimeResolverPort {
 
   private resolveRevision(
     revision: StoredAiProviderRevision,
-    prompt: Pick<
-      AiRuntimeSnapshot,
-      | "prompts"
-      | "featureKey"
-      | "promptRevisionId"
-      | "servingContractVersion"
-      | "coreContractVersion"
-    >,
+    prompt: RuntimePrompt,
   ): AiRuntimeSnapshot {
     const { prompts, featureKey, promptRevisionId, servingContractVersion, coreContractVersion } =
       prompt;
-    // Exact embedding workers intentionally have no generation prompts. The
-    // active assistant has a persisted prompt identity, so its client set is
-    // kept separate even when both snapshots use the same provider revision.
-    const promptIdentity = prompts
-      ? `prompt:${prompts.servingContractVersion}:${prompts.contentHash}`
-      : "embedding-only";
-    const cacheKey = [
-      revision.id,
-      promptIdentity,
-      revision.generationCompatibilityIdentity,
-      revision.embeddingScopeIdentity,
-    ].join(":");
-    const clients = this.getOrCreateClients(cacheKey, () =>
-      createRuntimeClients(revision, prompts, {
-        codec: this.codec,
-        env: this.env,
-        createError: () => new AiRuntimeNotConfiguredError(),
-      }),
-    );
+    const clients = this.clientsFor(revision, prompts);
     return {
       revisionId: revision.id,
       generationCompatibilityIdentity: revision.generationCompatibilityIdentity,
@@ -162,16 +161,36 @@ export class AiRuntimeResolver implements AiRuntimeResolverPort {
       planner: clients.planner,
       answerer: clients.answerer,
       embeddings: clients.embeddings,
-      semanticRetrieval: new SemanticRetrievalService(clients.embeddings, this.semanticRepository, {
-        configurationRevisionId: revision.id,
-        scope: clients.scope,
-        similarityThreshold: this.env.REPORT_ASSISTANT_SIMILARITY_THRESHOLD,
-        readThroughLimit: this.env.REPORT_ASSISTANT_READ_THROUGH_LIMIT,
-        enqueuer: this.semanticEnqueuer,
-      }),
+      semanticRetrieval: this.createSemanticRetrieval(revision.id, clients),
       scope: clients.scope,
       model: clients.model,
     };
+  }
+
+  private clientsFor(
+    revision: StoredAiProviderRevision,
+    prompts: AiComposedPromptSet | null,
+  ): RuntimeClients {
+    return this.getOrCreateClients(clientCacheKey(revision, prompts), () =>
+      createRuntimeClients(revision, prompts, {
+        codec: this.codec,
+        env: this.env,
+        createError: () => new AiRuntimeNotConfiguredError(),
+      }),
+    );
+  }
+
+  private createSemanticRetrieval(
+    revisionId: string,
+    clients: RuntimeClients,
+  ): SemanticRetrievalService {
+    return new SemanticRetrievalService(clients.embeddings, this.semanticRepository, {
+      configurationRevisionId: revisionId,
+      scope: clients.scope,
+      similarityThreshold: this.env.REPORT_ASSISTANT_SIMILARITY_THRESHOLD,
+      readThroughLimit: this.env.REPORT_ASSISTANT_READ_THROUGH_LIMIT,
+      enqueuer: this.semanticEnqueuer,
+    });
   }
 
   private getOrCreateClients(cacheKey: string, create: () => RuntimeClients): RuntimeClients {
@@ -183,7 +202,7 @@ export class AiRuntimeResolver implements AiRuntimeResolverPort {
     }
     const clients = create();
     this.clients.set(cacheKey, clients);
-    while (this.clients.size > AiRuntimeResolver.CLIENT_CACHE_LIMIT) {
+    while (this.clients.size > CLIENT_CACHE_LIMIT) {
       const oldestKey = this.clients.keys().next().value;
       if (oldestKey === undefined) break;
       this.clients.delete(oldestKey);

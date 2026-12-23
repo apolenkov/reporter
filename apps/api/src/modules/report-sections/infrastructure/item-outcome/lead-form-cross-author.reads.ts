@@ -1,7 +1,7 @@
 import { requirePublishedSnapshot } from "@weeklyreport/report-persistence";
 import type { Role } from "@weeklyreport/shared";
 
-import { PrismaService } from "../../../../infrastructure/prisma/prisma.service";
+import type { PrismaService } from "../../../../infrastructure/prisma/prisma.service";
 import type { CrossAuthorSectionRow } from "../../application/lead-form/lead-form.service";
 import {
   getCrossAuthorContent,
@@ -12,11 +12,15 @@ import {
   getSharedNonArchivedProductIds,
 } from "./lead-form-cross-author.query.js";
 
+interface CoOwnerPair {
+  readonly viewerId: string;
+  readonly authorId: string;
+}
+
 export function getSharedNonArchivedProductIdsForReportRead(
   prisma: PrismaService,
   reportId: string,
-  viewerId: string,
-  authorId: string,
+  { viewerId, authorId }: CoOwnerPair,
 ): Promise<string[]> {
   return prisma.$transaction(
     async (tx) => {
@@ -36,11 +40,15 @@ export function getSharedNonArchivedProductIdsForReportRead(
   );
 }
 
+interface CrossAuthorViewer {
+  readonly userId: string;
+  readonly role?: Role | undefined;
+}
+
 export function getCrossAuthorsRead(
   prisma: PrismaService,
   reportId: string,
-  userId: string,
-  role?: Role,
+  { userId, role }: CrossAuthorViewer,
 ): ReturnType<typeof getCrossAuthors> {
   return prisma.$transaction(
     async (tx) => {

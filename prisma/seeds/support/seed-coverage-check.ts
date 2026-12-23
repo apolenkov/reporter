@@ -1,10 +1,9 @@
 import type { PrismaClient } from "@prisma/client";
 
-export async function assertSeedCoverage(
+async function findMissingWorkflowStatuses(
   prisma: PrismaClient,
-  label: string,
   reportId: string,
-): Promise<void> {
+): Promise<string[]> {
   const REQUIRED_STATUSES = ["planned", "in_progress", "paused", "postponed", "done"] as const;
 
   const statusGroups = await prisma.item.groupBy({
@@ -13,16 +12,29 @@ export async function assertSeedCoverage(
     where: { reportSection: { reportId } },
   });
   const present = new Set(statusGroups.map((g) => g.workflowStatus));
-  const missingStatuses = REQUIRED_STATUSES.filter((s) => !present.has(s));
+  return REQUIRED_STATUSES.filter((s) => !present.has(s));
+}
 
+async function findMissingRiskSeverities(
+  prisma: PrismaClient,
+  reportId: string,
+): Promise<string[]> {
   const severityGroups = await prisma.risk.groupBy({
     by: ["severity"],
     _count: true,
     where: { reportSection: { reportId } },
   });
   const severities = new Set(severityGroups.map((g) => g.severity));
-  const missingSeverities = (["at-risk", "blocked"] as const).filter((s) => !severities.has(s));
+  return (["at-risk", "blocked"] as const).filter((s) => !severities.has(s));
+}
 
+export async function assertSeedCoverage(
+  prisma: PrismaClient,
+  label: string,
+  reportId: string,
+): Promise<void> {
+  const missingStatuses = await findMissingWorkflowStatuses(prisma, reportId);
+  const missingSeverities = await findMissingRiskSeverities(prisma, reportId);
   const spreadRanks = await prisma.item.count({
     where: { priorityRank: { gt: 1 }, reportSection: { reportId } },
   });

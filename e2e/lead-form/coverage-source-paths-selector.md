@@ -1,6 +1,6 @@
 # Source paths and selector notation
 
-Part of [Lead form regression coverage](COVERAGE.md).
+Part of [Lead form regression coverage](coverage.md).
 
 ## Source paths and selector notation
 

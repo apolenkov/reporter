@@ -8,7 +8,7 @@ exports[`LeadForm view-mode toggle > shows canonical Report and Slides links wit
 >
   <a
     aria-current="page"
-    class="inline-flex h-full items-center justify-center gap-1 rounded-[var(--radius-pill)] text-compact font-semibold transition-colors max-md:min-h-[var(--touch-target-min)] max-md:min-w-[var(--touch-target-min)] w-[calc(var(--toolbar-control-h)-0.25rem)] lg:w-auto lg:min-w-[68px] lg:px-2.5 bg-[var(--color-toggle-active)] text-[var(--color-primary-foreground)]"
+    class="inline-flex h-full items-center justify-center gap-1 rounded-[var(--radius-pill)] text-compact font-semibold transition-colors max-md:min-h-[var(--touch-target-min)] max-md:min-w-[var(--touch-target-min)] w-[calc(var(--toolbar-control-h)-0.25rem)] lg:w-auto lg:min-w-17 lg:px-2.5 bg-[var(--color-toggle-active)] text-[var(--color-primary-foreground)]"
     href="/reporter/report/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
     title="Report"
   >
@@ -48,7 +48,7 @@ exports[`LeadForm view-mode toggle > shows canonical Report and Slides links wit
     </span>
   </a>
   <a
-    class="inline-flex h-full items-center justify-center gap-1 rounded-[var(--radius-pill)] text-compact font-semibold transition-colors max-md:min-h-[var(--touch-target-min)] max-md:min-w-[var(--touch-target-min)] w-[calc(var(--toolbar-control-h)-0.25rem)] lg:w-auto lg:min-w-[68px] lg:px-2.5 text-[var(--color-muted-foreground)] hover:text-[var(--color-foreground)]"
+    class="inline-flex h-full items-center justify-center gap-1 rounded-[var(--radius-pill)] text-compact font-semibold transition-colors max-md:min-h-[var(--touch-target-min)] max-md:min-w-[var(--touch-target-min)] w-[calc(var(--toolbar-control-h)-0.25rem)] lg:w-auto lg:min-w-17 lg:px-2.5 text-[var(--color-muted-foreground)] hover:text-[var(--color-foreground)]"
     href="/reporter/report/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa?mode=slides"
     title="Slides"
   >

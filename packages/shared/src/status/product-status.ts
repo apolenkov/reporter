@@ -77,13 +77,15 @@ export function stageStatusIn(
     : stage.frozenStatus;
 }
 
-function unbackedMarkOf(mark: string | null | undefined, covered: boolean): UnbackedMark | null {
-  const light = asTrafficLight(mark);
-  return covered || light === "green" ? null : light;
-}
+const markWithoutRisk = (
+  mark: string | null | undefined,
+  covered: boolean,
+): TrafficLightStatus | null => (covered ? null : asTrafficLight(mark));
 
-/** The mark to disclose when several apply: red outweighs yellow. */
-export function worstUnbackedMark(marks: readonly (UnbackedMark | null)[]): UnbackedMark | null {
+/** The mark to disclose when several apply: red outweighs yellow, and green needs no explanation. */
+export function worstUnbackedMark(
+  marks: readonly (TrafficLightStatus | null)[],
+): UnbackedMark | null {
   if (marks.includes("red")) return "red";
   return marks.includes("yellow") ? "yellow" : null;
 }
@@ -120,12 +122,12 @@ export function deriveProductStatus(
     const covering = alarming.filter((risk) => riskCoversStage(risk, stage.stageName));
     return {
       status: deriveStageStatus(stage.status, covering),
-      unbackedMark: unbackedMarkOf(stage.status, covering.length > 0),
+      mark: markWithoutRisk(stage.status, covering.length > 0),
     };
   });
   return {
     status: aggregateTrafficLight(stages.map(({ status }) => status)),
-    unbackedMark: worstUnbackedMark(stages.map(({ unbackedMark }) => unbackedMark)),
+    unbackedMark: worstUnbackedMark(stages.map(({ mark }) => mark)),
   };
 }
 
@@ -147,6 +149,6 @@ export function productStatusIn(
   const isExplained = aggregateTrafficLight([status, derived.status]) === derived.status;
   return {
     status,
-    unbackedMark: worstUnbackedMark([derived.unbackedMark, unbackedMarkOf(status, isExplained)]),
+    unbackedMark: worstUnbackedMark([derived.unbackedMark, markWithoutRisk(status, isExplained)]),
   };
 }

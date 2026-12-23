@@ -1,12 +1,11 @@
 "use client";
 
-import { shortNameFromName } from "@weeklyreport/shared";
+import { formatOrganizationMomentWithYear, shortNameFromName } from "@weeklyreport/shared";
 import { Button } from "@weeklyreport/ui/components/ui/button";
 import { type JSX, type RefObject, useEffect, useRef } from "react";
 
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import {
-  formatDateTime,
   formatPeriodRangeWithYear,
   formatWeekLabel,
   joinPeriodLabel,
@@ -27,6 +26,7 @@ interface DashboardReopenRequest {
 
 interface ReopenRequestRowProps {
   readonly request: DashboardReopenRequest;
+  readonly timeZone: string;
   readonly isResponding: boolean;
   readonly note: string;
   readonly onNoteChange: (note: string) => void;
@@ -40,12 +40,14 @@ interface ReopenRequestRowProps {
 
 function ReopenRequestHeader({
   request: r,
+  timeZone,
   isResponding,
   isPending,
   onStartRespond,
   triggerRef,
 }: {
   readonly request: DashboardReopenRequest;
+  readonly timeZone: string;
   readonly isResponding: boolean;
   readonly isPending: boolean;
   readonly onStartRespond: () => void;
@@ -71,7 +73,9 @@ function ReopenRequestHeader({
           </span>
         </div>
         <div className="text-xs text-[var(--color-muted-foreground)]">
-          {t("reopen.requestedAt", { time: formatDateTime(r.createdAt, locale) })}
+          {t("reopen.requestedAt", {
+            time: formatOrganizationMomentWithYear(new Date(r.createdAt), timeZone, locale),
+          })}
         </div>
       </div>
       {!isResponding && (
@@ -93,6 +97,7 @@ function ReopenRequestHeader({
 
 export function ReopenRequestRow({
   request: r,
+  timeZone,
   isResponding,
   note,
   onNoteChange,
@@ -123,6 +128,7 @@ export function ReopenRequestRow({
     <li className="rounded-[var(--radius)] border border-[var(--color-border)] p-3">
       <ReopenRequestHeader
         request={r}
+        timeZone={timeZone}
         isResponding={isResponding}
         isPending={isPending}
         onStartRespond={onStartRespond}

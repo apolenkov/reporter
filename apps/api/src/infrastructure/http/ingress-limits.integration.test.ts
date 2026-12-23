@@ -38,6 +38,7 @@ const silentLogger = createNullLogger();
 interface HttpResponse {
   status: number;
   body: string;
+  location: string | undefined;
 }
 
 async function listen(app: express.Express): Promise<Server> {
@@ -58,11 +59,15 @@ function close(server: Server): Promise<void> {
   });
 }
 
+interface PostPayload {
+  bodyStr: string;
+  contentType: string;
+}
+
 function postBody(
   port: number,
   path: string,
-  bodyStr: string,
-  contentType: string,
+  { bodyStr, contentType }: PostPayload,
 ): Promise<HttpResponse> {
   return new Promise<HttpResponse>((resolve, reject) => {
     const clientReq = request(
@@ -85,6 +90,7 @@ function postBody(
           resolve({
             status: res.statusCode ?? 0,
             body: Buffer.concat(chunks).toString(),
+            location: res.headers.location,
           });
         });
       },
@@ -96,18 +102,22 @@ function postBody(
 }
 
 function postJson(port: number, path: string, bodyStr: string): Promise<HttpResponse> {
-  return postBody(port, path, bodyStr, "application/json");
+  return postBody(port, path, { bodyStr, contentType: "application/json" });
 }
 
 function postForm(port: number, path: string, bodyStr: string): Promise<HttpResponse> {
-  return postBody(port, path, bodyStr, "application/x-www-form-urlencoded");
+  return postBody(port, path, { bodyStr, contentType: "application/x-www-form-urlencoded" });
+}
+
+interface Flood {
+  bodyStr: string;
+  count: number;
 }
 
 async function floodPost(
   port: number,
   path: string,
-  bodyStr: string,
-  count: number,
+  { bodyStr, count }: Flood,
 ): Promise<HttpResponse[]> {
   const responses: HttpResponse[] = [];
   for (let i = 0; i < count; i += 1) {
@@ -172,12 +182,10 @@ describe("public ingress limits — /api/client-logs flood", () => {
     const { port } = server.address() as AddressInfo;
 
     try {
-      const accepted = await floodPost(
-        port,
-        "/api/client-logs",
-        JSON.stringify({ entries: [] }),
-        60,
-      );
+      const accepted = await floodPost(port, "/api/client-logs", {
+        bodyStr: JSON.stringify({ entries: [] }),
+        count: 60,
+      });
       expect(accepted.every((r) => r.status === 204)).toBe(true);
 
       // Parser-before-limiter would surface 413/400 here; limiter-first must
@@ -197,12 +205,10 @@ describe("public ingress limits — /api/client-logs flood", () => {
     const { port } = server.address() as AddressInfo;
 
     try {
-      const responses = await floodPost(
-        port,
-        "/api/client-logs",
-        JSON.stringify({ entries: [] }),
-        61,
-      );
+      const responses = await floodPost(port, "/api/client-logs", {
+        bodyStr: JSON.stringify({ entries: [] }),
+        count: 61,
+      });
       expect(responses.slice(0, 60).every((r) => r.status === 204)).toBe(true);
       const limited = responses.at(60);
       if (!limited) throw new Error("61st response missing");
@@ -296,7 +302,9 @@ function buildWebVitalsApp(): {
     PDF_OUTPUT_DIR: ".",
     PRODUCT_FEEDBACK_ENABLED: false,
   } as unknown as EnvConfig;
-  const passThrough: RequestHandler = (_req, _res, next) => next();
+  const passThrough: RequestHandler = (_req, _res, next) => {
+    next();
+  };
   const controller = new WebVitalsController();
   let calls = 0;
 
@@ -352,6 +360,7 @@ function buildSamlConfiguredApp(): {
       AUTH_DEV_MODE: "true",
       FRONTEND_URL: "http://localhost:3000",
     },
+    signInRevocation: { endSignIn: () => Promise.resolve() },
     provisionLeadWorkspace: () =>
       Promise.resolve({ reportId: "report-id", sectionId: "section-id" }),
     auditLogger: createAuditLogger(silentLogger),
@@ -407,10 +416,13 @@ describe("public ingress limits — route-owned parsers", () => {
     try {
       const accepted = await postForm(port, "/auth/saml/callback", underLimit);
       expect(accepted.status).toBe(302);
+      expect(accepted.location).toBe("http://localhost:3000/auth/error?reason=invalid_assertion");
       expect(fixture.strategyCalls()).toBe(1);
 
       const rejected = await postForm(port, "/auth/saml/callback", overLimit);
-      expect(rejected.status).toBe(413);
+      // The person lands on the sign-in error page instead of a raw 413.
+      expect(rejected.status).toBe(302);
+      expect(rejected.location).toBe("http://localhost:3000/auth/error?reason=sign_in_failed");
       expect(fixture.strategyCalls()).toBe(1);
     } finally {
       await close(server);

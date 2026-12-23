@@ -8,13 +8,15 @@ vi.mock("server-only", () => ({}));
 // `next/headers` is server-only; vi.mock keeps the module surface available
 // in jsdom-less test environments without dragging the Next.js runtime.
 const cookieStore = { get: vi.fn() };
+const headerStore = { get: vi.fn() };
 vi.mock("next/headers", () => ({
   cookies: () => Promise.resolve(cookieStore),
+  headers: () => Promise.resolve(headerStore),
 }));
 
 import { expectDefined } from "../../../test-utils/expect-defined.js";
 import { decodeAuthMeResponse } from "./decode-auth-me";
-import { getServerSession } from "./get-server-session";
+import { getServerSession, resolveServerSession } from "./get-server-session";
 
 const SESSION = {
   userId: "a0000000-0000-4000-8000-000000000001",
@@ -73,6 +75,8 @@ describe("getServerSession", () => {
 
   beforeEach(() => {
     cookieStore.get.mockReset();
+    headerStore.get.mockReset();
+    headerStore.get.mockReturnValue(null);
     fetchMock.mockReset();
     vi.stubGlobal("fetch", fetchMock);
     // The unit suite loads no env file; requireApiUrl has no fallback.
@@ -109,6 +113,53 @@ describe("getServerSession", () => {
     expect(init.headers).toBeUndefined();
     expect(init.cache).toBe("no-store");
     expect(init.signal).toBeInstanceOf(AbortSignal);
+  });
+
+  it("forwards the incoming X-Forwarded-For chain and omits it when absent", async () => {
+    cookieStore.get.mockReturnValue({ value: "a-jwt-cookie-value" });
+    headerStore.get.mockReturnValue("203.0.113.9, 10.0.0.4");
+    fetchMock.mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: () => Promise.resolve([{ result: { data: { json: SESSION } } }]),
+    });
+
+    await getServerSession();
+    const [, forwardedInit] = expectDefined(fetchMock.mock.calls[0] as [string, RequestInit]);
+    expect(forwardedInit.headers).toEqual({
+      cookie: `${AUTH_COOKIE_NAME}=a-jwt-cookie-value`,
+      "X-Forwarded-For": "203.0.113.9, 10.0.0.4",
+    });
+
+    headerStore.get.mockReturnValue(null);
+    fetchMock.mockClear();
+    await getServerSession();
+    const [, plainInit] = expectDefined(fetchMock.mock.calls[0] as [string, RequestInit]);
+    expect(plainInit.headers).toEqual({ cookie: `${AUTH_COOKIE_NAME}=a-jwt-cookie-value` });
+  });
+
+  it("reports unavailable on 429 and network failures instead of anonymous access", async () => {
+    cookieStore.get.mockReturnValue({ value: "a-jwt-cookie-value" });
+    fetchMock.mockResolvedValue({
+      ok: false,
+      status: 429,
+      json: () => Promise.resolve({}),
+    });
+    await expect(resolveServerSession()).resolves.toEqual({ status: "unavailable" });
+
+    fetchMock.mockRejectedValue(new Error("ECONNREFUSED"));
+    await expect(resolveServerSession()).resolves.toEqual({ status: "unavailable" });
+    await expect(getServerSession()).resolves.toBeNull();
+  });
+
+  it("reports a valid empty auth.me answer as anonymous", async () => {
+    cookieStore.get.mockReturnValue({ value: "a-jwt-cookie-value" });
+    fetchMock.mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: () => Promise.resolve([{ result: { data: { json: null } } }]),
+    });
+    await expect(resolveServerSession()).resolves.toEqual({ status: "anonymous" });
   });
 
   it("returns the decoded session when auth.me resolves", async () => {

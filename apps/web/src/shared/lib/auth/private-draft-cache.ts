@@ -1,4 +1,4 @@
-import type { InfiniteData, QueryClient } from "@tanstack/react-query";
+import { hashKey, type InfiniteData, type Query, type QueryClient } from "@tanstack/react-query";
 import type { MyHistoryResult } from "@weeklyreport/shared";
 
 import type { TRPCProxy } from "../trpc/trpc";
@@ -22,6 +22,7 @@ function privateFilters(trpc: TRPCProxy) {
     trpc.reports.getActive.pathFilter(),
     trpc.leadForm.byPeriod.pathFilter(),
     trpc.leadForm.retainedIncompleteRecords.pathFilter(),
+    trpc.leadForm.statusOverview.pathFilter(),
   ];
 }
 
@@ -36,6 +37,19 @@ export function hasPrivateDraftQueries(client: QueryClient, trpc: TRPCProxy): bo
       .findAll(filter)
       .some(({ state }) => state.data !== undefined || state.fetchStatus !== "idle"),
   );
+}
+
+/**
+ * Another person signed in: whatever the last one loaded goes, except the answer
+ * that says who is here now. Called with session children unmounted.
+ */
+export async function clearAccountCache(client: QueryClient, trpc: TRPCProxy): Promise<void> {
+  const [identity] = trpc.auth.me.queryOptions().queryKey;
+  const others = {
+    predicate: ({ queryKey }: Query) => hashKey([queryKey[0]]) !== hashKey([identity]),
+  };
+  await client.cancelQueries(others);
+  client.removeQueries(others);
 }
 
 /** Called with session children unmounted: removing a query alone leaves mounted observers stale. */

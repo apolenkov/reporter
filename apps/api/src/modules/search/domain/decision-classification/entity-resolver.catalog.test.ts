@@ -66,7 +66,8 @@ describe("resolveReference clarification totals", () => {
   it("reports total and truncated when candidates exceed the option limit", () => {
     const catalog = buildAccessibleEntityCatalog(productsWithAlias(21));
 
-    const outcome = resolveReference(catalog, slot, new Map(), {
+    const outcome = resolveReference(catalog, slot, {
+      tokenIndex: new Map(),
       actorId,
       tokenCodec,
     });
@@ -80,7 +81,8 @@ describe("resolveReference clarification totals", () => {
   it("reports the full count and truncated false when candidates fit the option limit", () => {
     const catalog = buildAccessibleEntityCatalog(productsWithAlias(2));
 
-    const outcome = resolveReference(catalog, slot, new Map(), {
+    const outcome = resolveReference(catalog, slot, {
+      tokenIndex: new Map(),
       actorId,
       tokenCodec,
     });

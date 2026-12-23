@@ -81,8 +81,4 @@ dispatch; it does not run on push or schedule.
 
 **2026-12-16:** The workflows `ci.yml`, `codeql.yml` and `scorecard.yml` now run only on manual dispatch (`workflow_dispatch`); pull requests, pushes to `main` and schedules no longer start them. The `pr-title.yml` workflow still runs on pull requests.
 
-**2026-12-19:** [ADR 0031](0031-pull-requests-run-a-light-check.md) adds the light `pr-checks.yml`, which runs on pull requests; the three workflows above keep their manual start.
-
-**2026-12-22:** `pr-checks.yml` starts by hand too; no workflow of this repository starts on a pull request.
-
-**2026-12-22:** [ADR 0032](0032-each-check-runs-in-one-place.md) removes `pr-checks.yml`; `ci.yml` keeps only what needs Docker or a database.
+**2026-12-22:** [ADR 0032](0032-each-check-runs-in-one-place.md) moves the checks to the workstation; `ci.yml` keeps only what needs Docker or a database.

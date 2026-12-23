@@ -78,8 +78,7 @@ export type ReviewRouterRecord = {
 
 type ReviewRouter = TrpcRouterOf<ReviewRouterRecord>;
 
-// Reviewer actions retain their leadership chain and per-group entitlement.
-function createReviewActionProcedures(deps: ReviewRouterDeps) {
+function createAcknowledgementProcedures(deps: ReviewRouterDeps) {
   return {
     // Group-level "seen" receipt — any access-holder (scope check only).
     acknowledge: leadershipProcedure
@@ -97,6 +96,13 @@ function createReviewActionProcedures(deps: ReviewRouterDeps) {
           deps.reviewActionsService.listAcknowledgements(ctx.session, input),
         ),
       ),
+  };
+}
+
+// Reviewer actions retain their leadership chain and per-group entitlement.
+function createReviewActionProcedures(deps: ReviewRouterDeps) {
+  return {
+    ...createAcknowledgementProcedures(deps),
 
     // Per-record comment — designated reviewer for the record's group.
     comment: leadershipProcedure
@@ -123,8 +129,8 @@ function createReviewActionProcedures(deps: ReviewRouterDeps) {
   };
 }
 
-export function createReviewRouter(deps: ReviewRouterDeps): ReviewRouter {
-  return router({
+function createLeadDiscussionProcedures(deps: ReviewRouterDeps) {
+  return {
     // Private live read: the ingress marks it no-store.
     leadItemDiscussion: leadProcedure
       .input(leadItemDiscussionInputSchema)
@@ -140,39 +146,50 @@ export function createReviewRouter(deps: ReviewRouterDeps): ReviewRouter {
       .mutation(({ input, ctx }) =>
         withDomainErrorMapping(() => deps.reviewActionsService.commentOwnItem(ctx.session, input)),
       ),
+  };
+}
 
-    // review.dashboard is headProcedure — defense-in-depth: only heads (and
-    // admins, aliased) see the submission dashboard.
-    dashboard: headProcedure.query(({ ctx }) =>
-      withDomainErrorMapping(async () => {
-        // Resolve from the DB, not ctx.session.activeReportId (baked into the
-        // JWT at login, can be stale). assembledReport uses this same current
-        // editable-period resolver.
-        const reportId = await deps.weeklyReportService.getCurrentEditableId(ctx.session);
+// review.dashboard is headProcedure — defense-in-depth: only heads (and
+// admins, aliased) see the submission dashboard.
+function dashboardProcedure(deps: ReviewRouterDeps) {
+  return headProcedure.query(({ ctx }) =>
+    withDomainErrorMapping(async () => {
+      // Resolve from the DB, not ctx.session.activeReportId (baked into the
+      // JWT at login, can be stale). assembledReport uses this same current
+      // editable-period resolver.
+      const reportId = await deps.weeklyReportService.getCurrentEditableId(ctx.session);
 
-        if (!reportId) {
-          return [];
-        }
+      if (!reportId) {
+        return [];
+      }
 
-        return deps.reviewService.getSubmissionDashboard(reportId, ctx.session);
-      }),
-    ),
+      return deps.reviewService.getSubmissionDashboard(reportId, ctx.session);
+    }),
+  );
+}
 
-    assembledReport: headProcedure.query(({ ctx }) =>
-      withDomainErrorMapping(async () => {
-        const reportId = await deps.weeklyReportService.getCurrentEditableId(ctx.session);
+function assembledReportProcedure(deps: ReviewRouterDeps) {
+  return headProcedure.query(({ ctx }) =>
+    withDomainErrorMapping(async () => {
+      const reportId = await deps.weeklyReportService.getCurrentEditableId(ctx.session);
 
-        if (!reportId) {
-          throw new TRPCError({
-            code: "NOT_FOUND",
-            message: "No active period.",
-          });
-        }
+      if (!reportId) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "No active period.",
+        });
+      }
 
-        return deps.publicationService.getAssembledPreview(reportId, ctx.session);
-      }),
-    ),
+      return deps.publicationService.getAssembledPreview(reportId, ctx.session);
+    }),
+  );
+}
 
+export function createReviewRouter(deps: ReviewRouterDeps): ReviewRouter {
+  return router({
+    ...createLeadDiscussionProcedures(deps),
+    dashboard: dashboardProcedure(deps),
+    assembledReport: assembledReportProcedure(deps),
     ...createReviewActionProcedures(deps),
   });
 }

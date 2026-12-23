@@ -21,6 +21,26 @@ type PublishedRecordType = RawPublishedHit["type"];
 const TITLE_TRUNCATE_LENGTH = 120;
 const PUBLISHED_RECORD_TYPES = ["item", "risk", "decision"] as const;
 
+function publishedHitColumns(q: string): Prisma.Sql {
+  const headlineOpts = "MaxWords=12,MinWords=4,StartSel=<<,StopSel=>>";
+
+  return Prisma.sql`
+      document."recordType"::text AS "type",
+      document."recordId" AS "id",
+      substring(regexp_replace(document."title", '\\s+', ' ', 'g') from 1 for ${TITLE_TRUNCATE_LENGTH}) AS "title",
+      ts_headline(
+        'russian', document."searchText", plainto_tsquery('russian', ${q}), ${headlineOpts}
+      ) AS "snippet",
+      ts_rank(
+        document."searchTsv", plainto_tsquery('russian', ${q})
+      )::float8 AS "rank",
+      document."projectId",
+      document."reportId",
+      document."reportSectionId",
+      document."createdAt"
+  `;
+}
+
 function buildPublishedSearchQuery(
   params: SearchParams,
   includedTypes: readonly PublishedRecordType[],
@@ -30,23 +50,9 @@ function buildPublishedSearchQuery(
     params.groupIds === null
       ? Prisma.empty
       : Prisma.sql`AND document."groupId" IN (${Prisma.join(params.groupIds)})`;
-  const headlineOpts = "MaxWords=12,MinWords=4,StartSel=<<,StopSel=>>";
 
   return Prisma.sql`
-    SELECT
-      document."recordType"::text AS "type",
-      document."recordId" AS "id",
-      substring(regexp_replace(document."title", '\\s+', ' ', 'g') from 1 for ${TITLE_TRUNCATE_LENGTH}) AS "title",
-      ts_headline(
-        'russian', document."searchText", plainto_tsquery('russian', ${params.q}), ${headlineOpts}
-      ) AS "snippet",
-      ts_rank(
-        document."searchTsv", plainto_tsquery('russian', ${params.q})
-      )::float8 AS "rank",
-      document."projectId",
-      document."reportId",
-      document."reportSectionId",
-      document."createdAt"
+    SELECT ${publishedHitColumns(params.q)}
     FROM "PublishedSearchDocument" document
     INNER JOIN "Report" report
       ON report."id" = document."reportId"

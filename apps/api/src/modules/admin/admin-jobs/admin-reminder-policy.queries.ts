@@ -1,3 +1,4 @@
+import type { Prisma, ReminderPolicy as ReminderPolicyRow } from "@prisma/client";
 import { type ReminderPolicy, reminderPolicySchema } from "@weeklyreport/shared";
 
 import type { PrismaService } from "../../../infrastructure/prisma/prisma.service";
@@ -15,24 +16,76 @@ import {
 
 const POLICY_SAVE_LOCK_ATTEMPTS = 3;
 
+interface LockedPolicySave {
+  readonly row: ReminderPolicyRow;
+  readonly created: boolean;
+}
+
+function parsePolicyRow(row: ReminderPolicyRow): ReminderPolicy {
+  return reminderPolicySchema.parse({
+    id: row.id,
+    kind: row.kind,
+    offsetMinutes: row.offsetMinutes,
+    timezone: row.timezone,
+    audience: audienceFromPrisma[row.audience],
+    active: row.active,
+    // Surface the validity window so the
+    // Reminders Tab can render and edit it.
+    validFrom: row.validFrom,
+    validUntil: row.validUntil,
+  });
+}
+
 export async function listReminderPolicies(prisma: PrismaService): Promise<ReminderPolicy[]> {
   const rows = await prisma.reminderPolicy.findMany({
     orderBy: [{ kind: "asc" }, { offsetMinutes: "asc" }],
   });
-  return rows.map((row) =>
-    reminderPolicySchema.parse({
-      id: row.id,
-      kind: row.kind,
-      offsetMinutes: row.offsetMinutes,
-      timezone: row.timezone,
-      audience: audienceFromPrisma[row.audience],
-      active: row.active,
-      // Surface the validity window so the
-      // Reminders Tab can render and edit it.
-      validFrom: row.validFrom,
-      validUntil: row.validUntil,
-    }),
-  );
+  return rows.map(parsePolicyRow);
+}
+
+async function saveLockedPolicy(
+  tx: Prisma.TransactionClient,
+  policy: ReminderPolicy,
+  attemptsRemaining: number,
+): Promise<LockedPolicySave> {
+  const { id, kind, offsetMinutes, timezone, active, validFrom, validUntil } = policy;
+  const audience = audienceToPrisma[policy.audience];
+  const data = { kind, offsetMinutes, timezone, audience, active, validFrom, validUntil };
+  const inserted = await tx.reminderPolicy.createMany({
+    data: { id, ...data },
+    skipDuplicates: true,
+  });
+  const locked = await lockReminderPolicy(tx, id);
+  // Read Committed can skip a conflicting row deleted before the lock.
+  if (!locked) {
+    if (attemptsRemaining > 1) return saveLockedPolicy(tx, policy, attemptsRemaining - 1);
+    throw new AdminReminderPolicyConflictError(
+      "Reminder policy changed concurrently. Retry saving it.",
+    );
+  }
+  const created = inserted.count === 1;
+  const row = created ? locked : await tx.reminderPolicy.update({ where: { id }, data });
+  return { row, created };
+}
+
+async function rebuildLiveReportRules(
+  tx: Prisma.TransactionClient,
+  policy: ReminderPolicyRow,
+  now: Date,
+): Promise<void> {
+  // Shared lock order is policy, live reports in id order, then rules.
+  // Policy and every current-period rule commit together. Historical rule
+  // versions stay paused so retained executions keep their exact identity.
+  const reports = await lockLiveReminderReports(tx);
+  // Park every prior/historical version first; reconciliation below arms
+  // only the latest version of each live scheduled/editable report.
+  await tx.reminderRule.updateMany({
+    where: { policyId: policy.id, status: "active" },
+    data: { status: "paused" },
+  });
+  for (const report of reports) {
+    await reconcileLockedPolicyForReport(tx, policy, { report, now });
+  }
 }
 
 export async function saveReminderPolicy(
@@ -41,71 +94,12 @@ export async function saveReminderPolicy(
   now: Date = new Date(),
 ): ReturnType<AdminRepository["saveReminderPolicy"]> {
   const parsed = reminderPolicySchema.parse(policy);
-  const data = {
-    kind: parsed.kind,
-    offsetMinutes: parsed.offsetMinutes,
-    timezone: parsed.timezone,
-    audience: audienceToPrisma[parsed.audience],
-    active: parsed.active,
-    validFrom: parsed.validFrom,
-    validUntil: parsed.validUntil,
-  };
   const { row, created } = await prisma.$transaction(async (tx) => {
-    const saveLockedPolicy = async (
-      attemptsRemaining: number,
-    ): Promise<{
-      row: NonNullable<Awaited<ReturnType<typeof lockReminderPolicy>>>;
-      created: boolean;
-    }> => {
-      const inserted = await tx.reminderPolicy.createMany({
-        data: { id: parsed.id, ...data },
-        skipDuplicates: true,
-      });
-      const locked = await lockReminderPolicy(tx, parsed.id);
-      // Read Committed can skip a conflicting row deleted before the lock.
-      if (!locked) {
-        if (attemptsRemaining > 1) return saveLockedPolicy(attemptsRemaining - 1);
-        throw new AdminReminderPolicyConflictError(
-          "Reminder policy changed concurrently. Retry saving it.",
-        );
-      }
-      const created = inserted.count === 1;
-      const row = created
-        ? locked
-        : await tx.reminderPolicy.update({
-            where: { id: parsed.id },
-            data,
-          });
-      return { row, created };
-    };
-    const { row: saved, created } = await saveLockedPolicy(POLICY_SAVE_LOCK_ATTEMPTS);
-
-    // Shared lock order is policy, live reports in id order, then rules.
-    // Policy and every current-period rule commit together. Historical rule
-    // versions stay paused so retained executions keep their exact identity.
-    const reports = await lockLiveReminderReports(tx);
-    // Park every prior/historical version first; reconciliation below arms
-    // only the latest version of each live scheduled/editable report.
-    await tx.reminderRule.updateMany({
-      where: { policyId: saved.id, status: "active" },
-      data: { status: "paused" },
-    });
-    for (const report of reports) {
-      await reconcileLockedPolicyForReport(tx, saved, report, now);
-    }
-    return { row: saved, created };
+    const saved = await saveLockedPolicy(tx, parsed, POLICY_SAVE_LOCK_ATTEMPTS);
+    await rebuildLiveReportRules(tx, saved.row, now);
+    return saved;
   });
-  const savedPolicy = reminderPolicySchema.parse({
-    id: row.id,
-    kind: row.kind,
-    offsetMinutes: row.offsetMinutes,
-    timezone: row.timezone,
-    audience: audienceFromPrisma[row.audience],
-    active: row.active,
-    validFrom: row.validFrom,
-    validUntil: row.validUntil,
-  });
-  return { policy: savedPolicy, created };
+  return { policy: parsePolicyRow(row), created };
 }
 
 export async function deleteReminderPolicy(prisma: PrismaService, policyId: string): Promise<void> {

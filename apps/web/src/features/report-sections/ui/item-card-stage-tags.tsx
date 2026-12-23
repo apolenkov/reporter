@@ -25,7 +25,7 @@ export function ItemCardStageTagsRow(props: ItemCardStageTags): JSX.Element | nu
         const label = stageDisplayName(stage, locale);
         return (
           <HintTooltip key={stage} content={label} onlyWhenClipped>
-            <Badge tone="primary" className="max-w-[92px] truncate px-2">
+            <Badge tone="primary" className="max-w-23 truncate px-2">
               {label}
             </Badge>
           </HintTooltip>

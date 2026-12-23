@@ -1,4 +1,5 @@
 import {
+  omitProperties,
   type ReportSectionReadModel,
   type Role,
   type SharedReportSectionReadModel,
@@ -56,13 +57,17 @@ export async function assertHeadTargetInGroup(
   }
 }
 
+interface SectionReadTarget {
+  readonly sectionAuthorId: string;
+  readonly isHeadCrossRead: boolean;
+}
+
 // Head cross-read uses atomic group-scoped query (no race with group reassignment).
 // See openspec/specs/lead-form-cross-author-scope.
 export async function readSectionForByPeriod(
   repository: LeadFormRepository,
   request: ByPeriodRequest,
-  sectionAuthorId: string,
-  isHeadCrossRead: boolean,
+  { sectionAuthorId, isHeadCrossRead }: SectionReadTarget,
 ): Promise<SectionForPeriodRead> {
   const { reportId, userId } = request;
   const result = isHeadCrossRead
@@ -74,6 +79,24 @@ export async function readSectionForByPeriod(
       : new LeadFormDomainError(`No section found for user in report ${reportId}.`);
   }
   return result;
+}
+
+interface ProductScopedRecords {
+  readonly items: readonly { readonly projectId?: string | null | undefined }[];
+  readonly risks: readonly { readonly projectId?: string | null | undefined }[];
+  readonly decisions: readonly { readonly productId?: string | null | undefined }[];
+}
+
+function collectReferencedProductIds({
+  items,
+  risks,
+  decisions,
+}: ProductScopedRecords): ReadonlySet<string> {
+  return new Set([
+    ...items.flatMap((i) => (i.projectId != null ? [i.projectId] : [])),
+    ...risks.flatMap((r) => (r.projectId != null ? [r.projectId] : [])),
+    ...decisions.flatMap((d) => (d.productId != null ? [d.productId] : [])),
+  ]);
 }
 
 // Filter to co-owned products; strip fields the Everyone lens omits (no leak ceiling).
@@ -92,24 +115,18 @@ export function filterSectionToSharedProducts(
     .filter((d) => d.productId != null && sharedProductIds.has(d.productId))
     .map(stripRecordComments);
   const projects = section.projects.filter((p) => sharedProductIds.has(p.projectId));
-  const referencedIds = new Set<string>([
-    ...items.flatMap((i) => (i.projectId != null ? [i.projectId] : [])),
-    ...risks.flatMap((r) => (r.projectId != null ? [r.projectId] : [])),
-    ...decisions.flatMap((d) => (d.productId != null ? [d.productId] : [])),
-  ]);
+  const referencedIds = collectReferencedProductIds({ items, risks, decisions });
   const referencedProjects = section.referencedProjects.filter((rp) =>
     referencedIds.has(rp.projectId),
   );
-  // Strip the fields the Everyone lens omits before the spread carries them:
-  // `reviews` is dropped as a rest sibling, `activities` is re-set to empty.
-  const { activities, reviews, ...rest } = section;
   return sharedReportSectionReadModelSchema.parse({
-    ...rest,
+    ...section,
     items,
     risks,
     decisions,
     projects,
     referencedProjects,
+    // The Everyone lens omits both.
     activities: [],
     reviews: [],
   });
@@ -117,8 +134,7 @@ export function filterSectionToSharedProducts(
 
 // Comments stay with the author; co-lead lens omits them.
 function stripRecordComments<T extends { comments?: unknown }>(row: T): Omit<T, "comments"> {
-  const { comments, ...restOfRow } = row;
-  return restOfRow;
+  return omitProperties(row, ["comments"]);
 }
 
 // Author-only pause and outcome audit fields are absent from the Everyone lens.
@@ -131,6 +147,11 @@ function stripItemAuthorPrivateFields<
     outcomeHistory?: unknown;
   },
 >(row: T): Omit<T, "comments" | "pausedReason" | "nextStepText" | "resolution" | "outcomeHistory"> {
-  const { comments, pausedReason, nextStepText, resolution, outcomeHistory, ...restOfRow } = row;
-  return restOfRow;
+  return omitProperties(row, [
+    "comments",
+    "pausedReason",
+    "nextStepText",
+    "resolution",
+    "outcomeHistory",
+  ]);
 }

@@ -18,20 +18,8 @@ import {
 
 type PeriodSelection = Omit<PeriodRowFromRepo, "submittedCount" | "totalCount">;
 
-// One denominator everywhere (`weekly-progress-denominator`): open periods
-// count org-wide active leads, published periods the authors frozen in their
-// snapshot. Both sides go through the shared `computeReportProgress`.
-async function fetchProgress(
-  prisma: PrismaService,
-  periods: readonly Pick<PeriodSelection, "id" | "periodStatus">[],
-): Promise<ReadonlyMap<string, ReportProgress>> {
-  const publishedIds = periods
-    .filter((period) => period.periodStatus === "published")
-    .map((period) => period.id);
-  const liveIds = periods
-    .filter((period) => period.periodStatus !== "published")
-    .map((period) => period.id);
-  const [leads, liveSections, publishedRows] = await Promise.all([
+async function readProgressRows(prisma: PrismaService, liveIds: string[], publishedIds: string[]) {
+  return Promise.all([
     liveIds.length === 0
       ? []
       : prisma.user.findMany({
@@ -47,6 +35,31 @@ async function fetchProgress(
       select: { id: true, publishedSnapshot: true },
     }),
   ]);
+}
+
+function splitPeriodIds(periods: readonly Pick<PeriodSelection, "id" | "periodStatus">[]) {
+  const publishedIds = periods
+    .filter((period) => period.periodStatus === "published")
+    .map((period) => period.id);
+  const liveIds = periods
+    .filter((period) => period.periodStatus !== "published")
+    .map((period) => period.id);
+  return { publishedIds, liveIds };
+}
+
+// One denominator everywhere (`weekly-progress-denominator`): open periods
+// count org-wide active leads, published periods the authors frozen in their
+// snapshot. Both sides go through the shared `computeReportProgress`.
+async function fetchProgress(
+  prisma: PrismaService,
+  periods: readonly Pick<PeriodSelection, "id" | "periodStatus">[],
+): Promise<ReadonlyMap<string, ReportProgress>> {
+  const { publishedIds, liveIds } = splitPeriodIds(periods);
+  const [leads, liveSections, publishedRows] = await readProgressRows(
+    prisma,
+    liveIds,
+    publishedIds,
+  );
 
   const progress = new Map<string, ReportProgress>();
   const leadIds = leads.map((lead) => lead.id);
@@ -67,44 +80,51 @@ async function fetchProgress(
   return progress;
 }
 
+interface PeriodListFilter {
+  states: readonly PeriodState[];
+  cursor?: PeriodListCursor;
+  limit: number;
+}
+
+const PERIOD_ROW_SELECT = {
+  id: true,
+  periodStart: true,
+  periodEnd: true,
+  deadline: true,
+  publishedAt: true,
+  periodState: true,
+  periodStatus: true,
+  archived: true,
+  autoPublished: true,
+  autoArchived: true,
+  weekLabel: true,
+} as const satisfies Prisma.ReportSelect;
+
+function buildPeriodListWhere({ states, cursor }: PeriodListFilter): Prisma.ReportWhereInput {
+  return {
+    periodState: { in: states as PeriodState[] },
+    // Keyset, not offset: an unarchived row does not shift later pages.
+    ...(cursor && {
+      OR: [
+        { periodStart: { lt: cursor.periodStart } },
+        { periodStart: cursor.periodStart, id: { lt: cursor.id } },
+      ],
+    }),
+  };
+}
+
 // Rides the `(periodState, periodStart desc)` composite index so filtering and
 // ordering stay on the same access path; progress stays at O(1) round-trips
 // regardless of page size.
 export async function listPeriodsByState(
   prisma: PrismaService,
-  filter: {
-    states: readonly PeriodState[];
-    cursor?: PeriodListCursor;
-    limit: number;
-  },
+  filter: PeriodListFilter,
 ): Promise<PeriodRowFromRepo[]> {
-  const { cursor } = filter;
   const periods = await prisma.report.findMany({
-    where: {
-      periodState: { in: filter.states as PeriodState[] },
-      // Keyset, not offset: an unarchived row does not shift later pages.
-      ...(cursor && {
-        OR: [
-          { periodStart: { lt: cursor.periodStart } },
-          { periodStart: cursor.periodStart, id: { lt: cursor.id } },
-        ],
-      }),
-    },
+    where: buildPeriodListWhere(filter),
     orderBy: [{ periodStart: "desc" }, { id: "desc" }],
     take: filter.limit,
-    select: {
-      id: true,
-      periodStart: true,
-      periodEnd: true,
-      deadline: true,
-      publishedAt: true,
-      periodState: true,
-      periodStatus: true,
-      archived: true,
-      autoPublished: true,
-      autoArchived: true,
-      weekLabel: true,
-    },
+    select: PERIOD_ROW_SELECT,
   });
 
   if (periods.length === 0) return [];
@@ -167,6 +187,73 @@ export async function readPeriodById(
   });
 }
 
+const UNDELETABLE_REPORT_MESSAGE = "Only an open, unarchived draft period can be deleted.";
+
+// Lock the lifecycle row before inspecting lineage. CarryOverExecution
+// intentionally uses RESTRICT report FKs, and a concurrent carry-over may
+// reference this report as either source or target. The row lock makes
+// cleanup and the lifecycle compare-and-delete one atomic ownership point.
+async function lockDeletableReport(tx: Prisma.TransactionClient, reportId: string): Promise<void> {
+  const locked = await tx.$queryRaw<
+    { id: string; status: string; periodStatus: string; archived: boolean }[]
+  >`
+    SELECT "id", "status", "periodStatus", "archived"
+    FROM "Report"
+    WHERE "id" = ${reportId}
+    FOR UPDATE
+  `;
+  const current = locked.at(0);
+  if (!current) {
+    throw new AdminPeriodNotFoundError(`Report ${reportId} not found.`);
+  }
+  if (current.status !== "draft" || current.periodStatus !== "open" || current.archived) {
+    throw new AdminAccessError(UNDELETABLE_REPORT_MESSAGE);
+  }
+}
+
+// Remove the children inside the caller's transaction before deleting the
+// execution rows and the report. This is explicit ownership rather than a
+// schema-level cascade, preserving RESTRICT for all other delete paths.
+async function deleteCarryOverLineage(
+  tx: Prisma.TransactionClient,
+  reportId: string,
+): Promise<void> {
+  const executions = await tx.carryOverExecution.findMany({
+    where: {
+      OR: [{ sourceReportId: reportId }, { targetReportId: reportId }],
+    },
+    select: { id: true },
+  });
+  if (executions.length > 0) {
+    const executionIds = executions.map(({ id }) => id);
+    await tx.carryOverRecord.deleteMany({
+      where: { executionId: { in: executionIds } },
+    });
+    await tx.carryOverExecution.deleteMany({
+      where: { id: { in: executionIds } },
+    });
+  }
+}
+
+async function deleteOpenDraftReport(
+  tx: Prisma.TransactionClient,
+  reportId: string,
+): Promise<void> {
+  const deleted = await tx.report.deleteMany({
+    where: {
+      id: reportId,
+      status: "draft",
+      periodStatus: "open",
+      archived: false,
+    },
+  });
+  if (deleted.count > 0) return;
+
+  // The row was locked and classified earlier. A zero-row result here means a
+  // lifecycle writer violated the guarded contract; fail closed.
+  throw new AdminAccessError(UNDELETABLE_REPORT_MESSAGE);
+}
+
 // Delete only while the same database operation proves that the report is a
 // draft, open, and non-archived. The follow-up read is classification only;
 // it never authorizes a delete and therefore cannot reopen the TOCTOU window.
@@ -176,58 +263,8 @@ export async function deleteReport(prisma: PrismaService, reportId: string): Pro
     // reminder writer by taking the policy locks first, so the FK cascade
     // cannot invert the policy -> report -> rule lock order.
     await lockAllReminderPolicies(tx);
-
-    // Lock the lifecycle row before inspecting lineage. CarryOverExecution
-    // intentionally uses RESTRICT report FKs, and a concurrent carry-over may
-    // reference this report as either source or target. The row lock makes
-    // cleanup and the lifecycle compare-and-delete one atomic ownership point.
-    const locked = await tx.$queryRaw<
-      { id: string; status: string; periodStatus: string; archived: boolean }[]
-    >`
-      SELECT "id", "status", "periodStatus", "archived"
-      FROM "Report"
-      WHERE "id" = ${reportId}
-      FOR UPDATE
-    `;
-    const current = locked.at(0);
-    if (!current) {
-      throw new AdminPeriodNotFoundError(`Report ${reportId} not found.`);
-    }
-    if (current.status !== "draft" || current.periodStatus !== "open" || current.archived) {
-      throw new AdminAccessError("Only an open, unarchived draft period can be deleted.");
-    }
-
-    // Remove the children inside this same transaction before deleting the
-    // execution rows and the report. This is explicit ownership rather than a
-    // schema-level cascade, preserving RESTRICT for all other delete paths.
-    const executions = await tx.carryOverExecution.findMany({
-      where: {
-        OR: [{ sourceReportId: reportId }, { targetReportId: reportId }],
-      },
-      select: { id: true },
-    });
-    if (executions.length > 0) {
-      const executionIds = executions.map(({ id }) => id);
-      await tx.carryOverRecord.deleteMany({
-        where: { executionId: { in: executionIds } },
-      });
-      await tx.carryOverExecution.deleteMany({
-        where: { id: { in: executionIds } },
-      });
-    }
-
-    const deleted = await tx.report.deleteMany({
-      where: {
-        id: reportId,
-        status: "draft",
-        periodStatus: "open",
-        archived: false,
-      },
-    });
-    if (deleted.count > 0) return;
-
-    // The row was locked and classified above. A zero-row result here means a
-    // lifecycle writer violated the guarded contract; fail closed.
-    throw new AdminAccessError("Only an open, unarchived draft period can be deleted.");
+    await lockDeletableReport(tx, reportId);
+    await deleteCarryOverLineage(tx, reportId);
+    await deleteOpenDraftReport(tx, reportId);
   });
 }

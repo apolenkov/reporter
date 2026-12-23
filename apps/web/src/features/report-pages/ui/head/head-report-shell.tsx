@@ -13,6 +13,7 @@ import {
   joinPeriodLabel,
 } from "../../../../shared/lib/format/format-date";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
+import { useMissingSlidesReport } from "../../../../shared/ui/feedback/page-state/use-missing-slides-report";
 import { ReportToolbar } from "../../../../shared/ui/report-shell/report-breadcrumb/report-toolbar";
 import {
   type ReportShellScopeValue,
@@ -22,10 +23,8 @@ import { ExportPdfButton } from "../../../pdf-export";
 import { deriveHeadPeriods } from "../../../period";
 import type { ReportPeriod } from "../../../report-sections";
 import { DeckToolbarControls, HeadSlidesClient } from "../../../slides";
-import {
-  findReportPublication,
-  type ReportPublication,
-} from "../report-summary/report-publication";
+import type { ReportPublication } from "../report-summary/report-publication";
+import { useReportPublication } from "../report-summary/use-report-publication";
 import { useReportDocumentTitle } from "../weekly/use-weekly-report-page-effects";
 import { WeeklyReportPage } from "../weekly/weekly-report-page/weekly-report-page";
 import {
@@ -82,6 +81,7 @@ function useHeadPeriodData(reportId: string, includeArchive: boolean) {
   return {
     periods,
     displayed: displayedQ.data,
+    displayedQ,
     history: historyQ.data,
     historyError: historyQ.isError,
     historyTruncated: historyQ.data?.truncated === true,
@@ -177,12 +177,13 @@ export function HeadReportShell({ reportId, mode, authorId }: HeadReportShellPro
   const deckRef = useRef<HTMLDivElement>(null);
   const fullscreenToggleRef = useRef<HTMLButtonElement>(null);
   const fullscreen = useFullscreen(deckRef, fullscreenToggleRef, mode === "slides");
-  const { periods, displayed, history, historyError, historyTruncated, isLoading } =
+  const { periods, displayed, displayedQ, history, historyError, historyTruncated, isLoading } =
     useHeadPeriodData(reportId, urlState.includeArchive);
+  const missingReport = useMissingSlidesReport(displayedQ, mode, "HeadReportShell");
   const locale = useAppLocale();
   const tHead = useTranslations("headReports");
   const activeDisplayed = displayed?.status === "active" ? displayed : undefined;
-  const publication = findReportPublication(history, activeDisplayed?.reportId);
+  const publication = useReportPublication(history, displayed);
   const headerSummary = useMemo<HeadSlidesHeaderSummary | undefined>(() => {
     if (!activeDisplayed) return undefined;
     const weekLabel =
@@ -227,6 +228,8 @@ export function HeadReportShell({ reportId, mode, authorId }: HeadReportShellPro
       }
     />
   );
+
+  if (missingReport) return missingReport;
 
   return (
     <HeadReportBody

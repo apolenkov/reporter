@@ -9,6 +9,34 @@ import { I18nProvider } from "../../../../i18n/provider";
 import { PortfolioOverviewTable } from "./portfolio-overview-table";
 
 describe("Report sections portfolio overview Russian locale", () => {
+  it.each([
+    [true, "с учётом черновиков"],
+    [false, "только отправленное"],
+  ])("says which sections the overview counts, drafts=%s", (includesDrafts, scope) => {
+    render(
+      <I18nProvider initialLocale="ru">
+        <PortfolioOverviewTable
+          scope="lead"
+          leads={[
+            {
+              id: "l1",
+              name: "Иван Петров",
+              worstStatus: "on-track",
+              markedProductIds: [],
+              currentCount: 1,
+              nextCount: 0,
+              riskCount: 0,
+            },
+          ]}
+          includesDrafts={includesDrafts}
+          onNavigate={vi.fn()}
+        />
+      </I18nProvider>,
+    );
+
+    expect(screen.getByText(scope)).toBeVisible();
+  });
+
   it("renders product and reporter overview bands in Russian", () => {
     render(
       <I18nProvider initialLocale="ru">

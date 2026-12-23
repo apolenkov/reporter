@@ -99,7 +99,12 @@ function holdTerminalRead(queue: Queue, job: Job) {
   // Only the stale caller receives the held real handle; retry and assertions
   // obtain fresh handles from Redis through the original Queue.getJob.
   vi.spyOn(queue, "getJob").mockResolvedValueOnce(job);
-  return { entered: entered.promise, release: () => released.resolve(undefined) };
+  return {
+    entered: entered.promise,
+    release: () => {
+      released.resolve(undefined);
+    },
+  };
 }
 
 describe("terminal removal — real BullMQ caller races", () => {

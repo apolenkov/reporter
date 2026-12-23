@@ -47,44 +47,87 @@ const PUBLISHED_REPORT_LIFECYCLE_WHERE = {
 } satisfies Prisma.ReportWhereInput;
 const periodLabel = (row: Pick<ReportSourceRow, "periodStart" | "weekLabel">): string =>
   row.weekLabel ?? row.periodStart.toISOString().slice(0, ISO_DATE_LENGTH);
+const isLiveRow = (row: ReportSourceRow): boolean => {
+  const isLiveDraft = row.status === "draft" && row.periodStatus === "open";
+  const isLiveReopened = row.status === "published" && row.periodStatus === "reopened";
+  return (isLiveDraft || isLiveReopened) && row.periodState === "open" && !row.archived;
+};
+const isPublishedSnapshotRow = (row: ReportSourceRow): boolean =>
+  row.status === "published" &&
+  row.periodStatus === "published" &&
+  ((row.periodState === "published" && !row.archived) ||
+    (row.periodState === "archived" && row.archived)) &&
+  row.publishedSnapshot !== null;
+const sourceKind = (row: ReportSourceRow): SelectableReportSource["source"] | null => {
+  if (isLiveRow(row)) return "live";
+  return isPublishedSnapshotRow(row) ? "snapshot" : null;
+};
 function toSource(row: ReportSourceRow): SelectableReportSource | null {
-  const isLiveDraft =
-    row.status === "draft" &&
-    row.periodStatus === "open" &&
-    row.periodState === "open" &&
-    !row.archived;
-  const isLiveReopened =
-    row.status === "published" &&
-    row.periodStatus === "reopened" &&
-    row.periodState === "open" &&
-    !row.archived;
-  if (isLiveDraft || isLiveReopened) {
-    return {
-      reportId: row.id,
-      periodId: row.id,
-      periodLabel: periodLabel(row),
-      periodStart: row.periodStart,
-      periodStatus: row.periodStatus,
-      source: "live",
-    };
-  }
-  const isPublishedSnapshot =
-    row.status === "published" &&
-    row.periodStatus === "published" &&
-    ((row.periodState === "published" && !row.archived) ||
-      (row.periodState === "archived" && row.archived)) &&
-    row.publishedSnapshot !== null;
-  return isPublishedSnapshot
-    ? {
-        reportId: row.id,
-        periodId: row.id,
-        periodLabel: periodLabel(row),
-        periodStart: row.periodStart,
-        periodStatus: row.periodStatus,
-        source: "snapshot",
-      }
-    : null;
+  const source = sourceKind(row);
+  if (source === null) return null;
+  return {
+    reportId: row.id,
+    periodId: row.id,
+    periodLabel: periodLabel(row),
+    periodStart: row.periodStart,
+    periodStatus: row.periodStatus,
+    source,
+  };
 }
+type ReportSourceMetadata = Omit<ReportSourceRow, "publishedSnapshot">;
+type PublishedMode = NonNullable<ReportSourceOptions["publishedMode"]>;
+interface PublishedSelection {
+  readonly mode: PublishedMode;
+  readonly take: number;
+}
+const publishedSelection = (options: ReportSourceOptions): PublishedSelection => {
+  const mode = options.publishedMode ?? "latest";
+  const requestedCount = options.publishedCount ?? DEFAULT_PUBLISHED_COUNT;
+  if (requestedCount < 0 || requestedCount > MAX_PUBLISHED_PERIODS) {
+    throw new ReportSearchResultSetTooLargeError();
+  }
+  const take = mode === "all" || mode === "named" ? MAX_PUBLISHED_PERIODS + 1 : requestedCount;
+  return { mode, take };
+};
+const rowsNamedBy = (
+  rows: readonly ReportSourceMetadata[],
+  { publishedMode, publishedLabels }: ReportSourceOptions,
+): readonly ReportSourceMetadata[] =>
+  publishedMode === "named" && publishedLabels
+    ? rows.filter((row) =>
+        publishedLabels.some(
+          (label) => normalizeEntityReference(label) === normalizeEntityReference(periodLabel(row)),
+        ),
+      )
+    : rows;
+const sharedProductRows = async (
+  tx: Prisma.TransactionClient,
+  actorId: string,
+  authorIds: readonly string[],
+) =>
+  authorIds.length > 0
+    ? tx.stageAssignment.findMany({
+        where: {
+          userId: { in: [...authorIds] },
+          project: {
+            archived: false,
+            stageAssignments: { some: { userId: actorId } },
+          },
+        },
+        select: { userId: true, projectId: true },
+      })
+    : [];
+const productIdsByAuthor = (
+  rows: readonly Readonly<{ userId: string; projectId: string }>[],
+): ReadonlyMap<string, readonly string[]> => {
+  const grouped = new Map<string, Set<string>>();
+  for (const row of rows) {
+    const productIds = grouped.get(row.userId) ?? new Set<string>();
+    productIds.add(row.projectId);
+    grouped.set(row.userId, productIds);
+  }
+  return new Map([...grouped].map(([authorId, ids]) => [authorId, [...ids]]));
+};
 const REPORT_SOURCE_METADATA_SELECT = {
   id: true,
   periodStart: true,
@@ -107,44 +150,45 @@ export class ReportSearchPrismaRepository implements ReportSearchRepository {
     return state.generation;
   }
   async listSources(options: ReportSourceOptions = {}): Promise<readonly SelectableReportSource[]> {
-    const mode = options.publishedMode ?? "latest";
-    const requestedCount = options.publishedCount ?? DEFAULT_PUBLISHED_COUNT;
-    if (requestedCount < 0 || requestedCount > MAX_PUBLISHED_PERIODS) {
-      throw new ReportSearchResultSetTooLargeError();
-    }
-    const publishedTake =
-      mode === "all" || mode === "named" ? MAX_PUBLISHED_PERIODS + 1 : requestedCount;
+    const selection = publishedSelection(options);
     const currentRows = await this.prisma.report.findMany({
       where: LIVE_REPORT_LIFECYCLE_WHERE,
       select: REPORT_SOURCE_METADATA_SELECT,
       orderBy: [{ periodStart: "desc" }, { id: "desc" }],
     });
-    const publishedRows =
-      mode === "none"
-        ? []
-        : await this.prisma.report.findMany({
-            where: {
-              ...PUBLISHED_REPORT_LIFECYCLE_WHERE,
-            },
-            select: REPORT_SOURCE_METADATA_SELECT,
-            orderBy: [{ periodStart: "desc" }, { id: "desc" }],
-            take: publishedTake,
-          });
-    if ((mode === "all" || mode === "named") && publishedRows.length > MAX_PUBLISHED_PERIODS) {
+    const namedRows = rowsNamedBy(await this.listPublishedRows(selection), options);
+    const snapshotById = await this.loadSnapshotsById(namedRows.map((row) => row.id));
+    return [...currentRows, ...namedRows]
+      .map((row) =>
+        toSource({
+          ...row,
+          publishedSnapshot:
+            row.periodStatus === "published" ? (snapshotById.get(row.id) ?? null) : null,
+        }),
+      )
+      .filter((source): source is SelectableReportSource => source !== null);
+  }
+  private async listPublishedRows({
+    mode,
+    take,
+  }: PublishedSelection): Promise<readonly ReportSourceMetadata[]> {
+    if (mode === "none") return [];
+    const rows = await this.prisma.report.findMany({
+      where: {
+        ...PUBLISHED_REPORT_LIFECYCLE_WHERE,
+      },
+      select: REPORT_SOURCE_METADATA_SELECT,
+      orderBy: [{ periodStart: "desc" }, { id: "desc" }],
+      take,
+    });
+    if ((mode === "all" || mode === "named") && rows.length > MAX_PUBLISHED_PERIODS) {
       throw new ReportSearchResultSetTooLargeError();
     }
-    const namedLabels = options.publishedLabels;
-    const namedRows =
-      mode === "named" && namedLabels
-        ? publishedRows.filter((row) =>
-            namedLabels.some(
-              (label) =>
-                normalizeEntityReference(label) === normalizeEntityReference(periodLabel(row)),
-            ),
-          )
-        : publishedRows;
-    const metadataRows = [...currentRows, ...namedRows];
-    const publishedIds = namedRows.map((row) => row.id);
+    return rows;
+  }
+  private async loadSnapshotsById(
+    publishedIds: string[],
+  ): Promise<ReadonlyMap<string, Prisma.JsonValue>> {
     const snapshots =
       publishedIds.length > 0
         ? await this.prisma.report.findMany({
@@ -155,16 +199,7 @@ export class ReportSearchPrismaRepository implements ReportSearchRepository {
             select: { id: true, publishedSnapshot: true },
           })
         : [];
-    const snapshotById = new Map(snapshots.map((row) => [row.id, row.publishedSnapshot]));
-    return metadataRows
-      .map((row) =>
-        toSource({
-          ...row,
-          publishedSnapshot:
-            row.periodStatus === "published" ? (snapshotById.get(row.id) ?? null) : null,
-        }),
-      )
-      .filter((source): source is SelectableReportSource => source !== null);
+    return new Map(snapshots.map((row) => [row.id, row.publishedSnapshot]));
   }
   async getAuthorizationSnapshot(
     actorId: string,
@@ -180,30 +215,10 @@ export class ReportSearchPrismaRepository implements ReportSearchRepository {
           where: { reportId: { in: [...reportIds] }, authorId: actorId },
           select: { reportId: true },
         });
-        const sharedRows =
-          authorIds.length > 0
-            ? await tx.stageAssignment.findMany({
-                where: {
-                  userId: { in: [...authorIds] },
-                  project: {
-                    archived: false,
-                    stageAssignments: { some: { userId: actorId } },
-                  },
-                },
-                select: { userId: true, projectId: true },
-              })
-            : [];
-        const grouped = new Map<string, Set<string>>();
-        for (const row of sharedRows) {
-          const productIds = grouped.get(row.userId) ?? new Set<string>();
-          productIds.add(row.projectId);
-          grouped.set(row.userId, productIds);
-        }
+        const sharedRows = await sharedProductRows(tx, actorId, authorIds);
         return {
           ownSectionReportIds: ownSections.map((row) => row.reportId),
-          sharedProductIdsByAuthor: new Map(
-            [...grouped].map(([authorId, ids]) => [authorId, [...ids]]),
-          ),
+          sharedProductIdsByAuthor: productIdsByAuthor(sharedRows),
         };
       },
       { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },

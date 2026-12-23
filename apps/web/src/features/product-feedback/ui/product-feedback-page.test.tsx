@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { SessionUser } from "../../../shared/lib/auth/session-provider";
@@ -59,6 +59,7 @@ const inboxState = {
   total: 1,
   hasMore: false,
   view: "ready",
+  stale: null as { readonly updatedAt: number; readonly retrying: boolean } | null,
   refresh: vi.fn(() => Promise.resolve()),
   changeStatus,
   editOriginal: vi.fn(() => Promise.resolve()),
@@ -74,6 +75,7 @@ vi.mock("../model/use-product-feedback-inbox", () => ({
 }));
 vi.mock("../../../shared/lib/auth/session-provider", () => ({
   useSession: vi.fn(),
+  useOrganizationTimeZone: () => "UTC",
 }));
 
 const mockedSession = vi.mocked(useSession);
@@ -284,6 +286,25 @@ describe("ProductFeedbackPage inbox states", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
 
+    expect(inboxState.refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps loaded records with a stale notice on a failed refresh", () => {
+    setRole("lead");
+    useProductFeedbackInbox.mockReturnValue({
+      ...inboxState,
+      stale: { updatedAt: Date.parse("2026-09-03T08:00:00Z"), retrying: false },
+    });
+
+    render(<ProductFeedbackPage />);
+
+    expect(screen.getByText("Legacy feedback")).toBeInTheDocument();
+    expect(
+      screen.queryByText("Feedback is unavailable. Please try again."),
+    ).not.toBeInTheDocument();
+    const notice = screen.getByTestId("stale-data-notice");
+    expect(within(notice).getByRole("status")).toHaveTextContent(/\d{1,2}:\d{2}/u);
+    fireEvent.click(within(notice).getByRole("button", { name: "Retry" }));
     expect(inboxState.refresh).toHaveBeenCalledTimes(1);
   });
 

@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 
 import { describe, expect, it } from "vitest";
 
+import { omitProperties } from "../../object/omit-properties.js";
 import {
   periodListBucketSchema,
   periodListItemSchema,
@@ -82,7 +83,7 @@ describe("periodStateSchema", () => {
 
   it("reportPeriodSchema: periodState is required", () => {
     expect(reportPeriodSchema.safeParse(validReportPeriod).success).toBe(true);
-    const { periodState: _periodState, ...withoutPeriodState } = validReportPeriod;
+    const withoutPeriodState = omitProperties(validReportPeriod, ["periodState"]);
     const result = reportPeriodSchema.safeParse(withoutPeriodState);
     expect(result.success).toBe(false);
     if (!result.success) {

@@ -24,12 +24,15 @@ export interface TrendsChanges {
   /** Products whose status appeared or went missing between the two periods. */
   readonly unknown: readonly TrendsStatusChange[];
   readonly newRisks: readonly TrendsRiskIncrease[];
-  /** Growth of the open risks that belong to no product. */
+  /** New risks that belong to no product. */
   readonly otherNewRisks: number;
   readonly hasChanges: boolean;
 }
 
-type HistoryForChanges = Pick<TrafficLightHistoryOutput, "periods" | "rows" | "openRisks">;
+type HistoryForChanges = Pick<
+  TrafficLightHistoryOutput,
+  "periods" | "rows" | "newRisksWithoutProduct"
+>;
 
 function byProjectName<T extends { readonly projectName: string }>(left: T, right: T): number {
   return left.projectName.localeCompare(right.projectName, "ru");
@@ -46,19 +49,14 @@ function statusChange(
   return { projectId: row.projectId, projectName: row.projectName, previous, current };
 }
 
+// The server compares the records; counts alone cannot tell one risk from another.
 function riskIncrease(
   row: TrafficLightHistoryOutput["rows"][number],
-  previousIndex: number,
   latestIndex: number,
 ): TrendsRiskIncrease | null {
-  const newRisks = (row.riskCounts[latestIndex] ?? 0) - (row.riskCounts[previousIndex] ?? 0);
-  if (newRisks <= 0) return null;
+  const newRisks = row.newRiskCounts[latestIndex] ?? 0;
+  if (newRisks === 0) return null;
   return { projectId: row.projectId, projectName: row.projectName, newRisks };
-}
-
-function risksWithoutProduct(history: HistoryForChanges, index: number): number {
-  const ofProducts = history.rows.reduce((sum, row) => sum + (row.riskCounts[index] ?? 0), 0);
-  return (history.openRisks[index] ?? 0) - ofProducts;
 }
 
 export function summarizeTrendsChanges(history: HistoryForChanges): TrendsChanges {
@@ -76,7 +74,7 @@ export function summarizeTrendsChanges(history: HistoryForChanges): TrendsChange
   }
   const changes = history.rows.map((row) => ({
     status: statusChange(row, previousIndex, latestIndex),
-    risks: riskIncrease(row, previousIndex, latestIndex),
+    risks: riskIncrease(row, latestIndex),
   }));
   const statusChanges = changes
     .map((change) => change.status)
@@ -98,10 +96,7 @@ export function summarizeTrendsChanges(history: HistoryForChanges): TrendsChange
     .map((change) => change.risks)
     .filter((change): change is TrendsRiskIncrease => change !== null)
     .toSorted(byProjectName);
-  const otherNewRisks = Math.max(
-    0,
-    risksWithoutProduct(history, latestIndex) - risksWithoutProduct(history, previousIndex),
-  );
+  const otherNewRisks = history.newRisksWithoutProduct[latestIndex] ?? 0;
   return {
     improved,
     worsened,

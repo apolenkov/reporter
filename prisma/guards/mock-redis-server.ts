@@ -1,6 +1,6 @@
 // Shared loopback Redis peer for the flush specs.
 
-import { createServer, type Socket } from "node:net";
+import { createServer, type Server, type Socket } from "node:net";
 import { setTimeout as delay } from "node:timers/promises";
 
 import { afterEach, vi } from "vitest";
@@ -26,66 +26,78 @@ function readLength(buffer: Buffer, offset: number, prefix: string) {
   return { length, next: end + 2 };
 }
 
+// Offset after the bulk string at `offset`, undefined while it is still arriving.
+function bulkEnd(buffer: Buffer, offset: number): number | undefined {
+  const bulk = readLength(buffer, offset, "$");
+  if (bulk === undefined) return undefined;
+  const end = bulk.next + bulk.length;
+  if (end + 2 > buffer.length) return undefined;
+  if (buffer.subarray(end, end + 2).toString("ascii") !== "\r\n")
+    throw new Error("Invalid RESP command terminator");
+  return end + 2;
+}
+
 function commandLength(buffer: Buffer): number | undefined {
   const array = readLength(buffer, 0, "*");
   if (array === undefined) return undefined;
   if (array.length === 0) throw new Error("Empty RESP command");
-  const state = { remaining: array.length, offset: array.next };
-  while (state.remaining > 0) {
-    const bulk = readLength(buffer, state.offset, "$");
-    if (bulk === undefined) return undefined;
-    const end = bulk.next + bulk.length;
-    if (end + 2 > buffer.length) return undefined;
-    if (buffer.subarray(end, end + 2).toString("ascii") !== "\r\n")
-      throw new Error("Invalid RESP command terminator");
-    state.remaining -= 1;
-    state.offset = end + 2;
+  let offset = array.next;
+  for (let remaining = array.length; remaining > 0; remaining -= 1) {
+    const end = bulkEnd(buffer, offset);
+    if (end === undefined) return undefined;
+    offset = end;
   }
-  return state.offset;
+  return offset;
 }
 
-// Starts a loopback Redis peer that returns one reply per received command.
-// `undefined` means close without answering that command.
-export async function startMockRedisServer(
-  reply: string | undefined | readonly (string | undefined)[],
-): Promise<MockRedisServer> {
+// Answers every complete command of one connection; the last reply, or a missing one, ends it.
+function createResponder(socket: Socket, replies: readonly (string | undefined)[]) {
+  let replyIndex = 0;
+  let pending = Buffer.alloc(0);
+  return (chunk: Buffer): void => {
+    pending = Buffer.concat([pending, chunk]);
+    let length = commandLength(pending);
+    while (length !== undefined) {
+      pending = pending.subarray(length);
+      const nextReply = replies[replyIndex++];
+      if (nextReply === undefined) {
+        socket.end();
+        return;
+      }
+      if (replyIndex >= replies.length) {
+        socket.end(nextReply);
+        return;
+      }
+      socket.write(nextReply);
+      length = commandLength(pending);
+    }
+  };
+}
+
+// Records what every connection sends and answers it from the scripted replies.
+function createPeer(replies: readonly (string | undefined)[]) {
   const sockets = new Set<Socket>();
-  const replies: readonly (string | undefined)[] =
-    typeof reply === "string" || reply === undefined ? [reply] : reply;
   let received = Buffer.alloc(0);
   const server = createServer((socket) => {
     sockets.add(socket);
     socket.once("close", () => {
       sockets.delete(socket);
     });
-    let replyIndex = 0;
-    let pending = Buffer.alloc(0);
+    const answer = createResponder(socket, replies);
     socket.on("data", (chunk: Buffer) => {
       received = Buffer.concat([received, chunk]);
-      pending = Buffer.concat([pending, chunk]);
       try {
-        let length = commandLength(pending);
-        while (length !== undefined) {
-          pending = pending.subarray(length);
-          const nextReply = replies[replyIndex++];
-          if (nextReply === undefined) {
-            socket.end();
-            return;
-          }
-          if (replyIndex >= replies.length) {
-            socket.end(nextReply);
-            return;
-          }
-          socket.write(nextReply);
-          length = commandLength(pending);
-        }
+        answer(chunk);
       } catch {
         // A malformed request must fail the caller, not consume a scripted OK.
         socket.destroy();
       }
     });
   });
+  return { server, sockets, receivedData: () => received.toString("utf8") };
+}
 
+async function listenOnLoopback(server: Server): Promise<number> {
   await new Promise<void>((resolve, reject) => {
     server.once("error", reject);
     server.listen(0, "127.0.0.1", resolve);
@@ -94,22 +106,36 @@ export async function startMockRedisServer(
   if (address === null || typeof address === "string") {
     throw new Error("Mock Redis server did not bind a TCP port");
   }
+  return address.port;
+}
 
+async function closeListening(server: Server): Promise<void> {
+  if (!server.listening) return;
+  await new Promise<void>((resolve, reject) => {
+    server.close((error) => {
+      if (error) reject(error);
+      else resolve();
+    });
+  });
+}
+
+// Starts a loopback Redis peer that returns one reply per received command.
+// `undefined` means close without answering that command.
+export async function startMockRedisServer(
+  reply: string | undefined | readonly (string | undefined)[],
+): Promise<MockRedisServer> {
+  const replies: readonly (string | undefined)[] =
+    typeof reply === "string" || reply === undefined ? [reply] : reply;
+  const { server, sockets, receivedData } = createPeer(replies);
   const mockServer: MockRedisServer = {
-    port: address.port,
-    receivedData: () => received.toString("utf8"),
+    port: await listenOnLoopback(server),
+    receivedData,
     async close() {
       // Self-deregistering and idempotent, so a spec may close a server early
       // to free its port and the teardown still runs cleanly.
       openServers.delete(mockServer);
       for (const socket of sockets) socket.destroy();
-      if (!server.listening) return;
-      await new Promise<void>((resolve, reject) => {
-        server.close((error) => {
-          if (error) reject(error);
-          else resolve();
-        });
-      });
+      await closeListening(server);
     },
   };
   openServers.add(mockServer);

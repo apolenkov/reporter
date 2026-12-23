@@ -188,7 +188,7 @@ function DiscIcon() {
 function CheckIcon() {
   return (
     <span data-testid="save-now-check" className="inline-flex">
-      <SharedCheckIcon className="h-[14px] w-[14px] text-[var(--color-success-foreground)]" />
+      <SharedCheckIcon className="h-3.5 w-3.5 text-[var(--color-success-foreground)]" />
     </span>
   );
 }

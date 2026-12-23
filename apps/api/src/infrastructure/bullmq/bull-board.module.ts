@@ -37,34 +37,39 @@ function readGuardSession(
   }
 }
 
+interface HeadRejection {
+  readonly status: number;
+  readonly error: string;
+}
+
 // Re-check revoked/deactivated and the live role via readLiveAccess so a
-// deactivated or demoted head loses queue admin immediately (not for the JWT TTL). Express 5 awaits async
-// handlers; a rejected Prisma read propagates to the error handler as a 500.
+// deactivated or demoted head loses queue admin immediately (not for the JWT TTL).
+// A rejected Prisma read propagates to the error handler as a 500.
+async function findHeadRejection(
+  deps: RequireHeadDeps,
+  token: string | undefined,
+): Promise<HeadRejection | null> {
+  if (!token) return { status: HTTP_UNAUTHORIZED, error: "Authentication required" };
+
+  const verified = readGuardSession(deps, token);
+  if (!verified.ok) return { status: HTTP_UNAUTHORIZED, error: "Invalid session" };
+
+  const live = await readLiveAccess(verified.session.userId, deps);
+  if (!live) return { status: HTTP_UNAUTHORIZED, error: "Session no longer valid" };
+  if (live.role !== "head") return { status: HTTP_FORBIDDEN, error: "Head role required" };
+  return null;
+}
+
+// Express 5 awaits async handlers.
 export function createRequireHeadGuard(deps: RequireHeadDeps): RequestHandler {
   return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     // Read the cookie under the same resolved name the set/clear/read paths use
     // (uses the shared canonical cookie name), finishing the cookie-name dedup.
     const token = readRequestCookie(req, deps.sessionCookieName);
 
-    if (!token) {
-      res.status(HTTP_UNAUTHORIZED).json({ error: "Authentication required" });
-      return;
-    }
-
-    const verified = readGuardSession(deps, token);
-    if (!verified.ok) {
-      res.status(HTTP_UNAUTHORIZED).json({ error: "Invalid session" });
-      return;
-    }
-
-    const live = await readLiveAccess(verified.session.userId, deps.prisma, deps.sessionRevocation);
-    if (!live) {
-      res.status(HTTP_UNAUTHORIZED).json({ error: "Session no longer valid" });
-      return;
-    }
-
-    if (live.role !== "head") {
-      res.status(HTTP_FORBIDDEN).json({ error: "Head role required" });
+    const rejection = await findHeadRejection(deps, token);
+    if (rejection) {
+      res.status(rejection.status).json({ error: rejection.error });
       return;
     }
 
@@ -72,9 +77,7 @@ export function createRequireHeadGuard(deps: RequireHeadDeps): RequestHandler {
   };
 }
 
-export function mountBullBoard(app: INestApplication, env: EnvConfig): void {
-  const registry = app.get(QueueRegistry);
-
+function createQueueBoard(registry: QueueRegistry): ExpressAdapter {
   const serverAdapter = new ExpressAdapter();
   serverAdapter.setBasePath("/admin/queues");
 
@@ -91,18 +94,27 @@ export function mountBullBoard(app: INestApplication, env: EnvConfig): void {
     ),
     serverAdapter,
   });
+  return serverAdapter;
+}
 
+function createAppHeadGuard(app: INestApplication, env: EnvConfig): RequestHandler {
   const authController = createAuthController(env);
 
   // DI-managed singletons (non-strict, app-wide): Prisma is @Global and
   // SessionRevocationService is from AdminModule — reusing them keeps
   // onModuleDestroy intact; `new` would leak an unmanaged ioredis client.
-  const requireHead = createRequireHeadGuard({
+  return createRequireHeadGuard({
     verifySessionToken: (token) => authController.verifySessionToken(token),
     prisma: app.get(PrismaService),
     sessionRevocation: app.get(SessionRevocationService),
     sessionCookieName: AUTH_COOKIE_NAME,
   });
+}
+
+export function mountBullBoard(app: INestApplication, env: EnvConfig): void {
+  const registry = app.get(QueueRegistry);
+  const serverAdapter = createQueueBoard(registry);
+  const requireHead = createAppHeadGuard(app, env);
 
   const expressApp = app.getHttpAdapter().getInstance() as Express;
   // @bull-board/express types getRouter() loosely (any); it is an Express router

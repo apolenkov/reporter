@@ -137,22 +137,24 @@ describe("assertPersistableDecisionParents + toDecisionRows", () => {
   });
 
   it("accepts exactly-one-parent decisions (product-only and activity-only)", () => {
-    expect(() =>
+    expect(() => {
       assertPersistableDecisionParents([
         decision({ productId: PROJECT }),
         decision({ activityId: ACTIVITY }),
-      ]),
-    ).not.toThrow();
+      ]);
+    }).not.toThrow();
   });
 
   it("rejects a decision carrying BOTH parents loudly (XOR invariant)", () => {
-    expect(() =>
-      assertPersistableDecisionParents([decision({ productId: PROJECT, activityId: ACTIVITY })]),
-    ).toThrow(/exactly one parent/);
+    expect(() => {
+      assertPersistableDecisionParents([decision({ productId: PROJECT, activityId: ACTIVITY })]);
+    }).toThrow(/exactly one parent/);
   });
 
   it("rejects a decision with NEITHER parent loudly (XOR invariant)", () => {
-    expect(() => assertPersistableDecisionParents([decision({})])).toThrow(/exactly one parent/);
+    expect(() => {
+      assertPersistableDecisionParents([decision({})]);
+    }).toThrow(/exactly one parent/);
   });
 
   it("maps XOR parent to null for the missing side", () => {

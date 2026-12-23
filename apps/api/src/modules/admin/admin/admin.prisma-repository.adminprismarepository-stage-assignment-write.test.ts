@@ -53,11 +53,15 @@ describe("AdminPrismaRepository — stage-assignment write serialization", () =>
     reopenedAt: null,
   });
 
+  interface TxStubs {
+    readonly stageAssignment: Record<string, ReturnType<typeof vi.fn>>;
+    readonly reportGate?: Promise<unknown[]>;
+  }
+
   function lockedTx(
     events: string[],
     candidateIds: readonly string[],
-    stageAssignment: Record<string, ReturnType<typeof vi.fn>>,
-    reportGate?: Promise<unknown[]>,
+    { stageAssignment, reportGate }: TxStubs,
   ) {
     return {
       // lockStatusGraph's advisory xact lock runs through $executeRaw.
@@ -112,7 +116,10 @@ describe("AdminPrismaRepository — stage-assignment write serialization", () =>
       return Promise.resolve(ROW);
     });
     const gate = Promise.withResolvers<unknown[]>();
-    const tx = lockedTx(events, ["report-1"], { upsert }, gate.promise);
+    const tx = lockedTx(events, ["report-1"], {
+      stageAssignment: { upsert },
+      reportGate: gate.promise,
+    });
     const { prisma, $transaction } = prismaForTransactions([tx]);
     const repo = new AdminPrismaRepository(prisma);
 
@@ -151,7 +158,7 @@ describe("AdminPrismaRepository — stage-assignment write serialization", () =>
       events.push("upsert");
       return Promise.resolve(ROW);
     });
-    const tx = lockedTx(events, ["report-a", "report-b"], { upsert });
+    const tx = lockedTx(events, ["report-a", "report-b"], { stageAssignment: { upsert } });
     const repo = new AdminPrismaRepository(prismaForTransactions([tx]).prisma);
 
     await expect(repo.saveStageAssignment(INPUT)).resolves.toEqual(PARSED);
@@ -172,7 +179,10 @@ describe("AdminPrismaRepository — stage-assignment write serialization", () =>
       return Promise.resolve(ROW);
     });
     const gate = Promise.withResolvers<unknown[]>();
-    const tx = lockedTx(events, ["report-1"], { delete: deleteRow }, gate.promise);
+    const tx = lockedTx(events, ["report-1"], {
+      stageAssignment: { delete: deleteRow },
+      reportGate: gate.promise,
+    });
     const repo = new AdminPrismaRepository(prismaForTransactions([tx]).prisma);
 
     const pending = repo.deleteStageAssignment(ASSIGNMENT_ID);
@@ -198,7 +208,9 @@ describe("AdminPrismaRepository — stage-assignment write serialization", () =>
   it("deleteStageAssignment maps a missing row to a typed NOT_FOUND", async () => {
     const missing = { code: "P2025" };
     const tx = lockedTx([], ["report-1"], {
-      delete: vi.fn(() => rejectWith(missing)),
+      stageAssignment: {
+        delete: vi.fn(() => rejectWith(missing)),
+      },
     });
     const { prisma, $transaction } = prismaForTransactions([tx]);
     const repo = new AdminPrismaRepository(prisma);
@@ -213,7 +225,9 @@ describe("AdminPrismaRepository — stage-assignment write serialization", () =>
   it("deleteStageAssignment propagates a non-P2025 failure unchanged", async () => {
     const boom = new Error("connection reset");
     const tx = lockedTx([], ["report-1"], {
-      delete: vi.fn(() => Promise.reject(boom)),
+      stageAssignment: {
+        delete: vi.fn(() => Promise.reject(boom)),
+      },
     });
     const { prisma } = prismaForTransactions([tx]);
     const repo = new AdminPrismaRepository(prisma);
@@ -230,19 +244,21 @@ describe("AdminPrismaRepository — stage-assignment write serialization", () =>
     const events1: string[] = [];
     const events2: string[] = [];
     const tx1 = lockedTx(events1, ["report-1"], {
-      upsert: vi.fn(() => {
-        events1.push("upsert");
-        return Promise.reject(conflict);
-      }),
-      // Resolves a real row so a baseline run reaches the forbidden
-      // aborted-client reuse assertion instead of an incidental TypeError.
-      update: vi.fn(() => Promise.resolve(ROW)),
+      stageAssignment: {
+        upsert: vi.fn(() => {
+          events1.push("upsert");
+          return Promise.reject(conflict);
+        }),
+        // Resolves a real row so a baseline run reaches the forbidden
+        // aborted-client reuse assertion instead of an incidental TypeError.
+        update: vi.fn(() => Promise.resolve(ROW)),
+      },
     });
     const update = vi.fn(() => {
       events2.push("update");
       return Promise.resolve(ROW);
     });
-    const tx2 = lockedTx(events2, ["report-1"], { update });
+    const tx2 = lockedTx(events2, ["report-1"], { stageAssignment: { update } });
     const { prisma, $transaction } = prismaForTransactions([tx1, tx2]);
     const repo = new AdminPrismaRepository(prisma);
 
@@ -273,8 +289,10 @@ describe("AdminPrismaRepository — stage-assignment write serialization", () =>
   it("saveStageAssignment re-throws a non-P2002 failure without a recovery transaction", async () => {
     const original = new Error("connection reset");
     const tx = lockedTx([], ["report-1"], {
-      upsert: vi.fn(() => Promise.reject(original)),
-      update: vi.fn(),
+      stageAssignment: {
+        upsert: vi.fn(() => Promise.reject(original)),
+        update: vi.fn(),
+      },
     });
     const { prisma, $transaction } = prismaForTransactions([tx]);
     const repo = new AdminPrismaRepository(prisma);
@@ -291,8 +309,10 @@ describe("AdminPrismaRepository — stage-assignment write serialization", () =>
       meta: { target: "StageAssignment_userId_key" },
     });
     const tx = lockedTx([], ["report-1"], {
-      upsert: vi.fn(() => Promise.reject(unrelated)),
-      update: vi.fn(),
+      stageAssignment: {
+        upsert: vi.fn(() => Promise.reject(unrelated)),
+        update: vi.fn(),
+      },
     });
     const { prisma, $transaction } = prismaForTransactions([tx]);
     const repo = new AdminPrismaRepository(prisma);

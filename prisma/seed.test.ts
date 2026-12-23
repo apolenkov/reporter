@@ -95,6 +95,37 @@ const mockedModules = [
   "./seeds/support/seed-coverage-check.js",
   "./seeds/support/seed-org.js",
 ];
+
+function expectedFailures(scenario: (typeof scenarios)[number]) {
+  const hasPrimary = scenario.construct || scenario.primaryFailed;
+  const primary = scenario.construct ? constructorError : scenario.primary;
+  const cleanup = [
+    scenario.disconnect ? disconnectError : null,
+    scenario.pool ? poolError : null,
+  ].filter((error) => error !== null);
+  return { hasPrimary, primary, cleanup };
+}
+
+function expectReportedFailure(
+  reported: unknown,
+  { hasPrimary, primary, cleanup }: ReturnType<typeof expectedFailures>,
+): void {
+  if (cleanup.length === 0) {
+    expect(reported).toBe(primary);
+    return;
+  }
+  expect(reported).toBeInstanceOf(AggregateError);
+  const aggregate = reported as AggregateError;
+  expect(aggregate.errors).toEqual(hasPrimary ? [primary, ...cleanup] : cleanup);
+  expect(aggregate.cause).toBe(hasPrimary ? primary : undefined);
+}
+
+function expectFinalizationOrder(events: string[], cleanup: Error[]): void {
+  expect(events.indexOf("coverage")).toBeLessThan(events.indexOf("readiness"));
+  if (cleanup.length === 0)
+    expect(events).toEqual(["write", "coverage", "readiness", "disconnect", "pool.end", "summary"]);
+}
+
 afterEach(() => {
   vi.restoreAllMocks();
   vi.resetModules();
@@ -107,23 +138,25 @@ it.each(scenarios)("finalizes the actual canonical seed entrypoint: $name", asyn
   const terminal = Promise.withResolvers<unknown>();
   const previousExitCode = process.exitCode;
   process.exitCode = undefined;
-  class Pool {
-    end() {
-      events.push("pool.end");
-      if (scenario.pool) throw poolError;
+  const Pool = function () {
+    return {
+      end() {
+        events.push("pool.end");
+        if (scenario.pool) throw poolError;
 
-      return Promise.resolve();
-    }
-  }
-  class PrismaClient {
-    constructor() {
-      if (scenario.construct) throw constructorError;
-    }
-    $disconnect() {
-      events.push("disconnect");
-      return scenario.disconnect ? Promise.reject(disconnectError) : Promise.resolve();
-    }
-  }
+        return Promise.resolve();
+      },
+    };
+  };
+  const PrismaClient = function () {
+    if (scenario.construct) throw constructorError;
+    return {
+      $disconnect() {
+        events.push("disconnect");
+        return scenario.disconnect ? Promise.reject(disconnectError) : Promise.resolve();
+      },
+    };
+  };
   vi.doMock("pg", () => ({ default: { Pool } }));
   vi.doMock("@prisma/adapter-pg", () => ({ PrismaPg: vi.fn() }));
   vi.doMock("@prisma/client", async (importOriginal) => ({
@@ -216,45 +249,26 @@ it.each(scenarios)("finalizes the actual canonical seed entrypoint: $name", asyn
     terminal.resolve(values[0]);
   });
 
-  try {
-    await import("./seed.js");
-    const reported = await terminal.promise;
+  const assertOutcome = (reported: unknown): void => {
     expect(events).toContain("pool.end");
     expect(events.filter((event) => event === "disconnect")).toHaveLength(
       scenario.construct ? 0 : 1,
     );
-    const hasPrimary = scenario.construct || scenario.primaryFailed;
-    const primary = scenario.construct ? constructorError : scenario.primary;
-    const cleanup = [
-      scenario.disconnect ? disconnectError : null,
-      scenario.pool ? poolError : null,
-    ].filter((error) => error !== null);
-    if (hasPrimary || cleanup.length > 0) {
+    const failures = expectedFailures(scenario);
+    if (failures.hasPrimary || failures.cleanup.length > 0) {
       expect(errors).toHaveBeenCalledOnce();
       expect(process.exitCode).toBe(1);
       expect(events).not.toContain("summary");
-      if (cleanup.length > 0) {
-        expect(reported).toBeInstanceOf(AggregateError);
-        const aggregate = reported as AggregateError;
-        expect(aggregate.errors).toEqual(hasPrimary ? [primary, ...cleanup] : cleanup);
-        expect(aggregate.cause).toBe(hasPrimary ? primary : undefined);
-      } else expect(reported).toBe(primary);
+      expectReportedFailure(reported, failures);
     } else {
       expect(errors).not.toHaveBeenCalled();
       expect(process.exitCode).toBeUndefined();
     }
-    if (!hasPrimary) {
-      expect(events.indexOf("coverage")).toBeLessThan(events.indexOf("readiness"));
-      if (cleanup.length === 0)
-        expect(events).toEqual([
-          "write",
-          "coverage",
-          "readiness",
-          "disconnect",
-          "pool.end",
-          "summary",
-        ]);
-    }
+    if (!failures.hasPrimary) expectFinalizationOrder(events, failures.cleanup);
+  };
+  try {
+    await import("./seed.js");
+    assertOutcome(await terminal.promise);
   } finally {
     process.exitCode = previousExitCode;
   }

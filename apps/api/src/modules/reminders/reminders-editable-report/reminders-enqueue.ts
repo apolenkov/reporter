@@ -47,12 +47,18 @@ export function buildExecutionCandidate(
   });
 }
 
+interface JobPlacement {
+  /** Defaults to the execution id. */
+  readonly jobId?: string | undefined;
+  readonly options?: ReminderEnqueueOptions;
+}
+
 async function addJob(
   ctx: EnqueueContext,
   data: ReminderQueueJobData,
-  jobId: string = data.executionId,
-  options?: ReminderEnqueueOptions,
+  placement: JobPlacement = {},
 ): Promise<void> {
+  const { jobId = data.executionId, options } = placement;
   await ctx.queue.enqueue(jobId, data, ctx.telemetry.captureJobContext(), options);
 }
 
@@ -68,7 +74,8 @@ export async function enqueueOrMarkFailed(
   jobId?: string,
 ): Promise<AdminReminderExecution> {
   try {
-    await addJob(ctx, buildQueuePayload(execution, message.recipientEmail, message.payload), jobId);
+    const data = buildQueuePayload(execution, message.recipientEmail, message.payload);
+    await addJob(ctx, data, { jobId });
     ctx.logger.info("enqueued email reminder job", {
       executionId: execution.id,
     });
@@ -112,8 +119,9 @@ export async function reEnqueueStuck(
   execution: AdminReminderExecution,
   payload: ReminderQueuePayload,
 ): Promise<void> {
-  await addJob(ctx, buildQueuePayload(execution, execution.recipientEmail, payload), execution.id, {
-    replaceTerminal: true,
+  await addJob(ctx, buildQueuePayload(execution, execution.recipientEmail, payload), {
+    jobId: execution.id,
+    options: { replaceTerminal: true },
   });
   ctx.logger.info("reaper re-enqueued stuck execution", {
     executionId: execution.id,

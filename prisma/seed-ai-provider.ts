@@ -95,12 +95,11 @@ interface ResolvedIdentities {
   readonly compositeTestIdentity: string;
 }
 
-const buildSeedIdentities = (
+const buildSeedGenerationIdentity = (
   profile: ResolvedCompositeProviderProfile,
   credentialFingerprint: string,
-  embeddingDimensions: number,
-): ResolvedIdentities => {
-  const generationCompatibilityIdentity = buildGenerationCompatibilityIdentity({
+): string =>
+  buildGenerationCompatibilityIdentity({
     profile: profile.generation.profile,
     endpointIdentity: profile.generation.endpointIdentity,
     credentialFingerprint,
@@ -110,6 +109,16 @@ const buildSeedIdentities = (
     reasoningCustomValue: profile.generation.reasoningCustomValue,
     testSuiteVersion: AI_PROVIDER_TEST_SUITE_VERSION,
   });
+
+const buildSeedIdentities = (
+  profile: ResolvedCompositeProviderProfile,
+  credentialFingerprint: string,
+  embeddingDimensions: number,
+): ResolvedIdentities => {
+  const generationCompatibilityIdentity = buildSeedGenerationIdentity(
+    profile,
+    credentialFingerprint,
+  );
   // Dimensions arrive from the env (the capability test normally measures
   // them); the scope identity is built with the same value the runtime reads.
   const embeddingScopeIdentity = buildEmbeddingScopeIdentity({
@@ -126,43 +135,62 @@ const buildSeedIdentities = (
     },
     testSuiteVersion: AI_PROVIDER_TEST_SUITE_VERSION,
   });
-  return {
-    generationCompatibilityIdentity,
-    embeddingScopeIdentity,
-    compositeTestIdentity,
-  };
+  return { generationCompatibilityIdentity, embeddingScopeIdentity, compositeTestIdentity };
 };
+
+type RevisionColumns = Partial<Prisma.AiProviderConfigurationUncheckedCreateInput>;
+
+const generationColumns = (
+  profile: ResolvedCompositeProviderProfile,
+  credential: EncryptedCredential,
+) =>
+  ({
+    generationProfile: AiProviderProfile.custom_openai_compatible,
+    generationBaseUrl: profile.generation.baseUrl,
+    generationEndpointIdentity: profile.generation.endpointIdentity,
+    plannerModel: profile.generation.plannerModel,
+    answerModel: profile.generation.answerModel,
+    reasoningMode: profile.generation.reasoningMode,
+    reasoningCustomValue: profile.generation.reasoningCustomValue,
+    generationCredentialCiphertext: credential.ciphertext,
+    generationCredentialNonce: credential.nonce,
+    generationCredentialTag: credential.tag,
+    generationCredentialKeyVersion: credential.keyVersion,
+    generationCredentialMaskedSuffix: credential.maskedSuffix,
+  }) satisfies RevisionColumns;
+
+// Embeddings reuse the generation endpoint, so they carry no endpoint or credential of their own.
+const reusedEmbeddingColumns = (
+  profile: ResolvedCompositeProviderProfile,
+  embeddingDimensions: number,
+) =>
+  ({
+    embeddingMode: "reuse_generation",
+    embeddingProfile: null,
+    embeddingBaseUrl: null,
+    embeddingEndpointIdentity: null,
+    embeddingModel: profile.embeddings.effective.model,
+    embeddingDimensions,
+    embeddingCredentialCiphertext: null,
+    embeddingCredentialNonce: null,
+    embeddingCredentialTag: null,
+    embeddingCredentialKeyVersion: null,
+    embeddingCredentialMaskedSuffix: null,
+    semanticInputVersion: profile.embeddings.effective.semanticInputVersion,
+  }) satisfies RevisionColumns;
+
+interface ScopedIdentities {
+  readonly identities: ResolvedIdentities;
+  readonly embeddingDimensions: number;
+}
 
 const buildRevisionData = (
   profile: ResolvedCompositeProviderProfile,
   credential: EncryptedCredential,
-  identities: ResolvedIdentities,
-  embeddingDimensions: number,
+  { identities, embeddingDimensions }: ScopedIdentities,
 ): Omit<Prisma.AiProviderConfigurationUncheckedCreateInput, "id"> => ({
-  generationProfile: AiProviderProfile.custom_openai_compatible,
-  generationBaseUrl: profile.generation.baseUrl,
-  generationEndpointIdentity: profile.generation.endpointIdentity,
-  plannerModel: profile.generation.plannerModel,
-  answerModel: profile.generation.answerModel,
-  reasoningMode: profile.generation.reasoningMode,
-  reasoningCustomValue: profile.generation.reasoningCustomValue,
-  generationCredentialCiphertext: credential.ciphertext,
-  generationCredentialNonce: credential.nonce,
-  generationCredentialTag: credential.tag,
-  generationCredentialKeyVersion: credential.keyVersion,
-  generationCredentialMaskedSuffix: credential.maskedSuffix,
-  embeddingMode: "reuse_generation",
-  embeddingProfile: null,
-  embeddingBaseUrl: null,
-  embeddingEndpointIdentity: null,
-  embeddingModel: profile.embeddings.effective.model,
-  embeddingDimensions,
-  embeddingCredentialCiphertext: null,
-  embeddingCredentialNonce: null,
-  embeddingCredentialTag: null,
-  embeddingCredentialKeyVersion: null,
-  embeddingCredentialMaskedSuffix: null,
-  semanticInputVersion: profile.embeddings.effective.semanticInputVersion,
+  ...generationColumns(profile, credential),
+  ...reusedEmbeddingColumns(profile, embeddingDimensions),
   ...identities,
   lifecycle: AiProviderLifecycle.active,
   activatedAt: new Date(),
@@ -178,8 +206,8 @@ interface PreparedRevision {
   readonly embeddingDimensions: number;
 }
 
-const prepareSeedRevision = (config: SeedProviderConfig): PreparedRevision => {
-  const draft = aiProviderDraftSchema.parse({
+const parseSeedDraft = (config: SeedProviderConfig) =>
+  aiProviderDraftSchema.parse({
     generation: {
       profile: "custom-openai-compatible",
       baseUrl: config.baseUrl,
@@ -191,6 +219,9 @@ const prepareSeedRevision = (config: SeedProviderConfig): PreparedRevision => {
     },
     embeddings: { mode: "reuse_generation", model: config.embeddingModel },
   });
+
+const prepareSeedRevision = (config: SeedProviderConfig): PreparedRevision => {
+  const draft = parseSeedDraft(config);
   const profile = resolveProviderProfile(draft, config.allowedOrigins, config.inputVersion);
   const codec = new AesGcmCredentialCodec(config.encryptionKey, config.keyVersion);
   const credential = codec.encrypt(config.apiKey, {
@@ -198,12 +229,14 @@ const prepareSeedRevision = (config: SeedProviderConfig): PreparedRevision => {
     role: "generation",
   });
   return {
-    data: buildRevisionData(
-      profile,
-      credential,
-      buildSeedIdentities(profile, codec.fingerprint(config.apiKey), config.embeddingDimensions),
-      config.embeddingDimensions,
-    ),
+    data: buildRevisionData(profile, credential, {
+      identities: buildSeedIdentities(
+        profile,
+        codec.fingerprint(config.apiKey),
+        config.embeddingDimensions,
+      ),
+      embeddingDimensions: config.embeddingDimensions,
+    }),
     maskedSuffix: credential.maskedSuffix,
     baseUrl: profile.generation.baseUrl,
     answerModel: profile.generation.answerModel,
@@ -211,6 +244,55 @@ const prepareSeedRevision = (config: SeedProviderConfig): PreparedRevision => {
     embeddingDimensions: config.embeddingDimensions,
   };
 };
+
+async function supersedeActiveRevision(
+  transaction: Prisma.TransactionClient,
+  revisionId: string,
+): Promise<void> {
+  await transaction.aiProviderConfiguration.updateMany({
+    where: { id: revisionId, lifecycle: AiProviderLifecycle.active },
+    data: {
+      lifecycle: AiProviderLifecycle.superseded,
+      supersededAt: new Date(),
+    },
+  });
+}
+
+// Writes the seeded revision and points the enabled provider control at it.
+async function activateSeedRevision(
+  transaction: Prisma.TransactionClient,
+  data: PreparedRevision["data"],
+): Promise<void> {
+  const revisionId = SEED_AI_PROVIDER_REVISION_ID;
+  await transaction.aiProviderConfiguration.upsert({
+    where: { id: revisionId },
+    create: { id: revisionId, ...data },
+    update: data,
+  });
+  const control = await transaction.aiProviderControl.upsert({
+    where: { id: "singleton" },
+    create: { id: "singleton" },
+    update: {},
+    select: { activeConfigurationId: true },
+  });
+  const previousId = control.activeConfigurationId;
+  if (previousId && previousId !== revisionId) {
+    await supersedeActiveRevision(transaction, previousId);
+  }
+  await transaction.aiProviderControl.update({
+    where: { id: "singleton" },
+    data: { enabled: true, activeConfigurationId: revisionId },
+  });
+}
+
+function logEnabledRevision(prepared: PreparedRevision): void {
+  console.log(
+    `[seed-ai-provider] enabled provider revision ${SEED_AI_PROVIDER_REVISION_ID} ` +
+      `(endpoint=${prepared.baseUrl}, model=${prepared.answerModel}, ` +
+      `embedding=${prepared.embeddingModel}/${prepared.embeddingDimensions}d, ` +
+      `credential=${prepared.maskedSuffix})`,
+  );
+}
 
 /**
  * Seed one enabled AI provider revision from the untracked E2E_AI_PROVIDER_*
@@ -227,45 +309,15 @@ export async function seedAiProviderFromEnv(
   }
   assertE2eRuntimeDestructive("seed-ai-provider", env);
 
-  const revisionId = SEED_AI_PROVIDER_REVISION_ID;
   const prepared = prepareSeedRevision(readSeedProviderConfig(env, apiKey));
   await prisma.$transaction(async (transaction) => {
-    await transaction.aiProviderConfiguration.upsert({
-      where: { id: revisionId },
-      create: { id: revisionId, ...prepared.data },
-      update: prepared.data,
-    });
-    const control = await transaction.aiProviderControl.upsert({
-      where: { id: "singleton" },
-      create: { id: "singleton" },
-      update: {},
-      select: { activeConfigurationId: true },
-    });
-    const previousId = control.activeConfigurationId;
-    if (previousId && previousId !== revisionId) {
-      await transaction.aiProviderConfiguration.updateMany({
-        where: { id: previousId, lifecycle: AiProviderLifecycle.active },
-        data: {
-          lifecycle: AiProviderLifecycle.superseded,
-          supersededAt: new Date(),
-        },
-      });
-    }
-    await transaction.aiProviderControl.update({
-      where: { id: "singleton" },
-      data: { enabled: true, activeConfigurationId: revisionId },
-    });
+    await activateSeedRevision(transaction, prepared.data);
   });
   // The assistant resolves only when an active prompt bundle exists too;
   // profiles whose writers skip it (minimal, demo) get the baseline here.
   await seedAiPromptBaseline(prisma);
 
-  console.log(
-    `[seed-ai-provider] enabled provider revision ${revisionId} ` +
-      `(endpoint=${prepared.baseUrl}, model=${prepared.answerModel}, ` +
-      `embedding=${prepared.embeddingModel}/${prepared.embeddingDimensions}d, ` +
-      `credential=${prepared.maskedSuffix})`,
-  );
+  logEnabledRevision(prepared);
 }
 
 async function main(): Promise<void> {

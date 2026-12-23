@@ -10,6 +10,14 @@ import type { AnnotationWithThread } from "./agentation-mappers.js";
 
 const AGENTATION_INBOX_ID_PREFIX = "agentation_";
 const PERCENT_SCALE = 100;
+const UNKNOWN_VIEWPORT_SIDE = 1;
+// Widget-only captures: Agentation never records them.
+const NO_CAPTURES = {
+  screenshotUrl: null,
+  screenshotDataUrl: null,
+  screenshotRegion: null,
+  diagnostics: null,
+};
 
 export type AgentationInboxRow = AnnotationWithThread & {
   session: Prisma.AgentationSessionGetPayload<object>;
@@ -38,22 +46,18 @@ function type(row: AgentationInboxRow): FeedbackRecord["type"] {
   return "other";
 }
 
+function viewportSide(value: unknown): number {
+  return typeof value === "number" && value > 0 ? value : UNKNOWN_VIEWPORT_SIDE;
+}
+
 function viewport(row: AgentationInboxRow): { width: number; height: number } {
   const box = row.boundingBox;
-  if (box && typeof box === "object" && !Array.isArray(box)) {
-    const value = box as Record<string, unknown>;
-    return {
-      width:
-        typeof value.viewportWidth === "number" && value.viewportWidth > 0
-          ? value.viewportWidth
-          : 1,
-      height:
-        typeof value.viewportHeight === "number" && value.viewportHeight > 0
-          ? value.viewportHeight
-          : 1,
-    };
-  }
-  return { width: 1, height: 1 };
+  const value: Record<string, unknown> =
+    box && typeof box === "object" && !Array.isArray(box) ? box : {};
+  return {
+    width: viewportSide(value.viewportWidth),
+    height: viewportSide(value.viewportHeight),
+  };
 }
 
 function annotation(
@@ -86,6 +90,51 @@ function annotation(
   };
 }
 
+function capabilities(
+  row: AgentationInboxRow,
+  access: FeedbackAccess | undefined,
+): FeedbackRecord["capabilities"] {
+  return {
+    editOriginal: access?.userId === row.authorUserId,
+    triage: access?.role === "admin" || access?.role === "head",
+    reply: access !== undefined,
+    dismiss: access?.role === "admin" || access?.role === "head",
+    delete: access?.role === "admin",
+  };
+}
+
+function thread(row: AgentationInboxRow): FeedbackRecord["thread"] {
+  return row.threadMessages.map((message) => ({
+    id: message.id,
+    role: message.role as "human" | "agent",
+    content: message.content,
+    timestamp: new Date(Number(message.timestamp)).toISOString(),
+    authorUserId: message.authorUserId,
+  }));
+}
+
+function agentationOrigin(
+  row: AgentationInboxRow,
+): Pick<
+  FeedbackRecord,
+  "agentationSessionId" | "agentationAnnotationId" | "source" | "agentationContext"
+> {
+  return {
+    agentationSessionId: row.sessionId,
+    agentationAnnotationId: row.id,
+    source: "agentation",
+    agentationContext: {
+      element: row.element,
+      elementPath: row.elementPath,
+      selectedText: row.selectedText ?? null,
+      nearbyText: row.nearbyText ?? null,
+      sourceFile: row.sourceFile ?? null,
+      reactComponents: row.reactComponents ?? null,
+      accessibility: row.accessibility ?? null,
+    },
+  };
+}
+
 export function projectAgentation(
   row: AgentationInboxRow,
   access?: FeedbackAccess,
@@ -110,35 +159,9 @@ export function projectAgentation(
     resolvedAt: row.resolvedAt,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
-    screenshotUrl: null,
-    screenshotDataUrl: null,
-    screenshotRegion: null,
-    diagnostics: null,
-    agentationSessionId: row.sessionId,
-    agentationAnnotationId: row.id,
-    source: "agentation",
-    capabilities: {
-      editOriginal: access?.userId === row.authorUserId,
-      triage: access?.role === "admin" || access?.role === "head",
-      reply: access !== undefined,
-      dismiss: access?.role === "admin" || access?.role === "head",
-      delete: access?.role === "admin",
-    },
-    thread: row.threadMessages.map((message) => ({
-      id: message.id,
-      role: message.role as "human" | "agent",
-      content: message.content,
-      timestamp: new Date(Number(message.timestamp)).toISOString(),
-      authorUserId: message.authorUserId,
-    })),
-    agentationContext: {
-      element: row.element,
-      elementPath: row.elementPath,
-      selectedText: row.selectedText ?? null,
-      nearbyText: row.nearbyText ?? null,
-      sourceFile: row.sourceFile ?? null,
-      reactComponents: row.reactComponents ?? null,
-      accessibility: row.accessibility ?? null,
-    },
+    ...NO_CAPTURES,
+    ...agentationOrigin(row),
+    capabilities: capabilities(row, access),
+    thread: thread(row),
   };
 }

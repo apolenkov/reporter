@@ -5,7 +5,11 @@ import { AUTHORING_ROLES, type UserSession } from "@weeklyreport/shared";
 import { useEffect, useMemo, useState } from "react";
 
 import { useTRPC } from "../trpc/trpc-context";
-import { clearPrivateDraftCache, hasPrivateDraftQueries } from "./private-draft-cache";
+import {
+  clearAccountCache,
+  clearPrivateDraftCache,
+  hasPrivateDraftQueries,
+} from "./private-draft-cache";
 
 interface ObservedAccess {
   readonly userId: string | null;
@@ -45,8 +49,12 @@ export function usePrivateDraftCacheBoundary(session: UserSession | null | undef
   useEffect(() => {
     if (!clearing) return;
     const cleanup = new AbortController();
-    const preserveCompleteHistory = access.userId !== null && access.userId === settled?.userId;
-    void clearPrivateDraftCache(client, trpc, preserveCompleteHistory).then(() => {
+    const samePerson = access.userId !== null && access.userId === settled?.userId;
+    const cleared =
+      settled === undefined || samePerson
+        ? clearPrivateDraftCache(client, trpc, samePerson)
+        : clearAccountCache(client, trpc);
+    void cleared.then(() => {
       if (!cleanup.signal.aborted) setSettled(access);
     });
     return () => {

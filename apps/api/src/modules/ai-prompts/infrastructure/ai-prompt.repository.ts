@@ -90,7 +90,7 @@ export class AiPromptRepository {
   }
 
   transition(featureKey: string, revisionId: string, input: AiPromptTransition): Promise<boolean> {
-    return transition(this.prisma, featureKey, revisionId, input);
+    return transition(this.prisma, { featureKey, revisionId }, input);
   }
 
   discardDisposable(featureKey: string, revisionId: string): Promise<boolean> {
@@ -102,6 +102,6 @@ export class AiPromptRepository {
     revisionId: string,
     options: AiPromptActivationOptions,
   ): Promise<boolean> {
-    return activate(this.prisma, featureKey, revisionId, options);
+    return activate(this.prisma, { featureKey, revisionId }, options);
   }
 }

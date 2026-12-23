@@ -34,13 +34,14 @@ const fixedHex = (value: number, width: number): string => {
   return value.toString(HEX_RADIX).padStart(width, "0");
 };
 
+interface RecordSlot {
+  readonly reportSuffix: ReportSuffix;
+  readonly leadIndex: number;
+  readonly sequence: number;
+}
+
 // High digits fill old zero-prefix slots; low digits retain existing valid IDs.
-const recordId = (
-  marker: "5" | "6",
-  reportSuffix: ReportSuffix,
-  leadIndex: number,
-  sequence: number,
-): string => {
+const recordId = (marker: "5" | "6", { reportSuffix, leadIndex, sequence }: RecordSlot): string => {
   const lead = fixedHex(leadIndex, LEAD_FIELD_WIDTH);
   const slot = fixedHex(sequence, SEQUENCE_FIELD_WIDTH);
   return `${UUID_PREFIX}00000${lead.slice(0, 1)}${slot.slice(0, 2)}${marker}${reportSuffix}${lead.slice(1)}${slot.slice(2)}`;
@@ -48,7 +49,7 @@ const recordId = (
 
 /** Item sequence uses a fixed 8-bit lead and 12-bit sequence field. */
 export function itemId(reportSuffix: ReportSuffix, leadIndex: number, itemSeq: number): string {
-  return recordId("5", reportSuffix, leadIndex, itemSeq);
+  return recordId("5", { reportSuffix, leadIndex, sequence: itemSeq });
 }
 
 /** Product status retains a distinct marker with the same physical fields. */
@@ -57,7 +58,7 @@ export function projectStatusId(
   leadIndex: number,
   prodSeq: number,
 ): string {
-  return recordId("6", reportSuffix, leadIndex, prodSeq);
+  return recordId("6", { reportSuffix, leadIndex, sequence: prodSeq });
 }
 
 export function stageStatusId(leadIndex: number, prodSeq: number, stageSeq: number): string {

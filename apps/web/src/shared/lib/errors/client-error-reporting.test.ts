@@ -189,7 +189,8 @@ describe("client-error-reporting", () => {
     expect(details.isInvalidLink).toBe(false);
 
     const message = formatClientErrorMessage("Failed to load report", error);
-    expect(message).toContain("Forbidden: you cannot view this report");
+    expect(message).toContain("The action was rejected.");
+    expect(message).not.toContain("Forbidden: you cannot view this report");
     expect(message).not.toContain("This link is invalid");
   });
 
@@ -207,9 +208,9 @@ describe("client-error-reporting", () => {
   });
 
   it.each([
-    ["Forbidden", "Failed to load report: Forbidden. Request code: req-separator."],
-    ["Forbidden.", "Failed to load report: Forbidden. Request code: req-separator."],
-    ["Forbidden!", "Failed to load report: Forbidden! Request code: req-separator."],
+    ["Forbidden", "Failed to load report: The action was rejected. Request code: req-separator."],
+    ["Forbidden.", "Failed to load report: The action was rejected. Request code: req-separator."],
+    ["Forbidden!", "Failed to load report: The action was rejected. Request code: req-separator."],
     ["", "Failed to load report. Request code: req-separator."],
   ])("separates the reference after non-internal message %j", (message, expected) => {
     const error = makeTRPCError(message, {
@@ -222,11 +223,26 @@ describe("client-error-reporting", () => {
 
   it("preserves existing copy when no reference is present", () => {
     expect(formatClientErrorMessage("Failed to load report", new Error("Forbidden"))).toBe(
-      "Failed to load report: Forbidden",
+      "Failed to load report: Something went wrong. Try again.",
     );
     expect(formatClientErrorMessage("Failed to load report", new Error())).toBe(
       "Failed to load report",
     );
+  });
+
+  it("translates a known refusal in Russian and keeps unknown text out", () => {
+    const deadline = new TRPCClientError<never>("Past deadline; submissions closed.");
+    expect(formatClientErrorMessage("Не удалось отправить", deadline, "ru")).toBe(
+      "Не удалось отправить: Срок сдачи прошёл — отправка отчёта закрыта.",
+    );
+    const unknown = new TRPCClientError<never>("Unmapped server sentence");
+    Object.defineProperty(unknown, "data", {
+      value: { code: "FORBIDDEN", httpStatus: 403 },
+      configurable: true,
+    });
+    const message = formatClientErrorMessage("Не удалось сохранить", unknown, "ru");
+    expect(message).toBe("Не удалось сохранить: Действие отклонено.");
+    expect(message).not.toContain("Unmapped");
   });
 
   it("adds request id details to the forwarded client log context", () => {

@@ -43,7 +43,7 @@ export const STATUS_CONFIG = {
 
 // Stage, content and status stack on mobile; rank and rail span those rows.
 export const ROW_GRID =
-  "grid grid-cols-[20px_3px_minmax(0,1fr)] items-start gap-x-2 gap-y-1 [&>:nth-child(-n+2)]:row-span-3 [&>:nth-child(n+3)]:col-start-3 sm:grid-cols-[20px_3px_minmax(0,84px)_minmax(0,1fr)_auto] sm:gap-y-0 sm:[&>:nth-child(-n+2)]:row-span-1 sm:[&>:nth-child(n+3)]:col-start-auto md:grid-cols-[20px_3px_minmax(0,124px)_minmax(0,1fr)_104px] md:gap-x-3.5";
+  "grid grid-cols-[1.25rem_0.1875rem_minmax(0,1fr)] items-start gap-x-2 gap-y-1 [&>:nth-child(-n+2)]:row-span-3 [&>:nth-child(n+3)]:col-start-3 sm:grid-cols-[1.25rem_0.1875rem_minmax(0,5.25rem)_minmax(0,1fr)_auto] sm:gap-y-0 sm:[&>:nth-child(-n+2)]:row-span-1 sm:[&>:nth-child(n+3)]:col-start-auto md:grid-cols-[1.25rem_0.1875rem_minmax(0,7.75rem)_minmax(0,1fr)_6.5rem] md:gap-x-3.5";
 
 // The product-status dot in the header reads its hue from a named token
 // (red=blocked alarm, amber=at-risk, green=on-track, muted=empty).

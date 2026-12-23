@@ -8,6 +8,12 @@ import { beginTestSessions, closeOwnedSessions, disposeSessions } from "./browse
 const SETUP_TIMEOUT_MS = 120_000;
 const CLEANUP_TIMEOUT_MS = 45_000;
 
+async function startTest(context: { readonly signal: AbortSignal }): Promise<void> {
+  const signal = runtimeSignal(context.signal);
+  beginTestSessions(signal);
+  await prepareE2eData("demo", signal);
+}
+
 export function registerE2eHooks(): void {
   let uninstallShutdown: (() => void) | undefined;
   before(
@@ -19,14 +25,7 @@ export function registerE2eHooks(): void {
       timeout: SETUP_TIMEOUT_MS,
     },
   );
-  beforeEach(
-    async (context) => {
-      const signal = runtimeSignal(context.signal);
-      beginTestSessions(signal);
-      await prepareE2eData("demo", signal);
-    },
-    { timeout: SETUP_TIMEOUT_MS },
-  );
+  beforeEach(startTest, { timeout: SETUP_TIMEOUT_MS });
   afterEach(closeOwnedSessions, { timeout: CLEANUP_TIMEOUT_MS });
   after(
     async () => {

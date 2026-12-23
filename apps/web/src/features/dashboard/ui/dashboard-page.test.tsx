@@ -130,6 +130,7 @@ describe("DashboardPage progressive readiness", () => {
           organization: {
             shortName: "Demo",
             fullName: "Example Software Department",
+            timeZone: "Europe/Moscow",
           },
           isLoading: false,
           isAuthenticated: true,
@@ -193,6 +194,25 @@ describe("DashboardPage progressive readiness", () => {
     expect(screen.getByTestId("dashboard-leads-loading")).toBeInTheDocument();
     expect(screen.getByTestId("dashboard-blocked-loading")).toBeInTheDocument();
     expect(document.querySelector("[data-dashboard-loading='true']")).toBeInTheDocument();
+  });
+
+  it("reserves the loaded KPI card grid and card surface in the KPI skeleton", () => {
+    setQueryState("review.dashboard", { data: [] });
+    setQueryState("weeklyReport.get", {
+      status: "pending",
+      fetchStatus: "fetching",
+    });
+    render(<DashboardPage />);
+
+    const skeleton = screen.getByTestId("dashboard-kpi-loading");
+    const grid = skeleton.querySelector("div.grid");
+    expect(grid).toHaveClass("grid", "gap-3", "sm:grid-cols-2", "lg:grid-cols-3");
+    expect(grid?.children).toHaveLength(3);
+    for (const card of Array.from(grid?.children ?? [])) {
+      expect(card).toHaveClass("rounded-[var(--radius)]", "border");
+    }
+    expect(grid?.lastElementChild).toHaveClass("sm:col-span-2", "lg:col-span-1");
+    expect(skeleton.querySelectorAll("[data-slot='skeleton']").length).toBeGreaterThan(0);
   });
 
   it("reserves queue row and action-track geometry in the leads skeleton", () => {

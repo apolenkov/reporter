@@ -419,7 +419,9 @@ describe("useLeadFormAutosave", () => {
     });
 
     expect(result.current.state).toBe("error");
-    expect(toast.error).toHaveBeenCalledWith("Network down");
+    expect(toast.error).toHaveBeenCalledWith(
+      "Autosave failed. Check your connection and use Save to retry.",
+    );
     expect(result.current.dirty).toBe(true);
   });
 

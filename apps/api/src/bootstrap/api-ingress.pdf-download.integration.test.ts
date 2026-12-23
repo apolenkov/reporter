@@ -65,7 +65,10 @@ async function listen(app: express.Express): Promise<Server> {
 
 function close(server: Server): Promise<void> {
   return new Promise<void>((resolve, reject) => {
-    server.close((error) => (error ? reject(error) : resolve()));
+    server.close((error) => {
+      if (error) reject(error);
+      else resolve();
+    });
   });
 }
 
@@ -115,6 +118,9 @@ function makeFixture(job: PdfJob | null): Fixture {
     organization: {
       findUnique: vi.fn(() => Promise.resolve({ shortName: "Demo", fullName: "Product Team" })),
     },
+    appSettings: {
+      findUnique: vi.fn(() => Promise.resolve({ defaultTimezone: "Europe/Moscow" })),
+    },
     pdfExportJob: { findUnique: findJob },
   } as unknown as PrismaService;
   const sessionRevocation = { isRevoked: vi.fn(() => Promise.resolve(false)) };
@@ -128,7 +134,9 @@ function makeFixture(job: PdfJob | null): Fixture {
     PDF_OUTPUT_DIR: pdfDir,
     PRODUCT_FEEDBACK_ENABLED: false,
   } as unknown as EnvConfig;
-  const passThrough: RequestHandler = (_req, _res, next) => next();
+  const passThrough: RequestHandler = (_req, _res, next) => {
+    next();
+  };
   const app = express();
   app.disable("x-powered-by");
   app.use(cookieParser());

@@ -26,37 +26,41 @@ import {
 
 export async function prepareSubmission(): Promise<void> {
   for (const productName of ["Каталог товаров", LEAD_FORM_FIXTURE.singleStageProductName]) {
-    const form = {
-      role: "form",
-      name: `Add item for ${productName}, current week`,
-    };
-    await openEntry(productName);
-    await command([
-      "fill",
-      oneRef(await snapshot(), "textbox", entryLabel(productName)),
-      `E2E current commitment for ${productName}`,
-    ]);
-    await waitScope(form);
-    if (productName === "Каталог товаров") {
-      // The stage chooser starts on Planning; pick Development only.
-      await clickIn(form, "Stage: Planning");
-      const stages = { role: "toolbar", name: "Stage" };
-      await clickIn(stages, "Development");
-      await clickIn(stages, "Planning");
-      await command(["press", "Escape"]);
-      await waitClosed(stages);
-    } else {
-      // A single owned stage is preselected and offers no chooser.
-      assert.equal(refsByRole(namedScope(await snapshot(), form), "button", /^Stage: /).length, 0);
-    }
-    await clickIn(form, "Save");
-    await waitClosed(form);
+    await addCurrentCommitment(productName);
   }
   await confirmCarriedItem();
   await waitSnapshot(
     (data) => !data.snapshot.includes("to fix"),
     "Expected no remaining blockers before submit",
   );
+}
+
+async function addCurrentCommitment(productName: string): Promise<void> {
+  const form = {
+    role: "form",
+    name: `Add item for ${productName}, current week`,
+  };
+  await openEntry(productName);
+  await command([
+    "fill",
+    oneRef(await snapshot(), "textbox", entryLabel(productName)),
+    `E2E current commitment for ${productName}`,
+  ]);
+  await waitScope(form);
+  if (productName === "Каталог товаров") {
+    // The stage chooser starts on Planning; pick Development only.
+    await clickIn(form, "Stage: Planning");
+    const stages = { role: "toolbar", name: "Stage" };
+    await clickIn(stages, "Development");
+    await clickIn(stages, "Planning");
+    await command(["press", "Escape"]);
+    await waitClosed(stages);
+  } else {
+    // A single owned stage is preselected and offers no chooser.
+    assert.equal(refsByRole(namedScope(await snapshot(), form), "button", /^Stage: /).length, 0);
+  }
+  await clickIn(form, "Save");
+  await waitClosed(form);
 }
 
 // A suggested continuation needs a status before submission: the lead picks
@@ -102,7 +106,9 @@ export async function withTallViewport(task: () => Promise<void>): Promise<void>
   }
 }
 
-export async function submitReport(currentCount = 6): Promise<void> {
+const DEFAULT_CURRENT_ITEM_COUNT = 6;
+
+export async function submitReport(currentCount = DEFAULT_CURRENT_ITEM_COUNT): Promise<void> {
   const confirmation = { role: "alertdialog", name: "Confirm submission" };
   await withTallViewport(async () => {
     await openPreviewStep();

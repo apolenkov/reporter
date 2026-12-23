@@ -119,6 +119,83 @@ function repositoryWithBothGroups() {
   return new AnalyticsPrismaRepository(prisma);
 }
 
+// An empty previous week, then one risk in each group's section.
+function repositoryWithTwoWeeks() {
+  const week = (reportId: string, periodEnd: string, risks: number) => ({
+    id: reportId,
+    periodEnd: new Date(periodEnd),
+    createdAt: new Date(periodEnd),
+    publishedSnapshot: {
+      reportId,
+      periodStart: periodEnd,
+      periodEnd,
+      deadline: periodEnd,
+      status: "published",
+      publishedAt: periodEnd,
+      publishedById: null,
+      publishedByName: null,
+      portfolioOverview: { status: "green", totals: { green: 0, yellow: 0, red: 0 } },
+      // Record ids are unique within one snapshot, so each section numbers its own.
+      sections: [sectionA, sectionB].map((section, position) => {
+        const built = snapshotSection({ ...section, risks });
+        return {
+          ...built,
+          reportId,
+          risks: built.risks.map((risk) => ({
+            ...risk,
+            id: risk.id.replace("70000000", `7000000${String(position)}`),
+            stableId: risk.stableId.replace("80000000", `8000000${String(position)}`),
+          })),
+        };
+      }),
+    },
+  });
+  const findMany = vi
+    .fn()
+    .mockResolvedValue([
+      week("10000000-0000-4000-8000-000000000002", "2026-04-14T12:00:00.000Z", 0),
+      week(REPORT_ID, "2026-04-21T12:00:00.000Z", 1),
+    ]);
+  return new AnalyticsPrismaRepository({ report: { findMany } } as unknown as PrismaService);
+}
+
+describe("AnalyticsPrismaRepository new risk scope", () => {
+  it("counts new risks only from sections the reader's group may see", async () => {
+    const repo = repositoryWithTwoWeeks();
+
+    const scoped = await repo.trafficLightHistory(INPUT, headA);
+    const whole = await repo.trafficLightHistory(INPUT, adminSession);
+
+    expect(scoped.rows.map((row) => [row.projectId, row.newRiskCounts])).toEqual([
+      [PROJECT_A, [null, 1]],
+    ]);
+    expect(scoped.newRisksWithoutProduct).toEqual([null, 0]);
+    expect(whole.rows.map((row) => [row.projectId, row.newRiskCounts])).toEqual([
+      [PROJECT_A, [null, 1]],
+      [PROJECT_B, [null, 1]],
+    ]);
+    expect(JSON.stringify(whole)).not.toContain("risk 0");
+  });
+
+  it("applies the lead and product filters to new risk counts as well", async () => {
+    const repo = repositoryWithTwoWeeks();
+
+    const byLead = await repo.trafficLightHistory({ ...INPUT, leadId: LEAD_B }, adminSession);
+    const byProduct = await repo.trafficLightHistory(
+      { ...INPUT, projectId: PROJECT_A },
+      adminSession,
+    );
+
+    expect(byLead.rows.map((row) => [row.projectId, row.newRiskCounts])).toEqual([
+      [PROJECT_B, [null, 1]],
+    ]);
+    expect(byProduct.rows.map((row) => [row.projectId, row.newRiskCounts])).toEqual([
+      [PROJECT_A, [null, 1]],
+    ]);
+    expect(byProduct.newRisksWithoutProduct).toEqual([null, 0]);
+  });
+});
+
 describe("AnalyticsPrismaRepository open risk scope", () => {
   it("counts risks only from sections the reader's group may see", async () => {
     const repo = repositoryWithBothGroups();
@@ -128,12 +205,30 @@ describe("AnalyticsPrismaRepository open risk scope", () => {
 
     expect(scoped.openRisks).toEqual([0]);
     expect(scoped.rows).toEqual([
-      { projectId: PROJECT_A, projectName: "Project A", statuses: ["green"], riskCounts: [0] },
+      {
+        projectId: PROJECT_A,
+        projectName: "Project A",
+        statuses: ["green"],
+        riskCounts: [0],
+        newRiskCounts: [null],
+      },
     ]);
     expect(whole.openRisks).toEqual([1]);
     expect(whole.rows).toEqual([
-      { projectId: PROJECT_A, projectName: "Project A", statuses: ["green"], riskCounts: [0] },
-      { projectId: PROJECT_B, projectName: "Project B", statuses: ["green"], riskCounts: [1] },
+      {
+        projectId: PROJECT_A,
+        projectName: "Project A",
+        statuses: ["green"],
+        riskCounts: [0],
+        newRiskCounts: [null],
+      },
+      {
+        projectId: PROJECT_B,
+        projectName: "Project B",
+        statuses: ["green"],
+        riskCounts: [1],
+        newRiskCounts: [null],
+      },
     ]);
   });
 
@@ -148,11 +243,23 @@ describe("AnalyticsPrismaRepository open risk scope", () => {
 
     expect(byLead.openRisks).toEqual([1]);
     expect(byLead.rows).toEqual([
-      { projectId: PROJECT_B, projectName: "Project B", statuses: ["green"], riskCounts: [1] },
+      {
+        projectId: PROJECT_B,
+        projectName: "Project B",
+        statuses: ["green"],
+        riskCounts: [1],
+        newRiskCounts: [null],
+      },
     ]);
     expect(byProduct.openRisks).toEqual([0]);
     expect(byProduct.rows).toEqual([
-      { projectId: PROJECT_A, projectName: "Project A", statuses: ["green"], riskCounts: [0] },
+      {
+        projectId: PROJECT_A,
+        projectName: "Project A",
+        statuses: ["green"],
+        riskCounts: [0],
+        newRiskCounts: [null],
+      },
     ]);
   });
 });

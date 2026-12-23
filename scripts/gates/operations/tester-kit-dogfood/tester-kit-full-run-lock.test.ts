@@ -2,22 +2,15 @@ import assert from "node:assert/strict";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { afterEach, test, vi } from "vitest";
+import { test, vi } from "vitest";
 
 import { createFullRunStand, steps } from "./tester-kit-full-run.fixtures.ts";
-import { named, type Stand } from "./tester-kit-stand.fixtures.ts";
+import { createTestStand, named } from "./tester-kit-stand.fixtures.ts";
 
 vi.setConfig({ testTimeout: 30_000 });
 
-let stand: Stand | undefined;
-
-afterEach(() => {
-  stand?.remove();
-});
-
 test("a busy tester lock skips the writing scenario and keeps the lock", () => {
-  const current = createFullRunStand();
-  stand = current;
+  const current = createTestStand(createFullRunStand);
   const out = join(current.root, "run");
   const owner = join(current.state, "mutation.lock", "owner");
   mkdirSync(join(current.state, "mutation.lock"));

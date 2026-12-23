@@ -40,8 +40,7 @@ function slug(key: string): string {
   return key.replaceAll(/[^a-z0-9]+/gi, "-").replaceAll(/^-|-$/g, "") || "root";
 }
 
-function auditPage(ctx: Ctx, place: Place, probe: PageProbe, axeSource: string): number {
-  const axe = ctx.browser.evaluate(axeProbe(axeSource)) as readonly AxeViolation[];
+function reportAxe(ctx: Ctx, place: Place, axe: readonly AxeViolation[]): void {
   for (const v of axe) {
     const severity = v.impact === "critical" || v.impact === "serious" ? "medium" : "low";
     add(ctx, place, {
@@ -50,7 +49,10 @@ function auditPage(ctx: Ctx, place: Place, probe: PageProbe, axeSource: string):
       detail: `${v.help} (${v.nodes} nodes, e.g. ${v.sample})`,
     });
   }
-  for (const g of probe.geometry) {
+}
+
+function reportGeometry(ctx: Ctx, place: Place, geometry: PageProbe["geometry"]): void {
+  for (const g of geometry) {
     const severity = g.kind.startsWith("target-under") ? "low" : "medium";
     add(ctx, place, {
       severity,
@@ -58,6 +60,18 @@ function auditPage(ctx: Ctx, place: Place, probe: PageProbe, axeSource: string):
       detail: `${g.target}: ${g.detail}`,
     });
   }
+}
+
+interface PageAudit {
+  readonly probe: PageProbe;
+  readonly axeSource: string;
+}
+
+/** Returns the number of axe violations. */
+function auditPage(ctx: Ctx, place: Place, { probe, axeSource }: PageAudit): number {
+  const axe = ctx.browser.evaluate(axeProbe(axeSource)) as readonly AxeViolation[];
+  reportAxe(ctx, place, axe);
+  reportGeometry(ctx, place, probe.geometry);
   return axe.length;
 }
 
@@ -85,19 +99,56 @@ function liveControls(ctx: Ctx, wanted?: readonly string[]): ReadonlyMap<string,
   return live;
 }
 
+/** The live control to click back: selected on the first visit and no longer selected. */
+function lostSelection(
+  first: ProbedControl,
+  live: ReadonlyMap<string, ProbedControl>,
+): ProbedControl | null {
+  const now = first.selected ? live.get(identity(first)) : undefined;
+  return now && !now.selected ? now : null;
+}
+
 /** A press can persist a view mode (tabs, radios) that a reload keeps: click the first-visit selection back. */
 function revertSelection(ctx: Ctx, first: PageProbe): ReadonlyMap<string, ProbedControl> {
   const live = liveControls(ctx, first.controls.map(identity));
   let reverted = false;
   for (const c of first.controls) {
-    const now = c.selected ? live.get(identity(c)) : undefined;
-    if (now && !now.selected) {
+    const now = lostSelection(c, live);
+    if (now) {
       ctx.browser.batch([["click", now.selector]]);
       quietState(ctx.browser);
       reverted = true;
     }
   }
   return reverted ? liveControls(ctx, first.controls.map(identity)) : live;
+}
+
+interface RestoreContext {
+  readonly page: PageRef;
+  readonly last: StepRecord | undefined;
+  readonly baseline: string;
+}
+
+function reportRestoreIncomplete(ctx: Ctx, context: RestoreContext, reported: boolean): boolean {
+  if (reported) return true;
+  if (String(ctx.browser.evaluate(SIGNATURE_ONLY)) === context.baseline) return false;
+  add(
+    ctx,
+    { page: context.page.key, shot: null },
+    {
+      severity: "low",
+      kind: "restore-incomplete",
+      detail: `${context.last?.name ?? ""}: the page did not return to its first-visit state; later controls that the page no longer shows are reported as gone`,
+    },
+  );
+  return true;
+}
+
+// An Escape that restored the exact state needs no further check; after a reload, wait for the baseline to return, then compare.
+function leftBaseline(ctx: Ctx, last: StepRecord | undefined, baseline: string): boolean {
+  if (!last?.stateChanged) return false;
+  if (last.restoredBy === "escape" || last.restoredBy === "toggle") return false;
+  return waitForState(ctx.browser, baseline) !== baseline;
 }
 
 function pressAll(ctx: Ctx, page: PageRef, probe: PageProbe): readonly StepRecord[] {
@@ -110,38 +161,45 @@ function pressAll(ctx: Ctx, page: PageRef, probe: PageProbe): readonly StepRecor
   let reported = false;
   for (let next = 0; next < probe.controls.length;) {
     const entries = planEntries(ctx, { probe, live, counters }, next);
-    const round = pressEntries(ctx, page, entries, counters);
+    const round = pressEntries({ ctx, page, counters }, entries);
     steps.push(...round.steps);
     if (round.aborted) break;
     next = round.next ?? probe.controls.length;
     const last = round.steps.at(-1);
-    // An Escape that restored the exact state needs no further check; after a reload, wait for the baseline to return, then compare.
-    if (
-      last?.stateChanged &&
-      last.restoredBy !== "escape" &&
-      last.restoredBy !== "toggle" &&
-      waitForState(ctx.browser, baseline) !== baseline
-    ) {
+    if (leftBaseline(ctx, last, baseline)) {
       live = revertSelection(ctx, probe);
       // a page that never returns to its first-visit state is an error, not a run of vanished controls
-      if (!reported && String(ctx.browser.evaluate(SIGNATURE_ONLY)) !== baseline) {
-        reported = true;
-        add(
-          ctx,
-          { page: page.key, shot: null },
-          {
-            severity: "low",
-            kind: "restore-incomplete",
-            detail: `${last.name}: the page did not return to its first-visit state; later controls that the page no longer shows are reported as gone`,
-          },
-        );
-      }
+      reported = reportRestoreIncomplete(ctx, { page, last, baseline }, reported);
     }
   }
   return steps;
 }
 
-function visitPage(ctx: Ctx, url: string, index: number, axeSource: string): PageVisitResult {
+interface Arrival {
+  readonly url: string;
+  readonly loadMs: number;
+}
+
+/** A slow load and a redirect to sign-in are findings of the visit itself. */
+function reportArrival(ctx: Ctx, place: Place, { url, loadMs }: Arrival): void {
+  if (loadMs > SLOW_LOAD_MS)
+    add(ctx, place, { severity: "low", kind: "slow-load", detail: `${loadMs} ms` });
+  if (place.page === "/") {
+    add(ctx, place, {
+      severity: "high",
+      kind: "session-lost",
+      detail: `${url} redirected to sign-in`,
+    });
+  }
+}
+
+/** The page to open and its number in the run. */
+interface PageTarget {
+  readonly url: string;
+  readonly index: number;
+}
+
+function visitPage(ctx: Ctx, { url, index }: PageTarget, axeSource: string): PageVisitResult {
   const tag = `${String(index).padStart(2, "0")}-${slug(pageKey(url))}`;
   const loadMs = settle(ctx, url, "visit");
   const shot = captureScreenshot(ctx, {
@@ -153,20 +211,8 @@ function visitPage(ctx: Ctx, url: string, index: number, axeSource: string): Pag
   // The final URL decides the key: a redirect to sign-in means the session is gone.
   const key = pageKey(probe.url);
   drainLogs(ctx, { page: key, shot });
-  const axeViolations = auditPage(ctx, { page: key, shot }, probe, axeSource);
-  if (loadMs > SLOW_LOAD_MS)
-    add(ctx, { page: key, shot }, { severity: "low", kind: "slow-load", detail: `${loadMs} ms` });
-  if (key === "/") {
-    add(
-      ctx,
-      { page: key, shot },
-      {
-        severity: "high",
-        kind: "session-lost",
-        detail: `${url} redirected to sign-in`,
-      },
-    );
-  }
+  const axeViolations = auditPage(ctx, { page: key, shot }, { probe, axeSource });
+  reportArrival(ctx, { page: key, shot }, { url, loadMs });
   const steps = key === "/" ? [] : pressAll(ctx, { key, url: probe.url, tag }, probe);
   const record: PageRecord = {
     url,
@@ -182,15 +228,11 @@ function visitPage(ctx: Ctx, url: string, index: number, axeSource: string): Pag
 }
 
 /** A browser call that times out gets the page one more try after signing in again; a second failure is recorded and the walk goes on. */
-function visitWithRecovery(
-  ctx: Ctx,
-  url: string,
-  index: number,
-  axeSource: string,
-): PageVisitResult {
-  const result = retryPage(ctx, () => visitPage(ctx, url, index, axeSource));
+function visitWithRecovery(ctx: Ctx, target: PageTarget, axeSource: string): PageVisitResult {
+  const result = retryPage(ctx, () => visitPage(ctx, target, axeSource));
   if (result.ok) return result.value;
   const { detail } = result;
+  const { url } = target;
   const key = pageKey(url);
   add(ctx, { page: key, shot: null }, { severity: "high", kind: "page-aborted", detail });
   const record: PageRecord = {
@@ -211,24 +253,27 @@ export function crawlPages(ctx: Ctx, start: string, axeSource: string): readonly
   const seen = new Set<string>();
   const queue = [start];
   const pages: PageRecord[] = [];
+  const visitQueued = (url: string): boolean => {
+    if (seen.has(pageKey(url))) return false;
+    seen.add(pageKey(url));
+    const { record, links } = visitWithRecovery(ctx, { url, index: pages.length }, axeSource);
+    pages.push(record);
+    if (record.key === "/") return true;
+    const next = links.filter(
+      (link) =>
+        sameOrigin(link, ctx.config.url) &&
+        !INTERNAL.test(new URL(link).pathname) &&
+        !seen.has(pageKey(link)),
+    );
+    queue.push(...next);
+    return false;
+  };
   for (
     let url = queue.shift();
     url !== undefined && pages.length < ctx.config.maxPages;
     url = queue.shift()
   ) {
-    if (!seen.has(pageKey(url))) {
-      seen.add(pageKey(url));
-      const { record, links } = visitWithRecovery(ctx, url, pages.length, axeSource);
-      pages.push(record);
-      if (record.key === "/") break;
-      const next = links.filter(
-        (link) =>
-          sameOrigin(link, ctx.config.url) &&
-          !INTERNAL.test(new URL(link).pathname) &&
-          !seen.has(pageKey(link)),
-      );
-      queue.push(...next);
-    }
+    if (visitQueued(url)) break;
   }
   return pages;
 }

@@ -4,6 +4,8 @@ import { command, refsByRole, reload, snapshot } from "../../browser.js";
 import { continueToWriteStep, waitClosed, waitDraftSaved } from "../../helpers.js";
 import { ADD_FORM, clickIn, RETRY_SAVE, statusName } from "./entry-controls.js";
 
+const OK_STATUS = 200;
+
 /** The live status stays in the DOM behind a modal editor, out of the accessibility tree. */
 export async function waitBackgroundStatus(text: string): Promise<void> {
   await command([
@@ -94,7 +96,7 @@ export async function assertSavePost(session?: string): Promise<void> {
         "method" in request &&
         request.method === "POST" &&
         "status" in request &&
-        request.status === 200 &&
+        request.status === OK_STATUS &&
         "url" in request &&
         typeof request.url === "string" &&
         request.url.includes("reports.saveDraft"),

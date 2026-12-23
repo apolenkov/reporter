@@ -1,6 +1,7 @@
 import { Prisma } from "@prisma/client";
 import {
   type ItemOutcomeResult,
+  omitProperties,
   type ReportSectionReadModel,
   type ResolvePlanInput,
   type RestorePlanInput,
@@ -125,6 +126,12 @@ function prisma(tx: ReturnType<typeof transaction>) {
   };
 }
 
+function commandSource(kind: "prior" | "current"): ResolvePlanInput["source"] {
+  return kind === "prior"
+    ? { kind, recordId: RECORD_ID, reportId: PRIOR_REPORT_ID }
+    : { kind, recordId: RECORD_ID };
+}
+
 function resolveCommand(overrides: Partial<ResolvePlanInput> = {}): ResolvePlanInput {
   return {
     reportSectionId: SECTION_ID,
@@ -173,10 +180,7 @@ describe("item outcome transactions", () => {
       await resolvePlanTx(
         client as never,
         resolveCommand({
-          source:
-            kind === "prior"
-              ? { kind, recordId: RECORD_ID, reportId: PRIOR_REPORT_ID }
-              : { kind, recordId: RECORD_ID },
+          source: commandSource(kind),
           outcome: "wont_do",
           reason: "Dropped",
         }),
@@ -379,8 +383,7 @@ describe("item outcome transactions", () => {
     const tx = transaction();
     const client = prisma(tx);
     mocked.loadOutcomeTarget.mockResolvedValue(target(section([item()])));
-    const { stableId: _identity, ...withoutIdentity } = item();
-    mocked.resolveOutcomeSource.mockResolvedValue(withoutIdentity);
+    mocked.resolveOutcomeSource.mockResolvedValue(omitProperties(item(), ["stableId"]));
 
     await expect(
       withDomainErrorMapping(() => resolvePlanTx(client as never, resolveCommand(), AUTHOR_ID)),

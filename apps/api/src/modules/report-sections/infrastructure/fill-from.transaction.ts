@@ -138,12 +138,9 @@ async function bumpTargetSectionVersion(
   }
 }
 
-// Delete-then-recreate the child rows Fill From owns. Priorities stay fresh
-// for the current week and are not copied or cleared here.
-async function rebuildOwnedChildRows(
+async function deleteOwnedChildRows(
   tx: Prisma.TransactionClient,
   targetSectionId: string,
-  { itemsToCopy, risksToCopy, decisionsToCopy }: CarryableChildRows,
 ): Promise<void> {
   await tx.item.deleteMany({
     where: { reportSectionId: targetSectionId },
@@ -154,7 +151,13 @@ async function rebuildOwnedChildRows(
   await tx.decision.deleteMany({
     where: { reportSectionId: targetSectionId },
   });
+}
 
+async function insertCarriedRows(
+  tx: Prisma.TransactionClient,
+  targetSectionId: string,
+  { itemsToCopy, risksToCopy, decisionsToCopy }: CarryableChildRows,
+): Promise<void> {
   // Copy items from source. Next Week source items become Current Week
   // suggestions in the target period. Activity-parented items ride the
   // XOR parent — carry activityId (product FK null) only when re-attached.
@@ -181,13 +184,60 @@ async function rebuildOwnedChildRows(
   }
 }
 
-// Copy a lead's own past content forward into the target section under a FOR
-// UPDATE gate. The archived + missing-row checks inside the gate are load-
-// bearing (archive leaves periodStatus untouched; mid-flight deletion → NOT_FOUND).
-export async function fillFromSectionTx(
-  prisma: PrismaService,
-  { targetSectionId, sourceSectionId, expectedVersion, deletions }: FillRequest,
+// Delete-then-recreate the child rows Fill From owns. Priorities stay fresh
+// for the current week and are not copied or cleared here.
+async function rebuildOwnedChildRows(
+  tx: Prisma.TransactionClient,
+  targetSectionId: string,
+  carryable: CarryableChildRows,
+): Promise<void> {
+  await deleteOwnedChildRows(tx, targetSectionId);
+  await insertCarriedRows(tx, targetSectionId, carryable);
+}
+
+async function assertTargetHasNoCancelledPlan(
+  tx: Prisma.TransactionClient,
+  targetSectionId: string,
+): Promise<void> {
+  const cancelledItem = await tx.item.findFirst({
+    where: {
+      reportSectionId: targetSectionId,
+      NOT: { resolution: { equals: Prisma.DbNull } },
+    },
+    select: { id: true },
+  });
+  if (cancelledItem) {
+    throw new LeadFormConstraintError("Restore cancelled plans before replacing this section.");
+  }
+}
+
+async function replaceTargetRows(
+  tx: Prisma.TransactionClient,
+  { targetSectionId, expectedVersion, deletions }: FillRequest,
+  source: PrismaReportSectionWithRelations,
 ): Promise<number> {
+  const reportId = await assertTargetSectionEditable(tx, targetSectionId);
+  const carryable = await selectCarryableChildRows(tx, targetSectionId, source);
+  const copiedItems =
+    carryable.itemsToCopy.length + carryable.risksToCopy.length + carryable.decisionsToCopy.length;
+  await assertTargetHasNoPublishedLineage(tx, reportId, targetSectionId);
+  await bumpTargetSectionVersion(tx, targetSectionId, expectedVersion);
+  // Copies take fresh identities, so the fill keeps no stored record:
+  // an unfinished target draft stops it unless the author named it for
+  // deletion. Excluding incomplete source rows is not that consent.
+  await assertIncompleteRecordsReleased(tx, targetSectionId, {
+    replacement: FILL_KEEPS_NO_RECORD,
+    deletions,
+  });
+  await assertTargetHasNoCancelledPlan(tx, targetSectionId);
+  await rebuildOwnedChildRows(tx, targetSectionId, carryable);
+  return copiedItems;
+}
+
+async function readSourceSection(
+  prisma: PrismaService,
+  sourceSectionId: string,
+): Promise<PrismaReportSectionWithRelations> {
   const source = await prisma.reportSection.findUnique({
     where: { id: sourceSectionId },
     include: reportSectionFullInclude,
@@ -198,52 +248,39 @@ export async function fillFromSectionTx(
     // this copy re-read. Keep NOT_FOUND (not a false 500) on that race.
     throw new LeadFormDomainError(`Source section ${sourceSectionId} not found.`);
   }
+  return source;
+}
+
+function rethrowFillFailure(error: unknown): never {
+  if (error instanceof SectionVersionConflictError) {
+    throw error;
+  }
+  // Any P2002 in the fill copy means a duplicate child row — surface it as a
+  // clean domain error, never a raw 500. Unscoped: duck-typed `.code` via
+  // the shared guard, so no `instanceof` narrowing is needed.
+  if (isUniqueViolation(error)) {
+    throw new ReportSectionDomainError(
+      "DUPLICATE_CHILD_ROW",
+      "Could not fill the section: a duplicate row was rejected.",
+    );
+  }
+  throw error;
+}
+
+// Copy a lead's own past content forward into the target section under a FOR
+// UPDATE gate. The archived + missing-row checks inside the gate are load-
+// bearing (archive leaves periodStatus untouched; mid-flight deletion → NOT_FOUND).
+export async function fillFromSectionTx(
+  prisma: PrismaService,
+  request: FillRequest,
+): Promise<number> {
+  const source = await readSourceSection(prisma, request.sourceSectionId);
 
   try {
-    return await prisma.$transaction(
-      async (tx) => {
-        const reportId = await assertTargetSectionEditable(tx, targetSectionId);
-        const carryable = await selectCarryableChildRows(tx, targetSectionId, source);
-        const copiedItems =
-          carryable.itemsToCopy.length +
-          carryable.risksToCopy.length +
-          carryable.decisionsToCopy.length;
-        await assertTargetHasNoPublishedLineage(tx, reportId, targetSectionId);
-        await bumpTargetSectionVersion(tx, targetSectionId, expectedVersion);
-        // Copies take fresh identities, so the fill keeps no stored record:
-        // an unfinished target draft stops it unless the author named it for
-        // deletion. Excluding incomplete source rows is not that consent.
-        await assertIncompleteRecordsReleased(tx, targetSectionId, FILL_KEEPS_NO_RECORD, deletions);
-        const cancelledItem = await tx.item.findFirst({
-          where: {
-            reportSectionId: targetSectionId,
-            NOT: { resolution: { equals: Prisma.DbNull } },
-          },
-          select: { id: true },
-        });
-        if (cancelledItem) {
-          throw new LeadFormConstraintError(
-            "Restore cancelled plans before replacing this section.",
-          );
-        }
-        await rebuildOwnedChildRows(tx, targetSectionId, carryable);
-        return copiedItems;
-      },
-      { timeout: 15_000 },
-    );
+    return await prisma.$transaction(async (tx) => replaceTargetRows(tx, request, source), {
+      timeout: 15_000,
+    });
   } catch (error) {
-    if (error instanceof SectionVersionConflictError) {
-      throw error;
-    }
-    // Any P2002 in the fill copy means a duplicate child row — surface it as a
-    // clean domain error, never a raw 500. Unscoped: duck-typed `.code` via
-    // the shared guard, so no `instanceof` narrowing is needed.
-    if (isUniqueViolation(error)) {
-      throw new ReportSectionDomainError(
-        "DUPLICATE_CHILD_ROW",
-        "Could not fill the section: a duplicate row was rejected.",
-      );
-    }
-    throw error;
+    return rethrowFillFailure(error);
   }
 }

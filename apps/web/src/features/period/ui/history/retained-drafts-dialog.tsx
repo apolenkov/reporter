@@ -26,6 +26,7 @@ import {
   writeRetainedDraftCopy,
 } from "../../../../shared/lib/navigation/retained-draft-copy";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
+import { StaleDataNotice } from "../../../../shared/ui/feedback/stale-data/stale-data-notice";
 import { LEAD_REPORT_ROUTE } from "../../../../shared/ui/navigation/nav-links/nav-links";
 import { retainedDraftSourceReason } from "../../model/retained-draft-source";
 
@@ -206,7 +207,8 @@ function DraftsContent({ source }: { readonly source: RetainedDraftsSource }) {
     procedure: "leadForm.retainedIncompleteRecords",
   });
 
-  if (query.isError) {
+  // A failed refresh keeps what was read; only a first load shows an error in its place.
+  if (query.isError && query.data === undefined) {
     return (
       <ErrorState
         title={t("retainedDrafts.loadFailed")}
@@ -223,12 +225,22 @@ function DraftsContent({ source }: { readonly source: RetainedDraftsSource }) {
       </p>
     );
   }
-  if (query.data.status === "unavailable") {
-    return (
-      <p className="text-sm text-[var(--color-foreground)]">{t("retainedDrafts.unavailable")}</p>
-    );
-  }
-  return <AvailableBody drafts={query.data} />;
+  return (
+    <>
+      {query.isError && (
+        <StaleDataNotice
+          updatedAt={query.dataUpdatedAt}
+          retrying={query.isFetching}
+          onRetry={() => void query.refetch()}
+        />
+      )}
+      {query.data.status === "unavailable" ? (
+        <p className="text-sm text-[var(--color-foreground)]">{t("retainedDrafts.unavailable")}</p>
+      ) : (
+        <AvailableBody drafts={query.data} />
+      )}
+    </>
+  );
 }
 
 /**

@@ -7,7 +7,7 @@ import type { PageRecord } from "../states/types.ts";
 import { type FullProbe, readFullProbe } from "./full-probe.ts";
 import { type FullSession, rebaseAfterWrite } from "./full-session.ts";
 import { walkFrame } from "./full-walk.ts";
-import { add, type Ctx, drainLogs } from "./logs.ts";
+import { add, type Ctx, drainLogs, type Place } from "./logs.ts";
 import { retryPage } from "./page-retry.ts";
 
 /** How many times one page may restart from a written baseline. */
@@ -26,12 +26,13 @@ function slug(key: string): string {
   return key.replaceAll(/[^a-z0-9]+/gi, "-").replaceAll(/^-|-$/g, "") || "root";
 }
 
-function sessionFor(
-  ctx: Ctx,
-  axeSource: string,
-  tag: string,
-  home: FullSession["home"],
-): FullSession {
+/** The page a session walks and the prefix of its screenshot names. */
+interface SessionPage {
+  readonly tag: string;
+  readonly home: FullSession["home"];
+}
+
+function sessionFor(ctx: Ctx, axeSource: string, { tag, home }: SessionPage): FullSession {
   return {
     ctx,
     home,
@@ -54,7 +55,12 @@ function sessionFor(
   };
 }
 
-function emptyRecord(ctx: Ctx, url: string, key: string, loadMs: number): PageRecord {
+interface PageLoad {
+  readonly key: string;
+  readonly loadMs: number;
+}
+
+function emptyRecord(ctx: Ctx, url: string, { key, loadMs }: PageLoad): PageRecord {
   return {
     url,
     key,
@@ -82,7 +88,7 @@ function walkRebasing(session: FullSession, probe: FullProbe): void {
     if (session.aborted || !session.mutated) return;
     current = rebaseAfterWrite(session);
   }
-  session.limited = true;
+  Object.assign(session, { limited: true });
 }
 
 /** The page to open, its number in the run and the page keys already walked (a redirect can land on one of them). */
@@ -92,13 +98,14 @@ type Target = Readonly<{
   seen: ReadonlySet<string>;
 }>;
 
-function visitFullPage(ctx: Ctx, { url, index, seen }: Target, axeSource: string): Visit | null {
-  const loadMs = settle(ctx, url, "visit");
-  const probe = readFullProbe(ctx.browser);
-  const key = fullPageKey(probe.url);
-  if (seen.has(key)) return null;
-  const tag = `${String(index).padStart(2, "0")}-${slug(key)}`;
-  const place = { page: key, shot: `${tag}-s0.png` };
+/** A page that loaded and was probed, under the key of its final URL. */
+interface OpenedPage extends PageLoad {
+  readonly url: string;
+  readonly probe: FullProbe;
+}
+
+/** Records what the load itself produced, before any control is pressed. */
+function reportLoad(ctx: Ctx, place: Place, loadMs: number): void {
   drainLogs(ctx, place);
   if (loadMs > SLOW_LOAD_MS)
     add(ctx, place, {
@@ -106,28 +113,26 @@ function visitFullPage(ctx: Ctx, { url, index, seen }: Target, axeSource: string
       kind: "slow-load",
       detail: `${loadMs} ms`,
     });
-  if (new URL(probe.url).pathname === "/" && new URL(url).pathname !== "/") {
-    add(
-      ctx,
-      { page: key, shot: null },
-      {
-        severity: "high",
-        kind: "session-lost",
-        detail: `${url} redirected to sign-in`,
-      },
-    );
-    return { record: emptyRecord(ctx, url, key, loadMs), links: [] };
-  }
-  const session = sessionFor(ctx, axeSource, tag, {
-    key,
-    url: probe.url,
-    probe,
-  });
-  walkRebasing(session, probe);
+}
+
+function lostSession(ctx: Ctx, { url, key, loadMs }: OpenedPage): Visit {
+  add(
+    ctx,
+    { page: key, shot: null },
+    {
+      severity: "high",
+      kind: "session-lost",
+      detail: `${url} redirected to sign-in`,
+    },
+  );
+  return { record: emptyRecord(ctx, url, { key, loadMs }), links: [] };
+}
+
+function walkedRecord(session: FullSession, { url, key, loadMs, probe }: OpenedPage): PageRecord {
   const first = session.states[0];
   const counts = pageCoverage(session.steps);
   const failed = session.aborted || counts.errors > 0;
-  const record: PageRecord = {
+  return {
     url,
     key,
     loadMs,
@@ -136,12 +141,27 @@ function visitFullPage(ctx: Ctx, { url, index, seen }: Target, axeSource: string
     axeViolations: session.axeViolations,
     geometryIssues: session.geometryIssues,
     steps: session.steps,
-    state: ctx.config.state,
+    state: session.ctx.config.state,
     coverage: counts,
     states: session.states,
     pairwise: session.pairs,
     completion: completionStatus(failed, session.limited),
   };
+}
+
+function visitFullPage(ctx: Ctx, { url, index, seen }: Target, axeSource: string): Visit | null {
+  const loadMs = settle(ctx, url, "visit");
+  const probe = readFullProbe(ctx.browser);
+  const key = fullPageKey(probe.url);
+  if (seen.has(key)) return null;
+  const tag = `${String(index).padStart(2, "0")}-${slug(key)}`;
+  reportLoad(ctx, { page: key, shot: `${tag}-s0.png` }, loadMs);
+  const opened = { url, key, loadMs, probe };
+  if (new URL(probe.url).pathname === "/" && new URL(url).pathname !== "/")
+    return lostSession(ctx, opened);
+  const session = sessionFor(ctx, axeSource, { tag, home: { key, url: probe.url, probe } });
+  walkRebasing(session, probe);
+  const record = walkedRecord(session, opened);
   return { record, links: [...session.links] };
 }
 
@@ -161,7 +181,7 @@ function visitWithRecovery(ctx: Ctx, target: Target, axeSource: string): Visit |
       detail,
     },
   );
-  return { record: emptyRecord(ctx, url, key, 0), links: [] };
+  return { record: emptyRecord(ctx, url, { key, loadMs: 0 }), links: [] };
 }
 
 /** Same-origin page links of an unseen family; the synthetic pass writes, so it stays on the prepared entrypoints. */
@@ -210,6 +230,14 @@ function visitPage(walk: FullPageWalk, url: string): boolean {
   return false;
 }
 
+function visitRequestedPage(walk: FullPageWalk, url: string, requested: Set<string>): boolean {
+  const exact = fullPageKey(url);
+  if (requested.has(exact)) return false;
+  requested.add(exact);
+  walk.seenFamily.add(fullFamilyKey(url));
+  return visitPage(walk, url);
+}
+
 export function crawlFullPages(
   ctx: Ctx,
   landing: string,
@@ -230,12 +258,7 @@ export function crawlFullPages(
     url !== undefined && walk.pages.length < ctx.config.maxPages;
     url = walk.queue.shift()
   ) {
-    const exact = fullPageKey(url);
-    if (!requested.has(exact)) {
-      requested.add(exact);
-      walk.seenFamily.add(fullFamilyKey(url));
-      if (visitPage(walk, url)) break;
-    }
+    if (visitRequestedPage(walk, url, requested)) break;
   }
   return walk.pages;
 }

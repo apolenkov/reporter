@@ -1,15 +1,17 @@
 import type { Prisma } from "@prisma/client";
 
+interface RevokeTransition {
+  readonly revokedBy: string;
+  readonly scope: Prisma.ReportSectionWhereInput;
+  readonly expectedVersion?: number;
+}
+
 // The submitted guard makes concurrent revoke/verdict transitions apply once.
 // Keep version unchanged so the verdict stays current until the next edit/save.
 export async function applyRevokeTransition(
   tx: Pick<Prisma.TransactionClient, "reportSection">,
   sectionId: string,
-  revokedBy: string,
-  options: {
-    readonly scope: Prisma.ReportSectionWhereInput;
-    readonly expectedVersion?: number;
-  },
+  { revokedBy, scope, expectedVersion }: RevokeTransition,
 ): Promise<number> {
   const result = await tx.reportSection.updateMany({
     where: {
@@ -21,9 +23,9 @@ export async function applyRevokeTransition(
             archived: false,
             periodStatus: { in: ["open", "reopened"] },
           },
-          ...(options.expectedVersion === undefined ? {} : { version: options.expectedVersion }),
+          ...(expectedVersion === undefined ? {} : { version: expectedVersion }),
         },
-        options.scope,
+        scope,
       ],
     },
     data: {

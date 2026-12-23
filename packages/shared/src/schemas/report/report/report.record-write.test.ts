@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 
 import { describe, expect, it } from "vitest";
 
+import { omitProperties } from "../../../object/omit-properties.js";
 import {
   decisionWriteSchema,
   draftSaveSchema,
@@ -145,7 +146,7 @@ describe("record write stage requirements", () => {
     ["item", itemWriteSchema, validItem],
     ["decision", decisionWriteSchema, validDecision],
   ] as const)("rejects %s without stageNames", (_label, schema, createInput) => {
-    const { stageNames: _stageNames, ...input } = createInput();
+    const input = omitProperties(createInput(), ["stageNames"]);
     expect(schema.safeParse(input).success).toBe(false);
   });
 
@@ -171,7 +172,7 @@ describe("record write stage requirements", () => {
     ["item", "items", validItem],
     ["decision", "decisions", validDecision],
   ] as const)("rejects a draft containing a stage-less %s", (_label, collection, createInput) => {
-    const { stageNames: _stageNames, ...input } = createInput();
+    const input = omitProperties(createInput(), ["stageNames"]);
     expect(
       draftSaveSchema.safeParse({
         ...validDraft(),
@@ -181,9 +182,9 @@ describe("record write stage requirements", () => {
   });
 
   it("rejects records without the current structured stage field", () => {
-    const { stageNames: _itemStages, ...item } = validItem();
-    const { stageNames: _riskStages, ...risk } = validRisk();
-    const { stageNames: _decisionStages, ...decision } = validDecision();
+    const item = omitProperties(validItem(), ["stageNames"]);
+    const risk = omitProperties(validRisk(), ["stageNames"]);
+    const decision = omitProperties(validDecision(), ["stageNames"]);
     const parsed = reportSectionReadModelSchema.safeParse({
       reportSectionId: uuid(),
       reportId: uuid(),

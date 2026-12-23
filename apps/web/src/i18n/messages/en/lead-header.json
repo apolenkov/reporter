@@ -135,7 +135,26 @@
     "projectNeedsCurrentItem": "Product {name} needs at least one Current Week item.",
     "activityNeedsTrafficLight": "Activity {name} must have a traffic light status.",
     "stageNeedsTrafficLight": "Stage {stage} of product {project} has no status.",
-    "alreadySubmitted": "Section has already been submitted."
+    "alreadySubmitted": "Section has already been submitted.",
+    "issueFallback": "Check the section content before submitting.",
+    "schemaTooLong": "The text is too long.",
+    "schemaTooShort": "The text is too short.",
+    "schemaRequired": "Fill in the required field.",
+    "schemaNextPlanUnfinished": "Only unfinished current work may have a next-period commitment.",
+    "schemaPausedReasonRequired": "A paused item requires a non-blank reason.",
+    "schemaPausedReasonOnly": "Only paused items may carry a pause reason.",
+    "schemaParentRequired": "A record must have exactly one parent — a product or an activity.",
+    "schemaProductStageRequired": "A product-parented record requires at least one stage.",
+    "schemaActivityNoStage": "An activity-parented record must not carry a stage.",
+    "schemaDeleteOnce": "A record can be deleted only once per save.",
+    "schemaSaveAndDelete": "A record cannot be both saved and deleted.",
+    "schemaNullBytes": "Text must not contain null bytes.",
+    "schemaVisibleText": "Text must contain visible characters.",
+    "schemaBlankActivity": "Blank text resets the Activity description.",
+    "schemaOutcomeCommitment": "Describe the next-period commitment explicitly.",
+    "schemaWontDoReasonRequired": "A won't-do outcome requires a reason.",
+    "schemaWontDoReasonOnly": "Only a won't-do outcome may carry a reason.",
+    "schemaContinueNextOnly": "Only a continue outcome may carry a next step."
   },
   "confirmDialog": {
     "title": "Confirm submission",
@@ -152,6 +171,8 @@
     "setStatusesFirst": "Set statuses first"
   },
   "dialogs": {
+    "notLoadedTitle": "The window did not load",
+    "notLoadedDescription": "Check your connection and try again. Everything you typed is still on the page.",
     "revokeTitle": "Revoke this submission?",
     "revokeSubtitle": "The section returns to draft and the reporter can edit it again.",
     "revokeConsequence": "The section will have to be submitted again. The reporter will not be emailed, so tell them yourself.",

@@ -22,6 +22,32 @@ export interface SpanStarter {
 
 const DEFAULT_TRACER = trace.getTracer("weeklyreport-api");
 
+interface CallLabels {
+  procedure: string;
+  type: TrpcMiddlewareArgs<TrpcMiddlewareResult>["type"];
+}
+
+interface CallMeasurement {
+  span: Span;
+  labels: CallLabels;
+  endTimer: (labels: CallLabels & { status: string }) => number;
+}
+
+function recordCallOutcome(
+  { span, labels, endTimer }: CallMeasurement,
+  status: "success" | "error",
+): void {
+  span.setAttribute("status", status);
+  if (status === "error") {
+    // Standard ERROR status for the error envelope too: a raw throw and a
+    // non-ok result look alike in trace-only analysis. No message/stack.
+    span.setStatus({ code: SpanStatusCode.ERROR });
+  }
+  endTimer({ ...labels, status });
+  trpcRequestTotal.inc({ ...labels, status });
+  span.end();
+}
+
 // The timer starts before next() and ends after it, so nested canonical
 // logging/audit work executed inside next() is included in the measurement.
 // Labels stay low-cardinality (path/type/outcome only) — correlationId/userId/
@@ -37,25 +63,13 @@ export async function trpcMetricsMiddleware<R extends TrpcMiddlewareResult>(
 
   return tracer.startActiveSpan(path, async (span) => {
     span.setAttribute("type", type);
+    const measurement = { span, labels, endTimer };
     try {
       const result = await next();
-      const status = result.ok ? "success" : "error";
-      span.setAttribute("status", status);
-      if (!result.ok) {
-        // Standard ERROR status for the error envelope too: a raw throw and a
-        // non-ok result look alike in trace-only analysis. No message/stack.
-        span.setStatus({ code: SpanStatusCode.ERROR });
-      }
-      endTimer({ ...labels, status });
-      trpcRequestTotal.inc({ ...labels, status });
-      span.end();
+      recordCallOutcome(measurement, result.ok ? "success" : "error");
       return result;
     } catch (error) {
-      span.setAttribute("status", "error");
-      span.setStatus({ code: SpanStatusCode.ERROR });
-      endTimer({ ...labels, status: "error" });
-      trpcRequestTotal.inc({ ...labels, status: "error" });
-      span.end();
+      recordCallOutcome(measurement, "error");
       throw error;
     }
   });

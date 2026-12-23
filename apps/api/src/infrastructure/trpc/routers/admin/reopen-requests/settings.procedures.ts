@@ -39,6 +39,31 @@ interface AdminSettingsProceduresFields {
 
 export type AdminSettingsProcedures = TrpcProcedureRecord<AdminSettingsProceduresFields>;
 
+// Audit uses the identities captured by the atomic repository write.
+function updateOrganizationProcedure(deps: AdminSettingsDeps) {
+  return adminProcedure
+    .input(organizationUpdateSchema)
+    .use(captureMutationAuditInputMiddleware)
+    .mutation(async ({ ctx, input }) => {
+      try {
+        const { previous, next } = await deps.organizationService.updateOrganization(input);
+        clearOrgCache();
+        ctx.auditLogger.organizationUpdate({
+          userId: ctx.session.userId,
+          role: ctx.session.role,
+          ip: ctx.ip,
+          previousShortName: previous.shortName,
+          previousFullName: previous.fullName,
+          nextShortName: next.shortName,
+          nextFullName: next.fullName,
+        });
+        return next;
+      } catch (error) {
+        throw mapDomainError(error);
+      }
+    });
+}
+
 export function createAdminSettingsProcedures(deps: AdminSettingsDeps): AdminSettingsProcedures {
   return {
     snapshot: adminProcedure.query(() =>
@@ -58,27 +83,6 @@ export function createAdminSettingsProcedures(deps: AdminSettingsDeps): AdminSet
     getOrganization: adminProcedure.query(() =>
       withDomainErrorMapping(() => deps.organizationService.getOrganization()),
     ),
-    // Audit uses the identities captured by the atomic repository write.
-    updateOrganization: adminProcedure
-      .input(organizationUpdateSchema)
-      .use(captureMutationAuditInputMiddleware)
-      .mutation(async ({ ctx, input }) => {
-        try {
-          const { previous, next } = await deps.organizationService.updateOrganization(input);
-          clearOrgCache();
-          ctx.auditLogger.organizationUpdate({
-            userId: ctx.session.userId,
-            role: ctx.session.role,
-            ip: ctx.ip,
-            previousShortName: previous.shortName,
-            previousFullName: previous.fullName,
-            nextShortName: next.shortName,
-            nextFullName: next.fullName,
-          });
-          return next;
-        } catch (error) {
-          throw mapDomainError(error);
-        }
-      }),
+    updateOrganization: updateOrganizationProcedure(deps),
   };
 }

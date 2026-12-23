@@ -36,158 +36,196 @@ import {
   inputValue,
   namedScope,
   REOPEN_ROUTE,
+  REQUEST_REOPEN_LABEL,
   scopePredicate,
 } from "./entry-controls.js";
 import { reopenRow } from "./reopen-actions.js";
 import { assertSubmitted, prepareSubmission, submitReport } from "./submission.js";
 
+const REASON_FIELD_LABEL = "Reason (optional)";
+const SEND_REQUEST_LABEL = "Send request";
+const REOPEN_SENT_MESSAGE = "Reopen request sent to Head";
+const REOPEN_DIALOG = { role: "dialog", name: REQUEST_REOPEN_LABEL };
+
 async function assertPendingReopen(reason: string): Promise<void> {
   const data = await snapshot();
-  const dialog = namedScope(data, { role: "dialog", name: "Request reopen" });
+  const dialog = namedScope(data, { role: "dialog", name: REQUEST_REOPEN_LABEL });
   for (const [role, name] of [
-    ["textbox", "Reason (optional)"],
+    ["textbox", REASON_FIELD_LABEL],
     ["button", "Cancel"],
     ["button", "Sending…"],
   ] as const)
     disabledRef(dialog, role, name);
   assert.equal(await getAttr(oneRef(dialog, "button", "Sending…"), "aria-busy"), "true");
   assert.equal(
-    await inputValue({ role: "dialog", name: "Request reopen" }, "Reason (optional)"),
+    await inputValue({ role: "dialog", name: REQUEST_REOPEN_LABEL }, REASON_FIELD_LABEL),
     reason,
   );
   assert.equal(scopeCount(data, "alertdialog"), 0);
   assert.equal(await postCount("leadForm.requestReopen"), 0);
 }
 
+async function openReopenDialog(): Promise<void> {
+  await openLeadReport();
+  await continueToWriteStep();
+  await prepareSubmission();
+  await submitReport();
+  await findRole("button", REQUEST_REOPEN_LABEL, "click");
+}
+
+async function assertReasonLengthLimit(): Promise<void> {
+  await fillIn(REOPEN_DIALOG, REASON_FIELD_LABEL, "x".repeat(MAX_REOPEN_REASON_LENGTH + 1));
+  assert.equal(
+    await getAttr(await scopedRef(REOPEN_DIALOG, "textbox", REASON_FIELD_LABEL), "aria-invalid"),
+    "true",
+  );
+  assert.equal(
+    (await command(["is", "enabled", await scopedRef(REOPEN_DIALOG, "button", SEND_REQUEST_LABEL)]))
+      .enabled,
+    false,
+  );
+  assert.match(
+    namedScope(await snapshot(), REOPEN_DIALOG).snapshot,
+    /501 \/ 500 characters.*1 over the limit/,
+  );
+  await fillIn(REOPEN_DIALOG, REASON_FIELD_LABEL, "r".repeat(MAX_REOPEN_REASON_LENGTH));
+  assert.equal(
+    await getAttr(await scopedRef(REOPEN_DIALOG, "textbox", REASON_FIELD_LABEL), "aria-invalid"),
+    "false",
+  );
+}
+
+async function assertDirtyCancelAsksFirst(): Promise<void> {
+  await clickIn(REOPEN_DIALOG, "Cancel");
+  await clickIn({ role: "alertdialog", name: "Discard changes?" }, "Keep editing");
+  assert.equal(
+    await inputValue(REOPEN_DIALOG, REASON_FIELD_LABEL),
+    "r".repeat(MAX_REOPEN_REASON_LENGTH),
+  );
+  await clickIn(REOPEN_DIALOG, "Cancel");
+  await clickIn({ role: "alertdialog", name: "Discard changes?" }, "Discard");
+  await waitClosed(REOPEN_DIALOG);
+  await findRole("button", REQUEST_REOPEN_LABEL, "click");
+  assert.equal(await inputValue(REOPEN_DIALOG, REASON_FIELD_LABEL), "");
+}
+
+async function assertFailedSendKeepsReason(reason: string): Promise<void> {
+  await fillIn(REOPEN_DIALOG, REASON_FIELD_LABEL, reason);
+  await command(["network", "route", REOPEN_ROUTE, "--abort"]);
+  try {
+    await clickIn(REOPEN_DIALOG, SEND_REQUEST_LABEL);
+    await command([
+      "wait",
+      "--fn",
+      `Array.from(document.getElementsByTagName('*')).some(element => ${scopePredicate(REOPEN_DIALOG)} && Array.from(element.getElementsByTagName('p')).some(message => message.getAttribute('role') === 'alert' && message.textContent.trim().length > 0))`,
+    ]);
+    assert.equal(await inputValue(REOPEN_DIALOG, REASON_FIELD_LABEL), reason);
+    assert.equal(
+      (
+        await command([
+          "is",
+          "enabled",
+          await scopedRef(REOPEN_DIALOG, "button", SEND_REQUEST_LABEL),
+        ])
+      ).enabled,
+      true,
+    );
+  } finally {
+    await command(["network", "unroute", REOPEN_ROUTE]);
+  }
+}
+
+async function assertHeadSeesPendingReason(reason: string): Promise<void> {
+  const session = headSession();
+  try {
+    await loginAsHead(session);
+    await waitText(reason, session);
+    assert((await roleText("region", "Pending reopen requests", session)).includes(reason));
+  } finally {
+    await close(session);
+  }
+}
+
+async function reopenLimitsCancelAndRetry(): Promise<void> {
+  await openReopenDialog();
+  await assertReasonLengthLimit();
+  await assertDirtyCancelAsksFirst();
+  const reason = "E2E reopen transport retry ".padEnd(MAX_REOPEN_REASON_LENGTH, "x");
+  await assertFailedSendKeepsReason(reason);
+  await clickIn(REOPEN_DIALOG, SEND_REQUEST_LABEL);
+  await waitText(REOPEN_SENT_MESSAGE);
+  await waitClosed(REOPEN_DIALOG);
+  await waitButton(REQUEST_REOPEN_LABEL, { present: false });
+  assert.equal(refsByRole(await snapshot(), "button", REQUEST_REOPEN_LABEL).length, 0);
+  await assertHeadSeesPendingReason(reason);
+}
+
+async function assertRequestSurvivesReload(): Promise<void> {
+  await reload();
+  await waitText("Submitted");
+  await assertSubmitted();
+  assert.equal(refsByRole(await snapshot(), "button", REQUEST_REOPEN_LABEL).length, 0);
+}
+
+async function reopenWithEmptyReason(): Promise<void> {
+  await openReopenDialog();
+  assert.equal(await inputValue(REOPEN_DIALOG, REASON_FIELD_LABEL), "");
+  await command(["focus", await scopedRef(REOPEN_DIALOG, "textbox", REASON_FIELD_LABEL)]);
+  await command(["press", process.platform === "darwin" ? "Meta+Enter" : "Control+Enter"]);
+  await waitText(REOPEN_SENT_MESSAGE);
+  await waitClosed(REOPEN_DIALOG);
+  await waitButton(REQUEST_REOPEN_LABEL, { present: false });
+  await assertRequestSurvivesReload();
+}
+
+async function attemptDismissalWhileOffline(reason: string): Promise<void> {
+  try {
+    await setOffline(true);
+    await clickIn(REOPEN_DIALOG, SEND_REQUEST_LABEL);
+    await waitButton("Sending…", { busy: true });
+    await assertPendingReopen(reason);
+    await command(["press", "Escape"]);
+    await assertPendingReopen(reason);
+    await clickBackdrop(REOPEN_DIALOG.name);
+    await assertPendingReopen(reason);
+    await clickDisabledButton(namedScope(await snapshot(), REOPEN_DIALOG), "Sending…");
+    await command(["press", "Control+Enter"]);
+    await assertPendingReopen(reason);
+  } finally {
+    await setOffline(false);
+  }
+}
+
+async function pendingReopenBlocksDismissalAndDuplicates(): Promise<void> {
+  const reason = "E2E pending reopen request survives dismissal attempts";
+  await openReopenDialog();
+  await fillIn(REOPEN_DIALOG, REASON_FIELD_LABEL, reason);
+  await command(["network", "requests"]);
+  await command(["network", "requests", "--clear"]);
+  await attemptDismissalWhileOffline(reason);
+  await waitNotification(REOPEN_SENT_MESSAGE);
+  await waitClosed(REOPEN_DIALOG);
+  await waitButton(REQUEST_REOPEN_LABEL, { present: false });
+  assert.equal(await postCount("leadForm.requestReopen"), 1);
+  await assertRequestSurvivesReload();
+  const session = headSession();
+  try {
+    await loginAsHead(session);
+    await waitText(reason, session);
+    assert((await reopenRow(reason, session)).snapshot.includes(reason));
+  } finally {
+    await close(session);
+  }
+}
+
 export function registerReopenRequestsCases(): void {
-  void test("reopen reason limits, dirty cancel and failed request retain input", async () => {
-    await openLeadReport();
-    await continueToWriteStep();
-    await prepareSubmission();
-    await submitReport();
-    await findRole("button", "Request reopen", "click");
-    const dialog = { role: "dialog", name: "Request reopen" };
-    await fillIn(dialog, "Reason (optional)", "x".repeat(MAX_REOPEN_REASON_LENGTH + 1));
-    assert.equal(
-      await getAttr(await scopedRef(dialog, "textbox", "Reason (optional)"), "aria-invalid"),
-      "true",
-    );
-    assert.equal(
-      (await command(["is", "enabled", await scopedRef(dialog, "button", "Send request")])).enabled,
-      false,
-    );
-    assert.match(
-      namedScope(await snapshot(), dialog).snapshot,
-      /501 \/ 500 characters.*1 over the limit/,
-    );
-    await fillIn(dialog, "Reason (optional)", "r".repeat(MAX_REOPEN_REASON_LENGTH));
-    assert.equal(
-      await getAttr(await scopedRef(dialog, "textbox", "Reason (optional)"), "aria-invalid"),
-      "false",
-    );
-    await clickIn(dialog, "Cancel");
-    await clickIn({ role: "alertdialog", name: "Discard changes?" }, "Keep editing");
-    assert.equal(
-      await inputValue(dialog, "Reason (optional)"),
-      "r".repeat(MAX_REOPEN_REASON_LENGTH),
-    );
-    await clickIn(dialog, "Cancel");
-    await clickIn({ role: "alertdialog", name: "Discard changes?" }, "Discard");
-    await waitClosed(dialog);
-    await findRole("button", "Request reopen", "click");
-    assert.equal(await inputValue(dialog, "Reason (optional)"), "");
-    const reason = "E2E reopen transport retry ".padEnd(MAX_REOPEN_REASON_LENGTH, "x");
-    await fillIn(dialog, "Reason (optional)", reason);
-    await command(["network", "route", REOPEN_ROUTE, "--abort"]);
-    try {
-      await clickIn(dialog, "Send request");
-      await command([
-        "wait",
-        "--fn",
-        `Array.from(document.getElementsByTagName('*')).some(element => ${scopePredicate(dialog)} && Array.from(element.getElementsByTagName('p')).some(message => message.getAttribute('role') === 'alert' && message.textContent.trim().length > 0))`,
-      ]);
-      assert.equal(await inputValue(dialog, "Reason (optional)"), reason);
-      assert.equal(
-        (await command(["is", "enabled", await scopedRef(dialog, "button", "Send request")]))
-          .enabled,
-        true,
-      );
-    } finally {
-      await command(["network", "unroute", REOPEN_ROUTE]);
-    }
-    await clickIn(dialog, "Send request");
-    await waitText("Reopen request sent to Head");
-    await waitClosed(dialog);
-    await waitButton("Request reopen", { present: false });
-    assert.equal(refsByRole(await snapshot(), "button", "Request reopen").length, 0);
-    const session = headSession();
-    try {
-      await loginAsHead(session);
-      await waitText(reason, session);
-      assert((await roleText("region", "Pending reopen requests", session)).includes(reason));
-    } finally {
-      await close(session);
-    }
-  });
-  void test("reopen supports an empty optional reason", async () => {
-    await openLeadReport();
-    await continueToWriteStep();
-    await prepareSubmission();
-    await submitReport();
-    await findRole("button", "Request reopen", "click");
-    const dialog = { role: "dialog", name: "Request reopen" };
-    assert.equal(await inputValue(dialog, "Reason (optional)"), "");
-    await command(["focus", await scopedRef(dialog, "textbox", "Reason (optional)")]);
-    await command(["press", process.platform === "darwin" ? "Meta+Enter" : "Control+Enter"]);
-    await waitText("Reopen request sent to Head");
-    await waitClosed(dialog);
-    await waitButton("Request reopen", { present: false });
-    await reload();
-    await waitText("Submitted");
-    await assertSubmitted();
-    assert.equal(refsByRole(await snapshot(), "button", "Request reopen").length, 0);
-  });
-  void test("pending reopen request preserves reason and blocks dismissal and duplicate writes", async () => {
-    const reason = "E2E pending reopen request survives dismissal attempts";
-    const dialog = { role: "dialog", name: "Request reopen" };
-    await openLeadReport();
-    await continueToWriteStep();
-    await prepareSubmission();
-    await submitReport();
-    await findRole("button", "Request reopen", "click");
-    await fillIn(dialog, "Reason (optional)", reason);
-    await command(["network", "requests"]);
-    await command(["network", "requests", "--clear"]);
-    try {
-      await setOffline(true);
-      await clickIn(dialog, "Send request");
-      await waitButton("Sending…", { busy: true });
-      await assertPendingReopen(reason);
-      await command(["press", "Escape"]);
-      await assertPendingReopen(reason);
-      await clickBackdrop(dialog.name);
-      await assertPendingReopen(reason);
-      await clickDisabledButton(namedScope(await snapshot(), dialog), "Sending…");
-      await command(["press", "Control+Enter"]);
-      await assertPendingReopen(reason);
-    } finally {
-      await setOffline(false);
-    }
-    await waitNotification("Reopen request sent to Head");
-    await waitClosed(dialog);
-    await waitButton("Request reopen", { present: false });
-    assert.equal(await postCount("leadForm.requestReopen"), 1);
-    await reload();
-    await waitText("Submitted");
-    await assertSubmitted();
-    assert.equal(refsByRole(await snapshot(), "button", "Request reopen").length, 0);
-    const session = headSession();
-    try {
-      await loginAsHead(session);
-      await waitText(reason, session);
-      assert((await reopenRow(reason, session)).snapshot.includes(reason));
-    } finally {
-      await close(session);
-    }
-  });
+  void test(
+    "reopen reason limits, dirty cancel and failed request retain input",
+    reopenLimitsCancelAndRetry,
+  );
+  void test("reopen supports an empty optional reason", reopenWithEmptyReason);
+  void test(
+    "pending reopen request preserves reason and blocks dismissal and duplicate writes",
+    pendingReopenBlocksDismissalAndDuplicates,
+  );
 }

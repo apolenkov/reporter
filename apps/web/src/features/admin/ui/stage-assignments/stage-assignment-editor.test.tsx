@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import type { AdminUserView } from "../../model/admin-types/admin-types";
@@ -53,6 +54,8 @@ function mockHooks({
     filteredLeads: [...filteredLeads],
     isLoading: false,
     isError: false,
+    stale: null,
+    refetch: vi.fn(),
   });
   vi.mocked(useStageAssignmentMutations).mockReturnValue({
     saveMut: { isPending: false, mutate: saveMutate },
@@ -61,13 +64,16 @@ function mockHooks({
 }
 
 describe("StageAssignmentEditor", () => {
-  it("exposes the initial query as a busy status", () => {
+  it("shows the shared loading skeleton with a busy status", () => {
+    const refetch = vi.fn();
     vi.mocked(useStageAssignmentData).mockReturnValue({
       stages: [],
       assignments: [],
       filteredLeads: [],
       isLoading: true,
       isError: false,
+      stale: null,
+      refetch,
     });
     vi.mocked(useStageAssignmentMutations).mockReturnValue({
       saveMut: { isPending: false, mutate: vi.fn() },
@@ -85,6 +91,59 @@ describe("StageAssignmentEditor", () => {
     ).toHaveAttribute("aria-busy", "true");
   });
 
+  it("shows the shared error block and retries the stage reads", async () => {
+    const refetch = vi.fn();
+    vi.mocked(useStageAssignmentData).mockReturnValue({
+      stages: [],
+      assignments: [],
+      filteredLeads: [],
+      isLoading: false,
+      isError: true,
+      stale: null,
+      refetch,
+    });
+    vi.mocked(useStageAssignmentMutations).mockReturnValue({
+      saveMut: { isPending: false, mutate: vi.fn() },
+      deleteMut: { isPending: false, mutate: vi.fn() },
+    } as unknown as ReturnType<typeof useStageAssignmentMutations>);
+
+    render(
+      <StageAssignmentEditor projectId="product-1" projectName="Reference product" leads={[]} />,
+    );
+
+    expect(screen.getByRole("alert")).toHaveTextContent("Failed to load stage data.");
+    await userEvent.setup().click(screen.getByRole("button", { name: "Retry" }));
+    expect(refetch).toHaveBeenCalledOnce();
+  });
+
+  it("keeps loaded stages with a stale notice on a failed refresh and retries from it", () => {
+    const refetch = vi.fn();
+    vi.mocked(useStageAssignmentData).mockReturnValue({
+      stages: [{ id: "design", name: "Design", sortOrder: 1 }],
+      assignments: [],
+      filteredLeads: [],
+      isLoading: false,
+      isError: false,
+      stale: { updatedAt: Date.parse("2026-09-04T10:30:00Z"), retrying: false },
+      refetch,
+    });
+    vi.mocked(useStageAssignmentMutations).mockReturnValue({
+      saveMut: { isPending: false, mutate: vi.fn() },
+      deleteMut: { isPending: false, mutate: vi.fn() },
+    } as unknown as ReturnType<typeof useStageAssignmentMutations>);
+
+    render(
+      <StageAssignmentEditor projectId="product-1" projectName="Reference product" leads={[]} />,
+    );
+
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.getByRole("combobox")).toBeInTheDocument();
+    const notice = screen.getByTestId("stale-data-notice");
+    expect(within(notice).getByRole("status")).toHaveTextContent(/\d{1,2}:\d{2}/u);
+    fireEvent.click(within(notice).getByRole("button", { name: "Retry" }));
+    expect(refetch).toHaveBeenCalledOnce();
+  });
+
   it("uses readable foreground text and keeps stage color decorative", () => {
     vi.mocked(useStageAssignmentData).mockReturnValue({
       stages: [
@@ -95,6 +154,8 @@ describe("StageAssignmentEditor", () => {
       filteredLeads: [],
       isLoading: false,
       isError: false,
+      stale: null,
+      refetch: vi.fn(),
     });
     vi.mocked(useStageAssignmentMutations).mockReturnValue({
       saveMut: { isPending: false, mutate: vi.fn() },
@@ -178,9 +239,10 @@ describe("StageAssignmentEditor", () => {
       userId: "u-eligible",
       stageId: "design",
       projectId: "product-1",
+      expectedUserId: "u-retained",
     });
     fireEvent.change(select, { target: { value: "" } });
-    expect(deleteMutate).toHaveBeenCalledWith({ id: "a-1" });
+    expect(deleteMutate).toHaveBeenCalledWith({ id: "a-1", expectedUserId: "u-retained" });
   });
 
   it("adds no extra option when the current assignee is an eligible lead", () => {

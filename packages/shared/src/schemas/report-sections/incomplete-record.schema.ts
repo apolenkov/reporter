@@ -3,6 +3,7 @@ import { z } from "zod";
 import {
   addParentStageIssues,
   addParentXorIssue,
+  type ProductParent,
   safeText,
 } from "../primitives/report-primitives.schema.js";
 import { storedText } from "../primitives/stored-text.schema.js";
@@ -39,28 +40,32 @@ interface ParentedRecord {
 
 const addParentIssues = (
   value: ParentedRecord,
-  productId: string | null | undefined,
-  productPath: "projectId" | "productId",
+  { productId, productPath }: ProductParent,
   ctx: z.RefinementCtx,
 ): void => {
-  if (!addParentXorIssue(productId, value.activityId, productPath, ctx)) {
+  const parents = { productId, activityId: value.activityId };
+  if (!addParentXorIssue(parents, productPath, ctx)) {
     return;
   }
-  addParentStageIssues(productId, value.activityId, value.stageNames?.length ?? 0, ctx);
+  addParentStageIssues(parents, value.stageNames?.length ?? 0, ctx);
 };
 
 /** Validates a risk draft write whose impact and mitigation may be missing. */
 export const draftRiskWriteSchema = riskInputSchema
   .unwrap()
   .extend({ impact: draftDetailField, mitigation: draftDetailField })
-  .superRefine((value, ctx) => addParentIssues(value, value.projectId, "projectId", ctx))
+  .superRefine((value, ctx) => {
+    addParentIssues(value, { productId: value.projectId, productPath: "projectId" }, ctx);
+  })
   .readonly();
 
 /** Validates a decision draft write whose impact may be missing. */
 export const draftDecisionWriteSchema = decisionInputSchema
   .unwrap()
   .extend({ impact: draftDetailField })
-  .superRefine((value, ctx) => addParentIssues(value, value.productId, "productId", ctx))
+  .superRefine((value, ctx) => {
+    addParentIssues(value, { productId: value.productId, productPath: "productId" }, ctx);
+  })
   .readonly();
 
 /** Describes a risk on its author's form, including an incomplete draft. */
@@ -70,7 +75,9 @@ export const draftRiskReadModelSchema = z
     impact: storedDetailField,
     mitigation: storedDetailField,
   })
-  .superRefine((value, ctx) => addParentIssues(value, value.projectId, "projectId", ctx))
+  .superRefine((value, ctx) => {
+    addParentIssues(value, { productId: value.projectId, productPath: "projectId" }, ctx);
+  })
   .readonly();
 
 /** Describes a decision on its author's form, including an incomplete draft. */
@@ -79,7 +86,9 @@ export const draftDecisionReadModelSchema = z
     ...decisionReadModelSchema.unwrap().shape,
     impact: storedDetailField,
   })
-  .superRefine((value, ctx) => addParentIssues(value, value.productId, "productId", ctx))
+  .superRefine((value, ctx) => {
+    addParentIssues(value, { productId: value.productId, productPath: "productId" }, ctx);
+  })
   .readonly();
 
 /**

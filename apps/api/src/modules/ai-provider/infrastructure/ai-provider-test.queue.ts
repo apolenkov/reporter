@@ -2,6 +2,7 @@ import { AI_PROVIDER_TEST_QUEUE_NAME } from "@weeklyreport/shared";
 import { z } from "zod";
 
 import type { JobEnqueuer } from "../../../infrastructure/bullmq/email-reminder/job-enqueuer.js";
+import { removeTerminalJob } from "../../../infrastructure/bullmq/terminal-job-removal/remove-terminal-job.js";
 
 export { AI_PROVIDER_TEST_QUEUE_NAME };
 export const AI_PROVIDER_TEST_ENQUEUER = "AI_PROVIDER_TEST_ENQUEUER" as const;
@@ -39,13 +40,8 @@ export class AiProviderTestBullmqEnqueuer implements AiProviderTestEnqueuer {
     const existing = await this.queue.getJob?.(job.executionId);
     const state = await existing?.getState();
     if (existing && (state === "failed" || state === "completed")) {
-      try {
-        await existing.remove();
-      } catch (error) {
-        // Another request may have replaced this id before a worker locked it.
-        if ((await existing.getState()) === "active") return;
-        throw error;
-      }
+      const removed = await removeTerminalJob(existing);
+      if (!removed) return;
     }
     await this.queue.add("execute", job, {
       jobId: job.executionId,

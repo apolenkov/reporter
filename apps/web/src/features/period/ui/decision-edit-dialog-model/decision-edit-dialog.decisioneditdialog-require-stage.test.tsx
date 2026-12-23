@@ -209,8 +209,7 @@ describe("DecisionEditDialog — stage-ownership scoping", () => {
       />,
     );
 
-    const backdrop = document.querySelector<HTMLElement>('[role="presentation"]');
-    if (!backdrop) throw new Error("backdrop not found");
+    const backdrop = screen.getByRole("dialog");
     fireEvent.keyDown(backdrop, { key: "Enter", ctrlKey: true });
 
     expect(onSave).not.toHaveBeenCalled();
@@ -346,8 +345,7 @@ describe("DecisionEditDialog — create parent seeding", () => {
     });
     const saveButton = screen.getByRole("button", { name: /Save decision/i });
     expect(saveButton).toBeDisabled();
-    const backdrop = document.querySelector<HTMLElement>('[role="presentation"]');
-    if (!backdrop) throw new Error("backdrop not found");
+    const backdrop = screen.getByRole("dialog");
     fireEvent.keyDown(backdrop, { key: "Enter", ctrlKey: true });
     fireEvent.click(saveButton);
 

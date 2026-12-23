@@ -1,6 +1,6 @@
 # Fill from a prior report
 
-Part of [Lead form regression coverage](COVERAGE.md).
+Part of [Lead form regression coverage](coverage.md).
 
 ## Fill from a prior report
 

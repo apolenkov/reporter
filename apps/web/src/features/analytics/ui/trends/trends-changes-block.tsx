@@ -116,7 +116,7 @@ function ChangesContent({
   history,
   changes,
 }: {
-  readonly history: Pick<TrafficLightHistoryOutput, "periods" | "rows" | "openRisks">;
+  readonly history: Pick<TrafficLightHistoryOutput, "periods" | "rows" | "newRisksWithoutProduct">;
   readonly changes: TrendsChanges;
 }): JSX.Element {
   const t = useTranslations("headDashboard");
@@ -138,7 +138,7 @@ function ChangesContent({
 export function TrendsChangesBlock({
   history,
 }: {
-  readonly history: Pick<TrafficLightHistoryOutput, "periods" | "rows" | "openRisks">;
+  readonly history: Pick<TrafficLightHistoryOutput, "periods" | "rows" | "newRisksWithoutProduct">;
 }): JSX.Element {
   const t = useTranslations("headDashboard");
   const changes = summarizeTrendsChanges(history);

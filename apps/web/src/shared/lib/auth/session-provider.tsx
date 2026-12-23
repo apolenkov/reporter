@@ -29,10 +29,12 @@ export interface SessionUser {
   reportingGroupName?: string | undefined;
 }
 
-// Hydrated on auth.me for the nav brand; anonymous pages use org.getPublic instead.
+// Hydrated on auth.me for the nav brand and the organization clock; anonymous
+// pages use org.getPublic instead.
 interface SessionOrganization {
   shortName: string;
   fullName: string;
+  timeZone: string;
 }
 
 export interface SessionState {
@@ -74,6 +76,7 @@ function mapSessionState(data: UserSession | null | undefined): SessionState {
       ? {
           shortName: data.organization.shortName,
           fullName: data.organization.fullName,
+          timeZone: data.organization.timeZone,
         }
       : null,
     isLoading: false,
@@ -164,4 +167,14 @@ export function useSession(): SessionState {
     throw new Error("useSession must be used within <SessionProvider>");
   }
   return ctx;
+}
+
+/**
+ * The one organization clock web screens format moments in. auth.me is
+ * prefetched on the server, so the zone is normally there on the first render.
+ * Until the session resolves, moments are shown on UTC and their zone label says
+ * so; the browser's clock is never used, and a slow auth.me does not break a screen.
+ */
+export function useOrganizationTimeZone(): string {
+  return useContext(SessionContext)?.organization?.timeZone ?? "UTC";
 }

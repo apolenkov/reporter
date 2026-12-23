@@ -39,7 +39,7 @@ function state(isPending: boolean): ReopenTabState {
 describe("ReopenTab loading semantics", () => {
   it("exposes the initial request query as a busy status", () => {
     useReopenTabStateMock.mockReturnValue(state(true));
-    render(<ReopenTab />);
+    render(<ReopenTab timeZone="Europe/Moscow" />);
 
     expect(screen.getByRole("status", { name: "Loading reopen requests" })).toHaveAttribute(
       "aria-busy",
@@ -49,7 +49,7 @@ describe("ReopenTab loading semantics", () => {
 
   it("does not retain the busy marker for the empty result", () => {
     useReopenTabStateMock.mockReturnValue(state(false));
-    render(<ReopenTab />);
+    render(<ReopenTab timeZone="Europe/Moscow" />);
 
     expect(screen.getByText("No pending reopen requests.")).toBeInTheDocument();
     expect(document.querySelector('[aria-busy="true"]')).toBeNull();

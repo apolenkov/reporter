@@ -49,6 +49,7 @@ function makeFixture(devAuth = true) {
       fullName: "Hydration contract organization",
     }),
   );
+  const findSettings = vi.fn(() => Promise.resolve({ defaultTimezone: "Europe/Moscow" }));
   const findUser = vi.fn(() =>
     Promise.resolve({
       isActive: true,
@@ -61,6 +62,7 @@ function makeFixture(devAuth = true) {
     user: { findUnique: findUser },
     reportSection: { findFirst: vi.fn(() => Promise.resolve(null)) },
     organization: { findUnique: findOrganization },
+    appSettings: { findUnique: findSettings },
   } as unknown as PrismaService;
   const sessionRevocation = { isRevoked: vi.fn(() => Promise.resolve(false)) };
   const nestApp = {
@@ -89,8 +91,12 @@ function makeFixture(devAuth = true) {
   app.disable("x-powered-by");
   app.use(cookieParser());
   const correlation = new CorrelationIdMiddleware({ set: vi.fn() });
-  app.use((req, res, next) => correlation.use(req, res, next));
-  const passThrough: RequestHandler = (_req, _res, next) => next();
+  app.use((req, res, next) => {
+    correlation.use(req, res, next);
+  });
+  const passThrough: RequestHandler = (_req, _res, next) => {
+    next();
+  };
   mountApiIngress({
     app: nestApp,
     expressApp: app,
@@ -111,16 +117,26 @@ function makeFixture(devAuth = true) {
     .setCookieHeader.split(";", 1)[0];
   if (!cookie) throw new Error("Hydration fixture did not issue a session cookie");
 
-  return { app, logger, findOrganization, findUser, cookie };
+  return { app, logger, findOrganization, findSettings, findUser, cookie };
+}
+
+interface SessionRequest {
+  readonly cookie?: string | undefined;
+  readonly path?: string;
+  readonly requestId?: string;
+  readonly body?: string;
+}
+
+interface SessionResponse {
+  readonly status: number;
+  readonly headers: Record<string, string>;
+  readonly body: string;
 }
 
 async function getSession(
   app: express.Express,
-  cookie?: string,
-  path = "/trpc/auth.me",
-  requestId = REQUEST_ID,
-  body?: string,
-) {
+  { cookie, path = "/trpc/auth.me", requestId = REQUEST_ID, body }: SessionRequest = {},
+): Promise<SessionResponse> {
   const server = app.listen(0, "127.0.0.1");
   servers.add(server);
   await once(server, "listening");
@@ -144,14 +160,17 @@ async function getSession(
   };
 }
 
-beforeEach(() => clearOrgCache());
+beforeEach(() => {
+  clearOrgCache();
+});
 
-function captureExchange(
-  name: string,
-  fixture: ReturnType<typeof makeFixture>,
-  response: Awaited<ReturnType<typeof getSession>>,
-  withCookie: boolean,
-): void {
+interface CapturedExchange {
+  readonly fixture: { readonly logger: AppLogger; readonly cookie: string };
+  readonly response: SessionResponse;
+  readonly withCookie: boolean;
+}
+
+function captureExchange(name: string, { fixture, response, withCookie }: CapturedExchange): void {
   const output = process.env.TASK503_CONTRACT_EVIDENCE_DIR;
   if (!output) return;
   mkdirSync(output, { recursive: true });
@@ -178,7 +197,10 @@ afterEach(async () => {
     for (const server of servers) {
       server.closeAllConnections();
       await new Promise<void>((resolve, reject) =>
-        server.close((error) => (error ? reject(error) : resolve())),
+        server.close((error) => {
+          if (error) reject(error);
+          else resolve();
+        }),
       );
     }
   } finally {
@@ -198,11 +220,14 @@ describe("mounted auth hydration diagnostics", () => {
         new Error("Controlled organization read failure"),
       );
 
-      const response = await getSession(
-        fixture.app,
-        identity === "human" ? fixture.cookie : undefined,
-      );
-      captureExchange(`${identity}-failure`, fixture, response, identity === "human");
+      const response = await getSession(fixture.app, {
+        cookie: identity === "human" ? fixture.cookie : undefined,
+      });
+      captureExchange(`${identity}-failure`, {
+        fixture,
+        response,
+        withCookie: identity === "human",
+      });
       expect(fixture.findUser).toHaveBeenCalledTimes(identity === "human" ? 1 : 0);
       expect(fixture.findOrganization).toHaveBeenCalledOnce();
       expect(response.status).toBe(500);
@@ -240,8 +265,8 @@ describe("mounted auth hydration diagnostics", () => {
 
   it("returns the hydrated real-cookie identity without a context error", async () => {
     const fixture = makeFixture();
-    const response = await getSession(fixture.app, fixture.cookie);
-    captureExchange("human-success", fixture, response, true);
+    const response = await getSession(fixture.app, { cookie: fixture.cookie });
+    captureExchange("human-success", { fixture, response, withCookie: true });
 
     expect(response.status).toBe(200);
     const body = JSON.parse(response.body) as {
@@ -250,16 +275,17 @@ describe("mounted auth hydration diagnostics", () => {
     expect(superjson.deserialize(body.result.data)).toMatchObject({
       userId: USER_ID,
       role: "head",
-      organization: { shortName: "TEST" },
+      organization: { shortName: "TEST", timeZone: "Europe/Moscow" },
     });
     expect(fixture.findOrganization).toHaveBeenCalledOnce();
+    expect(fixture.findSettings).toHaveBeenCalledOnce();
     expect(fixture.logger.error).not.toHaveBeenCalled();
   });
 
   it("retains auth.me null policy when dev auth is disabled and no cookie exists", async () => {
     const fixture = makeFixture(false);
     const response = await getSession(fixture.app);
-    captureExchange("anonymous", fixture, response, false);
+    captureExchange("anonymous", { fixture, response, withCookie: false });
 
     expect(response.status).toBe(200);
     const body = JSON.parse(response.body) as {
@@ -267,16 +293,15 @@ describe("mounted auth hydration diagnostics", () => {
     };
     expect(superjson.deserialize(body.result.data)).toBeNull();
     expect(fixture.findOrganization).not.toHaveBeenCalled();
+    expect(fixture.findSettings).not.toHaveBeenCalled();
     expect(fixture.logger.error).not.toHaveBeenCalled();
   });
   it("logs one failed context for a two-procedure HTTP batch", async () => {
     const fixture = makeFixture();
     fixture.findOrganization.mockRejectedValueOnce(new Error("Controlled batch failure"));
-    const response = await getSession(
-      fixture.app,
-      undefined,
-      "/trpc/auth.me,auth.printGate?batch=1",
-    );
+    const response = await getSession(fixture.app, {
+      path: "/trpc/auth.me,auth.printGate?batch=1",
+    });
 
     expect(response.status).toBe(500);
     const body: unknown = JSON.parse(response.body);
@@ -292,7 +317,7 @@ describe("mounted auth hydration diagnostics", () => {
     const fixture = makeFixture();
     const inbound = "private-header".repeat(20);
     fixture.findOrganization.mockRejectedValueOnce(new Error("Controlled header failure"));
-    const response = await getSession(fixture.app, undefined, "/trpc/auth.me", inbound);
+    const response = await getSession(fixture.app, { requestId: inbound });
     const normalizedId = response.headers["x-request-id"];
 
     expect(response.status).toBe(500);
@@ -307,7 +332,7 @@ describe("mounted auth hydration diagnostics", () => {
 
   it("keeps procedure failures with a completed context in the existing logger", async () => {
     const fixture = makeFixture(false);
-    const response = await getSession(fixture.app, undefined, "/trpc/protected");
+    const response = await getSession(fixture.app, { path: "/trpc/protected" });
 
     expect(response.status).toBe(401);
     expect(fixture.logger.error).toHaveBeenCalledTimes(1);
@@ -323,7 +348,7 @@ describe("mounted auth hydration diagnostics", () => {
   it("does not copy an unknown request-controlled procedure path into diagnostics", async () => {
     const fixture = makeFixture();
     fixture.findOrganization.mockRejectedValueOnce(new Error("Controlled unknown-path failure"));
-    const response = await getSession(fixture.app, undefined, "/trpc/private-query-name");
+    const response = await getSession(fixture.app, { path: "/trpc/private-query-name" });
 
     expect(response.status).toBeGreaterThanOrEqual(400);
     expect(fixture.logger.error).toHaveBeenCalledWith(
@@ -337,7 +362,7 @@ describe("mounted auth hydration diagnostics", () => {
 
   it("does not label a pre-context mixed-query/mutation batch as a hydration failure", async () => {
     const fixture = makeFixture();
-    const response = await getSession(fixture.app, undefined, "/trpc/auth.me,write?batch=1");
+    const response = await getSession(fixture.app, { path: "/trpc/auth.me,write?batch=1" });
 
     expect(response.status).toBe(400);
     expect(fixture.findOrganization).not.toHaveBeenCalled();
@@ -349,7 +374,7 @@ describe("mounted auth hydration diagnostics", () => {
     ["oversized JSON", JSON.stringify({ json: "x".repeat(TRPC_MAX_BODY_BYTES) }), 413],
   ] as const)("keeps %s in the transport error path", async (_name, body, status) => {
     const fixture = makeFixture();
-    const response = await getSession(fixture.app, undefined, "/trpc/write", REQUEST_ID, body);
+    const response = await getSession(fixture.app, { path: "/trpc/write", body });
 
     expect(response.status).toBe(status);
     expect(fixture.logger.error).not.toHaveBeenCalledWith("trpc context failed", expect.anything());

@@ -38,18 +38,25 @@ export const RECORD_GEOMETRY_SCRIPT = String.raw`(() => {
   };
 })()`;
 
+async function appendRecordGeometryDiagnostic(error: unknown, session?: string): Promise<void> {
+  try {
+    const diagnostic = await command(["eval", RECORD_GEOMETRY_SCRIPT], session);
+    if (error instanceof Error) {
+      Object.assign(error, {
+        message: `${error.message}\nRecord geometry: ${JSON.stringify(diagnostic.result)}`,
+      });
+    }
+  } catch {
+    // Keep the original geometry failure when diagnostics are unavailable.
+  }
+}
+
 export async function waitRecordGeometry(session?: string): Promise<void> {
   const condition = `(() => { const geometry = ${RECORD_GEOMETRY_SCRIPT}; const rect = geometry.rect; const inViewport = !geometry.isPopover || (!!rect && rect.left >= 0 && rect.top + 2 >= geometry.stickyOffset && rect.right <= geometry.viewport.width && rect.bottom <= geometry.viewport.height); return geometry.count === 1 && !geometry.animating && !!rect && rect.width > 0 && rect.height > 0 && inViewport && geometry.hit?.inDialog === true; })()`;
   try {
     await command(["wait", "--fn", condition], session);
   } catch (error) {
-    try {
-      const diagnostic = await command(["eval", RECORD_GEOMETRY_SCRIPT], session);
-      if (error instanceof Error)
-        error.message += `\nRecord geometry: ${JSON.stringify(diagnostic.result)}`;
-    } catch {
-      // Keep the original geometry failure when diagnostics are unavailable.
-    }
+    await appendRecordGeometryDiagnostic(error, session);
     throw error;
   }
 }

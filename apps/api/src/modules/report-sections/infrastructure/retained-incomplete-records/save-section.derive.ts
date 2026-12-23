@@ -79,38 +79,57 @@ interface ItemSaveRow {
   reportSectionId: string;
 }
 
+type SectionItem = AuthorReportSectionReadModel["items"][number];
+
+type ItemIdentity = Pick<ItemSaveRow, "reportSectionId" | "stableId" | "projectId" | "activityId">;
+
+type ItemContent = Omit<ItemSaveRow, keyof ItemIdentity | "resolution" | "stageNames">;
+
+function toItemIdentity(item: SectionItem, sectionId: string): ItemIdentity {
+  return {
+    // The DB mints the id — rows are recreated wholesale, so trusting a
+    // client-supplied PK only risks a cross-section P2002 collision.
+    reportSectionId: sectionId,
+    // Preserve the durable lineage key through the recreate. Undefined for a
+    // brand-new record → omitted so the `@default(uuid())` mints one; never
+    // `?? null` (the column is NOT NULL).
+    ...(item.stableId === undefined ? {} : { stableId: item.stableId }),
+    // XOR parent: product-parented rows write projectId; activity-parented rows
+    // write activityId (product FK null). The hand-written CHECK is the
+    // backstop; the write schema already enforced XOR.
+    projectId: item.projectId ?? null,
+    activityId: item.activityId ?? null,
+  };
+}
+
+function toItemContent(item: SectionItem): ItemContent {
+  return {
+    type: item.type,
+    text: item.text,
+    tag: item.tag,
+    workflowStatus: item.workflowStatus,
+    carriedOver: item.carriedOver,
+    priorityRank: item.priorityRank ?? null,
+    pausedReason: item.pausedReason ?? null,
+    nextStepText: item.nextStepText ?? null,
+  };
+}
+
 export function toItemRows(
   section: AuthorReportSectionReadModel,
   sectionId: string,
   resolutionByStableId: ReadonlyMap<string, Prisma.InputJsonValue> = new Map(),
 ): ItemSaveRow[] {
-  return section.items.map((i) => {
-    const resolution = i.stableId === undefined ? undefined : resolutionByStableId.get(i.stableId);
+  return section.items.map((item) => {
+    const resolution =
+      item.stableId === undefined ? undefined : resolutionByStableId.get(item.stableId);
     return {
-      // The DB mints the id — rows are recreated wholesale, so trusting a
-      // client-supplied PK only risks a cross-section P2002 collision.
-      reportSectionId: sectionId,
-      // Preserve the durable lineage key through the recreate. Undefined for a
-      // brand-new record → omitted so the `@default(uuid())` mints one; never
-      // `?? null` (the column is NOT NULL).
-      ...(i.stableId === undefined ? {} : { stableId: i.stableId }),
-      // XOR parent: product-parented rows write projectId; activity-parented rows
-      // write activityId (product FK null). The hand-written CHECK is the
-      // backstop; the write schema already enforced XOR.
-      projectId: i.projectId ?? null,
-      activityId: i.activityId ?? null,
-      type: i.type,
-      text: i.text,
-      tag: i.tag,
-      workflowStatus: i.workflowStatus,
-      carriedOver: i.carriedOver,
-      priorityRank: i.priorityRank ?? null,
-      pausedReason: i.pausedReason ?? null,
-      nextStepText: i.nextStepText ?? null,
+      ...toItemIdentity(item, sectionId),
+      ...toItemContent(item),
       // Ordinary writes cannot author resolution/history. The transaction passes
       // only authoritative JSON for an unchanged cancelled lineage.
       ...(resolution === undefined ? {} : { resolution }),
-      stageNames: [...i.stageNames],
+      stageNames: [...item.stageNames],
     };
   });
 }

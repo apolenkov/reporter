@@ -2,7 +2,7 @@
 
 import type { AiProviderConfigurationRead, AiProviderControlRead } from "@weeklyreport/shared";
 import { Button } from "@weeklyreport/ui/components/ui/button";
-import { type JSX, useState } from "react";
+import { type JSX, useId, useState } from "react";
 
 import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
 import { ConfirmationDialog } from "../../../../shared/ui/dialogs/confirmation-dialog";
@@ -63,6 +63,40 @@ function actionPendingElsewhere(busy: boolean, pending: boolean): boolean {
   return busy && !pending;
 }
 
+function SaveDraftAction({
+  preparing,
+  busy,
+  savePending,
+  hasChanges,
+}: Readonly<{
+  preparing: boolean;
+  busy: boolean;
+  savePending: boolean;
+  hasChanges: boolean;
+}>) {
+  const t = useTranslations("adminAi");
+  const tCommon = useTranslations("common");
+  const noChangesId = useId();
+  const showNoChanges = !hasChanges && !preparing && !busy;
+  return (
+    <>
+      <Button
+        type="submit"
+        disabled={preparing || !hasChanges || actionPendingElsewhere(busy, savePending)}
+        busy={savePending}
+        aria-describedby={showNoChanges ? noChangesId : undefined}
+      >
+        {savePending ? t("actions.saving") : t("actions.saveDraft")}
+      </Button>
+      {showNoChanges && (
+        <span id={noChangesId} className="text-compact text-[var(--color-muted-foreground)]">
+          {tCommon("actions.noChangesHint")}
+        </span>
+      )}
+    </>
+  );
+}
+
 function ProviderActionButtons({
   revision,
   revisionId,
@@ -72,6 +106,7 @@ function ProviderActionButtons({
   testPending,
   activatePending,
   disablePending,
+  hasChanges,
   onTest,
   onCancel,
   setConfirmation,
@@ -84,6 +119,7 @@ function ProviderActionButtons({
   testPending: boolean;
   activatePending: boolean;
   disablePending: boolean;
+  hasChanges: boolean;
   onTest: (revisionId: string) => void;
   onCancel: (() => void) | undefined;
   setConfirmation: (confirmation: Confirmation) => void;
@@ -96,14 +132,13 @@ function ProviderActionButtons({
     !executionPending &&
     (revision?.lifecycle === "validated" || revision?.lifecycle === "preparing");
   return (
-    <div className="flex flex-wrap gap-2">
-      <Button
-        type="submit"
-        disabled={preparing || actionPendingElsewhere(busy, savePending)}
-        busy={savePending}
-      >
-        {savePending ? t("actions.saving") : t("actions.saveDraft")}
-      </Button>
+    <div className="flex flex-wrap items-center gap-2">
+      <SaveDraftAction
+        preparing={preparing}
+        busy={busy}
+        savePending={savePending}
+        hasChanges={hasChanges}
+      />
       <Button
         type="button"
         variant="outline"
@@ -150,6 +185,7 @@ export function AiProviderActions({
   testPending,
   activatePending,
   disablePending,
+  hasChanges,
   onTest,
   onActivate,
   onDisable,
@@ -163,6 +199,7 @@ export function AiProviderActions({
   testPending: boolean;
   activatePending: boolean;
   disablePending: boolean;
+  hasChanges: boolean;
   onTest: (revisionId: string) => void;
   onActivate: (revisionId: string) => void;
   onDisable: () => void;
@@ -184,6 +221,7 @@ export function AiProviderActions({
         testPending={testPending}
         activatePending={activatePending}
         disablePending={disablePending}
+        hasChanges={hasChanges}
         onTest={onTest}
         onCancel={onCancel}
         setConfirmation={setConfirmation}
@@ -201,7 +239,6 @@ export function AiProviderActions({
           confirmation === "activate" ? t("activateDescription") : t("disableDescription")
         }
         confirmLabel={confirmation === "activate" ? t("activateConfirm") : t("disableConfirm")}
-        variant={confirmation === "disable" ? "destructive" : "default"}
       />
     </div>
   );

@@ -4,7 +4,7 @@ import { Writable } from "node:stream";
 import { AUTH_COOKIE_NAME, type UserSession } from "@weeklyreport/shared";
 import type { Request, Response } from "express";
 
-import { PrismaService } from "../../infrastructure/prisma/prisma.service";
+import type { PrismaService } from "../../infrastructure/prisma/prisma.service";
 
 export const JOB_ID = "11111111-1111-4111-8111-111111111111";
 
@@ -99,6 +99,9 @@ export function makePrisma(opts: PrismaStubOptions = {}): PrismaService {
     organization: {
       findUnique: () => Promise.resolve({ shortName: "Demo", fullName: "Product Team" }),
       upsert: () => Promise.resolve({ shortName: "Demo", fullName: "Product Team" }),
+    },
+    appSettings: {
+      findUnique: () => Promise.resolve({ defaultTimezone: "Europe/Moscow" }),
     },
     pdfExportJob: {
       findUnique: () => Promise.resolve(opts.job ?? null),

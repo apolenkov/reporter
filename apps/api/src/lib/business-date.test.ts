@@ -32,7 +32,7 @@ const TZ_NYC = "America/New_York";
 describe("business-date: addBusinessDays — mon-fri", () => {
   it("Monday + 4 business days = Friday", () => {
     const start = inZone("2026-05-04T09:00:00", TZ_MSK); // Mon
-    const got = addBusinessDays(start, 4, "mon-fri", TZ_MSK);
+    const got = addBusinessDays(start, 4, { workingDays: "mon-fri", timezone: TZ_MSK });
     expectWallClock(got, "2026-05-08T09:00:00", TZ_MSK); // Fri
   });
 
@@ -56,7 +56,10 @@ describe("business-date: addBusinessDays — mon-fri", () => {
       expected: "2026-05-11T09:00:00",
     },
   ] as const)("$label", ({ start, days, expected }) => {
-    const got = addBusinessDays(inZone(start, TZ_MSK), days, "mon-fri", TZ_MSK);
+    const got = addBusinessDays(inZone(start, TZ_MSK), days, {
+      workingDays: "mon-fri",
+      timezone: TZ_MSK,
+    });
     expectWallClock(got, expected, TZ_MSK);
   });
 });
@@ -64,17 +67,17 @@ describe("business-date: addBusinessDays — mon-fri", () => {
 describe("business-date: addBusinessDays — mon-sat", () => {
   it("Friday + 1 = Saturday", () => {
     const start = inZone("2026-05-08T09:00:00", TZ_MSK);
-    const got = addBusinessDays(start, 1, "mon-sat", TZ_MSK);
+    const got = addBusinessDays(start, 1, { workingDays: "mon-sat", timezone: TZ_MSK });
     expectWallClock(got, "2026-05-09T09:00:00", TZ_MSK);
   });
   it("Saturday + 1 = next Monday (skips Sunday)", () => {
     const start = inZone("2026-05-09T09:00:00", TZ_MSK);
-    const got = addBusinessDays(start, 1, "mon-sat", TZ_MSK);
+    const got = addBusinessDays(start, 1, { workingDays: "mon-sat", timezone: TZ_MSK });
     expectWallClock(got, "2026-05-11T09:00:00", TZ_MSK);
   });
   it("Friday + 2 = next Monday (Fri→Sat→Mon)", () => {
     const start = inZone("2026-05-08T09:00:00", TZ_MSK);
-    const got = addBusinessDays(start, 2, "mon-sat", TZ_MSK);
+    const got = addBusinessDays(start, 2, { workingDays: "mon-sat", timezone: TZ_MSK });
     expectWallClock(got, "2026-05-11T09:00:00", TZ_MSK);
   });
 });
@@ -82,17 +85,17 @@ describe("business-date: addBusinessDays — mon-sat", () => {
 describe("business-date: addBusinessDays — mon-sun", () => {
   it("Saturday + 1 = Sunday (every day counts)", () => {
     const start = inZone("2026-05-09T09:00:00", TZ_MSK);
-    const got = addBusinessDays(start, 1, "mon-sun", TZ_MSK);
+    const got = addBusinessDays(start, 1, { workingDays: "mon-sun", timezone: TZ_MSK });
     expectWallClock(got, "2026-05-10T09:00:00", TZ_MSK);
   });
   it("Sunday + 1 = Monday (every day counts)", () => {
     const start = inZone("2026-05-10T09:00:00", TZ_MSK);
-    const got = addBusinessDays(start, 1, "mon-sun", TZ_MSK);
+    const got = addBusinessDays(start, 1, { workingDays: "mon-sun", timezone: TZ_MSK });
     expectWallClock(got, "2026-05-11T09:00:00", TZ_MSK);
   });
   it("Monday + 7 = next Monday (pure calendar arithmetic)", () => {
     const start = inZone("2026-05-04T09:00:00", TZ_MSK);
-    const got = addBusinessDays(start, 7, "mon-sun", TZ_MSK);
+    const got = addBusinessDays(start, 7, { workingDays: "mon-sun", timezone: TZ_MSK });
     expectWallClock(got, "2026-05-11T09:00:00", TZ_MSK);
   });
 });
@@ -100,19 +103,19 @@ describe("business-date: addBusinessDays — mon-sun", () => {
 describe("business-date: addBusinessDays — n = 0 and negative", () => {
   it("n = 0 returns the same instant (no snap)", () => {
     const start = inZone("2026-05-09T09:00:00", TZ_MSK); // Saturday
-    const got = addBusinessDays(start, 0, "mon-fri", TZ_MSK);
+    const got = addBusinessDays(start, 0, { workingDays: "mon-fri", timezone: TZ_MSK });
     expect(got.getTime()).toBe(start.getTime());
   });
 
   it("Monday - 1 business day = previous Friday (mon-fri)", () => {
     const start = inZone("2026-05-11T09:00:00", TZ_MSK); // Mon
-    const got = addBusinessDays(start, -1, "mon-fri", TZ_MSK);
+    const got = addBusinessDays(start, -1, { workingDays: "mon-fri", timezone: TZ_MSK });
     expectWallClock(got, "2026-05-08T09:00:00", TZ_MSK);
   });
 
   it("Monday - 5 business days = previous Monday (mon-fri)", () => {
     const start = inZone("2026-05-11T09:00:00", TZ_MSK);
-    const got = addBusinessDays(start, -5, "mon-fri", TZ_MSK);
+    const got = addBusinessDays(start, -5, { workingDays: "mon-fri", timezone: TZ_MSK });
     expectWallClock(got, "2026-05-04T09:00:00", TZ_MSK);
   });
 });
@@ -122,7 +125,7 @@ describe("business-date: addBusinessDays — boundaries", () => {
     const start = inZone("2026-05-08T09:00:00", TZ_MSK);
     const plus = vi.spyOn(DateTime.prototype, "plus");
     try {
-      const result = addBusinessDays(start, 1, "mon-fri", TZ_MSK);
+      const result = addBusinessDays(start, 1, { workingDays: "mon-fri", timezone: TZ_MSK });
       expectWallClock(result, "2026-05-11T09:00:00", TZ_MSK);
       expect(plus.mock.calls.length).toBeLessThanOrEqual(7);
     } finally {
@@ -134,7 +137,10 @@ describe("business-date: addBusinessDays — boundaries", () => {
     { start: "2026-03-28T02:30:00", days: 2, expected: "2026-03-30T02:30:00" },
     { start: "2026-03-30T02:30:00", days: -2, expected: "2026-03-28T02:30:00" },
   ])("preserves the original clock past a DST gap for $days days", ({ start, days, expected }) => {
-    const result = addBusinessDays(inZone(start, TZ_BER), days, "mon-sun", TZ_BER);
+    const result = addBusinessDays(inZone(start, TZ_BER), days, {
+      workingDays: "mon-sun",
+      timezone: TZ_BER,
+    });
     expectWallClock(result, expected, TZ_BER);
   });
 
@@ -142,27 +148,33 @@ describe("business-date: addBusinessDays — boundaries", () => {
     "rejects a non-integer shift %s",
     (days) => {
       expect(() =>
-        addBusinessDays(new Date("2026-05-04T09:00:00Z"), days, "mon-fri", "UTC"),
+        addBusinessDays(new Date("2026-05-04T09:00:00Z"), days, {
+          workingDays: "mon-fri",
+          timezone: "UTC",
+        }),
       ).toThrow("n must be a finite integer");
     },
   );
 
   it("retains the maximum calendar-day walk budget", () => {
-    expect(() => addBusinessDays(new Date("2026-05-04T09:00:00Z"), 3661, "mon-sun", "UTC")).toThrow(
-      "exceeded iteration budget",
-    );
+    expect(() =>
+      addBusinessDays(new Date("2026-05-04T09:00:00Z"), 3661, {
+        workingDays: "mon-sun",
+        timezone: "UTC",
+      }),
+    ).toThrow("exceeded iteration budget");
   });
 
   it("month boundary: Apr 30 (Thu) + 2 business days = May 4 (Mon) mon-fri", () => {
     // 2026-04-30 is a Thursday → +1bd = Fri May 1 → +2bd = Mon May 4.
     const start = inZone("2026-04-30T09:00:00", TZ_MSK);
-    const got = addBusinessDays(start, 2, "mon-fri", TZ_MSK);
+    const got = addBusinessDays(start, 2, { workingDays: "mon-fri", timezone: TZ_MSK });
     expectWallClock(got, "2026-05-04T09:00:00", TZ_MSK);
   });
 
   it("year boundary: Dec 30 2025 (Tue) + 3 business days = Jan 2 2026 (Fri)", () => {
     const start = inZone("2025-12-30T09:00:00", TZ_MSK); // Tuesday
-    const got = addBusinessDays(start, 3, "mon-fri", TZ_MSK);
+    const got = addBusinessDays(start, 3, { workingDays: "mon-fri", timezone: TZ_MSK });
     expectWallClock(got, "2026-01-02T09:00:00", TZ_MSK);
   });
 
@@ -171,7 +183,7 @@ describe("business-date: addBusinessDays — boundaries", () => {
     // overnight (02:00 → 03:00). The next mon-fri day is Mon 30 March, and the
     // assertion is that it still reads 09:00 wall-clock, not +1h drifted to 10:00.
     const start = inZone("2026-03-27T09:00:00", TZ_BER); // Fri
-    const got = addBusinessDays(start, 1, "mon-fri", TZ_BER);
+    const got = addBusinessDays(start, 1, { workingDays: "mon-fri", timezone: TZ_BER });
     expectWallClock(got, "2026-03-30T09:00:00", TZ_BER);
   });
 
@@ -179,7 +191,7 @@ describe("business-date: addBusinessDays — boundaries", () => {
     // 2026-10-30 Fri → +1bd = Mon 2026-11-02. DST ends 2026-11-01 (clocks
     // fall back). Assert no -1h drift.
     const start = inZone("2026-10-30T09:00:00", TZ_NYC);
-    const got = addBusinessDays(start, 1, "mon-fri", TZ_NYC);
+    const got = addBusinessDays(start, 1, { workingDays: "mon-fri", timezone: TZ_NYC });
     expectWallClock(got, "2026-11-02T09:00:00", TZ_NYC);
   });
 });

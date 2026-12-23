@@ -6,6 +6,7 @@ import {
   assembledReportSchema,
   buildPortfolioProductsFromSnapshotSections,
   deriveStageStatus,
+  omitProperties,
   type PortfolioOverview,
   type PublishedReportSectionReadModel,
   publishedReportSectionReadModelSchema,
@@ -68,6 +69,15 @@ function freezeStageStatuses(
   };
 }
 
+function activityDisplayName(
+  titleOverride: string | null | undefined,
+  activityName: string,
+): string {
+  const title = titleOverride?.trim();
+  if (title) return title;
+  return activityName;
+}
+
 function freezeSectionOwnership(
   row: SnapshotReportRow["sections"][number],
 ): PublishedReportSectionReadModel {
@@ -85,10 +95,10 @@ function freezeSectionOwnership(
     ...section,
     projects: section.projects.map((project) => freezeStageStatuses(project, section.risks)),
     // Reviewer reasons are for the owning lead only; never freeze them.
-    reviews: section.reviews.map(({ comment: _comment, ...review }) => review),
+    reviews: section.reviews.map((review) => omitProperties(review, ["comment"])),
     activities: section.activities.map((activity) => ({
       ...activity,
-      activityName: activity.titleOverride?.trim() || activity.activityName,
+      activityName: activityDisplayName(activity.titleOverride, activity.activityName),
     })),
     groupId,
     groupName: group.name,

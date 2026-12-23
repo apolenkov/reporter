@@ -79,6 +79,8 @@ export async function saveConcurrentLeadUpdate(
   await assertPersistedItem(text, session);
 }
 
+const CONFLICT_STATUS = 409;
+
 export async function assertConflictingSave(): Promise<void> {
   const data = await command(["network", "requests", "--filter", "reports.saveDraft"]);
   assert(Array.isArray(data.requests), "Invalid tracked request list");
@@ -89,7 +91,7 @@ export async function assertConflictingSave(): Promise<void> {
       "method" in request &&
       request.method === "POST" &&
       "status" in request &&
-      request.status === 409,
+      request.status === CONFLICT_STATUS,
   );
   assert.equal(rejected.length, 1, "Expected one stale draft-write conflict");
   const request = rejected.at(0);

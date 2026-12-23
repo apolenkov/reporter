@@ -6,7 +6,10 @@ import { type JSX, type ReactElement, type RefObject, useMemo, useState } from "
 import { type AppTranslator, useAppLocale, useTranslations } from "../../../i18n/provider";
 import { useQueryErrorHandler } from "../../../shared/hooks/query/use-query-error-handler";
 import { useTRPC } from "../../../shared/lib/trpc/trpc-context";
+import { PageState } from "../../../shared/ui/feedback/page-state/page-state";
 import { RecordOmissionNotice } from "../../../shared/ui/feedback/record-omission-notice";
+import { StaleDataNotice } from "../../../shared/ui/feedback/stale-data/stale-data-notice";
+import { staleReads } from "../../../shared/ui/feedback/stale-data/stale-reads";
 import { buildActivitySlideModel } from "../model/activity-slide-model";
 import { buildProductScopedSlides } from "../model/product-scoped-slides";
 import type { SectionSlideModel } from "../model/section-slide-contracts";
@@ -33,15 +36,12 @@ interface HeadSlidesClientBaseProps {
   readonly isFullscreen?: boolean;
   readonly onToggle?: () => void;
 }
-
 type HeadSlidesClientProps = HeadSlidesClientBaseProps;
-
 interface SlideDeckArgs {
   readonly reportId: string | undefined;
   readonly scope: "lead" | "product";
   readonly enableActivity: boolean;
 }
-
 function useHeadSlideDeck({ reportId, scope, enableActivity }: SlideDeckArgs) {
   const locale = useAppLocale();
   const trpc = useTRPC();
@@ -58,7 +58,6 @@ function useHeadSlideDeck({ reportId, scope, enableActivity }: SlideDeckArgs) {
     ...trpc.activity.live.queryOptions(),
     enabled: needsActivityFallback,
   });
-
   useQueryErrorHandler(weeklyQ, {
     event: "headSlides.weeklyReport.load_failed",
     component: "HeadSlidesClient",
@@ -77,7 +76,6 @@ function useHeadSlideDeck({ reportId, scope, enableActivity }: SlideDeckArgs) {
       procedure: "activity.live",
     },
   );
-
   // Live activity is keyed without a period, so cached rows of another report
   // can sit in the cache while the selected period's activity refetches.
   const activityMismatch =
@@ -104,23 +102,32 @@ function useHeadSlideDeck({ reportId, scope, enableActivity }: SlideDeckArgs) {
     () => slidesForDensity(documentSlides, "document", locale),
     [documentSlides, locale],
   );
-
+  // The activity read counts only while its rows are the ones on screen.
+  const stale = staleReads(
+    needsActivityFallback && !activityMismatch ? [weeklyQ, activityQ] : [weeklyQ],
+  );
   return {
     weeklyQ,
     activityQ,
     needsActivityFallback,
     activityMismatch,
     slides,
+    stale,
   };
 }
 
 interface SlideDeckState {
   readonly isWeeklyLoading: boolean;
   readonly isWeeklyError: boolean;
+  readonly isWeeklyRetrying: boolean;
+  readonly onWeeklyRetry: () => void;
   readonly hasPeriod: boolean;
   readonly needsActivityFallback: boolean;
   readonly isActivityLoading: boolean;
   readonly isActivityError: boolean;
+  readonly isActivityRetrying: boolean;
+  readonly onActivityRetry: () => void;
+  readonly staleNotice: ReactElement | null;
 }
 
 // The non-deck states, in the order they must win: the weekly report gates
@@ -134,19 +141,29 @@ function slideDeckFallback(
 
   if (state.isWeeklyError) {
     return (
-      <SlideEmptyState
+      <PageState
         title={t("empty.loadErrorTitle")}
-        message={t("empty.headLoadErrorMessage")}
+        titleAs="h2"
+        description={t("empty.headLoadErrorMessage")}
+        retry={{
+          label: state.isWeeklyRetrying ? t("empty.retrying") : t("empty.retry"),
+          retrying: state.isWeeklyRetrying,
+          onRetry: state.onWeeklyRetry,
+        }}
       />
     );
   }
 
   if (!state.hasPeriod) {
+    // "No active period" is loaded content too: it stays under the notice.
     return (
-      <SlideEmptyState
-        title={t("empty.noActiveDeckTitle")}
-        message={t("empty.noActiveDeckMessage")}
-      />
+      <>
+        {state.staleNotice}
+        <SlideEmptyState
+          title={t("empty.noActiveDeckTitle")}
+          message={t("empty.noActiveDeckMessage")}
+        />
+      </>
     );
   }
 
@@ -156,9 +173,15 @@ function slideDeckFallback(
 
   if (state.isActivityError) {
     return (
-      <SlideEmptyState
+      <PageState
         title={t("empty.loadErrorTitle")}
-        message={t("empty.headLoadErrorMessage")}
+        titleAs="h2"
+        description={t("empty.headLoadErrorMessage")}
+        retry={{
+          label: state.isActivityRetrying ? t("empty.retrying") : t("empty.retry"),
+          retrying: state.isActivityRetrying,
+          onRetry: state.onActivityRetry,
+        }}
       />
     );
   }
@@ -188,22 +211,37 @@ export function HeadSlidesClient({
   const t = useTranslations("siteSlides");
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
 
-  const { weeklyQ, activityQ, needsActivityFallback, activityMismatch, slides } = useHeadSlideDeck({
-    reportId,
-    scope,
-    enableActivity,
-  });
+  const { weeklyQ, activityQ, needsActivityFallback, activityMismatch, slides, stale } =
+    useHeadSlideDeck({
+      reportId,
+      scope,
+      enableActivity,
+    });
 
   const selectedIndex = selectedSlideIndex(slides, selectedKey);
+
+  const staleNotice = stale ? (
+    <StaleDataNotice updatedAt={stale.updatedAt} retrying={stale.retrying} onRetry={stale.retry} />
+  ) : null;
 
   const fallback = slideDeckFallback(
     {
       isWeeklyLoading: weeklyQ.isLoading,
-      isWeeklyError: weeklyQ.isError,
+      isWeeklyError: weeklyQ.isError && weeklyQ.data === undefined,
+      isWeeklyRetrying: weeklyQ.isFetching,
+      onWeeklyRetry: () => {
+        void weeklyQ.refetch();
+      },
       hasPeriod: !!weeklyQ.data && weeklyQ.data.status !== "no-period",
       needsActivityFallback,
       isActivityLoading: activityQ.isLoading || (activityMismatch && activityQ.isFetching),
-      isActivityError: activityQ.isError,
+      // Cached rows of another report are not data for this one.
+      isActivityError: activityQ.isError && (activityQ.data === undefined || activityMismatch),
+      isActivityRetrying: activityQ.isFetching,
+      onActivityRetry: () => {
+        void activityQ.refetch();
+      },
+      staleNotice,
     },
     isFullscreen !== undefined && onToggle !== undefined ? "none" : "fullscreen",
     t,
@@ -215,6 +253,7 @@ export function HeadSlidesClient({
 
   return (
     <>
+      {staleNotice}
       {recordOmissions === null ? null : <RecordOmissionNotice summary={recordOmissions} />}
       <StatusSlideDeck
         slides={slides}

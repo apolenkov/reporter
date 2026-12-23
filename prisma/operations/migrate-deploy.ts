@@ -25,11 +25,7 @@ type MigrateDeploySpawn = (
   },
 ) => SpawnResult;
 
-/** Run Prisma migrate deploy only after the exact disposable guard passes. */
-export function runMigrateDeploy(
-  environment: DestructiveTargetEnv,
-  spawn: MigrateDeploySpawn = spawnSync,
-): void {
+function buildChildEnvironment(environment: DestructiveTargetEnv) {
   const childEnvironment = {
     ...process.env,
     ...environment,
@@ -38,6 +34,15 @@ export function runMigrateDeploy(
   if (environment.DATABASE_URL === undefined) delete childEnvironment.DATABASE_URL;
   if (environment.PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION === undefined)
     delete childEnvironment.PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION;
+  return childEnvironment;
+}
+
+/** Run Prisma migrate deploy only after the exact disposable guard passes. */
+export function runMigrateDeploy(
+  environment: DestructiveTargetEnv,
+  spawn: MigrateDeploySpawn = spawnSync,
+): void {
+  const childEnvironment = buildChildEnvironment(environment);
   assertE2eRuntimeDestructive("migrate-deploy", childEnvironment);
   const repoRoot = path.resolve(import.meta.dirname, "../..");
   let result: SpawnResult;

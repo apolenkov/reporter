@@ -165,13 +165,15 @@ describe("guardGroupScope", () => {
   it.each(["head", "lead", "viewer", "admin"] as const)(
     "does not throw for a defined %s session",
     (role) => {
-      expect(() => guardGroupScope(session(role))).not.toThrow();
+      expect(() => {
+        guardGroupScope(session(role));
+      }).not.toThrow();
     },
   );
 
   it.each([undefined, null])("throws when session is %s", (missing) => {
-    expect(() => guardGroupScope(missing)).toThrow(
-      "[BUG] Repository query called without a scope session",
-    );
+    expect(() => {
+      guardGroupScope(missing);
+    }).toThrow("[BUG] Repository query called without a scope session");
   });
 });

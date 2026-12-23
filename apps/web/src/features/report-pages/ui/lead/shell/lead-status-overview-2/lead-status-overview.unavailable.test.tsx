@@ -3,7 +3,7 @@
 import "@testing-library/jest-dom/vitest";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import { TRPCClientError } from "@trpc/client";
 import { describe, expect, it, vi } from "vitest";
 
@@ -13,7 +13,6 @@ import { createMockTRPC } from "../../../../../../test-utils/mock-trpc";
 import { LeadStatusOverview } from "./lead-status-overview";
 
 const REPORT_ID = "a0000000-0000-4000-8000-000000000999";
-
 // A malformed id reaches the client as a raw Zod issues array, never prose.
 const RAW_ZOD_MESSAGE =
   '[{"origin":"string","code":"invalid_format","format":"uuid","pattern":"/^[0-9a-f]{8}/i"}]';
@@ -33,7 +32,7 @@ vi.mock("../use-lead-form-data/use-lead-form-editor", () => ({
 
 function renderUnavailableOverview(
   error: TRPCClientError<never>,
-  active: { readonly reportId: string } | null = null,
+  active: { readonly reportId: string } | null | (() => Promise<unknown>) = null,
 ) {
   const { proxy } = createMockTRPC([
     { path: ["reports", "getActive"], query: active },
@@ -53,7 +52,7 @@ function renderUnavailableOverview(
     defaultOptions: { queries: { retry: false } },
   });
 
-  return render(
+  render(
     <QueryClientProvider client={queryClient}>
       <SessionContext.Provider
         value={{
@@ -74,6 +73,7 @@ function renderUnavailableOverview(
       </SessionContext.Provider>
     </QueryClientProvider>,
   );
+  return queryClient;
 }
 
 describe("LeadStatusOverview unavailable state", () => {
@@ -92,6 +92,26 @@ describe("LeadStatusOverview unavailable state", () => {
     );
     expect(screen.queryByRole("alert")).toBeNull();
     expect(document.body).not.toHaveTextContent(/pattern|request-1/);
+  });
+
+  it("waits for the open week before naming a refused link", async () => {
+    const answer = Promise.withResolvers<unknown>();
+    const queryClient = renderUnavailableOverview(refusal("NOT_FOUND", 404), () => answer.promise);
+
+    await waitFor(() =>
+      expect(
+        queryClient
+          .getQueryCache()
+          .getAll()
+          .some((query) => query.state.status === "error"),
+      ).toBe(true),
+    );
+    expect(screen.queryByRole("heading", { name: "Report not found" })).toBeNull();
+
+    act(() => answer.resolve({ reportId: REPORT_ID }));
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Report section unavailable" }),
+    ).toBeVisible();
   });
 
   it("says that the open week has no section of the lead", async () => {

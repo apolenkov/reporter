@@ -13,6 +13,8 @@ export interface SessionRevocationDependencies {
   readonly logger: AppLogger;
 }
 
+const SCAN_PAGE_SIZE = 100;
+
 export const SESSION_REVOCATION_DEPS = Symbol("SessionRevocationDeps");
 
 // Fail-open Redis set of revoked userIds: isActive DB flag is authoritative;
@@ -20,7 +22,7 @@ export const SESSION_REVOCATION_DEPS = Symbol("SessionRevocationDeps");
 @Injectable()
 export class SessionRevocationService implements OnModuleDestroy {
   private static readonly KEY = "weeklyreport:revoked";
-  private static readonly SCAN_PAGE_SIZE = 100;
+  private static readonly ENDED_SIGN_IN_PREFIX = "weeklyreport:ended-sign-in:";
 
   private readonly redis: Redis;
   private readonly logger: AppLogger;
@@ -83,14 +85,9 @@ export class SessionRevocationService implements OnModuleDestroy {
           SessionRevocationService.KEY,
           scan.cursor,
           "COUNT",
-          SessionRevocationService.SCAN_PAGE_SIZE,
+          SCAN_PAGE_SIZE,
         );
-        for (const member of members) {
-          // Per-member failure defers only that member to the next sweep.
-          await this.releaseIfActive(member).catch((error: unknown) =>
-            this.observeFailure("reconcile-member", error),
-          );
-        }
+        await this.releaseActiveMembers(members);
         scan.cursor = next;
       } while (scan.cursor !== "0");
     } catch (error) {
@@ -98,6 +95,15 @@ export class SessionRevocationService implements OnModuleDestroy {
       this.observeFailure("reconcile", error);
     } finally {
       this.sweepInFlight = false;
+    }
+  }
+
+  private async releaseActiveMembers(members: readonly string[]): Promise<void> {
+    for (const member of members) {
+      // Per-member failure defers only that member to the next sweep.
+      await this.releaseIfActive(member).catch((error: unknown) => {
+        this.observeFailure("reconcile-member", error);
+      });
     }
   }
 
@@ -134,6 +140,43 @@ export class SessionRevocationService implements OnModuleDestroy {
       return false;
     }
   };
+
+  // Best-effort: a sign-out clears the cookie even when Redis cannot record it.
+  readonly endSignIn = async (sid: string, secondsLeft: number): Promise<void> => {
+    if (secondsLeft <= 0) return;
+    try {
+      await this.redis.set(this.endedSignInKey(sid), "1", "EX", secondsLeft);
+    } catch (error) {
+      this.observeFailure("end-sign-in", error);
+    }
+  };
+
+  // Unlike isRevoked this fails closed: refusing a renewal only leaves the
+  // session its current hour, while guessing could prolong a stolen token.
+  readonly isSignInEnded = async (sid: string): Promise<boolean> => {
+    try {
+      return (await this.redis.exists(this.endedSignInKey(sid))) === 1;
+    } catch (error) {
+      this.observeFailure("check-sign-in", error);
+      throw error;
+    }
+  };
+
+  // True for the first caller only; a sign-out recorded earlier also refuses.
+  readonly claimSingleRenewal = async (sid: string, secondsLeft: number): Promise<boolean> => {
+    if (secondsLeft <= 0) return false;
+    try {
+      const claimed = await this.redis.set(this.endedSignInKey(sid), "1", "EX", secondsLeft, "NX");
+      return claimed === "OK";
+    } catch (error) {
+      this.observeFailure("claim-renewal", error);
+      throw error;
+    }
+  };
+
+  private endedSignInKey(sid: string): string {
+    return `${SessionRevocationService.ENDED_SIGN_IN_PREFIX}${sid}`;
+  }
 
   readonly onModuleDestroy = async (): Promise<void> => {
     await this.redis.quit().catch(() => undefined);

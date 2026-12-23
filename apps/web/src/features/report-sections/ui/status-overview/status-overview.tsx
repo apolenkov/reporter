@@ -1,5 +1,6 @@
 "use client";
 
+import { EmptyState } from "@weeklyreport/ui/components/ui/data/states";
 import { type JSX, useEffect, useId, useState } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
@@ -213,9 +214,7 @@ export function StatusOverview(props: StatusOverviewProps): JSX.Element {
         />
 
         {model.units.length === 0 ? (
-          <div className="rounded-[var(--radius)] border border-dashed border-[var(--color-border)] bg-[var(--color-surface-empty)] p-6 text-center text-sm text-[var(--color-muted-foreground)]">
-            {t("ov.e")}
-          </div>
+          <EmptyState size="compact" title={t("ov.e")} />
         ) : (
           <div className="space-y-4 rounded-lg bg-[var(--color-surface-muted)] p-2 md:p-3">
             {UNIT_GROUPS.map((group) => (

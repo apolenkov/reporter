@@ -69,35 +69,39 @@ export class TelemetryGauges implements OnModuleInit, OnModuleDestroy {
     const onTimeRatio = collectAssignable(weeklyreportReportsOnTimeRatio);
     const activeLeads = collectAssignable(weeklyreportActiveLeadsTotal);
 
-    onTimeRatio.collect = async () => {
-      // A rejection here fails the client's Promise.all over all collect
-      // callbacks, 500-ing the whole scrape during a DB outage — exactly
-      // when the DB-independent metrics matter most.
-      try {
-        const value = await this.repo.onTimeRatioLastNPeriods(ON_TIME_RATIO_WINDOW_PERIODS);
-        if (value === null) {
-          // Overwrite the last good sample so a has-data-to-no-data transition
-          // cannot leave a stale ratio visible in subsequent scrapes.
-          weeklyreportReportsOnTimeRatio.set(Number.NaN);
-          return;
-        }
-        weeklyreportReportsOnTimeRatio.set(value);
-      } catch (error) {
-        // A DB outage must not publish the last good value as current: clear
-        // the gauge (NaN) so the scrape reflects the unknown state.
-        this.logger.error("weeklyreportReportsOnTimeRatio collect failed", error);
+    onTimeRatio.collect = () => this.collectOnTimeRatio();
+    activeLeads.collect = () => this.collectActiveLeads();
+  }
+
+  private async collectOnTimeRatio(): Promise<void> {
+    // A rejection here fails the client's Promise.all over all collect
+    // callbacks, 500-ing the whole scrape during a DB outage — exactly
+    // when the DB-independent metrics matter most.
+    try {
+      const value = await this.repo.onTimeRatioLastNPeriods(ON_TIME_RATIO_WINDOW_PERIODS);
+      if (value === null) {
+        // Overwrite the last good sample so a has-data-to-no-data transition
+        // cannot leave a stale ratio visible in subsequent scrapes.
         weeklyreportReportsOnTimeRatio.set(Number.NaN);
+        return;
       }
-    };
-    activeLeads.collect = async () => {
-      try {
-        const value = await this.repo.activeLeadsLastPublishedPeriod();
-        weeklyreportActiveLeadsTotal.set(value);
-      } catch (error) {
-        this.logger.error("weeklyreportActiveLeadsTotal collect failed", error);
-        weeklyreportActiveLeadsTotal.set(Number.NaN);
-      }
-    };
+      weeklyreportReportsOnTimeRatio.set(value);
+    } catch (error) {
+      // A DB outage must not publish the last good value as current: clear
+      // the gauge (NaN) so the scrape reflects the unknown state.
+      this.logger.error("weeklyreportReportsOnTimeRatio collect failed", error);
+      weeklyreportReportsOnTimeRatio.set(Number.NaN);
+    }
+  }
+
+  private async collectActiveLeads(): Promise<void> {
+    try {
+      const value = await this.repo.activeLeadsLastPublishedPeriod();
+      weeklyreportActiveLeadsTotal.set(value);
+    } catch (error) {
+      this.logger.error("weeklyreportActiveLeadsTotal collect failed", error);
+      weeklyreportActiveLeadsTotal.set(Number.NaN);
+    }
   }
 
   onModuleDestroy(): void {

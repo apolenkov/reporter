@@ -49,13 +49,9 @@ export function declarationExpression(
       ? checker.getShorthandAssignmentValueSymbol(expression.parent)
       : resolvedSymbol(checker, expression);
   const declaration = symbol?.valueDeclaration ?? symbol?.declarations?.[0];
-  if (declaration && ts.isVariableDeclaration(declaration)) {
-    return declaration.initializer;
-  }
-  if (declaration && ts.isPropertyAssignment(declaration)) {
-    return declaration.initializer;
-  }
-  return undefined;
+  if (!declaration) return undefined;
+  if (ts.isVariableDeclaration(declaration)) return declaration.initializer;
+  return ts.isPropertyAssignment(declaration) ? declaration.initializer : undefined;
 }
 
 export function symbolInitializer(symbol: ts.Symbol | undefined): ts.Expression | undefined {
@@ -86,27 +82,23 @@ function collectReturns(body: ts.Block): readonly ts.Expression[] {
   return returns;
 }
 
+function functionValueReturns(value: ts.Expression | undefined): readonly ts.Expression[] {
+  if (!value || !(ts.isArrowFunction(value) || ts.isFunctionExpression(value))) return [];
+  const { body } = value;
+  return ts.isExpression(body) ? [body] : collectReturns(body);
+}
+
+function declaredReturns(declaration: ts.Declaration): readonly ts.Expression[] {
+  if (ts.isFunctionDeclaration(declaration) || ts.isMethodDeclaration(declaration)) {
+    return declaration.body ? collectReturns(declaration.body) : [];
+  }
+  return ts.isVariableDeclaration(declaration) ? functionValueReturns(declaration.initializer) : [];
+}
+
 export function returnedExpressions(
   checker: ts.TypeChecker,
   call: ts.CallExpression,
 ): readonly ts.Expression[] {
   const symbol = resolvedSymbol(checker, call.expression);
-  return (symbol?.declarations ?? []).flatMap((declaration) => {
-    if (
-      (ts.isFunctionDeclaration(declaration) || ts.isMethodDeclaration(declaration)) &&
-      declaration.body
-    ) {
-      return collectReturns(declaration.body);
-    }
-    if (
-      ts.isVariableDeclaration(declaration) &&
-      declaration.initializer &&
-      (ts.isArrowFunction(declaration.initializer) ||
-        ts.isFunctionExpression(declaration.initializer))
-    ) {
-      const body = declaration.initializer.body;
-      return ts.isExpression(body) ? [body] : collectReturns(body);
-    }
-    return [];
-  });
+  return (symbol?.declarations ?? []).flatMap(declaredReturns);
 }

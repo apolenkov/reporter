@@ -139,8 +139,7 @@ const serviceFor = (values: {
     service: new AiPromptService(
       promptRepository as unknown as AiPromptRepository,
       providerRepository as never,
-      aiFeaturePromptCatalog,
-      { audit, metrics },
+      { catalog: aiFeaturePromptCatalog, audit, metrics },
     ),
   };
 };

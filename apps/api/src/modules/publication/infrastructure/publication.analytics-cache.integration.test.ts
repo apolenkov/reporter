@@ -88,7 +88,7 @@ describe("PublicationService analytics invalidation (integration)", () => {
     const publication = new PublicationService(
       new PublicationPrismaRepository(prisma as never),
       createNullLogger(),
-      () => cache.invalidateAll(),
+      { invalidateAnalyticsCache: () => cache.invalidateAll() },
     );
     const session: UserSession = {
       userId: data.head.id,
@@ -106,7 +106,12 @@ describe("PublicationService analytics invalidation (integration)", () => {
     await publication.publishAuto(data.report.id, new Date("2026-04-13T12:00:00.000Z"));
     const afterPublish = await analytics.trafficLightHistory(input, session);
 
-    expect(beforePublish).toEqual({ periods: [], rows: [], openRisks: [] });
+    expect(beforePublish).toEqual({
+      periods: [],
+      rows: [],
+      openRisks: [],
+      newRisksWithoutProduct: [],
+    });
     expect(compute).toHaveBeenCalledTimes(2);
     expect(afterPublish.periods).toEqual([
       {
@@ -123,6 +128,7 @@ describe("PublicationService analytics invalidation (integration)", () => {
         projectName: data.project.name,
         statuses: ["green"],
         riskCounts: [0],
+        newRiskCounts: [null],
       },
     ]);
     expect(afterPublish.openRisks).toEqual([0]);

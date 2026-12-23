@@ -58,7 +58,10 @@ describe("pdfExport.request router locale contract", () => {
 
     await caller.pdfExport.request({ reportId: REPORT_ID });
 
-    expect(requestPdfExport).toHaveBeenCalledExactlyOnceWith(REPORT_ID, session, "head", "ru");
+    expect(requestPdfExport).toHaveBeenCalledExactlyOnceWith(REPORT_ID, session, {
+      requestedByRole: "head",
+      locale: "ru",
+    });
   });
 
   it("forwards explicit en locale to PdfExportService", async () => {
@@ -66,7 +69,10 @@ describe("pdfExport.request router locale contract", () => {
 
     await caller.pdfExport.request({ reportId: REPORT_ID, locale: "en" });
 
-    expect(requestPdfExport).toHaveBeenCalledExactlyOnceWith(REPORT_ID, session, "head", "en");
+    expect(requestPdfExport).toHaveBeenCalledExactlyOnceWith(REPORT_ID, session, {
+      requestedByRole: "head",
+      locale: "en",
+    });
   });
 
   it.each(["de", "EN", "", "ru-RU"] as const)("rejects invalid locale %j", async (badLocale) => {

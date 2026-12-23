@@ -136,7 +136,9 @@ test("external image policy rejects moving and mismatched references", () => {
     `redis:${"$" + "{TAG}"}@sha256:${digest}`,
     `redis:8.10.3-alpine@sha256:${digest}`,
   ]) {
-    assert.throws(() => assertReviewedExternalImage("probe", image));
+    assert.throws(() => {
+      assertReviewedExternalImage("probe", image);
+    });
   }
 });
 

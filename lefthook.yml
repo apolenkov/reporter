@@ -9,14 +9,14 @@ pre-commit:
   jobs:
     - name: standards
       # Copied standard files must keep their version.json hashes (shared code standard).
-      run: pnpm standards:check
+      run: pnpm run standards:verify
+    - name: ls-lint
+      run: pnpm run ls-lint
     - name: format
-      run: pnpm exec prettier --check --ignore-unknown {staged_files}
+      run: pnpm run format:staged {staged_files}
     - name: eslint
       glob: "*.{ts,tsx,js,mjs,cjs}"
-      env:
-        NODE_OPTIONS: --max-old-space-size=12288
-      run: pnpm exec eslint --max-warnings 0 --no-warn-ignored {staged_files}
+      run: pnpm run lint:staged {staged_files}
     - name: stylelint
       glob: "*.css"
       run: pnpm exec stylelint --allow-empty-input --max-warnings 0 {staged_files}

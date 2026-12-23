@@ -5,7 +5,9 @@ import { APP_LOGGER } from "../../lib/audit-logger.js";
 import type { AppLogger } from "../../lib/logger/logger.js";
 import { AnalyticsCache, AnalyticsModule } from "../analytics/index.js";
 import {
+  PUBLICATION_EFFECTS,
   PUBLICATION_REPOSITORY,
+  type PublicationEffects,
   type PublicationRepository,
   PublicationService,
 } from "./application/publication.service";
@@ -26,20 +28,21 @@ import { PublicationPrometheusTelemetry } from "./infrastructure/publication-pro
       useExisting: PublicationPrometheusTelemetry,
     },
     {
-      provide: PublicationService,
+      provide: PUBLICATION_EFFECTS,
       useFactory: (
-        repo: PublicationRepository,
-        analyticsCache: AnalyticsCache,
+        analyticsCache: Pick<AnalyticsCache, "invalidateAll">,
         telemetry: PublicationTelemetry,
-        logger: AppLogger,
-      ) =>
-        new PublicationService(
-          repo,
-          logger.child({ service: "PublicationService" }),
-          () => analyticsCache.invalidateAll(),
-          telemetry,
-        ),
-      inject: [PUBLICATION_REPOSITORY, AnalyticsCache, PUBLICATION_TELEMETRY, APP_LOGGER],
+      ): PublicationEffects => ({
+        invalidateAnalyticsCache: () => analyticsCache.invalidateAll(),
+        telemetry,
+      }),
+      inject: [AnalyticsCache, PUBLICATION_TELEMETRY],
+    },
+    {
+      provide: PublicationService,
+      useFactory: (repo: PublicationRepository, logger: AppLogger, effects: PublicationEffects) =>
+        new PublicationService(repo, logger.child({ service: "PublicationService" }), effects),
+      inject: [PUBLICATION_REPOSITORY, APP_LOGGER, PUBLICATION_EFFECTS],
     },
   ],
   exports: [PublicationService],

@@ -231,3 +231,44 @@ script.
 
 - **WHEN** the dictionary has a code that is not a router mutation
 - **THEN** the type-level dictionary test fails until the stale code is removed
+
+### Requirement: Action Log timestamps use the organization time zone
+
+Action Log timestamps in the table, cards and details MUST be formatted through
+the shared organization-time formatter using the organization time zone hydrated
+into the session, including the zone label and the year when the moment is not
+in the current year in that zone. The raw ISO timestamp MUST remain in details.
+Formatting MUST NOT depend on the browser's time zone or on the settings read.
+
+#### Scenario: An event near midnight in another host time zone
+
+- **WHEN** an event falls on a different day in UTC than in the organization's time zone
+- **THEN** the Action Log shows the organization's day and time with the zone label
+- **AND** an event from an earlier year shows its year
+- **AND** Details still contain the raw ISO timestamp
+
+### Requirement: Request code appears only in event details
+
+The Action Log table MUST NOT render a request-code column or header. The
+request code MUST be available in the row's Details with a copy action; copying
+it MUST copy the full code and announce success or failure. A row's details
+cell MUST span the full number of remaining columns, and the loading skeleton
+MUST mirror that column count. Searching by request code MUST still match rows
+on the server.
+
+#### Scenario: An admin views the Action Log table
+
+- **WHEN** the Action Log table renders rows
+- **THEN** its header has five columns and every row has five cells
+- **AND** the main row does not show the request code
+
+#### Scenario: An admin copies the request code from details
+
+- **WHEN** the admin expands Details on an event
+- **THEN** the request code is shown in Details with a copy control
+- **AND** activating the control copies the full code and announces copied or failure
+
+#### Scenario: An admin searches by request code
+
+- **WHEN** the admin types a request code in the search field
+- **THEN** the server query still matches the event with that request code

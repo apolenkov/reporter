@@ -13,8 +13,8 @@ import {
 } from "@weeklyreport/shared";
 
 import {
+  type AnnotationWithThread,
   mapAnnotation,
-  mapEvent,
   type MappedAgentationAnnotation,
   type MappedAgentationSession,
   mapSession,
@@ -30,6 +30,7 @@ import {
   findDeletionForSync,
   lockAgentationSession,
   lockVisibleAnnotation,
+  type SessionRef,
   THREAD_MESSAGES_INCLUDE,
   updateData,
 } from "../agentation-reads/agentation.repository.helpers.js";
@@ -47,50 +48,148 @@ const THREAD_WITH_SESSION_INCLUDE = {
   ...THREAD_MESSAGES_INCLUDE,
 } as const;
 
+const SESSION_ANNOTATIONS_INCLUDE = { annotations: { include: THREAD_MESSAGES_INCLUDE } } as const;
+
 export type AgentationThreadWriteRow = Prisma.AgentationAnnotationGetPayload<{
   include: typeof THREAD_WITH_SESSION_INCLUDE;
 }>;
 
-export interface AgentationEventRecord {
-  readonly sequence: bigint;
-  readonly type: string;
-  readonly sessionId?: string;
-  readonly payload: unknown;
+function newSessionData(
+  access: FeedbackAccess,
+  { id, url }: SessionRef,
+): Prisma.AgentationSessionUncheckedCreateInput {
+  return {
+    id,
+    url,
+    projectId: WEEKLY_REPORT_FEEDBACK_PRODUCT,
+    metadata: Prisma.JsonNull,
+    authorUserId: access.userId,
+    authorReportingGroupId: access.reportingGroupId ?? null,
+    authorRole: access.role,
+    authorName: access.name,
+    authorEmail: access.email,
+  };
+}
+
+interface AnnotationSync {
+  readonly session: SessionRef;
+  readonly sessionId: string;
+  readonly input: AgentationAnnotationCreate;
+}
+
+// A repeated submission gets the stored outcome, a deleted annotation included, and writes nothing.
+async function findSyncReplay(
+  db: Prisma.TransactionClient,
+  access: FeedbackAccess,
+  { session, sessionId, input }: AnnotationSync,
+): Promise<AgentationAnnotationResponse | null> {
+  const key = { sessionId, id: input.id };
+  const tombstone = await findDeletionForSync(db, access, key);
+  if (tombstone) return deletedAnnotationResponse(access, session, { input, tombstone });
+  const existing = await findAnnotationForSync(db, access, key);
+  return existing ? agentationAnnotationResponseSchema.parse(mapAnnotation(existing)) : null;
+}
+
+async function insertAnnotation(
+  db: Prisma.TransactionClient,
+  access: FeedbackAccess,
+  { session, sessionId, input }: AnnotationSync,
+): Promise<AgentationAnnotationResponse> {
+  const proposedId = randomUUID();
+  const row = await db.agentationAnnotation.upsert({
+    where: {
+      sessionId_authorUserId_clientId: {
+        sessionId,
+        authorUserId: access.userId,
+        clientId: input.id,
+      },
+    },
+    update: {},
+    create: annotationData(proposedId, access, { session, input }),
+    include: THREAD_MESSAGES_INCLUDE,
+  });
+  const annotation = agentationAnnotationResponseSchema.parse(mapAnnotation(row));
+  if (row.id === proposedId)
+    await emit(db, {
+      type: "annotation.created",
+      sessionId,
+      annotationId: row.id,
+      payload: annotation,
+      authorUserId: access.userId,
+    });
+  return annotation;
+}
+
+interface AnnotationChange {
+  readonly patch: AgentationAnnotationPatch;
+  readonly role?: AgentationRole;
+  readonly source?: "patch" | "native-delete";
+}
+
+interface AuthoredInput<Input> {
+  readonly input: Input | string;
+  readonly role?: AgentationRole;
+}
+
+interface ThreadEntry {
+  readonly sessionId: string;
+  readonly annotationId: string;
+  readonly role: AgentationRole;
+  readonly content: string;
+}
+
+async function appendThreadMessage(
+  db: Prisma.TransactionClient,
+  access: FeedbackAccess,
+  { sessionId, annotationId, role, content }: ThreadEntry,
+): Promise<void> {
+  const message = await db.agentationThreadMessage.create({
+    data: {
+      id: randomUUID(),
+      annotationId,
+      role,
+      content,
+      timestamp: BigInt(Date.now()),
+      authorUserId: actorId(access, role) ?? null,
+    },
+  });
+  await emit(db, {
+    type: "thread.message",
+    sessionId,
+    annotationId,
+    payload: {
+      id: message.id,
+      role,
+      content: message.content,
+      timestamp: Number(message.timestamp),
+      authorUserId: message.authorUserId,
+    },
+    ...(actorId(access, role) ? { authorUserId: actorId(access, role) } : {}),
+  });
+}
+
+interface ActionSnapshot {
+  readonly sessionId: string;
+  readonly annotations: MappedAgentationAnnotation[];
+  readonly output: string;
   readonly timestamp: string;
 }
 
-const MAX_EVENT_BATCH = 500;
+function actionSnapshot(
+  sessionId: string,
+  rows: readonly AnnotationWithThread[],
+  input: AgentationAction | string,
+): ActionSnapshot {
+  const output = typeof input === "string" ? input : input.output;
+  return {
+    sessionId,
+    annotations: rows.map(mapAnnotation),
+    output,
+    timestamp: new Date().toISOString(),
+  };
+}
 
 export class AgentationPrismaRepository extends AgentationReadRepository {
-  async latestEventSequence(access: FeedbackAccess, sessionId?: string): Promise<bigint> {
-    const result = await this.prisma.agentationEvent.aggregate({
-      where: {
-        ...(sessionId ? { sessionId } : {}),
-        session: sessionScope(access),
-      },
-      _max: { sequence: true },
-    });
-    return result._max.sequence ?? BigInt(0);
-  }
-
-  async events(
-    access: FeedbackAccess,
-    after: bigint,
-    sessionId?: string,
-    limit = MAX_EVENT_BATCH,
-  ): Promise<AgentationEventRecord[]> {
-    const rows = await this.prisma.agentationEvent.findMany({
-      where: {
-        sequence: { gt: after },
-        ...(sessionId ? { sessionId } : {}),
-        session: sessionScope(access),
-      },
-      orderBy: { sequence: "asc" },
-      take: Math.min(MAX_EVENT_BATCH, Math.max(1, Math.trunc(limit))),
-    });
-    return rows.map(mapEvent);
-  }
-
   async createSession(
     access: FeedbackAccess,
     input: AgentationSessionCreate,
@@ -101,22 +200,8 @@ export class AgentationPrismaRepository extends AgentationReadRepository {
       const row = await db.agentationSession.upsert({
         where: { authorUserId_url: { authorUserId: access.userId, url } },
         update: {},
-        create: {
-          id: proposedId,
-          url,
-          projectId: WEEKLY_REPORT_FEEDBACK_PRODUCT,
-          metadata: Prisma.JsonNull,
-          authorUserId: access.userId,
-          authorReportingGroupId: access.reportingGroupId ?? null,
-          authorRole: access.role,
-          authorName: access.name,
-          authorEmail: access.email,
-        },
-        include: {
-          annotations: {
-            include: THREAD_MESSAGES_INCLUDE,
-          },
-        },
+        create: newSessionData(access, { id: proposedId, url }),
+        include: SESSION_ANNOTATIONS_INCLUDE,
       });
       const session = mapSession(row);
       if (row.id === proposedId)
@@ -141,49 +226,21 @@ export class AgentationPrismaRepository extends AgentationReadRepository {
       });
       if (!session) return null;
       if (!(await lockAgentationSession(db, sessionId))) return null;
-      const tombstone = await findDeletionForSync(db, access, sessionId, input.id);
-      if (tombstone) return deletedAnnotationResponse(access, session, input, tombstone);
-      const proposedId = randomUUID();
-      const existing = await findAnnotationForSync(db, access, sessionId, input.id);
-      if (existing) return agentationAnnotationResponseSchema.parse(mapAnnotation(existing));
-      const row = await db.agentationAnnotation.upsert({
-        where: {
-          sessionId_authorUserId_clientId: {
-            sessionId,
-            authorUserId: access.userId,
-            clientId: input.id,
-          },
-        },
-        update: {},
-        create: annotationData(proposedId, access, session, input),
-        include: THREAD_MESSAGES_INCLUDE,
-      });
-      const annotation = agentationAnnotationResponseSchema.parse(mapAnnotation(row));
-      if (row.id === proposedId)
-        await emit(db, {
-          type: "annotation.created",
-          sessionId,
-          annotationId: row.id,
-          payload: annotation,
-          authorUserId: access.userId,
-        });
-      return annotation;
+      const sync = { session, sessionId, input };
+      const replay = await findSyncReplay(db, access, sync);
+      return replay ?? insertAnnotation(db, access, sync);
     });
   }
 
   async updateAnnotation(
     access: FeedbackAccess,
     id: string,
-    patch: AgentationAnnotationPatch,
-    options: {
-      readonly role?: AgentationRole;
-      readonly source?: "patch" | "native-delete";
-    } = {},
+    change: AnnotationChange,
   ): Promise<MappedAgentationAnnotation | null> {
-    const { role = "human", source = "patch" } = options;
+    const { patch, role = "human", source = "patch" } = change;
     return this.prisma.$transaction(async (db) => {
       const current = await db.agentationAnnotation.findFirst({
-        where: { id, ...annotationPatchScope(access, patch, role, source) },
+        where: { id, ...annotationPatchScope(access, { patch, actor: role, source }) },
         include: THREAD_MESSAGES_INCLUDE,
       });
       if (!current) return null;
@@ -209,18 +266,16 @@ export class AgentationPrismaRepository extends AgentationReadRepository {
   async addThreadMessage(
     access: FeedbackAccess,
     id: string,
-    input: AgentationThread | string,
-    role: AgentationRole = "human",
+    reply: AuthoredInput<AgentationThread>,
   ): Promise<MappedAgentationAnnotation | null> {
-    const row = await this.addThreadMessageForInbox(access, id, input, role);
+    const row = await this.addThreadMessageForInbox(access, id, reply);
     return row ? mapAnnotation(row) : null;
   }
 
   async addThreadMessageForInbox(
     access: FeedbackAccess,
     id: string,
-    input: AgentationThread | string,
-    role: AgentationRole = "human",
+    { input, role = "human" }: AuthoredInput<AgentationThread>,
   ): Promise<AgentationThreadWriteRow | null> {
     return this.prisma.$transaction(async (db) => {
       const current = await lockVisibleAnnotation(db, access, id);
@@ -228,60 +283,27 @@ export class AgentationPrismaRepository extends AgentationReadRepository {
       // One slot stays reserved for the dismissal reason.
       await assertThreadHasRoom(db, id, 1);
       const content = typeof input === "string" ? input : input.content;
-      const message = await db.agentationThreadMessage.create({
-        data: {
-          id: randomUUID(),
-          annotationId: id,
-          role,
-          content,
-          timestamp: BigInt(Date.now()),
-          authorUserId: actorId(access, role) ?? null,
-        },
-      });
-      await emit(db, {
-        type: "thread.message",
-        sessionId: current.sessionId,
-        annotationId: id,
-        payload: {
-          id: message.id,
-          role,
-          content: message.content,
-          timestamp: Number(message.timestamp),
-          authorUserId: message.authorUserId,
-        },
-        ...(actorId(access, role) ? { authorUserId: actorId(access, role) } : {}),
-      });
-      const row = await db.agentationAnnotation.findUnique({
+      const { sessionId } = current;
+      await appendThreadMessage(db, access, { sessionId, annotationId: id, role, content });
+      return db.agentationAnnotation.findUnique({
         where: { id },
         include: THREAD_WITH_SESSION_INCLUDE,
       });
-      return row;
     });
   }
 
   async action(
     access: FeedbackAccess,
     sessionId: string,
-    input: AgentationAction | string,
-    role: AgentationRole = "human",
+    { input, role = "human" }: AuthoredInput<AgentationAction>,
   ): Promise<number | null> {
     return this.prisma.$transaction(async (db) => {
       const session = await db.agentationSession.findFirst({
         where: { id: sessionId, ...sessionScope(access) },
-        include: {
-          annotations: {
-            include: THREAD_MESSAGES_INCLUDE,
-          },
-        },
+        include: SESSION_ANNOTATIONS_INCLUDE,
       });
       if (!session) return null;
-      const output = typeof input === "string" ? input : input.output;
-      const payload = {
-        sessionId,
-        annotations: session.annotations.map(mapAnnotation),
-        output,
-        timestamp: new Date().toISOString(),
-      };
+      const payload = actionSnapshot(sessionId, session.annotations, input);
       assertActionEventFits(payload);
       await emit(db, {
         type: "action.requested",

@@ -315,24 +315,92 @@ describe("AiTab", () => {
     await user.type(plannerPrompt, "A-only unsaved instructions");
 
     await user.click(screen.getByRole("button", { name: "Summary Assistant" }));
+    const dialog = await screen.findByRole("alertdialog");
+    await user.click(within(dialog).getByRole("button", { name: "Discard" }));
     expect(await screen.findByRole("button", { name: "Summary Assistant" })).toBeTruthy();
     expect(screen.getByLabelText("planner prompt")).not.toHaveValue("A-only unsaved instructions");
     expect(screen.getByLabelText("planner prompt")).toHaveValue(
       "Plan only supported retrieval work 3",
     );
+    const summaryPlannerPrompt = screen.getByLabelText("planner prompt");
+    await user.clear(summaryPlannerPrompt);
+    await user.type(summaryPlannerPrompt, "B-only saved instructions");
     await user.click(screen.getByRole("button", { name: "Save Draft" }));
     await waitFor(() =>
       expect(draftMutation.calls).toContainEqual({
         featureKey: "report-summary-assistant",
         baseRevisionId: ACTIVE_ID,
         promptContents: {
-          planner: "Plan only supported retrieval work 3",
+          planner: "B-only saved instructions",
           "planner-repair": "Repair the plan without broadening scope 3",
           "grounded-answer": "Answer from the supplied evidence 3",
           "citation-repair": "Repair citations from allowed sources 3",
         },
       }),
     );
+  });
+
+  it("keeps Save Draft unavailable with a reason until prompt edits change the revision", async () => {
+    navigation.search = "tab=ai";
+    renderWorkspace(
+      makeFeature(
+        makeBundle({
+          id: CANDIDATE_ID,
+          revision: 2,
+          lifecycle: "draft",
+          hash: HASH_B,
+        }),
+      ),
+    );
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("tab", { name: "Features" }));
+    await screen.findByRole("button", { name: "Report Assistant" });
+    const save = screen.getByRole("button", { name: "Save Draft" });
+    expect(save).toBeDisabled();
+    expect(save).toHaveAccessibleDescription("No changes to save.");
+    const plannerPrompt = screen.getByLabelText<HTMLTextAreaElement>("planner prompt");
+    const original = plannerPrompt.value;
+    await user.clear(plannerPrompt);
+    await user.type(plannerPrompt, "A changed planner prompt");
+    expect(save).toBeEnabled();
+    await user.clear(plannerPrompt);
+    await user.type(plannerPrompt, original);
+    expect(save).toBeDisabled();
+  });
+
+  it("treats the resolved default feature as already selected before the URL names it", async () => {
+    navigation.search = "tab=ai&aiTab=features";
+    const featureA = makeFeature(
+      makeBundle({
+        id: CANDIDATE_ID,
+        revision: 2,
+        lifecycle: "draft",
+        hash: HASH_B,
+        featureKey: "lead-report-assistant",
+      }),
+    );
+    const featureB = makeFeature(
+      makeBundle({
+        id: "44444444-4444-4444-8444-444444444444",
+        revision: 3,
+        lifecycle: "draft",
+        hash: HASH_B,
+        featureKey: "report-summary-assistant",
+      }),
+      "report-summary-assistant",
+    );
+    renderWorkspace(featureA, [featureB]);
+    const user = userEvent.setup();
+    await screen.findByRole("button", { name: "Report Assistant" });
+    const plannerPrompt = await screen.findByLabelText("planner prompt");
+    await user.clear(plannerPrompt);
+    await user.type(plannerPrompt, "kept edit");
+    await user.click(screen.getByRole("button", { name: "Report Assistant" }));
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    expect(plannerPrompt).toHaveValue("kept edit");
+    await user.click(screen.getByRole("button", { name: "Summary Assistant" }));
+    expect(await screen.findByRole("alertdialog")).toBeInTheDocument();
+    expect(plannerPrompt).toHaveValue("kept edit");
   });
 });
 

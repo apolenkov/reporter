@@ -200,7 +200,9 @@ describe("dev.wipeAndReseed — one reseed at a time", () => {
     execFileMock.mockImplementationOnce(
       () =>
         new Promise((resolve) => {
-          release = () => resolve({ stdout: "ok", stderr: "" });
+          release = () => {
+            resolve({ stdout: "ok", stderr: "" });
+          };
         }),
     );
 

@@ -79,6 +79,38 @@ redis.call('PEXPIRE', KEYS[1], tonumber(ARGV[2]) * 2)
 return 1
 `;
 
+interface AcquireRequest {
+  readonly token: string;
+  readonly budgetKey: string;
+  readonly leaseKey: string;
+  readonly cancelKey: string;
+}
+
+function createAcquireRequest(actorId: string): AcquireRequest {
+  const token = randomUUID();
+  return {
+    token,
+    budgetKey: `${KEY_PREFIX}budget:${actorId}`,
+    leaseKey: `${KEY_PREFIX}leases:${actorId}`,
+    cancelKey: `${KEY_PREFIX}cancel:${token}`,
+  };
+}
+
+function isAcquireDecision(result: unknown): result is readonly [number, number, number] {
+  return (
+    Array.isArray(result) &&
+    result.length === DECISION_PART_COUNT &&
+    result.every((value) => typeof value === "number")
+  );
+}
+
+interface GrantedLease {
+  readonly token: string;
+  readonly leaseKey: string;
+  readonly controller: AbortController;
+  released: boolean;
+}
+
 export class ReportAssistantResourceGuard
   implements ReportAssistantResourceGuardPort, OnModuleDestroy
 {
@@ -111,56 +143,58 @@ export class ReportAssistantResourceGuard
     if (this.destroyed) {
       return { kind: "denied", reason: "unavailable", retryAfterSeconds: 1 };
     }
-    const token = randomUUID();
-    const budgetKey = `${KEY_PREFIX}budget:${actorId}`;
-    const leaseKey = `${KEY_PREFIX}leases:${actorId}`;
-    const cancelKey = `${KEY_PREFIX}cancel:${token}`;
+    const request = createAcquireRequest(actorId);
     try {
-      const result = await this.redis.eval(
-        REPORT_ASSISTANT_ACQUIRE_SCRIPT,
-        ACQUIRE_KEY_COUNT,
-        budgetKey,
-        leaseKey,
-        cancelKey,
-        WINDOW_MS,
-        REQUEST_LIMIT,
-        MAX_IN_FLIGHT,
-        LEASE_MS,
-        token,
-      );
-      if (
-        !Array.isArray(result) ||
-        result.length !== DECISION_PART_COUNT ||
-        result.some((value) => typeof value !== "number")
-      ) {
+      const result = await this.evalAcquire(request);
+      if (!isAcquireDecision(result)) {
         throw new Error("report assistant resource guard returned an invalid decision");
       }
-      if (result[0] !== 1) {
-        const reason = denialReason(result[1]);
+      const [granted, denialCode, retryAfterMs] = result;
+      if (granted !== 1) {
+        const reason = denialReason(denialCode);
         this.observe("denied", reason);
         return {
           kind: "denied",
           reason,
-          retryAfterSeconds: Math.max(1, Math.ceil(result[2] / MILLISECONDS_PER_SECOND)),
+          retryAfterSeconds: Math.max(1, Math.ceil(retryAfterMs / MILLISECONDS_PER_SECOND)),
         };
       }
-      return this.grantLease(token, leaseKey);
+      return this.grantLease(request.token, request.leaseKey);
     } catch (error) {
-      await this.redis
-        .eval(
-          REPORT_ASSISTANT_CANCEL_SCRIPT,
-          CANCEL_KEY_COUNT,
-          budgetKey,
-          leaseKey,
-          cancelKey,
-          token,
-          CANCEL_TOMBSTONE_MS,
-        )
-        .catch(() => undefined);
+      await this.cancelAcquire(request);
       this.observe("denied", "unavailable");
       this.logUnavailable("deny", error);
       return { kind: "denied", reason: "unavailable", retryAfterSeconds: 1 };
     }
+  }
+
+  private evalAcquire(request: AcquireRequest): Promise<unknown> {
+    return this.redis.eval(
+      REPORT_ASSISTANT_ACQUIRE_SCRIPT,
+      ACQUIRE_KEY_COUNT,
+      request.budgetKey,
+      request.leaseKey,
+      request.cancelKey,
+      WINDOW_MS,
+      REQUEST_LIMIT,
+      MAX_IN_FLIGHT,
+      LEASE_MS,
+      request.token,
+    );
+  }
+
+  private async cancelAcquire(request: AcquireRequest): Promise<void> {
+    await this.redis
+      .eval(
+        REPORT_ASSISTANT_CANCEL_SCRIPT,
+        CANCEL_KEY_COUNT,
+        request.budgetKey,
+        request.leaseKey,
+        request.cancelKey,
+        request.token,
+        CANCEL_TOMBSTONE_MS,
+      )
+      .catch(() => undefined);
   }
 
   private grantLease(token: string, leaseKey: string): ReportAssistantResourceDecision {
@@ -172,52 +206,60 @@ export class ReportAssistantResourceGuard
     }
     this.observe("granted", "none");
     const controller = new AbortController();
-    const leaseState = { released: false };
-    const stopRenewal = (): void => {
-      const active = this.activeLeases.get(token);
-      if (!active) return;
-      clearInterval(active.renewalTimer);
-      this.activeLeases.delete(token);
-    };
-    const renew = async (): Promise<void> => {
-      if (leaseState.released || controller.signal.aborted || this.destroyed) return;
-      try {
-        const renewed = await this.redis.eval(
-          REPORT_ASSISTANT_RENEW_SCRIPT,
-          1,
-          leaseKey,
-          token,
-          LEASE_MS,
-        );
-        if (renewed !== 1) {
-          this.observe("renew_failed", "expired");
-          controller.abort();
-          stopRenewal();
-        }
-      } catch (error) {
-        this.observe("renew_failed", "unavailable");
-        this.logUnavailable("renew_failed", error);
-        controller.abort();
-        stopRenewal();
-      }
-    };
-    const renewalTimer = setInterval(() => {
-      void renew();
-    }, LEASE_RENEWAL_INTERVAL_MS);
-    renewalTimer.unref();
-    this.activeLeases.set(token, { controller, renewalTimer, leaseKey });
+    const lease: GrantedLease = { token, leaseKey, controller, released: false };
+    this.startRenewal(lease);
     return {
       kind: "granted",
       lease: {
         signal: controller.signal,
         release: async () => {
-          if (leaseState.released) return;
-          leaseState.released = true;
-          stopRenewal();
+          if (lease.released) return;
+          lease.released = true;
+          this.stopRenewal(token);
           if (!this.destroyed) await this.release(leaseKey, token);
         },
       },
     };
+  }
+
+  private startRenewal(lease: Readonly<GrantedLease>): void {
+    const { token, leaseKey, controller } = lease;
+    const renewalTimer = setInterval(() => {
+      void this.renewLease(lease);
+    }, LEASE_RENEWAL_INTERVAL_MS);
+    renewalTimer.unref();
+    this.activeLeases.set(token, { controller, renewalTimer, leaseKey });
+  }
+
+  private stopRenewal(token: string): void {
+    const active = this.activeLeases.get(token);
+    if (!active) return;
+    clearInterval(active.renewalTimer);
+    this.activeLeases.delete(token);
+  }
+
+  private async renewLease(lease: Readonly<GrantedLease>): Promise<void> {
+    const { token, leaseKey, controller } = lease;
+    if (lease.released || controller.signal.aborted || this.destroyed) return;
+    try {
+      const renewed = await this.redis.eval(
+        REPORT_ASSISTANT_RENEW_SCRIPT,
+        1,
+        leaseKey,
+        token,
+        LEASE_MS,
+      );
+      if (renewed !== 1) {
+        this.observe("renew_failed", "expired");
+        controller.abort();
+        this.stopRenewal(token);
+      }
+    } catch (error) {
+      this.observe("renew_failed", "unavailable");
+      this.logUnavailable("renew_failed", error);
+      controller.abort();
+      this.stopRenewal(token);
+    }
   }
 
   private async release(leaseKey: string, token: string): Promise<void> {
@@ -262,7 +304,9 @@ export class ReportAssistantResourceGuard
       clearInterval(renewalTimer);
     }
     const budget = Promise.withResolvers<undefined>();
-    const deadline = setTimeout(() => budget.resolve(undefined), SHUTDOWN_RELEASE_MS);
+    const deadline = setTimeout(() => {
+      budget.resolve(undefined);
+    }, SHUTDOWN_RELEASE_MS);
     deadline.unref();
     await Promise.race([
       Promise.all(leases.map(([token, { leaseKey }]) => this.release(leaseKey, token))),

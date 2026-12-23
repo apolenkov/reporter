@@ -7,13 +7,13 @@ const client = vi.hoisted(() => ({
   query: vi.fn<() => Promise<{ rows: { datname: string }[] }>>(() => Promise.resolve({ rows: [] })),
 }));
 const Client = vi.hoisted(() =>
-  vi.fn(
-    class FakeClient {
-      readonly connect = client.connect;
-      readonly end = client.end;
-      readonly query = client.query;
-    },
-  ),
+  vi.fn(function () {
+    return {
+      connect: client.connect,
+      end: client.end,
+      query: client.query,
+    };
+  }),
 );
 
 vi.mock("pg", () => ({ default: { Client } }));
@@ -72,6 +72,62 @@ describe("create E2E database boundary", () => {
 
 const primaryError = new Error("Synthetic client failure");
 const cleanupError = new Error("Synthetic client end failure");
+
+interface Scenario {
+  readonly name: string;
+  readonly connectFailed: boolean;
+  readonly queryFailed: boolean;
+  readonly primary: unknown;
+  readonly endFailed: boolean;
+}
+
+// Replaces the client calls with the scripted outcomes and records their order.
+function scriptClient(scenario: Scenario, events: string[]): void {
+  client.connect.mockImplementation(() => {
+    events.push("connect");
+    return scenario.connectFailed ? rejectWith(scenario.primary) : Promise.resolve();
+  });
+  client.query.mockImplementation(() => {
+    events.push("query");
+    return scenario.queryFailed ? rejectWith(scenario.primary) : Promise.resolve({ rows: [] });
+  });
+  client.end.mockImplementation(() => {
+    events.push("end");
+    return scenario.endFailed ? Promise.reject(cleanupError) : Promise.resolve();
+  });
+}
+
+async function expectAggregateFailure(
+  operation: Promise<void>,
+  scenario: Scenario,
+  hasPrimary: boolean,
+): Promise<void> {
+  let failure: unknown;
+  try {
+    await operation;
+  } catch (error) {
+    failure = error;
+  }
+  expect(failure).toBeInstanceOf(AggregateError);
+  const aggregate = failure as AggregateError;
+  expect(aggregate.errors).toEqual(hasPrimary ? [scenario.primary, cleanupError] : [cleanupError]);
+  expect(aggregate.cause).toBe(hasPrimary ? scenario.primary : undefined);
+}
+
+async function expectOutcome(
+  operation: Promise<void>,
+  scenario: Scenario,
+  events: readonly string[],
+): Promise<void> {
+  const hasPrimary = scenario.connectFailed || scenario.queryFailed;
+  if (!hasPrimary && !scenario.endFailed) {
+    await expect(operation).resolves.toBeUndefined();
+    expect(events).toEqual(["connect", "query", "query", "end"]);
+  } else if (scenario.endFailed) {
+    await expectAggregateFailure(operation, scenario, hasPrimary);
+  } else await expect(operation).rejects.toBe(scenario.primary);
+}
+
 it.each([
   {
     name: "success",
@@ -138,37 +194,8 @@ it.each([
   },
 ])("preserves the public client lifecycle: $name", async (scenario) => {
   const events: string[] = [];
-  client.connect.mockImplementation(() => {
-    events.push("connect");
-    return scenario.connectFailed ? rejectWith(scenario.primary) : Promise.resolve();
-  });
-  client.query.mockImplementation(() => {
-    events.push("query");
-    return scenario.queryFailed ? rejectWith(scenario.primary) : Promise.resolve({ rows: [] });
-  });
-  client.end.mockImplementation(() => {
-    events.push("end");
-    return scenario.endFailed ? Promise.reject(cleanupError) : Promise.resolve();
-  });
-  const operation = createE2eDatabase(environment);
-  const hasPrimary = scenario.connectFailed || scenario.queryFailed;
-  if (!hasPrimary && !scenario.endFailed) {
-    await expect(operation).resolves.toBeUndefined();
-    expect(events).toEqual(["connect", "query", "query", "end"]);
-  } else if (scenario.endFailed) {
-    let failure: unknown;
-    try {
-      await operation;
-    } catch (error) {
-      failure = error;
-    }
-    expect(failure).toBeInstanceOf(AggregateError);
-    const aggregate = failure as AggregateError;
-    expect(aggregate.errors).toEqual(
-      hasPrimary ? [scenario.primary, cleanupError] : [cleanupError],
-    );
-    expect(aggregate.cause).toBe(hasPrimary ? scenario.primary : undefined);
-  } else await expect(operation).rejects.toBe(scenario.primary);
+  scriptClient(scenario, events);
+  await expectOutcome(createE2eDatabase(environment), scenario, events);
   expect(client.end).toHaveBeenCalledOnce();
   expect(events.at(-1)).toBe("end");
   if (scenario.connectFailed) expect(client.query).not.toHaveBeenCalled();

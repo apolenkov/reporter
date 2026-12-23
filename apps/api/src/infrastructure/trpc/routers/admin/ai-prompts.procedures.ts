@@ -52,7 +52,10 @@ interface AdminAiPromptProceduresFields {
 
 export type AdminAiPromptProcedures = TrpcProcedureRecord<AdminAiPromptProceduresFields>;
 
-export function createAdminAiPromptProcedures(deps: AdminAiPromptDeps): AdminAiPromptProcedures {
+type PromptAuthoringProcedures = Pick<AdminAiPromptProcedures, "list" | "get" | "draft">;
+type PromptReleaseProcedures = Pick<AdminAiPromptProcedures, "activate" | "restore" | "discard">;
+
+function createPromptAuthoringProcedures(deps: AdminAiPromptDeps): PromptAuthoringProcedures {
   return {
     list: adminProcedure
       .output(aiPromptCatalogReadSchema)
@@ -70,6 +73,11 @@ export function createAdminAiPromptProcedures(deps: AdminAiPromptDeps): AdminAiP
       .mutation(({ input, ctx }) =>
         withDomainErrorMapping(() => deps.aiPromptService.draft(input, ctx.session.userId)),
       ),
+  };
+}
+
+function createPromptReleaseProcedures(deps: AdminAiPromptDeps): PromptReleaseProcedures {
+  return {
     activate: adminProcedure
       .input(aiPromptActivationInputSchema)
       .use(captureMutationAuditInputMiddleware)
@@ -92,4 +100,8 @@ export function createAdminAiPromptProcedures(deps: AdminAiPromptDeps): AdminAiP
         withDomainErrorMapping(() => deps.aiPromptService.discard(input, ctx.session.userId)),
       ),
   };
+}
+
+export function createAdminAiPromptProcedures(deps: AdminAiPromptDeps): AdminAiPromptProcedures {
+  return { ...createPromptAuthoringProcedures(deps), ...createPromptReleaseProcedures(deps) };
 }

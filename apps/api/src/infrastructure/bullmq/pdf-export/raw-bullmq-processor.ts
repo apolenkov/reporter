@@ -36,12 +36,10 @@ class WorkerLifecycle<TData> {
     // fallback cannot interrupt an in-flight job: it runs until it finishes or
     // the process exits, then stalled-job recovery takes it over. A job longer
     // than both deadlines makes this close reject.
-    await closeBullMqResource(
-      "worker",
-      () => worker.close(),
-      () => worker.close(true),
-      onCloseError,
-    );
+    await closeBullMqResource("worker", () => worker.close(), {
+      forceClose: () => worker.close(true),
+      onLateError: onCloseError,
+    });
   };
 }
 
@@ -73,37 +71,43 @@ export abstract class RawBullMqProcessor<TData extends JobTraceContext>
   protected readonly extraWorkerOptions = (): Partial<WorkerOptions> => ({});
 
   readonly onModuleInit = (): void => {
-    const worker = new Worker<TData>(
-      this.queueName,
-      (job: Job<TData>) =>
-        runInJobTraceContext(job.data, this.spanName, this.cls, async () => {
-          try {
-            return await this.processJob(job);
-          } catch (error) {
-            Sentry.captureException(error);
-            throw error;
-          }
-        }),
-      { ...getBullMQOptions(this.env), ...this.extraWorkerOptions() },
-    );
-
-    worker.on("failed", (job, error) => {
-      const hook = runInJobTraceContext(
-        job?.data,
-        `${this.spanName}.failed`,
-        this.cls,
-        async () => {
-          try {
-            await this.onJobFailed(job, error);
-          } catch (failureHandlerError) {
-            Sentry.captureException(failureHandlerError);
-          }
-        },
-      );
-      this.pendingFailedHooks.add(hook);
-      void hook.finally(() => this.pendingFailedHooks.delete(hook));
+    const worker = new Worker<TData>(this.queueName, this.runJob, {
+      ...getBullMQOptions(this.env),
+      ...this.extraWorkerOptions(),
     });
+
+    worker.on("failed", this.trackFailedHook);
     this.lifecycle.start(worker);
+    this.trackLiveness(worker);
+  };
+
+  private readonly runJob = (job: Job<TData>): Promise<unknown> =>
+    runInJobTraceContext(job.data, { spanName: this.spanName, cls: this.cls }, async () => {
+      try {
+        return await this.processJob(job);
+      } catch (error) {
+        Sentry.captureException(error);
+        throw error;
+      }
+    });
+
+  private readonly trackFailedHook = (job: Job<TData> | undefined, error: Error): void => {
+    const hook = runInJobTraceContext(
+      job?.data,
+      { spanName: `${this.spanName}.failed`, cls: this.cls },
+      async () => {
+        try {
+          await this.onJobFailed(job, error);
+        } catch (failureHandlerError) {
+          Sentry.captureException(failureHandlerError);
+        }
+      },
+    );
+    this.pendingFailedHooks.add(hook);
+    void hook.finally(() => this.pendingFailedHooks.delete(hook));
+  };
+
+  private readonly trackLiveness = (worker: Worker<TData>): void => {
     const registration = this.workerLiveness?.register(this.queueName, worker);
     this.registration = registration ?? null;
     const recoverWhenReady = (): void => {
@@ -142,7 +146,9 @@ export abstract class RawBullMqProcessor<TData extends JobTraceContext>
   private readonly drainFailedHooks = async (): Promise<void> => {
     if (this.pendingFailedHooks.size === 0) return;
     const timeout = Promise.withResolvers<"timeout">();
-    const timer = setTimeout(() => timeout.resolve("timeout"), BULLMQ_FAILED_HOOK_DRAIN_TIMEOUT_MS);
+    const timer = setTimeout(() => {
+      timeout.resolve("timeout");
+    }, BULLMQ_FAILED_HOOK_DRAIN_TIMEOUT_MS);
     timer.unref();
     const drained = Promise.allSettled(this.pendingFailedHooks);
     try {

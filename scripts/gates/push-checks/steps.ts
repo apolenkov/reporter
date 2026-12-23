@@ -46,16 +46,18 @@ const fullStep = (id: string, script: string): CheckStep => ({
 });
 
 export const FULL_CHECK_STEPS: readonly CheckStep[] = [
+  // ls-lint lists the ignored folders once, at its start: a .turbo folder that turbo
+  // creates later in a fresh clone would fail it. The format check only shares the wait.
+  { ...fullStep("ls-lint", "ls-lint"), phase: 0 },
+  { ...fullStep("format:check", "format:check"), phase: 0 },
   DB_GENERATE_STEP,
-  fullStep("standards:check", "standards:check"),
-  fullStep("format:check", "format:check"),
-  fullStep("lint:ls-lint", "lint:ls-lint"),
+  fullStep("standards:verify", "standards:verify"),
   fullStep("lint:eslint", "lint:eslint"),
   fullStep("lint:structure", "lint:structure"),
   fullStep("lint:stylelint", "lint:stylelint"),
   fullStep("lint:runtime-node", "lint:runtime-node"),
   fullStep("lint:cleanliness", "lint:cleanliness"),
-  fullStep("lint:knip", "lint:knip"),
+  fullStep("unused", "unused"),
   fullStep("layers", "layers"),
   fullStep("copies", "copies"),
   fullStep("typecheck", "typecheck"),

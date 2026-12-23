@@ -12,6 +12,64 @@ import { ReviewAccessError, ReviewNotFoundError } from "../application/review.se
 import { ReviewActionsService } from "../application/review-actions.service.js";
 import { ReviewActionsPrismaRepository } from "./review-actions.prisma-repository.js";
 
+type SeedData = Awaited<ReturnType<typeof seedTestData>>;
+type TestPrisma = ReturnType<typeof createTestPrisma>;
+type RecordKind = "risk" | "decision";
+
+interface PrivateRecord {
+  readonly kind: RecordKind;
+  readonly missing: "impact" | "mitigation";
+  readonly id: string;
+}
+
+const riskDetails = (missing: PrivateRecord["missing"], complete: boolean) => ({
+  impact: complete || missing !== "impact" ? "Date slips" : null,
+  mitigation: complete || missing !== "mitigation" ? "Second vendor" : null,
+});
+
+const setCompleteness = (
+  prisma: TestPrisma,
+  { kind, missing, id }: PrivateRecord,
+  complete: boolean,
+) =>
+  kind === "risk"
+    ? prisma.risk.update({ where: { id }, data: riskDetails(missing, complete) })
+    : prisma.decision.update({
+        where: { id },
+        data: { impact: complete ? "Date slips" : null },
+      });
+
+const findRecord = (prisma: TestPrisma, kind: RecordKind, id: string) =>
+  kind === "risk"
+    ? prisma.risk.findUniqueOrThrow({ where: { id } })
+    : prisma.decision.findUniqueOrThrow({ where: { id } });
+
+function createRecord(prisma: TestPrisma, kind: RecordKind, data: SeedData) {
+  const common = {
+    reportSectionId: data.section.id,
+    impact: "Date slips",
+    stageNames: ["Development"],
+  };
+  return kind === "risk"
+    ? prisma.risk.create({
+        data: {
+          ...common,
+          projectId: data.project.id,
+          risk: "Vendor may slip",
+          mitigation: "Second vendor",
+          severity: "at-risk",
+        },
+      })
+    : prisma.decision.create({
+        data: {
+          ...common,
+          productId: data.project.id,
+          text: "Choose vendor",
+          owner: "Lead",
+        },
+      });
+}
+
 // The writer's locked recheck remains necessary for races. These real-query
 // tests additionally prove that already-private anchors stop at the service
 // precheck, before group permissions or a coordinated writer are reached.
@@ -23,28 +81,14 @@ describe.each([
   const prisma = createTestPrisma();
   const repo = new ReviewActionsPrismaRepository(prisma as unknown as PrismaService);
   const service = new ReviewActionsService(repo);
-  let data: Awaited<ReturnType<typeof seedTestData>>;
+  let data: SeedData;
   let recordId: string;
 
   const anchor = () => (kind === "risk" ? { riskId: recordId } : { decisionId: recordId });
   const comments = () => prisma.recordComment.findMany({ orderBy: { id: "asc" } });
   const setComplete = (complete: boolean) =>
-    kind === "risk"
-      ? prisma.risk.update({
-          where: { id: recordId },
-          data: {
-            impact: complete || missing !== "impact" ? "Date slips" : null,
-            mitigation: complete || missing !== "mitigation" ? "Second vendor" : null,
-          },
-        })
-      : prisma.decision.update({
-          where: { id: recordId },
-          data: { impact: complete ? "Date slips" : null },
-        });
-  const record = () =>
-    kind === "risk"
-      ? prisma.risk.findUniqueOrThrow({ where: { id: recordId } })
-      : prisma.decision.findUniqueOrThrow({ where: { id: recordId } });
+    setCompleteness(prisma, { kind, missing, id: recordId }, complete);
+  const record = () => findRecord(prisma, kind, recordId);
 
   async function reviewer(role: "head" | "admin" | "viewer") {
     await prisma.user.update({ where: { id: data.head.id }, data: { role } });
@@ -64,30 +108,7 @@ describe.each([
   beforeEach(async () => {
     await cleanDatabase();
     data = await seedTestData(prisma);
-    const common = {
-      reportSectionId: data.section.id,
-      impact: "Date slips",
-      stageNames: ["Development"],
-    };
-    const created =
-      kind === "risk"
-        ? await prisma.risk.create({
-            data: {
-              ...common,
-              projectId: data.project.id,
-              risk: "Vendor may slip",
-              mitigation: "Second vendor",
-              severity: "at-risk",
-            },
-          })
-        : await prisma.decision.create({
-            data: {
-              ...common,
-              productId: data.project.id,
-              text: "Choose vendor",
-              owner: "Lead",
-            },
-          });
+    const created = await createRecord(prisma, kind, data);
     recordId = created.id;
   });
 

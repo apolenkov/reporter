@@ -2,6 +2,10 @@ import { Button } from "@weeklyreport/ui/components/ui/button";
 import { type JSX, useRef } from "react";
 
 import { useTranslations } from "../../../../../../i18n/provider";
+import {
+  requestJumpTarget,
+  STATUS_EDITOR_TARGET,
+} from "../../../../../../shared/lib/keyboard/keyboard-events";
 import { ConfirmationDialog } from "../../../../../../shared/ui/dialogs/confirmation-dialog";
 import type { LeadFormLoadedViewModel } from "../../../../../report-sections";
 import type { LeadFormDialogsWriteActions } from "../lead-form-dialogs/lead-form-dialogs";
@@ -78,8 +82,8 @@ function SubmitConfirmDialog({
   const t = useTranslations("leadHeader");
   const statusTarget = useRef<HTMLElement | null>(null);
   const setStatusesRef = useRef<HTMLButtonElement>(null);
-  const hasUnsetStatuses =
-    promotions?.some((status) => status.kind === "product" || status.kind === "activity") ?? false;
+  // Every promotion is an unset status, an own stage as much as a product.
+  const hasUnsetStatuses = Boolean(promotions?.length);
   return (
     <ConfirmationDialog
       restoreFocusRef={statusTarget}
@@ -108,11 +112,12 @@ function SubmitConfirmDialog({
           <Button
             ref={setStatusesRef}
             type="button"
-            variant={hasUnsetStatuses ? "default" : "outline"}
             size="touch"
             disabled={submitPending}
             onClick={() => {
-              const panel = document.getElementById("overview-status-editor");
+              // The guided screen mounts the editor on another step.
+              requestJumpTarget(STATUS_EDITOR_TARGET);
+              const panel = document.getElementById(STATUS_EDITOR_TARGET);
               if (panel instanceof HTMLDetailsElement) {
                 panel.open = true;
                 statusTarget.current = panel.querySelector("summary");

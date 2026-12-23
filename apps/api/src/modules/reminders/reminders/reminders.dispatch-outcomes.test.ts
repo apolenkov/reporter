@@ -109,7 +109,7 @@ describe("composed reminder dispatch outcomes", () => {
       new Error("Persistence unavailable"),
     );
     await expect(
-      service.scope.dispatchPendingReminders(session, reportId, ruleId),
+      service.scope.dispatchPendingReminders(session, { reportId, ruleId }),
     ).resolves.toEqual({
       queued: 1,
       alreadyRequested: 0,
@@ -125,7 +125,7 @@ describe("composed reminder dispatch outcomes", () => {
   it("retains mixed results and retries only the failed recipient", async () => {
     const { service, executions, enqueue, failingEmails } = createDispatchHarness();
     await expect(
-      service.scope.dispatchPendingReminders(session, reportId, ruleId),
+      service.scope.dispatchPendingReminders(session, { reportId, ruleId }),
     ).resolves.toEqual({
       queued: 1,
       alreadyRequested: 0,
@@ -146,7 +146,7 @@ describe("composed reminder dispatch outcomes", () => {
 
     // A failed manual revival must stay failed rather than enter the success tally.
     await expect(
-      service.scope.dispatchPendingReminders(session, reportId, ruleId),
+      service.scope.dispatchPendingReminders(session, { reportId, ruleId }),
     ).resolves.toEqual({
       queued: 0,
       alreadyRequested: 1,
@@ -155,7 +155,7 @@ describe("composed reminder dispatch outcomes", () => {
     });
     failingEmails.clear();
     await expect(
-      service.scope.dispatchPendingReminders(session, reportId, ruleId),
+      service.scope.dispatchPendingReminders(session, { reportId, ruleId }),
     ).resolves.toEqual({
       queued: 1,
       alreadyRequested: 1,
@@ -179,7 +179,7 @@ describe("composed reminder dispatch outcomes", () => {
     const { service, failingEmails } = createDispatchHarness();
     failingEmails.add("bob@test.local");
     await expect(
-      service.scope.dispatchPendingReminders(session, reportId, ruleId),
+      service.scope.dispatchPendingReminders(session, { reportId, ruleId }),
     ).resolves.toEqual({
       queued: 0,
       alreadyRequested: 0,

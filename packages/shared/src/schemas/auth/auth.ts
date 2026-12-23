@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { organizationPublicSchema } from "../organization/organization.js";
+import { sessionOrganizationSchema } from "../organization/organization.js";
 
 const MAX_REPORTING_GROUP_NAME_LENGTH = 200;
 const ROLE_VALUES = ["lead", "head", "admin", "viewer"] as const;
@@ -58,7 +58,7 @@ export const userSessionSchema = z
     // Viewer-only; empty array is a deliberate zero-row filter, not "unset".
     viewerGroupAccess: z.array(z.uuid()).readonly().optional(),
     // Hydrated post-verify so JWTs stay small and admin renames do not stale-cache.
-    organization: organizationPublicSchema.readonly().optional(),
+    organization: sessionOrganizationSchema.optional(),
   })
   .readonly();
 

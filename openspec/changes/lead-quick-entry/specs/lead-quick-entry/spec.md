@@ -1,8 +1,29 @@
 ## ADDED Requirements
 
-### Requirement: Quick jump MUST open on every signed-in screen without adding reads
+### Requirement: Quick jump MUST open on every signed-in screen
 
-After sign-in, pressing `Cmd+K` on macOS or `Ctrl+K` elsewhere MUST open a quick-jump palette, and the header menu MUST expose a visible `Quick jump` item with the same keys so a phone can open it. The palette MUST be a modal dialog with a `role="combobox"` search field, a `role="listbox"` list of options, arrow-key movement, Enter to go, Escape to close and focus returned to the opener. While any other modal dialog is open the shortcut MUST NOT open the palette. The palette MUST list only the pages of the current role's navigation menu, weeks from the report-list read that screen already performs for that role, and, on a report screen, the products and leads that screen has already loaded; a lead's own report offers products only. The option chosen with arrows MUST stay in view. Choosing a product MUST move focus to it, also when it appears only after the report switches its view. It MUST NOT start a new server request, MUST NOT introduce a new address and MUST NOT show another role's data.
+After sign-in, pressing `Cmd+K` on macOS or `Ctrl+K` elsewhere MUST open a quick-jump palette, and the header menu MUST expose a visible `Quick jump` item with the same keys so a phone can open it. The palette MUST be a modal dialog with a `role="combobox"` search field, a `role="listbox"` list of options, arrow-key movement, Enter to go, Escape to close and focus returned to the opener. While any other modal dialog is open the shortcut MUST NOT open the palette. The palette MUST list only the pages of the current role's navigation menu, the role's weeks, and the products and leads of the report on screen or, off a report screen, of the current report; a lead is offered products only. It MUST NOT ask again for data the screen holds, and MUST read nothing while it is closed. The option chosen with arrows MUST stay in view. Choosing a product MUST move focus to it, also when it appears only after the report switches its view. When the lead's product is not on the page at the current step, the report MUST open Step 2, as it MUST when its address names a product; unsaved input keeps the step. Choosing a lead MUST move focus to that lead's section, and a lead named by the address MUST have a section even without updates, unless the submitted-only view leaves that lead's draft out. While the palette's reads run, or after they fail, an empty result MUST say so instead of reporting that nothing was found. A product or lead kept off the page by a folded group or the submitted-only view MUST be shown first. It MUST use existing role-scoped queries only, MUST NOT introduce a new route and MUST NOT show another role's data.
+
+#### Scenario: Head jumps from a screen that has not read the week list
+
+- **WHEN** a head opens the palette on the dashboard
+- **THEN** the current report's products and leads are offered from what the dashboard holds
+- **AND** the week list is read once, after the palette opens
+
+#### Scenario: A jump to a product without updates
+
+- **WHEN** a head chooses a product listed in the folded group of products without updates
+- **THEN** the group opens and focus is on that product
+
+#### Scenario: A jump to a lead without updates
+
+- **WHEN** a head chooses a lead whose draft is empty
+- **THEN** that lead's section says there are no updates and takes focus
+
+#### Scenario: A search before the list has loaded
+
+- **WHEN** the palette is still reading, or has failed to read, and nothing matches
+- **THEN** it says that it is loading, or that the list did not load
 
 #### Scenario: Lead jumps to a week from another screen
 
@@ -16,6 +37,24 @@ After sign-in, pressing `Cmd+K` on macOS or `Ctrl+K` elsewhere MUST open a quick
 - **WHEN** the palette opens on a report screen that has already loaded the report
 - **THEN** the options include products and leads of that report with no additional request
 - **AND** options that belong to another role are not shown
+
+#### Scenario: Lead jumps to a product from Step 1
+
+- **GIVEN** the lead's own report is on Step 1
+- **WHEN** the lead chooses a product in the palette
+- **THEN** Step 2 opens and focus is on that product
+
+#### Scenario: Lead jumps to a product from Step 3
+
+- **GIVEN** the lead's own report is on Step 3, whose preview lists the product
+- **WHEN** the lead chooses that product in the palette
+- **THEN** focus is on that product in the preview and the step does not change
+
+#### Scenario: Jump with unsaved input
+
+- **GIVEN** the steps are locked by unsaved input
+- **WHEN** the jump asks for a product that is not on the page
+- **THEN** the step does not change and the input is kept
 
 #### Scenario: Another modal dialog suppresses the shortcut
 

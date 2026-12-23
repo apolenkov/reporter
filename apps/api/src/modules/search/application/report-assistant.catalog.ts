@@ -24,7 +24,9 @@ const productEntities = (section: ReportSectionReadModel): readonly AccessibleEn
 
 const activityEntities = (section: ReportSectionReadModel): readonly AccessibleEntity[] =>
   section.activities.map((activity) => {
-    const effectiveTitle = activity.titleOverride?.trim() || activity.activityName;
+    const trimmedTitle = activity.titleOverride?.trim();
+    const effectiveTitle =
+      trimmedTitle !== undefined && trimmedTitle !== "" ? trimmedTitle : activity.activityName;
     return {
       kind: "activity" as const,
       id: activity.activityId,

@@ -1,6 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import type { AdminReminderPolicyView, AdminReminderView } from "./admin-types";
+import { emptyPolicyForm } from "./reminders-form-state";
 import {
   describeRecipient,
   formatPolicyTiming,
@@ -29,6 +30,22 @@ const POLICY: AdminReminderPolicyView = {
 function policy(overrides: Partial<AdminReminderPolicyView> = {}): AdminReminderPolicyView {
   return { ...POLICY, ...overrides };
 }
+
+describe("emptyPolicyForm", () => {
+  it.each([
+    ["Europe/Moscow", "2026-12-23T22:30:00.000Z", "2026-12-24"],
+    ["America/New_York", "2026-12-24T02:00:00.000Z", "2026-12-23"],
+  ])("starts a new policy on today's date in %s", (timeZone, moment, day) => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(new Date(moment));
+
+      expect(emptyPolicyForm(timeZone).validFromIso).toBe(day);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
 
 describe("OFFSET_UNITS", () => {
   it("is the exact offset-unit vocabulary", () => {

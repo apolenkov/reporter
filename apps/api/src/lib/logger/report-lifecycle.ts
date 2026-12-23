@@ -42,27 +42,31 @@ interface LockedReportLifecycleRow {
   readonly reopenedAt: Date | null;
 }
 
-async function readLockedReport(
+function lockReportById(
   tx: Prisma.TransactionClient,
-  target: EditableReportLockTarget,
-): Promise<LockedReportLifecycleRow | undefined> {
-  const rows =
-    "reportId" in target
-      ? await tx.$queryRaw<LockedReportLifecycleRow[]>`
+  reportId: string,
+): Promise<LockedReportLifecycleRow[]> {
+  return tx.$queryRaw<LockedReportLifecycleRow[]>`
           WITH locked AS MATERIALIZED (
           SELECT "id", "status", "periodState", "periodStatus", "archived",
             "autoPublished", "autoArchived", "publishedAt", "publishedById",
             "reopenedAt"
           FROM "Report"
-          WHERE "id" = ${target.reportId}
+          WHERE "id" = ${reportId}
           FOR UPDATE
           ), fenced AS (
             UPDATE "Report" AS target SET "id" = target."id"
             FROM locked WHERE target."id" = locked."id"
             RETURNING target."id"
           )
-          SELECT locked.* FROM locked INNER JOIN fenced USING ("id")`
-      : await tx.$queryRaw<LockedReportLifecycleRow[]>`
+          SELECT locked.* FROM locked INNER JOIN fenced USING ("id")`;
+}
+
+function lockReportBySection(
+  tx: Prisma.TransactionClient,
+  sectionId: string,
+): Promise<LockedReportLifecycleRow[]> {
+  return tx.$queryRaw<LockedReportLifecycleRow[]>`
           WITH locked AS MATERIALIZED (
           SELECT report."id", report."status", report."periodState",
             report."periodStatus", report."archived", report."autoPublished",
@@ -71,7 +75,7 @@ async function readLockedReport(
           FROM "Report" AS report
           INNER JOIN "ReportSection" AS section
             ON section."reportId" = report."id"
-          WHERE section."id" = ${target.sectionId}
+          WHERE section."id" = ${sectionId}
           FOR UPDATE OF report
           ), fenced AS (
             UPDATE "Report" AS target SET "id" = target."id"
@@ -79,6 +83,16 @@ async function readLockedReport(
             RETURNING target."id"
           )
           SELECT locked.* FROM locked INNER JOIN fenced USING ("id")`;
+}
+
+async function readLockedReport(
+  tx: Prisma.TransactionClient,
+  target: EditableReportLockTarget,
+): Promise<LockedReportLifecycleRow | undefined> {
+  const rows =
+    "reportId" in target
+      ? await lockReportById(tx, target.reportId)
+      : await lockReportBySection(tx, target.sectionId);
   return rows[0];
 }
 

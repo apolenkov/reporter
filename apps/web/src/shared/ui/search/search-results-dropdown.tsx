@@ -183,7 +183,7 @@ export function SearchResultsDropdown({
   return (
     <div
       tabIndex={-1}
-      className="absolute z-[var(--layer-popover)] mt-1 max-h-[420px] w-full overflow-y-auto rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-popover)] shadow-lg"
+      className="absolute z-[var(--layer-popover)] mt-1 max-h-105 w-full overflow-y-auto rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-popover)] shadow-lg animate-layer-in origin-top"
     >
       {isFetching && <StatusRow loading>{t("search.searching")}</StatusRow>}
 

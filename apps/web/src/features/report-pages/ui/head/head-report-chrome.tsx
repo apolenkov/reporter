@@ -239,7 +239,7 @@ export function SlidesModeHeader({
               className="inline-flex items-center rounded-[var(--radius-pill)] bg-[var(--color-success)] px-2.5 py-1 text-xs font-semibold text-[var(--color-primary)]"
             >
               {`${summary.lifecycleLabel} · `}
-              {t("shell.submittedBadge", {
+              {t("reportSummary.submittedRatio", {
                 submitted: summary.submitted,
                 total: summary.total,
               })}

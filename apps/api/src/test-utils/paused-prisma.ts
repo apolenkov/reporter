@@ -12,7 +12,9 @@ export function createPauseGate(): PauseGate {
   const released = Promise.withResolvers<undefined>();
   return {
     paused: paused.promise,
-    release: () => released.resolve(undefined),
+    release: () => {
+      released.resolve(undefined);
+    },
     pause: async () => {
       paused.resolve(undefined);
       await released.promise;

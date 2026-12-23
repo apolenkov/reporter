@@ -2,8 +2,6 @@
 // contains TypeScript sources is listed explicitly; files in each folder are wildcarded
 // because naming is enforced by ls-lint. The separate folder limit (max 12 TS files per
 // folder) is checked by scripts/gates/check-folder-file-limit.ts in the lint script.
-import { createFolderStructure } from "eslint-plugin-project-structure";
-
 interface FolderTree {
   readonly [name: string]: FolderTree;
 }
@@ -93,7 +91,11 @@ const folderTree: FolderTree = {
             "published-snapshot-admin-restore": {},
           },
           auth: {
+            fixtures: {
+              saml: {},
+            },
             saml: {},
+            "session-renewal": {},
           },
           "carry-over": {
             "carry-over": {},
@@ -245,6 +247,10 @@ const folderTree: FolderTree = {
         },
         i18n: {
           dictionaries: {},
+          messages: {
+            en: {},
+            ru: {},
+          },
           tests: {},
         },
         features: {
@@ -319,7 +325,9 @@ const folderTree: FolderTree = {
               "use-lead-form-fill-from": {},
             },
             ui: {
-              "decision-edit-dialog-model": {},
+              "decision-edit-dialog-model": {
+                snapshots: {},
+              },
               dialogs: {},
               "fill-from-button": {},
               history: {},
@@ -347,6 +355,7 @@ const folderTree: FolderTree = {
               lead: {
                 bridges: {},
                 chrome: {
+                  lazy: {},
                   "lead-form-dialogs": {},
                   "lead-form-toolbar-layout": {},
                   "lead-report-header": {},
@@ -357,7 +366,9 @@ const folderTree: FolderTree = {
                   "guided-weekly-flow": {},
                   "guided-weekly-state": {},
                   "lead-form-loaded-inputs": {},
-                  "lead-form-unfinished-save": {},
+                  "lead-form-unfinished-save": {
+                    snapshots: {},
+                  },
                   "lead-section-preview-auth": {},
                   "lead-status-overview": {},
                   "lead-status-overview-2": {},
@@ -489,10 +500,13 @@ const folderTree: FolderTree = {
           },
           lib: {
             activity: {},
-            auth: {},
+            auth: {
+              "session-continuity": {},
+            },
             errors: {},
             format: {},
             keyboard: {},
+            "leave-guard": {},
             navigation: {},
             query: {},
             runtime: {},
@@ -504,6 +518,7 @@ const folderTree: FolderTree = {
           server: {
             auth: {},
             organization: {},
+            query: {},
             transport: {},
           },
           ui: {
@@ -511,7 +526,11 @@ const folderTree: FolderTree = {
             dialogs: {
               "use-pending-focus-park": {},
             },
-            feedback: { "page-state": {}, "stale-data": {} },
+            feedback: {
+              "admin-states": {},
+              "page-state": {},
+              "stale-data": {},
+            },
             forms: {
               form: {},
             },
@@ -540,9 +559,27 @@ const folderTree: FolderTree = {
     },
   },
   deploy: {
+    helm: {
+      weeklyreport: {
+        files: {},
+        observability: {
+          grafana: {
+            provisioning: {
+              dashboards: {},
+              datasources: {},
+            },
+          },
+        },
+        templates: {},
+      },
+    },
+    images: {},
+    "local-dev": {},
     "local-prod": {},
+    postgres: {},
     shared: {},
     "tester-kit": {
+      "keycloak-theme": {},
       load: {},
     },
   },
@@ -565,6 +602,7 @@ const folderTree: FolderTree = {
     rules: {},
   },
   packages: {
+    "migrator-runtime": {},
     "report-persistence": {
       src: {
         mappers: {},
@@ -625,12 +663,14 @@ const folderTree: FolderTree = {
           },
         },
         lib: {},
+        styles: {},
       },
     },
   },
   prisma: {
     guards: {},
     migrations: {},
+    models: {},
     operations: {},
     seeds: {
       advanced: {
@@ -654,6 +694,10 @@ const folderTree: FolderTree = {
     },
   },
   scripts: {
+    tools: {
+      browser: {},
+      docker: {},
+    },
     "full-run": {
       procedures: {},
     },
@@ -678,23 +722,23 @@ const folderTree: FolderTree = {
 };
 
 interface StructureRule {
-  name?: string;
-  children?: StructureRule[];
+  name: string;
+  children: StructureRule[] | { name: string }[];
 }
 
 const escapeLiteral = (name: string): string => name.replaceAll(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-const toChildren = (tree: FolderTree): StructureRule[] => [
-  { name: "*" },
-  ...Object.entries(tree).map(([name, children]) => ({
-    name: escapeLiteral(name),
-    children: toChildren(children),
-  })),
-];
+// Prisma names each migration folder by its time stamp.
+const MIGRATION: StructureRule = { name: "[0-9]+_[a-z0-9_]+", children: [{ name: "*" }] };
 
-export const folderStructureConfig = createFolderStructure({
-  projectRoot: ".",
-  structureRoot: ".",
-  longPathsInfo: false,
-  structure: { children: toChildren(folderTree) },
+const toNode = ([name, tree]: [string, FolderTree]): StructureRule => ({
+  name: escapeLiteral(name),
+  children: [
+    { name: "*" },
+    ...(name === "migrations" ? [MIGRATION] : []),
+    ...Object.entries(tree).map(toNode),
+  ],
 });
+
+/** They replace or precede the profile folders, so a folder that is not listed here is an error. */
+export const layoutTrees = Object.entries(folderTree).map(toNode);

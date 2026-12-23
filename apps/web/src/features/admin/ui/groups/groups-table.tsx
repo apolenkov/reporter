@@ -18,7 +18,7 @@ interface GroupsTableProps {
   readonly groups: readonly AdminGroupView[];
   readonly headById: ReadonlyMap<string, AdminUserView>;
   readonly activeGroupCount: number;
-  readonly isRestoring: boolean;
+  readonly restoringId: string | undefined;
   readonly onEdit: (group: AdminGroupView) => void;
   readonly onArchive: (group: AdminGroupView, trigger?: HTMLButtonElement) => void;
   readonly onRestore: (group: AdminGroupView) => void;
@@ -31,7 +31,7 @@ export function GroupsTable({
   groups,
   headById,
   activeGroupCount,
-  isRestoring,
+  restoringId,
   onEdit,
   onArchive,
   onRestore,
@@ -61,7 +61,7 @@ export function GroupsTable({
             // The last active group must stay unarchivable, so the action is
             // withheld rather than rendered disabled.
             canArchive={!group.archived && activeGroupCount > 1}
-            isRestoring={isRestoring}
+            restoringId={restoringId}
             onEdit={onEdit}
             onArchive={onArchive}
             onRestore={onRestore}
@@ -76,7 +76,7 @@ interface GroupRowProps {
   readonly group: AdminGroupView;
   readonly headName: string;
   readonly canArchive: boolean;
-  readonly isRestoring: boolean;
+  readonly restoringId: string | undefined;
   readonly onEdit: (group: AdminGroupView) => void;
   readonly onArchive: (group: AdminGroupView, trigger?: HTMLButtonElement) => void;
   readonly onRestore: (group: AdminGroupView) => void;
@@ -112,7 +112,7 @@ function GroupRow({
   group,
   headName,
   canArchive,
-  isRestoring,
+  restoringId,
   onEdit,
   onArchive,
   onRestore,
@@ -155,7 +155,9 @@ function GroupRow({
                   ariaLabel: t("groups.restoreAria", { name: group.name }),
                   variant: "outline",
                   testId: `restore-group-${group.id}`,
-                  busy: isRestoring,
+                  busy: restoringId === group.id,
+                  // One restore runs at a time, so the other rows wait.
+                  disabled: restoringId !== undefined && restoringId !== group.id,
                   onClick: () => onRestore(group),
                 }
               : undefined

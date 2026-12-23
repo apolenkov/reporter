@@ -1,5 +1,7 @@
 // Explicit body-size bounds for the public HTTP ingress surfaces. Named
 // constants keep each cap auditable at its mount site, not an implicit default.
+import type { RequestHandler } from "express";
+
 const BYTES_PER_KIB = 1024;
 
 // tRPC mutation bodies (e.g. a full section save with items, risks, decisions)
@@ -23,13 +25,13 @@ export const PRODUCT_FEEDBACK_JSON_LIMIT = "512kb";
 // both mount through this helper — order cannot drift in one place alone.
 export function mountClientLogsIngress(
   app: {
-    use: (route: string, ...handlers: readonly import("express").RequestHandler[]) => unknown;
+    use: (route: string, ...handlers: readonly RequestHandler[]) => unknown;
   },
   route: string,
   middleware: {
-    readonly limiter: import("express").RequestHandler;
-    readonly jsonParser: import("express").RequestHandler;
-    readonly handler: import("express").RequestHandler;
+    readonly limiter: RequestHandler;
+    readonly jsonParser: RequestHandler;
+    readonly handler: RequestHandler;
   },
 ): void {
   const { limiter, jsonParser, handler } = middleware;

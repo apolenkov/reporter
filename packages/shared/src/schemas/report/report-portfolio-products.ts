@@ -21,41 +21,43 @@ function computePublishedStageCount(occurrences: readonly ProjectOccurrence[]): 
   return occurrences.reduce((max, { project }) => Math.max(max, project.stageSet.length), 0);
 }
 
-/** Builds the canonical product projection from the supplied section scope. */
-export function buildPortfolioProductsFromSnapshotSections(
-  sections: readonly ReportSectionReadModel[],
+function ownedProductOverview(
+  occurrences: readonly ProjectOccurrence[],
 ): PortfolioProductOverview[] {
-  const ownedProducts = [...groupProjectOccurrences(sections).values()].flatMap((occurrences) => {
-    const representative = occurrences[0];
-    if (!representative) return [];
+  const representative = occurrences[0];
+  if (!representative) return [];
 
-    const contributions = occurrences.map((occurrence) => ({
-      leadId: occurrence.section.authorId,
-      leadName: occurrence.section.authorName,
-      status: productStatusIn(occurrence.section, occurrence.project).status,
-    }));
-    const valuedContributions = contributions.filter(({ status }) => status !== null);
-    const statuses = valuedContributions.map(({ status }) => status);
-    const leadIds = valuedContributions.map(({ leadId }) => leadId);
-    const leadNames = valuedContributions.map(({ leadName }) => leadName);
+  const contributions = occurrences.map((occurrence) => ({
+    leadId: occurrence.section.authorId,
+    leadName: occurrence.section.authorName,
+    status: productStatusIn(occurrence.section, occurrence.project).status,
+  }));
+  const valuedContributions = contributions.filter(({ status }) => status !== null);
+  const statuses = valuedContributions.map(({ status }) => status);
+  const leadIds = valuedContributions.map(({ leadId }) => leadId);
+  const leadNames = valuedContributions.map(({ leadName }) => leadName);
 
-    return [
-      {
-        productId: representative.project.projectId,
-        productName: representative.project.projectName,
-        worstStatus: aggregateTrafficLight(statuses),
-        stageCount: computePublishedStageCount(occurrences),
-        leadIds: [...new Set(leadIds)],
-        leadNames: [...new Set(leadNames)].sort((a, b) => a.localeCompare(b, "ru")),
-      },
-    ];
-  });
-  const ownedProductIds = new Set(ownedProducts.map(({ productId }) => productId));
-  // Frozen references grant display membership only; owned occurrences above
-  // remain the sole source of health, stage, and lead attribution.
-  // One pass groups the references in first-seen order; the first occurrence
-  // names the product.
-  const referencedOnlyProducts = [
+  return [
+    {
+      productId: representative.project.projectId,
+      productName: representative.project.projectName,
+      worstStatus: aggregateTrafficLight(statuses),
+      stageCount: computePublishedStageCount(occurrences),
+      leadIds: [...new Set(leadIds)],
+      leadNames: [...new Set(leadNames)].sort((a, b) => a.localeCompare(b, "ru")),
+    },
+  ];
+}
+
+// Frozen references grant display membership only; owned occurrences remain
+// the sole source of health, stage, and lead attribution.
+// One pass groups the references in first-seen order; the first occurrence
+// names the product.
+function referencedOnlyProductOverviews(
+  sections: readonly ReportSectionReadModel[],
+  ownedProductIds: ReadonlySet<string>,
+): PortfolioProductOverview[] {
+  return [
     ...Map.groupBy(
       sections.flatMap(({ referencedProjects }) => referencedProjects),
       ({ projectId }) => projectId,
@@ -74,6 +76,17 @@ export function buildPortfolioProductsFromSnapshotSections(
           },
         ],
   );
+}
+
+/** Builds the canonical product projection from the supplied section scope. */
+export function buildPortfolioProductsFromSnapshotSections(
+  sections: readonly ReportSectionReadModel[],
+): PortfolioProductOverview[] {
+  const ownedProducts = [...groupProjectOccurrences(sections).values()].flatMap(
+    ownedProductOverview,
+  );
+  const ownedProductIds = new Set(ownedProducts.map(({ productId }) => productId));
+  const referencedOnlyProducts = referencedOnlyProductOverviews(sections, ownedProductIds);
 
   return [...ownedProducts, ...referencedOnlyProducts].sort((a, b) =>
     a.productName.localeCompare(b.productName, "ru"),

@@ -12,6 +12,7 @@ import {
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { SessionContext, type SessionState } from "../../../../shared/lib/auth/session-provider";
 import { TRPCProxyContext } from "../../../../shared/lib/trpc/trpc-context";
 import { createMockTRPC } from "../../../../test-utils/mock-trpc";
 import { AiTab } from "./ai-tab";
@@ -217,10 +218,18 @@ function renderWorkspace(
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: 0 } },
   });
+  const session: SessionState = {
+    user: null,
+    organization: { shortName: "Demo", fullName: "Product Team", timeZone: "Europe/Moscow" },
+    isLoading: false,
+    isAuthenticated: true,
+  };
   const Wrapper = ({ children }: { readonly children: ReactNode }) => (
-    <QueryClientProvider client={queryClient}>
-      <TRPCProxyContext.Provider value={proxy}>{children}</TRPCProxyContext.Provider>
-    </QueryClientProvider>
+    <SessionContext.Provider value={session}>
+      <QueryClientProvider client={queryClient}>
+        <TRPCProxyContext.Provider value={proxy}>{children}</TRPCProxyContext.Provider>
+      </QueryClientProvider>
+    </SessionContext.Provider>
   );
   const view = render(<AiTab />, { wrapper: Wrapper });
   return {
@@ -400,6 +409,8 @@ describe("AiTab", () => {
     expect(await screen.findByTestId("ai-runtime-failure")).toHaveTextContent(
       "cut report chat answers short",
     );
+    // The failure time is on the organization clock and names its zone.
+    expect(screen.getByTestId("ai-runtime-failure")).toHaveTextContent(/3:30\sPM MSK/);
   });
 
   it("recovers the feature catalog through the settings retry action", async () => {
@@ -447,5 +458,84 @@ describe("AiTab", () => {
     featuresTab.focus();
     await user.keyboard("{Enter}");
     expect(await screen.findByRole("button", { name: "Report Assistant" })).toBeTruthy();
+  });
+
+  it("asks before leaving a changed provider form", async () => {
+    navigation.search = "tab=ai";
+    renderWorkspace(
+      makeFeature(
+        makeBundle({
+          id: CANDIDATE_ID,
+          revision: 2,
+          lifecycle: "draft",
+          hash: HASH_B,
+        }),
+      ),
+    );
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Edit configuration" }));
+    const plannerModel = screen.getByLabelText("Planner model");
+    await user.clear(plannerModel);
+    await user.type(plannerModel, "changed-model");
+    await user.click(screen.getByRole("tab", { name: "Features" }));
+    const dialog = await screen.findByRole("alertdialog");
+    expect(navigation.replace).not.toHaveBeenCalled();
+    await user.click(within(dialog).getByRole("button", { name: "Keep editing" }));
+    expect(screen.getByRole("tab", { name: "Provider" })).toHaveAttribute("aria-selected", "true");
+    expect(plannerModel).toHaveValue("changed-model");
+
+    render(<a href="/reports">Reports</a>);
+    await user.click(screen.getByRole("link", { name: "Reports" }));
+    const leave = await screen.findByRole("alertdialog", { name: "Leave without saving?" });
+    await user.click(within(leave).getByRole("button", { name: "Stay" }));
+    expect(plannerModel).toHaveValue("changed-model");
+
+    await user.click(screen.getByRole("tab", { name: "Features" }));
+    const retry = await screen.findByRole("alertdialog");
+    await user.click(within(retry).getByRole("button", { name: "Discard" }));
+    expect(screen.getByRole("tab", { name: "Features" })).toHaveAttribute("aria-selected", "true");
+    expect(navigation.replace).toHaveBeenCalledWith("/admin?tab=ai&aiTab=features", {
+      scroll: false,
+    });
+  });
+
+  it("asks before switching features or tabs drops unsaved prompt edits", async () => {
+    navigation.search = "tab=ai";
+    const featureA = makeFeature(
+      makeBundle({
+        id: CANDIDATE_ID,
+        revision: 2,
+        lifecycle: "draft",
+        hash: HASH_B,
+        featureKey: "lead-report-assistant",
+      }),
+    );
+    const featureB = makeFeature(
+      makeBundle({
+        id: "44444444-4444-4444-8444-444444444444",
+        revision: 3,
+        lifecycle: "draft",
+        hash: HASH_B,
+        featureKey: "report-summary-assistant",
+      }),
+      "report-summary-assistant",
+    );
+    renderWorkspace(featureA, [featureB]);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("tab", { name: "Features" }));
+    await screen.findByRole("button", { name: "Report Assistant" });
+    const plannerPrompt = screen.getByLabelText("planner prompt");
+    await user.clear(plannerPrompt);
+    await user.type(plannerPrompt, "unsaved instructions");
+    await user.click(screen.getByRole("button", { name: "Summary Assistant" }));
+    const dialog = await screen.findByRole("alertdialog");
+    await user.click(within(dialog).getByRole("button", { name: "Keep editing" }));
+    expect(plannerPrompt).toHaveValue("unsaved instructions");
+    await user.click(screen.getByRole("button", { name: "Summary Assistant" }));
+    const retry = await screen.findByRole("alertdialog");
+    await user.click(within(retry).getByRole("button", { name: "Discard" }));
+    expect(await screen.findByLabelText("planner prompt")).toHaveValue(
+      "Plan only supported retrieval work 3",
+    );
   });
 });

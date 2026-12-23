@@ -125,9 +125,9 @@ describe("ActionLogService.list", () => {
 
 describe("ActionLogPrismaRepository", () => {
   it("selects only the durable public allowlist", async () => {
-    const findMany = vi.fn((_query: { readonly select: Readonly<Record<string, boolean>> }) =>
-      Promise.resolve([]),
-    );
+    const findMany = vi.fn<
+      (query: { readonly select: Readonly<Record<string, boolean>> }) => Promise<never[]>
+    >(() => Promise.resolve([]));
     const repository = new ActionLogPrismaRepository({
       userActionLog: { findMany },
     } as never);

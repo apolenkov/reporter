@@ -1,3 +1,4 @@
+import { omitProperties } from "@weeklyreport/shared";
 import { describe, expect, it } from "vitest";
 
 import { expectDefined } from "../../test-utils/expect-defined.js";
@@ -140,12 +141,12 @@ describe('renderEmail — kind="escalation"', () => {
   });
 
   it("still renders a digest stored before the links were added", async () => {
-    const { dashboardUrl: _dashboardUrl, ...storedProps } = escalationProps;
+    const storedProps = omitProperties(escalationProps, ["dashboardUrl"]);
     const out = await renderEnglish({
       kind: "escalation",
       props: {
         ...storedProps,
-        lateLeads: storedProps.lateLeads.map(({ sectionUrl: _sectionUrl, ...lead }) => lead),
+        lateLeads: storedProps.lateLeads.map((lead) => omitProperties(lead, ["sectionUrl"])),
       },
     });
 
@@ -390,14 +391,14 @@ describe("renderEmail — Russian", () => {
     expect(out.html).toContain('<html lang="ru">');
     expect(out.html).toContain("Открыть мой раздел");
     expect(out.text).toContain("Здравствуйте, Lead Alpha!");
-    expect(out.text).toContain("нужно сдать до пн, 20 апр., 18:00 МСК.");
+    expect(out.text).toContain("нужно отправить до пн, 20 апр., 18:00 МСК.");
     expect(`${out.subject}${out.text}`).not.toMatch(/reminder|deadline|section\b(?!=)/iu);
   });
 
   it("names the reported week and writes every deadline as the reminder does", async () => {
     const out = await digest(1);
 
-    expect(out.subject).toContain("1 несданный раздел отчёта за 13–19 апреля 2026");
+    expect(out.subject).toContain("1 неотправленный раздел отчёта за 13–19 апреля 2026");
     expect(out.text).toContain("за 13–19 апреля 2026:");
     expect(out.text).toContain("Анна — Платформа (срок вс, 19 апр., 18:00 МСК)");
     expect(out.text).toContain("https://example.test/head/report/r1?authorId=anna");
@@ -422,13 +423,15 @@ describe("renderEmail — Russian", () => {
   });
 
   it.each([
-    [1, "1 несданный раздел"],
-    [3, "3 несданных раздела"],
-    [5, "5 несданных разделов"],
-    [21, "21 несданный раздел"],
+    [1, "1 неотправленный раздел"],
+    [3, "3 неотправленных раздела"],
+    [5, "5 неотправленных разделов"],
+    [21, "21 неотправленный раздел"],
   ])("agrees the number %i with the noun", async (count, phrase) => {
     const out = await digest(count);
     expect(out.subject).toContain(phrase);
-    expect(out.text).toContain(count === 1 ? "Этот лид ещё не сдал" : "Эти лиды ещё не сдали");
+    expect(out.text).toContain(
+      count === 1 ? "Этот лид ещё не отправил" : "Эти лиды ещё не отправили",
+    );
   });
 });

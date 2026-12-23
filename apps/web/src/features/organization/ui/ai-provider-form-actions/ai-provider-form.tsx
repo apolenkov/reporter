@@ -10,6 +10,7 @@ import { aiProviderGenerationDraftSchema } from "@weeklyreport/shared";
 import { type JSX, useId, useRef, useState } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
+import { useReportDirty } from "../../../../shared/hooks/drafts/use-report-dirty";
 import {
   AiProviderConfigurationFields,
   type AiProviderFormState,
@@ -167,12 +168,14 @@ type AiProviderFormProps = Readonly<{
   onActivate: (revisionId: string) => void;
   onDisable: () => void;
   onCancelEdit: (() => void) | undefined;
+  onDirtyChange?: ((dirty: boolean) => void) | undefined;
 }>;
 
 export function AiProviderForm({
   initial,
   onSave,
   onCancelEdit,
+  onDirtyChange,
   ...props
 }: AiProviderFormProps): JSX.Element {
   const t = useTranslations("adminAi");
@@ -181,6 +184,9 @@ export function AiProviderForm({
   const reasoningErrorId = useId();
   const reasoningRef = useRef<HTMLInputElement>(null);
   const visibleReasoningError = form.generation.reasoningMode === "custom" ? reasoningError : null;
+  const dirty = JSON.stringify(form) !== JSON.stringify(initial);
+  const hasChanges = dirty || props.revision === null || props.revision.lifecycle === "failed";
+  useReportDirty(dirty, onDirtyChange);
 
   return (
     <form
@@ -188,6 +194,7 @@ export function AiProviderForm({
       aria-busy={props.busy}
       onSubmit={(event) => {
         event.preventDefault();
+        if (!hasChanges) return;
         if (
           form.generation.reasoningMode === "custom" &&
           form.generation.reasoningCustomValue.trim().length === 0
@@ -232,7 +239,7 @@ export function AiProviderForm({
           {visibleReasoningError}
         </p>
       )}
-      <AiProviderActions {...props} onCancel={onCancelEdit} />
+      <AiProviderActions {...props} hasChanges={hasChanges} onCancel={onCancelEdit} />
     </form>
   );
 }

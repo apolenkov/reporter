@@ -42,6 +42,13 @@ export function sameOrigin(url: string, origin: string): boolean {
   }
 }
 
+/** Reason to leave a control unpressed because of its name, or null when the name allows it. */
+function dangerousNameReason(name: string): string | null {
+  if (SAFE_SCENARIOS.has(name)) return null;
+  const match = DANGEROUS.map((pattern) => pattern.exec(name)).find(Boolean);
+  return match ? `dangerous: ${match[1]?.toLowerCase() ?? "action"}` : null;
+}
+
 /** Reason to leave a control unpressed, or null when it is safe to press. */
 export function skipReason(control: ControlInfo): string | null {
   if (control.disabled) return "disabled";
@@ -49,7 +56,5 @@ export function skipReason(control: ControlInfo): string | null {
     return "select with a single option";
   if (control.href !== null) return "link: reached through page navigation";
   if (control.type === "submit") return "dangerous: form submit";
-  if (SAFE_SCENARIOS.has(control.name)) return null;
-  const match = DANGEROUS.map((pattern) => pattern.exec(control.name)).find(Boolean);
-  return match ? `dangerous: ${match[1]?.toLowerCase() ?? "action"}` : null;
+  return dangerousNameReason(control.name);
 }

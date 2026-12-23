@@ -12,7 +12,7 @@ import { PROD_CRM, PROD_CRM_SALES, PROD_MOBILE } from "../seed-simple.ids.js";
 // sees merged into his PROD_CRM report under the owner lock badge.
 const SECTION_ID = "a0000000-0000-4000-8000-000000000407";
 
-async function seedSalesSlice(prisma: PrismaClient): Promise<void> {
+async function seedSalesStatus(prisma: PrismaClient): Promise<void> {
   await prisma.projectStatus.create({
     data: {
       id: "a0000000-0000-4000-8000-000000006791",
@@ -24,6 +24,10 @@ async function seedSalesSlice(prisma: PrismaClient): Promise<void> {
       status: TrafficLightStatus.green,
     },
   });
+}
+
+async function seedSalesSlice(prisma: PrismaClient): Promise<void> {
+  await seedSalesStatus(prisma);
   await prisma.item.create({
     data: {
       id: "a0000000-0000-4000-8000-000000007001",

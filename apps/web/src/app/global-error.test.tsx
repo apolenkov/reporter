@@ -144,6 +144,14 @@ describe("GlobalError — global-error.tsx", () => {
     expect(doc.documentElement.dataset.theme).toBe(expected);
   });
 
+  it("opens light when the theme cookie is missing", () => {
+    document.cookie = `${THEME_COOKIE}=; path=/; max-age=0`;
+    expect(document.cookie).not.toContain(THEME_COOKIE);
+    const html = renderToStaticMarkup(<GlobalError error={makeError()} reset={vi.fn()} />);
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    expect(doc.documentElement.dataset.theme).toBe("light");
+  });
+
   it("omits data-theme for the system choice", () => {
     document.cookie = `${THEME_COOKIE}=system; path=/`;
     const html = renderToStaticMarkup(<GlobalError error={makeError()} reset={vi.fn()} />);

@@ -2,8 +2,11 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
+import { readPackageStyleSource } from "../../../../test-utils/package-style-source";
 import type { AdminUserView } from "../../model/admin-types/admin-types";
 import { UsersTable } from "./users-table";
+
+const THEME_CSS = readPackageStyleSource();
 
 const USER: AdminUserView = {
   id: "user-1",
@@ -20,7 +23,7 @@ const USER: AdminUserView = {
 };
 
 describe("UsersTable desktop row density", () => {
-  it("keeps Edit and the menu on one 32px line inside a 56px row", () => {
+  it("keeps Edit and the menu on one 32px line inside a 49px row", () => {
     render(
       <UsersTable
         users={[USER]}
@@ -42,7 +45,7 @@ describe("UsersTable desktop row density", () => {
     expect(more).toHaveAttribute("data-size", "icon-sm");
     expect(more).toHaveClass("size-8");
     for (const control of [edit, more]) {
-      expect(control.closest("td")).toHaveClass("sm:py-3", "sm:align-middle");
+      expect(control.closest("td")).toHaveClass("sm:py-2", "sm:align-middle");
     }
     for (const cell of within(row).getAllByRole("cell")) {
       expect(cell).toHaveClass("sm:align-middle");
@@ -90,5 +93,79 @@ describe("UsersTable responsive rows", () => {
     await user.click(record.getByRole("button", { name: "More actions for Ivanova Alice" }));
     await user.click(screen.getByRole("menuitem", { name: "Delete user" }));
     expect(onDelete).toHaveBeenCalledWith(USER, expect.any(HTMLButtonElement));
+  });
+
+  it("keeps the column header sticky on wide screens without adding sorting", () => {
+    render(
+      <UsersTable
+        users={[USER]}
+        activatePending={false}
+        deactivatePending={false}
+        onEdit={vi.fn()}
+        onActivate={vi.fn()}
+        onDeactivate={vi.fn()}
+        onDelete={vi.fn()}
+      />,
+    );
+
+    const header = screen.getByRole("columnheader", { name: "Name" }).closest("thead");
+    if (!(header instanceof HTMLElement)) throw new TypeError("Users header missing");
+    expect(header).toHaveClass("sticky", "top-0", "z-10", "max-sm:sr-only");
+    expect(within(header).queryAllByRole("button")).toHaveLength(0);
+    const region = screen.getByRole("region", { name: "Users" });
+    expect(region).toHaveClass("sm:max-h-[70dvh]", "sm:overflow-auto");
+    expect(region).not.toHaveClass("sm:overflow-visible");
+
+    const actionHeader = screen.getByRole("columnheader", { name: "Actions" });
+    expect(actionHeader).toHaveClass(
+      "sm:sticky",
+      "sm:right-0",
+      "sm:z-20",
+      "sm:shadow-pinned-column",
+      "sm:bg-background",
+    );
+    expect(screen.getByRole("columnheader", { name: "Name" })).not.toHaveClass("sm:sticky");
+    const actionCell = screen
+      .getByRole("button", { name: "More actions for Ivanova Alice" })
+      .closest("td");
+    if (!(actionCell instanceof HTMLElement)) throw new TypeError("Action cell missing");
+    expect(actionCell).toHaveClass(
+      "sm:sticky",
+      "sm:right-0",
+      "sm:bg-card",
+      "sm:shadow-pinned-column",
+      "sm:group-hover/row:bg-[var(--color-surface-hover)]",
+    );
+    expect(actionCell.className).toContain("sm:group-has-[[data-state=open]]/row:bg-[");
+    // The row group is named, so that a `group-hover` inside a cell answers to
+    // its own wrapper and not to the whole row.
+    expect(actionCell.closest("tr")).toHaveClass("group/row");
+    expect(actionCell.closest("tr")).not.toHaveClass("group");
+    // A collapsed cell border stays behind when the cell sticks, so the edge of
+    // the pinned column is an inset shadow from the theme, on cells and heading.
+    expect(actionCell).not.toHaveClass("sm:border-l");
+    expect(THEME_CSS).toMatch(/--shadow-pinned-column:\s*inset 1px 0 0 var\(--color-border\);/u);
+  });
+
+  it("shows a dash for an empty position from sm up without a phone card row", () => {
+    render(
+      <UsersTable
+        users={[{ ...USER, position: null }]}
+        activatePending={false}
+        deactivatePending={false}
+        onEdit={vi.fn()}
+        onActivate={vi.fn()}
+        onDeactivate={vi.fn()}
+        onDelete={vi.fn()}
+      />,
+    );
+
+    const emptyPosition = screen.getByTestId("users-empty-position-cell");
+    expect(emptyPosition).toHaveTextContent("—");
+    expect(emptyPosition).toHaveClass("hidden", "sm:table-cell");
+    const row = screen.getByText("Ivanova A.").closest("tr");
+    if (!(row instanceof HTMLElement)) throw new TypeError("User row missing");
+    expect(within(row).queryByText("Position")).not.toBeInTheDocument();
+    expect(screen.getByText("Platform Engineering")).toBeInTheDocument();
   });
 });

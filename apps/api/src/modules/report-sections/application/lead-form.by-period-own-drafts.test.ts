@@ -64,7 +64,7 @@ describe("LeadFormService — getByPeriod own unfinished drafts", () => {
   it("gives the entitled author their unfinished records", async () => {
     const { service, getOwnDraftSection } = setup();
 
-    const result = await service.getByPeriod(REPORT_ID, AUTHOR_ID, "lead");
+    const result = await service.getByPeriod(REPORT_ID, AUTHOR_ID, { role: "lead" });
 
     expect(getOwnDraftSection).toHaveBeenCalledWith(REPORT_ID, AUTHOR_ID);
     expect(riskIds(result.section)).toContain(UNFINISHED_RISK_ID);
@@ -73,7 +73,7 @@ describe("LeadFormService — getByPeriod own unfinished drafts", () => {
   it("keeps the complete read for an author who lost the entitlement", async () => {
     const { service } = setup({}, null);
 
-    const result = await service.getByPeriod(REPORT_ID, AUTHOR_ID, "viewer");
+    const result = await service.getByPeriod(REPORT_ID, AUTHOR_ID, { role: "viewer" });
 
     expect(riskIds(result.section)).toEqual(riskIds(draftSection));
   });
@@ -83,7 +83,7 @@ describe("LeadFormService — getByPeriod own unfinished drafts", () => {
       periodStatus: "published",
     });
 
-    const result = await service.getByPeriod(REPORT_ID, AUTHOR_ID, "lead");
+    const result = await service.getByPeriod(REPORT_ID, AUTHOR_ID, { role: "lead" });
 
     expect(getOwnDraftSection).not.toHaveBeenCalled();
     expect(riskIds(result.section)).not.toContain(UNFINISHED_RISK_ID);
@@ -92,7 +92,10 @@ describe("LeadFormService — getByPeriod own unfinished drafts", () => {
   it("never asks for drafts when a head reads another author's section", async () => {
     const { service, getOwnDraftSection } = setup();
 
-    const result = await service.getByPeriod(REPORT_ID, AUTHOR_ID, "head", OTHER_USER_ID);
+    const result = await service.getByPeriod(REPORT_ID, AUTHOR_ID, {
+      role: "head",
+      requestedAuthorId: OTHER_USER_ID,
+    });
 
     expect(getOwnDraftSection).not.toHaveBeenCalled();
     expect(riskIds(result.section)).not.toContain(UNFINISHED_RISK_ID);

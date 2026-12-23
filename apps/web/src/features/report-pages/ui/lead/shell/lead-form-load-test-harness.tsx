@@ -16,6 +16,8 @@ interface LeadLoadHarnessOptions {
   readonly historyQueryFn?: () => unknown;
   readonly viewSettingsQueryFn?: () => unknown;
   readonly crossAuthorsQueryFn?: () => unknown;
+  readonly crossAuthorContentQueryFn?: () => unknown;
+  readonly statusOverviewQueryFn?: () => unknown;
 }
 
 interface LeadLoadHarnessResult {
@@ -69,15 +71,17 @@ export function buildLeadLoadHarness(opts: LeadLoadHarnessOptions = {}): LeadLoa
     },
     {
       path: ["leadForm", "statusOverview"],
-      query: () => ({
-        current: {
-          reportId: section.reportId,
-          periodStart: new Date("2026-08-31T00:00:00.000Z"),
-          periodEnd: new Date("2026-09-06T00:00:00.000Z"),
-          section: makeReportSectionFixture(),
-        },
-        predecessor: { availability: "unavailable", reason: "no_predecessor" },
-      }),
+      query:
+        opts.statusOverviewQueryFn ??
+        (() => ({
+          current: {
+            reportId: section.reportId,
+            periodStart: new Date("2026-08-31T00:00:00.000Z"),
+            periodEnd: new Date("2026-09-06T00:00:00.000Z"),
+            section: makeReportSectionFixture(),
+          },
+          predecessor: { availability: "unavailable", reason: "no_predecessor" },
+        })),
     },
     {
       path: ["leadForm", "openWork"],
@@ -95,7 +99,7 @@ export function buildLeadLoadHarness(opts: LeadLoadHarnessOptions = {}): LeadLoa
     { path: ["leadForm", "promotePlan"], mutation: true },
     { path: ["leadForm", "assistant"], mutation: true },
     { path: ["leadForm", "crossAuthors"], query: crossAuthorsQuery },
-    { path: ["leadForm", "crossAuthorContent"], query: [] },
+    { path: ["leadForm", "crossAuthorContent"], query: opts.crossAuthorContentQueryFn ?? [] },
   ]);
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },

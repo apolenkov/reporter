@@ -37,29 +37,34 @@ const inlineSourceIds = (answerMarkdown: string): readonly string[] =>
 const sameSequence = (left: readonly string[], right: readonly string[]): boolean =>
   left.length === right.length && left.every((value, index) => value === right[index]);
 
+const lacksRequiredCitation = (
+  { insufficientEvidence, sourceIds }: GroundedAnswer,
+  inline: readonly string[],
+): boolean => !insufficientEvidence && (sourceIds.length === 0 || inline.length === 0);
+
+const breaksCitationOrder = (declared: readonly string[], inline: readonly string[]): boolean => {
+  const declaredUnique = uniqueStrings(declared);
+  return declared.length !== declaredUnique.length || !sameSequence(declaredUnique, inline);
+};
+
 export function validateGroundedAnswerCitations(
   answer: GroundedAnswer,
   bundle: GroundingBundle,
 ): GroundedAnswerCitationValidationResult {
   const declared = [...answer.sourceIds];
-  const declaredUnique = uniqueStrings(declared);
   const inline = uniqueStrings(inlineSourceIds(answer.answerMarkdown));
   const idValidation = validateCitationIds(declared, bundle);
   const inlineValidation = validateCitationIds(inline, bundle);
-  const issues = [
-    ...(!answer.insufficientEvidence && (declaredUnique.length === 0 || inline.length === 0)
-      ? ["missing_citation"]
-      : []),
-    ...(idValidation.kind === "invalid" ? ["unknown_source"] : []),
-    ...(inlineValidation.kind === "invalid" ? ["unknown_source"] : []),
-    ...(declared.length !== declaredUnique.length || !sameSequence(declaredUnique, inline)
-      ? ["citation_order_invalid"]
-      : []),
+  const checks: readonly (readonly [issue: string, failed: boolean])[] = [
+    ["missing_citation", lacksRequiredCitation(answer, inline)],
+    ["unknown_source", idValidation.kind === "invalid"],
+    ["unknown_source", inlineValidation.kind === "invalid"],
+    ["citation_order_invalid", breaksCitationOrder(declared, inline)],
   ];
-  return issues.length > 0
-    ? { kind: "invalid", issues: uniqueStrings(issues) }
-    : {
-        kind: "valid",
-        citations: idValidation.kind === "valid" ? idValidation.citations : [],
-      };
+  const issues = checks.filter(([, failed]) => failed).map(([issue]) => issue);
+  if (issues.length > 0) return { kind: "invalid", issues: uniqueStrings(issues) };
+  return {
+    kind: "valid",
+    citations: idValidation.kind === "valid" ? idValidation.citations : [],
+  };
 }

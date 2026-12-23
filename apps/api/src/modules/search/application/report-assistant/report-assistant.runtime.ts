@@ -1,6 +1,7 @@
 import { type ReportAssistantOutcome, reportAssistantOutcomeSchema } from "@weeklyreport/shared";
 
 import { GroundingContextBudgetExceededError } from "../../domain/context-builder.js";
+import type { ReportAssistantTrace } from "../report-assistant-2/report-assistant.telemetry.js";
 import {
   PROVIDER_RESPONSE_INCOMPLETE,
   ReportAssistantProviderError,
@@ -20,6 +21,21 @@ export type ReportAssistantConfig = Readonly<{
 
 export type ReportAssistantClock = Readonly<{ now: Date }>;
 
+export const assistantOutcome = (value: ReportAssistantOutcome): ReportAssistantOutcome =>
+  reportAssistantOutcomeSchema.parse(value);
+
+export type AssistantExecution = Readonly<{
+  outcome: ReportAssistantOutcome;
+  trace: ReportAssistantTrace;
+  model: string;
+}>;
+
+export const completeExecution = (
+  result: ReportAssistantOutcome,
+  trace: ReportAssistantTrace,
+  model: string,
+): AssistantExecution => ({ outcome: assistantOutcome(result), trace, model });
+
 const providerUnavailable = (error: ReportAssistantProviderError): ReportAssistantOutcome =>
   reportAssistantOutcomeSchema.parse({
     kind: "provider_unavailable",
@@ -31,6 +47,15 @@ const providerUnavailable = (error: ReportAssistantProviderError): ReportAssista
         }
       : {}),
   });
+
+const providerFailureOutcome = (
+  error: ReportAssistantProviderError,
+): ReportAssistantOutcome | null => {
+  if (error.providerCode === PROVIDER_RESPONSE_INCOMPLETE) {
+    return { kind: "provider_response_incomplete" };
+  }
+  return error.retryable ? providerUnavailable(error) : null;
+};
 
 /** Maps a thrown failure to a product outcome, or null for a technical error. */
 export const failureOutcome = (
@@ -47,11 +72,7 @@ export const failureOutcome = (
   if (error instanceof GroundingContextBudgetExceededError) {
     return { kind: "result_set_too_large" };
   }
-  if (!(error instanceof ReportAssistantProviderError)) return null;
-  if (error.providerCode === PROVIDER_RESPONSE_INCOMPLETE) {
-    return { kind: "provider_response_incomplete" };
-  }
-  return error.retryable ? providerUnavailable(error) : null;
+  return error instanceof ReportAssistantProviderError ? providerFailureOutcome(error) : null;
 };
 
 export const createReportAssistantClock = (): ReportAssistantClock => ({

@@ -41,13 +41,7 @@ import {
 import { SemanticIndexPrismaSourceLoader } from "./infrastructure/semantic-embedding/semantic-index.source.prisma-loader.js";
 import { reportAssistantProvider } from "./search.report-assistant.provider.js";
 
-export const createSearchProviders = (): Provider[] => [
-  SearchPrismaRepository,
-  ReportSearchPrismaRepository,
-  SemanticEmbeddingPrismaRepository,
-  SemanticIndexPrismaSourceLoader,
-  AiRuntimeConfigurationRepository,
-  AiProviderPrometheusMetrics,
+const createProviderTestProviders = (): Provider[] => [
   {
     provide: AI_PROVIDER_TEST_ENQUEUER,
     useFactory: (queue: JobEnqueuer): AiProviderTestEnqueuer =>
@@ -66,6 +60,9 @@ export const createSearchProviders = (): Provider[] => [
       }),
     inject: [ENV_CONFIG],
   },
+];
+
+const createRuntimeHealthProviders = (): Provider[] => [
   {
     provide: AI_RUNTIME_HEALTH,
     useFactory: (env: EnvConfig) => new RedisAiRuntimeHealth(env),
@@ -77,11 +74,9 @@ export const createSearchProviders = (): Provider[] => [
       new ReportAssistantHealthTelemetry(new ReportAssistantPrometheusTelemetry(), health),
     inject: [AI_RUNTIME_HEALTH],
   },
-  {
-    provide: SEMANTIC_INDEX_ENQUEUER,
-    useFactory: (queue: JobEnqueuer) => new SemanticIndexBullmqEnqueuer(queue),
-    inject: [getQueueToken(SEMANTIC_INDEX_QUEUE_NAME)],
-  },
+];
+
+const createRuntimeClassProviders = (): Provider[] => [
   {
     provide: AiRuntimeResolver,
     useClass: AiRuntimeResolver,
@@ -102,7 +97,9 @@ export const createSearchProviders = (): Provider[] => [
     provide: SemanticIndexProcessor,
     useClass: SemanticIndexProcessor,
   },
-  reportAssistantProvider,
+];
+
+const createRequestPathProviders = (): Provider[] => [
   {
     provide: ReportAssistantResourceGuard,
     useFactory: (env: EnvConfig, logger: AppLogger) =>
@@ -115,4 +112,23 @@ export const createSearchProviders = (): Provider[] => [
       new SearchService(repo, logger.child({ service: "SearchService" })),
     inject: [SearchPrismaRepository, APP_LOGGER],
   },
+];
+
+export const createSearchProviders = (): Provider[] => [
+  SearchPrismaRepository,
+  ReportSearchPrismaRepository,
+  SemanticEmbeddingPrismaRepository,
+  SemanticIndexPrismaSourceLoader,
+  AiRuntimeConfigurationRepository,
+  AiProviderPrometheusMetrics,
+  ...createProviderTestProviders(),
+  ...createRuntimeHealthProviders(),
+  {
+    provide: SEMANTIC_INDEX_ENQUEUER,
+    useFactory: (queue: JobEnqueuer) => new SemanticIndexBullmqEnqueuer(queue),
+    inject: [getQueueToken(SEMANTIC_INDEX_QUEUE_NAME)],
+  },
+  ...createRuntimeClassProviders(),
+  reportAssistantProvider,
+  ...createRequestPathProviders(),
 ];

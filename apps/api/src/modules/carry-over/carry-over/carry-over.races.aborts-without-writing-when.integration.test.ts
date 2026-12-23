@@ -34,6 +34,21 @@ async function waitForCarryOverLock(prisma: ReturnType<typeof createTestPrisma>)
   );
 }
 
+async function captureLockWaitFailure(
+  prisma: ReturnType<typeof createTestPrisma>,
+): Promise<Error | undefined> {
+  let waitFailure: Error | undefined;
+  try {
+    await waitForCarryOverLock(prisma);
+  } catch (error) {
+    waitFailure =
+      error instanceof Error
+        ? error
+        : new Error("Carry-over lock wait failed without an Error object");
+  }
+  return waitFailure;
+}
+
 describe("CarryOverPrismaRepository (integration) — multi-lead fan-out & races", () => {
   const prisma = createTestPrisma();
   let repo: CarryOverPrismaRepository;
@@ -317,23 +332,14 @@ describe("CarryOverPrismaRepository (integration) — multi-lead fan-out & races
     // its report lock long enough to start carry-over behind it. Carry-over
     // must re-read the now-submitted section after the lock is released.
     const submit = prisma.$transaction(async (tx) => {
-      await applySaveSection(tx, submitted, targetRead.version);
+      await applySaveSection(tx, submitted, { expectedVersion: targetRead.version });
       signalSubmitReady?.();
       await holdSubmit;
     });
     await submitReady;
     const carry = repo.saveCarryOver(execution, records, [plannedTarget]);
-    let waitFailure: Error | undefined;
-    try {
-      await waitForCarryOverLock(prisma);
-    } catch (error) {
-      waitFailure =
-        error instanceof Error
-          ? error
-          : new Error("Carry-over lock wait failed without an Error object");
-    } finally {
-      releaseSubmit?.();
-    }
+    const waitFailure = await captureLockWaitFailure(prisma);
+    releaseSubmit?.();
 
     const [submitResult, carryResult] = await Promise.allSettled([submit, carry]);
     if (waitFailure !== undefined) throw waitFailure;

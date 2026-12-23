@@ -10,11 +10,11 @@
     "searchAria": "Search action log",
     "scrollHint": "Scroll horizontally to see status and details.",
     "tableAria": "Action log table",
+    "caption": "Action log with time, user and operation",
     "colTime": "Time",
     "colUser": "User",
     "colProcedure": "Procedure",
     "colStatus": "Status",
-    "colReference": "Reference",
     "colDetails": "Details",
     "loadFailed": "Failed to load action log",
     "emptySearch": "Nothing found",
@@ -71,10 +71,10 @@
       "adminCreatePeriodManual": "Created period",
       "adminUpdatePeriodManual": "Updated period",
       "adminSavePolicy": "Saved reminder rule",
-      "adminRemovePolicy": "Removed reminder rule",
+      "adminRemovePolicy": "Deleted reminder rule",
       "adminRespondReopenRequest": "Decided reopen request",
       "adminJobsRetryFailed": "Retried failed job",
-      "adminJobsRemoveFailed": "Removed failed job",
+      "adminJobsRemoveFailed": "Deleted failed job",
       "adminJobsRetryPdfRecovery": "Retried PDF export",
       "adminAiProviderSave": "Saved AI provider draft",
       "adminAiProviderTest": "Tested AI provider",
@@ -137,6 +137,12 @@
       "tooManyRequests": "Too many requests",
       "clientClosedRequest": "Request cancelled by client"
     },
-    "copiedReferenceAria": "Copied: reference id {value}"
+    "copiedReferenceAria": "Copied: reference id {value}",
+    "copyUserIdAria": "Copy user id {value}",
+    "userIdCopiedAria": "Copied: user id {value}",
+    "actorSystem": "System",
+    "actorAnonymous": "Not signed in",
+    "actorDeleted": "Deleted user",
+    "actorUnknown": "Name not loaded"
   }
 }

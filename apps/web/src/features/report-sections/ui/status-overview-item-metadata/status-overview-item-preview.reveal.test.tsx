@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import type { StatusOverviewItem } from "../../model/status-overview-next-step/status-overview";
+import { OverviewVisibleWeek } from "../overview-record-context/overview-record-context";
 import { StatusOverviewItemPreview } from "./status-overview-item-preview";
 
 const item: StatusOverviewItem = {
@@ -25,6 +26,22 @@ const item: StatusOverviewItem = {
 };
 
 const STATUS_BUTTON = "Choose outcome: Original text. Status: In progress";
+
+describe("StatusOverviewItemPreview in a week the reader left", () => {
+  it("closes the record's panel with its week", async () => {
+    const inWeek = (week: string) => (
+      <OverviewVisibleWeek value={week}>
+        <StatusOverviewItemPreview item={item} />
+      </OverviewVisibleWeek>
+    );
+    const view = render(inWeek("current"));
+    await userEvent.click(screen.getByRole("button", { name: /Original text/u }));
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+
+    view.rerender(inWeek("next"));
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});
 
 describe("StatusOverviewItemPreview reveal and keyboard", () => {
   const handlers = {
@@ -66,6 +83,13 @@ describe("StatusOverviewItemPreview reveal and keyboard", () => {
     await userEvent.click(screen.getByRole("img", { name: "Stage: Development" }));
     expect(handlers.onEditItem).toHaveBeenCalledWith(item.editTarget);
   });
+  it("draws last week's stage icons at full colour, as measured", () => {
+    render(<StatusOverviewItemPreview item={{ ...item, source: "previous" }} />);
+
+    const icon = screen.getByRole("img", { name: "Stage: Development" });
+    expect(icon.closest('[class*="opacity-"]')).toBeNull();
+  });
+
   it("withholds the pencil from frozen results", () => {
     render(<StatusOverviewItemPreview item={{ ...item, source: "previous", editTarget: null }} />);
     expect(document.querySelector(".overview-pencil")).toBeNull();

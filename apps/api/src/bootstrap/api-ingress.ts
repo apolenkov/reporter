@@ -72,8 +72,8 @@ function mountProductFeedback(
   }
 }
 
-export function mountApiIngress(deps: ApiIngressDeps): void {
-  const { app, expressApp, env, logger, prisma, appRouter, trpcLimiter, vitalsLimiter } = deps;
+function mountPdfDownload(deps: ApiIngressDeps): ReturnType<typeof createAuthController> {
+  const { app, expressApp, env, logger, prisma } = deps;
 
   // Same-origin /pdfs/{jobId}.pdf so the session cookie rides; handler authorizes
   // against the bound report — no unauthenticated path to the bytes.
@@ -97,9 +97,27 @@ export function mountApiIngress(deps: ApiIngressDeps): void {
     route: PDF_DOWNLOAD_ROUTE,
     pdfDir,
   });
+  return pdfAuthController;
+}
 
-  mountProductFeedback(deps, pdfAuthController);
+function logContextFailure(
+  error: unknown,
+  { info, req }: trpcExpress.CreateExpressContextOptions,
+  { appRouter, logger }: ApiIngressDeps,
+): void {
+  const path = info.calls[0]?.path;
+  logger.error("trpc context failed", {
+    phase: "trpc.context",
+    // CorrelationIdMiddleware normalizes this before the raw ingress.
+    correlationId: req.get("x-request-id") ?? NO_CORRELATION_ID,
+    ip: req.ip ?? UNKNOWN_CLIENT_IP,
+    path: path && Object.hasOwn(appRouter._def.procedures, path) ? path : "unknown",
+    code: getTRPCErrorFromUnknown(error).code,
+  });
+}
 
+function mountTrpc(deps: ApiIngressDeps): void {
+  const { app, expressApp, env, logger, appRouter, trpcLimiter } = deps;
   const contextFactory = createContextFactory(app, logger, env);
   // `maxBodySize` bounds the tRPC ingress with an explicit, auditable cap so an
   // oversized mutation body is rejected with 413 before the procedure runs.
@@ -112,15 +130,7 @@ export function mountApiIngress(deps: ApiIngressDeps): void {
         try {
           return await contextFactory(opts);
         } catch (error) {
-          const path = opts.info.calls[0]?.path;
-          logger.error("trpc context failed", {
-            phase: "trpc.context",
-            // CorrelationIdMiddleware normalizes this before the raw ingress.
-            correlationId: opts.req.get("x-request-id") ?? NO_CORRELATION_ID,
-            ip: opts.req.ip ?? UNKNOWN_CLIENT_IP,
-            path: path && Object.hasOwn(appRouter._def.procedures, path) ? path : "unknown",
-            code: getTRPCErrorFromUnknown(error).code,
-          });
+          logContextFailure(error, opts, deps);
           throw error;
         }
       },
@@ -132,6 +142,14 @@ export function mountApiIngress(deps: ApiIngressDeps): void {
           : {},
     }),
   );
+}
+
+export function mountApiIngress(deps: ApiIngressDeps): void {
+  const { expressApp, vitalsLimiter } = deps;
+
+  const pdfAuthController = mountPdfDownload(deps);
+  mountProductFeedback(deps, pdfAuthController);
+  mountTrpc(deps);
 
   // Bound the public, unauthenticated web-vitals beacon. Registered before
   // app.listen so it runs ahead of the Nest controller handling the beacon.

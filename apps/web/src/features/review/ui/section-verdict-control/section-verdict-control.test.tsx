@@ -193,7 +193,7 @@ describe("SectionVerdictControl — verdict buttons — 9", () => {
     await userEvent.click(screen.getByRole("button", { name: "Approve" }));
     await waitFor(() =>
       expect(toastError).toHaveBeenCalledWith(
-        "Section changed. Refresh and review the latest version.",
+        "Раздел изменили в другом месте. Обновите страницу и повторите.",
       ),
     );
     expect(mutation).toHaveBeenCalledTimes(1);

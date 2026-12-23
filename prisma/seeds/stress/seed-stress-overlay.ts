@@ -17,47 +17,132 @@ import { STRESS_ID_KIND, STRESS_PROJECT_IDS, stressId } from "./seed-stress-ids.
 
 const ITEMS_PER_STRESS_PROJECT = 3;
 
+interface StressProject {
+  readonly projectId: string;
+  readonly projectIndex: number;
+  readonly stageId: string;
+  readonly stageName: string;
+}
+
+interface StressItemSlot extends StressProject {
+  readonly itemOffset: number;
+}
+
+async function upsertStressItem(
+  prisma: PrismaClient,
+  sectionId: string,
+  { projectId, projectIndex, stageName, itemOffset }: StressItemSlot,
+): Promise<void> {
+  const itemIndex = (projectIndex - 1) * ITEMS_PER_STRESS_PROJECT + itemOffset;
+  const itemId = stressId(STRESS_ID_KIND.item, itemIndex);
+  const isNext = itemOffset === ITEMS_PER_STRESS_PROJECT;
+  const refreshed = {
+    stableId: stressId(STRESS_ID_KIND.itemStable, itemIndex),
+    projectId,
+    text: `Stress product ${projectIndex}, deterministic row ${itemOffset}`,
+    stageNames: [stageName],
+  };
+  await prisma.item.upsert({
+    where: { id: itemId },
+    update: refreshed,
+    create: {
+      ...refreshed,
+      id: itemId,
+      reportSectionId: sectionId,
+      type: isNext ? ItemType.next : ItemType.current,
+      tag: "stress",
+      workflowStatus: isNext ? ItemWorkflowStatus.planned : ItemWorkflowStatus.in_progress,
+    },
+  });
+}
+
 async function seedStressItems(
   prisma: PrismaClient,
   sectionId: string,
-  {
-    projectId,
-    projectIndex,
-  }: {
-    readonly projectId: string;
-    readonly projectIndex: number;
-  },
-  stageName: string,
+  project: StressProject,
 ): Promise<void> {
   for (const itemOffset of Array.from(
     { length: ITEMS_PER_STRESS_PROJECT },
     (_, offset) => offset + 1,
   )) {
-    const itemIndex = (projectIndex - 1) * ITEMS_PER_STRESS_PROJECT + itemOffset;
-    const itemId = stressId(STRESS_ID_KIND.item, itemIndex);
-    const text = `Stress product ${projectIndex}, deterministic row ${itemOffset}`;
-    const isNext = itemOffset === ITEMS_PER_STRESS_PROJECT;
-    await prisma.item.upsert({
-      where: { id: itemId },
-      update: {
-        stableId: stressId(STRESS_ID_KIND.itemStable, itemIndex),
-        projectId,
-        text,
-        stageNames: [stageName],
-      },
-      create: {
-        id: itemId,
-        stableId: stressId(STRESS_ID_KIND.itemStable, itemIndex),
-        reportSectionId: sectionId,
-        projectId,
-        type: isNext ? ItemType.next : ItemType.current,
-        text,
-        tag: "stress",
-        workflowStatus: isNext ? ItemWorkflowStatus.planned : ItemWorkflowStatus.in_progress,
-        stageNames: [stageName],
-      },
-    });
+    await upsertStressItem(prisma, sectionId, { ...project, itemOffset });
   }
+}
+
+async function upsertStressProduct(
+  prisma: PrismaClient,
+  { projectId, projectIndex }: StressProject,
+): Promise<void> {
+  const name = `Stress product ${projectIndex}`;
+  await prisma.project.upsert({
+    where: { id: projectId },
+    update: { name, leadId: LEAD_1_ID },
+    create: { id: projectId, name, leadId: LEAD_1_ID },
+  });
+  await prisma.groupProduct.upsert({
+    where: { productId: projectId },
+    update: { groupId: DEFAULT_REPORTING_GROUP_ID },
+    create: {
+      id: stressId(STRESS_ID_KIND.groupProduct, projectIndex),
+      groupId: DEFAULT_REPORTING_GROUP_ID,
+      productId: projectId,
+    },
+  });
+}
+
+async function upsertStressStageAssignment(
+  prisma: PrismaClient,
+  { projectId, projectIndex, stageId }: StressProject,
+): Promise<void> {
+  await prisma.stageAssignment.upsert({
+    where: { stageId_projectId: { stageId, projectId } },
+    update: { userId: LEAD_1_ID },
+    create: {
+      id: stressId(STRESS_ID_KIND.stageAssignment, projectIndex),
+      userId: LEAD_1_ID,
+      stageId,
+      projectId,
+    },
+  });
+}
+
+async function upsertStressProjectStatus(
+  prisma: PrismaClient,
+  sectionId: string,
+  { projectId, projectIndex }: StressProject,
+): Promise<void> {
+  await prisma.projectStatus.upsert({
+    where: {
+      reportSectionId_projectId: { reportSectionId: sectionId, projectId },
+    },
+    update: { status: TrafficLightStatus.green },
+    create: {
+      id: stressId(STRESS_ID_KIND.projectStatus, projectIndex),
+      reportSectionId: sectionId,
+      projectId,
+      status: TrafficLightStatus.green,
+    },
+  });
+}
+
+async function upsertStressStageStatus(
+  prisma: PrismaClient,
+  sectionId: string,
+  { projectId, projectIndex, stageId }: StressProject,
+): Promise<void> {
+  await prisma.stageStatus.upsert({
+    where: {
+      reportSectionId_projectId_stageId: { reportSectionId: sectionId, projectId, stageId },
+    },
+    update: { status: TrafficLightStatus.green },
+    create: {
+      id: stressId(STRESS_ID_KIND.stageStatus, projectIndex),
+      reportSectionId: sectionId,
+      projectId,
+      stageId,
+      status: TrafficLightStatus.green,
+    },
+  });
 }
 
 async function seedStressProject(
@@ -68,62 +153,13 @@ async function seedStressProject(
   const projectId = stressId(STRESS_ID_KIND.project, index);
   const stage = SEED_STAGES[(index - 1) % SEED_STAGES.length];
   if (!stage) throw new Error("Stress overlay requires at least one stage");
-  const name = `Stress product ${index}`;
+  const project = { projectId, projectIndex: index, stageId: stage.id, stageName: stage.name };
 
-  await prisma.project.upsert({
-    where: { id: projectId },
-    update: { name, leadId: LEAD_1_ID },
-    create: { id: projectId, name, leadId: LEAD_1_ID },
-  });
-  await prisma.groupProduct.upsert({
-    where: { productId: projectId },
-    update: { groupId: DEFAULT_REPORTING_GROUP_ID },
-    create: {
-      id: stressId(STRESS_ID_KIND.groupProduct, index),
-      groupId: DEFAULT_REPORTING_GROUP_ID,
-      productId: projectId,
-    },
-  });
-  await prisma.stageAssignment.upsert({
-    where: { stageId_projectId: { stageId: stage.id, projectId } },
-    update: { userId: LEAD_1_ID },
-    create: {
-      id: stressId(STRESS_ID_KIND.stageAssignment, index),
-      userId: LEAD_1_ID,
-      stageId: stage.id,
-      projectId,
-    },
-  });
-  await prisma.projectStatus.upsert({
-    where: {
-      reportSectionId_projectId: { reportSectionId: sectionId, projectId },
-    },
-    update: { status: TrafficLightStatus.green },
-    create: {
-      id: stressId(STRESS_ID_KIND.projectStatus, index),
-      reportSectionId: sectionId,
-      projectId,
-      status: TrafficLightStatus.green,
-    },
-  });
-  await prisma.stageStatus.upsert({
-    where: {
-      reportSectionId_projectId_stageId: {
-        reportSectionId: sectionId,
-        projectId,
-        stageId: stage.id,
-      },
-    },
-    update: { status: TrafficLightStatus.green },
-    create: {
-      id: stressId(STRESS_ID_KIND.stageStatus, index),
-      reportSectionId: sectionId,
-      projectId,
-      stageId: stage.id,
-      status: TrafficLightStatus.green,
-    },
-  });
-  await seedStressItems(prisma, sectionId, { projectId, projectIndex: index }, stage.name);
+  await upsertStressProduct(prisma, project);
+  await upsertStressStageAssignment(prisma, project);
+  await upsertStressProjectStatus(prisma, sectionId, project);
+  await upsertStressStageStatus(prisma, sectionId, project);
+  await seedStressItems(prisma, sectionId, project);
 }
 
 export async function seedStressOverlay(prisma: PrismaClient): Promise<void> {

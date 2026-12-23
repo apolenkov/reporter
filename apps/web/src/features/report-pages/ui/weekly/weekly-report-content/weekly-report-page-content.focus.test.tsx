@@ -41,6 +41,7 @@ function setup(removeAuthor: boolean) {
           scope="lead"
           products={[]}
           portfolio={[]}
+          includesDrafts={false}
           leadGroups={
             submitted || !removeAuthor ? [{ id: "ada", name: "Ada Lovelace", products: [] }] : []
           }
@@ -87,7 +88,7 @@ function setup(removeAuthor: boolean) {
   return mutation;
 }
 
-async function requestChanges(preserveElsewhere = false) {
+async function requestChanges() {
   const trigger = screen.getByRole("button", {
     name: "Request changes for Ada Lovelace",
   });
@@ -100,7 +101,6 @@ async function requestChanges(preserveElsewhere = false) {
     name: "Request changes",
   });
   act(() => submit.focus());
-  if (preserveElsewhere) act(() => screen.getByRole("button", { name: "Elsewhere" }).focus());
   fireEvent.click(submit);
   await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
 }
@@ -128,8 +128,15 @@ describe("inline verdict focus after unsubmit", () => {
   });
 
   it("does not steal focus that moved outside the verdict", async () => {
-    setup(false);
-    await requestChanges(true);
-    expect(screen.getByRole("button", { name: "Elsewhere" })).toHaveFocus();
+    const mutation = setup(false);
+    const elsewhere = screen.getByRole("button", { name: "Elsewhere" });
+    fireEvent.click(screen.getByRole("button", { name: "Approve Ada Lovelace" }));
+    act(() => elsewhere.focus());
+    await waitFor(() =>
+      expect(screen.queryByRole("button", { name: "Approve Ada Lovelace" })).toBeNull(),
+    );
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+    expect(mutation.mutationFn).toHaveBeenCalledOnce();
+    expect(elsewhere).toHaveFocus();
   });
 });

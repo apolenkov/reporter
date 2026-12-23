@@ -12,15 +12,19 @@ const REPORT_ACTIONS = [
 const UNREVIEWED =
   /\b(?:activate|move to next week|test connection|validate|send|invite|restore|retry|replay|reset|wipe|delete|remove|archive|unarchive|export|download)\b/i;
 
+/** A reviewed report action is allowed only on a page of the prepared report. */
+function reportActionSkipReason(ctx: Ctx): string | null {
+  const path = String(ctx.browser.evaluate("location.pathname"));
+  const report = ctx.config.fixtureReportId;
+  if (report && path.split("/").includes(report)) return null;
+  return "synthetic: action is outside the prepared report";
+}
+
 export function syntheticSkipReason(control: ControlInfo, ctx: Ctx): string | null {
   if (control.disabled) return "disabled";
   if (UNREVIEWED.test(control.name)) return "unreviewed: requires a dedicated synthetic scenario";
-  if (ctx.config.allowSynthetic && REPORT_ACTIONS.some((pattern) => pattern.test(control.name))) {
-    const path = String(ctx.browser.evaluate("location.pathname"));
-    const report = ctx.config.fixtureReportId;
-    if (report && path.split("/").includes(report)) return null;
-    return "synthetic: action is outside the prepared report";
-  }
+  if (ctx.config.allowSynthetic && REPORT_ACTIONS.some((pattern) => pattern.test(control.name)))
+    return reportActionSkipReason(ctx);
   return skipReason(control);
 }
 

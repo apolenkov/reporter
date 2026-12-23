@@ -1,16 +1,17 @@
 import {
   ORGANIZATION_SINGLETON_ID,
-  type OrganizationPublic,
+  type SessionOrganization,
+  sessionOrganizationSchema,
   type UserSession,
 } from "@weeklyreport/shared";
 
-import { PrismaService } from "../../prisma/prisma.service.js";
+import type { PrismaService } from "../../prisma/prisma.service.js";
 
 // Short TTL: admin renames visible within ~5s without a DB hit per request.
 const ORG_CACHE_TTL_MS = 5000;
 class OrganizationCache {
   private entry: {
-    readonly value: OrganizationPublic;
+    readonly value: SessionOrganization;
     readonly expiresAt: number;
   } | null = null;
 
@@ -18,11 +19,11 @@ class OrganizationCache {
     this.entry = null;
   }
 
-  get(now: number): OrganizationPublic | null {
+  get(now: number): SessionOrganization | null {
     return this.entry !== null && this.entry.expiresAt >= now ? this.entry.value : null;
   }
 
-  set(value: OrganizationPublic, expiresAt: number): void {
+  set(value: SessionOrganization, expiresAt: number): void {
     this.entry = { value, expiresAt };
   }
 }
@@ -60,6 +61,39 @@ async function hydrateReportingGroupName(
   return row ? { ...session, reportingGroupName: row.name } : session;
 }
 
+// A missing singleton row is an unseeded/truncated deployment, not a gap
+// to paper over with a code default — fail loud so the real brand and clock
+// come from seed/admin, never from shared constants.
+async function readOrganization(prisma: PrismaService): Promise<SessionOrganization> {
+  const [row, settings] = await Promise.all([
+    prisma.organization.findUnique({
+      where: { id: ORGANIZATION_SINGLETON_ID },
+      select: { shortName: true, fullName: true },
+    }),
+    prisma.appSettings.findUnique({
+      where: { id: ORGANIZATION_SINGLETON_ID },
+      select: { defaultTimezone: true },
+    }),
+  ]);
+  if (row === null) {
+    throw new Error(
+      `Organization singleton row '${ORGANIZATION_SINGLETON_ID}' is missing; apply the canonical init migration or restore the row`,
+    );
+  }
+  if (settings === null) {
+    throw new Error(
+      `AppSettings singleton row '${ORGANIZATION_SINGLETON_ID}' is missing; apply the canonical init migration or restore the row`,
+    );
+  }
+  return Object.freeze(
+    sessionOrganizationSchema.parse({
+      shortName: row.shortName,
+      fullName: row.fullName,
+      timeZone: settings.defaultTimezone,
+    }),
+  );
+}
+
 // Not in JWT: renames would lag 1h, and new JWT fields invalidate cookies.
 // Process-local TTL cache; multi-replica eventually consistent within TTL.
 async function hydrateOrganization(
@@ -71,22 +105,7 @@ async function hydrateOrganization(
   if (cached !== null) {
     return { ...session, organization: cached };
   }
-  // A missing singleton row is an unseeded/truncated deployment, not a gap
-  // to paper over with a code default — fail loud so the real brand must
-  // come from seed/admin, never from shared constants.
-  const row = await prisma.organization.findUnique({
-    where: { id: ORGANIZATION_SINGLETON_ID },
-    select: { shortName: true, fullName: true },
-  });
-  if (row === null) {
-    throw new Error(
-      `Organization singleton row '${ORGANIZATION_SINGLETON_ID}' is missing; apply the canonical init migration or restore the row`,
-    );
-  }
-  const value: OrganizationPublic = Object.freeze({
-    shortName: row.shortName,
-    fullName: row.fullName,
-  });
+  const value = await readOrganization(prisma);
   organizationCache.set(value, now + ORG_CACHE_TTL_MS);
   return { ...session, organization: value };
 }

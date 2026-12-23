@@ -60,7 +60,7 @@ describe("PeriodsTab", () => {
     await user.click(await screen.findByTestId(`action-reopen-${publishedFresh.id}`));
     await user.click(screen.getByRole("button", { name: "Reopen" }));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("Reopen denied");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Failed to reopen period");
     expect(toastError).not.toHaveBeenCalled();
 
     await user.click(screen.getByRole("button", { name: "Retry" }));

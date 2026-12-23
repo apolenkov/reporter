@@ -19,7 +19,7 @@ export function LeadHistorySkeleton({
   const t = useTranslations("leadPeriod");
   return (
     <div
-      className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_280px]"
+      className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_17.5rem]"
       role="status"
       aria-busy="true"
       aria-label={t("nav.loadingHistory")}
@@ -35,9 +35,9 @@ export function LeadHistorySkeleton({
             <Skeleton className="h-4 w-32" />
 
             <div className="mt-3 flex items-center gap-2">
-              <Skeleton className="h-[14px] w-[14px] rounded-full" />
-              <Skeleton className="h-[14px] w-[14px] rounded-full" />
-              <Skeleton className="h-[14px] w-[14px] rounded-full" />
+              <Skeleton className="h-3.5 w-3.5 rounded-full" />
+              <Skeleton className="h-3.5 w-3.5 rounded-full" />
+              <Skeleton className="h-3.5 w-3.5 rounded-full" />
             </div>
 
             <Skeleton className="mt-3 h-5 w-full rounded-full" />

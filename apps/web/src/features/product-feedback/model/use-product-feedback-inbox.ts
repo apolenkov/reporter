@@ -17,6 +17,11 @@ import {
 } from "react";
 import { z } from "zod";
 
+interface ProductFeedbackStale {
+  readonly updatedAt: number;
+  readonly retrying: boolean;
+}
+
 interface UseProductFeedbackInboxResult {
   readonly items: FeedbackInboxItem[];
   readonly loadedCount: number;
@@ -31,6 +36,7 @@ interface UseProductFeedbackInboxResult {
   readonly type: FilterValue<"question" | "change" | "bug" | "other">;
   readonly setType: Dispatch<SetStateAction<FilterValue<"question" | "change" | "bug" | "other">>>;
   readonly view: "error" | "empty" | "ready" | "loading";
+  readonly stale: ProductFeedbackStale | null;
   readonly refresh: () => Promise<void>;
   readonly changeStatus: (id: string, nextStatus: FeedbackStatus) => Promise<void>;
   readonly editOriginal: (id: string, comment: string) => Promise<void>;
@@ -100,9 +106,12 @@ function inboxView(
   loading: boolean,
   error: boolean,
   itemCount: number,
+  loaded: boolean,
 ): "error" | "empty" | "ready" | "loading" {
-  if (loading) return "loading";
-  if (error) return "error";
+  if (!loaded) {
+    if (loading) return "loading";
+    if (error) return "error";
+  }
   if (itemCount === 0) return "empty";
   return "ready";
 }
@@ -152,6 +161,7 @@ export function useProductFeedbackInbox(onError: () => void): UseProductFeedback
   const [inbox, setInbox] = useState<InboxSnapshot>(EMPTY_INBOX);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
+  const [loadedAt, setLoadedAt] = useState<number | null>(null);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<FilterValue<FeedbackStatus>>("all");
   const [type, setType] = useState<FilterValue<FeedbackType>>("all");
@@ -159,13 +169,13 @@ export function useProductFeedbackInbox(onError: () => void): UseProductFeedback
   // Hold the caller's handler in a ref so `refresh` stays stable across renders;
   // an inline `onError` must not re-trigger the mount fetch loop.
   const onErrorRef = useRef(onError);
+  const loadedAtRef = useRef<number | null>(null);
   useEffect(() => {
     onErrorRef.current = onError;
   }, [onError]);
 
   const refresh = useCallback(async () => {
     setLoading(true);
-    setError(false);
     try {
       const response = await fetch("/api/v1/feedback?limit=100&format=internal", {
         cache: "no-store",
@@ -177,9 +187,13 @@ export function useProductFeedbackInbox(onError: () => void): UseProductFeedback
         items: payload.feedback.map(fromResponse),
         total: payload.total,
       });
+      const loadedNow = Date.now();
+      loadedAtRef.current = loadedNow;
+      setLoadedAt(loadedNow);
+      setError(false);
     } catch {
       setError(true);
-      onErrorRef.current();
+      if (loadedAtRef.current === null) onErrorRef.current();
     } finally {
       setLoading(false);
     }
@@ -205,7 +219,9 @@ export function useProductFeedbackInbox(onError: () => void): UseProductFeedback
   const { changeStatus, editOriginal, reply, dismiss, deleteFeedback } =
     useFeedbackMutations(setInbox);
 
-  const view = inboxView(loading, error, filteredItems.length);
+  const view = inboxView(loading, error, filteredItems.length, loadedAt !== null);
+  const stale: ProductFeedbackStale | null =
+    error && loadedAt !== null ? { updatedAt: loadedAt, retrying: loading } : null;
 
   return {
     items: filteredItems,
@@ -221,6 +237,7 @@ export function useProductFeedbackInbox(onError: () => void): UseProductFeedback
     type,
     setType,
     view,
+    stale,
     refresh,
     changeStatus,
     editOriginal,

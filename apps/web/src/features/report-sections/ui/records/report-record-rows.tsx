@@ -84,7 +84,7 @@ export function RiskRecordContent({ risk }: { readonly risk: WeeklyReportRisk })
     <div className="min-w-0 pt-px">
       <div className="text-sm leading-snug text-[var(--color-foreground)]">{risk.problem}</div>
       {risk.impact || risk.mitigation ? (
-        <div className="mt-1.5 grid grid-cols-1 items-baseline gap-x-2.5 gap-y-1 sm:grid-cols-[84px_minmax(0,1fr)]">
+        <div className="mt-1.5 grid grid-cols-1 items-baseline gap-x-2.5 gap-y-1 sm:grid-cols-[5.25rem_minmax(0,1fr)]">
           {risk.impact ? (
             <>
               <span className="text-compact font-bold text-[var(--color-destructive)]">

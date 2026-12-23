@@ -1,24 +1,27 @@
-import {
-  AUTH_COOKIE_NAME,
-  SECONDS_PER_HOUR,
-  type UserSession,
-  userSessionSchema,
-} from "@weeklyreport/shared";
+import { AUTH_COOKIE_NAME, type UserSession } from "@weeklyreport/shared";
 import { stringifySetCookie } from "cookie";
 import jwt from "jsonwebtoken";
 
 import { requireEnv } from "../../lib/dev-auth-fence/env.js";
 import { isStrongJwtSecret, MIN_JWT_SECRET_LENGTH } from "../../lib/dev-auth-fence/jwt-secret.js";
-
-const ONE_HOUR_IN_SECONDS = SECONDS_PER_HOUR;
+import {
+  type PresentedSignIn,
+  readSignInClaims,
+  SESSION_TTL_SECONDS,
+  sessionClaimsSchema,
+  type SessionLifetime,
+  startSignIn,
+} from "./session-renewal/session-token.js";
 
 // HS256 pinned on verify + a 32-char meaningful secret floor — required by
 // jwt-session-integrity (an unpinned alg or a short secret is forgeable).
 const SESSION_JWT_ALGORITHM = "HS256" as const;
 
 export interface JwtSigner {
-  signSession: (payload: UserSession) => string;
+  signSession: (payload: UserSession, lifetime?: SessionLifetime) => string;
   verifySession: (token: string) => UserSession;
+  // Only renewal and sign-out need the sign-in behind a token; null when it cannot be trusted.
+  readSignIn: (token: string) => PresentedSignIn | null;
 }
 
 function requireJwtSecret(env: Record<string, unknown>): string {
@@ -37,22 +40,31 @@ function requireJwtSecret(env: Record<string, unknown>): string {
 
 export function createJwtSigner(env: Record<string, unknown>): JwtSigner {
   const secret = requireJwtSecret(env);
+  const verifyClaims = (token: string) =>
+    jwt.verify(token, secret, { algorithms: [SESSION_JWT_ALGORITHM] });
 
   return {
-    signSession(payload) {
-      const parsedPayload = userSessionSchema.parse(payload);
+    signSession(payload, { signIn, issuedAt, expiresAt } = startSignIn()) {
+      const claims = {
+        ...sessionClaimsSchema.parse(payload),
+        auth_time: signIn.authTime,
+        sid: signIn.sid,
+        iat: issuedAt,
+        exp: expiresAt,
+      };
 
-      return jwt.sign(parsedPayload, secret, {
-        algorithm: SESSION_JWT_ALGORITHM,
-        expiresIn: ONE_HOUR_IN_SECONDS,
-      });
+      return jwt.sign(claims, secret, { algorithm: SESSION_JWT_ALGORITHM });
     },
     verifySession(token) {
-      const decoded = jwt.verify(token, secret, {
-        algorithms: [SESSION_JWT_ALGORITHM],
-      });
-
-      return userSessionSchema.parse(decoded);
+      // An older token may carry names in a former shape; they are read per request anyway.
+      return sessionClaimsSchema.parse(verifyClaims(token));
+    },
+    readSignIn(token) {
+      try {
+        return readSignInClaims(verifyClaims(token), token);
+      } catch {
+        return null;
+      }
     },
   };
 }
@@ -62,7 +74,7 @@ export function createSessionCookie({
   env,
   // Logout reuses this with an empty token and maxAgeSeconds 0 so the cleared
   // cookie matches the set cookie's name and attributes exactly.
-  maxAgeSeconds = ONE_HOUR_IN_SECONDS,
+  maxAgeSeconds = SESSION_TTL_SECONDS,
 }: {
   token: string;
   env: Record<string, unknown>;
@@ -80,22 +92,30 @@ export function createSessionCookie({
 }
 
 export function createAuthController(env: Record<string, unknown>): {
-  issueSessionCookie(payload: UserSession): { token: string; setCookieHeader: string };
+  issueSessionCookie(
+    payload: UserSession,
+    lifetime?: SessionLifetime,
+  ): { token: string; setCookieHeader: string };
   verifySessionToken(token: string): UserSession;
+  readSignIn(token: string): PresentedSignIn | null;
 } {
   const jwtSigner = createJwtSigner(env);
 
   return {
-    issueSessionCookie(payload: UserSession) {
-      const token = jwtSigner.signSession(payload);
+    issueSessionCookie(payload: UserSession, lifetime = startSignIn()) {
+      const token = jwtSigner.signSession(payload, lifetime);
+      const maxAgeSeconds = lifetime.expiresAt - lifetime.issuedAt;
 
       return {
         token,
-        setCookieHeader: createSessionCookie({ token, env }),
+        setCookieHeader: createSessionCookie({ token, env, maxAgeSeconds }),
       };
     },
     verifySessionToken(token: string) {
       return jwtSigner.verifySession(token);
+    },
+    readSignIn(token: string) {
+      return jwtSigner.readSignIn(token);
     },
   };
 }

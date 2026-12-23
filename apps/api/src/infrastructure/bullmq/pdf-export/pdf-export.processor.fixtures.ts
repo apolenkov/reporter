@@ -1,7 +1,10 @@
 import type { AppLocale } from "@weeklyreport/shared";
 import type { Job } from "bullmq";
 
+import type { AppLogger } from "../../../lib/logger/logger.js";
 import type { EnvConfig } from "../../config/env.schema";
+import type { PdfArtifactStore } from "../email-reminder/pdf-export.artifact-store.js";
+import type { QueueRegistry } from "./queue-registry.js";
 
 // Minimal stub for the constructor plus the keys processJob reads directly
 // (PDF_OUTPUT_DIR feeds resolve() on the capture path — a missing value is a
@@ -25,6 +28,21 @@ export interface PdfExportJobData {
   requestedBy: string;
   generation: number;
   locale?: AppLocale;
+}
+
+// Collaborators a test can replace; the rest get silent defaults.
+export interface ProcessorDoubles {
+  readonly logger?: AppLogger;
+  readonly artifactStore?: PdfArtifactStore;
+  readonly queues?: Pick<QueueRegistry, "get">;
+}
+
+export interface MockJobOptions {
+  readonly attemptsMade?: number;
+  readonly attempts?: number;
+  readonly state?: Awaited<ReturnType<Job["getState"]>>;
+  readonly failedReason?: string;
+  readonly queueJobId?: string | undefined;
 }
 
 // Test seam — `processJob` is `protected`; cast through this interface so

@@ -1,6 +1,6 @@
 import { Prisma } from "@prisma/client";
 
-import { PrismaService } from "../../../infrastructure/prisma/prisma.service.js";
+import type { PrismaService } from "../../../infrastructure/prisma/prisma.service.js";
 import {
   ProjectActivityConflictError,
   ProjectActivityDomainError,
@@ -33,6 +33,21 @@ function isSerializationConflict(error: unknown): boolean {
   );
 }
 
+// After a conflict retry, a domain or not-found error comes from the concurrent
+// change rather than from the caller's input, so it surfaces as a conflict.
+function rethrowAsConflictIfConcurrent(error: unknown, retryingAfterConflict: boolean): never {
+  const concurrentChange =
+    isSerializationConflict(error) ||
+    (retryingAfterConflict &&
+      (error instanceof ProjectActivityDomainError ||
+        error instanceof ProjectActivityNotFoundError));
+  if (!concurrentChange) throw error;
+  throw new ProjectActivityConflictError(
+    "The project activity changed concurrently. Reload and retry.",
+    { cause: error },
+  );
+}
+
 export async function runProjectActivityTransaction<T>(
   prisma: PrismaService,
   operation: (tx: Prisma.TransactionClient) => Promise<T>,
@@ -43,26 +58,10 @@ export async function runProjectActivityTransaction<T>(
         isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
       });
     } catch (error) {
-      if (isSerializationConflict(error)) {
-        if (attempt < MAX_SERIALIZABLE_ATTEMPTS) {
-          return runAttempt(attempt + 1, true);
-        }
-        throw new ProjectActivityConflictError(
-          "The project activity changed concurrently. Reload and retry.",
-          { cause: error },
-        );
+      if (isSerializationConflict(error) && attempt < MAX_SERIALIZABLE_ATTEMPTS) {
+        return runAttempt(attempt + 1, true);
       }
-      if (
-        retryingAfterConflict &&
-        (error instanceof ProjectActivityDomainError ||
-          error instanceof ProjectActivityNotFoundError)
-      ) {
-        throw new ProjectActivityConflictError(
-          "The project activity changed concurrently. Reload and retry.",
-          { cause: error },
-        );
-      }
-      throw error;
+      return rethrowAsConflictIfConcurrent(error, retryingAfterConflict);
     }
   };
 

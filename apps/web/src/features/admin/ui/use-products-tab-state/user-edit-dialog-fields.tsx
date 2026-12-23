@@ -8,7 +8,7 @@ import { type JSX, useState } from "react";
 import { useTranslations } from "../../../../i18n/provider";
 import type { AdminGroupView } from "../../model/admin-types/admin-types";
 import { emailProblem, type UserFormData } from "../../model/timezone-options/user-form";
-import { useMissingValue } from "../entity-dialog/admin-entity-dialog";
+import { useAdminFieldError, useMissingValue } from "../entity-dialog/admin-entity-dialog";
 
 interface FormBinding {
   readonly form: UserFormData;
@@ -56,6 +56,7 @@ function NameFields({ form, onFormChange, showErrors }: FormBinding & ErrorVisib
 
 function EmailField({ form, onFormChange, showErrors }: FormBinding & ErrorVisibility) {
   const t = useTranslations("adminCore");
+  const serverError = useAdminFieldError("email");
   const [visited, setVisited] = useState(false);
   const problem = showErrors || visited ? emailProblem(form.email) : null;
   return (
@@ -63,7 +64,7 @@ function EmailField({ form, onFormChange, showErrors }: FormBinding & ErrorVisib
       id="user-email"
       label={t("users.fieldEmail")}
       required
-      error={problem ? t(`users.${problem}`) : undefined}
+      error={problem ? t(`users.${problem}`) : serverError}
     >
       <Input
         type="email"
@@ -103,11 +104,13 @@ function RoleField({
 }) {
   const t = useTranslations("adminCore");
   const common = useTranslations("common");
+  const serverError = useAdminFieldError("role");
   return (
     <Field
       id="user-role"
       label={t("users.fieldRole")}
       hint={roleLocked ? t("users.selfRoleHint") : undefined}
+      error={serverError}
     >
       <Select
         name="role"
@@ -133,14 +136,11 @@ function GroupField({
 }: FormBinding & ErrorVisibility & { readonly groupOptions: readonly AdminGroupView[] }) {
   const t = useTranslations("adminCore");
   const missing = useMissingValue(showErrors);
+  const serverError = useAdminFieldError("groupId");
   const isViewer = form.role === "viewer";
+  const error = isViewer ? undefined : (missing(form.groupId) ?? serverError);
   return (
-    <Field
-      id="user-group"
-      label={t("users.fieldOwningGroup")}
-      required={!isViewer}
-      error={isViewer ? undefined : missing(form.groupId)}
-    >
+    <Field id="user-group" label={t("users.fieldOwningGroup")} required={!isViewer} error={error}>
       <Select
         name="groupId"
         autoComplete="off"

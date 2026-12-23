@@ -11,17 +11,26 @@ import {
 import { THREAD_MESSAGES_INCLUDE } from "./agentation.repository.helpers.js";
 import { annotationScope, sessionScope } from "./agentation-scope.js";
 
+export interface DeletionRange {
+  readonly after: bigint;
+  readonly through: bigint;
+  readonly limit: number;
+}
+
+const MAX_EVENT_BATCH = 500;
+
+interface EventFilter {
+  readonly sessionId?: string | undefined;
+  readonly limit?: number;
+}
+
 export class AgentationReadRepository {
   constructor(protected readonly prisma: PrismaService) {}
 
   async deletionEvents(
     access: FeedbackAccess,
     sessionId: string,
-    query: {
-      readonly after: bigint;
-      readonly through: bigint;
-      readonly limit: number;
-    },
+    query: DeletionRange,
   ): Promise<MappedAgentationEvent[]> {
     const { after, through, limit } = query;
     const rows = await this.prisma.agentationEvent.findMany({
@@ -34,6 +43,35 @@ export class AgentationReadRepository {
       },
       orderBy: { sequence: "asc" },
       take: limit,
+    });
+    return rows.map(mapEvent);
+  }
+
+  async latestEventSequence(access: FeedbackAccess, sessionId?: string): Promise<bigint> {
+    const result = await this.prisma.agentationEvent.aggregate({
+      where: {
+        ...(sessionId ? { sessionId } : {}),
+        session: sessionScope(access),
+      },
+      _max: { sequence: true },
+    });
+    return result._max.sequence ?? BigInt(0);
+  }
+
+  async events(
+    access: FeedbackAccess,
+    after: bigint,
+    filter: EventFilter = {},
+  ): Promise<MappedAgentationEvent[]> {
+    const { sessionId, limit = MAX_EVENT_BATCH } = filter;
+    const rows = await this.prisma.agentationEvent.findMany({
+      where: {
+        sequence: { gt: after },
+        ...(sessionId ? { sessionId } : {}),
+        session: sessionScope(access),
+      },
+      orderBy: { sequence: "asc" },
+      take: Math.min(MAX_EVENT_BATCH, Math.max(1, Math.trunc(limit))),
     });
     return rows.map(mapEvent);
   }

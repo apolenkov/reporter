@@ -10,11 +10,15 @@ const MAX_SYNCHRONOUS_RETRY_WAIT_MS = 5000;
 const retryDelay = (attempt: number): number =>
   Math.min(BASE_RETRY_DELAY_MS * 2 ** attempt, MAX_RETRY_DELAY_MS);
 
+interface RetryBudget {
+  readonly attempt: number;
+  readonly remainingWaitMs: number;
+  readonly signal?: AbortSignal | undefined;
+}
+
 const attemptWithTransientRetry = async <T>(
   action: () => Promise<T>,
-  attempt: number,
-  remainingWaitMs: number,
-  signal?: AbortSignal,
+  { attempt, remainingWaitMs, signal }: RetryBudget,
 ): Promise<T> => {
   signal?.throwIfAborted();
   try {
@@ -34,9 +38,14 @@ const attemptWithTransientRetry = async <T>(
     const waitMs = error.retryAfterMs ?? retryDelay(attempt);
     if (waitMs > remainingWaitMs) throw error;
     await timers.setTimeout(waitMs, undefined, { signal });
-    return attemptWithTransientRetry(action, attempt + 1, remainingWaitMs - waitMs, signal);
+    const next = { attempt: attempt + 1, remainingWaitMs: remainingWaitMs - waitMs, signal };
+    return attemptWithTransientRetry(action, next);
   }
 };
 
 export const withTransientRetry = <T>(action: () => Promise<T>, signal?: AbortSignal): Promise<T> =>
-  attemptWithTransientRetry(action, 0, MAX_SYNCHRONOUS_RETRY_WAIT_MS, signal);
+  attemptWithTransientRetry(action, {
+    attempt: 0,
+    remainingWaitMs: MAX_SYNCHRONOUS_RETRY_WAIT_MS,
+    signal,
+  });

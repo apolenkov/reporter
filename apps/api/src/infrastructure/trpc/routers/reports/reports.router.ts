@@ -82,19 +82,27 @@ export type ReportsRouterRecord = {
 
 type ReportsRouter = TrpcRouterOf<ReportsRouterRecord>;
 
-function createSectionProcedures(deps: ReportsRouterDeps) {
+function createCompiledHistoryProcedures(deps: ReportsRouterDeps) {
   return {
     compiledHistory: anyRoleProcedure
       .input(compiledHistoryInputSchema.optional())
       .query(async ({ input, ctx }) => {
         try {
           const includeArchive = input?.includeArchive ?? false;
-          return await deps.weeklyReportService.compiledHistory(ctx.session, includeArchive);
+          return await deps.weeklyReportService.compiledHistory(
+            ctx.session,
+            includeArchive,
+            input?.reportId,
+          );
         } catch (error) {
           throw mapDomainError(error);
         }
       }),
+  };
+}
 
+function createOwnSectionProcedures(deps: ReportsRouterDeps) {
+  return {
     getActive: protectedProcedure.query(async ({ ctx }) => {
       try {
         if (!ctx.session.activeReportSectionId) {
@@ -117,7 +125,11 @@ function createSectionProcedures(deps: ReportsRouterDeps) {
         throw mapDomainError(error);
       }
     }),
+  };
+}
 
+function createSectionWriteProcedures(deps: ReportsRouterDeps) {
+  return {
     saveDraft: protectedProcedure
       .input(incompleteDraftSaveSchema)
       .use(captureMutationAuditInputMiddleware)
@@ -160,7 +172,9 @@ function createReportNavigationProcedures(deps: ReportsRouterDeps) {
 
 export function createReportsRouter(deps: ReportsRouterDeps): ReportsRouter {
   return router({
-    ...createSectionProcedures(deps),
+    ...createCompiledHistoryProcedures(deps),
+    ...createOwnSectionProcedures(deps),
+    ...createSectionWriteProcedures(deps),
     ...createReportNavigationProcedures(deps),
   });
 }

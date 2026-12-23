@@ -17,7 +17,7 @@ import type { Request } from "express";
 import jwt from "jsonwebtoken";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { PrismaService } from "../../infrastructure/prisma/prisma.service";
+import type { PrismaService } from "../../infrastructure/prisma/prisma.service";
 import { createNullLogger } from "../../lib/logger/logger";
 import { createAuthController } from "../auth/index.js";
 import { handlePdfDownload, type PdfDownloadDeps } from "./pdf-export.download-handler";
@@ -45,12 +45,14 @@ vi.mock("node:fs", async (importOriginal) => {
   };
 });
 
+// Every test gets an empty folder at this path.
+const fixtureRoot = mkdtempSync(join(tmpdir(), "pdf-handler-"));
+const pdfDir = join(fixtureRoot, "artifacts");
+
 function writeArtifact(generation: number, bytes: string | Buffer): void {
   writeFileSync(join(pdfDir, artifactName(generation)), bytes);
 }
 
-let pdfDir: string;
-let fixtureRoot: string;
 const realFs = await vi.importActual<typeof import("node:fs")>("node:fs");
 
 function makeDeps(overrides: Partial<PdfDownloadDeps> = {}): PdfDownloadDeps {
@@ -65,10 +67,19 @@ function makeDeps(overrides: Partial<PdfDownloadDeps> = {}): PdfDownloadDeps {
   };
 }
 
+// The readable the handler opened and the file descriptor it was given.
+function ownedReadable() {
+  const stream = ownedStreams[0];
+  const options = vi.mocked(createReadStream).mock.calls[0]?.[1];
+  const fd = options && typeof options === "object" ? options.fd : undefined;
+  if (!stream || typeof fd !== "number") {
+    throw new Error("Expected an owned file readable and descriptor");
+  }
+  return { stream, fd };
+}
+
 beforeEach(() => {
-  fixtureRoot = mkdtempSync(join(tmpdir(), "pdf-handler-"));
-  pdfDir = join(fixtureRoot, "artifacts");
-  mkdirSync(pdfDir);
+  mkdirSync(pdfDir, { recursive: true });
   vi.mocked(createReadStream).mockImplementation((path, options) => {
     const stream = realFs.createReadStream(path, options);
     ownedStreams.push(stream);
@@ -113,12 +124,7 @@ describe("handlePdfDownload", () => {
         asResponse(res),
         makeDeps({ prisma: makePrisma({ job: completedJob() }) }),
       );
-      const stream = ownedStreams[0];
-      const options = vi.mocked(createReadStream).mock.calls[0]?.[1];
-      const fd = options && typeof options === "object" ? options.fd : undefined;
-      if (!stream || typeof fd !== "number") {
-        throw new Error("Expected an owned file readable and descriptor");
-      }
+      const { stream, fd } = ownedReadable();
       if (!stream.closed) await once(stream, "close");
 
       expect(stream.destroyed).toBe(true);
@@ -131,7 +137,11 @@ describe("handlePdfDownload", () => {
   it("streams the PDF for an authenticated, in-scope caller (200)", async () => {
     writeArtifact(1, "PDF-BYTES");
     const res = new MockResponse();
-    const finished = new Promise<void>((r) => res.on("finish", () => r()));
+    const finished = new Promise<void>((r) =>
+      res.on("finish", () => {
+        r();
+      }),
+    );
 
     await handlePdfDownload(
       makeReq({ cookie: "valid" }),
@@ -159,7 +169,11 @@ describe("handlePdfDownload", () => {
   it("uses the job locale for the attachment filename", async () => {
     writeArtifact(1, "PDF-BYTES");
     const res = new MockResponse();
-    const finished = new Promise<void>((r) => res.on("finish", () => r()));
+    const finished = new Promise<void>((r) =>
+      res.on("finish", () => {
+        r();
+      }),
+    );
 
     await handlePdfDownload(
       makeReq({ cookie: "valid" }),
@@ -186,7 +200,11 @@ describe("handlePdfDownload", () => {
   it("reads the session cookie under the deps cookie name (200)", async () => {
     writeArtifact(1, "PDF-BYTES");
     const res = new MockResponse();
-    const finished = new Promise<void>((r) => res.on("finish", () => r()));
+    const finished = new Promise<void>((r) =>
+      res.on("finish", () => {
+        r();
+      }),
+    );
 
     await handlePdfDownload(
       makeReq({ cookie: "valid", cookieName: "test_pdf_session" }),
@@ -467,7 +485,11 @@ describe("handlePdfDownload", () => {
     writeArtifact(1, "STALE-G1-BYTES");
     writeArtifact(2, "CURRENT-G2-BYTES");
     const res = new MockResponse();
-    const finished = new Promise<void>((r) => res.on("finish", () => r()));
+    const finished = new Promise<void>((r) =>
+      res.on("finish", () => {
+        r();
+      }),
+    );
 
     await handlePdfDownload(
       makeReq({ cookie: "valid" }),

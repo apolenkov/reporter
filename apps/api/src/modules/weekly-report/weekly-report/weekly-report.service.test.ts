@@ -256,7 +256,9 @@ describe("compiled history immutable snapshots", () => {
 
   it("reads a closed publication without intersecting mutable live section ids", async () => {
     const fixture = queryFixture("published");
-    const result = await queryCompiledHistory(fixture.prisma, session("admin"), true);
+    const result = await queryCompiledHistory(fixture.prisma, session("admin"), {
+      includeArchive: true,
+    });
 
     expect(result.organizationTimeZone).toBe("Europe/Moscow");
     expect(result.reports[0]?.snapshot.sections).toHaveLength(1);
@@ -271,7 +273,9 @@ describe("compiled history immutable snapshots", () => {
       fixture.findMany.mockResolvedValue(Array.from({ length: size }, () => fixture.report));
       fixture.count.mockResolvedValue(101);
 
-      const result = await queryCompiledHistory(fixture.prisma, session("admin"), true);
+      const result = await queryCompiledHistory(fixture.prisma, session("admin"), {
+        includeArchive: true,
+      });
 
       expect(result.reports).toHaveLength(100);
       expect(result).toMatchObject({
@@ -288,7 +292,9 @@ describe("compiled history immutable snapshots", () => {
       { ...fixture.report, publishedSnapshot: null },
     ]);
 
-    const result = await queryCompiledHistory(fixture.prisma, session("admin"), true);
+    const result = await queryCompiledHistory(fixture.prisma, session("admin"), {
+      includeArchive: true,
+    });
     expect(result.reports).toHaveLength(100);
     expect(result.truncated).toBe(true);
   });
@@ -298,7 +304,9 @@ describe("compiled history immutable snapshots", () => {
     fixture.findMany.mockResolvedValue([]);
     fixture.count.mockResolvedValue(101);
 
-    const result = await queryCompiledHistory(fixture.prisma, session("viewer"), false);
+    const result = await queryCompiledHistory(fixture.prisma, session("viewer"), {
+      includeArchive: false,
+    });
 
     expect(result).toEqual({
       reports: [],
@@ -330,7 +338,9 @@ describe("compiled history immutable snapshots", () => {
         period("2026-04-27", "2026-05-03"),
       ]);
 
-      const result = await queryCompiledHistory(fixture.prisma, session("head"), includeArchive);
+      const result = await queryCompiledHistory(fixture.prisma, session("head"), {
+        includeArchive,
+      });
 
       expect(result.completedStreak).toBe(2);
       const query = fixture.findMany.mock.calls[1]?.[0] as Prisma.ReportFindManyArgs | undefined;
@@ -341,7 +351,9 @@ describe("compiled history immutable snapshots", () => {
 
   it("ignores a new live section while the report is reopened", async () => {
     const fixture = queryFixture("reopened");
-    const result = await queryCompiledHistory(fixture.prisma, session("admin"), true);
+    const result = await queryCompiledHistory(fixture.prisma, session("admin"), {
+      includeArchive: true,
+    });
 
     expect(result.reports).toHaveLength(1);
     expect(result.reports[0]?.reopened).toBe(true);
@@ -350,20 +362,39 @@ describe("compiled history immutable snapshots", () => {
   });
 
   it("flags only a published period as not reopened", async () => {
-    const result = await queryCompiledHistory(
-      queryFixture("published").prisma,
-      session("admin"),
-      true,
-    );
+    const result = await queryCompiledHistory(queryFixture("published").prisma, session("admin"), {
+      includeArchive: true,
+    });
 
     expect(result.reports[0]?.reopened).toBe(false);
+  });
+
+  it("asks for one report inside the reader's scope", async () => {
+    const fixture = queryFixture("published");
+
+    await queryCompiledHistory(fixture.prisma, session("viewer"), {
+      includeArchive: true,
+      reportId,
+    });
+
+    const listQuery = fixture.findMany.mock.calls[0]?.[0] as Prisma.ReportFindManyArgs | undefined;
+    expect(listQuery?.where).toEqual({
+      AND: [
+        {
+          status: "published",
+          periodStatus: "published",
+          publishedSectionScopes: { some: { groupId: { in: [groupId] } } },
+        },
+        { id: reportId },
+      ],
+    });
   });
 
   it("bounds viewer history and archive count with the indexed frozen scope", async () => {
     const fixture = queryFixture("published");
     const viewer = session("viewer");
 
-    await queryCompiledHistory(fixture.prisma, viewer, true);
+    await queryCompiledHistory(fixture.prisma, viewer, { includeArchive: true });
 
     const scope: Prisma.ReportWhereInput = {
       publishedSectionScopes: {

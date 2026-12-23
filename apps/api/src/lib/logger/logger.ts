@@ -2,7 +2,7 @@ import { createWriteStream, mkdirSync, type WriteStream } from "node:fs";
 import { join, resolve } from "node:path";
 
 import { logs, SeverityNumber, trace } from "@opentelemetry/api";
-import { ClsService } from "nestjs-cls";
+import type { ClsService } from "nestjs-cls";
 import { z } from "zod";
 
 import { NO_CORRELATION_ID } from "../actor-sentinels.js";
@@ -50,36 +50,47 @@ const PII_CONTEXT_KEYS: ReadonlySet<string> = new Set([
 ]);
 const REDACTION_MARKER = "[redacted]";
 
+function redactKeyedValue(key: string, value: unknown, copies: WeakMap<object, unknown>): unknown {
+  return PII_CONTEXT_KEYS.has(key) ? REDACTION_MARKER : redactPiiValue(value, copies);
+}
+
+function redactArray(value: readonly unknown[], copies: WeakMap<object, unknown>): unknown[] {
+  const copy: unknown[] = value.slice();
+  copies.set(value, copy);
+  value.forEach((entry, index) => {
+    copy[index] = redactPiiValue(entry, copies);
+  });
+  return copy;
+}
+
+function isPlainObject(value: object): boolean {
+  const prototype: unknown = Object.getPrototypeOf(value);
+  return prototype === Object.prototype || prototype === null;
+}
+
+function redactPlainObject(value: object, copies: WeakMap<object, unknown>): unknown {
+  const copy = Object.fromEntries(Object.entries(value));
+  copies.set(value, copy);
+  for (const [key, entry] of Object.entries(value)) {
+    copy[key] = redactKeyedValue(key, entry, copies);
+  }
+  return copy;
+}
+
 function redactPiiValue(value: unknown, copies: WeakMap<object, unknown>): unknown {
   if (value === null || typeof value !== "object") return value;
   const existing = copies.get(value);
   if (existing !== undefined) return existing;
-  if (Array.isArray(value)) {
-    const copy: unknown[] = value.slice();
-    copies.set(value, copy);
-    value.forEach((entry, index) => {
-      copy[index] = redactPiiValue(entry, copies);
-    });
-    return copy;
-  }
+  if (Array.isArray(value)) return redactArray(value, copies);
   // Opaque values retain their existing serialization, including Date and Error.
-  const prototype: unknown = Object.getPrototypeOf(value);
-  if (prototype !== Object.prototype && prototype !== null) return value;
-  const copy = Object.fromEntries(Object.entries(value));
-  copies.set(value, copy);
-  for (const [key, entry] of Object.entries(value)) {
-    copy[key] = PII_CONTEXT_KEYS.has(key) ? REDACTION_MARKER : redactPiiValue(entry, copies);
-  }
-  return copy;
+  if (!isPlainObject(value)) return value;
+  return redactPlainObject(value, copies);
 }
 
 function redactPiiContext(context: Record<string, unknown>): Record<string, unknown> {
   const copies = new WeakMap<object, unknown>();
   return Object.fromEntries(
-    Object.entries(context).map(([key, value]) => [
-      key,
-      PII_CONTEXT_KEYS.has(key) ? REDACTION_MARKER : redactPiiValue(value, copies),
-    ]),
+    Object.entries(context).map(([key, value]) => [key, redactKeyedValue(key, value, copies)]),
   );
 }
 
@@ -177,6 +188,37 @@ function writeQuietly(stream: NodeJS.WritableStream, text: string): void {
   }
 }
 
+interface SpanFields {
+  readonly traceId?: string;
+  readonly spanId?: string;
+}
+
+function activeSpanFields(): SpanFields {
+  const spanCtx = trace.getActiveSpan()?.spanContext();
+  return spanCtx && trace.isSpanContextValid(spanCtx)
+    ? { traceId: spanCtx.traceId, spanId: spanCtx.spanId }
+    : {};
+}
+
+// Forward to OTel log provider (no-op when provider not registered).
+function forwardToOtel(entry: LogEntry, context: Record<string, unknown>): void {
+  try {
+    logs.getLogger("weeklyreport-api").emit({
+      body: entry.message,
+      severityNumber: LEVEL_SEVERITY[entry.level],
+      severityText: entry.level,
+      attributes: {
+        ...stripReservedContext(context),
+        correlationId: entry.correlationId,
+        ...(entry.traceId ? { traceId: entry.traceId } : {}),
+        ...(entry.spanId ? { spanId: entry.spanId } : {}),
+      },
+    });
+  } catch (error) {
+    writeQuietly(process.stderr, `[logger] otel emit failed: ${String(error)}\n`);
+  }
+}
+
 export interface LoggerOptions {
   readonly minLevel?: LogLevel | undefined;
   // Omit to disable file logging.
@@ -269,6 +311,29 @@ class AppLoggerImpl implements AppLogger {
     return NO_CORRELATION_ID;
   }
 
+  private buildEntry(level: LogLevel, message: string, context: Record<string, unknown>): LogEntry {
+    const spanFields = activeSpanFields();
+    return {
+      ...stripReservedContext(context),
+      timestamp: new Date().toISOString(),
+      level,
+      message,
+      correlationId: this.resolveCorrelationId(),
+      ...spanFields,
+    };
+  }
+
+  private writeToSinks(level: LogLevel, line: string): void {
+    if (level === "error") {
+      writeStandardStream(process.stderr, process.stdout, line);
+    } else {
+      writeStandardStream(process.stdout, process.stderr, line);
+    }
+
+    // Fire-and-forget; a failed write surfaces through flush().
+    this.fileSink()?.write(line);
+  }
+
   private emit(level: LogLevel, message: string, context?: Record<string, unknown>): void {
     if (LEVEL_PRIORITY[level] < this.minPriority) {
       return;
@@ -278,49 +343,9 @@ class AppLoggerImpl implements AppLogger {
       ...this.baseContext,
       ...context,
     });
-
-    const spanCtx = trace.getActiveSpan()?.spanContext();
-    const spanFields =
-      spanCtx && trace.isSpanContextValid(spanCtx)
-        ? { traceId: spanCtx.traceId, spanId: spanCtx.spanId }
-        : {};
-
-    const entry: LogEntry = {
-      ...stripReservedContext(mergedContext),
-      timestamp: new Date().toISOString(),
-      level,
-      message,
-      correlationId: this.resolveCorrelationId(),
-      ...spanFields,
-    };
-
-    const formatted = serializeEntry(entry);
-
-    if (level === "error") {
-      writeStandardStream(process.stderr, process.stdout, `${formatted}\n`);
-    } else {
-      writeStandardStream(process.stdout, process.stderr, `${formatted}\n`);
-    }
-
-    // Fire-and-forget; a failed write surfaces through flush().
-    this.fileSink()?.write(`${formatted}\n`);
-
-    // Forward to OTel log provider (no-op when provider not registered).
-    try {
-      logs.getLogger("weeklyreport-api").emit({
-        body: message,
-        severityNumber: LEVEL_SEVERITY[level],
-        severityText: level,
-        attributes: {
-          ...stripReservedContext(mergedContext),
-          correlationId: entry.correlationId,
-          ...(entry.traceId ? { traceId: entry.traceId } : {}),
-          ...(entry.spanId ? { spanId: entry.spanId } : {}),
-        },
-      });
-    } catch (error) {
-      writeQuietly(process.stderr, `[logger] otel emit failed: ${String(error)}\n`);
-    }
+    const entry = this.buildEntry(level, message, mergedContext);
+    this.writeToSinks(level, `${serializeEntry(entry)}\n`);
+    forwardToOtel(entry, mergedContext);
   }
 }
 

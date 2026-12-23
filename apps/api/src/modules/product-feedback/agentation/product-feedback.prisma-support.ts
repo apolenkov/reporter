@@ -37,6 +37,37 @@ function storedStatus(row: FeedbackRow): FeedbackRecord["status"] {
   return parsed.data;
 }
 
+function mapStoredAnnotation({
+  elementId,
+  anchorKey,
+  ...annotation
+}: FeedbackRow["annotations"][number]): FeedbackRecord["annotations"][number] {
+  return {
+    ...annotation,
+    ...(elementId ? { elementId } : {}),
+    ...(anchorKey ? { anchorKey } : {}),
+  };
+}
+
+// Legacy records are read-only in the inbox and carry no Agentation data.
+function legacyInboxFields(): Pick<
+  FeedbackRecord,
+  "source" | "capabilities" | "thread" | "agentationContext"
+> {
+  return {
+    source: "legacy",
+    capabilities: {
+      editOriginal: false,
+      triage: false,
+      reply: false,
+      dismiss: false,
+      delete: false,
+    },
+    thread: [],
+    agentationContext: null,
+  };
+}
+
 export function mapFeedback(row: FeedbackRow): FeedbackRecord {
   return {
     id: row.id,
@@ -56,27 +87,14 @@ export function mapFeedback(row: FeedbackRow): FeedbackRecord {
     resolvedAt: row.resolvedAt,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
-    annotations: row.annotations.map(({ elementId, anchorKey, ...annotation }) => ({
-      ...annotation,
-      ...(elementId ? { elementId } : {}),
-      ...(anchorKey ? { anchorKey } : {}),
-    })),
+    annotations: row.annotations.map(mapStoredAnnotation),
     screenshotUrl: row.screenshotUrl,
     screenshotRegion:
       row.screenshotRegion === null
         ? null
         : feedbackScreenshotRegionSchema.parse(row.screenshotRegion),
     diagnostics: row.diagnostics === null ? null : feedbackDiagnosticsSchema.parse(row.diagnostics),
-    source: "legacy",
-    capabilities: {
-      editOriginal: false,
-      triage: false,
-      reply: false,
-      dismiss: false,
-      delete: false,
-    },
-    thread: [],
-    agentationContext: null,
+    ...legacyInboxFields(),
   };
 }
 
@@ -90,41 +108,30 @@ export function accessWhere(access: FeedbackAccess): Prisma.ProductFeedbackWhere
   return { authorUserId: access.userId };
 }
 
+function statusClauses(query: FeedbackQuery): Prisma.ProductFeedbackWhereInput[] {
+  const status = query.statuses?.length ? { in: [...query.statuses] } : query.status;
+  return status ? [{ status }] : [];
+}
+
+function textSearchClause(search: string): Prisma.ProductFeedbackWhereInput {
+  const match = { contains: search, mode: "insensitive" as const };
+  return { OR: [{ message: match }, { authorName: match }, { authorEmail: match }] };
+}
+
 export function queryWhere(
   access: FeedbackAccess,
   query: FeedbackQuery,
 ): Prisma.ProductFeedbackWhereInput {
-  const statuses = query.statuses?.length ? { in: [...query.statuses] } : query.status;
   const search = query.search?.trim();
   return {
     projectName: WEEKLY_REPORT_FEEDBACK_PRODUCT,
     AND: [
       accessWhere(access),
       ...(query.type ? [{ type: query.type }] : []),
-      ...(statuses ? [{ status: statuses }] : []),
+      ...statusClauses(query),
       ...(query.url ? [{ url: normalizeFeedbackPath(query.url) }] : []),
       ...(query.urlPattern ? [{ urlPattern: normalizeFeedbackPath(query.urlPattern) }] : []),
-      ...(search
-        ? [
-            {
-              OR: [
-                { message: { contains: search, mode: "insensitive" as const } },
-                {
-                  authorName: {
-                    contains: search,
-                    mode: "insensitive" as const,
-                  },
-                },
-                {
-                  authorEmail: {
-                    contains: search,
-                    mode: "insensitive" as const,
-                  },
-                },
-              ],
-            },
-          ]
-        : []),
+      ...(search ? [textSearchClause(search)] : []),
     ],
   };
 }

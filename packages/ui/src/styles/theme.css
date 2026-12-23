@@ -1,3 +1,9 @@
+/* The root layout sets the variable on <html> through next/font. */
+@property --font-onest {
+  syntax: "*";
+  inherits: true;
+}
+
 /* The sign-in page sets the Literata variable below :root, so the utility must
    name that variable itself. */
 @theme inline {
@@ -20,68 +26,68 @@
   --text-9xl: initial;
 
   /* Every color keeps its light value first and its dark value second. The
-     dark palette is a calm green-tinted paper: background, then card, then
-     popover grow lighter with elevation. */
-  --color-background: light-dark(#eef1ec, #121915);
-  --color-foreground: light-dark(rgb(0 0 0 / 87%), #edf2ee);
-  --color-muted: light-dark(#e2e6df, #202924);
-  --color-muted-foreground: light-dark(rgb(0 0 0 / 62%), #aebbb2);
-  --color-accent: light-dark(#dbe2d8, #27332d);
-  --color-accent-foreground: light-dark(rgb(0 0 0 / 87%), #edf2ee);
-  --color-surface-muted: light-dark(#f7f8f4, #161e1a);
-  --color-surface-hover: light-dark(#f8f6f2, #202b25);
-  --color-surface-empty: light-dark(#fafaf7, #18211c);
+     dark palette is near-neutral graphite without the paper texture, so green
+     is left to actions; background, card and popover grow lighter in turn. */
+  --color-background: light-dark(#eef1ec, #141716);
+  --color-foreground: light-dark(rgb(0 0 0 / 87%), #e9ecea);
+  --color-muted: light-dark(#e2e6df, #252a28);
+  --color-muted-foreground: light-dark(rgb(0 0 0 / 62%), #a9b1ad);
+  --color-accent: light-dark(#dbe2d8, #2d3331);
+  --color-accent-foreground: light-dark(rgb(0 0 0 / 87%), #e9ecea);
+  --color-surface-muted: light-dark(#f7f8f4, #181b1a);
+  --color-surface-hover: light-dark(#f8f6f2, #222725);
+  --color-surface-empty: light-dark(#fafaf7, #1a1d1c);
 
   /* Neutral selection avoids conflating selected state with brand-green actions. */
-  --color-toggle-active: light-dark(#3f4a44, #c2d2c8);
+  --color-toggle-active: light-dark(#3f4a44, #a3b0a9);
   --toolbar-control-h: 2rem;
   --dashboard-action-h: var(--touch-target-min);
   --dashboard-summary-action-w: 6.75rem;
   --dashboard-detail-action-w: 14rem;
-  --color-skeleton: light-dark(#d8ddd4, #2b3630);
-  --color-success: light-dark(#d8ece4, #1d3a2d);
-  --color-success-foreground: light-dark(#006241, #7ccaa7);
-  --color-warning: light-dark(#fbbc05, #d9a53a);
-  --color-destructive: light-dark(#c82014, #e38980);
-  --color-destructive-emphasis: light-dark(#991b1b, #f0a7a0);
-  --color-destructive-emphasis-hover: light-dark(#7f1d1d, #ffd0cb);
+  --color-skeleton: light-dark(#d8ddd4, #2e3432);
+  --color-success: light-dark(#d8ece4, #1f3029);
+  --color-success-foreground: light-dark(#006241, #8fc3aa);
+  --color-warning: light-dark(#fbbc05, #c99b45);
+  --color-destructive: light-dark(#c82014, #dd8a82);
+  --color-destructive-emphasis: light-dark(#991b1b, #e6a59e);
+  --color-destructive-emphasis-hover: light-dark(#7f1d1d, #f3c6c1);
   --color-destructive-foreground: light-dark(#fff, #22100d);
   --color-overlay: light-dark(rgb(0 0 0 / 50%), rgb(6 11 9 / 72%));
 
   /* Identity chips avoid the red, amber, and gold semantic status hues. */
-  --color-chip-on-track-bg: light-dark(#d8ece4, #1c3a2e);
-  --color-chip-on-track-text: light-dark(#1e4a36, #9fe0c2);
-  --color-chip-on-track-border: light-dark(#4a9470, #559d7c);
-  --color-chip-at-risk-bg: light-dark(#ede8d8, #3a3320);
-  --color-chip-at-risk-text: light-dark(#504020, #e8cf96);
-  --color-chip-at-risk-border: light-dark(#987040, #b08b50);
-  --color-chip-blocked-bg: light-dark(#ecdcda, #3a2422);
-  --color-chip-blocked-text: light-dark(#6a1e1a, #f0b0aa);
-  --color-chip-blocked-border: light-dark(#a84040, #c47d77);
-  --color-status-blocked-bg: light-dark(#fee2e2, #38201e);
-  --color-status-at-risk-bg: light-dark(#fef3c7, #3a3018);
-  --color-status-at-risk-fg: light-dark(#78350f, #edc884);
-  --color-status-at-risk-border: light-dark(#a07c30, #b08b50);
+  --color-chip-on-track-bg: light-dark(#d8ece4, #1f3029);
+  --color-chip-on-track-text: light-dark(#1e4a36, #a9d2bf);
+  --color-chip-on-track-border: light-dark(#4a9470, #456b5a);
+  --color-chip-at-risk-bg: light-dark(#ede8d8, #312c20);
+  --color-chip-at-risk-text: light-dark(#504020, #dbc79b);
+  --color-chip-at-risk-border: light-dark(#987040, #776340);
+  --color-chip-blocked-bg: light-dark(#ecdcda, #352625);
+  --color-chip-blocked-text: light-dark(#6a1e1a, #e3b3ae);
+  --color-chip-blocked-border: light-dark(#a84040, #8a5752);
+  --color-status-blocked-bg: light-dark(#fee2e2, #342423);
+  --color-status-at-risk-bg: light-dark(#fef3c7, #322b1c);
+  --color-status-at-risk-fg: light-dark(#78350f, #dfc38d);
+  --color-status-at-risk-border: light-dark(#a07c30, #776340);
 
   /* Steel-blue keeps progress distinct from alarm and priority hues. */
-  --color-status-in-progress-bg: light-dark(#e9eff3, #1f2f3a);
-  --color-status-in-progress-fg: light-dark(#436079, #9fc2db);
+  --color-status-in-progress-bg: light-dark(#e9eff3, #232d34);
+  --color-status-in-progress-fg: light-dark(#436079, #a3bfd2);
   --color-period-scheduled-bg: light-dark(#e5e7eb, #2a3038);
   --color-period-scheduled-fg: light-dark(#374151, #d3dbe5);
   --color-period-published-bg: light-dark(#e8e0f0, #322a3d);
   --color-period-published-fg: light-dark(#6b21a8, #dab6f2);
   --color-period-archived-bg: light-dark(#f3f4f6, #262c31);
   --color-period-archived-fg: light-dark(#666d7b, #b9c3ce);
-  --color-priority-row-bg: light-dark(#faf6ee, #2b261c);
+  --color-priority-row-bg: light-dark(#faf6ee, #282520);
   --color-highlight-shadow: light-dark(rgb(0 117 74 / 16%), rgb(124 203 168 / 26%));
-  --color-border: light-dark(#ccd4c8, #34423a);
-  --color-border-warm: light-dark(#ece8e2, #2c3832);
+  --color-border: light-dark(#ccd4c8, #343a38);
+  --color-border-warm: light-dark(#ece8e2, #2d3230);
 
   /* Focus ring and field boundary keep 3:1 on every surface in both themes. */
   --color-ring: light-dark(#006241, #86d6b1);
-  --color-input: light-dark(#748071, #93a098);
+  --color-input: light-dark(#748071, #7a837e);
   --color-border-subtle: light-dark(rgb(0 0 0 / 8%), rgb(230 240 233 / 8%));
-  --color-border-strong: light-dark(rgb(0 0 0 / 20%), rgb(230 240 233 / 26%));
+  --color-border-strong: light-dark(rgb(0 0 0 / 20%), rgb(230 235 232 / 20%));
   --color-border-accent-hover: light-dark(rgb(0 117 74 / 30%), rgb(126 208 171 / 40%));
   --color-surface-inset: light-dark(rgb(0 0 0 / 2%), rgb(230 240 233 / 3.5%));
   --color-surface-empty-tint: light-dark(rgb(0 0 0 / 3.5%), rgb(230 240 233 / 4.5%));
@@ -92,32 +98,36 @@
   --color-approval-surface: light-dark(rgb(0 117 74 / 4%), rgb(124 203 168 / 8%));
 
   /* Paper texture layers for the body grid and the report shell. */
-  --color-paper-body-wash: light-dark(rgb(255 255 255 / 68%), rgb(170 210 190 / 5%));
+  --color-paper-body-wash: light-dark(rgb(255 255 255 / 68%), rgb(230 235 232 / 0%));
   --color-paper-body-wash-end: light-dark(rgb(255 255 255 / 0%), rgb(170 210 190 / 0%));
-  --color-paper-body-grid-column: light-dark(rgb(0 0 0 / 2.2%), rgb(230 240 233 / 3.5%));
-  --color-paper-body-grid-row: light-dark(rgb(0 0 0 / 1.6%), rgb(230 240 233 / 2.6%));
-  --color-paper-shell-wash: light-dark(rgb(255 255 255 / 78%), rgb(170 210 190 / 7%));
-  --color-paper-shell-wash-mid: light-dark(rgb(255 255 255 / 34%), rgb(170 210 190 / 3%));
+  --color-paper-body-grid-column: light-dark(rgb(0 0 0 / 2.2%), rgb(230 235 232 / 0%));
+  --color-paper-body-grid-row: light-dark(rgb(0 0 0 / 1.6%), rgb(230 235 232 / 0%));
+  --color-paper-shell-wash: light-dark(rgb(255 255 255 / 78%), rgb(230 235 232 / 0%));
+  --color-paper-shell-wash-mid: light-dark(rgb(255 255 255 / 34%), rgb(230 235 232 / 0%));
   --color-paper-shell-wash-end: light-dark(rgb(255 255 255 / 0%), rgb(170 210 190 / 0%));
-  --color-paper-shell-grid: light-dark(rgb(0 98 65 / 3.2%), rgb(126 208 171 / 5%));
-  --color-paper-shell-row: light-dark(rgb(0 0 0 / 1.8%), rgb(230 240 233 / 2.4%));
-  --color-paper-shell-gold: light-dark(rgb(194 154 70 / 4.5%), rgb(212 176 108 / 5.5%));
+  --color-paper-shell-grid: light-dark(rgb(0 98 65 / 3.2%), rgb(230 235 232 / 0%));
+  --color-paper-shell-row: light-dark(rgb(0 0 0 / 1.8%), rgb(230 235 232 / 0%));
+  --color-paper-shell-gold: light-dark(rgb(194 154 70 / 4.5%), rgb(212 176 108 / 0%));
   --color-paper-shell-gold-end: light-dark(rgb(194 154 70 / 0%), rgb(212 176 108 / 0%));
-  --color-card: light-dark(#fffefb, #1a231e);
-  --color-card-foreground: light-dark(rgb(0 0 0 / 87%), #edf2ee);
-  --color-popover: light-dark(#fff, #222d27);
-  --color-popover-foreground: light-dark(rgb(0 0 0 / 87%), #edf2ee);
+  --color-paper-shell-glow: light-dark(rgb(0 98 65 / 8%), rgb(143 195 170 / 0%));
+  --color-paper-shell-glow-gold: light-dark(rgb(203 162 88 / 7%), rgb(134 102 45 / 0%));
+  --color-paper-shell-beam: light-dark(rgb(0 117 74 / 5%), rgb(98 171 137 / 0%));
+  --color-paper-shell-beam-soft: light-dark(rgb(0 98 65 / 3%), rgb(143 195 170 / 0%));
+  --color-card: light-dark(#fffefb, #1c201e);
+  --color-card-foreground: light-dark(rgb(0 0 0 / 87%), #e9ecea);
+  --color-popover: light-dark(#fff, #262b29);
+  --color-popover-foreground: light-dark(rgb(0 0 0 / 87%), #e9ecea);
 
   /* Opaque match of the foreground on white, so content never shows through. */
-  --color-tooltip: light-dark(#212121, #2f3b35);
+  --color-tooltip: light-dark(#212121, #353b39);
   --color-tooltip-foreground: light-dark(#eef1ec, #f2f0eb);
-  --color-primary: light-dark(#006241, #7ccaa7);
-  --color-primary-foreground: light-dark(#fff, #0b1711);
-  --color-secondary: light-dark(#e2e6df, #202924);
-  --color-secondary-foreground: light-dark(#1e3932, #dbe5de);
-  --color-brand-green: light-dark(#006241, #7ccaa7);
-  --color-brand-accent: light-dark(#00754a, #7ed0ab);
-  --color-brand-gold: light-dark(#cba258, #86662d);
+  --color-primary: light-dark(#006241, #8fc3aa);
+  --color-primary-foreground: light-dark(#fff, #0d1511);
+  --color-secondary: light-dark(#e2e6df, #252a28);
+  --color-secondary-foreground: light-dark(#1e3932, #dce1de);
+  --color-brand-green: light-dark(#006241, #8fc3aa);
+  --color-brand-accent: light-dark(#00754a, #62ab89);
+  --color-brand-gold: light-dark(#cba258, #7f602a);
 
   /* The sign-in backdrop is dark in both themes, so its colors have one value. */
   --color-landing-deep: #0c2620;
@@ -131,8 +141,8 @@
   --card-surface-border: light-dark(rgb(0 0 0 / 10%), rgb(230 240 233 / 12%));
   --card-surface-gradient: linear-gradient(
     180deg,
-    light-dark(rgb(255 255 255 / 97%), rgb(31 42 36 / 97%)) 0%,
-    light-dark(rgb(255 255 255 / 94%), rgb(27 37 32 / 94%)) 100%
+    light-dark(rgb(255 255 255 / 97%), rgb(32 36 34 / 97%)) 0%,
+    light-dark(rgb(255 255 255 / 94%), rgb(28 32 30 / 94%)) 100%
   );
   --card-surface-shadow:
     0 0 0.5px 0 light-dark(rgb(0 0 0 / 8%), rgb(0 0 0 / 50%)),
@@ -159,12 +169,9 @@
   --shadow-brand-mark: 0 0 0 1px light-dark(rgb(0 98 65 / 8%), rgb(126 208 171 / 14%));
   --shadow-focus-destructive: 0 0 0 3px var(--color-destructive);
 
-  /* The toolbar band stays translucent so it reads as chrome, not a card. */
-  --toolbar-band-gradient: linear-gradient(
-    180deg,
-    light-dark(rgb(255 255 255 / 88%), rgb(27 37 32 / 92%)) 0%,
-    light-dark(rgb(255 255 255 / 78%), rgb(22 30 26 / 88%)) 100%
-  );
+  /* The left edge of a pinned table column. With collapsed borders a cell border
+     stays behind when the cell sticks, so the line is drawn inside the cell. */
+  --shadow-pinned-column: inset 1px 0 0 var(--color-border);
   --radius: 0.75rem;
   --radius-xs: 0.25rem;
   --radius-sm: 0.5rem;
@@ -195,7 +202,7 @@
   --animate-sheet-in: sheet-in 300ms cubic-bezier(0.16, 1, 0.3, 1);
   --dropdown-menu-min-width: 8rem;
   --touch-target-min: 44px;
-  --color-status-dot-at-risk: light-dark(#d4a017, #e0ad3e);
+  --color-status-dot-at-risk: light-dark(#a9780a, #e0ad3e);
 
   /* Decisions use blue so they cannot be mistaken for green success state. */
   --color-decisions-accent: light-dark(#4a7494, #8fb4d3);

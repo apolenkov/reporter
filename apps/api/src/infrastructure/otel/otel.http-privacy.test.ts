@@ -85,7 +85,11 @@ beforeEach(() => {
 afterEach(async () => {
   for (const server of servers) {
     server.closeAllConnections();
-    await new Promise<void>((resolve) => server.close(() => resolve()));
+    await new Promise<void>((resolve) => {
+      server.close(() => {
+        resolve();
+      });
+    });
   }
   servers.clear();
 });
@@ -136,7 +140,9 @@ async function request(
   return new Promise<number | undefined>((resolve, reject) => {
     const outgoing = http.get({ ...destination, port, path, agent: false }, (response) => {
       response.resume();
-      response.on("end", () => resolve(response.statusCode));
+      response.on("end", () => {
+        resolve(response.statusCode);
+      });
       response.on("error", reject);
     });
     outgoing.on("error", reject);
@@ -150,15 +156,19 @@ async function finishedSpans(count: number): Promise<ReadableSpan[]> {
   return exporters[0]?.getFinishedSpans() ?? [];
 }
 
+function expectQueryRemovedFromSpan(span: ReadableSpan): void {
+  for (const key of ["http.url", "http.target", "url.full"]) {
+    if (typeof span.attributes[key] === "string") {
+      expect(span.attributes[key]).not.toContain("?");
+    }
+  }
+}
+
 function expectPrivateQueryRemoved(spans: ReadableSpan[]): void {
   for (const span of spans) {
     expect(span.ended).toBe(true);
     expect(JSON.stringify(span.attributes)).not.toContain("private-marker");
-    for (const key of ["http.url", "http.target", "url.full"]) {
-      if (typeof span.attributes[key] === "string") {
-        expect(span.attributes[key]).not.toContain("?");
-      }
-    }
+    expectQueryRemovedFromSpan(span);
     expect(span.attributes["url.query"] ?? "").toBe("");
   }
 }

@@ -44,24 +44,26 @@ export type PdfExportRouterRecord = {
 
 type PdfExportRouter = TrpcRouterOf<PdfExportRouterRecord>;
 
+// Lead is the data subject, not an exporter — leadershipProcedure only.
+// PDF render is requester-scoped: worker token carries their userId so the
+// print page matches their in-app view (full vs group slice).
+function requestPdfExportProcedure(deps: PdfExportRouterDeps) {
+  return leadershipProcedure
+    .input(pdfExportRequestInputSchema)
+    .use(captureMutationAuditInputMiddleware)
+    .mutation(({ input, ctx }) =>
+      withDomainErrorMapping(() =>
+        deps.pdfExportService.requestPdfExport(input.reportId, ctx.session, {
+          requestedByRole: ctx.session.role,
+          locale: input.locale,
+        }),
+      ),
+    );
+}
+
 export function createPdfExportRouter(deps: PdfExportRouterDeps): PdfExportRouter {
   return router({
-    // Lead is the data subject, not an exporter — leadershipProcedure only.
-    // PDF render is requester-scoped: worker token carries their userId so the
-    // print page matches their in-app view (full vs group slice).
-    request: leadershipProcedure
-      .input(pdfExportRequestInputSchema)
-      .use(captureMutationAuditInputMiddleware)
-      .mutation(({ input, ctx }) =>
-        withDomainErrorMapping(() =>
-          deps.pdfExportService.requestPdfExport(
-            input.reportId,
-            ctx.session,
-            ctx.session.role,
-            input.locale,
-          ),
-        ),
-      ),
+    request: requestPdfExportProcedure(deps),
 
     status: leadershipProcedure
       .input(pdfExportStatusInputSchema)

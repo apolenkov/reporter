@@ -8,12 +8,14 @@ import unicorn from "eslint-plugin-unicorn";
 import unusedImports from "eslint-plugin-unused-imports";
 import tseslint from "typescript-eslint";
 
-import { maxParamsRule, PARAMETER_LIMIT } from "./max-params.ts";
 import { noHardcodedCopyRule, TRANSLATED_UI_SCOPE } from "./no-hardcoded-copy.ts";
-import { noLocalReturnTypeRule } from "./no-local-return-type.ts";
 import { DESIGN_CLASS_RESTRICTIONS } from "./rules/design-classes.ts";
+import { knownCustomPropertiesRule } from "./rules/known-custom-properties.ts";
+import { maxParamsRule, PARAMETER_LIMIT } from "./rules/max-params.ts";
+import { noLocalReturnTypeRule } from "./rules/no-local-return-type.ts";
+import { rawDesignValuesRule } from "./rules/raw-design-values.ts";
+import { webApiRuntimeRule } from "./rules/web-api-runtime.ts";
 import { TEST_CONTOUR_IGNORES } from "./test-contours.ts";
-import { webApiRuntimeRule } from "./web-api-runtime.ts";
 
 const DEPTH_LIMIT = 3;
 const COMPLEXITY_LIMIT = 20;
@@ -39,7 +41,7 @@ export const coreConfig: Linter.Config[] = [
     "**/coverage/**",
     "**/.turbo/**",
     // standards/ is a byte-exact copy of the shared code standard verified by
-    // standards:check; its files must not be reformatted to repo-local rules,
+    // standards:verify; its files must not be reformatted to repo-local rules,
     // and they live outside the repository tsconfig projects (project service).
     "standards/**",
   ]),
@@ -63,9 +65,11 @@ export const coreConfig: Linter.Config[] = [
       "unused-imports": unusedImports,
       weeklyreport: {
         rules: {
+          "known-custom-properties": knownCustomPropertiesRule,
           "max-params": maxParamsRule,
           "no-hardcoded-copy": noHardcodedCopyRule,
           "no-local-return-type": noLocalReturnTypeRule,
+          "raw-design-values": rawDesignValuesRule,
           "web-api-runtime": webApiRuntimeRule,
         },
       },
@@ -74,7 +78,7 @@ export const coreConfig: Linter.Config[] = [
       parser: tseslint.parser,
       parserOptions: {
         projectService: {
-          allowDefaultProject: ["apps/api/*.config.ts"],
+          allowDefaultProject: ["apps/api/*.config.ts", "packages/shared/*.config.ts"],
           maximumDefaultProjectFileMatchCount_THIS_WILL_SLOW_DOWN_LINTING: 32,
         },
       },
@@ -149,10 +153,10 @@ export const coreConfig: Linter.Config[] = [
       ...jsxA11y.configs.recommended.rules,
       // Keyboard navigation moves focus into labelled groups and regions.
       "jsx-a11y/no-noninteractive-tabindex": ["error", { roles: ["group", "region"] }],
-      // Wrapping labels can contain text inside spans and the shared textarea.
+      // Wrapping labels can contain text inside spans, the shared textarea and checkbox.
       "jsx-a11y/label-has-associated-control": [
         "error",
-        { depth: 5, controlComponents: ["GrowingTextarea"] },
+        { depth: 5, controlComponents: ["Checkbox", "GrowingTextarea"] },
       ],
       // Immutability regime (functional/immutable-by-default standard): prefer-const
       // forbids a never-reassigned `let`, no-var bans function-scoped `var`, and
@@ -239,11 +243,7 @@ export const coreConfig: Linter.Config[] = [
       // Async interface mocks that need no await carry a reasoned per-site disable.
       "@typescript-eslint/require-await": "error",
       "@typescript-eslint/no-empty-function": "error",
-      // allowWithDecorator exempts decorated classes: in this NestJS codebase
-      // an empty `@Module` class is correct by design (the decorator carries
-      // the provider/import metadata). This is the rule's built-in
-      // framework-accommodation option; non-decorated empty classes still fail.
-      "@typescript-eslint/no-extraneous-class": ["error", { allowWithDecorator: true }],
+      "@typescript-eslint/no-extraneous-class": "error",
       // Promise values must not leak into void or boolean positions.
       "@typescript-eslint/no-misused-promises": "error",
       // Numbers and booleans interpolate safely; unknown, nullish, never, and
@@ -259,19 +259,12 @@ export const coreConfig: Linter.Config[] = [
           allowRegExp: false,
         },
       ],
-      // Empty strings intentionally fall through display-label defaults, while
-      // number, boolean, and object defaults remain nullish-only.
-      "@typescript-eslint/prefer-nullish-coalescing": [
-        "error",
-        { ignorePrimitives: { string: true } },
-      ],
+      "@typescript-eslint/prefer-nullish-coalescing": "error",
       // Tests use vitest/unbound-method so spy assertions retain mock semantics.
       "@typescript-eslint/unbound-method": "error",
       // Unknown values must be narrowed before stringification.
       "@typescript-eslint/no-base-to-string": "error",
-      // Arrow-shorthand void expressions are idiomatic React handlers;
-      // no-misused-promises still rejects Promise-returning handlers.
-      "@typescript-eslint/no-confusing-void-expression": ["error", { ignoreArrowShorthand: true }],
+      "@typescript-eslint/no-confusing-void-expression": "error",
       // Keep the complete strict any-flow family enabled.
       "@typescript-eslint/no-unsafe-argument": "error",
       "@typescript-eslint/no-unsafe-assignment": "error",
@@ -361,6 +354,28 @@ export const coreConfig: Linter.Config[] = [
         projectService: false,
         project: ["./tsconfig.k6.json"],
       },
+    },
+  },
+  {
+    // In NestJS an empty `@Module` class is correct by design: its decorator
+    // carries the metadata. Classes without a decorator still fail.
+    files: ["apps/api/**/*.ts"],
+    rules: {
+      "@typescript-eslint/no-extraneous-class": ["error", { allowWithDecorator: true }],
+    },
+  },
+  {
+    files: ["apps/web/**/*.{ts,tsx}"],
+    rules: {
+      // Empty strings intentionally fall through display-label defaults, while
+      // number, boolean, and object defaults remain nullish-only.
+      "@typescript-eslint/prefer-nullish-coalescing": [
+        "error",
+        { ignorePrimitives: { string: true } },
+      ],
+      // Arrow-shorthand void expressions are idiomatic React handlers;
+      // no-misused-promises still rejects Promise-returning handlers.
+      "@typescript-eslint/no-confusing-void-expression": ["error", { ignoreArrowShorthand: true }],
     },
   },
   {

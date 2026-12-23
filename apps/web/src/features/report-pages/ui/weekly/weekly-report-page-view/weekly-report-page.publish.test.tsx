@@ -105,7 +105,7 @@ describe("WeeklyReportPage publish and reopen mutations", () => {
     await userEvent.click(await screen.findByRole("button", { name: /^publish$/i }));
     await confirmDialog(/publish report/i);
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("Forbidden");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Failed to publish period");
     expect(toastError).not.toHaveBeenCalled();
     expect(invalidatePeriodLifecycle).not.toHaveBeenCalled();
   });

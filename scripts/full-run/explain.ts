@@ -63,12 +63,12 @@ function indexCovers(table: string, column: string): boolean {
   return defs.split("\n").some((d) => d.includes(`("${column}"`) || d.includes(`(${column}`));
 }
 
-function trialIndex(
-  sql: string,
-  table: string,
-  columns: readonly string[],
-  base: Explained,
-): Candidate {
+interface IndexTarget {
+  table: string;
+  columns: readonly string[];
+}
+
+function trialIndex(sql: string, base: Explained, { table, columns }: IndexTarget): Candidate {
   const quoted = columns.map((c) => `"${c}"`).join(", ");
   const create = `CREATE INDEX idx_trial ON "${table}" (${quoted});`;
   const after = explain(sql, `${create}\n`);
@@ -101,7 +101,7 @@ function analyse(item: Item, sql: string): Item {
       ...next,
       note: `an index with leading column ${first} already exists on ${table}`,
     };
-  return { ...next, candidate: trialIndex(sql, table, columns, base) };
+  return { ...next, candidate: trialIndex(sql, base, { table, columns }) };
 }
 
 function run(query: string, index: Map<string, Logged>): Item {

@@ -7,7 +7,7 @@ import {
   organizationZoneLabel,
 } from "@weeklyreport/shared";
 import { Input } from "@weeklyreport/ui/components/ui/forms/controls";
-import type { ReactNode } from "react";
+import { Field } from "@weeklyreport/ui/components/ui/forms/field";
 import type { JSX } from "react";
 
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
@@ -32,72 +32,19 @@ interface CreatePeriodFieldsProps {
 
 const FROZEN_ENVELOPE_ID = "period-envelope-frozen";
 
-function OptionalHint() {
-  const t = useTranslations("adminPeriod");
-  return (
-    <span className="text-xs font-normal text-[var(--color-muted-foreground)]">
-      {t("dialog.optional")}
-    </span>
-  );
+function frozenNoteId(envelopeFrozen: boolean): string | undefined {
+  return envelopeFrozen ? FROZEN_ENVELOPE_ID : undefined;
 }
 
-function FieldLabel({
-  htmlFor,
-  children,
-}: {
-  readonly htmlFor: string;
-  readonly children: ReactNode;
-}) {
-  return (
-    <label
-      htmlFor={htmlFor}
-      className="mb-1 block text-sm font-medium text-[var(--color-foreground)]"
-    >
-      {children}
-    </label>
-  );
-}
-
-function fieldDescribedBy(
-  envelopeFrozen: boolean,
-  errorMessage: string | null,
-  errorId: string,
-): string | undefined {
-  if (envelopeFrozen) return FROZEN_ENVELOPE_ID;
-  if (errorMessage) return errorId;
-  return undefined;
-}
-
-function deadlineDescribedBy(
-  envelopeFrozen: boolean,
-  deadlineError: string | null,
-  deadlineClearHint: string | null,
-): string {
-  const frozen = envelopeFrozen ? " period-envelope-frozen" : "";
-  if (deadlineError) return `period-deadline-timeframe-hint${frozen} period-deadline-error`;
-  if (deadlineClearHint) return `period-deadline-timeframe-hint${frozen} period-deadline-hint`;
-  return `period-deadline-timeframe-hint${frozen}`;
-}
-
-function FieldError({
-  id,
-  testId,
-  message,
-}: {
-  readonly id: string;
-  readonly testId: string;
-  readonly message: string;
-}) {
-  return (
-    <p
-      id={id}
-      role="alert"
-      data-testid={testId}
-      className="mt-1 text-compact text-[var(--color-destructive)]"
-    >
-      {message}
-    </p>
-  );
+// The field adds the id of its own error after these.
+function deadlineDescribedBy(envelopeFrozen: boolean, hasClearHint: boolean): string {
+  return [
+    "period-deadline-timeframe-hint",
+    frozenNoteId(envelopeFrozen),
+    hasClearHint ? "period-deadline-hint" : undefined,
+  ]
+    .filter(Boolean)
+    .join(" ");
 }
 
 function PeriodStartField({
@@ -111,32 +58,18 @@ function PeriodStartField({
 >) {
   const t = useTranslations("adminPeriod");
   return (
-    <div>
-      <FieldLabel htmlFor="period-start">
-        {t("dialog.periodStart")}
-        <span className="text-[var(--color-destructive-emphasis)]">*</span>
-      </FieldLabel>
+    <Field id="period-start" label={t("dialog.periodStart")} required error={periodStartError}>
       <Input
-        id="period-start"
         disabled={envelopeFrozen}
         type="date"
         name="periodStart"
         autoComplete="off"
         value={periodStart}
         onChange={(e) => onPeriodStartChange(e.target.value)}
-        required
-        aria-invalid={periodStartError !== null}
-        aria-describedby={fieldDescribedBy(envelopeFrozen, periodStartError, "period-start-error")}
+        aria-describedby={frozenNoteId(envelopeFrozen)}
         data-testid="periods-create-start"
       />
-      {periodStartError && (
-        <FieldError
-          id="period-start-error"
-          testId="periods-start-error"
-          message={periodStartError}
-        />
-      )}
-    </div>
+    </Field>
   );
 }
 
@@ -152,33 +85,25 @@ function PeriodEndField({
 >) {
   const t = useTranslations("adminPeriod");
   return (
-    <div>
-      <FieldLabel htmlFor="period-end">
-        {t("dialog.periodEnd")}
-        {isEdit ? (
-          <span className="text-[var(--color-destructive-emphasis)]">*</span>
-        ) : (
-          <OptionalHint />
-        )}
-      </FieldLabel>
+    <Field
+      id="period-end"
+      label={t("dialog.periodEnd")}
+      required={isEdit}
+      markOptional
+      error={periodEndError}
+    >
       <Input
-        id="period-end"
         disabled={envelopeFrozen}
         type="date"
         name="periodEnd"
         autoComplete="off"
         value={periodEnd}
         onChange={(e) => onPeriodEndChange(e.target.value)}
-        required={isEdit}
         aria-required={isEdit}
-        aria-invalid={periodEndError !== null}
-        aria-describedby={fieldDescribedBy(envelopeFrozen, periodEndError, "period-end-error")}
+        aria-describedby={frozenNoteId(envelopeFrozen)}
         data-testid="periods-create-end"
       />
-      {periodEndError && (
-        <FieldError id="period-end-error" testId="periods-end-error" message={periodEndError} />
-      )}
-    </div>
+    </Field>
   );
 }
 
@@ -203,26 +128,27 @@ function DeadlineField({
   const entered = fromOrganizationWallClock(deadline, timeZone);
   const hasMoment = !Number.isNaN(entered.getTime());
   const zone = organizationZoneLabel(timeZone, hasMoment ? entered : new Date(), locale);
+  const clearHint = deadlineError ? null : deadlineClearHint;
   return (
-    <div>
-      <FieldLabel htmlFor="period-deadline">
-        {t("dialog.deadline", { zone })} <OptionalHint />
-      </FieldLabel>
+    <Field
+      id="period-deadline"
+      label={t("dialog.deadline", { zone })}
+      markOptional
+      error={deadlineError}
+    >
       <Input
-        id="period-deadline"
         disabled={envelopeFrozen}
         type="datetime-local"
         name="deadline"
         autoComplete="off"
         value={deadline}
         onChange={(e) => onDeadlineChange(e.target.value)}
-        aria-invalid={deadlineError !== null}
-        aria-describedby={deadlineDescribedBy(envelopeFrozen, deadlineError, deadlineClearHint)}
+        aria-describedby={deadlineDescribedBy(envelopeFrozen, Boolean(clearHint))}
         data-testid="periods-create-deadline"
       />
       <p
         id="period-deadline-timeframe-hint"
-        className="mt-1 text-compact text-[var(--color-muted-foreground)]"
+        className="text-compact text-[var(--color-muted-foreground)]"
       >
         {hasMoment
           ? t("dialog.deadlineReadback", {
@@ -230,23 +156,16 @@ function DeadlineField({
             })
           : t("dialog.deadlineZoneHint", { zone })}
       </p>
-      {deadlineError && (
-        <FieldError
-          id="period-deadline-error"
-          testId="periods-deadline-error"
-          message={deadlineError}
-        />
-      )}
-      {!deadlineError && deadlineClearHint && (
+      {clearHint && (
         <p
           id="period-deadline-hint"
           data-testid="periods-deadline-hint"
-          className="mt-1 text-compact text-[var(--color-muted-foreground)]"
+          className="text-compact text-[var(--color-muted-foreground)]"
         >
-          {deadlineClearHint}
+          {clearHint}
         </p>
       )}
-    </div>
+    </Field>
   );
 }
 
@@ -256,12 +175,8 @@ function WeekLabelField({
 }: Pick<CreatePeriodFieldsProps, "weekLabel" | "onWeekLabelChange">) {
   const t = useTranslations("adminPeriod");
   return (
-    <div>
-      <FieldLabel htmlFor="period-label">
-        {t("dialog.periodLabel")} <OptionalHint />
-      </FieldLabel>
+    <Field id="period-label" label={t("dialog.periodLabel")} markOptional>
       <Input
-        id="period-label"
         type="text"
         name="weekLabel"
         autoComplete="off"
@@ -271,7 +186,7 @@ function WeekLabelField({
         placeholder={t("dialog.periodLabelPlaceholder")}
         data-testid="periods-create-label"
       />
-    </div>
+    </Field>
   );
 }
 

@@ -7,6 +7,7 @@ export type AuditEvent =
   | "login-success"
   | "login-fail"
   | "logout"
+  | "session-renewed"
   | "role-denied"
   | "scope-denied"
   | "mutation"
@@ -33,6 +34,7 @@ type LoginFailInput = Omit<AuditEnvelope, "event" | "attemptedRole"> & {
   readonly reason: string;
 };
 type LogoutInput = Omit<AuditEnvelope, "event" | "attemptedRole">;
+type SessionRenewedInput = Omit<AuditEnvelope, "event" | "attemptedRole">;
 type RoleDeniedInput = Omit<AuditEnvelope, "event">;
 
 // Adds scope and resource identity to denied access so probing patterns remain
@@ -143,6 +145,7 @@ export interface AuditLogger {
   loginSuccess(input: LoginSuccessInput): void;
   loginFail(input: LoginFailInput): void;
   logout(input: LogoutInput): void;
+  sessionRenewed(input: SessionRenewedInput): void;
   roleDenied(input: RoleDeniedInput): void;
   scopeDenied(input: ScopeDeniedInput): void;
   mutation(input: MutationInput): void;

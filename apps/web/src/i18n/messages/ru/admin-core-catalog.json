@@ -47,11 +47,12 @@
       "assignAria": "Назначить этап «{stage}» для «{project}»",
       "unassigned": "Не назначен",
       "loadingAria": "Загрузка назначений этапов для «{project}»",
-      "loading": "Загрузка этапов для «{project}»…",
       "loadError": "Не удалось загрузить данные этапов.",
       "empty": "Этапы ещё не заданы. Сначала заполните справочник этапов SDLC.",
       "toastSaved": "Назначение этапа сохранено",
-      "toastRemoved": "Назначение этапа снято"
+      "toastRemoved": "Назначение этапа снято",
+      "refusedChoice": "Этап «{stage}»: ваш выбор — {name} — не сохранён.",
+      "assignRefused": "Всё равно назначить: {name}"
     },
     "countActive": "Активных: {activeCount}",
     "countArchived": "в архиве: {archivedCount}",

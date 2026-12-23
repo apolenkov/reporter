@@ -1,12 +1,16 @@
 "use client";
 
-import { type AppSettings, appSettingsUpdateSchema } from "@weeklyreport/shared";
+import {
+  type AppSettings,
+  appSettingsUpdateSchema,
+  organizationZoneLabel,
+} from "@weeklyreport/shared";
 import { Input } from "@weeklyreport/ui/components/ui/forms/controls";
 import { Field } from "@weeklyreport/ui/components/ui/forms/field";
 import type { Dispatch, SetStateAction } from "react";
 import { type JSX, useEffect, useRef, useState } from "react";
 
-import { useTranslations } from "../../../../i18n/provider";
+import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 
 // Same 0..168 (one week) bound used for grace-period hours.
 const REOPEN_WINDOW_HOURS_MIN = 0;
@@ -25,6 +29,10 @@ interface AcceptedServerSeedProps {
     readonly sequence: number;
     readonly reopenWindowHours: number;
   } | null;
+}
+
+interface PendingRawChangeProps {
+  readonly onPendingRawChange?: (pending: boolean) => void;
 }
 
 function parseReopenWindow(text: string): number | null {
@@ -97,8 +105,19 @@ function useReopenWindowState({
   return { raw, error, handleChange };
 }
 
-function DeadlineTimeField({ draft, setDraft, onValidityChange }: DraftFieldProps) {
+// The saved organization zone, which the entered clock time is read in.
+interface OrganizationZoneProps {
+  readonly timeZone: string;
+}
+
+function DeadlineTimeField({
+  draft,
+  setDraft,
+  onValidityChange,
+  timeZone,
+}: DraftFieldProps & OrganizationZoneProps) {
   const t = useTranslations("adminPeriod");
+  const locale = useAppLocale();
   const [raw, setRaw] = useState(draft.deadlineTime);
   const [committedValue, setCommittedValue] = useState(draft.deadlineTime);
   const [error, setError] = useState<string | null>(null);
@@ -124,8 +143,10 @@ function DeadlineTimeField({ draft, setDraft, onValidityChange }: DraftFieldProp
   return (
     <Field
       id="deadline-time"
-      label={t("settings.deadlineTimeLabel")}
-      hint={t("settings.deadlineTimeHint")}
+      label={t("settings.deadlineTimeLabel", {
+        zone: organizationZoneLabel(timeZone, new Date(), locale),
+      })}
+      hint={t("settings.deadlineTimeHint", { timeZone })}
       error={error}
     >
       <Input
@@ -220,7 +241,12 @@ export function PeriodCycleFields({
   onValidityChange,
   acceptedServerSeed,
   saveAcknowledgement,
-}: DraftFieldProps & AcceptedServerSeedProps): JSX.Element {
+  onPendingRawChange,
+  timeZone,
+}: DraftFieldProps &
+  AcceptedServerSeedProps &
+  PendingRawChangeProps &
+  OrganizationZoneProps): JSX.Element {
   const reopenWindowState = useReopenWindowState({
     draft,
     setDraft,
@@ -228,10 +254,17 @@ export function PeriodCycleFields({
     saveAcknowledgement,
     ...(onValidityChange === undefined ? {} : { onValidityChange }),
   });
+  const { raw } = reopenWindowState;
+  // "072" is still 72; only text that means another value waits to be saved.
+  const pendingRawChange = raw.trim() === "" || Number(raw) !== draft.reopenWindowHours;
+  useEffect(() => {
+    onPendingRawChange?.(pendingRawChange);
+  }, [onPendingRawChange, pendingRawChange]);
 
   return (
     <>
       <DeadlineTimeField
+        timeZone={timeZone}
         draft={draft}
         setDraft={setDraft}
         {...(onValidityChange === undefined ? {} : { onValidityChange })}

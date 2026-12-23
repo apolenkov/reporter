@@ -12,8 +12,8 @@ import {
   type projectStatusOverview,
   UnsavedEditsPanel,
 } from "../../../../../report-sections";
+import { LeadFormDialogsLazy } from "../../chrome/lazy/lead-form-dialogs-lazy";
 import { LeadCompletionLayout } from "../../chrome/lead-completion-layout";
-import { LeadFormDialogs } from "../../chrome/lead-form-dialogs/lead-form-dialogs";
 import { EditorAvailabilityNotice } from "../lead-editor-availability-notice";
 import {
   LeadOverviewDetails,
@@ -121,7 +121,7 @@ function OverviewEditorNotices({
 function OverviewDialogs({ editor }: { readonly editor: ReadyEditor | null }) {
   if (!editor) return null;
   return (
-    <LeadFormDialogs
+    <LeadFormDialogsLazy
       viewModel={editor.view.viewModel}
       quickAdd={editor.view.draftActions}
       writeActions={editor.view.writeActions}

@@ -42,7 +42,7 @@ const redis = new Redis({
   commandTimeout: 5000,
   lazyConnect: true,
 });
-let connected = false;
+const connectionState = { connected: false };
 
 type AcquireResult = readonly [number, number, number];
 
@@ -116,12 +116,12 @@ async function expectAbsent(token: string): Promise<void> {
 
 beforeAll(async () => {
   await redis.connect();
-  connected = true;
+  connectionState.connected = true;
 });
 
 afterAll(async () => {
   try {
-    if (!connected) return;
+    if (!connectionState.connected) return;
     // This is the first and only Redis deletion: the guard and DB-15 check run
     // immediately before it, and every target is a UUID-scoped key from this run.
     assertSafeRedisDeletion();
@@ -135,7 +135,7 @@ afterAll(async () => {
       ...cancelKeys,
     );
   } finally {
-    if (connected) await redis.quit();
+    if (connectionState.connected) await redis.quit();
     else redis.disconnect();
   }
 });

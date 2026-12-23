@@ -150,6 +150,41 @@ function fixture(
   return manifest;
 }
 
+interface ConfigInput {
+  values: CliValues;
+  url: string;
+  roles: readonly string[];
+  role: string | null;
+  manifest: CrawlStateManifest | null;
+  bounds: ReturnType<typeof limits>;
+}
+
+function stateLabel(values: CliValues, manifest: CrawlStateManifest | null): string {
+  if (!manifest) return "observed";
+  return `${manifest.state}${values.synthetic ? "+synthetic" : ""}`;
+}
+
+function defaultOut(): string {
+  const stamp = new Date().toISOString().replaceAll(/[:.]/g, "-").slice(0, STAMP_LENGTH);
+  return join(OUT_ROOT, `crawl-${stamp}`);
+}
+
+function crawlConfig({ values, url, roles, role, manifest, bounds }: ConfigInput): Config {
+  return {
+    ...bounds,
+    mode: values.full ? "full" : "quick",
+    state: stateLabel(values, manifest),
+    allowSynthetic: manifest !== null && values.synthetic,
+    fixtureReportId: manifest?.reportId ?? null,
+    entrypoints: manifest
+      ? stateEntryPaths(role ?? roles[0] ?? "lead", manifest.state, values["admin-state-tabs"])
+      : [],
+    url,
+    out: values.out ?? defaultOut(),
+    video: !values["no-video"],
+  };
+}
+
 export function parseCli(argv: readonly string[]): Cli {
   const values = argumentsFor(argv);
   if (values.quick && values.full) throw new Error("Choose --quick or --full");
@@ -160,21 +195,8 @@ export function parseCli(argv: readonly string[]): Cli {
   const states = stateNames(values.states);
   const bounds = limits(values);
   const manifest = fixture(values, url, states);
-  const stamp = new Date().toISOString().replaceAll(/[:.]/g, "-").slice(0, STAMP_LENGTH);
   return {
-    config: {
-      ...bounds,
-      mode: values.full ? "full" : "quick",
-      state: manifest ? `${manifest.state}${values.synthetic ? "+synthetic" : ""}` : "observed",
-      allowSynthetic: manifest !== null && values.synthetic,
-      fixtureReportId: manifest?.reportId ?? null,
-      entrypoints: manifest
-        ? stateEntryPaths(role ?? roles[0] ?? "lead", manifest.state, values["admin-state-tabs"])
-        : [],
-      url,
-      out: values.out ?? join(OUT_ROOT, `crawl-${stamp}`),
-      video: !values["no-video"],
-    },
+    config: crawlConfig({ values, url, roles, role, manifest, bounds }),
     roles,
     role,
     states,
@@ -185,21 +207,31 @@ export function parseCli(argv: readonly string[]): Cli {
   };
 }
 
-/** Passwords come from the environment first, then from a KEY=VALUE file kept outside Git. */
-export function loadPasswords(file: string): Readonly<Record<string, string>> {
-  const fromFile: Record<string, string> = {};
+function readSecretsFile(file: string): string | undefined {
   try {
-    for (const line of readFileSync(file, "utf8").split("\n")) {
-      const match = /^(?:export\s+)?(PW_[A-Z0-9_]+)=(.*)$/.exec(line.trim());
-      if (match?.[1] && match[2] !== undefined)
-        fromFile[match[1]] = match[2].replaceAll(/^['"]|['"]$/g, "");
-    }
+    return readFileSync(file, "utf8");
   } catch (error: unknown) {
     if (!(error instanceof Error && "code" in error && error.code === "ENOENT"))
       throw new Error(`Cannot read crawler secrets file: ${file}`, {
         cause: error,
       });
+    return undefined;
   }
+}
+
+function parsePasswords(text: string): Record<string, string> {
+  const fromFile: Record<string, string> = {};
+  for (const line of text.split("\n")) {
+    const match = /^(?:export\s+)?(PW_[A-Z0-9_]+)=(.*)$/.exec(line.trim());
+    if (match?.[1] && match[2] !== undefined)
+      fromFile[match[1]] = match[2].replaceAll(/^['"]|['"]$/g, "");
+  }
+  return fromFile;
+}
+
+/** Passwords come from the environment first, then from a KEY=VALUE file kept outside Git. */
+export function loadPasswords(file: string): Readonly<Record<string, string>> {
+  const fromFile = parsePasswords(readSecretsFile(file) ?? "");
   return {
     ...fromFile,
     ...Object.fromEntries(Object.entries(process.env).filter(([k]) => k.startsWith("PW_"))),

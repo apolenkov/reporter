@@ -1,5 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
 
+import { runAloneAmongTabs } from "./session-continuity/renewal-tabs";
 import { beginSessionTransition } from "./session-transition";
 
 const LOGOUT_PATH = "/auth/logout";
@@ -22,7 +23,10 @@ export function logoutThenRedirect(
 
   void queryClient
     .cancelQueries()
-    .then(() => fetch(LOGOUT_PATH, { method: "POST", credentials: "include" }))
+    // A renewal under way must answer first: its fresh cookie would outlive the sign-out.
+    .then(() =>
+      runAloneAmongTabs(() => fetch(LOGOUT_PATH, { method: "POST", credentials: "include" })),
+    )
     .then((response) => {
       if (response.ok) {
         window.location.href = href;

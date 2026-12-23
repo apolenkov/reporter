@@ -13,21 +13,23 @@ import {
   pause,
   QUIET,
   run,
+  valueOrFallback,
   warn,
   withCleanup,
 } from "../shared/proc.ts";
 
-const setting = (name: string, fallback: string): string => process.env[name] || fallback;
-
-export const NS = setting("NS", "wr-tester");
-export const STATE_DIR = setting("STATE_DIR", `${process.env.HOME ?? ""}/.local/state/wr-tester`);
+export const NS = valueOrFallback(process.env.NS, "wr-tester");
+export const STATE_DIR = valueOrFallback(
+  process.env.STATE_DIR,
+  `${process.env.HOME ?? ""}/.local/state/wr-tester`,
+);
 export const HERE = import.meta.dirname;
 export const REPO = resolve(HERE, "../..");
 // Browser-facing ports. Override them (with NS and STATE_DIR) to run a second
 // stand beside an existing one: start.ts feeds them into the SAML URLs.
-export const APP_PORT = setting("APP_PORT", "8080");
-export const KC_PORT = setting("KC_PORT", "8081");
-export const MAIL_PORT = setting("MAIL_PORT", "8026");
+export const APP_PORT = valueOrFallback(process.env.APP_PORT, "8080");
+export const KC_PORT = valueOrFallback(process.env.KC_PORT, "8081");
+export const MAIL_PORT = valueOrFallback(process.env.MAIL_PORT, "8026");
 
 const LOCK_ATTEMPTS = 300;
 const LOCK_WAIT = 0.1;
@@ -120,6 +122,13 @@ interface Forward {
 const describe = ({ service, localPort, remotePort }: Forward): string =>
   `port-forward --address 127.0.0.1 svc/${service} ${localPort}:${remotePort}`;
 
+async function awaitPortFree(port: string): Promise<void> {
+  for (let attempt = 0; attempt < FREE_ATTEMPTS; attempt += 1) {
+    if (!(await portBusy(port))) break;
+    await pause(POLL_WAIT);
+  }
+}
+
 // Reuse only the requested forward whose own process listens now. A verified-
 // owned record for another target or one that never listened is replaced
 // (pfOwned already proved the PID is ours); a foreign process never gets here.
@@ -131,10 +140,7 @@ async function reused(forward: Forward): Promise<boolean> {
     return true;
   }
   await pfStop(name);
-  for (let attempt = 0; attempt < FREE_ATTEMPTS; attempt += 1) {
-    if (!(await portBusy(localPort))) break;
-    await pause(POLL_WAIT);
-  }
+  await awaitPortFree(localPort);
   return false;
 }
 
@@ -196,18 +202,14 @@ async function acquire(lock: string): Promise<boolean> {
  * per-name lock, created exclusively, so only one caller can start and record
  * the forward.
  */
-export async function pfStart(
-  name: string,
-  service: string,
-  localPort: string,
-  remotePort: string,
-): Promise<void> {
+export async function pfStart(forward: Forward): Promise<void> {
+  const { name } = forward;
   const lock = `${STATE_DIR}/pf-${name}.lock`;
   if (!(await acquire(lock))) {
     fail(`pf-${name}: ${lock} is held; remove it if no pf_start is running.`);
   }
   await withCleanup(
-    () => startLocked({ name, service, localPort, remotePort }),
+    () => startLocked(forward),
     (status) => {
       rmSync(lock, { force: true });
       return Promise.resolve(status);

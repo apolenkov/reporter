@@ -3,9 +3,10 @@
 import type { AppSettings } from "@weeklyreport/shared";
 import { Button } from "@weeklyreport/ui/components/ui/button";
 import type { Dispatch, SetStateAction } from "react";
-import { type JSX, useState } from "react";
+import { type JSX, useId, useState } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
+import { useReportDirty } from "../../../../shared/hooks/drafts/use-report-dirty";
 import { useServerSeededDraft } from "../../../../shared/hooks/drafts/use-server-seeded-draft";
 import { CheckIcon, useUpdateSettingsMut } from "../../../../shared/ui/settings/settings-tab";
 import { PeriodBaseFields } from "./settings-periods-fields-base";
@@ -42,16 +43,20 @@ function SavePeriodPolicyRow({
   isSaving,
   isSaved,
   disabled,
+  showNoChanges,
   onSave,
 }: {
   readonly isSaving: boolean;
   readonly isSaved: boolean;
   readonly disabled: boolean;
+  readonly showNoChanges: boolean;
   readonly onSave: () => void;
 }) {
   const t = useTranslations("adminPeriod");
+  const tCommon = useTranslations("common");
+  const noChangesId = useId();
   return (
-    <div className="flex items-center gap-3 pt-2">
+    <div className="flex flex-wrap items-center gap-3 pt-2">
       <Button
         type="button"
         size="touch"
@@ -59,9 +64,15 @@ function SavePeriodPolicyRow({
         busy={isSaving}
         disabled={disabled}
         aria-label={isSaving ? undefined : t("settings.saveAria")}
+        aria-describedby={showNoChanges ? noChangesId : undefined}
       >
         {isSaving ? t("settings.saving") : t("settings.saveLabel")}
       </Button>
+      {showNoChanges && (
+        <span id={noChangesId} className="text-compact text-[var(--color-muted-foreground)]">
+          {tCommon("actions.noChangesHint")}
+        </span>
+      )}
       {isSaved && (
         <span
           className="flex items-center gap-1 text-sm font-medium text-[var(--color-primary)]"
@@ -96,9 +107,10 @@ function toPeriodPolicyPatch(draft: AppSettings) {
 
 function usePeriodPolicyForm(serverSettings: AppSettings) {
   const t = useTranslations("adminPeriod");
-  const { draft, setDraft, markClean } = useServerSeededDraft<AppSettings>(serverSettings);
+  const { draft, setDraft, markClean, isDirty } = useServerSeededDraft<AppSettings>(serverSettings);
   const updateSettingsMut = useUpdateSettingsMut(t("settings.toastLabel"));
   const [showSaved, setShowSaved] = useState(false);
+  const [pendingRawInput, setPendingRawInput] = useState(false);
   const [invalidFields, setInvalidFields] = useState<ReadonlySet<string>>(() => new Set());
   const [saveAcknowledgement, setSaveAcknowledgement] = useState<{
     readonly sequence: number;
@@ -141,9 +153,14 @@ function usePeriodPolicyForm(serverSettings: AppSettings) {
 
   // The shared draft hook installs only accepted clean server values by reference.
   const acceptedServerSeed = draft === serverSettings ? serverSettings : null;
+  const draftPatch = toPeriodPolicyPatch(draft);
+  const serverPatch = toPeriodPolicyPatch(serverSettings);
+  const hasChanges =
+    isDirty && (JSON.stringify(draftPatch) !== JSON.stringify(serverPatch) || pendingRawInput);
 
   return {
     acceptedServerSeed,
+    hasChanges,
     draft,
     handleValidityChange,
     handleSave,
@@ -151,14 +168,17 @@ function usePeriodPolicyForm(serverSettings: AppSettings) {
     isSaving: updateSettingsMut.isPending,
     isSaved: showSaved,
     saveAcknowledgement,
+    setPendingRawInput,
     updateDraft,
   };
 }
 
 export function PeriodsSubTab({
   serverSettings,
+  onDirtyChange,
 }: {
   readonly serverSettings: AppSettings;
+  readonly onDirtyChange?: (dirty: boolean) => void;
 }): JSX.Element {
   const t = useTranslations("adminPeriod");
   const {
@@ -167,11 +187,15 @@ export function PeriodsSubTab({
     updateDraft,
     handleValidityChange,
     handleSave,
+    hasChanges,
     hasInvalidField,
     isSaving,
     isSaved,
     saveAcknowledgement,
+    setPendingRawInput,
   } = usePeriodPolicyForm(serverSettings);
+  // Text that does not parse never reaches the draft, yet leaving would lose it.
+  useReportDirty(hasChanges || hasInvalidField, onDirtyChange);
 
   return (
     <fieldset disabled={isSaving} className="min-w-0 max-w-lg space-y-5">
@@ -182,11 +206,13 @@ export function PeriodsSubTab({
       />
 
       <PeriodCycleFields
+        timeZone={serverSettings.defaultTimezone}
         acceptedServerSeed={acceptedServerSeed}
         draft={draft}
         saveAcknowledgement={saveAcknowledgement}
         setDraft={updateDraft}
         onValidityChange={handleValidityChange}
+        onPendingRawChange={setPendingRawInput}
       />
 
       <UnifiedActivityViewToggle
@@ -211,7 +237,8 @@ export function PeriodsSubTab({
       <SavePeriodPolicyRow
         isSaving={isSaving}
         isSaved={isSaved}
-        disabled={hasInvalidField}
+        disabled={hasInvalidField || !hasChanges}
+        showNoChanges={!hasChanges && !hasInvalidField && !isSaving && !isSaved}
         onSave={handleSave}
       />
     </fieldset>

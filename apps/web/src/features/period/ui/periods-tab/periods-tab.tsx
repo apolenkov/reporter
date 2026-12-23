@@ -177,9 +177,17 @@ export function PeriodsTab({ timeZone }: PeriodsTabProps): JSX.Element {
 
       <PeriodsActiveSection
         isLoading={activeQuery.isLoading}
-        isError={activeQuery.isError}
+        isError={activeQuery.isError && activeQuery.data === undefined}
+        stale={
+          activeQuery.isError && activeQuery.data !== undefined
+            ? { updatedAt: activeQuery.dataUpdatedAt, retrying: activeQuery.isFetching }
+            : undefined
+        }
         rows={activeRows}
         timeZone={timeZone}
+        onRetry={() => {
+          void activeQuery.refetch().catch(() => undefined);
+        }}
         {...rowActions}
       />
 
@@ -205,6 +213,9 @@ export function PeriodsTab({ timeZone }: PeriodsTabProps): JSX.Element {
         }}
         rows={filteredArchiveRows}
         timeZone={timeZone}
+        onRetry={() => {
+          void archiveQuery.refetch().catch(() => undefined);
+        }}
         {...rowActions}
       />
 

@@ -90,13 +90,18 @@ const repository = (
   };
 };
 
+interface ServiceOptions {
+  readonly readThroughLimit?: number;
+  readonly enqueuer?: SemanticIndexEnqueuer;
+}
+
 const service = (
   embeddings: EmbeddingPort,
   repositoryPort: SemanticEmbeddingRepository,
-  readThroughLimit = 2,
-  enqueuer: SemanticIndexEnqueuer = {
-    enqueue: vi.fn().mockResolvedValue(undefined),
-  },
+  {
+    readThroughLimit = 2,
+    enqueuer = { enqueue: vi.fn().mockResolvedValue(undefined) },
+  }: ServiceOptions = {},
 ): SemanticRetrievalService =>
   new SemanticRetrievalService(embeddings, repositoryPort, {
     configurationRevisionId,
@@ -220,8 +225,9 @@ describe("SemanticRetrievalService", () => {
     const repositoryHarness = repository([], []);
     const enqueue = vi.fn<SemanticIndexEnqueuer["enqueue"]>().mockResolvedValue(undefined);
 
-    const result = await service(embeddings.port, repositoryHarness.port, 1, {
-      enqueue,
+    const result = await service(embeddings.port, repositoryHarness.port, {
+      readThroughLimit: 1,
+      enqueuer: { enqueue },
     }).retrieve("topic", candidates);
 
     expect(result).toMatchObject({

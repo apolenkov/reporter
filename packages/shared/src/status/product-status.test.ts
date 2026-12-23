@@ -67,6 +67,10 @@ describe("the product status rule", () => {
     expect(
       deriveProductStatus({ projectId: PRODUCT_ID, trafficLight: "yellow", ownedStages: [] }, []),
     ).toEqual({ status: "yellow", unbackedMark: null });
+    expect(deriveProductStatus({ projectId: PRODUCT_ID, trafficLight: "red" }, [])).toEqual({
+      status: "red",
+      unbackedMark: null,
+    });
   });
 
   it("reads an unknown stored mark as no mark", () => {
@@ -118,6 +122,19 @@ describe("the product status rule — published weeks", () => {
         { projectId: PRODUCT_ID, trafficLight: "red", ownedStages: [stage] },
       ),
     ).toEqual({ status: "red", unbackedMark: "red" });
+  });
+
+  it("discloses a stage mark without a risk under a green published status", () => {
+    expect(
+      productStatusIn(
+        { statusesFrozen: true, risks: [] },
+        {
+          projectId: PRODUCT_ID,
+          trafficLight: "green",
+          ownedStages: [{ stageName: STATUS_RULE_STAGE, status: "red" }],
+        },
+      ),
+    ).toEqual({ status: "green", unbackedMark: "red" });
   });
 
   it("adds no note to a published status that a risk explains", () => {

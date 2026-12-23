@@ -1,7 +1,10 @@
 import { sortByPriorityRank, type WeeklyProductReport } from "../../../report-sections";
 
 export type ProductEssence =
-  { readonly kind: "text"; readonly text: string } | { readonly kind: "missingReason" };
+  | { readonly kind: "text"; readonly text: string }
+  | { readonly kind: "missingReason" }
+  // Plans, decisions and put-off work only: a line still says where the week stands.
+  | { readonly kind: "noOutcome" };
 
 function firstBlockedRisk(report: WeeklyProductReport) {
   return report.risks.find((risk) => risk.severity === "blocked");
@@ -23,5 +26,7 @@ export function productEssence(report: WeeklyProductReport): ProductEssence | nu
     return { kind: "missingReason" };
   }
   const outcome = mainWeekOutcome(report);
-  return outcome === undefined ? null : { kind: "text", text: outcome };
+  if (outcome !== undefined) return { kind: "text", text: outcome };
+  // The note about a mark without a risk is the row's line already.
+  return report.unbackedMark ? null : { kind: "noOutcome" };
 }

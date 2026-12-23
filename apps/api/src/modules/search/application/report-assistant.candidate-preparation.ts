@@ -13,8 +13,10 @@ import {
 import type { ClarificationTokenCodec } from "../domain/decision-classification/entity-resolver.types.js";
 import type { SearchCandidate } from "../domain/period-source-selection/report-retrieval.types.js";
 import {
+  type RankedCandidates,
   semanticCandidates,
   semanticQuery,
+  type SemanticRanking,
 } from "./report-assistant/report-assistant.orchestration.js";
 import { resolveReportAssistantCandidates } from "./report-assistant/report-assistant.retrieval.js";
 import type { ReportAssistantTrace } from "./report-assistant-2/report-assistant.telemetry.js";
@@ -101,31 +103,51 @@ type RankCandidatesInput = Readonly<{
   dependencies: CandidatePreparationDependencies;
 }>;
 
-const rankCandidates = async ({
+const rankByRetrievalMode = async ({
   plan,
   resolved,
-  trace,
   signal,
   dependencies,
-}: RankCandidatesInput): Promise<CandidatePreparation> => {
+}: RankCandidatesInput): Promise<SemanticRanking> =>
+  plan.retrieval.mode === "semantic_ranked"
+    ? semanticCandidates(dependencies.semanticRetrieval, semanticQuery(plan), {
+        candidates: resolved.candidates,
+        signal,
+      })
+    : {
+        kind: "ranked",
+        candidates: resolved.candidates,
+        scores: new Map<string, number>(),
+        cache: emptyCache,
+      };
+
+const limitRankedCandidates = (
+  { plan, resolved, dependencies }: RankCandidatesInput,
+  semantic: RankedCandidates,
+  trace: ReportAssistantTrace,
+): CandidatePreparation => {
+  const sorted = sortCandidates(semantic.candidates, plan.retrieval.mode, semantic.scores);
+  const limited = limitCandidates(sorted, resolved.plan, dependencies.candidateLimits);
+  if (limited.kind !== "ok") {
+    return { kind: "terminal", outcome: { kind: limited.kind }, trace };
+  }
+  return {
+    kind: "ready",
+    plan: resolved.plan,
+    sorted,
+    limited,
+    coverage: resolved.coverage,
+    trace,
+  };
+};
+
+const rankCandidates = async (input: RankCandidatesInput): Promise<CandidatePreparation> => {
+  const { resolved, trace } = input;
   const candidateTrace = {
     ...trace,
     candidateCount: resolved.candidates.length,
   };
-  const semantic =
-    plan.retrieval.mode === "semantic_ranked"
-      ? await semanticCandidates(
-          dependencies.semanticRetrieval,
-          semanticQuery(plan),
-          resolved.candidates,
-          signal,
-        )
-      : {
-          kind: "ranked" as const,
-          candidates: resolved.candidates,
-          scores: new Map<string, number>(),
-          cache: emptyCache,
-        };
+  const semantic = await rankByRetrievalMode(input);
   const cacheTrace = {
     ...candidateTrace,
     cacheHitCount: semantic.cache.hitCount,
@@ -140,24 +162,24 @@ const rankCandidates = async ({
       trace: cacheTrace,
     };
   }
+  return limitRankedCandidates(input, semantic, cacheTrace);
+};
 
-  const sorted = sortCandidates(semantic.candidates, plan.retrieval.mode, semantic.scores);
-  const limited = limitCandidates(sorted, resolved.plan, dependencies.candidateLimits);
-  if (limited.kind !== "ok") {
+const rankWithinSetLimit = async (input: RankCandidatesInput): Promise<CandidatePreparation> => {
+  const { resolved, trace, dependencies } = input;
+  const sizeCheck = checkCandidateSetLimit(
+    resolved.candidates,
+    resolved.plan,
+    dependencies.candidateLimits,
+  );
+  if (sizeCheck.kind !== "ok") {
     return {
       kind: "terminal",
-      outcome: { kind: limited.kind },
-      trace: cacheTrace,
+      outcome: { kind: sizeCheck.kind },
+      trace: { ...trace, candidateCount: sizeCheck.totalCount },
     };
   }
-  return {
-    kind: "ready",
-    plan: resolved.plan,
-    sorted,
-    limited,
-    coverage: resolved.coverage,
-    trace: cacheTrace,
-  };
+  return rankCandidates(input);
 };
 
 export const prepareReportAssistantCandidates = async ({
@@ -184,17 +206,5 @@ export const prepareReportAssistantCandidates = async ({
       trace: { ...trace, candidateCount: 0 },
     };
   }
-  const sizeCheck = checkCandidateSetLimit(
-    resolved.candidates,
-    resolved.plan,
-    dependencies.candidateLimits,
-  );
-  if (sizeCheck.kind !== "ok") {
-    return {
-      kind: "terminal",
-      outcome: { kind: sizeCheck.kind },
-      trace: { ...trace, candidateCount: sizeCheck.totalCount },
-    };
-  }
-  return rankCandidates({ plan, resolved, trace, signal, dependencies });
+  return rankWithinSetLimit({ plan, resolved, trace, signal, dependencies });
 };

@@ -1,6 +1,7 @@
 "use client";
 
 import { type ProjectActivity, shortName } from "@weeklyreport/shared";
+import { Checkbox } from "@weeklyreport/ui/components/ui/forms/controls";
 import type { JSX } from "react";
 
 import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
@@ -40,8 +41,7 @@ function LeadToggleRow({
           disabled ? "cursor-not-allowed" : "cursor-pointer",
         ].join(" ")}
       >
-        <input
-          type="checkbox"
+        <Checkbox
           checked={checked}
           disabled={disabled}
           onChange={(e) => onToggle(lead.id, e.target.checked)}
@@ -50,7 +50,6 @@ function LeadToggleRow({
             activity: activityName,
           })}
           aria-describedby={hint ? hintId : undefined}
-          className="h-4 w-4 rounded border-[var(--color-border)] text-[var(--color-brand-accent)] focus:ring-2 focus:ring-[var(--color-ring)]"
         />
         <span className="min-w-0">
           <span className={disabled ? "opacity-(--opacity-disabled)" : undefined}>

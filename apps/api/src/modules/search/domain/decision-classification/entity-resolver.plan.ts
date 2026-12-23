@@ -79,7 +79,13 @@ const resolveSlots = (
   slots: readonly ReferenceSlot[],
   tokenIndex: ReadonlyMap<string, readonly ClarificationTokenDescriptor[]>,
 ): readonly SingleReferenceOutcome[] =>
-  slots.map((slot) => resolveReference(input.catalog, slot, tokenIndex, input));
+  slots.map((slot) =>
+    resolveReference(input.catalog, slot, {
+      tokenIndex,
+      actorId: input.actorId,
+      tokenCodec: input.tokenCodec,
+    }),
+  );
 
 const firstFailure = (
   outcomes: readonly SingleReferenceOutcome[],

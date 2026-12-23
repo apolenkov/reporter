@@ -104,6 +104,14 @@ const OUTCOME_MESSAGE_KEY = {
 
 type AssistantMessageOutcome = Exclude<AssistantOutcome, { kind: "clarification_required" }>;
 
+const REFUSAL_KINDS = new Set<AssistantMessageOutcome["kind"]>([
+  "invalid_plan",
+  "provider_unavailable",
+  "provider_response_incomplete",
+  "ai_not_configured",
+  "resource_limited",
+]);
+
 function outcomeMessage(outcome: AssistantMessageOutcome, t: AppTranslator<"leadShell">): string {
   if (outcome.kind === "provider_unavailable" && outcome.rateLimit) {
     return t("assistant.messages.rateLimit", {
@@ -124,8 +132,9 @@ function AssistantOutcomeMessage({
   readonly outcome: AssistantMessageOutcome;
 }): JSX.Element {
   const t = useTranslations("leadShell");
+  const role = REFUSAL_KINDS.has(outcome.kind) ? "alert" : "status";
   return (
-    <Alert className="border-[var(--color-border)] bg-[var(--color-surface-hover)]">
+    <Alert role={role} className="border-[var(--color-border)] bg-[var(--color-surface-hover)]">
       <AlertCircle className="text-[var(--color-primary)]" aria-hidden="true" />
       <AlertTitle className="line-clamp-none">{outcomeMessage(outcome, t)}</AlertTitle>
       <AlertDescription>

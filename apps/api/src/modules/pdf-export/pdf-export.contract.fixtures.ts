@@ -1,25 +1,11 @@
-import {
-  type AppLocale,
-  type AssembledReport,
-  DEFAULT_LOCALE,
-  type PdfExportJob,
-  type PublishedReportSnapshot,
-  type UserSession,
-} from "@weeklyreport/shared";
+import type { AssembledReport, UserSession } from "@weeklyreport/shared";
 
 import { type AppLogger, createNullLogger } from "../../lib/logger/logger.js";
 import { NOOP_PDF_EXPORT_TELEMETRY } from "../../test-utils/pdf-export.js";
-import { PdfExportStateConflictError } from "./pdf-export/pdf-export.job-state.js";
-import {
-  type PdfExportEnqueuer,
-  type PdfExportJobRecord,
-  type PdfExportLockedJobWrites,
-  type PdfExportPendingCandidate,
-  type PdfExportPendingCursor,
-  type PdfExportRepository,
-  type PdfExportTelemetry,
-} from "./pdf-export/pdf-export.ports.js";
+import { type PdfExportEnqueuer, type PdfExportRepository } from "./pdf-export/pdf-export.ports.js";
+import { createMemoryRepository } from "./pdf-export-2/pdf-export.memory-repository.fixtures.js";
 import { PdfExportService } from "./pdf-export-2/pdf-export.service";
+import type { PdfExportServiceTransport } from "./pdf-export-2/pdf-export.service.fixtures.js";
 
 export const reportId = "22222222-2222-4222-8222-222222222222";
 
@@ -34,9 +20,9 @@ const NOOP_PDF_QUEUE: PdfExportEnqueuer = {
 export function createPdfExportService(
   repository: PdfExportRepository,
   logger: AppLogger = createNullLogger(),
-  queue: PdfExportEnqueuer = NOOP_PDF_QUEUE,
-  telemetry: PdfExportTelemetry = NOOP_PDF_EXPORT_TELEMETRY,
+  transport: PdfExportServiceTransport = {},
 ): PdfExportService {
+  const { queue = NOOP_PDF_QUEUE, telemetry = NOOP_PDF_EXPORT_TELEMETRY } = transport;
   return new PdfExportService(repository, logger, queue, telemetry, {
     // An absent URL remains invalid for the required-value contract test.
     PDF_BASE_URL: process.env.PDF_BASE_URL ?? "",
@@ -86,176 +72,7 @@ export function createRepository(
   report: AssembledReport | null,
   canRead = true,
 ): PdfExportRepository {
-  const jobs = new Map<string, PdfExportJobRecord>();
-  let lockChain: Promise<unknown> = Promise.resolve();
-
-  function runLockedExportJob<T>(
-    jobId: string,
-    run: (job: PdfExportJobRecord | null, writes: PdfExportLockedJobWrites) => Promise<T>,
-  ): Promise<T> {
-    const execute = async (): Promise<T> => {
-      const snapshot = jobs.get(jobId);
-      const backup = snapshot ? structuredClone(snapshot) : undefined;
-      const writes: PdfExportLockedJobWrites = {
-        markFailed: (generation: number, _error: string) => {
-          const current = jobs.get(jobId);
-          if (current?.status === "queued" && current.generation === generation) {
-            jobs.set(jobId, {
-              ...current,
-              status: "failed",
-              artifactUrl: null,
-              checksum: null,
-            });
-          }
-          return Promise.resolve();
-        },
-        markCompleted: (generation: number, artifactUrl: string, checksum: string) => {
-          const current = jobs.get(jobId);
-          if (current?.status !== "queued" || current.generation !== generation) {
-            return Promise.reject(new Error(`PDF export job ${jobId} is not pending.`));
-          }
-          const completed: PdfExportJobRecord = {
-            ...current,
-            status: "completed",
-            artifactUrl,
-            checksum,
-            completedAt: new Date(),
-          };
-          jobs.set(jobId, completed);
-          return Promise.resolve(structuredClone(completed));
-        },
-        markRecoveryRequired: (generation: number) => {
-          const current = jobs.get(jobId);
-          if (current?.status !== "queued" || current.generation !== generation) {
-            return Promise.reject(new Error(`PDF export job ${jobId} is not pending.`));
-          }
-          jobs.set(jobId, { ...current, status: "recovery_required" });
-          return Promise.resolve();
-        },
-        advanceGeneration: (expectedGeneration: number) => {
-          const current = jobs.get(jobId);
-          if (
-            (current?.status !== "failed" && current?.status !== "recovery_required") ||
-            current.generation !== expectedGeneration
-          ) {
-            return Promise.reject(
-              new Error(
-                `PDF export job ${jobId} is not retryable at generation ${expectedGeneration}.`,
-              ),
-            );
-          }
-          jobs.set(jobId, {
-            ...current,
-            status: "queued",
-            generation: expectedGeneration + 1,
-            artifactUrl: null,
-            checksum: null,
-          });
-          return Promise.resolve();
-        },
-      };
-      try {
-        return await run(snapshot ? structuredClone(snapshot) : null, writes);
-      } catch (error) {
-        if (backup === undefined) {
-          jobs.delete(jobId);
-        } else {
-          jobs.set(jobId, backup);
-        }
-        throw error;
-      }
-    };
-    const result = lockChain.then(execute);
-    lockChain = result.then(
-      () => undefined,
-      () => undefined,
-    );
-    return result;
-  }
-
-  return {
-    getPublishedReportForExport(id: string) {
-      return Promise.resolve(canRead && id === report?.reportId ? structuredClone(report) : null);
-    },
-    getPublishedReportForJob() {
-      return Promise.resolve(null as PublishedReportSnapshot | null);
-    },
-    createExportJob(
-      job: PdfExportJob,
-      requestedBy: string,
-      _snapshot: AssembledReport,
-      locale: AppLocale = DEFAULT_LOCALE,
-    ) {
-      jobs.set(job.jobId, {
-        ...structuredClone(job),
-        requestedBy,
-        locale,
-      });
-      return Promise.resolve(structuredClone(job));
-    },
-    getExportJob(jobId: string) {
-      const job = jobs.get(jobId);
-      return Promise.resolve(job ? structuredClone(job) : null);
-    },
-    saveExportJob(job: PdfExportJob) {
-      // Mirrors the repository's pending+generation CAS: a completion wins
-      // only while the row is queued at the claimed generation; an identical
-      // completed artifact reads back as an idempotent success.
-      const current = jobs.get(job.jobId);
-      if (current?.status === "queued" && current.generation === job.generation) {
-        const completed: PdfExportJobRecord = {
-          ...structuredClone(job),
-          requestedBy: current.requestedBy,
-          locale: current.locale,
-        };
-        jobs.set(job.jobId, completed);
-        return Promise.resolve(structuredClone(completed));
-      }
-      if (
-        current?.status === "completed" &&
-        current.artifactUrl === job.artifactUrl &&
-        current.checksum === job.checksum
-      ) {
-        return Promise.resolve(structuredClone(current));
-      }
-      return Promise.reject(
-        new PdfExportStateConflictError(job.jobId, current?.status ?? "missing"),
-      );
-    },
-    markExportFailed(jobId: string, generation: number, _error: string) {
-      const job = jobs.get(jobId);
-      if (job?.status === "queued" && job.generation === generation) {
-        jobs.set(jobId, { ...job, status: "failed" as const });
-      }
-      return Promise.resolve();
-    },
-    listPendingExportCandidates(
-      bound: Date,
-      cursor: PdfExportPendingCursor | null,
-      limit: number,
-    ): Promise<PdfExportPendingCandidate[]> {
-      const matched = [...jobs.values()]
-        .filter(
-          (job) =>
-            job.status === "queued" &&
-            job.requestedAt <= bound &&
-            (cursor === null ||
-              job.requestedAt > cursor.createdAt ||
-              (job.requestedAt.getTime() === cursor.createdAt.getTime() &&
-                job.jobId > cursor.jobId)),
-        )
-        .sort(
-          (a, b) =>
-            a.requestedAt.getTime() - b.requestedAt.getTime() || a.jobId.localeCompare(b.jobId),
-        )
-        .slice(0, limit)
-        .map((job) => ({
-          jobId: job.jobId,
-          generation: job.generation,
-          createdAt: job.requestedAt,
-        }));
-      return Promise.resolve(matched);
-    },
-    runLockedExportJob,
-  };
+  return createMemoryRepository({
+    readableReport: (id) => (canRead && id === report?.reportId ? structuredClone(report) : null),
+  });
 }

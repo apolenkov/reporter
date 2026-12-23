@@ -99,6 +99,9 @@ function makeFixture() {
     organization: {
       findUnique: vi.fn(() => Promise.resolve({ shortName: "TEST", fullName: "Boundary org" })),
     },
+    appSettings: {
+      findUnique: vi.fn(() => Promise.resolve({ defaultTimezone: "Europe/Moscow" })),
+    },
   } as unknown as PrismaService;
   const sessionRevocation = { isRevoked: vi.fn(() => Promise.resolve(false)) };
   const nestApp = {
@@ -121,8 +124,12 @@ function makeFixture() {
   app.disable("x-powered-by");
   app.use(cookieParser());
   const correlation = new CorrelationIdMiddleware({ set: vi.fn() });
-  app.use((req, res, next) => correlation.use(req, res, next));
-  const passThrough: RequestHandler = (_req, _res, next) => next();
+  app.use((req, res, next) => {
+    correlation.use(req, res, next);
+  });
+  const passThrough: RequestHandler = (_req, _res, next) => {
+    next();
+  };
   mountApiIngress({
     app: nestApp,
     expressApp: app,
@@ -189,7 +196,10 @@ afterEach(async () => {
     for (const server of servers) {
       server.closeAllConnections();
       await new Promise<void>((resolve, reject) =>
-        server.close((error) => (error ? reject(error) : resolve())),
+        server.close((error) => {
+          if (error) reject(error);
+          else resolve();
+        }),
       );
     }
   } finally {

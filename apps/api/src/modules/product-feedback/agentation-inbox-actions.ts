@@ -11,7 +11,11 @@ import {
   FeedbackNotFoundError,
   type FeedbackRecord,
 } from "./agentation/product-feedback.repository.js";
-import { annotationIdFromInboxId, projectAgentation } from "./agentation-inbox-projection.js";
+import {
+  type AgentationInboxRow,
+  annotationIdFromInboxId,
+  projectAgentation,
+} from "./agentation-inbox-projection.js";
 import { mapAnnotation } from "./agentation-mappers.js";
 import {
   assertThreadHasRoom,
@@ -32,6 +36,153 @@ const ANNOTATION_WITH_THREAD = {
   session: true,
   threadMessages: THREAD_MESSAGES_INCLUDE.threadMessages,
 } as const satisfies PrismaTypes.AgentationAnnotationInclude;
+
+async function requireVisibleAnnotation(
+  tx: PrismaTypes.TransactionClient,
+  access: FeedbackAccess,
+  id: string,
+): Promise<AgentationInboxRow> {
+  const current = await tx.agentationAnnotation.findFirst({
+    where: { id, ...annotationScope(access) },
+    include: ANNOTATION_WITH_THREAD,
+  });
+  if (!current) throw new FeedbackNotFoundError();
+  return current;
+}
+
+async function emitAnnotationUpdate(
+  tx: PrismaTypes.TransactionClient,
+  access: FeedbackAccess,
+  changed: AgentationInboxRow,
+): Promise<void> {
+  await emit(tx, {
+    type: ANNOTATION_UPDATED_EVENT,
+    sessionId: changed.sessionId,
+    annotationId: changed.id,
+    authorUserId: access.userId,
+    payload: mapAnnotation(changed),
+  });
+}
+
+interface StatusChange {
+  readonly id: string;
+  readonly nextStatus: FeedbackStatus;
+}
+
+async function changeStatus(
+  tx: PrismaTypes.TransactionClient,
+  access: FeedbackAccess,
+  { id, nextStatus }: StatusChange,
+): Promise<FeedbackRecord> {
+  const current = await requireVisibleAnnotation(tx, access, id);
+  const databaseStatus = databaseStatusFor(nextStatus);
+  if (current.status === databaseStatus) return projectAgentation(current, access);
+  const terminal = nextStatus === "resolved";
+  const changed = await tx.agentationAnnotation.update({
+    where: { id },
+    data: {
+      status: databaseStatus,
+      resolvedAt: terminal ? new Date() : null,
+      resolvedBy: terminal ? "human" : null,
+    },
+    include: ANNOTATION_WITH_THREAD,
+  });
+  await emitAnnotationUpdate(tx, access, changed);
+  return projectAgentation(changed, access);
+}
+
+interface Dismissal {
+  readonly id: string;
+  readonly reason: string;
+}
+
+// False when a concurrent dismiss got there first.
+async function claimDismissal(
+  tx: PrismaTypes.TransactionClient,
+  access: FeedbackAccess,
+  id: string,
+): Promise<boolean> {
+  const claimed = await tx.agentationAnnotation.updateMany({
+    where: {
+      id,
+      ...annotationScope(access),
+      status: { not: "dismissed" },
+    },
+    data: {
+      status: "dismissed",
+      resolvedAt: new Date(),
+      resolvedBy: "human",
+    },
+  });
+  return claimed.count === 1;
+}
+
+async function createDismissalMessage(
+  tx: PrismaTypes.TransactionClient,
+  access: FeedbackAccess,
+  { id, reason }: Dismissal,
+): Promise<PrismaTypes.AgentationThreadMessageGetPayload<object>> {
+  return tx.agentationThreadMessage.create({
+    data: {
+      id: randomUUID(),
+      annotationId: id,
+      role: "human",
+      content: `${FEEDBACK_DISMISSAL_PREFIX}${reason}`,
+      timestamp: BigInt(Date.now()),
+      authorUserId: access.userId,
+    },
+  });
+}
+
+interface SentMessage {
+  readonly sessionId: string;
+  readonly annotationId: string;
+  readonly message: PrismaTypes.AgentationThreadMessageGetPayload<object>;
+}
+
+async function emitThreadMessage(
+  tx: PrismaTypes.TransactionClient,
+  access: FeedbackAccess,
+  { sessionId, annotationId, message }: SentMessage,
+): Promise<void> {
+  await emit(tx, {
+    type: "thread.message",
+    sessionId,
+    annotationId,
+    authorUserId: access.userId,
+    payload: {
+      id: message.id,
+      role: "human",
+      content: message.content,
+      timestamp: Number(message.timestamp),
+      authorUserId: access.userId,
+    },
+  });
+}
+
+async function dismissAnnotation(
+  tx: PrismaTypes.TransactionClient,
+  access: FeedbackAccess,
+  { id, reason }: Dismissal,
+): Promise<FeedbackRecord> {
+  const current = await requireVisibleAnnotation(tx, access, id);
+  if (current.status === "dismissed") return projectAgentation(current, access);
+  if (!(await claimDismissal(tx, access, id))) {
+    return projectAgentation(await requireVisibleAnnotation(tx, access, id), access);
+  }
+  // The claim above holds the row lock; a thread already at the limit (only
+  // reachable through reopen cycles) rolls the claim back instead of growing.
+  await assertThreadHasRoom(tx, id, 0);
+  const message = await createDismissalMessage(tx, access, { id, reason });
+  const changed = await tx.agentationAnnotation.findUniqueOrThrow({
+    where: { id },
+    include: ANNOTATION_WITH_THREAD,
+  });
+  const { sessionId } = changed;
+  await emitThreadMessage(tx, access, { sessionId, annotationId: id, message });
+  await emitAnnotationUpdate(tx, access, changed);
+  return projectAgentation(changed, access);
+}
 
 export class AgentationInboxActions {
   constructor(private readonly prisma: PrismaService) {}
@@ -74,33 +225,7 @@ export class AgentationInboxActions {
     if (nextStatus === "wont_fix") {
       throw new FeedbackInvalidStatusError("Agentation dismissal requires a reason.");
     }
-    return this.prisma.$transaction(async (tx) => {
-      const current = await tx.agentationAnnotation.findFirst({
-        where: { id, ...annotationScope(access) },
-        include: ANNOTATION_WITH_THREAD,
-      });
-      if (!current) throw new FeedbackNotFoundError();
-      const databaseStatus = databaseStatusFor(nextStatus);
-      if (current.status === databaseStatus) return projectAgentation(current, access);
-      const terminal = nextStatus === "resolved";
-      const changed = await tx.agentationAnnotation.update({
-        where: { id },
-        data: {
-          status: databaseStatus,
-          resolvedAt: terminal ? new Date() : null,
-          resolvedBy: terminal ? "human" : null,
-        },
-        include: ANNOTATION_WITH_THREAD,
-      });
-      await emit(tx, {
-        type: ANNOTATION_UPDATED_EVENT,
-        sessionId: changed.sessionId,
-        annotationId: changed.id,
-        authorUserId: access.userId,
-        payload: mapAnnotation(changed),
-      });
-      return projectAgentation(changed, access);
-    });
+    return this.prisma.$transaction((tx) => changeStatus(tx, access, { id, nextStatus }));
   }
 
   async editOriginal(
@@ -121,13 +246,7 @@ export class AgentationInboxActions {
         data: { comment },
         include: ANNOTATION_WITH_THREAD,
       });
-      await emit(tx, {
-        type: ANNOTATION_UPDATED_EVENT,
-        sessionId: changed.sessionId,
-        annotationId: id,
-        authorUserId: access.userId,
-        payload: mapAnnotation(changed),
-      });
+      await emitAnnotationUpdate(tx, access, changed);
       return projectAgentation(changed, access);
     });
   }
@@ -138,7 +257,9 @@ export class AgentationInboxActions {
     const row = await new AgentationPrismaRepository(this.prisma).addThreadMessageForInbox(
       access,
       id,
-      content,
+      {
+        input: content,
+      },
     );
     if (!row) throw new FeedbackNotFoundError();
     return projectAgentation(row, access);
@@ -147,71 +268,6 @@ export class AgentationInboxActions {
   async dismiss(access: FeedbackAccess, inboxId: string, reason: string): Promise<FeedbackRecord> {
     const id = annotationIdFromInboxId(inboxId);
     if (!id) throw new FeedbackNotFoundError();
-    return this.prisma.$transaction(async (tx) => {
-      const current = await tx.agentationAnnotation.findFirst({
-        where: { id, ...annotationScope(access) },
-        include: ANNOTATION_WITH_THREAD,
-      });
-      if (!current) throw new FeedbackNotFoundError();
-      if (current.status === "dismissed") return projectAgentation(current, access);
-      const claimed = await tx.agentationAnnotation.updateMany({
-        where: {
-          id,
-          ...annotationScope(access),
-          status: { not: "dismissed" },
-        },
-        data: {
-          status: "dismissed",
-          resolvedAt: new Date(),
-          resolvedBy: "human",
-        },
-      });
-      if (claimed.count !== 1) {
-        const dismissed = await tx.agentationAnnotation.findFirst({
-          where: { id, ...annotationScope(access) },
-          include: ANNOTATION_WITH_THREAD,
-        });
-        if (!dismissed) throw new FeedbackNotFoundError();
-        return projectAgentation(dismissed, access);
-      }
-      // The claim above holds the row lock; a thread already at the limit (only
-      // reachable through reopen cycles) rolls the claim back instead of growing.
-      await assertThreadHasRoom(tx, id, 0);
-      const message = await tx.agentationThreadMessage.create({
-        data: {
-          id: randomUUID(),
-          annotationId: id,
-          role: "human",
-          content: `${FEEDBACK_DISMISSAL_PREFIX}${reason}`,
-          timestamp: BigInt(Date.now()),
-          authorUserId: access.userId,
-        },
-      });
-      const changed = await tx.agentationAnnotation.findUniqueOrThrow({
-        where: { id },
-        include: ANNOTATION_WITH_THREAD,
-      });
-      await emit(tx, {
-        type: "thread.message",
-        sessionId: changed.sessionId,
-        annotationId: id,
-        authorUserId: access.userId,
-        payload: {
-          id: message.id,
-          role: "human",
-          content: message.content,
-          timestamp: Number(message.timestamp),
-          authorUserId: access.userId,
-        },
-      });
-      await emit(tx, {
-        type: ANNOTATION_UPDATED_EVENT,
-        sessionId: changed.sessionId,
-        annotationId: id,
-        authorUserId: access.userId,
-        payload: mapAnnotation(changed),
-      });
-      return projectAgentation(changed, access);
-    });
+    return this.prisma.$transaction((tx) => dismissAnnotation(tx, access, { id, reason }));
   }
 }

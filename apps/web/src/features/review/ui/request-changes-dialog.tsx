@@ -7,15 +7,17 @@ import {
   type ReviewVerdictResult,
 } from "@weeklyreport/shared";
 import { Button } from "@weeklyreport/ui/components/ui/button";
+import { DialogFooter } from "@weeklyreport/ui/components/ui/dialog";
 import { Textarea } from "@weeklyreport/ui/components/ui/forms/controls";
-import { type JSX, useId, useRef, useState } from "react";
+import { Field } from "@weeklyreport/ui/components/ui/forms/field";
+import { type JSX, useId, useState } from "react";
 
 import { useTranslations } from "../../../i18n/provider";
-import { useDialogFocus } from "../../../shared/hooks/dialogs/use-dialog-focus";
 import { mutationErrorMessage } from "../../../shared/lib/errors/mutation-error-message";
 import { useTRPC } from "../../../shared/lib/trpc/trpc-context";
-import { DialogSurface } from "../../../shared/ui/dialogs/dialog-surface";
+import { FormDialog } from "../../../shared/ui/dialogs/form-dialog";
 import { useFormDiscardGuard } from "../../../shared/ui/dialogs/use-discard-guard";
+import { Form } from "../../../shared/ui/forms/form/form";
 
 interface RequestChangesDialogProps {
   readonly reportSectionId: string;
@@ -89,28 +91,31 @@ function useRequestChangesVerdict(args: {
 }
 
 function FormActions({
+  formId,
   isPending,
   onCancel,
 }: {
+  readonly formId: string;
   readonly isPending: boolean;
   readonly onCancel: () => void;
 }) {
   const common = useTranslations("common");
   const t = useTranslations("leadRecords");
   return (
-    <div className="sticky -bottom-6 -mx-6 -mb-6 mt-2 flex flex-wrap justify-end gap-3 border-t border-[var(--color-border)] bg-[var(--color-card)] px-6 pt-3 pb-6">
+    <DialogFooter>
       <Button type="button" variant="outline" onClick={onCancel}>
         {common("actions.cancel")}
       </Button>
       <Button
         type="submit"
+        form={formId}
         variant="destructive"
         busy={isPending}
         data-interaction-effect="mutation-required"
       >
         {isPending ? t("review.requestChanges.requesting") : t("review.requestChanges.submit")}
       </Button>
-    </div>
+    </DialogFooter>
   );
 }
 
@@ -118,20 +123,14 @@ function RequestChangesForm({
   id,
   reason,
   error,
-  isPending,
-  subjectName,
   onReasonChange,
   onSubmit,
-  onCancel,
 }: {
   readonly id: string;
   readonly reason: string;
   readonly error: ReasonError | null;
-  readonly isPending: boolean;
-  readonly subjectName: string | undefined;
   readonly onReasonChange: (next: string) => void;
   readonly onSubmit: () => void;
-  readonly onCancel: () => void;
 }) {
   const t = useTranslations("leadRecords");
   const errorId = `${id}-error`;
@@ -139,37 +138,21 @@ function RequestChangesForm({
   const counterId = `${id}-counter`;
   const isFieldInvalid = error?.kind === "field";
   return (
-    <form
-      className="flex flex-col gap-3"
-      onSubmit={(event) => {
-        event.preventDefault();
-        onSubmit();
-      }}
-    >
-      <h3 id={`${id}-title`} className="text-lg font-semibold text-[var(--color-foreground)]">
-        {subjectName
-          ? t("review.requestChanges.titleFrom", { name: subjectName })
-          : t("review.requestChanges.title")}
-      </h3>
-      <label
-        htmlFor={`${id}-reason`}
-        className="text-sm font-medium text-[var(--color-foreground)]"
-      >
-        {t("review.requestChanges.reasonLabel")}
-      </label>
-      <Textarea
-        id={`${id}-reason`}
-        name="request-changes-reason"
-        autoComplete="off"
-        rows={4}
-        value={reason}
-        onChange={(event) => onReasonChange(event.target.value)}
-        aria-invalid={isFieldInvalid ? "true" : "false"}
-        aria-describedby={[hintId, error ? errorId : undefined, counterId]
-          .filter(Boolean)
-          .join(" ")}
-        placeholder={t("review.requestChanges.placeholder")}
-      />
+    <Form id={id} className="flex flex-col gap-3" onSubmit={onSubmit}>
+      <Field id={`${id}-reason`} label={t("review.requestChanges.reasonLabel")} required>
+        <Textarea
+          name="request-changes-reason"
+          autoComplete="off"
+          rows={4}
+          value={reason}
+          onChange={(event) => onReasonChange(event.target.value)}
+          aria-invalid={isFieldInvalid ? "true" : "false"}
+          aria-describedby={[hintId, error ? errorId : undefined, counterId]
+            .filter(Boolean)
+            .join(" ")}
+          placeholder={t("review.requestChanges.placeholder")}
+        />
+      </Field>
       <ReasonFeedback
         hintId={hintId}
         counterId={counterId}
@@ -177,8 +160,7 @@ function RequestChangesForm({
         reasonLength={Array.from(reason.trim()).length}
         error={error}
       />
-      <FormActions isPending={isPending} onCancel={onCancel} />
-    </form>
+    </Form>
   );
 }
 
@@ -192,8 +174,8 @@ export function RequestChangesDialog({
   onRequested,
 }: RequestChangesDialogProps): JSX.Element {
   const t = useTranslations("leadErrors");
+  const records = useTranslations("leadRecords");
   const id = useId();
-  const surfaceRef = useRef<HTMLDivElement>(null);
   const [reason, setReason] = useState("");
   const [error, setError] = useState<ReasonError | null>(null);
 
@@ -208,12 +190,6 @@ export function RequestChangesDialog({
     isSaving: isPending,
     onClose,
   });
-  useDialogFocus({
-    open: true,
-    onClose: requestClose,
-    containerRef: surfaceRef,
-  });
-
   const submit = () => {
     if (isPending) return;
     const command = reviewVerdictInputSchema.safeParse({
@@ -240,28 +216,29 @@ export function RequestChangesDialog({
 
   return (
     <>
-      <DialogSurface
-        surfaceRef={surfaceRef}
-        onDismiss={requestClose}
-        isPending={isPending}
-        surfaceClassName="animate-scale-in mx-4 flex max-h-[calc(100dvh-2rem)] w-full max-w-md flex-col overflow-y-auto rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-card)] p-6 shadow-xl"
-        ariaLabelledBy={`${id}-title`}
-        testId="request-changes-dialog"
+      <FormDialog
+        title={
+          subjectName
+            ? records("review.requestChanges.titleFrom", { name: subjectName })
+            : records("review.requestChanges.title")
+        }
+        size="sm"
+        pending={isPending}
+        overlayTestId="request-changes-dialog"
+        onRequestClose={requestClose}
+        footer={<FormActions formId={id} isPending={isPending} onCancel={requestClose} />}
       >
         <RequestChangesForm
           id={id}
           reason={reason}
           error={error}
-          isPending={isPending}
-          subjectName={subjectName}
           onReasonChange={(next) => {
             setReason(next);
             setError(null);
           }}
           onSubmit={submit}
-          onCancel={requestClose}
         />
-      </DialogSurface>
+      </FormDialog>
       {discardDialog}
     </>
   );

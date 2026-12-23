@@ -25,22 +25,26 @@ describe("advanced seed stage selection", () => {
   it("cycles only owned stages for repeated rows on one product", () => {
     for (let seed = 0; seed < 12; seed += 1) {
       expect(ownedStageNames(LEAD_OLGA_ID, PRODUCT_PAYMENT_GATEWAY)).toContain(
-        ownedStageNameAt(LEAD_OLGA_ID, PRODUCT_PAYMENT_GATEWAY, seed),
+        ownedStageNameAt(LEAD_OLGA_ID, PRODUCT_PAYMENT_GATEWAY, { seed }),
       );
     }
   });
 
   it("keeps an owned preferred stage", () => {
-    expect(ownedStageName(LEAD_OLGA_ID, PRODUCT_PAYMENT_GATEWAY, "DevOps")).toBe("DevOps");
+    expect(ownedStageName(LEAD_OLGA_ID, PRODUCT_PAYMENT_GATEWAY, { preferred: "DevOps" })).toBe(
+      "DevOps",
+    );
   });
 
   it("moves an unowned preference to the nearest owned stage", () => {
     // The primary lead owns Planning/Analysis/Design on the marketing portal.
-    expect(ownedStageName(LEAD_1_ID, PRODUCT_MARKETING_PORTAL, "Development")).toBe("Design");
+    expect(ownedStageName(LEAD_1_ID, PRODUCT_MARKETING_PORTAL, { preferred: "Development" })).toBe(
+      "Design",
+    );
   });
 
   it("rejects a lead with no assignment on the product", () => {
-    expect(() => ownedStageNameAt(LEAD_OLGA_ID, PRODUCT_MARKETING_PORTAL, 0)).toThrow(
+    expect(() => ownedStageNameAt(LEAD_OLGA_ID, PRODUCT_MARKETING_PORTAL, { seed: 0 })).toThrow(
       /owns no stage/,
     );
   });

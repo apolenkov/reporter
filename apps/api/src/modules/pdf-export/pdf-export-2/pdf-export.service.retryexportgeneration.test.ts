@@ -28,12 +28,12 @@ describe("retryExportGeneration", () => {
     const events: string[] = [];
     const repository = createRepository(publishedReport, { events });
     const queue = {
-      enqueue: vi.fn((_input: PdfExportEnqueueInput) => {
+      enqueue: vi.fn(() => {
         events.push("queue:add");
         return Promise.resolve();
       }),
     };
-    const service = createPdfExportService(repository, undefined, queue);
+    const service = createPdfExportService(repository, undefined, { queue });
     const job = await service.requestPdfExport(reportId, requesterSession);
     await service.markExportFailed(job.jobId, job.generation, "render crashed");
     events.length = 0;
@@ -72,7 +72,7 @@ describe("retryExportGeneration", () => {
   it("advances a recovery_required row and clears the terminal artifact fields", async () => {
     const repository = createRepository(publishedReport);
     const queue = { enqueue: vi.fn().mockResolvedValue(undefined) };
-    const service = createPdfExportService(repository, undefined, queue);
+    const service = createPdfExportService(repository, undefined, { queue });
     const jobId = crypto.randomUUID();
     await seedExportJob(repository, {
       jobId,
@@ -104,7 +104,7 @@ describe("retryExportGeneration", () => {
   it("returns already-advanced on a stale repeat without writing or enqueuing again", async () => {
     const repository = createRepository(publishedReport);
     const queue = { enqueue: vi.fn().mockResolvedValue(undefined) };
-    const service = createPdfExportService(repository, undefined, queue);
+    const service = createPdfExportService(repository, undefined, { queue });
     const job = await seedExportJob(repository, { status: "failed" });
     await service.retryExportGeneration({
       jobId: job.jobId,
@@ -127,7 +127,7 @@ describe("retryExportGeneration", () => {
   it("writes nothing for a pending row named by its own generation", async () => {
     const repository = createRepository(publishedReport);
     const queue = { enqueue: vi.fn() };
-    const service = createPdfExportService(repository, undefined, queue);
+    const service = createPdfExportService(repository, undefined, { queue });
     const job = await seedExportJob(repository);
 
     const outcome = await service.retryExportGeneration({
@@ -145,14 +145,12 @@ describe("retryExportGeneration", () => {
   it("writes nothing for a completed row", async () => {
     const repository = createRepository(publishedReport);
     const queue = { enqueue: vi.fn() };
-    const service = createPdfExportService(repository, undefined, queue);
+    const service = createPdfExportService(repository, undefined, { queue });
     const job = await seedExportJob(repository);
-    await service.markExportCompleted(
-      job.jobId,
-      job.generation,
-      `/pdfs/${job.jobId}.pdf`,
-      "sha-256",
-    );
+    await service.markExportCompleted(job.jobId, job.generation, {
+      artifactUrl: `/pdfs/${job.jobId}.pdf`,
+      checksum: "sha-256",
+    });
 
     const outcome = await service.retryExportGeneration({
       jobId: job.jobId,
@@ -172,7 +170,7 @@ describe("retryExportGeneration", () => {
     // fails the locked check and nothing is written.
     const repository = createRepository(publishedReport);
     const queue = { enqueue: vi.fn() };
-    const service = createPdfExportService(repository, undefined, queue);
+    const service = createPdfExportService(repository, undefined, { queue });
     const job = await seedExportJob(repository, {
       status: "failed",
       generation: 2,
@@ -193,7 +191,7 @@ describe("retryExportGeneration", () => {
   it("returns ineligible for a missing row and for a malformed expectedGeneration", async () => {
     const repository = createRepository(publishedReport);
     const queue = { enqueue: vi.fn() };
-    const service = createPdfExportService(repository, undefined, queue);
+    const service = createPdfExportService(repository, undefined, { queue });
     const job = await seedExportJob(repository, { status: "failed" });
     const runLocked = vi.spyOn(repository, "runLockedExportJob");
 
@@ -229,7 +227,7 @@ describe("retryExportGeneration", () => {
     const queue = {
       enqueue: vi.fn().mockRejectedValue(new Error("Redis down")),
     };
-    const service = createPdfExportService(repository, undefined, queue);
+    const service = createPdfExportService(repository, undefined, { queue });
     const job = await seedExportJob(repository, { status: "failed" });
 
     await expect(
@@ -280,7 +278,7 @@ describe("retryExportGeneration", () => {
       }),
     };
     const repository = createRepository(publishedReport);
-    const service = createPdfExportService(repository, undefined, queue);
+    const service = createPdfExportService(repository, undefined, { queue });
     const job = await seedExportJob(repository, { status: "failed" });
 
     await expect(
@@ -335,7 +333,7 @@ describe("retryExportGeneration", () => {
     // the dispatcher observes recovery_required(2) and adds nothing.
     const repository = createRepository(publishedReport);
     const queue = { enqueue: vi.fn().mockResolvedValue(undefined) };
-    const service = createPdfExportService(repository, undefined, queue);
+    const service = createPdfExportService(repository, undefined, { queue });
     const job = await seedExportJob(repository, { status: "failed" });
     const baseRunLocked = repository.runLockedExportJob.bind(repository);
     let lock = 0;
@@ -368,8 +366,11 @@ describe("retryExportGeneration", () => {
   it("preserves English locale from the durable row on retry even with no queue job", async () => {
     const repository = createRepository(publishedReport);
     const queue = { enqueue: vi.fn().mockResolvedValue(undefined) };
-    const service = createPdfExportService(repository, undefined, queue);
-    const job = await service.requestPdfExport(reportId, requesterSession, "head", "en");
+    const service = createPdfExportService(repository, undefined, { queue });
+    const job = await service.requestPdfExport(reportId, requesterSession, {
+      requestedByRole: "head",
+      locale: "en",
+    });
     await service.markExportFailed(job.jobId, job.generation, "render crashed");
     queue.enqueue.mockClear();
 
@@ -394,7 +395,7 @@ describe("retryExportGeneration", () => {
   it("preserves English locale when retrying a quarantined recovery_required row", async () => {
     const repository = createRepository(publishedReport);
     const queue = { enqueue: vi.fn().mockResolvedValue(undefined) };
-    const service = createPdfExportService(repository, undefined, queue);
+    const service = createPdfExportService(repository, undefined, { queue });
     const job = await seedExportJob(repository, { status: "recovery_required" }, "en");
 
     const outcome = await service.retryExportGeneration({

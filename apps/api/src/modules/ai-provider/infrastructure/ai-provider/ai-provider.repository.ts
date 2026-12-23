@@ -215,7 +215,7 @@ export class AiProviderConfigurationRepository {
     now: Date,
     readiness: AiProviderActivationReadiness,
   ): Promise<boolean> {
-    return activateAiProviderRevision(this.prisma, id, now, readiness);
+    return activateAiProviderRevision(this.prisma, id, { now, readiness });
   }
 
   async disable(): Promise<void> {

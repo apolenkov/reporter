@@ -168,7 +168,7 @@ describe("ItemCard — uniform height", () => {
   // Same fixed height as the section-level empty-state placeholder ("No
   // items yet" in current-week-section.tsx / next-week-section.tsx) — the
   // reference every populated card must match.
-  const EMPTY_STATE_REFERENCE_HEIGHT = "150px";
+  const EMPTY_STATE_REFERENCE_HEIGHT = "9.375rem";
 
   it("a short card and a long card render at the empty-state reference height", () => {
     const shortItem: KanbanItem = { ...BASE_ITEM, text: "Ship it." };
@@ -237,10 +237,12 @@ describe("ItemCard — risk-derived alarm status", () => {
   });
 
   it("shows the covered-lock message on a derived alarm pill", async () => {
+    const user = userEvent.setup();
     render(<ItemCard item={inProgress} risks={[risk("blocked")]} />);
     const pill = screen.getByText("Blocked");
     expect(pill).not.toHaveAttribute("title");
-    pill.focus();
+    await user.tab();
+    expect(pill).toHaveFocus();
     expect(await screen.findByRole("tooltip")).toHaveTextContent(
       "Status is set by the covering risk/blocker — resolve it to change.",
     );
@@ -355,6 +357,7 @@ describe("ItemCard — foreign covering-risk attribution", () => {
   });
 
   it("names the other author when their covering risk floors an own item", async () => {
+    const user = userEvent.setup();
     const foreign = risk({
       severity: "blocked",
       id: "r-foreign",
@@ -363,13 +366,15 @@ describe("ItemCard — foreign covering-risk attribution", () => {
     });
     render(<ItemCard item={inProgress} risks={[foreign]} />);
     const pill = screen.getByText("Blocked");
-    pill.focus();
+    await user.tab();
+    expect(pill).toHaveFocus();
     expect(await screen.findByRole("tooltip")).toHaveTextContent(
       "Status is set by a risk or blocker (Bob Lead). To change it, resolve the risk with its author.",
     );
   });
 
   it("retains a named contributor after a nameless foreign covering risk", async () => {
+    const user = userEvent.setup();
     const foreign = mapForeignRisks(
       ["", "Lead Bob"].map((authorName, index) => ({
         authorId: `author-${index}`,
@@ -393,13 +398,15 @@ describe("ItemCard — foreign covering-risk attribution", () => {
     );
     render(<ItemCard item={inProgress} risks={foreign} />);
     const pill = screen.getByText("Blocked");
-    pill.focus();
+    await user.tab();
+    expect(pill).toHaveFocus();
     expect(await screen.findByRole("tooltip")).toHaveTextContent(
       "Status is set by a risk or blocker (Lead B.). To change it, resolve the risk with its author.",
     );
   });
 
   it("keeps the generic lock when an OWN risk also produces the floor", async () => {
+    const user = userEvent.setup();
     const own = risk({ severity: "blocked" });
     const foreign = risk({
       severity: "blocked",
@@ -409,7 +416,8 @@ describe("ItemCard — foreign covering-risk attribution", () => {
     });
     render(<ItemCard item={inProgress} risks={[own, foreign]} />);
     const pill = screen.getByText("Blocked");
-    pill.focus();
+    await user.tab();
+    expect(pill).toHaveFocus();
     expect(await screen.findByRole("tooltip")).toHaveTextContent(
       "Status is set by the covering risk/blocker — resolve it to change.",
     );

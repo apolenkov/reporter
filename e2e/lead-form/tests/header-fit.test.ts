@@ -20,6 +20,7 @@ const LOCALES: readonly AppLocale[] = ["ru", "en"];
 const WIDTHS = [320, 360, 390, 640, 768, 1024, 1280];
 const LARGE_TEXT = [130, 160];
 const PHONE_WIDTH = 360;
+const PAGE_TEST_WIDTHS = [320, 390, 640, 768, 1024];
 const HEADER_READY = "Boolean(document.querySelector('[data-testid=nav-identity]'))";
 
 // Names what sticks out of the screen or covers its neighbor in the header.
@@ -69,6 +70,13 @@ async function setTextSize(percent: number): Promise<void> {
 async function expectHeaderFits(state: string): Promise<void> {
   const { result } = await command(["eval", HEADER_PROBLEMS]);
   assert.equal(result, "", state);
+}
+
+async function expectPageFitsAtWidths(locale: AppLocale, page: string): Promise<void> {
+  for (const width of PAGE_TEST_WIDTHS) {
+    await command(["set", "viewport", String(width), "900"]);
+    await expectHeaderFits(`${locale}, ${page}, ${width}px`);
+  }
 }
 
 for (const role of ROLES) {
@@ -121,10 +129,7 @@ for (const role of ROLES) {
       for (const page of PAGES[role]) {
         await openAsNewVisitor(page);
         await command(["wait", "--fn", PAGE_READY]);
-        for (const width of [320, 390, 640, 768, 1024]) {
-          await command(["set", "viewport", String(width), "900"]);
-          await expectHeaderFits(`${locale}, ${page}, ${width}px`);
-        }
+        await expectPageFitsAtWidths(locale, page);
       }
     }
   });

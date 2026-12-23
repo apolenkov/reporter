@@ -171,6 +171,30 @@ describe("ActivityStatusStrip — 2", () => {
     expect(screen.getByText(/^Products: Payments$/).textContent).not.toContain("·");
   });
 });
+describe("ActivityStatusStrip — print", () => {
+  const strip = (status: "green" | "red") => (
+    <ActivityStatusStrip
+      sections={[
+        sectionWithActivities({
+          activities: [{ activityId: ACTIVITY_ID_A, activityName: "Incident duty", status }],
+          items: [],
+          risks: [],
+          decisions: [],
+        }),
+      ]}
+    />
+  );
+
+  it("marks a section without any activity event as empty on paper only", () => {
+    const { rerender } = render(strip("green"));
+    const section = screen.getByTestId("activity-status-strip");
+    expect(section).toHaveAttribute("data-print-empty", "true");
+    expect(section).toHaveTextContent("Activities");
+
+    rerender(strip("red"));
+    expect(screen.getByTestId("activity-status-strip")).not.toHaveAttribute("data-print-empty");
+  });
+});
 describe("ActivityStatusStrip — 3", () => {
   it("self-suppresses when no section carries an activity", () => {
     const { container } = render(<ActivityStatusStrip sections={[createDemoSection()]} />);

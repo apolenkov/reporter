@@ -14,7 +14,7 @@ import {
 } from "../../browser.js";
 import { LEAD_FORM_FIXTURE, oneRef, waitButton, waitClosed } from "../../helpers.js";
 import { scopeSnapshots } from "../../overview/snapshot-scope.js";
-import { clickIn, fillIn, namedScope } from "./entry-controls.js";
+import { clickIn, fillIn, namedScope, REQUEST_REOPEN_LABEL } from "./entry-controls.js";
 
 export function headLeadRow(data: BrowserSnapshot): BrowserSnapshot {
   const summary = namedScope(data, { role: "region", name: "Review queue" });
@@ -83,12 +83,12 @@ export async function respondToReopen(
 }
 
 export async function sendReopen(reason: string): Promise<void> {
-  await findRole("button", "Request reopen", "click");
-  const dialog = { role: "dialog", name: "Request reopen" };
+  await findRole("button", REQUEST_REOPEN_LABEL, "click");
+  const dialog = { role: "dialog", name: REQUEST_REOPEN_LABEL };
   await fillIn(dialog, "Reason (optional)", reason);
   await clickIn(dialog, "Send request");
   await waitText("Reopen request sent to Head");
   await waitClosed(dialog);
-  await waitButton("Request reopen", { present: false });
-  assert.equal(refsByRole(await snapshot(), "button", "Request reopen").length, 0);
+  await waitButton(REQUEST_REOPEN_LABEL, { present: false });
+  assert.equal(refsByRole(await snapshot(), "button", REQUEST_REOPEN_LABEL).length, 0);
 }

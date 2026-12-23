@@ -84,6 +84,11 @@ describe("page weight budget", () => {
     ]);
   });
 
+  it("accepts a server refusal that a page looks up by its English sentence", () => {
+    const table = { ...apart, "static/chunks/page.js": '{"No active period.":"noActivePeriod"}' };
+    expect(measure(build(table), ROOM).problems).toEqual([]);
+  });
+
   it("fails a build without a dictionary chunk", () => {
     expect(measure(build({}), ROOM).problems).toEqual([
       "no chunk holds the ru dictionary",

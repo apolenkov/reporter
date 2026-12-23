@@ -143,10 +143,9 @@ async function runDemoJourney(
   );
 }
 
-async function runFullJourney(prisma: PrismaClient): Promise<void> {
-  await runDemoJourney(prisma, LEAD_OLGA_ID, "full");
+function loadFullFacts(prisma: PrismaClient) {
   const scope = SEED_PROFILE_SCOPES.full;
-  const [admin, archived, activities, reopen, policies, actionLogs, settings] = await Promise.all([
+  return Promise.all([
     prisma.user.findUnique({ where: { id: ADMIN_USER_ID } }),
     prisma.report.count({
       where: {
@@ -168,6 +167,12 @@ async function runFullJourney(prisma: PrismaClient): Promise<void> {
     }),
     prisma.appSettings.findUnique({ where: { id: "singleton" } }),
   ]);
+}
+
+async function runFullJourney(prisma: PrismaClient): Promise<void> {
+  await runDemoJourney(prisma, LEAD_OLGA_ID, "full");
+  const [admin, archived, activities, reopen, policies, actionLogs, settings] =
+    await loadFullFacts(prisma);
 
   requireTrue(admin?.role === "admin", "full includes admin identity");
   requireTrue(archived > 0, "full includes archived history");

@@ -3,19 +3,26 @@
 import { Button } from "@weeklyreport/ui/components/ui/button";
 import { type JSX, type ReactNode, useId, useState } from "react";
 
+import { useJumpTarget } from "../../hooks/browser/use-jump-target";
 import { RotatingChevron } from "../report-shell/report-breadcrumb/rotating-chevron";
 
 // One quiet line that stands in for entries without news and opens on request.
 // Paper has nothing to say about them, so the whole group stays off the print.
 export function FoldedGroup({
   label,
+  revealIds,
   children,
 }: {
   readonly label: string;
+  /** Anchors inside the group: a jump to one of them opens it. */
+  readonly revealIds?: readonly string[] | undefined;
   readonly children: ReactNode;
 }): JSX.Element {
   const [expanded, setExpanded] = useState(false);
   const panelId = useId();
+  useJumpTarget((targetId) => {
+    if (revealIds?.includes(targetId)) setExpanded(true);
+  });
   return (
     <div data-print-empty="true">
       <Button

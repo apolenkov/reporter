@@ -112,7 +112,8 @@ describe("LeadFormService — fillFrom authorization", () => {
     const service = new LeadFormService(repo, NOOP_REPORT_SECTIONS_TELEMETRY);
 
     await expect(
-      service.fillFrom(SECTION_ID, SOURCE_SECTION_ID, AUTHOR_ID, {
+      service.fillFrom(SECTION_ID, SOURCE_SECTION_ID, {
+        userId: AUTHOR_ID,
         expectedVersion: 1,
       }),
     ).rejects.toBeInstanceOf(LeadFormAccessError);
@@ -136,7 +137,8 @@ describe("LeadFormService — fillFrom authorization", () => {
     const service = new LeadFormService(repo, NOOP_REPORT_SECTIONS_TELEMETRY);
 
     await expect(
-      service.fillFrom(SECTION_ID, SOURCE_SECTION_ID, AUTHOR_ID, {
+      service.fillFrom(SECTION_ID, SOURCE_SECTION_ID, {
+        userId: AUTHOR_ID,
         expectedVersion: 1,
       }),
     ).rejects.toBeInstanceOf(LeadFormAccessError);
@@ -163,7 +165,8 @@ describe("LeadFormService — fillFrom published-lineage lock", () => {
     const service = new LeadFormService(repo, NOOP_REPORT_SECTIONS_TELEMETRY);
 
     await expect(
-      service.fillFrom(SECTION_ID, SOURCE_SECTION_ID, AUTHOR_ID, {
+      service.fillFrom(SECTION_ID, SOURCE_SECTION_ID, {
+        userId: AUTHOR_ID,
         expectedVersion: 1,
       }),
     ).rejects.toMatchObject({ code: "PUBLISHED_RECORD_LOCKED" });
@@ -183,7 +186,8 @@ describe("LeadFormService — fillFrom published-lineage lock", () => {
     });
     const service = new LeadFormService(repo, NOOP_REPORT_SECTIONS_TELEMETRY);
 
-    const result = await service.fillFrom(SECTION_ID, SOURCE_SECTION_ID, AUTHOR_ID, {
+    const result = await service.fillFrom(SECTION_ID, SOURCE_SECTION_ID, {
+      userId: AUTHOR_ID,
       expectedVersion: 1,
     });
     expect(result).toMatchObject({ success: true, copiedItems: 5 });

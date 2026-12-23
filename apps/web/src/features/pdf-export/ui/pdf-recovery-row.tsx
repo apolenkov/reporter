@@ -1,6 +1,7 @@
 "use client";
 
 import type { PdfRecoveryJob } from "@weeklyreport/shared";
+import { formatOrganizationMomentWithYear } from "@weeklyreport/shared";
 import { Button } from "@weeklyreport/ui/components/ui/button";
 import { TableCell, TableRow } from "@weeklyreport/ui/components/ui/data/table";
 import { ChevronDown, Copy } from "lucide-react";
@@ -9,34 +10,25 @@ import { type JSX, useId, useState } from "react";
 
 import { type AppTranslator, useAppLocale, useTranslations } from "../../../i18n/provider";
 import {
-  formatDateTime,
   formatPeriodRangeWithYear,
   formatWeekLabel,
   joinPeriodLabel,
 } from "../../../shared/lib/format/format-date";
+import { copyToClipboard } from "../../../shared/lib/runtime/clipboard";
+import { CopyValueButton } from "../../../shared/ui/row-actions/copy-value-button";
+import { DetailField } from "../../../shared/ui/row-actions/detail-field";
 
-function periodLabel(job: PdfRecoveryJob, locale: "en" | "ru"): string {
+function toMoment(value: Date | string): Date {
+  return value instanceof Date ? value : new Date(value);
+}
+
+/** The report as people call it: its week and dates. */
+export function periodLabel(job: PdfRecoveryJob, locale: "en" | "ru"): string {
   return joinPeriodLabel(
     formatWeekLabel(job.reportPeriodStart, locale),
     formatPeriodRangeWithYear(job.reportPeriodStart, job.reportPeriodEnd, locale),
     locale,
   );
-}
-
-async function copyToClipboard(text: string): Promise<boolean> {
-  try {
-    const clipboard =
-      typeof navigator === "undefined"
-        ? undefined
-        : (navigator as Navigator & { clipboard?: Clipboard }).clipboard;
-    if (clipboard) {
-      await clipboard.writeText(text);
-      return true;
-    }
-  } catch {
-    /* fallthrough */
-  }
-  return false;
 }
 
 function copyStatusMessage(result: "idle" | "success" | "error", t: AppTranslator<"site">): string {
@@ -46,7 +38,7 @@ function copyStatusMessage(result: "idle" | "success" | "error", t: AppTranslato
 }
 
 function serializeRecoveryJob(job: PdfRecoveryJob): string {
-  const createdAt = job.createdAt instanceof Date ? job.createdAt.toISOString() : job.createdAt;
+  const createdAt = toMoment(job.createdAt).toISOString();
   return JSON.stringify(
     {
       jobId: job.jobId,
@@ -61,16 +53,13 @@ function serializeRecoveryJob(job: PdfRecoveryJob): string {
   );
 }
 
-function DetailField({ label, value }: { readonly label: string; readonly value: string }) {
-  return (
-    <div className="min-w-0">
-      <dt className="text-xs font-semibold text-[var(--color-muted-foreground)]">{label}</dt>
-      <dd className="mt-1 break-all font-mono text-xs text-[var(--color-foreground)]">{value}</dd>
-    </div>
-  );
-}
-
-function PdfRecoveryDetails({ job }: { readonly job: PdfRecoveryJob }): JSX.Element {
+function PdfRecoveryDetails({
+  job,
+  timeZone,
+}: {
+  readonly job: PdfRecoveryJob;
+  readonly timeZone: string;
+}): JSX.Element {
   const t = useTranslations("site");
   const locale = useAppLocale();
   const [copyResult, setCopyResult] = useState<"idle" | "success" | "error">("idle");
@@ -108,13 +97,26 @@ function PdfRecoveryDetails({ job }: { readonly job: PdfRecoveryJob }): JSX.Elem
         </div>
       </div>
       <dl className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        <DetailField label={t("pdf.detailJobId")} value={job.jobId} />
+        <DetailField
+          label={t("pdf.detailJobId")}
+          value={job.jobId}
+          action={
+            <CopyValueButton
+              value={job.jobId}
+              ariaLabel={t("pdf.copyJobIdAria", { value: job.jobId })}
+              copiedAriaLabel={t("pdf.jobIdCopiedAria", { value: job.jobId })}
+              copyLabel={t("pdf.copy")}
+              copiedLabel={t("pdf.copied")}
+              failedMessage={t("pdf.copyFailed")}
+            />
+          }
+        />
         <DetailField label={t("pdf.detailReportId")} value={job.reportId} />
         <DetailField label={t("pdf.detailRequestedBy")} value={job.requestedBy} />
         <DetailField label={t("pdf.detailGeneration")} value={String(job.generation)} />
         <DetailField
           label={t("pdf.detailCreated")}
-          value={`${formatDateTime(job.createdAt, locale)} (${String(job.createdAt)})`}
+          value={`${formatOrganizationMomentWithYear(toMoment(job.createdAt), timeZone, locale)} (${toMoment(job.createdAt).toISOString()})`}
         />
       </dl>
     </div>
@@ -178,11 +180,13 @@ function PdfRecoveryActions({
 
 export function PdfRecoveryRow({
   job,
+  timeZone,
   retryingId,
   retryPending,
   onRetry,
 }: {
   readonly job: PdfRecoveryJob;
+  readonly timeZone: string;
   readonly retryingId: string | null;
   readonly retryPending: boolean;
   readonly onRetry: (job: PdfRecoveryJob) => void;
@@ -192,7 +196,7 @@ export function PdfRecoveryRow({
   const [expanded, setExpanded] = useState(false);
   const detailId = useId();
   const period = periodLabel(job, locale);
-  const created = formatDateTime(job.createdAt, locale);
+  const created = formatOrganizationMomentWithYear(toMoment(job.createdAt), timeZone, locale);
   const statusLabel =
     job.status === "failed" ? t("pdf.statusFailed") : t("pdf.statusRecoveryRequired");
 
@@ -230,7 +234,7 @@ export function PdfRecoveryRow({
         <TableRow className="bg-[var(--color-card)]">
           <TableCell colSpan={3} className="px-4 py-3">
             <div id={detailId} role="region" aria-label={t("pdf.detailsRegionAria", { period })}>
-              <PdfRecoveryDetails job={job} />
+              <PdfRecoveryDetails job={job} timeZone={timeZone} />
             </div>
           </TableCell>
         </TableRow>

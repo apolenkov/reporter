@@ -56,7 +56,7 @@ const unsortedRows: SubmissionDashboardRow[] = [
 
 function createRepository(rows: SubmissionDashboardRow[]): ReviewRepository {
   return {
-    getSubmissionDashboard(activeReportId: string, _session) {
+    getSubmissionDashboard(activeReportId: string) {
       if (activeReportId !== reportId) {
         return Promise.resolve([]);
       }

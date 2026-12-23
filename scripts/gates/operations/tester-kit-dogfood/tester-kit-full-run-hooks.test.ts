@@ -2,30 +2,22 @@ import assert from "node:assert/strict";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { afterEach, beforeEach, test, vi } from "vitest";
+import { test, vi } from "vitest";
 
 import { createFullRunStand } from "./tester-kit-full-run.fixtures.ts";
-import { named, type Stand } from "./tester-kit-stand.fixtures.ts";
+import { createTestStand, named } from "./tester-kit-stand.fixtures.ts";
 
 vi.setConfig({ testTimeout: 30_000 });
 
-let stand: Stand;
-let out = "";
-
-beforeEach(() => {
-  stand = createFullRunStand();
-  out = join(stand.root, "run");
+const setup = () => {
+  const stand = createTestStand(createFullRunStand);
+  const out = join(stand.root, "run");
   mkdirSync(out);
-});
-
-afterEach(() => {
-  stand.remove();
-});
-
-const hook = (name: string, environment: Record<string, string> = {}) =>
-  stand.run("full-run.ts", [name], { WR_RUN_DIR: out, ...environment });
-
-const read = (file: string) => readFileSync(join(out, file), "utf8");
+  const hook = (name: string, environment: Record<string, string> = {}) =>
+    stand.run("full-run.ts", [name], { WR_RUN_DIR: out, ...environment });
+  const read = (file: string) => readFileSync(join(out, file), "utf8");
+  return { hook, out, read, stand };
+};
 
 const PSQL = [
   ..."-n wr-tester exec -i postgres-0 -- psql".split(" "),
@@ -35,6 +27,7 @@ const CREATE = "CREATE EXTENSION IF NOT EXISTS pg_stat_statements";
 const API = "-n wr-tester exec deploy/api -c api --";
 
 test("hook-pre collects one segment in order", () => {
+  const { hook, out, read } = setup();
   const result = hook("hook-pre");
   const kubectl = named(result.calls, "kubectl");
   const lines = kubectl.map((args) => args.join(" "));
@@ -68,6 +61,7 @@ test("hook-pre collects one segment in order", () => {
 });
 
 test("segments are numbered from the counter file", () => {
+  const { hook, out, read } = setup();
   writeFileSync(join(out, ".seg"), "7\n");
   const result = hook("hook-pre");
 
@@ -77,6 +71,7 @@ test("segments are numbered from the counter file", () => {
 });
 
 test("an explain failure is only reported; a logs failure is ignored", () => {
+  const { hook } = setup();
   const result = hook("hook-pre", { EXPLAIN_STATUS: "1", LOGS_STATUS: "1" });
 
   assert.equal(result.status, 0, result.stderr);
@@ -84,6 +79,7 @@ test("an explain failure is only reported; a logs failure is ignored", () => {
 });
 
 test("a failed statistics snapshot stops before coverage with its status", () => {
+  const { hook, out } = setup();
   const result = hook("hook-pre", { STATS_STATUS: "9" });
 
   assert.equal(result.status, 9);
@@ -92,6 +88,7 @@ test("a failed statistics snapshot stops before coverage with its status", () =>
 });
 
 test("the restart and the coverage copy are polled", () => {
+  const { hook } = setup();
   const result = hook("hook-pre", { RESTART_AFTER: "3", TAR_FAILS: "2" });
 
   assert.equal(result.status, 0, result.stderr);
@@ -99,6 +96,7 @@ test("the restart and the coverage copy are polled", () => {
 });
 
 test("polling gives up after 60 attempts each", () => {
+  const { hook } = setup();
   const result = hook("hook-pre", { RESTART_AFTER: "999", TAR_FAILS: "999" });
   const waits = named(result.calls, "sleep").flat();
 
@@ -109,6 +107,7 @@ test("polling gives up after 60 attempts each", () => {
 });
 
 test("hook-post recreates the extension and resets the statistics", () => {
+  const { hook } = setup();
   const result = hook("hook-post");
 
   assert.equal(result.status, 0, result.stderr);
@@ -123,10 +122,12 @@ test("hook-post recreates the extension and resets the statistics", () => {
 });
 
 test("hook-post fails with the status of psql", () => {
+  const { hook } = setup();
   assert.equal(hook("hook-post", { HOOK_POST_STATUS: "3" }).status, 3);
 });
 
 test("hook-pre without a run directory fails before any tool", () => {
+  const { stand } = setup();
   const result = stand.run("full-run.ts", ["hook-pre"]);
 
   assert.equal(result.status, 1);

@@ -3,7 +3,7 @@ import jwt from "jsonwebtoken";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createAuthController } from "../../modules/auth/index.js";
-import { PrismaService } from "../prisma/prisma.service";
+import type { PrismaService } from "../prisma/prisma.service";
 import { clearOrgCache, resolveHumanSession } from "./trpc/trpc.context";
 
 // The /pdfs download handler authenticates through `resolveHumanSession`, which
@@ -60,6 +60,9 @@ function makePrisma(opts: PrismaStubOptions = {}): PrismaService {
     organization: {
       findUnique: () => Promise.resolve({ shortName: "Demo", fullName: "Product Team" }),
       upsert: () => Promise.resolve({ shortName: "Demo", fullName: "Product Team" }),
+    },
+    appSettings: {
+      findUnique: () => Promise.resolve({ defaultTimezone: "Europe/Moscow" }),
     },
   };
   return stub as unknown as PrismaService;
@@ -210,6 +213,9 @@ describe("resolveHumanSession", () => {
             shortName: "Demo",
             fullName: "Product Team",
           }),
+        },
+        appSettings: {
+          findUnique: statement({ defaultTimezone: "Europe/Moscow" }),
         },
       };
       clearOrgCache();

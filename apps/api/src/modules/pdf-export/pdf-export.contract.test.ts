@@ -27,7 +27,7 @@ import {
   type PdfExportPendingCandidate,
   type PdfExportRetryOutcome,
 } from "./pdf-export/pdf-export.ports.js";
-import { PdfExportService } from "./pdf-export-2/pdf-export.service";
+import type { PdfExportService } from "./pdf-export-2/pdf-export.service";
 
 beforeEach(() => {
   vi.stubEnv("PDF_EXPORT_JWT_SECRET", TEST_PDF_SECRET);
@@ -91,11 +91,9 @@ describe("PdfExportService — contract tests", () => {
       process.env.PDF_EXPORT_JWT_SECRET = "a".repeat(32);
       try {
         const mockQueue = createMockQueue();
-        const service = createPdfExportService(
-          createRepository(publishedReport),
-          undefined,
-          mockQueue,
-        );
+        const service = createPdfExportService(createRepository(publishedReport), undefined, {
+          queue: mockQueue,
+        });
 
         const job = await service.requestPdfExport(reportId, requesterSession);
 
@@ -139,11 +137,9 @@ describe("PdfExportService — contract tests", () => {
 
     it("rejects a cross-group request before enqueue", async () => {
       const queue = createMockQueue();
-      const service = createPdfExportService(
-        createRepository(publishedReport, false),
-        undefined,
+      const service = createPdfExportService(createRepository(publishedReport, false), undefined, {
         queue,
-      );
+      });
 
       await expect(service.requestPdfExport(reportId, requesterSession)).rejects.toThrow(
         "PDF export is not available for this caller.",
@@ -158,12 +154,10 @@ describe("PdfExportService — contract tests", () => {
       const job = await service.requestPdfExport(reportId, requesterSession);
       expect(job.status).toBe("queued");
 
-      const completed = await service.markExportCompleted(
-        job.jobId,
-        job.generation,
-        "/exports/test.pdf",
-        "sha256-test",
-      );
+      const completed = await service.markExportCompleted(job.jobId, job.generation, {
+        artifactUrl: "/exports/test.pdf",
+        checksum: "sha256-test",
+      });
       expect(completed.status).toBe("completed");
       expect(completed.completedAt).toBeInstanceOf(Date);
     });
@@ -234,12 +228,10 @@ describe("PdfExportService — contract tests", () => {
       const service = createPdfExportService(createRepository(publishedReport));
       const queued = await service.requestPdfExport(reportId, requesterSession);
 
-      const completed = await service.markExportCompleted(
-        queued.jobId,
-        queued.generation,
-        "/exports/report-2026-04.pdf",
-        "sha256-abc123",
-      );
+      const completed = await service.markExportCompleted(queued.jobId, queued.generation, {
+        artifactUrl: "/exports/report-2026-04.pdf",
+        checksum: "sha256-abc123",
+      });
 
       expect(completed.status).toBe("completed");
       expect(completed.artifactUrl).toBe("/exports/report-2026-04.pdf");
@@ -251,12 +243,10 @@ describe("PdfExportService — contract tests", () => {
       const queued = await service.requestPdfExport(reportId, requesterSession);
 
       const before = new Date();
-      const completed = await service.markExportCompleted(
-        queued.jobId,
-        queued.generation,
-        "/exports/report.pdf",
-        "checksum-value",
-      );
+      const completed = await service.markExportCompleted(queued.jobId, queued.generation, {
+        artifactUrl: "/exports/report.pdf",
+        checksum: "checksum-value",
+      });
       const after = new Date();
 
       expect(completed.completedAt).toBeInstanceOf(Date);
@@ -368,7 +358,12 @@ describe("generation recovery surface contracts", () => {
 
   it("assertPdfExportJobIdentity is the pending+generation pre-render gate", () => {
     expectTypeOf<PdfExportService["assertPdfExportJobIdentity"]>().toEqualTypeOf<
-      (jobId: string, reportId: string, requestedBy: string, generation: number) => Promise<void>
+      (identity: {
+        readonly jobId: string;
+        readonly reportId: string;
+        readonly requestedBy: string;
+        readonly generation: number;
+      }) => Promise<void>
     >();
   });
 
@@ -377,8 +372,7 @@ describe("generation recovery surface contracts", () => {
       (
         jobId: string,
         generation: number,
-        artifactUrl: string,
-        checksum: string,
+        artifact: { readonly artifactUrl: string; readonly checksum: string },
       ) => Promise<PdfExportJob>
     >();
   });

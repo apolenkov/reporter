@@ -413,7 +413,10 @@ describe("AiProviderCardContent", () => {
     fireEvent.click(disableButton);
     const disableDialog = screen.getAllByRole("alertdialog").at(-1);
     if (!disableDialog) throw new Error("Disable dialog was not rendered");
-    fireEvent.click(within(disableDialog).getByRole("button", { name: "Disable" }));
+    const confirmDisable = within(disableDialog).getByRole("button", { name: "Disable" });
+    // Switching off keeps the settings, so it is not painted as a deletion.
+    expect(confirmDisable.dataset.variant).toBe("default");
+    fireEvent.click(confirmDisable);
     expect(disableMutations.disable.mutate).toHaveBeenCalledWith();
   });
 

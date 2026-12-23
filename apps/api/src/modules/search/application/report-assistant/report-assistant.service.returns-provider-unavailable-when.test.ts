@@ -13,7 +13,7 @@ import {
 import { NOOP_REPORT_ASSISTANT_TELEMETRY } from "../report-assistant-2/report-assistant.telemetry.js";
 import { basePlan } from "../report-assistant-2/report-assistant.test-support.js";
 import type { ReportSearchRepository } from "../report-assistant-2/report-search.repository.js";
-import { SemanticRetrievalService } from "../semantic-preparation/semantic-retrieval.service.js";
+import type { SemanticRetrievalService } from "../semantic-preparation/semantic-retrieval.service.js";
 import type {
   CitationRepairInput,
   GroundedAnswer,
@@ -111,15 +111,7 @@ const createHarness = (plan: unknown, options: HarnessOptions = {}): Harness => 
     listSources: vi.fn().mockResolvedValue([source]),
     loadOccurrences: vi
       .fn()
-      .mockResolvedValue([
-        occurrence(
-          options.recordText,
-          options.authorName,
-          options.additionalSections,
-          options.decisions,
-          options.activities,
-        ),
-      ]),
+      .mockResolvedValue([occurrence(options.recordText, options.authorName, options)]),
     getAuthorizationSnapshot: vi
       .fn()
       .mockImplementation(

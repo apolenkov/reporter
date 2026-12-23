@@ -88,21 +88,27 @@ async function enqueueDependencies(packageDirectory: string): Promise<void> {
   }
 }
 
-for (const link of await walkSymlinks(join(root, "node_modules"))) {
-  if (!link.includes("/node_modules/.pnpm/")) {
-    const entry = await packageEntryForLink(link);
-    if (entry && packageDirectories.has(entry) && !explicitlyForbiddenEntries.has(entry)) {
-      queue.push(entry);
-    }
+async function enqueueRootLink(link: string): Promise<void> {
+  if (link.includes("/node_modules/.pnpm/")) return;
+  const entry = await packageEntryForLink(link);
+  if (entry && packageDirectories.has(entry) && !explicitlyForbiddenEntries.has(entry)) {
+    queue.push(entry);
   }
 }
+
+for (const link of await walkSymlinks(join(root, "node_modules"))) {
+  await enqueueRootLink(link);
+}
+
+async function visitQueueEntry(entry: string | undefined): Promise<void> {
+  if (!entry || explicitlyForbiddenEntries.has(entry) || reachableEntries.has(entry)) return;
+  reachableEntries.add(entry);
+  const packageDirectory = packageDirectories.get(entry);
+  if (packageDirectory) await enqueueDependencies(packageDirectory);
+}
+
 while (queue.length > 0) {
-  const entry = queue.pop();
-  if (entry && !explicitlyForbiddenEntries.has(entry) && !reachableEntries.has(entry)) {
-    reachableEntries.add(entry);
-    const packageDirectory = packageDirectories.get(entry);
-    if (packageDirectory) await enqueueDependencies(packageDirectory);
-  }
+  await visitQueueEntry(queue.pop());
 }
 
 const forbiddenEntries = new Set(
@@ -136,14 +142,13 @@ if (remainingForbidden.length > 0) {
 }
 
 const dangling: string[] = [];
-for (const link of await walkSymlinks(join(root, "node_modules"))) {
-  if (!link.includes("/node_modules/.pnpm/")) {
-    try {
-      await lstat(link);
-      await realpath(link);
-    } catch {
-      dangling.push(link);
-    }
+const rootLinks = await walkSymlinks(join(root, "node_modules"));
+for (const link of rootLinks.filter((candidate) => !candidate.includes("/node_modules/.pnpm/"))) {
+  try {
+    await lstat(link);
+    await realpath(link);
+  } catch {
+    dangling.push(link);
   }
 }
 if (dangling.length > 0) {

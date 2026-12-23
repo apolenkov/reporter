@@ -13,7 +13,7 @@ const { scripts } = JSON.parse(read("package.json")) as {
 test("the local gates keep every step", () => {
   assert.equal(
     scripts.check,
-    "pnpm standards:check && pnpm format:check && pnpm lint && pnpm layers && pnpm copies && pnpm typecheck && pnpm test",
+    "pnpm standards:verify && pnpm format:check && pnpm lint && pnpm layers && pnpm copies && pnpm typecheck && pnpm test",
   );
   assert.equal(scripts["audit:dependencies"], "pnpm audit --prod && pnpm audit --audit-level high");
   assert.equal(scripts["scan:secrets"], "node scripts/gates/secret-scan.ts");

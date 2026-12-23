@@ -5,13 +5,14 @@ import {
   MS_PER_SECOND,
   SECONDS_PER_MINUTE,
 } from "@weeklyreport/shared";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
   formatDateTime,
   formatDateWithYear,
   formatPeriodLabel,
   formatPeriodRange,
+  formatRecentMoment,
   formatRelativePast,
   formatStoredWeekLabel,
   formatTimestampShort,
@@ -26,23 +27,55 @@ const NOW = new Date("2026-04-20T12:00:00.000Z");
 const ago = (seconds: number): Date => new Date(NOW.getTime() - seconds * MS_PER_SECOND);
 
 describe("formatDateTime", () => {
-  it("uses the English locale's medium date and short time format", () => {
+  it("uses the English locale's medium date and short time format in the given zone", () => {
     const date = new Date("2026-04-20T12:30:00.000Z");
     const expected = new Intl.DateTimeFormat("en-US", {
       dateStyle: "medium",
       timeStyle: "short",
+      timeZone: "Europe/Moscow",
     }).format(date);
 
-    expect(formatDateTime(date)).toBe(expected);
-    expect(formatDateTime(date)).toMatch(/Apr 20, 2026/);
+    expect(formatDateTime(date, "en", "Europe/Moscow")).toBe(expected);
+    expect(formatDateTime(date, "en", "Europe/Moscow")).toMatch(/Apr 20, 2026/);
   });
 
   it.each([null, undefined] as const)("renders a missing timestamp as an em dash (%s)", (date) => {
-    expect(formatDateTime(date)).toBe("—");
+    expect(formatDateTime(date, "en", "Europe/Moscow")).toBe("—");
   });
 
   it("preserves an invalid Date as the platform's invalid-date label", () => {
-    expect(formatDateTime(new Date("invalid"))).toBe("Invalid Date");
+    expect(formatDateTime(new Date("invalid"), "en", "Europe/Moscow")).toBe("Invalid Date");
+  });
+});
+
+describe("formatRecentMoment", () => {
+  it("uses the organization day at a UTC date boundary, not the host clock", () => {
+    const previous = process.env.TZ;
+    process.env.TZ = "America/New_York";
+    try {
+      const now = new Date("2026-12-24T01:30:00.000Z");
+      const sameOrganizationDay = new Date("2026-12-23T22:30:00.000Z");
+      const previousOrganizationDay = new Date("2026-12-23T20:30:00.000Z");
+
+      expect(formatRecentMoment(sameOrganizationDay.getTime(), "en", "Europe/Moscow", now)).toBe(
+        "1:30 AM MSK",
+      );
+      expect(
+        formatRecentMoment(previousOrganizationDay.getTime(), "en", "Europe/Moscow", now),
+      ).toMatch(/Wed, Dec 23, 11:30 PM MSK/);
+    } finally {
+      if (previous === undefined) delete process.env.TZ;
+      else process.env.TZ = previous;
+    }
+  });
+
+  it("shows the year for an earlier organization year in Russian", () => {
+    const now = new Date("2026-12-23T09:00:00.000Z");
+    const pastYear = new Date("2025-12-30T21:30:00.000Z");
+
+    expect(formatRecentMoment(pastYear.getTime(), "ru", "Europe/Moscow", now)).toBe(
+      "ср, 31 дек. 2025 г., 00:30 МСК",
+    );
   });
 });
 
@@ -151,23 +184,60 @@ describe("formatRelativePast", () => {
     { variant: "activity", seconds: 60 * 60, expected: "1h ago" },
     { variant: "activity", seconds: 24 * 60 * 60, expected: "1d ago" },
   ])("formats $variant at $seconds seconds", ({ variant, seconds, expected }) => {
-    expect(formatRelativePast(ago(seconds), NOW, variant)).toBe(expected);
+    expect(formatRelativePast(ago(seconds), { now: NOW, timeZone: "UTC", variant })).toBe(expected);
   });
 
   it("uses the activity date fallback after a week", () => {
     const date = ago(DAYS_PER_WEEK * HOURS_PER_DAY * MINUTES_PER_HOUR * SECONDS_PER_MINUTE);
-    expect(formatRelativePast(date, NOW, "activity")).toBe("4/13/2026");
+    expect(formatRelativePast(date, { now: NOW, timeZone: "UTC", variant: "activity" })).toBe(
+      "4/13/2026",
+    );
   });
 
-  it("uses UTC for the activity date fallback", () => {
-    const date = new Date("2026-04-12T23:30:00.000Z");
-    const now = new Date("2026-04-20T12:00:00.000Z");
+  // 22:30 UTC on 18 April is already 19 April in Moscow and still 18 April in New York.
+  it.each([
+    ["compact", "Apr 19"],
+    ["long", "Apr 19"],
+  ] as const)("names the organization's date in the %s variant", (variant, expected) => {
+    const date = new Date("2026-04-18T22:30:00.000Z");
 
-    expect(formatRelativePast(date, now, "activity")).toBe("4/12/2026");
+    expect(formatRelativePast(date, { now: NOW, timeZone: "Europe/Moscow", variant })).toBe(
+      expected,
+    );
+  });
+
+  it("uses the organization's date for the activity date fallback", () => {
+    const date = new Date("2026-04-12T23:30:00.000Z");
+
+    expect(
+      formatRelativePast(date, { now: NOW, timeZone: "Europe/Moscow", variant: "activity" }),
+    ).toBe("4/13/2026");
+  });
+
+  // Moscow: 18 April 23:00 to 20 April 00:30. UTC and New York see one day between.
+  it("counts days on the organization's calendar, not the browser's or UTC", () => {
+    vi.stubEnv("TZ", "America/New_York");
+    const date = new Date("2026-04-18T20:00:00.000Z");
+    const now = new Date("2026-04-19T21:30:00.000Z");
+
+    expect(formatRelativePast(date, { now, timeZone: "Europe/Moscow", variant: "activity" })).toBe(
+      "2d ago",
+    );
+    vi.unstubAllEnvs();
+  });
+
+  it("reads 24 hours inside a lengthened day as one day ago", () => {
+    const date = new Date("2026-10-24T22:05:00.000Z");
+    const now = new Date("2026-10-25T22:10:00.000Z");
+
+    expect(formatRelativePast(date, { now, timeZone: "Europe/Berlin", variant: "activity" })).toBe(
+      "1d ago",
+    );
   });
 
   it("clamps future timestamps to just now", () => {
-    expect(formatRelativePast(new Date(NOW.getTime() + MS_PER_SECOND), NOW)).toBe("just now");
+    const later = new Date(NOW.getTime() + MS_PER_SECOND);
+    expect(formatRelativePast(later, { now: NOW, timeZone: "UTC" })).toBe("just now");
   });
 });
 

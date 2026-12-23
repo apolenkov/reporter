@@ -16,6 +16,7 @@ import { toast } from "sonner";
 
 import { type AppTranslator, useTranslations } from "../../../i18n/provider";
 import { useSession } from "../../../shared/lib/auth/session-provider";
+import { StaleDataNotice } from "../../../shared/ui/feedback/stale-data/stale-data-notice";
 import { useProductFeedbackInbox } from "../model/use-product-feedback-inbox";
 import { FeedbackRecordCard, feedbackStatusLabel, feedbackTypeLabel } from "./feedback-record-card";
 import {
@@ -170,6 +171,15 @@ function FeedbackInboxBody({ inbox }: { readonly inbox: Inbox }) {
 
   return (
     <>
+      {inbox.stale ? (
+        <div className="mb-4">
+          <StaleDataNotice
+            updatedAt={inbox.stale.updatedAt}
+            retrying={inbox.stale.retrying}
+            onRetry={() => void inbox.refresh()}
+          />
+        </div>
+      ) : null}
       <FeedbackScopeNote inbox={inbox} />
       {inbox.view === "loading" && (
         <div className="flex items-center justify-center gap-2 py-16 text-sm text-[var(--color-muted-foreground)]">

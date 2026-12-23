@@ -1,4 +1,5 @@
 import {
+  type FeedbackStatus,
   feedbackStatusSchema,
   MAX_FEEDBACK_DISMISS_REASON_LENGTH,
   MAX_FEEDBACK_MESSAGE_LENGTH,
@@ -12,7 +13,10 @@ import type { AppLogger } from "../../../lib/logger/logger.js";
 import { deleteFeedback } from "../agentation/product-feedback.delete.js";
 import { requestedFeedbackLocation } from "../agentation/product-feedback.list-location.js";
 import {
+  type FeedbackAccess,
   feedbackAccessFromSession,
+  type FeedbackPage,
+  type FeedbackRecord,
   type ProductFeedbackRepository,
 } from "../agentation/product-feedback.repository.js";
 import { serializeFeedback } from "../agentation/product-feedback-wire.js";
@@ -55,9 +59,35 @@ export interface FeedbackRouteDeps {
   readonly agentationEnabled?: boolean;
 }
 
+interface FeedbackRouteContext {
+  readonly session: UserSession;
+  readonly deps: FeedbackRouteDeps;
+}
+
 interface FeedbackItemRequest {
   readonly id: string;
   readonly body: unknown;
+}
+
+interface FeedbackListFilter {
+  readonly limit: number;
+  readonly url: string | undefined;
+  readonly focusId: string | undefined;
+}
+
+interface StatusChange {
+  readonly id: string;
+  readonly status: FeedbackStatus;
+}
+
+interface FeedbackItemRoute {
+  readonly method: string;
+  readonly suffix: string;
+  readonly handle: (
+    request: FeedbackItemRequest,
+    res: Response,
+    context: FeedbackRouteContext,
+  ) => Promise<void>;
 }
 
 function feedbackId(path: string, suffix = ""): string | null {
@@ -81,49 +111,69 @@ function agentationInboxActions(deps: FeedbackRouteDeps): AgentationInboxActions
     ? new AgentationInboxActions(deps.prisma)
     : null;
 }
+function canTriage(session: UserSession): boolean {
+  return session.role === "admin" || session.role === "head";
+}
+async function readMergedInbox(
+  access: FeedbackAccess,
+  { limit, url, focusId }: FeedbackListFilter,
+  deps: FeedbackRouteDeps,
+): Promise<FeedbackPage> {
+  const query = { limit, ...(url ? { url } : {}) };
+  const [legacy, agentation] = await Promise.all([
+    deps.repository.list(access, query, focusId),
+    agentationInboxRepository(deps)?.list(access, query) ??
+      Promise.resolve({ feedbacks: [], total: 0 }),
+  ]);
+  const feedbacks = [...legacy.feedbacks, ...agentation.feedbacks]
+    .sort((left, right) => right.createdAt.getTime() - left.createdAt.getTime())
+    .slice(0, limit);
+  return { feedbacks, total: legacy.total + agentation.total };
+}
 async function listFeedback(
   req: Request,
   res: Response,
-  session: UserSession,
-  deps: FeedbackRouteDeps,
+  { session, deps }: FeedbackRouteContext,
 ): Promise<void> {
   const access = feedbackAccessFromSession(session);
   const limit = requestedLimit(req.query.limit);
   const requestedUrl = typeof req.query.url === "string" ? req.query.url : undefined;
   const { normalizedUrl, focusId } = requestedFeedbackLocation(requestedUrl, deps.frontendOrigin);
-  const [legacy, agentation] = await Promise.all([
-    deps.repository.list(
-      access,
-      {
-        limit,
-        ...(normalizedUrl ? { url: normalizedUrl } : {}),
-      },
-      focusId,
-    ),
-    agentationInboxRepository(deps)?.list(access, {
-      limit,
-      ...(normalizedUrl ? { url: normalizedUrl } : {}),
-    }) ?? Promise.resolve({ feedbacks: [], total: 0 }),
-  ]);
-  const feedback = [...legacy.feedbacks, ...agentation.feedbacks]
-    .sort((left, right) => right.createdAt.getTime() - left.createdAt.getTime())
-    .slice(0, limit)
-    .map((record) => serializeFeedback(record, access));
+  const page = await readMergedInbox(access, { limit, url: normalizedUrl, focusId }, deps);
+  const feedback = page.feedbacks.map((record) => serializeFeedback(record, access));
 
   res.setHeader("cache-control", "no-store");
   res.status(HTTP_OK).json({
     feedback,
-    total: legacy.total + agentation.total,
+    total: page.total,
   });
+}
+async function changeRepositoryStatus(
+  access: FeedbackAccess,
+  { id, status }: StatusChange,
+  { session, deps }: FeedbackRouteContext,
+): Promise<FeedbackRecord> {
+  const changed = await deps.repository.update(access, id, {
+    status,
+    resolvedAt: status === "resolved" || status === "wont_fix" ? new Date() : null,
+  });
+  deps.logger.info("product feedback status changed", {
+    phase: LOG_PHASE,
+    action: "status",
+    feedbackId: id,
+    actorId: session.userId,
+    role: session.role,
+    status,
+  });
+  return changed;
 }
 async function changeStatus(
   request: FeedbackItemRequest,
   res: Response,
-  session: UserSession,
-  deps: FeedbackRouteDeps,
+  { session, deps }: FeedbackRouteContext,
 ): Promise<void> {
   const { id } = request;
-  if (session.role !== "admin" && session.role !== "head") {
+  if (!canTriage(session)) {
     res.status(HTTP_NOT_FOUND).json({ error: "not_found", message: NOT_FOUND_ERROR });
     return;
   }
@@ -137,31 +187,16 @@ async function changeStatus(
   }
   const access = feedbackAccessFromSession(session);
   const agentation = agentationInboxActions(deps);
-  if (annotationIdFromInboxId(id) && agentation) {
-    const record = await agentation.updateStatus(access, id, status);
-    res.status(HTTP_OK).json(serializeFeedback(record, access));
-    return;
-  }
-
-  const changed = await deps.repository.update(access, id, {
-    status,
-    resolvedAt: status === "resolved" || status === "wont_fix" ? new Date() : null,
-  });
-  deps.logger.info("product feedback status changed", {
-    phase: LOG_PHASE,
-    action: "status",
-    feedbackId: id,
-    actorId: session.userId,
-    role: session.role,
-    status,
-  });
+  const changed =
+    annotationIdFromInboxId(id) && agentation
+      ? await agentation.updateStatus(access, id, status)
+      : await changeRepositoryStatus(access, { id, status }, { session, deps });
   res.status(HTTP_OK).json(serializeFeedback(changed, access));
 }
 async function editFeedback(
   request: FeedbackItemRequest,
   res: Response,
-  session: UserSession,
-  deps: FeedbackRouteDeps,
+  { session, deps }: FeedbackRouteContext,
 ): Promise<void> {
   const { id } = request;
   const { comment } = commentSchema.parse(request.body);
@@ -184,8 +219,7 @@ async function editFeedback(
 async function replyFeedback(
   request: FeedbackItemRequest,
   res: Response,
-  session: UserSession,
-  deps: FeedbackRouteDeps,
+  { session, deps }: FeedbackRouteContext,
 ): Promise<void> {
   const { id } = request;
   const agentation = agentationInboxActions(deps);
@@ -200,12 +234,11 @@ async function replyFeedback(
 async function dismissFeedback(
   request: FeedbackItemRequest,
   res: Response,
-  session: UserSession,
-  deps: FeedbackRouteDeps,
+  { session, deps }: FeedbackRouteContext,
 ): Promise<void> {
   const { id } = request;
   const agentation = agentationInboxActions(deps);
-  if (!agentation || (session.role !== "admin" && session.role !== "head")) {
+  if (!agentation || !canTriage(session)) {
     res.sendStatus(HTTP_NOT_FOUND);
     return;
   }
@@ -213,47 +246,44 @@ async function dismissFeedback(
   const changed = await agentation.dismiss(feedbackAccessFromSession(session), id, reason);
   res.status(HTTP_OK).json(serializeFeedback(changed, feedbackAccessFromSession(session)));
 }
+async function removeFeedback(
+  { id }: FeedbackItemRequest,
+  res: Response,
+  { session, deps }: FeedbackRouteContext,
+): Promise<void> {
+  await deleteFeedback(res, session, { deps, id });
+}
+const ITEM_ROUTES: readonly FeedbackItemRoute[] = [
+  { method: "PATCH", suffix: "/status", handle: changeStatus },
+  { method: "PUT", suffix: "", handle: editFeedback },
+  { method: "POST", suffix: "/replies", handle: replyFeedback },
+  { method: "POST", suffix: "/dismiss", handle: dismissFeedback },
+  { method: "DELETE", suffix: "", handle: removeFeedback },
+];
+function matchItemRoute(req: Request): { route: FeedbackItemRoute; id: string } | null {
+  for (const route of ITEM_ROUTES) {
+    const id = req.method === route.method ? feedbackId(req.path, route.suffix) : null;
+    if (id) return { route, id };
+  }
+  return null;
+}
 export async function executeFeedbackCollectionRoute(
   req: Request,
   res: Response,
-  session: UserSession,
-  deps: FeedbackRouteDeps,
+  context: FeedbackRouteContext,
 ): Promise<boolean> {
   if (req.path !== FEEDBACK_PATH) return false;
   if (req.method !== "GET") return false;
-  await listFeedback(req, res, session, deps);
+  await listFeedback(req, res, context);
   return true;
 }
 export async function executeFeedbackItemRoute(
   req: Request,
   res: Response,
-  session: UserSession,
-  deps: FeedbackRouteDeps,
+  context: FeedbackRouteContext,
 ): Promise<boolean> {
-  const statusTarget = req.method === "PATCH" ? feedbackId(req.path, "/status") : null;
-  if (statusTarget) {
-    await changeStatus({ id: statusTarget, body: req.body }, res, session, deps);
-    return true;
-  }
-  const editTarget = req.method === "PUT" ? feedbackId(req.path) : null;
-  if (editTarget) {
-    await editFeedback({ id: editTarget, body: req.body }, res, session, deps);
-    return true;
-  }
-  const replyTarget = req.method === "POST" ? feedbackId(req.path, "/replies") : null;
-  if (replyTarget) {
-    await replyFeedback({ id: replyTarget, body: req.body }, res, session, deps);
-    return true;
-  }
-  const dismissTarget = req.method === "POST" ? feedbackId(req.path, "/dismiss") : null;
-  if (dismissTarget) {
-    await dismissFeedback({ id: dismissTarget, body: req.body }, res, session, deps);
-    return true;
-  }
-  const deleteTarget = req.method === "DELETE" ? feedbackId(req.path) : null;
-  if (deleteTarget) {
-    await deleteFeedback(res, session, deps, deleteTarget);
-    return true;
-  }
-  return false;
+  const match = matchItemRoute(req);
+  if (!match) return false;
+  await match.route.handle({ id: match.id, body: req.body }, res, context);
+  return true;
 }

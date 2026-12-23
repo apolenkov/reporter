@@ -7,7 +7,7 @@ export { STAGE_ICONS };
 // midlines match by construction, with or without assignee labels below.
 // Value measured from the rendered chip: p-2 (8px×2) + text-xs line-height
 // (~20px) ≈ 36px; round to 36px for a clean even number.
-export const STAGE_CHIP_BOX_HEIGHT = "36px";
+export const STAGE_CHIP_BOX_HEIGHT = "2.25rem";
 
 // Semantic fills and borders stay centralized in the theme tokens.
 export const STATUS_CONFIG: Record<

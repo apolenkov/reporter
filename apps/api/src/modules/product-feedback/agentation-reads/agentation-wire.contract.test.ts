@@ -38,8 +38,7 @@ describe("Agentation wire contract", () => {
         status,
         json,
       } as unknown as Response,
-      session,
-      { prisma, logger: {} as AppLogger },
+      { session, prisma, logger: {} as AppLogger },
     );
 
     expect(handled).toBe(true);
@@ -109,8 +108,7 @@ describe("Agentation wire contract", () => {
           query: {},
         } as unknown as Request,
         { setHeader: vi.fn(), status, json: vi.fn() } as unknown as Response,
-        session,
-        { prisma, logger: {} as AppLogger, options: actor },
+        { session, prisma, logger: {} as AppLogger, options: actor },
       );
       return status;
     };

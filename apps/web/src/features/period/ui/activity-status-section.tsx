@@ -107,7 +107,7 @@ function StatusPill({
       disabled={disabled}
       onClick={onSelect}
       className={[
-        "inline-flex min-h-[var(--touch-target-min)] md:min-h-[34px] items-center gap-1.5 rounded-[var(--radius-pill)] border px-3 py-1 text-compact font-semibold transition-colors",
+        "inline-flex min-h-[var(--touch-target-min)] md:min-h-8.5 items-center gap-1.5 rounded-[var(--radius-pill)] border px-3 py-1 text-compact font-semibold transition-colors",
         isActive
           ? "border-[var(--color-primary)] bg-[var(--color-success)] text-[var(--color-primary)]"
           : "border-[var(--card-surface-border)] bg-[color-mix(in_srgb,var(--color-card)_70%,transparent)] text-[var(--color-muted-foreground)] hover:border-[var(--color-border)] hover:bg-[var(--color-card)]",

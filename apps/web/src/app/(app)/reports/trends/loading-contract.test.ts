@@ -4,7 +4,7 @@ import { createElement } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import { expectDefined } from "../../../../test-utils/expect-defined";
-import TrendsPage from "./page";
+import { TrendsPageClient as TrendsPage } from "./trends-page-client";
 
 const comparisonQueryOptions = vi.hoisted(() => vi.fn());
 
@@ -87,9 +87,11 @@ describe("Trends query loading", () => {
           projectName: "Alpha",
           statuses: ["green", "red"],
           riskCounts: [0, 1],
+          newRiskCounts: [0, 1],
         },
       ],
       openRisks: [0, 1],
+      newRisksWithoutProduct: [0, 1],
     });
     client.setQueryData(["comparison"], {
       periodA: {

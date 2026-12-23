@@ -142,11 +142,15 @@ const takeFloorWithFilters = (): boolean => {
   return flag;
 };
 
+interface RunRules {
+  readonly minimum: number;
+  readonly allowed?: readonly AllowedSkip[];
+}
+
 export const judgeRun = (
   executed: number,
   notRun: readonly NotRun[],
-  minimum: number,
-  allowed: readonly AllowedSkip[] = allowedSkips,
+  { minimum, allowed = allowedSkips }: RunRules,
 ): readonly string[] => {
   const unexpected = notRun.filter(
     (test) =>
@@ -187,61 +191,99 @@ const hasFileFilter = (vitest: Vitest | undefined): boolean => {
   return Array.isArray(filters) && filters.length > 0;
 };
 
-export class VitestRunReporter implements Reporter {
-  private readonly minimum = takeMinimum();
-  private readonly floorWithFilters = takeFloorWithFilters();
-  private vitest: Vitest | undefined;
-  private partial = false;
-  private filtered = false;
-  private sharded = false;
+interface RunTally {
+  executed: number;
+  readonly notRun: NotRun[];
+}
 
-  onInit(vitest: Vitest): void {
-    this.vitest = vitest;
-    // --changed and related run a part of the suite on purpose, so no floor applies.
-    this.partial = Boolean(vitest.config.changed) || Boolean(vitest.config.related);
-    // -t marks every other test as skipped; such a run is a debugging aid, not a check.
-    this.filtered = Boolean(vitest.config.testNamePattern);
-    // A shard runs a part of the suite, so only its own floor shows that it ran its tests.
-    this.sharded = Boolean(vitest.config.shard);
-  }
+interface RunScope {
+  readonly partial: boolean;
+  readonly filtered: boolean;
+  readonly sharded: boolean;
+}
 
-  onTestRunEnd(modules: readonly TestModule[]): void {
-    if (this.filtered) return;
-    const tests = modules.flatMap((module) =>
-      [...module.children.allTests()].map((test) => ({
-        file: module.moduleId,
-        name: test.fullName,
-        state: test.result().state,
-        todo: test.options.mode === "todo",
-      })),
-    );
-    const executed = tests.filter(({ state }) => state === "passed" || state === "failed").length;
-    const notRun = tests.filter(({ state }) => state === "skipped");
-    const partial = this.partial || (!this.floorWithFilters && hasFileFilter(this.vitest));
-    const problems = judgeRun(executed, notRun, partial ? 0 : this.minimum);
-    process.stderr.write(
-      fail(
-        this.sharded && this.minimum === 0
-          ? [...problems, "a sharded run needs TEST_MIN_EXECUTED"]
-          : problems,
-      ),
-    );
+const readRunScope = ({ config }: Vitest): RunScope => ({
+  // --changed and related run a part of the suite on purpose, so no floor applies.
+  partial: Boolean(config.changed) || Boolean(config.related),
+  // -t marks every other test as skipped; such a run is a debugging aid, not a check.
+  filtered: Boolean(config.testNamePattern),
+  // A shard runs a part of the suite, so only its own floor shows that it ran its tests.
+  sharded: Boolean(config.shard),
+});
+
+const tallyVitestRun = (modules: readonly TestModule[]): RunTally => {
+  const tests = modules.flatMap((module) =>
+    [...module.children.allTests()].map((test) => ({
+      file: module.moduleId,
+      name: test.fullName,
+      state: test.result().state,
+      todo: test.options.mode === "todo",
+    })),
+  );
+  const executed = tests.filter(({ state }) => state === "passed" || state === "failed").length;
+  const notRun = tests.filter(({ state }) => state === "skipped");
+  return { executed, notRun };
+};
+
+interface VitestVerdictRules {
+  readonly minimum: number;
+  readonly partialRun: boolean;
+  readonly sharded: boolean;
+}
+
+const failVitestRun = (
+  { executed, notRun }: RunTally,
+  { minimum, partialRun, sharded }: VitestVerdictRules,
+): string => {
+  const problems = judgeRun(executed, notRun, { minimum: partialRun ? 0 : minimum });
+  return fail(
+    sharded && minimum === 0 ? [...problems, "a sharded run needs TEST_MIN_EXECUTED"] : problems,
+  );
+};
+
+export const VitestRunReporter = (): Reporter => {
+  const minimum = takeMinimum();
+  const floorWithFilters = takeFloorWithFilters();
+  let vitest: Vitest | undefined;
+  let scope: RunScope = { partial: false, filtered: false, sharded: false };
+
+  return {
+    onInit(instance: Vitest): void {
+      vitest = instance;
+      scope = readRunScope(instance);
+    },
+
+    onTestRunEnd(modules: readonly TestModule[]): void {
+      const { partial, filtered, sharded } = scope;
+      if (filtered) return;
+      const tally = tallyVitestRun(modules);
+      const partialRun = partial || (!floorWithFilters && hasFileFilter(vitest));
+      process.stderr.write(failVitestRun(tally, { minimum, partialRun, sharded }));
+    },
+  };
+};
+
+function recordNodeTestEvent(state: RunTally, event: TestEvent): void {
+  if (event.type !== "test:pass" && event.type !== "test:fail") return;
+  const { data } = event;
+  if (data.skip !== undefined || data.todo !== undefined) {
+    state.notRun.push({
+      file: data.file ?? "",
+      name: data.name,
+      todo: data.todo !== undefined,
+    });
+  } else if (data.details.type !== "suite") {
+    Object.assign(state, { executed: state.executed + 1 });
   }
 }
 
 async function* nodeRunReporter(source: AsyncIterable<TestEvent>): AsyncGenerator<string> {
   const minimum = takeMinimum();
-  const notRun: NotRun[] = [];
-  let executed = 0;
+  const state: RunTally = { executed: 0, notRun: [] };
   for await (const event of source) {
-    if (event.type === "test:pass" || event.type === "test:fail") {
-      const { data } = event;
-      if (data.skip !== undefined || data.todo !== undefined) {
-        notRun.push({ file: data.file ?? "", name: data.name, todo: data.todo !== undefined });
-      } else if (data.details.type !== "suite") executed += 1;
-    }
+    recordNodeTestEvent(state, event);
   }
-  const problems = judgeRun(executed, notRun, minimum);
+  const problems = judgeRun(state.executed, state.notRun, { minimum });
   // A shard runs a part of the suite, so only its own floor shows that it ran its tests.
   const sharded = process.execArgv.some((argument) => argument.startsWith("--test-shard"));
   yield fail(

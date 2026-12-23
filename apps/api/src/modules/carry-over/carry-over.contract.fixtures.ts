@@ -25,6 +25,19 @@ export const projectAlphaId = "cccc0000-cccc-4ccc-8ccc-cccccccccccc";
 
 const projectBetaId = "dddd0000-dddd-4ddd-8ddd-dddddddddddd";
 
+function projectAlphaAssignments(): ReportSectionReadModel["projects"] {
+  return [
+    {
+      projectId: projectAlphaId,
+      projectName: "Project Alpha",
+      trafficLight: "green",
+      ownedStages: [],
+      stageSet: [],
+      ownerGroupId: null,
+    },
+  ];
+}
+
 export function makeSection(
   overrides: Partial<ReportSectionReadModel> & {
     reportSectionId: string;
@@ -39,16 +52,7 @@ export function makeSection(
     submittedAt: new Date("2026-04-09T10:00:00.000Z"),
     authorRole: "lead",
     late: false,
-    projects: [
-      {
-        projectId: projectAlphaId,
-        projectName: "Project Alpha",
-        trafficLight: "green",
-        ownedStages: [],
-        stageSet: [],
-        ownerGroupId: null,
-      },
-    ],
+    projects: projectAlphaAssignments(),
     referencedProjects: [],
     items: [],
     risks: [],
@@ -182,23 +186,35 @@ export const sourceGamma: ReportSectionReadModel = makeSection({
   decisions: [],
 });
 
-export function createInMemoryRepository(opts: {
+export interface RepositoryStubOptions {
+  targetActivities?: ReportSectionReadModel["activities"];
+  emptySide?: "source" | "target" | "neither";
+  additionalTargetSections?: ReportSectionReadModel[];
+}
+
+interface InMemoryRepositoryOptions {
   sourceSections: ReportSectionReadModel[];
   targetSections: ReportSectionReadModel[];
   targetReportState?: TargetReportState;
-}): CarryOverRepository {
+}
+
+const openDraftReportState: TargetReportState = {
+  status: "draft",
+  periodState: "open",
+  periodStatus: "open",
+  archived: false,
+  autoPublished: false,
+  autoArchived: false,
+  publishedAt: null,
+  publishedById: null,
+  reopenedAt: null,
+};
+
+function createExecutionStore(): Pick<
+  CarryOverRepository,
+  "findExecutionByDedupeKey" | "saveCarryOver"
+> {
   const executions = new Map<string, CarryOverExecution>();
-  const targetReportState: TargetReportState = opts.targetReportState ?? {
-    status: "draft",
-    periodState: "open",
-    periodStatus: "open",
-    archived: false,
-    autoPublished: false,
-    autoArchived: false,
-    publishedAt: null,
-    publishedById: null,
-    reopenedAt: null,
-  };
 
   return {
     findExecutionByDedupeKey(dedupeKey: string): Promise<CarryOverExecution | null> {
@@ -209,6 +225,27 @@ export function createInMemoryRepository(opts: {
       }
       return Promise.resolve(null);
     },
+
+    saveCarryOver(
+      execution: CarryOverExecution,
+      records: CarryOverRecord[],
+      targetSections: ReportSectionReadModel[],
+    ): Promise<CarryOverResult> {
+      executions.set(execution.id, structuredClone(execution));
+      return Promise.resolve({
+        execution: structuredClone(execution),
+        records: structuredClone(records),
+        targetSection: structuredClone(expectDefined(targetSections[0])),
+      });
+    },
+  };
+}
+
+export function createInMemoryRepository(opts: InMemoryRepositoryOptions): CarryOverRepository {
+  const targetReportState = opts.targetReportState ?? openDraftReportState;
+
+  return {
+    ...createExecutionStore(),
 
     getSourceSections(): Promise<ReportSectionReadModel[]> {
       return Promise.resolve(opts.sourceSections.map((s) => structuredClone(s)));
@@ -224,19 +261,6 @@ export function createInMemoryRepository(opts: {
 
     getTargetReportState(): Promise<TargetReportState | null> {
       return Promise.resolve({ ...targetReportState });
-    },
-
-    saveCarryOver(
-      execution: CarryOverExecution,
-      records: CarryOverRecord[],
-      targetSections: ReportSectionReadModel[],
-    ): Promise<CarryOverResult> {
-      executions.set(execution.id, structuredClone(execution));
-      return Promise.resolve({
-        execution: structuredClone(execution),
-        records: structuredClone(records),
-        targetSection: structuredClone(expectDefined(targetSections[0])),
-      });
     },
   };
 }

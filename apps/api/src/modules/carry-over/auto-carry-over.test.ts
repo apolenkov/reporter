@@ -332,9 +332,10 @@ describe("runAutoCarryOverWithRetry", () => {
 
   async function writeConflict(rows: unknown[]): Promise<unknown> {
     const tx = { $queryRaw: vi.fn().mockResolvedValueOnce(rows) };
-    return writeCarryOver(tx as never, { targetReportId: "target-1" } as never, [], []).catch(
-      (error: unknown) => error,
-    );
+    return writeCarryOver(tx as never, { targetReportId: "target-1" } as never, {
+      records: [],
+      targetSections: [],
+    }).catch((error: unknown) => error);
   }
 
   it.each([

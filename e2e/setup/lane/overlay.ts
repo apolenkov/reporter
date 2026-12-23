@@ -1,5 +1,5 @@
 import { PrismaPg } from "@prisma/adapter-pg";
-import { PrismaClient, TrafficLightStatus } from "@prisma/client";
+import { PrismaClient, type ReportSection, TrafficLightStatus } from "@prisma/client";
 import pg from "pg";
 
 import {
@@ -16,6 +16,7 @@ import {
   createCancelledEvent,
   createCompletedEvent,
   fillSectionItemLimit,
+  type OutcomeAttribution,
 } from "./overlay-items.js";
 import {
   addExplicitNextCommitment,
@@ -42,51 +43,53 @@ async function upsertActivityStatus(prisma: PrismaClient, sectionId: string): Pr
   });
 }
 
+function findSection(prisma: PrismaClient, reportId: string, authorId: string) {
+  return prisma.reportSection.findUniqueOrThrow({
+    where: { reportId_authorId: { reportId, authorId } },
+  });
+}
+
+async function loadOverlaySections(prisma: PrismaClient) {
+  return Promise.all([
+    findSection(prisma, REPORT_ACTIVE, LEAD_1),
+    findSection(prisma, REPORT_ACTIVE, LEAD_MOBILE_PM),
+    findSection(prisma, OPEN_WORK_FIXTURE.archiveReportId, LEAD_1),
+  ]);
+}
+
+function archivedAttribution({ submittedAt }: ReportSection): OutcomeAttribution {
+  if (submittedAt === null) {
+    throw new Error("E2E overlay: archived section submittedAt is required");
+  }
+  return { occurredAt: submittedAt.toISOString(), actorName: LEAD_FORM_FIXTURE.leadName };
+}
+
+async function addArchivedOpenWork(
+  prisma: PrismaClient,
+  section: ReportSection,
+  attribution: OutcomeAttribution,
+): Promise<void> {
+  await upsertActivityStatus(prisma, section.id);
+  await prisma.item.createMany({
+    data: buildOpenWorkItemData(section.id),
+  });
+  await createCancelledEvent(prisma, section, attribution);
+  await createCompletedEvent(prisma, section, attribution);
+}
+
 export async function applyE2eFixtureOverlay(scenario?: "section-item-limit"): Promise<void> {
   const target = validateE2eRuntimeTarget(OVERLAY_SCRIPT_NAME);
   const pool = new pg.Pool({ connectionString: target.e2eDatabaseUrl });
   const prisma = new PrismaClient({ adapter: new PrismaPg(pool) });
 
   try {
-    const [ownSection, foreignSection, archiveSection] = await Promise.all([
-      prisma.reportSection.findUniqueOrThrow({
-        where: {
-          reportId_authorId: { reportId: REPORT_ACTIVE, authorId: LEAD_1 },
-        },
-      }),
-      prisma.reportSection.findUniqueOrThrow({
-        where: {
-          reportId_authorId: {
-            reportId: REPORT_ACTIVE,
-            authorId: LEAD_MOBILE_PM,
-          },
-        },
-      }),
-      prisma.reportSection.findUniqueOrThrow({
-        where: {
-          reportId_authorId: {
-            reportId: OPEN_WORK_FIXTURE.archiveReportId,
-            authorId: LEAD_1,
-          },
-        },
-      }),
-    ]);
-
-    if (archiveSection.submittedAt === null) {
-      throw new Error("E2E overlay: archived section submittedAt is required");
-    }
-    const occurredAt = archiveSection.submittedAt.toISOString();
-    const actorName = LEAD_FORM_FIXTURE.leadName;
+    const [ownSection, foreignSection, archiveSection] = await loadOverlaySections(prisma);
+    const attribution = archivedAttribution(archiveSection);
 
     await addExplicitNextCommitment(prisma, ownSection);
     await addPrivacySentinels(prisma, ownSection, foreignSection);
     await addSingleStageProduct(prisma, ownSection);
-    await upsertActivityStatus(prisma, archiveSection.id);
-    await prisma.item.createMany({
-      data: buildOpenWorkItemData(archiveSection.id),
-    });
-    await createCancelledEvent(prisma, archiveSection, occurredAt, actorName);
-    await createCompletedEvent(prisma, archiveSection, occurredAt, actorName);
+    await addArchivedOpenWork(prisma, archiveSection, attribution);
 
     await finalizePublishedSnapshots(prisma);
     if (scenario === "section-item-limit") {

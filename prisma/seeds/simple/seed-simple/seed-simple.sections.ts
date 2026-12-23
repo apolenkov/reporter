@@ -91,13 +91,17 @@ interface SeedSectionIdentity {
   readonly sectionId: string;
 }
 
+interface SeedSectionPlan extends SeedSectionIdentity {
+  readonly content: LeadContent;
+  readonly secondary: readonly string[];
+}
+
 async function seedProjectStatuses(
   prisma: PrismaClient,
   lead: LeadCfg,
-  { leadIdx, sectionId }: SeedSectionIdentity,
-  products: readonly string[],
+  { leadIdx, sectionId, secondary }: SeedSectionPlan,
 ): Promise<void> {
-  for (const [pIdx, productId] of products.entries()) {
+  for (const [pIdx, productId] of statusProductsFor(lead, secondary).entries()) {
     await prisma.projectStatus.create({
       data: {
         id: `a0000000-0000-4000-8000-0000000006${leadIdx + 1}${pIdx + 1}`,
@@ -114,8 +118,7 @@ async function seedProjectStatuses(
 async function seedStageStatuses(
   prisma: PrismaClient,
   lead: LeadCfg,
-  leadIdx: number,
-  sectionId: string,
+  { leadIdx, sectionId }: SeedSectionIdentity,
 ): Promise<void> {
   const ownedAssignments = assignmentsFor(lead.id, lead.productId).slice(
     0,
@@ -135,85 +138,98 @@ async function seedStageStatuses(
   });
 }
 
-function buildItemRows(
-  lead: LeadCfg,
-  content: LeadContent,
-  { leadIdx, sectionId }: SeedSectionIdentity,
-  secondary: readonly string[],
+function currentItemStageNames(
+  leadId: string,
+  assignment: (typeof DEMO_STAGE_ASSIGNMENTS)[number],
+  idx: number,
 ) {
-  return [
-    ...content.currentItems.map((it, idx) => {
-      const preferredProjectId =
-        idx === 0 ? lead.productId : (secondary[(idx - 1) % secondary.length] ?? lead.productId);
-      const assignment = requireAssignment(lead.id, preferredProjectId, idx);
-      const stageNames =
-        lead.id === LEAD_1 && idx === 0
-          ? assignmentsFor(lead.id, assignment.projectId).map(
-              (ownedAssignment) => ownedAssignment.stageName,
-            )
-          : [assignment.stageName];
-      return {
-        id: `a0000000-0000-4000-8000-00000005${leadIdx + 1}00${idx + 1}`,
-        stableId: deterministicSeedRecordId("item", leadIdx, idx + 1),
-        reportSectionId: sectionId,
-        type: ItemType.current,
-        projectId: assignment.projectId,
-        text: it.text,
-        tag: it.tag,
-        workflowStatus: it.status,
-        pausedReason: it.pausedReason ?? null,
-        carriedOver: it.carriedOver ?? false,
-        stageNames,
-        priorityRank: idx < content.priorities.length ? idx + 1 : null,
-      };
-    }),
-    ...content.nextItems.map((it, idx) => {
-      const preferredProjectId =
-        idx === 0 ? lead.productId : (secondary[idx % secondary.length] ?? lead.productId);
-      const assignment = requireAssignment(
-        lead.id,
-        preferredProjectId,
-        idx + NEXT_ITEM_ROTATION_SHIFT,
-      );
-      return {
-        id: `a0000000-0000-4000-8000-00000005${leadIdx + 1}01${idx + 1}`,
-        stableId: deterministicSeedRecordId("item", leadIdx, content.currentItems.length + idx + 1),
-        reportSectionId: sectionId,
-        type: ItemType.next,
-        projectId: assignment.projectId,
-        text: it.text,
-        tag: it.tag,
-        // The per-type CHECK constraint allows only planned or postponed here.
-        workflowStatus: it.status ?? ItemWorkflowStatus.planned,
-        carriedOver: false,
-        stageNames: [assignment.stageName],
-      };
-    }),
-  ];
+  return leadId === LEAD_1 && idx === 0
+    ? assignmentsFor(leadId, assignment.projectId).map(
+        (ownedAssignment) => ownedAssignment.stageName,
+      )
+    : [assignment.stageName];
 }
 
-async function seedRiskAndDecisions(
+function buildCurrentItemRows(
+  lead: LeadCfg,
+  { content, leadIdx, sectionId, secondary }: SeedSectionPlan,
+) {
+  return content.currentItems.map((it, idx) => {
+    const preferredProjectId =
+      idx === 0 ? lead.productId : (secondary[(idx - 1) % secondary.length] ?? lead.productId);
+    const assignment = requireAssignment(lead.id, preferredProjectId, idx);
+    return {
+      id: `a0000000-0000-4000-8000-00000005${leadIdx + 1}00${idx + 1}`,
+      stableId: deterministicSeedRecordId("item", leadIdx, idx + 1),
+      reportSectionId: sectionId,
+      type: ItemType.current,
+      projectId: assignment.projectId,
+      text: it.text,
+      tag: it.tag,
+      workflowStatus: it.status,
+      pausedReason: it.pausedReason ?? null,
+      carriedOver: it.carriedOver ?? false,
+      stageNames: currentItemStageNames(lead.id, assignment, idx),
+      priorityRank: idx < content.priorities.length ? idx + 1 : null,
+    };
+  });
+}
+
+function buildNextItemRows(
+  lead: LeadCfg,
+  { content, leadIdx, sectionId, secondary }: SeedSectionPlan,
+) {
+  return content.nextItems.map((it, idx) => {
+    const preferredProjectId =
+      idx === 0 ? lead.productId : (secondary[idx % secondary.length] ?? lead.productId);
+    const assignment = requireAssignment(
+      lead.id,
+      preferredProjectId,
+      idx + NEXT_ITEM_ROTATION_SHIFT,
+    );
+    return {
+      id: `a0000000-0000-4000-8000-00000005${leadIdx + 1}01${idx + 1}`,
+      stableId: deterministicSeedRecordId("item", leadIdx, content.currentItems.length + idx + 1),
+      reportSectionId: sectionId,
+      type: ItemType.next,
+      projectId: assignment.projectId,
+      text: it.text,
+      tag: it.tag,
+      // The per-type CHECK constraint allows only planned or postponed here.
+      workflowStatus: it.status ?? ItemWorkflowStatus.planned,
+      carriedOver: false,
+      stageNames: [assignment.stageName],
+    };
+  });
+}
+
+async function seedSectionRisk(
   prisma: PrismaClient,
   lead: LeadCfg,
-  content: LeadContent,
-  { leadIdx, sectionId }: SeedSectionIdentity,
+  { content, leadIdx, sectionId }: SeedSectionPlan,
 ): Promise<void> {
-  if (content.risk) {
-    const assignment = requireAssignment(lead.id, lead.productId, 0);
-    await prisma.risk.create({
-      data: {
-        id: `a0000000-0000-4000-8000-00000000090${leadIdx + 1}`,
-        stableId: deterministicSeedRecordId("risk", leadIdx, 1),
-        reportSectionId: sectionId,
-        projectId: assignment.projectId,
-        risk: content.risk.risk,
-        impact: content.risk.impact,
-        mitigation: content.risk.mitigation,
-        severity: content.risk.severity,
-        stageNames: [assignment.stageName],
-      },
-    });
-  }
+  if (!content.risk) return;
+  const assignment = requireAssignment(lead.id, lead.productId, 0);
+  await prisma.risk.create({
+    data: {
+      id: `a0000000-0000-4000-8000-00000000090${leadIdx + 1}`,
+      stableId: deterministicSeedRecordId("risk", leadIdx, 1),
+      reportSectionId: sectionId,
+      projectId: assignment.projectId,
+      risk: content.risk.risk,
+      impact: content.risk.impact,
+      mitigation: content.risk.mitigation,
+      severity: content.risk.severity,
+      stageNames: [assignment.stageName],
+    },
+  });
+}
+
+async function seedSectionDecisions(
+  prisma: PrismaClient,
+  lead: LeadCfg,
+  { content, leadIdx, sectionId }: SeedSectionPlan,
+): Promise<void> {
   await prisma.decision.createMany({
     data: content.decisions.map((d, dIdx) => {
       const assignment = requireAssignment(lead.id, lead.productId, dIdx);
@@ -232,16 +248,11 @@ async function seedRiskAndDecisions(
   });
 }
 
-async function seedLeadSection(
+async function createLeadReportSection(
   prisma: PrismaClient,
   lead: LeadCfg,
-  leadIdx: number,
+  sectionId: string,
 ): Promise<void> {
-  const content = CONTENT_BY_LEAD.get(lead.id);
-  if (!content) {
-    throw new Error(`No seeded weekly content for lead ${lead.id}`);
-  }
-  const sectionId = `a0000000-0000-4000-8000-00000000040${(leadIdx + 1).toString(HEX_RADIX)}`;
   await prisma.reportSection.create({
     data: {
       id: sectionId,
@@ -255,15 +266,28 @@ async function seedLeadSection(
           : null,
     },
   });
+}
 
-  const secondary = secondaryProductsFor(lead);
-  const sectionIdentity = { leadIdx, sectionId };
-  await seedProjectStatuses(prisma, lead, sectionIdentity, statusProductsFor(lead, secondary));
-  await seedStageStatuses(prisma, lead, leadIdx, sectionId);
+async function seedLeadSection(
+  prisma: PrismaClient,
+  lead: LeadCfg,
+  leadIdx: number,
+): Promise<void> {
+  const content = CONTENT_BY_LEAD.get(lead.id);
+  if (!content) {
+    throw new Error(`No seeded weekly content for lead ${lead.id}`);
+  }
+  const sectionId = `a0000000-0000-4000-8000-00000000040${(leadIdx + 1).toString(HEX_RADIX)}`;
+  await createLeadReportSection(prisma, lead, sectionId);
+
+  const plan = { leadIdx, sectionId, content, secondary: secondaryProductsFor(lead) };
+  await seedProjectStatuses(prisma, lead, plan);
+  await seedStageStatuses(prisma, lead, plan);
   await prisma.item.createMany({
-    data: buildItemRows(lead, content, sectionIdentity, secondary),
+    data: [...buildCurrentItemRows(lead, plan), ...buildNextItemRows(lead, plan)],
   });
-  await seedRiskAndDecisions(prisma, lead, content, sectionIdentity);
+  await seedSectionRisk(prisma, lead, plan);
+  await seedSectionDecisions(prisma, lead, plan);
 }
 
 export async function seedActiveSections(prisma: PrismaClient): Promise<void> {

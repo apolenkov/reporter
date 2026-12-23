@@ -1,6 +1,6 @@
 import { DAYS_PER_WEEK } from "@weeklyreport/shared";
 
-import { toIsoDateString } from "../../../../shared/lib/format/format-date";
+import { toIsoDateString, toZonedDayString } from "../../../../shared/lib/format/format-date";
 
 export type TrendsWindowRange = "weeks" | "year";
 
@@ -34,14 +34,17 @@ function deriveWeeksWindow(now: Date): { periodFrom: string; periodTo: string } 
   return { periodFrom: toIsoDateString(from), periodTo: toIsoDateString(now) };
 }
 
-// Anchor the rolling UTC window to now; the year window clamps month length so
-// Feb 29 does not overflow into March and drop the oldest report.
+// The window ends on the organization's calendar day and stays a pair of UTC
+// dates; the year window clamps month length so Feb 29 does not overflow into
+// March and drop the oldest report.
 export function deriveTrendsWindow(
   now: Date,
+  timeZone: string,
   range: TrendsWindowRange = "weeks",
 ): {
   periodFrom: string;
   periodTo: string;
 } {
-  return range === "year" ? deriveYearWindow(now) : deriveWeeksWindow(now);
+  const today = new Date(toZonedDayString(now, timeZone));
+  return range === "year" ? deriveYearWindow(today) : deriveWeeksWindow(today);
 }

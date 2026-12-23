@@ -37,57 +37,85 @@ const TARGET_ID_KEY_SET = new Set<string>(TARGET_ID_KEYS);
 // Bounds for the walk: a bulk payload must not inflate a single audit event,
 // and the walk must stay bounded in depth and linear in the objects it visits,
 // so a self-referencing input cannot exhaust the stack before
-// recordMutationAudit's try/catch and drop the mutation outcome that an audit
+// the audit sinks' try/catch and drop the mutation outcome that an audit
 // failure must not touch.
 const MAX_AUDIT_TARGETS = 20;
 const MAX_AUDIT_WALK_DEPTH = 8;
 
 interface TargetAccumulator {
-  readonly targets: Set<string>;
-  truncated: boolean;
+  readonly targets: ReadonlySet<string>;
+  readonly add: (id: string) => void;
+  readonly isTruncated: () => boolean;
+  readonly markTruncated: () => void;
+}
+
+function createTargetAccumulator(): TargetAccumulator {
+  const targets = new Set<string>();
+  const state = { truncated: false };
+  return {
+    targets,
+    add: (id) => {
+      targets.add(id);
+    },
+    isTruncated: () => state.truncated,
+    markTruncated: () => {
+      state.truncated = true;
+    },
+  };
 }
 
 // Only the target cap stops the whole walk; a depth skip and a repeated object
 // prune their own branch only, so the remaining branches stay walkable.
 function walkStopped(acc: TargetAccumulator): boolean {
-  return acc.truncated && acc.targets.size >= MAX_AUDIT_TARGETS;
+  return acc.isTruncated() && acc.targets.size >= MAX_AUDIT_TARGETS;
 }
 
 function noteTarget(acc: TargetAccumulator, id: string): void {
   if (acc.targets.has(id)) return;
   if (acc.targets.size >= MAX_AUDIT_TARGETS) {
     // The 21st unique identity: the cap is reached, stop the walk.
-    acc.truncated = true;
+    acc.markTruncated();
     return;
   }
-  acc.targets.add(id);
+  acc.add(id);
+}
+
+function noteIdValue(acc: TargetAccumulator, candidate: unknown): void {
+  if (typeof candidate === "string" && candidate.length > 0) {
+    noteTarget(acc, candidate);
+  }
 }
 
 // Every id-key value on one object, in TARGET_ID_KEYS order.
 function collectIdKeys(record: Record<string, unknown>, acc: TargetAccumulator): void {
   for (const key of TARGET_ID_KEYS) {
     if (walkStopped(acc)) return;
-    const candidate = record[key];
-    if (typeof candidate === "string" && candidate.length > 0) {
-      noteTarget(acc, candidate);
-    }
+    noteIdValue(acc, record[key]);
   }
+}
+
+// What one walk carries from node to node.
+interface TargetWalk {
+  readonly seen: WeakSet<object>;
+  readonly acc: TargetAccumulator;
 }
 
 // Collects every id-key value on one object, then recurses into the non-id
 // children (nested objects and array elements).
-function collectFromRecord(
-  record: Record<string, unknown>,
-  depth: number,
-  seen: WeakSet<object>,
-  acc: TargetAccumulator,
-): void {
-  collectIdKeys(record, acc);
+function collectFromRecord(record: Record<string, unknown>, depth: number, walk: TargetWalk): void {
+  collectIdKeys(record, walk.acc);
   for (const [key, child] of Object.entries(record)) {
-    if (walkStopped(acc)) return;
+    if (walkStopped(walk.acc)) return;
     if (!TARGET_ID_KEY_SET.has(key)) {
-      collectAuditTargets(child, depth + 1, seen, acc);
+      collectAuditTargets(child, depth + 1, walk);
     }
+  }
+}
+
+function collectFromArray(elements: readonly unknown[], depth: number, walk: TargetWalk): void {
+  for (const element of elements) {
+    if (walkStopped(walk.acc)) return;
+    collectAuditTargets(element, depth + 1, walk);
   }
 }
 
@@ -95,42 +123,37 @@ function collectFromRecord(
 // MAX_AUDIT_WALK_DEPTH levels and at most MAX_AUDIT_TARGETS distinct ids.
 // Order follows TARGET_ID_KEYS precedence at each object, so the first element
 // is the primary target.
-function collectAuditTargets(
-  value: unknown,
-  depth: number,
-  seen: WeakSet<object>,
-  acc: TargetAccumulator,
-): void {
+function collectAuditTargets(value: unknown, depth: number, walk: TargetWalk): void {
+  const { seen, acc } = walk;
   if (value === null || typeof value !== "object") return;
   if (depth > MAX_AUDIT_WALK_DEPTH) {
     // Pruned branch beyond the depth cap: an identity may still live in the
     // skipped subtree, so the skip counts as truncation.
-    acc.truncated = true;
+    acc.markTruncated();
     return;
   }
   if (seen.has(value)) return; // repeated object: pruned, not truncation
   seen.add(value);
   if (Array.isArray(value)) {
-    for (const element of value) {
-      if (walkStopped(acc)) return;
-      collectAuditTargets(element, depth + 1, seen, acc);
-    }
+    collectFromArray(value, depth, walk);
     return;
   }
-  collectFromRecord(value as Record<string, unknown>, depth, seen, acc);
+  collectFromRecord(value as Record<string, unknown>, depth, walk);
+}
+
+interface AuditTargets {
+  readonly targets: readonly string[];
+  readonly truncated: boolean;
 }
 
 // Identities named by the mutation input, deduplicated in discovery order,
 // bounded to MAX_AUDIT_TARGETS at MAX_AUDIT_WALK_DEPTH levels. `truncated` is
 // true when any identity or branch was left out. An empty result means the
 // input named no known identity key.
-function extractAuditTargets(decodedInput: unknown): {
-  readonly targets: readonly string[];
-  readonly truncated: boolean;
-} {
-  const acc: TargetAccumulator = { targets: new Set(), truncated: false };
-  collectAuditTargets(decodedInput, 0, new WeakSet<object>(), acc);
-  return { targets: [...acc.targets], truncated: acc.truncated };
+function extractAuditTargets(decodedInput: unknown): AuditTargets {
+  const acc = createTargetAccumulator();
+  collectAuditTargets(decodedInput, 0, { seen: new WeakSet<object>(), acc });
+  return { targets: [...acc.targets], truncated: acc.isTruncated() };
 }
 
 interface UserActionLogEntry {
@@ -180,6 +203,15 @@ async function persistUserActionLog(
   }
 }
 
+function countPersistFailure(failure: AuditFailure): void {
+  if (failure.phase !== "audit.persist") return;
+  try {
+    auditPersistFailuresTotal.inc();
+  } catch {
+    // The error log still discloses the dropped row.
+  }
+}
+
 // Audit rows are security-relevant: a dropped record surfaces as an error log
 // and a rising metric. Each disclosure step is guarded on its own; when the
 // log itself fails, one stderr line (no retry, no recursion, no throw) keeps
@@ -191,13 +223,7 @@ function discloseAuditFailures(
 ): void {
   const unlogged: string[] = [];
   for (const failure of failures) {
-    if (failure.phase === "audit.persist") {
-      try {
-        auditPersistFailuresTotal.inc();
-      } catch {
-        // The log below still discloses the dropped row.
-      }
-    }
+    countPersistFailure(failure);
     try {
       ctx.logger.error(failure.message, {
         phase: failure.phase,
@@ -235,6 +261,37 @@ interface MutationAuditRecord {
   readonly durationMs: number;
 }
 
+// Log-stream half of the audit trail; like the durable half, a failure is
+// returned for disclosure and never thrown.
+function emitAuditStreamEvent(
+  ctx: MutationAuditContext,
+  entry: UserActionLogEntry,
+  { targets, truncated }: AuditTargets,
+): AuditFailure | null {
+  const target = targets[0];
+  try {
+    ctx.auditLogger.mutation({
+      userId: entry.userId,
+      role: entry.role,
+      ip: ctx.ip,
+      procedure: entry.procedure,
+      ...(target === undefined ? {} : { target }),
+      ...(targets.length > 0 ? { targets } : {}),
+      ...(truncated ? { truncated: true } : {}),
+      status: entry.status,
+      duration: entry.durationMs,
+      ...(entry.reason === null ? {} : { reason: entry.reason }),
+    });
+    return null;
+  } catch (error) {
+    return {
+      phase: "audit.stream",
+      message: "audit log stream failed",
+      error,
+    };
+  }
+}
+
 // Emits both halves of the mutation audit trail: log-stream event + durable
 // row. The envelope carries the primary target plus every resolved identity and
 // no before/after diff — outcome is success|fail with the failure reason only.
@@ -242,43 +299,19 @@ export async function recordMutationAudit(
   ctx: MutationAuditContext,
   record: MutationAuditRecord,
 ): Promise<void> {
-  const { targets, truncated } = extractAuditTargets(record.decodedInput);
-  const target = targets[0];
-  const userId = ctx.session?.userId ?? ANONYMOUS_USER_ID;
-  const role = ctx.session?.role ?? null;
-  const reason = record.failureCode;
-
-  const failures: AuditFailure[] = [];
-  try {
-    ctx.auditLogger.mutation({
-      userId,
-      role,
-      ip: ctx.ip,
-      procedure: record.procedure,
-      ...(target === undefined ? {} : { target }),
-      ...(targets.length > 0 ? { targets } : {}),
-      ...(truncated ? { truncated: true } : {}),
-      status: record.status,
-      duration: record.durationMs,
-      ...(reason === null ? {} : { reason }),
-    });
-  } catch (error) {
-    failures.push({
-      phase: "audit.stream",
-      message: "audit log stream failed",
-      error,
-    });
-  }
-
-  const persistFailure = await persistUserActionLog(ctx, {
-    userId,
-    role,
+  const found = extractAuditTargets(record.decodedInput);
+  const entry: UserActionLogEntry = {
+    userId: ctx.session?.userId ?? ANONYMOUS_USER_ID,
+    role: ctx.session?.role ?? null,
     procedure: record.procedure,
-    targetId: target ?? null,
+    targetId: found.targets[0] ?? null,
     status: record.status,
-    reason,
+    reason: record.failureCode,
     durationMs: record.durationMs,
-  });
-  if (persistFailure) failures.push(persistFailure);
+  };
+
+  const streamFailure = emitAuditStreamEvent(ctx, entry, found);
+  const persistFailure = await persistUserActionLog(ctx, entry);
+  const failures = [streamFailure, persistFailure].filter((failure) => failure !== null);
   if (failures.length > 0) discloseAuditFailures(ctx, record, failures);
 }

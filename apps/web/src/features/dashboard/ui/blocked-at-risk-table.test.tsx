@@ -15,6 +15,7 @@ import { BlockedAtRiskTable } from "./blocked-at-risk-table";
 
 const oneItem = [
   {
+    includesDrafts: false,
     productId: "10000000-0000-4000-8000-000000000001",
     authorId: "10000000-0000-4000-8000-000000000002",
     severity: "blocked" as const,
@@ -27,6 +28,7 @@ const oneItem = [
 
 function itemWithDescription(index: number) {
   return {
+    includesDrafts: false,
     productId: `10000000-0000-4000-8000-00000000000${index}`,
     authorId: `10000000-0000-4000-8000-00000000001${index}`,
     severity: index % 2 === 0 ? ("blocked" as const) : ("at-risk" as const),
@@ -48,6 +50,14 @@ describe("BlockedAtRiskTable — aria-hidden on decorative SVG icons", () => {
     }
   });
 
+  it("wraps product, stage and lead names instead of cutting them", () => {
+    render(<BlockedAtRiskTable items={oneItem} />);
+
+    for (const name of ["Billing", "Testing", "Dmitry"]) {
+      for (const text of screen.getAllByText(name)) expect(text).not.toHaveClass("truncate");
+    }
+  });
+
   it("keeps the empty state readable without a control", () => {
     render(<BlockedAtRiskTable items={[]} />);
 
@@ -62,8 +72,18 @@ describe("BlockedAtRiskTable — aria-hidden on decorative SVG icons", () => {
 });
 
 describe("BlockedAtRiskTable — preview and grouping by product", () => {
+  it.each([
+    [true, "drafts included"],
+    [false, "submitted only"],
+  ])("says which sections the listed issues come from, drafts=%s", (includesDrafts, scope) => {
+    render(<BlockedAtRiskTable items={oneItem.map((item) => ({ ...item, includesDrafts }))} />);
+
+    expect(screen.getByText(scope)).toBeInTheDocument();
+  });
+
   const sameProduct = [
     {
+      includesDrafts: false,
       productId: "10000000-0000-4000-8000-000000000001",
       authorId: "10000000-0000-4000-8000-000000000002",
       severity: "blocked" as const,
@@ -73,6 +93,7 @@ describe("BlockedAtRiskTable — preview and grouping by product", () => {
       description: "Vendor patch pending",
     },
     {
+      includesDrafts: false,
       productId: "10000000-0000-4000-8000-000000000001",
       authorId: "10000000-0000-4000-8000-000000000003",
       severity: "at-risk" as const,
@@ -103,8 +124,8 @@ describe("BlockedAtRiskTable — preview and grouping by product", () => {
     if (!(blockedRow instanceof HTMLElement) || !(atRiskRow instanceof HTMLElement)) {
       throw new TypeError("expected issue rows");
     }
-    expect(blockedRow).toHaveTextContent("DevAnnaVendor patch pendingBlocked");
-    expect(atRiskRow).toHaveTextContent("TestingBorisQA capacity shortAt risk");
+    expect(blockedRow).toHaveTextContent("DevAnnaBlockedVendor patch pending");
+    expect(atRiskRow).toHaveTextContent("TestingBorisAt riskQA capacity short");
   });
 
   it("renders a separate product card per product, preserving first-appearance order", () => {
@@ -113,6 +134,7 @@ describe("BlockedAtRiskTable — preview and grouping by product", () => {
         items={[
           ...sameProduct,
           {
+            includesDrafts: false,
             productId: "10000000-0000-4000-8000-000000000004",
             authorId: "10000000-0000-4000-8000-000000000005",
             severity: "at-risk",
@@ -231,6 +253,7 @@ describe("BlockedAtRiskTable — preview and show more", () => {
       stage: "Testing",
       assignee: "Anna",
       description: `Risk ${index}`,
+      includesDrafts: false,
     }));
     const blocked = {
       productId: "10000000-0000-4000-8000-000000000200",
@@ -240,6 +263,7 @@ describe("BlockedAtRiskTable — preview and show more", () => {
       stage: "Dev",
       assignee: "Boris",
       description: "Blocked reason",
+      includesDrafts: false,
     };
 
     render(<BlockedAtRiskTable items={[...atRisk, blocked]} />);
@@ -258,6 +282,7 @@ describe("BlockedAtRiskTable — preview and show more", () => {
       productId,
       product: "Marketing Portal",
       stage: "Testing",
+      includesDrafts: false,
     };
     const items = [
       {
@@ -308,11 +333,15 @@ describe("BlockedAtRiskTable — preview and show more", () => {
     const row = document.querySelector("[data-blocked-row]");
     if (!(row instanceof HTMLElement)) throw new TypeError("expected issue row");
     expect(row).toHaveClass(
-      "grid-cols-[3px_minmax(0,1fr)_auto]",
-      "sm:grid-cols-[3px_minmax(0,116px)_minmax(0,1fr)_auto]",
+      "grid-cols-[0.1875rem_minmax(0,1fr)]",
+      "sm:grid-cols-[0.1875rem_minmax(0,7.25rem)_minmax(0,1fr)_auto]",
     );
     const reason = within(row).getByText("Needs approval");
-    expect(reason).toHaveClass("col-span-2", "col-start-2", "sm:col-span-1", "sm:col-start-3");
+    expect(reason).toHaveClass("col-start-2", "row-start-2", "sm:col-start-3");
+    // Beside the stage while both fit; large text drops the badge under it.
+    const badgeRow = within(row).getByText("Testing").parentElement?.parentElement;
+    expect(badgeRow).toHaveClass("flex-wrap", "sm:contents");
+    expect(badgeRow).toContainElement(within(row).getByText("Blocked"));
   });
 
   it("renders no toggle when three or fewer issues are all visible", () => {
@@ -396,7 +425,7 @@ describe("ProductCard — admitted repeated risks and canonical avatars", () => 
     const group = groupByProduct(
       buildEscalationsFromReadSections([section])
         .filter((row) => row.type === "blocked")
-        .map((row) => escalationToBlockedItem(row)),
+        .map((row) => ({ ...escalationToBlockedItem(row), includesDrafts: false })),
     )[0];
     if (!group) throw new Error("Expected admitted product group");
     return group;

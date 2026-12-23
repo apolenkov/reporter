@@ -42,16 +42,13 @@ export interface DemoCapture {
   decisions: Prisma.DecisionUncheckedCreateInput[];
 }
 
-export function captureDemo(): DemoCapture {
-  const sections: Prisma.ReportSectionUncheckedCreateInput[] = [];
-  const assignments: Prisma.StageAssignmentCreateManyInput[] = [];
-  const items: Prisma.ItemUncheckedCreateInput[] = [];
-  const risks: Prisma.RiskUncheckedCreateInput[] = [];
-  const decisions: Prisma.DecisionUncheckedCreateInput[] = [];
+type DemoRows = Omit<DemoCapture, "prisma">;
+
+// Capture the real phase writers at their Prisma boundary without a database.
+function captureDemoClient({ sections, assignments, items, risks, decisions }: DemoRows) {
   const noop = () => Promise.resolve(null);
   const noopMany = () => Promise.resolve({ count: 0 });
-  // Capture the real phase writers at their Prisma boundary without a database.
-  const prisma = {
+  return {
     reportSection: captureUpserts(sections),
     stageAssignment: captureAssignments(assignments),
     item: {
@@ -68,15 +65,17 @@ export function captureDemo(): DemoCapture {
       deleteMany: noopMany,
     },
   } as unknown as PrismaClient;
+}
 
-  return {
-    prisma,
-    sections,
-    assignments,
-    items,
-    risks,
-    decisions,
+export function captureDemo(): DemoCapture {
+  const rows: DemoRows = {
+    sections: [],
+    assignments: [],
+    items: [],
+    risks: [],
+    decisions: [],
   };
+  return { prisma: captureDemoClient(rows), ...rows };
 }
 
 // Prisma types a `String[]` create field as array-or-set; the writers only use
@@ -133,106 +132,151 @@ export interface ComposedStore {
   prisma: PrismaClient<Prisma.PrismaClientOptions, never>;
 }
 
+type Rows = Map<string, StoredRow>;
+
+function matchesCondition(row: StoredRow, [field, value]: [string, unknown]): boolean {
+  if (field === "OR")
+    return (
+      Array.isArray(value) &&
+      value.some((clause: unknown) => isRow(clause) && matchesWhere(row, clause))
+    );
+  if (isRow(value) && "not" in value) return row[field] !== value.not;
+  return row[field] === value;
+}
+
+function matchesWhere(row: StoredRow, where: StoredRow): boolean {
+  return Object.entries(where).every((condition) => matchesCondition(row, condition));
+}
+
+// A compound unique selector arrives wrapped in its constraint name.
+function uniqueSelector(where: StoredRow): StoredRow {
+  const natural = Object.values(where)[0];
+  return isRow(natural) ? natural : where;
+}
+
+const findRow = (rows: Rows, where: StoredRow): StoredRow | undefined =>
+  [...rows.values()].find((row) => matchesWhere(row, where));
+
+const selectRows = (rows: Rows, where: StoredRow): StoredRow[] =>
+  [...rows.values()].filter((row) => matchesWhere(row, where));
+
+const putRow = (rows: Rows, row: StoredRow): StoredRow => {
+  rows.set(String(row.id), row);
+  return row;
+};
+
+interface IdChange {
+  readonly previousId: unknown;
+  readonly nextId: unknown;
+}
+
+function cascadeSection(tables: ComposedTables, { previousId, nextId }: IdChange): void {
+  for (const table of [
+    tables.stageStatus,
+    tables.projectStatus,
+    tables.item,
+    tables.risk,
+    tables.decision,
+  ]) {
+    for (const [id, row] of [...table].filter(
+      ([, entry]) => entry.reportSectionId === previousId,
+    )) {
+      table.set(id, { ...row, reportSectionId: nextId });
+    }
+  }
+}
+
+function dropReplacedRow(tables: ComposedTables, name: keyof ComposedTables, change: IdChange) {
+  tables[name].delete(String(change.previousId));
+  if (name === "reportSection") {
+    cascadeSection(tables, change);
+  }
+}
+
+interface UpsertQuery {
+  where: StoredRow;
+  create: StoredRow;
+  update: StoredRow;
+}
+
+type StoreRows = Pick<ComposedStore, "tables" | "stageWrites">;
+
+function upsertRow(
+  { tables, stageWrites }: StoreRows,
+  name: keyof ComposedTables,
+  { where, create, update }: UpsertQuery,
+): StoredRow {
+  const existing = findRow(tables[name], uniqueSelector(where));
+  const supplied = Object.fromEntries(
+    Object.entries(update).filter(([, value]) => value !== undefined),
+  );
+  const persisted = existing ? { ...existing, ...supplied } : create;
+  if (existing && existing.id !== persisted.id) {
+    dropReplacedRow(tables, name, { previousId: existing.id, nextId: persisted.id });
+  }
+  putRow(tables[name], persisted);
+  if (name === "stageStatus") stageWrites.push(persisted);
+  return persisted;
+}
+
+const createDelegate = (rows: Rows) => ({
+  create: ({ data }: { data: StoredRow }) => Promise.resolve(putRow(rows, data)),
+  createMany: ({ data }: { data: readonly StoredRow[] }) => {
+    for (const row of data) putRow(rows, row);
+    return Promise.resolve({ count: data.length });
+  },
+});
+
+const findDelegate = (rows: Rows) => ({
+  findUnique: ({ where }: { where: StoredRow }) =>
+    Promise.resolve(findRow(rows, uniqueSelector(where)) ?? null),
+  findMany: () => Promise.resolve([...rows.values()]),
+});
+
+const changeDelegate = (rows: Rows) => ({
+  update: ({ where, data }: { where: StoredRow; data: StoredRow }) => {
+    const existing = findRow(rows, where);
+    return Promise.resolve(existing ? putRow(rows, { ...existing, ...data }) : null);
+  },
+  updateMany: ({ where, data }: { where: StoredRow; data: StoredRow }) => {
+    const selected = selectRows(rows, where);
+    for (const row of selected) putRow(rows, { ...row, ...data });
+    return Promise.resolve({ count: selected.length });
+  },
+  deleteMany: ({ where }: { where: StoredRow }) => {
+    const selected = selectRows(rows, where);
+    for (const row of selected) rows.delete(String(row.id));
+    return Promise.resolve({ count: selected.length });
+  },
+});
+
+const tableDelegate = (store: StoreRows, name: keyof ComposedTables) => ({
+  ...createDelegate(store.tables[name]),
+  ...findDelegate(store.tables[name]),
+  ...changeDelegate(store.tables[name]),
+  upsert: (query: UpsertQuery) => Promise.resolve(upsertRow(store, name, query)),
+});
+
+const emptyTables = (): ComposedTables => ({
+  reportSection: new Map<string, StoredRow>(),
+  stageAssignment: new Map<string, StoredRow>(),
+  projectStatus: new Map<string, StoredRow>(),
+  stageStatus: new Map<string, StoredRow>(),
+  item: new Map<string, StoredRow>(),
+  risk: new Map<string, StoredRow>(),
+  decision: new Map<string, StoredRow>(),
+});
+
 // Only ordinary delegates and the declared FK ON UPDATE CASCADE are modeled.
 // Ownership and cleanup predicates come exclusively from the real writers.
 export function composedStore(): ComposedStore {
-  const tables = {
-    reportSection: new Map<string, StoredRow>(),
-    stageAssignment: new Map<string, StoredRow>(),
-    projectStatus: new Map<string, StoredRow>(),
-    stageStatus: new Map<string, StoredRow>(),
-    item: new Map<string, StoredRow>(),
-    risk: new Map<string, StoredRow>(),
-    decision: new Map<string, StoredRow>(),
-  };
+  const tables = emptyTables();
   const stageWrites: StoredRow[] = [];
-  const matches = (row: StoredRow, where: StoredRow): boolean =>
-    Object.entries(where).every(([field, value]) => {
-      if (field === "OR")
-        return (
-          Array.isArray(value) &&
-          value.some((clause: unknown) => isRow(clause) && matches(row, clause))
-        );
-      if (isRow(value) && "not" in value) return row[field] !== value.not;
-      return row[field] === value;
-    });
-  const cascadeSection = (previousId: unknown, nextId: unknown) => {
-    for (const table of [
-      tables.stageStatus,
-      tables.projectStatus,
-      tables.item,
-      tables.risk,
-      tables.decision,
-    ]) {
-      for (const [id, row] of [...table].filter(
-        ([, entry]) => entry.reportSectionId === previousId,
-      )) {
-        table.set(id, { ...row, reportSectionId: nextId });
-      }
-    }
-  };
-  const delegate = (name: keyof typeof tables) => {
-    const rows = tables[name];
-    const put = (row: StoredRow) => {
-      rows.set(String(row.id), row);
-      return row;
-    };
-    return {
-      create: ({ data }: { data: StoredRow }) => Promise.resolve(put(data)),
-      createMany: ({ data }: { data: readonly StoredRow[] }) => {
-        for (const row of data) put(row);
-        return Promise.resolve({ count: data.length });
-      },
-      findUnique: ({ where }: { where: StoredRow }) => {
-        const natural = Object.values(where)[0];
-        const selector = isRow(natural) ? natural : where;
-        return Promise.resolve([...rows.values()].find((row) => matches(row, selector)) ?? null);
-      },
-      findMany: () => Promise.resolve([...rows.values()]),
-      upsert: ({
-        where,
-        create,
-        update,
-      }: {
-        where: StoredRow;
-        create: StoredRow;
-        update: StoredRow;
-      }) => {
-        const natural = Object.values(where)[0];
-        const selector = isRow(natural) ? natural : where;
-        const existing = [...rows.values()].find((row) => matches(row, selector));
-        const supplied = Object.fromEntries(
-          Object.entries(update).filter(([, value]) => value !== undefined),
-        );
-        const persisted = existing ? { ...existing, ...supplied } : create;
-        if (existing && existing.id !== persisted.id) {
-          rows.delete(String(existing.id));
-          if (name === "reportSection") {
-            cascadeSection(existing.id, persisted.id);
-          }
-        }
-        put(persisted);
-        if (name === "stageStatus") stageWrites.push(persisted);
-        return Promise.resolve(persisted);
-      },
-      update: ({ where, data }: { where: StoredRow; data: StoredRow }) => {
-        const existing = [...rows.values()].find((row) => matches(row, where));
-        return Promise.resolve(existing ? put({ ...existing, ...data }) : null);
-      },
-      updateMany: ({ where, data }: { where: StoredRow; data: StoredRow }) => {
-        const selected = [...rows.values()].filter((row) => matches(row, where));
-        for (const row of selected) put({ ...row, ...data });
-        return Promise.resolve({ count: selected.length });
-      },
-      deleteMany: ({ where }: { where: StoredRow }) => {
-        const selected = [...rows.values()].filter((row) => matches(row, where));
-        for (const row of selected) rows.delete(String(row.id));
-        return Promise.resolve({ count: selected.length });
-      },
-    };
-  };
   const prisma = Object.fromEntries(
-    Object.keys(tables).map((name) => [name, delegate(name as keyof typeof tables)]),
+    Object.keys(tables).map((name) => [
+      name,
+      tableDelegate({ tables, stageWrites }, name as keyof ComposedTables),
+    ]),
   ) as unknown as PrismaClient;
   return { tables, stageWrites, prisma };
 }

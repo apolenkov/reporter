@@ -35,7 +35,7 @@ interface TrimmedProse {
 }
 
 // Surface every error, then focus the first invalid control. Stage checkboxes
-// have no local ref — the dialog surface's only fieldset holds them.
+// have no local ref, so they are found by their group inside the dialog.
 function reportRiskErrors(args: RiskSaveArgs, errors: RiskFieldErrors): void {
   args.fields.setFieldErrors({
     text: errors.text,
@@ -51,7 +51,9 @@ function reportRiskErrors(args: RiskSaveArgs, errors: RiskFieldErrors): void {
     return;
   }
   if (errors.stageNames) {
-    args.dialogSurfaceRef.current?.querySelector<HTMLInputElement>("fieldset input")?.focus();
+    args.dialogSurfaceRef.current
+      ?.querySelector<HTMLInputElement>('[data-testid="stage-checkbox-group"] input')
+      ?.focus();
   }
 }
 

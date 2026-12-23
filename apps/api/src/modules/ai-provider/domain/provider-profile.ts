@@ -107,6 +107,41 @@ export const providerEndpointIdentity = (
   return `${profile}:${digest}`;
 };
 
+const unmeasuredEmbedding = (
+  connection: ResolvedConnection,
+  model: string,
+  semanticInputVersion: string,
+): ResolvedEmbeddingProfile => ({
+  ...connection,
+  model,
+  dimensions: null,
+  semanticInputVersion,
+});
+
+interface EmbeddingPolicy {
+  readonly allowed: ReadonlySet<string>;
+  readonly semanticInputVersion: string;
+}
+
+const resolveEmbeddings = (
+  settings: AiProviderDraft["embeddings"],
+  generationConnection: ResolvedConnection,
+  { allowed, semanticInputVersion }: EmbeddingPolicy,
+): ResolvedCompositeProviderProfile["embeddings"] => {
+  if (settings.mode === "reuse_generation") {
+    return {
+      mode: "reuse_generation",
+      effective: unmeasuredEmbedding(generationConnection, settings.model, semanticInputVersion),
+    };
+  }
+  const connection = resolveConnection(settings.profile, settings.baseUrl, allowed);
+  return {
+    mode: "separate",
+    connection,
+    effective: unmeasuredEmbedding(connection, settings.model, semanticInputVersion),
+  };
+};
+
 export const resolveProviderProfile = (
   draft: AiProviderDraft,
   allowedOriginList: string,
@@ -125,34 +160,11 @@ export const resolveProviderProfile = (
     reasoningMode: draft.generation.reasoningMode,
     reasoningCustomValue: draft.generation.reasoningCustomValue ?? null,
   };
-  if (draft.embeddings.mode === "reuse_generation") {
-    return {
-      generation,
-      embeddings: {
-        mode: "reuse_generation",
-        effective: {
-          ...generationConnection,
-          model: draft.embeddings.model,
-          dimensions: null,
-          semanticInputVersion,
-        },
-      },
-    };
-  }
-  const connection = resolveConnection(draft.embeddings.profile, draft.embeddings.baseUrl, allowed);
-  return {
-    generation,
-    embeddings: {
-      mode: "separate",
-      connection,
-      effective: {
-        ...connection,
-        model: draft.embeddings.model,
-        dimensions: null,
-        semanticInputVersion,
-      },
-    },
-  };
+  const embeddings = resolveEmbeddings(draft.embeddings, generationConnection, {
+    allowed,
+    semanticInputVersion,
+  });
+  return { generation, embeddings };
 };
 
 export const embeddingScopeChanged = (

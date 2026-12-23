@@ -2,14 +2,22 @@
 
 import { type JSX, useState } from "react";
 
-import { NoPeriodState } from "../../../../../../shared/ui/feedback/page-state/report-states";
+import { useHydratedClient } from "../../../../../../shared/hooks/browser/use-hydrated-client";
+import {
+  NoPeriodState,
+  ReportNotFoundState,
+} from "../../../../../../shared/ui/feedback/page-state/report-states";
 import {
   DraftStageMemoryProvider,
   DraftStageMemoryScopeProvider,
   UnsavedEditsPanel,
   UnsavedEditsScopeProvider,
 } from "../../../../../report-sections";
-import { LeadFormLoadError } from "../lead-form-load-error";
+import {
+  LeadFormLoadError,
+  LeadFormSharedContentError,
+  LeadFormStaleNotice,
+} from "../lead-form-load-error";
 import { LeadFormLoaded } from "../lead-form-loaded-inputs/lead-form-loaded";
 import { LeadFormSkeleton } from "../lead-form-loaded-inputs/lead-form-skeleton";
 import { LeadFormUnavailable } from "../lead-form-unavailable";
@@ -27,19 +35,55 @@ interface LeadFormProps {
   readonly redirectToCanonical?: boolean;
 }
 
+function LeadFormReadyBody({
+  editor,
+  behindOverview,
+  onSlidesEditorOpenChange,
+}: {
+  readonly editor: Extract<LeadFormEditorHandle, { status: "ready" }>;
+  readonly behindOverview: boolean;
+  readonly onSlidesEditorOpenChange: (open: boolean) => void;
+}) {
+  return (
+    <>
+      <LeadFormStaleNotice stale={behindOverview ? null : editor.stale} />
+      <LeadFormSharedContentError query={behindOverview ? null : editor.foreignContentFailure} />
+      <DraftStageMemoryProvider memory={editor.draft.stageMemory}>
+        <LeadFormLoaded
+          key={editor.generation}
+          {...editor.view}
+          hasStaleNotice={Boolean(editor.stale)}
+          onSlidesEditorOpenChange={onSlidesEditorOpenChange}
+        />
+      </DraftStageMemoryProvider>
+    </>
+  );
+}
+
 function LeadFormEditorBody({
   editor,
   mode,
   reportId,
+  behindOverview,
   onSlidesEditorOpenChange,
 }: {
   readonly editor: LeadFormEditorHandle;
   readonly mode: "edit" | "slides";
   readonly reportId?: string | undefined;
+  readonly behindOverview: boolean;
   readonly onSlidesEditorOpenChange: (open: boolean) => void;
 }) {
-  if (editor.status === "no-active") return <NoPeriodState />;
-  if (editor.status === "unavailable") return <LeadFormUnavailable />;
+  if (editor.status === "no-active") {
+    return (
+      <>
+        <LeadFormStaleNotice stale={behindOverview ? null : editor.stale} />
+        <NoPeriodState />
+      </>
+    );
+  }
+  if (editor.status === "unavailable") {
+    return editor.isActiveReport ? <LeadFormUnavailable /> : <ReportNotFoundState />;
+  }
   if (editor.status === "error") {
     if (mode === "slides") {
       return (
@@ -56,13 +100,11 @@ function LeadFormEditorBody({
     return <LeadFormSkeleton mode={mode} />;
   }
   return (
-    <DraftStageMemoryProvider memory={editor.draft.stageMemory}>
-      <LeadFormLoaded
-        key={editor.generation}
-        {...editor.view}
-        onSlidesEditorOpenChange={onSlidesEditorOpenChange}
-      />
-    </DraftStageMemoryProvider>
+    <LeadFormReadyBody
+      editor={editor}
+      behindOverview={behindOverview}
+      onSlidesEditorOpenChange={onSlidesEditorOpenChange}
+    />
   );
 }
 
@@ -87,6 +129,7 @@ function LeadFormEditor(
         editor={editor}
         mode={props.mode}
         reportId={props.reportId}
+        behindOverview={behindOverview}
         onSlidesEditorOpenChange={onSlidesEditorOpenChange}
       />
     </>
@@ -108,20 +151,24 @@ function LeadFormEditor(
 export function LeadForm({ mode = "edit", ...props }: LeadFormProps): JSX.Element {
   const [slidesEditorOpen, setSlidesEditorOpen] = useState(false);
   const overview = mode === "overview";
+  const hydrated = useHydratedClient();
   return (
     <UnsavedEditsScopeProvider>
       <DraftStageMemoryScopeProvider key={props.reportId ?? "current-report"}>
-        {overview && <LeadStatusOverview {...props} />}
-        {(!overview || slidesEditorOpen) && (
-          <div className={overview ? "invisible h-0 overflow-hidden" : "contents"}>
-            <LeadFormEditor
-              {...props}
-              mode={overview ? "slides" : mode}
-              behindOverview={overview}
-              onSlidesEditorOpenChange={setSlidesEditorOpen}
-            />
-          </div>
-        )}
+        {/* The server page shows the form before its scripts work: text typed then would be lost. */}
+        <div className="contents" inert={!hydrated}>
+          {overview && <LeadStatusOverview {...props} />}
+          {(!overview || slidesEditorOpen) && (
+            <div className={overview ? "invisible h-0 overflow-hidden" : "contents"}>
+              <LeadFormEditor
+                {...props}
+                mode={overview ? "slides" : mode}
+                behindOverview={overview}
+                onSlidesEditorOpenChange={setSlidesEditorOpen}
+              />
+            </div>
+          )}
+        </div>
       </DraftStageMemoryScopeProvider>
     </UnsavedEditsScopeProvider>
   );

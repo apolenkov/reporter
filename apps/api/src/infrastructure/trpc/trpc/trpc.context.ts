@@ -37,14 +37,37 @@ const DEV_SESSION: UserSession = {
   reportingGroupName: DEFAULT_REPORTING_GROUP.name,
 };
 
+interface PdfRequester extends Pick<UserSession, "email" | "name" | "role"> {
+  id: string;
+  reportingGroupId: string | null;
+}
+
+function toPdfExportSession(user: PdfRequester, reportId: string): UserSession {
+  return {
+    userId: user.id,
+    email: user.email,
+    name: user.name,
+    role: user.role,
+    // Bind to the published report being exported; scope is driven by role +
+    // group access (hydrated by the caller), not by this field.
+    activeReportId: reportId,
+    activeReportSectionId: null,
+    ...(user.reportingGroupId ? { reportingGroupId: user.reportingGroupId } : {}),
+  };
+}
+
+interface PdfExportSessionDeps {
+  prisma: PrismaService;
+  sessionRevocation: Pick<SessionRevocationService, "isRevoked">;
+}
+
 // Rebuild the requester's real session (hydrateSession) so export scope
 // matches their in-app view. pdfExportGuard still enforces the allowlist.
 // Null when requester is gone (fail closed).
 export async function buildPdfExportSession(
   reportId: string,
   requestedBy: string,
-  prisma: PrismaService,
-  sessionRevocation: Pick<SessionRevocationService, "isRevoked">,
+  { prisma, sessionRevocation }: PdfExportSessionDeps,
 ): Promise<UserSession | null> {
   // A deactivated/revoked requester must not keep exporting for the token's
   // ~5-min window; fall through to no session so the auth middleware rejects.
@@ -64,18 +87,7 @@ export async function buildPdfExportSession(
   });
   if (!user) return null;
 
-  const base: UserSession = {
-    userId: user.id,
-    email: user.email,
-    name: user.name,
-    role: user.role,
-    // Bind to the published report being exported; scope is driven by role +
-    // group access (hydrated below), not by this field.
-    activeReportId: reportId,
-    activeReportSectionId: null,
-    ...(user.reportingGroupId ? { reportingGroupId: user.reportingGroupId } : {}),
-  };
-  return hydrateSession(base, prisma);
+  return hydrateSession(toPdfExportSession(user, reportId), prisma);
 }
 
 export interface TrpcContext {
@@ -118,11 +130,16 @@ function humanContext(deps: RequestScopedDeps, session: UserSession | null): Trp
   };
 }
 
+// The report and job a PDF-export token is allowed to reach.
+interface PdfExportGrant {
+  pdfReportId: string;
+  pdfJobId: string;
+}
+
 function pdfExportContext(
   deps: RequestScopedDeps,
   session: UserSession,
-  pdfReportId: string,
-  pdfJobId: string,
+  { pdfReportId, pdfJobId }: PdfExportGrant,
 ): TrpcContext {
   return { ...deps, session, isPdfExport: true, pdfReportId, pdfJobId };
 }
@@ -140,14 +157,18 @@ function parsePdfExportClaims(
   }
 }
 
+interface TokenVerifiers {
+  sessionDeps: Pick<HumanSessionDeps, "verifySessionToken" | "sessionRevocation">;
+  pdfExportJwtSecret: string | undefined;
+}
+
 // Cookie-bearing request: real human session first, then the PDF-export JWT.
 // Null means no verified identity; valid PDF claims with a denied requester
 // return a terminal anonymous context so development authentication cannot win.
 async function resolveTokenContext(
   token: string,
   deps: RequestScopedDeps,
-  sessionDeps: Pick<HumanSessionDeps, "verifySessionToken" | "sessionRevocation">,
-  pdfExportJwtSecret: string | undefined,
+  { sessionDeps, pdfExportJwtSecret }: TokenVerifiers,
 ): Promise<TrpcContext | null> {
   const humanSession = await resolveHumanSession(token, {
     ...sessionDeps,
@@ -161,37 +182,65 @@ async function resolveTokenContext(
   if (!pdfClaims) {
     return null;
   }
-  const pdfSession = await buildPdfExportSession(
-    pdfClaims.reportId,
-    pdfClaims.requestedBy,
-    deps.prisma,
-    sessionDeps.sessionRevocation,
-  );
-  return pdfSession
-    ? pdfExportContext(deps, pdfSession, pdfClaims.reportId, pdfClaims.jobId)
-    : humanContext(deps, null);
+  const pdfSession = await buildPdfExportSession(pdfClaims.reportId, pdfClaims.requestedBy, {
+    prisma: deps.prisma,
+    sessionRevocation: sessionDeps.sessionRevocation,
+  });
+  const grant = { pdfReportId: pdfClaims.reportId, pdfJobId: pdfClaims.jobId };
+  return pdfSession ? pdfExportContext(deps, pdfSession, grant) : humanContext(deps, null);
 }
+
+type DevAuthEnv = Pick<EnvConfig, "NODE_ENV" | "AUTH_DEV_MODE" | "AUTH_DEV_MODE_ALLOW_TEST">;
 
 // Dev fallback only when non-prod AND a dev-auth flag is set.
 // Boot fence (dev-auth-fence.ts) doubles this under NODE_ENV=production.
-function isDevAuthEnabled(
-  env: Pick<EnvConfig, "NODE_ENV" | "AUTH_DEV_MODE" | "AUTH_DEV_MODE_ALLOW_TEST">,
-): boolean {
+function isDevAuthEnabled(env: DevAuthEnv): boolean {
   if (env.NODE_ENV === "production") return false;
   return env.AUTH_DEV_MODE || env.AUTH_DEV_MODE_ALLOW_TEST === "true";
 }
 
+// Resolved once when the factory is built, then shared by every request.
+type SharedContextDeps = Pick<RequestScopedDeps, "logger" | "prisma" | "auditLogger">;
+
+function readRequestDeps(
+  req: CreateExpressContextOptions["req"],
+  shared: SharedContextDeps,
+): RequestScopedDeps {
+  return {
+    logger: shared.logger,
+    correlationId: readRequestId(readRequestHeader(req, "x-request-id")),
+    prisma: shared.prisma,
+    auditLogger: shared.auditLogger,
+    ip: req.ip ?? UNKNOWN_CLIENT_IP,
+  };
+}
+
+// No verified identity: the dev session where enabled, otherwise anonymous.
+async function resolveFallbackContext(
+  deps: RequestScopedDeps,
+  env: DevAuthEnv,
+): Promise<TrpcContext> {
+  if (isDevAuthEnabled(env)) {
+    // Spread keeps DEV_SESSION as a caller-owned baseline (hydrate returns new).
+    return humanContext(deps, await hydrateSession({ ...DEV_SESSION }, deps.prisma));
+  }
+
+  return humanContext(deps, null);
+}
+
+type ContextFactoryEnv = Pick<
+  EnvConfig,
+  | "NODE_ENV"
+  | "AUTH_DEV_MODE"
+  | "AUTH_DEV_MODE_ALLOW_TEST"
+  | "AUTH_JWT_SECRET"
+  | "PDF_EXPORT_JWT_SECRET"
+>;
+
 export function createContextFactory(
   _app: INestApplication,
   logger: AppLogger,
-  env: Pick<
-    EnvConfig,
-    | "NODE_ENV"
-    | "AUTH_DEV_MODE"
-    | "AUTH_DEV_MODE_ALLOW_TEST"
-    | "AUTH_JWT_SECRET"
-    | "PDF_EXPORT_JWT_SECRET"
-  >,
+  env: ContextFactoryEnv,
 ) {
   const authController = createAuthController(env);
   // Resolve PrismaService once (not per request) from the NestJS DI container.
@@ -200,34 +249,21 @@ export function createContextFactory(
   const sessionRevocation = _app.get(SessionRevocationService);
 
   return async ({ req }: CreateExpressContextOptions): Promise<TrpcContext> => {
-    const deps: RequestScopedDeps = {
-      logger,
-      correlationId: readRequestId(readRequestHeader(req, "x-request-id")),
-      prisma,
-      auditLogger,
-      ip: req.ip ?? UNKNOWN_CLIENT_IP,
-    };
+    const deps = readRequestDeps(req, { logger, prisma, auditLogger });
     // Keep request cookie lookup aligned with the API set/clear paths.
     const token = readRequestCookie(req, AUTH_COOKIE_NAME);
 
     if (token) {
-      const tokenContext = await resolveTokenContext(
-        token,
-        deps,
-        {
+      const tokenContext = await resolveTokenContext(token, deps, {
+        sessionDeps: {
           verifySessionToken: (value) => authController.verifySessionToken(value),
           sessionRevocation,
         },
-        env.PDF_EXPORT_JWT_SECRET,
-      );
+        pdfExportJwtSecret: env.PDF_EXPORT_JWT_SECRET,
+      });
       if (tokenContext) return tokenContext;
     }
 
-    if (isDevAuthEnabled(env)) {
-      // Spread keeps DEV_SESSION as a caller-owned baseline (hydrate returns new).
-      return humanContext(deps, await hydrateSession({ ...DEV_SESSION }, prisma));
-    }
-
-    return humanContext(deps, null);
+    return resolveFallbackContext(deps, env);
   };
 }

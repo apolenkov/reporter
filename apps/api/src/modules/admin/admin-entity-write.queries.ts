@@ -1,5 +1,4 @@
-import type { Prisma as PrismaTypes } from "@prisma/client";
-import { Prisma } from "@prisma/client";
+import type { Prisma } from "@prisma/client";
 import {
   type AdminProjectSaveInput,
   type AdminReportPeriod,
@@ -13,7 +12,6 @@ import type { PrismaService } from "../../infrastructure/prisma/prisma.service";
 import { isUniqueViolation } from "../../lib/logger/prisma-unique-violation";
 import { reconcileProjectAssignment } from "../../lib/logger/project-assignment.js";
 import { lockUserAndAssertActivityAssignments } from "../../lib/saml-env-keys/user-activity-assignment.js";
-import { buildTransition } from "../period/index.js";
 import {
   AdminLastAdminError,
   AdminProjectNotFoundError,
@@ -23,12 +21,12 @@ import {
   AdminUserPublishedHistoryError,
   AdminUserReportingGroupRequiredError,
 } from "./admin-reopen-request-lifecycle/admin-shared.js";
-import { resolveLifecycle } from "./reminder-policy-audit/snapshot-lifecycle.js";
+import { buildPeriodRowData } from "./admin-snapshot/period-row-data.js";
 
 // Locks every active administrator, so two concurrent demotions serialize, and
 // rejects the write when the target is the only one left.
 async function assertNotLastActiveAdmin(
-  tx: PrismaTypes.TransactionClient,
+  tx: Prisma.TransactionClient,
   userId: string,
 ): Promise<void> {
   const admins = await tx.$queryRaw<{ id: string }[]>`
@@ -39,6 +37,16 @@ async function assertNotLastActiveAdmin(
       "This is the last active administrator. Make another user an active administrator first.",
     );
   }
+}
+
+// A conditional write matched no row: tell a vanished user from a newer save.
+async function rejectStaleUserWrite(
+  client: Pick<Prisma.TransactionClient, "user">,
+  userId: string,
+): Promise<never> {
+  const exists = await client.user.findUnique({ where: { id: userId }, select: { id: true } });
+  if (!exists) throw new AdminUserNotFoundError(`User ${userId} was not found.`);
+  throw new AdminRecordChangedError();
 }
 
 // Single-entity writes only — never touch rows absent from the payload
@@ -57,8 +65,17 @@ function resolveReportingGroupId(user: AdminUserInput): string | null {
   return user.reportingGroupId;
 }
 
-export async function upsertUser(prisma: PrismaService, user: AdminUserInput): Promise<void> {
-  const reportingGroupId = resolveReportingGroupId(user);
+// The stored columns of a user, shared by the conditional update and the upsert.
+interface UserRowFields extends Pick<
+  AdminUserInput,
+  "lastName" | "firstName" | "middleName" | "position" | "role"
+> {
+  email: string;
+  name: string;
+  reportingGroupId: string | null;
+}
+
+function buildUserFields(user: AdminUserInput, reportingGroupId: string | null): UserRowFields {
   // The denormalized display name is recomputed from the structured parts
   // server-side so the `name === composeName(parts)` invariant holds for every
   // admin client / imported row, not just the web form mapper.
@@ -71,6 +88,47 @@ export async function upsertUser(prisma: PrismaService, user: AdminUserInput): P
   // lower(email) unique index agree): writes persist the canonical form.
   // samlId stays the verbatim external identity — never case-folded.
   const email = normalizeEmail(user.email);
+  return {
+    email,
+    name,
+    lastName: user.lastName,
+    firstName: user.firstName,
+    middleName: user.middleName,
+    position: user.position,
+    role: user.role,
+    reportingGroupId,
+  };
+}
+
+async function writeUserRow(
+  tx: Prisma.TransactionClient,
+  user: AdminUserInput,
+  fields: UserRowFields,
+): Promise<void> {
+  if (user.expectedUpdatedAt) {
+    // One conditional UPDATE: a concurrent save that advanced updatedAt
+    // matches zero rows and rolls back instead of overwriting it.
+    const { count } = await tx.user.updateMany({
+      where: { id: user.id, updatedAt: user.expectedUpdatedAt },
+      data: { ...fields, updatedAt: nextUpdatedAt(user.expectedUpdatedAt) },
+    });
+    if (count === 0) throw new AdminRecordChangedError();
+    return;
+  }
+  await tx.user.upsert({
+    where: { id: user.id },
+    create: {
+      id: user.id,
+      ...fields,
+      samlId: user.email,
+    },
+    update: fields,
+  });
+}
+
+export async function upsertUser(prisma: PrismaService, user: AdminUserInput): Promise<void> {
+  const reportingGroupId = resolveReportingGroupId(user);
+  const fields = buildUserFields(user, reportingGroupId);
   try {
     await prisma.$transaction(async (tx) => {
       // Admin set first, then the user row: deactivate/delete take the same
@@ -81,35 +139,7 @@ export async function upsertUser(prisma: PrismaService, user: AdminUserInput): P
         role: user.role,
         reportingGroupId,
       });
-      const fields = {
-        email,
-        name,
-        lastName: user.lastName,
-        firstName: user.firstName,
-        middleName: user.middleName,
-        position: user.position,
-        role: user.role,
-        reportingGroupId,
-      };
-      if (user.expectedUpdatedAt) {
-        // One conditional UPDATE: a concurrent save that advanced updatedAt
-        // matches zero rows and rolls back instead of overwriting it.
-        const { count } = await tx.user.updateMany({
-          where: { id: user.id, updatedAt: user.expectedUpdatedAt },
-          data: { ...fields, updatedAt: nextUpdatedAt(user.expectedUpdatedAt) },
-        });
-        if (count === 0) throw new AdminRecordChangedError();
-        return;
-      }
-      await tx.user.upsert({
-        where: { id: user.id },
-        create: {
-          id: user.id,
-          ...fields,
-          samlId: user.email,
-        },
-        update: fields,
-      });
+      await writeUserRow(tx, user, fields);
     });
   } catch (error) {
     if (!isUniqueViolation(error)) throw error;
@@ -117,7 +147,7 @@ export async function upsertUser(prisma: PrismaService, user: AdminUserInput): P
   }
 }
 
-export async function removeUser(prisma: PrismaService, userId: string): Promise<void> {
+async function assertNoPublishedHistory(prisma: PrismaService, userId: string): Promise<void> {
   const publishedReport = await prisma.report.findFirst({
     where: { publishedById: userId },
     select: { id: true },
@@ -127,9 +157,12 @@ export async function removeUser(prisma: PrismaService, userId: string): Promise
       `User is retained by published report ${publishedReport.id}; deactivate the user instead.`,
     );
   }
-  // A user still referenced by a section or project is an existing-resource
-  // conflict, not a silent keep. A reference that commits after this count
-  // races the delete and surfaces as P2003 below.
+}
+
+// A user still referenced by a section or project is an existing-resource
+// conflict, not a silent keep. A reference that commits after this count
+// races the delete and surfaces as P2003 in removeUser.
+async function assertNoReferences(prisma: PrismaService, userId: string): Promise<void> {
   const hasReferences =
     (await prisma.reportSection.count({ where: { authorId: userId } })) > 0 ||
     (await prisma.project.count({ where: { leadId: userId } })) > 0;
@@ -138,6 +171,22 @@ export async function removeUser(prisma: PrismaService, userId: string): Promise
       "User is referenced by report sections or projects; deactivate the user instead.",
     );
   }
+}
+
+// Close the check/delete race: a publication may have committed after the
+// first lookup while the restrictive FK rejected this delete.
+async function rejectRacedUserDelete(prisma: PrismaService, userId: string): Promise<never> {
+  await assertNoPublishedHistory(prisma, userId);
+  // A reference committed between the count check and the delete — the
+  // same conflict the precheck reports, surfaced by the restrictive FK.
+  throw new AdminUserConflictError(
+    "User is referenced by existing records; deactivate the user instead.",
+  );
+}
+
+export async function removeUser(prisma: PrismaService, userId: string): Promise<void> {
+  await assertNoPublishedHistory(prisma, userId);
+  await assertNoReferences(prisma, userId);
   try {
     // deleteMany makes removal idempotent: an already-absent id is a no-op
     // rather than a P2025 failure.
@@ -147,26 +196,19 @@ export async function removeUser(prisma: PrismaService, userId: string): Promise
     });
   } catch (error: unknown) {
     const prismaError = error as { code?: string };
-    if (prismaError.code === "P2003") {
-      // Close the check/delete race: a publication may have committed after
-      // the first lookup while the restrictive FK rejected this delete.
-      const racedPublication = await prisma.report.findFirst({
-        where: { publishedById: userId },
-        select: { id: true },
-      });
-      if (racedPublication) {
-        throw new AdminUserPublishedHistoryError(
-          `User is retained by published report ${racedPublication.id}; deactivate the user instead.`,
-        );
-      }
-      // A reference committed between the count check and the delete — the
-      // same conflict the precheck reports, surfaced by the restrictive FK.
-      throw new AdminUserConflictError(
-        "User is referenced by existing records; deactivate the user instead.",
-      );
-    }
-    throw error;
+    if (prismaError.code !== "P2003") throw error;
+    await rejectRacedUserDelete(prisma, userId);
   }
+}
+
+// Only a missing row (P2025) becomes a typed NOT_FOUND; any other failure
+// propagates unchanged.
+function rethrowMissingUser(error: unknown, userId: string): never {
+  const prismaError = error as { code?: string } | null;
+  if (prismaError?.code === "P2025") {
+    throw new AdminUserNotFoundError(`User ${userId} was not found.`);
+  }
+  throw error;
 }
 
 // Session revocation is the caller's job.
@@ -183,14 +225,7 @@ export async function deactivateUser(
           where: { id: userId, updatedAt: expectedUpdatedAt },
           data: { isActive: false, updatedAt: nextUpdatedAt(expectedUpdatedAt) },
         });
-        if (count === 0) {
-          const exists = await tx.user.findUnique({
-            where: { id: userId },
-            select: { id: true },
-          });
-          if (!exists) throw new AdminUserNotFoundError(`User ${userId} was not found.`);
-          throw new AdminRecordChangedError();
-        }
+        if (count === 0) await rejectStaleUserWrite(tx, userId);
         return;
       }
       await tx.user.update({
@@ -199,14 +234,21 @@ export async function deactivateUser(
       });
     });
   } catch (error: unknown) {
-    // Only a missing row (P2025) becomes a typed NOT_FOUND; any other failure
-    // propagates unchanged.
-    const prismaError = error as { code?: string } | null;
-    if (prismaError?.code === "P2025") {
-      throw new AdminUserNotFoundError(`User ${userId} was not found.`);
-    }
-    throw error;
+    rethrowMissingUser(error, userId);
   }
+}
+
+// One conditional UPDATE, so a concurrent save is never overwritten.
+async function activateUnchangedUser(
+  prisma: PrismaService,
+  userId: string,
+  expectedUpdatedAt: Date,
+): Promise<void> {
+  const { count } = await prisma.user.updateMany({
+    where: { id: userId, updatedAt: expectedUpdatedAt },
+    data: { isActive: true, updatedAt: nextUpdatedAt(expectedUpdatedAt) },
+  });
+  if (count === 0) await rejectStaleUserWrite(prisma, userId);
 }
 
 // Session restoration is the caller's job.
@@ -217,28 +259,15 @@ export async function activateUser(
 ): Promise<void> {
   try {
     if (expectedUpdatedAt) {
-      const { count } = await prisma.user.updateMany({
-        where: { id: userId, updatedAt: expectedUpdatedAt },
-        data: { isActive: true, updatedAt: nextUpdatedAt(expectedUpdatedAt) },
-      });
-      if (count > 0) return;
-      const exists = await prisma.user.findUnique({
-        where: { id: userId },
-        select: { id: true },
-      });
-      if (!exists) throw new AdminUserNotFoundError(`User ${userId} was not found.`);
-      throw new AdminRecordChangedError();
+      await activateUnchangedUser(prisma, userId, expectedUpdatedAt);
+      return;
     }
     await prisma.user.update({
       where: { id: userId },
       data: { isActive: true },
     });
   } catch (error: unknown) {
-    const prismaError = error as { code?: string } | null;
-    if (prismaError?.code === "P2025") {
-      throw new AdminUserNotFoundError(`User ${userId} was not found.`);
-    }
-    throw error;
+    rethrowMissingUser(error, userId);
   }
 }
 
@@ -252,6 +281,25 @@ export async function upsertProject(
   });
 }
 
+// One conditional UPDATE: zero matched rows is a vanished project or a newer save.
+async function archiveUnchangedProject(
+  prisma: PrismaService,
+  projectId: string,
+  expectedUpdatedAt: Date,
+): Promise<void> {
+  const { count } = await prisma.project.updateMany({
+    where: { id: projectId, updatedAt: expectedUpdatedAt },
+    data: { archived: true, updatedAt: nextUpdatedAt(expectedUpdatedAt) },
+  });
+  if (count > 0) return;
+  const exists = await prisma.project.findUnique({
+    where: { id: projectId },
+    select: { id: true },
+  });
+  if (!exists) throw new AdminProjectNotFoundError(`Project ${projectId} was not found.`);
+  throw new AdminRecordChangedError();
+}
+
 export async function removeProject(
   prisma: PrismaService,
   projectId: string,
@@ -259,17 +307,8 @@ export async function removeProject(
 ): Promise<void> {
   // Archive rather than delete: a project carries historical report content.
   if (expectedUpdatedAt) {
-    const { count } = await prisma.project.updateMany({
-      where: { id: projectId, updatedAt: expectedUpdatedAt },
-      data: { archived: true, updatedAt: nextUpdatedAt(expectedUpdatedAt) },
-    });
-    if (count > 0) return;
-    const exists = await prisma.project.findUnique({
-      where: { id: projectId },
-      select: { id: true },
-    });
-    if (!exists) throw new AdminProjectNotFoundError(`Project ${projectId} was not found.`);
-    throw new AdminRecordChangedError();
+    await archiveUnchangedProject(prisma, projectId, expectedUpdatedAt);
+    return;
   }
   // Only a missing row (P2025) becomes a typed NOT_FOUND; any other failure
   // propagates unchanged.
@@ -287,34 +326,16 @@ export async function removeProject(
   }
 }
 
-// Spreads resolveLifecycle so all three lifecycle machines restore verbatim;
-// deriving one field from another corrupts divergent rows (reopened: status
-// published + periodState open). Returns created so the post-commit applicator can run.
+// Returns created so the post-commit applicator can run.
 export async function writePeriodRow(
-  client: PrismaTypes.TransactionClient,
+  client: Prisma.TransactionClient,
   period: AdminReportPeriod,
 ): Promise<{ created: boolean }> {
   const existing = await client.report.findUnique({
     where: { id: period.id },
     select: { id: true },
   });
-  const lifecycle = buildTransition("restore", {
-    lifecycle: resolveLifecycle(period),
-  });
-  const data = {
-    periodStart: period.periodStart,
-    periodEnd: period.periodEnd,
-    deadline: period.deadline,
-    weekLabel: period.weekLabel,
-    // Snapshot restore is intentionally a raw reinstatement of the
-    // independently persisted publication document (not a lifecycle
-    // transition). The admin schema has already validated its shape.
-    publishedSnapshot:
-      period.publishedSnapshot === null
-        ? Prisma.DbNull
-        : (JSON.parse(JSON.stringify(period.publishedSnapshot)) as Prisma.InputJsonValue),
-    ...lifecycle,
-  };
+  const data = buildPeriodRowData(period);
   if (existing) {
     await client.report.update({ where: { id: period.id }, data });
     return { created: false };

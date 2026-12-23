@@ -92,7 +92,7 @@ export function renderSnippet(snippet: string): React.ReactNode {
       return (
         <mark
           key={`m-${idx.toString()}`}
-          className="rounded-[2px] bg-[var(--color-success)] px-[2px] text-[var(--color-foreground)]"
+          className="rounded-[0.125rem] bg-[var(--color-success)] px-0.5 text-[var(--color-foreground)]"
         >
           {inner}
         </mark>

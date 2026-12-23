@@ -6,6 +6,7 @@ import type { JSX } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
 import type { KpiData } from "../../model/dashboard";
+import { KPI_CARD_CLASS, KPI_GRID_CLASS, RISKS_CARD_CLASS } from "./lead-row-format";
 
 interface KpiCardsProps {
   readonly data: KpiData;
@@ -20,8 +21,6 @@ const DEFAULT_QUEUE_HREF = "?queue=pending";
 const DEFAULT_RISKS_HREF = "?risks=1";
 const PERCENT_MAX = 100;
 
-const KPI_CARD_CLASS =
-  "flex items-center rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-card)] shadow-[var(--shadow-card-elevated)]";
 const KPI_LINK_CLASS =
   "flex h-full w-full min-w-0 flex-1 items-center justify-start gap-3 rounded-[var(--radius)] p-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]";
 const KPI_CAPTION_CLASS = "text-xs font-medium text-[var(--color-muted-foreground)]";
@@ -182,25 +181,14 @@ function RiskStat({
   );
 }
 
-const RISKS_CARD_CLASS = `${KPI_CARD_CLASS} sm:col-span-2 lg:col-span-1`;
 const NO_OP = (): void => undefined;
-
-type RiskCardData = Pick<
-  KpiData,
-  | "blockedCount"
-  | "atRiskCount"
-  | "issueProductCount"
-  | "markedProductCount"
-  | "includesDrafts"
-  | "decisionCount"
->;
 
 function RiskCardContent({
   data,
   scope,
   marked,
 }: {
-  readonly data: RiskCardData;
+  readonly data: KpiData;
   readonly scope: string;
   readonly marked: string | null;
 }) {
@@ -234,29 +222,37 @@ function RiskCardContent({
   );
 }
 
+// Without issues the selection is part of the sentence: it says where there are none.
+function useIssueScope(data: KpiData): string {
+  const t = useTranslations("headDashboard");
+  const tc = useTranslations("common");
+  const { blockedCount, atRiskCount, issueProductCount: products, includesDrafts } = data;
+  const issues = blockedCount + atRiskCount;
+  if (issues === 0) return t("kpi.noIssues", { drafts: includesDrafts ? "included" : "excluded" });
+  const selection = tc(includesDrafts ? "figures.draftsIncluded" : "figures.submittedOnly");
+  return `${t("kpi.issueScope", { issues, products })}, ${selection}`;
+}
+
 function RisksCard({
   data,
   href,
   risksExpanded,
   onActivate,
 }: {
-  readonly data: RiskCardData;
+  readonly data: KpiData;
   readonly href: string;
   readonly risksExpanded: boolean;
   readonly onActivate?: (() => void) | undefined;
 }) {
   const t = useTranslations("headDashboard");
   const tc = useTranslations("common");
-  const { blockedCount, atRiskCount, issueProductCount, includesDrafts, decisionCount } = data;
+  const { blockedCount, atRiskCount, decisionCount } = data;
   const hasIssues = blockedCount + atRiskCount > 0;
   const marked =
     data.markedProductCount > 0
       ? tc("statuses.markedCount", { count: data.markedProductCount })
       : null;
-  const scope = t(includesDrafts ? "kpi.issueScopeWithDrafts" : "kpi.issueScope", {
-    issues: blockedCount + atRiskCount,
-    products: issueProductCount,
-  });
+  const scope = useIssueScope(data);
   const content = <RiskCardContent data={data} scope={scope} marked={marked} />;
   return (
     <section
@@ -301,7 +297,7 @@ export function KpiCards({
   onRisksActivate,
 }: KpiCardsProps): JSX.Element {
   return (
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+    <div className={KPI_GRID_CLASS}>
       <SubmissionsCard data={data} href={queueHref} queueFiltered={queueFiltered} />
       <DeadlineCard deadlineLabel={data.deadlineLabel} deadlineTime={data.deadlineTime} />
       <RisksCard

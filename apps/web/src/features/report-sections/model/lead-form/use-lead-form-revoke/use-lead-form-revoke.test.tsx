@@ -116,7 +116,7 @@ describe("useLeadFormRevoke", () => {
         expect(harness.onRevoked).not.toHaveBeenCalled();
         expect(toast.success).not.toHaveBeenCalled();
         expect(harness.result.current.showRevokeDialog).toBe(true);
-        expect(harness.result.current.revokeFailure).toBe("Revoke A failed");
+        expect(harness.result.current.revokeFailure).toBe("Revoke failed");
         expect(toast.error).not.toHaveBeenCalled();
         act(() => harness.result.current.handleRevoke());
         expect(harness.result.current.revokeFailure).toBeNull();

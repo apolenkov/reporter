@@ -24,13 +24,17 @@ describe("LeadFormService — fillFrom", () => {
     });
     const service = new LeadFormService(repo, NOOP_REPORT_SECTIONS_TELEMETRY);
 
-    const result = await service.fillFrom(SECTION_ID, SOURCE_SECTION_ID, AUTHOR_ID, {
+    const result = await service.fillFrom(SECTION_ID, SOURCE_SECTION_ID, {
+      userId: AUTHOR_ID,
       expectedVersion: 1,
     });
 
     expect(result).toMatchObject({ success: true, copiedItems: 7 });
     expect(result.section).toBeDefined();
-    expect(repo.fillFromSection).toHaveBeenCalledWith(SECTION_ID, SOURCE_SECTION_ID, 1, []);
+    expect(repo.fillFromSection).toHaveBeenCalledWith(SECTION_ID, SOURCE_SECTION_ID, {
+      expectedVersion: 1,
+      deletions: [],
+    });
   });
 
   it("hands the author's deletion intents to the fill", async () => {
@@ -41,12 +45,16 @@ describe("LeadFormService — fillFrom", () => {
     const service = new LeadFormService(repo, NOOP_REPORT_SECTIONS_TELEMETRY);
     const deletions = [{ kind: "risk" as const, stableId: SOURCE_SECTION_ID }];
 
-    await service.fillFrom(SECTION_ID, SOURCE_SECTION_ID, AUTHOR_ID, {
+    await service.fillFrom(SECTION_ID, SOURCE_SECTION_ID, {
+      userId: AUTHOR_ID,
       expectedVersion: 1,
       deletions,
     });
 
-    expect(repo.fillFromSection).toHaveBeenCalledWith(SECTION_ID, SOURCE_SECTION_ID, 1, deletions);
+    expect(repo.fillFromSection).toHaveBeenCalledWith(SECTION_ID, SOURCE_SECTION_ID, {
+      expectedVersion: 1,
+      deletions,
+    });
   });
 
   it("fails for another user's section", async () => {
@@ -56,7 +64,8 @@ describe("LeadFormService — fillFrom", () => {
     const service = new LeadFormService(repo, NOOP_REPORT_SECTIONS_TELEMETRY);
 
     await expect(
-      service.fillFrom(SECTION_ID, SOURCE_SECTION_ID, OTHER_USER_ID, {
+      service.fillFrom(SECTION_ID, SOURCE_SECTION_ID, {
+        userId: OTHER_USER_ID,
         expectedVersion: 1,
       }),
     ).rejects.toThrow("Can only fill your own section.");
@@ -72,7 +81,8 @@ describe("LeadFormService — fillFrom", () => {
     const service = new LeadFormService(repo, NOOP_REPORT_SECTIONS_TELEMETRY);
 
     await expect(
-      service.fillFrom(SECTION_ID, SOURCE_SECTION_ID, AUTHOR_ID, {
+      service.fillFrom(SECTION_ID, SOURCE_SECTION_ID, {
+        userId: AUTHOR_ID,
         expectedVersion: 1,
       }),
     ).rejects.toThrow("Cannot fill a section of a published report.");
@@ -88,7 +98,8 @@ describe("LeadFormService — fillFrom", () => {
     });
     const service = new LeadFormService(repo, NOOP_REPORT_SECTIONS_TELEMETRY);
 
-    const result = await service.fillFrom(SECTION_ID, SOURCE_SECTION_ID, AUTHOR_ID, {
+    const result = await service.fillFrom(SECTION_ID, SOURCE_SECTION_ID, {
+      userId: AUTHOR_ID,
       expectedVersion: 1,
     });
 
@@ -103,7 +114,8 @@ describe("LeadFormService — fillFrom", () => {
     const service = new LeadFormService(repo, NOOP_REPORT_SECTIONS_TELEMETRY);
 
     await expect(
-      service.fillFrom(SECTION_ID, SOURCE_SECTION_ID, AUTHOR_ID, {
+      service.fillFrom(SECTION_ID, SOURCE_SECTION_ID, {
+        userId: AUTHOR_ID,
         expectedVersion: 1,
       }),
     ).rejects.toThrow("Cannot fill a submitted section.");
@@ -114,7 +126,8 @@ describe("LeadFormService — fillFrom", () => {
     const service = new LeadFormService(repo, NOOP_REPORT_SECTIONS_TELEMETRY);
 
     await expect(
-      service.fillFrom(SECTION_ID, SOURCE_SECTION_ID, AUTHOR_ID, {
+      service.fillFrom(SECTION_ID, SOURCE_SECTION_ID, {
+        userId: AUTHOR_ID,
         expectedVersion: 1,
       }),
     ).rejects.toThrow(`Target section ${SECTION_ID} not found.`);
@@ -129,7 +142,8 @@ describe("LeadFormService — fillFrom", () => {
     const service = new LeadFormService(repo, NOOP_REPORT_SECTIONS_TELEMETRY);
 
     await expect(
-      service.fillFrom(SECTION_ID, SOURCE_SECTION_ID, AUTHOR_ID, {
+      service.fillFrom(SECTION_ID, SOURCE_SECTION_ID, {
+        userId: AUTHOR_ID,
         expectedVersion: 1,
       }),
     ).rejects.toThrow(`Source section ${SOURCE_SECTION_ID} not found.`);
@@ -147,12 +161,14 @@ describe("LeadFormService — fillFrom", () => {
     const service = new LeadFormService(repo, NOOP_REPORT_SECTIONS_TELEMETRY);
 
     await expect(
-      service.fillFrom(SECTION_ID, SECTION_ID, AUTHOR_ID, {
+      service.fillFrom(SECTION_ID, SECTION_ID, {
+        userId: AUTHOR_ID,
         expectedVersion: 1,
       }),
     ).rejects.toBeInstanceOf(LeadFormConstraintError);
     await expect(
-      service.fillFrom(SECTION_ID, SECTION_ID, AUTHOR_ID, {
+      service.fillFrom(SECTION_ID, SECTION_ID, {
+        userId: AUTHOR_ID,
         expectedVersion: 1,
       }),
     ).rejects.toThrow("Cannot fill a section from itself.");

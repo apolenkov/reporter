@@ -42,7 +42,9 @@ describe("client log privacy at every AppLogger sink", () => {
     [`screen-${SECRET}.tsx`, undefined],
   ] as const)("removes browser secrets from an event with URL %s", async (url, expectedUrl) => {
     const logDir = mkdtempSync(join(tmpdir(), "client-log-privacy-"));
-    onTestFinished(() => rmSync(logDir, { recursive: true, force: true }));
+    onTestFinished(() => {
+      rmSync(logDir, { recursive: true, force: true });
+    });
     const stdout = vi.spyOn(process.stdout, "write").mockReturnValue(true);
     const stderr = vi.spyOn(process.stderr, "write").mockReturnValue(true);
     const emit = vi.fn();
@@ -70,7 +72,9 @@ describe("client log privacy at every AppLogger sink", () => {
       file,
       JSON.stringify(emit.mock.calls),
     ];
-    sinks.forEach((sink) => expect(sink).not.toContain(SECRET));
+    sinks.forEach((sink) => {
+      expect(sink).not.toContain(SECRET);
+    });
     expect(emit).toHaveBeenCalledTimes(4);
     const entries = file
       .trim()

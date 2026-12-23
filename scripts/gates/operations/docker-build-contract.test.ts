@@ -181,10 +181,33 @@ test("the API runner CMD resolves its emitted entrypoint from WORKDIR", () => {
   );
 });
 
+function assertPolicyScopedToBuilder(path: string, dockerfile: string, buildCommand: string): void {
+  const dependencyPolicy = "ENV PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN=false";
+  const builderStart = dockerfile.indexOf("FROM installer AS builder");
+  assert.notEqual(builderStart, -1, `${path} must define a builder stage`);
+
+  const nextStage = dockerfile.indexOf("\nFROM ", builderStart + 1);
+  const builderEnd = nextStage === -1 ? dockerfile.length : nextStage;
+  const builderStage = dockerfile.slice(builderStart, builderEnd);
+  const policyIndex = builderStage.indexOf(dependencyPolicy);
+  const commandIndex = builderStage.indexOf(buildCommand);
+
+  assert.notEqual(policyIndex, -1, `${path} must scope the policy to its builder`);
+  assert.notEqual(commandIndex, -1, `${path} must define its Turbo command`);
+  assert.ok(policyIndex < commandIndex, `${path} must apply the policy before Turbo starts`);
+
+  const installerStart = dockerfile.indexOf("FROM base AS installer");
+  const installerStage = dockerfile.slice(installerStart, builderStart);
+  assert.equal(
+    installerStage.includes(dependencyPolicy),
+    false,
+    `${path} must not leak the production policy into its dev target`,
+  );
+}
+
 test("post-install production tools bypass pnpm dependency preflight", () => {
   assert.ok(turboConfig.globalEnv?.includes("PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN"));
 
-  const dependencyPolicy = "ENV PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN=false";
   for (const [path, dockerfile, buildCommand] of [
     [
       "Dockerfile.api",
@@ -197,26 +220,7 @@ test("post-install production tools bypass pnpm dependency preflight", () => {
       "RUN ./node_modules/.bin/turbo build --filter=@weeklyreport/web",
     ],
   ] as const) {
-    const builderStart = dockerfile.indexOf("FROM installer AS builder");
-    assert.notEqual(builderStart, -1, `${path} must define a builder stage`);
-
-    const nextStage = dockerfile.indexOf("\nFROM ", builderStart + 1);
-    const builderEnd = nextStage === -1 ? dockerfile.length : nextStage;
-    const builderStage = dockerfile.slice(builderStart, builderEnd);
-    const policyIndex = builderStage.indexOf(dependencyPolicy);
-    const commandIndex = builderStage.indexOf(buildCommand);
-
-    assert.notEqual(policyIndex, -1, `${path} must scope the policy to its builder`);
-    assert.notEqual(commandIndex, -1, `${path} must define its Turbo command`);
-    assert.ok(policyIndex < commandIndex, `${path} must apply the policy before Turbo starts`);
-
-    const installerStart = dockerfile.indexOf("FROM base AS installer");
-    const installerStage = dockerfile.slice(installerStart, builderStart);
-    assert.equal(
-      installerStage.includes(dependencyPolicy),
-      false,
-      `${path} must not leak the production policy into its dev target`,
-    );
+    assertPolicyScopedToBuilder(path, dockerfile, buildCommand);
   }
 
   assert.match(apiDockerfile, /RUN DATABASE_URL=[^\n]+ \.\/node_modules\/\.bin\/prisma generate/u);

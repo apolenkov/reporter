@@ -7,18 +7,19 @@ SHALL compare the latest published period with the preceding published period
 and SHALL name the dates of both, because weeks can lie between them. It SHALL
 list products whose known status improved, products whose known status worsened
 and products whose status appeared or went missing, each with the product name
-and both status words. It SHALL list products whose open risk count grew, with
-the product name and the number of new risks, and the growth of open risks that
-belong to no product as its own line. When nothing of this happened, or when
-fewer than two periods exist, it SHALL show one calm sentence instead of empty
-lists. Meaning SHALL NOT rely on colour alone.
+and both status words. It SHALL list products with new risks, with the product
+name and the number of new risks, and the new risks that belong to no product
+as their own line. Both numbers SHALL be taken from the analytics response as
+they are; the web SHALL NOT derive them from open risk counts. When nothing of
+this happened, or when fewer than two periods exist, it SHALL show one calm
+sentence instead of empty lists. Meaning SHALL NOT rely on colour alone.
 
 #### Scenario: Statuses and risks changed
 
 - **WHEN** a product went from On track to At risk and another gained two risks
 - **THEN** the block names both products
 - **AND** the worsened product shows its previous and new status words
-- **AND** the risk growth is listed as new risks
+- **AND** the two risks are listed as new risks
 
 #### Scenario: A status went missing
 
@@ -26,15 +27,20 @@ lists. Meaning SHALL NOT rely on colour alone.
 - **THEN** the block names the product with Blocked and No status
 - **AND** the calm sentence is absent
 
+#### Scenario: One risk closed and another opened
+
+- **WHEN** a product has as many open risks as before and one of them is new
+- **THEN** the block lists one new risk for the product
+
 #### Scenario: An activity gained risks
 
-- **WHEN** open risks grew only on an activity without a product
+- **WHEN** the only new risks are on an activity without a product
 - **THEN** the new risks are listed as belonging to no product
 
 #### Scenario: Nothing changed
 
-- **WHEN** the latest two periods have the same known statuses and no product
-  gained risks
+- **WHEN** the latest two periods have the same known statuses and no risk is
+  new
 - **THEN** the block shows one calm sentence and no empty lists
 
 ### Requirement: Trends links week dates and statuses to the report

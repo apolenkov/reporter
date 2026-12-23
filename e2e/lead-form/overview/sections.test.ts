@@ -47,7 +47,7 @@ import { registerWeeklyFieldsCases } from "../tests/sections/weekly-fields.js";
 
 async function createPublishedLineageDraft(decisionText: string): Promise<void> {
   const nextText = "E2E published next commitment";
-  await createItem(PRODUCT, "Next", nextText, "minimal");
+  await createItem(PRODUCT, "Next", { text: nextText, profile: "minimal" });
   const form = await openRecordForm(PRODUCT, "Decision");
   assert.ok(
     (await roleText("article", `Product ${PRODUCT.name}`)).includes("Planning"),

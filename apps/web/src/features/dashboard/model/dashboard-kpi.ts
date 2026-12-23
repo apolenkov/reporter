@@ -26,6 +26,11 @@ export interface KpiData {
   readonly decisionCount: number;
 }
 
+// Whether a figure built from these sections counts unfinished ones too.
+export function includesDraftSections(weeklyReport: WeeklyReportReadModel): boolean {
+  return weeklyReport.leadSections.some(({ status }) => status === "draft");
+}
+
 function formatRelativeDeadline(deadline: Date, now: Date, locale: AppLocale): string {
   const t = createTranslatorFor(locale, "headDashboard");
   const diffMs = deadline.getTime() - now.getTime();
@@ -103,7 +108,7 @@ export function buildKpiData(
     issueProductCount: new Set(blockedAtRisk.map(({ productId }) => productId)).size,
     markedProductCount: weeklyReport.escalations.filter(({ type }) => type === "unbacked_mark")
       .length,
-    includesDrafts: weeklyReport.leadSections.some(({ status }) => status === "draft"),
+    includesDrafts: includesDraftSections(weeklyReport),
     decisionCount,
   };
 }

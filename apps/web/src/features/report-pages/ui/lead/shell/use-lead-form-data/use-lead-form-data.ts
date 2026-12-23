@@ -17,6 +17,7 @@ import { useLeadFormForeignContentPurge } from "./use-lead-form-foreign-content-
 import type { LeadFormErrorSources, LeadFormReportsResult } from "./use-lead-form-queries";
 import { useLeadFormLoadErrors, useLeadFormReports } from "./use-lead-form-queries";
 import { useLeadFormRedirects } from "./use-lead-form-redirects";
+import { withSideRead } from "./use-lead-form-required-reads";
 
 interface UseLeadFormDataInput {
   // Path-segment reportId scopes load away from the session's active period.
@@ -98,6 +99,8 @@ export interface LeadFormDataResult extends DeckVisibilityState {
   readonly isLoading: boolean;
   readonly foreignContent: CrossAuthorContentResult["data"];
   readonly foreignContentPending: boolean;
+  // The co-authors' records never loaded: the form says so beside what it shows.
+  readonly foreignContentFailure: CrossAuthorContentResult["read"];
   readonly awaitingRoleRedirect: boolean;
   readonly awaitingCanonicalRedirect: boolean;
 }
@@ -153,11 +156,15 @@ export function useLeadFormData({
     errorSources,
   });
 
+  const { read } = foreignContent;
+
   return {
     ...view,
     ...visibility,
+    readState: withSideRead(view.readState, read),
     foreignContent: foreignContent.data,
     foreignContentPending: foreignContent.isPending,
+    foreignContentFailure: read?.isError && read.data === undefined ? read : null,
     awaitingRoleRedirect: shouldRouteHeadLikeAwayFromLeadForm,
     awaitingCanonicalRedirect:
       !!redirectToCanonical && !pinnedReportId && view.activeReportId !== null,

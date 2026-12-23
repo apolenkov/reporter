@@ -24,6 +24,10 @@ import {
 registerE2eHooks();
 const SAVE_ROUTE = "**/trpc/*reports.saveDraft*";
 
+type RetainedKind = "risk" | "decision";
+type RetainedTarget = Awaited<ReturnType<typeof readRetainedCopyState>>["target"];
+type CopiedRecord = RetainedTarget["risks"][number] | RetainedTarget["decisions"][number];
+
 async function clickMatching(role: string, name: RegExp): Promise<void> {
   const observed = await waitSnapshot(
     (data) => refsByRole(data, role, name).length === 1,
@@ -34,7 +38,7 @@ async function clickMatching(role: string, name: RegExp): Promise<void> {
   await command(["click", ref]);
 }
 
-async function openRetainedCopy(kind: "risk" | "decision", text: string): Promise<void> {
+async function openRetainedCopy(kind: RetainedKind, text: string): Promise<void> {
   // The main menu also has a History link on a wide screen.
   const breadcrumb = 'nav[aria-label="Breadcrumb"] a';
   await command(["wait", breadcrumb]);
@@ -63,6 +67,23 @@ async function openRetainedCopy(kind: "risk" | "decision", text: string): Promis
     name: `Add ${kind} to ${LEAD_FORM_FIXTURE.activityName}`,
   });
   await command(["wait", "--fn", "!new URL(location.href).searchParams.has('copyStableId')"]);
+}
+
+function assertCopiedRecord(copied: CopiedRecord, kind: RetainedKind): void {
+  assert.equal(copied.activityId, RETAINED_COPY_FIXTURE.activityId);
+  assert.equal(copied.impact, null);
+  assert.deepEqual(copied.recordComments, []);
+  assert.notEqual(
+    copied.stableId,
+    kind === "risk" ? RETAINED_COPY_FIXTURE.riskStableId : RETAINED_COPY_FIXTURE.decisionStableId,
+  );
+  if ("resolvedAt" in copied) {
+    assert.equal(copied.resolvedAt, null);
+    assert.equal(copied.owner, LEAD_FORM_FIXTURE.leadName);
+  } else {
+    assert.equal(copied.severity, "blocked");
+    assert.equal(copied.mitigation, "Retained mitigation");
+  }
 }
 
 for (const kind of ["risk", "decision"] as const) {
@@ -111,20 +132,7 @@ for (const kind of ["risk", "decision"] as const) {
     assert.equal(records.length, 1, "Retry must create exactly one new lineage");
     const copied = records[0];
     assert(copied);
-    assert.equal(copied.activityId, RETAINED_COPY_FIXTURE.activityId);
-    assert.equal(copied.impact, null);
-    assert.deepEqual(copied.recordComments, []);
-    assert.notEqual(
-      copied.stableId,
-      kind === "risk" ? RETAINED_COPY_FIXTURE.riskStableId : RETAINED_COPY_FIXTURE.decisionStableId,
-    );
-    if ("resolvedAt" in copied) {
-      assert.equal(copied.resolvedAt, null);
-      assert.equal(copied.owner, LEAD_FORM_FIXTURE.leadName);
-    } else {
-      assert.equal(copied.severity, "blocked");
-      assert.equal(copied.mitigation, "Retained mitigation");
-    }
+    assertCopiedRecord(copied, kind);
   });
 }
 

@@ -329,9 +329,11 @@ describe("buildUserSession — first-login create race (P2002 reread)", () => {
       role: "viewer",
     };
 
-    await expect(buildUserSession(prisma, profile, failIfProvisioned)).rejects.toThrow(
-      SamlIdentityMismatchError,
+    const refusal: unknown = await buildUserSession(prisma, profile, failIfProvisioned).catch(
+      (error: unknown) => error,
     );
+    expect(refusal).toBeInstanceOf(SamlIdentityMismatchError);
+    expect(String(refusal).toLowerCase()).not.toContain(profile.email.toLowerCase());
   });
 
   it("re-throws when create fails for a non-unique reason", async () => {
@@ -415,9 +417,11 @@ describe("buildUserSession — samlId identity cross-check", () => {
       role: "lead",
     };
 
-    await expect(buildUserSession(prisma, profile, failIfProvisioned)).rejects.toThrow(
-      SamlIdentityMismatchError,
+    const refusal: unknown = await buildUserSession(prisma, profile, failIfProvisioned).catch(
+      (error: unknown) => error,
     );
+    expect(refusal).toBeInstanceOf(SamlIdentityMismatchError);
+    expect(String(refusal).toLowerCase()).not.toContain(EXISTING_USER.email.toLowerCase());
 
     // Refusal, not reconciliation: neither the re-link (update) nor the
     // auto-create (writeProvisionedUser's create path) may run.
@@ -464,9 +468,11 @@ describe("buildUserSession — samlId identity cross-check", () => {
       role: "lead",
     };
 
-    await expect(buildUserSession(prisma, profile, failIfProvisioned)).rejects.toThrow(
-      SamlIdentityMismatchError,
+    const refusal: unknown = await buildUserSession(prisma, profile, failIfProvisioned).catch(
+      (error: unknown) => error,
     );
+    expect(refusal).toBeInstanceOf(SamlIdentityMismatchError);
+    expect(String(refusal).toLowerCase()).not.toContain(EXISTING_USER.email.toLowerCase());
     expect(prisma.user.create).not.toHaveBeenCalled();
   });
 });

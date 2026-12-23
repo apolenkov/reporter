@@ -17,6 +17,9 @@
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true,
+    "allowUnreachableCode": false,
+    "allowUnusedLabels": false,
+    "noUncheckedSideEffectImports": true,
     // Exception (erasableSyntaxOnly): apps/api uses NestJS decorators and DI
     // parameter properties, and apps/web imports the API router types; both
     // override this flag with a reason in their tsconfig.json. Every other

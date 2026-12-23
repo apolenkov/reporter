@@ -1,6 +1,6 @@
 # Every editable section and canonical dialog
 
-Part of [Lead form regression coverage](COVERAGE.md).
+Part of [Lead form regression coverage](coverage.md).
 
 ## Every editable section and canonical dialog
 

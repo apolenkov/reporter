@@ -7,6 +7,7 @@ import {
   addPausedReasonIssues,
   itemTypeSchema,
   itemWorkflowStatusSchema,
+  type ProductParent,
   riskSeveritySchema,
   SAFE_TEXT_MAX_LENGTH,
   safeText,
@@ -130,10 +131,11 @@ const addReadParentXorIssues = (
   ctx: z.RefinementCtx,
 ): void => {
   const productId = productPath === "productId" ? value.productId : value.projectId;
-  if (!addParentXorIssue(productId, value.activityId, productPath, ctx)) {
+  const parents = { productId, activityId: value.activityId };
+  if (!addParentXorIssue(parents, productPath, ctx)) {
     return;
   }
-  addParentStageIssues(productId, value.activityId, value.stageNames.length, ctx);
+  addParentStageIssues(parents, value.stageNames.length, ctx);
 };
 
 /** Accepts the shared fields of an item draft or read model. */
@@ -153,7 +155,9 @@ const itemReadModelObjectSchema = itemInputObjectSchema.extend({
 
 /** Describes an item returned to its author-visible report clients. */
 export const itemReadModelSchema = itemReadModelObjectSchema
-  .superRefine((value, ctx) => addReadParentXorIssues(value, "projectId", ctx))
+  .superRefine((value, ctx) => {
+    addReadParentXorIssues(value, "projectId", ctx);
+  })
   .superRefine(addPausedReasonIssues)
   .readonly();
 
@@ -166,7 +170,9 @@ export const sharedItemReadModelSchema = itemReadModelObjectSchema
     resolution: z.never().optional(),
     outcomeHistory: z.never().optional(),
   })
-  .superRefine((value, ctx) => addReadParentXorIssues(value, "projectId", ctx))
+  .superRefine((value, ctx) => {
+    addReadParentXorIssues(value, "projectId", ctx);
+  })
   .readonly();
 
 const riskInputObjectSchema = z.object({
@@ -194,13 +200,17 @@ const riskReadModelObjectSchema = riskInputObjectSchema.extend({
 
 /** Describes a risk returned to report clients with review comments. */
 export const riskReadModelSchema = riskReadModelObjectSchema
-  .superRefine((value, ctx) => addReadParentXorIssues(value, "projectId", ctx))
+  .superRefine((value, ctx) => {
+    addReadParentXorIssues(value, "projectId", ctx);
+  })
   .readonly();
 
 /** Describes a risk in the co-lead shared lens with comments omitted. */
 export const sharedRiskReadModelSchema = riskReadModelObjectSchema
   .extend({ comments: z.never().optional() })
-  .superRefine((value, ctx) => addReadParentXorIssues(value, "projectId", ctx))
+  .superRefine((value, ctx) => {
+    addReadParentXorIssues(value, "projectId", ctx);
+  })
   .readonly();
 
 const decisionInputObjectSchema = z.object({
@@ -229,13 +239,17 @@ const decisionReadModelObjectSchema = decisionInputObjectSchema.extend({
 
 /** Describes a decision returned to report clients with review comments. */
 export const decisionReadModelSchema = decisionReadModelObjectSchema
-  .superRefine((value, ctx) => addReadParentXorIssues(value, "productId", ctx))
+  .superRefine((value, ctx) => {
+    addReadParentXorIssues(value, "productId", ctx);
+  })
   .readonly();
 
 /** Describes a decision in the co-lead shared lens with comments omitted. */
 export const sharedDecisionReadModelSchema = decisionReadModelObjectSchema
   .extend({ comments: z.never().optional() })
-  .superRefine((value, ctx) => addReadParentXorIssues(value, "productId", ctx))
+  .superRefine((value, ctx) => {
+    addReadParentXorIssues(value, "productId", ctx);
+  })
   .readonly();
 
 const addParentXorIssues = (
@@ -243,18 +257,18 @@ const addParentXorIssues = (
     readonly activityId?: string | null | undefined;
     readonly stageNames?: readonly string[] | undefined;
   },
-  productId: string | null | undefined,
-  productPath: "projectId" | "productId",
+  { productId, productPath }: ProductParent,
   ctx: z.RefinementCtx,
 ): void => {
-  addParentXorIssue(productId, value.activityId, productPath, ctx);
-  addParentStageIssues(productId, value.activityId, value.stageNames?.length ?? 0, ctx);
+  const parents = { productId, activityId: value.activityId };
+  addParentXorIssue(parents, productPath, ctx);
+  addParentStageIssues(parents, value.stageNames?.length ?? 0, ctx);
 };
 
 /** Validates an item write against parent and workflow-status invariants. */
 export const itemWriteSchema = itemInputObjectSchema
   .superRefine((value, ctx) => {
-    addParentXorIssues(value, value.projectId, "projectId", ctx);
+    addParentXorIssues(value, { productId: value.projectId, productPath: "projectId" }, ctx);
     addPausedReasonIssues(value, ctx);
     addNextStepTextIssue(value, ctx);
   })
@@ -262,10 +276,14 @@ export const itemWriteSchema = itemInputObjectSchema
 
 /** Validates a risk write against its product-or-activity parent invariant. */
 export const riskWriteSchema = riskInputObjectSchema
-  .superRefine((value, ctx) => addParentXorIssues(value, value.projectId, "projectId", ctx))
+  .superRefine((value, ctx) => {
+    addParentXorIssues(value, { productId: value.projectId, productPath: "projectId" }, ctx);
+  })
   .readonly();
 
 /** Validates a decision write against its product-or-activity parent invariant. */
 export const decisionWriteSchema = decisionInputObjectSchema
-  .superRefine((value, ctx) => addParentXorIssues(value, value.productId, "productId", ctx))
+  .superRefine((value, ctx) => {
+    addParentXorIssues(value, { productId: value.productId, productPath: "productId" }, ctx);
+  })
   .readonly();

@@ -1,5 +1,10 @@
 import type { PrismaService } from "../../../infrastructure/prisma/prisma.service.js";
-import { accessWhere, mapFeedback, queryWhere } from "./product-feedback.prisma-support.js";
+import {
+  accessWhere,
+  type FeedbackRow,
+  mapFeedback,
+  queryWhere,
+} from "./product-feedback.prisma-support.js";
 import {
   type FeedbackAccess,
   FeedbackNotFoundError,
@@ -12,6 +17,17 @@ import {
 } from "./product-feedback.repository.js";
 const MAX_PAGE_SIZE = 100;
 const DEFAULT_PAGE_SIZE = 50;
+
+// The focused record stays visible on the first page even when it sorts below the page limit.
+function pinFocused(
+  rows: FeedbackRow[],
+  focused: FeedbackRow | null,
+  limit: number,
+): FeedbackRow[] {
+  return focused && !rows.some((row) => row.id === focused.id)
+    ? [focused, ...rows.slice(0, Math.max(0, limit - 1))]
+    : rows;
+}
 
 export class ProductFeedbackPrismaRepository implements ProductFeedbackRepository {
   constructor(private readonly prisma: PrismaService) {}
@@ -43,10 +59,7 @@ export class ProductFeedbackPrismaRepository implements ProductFeedbackRepositor
         : Promise.resolve(null),
     ]);
     const [rows, total] = result;
-    const visibleRows =
-      focused && !rows.some((row) => row.id === focused.id)
-        ? [focused, ...rows.slice(0, Math.max(0, limit - 1))]
-        : rows;
+    const visibleRows = pinFocused(rows, focused, limit);
     return { feedbacks: visibleRows.map(mapFeedback), total };
   }
 

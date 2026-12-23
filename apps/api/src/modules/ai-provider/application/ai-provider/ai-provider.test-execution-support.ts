@@ -3,7 +3,10 @@ import {
   buildEmbeddingScopeIdentity,
   buildGenerationCompatibilityIdentity,
 } from "../../domain/provider-identities.js";
-import type { ResolvedCompositeProviderProfile } from "../../domain/provider-profile.js";
+import type {
+  ResolvedCompositeProviderProfile,
+  ResolvedEmbeddingProfile,
+} from "../../domain/provider-profile.js";
 import type { StoredAiProviderRevision } from "../../infrastructure/ai-provider/ai-provider.repository.js";
 import { AI_PROVIDER_TEST_SUITE_VERSION } from "../../infrastructure/ai-provider-test.queue.js";
 import {
@@ -18,6 +21,18 @@ const requiredProviderValue = <Value>(value: Value | null): Value => {
     throw new AiProviderConfigurationError("Separate embedding connection is incomplete");
   }
   return value;
+};
+
+const separateEmbeddings = (
+  revision: StoredAiProviderRevision,
+  effective: ResolvedEmbeddingProfile,
+): ResolvedCompositeProviderProfile["embeddings"] => {
+  const connection = {
+    profile: toSharedProfile(requiredProviderValue(revision.embeddingProfile)),
+    baseUrl: requiredProviderValue(revision.embeddingBaseUrl),
+    endpointIdentity: requiredProviderValue(revision.embeddingEndpointIdentity),
+  };
+  return { mode: "separate", connection, effective: { ...effective, ...connection } };
 };
 
 export const compositeProfileFromRevision = (
@@ -42,23 +57,7 @@ export const compositeProfileFromRevision = (
   } as const;
   return revision.embeddingMode === "reuse_generation"
     ? { generation, embeddings: { mode: "reuse_generation", effective } }
-    : {
-        generation,
-        embeddings: {
-          mode: "separate",
-          connection: {
-            profile: toSharedProfile(requiredProviderValue(revision.embeddingProfile)),
-            baseUrl: requiredProviderValue(revision.embeddingBaseUrl),
-            endpointIdentity: requiredProviderValue(revision.embeddingEndpointIdentity),
-          },
-          effective: {
-            ...effective,
-            profile: toSharedProfile(requiredProviderValue(revision.embeddingProfile)),
-            baseUrl: requiredProviderValue(revision.embeddingBaseUrl),
-            endpointIdentity: requiredProviderValue(revision.embeddingEndpointIdentity),
-          },
-        },
-      };
+    : { generation, embeddings: separateEmbeddings(revision, effective) };
 };
 
 export const embeddingCredentialFor = (

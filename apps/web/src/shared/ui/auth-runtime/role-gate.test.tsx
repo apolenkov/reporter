@@ -5,15 +5,19 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // `server-only` inside get-server-session is aliased to a stub in
 // apps/web/vitest.config.ts, so the module itself is importable here; the
-// network-touching getServerSession is mocked below.
-import { getServerSession } from "../../server/auth/get-server-session";
+// network-touching resolveServerSession is mocked below.
+import { resolveServerSession } from "../../server/auth/get-server-session";
 import { RoleGate } from "./role-gate";
 
 vi.mock("../../server/auth/get-server-session", () => ({
-  getServerSession: vi.fn(),
+  resolveServerSession: vi.fn(),
 }));
 
-const mockedGetServerSession = vi.mocked(getServerSession);
+const mockedResolveServerSession = vi.mocked(resolveServerSession);
+
+function authenticated(session: UserSession) {
+  return { status: "authenticated" as const, session };
+}
 
 const baseSession: UserSession = {
   userId: "a0000000-0000-4000-8000-000000000001",
@@ -47,11 +51,11 @@ function expectForbiddenWall(homeHref: string) {
 
 describe("RoleGate (ui-role-route-access)", () => {
   beforeEach(() => {
-    mockedGetServerSession.mockReset();
+    mockedResolveServerSession.mockReset();
   });
 
   it("renders children unwrapped when the session role is allowed", async () => {
-    mockedGetServerSession.mockResolvedValue(sessionWithRole("head"));
+    mockedResolveServerSession.mockResolvedValue(authenticated(sessionWithRole("head")));
     const { container } = await renderGate(["head", "admin"]);
     expect(screen.getByTestId("gated-child")).toBeInTheDocument();
     // No wrapper element: the child is the container's only direct child.
@@ -60,20 +64,27 @@ describe("RoleGate (ui-role-route-access)", () => {
   });
 
   it("denies a role outside allowedRoles with the joined label and the role's home", async () => {
-    mockedGetServerSession.mockResolvedValue(sessionWithRole("viewer"));
+    mockedResolveServerSession.mockResolvedValue(authenticated(sessionWithRole("viewer")));
     await renderGate(["head", "admin"]);
     expect(screen.getByText(/available to the head or admin role only/i)).toBeInTheDocument();
     expectForbiddenWall("/reports/latest");
   });
 
   it("denies an anonymous visitor with the / home fallback", async () => {
-    mockedGetServerSession.mockResolvedValue(null);
+    mockedResolveServerSession.mockResolvedValue({ status: "anonymous" });
     await renderGate(["admin"]);
     expectForbiddenWall("/");
   });
 
+  it("renders children when the session cannot be checked instead of denying access", async () => {
+    mockedResolveServerSession.mockResolvedValue({ status: "unavailable" });
+    await renderGate(["admin"]);
+    expect(screen.getByTestId("gated-child")).toBeInTheDocument();
+    expect(screen.queryByText(/page unavailable/i)).not.toBeInTheDocument();
+  });
+
   it("denies a lead with the lead's own report home", async () => {
-    mockedGetServerSession.mockResolvedValue(sessionWithRole("lead"));
+    mockedResolveServerSession.mockResolvedValue(authenticated(sessionWithRole("lead")));
     await renderGate(["head", "admin"]);
     expectForbiddenWall("/reporter/report");
   });
@@ -81,19 +92,19 @@ describe("RoleGate (ui-role-route-access)", () => {
   // Pins the lead-preview exactly-lead semantics BEFORE the page migrates:
   // head and admin pass the /reporter layout but must NOT pass a ["lead"] gate.
   it('allowedRoles=["lead"] denies head, with head home', async () => {
-    mockedGetServerSession.mockResolvedValue(sessionWithRole("head"));
+    mockedResolveServerSession.mockResolvedValue(authenticated(sessionWithRole("head")));
     await renderGate(["lead"]);
     expectForbiddenWall("/head/dashboard");
   });
 
   it('allowedRoles=["lead"] denies admin, with admin home', async () => {
-    mockedGetServerSession.mockResolvedValue(sessionWithRole("admin"));
+    mockedResolveServerSession.mockResolvedValue(authenticated(sessionWithRole("admin")));
     await renderGate(["lead"]);
     expectForbiddenWall("/admin");
   });
 
   it('allowedRoles=["lead"] allows lead', async () => {
-    mockedGetServerSession.mockResolvedValue(sessionWithRole("lead"));
+    mockedResolveServerSession.mockResolvedValue(authenticated(sessionWithRole("lead")));
     await renderGate(["lead"]);
     expect(screen.getByTestId("gated-child")).toBeInTheDocument();
     expect(screen.queryByText(/page unavailable/i)).not.toBeInTheDocument();

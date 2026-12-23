@@ -23,6 +23,13 @@ type Command = ResolvePlanInput | RestorePlanInput | PromotePlanInput;
 type OutcomeTargetActor = Prisma.UserGetPayload<{
   select: { id: true; name: true; isActive: true };
 }>;
+interface OutcomeRequester {
+  readonly userId: string;
+  readonly operation: OutcomeCommandOperation;
+}
+type OutcomeSectionRow = Prisma.ReportSectionGetPayload<{
+  include: typeof reportSectionFullInclude;
+}>;
 interface ReplayedOutcomeTarget {
   section: ItemOutcomeResult["section"];
   stableId: string;
@@ -60,65 +67,83 @@ function receiptMatches(
   );
 }
 
-export async function loadOutcomeTarget(
-  tx: Prisma.TransactionClient,
-  command: Command,
-  userId: string,
-  operation: OutcomeCommandOperation,
-): Promise<LoadedOutcomeTarget> {
+async function lockOutcomeSection(tx: Prisma.TransactionClient, reportSectionId: string) {
   // Prisma's callback deadline cannot interrupt an in-flight pg lock wait.
   await tx.$executeRaw`SET LOCAL lock_timeout = '15s'`;
   await lockStatusGraph(tx);
   const gate = await lockCurrentEditableReport(tx, {
-    sectionId: command.reportSectionId,
+    sectionId: reportSectionId,
   });
   const row = await tx.reportSection.findUnique({
-    where: { id: command.reportSectionId },
+    where: { id: reportSectionId },
     include: reportSectionFullInclude,
   });
-  if (row?.authorId !== userId || gate.kind === "not-found") {
-    throw new LeadFormDomainError(SECTION_UNAVAILABLE);
-  }
+  return { gate, row };
+}
+
+async function readActiveActor(
+  tx: Prisma.TransactionClient,
+  userId: string,
+): Promise<OutcomeTargetActor> {
   const actor = await tx.user.findUnique({
     where: { id: userId },
     select: { id: true, name: true, isActive: true },
   });
   if (!actor?.isActive) throw new LeadFormDomainError(SECTION_UNAVAILABLE);
-  const section = mapPrismaToReportSection(row);
-  const requestHash = outcomeCommandHash(command, operation);
+  return actor;
+}
+
+async function findOutcomeReplay(
+  tx: Prisma.TransactionClient,
+  commandId: string,
+  expected: OutcomeRequester & { readonly row: OutcomeSectionRow; readonly requestHash: string },
+): Promise<ReplayedOutcomeTarget | null> {
+  const { row, userId, operation, requestHash } = expected;
   const receipt = await tx.itemOutcomeEvent.findUnique({
-    where: { id: command.commandId },
+    where: { id: commandId },
   });
-  if (receipt) {
-    if (
-      !receiptMatches(receipt, {
-        reportSectionId: row.id,
-        userId,
-        operation,
-        requestHash,
-      })
-    ) {
-      throw new LeadFormConstraintError(
-        "This command identifier has already been used for another action.",
-      );
-    }
-    return {
-      section,
-      actor,
-      requestHash,
-      replay: {
-        section: await authorFormSectionOf(tx, row, userId),
-        stableId: receipt.stableId,
-        replayed: true,
-      } satisfies ItemOutcomeResult,
-    };
+  if (!receipt) return null;
+  if (!receiptMatches(receipt, { reportSectionId: row.id, userId, operation, requestHash })) {
+    throw new LeadFormConstraintError(
+      "This command identifier has already been used for another action.",
+    );
   }
-  if (gate.kind !== "editable" || row.status !== "draft") {
+  return {
+    section: await authorFormSectionOf(tx, row, userId),
+    stableId: receipt.stableId,
+    replayed: true,
+  } satisfies ItemOutcomeResult;
+}
+
+function assertEditableDraft(
+  gateKind: Awaited<ReturnType<typeof lockCurrentEditableReport>>["kind"],
+  row: OutcomeSectionRow,
+  expectedVersion: number,
+): void {
+  if (gateKind !== "editable" || row.status !== "draft") {
     throw new LeadFormConstraintError("Plan outcomes can only be changed in an editable draft.");
   }
-  if (row.version !== command.version) {
+  if (row.version !== expectedVersion) {
     throw new SectionVersionConflictError(VERSION_CONFLICT);
   }
+}
+
+export async function loadOutcomeTarget(
+  tx: Prisma.TransactionClient,
+  command: Command,
+  { userId, operation }: OutcomeRequester,
+): Promise<LoadedOutcomeTarget> {
+  const { gate, row } = await lockOutcomeSection(tx, command.reportSectionId);
+  if (row?.authorId !== userId || gate.kind === "not-found") {
+    throw new LeadFormDomainError(SECTION_UNAVAILABLE);
+  }
+  const actor = await readActiveActor(tx, userId);
+  const section = mapPrismaToReportSection(row);
+  const requestHash = outcomeCommandHash(command, operation);
+  const expected = { row, userId, operation, requestHash };
+  const replay = await findOutcomeReplay(tx, command.commandId, expected);
+  if (replay) return { section, actor, requestHash, replay };
+  assertEditableDraft(gate.kind, row, command.version);
   return { section, actor, requestHash, replay: null };
 }
 
@@ -145,9 +170,7 @@ export async function advanceOutcomeVersion(
 // the private-draft entitlement keeps the complete projection.
 async function authorFormSectionOf(
   tx: Prisma.TransactionClient,
-  row: Prisma.ReportSectionGetPayload<{
-    include: typeof reportSectionFullInclude;
-  }>,
+  row: OutcomeSectionRow,
   actorId: string,
 ): Promise<ItemOutcomeResult["section"]> {
   const entitled = await tx.reportSection.findFirst({
@@ -157,19 +180,23 @@ async function authorFormSectionOf(
   return entitled ? mapPrismaToAuthorReportSection(row) : mapPrismaToReportSection(row);
 }
 
+interface ResultTarget {
+  readonly section: { readonly reportSectionId: string };
+  readonly actor: { readonly id: string };
+}
+
 export async function readOutcomeResult(
   tx: Prisma.TransactionClient,
-  reportSectionId: string,
+  { section, actor }: ResultTarget,
   stableId: string,
-  actorId: string,
 ): Promise<ItemOutcomeResult> {
   const row = await tx.reportSection.findUnique({
-    where: { id: reportSectionId },
+    where: { id: section.reportSectionId },
     include: reportSectionFullInclude,
   });
   if (!row) throw new LeadFormDomainError(SECTION_UNAVAILABLE);
   return {
-    section: await authorFormSectionOf(tx, row, actorId),
+    section: await authorFormSectionOf(tx, row, actor.id),
     stableId,
     replayed: false,
   };

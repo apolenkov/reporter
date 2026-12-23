@@ -26,6 +26,63 @@ type FieldProps = Readonly<{
   className?: string | undefined;
 }>;
 
+function useFieldIds({ id, hint, error }: Pick<FieldProps, "id" | "hint" | "error">) {
+  const generatedId = React.useId();
+  const controlId = id ?? generatedId;
+  const hintId = hint ? `${controlId}-hint` : undefined;
+  const errorId = error ? `${controlId}-error` : undefined;
+  const describedBy = [hintId, errorId].filter(Boolean).join(" ") || undefined;
+  return { controlId, hintId, errorId, describedBy };
+}
+
+type FieldLabelProps = Readonly<{
+  controlId: string;
+  required: boolean;
+  markOptional: boolean;
+  children: React.ReactNode;
+}>;
+
+function FieldLabel({
+  controlId,
+  required,
+  markOptional,
+  children,
+}: FieldLabelProps): React.JSX.Element {
+  const text = useUiText();
+  return (
+    <div className="text-compact text-muted-foreground">
+      <label
+        htmlFor={controlId}
+        // The control itself reports "required", so the star is silent for screen readers.
+        className={cn("font-semibold", required && "after:content-['_*'_/_'']")}
+      >
+        {children}
+      </label>
+      {markOptional && !required ? <span> ({text.optional})</span> : null}
+    </div>
+  );
+}
+
+type FieldMessagesProps = Pick<FieldProps, "hint" | "error"> &
+  Readonly<{ hintId: string | undefined; errorId: string | undefined }>;
+
+function FieldMessages({ hint, hintId, error, errorId }: FieldMessagesProps): React.JSX.Element {
+  return (
+    <>
+      {hint ? (
+        <div id={hintId} className="text-compact text-muted-foreground">
+          {hint}
+        </div>
+      ) : null}
+      {error ? (
+        <p id={errorId} role="alert" className="text-compact text-destructive">
+          {error}
+        </p>
+      ) : null}
+    </>
+  );
+}
+
 /** Label, hint and error around one control; the control picks up its ids and state. */
 export function Field({
   label,
@@ -37,38 +94,17 @@ export function Field({
   error,
   className,
 }: FieldProps): React.JSX.Element {
-  const text = useUiText();
-  const generatedId = React.useId();
-  const controlId = id ?? generatedId;
-  const hintId = hint ? `${controlId}-hint` : undefined;
-  const errorId = error ? `${controlId}-error` : undefined;
-  const describedBy = [hintId, errorId].filter(Boolean).join(" ") || undefined;
+  const { controlId, hintId, errorId, describedBy } = useFieldIds({ id, hint, error });
 
   return (
     <div data-slot="field" className={cn("flex min-w-0 flex-col gap-1", className)}>
-      <div className="text-compact text-muted-foreground">
-        <label
-          htmlFor={controlId}
-          // The control itself reports "required", so the star is silent for screen readers.
-          className={cn("font-semibold", required && "after:content-['_*'_/_'']")}
-        >
-          {label}
-        </label>
-        {markOptional && !required ? <span> ({text.optional})</span> : null}
-      </div>
+      <FieldLabel controlId={controlId} required={required} markOptional={markOptional}>
+        {label}
+      </FieldLabel>
       <FieldContext value={{ id: controlId, required, invalid: Boolean(error), describedBy }}>
         {children}
       </FieldContext>
-      {hint ? (
-        <div id={hintId} className="text-compact text-muted-foreground">
-          {hint}
-        </div>
-      ) : null}
-      {error ? (
-        <p id={errorId} role="alert" className="text-compact text-destructive">
-          {error}
-        </p>
-      ) : null}
+      <FieldMessages hint={hint} hintId={hintId} error={error} errorId={errorId} />
     </div>
   );
 }

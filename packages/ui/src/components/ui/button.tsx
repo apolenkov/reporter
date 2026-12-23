@@ -18,8 +18,8 @@ const buttonVariants = cva(
         default: "bg-brand-accent text-primary-foreground hover:bg-primary",
         destructive: "bg-destructive text-destructive-foreground hover:bg-destructive/90",
         "destructive-outline":
-          "border-destructive/60 bg-card text-destructive hover:bg-status-blocked-bg",
-        outline: "border-border-strong bg-card text-foreground hover:bg-surface-hover",
+          "border-destructive bg-card text-destructive hover:bg-status-blocked-bg",
+        outline: "border-input bg-card text-foreground hover:bg-surface-hover",
         secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/80",
         ghost: "text-foreground hover:bg-accent hover:text-accent-foreground",
         link: "text-primary underline-offset-4 hover:underline",
@@ -51,6 +51,46 @@ type ButtonProps = React.ComponentProps<"button"> &
     onUnavailable?: () => void;
   };
 
+function buttonClassName({
+  variant,
+  size,
+  className,
+}: Pick<ButtonProps, "variant" | "size" | "className">): string {
+  return cn(variant !== "bare" && PAINTED_CLASS, buttonVariants({ variant, size, className }));
+}
+
+function isUnavailable(busy: boolean, ariaDisabled: ButtonProps["aria-disabled"]): boolean {
+  return busy || ariaDisabled === true || ariaDisabled === "true";
+}
+
+interface ClickGate {
+  busy: boolean;
+  unavailable: boolean;
+  onClick: ButtonProps["onClick"];
+  onUnavailable: ButtonProps["onUnavailable"];
+}
+
+/** An unavailable button stays focusable, so its clicks are swallowed here. */
+function gatedClick({ busy, unavailable, onClick, onUnavailable }: ClickGate) {
+  return (event: React.MouseEvent<HTMLButtonElement>): void => {
+    if (unavailable) {
+      event.preventDefault();
+      if (!busy) onUnavailable?.();
+      return;
+    }
+    onClick?.(event);
+  };
+}
+
+function SpinningContent({ children }: Readonly<React.PropsWithChildren>): React.JSX.Element {
+  return (
+    <>
+      <LoaderCircle aria-hidden="true" className="animate-spin motion-reduce:animate-none" />
+      {children}
+    </>
+  );
+}
+
 /**
  * Primary action control; set asChild to render via Slot instead of a button.
  */
@@ -66,39 +106,21 @@ function Button({
   ...props
 }: Readonly<ButtonProps>): React.JSX.Element {
   const Comp = asChild ? Slot.Root : "button";
-  const unavailable = busy || props["aria-disabled"] === true || props["aria-disabled"] === "true";
-  const explicitBusy = props["aria-busy"];
-  const explicitDisabled = props["aria-disabled"];
+  const unavailable = isUnavailable(busy, props["aria-disabled"]);
 
   return (
     <Comp
       data-slot="button"
       data-variant={variant}
       data-size={size}
-      className={cn(
-        variant !== "bare" && PAINTED_CLASS,
-        buttonVariants({ variant, size, className }),
-      )}
+      className={buttonClassName({ variant, size, className })}
       {...props}
-      aria-busy={busy ? true : explicitBusy}
-      aria-disabled={unavailable ? true : explicitDisabled}
-      onClick={(event) => {
-        if (unavailable) {
-          event.preventDefault();
-          if (!busy) onUnavailable?.();
-          return;
-        }
-        onClick?.(event);
-      }}
+      aria-busy={busy ? true : props["aria-busy"]}
+      aria-disabled={unavailable ? true : props["aria-disabled"]}
+      onClick={gatedClick({ busy, unavailable, onClick, onUnavailable })}
     >
-      {busy && !asChild ? (
-        <>
-          <LoaderCircle aria-hidden="true" className="animate-spin motion-reduce:animate-none" />
-          {children}
-        </>
-      ) : (
-        children
-      )}
+      {/* Slot needs the caller's own single child, so asChild never gets the spinner. */}
+      {busy && !asChild ? <SpinningContent>{children}</SpinningContent> : children}
     </Comp>
   );
 }

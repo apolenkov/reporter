@@ -1,3 +1,4 @@
+import { TRPCClientError } from "@trpc/client";
 import { describe, expect, it, vi } from "vitest";
 
 import { mockReplace, mockSearchParams } from "./head-report-shell.test-support";
@@ -264,10 +265,26 @@ describe("HeadReportShell slides header parity", () => {
 
     expect(screen.getByText(/Week 24/)).toBeInTheDocument();
     const badge = screen.getByTestId("head-slides-lifecycle-badge");
-    expect(badge).toHaveTextContent("Live · 5/10 Submitted");
+    expect(badge).toHaveTextContent("Live · 5 of 10 reporters submitted");
     expect(screen.getByRole("heading", { name: "Summary report" })).toBeInTheDocument();
     expect(screen.getByText("Portfolio report")).toBeInTheDocument();
     // The lead's own report of the week has a tab too, so this one says which it is.
     expect(document.title).toMatch(/^Week 24, .+ · Summary report · Organization$/u);
+  });
+});
+describe("HeadReportShell slides link that opens nothing", () => {
+  it("shows that the report is not found in place of the slides header and deck", () => {
+    const missing = new TRPCClientError("Invalid report link.");
+    Object.defineProperty(missing, "data", { value: { code: "NOT_FOUND", httpStatus: 404 } });
+    vi.mocked(useQuery).mockImplementation((opts: Parameters<typeof useQuery>[0]) =>
+      opts.queryKey[0] === "weeklyReport.get"
+        ? makeQueryState({ data: undefined, error: missing })
+        : makeQueryState({ data: { entries: [] } }),
+    );
+
+    render(<HeadReportShell reportId={TEST_REPORT_ID} mode="slides" />);
+
+    expect(screen.getByRole("heading", { level: 1, name: "Report not found" })).toBeInTheDocument();
+    expect(screen.queryByTestId("head-slides-client-stub")).not.toBeInTheDocument();
   });
 });

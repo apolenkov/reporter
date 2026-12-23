@@ -3,6 +3,7 @@ import type { Request, Response } from "express";
 import { describe, expect, it, vi } from "vitest";
 
 import { createNullAuditLogger } from "../../test-utils/audit-logger.js";
+import { createAuthController } from "./auth.controller";
 import { createLogoutHandler, deriveLogoutOrigins } from "./auth.routes";
 
 const STUB_ENV = { NODE_ENV: "test" } as NodeJS.ProcessEnv;
@@ -49,6 +50,10 @@ describe("deriveLogoutOrigins", () => {
 describe("createLogoutHandler origin gate", () => {
   const handler = createLogoutHandler({
     auditLogger: createNullAuditLogger(),
+    authController: createAuthController({
+      AUTH_JWT_SECRET: "logout-test-secret-32-characters-min",
+    }),
+    signInRevocation: { endSignIn: () => Promise.resolve() },
     env: STUB_ENV,
     allowedOrigins: deriveLogoutOrigins("https://app.example.com/", "https://www.example.com"),
   });

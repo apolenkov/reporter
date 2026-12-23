@@ -136,7 +136,7 @@ export function RecordComments({
     c.setDeleteCandidate(comments.find((candidate) => candidate.id === commentId) ?? null);
   };
   return (
-    <div className="mt-1.5 flex flex-col gap-2 pl-2 md:pl-[calc(20px+3px+124px+3.5rem)]">
+    <div className="mt-1.5 flex flex-col gap-2 pl-2 md:pl-[calc(1.25rem+0.1875rem+7.75rem+3.5rem)]">
       {hasComments ? (
         <RecordCommentThread
           comments={comments}

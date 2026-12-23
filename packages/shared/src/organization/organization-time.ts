@@ -18,13 +18,18 @@ export function organizationZoneLabel(timeZone: string, at: Date, locale: AppLoc
   return (offset?.value ?? timeZone).replace(/^GMT(?:\+0)?/u, "UTC");
 }
 
-/** A moment on the organization's clock with its zone: "Fri, Dec 25, 6:00 PM MSK". */
-export function formatOrganizationMoment(
+interface MomentTextFormat {
+  readonly locale: AppLocale;
+  readonly includeYear: boolean;
+}
+
+function formatOrganizationMomentText(
   moment: Date,
   timeZone: string,
-  locale: AppLocale,
+  { locale, includeYear }: MomentTextFormat,
 ): string {
   const text = new Intl.DateTimeFormat(INTL_LOCALES[locale], {
+    ...(includeYear ? { year: "numeric" } : {}),
     weekday: "short",
     day: "numeric",
     month: "short",
@@ -33,6 +38,46 @@ export function formatOrganizationMoment(
     timeZone,
   }).format(moment);
   return `${text} ${organizationZoneLabel(timeZone, moment, locale)}`;
+}
+
+function organizationYear(moment: Date, timeZone: string): number {
+  const year = new Intl.DateTimeFormat("en-US", { year: "numeric", timeZone })
+    .formatToParts(moment)
+    .find(({ type }) => type === "year")?.value;
+  return Number(year);
+}
+
+/** Clock time on the organization's clock with its zone: "14:05 MSK". */
+export function formatOrganizationClock(moment: Date, timeZone: string, locale: AppLocale): string {
+  const time = new Intl.DateTimeFormat(INTL_LOCALES[locale], {
+    hour: locale === "ru" ? "2-digit" : "numeric",
+    minute: "2-digit",
+    timeZone,
+  }).format(moment);
+  return `${time} ${organizationZoneLabel(timeZone, moment, locale)}`;
+}
+
+/** A moment on the organization's clock with its zone: "Fri, Dec 25, 6:00 PM MSK". */
+export function formatOrganizationMoment(
+  moment: Date,
+  timeZone: string,
+  locale: AppLocale,
+): string {
+  return formatOrganizationMomentText(moment, timeZone, { locale, includeYear: false });
+}
+
+/**
+ * A moment on the organization's clock with its zone and the year when it is
+ * not the current year there: "Wed, Dec 23, 2026, 9:59 AM MSK".
+ */
+export function formatOrganizationMomentWithYear(
+  moment: Date,
+  timeZone: string,
+  locale: AppLocale,
+  now: Date = new Date(),
+): string {
+  const includeYear = organizationYear(moment, timeZone) !== organizationYear(now, timeZone);
+  return formatOrganizationMomentText(moment, timeZone, { locale, includeYear });
 }
 
 /** A calendar day on the organization's clock: "Dec 25" / the matching local form. */

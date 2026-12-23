@@ -1,9 +1,8 @@
-import { type CarryOverExecution as PrismaCarryOverExecutionRow, Prisma } from "@prisma/client";
+import { Prisma } from "@prisma/client";
 import {
   type CarryOverExecution,
   carryOverExecutionSchema,
   type CarryOverRecord,
-  carryOverRecordSchema,
   type ReportSectionReadModel,
 } from "@weeklyreport/shared";
 
@@ -14,59 +13,8 @@ import {
   persistCarriedRowsForSection,
   requirePrimaryTargetSection,
 } from "../carry-over-row-writes";
+import { resolveExistingExecution } from "./carry-over.replay";
 import { CarryOverConflictError, type CarryOverResult } from "./carry-over.service";
-import {
-  areCarryOverRecordsCoveredBySections,
-  recordedTargetRows,
-} from "./carry-over-participants";
-
-export function mapPrismaToExecution(row: {
-  id: string;
-  sourceReportId: string;
-  targetReportId: string;
-  dedupeKey: string;
-  status: string;
-  createdAt: Date;
-  updatedAt: Date;
-  records: {
-    id: string;
-    executionId: string;
-    sourceItemId: string | null;
-    sourceDecisionId: string | null;
-    targetItemId: string | null;
-    targetDecisionId: string | null;
-    recordType: string;
-    createdAt: Date;
-  }[];
-}): { execution: CarryOverExecution; records: CarryOverRecord[] } {
-  const execution = carryOverExecutionSchema.parse({
-    id: row.id,
-    sourceReportId: row.sourceReportId,
-    targetReportId: row.targetReportId,
-    dedupeKey: row.dedupeKey,
-    status: row.status,
-    startedAt: row.createdAt,
-    completedAt: row.updatedAt,
-    carriedItemCount: row.records.filter((r) => r.recordType === "item").length,
-    carriedDecisionCount: row.records.filter((r) => r.recordType === "decision").length,
-  });
-
-  const records = row.records.map((r) =>
-    carryOverRecordSchema.parse({
-      id: r.id,
-      sourceReportId: row.sourceReportId,
-      targetReportId: row.targetReportId,
-      sourceItemId: r.sourceItemId,
-      targetItemId: r.targetItemId,
-      sourceDecisionId: r.sourceDecisionId,
-      targetDecisionId: r.targetDecisionId,
-      status: "completed",
-      carriedAt: r.createdAt,
-    }),
-  );
-
-  return { execution, records };
-}
 
 // Persist carried rows for EVERY target section on the create path — the
 // inserts are idempotent (skipDuplicates + upstream lineage filtering).
@@ -88,33 +36,54 @@ async function persistCarriedRowsForAllSections(
   }
 }
 
-// Re-check editability inside the txn; concurrent winner → resolve, don't insert phantom.
-export async function writeCarryOver(
+async function assertTargetStillEditable(
   tx: Prisma.TransactionClient,
-  execution: CarryOverExecution,
-  records: CarryOverRecord[],
-  targetSections: ReportSectionReadModel[],
-): Promise<CarryOverResult> {
-  const targetGate = await lockCurrentEditableReport(tx, {
-    reportId: execution.targetReportId,
-  });
+  targetReportId: string,
+): Promise<void> {
+  const targetGate = await lockCurrentEditableReport(tx, { reportId: targetReportId });
   if (targetGate.kind !== "editable") {
     throw new CarryOverConflictError(
       "Carry-over target period is no longer editable.",
       targetGate.kind === "not-editable" ? "target-not-editable" : "other",
     );
   }
+}
 
+async function lockWritableTargetSections(
+  tx: Prisma.TransactionClient,
+  targetReportId: string,
+  plannedTargetSections: readonly ReportSectionReadModel[],
+): Promise<ReportSectionReadModel[]> {
   const currentTargetSections = await lockAndReadTargetSections(
     tx,
-    execution.targetReportId,
-    targetSections.map((section) => section.reportSectionId),
+    targetReportId,
+    plannedTargetSections.map((section) => section.reportSectionId),
   );
   requirePrimaryTargetSection(currentTargetSections);
 
   if (currentTargetSections.some((section) => section.status === "submitted")) {
     throw new CarryOverConflictError("Carry-over cannot overwrite a submitted target section.");
   }
+  return currentTargetSections;
+}
+
+interface PlannedCarryOverRows {
+  readonly records: CarryOverRecord[];
+  readonly targetSections: ReportSectionReadModel[];
+}
+
+// Re-check editability inside the txn; concurrent winner → resolve, don't insert phantom.
+export async function writeCarryOver(
+  tx: Prisma.TransactionClient,
+  execution: CarryOverExecution,
+  planned: PlannedCarryOverRows,
+): Promise<CarryOverResult> {
+  await assertTargetStillEditable(tx, execution.targetReportId);
+  const currentTargetSections = await lockWritableTargetSections(
+    tx,
+    execution.targetReportId,
+    planned.targetSections,
+  );
 
   const existing = await tx.carryOverExecution.findFirst({
     where: {
@@ -126,35 +95,70 @@ export async function writeCarryOver(
   // A committed winner already persisted its rows; replaying it must stay a
   // read-only resolution, never re-execute the carried-row writes.
   if (existing) {
-    return resolveExistingExecution(tx, existing, execution, currentTargetSections);
+    return resolveExistingExecution(tx, existing, {
+      requestedExecution: execution,
+      currentTargetSections,
+    });
   }
 
+  return writeNewExecution(tx, execution, { planned, currentTargetSections });
+}
+
+interface NewExecutionRows {
+  readonly planned: PlannedCarryOverRows;
+  readonly currentTargetSections: readonly ReportSectionReadModel[];
+}
+
+async function persistAndReadBackSections(
+  tx: Prisma.TransactionClient,
+  targetReportId: string,
+  { planned, currentTargetSections }: NewExecutionRows,
+): Promise<ReportSectionReadModel[]> {
   const writableTargetSections = currentTargetSections.map((current) =>
     mergePlannedCarriedRows(
       current,
-      targetSections.find((planned) => planned.reportSectionId === current.reportSectionId),
-      records,
+      planned.targetSections.find((section) => section.reportSectionId === current.reportSectionId),
+      planned.records,
     ),
   );
 
   await persistCarriedRowsForAllSections(tx, writableTargetSections);
 
-  const persistedTargetSections = await readTargetSections(
+  return readTargetSections(
     tx,
-    execution.targetReportId,
+    targetReportId,
     currentTargetSections.map((section) => section.reportSectionId),
   );
-  const persistedRecords = recordsForNewPersistedRows(
-    records,
-    currentTargetSections,
-    persistedTargetSections,
-  );
-  const persistedExecution = carryOverExecutionSchema.parse({
+}
+
+function withPersistedCounts(
+  execution: CarryOverExecution,
+  persistedRecords: readonly CarryOverRecord[],
+): CarryOverExecution {
+  return carryOverExecutionSchema.parse({
     ...execution,
     carriedItemCount: persistedRecords.filter((record) => record.targetItemId !== null).length,
     carriedDecisionCount: persistedRecords.filter((record) => record.targetDecisionId !== null)
       .length,
   });
+}
+
+async function writeNewExecution(
+  tx: Prisma.TransactionClient,
+  execution: CarryOverExecution,
+  rows: NewExecutionRows,
+): Promise<CarryOverResult> {
+  const persistedTargetSections = await persistAndReadBackSections(
+    tx,
+    execution.targetReportId,
+    rows,
+  );
+  const persistedRecords = recordsForNewPersistedRows(
+    rows.planned.records,
+    rows.currentTargetSections,
+    persistedTargetSections,
+  );
+  const persistedExecution = withPersistedCounts(execution, persistedRecords);
   // Execution metadata follows the verified row readback. It remains atomic:
   // any metadata failure rolls back the earlier row and version writes.
   await createNewExecution(tx, persistedExecution, persistedRecords);
@@ -165,34 +169,32 @@ export async function writeCarryOver(
   };
 }
 
+function sectionItemIds(sections: readonly ReportSectionReadModel[]): ReadonlySet<string> {
+  return new Set(
+    sections.flatMap((section) =>
+      section.items.flatMap((item) => (item.id === undefined ? [] : [item.id])),
+    ),
+  );
+}
+
+function sectionDecisionIds(sections: readonly ReportSectionReadModel[]): ReadonlySet<string> {
+  return new Set(
+    sections.flatMap((section) =>
+      section.decisions.flatMap((decision) => (decision.id === undefined ? [] : [decision.id])),
+    ),
+  );
+}
+
 function recordsForNewPersistedRows(
   records: readonly CarryOverRecord[],
   before: readonly ReportSectionReadModel[],
   after: readonly ReportSectionReadModel[],
 ): CarryOverRecord[] {
-  const previousItemIds = new Set(
-    before.flatMap((section) =>
-      section.items.flatMap((item) => (item.id === undefined ? [] : [item.id])),
-    ),
-  );
-  const previousDecisionIds = new Set(
-    before.flatMap((section) =>
-      section.decisions.flatMap((decision) => (decision.id === undefined ? [] : [decision.id])),
-    ),
-  );
-  const newItemIds = new Set(
-    after.flatMap((section) =>
-      section.items.flatMap((item) =>
-        item.id === undefined || previousItemIds.has(item.id) ? [] : [item.id],
-      ),
-    ),
-  );
+  const previousItemIds = sectionItemIds(before);
+  const previousDecisionIds = sectionDecisionIds(before);
+  const newItemIds = new Set([...sectionItemIds(after)].filter((id) => !previousItemIds.has(id)));
   const newDecisionIds = new Set(
-    after.flatMap((section) =>
-      section.decisions.flatMap((decision) =>
-        decision.id === undefined || previousDecisionIds.has(decision.id) ? [] : [decision.id],
-      ),
-    ),
+    [...sectionDecisionIds(after)].filter((id) => !previousDecisionIds.has(id)),
   );
 
   return records.filter((record) =>
@@ -243,61 +245,6 @@ async function readTargetSections(
     const section = byId.get(sectionId);
     return section === undefined ? [] : [section];
   });
-}
-
-// Concurrent loser: return the winner's recorded rows, not the caller's phantom ids.
-async function resolveExistingExecution(
-  tx: Prisma.TransactionClient,
-  existing: PrismaCarryOverExecutionRow,
-  requestedExecution: CarryOverExecution,
-  currentTargetSections: readonly ReportSectionReadModel[],
-): Promise<CarryOverResult> {
-  const records = await tx.carryOverRecord.findMany({
-    where: { executionId: existing.id },
-  });
-  const mapped = mapPrismaToExecution({ ...existing, records });
-  const rows = recordedTargetRows(mapped.records);
-  if (
-    existing.id !== requestedExecution.id &&
-    !areCarryOverRecordsCoveredBySections(mapped.records, currentTargetSections)
-  ) {
-    // Only read additional owners of rows persisted by the winner. A submitted
-    // bystander in the same report is not a participant in this replay.
-    const others = await tx.reportSection.findMany({
-      where: {
-        reportId: existing.targetReportId,
-        id: { notIn: currentTargetSections.map((section) => section.reportSectionId) },
-        OR: rows.filter,
-      },
-      include: reportSectionFullInclude,
-      relationLoadStrategy: "join",
-    });
-    const sections = [...currentTargetSections, ...others.map(mapPrismaToReportSection)];
-    if (
-      sections.some((section) => section.status === "submitted" && rows.belongsTo(section)) ||
-      (!areCarryOverRecordsCoveredBySections(mapped.records, sections) &&
-        (await tx.reportSection.count({
-          where: { reportId: existing.targetReportId, status: "submitted" },
-        })) > 0)
-    ) {
-      throw new CarryOverConflictError(
-        "Cannot verify the editable sections of the winning carry-over.",
-      );
-    }
-    return {
-      ...mapped,
-      // A recorded ID may have been deleted since the winning execution.
-      // In a draft-only report the locked draft remains a valid replay anchor.
-      targetSection:
-        sections.find(rows.belongsTo) ?? requirePrimaryTargetSection(currentTargetSections),
-    };
-  }
-  return {
-    ...mapped,
-    targetSection:
-      currentTargetSections.find(rows.belongsTo) ??
-      requirePrimaryTargetSection(currentTargetSections),
-  };
 }
 
 async function createNewExecution(

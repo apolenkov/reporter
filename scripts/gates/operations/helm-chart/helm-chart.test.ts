@@ -162,27 +162,32 @@ test("helm lint without values fails closed", () => {
   assert.notEqual(helm(["lint", chartDirectory]).status, 0);
 });
 
+// The values without the input and, for a text input, with it blanked.
+function invalidValues(label: string, path: readonly string[]): Record<string, unknown>[] {
+  const missing = withoutPath(loadExampleValues(), path);
+  const variants = [missing];
+  const original = path.reduce<unknown>(
+    (value, key) => (value as Record<string, unknown>)[key],
+    loadExampleValues(),
+  );
+  if (typeof original === "string" && label !== "persistence.storageClass") {
+    const blanked = structuredClone(loadExampleValues());
+    const parent = path
+      .slice(0, -1)
+      .reduce<Record<string, unknown>>(
+        (value, key) => value[key] as Record<string, unknown>,
+        blanked,
+      );
+    parent[path.at(-1) ?? ""] = "";
+    variants.push(blanked);
+  }
+  return variants;
+}
+
 test("missing or blank operator policy fails rendering and names the input", () => {
   for (const label of REQUIRED_VALUE_PATHS) {
     const path = label.split(".");
-    const missing = withoutPath(loadExampleValues(), path);
-    const variants = [missing];
-    const original = path.reduce<unknown>(
-      (value, key) => (value as Record<string, unknown>)[key],
-      loadExampleValues(),
-    );
-    if (typeof original === "string" && label !== "persistence.storageClass") {
-      const blanked = structuredClone(loadExampleValues());
-      const parent = path
-        .slice(0, -1)
-        .reduce<Record<string, unknown>>(
-          (value, key) => value[key] as Record<string, unknown>,
-          blanked,
-        );
-      parent[path.at(-1) ?? ""] = "";
-      variants.push(blanked);
-    }
-    for (const values of variants) {
+    for (const values of invalidValues(label, path)) {
       const result = withValuesFile(values, (file) => helm(templateArgs(file)));
       assert.notEqual(result.status, 0, `${label} was optional or blank`);
       assert.equal(result.stdout, "", `${label} emitted a manifest`);
@@ -463,10 +468,9 @@ test("chart-created authentication secrets cannot be missing or blank", () => {
     "PDF_EXPORT_JWT_SECRET",
     "AI_PROVIDER_CONFIG_ENCRYPTION_KEY",
   ]) {
-    for (const blank of [false, true]) {
-      const supplied = { ...SECRET_VALUES };
-      if (blank) supplied[key] = "";
-      else Reflect.deleteProperty(supplied, key);
+    const omitted = { ...SECRET_VALUES };
+    Reflect.deleteProperty(omitted, key);
+    for (const supplied of [omitted, { ...SECRET_VALUES, [key]: "" }]) {
       const values = {
         ...loadExampleValues(),
         secrets: { existingSecret: "", create: true, values: supplied },

@@ -22,7 +22,9 @@ describe("PublicationPrismaRepository (integration)", () => {
 
   beforeAll(() => {
     repo = new PublicationPrismaRepository(prisma as unknown as PrismaService);
-    service = new PublicationService(repo, createNullLogger(), () => Promise.resolve());
+    service = new PublicationService(repo, createNullLogger(), {
+      invalidateAnalyticsCache: () => Promise.resolve(),
+    });
   });
 
   beforeEach(async () => {

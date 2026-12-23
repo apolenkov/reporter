@@ -85,12 +85,7 @@ export function coverageSection(coverage: readonly RouterCoverage[]): string[] {
   return out;
 }
 
-export function statementSections(
-  byTotal: readonly Statement[],
-  byMean: readonly Statement[],
-  frequent: readonly Statement[],
-  totalRequests: number,
-): string[] {
+function totalTimeSection(byTotal: readonly Statement[]): string[] {
   const out = [
     "",
     `## 4. Database: top ${num(TOP_N)} by total_exec_time`,
@@ -102,29 +97,50 @@ export function statementSections(
     out.push(
       `| ${ms(s.total_exec_time)} | ${num(s.calls)} | ${ms(s.mean_exec_time)} | ${cell(s.query)} |`,
     );
-  out.push(
+  return out;
+}
+
+interface RequestOverhead {
+  readonly frequent: readonly Statement[];
+  readonly totalRequests: number;
+}
+
+function overheadSection({ frequent, totalRequests }: RequestOverhead): string[] {
+  const out = [
     "",
     `Per-request overhead: ${num(totalRequests)} tRPC calls in the run; the ${num(PROCEDURES_SHOWN)} most frequent statements:`,
     "",
-  );
+  ];
   for (const s of frequent) {
     const perRequest = ms(s.calls / Math.max(totalRequests, 1));
     out.push(
       `- ${num(s.calls)} calls (${perRequest} per request, mean ${ms(s.mean_exec_time)} ms): \`${cell(s.query)}\``,
     );
   }
-  out.push(
+  return out;
+}
+
+function meanTimeSection(byMean: readonly Statement[]): string[] {
+  const out = [
     "",
     `## 5. Database: top ${num(TOP_N)} by mean_exec_time (calls >= 3)`,
     "",
     "| mean ms | calls | max ms | query |",
     "|---|---|---|---|",
-  );
+  ];
   for (const s of byMean)
     out.push(
       `| ${ms(s.mean_exec_time)} | ${num(s.calls)} | ${ms(s.max_exec_time)} | ${cell(s.query)} |`,
     );
   return out;
+}
+
+export function statementSections(
+  byTotal: readonly Statement[],
+  byMean: readonly Statement[],
+  overhead: RequestOverhead,
+): string[] {
+  return [...totalTimeSection(byTotal), ...overheadSection(overhead), ...meanTimeSection(byMean)];
 }
 
 export function tableSection(tables: readonly TableStat[]): string[] {
@@ -142,19 +158,22 @@ export function tableSection(tables: readonly TableStat[]): string[] {
   return out;
 }
 
+function explainItemLines(e: ExplainItem): string[] {
+  const lines = [
+    `- \`${cell(e.query)}\``,
+    `  - seq scan: ${e.usesSeqScan ? "yes" : "no"}, execution ${num(e.executionMs)} ms. ${e.note}`,
+  ];
+  if (e.candidate)
+    lines.push(
+      `  - candidate \`${e.candidate.index}\`: cost ${num(e.candidate.costBefore)} -> ${num(e.candidate.costAfter)} (planner default: ${e.candidate.after}; seq scan off: ${e.candidate.afterNoSeqScan})`,
+    );
+  return lines;
+}
+
 export function explainSection(explain: readonly ExplainItem[]): string[] {
   const out = ["", "## 7. Index candidates (EXPLAIN ANALYZE, BUFFERS on the stand data)", ""];
   if (explain.length === 0) out.push("_no explain results (the explain step did not run)_");
-  for (const e of explain) {
-    out.push(
-      `- \`${cell(e.query)}\``,
-      `  - seq scan: ${e.usesSeqScan ? "yes" : "no"}, execution ${num(e.executionMs)} ms. ${e.note}`,
-    );
-    if (e.candidate)
-      out.push(
-        `  - candidate \`${e.candidate.index}\`: cost ${num(e.candidate.costBefore)} -> ${num(e.candidate.costAfter)} (planner default: ${e.candidate.after}; seq scan off: ${e.candidate.afterNoSeqScan})`,
-      );
-  }
+  for (const e of explain) out.push(...explainItemLines(e));
   return out;
 }
 

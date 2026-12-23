@@ -4,6 +4,7 @@ import "@testing-library/jest-dom/vitest";
 
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { createRef } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const replace = vi.fn();
@@ -18,6 +19,7 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => navigationState.searchParams,
   usePathname: () => navigationState.pathname,
 }));
+import { PeriodListboxPanel } from "./period-listbox-panel";
 import { PeriodNavigator } from "./period-navigator";
 import { getTrigger, PERIODS, SCHEDULED_PERIODS } from "./period-navigator.fixtures";
 
@@ -30,6 +32,32 @@ describe("PeriodNavigator (lead)", () => {
   });
 
   describe("custom listbox", () => {
+    it("enters like the shared lists, which reduced motion turns off", () => {
+      render(<PeriodNavigator periods={PERIODS} />);
+      fireEvent.click(getTrigger());
+
+      expect(screen.getByRole("listbox")).toHaveClass("animate-layer-in", "origin-top");
+    });
+
+    it("grows from its lower edge when it opens above the trigger", () => {
+      render(
+        <PeriodListboxPanel
+          options={[]}
+          selectedId={undefined}
+          activeIdx={0}
+          pos={{ bottom: 40, left: 0, width: 200 }}
+          panelRef={createRef()}
+          listboxId="periods"
+          optionIdPrefix="period-"
+          onHover={vi.fn()}
+          onSelect={vi.fn()}
+          onKeyDown={vi.fn()}
+        />,
+      );
+
+      expect(screen.getByRole("listbox")).toHaveClass("origin-bottom");
+    });
+
     it.each(["Enter", " "])(
       "clamps the active descendant after options shrink and selects it with %j",
       (key) => {
@@ -129,13 +157,29 @@ describe("PeriodNavigator (lead)", () => {
         top: "64px",
         "min-width": "60px",
       });
-      expect(panel.style.maxWidth).toBe("calc(100vw - 32px)");
+      expect(panel.style.maxWidth).toBe("calc(100vw - 2rem)");
       expect(panel.parentElement).toBe(document.body);
 
       viewport.mockReturnValue(280);
       fireEvent(window, new Event("resize"));
 
       await waitFor(() => expect(panel).toHaveStyle({ left: "204px" }));
+    });
+
+    // offsetWidth is the layout width; the rect is shrunk by the entrance scale.
+    it("keeps a panel that is still entering inside the right gutter", () => {
+      vi.spyOn(window, "innerWidth", "get").mockReturnValue(320);
+      render(<PeriodNavigator periods={PERIODS} />);
+      const trigger = getTrigger();
+      vi.spyOn(trigger, "getBoundingClientRect").mockReturnValue(new DOMRect(250, 20, 60, 40));
+      fireEvent.click(trigger);
+      const panel = screen.getByRole("listbox");
+      Object.defineProperty(panel, "offsetWidth", { value: 288 });
+      vi.spyOn(panel, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 273.6, 100));
+
+      fireEvent(window, new Event("resize"));
+
+      expect(panel).toHaveStyle({ left: "16px" });
     });
 
     it("trigger exposes the combobox a11y contract and starts closed", () => {

@@ -11,8 +11,19 @@ import {
   requirePublishedSnapshot,
   requireScopedPublishedSnapshot,
 } from "../report-sections/index.js";
-import type { CompiledHistoryReportRow } from "./compiled-history.js";
+import type { CompiledHistoryData, CompiledHistoryReportRow } from "./compiled-history.js";
 import type { WeeklyReportScopeSession } from "./weekly-report/weekly-report.service.js";
+
+interface CompiledHistoryRequest {
+  readonly includeArchive: boolean;
+  readonly reportId?: string | undefined;
+}
+
+interface StreakPeriod {
+  readonly periodStart: Date;
+  readonly periodEnd: Date;
+  readonly periodStatus: PeriodStatus;
+}
 
 // Viewer-only: reopened periods (status published, periodStatus reopened)
 // would appear as broken History links; head/lead must still see them.
@@ -59,39 +70,60 @@ function toScopedHistoryRow(
   };
 }
 
+// The same order for the list and the streak.
+function historyOrder(): Prisma.ReportOrderByWithRelationInput[] {
+  return [{ periodStart: "desc" }, { publishedAt: "desc" }, { id: "desc" }];
+}
+
+function findHistoryCandidates(
+  prisma: PrismaService,
+  listed: Prisma.ReportWhereInput,
+  reportId: string | undefined,
+) {
+  return prisma.report.findMany({
+    // One asked report keeps the reader's scope.
+    where: reportId === undefined ? listed : { AND: [listed, { id: reportId }] },
+    orderBy: historyOrder(),
+    take: COMPILED_HISTORY_LIMIT + 1,
+    select: {
+      id: true,
+      archived: true,
+      periodStatus: true,
+      publishedSnapshot: true,
+    },
+  });
+}
+
+// Archived weeks count too, so the streak does not change with the filter.
+function findStreakPeriods(prisma: PrismaService, session: WeeklyReportScopeSession) {
+  return prisma.report.findMany({
+    where: historyListWhere(session, true),
+    orderBy: historyOrder(),
+    take: COMPILED_HISTORY_LIMIT,
+    select: { periodStart: true, periodEnd: true, periodStatus: true },
+  });
+}
+
+function completedStreakOf(periods: readonly StreakPeriod[]): number {
+  return countCompletedWeekStreak(
+    periods.map(({ periodStart, periodEnd, periodStatus }) => ({
+      periodStart,
+      periodEnd,
+      completed: periodStatus === "published",
+    })),
+  );
+}
+
 export async function queryCompiledHistory(
   prisma: PrismaService,
   session: WeeklyReportScopeSession,
-  includeArchive: boolean,
-): Promise<{
-  reports: readonly CompiledHistoryReportRow[];
-  archiveCount: number;
-  completedStreak: number;
-  truncated: boolean;
-  organizationTimeZone: string;
-}> {
+  { includeArchive, reportId }: CompiledHistoryRequest,
+): Promise<CompiledHistoryData> {
+  const listed = historyListWhere(session, includeArchive);
   const [reportCandidates, archiveCount, streakPeriods, settings] = await Promise.all([
-    prisma.report.findMany({
-      where: historyListWhere(session, includeArchive),
-      orderBy: [{ periodStart: "desc" }, { publishedAt: "desc" }, { id: "desc" }],
-      take: COMPILED_HISTORY_LIMIT + 1,
-      select: {
-        id: true,
-        archived: true,
-        periodStatus: true,
-        publishedSnapshot: true,
-      },
-    }),
-    prisma.report.count({
-      where: historyArchiveCountWhere(session),
-    }),
-    // Archived weeks count too, so the streak does not change with the filter.
-    prisma.report.findMany({
-      where: historyListWhere(session, true),
-      orderBy: [{ periodStart: "desc" }, { publishedAt: "desc" }, { id: "desc" }],
-      take: COMPILED_HISTORY_LIMIT,
-      select: { periodStart: true, periodEnd: true, periodStatus: true },
-    }),
+    findHistoryCandidates(prisma, listed, reportId),
+    prisma.report.count({ where: historyArchiveCountWhere(session) }),
+    findStreakPeriods(prisma, session),
     prisma.appSettings.findUniqueOrThrow({
       where: { id: "singleton" },
       select: { defaultTimezone: true },
@@ -105,13 +137,7 @@ export async function queryCompiledHistory(
   return {
     reports,
     archiveCount,
-    completedStreak: countCompletedWeekStreak(
-      streakPeriods.map(({ periodStart, periodEnd, periodStatus }) => ({
-        periodStart,
-        periodEnd,
-        completed: periodStatus === "published",
-      })),
-    ),
+    completedStreak: completedStreakOf(streakPeriods),
     truncated: reportCandidates.length > COMPILED_HISTORY_LIMIT,
     organizationTimeZone: settings.defaultTimezone,
   };

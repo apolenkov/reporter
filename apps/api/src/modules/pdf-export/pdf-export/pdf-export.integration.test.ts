@@ -49,10 +49,9 @@ describe("PdfExportPrismaRepository (integration)", () => {
       artifactUrl: null,
     };
 
-    const created = await repo.createExportJob(
-      job,
-      testData.head.id,
-      publishedReportSnapshotSchema.parse(
+    const created = await repo.createExportJob(job, {
+      requestedBy: testData.head.id,
+      publicationSnapshot: publishedReportSnapshotSchema.parse(
         publishedSnapshotFixture({
           reportId: testData.report.id,
           periodStart: testData.report.periodStart,
@@ -61,7 +60,7 @@ describe("PdfExportPrismaRepository (integration)", () => {
           publishedAt: testData.report.publishedAt ?? new Date(),
         }),
       ),
-    );
+    });
 
     expect(created.jobId).toBe(TEST_IDS.pdfJob1);
     expect(created.reportId).toBe(testData.report.id);
@@ -87,16 +86,18 @@ describe("PdfExportPrismaRepository (integration)", () => {
         templateVersion: "phase-2-pdf-v1",
         artifactUrl: null,
       },
-      testData.head.id,
-      publishedReportSnapshotSchema.parse(
-        publishedSnapshotFixture({
-          reportId: testData.report.id,
-          periodStart: testData.report.periodStart,
-          periodEnd: testData.report.periodEnd,
-          deadline: testData.report.deadline,
-          publishedAt: testData.report.publishedAt ?? new Date(),
-        }),
-      ),
+      {
+        requestedBy: testData.head.id,
+        publicationSnapshot: publishedReportSnapshotSchema.parse(
+          publishedSnapshotFixture({
+            reportId: testData.report.id,
+            periodStart: testData.report.periodStart,
+            periodEnd: testData.report.periodEnd,
+            deadline: testData.report.deadline,
+            publishedAt: testData.report.publishedAt ?? new Date(),
+          }),
+        ),
+      },
     );
 
     const completedChecksum = "sha256:deadbeef";
@@ -145,16 +146,18 @@ describe("PdfExportPrismaRepository (integration)", () => {
           templateVersion: "phase-2-pdf-v1",
           artifactUrl: null,
         },
-        testData.head.id,
-        publishedReportSnapshotSchema.parse(
-          publishedSnapshotFixture({
-            reportId: testData.report.id,
-            periodStart: testData.report.periodStart,
-            periodEnd: testData.report.periodEnd,
-            deadline: testData.report.deadline,
-            publishedAt: testData.report.publishedAt ?? new Date(),
-          }),
-        ),
+        {
+          requestedBy: testData.head.id,
+          publicationSnapshot: publishedReportSnapshotSchema.parse(
+            publishedSnapshotFixture({
+              reportId: testData.report.id,
+              periodStart: testData.report.periodStart,
+              periodEnd: testData.report.periodEnd,
+              deadline: testData.report.deadline,
+              publishedAt: testData.report.publishedAt ?? new Date(),
+            }),
+          ),
+        },
       );
       await repo.markExportFailed(jobId, 1, "terminal failure");
     }

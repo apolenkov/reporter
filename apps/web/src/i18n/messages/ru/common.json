@@ -14,7 +14,8 @@
     "archive": "Архивировать",
     "restoreFromArchive": "Вернуть из архива",
     "restore": "Вернуть",
-    "moreAria": "Дополнительные действия: {name}"
+    "moreAria": "Дополнительные действия: {name}",
+    "noChangesHint": "Изменений нет — сохранять нечего."
   },
   "filters": {
     "toggle": "Фильтры ({count})"
@@ -71,6 +72,10 @@
   },
   "metadata": {
     "description": "Еженедельные сводные отчёты программного отдела."
+  },
+  "figures": {
+    "draftsIncluded": "с учётом черновиков",
+    "submittedOnly": "только отправленное"
   },
   "skipToContent": "Перейти к содержимому",
   "notAvailable": "Нет данных",

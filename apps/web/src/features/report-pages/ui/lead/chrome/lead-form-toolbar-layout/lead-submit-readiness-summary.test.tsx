@@ -341,7 +341,8 @@ describe("LeadSubmitReadinessSummary", () => {
     await userEvent.click(disclosure);
     const progress = document.getElementById(overviewFocus);
     expect(disclosure).toHaveAttribute("aria-expanded", "false");
-    expect(progress).not.toBeVisible();
+    // Hidden on screen by a class, so that paper still prints the collapsed records.
+    expect(progress?.closest("[inert]")).toHaveClass("hidden");
 
     await userEvent.click(
       screen.getByRole("link", {

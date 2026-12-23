@@ -38,16 +38,11 @@
     "notSubmitted": "Не отправлено",
     "lastPublished": "Последняя публикация",
     "published": "Опубликовано",
-    "onTrackStatuses": "Статусы «В графике»",
     "onTrackShort": "в графике",
-    "atRiskStatuses": "Статусы «Под риском»",
     "atRiskShort": "под риском",
-    "blockedStatuses": "Статусы «Заблокировано»",
-    "blockedShort": "заблокировано",
-    "emptyStatuses": "Продукты без статуса",
+    "blockedShort": "{count, plural, one {заблокирован} other {заблокировано}}",
     "emptyShort": "без статуса",
-    "empty": "Отправленных отчётов пока нет. Здесь появятся ваши отправленные отчёты.",
-    "trafficLabel": "{label}: {count}"
+    "empty": "Отправленных отчётов пока нет. Здесь появятся ваши отправленные отчёты."
   },
   "historySidebar": {
     "defaultTitle": "Сводка по моей истории",
@@ -64,6 +59,7 @@
     "submittedOfTotal": "Отправлено недель: {submitted} из {total}",
     "streakSubmitted": "Отправлено подряд: {count, plural, one {# неделя} few {# недели} many {# недель} other {# недели}}.",
     "streakCompleted": "Завершено подряд: {count, plural, one {# неделя} few {# недели} many {# недель} other {# недели}}.",
+    "streakWithArchive": "Архивные недели учтены.",
     "recentSubmitted": "Последний период отправлен. Не прерывайте серию.",
     "recentCompleted": "Последний период завершён.",
     "noHistoryViewer": "Истории пока нет.",

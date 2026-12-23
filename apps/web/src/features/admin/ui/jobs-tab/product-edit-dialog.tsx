@@ -22,7 +22,6 @@ interface ProductEditDialogProps {
   readonly failure: string | undefined;
   readonly recordChanged?: boolean | undefined;
   readonly onShowLatest?: (() => Promise<void> | void) | undefined;
-  readonly onCancelConflict?: (() => void) | undefined;
   readonly onSave: () => void;
   readonly onClose: () => void;
 }
@@ -152,7 +151,6 @@ export function ProductEditDialog({
   failure,
   recordChanged,
   onShowLatest,
-  onCancelConflict,
   onSave,
   onClose,
   ...fields
@@ -169,7 +167,6 @@ export function ProductEditDialog({
       failure={failure}
       recordChanged={recordChanged}
       onShowLatest={onShowLatest}
-      onCancelConflict={onCancelConflict}
       onSave={onSave}
       onClose={onClose}
     >

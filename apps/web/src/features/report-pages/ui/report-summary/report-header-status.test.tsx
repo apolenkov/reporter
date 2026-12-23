@@ -28,7 +28,9 @@ describe("ReportHeaderStatus", () => {
   it("states a live readiness phrase once", () => {
     const { container } = renderStatus();
 
-    expect(container).toHaveTextContent("Live · 5 of 10 submitted. Data may still change");
+    expect(container).toHaveTextContent(
+      "Live · 5 of 10 reporters submitted. Data may still change",
+    );
     expect(container).not.toHaveTextContent("Draft");
     expect(container).not.toHaveTextContent("Working report");
   });
@@ -39,7 +41,7 @@ describe("ReportHeaderStatus", () => {
     });
 
     expect(container).toHaveTextContent(
-      "Live · 5 of 10 submitted · approved 3 · reopen requests 1. Data may still change",
+      "Live · 5 of 10 reporters submitted · approved 3 sections · reopen requests 1. Data may still change",
     );
   });
 
@@ -53,7 +55,9 @@ describe("ReportHeaderStatus", () => {
       },
     });
 
-    expect(container).toHaveTextContent("Published Dec 20, Ivanov I.P. · 5 of 10 submitted");
+    expect(container).toHaveTextContent(
+      "Published Dec 20, Ivanov I.P. · 5 of 10 reporters submitted",
+    );
   });
 
   it("names the publication day on the organization clock", () => {
@@ -74,7 +78,7 @@ describe("ReportHeaderStatus", () => {
       publication: { publishedAt: new Date("2026-12-20T09:00:00.000Z"), timeZone: "UTC" },
     });
 
-    expect(container).toHaveTextContent("Published Dec 20 · 5 of 10 submitted");
+    expect(container).toHaveTextContent("Published Dec 20 · 5 of 10 reporters submitted");
   });
 
   it("keeps the archived lifecycle and ratio", () => {
@@ -85,7 +89,7 @@ describe("ReportHeaderStatus", () => {
       total: 6,
     });
 
-    expect(container).toHaveTextContent("Archived · 4 of 6 submitted");
+    expect(container).toHaveTextContent("Archived · 4 of 6 reporters submitted");
   });
 
   it("tells the publication apart from the archive", () => {
@@ -100,21 +104,23 @@ describe("ReportHeaderStatus", () => {
     });
 
     expect(container).toHaveTextContent(
-      "Archived · Published Dec 20, Ivanov I.P. · 5 of 10 submitted",
+      "Archived · Published Dec 20, Ivanov I.P. · 5 of 10 reporters submitted",
     );
   });
 
   it("names a reopened period in the same phrase and keeps only the counts unbroken", () => {
     const { container } = renderStatus({ periodStatus: "reopened", liveLabel: "Reopened" });
 
-    expect(container).toHaveTextContent("Reopened · 5 of 10 submitted. Data may still change");
-    expect(screen.getByText("5 of 10 submitted")).toHaveClass("whitespace-nowrap");
+    expect(container).toHaveTextContent(
+      "Reopened · 5 of 10 reporters submitted. Data may still change",
+    );
+    expect(screen.getByText("5 of 10 reporters submitted")).toHaveClass("whitespace-nowrap");
     expect(screen.getByText("Reopened")).not.toHaveClass("whitespace-nowrap");
   });
 
   it("speaks Russian for a live report", () => {
     const { container } = renderStatus({}, "ru");
 
-    expect(container).toHaveTextContent("В работе · отправили 5 из 10. Данные ещё изменятся");
+    expect(container).toHaveTextContent("В работе · отправили 5 из 10 лидов. Данные ещё изменятся");
   });
 });

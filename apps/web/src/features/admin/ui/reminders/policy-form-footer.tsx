@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@weeklyreport/ui/components/ui/button";
+import { Checkbox } from "@weeklyreport/ui/components/ui/forms/controls";
 import type { JSX } from "react";
 
 import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
@@ -22,8 +23,7 @@ function ActiveToggle({ form, onChange }: Pick<PolicyFormFooterProps, "form" | "
   const t = useTranslations("adminOps");
   return (
     <label className="inline-flex items-center gap-2 text-sm">
-      <input
-        type="checkbox"
+      <Checkbox
         name="reminder-active"
         autoComplete="off"
         checked={form.active}

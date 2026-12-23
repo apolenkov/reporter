@@ -48,6 +48,28 @@ async function listMessages(signal: AbortSignal): Promise<MailpitMessage[]> {
   return body.messages ?? [];
 }
 
+interface PollWindow {
+  readonly deadline: number;
+  readonly intervalMs: number;
+  readonly signal: AbortSignal;
+}
+
+async function findBeforeDeadline(
+  recipientEmail: string,
+  { deadline, intervalMs, signal }: PollWindow,
+): Promise<MailpitMessage | null> {
+  while (Date.now() < deadline) {
+    const all = await listMessages(signal);
+    if (Date.now() >= deadline) return null;
+    const match = all.find((m) => m.To.some((addr) => addr.Address === recipientEmail));
+    if (match) return match;
+    await new Promise((resolve) =>
+      setTimeout(resolve, Math.min(intervalMs, deadline - Date.now())),
+    );
+  }
+  return null;
+}
+
 export async function pollForMessage(
   recipientEmail: string,
   timeoutMs = 3000,
@@ -55,18 +77,12 @@ export async function pollForMessage(
 ): Promise<MailpitMessage | null> {
   const deadline = Date.now() + timeoutMs;
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const timer = setTimeout(() => {
+    controller.abort();
+  }, timeoutMs);
+  const pollWindow = { deadline, intervalMs, signal: controller.signal };
   try {
-    while (Date.now() < deadline) {
-      const all = await listMessages(controller.signal);
-      if (Date.now() >= deadline) return null;
-      const match = all.find((m) => m.To.some((addr) => addr.Address === recipientEmail));
-      if (match) return match;
-      await new Promise((resolve) =>
-        setTimeout(resolve, Math.min(intervalMs, deadline - Date.now())),
-      );
-    }
-    return null;
+    return await findBeforeDeadline(recipientEmail, pollWindow);
   } catch (error) {
     if (controller.signal.aborted) return null;
     throw error;

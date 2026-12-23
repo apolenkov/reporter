@@ -2,7 +2,7 @@ import { AUTH_COOKIE_NAME } from "@weeklyreport/shared";
 import type { Job, Queue } from "bullmq";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { type AppLogger, createNullLogger } from "../../../lib/logger/logger.js";
+import { createNullLogger } from "../../../lib/logger/logger.js";
 import type { PdfRenderer } from "../../../modules/pdf-export/index.js";
 import { expectDefined } from "../../../test-utils/expect-defined.js";
 import { silenceStderr } from "../../../test-utils/prisma-test-helper/silence-logs";
@@ -76,9 +76,10 @@ vi.mock("../../../modules/pdf-export/index.js", () => ({
 
 import { Worker } from "bullmq";
 
-import type { EnvConfig } from "../../config/env.schema";
 import {
+  type MockJobOptions,
   type PdfExportJobData,
+  type ProcessorDoubles,
   type ProcessorTestSeam,
   STUB_ENV,
 } from "./pdf-export.processor.fixtures.js";
@@ -118,12 +119,13 @@ class PdfExportProcessor extends ProductionPdfExportProcessor {
   constructor(
     service: ConstructorParameters<typeof ProductionPdfExportProcessor>[0],
     renderer: ConstructorParameters<typeof ProductionPdfExportProcessor>[1],
-    env: EnvConfig,
-    logger: AppLogger = createNullLogger(),
-    artifactStore: PdfArtifactStore = createMockArtifactStore(),
-    queues: Pick<QueueRegistry, "get"> = queuesWith(undefined).registry,
+    {
+      logger = createNullLogger(),
+      artifactStore = createMockArtifactStore(),
+      queues = queuesWith(undefined).registry,
+    }: ProcessorDoubles = {},
   ) {
-    super(service, renderer, env, logger, null, queues);
+    super(service, renderer, STUB_ENV, logger, null, queues);
     this.artifactStore = artifactStore;
   }
 
@@ -160,13 +162,7 @@ function createMockPdfExportService() {
 
 function createMockJob(
   input: Omit<PdfExportJobData, "generation"> & { generation?: unknown },
-  attemptsMade = 0,
-  attempts = 1,
-  options: {
-    state?: Awaited<ReturnType<Job["getState"]>>;
-    failedReason?: string;
-    queueJobId?: string | undefined;
-  } = {},
+  options: MockJobOptions = {},
 ): Job<PdfExportJobData> {
   // No generation argument models the valid legacy test fixture default;
   // an explicit `generation: undefined` stays malformed instead of being
@@ -175,8 +171,8 @@ function createMockJob(
   return {
     id: "queueJobId" in options ? options.queueJobId : `${data.jobId}-g${data.generation}`,
     data,
-    attemptsMade,
-    opts: { attempts },
+    attemptsMade: options.attemptsMade ?? 0,
+    opts: { attempts: options.attempts ?? 1 },
     failedReason: options.failedReason,
     getState: vi.fn().mockResolvedValue(options.state ?? "failed"),
   } as unknown as Job<PdfExportJobData>;
@@ -208,13 +204,7 @@ describe("PdfExportProcessor.processJob", () => {
     renderer.render.mockRejectedValue(new Error("renderer answered 503"));
     const mockService = createMockPdfExportService();
     const artifactStore = createMockArtifactStore();
-    const processor = new PdfExportProcessor(
-      mockService as never,
-      renderer,
-      STUB_ENV,
-      createNullLogger(),
-      artifactStore,
-    );
+    const processor = new PdfExportProcessor(mockService as never, renderer, { artifactStore });
     const job = createMockJob({
       reportId: "report-1",
       jobId: "job-1",
@@ -238,13 +228,7 @@ describe("PdfExportProcessor.processJob", () => {
     renderer.render.mockRejectedValue(new UnrecoverableError("renderer answered 403"));
     const mockService = createMockPdfExportService();
     const artifactStore = createMockArtifactStore();
-    const processor = new PdfExportProcessor(
-      mockService as never,
-      renderer,
-      STUB_ENV,
-      createNullLogger(),
-      artifactStore,
-    );
+    const processor = new PdfExportProcessor(mockService as never, renderer, { artifactStore });
     const job = createMockJob({
       reportId: "report-1",
       jobId: "job-1",
@@ -264,13 +248,7 @@ describe("PdfExportProcessor.processJob", () => {
     const mockService = createMockPdfExportService();
     const artifactStore = createMockArtifactStore();
     mockService.markExportCompleted.mockRejectedValue(new Error("database unavailable"));
-    const processor = new PdfExportProcessor(
-      mockService as never,
-      renderer,
-      STUB_ENV,
-      createNullLogger(),
-      artifactStore,
-    );
+    const processor = new PdfExportProcessor(mockService as never, renderer, { artifactStore });
     const job = createMockJob({
       reportId: "report-1",
       jobId: "job-1",
@@ -311,17 +289,12 @@ describe("PdfExportProcessor.onModuleInit", () => {
     // Every failed event reconciles through the loader: the re-read inside
     // the row lock decides terminality. An intermediate failure re-reads the
     // job as re-queued ("waiting"), so no terminal write happens.
-    const current = createMockJob(jobData, 3, 3, { state: "waiting" });
+    const current = createMockJob(jobData, { attemptsMade: 3, attempts: 3, state: "waiting" });
     const { registry, queue } = queuesWith(current);
     const mockService = createMockPdfExportService();
-    const processor = new PdfExportProcessor(
-      mockService as never,
-      createMockRenderer(),
-      STUB_ENV,
-      createNullLogger(),
-      createMockArtifactStore(),
-      registry,
-    );
+    const processor = new PdfExportProcessor(mockService as never, createMockRenderer(), {
+      queues: registry,
+    });
 
     processor.onModuleInit();
 
@@ -338,7 +311,10 @@ describe("PdfExportProcessor.onModuleInit", () => {
     // BullMQ increments attemptsMade before emitting `failed`, so for
     // attempts=3 the penultimate failure reports attemptsMade=2 — a third
     // attempt is still queued, and the re-read observes "waiting".
-    failedHandler?.(createMockJob(jobData, 2, 3) as never, new Error("renderer missing") as never);
+    failedHandler?.(
+      createMockJob(jobData, { attemptsMade: 2, attempts: 3 }) as never,
+      new Error("renderer missing") as never,
+    );
 
     await vi.waitFor(() => {
       expect(mockService.reconcileTerminalState).toHaveBeenCalledWith(
@@ -361,7 +337,10 @@ describe("PdfExportProcessor.onModuleInit", () => {
     // current attempt's own failedReason.
     current.getState = vi.fn().mockResolvedValue("failed");
     current.failedReason = "renderer missing";
-    failedHandler?.(createMockJob(jobData, 3, 3) as never, new Error("renderer missing") as never);
+    failedHandler?.(
+      createMockJob(jobData, { attemptsMade: 3, attempts: 3 }) as never,
+      new Error("renderer missing") as never,
+    );
 
     await vi.waitFor(() => {
       expect(mockService.reconcileTerminalState).toHaveBeenCalledTimes(2);
@@ -389,20 +368,17 @@ describe("PdfExportProcessor.onModuleInit", () => {
     // A BullMQ UnrecoverableError marks the job failed while retry attempts
     // are still left: the loader must not gate on attemptsMade — the queue
     // re-read showing "failed" is what makes the event terminal.
-    const current = createMockJob(jobData, 1, 3, {
+    const current = createMockJob(jobData, {
+      attemptsMade: 1,
+      attempts: 3,
       state: "failed",
       failedReason: "renderer answered 403",
     });
     const { registry, queue } = queuesWith(current);
     const mockService = createMockPdfExportService();
-    const processor = new PdfExportProcessor(
-      mockService as never,
-      createMockRenderer(),
-      STUB_ENV,
-      createNullLogger(),
-      createMockArtifactStore(),
-      registry,
-    );
+    const processor = new PdfExportProcessor(mockService as never, createMockRenderer(), {
+      queues: registry,
+    });
     processor.onModuleInit();
     const instances = (
       Worker as unknown as {
@@ -412,7 +388,7 @@ describe("PdfExportProcessor.onModuleInit", () => {
     const failedHandler = instances.at(-1)?.handlers.failed;
 
     failedHandler?.(
-      createMockJob(jobData, 1, 3) as never,
+      createMockJob(jobData, { attemptsMade: 1, attempts: 3 }) as never,
       new Error("renderer answered 403") as never,
     );
 
@@ -450,16 +426,13 @@ describe("PdfExportProcessor.onModuleInit", () => {
     // The failed event fired on the terminal attempt, but an admin retry
     // requeued the job before the durable row lock was acquired — the loader
     // must observe the current "waiting", not the captured "failed".
-    const { registry, queue } = queuesWith(createMockJob(jobData, 4, 4, { state: "waiting" }));
-    const mockService = createMockPdfExportService();
-    const processor = new PdfExportProcessor(
-      mockService as never,
-      createMockRenderer(),
-      STUB_ENV,
-      createNullLogger(),
-      createMockArtifactStore(),
-      registry,
+    const { registry, queue } = queuesWith(
+      createMockJob(jobData, { attemptsMade: 4, attempts: 4, state: "waiting" }),
     );
+    const mockService = createMockPdfExportService();
+    const processor = new PdfExportProcessor(mockService as never, createMockRenderer(), {
+      queues: registry,
+    });
     processor.onModuleInit();
     const instances = (
       Worker as unknown as {
@@ -469,7 +442,9 @@ describe("PdfExportProcessor.onModuleInit", () => {
     const failedHandler = instances.at(-1)?.handlers.failed;
 
     failedHandler?.(
-      createMockJob(jobData, 3, 3, {
+      createMockJob(jobData, {
+        attemptsMade: 3,
+        attempts: 3,
         state: "failed",
         failedReason: "attempt-A crashed",
       }) as never,

@@ -49,7 +49,7 @@ vi.mock("bullmq", () => ({
     waitUntilReady(): Promise<Record<string, never>> {
       return Promise.resolve({});
     }
-    close(_force = false): Promise<void> {
+    close(): Promise<void> {
       this.running = false;
       this.emit("closed");
       return Promise.resolve();
@@ -285,7 +285,9 @@ describe("RawBullMqProcessor", () => {
     if (!worker) throw new Error("worker was not constructed");
     // BullMQ: close(true) after close() returns the pending close promise.
     const pendingClose = new Promise<void>((_resolve, reject) => {
-      setTimeout(() => reject(new Error("close handshake failed")), 600);
+      setTimeout(() => {
+        reject(new Error("close handshake failed"));
+      }, 600);
     });
     worker.close = () => pendingClose;
 
@@ -368,7 +370,9 @@ describe("RawBullMqProcessor", () => {
     void processor.hook.promise.then(() => {
       hookDone = true;
     });
-    setTimeout(() => processor.hook.resolve(undefined), 1000);
+    setTimeout(() => {
+      processor.hook.resolve(undefined);
+    }, 1000);
 
     const shutdown = shutdownApi({
       app: { close: () => processor.onModuleDestroy() },
@@ -418,7 +422,9 @@ describe("RawBullMqProcessor", () => {
       workerState.worker?.emit("failed", { data: {} }, new Error("boom"));
       const events: string[] = [];
       void processor.hook.promise.then(() => events.push("hook"));
-      setTimeout(() => processor.hook.resolve(undefined), hookMs);
+      setTimeout(() => {
+        processor.hook.resolve(undefined);
+      }, hookMs);
       const coordinator = createShutdownCoordinator(
         () =>
           shutdownApi({

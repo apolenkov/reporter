@@ -4,20 +4,12 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import process from "node:process";
 
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { describe, expect, it, onTestFinished } from "vitest";
 import { parse } from "yaml";
 
 import { allowedSkips, judgeRun } from "./reporter.ts";
 
 const root = resolve(import.meta.dirname, "../../..");
-let directory = "";
-
-beforeAll(() => {
-  directory = mkdtempSync(join(tmpdir(), "test-run-"));
-});
-afterAll(() => {
-  rmSync(directory, { recursive: true, force: true });
-});
 
 const sources = {
   green: 'test("runs", () => {});\n',
@@ -25,21 +17,22 @@ const sources = {
   todo: 'test("runs", () => {});\ntest.todo("later");\n',
 };
 
+interface RunOptions {
+  readonly minimum: number;
+  readonly filters?: readonly string[];
+  readonly extra?: NodeJS.ProcessEnv;
+  readonly flags?: readonly string[];
+}
+
 const run = (
   runner: "vitest" | "node",
   source: string,
-  minimum: number,
-  {
-    filters = [],
-    extra = {},
-    flags = [],
-  }: {
-    filters?: readonly string[];
-    extra?: NodeJS.ProcessEnv;
-    flags?: readonly string[];
-  } = {},
+  { minimum, filters = [], extra = {}, flags = [] }: RunOptions,
 ) => {
-  const cwd = mkdtempSync(join(directory, `${runner}-`));
+  const cwd = mkdtempSync(join(tmpdir(), `${runner}-`));
+  onTestFinished(() => {
+    rmSync(cwd, { recursive: true, force: true });
+  });
   const header = runner === "node" ? 'import { test } from "node:test";\n' : "";
   writeFileSync(join(cwd, "sample.test.mjs"), header + source);
   const environment: NodeJS.ProcessEnv = {
@@ -76,17 +69,20 @@ const run = (
 
 describe.each(["vitest", "node"] as const)("%s run result", (runner) => {
   it("passes when every test ran", () => {
-    const result = run(runner, sources.green, 1);
+    const result = run(runner, sources.green, { minimum: 1 });
     expect(result.stderr).not.toContain("Test run rejected");
     expect(result.status).toBe(0);
   });
 
   it.each([
-    ["a skipped test", sources.red, 1, "> silenced"],
-    ["a todo test", sources.todo, 1, "> later"],
-    ["too few tests", sources.green, 2, "executed 1 tests, expected at least 2"],
-  ])("fails on %s", (_case, source, minimum, problem) => {
-    const result = run(runner, source, minimum);
+    ["a skipped test", { source: sources.red, minimum: 1, problem: "> silenced" }],
+    ["a todo test", { source: sources.todo, minimum: 1, problem: "> later" }],
+    [
+      "too few tests",
+      { source: sources.green, minimum: 2, problem: "executed 1 tests, expected at least 2" },
+    ],
+  ])("fails on %s", (_case, { source, minimum, problem }) => {
+    const result = run(runner, source, { minimum });
     expect(result.stderr).toContain(problem);
     expect(result.status).toBe(1);
   });
@@ -94,13 +90,14 @@ describe.each(["vitest", "node"] as const)("%s run result", (runner) => {
 
 describe("a run of chosen files", () => {
   it("has no floor", () => {
-    const result = run("vitest", sources.green, 2, { filters: ["sample"] });
+    const result = run("vitest", sources.green, { minimum: 2, filters: ["sample"] });
     expect(result.stderr).not.toContain("Test run rejected");
     expect(result.status).toBe(0);
   });
 
   it("keeps the floor of a script that passes the files itself", () => {
-    const result = run("vitest", sources.green, 2, {
+    const result = run("vitest", sources.green, {
+      minimum: 2,
       filters: ["sample"],
       extra: { TEST_MIN_WITH_FILTERS: "1" },
     });
@@ -154,25 +151,25 @@ describe("the floor of each suite", () => {
 
 describe("a sharded node run", () => {
   it("fails without a floor", () => {
-    const result = run("node", sources.green, 0, { flags: ["--test-shard=1/1"] });
+    const result = run("node", sources.green, { minimum: 0, flags: ["--test-shard=1/1"] });
     expect(result.stderr).toContain("a sharded run needs TEST_MIN_EXECUTED");
     expect(result.status).toBe(1);
   });
 
   it("passes with a floor it meets", () => {
-    expect(run("node", sources.green, 1, { flags: ["--test-shard=1/1"] }).status).toBe(0);
+    expect(run("node", sources.green, { minimum: 1, flags: ["--test-shard=1/1"] }).status).toBe(0);
   });
 });
 
 describe("a sharded vitest run", () => {
   it("fails without a floor", () => {
-    const result = run("vitest", sources.green, 0, { flags: ["--shard=1/1"] });
+    const result = run("vitest", sources.green, { minimum: 0, flags: ["--shard=1/1"] });
     expect(result.stderr).toContain("a sharded run needs TEST_MIN_EXECUTED");
     expect(result.status).toBe(1);
   });
 
   it("passes with a floor it meets", () => {
-    expect(run("vitest", sources.green, 1, { flags: ["--shard=1/1"] }).status).toBe(0);
+    expect(run("vitest", sources.green, { minimum: 1, flags: ["--shard=1/1"] }).status).toBe(0);
   });
 });
 
@@ -205,17 +202,18 @@ describe("named skips", () => {
   const test = { file: join(root, "a.test.ts"), name: "suite > case" };
 
   it("accepts a listed skip while its condition holds", () => {
-    expect(judgeRun(1, [test], 1, [skip])).toEqual([]);
+    expect(judgeRun(1, [test], { minimum: 1, allowed: [skip] })).toEqual([]);
   });
 
   it("rejects a listed skip when its condition does not hold", () => {
-    expect(judgeRun(1, [test], 1, [{ ...skip, when: () => false }])).toHaveLength(1);
+    const allowed = [{ ...skip, when: () => false }];
+    expect(judgeRun(1, [test], { minimum: 1, allowed })).toHaveLength(1);
   });
 
   it.each([{ names: [] }, { names: [""] }, { names: ["suite > case", " "] }])(
     "fails the run on a listed skip with a blank name: $names",
     ({ names }) => {
-      expect(judgeRun(1, [], 1, [{ ...skip, names }])).toEqual([
+      expect(judgeRun(1, [], { minimum: 1, allowed: [{ ...skip, names }] })).toEqual([
         "allowed skip without a test name: a.test.ts",
       ]);
     },
@@ -224,15 +222,16 @@ describe("named skips", () => {
   it("rejects a new test in a file that has listed skips", () => {
     for (const { file } of allowedSkips) {
       const added = { file: join(root, file), name: "a new test" };
-      expect(judgeRun(1, [added], 1), file).toHaveLength(1);
+      expect(judgeRun(1, [added], { minimum: 1 }), file).toHaveLength(1);
     }
   });
 
   it("never accepts a listed test that is todo", () => {
-    expect(judgeRun(1, [{ ...test, todo: true }], 1, [skip])).toHaveLength(1);
+    const todo = [{ ...test, todo: true }];
+    expect(judgeRun(1, todo, { minimum: 1, allowed: [skip] })).toHaveLength(1);
   });
 
   it("rejects a floor that is not a number", () => {
-    expect(judgeRun(1, [], Number.NaN, [])).toHaveLength(1);
+    expect(judgeRun(1, [], { minimum: Number.NaN, allowed: [] })).toHaveLength(1);
   });
 });

@@ -27,6 +27,8 @@ and alert statuses still rely on colour in several places.
   that visible text, in both Russian and English, including transient labels.
 - Dialogs that do not use the shared body keep their actions pinned while the
   content scrolls on 320×568 and 844×390 viewports.
+- The seven custom form windows move to the shared dialog; the pause-reason
+  window also asks before it drops a changed reason.
 - The new-period and request-changes dialogs ask before Escape, a backdrop
   click, or Cancel drops typed input; the form discard guard moves to shared UI.
 - Text-entry, search, date/time, select, and multiline phone fields keep at
@@ -55,7 +57,7 @@ and alert statuses still rely on colour in several places.
 
 ## Impact
 
-- Specs: `ui-control-density`, `status-presentation-model`.
+- Specs: `ui-control-density`, `status-presentation-model`, `dialog-listbox-a11y`.
 - Web and shared UI: shared dialog helpers, dialog layouts, fields, tooltips,
   badges, status presentation, dictionaries and their tests.
 - No database or server changes.

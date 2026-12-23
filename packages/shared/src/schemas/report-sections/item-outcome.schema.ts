@@ -85,42 +85,56 @@ const resolvePlanInputObjectSchema = z
   })
   .strict();
 
-/** Accepts an optimistic, server-resolved command for one plan outcome. */
-export const resolvePlanInputSchema = resolvePlanInputObjectSchema
-  .superRefine((value, ctx) => {
-    if (
-      value.outcome === "plan_next" &&
-      value.source.kind === "current" &&
-      value.text === undefined
-    ) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["text"],
-        message: "Describe the next-period commitment explicitly.",
-      });
-    }
-    if (value.outcome === "wont_do") {
-      if (value.reason === undefined) {
-        ctx.addIssue({
-          code: "custom",
-          path: ["reason"],
-          message: "A won't-do outcome requires a reason.",
-        });
-      }
-    } else if (value.reason !== undefined) {
+type ResolvePlanFields = z.infer<typeof resolvePlanInputObjectSchema>;
+
+function addPlanTextIssue(value: ResolvePlanFields, ctx: z.RefinementCtx): void {
+  if (
+    value.outcome === "plan_next" &&
+    value.source.kind === "current" &&
+    value.text === undefined
+  ) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["text"],
+      message: "Describe the next-period commitment explicitly.",
+    });
+  }
+}
+
+function addOutcomeReasonIssue(value: ResolvePlanFields, ctx: z.RefinementCtx): void {
+  if (value.outcome === "wont_do") {
+    if (value.reason === undefined) {
       ctx.addIssue({
         code: "custom",
         path: ["reason"],
-        message: "Only a won't-do outcome may carry a reason.",
+        message: "A won't-do outcome requires a reason.",
       });
     }
-    if (value.outcome !== "continue" && value.nextStepText !== undefined) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["nextStepText"],
-        message: "Only a continue outcome may carry a next step.",
-      });
-    }
+  } else if (value.reason !== undefined) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["reason"],
+      message: "Only a won't-do outcome may carry a reason.",
+    });
+  }
+}
+
+function addOutcomeNextStepIssue(value: ResolvePlanFields, ctx: z.RefinementCtx): void {
+  if (value.outcome !== "continue" && value.nextStepText !== undefined) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["nextStepText"],
+      message: "Only a continue outcome may carry a next step.",
+    });
+  }
+}
+
+/** Accepts an optimistic, server-resolved command for one plan outcome. */
+export const resolvePlanInputSchema = resolvePlanInputObjectSchema
+  .superRefine((value, ctx) => {
+    addPlanTextIssue(value, ctx);
+    addOutcomeReasonIssue(value, ctx);
+    addOutcomeNextStepIssue(value, ctx);
   })
   .readonly();
 

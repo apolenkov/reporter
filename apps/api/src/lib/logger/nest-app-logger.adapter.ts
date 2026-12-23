@@ -2,6 +2,24 @@ import type { LoggerService } from "@nestjs/common";
 
 import type { AppLogger } from "./logger.js";
 
+function errorObjectFields(message: unknown): Record<string, unknown> {
+  return message instanceof Error ? { name: message.name, stack: message.stack } : {};
+}
+
+function errorContextFields(
+  message: unknown,
+  stackOrContext?: string,
+  context?: string,
+): Record<string, unknown> {
+  // Nest's static shutdown hooks log `error(err, err.stack)`; that second
+  // argument is the Error's own stack, not a context.
+  const ownStack = message instanceof Error && stackOrContext === message.stack;
+  return {
+    ...(context === undefined && ownStack ? {} : { nestContext: context ?? stackOrContext }),
+    ...(context && stackOrContext !== undefined ? { stack: stackOrContext } : {}),
+  };
+}
+
 class LoggerSinkOwner {
   constructor(private logger: AppLogger) {}
 
@@ -28,13 +46,9 @@ export class NestAppLoggerAdapter implements LoggerService {
   };
 
   readonly error = (message: unknown, stackOrContext?: string, context?: string): void => {
-    // Nest's static shutdown hooks log `error(err, err.stack)`; that second
-    // argument is the Error's own stack, not a context.
-    const ownStack = message instanceof Error && stackOrContext === message.stack;
     this.sink.current().error(String(message), {
-      ...(message instanceof Error ? { name: message.name, stack: message.stack } : {}),
-      ...(context === undefined && ownStack ? {} : { nestContext: context ?? stackOrContext }),
-      ...(context && stackOrContext !== undefined ? { stack: stackOrContext } : {}),
+      ...errorObjectFields(message),
+      ...errorContextFields(message, stackOrContext, context),
     });
   };
 

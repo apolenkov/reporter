@@ -55,7 +55,7 @@ describe("StatusOverview", () => {
     );
     await user.click(screen.getByText("Report status"));
     const pulseOpener = screen.getByRole("button", {
-      name: "Incident duty: inspect status",
+      name: /^Incident duty .*inspect status$/,
     });
     await user.click(pulseOpener);
     const detail = screen.getByRole("region", {

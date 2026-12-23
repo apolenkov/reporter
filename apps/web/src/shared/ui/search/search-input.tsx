@@ -1,5 +1,6 @@
 "use client";
 
+import { Input } from "@weeklyreport/ui/components/ui/forms/controls";
 import { type JSX, type RefObject, useId, useRef } from "react";
 
 import { useAppLocale, useTranslations } from "../../../i18n/provider";
@@ -41,7 +42,7 @@ function SearchCombobox({
   onKeyDown,
 }: SearchComboboxProps) {
   return (
-    <input
+    <Input
       ref={inputRef}
       id={inputId}
       name="search"
@@ -61,7 +62,6 @@ function SearchCombobox({
         onOpen();
       }}
       onKeyDown={onKeyDown}
-      className="w-full min-h-[var(--touch-target-min)] rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-card)] px-3 py-2 text-base text-[var(--color-foreground)] placeholder:text-[var(--color-muted-foreground)] focus-visible:border-[var(--color-brand-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] md:text-sm"
     />
   );
 }

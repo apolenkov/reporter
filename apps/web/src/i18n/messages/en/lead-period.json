@@ -38,16 +38,11 @@
     "notSubmitted": "Not submitted",
     "lastPublished": "Last published",
     "published": "Published",
-    "onTrackStatuses": "On track statuses",
     "onTrackShort": "on track",
-    "atRiskStatuses": "At risk statuses",
     "atRiskShort": "at risk",
-    "blockedStatuses": "Blocked statuses",
-    "blockedShort": "blocked",
-    "emptyStatuses": "Products without a status",
-    "emptyShort": "no status",
-    "empty": "No past submissions yet. Your submitted reports will appear here.",
-    "trafficLabel": "{label}: {count}"
+    "blockedShort": "{count, plural, one {blocked} other {blocked}}",
+    "emptyShort": "without a status",
+    "empty": "No past submissions yet. Your submitted reports will appear here."
   },
   "historySidebar": {
     "defaultTitle": "My History Summary",
@@ -64,6 +59,7 @@
     "submittedOfTotal": "Weeks submitted: {submitted} of {total}",
     "streakSubmitted": "Submitted {count, plural, one {# week} other {# weeks}} in a row.",
     "streakCompleted": "Completed {count, plural, one {# week} other {# weeks}} in a row.",
+    "streakWithArchive": "Archived weeks count too.",
     "recentSubmitted": "Most recent period submitted. Keep the streak going.",
     "recentCompleted": "Most recent period completed.",
     "noHistoryViewer": "No history yet.",

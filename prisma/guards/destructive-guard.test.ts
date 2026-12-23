@@ -33,13 +33,13 @@ describe("exact E2E/runtime destructive target", () => {
   it.each(["weeklyreport_e2e", "weeklyreport_e2e_lane_a_test", "weeklyreport_e2e_lane_o_test"])(
     "accepts the authorized database %s",
     (database) => {
-      expect(() =>
+      expect(() => {
         assertE2eRuntimeDestructiveTarget(
           "guard-test",
           targetUrl(database),
           validEnv(targetUrl(database)),
-        ),
-      ).not.toThrow();
+        );
+      }).not.toThrow();
     },
   );
 
@@ -51,22 +51,22 @@ describe("exact E2E/runtime destructive target", () => {
     "weeklyreport",
     "production",
   ])("rejects unauthorized database %s", (database) => {
-    expect(() =>
+    expect(() => {
       assertE2eRuntimeDestructiveTarget(
         "guard-test",
         targetUrl(database),
         validEnv(targetUrl(database)),
-      ),
-    ).toThrow(/database name/iu);
+      );
+    }).toThrow(/database name/iu);
   });
 
   it.each(["localhost", "127.0.0.1", "127.255.255.255", "::1"])(
     "accepts loopback host %s",
     (host) => {
       const url = targetUrl("weeklyreport_e2e", host);
-      expect(() =>
-        assertE2eRuntimeDestructiveTarget("guard-test", url, validEnv(url)),
-      ).not.toThrow();
+      expect(() => {
+        assertE2eRuntimeDestructiveTarget("guard-test", url, validEnv(url));
+      }).not.toThrow();
     },
   );
 
@@ -74,9 +74,9 @@ describe("exact E2E/runtime destructive target", () => {
     "accepts the mapped/non-octet-aligned loopback host %s",
     (host) => {
       const url = targetUrl("weeklyreport_e2e", host);
-      expect(() =>
-        assertE2eRuntimeDestructiveTarget("guard-test", url, validEnv(url)),
-      ).not.toThrow();
+      expect(() => {
+        assertE2eRuntimeDestructiveTarget("guard-test", url, validEnv(url));
+      }).not.toThrow();
     },
   );
 
@@ -89,7 +89,9 @@ describe("exact E2E/runtime destructive target", () => {
     "::ffff:7f00:10000",
   ])("rejects the non-loopback or malformed host %s", (host) => {
     const url = targetUrl("weeklyreport_e2e", host);
-    expect(() => assertE2eRuntimeDestructiveTarget("guard-test", url, validEnv(url))).toThrow();
+    expect(() => {
+      assertE2eRuntimeDestructiveTarget("guard-test", url, validEnv(url));
+    }).toThrow();
   });
 
   it.each([
@@ -131,9 +133,9 @@ describe("exact E2E/runtime destructive target", () => {
     "postgresql://weeklyreport:secret@db.local:5432/weeklyreport_e2e",
     "postgresql://weeklyreport:secret@192.168.1.2:5432/weeklyreport_e2e",
   ])("rejects a non-loopback host: %s", (url) => {
-    expect(() => assertE2eRuntimeDestructiveTarget("guard-test", url, validEnv(url))).toThrow(
-      /not loopback/iu,
-    );
+    expect(() => {
+      assertE2eRuntimeDestructiveTarget("guard-test", url, validEnv(url));
+    }).toThrow(/not loopback/iu);
   });
 
   it.each([
@@ -160,38 +162,40 @@ describe("exact E2E/runtime destructive target", () => {
     "mysql://127.0.0.1/weeklyreport_e2e",
     "not a URL",
   ])("rejects malformed or ambiguous target %s", (url) => {
-    expect(() => assertE2eRuntimeDestructiveTarget("guard-test", url, validEnv(url))).toThrow();
+    expect(() => {
+      assertE2eRuntimeDestructiveTarget("guard-test", url, validEnv(url));
+    }).toThrow();
   });
 
   it("requires the exact per-run consent", () => {
     const url = targetUrl("weeklyreport_e2e");
-    expect(() =>
+    expect(() => {
       assertE2eRuntimeDestructiveTarget("guard-test", url, {
         ...validEnv(url),
         PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION: "да",
-      }),
-    ).toThrow(/must equal/iu);
+      });
+    }).toThrow(/must equal/iu);
   });
 
   it("rejects production regardless of target or override variable", () => {
     const url = targetUrl("weeklyreport_e2e");
-    expect(() =>
+    expect(() => {
       assertE2eRuntimeDestructiveTarget("guard-test", url, {
         ...validEnv(url),
         ALLOW_PROD_DESTRUCTIVE: "yes",
         NODE_ENV: "production",
-      }),
-    ).toThrow(/NODE_ENV=production/iu);
+      });
+    }).toThrow(/NODE_ENV=production/iu);
   });
 
   it("does not let ALLOW_PROD_DESTRUCTIVE bypass an unsafe target", () => {
     const url = "postgresql://weeklyreport:secret@db.example.com:5432/weeklyreport";
-    expect(() =>
+    expect(() => {
       assertE2eRuntimeDestructiveTarget("guard-test", url, {
         ...validEnv(url),
         ALLOW_PROD_DESTRUCTIVE: "yes",
-      }),
-    ).toThrow(/cannot bypass/iu);
+      });
+    }).toThrow(/cannot bypass/iu);
   });
 
   it("redacts credentials from refusal diagnostics", () => {
@@ -256,6 +260,8 @@ describe("exact E2E/runtime destructive target", () => {
       env.PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION,
     );
     vi.stubEnv("ALLOW_PROD_DESTRUCTIVE", "yes");
-    expect(() => assertE2eRuntimeDestructive("exact-env")).not.toThrow();
+    expect(() => {
+      assertE2eRuntimeDestructive("exact-env");
+    }).not.toThrow();
   });
 });

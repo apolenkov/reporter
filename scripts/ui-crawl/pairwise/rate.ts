@@ -76,24 +76,29 @@ function releaseAfterFailure(lock: string, error: unknown): never {
     throw new AggregateError(
       [error, releaseError],
       error instanceof Error ? error.message : "ledger action failed",
+      { cause: releaseError },
     );
   }
   throw error;
 }
 
+function tryCreateLock(lock: string): boolean {
+  try {
+    mkdirSync(lock);
+    return true;
+  } catch (error) {
+    // only an existing lock is contention; permanent failures must surface
+    if (!errCode(error, "EEXIST")) throw error;
+    return false;
+  }
+}
+
 /** Runs `action` under a lock directory; whoever holds it has the ledger to itself. */
 function locked<T>(file: string, action: () => T): T {
   const lock = `${file}.lock`;
-  for (;;) {
-    try {
-      mkdirSync(lock);
-      break;
-    } catch (error) {
-      // only an existing lock is contention; permanent failures must surface
-      if (!errCode(error, "EEXIST")) throw error;
-      dropStaleLock(lock);
-      sleep(LOCK_POLL_MS);
-    }
+  while (!tryCreateLock(lock)) {
+    dropStaleLock(lock);
+    sleep(LOCK_POLL_MS);
   }
   let result: T;
   try {
@@ -121,8 +126,13 @@ export function pace(name: string, cost: number): number {
   }
 }
 
+interface RequestCount {
+  readonly reserved: number;
+  readonly actual: number;
+}
+
 /** Corrects a reservation made at `at` once the real request count is known. */
-export function settleRate(name: string, at: number, reserved: number, actual: number): void {
+export function settleRate(name: string, at: number, { reserved, actual }: RequestCount): void {
   const ledger = ledgers.get(name);
   if (ledger && actual !== reserved)
     locked(ledger.file, () => {

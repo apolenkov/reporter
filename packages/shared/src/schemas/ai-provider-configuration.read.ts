@@ -101,7 +101,9 @@ export const aiProviderConfigurationReadSchema = z
     activatedAt: z.coerce.date().nullable(),
   })
   .strict()
-  .superRefine((value, ctx) => validateProgressCounts(value.progress, ctx, ["progress"]));
+  .superRefine((value, ctx) => {
+    validateProgressCounts(value.progress, ctx, ["progress"]);
+  });
 
 /** Public shared schema or contract constant for ai provider preparation progress schema. */
 export const aiProviderPreparationProgressSchema = z
@@ -115,7 +117,9 @@ export const aiProviderPreparationProgressSchema = z
     finishedAt: z.coerce.date().nullable(),
   })
   .strict()
-  .superRefine((value, ctx) => validateProgressCounts(value, ctx, []));
+  .superRefine((value, ctx) => {
+    validateProgressCounts(value, ctx, []);
+  });
 
 /** Public shared schema or contract constant for ai provider availability read schema. */
 export const aiProviderAvailabilityReadSchema = z

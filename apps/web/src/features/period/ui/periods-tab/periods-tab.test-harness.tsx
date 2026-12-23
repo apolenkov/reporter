@@ -79,6 +79,8 @@ interface RenderTabOptions {
   readonly archive?: PeriodListItem[];
   // Archive page by server input (cursor included); defaults to one page.
   readonly archivePages?: (input: { cursor?: unknown }) => unknown;
+  // Active bucket override; called for each active query read.
+  readonly activeQuery?: () => unknown;
   readonly activeError?: boolean;
   // Report model the publish dialog reads for its counts.
   readonly report?: () => unknown;
@@ -115,6 +117,7 @@ export function renderTab(args?: RenderTabOptions): RenderTabResult {
       // bucket; the archive pages through infiniteQueryOptions with its input.
       query: (input?: { bucket?: string; cursor?: unknown }) => {
         if (input?.bucket !== "archive") {
+          if (args?.activeQuery) return args.activeQuery();
           if (args?.activeError) throw new Error("boom");
           return { periods: activeRows, nextCursor: null };
         }

@@ -104,14 +104,16 @@ function HeaderFilters({
   if (!hasFilters && !hasSearch) return null;
 
   return (
-    <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-end sm:gap-3">
-      {hasSearch ? <div className="w-full min-w-0 sm:w-auto sm:flex-none">{search}</div> : null}
+    <div className="flex flex-wrap items-center gap-2 sm:flex-row sm:flex-wrap sm:items-end sm:gap-3">
+      {hasSearch ? (
+        <div className="min-w-0 grow basis-40 sm:w-auto sm:flex-none">{search}</div>
+      ) : null}
       {hasFilters ? (
         <Button
           type="button"
           variant="outline"
           size="sm"
-          className="w-full shrink-0 whitespace-nowrap sm:hidden"
+          className="shrink-0 whitespace-nowrap sm:hidden"
           aria-expanded={filtersOpen}
           aria-controls={filtersPanelId}
           onClick={() => setFiltersOpen((open) => !open)}

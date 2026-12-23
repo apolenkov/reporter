@@ -13,6 +13,9 @@ const validationError = (
   message: string,
 ): DraftSaveValidationError => Object.freeze({ code, message });
 
+const missingTrafficLight = (subject: string): DraftSaveValidationError =>
+  validationError("MISSING_TRAFFIC_LIGHT", `${subject} must have a traffic light status.`);
+
 // Submit-time completeness for one product: a traffic light and at least one
 // Current Week item. Neither is expressible in the payload schema, which cannot
 // see which products the section carries.
@@ -29,14 +32,7 @@ function validateProjectSubmission(
   );
 
   return Object.freeze([
-    ...(!matchingStatus?.status
-      ? [
-          validationError(
-            "MISSING_TRAFFIC_LIGHT",
-            `Project ${project.projectName} must have a traffic light status.`,
-          ),
-        ]
-      : []),
+    ...(!matchingStatus?.status ? [missingTrafficLight(`Project ${project.projectName}`)] : []),
     ...(!hasCurrentItem
       ? [
           validationError(
@@ -46,6 +42,48 @@ function validateProjectSubmission(
         ]
       : []),
   ]);
+}
+
+function validateCarriedItems(input: SubmitSectionInput): readonly DraftSaveValidationError[] {
+  return input.items.some((item) => item.type === "current" && item.carriedOver)
+    ? [
+        validationError(
+          "UNCONFIRMED_CARRIED_ITEM",
+          "Confirm carried Current Week items before submitting.",
+        ),
+      ]
+    : [];
+}
+
+// Activities need a traffic light at submit; schema alone cannot catch an omitted entry.
+function validateActivitySubmissions(
+  section: AuthorReportSectionReadModel,
+  input: SubmitSectionInput,
+): readonly DraftSaveValidationError[] {
+  return section.activities.flatMap((activity) => {
+    const matchingStatus = input.activityStatuses.find(
+      (status) => status.activityId === activity.activityId,
+    );
+
+    return matchingStatus?.status ? [] : [missingTrafficLight(`Activity ${activity.activityName}`)];
+  });
+}
+
+function validateStageSubmissions(
+  section: AuthorReportSectionReadModel,
+  input: SubmitSectionInput,
+): readonly DraftSaveValidationError[] {
+  return section.projects.flatMap((project) =>
+    project.ownedStages.flatMap((stage) => {
+      const matchingStatus = input.stageStatuses.findLast(
+        (status) => status.projectId === project.projectId && status.stageId === stage.stageId,
+      );
+
+      return matchingStatus?.status
+        ? []
+        : [missingTrafficLight(`Stage ${stage.stageName} of project ${project.projectName}`)];
+    }),
+  );
 }
 
 /** Validates a section submit payload against project, activity, and owned-stage completeness rules. */
@@ -59,56 +97,11 @@ export function validateSubmitInput(
     ]);
   }
 
-  const projectErrors = section.projects.flatMap((project) =>
-    validateProjectSubmission(project, input),
-  );
-  const confirmationErrors = input.items.some((item) => item.type === "current" && item.carriedOver)
-    ? [
-        validationError(
-          "UNCONFIRMED_CARRIED_ITEM",
-          "Confirm carried Current Week items before submitting.",
-        ),
-      ]
-    : [];
-
-  // Activities need a traffic light at submit; schema alone cannot catch an omitted entry.
-  const activityErrors = section.activities.flatMap((activity) => {
-    const matchingStatus = input.activityStatuses.find(
-      (status) => status.activityId === activity.activityId,
-    );
-
-    return matchingStatus?.status
-      ? []
-      : [
-          validationError(
-            "MISSING_TRAFFIC_LIGHT",
-            `Activity ${activity.activityName} must have a traffic light status.`,
-          ),
-        ];
-  });
-
-  const stageErrors = section.projects.flatMap((project) =>
-    project.ownedStages.flatMap((stage) => {
-      const matchingStatus = input.stageStatuses.findLast(
-        (status) => status.projectId === project.projectId && status.stageId === stage.stageId,
-      );
-
-      return matchingStatus?.status
-        ? []
-        : [
-            validationError(
-              "MISSING_TRAFFIC_LIGHT",
-              `Stage ${stage.stageName} of project ${project.projectName} must have a traffic light status.`,
-            ),
-          ];
-    }),
-  );
-
   return Object.freeze([
-    ...projectErrors,
-    ...confirmationErrors,
-    ...activityErrors,
-    ...stageErrors,
+    ...section.projects.flatMap((project) => validateProjectSubmission(project, input)),
+    ...validateCarriedItems(input),
+    ...validateActivitySubmissions(section, input),
+    ...validateStageSubmissions(section, input),
   ]);
 }
 

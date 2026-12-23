@@ -38,6 +38,79 @@ const scanRoots = [
   resolve(repoRoot, "packages/shared/dist"),
 ].filter(existsSync);
 
+function isApiRuntimeFile(filePath: string, roots: TransformRoots): boolean {
+  return filePath.startsWith(roots.apiDistSrc) || filePath.startsWith(roots.apiPersistenceDistRoot);
+}
+
+function rewritePackageSpecifier(filePath: string, root: string, subpath: string): string | null {
+  const target = resolvePackageSpecifier(root, subpath);
+  return target ? toRelativeSpecifier(filePath, target) : null;
+}
+
+function rewriteLocalSpecifier(filePath: string, specifier: string): string | null {
+  if (!specifier.startsWith("./") && !specifier.startsWith("../")) return null;
+  const resolved = resolveRelativeSpecifier(filePath, specifier);
+  return resolved === specifier ? null : resolved;
+}
+
+// null means the specifier stays as it is written.
+function rewriteSpecifier(
+  specifier: string,
+  filePath: string,
+  roots: TransformRoots,
+): string | null {
+  const internalPackages = [
+    ["@weeklyreport/shared", roots.apiSharedDistRoot],
+    ["@weeklyreport/report-persistence", roots.apiPersistenceDistRoot],
+  ] as const;
+  const internalPackage = internalPackages.find(([name]) => specifier.startsWith(name));
+  if (!internalPackage) return rewriteLocalSpecifier(filePath, specifier);
+  if (!isApiRuntimeFile(filePath, roots)) return null;
+  const [name, root] = internalPackage;
+  return rewritePackageSpecifier(filePath, root, specifier.slice(name.length));
+}
+
+function moduleSpecifierOf(node: ts.Node): ts.Expression | undefined {
+  if (ts.isImportDeclaration(node)) return node.moduleSpecifier;
+  if (ts.isExportDeclaration(node)) return node.moduleSpecifier;
+  if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword) {
+    return node.arguments[0];
+  }
+  return undefined;
+}
+
+function collectModuleLiterals(sourceFile: ts.SourceFile): readonly ts.StringLiteral[] {
+  const literals: ts.StringLiteral[] = [];
+  const visit = (node: ts.Node): void => {
+    const specifier = moduleSpecifierOf(node);
+    if (specifier && ts.isStringLiteral(specifier)) literals.push(specifier);
+    ts.forEachChild(node, visit);
+  };
+  visit(sourceFile);
+  return literals;
+}
+
+function collectSpecifierEdits(
+  sourceFile: ts.SourceFile,
+  filePath: string,
+  roots: TransformRoots,
+): readonly SourceEdit[] {
+  return collectModuleLiterals(sourceFile).flatMap((literal) => {
+    const rewritten = rewriteSpecifier(literal.text, filePath, roots);
+    if (rewritten === null) return [];
+    const start = literal.getStart(sourceFile);
+    return [{ start, end: literal.end, text: JSON.stringify(rewritten) }];
+  });
+}
+
+function applyEdits(source: string, edits: readonly SourceEdit[]): string {
+  const sorted = [...edits].sort((left, right) => right.start - left.start);
+  return sorted.reduce(
+    (result, edit) => result.slice(0, edit.start) + edit.text + result.slice(edit.end),
+    source,
+  );
+}
+
 // Only AST module-specifier literals are rewritten. Runtime strings, comments,
 // templates and regular expressions remain byte-identical.
 export function transformModuleSource(
@@ -52,58 +125,9 @@ export function transformModuleSource(
     false,
     ts.ScriptKind.JS,
   );
-  const isApiRuntimeFile =
-    filePath.startsWith(roots.apiDistSrc) || filePath.startsWith(roots.apiPersistenceDistRoot);
-  const edits: SourceEdit[] = [];
-
-  const rewrite = (specifier: string, start: number, end: number): void => {
-    const internalPackages = [
-      ["@weeklyreport/shared", roots.apiSharedDistRoot],
-      ["@weeklyreport/report-persistence", roots.apiPersistenceDistRoot],
-    ] as const;
-    const internalPackage = internalPackages.find(([name]) => specifier.startsWith(name));
-    if (internalPackage) {
-      if (!isApiRuntimeFile) return;
-      const [name, root] = internalPackage;
-      const target = resolvePackageSpecifier(root, specifier.slice(name.length));
-      if (!target) return;
-      edits.push({
-        start,
-        end,
-        text: JSON.stringify(toRelativeSpecifier(filePath, target)),
-      });
-      return;
-    }
-    if (!specifier.startsWith("./") && !specifier.startsWith("../")) return;
-    const resolved = resolveRelativeSpecifier(filePath, specifier);
-    if (resolved === specifier) return;
-    edits.push({ start, end, text: JSON.stringify(resolved) });
-  };
-
-  const maybeRewriteLiteral = (specifier: ts.Expression | undefined): void => {
-    if (!specifier || !ts.isStringLiteral(specifier)) return;
-    rewrite(specifier.text, specifier.getStart(sourceFile), specifier.end);
-  };
-
-  const visit = (node: ts.Node): void => {
-    if (ts.isImportDeclaration(node)) {
-      maybeRewriteLiteral(node.moduleSpecifier);
-    } else if (ts.isExportDeclaration(node)) {
-      maybeRewriteLiteral(node.moduleSpecifier);
-    } else if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword) {
-      maybeRewriteLiteral(node.arguments[0]);
-    }
-    ts.forEachChild(node, visit);
-  };
-  visit(sourceFile);
-
+  const edits = collectSpecifierEdits(sourceFile, filePath, roots);
   if (edits.length === 0) return { source, changedSpecifiers: 0 };
-  const sorted = [...edits].sort((left, right) => right.start - left.start);
-  const rewritten = sorted.reduce(
-    (result, edit) => result.slice(0, edit.start) + edit.text + result.slice(edit.end),
-    source,
-  );
-  return { source: rewritten, changedSpecifiers: edits.length };
+  return { source: applyEdits(source, edits), changedSpecifiers: edits.length };
 }
 
 function resolvePackageSpecifier(root: string, subpath: string): string | null {

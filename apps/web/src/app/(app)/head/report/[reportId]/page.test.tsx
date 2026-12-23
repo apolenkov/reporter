@@ -22,6 +22,7 @@ vi.mock("../../../../../features/report-pages", () => ({
   WeeklyReportSkeleton: () => <div data-testid="weekly-report-skeleton" />,
 }));
 
+import { QueryWrapper } from "../../../../../test-utils/query-wrapper";
 import HeadReportByIdPage from "./page";
 
 const REPORT_ID = "a0000000-0000-4000-8000-000000000001";
@@ -34,7 +35,7 @@ async function renderPage(searchParams: {
     params: Promise.resolve({ reportId: REPORT_ID }),
     searchParams: Promise.resolve(searchParams),
   });
-  render(ui);
+  render(ui, { wrapper: QueryWrapper });
   return screen.getByTestId("shell");
 }
 

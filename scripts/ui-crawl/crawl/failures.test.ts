@@ -6,6 +6,7 @@ import { drainLogs } from "../full-probe/logs.ts";
 import { crawlPages } from "../full-probe/page.ts";
 import { testContext } from "../states/test-context.fixture.ts";
 import { login } from "../states/worker.ts";
+const PRIVATE_FIXTURE = "fixture-private-value";
 vi.mock("node:fs", async (importOriginal) => {
   const actual = await importOriginal<typeof import("node:fs")>();
   return {
@@ -52,7 +53,7 @@ describe("crawler error ownership", () => {
     const sleep = vi.spyOn(Atomics, "wait").mockReturnValue("timed-out");
     let error: unknown;
     try {
-      login(ctx.browser, ctx.config, ctx.role, "fixture-private-value");
+      login(ctx.browser, ctx.config, { role: ctx.role, password: PRIVATE_FIXTURE });
     } catch (error_) {
       error = error_;
     }
@@ -72,9 +73,9 @@ describe("crawler error ownership", () => {
     );
     vi.mocked(ctx.browser.evaluate).mockReturnValue("/fixture");
     vi.spyOn(Atomics, "wait").mockReturnValue("timed-out");
-    expect(() => login(ctx.browser, ctx.config, ctx.role, "fixture-private-value")).toThrow(
-      "4 attempts",
-    );
+    expect(() => {
+      login(ctx.browser, ctx.config, { role: ctx.role, password: PRIVATE_FIXTURE });
+    }).toThrow("4 attempts");
   });
   it.each([crawlPages, crawlFullPages])(
     "keeps page and sign-in failures distinguishable (%s)",

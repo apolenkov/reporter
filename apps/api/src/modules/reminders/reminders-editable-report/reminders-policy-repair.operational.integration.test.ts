@@ -22,7 +22,7 @@ const prisma = createTestPrisma();
 const runtimes: TestingModule[] = [];
 const ownedReportIds = new Set<string>();
 const ownedPolicyIds = new Set<string>();
-let fixtureOrdinal = 0;
+const fixtureState = { nextOrdinal: 0 };
 
 async function createFixture(reportCount: number) {
   const [existingReport, existingPolicy] = await Promise.all([
@@ -44,7 +44,8 @@ async function createFixture(reportCount: number) {
 
   const policyId = randomUUID();
   const reportIds = Array.from({ length: reportCount }, () => randomUUID()).sort();
-  const month = fixtureOrdinal++;
+  const month = fixtureState.nextOrdinal;
+  fixtureState.nextOrdinal += 1;
   ownedPolicyIds.add(policyId);
   reportIds.forEach((id) => ownedReportIds.add(id));
   await prisma.$transaction([

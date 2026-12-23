@@ -42,7 +42,7 @@ describe("StageMultiSelect", () => {
     // jsdom cannot evaluate media queries; the class assertions are the teeth.
     const chipLabel = checkboxes[0]?.closest("label");
     expect(chipLabel?.className).toContain("min-h-[var(--touch-target-min)]");
-    expect(chipLabel?.className).not.toContain("md:min-h-[34px]");
+    expect(chipLabel?.className).not.toContain("md:min-h-8.5");
 
     const devCheckbox = screen.getByRole("checkbox", { name: "Dev" });
     devCheckbox.focus();

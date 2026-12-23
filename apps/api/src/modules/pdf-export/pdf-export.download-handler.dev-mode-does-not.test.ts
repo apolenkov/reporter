@@ -9,7 +9,7 @@ import {
 } from "@weeklyreport/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { PrismaService } from "../../infrastructure/prisma/prisma.service";
+import type { PrismaService } from "../../infrastructure/prisma/prisma.service";
 import { type AppLogger, createNullLogger } from "../../lib/logger/logger";
 import { canReadReport } from "../../test-utils/prisma-test-helper/report-read-access.js";
 import { makeReportSectionReadModel } from "../../test-utils/prisma-test-helper/report-section-fixtures.js";
@@ -40,11 +40,10 @@ vi.mock("node:fs", async (importOriginal) => {
 });
 
 function writeArtifact(generation: number, bytes: string | Buffer): void {
-  writeFileSync(join(pdfDir, artifactName(generation)), bytes);
+  writeFileSync(join(fixturePaths.pdfDir, artifactName(generation)), bytes);
 }
 
-let pdfDir: string;
-let fixtureRoot: string;
+const fixturePaths = { pdfDir: "", fixtureRoot: "" };
 const realFs = await vi.importActual<typeof import("node:fs")>("node:fs");
 
 function failNextRead(): void {
@@ -59,7 +58,7 @@ function failNextRead(): void {
 function makeDeps(overrides: Partial<PdfDownloadDeps> = {}): PdfDownloadDeps {
   return {
     prisma: makePrisma(),
-    pdfDir,
+    pdfDir: fixturePaths.pdfDir,
     sessionCookieName: AUTH_COOKIE_NAME,
     verifySessionToken: () => headSession,
     sessionRevocation: { isRevoked: () => Promise.resolve(false) },
@@ -69,9 +68,9 @@ function makeDeps(overrides: Partial<PdfDownloadDeps> = {}): PdfDownloadDeps {
 }
 
 beforeEach(() => {
-  fixtureRoot = mkdtempSync(join(tmpdir(), "pdf-handler-"));
-  pdfDir = join(fixtureRoot, "artifacts");
-  mkdirSync(pdfDir);
+  fixturePaths.fixtureRoot = mkdtempSync(join(tmpdir(), "pdf-handler-"));
+  fixturePaths.pdfDir = join(fixturePaths.fixtureRoot, "artifacts");
+  mkdirSync(fixturePaths.pdfDir);
   vi.mocked(createReadStream).mockImplementation((path, options) => {
     const stream = realFs.createReadStream(path, options);
     ownedStreams.push(stream);
@@ -90,7 +89,7 @@ afterEach(async () => {
       await closed;
     }),
   );
-  rmSync(fixtureRoot, { recursive: true, force: true });
+  rmSync(fixturePaths.fixtureRoot, { recursive: true, force: true });
   vi.unstubAllEnvs();
   vi.clearAllMocks();
 });

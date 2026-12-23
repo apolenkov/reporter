@@ -25,16 +25,16 @@ type ResolvedPublishedScope =
   | { readonly kind: "author"; readonly authorId: string }
   | { readonly kind: "groups"; readonly groupIds: readonly string[] };
 
+function ownAuthorScope(userId: string | undefined): ResolvedPublishedScope {
+  return userId === undefined ? { kind: "none" } : { kind: "author", authorId: userId };
+}
+
 function resolvePublishedScope(
   session: PublishedSnapshotScopeSession,
   mode: PublishedSnapshotScopeMode,
 ): ResolvedPublishedScope {
   if (session.role === "admin") return { kind: "all" };
-  if (mode === "lead-own" && session.role === "lead") {
-    return session.userId === undefined
-      ? { kind: "none" }
-      : { kind: "author", authorId: session.userId };
-  }
+  if (mode === "lead-own" && session.role === "lead") return ownAuthorScope(session.userId);
   const groupIds = computeAllowedGroupIds(session);
   return groupIds.length === 0 ? { kind: "none" } : { kind: "groups", groupIds };
 }
@@ -54,6 +54,13 @@ function filterSnapshotSections(
     portfolioOverview: computePortfolioOverviewFromReadSections(sections),
     sections,
   });
+}
+
+function sectionIdsWhere(
+  snapshot: PublishedReportSnapshot,
+  isAllowed: (section: PublishedReportSnapshot["sections"][number]) => boolean,
+): ReadonlySet<string> {
+  return new Set(snapshot.sections.filter(isAllowed).map((section) => section.reportSectionId));
 }
 
 /**
@@ -104,23 +111,19 @@ export function filterPublishedSnapshotForSession(
   if (scope.kind === "author") {
     return filterSnapshotSections(
       snapshot,
-      new Set(
-        snapshot.sections
-          .filter((section) => section.authorId === scope.authorId)
-          .map((section) => section.reportSectionId),
-      ),
+      sectionIdsWhere(snapshot, (section) => section.authorId === scope.authorId),
     );
   }
 
   const allowedGroupIds = new Set(scope.groupIds);
   return filterSnapshotSections(
     snapshot,
-    new Set(
-      snapshot.sections
-        .filter((section) => allowedGroupIds.has(section.groupId))
-        .map((section) => section.reportSectionId),
-    ),
+    sectionIdsWhere(snapshot, (section) => allowedGroupIds.has(section.groupId)),
   );
+}
+
+function scopeMismatch(reportId: string) {
+  return publishedSnapshotFailure(reportId, "indexed section scope does not match the snapshot.");
 }
 
 /**
@@ -132,19 +135,34 @@ export function requireScopedPublishedSnapshot(
   snapshot: PublishedReportSnapshot,
   session: PublishedSnapshotScopeSession,
   mode: PublishedSnapshotScopeMode = "group",
-  expectedSectionId?: string,
 ): PublishedReportSnapshot {
   const scoped = filterPublishedSnapshotForSession(snapshot, session, mode);
+  if (session.role !== "admin" && scoped.sections.length === 0) {
+    throw scopeMismatch(snapshot.reportId);
+  }
+  return scoped;
+}
+
+interface AdmittedSection {
+  mode: PublishedSnapshotScopeMode;
+  sectionId: string;
+}
+
+/**
+ * Same contract as `requireScopedPublishedSnapshot`, and additionally rejects a
+ * non-admin snapshot that lacks the section the DB row admitted.
+ */
+export function requireScopedSnapshotWithSection(
+  snapshot: PublishedReportSnapshot,
+  session: PublishedSnapshotScopeSession,
+  { mode, sectionId }: AdmittedSection,
+): PublishedReportSnapshot {
+  const scoped = requireScopedPublishedSnapshot(snapshot, session, mode);
   if (
     session.role !== "admin" &&
-    (scoped.sections.length === 0 ||
-      (expectedSectionId !== undefined &&
-        !scoped.sections.some((section) => section.reportSectionId === expectedSectionId)))
+    !scoped.sections.some((section) => section.reportSectionId === sectionId)
   ) {
-    throw publishedSnapshotFailure(
-      snapshot.reportId,
-      "indexed section scope does not match the snapshot.",
-    );
+    throw scopeMismatch(snapshot.reportId);
   }
   return scoped;
 }

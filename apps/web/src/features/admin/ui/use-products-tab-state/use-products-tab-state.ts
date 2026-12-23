@@ -153,6 +153,7 @@ interface ProductsTabState {
   retainedOwner: AdminUserView | undefined;
   canSave: boolean;
   isSaving: boolean;
+  restoringId: string | undefined;
   saveFailure: string | undefined;
   recordChanged: boolean;
   reloadKey: number;
@@ -287,6 +288,7 @@ export function useProductsTabState({
     // not submit.
     canSave: dialog.form.name.trim().length > 0 && dialog.form.leadId !== "",
     isSaving: saveProjectMut.isPending,
+    restoringId: saveProjectMut.isPending ? saveProjectMut.variables.id : undefined,
     saveFailure: mutationFailure(saveProjectMut.error, t("products.toastSaveFailed")),
     recordChanged: isRecordChangedError(saveProjectMut.error),
     showLatest,

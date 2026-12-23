@@ -231,24 +231,57 @@ The PDF artifact generation compatibility constraint above also applies.
 
 ## Full run before a merge
 
-Once per wave, on the assembled commit, on the workstation (macOS with OrbStack or any Docker engine). The
-containers are disposable and use their own names and ports, so running local dependencies stay untouched. Remove
-them afterwards, and stop the engine if it was not running before.
+Once per wave, on the assembled commit, on the workstation. The target is 10 minutes (owner decision 2026-12-24), so
+its two parts run at the same time, in two checkouts of the same commit. Coverage, the whole browser suite, the PDF
+export, the release images and the speed check wait for the [full run before a release](#full-run-before-a-release).
 
-First the checks that need no services, in a shell without the variables below:
+Part one needs no services: static checks, every test without a browser or a database, and the build. Use a shell
+without the variables of the next section. The unit tests take most of the time, and `VITEST_MAX_WORKERS` lets each
+package use 4 workers instead of 2, because the static checks have finished by then:
 
 ```bash
 pnpm install --frozen-lockfile
-DATABASE_URL=postgresql://ci:ci@127.0.0.1:55470/weeklyreport_e2e API_URL=http://127.0.0.1:3472 pnpm check:full
+VITEST_MAX_WORKERS=4 DATABASE_URL=postgresql://ci:ci@127.0.0.1:55470/weeklyreport_e2e \
+  API_URL=http://127.0.0.1:3472 pnpm check:full
 ```
 
-Then the services, with the images pinned in `deploy/local-dev/deps.yaml`. Wait until PostgreSQL answers
-(`docker exec wr-run-postgres pg_isready -U ci`) before the next step:
+Part two is a short set: the API integration tests that changed, then the browser scenarios of the changed screens. It
+follows the steps of the next section with two shorter commands:
+
+1. Start the services and export the variables of the integration tests.
+2. Reset and seed the database, then run the changed integration tests. The API and the web app are not running yet:
+
+   ```bash
+   node --import tsx prisma/operations/migrate-reset.ts && pnpm db:seed:profile minimal
+   REQUIRED_INTEGRATION_DEPS=true pnpm --filter @weeklyreport/api exec vitest run \
+     --config vitest.integration.config.ts --fileParallelism=false <files>
+   ```
+
+3. Reset and seed the database again, start the API and the web app, put `agent-browser` on the path, and run the
+   scenarios of the changed screens:
+
+   ```bash
+   pnpm exec node --import tsx --test --test-concurrency=1 <files>
+   ```
+
+4. Stop the API and the web app and remove the containers with the `docker rm` command below.
+
+## Full run before a release
+
+On the exact commit of the release, before its images are published or deployed, on macOS with OrbStack or any Docker
+engine. A commit that passed only the run before a merge is not released. The containers are disposable and use their
+own names and ports, so running local dependencies stay untouched. Remove them afterwards, and stop the engine if it
+was not running before.
+
+First the services, with the images pinned in `deploy/local-dev/deps.yaml`. Wait until PostgreSQL answers
+(`docker exec wr-run-postgres pg_isready -U ci`) before the next step. The database is thrown away, so it does not wait
+for the disk; otherwise the integration tests time out while other checks load the machine:
 
 ```bash
 image() { grep -o "image: $1[^ ]*" deploy/local-dev/deps.yaml | head -1 | cut -c8-; }
 docker run -d --name wr-run-postgres -e POSTGRES_USER=ci -e POSTGRES_PASSWORD=ci \
-  -e POSTGRES_DB=weeklyreport_e2e -p 127.0.0.1:55470:5432 "$(image pgvector/pgvector)"
+  -e POSTGRES_DB=weeklyreport_e2e -p 127.0.0.1:55470:5432 "$(image pgvector/pgvector)" \
+  -c fsync=off -c synchronous_commit=off -c full_page_writes=off
 docker run -d --name wr-run-redis -p 127.0.0.1:56470:6379 "$(image redis)"
 docker run -d --name wr-run-mailpit -p 127.0.0.1:51470:1025 -p 127.0.0.1:58470:8025 "$(image axllent/mailpit)"
 docker run -d --name wr-run-gotenberg -p 127.0.0.1:53470:3000 --add-host=host.docker.internal:host-gateway \
@@ -298,6 +331,13 @@ curl --retry 60 --retry-delay 2 --retry-all-errors -sS -o /dev/null http://127.0
 pnpm test:e2e && pnpm test:e2e-pdf
 ```
 
+The speed check loads the read pages of the tester stand; the [load check](#load-check) names the pages and the last
+result. The passwords are `PW_LEAD1` and `PW_HEAD` of the stand:
+
+```bash
+LEAD_PW=... HEAD_PW=... k6 run deploy/tester-kit/load/read-pages.ts
+```
+
 Last, the release images, and the cleanup:
 
 ```bash
@@ -308,7 +348,7 @@ docker rm -f wr-run-postgres wr-run-redis wr-run-mailpit wr-run-gotenberg
 ## CI
 
 Checks run on the workstation; GitHub checks are not started. [ci.yml](../.github/workflows/ci.yml) stays as a
-manual backup of the full run ([ADR 0032](adr/0032-each-check-runs-in-one-place.md)).
+manual backup of the full runs ([ADR 0032](adr/0032-each-check-runs-in-one-place.md)).
 GitLab defines only the optional manual `deploy-production` job.
 `pnpm check:push` runs before every push (static checks, new-commit secret scan,
 tests of what the change reaches).

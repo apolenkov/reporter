@@ -57,54 +57,51 @@ function resolveSearchExcludeTypes(session: UserSession): readonly SearchHit["ty
   return session.role === "lead" || session.role === "viewer" ? ["project"] : [];
 }
 
+// Viewers are confined to immutable published search. `scope='all'` remains
+// head/admin-only; lead/head/admin retain their existing mine/all behavior.
+function assertScopeAllowed(role: UserSession["role"], scope: SearchQueryInput["scope"]): void {
+  if (role === "viewer" && scope !== "published") {
+    throw new SearchAuthorizationError('viewer sessions require scope="published"');
+  }
+
+  if (scope === "all" && role !== "head" && role !== "admin") {
+    throw new SearchAuthorizationError('scope="all" is restricted to head and admin sessions');
+  }
+}
+
+// Server-side ordering: rank desc, then createdAt desc, then id asc as a
+// stable tie-breaker so equal-rank rows don't shuffle between calls.
+function compareHits(a: SearchHit, b: SearchHit): number {
+  if (b.rank !== a.rank) return b.rank - a.rank;
+  if (b.createdAt !== a.createdAt) return b.createdAt.localeCompare(a.createdAt);
+  return a.id.localeCompare(b.id);
+}
+
 export class SearchService {
   constructor(
     private readonly repository: SearchRepository,
     private readonly logger: AppLogger,
   ) {}
 
-  // Viewers are confined to immutable published search. `scope='all'` remains
-  // head/admin-only; lead/head/admin retain their existing mine/all behavior.
   async query(input: SearchQueryInput, session: UserSession): Promise<SearchQueryOutput> {
     const parsed = searchQueryInputSchema.parse(input);
-
-    if (session.role === "viewer" && parsed.scope !== "published") {
-      throw new SearchAuthorizationError('viewer sessions require scope="published"');
-    }
-
-    if (parsed.scope === "all" && session.role !== "head" && session.role !== "admin") {
-      throw new SearchAuthorizationError('scope="all" is restricted to head and admin sessions');
-    }
+    assertScopeAllowed(session.role, parsed.scope);
 
     const groupIds = resolveSearchGroupIds(session);
     if (groupIds?.length === 0) {
-      return searchQueryOutputSchema.parse({
-        hits: [],
-        omissions: NOTHING_OMITTED,
-      });
+      return searchQueryOutputSchema.parse({ hits: [], omissions: NOTHING_OMITTED });
     }
 
-    const corpus = {
+    const { hits, omissions } = await this.repository.search({
       scope: parsed.scope,
       userId: session.userId,
       groupIds,
       excludeTypes: resolveSearchExcludeTypes(session),
-    };
-    const { hits, omissions } = await this.repository.search({
-      ...corpus,
       q: parsed.q,
       limit: parsed.limit,
     });
 
-    // Server-side ordering: rank desc, then createdAt desc, then id asc as a
-    // stable tie-breaker so equal-rank rows don't shuffle between calls.
-    const sorted = [...hits].sort((a, b) => {
-      if (b.rank !== a.rank) return b.rank - a.rank;
-      if (b.createdAt !== a.createdAt) return b.createdAt.localeCompare(a.createdAt);
-      return a.id.localeCompare(b.id);
-    });
-
-    const limited = sorted.slice(0, parsed.limit);
+    const limited = [...hits].sort(compareHits).slice(0, parsed.limit);
     this.logger.info("search executed", {
       scope: parsed.scope,
       role: session.role,

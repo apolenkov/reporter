@@ -102,6 +102,38 @@ function isCurrentPolicyRule(
   return sameInstant(rule.fireAt, computeReminderFireAt(reportDeadline, policy.offsetMinutes));
 }
 
+type DeadlineRuleRow = Prisma.ReminderRuleGetPayload<{
+  include: typeof deadlineRecipientsInclude;
+}>;
+
+type EscalationRuleRow = Prisma.ReminderRuleGetPayload<{
+  include: typeof escalationRoutingInclude;
+}>;
+
+// Empty when the rule is stale or nobody is left to remind.
+function toDueDeadlineRules(rule: DeadlineRuleRow): DueDeadlineRule[] {
+  const report = rule.report;
+  if (!isCurrentPolicyRule(rule, rule.policy, report.deadline)) return [];
+  // author is a required section relation, always present.
+  const recipients = report.sections.map((s) => ({
+    userId: s.author.id,
+    email: s.author.email,
+    name: s.author.name,
+    notificationOptOut: s.author.notificationOptOut,
+  }));
+  if (recipients.length === 0) return [];
+  return [
+    {
+      id: rule.id,
+      reportId: report.id,
+      fireAt: rule.fireAt,
+      deadline: rule.deadline,
+      reportPeriodLabel: formatPeriodLabel(report.periodStart, report.periodEnd),
+      recipients,
+    },
+  ];
+}
+
 export async function queryDueDeadlineRules(
   prisma: PrismaService,
   now: Date,
@@ -119,28 +151,36 @@ export async function queryDueDeadlineRules(
     include: deadlineRecipientsInclude,
   });
 
-  return rules.flatMap((rule) => {
-    const report = rule.report;
-    if (!isCurrentPolicyRule(rule, rule.policy, report.deadline)) return [];
-    // author is a required section relation, always present.
-    const recipients = report.sections.map((s) => ({
-      userId: s.author.id,
-      email: s.author.email,
-      name: s.author.name,
-      notificationOptOut: s.author.notificationOptOut,
-    }));
-    if (recipients.length === 0) return [];
-    return [
-      {
-        id: rule.id,
-        reportId: report.id,
-        fireAt: rule.fireAt,
-        deadline: rule.deadline,
-        reportPeriodLabel: formatPeriodLabel(report.periodStart, report.periodEnd),
-        recipients,
-      },
-    ];
+  return rules.flatMap(toDueDeadlineRules);
+}
+
+// Empty when the rule is stale or no late lead has an active group head.
+function toDueEscalationRules(
+  rule: EscalationRuleRow,
+  logger: UnresolvedGroupLogger,
+): DueEscalationRule[] {
+  const report = rule.report;
+  // Validate the loaded deadline and rule identity against the current policy.
+  if (!isCurrentPolicyRule(rule, rule.policy, report.deadline)) return [];
+  const { groups, unresolved } = buildEscalationGroups({
+    ...report,
+    deadline: rule.deadline,
   });
+  if (unresolved.length > 0) {
+    logger.warn(
+      `escalation: no active group head for ${unresolved.length} late lead(s) on report ${report.id}; digest skipped`,
+    );
+  }
+  if (groups.length === 0) return [];
+  return [
+    {
+      id: rule.id,
+      reportId: report.id,
+      fireAt: rule.fireAt,
+      reportPeriodLabel: formatPeriodLabel(report.periodStart, report.periodEnd),
+      groups,
+    },
+  ];
 }
 
 export async function queryDueEscalationRules(
@@ -161,28 +201,5 @@ export async function queryDueEscalationRules(
     include: escalationRoutingInclude,
   });
 
-  return rules.flatMap((rule) => {
-    const report = rule.report;
-    // Validate the loaded deadline and rule identity against the current policy.
-    if (!isCurrentPolicyRule(rule, rule.policy, report.deadline)) return [];
-    const { groups, unresolved } = buildEscalationGroups({
-      ...report,
-      deadline: rule.deadline,
-    });
-    if (unresolved.length > 0) {
-      logger.warn(
-        `escalation: no active group head for ${unresolved.length} late lead(s) on report ${report.id}; digest skipped`,
-      );
-    }
-    if (groups.length === 0) return [];
-    return [
-      {
-        id: rule.id,
-        reportId: report.id,
-        fireAt: rule.fireAt,
-        reportPeriodLabel: formatPeriodLabel(report.periodStart, report.periodEnd),
-        groups,
-      },
-    ];
-  });
+  return rules.flatMap((rule) => toDueEscalationRules(rule, logger));
 }

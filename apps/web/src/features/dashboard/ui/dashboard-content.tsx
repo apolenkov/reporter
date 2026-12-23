@@ -9,7 +9,8 @@ import { type JSX, useContext } from "react";
 
 import type { AppLocale } from "../../../i18n/config";
 import { useAppLocale, useTranslations } from "../../../i18n/provider";
-import { SessionContext } from "../../../shared/lib/auth/session-provider";
+import { useHydratedClient } from "../../../shared/hooks/browser/use-hydrated-client";
+import { SessionContext, useOrganizationTimeZone } from "../../../shared/lib/auth/session-provider";
 import { formatWeekLabel } from "../../../shared/lib/format/format-date";
 import type { DashboardQueueFilter } from "../../../shared/lib/navigation/dashboard-view-state";
 import { StaleDataNotice } from "../../../shared/ui/feedback/stale-data/stale-data-notice";
@@ -96,6 +97,7 @@ export interface DashboardPanelsProps {
   readonly onRisksActivate?: (() => void) | undefined;
   readonly groupScopeVisible?: boolean | undefined;
   readonly queueLoaded?: boolean | undefined;
+  readonly now?: Date | undefined;
 }
 
 function DashboardKpiPanel(props: DashboardPanelsProps) {
@@ -142,6 +144,7 @@ function DashboardQueuePanel(props: DashboardPanelsProps) {
             clearFilterHref={props.queueHref}
             showGroupScope={props.groupScopeVisible ?? true}
             queueLoaded={props.queueLoaded ?? true}
+            now={props.now}
           />
           <DashboardReviewIssue ready={props.reviewReady} source={props.reviewSource} />
           <DashboardActivityIssue source={props.activitySource} />
@@ -211,14 +214,17 @@ function DashboardStaleNotice({
 }
 
 function DashboardPanels(props: DashboardPanelsProps) {
+  const timeZone = useOrganizationTimeZone();
   return (
-    <>
+    <div className="flex flex-col gap-6">
       <DashboardKpiPanel {...props} />
-      <DashboardQueuePanel {...props} />
+      <div className="max-md:order-first">
+        <DashboardQueuePanel {...props} />
+      </div>
       <DashboardAlertPanel {...props} />
-      <ReopenRequestsCard />
+      <ReopenRequestsCard timeZone={timeZone} />
       <DashboardEscalationPanel {...props} />
-    </>
+    </div>
   );
 }
 
@@ -250,13 +256,21 @@ function resolveDashboardWeekLabel(
 export function DashboardContent(props: DashboardContentProps): JSX.Element {
   const locale = useAppLocale();
   const session = useContext(SessionContext);
-  const pendingReopenLeadIds = usePendingReopenLeadIds();
+  const pendingReopenLeadIds = usePendingReopenLeadIds(props.weeklyReport?.reportId);
   const onRisksActivate = (): void => {
     window.requestAnimationFrame(revealEscalationsBlock);
   };
+  const hydrated = useHydratedClient();
+  const latestUpdatedAt = Math.max(
+    props.weeklyState.updatedAt,
+    props.reviewState.updatedAt,
+    props.activityState.updatedAt,
+  );
+  const now = !hydrated && latestUpdatedAt > 0 ? new Date(latestUpdatedAt) : new Date();
   const panelModel = dashboardPanelModel({
     props,
     locale,
+    now,
     pendingReopenLeadIds,
     groupScopeVisible: groupScopeAvailable(session),
     onRisksActivate,

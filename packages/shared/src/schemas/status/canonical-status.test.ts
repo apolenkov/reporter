@@ -4,6 +4,7 @@ import type { TrafficLightStatus } from "../primitives/report-primitives.schema.
 import {
   CANONICAL_STATUS_PRECEDENCE,
   type CanonicalStatus,
+  canonicalStatusSchema,
   canonicalToTrafficLight,
   riskSeverityToCanonicalFloor,
   trafficLightToCanonical,
@@ -24,8 +25,15 @@ describe("CANONICAL_STATUS_PRECEDENCE", () => {
   });
 });
 
+describe("canonicalStatusSchema", () => {
+  it("lists the ladder worst first and admits nothing else", () => {
+    expect(canonicalStatusSchema.options).toEqual(["blocked", "at-risk", "on-track", "empty"]);
+    expect(canonicalStatusSchema.safeParse("red").success).toBe(false);
+  });
+});
+
 describe("worstCanonicalStatus", () => {
-  it("returns empty for an empty input (fold identity)", () => {
+  it("returns empty for an empty input (the default)", () => {
     expect(worstCanonicalStatus([])).toBe("empty");
   });
 

@@ -58,7 +58,7 @@ describe("SectionVerdictControl — verdict buttons — 7", () => {
     response.reject(new Error("Temporary service failure."));
     const dialog = screen.getByRole("dialog");
     expect(await within(dialog).findByRole("alert")).toHaveTextContent(
-      "Temporary service failure.",
+      "Failed to request changes.",
     );
     expect(within(dialog).getByLabelText("Reason for the reporter")).toHaveValue(
       "Add the missing risk owner.",

@@ -13,6 +13,7 @@ import {
   type Role,
 } from "@weeklyreport/shared";
 
+import type { ByPeriodRequest } from "../../domain/lead-form-cross-author-scope.js";
 import {
   computeReopenEligibility,
   type CrossAuthorSectionRow,
@@ -51,13 +52,19 @@ export {
 
 export const LEAD_FORM_REPOSITORY = Symbol("LeadFormRepository");
 
-/** What a fill may do to its target. */
-export interface FillTargetWrite {
+/** Who fills, and what the fill may do to its target. */
+export interface AuthorFillRequest {
+  readonly userId: string;
   /** Client-loaded target version for OCC; fresh-fetch would no-op the lock. */
   readonly expectedVersion: number;
   /** The target's unfinished drafts the author agreed to lose; none by default. */
   readonly deletions?: readonly IncompleteRecordDeletion[] | undefined;
 }
+
+export type ByPeriodReader = Pick<ByPeriodRequest, "role" | "requestedAuthorId">;
+
+/** Reader for the Overview read: unlike the By-period read, the role is required. */
+export type StatusOverviewReader = ByPeriodReader & { readonly role: Role };
 
 export class LeadFormService {
   constructor(
@@ -122,16 +129,11 @@ export class LeadFormService {
       throw new LeadFormConstraintError(`Cannot ${action} a published report.`);
   }
 
-  async fillFrom(
+  private async assertFillAllowed(
     targetSectionId: string,
     sourceSectionId: string,
     userId: string,
-    { expectedVersion, deletions = [] }: FillTargetWrite,
-  ): Promise<{
-    success: true;
-    copiedItems: number;
-    section?: ReportSectionReadModel;
-  }> {
+  ): Promise<void> {
     // Argument-level guard first: self-fill rejects before any repository read.
     assertDistinctFillSections(targetSectionId, sourceSectionId);
     const target = await assertFillableTarget(this.repository, targetSectionId, userId);
@@ -140,13 +142,23 @@ export class LeadFormService {
     await this.assertPeriodNotPublished(targetSectionId, "fill a section of");
     await assertNoPublishedLineage(this.repository, target);
     await assertFillableSource(this.repository, sourceSectionId, userId);
+  }
 
-    const copiedItems = await this.repository.fillFromSection(
-      targetSectionId,
-      sourceSectionId,
+  async fillFrom(
+    targetSectionId: string,
+    sourceSectionId: string,
+    { userId, expectedVersion, deletions = [] }: AuthorFillRequest,
+  ): Promise<{
+    success: true;
+    copiedItems: number;
+    section?: ReportSectionReadModel;
+  }> {
+    await this.assertFillAllowed(targetSectionId, sourceSectionId, userId);
+
+    const copiedItems = await this.repository.fillFromSection(targetSectionId, sourceSectionId, {
       expectedVersion,
       deletions,
-    );
+    });
 
     const section = await this.repository.getSectionById(targetSectionId);
     return {
@@ -188,8 +200,7 @@ export class LeadFormService {
   async getByPeriod(
     reportId: string,
     userId: string,
-    role?: Role,
-    requestedAuthorId?: string,
+    { role, requestedAuthorId }: ByPeriodReader = {},
   ): Promise<GetByPeriodResult> {
     return readByPeriod(this.repository, {
       reportId,
@@ -202,8 +213,7 @@ export class LeadFormService {
   async getStatusOverview(
     reportId: string,
     userId: string,
-    role: Role,
-    requestedAuthorId?: string,
+    { role, requestedAuthorId }: StatusOverviewReader,
   ): Promise<LeadStatusOverviewOutput> {
     return readStatusOverview(this.repository, {
       reportId,

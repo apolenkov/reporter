@@ -107,17 +107,25 @@ describe("TabHeader composition", () => {
     expect(description).toHaveClass("col-span-2", "row-start-3");
   });
 
-  it("puts the search field full width above the filters button on a phone", async () => {
+  it("puts search and the filters button in one phone row above the filter panel", async () => {
     const user = userEvent.setup();
     render(<FilteredHeader />);
 
     const search = screen.getByRole("searchbox");
     const toggle = screen.getByRole("button", { name: "Filters (2)" });
     expect(toggle).toHaveAttribute("aria-expanded", "false");
-    expect(toggle).toHaveClass("sm:hidden", "shrink-0", "w-full");
-    expect(toggle.parentElement).toHaveClass("flex", "flex-col", "sm:flex-row");
+    expect(toggle).toHaveClass("sm:hidden", "shrink-0", "whitespace-nowrap");
+    expect(toggle).not.toHaveClass("w-full");
+    expect(toggle.parentElement).toHaveClass("flex", "flex-wrap", "items-center");
+    expect(toggle.parentElement).not.toHaveClass("flex-col");
     expect(toggle.parentElement).toContainElement(search);
-    expect(search.parentElement).toHaveClass("w-full", "sm:w-auto");
+    expect(search.parentElement).toHaveClass(
+      "min-w-0",
+      "grow",
+      "basis-40",
+      "sm:w-auto",
+      "sm:flex-none",
+    );
 
     const panel = document.getElementById(toggle.getAttribute("aria-controls") ?? "");
     if (!(panel instanceof HTMLElement)) throw new TypeError("Filter panel missing");

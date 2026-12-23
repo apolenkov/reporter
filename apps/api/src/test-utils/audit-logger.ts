@@ -9,6 +9,7 @@ export function createNullAuditLogger(): AuditLogger {
     loginSuccess: noop,
     loginFail: noop,
     logout: noop,
+    sessionRenewed: noop,
     roleDenied: noop,
     scopeDenied: noop,
     mutation: noop,

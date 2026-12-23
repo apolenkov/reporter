@@ -1,8 +1,6 @@
-import type { Prisma, PrismaClient } from "@prisma/client";
+import type { PrismaClient } from "@prisma/client";
 
-import type { PeriodLifecycleExpectation } from "../../domain/period-lifecycle-expectation.js";
-import type { LifecycleWrite } from "../../domain/period-transition.js";
-import { reportLifecycleCasWhere } from "./report-lifecycle-cas.js";
+import { type LifecycleCasWrite, reportLifecycleCasWhere } from "./report-lifecycle-cas.js";
 
 // Guarded predicate + zero-row disambiguation for manual publish only.
 // Injected client/data keep the caller's transaction and snapshot write strategy.
@@ -16,14 +14,27 @@ export interface PublishCasClient {
 // transitioned | raced (concurrent publish won) | fail-closed outcomes.
 export type PublishCasOutcome = "transitioned" | "raced" | "archived" | "stale";
 
+async function classifyUnmatchedPublish(
+  client: PublishCasClient,
+  reportId: string,
+): Promise<PublishCasOutcome> {
+  const current = await client.report.findUnique({
+    where: { id: reportId },
+    select: { archived: true, periodStatus: true },
+  });
+  if (current?.archived) return "archived";
+  if (current?.periodStatus === "published") return "raced";
+  return "stale";
+}
+
 // Predicate closes concurrent-publish and archive↔publish races; zero-row re-read
 // through the SAME client splits raced vs archived. data applied verbatim in updateMany.
 export async function publishCompareAndSet(
   client: PublishCasClient,
   reportId: string,
-  expected: PeriodLifecycleExpectation,
-  data: LifecycleWrite & Prisma.ReportUpdateManyMutationInput,
+  write: LifecycleCasWrite,
 ): Promise<PublishCasOutcome> {
+  const { expected, data } = write;
   if (expected.archived) return "archived";
   if (expected.periodStatus === "published") return "raced";
 
@@ -32,15 +43,7 @@ export async function publishCompareAndSet(
     data,
   });
 
-  if (count === 0) {
-    const current = await client.report.findUnique({
-      where: { id: reportId },
-      select: { archived: true, periodStatus: true },
-    });
-    if (current?.archived) return "archived";
-    if (current?.periodStatus === "published") return "raced";
-    return "stale";
-  }
+  if (count === 0) return classifyUnmatchedPublish(client, reportId);
 
   return "transitioned";
 }

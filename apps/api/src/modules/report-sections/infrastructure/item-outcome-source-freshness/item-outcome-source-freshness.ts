@@ -1,6 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { publishedSnapshotFailure } from "@weeklyreport/report-persistence";
-import type { ReportSectionReadModel } from "@weeklyreport/shared";
+import type { LeadStatusOverviewPredecessor, ReportSectionReadModel } from "@weeklyreport/shared";
 
 import { LeadFormConstraintError } from "../../domain/lead-form-shared.js";
 import {
@@ -22,31 +22,24 @@ interface ReportCoordinate {
   readonly createdAt: Date;
 }
 
-/** Resolves one author-owned source without mutable fallback from frozen state. */
-export async function resolveEligibleOutcomeSourceSection(
-  tx: Prisma.TransactionClient,
-  report: OutcomeSourceReportRow,
-  authorId: string,
-): Promise<ReportSectionReadModel | null> {
-  if (
+function isPublishedWithoutSnapshot(report: OutcomeSourceReportRow): boolean {
+  return (
     report.publishedSnapshot === null &&
     (report.status === "published" || report.periodStatus === "published")
-  ) {
-    if (report.publishedSectionScopes.some((scope) => scope.authorId === authorId)) {
-      throw publishedSnapshotFailure(report.id, "snapshot is absent.");
-    }
-    return null;
-  }
+  );
+}
 
-  const resolved = await resolveStatusOverviewPredecessor(tx, report, {
-    authorId,
-    viewerId: authorId,
-    role: "lead",
-  });
-  if (resolved.availability === "unavailable" && resolved.reason === "invalid_published_snapshot") {
-    throw publishedSnapshotFailure(report.id, "snapshot is invalid.");
+function assertAuthorNotIndexed(report: OutcomeSourceReportRow, authorId: string): void {
+  if (report.publishedSectionScopes.some((scope) => scope.authorId === authorId)) {
+    throw publishedSnapshotFailure(report.id, "snapshot is absent.");
   }
-  if (resolved.availability === "unavailable") return null;
+}
+
+function assertPublishedSectionIndexed(
+  report: OutcomeSourceReportRow,
+  authorId: string,
+  resolved: Extract<LeadStatusOverviewPredecessor, { availability: "available" }>,
+): void {
   if (
     resolved.source === "published" &&
     !report.publishedSectionScopes.some(
@@ -56,6 +49,31 @@ export async function resolveEligibleOutcomeSourceSection(
   ) {
     throw publishedSnapshotFailure(report.id, "indexed section scope does not match the snapshot.");
   }
+}
+
+/** Resolves one author-owned source without mutable fallback from frozen state. */
+export async function resolveEligibleOutcomeSourceSection(
+  tx: Prisma.TransactionClient,
+  report: OutcomeSourceReportRow,
+  authorId: string,
+): Promise<ReportSectionReadModel | null> {
+  if (isPublishedWithoutSnapshot(report)) {
+    assertAuthorNotIndexed(report, authorId);
+    return null;
+  }
+
+  const resolved = await resolveStatusOverviewPredecessor(tx, report, {
+    authorId,
+    viewerId: authorId,
+    role: "lead",
+  });
+  if (resolved.availability === "unavailable") {
+    if (resolved.reason === "invalid_published_snapshot") {
+      throw publishedSnapshotFailure(report.id, "snapshot is invalid.");
+    }
+    return null;
+  }
+  assertPublishedSectionIndexed(report, authorId, resolved);
   return resolved.section.status === "submitted" ? resolved.section : null;
 }
 
@@ -95,10 +113,14 @@ function afterPage(cursor: ReportCoordinate | undefined): Prisma.Sql {
   `;
 }
 
+interface NewerReportRange {
+  readonly source: ReportCoordinate;
+  readonly targetPeriodStart: Date;
+}
+
 async function lockNextReportPage(
   tx: Prisma.TransactionClient,
-  source: ReportCoordinate,
-  targetPeriodStart: Date,
+  { source, targetPeriodStart }: NewerReportRange,
   cursor: ReportCoordinate | undefined,
 ): Promise<ReportCoordinate[]> {
   return tx.$queryRaw<ReportCoordinate[]>(Prisma.sql`
@@ -158,7 +180,7 @@ async function assertLatestOutcomeSourcePage(
   input: LatestOutcomeSourceInput,
   cursor: ReportCoordinate | undefined,
 ): Promise<void> {
-  const coordinates = await lockNextReportPage(tx, input.source, input.targetPeriodStart, cursor);
+  const coordinates = await lockNextReportPage(tx, input, cursor);
   if (coordinates.length === 0) return;
   const reports = await readLockedReports(tx, coordinates, input.authorId);
   for (const report of reports) {

@@ -1,13 +1,22 @@
+import { once } from "node:events";
+import type { AddressInfo } from "node:net";
+
+import type { Strategy as SamlStrategy } from "@node-saml/passport-saml";
 import type { PrismaClient } from "@prisma/client";
-import type { Request, Response } from "express";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import express, { type Request, type Response } from "express";
+import passport from "passport";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   loginAttemptsTotal,
   metricsRegistry,
 } from "../../infrastructure/metrics/metrics.registry.js";
 import { type AuditLogger, createNullAuditLogger } from "../../test-utils/audit-logger.js";
-import { createSamlAuthenticationCallback, createSamlCallbackHandler } from "./auth.routes";
+import {
+  createSamlAuthenticationCallback,
+  createSamlCallbackHandler,
+  mountAuthRoutes,
+} from "./auth.routes";
 import {
   ReportingGroupRequiredError,
   SamlIdentityMismatchError,
@@ -27,7 +36,7 @@ function makeReq(): Request {
 }
 
 function makeRes() {
-  const res = { redirect: vi.fn() };
+  const res = { redirect: vi.fn(), setHeader: vi.fn() };
   return res as unknown as Response & typeof res;
 }
 
@@ -55,12 +64,9 @@ describe("SAML authentication callback", () => {
       const next = vi.fn();
       const { deps, loginFail } = makeDeps(frontendUrl);
 
-      createSamlAuthenticationCallback(
-        deps,
-        req,
-        res,
-        next,
-      )(null, false, { message: "invalid_assertion" });
+      createSamlAuthenticationCallback(deps, { req, res, next })(null, false, {
+        message: "invalid_assertion",
+      });
 
       expect(loginFail).toHaveBeenCalledTimes(1);
       expect(loginFail).toHaveBeenCalledWith({
@@ -89,14 +95,13 @@ describe("SAML authentication callback", () => {
     const next = vi.fn();
     const { deps, loginFail } = makeDeps();
 
-    createSamlAuthenticationCallback(
-      deps,
-      req,
-      res,
-      next,
-    )(new Error("invalid signature"), PROFILE, {
-      message: "invalid_assertion",
-    });
+    createSamlAuthenticationCallback(deps, { req, res, next })(
+      new Error("invalid signature"),
+      PROFILE,
+      {
+        message: "invalid_assertion",
+      },
+    );
 
     expect(loginFail).toHaveBeenCalledWith({
       userId: "anonymous",
@@ -120,7 +125,7 @@ describe("SAML authentication callback", () => {
     const next = vi.fn();
     const { deps, loginFail } = makeDeps();
 
-    createSamlAuthenticationCallback(deps, req, res, next)(null, PROFILE, {});
+    createSamlAuthenticationCallback(deps, { req, res, next })(null, PROFILE, {});
 
     expect(req.user).toBe(PROFILE);
     expect(next).toHaveBeenCalledTimes(1);
@@ -206,11 +211,18 @@ describe("SAML post-passport callback — audit error hygiene", () => {
     const req = makeReq();
     req.user = PROFILE;
     const res = makeRes();
-    const { deps } = makeCallbackDeps(vi.fn<AuditLogger["loginFail"]>(), failure);
+    const { deps, loginFail, reportSignInFailure } = makeCallbackDeps(
+      vi.fn<AuditLogger["loginFail"]>(),
+      failure,
+    );
 
     await createSamlCallbackHandler(deps)(req, res, vi.fn());
 
     expect(res.redirect.mock.calls).toEqual([[`${FRONTEND_URL}/auth/error?reason=${reason}`]]);
+    expect(res.setHeader).not.toHaveBeenCalled();
+    expect(deps.authController.issueSessionCookie).not.toHaveBeenCalled();
+    expect(loginFail).toHaveBeenCalledTimes(1);
+    expect(reportSignInFailure).toHaveBeenCalledTimes(1);
   });
 
   it("opens the error page even when reporting the failure throws", async () => {
@@ -239,5 +251,51 @@ describe("SAML post-passport callback — audit error hygiene", () => {
     expect(await metricsRegistry.metrics()).toContain(
       'cr_login_attempts_total{method="saml",outcome="fail"} 1',
     );
+  });
+});
+
+describe("SAML sign-in failure before the route handlers", () => {
+  afterEach(() => passport.unuse("saml"));
+
+  it.each([
+    {
+      failure: "the strategy cannot build the request",
+      method: "GET",
+      path: "/auth/saml/login",
+      body: null,
+    },
+    {
+      failure: "the answer is over the size limit",
+      method: "POST",
+      path: "/auth/saml/callback",
+      body: "x".repeat(200_000),
+    },
+  ])("opens the sign-in error page when $failure", async ({ method, path, body }) => {
+    const app = express();
+    const { deps, loginFail } = makeDeps();
+    const strategy = {
+      name: "saml",
+      authenticate(this: { error(failure: Error): void }) {
+        this.error(new Error("strategy failed"));
+      },
+    } as unknown as SamlStrategy;
+    mountAuthRoutes(app, strategy, {
+      ...deps,
+      reportSignInFailure: vi.fn(),
+      env: { AUTH_DEV_MODE: "false", FRONTEND_URL },
+    } as unknown as Parameters<typeof mountAuthRoutes>[2]);
+    const server = app.listen(0, "127.0.0.1");
+    await once(server, "listening");
+
+    const { port } = server.address() as AddressInfo;
+    const headers = { "content-type": "application/x-www-form-urlencoded" };
+    const url = `http://127.0.0.1:${port}${path}`;
+    const response = await fetch(url, { method, body, headers, redirect: "manual" });
+    server.close();
+
+    expect(response.headers.get("location")).toBe(
+      `${FRONTEND_URL}/auth/error?reason=sign_in_failed`,
+    );
+    expect(loginFail).toHaveBeenCalledTimes(1);
   });
 });

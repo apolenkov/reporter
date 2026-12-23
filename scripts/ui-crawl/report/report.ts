@@ -125,7 +125,7 @@ function pairwiseRow(page: PageRecord): readonly TableCell[] {
   ];
 }
 
-function coverageTables(runs: readonly RunRecord[]): readonly string[] {
+function pageCoverageTable(runs: readonly RunRecord[]): readonly string[] {
   return [
     "## Page coverage",
     "",
@@ -145,6 +145,11 @@ function coverageTables(runs: readonly RunRecord[]): readonly string[] {
       runs.flatMap(pageRows),
     ),
     "",
+  ];
+}
+
+function pairwiseTable(runs: readonly RunRecord[]): readonly string[] {
+  return [
     "## Pairwise filter coverage",
     "",
     ...table(
@@ -185,10 +190,11 @@ function matrixTable(results: readonly RoleResult[]): readonly string[] {
 
 function skippedControls(runs: readonly RunRecord[]): readonly string[] {
   const steps = runs.flatMap((run) => run.pages.flatMap((page) => page.steps));
-  return countBy(
+  const reasons = countBy(
     steps.filter((step) => step.action === "skipped"),
     (step) => (step.reason ?? "unspecified").replace(/^cap.*/, "cap"),
   ).map(([reason, count]) => `- ${markdownText(reason)}: ${count}`);
+  return ["## Skipped controls by reason", "", ...reasons, ""];
 }
 
 function missingLines(missing: readonly MissingOutput[]): string[] {
@@ -201,9 +207,7 @@ function missingLines(missing: readonly MissingOutput[]): string[] {
   ];
 }
 
-export function renderMarkdown(meta: Metadata, results: readonly RoleResult[]): string {
-  const runs = results.flatMap((result) => result.runs);
-  const findings = runs.flatMap((run) => run.findings);
+function headerLines(meta: Metadata, results: readonly RoleResult[]): readonly string[] {
   return [
     "# UI crawl report",
     "",
@@ -212,6 +216,11 @@ export function renderMarkdown(meta: Metadata, results: readonly RoleResult[]): 
     `Mode: ${meta.mode ?? "quick"}; prepared state: ${meta.state ?? "observed"}. Pressed means attempted with an observed result, not a product acceptance PASS.`,
     `Sequential sum of role times: ${seconds(results.reduce((sum, result) => sum + result.ms, 0))}.`,
     "",
+  ];
+}
+
+function runTable(runs: readonly RunRecord[]): readonly string[] {
+  return [
     ...table(
       [
         "role",
@@ -228,10 +237,11 @@ export function renderMarkdown(meta: Metadata, results: readonly RoleResult[]): 
       runs.map(runRow),
     ),
     "",
-    "## Skipped controls by reason",
-    "",
-    ...skippedControls(runs),
-    "",
+  ];
+}
+
+function findingSection(findings: readonly Finding[]): readonly string[] {
+  return [
     `## Findings (${findings.length} raw, grouped below)`,
     "",
     ...countBy(findings, (finding) => finding.kind).map(([kind, count]) => `- ${kind}: ${count}`),
@@ -240,11 +250,29 @@ export function renderMarkdown(meta: Metadata, results: readonly RoleResult[]): 
     "",
     ...findingGroups(findings),
     "",
+  ];
+}
+
+function pageList(runs: readonly RunRecord[]): readonly string[] {
+  return [
     "## Pages",
     "",
     ...runs.map((run) => `- ${run.role}@${run.width}: ${run.pages.map(pageLine).join("; ")}`),
     "",
-    ...coverageTables(runs),
+  ];
+}
+
+export function renderMarkdown(meta: Metadata, results: readonly RoleResult[]): string {
+  const runs = results.flatMap((result) => result.runs);
+  const findings = runs.flatMap((run) => run.findings);
+  return [
+    ...headerLines(meta, results),
+    ...runTable(runs),
+    ...skippedControls(runs),
+    ...findingSection(findings),
+    ...pageList(runs),
+    ...pageCoverageTable(runs),
+    ...pairwiseTable(runs),
     ...matrixTable(results),
   ].join("\n");
 }

@@ -12,12 +12,20 @@ import {
 import { FoldedGroup } from "../../../../shared/ui/layout/folded-group";
 import type { AccordionReviewContext } from "../../../review/index";
 import {
+  activityHasRecords,
   type ActivitySectionSlice,
   buildHeadActivityRecords,
+  hasActivityEvents,
   type HeadActivityRecords,
   isQuietActivity,
 } from "../../model/head-activity-records";
 import { ActivityRecordDetails, type ActivityReviewRow } from "./activity-record-details";
+
+function cardSecondLineClass(tone: HeadActivityRecords["tone"]): string {
+  const base =
+    "mt-1 grid min-w-0 grid-cols-1 gap-x-3 gap-y-1 md:mt-0.5 md:grid-cols-[minmax(0,1fr)_fit-content(50%)] md:items-start";
+  return tone === null ? base : `${base} md:pl-[1.375rem]`;
+}
 
 function ActivityBodyCard({
   card,
@@ -31,8 +39,11 @@ function ActivityBodyCard({
   const t = useTranslations("leadOverview");
   const locale = useAppLocale();
   const linkedNames = card.linkedProducts.join(", ");
+  const hasRecords = activityHasRecords(card);
+  const showSecondLine = Boolean(card.note) || hasRecords;
+  const secondLineClass = cardSecondLineClass(card.tone);
   return (
-    <li className="rounded-[var(--radius)] border border-[var(--color-border-subtle)] bg-[var(--color-card)]/70 p-3">
+    <li className="min-w-0 rounded-[var(--radius)] border border-[var(--color-border-subtle)] bg-[var(--color-card)]/70 px-3 py-2.5">
       <div
         className={card.tone === null ? "min-w-0" : "grid grid-cols-[auto_minmax(0,1fr)] gap-x-2"}
       >
@@ -45,27 +56,48 @@ function ActivityBodyCard({
             {createElement(statusIcon(card.tone, "product"), { className: "h-3.5 w-3.5" })}
           </span>
         ) : null}
-        <div className="min-w-0">
-          <span className="font-medium text-[var(--color-foreground)]">{card.activityName}</span>
-          <p className="mt-0.5 flex flex-wrap gap-x-2 text-xs text-[var(--color-muted-foreground)]">
+        <div className="grid min-w-0 grid-cols-1 gap-x-3 gap-y-1 md:grid-cols-[minmax(0,1fr)_fit-content(45%)] md:items-start">
+          <span
+            data-part="direction-title"
+            className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5 md:col-start-1 md:row-start-1 md:self-baseline"
+          >
+            <span className="min-w-0 font-medium text-[var(--color-foreground)] [overflow-wrap:anywhere] hyphens-auto">
+              {card.activityName}
+            </span>
             {card.tone !== null ? (
-              <span className="font-semibold">{statusLabel(card.tone, "screen", locale)}</span>
+              <span className="flex-shrink-0 whitespace-nowrap text-xs font-semibold text-[var(--color-muted-foreground)]">
+                {statusLabel(card.tone, "screen", locale)}
+              </span>
             ) : null}
+          </span>
+          <span
+            data-part="direction-meta"
+            className="flex min-w-0 max-w-full flex-wrap items-baseline gap-x-2 text-xs text-[var(--color-muted-foreground)] md:col-start-2 md:row-start-1 md:justify-end md:justify-self-end md:self-baseline md:text-right"
+          >
             <span className="[overflow-wrap:anywhere] hyphens-auto">
               {card.tone === null ? card.authorName : shortNameFromName(card.authorName)}
             </span>
-          </p>
-          {linkedNames ? (
-            <p className="text-xs text-[var(--color-muted-foreground)]">
-              {t("sh.pl", { names: linkedNames })}
-            </p>
-          ) : null}
+            {linkedNames ? (
+              <span className="[overflow-wrap:anywhere] hyphens-auto">
+                {t("sh.pl", { names: linkedNames })}
+              </span>
+            ) : null}
+          </span>
         </div>
       </div>
-      {card.note ? (
-        <p className="mt-1 text-sm text-[var(--color-muted-foreground)]">{card.note}</p>
+      {showSecondLine ? (
+        <div className={secondLineClass}>
+          {card.note ? (
+            <p
+              data-part="direction-note"
+              className="min-w-0 text-sm text-[var(--color-muted-foreground)] [overflow-wrap:anywhere] hyphens-auto md:col-start-1 md:row-start-1"
+            >
+              {card.note}
+            </p>
+          ) : null}
+          <ActivityRecordDetails card={card} review={review} Row={Row} />
+        </div>
       ) : null}
-      <ActivityRecordDetails card={card} review={review} Row={Row} />
     </li>
   );
 }
@@ -90,7 +122,8 @@ export function ActivityStatusStrip({
     <section
       aria-label={t("ov.ag")}
       data-testid="activity-status-strip"
-      className="rounded-[var(--radius)] border border-[var(--card-surface-border)] bg-[var(--card-surface-gradient)] p-4 shadow-[0_1px_2px_var(--color-border-subtle)]"
+      data-print-empty={hasActivityEvents(cards) ? undefined : "true"}
+      className="rounded-[var(--radius)] border border-[var(--card-surface-border)] bg-[var(--card-surface-gradient)] p-4 shadow-[0_0.0625rem_0.125rem_var(--color-border-subtle)]"
     >
       <h2 className="text-base font-semibold tracking-[-0.01em] text-[var(--color-primary)]">
         {t("sh.pa")}

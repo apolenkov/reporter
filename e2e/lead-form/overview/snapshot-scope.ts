@@ -12,22 +12,30 @@ interface SnapshotLine {
 
 const SNAPSHOT_LINE = /^(\s*)- ([a-zA-Z][a-zA-Z\d-]*)(?: ("(?:\\.|[^"\\])*"))?/u;
 
+function nameMatcher(name?: string | RegExp): (accessibleName: string) => boolean {
+  if (name instanceof RegExp) {
+    // A private copy: resetting lastIndex must not touch the caller's pattern.
+    const matcher = new RegExp(name.source, name.flags);
+    return (accessibleName) => {
+      matcher.lastIndex = 0;
+      return matcher.test(accessibleName);
+    };
+  }
+  return (accessibleName) => typeof name !== "string" || accessibleName === name;
+}
+
 function matchingSnapshotLines(
   data: BrowserSnapshot,
   role: string,
   name?: string | RegExp,
 ): SnapshotLine[] {
-  const matcher = name instanceof RegExp ? new RegExp(name.source, name.flags) : null;
+  const matchesName = nameMatcher(name);
   return data.snapshot.split("\n").flatMap((line, index) => {
     const parsed = SNAPSHOT_LINE.exec(line);
     if (parsed?.[2] !== role) return [];
     const accessibleName: unknown = parsed[3] === undefined ? "" : JSON.parse(parsed[3]);
     assert(typeof accessibleName === "string", "Invalid snapshot accessible name");
-    if (typeof name === "string" && accessibleName !== name) return [];
-    if (matcher) {
-      matcher.lastIndex = 0;
-      if (!matcher.test(accessibleName)) return [];
-    }
+    if (!matchesName(accessibleName)) return [];
     return [{ index, indent: parsed[1]?.length ?? 0 }];
   });
 }

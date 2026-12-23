@@ -13,6 +13,18 @@ export type ProviderExecutionCompletion = Readonly<{
   executionAttempt?: number;
 }>;
 
+type ProviderExecution = Readonly<{
+  id: string;
+  created: boolean;
+  state: "queued" | "running" | "completed";
+}>;
+
+type NewProviderExecution = Readonly<{
+  identity: string;
+  providerRevisionId: string;
+  testSuiteVersion: string;
+}>;
+
 const revisionExecutionIdentity = (compositeIdentity: string, revisionId: string): string =>
   `${compositeIdentity}:revision:${revisionId}`;
 
@@ -20,21 +32,8 @@ export const createOrReuseProviderExecution = async (
   prisma: PrismaService,
   revisionId: string,
   input: ProviderExecutionRequest,
-): Promise<
-  Readonly<{
-    id: string;
-    created: boolean;
-    state: "queued" | "running" | "completed";
-  }>
-> => {
-  const revision = await prisma.aiProviderConfiguration.findUnique({
-    where: { id: revisionId },
-    select: { compositeTestIdentity: true },
-  });
-  if (!revision) {
-    throw new Error("AI provider revision was not found for provider test execution");
-  }
-  const baseIdentity = revisionExecutionIdentity(revision.compositeTestIdentity, revisionId);
+): Promise<ProviderExecution> => {
+  const baseIdentity = await requireRevisionExecutionIdentity(prisma, revisionId);
   const executions = await prisma.aiProviderTestExecution.findMany({
     where: {
       OR: [{ identity: baseIdentity }, { identity: { startsWith: `${baseIdentity}:retry:` } }],
@@ -50,24 +49,42 @@ export const createOrReuseProviderExecution = async (
   }
   const identity =
     executions.length > 0 ? `${baseIdentity}:retry:${executions.length}` : baseIdentity;
+  return createProviderExecution(prisma, {
+    identity,
+    providerRevisionId: revisionId,
+    testSuiteVersion: input.testSuiteVersion,
+  });
+};
+
+const requireRevisionExecutionIdentity = async (
+  prisma: PrismaService,
+  revisionId: string,
+): Promise<string> => {
+  const revision = await prisma.aiProviderConfiguration.findUnique({
+    where: { id: revisionId },
+    select: { compositeTestIdentity: true },
+  });
+  if (!revision) {
+    throw new Error("AI provider revision was not found for provider test execution");
+  }
+  return revisionExecutionIdentity(revision.compositeTestIdentity, revisionId);
+};
+
+const createProviderExecution = async (
+  prisma: PrismaService,
+  data: NewProviderExecution,
+): Promise<ProviderExecution> => {
   try {
-    const created = await prisma.aiProviderTestExecution.create({
-      data: {
-        identity,
-        providerRevisionId: revisionId,
-        testSuiteVersion: input.testSuiteVersion,
-      },
-      select: { id: true },
-    });
+    const created = await prisma.aiProviderTestExecution.create({ data, select: { id: true } });
     return { ...created, created: true, state: "queued" };
   } catch (error) {
     const raced = await prisma.aiProviderTestExecution.findUnique({
-      where: { identity },
+      where: { identity: data.identity },
       select: { id: true, state: true, testSuiteVersion: true },
     });
     // Another suite version may have taken the identity first: attaching this
     // caller to that row would hand it evidence it never requested.
-    if (raced?.testSuiteVersion === input.testSuiteVersion) {
+    if (raced?.testSuiteVersion === data.testSuiteVersion) {
       return { id: raced.id, state: raced.state, created: false };
     }
     throw error;

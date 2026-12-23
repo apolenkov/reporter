@@ -74,6 +74,45 @@ function parseClaims(
     : null;
 }
 
+function signClarificationToken(input: ClarificationTokenClaims, signingKey: string): string {
+  const claims: ClarificationTokenClaims & {
+    kind: typeof CLARIFICATION_TOKEN_KIND;
+  } = {
+    ...input,
+    reference: normalizeEntityReference(input.reference),
+    kind: CLARIFICATION_TOKEN_KIND,
+  };
+  if (!claims.reference) {
+    throw new Error("Clarification token reference must not be empty.");
+  }
+
+  return jwt.sign(claims, signingKey, {
+    algorithm: CLARIFICATION_TOKEN_ALGORITHM,
+    audience: CLARIFICATION_TOKEN_AUDIENCE,
+    expiresIn: CLARIFICATION_TOKEN_TTL_SECONDS,
+    subject: input.actorId,
+  });
+}
+
+function verifyClarificationToken(
+  token: string,
+  actorId: string,
+  signingKey: string,
+): ClarificationTokenClaims | null {
+  try {
+    const decoded = jwt.verify(token, signingKey, {
+      algorithms: [CLARIFICATION_TOKEN_ALGORITHM],
+      audience: CLARIFICATION_TOKEN_AUDIENCE,
+    });
+    if (typeof decoded !== "object" || decoded.kind !== CLARIFICATION_TOKEN_KIND) {
+      return null;
+    }
+    return parseClaims(decoded, actorId);
+  } catch {
+    return null;
+  }
+}
+
 export function createClarificationTokenCodec(env: ClarificationTokenEnv): {
   encode(input: ClarificationTokenClaims): string;
   decode(token: string, actorId: string): ClarificationTokenClaims | null;
@@ -82,37 +121,10 @@ export function createClarificationTokenCodec(env: ClarificationTokenEnv): {
 
   return {
     encode(input: ClarificationTokenClaims): string {
-      const claims: ClarificationTokenClaims & {
-        kind: typeof CLARIFICATION_TOKEN_KIND;
-      } = {
-        ...input,
-        reference: normalizeEntityReference(input.reference),
-        kind: CLARIFICATION_TOKEN_KIND,
-      };
-      if (!claims.reference) {
-        throw new Error("Clarification token reference must not be empty.");
-      }
-
-      return jwt.sign(claims, signingKey, {
-        algorithm: CLARIFICATION_TOKEN_ALGORITHM,
-        audience: CLARIFICATION_TOKEN_AUDIENCE,
-        expiresIn: CLARIFICATION_TOKEN_TTL_SECONDS,
-        subject: input.actorId,
-      });
+      return signClarificationToken(input, signingKey);
     },
     decode(token: string, actorId: string): ClarificationTokenClaims | null {
-      try {
-        const decoded = jwt.verify(token, signingKey, {
-          algorithms: [CLARIFICATION_TOKEN_ALGORITHM],
-          audience: CLARIFICATION_TOKEN_AUDIENCE,
-        });
-        if (typeof decoded !== "object" || decoded.kind !== CLARIFICATION_TOKEN_KIND) {
-          return null;
-        }
-        return parseClaims(decoded, actorId);
-      } catch {
-        return null;
-      }
+      return verifyClarificationToken(token, actorId, signingKey);
     },
   };
 }

@@ -67,13 +67,23 @@ export const submittedSection: ReportSectionReadModel = {
 // Mock repository factory
 // ---------------------------------------------------------------------------
 
-export function createMockRepository(
-  overrides: Partial<LeadFormRepository> = {},
-): LeadFormRepository {
+function createWriteMocks() {
   return {
     resolvePlan: vi.fn(),
     restorePlan: vi.fn(),
     promotePlan: vi.fn(),
+    revokeSectionSubmission: vi.fn().mockResolvedValue(undefined),
+    fillFromSection: vi.fn().mockResolvedValue(5),
+    createReopenRequest: vi.fn().mockResolvedValue(undefined),
+    revokeAllSubmitted: vi.fn().mockResolvedValue(0),
+  };
+}
+
+export function createMockRepository(
+  overrides: Partial<LeadFormRepository> = {},
+): LeadFormRepository {
+  return {
+    ...createWriteMocks(),
     getOpenWorkHistoryPage: vi.fn().mockResolvedValue({
       occurrences: [],
       nextCursor: null,
@@ -88,13 +98,9 @@ export function createMockRepository(
     getSectionReopenContext: vi.fn().mockResolvedValue(null),
     getReportPeriodStatusForSection: vi.fn().mockResolvedValue("open"),
     getPublishedLineage: vi.fn().mockResolvedValue({ itemStableIds: [], decisionStableIds: [] }),
-    revokeSectionSubmission: vi.fn().mockResolvedValue(undefined),
-    fillFromSection: vi.fn().mockResolvedValue(5),
-    createReopenRequest: vi.fn().mockResolvedValue(undefined),
     getSharedNonArchivedProductIds: vi.fn().mockResolvedValue([]),
     getCrossAuthors: vi.fn().mockResolvedValue([]),
     getCrossAuthorContent: vi.fn().mockResolvedValue({ coOwnsShared: false, rows: [] }),
-    revokeAllSubmitted: vi.fn().mockResolvedValue(0),
     ...overrides,
   };
 }

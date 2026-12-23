@@ -15,7 +15,7 @@ import { PeriodNavigator } from "../../../../../period";
 import type { LeadFormLoadedViewModel } from "../../../../../report-sections";
 import type { RecordVisibility } from "../../../../../report-sections/client";
 import type { SlideDensity } from "../../../../../slides";
-import { LeadReportAssistant } from "../../../lead-report-assistant";
+import { LeadReportAssistantLazy } from "../lazy/lead-report-assistant-lazy";
 import {
   LEAD_TOOLBAR_CONTROLS_SLOT_CLASS,
   LEAD_TOOLBAR_PERIOD_CLUSTER_CLASS,
@@ -100,7 +100,7 @@ export function LeadFormToolbarControls({
             />
           </div>
           <div className={LEAD_TOOLBAR_CONTROLS_SLOT_CLASS}>
-            {canShowLeadReportAssistant(user?.role) && <LeadReportAssistant />}
+            {canShowLeadReportAssistant(user?.role) && <LeadReportAssistantLazy />}
             <ToolbarViewCluster
               toolbarVisibility={toolbarVisibility}
               onVisibilityChange={onVisibilityChange}
@@ -173,7 +173,7 @@ export function LeadOverviewToolbarControls({
                 {t("toolbar.viewOptions")}
               </summary>
               <div className="absolute right-0 z-10 grid w-max max-w-[80vw] gap-2 rounded-md border bg-card p-3 shadow-lg">
-                {canShowLeadReportAssistant(user?.role) && <LeadReportAssistant />}
+                {canShowLeadReportAssistant(user?.role) && <LeadReportAssistantLazy />}
                 <RecordVisibilityToggle
                   value={toolbarVisibility}
                   onChange={onVisibilityChange}

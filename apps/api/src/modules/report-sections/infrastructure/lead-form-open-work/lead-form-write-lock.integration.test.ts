@@ -45,11 +45,9 @@ describe("lead-form published-period write locks (integration)", () => {
       pauseBeforeTransaction(prisma, gate.pause) as unknown as PrismaService,
     );
 
-    const fill = pausedRepo.fillFromSection(
-      testData.section.id,
-      sourceSectionId,
-      testData.section.version,
-    );
+    const fill = pausedRepo.fillFromSection(testData.section.id, sourceSectionId, {
+      expectedVersion: testData.section.version,
+    });
     await gate.paused;
     await publishTarget(prisma, testData);
     gate.release();
@@ -71,7 +69,9 @@ describe("lead-form published-period write locks (integration)", () => {
     });
 
     await expect(
-      repo.fillFromSection(testData.section.id, sourceSectionId, testData.section.version),
+      repo.fillFromSection(testData.section.id, sourceSectionId, {
+        expectedVersion: testData.section.version,
+      }),
     ).rejects.toBeInstanceOf(LeadFormConstraintError);
     await expect(targetRows(prisma, testData)).resolves.toEqual(before);
   });
@@ -82,7 +82,9 @@ describe("lead-form published-period write locks (integration)", () => {
     await prisma.reportSection.delete({ where: { id: testData.section.id } });
 
     await expect(
-      repo.fillFromSection(testData.section.id, sourceSectionId, testData.section.version),
+      repo.fillFromSection(testData.section.id, sourceSectionId, {
+        expectedVersion: testData.section.version,
+      }),
     ).rejects.toBeInstanceOf(LeadFormDomainError);
   });
 
@@ -93,7 +95,9 @@ describe("lead-form published-period write locks (integration)", () => {
     await publishTarget(prisma, testData);
 
     await expect(
-      repo.fillFromSection(testData.section.id, sourceSectionId, testData.section.version),
+      repo.fillFromSection(testData.section.id, sourceSectionId, {
+        expectedVersion: testData.section.version,
+      }),
     ).rejects.toThrow("Cannot fill a section of a published report.");
     await expect(targetRows(prisma, testData)).resolves.toEqual(before);
   });
@@ -119,7 +123,9 @@ describe("lead-form published-period write locks (integration)", () => {
     });
 
     await expect(
-      repo.fillFromSection(testData.section.id, sourceSectionId, testData.section.version),
+      repo.fillFromSection(testData.section.id, sourceSectionId, {
+        expectedVersion: testData.section.version,
+      }),
     ).resolves.toBe(3);
     await expect(targetRows(prisma, testData)).resolves.toEqual([
       [expect.objectContaining({ text: "Source item" })],

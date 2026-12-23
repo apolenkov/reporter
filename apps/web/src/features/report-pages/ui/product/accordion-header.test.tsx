@@ -24,6 +24,21 @@ function makeReport(overrides?: Partial<WeeklyProductReport>): WeeklyProductRepo
 }
 
 describe("AccordionHeader button content phrasing conformance (C5025)", () => {
+  it("says there is no outcome for a product with only a plan", () => {
+    render(
+      <AccordionHeader
+        report={makeReport({ nextWeek: [makeItem({ id: "i1", text: "Start the pilot" })] })}
+        hasContent={true}
+        expanded={false}
+        onToggle={vi.fn()}
+        toggleId="test-toggle-id"
+        panelId="test-panel-id"
+      />,
+    );
+
+    expect(screen.getByRole("button")).toHaveTextContent("No outcome this week");
+  });
+
   it("renders button without any div descendants when hasContent is true", () => {
     const report = makeReport();
     const onToggle = vi.fn();
@@ -184,5 +199,161 @@ describe("AccordionHeader button content phrasing conformance (C5025)", () => {
     expect(button).toHaveTextContent("Reason not stated");
     expect(screen.getByText("Reason not stated")).not.toHaveAttribute("data-print-hide");
     expect(button).not.toHaveTextContent("Project is flagged red.");
+  });
+});
+
+function part(button: HTMLElement, name: string): HTMLElement {
+  const node = button.querySelector<HTMLElement>(`[data-part="${CSS.escape(name)}"]`);
+  if (!node) throw new Error(`Missing header part ${name}`);
+  return node;
+}
+
+describe("AccordionHeader — compact compiled report row", () => {
+  const compactReport = makeReport({
+    status: "blocked",
+    statusLabel: "Blocked",
+    leads: "Ada Lovelace",
+    unbackedMark: "red",
+    risks: [
+      {
+        id: "r1",
+        badge: "Product Alpha",
+        stage: "",
+        owner: "AL",
+        severity: "blocked",
+        text: "Release is blocked by the audit",
+        problem: "Release is blocked by the audit",
+        impact: "Delay",
+        mitigation: "Escalate",
+      },
+    ],
+  });
+
+  it("keeps every fact in the previous reading order with the note after the essence", () => {
+    render(
+      <AccordionHeader
+        report={compactReport}
+        hasContent={true}
+        expanded={false}
+        onToggle={vi.fn()}
+        toggleId="test-toggle-id"
+        panelId="test-panel-id"
+      />,
+    );
+
+    const button = screen.getByRole("button", { name: /Platform Architecture/ });
+    const title = part(button, "title");
+    const essence = part(button, "essence");
+    const note = part(button, "note");
+    const leads = part(button, "leads");
+    expect(button).toHaveTextContent("Platform Architecture");
+    expect(button).toHaveTextContent("Blocked");
+    expect(title).toHaveTextContent("Platform Architecture");
+    expect(essence).toHaveTextContent("Release is blocked by the audit");
+    expect(note).toHaveTextContent("Blocked status without a blocker");
+    expect(leads).toHaveTextContent("Ada Lovelace");
+    expect(title.compareDocumentPosition(essence) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(essence.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(note.compareDocumentPosition(leads) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(button.querySelectorAll("div")).toHaveLength(0);
+  });
+
+  it("uses the dense two-line desktop layout and stacks on phones", () => {
+    render(
+      <AccordionHeader
+        report={compactReport}
+        hasContent={true}
+        expanded={false}
+        onToggle={vi.fn()}
+        toggleId="test-toggle-id"
+        panelId="test-panel-id"
+      />,
+    );
+
+    const button = screen.getByRole("button");
+    expect(button).toHaveClass("px-4", "py-3", "max-md:min-h-[var(--touch-target-min)]");
+    expect(button.className).toContain("focus-visible:ring-2");
+    expect(part(button, "title")).toHaveClass(
+      "order-1",
+      "max-md:basis-full",
+      "md:col-start-1",
+      "md:row-start-1",
+    );
+    expect(part(button, "summary")).toHaveClass(
+      "contents",
+      "md:col-span-2",
+      "md:row-start-2",
+      "md:flex",
+      "md:flex-wrap",
+    );
+    expect(part(button, "leads")).toHaveClass(
+      "order-3",
+      "md:col-start-2",
+      "md:row-start-1",
+      "md:justify-self-end",
+    );
+    expect(part(button, "essence")).toHaveClass("order-2", "max-md:basis-full");
+    expect(part(button, "note")).toHaveClass("order-4");
+  });
+
+  it("cuts a long essence after two lines and leaves the lead at most 45 percent", () => {
+    render(
+      <AccordionHeader
+        report={compactReport}
+        hasContent={true}
+        expanded={false}
+        onToggle={vi.fn()}
+        toggleId="test-toggle-id"
+        panelId="test-panel-id"
+      />,
+    );
+
+    const button = screen.getByRole("button");
+    expect(part(button, "essence")).toHaveClass("line-clamp-2");
+    expect(part(button, "title").parentElement).toHaveClass(
+      "md:grid-cols-[minmax(0,1fr)_fit-content(45%)]",
+    );
+  });
+
+  it("prints the name, the note and the lead one per line", () => {
+    render(
+      <AccordionHeader
+        report={compactReport}
+        hasContent={true}
+        expanded={false}
+        onToggle={vi.fn()}
+        toggleId="test-toggle-id"
+        panelId="test-panel-id"
+      />,
+    );
+
+    const button = screen.getByRole("button");
+    expect(part(button, "title").parentElement).toHaveClass("print:flex", "print:flex-col");
+    expect(part(button, "summary")).toHaveClass("print:contents");
+    expect(part(button, "note")).toHaveClass("print:order-2");
+    expect(part(button, "leads")).toHaveClass("print:order-3");
+  });
+
+  it("wraps a long unbroken name without pushing the lead out of the row", () => {
+    const longName =
+      "PlatformArchitectureAndDeliveryCoordinationForEnterpriseCustomersIn2026ReleaseTrain";
+    render(
+      <AccordionHeader
+        report={makeReport({ name: longName, leads: "Ada Lovelace" })}
+        hasContent={true}
+        expanded={false}
+        onToggle={vi.fn()}
+        toggleId="test-toggle-id"
+        panelId="test-panel-id"
+      />,
+    );
+
+    const button = screen.getByRole("button");
+    const name = screen.getByText(longName);
+    expect(name).toHaveClass("min-w-0", "[overflow-wrap:anywhere]", "hyphens-auto");
+    expect(part(button, "title")).toHaveClass("min-w-0");
+    expect(part(button, "leads")).toHaveTextContent("Ada Lovelace");
+    expect(part(button, "leads")).toHaveClass("min-w-0", "md:justify-self-end");
+    expect(button).toHaveTextContent("On track");
   });
 });

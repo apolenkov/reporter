@@ -61,10 +61,10 @@ describe("StatusOverview", () => {
     );
     const target = document.getElementById("review-record:item:item-5");
     await user.click(screen.getByRole("button", { name: `Collapse ${unit.name}` }));
-    expect(target?.closest("[hidden]")).not.toBeNull();
+    expect(target?.closest(".hidden")).not.toBeNull();
     await user.click(screen.getByRole("link", { name: "Work item 5" }));
     expect(await screen.findByRole("dialog", { name: "Discussion" })).toBeVisible();
-    expect(target?.closest("[hidden], [inert]")).toBeNull();
+    expect(target?.closest(".hidden, [inert]")).toBeNull();
     expect(
       screen.getByRole("button", {
         name: `Collapse ${unit.name}`,
@@ -495,7 +495,7 @@ describe("StatusOverview", () => {
     await user.click(screen.getByText("Report status"));
     await user.click(
       screen.getByRole("button", {
-        name: "Payments platform with a deliberately long reporting name: inspect status",
+        name: /^Payments platform with a deliberately long reporting name .*inspect status$/,
       }),
     );
     const detail = screen.getByRole("region", {

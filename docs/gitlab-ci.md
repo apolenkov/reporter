@@ -19,11 +19,11 @@ do not create pipelines.
 | quality           | Workstation: `pnpm check:push` before every push, `pnpm check:full` once per wave before the merge. Commitlint remains the commit-msg hook.      |
 | dependency-scan   | `pnpm audit:dependencies` inside `pnpm check:full`. An endpoint failure blocks verification.                                                     |
 | secret-scan       | `pnpm scan:secrets` inside `pnpm check:full`; `pnpm check:push` scans new commits. Install Gitleaks before pushing.                              |
-| mutation-period   | `pnpm test:mutation` on demand; existing serial Stryker pilot and threshold unchanged.                                                           |
-| coverage          | `pnpm test:coverage` in the full run on the workstation; the GitHub job is a backup.                                                             |
+| mutation-period   | `pnpm test:mutation` on demand: period transitions and the status rule, every mutant must be killed.                                             |
+| coverage          | `pnpm test:coverage` in the run before a release on the workstation; the GitHub job is a backup.                                                 |
 | api-integration   | `pnpm test:coverage` runs combined API unit/integration coverage once then Web coverage; `pnpm test:integration` offers integration-only checks. |
 | migrate-reset     | `pnpm db:migrate:reset` on demand: guarded reset followed by explicit full seed.                                                                 |
-| production-build  | No GitLab job. `pnpm build` runs in `pnpm check:full`, `pnpm images:build --no-push` in the full run.                                            |
+| production-build  | No GitLab job. `pnpm build` runs in `pnpm check:full`, `pnpm images:build --no-push` in the run before a release.                                |
 | build-images      | Local workstation (Mac with OrbStack): `pnpm images:build` builds and pushes `api`, `migrate`, `web`, `backup` tagged with commit SHA.           |
 | deploy-production | GitLab, conditional manual production deployment; verifies image existence in registry before mutating the cluster.                              |
 

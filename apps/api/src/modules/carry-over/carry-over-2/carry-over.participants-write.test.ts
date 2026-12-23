@@ -187,13 +187,76 @@ function makeExecution(counts: { readonly items: number; readonly decisions: num
   };
 }
 
+const betaDraft = {
+  reportSectionId: betaSectionId,
+  reportId: targetReportId,
+  authorId: leadBetaId,
+  status: "draft",
+} as const;
+
+// The flags choose which rows of the winning execution survive.
+function replayFixture({
+  known,
+  locked,
+  missing,
+}: Record<"known" | "locked" | "missing", boolean>) {
+  const execution = makeExecution({ items: 1, decisions: 0 });
+  const winnerId = known ? execution.id : crypto.randomUUID();
+  const item = makeItem({
+    projectId: projectBetaId,
+    type: "current",
+    workflowStatus: "in_progress",
+    carriedOver: locked,
+  });
+  const beta = makeAuthorSection({
+    ...betaDraft,
+    items: [item],
+  });
+  const alpha = makeAuthorSection({
+    reportSectionId: alphaSectionId,
+    reportId: targetReportId,
+    authorId: leadAlphaId,
+    status: "submitted",
+  });
+  const winnerRecord = {
+    id: crypto.randomUUID(),
+    executionId: winnerId,
+    sourceItemId: crypto.randomUUID(),
+    sourceDecisionId: null,
+    targetItemId: locked ? requireRowId(item.id) : crypto.randomUUID(),
+    targetDecisionId: null,
+    recordType: "item",
+    createdAt: execution.completedAt,
+  };
+  const gamma = makeAuthorSection({
+    reportSectionId: crypto.randomUUID(),
+    reportId: targetReportId,
+    authorId: crypto.randomUUID(),
+    status: "draft",
+    items: [makeItem({ ...item, id: winnerRecord.targetItemId })],
+  });
+  const extra = known || locked ? [alpha] : [alpha, gamma];
+  const tx = createWriteTx({
+    currentSections: [beta],
+    readbackSections: missing ? [] : extra,
+    existing: {
+      id: winnerId,
+      sourceReportId,
+      targetReportId,
+      dedupeKey: execution.dedupeKey,
+      status: "completed",
+      createdAt: execution.startedAt,
+      updatedAt: execution.completedAt,
+    },
+    existingRecords: [winnerRecord],
+  });
+  return { execution, winnerId, winnerRecord, beta, gamma, tx };
+}
+
 describe("writeCarryOver — race protection and section version invariants", () => {
   it("aborts with CarryOverConflictError and zero writes when participant Beta submits before the FOR UPDATE lock", async () => {
     const betaPlanned = makeAuthorSection({
-      reportSectionId: betaSectionId,
-      reportId: targetReportId,
-      authorId: leadBetaId,
-      status: "draft",
+      ...betaDraft,
       items: [
         makeItem({
           projectId: projectBetaId,
@@ -212,7 +275,10 @@ describe("writeCarryOver — race protection and section version invariants", ()
     const tx = createWriteTx({ currentSections: [betaLockedSubmitted] });
 
     await expect(
-      writeCarryOver(tx as never, makeExecution({ items: 1, decisions: 0 }), [], [betaPlanned]),
+      writeCarryOver(tx as never, makeExecution({ items: 1, decisions: 0 }), {
+        records: [],
+        targetSections: [betaPlanned],
+      }),
     ).rejects.toBeInstanceOf(CarryOverConflictError);
     expect(tx.carryOverExecution.findFirst).not.toHaveBeenCalled();
     expect(tx.carryOverExecution.create).not.toHaveBeenCalled();
@@ -244,11 +310,9 @@ describe("writeCarryOver — race protection and section version invariants", ()
     });
 
     await expect(
-      writeCarryOver(
-        tx as never,
-        execution,
-        [],
-        [
+      writeCarryOver(tx as never, execution, {
+        records: [],
+        targetSections: [
           makeAuthorSection({
             reportSectionId: alphaSectionId,
             reportId: targetReportId,
@@ -256,7 +320,7 @@ describe("writeCarryOver — race protection and section version invariants", ()
             status: "draft",
           }),
         ],
-      ),
+      }),
     ).rejects.toBeInstanceOf(CarryOverConflictError);
     expect(tx.carryOverExecution.findFirst).not.toHaveBeenCalled();
     expect(tx.reportSection.update).not.toHaveBeenCalled();
@@ -264,10 +328,7 @@ describe("writeCarryOver — race protection and section version invariants", ()
 
   it("leaves section version unchanged on a 0/0 draft anchor write", async () => {
     const betaDraftAnchor = makeAuthorSection({
-      reportSectionId: betaSectionId,
-      reportId: targetReportId,
-      authorId: leadBetaId,
-      status: "draft",
+      ...betaDraft,
       version: 2,
     });
     const tx = createWriteTx({
@@ -275,12 +336,10 @@ describe("writeCarryOver — race protection and section version invariants", ()
       readbackSections: [betaDraftAnchor],
     });
 
-    const result = await writeCarryOver(
-      tx as never,
-      makeExecution({ items: 0, decisions: 0 }),
-      [],
-      [betaDraftAnchor],
-    );
+    const result = await writeCarryOver(tx as never, makeExecution({ items: 0, decisions: 0 }), {
+      records: [],
+      targetSections: [betaDraftAnchor],
+    });
 
     expect(tx.reportSection.update).not.toHaveBeenCalled();
     expect(tx.item.createMany).not.toHaveBeenCalled();
@@ -301,26 +360,17 @@ describe("writeCarryOver — race protection and section version invariants", ()
       resolvedAt: null,
     });
     const betaCurrent = makeAuthorSection({
-      reportSectionId: betaSectionId,
-      reportId: targetReportId,
-      authorId: leadBetaId,
-      status: "draft",
+      ...betaDraft,
       version: 1,
     });
     const betaPlanned = makeAuthorSection({
-      reportSectionId: betaSectionId,
-      reportId: targetReportId,
-      authorId: leadBetaId,
-      status: "draft",
+      ...betaDraft,
       version: 1,
       items: [carriedBetaItem],
       decisions: [carriedBetaDecision],
     });
     const betaPersisted = makeAuthorSection({
-      reportSectionId: betaSectionId,
-      reportId: targetReportId,
-      authorId: leadBetaId,
-      status: "draft",
+      ...betaDraft,
       version: 2,
       items: [carriedBetaItem],
       decisions: [carriedBetaDecision],
@@ -357,7 +407,10 @@ describe("writeCarryOver — race protection and section version invariants", ()
       decisionInsertCounts: [1],
     });
 
-    const result = await writeCarryOver(tx as never, execution, records, [betaPlanned]);
+    const result = await writeCarryOver(tx as never, execution, {
+      records,
+      targetSections: [betaPlanned],
+    });
 
     expect(tx.reportSection.update).toHaveBeenCalledExactlyOnceWith({
       where: { id: betaSectionId },
@@ -399,10 +452,7 @@ describe("writeCarryOver — race protection and section version invariants", ()
       items: [alphaConfirmedTargetItem],
     });
     const betaDraftTarget = makeAuthorSection({
-      reportSectionId: betaSectionId,
-      reportId: targetReportId,
-      authorId: leadBetaId,
-      status: "draft",
+      ...betaDraft,
       items: [betaCarriedTargetItem],
     });
     const tx = createWriteTx({
@@ -464,7 +514,7 @@ describe("writeCarryOver — race protection and section version invariants", ()
         execution: CarryOverExecution,
         records: CarryOverRecord[],
         targetSections: ReportSectionReadModel[],
-      ) => writeCarryOver(tx as never, execution, records, targetSections),
+      ) => writeCarryOver(tx as never, execution, { records, targetSections }),
     };
 
     await expect(
@@ -480,71 +530,34 @@ describe("writeCarryOver — race protection and section version invariants", ()
   });
 
   it.each([
-    ["known replay with a replaced row", true, false, false],
-    ["concurrent winner with no surviving row in a draft-only report", false, false, true],
-    ["concurrent winner in locked draft", false, true, false],
-    ["concurrent winner in another draft beside an unrelated submission", false, false, false],
-  ] as const)("resolves %s", async (_, known, locked, missing) => {
-    const execution = makeExecution({ items: 1, decisions: 0 });
-    const winnerId = known ? execution.id : crypto.randomUUID();
-    const item = makeItem({
-      projectId: projectBetaId,
-      type: "current",
-      workflowStatus: "in_progress",
-      carriedOver: locked,
+    ["known replay with a replaced row", [true, false, false], { reads: 1, onBeta: true }],
+    [
+      "concurrent winner with no surviving row in a draft-only report",
+      [false, false, true],
+      { reads: 2, onBeta: true },
+    ],
+    ["concurrent winner in locked draft", [false, true, false], { reads: 1, onBeta: true }],
+    [
+      "concurrent winner in another draft beside an unrelated submission",
+      [false, false, false],
+      { reads: 2, onBeta: false },
+    ],
+  ] as const)("resolves %s", async (_, [known, locked, missing], { reads, onBeta }) => {
+    const { execution, winnerId, winnerRecord, beta, gamma, tx } = replayFixture({
+      known,
+      locked,
+      missing,
     });
-    const beta = makeAuthorSection({
-      reportSectionId: betaSectionId,
-      reportId: targetReportId,
-      authorId: leadBetaId,
-      status: "draft",
-      items: [item],
+    const result = await writeCarryOver(tx as never, execution, {
+      records: [],
+      targetSections: [beta],
     });
-    const alpha = makeAuthorSection({
-      reportSectionId: alphaSectionId,
-      reportId: targetReportId,
-      authorId: leadAlphaId,
-      status: "submitted",
-    });
-    const winnerRecord = {
-      id: crypto.randomUUID(),
-      executionId: winnerId,
-      sourceItemId: crypto.randomUUID(),
-      sourceDecisionId: null,
-      targetItemId: locked ? requireRowId(item.id) : crypto.randomUUID(),
-      targetDecisionId: null,
-      recordType: "item",
-      createdAt: execution.completedAt,
-    };
-    const gamma = makeAuthorSection({
-      reportSectionId: crypto.randomUUID(),
-      reportId: targetReportId,
-      authorId: crypto.randomUUID(),
-      status: "draft",
-      items: [makeItem({ ...item, id: winnerRecord.targetItemId })],
-    });
-    const extra = known || locked ? [alpha] : [alpha, gamma];
-    const tx = createWriteTx({
-      currentSections: [beta],
-      readbackSections: missing ? [] : extra,
-      existing: {
-        id: winnerId,
-        sourceReportId,
-        targetReportId,
-        dedupeKey: execution.dedupeKey,
-        status: "completed",
-        createdAt: execution.startedAt,
-        updatedAt: execution.completedAt,
-      },
-      existingRecords: [winnerRecord],
-    });
-    const result = await writeCarryOver(tx as never, execution, [], [beta]);
     expect(result.execution.id).toBe(winnerId);
     expect(result.records.map((record) => record.id)).toEqual([winnerRecord.id]);
     expect(result.targetSection.reportSectionId).toBe(
-      known || locked || missing ? betaSectionId : gamma.reportSectionId,
+      onBeta ? betaSectionId : gamma.reportSectionId,
     );
-    if (!known && !locked && !missing) {
+    if (!onBeta) {
       expect(result.targetSection.items.map((row) => row.id)).toContain(winnerRecord.targetItemId);
       expect(tx.reportSection.findMany.mock.lastCall?.[0]).toMatchObject({
         where: {
@@ -556,7 +569,7 @@ describe("writeCarryOver — race protection and section version invariants", ()
         },
       });
     }
-    expect(tx.reportSection.findMany).toHaveBeenCalledTimes(known || locked ? 1 : 2);
+    expect(tx.reportSection.findMany).toHaveBeenCalledTimes(reads);
     if (missing) {
       expect(tx.reportSection.count).toHaveBeenCalledWith({
         where: { reportId: targetReportId, status: "submitted" },
@@ -566,9 +579,9 @@ describe("writeCarryOver — race protection and section version invariants", ()
       tx.$queryRaw
         .mockResolvedValueOnce([editableReportLock])
         .mockResolvedValueOnce([{ id: betaSectionId }]);
-      await expect(writeCarryOver(tx as never, execution, [], [beta])).rejects.toBeInstanceOf(
-        CarryOverConflictError,
-      );
+      await expect(
+        writeCarryOver(tx as never, execution, { records: [], targetSections: [beta] }),
+      ).rejects.toBeInstanceOf(CarryOverConflictError);
     }
     expect(tx.reportSection.update).not.toHaveBeenCalled();
   });

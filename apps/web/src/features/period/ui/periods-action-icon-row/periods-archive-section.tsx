@@ -4,6 +4,8 @@ import { EmptyState } from "@weeklyreport/ui/components/ui/data/states";
 import type { JSX } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
+import { AdminQueryIssue } from "../../../../shared/ui/feedback/admin-states/admin-query-issue";
+import { AdminTabSkeleton } from "../../../../shared/ui/feedback/admin-states/admin-skeleton";
 import { Chevron } from "./periods-tab-icons";
 import { PeriodTable, type PeriodTableProps } from "./periods-tab-table";
 
@@ -26,6 +28,7 @@ export function PeriodsArchiveSection({
   isError,
   paging,
   rows,
+  onRetry,
   ...rowActions
 }: {
   readonly expanded: boolean;
@@ -35,6 +38,7 @@ export function PeriodsArchiveSection({
   readonly isError: boolean;
   readonly paging?: ArchivePaging;
   readonly rows: readonly PeriodListItem[];
+  readonly onRetry?: (() => void) | undefined;
 } & Omit<PeriodTableProps, "rows" | "testIdPrefix">): JSX.Element {
   const t = useTranslations("adminPeriod");
   return (
@@ -65,6 +69,7 @@ export function PeriodsArchiveSection({
             isLoading={isLoading}
             isError={isError && !paging?.hasLoadedRows}
             rows={rows}
+            onRetry={onRetry}
             {...rowActions}
           />
           {paging?.isFetchNextPageError && paging.hasLoadedRows && (
@@ -91,41 +96,32 @@ export function PeriodsArchiveSection({
   );
 }
 
-const PLACEHOLDER_CLASS =
-  "rounded-[var(--radius)] border border-dashed border-[var(--color-border)] p-6 text-center text-sm text-[var(--color-muted-foreground)]";
-
 function ArchiveBody({
   isLoading,
   isError,
   rows,
+  onRetry,
   ...rowActions
 }: {
   readonly isLoading: boolean;
   readonly isError: boolean;
   readonly rows: readonly PeriodListItem[];
+  readonly onRetry?: (() => void) | undefined;
 } & Omit<PeriodTableProps, "rows" | "testIdPrefix">) {
   const t = useTranslations("adminPeriod");
   if (isLoading) {
     return (
-      <div
-        className={PLACEHOLDER_CLASS}
-        role="status"
-        aria-busy="true"
-        aria-label={t("archive.loadingAria")}
-        data-testid="periods-archive-loading"
-      >
-        {t("archive.loadingArchive")}
-      </div>
+      <AdminTabSkeleton
+        variant="table"
+        label={t("archive.loadingAria")}
+        testId="periods-archive-loading"
+      />
     );
   }
   if (isError) {
     return (
-      <div
-        className="rounded-[var(--radius)] border border-[var(--color-destructive)] p-6 text-center text-sm text-[var(--color-destructive)]"
-        role="alert"
-        data-testid="periods-archive-error"
-      >
-        {t("archive.error")}
+      <div data-testid="periods-archive-error">
+        <AdminQueryIssue description={t("archive.error")} onRetry={onRetry} />
       </div>
     );
   }

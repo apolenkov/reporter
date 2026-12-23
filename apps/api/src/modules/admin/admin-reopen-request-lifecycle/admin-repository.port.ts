@@ -25,6 +25,7 @@ import type {
   ReopenDecisionOutcome,
   ReopenRequestRow,
   StageAssignmentCountRow,
+  StageAssignmentSaveInput,
   StageRow,
 } from "./admin-shared-types.js";
 
@@ -50,12 +51,8 @@ export interface AdminRepository {
   updateSettings(data: Partial<AppSettings>): Promise<AppSettings>;
   saveReportingGroup(group: ReportingGroupSaveInput): Promise<ReportingGroup>;
   archiveReportingGroup(groupId: string, expectedUpdatedAt?: Date): Promise<ReportingGroup>;
-  saveStageAssignment(data: {
-    userId: string;
-    stageId: string;
-    projectId: string;
-  }): Promise<StageAssignment>;
-  deleteStageAssignment(id: string): Promise<void>;
+  saveStageAssignment(data: StageAssignmentSaveInput): Promise<StageAssignment>;
+  deleteStageAssignment(id: string, expectedUserId?: string): Promise<void>;
   listStageAssignments(projectId: string): Promise<StageAssignment[]>;
   listReminderPolicies(): Promise<ReminderPolicy[]>;
   saveReminderPolicy(policy: ReminderPolicy): Promise<{

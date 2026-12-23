@@ -3,6 +3,7 @@ import { toRecordOmission } from "@weeklyreport/report-persistence";
 import {
   buildPortfolioProductsFromSnapshotSections,
   computeReportProgress,
+  type PortfolioProductOverview,
   type PublicationReadiness,
   type PublishedReportSnapshot,
   type RecordOmissionSummary,
@@ -93,12 +94,7 @@ export function buildSnapshotResult(
   const scopedSnapshot = requireScopedPublishedSnapshot(snapshot, session);
   const readModel = buildPublishedReadModelFromSnapshot(
     scopedSnapshot,
-    {
-      periodState: report.periodState,
-      periodStatus: report.periodStatus,
-      archived: report.archived,
-      weekLabel: report.weekLabel,
-    },
+    report,
     computeSnapshotProgress(isOrgWideProgressRole(session) ? snapshot : scopedSnapshot),
   );
   const leadSections = readModel.leadSections;
@@ -168,50 +164,65 @@ export function buildPublishedReadModelFromSnapshot(
   });
 }
 
-export function buildLiveResult(
-  report: WeeklyReportRow,
-  leadSections: WeeklyReportLiveSection[],
+interface LiveResultContext {
+  readonly projects: WeeklyReportProjectRow[];
+  readonly crossGroup: WeeklyReportRepositoryResult["crossGroup"];
+  readonly progress: ReportProgress;
+  readonly activeDeadlineRuleId: string | null;
+  // Totals for the role that publishes; absent for every other reader.
+  readonly publication?:
+    | {
+        readonly publicationOmissions: RecordOmissionSummary;
+        readonly publicationReadiness: PublicationReadiness;
+      }
+    | undefined;
+}
+
+// Statuses come from the floored `leadSections` so a card cannot disagree
+// with the escalations in this same payload. The scoped `projects` list keeps
+// untouched group-owned products present; the already delivered sections add
+// the products another group owns, so no product of a section goes missing.
+function buildLivePortfolioOverview(
   projects: WeeklyReportProjectRow[],
-  summary: {
-    readonly crossGroup: WeeklyReportRepositoryResult["crossGroup"];
-    readonly progress: ReportProgress;
-    readonly activeDeadlineRuleId: string | null;
-    // Totals for the role that publishes; absent for every other reader.
-    readonly publication?:
-      | {
-          readonly publicationOmissions: RecordOmissionSummary;
-          readonly publicationReadiness: PublicationReadiness;
-        }
-      | undefined;
-  },
-): WeeklyReportRepositoryResult {
-  const { crossGroup, progress, activeDeadlineRuleId } = summary;
-  // Statuses come from the floored `leadSections` so a card cannot disagree
-  // with the escalations in this same payload. The scoped `projects` list keeps
-  // untouched group-owned products present; the already delivered sections add
-  // the products another group owns, so no product of a section goes missing.
+  leadSections: WeeklyReportLiveSection[],
+): PortfolioProductOverview[] {
   const groupProducts = buildPortfolioOverview(projects, leadSections);
   const groupProductIds = new Set(groupProducts.map(({ productId }) => productId));
-  const portfolioOverview = [
+  return [
     ...groupProducts,
     ...buildPortfolioProductsFromSnapshotSections(leadSections).filter(
       ({ productId }) => !groupProductIds.has(productId),
     ),
   ];
+}
+
+function toLivePeriodFields(report: WeeklyReportRow) {
+  return {
+    reportId: report.id,
+    periodStart: report.periodStart,
+    periodEnd: report.periodEnd,
+    deadline: report.deadline,
+    periodState: report.periodState,
+    periodStatus: report.periodStatus,
+    archived: report.archived,
+    weekLabel: report.weekLabel,
+  };
+}
+
+export function buildLiveResult(
+  report: WeeklyReportRow,
+  leadSections: WeeklyReportLiveSection[],
+  context: LiveResultContext,
+): WeeklyReportRepositoryResult {
+  const { crossGroup, progress, activeDeadlineRuleId } = context;
+  const portfolioOverview = buildLivePortfolioOverview(context.projects, leadSections);
 
   // Use the shared escalation builder for both live and published read models.
   const escalations = buildEscalationsFromReadSections(leadSections);
 
   return {
     readModel: weeklyReportReadModelSchema.parse({
-      reportId: report.id,
-      periodStart: report.periodStart,
-      periodEnd: report.periodEnd,
-      deadline: report.deadline,
-      periodState: report.periodState,
-      periodStatus: report.periodStatus,
-      archived: report.archived,
-      weekLabel: report.weekLabel,
+      ...toLivePeriodFields(report),
       submissionCount: progress.submitted,
       totalLeads: progress.total,
       activeDeadlineReminderRuleId: activeDeadlineRuleId,
@@ -220,7 +231,7 @@ export function buildLiveResult(
       escalations,
       // Counted from the same scoped rows `leadSections` is projected from.
       recordOmissions: summarizeRecordOmissions(report.sections.map(toRecordOmission)),
-      ...summary.publication,
+      ...context.publication,
     }),
     crossGroup,
   };

@@ -33,7 +33,6 @@
     "lifecycleArchived": "В архиве",
     "lifecyclePublished": "Опубликован",
     "lifecycleLive": "В работе",
-    "submittedBadge": "Отправлено: {submitted}/{total}",
     "publishRequirementHint": "Для публикации нужен хотя бы один отправленный раздел.",
     "archive": "Архивировать",
     "archiving": "Архивируем…",
@@ -71,7 +70,7 @@
     "subtitleProduct": "Статус по всем лидам независимо от фильтра разделов. Продукты с записями открывают подробные разделы.",
     "jumpToLeadTitle": "Перейти к разделу: {name}",
     "openProductTitle": "Открыть подробности: {name}",
-    "noUpdates": "Нет обновлений",
+    "noUpdates": "Нет позиций",
     "unassigned": "Не назначено",
     "otherGroupStatus": "{status} · продукт другой группы",
     "draftsOnly": "Только в черновиках",
@@ -99,11 +98,12 @@
   },
   "reportSummary": {
     "missingReason": "Причина не указана",
-    "noUpdates": "Без обновлений: {count}",
+    "noOutcome": "Итога за неделю нет",
+    "noUpdates": "Без позиций: {count}",
     "portfolioSubtitleNoFilter": "Продукты с записями открывают подробные разделы.",
     "dataMayChange": "Данные ещё изменятся",
-    "submittedRatio": "отправили {submitted} из {total}",
-    "approved": "проверено {count}",
+    "submittedRatio": "отправили {submitted} из {total, plural, one {# лида} few {# лидов} many {# лидов} other {# лида}}",
+    "approved": "проверено {count, plural, one {# раздел} few {# раздела} many {# разделов} other {# раздела}}",
     "reopenRequests": "запросы на возврат: {count}",
     "otherGroupProduct": "продукт другой группы"
   }

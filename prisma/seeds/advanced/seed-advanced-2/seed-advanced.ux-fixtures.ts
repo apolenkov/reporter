@@ -34,13 +34,9 @@ export interface UxFixtureResult {
   readonly sections: number;
 }
 
-async function seedOneDayPeriod(prisma: PrismaClient): Promise<void> {
-  const monday = plusDaysUTC(
-    mondayOfWeekUTC(new Date(SEED_REPORTS.active.periodStart)),
-    -WEEKS_BEFORE_ACTIVE * DAYS_PER_WEEK,
-  );
+function publishedOneDayReport(monday: Date) {
   const periodEnd = endOfDayUTC(monday);
-  const fields = {
+  return {
     periodStart: monday,
     periodEnd,
     deadline: fridayDeadlineFor(monday),
@@ -61,6 +57,14 @@ async function seedOneDayPeriod(prisma: PrismaClient): Promise<void> {
       publishedByName: "Елена Р.",
     }),
   };
+}
+
+async function seedOneDayPeriod(prisma: PrismaClient): Promise<void> {
+  const monday = plusDaysUTC(
+    mondayOfWeekUTC(new Date(SEED_REPORTS.active.periodStart)),
+    -WEEKS_BEFORE_ACTIVE * DAYS_PER_WEEK,
+  );
+  const fields = publishedOneDayReport(monday);
   await prisma.report.upsert({
     where: { id: UX_ONE_DAY_REPORT_ID },
     update: fields,

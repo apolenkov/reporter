@@ -41,7 +41,7 @@ const SLIDE_SAVE_CASES: readonly SlideSaveCase[] = [
 ];
 
 async function createSlideSaveRecord(record: SlideRecord): Promise<void> {
-  if (record.kind === "Item") await createItem(ACTIVITY, "Current", record.text);
+  if (record.kind === "Item") await createItem(ACTIVITY, "Current", { text: record.text });
   else if (record.kind === "Risk") await createRisk(ACTIVITY, record.text);
   else await createDecision(ACTIVITY, record.text);
 }
@@ -85,11 +85,15 @@ async function clickDisabledButton(name: string): Promise<void> {
   await command(["mouse", "up", "left"]);
 }
 
+interface PendingSlide {
+  readonly modalName: string;
+  readonly revised: string;
+  readonly before: number;
+}
+
 async function assertPendingSlide(
   entry: SlideSaveCase,
-  modalName: string,
-  revised: string,
-  before: number,
+  { modalName, revised, before }: PendingSlide,
 ): Promise<void> {
   await waitText("Saving slide changes…");
   await command([
@@ -111,85 +115,108 @@ async function assertPendingSlide(
   assert.equal(await saveRequestCount(), before);
 }
 
+async function assertSlideSaveRetriesAfterFailure(
+  entry: SlideSaveCase,
+  text: string,
+): Promise<void> {
+  const before = await saveRequestCount();
+  await command(["network", "route", SAVE_ROUTE, "--abort"]);
+  try {
+    await click(entry.saveLabel);
+    await waitText(FETCH_FAILURE);
+    await command([
+      "wait",
+      "--fn",
+      "Array.from(document.getElementsByTagName('div')).some(element => element.getAttribute('role') === 'dialog' && element.getAttribute('aria-busy') !== 'true')",
+    ]);
+    assert.ok((await snapshot()).snapshot.includes(FETCH_FAILURE));
+    assert.equal(await value("textbox", entry.field), `${text} revised`);
+    assert.equal(
+      (await command(["is", "enabled", await ref("button", entry.saveLabel)])).enabled,
+      true,
+    );
+    assert.equal(await saveRequestCount(), before + 1);
+  } finally {
+    await command(["network", "unroute", SAVE_ROUTE]);
+  }
+  await saveSlide(entry.saveLabel);
+  assert.equal(await saveRequestCount(), before + 2);
+}
+
+async function assertSlideKept(entry: SlideSaveCase, record: SlideRecord): Promise<void> {
+  await openSlideRecord(record);
+  assert.equal(await value("textbox", entry.field), record.text);
+}
+
+async function slideSaveFailureRetries(entry: SlideSaveCase): Promise<void> {
+  const text = `E2E retry ${entry.kind.toLowerCase()}`;
+  const record: SlideRecord = { kind: entry.kind, parent: ACTIVITY, text };
+  await openLeadReport();
+  await continueToWriteStep();
+  await createSlideSaveRecord(record);
+  await openSlides();
+  await openSlideRecord(record);
+  await fill(entry.field, `${text} revised`);
+  await assertSlideSaveRetriesAfterFailure(entry, text);
+  await persistedReload(`${text} revised`);
+  await assertSlideKept(entry, { ...record, text: `${text} revised` });
+  await click("Cancel");
+  await waitNoModals();
+}
+
+async function assertDismissalBlockedOffline(
+  entry: SlideSaveCase,
+  pending: PendingSlide,
+): Promise<void> {
+  try {
+    await setOffline(true);
+    await click(entry.saveLabel);
+    await assertPendingSlide(entry, pending);
+    await command(["press", "Escape"]);
+    await assertPendingSlide(entry, pending);
+    await clickBackdrop(pending.modalName);
+    await assertPendingSlide(entry, pending);
+    await clickDisabledButton("Cancel");
+    await clickDisabledButton("Saving…");
+    await command(["press", "Control+Enter"]);
+    await assertPendingSlide(entry, pending);
+  } finally {
+    await setOffline(false);
+  }
+}
+
+async function pendingSlideSaveBlocksDismissal(entry: SlideSaveCase): Promise<void> {
+  const text = `E2E pending ${entry.kind.toLowerCase()}`;
+  const revised = `${text} revised`;
+  const record: SlideRecord = { kind: entry.kind, parent: ACTIVITY, text };
+  const modalName =
+    entry.kind === "Decision"
+      ? "Edit decision"
+      : `Edit ${entry.kind.toLowerCase()} — ${ACTIVITY.name}`;
+  await openLeadReport();
+  await continueToWriteStep();
+  await createSlideSaveRecord(record);
+  await openSlides();
+  await openSlideRecord(record);
+  await fill(entry.field, revised);
+  const before = await saveRequestCount();
+  await assertDismissalBlockedOffline(entry, { modalName, revised, before });
+  await waitNotification("Slide record saved");
+  await waitNoModals();
+  await persistedReload(revised);
+  await assertSlideKept(entry, { ...record, text: revised });
+  assert.equal(await saveRequestCount(), before + 1);
+  await click("Cancel");
+  await waitNoModals();
+}
+
 export function registerSlideSavesCases(): void {
   for (const entry of SLIDE_SAVE_CASES) {
-    void test(`Slides ${entry.kind.toLowerCase()} save failure retains inputs and retries`, async () => {
-      const text = `E2E retry ${entry.kind.toLowerCase()}`;
-      const record: SlideRecord = { kind: entry.kind, parent: ACTIVITY, text };
-      await openLeadReport();
-      await continueToWriteStep();
-      await createSlideSaveRecord(record);
-      await openSlides();
-      await openSlideRecord(record);
-      await fill(entry.field, `${text} revised`);
-      const before = await saveRequestCount();
-      await command(["network", "route", SAVE_ROUTE, "--abort"]);
-      try {
-        await click(entry.saveLabel);
-        await waitText(FETCH_FAILURE);
-        await command([
-          "wait",
-          "--fn",
-          "Array.from(document.getElementsByTagName('div')).some(element => element.getAttribute('role') === 'dialog' && element.getAttribute('aria-busy') !== 'true')",
-        ]);
-        assert.ok((await snapshot()).snapshot.includes(FETCH_FAILURE));
-        assert.equal(await value("textbox", entry.field), `${text} revised`);
-        assert.equal(
-          (await command(["is", "enabled", await ref("button", entry.saveLabel)])).enabled,
-          true,
-        );
-        assert.equal(await saveRequestCount(), before + 1);
-      } finally {
-        await command(["network", "unroute", SAVE_ROUTE]);
-      }
-      await saveSlide(entry.saveLabel);
-      assert.equal(await saveRequestCount(), before + 2);
-      await persistedReload(`${text} revised`);
-      await openSlideRecord({ ...record, text: `${text} revised` });
-      assert.equal(await value("textbox", entry.field), `${text} revised`);
-      await click("Cancel");
-      await waitNoModals();
-    });
+    void test(`Slides ${entry.kind.toLowerCase()} save failure retains inputs and retries`, () =>
+      slideSaveFailureRetries(entry));
   }
   for (const entry of SLIDE_SAVE_CASES) {
-    void test(`Slides ${entry.kind.toLowerCase()} pending save blocks dismissal and duplicate submission`, async () => {
-      const text = `E2E pending ${entry.kind.toLowerCase()}`;
-      const revised = `${text} revised`;
-      const record: SlideRecord = { kind: entry.kind, parent: ACTIVITY, text };
-      const modalName =
-        entry.kind === "Decision"
-          ? "Edit decision"
-          : `Edit ${entry.kind.toLowerCase()} — ${ACTIVITY.name}`;
-      await openLeadReport();
-      await continueToWriteStep();
-      await createSlideSaveRecord(record);
-      await openSlides();
-      await openSlideRecord(record);
-      await fill(entry.field, revised);
-      const before = await saveRequestCount();
-      try {
-        await setOffline(true);
-        await click(entry.saveLabel);
-        await assertPendingSlide(entry, modalName, revised, before);
-        await command(["press", "Escape"]);
-        await assertPendingSlide(entry, modalName, revised, before);
-        await clickBackdrop(modalName);
-        await assertPendingSlide(entry, modalName, revised, before);
-        await clickDisabledButton("Cancel");
-        await clickDisabledButton("Saving…");
-        await command(["press", "Control+Enter"]);
-        await assertPendingSlide(entry, modalName, revised, before);
-      } finally {
-        await setOffline(false);
-      }
-      await waitNotification("Slide record saved");
-      await waitNoModals();
-      await persistedReload(revised);
-      await openSlideRecord({ ...record, text: revised });
-      assert.equal(await value("textbox", entry.field), revised);
-      assert.equal(await saveRequestCount(), before + 1);
-      await click("Cancel");
-      await waitNoModals();
-    });
+    void test(`Slides ${entry.kind.toLowerCase()} pending save blocks dismissal and duplicate submission`, () =>
+      pendingSlideSaveBlocksDismissal(entry));
   }
 }

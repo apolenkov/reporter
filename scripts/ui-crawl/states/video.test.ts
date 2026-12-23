@@ -3,7 +3,7 @@ import { join } from "node:path";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { createBrowser } from "../crawl/driver.ts";
+import { type Browser, createBrowser } from "../crawl/driver.ts";
 import { mergeReports } from "../full-probe/merge.ts";
 import { renderMarkdown } from "../report/report.ts";
 import { testContext } from "./test-context.fixture.ts";
@@ -20,31 +20,41 @@ afterEach(() => {
   vi.clearAllMocks();
   for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
+const succeeded = () => ({ ok: true, error: null, value: {} });
+
+/** Answers `record` commands: the `failure` action fails, stop writes the file start named. */
+function recordStub(failure: string | null) {
+  let destination: string | null = null;
+  return (command: readonly string[]) => {
+    if (failure !== null && command[1] === failure)
+      return { ok: false, error: `RECORD ${failure} unavailable`, value: null };
+    if (command[1] === "start") destination = command[2] ?? null;
+    if (command[1] === "stop" && destination) writeFileSync(destination, "fixture recorded video");
+    return succeeded();
+  };
+}
+
+/** Stubs the browser batch and returns the `record` commands it was asked to run. */
+function mockRecording(browser: Browser, failure: string | null): string[][] {
+  const commandsSeen: string[][] = [];
+  const record = recordStub(failure);
+  vi.mocked(browser.batch).mockImplementation((commands) =>
+    commands.map((command) => {
+      if (command[0] !== "record") return succeeded();
+      commandsSeen.push([...command]);
+      return record(command);
+    }),
+  );
+  return commandsSeen;
+}
+
 function run(video: boolean, failure: string | null) {
   mkdirSync(root, { recursive: true });
   const out = mkdtempSync(join(root, "run-"));
   dirs.push(out);
   const ctx = testContext();
   vi.mocked(createBrowser).mockReturnValue(ctx.browser);
-  const commandsSeen: string[][] = [];
-  let destination: string | null = null;
-  vi.mocked(ctx.browser.batch).mockImplementation((commands) =>
-    commands.map((command) => {
-      if (command[0] === "record") {
-        commandsSeen.push([...command]);
-        if (failure !== null && command[1] === failure)
-          return {
-            ok: false,
-            error: `RECORD ${failure} unavailable`,
-            value: null,
-          };
-        if (command[1] === "start") destination = command[2] ?? null;
-        if (command[1] === "stop" && destination)
-          writeFileSync(destination, "fixture recorded video");
-      }
-      return { ok: true, error: null, value: {} };
-    }),
-  );
+  const commandsSeen = mockRecording(ctx.browser, failure);
   vi.mocked(ctx.browser.evaluate).mockImplementation((source): unknown => {
     if (source === "location.pathname") return "/fixture";
     if (source === "location.href") return "http://127.0.0.1:50123/fixture";

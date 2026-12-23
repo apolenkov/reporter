@@ -5,6 +5,7 @@ import {
   leadOpenWorkHistoryOccurrenceSchema,
   type LeadOpenWorkHistoryOutput,
   leadOpenWorkHistoryOutputSchema,
+  type LeadStatusOverviewPredecessor,
   type ReportSectionReadModel,
 } from "@weeklyreport/shared";
 import { z } from "zod";
@@ -22,6 +23,11 @@ interface OpenWorkCursor {
   readonly periodStart: Date;
   readonly createdAt: Date;
   readonly id: string;
+}
+
+interface OpenWorkPageRequest {
+  readonly authorId: string;
+  readonly pagination: { readonly cursor?: string | undefined; readonly limit: number };
 }
 
 interface OpenWorkReportRow extends StatusOverviewPredecessorRow {
@@ -117,29 +123,24 @@ function historicalParent(
   );
 }
 
-async function occurrencesForReport(
-  tx: Prisma.TransactionClient,
+// A published report without a snapshot is corrupt only for an author it indexed.
+function assertAuthorNotIndexed(report: OpenWorkReportRow, authorId: string): void {
+  if (report.publishedSectionScopes.some((scope) => scope.authorId === authorId)) {
+    throw publishedSnapshotFailure(report.id, "snapshot is absent.");
+  }
+}
+
+function assertPredecessorIsValid(reportId: string, source: LeadStatusOverviewPredecessor): void {
+  if (source.availability === "unavailable" && source.reason === "invalid_published_snapshot") {
+    throw publishedSnapshotFailure(reportId, "snapshot is invalid.");
+  }
+}
+
+function assertPublishedSectionIsIndexed(
   report: OpenWorkReportRow,
   authorId: string,
-): Promise<LeadOpenWorkHistoryOccurrence[]> {
-  if (
-    report.publishedSnapshot === null &&
-    (report.status === "published" || report.periodStatus === "published")
-  ) {
-    if (report.publishedSectionScopes.some((scope) => scope.authorId === authorId)) {
-      throw publishedSnapshotFailure(report.id, "snapshot is absent.");
-    }
-    return [];
-  }
-
-  const source = await resolveStatusOverviewPredecessor(tx, report, {
-    authorId,
-    viewerId: authorId,
-    role: "lead",
-  });
-  if (source.availability === "unavailable" && source.reason === "invalid_published_snapshot") {
-    throw publishedSnapshotFailure(report.id, "snapshot is invalid.");
-  }
+  source: LeadStatusOverviewPredecessor,
+): void {
   if (
     source.availability === "available" &&
     source.source === "published" &&
@@ -150,6 +151,11 @@ async function occurrencesForReport(
   ) {
     throw publishedSnapshotFailure(report.id, "indexed section scope does not match the snapshot.");
   }
+}
+
+function submittedOccurrences(
+  source: LeadStatusOverviewPredecessor,
+): LeadOpenWorkHistoryOccurrence[] {
   if (source.availability === "unavailable" || source.section.status !== "submitted") {
     return [];
   }
@@ -167,11 +173,88 @@ async function occurrencesForReport(
   );
 }
 
+async function occurrencesForReport(
+  tx: Prisma.TransactionClient,
+  report: OpenWorkReportRow,
+  authorId: string,
+): Promise<LeadOpenWorkHistoryOccurrence[]> {
+  if (
+    report.publishedSnapshot === null &&
+    (report.status === "published" || report.periodStatus === "published")
+  ) {
+    assertAuthorNotIndexed(report, authorId);
+    return [];
+  }
+
+  const source = await resolveStatusOverviewPredecessor(tx, report, {
+    authorId,
+    viewerId: authorId,
+    role: "lead",
+  });
+  assertPredecessorIsValid(report.id, source);
+  assertPublishedSectionIsIndexed(report, authorId, source);
+  return submittedOccurrences(source);
+}
+
+async function occurrencesForReports(
+  tx: Prisma.TransactionClient,
+  reports: readonly OpenWorkReportRow[],
+  authorId: string,
+): Promise<LeadOpenWorkHistoryOccurrence[]> {
+  const occurrences: LeadOpenWorkHistoryOccurrence[] = [];
+  for (const report of reports) {
+    occurrences.push(...(await occurrencesForReport(tx, report, authorId)));
+  }
+  return occurrences;
+}
+
+function openWorkReportSelect(authorId: string) {
+  return {
+    id: true,
+    periodStart: true,
+    periodEnd: true,
+    createdAt: true,
+    status: true,
+    periodStatus: true,
+    publishedSnapshot: true,
+    publishedSectionScopes: {
+      where: { authorId },
+      select: {
+        authorId: true,
+        reportSectionId: true,
+        groupId: true,
+      },
+    },
+  } as const satisfies Prisma.ReportSelect;
+}
+
+function findOlderReports(
+  tx: Prisma.TransactionClient,
+  periodStart: Date,
+  { authorId, pagination }: OpenWorkPageRequest,
+) {
+  const cursor = pagination.cursor ? decodeOpenWorkCursor(pagination.cursor) : undefined;
+  return tx.report.findMany({
+    where: {
+      periodStart: { lt: periodStart },
+      ...keysetWhere(cursor),
+    },
+    orderBy: [{ periodStart: "desc" }, { createdAt: "desc" }, { id: "desc" }],
+    take: pagination.limit + 1,
+    select: openWorkReportSelect(authorId),
+  });
+}
+
+// The query reads one row past the page to learn whether another page exists.
+function nextOpenWorkCursor(candidates: readonly OpenWorkCursor[], limit: number): string | null {
+  const last = candidates.slice(0, limit).at(-1);
+  return candidates.length > limit && last ? encodeOpenWorkCursor(last) : null;
+}
+
 async function queryOpenWorkPageInTransaction(
   tx: Prisma.TransactionClient,
   reportId: string,
-  authorId: string,
-  pagination: { readonly cursor?: string | undefined; readonly limit: number },
+  request: OpenWorkPageRequest,
 ): Promise<LeadOpenWorkHistoryOutput | null> {
   const target = await tx.report.findUnique({
     where: { id: reportId },
@@ -179,41 +262,13 @@ async function queryOpenWorkPageInTransaction(
   });
   if (!target) return null;
 
-  const cursor = pagination.cursor ? decodeOpenWorkCursor(pagination.cursor) : undefined;
-  const candidates = await tx.report.findMany({
-    where: {
-      periodStart: { lt: target.periodStart },
-      ...keysetWhere(cursor),
-    },
-    orderBy: [{ periodStart: "desc" }, { createdAt: "desc" }, { id: "desc" }],
-    take: pagination.limit + 1,
-    select: {
-      id: true,
-      periodStart: true,
-      periodEnd: true,
-      createdAt: true,
-      status: true,
-      periodStatus: true,
-      publishedSnapshot: true,
-      publishedSectionScopes: {
-        where: { authorId },
-        select: {
-          authorId: true,
-          reportSectionId: true,
-          groupId: true,
-        },
-      },
-    },
-  });
+  const { authorId, pagination } = request;
+  const candidates = await findOlderReports(tx, target.periodStart, request);
   const reports = candidates.slice(0, pagination.limit);
-  const occurrences: LeadOpenWorkHistoryOccurrence[] = [];
-  for (const report of reports) {
-    occurrences.push(...(await occurrencesForReport(tx, report, authorId)));
-  }
-  const last = reports.at(-1);
+  const occurrences = await occurrencesForReports(tx, reports, authorId);
   return leadOpenWorkHistoryOutputSchema.parse({
     occurrences,
-    nextCursor: candidates.length > pagination.limit && last ? encodeOpenWorkCursor(last) : null,
+    nextCursor: nextOpenWorkCursor(candidates, pagination.limit),
   });
 }
 
@@ -221,11 +276,9 @@ async function queryOpenWorkPageInTransaction(
 export function queryLeadOpenWorkPage(
   prisma: PrismaService,
   reportId: string,
-  authorId: string,
-  pagination: { readonly cursor?: string | undefined; readonly limit: number },
+  request: OpenWorkPageRequest,
 ): Promise<LeadOpenWorkHistoryOutput | null> {
-  return prisma.$transaction(
-    (tx) => queryOpenWorkPageInTransaction(tx, reportId, authorId, pagination),
-    { isolationLevel: "RepeatableRead" },
-  );
+  return prisma.$transaction((tx) => queryOpenWorkPageInTransaction(tx, reportId, request), {
+    isolationLevel: "RepeatableRead",
+  });
 }

@@ -1,10 +1,9 @@
 "use client";
 
-import { type JSX, useId } from "react";
+import type { JSX } from "react";
 
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
-import { DialogSurface } from "../../../../shared/ui/dialogs/dialog-surface";
-import { DocumentBodyPortal } from "../../../../shared/ui/dialogs/document-body-portal";
+import { FormDialog } from "../../../../shared/ui/dialogs/form-dialog";
 import { RecordDialogFooter } from "../../../../shared/ui/forms/record-dialog-footer";
 import type { ParentActivityOption } from "../../model/lead-submit-readiness/record-parent";
 import type { KanbanItem, Product, RiskEntry } from "../../model/status-overview-next-step/types";
@@ -47,56 +46,48 @@ export function ItemEditDialog({ open, ...rest }: ItemEditDialogProps): JSX.Elem
 
 type ItemEditDialogContentProps = Omit<ItemEditDialogProps, "open">;
 
-function ItemEditDialogHeading({
-  id,
-  headerVerb,
-  parentName,
-}: {
-  readonly id: string;
-  readonly headerVerb: string;
-  readonly parentName: string;
-}) {
-  return (
-    <h2 id={id} className="mb-4 text-lg font-semibold text-[var(--color-foreground)]">
-      {headerVerb}{" "}
-      {parentName ? (
-        <span className="text-[var(--color-muted-foreground)]">— {parentName}</span>
-      ) : null}
-    </h2>
-  );
-}
-
 function ItemEditDialogContent(props: ItemEditDialogContentProps) {
   const t = useTranslations("leadOverview");
   const locale = useAppLocale();
   const { activities = EMPTY_ACTIVITIES, products, week, onDelete } = props;
-  const headingId = useId();
   const {
     dialogSurfaceRef,
-    handleKeyDown,
     handleSave,
     headerVerb,
     requestClose,
     discardDialog,
+    unloadGuardDialog,
     ...fields
   } = useItemEditDialog({ ...props, activities });
 
   return (
-    <DocumentBodyPortal>
-      <DialogSurface
-        isPending={props.isPending}
+    <>
+      <FormDialog
+        title={
+          <>
+            {headerVerb}{" "}
+            {fields.parentName ? (
+              <span className="text-muted-foreground">— {fields.parentName}</span>
+            ) : null}
+          </>
+        }
+        size="xl"
+        pending={props.isPending}
         surfaceRef={dialogSurfaceRef}
-        onDismiss={requestClose}
-        onBackdropKeyDown={handleKeyDown}
-        surfaceClassName="mx-4 w-full max-w-3xl rounded-[var(--radius)] bg-[var(--color-popover)] p-4 md:p-6 shadow-2xl max-h-[85dvh] overflow-y-auto"
-        ariaLabelledBy={headingId}
+        onRequestClose={requestClose}
+        onSubmitShortcut={handleSave}
+        footer={
+          <RecordDialogFooter
+            saveLabel={t("ed.si")}
+            onCancel={requestClose}
+            onSave={handleSave}
+            onSaveAndAddAnother={fields.handleSaveAndAddAnother}
+            onDelete={onDelete}
+            saveDisabled={fields.isDeadEnd}
+            savePending={props.isPending}
+          />
+        }
       >
-        <ItemEditDialogHeading
-          id={headingId}
-          headerVerb={headerVerb}
-          parentName={fields.parentName}
-        />
-
         <ItemEditDialogFields
           {...fields}
           week={week}
@@ -104,19 +95,9 @@ function ItemEditDialogContent(props: ItemEditDialogContentProps) {
           activities={activities}
           choices={choicesForWeek(week, locale)}
         />
-
-        <RecordDialogFooter
-          sticky
-          saveLabel={t("ed.si")}
-          onCancel={requestClose}
-          onSave={handleSave}
-          onSaveAndAddAnother={fields.handleSaveAndAddAnother}
-          onDelete={onDelete}
-          saveDisabled={fields.isDeadEnd}
-          savePending={props.isPending}
-        />
-      </DialogSurface>
+      </FormDialog>
       {discardDialog}
-    </DocumentBodyPortal>
+      {unloadGuardDialog}
+    </>
   );
 }

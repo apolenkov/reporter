@@ -35,9 +35,20 @@ import { addSectionCounts, NO_SECTION_COUNTS } from "./seed-advanced-2/seed-adva
 
 const CLOSING_ITEM_TAG = "feature";
 
+interface HistoryPeriod {
+  readonly report: SeedHistoryReport;
+  readonly suffix: ReportSuffix;
+}
+
+interface HistoryLeadSlot {
+  readonly cfg: LeadConfig;
+  readonly leadIdx: number;
+  readonly ownership: StageOwnership | undefined;
+}
+
 // Three extra published periods so the Fill From dropdown shows realistic
 // history (two archived, one non-archived past period).
-const HISTORY_PERIODS = SEED_HISTORY_REPORTS.map((report, index) => {
+const HISTORY_PERIODS: readonly HistoryPeriod[] = SEED_HISTORY_REPORTS.map((report, index) => {
   const suffix = HISTORY_SUFFIXES[index];
   if (suffix === undefined) {
     throw new Error("Product seed: every archive period needs its own report suffix");
@@ -79,30 +90,12 @@ async function upsertHistoryReport(prisma: PrismaClient, report: SeedHistoryRepo
   });
 }
 
-async function seedHistorySection(
+async function upsertHistoryProductRows(
   prisma: PrismaClient,
-  { report, suffix }: (typeof HISTORY_PERIODS)[number],
-  {
-    cfg,
-    leadIdx,
-  }: {
-    readonly cfg: LeadConfig;
-    readonly leadIdx: number;
-  },
-  ownership?: StageOwnership,
-): Promise<SectionCounts> {
+  suffix: ReportSuffix,
+  { cfg, ownership }: HistoryLeadSlot,
+): Promise<void> {
   const reportSectionId = sectionId(suffix, cfg.leadIndex);
-  await upsertSection(prisma, {
-    id: reportSectionId,
-    reportId: report.id,
-    authorId: cfg.leadId,
-    status: ReportSectionStatus.submitted,
-    submittedAt: periodOffset(
-      new Date(report.periodStart),
-      leadIdx % SUBMIT_DAY_SPAN,
-      FIRST_SUBMIT_HOUR_UTC + leadIdx,
-    ),
-  });
 
   for (const [productIdx, product] of cfg.products.entries()) {
     await upsertProjectStatus(prisma, {
@@ -120,9 +113,29 @@ async function seedHistorySection(
       text: `Завершили этап по продукту «${product.name}»`,
       tag: CLOSING_ITEM_TAG,
       workflowStatus: ItemWorkflowStatus.done,
-      stageNames: [ownedStageNameAt(cfg.leadId, product.id, cfg.leadIndex + productIdx, ownership)],
+      stageNames: [
+        ownedStageNameAt(cfg.leadId, product.id, { seed: cfg.leadIndex + productIdx, ownership }),
+      ],
     });
   }
+}
+
+async function seedHistorySection(
+  prisma: PrismaClient,
+  { report, suffix }: HistoryPeriod,
+  slot: HistoryLeadSlot,
+): Promise<SectionCounts> {
+  const { cfg, leadIdx } = slot;
+  await upsertSection(prisma, {
+    id: sectionId(suffix, cfg.leadIndex),
+    reportId: report.id,
+    authorId: cfg.leadId,
+    status: ReportSectionStatus.submitted,
+    submittedAt: periodOffset(new Date(report.periodStart), leadIdx % SUBMIT_DAY_SPAN, {
+      hours: FIRST_SUBMIT_HOUR_UTC + leadIdx,
+    }),
+  });
+  await upsertHistoryProductRows(prisma, suffix, slot);
 
   return {
     sections: 1,
@@ -134,16 +147,15 @@ async function seedHistorySection(
 
 async function seedHistoryPeriod(
   prisma: PrismaClient,
-  report: SeedHistoryReport,
-  suffix: ReportSuffix,
+  period: HistoryPeriod,
   ownership?: StageOwnership,
 ): Promise<SectionCounts> {
-  await upsertHistoryReport(prisma, report);
+  await upsertHistoryReport(prisma, period.report);
   return ACTIVE_LEAD_CONFIGS.reduce<Promise<SectionCounts>>(
     async (total, cfg, leadIdx) =>
       addSectionCounts(
         await total,
-        await seedHistorySection(prisma, { report, suffix }, { cfg, leadIdx }, ownership),
+        await seedHistorySection(prisma, period, { cfg, leadIdx, ownership }),
       ),
     Promise.resolve(NO_SECTION_COUNTS),
   );
@@ -155,8 +167,8 @@ export async function seedHistoryPeriods(
   ownership?: StageOwnership,
 ): Promise<HistorySeedResult> {
   const sections = await HISTORY_PERIODS.reduce<Promise<SectionCounts>>(
-    async (total, { report, suffix }) =>
-      addSectionCounts(await total, await seedHistoryPeriod(prisma, report, suffix, ownership)),
+    async (total, period) =>
+      addSectionCounts(await total, await seedHistoryPeriod(prisma, period, ownership)),
     Promise.resolve(NO_SECTION_COUNTS),
   );
   return { reports: HISTORY_PERIODS.length, sections };

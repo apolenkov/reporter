@@ -19,9 +19,9 @@ describe("AppModule.onApplicationBootstrap", () => {
     delete process.env.AUTH_DEV_MODE_ALLOW_TEST;
 
     const module = new AppModule();
-    expect(() => module.onApplicationBootstrap()).toThrow(
-      /AUTH_DEV_MODE refused outside test\/dev/,
-    );
+    expect(() => {
+      module.onApplicationBootstrap();
+    }).toThrow(/AUTH_DEV_MODE refused outside test\/dev/);
   });
 
   it("throws when NODE_ENV=production AND AUTH_DEV_MODE_ALLOW_TEST=true", () => {
@@ -30,9 +30,9 @@ describe("AppModule.onApplicationBootstrap", () => {
     process.env.AUTH_DEV_MODE_ALLOW_TEST = "true";
 
     const module = new AppModule();
-    expect(() => module.onApplicationBootstrap()).toThrow(
-      /AUTH_DEV_MODE refused outside test\/dev/,
-    );
+    expect(() => {
+      module.onApplicationBootstrap();
+    }).toThrow(/AUTH_DEV_MODE refused outside test\/dev/);
   });
 
   it("does NOT throw when NODE_ENV=development AND AUTH_DEV_MODE=true", () => {
@@ -40,7 +40,9 @@ describe("AppModule.onApplicationBootstrap", () => {
     process.env.AUTH_DEV_MODE = "true";
 
     const module = new AppModule();
-    expect(() => module.onApplicationBootstrap()).not.toThrow();
+    expect(() => {
+      module.onApplicationBootstrap();
+    }).not.toThrow();
   });
 
   it("does NOT throw when NODE_ENV=production AND neither dev flag is set", () => {
@@ -49,6 +51,8 @@ describe("AppModule.onApplicationBootstrap", () => {
     delete process.env.AUTH_DEV_MODE_ALLOW_TEST;
 
     const module = new AppModule();
-    expect(() => module.onApplicationBootstrap()).not.toThrow();
+    expect(() => {
+      module.onApplicationBootstrap();
+    }).not.toThrow();
   });
 });

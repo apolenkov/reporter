@@ -1,16 +1,18 @@
 {
   "quickJump": {
     "title": "Quick jump",
-    "description": "Pages, weeks, products and leads of this report.",
+    "description": "Pages, weeks, products and reporters of the open or current report.",
     "open": "Quick jump",
-    "searchLabel": "Search pages, weeks, products or leads",
-    "placeholder": "Page, week, product or lead",
+    "searchLabel": "Search pages, weeks, products or reporters",
+    "placeholder": "Page, week, product or reporter",
     "empty": "Nothing found",
+    "loading": "Loading…",
+    "failed": "The list did not load",
     "groups": {
       "pages": "Pages",
       "weeks": "Weeks",
       "products": "Products",
-      "leads": "Leads"
+      "leads": "Reporters"
     },
     "current": "Current",
     "hint": "All keyboard shortcuts: press ? outside a text field."

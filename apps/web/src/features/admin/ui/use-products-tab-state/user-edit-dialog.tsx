@@ -20,7 +20,6 @@ interface UserEditDialogProps {
   readonly failure?: string | undefined;
   readonly recordChanged?: boolean | undefined;
   readonly onShowLatest?: (() => Promise<void> | void) | undefined;
-  readonly onCancelConflict?: (() => void) | undefined;
   readonly onSave: () => void;
   readonly onClose: () => void;
 }
@@ -36,7 +35,6 @@ export function UserEditDialog({
   failure,
   recordChanged,
   onShowLatest,
-  onCancelConflict,
   onSave,
   onClose,
 }: UserEditDialogProps): JSX.Element {
@@ -54,7 +52,6 @@ export function UserEditDialog({
       failure={failure}
       recordChanged={recordChanged}
       onShowLatest={onShowLatest}
-      onCancelConflict={onCancelConflict}
       onSave={onSave}
       onClose={onClose}
     >

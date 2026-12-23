@@ -12,7 +12,6 @@ export interface ParsedPushRefs {
 
 export interface PushRefDecision {
   readonly kind: "checks" | "deletions-only" | "reject";
-  readonly targetIsMain: boolean;
   readonly reason?: string;
 }
 
@@ -62,14 +61,12 @@ const evaluateRef = (
   if (commit === undefined) {
     return {
       kind: "reject",
-      targetIsMain: false,
       reason: `cannot resolve pushed ref ${ref.localRef} (${ref.localSha}) to a commit`,
     };
   }
   if (commit !== headSha) {
     return {
       kind: "reject",
-      targetIsMain: false,
       reason: mismatchReason(headSha, commit),
     };
   }
@@ -81,17 +78,12 @@ export const decidePushRefs = (
   headSha: string,
   dereferenceCommit: CommitResolver,
 ): PushRefDecision => {
-  if (refs.length === 0) return { kind: "checks", targetIsMain: false };
+  if (refs.length === 0) return { kind: "checks" };
   const hasUpdate = refs.some((ref) => !ZERO_SHA.test(ref.localSha));
-  if (!hasUpdate) return { kind: "deletions-only", targetIsMain: false };
-  const targetIsMain = refs.some(
-    (ref) => !ZERO_SHA.test(ref.localSha) && ref.remoteRef === "refs/heads/main",
-  );
+  if (!hasUpdate) return { kind: "deletions-only" };
   for (const ref of refs) {
     const rejected = evaluateRef(ref, headSha, dereferenceCommit);
-    if (rejected !== undefined) {
-      return { ...rejected, targetIsMain };
-    }
+    if (rejected !== undefined) return rejected;
   }
-  return { kind: "checks", targetIsMain };
+  return { kind: "checks" };
 };

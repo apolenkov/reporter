@@ -18,17 +18,21 @@ function unavailable(
   values: Readonly<Record<string, string>>,
   reason: string,
 ): void {
-  session.limited = true;
+  Object.assign(session, { limited: true });
   session.pairs.push({ values, reason, status: "skipped", shot: null });
 }
 
 type Selection = Readonly<{ frame: FullFrame } | { reason: string }>;
 
+interface FactorChoice {
+  readonly factor: FullFactor;
+  readonly value: string;
+}
+
 function selectFactor(
   session: FullSession,
   current: FullFrame,
-  factor: FullFactor,
-  value: string,
+  { factor, value }: FactorChoice,
 ): Selection {
   const probe = readFullProbe(session.ctx.browser);
   if (factorValue(probe, factor) === value) return { frame: current };
@@ -49,20 +53,39 @@ function selectFactor(
   };
 }
 
+interface RowFactor {
+  readonly factor: FullFactor;
+  readonly values: Readonly<Record<string, string>>;
+}
+
+/** Selects the row's value of one factor; a write seen on the way spoils the whole row. */
+function applyRowValue(
+  session: FullSession,
+  current: FullFrame,
+  { factor, values }: RowFactor,
+): Selection {
+  const value = values[factor.id];
+  if (value === undefined) return { reason: `pairwise: no value for ${factor.id}` };
+  const step = selectFactor(session, current, { factor, value });
+  if ("reason" in step) return step;
+  return session.mutated ? { reason: "pairwise: write request changed the baseline" } : step;
+}
+
+interface CombinationRow {
+  readonly plan: FilterPlan;
+  readonly values: Readonly<Record<string, string>>;
+}
+
 function selectCombination(
   session: FullSession,
   frame: FullFrame,
-  plan: FilterPlan,
-  values: Readonly<Record<string, string>>,
+  { plan, values }: CombinationRow,
 ): Selection {
   let current = frame;
   for (const factor of plan.factors) {
-    const value = values[factor.id];
-    if (value === undefined) return { reason: `pairwise: no value for ${factor.id}` };
-    const step = selectFactor(session, current, factor, value);
+    const step = applyRowValue(session, current, { factor, values });
     if ("reason" in step) return step;
     current = step.frame;
-    if (session.mutated) return { reason: "pairwise: write request changed the baseline" };
   }
   const probe = readFullProbe(session.ctx.browser);
   const mismatch = plan.factors.find((factor) => factorValue(probe, factor) !== values[factor.id]);
@@ -77,12 +100,12 @@ function restoreCombination(session: FullSession, frame: FullFrame, plan: Filter
   restoreOrRebase(session, frame, trigger);
 }
 
-function observe(
-  session: FullSession,
-  values: Readonly<Record<string, string>>,
-  frame: FullFrame,
-  descend: Descend,
-): void {
+interface Observation {
+  readonly values: Readonly<Record<string, string>>;
+  readonly descend: Descend;
+}
+
+function observe(session: FullSession, frame: FullFrame, { values, descend }: Observation): void {
   const evidence = descend(frame);
   session.pairs.push({
     values,
@@ -92,20 +115,33 @@ function observe(
   });
 }
 
+interface RowExploration extends CombinationRow {
+  readonly descend: Descend;
+}
+
+function exploreRow(session: FullSession, frame: FullFrame, row: RowExploration): void {
+  const { plan, values, descend } = row;
+  const selected = session.mutated
+    ? { reason: "pairwise: prior write changed the baseline" }
+    : selectCombination(session, frame, row);
+  if ("reason" in selected) unavailable(session, values, selected.reason);
+  else observe(session, selected.frame, { values, descend });
+  if (!cannotContinue(session)) restoreCombination(session, frame, plan);
+}
+
+interface Exploration {
+  readonly plan: FilterPlan;
+  readonly descend: Descend;
+}
+
 /** A generated row becomes observed only after every value is verified together in the DOM. */
 export function exploreCombinations(
   session: FullSession,
   frame: FullFrame,
-  plan: FilterPlan,
-  descend: Descend,
+  { plan, descend }: Exploration,
 ): void {
   for (const values of plan.combinations) {
     if (session.aborted) break;
-    const selected = session.mutated
-      ? { reason: "pairwise: prior write changed the baseline" }
-      : selectCombination(session, frame, plan, values);
-    if ("reason" in selected) unavailable(session, values, selected.reason);
-    else observe(session, values, selected.frame, descend);
-    if (!cannotContinue(session)) restoreCombination(session, frame, plan);
+    exploreRow(session, frame, { plan, values, descend });
   }
 }

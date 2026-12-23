@@ -7,6 +7,7 @@ import {
   pdfExportStatusSchema,
   publishedReportSnapshotSchema,
 } from "../../report/report/report.schema.js";
+import { resolvableTimeZoneSchema } from "../../report-assistant-search-plan/time-zone.schema.js";
 import { validateAdminSnapshotIntegrity } from "../admin-snapshot-integrity.js";
 import { adminUserSchema, MAX_REPORTING_GROUP_NAME_LENGTH } from "../admin-user.schema.js";
 import {
@@ -189,8 +190,8 @@ const adminReportPeriodPublishedSchema = reportPeriodSchema
           "Published snapshot deadline must match the closed report.",
         ],
       ];
-      for (const [path, invalid, message] of closedEnvelopeIssues) {
-        if (invalid) addSnapshotIssue(path, message);
+      for (const [path, , message] of closedEnvelopeIssues.filter(([, invalid]) => invalid)) {
+        addSnapshotIssue(path, message);
       }
     }
   })
@@ -303,6 +304,8 @@ export const pdfRecoveryJobListSchema = z
   .object({
     jobs: z.array(pdfRecoveryJobSchema).readonly(),
     nextCursor: pdfRecoveryCursorSchema.nullable(),
+    // The organization clock the creation times are shown on.
+    organizationTimeZone: resolvableTimeZoneSchema,
   })
   .readonly();
 

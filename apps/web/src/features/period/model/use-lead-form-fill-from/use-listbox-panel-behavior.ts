@@ -126,18 +126,13 @@ export function useListboxPanelBehavior({
   const panelPos = useAnchoredPanelPosition(open, triggerRef, project);
   useLayoutEffect(() => {
     if (!open) return;
-    const measured = panelRef.current?.getBoundingClientRect().width;
+    // Layout width: a client rect would be shrunk by the entrance scale.
+    const measured = panelRef.current?.offsetWidth;
     if (measured !== undefined) setPanelWidth(measured);
   }, [open, panelPos, panelRef]);
 
-  // containerRef = trigger (not panel): Escape/restore only; no focus into the list.
-  useDialogFocus({
-    open,
-    onClose: () => setOpen(false),
-    containerRef: triggerRef,
-    triggerRef,
-    mode: "nonmodal",
-  });
+  // Escape and restore only: focus stays on the trigger, never inside the list.
+  useDialogFocus({ open, onClose: () => setOpen(false), triggerRef });
 
   // The panel is portalled, so a press inside either the trigger or the panel
   // keeps the listbox open.

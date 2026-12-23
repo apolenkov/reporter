@@ -76,7 +76,7 @@ const md = [
   ...procedureSection(rows),
   ...routeSection(routes, errors),
   ...coverageSection(coverage),
-  ...statementSections(stats.byTotal, stats.byMean, frequent, totalRequests),
+  ...statementSections(stats.byTotal, stats.byMean, { frequent, totalRequests }),
   ...tableSection(stats.tables),
   ...explainSection(explain),
   ...nPlusOneSection(groups),

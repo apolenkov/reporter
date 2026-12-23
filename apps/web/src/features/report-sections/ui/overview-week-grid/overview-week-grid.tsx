@@ -11,14 +11,11 @@ import { STATUS_OVERVIEW_COLUMNS } from "../status-overview-item-metadata/status
 const TABLE_BREAKPOINT = 1087;
 type StatusColumn = (typeof STATUS_OVERVIEW_COLUMNS)[number];
 
-function initialNarrowViewport(): boolean {
-  if (typeof window === "undefined" || typeof window.matchMedia !== "function") return false;
-  return window.matchMedia(`(max-width: ${String(TABLE_BREAKPOINT - 1)}px)`).matches;
-}
-
+// Visual visibility is entirely CSS-driven; this flag tells roles, open record
+// panels and imperative focus whether the week tabs are currently shown.
 function useNarrowWeekGrid() {
   const ref = useRef<HTMLDivElement>(null);
-  const [narrow, setNarrow] = useState(initialNarrowViewport);
+  const [narrow, setNarrow] = useState(false);
   useEffect(() => {
     const node = ref.current;
     if (!node || typeof ResizeObserver === "undefined") return;
@@ -114,7 +111,7 @@ function activeWeekOf(week: string, hidePreviousColumn: boolean | undefined): st
 function WeekGridTabs({
   id,
   narrow,
-  stacked,
+  tabbed,
   activeWeek,
   columns,
   plans,
@@ -126,7 +123,7 @@ function WeekGridTabs({
 }: {
   readonly id: string;
   readonly narrow: boolean;
-  readonly stacked: boolean;
+  readonly tabbed: boolean;
   readonly activeWeek: string;
   readonly columns: readonly StatusColumn[];
   readonly plans: number;
@@ -136,10 +133,10 @@ function WeekGridTabs({
   readonly onWeekChange: (week: string) => void;
   readonly children: ReactNode;
 }): JSX.Element {
-  const showTabs = narrow && !stacked;
+  const showTabs = narrow && tabbed;
   return (
     <Tabs value={activeWeek} onValueChange={onWeekChange}>
-      {showTabs && (
+      {tabbed && (
         <WeekTabsList
           id={id}
           columns={columns}
@@ -178,14 +175,20 @@ export function OverviewWeekGrid({
   const { ref, narrow } = useNarrowWeekGrid();
   const [week, setWeek] = useState("current");
   const id = useId();
-  const stacked = stackWeeks === true && narrow;
+  // The server cannot measure the grid, so the tabs are always in the markup of a
+  // grid that uses them, and the container query decides when they show.
+  const tabbed = stackWeeks !== true;
   const visibleColumns = hidePreviousColumn
     ? STATUS_OVERVIEW_COLUMNS.filter((column) => column.source !== "previous")
     : STATUS_OVERVIEW_COLUMNS;
   const activeWeek = activeWeekOf(week, hidePreviousColumn);
-  const hiddenWeek = narrow && !stacked ? activeWeek : undefined;
   return (
-    <div ref={ref} className="overview-table min-w-0" data-week={hiddenWeek}>
+    <div
+      ref={ref}
+      className="overview-table min-w-0"
+      data-week={tabbed ? activeWeek : undefined}
+      data-narrow={tabbed && narrow ? "true" : undefined}
+    >
       {showProgress && planCount > 0 && (
         <PlanProgress
           {...{ planCount, answered, plans, firstPlanId, planActionsBlocked }}
@@ -195,7 +198,7 @@ export function OverviewWeekGrid({
       <WeekGridTabs
         id={id}
         narrow={narrow}
-        stacked={stacked}
+        tabbed={tabbed}
         activeWeek={activeWeek}
         columns={visibleColumns}
         plans={plans}

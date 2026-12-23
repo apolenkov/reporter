@@ -17,6 +17,10 @@ import type {
   AdminJobsQueue,
   AdminJobsQueueRegistry,
   AdminPdfExportRetryOutcome,
+  FailedCounts,
+  QueueJobSelection,
+  RemoveFailedResult,
+  RetryFailedResult,
 } from "../admin-jobs/admin-jobs.port.js";
 
 const DEFAULT_FAILED_JOBS_LIMIT = 50;
@@ -25,18 +29,6 @@ const ADMIN_JOBS_RETRY_PHASE = "admin.jobs.retry";
 // No mutation audit here: mutationAuditMiddleware captures tRPC mutations.
 
 export type ListFailedResult = FailedJobList;
-
-export interface RetryFailedResult {
-  retried: boolean;
-  jobId: string;
-  removed?: boolean;
-  reason?: string;
-}
-
-export interface RemoveFailedResult {
-  removed: boolean;
-  jobId: string;
-}
 
 interface JobsServiceOptions {
   reminderExecutionExists: (executionId: string) => Promise<boolean>;
@@ -57,20 +49,14 @@ interface JobsServiceOptions {
     cursor?: PdfRecoveryCursor;
     take: number;
   }) => Promise<readonly PdfRecoveryJob[]>;
+  // The organization clock the listed creation times are shown on.
+  getOrganizationTimeZone: () => Promise<string>;
 }
 
 function assertQueueMatch(expected: QueueName, actual: QueueName): void {
   if (actual !== expected) {
     throw new Error(`Queue adapter mismatch: requested ${expected}, received ${actual}.`);
   }
-}
-
-export interface FailedCounts {
-  readonly count: number;
-  readonly byQueue: readonly {
-    readonly queue: QueueName;
-    readonly count: number;
-  }[];
 }
 
 export class JobsService {
@@ -142,50 +128,27 @@ export class JobsService {
       return this.retryPdfExportEntry(input.jobId, job, reference);
     }
 
+    return this.retryQueueEntry(input, job, reference);
+  }
+
+  private async retryQueueEntry(
+    input: QueueJobSelection,
+    job: AdminJobHandle,
+    reference: AdminJobDomainReference,
+  ): Promise<RetryFailedResult> {
     // A stale UI request can point at live work — only failed jobs may be
     // retried. Runs before every reminder-domain side effect; pdf-export
     // arbitrates eligibility on the durable row inside its generation seam.
     const state = await job.getState();
-    if (state !== "failed") {
-      this.logger.info("admin.jobs.retry — job is not failed", {
-        phase: ADMIN_JOBS_RETRY_PHASE,
-        queue: input.queue,
-        jobId: input.jobId,
-        state,
-      });
-      return {
-        retried: false,
-        jobId: input.jobId,
-        reason: `Job is not failed (current state: ${state}).`,
-      };
-    }
-
+    if (state !== "failed") return this.declineRetryOfUnfailedJob(input, state);
     if (
       input.queue === EMAIL_REMINDER_QUEUE_NAME &&
       reference.queue === EMAIL_REMINDER_QUEUE_NAME &&
       reference.reminderExecutionId
     ) {
       const executionId = reference.reminderExecutionId;
-      const exists = await this.options.reminderExecutionExists(executionId);
-      if (!exists) {
-        const outcome = await job.removeIfTerminal("failed");
-        this.logger.info("admin.jobs.retry — stale job cleanup", {
-          phase: ADMIN_JOBS_RETRY_PHASE,
-          queue: input.queue,
-          jobId: input.jobId,
-          executionId,
-          outcome,
-        });
-        return {
-          retried: false,
-          removed: outcome === "removed",
-          reason: `Reminder execution ${executionId} no longer exists.`,
-          jobId: input.jobId,
-        };
-      }
-      // A terminal-failed row would otherwise be rejected by the worker's
-      // pending-only claim CAS, making the retry a silent no-op. Revive it.
-      await this.options.reviveFailedReminderExecution?.(executionId);
+      const refusal = await this.reviveExecutionOrRemoveStaleJob(input, job, executionId);
+      if (refusal) return refusal;
     }
 
     // A retry only requeues the domain reference. The owning worker claims
@@ -197,6 +160,55 @@ export class JobsService {
       jobId: input.jobId,
     });
     return { retried: true, jobId: input.jobId };
+  }
+
+  private declineRetryOfUnfailedJob(input: QueueJobSelection, state: string): RetryFailedResult {
+    this.logger.info("admin.jobs.retry — job is not failed", {
+      phase: ADMIN_JOBS_RETRY_PHASE,
+      queue: input.queue,
+      jobId: input.jobId,
+      state,
+    });
+    return {
+      retried: false,
+      jobId: input.jobId,
+      reason: `Job is not failed (current state: ${state}).`,
+    };
+  }
+
+  // Returns the refusal when the execution is gone and null when the retry may proceed.
+  private async reviveExecutionOrRemoveStaleJob(
+    input: QueueJobSelection,
+    job: AdminJobHandle,
+    executionId: string,
+  ): Promise<RetryFailedResult | null> {
+    const exists = await this.options.reminderExecutionExists(executionId);
+    if (!exists) return this.removeStaleReminderJob(input, job, executionId);
+    // A terminal-failed row would otherwise be rejected by the worker's
+    // pending-only claim CAS, making the retry a silent no-op. Revive it.
+    await this.options.reviveFailedReminderExecution?.(executionId);
+    return null;
+  }
+
+  private async removeStaleReminderJob(
+    input: QueueJobSelection,
+    job: AdminJobHandle,
+    executionId: string,
+  ): Promise<RetryFailedResult> {
+    const outcome = await job.removeIfTerminal("failed");
+    this.logger.info("admin.jobs.retry — stale job cleanup", {
+      phase: ADMIN_JOBS_RETRY_PHASE,
+      queue: input.queue,
+      jobId: input.jobId,
+      executionId,
+      outcome,
+    });
+    return {
+      retried: false,
+      removed: outcome === "removed",
+      reason: `Reminder execution ${executionId} no longer exists.`,
+      jobId: input.jobId,
+    };
   }
 
   // The pdf-export module owns the transition: `retryExportGeneration`
@@ -211,22 +223,33 @@ export class JobsService {
   ): Promise<RetryFailedResult> {
     const identity = reference.pdfExportIdentity;
     if (!identity || job.failedJob.id !== `${identity.jobId}-g${identity.generation}`) {
-      this.logger.error("admin.jobs.retry — pdf-export payload identity rejected", {
-        phase: ADMIN_JOBS_RETRY_PHASE,
-        queue: PDF_EXPORT_QUEUE_NAME,
-        jobId,
-      });
-      return {
-        retried: false,
-        jobId,
-        reason: "PDF export payload identity is missing or mismatched.",
-      };
+      return this.rejectPdfExportIdentity(jobId);
     }
 
     const outcome = await this.retryPdfGeneration({
       jobId: identity.jobId,
       expectedGeneration: identity.generation,
     });
+    return this.reportPdfExportRetry(jobId, outcome);
+  }
+
+  private rejectPdfExportIdentity(jobId: string): RetryFailedResult {
+    this.logger.error("admin.jobs.retry — pdf-export payload identity rejected", {
+      phase: ADMIN_JOBS_RETRY_PHASE,
+      queue: PDF_EXPORT_QUEUE_NAME,
+      jobId,
+    });
+    return {
+      retried: false,
+      jobId,
+      reason: "PDF export payload identity is missing or mismatched.",
+    };
+  }
+
+  private reportPdfExportRetry(
+    jobId: string,
+    outcome: AdminPdfExportRetryOutcome,
+  ): RetryFailedResult {
     // already-advanced is an idempotent repeat of the same caller-selected
     // generation — the requested end state already holds, so report success.
     if (outcome === "retried" || outcome === "already-advanced") {
@@ -261,10 +284,11 @@ export class JobsService {
     const jobs = await this.options.listPdfRecoveryJobs(
       input.cursor ? { cursor: input.cursor, take } : { take },
     );
+    const organizationTimeZone = await this.options.getOrganizationTimeZone();
     const last = jobs.at(-1);
     const nextCursor =
       jobs.length < take || !last ? null : { createdAt: last.createdAt, jobId: last.jobId };
-    return { jobs, nextCursor };
+    return { jobs, nextCursor, organizationTimeZone };
   }
 
   async retryPdfRecovery(input: PdfRecoveryRetryInput): Promise<PdfRecoveryRetryResult> {

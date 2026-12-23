@@ -38,12 +38,10 @@ describe("LeadHistoryList", () => {
       "/reporter/report/22222222-2222-4222-8222-222222222222",
     );
     expect(screen.getByText("Week 20, May 11-17, 2026")).toBeInTheDocument();
-    expect(screen.getByLabelText("On track statuses: 2")).toBeInTheDocument();
-    expect(screen.queryByLabelText("At risk statuses: 0")).not.toBeInTheDocument();
-    expect(screen.getByLabelText("Blocked statuses: 1")).toBeInTheDocument();
-    // Status counts stay readable without color vision.
-    expect(screen.getByText("2 on track")).toBeVisible();
-    expect(screen.getByText("1 blocked")).toBeVisible();
+    // Status counts name their unit and stay readable without color vision.
+    expect(screen.getByText("2 products on track")).toBeVisible();
+    expect(screen.getByText("1 product blocked")).toBeVisible();
+    expect(screen.queryByText(/0 products/)).not.toBeInTheDocument();
     expect(
       screen.getByText("3 products: 2 on track, 1 blocked · 5 items · 1 risk · 2 decisions"),
     ).toBeInTheDocument();
@@ -106,14 +104,14 @@ describe("LeadHistoryList", () => {
 
   it("adds a chip for products without a status only when there are any", () => {
     const { rerender } = render(<LeadHistoryList entries={[entry]} />);
-    expect(screen.queryByText(/no status/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/without a status/)).not.toBeInTheDocument();
 
     rerender(
       <LeadHistoryList
         entries={[{ ...entry, trafficLights: { green: 8, yellow: 0, red: 0, empty: 4 } }]}
       />,
     );
-    expect(screen.getByRole("img", { name: "Products without a status: 4" })).toBeVisible();
+    expect(screen.getByText("4 products without a status")).toBeVisible();
     expect(screen.queryByText(/All on track/)).not.toBeInTheDocument();
   });
 
@@ -155,14 +153,21 @@ describe("LeadHistoryList", () => {
     expect(screen.queryByText("Not submitted")).not.toBeInTheDocument();
   });
 
-  it("exposes each non-zero traffic dot as an image with its count label", () => {
-    render(<LeadHistoryList entries={[entry]} />);
+  it.each([
+    [{ green: 1, yellow: 0, red: 0, empty: 0 }, "1 продукт в графике"],
+    [{ green: 3, yellow: 0, red: 0, empty: 0 }, "3 продукта в графике"],
+    [{ green: 0, yellow: 5, red: 0, empty: 0 }, "5 продуктов под риском"],
+    [{ green: 0, yellow: 0, red: 1, empty: 0 }, "1 продукт заблокирован"],
+    [{ green: 0, yellow: 0, red: 2, empty: 0 }, "2 продукта заблокировано"],
+    [{ green: 0, yellow: 0, red: 0, empty: 21 }, "21 продукт без статуса"],
+  ])("names the unit of the chip %o in Russian", (trafficLights, chip) => {
+    render(
+      <I18nProvider initialLocale="ru">
+        <LeadHistoryList entries={[{ ...entry, trafficLights }]} />
+      </I18nProvider>,
+    );
 
-    // The fixture has no product at risk, so that dot is absent.
-    expect(screen.getAllByRole("img")).toHaveLength(2);
-    for (const name of ["On track statuses: 2", "Blocked statuses: 1"]) {
-      expect(screen.getByRole("img", { name })).toBeInTheDocument();
-    }
+    expect(screen.getByText(chip)).toBeVisible();
   });
 
   it("labels a reopened period as reopened with its last publication time", () => {

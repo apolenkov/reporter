@@ -83,7 +83,9 @@ function draftPayload(items: readonly DraftItem[]): DraftSavePayload {
 // is loaded from what the first one persisted.
 function createRepository(initial: ReportSectionReadModel) {
   let current = structuredClone(initial);
-  const saveSection = vi.fn((next: ReportSectionReadModel, _expectedVersion: number) => {
+  const saveSection = vi.fn<
+    (next: ReportSectionReadModel, expectedVersion: number) => Promise<ReportSectionReadModel>
+  >((next) => {
     current = structuredClone(next);
     return Promise.resolve(structuredClone(current));
   });

@@ -72,11 +72,70 @@ async function unsubmitOnChangesRequested(
   if (params.verdict !== "changes_requested" || currentStatus !== "submitted") {
     return false;
   }
-  const count = await applyRevokeTransition(tx, params.sectionId, params.reviewerId, {
+  const count = await applyRevokeTransition(tx, params.sectionId, {
+    revokedBy: params.reviewerId,
     scope: {},
     expectedVersion: params.expectedVersion,
   });
   return count > 0;
+}
+
+const SECTION_GONE = "The section no longer exists; a verdict cannot be recorded.";
+
+interface SectionOwner {
+  readonly reportId: string;
+  readonly authorId: string;
+}
+
+async function lockSectionOwner(
+  tx: Prisma.TransactionClient,
+  params: PostVerdictParams,
+): Promise<SectionOwner> {
+  const before = await tx.reportSection.findUnique({
+    where: { id: params.sectionId },
+    select: {
+      reportId: true,
+      authorId: true,
+    },
+  });
+  if (!before) {
+    throw new ReviewNotFoundError(SECTION_GONE);
+  }
+  await lockReviewUsers(tx, [params.reviewerId, before.authorId]);
+  await lockEditableReport(tx, before.reportId);
+  return before;
+}
+
+interface LockedSection {
+  readonly status: ReportSectionStatus;
+  readonly groupId: string;
+}
+
+// Re-reads under the locks and refuses a section that moved or changed hands.
+async function recheckLockedSection(
+  tx: Prisma.TransactionClient,
+  sectionId: string,
+  before: SectionOwner,
+): Promise<LockedSection> {
+  const section = await tx.reportSection.findUnique({
+    where: { id: sectionId },
+    select: {
+      status: true,
+      reportId: true,
+      authorId: true,
+      author: { select: { reportingGroupId: true } },
+    },
+  });
+  if (section?.reportId !== before.reportId) {
+    throw new ReviewNotFoundError(SECTION_GONE);
+  }
+  if (section.authorId !== before.authorId) {
+    throw new ReviewConstraintError("The section owner changed; reload and re-decide.");
+  }
+  if (!section.author.reportingGroupId) {
+    throw new ReviewNotFoundError("Review group not found.");
+  }
+  return { status: section.status, groupId: section.author.reportingGroupId };
 }
 
 export function writeVerdict(
@@ -84,41 +143,13 @@ export function writeVerdict(
   params: PostVerdictParams,
 ): Promise<{ unsubmitted: boolean }> {
   return prisma.$transaction(async (tx) => {
-    const before = await tx.reportSection.findUnique({
-      where: { id: params.sectionId },
-      select: {
-        reportId: true,
-        authorId: true,
-      },
-    });
-    if (!before) {
-      throw new ReviewNotFoundError("The section no longer exists; a verdict cannot be recorded.");
-    }
-    await lockReviewUsers(tx, [params.reviewerId, before.authorId]);
-    await lockEditableReport(tx, before.reportId);
-    const section = await tx.reportSection.findUnique({
-      where: { id: params.sectionId },
-      select: {
-        status: true,
-        reportId: true,
-        authorId: true,
-        author: { select: { reportingGroupId: true } },
-      },
-    });
-    if (section?.reportId !== before.reportId) {
-      throw new ReviewNotFoundError("The section no longer exists; a verdict cannot be recorded.");
-    }
-    if (section.authorId !== before.authorId) {
-      throw new ReviewConstraintError("The section owner changed; reload and re-decide.");
-    }
-    if (!section.author.reportingGroupId) {
-      throw new ReviewNotFoundError("Review group not found.");
-    }
-    await assertReviewEntitlementByUserId(tx, params.reviewerId, section.author.reportingGroupId);
+    const owner = await lockSectionOwner(tx, params);
+    const { status, groupId } = await recheckLockedSection(tx, params.sectionId, owner);
+    await assertReviewEntitlementByUserId(tx, params.reviewerId, groupId);
     await lockSectionVersion(tx, params.sectionId, params.expectedVersion);
     await upsertVerdict(tx, params);
     return {
-      unsubmitted: await unsubmitOnChangesRequested(tx, params, section.status),
+      unsubmitted: await unsubmitOnChangesRequested(tx, params, status),
     };
   });
 }

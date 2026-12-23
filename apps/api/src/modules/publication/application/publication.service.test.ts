@@ -22,7 +22,7 @@ import {
 /* ------------------------------------------------------------------ */
 
 const reportId = "22222222-2222-4222-8222-222222222222";
-const noopInvalidateAnalyticsCache = () => Promise.resolve();
+const noopEffects = { invalidateAnalyticsCache: () => Promise.resolve() };
 // Explicit publishAt from the domain boundary (the scheduler tick) — the
 // mapper must persist exactly this timestamp, never a freshly-minted Date.
 const publishAt = new Date("2026-04-10T18:00:00.000Z");
@@ -189,7 +189,7 @@ describe("PublicationService", () => {
       const service = new PublicationService(
         createRepository(assembledReport),
         createNullLogger(),
-        noopInvalidateAnalyticsCache,
+        noopEffects,
       );
 
       const result = await service.getAssembledReport(reportId);
@@ -206,7 +206,7 @@ describe("PublicationService", () => {
       const service = new PublicationService(
         createRepository(null),
         createNullLogger(),
-        noopInvalidateAnalyticsCache,
+        noopEffects,
       );
 
       await expect(
@@ -254,7 +254,7 @@ describe("PublicationService", () => {
       const service = new PublicationService(
         createRepository(report),
         createNullLogger(),
-        noopInvalidateAnalyticsCache,
+        noopEffects,
       );
       const result = await service.getAssembledReport(reportId);
 
@@ -309,7 +309,7 @@ describe("PublicationService", () => {
       const service = new PublicationService(
         createRepository(report),
         createNullLogger(),
-        noopInvalidateAnalyticsCache,
+        noopEffects,
       );
       const result = await service.getAssembledReport(reportId);
 
@@ -325,7 +325,7 @@ describe("PublicationService", () => {
       const service = new PublicationService(
         createRepository(assembledReport),
         createNullLogger(),
-        noopInvalidateAnalyticsCache,
+        noopEffects,
       );
 
       const published = expectPublished(await service.publishAuto(reportId, publishAt));
@@ -340,7 +340,7 @@ describe("PublicationService", () => {
       const service = new PublicationService(
         createRepository(assembledReport),
         createNullLogger(),
-        noopInvalidateAnalyticsCache,
+        noopEffects,
       );
 
       const first = expectPublished(await service.publishAuto(reportId, publishAt));
@@ -369,11 +369,7 @@ describe("PublicationService", () => {
         ...createRepository(alreadyPublished),
         saveAutoPublishedReport,
       };
-      const service = new PublicationService(
-        repository,
-        createNullLogger(),
-        noopInvalidateAnalyticsCache,
-      );
+      const service = new PublicationService(repository, createNullLogger(), noopEffects);
 
       const result = await service.publishAuto(reportId, publishAt);
 
@@ -391,11 +387,7 @@ describe("PublicationService", () => {
     it("publishAuto real write reports wasAlreadyPublished=false and writes exactly once", async () => {
       const repository = createRepository(assembledReport);
       const saveSpy = vi.spyOn(repository, "saveAutoPublishedReport");
-      const service = new PublicationService(
-        repository,
-        createNullLogger(),
-        noopInvalidateAnalyticsCache,
-      );
+      const service = new PublicationService(repository, createNullLogger(), noopEffects);
 
       const result = await service.publishAuto(reportId, publishAt);
 
@@ -409,13 +401,12 @@ describe("PublicationService", () => {
 
     it("publishAuto forwards the scheduler's expected deadline into the CAS", async () => {
       const expectedDeadline = new Date("2026-04-09T15:00:00.000Z");
-      const saveAutoPublishedReport = vi.fn(
-        (nextReport: AssembledReport, _expectedDeadline: Date | null) =>
-          Promise.resolve({
-            published: true as const,
-            wasAlreadyPublished: false,
-            report: nextReport,
-          }),
+      const saveAutoPublishedReport = vi.fn((nextReport: AssembledReport) =>
+        Promise.resolve({
+          published: true as const,
+          wasAlreadyPublished: false,
+          report: nextReport,
+        }),
       );
       const repository: PublicationRepository = {
         getAssembledReport: () => Promise.resolve(structuredClone(assembledReport)),
@@ -424,11 +415,7 @@ describe("PublicationService", () => {
         },
         saveAutoPublishedReport,
       };
-      const service = new PublicationService(
-        repository,
-        createNullLogger(),
-        noopInvalidateAnalyticsCache,
-      );
+      const service = new PublicationService(repository, createNullLogger(), noopEffects);
 
       await service.publishAuto(reportId, publishAt, expectedDeadline);
 
@@ -442,11 +429,9 @@ describe("PublicationService", () => {
       const repository = createRepository(assembledReport);
       const saveSpy = vi.spyOn(repository, "saveAutoPublishedReport");
       const invalidateAnalyticsCache = vi.fn(() => Promise.resolve());
-      const service = new PublicationService(
-        repository,
-        createNullLogger(),
+      const service = new PublicationService(repository, createNullLogger(), {
         invalidateAnalyticsCache,
-      );
+      });
 
       await service.publishAuto(reportId, publishAt);
 
@@ -460,8 +445,7 @@ describe("PublicationService", () => {
       const service = new PublicationService(
         createRepository(assembledReport),
         createNullLogger(),
-        noopInvalidateAnalyticsCache,
-        new PublicationPrometheusTelemetry(),
+        { ...noopEffects, telemetry: new PublicationPrometheusTelemetry() },
       );
       const submittedBefore = await getCounterValue(weeklyreportReportsSubmittedTotal, {
         state: "published",
@@ -500,12 +484,10 @@ describe("PublicationService", () => {
         recordPublishedReport: vi.fn(),
         recordPeriodPublished: vi.fn(),
       };
-      const service = new PublicationService(
-        repository,
-        createNullLogger(),
-        noopInvalidateAnalyticsCache,
+      const service = new PublicationService(repository, createNullLogger(), {
+        ...noopEffects,
         telemetry,
-      );
+      });
 
       const result = await service.publishAuto(reportId, publishAt);
 
@@ -524,11 +506,9 @@ describe("PublicationService", () => {
           return Promise.resolve({ published: false as const });
         },
       };
-      const service = new PublicationService(
-        repository,
-        createNullLogger(),
+      const service = new PublicationService(repository, createNullLogger(), {
         invalidateAnalyticsCache,
-      );
+      });
 
       const result = await service.publishAuto(reportId, publishAt);
 

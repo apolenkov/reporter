@@ -1,13 +1,13 @@
 "use client";
 
-import { Input, Select } from "@weeklyreport/ui/components/ui/forms/controls";
+import { Checkbox, Input, Select } from "@weeklyreport/ui/components/ui/forms/controls";
 import { Field } from "@weeklyreport/ui/components/ui/forms/field";
 import type { JSX } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
 import { type ActivityFormData, toggleLinkedProduct } from "../../model/activity-form";
 import type { AdminGroupView, AdminProductView } from "../../model/admin-types/admin-types";
-import { useMissingValue } from "../entity-dialog/admin-entity-dialog";
+import { useAdminFieldError, useMissingValue } from "../entity-dialog/admin-entity-dialog";
 
 // The server rejects a group move while leads are attached, so the picker locks
 // rather than letting the admin submit into a guaranteed error.
@@ -25,12 +25,13 @@ function ReportingGroupField({
   readonly error: string | undefined;
 }) {
   const t = useTranslations("adminCore");
+  const serverError = useAdminFieldError("groupId");
   return (
     <Field
       id="activity-group"
       label={t("activities.fieldGroup")}
       required
-      error={error}
+      error={error ?? serverError}
       hint={lockedByLeads ? <p role="note">{t("activities.groupLockedNote")}</p> : undefined}
     >
       <Select
@@ -89,15 +90,13 @@ function LinkedProductsField({
           {products.map((product) => (
             <li key={product.id}>
               <label className="flex cursor-pointer items-center gap-2 rounded-sm px-1 py-0.5 text-sm text-[var(--color-foreground)] hover:bg-[var(--color-muted)]">
-                <input
-                  type="checkbox"
+                <Checkbox
                   name="linkedProductIds"
                   checked={linkedProductIds.has(product.id)}
                   onChange={(e) =>
                     onFormChange(toggleLinkedProduct(form, product.id, e.target.checked))
                   }
                   aria-label={t("activities.linkProductAria", { name: product.name })}
-                  className="h-4 w-4 rounded border-[var(--color-border)] text-[var(--color-brand-accent)] focus:ring-2 focus:ring-[var(--color-ring)]"
                 />
                 {product.name}
               </label>

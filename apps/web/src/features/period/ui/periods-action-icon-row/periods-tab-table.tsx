@@ -45,7 +45,9 @@ function PeriodTableHeaderRow() {
       {headings.map((heading) => (
         <TableHead key={heading}>{heading}</TableHead>
       ))}
-      <TableHead className="text-right">{t("table.colActions")}</TableHead>
+      <TableHead className="text-right" stickyEnd>
+        {t("table.colActions")}
+      </TableHead>
     </TableRow>
   );
 }
@@ -141,13 +143,16 @@ function PeriodRow({
         </span>
         <ProgressBadge row={row} now={now ?? new Date()} />
       </TableCell>
-      <TableCell className="align-middle col-span-full min-w-0 px-3 py-1 text-[var(--color-muted-foreground)] sm:px-4 sm:py-3">
+      <TableCell className="align-middle col-span-full min-w-0 px-3 py-1 text-[var(--color-muted-foreground)] sm:px-4 sm:py-3 sm:whitespace-nowrap">
         <span className="mb-1 block text-xs font-semibold sm:hidden">{t("table.colDeadline")}</span>
         {row.deadline === null
           ? t("table.noDeadline")
           : formatOrganizationMoment(row.deadline, timeZone, locale)}
       </TableCell>
-      <TableCell className="align-middle col-span-full min-w-0 px-3 pb-1 pt-3 text-left sm:px-4 sm:py-3 sm:text-right">
+      <TableCell
+        stickyEnd
+        className="align-middle col-span-full min-w-0 px-3 pb-1 pt-3 text-left sm:px-4 sm:py-3 sm:text-right"
+      >
         <ActionIconRow row={row} {...actions} />
       </TableCell>
     </TableRow>

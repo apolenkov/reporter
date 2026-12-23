@@ -89,8 +89,7 @@ describe("readLiveAccess", () => {
     await expect(
       readLiveAccess(
         USER_ID,
-        prisma,
-        revocation(() => Promise.resolve(false)),
+        { prisma, sessionRevocation: revocation(() => Promise.resolve(false)) },
         { activeReportId: "r1" },
       ),
     ).resolves.toEqual({
@@ -117,8 +116,7 @@ describe("readLiveAccess", () => {
     await expect(
       readLiveAccess(
         USER_ID,
-        prisma,
-        revocation(() => Promise.resolve(false)),
+        { prisma, sessionRevocation: revocation(() => Promise.resolve(false)) },
         { withViewerGroups: true },
       ),
     ).resolves.toMatchObject({ viewerGroupIds: ["g1", "g2"] });
@@ -147,8 +145,7 @@ describe("readLiveAccess", () => {
     await expect(
       readLiveAccess(
         USER_ID,
-        prisma,
-        revocation(() => Promise.resolve(false)),
+        { prisma, sessionRevocation: revocation(() => Promise.resolve(false)) },
         { activeReportId: "r1" },
       ),
     ).resolves.toMatchObject({
@@ -178,11 +175,10 @@ describe("readLiveAccess", () => {
     );
     const prisma = { user: { findUnique } } as unknown as PrismaService;
 
-    await readLiveAccess(
-      USER_ID,
+    await readLiveAccess(USER_ID, {
       prisma,
-      revocation(() => Promise.resolve(false)),
-    );
+      sessionRevocation: revocation(() => Promise.resolve(false)),
+    });
 
     expect(findUnique).toHaveBeenCalledWith({
       where: { id: USER_ID },
@@ -197,11 +193,10 @@ describe("readLiveAccess", () => {
 
   it("returns null for a deactivated user", async () => {
     await expect(
-      readLiveAccess(
-        USER_ID,
-        makePrisma({ isActive: false }),
-        revocation(() => Promise.resolve(false)),
-      ),
+      readLiveAccess(USER_ID, {
+        prisma: makePrisma({ isActive: false }),
+        sessionRevocation: revocation(() => Promise.resolve(false)),
+      }),
     ).resolves.toBeNull();
   });
 });

@@ -44,10 +44,18 @@ export class WorkerLivenessRegistry {
       }
     };
     return {
-      markReady: () => update("ready"),
-      markUnready: () => update("unready"),
-      markPaused: () => update("paused"),
-      markStopped: () => update("stopped"),
+      markReady: () => {
+        update("ready");
+      },
+      markUnready: () => {
+        update("unready");
+      },
+      markPaused: () => {
+        update("paused");
+      },
+      markStopped: () => {
+        update("stopped");
+      },
     };
   };
 

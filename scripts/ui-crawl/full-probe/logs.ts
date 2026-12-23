@@ -44,17 +44,18 @@ export function add(ctx: Ctx, place: Place, issue: Issue): void {
   });
 }
 
+function reportConsoleMessage(ctx: Ctx, place: Place, message: Entry): void {
+  const type = text(message.type ?? message.level ?? "");
+  if (type !== "error" && type !== "warning") return;
+  add(ctx, place, {
+    severity: type === "error" ? "medium" : "low",
+    kind: `console-${type}`,
+    detail: text(message.text ?? message.message ?? message),
+  });
+}
+
 function reportConsole(ctx: Ctx, place: Place, raw: unknown): void {
-  for (const message of asList(raw, "messages")) {
-    const type = text(message.type ?? message.level ?? "");
-    if (!(type !== "error" && type !== "warning")) {
-      add(ctx, place, {
-        severity: type === "error" ? "medium" : "low",
-        kind: `console-${type}`,
-        detail: text(message.text ?? message.message ?? message),
-      });
-    }
-  }
+  for (const message of asList(raw, "messages")) reportConsoleMessage(ctx, place, message);
 }
 
 function reportNetwork(ctx: Ctx, place: Place, raw: unknown): void {
@@ -117,6 +118,31 @@ function readValue(step: Step | undefined): unknown {
   return step?.ok ? step.value : null;
 }
 
+/** Only a log that was read gets cleared, so an unread one keeps its entries. */
+function clearsForRead(
+  ctx: Ctx,
+  place: Place,
+  reads: readonly Step[],
+): readonly (readonly string[])[] {
+  const pending: (readonly string[])[] = [];
+  for (const [index, clear] of CLEAR_COMMANDS.entries()) {
+    const read = reads[index];
+    if (read?.ok) pending.push(clear);
+    else noteLogFailure(ctx, place, `${clear[0] ?? "logs"} read: ${read?.error ?? "no result"}`);
+  }
+  return pending;
+}
+
+function clearLogs(ctx: Ctx, place: Place, pending: readonly (readonly string[])[]): void {
+  if (pending.length === 0) return;
+  const cleared = logCommands(ctx.browser, pending);
+  for (const [index, command] of pending.entries()) {
+    const result = cleared[index];
+    if (!result?.ok)
+      noteLogFailure(ctx, place, `${command[0] ?? "logs"} clear: ${result?.error ?? "no result"}`);
+  }
+}
+
 export function drainLogs(ctx: Ctx, place: Place): void {
   const reads = logCommands(ctx.browser, DRAIN_COMMANDS.slice(0, READ_COMMANDS));
   const [console_, network, errors] = reads;
@@ -125,17 +151,5 @@ export function drainLogs(ctx: Ctx, place: Place): void {
     network: readValue(network),
     errors: readValue(errors),
   });
-  const pending: (readonly string[])[] = [];
-  for (const [index, clear] of CLEAR_COMMANDS.entries()) {
-    const read = reads[index];
-    if (read?.ok) pending.push(clear);
-    else noteLogFailure(ctx, place, `${clear[0] ?? "logs"} read: ${read?.error ?? "no result"}`);
-  }
-  if (pending.length === 0) return;
-  const cleared = logCommands(ctx.browser, pending);
-  for (const [index, command] of pending.entries()) {
-    const result = cleared[index];
-    if (!result?.ok)
-      noteLogFailure(ctx, place, `${command[0] ?? "logs"} clear: ${result?.error ?? "no result"}`);
-  }
+  clearLogs(ctx, place, clearsForRead(ctx, place, reads));
 }

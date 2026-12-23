@@ -18,6 +18,7 @@ interface QueueOption {
 }
 
 interface JobsTabViewProps {
+  readonly timeZone: string;
   readonly queue: QueueName;
   readonly queueOptions: readonly QueueOption[];
   readonly onQueueChange: (queue: QueueName) => void;
@@ -30,12 +31,10 @@ interface JobsTabViewProps {
   readonly fetchNextPage: () => void;
   readonly search: string;
   readonly onSearchChange: (value: string) => void;
-  readonly expanded: ReadonlySet<string>;
   readonly retryingId: string | null;
   readonly retryPending: boolean;
   readonly removingId: string | null;
   readonly removePending: boolean;
-  readonly onToggleExpand: (jobId: string) => void;
   readonly onRetry: (job: FailedJob) => void;
   readonly onRemove: (job: FailedJob) => void;
 }
@@ -70,29 +69,28 @@ function JobsListState({
 
 function JobsTable({
   jobs,
-  expanded,
+  timeZone,
   retryingId,
   retryPending,
   removingId,
   removePending,
-  onToggleExpand,
   onRetry,
   onRemove,
 }: Pick<
   JobsTabViewProps,
   | "jobs"
-  | "expanded"
+  | "timeZone"
   | "retryingId"
   | "retryPending"
   | "removingId"
   | "removePending"
-  | "onToggleExpand"
   | "onRetry"
   | "onRemove"
 >) {
   const t = useTranslations("adminOps");
   return (
     <Table label={t("jobs.title")} data-testid="jobs-table">
+      <caption className="sr-only">{t("jobs.caption")}</caption>
       <TableHeader>
         <TableRow>
           <TableHead>{t("jobs.colAttempts")}</TableHead>
@@ -107,10 +105,9 @@ function JobsTable({
           <JobsTableRow
             key={job.id}
             job={job}
-            isExpanded={expanded.has(job.id)}
+            timeZone={timeZone}
             isRetrying={retryingId === job.id && retryPending}
             retryDisabled={retryPending || removePending}
-            onToggleExpand={onToggleExpand}
             onRetry={onRetry}
             onRemove={onRemove}
             isRemoving={removingId === job.id && removePending}

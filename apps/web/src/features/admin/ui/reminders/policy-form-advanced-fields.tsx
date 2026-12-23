@@ -1,6 +1,6 @@
 "use client";
 
-import { Input, Select } from "@weeklyreport/ui/components/ui/forms/controls";
+import { Checkbox, Input, Select } from "@weeklyreport/ui/components/ui/forms/controls";
 import type { JSX } from "react";
 
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
@@ -68,8 +68,7 @@ function ForeverToggle({ form, onChange }: PolicyFieldProps) {
   const t = useTranslations("adminOps");
   return (
     <label className="inline-flex items-center gap-1 text-compact text-[var(--color-muted-foreground)]">
-      <input
-        type="checkbox"
+      <Checkbox
         name="reminder-no-end-date"
         autoComplete="off"
         checked={form.foreverChecked}

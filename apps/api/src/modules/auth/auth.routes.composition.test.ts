@@ -85,6 +85,7 @@ function makeDeps() {
       issueSessionCookie: vi.fn(),
       verifySessionToken: vi.fn(),
     } as unknown as ReturnType<typeof createAuthController>,
+    signInRevocation: { endSignIn: vi.fn(() => Promise.resolve()) },
     provisionLeadWorkspace: vi.fn<ProvisionLeadWorkspace>(),
   };
 }
@@ -114,6 +115,7 @@ function mountAuthSurface(samlStrategy: SamlStrategy | undefined, envValue: Node
     authController: deps.authController,
     prisma: deps.prisma,
     env: envValue,
+    signInRevocation: deps.signInRevocation,
     provisionLeadWorkspace: deps.provisionLeadWorkspace,
     auditLogger: createNullAuditLogger(),
     reportSignInFailure: vi.fn(),
@@ -132,16 +134,17 @@ describe("mountAuthRoutes composition", () => {
     const app = express();
     const deps = makeDeps();
 
-    expect(() =>
+    expect(() => {
       mountAuthRoutes(app, undefined, {
         authController: deps.authController,
         prisma: deps.prisma,
         env: env({ AUTH_DEV_MODE: "false" }),
+        signInRevocation: deps.signInRevocation,
         provisionLeadWorkspace: deps.provisionLeadWorkspace,
         auditLogger: createNullAuditLogger(),
         reportSignInFailure: vi.fn(),
-      }),
-    ).toThrow("mountAuthRoutes: a SAML strategy is required when AUTH_DEV_MODE is off");
+      });
+    }).toThrow("mountAuthRoutes: a SAML strategy is required when AUTH_DEV_MODE is off");
 
     // The throw aborts composition — nothing, including /auth/logout (mounted
     // after mountSamlRoutes), may remain reachable on the app.
@@ -254,6 +257,7 @@ describe("mountAuthRoutes composition", () => {
       authController,
       prisma,
       env: env({ AUTH_DEV_MODE: "true" }),
+      signInRevocation: { endSignIn: vi.fn(() => Promise.resolve()) },
       provisionLeadWorkspace,
       auditLogger: createNullAuditLogger(),
       reportSignInFailure: vi.fn(),

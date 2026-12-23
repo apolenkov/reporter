@@ -57,9 +57,12 @@ describe("ReportHealthPulseView", () => {
     expect(screen.getByText(/Products with a status without a risk: 2/)).toBeVisible();
     const details = summary.closest("details");
     expect(details).not.toHaveAttribute("open");
-    expect(screen.queryByRole("button", { name: "Billing: inspect status" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /inspect status$/ })).toBeNull();
     fireEvent.click(summary);
-    expect(screen.getByRole("button", { name: "Billing: inspect status" })).toBeVisible();
+    // The name starts with everything the row shows, then says what it does.
+    const row = screen.getByRole("button", { name: /^Billing .*inspect status$/ });
+    expect(row).toHaveAccessibleName("Billing Blocked inspect status");
+    expect(row).not.toHaveAttribute("aria-label");
     expect(screen.getByText(/3 current reporting units ·/)).toBeVisible();
   });
 

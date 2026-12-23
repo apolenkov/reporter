@@ -70,7 +70,7 @@ describe("SearchInput", () => {
     expect(screen.getByRole("combobox")).toHaveClass(
       "text-base",
       "md:text-sm",
-      "min-h-[var(--touch-target-min)]",
+      "min-h-(--touch-target-min)",
     );
   });
 

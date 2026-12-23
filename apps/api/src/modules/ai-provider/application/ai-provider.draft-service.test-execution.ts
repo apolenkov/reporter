@@ -1,6 +1,8 @@
 import type { AiProviderConfigurationRead } from "@weeklyreport/shared";
 
+import type { StoredAiProviderRevision } from "../infrastructure/ai-provider/ai-provider.repository.js";
 import {
+  type AiProviderCapabilityTester,
   type AiProviderServiceDependencies,
   capabilityResultStatus,
   completeCapabilityResult,
@@ -53,6 +55,23 @@ const runProviderTest = (
 };
 
 type TestResultRecord = Parameters<AiProviderServiceDependencies["repository"]["setTestResult"]>[0];
+type ProviderTestResponse = Awaited<ReturnType<AiProviderCapabilityTester["test"]>>;
+
+interface TestRequest {
+  readonly actorId?: string;
+  readonly executionClaim?: AiProviderExecutionClaim | undefined;
+}
+
+interface CompletedTest {
+  readonly revision: StoredAiProviderRevision;
+  readonly test: ProviderTestResponse;
+}
+
+interface TestOutcome {
+  readonly actorId: string;
+  readonly revisionId: string;
+  readonly status: TestResultRecord["status"];
+}
 
 function capabilityOutcome(status: string): "passed" | "inconclusive" | "incompatible" {
   if (status === "passed") return "passed";
@@ -78,18 +97,12 @@ const persistTestResult = (
   });
 };
 
-export const executeAiProviderTest = async (
+const testResultRecord = (
   dependencies: AiProviderServiceDependencies,
   revisionId: string,
-  actorId = "worker",
-  executionClaim?: AiProviderExecutionClaim,
-): Promise<AiProviderConfigurationRead> => {
-  const revision = await requireRevision(dependencies, revisionId);
-  const tester = dependencies.tester;
-  if (!tester) throw new Error("AI provider capability tester is not wired");
-  const test = await runProviderTest(dependencies, tester, revision);
-  const capabilityPassed = completeCapabilityResult(test.result);
-  const embeddingDimensions = capabilityPassed
+  { revision, test }: CompletedTest,
+): TestResultRecord => {
+  const embeddingDimensions = completeCapabilityResult(test.result)
     ? (test.embeddingDimensions ?? revision.embeddingDimensions)
     : null;
   const generationCompatibilityIdentity = generationIdentityFor(dependencies, revision);
@@ -99,11 +112,10 @@ export const executeAiProviderTest = async (
     revision,
     generationCompatibilityIdentity,
   );
-  const providerStatus = capabilityResultStatus(test.result);
-  if (!providerStatus) throw new Error("Provider capability result is invalid");
-  const status = providerStatus;
+  const status = capabilityResultStatus(test.result);
+  if (!status) throw new Error("Provider capability result is invalid");
   const result = { ...resultObjectFrom(test.result), status };
-  const tested = await persistTestResult(dependencies, executionClaim, {
+  return {
     id: revisionId,
     result,
     status,
@@ -113,11 +125,14 @@ export const executeAiProviderTest = async (
     generationCompatibilityIdentity,
     embeddingScopeIdentity,
     compositeTestIdentity,
-  });
-  if (!tested) {
-    const current = await requireRevision(dependencies, revisionId);
-    return safeRevision(current, dependencies.codec);
-  }
+  };
+};
+
+const announceTestOutcome = (
+  dependencies: AiProviderServiceDependencies,
+  revision: StoredAiProviderRevision,
+  { actorId, revisionId, status }: TestOutcome,
+): void => {
   dependencies.audit.record({
     event: "ai_provider.tested",
     actorId,
@@ -129,6 +144,24 @@ export const executeAiProviderTest = async (
     profile: toSharedProfile(revision.generationProfile),
     result: status,
   });
+};
+
+export const executeAiProviderTest = async (
+  dependencies: AiProviderServiceDependencies,
+  revisionId: string,
+  { actorId = "worker", executionClaim }: TestRequest,
+): Promise<AiProviderConfigurationRead> => {
+  const revision = await requireRevision(dependencies, revisionId);
+  const tester = dependencies.tester;
+  if (!tester) throw new Error("AI provider capability tester is not wired");
+  const test = await runProviderTest(dependencies, tester, revision);
+  const record = testResultRecord(dependencies, revisionId, { revision, test });
+  const tested = await persistTestResult(dependencies, executionClaim, record);
+  if (!tested) {
+    const current = await requireRevision(dependencies, revisionId);
+    return safeRevision(current, dependencies.codec);
+  }
+  announceTestOutcome(dependencies, revision, { actorId, revisionId, status: record.status });
   return safeRevision(tested, dependencies.codec);
 };
 

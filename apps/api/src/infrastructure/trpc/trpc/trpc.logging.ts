@@ -98,13 +98,17 @@ export function logRequestStart(logger: TrpcLogger, identity: TrpcCallIdentity):
   });
 }
 
+export interface TrpcInputSource {
+  readonly path: string;
+  readonly type: string;
+  readonly getRawInput: () => Promise<unknown>;
+}
+
 // Debug-level input breadcrumb. Log shape only, never raw values: report
 // text, UUIDs, emails and admin edits can all appear in tRPC input.
 export async function logInputBreadcrumb(
   logger: TrpcLogger,
-  path: string,
-  type: string,
-  getRawInput: () => Promise<unknown>,
+  { path, type, getRawInput }: TrpcInputSource,
 ): Promise<void> {
   try {
     const rawInput = await getRawInput();
@@ -122,31 +126,24 @@ export async function logInputBreadcrumb(
   }
 }
 
-export function recordTrpcSuccess(
-  logger: TrpcLogger,
-  identity: TrpcCallIdentity,
-  duration: number,
-  data: unknown,
-): void {
-  observeTrpcDuration(identity, "200", duration);
+export interface TrpcSuccess {
+  readonly duration: number;
+  readonly data: unknown;
+}
 
-  if (duration > SLOW_TRPC_MS) {
-    logger.warn("slow trpc procedure", {
-      phase: TRPC_REQUEST_LOG_PHASE,
-      stage: "slow",
-      procedure: identity.procedure,
-      type: identity.type,
-      duration,
-    });
-  }
-  logger.info("trpc request end", {
+function warnIfSlow(logger: TrpcLogger, identity: TrpcCallIdentity, duration: number): void {
+  if (duration <= SLOW_TRPC_MS) return;
+  logger.warn("slow trpc procedure", {
     phase: TRPC_REQUEST_LOG_PHASE,
-    stage: "end",
-    ...identity,
+    stage: "slow",
+    procedure: identity.procedure,
+    type: identity.type,
     duration,
-    status: "success",
   });
-  // Shape only (keys/lengths) — never values (PII leak risk).
+}
+
+// Shape only (keys/lengths) — never values (PII leak risk).
+function logOutputShape(logger: TrpcLogger, identity: TrpcCallIdentity, data: unknown): void {
   try {
     logger.debug("trpc request output", {
       phase: TRPC_REQUEST_LOG_PHASE,
@@ -160,11 +157,33 @@ export function recordTrpcSuccess(
   }
 }
 
+export function recordTrpcSuccess(
+  logger: TrpcLogger,
+  identity: TrpcCallIdentity,
+  { duration, data }: TrpcSuccess,
+): void {
+  observeTrpcDuration(identity, "200", duration);
+
+  warnIfSlow(logger, identity, duration);
+  logger.info("trpc request end", {
+    phase: TRPC_REQUEST_LOG_PHASE,
+    stage: "end",
+    ...identity,
+    duration,
+    status: "success",
+  });
+  logOutputShape(logger, identity, data);
+}
+
+export interface TrpcFailure {
+  readonly duration: number;
+  readonly error: TRPCError;
+}
+
 export function recordTrpcFailure(
   logger: TrpcLogger,
   identity: TrpcCallIdentity,
-  duration: number,
-  error: TRPCError,
+  { duration, error }: TrpcFailure,
 ): void {
   observeTrpcDuration(identity, String(getHTTPStatusCodeFromError(error)), duration);
 

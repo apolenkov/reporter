@@ -277,7 +277,7 @@ describe("AlertBar — role gating", () => {
       reportId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
       ruleId: RULE_ID,
     });
-    expect(toast.error).toHaveBeenCalledWith("SMTP transport unavailable");
+    expect(toast.error).toHaveBeenCalledWith("Failed to send reminder");
   });
 
   it("renders nothing when there are no pending leads", () => {

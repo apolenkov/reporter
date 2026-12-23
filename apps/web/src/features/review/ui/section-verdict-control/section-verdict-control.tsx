@@ -90,10 +90,10 @@ function verdictToastMessage(
 }
 
 const APPROVE_BUTTON_CLASSNAME =
-  "btn-press inline-flex items-center max-md:min-h-[var(--touch-target-min)] rounded-[var(--radius-pill)] border border-[var(--color-border)] bg-transparent px-2.5 py-0.5 text-compact font-semibold text-[var(--color-success-foreground)] transition-colors hover:border-[var(--color-success)]";
+  "btn-press inline-flex items-center max-md:min-h-[var(--touch-target-min)] rounded-[var(--radius-pill)] border border-[var(--color-input)] bg-transparent px-2.5 py-0.5 text-compact font-semibold text-[var(--color-success-foreground)] transition-colors hover:border-[var(--color-success)]";
 
 const REQUEST_CHANGES_BUTTON_CLASSNAME =
-  "btn-press inline-flex items-center max-md:min-h-[var(--touch-target-min)] rounded-[var(--radius-pill)] border border-[var(--color-border)] bg-transparent px-2.5 py-0.5 text-compact font-semibold text-[var(--color-destructive)] transition-colors hover:border-[var(--color-destructive)]";
+  "btn-press inline-flex items-center max-md:min-h-[var(--touch-target-min)] rounded-[var(--radius-pill)] border border-[var(--color-input)] bg-transparent px-2.5 py-0.5 text-compact font-semibold text-[var(--color-destructive)] transition-colors hover:border-[var(--color-destructive)]";
 
 // Lists of leads repeat these buttons; the lead's name keeps each one unique
 // for assistive tech while the visible text stays short. aria-disabled keeps

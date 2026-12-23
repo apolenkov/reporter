@@ -7,7 +7,7 @@ import type {
 
 import { hasPreDedupeEligibleWork, type MatchedCarryOverSection } from "../carry-over-plan";
 
-interface PriorCarryOverExecution {
+export interface PriorCarryOverExecution {
   readonly execution: CarryOverExecution;
   readonly records: readonly CarryOverRecord[] | null;
 }
@@ -19,17 +19,25 @@ interface RowAuthorIndex {
   readonly targetDecisionAuthors: ReadonlyMap<string, string>;
 }
 
+function indexSectionRowAuthors(
+  index: Map<string, string>,
+  section: ReportSectionReadModel,
+  selectRows: (section: ReportSectionReadModel) => readonly { readonly id?: string | undefined }[],
+): void {
+  for (const row of selectRows(section)) {
+    if (row.id !== undefined) {
+      index.set(row.id, section.authorId);
+    }
+  }
+}
+
 function indexRowAuthors(
   sections: readonly ReportSectionReadModel[],
   selectRows: (section: ReportSectionReadModel) => readonly { readonly id?: string | undefined }[],
 ): ReadonlyMap<string, string> {
   const index = new Map<string, string>();
   for (const section of sections) {
-    for (const row of selectRows(section)) {
-      if (row.id !== undefined) {
-        index.set(row.id, section.authorId);
-      }
-    }
+    indexSectionRowAuthors(index, section, selectRows);
   }
   return index;
 }
@@ -100,13 +108,11 @@ export function selectParticipantAuthorIds(input: {
   readonly targetSections: readonly ReportSectionReadModel[];
   readonly existingExecution: PriorCarryOverExecution | null;
 }): ReadonlySet<string> {
-  const participants = new Set<string>();
-
-  for (const pair of input.matchedPairs) {
-    if (hasPreDedupeEligibleWork(pair.sourceSection, pair.targetSection)) {
-      participants.add(pair.authorId);
-    }
-  }
+  const participants = new Set(
+    input.matchedPairs
+      .filter((pair) => hasPreDedupeEligibleWork(pair.sourceSection, pair.targetSection))
+      .map((pair) => pair.authorId),
+  );
 
   if (input.existingExecution !== null) {
     const recordedAuthors = collectPriorRecordedAuthors(
@@ -124,10 +130,12 @@ export function selectParticipantAuthorIds(input: {
 
 type TargetReference = Pick<CarryOverRecord, "targetItemId" | "targetDecisionId">;
 
-export function recordedTargetRows(records: readonly TargetReference[]): {
+export interface RecordedTargetRows {
   filter: Prisma.ReportSectionWhereInput[];
   belongsTo: (section: ReportSectionReadModel) => boolean;
-} {
+}
+
+export function recordedTargetRows(records: readonly TargetReference[]): RecordedTargetRows {
   const items = new Set<string>();
   const decisions = new Set<string>();
   for (const record of records) {

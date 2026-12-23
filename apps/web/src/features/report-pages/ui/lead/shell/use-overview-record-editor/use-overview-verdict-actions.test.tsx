@@ -205,7 +205,7 @@ describe("useOverviewVerdictActions.onVerdict", () => {
     });
 
     await expect(hook.result.current.onVerdict(overviewItem, "done")).resolves.toBe(
-      "Stale prior plan.",
+      "The verdict could not be saved. Try again.",
     );
   });
 

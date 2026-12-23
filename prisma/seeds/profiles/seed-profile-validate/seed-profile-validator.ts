@@ -63,34 +63,36 @@ interface ScopedReportSnapshot {
   readonly sections: readonly { readonly id: string }[];
 }
 
+function findSnapshotProblems(report: ScopedReportSnapshot): string[] {
+  if (report.status !== "published") return [];
+
+  let snapshot;
+  try {
+    snapshot = parseSeedPublishedSnapshot(report.publishedSnapshot);
+  } catch {
+    return [`${report.id}: snapshot is absent or malformed`];
+  }
+  if (!snapshot) {
+    return [`${report.id}: snapshot is absent or malformed`];
+  }
+  if (snapshot.reportId !== report.id) {
+    return [`${report.id}: snapshot identifies report ${snapshot.reportId}`];
+  }
+
+  const liveSectionIds = report.sections.map(({ id }) => id).sort((a, b) => a.localeCompare(b));
+  const snapshotSectionIds = snapshot.sections
+    .map(({ reportSectionId }) => reportSectionId)
+    .sort((a, b) => a.localeCompare(b));
+  return JSON.stringify(snapshotSectionIds) === JSON.stringify(liveSectionIds)
+    ? []
+    : [`${report.id}: snapshot sections do not match live seeded sections`];
+}
+
 export function assertPublishedSnapshotIntegrity(
   profile: SeedProfile,
   reports: readonly ScopedReportSnapshot[],
 ): void {
-  const problems = reports.flatMap((report) => {
-    if (report.status !== "published") return [];
-
-    let snapshot;
-    try {
-      snapshot = parseSeedPublishedSnapshot(report.publishedSnapshot);
-    } catch {
-      return [`${report.id}: snapshot is absent or malformed`];
-    }
-    if (!snapshot) {
-      return [`${report.id}: snapshot is absent or malformed`];
-    }
-    if (snapshot.reportId !== report.id) {
-      return [`${report.id}: snapshot identifies report ${snapshot.reportId}`];
-    }
-
-    const liveSectionIds = report.sections.map(({ id }) => id).sort((a, b) => a.localeCompare(b));
-    const snapshotSectionIds = snapshot.sections
-      .map(({ reportSectionId }) => reportSectionId)
-      .sort((a, b) => a.localeCompare(b));
-    return JSON.stringify(snapshotSectionIds) === JSON.stringify(liveSectionIds)
-      ? []
-      : [`${report.id}: snapshot sections do not match live seeded sections`];
-  });
+  const problems = reports.flatMap((report) => findSnapshotProblems(report));
 
   if (problems.length > 0) {
     throw new Error(
@@ -146,78 +148,107 @@ function assertCountBounds(profile: SeedProfile, counts: SeedProfileCounts): voi
   }
 }
 
+type ProfileScope = (typeof SEED_PROFILE_SCOPES)[SeedProfile];
+
+function findScopedUsers(prisma: PrismaClient, scope: ProfileScope) {
+  return prisma.user.findMany({
+    where: { id: { in: [...scope.userIds] } },
+    orderBy: { id: "asc" },
+    select: {
+      id: true,
+      email: true,
+      name: true,
+      reportingGroupId: true,
+    },
+  });
+}
+
+function findScopedProjects(prisma: PrismaClient, scope: ProfileScope) {
+  return prisma.project.findMany({
+    where: { id: { in: [...scope.projectIds] } },
+    orderBy: { id: "asc" },
+    select: {
+      id: true,
+      name: true,
+      leadId: true,
+      groupProducts: { select: { groupId: true } },
+    },
+  });
+}
+
+function findScopedReports(prisma: PrismaClient, scope: ProfileScope) {
+  return prisma.report.findMany({
+    where: { id: { in: [...scope.reportIds] } },
+    orderBy: { id: "asc" },
+    select: {
+      id: true,
+      weekLabel: true,
+      status: true,
+      publishedSnapshot: true,
+      sections: { select: { id: true } },
+    },
+  });
+}
+
+function findScopedItems(prisma: PrismaClient, scope: ProfileScope) {
+  return prisma.item.findMany({
+    where: { reportSection: { reportId: { in: [...scope.reportIds] } } },
+    orderBy: [{ reportSectionId: "asc" }, { stableId: "asc" }],
+    select: {
+      reportSectionId: true,
+      id: true,
+      stableId: true,
+      text: true,
+    },
+  });
+}
+
+function findScopedRisks(prisma: PrismaClient, scope: ProfileScope) {
+  return prisma.risk.findMany({
+    where: { reportSection: { reportId: { in: [...scope.reportIds] } } },
+    orderBy: [{ reportSectionId: "asc" }, { stableId: "asc" }],
+    select: {
+      reportSectionId: true,
+      id: true,
+      stableId: true,
+      risk: true,
+      impact: true,
+      mitigation: true,
+    },
+  });
+}
+
+function findScopedDecisions(prisma: PrismaClient, scope: ProfileScope) {
+  return prisma.decision.findMany({
+    where: { reportSection: { reportId: { in: [...scope.reportIds] } } },
+    orderBy: [{ reportSectionId: "asc" }, { stableId: "asc" }],
+    select: { reportSectionId: true, id: true, stableId: true, text: true },
+  });
+}
+
 function loadProfileRecords(prisma: PrismaClient, profile: SeedProfile) {
   const scope = SEED_PROFILE_SCOPES[profile];
   return Promise.all([
     collectScopedSeedCounts(prisma, profile),
-    prisma.user.findMany({
-      where: { id: { in: [...scope.userIds] } },
-      orderBy: { id: "asc" },
-      select: {
-        id: true,
-        email: true,
-        name: true,
-        reportingGroupId: true,
-      },
-    }),
-    prisma.project.findMany({
-      where: { id: { in: [...scope.projectIds] } },
-      orderBy: { id: "asc" },
-      select: {
-        id: true,
-        name: true,
-        leadId: true,
-        groupProducts: { select: { groupId: true } },
-      },
-    }),
-    prisma.report.findMany({
-      where: { id: { in: [...scope.reportIds] } },
-      orderBy: { id: "asc" },
-      select: {
-        id: true,
-        weekLabel: true,
-        status: true,
-        publishedSnapshot: true,
-        sections: { select: { id: true } },
-      },
-    }),
-    prisma.item.findMany({
-      where: { reportSection: { reportId: { in: [...scope.reportIds] } } },
-      orderBy: [{ reportSectionId: "asc" }, { stableId: "asc" }],
-      select: {
-        reportSectionId: true,
-        id: true,
-        stableId: true,
-        text: true,
-      },
-    }),
-    prisma.risk.findMany({
-      where: { reportSection: { reportId: { in: [...scope.reportIds] } } },
-      orderBy: [{ reportSectionId: "asc" }, { stableId: "asc" }],
-      select: {
-        reportSectionId: true,
-        id: true,
-        stableId: true,
-        risk: true,
-        impact: true,
-        mitigation: true,
-      },
-    }),
-    prisma.decision.findMany({
-      where: { reportSection: { reportId: { in: [...scope.reportIds] } } },
-      orderBy: [{ reportSectionId: "asc" }, { stableId: "asc" }],
-      select: { reportSectionId: true, id: true, stableId: true, text: true },
-    }),
+    findScopedUsers(prisma, scope),
+    findScopedProjects(prisma, scope),
+    findScopedReports(prisma, scope),
+    findScopedItems(prisma, scope),
+    findScopedRisks(prisma, scope),
+    findScopedDecisions(prisma, scope),
   ]);
 }
 
-export async function validateSeedProfile(
-  prisma: PrismaClient,
-  profile: SeedProfile,
-): Promise<SeedProfileSnapshot> {
-  const [counts, users, projects, reports, itemRecords, riskRecords, decisionRecords] =
-    await loadProfileRecords(prisma, profile);
+interface ScopedIdentityRows {
+  readonly users: readonly { readonly id: string }[];
+  readonly projects: readonly { readonly id: string }[];
+  readonly reports: readonly { readonly id: string }[];
+}
 
+function assertScopedIdsPresent(
+  profile: SeedProfile,
+  { users, projects, reports }: ScopedIdentityRows,
+): void {
   const scope = SEED_PROFILE_SCOPES[profile];
   for (const [dimension, expected, actual] of [
     ["users", scope.userIds, users.map(({ id }) => id)],
@@ -230,6 +261,16 @@ export async function validateSeedProfile(
       throw new Error(`Seed profile ${profile} missing ${dimension}: ${missing.join(", ")}`);
     }
   }
+}
+
+export async function validateSeedProfile(
+  prisma: PrismaClient,
+  profile: SeedProfile,
+): Promise<SeedProfileSnapshot> {
+  const [counts, users, projects, reports, itemRecords, riskRecords, decisionRecords] =
+    await loadProfileRecords(prisma, profile);
+
+  assertScopedIdsPresent(profile, { users, projects, reports });
   assertCountBounds(profile, counts);
   assertProjectGroupIntegrity(profile, users, projects);
   assertPublishedSnapshotIntegrity(profile, reports);

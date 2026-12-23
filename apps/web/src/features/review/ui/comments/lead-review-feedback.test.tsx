@@ -4,6 +4,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { SectionReviewView } from "@weeklyreport/shared";
 import { useState } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
 import { makeReportSectionFixture } from "../../../../test-utils/report-section-fixtures";
@@ -12,6 +13,10 @@ import { mapLeadReviewFeedback } from "../../../report-sections";
 import { LeadReviewFeedback } from "./lead-review-feedback";
 
 const REVIEWER_ID = "99999999-9999-4999-8999-999999999999";
+
+vi.mock("../../../../shared/lib/auth/session-provider", () => ({
+  useOrganizationTimeZone: () => "Europe/Moscow",
+}));
 
 function comment(id: string, text: string) {
   return {
@@ -168,6 +173,27 @@ describe("LeadReviewFeedback", () => {
     comment: "Add the missing risk owner.",
     createdAt: new Date("2026-07-01T00:00:00Z"),
     ...overrides,
+  });
+
+  // 22:30 UTC on 1 July: already 2 July for the organization, still 1 July in UTC and the browser.
+  it("shows comment dates on the organization clock on the server and after hydration", () => {
+    vi.stubEnv("TZ", "America/New_York");
+    const lateRecord: LeadReviewFeedbackRecord = {
+      id: "i1",
+      kind: "item",
+      productName: "Product Alpha",
+      text: "Ship the API",
+      comments: [
+        { ...comment("c1", "Late feedback"), createdAt: new Date("2026-07-01T22:30:00Z") },
+      ],
+    };
+    const moment = /Thu, Jul 2,.*1:30\sAM MSK/u;
+    const html = renderToStaticMarkup(<LeadReviewFeedback records={[lateRecord]} reviews={[]} />);
+    expect(html).toMatch(moment);
+
+    render(<LeadReviewFeedback records={[lateRecord]} reviews={[]} />);
+    expect(screen.getByText(moment)).toBeVisible();
+    vi.unstubAllEnvs();
   });
 
   it("shows the current changes-requested reason even without record notes", () => {

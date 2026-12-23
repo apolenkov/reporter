@@ -135,9 +135,8 @@ interface AdminOpsProceduresFields {
 
 export type AdminOpsProcedures = TrpcProcedureRecord<AdminOpsProceduresFields>;
 
-// In-app DLQ triage so head need not leave the SPA for Bull Board.
-function createJobsRouter(deps: AdminOpsDeps) {
-  return router({
+function failedJobProcedures(deps: AdminOpsDeps) {
+  return {
     listFailed: headProcedure
       .input(listFailedInputSchema)
       .query(({ input }) =>
@@ -158,7 +157,11 @@ function createJobsRouter(deps: AdminOpsDeps) {
       .mutation(({ input }) =>
         withDomainErrorMapping(() => requireJobsService(deps.jobsService).removeFailed(input)),
       ),
+  };
+}
 
+function pdfRecoveryProcedures(deps: AdminOpsDeps) {
+  return {
     // DB-backed quarantine list — the generation's queue job may already be
     // gone, so Redis is never consulted.
     listPdfRecovery: headProcedure
@@ -177,6 +180,14 @@ function createJobsRouter(deps: AdminOpsDeps) {
       .mutation(({ input }) =>
         withDomainErrorMapping(() => requireJobsService(deps.jobsService).retryPdfRecovery(input)),
       ),
+  };
+}
+
+// In-app DLQ triage so head need not leave the SPA for Bull Board.
+function createJobsRouter(deps: AdminOpsDeps) {
+  return router({
+    ...failedJobProcedures(deps),
+    ...pdfRecoveryProcedures(deps),
   });
 }
 

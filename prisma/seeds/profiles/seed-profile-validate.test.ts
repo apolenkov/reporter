@@ -1,5 +1,5 @@
 import { rejectWith } from "@weeklyreport/shared/test-utils";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, type MockInstance, vi } from "vitest";
 
 import { formatSeedProfileValidationSummary } from "./seed-profile-validate/seed-profile-validate.js";
 
@@ -139,6 +139,59 @@ const cases = [
   },
 ];
 
+type Scenario = (typeof cases)[number];
+
+interface ReportedOutcome {
+  readonly failed: boolean;
+  readonly error: unknown;
+}
+
+interface RunTrace {
+  readonly events: readonly string[];
+  readonly logs: MockInstance<typeof console.log>;
+}
+
+function cleanupFailures(scenario: Scenario): Error[] {
+  return [scenario.disconnect ? disconnectError : null, scenario.pool ? poolError : null].filter(
+    (error) => error !== null,
+  );
+}
+
+function assertReportedError(reported: unknown, scenario: Scenario): void {
+  const primary = scenario.construct ? constructorError : scenario.primary;
+  const hasPrimary = scenario.construct || scenario.primaryFailed;
+  const cleanup = cleanupFailures(scenario);
+  if (cleanup.length === 0) {
+    expect(reported).toBe(primary);
+    return;
+  }
+  expect(reported).toBeInstanceOf(AggregateError);
+  const aggregate = reported as AggregateError;
+  expect(aggregate.errors).toEqual(hasPrimary ? [primary, ...cleanup] : cleanup);
+  expect(aggregate.cause).toBe(hasPrimary ? primary : undefined);
+}
+
+function assertOutcome(
+  scenario: Scenario,
+  reported: ReportedOutcome,
+  { events, logs }: RunTrace,
+): void {
+  expect(events).toContain("pool.end");
+  expect(events.filter((event) => event === "disconnect")).toHaveLength(scenario.construct ? 0 : 1);
+  const failureExpected =
+    scenario.construct || scenario.primaryFailed || cleanupFailures(scenario).length > 0;
+  if (!failureExpected) {
+    expect(reported.failed).toBe(false);
+    expect(events).toEqual(["validate", "disconnect", "pool.end", "validated-summary"]);
+    expect(process.exitCode).toBeUndefined();
+    return;
+  }
+  expect(reported.failed).toBe(true);
+  expect(process.exitCode).toBe(1);
+  expect(logs).not.toHaveBeenCalled();
+  assertReportedError(reported.error, scenario);
+}
+
 it.each(cases)("finalizes the actual validation entrypoint: $name", async (scenario) => {
   vi.resetModules();
   const events: string[] = [];
@@ -150,21 +203,23 @@ it.each(cases)("finalizes the actual validation entrypoint: $name", async (scena
   const previousArgv = process.argv;
   process.argv = [process.execPath, "synthetic-profile-validate.ts", "minimal"];
   process.exitCode = undefined;
-  class Pool {
-    end() {
-      events.push("pool.end");
-      return scenario.pool ? Promise.reject(poolError) : Promise.resolve();
-    }
-  }
-  class PrismaClient {
-    constructor() {
-      if (scenario.construct) throw constructorError;
-    }
-    $disconnect() {
-      events.push("disconnect");
-      return scenario.disconnect ? Promise.reject(disconnectError) : Promise.resolve();
-    }
-  }
+  const Pool = function () {
+    return {
+      end() {
+        events.push("pool.end");
+        return scenario.pool ? Promise.reject(poolError) : Promise.resolve();
+      },
+    };
+  };
+  const PrismaClient = function () {
+    if (scenario.construct) throw constructorError;
+    return {
+      $disconnect() {
+        events.push("disconnect");
+        return scenario.disconnect ? Promise.reject(disconnectError) : Promise.resolve();
+      },
+    };
+  };
   vi.doMock("pg", () => ({ default: { Pool } }));
   vi.doMock("@prisma/adapter-pg", () => ({ PrismaPg: vi.fn() }));
   vi.doMock("@prisma/client", () => ({ PrismaClient }));
@@ -190,39 +245,12 @@ it.each(cases)("finalizes the actual validation entrypoint: $name", async (scena
       terminal.resolve({ failed: false, error: undefined });
     }
   });
-  vi.spyOn(console, "error").mockImplementation((_message: unknown, error: unknown) =>
-    terminal.resolve({ failed: true, error }),
-  );
+  vi.spyOn(console, "error").mockImplementation((_message: unknown, error: unknown) => {
+    terminal.resolve({ failed: true, error });
+  });
   try {
     await import("./seed-profile-validate/seed-profile-validate.js");
-    const reported = await terminal.promise;
-    expect(events).toContain("pool.end");
-    expect(events.filter((event) => event === "disconnect")).toHaveLength(
-      scenario.construct ? 0 : 1,
-    );
-    const primary = scenario.construct ? constructorError : scenario.primary;
-    const hasPrimary = scenario.construct || scenario.primaryFailed;
-    const cleanup = [
-      scenario.disconnect ? disconnectError : null,
-      scenario.pool ? poolError : null,
-    ].filter((error) => error !== null);
-    if (hasPrimary || cleanup.length > 0) {
-      expect(reported.failed).toBe(true);
-      expect(process.exitCode).toBe(1);
-      expect(logs).not.toHaveBeenCalled();
-      if (cleanup.length > 0) {
-        expect(reported.error).toBeInstanceOf(AggregateError);
-        const aggregate = reported.error as AggregateError;
-        expect(aggregate.errors).toEqual(hasPrimary ? [primary, ...cleanup] : cleanup);
-        expect(aggregate.cause).toBe(hasPrimary ? primary : undefined);
-      } else {
-        expect(reported.error).toBe(primary);
-      }
-    } else {
-      expect(reported.failed).toBe(false);
-      expect(events).toEqual(["validate", "disconnect", "pool.end", "validated-summary"]);
-      expect(process.exitCode).toBeUndefined();
-    }
+    assertOutcome(scenario, await terminal.promise, { events, logs });
   } finally {
     process.exitCode = previousExitCode;
     process.argv = previousArgv;

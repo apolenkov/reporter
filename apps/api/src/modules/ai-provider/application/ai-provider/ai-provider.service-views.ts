@@ -14,6 +14,7 @@ import {
   aiProviderTestExecutionReadSchema,
 } from "@weeklyreport/shared";
 
+import type { ResolvedEmbeddingProfile } from "../../domain/provider-profile.js";
 import type {
   StoredAiProviderControl,
   StoredAiProviderRevision,
@@ -41,57 +42,63 @@ const executionRead = (revision: StoredAiProviderRevision): AiProviderTestExecut
   });
 };
 
+const generationRead = (revision: StoredAiProviderRevision, codec: AesGcmCredentialCodec) => {
+  const credential = codec.metadata(credentialFrom(revision));
+  return {
+    profile: toSharedProfile(revision.generationProfile),
+    baseUrl: revision.generationBaseUrl,
+    plannerModel: revision.plannerModel,
+    answerModel: revision.answerModel,
+    reasoningMode: revision.reasoningMode,
+    reasoningCustomValue: revision.reasoningCustomValue,
+    credentialConfigured: credential.configured,
+    credentialMaskedSuffix: credential.maskedSuffix,
+  };
+};
+
+const embeddingsRead = (revision: StoredAiProviderRevision, codec: AesGcmCredentialCodec) =>
+  revision.embeddingMode === "reuse_generation"
+    ? {
+        mode: "reuse_generation",
+        model: revision.embeddingModel,
+        dimensions: revision.embeddingDimensions,
+      }
+    : {
+        mode: "separate",
+        profile: toSharedProfile(requiredEmbeddingValue(revision.embeddingProfile)),
+        baseUrl: requiredEmbeddingValue(revision.embeddingBaseUrl),
+        model: revision.embeddingModel,
+        dimensions: revision.embeddingDimensions,
+        credentialConfigured: true,
+        credentialMaskedSuffix: codec.metadata(credentialFrom(revision, "embeddings")).maskedSuffix,
+      };
+
+const preparationRead = (revision: StoredAiProviderRevision) => ({
+  completed: revision.preparationCompleted,
+  total: revision.preparationTotal,
+  failed: revision.preparationFailed,
+  elapsedMs: revision.preparationElapsedMs,
+  finishedAt: revision.preparationFinishedAt,
+});
+
 export const safeRevision = (
   revision: StoredAiProviderRevision,
   codec: AesGcmCredentialCodec,
-): AiProviderConfigurationRead => {
-  const generationCredential = codec.metadata(credentialFrom(revision));
-  return aiProviderConfigurationReadSchema.parse({
+): AiProviderConfigurationRead =>
+  aiProviderConfigurationReadSchema.parse({
     id: revision.id,
     lifecycle: revision.lifecycle,
-    generation: {
-      profile: toSharedProfile(revision.generationProfile),
-      baseUrl: revision.generationBaseUrl,
-      plannerModel: revision.plannerModel,
-      answerModel: revision.answerModel,
-      reasoningMode: revision.reasoningMode,
-      reasoningCustomValue: revision.reasoningCustomValue,
-      credentialConfigured: generationCredential.configured,
-      credentialMaskedSuffix: generationCredential.maskedSuffix,
-    },
-    embeddings:
-      revision.embeddingMode === "reuse_generation"
-        ? {
-            mode: "reuse_generation",
-            model: revision.embeddingModel,
-            dimensions: revision.embeddingDimensions,
-          }
-        : {
-            mode: "separate",
-            profile: toSharedProfile(requiredEmbeddingValue(revision.embeddingProfile)),
-            baseUrl: requiredEmbeddingValue(revision.embeddingBaseUrl),
-            model: revision.embeddingModel,
-            dimensions: revision.embeddingDimensions,
-            credentialConfigured: true,
-            credentialMaskedSuffix: codec.metadata(credentialFrom(revision, "embeddings"))
-              .maskedSuffix,
-          },
+    generation: generationRead(revision, codec),
+    embeddings: embeddingsRead(revision, codec),
     generationCompatibilityIdentity: revision.generationCompatibilityIdentity,
     semanticInputVersion: revision.semanticInputVersion,
     testResult: safeTestResult(revision.testResult),
     latestExecution: executionRead(revision),
-    progress: {
-      completed: revision.preparationCompleted,
-      total: revision.preparationTotal,
-      failed: revision.preparationFailed,
-      elapsedMs: revision.preparationElapsedMs,
-      finishedAt: revision.preparationFinishedAt,
-    },
+    progress: preparationRead(revision),
     createdAt: revision.createdAt,
     updatedAt: revision.updatedAt,
     activatedAt: revision.activatedAt,
   });
-};
 
 export const emptyControl = (): AiProviderControlRead =>
   aiProviderControlReadSchema.parse({
@@ -158,7 +165,7 @@ export const requireRevision = async (
 
 export const resolveProfileFromRevision = (
   revision: StoredAiProviderRevision,
-): import("../../domain/provider-profile.js").ResolvedEmbeddingProfile => ({
+): ResolvedEmbeddingProfile => ({
   profile:
     revision.embeddingMode === "reuse_generation"
       ? toSharedProfile(revision.generationProfile)

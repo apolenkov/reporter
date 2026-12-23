@@ -62,6 +62,34 @@ function childMode(cli: Cli, roleName: string): void {
   writeJson(join(cli.config.out, `role-${role.name}.json`), result);
 }
 
+const INCOMPLETE_KINDS: ReadonlySet<string> = new Set([
+  "page-aborted",
+  "session-lost",
+  "rate-limited",
+  "coverage-incomplete",
+]);
+
+/** A run that reports one of these kinds, or a page that errored, did not cover what it should. */
+function hasCoverageGap(result: RoleResult): boolean {
+  return result.runs.some(
+    (run) =>
+      run.findings.some((finding) => INCOMPLETE_KINDS.has(finding.kind)) ||
+      run.pages.some((page) => page.completion === "error"),
+  );
+}
+
+type ReportMeta = Parameters<typeof renderMarkdown>[0];
+
+function writeReport(out: string, meta: ReportMeta, results: readonly RoleResult[]): void {
+  writeJson(join(out, "report.json"), {
+    ...meta,
+    results,
+    matrix: matrix(results),
+  });
+  writeFileSync(join(out, "report.md"), renderMarkdown(meta, results));
+  console.log(`Report: ${join(out, "report.md")} (${meta.wallMs} ms)`);
+}
+
 async function parentMode(cli: Cli): Promise<void> {
   const { config } = cli;
   const started = new Date().toISOString();
@@ -79,27 +107,9 @@ async function parentMode(cli: Cli): Promise<void> {
     state: config.state,
     missing,
   };
-  writeJson(join(config.out, "report.json"), {
-    ...meta,
-    results,
-    matrix: matrix(results),
-  });
-  writeFileSync(join(config.out, "report.md"), renderMarkdown(meta, results));
-  console.log(`Report: ${join(config.out, "report.md")} (${wallMs} ms)`);
+  writeReport(config.out, meta, results);
   const failed = settled.filter((s) => s.status === "rejected");
-  const incomplete =
-    missing.length > 0 ||
-    results.some((result) =>
-      result.runs.some(
-        (run) =>
-          run.findings.some((finding) =>
-            ["page-aborted", "session-lost", "rate-limited", "coverage-incomplete"].includes(
-              finding.kind,
-            ),
-          ) || run.pages.some((page) => page.completion === "error"),
-      ),
-    );
-  if (failed.length > 0 || incomplete)
+  if (failed.length > 0 || missing.length > 0 || results.some(hasCoverageGap))
     throw new Error(
       `Incomplete crawl: ${failed.length} failed role process(es), ${missing.length} missing role output(s); see report`,
     );

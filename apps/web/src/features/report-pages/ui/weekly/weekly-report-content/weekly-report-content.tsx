@@ -51,13 +51,14 @@ export interface ReportContentProps {
   readonly focusedLeadId: string | undefined;
   readonly scrollTargetLeadId?: string | undefined;
   readonly overviewNavigationEpochs: ReadonlyMap<string, number>;
+  readonly defaultOpenContentSections: boolean;
   readonly onNavigateOverview: (targetId: string) => void;
 }
 
 type ReportTopSurfacesProps = Pick<
   ReportContentProps,
   "scope" | "portfolio" | "leadOverviewRows" | "accordion" | "reviewEnabled" | "onNavigateOverview"
->;
+> & { readonly includesDrafts: boolean };
 
 function ReportTopSurfaces({
   scope,
@@ -66,6 +67,7 @@ function ReportTopSurfaces({
   accordion,
   reviewEnabled,
   onNavigateOverview,
+  includesDrafts,
 }: ReportTopSurfacesProps) {
   return (
     /* Overview always reads FULL truth — never the submitted-only filter. */
@@ -75,6 +77,7 @@ function ReportTopSurfaces({
       leadOverviewRows={leadOverviewRows}
       mountedProductIds={new Set(accordion.products.map(({ id }) => id))}
       showSectionFilter={reviewEnabled}
+      includesDrafts={includesDrafts}
       onNavigate={onNavigateOverview}
     />
   );
@@ -129,7 +132,8 @@ type SectionsSurfaceKeys =
   | "scrollTargetProductId"
   | "focusedLeadId"
   | "scrollTargetLeadId"
-  | "overviewNavigationEpochs";
+  | "overviewNavigationEpochs"
+  | "defaultOpenContentSections";
 
 function ReportSectionsSurface({
   reportId,
@@ -144,11 +148,15 @@ function ReportSectionsSurface({
   focusedLeadId,
   scrollTargetLeadId,
   overviewNavigationEpochs,
+  defaultOpenContentSections,
   activitySections,
   onNavigateAuthor,
+  includesDrafts,
   ...toolbar
 }: SectionsToolbarProps &
-  Pick<ReportContentProps, SectionsSurfaceKeys | "activitySections" | "onNavigateAuthor">) {
+  Pick<ReportContentProps, SectionsSurfaceKeys | "activitySections" | "onNavigateAuthor"> & {
+    readonly includesDrafts: boolean;
+  }) {
   const review = toolbar.reviewMode === "review" ? reviewModel.context : undefined;
   const navigateSection = (sectionId: string) => {
     const section = activitySections.find((row) => row.reportSectionId === sectionId);
@@ -187,9 +195,11 @@ function ReportSectionsSurface({
         focusedLeadId={focusedLeadId}
         scrollTargetLeadId={scrollTargetLeadId}
         overviewNavigationEpochs={overviewNavigationEpochs}
+        defaultOpenContentSections={defaultOpenContentSections}
         review={review}
         reviewModel={reviewModel}
         activitySections={activitySections}
+        includesDrafts={includesDrafts}
       />
 
       {scope === "product" ? (
@@ -235,9 +245,12 @@ function ReportContentBody(props: ReportContentProps) {
     );
   }
 
+  // Read before the Sections filter narrows the sections below.
+  const includesDrafts = !props.activitySections.every(isSubmittedSection);
+
   return (
     <>
-      <ReportTopSurfaces {...props} />
+      <ReportTopSurfaces {...props} includesDrafts={includesDrafts} />
 
       <div
         data-layout-key="report-body-continuation"
@@ -247,6 +260,7 @@ function ReportContentBody(props: ReportContentProps) {
       >
         <ReportSectionsSurface
           {...props}
+          includesDrafts={includesDrafts}
           activitySections={
             props.submittedOnly
               ? props.activitySections.filter(isSubmittedSection)

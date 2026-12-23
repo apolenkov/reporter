@@ -48,6 +48,9 @@ describe("createBootstrapJobsService — listPdfRecoveryJobs", () => {
       prisma: {
         pdfExportJob: { findMany },
         user: { findMany: findUsers },
+        appSettings: {
+          findUniqueOrThrow: vi.fn().mockResolvedValue({ defaultTimezone: "Europe/Moscow" }),
+        },
       } as unknown as PrismaService,
       logger: createNullLogger(),
       pdfExportService: { retryExportGeneration: vi.fn() },
@@ -65,6 +68,7 @@ describe("createBootstrapJobsService — listPdfRecoveryJobs", () => {
     expect(new Set(findManyArgs?.where?.status?.in)).toEqual(
       new Set(["failed", "recovery_required"]),
     );
+    expect(list.organizationTimeZone).toBe("Europe/Moscow");
     expect(list.jobs).toEqual([
       {
         jobId: FAILED_ROW.id,

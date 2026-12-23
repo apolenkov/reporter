@@ -62,7 +62,7 @@
     "metricCurrent": "<num>{count}</num> {count, plural, one {текущая} few {текущие} many {текущих} other {текущих}}",
     "metricRisk": "<num>{count}</num> {count, plural, one {риск} few {риска} many {рисков} other {рисков}}",
     "metricPriority": "<num>{count}</num> {count, plural, one {приоритет} few {приоритета} many {приоритетов} other {приоритетов}}",
-    "onTrackChip": "В графике: {on} из {total} продуктов",
+    "onTrackChip": "В графике: {on} из {total, plural, one {# продукта} few {# продуктов} many {# продуктов} other {# продукта}}",
     "unknownAuthor": "Неизвестный автор",
     "priorityBadge": "P{rank}"
   },
@@ -77,7 +77,6 @@
     "editAria": "Изменить ({hoverLabel}): {excerpt}",
     "expandDetailsAria": "{text}: развернуть подробности ({hoverLabel})",
     "collapseDetailsAria": "{text}: свернуть подробности ({hoverLabel})",
-    "detailLine": "{label}: {text}",
     "toneDecision": "Решение",
     "detailImpact": "Влияние",
     "detailMitigation": "Меры",

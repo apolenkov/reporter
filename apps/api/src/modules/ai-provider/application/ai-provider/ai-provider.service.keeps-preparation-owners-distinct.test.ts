@@ -104,21 +104,20 @@ describe("AiProviderConfigurationService", () => {
       const second = await state.start(first, resolveProfileFromRevision(first));
       expect(first.preparationStartedAt?.getTime()).toBe(now.getTime() + 1);
       expect(second.preparationStartedAt?.getTime()).toBe(now.getTime() + 2);
-      await state.complete(
-        revisionId,
-        resolveProfileFromRevision(second),
-        {
+      await state.complete(revisionId, resolveProfileFromRevision(second), {
+        result: {
           completed: 1,
           total: 1,
           failed: 0,
           elapsedMs: -1,
         },
-        second.preparationStartedAt,
-      );
+        startedAt: second.preparationStartedAt,
+      });
       const complete = repository.updateProgress.mock.lastCall?.[1];
       expect(complete?.finishedAt?.getTime()).toBe(now.getTime() + 2);
       expect(complete?.elapsedMs).toBe(0);
-      await state.fail(revisionId, "admin-1", resolveProfileFromRevision(second), {
+      const requested = { revisionId, actorId: "admin-1" };
+      await state.fail(requested, resolveProfileFromRevision(second), {
         result: { completed: 0, total: 1, failed: 1, elapsedMs: -1 },
         startedAt: second.preparationStartedAt ?? now,
         cause: "preparation_exception",

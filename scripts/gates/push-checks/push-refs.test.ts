@@ -53,14 +53,12 @@ describe("decidePushRefs", () => {
   test("a matching branch runs checks", () => {
     expect(decidePushRefs([branchRef(HEAD)], HEAD, noTagResolution)).toEqual({
       kind: "checks",
-      targetIsMain: false,
     });
   });
 
-  test("a matching push to main requests the full set", () => {
+  test("a matching push to main runs the same checks", () => {
     expect(decidePushRefs([branchRef(HEAD, "refs/heads/main")], HEAD, noTagResolution)).toEqual({
       kind: "checks",
-      targetIsMain: true,
     });
   });
 
@@ -85,7 +83,6 @@ describe("decidePushRefs", () => {
   test("a deletion-only push needs no checks", () => {
     expect(decidePushRefs([branchRef(ZERO)], HEAD, noTagResolution)).toEqual({
       kind: "deletions-only",
-      targetIsMain: false,
     });
   });
 
@@ -96,7 +93,7 @@ describe("decidePushRefs", () => {
         HEAD,
         noTagResolution,
       ),
-    ).toEqual({ kind: "checks", targetIsMain: false });
+    ).toEqual({ kind: "checks" });
   });
 
   test("tags compare the dereferenced commit", () => {
@@ -109,7 +106,6 @@ describe("decidePushRefs", () => {
     const dereference = (sha: string) => (sha === TAG_OBJECT ? HEAD : undefined);
     expect(decidePushRefs([tagRef], HEAD, dereference)).toEqual({
       kind: "checks",
-      targetIsMain: false,
     });
   });
 
@@ -143,7 +139,6 @@ describe("decidePushRefs", () => {
   test("no refs falls back to a normal check decision", () => {
     expect(decidePushRefs([], HEAD, noTagResolution)).toEqual({
       kind: "checks",
-      targetIsMain: false,
     });
   });
 });

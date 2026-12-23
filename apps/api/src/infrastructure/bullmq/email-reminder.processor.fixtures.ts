@@ -8,13 +8,18 @@ import {
   EmailReminderProcessor as ProductionEmailReminderProcessor,
 } from "./email-reminder/email-reminder.processor.js";
 
+/** The processor's trailing test-only dependencies, grouped for the fixture constructor. */
+export interface EmailReminderProcessorFixtureOptions {
+  readonly env: EnvConfig;
+  readonly snapshot: ConstructorParameters<typeof ProductionEmailReminderProcessor>[3];
+  readonly logger?: AppLogger;
+}
+
 export class EmailReminderProcessor extends ProductionEmailReminderProcessor {
   constructor(
     reminders: ConstructorParameters<typeof ProductionEmailReminderProcessor>[0],
     email: ConstructorParameters<typeof ProductionEmailReminderProcessor>[1],
-    env: EnvConfig,
-    snapshot: ConstructorParameters<typeof ProductionEmailReminderProcessor>[3],
-    logger: AppLogger = createNullLogger(),
+    { env, snapshot, logger = createNullLogger() }: EmailReminderProcessorFixtureOptions,
   ) {
     super(reminders, email, env, snapshot, logger, null);
   }

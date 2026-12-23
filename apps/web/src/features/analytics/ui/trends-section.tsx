@@ -5,16 +5,11 @@ import type { ReactNode } from "react";
 import type { JSX } from "react";
 
 import { useTranslations } from "../../../i18n/provider";
+import { AnalyticsTableSkeleton } from "./analytics-table";
 
 function TableSkeleton() {
   const t = useTranslations("headDashboard");
-  return (
-    <div
-      aria-label={t("trends.loadingDataAria")}
-      className="h-64 w-full animate-pulse motion-reduce:animate-none rounded-md bg-muted/50"
-      role="status"
-    />
-  );
+  return <AnalyticsTableSkeleton label={t("trends.loadingDataAria")} />;
 }
 
 function TrendsQueryIssue({

@@ -2,6 +2,7 @@ import { type ReportSectionReadModel, UNDO_REVIEW_COMMENTS_MESSAGE } from "@week
 
 import type { AppLocale } from "../../../../../../i18n/config";
 import { createTranslatorFor } from "../../../../../../i18n/translate";
+import { localizeServerMessage } from "../../../../../../shared/lib/errors/server-error-message";
 import { sectionToDraftPayload } from "../../../../../report-sections";
 import { focusCompletionIssue } from "../../chrome/overview-completion-focus/overview-completion-focus";
 
@@ -13,9 +14,19 @@ export interface UndoTarget {
   readonly stableIds?: readonly string[] | undefined;
   readonly week?: UndoWeek | undefined;
 }
+const MAX_CAUSE_DEPTH = 5;
+
+function originalServerMessage(error: unknown, depth = 0): string | null {
+  if (!(error instanceof Error) || depth > MAX_CAUSE_DEPTH) return null;
+  return error.message === UNDO_REVIEW_COMMENTS_MESSAGE
+    ? error.message
+    : originalServerMessage(error.cause, depth + 1);
+}
+
 export function undoFailureMessage(error: unknown, locale: AppLocale = "en"): string {
-  return error instanceof Error && error.message === UNDO_REVIEW_COMMENTS_MESSAGE
-    ? UNDO_REVIEW_COMMENTS_MESSAGE
+  const message = originalServerMessage(error);
+  return message !== null
+    ? localizeServerMessage(message, { trpcCode: null, httpStatus: null }, locale)
     : createTranslatorFor(locale, "leadErrors")("overview.undoNotConfirmed");
 }
 
@@ -112,7 +123,8 @@ export function undoDestinationAction(
   const show = () => {
     if (inScope()) focusCompletionIssue(`title:${week}:${target.stableId}`);
   };
-  if (!document.querySelector(selector)) {
+  const tab = document.querySelector<HTMLElement>(selector);
+  if (!tab || tab.closest<HTMLElement>(".overview-table")?.dataset.narrow !== "true") {
     show();
     return {};
   }

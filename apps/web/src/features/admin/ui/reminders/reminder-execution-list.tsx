@@ -2,6 +2,7 @@
 
 import { formatOrganizationMoment } from "@weeklyreport/shared";
 import { Badge } from "@weeklyreport/ui/components/ui/badge";
+import { Button } from "@weeklyreport/ui/components/ui/button";
 import { EmptyState } from "@weeklyreport/ui/components/ui/data/states";
 import {
   Table,
@@ -10,9 +11,12 @@ import {
   TableHeader,
   TableRow,
 } from "@weeklyreport/ui/components/ui/data/table";
-import { type JSX, useId } from "react";
+import { ChevronDown } from "lucide-react";
+import { Fragment, type JSX, useId, useState } from "react";
 
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
+import { CopyValueButton } from "../../../../shared/ui/row-actions/copy-value-button";
+import { DetailField } from "../../../../shared/ui/row-actions/detail-field";
 import type { AdminReminderExecutionView } from "../../model/admin-types/admin-types";
 
 interface ReminderExecutionListProps {
@@ -49,26 +53,111 @@ function ExecutionRow({
 }) {
   const t = useTranslations("adminOps");
   const locale = useAppLocale();
+  const [expanded, setExpanded] = useState(false);
+  const detailId = useId();
+  const onToggle = () => setExpanded((current) => !current);
   return (
-    <TableRow data-testid={`reminder-execution-${execution.id}`}>
-      <TableCell>{execution.recipientEmail}</TableCell>
-      <TableCell className="whitespace-nowrap text-[var(--color-muted-foreground)]">
-        {formatOrganizationMoment(execution.scheduledFor, timeZone, locale)}
-      </TableCell>
-      <TableCell>
-        <Badge tone="plain" className={`px-2 py-1 ${statusClass(execution.status)}`}>
-          {t(STATUS_KEYS[execution.status])}
-        </Badge>
-      </TableCell>
-      <TableCell className="whitespace-nowrap text-[var(--color-muted-foreground)]">
-        {execution.sentAt ? formatOrganizationMoment(execution.sentAt, timeZone, locale) : "—"}
-      </TableCell>
-      <TableCell
-        className={`max-w-[18rem] ${execution.errorMessage ? "text-[var(--color-destructive)]" : "text-[var(--color-muted-foreground)]"}`}
+    <Fragment>
+      <TableRow data-testid={`reminder-execution-${execution.id}`}>
+        <TableCell>{execution.recipientEmail}</TableCell>
+        <TableCell className="whitespace-nowrap text-[var(--color-muted-foreground)]">
+          {formatOrganizationMoment(execution.scheduledFor, timeZone, locale)}
+        </TableCell>
+        <TableCell>
+          <Badge tone="plain" className={`px-2 py-1 ${statusClass(execution.status)}`}>
+            {t(STATUS_KEYS[execution.status])}
+          </Badge>
+        </TableCell>
+        <TableCell className="whitespace-nowrap text-[var(--color-muted-foreground)]">
+          {execution.sentAt ? formatOrganizationMoment(execution.sentAt, timeZone, locale) : "—"}
+        </TableCell>
+        {execution.errorMessage === null ? (
+          <TableCell className="text-[var(--color-muted-foreground)]">—</TableCell>
+        ) : (
+          <ExecutionFailureCell
+            recipient={execution.recipientEmail}
+            expanded={expanded}
+            detailId={detailId}
+            onToggle={onToggle}
+          />
+        )}
+      </TableRow>
+      {expanded && execution.errorMessage !== null ? (
+        <TableRow>
+          <TableCell colSpan={5}>
+            <div
+              id={detailId}
+              role="region"
+              aria-label={t("reminders.executions.detailsRegionAria", {
+                recipient: execution.recipientEmail,
+              })}
+            >
+              <ExecutionFailureDetails error={execution.errorMessage} />
+            </div>
+          </TableCell>
+        </TableRow>
+      ) : null}
+    </Fragment>
+  );
+}
+
+// The row says the failure in the reader's language; the raw text is a detail.
+function ExecutionFailureCell({
+  expanded,
+  detailId,
+  onToggle,
+  recipient,
+}: {
+  readonly expanded: boolean;
+  readonly detailId: string;
+  readonly onToggle: () => void;
+  readonly recipient: string;
+}) {
+  const t = useTranslations("adminOps");
+  return (
+    <TableCell>
+      <span className="text-[var(--color-destructive)]">
+        {t("reminders.executions.failedSummary")}
+      </span>
+      <Button
+        type="button"
+        variant="bare"
+        aria-expanded={expanded}
+        aria-controls={detailId}
+        aria-label={
+          expanded
+            ? t("reminders.executions.hideDetailsAria", { recipient })
+            : t("reminders.executions.showDetailsAria", { recipient })
+        }
+        onClick={onToggle}
+        className="ml-2 inline-flex min-h-11 items-center gap-1 rounded-[var(--radius-sm)] px-2 text-compact font-semibold text-[var(--color-foreground)] hover:bg-[var(--color-surface-hover)] md:min-h-8"
       >
-        {execution.errorMessage ?? "—"}
-      </TableCell>
-    </TableRow>
+        {t("reminders.executions.detailsButton")}
+        <ChevronDown aria-hidden="true" className={`size-3.5 ${expanded ? "rotate-180" : ""}`} />
+      </Button>
+    </TableCell>
+  );
+}
+
+function ExecutionFailureDetails({ error }: { readonly error: string }) {
+  const t = useTranslations("adminOps");
+  return (
+    <dl>
+      <DetailField
+        label={t("reminders.executions.detailError")}
+        value={error}
+        action={
+          <CopyValueButton
+            value={error}
+            ariaLabel={t("reminders.executions.copyErrorAria")}
+            copiedAriaLabel={t("reminders.executions.errorCopiedAria")}
+            copyLabel={t("reminders.executions.copy")}
+            copiedLabel={t("reminders.executions.copied")}
+            failedMessage={t("reminders.executions.copyFailed")}
+          />
+        }
+      />
+    </dl>
   );
 }
 

@@ -1,3 +1,4 @@
+import type { Messages } from "../../../../i18n/messages";
 import { createTranslatorFor } from "../../../../i18n/translate";
 
 // Structural minimum for the content check: both the mapper's
@@ -27,6 +28,30 @@ export function reportHasContent(report: ReportContentSummary): boolean {
 }
 
 type LeadHeaderTranslator = ReturnType<typeof createTranslatorFor<"leadHeader">>;
+type ReadinessKey = `readiness.${keyof Messages["leadHeader"]["readiness"]}`;
+const ISSUE_FALLBACK: ReadinessKey = "readiness.issueFallback";
+
+const SCHEMA_MESSAGE_KEYS: Readonly<Record<string, ReadinessKey>> = {
+  "Only unfinished current work may have a next-period commitment.":
+    "readiness.schemaNextPlanUnfinished",
+  "A paused item requires a non-blank reason.": "readiness.schemaPausedReasonRequired",
+  "Only paused items may carry a pause reason.": "readiness.schemaPausedReasonOnly",
+  "A record must have exactly one parent — a product or an activity.":
+    "readiness.schemaParentRequired",
+  "A product-parented record requires at least one stage.": "readiness.schemaProductStageRequired",
+  "An activity-parented record must not carry a stage.": "readiness.schemaActivityNoStage",
+  "A record can be deleted only once per save.": "readiness.schemaDeleteOnce",
+  "A record cannot be both saved and deleted.": "readiness.schemaSaveAndDelete",
+  "Text must not contain null bytes": "readiness.schemaNullBytes",
+  "Stage must not contain null bytes": "readiness.schemaNullBytes",
+  "Text must contain visible characters": "readiness.schemaVisibleText",
+  "Stage must contain visible characters": "readiness.schemaVisibleText",
+  "Blank text resets the Activity description.": "readiness.schemaBlankActivity",
+  "Describe the next-period commitment explicitly.": "readiness.schemaOutcomeCommitment",
+  "A won't-do outcome requires a reason.": "readiness.schemaWontDoReasonRequired",
+  "Only a won't-do outcome may carry a reason.": "readiness.schemaWontDoReasonOnly",
+  "Only a continue outcome may carry a next step.": "readiness.schemaContinueNextOnly",
+};
 
 function trafficLightIssueLabel(message: string, t: LeadHeaderTranslator): string {
   const project = /^Project (.+) must have a traffic light status\.$/u.exec(message);
@@ -40,7 +65,18 @@ function trafficLightIssueLabel(message: string, t: LeadHeaderTranslator): strin
   if (stage?.[1] !== undefined && stage[2] !== undefined) {
     return t("readiness.stageNeedsTrafficLight", { stage: stage[1], project: stage[2] });
   }
-  return message;
+  return t(ISSUE_FALLBACK);
+}
+
+function schemaIssueLabel(
+  issue: { readonly code: string; readonly message: string },
+  t: LeadHeaderTranslator,
+): string {
+  if (issue.code === "too_big") return t("readiness.schemaTooLong");
+  if (issue.code === "too_small") return t("readiness.schemaTooShort");
+  if (issue.code === "invalid_type") return t("readiness.schemaRequired");
+  const known = SCHEMA_MESSAGE_KEYS[issue.message];
+  return known === undefined ? t(ISSUE_FALLBACK) : t(known);
 }
 
 export function validationIssueLabel(
@@ -55,5 +91,12 @@ export function validationIssueLabel(
   }
   if (issue.code === "MISSING_TRAFFIC_LIGHT") return trafficLightIssueLabel(issue.message, t);
   if (issue.code === "SECTION_ALREADY_SUBMITTED") return t("readiness.alreadySubmitted");
-  return issue.message;
+  return t(ISSUE_FALLBACK);
+}
+
+export function submitSchemaIssueLabel(
+  issue: { readonly code: string; readonly message: string },
+  t: LeadHeaderTranslator,
+): string {
+  return schemaIssueLabel(issue, t);
 }

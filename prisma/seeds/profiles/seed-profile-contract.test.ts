@@ -22,7 +22,9 @@ describe("seed profile contract", () => {
   );
 
   it("forms a strict monotonic capability ladder", () => {
-    expect(() => assertManifestLadder()).not.toThrow();
+    expect(() => {
+      assertManifestLadder();
+    }).not.toThrow();
   });
 
   it("increases volume for stress without dropping full capabilities", () => {

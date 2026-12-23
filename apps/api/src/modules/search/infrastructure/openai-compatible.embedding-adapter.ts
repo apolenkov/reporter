@@ -4,10 +4,11 @@ import type {
   EmbeddingPort,
   EmbeddingVector,
 } from "../application/report-assistant/report-assistant.ports.js";
-import {
-  OpenAiCompatibleProtocolError,
+import type {
+  OpenAiCompatibleEmbeddingResponse,
   OpenAiCompatibleTransport,
 } from "./openai-compatible/openai-compatible.transport.js";
+import { OpenAiCompatibleProtocolError } from "./openai-compatible/openai-compatible.transport.js";
 
 const TEXT_TOKEN_DIVISOR = 4;
 
@@ -59,11 +60,33 @@ const finiteVector = (value: unknown, dimensions: number): EmbeddingVector => {
   return vector;
 };
 
+type EmbeddingRow = NonNullable<OpenAiCompatibleEmbeddingResponse["data"]>[number];
+
+const indexedVector = (
+  row: EmbeddingRow,
+  documentCount: number,
+  dimensions: number,
+): readonly [number, EmbeddingVector] => {
+  if (
+    typeof row.index !== "number" ||
+    !Number.isInteger(row.index) ||
+    row.index < 0 ||
+    row.index >= documentCount
+  ) {
+    throw new OpenAiCompatibleProtocolError("Provider returned invalid embedding indices");
+  }
+  return [row.index, finiteVector(row.embedding, dimensions)];
+};
+
+interface BatchCall {
+  readonly config: OpenAiCompatibleEmbeddingConfig;
+  readonly signal?: AbortSignal | undefined;
+}
+
 const embedBatch = async (
   transport: OpenAiCompatibleTransport,
   documents: readonly EmbeddingDocument[],
-  config: OpenAiCompatibleEmbeddingConfig,
-  signal?: AbortSignal,
+  { config, signal }: BatchCall,
 ): Promise<readonly EmbeddingVector[]> => {
   const response = await transport.embeddings(
     config.model,
@@ -74,17 +97,7 @@ const embedBatch = async (
   if (rows.length !== documents.length) {
     throw new OpenAiCompatibleProtocolError("Provider returned an incomplete embedding batch");
   }
-  const indexed = rows.map((row) => {
-    if (
-      typeof row.index !== "number" ||
-      !Number.isInteger(row.index) ||
-      row.index < 0 ||
-      row.index >= documents.length
-    ) {
-      throw new OpenAiCompatibleProtocolError("Provider returned invalid embedding indices");
-    }
-    return [row.index, finiteVector(row.embedding, config.dimensions)] as const;
-  });
+  const indexed = rows.map((row) => indexedVector(row, documents.length, config.dimensions));
   if (new Set(indexed.map(([index]) => index)).size !== documents.length) {
     throw new OpenAiCompatibleProtocolError("Provider returned duplicate embedding indices");
   }
@@ -127,7 +140,7 @@ export class OpenAiCompatibleEmbeddingAdapter implements EmbeddingPort {
     const batches = documentBatches(documents, this.config);
     const vectors = (
       await Promise.all(
-        batches.map((batch) => embedBatch(this.transport, batch, this.config, signal)),
+        batches.map((batch) => embedBatch(this.transport, batch, { config: this.config, signal })),
       )
     ).flat();
     signal?.throwIfAborted();

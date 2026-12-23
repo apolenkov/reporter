@@ -36,7 +36,7 @@ describe("ActivitiesTab — rendering", () => {
   });
 
   it.each([
-    { leadIds: [], expectedLead: "No lead" },
+    { leadIds: [], expectedLead: "No reporter" },
     { leadIds: [LEAD_ID], expectedLead: "Alice" },
     { leadIds: [LEAD_ID, OTHER_LEAD_ID], expectedLead: "Alice +1" },
     { leadIds: [LEAD_ID, OTHER_LEAD_ID, "third-lead"], expectedLead: "Alice +2" },
@@ -87,6 +87,24 @@ describe("ActivitiesTab — rendering", () => {
     expect(
       screen.getByRole("button", { name: "Restore from archive: Onboarding Revamp" }),
     ).toBeInTheDocument();
+  });
+
+  it("shows progress on the restored activity only and sends once", async () => {
+    const archived = { ...activity, archived: true };
+    const { captured } = renderTab({
+      activities: [archived, { ...archived, id: "other", name: "Other" }],
+    });
+    captured["projectActivity.archive"]?.mutationFn.mockReturnValue(new Promise(() => undefined));
+    const restore = await screen.findByRole("button", {
+      name: "Restore from archive: Onboarding Revamp",
+    });
+
+    await userEvent.dblClick(restore);
+
+    await waitFor(() => expect(restore).toHaveAttribute("aria-busy", "true"));
+    const idle = screen.getByRole("button", { name: "Restore from archive: Other" });
+    expect(idle).not.toHaveAttribute("aria-busy");
+    expect(captured["projectActivity.archive"]?.mutationFn).toHaveBeenCalledTimes(1);
   });
 
   it.each([{ activities: [] }, { activities: [{ ...activity, archived: true }] }])(

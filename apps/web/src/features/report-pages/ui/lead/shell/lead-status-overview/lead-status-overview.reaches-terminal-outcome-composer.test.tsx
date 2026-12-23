@@ -120,7 +120,7 @@ describe("LeadForm Overview", () => {
     const reason = within(form).getByRole("textbox");
     await user.type(reason, "The dependency was retired");
     await user.click(within(form).getByRole("button", { name: "Save outcome" }));
-    expect(await within(form).findByRole("alert")).toHaveTextContent("Network unavailable");
+    expect(await within(form).findByRole("alert")).toHaveTextContent("Could not save. Try again.");
     expect(reason).toHaveValue("The dependency was retired");
     await user.click(within(form).getByRole("button", { name: "Save outcome" }));
     await pollUntil(() => expect(resolvePlan).toHaveBeenCalledTimes(2));

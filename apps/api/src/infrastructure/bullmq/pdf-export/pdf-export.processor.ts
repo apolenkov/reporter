@@ -94,6 +94,42 @@ interface PdfExportJobData extends JobTraceContext {
   locale?: AppLocale;
 }
 
+interface AcceptedPdfExportJob {
+  readonly identity: PdfExportJobIdentity;
+  readonly locale: AppLocale;
+}
+
+function acceptPdfExportJob(job: Job<PdfExportJobData>): AcceptedPdfExportJob {
+  // Redis JSON is untrusted: a null or primitive payload cannot even be
+  // destructured, so reject it unrecoverably before any identity, token,
+  // render, or artifact work.
+  const rawData: unknown = job.data;
+  if (typeof rawData !== "object" || rawData === null) {
+    throw new UnrecoverableError("pdf-export job payload is not an object");
+  }
+  const { reportId, jobId, requestedBy, generation, locale: rawLocale } = job.data;
+  // A payload without a valid generation can never render safely — fail the
+  // job unrecoverably rather than substitute the row's current generation.
+  if (!isPdfExportGeneration(generation)) {
+    throw new UnrecoverableError(`pdf-export job ${jobId} payload is missing a valid generation`);
+  }
+  const locale = resolvePdfExportJobLocale(jobId, rawLocale);
+  // The dispatch contract addresses every queue job `${jobId}-g${generation}`:
+  // a bare, foreign, or id-less delivery is as malformed as a bad generation
+  // — reject it before durable identity, render, artifact, or write.
+  if (!matchesQueueJob(job, job.data)) {
+    throw new UnrecoverableError(
+      `pdf-export job ${jobId} queue id ${job.id ?? "<missing>"} does not match generation ${generation}`,
+    );
+  }
+  return { identity: { jobId, reportId, requestedBy, generation }, locale };
+}
+
+interface AttemptCleanupContext {
+  readonly jobId: string;
+  readonly cause: { failed: unknown } | null;
+}
+
 @Injectable()
 export class PdfExportProcessor extends RawBullMqProcessor<PdfExportJobData> {
   protected readonly queueName = PDF_EXPORT_QUEUE_NAME;
@@ -151,26 +187,8 @@ export class PdfExportProcessor extends RawBullMqProcessor<PdfExportJobData> {
       return;
     }
     try {
-      await this.pdfExportService.reconcileTerminalState(
-        identity,
-        // This event's failure was captured before the export row lock, so
-        // the job object, its payload, and `error` are all stale. Inside the
-        // lock, observe the live state first — then re-read the job itself:
-        // BullMQ transitions are not serialized by the row lock, so that
-        // snapshot's failedReason can already belong to an older attempt.
-        async () => {
-          const queue = this.queues.get(this.queueName);
-          const queueJobId = pdfExportQueueJobId(identity.jobId, identity.generation);
-          const observed = await queue.getJob(queueJobId);
-          if (!observed || (await observed.getState()) !== "failed") {
-            return null;
-          }
-          const current = await queue.getJob(queueJobId);
-          if (!current || (await current.getState()) !== "failed") {
-            return null;
-          }
-          return currentFailedTerminalState(current);
-        },
+      await this.pdfExportService.reconcileTerminalState(identity, () =>
+        this.loadCurrentFailure(identity),
       );
     } catch (markError: unknown) {
       this.logger.error("pdf-export failed-state update failed", {
@@ -181,48 +199,56 @@ export class PdfExportProcessor extends RawBullMqProcessor<PdfExportJobData> {
     }
   }
 
+  // This event's failure was captured before the export row lock, so
+  // the job object, its payload, and `error` are all stale. Inside the
+  // lock, observe the live state first — then re-read the job itself:
+  // BullMQ transitions are not serialized by the row lock, so that
+  // snapshot's failedReason can already belong to an older attempt.
+  private async loadCurrentFailure(
+    identity: PdfExportJobIdentity,
+  ): Promise<PdfExportTerminalState | null> {
+    const queue = this.queues.get(this.queueName);
+    const queueJobId = pdfExportQueueJobId(identity.jobId, identity.generation);
+    const observed = await queue.getJob(queueJobId);
+    if (!observed || (await observed.getState()) !== "failed") {
+      return null;
+    }
+    const current = await queue.getJob(queueJobId);
+    if (!current || (await current.getState()) !== "failed") {
+      return null;
+    }
+    return currentFailedTerminalState(current);
+  }
+
   protected readonly processJob = async (
     job: Job<PdfExportJobData>,
   ): Promise<{ artifactUrl: string; checksum: string }> => {
-    // Redis JSON is untrusted: a null or primitive payload cannot even be
-    // destructured, so reject it unrecoverably before any identity, token,
-    // render, or artifact work.
-    const rawData: unknown = job.data;
-    if (typeof rawData !== "object" || rawData === null) {
-      throw new UnrecoverableError("pdf-export job payload is not an object");
-    }
-    const { reportId, jobId, requestedBy, generation, locale: rawLocale } = job.data;
-    // A payload without a valid generation can never render safely — fail the
-    // job unrecoverably rather than substitute the row's current generation.
-    if (!isPdfExportGeneration(generation)) {
-      throw new UnrecoverableError(`pdf-export job ${jobId} payload is missing a valid generation`);
-    }
-    const locale = resolvePdfExportJobLocale(jobId, rawLocale);
-    // The dispatch contract addresses every queue job `${jobId}-g${generation}`:
-    // a bare, foreign, or id-less delivery is as malformed as a bad generation
-    // — reject it before durable identity, render, artifact, or write.
-    if (!matchesQueueJob(job, job.data)) {
-      throw new UnrecoverableError(
-        `pdf-export job ${jobId} queue id ${job.id ?? "<missing>"} does not match generation ${generation}`,
-      );
-    }
+    const { identity, locale } = acceptPdfExportJob(job);
     // Redis payloads are untrusted delivery data. Bind every identity field to
     // the immutable database job — which must be pending at exactly this
     // generation — before minting a token or opening the print route, so a
     // stale/tampered payload cannot render another report.
-    await this.pdfExportService.assertPdfExportJobIdentity(
-      jobId,
-      reportId,
-      requestedBy,
-      generation,
-    );
+    await this.pdfExportService.assertPdfExportJobIdentity(identity);
+    const pdfBuffer = await this.renderReport(identity, locale);
+
+    return this.persistCompletedArtifact({
+      artifactUrl: pdfArtifactUrl(identity.jobId),
+      jobId: identity.jobId,
+      generation: identity.generation,
+      outputDir: resolve(this.env.PDF_OUTPUT_DIR),
+      pdfBuffer,
+    });
+  };
+
+  private async renderReport(identity: PdfExportJobIdentity, locale: AppLocale): Promise<Buffer> {
+    const { jobId, reportId, requestedBy } = identity;
     const reportUrl = `${this.env.PDF_BASE_URL}/print/${reportId}?jobId=${encodeURIComponent(jobId)}`;
     const period = await this.pdfExportService.getPdfRenderPeriod(jobId, reportId);
 
     // Mint the short-lived render JWT at execution time so a delayed queue job
     // never depends on a persisted bearer credential.
     const authToken = this.pdfExportService.signPdfExportToken(reportId, jobId, requestedBy);
-    const pdfBuffer = await this.timed(jobId, "renderer.render", () =>
+    return this.timed(jobId, "renderer.render", () =>
       this.pdfRenderer.render({
         url: reportUrl,
         cookies: this.pdfExportService.buildAuthCookies(authToken, locale),
@@ -234,15 +260,7 @@ export class PdfExportProcessor extends RawBullMqProcessor<PdfExportJobData> {
         },
       }),
     );
-
-    return this.persistCompletedArtifact({
-      artifactUrl: pdfArtifactUrl(jobId),
-      jobId,
-      generation,
-      outputDir: resolve(this.env.PDF_OUTPUT_DIR),
-      pdfBuffer,
-    });
-  };
+  }
 
   protected async persistCompletedArtifact(input: {
     artifactUrl: string;
@@ -252,26 +270,24 @@ export class PdfExportProcessor extends RawBullMqProcessor<PdfExportJobData> {
     pdfBuffer: Buffer;
   }): Promise<{ artifactUrl: string; checksum: string }> {
     const artifactStore = this.createArtifactStore();
-    const attempt = await artifactStore.createAttempt(
-      input.outputDir,
-      input.jobId,
-      input.generation,
-      input.pdfBuffer,
-    );
+    const attempt = await artifactStore.createAttempt(input.outputDir, {
+      jobId: input.jobId,
+      generation: input.generation,
+      pdfBuffer: input.pdfBuffer,
+    });
 
     try {
       const checksum = await artifactStore.publishAndHash(attempt);
-      await this.pdfExportService.markExportCompleted(
-        input.jobId,
-        input.generation,
-        input.artifactUrl,
+      await this.pdfExportService.markExportCompleted(input.jobId, input.generation, {
+        artifactUrl: input.artifactUrl,
         checksum,
-      );
-      await this.cleanupAttempt(artifactStore, attempt, input.jobId, null);
+      });
+      await this.cleanupAttempt(artifactStore, attempt, { jobId: input.jobId, cause: null });
       return { artifactUrl: input.artifactUrl, checksum };
     } catch (error) {
-      await this.cleanupAttempt(artifactStore, attempt, input.jobId, {
-        failed: error,
+      await this.cleanupAttempt(artifactStore, attempt, {
+        jobId: input.jobId,
+        cause: { failed: error },
       });
       throw error;
     }
@@ -287,8 +303,7 @@ export class PdfExportProcessor extends RawBullMqProcessor<PdfExportJobData> {
   private async cleanupAttempt(
     artifactStore: PdfArtifactStore,
     attempt: PdfArtifactAttempt,
-    jobId: string,
-    cause: { failed: unknown } | null,
+    { jobId, cause }: AttemptCleanupContext,
   ): Promise<void> {
     try {
       await artifactStore.cleanupAttempt(attempt);
@@ -297,6 +312,7 @@ export class PdfExportProcessor extends RawBullMqProcessor<PdfExportJobData> {
         throw new AggregateError(
           [cause.failed, cleanupError],
           `failed to persist or remove PDF attempt for job ${jobId}`,
+          { cause: cleanupError },
         );
       }
       this.logger.warn("pdf-export attempt cleanup failed after completion", {

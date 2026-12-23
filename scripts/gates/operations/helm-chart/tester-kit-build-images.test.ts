@@ -2,16 +2,14 @@ import assert from "node:assert/strict";
 import { rmSync } from "node:fs";
 import { join, resolve } from "node:path";
 
-import { afterEach, beforeEach, test, vi } from "vitest";
+import { test, vi } from "vitest";
 
-import { createStand, named, type Stand } from "../tester-kit-dogfood/tester-kit-stand.fixtures.ts";
+import { createTestStand, named } from "../tester-kit-dogfood/tester-kit-stand.fixtures.ts";
 
 vi.setConfig({ testTimeout: 30_000 });
 
-let stand: Stand;
-
-beforeEach(() => {
-  stand = createStand();
+const setup = () => {
+  const stand = createTestStand();
   stand.stub("git", "echo head-sha");
   stand.stub(
     "docker",
@@ -25,14 +23,10 @@ case "$1" in
   *) unexpected "$@" ;;
 esac`,
   );
-});
-
-afterEach(() => {
-  stand.remove();
-});
-
-const run = (args: string[] = [], environment: Record<string, string> = {}) =>
-  stand.run("build-images.ts", args, environment);
+  const run = (args: string[] = [], environment: Record<string, string> = {}) =>
+    stand.run("build-images.ts", args, environment);
+  return { run, stand };
+};
 
 const build = (tag: string, ...args: string[]) => [
   "build",
@@ -80,6 +74,7 @@ const images = (tag: string) => [
 ];
 
 test("tag defaults to HEAD: four builds in order from the repository root", () => {
+  const { run } = setup();
   const result = run();
 
   assert.equal(result.status, 0, result.stderr);
@@ -91,6 +86,7 @@ test("tag defaults to HEAD: four builds in order from the repository root", () =
 });
 
 test("--tag skips git", () => {
+  const { run } = setup();
   const result = run(["--tag", "abc123"]);
 
   assert.equal(result.status, 0, result.stderr);
@@ -103,6 +99,7 @@ test.each([
   [["--tag"], 1, /--tag needs a value/u],
   [["--tag", ""], 1, /--tag needs a value/u],
 ] as const)("arguments %j exit %s", (args, status, message) => {
+  const { run } = setup();
   const result = run([...args]);
 
   assert.equal(result.status, status, result.stderr);
@@ -111,6 +108,7 @@ test.each([
 });
 
 test("a machine without docker is refused before anything runs", () => {
+  const { run, stand } = setup();
   rmSync(join(stand.bin, "docker"));
   const result = run();
 
@@ -120,6 +118,7 @@ test("a machine without docker is refused before anything runs", () => {
 });
 
 test("a failed build stops with the status of docker", () => {
+  const { run } = setup();
   const result = run(["--tag", "t1"], { FAIL_BUILD: "2" });
 
   assert.equal(result.status, 7);
@@ -130,6 +129,7 @@ test.each([
   [1, 0],
   [2, 1],
 ])("engine probe failing %s time(s) exits %s", (fails, status) => {
+  const { run } = setup();
   const result = run(["--tag", "t1"], { PROBE_FAILS: String(fails) });
 
   assert.equal(result.status, status, result.stderr);

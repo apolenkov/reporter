@@ -18,6 +18,14 @@ afterEach(() => {
   for (const dir of directories.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
 
+function answerHealthyPageScript(source: string, probe: FullProbe): unknown {
+  if (source === "location.pathname") return "/fixture";
+  if (source.includes("const GEOM =")) return probe;
+  if (source.includes("await axe.run")) return [];
+  if (source.includes("const n = S.req")) return 0;
+  return `${url}|base`;
+}
+
 describe("full traversal after failed batch recovery", () => {
   it.each([false, true])(
     "retains completed evidence and stops dependent work (changed=%s)",
@@ -112,11 +120,7 @@ describe("full traversal after failed batch recovery", () => {
               failed = true;
               throw new Error("PRIMARY timeout");
             }
-            if (source === "location.pathname") return "/fixture";
-            if (source.includes("const GEOM =")) return probe;
-            if (source.includes("await axe.run")) return [];
-            if (source.includes("const n = S.req")) return 0;
-            return `${url}|base`;
+            return answerHealthyPageScript(source, probe);
           },
         },
       };

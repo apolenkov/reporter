@@ -39,7 +39,7 @@ describe("publishCompareAndSet", () => {
   it("matches every lifecycle and boundary field and passes data verbatim", async () => {
     const db = client(1);
 
-    await expect(publishCompareAndSet(db, "report-1", expected, data)).resolves.toBe(
+    await expect(publishCompareAndSet(db, "report-1", { expected, data })).resolves.toBe(
       "transitioned",
     );
 
@@ -56,10 +56,8 @@ describe("publishCompareAndSet", () => {
     const db = client(1);
 
     await expect(
-      publishCompareAndSet(
-        db,
-        "report-1",
-        {
+      publishCompareAndSet(db, "report-1", {
+        expected: {
           ...expected,
           status: "published",
           periodState: "archived",
@@ -69,7 +67,7 @@ describe("publishCompareAndSet", () => {
           publishedById: "user-1",
         },
         data,
-      ),
+      }),
     ).resolves.toBe("archived");
     expect(db.report.updateMany).not.toHaveBeenCalled();
     expect(db.report.findUnique).not.toHaveBeenCalled();
@@ -79,10 +77,8 @@ describe("publishCompareAndSet", () => {
     const db = client(1);
 
     await expect(
-      publishCompareAndSet(
-        db,
-        "report-1",
-        {
+      publishCompareAndSet(db, "report-1", {
+        expected: {
           ...expected,
           status: "published",
           periodState: "published",
@@ -91,7 +87,7 @@ describe("publishCompareAndSet", () => {
           publishedById: "user-1",
         },
         data,
-      ),
+      }),
     ).resolves.toBe("raced");
     expect(db.report.updateMany).not.toHaveBeenCalled();
     expect(db.report.findUnique).not.toHaveBeenCalled();
@@ -105,7 +101,7 @@ describe("publishCompareAndSet", () => {
   ] as const)("classifies a zero-row %s result", async (_name, current, outcome) => {
     const db = client(0, current);
 
-    await expect(publishCompareAndSet(db, "report-1", expected, data)).resolves.toBe(outcome);
+    await expect(publishCompareAndSet(db, "report-1", { expected, data })).resolves.toBe(outcome);
     expect(db.report.findUnique).toHaveBeenCalledWith({
       where: { id: "report-1" },
       select: { archived: true, periodStatus: true },

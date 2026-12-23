@@ -1,21 +1,40 @@
-import type { AdminActionLogEvent } from "@weeklyreport/shared";
+import { type AdminActionLogEvent, formatOrganizationMomentWithYear } from "@weeklyreport/shared";
 
 import type { AppLocale } from "../../../i18n/config";
 import { createTranslatorFor } from "../../../i18n/translate";
 
-// Renders in the viewer's local timezone while honoring the active UI locale;
+// Renders on the organization clock with the year for older records;
 // unparseable values render as a hyphen sentinel in the log table.
-export function formatTimestamp(value: string, locale: AppLocale = "en"): string {
+export function formatTimestamp(value: string, locale: AppLocale, timeZone: string): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "-";
-  return new Intl.DateTimeFormat(locale === "en" ? "en-US" : "ru-RU", {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(date);
+  return formatOrganizationMomentWithYear(date, timeZone, locale);
 }
 
 const SHORT_ID_TAIL = 8;
 const SHORT_ID_MAX = 16;
+
+// Actor ids the API writes for events that no person made.
+const ACTOR_LABEL_KEYS = {
+  system: "actionLog.actorSystem",
+  anonymous: "actionLog.actorAnonymous",
+} as const;
+
+/**
+ * Words for a record's actor, so that no raw id stands where a name belongs.
+ * A `null` name means the loaded directory has no such person; `undefined`
+ * means the directory itself has not loaded.
+ */
+export function actorLabel(
+  userId: string,
+  userName: string | null | undefined,
+  locale: AppLocale,
+): string {
+  if (userName) return userName;
+  const t = createTranslatorFor(locale, "adminOps");
+  if (userId === "system" || userId === "anonymous") return t(ACTOR_LABEL_KEYS[userId]);
+  return userName === null ? t("actionLog.actorDeleted") : t("actionLog.actorUnknown");
+}
 
 /** Keeps the distinctive tail of a long id; the full value belongs in a title or copy action. */
 export function shortId(value: string): string {
@@ -164,18 +183,4 @@ export function reasonLabel(reason: string, locale: AppLocale = "en"): string {
   return t("actionLog.unknownReason");
 }
 
-export async function copyToClipboard(text: string): Promise<boolean> {
-  try {
-    const clipboard =
-      typeof navigator === "undefined"
-        ? undefined
-        : (navigator as Navigator & { clipboard?: Clipboard }).clipboard;
-    if (clipboard) {
-      await clipboard.writeText(text);
-      return true;
-    }
-  } catch {
-    /* fallthrough */
-  }
-  return false;
-}
+export { copyToClipboard } from "../../../shared/lib/runtime/clipboard";

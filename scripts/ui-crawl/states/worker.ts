@@ -39,11 +39,15 @@ function authBatch(browser: Browser, commands: readonly (readonly string[])[]): 
   }
 }
 
+interface Credentials {
+  role: Role;
+  password: string;
+}
+
 function attemptLogin(
   browser: Browser,
   config: Pick<Config, "url">,
-  role: Role,
-  password: string,
+  { role, password }: Credentials,
 ): boolean {
   pace("auth", AUTH_COST);
   authBatch(browser, [
@@ -69,11 +73,10 @@ function attemptLogin(
 function tryLogin(
   browser: Browser,
   config: Pick<Config, "url">,
-  role: Role,
-  password: string,
+  credentials: Credentials,
 ): Readonly<{ success: boolean; error: unknown }> {
   try {
-    const success = attemptLogin(browser, config, role, password);
+    const success = attemptLogin(browser, config, credentials);
     return {
       success,
       error: success ? null : new Error("Authentication callback did not return to the stand"),
@@ -87,12 +90,11 @@ function tryLogin(
 export function login(
   browser: Browser,
   config: Pick<Config, "url">,
-  role: Role,
-  password: string,
+  credentials: Credentials,
 ): void {
   let cause: unknown;
   for (let attempt = 1; attempt <= LOGIN_ATTEMPTS; attempt += 1) {
-    const result = tryLogin(browser, config, role, password);
+    const result = tryLogin(browser, config, credentials);
     if (result.success) {
       browser.batch(CLEAR_COMMANDS);
       return;
@@ -100,7 +102,9 @@ export function login(
     cause = result.error;
     if (attempt < LOGIN_ATTEMPTS) sleep(LOGIN_BACKOFF_MS);
   }
-  throw new Error(`Sign-in as ${role.name} failed after ${LOGIN_ATTEMPTS} attempts`, { cause });
+  throw new Error(`Sign-in as ${credentials.role.name} failed after ${LOGIN_ATTEMPTS} attempts`, {
+    cause,
+  });
 }
 
 /** Shot paths in the report are relative to the output directory. */
@@ -126,52 +130,69 @@ function relativize(name: string, pages: readonly PageRecord[], findings: readon
   };
 }
 
-type Session = Readonly<{ browser: Browser; config: Config; role: Role }>;
+type Session = Readonly<{
+  browser: Browser;
+  config: Config;
+  role: Role;
+  landing: string;
+  signIn: () => void;
+}>;
 
-function crawlWidth(
-  { browser, config, role }: Session,
-  width: number,
-  landing: string,
-  signIn: () => void,
-): RunRecord {
-  const name = `${role.name}-${width}`;
+/** Creates the output folders of one width and its page context, and sets the viewport. */
+function openWidth(session: Session, width: number, name: string): Ctx {
+  const { browser, config, role, signIn } = session;
   const dir = join(config.out, "shots", name);
   mkdirSync(dir, { recursive: true });
   mkdirSync(join(config.out, "video"), { recursive: true });
-  const findings: Finding[] = [];
-  const ctx: Ctx = {
-    browser,
-    config,
-    role,
-    width,
-    dir,
-    findings,
-    signIn,
-  };
+  const ctx: Ctx = { browser, config, role, width, dir, findings: [], signIn };
   const height = width === MOBILE_WIDTH ? MOBILE_HEIGHT : DEFAULT_HEIGHT;
   browser.batch([["set", "viewport", String(width), String(height)]]);
-  const finishRecording = beginRecording(ctx, `video/${name}.webm`);
+  return ctx;
+}
+
+/** Crawls the pages under a video recording, which is finished even when the crawl throws. */
+function recordPages(ctx: Ctx, landing: string, videoPath: string) {
+  const finishRecording = beginRecording(ctx, videoPath);
   const start = performance.now();
   let pages: readonly PageRecord[];
   let video: string | null;
   let ms: number;
   try {
     pages =
-      config.mode === "full"
+      ctx.config.mode === "full"
         ? crawlFullPages(ctx, landing, axeSource)
         : crawlPages(ctx, landing, axeSource);
     ms = Math.round(performance.now() - start);
   } finally {
     video = finishRecording();
   }
+  return { pages, video, ms };
+}
+
+function crawlWidth(session: Session, width: number): RunRecord {
+  const { config, role, landing } = session;
+  const name = `${role.name}-${width}`;
+  const ctx = openWidth(session, width, name);
+  const { pages, video, ms } = recordPages(ctx, landing, `video/${name}.webm`);
   return {
     role: role.name,
     state: config.state,
     width,
     ms,
     video,
-    ...relativize(name, pages, findings),
+    ...relativize(name, pages, ctx.findings),
   };
+}
+
+/** Writes what the browser session of a role cost: stalls, restarts and time per command. */
+function writeProfile(config: Config, role: Role, browser: Browser): void {
+  writeJson(join(config.out, `profile-${role.name}.json`), {
+    stalls: browser.stalls,
+    restarts: browser.restarts,
+    calls: Object.fromEntries(
+      [...browser.profile].map(([k, v]) => [k, { calls: v.calls, ms: Math.round(v.ms) }]),
+    ),
+  });
 }
 
 /** Crawls one role at every width inside a single browser session; one video per width. */
@@ -183,23 +204,19 @@ export function crawlRole(config: Config, role: Role, password: string): readonl
   configureRate("auth", ledger("auth"), AUTH_BUDGET);
   const browser = createBrowser(role.name);
   using cleanup = new DisposableStack();
-  cleanup.defer(() => browser.close());
   cleanup.defer(() => {
-    writeJson(join(config.out, `profile-${role.name}.json`), {
-      stalls: browser.stalls,
-      restarts: browser.restarts,
-      calls: Object.fromEntries(
-        [...browser.profile].map(([k, v]) => [k, { calls: v.calls, ms: Math.round(v.ms) }]),
-      ),
-    });
+    browser.close();
   });
-  login(browser, config, role, password);
+  cleanup.defer(() => {
+    writeProfile(config, role, browser);
+  });
+  const signIn = (): void => {
+    login(browser, config, { role, password });
+  };
+  signIn();
   const landing = String(browser.evaluate("location.href"));
-  return config.widths.map((width) =>
-    crawlWidth({ browser, config, role }, width, landing, () => {
-      login(browser, config, role, password);
-    }),
-  );
+  const session: Session = { browser, config, role, landing, signIn };
+  return config.widths.map((width) => crawlWidth(session, width));
 }
 
 export function writeJson(file: string, data: unknown): void {

@@ -1,7 +1,7 @@
 "use client";
 
 import type { AppSettings } from "@weeklyreport/shared";
-import { Input } from "@weeklyreport/ui/components/ui/forms/controls";
+import { Checkbox, Input } from "@weeklyreport/ui/components/ui/forms/controls";
 import { Field } from "@weeklyreport/ui/components/ui/forms/field";
 import type { ReactNode } from "react";
 import { type JSX, useState } from "react";
@@ -110,12 +110,11 @@ export function ToggleField({
 }): JSX.Element {
   return (
     <label className={TOGGLE_CARD_CLASS}>
-      <input
+      <Checkbox
         name={name}
-        type="checkbox"
         checked={checked}
         onChange={(e) => onChange(e.target.checked)}
-        className="mt-1 h-4 w-4 rounded border-[var(--color-border)] accent-[var(--color-brand-accent)]"
+        className="mt-1"
       />
       <span>
         <span className="block font-medium">{title}</span>

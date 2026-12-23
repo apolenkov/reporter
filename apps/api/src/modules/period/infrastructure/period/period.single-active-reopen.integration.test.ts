@@ -29,11 +29,7 @@ const noopInvalidate: AnalyticsCacheInvalidator = () => Promise.resolve();
 const noGatingReopenPolicy: ReopenPolicyReader = () =>
   Promise.resolve({ allowReopenAfterPublish: true, reopenWindowHours: 0 });
 
-function reopenedPeriodState(
-  archived: boolean,
-  periodStatus: "published" | "reopened",
-): "archived" | "open" | "published" {
-  if (archived) return "archived";
+function reopenedPeriodState(periodStatus: "published" | "reopened"): "open" | "published" {
   if (periodStatus === "reopened") return "open";
   return "published";
 }
@@ -79,7 +75,6 @@ describe("PeriodService single-active-reopen guard (integration)", () => {
     id: string,
     periodStatus: "published" | "reopened",
     periodStart: string,
-    archived = false,
   ): Promise<void> {
     await prisma.report.create({
       data: {
@@ -91,10 +86,10 @@ describe("PeriodService single-active-reopen guard (integration)", () => {
         // canonical periodState to 'open' (the reopen transition's asymmetry).
         status: "published",
         periodStatus,
-        periodState: reopenedPeriodState(archived, periodStatus),
+        periodState: reopenedPeriodState(periodStatus),
         publishedAt: new Date(periodStart),
         ...(periodStatus === "reopened" ? { reopenedAt: new Date(periodStart) } : {}),
-        archived,
+        archived: false,
         publishedSnapshot: publishedSnapshotFixture({
           reportId: id,
           periodStart,
@@ -204,7 +199,9 @@ describe("PeriodService single-active-reopen guard (integration)", () => {
     return {
       service: pausedService,
       ready: ready.promise,
-      resume: () => resume.resolve(undefined),
+      resume: () => {
+        resume.resolve(undefined);
+      },
     };
   }
 
@@ -323,28 +320,27 @@ describe("PeriodService single-active-reopen guard (integration)", () => {
         }),
       ]);
       expect(waiter).not.toBe(holder);
-      const deadline = Date.now() + ADVISORY_WAIT_TIMEOUT_MS;
-      let observedWait = false;
-      while (Date.now() < deadline) {
-        const rows = await prisma.$queryRaw<{ blocked: boolean }[]>`
-          SELECT EXISTS (
-            SELECT 1 FROM pg_locks
-            WHERE pid = ${waiter}::int
-              AND locktype = 'advisory'
-              AND NOT granted
-          ) AND ${holder}::int = ANY(pg_blocking_pids(${waiter}::int)) AS blocked
-        `;
-        if (headState.finished)
-          throw new Error("Head reopen finished before the advisory barrier was released.", {
-            cause: await headOutcome,
-          });
-        if (expectDefined(rows[0]).blocked) {
-          observedWait = true;
-          break;
+      const waitForAdvisoryBarrier = async (): Promise<boolean> => {
+        const deadline = Date.now() + ADVISORY_WAIT_TIMEOUT_MS;
+        while (Date.now() < deadline) {
+          const rows = await prisma.$queryRaw<{ blocked: boolean }[]>`
+            SELECT EXISTS (
+              SELECT 1 FROM pg_locks
+              WHERE pid = ${waiter}::int
+                AND locktype = 'advisory'
+                AND NOT granted
+            ) AND ${holder}::int = ANY(pg_blocking_pids(${waiter}::int)) AS blocked
+          `;
+          if (headState.finished)
+            throw new Error("Head reopen finished before the advisory barrier was released.", {
+              cause: await headOutcome,
+            });
+          if (expectDefined(rows[0]).blocked) return true;
+          await new Promise((resolve) => setTimeout(resolve, ADVISORY_POLL_INTERVAL_MS));
         }
-        await new Promise((resolve) => setTimeout(resolve, ADVISORY_POLL_INTERVAL_MS));
-      }
-      expect(observedWait).toBe(true);
+        return false;
+      };
+      expect(await waitForAdvisoryBarrier()).toBe(true);
       expect(await readPeriodState(PUBLISHED_A)).toEqual(before);
     } finally {
       releaseBlocker.resolve(undefined);

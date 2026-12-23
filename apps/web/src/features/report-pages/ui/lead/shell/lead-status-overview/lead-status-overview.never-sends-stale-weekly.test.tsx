@@ -155,8 +155,12 @@ describe("LeadForm Overview", () => {
     const slidesLink = slideLinks[0];
     if (!slidesLink) throw new Error("Expected a Slides link");
     await user.click(slidesLink);
-    expect(confirm).toHaveBeenCalledOnce();
+    expect(confirm).not.toHaveBeenCalled();
+    const dialog = await screen.findByRole("alertdialog", { name: "Leave without saving?" });
+    expect(dialog).toBeVisible();
     expect(title).toHaveValue("Unsaved weekly title");
+    await user.click(within(dialog).getByRole("button", { name: "Stay" }));
+    await vi.waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
 
     await user.click(screen.getByTestId(`activity-fields-cancel-${ACTIVITY_ID}`));
     expect(screen.getByTestId(`activity-fields-edit-${ACTIVITY_ID}`)).toHaveFocus();

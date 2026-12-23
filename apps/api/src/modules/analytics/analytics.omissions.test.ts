@@ -1,7 +1,7 @@
 // How many unfinished risks and decisions an analytics reader is told a period
 // leaves out (openspec: lead-incomplete-record-drafts). The totals
 // follow the same snapshot, readable sections, lead and Product as the facts.
-import type { RecordOmission, UserSession } from "@weeklyreport/shared";
+import { omitProperties, type RecordOmission, type UserSession } from "@weeklyreport/shared";
 import { describe, expect, it, vi } from "vitest";
 
 import type { PrismaService } from "../../infrastructure/prisma/prisma.service.js";
@@ -216,7 +216,7 @@ describe("AnalyticsPrismaRepository omission totals", () => {
 
   it("answers zero for a counted period and unknown for a legacy one", async () => {
     const counted = repositoryFor([{ ...ownSection, recordOmission: { version: 1, buckets: [] } }]);
-    const { recordOmission: _dropped, ...legacySection } = ownSection;
+    const legacySection = omitProperties(ownSection, ["recordOmission"]);
     const legacy = repositoryFor([legacySection]);
 
     const [countedVelocity] = await counted.leadVelocity(INPUT, head);

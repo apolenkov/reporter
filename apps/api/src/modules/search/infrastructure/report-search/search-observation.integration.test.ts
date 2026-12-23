@@ -99,10 +99,9 @@ describe("search content and omissions share one observation (PostgreSQL)", () =
       const pending = service.query(input, actor);
       try {
         const timeout = Promise.withResolvers<never>();
-        const timer = setTimeout(
-          () => timeout.reject(new Error("Search did not reach the omission barrier")),
-          3000,
-        );
+        const timer = setTimeout(() => {
+          timeout.reject(new Error("Search did not reach the omission barrier"));
+        }, 3000);
         try {
           await Promise.race([
             Promise.all([hitsRead.promise, omissionsGate.paused]),

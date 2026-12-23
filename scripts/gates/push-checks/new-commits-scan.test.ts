@@ -1,0 +1,70 @@
+import { spawnSync } from "node:child_process";
+import { copyFileSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+
+import { afterEach, beforeEach, describe, expect, test } from "vitest";
+
+const GIT_BIN = "/usr/bin/git";
+const SCANNER = resolve("scripts/gates/secret-scan.ts");
+const CONFIG = ".gitleaks.toml";
+const CONTROL_FAILED = 3;
+const SCAN_TIMEOUT_MS = 30_000;
+// Built from parts so the credential shape is never stored in Git.
+const PLANTED = `token=${["gh", "p_"].join("")}R7kP2mXq9ZtL4vBn8WcD1sYh6JfA3gUe5NoE\n`;
+const ALLOW_EVERYTHING = '[extend]\nuseDefault = true\n[[allowlists]]\nregexes = [".*"]\n';
+
+const roots: string[] = [];
+
+// Never falls back to a directory: git would then write into the real repository.
+const fixtureRoot = (): string => {
+  const root = roots.at(-1);
+  if (root === undefined) throw new Error("no fixture repository");
+  return root;
+};
+
+const git = (...args: readonly string[]): void => {
+  const result = spawnSync(GIT_BIN, args, { cwd: fixtureRoot(), encoding: "utf8" });
+  if (result.status !== 0) throw new Error(result.stderr);
+};
+
+const commitFile = (name: string, content: string): void => {
+  writeFileSync(join(fixtureRoot(), name), content);
+  git("add", "-A");
+  git("commit", "-q", "-m", `chore: write ${name}`);
+};
+
+const scanNewCommits = (): number | null =>
+  spawnSync(process.execPath, [SCANNER, "--commits", "base..HEAD"], { cwd: fixtureRoot() }).status;
+
+describe("the secret scan of new commits", () => {
+  beforeEach(() => {
+    roots.push(mkdtempSync(join(tmpdir(), "new-commits-scan-")));
+    git("init", "-q", "-b", "main");
+    git("config", "user.email", "fixture@example.invalid");
+    git("config", "user.name", "fixture");
+    copyFileSync(resolve(CONFIG), join(fixtureRoot(), CONFIG));
+    commitFile("readme.txt", "base\n");
+    git("tag", "base");
+  });
+
+  afterEach(() => {
+    for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
+  });
+
+  test("passes clean commits", { timeout: SCAN_TIMEOUT_MS }, () => {
+    commitFile("clean.txt", "clean\n");
+    expect(scanNewCommits()).toBe(0);
+  });
+
+  test("stops a commit with a secret", { timeout: SCAN_TIMEOUT_MS }, () => {
+    commitFile("leak.txt", PLANTED);
+    expect(scanNewCommits()).toBe(1);
+  });
+
+  test("stops when the same push switches the rules off", { timeout: SCAN_TIMEOUT_MS }, () => {
+    commitFile(CONFIG, ALLOW_EVERYTHING);
+    commitFile("leak.txt", PLANTED);
+    expect(scanNewCommits()).toBe(CONTROL_FAILED);
+  });
+});

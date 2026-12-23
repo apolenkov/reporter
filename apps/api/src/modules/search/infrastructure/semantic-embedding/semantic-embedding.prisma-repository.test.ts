@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { PrismaService } from "../../../../infrastructure/prisma/prisma.service.js";
+import type { PrismaService } from "../../../../infrastructure/prisma/prisma.service.js";
 import { SemanticEmbeddingPrismaRepository } from "./semantic-embedding.prisma-repository.js";
 
 const scope = {

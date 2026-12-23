@@ -59,6 +59,9 @@ function makePrisma(opts: PrismaStubOptions = {}): PrismaService {
       findUnique: () => Promise.resolve({ shortName: "Demo", fullName: "Product Team" }),
       upsert: () => Promise.resolve({ shortName: "Demo", fullName: "Product Team" }),
     },
+    appSettings: {
+      findUnique: () => Promise.resolve({ defaultTimezone: "Europe/Moscow" }),
+    },
   };
   return stub as unknown as PrismaService;
 }
@@ -88,12 +91,10 @@ describe("buildPdfExportSession", () => {
   });
 
   it("returns null for a deactivated requester", async () => {
-    const result = await buildPdfExportSession(
-      REPORT_ID,
-      REQUESTER_ID,
-      makePrisma({ isActive: false }),
-      notRevoked,
-    );
+    const result = await buildPdfExportSession(REPORT_ID, REQUESTER_ID, {
+      prisma: makePrisma({ isActive: false }),
+      sessionRevocation: notRevoked,
+    });
 
     expect(result).toBeNull();
   });
@@ -102,34 +103,28 @@ describe("buildPdfExportSession", () => {
     // A `requestedBy` whose User.findUnique returns null is barred — a
     // hard-deleted account must not keep exporting on a stale 5-min token even
     // though the revoked-set fast path never fired for it.
-    const result = await buildPdfExportSession(
-      REPORT_ID,
-      REQUESTER_ID,
-      makePrisma({ missingUser: true }),
-      notRevoked,
-    );
+    const result = await buildPdfExportSession(REPORT_ID, REQUESTER_ID, {
+      prisma: makePrisma({ missingUser: true }),
+      sessionRevocation: notRevoked,
+    });
 
     expect(result).toBeNull();
   });
 
   it("returns null for a revoked requester (fast path)", async () => {
-    const result = await buildPdfExportSession(
-      REPORT_ID,
-      REQUESTER_ID,
-      makePrisma({ isActive: true }),
-      { isRevoked: () => Promise.resolve(true) },
-    );
+    const result = await buildPdfExportSession(REPORT_ID, REQUESTER_ID, {
+      prisma: makePrisma({ isActive: true }),
+      sessionRevocation: { isRevoked: () => Promise.resolve(true) },
+    });
 
     expect(result).toBeNull();
   });
 
   it("rebuilds a scoped session for an active requester", async () => {
-    const result = await buildPdfExportSession(
-      REPORT_ID,
-      REQUESTER_ID,
-      makePrisma({ reportingGroupId: "group-7" }),
-      notRevoked,
-    );
+    const result = await buildPdfExportSession(REPORT_ID, REQUESTER_ID, {
+      prisma: makePrisma({ reportingGroupId: "group-7" }),
+      sessionRevocation: notRevoked,
+    });
 
     expect(result).not.toBeNull();
     expect(result?.userId).toBe(REQUESTER_ID);

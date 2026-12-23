@@ -292,7 +292,7 @@ describe("ExportPdfButton", () => {
       await Promise.resolve();
     });
     await waitFor(() => {
-      expect(toastError).toHaveBeenCalledWith("replacement request failed");
+      expect(toastError).toHaveBeenCalledWith("Failed to start PDF export");
       expect(button).toBeEnabled();
       expect(button).not.toHaveAttribute("aria-busy");
     });

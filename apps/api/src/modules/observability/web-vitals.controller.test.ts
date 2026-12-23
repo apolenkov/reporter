@@ -46,16 +46,18 @@ describe("WebVitalsController.record", () => {
   });
 
   it("rejects a missing value with 400 and records nothing", async () => {
-    expect(() => controller.record({ name: "LCP", id: "v1-abc" })).toThrow(BadRequestException);
+    expect(() => {
+      controller.record({ name: "LCP", id: "v1-abc" });
+    }).toThrow(BadRequestException);
 
     expect(await countFor(webVitalLcp, "navigate")).toBe(0);
     expect(await countFor(webVitalLcp, "other")).toBe(0);
   });
 
   it("rejects a non-numeric value with 400 and records nothing", async () => {
-    expect(() => controller.record({ name: "LCP", value: "slow", id: "v1-abc" })).toThrow(
-      BadRequestException,
-    );
+    expect(() => {
+      controller.record({ name: "LCP", value: "slow", id: "v1-abc" });
+    }).toThrow(BadRequestException);
 
     expect(await countFor(webVitalLcp, "other")).toBe(0);
   });
@@ -63,34 +65,34 @@ describe("WebVitalsController.record", () => {
   it.each([Number.POSITIVE_INFINITY, Number.NaN])(
     "rejects non-finite value %s with 400 and records nothing",
     async (value) => {
-      expect(() =>
+      expect(() => {
         controller.record({
           name: "LCP",
           value,
           id: "x",
-        }),
-      ).toThrow(BadRequestException);
+        });
+      }).toThrow(BadRequestException);
 
       expect(await countFor(webVitalLcp, "other")).toBe(0);
     },
   );
 
   it("rejects a negative value with 400 and records nothing", async () => {
-    expect(() => controller.record({ name: "LCP", value: -1e308, id: "x" })).toThrow(
-      BadRequestException,
-    );
+    expect(() => {
+      controller.record({ name: "LCP", value: -1e308, id: "x" });
+    }).toThrow(BadRequestException);
 
     expect(await countFor(webVitalLcp, "other")).toBe(0);
   });
 
   it("rejects a value above the shared maximum with 400 and records nothing", async () => {
-    expect(() =>
+    expect(() => {
       controller.record({
         name: "LCP",
         value: MAX_WEB_VITAL_VALUE + 1,
         id: "oversized",
-      }),
-    ).toThrow(BadRequestException);
+      });
+    }).toThrow(BadRequestException);
 
     expect(await countFor(webVitalLcp, "other")).toBe(0);
   });
@@ -141,13 +143,15 @@ describe("WebVitalsController.record", () => {
   });
 
   it("rejects an empty id with 400", () => {
-    expect(() => controller.record({ name: "LCP", value: 1, id: "" })).toThrow(BadRequestException);
+    expect(() => {
+      controller.record({ name: "LCP", value: 1, id: "" });
+    }).toThrow(BadRequestException);
   });
 
   it("rejects an unknown metric name with 400 and records nothing", async () => {
-    expect(() => controller.record({ name: "BOGUS", value: 1, id: "v1-abc" })).toThrow(
-      BadRequestException,
-    );
+    expect(() => {
+      controller.record({ name: "BOGUS", value: 1, id: "v1-abc" });
+    }).toThrow(BadRequestException);
 
     for (const histogram of ALL_VITALS) {
       expect(await countFor(histogram, "other")).toBe(0);

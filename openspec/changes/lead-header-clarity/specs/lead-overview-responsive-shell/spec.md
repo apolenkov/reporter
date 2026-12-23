@@ -1,10 +1,10 @@
 ## ADDED Requirements
 
-### Requirement: Submit confirmation prioritizes setting unset product or activity statuses
+### Requirement: Submit confirmation prioritizes setting unset statuses
 
-When product or activity statuses are unset at submission, the submit confirmation MUST present "Set
-statuses first" at least as prominently as the promotion confirmation, MUST place initial focus on it,
-and MUST name every product or activity that would be promoted to On Track. The dialog MUST NOT describe
+When product, activity or own stage statuses are unset at submission, the submit confirmation MUST
+present "Set statuses first" at least as prominently as the promotion confirmation, MUST place initial
+focus on it, and MUST name everything that would be promoted to On Track. The dialog MUST NOT describe
 a silent green status.
 
 #### Scenario: Products have no status
@@ -21,7 +21,10 @@ a silent green status.
 - **AND** "Set statuses first" is at least as prominent as the promotion confirmation
 - **AND** initial focus is on "Set statuses first"
 
-#### Scenario: No product status is unset
+#### Scenario: Only own stages have no status
 
 - **WHEN** all product and activity statuses are set and only own stages are unset
-- **THEN** the existing stage promotion warning remains and the confirmation stays the primary action
+- **THEN** the list names each stage that would be marked On Track
+- **AND** "Set statuses first" is at least as prominent as the promotion confirmation
+- **AND** initial focus is on "Set statuses first"
+- **AND** activating it opens the status editor that holds the stages

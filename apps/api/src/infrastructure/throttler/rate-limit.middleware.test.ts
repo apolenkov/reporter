@@ -213,7 +213,11 @@ describe("rate-limit middleware — product-feedback limiter budget", () => {
       expect(statuses.slice(0, 30).every((status) => status === 204)).toBe(true);
       expect(statuses[30]).toBe(429);
     } finally {
-      await new Promise<void>((resolve) => server.close(() => resolve()));
+      await new Promise<void>((resolve) =>
+        server.close(() => {
+          resolve();
+        }),
+      );
     }
   });
 });

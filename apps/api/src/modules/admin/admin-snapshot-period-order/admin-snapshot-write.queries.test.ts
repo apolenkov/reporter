@@ -44,7 +44,7 @@ describe("saveSnapshot — reporting-group integrity", () => {
       policies: [],
     };
 
-    await expect(saveSnapshot(prisma, undefined, malformedSnapshot as never)).rejects.toThrow(
+    await expect(saveSnapshot(prisma, malformedSnapshot as never)).rejects.toThrow(
       /reportingGroupId/,
     );
     expect(transaction).not.toHaveBeenCalled();
@@ -134,7 +134,7 @@ describe("saveSnapshot — reporting-group integrity", () => {
 
     let error: unknown;
     try {
-      await saveSnapshot(prisma, undefined, malformedSnapshot as never);
+      await saveSnapshot(prisma, malformedSnapshot as never);
     } catch (error_) {
       error = error_;
     }
@@ -184,7 +184,7 @@ describe("saveSnapshot — period order", () => {
       policies: [],
     };
 
-    await expect(saveSnapshot(prisma, undefined, invertedSnapshot as never)).rejects.toMatchObject({
+    await expect(saveSnapshot(prisma, invertedSnapshot as never)).rejects.toMatchObject({
       issues: [
         expect.objectContaining({
           path: ["periods", 0, "periodEnd"],
@@ -245,7 +245,7 @@ describe("saveSnapshot — period order", () => {
 
     let error: unknown;
     try {
-      await saveSnapshot(prisma, undefined, invertedSnapshot as never);
+      await saveSnapshot(prisma, invertedSnapshot as never);
     } catch (error_) {
       error = error_;
     }
@@ -314,7 +314,7 @@ describe("saveSnapshot — period order", () => {
 
     let error: unknown;
     try {
-      await saveSnapshot(prisma, undefined, reopenedSnapshot as never);
+      await saveSnapshot(prisma, reopenedSnapshot as never);
     } catch (error_) {
       error = error_;
     }
@@ -364,7 +364,7 @@ describe("saveSnapshot — period order", () => {
       policies: [],
     };
 
-    await expect(saveSnapshot(prisma, undefined, oneDaySnapshot as never)).rejects.toBe(failure);
+    await expect(saveSnapshot(prisma, oneDaySnapshot as never)).rejects.toBe(failure);
     expect(transaction).toHaveBeenCalledOnce();
   });
 });
@@ -401,7 +401,7 @@ describe("saveSnapshot — deterministic pre-transaction validation", () => {
       policies: [],
     };
 
-    await expect(saveSnapshot(prisma, undefined, duplicateEmailSnapshot as never)).rejects.toThrow(
+    await expect(saveSnapshot(prisma, duplicateEmailSnapshot as never)).rejects.toThrow(
       /User email duplicates users\[0\]/,
     );
     expect(transaction).not.toHaveBeenCalled();
@@ -427,7 +427,7 @@ describe("saveSnapshot — concurrent identity collisions", () => {
     const transaction = vi.fn().mockRejectedValue(collision);
     const prisma = { $transaction: transaction } as unknown as PrismaService;
 
-    await expect(saveSnapshot(prisma, undefined, emptySnapshot)).rejects.toBeInstanceOf(
+    await expect(saveSnapshot(prisma, emptySnapshot)).rejects.toBeInstanceOf(
       AdminSnapshotConflictError,
     );
   });
@@ -437,7 +437,7 @@ describe("saveSnapshot — concurrent identity collisions", () => {
     const transaction = vi.fn().mockRejectedValue(failure);
     const prisma = { $transaction: transaction } as unknown as PrismaService;
 
-    await expect(saveSnapshot(prisma, undefined, emptySnapshot)).rejects.toBe(failure);
+    await expect(saveSnapshot(prisma, emptySnapshot)).rejects.toBe(failure);
   });
 });
 
@@ -470,7 +470,10 @@ describe("lockReminderRestoreGraph — canonical policy ownership locks", () => 
     };
 
     await expect(
-      lockReminderRestoreGraph(tx as never, [ruleId], [targetPolicyId]),
+      lockReminderRestoreGraph(tx as never, {
+        ruleIds: [ruleId],
+        targetPolicyIds: [targetPolicyId],
+      }),
     ).rejects.toBeInstanceOf(AdminSnapshotConflictError);
   });
 
@@ -486,7 +489,11 @@ describe("lockReminderRestoreGraph — canonical policy ownership locks", () => 
       },
     };
 
-    await lockReminderRestoreGraph(tx as never, [], [], [REPORT_ID]);
+    await lockReminderRestoreGraph(tx as never, {
+      ruleIds: [],
+      targetPolicyIds: [],
+      reportIds: [REPORT_ID],
+    });
 
     expect(tx.reminderRule.findMany).toHaveBeenNthCalledWith(1, {
       where: { OR: [{ reportId: { in: [REPORT_ID] } }] },

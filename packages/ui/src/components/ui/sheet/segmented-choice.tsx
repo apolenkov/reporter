@@ -12,6 +12,15 @@ export interface SegmentedChoiceOption<T extends string> {
   readonly label: string;
 }
 
+interface SegmentedChoiceProps<T extends string> {
+  readonly label: string;
+  readonly options: readonly SegmentedChoiceOption<T>[];
+  readonly value: T | null;
+  readonly disabled?: boolean | undefined;
+  readonly describedBy?: string | undefined;
+  readonly onChange: (value: T) => void;
+}
+
 /**
  * One-press segmented choice: every option stays reachable, exposes its
  * pressed state (`aria-pressed`) and shares the 44px phone target floor.
@@ -23,14 +32,7 @@ export function SegmentedChoice<T extends string>({
   disabled = false,
   describedBy,
   onChange,
-}: {
-  readonly label: string;
-  readonly options: readonly SegmentedChoiceOption<T>[];
-  readonly value: T | null;
-  readonly disabled?: boolean | undefined;
-  readonly describedBy?: string | undefined;
-  readonly onChange: (value: T) => void;
-}): JSX.Element {
+}: SegmentedChoiceProps<T>): JSX.Element {
   return (
     <div role="group" aria-label={label} className="flex flex-wrap gap-1.5">
       {options.map((option) => (

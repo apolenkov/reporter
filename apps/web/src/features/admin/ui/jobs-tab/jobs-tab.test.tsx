@@ -79,6 +79,8 @@ function makeRecoveringMockTRPC() {
   return { ...mock, listQuery };
 }
 
+const TAB = <JobsTab timeZone="UTC" />;
+
 function renderTab(jobs: FailedJob[]) {
   const { proxy, captured, listQuery } = makeMockTRPC(jobs);
   const qc = new QueryClient({
@@ -91,7 +93,7 @@ function renderTab(jobs: FailedJob[]) {
       </QueryClientProvider>
     );
   }
-  render(<JobsTab />, { wrapper: Wrapper });
+  render(TAB, { wrapper: Wrapper });
   return { captured, listQuery };
 }
 
@@ -156,7 +158,7 @@ describe("JobsTab — BullMQ DLQ admin UI", () => {
         mutations: { retry: false },
       },
     });
-    render(<JobsTab />, {
+    render(TAB, {
       wrapper: ({ children }: { readonly children: ReactNode }) => (
         <QueryClientProvider client={qc}>
           <TRPCProxyContext.Provider value={proxy}>{children}</TRPCProxyContext.Provider>
@@ -204,7 +206,7 @@ describe("JobsTab — BullMQ DLQ admin UI", () => {
         mutations: { retry: false },
       },
     });
-    render(<JobsTab />, {
+    render(TAB, {
       wrapper: ({ children }: { readonly children: ReactNode }) => (
         <QueryClientProvider client={qc}>
           <TRPCProxyContext.Provider value={proxy}>{children}</TRPCProxyContext.Provider>
@@ -256,7 +258,7 @@ describe("JobsTab — BullMQ DLQ admin UI", () => {
         mutations: { retry: false },
       },
     });
-    render(<JobsTab />, {
+    render(TAB, {
       wrapper: ({ children }: { readonly children: ReactNode }) => (
         <QueryClientProvider client={qc}>
           <TRPCProxyContext.Provider value={proxy}>{children}</TRPCProxyContext.Provider>
@@ -290,7 +292,7 @@ describe("JobsTab — BullMQ DLQ admin UI", () => {
         mutations: { retry: false },
       },
     });
-    render(<JobsTab />, {
+    render(TAB, {
       wrapper: ({ children }: { readonly children: ReactNode }) => (
         <QueryClientProvider client={qc}>
           <TRPCProxyContext.Provider value={proxy}>{children}</TRPCProxyContext.Provider>
@@ -321,7 +323,7 @@ describe("JobsTab — BullMQ DLQ admin UI", () => {
         <TRPCProxyContext.Provider value={proxy}>{children}</TRPCProxyContext.Provider>
       </QueryClientProvider>
     );
-    const { rerender } = render(<JobsTab />, { wrapper });
+    const { rerender } = render(TAB, { wrapper });
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Failed to load list. The server is temporarily unavailable. Try again in a minute.",
@@ -337,7 +339,7 @@ describe("JobsTab — BullMQ DLQ admin UI", () => {
       },
     );
 
-    rerender(<JobsTab />);
+    rerender(<JobsTab timeZone="UTC" />);
     const searchInput = screen.getByLabelText("Search failed jobs");
     await userEvent.type(searchInput, "x");
     expect(logClientError).toHaveBeenCalledTimes(1);
@@ -400,7 +402,7 @@ describe("JobsTab — BullMQ DLQ admin UI", () => {
         </QueryClientProvider>
       );
     }
-    render(<JobsTab />, { wrapper: Wrapper });
+    render(TAB, { wrapper: Wrapper });
 
     // First page: 50 rows, still a further page.
     expect(await screen.findByTestId("jobs-row-job-000")).toBeInTheDocument();
@@ -467,7 +469,9 @@ describe("JobsTab — BullMQ DLQ admin UI", () => {
     await userEvent.click(within(row).getByRole("button", { name: /^Retry job from/ }));
 
     await waitFor(() => {
-      expect(toastError).toHaveBeenCalledWith("Could not retry the job: job unavailable");
+      expect(toastError).toHaveBeenCalledWith(
+        "Could not retry the job: Something went wrong. Try again.",
+      );
     });
   });
 
@@ -512,7 +516,7 @@ describe("JobsTab — BullMQ DLQ admin UI", () => {
     });
     const message = toastSuccess.mock.calls[0]?.[0];
     expect(String(message)).toMatch(
-      /Job “send-reminder-email” from .*May 1, 2026, 9:00.*AM.*\(error: SMTP timeout connecting to mailhog:1025\) queued for retry\./,
+      /Job “send-reminder-email” from Fri, May 1(?:, 2026)?, 9:00.*AM UTC.*\(error: SMTP timeout connecting to mailhog:1025\) queued for retry\./,
     );
     expect(String(message)).not.toContain("job-1");
   });

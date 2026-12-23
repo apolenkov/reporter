@@ -141,13 +141,13 @@ function PriorityCard({
 }) {
   const t = useTranslations("siteSlides");
   return (
-    <div className="flex min-w-0 flex-col gap-1.5 rounded-[10px] border border-[var(--color-border)] bg-[var(--color-surface-muted)] p-2.5">
+    <div className="flex min-w-0 flex-col gap-1.5 rounded-md border border-[var(--color-border)] bg-[var(--color-surface-muted)] p-2.5">
       <div className="flex items-start gap-1.5">
         {/* The rank badge uses the author's color when attribution is visible;
             Mine hides the selected owner, so its tint stays neutral. */}
         <span
           data-testid="slide-priority-rank-badge"
-          className="inline-flex h-[18px] shrink-0 items-center rounded px-1 text-xs font-semibold text-[var(--color-foreground)]"
+          className="inline-flex h-4.5 shrink-0 items-center rounded px-1 text-xs font-semibold text-[var(--color-foreground)]"
           style={
             author === undefined || !showAuthorBadge
               ? { background: "var(--color-priority-row-bg)" }
@@ -195,7 +195,7 @@ export function SlidePriorityStrip({
   if (grid.priorityStrip.length === 0) return null;
   return (
     <div
-      className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,260px),1fr))] gap-2"
+      className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,16.25rem),1fr))] gap-2"
       data-testid="slide-priority-strip"
     >
       {grid.priorityStrip.map((card, index) => {

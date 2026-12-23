@@ -10,12 +10,24 @@ import type { PrismaService } from "../infrastructure/prisma/prisma.service";
 import type { AppLogger } from "../lib/logger/logger";
 import type { AutoCarryOverOutcome } from "../modules/carry-over/index.js";
 
+const createSignInRefusalPage = vi.hoisted(() => vi.fn<(frontendUrl: string) => RequestHandler>());
+
 vi.mock("../modules/auth/index.js", () => ({
   createAuthController: vi.fn(() => ({})),
   createSamlStrategy: vi.fn(),
   createSamlStrategyOptions: vi.fn(),
+  createSignInRefusalPage,
   hasSamlEnv: vi.fn(() => false),
   mountAuthRoutes: vi.fn(),
+  mountSessionRenewal: vi.fn(),
+}));
+
+vi.mock("../modules/admin/index.js", () => ({
+  SessionRevocationService: vi.fn(),
+}));
+
+vi.mock("../lib/dev-auth-fence/human-session", () => ({
+  resolveHumanSession: vi.fn(),
 }));
 
 vi.mock("./lead-workspace-provisioner/lead-workspace-provisioner", () => ({
@@ -26,10 +38,13 @@ vi.mock("../lib/audit-logger", () => ({
   createAuditLogger: vi.fn(() => ({})),
 }));
 
-import { mountAuthRoutes as mockedMountAuthRoutes } from "../modules/auth/index.js";
+import {
+  mountAuthRoutes as mockedMountAuthRoutes,
+  mountSessionRenewal as mockedMountSessionRenewal,
+} from "../modules/auth/index.js";
 import { mountAuthIngress } from "./auth-ingress.js";
 
-let terminalHits: string[] = [];
+const terminalHits: string[] = [];
 
 function createLogger(): AppLogger {
   const logger: AppLogger = {
@@ -42,6 +57,22 @@ function createLogger(): AppLogger {
   return logger;
 }
 
+function ingressDeps(app: express.Express) {
+  return {
+    app: { get: () => ({}) } as unknown as INestApplication,
+    expressApp: app,
+    logger: createLogger(),
+    prisma: {} as unknown as PrismaService,
+    autoCarryOver: vi.fn((targetReportId: string): Promise<AutoCarryOverOutcome> =>
+      Promise.resolve({ status: "skipped", targetReportId, reason: "no-prior-period" }),
+    ),
+  };
+}
+
+const passThrough: RequestHandler = (_req, _res, next) => {
+  next();
+};
+
 async function listen(app: express.Express): Promise<Server> {
   const server = app.listen(0, "127.0.0.1");
   await new Promise<void>((resolve) => server.once("listening", resolve));
@@ -50,12 +81,23 @@ async function listen(app: express.Express): Promise<Server> {
 
 async function close(server: Server): Promise<void> {
   await new Promise<void>((resolve, reject) => {
-    server.close((error) => (error ? reject(error) : resolve()));
+    server.close((error) => {
+      if (error) reject(error);
+      else resolve();
+    });
   });
 }
 
 beforeEach(() => {
-  terminalHits = [];
+  terminalHits.length = 0;
+  vi.stubEnv("FRONTEND_URL", "https://app.example.com");
+  createSignInRefusalPage.mockReturnValue(passThrough);
+  vi.mocked(mockedMountSessionRenewal).mockImplementation((expressApp, { renewLimiter }) => {
+    expressApp.post("/auth/renew", renewLimiter, (_req, res) => {
+      terminalHits.push("renew");
+      res.sendStatus(200);
+    });
+  });
   vi.mocked(mockedMountAuthRoutes).mockImplementation((expressApp) => {
     expressApp.get("/auth/dev-login", (_req, res) => {
       terminalHits.push("dev-login");
@@ -69,6 +111,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.unstubAllEnvs();
   vi.clearAllMocks();
 });
 
@@ -83,22 +126,8 @@ describe("mountAuthIngress", () => {
       limiterPaths.push(req.path);
       res.status(429).send("rate limited");
     });
-    const autoCarryOver = vi.fn((targetReportId: string): Promise<AutoCarryOverOutcome> =>
-      Promise.resolve({
-        status: "skipped",
-        targetReportId,
-        reason: "no-prior-period",
-      }),
-    );
 
-    mountAuthIngress({
-      app: {} as INestApplication,
-      expressApp: app,
-      logger: createLogger(),
-      prisma: {} as unknown as PrismaService,
-      autoCarryOver,
-      authLimiter,
-    });
+    mountAuthIngress({ ...ingressDeps(app), authLimiter, renewLimiter: passThrough });
 
     const server = await listen(app);
     const { port } = server.address() as AddressInfo;
@@ -111,6 +140,51 @@ describe("mountAuthIngress", () => {
       expect(response.status).toBe(429);
       expect(limiterPaths).toEqual([path.slice("/auth".length)]);
       expect(terminalHits).not.toContain(terminal);
+    } finally {
+      await close(server);
+    }
+  });
+
+  it("names the refusal page before the sign-in limiter answers", async () => {
+    const app = express();
+    const order: string[] = [];
+    createSignInRefusalPage.mockReturnValue((_req, _res, next) => {
+      order.push("refusal page");
+      next();
+    });
+    const authLimiter: RequestHandler = (_req, res) => {
+      order.push("limiter");
+      res.sendStatus(429);
+    };
+    mountAuthIngress({ ...ingressDeps(app), authLimiter, renewLimiter: passThrough });
+
+    const server = await listen(app);
+    const { port } = server.address() as AddressInfo;
+    try {
+      await fetch(`http://127.0.0.1:${port}/auth/dev-login`);
+
+      expect(createSignInRefusalPage).toHaveBeenCalledWith("https://app.example.com");
+      expect(order).toEqual(["refusal page", "limiter"]);
+    } finally {
+      await close(server);
+    }
+  });
+
+  it("counts a renewal in its own limiter and never in the sign-in one", async () => {
+    const app = express();
+    const authLimiter = vi.fn(passThrough);
+    const renewLimiter = vi.fn(passThrough);
+    mountAuthIngress({ ...ingressDeps(app), authLimiter, renewLimiter });
+
+    const server = await listen(app);
+    const { port } = server.address() as AddressInfo;
+    try {
+      const response = await fetch(`http://127.0.0.1:${port}/auth/renew`, { method: "POST" });
+
+      expect(response.status).toBe(200);
+      expect(terminalHits).toEqual(["renew"]);
+      expect(renewLimiter).toHaveBeenCalledOnce();
+      expect(authLimiter).not.toHaveBeenCalled();
     } finally {
       await close(server);
     }

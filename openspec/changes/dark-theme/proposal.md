@@ -13,7 +13,7 @@ PDF output must always stay on white paper.
   the same declaration through `light-dark()`; gradients and shadows wrap each
   color in `light-dark()`. Stage colors and slide author colors gain dark
   values too. There is no second token list and no `dark:` class variant.
-- A calm green-tinted dark palette whose surfaces rise from page background to
+- A calm graphite dark palette whose surfaces rise from page background to
   card to popover, with muted green, red and amber accents.
 - A theme choice stored in a cookie next to the locale: `system`, `light` or
   `dark`; without a choice the product stays light. The root layout reads it on the server and sets `data-theme` on the

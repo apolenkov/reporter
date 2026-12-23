@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { AppSettings, OrganizationPublic } from "@weeklyreport/shared";
 import type { ReactNode } from "react";
@@ -86,10 +86,13 @@ const forms = [
   },
 ];
 
-function mountForm(form: (typeof forms)[number]) {
+function mountForm(
+  form: (typeof forms)[number],
+  readOrganization: () => Promise<OrganizationPublic> = () => Promise.resolve(organization),
+) {
   const pending = Promise.withResolvers<undefined>();
   const { proxy, captured } = createMockTRPC([
-    { path: ["admin", "getOrganization"], query: organization },
+    { path: ["admin", "getOrganization"], query: readOrganization },
     { path: ["admin", "updateOrganization"], mutation: true },
     { path: ["admin", "updateSettings"], mutation: true },
     { path: ["admin", "snapshot"] },
@@ -114,7 +117,7 @@ function mountForm(form: (typeof forms)[number]) {
     );
   }
   const rendered = render(form.render(settings), { wrapper: Wrapper });
-  return { ...rendered, pending, mutation };
+  return { ...rendered, pending, mutation, queryClient };
 }
 
 async function editControl(
@@ -172,6 +175,27 @@ describe.each(forms)("$name pending draft", (form) => {
       expect(harness.mutation.calls).toHaveLength(1);
     },
   );
+});
+
+describe("Identity — failed background refresh", () => {
+  it("keeps the loaded form and the typed name, and says how old the data is", async () => {
+    const identity = expectDefined(forms.find((form) => form.name === "Identity"));
+    const read = vi.fn<() => Promise<OrganizationPublic>>().mockResolvedValue(organization);
+    const harness = mountForm(identity, read);
+    const user = userEvent.setup();
+    const control = await screen.findByLabelText(identity.field);
+    await editControl(user, control, "Typed");
+
+    read.mockRejectedValue(new Error("Service unavailable"));
+    await act(() => harness.queryClient.invalidateQueries());
+
+    const notice = await screen.findByTestId("stale-data-notice");
+    expect(screen.getByLabelText(identity.field)).toHaveValue("Typed");
+    expect(screen.queryByTestId("org-identity-load-error")).not.toBeInTheDocument();
+    const reads = read.mock.calls.length;
+    await user.click(within(notice).getByRole("button", { name: "Retry" }));
+    await waitFor(() => expect(read.mock.calls.length).toBeGreaterThan(reads));
+  });
 });
 
 describe("Notifications — shared email admission", () => {

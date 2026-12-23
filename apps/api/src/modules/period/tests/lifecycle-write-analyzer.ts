@@ -4,6 +4,8 @@ import { payloadExpressions } from "./lifecycle-write-payloads.js";
 import { analyzeExpression, isLifecycleWriteType } from "./lifecycle-write-provenance.js";
 import { propertyName, resolvedSymbol, unwrap } from "./lifecycle-write-symbols.js";
 
+const UNRESOLVED = "<unresolved>";
+
 const WRITE_METHODS = new Set([
   "create",
   "createMany",
@@ -47,6 +49,31 @@ function directCallTarget(expression: ts.Expression): CallTarget | undefined {
   return undefined;
 }
 
+function destructuredCallTarget(element: ts.BindingElement): CallTarget | undefined {
+  const pattern = element.parent;
+  if (!ts.isObjectBindingPattern(pattern)) return undefined;
+  const variable = pattern.parent;
+  const bindingName =
+    element.propertyName ?? (ts.isIdentifier(element.name) ? element.name : undefined);
+  const method = propertyName(bindingName);
+  return ts.isVariableDeclaration(variable) && variable.initializer
+    ? { method, receiver: variable.initializer }
+    : undefined;
+}
+
+function aliasedCallTarget(
+  checker: ts.TypeChecker,
+  alias: ts.Identifier,
+  seen: ReadonlySet<ts.Node>,
+): CallTarget | undefined {
+  const declaration = resolvedSymbol(checker, alias)?.valueDeclaration;
+  if (!declaration) return undefined;
+  if (ts.isVariableDeclaration(declaration)) {
+    return declaration.initializer ? callTarget(checker, declaration.initializer, seen) : undefined;
+  }
+  return ts.isBindingElement(declaration) ? destructuredCallTarget(declaration) : undefined;
+}
+
 function callTarget(
   checker: ts.TypeChecker,
   rawExpression: ts.Expression,
@@ -60,28 +87,7 @@ function callTarget(
   }
   const direct = directCallTarget(expression);
   if (direct) return direct;
-  if (!ts.isIdentifier(expression)) return undefined;
-  const declaration = resolvedSymbol(checker, expression)?.valueDeclaration;
-  if (declaration && ts.isVariableDeclaration(declaration)) {
-    return declaration.initializer
-      ? callTarget(checker, declaration.initializer, nextSeen)
-      : undefined;
-  }
-  if (
-    declaration &&
-    ts.isBindingElement(declaration) &&
-    ts.isObjectBindingPattern(declaration.parent)
-  ) {
-    const variable = declaration.parent.parent;
-    const bindingName =
-      declaration.propertyName ??
-      (ts.isIdentifier(declaration.name) ? declaration.name : undefined);
-    const method = propertyName(bindingName);
-    return ts.isVariableDeclaration(variable) && variable.initializer
-      ? { method, receiver: variable.initializer }
-      : undefined;
-  }
-  return undefined;
+  return ts.isIdentifier(expression) ? aliasedCallTarget(checker, expression, nextSeen) : undefined;
 }
 
 function boundCallTarget(
@@ -104,98 +110,106 @@ function isReportDelegate(checker: ts.TypeChecker, receiver: ts.Expression): boo
   return checker.typeToString(checker.getTypeAtLocation(receiver)).includes("ReportDelegate");
 }
 
+interface WriteSite {
+  readonly source: ts.SourceFile;
+  readonly node: ts.Node;
+  readonly method: string;
+}
+
+function violationAt(
+  { source, node, method }: WriteSite,
+  field: string,
+  reason: string,
+): LifecycleViolation {
+  const { line } = source.getLineAndCharacterOfPosition(node.getStart(source));
+  return { file: source.fileName, line: line + 1, field, method, reason };
+}
+
+function payloadViolations(
+  checker: ts.TypeChecker,
+  payload: ts.Expression | undefined,
+  write: WriteSite,
+): LifecycleViolation[] {
+  if (!payload) {
+    return [violationAt(write, UNRESOLVED, "write payload provenance is unresolved")];
+  }
+  const provenance = analyzeExpression(checker, payload);
+  const site = { ...write, node: payload };
+  const violations = provenance.unsafeFields.map((field) =>
+    violationAt(site, field, "governed field bypasses buildTransition"),
+  );
+  if (provenance.unresolved) {
+    violations.push(violationAt(site, UNRESOLVED, "write data provenance is unresolved"));
+  }
+  return violations;
+}
+
+function callViolations(
+  checker: ts.TypeChecker,
+  source: ts.SourceFile,
+  call: ts.CallExpression,
+): LifecycleViolation[] {
+  const target = callTarget(checker, call.expression);
+  if (!target || !isReportDelegate(checker, target.receiver)) return [];
+  const { method } = target;
+  if (!method) {
+    const site = { source, node: call, method: UNRESOLVED };
+    return [violationAt(site, UNRESOLVED, "report write method is unresolved")];
+  }
+  if (!WRITE_METHODS.has(method)) return [];
+
+  const argument = target.boundArguments?.[0] ?? call.arguments[0];
+  const write = { source, node: call, method };
+  return payloadExpressions(checker, argument, method).flatMap((payload) =>
+    payloadViolations(checker, payload, write),
+  );
+}
+
+function isForgedTransition(
+  checker: ts.TypeChecker,
+  source: ts.SourceFile,
+  node: ts.Node,
+): boolean {
+  return (
+    (ts.isAsExpression(node) || ts.isTypeAssertionExpression(node)) &&
+    isLifecycleWriteType(checker.getTypeAtLocation(node)) &&
+    !source.fileName.endsWith("period-transition.ts")
+  );
+}
+
+function nodeViolations(
+  checker: ts.TypeChecker,
+  source: ts.SourceFile,
+  node: ts.Node,
+): LifecycleViolation[] {
+  const violations = ts.isCallExpression(node) ? callViolations(checker, source, node) : [];
+  if (isForgedTransition(checker, source, node)) {
+    const site = { source, node, method: "assertion" };
+    violations.push(
+      violationAt(
+        site,
+        "<forged-transition>",
+        "LifecycleWrite must be produced by buildTransition",
+      ),
+    );
+  }
+  return violations;
+}
+
+function sourceViolations(checker: ts.TypeChecker, source: ts.SourceFile): LifecycleViolation[] {
+  const violations: LifecycleViolation[] = [];
+  const visit = (node: ts.Node): void => {
+    violations.push(...nodeViolations(checker, source, node));
+    ts.forEachChild(node, visit);
+  };
+  visit(source);
+  return violations;
+}
+
 export function analyzeLifecycleWrites(
   program: ts.Program,
   sources: readonly ts.SourceFile[],
 ): LifecycleViolation[] {
   const checker = program.getTypeChecker();
-  const violations: LifecycleViolation[] = [];
-
-  const addViolation = (
-    source: ts.SourceFile,
-    node: ts.Node,
-    method: string,
-    field: string,
-    reason: string,
-  ) => {
-    const { line } = source.getLineAndCharacterOfPosition(node.getStart(source));
-    violations.push({
-      file: source.fileName,
-      line: line + 1,
-      field,
-      method,
-      reason,
-    });
-  };
-
-  const scanCall = (source: ts.SourceFile, call: ts.CallExpression): void => {
-    const target = callTarget(checker, call.expression);
-    if (!target || !isReportDelegate(checker, target.receiver)) return;
-    if (!target.method) {
-      addViolation(
-        source,
-        call,
-        "<unresolved>",
-        "<unresolved>",
-        "report write method is unresolved",
-      );
-      return;
-    }
-    const method = target.method;
-    if (!WRITE_METHODS.has(method)) return;
-
-    const payloads = payloadExpressions(
-      checker,
-      target.boundArguments?.[0] ?? call.arguments[0],
-      method,
-    );
-    for (const payload of payloads) {
-      if (!payload) {
-        addViolation(
-          source,
-          call,
-          method,
-          "<unresolved>",
-          "write payload provenance is unresolved",
-        );
-      } else {
-        const provenance = analyzeExpression(checker, payload);
-        provenance.unsafeFields.forEach((field) =>
-          addViolation(source, payload, method, field, "governed field bypasses buildTransition"),
-        );
-        if (provenance.unresolved) {
-          addViolation(
-            source,
-            payload,
-            method,
-            "<unresolved>",
-            "write data provenance is unresolved",
-          );
-        }
-      }
-    }
-  };
-
-  for (const source of sources) {
-    const visit = (node: ts.Node): void => {
-      if (ts.isCallExpression(node)) scanCall(source, node);
-      if (
-        (ts.isAsExpression(node) || ts.isTypeAssertionExpression(node)) &&
-        isLifecycleWriteType(checker.getTypeAtLocation(node)) &&
-        !source.fileName.endsWith("period-transition.ts")
-      ) {
-        addViolation(
-          source,
-          node,
-          "assertion",
-          "<forged-transition>",
-          "LifecycleWrite must be produced by buildTransition",
-        );
-      }
-      ts.forEachChild(node, visit);
-    };
-    visit(source);
-  }
-
-  return violations;
+  return sources.flatMap((source) => sourceViolations(checker, source));
 }

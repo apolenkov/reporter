@@ -58,7 +58,7 @@ function buildRepo(overrides: RepoOverrides = {}) {
       seenAt: new Date("2026-06-01T00:00:00.000Z"),
     }),
   );
-  const deleteComment = vi.fn((_commentId: string) => Promise.resolve());
+  const deleteComment = vi.fn<ReviewActionsRepository["deleteComment"]>(() => Promise.resolve());
   const repo: ReviewActionsRepository = {
     insertLeadItemComment: vi.fn(),
     readLeadItemDiscussion: vi.fn(),

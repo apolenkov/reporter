@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { TRPCClientError } from "@trpc/client";
 import type { DraftSavePayload } from "@weeklyreport/shared";
 import { toast } from "sonner";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { expectDefined } from "../../../../../../test-utils/expect-defined.js";
 import { LeadForm } from "../../shell/lead-form-unfinished-save/lead-form";
@@ -385,12 +385,17 @@ describe("LeadForm mutation wiring — fill-from, toolbar & reopen", () => {
   });
 
   it("reopen request preserves payload, inline error, success reset, and invalidation", async () => {
+    document.cookie = "NEXT_LOCALE=en";
+    onTestFinished(() => {
+      document.cookie = "NEXT_LOCALE=; max-age=0";
+    });
     const { Wrapper, captured, queryClient } = buildHarness({
       sectionStatus: "submitted",
     });
     const invalidateSpy = vi.spyOn(queryClient, "invalidateQueries");
     const requestReopenEntry = expectDefined(captured["leadForm.requestReopen"]);
-    requestReopenEntry.mutationFn.mockRejectedValueOnce(new Error("Request already pending"));
+    const refusal = "A reopen request for this section is already pending.";
+    requestReopenEntry.mutationFn.mockRejectedValueOnce(new Error(refusal));
     render(
       <Wrapper>
         <LeadForm />
@@ -419,7 +424,7 @@ describe("LeadForm mutation wiring — fill-from, toolbar & reopen", () => {
       reason: "Need to add a carry-over",
     });
 
-    expect(await screen.findByText("Request already pending")).toBeInTheDocument();
+    expect(await screen.findByText(refusal)).toBeInTheDocument();
 
     requestReopenEntry.mutationFn.mockResolvedValueOnce({ success: true });
     act(() => {
@@ -430,7 +435,7 @@ describe("LeadForm mutation wiring — fill-from, toolbar & reopen", () => {
     await waitFor(() =>
       expect(screen.queryByRole("dialog", { name: "Request reopen" })).toBeNull(),
     );
-    expect(screen.queryByText("Request already pending")).toBeNull();
+    expect(screen.queryByText(refusal)).toBeNull();
   });
 
   it("draft: Submit is a document action and view mode is a context control", async () => {

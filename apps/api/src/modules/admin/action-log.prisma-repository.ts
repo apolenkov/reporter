@@ -48,6 +48,23 @@ async function matchingUserIds(
   return users.map((user) => user.id);
 }
 
+async function textSearchFilter(
+  prisma: Pick<PrismaService, "user">,
+  query: string,
+  procedureCodes: readonly string[],
+): Promise<Prisma.UserActionLogWhereInput> {
+  const userIds = await matchingUserIds(prisma, query);
+  return {
+    OR: [
+      { procedure: { contains: query, mode: "insensitive" } },
+      { userId: { contains: query, mode: "insensitive" } },
+      { correlationId: { contains: query, mode: "insensitive" } },
+      ...(procedureCodes.length > 0 ? [{ procedure: { in: [...procedureCodes] } }] : []),
+      ...(userIds.length > 0 ? [{ userId: { in: [...userIds] } }] : []),
+    ],
+  };
+}
+
 async function actionLogWhere(
   prisma: Pick<PrismaService, "user">,
   pagination: ActionLogQuery,
@@ -56,17 +73,7 @@ async function actionLogWhere(
   const filters: Prisma.UserActionLogWhereInput[] = [];
   if (pagination.failedOnly) filters.push({ status: "fail" });
   if (query) {
-    const userIds = await matchingUserIds(prisma, query);
-    const procedureCodes = pagination.procedureCodes ?? [];
-    filters.push({
-      OR: [
-        { procedure: { contains: query, mode: "insensitive" } },
-        { userId: { contains: query, mode: "insensitive" } },
-        { correlationId: { contains: query, mode: "insensitive" } },
-        ...(procedureCodes.length > 0 ? [{ procedure: { in: [...procedureCodes] } }] : []),
-        ...(userIds.length > 0 ? [{ userId: { in: [...userIds] } }] : []),
-      ],
-    });
+    filters.push(await textSearchFilter(prisma, query, pagination.procedureCodes ?? []));
   }
   if (filters.length === 0) return undefined;
   return filters.length === 1 ? filters[0] : { AND: filters };

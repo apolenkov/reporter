@@ -42,6 +42,18 @@ async function lockExistingAssignmentRows(tx: Prisma.TransactionClient): Promise
   }
 }
 
+function toProjectAssignment(project: {
+  id: string;
+  leadId: string;
+  groupProducts: readonly { groupId: string }[];
+}): AssignmentGraph["project"] {
+  return {
+    id: project.id,
+    leadId: project.leadId,
+    ownershipGroupId: project.groupProducts[0]?.groupId ?? null,
+  };
+}
+
 async function readAssignmentRows(tx: Prisma.TransactionClient): Promise<AssignmentRows> {
   const [currentUsers, currentGroups, currentProjects, activities] = await Promise.all([
     tx.user.findMany({
@@ -62,16 +74,7 @@ async function readAssignmentRows(tx: Prisma.TransactionClient): Promise<Assignm
   return {
     users: new Map(currentUsers.map((user) => [user.id, user])),
     groups: new Map(currentGroups.map((group) => [group.id, group])),
-    projects: new Map(
-      currentProjects.map((project) => [
-        project.id,
-        {
-          id: project.id,
-          leadId: project.leadId,
-          ownershipGroupId: project.groupProducts[0]?.groupId ?? null,
-        },
-      ]),
-    ),
+    projects: new Map(currentProjects.map((project) => [project.id, toProjectAssignment(project)])),
     activities,
     previousLeadByProject: new Map(currentProjects.map((project) => [project.id, project.leadId])),
   };
@@ -100,12 +103,13 @@ function applySnapshotAssignments(rows: AssignmentRows, snapshot: AdminSnapshot)
   }
 }
 
+function isEligibleHead(head: AssignmentGraph["user"] | undefined, groupId: string): boolean {
+  return head?.role === "admin" || (head?.role === "head" && head.reportingGroupId === groupId);
+}
+
 function assertGroupHeads(rows: AssignmentRows): void {
   for (const group of rows.groups.values()) {
-    const head = group.headUserId ? rows.users.get(group.headUserId) : undefined;
-    const validHead =
-      head?.role === "admin" || (head?.role === "head" && head.reportingGroupId === group.id);
-    if (group.headUserId && !validHead) {
+    if (group.headUserId && !isEligibleHead(rows.users.get(group.headUserId), group.id)) {
       throw new AdminSnapshotConflictError(
         `Snapshot group ${group.id} has an ineligible final head assignment.`,
       );

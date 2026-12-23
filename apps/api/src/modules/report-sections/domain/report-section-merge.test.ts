@@ -89,8 +89,7 @@ describe("mergeSection stored product status", () => {
         projectStatuses: [{ projectId: PROJECT_ID, status: "red" }],
         stageStatuses: [{ projectId: PROJECT_ID, stageId: STAGE_ID, status: "red" }],
       },
-      "draft",
-      NOW,
+      { nextStatus: "draft", now: NOW },
     );
 
     expect(merged.projects[0]?.trafficLight).toBe("green");
@@ -106,14 +105,17 @@ describe("mergeSection stored product status", () => {
       severity: "blocked" as const,
       stageNames: ["Development" as const],
     };
-    const blocked = mergeSection(greenSection, { ...baseInput, risks: [blocker] }, "draft", NOW);
+    const blocked = mergeSection(
+      greenSection,
+      { ...baseInput, risks: [blocker] },
+      { nextStatus: "draft", now: NOW },
+    );
     expect(blocked.projects[0]?.trafficLight).toBe("red");
 
     const resolved = mergeSection(
       blocked,
       { ...baseInput, projectStatuses: [{ projectId: PROJECT_ID, status: "red" }] },
-      "draft",
-      NOW,
+      { nextStatus: "draft", now: NOW },
     );
     expect(resolved.projects[0]?.trafficLight).toBe("green");
   });
@@ -128,10 +130,13 @@ describe("mergeSection stored product status", () => {
       projects: section.projects.map((project) => ({ ...project, ownedStages: [] })),
     };
 
-    expect(mergeSection(section, input, "draft", NOW).projects[0]?.trafficLight).toBeNull();
-    expect(mergeSection(withoutStages, input, "draft", NOW).projects[0]?.trafficLight).toBe(
-      "yellow",
-    );
+    expect(
+      mergeSection(section, input, { nextStatus: "draft", now: NOW }).projects[0]?.trafficLight,
+    ).toBeNull();
+    expect(
+      mergeSection(withoutStages, input, { nextStatus: "draft", now: NOW }).projects[0]
+        ?.trafficLight,
+    ).toBe("yellow");
   });
 
   it("keeps the persisted stage status when an entry omits status (never clears)", () => {
@@ -141,8 +146,7 @@ describe("mergeSection stored product status", () => {
         ...baseInput,
         stageStatuses: [{ projectId: PROJECT_ID, stageId: STAGE_ID }],
       },
-      "draft",
-      NOW,
+      { nextStatus: "draft", now: NOW },
     );
 
     expect(merged.projects[0]?.ownedStages[0]?.status).toBe("green");
@@ -155,8 +159,7 @@ describe("mergeSection stored product status", () => {
         ...baseInput,
         stageStatuses: [{ projectId: PROJECT_ID, stageId: STAGE_ID, status: null }],
       },
-      "draft",
-      NOW,
+      { nextStatus: "draft", now: NOW },
     );
 
     expect(merged.projects[0]?.ownedStages[0]?.status).toBeNull();
@@ -164,7 +167,7 @@ describe("mergeSection stored product status", () => {
   });
 
   it("stamps the injected now as submittedAt on submit (deterministic seam)", () => {
-    const merged = mergeSection(section, baseInput, "submitted", NOW);
+    const merged = mergeSection(section, baseInput, { nextStatus: "submitted", now: NOW });
 
     expect(merged.submittedAt?.toISOString()).toBe(NOW.toISOString());
   });
@@ -197,8 +200,7 @@ describe("mergeSection activity title override", () => {
         ...baseInput,
         activityStatuses: [{ activityId: ACTIVITY_ID, titleOverride: "Weekly duty" }],
       },
-      "draft",
-      NOW,
+      { nextStatus: "draft", now: NOW },
     );
 
     expect(merged.activities[0]?.titleOverride).toBe("Weekly duty");
@@ -216,8 +218,7 @@ describe("mergeSection activity title override", () => {
         ...baseInput,
         activityStatuses: [{ activityId: ACTIVITY_ID, status: "red" }],
       },
-      "draft",
-      NOW,
+      { nextStatus: "draft", now: NOW },
     );
 
     expect(merged.activities[0]?.titleOverride).toBe("Kept");
@@ -234,8 +235,7 @@ describe("mergeSection activity title override", () => {
         ...baseInput,
         activityStatuses: [{ activityId: ACTIVITY_ID, titleOverride: null }],
       },
-      "draft",
-      NOW,
+      { nextStatus: "draft", now: NOW },
     );
 
     expect(merged.activities[0]?.titleOverride).toBeNull();
@@ -264,8 +264,7 @@ describe("mergeSection stageNames normalization", () => {
           },
         ],
       },
-      "draft",
-      NOW,
+      { nextStatus: "draft", now: NOW },
     );
 
     expect(merged.items[0]?.stageNames).toEqual([]);

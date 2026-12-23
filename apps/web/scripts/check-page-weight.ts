@@ -10,7 +10,8 @@ interface Budget {
 }
 
 // Set on 22.12.2026 from a build with one language per page: heaviest route 851 KB, dictionaries 50 and 38 KB.
-const BUDGET: Budget = { routeKb: 900, dictionaryKb: 55 };
+// Dictionaries raised from 55 on 23.12.2026 for the translated server refusals (change clear-errors-and-leaving).
+const BUDGET: Budget = { routeKb: 900, dictionaryKb: 58 };
 
 const BYTES_PER_KB = 1024;
 const ROUTE_MANIFEST = "page_client-reference-manifest.js";
@@ -153,7 +154,14 @@ const texts = (value: unknown): readonly string[] =>
     ? [value]
     : Object.values(value as Readonly<Record<string, unknown>>).flatMap((child) => texts(child));
 
-const FOLDER = resolve(import.meta.dirname, "../src/i18n/messages");
+const SOURCES = resolve(import.meta.dirname, "../src");
+/** Tables that find a server refusal by its English sentence, so pages hold that sentence without the dictionary. */
+const REFUSAL_TABLES = [
+  "shared/lib/errors/server-error-catalog.ts",
+  "features/admin/model/mutation-reasons/admin-field-refusal.ts",
+  "features/report-sections/model/lead-submit-readiness/report-content.ts",
+] as const;
+const FOLDER = join(SOURCES, "i18n/messages");
 const textsOf = (locale: string, file: string): readonly string[] =>
   texts(JSON.parse(read(join(FOLDER, locale, file))));
 const allTexts = (locale: string): readonly string[] =>
@@ -171,8 +179,9 @@ export function dictionaryTexts(locale: "ru" | "en"): readonly string[] {
     ...textsOf(locale, CRASH_FILE),
     ...allTexts(locale === "ru" ? "en" : "ru"),
   ]);
+  const refusals = REFUSAL_TABLES.map((file) => read(join(SOURCES, file))).join("\n");
   return allTexts(locale)
-    .filter((text) => WORDS[locale](text) && !elsewhere.has(text))
+    .filter((text) => WORDS[locale](text) && !elsewhere.has(text) && !holdsLiteral(refusals, text))
     .map((text) => withoutEscapes(JSON.stringify(text).slice(1, -1)));
 }
 

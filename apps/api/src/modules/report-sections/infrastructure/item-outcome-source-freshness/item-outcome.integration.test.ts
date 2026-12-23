@@ -23,9 +23,9 @@ import {
   restorePlanTx,
 } from "../item-outcome/item-outcome.transaction";
 import { ReportSectionsPrismaRepository } from "../report-sections/report-sections.prisma-repository";
+import { OUTCOME_CASES } from "../tests/item-outcome-cases.js";
 import {
   assignOutcomeStage,
-  OUTCOME_CASES,
   outcomeCommand,
   prepareOutcomeSource,
   publishReportFixture,
@@ -66,7 +66,7 @@ describe("item outcomes (real database)", () => {
     "materializes $sourceKind $outcome atomically without mutating a prior snapshot",
     async ({ sourceKind, outcome, currentType, currentStatus, priorType, priorStatus }) => {
       const prepared = await prepareOutcomeSource(prisma, testData, sourceKind);
-      const input = outcomeCommand(testData.section.id, prepared.source, outcome);
+      const input = outcomeCommand(testData.section.id, prepared.source, { outcome });
 
       const result = await resolvePlanTx(prismaService, input, testData.lead.id);
       const item = resolvedItem(result);
@@ -117,7 +117,7 @@ describe("item outcomes (real database)", () => {
     "restores the exact %s tuple and appends a reversal audit",
     async (sourceKind) => {
       const prepared = await prepareOutcomeSource(prisma, testData, sourceKind);
-      const cancel = outcomeCommand(testData.section.id, prepared.source, "wont_do");
+      const cancel = outcomeCommand(testData.section.id, prepared.source, { outcome: "wont_do" });
       const cancelled = await resolvePlanTx(prismaService, cancel, testData.lead.id);
       const cancelledItem = resolvedItem(cancelled);
 
@@ -149,7 +149,7 @@ describe("item outcomes (real database)", () => {
 
   it("undoes a prior cancellation once and keeps its reversal receipt after deletion", async () => {
     const prepared = await prepareOutcomeSource(prisma, testData, "prior");
-    const cancel = outcomeCommand(testData.section.id, prepared.source, "wont_do");
+    const cancel = outcomeCommand(testData.section.id, prepared.source, { outcome: "wont_do" });
     const closed = await resolvePlanTx(prismaService, cancel, testData.lead.id);
     const undo = {
       reportSectionId: testData.section.id,
@@ -188,7 +188,7 @@ describe("item outcomes (real database)", () => {
 
   it("preserves cancellation audit through ordinary save, physical id remint, and replay", async () => {
     const prepared = await prepareOutcomeSource(prisma, testData, "current");
-    const input = outcomeCommand(testData.section.id, prepared.source, "wont_do");
+    const input = outcomeCommand(testData.section.id, prepared.source, { outcome: "wont_do" });
     const cancelled = await resolvePlanTx(prismaService, input, testData.lead.id);
     const beforeSave = resolvedItem(cancelled);
 
@@ -219,14 +219,15 @@ describe("item outcomes (real database)", () => {
     const prepared = await prepareOutcomeSource(prisma, testData, "current");
     const attempts = [
       {
-        input: outcomeCommand(testData.section.id, prepared.source, "done", {
+        input: outcomeCommand(testData.section.id, prepared.source, {
+          outcome: "done",
           version: 99,
         }),
         userId: testData.lead.id,
         error: SectionVersionConflictError,
       },
       {
-        input: outcomeCommand(testData.section.id, prepared.source, "done"),
+        input: outcomeCommand(testData.section.id, prepared.source, { outcome: "done" }),
         userId: testData.head.id,
         error: LeadFormDomainError,
       },
@@ -303,7 +304,7 @@ describe("item outcomes (real database)", () => {
     const prepared = await prepareOutcomeSource(prisma, testData, "current");
     const planned = await resolvePlanTx(
       prismaService,
-      outcomeCommand(testData.section.id, prepared.source, "plan_next"),
+      outcomeCommand(testData.section.id, prepared.source, { outcome: "plan_next" }),
       testData.lead.id,
     );
     const plannedItem = resolvedItem(planned);
@@ -347,7 +348,7 @@ describe("item outcomes (real database)", () => {
     const prepared = await prepareOutcomeSource(prisma, testData, "current");
     const planned = await resolvePlanTx(
       prismaService,
-      outcomeCommand(testData.section.id, prepared.source, "plan_next"),
+      outcomeCommand(testData.section.id, prepared.source, { outcome: "plan_next" }),
       testData.lead.id,
     );
     const plannedItem = resolvedItem(planned);
@@ -355,7 +356,8 @@ describe("item outcomes (real database)", () => {
 
     const replaced = await resolvePlanTx(
       prismaService,
-      outcomeCommand(testData.section.id, prepared.source, "continue", {
+      outcomeCommand(testData.section.id, prepared.source, {
+        outcome: "continue",
         version: planned.section.version,
         nextStepText: "Replacement commitment",
       }),

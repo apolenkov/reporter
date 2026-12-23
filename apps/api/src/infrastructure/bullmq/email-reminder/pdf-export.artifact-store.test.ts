@@ -36,8 +36,16 @@ describe("default PDF artifact store", () => {
     const store = createDefaultPdfArtifactStore();
     const winner = Buffer.from("winner-bytes");
     const loser = Buffer.from("loser-bytes");
-    const winnerAttempt = await store.createAttempt(outputDir, JOB_ID, GENERATION, winner);
-    const loserAttempt = await store.createAttempt(outputDir, JOB_ID, GENERATION, loser);
+    const winnerAttempt = await store.createAttempt(outputDir, {
+      jobId: JOB_ID,
+      generation: GENERATION,
+      pdfBuffer: winner,
+    });
+    const loserAttempt = await store.createAttempt(outputDir, {
+      jobId: JOB_ID,
+      generation: GENERATION,
+      pdfBuffer: loser,
+    });
 
     const winnerChecksum = await store.publishAndHash(winnerAttempt);
     const loserChecksum = await store.publishAndHash(loserAttempt);
@@ -52,16 +60,19 @@ describe("default PDF artifact store", () => {
   it("adopts a canonical file left by a crash before completion CAS", async () => {
     const store = createDefaultPdfArtifactStore();
     const published = Buffer.from("published-before-crash");
-    const firstAttempt = await store.createAttempt(outputDir, JOB_ID, GENERATION, published);
+    const firstAttempt = await store.createAttempt(outputDir, {
+      jobId: JOB_ID,
+      generation: GENERATION,
+      pdfBuffer: published,
+    });
     await store.publishAndHash(firstAttempt);
     await store.cleanupAttempt(firstAttempt);
 
-    const retryAttempt = await store.createAttempt(
-      outputDir,
-      JOB_ID,
-      GENERATION,
-      Buffer.from("retry-bytes"),
-    );
+    const retryAttempt = await store.createAttempt(outputDir, {
+      jobId: JOB_ID,
+      generation: GENERATION,
+      pdfBuffer: Buffer.from("retry-bytes"),
+    });
     const checksum = await store.publishAndHash(retryAttempt);
     await store.cleanupAttempt(retryAttempt);
 
@@ -74,12 +85,20 @@ describe("default PDF artifact store", () => {
     const newerBytes = Buffer.from("generation-2-bytes");
     const staleBytes = Buffer.from("generation-1-stale-bytes");
 
-    const newerAttempt = await store.createAttempt(outputDir, JOB_ID, 2, newerBytes);
+    const newerAttempt = await store.createAttempt(outputDir, {
+      jobId: JOB_ID,
+      generation: 2,
+      pdfBuffer: newerBytes,
+    });
     expect(newerAttempt.canonicalPath).toBe(join(outputDir, canonicalName(2)));
     const newerChecksum = await store.publishAndHash(newerAttempt);
     await store.cleanupAttempt(newerAttempt);
 
-    const staleAttempt = await store.createAttempt(outputDir, JOB_ID, 1, staleBytes);
+    const staleAttempt = await store.createAttempt(outputDir, {
+      jobId: JOB_ID,
+      generation: 1,
+      pdfBuffer: staleBytes,
+    });
     expect(staleAttempt.canonicalPath).toBe(join(outputDir, canonicalName(1)));
     const staleChecksum = await store.publishAndHash(staleAttempt);
     await store.cleanupAttempt(staleAttempt);
@@ -93,12 +112,11 @@ describe("default PDF artifact store", () => {
   it("rejects an existing symlink without following or unlinking it", async () => {
     const store = createDefaultPdfArtifactStore();
     const outsidePath = join(outputDir, "outside.pdf");
-    const attempt = await store.createAttempt(
-      outputDir,
-      JOB_ID,
-      GENERATION,
-      Buffer.from("attempt-bytes"),
-    );
+    const attempt = await store.createAttempt(outputDir, {
+      jobId: JOB_ID,
+      generation: GENERATION,
+      pdfBuffer: Buffer.from("attempt-bytes"),
+    });
     await writeFile(outsidePath, "outside-bytes");
     await symlink(outsidePath, attempt.canonicalPath);
 
@@ -113,12 +131,11 @@ describe("default PDF artifact store", () => {
 
   it("rejects an existing directory at the canonical path", async () => {
     const store = createDefaultPdfArtifactStore();
-    const attempt = await store.createAttempt(
-      outputDir,
-      JOB_ID,
-      GENERATION,
-      Buffer.from("attempt-bytes"),
-    );
+    const attempt = await store.createAttempt(outputDir, {
+      jobId: JOB_ID,
+      generation: GENERATION,
+      pdfBuffer: Buffer.from("attempt-bytes"),
+    });
     await rm(attempt.canonicalPath, { force: true });
     await import("node:fs/promises").then(({ mkdir }) => mkdir(attempt.canonicalPath));
 
@@ -128,12 +145,11 @@ describe("default PDF artifact store", () => {
 
   it("keeps temp ownership explicit for cleanup after a terminal conflict", async () => {
     const store = createDefaultPdfArtifactStore();
-    const attempt = await store.createAttempt(
-      outputDir,
-      JOB_ID,
-      GENERATION,
-      Buffer.from("winner-bytes"),
-    );
+    const attempt = await store.createAttempt(outputDir, {
+      jobId: JOB_ID,
+      generation: GENERATION,
+      pdfBuffer: Buffer.from("winner-bytes"),
+    });
     const canonical: PdfArtifactAttempt = {
       tempPath: attempt.tempPath,
       canonicalPath: attempt.canonicalPath,

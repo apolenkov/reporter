@@ -31,6 +31,16 @@ describe("ConfirmDeleteDialog — long names", () => {
   });
 });
 
+describe("ConfirmDeleteDialog — consequence colour", () => {
+  it("is red for a destructive action only", () => {
+    const { unmount } = renderDialog({ consequence: "Hidden", tone: "primary" });
+    expect(screen.getByText("Hidden").className).not.toContain("--color-destructive");
+    unmount();
+    renderDialog({ consequence: "Hidden" });
+    expect(screen.getByText("Hidden").className).toContain("--color-destructive");
+  });
+});
+
 describe("ConfirmDeleteDialog — a11y regression", () => {
   it("calls onCancel when Escape is pressed", () => {
     const onCancel = vi.fn();

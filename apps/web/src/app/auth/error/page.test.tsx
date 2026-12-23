@@ -22,6 +22,18 @@ describe("AuthErrorPage — query parameters", () => {
     expect(screen.getByText("Your session has expired. Please sign in again.")).toBeInTheDocument();
   });
 
+  it.each([
+    ["account_not_ready", /ask an admin to check your group and email/i],
+    ["invalid_assertion", /the sso response was invalid/i],
+    ["sign_in_failed", /contact your administrator/i],
+    ["too_many_attempts", /wait a minute, then sign in again/i],
+    ["<b>text from the address</b>", /contact your administrator/i],
+  ])("says what to do for the reason %s", async (reason, message) => {
+    await renderPage(reason);
+    expect(screen.getByText(message)).toBeInTheDocument();
+    expect(screen.queryByText(/text from the address/i)).not.toBeInTheDocument();
+  });
+
   it("ignores repeated reason values", async () => {
     await renderPage(["session_expired", "unauthorized"]);
     // R76: the fallback must add a next step, not repeat the heading.

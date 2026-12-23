@@ -89,18 +89,18 @@ describe("queryMyHistoryPage", () => {
       [
         liveRow(
           sectionId,
-          new Date("2026-05-04T00:00:00.000Z"),
-          new Date("2026-05-04T09:00:00.000Z"),
+          {
+            periodStart: new Date("2026-05-04T00:00:00.000Z"),
+            createdAt: new Date("2026-05-04T09:00:00.000Z"),
+          },
           { deadline: liveDeadline },
         ),
       ],
       [
-        publishedRow(
-          reportId,
-          "2026-04-27T00:00:00.000Z",
-          "2026-05-01T12:00:00.000Z",
-          publishedDeadline,
-        ),
+        publishedRow(reportId, "2026-04-27T00:00:00.000Z", {
+          publishedAt: "2026-05-01T12:00:00.000Z",
+          deadline: publishedDeadline,
+        }),
       ],
     );
 
@@ -114,8 +114,18 @@ describe("queryMyHistoryPage", () => {
     const createdAt = new Date("2026-05-04T09:00:00.000Z");
     const submittedAt = new Date("2026-05-07T15:00:00.000Z");
     const prisma = pagedPrisma(
-      [liveRow(sectionId, new Date("2026-05-04T00:00:00.000Z"), createdAt, { submittedAt })],
-      [publishedRow(reportId, "2026-04-27T00:00:00.000Z", "2026-05-01T12:00:00.000Z")],
+      [
+        liveRow(
+          sectionId,
+          { periodStart: new Date("2026-05-04T00:00:00.000Z"), createdAt },
+          { submittedAt },
+        ),
+      ],
+      [
+        publishedRow(reportId, "2026-04-27T00:00:00.000Z", {
+          publishedAt: "2026-05-01T12:00:00.000Z",
+        }),
+      ],
     );
 
     const { items } = await queryMyHistoryPage(prisma, authorId, { limit: 20 });
@@ -144,11 +154,16 @@ describe("queryMyHistoryPage", () => {
   ] as const)("reads one repeatable-read snapshot when %s", async (_label, initialSource) => {
     const liveRows =
       initialSource === "live"
-        ? [liveRow(sectionId, new Date("2026-04-14T00:00:00Z"), new Date("2026-04-14T12:00:00Z"))]
+        ? [
+            liveRow(sectionId, {
+              periodStart: new Date("2026-04-14T00:00:00Z"),
+              createdAt: new Date("2026-04-14T12:00:00Z"),
+            }),
+          ]
         : [];
     const publishedRows =
       initialSource === "published"
-        ? [publishedRow(reportId, "2026-04-14T00:00:00Z", "2026-04-14T12:00:00Z")]
+        ? [publishedRow(reportId, "2026-04-14T00:00:00Z", { publishedAt: "2026-04-14T12:00:00Z" })]
         : [];
     let transactionOptions: unknown;
     const transactionClient = {
@@ -215,7 +230,13 @@ describe("queryMyHistoryPage", () => {
     };
     const entryOf = async (overrides: Partial<FabricatedRow>) => {
       const result = await queryMyHistoryPage(
-        prismaFor([liveRow(sectionId, at, at, { projectStatuses: stored, ...overrides })]),
+        prismaFor([
+          liveRow(
+            sectionId,
+            { periodStart: at, createdAt: at },
+            { projectStatuses: stored, ...overrides },
+          ),
+        ]),
         authorId,
         { limit: 20 },
       );
@@ -241,24 +262,28 @@ describe("queryMyHistoryPage", () => {
 
   it("counts a product known only from a record as one without a status", async () => {
     const at = new Date("2026-04-14T12:00:00Z");
-    const live = liveRow(sectionId, at, at, {
-      projectStatuses: [fullProjectStatus({ projectId: OWNED_PROJECT, status: "green" })],
-      stageStatuses: [
-        {
-          projectId: OWNED_PROJECT,
-          stageId: STAGE_ID,
-          status: "green",
-          updatedAt: at,
-        },
-      ],
-      risks: [
-        fullRisk({
-          projectId: UNOWNED_PROJECT,
-          stageNames: ["Development"],
-          project: { name: "Other Project" },
-        }),
-      ],
-    });
+    const live = liveRow(
+      sectionId,
+      { periodStart: at, createdAt: at },
+      {
+        projectStatuses: [fullProjectStatus({ projectId: OWNED_PROJECT, status: "green" })],
+        stageStatuses: [
+          {
+            projectId: OWNED_PROJECT,
+            stageId: STAGE_ID,
+            status: "green",
+            updatedAt: at,
+          },
+        ],
+        risks: [
+          fullRisk({
+            projectId: UNOWNED_PROJECT,
+            stageNames: ["Development"],
+            project: { name: "Other Project" },
+          }),
+        ],
+      },
+    );
 
     const { items } = await queryMyHistoryPage(pagedPrisma([live], []), authorId, { limit: 20 });
 
@@ -270,7 +295,7 @@ describe("queryMyHistoryPage", () => {
 
   it("flags a live section of a reopened period as reopened", async () => {
     const at = new Date("2026-04-14T12:00:00Z");
-    const open = liveRow(sectionId, at, at);
+    const open = liveRow(sectionId, { periodStart: at, createdAt: at });
     const reopened = {
       ...open,
       id: "a0000000-0000-4000-8000-000000000013",
@@ -323,11 +348,12 @@ describe("queryMyHistoryPage", () => {
   ])(
     "fails the merged page on %s without a mutable fallback",
     async (_label, publishedSnapshot) => {
-      const findManyLive = vi
-        .fn()
-        .mockResolvedValue([
-          liveRow(sectionId, new Date("2026-04-14T00:00:00Z"), new Date("2026-04-14T12:00:00Z")),
-        ]);
+      const findManyLive = vi.fn().mockResolvedValue([
+        liveRow(sectionId, {
+          periodStart: new Date("2026-04-14T00:00:00Z"),
+          createdAt: new Date("2026-04-14T12:00:00Z"),
+        }),
+      ]);
       const findManyPublished = vi
         .fn()
         .mockResolvedValue([{ id: reportId, archived: false, publishedSnapshot }]);
@@ -353,8 +379,7 @@ describe("queryMyHistoryPage", () => {
 // Full include-shaped row: the query maps it through the report's own mapper.
 function liveRow(
   id: string,
-  periodStart: Date,
-  createdAt: Date,
+  { periodStart, createdAt }: { readonly periodStart: Date; readonly createdAt: Date },
   overrides: Partial<FabricatedRow> & { readonly deadline?: Date | null } = {},
 ) {
   const { deadline = null, ...rowOverrides } = overrides;
@@ -383,8 +408,10 @@ function liveRow(
 function publishedRow(
   id: string,
   periodStart: string,
-  publishedAt: string,
-  deadline: Date | null = null,
+  {
+    publishedAt,
+    deadline = null,
+  }: { readonly publishedAt: string; readonly deadline?: Date | null },
 ) {
   return {
     id,
@@ -447,8 +474,8 @@ it.each([4, 5, 6, 7, 8])(
     const periodStart = new Date("2026-05-04T00:00:00.000Z");
     const id = `a0000000-0000-${version}000-8000-000000000011`;
     const prisma = pagedPrisma(
-      [liveRow(id, periodStart, instant)],
-      [publishedRow(id, instant.toISOString(), instant.toISOString())],
+      [liveRow(id, { periodStart, createdAt: instant })],
+      [publishedRow(id, instant.toISOString(), { publishedAt: instant.toISOString() })],
     );
     const first = await queryMyHistoryPage(prisma, authorId, { limit: 1 });
     const second = await queryMyHistoryPage(prisma, authorId, {
@@ -468,13 +495,16 @@ it("orders merged history by period before either source event time", async () =
   const newerReportId = "a0000000-0000-4000-8000-000000000013";
   const prisma = pagedPrisma(
     [
-      liveRow(
-        sectionId,
-        new Date("2026-04-27T00:00:00.000Z"),
-        new Date("2026-05-20T12:00:00.000Z"),
-      ),
+      liveRow(sectionId, {
+        periodStart: new Date("2026-04-27T00:00:00.000Z"),
+        createdAt: new Date("2026-05-20T12:00:00.000Z"),
+      }),
     ],
-    [publishedRow(newerReportId, "2026-05-04T00:00:00.000Z", "2026-05-10T12:00:00.000Z")],
+    [
+      publishedRow(newerReportId, "2026-05-04T00:00:00.000Z", {
+        publishedAt: "2026-05-10T12:00:00.000Z",
+      }),
+    ],
   );
 
   const result = await queryMyHistoryPage(prisma, authorId, { limit: 2 });
@@ -493,10 +523,10 @@ it("keeps published rows sharing period and publication time distinct across pag
   const prisma = pagedPrisma(
     [],
     [
-      publishedRow(lowerReportId, periodStart, publishedAt),
-      publishedRow(higherReportId, periodStart, publishedAt),
+      publishedRow(lowerReportId, periodStart, { publishedAt }),
+      publishedRow(higherReportId, periodStart, { publishedAt }),
     ],
-    [publishedRow(lowerReportId, periodStart, publishedAt)],
+    [publishedRow(lowerReportId, periodStart, { publishedAt })],
   );
 
   const first = await queryMyHistoryPage(prisma, authorId, { limit: 1 });

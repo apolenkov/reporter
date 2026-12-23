@@ -6,24 +6,31 @@ import { describe, expect, it, vi } from "vitest";
 import { ToolbarIconButton } from "./toolbar-icon-button";
 
 describe("ToolbarIconButton", () => {
-  it("renders the required aria-label and defaults title to it", () => {
+  it("keeps the required aria-label without a native title and shows the hint on focus", async () => {
     render(
       <ToolbarIconButton aria-label="Do the thing">
         <svg aria-hidden="true" />
       </ToolbarIconButton>,
     );
     const btn = screen.getByRole("button", { name: "Do the thing" });
-    expect(btn).toHaveAttribute("title", "Do the thing");
+    expect(btn).toHaveAttribute("aria-label", "Do the thing");
+    expect(btn).not.toHaveAttribute("title");
+
+    btn.focus();
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("Do the thing");
   });
 
-  it("uses an explicit title over the aria-label default", () => {
+  it("uses an explicit title as the hint wording over the aria-label default", async () => {
     render(
       <ToolbarIconButton aria-label="Accessible name" title="Tooltip wording">
         <svg aria-hidden="true" />
       </ToolbarIconButton>,
     );
     const btn = screen.getByRole("button", { name: "Accessible name" });
-    expect(btn).toHaveAttribute("title", "Tooltip wording");
+    expect(btn).not.toHaveAttribute("title");
+
+    btn.focus();
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("Tooltip wording");
   });
 
   it("derives the shared circle size from the toolbar height token and sets type=button", () => {

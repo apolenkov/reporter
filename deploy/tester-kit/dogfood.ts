@@ -51,7 +51,13 @@ interface Role {
   readonly pages: readonly string[];
 }
 
-const role = (name: string, email: string, passwordKey: string, pages: string): Role => ({
+interface RoleAccess {
+  readonly passwordKey: string;
+  /** Space-separated paths; HOME is the page the role lands on after sign-in. */
+  readonly pages: string;
+}
+
+const role = (name: string, email: string, { passwordKey, pages }: RoleAccess): Role => ({
   role: name,
   email: `${email}@weeklyreport.local`,
   passwordKey,
@@ -59,15 +65,20 @@ const role = (name: string, email: string, passwordKey: string, pages: string): 
 });
 
 const ROLES: readonly Role[] = [
-  role("lead", "lead1", "PW_LEAD1", "HOME /reports /reports/trends"),
-  role("head", "head", "PW_HEAD", "/head/dashboard /reports /reports/trends"),
-  role("viewer", "viewer", "PW_VIEWER", "/reports/latest /reports /reports/trends"),
-  role(
-    "admin",
-    "admin",
-    "PW_ADMIN",
-    "/admin?tab=users /admin?tab=groups /admin?tab=products /admin?tab=periods /admin?tab=jobs /pdf-exports",
-  ),
+  role("lead", "lead1", { passwordKey: "PW_LEAD1", pages: "HOME /reports /reports/trends" }),
+  role("head", "head", {
+    passwordKey: "PW_HEAD",
+    pages: "/head/dashboard /reports /reports/trends",
+  }),
+  role("viewer", "viewer", {
+    passwordKey: "PW_VIEWER",
+    pages: "/reports/latest /reports /reports/trends",
+  }),
+  role("admin", "admin", {
+    passwordKey: "PW_ADMIN",
+    pages:
+      "/admin?tab=users /admin?tab=groups /admin?tab=products /admin?tab=periods /admin?tab=jobs /pdf-exports",
+  }),
 ];
 
 interface Options {

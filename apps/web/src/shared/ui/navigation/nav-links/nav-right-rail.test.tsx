@@ -23,7 +23,7 @@ function render(element: ReactElement) {
 const RESPONSIVE_GEOMETRY = ["size-8", "max-md:size-(--touch-target-min)"] as const;
 
 describe("NavRightRail responsive geometry", () => {
-  it("keeps the available sign-out action within the shared control geometry", () => {
+  it("keeps the available sign-out action within the shared control geometry", async () => {
     const { container } = render(<NavRightRail sessionLoading={false} hasUser />);
 
     const controls = Array.from(
@@ -39,7 +39,9 @@ describe("NavRightRail responsive geometry", () => {
     const quickJump = screen.getByRole("button", { name: "Quick jump" });
     expect(quickJump).toHaveClass(...RESPONSIVE_GEOMETRY);
     expect(quickJump).toHaveAttribute("aria-keyshortcuts", "Meta+K Control+K");
-    expect(quickJump).toHaveAttribute("title", "Quick jump · Ctrl+K");
+    expect(quickJump).not.toHaveAttribute("title");
+    quickJump.focus();
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("Quick jump · Ctrl+K");
 
     for (const control of controls) {
       expect(control).toHaveAttribute("data-slot", "button");

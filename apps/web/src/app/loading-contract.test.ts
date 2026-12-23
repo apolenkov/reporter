@@ -12,18 +12,18 @@ function sourceFileFromText(path: string, text: string): ts.SourceFile {
 
 const SEARCH_PARAM_BOUNDARIES = [
   {
-    path: "src/app/(app)/head/report/[reportId]/page.tsx",
-    owner: "HeadReportShell",
-  },
-  {
-    path: "src/app/(app)/reporter/report/[reportId]/page.tsx",
-    owner: "LeadForm",
-  },
-  { path: "src/app/(app)/reporter/report/page.tsx", owner: "LeadForm" },
-  {
     path: "src/app/(app)/reports/[reportId]/page.tsx",
     owner: "ViewerReportShell",
   },
+] as const;
+
+// The server renders these screens whole. A boundary would stream them hidden
+// behind a placeholder, so the first screen would wait for the scripts again.
+const SERVER_RENDERED_SCREENS = [
+  { path: "src/app/(app)/head/report/page.tsx", owner: "WeeklyReportPage" },
+  { path: "src/app/(app)/head/report/[reportId]/page.tsx", owner: "HeadReportShell" },
+  { path: "src/app/(app)/reporter/report/[reportId]/page.tsx", owner: "LeadForm" },
+  { path: "src/app/(app)/reporter/report/page.tsx", owner: "LeadForm" },
 ] as const;
 
 function containsJsxElement(node: ts.Node, name: string): boolean {
@@ -128,4 +128,9 @@ describe("App Router loading ownership — predicate probes", () => {
     "$path wraps $owner in a Suspense boundary with a fallback",
     ({ path, owner }) => expect(hasSuspenseBoundary(path, owner)).toBe(true),
   );
+
+  it.each(SERVER_RENDERED_SCREENS)("$path renders $owner without a boundary", ({ path, owner }) => {
+    expect(readFileSync(resolve(process.cwd(), path), "utf8")).toContain(`<${owner}`);
+    expect(hasSuspenseBoundary(path, owner)).toBe(false);
+  });
 });

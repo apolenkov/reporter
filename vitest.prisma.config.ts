@@ -16,10 +16,15 @@ function projectDatabaseUrl(): string | undefined {
   return parseEnvironmentFile(readFileSync(environmentPath)).DATABASE_URL;
 }
 
-const databaseUrl =
-  process.env.DATABASE_URL ||
-  projectDatabaseUrl() ||
-  "postgresql://ci:ci@localhost:5432/weeklyreport_ci";
+function configuredDatabaseUrl(): string {
+  const explicit = process.env.DATABASE_URL;
+  if (explicit) return explicit;
+  const project = projectDatabaseUrl();
+  if (project) return project;
+  return "postgresql://ci:ci@localhost:5432/weeklyreport_ci";
+}
+
+const databaseUrl = configuredDatabaseUrl();
 
 // Root-level code under prisma/ and the tester-kit crawler under scripts/ui-crawl and scripts/full-run
 // are outside every workspace suite; this config is their only runner, chained

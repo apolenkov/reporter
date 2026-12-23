@@ -47,11 +47,12 @@
       "assignAria": "Assign {stage} stage for {project}",
       "unassigned": "Unassigned",
       "loadingAria": "Loading stage assignments for {project}",
-      "loading": "Loading stages for {project}…",
       "loadError": "Failed to load stage data.",
       "empty": "No stages defined yet. Seed the SDLC stages catalogue first.",
       "toastSaved": "Stage assignment saved",
-      "toastRemoved": "Stage assignment removed"
+      "toastRemoved": "Stage assignment removed",
+      "refusedChoice": "{stage} stage: your choice, {name}, was not saved.",
+      "assignRefused": "Assign {name} anyway"
     },
     "countActive": "{activeCount} active",
     "countArchived": "{archivedCount} archived",
@@ -61,8 +62,8 @@
     "filterUnassignedLoading": "Stages are still loading, so this filter is unavailable for now.",
     "filterAllGroups": "All groups",
     "filterGroupAria": "Filter by group",
-    "filterAllLeads": "All leads",
-    "filterLeadAria": "Filter by lead",
+    "filterAllLeads": "All reporters",
+    "filterLeadAria": "Filter by reporter",
     "filterAria": "Filter products by name",
     "stagesUnassigned": "{count, plural, one {Not assigned: # stage} other {Not assigned: # stages}}",
     "stagesAllAssigned": "All stages assigned"
@@ -119,6 +120,6 @@
     "toastUpdateFailed": "Failed to update activity",
     "countActive": "{activeCount} active",
     "countArchived": "{archivedCount} archived",
-    "noLead": "No lead"
+    "noLead": "No reporter"
   }
 }

@@ -1,11 +1,12 @@
 "use client";
 
+import { formatOrganizationMomentWithYear } from "@weeklyreport/shared";
 import { Button } from "@weeklyreport/ui/components/ui/button";
 import { Textarea } from "@weeklyreport/ui/components/ui/forms/controls";
 import type { JSX } from "react";
 
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
-import { createFormatterFor } from "../../../../i18n/translate";
+import { useOrganizationTimeZone } from "../../../../shared/lib/auth/session-provider";
 import type { CommentsViewProps } from "../../model/contextual-entry-contract";
 
 /** The reply composer of a live discussion, by delivery state. */
@@ -71,7 +72,7 @@ export function StatusOverviewCommentsView({
 function Messages({ comments }: { readonly comments: CommentsViewProps["comments"] }) {
   const t = useTranslations("leadOverview");
   const locale = useAppLocale();
-  const formatter = createFormatterFor(locale);
+  const timeZone = useOrganizationTimeZone();
   return comments.length === 0 ? (
     <p className="text-compact text-[var(--color-muted-foreground)]">{t("cm.n")}</p>
   ) : (
@@ -86,7 +87,7 @@ function Messages({ comments }: { readonly comments: CommentsViewProps["comments
               {comment.reviewerName ?? t("cm.ua")}
             </span>
             <time dateTime={comment.createdAt.toISOString()}>
-              {formatter.dateTime(comment.createdAt, { dateStyle: "medium", timeStyle: "short" })}
+              {formatOrganizationMomentWithYear(comment.createdAt, timeZone, locale)}
             </time>
           </div>
           <p className="mt-0.5 whitespace-pre-wrap text-sm [overflow-wrap:anywhere] hyphens-auto">

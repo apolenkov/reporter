@@ -1,7 +1,7 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import type { CompiledHistoryEntry, MyHistoryEntry, Role } from "@weeklyreport/shared";
+import type { Role } from "@weeklyreport/shared";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
@@ -11,6 +11,16 @@ import { webEnv } from "../../../shared/lib/runtime/web-env";
 import { useTRPC } from "../../../shared/lib/trpc/trpc-context";
 import { NAV_LINKS } from "../../../shared/ui/navigation/nav-links/nav-links";
 import {
+  activeReportId,
+  activeSection,
+  compiledEntries,
+  formSection,
+  myHistoryItems,
+  overviewSection,
+  type ReportSectionLike,
+  weeklyReport,
+} from "../model/quick-jump-cache";
+import {
   extractReportId,
   leadHref,
   productHref,
@@ -18,6 +28,7 @@ import {
   reportHref,
   uniqueById,
 } from "../model/quick-jump-model";
+import { type QuickJumpReadState, useQuickJumpReads } from "./quick-jump-reads";
 
 function useQueryCacheVersion(): void {
   const queryClient = useQueryClient();
@@ -36,68 +47,6 @@ function useQueryCacheVersion(): void {
       unsubscribe();
     };
   }, [queryClient]);
-}
-
-function myHistoryItems(data: unknown): readonly MyHistoryEntry[] {
-  if (data === undefined || data === null || typeof data !== "object") return [];
-  const record = data as { readonly items?: unknown; readonly pages?: unknown };
-  if (Array.isArray(record.items)) return record.items as readonly MyHistoryEntry[];
-  if (Array.isArray(record.pages)) {
-    const pages = record.pages as readonly { readonly items?: readonly MyHistoryEntry[] }[];
-    return pages.flatMap((page) => page.items ?? []);
-  }
-  return [];
-}
-
-function compiledEntries(data: unknown): readonly CompiledHistoryEntry[] {
-  if (data === undefined || data === null || typeof data !== "object") return [];
-  const record = data as { readonly entries?: unknown };
-  return Array.isArray(record.entries) ? (record.entries as readonly CompiledHistoryEntry[]) : [];
-}
-
-function activeReportId(data: unknown): string | null {
-  if (data === undefined || data === null || typeof data !== "object") return null;
-  const record = data as { readonly reportId?: unknown };
-  return typeof record.reportId === "string" ? record.reportId : null;
-}
-
-interface ReportSectionLike {
-  readonly reportId?: string;
-  readonly authorId: string;
-  readonly authorName: string;
-  readonly projects: readonly { readonly projectId: string; readonly projectName: string }[];
-}
-
-function overviewSection(data: unknown): ReportSectionLike | null {
-  if (data === undefined || data === null || typeof data !== "object") return null;
-  const record = data as {
-    readonly current?: { readonly section?: ReportSectionLike };
-  };
-  return record.current?.section ?? null;
-}
-
-function formSection(data: unknown): ReportSectionLike | null {
-  if (data === undefined || data === null || typeof data !== "object") return null;
-  const record = data as { readonly section?: ReportSectionLike };
-  return record.section ?? null;
-}
-
-interface WeeklyReportCacheShape {
-  readonly status: string;
-  readonly reportId: string;
-  readonly portfolioOverview: readonly {
-    readonly productId: string;
-    readonly productName: string;
-  }[];
-  readonly leadSections: readonly ReportSectionLike[];
-}
-
-function weeklyReport(data: unknown): WeeklyReportCacheShape | null {
-  if (data === undefined || data === null || typeof data !== "object") return null;
-  const record = data as Partial<WeeklyReportCacheShape>;
-  return record.status === "active" && typeof record.reportId === "string"
-    ? (record as WeeklyReportCacheShape)
-    : null;
 }
 
 function pageOptions(role: Role, tNav: AppTranslator<"nav">) {
@@ -222,8 +171,14 @@ function reportOptionsFromCache({
       const section = formSection(data);
       return section ? [section] : [];
     });
+  const activeSections = queryClient
+    .getQueriesData({ queryKey: trpc.reports.getActive.pathFilter().queryKey })
+    .flatMap(([, data]) => {
+      const section = activeSection(data);
+      return section ? [section] : [];
+    });
   const sections = uniqueById(
-    [...overviewSections, ...formSections]
+    [...overviewSections, ...formSections, ...activeSections]
       .filter((section) => section.reportId === undefined || section.reportId === reportId)
       .map((section) => ({ ...section, id: `${section.authorId}:${section.reportId ?? ""}` })),
   );
@@ -268,15 +223,39 @@ function buildQuickJumpOptions({
             .flatMap(([, data]) => compiledEntries(data))
             .map((entry) => ({ ...entry, id: entry.reportId })),
         ).map((entry) => weekOption({ role, entry, currentReportId, locale, currentLabel }));
-  const reportId = extractReportId(pathname);
+  const reportId = shownReportId({ role, pathname, queryClient, trpc });
   const reportOptions =
     reportId === null ? [] : reportOptionsFromCache({ role, reportId, queryClient, trpc });
   return [...pages, ...weeks, ...reportOptions];
 }
 
-// Reads only cache entries of queries the screen already made. Every lookup
-// below is a cache read; no new request is ever started from the palette.
-export function useQuickJumpOptions(role: Role): readonly QuickJumpOption[] {
+// The report on screen, else the current one of the role.
+function shownReportId({
+  role,
+  pathname,
+  queryClient,
+  trpc,
+}: {
+  readonly role: Role;
+  readonly pathname: string;
+  readonly queryClient: ReturnType<typeof useQueryClient>;
+  readonly trpc: ReturnType<typeof useTRPC>;
+}): string | null {
+  const fromPath = extractReportId(pathname);
+  if (fromPath !== null) return fromPath;
+  if (role === "lead") {
+    return activeReportId(queryClient.getQueryData(trpc.reports.getActive.queryKey()));
+  }
+  return (
+    weeklyReport(queryClient.getQueryData(trpc.weeklyReport.get.queryKey({})))?.reportId ?? null
+  );
+}
+
+// Options come from the cache; what the screen has not read is read on opening.
+export function useQuickJumpOptions(role: Role): {
+  readonly options: readonly QuickJumpOption[];
+  readonly reads: QuickJumpReadState;
+} {
   useQueryCacheVersion();
   const trpc = useTRPC();
   const queryClient = useQueryClient();
@@ -284,5 +263,12 @@ export function useQuickJumpOptions(role: Role): readonly QuickJumpOption[] {
   const locale = useAppLocale();
   const t = useTranslations("keyboard");
   const tNav = useTranslations("nav");
-  return buildQuickJumpOptions({ role, queryClient, trpc, pathname, locale, t, tNav });
+  const options = buildQuickJumpOptions({ role, queryClient, trpc, pathname, locale, t, tNav });
+  const reads = useQuickJumpReads({
+    role,
+    reportId: extractReportId(pathname),
+    missingWeeks: !options.some((option) => option.group === "weeks"),
+    missingReport: !options.some((option) => option.group === "products"),
+  });
+  return { options, reads };
 }

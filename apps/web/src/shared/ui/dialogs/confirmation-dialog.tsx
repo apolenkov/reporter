@@ -12,6 +12,7 @@ import {
 import { type JSX, useRef } from "react";
 
 import { useTranslations } from "../../../i18n/provider";
+import { usePortalTarget } from "./document-body-portal";
 import {
   ConfirmationOutcome,
   useConfirmLabel,
@@ -154,6 +155,7 @@ export function ConfirmationDialog({
     confirmVariant ?? (variant === "destructive" ? "destructive" : "default");
   const cancelRef = useRef<HTMLButtonElement>(null);
   const panelRef = usePendingFocusPark(isPending);
+  const portalTarget = usePortalTarget();
 
   // While the action is in flight the dialog stays put: Escape and backdrop
   // dismissal are suppressed so the submit cannot be abandoned mid-flight.
@@ -173,6 +175,7 @@ export function ConfirmationDialog({
         pending={isPending}
         showCloseButton={false}
         overlayTestId={testId}
+        portalContainer={portalTarget}
         initialFocusRef={isPending ? undefined : (initialFocusRef ?? cancelRef)}
         restoreFocusRef={restoreFocusRef}
         role="alertdialog"

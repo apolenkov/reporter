@@ -64,6 +64,8 @@ function Harness({
     nextCursor: null,
     organizationTimeZone: "UTC",
   });
+  // The header reads the lead's section on every screen.
+  client.setQueryData(trpc.reports.getActive.queryKey(), null);
   seed?.(client, trpc);
   return (
     <QueryClientProvider client={client}>
@@ -82,6 +84,9 @@ const menuIdentity = {
 } as const;
 
 function seedReport(client: QueryClient, trpc: ReturnType<typeof makeTRPCProxy>): void {
+  client.setQueryData(trpc.reports.compiledHistory.queryKey({ includeArchive: false }), {
+    entries: [],
+  } as never);
   client.setQueryData(trpc.weeklyReport.get.queryKey({ reportId: REPORT_ID }), {
     status: "active",
     reportId: REPORT_ID,
@@ -206,6 +211,23 @@ describe("KeyboardCommandsProvider", () => {
     expect(screen.getByRole("button", { name: "Open navigation menu" })).toHaveFocus();
   });
 
+  it("shows the rail hint with its keys without a native title and opens the palette", async () => {
+    const user = userEvent.setup();
+    render(
+      <Harness>
+        <QuickJumpNavEntry variant="rail" />
+      </Harness>,
+    );
+    const entry = screen.getByRole("button", { name: /Quick jump/ });
+    expect(entry).not.toHaveAttribute("title");
+    await user.tab();
+    expect(entry).toHaveFocus();
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(/Quick jump.*Ctrl\+K/);
+    await user.keyboard("{Enter}");
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+    expect(screen.getByRole("combobox")).toHaveFocus();
+  });
+
   it("lists only shortcuts active on the screen and ignores ? in text fields", async () => {
     setScreen(`/reporter/report/${REPORT_ID}`, "lead");
     const user = userEvent.setup();
@@ -290,7 +312,7 @@ describe("KeyboardCommandsProvider", () => {
     );
     await user.keyboard("{Control>}k{/Control}");
     const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).queryByText("Leads")).toBeNull();
+    expect(within(dialog).queryByText("Reporters")).toBeNull();
     await user.keyboard("atlas{Enter}");
     await waitFor(() => expect(screen.getByRole("article", { name: "Atlas" })).toHaveFocus());
     expect(navigation.push).not.toHaveBeenCalled();

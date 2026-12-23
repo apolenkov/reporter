@@ -12,17 +12,14 @@ import { useQueryErrorHandler } from "../../../shared/hooks/query/use-query-erro
 import { isLead } from "../../../shared/lib/auth/role-predicates";
 import { useSession } from "../../../shared/lib/auth/session-provider";
 import { useTRPC } from "../../../shared/lib/trpc/trpc-context";
+import { useMissingSlidesReport } from "../../../shared/ui/feedback/page-state/use-missing-slides-report";
 import {
   DocumentActionGroup,
   ReportToolbar,
 } from "../../../shared/ui/report-shell/report-breadcrumb/report-toolbar";
 import { useReportShellUrlState } from "../../../shared/ui/report-shell/segmented-toggle/use-report-shell-url-state";
 import { ExportPdfButton } from "../../pdf-export";
-import {
-  findReportPublication,
-  type ReportPublication,
-  WeeklyReportPage,
-} from "../../report-pages";
+import { type ReportPublication, useReportPublication, WeeklyReportPage } from "../../report-pages";
 import { HeadSlidesClient } from "../../slides";
 import { deriveViewerPeriods } from "./derive-viewer-periods";
 import { useStatusEntryRecovery, VIEWER_STRIP_PARAMS } from "./use-status-entry-recovery";
@@ -216,6 +213,7 @@ export function ViewerReportShell({
   );
   const displayedQ = useQuery(trpc.weeklyReport.get.queryOptions({ reportId }));
   const shouldRecover = useStatusEntryRecovery(displayedQ);
+  const missingReport = useMissingSlidesReport(displayedQ, mode, "ViewerReportShell");
 
   // The mounted form/slides child reports ordinary displayedQ failures. The
   // shell owns only the recovery failure, where it replaces that child.
@@ -242,9 +240,10 @@ export function ViewerReportShell({
     [historyQ.data, displayedQ.data, reportId, locale],
   );
 
-  if (shouldRecover) {
-    return <ViewerRecoveryNotice />;
-  }
+  const publication = useReportPublication(historyQ.data, displayedQ.data);
+
+  if (shouldRecover) return <ViewerRecoveryNotice />;
+  if (missingReport) return missingReport;
 
   const chrome: ViewerChrome = {
     ...deriveViewerDisplay(
@@ -271,11 +270,6 @@ export function ViewerReportShell({
       />
     ),
   };
-
-  const publication = findReportPublication(
-    historyQ.data,
-    displayedQ.data?.status === "active" ? displayedQ.data.reportId : undefined,
-  );
 
   return (
     <ViewerReportBody

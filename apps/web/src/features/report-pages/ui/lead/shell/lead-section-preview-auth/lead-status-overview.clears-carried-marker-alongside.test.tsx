@@ -438,12 +438,12 @@ it.each(["pending", "failed"] as const)(
     const form = screen.getByRole("form", { name: "Resolve plan" });
     await user.click(within(form).getByRole("button", { name: "Save outcome" }));
     await pollUntil(() => expect(resolvePlan).toHaveBeenCalledOnce());
-    if (phase === "failed") await screen.findByText("Report A plan failed");
+    if (phase === "failed") await screen.findByText("Could not save. Try again.");
     rendered.rerender(<RenderReport reportId={reportB} />);
     await screen.findByRole("textbox", {
       name: "Add what happened — Payments, This week",
     });
-    expect(screen.queryByText("Report A plan failed")).not.toBeInTheDocument();
+    expect(screen.queryByText("Could not save. Try again.")).not.toBeInTheDocument();
     const bAction = screen.getByRole("button", {
       name: /^Replan deferred work: Report scoped deferred work, /,
     });
@@ -457,7 +457,7 @@ it.each(["pending", "failed"] as const)(
       });
     }
     await vi.waitFor(() => expect(bAction).toBeEnabled(), { timeout: 1000 });
-    expect(screen.queryByText("Late Report A plan failed")).not.toBeInTheDocument();
+    expect(screen.queryByText("Could not save. Try again.")).not.toBeInTheDocument();
     await user.click(bAction);
     expect(screen.getByRole("form", { name: "Resolve plan" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Save outcome" })).toBeEnabled();

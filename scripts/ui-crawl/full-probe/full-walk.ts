@@ -1,6 +1,6 @@
 import { exploreCombinations } from "../crawl/full-combinations.ts";
 import type { StateEvidence } from "../crawl/full-evidence.ts";
-import { filterPlan } from "../crawl/full-filters.ts";
+import { type FilterPlan, filterPlan } from "../crawl/full-filters.ts";
 import {
   childKnown,
   controlKey,
@@ -51,9 +51,32 @@ function dangerOrder(control: FullControl): number {
 
 /** True when the press left the page as it was. */
 function failedEffect(session: FullSession, frame: FullFrame, control: FullControl): false {
-  session.limited = true;
+  Object.assign(session, { limited: true });
   if (!session.mutated) restoreOrRebase(session, frame, control);
   return false;
+}
+
+/** Only a state of the same page is walked; after a write or on another page it is just captured. */
+function exploreChild(session: FullSession, frame: FullFrame, child: FullFrame): void {
+  const samePage = !session.mutated && fullUrl(child.probe.url) === fullUrl(frame.probe.url);
+  if (samePage) walkFrame(session, child);
+  else captureState(session, child);
+}
+
+interface PressedControl {
+  readonly control: FullControl;
+  readonly index: number;
+}
+
+/** Restores the parent and writes into the press's step how it was done. */
+function returnToParent(
+  session: FullSession,
+  frame: FullFrame,
+  { control, index }: PressedControl,
+): void {
+  const restoredBy = restoreOrRebase(session, frame, control);
+  const recorded = session.steps[index];
+  if (recorded && restoredBy) session.steps.splice(index, 1, { ...recorded, restoredBy });
 }
 
 function visitEffect(session: FullSession, frame: FullFrame, control: FullControl): boolean {
@@ -62,19 +85,14 @@ function visitEffect(session: FullSession, frame: FullFrame, control: FullContro
   if (effect?.unchanged) return true;
   if (!effect) return failedEffect(session, frame, control);
   const after = observeEffect(session, frame);
-  const child = {
+  exploreChild(session, frame, {
     probe: after,
     path: [...frame.path, { control, expected: after.signature }],
     depth: frame.depth + 1,
     known: childKnown(frame),
-  };
-  if (session.mutated) captureState(session, child);
-  else if (fullUrl(after.url) === fullUrl(frame.probe.url)) walkFrame(session, child);
-  else captureState(session, child);
+  });
   if (cannotContinue(session)) return false;
-  const restoredBy = restoreOrRebase(session, frame, control);
-  const recorded = session.steps[effect.index];
-  if (recorded && restoredBy) session.steps[effect.index] = { ...recorded, restoredBy };
+  returnToParent(session, frame, { control, index: effect.index });
   return false;
 }
 
@@ -89,24 +107,28 @@ function liveControl(
 ): FullControl | undefined {
   const { browser } = session.ctx;
   const probe = session.probeCache ?? readFullProbe(browser);
-  session.probeCache = probe;
+  Object.assign(session, { probeCache: probe });
   const found = matchControl(probe, control, frame.probe);
   if (found) return found;
   const settled = awaitFullProbe(browser, frame.probe.signature);
-  session.probeCache = settled;
+  Object.assign(session, { probeCache: settled });
   return matchControl(settled, control, frame.probe);
+}
+
+interface Candidate {
+  readonly control: FullControl;
+  readonly finiteIds: ReadonlySet<string>;
 }
 
 /** Bound or pairwise reason to leave a policy-approved control alone. */
 function skipReason(
   session: FullSession,
   frame: FullFrame,
-  control: FullControl,
-  finiteIds: ReadonlySet<string>,
+  { control, finiteIds }: Candidate,
 ): string | null {
   const limited = limitReason(session, frame);
   if (limited) {
-    session.limited = true;
+    Object.assign(session, { limited: true });
     return limited;
   }
   return finiteIds.has(control.elementId)
@@ -115,47 +137,96 @@ function skipReason(
 }
 
 function cutShort(session: FullSession, frame: FullFrame, control: FullControl): void {
-  session.limited = true;
-  recordSkip(session, frame, control, "baseline-mutated: a write cut this branch short");
+  Object.assign(session, { limited: true });
+  recordSkip(session, frame, {
+    control,
+    reason: "baseline-mutated: a write cut this branch short",
+  });
+}
+
+function pressLive(session: FullSession, frame: FullFrame, live: FullControl): void {
+  const cache = session.probeCache;
+  Object.assign(session, { probeCache: null });
+  // an unchanged page keeps its probe for the next control
+  if (visitEffect(session, frame, live)) Object.assign(session, { probeCache: cache });
+}
+
+interface PlannedControl {
+  readonly control: FullControl;
+  readonly reason: string | null;
 }
 
 function walkControl(
   session: FullSession,
   frame: FullFrame,
-  control: FullControl,
-  reason: string | null,
+  { control, reason }: PlannedControl,
 ): void {
-  const live = reason ? undefined : liveControl(session, frame, control);
-  if (live) {
-    const cache = session.probeCache;
-    session.probeCache = null;
-    // an unchanged page keeps its probe for the next control
-    if (visitEffect(session, frame, live)) session.probeCache = cache;
-  } else if (reason) recordSkip(session, frame, control, reason);
-  else {
-    session.limited = true;
-    recordSkip(session, frame, control, "gone: control vanished before action");
+  if (reason) {
+    recordSkip(session, frame, { control, reason });
+    return;
   }
+  const live = liveControl(session, frame, control);
+  if (live) {
+    pressLive(session, frame, live);
+    return;
+  }
+  Object.assign(session, { limited: true });
+  recordSkip(session, frame, { control, reason: "gone: control vanished before action" });
+}
+
+interface PolicyCandidate extends Candidate {
+  readonly policy: string | null;
+}
+
+function visitPlanned(
+  session: FullSession,
+  frame: FullFrame,
+  { control, policy, finiteIds }: PolicyCandidate,
+): void {
+  if (!session.mutated) {
+    const reason = policy ?? skipReason(session, frame, { control, finiteIds });
+    walkControl(session, frame, { control, reason });
+  }
+  // the root frame is walked again from the written baseline; deeper branches are cut and say so
+  else if (frame.depth > 0) cutShort(session, frame, control);
+}
+
+interface WalkPlan {
+  /** Controls in visiting order, each with the policy reason to leave it alone. */
+  readonly reasons: ReadonlyMap<FullControl, string | null>;
+  readonly finiteIds: ReadonlySet<string>;
 }
 
 function walkControls(
   session: FullSession,
   frame: FullFrame,
-  reasons: ReadonlyMap<FullControl, string | null>,
-  finiteIds: ReadonlySet<string>,
+  { reasons, finiteIds }: WalkPlan,
 ): void {
   for (const [control, policy] of reasons) {
     if (session.aborted) break;
-    if (!session.mutated)
-      walkControl(
-        session,
-        frame,
-        control,
-        policy ?? skipReason(session, frame, control, finiteIds),
-      );
-    // the root frame is walked again from the written baseline; deeper branches are cut and say so
-    else if (frame.depth > 0) cutShort(session, frame, control);
+    visitPlanned(session, frame, { control, policy, finiteIds });
   }
+}
+
+interface FiniteExploration {
+  readonly plan: FilterPlan;
+  readonly enabled: boolean;
+}
+
+/** Explores the combinations when allowed and returns the ids of the controls they cover. */
+function exploreFinite(
+  session: FullSession,
+  frame: FullFrame,
+  { plan, enabled }: FiniteExploration,
+): ReadonlySet<string> {
+  if (!enabled) return new Set();
+  exploreCombinations(session, frame, {
+    plan,
+    descend: (next) => walkFrame(session, next, false),
+  });
+  return new Set(
+    plan.factors.flatMap((factor) => factor.controls.map((control) => control.elementId)),
+  );
 }
 
 /** Explore the opened surface before returning to its parent; every bound is visible in evidence. */
@@ -177,14 +248,8 @@ export function walkFrame(
     controls.map((control) => [control, policyReason(session, control)] as const),
   );
   const plan = filterPlan(controls.filter((control) => reasons.get(control) === null));
-  const canCombine = combinations && !limitReason(session, frame);
-  if (canCombine)
-    exploreCombinations(session, frame, plan, (next) => walkFrame(session, next, false));
-  const finiteIds = new Set(
-    canCombine
-      ? plan.factors.flatMap((factor) => factor.controls.map((control) => control.elementId))
-      : [],
-  );
-  walkControls(session, frame, reasons, finiteIds);
+  const enabled = combinations && !limitReason(session, frame);
+  const finiteIds = exploreFinite(session, frame, { plan, enabled });
+  walkControls(session, frame, { reasons, finiteIds });
   return evidence;
 }

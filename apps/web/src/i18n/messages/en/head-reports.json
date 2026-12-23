@@ -33,7 +33,6 @@
     "lifecycleArchived": "Archived",
     "lifecyclePublished": "Published",
     "lifecycleLive": "Live",
-    "submittedBadge": "{submitted}/{total} Submitted",
     "publishRequirementHint": "Publish requires at least one submitted section.",
     "archive": "Archive",
     "archiving": "Archiving…",
@@ -99,11 +98,12 @@
   },
   "reportSummary": {
     "missingReason": "Reason not stated",
+    "noOutcome": "No outcome this week",
     "noUpdates": "No updates: {count}",
     "portfolioSubtitleNoFilter": "Products with records open detailed sections.",
     "dataMayChange": "Data may still change",
-    "submittedRatio": "{submitted} of {total} submitted",
-    "approved": "approved {count}",
+    "submittedRatio": "{submitted} of {total, plural, one {# reporter} other {# reporters}} submitted",
+    "approved": "approved {count, plural, one {# section} other {# sections}}",
     "reopenRequests": "reopen requests {count}",
     "otherGroupProduct": "another group's product"
   }

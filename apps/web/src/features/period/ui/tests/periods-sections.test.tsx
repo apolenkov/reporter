@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import type { PeriodListItem } from "@weeklyreport/shared";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { PeriodsActiveSection } from "../periods-action-icon-row/periods-active-section";
 import { PeriodsArchiveSection } from "../periods-action-icon-row/periods-archive-section";
@@ -43,6 +44,24 @@ describe("PeriodsActiveSection loading semantics", () => {
     });
     expect(status).toHaveAttribute("aria-busy", "true");
     expect(status).toHaveAttribute("data-testid", "periods-active-loading");
+    expect(within(status).getByTestId("skeleton-table-grid")).toBeInTheDocument();
+  });
+
+  it("shows the shared error block and retries the active query", async () => {
+    const onRetry = vi.fn();
+    render(
+      <PeriodsActiveSection
+        isLoading={false}
+        isError={true}
+        rows={[]}
+        onRetry={onRetry}
+        {...rowActions}
+      />,
+    );
+
+    expect(screen.getByRole("alert")).toHaveTextContent("Active periods could not be loaded.");
+    await userEvent.setup().click(screen.getByRole("button", { name: "Retry" }));
+    expect(onRetry).toHaveBeenCalledOnce();
   });
 
   it.each([
@@ -76,6 +95,26 @@ describe("PeriodsArchiveSection loading semantics", () => {
     });
     expect(status).toHaveAttribute("aria-busy", "true");
     expect(status).toHaveAttribute("data-testid", "periods-archive-loading");
+    expect(within(status).getByTestId("skeleton-table-grid")).toBeInTheDocument();
+  });
+
+  it("shows the shared error block and retries the first archive read", async () => {
+    const onRetry = vi.fn();
+    render(
+      <PeriodsArchiveSection
+        expanded={true}
+        onToggle={() => undefined}
+        isLoading={false}
+        isError={true}
+        rows={[]}
+        onRetry={onRetry}
+        {...rowActions}
+      />,
+    );
+
+    expect(screen.getByRole("alert")).toHaveTextContent("Archive could not be loaded.");
+    await userEvent.setup().click(screen.getByRole("button", { name: "Retry" }));
+    expect(onRetry).toHaveBeenCalledOnce();
   });
 
   it.each([

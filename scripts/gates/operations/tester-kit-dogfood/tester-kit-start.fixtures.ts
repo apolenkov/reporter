@@ -1,10 +1,19 @@
 import { chmodSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
+interface StubScript {
+  body: string;
+  shebang?: string;
+}
+
 // Every external command start.ts shells out to is replaced by a PATH stub that
 // records its argv; cluster, registry and database behaviour is scripted
 // through the environment so no real Kubernetes, Docker or psql runs.
-export const writeStub = (bin: string, name: string, body: string, shebang = "#!/bin/sh"): void => {
+export const writeStub = (
+  bin: string,
+  name: string,
+  { body, shebang = "#!/bin/sh" }: StubScript,
+): void => {
   const file = join(bin, name);
   writeFileSync(file, `${shebang}\nprintf '%s %s\\n' '${name}' "$*" >> "$PROBE_LOG"\n${body}\n`);
   chmodSync(file, 0o755);

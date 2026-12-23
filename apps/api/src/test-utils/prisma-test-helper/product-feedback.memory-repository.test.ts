@@ -2,8 +2,10 @@ import type { UserSession } from "@weeklyreport/shared";
 import { describe, expect, it } from "vitest";
 
 import {
+  type FeedbackAccess,
   feedbackAccessFromSession,
   type FeedbackCreateInput,
+  type FeedbackRecord,
 } from "../../modules/product-feedback/agentation/product-feedback.repository";
 import { ProductFeedbackMemoryRepository } from "./product-feedback.memory-repository";
 
@@ -54,6 +56,24 @@ function capturedInput(clientId: string): FeedbackCreateInput {
       network: [],
     },
   };
+}
+
+interface StoredSeed {
+  readonly repo: ProductFeedbackMemoryRepository;
+  readonly access: FeedbackAccess;
+  readonly seed: FeedbackCreateInput;
+  readonly created: FeedbackRecord;
+}
+
+async function readThroughBoundary(
+  boundary: "create" | "retry" | "list" | "focused" | "update",
+  { repo, access, seed, created }: StoredSeed,
+): Promise<FeedbackRecord | undefined> {
+  if (boundary === "create") return created;
+  if (boundary === "retry") return repo.create(access, seed);
+  if (boundary === "update") return repo.update(access, created.id, { status: "in_progress" });
+  const focusId = boundary === "focused" ? created.id : undefined;
+  return (await repo.list(access, {}, focusId)).feedbacks[0];
 }
 
 describe("ProductFeedbackMemoryRepository", () => {
@@ -172,17 +192,7 @@ describe("ProductFeedbackMemoryRepository", () => {
       const access = feedbackAccessFromSession(session("lead-a", "lead", "g1"));
       const seed = capturedInput(`detached-${boundary}`);
       const created = await repo.create(access, seed);
-      let returned: Awaited<ReturnType<typeof repo.create>> | undefined;
-      if (boundary === "retry") {
-        returned = await repo.create(access, seed);
-      } else if (boundary === "update") {
-        returned = await repo.update(access, created.id, { status: "in_progress" });
-      } else if (boundary === "list" || boundary === "focused") {
-        returned = (await repo.list(access, {}, boundary === "focused" ? created.id : undefined))
-          .feedbacks[0];
-      } else {
-        returned = created;
-      }
+      const returned = await readThroughBoundary(boundary, { repo, access, seed, created });
       if (!returned) throw new Error("Authorized feedback result missing");
       returned.diagnostics?.console.splice(0);
       returned.createdAt.setTime(0);

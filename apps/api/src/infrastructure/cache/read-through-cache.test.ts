@@ -173,7 +173,9 @@ describe("createRedisReadThroughCache", () => {
 
     const pending = cache.getOrCompute("k", compute);
     // The compute has started, so its epoch read already happened.
-    await vi.waitFor(() => expect(compute).toHaveBeenCalledOnce());
+    await vi.waitFor(() => {
+      expect(compute).toHaveBeenCalledOnce();
+    });
     // The publish commits while the compute is still running.
     await cache.invalidateByPrefix("k");
     release.resolve(undefined);
@@ -203,7 +205,9 @@ describe("createRedisReadThroughCache", () => {
     });
 
     const pending = cache.getOrCompute("k", compute);
-    await vi.waitFor(() => expect(compute).toHaveBeenCalledOnce());
+    await vi.waitFor(() => {
+      expect(compute).toHaveBeenCalledOnce();
+    });
     await expect(cache.invalidateByPrefix("k")).resolves.toBeUndefined();
     release.resolve(undefined);
     await expect(pending).resolves.toBe("pre-publish");
@@ -272,8 +276,8 @@ describe("createRedisReadThroughCache", () => {
     storeOf().set("p:k", JSON.stringify("cached"));
     const incSpy = vi.spyOn(redisCacheErrorsTotal, "inc");
     const warnSpy = vi.spyOn(Logger.prototype, "warn");
-    const validate = (_value: unknown): _value is string => {
-      throw new Error("validator exploded");
+    const validate = (value: unknown): value is string => {
+      throw new Error("validator exploded", { cause: value });
     };
 
     await expect(cache.getOrCompute("k", () => Promise.resolve("fresh"), validate)).resolves.toBe(

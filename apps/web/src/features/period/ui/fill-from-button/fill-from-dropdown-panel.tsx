@@ -1,6 +1,7 @@
 import { Badge } from "@weeklyreport/ui/components/ui/badge";
 import { Button } from "@weeklyreport/ui/components/ui/button";
 import { Input } from "@weeklyreport/ui/components/ui/forms/controls";
+import { cn } from "@weeklyreport/ui/lib/utils";
 import type { RefObject } from "react";
 import type { JSX } from "react";
 
@@ -148,7 +149,11 @@ export function FillFromDropdownPanel({
         ref={panelRef}
         role="region"
         aria-label={t("fillFrom.panelLabel")}
-        className="fixed z-[var(--layer-popover)] flex flex-col rounded-xl border border-[var(--color-muted)] bg-[var(--color-popover)] p-3 shadow-lg"
+        className={cn(
+          "fixed z-[var(--layer-popover)] flex flex-col rounded-xl border border-[var(--color-muted)] bg-[var(--color-popover)] p-3 shadow-lg animate-layer-in",
+          // Grows from the side that touches the trigger.
+          pos.bottom === undefined ? "origin-top" : "origin-bottom",
+        )}
         style={{
           top: pos.top,
           bottom: pos.bottom,

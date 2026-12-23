@@ -61,6 +61,7 @@ const baseProps: ReportContentProps = {
   scrollTargetProductId: undefined,
   focusedLeadId: undefined,
   overviewNavigationEpochs: new Map(),
+  defaultOpenContentSections: false,
   onNavigateOverview: () => undefined,
 };
 
@@ -197,7 +198,7 @@ describe("ReportContent — product sections order and no-updates fold", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "No updates: 2" }));
+    fireEvent.click(screen.getByRole("button", { name: "No updates: 2, submitted only" }));
 
     expect(screen.getByText("Quiet One")).toBeVisible();
     expect(screen.getByText("Quiet Two")).toBeVisible();
@@ -251,6 +252,40 @@ describe("ReportContent — product sections order and no-updates fold", () => {
       product.compareDocumentPosition(directions) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
   });
+
+  it("spaces product rows by 8 px in product and lead scopes", () => {
+    const products = [
+      makeReport({
+        id: "calm",
+        name: "Calm",
+        currentWeek: [makeItem({ id: "i1", text: "Week work" })],
+      }),
+      makeReport({
+        id: "other",
+        name: "Other",
+        currentWeek: [makeItem({ id: "i2", text: "Other work" })],
+      }),
+    ];
+    const { container, rerender } = render(
+      <ReportContent {...baseProps} accordion={{ ...baseProps.accordion, products }} />,
+    );
+    const productList = container.querySelector('[id="report-product-calm"]')?.parentElement;
+    expect(productList).toHaveClass("space-y-2");
+    expect(productList).not.toHaveClass("space-y-3");
+
+    rerender(
+      <ReportContent
+        {...baseProps}
+        scope="lead"
+        accordion={{
+          ...baseProps.accordion,
+          products: [],
+          leadGroups: [{ id: "ada", name: "Ada", products }],
+        }}
+      />,
+    );
+    expect(container.querySelector('[id="report-lead-ada"]')).toHaveClass("space-y-2");
+  });
 });
 
 describe("ReportContent — no-content empty state (C5019)", () => {
@@ -286,9 +321,84 @@ describe("ReportContent — no-content empty state (C5019)", () => {
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
   });
 
+  it.each([
+    ["draft", "drafts included"],
+    ["submitted", "submitted only"],
+  ] as const)("says in the overview that a %s section counts as %s", (status, scope) => {
+    render(
+      <ReportContent
+        {...baseProps}
+        activitySections={[makeReportSectionFixture({ status })]}
+        portfolio={[makePortfolioProduct({})]}
+      />,
+    );
+
+    expect(screen.getByText(scope)).toBeInTheDocument();
+  });
+
+  it("counts drafts in the no-updates line under the Submitted filter", () => {
+    render(
+      <ReportContent
+        {...baseProps}
+        reviewEnabled
+        submittedOnly
+        submissionFilter="submitted"
+        activitySections={[makeReportSectionFixture({ status: "draft" })]}
+        portfolio={[makePortfolioProduct({ hasContent: false })]}
+      />,
+    );
+
+    expect(
+      screen.getByRole("button", { name: "No updates: 1, drafts included" }),
+    ).toBeInTheDocument();
+  });
+
   it("keeps the Portfolio Overview when sections have content", () => {
     render(<ReportContent {...baseProps} />);
 
     expect(screen.queryByTestId("empty-report-state")).not.toBeInTheDocument();
+  });
+});
+
+describe("ReportContent — a reporter section on paper", () => {
+  const activity = (status: "green" | "red") =>
+    makeReportSectionFixture({
+      authorId: "ada",
+      activities: [
+        {
+          activityId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+          activityName: "Incident duty",
+          status,
+        },
+      ],
+      items: [],
+      risks: [],
+      decisions: [],
+    });
+
+  it.each([
+    { name: "nothing at all", products: [], status: "green", marked: true },
+    { name: "a product without records", products: [makeReport()], status: "green", marked: true },
+    {
+      name: "a product record",
+      products: [makeReport({ currentWeek: [makeItem({ id: "c1" })] })],
+      status: "green",
+      marked: false,
+    },
+    { name: "an activity event", products: [], status: "red", marked: false },
+  ] as const)("marks the section empty only without records and events: $name", (scenario) => {
+    render(
+      <ReportContent
+        {...baseProps}
+        scope="lead"
+        activitySections={[activity(scenario.status)]}
+        accordion={{
+          ...baseProps.accordion,
+          leadGroups: [{ id: "ada", name: "Ada", products: [...scenario.products] }],
+        }}
+      />,
+    );
+    const section = screen.getByRole("region", { name: "Ada" });
+    expect(section.dataset.printEmpty).toBe(scenario.marked ? "true" : undefined);
   });
 });

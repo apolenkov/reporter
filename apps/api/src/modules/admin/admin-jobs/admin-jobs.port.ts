@@ -1,9 +1,5 @@
-import {
-  EMAIL_REMINDER_QUEUE_NAME,
-  type FailedJob,
-  PDF_EXPORT_QUEUE_NAME,
-  type QueueName,
-} from "@weeklyreport/shared";
+import type { EMAIL_REMINDER_QUEUE_NAME, PDF_EXPORT_QUEUE_NAME } from "@weeklyreport/shared";
+import { type FailedJob, type QueueName } from "@weeklyreport/shared";
 
 /** Non-credential identity a pdf-export queue payload claims; the durable export row decides whether it is true. */
 export interface AdminPdfExportIdentity {
@@ -57,4 +53,29 @@ export interface AdminJobsQueue {
 export interface AdminJobsQueueRegistry {
   readonly get: (name: QueueName) => AdminJobsQueue;
   readonly names: readonly QueueName[];
+}
+
+export interface QueueJobSelection {
+  queue: QueueName;
+  jobId: string;
+}
+
+export interface RetryFailedResult {
+  retried: boolean;
+  jobId: string;
+  removed?: boolean;
+  reason?: string;
+}
+
+export interface RemoveFailedResult {
+  removed: boolean;
+  jobId: string;
+}
+
+export interface FailedCounts {
+  readonly count: number;
+  readonly byQueue: readonly {
+    readonly queue: QueueName;
+    readonly count: number;
+  }[];
 }

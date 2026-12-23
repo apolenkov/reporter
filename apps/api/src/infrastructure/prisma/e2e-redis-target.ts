@@ -17,6 +17,13 @@ export interface E2eRedisTarget {
   readonly db: string;
 }
 
+interface E2eRedisEnv {
+  readonly DATABASE_URL?: string;
+  readonly REDIS_DB?: string;
+  readonly REDIS_HOST?: string;
+  readonly REDIS_PORT?: string;
+}
+
 const LANE_DATABASE_PATTERN = /^weeklyreport_e2e_lane_([a-l])_test$/u;
 const LANE_FIRST_REDIS_DB = 1;
 
@@ -50,19 +57,7 @@ export function assertRedisDbMatchesDatabase(
   }
 }
 
-/**
- * Validate the loopback Redis endpoint and the reserved logical DB 15 from the
- * environment. One check shared by E2E setup and the guarded Redis cleanup.
- */
-export function parseE2eRuntimeRedisTarget(
-  scriptName: string,
-  env: {
-    readonly DATABASE_URL?: string;
-    readonly REDIS_DB?: string;
-    readonly REDIS_HOST?: string;
-    readonly REDIS_PORT?: string;
-  } = process.env,
-): E2eRedisTarget {
+function reservedRedisDb(scriptName: string, env: E2eRedisEnv): string {
   if (!env.DATABASE_URL) {
     throw new Error(`[${scriptName}] DATABASE_URL must be set.`);
   }
@@ -74,7 +69,10 @@ export function parseE2eRuntimeRedisTarget(
   if (env.REDIS_DB !== db) {
     throw new Error(`[${scriptName}] REDIS_DB must be exactly ${db} for ${database}.`);
   }
-  const host = env.REDIS_HOST;
+  return db;
+}
+
+function dialableRedisHost(scriptName: string, host: string | undefined): string {
   if (!host) throw new Error(`[${scriptName}] REDIS_HOST must be set.`);
   // Validated loopback literals still need canonicalizing before ioredis:
   // "[::1]" is accepted input but not a dialable DNS name.
@@ -82,13 +80,30 @@ export function parseE2eRuntimeRedisTarget(
   if (dialableHost === null) {
     throw new Error(`[${scriptName}] REDIS_HOST must be a loopback address: ${host}`);
   }
-  const rawPort = env.REDIS_PORT;
+  return dialableHost;
+}
+
+function redisTcpPort(scriptName: string, rawPort: string | undefined): number {
   if (!rawPort) throw new Error(`[${scriptName}] REDIS_PORT must be set.`);
   const port = Number(rawPort);
   if (!/^[1-9]\d*$/u.test(rawPort) || port > MAX_TCP_PORT) {
     throw new Error(`[${scriptName}] REDIS_PORT must be a decimal TCP port: ${rawPort}`);
   }
-  return { host: dialableHost, port, db };
+  return port;
+}
+
+/**
+ * Validate the loopback Redis endpoint and the reserved logical DB 15 from the
+ * environment. One check shared by E2E setup and the guarded Redis cleanup.
+ */
+export function parseE2eRuntimeRedisTarget(
+  scriptName: string,
+  env: E2eRedisEnv = process.env,
+): E2eRedisTarget {
+  const db = reservedRedisDb(scriptName, env);
+  const host = dialableRedisHost(scriptName, env.REDIS_HOST);
+  const port = redisTcpPort(scriptName, env.REDIS_PORT);
+  return { host, port, db };
 }
 
 /**

@@ -47,11 +47,14 @@ function AlertIcon() {
 function BlockHeader({
   hasItems,
   issueCount,
+  includesDrafts,
 }: {
   readonly hasItems: boolean;
   readonly issueCount: number;
+  readonly includesDrafts: boolean | undefined;
 }) {
   const t = useTranslations("headDashboard");
+  const tc = useTranslations("common");
   return (
     <div className="flex items-center justify-between gap-3 p-4">
       <div className="flex min-w-0 items-center gap-3 text-left">
@@ -68,6 +71,11 @@ function BlockHeader({
           <Badge tone={hasItems ? "blocked" : "neutral"} className="whitespace-nowrap text-compact">
             {t("escalations.issueCount", { count: issueCount })}
           </Badge>
+          {includesDrafts === undefined ? null : (
+            <span className="inline-block text-xs text-[var(--color-muted-foreground)] first-letter:uppercase">
+              {tc(includesDrafts ? "figures.draftsIncluded" : "figures.submittedOnly")}
+            </span>
+          )}
         </div>
       </div>
     </div>
@@ -151,7 +159,11 @@ export function BlockedAtRiskTable({
         hasItems ? "card-surface-fill" : "bg-[var(--color-surface-empty-tint)]"
       }`}
     >
-      <BlockHeader hasItems={hasItems} issueCount={items.length} />
+      <BlockHeader
+        hasItems={hasItems}
+        issueCount={items.length}
+        includesDrafts={items[0]?.includesDrafts}
+      />
       {hasItems ? (
         <BlockBody
           contentId={contentId}

@@ -95,7 +95,7 @@ describe("Agentation deletion protocol", () => {
     const { session, row } = await fixture();
     const snapshot = await repository.getSession(author, session.id);
     expect(snapshot?.annotations?.map((annotation) => annotation.id)).toContain(row.id);
-    await repository.updateAnnotation(admin, row.id, { status: "resolved" });
+    await repository.updateAnnotation(admin, row.id, { patch: { status: "resolved" } });
     expect(
       await repository.deletionEvents(author, session.id, {
         after: 0n,

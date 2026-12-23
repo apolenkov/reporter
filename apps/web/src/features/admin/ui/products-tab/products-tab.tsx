@@ -70,6 +70,7 @@ export function ProductsTab({ products, users, productFilter }: ProductsTabProps
           onRestore={state.handleRestore}
           isArchiving={state.isArchiving}
           isSaving={state.isSaving}
+          restoringId={state.restoringId}
         />
       </div>
 
@@ -138,7 +139,6 @@ function ProductsTabDialogs({
           failure={saveFailure}
           recordChanged={recordChanged}
           onShowLatest={showLatest}
-          onCancelConflict={closeDialog}
           onSave={handleSave}
           onClose={closeDialog}
         />

@@ -115,7 +115,10 @@ describe("LeadFormService — getByPeriod", () => {
     });
     const service = new LeadFormService(repo, NOOP_REPORT_SECTIONS_TELEMETRY);
 
-    const result = await service.getByPeriod(REPORT_ID, AUTHOR_ID, "head", OTHER_USER_ID);
+    const result = await service.getByPeriod(REPORT_ID, AUTHOR_ID, {
+      role: "head",
+      requestedAuthorId: OTHER_USER_ID,
+    });
 
     expect(repo.getSectionForPeriodAsGroupPeer).toHaveBeenCalledWith(
       REPORT_ID,
@@ -147,7 +150,10 @@ describe("LeadFormService — getByPeriod", () => {
     });
     const service = new LeadFormService(repo, NOOP_REPORT_SECTIONS_TELEMETRY);
 
-    const result = await service.getByPeriod(REPORT_ID, AUTHOR_ID, "lead", OTHER_USER_ID);
+    const result = await service.getByPeriod(REPORT_ID, AUTHOR_ID, {
+      role: "lead",
+      requestedAuthorId: OTHER_USER_ID,
+    });
 
     expect(repo.getSectionForPeriod).toHaveBeenCalledWith(REPORT_ID, OTHER_USER_ID);
     expect(result.section.authorId).toBe(OTHER_USER_ID);
@@ -163,9 +169,9 @@ describe("LeadFormService — getByPeriod", () => {
     });
     const service = new LeadFormService(repo, NOOP_REPORT_SECTIONS_TELEMETRY);
 
-    await expect(service.getByPeriod(REPORT_ID, AUTHOR_ID, "lead", OTHER_USER_ID)).rejects.toThrow(
-      LeadFormAccessError,
-    );
+    await expect(
+      service.getByPeriod(REPORT_ID, AUTHOR_ID, { role: "lead", requestedAuthorId: OTHER_USER_ID }),
+    ).rejects.toThrow(LeadFormAccessError);
     // The denied read must not fabricate the caller's own section as the target:
     // the foreign author's section is never loaded.
     expect(repo.getSectionForPeriod).not.toHaveBeenCalledWith(REPORT_ID, OTHER_USER_ID);

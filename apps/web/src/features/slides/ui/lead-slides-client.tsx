@@ -14,6 +14,7 @@ import { type AppTranslator, useAppLocale, useTranslations } from "../../../i18n
 import { useFullscreen } from "../../../shared/hooks/browser/use-fullscreen";
 import { PageState } from "../../../shared/ui/feedback/page-state/page-state";
 import { RecordOmissionNotice } from "../../../shared/ui/feedback/record-omission-notice";
+import { StaleDataNotice } from "../../../shared/ui/feedback/stale-data/stale-data-notice";
 import { LEAD_REPORT_ROUTE } from "../../../shared/ui/navigation/nav-links/nav-links";
 import type { CrossAuthorContentRow } from "../../report-sections";
 import {
@@ -42,6 +43,8 @@ interface LeadSlidesClientBaseProps {
   // Reports whether an inline editor dialog is open, so the host can keep the
   // deck mounted after it leaves Slides mode instead of discarding the draft.
   readonly onEditorOpenChange?: ((open: boolean) => void) | undefined;
+  // The host form already shows one stale-data notice for all its reads.
+  readonly hideStaleNotice?: boolean | undefined;
 }
 
 type LeadSlidesClientProps =
@@ -183,6 +186,10 @@ function useLeadSlidesDeck({
 
   return {
     slides,
+    stale: leadSlides.stale,
+    // "No report to show" comes from loaded reads, so it stays under the notice.
+    isEmpty: !leadSlides.isLoading && !leadSlides.isError && !leadSlides.targetReportId,
+    retry: leadSlides.retry,
     hasOpenDialog: inlineEditor.hasOpenDialog,
     recordOmissions: leadSlides.recordOmissions,
     dialogs: inlineEditor.dialogs,
@@ -215,6 +222,7 @@ export function LeadSlidesClient({
   density,
   onDensityChange,
   onEditorOpenChange,
+  hideStaleNotice = false,
 }: LeadSlidesClientProps): JSX.Element {
   const [rawSelectedIndex, setSelectedIndex] = useState(0);
   const [internalDensity, setInternalDensity] = useState<SlideDensity>("document");
@@ -248,12 +256,28 @@ export function LeadSlidesClient({
     return () => onEditorOpenChange?.(false);
   }, [editorOpen, onEditorOpenChange]);
 
+  const staleNotice =
+    deck.stale && !hideStaleNotice ? (
+      <StaleDataNotice
+        updatedAt={deck.stale.updatedAt}
+        retrying={deck.stale.isRetrying}
+        onRetry={deck.retry}
+      />
+    ) : null;
   if (deck.placeholder !== null) {
-    return deck.placeholder;
+    return deck.isEmpty ? (
+      <>
+        {staleNotice}
+        {deck.placeholder}
+      </>
+    ) : (
+      deck.placeholder
+    );
   }
 
   return (
     <>
+      {staleNotice}
       {deck.recordOmissions === undefined ? null : (
         <RecordOmissionNotice summary={deck.recordOmissions} />
       )}

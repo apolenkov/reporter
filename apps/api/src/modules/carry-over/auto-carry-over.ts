@@ -1,4 +1,4 @@
-import type { PrismaClient } from "@prisma/client";
+import type { Prisma, PrismaClient } from "@prisma/client";
 
 import type { AppLogger } from "../../lib/logger/logger";
 import {
@@ -79,21 +79,22 @@ export async function carryOverIntoOpenedPeriod(
   try {
     return await attemptCarryOver(deps, targetReportId);
   } catch (error) {
-    // Benign domain rejections and the publish race inside the write
-    // transaction are expected states, not faults; anything else is logged
-    // loudly but still swallowed — no caller may be aborted by carry-over.
-    const expected = isExpectedRejection(error);
-    deps.logger[expected ? "info" : "warn"]("auto carry-over skipped", {
-      targetReportId,
-      reason: error instanceof Error ? error.message : String(error),
-    });
-    return {
-      status: "failed",
-      targetReportId,
-      expected,
-      reason: error instanceof Error ? error.message : String(error),
-    };
+    return reportFailedCarryOver(deps.logger, targetReportId, error);
   }
+}
+
+// Benign domain rejections and the publish race inside the write transaction
+// are expected states, not faults; anything else is logged loudly but still
+// swallowed — no caller may be aborted by carry-over.
+function reportFailedCarryOver(
+  logger: AutoCarryOverDeps["logger"],
+  targetReportId: string,
+  error: unknown,
+): AutoCarryOverOutcome {
+  const expected = isExpectedRejection(error);
+  const reason = error instanceof Error ? error.message : String(error);
+  logger[expected ? "info" : "warn"]("auto carry-over skipped", { targetReportId, reason });
+  return { status: "failed", targetReportId, expected, reason };
 }
 
 async function attemptCarryOver(
@@ -123,6 +124,14 @@ async function attemptCarryOver(
     return { status: "skipped", targetReportId, reason: "no-active-authors" };
   }
 
+  return carryOverForAuthors(deps, { sourceReportId, targetReportId }, authorIds);
+}
+
+async function carryOverForAuthors(
+  deps: AutoCarryOverDeps,
+  { sourceReportId, targetReportId }: { sourceReportId: string; targetReportId: string },
+  authorIds: readonly string[],
+): Promise<AutoCarryOverOutcome> {
   for (const authorId of authorIds) {
     await deps.ensureSection(targetReportId, authorId);
   }
@@ -153,7 +162,62 @@ type AutoCarryOverPrisma = Pick<
   | "user"
 >;
 
-// Active authors only; ensureLeadSection seeds the same status rows as login provision.
+async function listFrozenActiveAuthorIds(
+  prisma: AutoCarryOverPrisma,
+  sourceReportId: string,
+  publishedSnapshot: Prisma.JsonValue,
+): Promise<readonly string[]> {
+  const frozenAuthorIds = [
+    ...new Set(
+      requirePublishedSnapshot(publishedSnapshot, sourceReportId).sections.map(
+        (section) => section.authorId,
+      ),
+    ),
+  ];
+  if (frozenAuthorIds.length === 0) return [];
+  const activeAuthors = await prisma.user.findMany({
+    where: { id: { in: frozenAuthorIds }, isActive: true },
+    select: { id: true },
+  });
+  const activeAuthorIds = new Set(activeAuthors.map((author) => author.id));
+  return frozenAuthorIds.filter((authorId) => activeAuthorIds.has(authorId));
+}
+
+// Active authors only.
+async function listActiveSourceAuthorIds(
+  prisma: AutoCarryOverPrisma,
+  sourceReportId: string,
+): Promise<readonly string[]> {
+  const source = await prisma.report.findUnique({
+    where: { id: sourceReportId },
+    select: { periodStatus: true, publishedSnapshot: true },
+  });
+  if (source?.periodStatus === "published") {
+    return listFrozenActiveAuthorIds(prisma, sourceReportId, source.publishedSnapshot);
+  }
+  const sections = await prisma.reportSection.findMany({
+    where: { reportId: sourceReportId, author: { isActive: true } },
+    select: { authorId: true },
+  });
+  return sections.map((section) => section.authorId);
+}
+
+// ensureLeadSection seeds the same status rows as login provision.
+async function ensureCarryOverSection(
+  prisma: AutoCarryOverPrisma,
+  targetReportId: string,
+  authorId: string,
+): Promise<void> {
+  try {
+    await ensureLeadSection(prisma, targetReportId, authorId);
+  } catch (error) {
+    if (error instanceof ReportSectionDomainError || error instanceof ReportSectionNotFoundError) {
+      throw new CarryOverDomainError(error.message);
+    }
+    throw error;
+  }
+}
+
 export function buildAutoCarryOverDeps(input: {
   readonly prisma: AutoCarryOverPrisma;
   readonly repository: AutoCarryOverDeps["repository"];
@@ -163,46 +227,10 @@ export function buildAutoCarryOverDeps(input: {
   return {
     repository: input.repository,
     carryOverService: input.carryOverService,
-    listActiveSourceAuthorIds: async (sourceReportId) => {
-      const source = await input.prisma.report.findUnique({
-        where: { id: sourceReportId },
-        select: { periodStatus: true, publishedSnapshot: true },
-      });
-      if (source?.periodStatus === "published") {
-        const frozenAuthorIds = [
-          ...new Set(
-            requirePublishedSnapshot(source.publishedSnapshot, sourceReportId).sections.map(
-              (section) => section.authorId,
-            ),
-          ),
-        ];
-        if (frozenAuthorIds.length === 0) return [];
-        const activeAuthors = await input.prisma.user.findMany({
-          where: { id: { in: frozenAuthorIds }, isActive: true },
-          select: { id: true },
-        });
-        const activeAuthorIds = new Set(activeAuthors.map((author) => author.id));
-        return frozenAuthorIds.filter((authorId) => activeAuthorIds.has(authorId));
-      }
-      const sections = await input.prisma.reportSection.findMany({
-        where: { reportId: sourceReportId, author: { isActive: true } },
-        select: { authorId: true },
-      });
-      return sections.map((section) => section.authorId);
-    },
-    ensureSection: async (targetReportId, authorId) => {
-      try {
-        await ensureLeadSection(input.prisma, targetReportId, authorId);
-      } catch (error) {
-        if (
-          error instanceof ReportSectionDomainError ||
-          error instanceof ReportSectionNotFoundError
-        ) {
-          throw new CarryOverDomainError(error.message);
-        }
-        throw error;
-      }
-    },
+    listActiveSourceAuthorIds: (sourceReportId) =>
+      listActiveSourceAuthorIds(input.prisma, sourceReportId),
+    ensureSection: (targetReportId, authorId) =>
+      ensureCarryOverSection(input.prisma, targetReportId, authorId),
     logger: input.logger,
   };
 }

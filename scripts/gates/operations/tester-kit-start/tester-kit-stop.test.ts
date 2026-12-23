@@ -60,6 +60,33 @@ fi
   }
 });
 
+/** A kubectl whose namespace deletion exits as told, an rm that records cleanup, three pid files. */
+function writeCleanupStubs(fixture: string, deleteExit: number, cleanupExit: number): void {
+  writeFileSync(
+    join(fixture, "kubectl"),
+    String.raw`#!/bin/sh
+case "$*" in
+  'config current-context') echo orbstack ;;
+  *'delete namespace'*)
+    printf '%s\n' "$*" >> "$WR_DELETE_LOG"
+    ${deleteExit === 1 ? 'echo "error: timed out waiting for namespace deletion" >&2' : ":"}
+    exit ${deleteExit} ;;
+esac
+`,
+    { mode: 0o700 },
+  );
+  writeFileSync(
+    join(fixture, "rm"),
+    String.raw`#!/bin/sh
+printf '%s\n' "$*" >> "$WR_CLEANUP_LOG"
+exit ${cleanupExit}
+`,
+    { mode: 0o700 },
+  );
+  for (const name of ["app", "keycloak", "mailpit"])
+    writeFileSync(join(fixture, `pf-${name}.pid`), "\n");
+}
+
 test.each([
   [1, 0],
   [1, 9],
@@ -74,29 +101,7 @@ test.each([
     const fixture = mkdtempSync(resolve("output/d37-f07-stop-"));
     const log = join(fixture, "cleanup.log");
     const deleteLog = join(fixture, "delete.log");
-    writeFileSync(
-      join(fixture, "kubectl"),
-      String.raw`#!/bin/sh
-case "$*" in
-  'config current-context') echo orbstack ;;
-  *'delete namespace'*)
-    printf '%s\n' "$*" >> "$WR_DELETE_LOG"
-    ${deleteExit === 1 ? 'echo "error: timed out waiting for namespace deletion" >&2' : ":"}
-    exit ${deleteExit} ;;
-esac
-`,
-      { mode: 0o700 },
-    );
-    writeFileSync(
-      join(fixture, "rm"),
-      String.raw`#!/bin/sh
-printf '%s\n' "$*" >> "$WR_CLEANUP_LOG"
-exit ${cleanupExit}
-`,
-      { mode: 0o700 },
-    );
-    for (const name of ["app", "keycloak", "mailpit"])
-      writeFileSync(join(fixture, `pf-${name}.pid`), "\n");
+    writeCleanupStubs(fixture, deleteExit, cleanupExit);
     try {
       const result = spawnSync(process.execPath, [resolve("deploy/tester-kit/stop.ts"), "--yes"], {
         encoding: "utf8",
@@ -122,9 +127,9 @@ exit ${cleanupExit}
           return `-f ${pidfile}`;
         }),
       );
-      if (cleanupExit)
-        for (const name of ["app", "keycloak", "mailpit"])
-          assert.match(result.stderr, new RegExp(`Could not stop ${name}`, "u"));
+      const expectedStopFailures = cleanupExit ? ["app", "keycloak", "mailpit"] : [];
+      for (const name of expectedStopFailures)
+        assert.match(result.stderr, new RegExp(`Could not stop ${name}`, "u"));
       if (deleteExit || cleanupExit) assert.doesNotMatch(result.stdout, /Stopped/);
     } finally {
       rmSync(fixture, { recursive: true, force: true });

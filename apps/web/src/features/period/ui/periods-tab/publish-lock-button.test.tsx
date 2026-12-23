@@ -158,7 +158,10 @@ describe("PublishLockButton", () => {
     // The first click only opens the modal — onReopen must not fire yet.
     expect(onReopen).not.toHaveBeenCalled();
     expect(screen.getByText(/reopen this period\?/i)).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: /^reopen$/i }));
+    const confirm = screen.getByRole("button", { name: /^reopen$/i });
+    // Reopening deletes nothing, so it looks as it does in the period list.
+    expect(confirm).toHaveAttribute("data-variant", "default");
+    await userEvent.click(confirm);
     expect(onReopen).toHaveBeenCalledTimes(1);
   });
 

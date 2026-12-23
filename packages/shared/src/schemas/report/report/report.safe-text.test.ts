@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 
 import { describe, expect, it } from "vitest";
 
+import { omitProperties } from "../../../object/omit-properties.js";
 import {
   decisionInputSchema,
   itemInputSchema,
@@ -152,7 +153,7 @@ describe("riskInputSchema — safeText", () => {
   });
 
   it("rejects a risk payload without severity", () => {
-    const { severity: _severity, ...withoutSeverity } = validRisk();
+    const withoutSeverity = omitProperties(validRisk(), ["severity"]);
     const result = riskInputSchema.safeParse(withoutSeverity);
     expect(result.success).toBe(false);
   });

@@ -1,11 +1,11 @@
 "use client";
 
-import type { RecordCommentView } from "@weeklyreport/shared";
+import { formatOrganizationMomentWithYear, type RecordCommentView } from "@weeklyreport/shared";
 import type { ReactNode } from "react";
 import type { JSX } from "react";
 
 import { useAppLocale, useTranslations } from "../../../i18n/provider";
-import { createFormatterFor } from "../../../i18n/translate";
+import { useOrganizationTimeZone } from "../../lib/auth/session-provider";
 
 // Shared read-only comment stack. `renderAction` injects a per-comment control
 // (e.g. Delete) without this component owning mutations — lead surface passes nothing.
@@ -20,6 +20,7 @@ export function ReviewCommentList({
 }): JSX.Element | null {
   const t = useTranslations("leadRecords");
   const locale = useAppLocale();
+  const timeZone = useOrganizationTimeZone();
   if (comments.length === 0) return null;
   return (
     <ul
@@ -37,7 +38,7 @@ export function ReviewCommentList({
             </span>
             <span className="flex shrink-0 items-center gap-2">
               <span className="text-xs text-[var(--color-muted-foreground)]">
-                {formatCommentDate(comment.createdAt, locale)}
+                {formatOrganizationMomentWithYear(comment.createdAt, timeZone, locale)}
               </span>
               {renderAction?.(comment)}
             </span>
@@ -49,11 +50,4 @@ export function ReviewCommentList({
       ))}
     </ul>
   );
-}
-
-function formatCommentDate(createdAt: Date, locale: "ru" | "en"): string {
-  return createFormatterFor(locale).dateTime(createdAt, {
-    month: "short",
-    day: "numeric",
-  });
 }

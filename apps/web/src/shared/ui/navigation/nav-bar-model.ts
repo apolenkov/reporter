@@ -46,25 +46,6 @@ interface NavBarModel {
 type SessionUser = SessionState["user"];
 type SessionOrganization = SessionState["organization"];
 
-interface VisibleSession {
-  readonly user: SessionUser;
-  readonly organization: SessionOrganization;
-  readonly loading: boolean;
-}
-
-function resolveVisibleSession(
-  user: SessionUser,
-  organization: SessionOrganization,
-  sessionLoading: boolean,
-  hydrated: boolean,
-): VisibleSession {
-  return {
-    user: hydrated ? user : null,
-    organization: hydrated ? organization : null,
-    loading: sessionLoading || !hydrated,
-  };
-}
-
 function linksForRole(role: Role | null, productFeedbackInboxEnabled: boolean): readonly NavLink[] {
   return role === null
     ? []
@@ -84,8 +65,12 @@ function initialsForUser(user: SessionUser): string {
   });
 }
 
-function departmentOf({ organization, user, loading }: VisibleSession): string {
-  return [loading ? null : organization?.shortName, user?.reportingGroupName]
+function departmentOf(
+  organization: SessionOrganization,
+  user: SessionUser,
+  sessionLoading: boolean,
+): string {
+  return [sessionLoading ? null : organization?.shortName, user?.reportingGroupName]
     .filter(Boolean)
     .join(" · ");
 }
@@ -94,24 +79,21 @@ export function buildNavBarModel({
   user,
   organization,
   sessionLoading,
-  hydrated,
   productFeedbackInboxEnabled = false,
 }: {
   readonly user: SessionState["user"];
   readonly organization: SessionState["organization"];
   readonly sessionLoading: boolean;
-  readonly hydrated: boolean;
   readonly productFeedbackInboxEnabled?: boolean;
 }): NavBarModel {
-  const visible = resolveVisibleSession(user, organization, sessionLoading, hydrated);
-  const role: Role | null = visible.user?.role ?? null;
+  const role: Role | null = user?.role ?? null;
 
   return {
     role,
     visibleLinks: linksForRole(role, productFeedbackInboxEnabled),
-    initials: initialsForUser(visible.user),
-    userName: visible.user?.name ?? null,
-    department: departmentOf(visible),
-    sessionLoading: visible.loading,
+    initials: initialsForUser(user),
+    userName: user?.name ?? null,
+    department: departmentOf(organization, user, sessionLoading),
+    sessionLoading,
   };
 }

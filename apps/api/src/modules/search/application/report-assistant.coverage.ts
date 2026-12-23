@@ -55,20 +55,12 @@ const admittedBucket = (scope: SectionScope, bucket: Bucket): boolean =>
   scope.visibility === "own" ||
   (bucket.parentKind === "product" && scope.sharedProductIds.includes(bucket.parentId));
 
-// Legacy metadata cannot prove a count or a stage absence. Only a provably
-// empty authorized corpus can turn that unknown into known zero.
-function legacyScopeCanMatch(
-  scope: SectionScope,
-  occurrence: ReportOccurrence,
-  plan: ResolvedSearchPlan,
-): boolean {
-  const kinds = omissionKinds(plan);
-  if (kinds.length === 0) return false;
-  const hasReferences = plan.productIds.length > 0 || plan.activityIds.length > 0;
-  if (scope.visibility === "own" && !hasReferences) {
-    const parents = plan.plan.subjects.parentKinds;
-    return parents.length === 0 || parents.includes("product") || plan.stageIds.length === 0;
-  }
+const unfilteredOwnScopeCanMatch = (plan: ResolvedSearchPlan): boolean => {
+  const parents = plan.plan.subjects.parentKinds;
+  return parents.length === 0 || parents.includes("product") || plan.stageIds.length === 0;
+};
+
+const legacySubjects = (scope: SectionScope, plan: ResolvedSearchPlan): readonly Subject[] => {
   const productIds = scope.visibility === "own" ? plan.productIds : scope.sharedProductIds;
   const activityIds =
     scope.visibility === "own"
@@ -79,11 +71,24 @@ function legacyScopeCanMatch(
           ]),
         ]
       : [];
-  const subjects: readonly Subject[] = [
+  return [
     ...productIds.map((id) => ({ kind: "product" as const, id })),
     ...activityIds.map((id) => ({ kind: "activity" as const, id })),
   ];
-  return subjects.some((subject) =>
+};
+
+// Legacy metadata cannot prove a count or a stage absence. Only a provably
+// empty authorized corpus can turn that unknown into known zero.
+function legacyScopeCanMatch(
+  scope: SectionScope,
+  occurrence: ReportOccurrence,
+  plan: ResolvedSearchPlan,
+): boolean {
+  const kinds = omissionKinds(plan);
+  if (kinds.length === 0) return false;
+  const hasReferences = plan.productIds.length > 0 || plan.activityIds.length > 0;
+  if (scope.visibility === "own" && !hasReferences) return unfilteredOwnScopeCanMatch(plan);
+  return legacySubjects(scope, plan).some((subject) =>
     kinds.some((kind) =>
       matchesCandidateScope(
         coordinates(scope, occurrence, {

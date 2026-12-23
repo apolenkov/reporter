@@ -42,25 +42,33 @@ interface Options {
   manifest: string;
 }
 
+function parseFlag(options: Options, flag: string, rest: string[]): Options {
+  if (flag === "--yes") return { ...options, yes: true };
+  if (flag === "--crawl-state") {
+    return { ...options, crawlState: optionValue(rest.shift(), "state required") };
+  }
+  if (flag === "--manifest") {
+    return { ...options, manifest: optionValue(rest.shift(), "manifest path required") };
+  }
+  return fail(`Unknown reset argument: ${flag}`, USAGE_STATUS);
+}
+
 function parseArguments(args: readonly string[]): Options {
-  const options: Options = { yes: false, crawlState: "", manifest: "" };
+  let options: Options = { yes: false, crawlState: "", manifest: "" };
   const rest = [...args];
   for (let flag = rest.shift(); flag !== undefined; flag = rest.shift()) {
-    if (flag === "--yes") options.yes = true;
-    else if (flag === "--crawl-state") {
-      options.crawlState = optionValue(rest.shift(), "state required");
-    } else if (flag === "--manifest") {
-      options.manifest = optionValue(rest.shift(), "manifest path required");
-    } else fail(`Unknown reset argument: ${flag}`, USAGE_STATUS);
+    options = parseFlag(options, flag, rest);
   }
   return options;
 }
 
 function validate({ crawlState, manifest }: Options): void {
-  if (crawlState) {
-    if (!STATES.has(crawlState)) fail("Unknown crawl state", USAGE_STATUS);
-    if (!manifest) fail("--crawl-state needs --manifest", USAGE_STATUS);
-  } else if (manifest) fail("--manifest needs --crawl-state", USAGE_STATUS);
+  if (!crawlState) {
+    if (manifest) fail("--manifest needs --crawl-state", USAGE_STATUS);
+    return;
+  }
+  if (!STATES.has(crawlState)) fail("Unknown crawl state", USAGE_STATUS);
+  if (!manifest) fail("--crawl-state needs --manifest", USAGE_STATUS);
 }
 
 // What the cleanup has to undo.
@@ -75,7 +83,7 @@ const changed = {
 const kubectl = (...args: string[]): [string, string[]] => ["kubectl", ["-n", NS, ...args]];
 
 const suspend = (value: boolean): [string, string[]] =>
-  kubectl("patch", "cronjob/backup", "--type=merge", "-p", `{"spec":{"suspend":${value}}}`);
+  kubectl("patch", "cronjob/backup", "--type=merge", "-p", `{"spec":{"suspend":${String(value)}}}`);
 
 async function restoreApi(): Promise<boolean> {
   const scale = kubectl("scale", API, `--replicas=${changed.replicas}`);
@@ -87,16 +95,17 @@ async function restoreApi(): Promise<boolean> {
   return restored;
 }
 
+// A CronJob that was already suspended before the reset stays suspended.
+async function resumeBackups(): Promise<boolean> {
+  if (!changed.backupsSuspended || changed.backupSuspend === "true") return true;
+  return (await run(...suspend(false), { stdout: "ignore" })) === 0;
+}
+
 async function cleanup(status: number): Promise<number> {
   let result = status;
   for (const forward of changed.forwards) forward.kill();
   if (changed.stopped && !(await restoreApi())) result = 1;
-  if (
-    changed.backupsSuspended &&
-    changed.backupSuspend !== "true" &&
-    (await run(...suspend(false), { stdout: "ignore" })) !== 0
-  )
-    result = 1;
+  if (!(await resumeBackups())) result = 1;
   if (testerUnlock() !== 0) result = 1;
   return result;
 }
@@ -129,9 +138,8 @@ async function capturePrestate(): Promise<void> {
 }
 
 // Suspension does not stop a running backup Job; wait up to 10 minutes for it to finish.
-async function quiesceBackups(): Promise<void> {
-  changed.backupsSuspended = true;
-  await check(...suspend(true), { stdout: "ignore" });
+// Returns the backup pods that are still running after the wait.
+async function awaitRunningBackups(): Promise<string> {
   const [name, args] = kubectl(
     "get",
     "pods",
@@ -149,6 +157,13 @@ async function quiesceBackups(): Promise<void> {
     if (!active) break;
     await pause(BACKUP_WAIT);
   }
+  return active;
+}
+
+async function quiesceBackups(): Promise<void> {
+  changed.backupsSuspended = true;
+  await check(...suspend(true), { stdout: "ignore" });
+  const active = await awaitRunningBackups();
   if (active) fail(`A backup is still running; refusing reset: ${active}`);
 }
 

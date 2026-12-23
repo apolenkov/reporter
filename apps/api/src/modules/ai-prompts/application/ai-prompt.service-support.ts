@@ -2,6 +2,7 @@ import type {
   AiPromptBundleRead,
   AiPromptContents,
   AiPromptFeatureRead,
+  AiPromptSlotRead,
 } from "@weeklyreport/shared";
 import {
   AI_PROMPT_EDITABLE_TAIL_SEPARATOR,
@@ -35,6 +36,11 @@ export type AiPromptMetricsSink = Readonly<{
       outcome: "passed" | "failed";
     }>,
   ): void;
+}>;
+
+export type AiPromptTelemetry = Readonly<{
+  audit: AiPromptAuditSink;
+  metrics: AiPromptMetricsSink;
 }>;
 
 export const NOOP_AI_PROMPT_AUDIT: AiPromptAuditSink = {
@@ -78,9 +84,9 @@ const asObject = (value: unknown): Record<string, unknown> => {
   return value as Record<string, unknown>;
 };
 
-export const lockedCoreFrom = (
-  value: unknown,
-): Readonly<Record<(typeof AI_PROMPT_SLOT_KEYS)[number], string>> => {
+type LockedCore = Readonly<Record<(typeof AI_PROMPT_SLOT_KEYS)[number], string>>;
+
+export const lockedCoreFrom = (value: unknown): LockedCore => {
   const object = asObject(value);
   const entries = AI_PROMPT_SLOT_KEYS.map((slot) => {
     const parsedSlot = aiPromptSlotSchema.parse(slot);
@@ -90,9 +96,7 @@ export const lockedCoreFrom = (
     }
     return [parsedSlot, text] as const;
   });
-  return Object.fromEntries(entries) as Readonly<
-    Record<(typeof AI_PROMPT_SLOT_KEYS)[number], string>
-  >;
+  return Object.fromEntries(entries) as LockedCore;
 };
 
 const editableFrom = (value: unknown): AiPromptContents => {
@@ -103,12 +107,22 @@ const editableFrom = (value: unknown): AiPromptContents => {
   return parsed.data;
 };
 
-export const bundleRead = (
+type StoredPrompts = Readonly<{
+  promptContents: AiPromptContents;
+  lockedCoreSnapshot: LockedCore;
+}>;
+
+type ServedPrompts = Readonly<{
+  servingStatus: AiPromptBundleRead["servingStatus"];
+  slots: readonly AiPromptSlotRead[];
+}>;
+
+// A retired serving contract is not recomposed: its slots are joined from the stored text.
+const servedPrompts = (
   entry: AiFeaturePromptCatalogEntry,
   revision: StoredAiPromptBundleRevision,
-): AiPromptBundleRead => {
-  const promptContents = editableFrom(revision.promptContents);
-  const lockedCoreSnapshot = lockedCoreFrom(revision.lockedCoreSnapshot);
+  { promptContents, lockedCoreSnapshot }: StoredPrompts,
+): ServedPrompts => {
   const composed =
     revision.servingContractVersion === entry.servingContractVersion
       ? composePromptSet(entry, promptContents, lockedCoreSnapshot)
@@ -126,6 +140,16 @@ export const bundleRead = (
       const effectivePrompt = lockedCore + AI_PROMPT_EDITABLE_TAIL_SEPARATOR + contents;
       return { slot, lockedCore, promptContents: contents, effectivePrompt };
     });
+  return { servingStatus, slots };
+};
+
+export const bundleRead = (
+  entry: AiFeaturePromptCatalogEntry,
+  revision: StoredAiPromptBundleRevision,
+): AiPromptBundleRead => {
+  const promptContents = editableFrom(revision.promptContents);
+  const lockedCoreSnapshot = lockedCoreFrom(revision.lockedCoreSnapshot);
+  const served = servedPrompts(entry, revision, { promptContents, lockedCoreSnapshot });
   return aiPromptBundleReadSchema.parse({
     id: revision.id,
     featureKey: revision.featureKey,
@@ -134,10 +158,10 @@ export const bundleRead = (
     coreContractVersion: revision.coreContractVersion,
     composerVersion: revision.composerVersion,
     servingContractVersion: revision.servingContractVersion,
-    servingStatus,
+    servingStatus: served.servingStatus,
     lockedCoreSnapshot,
     promptContents,
-    slots,
+    slots: served.slots,
     effectiveContentHash: revision.effectiveContentHash,
     lifecycle: revision.lifecycle,
     createdAt: revision.createdAt,

@@ -110,18 +110,22 @@ export function routeRows(
 
 const ID = /[0-9a-f]{8}-[0-9a-f-]{27}/g;
 
+/** Group key of a warning or error line; `null` for any other line. */
+function problemKey(line: string): string | null {
+  const e = parseApiLine(line);
+  if (e?.level !== "warn" && e?.level !== "error") return null;
+  const err = e.error as { message?: string } | undefined;
+  const head = text(e.message).split(" {")[0] ?? "";
+  const detail = err?.message ? `: ${err.message}` : "";
+  return `${text(e.level)} ${text(e.phase)} ${head}${detail}`.replaceAll(ID, "<id>");
+}
+
 /** Warnings and errors grouped by message with the error text, most frequent first. */
 export function errorSummary(apiLines: readonly string[]): [string, number][] {
   const counts = new Map<string, number>();
   for (const line of apiLines) {
-    const e = parseApiLine(line);
-    if (!(e?.level !== "warn" && e?.level !== "error")) {
-      const err = e.error as { message?: string } | undefined;
-      const head = text(e.message).split(" {")[0] ?? "";
-      const detail = err?.message ? `: ${err.message}` : "";
-      const key = `${text(e.level)} ${text(e.phase)} ${head}${detail}`.replaceAll(ID, "<id>");
-      counts.set(key, (counts.get(key) ?? 0) + 1);
-    }
+    const key = problemKey(line);
+    if (key !== null) counts.set(key, (counts.get(key) ?? 0) + 1);
   }
   return [...counts].toSorted((a, b) => b[1] - a[1]).slice(0, TOP_N);
 }

@@ -3,6 +3,9 @@ import { EmptyState } from "@weeklyreport/ui/components/ui/data/states";
 import type { JSX } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
+import { AdminQueryIssue } from "../../../../shared/ui/feedback/admin-states/admin-query-issue";
+import { AdminTabSkeleton } from "../../../../shared/ui/feedback/admin-states/admin-skeleton";
+import { StaleDataNotice } from "../../../../shared/ui/feedback/stale-data/stale-data-notice";
 import { PeriodTable, type PeriodTableProps } from "./periods-tab-table";
 
 function PeriodsActiveContent({
@@ -10,34 +13,28 @@ function PeriodsActiveContent({
   isError,
   rows,
   rowActions,
+  onRetry,
 }: {
   readonly isLoading: boolean;
   readonly isError: boolean;
   readonly rows: readonly PeriodListItem[];
   readonly rowActions: Omit<PeriodTableProps, "rows" | "testIdPrefix">;
+  readonly onRetry?: (() => void) | undefined;
 }): JSX.Element {
   const t = useTranslations("adminPeriod");
   if (isLoading) {
     return (
-      <div
-        className="rounded-[var(--radius)] border border-dashed border-[var(--color-border)] p-6 text-center text-sm text-[var(--color-muted-foreground)]"
-        role="status"
-        aria-busy="true"
-        aria-label={t("active.loadingAria")}
-        data-testid="periods-active-loading"
-      >
-        {t("active.loading")}
-      </div>
+      <AdminTabSkeleton
+        variant="table"
+        label={t("active.loadingAria")}
+        testId="periods-active-loading"
+      />
     );
   }
   if (isError) {
     return (
-      <div
-        className="rounded-[var(--radius)] border border-[var(--color-destructive)] p-6 text-center text-sm text-[var(--color-destructive)]"
-        role="alert"
-        data-testid="periods-active-error"
-      >
-        {t("active.error")}
+      <div data-testid="periods-active-error">
+        <AdminQueryIssue description={t("active.error")} onRetry={onRetry} />
       </div>
     );
   }
@@ -52,11 +49,15 @@ export function PeriodsActiveSection({
   isLoading,
   isError,
   rows,
+  stale,
+  onRetry,
   ...rowActions
 }: {
   readonly isLoading: boolean;
   readonly isError: boolean;
   readonly rows: readonly PeriodListItem[];
+  readonly stale?: { readonly updatedAt: number; readonly retrying: boolean } | undefined;
+  readonly onRetry?: (() => void) | undefined;
 } & Omit<PeriodTableProps, "rows" | "testIdPrefix">): JSX.Element {
   const t = useTranslations("adminPeriod");
   return (
@@ -70,11 +71,16 @@ export function PeriodsActiveSection({
         </h3>
       </header>
 
+      {stale && onRetry ? (
+        <StaleDataNotice updatedAt={stale.updatedAt} retrying={stale.retrying} onRetry={onRetry} />
+      ) : null}
+
       <PeriodsActiveContent
         isLoading={isLoading}
         isError={isError}
         rows={rows}
         rowActions={rowActions}
+        onRetry={onRetry}
       />
     </section>
   );

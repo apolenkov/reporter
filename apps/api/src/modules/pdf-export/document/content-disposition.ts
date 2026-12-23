@@ -3,7 +3,8 @@ import type { AppLocale } from "@weeklyreport/shared";
 import { formatReportDocumentLabel } from "./report-document-label.js";
 
 const LINE_BREAKS = /[\r\n]+/gu;
-const CONTROL_CHARS = /[\u0000-\u001F\u007F]/gu;
+/** ASCII control characters only: \p{Cc} without the C1 range. */
+const CONTROL_CHARS = /[^\P{Cc}\u0080-\u009F]/gu;
 const NON_ASCII = /[^\x20-\x7E]/gu;
 const QUOTED_STRING_SPECIALS = /(["\\])/gu;
 const RFC_5987_UNRESERVED_TO_ENCODE = /[!'()*]/gu;

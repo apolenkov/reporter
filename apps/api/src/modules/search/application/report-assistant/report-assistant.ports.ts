@@ -1,6 +1,6 @@
 import type { GroundingBundle } from "../../domain/context-builder.js";
 
-type ReportAssistantResourceLease = Readonly<{
+export type ReportAssistantResourceLease = Readonly<{
   signal: AbortSignal;
   release: () => Promise<void>;
 }>;

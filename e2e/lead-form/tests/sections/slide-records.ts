@@ -26,17 +26,16 @@ import {
   type Week,
 } from "./form-controls.js";
 
-// The unit's entry line in the week grid opens the short contextual form for
-// that week once text is typed (lead-week-grid-quick-entry). Products with
-// several eligible stages offer a stage popover; Development is the default.
-export async function createItem(
+interface NewItem {
+  readonly text: string;
+  readonly profile?: "demo" | "minimal";
+}
+
+async function openNewItemForm(
   parent: ParentCase,
-  week: Week,
+  lane: "current" | "next",
   text: string,
-  profile: "demo" | "minimal" = "demo",
-): Promise<void> {
-  await waitText(parent.name);
-  const lane = week === "Current" ? "current" : "next";
+): Promise<Scope> {
   const label = entryLabel(parent.name, lane);
   await openEntry(parent.name, lane);
   // The line becomes the form only once text arrives.
@@ -47,6 +46,14 @@ export async function createItem(
   };
   await waitScope(form);
   assert.equal(await value("textbox", label), text);
+  return form;
+}
+
+async function chooseStageWhenOffered(
+  form: Scope,
+  parent: ParentCase,
+  profile: "demo" | "minimal",
+): Promise<void> {
   // seed-minimal.ts assigns only the first canonical stage to its product.
   // A single owned stage is applied automatically, without a chooser.
   const stagePickers = scopeCount(
@@ -59,12 +66,25 @@ export async function createItem(
     parent.kind === "product" &&
     parent.name !== LEAD_FORM_FIXTURE.singleStageProductName;
   assert.equal(stagePickers, needsStagePicker ? 1 : 0);
-  if (needsStagePicker) {
-    await scopedClick(form, /^Stage: /);
-    await click("Testing");
-    assert.equal(await getAttr(await ref("button", "Testing"), "aria-pressed"), "true");
-    await command(["press", "Escape"]);
-  }
+  if (!needsStagePicker) return;
+  await scopedClick(form, /^Stage: /);
+  await click("Testing");
+  assert.equal(await getAttr(await ref("button", "Testing"), "aria-pressed"), "true");
+  await command(["press", "Escape"]);
+}
+
+// The unit's entry line in the week grid opens the short contextual form for
+// that week once text is typed (lead-week-grid-quick-entry). Products with
+// several eligible stages offer a stage popover; Development is the default.
+export async function createItem(
+  parent: ParentCase,
+  week: Week,
+  { text, profile = "demo" }: NewItem,
+): Promise<void> {
+  await waitText(parent.name);
+  const lane = week === "Current" ? "current" : "next";
+  const form = await openNewItemForm(parent, lane, text);
+  await chooseStageWhenOffered(form, parent, profile);
   await scopedClick(form, "Save");
   await waitForOverviewParent(parent);
   await waitText(text);

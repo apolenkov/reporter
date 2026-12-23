@@ -71,7 +71,7 @@ describe("request ledger", () => {
     const at = pace("t", 3);
     pace("t", 2);
     expect(total(file)).toBe(5);
-    settleRate("t", at, 3, 1);
+    settleRate("t", at, { reserved: 3, actual: 1 });
     expect(total(file)).toBe(3);
     pace("t", 2);
     expect(total(file)).toBe(5);

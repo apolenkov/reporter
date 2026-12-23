@@ -2,6 +2,7 @@ import type { AppSettings } from "@weeklyreport/shared";
 import type { JSX } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
+import { useOrganizationTimeZone } from "../../../../shared/lib/auth/session-provider";
 import { AiTab } from "../../../organization";
 import { PeriodsTab } from "../../../period";
 import { ReopenTab } from "../../../review";
@@ -19,6 +20,10 @@ import { UsersTab } from "../use-products-tab-state/users-tab";
 import { AdminQueryIssue } from "./admin-query-issue";
 import { AdminTabSkeleton } from "./admin-skeleton";
 
+const TABLE_SKELETON = "table" as const;
+const ADMIN_CORE_NAMESPACE = "adminCore" as const;
+const LOAD_SETTINGS_ERROR = "shell.loadSettingsError" as const;
+
 interface AdminPanelContentProps {
   readonly activeTab: AdminTab;
   readonly productFilter?: string | null | undefined;
@@ -31,11 +36,9 @@ interface AdminPanelContentProps {
 }
 
 function SettingsContent(props: AdminPanelContentProps) {
-  const t = useTranslations("adminCore");
+  const t = useTranslations(ADMIN_CORE_NAMESPACE);
   if (props.settingsError) {
-    return (
-      <AdminQueryIssue description={t("shell.loadSettingsError")} onRetry={props.retrySettings} />
-    );
+    return <AdminQueryIssue description={t(LOAD_SETTINGS_ERROR)} onRetry={props.retrySettings} />;
   }
   return props.settings ? (
     <SettingsTab settings={props.settings} />
@@ -45,16 +48,14 @@ function SettingsContent(props: AdminPanelContentProps) {
 }
 
 function PeriodsContent(props: AdminPanelContentProps) {
-  const t = useTranslations("adminCore");
+  const t = useTranslations(ADMIN_CORE_NAMESPACE);
   if (props.settingsError) {
-    return (
-      <AdminQueryIssue description={t("shell.loadSettingsError")} onRetry={props.retrySettings} />
-    );
+    return <AdminQueryIssue description={t(LOAD_SETTINGS_ERROR)} onRetry={props.retrySettings} />;
   }
   return props.settings ? (
     <PeriodsTab timeZone={props.settings.defaultTimezone} />
   ) : (
-    <AdminTabSkeleton variant="table" />
+    <AdminTabSkeleton variant={TABLE_SKELETON} />
   );
 }
 
@@ -65,7 +66,7 @@ function groupRulesByPolicyId(
 }
 
 function RemindersContent(props: AdminPanelContentProps) {
-  const t = useTranslations("adminCore");
+  const t = useTranslations(ADMIN_CORE_NAMESPACE);
   if (props.snapshotError || props.settingsError) {
     const retry = () => {
       if (props.snapshotError) props.retrySnapshot();
@@ -74,7 +75,7 @@ function RemindersContent(props: AdminPanelContentProps) {
     return <AdminQueryIssue description={t("shell.loadRemindersError")} onRetry={retry} />;
   }
   if (!props.data || !props.settings) {
-    return <AdminTabSkeleton variant="table" />;
+    return <AdminTabSkeleton variant={TABLE_SKELETON} />;
   }
 
   return (
@@ -88,13 +89,13 @@ function RemindersContent(props: AdminPanelContentProps) {
 }
 
 function SnapshotContent(props: AdminPanelContentProps) {
-  const t = useTranslations("adminCore");
+  const t = useTranslations(ADMIN_CORE_NAMESPACE);
   if (props.snapshotError) {
     return (
       <AdminQueryIssue description={t("shell.loadAdminError")} onRetry={props.retrySnapshot} />
     );
   }
-  if (!props.data) return <AdminTabSkeleton variant="table" />;
+  if (!props.data) return <AdminTabSkeleton variant={TABLE_SKELETON} />;
 
   if (props.activeTab === "users") {
     return <UsersTab users={props.data.users} groups={props.data.groups} />;
@@ -127,6 +128,7 @@ function SnapshotContent(props: AdminPanelContentProps) {
 }
 
 export function AdminPanelContent(props: AdminPanelContentProps): JSX.Element {
+  const timeZone = useOrganizationTimeZone();
   switch (props.activeTab) {
     case "ai":
       return <AiTab />;
@@ -137,11 +139,11 @@ export function AdminPanelContent(props: AdminPanelContentProps): JSX.Element {
     case "periods":
       return <PeriodsContent {...props} />;
     case "reopen":
-      return <ReopenTab />;
+      return <ReopenTab timeZone={timeZone} />;
     case "jobs":
-      return <JobsTab />;
+      return <JobsTab timeZone={timeZone} />;
     case "actions":
-      return <ActionLogTab users={props.data?.users} />;
+      return <ActionLogTab users={props.data?.users} timeZone={timeZone} />;
     case "users":
     case "groups":
     case "activities":

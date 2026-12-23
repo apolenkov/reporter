@@ -11,6 +11,12 @@ import { test } from "vitest";
 // tests; this file keeps the boundary visible in the repository layout.
 
 const FEATURE_DIRECTORY = "apps/web/src/features/product-feedback/";
+const AGENTATION_PACKAGES: readonly string[] = ["agentation", "agentation-mcp"];
+const RUNTIME_DEPENDENCY_FIELDS = [
+  "dependencies",
+  "optionalDependencies",
+  "peerDependencies",
+] as const;
 const ENABLEMENT_FLAGS = [
   "PRODUCT_FEEDBACK_ENABLED",
   "NEXT_PUBLIC_PRODUCT_FEEDBACK_ENABLED",
@@ -39,25 +45,34 @@ interface PackageManifest {
   readonly devDependencies?: Readonly<Record<string, string>>;
 }
 
+function collectDevelopmentDependency(
+  path: string,
+  manifest: PackageManifest,
+  declared: Set<string>,
+): void {
+  for (const name of Object.keys(manifest.devDependencies ?? {})) {
+    if (AGENTATION_PACKAGES.includes(name)) {
+      declared.add(`${path}:${name}`);
+    }
+  }
+}
+
 test("the Agentation packages are development dependencies only", () => {
   const manifests = trackedFiles("package.json", "**/package.json");
   const declaredAsDevelopment = new Set<string>();
   for (const path of manifests) {
     const manifest = JSON.parse(read(path)) as PackageManifest;
-    for (const field of ["dependencies", "optionalDependencies", "peerDependencies"] as const) {
-      for (const name of ["agentation", "agentation-mcp"]) {
-        assert.equal(
-          manifest[field]?.[name],
-          undefined,
-          `${path}: ${name} must not be listed under ${field}`,
-        );
-      }
+    const checks = RUNTIME_DEPENDENCY_FIELDS.flatMap((field) =>
+      AGENTATION_PACKAGES.map((name) => ({ field, name })),
+    );
+    for (const { field, name } of checks) {
+      assert.equal(
+        manifest[field]?.[name],
+        undefined,
+        `${path}: ${name} must not be listed under ${field}`,
+      );
     }
-    for (const name of Object.keys(manifest.devDependencies ?? {})) {
-      if (name === "agentation" || name === "agentation-mcp") {
-        declaredAsDevelopment.add(`${path}:${name}`);
-      }
-    }
+    collectDevelopmentDependency(path, manifest, declaredAsDevelopment);
   }
   assert.deepEqual([...declaredAsDevelopment].toSorted(), [
     "apps/web/package.json:agentation",

@@ -176,7 +176,7 @@ function RecordComposer({
   readonly view: RiskComposerProps["view"];
 }) {
   const t = useTranslations("leadRecords");
-  useInlineEditUnloadGuard(view.dirty);
+  const unloadGuardDialog = useInlineEditUnloadGuard(view.dirty, { keptInApp: true });
   const common = { view, onSubmit: record.submit, onCancel: record.close };
   const heading = recordComposerHeading(state, t);
   const singleStage = singleProductStage(state, view.eligibleStages);
@@ -223,6 +223,7 @@ function RecordComposer({
           onChange={record.changeDecision}
         />
       )}
+      {unloadGuardDialog}
     </div>
   );
 }

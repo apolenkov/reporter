@@ -144,9 +144,9 @@ describe("OpenAiCompatibleTransport", () => {
     const fetcher = vi.fn<OpenAiCompatibleFetch>(
       (_input, init) =>
         new Promise<Response>((_resolve, reject) => {
-          init?.signal?.addEventListener("abort", () =>
-            reject(new DOMException("timed out", "TimeoutError")),
-          );
+          init?.signal?.addEventListener("abort", () => {
+            reject(new DOMException("timed out", "TimeoutError"));
+          });
         }),
     );
     const transport = new OpenAiCompatibleTransport({

@@ -56,6 +56,12 @@ describe("ErrorBoundary — error.tsx", () => {
     );
   });
 
+  it("keeps the whole screen inside one main landmark", () => {
+    render(<ErrorBoundary error={makeError()} reset={vi.fn()} />);
+
+    expect(screen.getByRole("main")).toContainElement(screen.getByRole("alert"));
+  });
+
   it("renders Russian recovery copy when the active locale is ru", () => {
     render(
       <I18nProvider initialLocale="ru">

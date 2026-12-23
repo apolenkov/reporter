@@ -1,5 +1,5 @@
 import type { Prisma } from "@prisma/client";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, type Mock, vi } from "vitest";
 
 import type { PrismaService } from "../../../infrastructure/prisma/prisma.service.js";
 import { ReviewActionsPrismaRepository } from "./review-actions.prisma-repository.js";
@@ -65,6 +65,39 @@ function fixture() {
   return { repo, item, user, section, query, create, events, lineage };
 }
 
+interface DenialMocks {
+  readonly item: Mock;
+  readonly user: Mock;
+  readonly section: Mock;
+  readonly query: Mock<(sql: TemplateStringsArray) => Promise<unknown[]>>;
+  readonly lineage: object;
+}
+
+const DENIALS: readonly (readonly [string, (f: DenialMocks) => void])[] = [
+  ["missing", (f) => f.item.mockReset().mockResolvedValue(null)],
+  [
+    "foreign",
+    (f) => {
+      f.item.mockReset().mockResolvedValueOnce({
+        ...f.lineage,
+        reportSection: { reportId: "report", authorId: "peer" },
+      });
+      f.section.mockResolvedValue({ authorId: "peer" });
+    },
+  ],
+  ["changed-owner", (f) => f.section.mockResolvedValue({ authorId: "peer" })],
+  ["deleted-section", (f) => f.section.mockResolvedValue(null)],
+  [
+    "deleted-lineage",
+    (f) => f.item.mockReset().mockResolvedValueOnce(f.lineage).mockResolvedValue(null),
+  ],
+  ["inactive", (f) => f.user.mockResolvedValue({ isActive: false, role: "lead" })],
+  ["demoted", (f) => f.user.mockResolvedValue({ isActive: true, role: "admin" })],
+  ["missing-user", (f) => f.user.mockResolvedValue(null)],
+  ["missing-lock-user", (f) => f.query.mockResolvedValue([])],
+  ["missing-report", (f) => f.query.mockResolvedValueOnce([{ id: "lead" }]).mockResolvedValue([])],
+];
+
 describe("Lead item comment transaction", () => {
   it("writes the session actor on the same-section reminted item after User then Report locks", async () => {
     const f = fixture();
@@ -100,44 +133,19 @@ describe("Lead item comment transaction", () => {
     );
   });
 
-  it.each([
-    "missing",
-    "foreign",
-    "changed-owner",
-    "deleted-section",
-    "deleted-lineage",
-    "inactive",
-    "demoted",
-    "missing-user",
-    "missing-lock-user",
-    "missing-report",
-  ])("denies %s with the same non-oracular result and no insert", async (reason) => {
-    const f = fixture();
-    if (reason === "missing") f.item.mockReset().mockResolvedValue(null);
-    if (reason === "foreign") {
-      f.item.mockReset().mockResolvedValueOnce({
-        ...f.lineage,
-        reportSection: { reportId: "report", authorId: "peer" },
+  it.each(DENIALS)(
+    "denies %s with the same non-oracular result and no insert",
+    async (_reason, arrange) => {
+      const f = fixture();
+      arrange(f);
+      await expect(f.repo.insertLeadItemComment(actor, "old-item", "reply")).rejects.toMatchObject({
+        name: "ReviewNotFoundError",
+        message: "Record not found.",
       });
-      f.section.mockResolvedValue({ authorId: "peer" });
-    }
-    if (reason === "changed-owner") f.section.mockResolvedValue({ authorId: "peer" });
-    if (reason === "deleted-section") f.section.mockResolvedValue(null);
-    if (reason === "deleted-lineage")
-      f.item.mockReset().mockResolvedValueOnce(f.lineage).mockResolvedValue(null);
-    if (reason === "inactive") f.user.mockResolvedValue({ isActive: false, role: "lead" });
-    if (reason === "demoted") f.user.mockResolvedValue({ isActive: true, role: "admin" });
-    if (reason === "missing-user") f.user.mockResolvedValue(null);
-    if (reason === "missing-lock-user") f.query.mockResolvedValue([]);
-    if (reason === "missing-report")
-      f.query.mockResolvedValueOnce([{ id: "lead" }]).mockResolvedValue([]);
-    await expect(f.repo.insertLeadItemComment(actor, "old-item", "reply")).rejects.toMatchObject({
-      name: "ReviewNotFoundError",
-      message: "Record not found.",
-    });
-    expect(f.create).not.toHaveBeenCalled();
-    expect(f.events.at(-1)).toBe("rollback");
-  });
+      expect(f.create).not.toHaveBeenCalled();
+      expect(f.events.at(-1)).toBe("rollback");
+    },
+  );
 
   it.each([
     { ...draft, archived: true, periodState: "archived" },

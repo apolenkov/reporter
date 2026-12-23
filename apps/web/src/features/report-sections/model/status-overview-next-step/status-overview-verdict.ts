@@ -2,6 +2,7 @@ import type { ReportSectionReadModel, ResolvePlanInput } from "@weeklyreport/sha
 
 import type { AppLocale } from "../../../../i18n/config";
 import { createTranslatorFor } from "../../../../i18n/translate";
+import { localizedUiError } from "../../../../shared/lib/errors/client-message-error";
 import { hasOtherPlacement, moveToNextWeekPatch } from "../lead-actions/lead-item-actions";
 
 type SectionItem = ReportSectionReadModel["items"][number];
@@ -66,7 +67,7 @@ function requiredReason(
   t: ReturnType<typeof createTranslatorFor>,
 ): string {
   const reason = request.reason?.trim() ?? "";
-  if (reason === "") throw new Error(request.verdict === "paused" ? t("vd.p") : t("vd.nd"));
+  if (reason === "") throw localizedUiError(request.verdict === "paused" ? t("vd.p") : t("vd.nd"));
   return reason;
 }
 

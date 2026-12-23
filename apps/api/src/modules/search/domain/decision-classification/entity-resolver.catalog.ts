@@ -8,7 +8,6 @@ import type {
   AccessibleEntity,
   AccessibleEntityCatalog,
   ClarificationSet,
-  ClarificationTokenCodec,
   ClarificationTokenDescriptor,
   ReferenceSlot,
   ResolveSearchPlanInput,
@@ -82,11 +81,12 @@ const sortEntities = (entities: readonly AccessibleEntity[]): readonly Accessibl
       left.id.localeCompare(right.id),
   );
 
+type TokenIssuer = Pick<ResolveSearchPlanInput, "actorId" | "tokenCodec">;
+
 const createClarification = (
   entities: readonly AccessibleEntity[],
   slot: ReferenceSlot,
-  actorId: string,
-  tokenCodec: ClarificationTokenCodec,
+  { actorId, tokenCodec }: TokenIssuer,
 ): ClarificationSet => {
   const sorted = sortEntities(entities);
   return {
@@ -126,11 +126,14 @@ const resolveWithToken = (
   return id && entityById(catalog, kind, id) ? { kind: "resolved", id } : { kind: "no_results" };
 };
 
+interface ReferenceResolution extends TokenIssuer {
+  readonly tokenIndex: ReadonlyMap<string, readonly ClarificationTokenDescriptor[]>;
+}
+
 export const resolveReference = (
   catalog: AccessibleEntityCatalog,
   slot: ReferenceSlot,
-  tokenIndex: ReadonlyMap<string, readonly ClarificationTokenDescriptor[]>,
-  { actorId, tokenCodec }: Pick<ResolveSearchPlanInput, "actorId" | "tokenCodec">,
+  { tokenIndex, actorId, tokenCodec }: ReferenceResolution,
 ): SingleReferenceOutcome => {
   const tokens = tokenIndex.get(referenceKey(slot.kind, slot.reference)) ?? [];
   if (tokens.length > 0) {
@@ -144,6 +147,6 @@ export const resolveReference = (
   }
   return {
     kind: "clarification_required",
-    ...createClarification(entities, slot, actorId, tokenCodec),
+    ...createClarification(entities, slot, { actorId, tokenCodec }),
   };
 };

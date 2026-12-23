@@ -6,7 +6,10 @@ A collapsed product accordion header MUST render one essence line derived only
 from the product's risk and work records. It MUST show the first blocker's
 problem text when the product has a blocked risk, otherwise the first risk's
 problem text, otherwise the main outcome of the week from the current-week work
-records. The escalation description MUST NOT be used as this line. A blocked or
+records. A calm product with records but no outcome, such as plans, decisions or
+put-off work only, MUST say "No outcome this week" (Russian: "Итога за неделю
+нет"); a row that already notes a mark without a blocker or risk keeps that note
+instead. The escalation description MUST NOT be used as this line. A blocked or
 at-risk product without a risk or blocker record MUST say "Reason not stated"
 (Russian: "Причина не указана"). Paused and postponed work MUST NOT count as the
 outcome of the week. The quoted line MUST NOT repeat in an open section or on
@@ -32,6 +35,11 @@ paper, where the record itself is in sight; "Reason not stated" stays.
 - **WHEN** the highest-ranked current-week item is paused or postponed
 - **THEN** the essence line shows the next item that is neither
 
+#### Scenario: A plan alone is no outcome
+
+- **WHEN** a collapsed on-track product has next-week plans and no current work or risk
+- **THEN** its header essence line reads "No outcome this week"
+
 #### Scenario: An open section does not repeat its essence
 
 - **WHEN** the reader opens a product whose essence line quotes a risk
@@ -49,8 +57,8 @@ paper, where the record itself is in sight; "Reason not stated" stays.
 Products in the report sections MUST render blocked first, then at-risk, then
 products without a status, then on-track products, with equal statuses ordered by
 name. Products without report content MUST NOT render as individual rows; they
-MUST fold into one disclosure line "No updates: N" (Russian: "Без обновлений: N")
-that expands to list them. The section filter MUST NOT change that line: it always
+MUST fold into one disclosure line "No updates: N" (Russian: "Без позиций: N"),
+followed by "drafts included" or "submitted only", that expands to list them. The section filter MUST NOT change that line: it always
 counts the products of the full report.
 
 #### Scenario: Mixed statuses order the product sections
@@ -60,8 +68,8 @@ counts the products of the full report.
 
 #### Scenario: No-updates products fold into one line
 
-- **WHEN** three products have no report content
-- **THEN** one disclosure line reads "No updates: 3"
+- **WHEN** three products have no report content and every section is submitted
+- **THEN** one disclosure line reads "No updates: 3, submitted only"
 - **AND** expanding it lists those three products
 - **AND** the line stays the same when only submitted sections are shown
 
@@ -145,8 +153,8 @@ accessible name MUST start with its visible text.
 
 The report header MUST replace the separate lifecycle badge, working banner and
 draft/reopened badge with one readiness phrase. A live period MUST read
-"Live · 5 of 10 submitted. Data may still change" (Russian: "В работе · сдали 5
-из 10. Данные ещё изменятся"). When the report read
+"Live · 5 of 10 reporters submitted. Data may still change" (Russian: "В работе ·
+отправили 5 из 10 лидов. Данные ещё изменятся"). When the report read
 model provides approved and reopen-request totals, they MUST follow the ratio inside
 that phrase. A
 published or archived report MUST keep its lifecycle label and submission ratio
@@ -157,13 +165,13 @@ separately from the archive: "Archived · Published Dec 20, Ivanov I.P.".
 #### Scenario: Live report shows one readiness phrase
 
 - **WHEN** a viewer opens a live report with 5 of 10 sections submitted
-- **THEN** the header shows "Live · 5 of 10 submitted. Data may still change"
+- **THEN** the header shows "Live · 5 of 10 reporters submitted. Data may still change"
 - **AND** no separate working banner or draft badge is shown
 
 #### Scenario: Head sees readiness totals
 
 - **WHEN** a head opens a live report whose read model carries approved and reopen-request totals
-- **THEN** the header additionally shows "approved N" and "reopen requests N"
+- **THEN** the header additionally shows "approved N sections" and "reopen requests N"
 
 #### Scenario: Published report names publication
 
@@ -171,6 +179,12 @@ separately from the archive: "Archived · Published Dec 20, Ivanov I.P.".
 - **THEN** the header shows the publication date and the publisher name
 - **WHEN** the publisher name is absent
 - **THEN** the header shows the publication date without a name
+
+#### Scenario: A report outside the history list
+
+- **GIVEN** an archived report while the archive filter is off, or a report older than the listed history
+- **WHEN** a head or a viewer opens it by its address
+- **THEN** the header still shows its publication date and publisher name
 
 #### Scenario: The deadline published the report
 

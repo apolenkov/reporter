@@ -1,9 +1,10 @@
 "use client";
 
+import { formatOrganizationMomentWithYear } from "@weeklyreport/shared";
 import type { JSX } from "react";
 
 import { type AppTranslator, useAppLocale, useTranslations } from "../../../i18n/provider";
-import { createFormatterFor } from "../../../i18n/translate";
+import { useOrganizationTimeZone } from "../../../shared/lib/auth/session-provider";
 import { FeedbackCaptureEvidence } from "./feedback-capture-evidence";
 import type { FeedbackCardItem } from "./feedback-record-card";
 
@@ -26,7 +27,7 @@ export function FeedbackRecordDetails({
 }): JSX.Element {
   const locale = useAppLocale();
   const t = useTranslations("headFeedback");
-  const formatter = createFormatterFor(locale);
+  const timeZone = useOrganizationTimeZone();
   const renderedContext =
     item.agentationContext !== null && Object.values(item.agentationContext).some(Boolean)
       ? item.agentationContext
@@ -49,10 +50,7 @@ export function FeedbackRecordDetails({
           >
             <span className="font-medium">{threadActor(item, message, t)}</span>
             <span className="ml-2 text-xs text-[var(--color-muted-foreground)]">
-              {formatter.dateTime(new Date(message.timestamp), {
-                dateStyle: "medium",
-                timeStyle: "short",
-              })}
+              {formatOrganizationMomentWithYear(new Date(message.timestamp), timeZone, locale)}
             </span>
             <br />
             {message.content}

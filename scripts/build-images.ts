@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
+import { valueOrFallback } from "../deploy/shared/proc.ts";
 import {
   assertPlatformInIndex,
   buildxArgs,
@@ -26,10 +27,19 @@ function parseOptionValue(args: readonly string[], index: number, option: string
   return value;
 }
 
+function parseTargetList(args: readonly string[], index: number, option: string): string[] {
+  return parseOptionValue(args, index, option)
+    .split(",")
+    .map((name) => name.trim());
+}
+
+function toBuildOptions(push: boolean, targets: readonly string[]): BuildOptions {
+  return { push, targets: targets.length > 0 ? targets : undefined };
+}
+
 export function parseCliArgs(args: readonly string[]): BuildOptions {
   let push = true;
   const targets: string[] = [];
-
   let index = 0;
   while (index < args.length) {
     const argument = args[index++];
@@ -44,20 +54,17 @@ export function parseCliArgs(args: readonly string[]): BuildOptions {
         break;
       case "-h":
       case "--help":
-        printHelpAndExit();
-        break;
+        return printHelpAndExit();
       case "--only":
-      case "--target": {
-        const value = parseOptionValue(args, index++, argument);
-        targets.push(...value.split(",").map((name) => name.trim()));
+      case "--target":
+        targets.push(...parseTargetList(args, index++, argument));
         break;
-      }
       default:
         throw new Error(`Unknown option: ${argument}`);
     }
   }
 
-  return { push, targets: targets.length > 0 ? targets : undefined };
+  return toBuildOptions(push, targets);
 }
 
 function printHelpAndExit(): never {
@@ -92,7 +99,16 @@ function execGit(args: readonly string[]): string {
     }).trim();
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    throw new Error(`git ${args.join(" ")} failed: ${message}`);
+    throw new Error(`git ${args.join(" ")} failed: ${message}`, { cause: error });
+  }
+}
+
+function isAncestor(ancestor: string, descendant: string): boolean {
+  try {
+    execGit(["merge-base", "--is-ancestor", ancestor, descendant]);
+    return true;
+  } catch {
+    return false;
   }
 }
 
@@ -111,20 +127,8 @@ function checkGitPreconditions(requireLineage: boolean): string {
 
 function assertOnReleaseLineage(headSha: string): void {
   const mainSha = execGit(["rev-parse", GITLAB_MAIN]);
-  let isRelated = headSha === mainSha;
-  if (!isRelated) {
-    try {
-      execGit(["merge-base", "--is-ancestor", "HEAD", GITLAB_MAIN]);
-      isRelated = true;
-    } catch {
-      try {
-        execGit(["merge-base", "--is-ancestor", GITLAB_MAIN, "HEAD"]);
-        isRelated = true;
-      } catch {
-        // not related
-      }
-    }
-  }
+  const isRelated =
+    headSha === mainSha || isAncestor("HEAD", GITLAB_MAIN) || isAncestor(GITLAB_MAIN, "HEAD");
 
   if (!isRelated) {
     throw new Error(`HEAD (${headSha}) is not on ${GITLAB_MAIN} lineage (${mainSha}).`);
@@ -156,7 +160,7 @@ function loadWebPublicEnv(): Record<string, string> {
   ];
 
   for (const key of requiredKeys) {
-    const resolved = process.env[key] || parsed[key];
+    const resolved = valueOrFallback(process.env[key], parsed[key]);
     if (!resolved) {
       throw new Error(`Missing web config: ${key} (not in env or ${WEB_ENV_FILE}).`);
     }
@@ -165,48 +169,56 @@ function loadWebPublicEnv(): Record<string, string> {
   return parsed;
 }
 
-function checkDockerAuth(registryHost: string): void {
+function dockerConfigPath(): string {
   const homeDir = process.env.HOME ?? "";
-  const configPath = process.env.DOCKER_CONFIG
+  return process.env.DOCKER_CONFIG
     ? resolve(process.env.DOCKER_CONFIG, "config.json")
     : resolve(homeDir, ".docker", "config.json");
+}
 
+function assertRegistryListed(configPath: string, registryHost: string): void {
+  const config = JSON.parse(readFileSync(configPath, "utf8")) as {
+    readonly auths?: Readonly<Record<string, unknown>>;
+  };
+  const hasAuth = Object.keys(config.auths ?? {}).some(
+    (host) => host === registryHost || host.startsWith(`${registryHost}/`),
+  );
+  if (!hasAuth) {
+    throw new Error(`No auth for '${registryHost}' in ${configPath}.`);
+  }
+}
+
+function checkDockerAuth(registryHost: string): void {
+  const configPath = dockerConfigPath();
   if (!existsSync(configPath)) {
     throw new Error(`Docker config not found at ${configPath}.`);
   }
 
   try {
-    const config = JSON.parse(readFileSync(configPath, "utf8")) as {
-      readonly auths?: Readonly<Record<string, unknown>>;
-    };
-    const hasAuth = Object.keys(config.auths ?? {}).some(
-      (host) => host === registryHost || host.startsWith(`${registryHost}/`),
-    );
-    if (!hasAuth) {
-      throw new Error(`No auth for '${registryHost}' in ${configPath}.`);
-    }
+    assertRegistryListed(configPath, registryHost);
   } catch (error) {
     if (error instanceof Error && error.message.includes("No auth")) throw error;
-    throw new Error(`Failed to read Docker config at ${configPath}`);
+    throw new Error(`Failed to read Docker config at ${configPath}`, { cause: error });
   }
 }
 
-function buildTarget(
-  target: ImageTarget,
-  release: ReleaseConfig,
-  commitSha: string,
-  push: boolean,
-): void {
+interface BuildRun {
+  readonly commitSha: string;
+  readonly push: boolean;
+}
+
+function buildTarget(target: ImageTarget, release: ReleaseConfig, run: BuildRun): void {
+  const { commitSha, push } = run;
   const fullImageTag = `${release.registry}/${target.name}:${commitSha}`;
   console.log(`\n=== Building ${target.name} -> ${fullImageTag} ===`);
 
-  const args = buildxArgs(target, fullImageTag, release.platform, push);
+  const args = buildxArgs(target, fullImageTag, { platform: release.platform, push });
   console.log(`Running: ${DOCKER_BIN} ${args.join(" ")}`);
   try {
     execFileSync(DOCKER_BIN, args, { stdio: "inherit" });
   } catch (error) {
     const msg = error instanceof Error ? error.message : String(error);
-    throw new Error(`docker buildx build failed for ${target.name}: ${msg}`);
+    throw new Error(`docker buildx build failed for ${target.name}: ${msg}`, { cause: error });
   }
 
   if (push) {
@@ -242,7 +254,7 @@ export function main(): void {
   }
 
   for (const target of targetsToBuild) {
-    buildTarget(target, release, commitSha, options.push);
+    buildTarget(target, release, { commitSha, push: options.push });
   }
   console.log("\nAll requested images built successfully.");
 }

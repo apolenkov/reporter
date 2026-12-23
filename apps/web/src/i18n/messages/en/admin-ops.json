@@ -1,6 +1,7 @@
 {
   "jobs": {
     "title": "Failed Jobs",
+    "caption": "Failed jobs with their last errors",
     "queueLabel": "Queue",
     "loadingAria": "Loading failed jobs",
     "loading": "Loading…",
@@ -13,22 +14,23 @@
     "emptySearch": "No failed jobs match the search.",
     "colAttempts": "Attempts",
     "colError": "Error",
+    "failedSummary": "The job failed",
+    "copyErrorAria": "Copy error text",
+    "errorCopiedAria": "Copied: error text",
     "colTime": "Time",
     "colActions": "Actions",
-    "collapse": "Collapse",
-    "expand": "Expand",
     "retryAria": "Retry job from {time}",
     "retrying": "Retrying…",
-    "removeAria": "Remove failed job from {time}",
-    "removing": "Removing…",
+    "removeAria": "Delete failed job from {time}",
+    "removing": "Deleting…",
     "loadMore": "Load more",
-    "removeTitle": "Remove failed job?",
-    "removeConsequence": "This permanently removes the failed job from the queue.",
-    "toastRemoved": "Job “{name}” from {time} (error: {error}) removed from failed jobs.",
+    "removeTitle": "Delete failed job?",
+    "removeConsequence": "This permanently deletes the failed job from the queue.",
+    "toastRemoved": "Job “{name}” from {time} (error: {error}) deleted from failed jobs.",
     "toastQueued": "Job “{name}” from {time} (error: {error}) queued for retry.",
     "toastMissing": "Job “{name}” from {time} (error: {error}) no longer exists; list refreshed.",
     "toastRetryFailed": "Could not retry the job",
-    "toastRemoveFailed": "Could not remove the job",
+    "toastRemoveFailed": "Could not delete the job",
     "queues": {
       "email-reminder": {
         "description": "Failed email reminder deliveries after all retries. Rules are configured in Reminders; this tab is only for delivery failures.",
@@ -68,7 +70,7 @@
     "detailError": "Error",
     "detailStacktrace": "Stack trace",
     "removePreview": "Job “{name}” from {time} (error: {error})",
-    "toastRemovedWithReason": "Job “{name}” from {time} (error: {error}) removed: {reason}"
+    "toastRemovedWithReason": "Job “{name}” from {time} (error: {error}) deleted: {reason}"
   },
   "reminders": {
     "title": "Reminders",
@@ -161,7 +163,18 @@
       "statusQueued": "Queued",
       "statusSending": "Sending",
       "statusSent": "Sent",
-      "statusFailed": "Failed"
+      "statusFailed": "Failed",
+      "failedSummary": "Sending failed",
+      "detailsButton": "Details",
+      "showDetailsAria": "Show details for {recipient}",
+      "hideDetailsAria": "Hide details for {recipient}",
+      "detailsRegionAria": "Send details for {recipient}",
+      "detailError": "Error",
+      "copy": "Copy",
+      "copied": "Copied",
+      "copyFailed": "Copy failed",
+      "copyErrorAria": "Copy error text",
+      "errorCopiedAria": "Copied: error text"
     },
     "settings": {
       "toastLabel": "Reminder defaults",
@@ -181,8 +194,8 @@
       "created": "Reminder created",
       "updated": "Reminder updated",
       "saveFailed": "Failed to save reminder",
-      "removed": "Reminder removed",
-      "removeFailed": "Failed to remove reminder"
+      "removed": "Reminder deleted",
+      "removeFailed": "Failed to delete reminder"
     }
   },
   "timezones": {

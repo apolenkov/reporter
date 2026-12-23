@@ -19,6 +19,7 @@ interface PrintExecutiveSummaryProps {
   readonly blockedCount: number;
   readonly atRiskCount: number;
   readonly decisionCount: number;
+  readonly includesDrafts: boolean;
   readonly locale?: AppLocale;
 }
 
@@ -56,9 +57,11 @@ export function PrintExecutiveSummary({
   blockedCount,
   atRiskCount,
   decisionCount,
+  includesDrafts,
   locale = "en",
 }: PrintExecutiveSummaryProps): JSX.Element {
   const t = createTranslatorFor(locale, "sitePrint");
+  const tc = createTranslatorFor(locale, "common");
   return (
     <section style={{ marginBottom: "20px" }}>
       <h2
@@ -71,6 +74,12 @@ export function PrintExecutiveSummary({
       >
         {t("executiveSummary")}
       </h2>
+      <p
+        className="first-letter:uppercase"
+        style={{ margin: "0 0 8px", fontSize: "11px", color: TEXT_SECONDARY }}
+      >
+        {tc(includesDrafts ? "figures.draftsIncluded" : "figures.submittedOnly")}
+      </p>
       <div style={{ display: "flex", gap: "12px", fontSize: "11px" }}>
         <SummaryCard color={SUBMITTED_COLOR} label={t("submitted")}>
           {submitted}/{total}

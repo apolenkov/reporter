@@ -34,9 +34,12 @@ test("the pilot suite is flat so Stryker can select tests by name", () => {
   assert.doesNotMatch(suite, /\b(?:describe|suite)(?:\.\w+)*\(/u);
 });
 
-test("the mutation pilot remains an explicit local command", () => {
+test("mutation runs stay one explicit local command, one package at a time", () => {
   const manifest = JSON.parse(read("package.json")) as {
     scripts: Record<string, string>;
   };
-  assert.equal(manifest.scripts["test:mutation"], "pnpm --filter @weeklyreport/api test:mutation");
+  assert.equal(
+    manifest.scripts["test:mutation"],
+    "pnpm --filter @weeklyreport/shared --filter @weeklyreport/api --workspace-concurrency=1 test:mutation",
+  );
 });

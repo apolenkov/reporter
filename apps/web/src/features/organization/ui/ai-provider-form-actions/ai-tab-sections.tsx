@@ -1,10 +1,93 @@
 "use client";
 
+import type { AiFeatureKey } from "@weeklyreport/shared";
 import { Button } from "@weeklyreport/ui/components/ui/button";
 import { TabsList, TabsTrigger } from "@weeklyreport/ui/components/ui/sheet/tabs";
-import type { JSX } from "react";
+import { type JSX, type ReactNode, type RefObject, useRef, useState } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
+import { ConfirmationDialog } from "../../../../shared/ui/dialogs/confirmation-dialog";
+import { useInlineEditUnloadGuard } from "../../../report-sections/client";
+
+export type AiTabValue = "provider" | "features";
+
+export interface AiSelectionValues {
+  readonly tab?: AiTabValue;
+  readonly feature?: AiFeatureKey;
+}
+
+export interface AiSelectionGuard {
+  readonly activeTabRef: RefObject<HTMLButtonElement | null>;
+  readonly pendingSelection: AiSelectionValues | null;
+  readonly requestAiState: (values: AiSelectionValues) => void;
+  readonly applyAiState: (values: AiSelectionValues) => void;
+  readonly closeDiscard: () => void;
+  readonly setActiveDirty: (dirty: boolean) => void;
+  /** Asks before a link or a closed page drops the changed input. */
+  readonly unloadGuardDialog: ReactNode;
+}
+
+export function useAiSelectionGuard(
+  activeTab: AiTabValue,
+  featureKey: AiFeatureKey | null,
+  setAiState: (values: AiSelectionValues) => void,
+): AiSelectionGuard {
+  const [activeDirty, setActiveDirty] = useState(false);
+  const unloadGuardDialog = useInlineEditUnloadGuard(activeDirty);
+  const [pendingSelection, setPendingSelection] = useState<AiSelectionValues | null>(null);
+  const activeTabRef = useRef<HTMLButtonElement>(null);
+  const applyAiState = (values: AiSelectionValues) => {
+    setPendingSelection(null);
+    setActiveDirty(false);
+    setAiState(values);
+  };
+  const requestAiState = (values: AiSelectionValues) => {
+    const changesTab = values.tab !== undefined && values.tab !== activeTab;
+    const changesFeature = values.feature !== undefined && values.feature !== featureKey;
+    if (!changesTab && !changesFeature) return;
+    if (activeDirty) {
+      setPendingSelection(values);
+      return;
+    }
+    applyAiState(values);
+  };
+  return {
+    activeTabRef,
+    pendingSelection,
+    requestAiState,
+    applyAiState,
+    closeDiscard: () => setPendingSelection(null),
+    setActiveDirty,
+    unloadGuardDialog,
+  };
+}
+
+export function AiDiscardDialog({
+  open,
+  restoreFocusRef,
+  onClose,
+  onConfirm,
+}: Readonly<{
+  open: boolean;
+  restoreFocusRef: RefObject<HTMLButtonElement | null>;
+  onClose: () => void;
+  onConfirm: () => void;
+}>): JSX.Element {
+  const tLead = useTranslations("leadRecords");
+  return (
+    <ConfirmationDialog
+      open={open}
+      restoreFocusRef={restoreFocusRef}
+      onClose={onClose}
+      onConfirm={onConfirm}
+      title={tLead("shared.dialogs.discardTitle")}
+      description={tLead("shared.dialogs.discardDescription")}
+      confirmLabel={tLead("shared.dialogs.discardConfirm")}
+      cancelLabel={tLead("shared.dialogs.keepEditing")}
+      variant="destructive"
+    />
+  );
+}
 
 export function ReadinessSummary({
   readiness,
@@ -49,7 +132,13 @@ export function RetryAlert({
   );
 }
 
-export function AiTabsList(): JSX.Element {
+export function AiTabsList({
+  activeTab = "provider",
+  restoreFocusRef,
+}: Readonly<{
+  activeTab?: "provider" | "features" | undefined;
+  restoreFocusRef?: RefObject<HTMLButtonElement | null> | undefined;
+}>): JSX.Element {
   const t = useTranslations("adminOrg");
   return (
     <div className="min-w-0 max-w-full overflow-x-auto">
@@ -57,8 +146,12 @@ export function AiTabsList(): JSX.Element {
         variant="line"
         className="grid w-full grid-cols-[repeat(auto-fit,minmax(min(100%,7.5rem),1fr))] justify-start border-b border-[var(--color-border)] group-data-[orientation=horizontal]/tabs:h-auto sm:inline-flex sm:w-fit sm:min-w-max"
       >
-        <TabsTrigger value="provider">{t("aiTab.tabProvider")}</TabsTrigger>
-        <TabsTrigger value="features">{t("aiTab.tabFeatures")}</TabsTrigger>
+        <TabsTrigger value="provider" ref={activeTab === "provider" ? restoreFocusRef : undefined}>
+          {t("aiTab.tabProvider")}
+        </TabsTrigger>
+        <TabsTrigger value="features" ref={activeTab === "features" ? restoreFocusRef : undefined}>
+          {t("aiTab.tabFeatures")}
+        </TabsTrigger>
       </TabsList>
     </div>
   );

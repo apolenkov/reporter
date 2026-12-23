@@ -24,6 +24,25 @@ function useLastingErrors(): void {
   }, [toasts]);
 }
 
+const TOAST_ICONS = {
+  success: <CircleCheckIcon className="size-4" />,
+  info: <InfoIcon className="size-4" />,
+  warning: <TriangleAlertIcon className="size-4" />,
+  error: <OctagonXIcon className="size-4" />,
+  loading: <Loader2Icon className="size-4 animate-spin motion-reduce:animate-none" />,
+};
+
+const TOAST_STYLE = {
+  "--normal-bg": "var(--color-popover)",
+  "--normal-text": "var(--color-popover-foreground)",
+  "--normal-border": "var(--color-border)",
+  "--success-bg": "var(--color-success)",
+  "--success-text": "var(--color-success-foreground)",
+  "--success-border": "var(--color-success-foreground)",
+  "--border-radius": "var(--radius)",
+  zIndex: "var(--layer-toast)",
+};
+
 /** Global toast host for the current light design surface. */
 const Toaster = ({
   theme: themeOverride,
@@ -35,28 +54,14 @@ const Toaster = ({
   return (
     <Sonner
       theme={themeOverride ?? "light"}
-      className="toaster group"
-      toastOptions={{ closeButtonAriaLabel: close }}
-      icons={{
-        success: <CircleCheckIcon className="size-4" />,
-        info: <InfoIcon className="size-4" />,
-        warning: <TriangleAlertIcon className="size-4" />,
-        error: <OctagonXIcon className="size-4" />,
-        loading: <Loader2Icon className="size-4 animate-spin motion-reduce:animate-none" />,
+      // An open dialog turns pointer events off for the page; a visible notice
+      // stays usable, while a stacked hidden one must not catch presses.
+      toastOptions={{
+        closeButtonAriaLabel: close,
+        className: "data-[visible=true]:pointer-events-auto",
       }}
-      style={
-        {
-          "--normal-bg": "var(--color-popover)",
-          "--normal-text": "var(--color-popover-foreground)",
-          "--normal-border": "var(--color-border)",
-          "--success-bg": "var(--color-success)",
-          "--success-text": "var(--color-success-foreground)",
-          "--success-border": "var(--color-success-foreground)",
-          "--border-radius": "var(--radius)",
-          zIndex: "var(--layer-toast)",
-          ...styleOverride,
-        } as React.CSSProperties
-      }
+      icons={TOAST_ICONS}
+      style={{ ...TOAST_STYLE, ...styleOverride }}
       {...props}
     />
   );

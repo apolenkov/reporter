@@ -8,6 +8,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { PrismaService } from "../../infrastructure/prisma/prisma.service.js";
 import { PublishedSnapshotIntegrityError } from "../report-sections/index.js";
 import { AnalyticsPrismaRepository } from "./analytics.prisma-repository.js";
+import { quietRow, quietTotals } from "./test-seams/quiet-history.js";
 
 const REPORT_A = "10000000-0000-4000-8000-000000000001";
 const REPORT_B = "10000000-0000-4000-8000-000000000002";
@@ -221,7 +222,7 @@ describe("AnalyticsPrismaRepository frozen snapshot scoping", () => {
     await expect(repo.trafficLightHistory(HISTORY_INPUT, emptyViewer)).resolves.toEqual({
       periods: [],
       rows: [],
-      openRisks: [],
+      ...quietTotals(0),
     });
     expect(findMany.mock.calls[0]?.[0]).toMatchObject({
       where: {
@@ -408,8 +409,8 @@ describe("AnalyticsPrismaRepository authoritative publication", () => {
 
       expect.soft(history).toEqual({
         periods: [PERIOD],
-        rows: [{ projectId: PROJECT_A, projectName: "Latest", statuses: ["red"], riskCounts: [0] }],
-        openRisks: [0],
+        rows: [{ projectId: PROJECT_A, projectName: "Latest", statuses: ["red"], ...quietRow(1) }],
+        ...quietTotals(1),
       });
       expect.soft(comparison.rows[0]).toMatchObject({
         projectId: PROJECT_A,
@@ -441,7 +442,7 @@ describe("AnalyticsPrismaRepository authoritative publication", () => {
     expect
       .soft(history.rows)
       .toEqual([
-        { projectId: PROJECT_A, projectName: "Latest null", statuses: [null], riskCounts: [0] },
+        { projectId: PROJECT_A, projectName: "Latest null", statuses: [null], ...quietRow(1) },
       ]);
     expect(comparison.rows[0]).toMatchObject({
       projectId: PROJECT_A,
@@ -461,10 +462,8 @@ describe("AnalyticsPrismaRepository authoritative publication", () => {
 
     await expect(repo.trafficLightHistory(HISTORY_INPUT, adminSession)).resolves.toEqual({
       periods: [periodFor(REPORT_B)],
-      rows: [
-        { projectId: PROJECT_B, projectName: "Project B", statuses: ["red"], riskCounts: [0] },
-      ],
-      openRisks: [0],
+      rows: [{ projectId: PROJECT_B, projectName: "Project B", statuses: ["red"], ...quietRow(1) }],
+      ...quietTotals(1),
     });
   });
 
@@ -490,7 +489,7 @@ describe("AnalyticsPrismaRepository authoritative publication", () => {
       projectId: PROJECT_A,
       projectName: "Next name",
       statuses: [null, "yellow"],
-      riskCounts: [0, 0],
+      ...quietRow(2),
     });
     expect(comparison.rows.find((row) => row.projectId === PROJECT_A)).toMatchObject({
       statusA: null,
@@ -534,7 +533,7 @@ describe("AnalyticsPrismaRepository authoritative publication", () => {
         },
       ],
       rows: [],
-      openRisks: [0],
+      ...quietTotals(1),
     });
   });
 });

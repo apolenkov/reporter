@@ -7,6 +7,7 @@ import { toast } from "sonner";
 
 import { useTranslations } from "../../../../i18n/provider";
 import { logoutThenRedirect } from "../../../lib/auth/logout-then-redirect";
+import { HintTooltip } from "../../report-shell/reason-tooltip";
 
 export function NavLogoutButton({
   labelled = false,
@@ -19,7 +20,7 @@ export function NavLogoutButton({
   const queryClient = useQueryClient();
   const [pending, setPending] = useState(false);
 
-  return (
+  const button = (
     <Button
       type="button"
       variant="outline"
@@ -35,7 +36,6 @@ export function NavLogoutButton({
       }}
       data-testid="nav-logout"
       aria-label={labelled ? undefined : label}
-      title={labelled ? undefined : label}
     >
       {pending ? null : (
         <svg
@@ -58,4 +58,5 @@ export function NavLogoutButton({
       {labelled && label}
     </Button>
   );
+  return labelled ? button : <HintTooltip content={label}>{button}</HintTooltip>;
 }

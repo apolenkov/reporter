@@ -25,11 +25,41 @@ describe("History latest period", () => {
         headingId="history-heading"
         periods={periods}
         rows={[
-          { projectId: "a", projectName: "A", statuses: ["red", "green"], riskCounts: noRisks },
-          { projectId: "b", projectName: "B", statuses: ["red", "yellow"], riskCounts: noRisks },
-          { projectId: "c", projectName: "C", statuses: ["green", "red"], riskCounts: noRisks },
-          { projectId: "d", projectName: "D", statuses: ["red", null], riskCounts: noRisks },
-          { projectId: "e", projectName: "E", statuses: ["red"], riskCounts: noRisks },
+          {
+            projectId: "a",
+            projectName: "A",
+            statuses: ["red", "green"],
+            riskCounts: noRisks,
+            newRiskCounts: noRisks,
+          },
+          {
+            projectId: "b",
+            projectName: "B",
+            statuses: ["red", "yellow"],
+            riskCounts: noRisks,
+            newRiskCounts: noRisks,
+          },
+          {
+            projectId: "c",
+            projectName: "C",
+            statuses: ["green", "red"],
+            riskCounts: noRisks,
+            newRiskCounts: noRisks,
+          },
+          {
+            projectId: "d",
+            projectName: "D",
+            statuses: ["red", null],
+            riskCounts: noRisks,
+            newRiskCounts: noRisks,
+          },
+          {
+            projectId: "e",
+            projectName: "E",
+            statuses: ["red"],
+            riskCounts: noRisks,
+            newRiskCounts: noRisks,
+          },
         ]}
         openRisks={noRisks}
       />,
@@ -40,7 +70,7 @@ describe("History latest period", () => {
       "Period Aug 24\u201330, 2026: 1 product blocked, 1 at risk, 1 on track, 2 no status",
     );
     const latest = screen.getByRole("columnheader", {
-      name: "Aug 24\u201330, 2026",
+      name: "Aug 24\u201330, 2026 Latest",
     });
     expect(latest).toHaveClass("bg-[var(--color-surface-muted)]");
     expect(screen.getByRole("columnheader", { name: "Aug 17\u201323, 2026" })).not.toHaveClass(
@@ -59,8 +89,20 @@ describe("History latest period", () => {
         headingId="history-heading"
         periods={periods}
         rows={[
-          { projectId: "a", projectName: "A", statuses: ["red", "green"], riskCounts: noRisks },
-          { projectId: "b", projectName: "B", statuses: ["yellow", "green"], riskCounts: noRisks },
+          {
+            projectId: "a",
+            projectName: "A",
+            statuses: ["red", "green"],
+            riskCounts: noRisks,
+            newRiskCounts: noRisks,
+          },
+          {
+            projectId: "b",
+            projectName: "B",
+            statuses: ["yellow", "green"],
+            riskCounts: noRisks,
+            newRiskCounts: noRisks,
+          },
         ]}
         openRisks={noRisks}
       />,
@@ -106,6 +148,7 @@ describe("History latest period", () => {
             projectName: "A",
             statuses: latest === undefined ? statuses.slice(0, 1) : statuses,
             riskCounts: latest === undefined ? [0] : [0, 0],
+            newRiskCounts: latest === undefined ? [0] : [0, 0],
           },
         ]}
         openRisks={noRisks}
@@ -131,13 +174,21 @@ describe("History latest period", () => {
       <TrafficLightHistoryTable
         headingId="history-heading"
         periods={[periods[0]]}
-        rows={[{ projectId: "a", projectName: "A", statuses: ["red"], riskCounts: [0] }]}
+        rows={[
+          {
+            projectId: "a",
+            projectName: "A",
+            statuses: ["red"],
+            riskCounts: [0],
+            newRiskCounts: [0],
+          },
+        ]}
         openRisks={[0]}
       />,
     );
     const projectRow = expectDefined(screen.getByRole("rowheader", { name: "A" }).closest("tr"));
     expect(within(projectRow).getByRole("cell")).not.toHaveTextContent(/Recovered|Slipped/);
-    expect(screen.getByRole("columnheader", { name: "Aug 17\u201323, 2026" })).toBeVisible();
+    expect(screen.getByRole("columnheader", { name: "Aug 17\u201323, 2026 Latest" })).toBeVisible();
     expect(screen.queryByText(/Scroll horizontally/)).toBeNull();
   });
 });
@@ -156,6 +207,7 @@ describe("Native table affordances", () => {
               projectName: "Alpha",
               statuses: ["green", "green"],
               riskCounts: noRisks,
+              newRiskCounts: noRisks,
             },
           ]}
           openRisks={noRisks}
@@ -208,9 +260,10 @@ describe("Native table affordances", () => {
         );
         expect(name?.className).toMatch(/z-10|z-20/);
       }
-      for (const cell of within(table).getAllByRole("cell")) {
+      // The totals line below the leads is a phrase and may wrap at any width.
+      for (const cell of table.querySelectorAll("tbody td")) {
         if (/On track|At risk|Blocked|No status|Submitted|Missing/.test(cell.textContent))
-          expect(cell).toHaveClass("whitespace-nowrap");
+          expect(cell).toHaveClass("sm:whitespace-nowrap", "max-sm:hyphens-auto");
       }
     }
     const submitted = screen.getByRole("cell", { name: "Submitted" });
@@ -279,7 +332,15 @@ describe("Trends real frozen ranges", () => {
         <TrafficLightHistoryTable
           headingId="history-heading"
           periods={[frozenPeriod]}
-          rows={[{ projectId: "a", projectName: "Alpha", statuses: ["green"], riskCounts: [0] }]}
+          rows={[
+            {
+              projectId: "a",
+              projectName: "Alpha",
+              statuses: ["green"],
+              riskCounts: [0],
+              newRiskCounts: [0],
+            },
+          ]}
           openRisks={[0]}
         />
         <LeadSubmissionsTable
@@ -309,7 +370,8 @@ describe("Trends real frozen ranges", () => {
         />
       </>,
     );
-    expect(screen.getAllByRole("columnheader", { name: label })).toHaveLength(2);
+    expect(screen.getByRole("columnheader", { name: `${label} Latest` })).toBeVisible();
+    expect(screen.getByRole("columnheader", { name: label })).toBeVisible();
     expect(screen.getByText(`Period ${label}: 1 product on track`)).toBeVisible();
     expect(
       screen.getByText(

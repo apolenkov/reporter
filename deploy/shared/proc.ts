@@ -28,28 +28,26 @@ type Command = readonly [name: string, args: readonly string[], options?: RunOpt
 export const QUIET: RunOptions = { stdout: "ignore", stderr: "ignore" };
 
 /** Ends the script with a status, after the pending cleanups. */
-class ExitError extends Error {
-  readonly status: number;
-
-  constructor(status: number) {
-    super(`exit ${status}`);
-    this.status = status;
-  }
-}
+class ExitError extends Error {}
 
 export function exit(status: number): never {
-  throw new ExitError(status);
+  throw new ExitError(`exit ${status}`, { cause: status });
+}
+
+function writeOnce(descriptor: number, data: Buffer, offset: number): number {
+  try {
+    return writeSync(descriptor, data, offset);
+  } catch (error) {
+    if (!isErrno(error, "EAGAIN")) throw error;
+    return 0;
+  }
 }
 
 function writeAll(descriptor: number, text: string): void {
   const data = Buffer.from(text);
   let offset = 0;
   while (offset < data.length) {
-    try {
-      offset += writeSync(descriptor, data, offset);
-    } catch (error) {
-      if (!isErrno(error, "EAGAIN")) throw error;
-    }
+    offset += writeOnce(descriptor, data, offset);
   }
 }
 
@@ -92,7 +90,8 @@ function checkInterrupted(): void {
 }
 
 function statusOf(error: unknown): number {
-  if (error instanceof ExitError) return error.status;
+  const status = error instanceof ExitError ? error.cause : undefined;
+  if (typeof status === "number") return status;
   warn(error instanceof Error ? error.message : String(error));
   return 1;
 }
@@ -283,21 +282,25 @@ export function hasTool(name: string): boolean {
     .some((directory) => isExecutable(join(directory || ".", name)));
 }
 
-function readByte(buffer: Buffer): number {
-  for (;;) {
-    try {
-      return readSync(0, buffer, 0, 1, null);
-    } catch (error) {
-      if (!isErrno(error, "EAGAIN")) throw error;
-      const cell = new Int32Array(new SharedArrayBuffer(Int32Array.BYTES_PER_ELEMENT));
-      Atomics.wait(cell, 0, 0, PROMPT_RETRY_MS);
-    }
+function readByteOnce(buffer: Buffer): number {
+  try {
+    return readSync(0, buffer, 0, 1, null);
+  } catch (error) {
+    if (!isErrno(error, "EAGAIN")) throw error;
+    return -1;
   }
 }
 
-/** `read -r -p`: the prompt shows on a terminal only; end of input fails. */
-export function ask(prompt: string): string {
-  if (isatty(0)) writeAll(2, prompt);
+function readByte(buffer: Buffer): number {
+  for (;;) {
+    const byte = readByteOnce(buffer);
+    if (byte >= 0) return byte;
+    const cell = new Int32Array(new SharedArrayBuffer(Int32Array.BYTES_PER_ELEMENT));
+    Atomics.wait(cell, 0, 0, PROMPT_RETRY_MS);
+  }
+}
+
+function readLineBytes(): number[] {
   const buffer = Buffer.alloc(1);
   const bytes: number[] = [];
   for (;;) {
@@ -306,12 +309,24 @@ export function ask(prompt: string): string {
     if (byte === "\n".codePointAt(0)) break;
     bytes.push(byte);
   }
-  return Buffer.from(bytes).toString("utf8").trim();
+  return bytes;
+}
+
+/** `read -r -p`: the prompt shows on a terminal only; end of input fails. */
+export function ask(prompt: string): string {
+  if (isatty(0)) writeAll(2, prompt);
+  return Buffer.from(readLineBytes()).toString("utf8").trim();
 }
 
 /** `${2:?message}`: the value that follows an option. */
 export function optionValue(value: string | undefined, message: string): string {
-  return value || fail(`${process.argv[1] ?? ""}: ${message}`);
+  if (!value) return fail(`${process.argv[1] ?? ""}: ${message}`);
+  return value;
+}
+
+/** A non-empty value, or the fallback when the value is unset or empty. */
+export function valueOrFallback<T>(value: string | undefined, fallback: T): string | T {
+  return value === undefined || value === "" ? fallback : value;
 }
 
 /**

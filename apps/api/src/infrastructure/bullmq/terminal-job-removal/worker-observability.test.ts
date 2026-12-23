@@ -164,8 +164,7 @@ describe("runInJobTraceContext", () => {
   it("links the worker span to the enqueue trace", async () => {
     await runInJobTraceContext(
       { traceparent: ENQUEUE_TRACEPARENT },
-      "worker.process",
-      null,
+      { spanName: "worker.process", cls: null },
       async () => Promise.resolve(),
     );
 
@@ -180,7 +179,9 @@ describe("runInJobTraceContext", () => {
     const failure = new Error("job body exploded");
 
     await expect(
-      runInJobTraceContext({}, "worker.process", null, () => Promise.reject(failure)),
+      runInJobTraceContext({}, { spanName: "worker.process", cls: null }, () =>
+        Promise.reject(failure),
+      ),
     ).rejects.toBe(failure);
 
     const spans = exporter.getFinishedSpans().filter((s) => s.name === "worker.process");
@@ -190,14 +191,18 @@ describe("runInJobTraceContext", () => {
   });
 
   it("leaves a successful worker span without an ERROR status", async () => {
-    await runInJobTraceContext({}, "worker.process", null, async () => Promise.resolve());
+    await runInJobTraceContext({}, { spanName: "worker.process", cls: null }, async () =>
+      Promise.resolve(),
+    );
 
     const span = exporter.getFinishedSpans().find((s) => s.name === "worker.process");
     expect(span?.status.code).not.toBe(SpanStatusCode.ERROR);
   });
 
   it("starts an unlinked span when no enqueue trace was captured", async () => {
-    await runInJobTraceContext({}, "worker.process", null, async () => Promise.resolve());
+    await runInJobTraceContext({}, { spanName: "worker.process", cls: null }, async () =>
+      Promise.resolve(),
+    );
 
     const span = exporter.getFinishedSpans().find((s) => s.name === "worker.process");
     expect(span?.links).toHaveLength(0);
@@ -210,15 +215,23 @@ describe("runInJobTraceContext", () => {
     const secondSeen = vi.fn();
 
     await Promise.all([
-      runInJobTraceContext({ correlationId: "corr-first" }, "worker.process", cls, async () => {
-        await secondStarted.promise;
-        firstSeen(cls.get("correlationId"));
-      }),
-      runInJobTraceContext({ correlationId: "corr-second" }, "worker.process", cls, async () => {
-        secondStarted.resolve(undefined);
-        await Promise.resolve();
-        secondSeen(cls.get("correlationId"));
-      }),
+      runInJobTraceContext(
+        { correlationId: "corr-first" },
+        { spanName: "worker.process", cls },
+        async () => {
+          await secondStarted.promise;
+          firstSeen(cls.get("correlationId"));
+        },
+      ),
+      runInJobTraceContext(
+        { correlationId: "corr-second" },
+        { spanName: "worker.process", cls },
+        async () => {
+          secondStarted.resolve(undefined);
+          await Promise.resolve();
+          secondSeen(cls.get("correlationId"));
+        },
+      ),
     ]);
 
     expect(firstSeen).toHaveBeenCalledExactlyOnceWith("corr-first");
@@ -230,7 +243,9 @@ describe("runInJobTraceContext", () => {
     const cls = new AsyncLocalCls();
     const runWith = vi.spyOn(cls, "runWith");
 
-    await runInJobTraceContext({}, "worker.process", cls, async () => Promise.resolve());
+    await runInJobTraceContext({}, { spanName: "worker.process", cls }, async () =>
+      Promise.resolve(),
+    );
 
     expect(runWith).toHaveBeenCalledExactlyOnceWith({}, expect.any(Function));
     runWith.mockRestore();
@@ -242,7 +257,7 @@ describe("runInJobTraceContext", () => {
     await cls.run(async () => {
       cls.set("correlationId", "corr-unrelated");
 
-      await runInJobTraceContext({}, "worker.process", cls, () => {
+      await runInJobTraceContext({}, { spanName: "worker.process", cls }, () => {
         expect(cls.get("correlationId")).toBeUndefined();
         return Promise.resolve();
       });

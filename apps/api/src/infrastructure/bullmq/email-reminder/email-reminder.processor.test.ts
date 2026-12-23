@@ -104,12 +104,10 @@ describe("EmailReminderProcessor.processJob", () => {
   it("sends email with correct recipient and subject containing period", async () => {
     const mockReminders = createMockRemindersService();
     const mockEmail = createMockEmailService();
-    const processor = new EmailReminderProcessor(
-      mockReminders as never,
-      mockEmail,
-      STUB_ENV,
-      createMockSnapshotAdminService() as never,
-    );
+    const processor = new EmailReminderProcessor(mockReminders as never, mockEmail, {
+      env: STUB_ENV,
+      snapshot: createMockSnapshotAdminService() as never,
+    });
     const job = createMockJob(defaultJobData);
 
     await (processor as unknown as ProcessorTestSeam).processJob(job);
@@ -129,12 +127,10 @@ describe("EmailReminderProcessor.processJob", () => {
     const mockReminders = createMockRemindersService();
     const mockEmail = createMockEmailService();
     const mockAdmin = createMockSnapshotAdminService("alerts@corp.example.com");
-    const processor = new EmailReminderProcessor(
-      mockReminders as never,
-      mockEmail,
-      STUB_ENV,
-      mockAdmin as never,
-    );
+    const processor = new EmailReminderProcessor(mockReminders as never, mockEmail, {
+      env: STUB_ENV,
+      snapshot: mockAdmin as never,
+    });
     const job = createMockJob(defaultJobData);
 
     await (processor as unknown as ProcessorTestSeam).processJob(job);
@@ -154,12 +150,10 @@ describe("EmailReminderProcessor.processJob", () => {
     const mockReminders = createMockRemindersService();
     const mockEmail = createMockEmailService();
     const mockAdmin = createMockSnapshotAdminService(null);
-    const processor = new EmailReminderProcessor(
-      mockReminders as never,
-      mockEmail,
-      STUB_ENV,
-      mockAdmin as never,
-    );
+    const processor = new EmailReminderProcessor(mockReminders as never, mockEmail, {
+      env: STUB_ENV,
+      snapshot: mockAdmin as never,
+    });
     const job = createMockJob(defaultJobData);
 
     await (processor as unknown as ProcessorTestSeam).processJob(job);
@@ -174,12 +168,10 @@ describe("EmailReminderProcessor.processJob", () => {
   it("marks reminder as sent after email succeeds", async () => {
     const mockReminders = createMockRemindersService();
     const mockEmail = createMockEmailService();
-    const processor = new EmailReminderProcessor(
-      mockReminders as never,
-      mockEmail,
-      STUB_ENV,
-      createMockSnapshotAdminService() as never,
-    );
+    const processor = new EmailReminderProcessor(mockReminders as never, mockEmail, {
+      env: STUB_ENV,
+      snapshot: createMockSnapshotAdminService() as never,
+    });
     const job = createMockJob(defaultJobData);
 
     await (processor as unknown as ProcessorTestSeam).processJob(job);
@@ -192,12 +184,10 @@ describe("EmailReminderProcessor.processJob", () => {
     const mockEmail = createMockEmailService();
     mockEmail.sendMailMultipart.mockRejectedValue(new Error("SMTP connection refused"));
 
-    const processor = new EmailReminderProcessor(
-      mockReminders as never,
-      mockEmail,
-      STUB_ENV,
-      createMockSnapshotAdminService() as never,
-    );
+    const processor = new EmailReminderProcessor(mockReminders as never, mockEmail, {
+      env: STUB_ENV,
+      snapshot: createMockSnapshotAdminService() as never,
+    });
     // processJob's catch runs before BullMQ's moveToFailed increments
     // attemptsMade, so on the true final (3rd of 3) attempt the counter
     // still reads 2 — the +1 in the processor makes that terminal.
@@ -225,12 +215,10 @@ describe("EmailReminderProcessor.processJob", () => {
       const mockReminders = createMockRemindersService();
       const mockEmail = createMockEmailService();
       mockEmail.sendMailMultipart.mockRejectedValue(smtpError);
-      const processor = new EmailReminderProcessor(
-        mockReminders as never,
-        mockEmail,
-        STUB_ENV,
-        createMockSnapshotAdminService() as never,
-      );
+      const processor = new EmailReminderProcessor(mockReminders as never, mockEmail, {
+        env: STUB_ENV,
+        snapshot: createMockSnapshotAdminService() as never,
+      });
 
       await expect(
         (processor as unknown as ProcessorTestSeam).processJob(createMockJob(defaultJobData, 2, 3)),
@@ -256,12 +244,10 @@ describe("EmailReminderProcessor.processJob", () => {
       const mockEmail = createMockEmailService();
       mockEmail.sendMailMultipart.mockRejectedValue(smtpError);
 
-      const processor = new EmailReminderProcessor(
-        mockReminders as never,
-        mockEmail,
-        STUB_ENV,
-        createMockSnapshotAdminService() as never,
-      );
+      const processor = new EmailReminderProcessor(mockReminders as never, mockEmail, {
+        env: STUB_ENV,
+        snapshot: createMockSnapshotAdminService() as never,
+      });
       const job = createMockJob(defaultJobData, 1, 3);
 
       await expect((processor as unknown as ProcessorTestSeam).processJob(job)).rejects.toBe(
@@ -281,12 +267,10 @@ describe("EmailReminderProcessor.processJob", () => {
     mockReminders.markReminderSent.mockRejectedValue(new Error("DB write timed out"));
     const mockEmail = createMockEmailService();
 
-    const processor = new EmailReminderProcessor(
-      mockReminders as never,
-      mockEmail,
-      STUB_ENV,
-      createMockSnapshotAdminService() as never,
-    );
+    const processor = new EmailReminderProcessor(mockReminders as never, mockEmail, {
+      env: STUB_ENV,
+      snapshot: createMockSnapshotAdminService() as never,
+    });
     const job = createMockJob(defaultJobData);
 
     await expect((processor as unknown as ProcessorTestSeam).processJob(job)).rejects.toThrow(
@@ -304,12 +288,10 @@ describe("EmailReminderProcessor.processJob", () => {
     const mockReminders = createMockRemindersService();
     mockReminders.claimExecutionForSending.mockResolvedValue(null);
     const mockEmail = createMockEmailService();
-    const processor = new EmailReminderProcessor(
-      mockReminders as never,
-      mockEmail,
-      STUB_ENV,
-      createMockSnapshotAdminService() as never,
-    );
+    const processor = new EmailReminderProcessor(mockReminders as never, mockEmail, {
+      env: STUB_ENV,
+      snapshot: createMockSnapshotAdminService() as never,
+    });
     const job = createMockJob(defaultJobData);
 
     await (processor as unknown as ProcessorTestSeam).processJob(job);
@@ -322,12 +304,10 @@ describe("EmailReminderProcessor.processJob", () => {
   it("rejects a pre-contract job before it can claim the execution", async () => {
     const mockReminders = createMockRemindersService();
     const mockEmail = createMockEmailService();
-    const processor = new EmailReminderProcessor(
-      mockReminders as never,
-      mockEmail,
-      STUB_ENV,
-      createMockSnapshotAdminService() as never,
-    );
+    const processor = new EmailReminderProcessor(mockReminders as never, mockEmail, {
+      env: STUB_ENV,
+      snapshot: createMockSnapshotAdminService() as never,
+    });
     const preContractJob = createMockJob({
       executionId: "pre-contract-exec",
       recipientEmail: "lead@example.test",
@@ -350,12 +330,10 @@ describe("EmailReminderProcessor.processJob", () => {
       Promise.withResolvers<EmailReminderJobData>();
     mockReminders.claimExecutionForSending.mockReturnValue(claimPending);
     const mockEmail = createMockEmailService();
-    const processor = new EmailReminderProcessor(
-      mockReminders as never,
-      mockEmail,
-      STUB_ENV,
-      createMockSnapshotAdminService() as never,
-    );
+    const processor = new EmailReminderProcessor(mockReminders as never, mockEmail, {
+      env: STUB_ENV,
+      snapshot: createMockSnapshotAdminService() as never,
+    });
     const job = createMockJob(defaultJobData);
 
     const processing = (processor as unknown as ProcessorTestSeam).processJob(job);
@@ -373,12 +351,10 @@ describe("EmailReminderProcessor.processJob", () => {
     vi.mocked(renderEmail).mockResolvedValue(renderedEmailFixture);
     const mockReminders = createMockRemindersService();
     const mockEmail = createMockEmailService();
-    const processor = new EmailReminderProcessor(
-      mockReminders as never,
-      mockEmail,
-      STUB_ENV,
-      createMockSnapshotAdminService() as never,
-    );
+    const processor = new EmailReminderProcessor(mockReminders as never, mockEmail, {
+      env: STUB_ENV,
+      snapshot: createMockSnapshotAdminService() as never,
+    });
     const job = createMockJob(deadlineJobData);
 
     await (processor as unknown as ProcessorTestSeam).processJob(job);
@@ -411,12 +387,10 @@ describe("EmailReminderProcessor.processJob", () => {
     vi.mocked(renderEmail).mockResolvedValue(renderedEmailFixture);
     const mockReminders = createMockRemindersService(escalationJobData);
     const mockEmail = createMockEmailService();
-    const processor = new EmailReminderProcessor(
-      mockReminders as never,
-      mockEmail,
-      STUB_ENV,
-      createMockSnapshotAdminService() as never,
-    );
+    const processor = new EmailReminderProcessor(mockReminders as never, mockEmail, {
+      env: STUB_ENV,
+      snapshot: createMockSnapshotAdminService() as never,
+    });
     const job = createMockJob(escalationJobData);
 
     await (processor as unknown as ProcessorTestSeam).processJob(job);
@@ -456,8 +430,7 @@ describe("EmailReminderProcessor.processJob", () => {
     const deadlineProcessor = new EmailReminderProcessor(
       createMockRemindersService(deadlineJobData) as never,
       deadlineEmail,
-      enEnv,
-      createMockSnapshotAdminService() as never,
+      { env: enEnv, snapshot: createMockSnapshotAdminService() as never },
     );
     await (deadlineProcessor as unknown as ProcessorTestSeam).processJob(
       createMockJob(deadlineJobData),
@@ -467,8 +440,7 @@ describe("EmailReminderProcessor.processJob", () => {
     const escalationProcessor = new EmailReminderProcessor(
       createMockRemindersService(escalationJobData) as never,
       escalationEmail,
-      enEnv,
-      createMockSnapshotAdminService() as never,
+      { env: enEnv, snapshot: createMockSnapshotAdminService() as never },
     );
     await (escalationProcessor as unknown as ProcessorTestSeam).processJob(
       createMockJob(escalationJobData),

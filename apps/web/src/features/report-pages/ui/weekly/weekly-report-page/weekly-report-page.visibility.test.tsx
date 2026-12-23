@@ -126,7 +126,7 @@ describe("WeeklyReportPage visibility states", () => {
     );
     const badge = screen.getByText("Live").parentElement;
     if (!(badge instanceof HTMLElement)) throw new TypeError("expected status badge");
-    expect(badge).toHaveTextContent("Live · 1 of 1 submitted. Data may still change");
+    expect(badge).toHaveTextContent("Live · 1 of 1 reporter submitted. Data may still change");
     expect(screen.getByRole("button", { name: /^publish$/i })).toBeEnabled();
     expect(screen.queryByText(/No sections have been submitted/)).not.toBeInTheDocument();
   });
@@ -143,8 +143,8 @@ describe("WeeklyReportPage visibility states", () => {
     if (!(badge instanceof HTMLElement)) throw new TypeError("expected status badge");
     const expected =
       label === "Live"
-        ? "Live · 4 of 6 submitted. Data may still change"
-        : `${label} · 4 of 6 submitted`;
+        ? "Live · 4 of 6 reporters submitted. Data may still change"
+        : `${label} · 4 of 6 reporters submitted`;
     expect(badge).toHaveTextContent(expected);
   });
 
@@ -230,5 +230,28 @@ describe("WeeklyReportPage visibility states", () => {
     expect(screen.getByRole("button", { name: /export pdf/i })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^archive$/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /reopen period/i })).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ["published", false],
+    ["published", true],
+    ["open", true],
+  ] as const)(
+    "opens content sections by default for %s report (archived=%s)",
+    async (periodStatus, archived) => {
+      renderWeeklyReportPage(makeWeeklyReportData(periodStatus, { archived }));
+      await waitForReadyPage();
+      const toggle = document.querySelector(
+        `#report-product-${PRODUCT_ID_A} button[aria-expanded]`,
+      );
+      expect(toggle).toHaveAttribute("aria-expanded", "true");
+    },
+  );
+
+  it("keeps content sections collapsed by default on a live report", async () => {
+    renderWeeklyReportPage(makeWeeklyReportData("open"));
+    await waitForReadyPage();
+    const toggle = document.querySelector(`#report-product-${PRODUCT_ID_A} button[aria-expanded]`);
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
   });
 });

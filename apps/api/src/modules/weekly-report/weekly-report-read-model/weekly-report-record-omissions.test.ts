@@ -81,8 +81,7 @@ function liveModel(sections: readonly object[]) {
   return buildLiveResult(
     report,
     [{ ...section, groupId: null, groupName: null, canReview: false }],
-    [],
-    { crossGroup: [] as never, progress, activeDeadlineRuleId: null },
+    { projects: [], crossGroup: [] as never, progress, activeDeadlineRuleId: null },
   ).readModel;
 }
 

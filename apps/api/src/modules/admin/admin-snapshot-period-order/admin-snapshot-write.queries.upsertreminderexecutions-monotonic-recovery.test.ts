@@ -2,9 +2,9 @@ import { describe, expect, it, vi } from "vitest";
 
 import { AdminSnapshotConflictError } from "../admin-errors.js";
 import { upsertReminderExecutions } from "../admin-snapshot/reminder-execution-restore.js";
+import { reconcileRestoredReminderRuleStatuses } from "../admin-snapshot/reminder-rule-status.js";
 import {
   applyPoliciesToNewPeriods,
-  reconcileRestoredReminderRuleStatuses,
   upsertReminderPolicies,
   upsertReminderRules,
 } from "../admin-snapshot/reminders.js";

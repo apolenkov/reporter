@@ -5,6 +5,7 @@
 import "@testing-library/jest-dom/vitest";
 
 import { fireEvent, render as rtlRender, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { TooltipProvider } from "@weeklyreport/ui/components/ui/sheet/tooltip";
 import type { ReactElement } from "react";
 import { describe, expect, it, vi } from "vitest";
@@ -80,10 +81,10 @@ describe("StageChip — locked stage color", () => {
 // Chip height must match the arrow wrapper in sdlc-pipeline.tsx so midlines align.
 
 describe("StageChip — chip box height token", () => {
-  it("chip inline height is 36px", () => {
+  it("chip inline height is 36px at the default text size", () => {
     render(<StageChip stage={{ ...BASE_LOCKED, status: "on-track" }} />);
     const indicator = screen.getByRole("img");
-    expect(indicator.style.height).toBe("36px");
+    expect(indicator.style.height).toBe("2.25rem");
   });
 
   it("chip floors at the touch target below lg", () => {
@@ -256,6 +257,7 @@ describe("StageChip — assignee label invariants (mine/locked)", () => {
   });
 
   it("truncates long assignee labels to one line and exposes the full name on focus", async () => {
+    const user = userEvent.setup();
     const stage = {
       ...BASE_LOCKED,
       status: "on-track" as const,
@@ -270,7 +272,8 @@ describe("StageChip — assignee label invariants (mine/locked)", () => {
     Object.defineProperty(assignee, "clientWidth", { configurable: true, value: 60 });
     view.rerender(<StageChip stage={stage} />);
     expect(assignee).toHaveAttribute("tabindex", "0");
-    assignee.focus();
+    await user.tab();
+    expect(assignee).toHaveFocus();
     expect(await screen.findByRole("tooltip")).toHaveTextContent("A very long assignee name");
   });
 });

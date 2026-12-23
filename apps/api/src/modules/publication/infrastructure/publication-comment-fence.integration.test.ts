@@ -19,7 +19,9 @@ function barrier() {
   const released = Promise.withResolvers<undefined>();
   return {
     reached: reached.promise,
-    release: () => released.resolve(undefined),
+    release: () => {
+      released.resolve(undefined);
+    },
     pause: async () => {
       reached.resolve(undefined);
       await released.promise;
@@ -59,8 +61,7 @@ describe("automatic publication comment write fence (PostgreSQL)", () => {
     return insertCoordinatedLeadItemComment(
       prisma as unknown as PrismaService,
       { userId: fixture.lead.id, role: "lead" },
-      itemId,
-      "Committed Lead reply",
+      { itemId, text: "Committed Lead reply" },
     );
   }
 

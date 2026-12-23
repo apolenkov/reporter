@@ -7,13 +7,14 @@ import {
   type OrganizationPublic,
   type OrganizationUpdate,
 } from "@weeklyreport/shared";
-import { useRef, useState } from "react";
+import { type ComponentProps, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { useTranslations } from "../../../../i18n/provider";
 import { toastMutationError } from "../../../../shared/lib/errors/mutation-error-message";
 import { invalidateAdmin } from "../../../../shared/lib/query/cache-keys";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
+import type { LoadProblem } from "../../../../shared/ui/feedback/stale-data/load-problem";
 import { revalidateOrgLandingPage } from "../../../../shared/ui/settings/settings-tab";
 
 type IdentityDraft = OrganizationUpdate;
@@ -46,17 +47,22 @@ function identityKey(value: IdentityDraft | undefined): string | undefined {
   return value ? JSON.stringify([value.shortName, value.fullName]) : undefined;
 }
 
+function savedIdentity(
+  submitted: SubmittedIdentity | undefined,
+  serverIdentity: string | undefined,
+): IdentityDraft | undefined {
+  return submitted === undefined || submitted.baseIdentity !== serverIdentity
+    ? undefined
+    : submitted.value;
+}
+
 function visibleIdentity(
   draft: IdentityDraft | undefined,
   submitted: SubmittedIdentity | undefined,
   serverIdentity: string | undefined,
   serverValue: IdentityDraft | undefined,
 ): IdentityDraft {
-  const submittedValue =
-    submitted === undefined || submitted.baseIdentity !== serverIdentity
-      ? undefined
-      : submitted.value;
-  return draft ?? submittedValue ?? serverValue ?? EMPTY_IDENTITY;
+  return draft ?? savedIdentity(submitted, serverIdentity) ?? serverValue ?? EMPTY_IDENTITY;
 }
 
 function canSaveIdentity(
@@ -76,14 +82,25 @@ function canSaveIdentity(
   );
 }
 
+function identityChanged(value: IdentityDraft, baseline: IdentityDraft): boolean {
+  return (
+    value.shortName.trim() !== baseline.shortName.trim() ||
+    value.fullName.trim() !== baseline.fullName.trim()
+  );
+}
+
 interface OrgIdentityFormState {
   shortNameOver: boolean;
   fullNameOver: boolean;
   isSaving: boolean;
   isSaved: boolean;
+  /** The first load failed: there is nothing to edit. */
   loadError: boolean;
+  /** The organization read itself, for the load error and the stale-data notice. */
+  query: ComponentProps<typeof LoadProblem>["query"];
   isLoading: boolean;
   isHydrated: boolean;
+  hasChanges: boolean;
   canSave: boolean;
   editShortName: (shortName: string) => void;
   editFullName: (fullName: string) => void;
@@ -100,11 +117,15 @@ export function useOrgIdentityForm(): OrgIdentityFormState {
   const pendingSave = useRef<SubmittedIdentity | null>(null);
   const serverIdentity = identityKey(orgQuery.data);
   const value = visibleIdentity(draft, submitted, serverIdentity, orgQuery.data);
+  const baseline = savedIdentity(submitted, serverIdentity) ?? orgQuery.data ?? EMPTY_IDENTITY;
+  const hasChanges = identityChanged(value, baseline);
   const updateMutation = useSaveOrgIdentity(() => {
     if (pendingSave.current !== null) setSubmitted(pendingSave.current);
     setDraft(undefined);
   });
   const isHydrated = !orgQuery.isLoading && orgQuery.data !== undefined;
+  // A failed refresh keeps the loaded form and what was typed into it.
+  const loadError = orgQuery.isError && orgQuery.data === undefined;
 
   return {
     ...value,
@@ -112,10 +133,12 @@ export function useOrgIdentityForm(): OrgIdentityFormState {
     fullNameOver: value.fullName.length > MAX_FULL_NAME_LENGTH,
     isSaving: updateMutation.isPending,
     isSaved: updateMutation.isSuccess,
-    loadError: orgQuery.isError,
+    loadError,
+    query: orgQuery,
     isLoading: orgQuery.isLoading,
     isHydrated,
-    canSave: canSaveIdentity(value, updateMutation.isPending, isHydrated, orgQuery.isError),
+    hasChanges,
+    canSave: hasChanges && canSaveIdentity(value, updateMutation.isPending, isHydrated, loadError),
     editShortName: (shortName: string) => {
       if (updateMutation.isPending) return;
       updateMutation.reset();

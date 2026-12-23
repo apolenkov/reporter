@@ -33,9 +33,9 @@ interface SegmentOptions {
 
 function segmentShapeClass(iconOnly: boolean, desktopLabels: boolean): string {
   if (desktopLabels)
-    return "w-[calc(var(--toolbar-control-h)-0.25rem)] lg:w-auto lg:min-w-[68px] lg:px-2.5";
+    return "w-[calc(var(--toolbar-control-h)-0.25rem)] lg:w-auto lg:min-w-17 lg:px-2.5";
   if (iconOnly) return "w-[calc(var(--toolbar-control-h)-0.25rem)]";
-  return "min-w-[64px] px-3";
+  return "min-w-16 px-3";
 }
 
 export function segmentClassName(

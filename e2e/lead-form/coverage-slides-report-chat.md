@@ -1,6 +1,6 @@
 # Slides and report chat
 
-Part of [Lead form regression coverage](COVERAGE.md).
+Part of [Lead form regression coverage](coverage.md).
 
 ## Slides and report chat
 

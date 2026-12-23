@@ -29,6 +29,7 @@ import {
   deadlineTimeFromSetting,
   defaultPeriodEnd,
   overlapMessage,
+  type PeriodPatchData,
   type PeriodPatchDiff,
   resolveBucketStates,
   toPeriodListItem,
@@ -37,6 +38,10 @@ import {
 
 const DEFAULT_PERIOD_LIST_LIMIT = 50;
 const MAX_PERIOD_LIST_LIMIT = 200;
+
+type NewManualPeriod = Parameters<AdminRepository["createPeriodManual"]>[0];
+type ExistingPeriod = NonNullable<Awaited<ReturnType<AdminRepository["readPeriodById"]>>>;
+type UpdatedPeriod = Awaited<ReturnType<AdminRepository["updatePeriodManual"]>>;
 
 // A reversed envelope is reported through the overlap error so create and
 // patch surface one message shape for an unusable range.
@@ -137,35 +142,40 @@ export class PeriodAdminService {
 
     const { periodEnd, deadline } = resolveManualPeriodEnvelope(input, settings);
 
-    const conflict = await this.repository.findOverlappingPeriod({
+    await this.assertNoOverlap({ periodStart: input.periodStart, periodEnd });
+
+    const period = {
       periodStart: input.periodStart,
       periodEnd,
-    });
+      deadline,
+      weekLabel: input.weekLabel ?? null,
+      periodState: initialPeriodState(input.periodStart, now),
+    };
+    return this.insertManualPeriod(period, now);
+  }
+
+  private async assertNoOverlap(
+    range: Parameters<AdminRepository["findOverlappingPeriod"]>[0],
+  ): Promise<void> {
+    const conflict = await this.repository.findOverlappingPeriod(range);
     if (conflict) {
       throw new AdminPeriodOverlapError(overlapMessage(conflict));
     }
+  }
 
-    const periodState = initialPeriodState(input.periodStart, now);
-    const weekLabel = input.weekLabel ?? null;
-
+  private async insertManualPeriod(
+    period: NewManualPeriod,
+    now: Date,
+  ): Promise<AdminCreatePeriodManualResult> {
     this.logger.info("creating period manually", {
-      periodStart: input.periodStart.toISOString(),
-      periodEnd: periodEnd.toISOString(),
-      deadline: deadline.toISOString(),
-      periodState,
+      periodStart: period.periodStart.toISOString(),
+      periodEnd: period.periodEnd.toISOString(),
+      deadline: period.deadline.toISOString(),
+      periodState: period.periodState,
     });
 
-    const created = await this.repository.createPeriodManual(
-      {
-        periodStart: input.periodStart,
-        periodEnd,
-        deadline,
-        weekLabel,
-        periodState,
-      },
-      // Forward now so the applicator drops already-elapsed reminders on backfill.
-      now,
-    );
+    // Forward now so the applicator drops already-elapsed reminders on backfill.
+    const created = await this.repository.createPeriodManual(period, now);
 
     return adminCreatePeriodManualResultSchema.parse({
       periodId: created.id,
@@ -185,10 +195,7 @@ export class PeriodAdminService {
   }> {
     const input = adminUpdatePeriodManualSchema.parse(rawInput);
 
-    const existing = await this.repository.readPeriodById(input.reportId);
-    if (!existing) {
-      throw new AdminPeriodNotFoundError(`Period ${input.reportId} not found.`);
-    }
+    const existing = await this.requirePeriod(input.reportId);
 
     // data carries only keys whose value differs; equal writes are dropped.
     const { data, diff } = computePeriodPatch(existing, omitUndefinedProperties(input));
@@ -199,36 +206,50 @@ export class PeriodAdminService {
     }
 
     assertEnvelopeEditable(existing.periodState, data);
+    await this.assertMovedRangeFree(input.reportId, existing, data);
 
-    const envelopeChanged = data.periodStart !== undefined || data.periodEnd !== undefined;
-    if (envelopeChanged) {
-      // Effective envelope (incoming where provided) so the gate matches the write.
-      const effectiveStart = data.periodStart ?? existing.periodStart;
-      const effectiveEnd = data.periodEnd ?? existing.periodEnd;
-      assertEndNotBeforeStart(effectiveStart, effectiveEnd);
-      const conflict = await this.repository.findOverlappingPeriod({
-        periodStart: effectiveStart,
-        periodEnd: effectiveEnd,
-        excludeId: input.reportId,
-      });
-      if (conflict) {
-        throw new AdminPeriodOverlapError(overlapMessage(conflict));
-      }
+    const updated = await this.writePeriodPatch(input.reportId, existing, data);
+
+    return { result: toUpdateManualResult(updated), diff };
+  }
+
+  private async requirePeriod(reportId: string): Promise<ExistingPeriod> {
+    const existing = await this.repository.readPeriodById(reportId);
+    if (!existing) {
+      throw new AdminPeriodNotFoundError(`Period ${reportId} not found.`);
     }
+    return existing;
+  }
 
+  private async assertMovedRangeFree(
+    reportId: string,
+    existing: ExistingPeriod,
+    data: PeriodPatchData,
+  ): Promise<void> {
+    if (data.periodStart === undefined && data.periodEnd === undefined) return;
+    // Effective envelope (incoming where provided) so the gate matches the write.
+    const periodStart = data.periodStart ?? existing.periodStart;
+    const periodEnd = data.periodEnd ?? existing.periodEnd;
+    assertEndNotBeforeStart(periodStart, periodEnd);
+    await this.assertNoOverlap({ periodStart, periodEnd, excludeId: reportId });
+  }
+
+  private writePeriodPatch(
+    reportId: string,
+    existing: ExistingPeriod,
+    data: PeriodPatchData,
+  ): Promise<UpdatedPeriod> {
     this.logger.info("updating period manually", {
-      periodId: input.reportId,
+      periodId: reportId,
       changedFields: Object.keys(data),
     });
 
-    const updated = await this.repository.updatePeriodManual({
-      reportId: input.reportId,
+    return this.repository.updatePeriodManual({
+      reportId,
       expectedPeriodState: existing.periodState,
       expectedEnvelope: existing,
       data,
     });
-
-    return { result: toUpdateManualResult(updated), diff };
   }
 
   // next periodState is derived in the repository from the persisted lifecycle fields

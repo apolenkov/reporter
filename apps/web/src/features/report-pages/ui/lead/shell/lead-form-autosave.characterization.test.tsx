@@ -225,7 +225,9 @@ describe("lead-form draft: autosave cadence", () => {
     await act(() => vi.advanceTimersByTimeAsync(5000));
     await flush();
     expect(saveDraft).toHaveBeenCalledTimes(1);
-    expect(toast.error).toHaveBeenCalledWith("Network down");
+    expect(toast.error).toHaveBeenCalledWith(
+      "Autosave failed. Check your connection and use Save to retry.",
+    );
     const retry = screen.getByRole("button", { name: "Retry saving draft" });
     expect(retry).toBeEnabled();
 

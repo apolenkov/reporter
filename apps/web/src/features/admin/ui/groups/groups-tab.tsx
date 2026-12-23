@@ -119,7 +119,7 @@ function useGroupArchiveActions(dialog: GroupDialogState) {
   const { archiveTarget } = dialog;
 
   return {
-    restorePending: restoreGroupMut.isPending,
+    restoringId: restoreGroupMut.isPending ? restoreGroupMut.variables.id : undefined,
     archive: () => {
       if (!archiveTarget) return;
       archiveGroupMut.mutate({
@@ -225,7 +225,7 @@ export function GroupsTab({ groups, users, products }: GroupsTabProps): JSX.Elem
           groups={filters.filteredGroups}
           headById={tab.headById}
           activeGroupCount={tab.activeGroupCount}
-          isRestoring={commands.restorePending}
+          restoringId={commands.restoringId}
           onEdit={commands.openDialog}
           onArchive={dialog.openArchive}
           onRestore={commands.restore}
@@ -250,7 +250,6 @@ export function GroupsTab({ groups, users, products }: GroupsTabProps): JSX.Elem
           failure={commands.saveFailure}
           recordChanged={commands.recordChanged}
           onShowLatest={commands.showLatest}
-          onCancelConflict={commands.closeDialog}
           onSave={commands.save}
           onClose={commands.closeDialog}
         />

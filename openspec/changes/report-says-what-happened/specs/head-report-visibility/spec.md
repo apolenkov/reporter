@@ -2,7 +2,7 @@
 
 ### Requirement: Consolidated report labels reflect its lifecycle
 
-The report header MUST display Archived when the report is archived, Published when its period status is published and it is not archived, and Live otherwise. A live report MUST state its readiness in one phrase: "Live · X of Y submitted. Data may still change" (Russian: "В работе · сдали X из Y. Данные ещё изменятся"). The submission ratio MUST remain visible for each lifecycle; a published or archived report keeps its lifecycle label and submission ratio. When the report read model provides approved and reopen-request totals, they MUST follow the submission ratio inside the same phrase: "Live · X of Y submitted · approved N · reopen requests N. Data may still change". The read-only viewer surface MUST name a reopened period in that phrase: "Reopened · X of Y submitted. Data may still change" (Russian: "Открыт заново · сдали X из Y. Данные ещё изменятся"). Label selection MUST NOT change report lifecycle or publish eligibility.
+The report header MUST display Archived when the report is archived, Published when its period status is published and it is not archived, and Live otherwise. A live report MUST state its readiness in one phrase: "Live · X of Y reporters submitted. Data may still change" (Russian: "В работе · отправили X из Y лидов. Данные ещё изменятся"). The submission ratio MUST remain visible for each lifecycle; a published or archived report keeps its lifecycle label and submission ratio. When the report read model provides approved and reopen-request totals, they MUST follow the submission ratio inside the same phrase: "Live · X of Y reporters submitted · approved N sections · reopen requests N. Data may still change". The read-only viewer surface MUST name a reopened period in that phrase: "Reopened · X of Y reporters submitted. Data may still change" (Russian: "Открыт заново · отправили X из Y лидов. Данные ещё изменятся"). Label selection MUST NOT change report lifecycle or publish eligibility.
 
 #### Scenario: Published report is not labeled Live
 
@@ -17,13 +17,13 @@ The report header MUST display Archived when the report is archived, Published w
 #### Scenario: Live report shows one readiness phrase
 
 - **WHEN** a live report has 5 of 10 sections submitted
-- **THEN** the header shows "Live · 5 of 10 submitted. Data may still change"
+- **THEN** the header shows "Live · 5 of 10 reporters submitted. Data may still change"
 - **AND** no separate working banner or draft/reopened badge is shown
 
 #### Scenario: Viewer reads a reopened report
 
 - **WHEN** a viewer opens a reopened report with 5 of 10 sections submitted
-- **THEN** the header shows "Reopened · 5 of 10 submitted. Data may still change"
+- **THEN** the header shows "Reopened · 5 of 10 reporters submitted. Data may still change"
 
 ### Requirement: The head can reveal live draft content regardless of submission
 
@@ -77,7 +77,7 @@ Slide mode is outside this presentation requirement.
 #### Scenario: head opens a report with drafts and zero submissions
 
 - **WHEN** the head opens a live report where leads have draft content but no
-  section is yet submitted (`Live · 0 of N submitted`)
+  section is yet submitted (`Live · 0 of N reporters submitted`)
 - **THEN** the default submitted-only view shows a draft-hidden signal rather than
   the empty state
 - **AND** activating `Show all` reveals the current draft content of each section
@@ -112,7 +112,7 @@ review/rollback affordance, never authorization to access drafts. The default
 submitted-only presentation MAY hide drafts until `Show all`. The `Publish` action MUST
 stay disabled until at least one section is submitted, and its disabled label
 (`Nothing to publish`) MUST reflect that publish precondition - NOT the absence
-of on-screen content. The `Live · X of Y submitted` phrase MUST continue to report
+of on-screen content. The `Live · X of Y reporters submitted` phrase MUST continue to report
 the submitted count. In the consolidated report, per-section verdict controls
 MUST be present only for submitted sections carrying review capability, and the
 Read/Review mode toggle MUST be present only when at least one such section
@@ -124,7 +124,7 @@ exists. A review capability on a draft section MUST NOT expose verdict actions.
   submitted sections
 - **THEN** the draft-hidden signal is visible and `Show all` reveals the draft content
 - **AND** `Publish` is disabled with the `Nothing to publish` label
-- **AND** the `Live · 0 of N submitted` phrase still shows the submitted count
+- **AND** the `Live · 0 of N reporters submitted` phrase still shows the submitted count
 
 #### Scenario: one section submitted enables publish
 

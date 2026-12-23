@@ -89,33 +89,36 @@ interface SaveSectionTx {
   };
 }
 
-export function makeSaveTx(
+function makeSectionDouble(
   updateCount: number,
   reReadResult: FabricatedRow | null,
-  lifecycleRows: LifecycleGateRow[] = [OPEN_LIFECYCLE_ROW],
-): SaveSectionTx {
-  const noop = vi.fn(() => Promise.resolve({ count: 0 }));
+): SaveSectionTx["reportSection"] {
   return {
-    // The publish/save row lock (SELECT ... FOR UPDATE on the parent
-    // report) runs before the version compare-and-set; an open period lets
-    // these characterizations exercise the version lock itself.
-    // The canonical status-graph advisory lock is part of every save
-    // transaction and must remain observable in this harness.
-    $executeRaw: vi.fn(() => Promise.resolve(0)),
-    $queryRaw: vi.fn<() => Promise<LifecycleGateRow[]>>(() => Promise.resolve(lifecycleRows)),
-    reportSection: {
-      updateMany: vi.fn(() => Promise.resolve({ count: updateCount })),
-      // The re-read happens INSIDE the transaction (on `tx`, not the outer
-      // `prisma` client) — it carries the row's NEW version, so the returned
-      // model reflects this fresh fetch rather than the stale input.
-      findUnique: vi.fn(() => Promise.resolve(reReadResult)),
-    },
+    updateMany: vi.fn(() => Promise.resolve({ count: updateCount })),
+    // The re-read happens INSIDE the transaction (on `tx`, not the outer
+    // `prisma` client) — it carries the row's NEW version, so the returned
+    // model reflects this fresh fetch rather than the stale input.
+    findUnique: vi.fn(() => Promise.resolve(reReadResult)),
+  };
+}
+
+type StatusDoubles = Pick<SaveSectionTx, "projectStatus" | "stageStatus" | "activityStatus">;
+
+function makeStatusDoubles(noop: Mock<() => CountResult>): StatusDoubles {
+  return {
     projectStatus: { deleteMany: noop, createMany: noop },
     stageStatus: { deleteMany: noop, createMany: noop },
     activityStatus: {
       deleteMany: vi.fn(() => Promise.resolve({ count: 0 })),
       createMany: vi.fn(() => Promise.resolve({ count: 0 })),
     },
+  };
+}
+
+type RecordDoubles = Pick<SaveSectionTx, "item" | "risk" | "decision">;
+
+function makeRecordDoubles(noop: Mock<() => CountResult>): RecordDoubles {
+  return {
     item: {
       findMany: vi.fn(() => Promise.resolve([])),
       deleteMany: vi.fn(() => Promise.resolve({ count: 0 })),
@@ -131,6 +134,13 @@ export function makeSaveTx(
       deleteMany: noop,
       createMany: noop,
     },
+  };
+}
+
+type ReportDoubles = Pick<SaveSectionTx, "report" | "publishedSearchDocument" | "recordComment">;
+
+function makeReportDoubles(noop: Mock<() => CountResult>): ReportDoubles {
+  return {
     report: {
       findMany: vi.fn(() => Promise.resolve([])),
       findUnique: vi.fn(() => Promise.resolve({ deadline: null })),
@@ -143,5 +153,26 @@ export function makeSaveTx(
       findMany: vi.fn(() => Promise.resolve([])),
       createMany: noop,
     },
+  };
+}
+
+export function makeSaveTx(
+  updateCount: number,
+  reReadResult: FabricatedRow | null,
+  lifecycleRows: LifecycleGateRow[] = [OPEN_LIFECYCLE_ROW],
+): SaveSectionTx {
+  const noop = vi.fn(() => Promise.resolve({ count: 0 }));
+  return {
+    // The publish/save row lock (SELECT ... FOR UPDATE on the parent
+    // report) runs before the version compare-and-set; an open period lets
+    // these characterizations exercise the version lock itself.
+    // The canonical status-graph advisory lock is part of every save
+    // transaction and must remain observable in this harness.
+    $executeRaw: vi.fn(() => Promise.resolve(0)),
+    $queryRaw: vi.fn<() => Promise<LifecycleGateRow[]>>(() => Promise.resolve(lifecycleRows)),
+    reportSection: makeSectionDouble(updateCount, reReadResult),
+    ...makeStatusDoubles(noop),
+    ...makeRecordDoubles(noop),
+    ...makeReportDoubles(noop),
   };
 }

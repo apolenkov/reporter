@@ -1,6 +1,11 @@
 import type { CanonicalStatus } from "@weeklyreport/shared";
 
-import type { SearchCandidate } from "../period-source-selection/report-retrieval.types.js";
+import type {
+  DecisionCandidate,
+  ItemCandidate,
+  RiskCandidate,
+  SearchCandidate,
+} from "../period-source-selection/report-retrieval.types.js";
 
 type GroundingStages = Readonly<{ stages: readonly string[] }>;
 
@@ -45,40 +50,40 @@ export type GroundingRecord =
 
 const dateValue = (value: Date | null): string | null => value?.toISOString() ?? null;
 
+const itemRecord = (candidate: ItemCandidate): GroundingRecord => ({
+  kind: candidate.kind,
+  text: candidate.text,
+  itemType: candidate.itemType,
+  workflowStatus: candidate.workflowStatus,
+  carriedOver: candidate.carriedOver,
+  priorityRank: candidate.priorityRank,
+  stages: candidate.context.stageIds,
+});
+
+const riskRecord = (candidate: RiskCandidate): GroundingRecord => ({
+  kind: candidate.kind,
+  risk: candidate.risk,
+  impact: candidate.impact,
+  mitigation: candidate.mitigation,
+  severity: candidate.severity,
+  stages: candidate.context.stageIds,
+});
+
+const decisionRecord = (candidate: DecisionCandidate): GroundingRecord => ({
+  kind: candidate.kind,
+  text: candidate.text,
+  impact: candidate.impact,
+  owner: candidate.owner,
+  deadline: dateValue(candidate.deadline),
+  resolvedAt: dateValue(candidate.resolvedAt),
+  stages: candidate.context.stageIds,
+});
+
 export const groundingRecord = (candidate: SearchCandidate): GroundingRecord => {
+  if (candidate.kind === "item") return itemRecord(candidate);
+  if (candidate.kind === "risk") return riskRecord(candidate);
+  if (candidate.kind === "decision") return decisionRecord(candidate);
   const stages = candidate.context.stageIds;
-  if (candidate.kind === "item") {
-    return {
-      kind: candidate.kind,
-      text: candidate.text,
-      itemType: candidate.itemType,
-      workflowStatus: candidate.workflowStatus,
-      carriedOver: candidate.carriedOver,
-      priorityRank: candidate.priorityRank,
-      stages,
-    };
-  }
-  if (candidate.kind === "risk") {
-    return {
-      kind: candidate.kind,
-      risk: candidate.risk,
-      impact: candidate.impact,
-      mitigation: candidate.mitigation,
-      severity: candidate.severity,
-      stages,
-    };
-  }
-  if (candidate.kind === "decision") {
-    return {
-      kind: candidate.kind,
-      text: candidate.text,
-      impact: candidate.impact,
-      owner: candidate.owner,
-      deadline: dateValue(candidate.deadline),
-      resolvedAt: dateValue(candidate.resolvedAt),
-      stages,
-    };
-  }
   if (candidate.kind === "activity_status") {
     return {
       kind: candidate.kind,

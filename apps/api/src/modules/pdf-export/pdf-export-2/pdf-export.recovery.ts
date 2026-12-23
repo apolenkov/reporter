@@ -3,6 +3,8 @@ import {
   type PdfExportEnqueueInput,
   type PdfExportEnqueuer,
   type PdfExportJobIdentity,
+  type PdfExportJobRecord,
+  type PdfExportLockedJobWrites,
   type PdfExportPendingCandidate,
   type PdfExportPendingCursor,
   type PdfExportRepository,
@@ -39,6 +41,25 @@ export interface PdfExportRetryInput {
   readonly expectedGeneration: number;
 }
 
+type PdfExportRetryTransition =
+  | {
+      readonly outcome: "retried";
+      readonly reportId: string;
+      readonly requestedBy: string;
+      readonly locale: PdfExportEnqueueInput["locale"];
+    }
+  | { readonly outcome: "already-advanced" | "ineligible" };
+
+interface OrphanProbe {
+  readonly bound: Date;
+  readonly hasQueueJob: PdfExportQueueJobProbe;
+}
+
+// The summary accumulator is the pass's single mutable state.
+interface OrphanScanPass extends OrphanProbe {
+  readonly summary: { inspected: number; quarantined: number; failed: number };
+}
+
 /**
  * The dispatch leg shared with the retry transition's phase B: under the
  * export row lock, re-verify the row is still pending at the generation
@@ -61,6 +82,48 @@ export const dispatchExportGeneration = async (
     return true;
   });
 
+// Phase A of the retry, run under the export row lock.
+const advanceForRetry = async (
+  job: PdfExportJobRecord | null,
+  writes: PdfExportLockedJobWrites,
+  expectedGeneration: number,
+): Promise<PdfExportRetryTransition> => {
+  if (
+    (job?.status === "failed" || job?.status === "recovery_required") &&
+    job.generation === expectedGeneration
+  ) {
+    await writes.advanceGeneration(expectedGeneration);
+    return {
+      outcome: "retried",
+      reportId: job.reportId,
+      requestedBy: job.requestedBy,
+      locale: job.locale,
+    };
+  }
+  return {
+    outcome:
+      job?.status === "queued" && job.generation === expectedGeneration + 1
+        ? "already-advanced"
+        : "ineligible",
+  };
+};
+
+// Phase B of the retry. A quarantine that committed between the two phases
+// fails the dispatch leg's verification and skips the add; the generation was
+// still advanced.
+const dispatchRetriedGeneration = async (
+  deps: PdfExportRecoveryDeps,
+  input: PdfExportEnqueueInput,
+): Promise<void> => {
+  const dispatched = await dispatchExportGeneration(deps, input);
+  deps.logger.info(
+    dispatched
+      ? "pdf-export retry dispatched a new generation"
+      : "pdf-export retry dispatch skipped: row left pending between phases",
+    { jobId: input.jobId, generation: input.generation },
+  );
+};
+
 /**
  * The Head retry transition. Phase A commits `pending(g+1)` under the row
  * lock — only from `failed`/`recovery_required` at exactly the caller-bound
@@ -79,46 +142,49 @@ export const retryExportGeneration = async (
     return "ineligible";
   }
 
-  const transition = await deps.repository.runLockedExportJob(jobId, async (job, writes) => {
-    if (
-      (job?.status === "failed" || job?.status === "recovery_required") &&
-      job.generation === expectedGeneration
-    ) {
-      await writes.advanceGeneration(expectedGeneration);
-      return {
-        outcome: "retried" as const,
-        reportId: job.reportId,
-        requestedBy: job.requestedBy,
-        locale: job.locale,
-      };
-    }
-    return {
-      outcome:
-        job?.status === "queued" && job.generation === expectedGeneration + 1
-          ? ("already-advanced" as const)
-          : ("ineligible" as const),
-    };
-  });
+  const transition = await deps.repository.runLockedExportJob(jobId, (job, writes) =>
+    advanceForRetry(job, writes, expectedGeneration),
+  );
   if (transition.outcome !== "retried") {
     return transition.outcome;
   }
 
-  // A quarantine that committed between the two phases fails the dispatch
-  // leg's verification and skips the add; the generation was still advanced.
-  const dispatched = await dispatchExportGeneration(deps, {
+  await dispatchRetriedGeneration(deps, {
     jobId,
     reportId: transition.reportId,
     generation: expectedGeneration + 1,
     requestedBy: transition.requestedBy,
     locale: transition.locale,
   });
-  deps.logger.info(
-    dispatched
-      ? "pdf-export retry dispatched a new generation"
-      : "pdf-export retry dispatch skipped: row left pending between phases",
-    { jobId, generation: expectedGeneration + 1 },
-  );
   return "retried";
+};
+
+const hasSameOwnership = (
+  candidate: Omit<PdfExportJobIdentity, "jobId">,
+  identity: PdfExportJobIdentity,
+): boolean =>
+  candidate.reportId === identity.reportId &&
+  candidate.requestedBy === identity.requestedBy &&
+  candidate.generation === identity.generation;
+
+// Writes the observed terminal state to the locked row; true when written.
+const writeTerminalState = async (
+  deps: PdfExportRecoveryDeps,
+  writes: PdfExportLockedJobWrites,
+  state: PdfExportTerminalState,
+): Promise<boolean> => {
+  if (state.status === "failed") {
+    await writes.markFailed(state.generation, state.error ?? "PDF export failed in BullMQ");
+    return true;
+  }
+  if (!state.artifactUrl || !state.checksum) {
+    deps.logger.error("pdf-export completed job has no durable artifact result", {
+      jobId: state.jobId,
+    });
+    return false;
+  }
+  await writes.markCompleted(state.generation, state.artifactUrl, state.checksum);
+  return true;
 };
 
 /**
@@ -142,12 +208,8 @@ export const reconcileTerminalState = async (
     }
     if (
       state.jobId !== identity.jobId ||
-      state.reportId !== identity.reportId ||
-      state.requestedBy !== identity.requestedBy ||
-      state.generation !== identity.generation ||
-      job.reportId !== identity.reportId ||
-      job.requestedBy !== identity.requestedBy ||
-      job.generation !== identity.generation
+      !hasSameOwnership(state, identity) ||
+      !hasSameOwnership(job, identity)
     ) {
       deps.logger.error("pdf-export terminal identity mismatch", {
         jobId: state.jobId,
@@ -156,18 +218,7 @@ export const reconcileTerminalState = async (
       });
       return false;
     }
-    if (state.status === "failed") {
-      await writes.markFailed(identity.generation, state.error ?? "PDF export failed in BullMQ");
-      return true;
-    }
-    if (!state.artifactUrl || !state.checksum) {
-      deps.logger.error("pdf-export completed job has no durable artifact result", {
-        jobId: state.jobId,
-      });
-      return false;
-    }
-    await writes.markCompleted(identity.generation, state.artifactUrl, state.checksum);
-    return true;
+    return writeTerminalState(deps, writes, state);
   });
 
 // Returns true only when the candidate was quarantined. A probe rejection
@@ -176,8 +227,7 @@ export const reconcileTerminalState = async (
 const quarantineIfOrphaned = async (
   deps: PdfExportRecoveryDeps,
   candidate: PdfExportPendingCandidate,
-  bound: Date,
-  hasQueueJob: PdfExportQueueJobProbe,
+  { bound, hasQueueJob }: OrphanProbe,
 ): Promise<boolean> =>
   deps.repository.runLockedExportJob(candidate.jobId, async (job, writes) => {
     if (
@@ -199,19 +249,15 @@ const quarantineIfOrphaned = async (
 
 // One candidate inside the pass: inspect-and-quarantine under the row lock,
 // with a probe/lock failure counted and logged rather than treated as
-// absence. The summary accumulator is the pass's single mutable state.
+// absence.
 const inspectOrphanCandidate = async (
   deps: PdfExportRecoveryDeps,
   candidate: PdfExportPendingCandidate,
-  pass: {
-    readonly bound: Date;
-    readonly hasQueueJob: PdfExportQueueJobProbe;
-    readonly summary: { quarantined: number; failed: number };
-  },
+  pass: OrphanScanPass,
 ): Promise<void> => {
-  const { bound, hasQueueJob, summary } = pass;
+  const { summary } = pass;
   try {
-    if (await quarantineIfOrphaned(deps, candidate, bound, hasQueueJob)) {
+    if (await quarantineIfOrphaned(deps, candidate, pass)) {
       summary.quarantined += 1;
       deps.logger.info("pdf-export orphan quarantined for recovery", {
         jobId: candidate.jobId,
@@ -225,6 +271,18 @@ const inspectOrphanCandidate = async (
       generation: candidate.generation,
       error: error instanceof Error ? error.message : String(error),
     });
+  }
+};
+
+const inspectOrphanPage = async (
+  deps: PdfExportRecoveryDeps,
+  page: readonly PdfExportPendingCandidate[],
+  pass: OrphanScanPass,
+): Promise<void> => {
+  const { summary } = pass;
+  for (const candidate of page) {
+    summary.inspected += 1;
+    await inspectOrphanCandidate(deps, candidate, pass);
   }
 };
 
@@ -250,23 +308,14 @@ export const scanOrphanedPendingExports = async (
       state.cursor,
       ORPHAN_SCAN_PAGE_SIZE,
     );
-    if (page.length === 0) {
+    await inspectOrphanPage(deps, page, { bound, hasQueueJob, summary });
+    const last = page.at(-1);
+    if (last === undefined || page.length < ORPHAN_SCAN_PAGE_SIZE) {
       break;
     }
-    for (const candidate of page) {
-      // Every inspected row advances the keyset — live queue jobs
-      // included — so a dense run of live rows can never starve the pass.
-      state.cursor = { createdAt: candidate.createdAt, jobId: candidate.jobId };
-      summary.inspected += 1;
-      await inspectOrphanCandidate(deps, candidate, {
-        bound,
-        hasQueueJob,
-        summary,
-      });
-    }
-    if (page.length < ORPHAN_SCAN_PAGE_SIZE) {
-      break;
-    }
+    // Every inspected row advances the keyset — live queue jobs included — so a
+    // dense run of live rows can never starve the pass.
+    state.cursor = { createdAt: last.createdAt, jobId: last.jobId };
   }
   return summary;
 };

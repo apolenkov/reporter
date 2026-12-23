@@ -2,6 +2,7 @@ import vitest from "@vitest/eslint-plugin";
 import type { Linter } from "eslint";
 import nodeTest from "eslint-node-test";
 
+import { DEFAULT_EXPORT_FILES } from "./budgets.ts";
 import { DESIGN_CLASS_RESTRICTIONS } from "./rules/design-classes.ts";
 import { testSyntaxPlugin } from "./rules/test-syntax.ts";
 import { NAMED_TEST_FILES, TEST_CONTOUR_IGNORES, TEST_SUPPORT_FILES } from "./test-contours.ts";
@@ -21,7 +22,16 @@ const scenarioRules: Linter.RulesRecord = {
 
 export const overrideConfig: Linter.Config[] = [
   {
-    files: ["**/*.config.ts", "knip.ts", ".dependency-cruiser.ts"],
+    files: [
+      "eslint.config.ts",
+      "knip.ts",
+      ".dependency-cruiser.ts",
+      "prettier.config.ts",
+      "stylelint.config.ts",
+      "playwright.config.ts",
+      "apps/web/*.config.ts",
+      ...DEFAULT_EXPORT_FILES,
+    ],
     rules: {
       // Config and manifest tools load their config only by default export.
       "no-restricted-syntax": ["error", reflectRestriction],
@@ -49,13 +59,6 @@ export const overrideConfig: Linter.Config[] = [
   {
     // next-intl's build plugin loads the request config module by its default export.
     files: ["apps/web/src/i18n/request.ts"],
-    rules: {
-      "no-restricted-syntax": ["error", reflectRestriction],
-    },
-  },
-  {
-    // k6 scenario entrypoints use a default export by the k6 execution contract.
-    files: ["deploy/tester-kit/load/read-pages.ts"],
     rules: {
       "no-restricted-syntax": ["error", reflectRestriction],
     },
@@ -169,15 +172,10 @@ export const overrideConfig: Linter.Config[] = [
   // Fixture factories assemble whole scenarios in one call.
   {
     files: [
-      "apps/api/src/modules/pdf-export/pdf-export-2/pdf-export.service.fixtures.ts",
-      "apps/api/src/modules/pdf-export/pdf-export.contract.fixtures.ts",
-      "apps/api/src/modules/report-sections/application/lead-form/lead-form.cross-author-scoping.fixtures.ts",
-      "apps/api/src/test-utils/agentation-contract-server.ts",
       "apps/web/src/features/period/ui/periods-tab/periods-tab.test-harness.tsx",
       "apps/web/src/features/report-pages/ui/lead/chrome/lead-form-toolbar-layout/lead-form.fill-from-toolbar.fixtures.tsx",
       "apps/web/src/features/report-pages/ui/lead/shell/lead-form-load-test-harness.tsx",
       "apps/web/src/test-utils/query-state.ts",
-      "prisma/seeds/advanced/seed-advanced-2/seed-advanced.stage-ownership.fixtures.ts",
     ],
     rules: { "max-lines-per-function": "off" },
   },
@@ -207,31 +205,11 @@ export const overrideConfig: Linter.Config[] = [
     ],
     rules: { "weeklyreport/max-params": "off" },
   },
-  // Scenario builders cover multiple independent input variants.
-  {
-    files: [
-      "apps/web/src/features/report-pages/ui/lead/shell/tests/lead-status-overview.fixtures.tsx",
-      "scripts/gates/eslint-rules.test.ts",
-      "scripts/gates/operations/helm-chart/local-prod-certificate.test.ts",
-    ],
-    rules: { complexity: "off" },
-  },
   // Test orchestration models multiple conditional outcomes.
   {
     files: [
-      "apps/api/src/modules/admin/admin/admin.serializes-snapshot-restore-before.integration.test.ts",
-      "apps/api/src/modules/period/tests/lifecycle-write-analyzer.ts",
       "apps/web/src/features/product-feedback/agentation-sync.contract.test.tsx",
       "apps/web/src/features/report-pages/ui/lead/shell/tests/lead-status-overview.fixtures.tsx",
-      "e2e/lead-form/tests/lifecycle/field-limits.ts",
-      "e2e/setup/archived-fill.test.ts",
-      "prisma/operations/create-e2e-database.test.ts",
-      "prisma/seed.test.ts",
-      "prisma/seeds/profiles/seed-profile-validate.test.ts",
-      "prisma/seeds/simple/seed-simple/seed-simple.test.ts",
-      "scripts/gates/operations/agentation-boundary.test.ts",
-      "scripts/gates/operations/helm-chart/local-prod-certificate.test.ts",
-      "scripts/gates/operations/tester-kit-start/tester-kit-walk.test.ts",
     ],
     rules: { "sonarjs/cognitive-complexity": "off" },
   },

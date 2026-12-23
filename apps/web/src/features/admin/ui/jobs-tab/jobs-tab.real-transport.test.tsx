@@ -124,7 +124,7 @@ function renderWithRealTransport(action: "retry" | "remove") {
       </QueryClientProvider>
     );
   }
-  render(<JobsTab />, { wrapper: Wrapper });
+  render(<JobsTab timeZone="Europe/Moscow" />, { wrapper: Wrapper });
   return { invalidateSpy, proxy, requestPaths };
 }
 
@@ -144,11 +144,11 @@ describe("JobsTab failed-list refresh through the real tRPC transport", () => {
       if (action === "retry") {
         await userEvent.click(within(row).getByRole("button", { name: /^Retry job from/ }));
       } else {
-        await userEvent.click(within(row).getByRole("button", { name: /^Remove failed job from/ }));
+        await userEvent.click(within(row).getByRole("button", { name: /^Delete failed job from/ }));
         const dialog = await screen.findByRole("alertdialog", {
-          name: "Remove failed job?",
+          name: "Delete failed job?",
         });
-        await userEvent.click(within(dialog).getByRole("button", { name: "Remove" }));
+        await userEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
       }
 
       await waitFor(() => {
@@ -199,7 +199,7 @@ describe("JobsTab failed-list refresh through the real tRPC transport", () => {
         </QueryClientProvider>
       );
     }
-    render(<JobsTab />, { wrapper: Wrapper });
+    render(<JobsTab timeZone="Europe/Moscow" />, { wrapper: Wrapper });
 
     const row = await screen.findByTestId(`jobs-row-${JOB.id}`);
     expect(row).toBeInTheDocument();

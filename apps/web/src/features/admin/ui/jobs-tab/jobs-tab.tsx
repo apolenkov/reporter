@@ -31,10 +31,10 @@ import { formatFailedJobTime } from "./jobs-table-row";
 const DEFAULT_QUEUE: QueueName = EMAIL_REMINDER_QUEUE_NAME;
 const MAX_TOAST_ERROR_LENGTH = 80;
 
-function jobToastFields(job: FailedJob, locale: AppLocale) {
+function jobToastFields(job: FailedJob, locale: AppLocale, timeZone: string) {
   return {
     name: job.name,
-    time: formatFailedJobTime(job.timestamp, locale),
+    time: formatFailedJobTime(job.timestamp, locale, timeZone),
     error: truncate(job.failedReason, MAX_TOAST_ERROR_LENGTH),
   };
 }
@@ -46,11 +46,9 @@ interface RetryToast {
 
 function retryToast(
   result: { readonly retried: boolean; readonly removed?: boolean; readonly reason?: string },
-  job: FailedJob,
-  locale: AppLocale,
+  fields: ReturnType<typeof jobToastFields>,
   t: AppTranslator<"adminOps">,
 ): RetryToast {
-  const fields = jobToastFields(job, locale);
   if (result.removed) {
     return {
       tone: "info",
@@ -126,7 +124,7 @@ function refreshFailedJobs(qc: QueryClient, trpc: TRPCProxy, queue: QueueName): 
 
 // Retry of a single failed job plus the id currently in flight, so the row
 // that was clicked is the only one showing a spinner.
-function useRetryFailedJob(queue: QueueName) {
+function useRetryFailedJob(queue: QueueName, timeZone: string) {
   const t = useTranslations("adminOps");
   const locale = useAppLocale();
   const trpc = useTRPC();
@@ -143,7 +141,7 @@ function useRetryFailedJob(queue: QueueName) {
         { queue, jobId: job.id },
         {
           onSuccess: (result, variables) => {
-            const outcome = retryToast(result, job, locale, t);
+            const outcome = retryToast(result, jobToastFields(job, locale, timeZone), t);
             if (outcome.tone === "success") toast.success(outcome.message);
             else toast.info(outcome.message);
             refreshFailedJobs(qc, trpc, variables.queue);
@@ -159,7 +157,7 @@ function useRetryFailedJob(queue: QueueName) {
   };
 }
 
-function useRemoveFailedJob(onSuccess: () => void) {
+function useRemoveFailedJob(onSuccess: () => void, timeZone: string) {
   const t = useTranslations("adminOps");
   const locale = useAppLocale();
   const trpc = useTRPC();
@@ -176,7 +174,7 @@ function useRemoveFailedJob(onSuccess: () => void) {
         { queue, jobId: job.id },
         {
           onSuccess: (result, variables) => {
-            const fields = jobToastFields(job, locale);
+            const fields = jobToastFields(job, locale, timeZone);
             if (result.removed) toast.success(t("jobs.toastRemoved", fields));
             else toast.info(t("jobs.toastMissing", fields));
             refreshFailedJobs(qc, trpc, variables.queue);
@@ -190,21 +188,6 @@ function useRemoveFailedJob(onSuccess: () => void) {
         },
       );
     },
-  };
-}
-
-function useExpandedRows() {
-  const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
-  return {
-    expanded,
-    toggle: (jobId: string) => {
-      setExpanded((prev) =>
-        prev.has(jobId)
-          ? new Set([...prev].filter((id) => id !== jobId))
-          : new Set([...prev, jobId]),
-      );
-    },
-    clear: () => setExpanded(new Set()),
   };
 }
 
@@ -257,7 +240,7 @@ function useQueueOptions(counts: readonly { queue: QueueName; count: number }[] 
   }, [counts, t]);
 }
 
-export function JobsTab(): JSX.Element {
+export function JobsTab({ timeZone }: { readonly timeZone: string }): JSX.Element {
   const t = useTranslations("adminOps");
   const common = useTranslations("common");
   const locale = useAppLocale();
@@ -280,9 +263,8 @@ export function JobsTab(): JSX.Element {
 
   const search = url.values.search;
   const setSearch = (next: string): void => url.setFilter("search", next);
-  const rows = useExpandedRows();
-  const retry = useRetryFailedJob(queue);
-  const remove = useRemoveFailedJob(() => setPendingRemoval(null));
+  const retry = useRetryFailedJob(queue, timeZone);
+  const remove = useRemoveFailedJob(() => setPendingRemoval(null), timeZone);
 
   const filteredJobs = useFilteredJobs(listQuery.jobs, search);
 
@@ -290,21 +272,17 @@ export function JobsTab(): JSX.Element {
     <div className="space-y-4">
       <JobsTabView
         {...listQuery}
+        timeZone={timeZone}
         queue={queue}
         queueOptions={queueOptions}
-        onQueueChange={(nextQueue) => {
-          url.setFilter("queue", nextQueue);
-          rows.clear();
-        }}
+        onQueueChange={(nextQueue) => url.setFilter("queue", nextQueue)}
         filteredJobs={filteredJobs}
         search={search}
         onSearchChange={setSearch}
-        expanded={rows.expanded}
         retryingId={retry.retryingId}
         retryPending={retry.isPending}
         removingId={remove.removingId}
         removePending={remove.isPending}
-        onToggleExpand={rows.toggle}
         onRetry={retry.retry}
         onRemove={(job) => setPendingRemoval({ queue, job })}
       />
@@ -312,10 +290,12 @@ export function JobsTab(): JSX.Element {
         open={pendingRemoval !== null}
         title={t("jobs.removeTitle")}
         preview={
-          pendingRemoval ? t("jobs.removePreview", jobToastFields(pendingRemoval.job, locale)) : ""
+          pendingRemoval
+            ? t("jobs.removePreview", jobToastFields(pendingRemoval.job, locale, timeZone))
+            : ""
         }
         consequence={t("jobs.removeConsequence")}
-        confirmLabel={common("actions.remove")}
+        confirmLabel={common("actions.delete")}
         reversible={false}
         isPending={remove.isPending}
         onConfirm={() => {

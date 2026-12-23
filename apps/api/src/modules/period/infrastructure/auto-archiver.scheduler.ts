@@ -26,16 +26,36 @@ type ArchiveWrite =
   | { readonly outcome: "failed"; readonly error: string }
   | { readonly outcome: "written"; readonly count: number };
 
+// What one scheduler tick did, period by period.
+export interface PeriodTickTally {
+  readonly periodIds: readonly string[];
+  readonly failures: readonly {
+    readonly periodId: string;
+    readonly error: string;
+  }[];
+}
+
 export type AutoArchiverResult =
   | { readonly archived: false; readonly reason: "disabled" }
-  | {
-      readonly archived: true;
-      readonly periodIds: readonly string[];
-      readonly failures: readonly {
-        readonly periodId: string;
-        readonly error: string;
-      }[];
-    };
+  | ({ readonly archived: true } & PeriodTickTally);
+
+interface ArchiveCandidate {
+  readonly id: string;
+  readonly publishedAt: Date | null;
+}
+
+function addArchiveOutcome(
+  tally: PeriodTickTally,
+  periodId: string,
+  outcome: ArchiveCandidateOutcome,
+): PeriodTickTally {
+  if (outcome.archived) {
+    return { ...tally, periodIds: [...tally.periodIds, outcome.periodId] };
+  }
+  return outcome.reason === "failed"
+    ? { ...tally, failures: [...tally.failures, { periodId, error: outcome.error }] }
+    : tally;
+}
 
 // Archives published Reports past publishedAt + retention. 0 weeks = never.
 // 00:15 UTC offsets period-creator (00:05) to avoid lock contention.
@@ -67,7 +87,14 @@ export class AutoArchiverScheduler {
     const weeksMs = settings.autoArchiveWeeksAfterPublish * MS_PER_WEEK;
     const cutoff = new Date(now.getTime() - weeksMs);
 
-    const candidates = await this.prisma.report.findMany({
+    const candidates = await this.findCandidates(cutoff);
+    const { periodIds, failures } = await this.archiveInTurn(candidates);
+
+    return { archived: true, periodIds, failures };
+  }
+
+  private findCandidates(cutoff: Date): Promise<ArchiveCandidate[]> {
+    return this.prisma.report.findMany({
       where: {
         status: "published",
         archived: false,
@@ -81,44 +108,25 @@ export class AutoArchiverScheduler {
       // scan and the CAS can make a fresh publication look stale.
       select: { id: true, publishedAt: true },
     });
+  }
 
-    // Folded sequentially — awaiting the pending tally before the next write
-    // keeps one guarded write in flight at a time; a failure must not abort
-    // the remaining rows.
-    const { periodIds, failures } = await candidates.reduce<
-      Promise<{
-        readonly periodIds: readonly string[];
-        readonly failures: readonly {
-          readonly periodId: string;
-          readonly error: string;
-        }[];
-      }>
-    >(
+  // Folded sequentially — awaiting the pending tally before the next write
+  // keeps one guarded write in flight at a time; a failure must not abort
+  // the remaining rows.
+  private archiveInTurn(candidates: readonly ArchiveCandidate[]): Promise<PeriodTickTally> {
+    return candidates.reduce<Promise<PeriodTickTally>>(
       async (pending, candidate) => {
         const tally = await pending;
-        // `publishedAt: { not: null }` above makes this non-null at runtime;
+        // `publishedAt: { not: null }` in the scan makes this non-null at runtime;
         // fail closed if the database ever returns an inconsistent row.
         const outcome =
           candidate.publishedAt === null
             ? ({ archived: false, reason: "skipped" } as const)
             : await this.archiveCandidate(candidate.id, candidate.publishedAt);
-        if (outcome.archived) {
-          return {
-            ...tally,
-            periodIds: [...tally.periodIds, outcome.periodId],
-          };
-        }
-        return outcome.reason === "failed"
-          ? {
-              ...tally,
-              failures: [...tally.failures, { periodId: candidate.id, error: outcome.error }],
-            }
-          : tally;
+        return addArchiveOutcome(tally, candidate.id, outcome);
       },
       Promise.resolve({ periodIds: [], failures: [] }),
     );
-
-    return { archived: true, periodIds, failures };
   }
 
   // The periodId when this run is the one that archived it; a concurrent
@@ -179,32 +187,32 @@ export class AutoArchiverScheduler {
   }
 
   private reportArchived(periodId: string): void {
-    this.guardReport(`auto-archive log period=${periodId}`, () =>
-      this.logger.log(`auto-archive period=${periodId}`),
-    );
+    this.guardReport(`auto-archive log period=${periodId}`, () => {
+      this.logger.log(`auto-archive period=${periodId}`);
+    });
     // The audit reports the committed outcome as well; keep it independent from
     // the log line so a broken log sink cannot swallow the compliance trail.
-    this.guardReport(`auto-archive audit period=${periodId}`, () =>
+    this.guardReport(`auto-archive audit period=${periodId}`, () => {
       this.auditLogger.periodAutoArchive({
         periodId,
         from: "published",
         to: "archived",
-      }),
-    );
+      });
+    });
   }
 
   private reportWriteFailure(periodId: string, error: string): void {
-    this.guardReport(`auto-archive failure period=${periodId}`, () =>
-      this.logger.error(`auto-archive failed period=${periodId}: ${error}`),
-    );
+    this.guardReport(`auto-archive failure period=${periodId}`, () => {
+      this.logger.error(`auto-archive failed period=${periodId}: ${error}`);
+    });
   }
 
   private reportSkipped(periodId: string): void {
-    this.guardReport(`auto-archive skip period=${periodId}`, () =>
+    this.guardReport(`auto-archive skip period=${periodId}`, () => {
       this.logger.log(
         `auto-archive skipped period=${periodId}: reopened or archived by a concurrent writer`,
-      ),
-    );
+      );
+    });
   }
 
   // Reporting a decided outcome is best-effort: a throwing log or audit must

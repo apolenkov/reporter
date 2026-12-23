@@ -10,11 +10,11 @@
     "searchAria": "Поиск по журналу действий",
     "scrollHint": "Прокрутите таблицу по горизонтали, чтобы увидеть статус и детали.",
     "tableAria": "Таблица журнала действий",
+    "caption": "Журнал действий: время, пользователь и операция",
     "colTime": "Время",
     "colUser": "Пользователь",
     "colProcedure": "Операция",
     "colStatus": "Статус",
-    "colReference": "Код запроса",
     "colDetails": "Детали",
     "loadFailed": "Не удалось загрузить журнал действий",
     "emptySearch": "Ничего не найдено",
@@ -137,6 +137,12 @@
       "tooManyRequests": "Слишком много запросов",
       "clientClosedRequest": "Запрос отменён клиентом"
     },
-    "copiedReferenceAria": "Скопировано: код запроса {value}"
+    "copiedReferenceAria": "Скопировано: код запроса {value}",
+    "copyUserIdAria": "Копировать ID пользователя {value}",
+    "userIdCopiedAria": "Скопировано: ID пользователя {value}",
+    "actorSystem": "Система",
+    "actorAnonymous": "Без входа",
+    "actorDeleted": "Удалённый пользователь",
+    "actorUnknown": "Имя не загружено"
   }
 }

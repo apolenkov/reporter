@@ -4,14 +4,20 @@ import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { AdminActionLogEvent } from "@weeklyreport/shared";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { TRPCProxyContext } from "../../../shared/lib/trpc/trpc-context";
 import { createMockTRPC } from "../../../test-utils/mock-trpc";
-import type { AdminUserView } from "../model/admin-types/admin-types";
 import { ActionLogTab } from "./action-log-tab";
+import {
+  type ActionLogInput,
+  type ActionLogPage,
+  ACTORS,
+  event,
+  filterEvents,
+  type UserOption,
+} from "./tests/action-log-tab.fixtures";
 
 const nav = vi.hoisted(() => ({
   currentSearch: "",
@@ -24,69 +30,10 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(nav.currentSearch),
 }));
 
-interface ActionLogPage {
-  readonly items: readonly AdminActionLogEvent[];
-  readonly nextCursor: string | null;
-}
-
-interface ActionLogInput {
-  readonly limit: number;
-  readonly cursor?: string | undefined;
-  readonly query?: string | undefined;
-  readonly procedureCodes?: readonly string[] | undefined;
-  readonly failedOnly?: boolean | undefined;
-  readonly direction: "forward";
-}
-
-type UserOption = readonly Pick<AdminUserView, "id" | "name">[];
-
-function event(
-  id: string,
-  userId: string,
-  options: { readonly failed?: boolean; readonly procedure?: string } = {},
-): AdminActionLogEvent {
-  const common = {
-    id,
-    createdAt: "2026-08-14T10:15:30.000Z",
-    userId,
-    role: "admin" as const,
-    procedure: options.procedure ?? "admin.saveUser",
-    targetId: `${id}-target`,
-    ip: "127.0.0.1",
-    correlationId: `${id}-request`,
-    durationMs: 18,
-  };
-  return options.failed
-    ? { ...common, status: "fail", reason: "BAD_REQUEST" }
-    : { ...common, status: "success", reason: null };
-}
-
-function filterEvents(
-  rows: readonly AdminActionLogEvent[],
-  input: ActionLogInput,
-  users: UserOption = [],
-): ActionLogPage {
-  const needle = input.query?.trim().toLowerCase();
-  const matchedUserIds =
-    needle === undefined || needle === ""
-      ? []
-      : users.filter((user) => user.name.toLowerCase().includes(needle)).map((user) => user.id);
-  const items = rows.filter((row) => {
-    const matchesFailure = !input.failedOnly || row.status === "fail";
-    const matchesQuery =
-      needle === undefined ||
-      needle === "" ||
-      [row.procedure, row.userId, row.correlationId].some((value) =>
-        value.toLowerCase().includes(needle),
-      ) ||
-      (input.procedureCodes?.includes(row.procedure) ?? false) ||
-      matchedUserIds.includes(row.userId);
-    return matchesFailure && matchesQuery;
-  });
-  return { items, nextCursor: null };
-}
-
-function renderTab(query: (input: ActionLogInput) => Promise<ActionLogPage>, users?: UserOption) {
+function renderTab(
+  query: (input: ActionLogInput) => Promise<ActionLogPage>,
+  users: UserOption = ACTORS,
+) {
   const { proxy } = createMockTRPC([{ path: ["admin", "actionLog", "list"], query }]);
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: 0 } },
@@ -100,10 +47,12 @@ function renderTab(query: (input: ActionLogInput) => Promise<ActionLogPage>, use
     );
   }
 
-  const result = render(<ActionLogTab users={users} />, { wrapper: Wrapper });
+  const result = render(<ActionLogTab users={users} timeZone="Europe/Moscow" />, {
+    wrapper: Wrapper,
+  });
   return {
     ...result,
-    rerenderTab: () => result.rerender(<ActionLogTab users={users} />),
+    rerenderTab: () => result.rerender(<ActionLogTab users={users} timeZone="Europe/Moscow" />),
   };
 }
 
@@ -132,7 +81,8 @@ describe("ActionLogTab pagination", () => {
 
     expect(await screen.findByText("2 loaded")).toBeInTheDocument();
     expect(screen.getByText("Alice Ivanova")).toBeInTheDocument();
-    expect(screen.getByText("unknown-id")).toBeInTheDocument();
+    expect(screen.getByText("Deleted user")).toBeInTheDocument();
+    expect(screen.queryByText("unknown-id")).not.toBeInTheDocument();
     const tableRegion = screen.getByRole("region", { name: "Action log table" });
     expect(tableRegion).not.toHaveAccessibleDescription();
     expect(tableRegion.querySelector("table")).toHaveClass("w-full");
@@ -455,7 +405,7 @@ describe("ActionLogTab narrow layout", () => {
     );
   });
 
-  it("renders a shared table with six headers and six cells in every row", async () => {
+  it("renders a shared table with five headers and five cells in every row", async () => {
     renderTab(() =>
       Promise.resolve({
         items: [event("first", "first-user"), event("second", "second-user")],
@@ -465,13 +415,44 @@ describe("ActionLogTab narrow layout", () => {
 
     const tableRegion = await screen.findByRole("region", { name: "Action log table" });
     expect(tableRegion).toHaveClass("overflow-x-auto");
-    expect(within(tableRegion).getAllByRole("columnheader")).toHaveLength(6);
+    expect(within(tableRegion).getAllByRole("columnheader")).toHaveLength(5);
     const rows = tableRegion.querySelectorAll("tbody tr");
     expect(rows).toHaveLength(2);
     for (const row of rows) {
       const cells = row.querySelectorAll("td");
-      expect(cells).toHaveLength(6);
+      expect(cells).toHaveLength(5);
       for (const cell of cells) expect(cell).not.toHaveClass("hidden");
+    }
+  });
+
+  it("pins the last column beside its heading", async () => {
+    renderTab(() =>
+      Promise.resolve({
+        items: [event("first", "first-user"), event("second", "second-user")],
+        nextCursor: null,
+      }),
+    );
+
+    const tableRegion = await screen.findByRole("region", { name: "Action log table" });
+    const headers = within(tableRegion).getAllByRole("columnheader");
+    expect(headers.at(-1)).toHaveClass(
+      "sm:sticky",
+      "sm:right-0",
+      "sm:z-20",
+      "sm:shadow-pinned-column",
+      "sm:bg-background",
+    );
+    const rows = tableRegion.querySelectorAll("tbody tr");
+    for (const row of rows) {
+      const cells = Array.from(row.querySelectorAll("td"));
+      expect(cells.at(-1)).toHaveClass(
+        "sm:sticky",
+        "sm:right-0",
+        "sm:z-0",
+        "sm:shadow-pinned-column",
+        "sm:bg-card",
+        "sm:group-hover/row:bg-[var(--color-surface-hover)]",
+      );
     }
   });
 });

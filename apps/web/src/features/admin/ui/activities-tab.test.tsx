@@ -1,6 +1,6 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { expectDefined } from "../../../test-utils/expect-defined.js";
 import type { AdminGroupView } from "../model/admin-types/admin-types";
@@ -168,6 +168,31 @@ describe("ActivitiesTab — create", () => {
 describe("ActivitiesTab — edit", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  it("shows a known group-move refusal at the reporting group field", async () => {
+    document.cookie = "NEXT_LOCALE=en";
+    onTestFinished(() => {
+      document.cookie = "NEXT_LOCALE=; max-age=0";
+    });
+    const user = userEvent.setup();
+    const { captured } = renderTab();
+    const update = expectDefined(captured["projectActivity.update"]);
+    update.mutationFn.mockRejectedValueOnce(
+      new Error("Detach all leads before moving the activity to another group."),
+    );
+
+    await screen.findByText("Onboarding Revamp");
+    await user.click(screen.getByRole("button", { name: "Edit Onboarding Revamp" }));
+    const group = screen.getByLabelText("Reporting Group");
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+
+    await waitFor(() => expect(group).toHaveAttribute("aria-invalid", "true"));
+    expect(group).toHaveAttribute("aria-describedby", "activity-group-error");
+    expect(group).toHaveAccessibleDescription(
+      "Detach all leads before moving the activity to another group.",
+    );
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
   });
 
   it("prefills the dialog and sends the activity id with the changed fields", async () => {

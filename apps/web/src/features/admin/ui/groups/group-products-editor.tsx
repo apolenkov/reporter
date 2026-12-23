@@ -1,5 +1,6 @@
 "use client";
 
+import { Checkbox } from "@weeklyreport/ui/components/ui/forms/controls";
 import type { JSX } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
@@ -116,8 +117,7 @@ function ProductToggleRow({
           disabled ? "cursor-not-allowed" : "cursor-pointer",
         ].join(" ")}
       >
-        <input
-          type="checkbox"
+        <Checkbox
           checked={checked}
           disabled={disabled}
           onChange={(e) => onToggle(product.id, e.target.checked)}
@@ -126,7 +126,6 @@ function ProductToggleRow({
             hintId,
             lockedByOtherGroup || attachedError || ownershipLoading || ownershipError,
           )}
-          className="h-4 w-4 rounded border-[var(--color-border)] text-[var(--color-brand-accent)] focus:ring-2 focus:ring-[var(--color-ring)]"
         />
         <ProductRowLabel
           name={product.name}

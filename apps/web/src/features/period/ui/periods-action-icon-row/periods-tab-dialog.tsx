@@ -5,15 +5,14 @@ import {
   type PeriodListItem,
   toOrganizationWallClock,
 } from "@weeklyreport/shared";
-import type { RefObject } from "react";
-import { type JSX, useRef, useState } from "react";
+import { type JSX, useState } from "react";
 
 import type { AppLocale } from "../../../../i18n/config";
 import { type AppTranslator, useAppLocale, useTranslations } from "../../../../i18n/provider";
-import { useDialogFocus } from "../../../../shared/hooks/dialogs/use-dialog-focus";
 import { toIsoDateString } from "../../../../shared/lib/format/format-date";
+import { FormDialog } from "../../../../shared/ui/dialogs/form-dialog";
 import { useFormDiscardGuard } from "../../../../shared/ui/dialogs/use-discard-guard";
-import { PeriodDialogActions, PeriodDialogSurface } from "./periods-tab-dialog-chrome";
+import { PeriodDialogActions } from "./periods-tab-dialog-chrome";
 import { CreatePeriodFields } from "./periods-tab-dialog-fields";
 import { computeDeadlineError, nextMonday } from "./periods-tab-dialog-helpers";
 
@@ -68,10 +67,9 @@ function usePeriodDialogForm(
 ): {
   readonly values: PeriodFieldValues;
   readonly setters: PeriodFieldSetters;
-  readonly surfaceRef: RefObject<HTMLDivElement | null>;
 } {
   const [periodStart, setPeriodStart] = useState(() =>
-    editedPeriod ? toIsoDateString(editedPeriod.periodStart) : nextMonday(new Date()),
+    editedPeriod ? toIsoDateString(editedPeriod.periodStart) : nextMonday(new Date(), timeZone),
   );
   const [periodEnd, setPeriodEnd] = useState(() =>
     editedPeriod ? toIsoDateString(editedPeriod.periodEnd) : "",
@@ -82,12 +80,10 @@ function usePeriodDialogForm(
       : "",
   );
   const [weekLabel, setWeekLabel] = useState(editedPeriod?.weekLabel ?? "");
-  const surfaceRef = useRef<HTMLDivElement>(null);
 
   return {
     values: { periodStart, periodEnd, deadline, weekLabel },
     setters: { setPeriodStart, setPeriodEnd, setDeadline, setWeekLabel },
-    surfaceRef,
   };
 }
 
@@ -248,16 +244,12 @@ export function CreatePeriodDialog({
   // click, and the Cancel button are all suppressed so a submit can't be
   // abandoned mid-flight. Once something differs from the opened values, every
   // way out asks before dropping it.
-  const { values, setters, surfaceRef } = usePeriodDialogForm(editedPeriod, timeZone);
+  const { values, setters } = usePeriodDialogForm(editedPeriod, timeZone);
   const { requestClose, discardDialog } = useFormDiscardGuard({
     form: values,
     isSaving: isPending,
     onClose: onCancel,
   });
-  // Focus trap + Escape/backdrop dismissal via the shared primitive. The dialog
-  // mounts on open and `autoFocus`es the first field; the primitive captures the
-  // opener at render, so it still restores focus to the trigger on close.
-  useDialogFocus({ open: true, onClose: requestClose, containerRef: surfaceRef });
   const validation = derivePeriodDialogValidation({
     values,
     isEdit,
@@ -275,40 +267,41 @@ export function CreatePeriodDialog({
 
   return (
     <>
-      <PeriodDialogSurface
-        mode={mode}
+      <FormDialog
         title={copy.title}
         description={copy.description}
-        onCancel={requestClose}
-        surfaceRef={surfaceRef}
-      >
-        <fieldset disabled={isPending} className="m-0 min-w-0 border-0 p-0">
-          <CreatePeriodFields
-            envelopeFrozen={envelopeFrozen}
-            periodStart={values.periodStart}
-            periodStartError={validation.periodStartError}
-            onPeriodStartChange={setters.setPeriodStart}
-            periodEnd={values.periodEnd}
-            onPeriodEndChange={setters.setPeriodEnd}
-            isEdit={isEdit}
-            periodEndError={validation.periodEndError}
-            deadline={values.deadline}
-            onDeadlineChange={setters.setDeadline}
-            deadlineError={validation.deadlineError}
-            deadlineClearHint={validation.deadlineClearHint}
-            timeZone={timeZone}
-            weekLabel={values.weekLabel}
-            onWeekLabelChange={setters.setWeekLabel}
+        size="sm"
+        pending={isPending}
+        overlayTestId="periods-create-dialog"
+        onRequestClose={requestClose}
+        footer={
+          <PeriodDialogActions
+            onCancel={requestClose}
+            onSubmit={handleSubmit}
+            isPending={isPending}
+            canSubmit={validation.canSubmit}
+            submitLabel={copy.submit[isPending ? "pending" : "idle"]}
           />
-        </fieldset>
-        <PeriodDialogActions
-          onCancel={requestClose}
-          onSubmit={handleSubmit}
-          isPending={isPending}
-          canSubmit={validation.canSubmit}
-          submitLabel={copy.submit[isPending ? "pending" : "idle"]}
+        }
+      >
+        <CreatePeriodFields
+          envelopeFrozen={envelopeFrozen}
+          periodStart={values.periodStart}
+          periodStartError={validation.periodStartError}
+          onPeriodStartChange={setters.setPeriodStart}
+          periodEnd={values.periodEnd}
+          onPeriodEndChange={setters.setPeriodEnd}
+          isEdit={isEdit}
+          periodEndError={validation.periodEndError}
+          deadline={values.deadline}
+          onDeadlineChange={setters.setDeadline}
+          deadlineError={validation.deadlineError}
+          deadlineClearHint={validation.deadlineClearHint}
+          timeZone={timeZone}
+          weekLabel={values.weekLabel}
+          onWeekLabelChange={setters.setWeekLabel}
         />
-      </PeriodDialogSurface>
+      </FormDialog>
       {discardDialog}
     </>
   );

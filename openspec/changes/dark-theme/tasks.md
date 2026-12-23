@@ -12,7 +12,7 @@
 ## 3. Theme choice and layout
 
 - [x] 3.1 Add the shared theme cookie contract next to the locale contract and the web theme configuration, browser reader and provider.
-- [x] 3.2 Read the cookie in the root layout and set `data-theme` only for explicit light or dark; read it in the browser in `global-error.tsx`.
+- [x] 3.2 Read the cookie in the root layout and set `data-theme` for light and dark, with light when the cookie is missing or unknown; read it in the browser in `global-error.tsx`.
 - [x] 3.3 Build the switcher: a 44px three-button group with a label in the mobile menu and one icon button with a three-item shared menu in the wide header; add ru and en labels.
 - [x] 3.4 Add color-scheme rules, a light print override and an always-light print route on screen.
 - [x] 3.5 Add behavior tests for the server attribute, garbage cookie, click updates, the switcher and print light rules.

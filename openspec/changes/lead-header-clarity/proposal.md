@@ -14,8 +14,8 @@ instead of the failed load.
   while the reason stays available; submission and publication dates use the same organization clock.
 - The stage legend collapses under a named button, the duplicate overview heading and excess spacing go,
   and the overview headings and collapse order match the visual order.
-- The submit confirmation puts "Set statuses first" on par with promotion when product or activity
-  statuses are unset, focuses it on open, and names every item that would be promoted.
+- The submit confirmation puts "Set statuses first" on par with promotion when product, activity or
+  own stage statuses are unset, focuses it on open, and names every item that would be promoted.
 - The period navigator dims an unavailable `aria-disabled` arrow like a disabled one, keeps its click
   explanation in Slides too, uses a short date label on a phone while keeping the full date as the
   option's accessible name.

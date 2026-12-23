@@ -2,7 +2,6 @@ import type { Dispatch, ReactNode, RefObject, SetStateAction } from "react";
 import { useRef, useState } from "react";
 
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
-import { useDialogFocus } from "../../../../shared/hooks/dialogs/use-dialog-focus";
 import { useDiscardGuard } from "../../../../shared/ui/dialogs/use-discard-guard";
 import type {
   ParentActivityOption,
@@ -57,7 +56,6 @@ type RiskEditDialogState = RiskEditFieldsView &
     readonly headerVerb: string;
     readonly detailsOptional: boolean;
     readonly handleSave: () => void;
-    readonly handleKeyDown: (e: React.KeyboardEvent) => void;
     readonly requestClose: () => void;
     readonly discardDialog: ReactNode;
   };
@@ -139,21 +137,6 @@ export function useRiskEditDialog(args: UseRiskEditDialogArgs): RiskEditDialogSt
     });
   }
 
-  // Escape + focus trap via the shared primitive; the surface autofocuses its
-  // first field, and the primitive restores focus to the opener on close.
-  useDialogFocus({
-    open: true,
-    onClose: requestClose,
-    containerRef: dialogSurfaceRef,
-  });
-
-  function handleKeyDown(e: React.KeyboardEvent) {
-    if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
-      e.preventDefault();
-      handleSave();
-    }
-  }
-
   return {
     dialogSurfaceRef,
     headerVerb: isCreate ? t("review.riskDialog.headerAdd") : t("review.riskDialog.headerEdit"),
@@ -161,7 +144,6 @@ export function useRiskEditDialog(args: UseRiskEditDialogArgs): RiskEditDialogSt
     ...toFieldView(fields),
     ...toParentStageView(parentStage),
     handleSave,
-    handleKeyDown,
     requestClose,
     discardDialog,
   };

@@ -27,6 +27,7 @@ import ruLeadRecords from "../messages/ru/lead-records.json";
 import ruLeadRecordsReview from "../messages/ru/lead-records-review.json";
 import ruLeadShell from "../messages/ru/lead-shell.json";
 import ruNav from "../messages/ru/nav.json";
+import ruServerErrors from "../messages/ru/server-errors.json";
 import ruSite from "../messages/ru/site.json";
 import ruSitePrint from "../messages/ru/site-print.json";
 import ruSiteSlides from "../messages/ru/site-slides.json";
@@ -41,6 +42,7 @@ export const messages = {
   guided: ruGuided,
   leadBoard: ruLeadBoard,
   nav: ruNav,
+  serverErrors: ruServerErrors,
   leadHeader: ruLeadHeader,
   leadOverview: { ...ruLeadOverview, ...ruLeadOverviewEditor },
   leadRecords: { ...ruLeadRecords, ...ruLeadRecordsReview },

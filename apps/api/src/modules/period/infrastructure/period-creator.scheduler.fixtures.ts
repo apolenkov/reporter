@@ -43,9 +43,6 @@ export function sqlText(query: unknown): string {
   throw new Error("Expected a Prisma SQL template");
 }
 
-// Partial DI stubs supply only the methods exercised by these tests.
-export const asStub = <T>(value: unknown, _target?: T): T => value as T;
-
 export const W = new Date("2026-05-11T00:00:00.000Z");
 
 export const W_END = new Date("2026-05-17T23:59:59.999Z");

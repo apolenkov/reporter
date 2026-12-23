@@ -87,5 +87,5 @@ export function renderPendingTab(): void {
       </QueryClientProvider>
     );
   }
-  render(<JobsTab />, { wrapper: Wrapper });
+  render(<JobsTab timeZone="Europe/Moscow" />, { wrapper: Wrapper });
 }

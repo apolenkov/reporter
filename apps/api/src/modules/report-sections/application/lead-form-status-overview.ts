@@ -21,12 +21,11 @@ export async function readStatusOverview(
 ): Promise<LeadStatusOverviewOutput> {
   const { reportId, userId: viewerId, role, requestedAuthorId } = request;
   const selected = await readCompleteByPeriod(repository, request);
-  const periods = await repository.getStatusOverviewPeriods(
-    reportId,
-    selected.section.authorId,
+  const periods = await repository.getStatusOverviewPeriods(reportId, {
+    authorId: selected.section.authorId,
     viewerId,
     role,
-  );
+  });
   if (!periods) {
     throw new LeadFormDomainError(`Report ${reportId} not found.`);
   }

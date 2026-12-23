@@ -40,21 +40,24 @@ describe("RecordVisibilityToggle — responsive touch-target geometry", () => {
     for (const label of ["Mine only", "Everyone"]) {
       expect(screen.getByText(label)).toHaveClass("lg:not-sr-only");
     }
-    expect(screen.getByRole("button", { name: "Mine only" })).toHaveClass("lg:min-w-[68px]");
+    expect(screen.getByRole("button", { name: "Mine only" })).toHaveClass("lg:min-w-17");
   });
 
-  it("preserves accessible state and switches to the selected visibility", () => {
+  it("preserves accessible state, drops native titles and shows the segment hint on focus", async () => {
     const onChange = vi.fn();
     render(<RecordVisibilityToggle value="mine" onChange={onChange} />);
 
-    expect(screen.getByRole("button", { name: "Mine only" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    const mine = screen.getByRole("button", { name: "Mine only" });
+    expect(mine).toHaveAttribute("aria-pressed", "true");
+    expect(mine).not.toHaveAttribute("title");
     expect(screen.getByRole("button", { name: "Everyone" })).toHaveAttribute(
       "aria-pressed",
       "false",
     );
+    expect(screen.getByRole("button", { name: "Everyone" })).not.toHaveAttribute("title");
+
+    mine.focus();
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("Mine only");
 
     fireEvent.click(screen.getByRole("button", { name: "Everyone" }));
     expect(onChange).toHaveBeenCalledOnce();

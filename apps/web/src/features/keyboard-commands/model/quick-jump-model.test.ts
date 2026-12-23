@@ -51,8 +51,12 @@ describe("quick jump model", () => {
     expect(reportHref("viewer", "r1")).toBe("/reports/r1");
     expect(reportHref("head", "r1")).toBe("/head/report/r1");
     expect(reportHref("admin", "r1")).toBe("/head/report/r1");
-    expect(leadHref("head", "r1", "u1")).toBe("/head/report/r1?authorId=u1&scope=lead");
-    expect(leadHref("viewer", "r1", "u1")).toBe("/reports/r1?authorId=u1&scope=lead");
+    expect(leadHref("head", "r1", "u1")).toBe(
+      "/head/report/r1?authorId=u1&scope=lead#report-lead-u1",
+    );
+    expect(leadHref("viewer", "r1", "u1")).toBe(
+      "/reports/r1?authorId=u1&scope=lead#report-lead-u1",
+    );
     expect(productHref("lead", "r1", "p1")).toBe("/reporter/report/r1#product:p1");
     expect(productHref("viewer", "r1", "p1")).toBe("/reports/r1#report-product-p1");
     expect(productHref("head", "r1", "p1")).toBe("/head/report/r1?scope=product#report-product-p1");

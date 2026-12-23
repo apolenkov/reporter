@@ -56,6 +56,57 @@ const readableDecision = (actorUserId: string): Prisma.DecisionWhereInput => ({
   OR: [{ reportSection: { authorId: actorUserId } }, { impact: { not: null } }],
 });
 
+interface GroupReport {
+  readonly reportId: string;
+  readonly groupId: string;
+}
+
+// The group's first section stands for the group: its author is the user to lock.
+function findFirstGroupSection(tx: Prisma.TransactionClient, { reportId, groupId }: GroupReport) {
+  return tx.reportSection.findFirst({
+    where: { reportId, author: { reportingGroupId: groupId } },
+    orderBy: { id: "asc" },
+    select: { id: true, authorId: true },
+  });
+}
+
+async function lockGroupForAcknowledgement(
+  tx: Prisma.TransactionClient,
+  actor: ReviewWriteActor,
+  target: GroupReport,
+): Promise<void> {
+  const section = await findFirstGroupSection(tx, target);
+  if (!section) {
+    throw new ReviewNotFoundError(REVIEW_GROUP_NOT_FOUND);
+  }
+  await lockReviewUsers(tx, [actor.userId, section.authorId]);
+  await lockEditableReport(tx, target.reportId);
+  const currentSection = await findFirstGroupSection(tx, target);
+  if (currentSection?.authorId !== section.authorId) {
+    throw new ReviewNotFoundError(REVIEW_GROUP_NOT_FOUND);
+  }
+}
+
+function upsertAcknowledgement(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  { reportId, groupId }: GroupReport,
+) {
+  return tx.reviewAcknowledgement.upsert({
+    where: {
+      userId_reportId_groupId: {
+        userId,
+        reportId,
+        groupId,
+      },
+    },
+    create: { userId, reportId, groupId },
+    // seenAt is the first view; a repeat keeps the "Seen by" order.
+    update: {},
+    select: { userId: true, reportId: true, groupId: true, seenAt: true },
+  });
+}
+
 @Injectable()
 export class ReviewActionsPrismaRepository implements ReviewActionsRepository {
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
@@ -66,38 +117,9 @@ export class ReviewActionsPrismaRepository implements ReviewActionsRepository {
     groupId: string,
   ): Promise<ReviewAcknowledgementView> {
     const ack = await this.prisma.$transaction(async (tx) => {
-      const section = await tx.reportSection.findFirst({
-        where: { reportId, author: { reportingGroupId: groupId } },
-        orderBy: { id: "asc" },
-        select: { id: true, authorId: true },
-      });
-      if (!section) {
-        throw new ReviewNotFoundError(REVIEW_GROUP_NOT_FOUND);
-      }
-      await lockReviewUsers(tx, [actor.userId, section.authorId]);
-      await lockEditableReport(tx, reportId);
-      const currentSection = await tx.reportSection.findFirst({
-        where: { reportId, author: { reportingGroupId: groupId } },
-        orderBy: { id: "asc" },
-        select: { id: true, authorId: true },
-      });
-      if (currentSection?.authorId !== section.authorId) {
-        throw new ReviewNotFoundError(REVIEW_GROUP_NOT_FOUND);
-      }
+      await lockGroupForAcknowledgement(tx, actor, { reportId, groupId });
       await assertAcknowledgementAccess(tx, actor, groupId);
-      return tx.reviewAcknowledgement.upsert({
-        where: {
-          userId_reportId_groupId: {
-            userId: actor.userId,
-            reportId,
-            groupId,
-          },
-        },
-        create: { userId: actor.userId, reportId, groupId },
-        // seenAt is the first view; a repeat keeps the "Seen by" order.
-        update: {},
-        select: { userId: true, reportId: true, groupId: true, seenAt: true },
-      });
+      return upsertAcknowledgement(tx, actor.userId, { reportId, groupId });
     });
     return ack;
   }
@@ -171,7 +193,7 @@ export class ReviewActionsPrismaRepository implements ReviewActionsRepository {
     anchor: RecordAnchor,
     text: string,
   ): Promise<RecordCommentView> {
-    return insertCoordinatedComment(this.prisma, actor, anchor, text);
+    return insertCoordinatedComment(this.prisma, actor, { anchor, text });
   }
 
   insertLeadItemComment(
@@ -179,7 +201,7 @@ export class ReviewActionsPrismaRepository implements ReviewActionsRepository {
     itemId: string,
     text: string,
   ): Promise<RecordCommentView> {
-    return insertCoordinatedLeadItemComment(this.prisma, actor, itemId, text);
+    return insertCoordinatedLeadItemComment(this.prisma, actor, { itemId, text });
   }
 
   readLeadItemDiscussion(

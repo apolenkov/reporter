@@ -105,7 +105,7 @@ export class ReportSectionsPrismaRepository implements ReportSectionsRepository 
   ): Promise<AuthorReportSectionReadModel> {
     try {
       return await this.prisma.$transaction(
-        (tx) => applySaveSection(tx, section, expectedVersion, deletions),
+        (tx) => applySaveSection(tx, section, { expectedVersion, deletions }),
         { timeout: SAVE_SECTION_TX_TIMEOUT_MS },
       );
     } catch (error) {

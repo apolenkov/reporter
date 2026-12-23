@@ -29,15 +29,20 @@ const PERIOD_INTENT = {
   },
 } satisfies Pick<SearchPlan, "periods">;
 
+interface DigestAccess {
+  readonly authorized: {
+    readonly occurrences: readonly ReportOccurrence[];
+    readonly sectionScopes: Parameters<typeof digestSource>[2]["scopes"];
+  };
+  readonly options: AssistantReadinessOptions;
+}
+
 function digestSelectedSources(
   selected: readonly SelectableReportSource[],
   occurrences: ReadonlyMap<string, ReportOccurrence>,
-  authorized: {
-    readonly occurrences: readonly ReportOccurrence[];
-    readonly sectionScopes: Parameters<typeof digestSource>[2]["scopes"];
-  },
-  options: AssistantReadinessOptions,
+  access: DigestAccess,
 ): readonly AssistantReadinessDigestEntry[] {
+  const { authorized, options } = access;
   const seen = new Set<string>();
   return selected.flatMap((source) => {
     const occurrence = occurrences.get(source.reportId);
@@ -68,7 +73,7 @@ export async function assertAssistantReadiness(
   const occurrences = await repository.loadOccurrences(selected);
   const occurrenceByReportId = assertPrimarySections(selected, occurrences, options);
   const authorized = await authorizeReportOccurrences(repository, options.actorId, occurrences);
-  return digestSelectedSources(selected, occurrenceByReportId, authorized, options).toSorted(
+  return digestSelectedSources(selected, occurrenceByReportId, { authorized, options }).toSorted(
     (a, b) => a.occurrenceId.localeCompare(b.occurrenceId) || a.kind.localeCompare(b.kind),
   );
 }

@@ -58,6 +58,15 @@ function resolutionLockedError(): ReportSectionDomainError {
   );
 }
 
+function assertResolutionPreserved(
+  persisted: PersistedItemResolutionRow,
+  incoming: ReportSectionReadModel["items"][number] | undefined,
+): void {
+  if (incoming === undefined || !matchesResolvedItem(persisted, incoming)) {
+    throw resolutionLockedError();
+  }
+}
+
 /**
  * Rejects ordinary writes that alter or delete a cancelled item. The sole
  * exception confirms a legacy carried marker from true to false. Returns only
@@ -75,9 +84,7 @@ export function preserveResolvedItemJson(
   for (const persisted of persistedItems) {
     if (persisted.resolution != null) {
       const incoming = incomingByStableId.get(persisted.stableId);
-      if (incoming === undefined || !matchesResolvedItem(persisted, incoming)) {
-        throw resolutionLockedError();
-      }
+      assertResolutionPreserved(persisted, incoming);
       resolutions.set(persisted.stableId, persisted.resolution);
     }
   }

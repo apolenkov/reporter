@@ -37,9 +37,9 @@ import {
   loadedContextOf,
   resolveLeadFormLoaded,
 } from "../lead-form-loaded-inputs/lead-form-loaded-inputs";
-import { useLeadFormData } from "./use-lead-form-data";
+import { type LeadFormDataResult, useLeadFormData } from "./use-lead-form-data";
 import { type LeadFormEditingData, useLeadFormEditing } from "./use-lead-form-editing";
-import type { LeadFormRequiredReadState } from "./use-lead-form-required-reads";
+import type { LeadFormRequiredReadState, LeadFormStaleReads } from "./use-lead-form-required-reads";
 
 export interface LeadFormEditorInput {
   readonly reportId?: string | undefined;
@@ -50,27 +50,31 @@ export interface LeadFormEditorInput {
 export type LeadFormEditorHandle = {
   // Present in every status: a failed reload must not take the list away.
   readonly unsavedEdits?: UnsavedEditsHandle | undefined;
-} & (
-  | { readonly status: "unavailable" }
-  | { readonly status: "no-active" }
-  | {
-      readonly status: "error";
-      readonly isRetrying: boolean;
-      readonly retry: () => void;
-    }
-  | {
-      readonly status: "loading";
-      readonly mode: "overview" | "edit" | "slides";
-    }
-  | {
-      readonly status: "ready";
-      readonly generation: string | null;
-      readonly draft: LeadFormEditorDraftHandle;
-      readonly outcomes: LeadFormOutcomeActions;
-      readonly writes: LeadFormWriteActions;
-      readonly view: LeadFormLoadedProps;
-    }
-);
+} &
+  // `isActiveReport`: the open week exists, the lead only has no section in it.
+  (
+    | { readonly status: "unavailable"; readonly isActiveReport: boolean }
+    | { readonly status: "no-active"; readonly stale?: LeadFormStaleReads | null | undefined }
+    | {
+        readonly status: "error";
+        readonly isRetrying: boolean;
+        readonly retry: () => void;
+      }
+    | {
+        readonly status: "loading";
+        readonly mode: "overview" | "edit" | "slides";
+      }
+    | {
+        readonly status: "ready";
+        readonly stale?: LeadFormStaleReads | null | undefined;
+        readonly foreignContentFailure?: LeadFormDataResult["foreignContentFailure"] | undefined;
+        readonly generation: string | null;
+        readonly draft: LeadFormEditorDraftHandle;
+        readonly outcomes: LeadFormOutcomeActions;
+        readonly writes: LeadFormWriteActions;
+        readonly view: LeadFormLoadedProps;
+      }
+  );
 
 type AutosaveRecovery =
   import("../../../../../report-sections/model/autosave/autosave-types").AutosaveRecovery;
@@ -107,14 +111,19 @@ function notReadyHandle(
     readonly awaitingRoleRedirect: boolean;
     readonly awaitingCanonicalRedirect: boolean;
     readonly readState: LeadFormRequiredReadState;
+    readonly activeReportId: string | null;
+    readonly targetReportId: string | null;
   },
   mode: "overview" | "edit" | "slides",
 ): LeadFormEditorHandle | null {
   if (data.awaitingRoleRedirect || data.awaitingCanonicalRedirect) {
     return { status: "loading", mode };
   }
-  if (data.readState.status === "unavailable" || data.readState.status === "no-active") {
-    return { status: data.readState.status };
+  if (data.readState.status === "unavailable") {
+    return { status: "unavailable", isActiveReport: data.targetReportId === data.activeReportId };
+  }
+  if (data.readState.status === "no-active") {
+    return { status: "no-active", stale: data.readState.stale };
   }
   if (data.readState.status === "error") {
     const { isRetrying, retry } = data.readState;
@@ -187,7 +196,7 @@ type LeadFormEditorData = LeadFormLoadingState &
   LeadFormEditingData &
   Parameters<typeof buildLeadFormLoadedData>[0] & {
     readonly readState: LeadFormRequiredReadState;
-  };
+  } & Pick<LeadFormDataResult, "activeReportId" | "targetReportId" | "foreignContentFailure">;
 
 function useLeadFormEditorWithData(
   { reportId: pinnedReportId, mode = "edit" }: LeadFormEditorInput,
@@ -230,6 +239,8 @@ function useLeadFormEditorWithData(
   return {
     status: "ready",
     unsavedEdits,
+    stale: data.readState.status === "ready" ? data.readState.stale : null,
+    foreignContentFailure: data.foreignContentFailure,
     generation: draft.generation,
     outcomes: draft.outcomes,
     draft: buildEditorDraftHandle(draft, loaded.draftSection),

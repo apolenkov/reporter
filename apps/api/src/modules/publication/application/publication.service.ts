@@ -55,6 +55,8 @@ export interface PublicationRepository {
 // boundary — the service depends on the port, not the concrete prisma class.
 export const PUBLICATION_REPOSITORY = Symbol("PublicationRepository");
 
+export const PUBLICATION_EFFECTS = Symbol("PublicationEffects");
+
 function compareSections(left: ReportSectionReadModel, right: ReportSectionReadModel): number {
   return left.authorName.localeCompare(right.authorName, "ru");
 }
@@ -73,13 +75,23 @@ function deriveAutoPublishedReport(report: AssembledReport, publishAt: Date): As
   });
 }
 
+export interface PublicationEffects {
+  readonly invalidateAnalyticsCache: () => Promise<void>;
+  readonly telemetry?: PublicationTelemetry;
+}
+
 export class PublicationService {
+  private readonly invalidateAnalyticsCache: () => Promise<void>;
+  private readonly telemetry: PublicationTelemetry;
+
   constructor(
     private readonly repository: PublicationRepository,
     private readonly logger: AppLogger,
-    private readonly invalidateAnalyticsCache: () => Promise<void>,
-    private readonly telemetry: PublicationTelemetry = NOOP_PUBLICATION_TELEMETRY,
-  ) {}
+    effects: PublicationEffects,
+  ) {
+    this.invalidateAnalyticsCache = effects.invalidateAnalyticsCache;
+    this.telemetry = effects.telemetry ?? NOOP_PUBLICATION_TELEMETRY;
+  }
 
   async getAssembledPreview(
     activeReportId: string,
@@ -126,10 +138,7 @@ export class PublicationService {
     }
 
     this.logger.info("auto-publishing report", { activeReportId });
-    const result = await this.repository.saveAutoPublishedReport(
-      deriveAutoPublishedReport(report, publishAt),
-      expectedDeadline === undefined ? report.deadline : expectedDeadline,
-    );
+    const result = await this.saveAutoPublication(report, publishAt, expectedDeadline);
 
     if (!result.published) {
       // The repository did not publish the candidate; skip publication effects.
@@ -139,9 +148,30 @@ export class PublicationService {
       return { published: false };
     }
 
-    // A scheduler candidate is always `status='draft'` with `periodStatus='open'`
-    // (never reopened) — `state='published'`, `from='open'`. Emit only after the
-    // write succeeds so a failed save never inflates the counter.
+    // Emit only after the write succeeds so a failed save never inflates the counter.
+    await this.emitAutoPublishEffects();
+    return {
+      published: true,
+      report: result.report,
+      wasAlreadyPublished: result.wasAlreadyPublished,
+    };
+  }
+
+  // Without a scanned deadline, the compare-and-set expects the one just read.
+  private async saveAutoPublication(
+    report: AssembledReport,
+    publishAt: Date,
+    expectedDeadline: Date | null | undefined,
+  ): Promise<AutoPublishResult> {
+    return this.repository.saveAutoPublishedReport(
+      deriveAutoPublishedReport(report, publishAt),
+      expectedDeadline === undefined ? report.deadline : expectedDeadline,
+    );
+  }
+
+  // A scheduler candidate is always `status='draft'` with `periodStatus='open'`
+  // (never reopened) — `state='published'`, `from='open'`.
+  private async emitAutoPublishEffects(): Promise<void> {
     await emitPublishSideEffects(
       {
         telemetry: this.telemetry,
@@ -156,10 +186,5 @@ export class PublicationService {
         priorStatus: "open",
       },
     );
-    return {
-      published: true,
-      report: result.report,
-      wasAlreadyPublished: result.wasAlreadyPublished,
-    };
   }
 }

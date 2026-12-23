@@ -18,10 +18,14 @@ describe("verifyCurrentSourceFingerprint", () => {
     );
 
     await expect(
-      verifyCurrentSourceFingerprint({ preparation: coordinator } as never, "mistral", {
-        semanticInputVersion: "report-assistant/v1",
-        preparationSourceFingerprint: EMPTY_SOURCE_FINGERPRINT,
-      } as never),
+      verifyCurrentSourceFingerprint(
+        { preparation: coordinator } as never,
+        {
+          semanticInputVersion: "report-assistant/v1",
+          preparationSourceFingerprint: EMPTY_SOURCE_FINGERPRINT,
+        } as never,
+        { profile: "mistral" },
+      ),
     ).resolves.toBeUndefined();
     expect(listSources).toHaveBeenCalledWith({ publishedMode: "all" });
     expect(loadOccurrences).toHaveBeenCalledWith([]);

@@ -36,6 +36,14 @@ interface PrismaLogOptions {
   adapter: PrismaPg;
 }
 
+function resolvePoolConfig(env: EnvConfig): ResolvedPoolConfig {
+  return {
+    max: env.DB_POOL_MAX,
+    idleTimeoutMillis: env.DB_POOL_IDLE_TIMEOUT_MS,
+    connectionTimeoutMillis: env.DB_POOL_CONNECTION_TIMEOUT_MS,
+  };
+}
+
 @Injectable()
 export class PrismaService
   extends PrismaClient<PrismaLogOptions>
@@ -46,11 +54,7 @@ export class PrismaService
   private readonly poolConfig: ResolvedPoolConfig;
 
   constructor(@Inject(ENV_CONFIG) private readonly env: EnvConfig) {
-    const poolConfig: ResolvedPoolConfig = {
-      max: env.DB_POOL_MAX,
-      idleTimeoutMillis: env.DB_POOL_IDLE_TIMEOUT_MS,
-      connectionTimeoutMillis: env.DB_POOL_CONNECTION_TIMEOUT_MS,
-    };
+    const poolConfig = resolvePoolConfig(env);
     const pool = new pg.Pool({
       connectionString: env.DATABASE_URL,
       ...poolConfig,

@@ -39,7 +39,7 @@ describe("WeeklyReportPage author highlighting — 1", () => {
   it("namespaces a repeated product by lead and scrolls the author-linked instance", async () => {
     const scrollIntoView = vi.fn();
     window.HTMLElement.prototype.scrollIntoView = scrollIntoView;
-    const data = makeWeeklyReportData("published", {
+    const data = makeWeeklyReportData("open", {
       portfolioOverview: [
         {
           productId: PRODUCT_ID_A,

@@ -8,11 +8,15 @@ import type { JSX } from "react";
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { stageDisplayName } from "../../../../shared/lib/format/stage-label";
 import { stageColorVar } from "../../../../shared/lib/format/stage-presentation";
+import { AdminQueryIssue } from "../../../../shared/ui/feedback/admin-states/admin-query-issue";
+import { AdminTabSkeleton } from "../../../../shared/ui/feedback/admin-states/admin-skeleton";
+import { StaleDataNotice } from "../../../../shared/ui/feedback/stale-data/stale-data-notice";
 import type { AdminUserView, StageName } from "../../model/admin-types/admin-types";
 import {
   useStageAssignmentData,
   useStageAssignmentMutations,
 } from "../../model/timezone-options/use-stage-assignments";
+import { StageAssignmentRefusal } from "./stage-assignment-refusal";
 
 // stage.name is DB data cast to StageName; an unknown stage yields the muted
 // fallback instead of an error-coloured dot.
@@ -114,28 +118,16 @@ function StageCell({
 
 const NOTICE_TONE_CLASS = {
   muted: "text-[var(--color-muted-foreground)]",
-  error: "text-[var(--color-destructive)]",
 } as const;
 
 function StageEditorNotice({
   tone,
   children,
-  loadingLabel,
 }: {
   readonly tone: keyof typeof NOTICE_TONE_CLASS;
   readonly children: ReactNode;
-  readonly loadingLabel?: string;
 }) {
-  return (
-    <p
-      className={`mt-3 text-compact ${NOTICE_TONE_CLASS[tone]}`}
-      role={loadingLabel ? "status" : undefined}
-      aria-busy={loadingLabel ? "true" : undefined}
-      aria-label={loadingLabel}
-    >
-      {children}
-    </p>
-  );
+  return <p className={`mt-3 text-compact ${NOTICE_TONE_CLASS[tone]}`}>{children}</p>;
 }
 
 interface StageAssignmentEditorProps {
@@ -150,48 +142,68 @@ export function StageAssignmentEditor({
   leads,
 }: StageAssignmentEditorProps): JSX.Element {
   const t = useTranslations("adminCore");
-  const { stages, assignments, filteredLeads, isLoading, isError } = useStageAssignmentData(
-    projectId,
-    leads,
-  );
+  const { stages, assignments, filteredLeads, isLoading, isError, stale, refetch } =
+    useStageAssignmentData(projectId, leads);
   const { saveMut, deleteMut } = useStageAssignmentMutations();
 
   if (isLoading) {
     return (
-      <StageEditorNotice
-        tone="muted"
-        loadingLabel={t("products.stages.loadingAria", { project: projectName })}
-      >
-        {t("products.stages.loading", { project: projectName })}
-      </StageEditorNotice>
+      <AdminTabSkeleton
+        variant="form"
+        label={t("products.stages.loadingAria", { project: projectName })}
+      />
     );
   }
 
   if (isError) {
-    return <StageEditorNotice tone="error">{t("products.stages.loadError")}</StageEditorNotice>;
+    return <AdminQueryIssue description={t("products.stages.loadError")} onRetry={refetch} />;
   }
 
+  const notice = stale ? (
+    <StaleDataNotice updatedAt={stale.updatedAt} retrying={stale.retrying} onRetry={refetch} />
+  ) : null;
+
   if (stages.length === 0) {
-    return <StageEditorNotice tone="muted">{t("products.stages.empty")}</StageEditorNotice>;
+    return (
+      <>
+        {notice}
+        <StageEditorNotice tone="muted">{t("products.stages.empty")}</StageEditorNotice>
+      </>
+    );
   }
 
   const assignmentByStage = new Map(assignments.map((a) => [a.stageId, a]));
 
   return (
-    <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
-      {stages.map((stage) => (
-        <StageCell
-          key={stage.id}
-          stage={stage}
-          assignment={assignmentByStage.get(stage.id)}
-          projectId={projectId}
-          projectName={projectName}
+    <>
+      {notice}
+      <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
+        {stages.map((stage) => (
+          <StageCell
+            key={stage.id}
+            stage={stage}
+            assignment={assignmentByStage.get(stage.id)}
+            projectId={projectId}
+            projectName={projectName}
+            leads={filteredLeads}
+            disabled={saveMut.isPending || deleteMut.isPending}
+            onAssign={(stageId, userId) => {
+              const expectedUserId = assignmentByStage.get(stageId)?.userId ?? null;
+              saveMut.mutate({ userId, stageId, projectId, expectedUserId });
+            }}
+            onClear={(assignmentId) => {
+              const expectedUserId = assignmentByStage.get(stage.id)?.userId;
+              deleteMut.mutate({ id: assignmentId, expectedUserId });
+            }}
+          />
+        ))}
+        <StageAssignmentRefusal
+          writes={{ saveMut, deleteMut }}
+          stages={stages}
           leads={filteredLeads}
-          disabled={saveMut.isPending || deleteMut.isPending}
-          onAssign={(stageId, userId) => saveMut.mutate({ userId, stageId, projectId })}
-          onClear={(assignmentId) => deleteMut.mutate({ id: assignmentId })}
+          assignmentByStage={assignmentByStage}
         />
-      ))}
-    </div>
+      </div>
+    </>
   );
 }

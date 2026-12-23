@@ -56,11 +56,15 @@ async function loginAsHead(): Promise<string> {
   return cookie;
 }
 
+interface ProcedureCall {
+  readonly input: Readonly<Record<string, string>>;
+  readonly kind: "query" | "mutation";
+}
+
 async function trpc(
   cookie: string,
   procedure: string,
-  input: Readonly<Record<string, string>>,
-  kind: "query" | "mutation",
+  { input, kind }: ProcedureCall,
 ): Promise<ExportJob> {
   const url = `${E2E_BASE_URL}/trpc/${procedure}`;
   const body = JSON.stringify({ json: input });
@@ -88,7 +92,7 @@ async function trpc(
 async function waitForExport(cookie: string, jobId: string): Promise<ExportJob> {
   const deadline = Date.now() + EXPORT_TIMEOUT_MS;
   for (;;) {
-    const job = await trpc(cookie, "pdfExport.status", { jobId }, "query");
+    const job = await trpc(cookie, "pdfExport.status", { input: { jobId }, kind: "query" });
     if (job.status === "completed") return job;
     assert.notEqual(job.status, "failed", `export failed: ${JSON.stringify(job)}`);
     assert.ok(Date.now() < deadline, `export still ${job.status} after ${EXPORT_TIMEOUT_MS} ms`);
@@ -114,7 +118,10 @@ async function exportPublishedReport(
   const cookie = await loginAsHead();
   const reportId = LEAD_FORM_FIXTURE.previousReportId;
 
-  const requested = await trpc(cookie, "pdfExport.request", { reportId, ...locale }, "mutation");
+  const requested = await trpc(cookie, "pdfExport.request", {
+    input: { reportId, ...locale },
+    kind: "mutation",
+  });
   assert.equal(requested.reportId, reportId);
   const finished = await waitForExport(cookie, requested.jobId);
   assert.ok(finished.artifactUrl, "a completed export must expose its file");

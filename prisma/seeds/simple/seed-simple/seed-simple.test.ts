@@ -1,5 +1,5 @@
 import { rejectWith } from "@weeklyreport/shared/test-utils";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, expect, it, type MockInstance, vi } from "vitest";
 
 const operationError = new Error("Synthetic operation failure");
 const constructorError = new Error("Synthetic constructor failure");
@@ -72,6 +72,81 @@ const scenarios = [
   },
 ];
 
+type Scenario = (typeof scenarios)[number];
+
+interface RunTrace {
+  readonly events: readonly string[];
+  readonly errors: MockInstance<typeof console.error>;
+  readonly exit: MockInstance<typeof process.exit>;
+}
+
+interface ExpectedFailure {
+  readonly hasPrimary: boolean;
+  readonly primary: unknown;
+  readonly cleanup: readonly Error[];
+}
+
+function expectedFailure(scenario: Scenario): ExpectedFailure {
+  return {
+    hasPrimary: scenario.construct || scenario.primaryFailed,
+    primary: scenario.construct ? constructorError : scenario.primary,
+    cleanup: [
+      scenario.disconnect ? disconnectError : null,
+      scenario.pool ? poolError : null,
+    ].filter((error) => error !== null),
+  };
+}
+
+function expectConnectionsClosed(events: readonly string[], scenario: Scenario): void {
+  expect(events).toContain("pool.end");
+  expect(events.filter((event) => event === "disconnect")).toHaveLength(scenario.construct ? 0 : 1);
+}
+
+function expectAggregatedErrors(
+  reported: unknown,
+  { hasPrimary, primary, cleanup }: ExpectedFailure,
+): void {
+  expect(reported).toBeInstanceOf(AggregateError);
+  const aggregate = reported as AggregateError;
+  expect(aggregate.errors).toEqual(hasPrimary ? [primary, ...cleanup] : cleanup);
+  expect(aggregate.cause).toBe(hasPrimary ? primary : undefined);
+}
+
+function expectReportedFailure(
+  { events, errors, exit }: RunTrace,
+  reported: unknown,
+  failure: ExpectedFailure,
+): void {
+  expect(errors).toHaveBeenCalledOnce();
+  expect(exit).toHaveBeenCalledWith(1);
+  expect(events.indexOf("pool.end")).toBeLessThan(events.length);
+  if (failure.cleanup.length > 0) expectAggregatedErrors(reported, failure);
+  else expect(reported).toBe(failure.primary);
+}
+
+function expectCleanExit({ errors, exit }: RunTrace): void {
+  expect(errors).not.toHaveBeenCalled();
+  expect(exit).not.toHaveBeenCalled();
+}
+
+function expectCompletedSeed(events: readonly string[]): void {
+  expect(events.filter((event) => event === "count")).toHaveLength(21);
+  expect(events.indexOf("coverage")).toBeLessThan(events.indexOf("readiness"));
+  expect(events.indexOf("readiness")).toBeLessThan(events.indexOf("count-summary"));
+  expect(events.indexOf("count-summary")).toBeLessThan(events.indexOf("period-summary"));
+  expect(events.indexOf("period-summary")).toBeLessThan(events.indexOf("disconnect"));
+}
+
+function assertOutcome(run: RunTrace, scenario: Scenario, reported: unknown): void {
+  const failure = expectedFailure(scenario);
+  expectConnectionsClosed(run.events, scenario);
+  if (failure.hasPrimary || failure.cleanup.length > 0) {
+    expectReportedFailure(run, reported, failure);
+  } else expectCleanExit(run);
+  if (!failure.hasPrimary) expectCompletedSeed(run.events);
+  else expect(run.events).not.toContain("count-summary");
+}
+
 const mockedModules = [
   "pg",
   "@prisma/adapter-pg",
@@ -105,138 +180,51 @@ it.each(scenarios)("finalizes the actual simple seed entrypoint: $name", async (
   const terminal = Promise.withResolvers<unknown>();
   const previousExitCode = process.exitCode;
   process.exitCode = undefined;
-  class Pool {
-    end() {
-      events.push("pool.end");
-      if (scenario.pool) throw poolError;
-      if (!scenario.primaryFailed && !scenario.construct && !scenario.disconnect)
-        terminal.resolve(undefined);
-      return Promise.resolve();
-    }
-  }
-  class PrismaClient {
-    constructor() {
-      if (scenario.construct) throw constructorError;
-    }
-    $disconnect() {
-      events.push("disconnect");
-      return scenario.disconnect ? Promise.reject(disconnectError) : Promise.resolve();
-    }
-    user = {
+  const Pool = function () {
+    return {
+      end() {
+        events.push("pool.end");
+        if (scenario.pool) throw poolError;
+        if (!scenario.primaryFailed && !scenario.construct && !scenario.disconnect)
+          terminal.resolve(undefined);
+        return Promise.resolve();
+      },
+    };
+  };
+  const PrismaClient = function () {
+    if (scenario.construct) throw constructorError;
+    const countModel = () => ({
       count: () => {
         events.push("count");
         return Promise.resolve(0);
       },
-    };
-    project = {
-      count: () => {
-        events.push("count");
-        return Promise.resolve(0);
+    });
+    return {
+      $disconnect() {
+        events.push("disconnect");
+        return scenario.disconnect ? Promise.reject(disconnectError) : Promise.resolve();
       },
+      user: countModel(),
+      project: countModel(),
+      stage: countModel(),
+      stageStatus: countModel(),
+      report: countModel(),
+      reportSection: countModel(),
+      item: countModel(),
+      projectStatus: countModel(),
+      projectActivity: countModel(),
+      activityStatus: countModel(),
+      projectActivityProduct: countModel(),
+      risk: countModel(),
+      decision: countModel(),
+      reminderPolicy: countModel(),
+      reminderRule: countModel(),
+      reopenRequest: countModel(),
+      userActionLog: countModel(),
+      organization: countModel(),
+      appSettings: countModel(),
     };
-    stage = {
-      count: () => {
-        events.push("count");
-        return Promise.resolve(0);
-      },
-    };
-    stageStatus = {
-      count: () => {
-        events.push("count");
-        return Promise.resolve(0);
-      },
-    };
-    report = {
-      count: () => {
-        events.push("count");
-        return Promise.resolve(0);
-      },
-    };
-    reportSection = {
-      count: () => {
-        events.push("count");
-        return Promise.resolve(0);
-      },
-    };
-    item = {
-      count: () => {
-        events.push("count");
-        return Promise.resolve(0);
-      },
-    };
-    projectStatus = {
-      count: () => {
-        events.push("count");
-        return Promise.resolve(0);
-      },
-    };
-    projectActivity = {
-      count: () => {
-        events.push("count");
-        return Promise.resolve(0);
-      },
-    };
-    activityStatus = {
-      count: () => {
-        events.push("count");
-        return Promise.resolve(0);
-      },
-    };
-    projectActivityProduct = {
-      count: () => {
-        events.push("count");
-        return Promise.resolve(0);
-      },
-    };
-    risk = {
-      count: () => {
-        events.push("count");
-        return Promise.resolve(0);
-      },
-    };
-    decision = {
-      count: () => {
-        events.push("count");
-        return Promise.resolve(0);
-      },
-    };
-    reminderPolicy = {
-      count: () => {
-        events.push("count");
-        return Promise.resolve(0);
-      },
-    };
-    reminderRule = {
-      count: () => {
-        events.push("count");
-        return Promise.resolve(0);
-      },
-    };
-    reopenRequest = {
-      count: () => {
-        events.push("count");
-        return Promise.resolve(0);
-      },
-    };
-    userActionLog = {
-      count: () => {
-        events.push("count");
-        return Promise.resolve(0);
-      },
-    };
-    organization = {
-      count: () => {
-        events.push("count");
-        return Promise.resolve(0);
-      },
-    };
-    appSettings = {
-      count: () => {
-        events.push("count");
-        return Promise.resolve(0);
-      },
-    };
-  }
+  };
   vi.doMock("pg", () => ({ default: { Pool } }));
   vi.doMock("@prisma/adapter-pg", () => ({ PrismaPg: vi.fn() }));
   vi.doMock("@prisma/client", async (importOriginal) => ({
@@ -315,38 +303,7 @@ it.each(scenarios)("finalizes the actual simple seed entrypoint: $name", async (
   const exit = vi.spyOn(process, "exit").mockReturnValue(undefined as never);
   try {
     await import("../seed-simple-2/seed-simple.js");
-    const reported = await terminal.promise;
-    expect(events).toContain("pool.end");
-    expect(events.filter((event) => event === "disconnect")).toHaveLength(
-      scenario.construct ? 0 : 1,
-    );
-    const hasPrimary = scenario.construct || scenario.primaryFailed;
-    const primary = scenario.construct ? constructorError : scenario.primary;
-    const cleanup = [
-      scenario.disconnect ? disconnectError : null,
-      scenario.pool ? poolError : null,
-    ].filter((error) => error !== null);
-    if (hasPrimary || cleanup.length > 0) {
-      expect(errors).toHaveBeenCalledOnce();
-      expect(exit).toHaveBeenCalledWith(1);
-      expect(events.indexOf("pool.end")).toBeLessThan(events.length);
-      if (cleanup.length > 0) {
-        expect(reported).toBeInstanceOf(AggregateError);
-        const aggregate = reported as AggregateError;
-        expect(aggregate.errors).toEqual(hasPrimary ? [primary, ...cleanup] : cleanup);
-        expect(aggregate.cause).toBe(hasPrimary ? primary : undefined);
-      } else expect(reported).toBe(primary);
-    } else {
-      expect(errors).not.toHaveBeenCalled();
-      expect(exit).not.toHaveBeenCalled();
-    }
-    if (!hasPrimary) {
-      expect(events.filter((event) => event === "count")).toHaveLength(21);
-      expect(events.indexOf("coverage")).toBeLessThan(events.indexOf("readiness"));
-      expect(events.indexOf("readiness")).toBeLessThan(events.indexOf("count-summary"));
-      expect(events.indexOf("count-summary")).toBeLessThan(events.indexOf("period-summary"));
-      expect(events.indexOf("period-summary")).toBeLessThan(events.indexOf("disconnect"));
-    } else expect(events).not.toContain("count-summary");
+    assertOutcome({ events, errors, exit }, scenario, await terminal.promise);
   } finally {
     process.exitCode = previousExitCode;
   }

@@ -8,7 +8,12 @@ import type { ConstantVUsScenario, Options } from "k6/options";
 
 import { readDuration } from "./duration.ts";
 
-const BASE = __ENV.BASE || "http://localhost:8080";
+function baseUrl(raw: string | undefined): string {
+  if (raw === undefined || raw === "") return "http://localhost:8080";
+  return raw;
+}
+
+const BASE = baseUrl(__ENV.BASE);
 const DEFAULT_VUS = 20;
 const OK = 200;
 

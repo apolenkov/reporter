@@ -15,7 +15,7 @@ import { test } from "vitest";
 
 import { assertExited } from "../helm-chart/spawn-assert.fixtures.ts";
 
-function resetFixture(options: {
+interface ResetOptions {
   replicas?: string;
   captureExit?: number;
   operationExit?: number;
@@ -29,15 +29,22 @@ function resetFixture(options: {
   useRepoScripts?: boolean;
   verifyScripts?: boolean;
   args?: readonly string[];
-}) {
-  mkdirSync(resolve("output"), { recursive: true });
-  const fixtureRoot = mkdtempSync(resolve("output/d37-f07-reset-"));
-  const root = options.useRepoScripts ? resolve(".") : fixtureRoot;
+}
+
+interface ResetPaths {
+  bin: string;
+  state: string;
+  events: string;
+}
+
+/** Lays out the tree reset.ts runs from: the repository itself, or a copy inside the fixture. */
+function prepareResetTree(fixtureRoot: string, useRepoScripts: boolean | undefined) {
+  const root = useRepoScripts ? resolve(".") : fixtureRoot;
   const here = join(root, "deploy/tester-kit");
   const bin = join(fixtureRoot, "bin");
   const state = join(fixtureRoot, "state");
   const events = join(fixtureRoot, "events");
-  const directories = options.useRepoScripts
+  const directories = useRepoScripts
     ? [bin, state]
     : [
         join(root, "deploy/shared"),
@@ -48,22 +55,26 @@ function resetFixture(options: {
         join(root, "apps/api"),
       ];
   for (const path of directories) mkdirSync(path, { recursive: true });
-  if (!options.useRepoScripts) {
-    for (const file of [
-      "shared/proc.ts",
-      "shared/secrets.ts",
-      "tester-kit/reset.ts",
-      "tester-kit/env.ts",
-      "tester-kit/guard.ts",
-    ])
-      copyFileSync(resolve("deploy", file), join(root, "deploy", file));
-    writeFileSync(join(here, "post-seed.sql"), "SELECT 1;\n");
-  }
-  writeFileSync(join(state, "secrets.env"), `DB_PASSWORD='${options.password ?? "fixture-db"}'\n`, {
-    mode: 0o600,
-  });
-  const stub = (name: string, body: string) =>
+  if (!useRepoScripts) copyResetSources(root, here);
+  return { here, bin, state, events };
+}
+
+function copyResetSources(root: string, here: string): void {
+  for (const file of [
+    "shared/proc.ts",
+    "shared/secrets.ts",
+    "tester-kit/reset.ts",
+    "tester-kit/env.ts",
+    "tester-kit/guard.ts",
+  ])
+    copyFileSync(resolve("deploy", file), join(root, "deploy", file));
+  writeFileSync(join(here, "post-seed.sql"), "SELECT 1;\n");
+}
+
+function writeResetStubs(bin: string, verifyScripts: boolean | undefined): void {
+  const stub = (name: string, body: string) => {
     writeFileSync(join(bin, name), `#!/bin/bash\nset -euo pipefail\n${body}\n`, { mode: 0o700 });
+  };
   stub(
     "kubectl",
     String.raw`
@@ -81,7 +92,7 @@ case "$*" in
     exec "$TEST_NODE" -e 'setTimeout(() => {}, 30000)' ;;
 esac`,
   );
-  const verifyScripts = options.verifyScripts
+  const scriptCheck = verifyScripts
     ? String.raw`
 for arg in "$@"; do
   case "$arg" in
@@ -92,7 +103,7 @@ done`
   stub(
     "pnpm",
     String.raw`printf 'pnpm %s\n' "$*" >> "$TEST_EVENTS"
-${verifyScripts}
+${scriptCheck}
 case "$*" in *'prisma/operations/migrate-reset.ts'*) exit "$TEST_OPERATION_EXIT" ;; esac`,
   );
   stub(
@@ -102,44 +113,59 @@ count=$((count + 1)); printf '%s' "$count" > "$TEST_STATE/lsof-count"
 [ "$count" -gt 2 ] && [ "$TEST_FORWARD_FAILURE" = 0 ]`,
   );
   stub("sleep", "/bin/sleep 0.01");
+}
+
+function resetEnvironment(options: ResetOptions, { bin, state, events }: ResetPaths) {
+  return {
+    ...process.env,
+    PATH: `${bin}:${process.env.PATH ?? ""}`,
+    STATE_DIR: state,
+    NS: "wr-tester",
+    KUBECONFIG: "/dev/null",
+    WR_TESTER_LOCK_OWNER: undefined,
+    WR_PRE_RESET_HOOK: "",
+    WR_POST_RESET_HOOK: "",
+    TEST_EVENTS: events,
+    TEST_STATE: state,
+    TEST_NODE: process.execPath,
+    TEST_REPLICAS: options.replicas ?? "3",
+    TEST_CAPTURE_EXIT: String(options.captureExit ?? 0),
+    TEST_OPERATION_EXIT: String(options.operationExit ?? 0),
+    TEST_RESTORE_EXIT: String(options.restoreExit ?? 0),
+    TEST_SCALE_EXIT: String(options.scaleExit ?? 0),
+    TEST_FORWARD_FAILURE: options.forwardFailure ? "1" : "0",
+    TEST_BACKUP_SUSPEND: options.backupSuspend ?? "false",
+    TEST_SUSPEND_CAPTURE_EXIT: String(options.suspendCaptureExit ?? 0),
+    TEST_ACTIVE_BACKUP: options.activeBackup ?? "",
+  };
+}
+
+function readForwardLogs(state: string) {
+  return Object.fromEntries(
+    ["pf-reset-postgres.log", "pf-reset-redis.log"].map((name) => [
+      name,
+      existsSync(join(state, name)) ? readFileSync(join(state, name), "utf8") : null,
+    ]),
+  );
+}
+
+function resetFixture(options: ResetOptions) {
+  mkdirSync(resolve("output"), { recursive: true });
+  const fixtureRoot = mkdtempSync(resolve("output/d37-f07-reset-"));
+  const { here, ...paths } = prepareResetTree(fixtureRoot, options.useRepoScripts);
+  const { bin, state, events } = paths;
+  writeFileSync(join(state, "secrets.env"), `DB_PASSWORD='${options.password ?? "fixture-db"}'\n`, {
+    mode: 0o600,
+  });
+  writeResetStubs(bin, options.verifyScripts);
   try {
     const result = spawnSync(
       process.execPath,
       [join(here, "reset.ts"), ...(options.args ?? ["--yes"])],
-      {
-        encoding: "utf8",
-        timeout: 15_000,
-        env: {
-          ...process.env,
-          PATH: `${bin}:${process.env.PATH ?? ""}`,
-          STATE_DIR: state,
-          NS: "wr-tester",
-          KUBECONFIG: "/dev/null",
-          WR_TESTER_LOCK_OWNER: undefined,
-          WR_PRE_RESET_HOOK: "",
-          WR_POST_RESET_HOOK: "",
-          TEST_EVENTS: events,
-          TEST_STATE: state,
-          TEST_NODE: process.execPath,
-          TEST_REPLICAS: options.replicas ?? "3",
-          TEST_CAPTURE_EXIT: String(options.captureExit ?? 0),
-          TEST_OPERATION_EXIT: String(options.operationExit ?? 0),
-          TEST_RESTORE_EXIT: String(options.restoreExit ?? 0),
-          TEST_SCALE_EXIT: String(options.scaleExit ?? 0),
-          TEST_FORWARD_FAILURE: options.forwardFailure ? "1" : "0",
-          TEST_BACKUP_SUSPEND: options.backupSuspend ?? "false",
-          TEST_SUSPEND_CAPTURE_EXIT: String(options.suspendCaptureExit ?? 0),
-          TEST_ACTIVE_BACKUP: options.activeBackup ?? "",
-        },
-      },
+      { encoding: "utf8", timeout: 15_000, env: resetEnvironment(options, paths) },
     );
     const calls = existsSync(events) ? readFileSync(events, "utf8") : "";
-    const logs = Object.fromEntries(
-      ["pf-reset-postgres.log", "pf-reset-redis.log"].map((name) => [
-        name,
-        existsSync(join(state, name)) ? readFileSync(join(state, name), "utf8") : null,
-      ]),
-    );
+    const logs = readForwardLogs(state);
     return {
       result,
       calls,

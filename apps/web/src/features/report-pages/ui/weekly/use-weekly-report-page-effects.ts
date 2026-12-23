@@ -21,6 +21,9 @@ interface CanonicalRedirectArgs {
   readonly canonicalBasePath: string;
 }
 
+// `resolvedReportId` already decides whether the active report answer is fresh
+// enough for this navigation (a client fetch after mount or server hydration).
+
 // The unpinned entry route resolves to the active report URL once known.
 export function useCanonicalReportRedirect({
   enabled,

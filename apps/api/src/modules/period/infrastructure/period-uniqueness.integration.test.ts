@@ -131,7 +131,8 @@ describe("Report_no_live_period_overlap exclusion constraint (integration)", () 
     });
 
     await expect(
-      ensureCurrentPeriod(prisma, new Date("2026-08-10T09:00:00.000Z"), FACTORY_SETTINGS, {
+      ensureCurrentPeriod(prisma, new Date("2026-08-10T09:00:00.000Z"), {
+        settings: FACTORY_SETTINGS,
         now: new Date("2026-08-10T09:00:00.000Z"),
       }),
     ).resolves.toMatchObject({
@@ -143,12 +144,10 @@ describe("Report_no_live_period_overlap exclusion constraint (integration)", () 
   it("converges on a manual containing range that wins during canonical create", async () => {
     const gate = createPauseGate();
     const pausedPrisma = pauseBeforeReportCreate(prisma, gate.pause);
-    const ensure = ensureCurrentPeriod(
-      pausedPrisma,
-      new Date("2026-08-10T09:00:00.000Z"),
-      FACTORY_SETTINGS,
-      { now: new Date("2026-08-10T09:00:00.000Z") },
-    );
+    const ensure = ensureCurrentPeriod(pausedPrisma, new Date("2026-08-10T09:00:00.000Z"), {
+      settings: FACTORY_SETTINGS,
+      now: new Date("2026-08-10T09:00:00.000Z"),
+    });
     await gate.paused;
 
     const manual = await createReport({
@@ -173,7 +172,8 @@ describe("Report_no_live_period_overlap exclusion constraint (integration)", () 
     });
 
     await expect(
-      ensureCurrentPeriod(prisma, new Date("2026-08-10T09:00:00.000Z"), FACTORY_SETTINGS, {
+      ensureCurrentPeriod(prisma, new Date("2026-08-10T09:00:00.000Z"), {
+        settings: FACTORY_SETTINGS,
         now: new Date("2026-08-10T09:00:00.000Z"),
       }),
     ).rejects.toBeInstanceOf(PeriodOverlapError);

@@ -1,6 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
 import {
-  type AppLocale,
   type AssembledReport,
   DEFAULT_LOCALE,
   type PdfExportJob,
@@ -32,11 +31,33 @@ import {
 } from "./pdf-export.job-state.js";
 import type {
   PdfExportJobRecord,
+  PdfExportJobRequest,
   PdfExportLockedJobWrites,
   PdfExportPendingCandidate,
   PdfExportPendingCursor,
   PdfExportRepository,
 } from "./pdf-export.ports.js";
+
+function requirePublicationTime(snapshot: AssembledReport, reportId: string): Date {
+  if (!snapshot.publishedAt) {
+    throw new PdfExportDomainError(
+      `PDF export requires a publication timestamp for report ${reportId}.`,
+    );
+  }
+  return snapshot.publishedAt;
+}
+
+function publicationGroupIds(snapshot: AssembledReport): string[] {
+  return [
+    ...new Set(snapshot.sections.flatMap((section) => (section.groupId ? [section.groupId] : []))),
+  ];
+}
+
+/** The generation a failure is fenced to and the reason it records. */
+interface PdfExportFailure {
+  readonly generation: number;
+  readonly error: string;
+}
 
 @Injectable()
 export class PdfExportPrismaRepository implements PdfExportRepository {
@@ -62,31 +83,19 @@ export class PdfExportPrismaRepository implements PdfExportRepository {
     });
   }
 
-  async createExportJob(
-    job: PdfExportJob,
-    requestedBy: string,
-    snapshot: AssembledReport,
-    locale: AppLocale = DEFAULT_LOCALE,
-  ): Promise<PdfExportJob> {
+  async createExportJob(job: PdfExportJob, request: PdfExportJobRequest): Promise<PdfExportJob> {
+    const { requestedBy, publicationSnapshot: snapshot, locale = DEFAULT_LOCALE } = request;
     if (requestedBy === "") {
       throw new PdfExportDomainError("PDF export job creation requires a requester.");
     }
-    if (!snapshot.publishedAt) {
-      throw new PdfExportDomainError(
-        `PDF export requires a publication timestamp for report ${job.reportId}.`,
-      );
-    }
+    const publicationAt = requirePublicationTime(snapshot, job.reportId);
     const created = await this.prisma.pdfExportJob.create({
       data: {
         id: job.jobId,
         reportId: job.reportId,
-        publicationAt: snapshot.publishedAt,
+        publicationAt,
         publicationSnapshot: snapshot,
-        publicationGroupIds: [
-          ...new Set(
-            snapshot.sections.flatMap((section) => (section.groupId ? [section.groupId] : [])),
-          ),
-        ],
+        publicationGroupIds: publicationGroupIds(snapshot),
         status: pdfStatusToDb[job.status],
         generation: job.generation,
         locale,
@@ -116,6 +125,14 @@ export class PdfExportPrismaRepository implements PdfExportRepository {
     return snapshot;
   }
 
+  async getOrganizationTimeZone(): Promise<string> {
+    const settings = await this.prisma.appSettings.findUniqueOrThrow({
+      where: { id: "singleton" },
+      select: { defaultTimezone: true },
+    });
+    return settings.defaultTimezone;
+  }
+
   async getExportJob(jobId: string): Promise<PdfExportJobRecord | null> {
     const job = await this.prisma.pdfExportJob.findUnique({
       where: { id: jobId },
@@ -132,7 +149,7 @@ export class PdfExportPrismaRepository implements PdfExportRepository {
   }
 
   async markExportFailed(jobId: string, generation: number, error: string): Promise<void> {
-    await this.failExportJob(this.prisma, jobId, generation, error);
+    await this.failExportJob(this.prisma, jobId, { generation, error });
   }
 
   async listPendingExportCandidates(
@@ -180,7 +197,7 @@ export class PdfExportPrismaRepository implements PdfExportRepository {
         FROM "PdfExportJob" WHERE "id" = ${jobId} FOR UPDATE`;
       const row = rows[0];
       const writes: PdfExportLockedJobWrites = {
-        markFailed: (generation, error) => this.failExportJob(tx, jobId, generation, error),
+        markFailed: (generation, error) => this.failExportJob(tx, jobId, { generation, error }),
         markCompleted: (generation, artifactUrl, checksum) =>
           this.completeExportJob(tx, {
             jobId,
@@ -231,9 +248,9 @@ export class PdfExportPrismaRepository implements PdfExportRepository {
   private async failExportJob(
     db: PdfExportDb,
     jobId: string,
-    generation: number,
-    error: string,
+    failure: PdfExportFailure,
   ): Promise<void> {
+    const { generation, error } = failure;
     const { count } = await db.pdfExportJob.updateMany({
       where: { id: jobId, status: "pending", generation },
       data: { status: "failed", filePath: null, checksum: null, error },

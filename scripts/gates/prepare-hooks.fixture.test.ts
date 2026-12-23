@@ -11,7 +11,9 @@ const { scripts } = JSON.parse(readFileSync(resolve("package.json"), "utf8")) as
 void test("prepare preserves permanent-checkout hook ownership", async (t) => {
   mkdirSync(resolve("output"), { recursive: true });
   const fixture = mkdtempSync(resolve("output/prepare-hooks-"));
-  t.after(() => rmSync(fixture, { recursive: true, force: true }));
+  t.after(() => {
+    rmSync(fixture, { recursive: true, force: true });
+  });
   const main = join(fixture, "main");
   const linked = join(fixture, "linked");
   const nongit = join(fixture, "nongit");

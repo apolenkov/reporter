@@ -68,8 +68,12 @@ test("local bootstrap contract rejects target and consent drift", () => {
   );
   assert.notEqual(wrongTarget, localEnvironment);
   assert.notEqual(wrongConsent, readme);
-  assert.throws(() => assertLocalBootstrapContract(wrongTarget, readme));
-  assert.throws(() => assertLocalBootstrapContract(localEnvironment, wrongConsent));
+  assert.throws(() => {
+    assertLocalBootstrapContract(wrongTarget, readme);
+  });
+  assert.throws(() => {
+    assertLocalBootstrapContract(localEnvironment, wrongConsent);
+  });
 });
 
 const assertNativeApiEnvironment = (
@@ -93,9 +97,9 @@ test("API source development uses the supported TypeScript loader", () => {
 test("native API environment guard rejects a planted public listener", () => {
   const planted = read(".env.example").replace("API_HOST=127.0.0.1", "API_HOST=0.0.0.0");
   assert.notEqual(planted, read(".env.example"));
-  assert.throws(() =>
-    assertNativeApiEnvironment(apiPackageJson.scripts.dev, planted, apiBootstrap),
-  );
+  assert.throws(() => {
+    assertNativeApiEnvironment(apiPackageJson.scripts.dev, planted, apiBootstrap);
+  });
 });
 
 const assertNativeWebRootEnvironment = (
@@ -125,12 +129,12 @@ test("native Web dev and build load the root environment contract", () => {
 });
 
 test("native Web environment guard rejects a planted split-brain script", () => {
-  assert.throws(() =>
+  assert.throws(() => {
     assertNativeWebRootEnvironment(
       { ...webPackageJson.scripts, dev: "next dev --webpack" },
       read(".env.example"),
-    ),
-  );
+    );
+  });
 });
 
 test("native Web root environment preserves explicit shell precedence", () => {

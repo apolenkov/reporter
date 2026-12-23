@@ -20,14 +20,18 @@ function productNamesFor(section: ReportSectionReadModel): ReadonlyMap<string, s
   );
 }
 
+interface RiskEscalationKind {
+  readonly type: "blocked" | "unresolved_risk";
+  readonly matches: (severity: ReportSectionReadModel["risks"][number]["severity"]) => boolean;
+}
+
 function riskEscalations(
   section: ReportSectionReadModel,
   productNames: ReadonlyMap<string, string>,
-  type: "blocked" | "unresolved_risk",
-  predicate: (severity: ReportSectionReadModel["risks"][number]["severity"]) => boolean,
+  { type, matches }: RiskEscalationKind,
 ): Escalation[] {
   return section.risks.flatMap((risk) => {
-    if (!predicate(risk.severity) || !risk.projectId) return [];
+    if (!matches(risk.severity) || !risk.projectId) return [];
     return [
       {
         type,
@@ -80,13 +84,14 @@ export function buildEscalationsFromReadSections(
   const recorded = sections.flatMap((section) => {
     const productNames = productNamesFor(section);
     return [
-      ...riskEscalations(section, productNames, "blocked", (severity) => severity === "blocked"),
-      ...riskEscalations(
-        section,
-        productNames,
-        "unresolved_risk",
-        (severity) => severity !== "blocked",
-      ),
+      ...riskEscalations(section, productNames, {
+        type: "blocked",
+        matches: (severity) => severity === "blocked",
+      }),
+      ...riskEscalations(section, productNames, {
+        type: "unresolved_risk",
+        matches: (severity) => severity !== "blocked",
+      }),
     ];
   });
   return [...recorded, ...unbackedMarks(sections)];

@@ -7,11 +7,14 @@ import type {
   RecordOmissionSummary,
   RetainedDraftCounts,
 } from "@weeklyreport/shared";
-import { formatOrganizationDate, MS_PER_DAY } from "@weeklyreport/shared";
+import {
+  formatOrganizationDate,
+  formatOrganizationMomentWithYear,
+  MS_PER_DAY,
+} from "@weeklyreport/shared";
 
 import type { AppLocale } from "../../../../i18n/config";
 import {
-  formatDateTime,
   formatPeriodRangeWithYear,
   formatRelativePast,
   formatWeekLabel,
@@ -63,8 +66,18 @@ function formatHistoryTimestamp(
   if (value == null) return null;
   // The last day reads as "2 hours ago"; an older moment names its organization day.
   return now.getTime() - value.getTime() < MS_PER_DAY
-    ? formatRelativePast(value, now, "long", locale)
+    ? formatRelativePast(value, { now, timeZone, variant: "long", locale })
     : formatOrganizationDate(value, timeZone, locale);
+}
+
+// The hint on a history date: the exact moment with its zone.
+function formatHistoryTitle(
+  value: Date | null | undefined,
+  now: Date,
+  locale: AppLocale,
+  timeZone: string,
+): string | null {
+  return value == null ? null : formatOrganizationMomentWithYear(value, timeZone, locale, now);
 }
 
 function historySubmissionState(
@@ -103,16 +116,13 @@ export function mapHistoryEntries(
     reopened: e.reopened,
     submissionState: historySubmissionState(e.submittedAt !== null, e.sectionStatus),
     submittedAt: formatHistoryTimestamp(e.submittedAt, now, locale, timeZone),
-    submittedAtTitle: e.submittedAt ? formatDateTime(e.submittedAt, locale, timeZone) : null,
+    submittedAtTitle: formatHistoryTitle(e.submittedAt, now, locale, timeZone),
     publishedAt: formatHistoryTimestamp(e.publishedAt, now, locale, timeZone),
-    publishedAtTitle: e.publishedAt ? formatDateTime(e.publishedAt, locale, timeZone) : null,
+    publishedAtTitle: formatHistoryTitle(e.publishedAt, now, locale, timeZone),
     createdAt: formatHistoryTimestamp(e.createdAt, now, locale, timeZone),
-    createdAtTitle: e.createdAt ? formatDateTime(e.createdAt, locale, timeZone) : null,
+    createdAtTitle: formatHistoryTitle(e.createdAt, now, locale, timeZone),
     lastEditAt: formatHistoryTimestamp(e.lastEditAt ?? e.updatedAt, now, locale, timeZone),
-    lastEditAtTitle:
-      (e.lastEditAt ?? e.updatedAt)
-        ? formatDateTime(e.lastEditAt ?? e.updatedAt, locale, timeZone)
-        : null,
+    lastEditAtTitle: formatHistoryTitle(e.lastEditAt ?? e.updatedAt, now, locale, timeZone),
     trafficLights: e.trafficLights ?? { green: 0, yellow: 0, red: 0, empty: 0 },
     markedWithoutRiskCount: e.markedWithoutRiskCount,
     itemCount: e.itemCount ?? 0,
@@ -144,7 +154,7 @@ export function mapCompiledHistoryEntries(
     submittedAt: null,
     submittedAtTitle: null,
     publishedAt: formatHistoryTimestamp(e.publishedAt, now, locale, timeZone),
-    publishedAtTitle: formatDateTime(e.publishedAt, locale, timeZone),
+    publishedAtTitle: formatHistoryTitle(e.publishedAt, now, locale, timeZone),
     createdAt: null,
     createdAtTitle: null,
     lastEditAt: null,

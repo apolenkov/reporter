@@ -267,7 +267,7 @@ describe.each([
         const saved = await currentRecord();
         expect(saved.impact).toBeNull();
         const stored = await comments();
-        if (operation === "create") {
+        const assertCommittedCreate = async (): Promise<void> => {
           expect(stored).toHaveLength(2);
           if (!written) throw new Error("Comment creation returned no comment");
           const created = written;
@@ -281,6 +281,9 @@ describe.each([
           await expect(repo.deleteComment(created.id, actor())).rejects.toMatchObject({
             message: "Comment not found.",
           });
+        };
+        if (operation === "create") {
+          await assertCommittedCreate();
         } else {
           expect(stored).toEqual([]);
         }

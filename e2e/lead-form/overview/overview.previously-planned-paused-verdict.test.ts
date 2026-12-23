@@ -78,11 +78,11 @@ void test("Previously planned Paused verdict needs a reason and writes the selec
   assert.equal(await writeCount("leadForm.resolvePlan"), before);
   await fillVerdictReason("Paused…", reason);
   await assertDecided("This week");
-  await assertStatus("This week", PREVIOUS_TEXT, "Paused", PRODUCT);
+  await assertStatus({ column: "This week", text: PREVIOUS_TEXT, parent: PRODUCT }, "Paused");
   await saveDraft();
   await reloadOverview();
   await assertDecided("This week");
-  await assertStatus("This week", PREVIOUS_TEXT, "Paused", PRODUCT);
+  await assertStatus({ column: "This week", text: PREVIOUS_TEXT, parent: PRODUCT }, "Paused");
   await openEditor("This week", PREVIOUS_TEXT, PRODUCT);
   assert.equal(await value("Pause reason *"), reason);
   await cancelUpdate("This week", PRODUCT);
@@ -140,7 +140,10 @@ void test("Previous verdict then an explicit edit replans active work without ch
   await findRole("DisclosureTriangle", "History · 1", "click");
   const replanned = await weekBlock("This week", "E2E explicitly replanned prior work", PRODUCT);
   assert.ok(replanned.includes(`Continued by ${LEAD_FORM_FIXTURE.leadName}`));
-  assert.equal(weekGroups(await snapshot(), "Planned last week", text, PRODUCT).length, 0);
+  assert.equal(
+    weekGroups(await snapshot(), { column: "Planned last week", text, parent: PRODUCT }).length,
+    0,
+  );
   assert.equal(
     refsByRole(await snapshot(), "button", `Plan this work: ${shortItemLabel(text)}`).length,
     0,
@@ -153,24 +156,32 @@ void test("carried work confirms through the status icon without duplicate conti
   await continueToWriteStep();
   const parent = LEAD_FORM_FIXTURE.carriedProductName;
   const text = LEAD_FORM_FIXTURE.carriedText;
-  await assertStatus("Next week", LEAD_FORM_FIXTURE.explicitNextText, "Planned", parent);
+  await assertStatus(
+    { column: "Next week", text: LEAD_FORM_FIXTURE.explicitNextText, parent },
+    "Planned",
+  );
   assert.ok((await weekBlock("This week", text, parent)).includes(CARRIED_MARKER));
   // Choosing the status the carried item already shows is the confirmation.
-  await clickRef(await weekControl("This week", text, "button", CARRIED_STATUS, parent));
+  await clickRef(
+    await weekControl({ column: "This week", text, parent }, "button", CARRIED_STATUS),
+  );
   await clickRole("menuitem", "In progress");
   await waitSnapshot(
     (data) =>
-      weekGroups(data, "This week", text, parent).every(
+      weekGroups(data, { column: "This week", text, parent }).every(
         (group) => !group.snapshot.includes(CARRIED_MARKER),
       ),
     "Expected the carried marker to clear",
   );
   await saveDraft();
   await reloadOverview();
-  await assertStatus("This week", text, "In progress", parent);
+  await assertStatus({ column: "This week", text, parent }, "In progress");
   assert.ok(!(await weekBlock("This week", text, parent)).includes(CARRIED_MARKER));
   assert.equal(await statusButtonCount(text), 1);
-  await assertStatus("Next week", LEAD_FORM_FIXTURE.explicitNextText, "Planned", parent);
+  await assertStatus(
+    { column: "Next week", text: LEAD_FORM_FIXTURE.explicitNextText, parent },
+    "Planned",
+  );
   assert.equal(await recordCount(LEAD_FORM_FIXTURE.explicitNextText), 1);
 });
 
@@ -224,7 +235,11 @@ void test("own reviewer record feedback opens from the item's comment control", 
   const text = LEAD_FORM_FIXTURE.currentText;
   const row = await weekBlock("This week", text, PRODUCT);
   assert.ok(!row.includes(LEAD_FORM_FIXTURE.ownReviewComment));
-  const toggle = await weekControl("This week", text, "button", `1 comment: ${text}`, PRODUCT);
+  const toggle = await weekControl(
+    { column: "This week", text, parent: PRODUCT },
+    "button",
+    `1 comment: ${text}`,
+  );
   await clickRef(toggle);
   await waitText(LEAD_FORM_FIXTURE.ownReviewComment);
   assert.equal(await getAttr(toggle, "aria-expanded"), "true");
@@ -276,8 +291,8 @@ void test("Parent and stages retains pending outcome details and saves the chose
   await reloadOverview();
   const active = await weekBlock("This week", result, PRODUCT);
   assert.ok(active.includes("Development"));
-  await assertStatus("This week", result, "In progress", PRODUCT);
-  await assertStatus("Next week", nextStep, "Planned", PRODUCT);
+  await assertStatus({ column: "This week", text: result, parent: PRODUCT }, "In progress");
+  await assertStatus({ column: "Next week", text: nextStep, parent: PRODUCT }, "Planned");
   assert.equal(await recordCount(nextStep), 1);
   await openEditor("This week", result, PRODUCT);
   assert.equal(await stageChecked("Development"), true);
@@ -299,7 +314,7 @@ void test("outcome and restore failures retain inputs and retry with audit", asy
   const text = "E2E outcome transport retries preserve lineage";
   const reason = "E2E cancellation input retained after a transport failure";
   await addInProgress(text);
-  await itemAction("This week", text, "Resolve plan");
+  await itemAction({ column: "This week", text }, "Resolve plan");
   await clickRole("button", "Won't do");
   await fill("Why won't this be done?", reason);
   const resolveRoute = "**/trpc/*leadForm.resolvePlan*";
@@ -316,7 +331,7 @@ void test("outcome and restore failures retain inputs and retry with audit", asy
     );
     assert.equal(previews.length, 1);
     const unresolved = previews[0]?.snapshot ?? "";
-    await assertStatus("This week", text, "In progress");
+    await assertStatus({ column: "This week", text }, "In progress");
     assert.ok(!unresolved.includes("Won't do"));
     assert.doesNotMatch(unresolved, /DisclosureTriangle "History/u);
   } finally {
@@ -330,7 +345,7 @@ void test("outcome and restore failures retain inputs and retry with audit", asy
   const restoreRoute = "**/trpc/*leadForm.restorePlan*";
   await command(["network", "route", restoreRoute, "--abort"]);
   try {
-    await clickRef(await weekControl("This week", text, "button", "Restore"));
+    await clickRef(await weekControl({ column: "This week", text }, "button", "Restore"));
     const retained = await waitPlanFailure("Restore plan");
     assert.ok(retained.includes(text));
     assert.ok(retained.includes("The audit history is retained."));
@@ -349,6 +364,6 @@ void test("outcome and restore failures retain inputs and retry with audit", asy
   assert.ok(restored.includes(`Marked Won't do by ${LEAD_FORM_FIXTURE.leadName}`));
   assert.ok(restored.includes(reason));
   assert.ok(restored.includes(`Restored plan by ${LEAD_FORM_FIXTURE.leadName}`));
-  await assertStatus("This week", text, "In progress");
+  await assertStatus({ column: "This week", text }, "In progress");
   assert.equal(await historyText(LEAD_FORM_FIXTURE.previousReportId), previous);
 });

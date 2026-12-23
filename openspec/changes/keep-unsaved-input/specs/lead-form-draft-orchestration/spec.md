@@ -2,7 +2,7 @@
 
 ### Requirement: Lead form draft orchestration is isolated behind a tested hook
 
-The lead report form at `/lead/report/[reportId]` MUST keep its server-section
+The lead report form at `/reporter/report/[reportId]` MUST keep its server-section
 draft mirror, stable draft payload, autosave baseline, stale-version conflict
 handler, and optimistic-lock version owner behind a feature-local hook. The
 hook MUST use the existing `sectionToDraftPayload` and `useLeadFormAutosave`

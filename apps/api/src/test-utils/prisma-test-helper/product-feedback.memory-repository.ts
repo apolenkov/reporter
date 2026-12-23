@@ -39,19 +39,95 @@ function matchesStatus(feedback: FeedbackRecord, query: FeedbackQuery): boolean 
   return !query.status || feedback.status === query.status;
 }
 
-function matchesQuery(feedback: FeedbackRecord, query: FeedbackQuery): boolean {
-  if (query.type && feedback.type !== query.type) return false;
-  if (!matchesStatus(feedback, query)) return false;
+function matchesLocation(feedback: FeedbackRecord, query: FeedbackQuery): boolean {
   if (query.url && feedback.url !== normalizeFeedbackPath(query.url)) return false;
-  if (query.urlPattern && feedback.urlPattern !== normalizeFeedbackPath(query.urlPattern)) {
-    return false;
-  }
+  return !query.urlPattern || feedback.urlPattern === normalizeFeedbackPath(query.urlPattern);
+}
+
+function matchesSearch(feedback: FeedbackRecord, query: FeedbackQuery): boolean {
   const search = query.search?.trim().toLocaleLowerCase();
   return search
     ? [feedback.message, feedback.authorName, feedback.authorEmail].some((value) =>
         value.toLocaleLowerCase().includes(search),
       )
     : true;
+}
+
+function matchesQuery(feedback: FeedbackRecord, query: FeedbackQuery): boolean {
+  if (query.type && feedback.type !== query.type) return false;
+  return (
+    matchesStatus(feedback, query) &&
+    matchesLocation(feedback, query) &&
+    matchesSearch(feedback, query)
+  );
+}
+
+function authorStamp(
+  access: FeedbackAccess,
+): Pick<FeedbackRecord, "authorName" | "authorEmail" | "authorUserId" | "authorReportingGroupId"> {
+  return {
+    authorName: access.name,
+    authorEmail: access.email,
+    authorUserId: access.userId,
+    authorReportingGroupId: access.reportingGroupId ?? null,
+  };
+}
+
+function capturedContext(
+  input: FeedbackCreateInput,
+): Pick<FeedbackRecord, "screenshotUrl" | "screenshotRegion" | "diagnostics"> {
+  return {
+    screenshotUrl: input.screenshotDataUrl ?? null,
+    screenshotRegion: input.screenshotRegion ?? null,
+    diagnostics: input.diagnostics ?? null,
+  };
+}
+
+function legacySourceDefaults(): Pick<
+  FeedbackRecord,
+  "source" | "capabilities" | "thread" | "agentationContext"
+> {
+  return {
+    source: "legacy",
+    capabilities: {
+      editOriginal: false,
+      triage: false,
+      reply: false,
+      dismiss: false,
+      delete: false,
+    },
+    thread: [],
+    agentationContext: null,
+  };
+}
+
+function newFeedbackRecord(access: FeedbackAccess, input: FeedbackCreateInput): FeedbackRecord {
+  const id = randomUUID();
+  const now = new Date();
+  return {
+    id,
+    projectName: WEEKLY_REPORT_FEEDBACK_PRODUCT,
+    type: input.type,
+    message: input.message,
+    status: "open",
+    url: normalizeFeedbackPath(input.url),
+    urlPattern: input.urlPattern ? normalizeFeedbackPath(input.urlPattern) : null,
+    ...authorStamp(access),
+    viewport: input.viewport,
+    userAgent: input.userAgent,
+    clientId: input.clientId,
+    resolvedAt: null,
+    createdAt: now,
+    updatedAt: now,
+    annotations: input.annotations.map((annotation) => ({
+      id: randomUUID(),
+      feedbackId: id,
+      ...annotation,
+      createdAt: now,
+    })),
+    ...capturedContext(input),
+    ...legacySourceDefaults(),
+  };
 }
 
 export class ProductFeedbackMemoryRepository implements ProductFeedbackRepository {
@@ -67,47 +143,8 @@ export class ProductFeedbackMemoryRepository implements ProductFeedbackRepositor
       }
       return Promise.resolve(structuredClone(existing.record));
     }
-    const id = randomUUID();
-    const now = new Date();
-    const record: FeedbackRecord = {
-      id,
-      projectName: WEEKLY_REPORT_FEEDBACK_PRODUCT,
-      type: input.type,
-      message: input.message,
-      status: "open",
-      url: normalizeFeedbackPath(input.url),
-      urlPattern: input.urlPattern ? normalizeFeedbackPath(input.urlPattern) : null,
-      authorName: access.name,
-      authorEmail: access.email,
-      authorUserId: access.userId,
-      authorReportingGroupId: access.reportingGroupId ?? null,
-      viewport: input.viewport,
-      userAgent: input.userAgent,
-      clientId: input.clientId,
-      resolvedAt: null,
-      createdAt: now,
-      updatedAt: now,
-      annotations: input.annotations.map((annotation) => ({
-        id: randomUUID(),
-        feedbackId: id,
-        ...annotation,
-        createdAt: now,
-      })),
-      screenshotUrl: input.screenshotDataUrl ?? null,
-      screenshotRegion: input.screenshotRegion ?? null,
-      diagnostics: input.diagnostics ?? null,
-      source: "legacy",
-      capabilities: {
-        editOriginal: false,
-        triage: false,
-        reply: false,
-        dismiss: false,
-        delete: false,
-      },
-      thread: [],
-      agentationContext: null,
-    };
-    this.rows.set(id, {
+    const record = newFeedbackRecord(access, input);
+    this.rows.set(record.id, {
       record: structuredClone(record),
       authorUserId: access.userId,
       authorReportingGroupId: access.reportingGroupId,

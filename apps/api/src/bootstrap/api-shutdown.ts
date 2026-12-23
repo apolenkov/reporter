@@ -39,11 +39,15 @@ const withDeadline = async (
   }
 };
 
+interface DrainStep {
+  readonly label: string;
+  readonly timeoutMs: number;
+  readonly operation: () => Promise<unknown>;
+}
+
 const attempt = async (
   failures: readonly unknown[],
-  label: string,
-  timeoutMs: number,
-  operation: () => Promise<unknown>,
+  { label, timeoutMs, operation }: DrainStep,
 ): Promise<readonly unknown[]> => {
   try {
     await withDeadline(label, timeoutMs, operation());
@@ -53,44 +57,68 @@ const attempt = async (
   }
 };
 
+const closeServingResources = async (
+  dependencies: ApiShutdownDependencies,
+): Promise<readonly unknown[]> => {
+  const closeFailures = await attempt([], {
+    label: "app close",
+    timeoutMs: CLOSE_TIMEOUT_MS,
+    operation: () => dependencies.app.close(),
+  });
+  return attempt(closeFailures, {
+    label: "rate-limit Redis shutdown",
+    timeoutMs: CLOSE_TIMEOUT_MS,
+    operation: dependencies.shutdownRateLimitStore,
+  });
+};
+
+const flushLogs = async (
+  failures: readonly unknown[],
+  logger: AppLogger,
+): Promise<readonly unknown[]> => {
+  const barrierFailures = await attempt(failures, {
+    label: "log barrier",
+    timeoutMs: LOG_FLUSH_TIMEOUT_MS,
+    operation: () =>
+      Promise.resolve().then(() => {
+        logger.info("API shutdown log barrier reached");
+      }),
+  });
+  return attempt(barrierFailures, {
+    label: "file log flush",
+    timeoutMs: LOG_FLUSH_TIMEOUT_MS,
+    operation: () => logger.flush?.() ?? Promise.resolve(),
+  });
+};
+
+const closeTelemetry = async (
+  failures: readonly unknown[],
+  dependencies: ApiShutdownDependencies,
+): Promise<readonly unknown[]> => {
+  const otelFailures = await attempt(failures, {
+    label: "OTel shutdown",
+    timeoutMs: OTEL_SHUTDOWN_TIMEOUT_MS,
+    operation: dependencies.shutdownOtel,
+  });
+  return attempt(otelFailures, {
+    label: "Sentry close",
+    timeoutMs: SENTRY_FLUSH_TIMEOUT_MS,
+    operation: () => dependencies.shutdownSentry(SENTRY_FLUSH_TIMEOUT_MS),
+  });
+};
+
 export const shutdownApi = async (dependencies: ApiShutdownDependencies): Promise<void> => {
-  const closeFailures = await attempt([], "app close", CLOSE_TIMEOUT_MS, () =>
-    dependencies.app.close(),
-  );
-  const rateLimitFailures = await attempt(
-    closeFailures,
-    "rate-limit Redis shutdown",
-    CLOSE_TIMEOUT_MS,
-    dependencies.shutdownRateLimitStore,
-  );
-  const barrierFailures = await attempt(
-    rateLimitFailures,
-    "log barrier",
-    LOG_FLUSH_TIMEOUT_MS,
-    () =>
-      Promise.resolve().then(() => dependencies.logger.info("API shutdown log barrier reached")),
-  );
-  const logFailures = await attempt(
-    barrierFailures,
-    "file log flush",
-    LOG_FLUSH_TIMEOUT_MS,
-    () => dependencies.logger.flush?.() ?? Promise.resolve(),
-  );
-  const otelFailures = await attempt(
-    logFailures,
-    "OTel shutdown",
-    OTEL_SHUTDOWN_TIMEOUT_MS,
-    dependencies.shutdownOtel,
-  );
-  const failures = await attempt(otelFailures, "Sentry close", SENTRY_FLUSH_TIMEOUT_MS, () =>
-    dependencies.shutdownSentry(SENTRY_FLUSH_TIMEOUT_MS),
-  );
+  const servingFailures = await closeServingResources(dependencies);
+  const logFailures = await flushLogs(servingFailures, dependencies.logger);
+  const failures = await closeTelemetry(logFailures, dependencies);
   if (failures.length > 0)
     throw new AggregateError(failures, "API shutdown telemetry drain failed");
 };
 
 export const registerApiShutdown = (coordinator: ShutdownCoordinator): void => {
-  const shutdown = (): void => coordinator.request("signal");
+  const shutdown = (): void => {
+    coordinator.request("signal");
+  };
   process.on("SIGTERM", shutdown);
   process.on("SIGINT", shutdown);
 };

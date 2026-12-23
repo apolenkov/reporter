@@ -4,9 +4,9 @@ import type { EnvConfig } from "../infrastructure/config/env.schema";
 import type { PrismaService } from "../infrastructure/prisma/prisma.service";
 import { type AppRouter, createAppRouter } from "../infrastructure/trpc/trpc/trpc.router";
 import { ActivityService } from "../modules/activity/index.js";
+import type { JobsService } from "../modules/admin/index.js";
 import {
   ActionLogService,
-  JobsService,
   PeriodAdminService,
   ProjectAdminService,
   ReminderAdminService,
@@ -46,17 +46,8 @@ export interface AppRouterAssemblyDeps {
   readonly jobsService: JobsService;
 }
 
-export function buildAppRouter(deps: AppRouterAssemblyDeps): AppRouter {
-  const { app, prisma, env, autoCarryOver, jobsService } = deps;
-  return createAppRouter({
-    prisma,
-    env,
-    autoCarryOver,
-    reportSectionsService: app.get(ReportSectionsService),
-    reviewService: app.get(ReviewService),
-    reviewActionsService: app.get(ReviewActionsService),
-    publicationService: app.get(PublicationService),
-    pdfExportService: app.get(PdfExportService),
+function resolveAdminServices(app: INestApplication) {
+  return {
     snapshotAdminService: app.get(SnapshotAdminService),
     projectAdminService: app.get(ProjectAdminService),
     reminderAdminService: app.get(ReminderAdminService),
@@ -69,6 +60,21 @@ export function buildAppRouter(deps: AppRouterAssemblyDeps): AppRouter {
     // own instance, so a revocation lands where `isUserAccessBarred` reads —
     // without this the deactivate/activate revoked-set fast path is dead code.
     sessionRevocationService: app.get(SessionRevocationService),
+  };
+}
+
+export function buildAppRouter(deps: AppRouterAssemblyDeps): AppRouter {
+  const { app, prisma, env, autoCarryOver, jobsService } = deps;
+  return createAppRouter({
+    prisma,
+    env,
+    autoCarryOver,
+    reportSectionsService: app.get(ReportSectionsService),
+    reviewService: app.get(ReviewService),
+    reviewActionsService: app.get(ReviewActionsService),
+    publicationService: app.get(PublicationService),
+    pdfExportService: app.get(PdfExportService),
+    ...resolveAdminServices(app),
     organizationService: app.get(OrganizationService),
     remindersService: app.get(RemindersService),
     archiveService: app.get(ArchiveService),

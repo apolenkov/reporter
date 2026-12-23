@@ -188,3 +188,52 @@ it("places the create editor only in its matching unit and week", () => {
     "next",
   );
 });
+
+it("leaves an empty card off paper and prints a collapsed one open", async () => {
+  const user = userEvent.setup();
+  const props = {
+    rows: [],
+    panelId: "panel",
+    healthPanelId: "health",
+    healthExpanded: false,
+    onInspect: vi.fn(),
+    onCloseHealth: vi.fn(),
+  };
+  const { rerender } = render(<StatusOverviewUnitRow {...props} unit={unit} />);
+  const card = screen.getByRole("article", { name: "Activity Duty" });
+  expect(card).toHaveAttribute("data-print-empty", "true");
+
+  rerender(
+    <StatusOverviewUnitRow
+      {...props}
+      unit={{ ...unit, records: [{ key: "r1", kind: "risk", text: "Late", details: [] }] }}
+    />,
+  );
+  expect(card).not.toHaveAttribute("data-print-empty");
+
+  await user.click(within(card).getByRole("button", { name: "Collapse Duty" }));
+  expect(document.getElementById("panel-body")).toHaveClass("hidden", "print:block");
+});
+
+it.each([
+  [
+    "an activity with only a note",
+    { activityFields: { titleOverride: null, description: "Waiting", catalogueName: "Duty" } },
+  ],
+  ["an activity at risk", { status: "at-risk" }],
+  ["a blocked activity", { status: "blocked" }],
+  ["a product with only an unexplained mark", { kind: "product", unbackedMark: "yellow" }],
+] as const)("keeps %s on paper", (_case, facts) => {
+  render(
+    <StatusOverviewUnitRow
+      unit={{ ...unit, ...facts }}
+      rows={[]}
+      panelId="panel"
+      healthPanelId="health"
+      healthExpanded={false}
+      onInspect={vi.fn()}
+      onCloseHealth={vi.fn()}
+    />,
+  );
+  expect(screen.getByRole("article")).not.toHaveAttribute("data-print-empty");
+});

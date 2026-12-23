@@ -17,6 +17,7 @@ vi.mock("../../../../../features/report-pages", () => ({
   ),
 }));
 
+import { QueryWrapper } from "../../../../../test-utils/query-wrapper";
 import LeadReportByIdPage from "./page";
 
 const REPORT_ID = "a0000000-0000-4000-8000-000000000001";
@@ -33,6 +34,7 @@ async function renderPage(searchParams: {
       params: Promise.resolve({ reportId: REPORT_ID }),
       searchParams: Promise.resolve(searchParams),
     }),
+    { wrapper: QueryWrapper },
   );
   return screen.getByTestId("lead-form");
 }

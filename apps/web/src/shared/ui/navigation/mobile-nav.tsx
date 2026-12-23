@@ -16,6 +16,7 @@ import { LocaleSwitcher } from "../../../i18n/locale-switcher";
 import { useTranslations } from "../../../i18n/provider";
 import { ThemeGroup } from "../../../theme/theme-switcher";
 import { requestQuickJump } from "../../lib/keyboard/keyboard-events";
+import { HintTooltip } from "../../ui/report-shell/reason-tooltip";
 import { MobileNavLinks } from "./mobile-nav-links";
 import type { ActiveNavLink } from "./nav-links/nav-links";
 import { NavLogoutButton } from "./nav-links/nav-logout-button";
@@ -55,13 +56,14 @@ export function MobileNav({ links, ...identity }: MobileNavProps): JSX.Element {
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
-      <SheetTrigger
-        className="inline-flex size-11 shrink-0 items-center justify-center rounded-[var(--radius-pill)] border border-[var(--color-border)] bg-[var(--color-card)] text-[var(--color-foreground)] transition-colors hover:border-[var(--color-brand-accent)] xl:hidden"
-        aria-label={t("menu.open")}
-        title={t("menu.title")}
-      >
-        <Menu size={20} aria-hidden="true" />
-      </SheetTrigger>
+      <HintTooltip content={t("menu.title")} openOnClick={false}>
+        <SheetTrigger
+          className="inline-flex size-11 shrink-0 items-center justify-center rounded-[var(--radius-pill)] border border-[var(--color-input)] bg-[var(--color-card)] text-[var(--color-foreground)] transition-colors hover:border-[var(--color-brand-accent)] xl:hidden"
+          aria-label={t("menu.open")}
+        >
+          <Menu size={20} aria-hidden="true" />
+        </SheetTrigger>
+      </HintTooltip>
       <SheetContent
         side="right"
         className="w-80 max-w-[calc(100vw-2rem)] pb-4"

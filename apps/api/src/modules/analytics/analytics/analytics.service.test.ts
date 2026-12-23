@@ -1,4 +1,4 @@
-import type { UserSession } from "@weeklyreport/shared";
+import { omitProperties, type UserSession } from "@weeklyreport/shared";
 import { describe, expect, it, vi } from "vitest";
 
 import {
@@ -33,7 +33,9 @@ function makeCache(): {
 
 function makeRepo(overrides: Partial<AnalyticsRepository> = {}): AnalyticsRepository {
   return {
-    trafficLightHistory: vi.fn(() => Promise.resolve({ periods: [], rows: [], openRisks: [] })),
+    trafficLightHistory: vi.fn(() =>
+      Promise.resolve({ periods: [], rows: [], openRisks: [], newRisksWithoutProduct: [] }),
+    ),
     leadVelocity: vi.fn(() => Promise.resolve([])),
     periodComparison: vi.fn(() => Promise.resolve({ periodA: null, periodB: null, rows: [] })),
     ...overrides,
@@ -71,7 +73,7 @@ describe("AnalyticsService.trafficLightHistory", () => {
       headA,
     );
 
-    expect(out).toEqual({ periods: [], rows: [], openRisks: [] });
+    expect(out).toEqual({ periods: [], rows: [], openRisks: [], newRisksWithoutProduct: [] });
   });
 
   it("returns multi-project, multi-period grid", async () => {
@@ -98,15 +100,18 @@ describe("AnalyticsService.trafficLightHistory", () => {
               projectName: "A",
               statuses: ["green" as const, "red" as const],
               riskCounts: [1, 2],
+              newRiskCounts: [null, 1],
             },
             {
               projectId: "22222222-2222-4222-8222-222222222222",
               projectName: "B",
               statuses: ["yellow" as const, null],
               riskCounts: [0, 0],
+              newRiskCounts: [null, 0],
             },
           ],
           openRisks: [1, 2],
+          newRisksWithoutProduct: [null, 0],
         }),
       ),
     });
@@ -138,6 +143,7 @@ describe("AnalyticsService.trafficLightHistory", () => {
         ],
         rows: [],
         openRisks: [0],
+        newRisksWithoutProduct: [null],
       }),
     );
     const repo = makeRepo({ trafficLightHistory });
@@ -156,7 +162,7 @@ describe("AnalyticsService.trafficLightHistory", () => {
 
   it("uses stable cache keys regardless of input property order", async () => {
     const trafficLightHistory = vi.fn(() =>
-      Promise.resolve({ periods: [], rows: [], openRisks: [] }),
+      Promise.resolve({ periods: [], rows: [], openRisks: [], newRisksWithoutProduct: [] }),
     );
     const repo = makeRepo({ trafficLightHistory });
     const { cache } = makeCache();
@@ -178,7 +184,7 @@ describe("AnalyticsService cache scope partitioning", () => {
 
   it("two heads in different groups do not share a cache entry", async () => {
     const trafficLightHistory = vi.fn(() =>
-      Promise.resolve({ periods: [], rows: [], openRisks: [] }),
+      Promise.resolve({ periods: [], rows: [], openRisks: [], newRisksWithoutProduct: [] }),
     );
     const svc = new AnalyticsService(makeRepo({ trafficLightHistory }), makeCache().cache);
 
@@ -299,6 +305,7 @@ describe("AnalyticsService old nonempty cache shapes", () => {
         ],
         rows: [],
         openRisks: [0],
+        newRisksWithoutProduct: [null],
       }),
     );
     const { cache, store } = makeCache();
@@ -317,6 +324,7 @@ describe("AnalyticsService old nonempty cache shapes", () => {
       ],
       rows: [],
       openRisks: [0],
+      newRisksWithoutProduct: [null],
     });
     expect(trafficLightHistory).toHaveBeenCalledTimes(2);
   });
@@ -327,7 +335,7 @@ describe("AnalyticsService old nonempty cache shapes", () => {
       reportId: REPORT_A,
       omissions: OMISSIONS,
     };
-    const fresh = { periods: [period], rows: [], openRisks: [0] };
+    const fresh = { periods: [period], rows: [], openRisks: [0], newRisksWithoutProduct: [null] };
     const trafficLightHistory = vi.fn(() => Promise.resolve(fresh));
     const { cache, store } = makeCache();
     const svc = new AnalyticsService(makeRepo({ trafficLightHistory }), cache);
@@ -351,9 +359,11 @@ describe("AnalyticsService old nonempty cache shapes", () => {
           projectName: "A",
           statuses: ["green" as const],
           riskCounts: [0],
+          newRiskCounts: [null],
         },
       ],
       openRisks: [0],
+      newRisksWithoutProduct: [null],
     };
     const trafficLightHistory = vi.fn(() => Promise.resolve(fresh));
     const { cache, store } = makeCache();
@@ -362,9 +372,20 @@ describe("AnalyticsService old nonempty cache shapes", () => {
     for (const key of store.keys())
       store.set(key, {
         periods: [{ ...period, reportId: undefined }],
-        rows: fresh.rows.map(({ riskCounts: _dropped, ...row }) => row),
+        rows: fresh.rows.map((row) => omitProperties(row, ["riskCounts"])),
         openRisks: [0],
+        newRisksWithoutProduct: [null],
       });
+    expect(await svc.trafficLightHistory(input, headA)).toEqual(fresh);
+    expect(trafficLightHistory).toHaveBeenCalledTimes(2);
+  });
+  it("recomputes history cached before new risks were counted", async () => {
+    const fresh = { periods: [], rows: [], openRisks: [], newRisksWithoutProduct: [] };
+    const trafficLightHistory = vi.fn(() => Promise.resolve(fresh));
+    const { cache, store } = makeCache();
+    const svc = new AnalyticsService(makeRepo({ trafficLightHistory }), cache);
+    await svc.trafficLightHistory(input, headA);
+    for (const key of store.keys()) store.set(key, { periods: [], rows: [], openRisks: [] });
     expect(await svc.trafficLightHistory(input, headA)).toEqual(fresh);
     expect(trafficLightHistory).toHaveBeenCalledTimes(2);
   });

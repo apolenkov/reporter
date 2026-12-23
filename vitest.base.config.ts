@@ -62,7 +62,7 @@ export default defineConfig({
     // its own generic "Vitest Test Report" to the job summary. CI owns the
     // single labelled summary; JSON is opt-in so local runs stay artifact-free.
     // The last reporter fails a run with unexpected skips or too few executed tests.
-    reporters: [...getVitestReporters(), new VitestRunReporter()],
+    reporters: [...getVitestReporters(), VitestRunReporter()],
     coverage: {
       provider: "v8",
       reporter: ["text", "json-summary", "lcov", "html"],

@@ -144,7 +144,6 @@ describe("lead queue contextual actions", () => {
     );
     expect(reviewLink).toHaveClass(
       "min-h-[var(--touch-target-min)]",
-      "focus-visible:ring-2",
       "bg-[var(--color-brand-accent)]",
     );
     expectUncancelledModifiedClick(reviewLink, "ctrlKey");
@@ -169,6 +168,24 @@ describe("lead queue contextual actions", () => {
       "max-sm:[&>button]:w-full",
     );
     expect(THEME_CSS).toMatch(/--dashboard-detail-action-w:\s*14rem/);
+  });
+
+  it("leaves the focus frame of the queue links to the shared outline rule", () => {
+    renderActions(
+      lead({
+        canOpen: true,
+        canReview: true,
+        canRemind: false,
+        canRequestChanges: false,
+        canRevoke: false,
+      }),
+    );
+
+    // A ring of its own in the fill colour with no gap is invisible on the
+    // filled Review link; any focus class here would replace the shared rule.
+    for (const link of screen.getAllByRole("link")) {
+      expect(link.className).not.toMatch(/focus|outline|ring/u);
+    }
   });
 
   it("keeps a published content row navigation-only", () => {

@@ -14,6 +14,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 vi.mock("../../../shared/lib/auth/session-provider", () => ({
+  useOrganizationTimeZone: () => "UTC",
   useSession: () => ({
     user: { id: "u1", role: "head", name: "Руководитель" },
     isLoading: false,
@@ -66,8 +67,8 @@ vi.mock("../../../shared/hooks/query/use-query-error-handler", () => ({
 }));
 
 import ReportsLatestPage from "./latest/page";
-import ReportsPage from "./page";
-import TrendsPage from "./trends/page";
+import { ReportsPageClient as ReportsPage } from "./reports-page-client";
+import { TrendsPageClient as TrendsPage } from "./trends/trends-page-client";
 
 describe("Reports routes Russian locale", () => {
   it("renders /reports, /reports/latest, and /reports/trends in Russian", () => {

@@ -142,6 +142,7 @@ function ConfirmDeleteContent({
           consequence={consequence}
           reversible={reversible}
           showReversibility={showReversibility}
+          tone={tone}
         />
         <ConfirmationOutcome isPending={isPending} pendingLabel={pendingLabel} failure={failure} />
       </DialogBody>
@@ -162,7 +163,17 @@ function ConfirmDeleteContent({
 type ConfirmDeleteBodyProps = Pick<
   ConfirmDeleteDialogProps,
   "title" | "preview" | "subtitle" | "consequence"
-> & { readonly reversible: boolean; readonly showReversibility: boolean };
+> & {
+  readonly reversible: boolean;
+  readonly showReversibility: boolean;
+  readonly tone: "destructive" | "primary";
+};
+
+// Red is kept for what cannot be taken back, so a primary action stays neutral.
+const CONSEQUENCE_COLOR = {
+  destructive: "text-[var(--color-destructive)]",
+  primary: "text-[var(--color-foreground)]",
+} as const;
 
 function ConfirmDeleteBody({
   title,
@@ -171,6 +182,7 @@ function ConfirmDeleteBody({
   consequence,
   reversible,
   showReversibility,
+  tone,
 }: ConfirmDeleteBodyProps) {
   const t = useTranslations("leadRecords");
   return (
@@ -192,7 +204,7 @@ function ConfirmDeleteBody({
           )}
 
           {consequence && (
-            <p className="mt-3 text-compact text-[var(--color-destructive)]">{consequence}</p>
+            <p className={`mt-3 text-compact ${CONSEQUENCE_COLOR[tone]}`}>{consequence}</p>
           )}
 
           {showReversibility ? (

@@ -81,7 +81,7 @@
       "requestChanges": "Вернуть на доработку",
       "saving": "Сохранение…",
       "approveAria": "Согласовать раздел лида {name}",
-      "savingVerdictAria": "Сохраняется итог проверки: {name}",
+      "savingVerdictAria": "Сохранение итога проверки: {name}",
       "requestChangesAria": "Вернуть на доработку: {name}",
       "sectionVerdict": "Итог проверки раздела",
       "sectionReviews": "Проверки разделов",

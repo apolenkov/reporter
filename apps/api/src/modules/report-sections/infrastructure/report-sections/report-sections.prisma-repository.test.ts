@@ -132,7 +132,7 @@ describe("ReportSectionsPrismaRepository.saveSection — version compare-and-set
         decisions: [],
       });
       return repo.saveSection(
-        mergeSection(current, parsed, "draft", FIXED_TIMESTAMP),
+        mergeSection(current, parsed, { nextStatus: "draft", now: FIXED_TIMESTAMP }),
         expectedVersion,
       );
     }

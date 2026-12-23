@@ -42,6 +42,10 @@ import {
   withTallViewport,
 } from "./submission.js";
 
+const CORRECTION_TEXT = "E2E correction after reopen";
+const REVISED_TEXT = "E2E revised delivery outcome";
+const RESUBMITTED_ITEM_COUNT = 7;
+
 export function registerSubmissionReviewCases(): void {
   void test("submit, reopen and resubmit restore editability", async () => {
     await openLeadReport();
@@ -74,11 +78,11 @@ export function registerSubmissionReviewCases(): void {
       "Expected the entry line to return after the reopen",
     );
     assert.equal(refsByRole(await snapshot(), "button", SUBMIT_BUTTON).length, 1);
-    await startActivityUpdate("E2E correction after reopen");
-    await saveActivityUpdate("E2E correction after reopen");
+    await startActivityUpdate(CORRECTION_TEXT);
+    await saveActivityUpdate(CORRECTION_TEXT);
     await saveDraft();
-    await assertPersistedItem("E2E correction after reopen");
-    await submitReport(7);
+    await assertPersistedItem(CORRECTION_TEXT);
+    await submitReport(RESUBMITTED_ITEM_COUNT);
     await reload();
     await waitText("Submitted");
     await assertSubmitted();
@@ -162,11 +166,11 @@ export function registerSubmissionReviewCases(): void {
         .toLowerCase()
         .includes(`Changes requested by ${LEAD_FORM_FIXTURE.headName}`.toLowerCase()),
     );
-    await startActivityUpdate("E2E revised delivery outcome");
-    await saveActivityUpdate("E2E revised delivery outcome");
+    await startActivityUpdate(REVISED_TEXT);
+    await saveActivityUpdate(REVISED_TEXT);
     await saveDraft();
-    await assertPersistedItem("E2E revised delivery outcome");
-    await submitReport(7);
+    await assertPersistedItem(REVISED_TEXT);
+    await submitReport(RESUBMITTED_ITEM_COUNT);
     await reload();
     await waitText("Submitted");
     await assertSubmitted();

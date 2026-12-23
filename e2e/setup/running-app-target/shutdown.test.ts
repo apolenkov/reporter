@@ -51,6 +51,19 @@ function terminate(pid: number, processGroup: boolean): void {
   }
 }
 
+function terminateRemaining(
+  owned: readonly {
+    readonly pid: number;
+    readonly processGroup: boolean;
+    readonly kind: string;
+  }[],
+  messages: readonly string[],
+): void {
+  for (const child of owned) {
+    if (!messages.includes(`closed:${child.kind}`)) terminate(child.pid, child.processGroup);
+  }
+}
+
 void test(
   "SIGTERM reaps owned preparation and client before cleanup and prevents more work",
   { timeout: 10_000 },
@@ -106,9 +119,7 @@ void test(
       if (worker.pid !== undefined && worker.exitCode === null && worker.signalCode === null) {
         terminate(worker.pid, true);
       }
-      for (const child of owned) {
-        if (!messages.includes(`closed:${child.kind}`)) terminate(child.pid, child.processGroup);
-      }
+      terminateRemaining(owned, messages);
     }
   },
 );

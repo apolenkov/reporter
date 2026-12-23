@@ -24,6 +24,15 @@ export interface StageRow {
   readonly sortOrder: number;
 }
 
+// expectedUserId is the assignee the administrator saw, null for an empty slot.
+// Tabs opened before it existed omit it and keep the previous behaviour.
+export interface StageAssignmentSaveInput {
+  readonly userId: string;
+  readonly stageId: string;
+  readonly projectId: string;
+  readonly expectedUserId?: string | null | undefined;
+}
+
 export interface StageAssignmentCountRow {
   readonly projectId: string;
   readonly count: number;

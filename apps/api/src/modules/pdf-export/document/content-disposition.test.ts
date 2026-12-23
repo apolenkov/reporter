@@ -32,12 +32,12 @@ describe("report document label", () => {
     );
   });
 
-  it.each([
+  it.for([
     ["ru", "2026-11-30", "2026-12-06", "Отчёт, неделя 49, 30 нояб – 6 дек 2026"],
     ["en", "2026-11-30", "2026-12-06", "Report, week 49, Nov 30 – Dec 6 2026"],
     ["ru", "2026-12-28", "2027-01-03", "Отчёт, неделя 53, 28 дек 2026 – 3 янв 2027"],
     ["en", "2026-12-28", "2027-01-03", "Report, week 53, Dec 28 2026 – Jan 3 2027"],
-  ] as const)("names both months in %s for %s to %s", (locale, start, end, expected) => {
+  ] as const)("names both months in %s for %s to %s", ([locale, start, end, expected]) => {
     expect(formatReportDocumentLabel(locale, new Date(start), new Date(end))).toBe(expected);
   });
 });

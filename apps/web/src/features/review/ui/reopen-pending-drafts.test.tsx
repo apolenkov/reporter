@@ -119,7 +119,7 @@ function mountQueue(Component: typeof ReopenTab | typeof ReopenRequestsCard) {
   }
   render(
     <>
-      <Component />
+      <Component timeZone="Europe/Moscow" />
       <LiveReportObservers />
     </>,
     { wrapper: Wrapper },
@@ -211,6 +211,50 @@ describe.each([
       ]);
     },
   );
+
+  it("keeps an unsent note per request across switches and cancel", async () => {
+    mountQueue(Component);
+    const user = userEvent.setup();
+    const alice = expectDefined((await screen.findByText("Alice")).closest("li"));
+    const bob = expectDefined(screen.getByText("Bob").closest("li"));
+    await user.click(within(alice).getByRole("button", { name: "Respond" }));
+    await user.type(within(alice).getByRole("textbox"), "Alice draft");
+    await user.click(within(alice).getByRole("button", { name: "Cancel" }));
+    expect(within(alice).queryByRole("textbox")).not.toBeInTheDocument();
+
+    await user.click(within(alice).getByRole("button", { name: "Respond" }));
+    expect(within(alice).getByRole("textbox")).toHaveValue("Alice draft");
+    await user.click(within(bob).getByRole("button", { name: "Respond" }));
+    const bobNote = within(bob).getByRole("textbox");
+    expect(bobNote).toHaveValue("");
+    await user.type(bobNote, "Bob draft");
+    await user.click(within(alice).getByRole("button", { name: "Respond" }));
+    expect(within(alice).getByRole("textbox")).toHaveValue("Alice draft");
+  });
+
+  it("clears only the answered request note after success", async () => {
+    const { pending } = mountQueue(Component);
+    const user = userEvent.setup();
+    const alice = expectDefined((await screen.findByText("Alice")).closest("li"));
+    const bob = expectDefined(screen.getByText("Bob").closest("li"));
+    await user.click(within(alice).getByRole("button", { name: "Respond" }));
+    await user.type(within(alice).getByRole("textbox"), "Alice draft");
+    await user.click(within(alice).getByRole("button", { name: "Cancel" }));
+    await user.click(within(bob).getByRole("button", { name: "Respond" }));
+    await user.type(within(bob).getByRole("textbox"), "Bob draft");
+    await user.click(within(alice).getByRole("button", { name: "Respond" }));
+    await user.click(within(alice).getByRole("button", { name: "Approve" }));
+    await act(async () => {
+      pending.resolve({ staleAutoClosed: false, decision: "approved" });
+      await pending.promise;
+    });
+    await waitFor(() => expect(within(alice).queryByRole("textbox")).not.toBeInTheDocument());
+    await user.click(within(bob).getByRole("button", { name: "Respond" }));
+    expect(within(bob).getByRole("textbox")).toHaveValue("Bob draft");
+    await user.click(within(bob).getByRole("button", { name: "Cancel" }));
+    await user.click(within(alice).getByRole("button", { name: "Respond" }));
+    expect(within(alice).getByRole("textbox")).toHaveValue("");
+  });
 });
 
 describe("Admin reopen response cache recovery", () => {
@@ -266,7 +310,7 @@ describe("Admin reopen response cache recovery", () => {
     render(
       <>
         <ReopenTabLabel />
-        <ReopenTab />
+        <ReopenTab timeZone="Europe/Moscow" />
       </>,
       { wrapper: Wrapper },
     );

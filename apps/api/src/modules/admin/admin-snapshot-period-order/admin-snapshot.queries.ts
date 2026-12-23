@@ -49,15 +49,7 @@ async function fetchSnapshotRows(prisma: Prisma.TransactionClient): Promise<Snap
       }),
     ]);
 
-  return {
-    groups,
-    users,
-    projects,
-    periods,
-    reminderRules,
-    reminderExecutions,
-    reminderPolicies,
-  };
+  return { groups, users, projects, periods, reminderRules, reminderExecutions, reminderPolicies };
 }
 
 function toAdminUser(u: SnapshotRows["users"][number]) {

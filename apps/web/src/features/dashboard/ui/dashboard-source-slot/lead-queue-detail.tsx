@@ -1,8 +1,11 @@
 import type { JSX } from "react";
 
-import type { AppLocale } from "../../../../i18n/config";
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
-import { formatRelativePast } from "../../../../shared/lib/format/format-date";
+import { useOrganizationTimeZone } from "../../../../shared/lib/auth/session-provider";
+import {
+  formatRelativePast,
+  type RelativePastOptions,
+} from "../../../../shared/lib/format/format-date";
 import { UnbackedMarkNote } from "../../../../shared/ui/feedback/slide-status-badge";
 import type { LeadInfo } from "../../model/dashboard";
 import { LeadSecondaryActions } from "./lead-queue-actions";
@@ -17,8 +20,8 @@ const COUNT_FIELDS = [
   { key: "queue.fields.activities", get: (lead: LeadInfo) => lead.activityCount ?? 0 },
 ] as const;
 
-function relativeTime(value: Date | null, emptyLabel: string, locale: AppLocale): string {
-  return value ? formatRelativePast(value, new Date(), "activity", locale) : emptyLabel;
+function relativeTime(value: Date | null, emptyLabel: string, clock: RelativePastOptions): string {
+  return value ? formatRelativePast(value, clock) : emptyLabel;
 }
 
 function LeadCountGrid({ lead }: { readonly lead: LeadInfo }) {
@@ -42,19 +45,21 @@ function LeadCountGrid({ lead }: { readonly lead: LeadInfo }) {
   );
 }
 
-function LeadQueueFacts({ lead }: { readonly lead: LeadInfo }) {
+function LeadQueueFacts({ lead, now }: { readonly lead: LeadInfo; readonly now: Date }) {
   const locale = useAppLocale();
   const t = useTranslations("headDashboard");
+  const timeZone = useOrganizationTimeZone();
+  const clock = { now, timeZone, locale, variant: "activity" } as const;
   const facts = [
     [
       "lastEdit",
       t("queue.facts.lastEdit"),
-      relativeTime(lead.lastEditAt, t("queue.noEditsYet"), locale),
+      relativeTime(lead.lastEditAt, t("queue.noEditsYet"), clock),
     ],
     [
       "submitted",
       t("queue.facts.submitted"),
-      relativeTime(lead.submittedAt, t("queue.notSubmitted"), locale),
+      relativeTime(lead.submittedAt, t("queue.notSubmitted"), clock),
     ],
     [
       "review",
@@ -103,16 +108,18 @@ export function LeadQueueDetail({
   reportId,
   detailId,
   onMutated,
+  now = new Date(),
 }: {
   readonly lead: LeadInfo;
   readonly reportId: string;
   readonly detailId: string;
   readonly onMutated: () => void;
+  readonly now?: Date | undefined;
 }): JSX.Element {
   return (
     <div id={detailId} className="border-t border-[var(--color-border)] px-3 py-4 sm:px-4">
       <LeadCountGrid lead={lead} />
-      <LeadQueueFacts lead={lead} />
+      <LeadQueueFacts lead={lead} now={now} />
       <MarkedProductList products={lead.markedProducts} />
 
       <div className="mt-4">

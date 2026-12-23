@@ -20,6 +20,12 @@
 - [x] 3.5 Refresh the list after a stale one-click action and keep the draft when the fresh read fails.
 - [x] 3.6 Keep the saved group version inside one open dialog.
 
+## 5. Stage assignments
+
+- [x] 5.1 Refuse a stage save or removal made over a different assignee, including the recovery write after a lost unique-key race.
+- [x] 5.2 Send the seen assignee from the stage editor, reload after a refusal and keep the refused pick.
+- [x] 5.3 Add unit, router and web tests, and an integration race test that needs the test database.
+
 ## 4. Tests and checks
 
 - [x] 4.1 Add server unit tests for matching, stale, and missing-version writes plus an integration race test for the four entity edits.

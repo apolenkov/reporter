@@ -116,13 +116,17 @@ const sectionRow = (sectionId: string) =>
     include: { items: true },
   });
 
+interface DraftLine {
+  readonly projectId: string;
+  readonly text: string;
+}
+
 // Minimal schema-valid draft: one current item in the fixture stage. Only the
 // text differs between attempts; the expected version is passed in.
 function draftPayload(
   reportSectionId: string,
   version: number,
-  projectId: string,
-  text: string,
+  { projectId, text }: DraftLine,
 ): DraftSavePayload {
   return {
     reportSectionId,
@@ -219,12 +223,10 @@ describe("content writes take the role from the database (integration)", () => {
     const before = await sectionRow(testData.section.id);
 
     await caller.reports.saveDraft(
-      draftPayload(
-        testData.section.id,
-        testData.section.version,
-        testData.project.id,
-        "Lead delivery note",
-      ),
+      draftPayload(testData.section.id, testData.section.version, {
+        projectId: testData.project.id,
+        text: "Lead delivery note",
+      }),
     );
 
     const row = await sectionRow(testData.section.id);
@@ -242,12 +244,10 @@ describe("content writes take the role from the database (integration)", () => {
 
     await expect(
       caller.reports.saveDraft(
-        draftPayload(
-          testData.section.id,
-          testData.section.version,
-          testData.project.id,
-          "Viewer attempt",
-        ),
+        draftPayload(testData.section.id, testData.section.version, {
+          projectId: testData.project.id,
+          text: "Viewer attempt",
+        }),
       ),
     ).rejects.toMatchObject({ code: "FORBIDDEN" });
 
@@ -273,12 +273,10 @@ describe("content writes take the role from the database (integration)", () => {
     await expect(
       caller.reports.submit(
         submitPayload(
-          draftPayload(
-            testData.section.id,
-            testData.section.version,
-            testData.project.id,
-            "Viewer submit attempt",
-          ),
+          draftPayload(testData.section.id, testData.section.version, {
+            projectId: testData.project.id,
+            text: "Viewer submit attempt",
+          }),
           testData.project.id,
         ),
       ),
@@ -328,12 +326,10 @@ describe("content writes take the role from the database (integration)", () => {
 
     await expect(
       caller.reports.saveDraft(
-        draftPayload(
-          testData.section.id,
-          testData.section.version,
-          testData.project.id,
-          "Foreign attempt",
-        ),
+        draftPayload(testData.section.id, testData.section.version, {
+          projectId: testData.project.id,
+          text: "Foreign attempt",
+        }),
       ),
     ).rejects.toMatchObject({
       code: "FORBIDDEN",

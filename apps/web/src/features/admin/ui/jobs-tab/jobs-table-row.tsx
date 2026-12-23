@@ -1,6 +1,6 @@
 "use client";
 
-import type { FailedJob } from "@weeklyreport/shared";
+import { type FailedJob, formatOrganizationMomentWithYear } from "@weeklyreport/shared";
 import { Button } from "@weeklyreport/ui/components/ui/button";
 import { TableCell, TableRow } from "@weeklyreport/ui/components/ui/data/table";
 import { ChevronDown, Copy } from "lucide-react";
@@ -8,68 +8,26 @@ import { type JSX, useId, useState } from "react";
 
 import type { AppLocale } from "../../../../i18n/config";
 import { type AppTranslator, useAppLocale, useTranslations } from "../../../../i18n/provider";
-import { formatDateTime } from "../../../../shared/lib/format/format-date";
-import { copyToClipboard, truncate } from "../../model/action-log-format";
+import { CopyValueButton } from "../../../../shared/ui/row-actions/copy-value-button";
+import { DetailField } from "../../../../shared/ui/row-actions/detail-field";
+import { copyToClipboard } from "../../model/action-log-format";
 
-const MAX_ERROR_REASON_LENGTH = 80;
-
-// The guard stays here: a queued-but-unstamped job carries 0, which
-// `formatDateTime` would render as the epoch rather than as "no timestamp".
-export function formatFailedJobTime(ms: number, locale: AppLocale): string {
+// The guard stays here: a queued-but-unstamped job carries 0, which the
+// organization formatter would show as the epoch rather than "no timestamp".
+export function formatFailedJobTime(ms: number, locale: AppLocale, timeZone: string): string {
   if (!Number.isFinite(ms) || ms <= 0) return "—";
-  return formatDateTime(new Date(ms), locale);
+  return formatOrganizationMomentWithYear(new Date(ms), timeZone, locale);
 }
 
 interface JobsTableRowProps {
   readonly job: FailedJob;
-  readonly isExpanded: boolean;
+  readonly timeZone: string;
   readonly isRetrying: boolean;
   readonly retryDisabled: boolean;
   readonly isRemoving: boolean;
   readonly removeDisabled: boolean;
-  readonly onToggleExpand: (jobId: string) => void;
   readonly onRetry: (job: FailedJob) => void;
   readonly onRemove: (job: FailedJob) => void;
-}
-
-// Long failure reasons collapse to one truncated line; the toggle appears only
-// when truncation actually dropped something.
-function JobErrorCell({
-  failedReason,
-  isExpanded,
-  onToggleExpand,
-}: {
-  readonly failedReason: string;
-  readonly isExpanded: boolean;
-  readonly onToggleExpand: () => void;
-}) {
-  const t = useTranslations("adminOps");
-  const reason = failedReason;
-  const truncated = truncate(reason, MAX_ERROR_REASON_LENGTH);
-  const canExpand = reason !== truncated;
-
-  return (
-    <TableCell className="text-[var(--color-foreground)]">
-      <div
-        className={
-          isExpanded ? "whitespace-pre-wrap break-words text-compact" : "truncate text-compact"
-        }
-      >
-        {isExpanded ? reason : truncated}
-      </div>
-      {canExpand && (
-        <Button
-          variant="bare"
-          type="button"
-          onClick={onToggleExpand}
-          className="mt-1 text-compact font-semibold text-[var(--color-brand-accent)] hover:underline"
-          aria-expanded={isExpanded}
-        >
-          {isExpanded ? t("jobs.collapse") : t("jobs.expand")}
-        </Button>
-      )}
-    </TableCell>
-  );
 }
 
 function copyStatusMessage(
@@ -96,16 +54,13 @@ function serializeFailedJob(job: FailedJob): string {
   );
 }
 
-function DetailField({ label, value }: { readonly label: string; readonly value: string }) {
-  return (
-    <div className="min-w-0">
-      <dt className="text-xs font-semibold text-[var(--color-muted-foreground)]">{label}</dt>
-      <dd className="mt-1 break-all font-mono text-xs text-[var(--color-foreground)]">{value}</dd>
-    </div>
-  );
-}
-
-function JobDetails({ job }: { readonly job: FailedJob }): JSX.Element {
+function JobDetails({
+  job,
+  timeZone,
+}: {
+  readonly job: FailedJob;
+  readonly timeZone: string;
+}): JSX.Element {
   const t = useTranslations("adminOps");
   const locale = useAppLocale();
   const [copyResult, setCopyResult] = useState<"idle" | "success" | "error">("idle");
@@ -148,9 +103,22 @@ function JobDetails({ job }: { readonly job: FailedJob }): JSX.Element {
         <DetailField label={t("jobs.detailAttempts")} value={String(job.attemptsMade)} />
         <DetailField
           label={t("jobs.detailTime")}
-          value={`${formatFailedJobTime(job.timestamp, locale)} (${String(job.timestamp)})`}
+          value={`${formatFailedJobTime(job.timestamp, locale, timeZone)} (${String(job.timestamp)})`}
         />
-        <DetailField label={t("jobs.detailError")} value={job.failedReason} />
+        <DetailField
+          label={t("jobs.detailError")}
+          value={job.failedReason}
+          action={
+            <CopyValueButton
+              value={job.failedReason}
+              ariaLabel={t("jobs.copyErrorAria")}
+              copiedAriaLabel={t("jobs.errorCopiedAria")}
+              copyLabel={t("jobs.copy")}
+              copiedLabel={t("jobs.copied")}
+              failedMessage={t("jobs.copyFailed")}
+            />
+          }
+        />
         <DetailField
           label={t("jobs.detailStacktrace")}
           value={job.stacktrace.length > 0 ? job.stacktrace.join("\n") : "—"}
@@ -204,7 +172,7 @@ function JobActions({
         busy={isRemoving}
         disabled={!isRemoving && removeDisabled}
       >
-        {isRemoving ? t("jobs.removing") : common("actions.remove")}
+        {isRemoving ? t("jobs.removing") : common("actions.delete")}
       </Button>
     </>
   );
@@ -212,12 +180,11 @@ function JobActions({
 
 export function JobsTableRow({
   job,
-  isExpanded,
+  timeZone,
   isRetrying,
   retryDisabled,
   isRemoving,
   removeDisabled,
-  onToggleExpand,
   onRetry,
   onRemove,
 }: JobsTableRowProps): JSX.Element {
@@ -225,7 +192,7 @@ export function JobsTableRow({
   const locale = useAppLocale();
   const [detailsOpen, setDetailsOpen] = useState(false);
   const detailId = useId();
-  const time = formatFailedJobTime(job.timestamp, locale);
+  const time = formatFailedJobTime(job.timestamp, locale, timeZone);
   return (
     <>
       <TableRow
@@ -233,11 +200,10 @@ export function JobsTableRow({
         data-testid={`jobs-row-${job.id}`}
       >
         <TableCell className="text-[var(--color-muted-foreground)]">{job.attemptsMade}</TableCell>
-        <JobErrorCell
-          failedReason={job.failedReason}
-          isExpanded={isExpanded}
-          onToggleExpand={() => onToggleExpand(job.id)}
-        />
+        {/* The raw reason is in the details; the row says it in the reader's language. */}
+        <TableCell className="text-compact text-[var(--color-foreground)]">
+          {t("jobs.failedSummary")}
+        </TableCell>
         <TableCell className="text-[var(--color-muted-foreground)]">{time}</TableCell>
         <TableCell className="text-right">
           <JobActions
@@ -277,7 +243,7 @@ export function JobsTableRow({
         <TableRow className="bg-[var(--color-card)]">
           <TableCell colSpan={5} className="px-4 py-3">
             <div id={detailId} role="region" aria-label={t("jobs.detailsRegionAria")}>
-              <JobDetails job={job} />
+              <JobDetails job={job} timeZone={timeZone} />
             </div>
           </TableCell>
         </TableRow>

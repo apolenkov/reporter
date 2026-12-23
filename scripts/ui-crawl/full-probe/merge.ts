@@ -3,7 +3,7 @@ import { join } from "node:path";
 
 import { matrix } from "../coverage.ts";
 import { renderMarkdown } from "../report/report.ts";
-import type { MissingOutput, RoleResult } from "../states/types.ts";
+import type { MissingOutput, PageRecord, RoleResult } from "../states/types.ts";
 
 type Part = Readonly<{
   url: string;
@@ -13,36 +13,43 @@ type Part = Readonly<{
   missing?: readonly MissingOutput[];
 }>;
 
+/** Moves a screenshot path under the directory of its pass. */
+type ShotPath = (path: string | null) => string | null;
+
+function prefixedPage(page: PageRecord, shot: ShotPath): PageRecord {
+  return {
+    ...page,
+    shot: shot(page.shot),
+    steps: page.steps.map((s) => ({ ...s, shot: shot(s.shot) })),
+    ...(page.states
+      ? {
+          states: page.states.map((s) => ({
+            ...s,
+            shot: shot(s.shot) ?? "",
+            ...(s.dom ? { dom: shot(s.dom) ?? "" } : {}),
+          })),
+        }
+      : {}),
+    ...(page.pairwise
+      ? {
+          pairwise: page.pairwise.map((p) => ({
+            ...p,
+            shot: shot(p.shot),
+          })),
+        }
+      : {}),
+  };
+}
+
 function prefixed(result: RoleResult, prefix: string): RoleResult {
-  const shot = (path: string | null): string | null => (path ? `${prefix}/${path}` : null);
+  const shot: ShotPath = (path) => (path ? `${prefix}/${path}` : null);
   return {
     ...result,
     runs: result.runs.map((run) => ({
       ...run,
       video: run.video ? `${prefix}/${run.video}` : null,
       findings: run.findings.map((f) => ({ ...f, shot: shot(f.shot) })),
-      pages: run.pages.map((page) => ({
-        ...page,
-        shot: shot(page.shot),
-        steps: page.steps.map((s) => ({ ...s, shot: shot(s.shot) })),
-        ...(page.states
-          ? {
-              states: page.states.map((s) => ({
-                ...s,
-                shot: shot(s.shot) ?? "",
-                ...(s.dom ? { dom: shot(s.dom) ?? "" } : {}),
-              })),
-            }
-          : {}),
-        ...(page.pairwise
-          ? {
-              pairwise: page.pairwise.map((p) => ({
-                ...p,
-                shot: shot(p.shot),
-              })),
-            }
-          : {}),
-      })),
+      pages: run.pages.map((page) => prefixedPage(page, shot)),
     })),
   };
 }
@@ -98,6 +105,18 @@ function readPart(root: string, dir: string): Readonly<{ part: Part | null; reas
   return isPart(value) ? { part: value, reason: "" } : { part: null, reason: "not a crawl report" };
 }
 
+/** What the pass directories have yielded so far. */
+interface Collected {
+  readonly all: (readonly [string, Part])[];
+  readonly missing: MissingOutput[];
+}
+
+function recordPart(dir: string, part: Part, { all, missing }: Collected): void {
+  all.push([dir, part]);
+  for (const entry of part.missing ?? [])
+    missing.push({ role: `${dir}/${entry.role}`, reason: entry.reason });
+}
+
 function parts(root: string): Readonly<{
   all: readonly (readonly [string, Part])[];
   missing: readonly MissingOutput[];
@@ -106,13 +125,8 @@ function parts(root: string): Readonly<{
   const missing: MissingOutput[] = [];
   for (const dir of passDirs(root)) {
     const { part, reason } = readPart(root, dir);
-    if (part === null) {
-      missing.push({ role: dir, reason });
-    } else {
-      all.push([dir, part]);
-      for (const entry of part.missing ?? [])
-        missing.push({ role: `${dir}/${entry.role}`, reason: entry.reason });
-    }
+    if (part === null) missing.push({ role: dir, reason });
+    else recordPart(dir, part, { all, missing });
   }
   return { all, missing };
 }

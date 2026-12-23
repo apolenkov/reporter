@@ -233,3 +233,149 @@ describe("ActivityStatusStrip — 3", () => {
     ]);
   });
 });
+
+function directionPart(card: Element, name: string): HTMLElement {
+  const node = card.querySelector<HTMLElement>(`[data-part="${CSS.escape(name)}"]`);
+  if (!node) throw new Error(`Missing direction part ${name}`);
+  return node;
+}
+
+describe("ActivityStatusStrip — compact compiled report card", () => {
+  const directionSection = sectionWithActivities({
+    authorName: "Каштанова Мария Александровна",
+    activities: [
+      {
+        activityId: ACTIVITY_ID_A,
+        activityName: "Incident duty",
+        status: "yellow",
+        note: "Capacity is tight",
+        linkedProducts: [{ productId: "p1", productName: "Payments" }],
+        derivedStatus: null,
+      },
+    ],
+    items: [
+      {
+        id: "11111111-1111-4111-8111-111111111113",
+        activityId: ACTIVITY_ID_A,
+        type: "current",
+        text: "Lead A current item",
+        tag: "delivery",
+        workflowStatus: "in_progress",
+        carriedOver: false,
+      },
+    ],
+    risks: [],
+    decisions: [],
+  });
+
+  it("keeps icon, name, status, lead and products in order, then the note and button", () => {
+    render(<ActivityStatusStrip sections={[directionSection]} />);
+
+    const card = screen.getByText("Incident duty").closest("li");
+    if (!card) throw new Error("Missing direction card");
+    const outer = card.firstElementChild;
+    const title = directionPart(card, "direction-title");
+    const meta = directionPart(card, "direction-meta");
+    const note = directionPart(card, "direction-note");
+    const button = screen.getByRole("button", { name: /details for/ });
+    expect(outer).toHaveClass("grid");
+    expect(outer?.firstElementChild).toHaveAttribute("aria-hidden", "true");
+    expect(card).toHaveTextContent("Incident duty");
+    expect(card).toHaveTextContent("At risk");
+    expect(meta).toHaveTextContent("Каштанова М.А.");
+    expect(meta).toHaveTextContent("Products: Payments");
+    expect(note).toHaveTextContent("Capacity is tight");
+    expect(button).toHaveTextContent("Current 1");
+    expect(title.compareDocumentPosition(meta) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(meta.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(note.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("puts the lead and products right on the first desktop line and the button with the note", () => {
+    render(<ActivityStatusStrip sections={[directionSection]} />);
+
+    const card = screen.getByText("Incident duty").closest("li");
+    if (!card) throw new Error("Missing direction card");
+    const content = directionPart(card, "direction-title").parentElement;
+    expect(card).toHaveClass("px-3", "py-2.5");
+    expect(content).toHaveClass("grid", "md:grid-cols-[minmax(0,1fr)_fit-content(45%)]");
+    expect(directionPart(card, "direction-title")).toHaveClass(
+      "min-w-0",
+      "md:col-start-1",
+      "md:row-start-1",
+    );
+    expect(directionPart(card, "direction-meta")).toHaveClass(
+      "min-w-0",
+      "md:col-start-2",
+      "md:row-start-1",
+      "md:justify-self-end",
+      "md:self-baseline",
+    );
+    expect(directionPart(card, "direction-note")).toHaveClass("md:col-start-1", "md:row-start-1");
+    const secondLine = directionPart(card, "direction-note").parentElement;
+    expect(secondLine).toHaveClass("grid", "md:grid-cols-[minmax(0,1fr)_fit-content(50%)]");
+    const button = screen.getByRole("button", { name: /details for/ });
+    expect(button.parentElement).toHaveClass("md:contents");
+    expect(button).toHaveClass("md:col-start-2", "md:row-start-1", "md:justify-self-end");
+    // Open records never share the button's narrow column.
+    expect(button.nextElementSibling).toHaveClass("md:col-span-2", "md:row-start-2");
+    expect(button).toHaveClass("min-h-[var(--touch-target-min)]");
+    expect(button.className).toContain("focus-visible:ring-2");
+  });
+
+  it("keeps a direction without a note or records to one line without a button", () => {
+    const bareSection = sectionWithActivities({
+      activities: [
+        {
+          activityId: ACTIVITY_ID_A,
+          activityName: "Bare duty",
+          status: "yellow",
+          linkedProducts: [],
+          derivedStatus: null,
+        },
+      ],
+      items: [],
+      risks: [],
+      decisions: [],
+    });
+    render(<ActivityStatusStrip sections={[bareSection]} />);
+
+    const card = screen.getByText("Bare duty").closest("li");
+    if (!card) throw new Error("Missing direction card");
+    expect(card.querySelector('[data-part="direction-note"]')).toBeNull();
+    expect(screen.queryByRole("button", { name: /details for/ })).toBeNull();
+    expect(card).toHaveClass("px-3", "py-2.5");
+    expect(directionPart(card, "direction-title")).toHaveTextContent("Bare duty");
+    expect(directionPart(card, "direction-title")).toHaveTextContent("At risk");
+    expect(directionPart(card, "direction-meta")).toHaveTextContent("Lead 1.");
+  });
+
+  it("wraps a long unbroken direction name and keeps the lead and products inside", () => {
+    const longName =
+      "IncidentCoordinationAndReleaseEngineeringDutyForEnterpriseCustomersIn2026Rotation";
+    const longSection = sectionWithActivities({
+      activities: [
+        {
+          activityId: ACTIVITY_ID_A,
+          activityName: longName,
+          status: "green",
+          note: "Quiet week",
+          linkedProducts: [{ productId: "p1", productName: "Payments" }],
+          derivedStatus: null,
+        },
+      ],
+    });
+    render(<ActivityStatusStrip sections={[longSection]} />);
+
+    const card = screen.getByText(longName).closest("li");
+    if (!card) throw new Error("Missing direction card");
+    expect(screen.getByText(longName)).toHaveClass(
+      "min-w-0",
+      "[overflow-wrap:anywhere]",
+      "hyphens-auto",
+    );
+    expect(directionPart(card, "direction-title")).toHaveClass("min-w-0", "flex-wrap");
+    expect(directionPart(card, "direction-meta")).toHaveClass("min-w-0", "max-w-full");
+    expect(directionPart(card, "direction-meta")).toHaveTextContent("Products: Payments");
+  });
+});

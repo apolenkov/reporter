@@ -1,3 +1,4 @@
+import { omitProperties } from "@weeklyreport/shared";
 import { describe, expect, it } from "vitest";
 
 import { envSchema } from "./env.schema";
@@ -144,18 +145,8 @@ describe("envSchema — production fences", () => {
     },
   );
 
-  it("requires SMTP_HOST in production", () => {
-    const { SMTP_HOST: _omit, ...without } = COMPLETE;
-    expect(envSchema.safeParse(without).success).toBe(false);
-  });
-
-  it("requires SMTP_FROM in production", () => {
-    const { SMTP_FROM: _omit, ...without } = COMPLETE;
-    expect(envSchema.safeParse(without).success).toBe(false);
-  });
-
-  it("requires SMTP_PORT in production", () => {
-    const { SMTP_PORT: _omit, ...without } = COMPLETE;
+  it.each(["SMTP_HOST", "SMTP_FROM", "SMTP_PORT"] as const)("requires %s in production", (key) => {
+    const without = omitProperties(COMPLETE, [key]);
     expect(envSchema.safeParse(without).success).toBe(false);
   });
 
@@ -196,7 +187,7 @@ describe("envSchema — production fences", () => {
   });
 
   it("allows absent SMTP_HOST/SMTP_PORT/SMTP_FROM outside production", () => {
-    const { SMTP_HOST: _host, SMTP_PORT: _port, SMTP_FROM: _from, ...without } = COMPLETE;
+    const without = omitProperties(COMPLETE, ["SMTP_HOST", "SMTP_PORT", "SMTP_FROM"]);
     const result = envSchema.safeParse({
       ...without,
       NODE_ENV: "development",
@@ -205,7 +196,7 @@ describe("envSchema — production fences", () => {
   });
 
   it("requires a non-blank release version in production", () => {
-    const { OTEL_SERVICE_VERSION: _omit, ...without } = COMPLETE;
+    const without = omitProperties(COMPLETE, ["OTEL_SERVICE_VERSION"]);
     expect(envSchema.safeParse(without).success).toBe(false);
     expect(
       envSchema.safeParse({
@@ -216,7 +207,7 @@ describe("envSchema — production fences", () => {
   });
 
   it("allows the release version to be absent outside production", () => {
-    const { OTEL_SERVICE_VERSION: _omit, ...without } = COMPLETE;
+    const without = omitProperties(COMPLETE, ["OTEL_SERVICE_VERSION"]);
     expect(envSchema.safeParse({ ...without, NODE_ENV: "development" }).success).toBe(true);
   });
 
@@ -229,13 +220,13 @@ describe("envSchema — production fences", () => {
     "KEYCLOAK_SAML_ISSUER",
     "KEYCLOAK_SAML_CERT",
   ] as const)("requires %s in production when AUTH_DEV_MODE=false", (key) => {
-    const { [key]: _omit, ...without } = COMPLETE;
+    const without = omitProperties(COMPLETE, [key]);
     const result = envSchema.safeParse(without);
     expect(result.success).toBe(false);
   });
 
   it("names the missing SAML var in the production issue path", () => {
-    const { KEYCLOAK_SAML_ISSUER: _omit, ...without } = COMPLETE;
+    const without = omitProperties(COMPLETE, ["KEYCLOAK_SAML_ISSUER"]);
     const result = envSchema.safeParse(without);
     expect(result.success).toBe(false);
     if (!result.success) {
@@ -257,13 +248,12 @@ describe("envSchema — production fences", () => {
   });
 
   it("allows absent SAML vars outside production", () => {
-    const {
-      KEYCLOAK_SAML_CALLBACK_URL: _cb,
-      KEYCLOAK_SAML_ENTRY_POINT: _ep,
-      KEYCLOAK_SAML_ISSUER: _iss,
-      KEYCLOAK_SAML_CERT: _cert,
-      ...without
-    } = COMPLETE;
+    const without = omitProperties(COMPLETE, [
+      "KEYCLOAK_SAML_CALLBACK_URL",
+      "KEYCLOAK_SAML_ENTRY_POINT",
+      "KEYCLOAK_SAML_ISSUER",
+      "KEYCLOAK_SAML_CERT",
+    ]);
     const result = envSchema.safeParse({
       ...without,
       NODE_ENV: "development",

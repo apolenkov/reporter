@@ -31,6 +31,11 @@ import type {
   WeeklyReportScopeSession,
 } from "./weekly-report.service.js";
 
+interface ScopedReader {
+  readonly session: UserSession;
+  readonly sectionScope: Record<string, unknown> | undefined;
+}
+
 @Injectable()
 export class WeeklyReportPrismaRepository implements WeeklyReportRepository {
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
@@ -95,22 +100,21 @@ export class WeeklyReportPrismaRepository implements WeeklyReportRepository {
       // envelope is exposed. This prevents an unauthorized id from becoming
       // an observable empty/active report; admin remains the explicit
       // sectionless-report exception through the shared scope policy.
-      if (session.role !== "admin") {
-        const admitted = await db.report.findFirst({
-          where: {
-            id: reportId,
-            ...publishedReportScopeWhere(session),
-          },
-          select: { id: true },
-        });
-        if (!admitted) return null;
-      }
+      if (!(await this.isPublishedReportAdmitted(db, reportId, session))) return null;
       return this.buildPublishedResult(metadata, session);
     }
 
-    // Only editable/reopened paths load mutable sections. Re-read lifecycle
-    // with the section graph; any transition observed after the initial
-    // metadata read is a stale request and must be retried by the caller.
+    return this.buildEditableResult(db, reportId, { session, sectionScope });
+  }
+
+  // Only editable/reopened paths load mutable sections. Re-read lifecycle
+  // with the section graph; any transition observed after the initial
+  // metadata read is a stale request and must be retried by the caller.
+  private async buildEditableResult(
+    db: PrismaService | Prisma.TransactionClient,
+    reportId: string,
+    { session, sectionScope }: ScopedReader,
+  ): Promise<WeeklyReportRepositoryResult | null> {
     const report = await this.loadReportWithSections(db, reportId, sectionScope);
     if (!report) return null;
 
@@ -174,9 +178,10 @@ export class WeeklyReportPrismaRepository implements WeeklyReportRepository {
   getCompiledHistory(
     session: WeeklyReportScopeSession,
     includeArchive: boolean,
+    reportId?: string,
   ): ReturnType<typeof queryCompiledHistory> {
     guardGroupScope(session);
-    return queryCompiledHistory(this.prisma, session, includeArchive);
+    return queryCompiledHistory(this.prisma, session, { includeArchive, reportId });
   }
 
   getVisibleReportId(reportId: string, session: UserSession): Promise<string | null> {

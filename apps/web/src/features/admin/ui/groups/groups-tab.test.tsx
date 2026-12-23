@@ -405,7 +405,8 @@ describe("GroupsTab — last active group protection", () => {
 
   it("keeps restore busy while the request runs and sends once on a double click", async () => {
     const archived: AdminGroupView = { ...expectDefined(GROUPS[1]), archived: true };
-    const { captured } = renderTab({ groups: [expectDefined(GROUPS[0]), archived] });
+    const other = { ...archived, id: "other", name: "Other" };
+    const { captured } = renderTab({ groups: [expectDefined(GROUPS[0]), archived, other] });
     const save = expectDefined(captured["admin.saveReportingGroup"]);
     const pending = Promise.withResolvers<{ id: string }>();
     save.mutationFn.mockReturnValue(pending.promise);
@@ -421,6 +422,8 @@ describe("GroupsTab — last active group protection", () => {
     await waitFor(() => expect(save.mutationFn).toHaveBeenCalledTimes(1));
     expect(save.calls).toHaveLength(1);
     expect(restore).toHaveAttribute("aria-busy", "true");
+    const idle = screen.getByRole("button", { name: "Restore from archive: Other" });
+    expect(idle).not.toHaveAttribute("aria-busy");
 
     pending.resolve({ id: archived.id });
     await waitFor(() => expect(restore).not.toHaveAttribute("aria-busy"));

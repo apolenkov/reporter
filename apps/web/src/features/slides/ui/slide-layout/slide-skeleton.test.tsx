@@ -36,7 +36,6 @@ describe("SlideSkeleton", () => {
       "overflow-x-auto",
     );
     expect(screen.getByTestId("slide-skeleton-article")).toHaveClass(
-      "slide-canvas",
       "min-w-0",
       "lg:min-w-[var(--slide-canvas-min-w)]",
       "max-w-[var(--slide-canvas-max-w)]",
@@ -67,7 +66,7 @@ describe("SlideSkeleton", () => {
 
     expect(screen.getByTestId("slide-skeleton-head-carousel")).toBeVisible();
     expect(screen.queryByTestId("slide-skeleton-lead-carousel")).toBeNull();
-    expect(container.innerHTML).not.toContain("lg:grid-cols-[minmax(220px,300px)_1fr]");
+    expect(container.innerHTML).not.toContain("lg:grid-cols-[minmax(13.75rem,18.75rem)_1fr]");
     const selectorLines = screen
       .getByTestId("slide-skeleton-head-carousel")
       .querySelectorAll('[data-slot="skeleton"]');

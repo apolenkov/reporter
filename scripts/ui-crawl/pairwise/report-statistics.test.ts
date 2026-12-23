@@ -5,14 +5,16 @@ import { renderMarkdown } from "../report/report.ts";
 import { testContext } from "../states/test-context.fixture.ts";
 import type { Finding, StepRecord } from "../states/types.ts";
 import { pageKey } from "./policy.ts";
-function report(
-  values: readonly (number | null)[],
-  findings: readonly Finding[] = [],
-  key = "/fixture",
-  reason: string | null = null,
-  name = "Action",
-  url = "http://127.0.0.1:50123",
-) {
+interface ReportInput {
+  readonly findings?: readonly Finding[];
+  readonly key?: string;
+  readonly reason?: string | null;
+  readonly name?: string;
+  readonly url?: string;
+}
+function report(values: readonly (number | null)[], input: ReportInput = {}) {
+  const { findings = [], key = "/fixture", reason = null } = input;
+  const { name = "Action", url = "http://127.0.0.1:50123" } = input;
   const steps: StepRecord[] = values.map((responseMs, index) => ({
     name: `${name} ${index}`,
     tag: "button",
@@ -92,12 +94,11 @@ describe("crawler response statistics", () => {
       );
       drainLogs(ctx, { page: key, shot: null });
       const before = JSON.stringify(ctx.findings);
-      const rendered = report(
-        [null],
-        ctx.findings,
+      const rendered = report([null], {
+        findings: ctx.findings,
         key,
-        ["gone: # Missing", "* Not another item"].join(lineBreak),
-      );
+        reason: ["gone: # Missing", "* Not another item"].join(lineBreak),
+      });
 
       expect(rendered).not.toContain("\n# Forged heading");
       expect(rendered).not.toContain("\n* Forged item");
@@ -114,14 +115,10 @@ describe("crawler response statistics", () => {
   );
 
   it("keeps an observed element name and the target inside their report entries", () => {
-    const rendered = report(
-      [null],
-      [],
-      "/fixture",
-      null,
-      "Save\rDraft [x](y)",
-      "http://127.0.0.1:50123 [forged](https://evil.test)",
-    );
+    const rendered = report([null], {
+      name: "Save\rDraft [x](y)",
+      url: "http://127.0.0.1:50123 [forged](https://evil.test)",
+    });
 
     expect(rendered).not.toContain("\r");
     expect(rendered).toContain(String.raw`Save Draft \[x\]\(y\) 0`);

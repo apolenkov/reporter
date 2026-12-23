@@ -11,6 +11,7 @@ import {
 } from "react";
 
 import { useSession } from "../../../../../../shared/lib/auth/session-provider";
+import { isLeaveApproved } from "../../../../../../shared/lib/leave-guard/leave-guard";
 import type { OverviewItemDialogState } from "../lead-section-preview-auth/lead-status-overview-item-editor";
 import { createOverviewInputMemory } from "../overview-active-record/overview-input-memory";
 import {
@@ -54,6 +55,7 @@ function SessionInputMemory({ children }: { readonly children: ReactNode }) {
     // Retained input that still equals what its composer opened with has
     // nothing to lose, so unload is only blocked for edited input.
     const preventUnload = (event: BeforeUnloadEvent) => {
+      if (isLeaveApproved()) return;
       if (
         memory.item.some((dialog) => dialog.draftStore.isDirty()) ||
         memory.plan.some(isPlanInputEdited) ||

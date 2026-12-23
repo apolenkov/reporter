@@ -501,7 +501,7 @@ describe("RiskEditDialog - SDLC stage selector", () => {
     );
   });
 
-  it("renders Save risk and Cancel buttons in the sticky footer", () => {
+  it("renders Save risk and Cancel buttons in the fixed footer", () => {
     render(
       <RiskEditDialog
         open
@@ -516,7 +516,8 @@ describe("RiskEditDialog - SDLC stage selector", () => {
 
     const save = screen.getByRole("button", { name: /Save risk/i });
     const cancel = screen.getByRole("button", { name: /Cancel/i });
-    expect(save.parentElement).toHaveClass("sticky");
+    expect(save.parentElement).toHaveAttribute("data-slot", "dialog-footer");
+    expect(save.closest('[data-slot="dialog-body"]')).toBeNull();
     expect(cancel.parentElement).toBe(save.parentElement);
   });
 

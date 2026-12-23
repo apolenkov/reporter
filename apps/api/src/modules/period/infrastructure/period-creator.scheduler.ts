@@ -12,7 +12,7 @@ import {
   lockAllReminderPolicies,
   synchronizeReminderRulesForReport,
 } from "../../reminders/index.js";
-import type { EnsuredPeriod } from "../application/period-factory.js";
+import type { EnsuredPeriod, PeriodFactorySettings } from "../application/period-factory.js";
 import { ensureCurrentPeriod, PeriodOverlapError } from "../application/period-factory.js";
 import { readMostRecentLivePeriod } from "../application/period-factory-lookup.js";
 import { buildTransition } from "../domain/period-transition.js";
@@ -25,15 +25,14 @@ interface FlipPrisma {
   readonly $transaction: <T>(callback: (tx: Prisma.TransactionClient) => Promise<T>) => Promise<T>;
 }
 
-// Re-assert the selected scheduling boundary and complete draft lifecycle in
-// the WHERE. An admin can move a period into the future after the due scan;
-// that write must win instead of being overwritten by the cron flip.
-export async function flipDueScheduledToOpen(
-  prisma: FlipPrisma,
-  now: Date,
-  logger: Pick<Logger, "log" | "warn">,
-): Promise<void> {
-  const due = await prisma.report.findMany({
+interface DuePeriod {
+  readonly id: string;
+  readonly periodStart: Date;
+  readonly periodEnd: Date;
+}
+
+function findDueScheduled(report: FlipReportDelegate, now: Date): Promise<DuePeriod[]> {
+  return report.findMany({
     where: { periodState: "scheduled", periodStart: { lte: now } },
     orderBy: [{ periodStart: "asc" }, { id: "asc" }],
     select: {
@@ -50,32 +49,47 @@ export async function flipDueScheduledToOpen(
       reopenedAt: true,
     },
   });
+}
+
+// Re-assert the selected scheduling boundary and complete draft lifecycle in
+// the WHERE. An admin can move a period into the future after the due scan;
+// that write must win instead of being overwritten by the cron flip.
+function openScheduledPeriod(prisma: FlipPrisma, row: DuePeriod, now: Date): Promise<number> {
+  return prisma.$transaction(async (tx) => {
+    const policies = await lockAllReminderPolicies(tx);
+    const result = await tx.report.updateMany({
+      where: {
+        id: row.id,
+        periodState: "scheduled",
+        periodStart: { equals: row.periodStart, lte: now },
+        periodEnd: row.periodEnd,
+        status: "draft",
+        periodStatus: "open",
+        archived: false,
+        autoPublished: false,
+        autoArchived: false,
+        publishedAt: null,
+        publishedById: null,
+        reopenedAt: null,
+      },
+      data: buildTransition("open", {}),
+    });
+    if (result.count === 1) {
+      await synchronizeReminderRulesForReport(tx, policies, { reportId: row.id, now });
+    }
+    return result.count;
+  });
+}
+
+export async function flipDueScheduledToOpen(
+  prisma: FlipPrisma,
+  now: Date,
+  logger: Pick<Logger, "log" | "warn">,
+): Promise<void> {
+  const due = await findDueScheduled(prisma.report, now);
 
   for (const row of due) {
-    const count = await prisma.$transaction(async (tx) => {
-      const policies = await lockAllReminderPolicies(tx);
-      const result = await tx.report.updateMany({
-        where: {
-          id: row.id,
-          periodState: "scheduled",
-          periodStart: { equals: row.periodStart, lte: now },
-          periodEnd: row.periodEnd,
-          status: "draft",
-          periodStatus: "open",
-          archived: false,
-          autoPublished: false,
-          autoArchived: false,
-          publishedAt: null,
-          publishedById: null,
-          reopenedAt: null,
-        },
-        data: buildTransition("open", {}),
-      });
-      if (result.count === 1) {
-        await synchronizeReminderRulesForReport(tx, policies, row.id, now);
-      }
-      return result.count;
-    });
+    const count = await openScheduledPeriod(prisma, row, now);
     if (count === 0) {
       logger.log(
         `scheduled→open skipped period=${row.id}: transitioned away from scheduled by a concurrent writer`,
@@ -150,36 +164,44 @@ export class PeriodCreatorScheduler {
       return { created: false, reason: "disabled" };
     }
 
+    const result = await this.ensureNextPeriod(now, settings);
+
+    // Null: nothing to create (see ensureNextPeriod). Not created: a concurrent
+    // login-create won the boundary and owns the log and the audit line. Both
+    // report a no-op.
+    if (!result?.created) {
+      return { created: false, reason: FUTURE_PERIOD_EXISTS };
+    }
+
+    return this.announceCreatedPeriod(result);
+  }
+
+  // Null when the horizon is already covered or the computed range overlaps.
+  private async ensureNextPeriod(
+    now: Date,
+    settings: PeriodFactorySettings,
+  ): Promise<EnsuredPeriod | null> {
     const mostRecent = await readMostRecentLivePeriod(this.prisma.report);
 
     if (mostRecent && mostRecent.periodEnd.getTime() > now.getTime()) {
-      return { created: false, reason: FUTURE_PERIOD_EXISTS };
+      return null;
     }
 
     // The factory owns deadline math, the lifecycle field set and reminder
     // materialisation, so this path stays identical to the lazy login-create;
     // an empty table falls back to `now` as the anchor.
-    const result: EnsuredPeriod | null = await ensureCurrentPeriod(
+    return ensureCurrentPeriod(
       this.prisma,
       mostRecent ? new Date(mostRecent.periodEnd.getTime() + MS_PER_DAY) : now,
-      settings,
-      { now, policyApplicator: this.policyApplicator },
+      { settings, now, policyApplicator: this.policyApplicator },
     ).catch((error: unknown): null => {
       if (!(error instanceof PeriodOverlapError)) throw error;
       this.logger.warn("auto-create skipped: the computed period overlaps an existing range");
       return null;
     });
+  }
 
-    if (result === null) {
-      return { created: false, reason: FUTURE_PERIOD_EXISTS };
-    }
-
-    // A concurrent login-create won the boundary; the winning path owns the
-    // log and the audit line, so this tick reports the same as a no-op.
-    if (!result.created) {
-      return { created: false, reason: FUTURE_PERIOD_EXISTS };
-    }
-
+  private async announceCreatedPeriod(result: EnsuredPeriod): Promise<PeriodTickOutcome> {
     this.logger.log(
       `auto-create period=${result.reportId} state=${result.periodState} (${result.periodStart.toISOString()} → ${result.periodEnd.toISOString()})`,
     );

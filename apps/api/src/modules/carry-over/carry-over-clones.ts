@@ -4,92 +4,117 @@ import {
   type ReportSectionReadModel,
 } from "@weeklyreport/shared";
 
+export type SourceItem = ReportSectionReadModel["items"][number];
+export type SourceDecision = ReportSectionReadModel["decisions"][number];
+
+export interface CarryOverContext {
+  readonly sourceReportId: string;
+  readonly targetReportId: string;
+  readonly carriedAt: Date;
+}
+
+type CarriedRowLink = Pick<
+  CarryOverRecord,
+  "sourceItemId" | "targetItemId" | "sourceDecisionId" | "targetDecisionId"
+>;
+
+function buildCarriedRecord(
+  { sourceReportId, targetReportId, carriedAt }: CarryOverContext,
+  link: CarriedRowLink,
+): CarryOverRecord {
+  return carryOverRecordSchema.parse({
+    id: crypto.randomUUID(),
+    sourceReportId,
+    targetReportId,
+    ...link,
+    status: "completed",
+    carriedAt,
+  });
+}
+
+// Explicit write fields only: the read model's comments, resolution and
+// outcomeHistory extras are dead data past this boundary.
+function projectCarriedItem(item: SourceItem, targetItemId: string): SourceItem {
+  return {
+    id: targetItemId,
+    stableId: item.stableId,
+    projectId: item.projectId,
+    activityId: item.activityId,
+    type: "current",
+    // Legacy next-period plans keep their text. A current-period result
+    // consumes its explicit next-period commitment as the new text.
+    text: item.type === "current" && item.nextStepText?.trim() ? item.nextStepText : item.text,
+    tag: item.tag,
+    // An explicit commitment restarts as planned — entering a new period
+    // must not claim that work has already started. A bare Current
+    // in-progress continues in progress; the carriedOver marker, not a
+    // status rewrite, records that the occurrence is unconfirmed.
+    workflowStatus:
+      item.type === "current" && !item.nextStepText?.trim() ? "in_progress" : "planned",
+    carriedOver: true,
+    // Keep priorityRank; resetting would force re-prioritize every boundary.
+    priorityRank: item.priorityRank,
+    pausedReason: null,
+    nextStepText: null,
+    stageNames: item.stageNames,
+  };
+}
+
 export function cloneCarriedItem(
-  sourceReportId: string,
-  targetReportId: string,
-  item: ReportSectionReadModel["items"][number],
-  carriedAt: Date,
+  item: SourceItem,
+  context: CarryOverContext,
 ): {
-  item: ReportSectionReadModel["items"][number];
+  item: SourceItem;
   record: CarryOverRecord;
 } {
   const targetItemId = crypto.randomUUID();
 
   return {
-    // Explicit write fields only: the read model's comments, resolution and
-    // outcomeHistory extras are dead data past this boundary.
-    item: {
-      id: targetItemId,
-      stableId: item.stableId,
-      projectId: item.projectId,
-      activityId: item.activityId,
-      type: "current",
-      // Legacy next-period plans keep their text. A current-period result
-      // consumes its explicit next-period commitment as the new text.
-      text: item.type === "current" && item.nextStepText?.trim() ? item.nextStepText : item.text,
-      tag: item.tag,
-      // An explicit commitment restarts as planned — entering a new period
-      // must not claim that work has already started. A bare Current
-      // in-progress continues in progress; the carriedOver marker, not a
-      // status rewrite, records that the occurrence is unconfirmed.
-      workflowStatus:
-        item.type === "current" && !item.nextStepText?.trim() ? "in_progress" : "planned",
-      carriedOver: true,
-      // Keep priorityRank; resetting would force re-prioritize every boundary.
-      priorityRank: item.priorityRank,
-      pausedReason: null,
-      nextStepText: null,
-      stageNames: item.stageNames,
-    },
-    record: carryOverRecordSchema.parse({
-      id: crypto.randomUUID(),
-      sourceReportId,
-      targetReportId,
+    item: projectCarriedItem(item, targetItemId),
+    record: buildCarriedRecord(context, {
       sourceItemId: item.id ?? null,
       targetItemId,
       sourceDecisionId: null,
       targetDecisionId: null,
-      status: "completed",
-      carriedAt,
     }),
   };
 }
 
+// Same projection boundary: read-model comments never reach the write side.
+function projectCarriedDecision(
+  decision: SourceDecision,
+  targetDecisionId: string,
+): SourceDecision {
+  return {
+    id: targetDecisionId,
+    stableId: decision.stableId,
+    text: decision.text,
+    owner: decision.owner,
+    deadline: decision.deadline,
+    impact: decision.impact,
+    resolvedAt: null,
+    stageNames: decision.stageNames,
+    productId: decision.productId,
+    activityId: decision.activityId,
+  };
+}
+
 export function cloneUnresolvedDecision(
-  sourceReportId: string,
-  targetReportId: string,
-  decision: ReportSectionReadModel["decisions"][number],
-  carriedAt: Date,
+  decision: SourceDecision,
+  context: CarryOverContext,
 ): {
-  decision: ReportSectionReadModel["decisions"][number];
+  decision: SourceDecision;
   record: CarryOverRecord;
 } {
   const targetDecisionId = crypto.randomUUID();
 
   return {
-    // Same projection boundary: read-model comments never reach the write side.
-    decision: {
-      id: targetDecisionId,
-      stableId: decision.stableId,
-      text: decision.text,
-      owner: decision.owner,
-      deadline: decision.deadline,
-      impact: decision.impact,
-      resolvedAt: null,
-      stageNames: decision.stageNames,
-      productId: decision.productId,
-      activityId: decision.activityId,
-    },
-    record: carryOverRecordSchema.parse({
-      id: crypto.randomUUID(),
-      sourceReportId,
-      targetReportId,
+    decision: projectCarriedDecision(decision, targetDecisionId),
+    record: buildCarriedRecord(context, {
       sourceItemId: null,
       targetItemId: null,
       sourceDecisionId: decision.id ?? null,
       targetDecisionId,
-      status: "completed",
-      carriedAt,
     }),
   };
 }

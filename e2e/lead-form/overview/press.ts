@@ -95,19 +95,7 @@ function definition(name: string): KeyDefinition {
   throw new Error(`Unsupported E2E key: ${name}`);
 }
 
-function nativeFullscreenEscape(spec: string, fullscreen: boolean, platform: NodeJS.Platform) {
-  const nativeCode = FULLSCREEN_ESCAPE_CODES.get(platform);
-  return fullscreen && spec === "Escape" && nativeCode !== undefined
-    ? { nativeVirtualKeyCode: nativeCode }
-    : {};
-}
-
-/** Expands "Control+Enter"-style specs into the CDP key down/up pair. */
-export function keyEvents(
-  spec: string,
-  fullscreen = false,
-  platform = process.platform,
-): readonly [KeyEvent, KeyEvent] {
+function parseKeySpec(spec: string): { readonly name: string; readonly modifiers: number } {
   const parts = spec.split("+");
   const name = parts.pop();
   if (name === undefined) throw new Error("Empty E2E key spec");
@@ -119,12 +107,44 @@ export function keyEvents(
     }
     modifiers += bit;
   }
+  return { name, modifiers };
+}
+
+function nativeFullscreenEscape(spec: string, fullscreen: boolean, platform: NodeJS.Platform) {
+  const nativeCode = FULLSCREEN_ESCAPE_CODES.get(platform);
+  return fullscreen && spec === "Escape" && nativeCode !== undefined
+    ? { nativeVirtualKeyCode: nativeCode }
+    : {};
+}
+
+type KeyEventBase = Omit<KeyEvent, "type" | "text" | "unmodifiedText" | "commands">;
+
+/** Shift turns a caret movement into a selection. */
+function editingCommand(def: KeyDefinition, modifiers: number): string | undefined {
+  return def.command !== undefined && modifiers & SHIFT
+    ? `${def.command}AndModifySelection`
+    : def.command;
+}
+
+function keyDownEvent(base: KeyEventBase, def: KeyDefinition): KeyEvent {
+  const typed = def.text !== undefined && (base.modifiers & ~SHIFT) === 0;
+  const command = editingCommand(def, base.modifiers);
+  return {
+    ...base,
+    type: typed ? "keyDown" : "rawKeyDown",
+    ...(typed ? { text: def.text, unmodifiedText: def.text } : {}),
+    ...(command === undefined ? {} : { commands: [command] }),
+  };
+}
+
+/** Expands "Control+Enter"-style specs into the CDP key down/up pair. */
+export function keyEvents(
+  spec: string,
+  fullscreen = false,
+  platform = process.platform,
+): readonly [KeyEvent, KeyEvent] {
+  const { name, modifiers } = parseKeySpec(spec);
   const def = definition(name);
-  const typed = def.text !== undefined && (modifiers & ~SHIFT) === 0;
-  const command =
-    def.command !== undefined && modifiers & SHIFT
-      ? `${def.command}AndModifySelection`
-      : def.command;
   const base = {
     key: def.key,
     code: def.code,
@@ -132,15 +152,7 @@ export function keyEvents(
     ...nativeFullscreenEscape(spec, fullscreen, platform),
     modifiers,
   };
-  return [
-    {
-      ...base,
-      type: typed ? "keyDown" : "rawKeyDown",
-      ...(typed ? { text: def.text, unmodifiedText: def.text } : {}),
-      ...(command === undefined ? {} : { commands: [command] }),
-    },
-    { ...base, type: "keyUp" },
-  ];
+  return [keyDownEvent(base, def), { ...base, type: "keyUp" }];
 }
 
 interface PageTarget {
@@ -158,24 +170,42 @@ interface PageSocket extends CdpConnection {
   readonly url: string;
 }
 
-async function connect(webSocketUrl: string, signal: AbortSignal): Promise<CdpConnection> {
-  const socket = new WebSocket(webSocketUrl);
-  await new Promise<void>((resolve, reject) => {
-    socket.addEventListener("open", () => resolve(), { once: true });
-    socket.addEventListener("error", () => reject(new Error("CDP connect")), {
-      once: true,
-    });
+function abortError(signal: AbortSignal): Error {
+  return signal.reason instanceof Error
+    ? signal.reason
+    : new Error("CDP connect aborted", { cause: signal.reason });
+}
+
+function awaitSocketOpen(socket: WebSocket, signal: AbortSignal): Promise<void> {
+  return new Promise<void>((resolve, reject) => {
+    socket.addEventListener(
+      "open",
+      () => {
+        resolve();
+      },
+      { once: true },
+    );
+    socket.addEventListener(
+      "error",
+      () => {
+        reject(new Error("CDP connect"));
+      },
+      {
+        once: true,
+      },
+    );
     signal.addEventListener(
       "abort",
-      () =>
-        reject(
-          signal.reason instanceof Error
-            ? signal.reason
-            : new Error("CDP connect aborted", { cause: signal.reason }),
-        ),
+      () => {
+        reject(abortError(signal));
+      },
       { once: true },
     );
   });
+}
+
+/** Pairs each CDP command with the reply that carries the same id. */
+function commandSender(socket: WebSocket): CdpConnection["send"] {
   let counter = 0;
   const waiting = new Map<number, (error: string | undefined) => void>();
   socket.addEventListener("message", (event) => {
@@ -185,15 +215,26 @@ async function connect(webSocketUrl: string, signal: AbortSignal): Promise<CdpCo
     };
     if (reply.id !== undefined) waiting.get(reply.id)?.(reply.error?.message);
   });
-  const send = (method: string, params: object) =>
+  return (method, params) =>
     new Promise<void>((resolve, reject) => {
       counter += 1;
-      waiting.set(counter, (error) =>
-        error === undefined ? resolve() : reject(new Error(`${method}: ${error}`)),
-      );
+      waiting.set(counter, (error) => {
+        if (error === undefined) resolve();
+        else reject(new Error(`${method}: ${error}`));
+      });
       socket.send(JSON.stringify({ id: counter, method, params }));
     });
-  return { send, close: () => socket.close() };
+}
+
+async function connect(webSocketUrl: string, signal: AbortSignal): Promise<CdpConnection> {
+  const socket = new WebSocket(webSocketUrl);
+  await awaitSocketOpen(socket, signal);
+  return {
+    send: commandSender(socket),
+    close: () => {
+      socket.close();
+    },
+  };
 }
 
 const pageSockets = new Map<string, PageSocket>();
@@ -207,25 +248,13 @@ export function releasePressSocket(session: string): void {
   pageSockets.delete(session);
 }
 
-/**
- * Dispatches a key press to the session's page over a direct page socket.
- * Attaching through the browser socket makes agent-browser re-enable its
- * network capture. Fullscreen Escape needs its native key code; the
- * pinned CLI omits it, so the same page socket sends that key too. Other
- * fullscreen keys stay with the native CLI.
- * `run` executes an agent-browser command for the session.
- */
-export async function pressKey(
-  session: string,
-  args: readonly string[],
-  run: (args: readonly string[], session: string) => Promise<Record<string, unknown>>,
-  signal: AbortSignal,
-): Promise<boolean> {
-  if (args.at(0) !== "press") return false;
-  const fullscreen = await run(["eval", "document.fullscreenElement !== null"], session);
-  const isFullscreen = fullscreen.result === true;
-  if (isFullscreen && (args.at(1) !== "Escape" || !FULLSCREEN_ESCAPE_CODES.has(process.platform)))
-    return false;
+interface PressContext {
+  /** Executes an agent-browser command for the session. */
+  readonly run: (args: readonly string[], session: string) => Promise<Record<string, unknown>>;
+  readonly signal: AbortSignal;
+}
+
+async function findPageTarget(session: string, { run, signal }: PressContext): Promise<PageTarget> {
   const { cdpUrl } = await run(["get", "cdp-url"], session);
   const { url } = await run(["get", "url"], session);
   if (typeof cdpUrl !== "string" || typeof url !== "string") {
@@ -235,15 +264,38 @@ export async function pressKey(
   const pages = ((await listing.json()) as PageTarget[]).filter((target) => target.type === "page");
   const page = pages.length === 1 ? pages.at(0) : pages.find((target) => target.url === url);
   if (!page) throw new Error(`No unique page target for ${url}`);
-  let cdp = pageSockets.get(session);
-  if (cdp?.url !== page.webSocketDebuggerUrl) {
-    releasePressSocket(session);
-    cdp = {
-      ...(await connect(page.webSocketDebuggerUrl, signal)),
-      url: page.webSocketDebuggerUrl,
-    };
-    pageSockets.set(session, cdp);
-  }
+  return page;
+}
+
+/** Reuses the session's open page socket, replacing it when the page target changed. */
+async function pageSocket(session: string, url: string, signal: AbortSignal): Promise<PageSocket> {
+  const existing = pageSockets.get(session);
+  if (existing?.url === url) return existing;
+  releasePressSocket(session);
+  const opened = { ...(await connect(url, signal)), url };
+  pageSockets.set(session, opened);
+  return opened;
+}
+
+/**
+ * Dispatches a key press to the session's page over a direct page socket.
+ * Attaching through the browser socket makes agent-browser re-enable its
+ * network capture. Fullscreen Escape needs its native key code; the
+ * pinned CLI omits it, so the same page socket sends that key too. Other
+ * fullscreen keys stay with the native CLI.
+ */
+export async function pressKey(
+  session: string,
+  args: readonly string[],
+  context: PressContext,
+): Promise<boolean> {
+  if (args.at(0) !== "press") return false;
+  const fullscreen = await context.run(["eval", "document.fullscreenElement !== null"], session);
+  const isFullscreen = fullscreen.result === true;
+  if (isFullscreen && (args.at(1) !== "Escape" || !FULLSCREEN_ESCAPE_CODES.has(process.platform)))
+    return false;
+  const page = await findPageTarget(session, context);
+  const cdp = await pageSocket(session, page.webSocketDebuggerUrl, context.signal);
   for (const event of keyEvents(String(args.at(1)), isFullscreen)) {
     await cdp.send("Input.dispatchKeyEvent", event);
   }

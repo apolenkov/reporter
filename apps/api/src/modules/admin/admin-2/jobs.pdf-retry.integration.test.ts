@@ -177,6 +177,7 @@ describe("JobsService — pdf-export generation retry (Postgres + BullMQ integra
         retryPdfExportGeneration: retrySpy,
         // The exact DB-backed page query the bootstrap wires.
         listPdfRecoveryJobs: (page) => listPdfRecoveryPage(prisma, page),
+        getOrganizationTimeZone: () => Promise.resolve("UTC"),
       },
       createNullLogger(),
     );
@@ -195,25 +196,27 @@ describe("JobsService — pdf-export generation retry (Postgres + BullMQ integra
         templateVersion: "phase-2-pdf-v1",
         artifactUrl: null,
       },
-      testData.head.id,
-      publishedReportSnapshotSchema.parse(
-        publishedSnapshotFixture({
-          reportId: testData.report.id,
-          periodStart: testData.report.periodStart,
-          periodEnd: testData.report.periodEnd,
-          deadline: testData.report.deadline,
-          publishedAt: testData.report.publishedAt ?? new Date(),
-          sectionOwners: [
-            {
-              reportSectionId: testData.section.id,
-              authorId: testData.lead.id,
-              authorName: testData.lead.name,
-              groupId: TEST_IDS.group,
-              groupName: "Test Group",
-            },
-          ],
-        }),
-      ),
+      {
+        requestedBy: testData.head.id,
+        publicationSnapshot: publishedReportSnapshotSchema.parse(
+          publishedSnapshotFixture({
+            reportId: testData.report.id,
+            periodStart: testData.report.periodStart,
+            periodEnd: testData.report.periodEnd,
+            deadline: testData.report.deadline,
+            publishedAt: testData.report.publishedAt ?? new Date(),
+            sectionOwners: [
+              {
+                reportSectionId: testData.section.id,
+                authorId: testData.lead.id,
+                authorName: testData.lead.name,
+                groupId: TEST_IDS.group,
+                groupName: "Test Group",
+              },
+            ],
+          }),
+        ),
+      },
     );
   }
 
@@ -385,7 +388,9 @@ describe("JobsService — pdf-export generation retry (Postgres + BullMQ integra
     try {
       // Bounded entry check: a timeout rejects here — it never releases the
       // gate as if the intended ordering had happened.
-      await waitForCondition(() => expect(hold.isEntered()).toBe(true));
+      await waitForCondition(() => {
+        expect(hold.isEntered()).toBe(true);
+      });
       secondPromise = jobsService.retryFailed({
         queue: QUEUE_NAME,
         jobId: queueJobId(jobId, 1),

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
   INVISIBLE_TEXT_MESSAGE,
@@ -11,10 +11,11 @@ import {
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 
+import { dialogOverlay } from "../../../../test-utils/dialog-overlay";
 import { PauseReasonDialog } from "./pause-reason-dialog";
 
 describe("PauseReasonDialog", () => {
-  it("keeps the dialog viewport-bounded with actions in a sticky footer", () => {
+  it("keeps the dialog viewport-bounded with actions outside the scrolling body", () => {
     render(
       <PauseReasonDialog
         open
@@ -25,8 +26,11 @@ describe("PauseReasonDialog", () => {
     );
 
     const dialog = screen.getByRole("dialog");
-    expect(dialog).toHaveClass("max-h-[calc(100dvh-2rem)]", "overflow-y-auto");
-    expect(screen.getByRole("button", { name: "Pause" }).parentElement).toHaveClass("sticky");
+    const body = dialog.querySelector('[data-slot="dialog-body"]');
+    expect(dialog).toHaveClass("max-h-[calc(100dvh-2rem)]");
+    expect(body).toHaveClass("overflow-y-auto");
+    expect(body).not.toContainElement(screen.getByRole("button", { name: "Pause" }));
+    expect(dialog).toContainElement(screen.getByRole("button", { name: "Pause" }));
   });
 
   it("keeps Pause disabled until a non-blank reason is entered", async () => {
@@ -247,7 +251,7 @@ describe("PauseReasonDialog — a11y (dialog-listbox-a11y)", () => {
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
 
-  it("calls onCancel when the backdrop (role=presentation) is clicked", () => {
+  it("calls onCancel when the backdrop (role=presentation) is clicked", async () => {
     const onCancel = vi.fn();
     render(
       <PauseReasonDialog
@@ -258,10 +262,8 @@ describe("PauseReasonDialog — a11y (dialog-listbox-a11y)", () => {
       />,
     );
 
-    const backdrop = document.querySelector('[role="presentation"]');
-    expect(backdrop).not.toBeNull();
-    if (!backdrop) return;
-    fireEvent.click(backdrop);
+    const backdrop = dialogOverlay();
+    await userEvent.click(backdrop);
 
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
@@ -279,15 +281,15 @@ describe("PauseReasonDialog — a11y (dialog-listbox-a11y)", () => {
     const reason = screen.getByLabelText("Reason *");
     const pause = screen.getByRole("button", { name: "Pause" });
 
-    // Fill the reason so Pause is enabled and therefore focusable, making it
-    // the surface's LAST focusable control.
     await userEvent.type(reason, "blocked upstream");
-    pause.focus();
-    expect(pause).toHaveFocus();
+    act(() => pause.focus());
 
-    fireEvent.keyDown(document, { key: "Tab" });
-
+    await userEvent.tab();
+    expect(screen.getByRole("button", { name: "Close" })).toHaveFocus();
+    await userEvent.tab();
     expect(reason).toHaveFocus();
+    await userEvent.tab({ shift: true });
+    expect(screen.getByRole("button", { name: "Close" })).toHaveFocus();
   });
 
   it("returns focus to the trigger when the dialog closes", async () => {
@@ -319,6 +321,35 @@ describe("PauseReasonDialog — a11y (dialog-listbox-a11y)", () => {
 
     fireEvent.keyDown(document, { key: "Escape" });
 
-    expect(trigger).toHaveFocus();
+    await waitFor(() => expect(trigger).toHaveFocus());
   });
+
+  it.each(["Escape", "backdrop", "Cancel"] as const)(
+    "asks before %s drops a changed reason",
+    async (way) => {
+      const user = userEvent.setup();
+      const onCancel = vi.fn();
+      render(
+        <PauseReasonDialog
+          open
+          preview="Implement CI pipeline"
+          initialReason="was on hold"
+          onConfirm={vi.fn()}
+          onCancel={onCancel}
+        />,
+      );
+      await user.type(screen.getByLabelText("Reason *"), " again");
+
+      if (way === "Escape") await user.keyboard("{Escape}");
+      else if (way === "backdrop") await user.click(dialogOverlay());
+      else await user.click(screen.getByRole("button", { name: "Cancel" }));
+      await user.click(screen.getByRole("button", { name: "Keep editing" }));
+      expect(onCancel).not.toHaveBeenCalled();
+      expect(screen.getByLabelText("Reason *")).toHaveValue("was on hold again");
+
+      await user.keyboard("{Escape}");
+      await user.click(screen.getByRole("button", { name: "Discard" }));
+      expect(onCancel).toHaveBeenCalledOnce();
+    },
+  );
 });

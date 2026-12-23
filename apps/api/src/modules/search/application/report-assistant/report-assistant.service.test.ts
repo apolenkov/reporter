@@ -105,15 +105,7 @@ const createHarness = (plan: unknown, options: HarnessOptions = {}): Harness => 
     listSources: vi.fn().mockResolvedValue([source]),
     loadOccurrences: vi
       .fn()
-      .mockResolvedValue([
-        occurrence(
-          options.recordText,
-          options.authorName,
-          options.additionalSections,
-          options.decisions,
-          options.activities,
-        ),
-      ]),
+      .mockResolvedValue([occurrence(options.recordText, options.authorName, options)]),
     getAuthorizationSnapshot: vi
       .fn()
       .mockImplementation(
@@ -372,9 +364,15 @@ describe("ReportAssistantService", () => {
       }
       markFetchStarted?.();
       return new Promise<Response>((resolve) => {
-        providerSignal.addEventListener("abort", () => resolve(rejectWith(providerSignal.reason)), {
-          once: true,
-        });
+        providerSignal.addEventListener(
+          "abort",
+          () => {
+            resolve(rejectWith(providerSignal.reason));
+          },
+          {
+            once: true,
+          },
+        );
       });
     });
     const transport = new OpenAiCompatibleTransport({

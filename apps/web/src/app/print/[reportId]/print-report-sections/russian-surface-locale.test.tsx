@@ -121,7 +121,7 @@ function makeWeeklyReportData(): WeeklyReportReadModel {
 }
 
 describe("Russian locale surfaces", () => {
-  it("renders Russian validation errors and heading in DecisionEditDialog", () => {
+  it("renders Russian validation errors and heading in DecisionEditDialog", async () => {
     render(
       <I18nProvider initialLocale="ru">
         <DecisionEditDialog
@@ -140,7 +140,7 @@ describe("Russian locale surfaces", () => {
     expect(screen.getByText("Добавить решение")).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Сохранить решение" }));
 
-    expect(screen.getByText("Текст решения: обязательное поле")).toBeVisible();
+    expect(await screen.findByText("Текст решения: обязательное поле")).toBeVisible();
     expect(screen.getByText("Влияние: обязательное поле")).toBeVisible();
     expect(screen.getByText("Выберите хотя бы один этап.")).toBeVisible();
 
@@ -217,7 +217,7 @@ describe("Russian locale surfaces", () => {
 
     render(<PrintReportTemplate data={data} locale="ru" />);
 
-    expect(screen.getByText(/Отправили отчёт: 1 из 2/)).toBeVisible();
+    expect(screen.getByText(/Отправили отчёт: 1 из 2 лидов/)).toBeVisible();
     expect(screen.getAllByText("Под риском").length).toBeGreaterThan(0);
     expect(screen.getByText(/Разработка · ИП/)).toBeVisible();
     expect(screen.getByText(/Влияние: Сдвиг релиза/)).toBeVisible();

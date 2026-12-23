@@ -95,6 +95,7 @@ export function buildWrapper(
     },
     { path: ["reports", "myHistory"], query: { items: [] } },
     { path: ["leadForm", "retainedIncompleteRecords"] },
+    { path: ["leadForm", "statusOverview"] },
     {
       path: ["leadForm", "byPeriod"],
       query: () => ({

@@ -29,11 +29,7 @@ import {
   waitDraftSaved,
   waitScope,
 } from "../helpers.js";
-import {
-  addRecoveryRisk,
-  assertOverviewEditingUnavailable,
-  assertOwnSavePayload,
-} from "./navigation.deck.fixtures.js";
+import { addRecoveryRisk, assertOwnSavePayload } from "./navigation.deck.fixtures.js";
 import {
   ACTIVITY_ENTRY,
   ARCHIVE_NAME,
@@ -101,7 +97,7 @@ void test("Report and Slides preserve the selected period and record visibility"
   assert.equal(overview.includes(LEAD_FORM_FIXTURE.foreignText), false);
   await clickViewMode("Slides");
   await waitText(LEAD_FORM_FIXTURE.foreignText);
-  await assertAttribute("link", "Slides", "aria-current", "page");
+  await assertAttribute("link", "Slides", { attribute: "aria-current", value: "page" });
   assert.equal(new URL(await getUrl()).pathname, `/reporter/report/${LEAD_FORM_FIXTURE.reportId}`);
   await reload();
   await waitText(LEAD_FORM_FIXTURE.foreignText);
@@ -149,7 +145,7 @@ void test("repeated archive toggles never raise a React update-depth error", asy
   for (let round = 0; round < 6; round += 1) {
     const on = round % 2 === 0;
     await findRole("switch", ARCHIVE_NAME, "click");
-    await assertAttribute("switch", ARCHIVE_NAME, "aria-checked", String(on));
+    await assertAttribute("switch", ARCHIVE_NAME, { attribute: "aria-checked", value: String(on) });
     await openPeriodPicker();
     assert.equal(await archivedOptions(), on ? 4 : 0);
     await command(["press", "Escape"]);
@@ -169,7 +165,7 @@ void test("repeated archive toggles never raise a React update-depth error", asy
 
 void test("period navigation and archive filters open read-only history", async () => {
   await openReadOnlyReport("slides");
-  await assertAttribute("button", "Next period", "aria-disabled", "true");
+  await assertAttribute("button", "Next period", { attribute: "aria-disabled", value: "true" });
   await findRole("button", "Previous period", "click");
   await waitText("Viewing past period. This section is read-only.");
   const historyUrl = new URL(await getUrl()).pathname;
@@ -180,9 +176,12 @@ void test("period navigation and archive filters open read-only history", async 
   const hiddenArchive = namedRefs(await snapshot(), "option", (name) => name.includes("Archived"));
   assert.equal(hiddenArchive.length, 0);
   await command(["press", "Escape"]);
-  await assertAttribute("combobox", SELECT_REPORTING_PERIOD, "aria-expanded", "false");
+  await assertAttribute("combobox", SELECT_REPORTING_PERIOD, {
+    attribute: "aria-expanded",
+    value: "false",
+  });
   await findRole("switch", ARCHIVE_NAME, "click");
-  await assertAttribute("switch", ARCHIVE_NAME, "aria-checked", "true");
+  await assertAttribute("switch", ARCHIVE_NAME, { attribute: "aria-checked", value: "true" });
   await openPeriodPicker();
   const archived = namedRefs(await snapshot(), "option", (name) => name.includes("Archived"));
   assert.equal(archived.length, 4);
@@ -195,9 +194,9 @@ void test("period navigation and archive filters open read-only history", async 
     `**/reporter/report/${LEAD_FORM_FIXTURE.oldestArchiveReportId}?mode=slides`,
   ]);
   await waitText("Viewing past period. This section is read-only.");
-  await assertAttribute("button", "Previous period", "disabled", "");
+  await assertAttribute("button", "Previous period", { attribute: "disabled", value: "" });
   await findRole("switch", ARCHIVE_NAME, "click");
-  await assertAttribute("switch", ARCHIVE_NAME, "aria-checked", "false");
+  await assertAttribute("switch", ARCHIVE_NAME, { attribute: "aria-checked", value: "false" });
   await openPeriodPicker();
   assert.equal(
     namedRefs(await snapshot(), "option", (name) => name.includes("Archived")).length,
@@ -207,7 +206,7 @@ void test("period navigation and archive filters open read-only history", async 
   await command(["press", "Enter"]);
   await command(["wait", "--url", `**/reporter/report/${LEAD_FORM_FIXTURE.reportId}?mode=slides`]);
   await waitText(LEAD_FORM_FIXTURE.currentText);
-  await assertAttribute("button", "Next period", "aria-disabled", "true");
+  await assertAttribute("button", "Next period", { attribute: "aria-disabled", value: "true" });
   await openPeriodPicker();
   await command(["press", "ArrowDown"]);
   await command(["press", "Enter"]);
@@ -230,7 +229,7 @@ void test("period listbox touch swipes move between Current and read-only histor
     "(() => { document.body.style.paddingTop = '0px'; scrollTo(0, 60); return true; })()",
   ]);
   await findRole("switch", ARCHIVE_NAME, "click");
-  await assertAttribute("switch", ARCHIVE_NAME, "aria-checked", "true");
+  await assertAttribute("switch", ARCHIVE_NAME, { attribute: "aria-checked", value: "true" });
   await openPeriodPicker();
   const options = namedRefs(
     scopeSnapshot(await snapshot(), "listbox", "Reporting period"),
@@ -243,7 +242,7 @@ void test("period listbox touch swipes move between Current and read-only histor
   assert.ok(current.name.includes("(Current)"));
   assert.ok(previous);
   assert.equal(previous.name, PREVIOUS_PERIOD_DATE_RANGE);
-  await assertAttribute("option", current.name, "aria-selected", "true");
+  await assertAttribute("option", current.name, { attribute: "aria-selected", value: "true" });
   await swipeOpenPeriodListbox("right");
   await command([
     "wait",
@@ -266,7 +265,10 @@ void test("period listbox touch swipes move between Current and read-only histor
   await assertVisibility("Mine only");
   await assertNoReportWrites();
   await command(["press", "Escape"]);
-  await assertAttribute("combobox", SELECT_REPORTING_PERIOD, "aria-expanded", "false");
+  await assertAttribute("combobox", SELECT_REPORTING_PERIOD, {
+    attribute: "aria-expanded",
+    value: "false",
+  });
   // The read-only status line and the two-option listbox sit higher than the Current
   // listbox, so push the page further down for the second swipe origin.
   await command(["eval", "document.body.style.paddingTop = '80px'"]);
@@ -283,14 +285,14 @@ void test("period listbox touch swipes move between Current and read-only histor
   await swipeOpenPeriodListbox("left");
   await command(["wait", "--url", `**/reporter/report/${LEAD_FORM_FIXTURE.reportId}?mode=slides`]);
   await waitText(LEAD_FORM_FIXTURE.currentText);
-  await assertAttribute("button", "Next period", "aria-disabled", "true");
+  await assertAttribute("button", "Next period", { attribute: "aria-disabled", value: "true" });
   await command(["press", "Escape"]);
   await openPeriodPicker();
-  await assertAttribute("option", current.name, "aria-selected", "true");
+  await assertAttribute("option", current.name, { attribute: "aria-selected", value: "true" });
   await command(["press", "Escape"]);
   await reload();
   await waitText(LEAD_FORM_FIXTURE.currentText);
-  await assertAttribute("button", "Next period", "aria-disabled", "true");
+  await assertAttribute("button", "Next period", { attribute: "aria-disabled", value: "true" });
   await assertNoReportWrites();
 });
 
@@ -301,7 +303,7 @@ void test("Everyone preserves foreign record read-only boundaries", async () => 
   const name = await rowName(LEAD_FORM_FIXTURE.foreignText);
   await findRole("button", name, "click");
   const collapse = name.replace(": expand full details for ", ": collapse full details for ");
-  await assertAttribute("button", collapse, "aria-expanded", "true");
+  await assertAttribute("button", collapse, { attribute: "aria-expanded", value: "true" });
   const expanded = await snapshot();
   assert.equal(
     namedRefs(
@@ -390,24 +392,29 @@ void test("Status overview initial read failure recovers through Try again", asy
 });
 
 void test("required Slides read failure recovers through Retry", async () => {
-  await loginAsLead();
-  await command(["network", "requests"]);
+  await openReadOnlyReport("slides");
   const route = "**/trpc/*leadForm.byPeriod*";
   await command(["network", "route", route, "--abort"]);
   try {
-    await open(`/reporter/report/${LEAD_FORM_FIXTURE.reportId}?mode=slides`);
+    // The server reads the report for a document, so only an in-app transition reads it here.
+    await findRole("button", "Previous period", "click");
+    await command([
+      "wait",
+      "--url",
+      `**/reporter/report/${LEAD_FORM_FIXTURE.previousReportId}?mode=slides`,
+    ]);
     await waitText("Slides could not load");
     assert.ok(await isVisible(await roleRef("button", "Retry")));
   } finally {
     await command(["network", "unroute", route]);
   }
   await findRole("button", "Retry", "click");
-  await waitText(LEAD_FORM_FIXTURE.currentText);
-  await assertScope("group", DECK_NAME);
+  await waitScope({ role: "group", name: DECK_NAME });
+  await waitText("Viewing past period. This section is read-only.");
   await assertNoReportWrites();
 });
 
-void test("Overview editing read failure preserves data and recovers through Retry editing", async () => {
+void test("Overview refresh failure keeps the form editable and recovers through Retry", async () => {
   await openReadOnlyReport();
   const route = "**/trpc/*leadForm.byPeriod*";
   const risk = "E2E editing read recovery risk";
@@ -415,9 +422,10 @@ void test("Overview editing read failure preserves data and recovers through Ret
   await command(["network", "route", route, "--abort"]);
   try {
     await addRecoveryRisk(risk);
-    await waitText("Editing is temporarily unavailable. Overview remains read-only.");
-    await waitText("Retry editing");
-    await assertOverviewEditingUnavailable();
+    await waitText("Could not refresh. Showing data as of");
+    await waitButton("Retry");
+    await waitButton("+ Risk");
+    assert.equal(scopeCount(await snapshot(), "button", /^Retry(?:ing)? editing/), 0);
     assert.ok(
       (await trackedRequests()).some(
         ({ url, method, status }) =>
@@ -431,19 +439,17 @@ void test("Overview editing read failure preserves data and recovers through Ret
   await command(["network", "requests", "--clear"]);
   try {
     await setOffline(true);
-    await findRole("button", "Retry editing", "click");
-    await waitText("Retrying editing…");
-    await assertAttribute("button", "Retrying editing…", "aria-busy", "true");
-    assert.equal(refsByRole(await snapshot(), "button", "Retry editing").length, 0);
-    await assertOverviewEditingUnavailable();
+    await findRole("button", "Retry", "click");
+    await waitButton("Retry", { busy: true });
+    await waitButton("+ Risk");
   } finally {
     await setOffline(false);
   }
+  await waitButton("Retry", { present: false });
   await continueToWriteStep();
   await waitButton("+ Risk");
   await assertScope("region", "Status overview");
   assert.ok(await isVisible(await roleRef("textbox", ACTIVITY_ENTRY)));
-  assert.equal(scopeCount(await snapshot(), "button", /^Retry(?:ing)? editing/), 0);
   await reload();
   await continueToWriteStep();
   await waitText(LEAD_FORM_FIXTURE.currentText);

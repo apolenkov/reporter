@@ -45,6 +45,14 @@ function getReminderExecutionId(data: unknown): string | null {
   return null;
 }
 
+function isNonEmptyString(value: unknown): value is string {
+  return typeof value === "string" && value.length > 0;
+}
+
+function isPositiveInteger(value: unknown): value is number {
+  return typeof value === "number" && Number.isInteger(value) && value >= 1;
+}
+
 // Reads the non-credential identity a pdf-export job payload claims. A
 // missing or malformed identity fails closed: the generation-bound retry
 // cannot bind the queue job to a durable export row without all four fields,
@@ -58,31 +66,19 @@ function getPdfExportIdentity(queueJobId: string, data: unknown): AdminPdfExport
     requestedBy?: unknown;
     generation?: unknown;
   };
-  if (typeof payload.jobId !== "string" || payload.jobId.length === 0) {
-    return null;
-  }
-  if (typeof payload.reportId !== "string" || payload.reportId.length === 0) {
-    return null;
-  }
-  if (typeof payload.requestedBy !== "string" || payload.requestedBy.length === 0) {
-    return null;
-  }
+  const { jobId, reportId, requestedBy, generation } = payload;
   if (
-    typeof payload.generation !== "number" ||
-    !Number.isInteger(payload.generation) ||
-    payload.generation < 1
+    !isNonEmptyString(jobId) ||
+    !isNonEmptyString(reportId) ||
+    !isNonEmptyString(requestedBy) ||
+    !isPositiveInteger(generation)
   ) {
     return null;
   }
-  if (queueJobId !== `${payload.jobId}-g${payload.generation}`) {
+  if (queueJobId !== `${jobId}-g${generation}`) {
     return null;
   }
-  return {
-    jobId: payload.jobId,
-    reportId: payload.reportId,
-    requestedBy: payload.requestedBy,
-    generation: payload.generation,
-  };
+  return { jobId, reportId, requestedBy, generation };
 }
 
 function getDomainReference(

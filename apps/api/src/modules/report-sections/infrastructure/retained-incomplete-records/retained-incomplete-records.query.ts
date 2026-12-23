@@ -39,17 +39,15 @@ export async function queryCurrentFormReportId(
 }
 
 /**
- * Reads one own source section for private recovery. Ownership and the
- * actor's current active authoring role are part of the same statement that
- * selects the section, so a foreign, demoted or deactivated actor gets the
- * same empty answer as a missing source. Read-only: it never provisions a
- * section and writes nothing.
+ * Ownership and the actor's current active authoring role are part of the same
+ * statement that selects the section, so a foreign, demoted or deactivated
+ * actor gets the same empty answer as a missing source.
  */
-export async function queryRetainedSource(
+function findOwnSourceRow(
   prisma: PrismaService,
   { actorId, reportId, reportSectionId }: RetainedSourceRequest,
-): Promise<RetainedSource | null> {
-  const row = await prisma.reportSection.findFirst({
+) {
+  return prisma.reportSection.findFirst({
     where: {
       id: reportSectionId,
       reportId,
@@ -61,6 +59,17 @@ export async function queryRetainedSource(
     },
     relationLoadStrategy: "join",
   });
+}
+
+/**
+ * Reads one own source section for private recovery. Read-only: it never
+ * provisions a section and writes nothing.
+ */
+export async function queryRetainedSource(
+  prisma: PrismaService,
+  request: RetainedSourceRequest,
+): Promise<RetainedSource | null> {
+  const row = await findOwnSourceRow(prisma, request);
   if (!row) return null;
 
   const { report, ...sectionRow } = row;

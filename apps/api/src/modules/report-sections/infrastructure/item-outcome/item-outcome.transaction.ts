@@ -122,42 +122,139 @@ function validateOutcomeItem(
   if (violation) throw new ReportSectionDomainError(violation.code, violation.message);
 }
 
+type LoadedTarget = Awaited<ReturnType<typeof loadOutcomeTarget>>;
+type PlanStates = ReturnType<typeof promoteItemTransition>;
+
+interface IdentifiedSource {
+  readonly source: Item;
+  readonly stableId: string;
+}
+
+interface PlanEvent {
+  readonly commandId: string;
+  readonly stableId: string;
+  readonly outcome: "restore" | "plan_next" | "promote";
+  readonly transition: PlanStates;
+  readonly reversesEventId: string | null;
+}
+
+async function loadAdmissibleSource(
+  tx: Prisma.TransactionClient,
+  section: ReportSectionReadModel,
+  command: ResolvePlanInput,
+): Promise<IdentifiedSource> {
+  const source = await resolveOutcomeSource(tx, section, command);
+  const stableId = source.stableId;
+  if (!stableId) throw new LeadFormIntegrityError("This plan has no durable identity.");
+  if (command.source.kind === "prior" && section.items.length >= MAX_RECORDS_PER_SECTION_SAVE) {
+    throw new LeadFormConstraintError("This section has reached its item limit.");
+  }
+  return { source, stableId };
+}
+
+function requireSectionRecord(
+  section: ReportSectionReadModel,
+  recordId: string,
+  unavailableMessage: string,
+): IdentifiedSource {
+  const source = section.items.find((item) => item.id === recordId);
+  if (!source?.stableId) throw new LeadFormDomainError(unavailableMessage);
+  return { source, stableId: source.stableId };
+}
+
+function validateTransitionedItem(
+  section: ReportSectionReadModel,
+  source: Item,
+  { afterState }: PlanStates,
+): void {
+  validateOutcomeItem(section, {
+    ...source,
+    ...afterState,
+    text: afterState.text ?? source.text,
+    resolution: null,
+  });
+}
+
+async function createPlanEvent(
+  tx: Prisma.TransactionClient,
+  { section, requestHash, actor }: LoadedTarget,
+  { commandId, stableId, outcome, transition, reversesEventId }: PlanEvent,
+): Promise<void> {
+  await tx.itemOutcomeEvent.create({
+    data: {
+      id: commandId,
+      reportSectionId: section.reportSectionId,
+      stableId,
+      requestHash,
+      outcome,
+      actorId: actor.id,
+      actorName: actor.name,
+      beforeState: transition.beforeState,
+      afterState: transition.afterState,
+      reversesEventId,
+    },
+  });
+}
+
+async function resolvePlanInTransaction(
+  tx: Prisma.TransactionClient,
+  command: ResolvePlanInput,
+  userId: string,
+): Promise<ItemOutcomeResult> {
+  const target = await loadOutcomeTarget(tx, command, { userId, operation: "resolve" });
+  if (target.replay) return target.replay;
+  const { source, stableId } = await loadAdmissibleSource(tx, target.section, command);
+  const transition = resolveItemTransition(source, command);
+  const candidate = outcomeCandidate(source, command, transition);
+  validateOutcomeItem(target.section, candidate);
+  // Source locks precede the write trigger's shared semantic-generation row.
+  await advanceOutcomeVersion(tx, command);
+  await writeResolvedOutcome(tx, command, {
+    sectionId: target.section.reportSectionId,
+    requestHash: target.requestHash,
+    actor: target.actor,
+    stableId,
+    transition,
+    candidate,
+    previousCarriedOver: source.carriedOver,
+  });
+  return readOutcomeResult(tx, target, stableId);
+}
+
 export async function resolvePlanTx(
   prisma: PrismaService,
   command: ResolvePlanInput,
   userId: string,
 ): Promise<ItemOutcomeResult> {
-  return prisma.$transaction(
-    async (tx) => {
-      const target = await loadOutcomeTarget(tx, command, userId, "resolve");
-      if (target.replay) return target.replay;
-      const source = await resolveOutcomeSource(tx, target.section, command);
-      const stableId = source.stableId;
-      if (!stableId) throw new LeadFormIntegrityError("This plan has no durable identity.");
-      if (
-        command.source.kind === "prior" &&
-        target.section.items.length >= MAX_RECORDS_PER_SECTION_SAVE
-      ) {
-        throw new LeadFormConstraintError("This section has reached its item limit.");
-      }
-      const transition = resolveItemTransition(source, command);
-      const candidate = outcomeCandidate(source, command, transition);
-      validateOutcomeItem(target.section, candidate);
-      // Source locks precede the write trigger's shared semantic-generation row.
-      await advanceOutcomeVersion(tx, command);
-      await writeResolvedOutcome(tx, command, {
-        sectionId: target.section.reportSectionId,
-        requestHash: target.requestHash,
-        actor: target.actor,
-        stableId,
-        transition,
-        candidate,
-        previousCarriedOver: source.carriedOver,
-      });
-      return readOutcomeResult(tx, target.section.reportSectionId, stableId, target.actor.id);
-    },
-    { timeout: 15_000 },
+  return prisma.$transaction((tx) => resolvePlanInTransaction(tx, command, userId), {
+    timeout: 15_000,
+  });
+}
+
+async function restorePlanInTransaction(
+  tx: Prisma.TransactionClient,
+  command: RestorePlanInput,
+  userId: string,
+): Promise<ItemOutcomeResult> {
+  const target = await loadOutcomeTarget(tx, command, { userId, operation: "restore" });
+  if (target.replay) return target.replay;
+  const { source, stableId } = requireSectionRecord(
+    target.section,
+    command.recordId,
+    "This plan is no longer available. Reload the report.",
   );
+  const transition = restoreItemTransition(source);
+  validateTransitionedItem(target.section, source, transition);
+  await advanceOutcomeVersion(tx, command);
+  await createPlanEvent(tx, target, {
+    commandId: command.commandId,
+    stableId,
+    outcome: "restore",
+    transition,
+    reversesEventId: transition.reversesEventId,
+  });
+  await writeRestoredOutcome(tx, command, { source, transition });
+  return readOutcomeResult(tx, target, stableId);
 }
 
 export async function restorePlanTx(
@@ -165,45 +262,57 @@ export async function restorePlanTx(
   command: RestorePlanInput,
   userId: string,
 ): Promise<ItemOutcomeResult> {
-  return prisma.$transaction(
-    async (tx) => {
-      const target = await loadOutcomeTarget(tx, command, userId, "restore");
-      if (target.replay) return target.replay;
-      const source = target.section.items.find((item) => item.id === command.recordId);
-      if (!source?.stableId)
-        throw new LeadFormDomainError("This plan is no longer available. Reload the report.");
-      const transition = restoreItemTransition(source);
-      validateOutcomeItem(target.section, {
-        ...source,
-        ...transition.afterState,
-        text: transition.afterState.text ?? source.text,
-        resolution: null,
-      });
-      await advanceOutcomeVersion(tx, command);
-      await tx.itemOutcomeEvent.create({
-        data: {
-          id: command.commandId,
-          reportSectionId: target.section.reportSectionId,
-          stableId: source.stableId,
-          requestHash: target.requestHash,
-          outcome: "restore",
-          actorId: target.actor.id,
-          actorName: target.actor.name,
-          beforeState: transition.beforeState,
-          afterState: transition.afterState,
-          reversesEventId: transition.reversesEventId,
-        },
-      });
-      await writeRestoredOutcome(tx, command, source, transition);
-      return readOutcomeResult(
-        tx,
-        target.section.reportSectionId,
-        source.stableId,
-        target.actor.id,
-      );
+  return prisma.$transaction((tx) => restorePlanInTransaction(tx, command, userId), {
+    timeout: 15_000,
+  });
+}
+
+interface PromotedRecord extends IdentifiedSource {
+  readonly transition: PlanStates;
+}
+
+async function writePromotedItem(
+  tx: Prisma.TransactionClient,
+  reportSectionId: string,
+  { source, stableId, transition }: PromotedRecord,
+): Promise<void> {
+  await tx.item.update({
+    where: {
+      reportSectionId_stableId: { reportSectionId, stableId },
     },
-    { timeout: 15_000 },
+    data: {
+      ...transition.afterState,
+      text: transition.afterState.text ?? source.text,
+      carriedOver: false,
+      resolution: Prisma.DbNull,
+    },
+  });
+}
+
+async function promotePlanInTransaction(
+  tx: Prisma.TransactionClient,
+  command: PromotePlanInput,
+  userId: string,
+): Promise<ItemOutcomeResult> {
+  const target = await loadOutcomeTarget(tx, command, { userId, operation: "promote" });
+  if (target.replay) return target.replay;
+  const { source, stableId } = requireSectionRecord(
+    target.section,
+    command.recordId,
+    "This record is no longer available. Reload the report.",
   );
+  const transition = promoteItemTransition(source, command.target);
+  validateTransitionedItem(target.section, source, transition);
+  await advanceOutcomeVersion(tx, command);
+  await createPlanEvent(tx, target, {
+    commandId: command.commandId,
+    stableId,
+    outcome: command.target === "next" ? "plan_next" : "promote",
+    transition,
+    reversesEventId: null,
+  });
+  await writePromotedItem(tx, target.section.reportSectionId, { source, stableId, transition });
+  return readOutcomeResult(tx, target, stableId);
 }
 
 // One transaction replaces the active result with the linked commitment,
@@ -214,56 +323,7 @@ export async function promotePlanTx(
   command: PromotePlanInput,
   userId: string,
 ): Promise<ItemOutcomeResult> {
-  return prisma.$transaction(
-    async (tx) => {
-      const target = await loadOutcomeTarget(tx, command, userId, "promote");
-      if (target.replay) return target.replay;
-      const source = target.section.items.find((item) => item.id === command.recordId);
-      if (!source?.stableId)
-        throw new LeadFormDomainError("This record is no longer available. Reload the report.");
-      const transition = promoteItemTransition(source, command.target);
-      validateOutcomeItem(target.section, {
-        ...source,
-        ...transition.afterState,
-        text: transition.afterState.text ?? source.text,
-        resolution: null,
-      });
-      await advanceOutcomeVersion(tx, command);
-      await tx.itemOutcomeEvent.create({
-        data: {
-          id: command.commandId,
-          reportSectionId: target.section.reportSectionId,
-          stableId: source.stableId,
-          requestHash: target.requestHash,
-          outcome: command.target === "next" ? "plan_next" : "promote",
-          actorId: target.actor.id,
-          actorName: target.actor.name,
-          beforeState: transition.beforeState,
-          afterState: transition.afterState,
-          reversesEventId: null,
-        },
-      });
-      await tx.item.update({
-        where: {
-          reportSectionId_stableId: {
-            reportSectionId: target.section.reportSectionId,
-            stableId: source.stableId,
-          },
-        },
-        data: {
-          ...transition.afterState,
-          text: transition.afterState.text ?? source.text,
-          carriedOver: false,
-          resolution: Prisma.DbNull,
-        },
-      });
-      return readOutcomeResult(
-        tx,
-        target.section.reportSectionId,
-        source.stableId,
-        target.actor.id,
-      );
-    },
-    { timeout: 15_000 },
-  );
+  return prisma.$transaction((tx) => promotePlanInTransaction(tx, command, userId), {
+    timeout: 15_000,
+  });
 }

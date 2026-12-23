@@ -31,6 +31,21 @@ export function parseClientLogEntry(value: unknown): ClientLogEntry | null {
   return result.success ? result.data : null;
 }
 
+function parseClientLogBatch(body: unknown): ClientLogEntry[] {
+  const rawEntries =
+    body !== null &&
+    typeof body === "object" &&
+    !Array.isArray(body) &&
+    "entries" in body &&
+    Array.isArray(body.entries)
+      ? body.entries
+      : [];
+  return rawEntries
+    .slice(0, MAX_CLIENT_LOG_BATCH_SIZE)
+    .map(parseClientLogEntry)
+    .filter((entry) => entry !== null);
+}
+
 // Browser → server log forwarder. Captures console.error/warn, window.onerror
 // and unhandledrejection from the web app into the same app.log so all
 // debug data lives in one file. `enabled` is dev-only by default.
@@ -44,19 +59,7 @@ export function createClientLogsHandler(deps: {
       res.sendStatus(NO_CONTENT);
       return;
     }
-    const body: unknown = req.body;
-    const rawEntries =
-      body !== null &&
-      typeof body === "object" &&
-      !Array.isArray(body) &&
-      "entries" in body &&
-      Array.isArray(body.entries)
-        ? body.entries
-        : [];
-    const entries = rawEntries
-      .slice(0, MAX_CLIENT_LOG_BATCH_SIZE)
-      .map(parseClientLogEntry)
-      .filter((entry) => entry !== null);
+    const entries = parseClientLogBatch(req.body);
 
     // Browser text and stacks may contain credentials or report content.
     // Only the validated source category and scrubbed URL reach the sinks.

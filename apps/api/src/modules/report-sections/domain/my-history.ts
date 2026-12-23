@@ -1,10 +1,15 @@
 import {
   type MyHistoryEntry,
   myHistoryEntrySchema,
+  productStatusIn,
+  type PublishedReportSectionReadModel,
+  type PublishedReportSnapshot,
   type RecordOmissionSummary,
+  type ReportSectionReadModel,
   type ReportSectionStatus,
   type ReportStatus,
   type RetainedDraftCounts,
+  summarizeRecordOmissions,
   type TrafficLightStatus,
 } from "@weeklyreport/shared";
 
@@ -59,6 +64,88 @@ export interface MyHistorySectionRow {
   readonly publishedOmissions?: RecordOmissionSummary;
   // What the entitled author's source holds now; absent when nothing to recover.
   readonly retainedDrafts?: RetainedDraftCounts;
+}
+
+export function productSignals(
+  section: ReportSectionReadModel,
+): Pick<MyHistorySectionRow, "productLights" | "markedWithoutRiskCount"> {
+  const products = section.projects.map((project) => ({
+    projectId: project.projectId,
+    ...productStatusIn(section, project),
+  }));
+  return {
+    productLights: products.map(({ projectId, status }) => ({ projectId, status })),
+    markedWithoutRiskCount: products.filter(({ unbackedMark }) => unbackedMark !== null).length,
+  };
+}
+
+export function toPublishedReportFacts(
+  snapshot: PublishedReportSnapshot,
+  archived: boolean,
+  publishedAt: Date,
+): MyHistorySectionRow["report"] {
+  return {
+    id: snapshot.reportId,
+    periodStart: snapshot.periodStart,
+    periodEnd: snapshot.periodEnd,
+    deadline: snapshot.deadline,
+    status: snapshot.status,
+    archived,
+    // Callers pass only periods whose periodStatus is `published`; a reopened one is read live.
+    reopened: false,
+    publishedAt,
+  };
+}
+
+type PublishedRecords = Pick<
+  MyHistorySectionRow,
+  "items" | "risks" | "decisions" | "projectStatuses" | "stageStatuses"
+>;
+
+// A published record keeps no time of its own: each takes the publication time.
+function toPublishedRecords(
+  section: PublishedReportSectionReadModel,
+  updatedAt: Date,
+): PublishedRecords {
+  return {
+    items: section.items.map((item) => ({
+      projectId: item.projectId ?? null,
+      updatedAt,
+      priorityRank: item.priorityRank ?? null,
+    })),
+    risks: section.risks.map((risk) => ({ projectId: risk.projectId ?? null, updatedAt })),
+    decisions: section.decisions.map((decision) => ({
+      productId: decision.productId ?? null,
+      updatedAt,
+    })),
+    projectStatuses: section.projects.map((project) => ({
+      projectId: project.projectId,
+      status: project.trafficLight,
+      updatedAt,
+    })),
+    stageStatuses: section.projects.flatMap((project) =>
+      project.ownedStages.map(() => ({ projectId: project.projectId, updatedAt })),
+    ),
+  };
+}
+
+export function toPublishedHistoryRow(
+  section: PublishedReportSectionReadModel,
+  report: MyHistorySectionRow["report"],
+  publishedAt: Date,
+): MyHistorySectionRow {
+  return {
+    id: section.reportSectionId,
+    status: section.status,
+    submittedAt: section.submittedAt,
+    createdAt: null,
+    updatedAt: null,
+    report,
+    ...toPublishedRecords(section, publishedAt),
+    ...productSignals(section),
+    // The author's own section, so the frozen count needs no scope lens.
+    publishedOmissions: summarizeRecordOmissions([section.recordOmission]),
+  };
 }
 
 // A product named only by a record carries no light, so `empty` is what the

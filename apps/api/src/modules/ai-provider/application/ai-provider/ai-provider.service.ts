@@ -52,6 +52,35 @@ export {
   AiProviderNotFoundError,
 } from "./ai-provider.service-support.js";
 
+type RequiredDependencies = Pick<
+  AiProviderServiceDependencies,
+  "repository" | "codec" | "env" | "audit" | "metrics"
+>;
+
+interface OptionalDependencies {
+  readonly tester: AiProviderCapabilityTester | undefined;
+  readonly preparation: AiProviderPreparationCoordinator | undefined;
+  readonly testEnqueuer: AiProviderTestEnqueuer | undefined;
+  readonly runtimeHealth: AiRuntimeHealth | undefined;
+}
+
+const loggedAudit = (logger: AppLogger): AiProviderAuditSink => ({
+  record: (event) => {
+    logger.info("ai_provider.audit", { ...event });
+  },
+});
+
+const serviceDependencies = (
+  required: RequiredDependencies,
+  { tester, preparation, testEnqueuer, runtimeHealth }: OptionalDependencies,
+): AiProviderServiceDependencies => ({
+  ...required,
+  ...(tester ? { tester } : {}),
+  ...(preparation ? { preparation } : {}),
+  ...(testEnqueuer ? { testEnqueuer } : {}),
+  ...(runtimeHealth ? { runtimeHealth } : {}),
+});
+
 @Injectable()
 export class AiProviderConfigurationService {
   private readonly dependencies: Readonly<{
@@ -83,21 +112,11 @@ export class AiProviderConfigurationService {
     @Inject(AI_RUNTIME_HEALTH)
     runtimeHealth?: AiRuntimeHealth,
   ) {
-    const audit: AiProviderAuditSink = {
-      record: (event) => logger.info("ai_provider.audit", { ...event }),
-    };
-    this.dependencies = { repository, audit };
-    const dependencies = {
-      repository,
-      codec,
-      env,
-      audit,
-      metrics,
-      ...(tester ? { tester } : {}),
-      ...(preparation ? { preparation } : {}),
-      ...(testEnqueuer ? { testEnqueuer } : {}),
-      ...(runtimeHealth ? { runtimeHealth } : {}),
-    } satisfies AiProviderServiceDependencies;
+    const dependencies = serviceDependencies(
+      { repository, codec, env, metrics, audit: loggedAudit(logger) },
+      { tester, preparation, testEnqueuer, runtimeHealth },
+    );
+    this.dependencies = { repository, audit: dependencies.audit };
     this.reader = new AiProviderReadService(dependencies);
     this.drafts = new AiProviderDraftService(dependencies);
     this.activations = new AiProviderActivationService(dependencies, this.reader);

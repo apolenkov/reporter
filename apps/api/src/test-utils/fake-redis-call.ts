@@ -10,7 +10,6 @@ interface Bucket {
 interface FakeRedisState {
   buckets: Map<string, Bucket>;
   scripts: Map<string, string>;
-  scriptCounter: number;
   errorListeners: ((error: unknown) => void)[];
 }
 
@@ -56,41 +55,48 @@ function runMutate(command: string, rest: string[], state: FakeRedisState): numb
   return 0;
 }
 
+function replyToEvalSha(rest: string[], state: FakeRedisState): Promise<unknown> {
+  if (!state.scripts.has(rest[0] ?? "")) {
+    return Promise.reject(new Error("NOSCRIPT No matching script. Please use EVAL."));
+  }
+  return Promise.resolve(runEvalSha(rest, state));
+}
+
+function runCommand(
+  args: Parameters<FakeRedisCall["call"]>,
+  state: FakeRedisState,
+): Promise<unknown> {
+  const [command, ...rest] = args.map((arg) => String(arg));
+  if (command === "SCRIPT") {
+    const sha = `fake-sha-${state.scripts.size + 1}`;
+    state.scripts.set(sha, rest[1] ?? "");
+    return Promise.resolve(sha);
+  }
+  if (command === "EVALSHA") return replyToEvalSha(rest, state);
+  if (command === "DECR" || command === "DEL") {
+    return Promise.resolve(runMutate(command, rest, state));
+  }
+  return Promise.reject(new Error(`Unsupported fake redis command: ${command ?? "unknown"}`));
+}
+
 export function createFakeRedisCall(): FakeRedisCall {
   const state: FakeRedisState = {
     buckets: new Map(),
     scripts: new Map(),
-    scriptCounter: 0,
     errorListeners: [],
   };
 
   const fake: FakeRedisCall = {
-    call: (...args: (string | number | Buffer)[]): Promise<unknown> => {
-      const [command, ...rest] = args.map((arg) => String(arg));
-      if (command === "SCRIPT") {
-        state.scriptCounter += 1;
-        const sha = `fake-sha-${state.scriptCounter}`;
-        state.scripts.set(sha, rest[1] ?? "");
-        return Promise.resolve(sha);
-      }
-      if (command === "EVALSHA") {
-        if (!state.scripts.has(rest[0] ?? "")) {
-          return Promise.reject(new Error("NOSCRIPT No matching script. Please use EVAL."));
-        }
-        return Promise.resolve(runEvalSha(rest, state));
-      }
-      if (command === "DECR" || command === "DEL") {
-        return Promise.resolve(runMutate(command, rest, state));
-      }
-      return Promise.reject(new Error(`Unsupported fake redis command: ${command ?? "unknown"}`));
-    },
+    call: (...args) => runCommand(args, state),
     on: (event, listener) => {
       if (event === "error") state.errorListeners.push(listener);
       return fake;
     },
     emit: (event, error) => {
       if (event === "error") {
-        state.errorListeners.slice().forEach((listener) => listener(error));
+        state.errorListeners.slice().forEach((listener) => {
+          listener(error);
+        });
       }
     },
   };

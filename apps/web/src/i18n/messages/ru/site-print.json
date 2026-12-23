@@ -2,7 +2,7 @@
   "errorTitle": "Не удалось сформировать отчёт",
   "errorBody": "Не удалось загрузить отчёт {reportId}, выгрузка невозможна.",
   "headerTitle": "Разработка программного обеспечения: сводный отчёт",
-  "submissionSummary": "Отправили отчёт: {submitted} из {total}",
+  "submissionSummary": "Отправили отчёт: {submitted} из {total, plural, one {# лида} few {# лидов} many {# лидов} other {# лида}}",
   "executiveSummary": "Краткая сводка",
   "submitted": "Отправлено",
   "blockedEntities": "Заблокировано продуктов и направлений",

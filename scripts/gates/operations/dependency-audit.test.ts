@@ -6,7 +6,7 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { afterAll, beforeAll, expect, test } from "vitest";
+import { expect, onTestFinished, test } from "vitest";
 
 import { AGENT_BROWSER_VERSION } from "../../../e2e/setup/agent-browser-version.js";
 
@@ -37,35 +37,10 @@ snapshots:
   left-pad@1.3.0: {}
 `;
 
-let answer: unknown = {};
-let project = "";
-const server = createServer((request, response) => {
-  request.resume();
-  response.setHeader("content-type", "application/json");
-  response.end(JSON.stringify(answer));
-});
-let registry = "";
-
-beforeAll(async () => {
-  project = mkdtempSync(join(tmpdir(), "audit-control-"));
-  writeFileSync(
-    join(project, "package.json"),
-    '{"name":"audit-control","version":"1.0.0","private":true,"dependencies":{"left-pad":"1.3.0"}}',
-  );
-  writeFileSync(join(project, "pnpm-lock.yaml"), LOCKFILE);
-  await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
-  registry = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-});
-
-afterAll(() => {
-  server.close();
-  rmSync(project, { recursive: true, force: true });
-});
-
 // Asynchronous on purpose: the stub registry shares this event loop.
 const pnpmBinary = process.env.npm_execpath;
 
-const audit = (url: string): Promise<number | null> =>
+const audit = (project: string, url: string): Promise<number | null> =>
   new Promise((done) => {
     assert.ok(pnpmBinary, "run through pnpm so npm_execpath names the CLI");
     const child = spawn(
@@ -84,6 +59,40 @@ const audit = (url: string): Promise<number | null> =>
     child.on("close", done);
   });
 
+interface AuditStand {
+  readonly audit: (url: string) => Promise<number | null>;
+  readonly registry: string;
+  readonly setAnswer: (answer: unknown) => void;
+}
+
+const createAuditStand = async (): Promise<AuditStand> => {
+  const project = mkdtempSync(join(tmpdir(), "audit-control-"));
+  writeFileSync(
+    join(project, "package.json"),
+    '{"name":"audit-control","version":"1.0.0","private":true,"dependencies":{"left-pad":"1.3.0"}}',
+  );
+  writeFileSync(join(project, "pnpm-lock.yaml"), LOCKFILE);
+  let answer: unknown = {};
+  const server = createServer((request, response) => {
+    request.resume();
+    response.setHeader("content-type", "application/json");
+    response.end(JSON.stringify(answer));
+  });
+  await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
+  onTestFinished(() => {
+    server.close();
+    rmSync(project, { recursive: true, force: true });
+  });
+  const registry = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  return {
+    audit: (url) => audit(project, url),
+    registry,
+    setAnswer: (next) => {
+      answer = next;
+    },
+  };
+};
+
 const advisory = (severity: string): unknown => ({
   "left-pad": [
     {
@@ -97,17 +106,20 @@ const advisory = (severity: string): unknown => ({
 });
 
 test.each(["high", "critical"])("a %s advisory fails the audit", async (severity) => {
-  answer = advisory(severity);
-  assert.notEqual(await audit(registry), 0);
+  const stand = await createAuditStand();
+  stand.setAnswer(advisory(severity));
+  assert.notEqual(await stand.audit(stand.registry), 0);
 });
 
 test("an unreachable audit endpoint fails the audit", async () => {
-  assert.notEqual(await audit("http://127.0.0.1:9"), 0);
+  const stand = await createAuditStand();
+  assert.notEqual(await stand.audit("http://127.0.0.1:9"), 0);
 });
 
 test("a clean answer passes the audit", async () => {
-  answer = {};
-  assert.equal(await audit(registry), 0);
+  const stand = await createAuditStand();
+  stand.setAnswer({});
+  assert.equal(await stand.audit(stand.registry), 0);
 });
 
 const read = (file: string): string => readFileSync(file, "utf8");

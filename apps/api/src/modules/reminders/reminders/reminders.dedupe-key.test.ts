@@ -184,7 +184,10 @@ describe("RemindersScopeService.dispatchDraftSections — manual dispatch after 
     });
 
     // Head clicks manual "Remind" for the same rule/lead within the same cycle.
-    const result = await service.scope.dispatchPendingReminders(adminSession, REPORT_ID, rule.id);
+    const result = await service.scope.dispatchPendingReminders(adminSession, {
+      reportId: REPORT_ID,
+      ruleId: rule.id,
+    });
 
     expect(result.queued).toBe(0);
     expect(result.alreadyRequested).toBe(1);
@@ -211,7 +214,10 @@ describe("RemindersScopeService.dispatchDraftSections — manual dispatch after 
       },
     );
 
-    const result = await service.scope.dispatchPendingReminders(adminSession, REPORT_ID, rule.id);
+    const result = await service.scope.dispatchPendingReminders(adminSession, {
+      reportId: REPORT_ID,
+      ruleId: rule.id,
+    });
 
     expect(result.queued).toBe(1);
     expect(result.alreadyRequested).toBe(0);

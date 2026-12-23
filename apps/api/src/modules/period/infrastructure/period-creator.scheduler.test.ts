@@ -1,10 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
 
+import type { PrismaService } from "../../../infrastructure/prisma/prisma.service.js";
+import type { AuditLogger } from "../../../lib/audit-logger.js";
 import { createNullAuditLogger } from "../../../test-utils/audit-logger.js";
-import type { AutoCarryOverOutcome } from "../../carry-over/index.js";
+import type { SnapshotAdminService } from "../../admin/index.js";
+import type { AutoCarryOver, AutoCarryOverOutcome } from "../../carry-over/index.js";
+import type { PolicyApplicatorService } from "../../reminders/index.js";
 import { readMostRecentLivePeriod } from "../application/period-factory-lookup.js";
 import {
-  asStub,
   makeSettings,
   type ReportCreateData,
   sqlText,
@@ -78,22 +81,28 @@ function makePrismaStub(opts: {
   };
 }
 
+interface SchedulerCollaborators {
+  readonly audit: unknown;
+  readonly policyApplicator?: unknown;
+  readonly autoCarryOver?: unknown;
+}
+
 function createScheduler(
   prisma: StubPrisma,
   admin: unknown,
-  audit: unknown,
-  policyApplicator: unknown = {
-    applyToPeriod: vi.fn(),
-    repairToPeriod: vi.fn(),
-  },
-  autoCarryOver: unknown = vi.fn().mockResolvedValue({ status: "no-source" }),
+  collaborators: SchedulerCollaborators,
 ): PeriodCreatorScheduler {
+  const {
+    audit,
+    policyApplicator = { applyToPeriod: vi.fn(), repairToPeriod: vi.fn() },
+    autoCarryOver = vi.fn().mockResolvedValue({ status: "no-source" }),
+  } = collaborators;
   return new PeriodCreatorScheduler(
-    asStub(prisma),
-    asStub(admin),
-    asStub(audit),
-    asStub(policyApplicator),
-    asStub(autoCarryOver),
+    prisma as unknown as PrismaService,
+    admin as SnapshotAdminService,
+    audit as AuditLogger,
+    policyApplicator as PolicyApplicatorService,
+    autoCarryOver as AutoCarryOver,
   );
 }
 
@@ -101,7 +110,7 @@ describe("PeriodCreatorScheduler", () => {
   it("uses the canonical live lifecycle predicate for the future horizon", async () => {
     const findFirst = vi.fn().mockResolvedValue(null);
 
-    await expect(readMostRecentLivePeriod(asStub({ findFirst }))).resolves.toBeNull();
+    await expect(readMostRecentLivePeriod({ findFirst })).resolves.toBeNull();
 
     expect(findFirst).toHaveBeenCalledWith({
       where: {
@@ -121,7 +130,7 @@ describe("PeriodCreatorScheduler", () => {
       getSettings: vi.fn().mockResolvedValue(makeSettings({ autoCreatePeriods: false })),
     };
     const audit = createNullAuditLogger();
-    const scheduler = createScheduler(prisma, admin, audit);
+    const scheduler = createScheduler(prisma, admin, { audit });
 
     const result = await scheduler.runOnce(new Date("2026-05-12T00:05:00Z"));
 
@@ -149,7 +158,7 @@ describe("PeriodCreatorScheduler", () => {
     const admin = {
       getSettings: vi.fn().mockResolvedValue(makeSettings({ autoCreatePeriods: false })),
     };
-    const scheduler = createScheduler(prisma, admin, createNullAuditLogger());
+    const scheduler = createScheduler(prisma, admin, { audit: createNullAuditLogger() });
 
     const result = await scheduler.runOnce(new Date("2026-05-12T00:05:00Z"));
 
@@ -206,13 +215,10 @@ describe("PeriodCreatorScheduler", () => {
         targetReportId: "target-1",
         authorCount: 1,
       });
-    const scheduler = createScheduler(
-      prisma,
-      admin,
-      createNullAuditLogger(),
-      undefined,
+    const scheduler = createScheduler(prisma, admin, {
+      audit: createNullAuditLogger(),
       autoCarryOver,
-    );
+    });
 
     const result = await scheduler.runOnce(new Date("2026-05-12T00:05:00Z"));
 
@@ -237,7 +243,7 @@ describe("PeriodCreatorScheduler", () => {
       ...createNullAuditLogger(),
       periodAutoCreate: vi.fn(),
     };
-    const scheduler = createScheduler(prisma, admin, audit);
+    const scheduler = createScheduler(prisma, admin, { audit });
 
     const result = await scheduler.runOnce(new Date("2026-05-12T00:05:00Z"));
 
@@ -272,7 +278,7 @@ describe("PeriodCreatorScheduler", () => {
       ...createNullAuditLogger(),
       periodAutoCreate: vi.fn(),
     };
-    const scheduler = createScheduler(prisma, admin, audit);
+    const scheduler = createScheduler(prisma, admin, { audit });
 
     await scheduler.runOnce(new Date("2026-05-12T00:05:00Z"));
 
@@ -323,13 +329,10 @@ describe("PeriodCreatorScheduler", () => {
         targetReportId: "target-1",
         authorCount: 1,
       });
-    const scheduler = createScheduler(
-      prisma,
-      admin,
-      createNullAuditLogger(),
-      undefined,
+    const scheduler = createScheduler(prisma, admin, {
+      audit: createNullAuditLogger(),
       autoCarryOver,
-    );
+    });
 
     const result = await scheduler.runOnce(new Date("2026-05-12T00:05:00Z"));
 
@@ -365,13 +368,10 @@ describe("PeriodCreatorScheduler", () => {
       targetReportId: "target-1",
       authorCount: 1,
     });
-    const scheduler = createScheduler(
-      prisma,
-      admin,
-      createNullAuditLogger(),
-      undefined,
+    const scheduler = createScheduler(prisma, admin, {
+      audit: createNullAuditLogger(),
       autoCarryOver,
-    );
+    });
 
     const result = await scheduler.runOnce(new Date("2026-05-17T23:59:59.999Z"));
 
@@ -396,7 +396,10 @@ describe("PeriodCreatorScheduler", () => {
     const policyApplicator = {
       applyToPeriod: vi.fn().mockResolvedValue(undefined),
     };
-    const scheduler = createScheduler(prisma, admin, createNullAuditLogger(), policyApplicator);
+    const scheduler = createScheduler(prisma, admin, {
+      audit: createNullAuditLogger(),
+      policyApplicator,
+    });
 
     const result = await scheduler.runOnce(new Date("2026-05-12T00:05:00Z"));
 
@@ -421,7 +424,7 @@ describe("PeriodCreatorScheduler", () => {
       ...createNullAuditLogger(),
       periodAutoCreate: vi.fn(),
     };
-    const scheduler = createScheduler(prisma, admin, audit);
+    const scheduler = createScheduler(prisma, admin, { audit });
 
     const result = await scheduler.runOnce(new Date("2026-05-12T00:05:00Z"));
 
@@ -462,7 +465,7 @@ describe("PeriodCreatorScheduler", () => {
     const scheduler = createScheduler(
       prisma,
       { getSettings: vi.fn().mockResolvedValue(makeSettings()) },
-      audit,
+      { audit },
     );
 
     await expect(scheduler.runOnce(new Date("2026-05-12T00:05:00Z"))).resolves.toEqual({
