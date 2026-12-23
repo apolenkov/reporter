@@ -6,6 +6,8 @@ import type { JSX } from "react";
 
 import { type AppTranslator, useTranslations } from "../i18n/provider";
 import { type LastRoleRecord } from "../shared/lib/auth/last-role";
+import { useWasSignedIn } from "../shared/lib/navigation/return-to";
+import { SESSION_ENDED_REASON } from "../shared/lib/trpc/trpc";
 import { DEV_EMAIL_FOR_ROLE, devLoginHref } from "./login-page-roles/login-page-roles";
 
 const LOGIN_HAIRLINE_CLASSNAME = "border-[var(--color-border-warm)]";
@@ -43,17 +45,20 @@ interface PrimaryCtaProps {
   readonly authStub: boolean;
   readonly lastRole: LastRoleRecord | null;
   readonly ssoHref: string;
+  /** The page asked for before sign-in, already checked. */
+  readonly returnPath: string | null;
   readonly onSignIn: () => void;
 }
 
-function primaryCtaHref(
-  authStub: boolean,
-  lastRole: LastRoleRecord | null,
-  ssoHref: string,
-): string {
+function primaryCtaHref({
+  authStub,
+  lastRole,
+  ssoHref,
+  returnPath,
+}: Omit<PrimaryCtaProps, "onSignIn">): string {
   if (!authStub) return ssoHref;
-  if (lastRole) return devLoginHref(lastRole.role, lastRole.email);
-  return devLoginHref("admin", DEV_EMAIL_FOR_ROLE.admin);
+  if (lastRole) return devLoginHref(lastRole.role, lastRole.email, returnPath);
+  return devLoginHref("admin", DEV_EMAIL_FOR_ROLE.admin, returnPath);
 }
 
 function primaryCtaAriaLabel(
@@ -76,13 +81,14 @@ export function PrimaryCta({
   authStub,
   lastRole,
   ssoHref,
+  returnPath,
   onSignIn,
 }: PrimaryCtaProps): JSX.Element {
   const t = useTranslations("site");
   const tCommon = useTranslations("common");
   return (
     <a
-      href={primaryCtaHref(authStub, lastRole, ssoHref)}
+      href={primaryCtaHref({ authStub, lastRole, ssoHref, returnPath })}
       onClick={onSignIn}
       className="flex w-full items-center justify-center gap-2.5 rounded-[var(--radius-pill)] bg-[var(--color-brand-accent)] px-6 py-4 text-base font-semibold tracking-[-0.01em] text-[var(--color-primary-foreground)] transition-[background-color,opacity,transform] hover:bg-[var(--color-primary)] hover:-translate-y-px active:translate-y-0 active:opacity-90"
       style={{
@@ -109,6 +115,18 @@ export function PrimaryCta({
       </svg>
       {authStub ? t("login.enterApplication") : t("login.signIn")}
     </a>
+  );
+}
+
+// Says why the reader is here instead of the page they asked for.
+export function ReturnNotice({ reason }: { readonly reason: string | null }): JSX.Element {
+  const t = useTranslations("site");
+  const signedInBefore = useWasSignedIn();
+  const sessionEnded = reason === SESSION_ENDED_REASON || signedInBefore;
+  return (
+    <p role="status" className="mb-5 text-sm text-foreground">
+      {sessionEnded ? t("login.sessionEnded") : t("login.returnAfterSignIn")}
+    </p>
   );
 }
 
