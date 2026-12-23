@@ -10,12 +10,15 @@ import { openSetupStep, type SetupStep } from "../../model/setup-steps";
  */
 export const OpenSetupStepContext = createContext<SetupStep | null | undefined>(undefined);
 
-/** Reads the open step outside the Admin page. Only an Admin may call it. */
+/**
+ * Reads the open step outside the Admin page. Only an Admin may call it.
+ * While the data is loading or has failed the step is unknown, not "all done".
+ */
 export function useOpenSetupStep(): {
-  readonly isPending: boolean;
+  readonly isUnknown: boolean;
   readonly step: SetupStep | undefined;
 } {
   const trpc = useTRPC();
-  const { data, isPending } = useQuery(trpc.admin.snapshot.queryOptions());
-  return { isPending, step: data ? openSetupStep(data) : undefined };
+  const { data } = useQuery(trpc.admin.snapshot.queryOptions());
+  return { isUnknown: data === undefined, step: data ? openSetupStep(data) : undefined };
 }

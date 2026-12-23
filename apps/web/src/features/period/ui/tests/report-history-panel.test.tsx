@@ -19,7 +19,7 @@ vi.mock("../lead-history-skeleton/lead-history-skeleton", () => ({
 }));
 
 vi.mock("../../../../shared/hooks/query/use-open-setup-step", () => ({
-  useOpenSetupStep: () => ({ isPending: false, step: "groups" }),
+  useOpenSetupStep: () => ({ isUnknown: false, step: "groups" }),
 }));
 
 import { HistoryPanel } from "../periods-tab/report-history-panel";

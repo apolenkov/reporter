@@ -49,24 +49,27 @@ describe("ReportNotFoundState", () => {
 
 describe("NoPeriodState", () => {
   it.each(["periods", undefined] as const)("lets an Admin open the period (%s)", (step) => {
-    vi.mocked(useOpenSetupStep).mockReturnValue({ isPending: false, step });
+    vi.mocked(useOpenSetupStep).mockReturnValue({ isUnknown: false, step });
     renderFor("admin", <NoPeriodState />);
 
     expect(linkTargets()[0]).toEqual(["Open a period", "/admin?tab=periods"]);
   });
 
   it("sends an Admin to the first open step before the period", () => {
-    vi.mocked(useOpenSetupStep).mockReturnValue({ isPending: false, step: "groups" });
+    vi.mocked(useOpenSetupStep).mockReturnValue({ isUnknown: false, step: "groups" });
     renderFor("admin", <NoPeriodState />);
 
     expect(linkTargets()[0]).toEqual(["Create a group", "/admin?tab=groups"]);
     expect(screen.queryByRole("link", { name: "Open a period" })).toBeNull();
   });
 
-  it("offers no step while the Admin data is loading", () => {
-    vi.mocked(useOpenSetupStep).mockReturnValue({ isPending: true, step: undefined });
+  it("offers no step and no advice while the Admin data is unknown", () => {
+    vi.mocked(useOpenSetupStep).mockReturnValue({ isUnknown: true, step: undefined });
     renderFor("admin", <NoPeriodState />);
 
+    expect(screen.getByRole("heading", { level: 1, name: "No open period" })).toBeInTheDocument();
+    expect(screen.queryByText("Open a week to start collecting reports.")).toBeNull();
+    expect(screen.queryByText("Finish the first launch first.")).toBeNull();
     expect(linkTargets()).toEqual([["Report history", "/reports"]]);
   });
 

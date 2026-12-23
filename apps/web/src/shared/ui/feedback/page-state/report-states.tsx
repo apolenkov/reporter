@@ -21,6 +21,7 @@ const CURRENT_REPORT_ROUTE: Readonly<Record<Role, string>> = {
 };
 
 const HISTORY_LABEL = "states.history";
+const NO_PERIOD_TITLE = "states.noPeriodTitle";
 
 function useViewerRole(): Role {
   return useContext(SessionContext)?.user?.role ?? "viewer";
@@ -42,33 +43,43 @@ export function ReportNotFoundState(): JSX.Element {
   );
 }
 
+interface NoPeriodStateProps {
+  /** Heading level; a state nested in a page keeps the page's single h1. */
+  readonly titleAs?: "h1" | "h2" | undefined;
+}
+
 // The Admin is sent to the first step still open; the period is the last one.
-function AdminNoPeriodState(): JSX.Element {
+function AdminNoPeriodState({ titleAs }: NoPeriodStateProps): JSX.Element {
   const t = useTranslations("site");
   const core = useTranslations("adminCore");
-  const { step, isPending } = useOpenSetupStep();
+  const { step, isUnknown } = useOpenSetupStep();
+  const history = { href: REPORTS_ROUTE, label: t(HISTORY_LABEL) };
+  if (isUnknown) {
+    return <PageState title={t(NO_PERIOD_TITLE)} titleAs={titleAs} links={[history]} />;
+  }
   const next = step ?? "periods";
   const isLast = next === SETUP_STEPS.at(-1);
   const label = isLast ? t("states.openPeriod") : core(`setup.steps.${next}`);
-  const history = { href: REPORTS_ROUTE, label: t(HISTORY_LABEL) };
   return (
     <PageState
-      title={t("states.noPeriodTitle")}
+      title={t(NO_PERIOD_TITLE)}
+      titleAs={titleAs}
       description={t(isLast ? "states.noPeriodAdminBody" : "states.noPeriodSetupBody")}
-      links={isPending ? [history] : [{ href: setupStepHref(next), label }, history]}
+      links={[{ href: setupStepHref(next), label }, history]}
     />
   );
 }
 
 /** No open period: the Admin gets the next step, everybody else learns whom it depends on. */
-export function NoPeriodState(): JSX.Element {
+export function NoPeriodState({ titleAs }: NoPeriodStateProps): JSX.Element {
   const t = useTranslations("site");
   const role = useViewerRole();
   return role === "admin" ? (
-    <AdminNoPeriodState />
+    <AdminNoPeriodState titleAs={titleAs} />
   ) : (
     <PageState
-      title={t("states.noPeriodTitle")}
+      title={t(NO_PERIOD_TITLE)}
+      titleAs={titleAs}
       description={t("states.noPeriodBody")}
       links={[{ href: REPORTS_ROUTE, label: t(HISTORY_LABEL) }]}
     />

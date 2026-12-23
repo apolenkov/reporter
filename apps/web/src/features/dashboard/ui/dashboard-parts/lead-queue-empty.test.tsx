@@ -10,7 +10,7 @@ vi.mock("../../../../shared/hooks/query/use-open-setup-step", () => ({
   useOpenSetupStep: vi.fn(),
 }));
 
-function renderFor(role: Role) {
+function renderFor(role: Role, queueLoaded = true) {
   render(
     <SessionContext.Provider
       value={{
@@ -20,7 +20,7 @@ function renderFor(role: Role) {
         isAuthenticated: true,
       }}
     >
-      <EmptyQueue allSubmitted={false} />
+      <EmptyQueue allSubmitted={false} queueLoaded={queueLoaded} />
     </SessionContext.Provider>,
   );
 }
@@ -34,7 +34,7 @@ describe("EmptyQueue", () => {
   });
 
   it("links an Admin to the open step", () => {
-    vi.mocked(useOpenSetupStep).mockReturnValue({ isPending: false, step: "users" });
+    vi.mocked(useOpenSetupStep).mockReturnValue({ isUnknown: false, step: "users" });
     renderFor("admin");
 
     expect(screen.getByRole("link", { name: "Add people and assign Reporters" })).toHaveAttribute(
@@ -43,8 +43,20 @@ describe("EmptyQueue", () => {
     );
   });
 
+  it.each(["head", "admin"] as const)(
+    "claims nothing to a %s before the queue has loaded",
+    (role) => {
+      vi.mocked(useOpenSetupStep).mockReturnValue({ isUnknown: false, step: "users" });
+      renderFor(role, false);
+
+      expect(screen.queryByText("No reporters in the current period.")).toBeNull();
+      expect(screen.queryByText("Wait for an Admin to add reporters.")).toBeNull();
+      expect(screen.queryByRole("link")).toBeNull();
+    },
+  );
+
   it("repeats no step to an Admin who has done them all", () => {
-    vi.mocked(useOpenSetupStep).mockReturnValue({ isPending: false, step: undefined });
+    vi.mocked(useOpenSetupStep).mockReturnValue({ isUnknown: false, step: undefined });
     renderFor("admin");
 
     expect(screen.queryByRole("link")).toBeNull();

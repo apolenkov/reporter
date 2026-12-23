@@ -29,6 +29,12 @@ A finished step of the first launch MUST NOT be offered again.
 - **WHEN** an Admin opens a report page and no reporting group exists
 - **THEN** the page links to creating a group instead of opening a period
 
+#### Scenario: No period is open and the first-launch data is unknown
+
+- **WHEN** an Admin opens a report page with no open period and the first-launch data is still loading or has failed
+- **THEN** the page states that no period is open and links to the history
+- **AND** it does not advise opening a week and offers no step
+
 ### Requirement: Other roles learn whom they wait for
 
 An empty review queue, an empty report history and a slide deck without a period MUST name the role whose
@@ -38,6 +44,12 @@ action fills them. A reader who fills them MUST be told that step and offered th
 
 - **WHEN** a Head opens the dashboard and the period has no Reporters
 - **THEN** the queue says that an Admin adds them
+
+#### Scenario: The queue has not loaded
+
+- **WHEN** the review or the activity behind the queue is still loading or has failed and no row is listed
+- **THEN** the queue does not say that the period has no Reporters
+- **AND** it names no one to wait for and offers no first-launch step
 
 #### Scenario: A lead has no report history
 

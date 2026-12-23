@@ -66,7 +66,7 @@ export function LeadSummaryTable({
   const t = useTranslations("headDashboard");
   const headingRef = useRef<HTMLHeadingElement>(null);
   const visibleLeads = awaitingOnly ? leads.filter((lead) => lead.status !== "submitted") : leads;
-  const allSubmitted = awaitingOnly && queueLoaded && leads.length > 0;
+  const allSubmitted = awaitingOnly && leads.length > 0;
 
   function focusHeading(): void {
     headingRef.current?.focus();
@@ -108,7 +108,7 @@ export function LeadSummaryTable({
       </header>
 
       {visibleLeads.length === 0 ? (
-        <EmptyQueue allSubmitted={allSubmitted} />
+        <EmptyQueue allSubmitted={allSubmitted} queueLoaded={queueLoaded} />
       ) : (
         <GroupedRows leads={visibleLeads} reportId={reportId} onMutated={onMutated} now={now} />
       )}
