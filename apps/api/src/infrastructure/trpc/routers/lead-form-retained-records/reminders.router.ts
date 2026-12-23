@@ -84,12 +84,11 @@ function createDispatchPendingProcedure(deps: RemindersRouterDeps) {
             message: "report-not-active",
           });
         }
-        return await deps.remindersService.scope.dispatchPendingReminders(
-          ctx.session,
-          input.reportId,
-          input.ruleId,
-          input.leadId,
-        );
+        return await deps.remindersService.scope.dispatchPendingReminders(ctx.session, {
+          reportId: input.reportId,
+          ruleId: input.ruleId,
+          leadId: input.leadId,
+        });
       } catch (error) {
         throw mapDomainError(error);
       }

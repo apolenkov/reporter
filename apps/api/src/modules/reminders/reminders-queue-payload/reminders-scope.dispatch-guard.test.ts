@@ -58,11 +58,10 @@ function buildService(): RemindersService {
 
 describe("RemindersScopeService.dispatchPendingReminders — no-matching-section guard", () => {
   it("a report-wide dispatch with zero draft sections reports a bare zero tally", async () => {
-    const result = await buildService().scope.dispatchPendingReminders(
-      headSession,
-      REPORT_ID,
-      RULE_ID,
-    );
+    const result = await buildService().scope.dispatchPendingReminders(headSession, {
+      reportId: REPORT_ID,
+      ruleId: RULE_ID,
+    });
 
     // No `reason` key at all: "no-matching-section" belongs to a lead-targeted
     // Remind, and "everyone already submitted" is not a failed dispatch.
@@ -75,12 +74,11 @@ describe("RemindersScopeService.dispatchPendingReminders — no-matching-section
   });
 
   it("the same empty draft set targeted at one lead reports no-matching-section", async () => {
-    const result = await buildService().scope.dispatchPendingReminders(
-      headSession,
-      REPORT_ID,
-      RULE_ID,
-      LEAD_ID,
-    );
+    const result = await buildService().scope.dispatchPendingReminders(headSession, {
+      reportId: REPORT_ID,
+      ruleId: RULE_ID,
+      leadId: LEAD_ID,
+    });
 
     expect(result).toEqual({
       queued: 0,
@@ -130,7 +128,10 @@ describe("RemindersScopeService.dispatchPendingReminders — no-matching-section
     );
 
     // The dispatch fold keeps memory and work linear in the recipient count.
-    const result = await service.dispatchPendingReminders(headSession, REPORT_ID, RULE_ID);
+    const result = await service.dispatchPendingReminders(headSession, {
+      reportId: REPORT_ID,
+      ruleId: RULE_ID,
+    });
 
     expect(result.queued).toBe(COUNT);
     expect(result.alreadyRequested).toBe(0);

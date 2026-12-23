@@ -68,12 +68,11 @@ describe("reminders.dispatchPending current editable report gate", () => {
       failed: 0,
       skipped: 0,
     });
-    expect(dispatchPendingReminders).toHaveBeenCalledWith(
-      session,
-      CURRENT_REPORT_ID,
-      RULE_ID,
-      undefined,
-    );
+    expect(dispatchPendingReminders).toHaveBeenCalledWith(session, {
+      reportId: CURRENT_REPORT_ID,
+      ruleId: RULE_ID,
+      leadId: undefined,
+    });
   });
 
   it("rejects a report that is not the current editable report", async () => {

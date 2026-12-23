@@ -25,6 +25,13 @@ function noDispatchResult(reason: string): ReminderDispatchResult {
   return { queued: 0, alreadyRequested: 0, failed: 0, skipped: 0, reason };
 }
 
+/** One manual dispatch target: a report and its rule, optionally narrowed to one lead. */
+export interface DispatchPendingRemindersTarget {
+  readonly reportId: string;
+  readonly ruleId: string;
+  readonly leadId?: string | undefined;
+}
+
 // Scope-authorization + dispatch for the reminders namespace. requestReminderExecution
 // is a callback so counters classify on the atomic insert outcome.
 export class RemindersScopeService {
@@ -83,10 +90,9 @@ export class RemindersScopeService {
   // Fail closed on scope before rule resolution (no rule-existence oracle).
   async dispatchPendingReminders(
     session: UserSession,
-    reportId: string,
-    ruleId: string,
-    leadId?: string,
+    target: DispatchPendingRemindersTarget,
   ): Promise<ReminderDispatchResult> {
+    const { reportId, ruleId, leadId } = target;
     if (session.role !== "admin") {
       await this.assertReportHasInScopeSection(session, reportId);
     }
