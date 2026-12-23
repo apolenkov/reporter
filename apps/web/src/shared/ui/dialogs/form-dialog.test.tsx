@@ -178,7 +178,10 @@ describe("FormDialog keyboard and layout", () => {
     render(<Editor onClose={vi.fn()} />);
     const body = screen.getByLabelText("Text").closest('[data-slot="dialog-body"]');
     expect(body).toHaveClass("overflow-y-auto", "min-h-32");
-    expect(body).not.toContainElement(screen.getByRole("button", { name: "Save" }));
+    const save = screen.getByRole("button", { name: "Save" });
+    expect(body).not.toContainElement(save);
+    // The panel itself scrolls when the body has no room; the actions stay in view.
+    expect(save.closest(".sticky")).toHaveClass("bottom-0", "bg-popover");
     expect(screen.getByRole("dialog")).toHaveClass("max-h-[calc(100dvh-2rem)]", "overflow-y-auto");
   });
 

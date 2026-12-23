@@ -119,7 +119,13 @@ describe("TabHeader composition", () => {
     expect(toggle.parentElement).toHaveClass("flex", "flex-wrap", "items-center");
     expect(toggle.parentElement).not.toHaveClass("flex-col");
     expect(toggle.parentElement).toContainElement(search);
-    expect(search.parentElement).toHaveClass("min-w-0", "flex-1", "sm:w-auto", "sm:flex-none");
+    expect(search.parentElement).toHaveClass(
+      "min-w-0",
+      "grow",
+      "basis-40",
+      "sm:w-auto",
+      "sm:flex-none",
+    );
 
     const panel = document.getElementById(toggle.getAttribute("aria-controls") ?? "");
     if (!(panel instanceof HTMLElement)) throw new TypeError("Filter panel missing");

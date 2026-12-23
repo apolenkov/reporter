@@ -124,8 +124,8 @@ describe("BlockedAtRiskTable — preview and grouping by product", () => {
     if (!(blockedRow instanceof HTMLElement) || !(atRiskRow instanceof HTMLElement)) {
       throw new TypeError("expected issue rows");
     }
-    expect(blockedRow).toHaveTextContent("DevAnnaVendor patch pendingBlocked");
-    expect(atRiskRow).toHaveTextContent("TestingBorisQA capacity shortAt risk");
+    expect(blockedRow).toHaveTextContent("DevAnnaBlockedVendor patch pending");
+    expect(atRiskRow).toHaveTextContent("TestingBorisAt riskQA capacity short");
   });
 
   it("renders a separate product card per product, preserving first-appearance order", () => {
@@ -333,11 +333,15 @@ describe("BlockedAtRiskTable — preview and show more", () => {
     const row = document.querySelector("[data-blocked-row]");
     if (!(row instanceof HTMLElement)) throw new TypeError("expected issue row");
     expect(row).toHaveClass(
-      "grid-cols-[0.1875rem_minmax(0,1fr)_auto]",
+      "grid-cols-[0.1875rem_minmax(0,1fr)]",
       "sm:grid-cols-[0.1875rem_minmax(0,7.25rem)_minmax(0,1fr)_auto]",
     );
     const reason = within(row).getByText("Needs approval");
-    expect(reason).toHaveClass("col-span-2", "col-start-2", "sm:col-span-1", "sm:col-start-3");
+    expect(reason).toHaveClass("col-start-2", "row-start-2", "sm:col-start-3");
+    // Beside the stage while both fit; large text drops the badge under it.
+    const badgeRow = within(row).getByText("Testing").parentElement?.parentElement;
+    expect(badgeRow).toHaveClass("flex-wrap", "sm:contents");
+    expect(badgeRow).toContainElement(within(row).getByText("Blocked"));
   });
 
   it("renders no toggle when three or fewer issues are all visible", () => {

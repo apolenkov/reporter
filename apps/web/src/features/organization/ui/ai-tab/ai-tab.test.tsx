@@ -483,6 +483,13 @@ describe("AiTab", () => {
     await user.click(within(dialog).getByRole("button", { name: "Keep editing" }));
     expect(screen.getByRole("tab", { name: "Provider" })).toHaveAttribute("aria-selected", "true");
     expect(plannerModel).toHaveValue("changed-model");
+
+    render(<a href="/reports">Reports</a>);
+    await user.click(screen.getByRole("link", { name: "Reports" }));
+    const leave = await screen.findByRole("alertdialog", { name: "Leave without saving?" });
+    await user.click(within(leave).getByRole("button", { name: "Stay" }));
+    expect(plannerModel).toHaveValue("changed-model");
+
     await user.click(screen.getByRole("tab", { name: "Features" }));
     const retry = await screen.findByRole("alertdialog");
     await user.click(within(retry).getByRole("button", { name: "Discard" }));

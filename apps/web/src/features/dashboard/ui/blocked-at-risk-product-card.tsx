@@ -42,10 +42,10 @@ const SEVERITY_BADGE = {
 
 // One column grid shared by every issue row so all stage labels share a left
 // edge and all descriptions share another, matching the report accordion.
-// Narrow screens stack the reason on its own full-width row; from sm the
-// columns are: status rail | gutter (stage + assignee) | description | badge.
+// Narrow screens put the badge beside the stage, or under it when large text
+// leaves no room, and the reason on its own full-width row; from sm the columns are: status rail | gutter (stage + assignee) | description | badge.
 const ROW_GRID =
-  "grid grid-cols-[0.1875rem_minmax(0,1fr)_auto] items-start gap-x-3.5 gap-y-1 sm:grid-cols-[0.1875rem_minmax(0,7.25rem)_minmax(0,1fr)_auto]";
+  "grid grid-cols-[0.1875rem_minmax(0,1fr)] items-start gap-x-3.5 gap-y-1 sm:grid-cols-[0.1875rem_minmax(0,7.25rem)_minmax(0,1fr)_auto]";
 
 // A product's worst severity drives its avatar + header dot: blocked if any of
 // its issues is blocked, otherwise at-risk.
@@ -64,26 +64,28 @@ function IssueRow({ item }: { readonly item: BlockedAtRiskItem }) {
   return (
     <div className={ROW_GRID} data-blocked-row={item.severity}>
       <Rail tone={SEVERITY_TONE[item.severity]} className="row-span-2 sm:row-span-1" />
-      <span className="col-start-2 row-start-1 flex min-w-0 flex-col gap-0.5 pt-px">
-        <span className="hyphens-auto break-words text-compact font-semibold text-[var(--color-foreground)]">
-          {item.stage}
+      <span className="col-start-2 row-start-1 flex min-w-0 flex-wrap items-start gap-x-3.5 gap-y-1 sm:contents">
+        <span className="flex min-w-0 grow basis-28 flex-col gap-0.5 pt-px sm:col-start-2 sm:row-start-1">
+          <span className="hyphens-auto break-words text-compact font-semibold text-[var(--color-foreground)]">
+            {item.stage}
+          </span>
+          <span className="break-words text-xs font-medium text-[var(--color-muted-foreground)]">
+            {item.assignee}
+          </span>
         </span>
-        <span className="break-words text-xs font-medium text-[var(--color-muted-foreground)]">
-          {item.assignee}
+        <span className="flex justify-end pt-px sm:col-start-4 sm:row-start-1">
+          <Badge
+            tone="plain"
+            className="gap-1 whitespace-nowrap"
+            style={{ background: badge.bg, color: badge.fg }}
+          >
+            <StatusGlyph status={item.severity} className="size-3" />
+            {statusLabel(item.severity, "screen", locale)}
+          </Badge>
         </span>
       </span>
-      <span className="col-span-2 col-start-2 row-start-2 pt-px text-sm leading-snug text-[var(--color-foreground)] sm:col-span-1 sm:col-start-3 sm:row-start-1">
+      <span className="col-start-2 row-start-2 pt-px text-sm leading-snug text-[var(--color-foreground)] sm:col-start-3 sm:row-start-1">
         {item.description}
-      </span>
-      <span className="col-start-3 row-start-1 flex justify-end pt-px sm:col-start-4">
-        <Badge
-          tone="plain"
-          className="gap-1 whitespace-nowrap"
-          style={{ background: badge.bg, color: badge.fg }}
-        >
-          <StatusGlyph status={item.severity} className="size-3" />
-          {statusLabel(item.severity, "screen", locale)}
-        </Badge>
       </span>
     </div>
   );

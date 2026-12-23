@@ -40,7 +40,7 @@ const focusedElement = (): HTMLElement | null =>
 /**
  * Shared editor window. Mount it to open it and unmount it to close it. The
  * body scrolls between the title and the actions; when large text or a short
- * screen leaves the body no room, the whole panel scrolls instead.
+ * screen leaves the body no room, the whole panel scrolls under the actions.
  */
 export function FormDialog({
   title,
@@ -67,7 +67,10 @@ export function FormDialog({
       <DialogContent
         ref={panelRef}
         size={size === "xl" ? "lg" : size}
-        className={cn("overflow-y-auto overscroll-contain", size === "xl" && "sm:max-w-3xl")}
+        className={cn(
+          "scroll-pb-24 overflow-y-auto overscroll-contain",
+          size === "xl" && "sm:max-w-3xl",
+        )}
         pending={pending}
         overlayTestId={overlayTestId}
         portalContainer={portalTarget}
@@ -88,7 +91,7 @@ export function FormDialog({
             )}
           </DialogHeader>
           <DialogBody className="min-h-32">{children}</DialogBody>
-          {footer}
+          <div className="sticky bottom-0 shrink-0 bg-popover">{footer}</div>
         </fieldset>
       </DialogContent>
     </Dialog>

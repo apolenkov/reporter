@@ -38,7 +38,8 @@ export function ItemRow({
       {item.priorityRank != null ? (
         <div className="flex min-w-0 flex-wrap items-start gap-2">
           <RankMark rank={item.priorityRank} />
-          <div className="min-w-0 flex-1">
+          {/* The text drops under the badge before it gets narrower than 12rem. */}
+          <div className="min-w-0 grow basis-48">
             <ItemRecordContent item={item} />
           </div>
         </div>

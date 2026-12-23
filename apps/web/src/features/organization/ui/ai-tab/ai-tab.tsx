@@ -287,6 +287,7 @@ export function AiTab(): JSX.Element {
           if (guard.pendingSelection !== null) guard.applyAiState(guard.pendingSelection);
         }}
       />
+      {guard.unloadGuardDialog}
     </div>
   );
 }

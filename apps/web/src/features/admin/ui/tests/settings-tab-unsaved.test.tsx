@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -80,6 +80,28 @@ describe("SettingsTab — unsaved input and unchanged saves", () => {
     expect(navigation.replace).toHaveBeenCalledWith("/admin?tab=settings&settingsTab=periods", {
       scroll: false,
     });
+  });
+
+  it("asks before a link takes the admin away from changed input", async () => {
+    render(<a href="/reports">Reports</a>);
+    renderSettings(buildProxy().proxy);
+    const user = userEvent.setup();
+    const shortName = await screen.findByLabelText(/short name/i);
+    const link = screen.getByRole("link", { name: "Reports" });
+    expect(fireEvent.click(link)).toBe(true);
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+
+    await user.clear(shortName);
+    await user.type(shortName, "Renamed");
+    await user.click(link);
+    const dialog = await screen.findByRole("alertdialog", { name: "Leave without saving?" });
+    await user.click(within(dialog).getByRole("button", { name: "Stay" }));
+
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    expect(shortName).toHaveValue("Renamed");
+    const closing = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(closing);
+    expect(closing.defaultPrevented).toBe(true);
   });
 
   it("asks before the phone section picker leaves changed input", async () => {

@@ -16,6 +16,7 @@ import { ConfirmationDialog } from "../../../../shared/ui/dialogs/confirmation-d
 import { TabHeader } from "../../../../shared/ui/tabs/tab-header";
 import { IdentitySubTab, NotificationsSubTab } from "../../../organization";
 import { PeriodsSubTab } from "../../../period";
+import { useInlineEditUnloadGuard } from "../../../report-sections/client";
 import { RemindersSubTab } from "../reminders/reminders-tab/settings-reminders-sub-tab";
 
 const SETTINGS_SECTION_VALUES = ["identity", "periods", "reminders", "notifications"] as const;
@@ -117,6 +118,7 @@ export function SettingsTab({ settings: serverSettings }: SettingsTabProps): JSX
     source: searchState,
   }));
   const [activeDirty, setActiveDirty] = useState(false);
+  const unloadGuardDialog = useInlineEditUnloadGuard(activeDirty);
   const [pendingSection, setPendingSection] = useState<SettingsSection | null>(null);
   const activeTabRef = useRef<HTMLButtonElement>(null);
   const selectRef = useRef<HTMLSelectElement>(null);
@@ -187,6 +189,7 @@ export function SettingsTab({ settings: serverSettings }: SettingsTabProps): JSX
         cancelLabel={tLead("shared.dialogs.keepEditing")}
         variant="destructive"
       />
+      {unloadGuardDialog}
     </div>
   );
 }

@@ -105,7 +105,9 @@ function HeaderFilters({
 
   return (
     <div className="flex flex-wrap items-center gap-2 sm:flex-row sm:flex-wrap sm:items-end sm:gap-3">
-      {hasSearch ? <div className="min-w-0 flex-1 sm:w-auto sm:flex-none">{search}</div> : null}
+      {hasSearch ? (
+        <div className="min-w-0 grow basis-40 sm:w-auto sm:flex-none">{search}</div>
+      ) : null}
       {hasFilters ? (
         <Button
           type="button"

@@ -56,7 +56,8 @@ section picker MUST ask for confirmation when the current draft differs from the
 saved values. Input that was edited and then returned to its saved value MUST NOT
 count as unsaved input. Cancelling the confirmation MUST keep the current section
 and its input. Confirming MUST switch to the requested section and discard the
-old input. An unchanged section MUST switch without a question. On a phone, a
+old input. Following a link out of Settings MUST ask the same way, and closing
+or reloading the page MUST trigger the browser's own question. An unchanged section MUST switch without a question. On a phone, a
 closed discard confirmation MUST return focus to the section picker.
 
 #### Scenario: Switch away from typed input
@@ -81,6 +82,13 @@ closed discard confirmation MUST return focus to the section picker.
 
 - **WHEN** the admin selects another Settings section without unsaved input
 - **THEN** the section switches immediately without a dialog
+
+#### Scenario: Follow a link out of Settings
+
+- **GIVEN** an admin typed into a Settings field without saving
+- **WHEN** the admin follows a link to another admin tab or page
+- **THEN** a confirmation dialog asks before leaving
+- **AND** staying keeps the typed value
 
 #### Scenario: Edit returned to saved value does not ask
 

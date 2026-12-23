@@ -3,10 +3,11 @@
 import type { AiFeatureKey } from "@weeklyreport/shared";
 import { Button } from "@weeklyreport/ui/components/ui/button";
 import { TabsList, TabsTrigger } from "@weeklyreport/ui/components/ui/sheet/tabs";
-import { type JSX, type RefObject, useRef, useState } from "react";
+import { type JSX, type ReactNode, type RefObject, useRef, useState } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
 import { ConfirmationDialog } from "../../../../shared/ui/dialogs/confirmation-dialog";
+import { useInlineEditUnloadGuard } from "../../../report-sections/client";
 
 export type AiTabValue = "provider" | "features";
 
@@ -22,6 +23,8 @@ export interface AiSelectionGuard {
   readonly applyAiState: (values: AiSelectionValues) => void;
   readonly closeDiscard: () => void;
   readonly setActiveDirty: (dirty: boolean) => void;
+  /** Asks before a link or a closed page drops the changed input. */
+  readonly unloadGuardDialog: ReactNode;
 }
 
 export function useAiSelectionGuard(
@@ -30,6 +33,7 @@ export function useAiSelectionGuard(
   setAiState: (values: AiSelectionValues) => void,
 ): AiSelectionGuard {
   const [activeDirty, setActiveDirty] = useState(false);
+  const unloadGuardDialog = useInlineEditUnloadGuard(activeDirty);
   const [pendingSelection, setPendingSelection] = useState<AiSelectionValues | null>(null);
   const activeTabRef = useRef<HTMLButtonElement>(null);
   const applyAiState = (values: AiSelectionValues) => {
@@ -54,6 +58,7 @@ export function useAiSelectionGuard(
     applyAiState,
     closeDiscard: () => setPendingSelection(null),
     setActiveDirty,
+    unloadGuardDialog,
   };
 }
 
