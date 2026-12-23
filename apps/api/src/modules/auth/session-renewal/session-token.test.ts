@@ -155,6 +155,25 @@ describe("the end of a sign-in", () => {
     expect(lifetime.signIn).toEqual({ authTime: NOW - age, sid: SID });
   });
 
+  it.each([
+    ["with sign-in claims", { auth_time: NOW + 2, sid: SID }],
+    ["from before the sign-in claims", {}],
+  ])("stays readable when a replica two seconds behind renews a token %s", (_name, claims) => {
+    const token = sign({ iat: NOW + 2, exp: NOW + 2 + HOUR, ...claims });
+    const presented = expectDefined(controller.readSignIn(token));
+    const lifetime = expectDefined(continueSignIn(presented));
+    const renewed = controller.issueSessionCookie(session, lifetime);
+
+    // Signing out reads the renewed token to end this sign-in.
+    expect(controller.readSignIn(renewed.token)).toEqual({
+      ...lifetime.signIn,
+      singleRenewal: false,
+      tokenEndsAt: NOW + 2 + SIGN_IN_TTL_SECONDS,
+    });
+    expect(lifetime.signIn.authTime).toBe(NOW + 2);
+    expect(renewed.setCookieHeader).toContain(`Max-Age=${SESSION_TTL_SECONDS}`);
+  });
+
   it.each([SIGN_IN_TTL_SECONDS, SIGN_IN_TTL_SECONDS + 1])(
     "gives nothing after %d seconds",
     (age) => {

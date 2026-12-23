@@ -236,6 +236,17 @@ describe("the warning before the end", () => {
     expect(tab.shown()).toEqual({ endsAt: Date.parse("2026-03-04T09:30:00Z"), renew: null });
   });
 
+  it("names the real end on a computer whose clock runs ahead", async () => {
+    const ends = { ...endsIn(30, 30), clockLead: 10 * 60_000 };
+    renewalRequest.mockResolvedValue(renewed(ends));
+    const tab = openTab();
+    await passMinutes(24);
+    expect(tab.shown()).toBeNull();
+
+    await passMinutes(1);
+    expect(tab.shown()?.endsAt).toBe(Date.parse("2026-03-04T09:20:00Z"));
+  });
+
   it("comes at once when less than five minutes are left", async () => {
     renewalRequest.mockResolvedValue(renewed(endsIn(3, 3)));
     const tab = openTab();

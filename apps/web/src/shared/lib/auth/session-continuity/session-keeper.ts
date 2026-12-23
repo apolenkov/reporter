@@ -18,6 +18,7 @@ const ACTIVITY_EVENTS = ["keydown", "pointerdown", "wheel", "touchmove"] as cons
 const LISTENER_OPTIONS = { capture: true, passive: true } as const;
 
 export interface SessionEndWarning {
+  /** The real time, not the one of this browser's clock: the person reads it. */
   readonly endsAt: number;
   /** Continues the session; null when the sign-in itself ends and only a new one helps. */
   readonly renew: (() => Promise<void>) | null;
@@ -93,6 +94,8 @@ function hastenPlannedRenewal(state: KeeperState, renewNow: () => void): void {
 
 const canBeProlonged = ({ sessionEndsAt, signInEndsAt }: SessionEnds): boolean =>
   sessionEndsAt < signInEndsAt;
+
+const realEnd = ({ sessionEndsAt, clockLead }: SessionEnds): number => sessionEndsAt - clockLead;
 
 const isRenewalPointless = ({ refused, ends }: KeeperState): boolean =>
   refused || (ends !== null && !canBeProlonged(ends));
@@ -180,7 +183,7 @@ export function keepSession(onWarning: (warning: SessionEndWarning | null) => vo
     state.warning.set(ends.sessionEndsAt - WARNING_MS - Date.now(), () => {
       const prolongable = canBeProlonged(ends);
       if (prolongable) hastenPlannedRenewal(state, () => void renew());
-      onWarning({ endsAt: ends.sessionEndsAt, renew: prolongable ? renew : null });
+      onWarning({ endsAt: realEnd(ends), renew: prolongable ? renew : null });
     });
   }
 

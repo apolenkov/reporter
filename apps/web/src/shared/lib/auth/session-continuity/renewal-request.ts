@@ -14,6 +14,8 @@ const HTTP_SERVICE_UNAVAILABLE = 503;
 export const sessionEndsSchema = z.object({
   sessionEndsAt: z.number().positive(),
   signInEndsAt: z.number().positive(),
+  /** How far this browser's clock is ahead of the server's; both ends already include it. */
+  clockLead: z.number().default(0),
 });
 export type SessionEnds = z.infer<typeof sessionEndsSchema>;
 
@@ -33,7 +35,11 @@ function clockLead(response: Response): number {
 async function readEnds(response: Response): Promise<SessionEnds> {
   const lead = clockLead(response);
   const { sessionEndsAt, signInEndsAt } = sessionEndsSchema.parse(await response.json());
-  return { sessionEndsAt: sessionEndsAt + lead, signInEndsAt: signInEndsAt + lead };
+  return {
+    sessionEndsAt: sessionEndsAt + lead,
+    signInEndsAt: signInEndsAt + lead,
+    clockLead: lead,
+  };
 }
 
 async function readOutcome(response: Response): Promise<RenewalOutcome> {

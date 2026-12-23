@@ -11,6 +11,7 @@ export function endsIn(sessionMinutes: number, signInMinutes = 10 * 60): Session
   return {
     sessionEndsAt: Date.now() + sessionMinutes * MINUTE,
     signInEndsAt: Date.now() + signInMinutes * MINUTE,
+    clockLead: 0,
   };
 }
 
@@ -24,7 +25,11 @@ export function answerLikeTheServer(signInHours = 10): void {
   const signInEndsAt = Date.now() + signInHours * HOUR;
   renewalRequest.mockImplementation(() =>
     Promise.resolve(
-      renewed({ sessionEndsAt: Math.min(Date.now() + HOUR, signInEndsAt), signInEndsAt }),
+      renewed({
+        sessionEndsAt: Math.min(Date.now() + HOUR, signInEndsAt),
+        signInEndsAt,
+        clockLead: 0,
+      }),
     ),
   );
 }

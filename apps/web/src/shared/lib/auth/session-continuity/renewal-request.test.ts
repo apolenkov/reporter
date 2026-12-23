@@ -4,7 +4,7 @@ import { requestRenewal } from "./renewal-request";
 
 const NOW = Date.parse("2026-03-04T09:00:00Z");
 const HOUR = 3_600_000;
-const ends = { sessionEndsAt: NOW + HOUR, signInEndsAt: NOW + 10 * HOUR };
+const ends = { sessionEndsAt: NOW + HOUR, signInEndsAt: NOW + 10 * HOUR, clockLead: 0 };
 const fetchMock = vi.fn<typeof fetch>();
 
 beforeEach(() => {
@@ -37,7 +37,7 @@ describe("requestRenewal", () => {
 
     expect(await requestRenewal()).toEqual({
       status: "renewed",
-      ends: { sessionEndsAt: NOW + 2 * HOUR, signInEndsAt: NOW + 11 * HOUR },
+      ends: { sessionEndsAt: NOW + 2 * HOUR, signInEndsAt: NOW + 11 * HOUR, clockLead: HOUR },
     });
   });
 

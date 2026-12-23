@@ -76,7 +76,8 @@ export function startSignIn(): SessionLifetime {
 
 /** The next hour of a sign-in, or what is left of it; null when nothing is left. */
 export function continueSignIn(presented: PresentedSignIn): SessionLifetime | null {
-  const issuedAt = nowInSeconds();
+  // The replica of the sign-in may be ahead: a token issued before its own sign-in is not readable.
+  const issuedAt = Math.max(nowInSeconds(), presented.authTime);
   const expiresAt = Math.min(issuedAt + SESSION_TTL_SECONDS, signInEndsAt(presented));
   if (expiresAt <= issuedAt) return null;
   const { authTime, sid, singleRenewal } = presented;
