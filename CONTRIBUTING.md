@@ -64,10 +64,11 @@ While working, run the tests next to what you change; the pre-push hook checks
 what the change reaches. Once per wave, before the merge, run `pnpm check:full`
 on the assembled batch: Prisma client generation (`db:generate`), `format:check`,
 `lint`, `layers`, `copies`, `typecheck`, `spec:check`, `audit:dependencies`,
-`scan:secrets`, `test` and `build`. The same full run then covers the
-integration tests with the coverage thresholds of the API and the web app
-(`pnpm test:coverage`), the browser scenarios and the release images with disposable
-containers: [the commands](docs/operations.md#full-run-before-a-merge)
+`scan:secrets`, `test` and `build`. The same full run covers the changed
+integration tests and the browser scenarios of the changed screens:
+[the commands](docs/operations.md#full-run-before-a-merge). The coverage thresholds
+(`pnpm test:coverage`), every browser scenario and the release images run
+[before a release](docs/operations.md#full-run-before-a-release)
 ([ADR 0032](docs/adr/0032-each-check-runs-in-one-place.md)). The lint floor is
 zero warnings.
 

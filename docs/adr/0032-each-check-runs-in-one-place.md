@@ -15,13 +15,17 @@ the same format, lint, type and test checks again. Both cost tens of minutes for
   secret scan of the new commits and the tests of what the change reaches.
 - The full set is `pnpm check:full` on the workstation, once per wave before the merge: all tests, the build, the
   history scan and the dependency audit.
-- The same full run covers what needs Docker or a database: the API integration tests with races and the coverage
-  thresholds, the browser scenarios with the PDF export and the release images, with disposable containers
-  ([commands](../operations.md#full-run-before-a-merge)).
+- The same full run covers the changed API integration tests and the browser scenarios of the changed screens
+  ([commands](../operations.md#full-run-before-a-merge)). It aims at 10 minutes (owner decision 2026-12-24; before that
+  it held everything of the next point and took almost 3 hours).
+- The rest of what needs Docker or a database runs before a release, on the commit of the release: all integration
+  tests with races and the coverage thresholds, every browser scenario, the PDF export, the release images and the
+  speed check, with disposable containers ([commands](../operations.md#full-run-before-a-release)).
 - GitHub checks are not started (owner decision 2026-12-22). `ci.yml` stays as a manual backup.
-- A merge needs the full run on the head commit.
+- A merge needs the full run on the head commit. A release needs the run before a release as well.
 
 ## Consequences
 
 A pull request shows no GitHub check result; the evidence is the recorded full run. A change to a shared root file runs no package tests on push; the full run covers it.
+A break that only the longer run sees can reach `main`, but not a release: it is fixed in `main` before the images are published.
 `pr-checks.yml` repeated the workstation checks and is deleted. This replaces the `pnpm build` step of the CI job in ADR 0027.

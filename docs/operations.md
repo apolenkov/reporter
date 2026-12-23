@@ -231,18 +231,35 @@ The PDF artifact generation compatibility constraint above also applies.
 
 ## Full run before a merge
 
-Once per wave, on the assembled commit, on the workstation (macOS with OrbStack or any Docker engine). The
-containers are disposable and use their own names and ports, so running local dependencies stay untouched. Remove
-them afterwards, and stop the engine if it was not running before.
+Once per wave, on the assembled commit, on the workstation. The target is 10 minutes (owner decision 2026-12-24), so
+its two parts run at the same time, in two checkouts of the same commit. Coverage, the whole browser suite, the PDF
+export, the release images and the speed check wait for the [full run before a release](#full-run-before-a-release).
 
-First the checks that need no services, in a shell without the variables below:
+Part one needs no services: static checks, every test without a browser or a database, and the build. Use a shell
+without the variables of the next section:
 
 ```bash
 pnpm install --frozen-lockfile
 DATABASE_URL=postgresql://ci:ci@127.0.0.1:55470/weeklyreport_e2e API_URL=http://127.0.0.1:3472 pnpm check:full
 ```
 
-Then the services, with the images pinned in `deploy/local-dev/deps.yaml`. Wait until PostgreSQL answers
+Part two is a short set: the API integration tests that changed, then the browser scenarios of the changed screens.
+Start the services, the API and the web app as the next section says, reset and seed the database before each of the
+two commands, and name the files:
+
+```bash
+pnpm --filter @weeklyreport/api exec vitest run --config vitest.integration.config.ts --fileParallelism=false <files>
+pnpm exec node --import tsx --test --test-concurrency=1 <files>
+```
+
+## Full run before a release
+
+On the exact commit of the release, before its images are published or deployed, on macOS with OrbStack or any Docker
+engine. A commit that passed only the run before a merge is not released. The containers are disposable and use their
+own names and ports, so running local dependencies stay untouched. Remove them afterwards, and stop the engine if it
+was not running before.
+
+First the services, with the images pinned in `deploy/local-dev/deps.yaml`. Wait until PostgreSQL answers
 (`docker exec wr-run-postgres pg_isready -U ci`) before the next step:
 
 ```bash
@@ -308,7 +325,7 @@ docker rm -f wr-run-postgres wr-run-redis wr-run-mailpit wr-run-gotenberg
 ## CI
 
 Checks run on the workstation; GitHub checks are not started. [ci.yml](../.github/workflows/ci.yml) stays as a
-manual backup of the full run ([ADR 0032](adr/0032-each-check-runs-in-one-place.md)).
+manual backup of the full runs ([ADR 0032](adr/0032-each-check-runs-in-one-place.md)).
 GitLab defines only the optional manual `deploy-production` job.
 `pnpm check:push` runs before every push (static checks, new-commit secret scan,
 tests of what the change reaches).

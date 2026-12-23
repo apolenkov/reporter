@@ -134,7 +134,8 @@ commits and the tests of what the change reaches. While working, run the tests
 next to what you change. Once per wave, before the merge, run `pnpm check:full`
 on the assembled tree with the rest of
 [the full run](operations.md#full-run-before-a-merge); do not repeat it per
-branch or in GitHub ([ADR 0032](adr/0032-each-check-runs-in-one-place.md)).
+branch or in GitHub ([ADR 0032](adr/0032-each-check-runs-in-one-place.md)). A release
+needs [the longer run](operations.md#full-run-before-a-release) on its own commit.
 
 For prose/instructions only, check changed-file formatting, referenced paths and
 commands, and `git diff --check`; validate OpenSpec if its files change. Follow

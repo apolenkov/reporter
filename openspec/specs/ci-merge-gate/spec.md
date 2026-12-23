@@ -203,8 +203,11 @@ Docker holds credentials for the registry.
 ### Requirement: Each check runs in one place
 
 A push SHALL run the static checks, a secret scan of the new commits and the tests of what the change reaches. The
-full run, including what needs Docker or a database, SHALL happen on the workstation before a merge. GitHub CI is a
-manual backup. A merge SHALL require the full run on the head commit.
+full run before a merge SHALL happen on the workstation: static checks, every test without a browser or a database, the
+build, the changed integration tests and the browser scenarios of the changed screens. The run before a release SHALL
+add the coverage thresholds, every integration and browser scenario, the PDF export, the release images and the speed
+check. GitHub CI is a manual backup. A merge SHALL require the full run on the head commit, and a release SHALL require
+the run before a release on its own commit.
 
 #### Scenario: A branch changes a specification and one web file
 
@@ -216,3 +219,8 @@ manual backup. A merge SHALL require the full run on the head commit.
 
 - **WHEN** the assembled commit is proposed for `main`
 - **THEN** a recorded full run on the workstation exists for it
+
+#### Scenario: A commit of main is ready for a release
+
+- **WHEN** its images are about to be published or deployed
+- **THEN** a recorded run before a release exists for that commit
