@@ -4,7 +4,7 @@ import { ESLint, Linter } from "eslint";
 import tseslint from "typescript-eslint";
 import { expect, test } from "vitest";
 
-import { maxParamsRule } from "../../eslint-config/max-params.ts";
+import { maxParamsRule } from "../../eslint-config/rules/max-params.ts";
 import { noLocalReturnTypeRule } from "../../eslint-config/rules/no-local-return-type.ts";
 import { testSyntaxPlugin } from "../../eslint-config/rules/test-syntax.ts";
 
