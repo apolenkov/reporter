@@ -10,6 +10,8 @@ const { sideEffects } = JSON.parse(readFileSync(join(WEB, "package.json"), "utf8
   sideEffects: readonly string[];
 };
 
+const EFFECT_IMPORT = /(?:^import |\b(?:await|void) import\()"(\.[^"\n]+)"\)?;$/gmu;
+
 const sources = [
   "instrumentation-client.ts",
   ...readdirSync(join(WEB, "src"), { recursive: true, encoding: "utf8" })
@@ -17,9 +19,9 @@ const sources = [
     .map((file) => join("src", file)),
 ];
 
-/** Own files that a module loads only for what they do: `import "./file"`. */
+/** Own files that a module loads only for what they do: `import "./file"` or `await import("./file")`. */
 const loadedForEffect = sources.flatMap((source) =>
-  [...readFileSync(join(WEB, source), "utf8").matchAll(/^import "(\.[^"]+)";$/gmu)]
+  [...readFileSync(join(WEB, source), "utf8").matchAll(EFFECT_IMPORT)]
     .map(([, target = ""]) => join(WEB, dirname(source), target))
     .filter((target) => !target.endsWith(".css"))
     .map(
@@ -34,6 +36,7 @@ const loadedForEffect = sources.flatMap((source) =>
 describe("side effects of the web package", () => {
   it("lists every module that is imported only for its effect, so the bundler keeps it", () => {
     expect(loadedForEffect).toContain("./src/i18n/messages.ts");
+    expect(loadedForEffect).toContain("./sentry.server.config.ts");
     expect(loadedForEffect.filter((file) => !sideEffects.includes(file))).toEqual([]);
   });
 
