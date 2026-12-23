@@ -152,7 +152,7 @@ function DialogContent({
   );
 }
 
-/** Top slot for the title and description; keeps clear of the close button. */
+/** Top slot for the title and description; pr-13 is the exact width of the close button (right-2 + size-11). */
 function DialogHeader({
   className,
   ...props
@@ -160,7 +160,7 @@ function DialogHeader({
   return (
     <div
       data-slot="dialog-header"
-      className={cn("flex shrink-0 flex-col gap-1 px-6 pt-5 pr-14 pb-3", className)}
+      className={cn("flex shrink-0 flex-col gap-1 px-6 pt-5 pr-13 pb-3", className)}
       {...props}
     />
   );
