@@ -96,6 +96,11 @@ describe("safeRedirectPath — same-origin redirect validation", () => {
     expect(safeRedirectPath("https://evil.com", FRONTEND_URL)).toBeNull();
   });
 
+  it("rejects a path whose dot segments leave another host", () => {
+    expect(safeRedirectPath("/.//evil.com", FRONTEND_URL)).toBeNull();
+    expect(safeRedirectPath("/%2e//evil.com", FRONTEND_URL)).toBeNull();
+  });
+
   it("returns null when the candidate is absent", () => {
     expect(safeRedirectPath(undefined, FRONTEND_URL)).toBeNull();
   });

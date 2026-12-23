@@ -43,7 +43,8 @@ export function safeRedirectPath(
   try {
     const { origin } = new URL(frontendUrl);
     const resolved = new URL(candidate, origin);
-    if (resolved.origin !== origin) return null;
+    // Dot segments may leave "//host", which the redirect would read as another site.
+    if (resolved.origin !== origin || resolved.pathname.startsWith("//")) return null;
     return `${resolved.pathname}${resolved.search}${resolved.hash}`;
   } catch {
     return null;
