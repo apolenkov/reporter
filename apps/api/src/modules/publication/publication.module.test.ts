@@ -3,7 +3,7 @@ import type { AssembledReport } from "@weeklyreport/shared";
 import { describe, expect, it, vi } from "vitest";
 
 import { APP_LOGGER } from "../../lib/audit-logger.js";
-import { type AppLogger, createNullLogger } from "../../lib/logger/logger.js";
+import { createNullLogger } from "../../lib/logger/logger.js";
 import { AnalyticsCache } from "../analytics/index.js";
 import {
   PUBLICATION_REPOSITORY,
@@ -13,20 +13,16 @@ import {
 import {
   NOOP_PUBLICATION_TELEMETRY,
   PUBLICATION_TELEMETRY,
-  type PublicationTelemetry,
 } from "./application/publication-telemetry.port.js";
-import { PublicationModule } from "./publication.module.js";
+import { PublicationModule, type PublicationServiceFactoryArgs } from "./publication.module.js";
 
 const reportId = "22222222-2222-4222-8222-222222222222";
 
 interface FactoryProvider {
   provide: unknown;
-  useFactory: (
-    repo: PublicationRepository,
-    analyticsCache: Pick<AnalyticsCache, "invalidateAll">,
-    telemetry: PublicationTelemetry,
-    logger: AppLogger,
-  ) => PublicationService;
+  // Nest passes the injected dependencies positionally, matching the module's
+  // named tuple of `useFactory` arguments.
+  useFactory: (...deps: PublicationServiceFactoryArgs) => PublicationService;
   inject: unknown[];
 }
 

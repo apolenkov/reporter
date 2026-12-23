@@ -16,6 +16,16 @@ import {
 import { PublicationPrismaRepository } from "./infrastructure/publication.prisma-repository";
 import { PublicationPrometheusTelemetry } from "./infrastructure/publication-prometheus-telemetry.adapter.js";
 
+// Nest calls `useFactory` with one positional argument per injected token, so
+// the factory takes the injected dependencies as one named tuple instead of
+// four parameters. The test mirrors this shape to call the same factory.
+export type PublicationServiceFactoryArgs = [
+  repo: PublicationRepository,
+  analyticsCache: Pick<AnalyticsCache, "invalidateAll">,
+  telemetry: PublicationTelemetry,
+  logger: AppLogger,
+];
+
 @Module({
   imports: [AnalyticsModule, ConfigModule],
   providers: [
@@ -27,16 +37,13 @@ import { PublicationPrometheusTelemetry } from "./infrastructure/publication-pro
     },
     {
       provide: PublicationService,
-      useFactory: (
-        repo: PublicationRepository,
-        analyticsCache: AnalyticsCache,
-        telemetry: PublicationTelemetry,
-        logger: AppLogger,
-      ) =>
-        new PublicationService(repo, logger.child({ service: "PublicationService" }), {
+      useFactory: (...deps: PublicationServiceFactoryArgs) => {
+        const [repo, analyticsCache, telemetry, logger] = deps;
+        return new PublicationService(repo, logger.child({ service: "PublicationService" }), {
           invalidateAnalyticsCache: () => analyticsCache.invalidateAll(),
           telemetry,
-        }),
+        });
+      },
       inject: [PUBLICATION_REPOSITORY, AnalyticsCache, PUBLICATION_TELEMETRY, APP_LOGGER],
     },
   ],

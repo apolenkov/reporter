@@ -63,6 +63,9 @@ export interface AuthorFillRequest {
 
 export type ByPeriodReader = Pick<ByPeriodRequest, "role" | "requestedAuthorId">;
 
+/** Reader for the Overview read: unlike the By-period read, the role is required. */
+export type StatusOverviewReader = ByPeriodReader & { readonly role: Role };
+
 export class LeadFormService {
   constructor(
     private readonly repository: LeadFormRepository,
@@ -210,8 +213,7 @@ export class LeadFormService {
   async getStatusOverview(
     reportId: string,
     userId: string,
-    role: Role,
-    requestedAuthorId?: string,
+    { role, requestedAuthorId }: StatusOverviewReader,
   ): Promise<LeadStatusOverviewOutput> {
     return readStatusOverview(this.repository, {
       reportId,

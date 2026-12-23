@@ -155,12 +155,10 @@ function statusOverviewProcedure(deps: LeadFormRouterDeps) {
     .output(statusOutput)
     .query(({ input, ctx }) =>
       withDomainErrorMapping(() =>
-        deps.leadFormService.getStatusOverview(
-          input.reportId,
-          ctx.session.userId,
-          ctx.session.role,
-          input.authorId,
-        ),
+        deps.leadFormService.getStatusOverview(input.reportId, ctx.session.userId, {
+          role: ctx.session.role,
+          requestedAuthorId: input.authorId,
+        }),
       ),
     );
 }

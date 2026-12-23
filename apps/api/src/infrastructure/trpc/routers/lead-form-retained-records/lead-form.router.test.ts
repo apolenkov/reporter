@@ -86,7 +86,10 @@ describe("leadForm.statusOverview", () => {
     await expect(
       caller(getStatusOverview).statusOverview({ reportId: REPORT_ID }),
     ).resolves.toEqual(output);
-    expect(getStatusOverview).toHaveBeenCalledWith(REPORT_ID, USER_ID, "lead", undefined);
+    expect(getStatusOverview).toHaveBeenCalledWith(REPORT_ID, USER_ID, {
+      role: "lead",
+      requestedAuthorId: undefined,
+    });
   });
 
   it("rejects malformed input before calling the read module", async () => {

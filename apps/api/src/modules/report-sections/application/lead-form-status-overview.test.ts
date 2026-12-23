@@ -54,7 +54,7 @@ describe("LeadFormService — getStatusOverview", () => {
     const result = await new LeadFormService(
       repo,
       NOOP_REPORT_SECTIONS_TELEMETRY,
-    ).getStatusOverview(REPORT_ID, AUTHOR_ID, "lead");
+    ).getStatusOverview(REPORT_ID, AUTHOR_ID, { role: "lead" });
 
     expect(result.current.section).toEqual(ownerSection);
     expect(result.current.section.items[0]).toHaveProperty(
@@ -88,8 +88,7 @@ describe("LeadFormService — getStatusOverview", () => {
       new LeadFormService(repo, NOOP_REPORT_SECTIONS_TELEMETRY).getStatusOverview(
         REPORT_ID,
         AUTHOR_ID,
-        "lead",
-        OTHER_USER_ID,
+        { role: "lead", requestedAuthorId: OTHER_USER_ID },
       ),
     ).rejects.toBeInstanceOf(LeadFormAccessError);
     expect(getStatusOverviewPeriods).not.toHaveBeenCalled();
@@ -133,7 +132,7 @@ describe("LeadFormService — getStatusOverview", () => {
     const result = await new LeadFormService(
       repo,
       NOOP_REPORT_SECTIONS_TELEMETRY,
-    ).getStatusOverview(REPORT_ID, AUTHOR_ID, "lead", OTHER_USER_ID);
+    ).getStatusOverview(REPORT_ID, AUTHOR_ID, { role: "lead", requestedAuthorId: OTHER_USER_ID });
 
     expect(leadStatusOverviewOutputSchema.safeParse(result).success).toBe(true);
     expect(result.current.section.items[0]).toMatchObject({
