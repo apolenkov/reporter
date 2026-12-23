@@ -2,6 +2,8 @@
 
 import type { WeeklyReportReadModel } from "@weeklyreport/shared";
 import { Button } from "@weeklyreport/ui/components/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@weeklyreport/ui/components/ui/popover";
+import { Ellipsis } from "lucide-react";
 import { type JSX, useState } from "react";
 
 import { useTranslations } from "../../../i18n/provider";
@@ -20,53 +22,56 @@ interface DashboardRevokeAllControlProps {
 function BulkRevokeSection({
   pending,
   submittedCount,
+  confirming,
   onOpen,
 }: {
   readonly pending: boolean;
   readonly submittedCount: number;
+  readonly confirming: boolean;
   readonly onOpen: () => void;
 }) {
   const t = useTranslations("headDashboard");
-  // Explicit button disclosure: <details>/<summary> reads as a false affordance
-  // to tooling and carries no aria-expanded state for screen readers.
-  const [expanded, setExpanded] = useState(false);
+  const title = t("actions.bulkTitle");
   return (
-    <section
-      aria-label={t("actions.bulkTitle")}
-      className="rounded-[var(--radius)] border border-dashed border-[var(--color-border)] bg-[var(--color-surface-muted)] px-4 py-3"
-    >
-      <Button
-        type="button"
-        variant="bare"
-        aria-expanded={expanded}
-        aria-controls="bulk-actions-panel"
-        onClick={() => setExpanded((prev) => !prev)}
-        className="flex min-h-8 items-center gap-1.5 text-compact font-semibold text-[var(--color-muted-foreground)]"
-      >
-        <span aria-hidden="true">{expanded ? "▾" : "▸"}</span>
-        {t("actions.bulkTitle")}
-      </Button>
-      {expanded ? (
-        <div
-          id="bulk-actions-panel"
-          className="mt-3 flex flex-wrap items-center justify-between gap-3"
+    <Popover>
+      <PopoverTrigger asChild>
+        <Button
+          type="button"
+          variant="bare"
+          aria-label={title}
+          title={title}
+          className="inline-flex size-[var(--touch-target-min)] items-center justify-center rounded-[var(--radius)] text-[var(--color-foreground)] hover:bg-[var(--color-surface-hover)]"
         >
-          <p className="text-compact text-[var(--color-muted-foreground)]">
-            {t("actions.bulkWarning")}
-          </p>
-          <Button
-            type="button"
-            variant="destructive-outline"
-            size="touch"
-            onClick={onOpen}
-            disabled={pending}
-            data-testid="revoke-all-button"
-          >
-            {t("actions.revokeAllButton", { count: submittedCount })}
-          </Button>
-        </div>
-      ) : null}
-    </section>
+          <Ellipsis aria-hidden="true" className="size-5" />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent
+        align="end"
+        aria-label={title}
+        // The confirmation takes the focus; the panel stays for it to come back to.
+        onFocusOutside={(event) => {
+          if (confirming) event.preventDefault();
+        }}
+        onInteractOutside={(event) => {
+          if (confirming) event.preventDefault();
+        }}
+        className="grid justify-items-start gap-2"
+      >
+        <p className="max-w-xs text-compact text-[var(--color-muted-foreground)]">
+          {t("actions.bulkWarning")}
+        </p>
+        <Button
+          type="button"
+          variant="destructive-outline"
+          size="touch"
+          onClick={onOpen}
+          disabled={pending}
+          data-testid="revoke-all-button"
+        >
+          {t("actions.revokeAllButton", { count: submittedCount })}
+        </Button>
+      </PopoverContent>
+    </Popover>
   );
 }
 
@@ -89,6 +94,7 @@ export function DashboardRevokeAllControl({
       <BulkRevokeSection
         pending={pending}
         submittedCount={submittedCount}
+        confirming={open}
         onOpen={() => {
           onClearFailure?.();
           setOpen(true);

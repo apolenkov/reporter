@@ -6,6 +6,7 @@
 @import "./print.css";
 @import "./lead-week.css";
 @import "./notifications.css";
+@import "./head-dashboard.css";
 
 @source "../";
 @source "../../../../packages/ui/src";

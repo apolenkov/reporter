@@ -1,13 +1,20 @@
 "use client";
 
-import { Badge } from "@weeklyreport/ui/components/ui/badge";
 import { Button } from "@weeklyreport/ui/components/ui/button";
+import { OctagonX } from "lucide-react";
 import { type JSX, useId, useState } from "react";
 
-import { useTranslations } from "../../../i18n/provider";
+import { useAppLocale, useTranslations } from "../../../i18n/provider";
+import { unbackedMarkText } from "../../../shared/lib/format/unbacked-mark";
+import { statusLabel } from "../../../shared/lib/status/status-presentation";
 import type { BlockedAtRiskItem } from "../model/dashboard";
-import { groupByProduct, type ProductGroup } from "../model/dashboard-escalations";
-import { ProductCard } from "./blocked-at-risk-product-card";
+import { keyIssues } from "../model/dashboard-escalations";
+import {
+  HOT_HEADER_CLASS,
+  HOT_ROW_CLASS,
+  HOT_TITLE_CLASS,
+} from "./week-page/dashboard-hot-classes";
+import { unbrokenName } from "./week-page/unbroken-name";
 
 const PREVIEW_LIMIT = 3;
 const SEVERITY_ORDER = { blocked: 0, "at-risk": 1 } as const;
@@ -24,110 +31,78 @@ interface BlockedAtRiskTableProps {
   readonly onExpandedChange?: ((expanded: boolean) => void) | undefined;
 }
 
-function AlertIcon() {
+function SeverityMark({ severity }: { readonly severity: BlockedAtRiskItem["severity"] }) {
+  const locale = useAppLocale();
   return (
-    <svg
-      viewBox="0 0 24 24"
-      className="h-5 w-5 flex-shrink-0"
-      style={{ color: "var(--color-destructive)" }}
-      stroke="currentColor"
-      fill="none"
-      strokeWidth={2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
+    <span
+      className={`inline-flex items-center gap-1.5 text-sm ${
+        severity === "blocked"
+          ? "font-semibold text-[var(--color-destructive-emphasis)]"
+          : "text-[var(--color-foreground)]"
+      }`}
     >
-      <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
-      <line x1="12" y1="9" x2="12" y2="13" />
-      <line x1="12" y1="17" x2="12.01" y2="17" />
-    </svg>
+      {severity === "blocked" ? (
+        <OctagonX aria-hidden="true" className="size-4 shrink-0" />
+      ) : (
+        <span
+          aria-hidden="true"
+          className="mx-1 size-2 shrink-0 rounded-full bg-[var(--color-status-dot-at-risk)]"
+        />
+      )}
+      {statusLabel(severity, "screen", locale)}
+    </span>
   );
 }
 
-function BlockHeader({
-  hasItems,
-  issueCount,
-  includesDrafts,
+function IssueRow({
+  item,
+  showMark,
 }: {
-  readonly hasItems: boolean;
-  readonly issueCount: number;
-  readonly includesDrafts: boolean | undefined;
+  readonly item: BlockedAtRiskItem;
+  readonly showMark: boolean;
 }) {
-  const t = useTranslations("headDashboard");
-  const tc = useTranslations("common");
+  const locale = useAppLocale();
+  const mark = showMark ? item.unbackedMark : null;
   return (
-    <div className="flex items-center justify-between gap-3 p-4">
-      <div className="flex min-w-0 items-center gap-3 text-left">
-        <AlertIcon />
-        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-          <h2
-            id="blocked-at-risk-heading"
-            className={`text-base font-semibold tracking-[-0.01em] ${
-              hasItems ? "text-[var(--color-destructive)]" : "text-[var(--color-muted-foreground)]"
-            }`}
-          >
-            {t("escalations.title")}
-          </h2>
-          <Badge tone={hasItems ? "blocked" : "neutral"} className="whitespace-nowrap text-compact">
-            {t("escalations.issueCount", { count: issueCount })}
-          </Badge>
-          {includesDrafts === undefined ? null : (
-            <span className="inline-block text-xs text-[var(--color-muted-foreground)] first-letter:uppercase">
-              {tc(includesDrafts ? "figures.draftsIncluded" : "figures.submittedOnly")}
-            </span>
-          )}
-        </div>
-      </div>
-    </div>
+    <li className={HOT_ROW_CLASS} data-blocked-row={item.severity}>
+      <SeverityMark severity={item.severity} />
+      <span className="min-w-0 break-words text-sm font-semibold">{item.product}</span>
+      <span className="min-w-0 basis-full break-words text-sm">
+        {item.description}
+        {mark ? (
+          <span className="block text-compact text-[var(--color-muted-foreground)]">
+            {unbackedMarkText(mark, locale)}
+          </span>
+        ) : null}
+      </span>
+      <span className="min-w-0 break-words text-compact text-[var(--color-muted-foreground)] @[52rem]:text-right">
+        {item.stage} · {unbrokenName(item.assignee)}
+      </span>
+    </li>
   );
 }
 
-function BlockBody({
+function IssueList({
   contentId,
-  groups,
-  hasMore,
-  isExpanded,
-  previewItems,
-  remaining,
-  onToggle,
+  items,
+  showMarks,
 }: {
   readonly contentId: string;
-  readonly groups: readonly ProductGroup[];
-  readonly hasMore: boolean;
-  readonly isExpanded: boolean;
-  readonly previewItems: ReadonlySet<BlockedAtRiskItem> | undefined;
-  readonly remaining: number;
-  readonly onToggle: () => void;
+  readonly items: readonly BlockedAtRiskItem[];
+  readonly showMarks: boolean;
 }) {
-  const t = useTranslations("headDashboard");
-  const toggleLabel = isExpanded
-    ? t("escalations.collapse")
-    : t("escalations.showMore", { count: remaining });
+  // A product's unexplained mark is said once, at its first row.
+  const marked = new Set<BlockedAtRiskItem>(
+    [...Map.groupBy(items, (item) => item.productId).values()].flatMap((group) =>
+      group.slice(0, 1),
+    ),
+  );
   return (
-    <div id={contentId} className="space-y-3 px-4 pb-4 pt-4">
-      {groups.map((group) => {
-        const items = previewItems
-          ? group.items.filter((item) => previewItems.has(item))
-          : group.items;
-        return items.length > 0 ? (
-          <ProductCard key={group.productId} group={group} items={items} />
-        ) : null;
-      })}
-      {hasMore ? (
-        <div className="flex justify-center">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            aria-expanded={isExpanded}
-            aria-controls={contentId}
-            onClick={onToggle}
-          >
-            {toggleLabel}
-          </Button>
-        </div>
-      ) : null}
-    </div>
+    <ul id={contentId}>
+      {keyIssues(items).map(({ item, key }) => (
+        <IssueRow key={key} item={item} showMark={showMarks && marked.has(item)} />
+      ))}
+    </ul>
   );
 }
 
@@ -135,46 +110,56 @@ export function BlockedAtRiskTable({
   items,
   expanded,
   onExpandedChange,
-}: BlockedAtRiskTableProps): JSX.Element {
+}: BlockedAtRiskTableProps): JSX.Element | null {
+  const t = useTranslations("headDashboard");
+  const tc = useTranslations("common");
   const [localExpanded, setLocalExpanded] = useState(false);
   const contentId = useId();
-  const hasItems = items.length > 0;
   const isExpanded = expanded ?? localExpanded;
-  const orderedItems = orderBySeverity(items);
-  const hasMore = orderedItems.length > PREVIEW_LIMIT;
-  const previewItems = new Set(orderedItems.slice(0, PREVIEW_LIMIT));
-  const groups = groupByProduct(orderedItems);
+  const ordered = orderBySeverity(items);
+  const includesDrafts = items[0]?.includesDrafts;
 
   function toggleExpanded(): void {
     if (expanded === undefined) setLocalExpanded(!isExpanded);
     onExpandedChange?.(!isExpanded);
   }
 
+  if (items.length === 0) return null;
+
   return (
     <section
       id="blocked-at-risk-block"
       tabIndex={-1}
       aria-labelledby="blocked-at-risk-heading"
-      className={`card-surface-elevated scroll-mt-4 overflow-hidden rounded-[var(--radius)] border border-[var(--card-surface-border)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] focus-visible:ring-offset-2 ${
-        hasItems ? "card-surface-fill" : "bg-[var(--color-surface-empty-tint)]"
-      }`}
+      className="scroll-mt-4 rounded-[var(--radius-sm)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
     >
-      <BlockHeader
-        hasItems={hasItems}
-        issueCount={items.length}
-        includesDrafts={items[0]?.includesDrafts}
+      <div className={HOT_HEADER_CLASS}>
+        <h2 id="blocked-at-risk-heading" className={HOT_TITLE_CLASS}>
+          {t("hot.title")}
+        </h2>
+        {includesDrafts === undefined ? null : (
+          <span className="text-compact text-[var(--color-muted-foreground)] max-sm:order-1 max-sm:basis-full">
+            {includesDrafts ? t("hot.drafts") : tc("figures.submittedOnly")}
+          </span>
+        )}
+        {ordered.length > PREVIEW_LIMIT ? (
+          <Button
+            type="button"
+            variant="bare"
+            aria-expanded={isExpanded}
+            aria-controls={contentId}
+            onClick={toggleExpanded}
+            className="ml-auto inline-flex min-h-[var(--touch-target-min)] items-center text-sm font-semibold text-[var(--color-brand-accent)]"
+          >
+            {isExpanded ? t("escalations.collapse") : t("hot.showAll", { count: ordered.length })}
+          </Button>
+        ) : null}
+      </div>
+      <IssueList
+        contentId={contentId}
+        items={isExpanded ? ordered : ordered.slice(0, PREVIEW_LIMIT)}
+        showMarks={isExpanded}
       />
-      {hasItems ? (
-        <BlockBody
-          contentId={contentId}
-          groups={groups}
-          hasMore={hasMore}
-          isExpanded={isExpanded}
-          previewItems={isExpanded ? undefined : previewItems}
-          remaining={orderedItems.length - PREVIEW_LIMIT}
-          onToggle={toggleExpanded}
-        />
-      ) : null}
     </section>
   );
 }

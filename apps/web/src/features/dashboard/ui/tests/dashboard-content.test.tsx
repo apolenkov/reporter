@@ -17,7 +17,7 @@ import {
 } from "../../model/dashboard-queue.fixtures";
 
 interface ReopenRequestItem {
-  readonly requestedBy: { readonly id: string };
+  readonly requestedBy: { readonly id: string; readonly name: string };
   readonly report: { readonly id: string };
 }
 
@@ -26,6 +26,7 @@ const reopenState: { items: ReopenRequestItem[] } = vi.hoisted(() => ({
 }));
 
 vi.mock("@tanstack/react-query", () => ({
+  useQuery: () => ({ data: { count: 0 } }),
   useInfiniteQuery: () => ({
     data: { pages: [{ items: reopenState.items, nextCursor: null }] },
   }),
@@ -33,6 +34,7 @@ vi.mock("@tanstack/react-query", () => ({
 vi.mock("../../../../shared/lib/trpc/trpc-context", () => ({
   useTRPC: () => ({
     admin: {
+      pendingReopenCount: { queryOptions: () => ({ queryKey: ["admin.pendingReopenCount"] }) },
       listReopenRequests: {
         infiniteQueryOptions: () => ({ queryKey: ["admin.listReopenRequests"] }),
       },
@@ -159,21 +161,19 @@ describe("DashboardContent URL-driven views", () => {
     reopenState.items = [];
   });
 
-  it("puts the review queue before the KPI cards on a phone using CSS order only", () => {
+  it("reads figures, urgent issues and the queue in this order on every width", () => {
     renderContent({});
 
-    const queuePanel = screen.getByRole("heading", { name: "Review queue" }).closest("section")
-      ?.parentElement?.parentElement;
-    const kpiRegion = screen.getByRole("region", { name: /^Reporter submissions:/ });
-    if (!queuePanel) throw new TypeError("Queue panel missing");
-    expect(queuePanel).toHaveClass("max-md:order-first");
-    expect(queuePanel.parentElement).toHaveClass("flex", "flex-col", "gap-6");
-    expect(kpiRegion.compareDocumentPosition(queuePanel)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    const figures = screen.getByRole("region", { name: /^Reporter submissions:/ });
+    const urgent = screen.getByRole("region", { name: "Urgent" });
+    const queue = screen.getByRole("heading", { name: "Review queue" });
+    expect(figures.compareDocumentPosition(urgent)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(urgent.compareDocumentPosition(queue)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 
   it("filters the queue, marks reopen requests, and expands the blocked block", () => {
     const openWeek = { id: queueReport([]).reportId };
-    reopenState.items = [{ requestedBy: { id: queueLeadId(1) }, report: openWeek }];
+    reopenState.items = [{ requestedBy: { id: queueLeadId(1), name: "Dana" }, report: openWeek }];
     renderContent({ queueFilter: "pending", risksExpanded: true });
 
     const queueRows = screen.getAllByTestId("lead-queue-row");
@@ -187,7 +187,7 @@ describe("DashboardContent URL-driven views", () => {
     );
     expect(screen.getByText("Requests reopen")).toBeVisible();
     const submissions = screen.getByRole("region", { name: /^Reporter submissions:/ });
-    expect(submissions).toHaveTextContent("My group 1 of 2 · whole organization 1 of 5");
+    expect(submissions).toHaveTextContent("sent in my group; whole organization 1 of 5");
 
     expect(screen.getByText("Reason 4")).toBeVisible();
     expect(screen.getByRole("button", { name: "Collapse" })).toBeVisible();
@@ -203,9 +203,9 @@ describe("DashboardContent URL-driven views", () => {
     expect(screen.getByText("Reason 3")).toBeVisible();
     expect(screen.queryByText("Reason 4")).not.toBeInTheDocument();
     expect(screen.queryByText("Requests reopen")).not.toBeInTheDocument();
-    const block = screen.getByRole("region", { name: "Blocked & At Risk" });
-    expect(within(block).getByRole("button", { name: "Show 1 more issue" })).toBeVisible();
-    expect(screen.getByRole("link", { name: /Risks & Blockers/ })).toHaveAttribute(
+    const block = screen.getByRole("region", { name: "Urgent" });
+    expect(within(block).getByRole("button", { name: "All 4 issues" })).toBeVisible();
+    expect(screen.getByRole("link", { name: /blockers/ })).toHaveAttribute(
       "href",
       "/head/dashboard?risks=1",
     );
@@ -218,9 +218,9 @@ describe("DashboardContent URL-driven views", () => {
     try {
       renderContent({});
 
-      fireEvent.click(screen.getByRole("link", { name: /Risks & Blockers/ }));
+      fireEvent.click(screen.getByRole("link", { name: /blockers/ }));
 
-      const block = screen.getByRole("region", { name: "Blocked & At Risk" });
+      const block = screen.getByRole("region", { name: "Urgent" });
       await waitFor(() => expect(block).toHaveFocus());
       expect(scrollIntoView).toHaveBeenCalledWith({ behavior: "smooth", block: "start" });
     } finally {
@@ -229,12 +229,12 @@ describe("DashboardContent URL-driven views", () => {
     }
   });
 
-  it("renders the risks card static without links at zero records", () => {
+  it("keeps the blocker and risk figures static without links at zero records", () => {
     renderContent({ escalations: 0 });
 
-    const risks = screen.getByRole("region", { name: /^Risks:/ });
-    expect(within(risks).queryByRole("link")).toBeNull();
-    expect(risks.querySelector("[aria-expanded]")).toBeNull();
+    expect(screen.queryByRole("link", { name: /blocker|risk/ })).toBeNull();
+    expect(screen.getAllByText(/^none/)).toHaveLength(2);
+    expect(screen.queryByRole("region", { name: "Urgent" })).toBeNull();
   });
 
   it("hides the group count while group data has not arrived", () => {
@@ -243,8 +243,8 @@ describe("DashboardContent URL-driven views", () => {
     const submissions = screen.getByRole("region", {
       name: "Reporter submissions: whole organization 1 of 5",
     });
-    expect(submissions).toHaveTextContent("whole organization 1 of 5");
-    expect(submissions).not.toHaveTextContent("My group");
+    expect(submissions).toHaveTextContent("1 of 5");
+    expect(submissions).not.toHaveTextContent("my group");
     expect(submissions).not.toHaveTextContent("awaiting");
   });
 
@@ -254,7 +254,7 @@ describe("DashboardContent URL-driven views", () => {
     const submissions = screen.getByRole("region", {
       name: "Reporter submissions: whole organization 1 of 5",
     });
-    expect(submissions).not.toHaveTextContent("My group");
+    expect(submissions).not.toHaveTextContent("my group");
   });
 
   it("shows only the whole-organization count for an admin without a group", () => {
@@ -275,12 +275,12 @@ describe("DashboardContent URL-driven views", () => {
     const submissions = screen.getByRole("region", {
       name: "Reporter submissions: whole organization 1 of 5",
     });
-    expect(submissions).toHaveTextContent("whole organization 1 of 5");
-    expect(submissions).not.toHaveTextContent("My group");
+    expect(submissions).toHaveTextContent("1 of 5");
+    expect(submissions).not.toHaveTextContent("my group");
     const badge = screen.getByRole("heading", { name: "Review queue" }).nextElementSibling;
     if (!(badge instanceof HTMLElement)) throw new TypeError("expected count badge");
-    expect(badge).toHaveTextContent("whole organization: 5 reporters");
-    expect(badge).not.toHaveTextContent("My group");
+    expect(badge).toHaveTextContent("organization: 5 reporters");
+    expect(badge).not.toHaveTextContent("my group");
   });
 
   it("hides the group count while session group data is still loading", () => {
@@ -296,7 +296,7 @@ describe("DashboardContent URL-driven views", () => {
     const submissions = screen.getByRole("region", {
       name: "Reporter submissions: whole organization 1 of 5",
     });
-    expect(submissions).not.toHaveTextContent("My group");
+    expect(submissions).not.toHaveTextContent("my group");
   });
 
   it("shows relative edit time from the current clock after hydration even when the weekly report loaded an hour ago", () => {
@@ -310,8 +310,8 @@ describe("DashboardContent URL-driven views", () => {
       activityRows: [queueActivityRow(leadId, "Dana Draft", { content: 1, lastEditAt: editTime })],
     });
 
-    expect(screen.getByText("Edited 20 min ago")).toBeVisible();
-    expect(screen.queryByText("Edited just now")).not.toBeInTheDocument();
+    expect(screen.getByText("edited 20 min ago")).toBeVisible();
+    expect(screen.queryByText("edited just now")).not.toBeInTheDocument();
   });
 
   it("uses the newest of the three query update times for the first server render", () => {
@@ -332,8 +332,8 @@ describe("DashboardContent URL-driven views", () => {
     };
     const html = renderToStaticMarkup(<DashboardContent {...props} />);
 
-    expect(html).toContain("Edited 20 min ago");
-    expect(html).not.toContain("Edited just now");
+    expect(html).toContain("edited 20 min ago");
+    expect(html).not.toContain("edited just now");
   });
 
   it("shows the previous empty state while the filtered queue has not loaded", () => {

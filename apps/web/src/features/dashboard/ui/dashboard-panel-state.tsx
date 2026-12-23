@@ -4,74 +4,53 @@ import type { JSX } from "react";
 
 import { useTranslations } from "../../../i18n/provider";
 import {
-  KPI_CARD_CLASS,
-  KPI_GRID_CLASS,
-  QUEUE_ACTION_CELL_CLASS,
-  QUEUE_ACTIONS_CLASS,
-  QUEUE_META_CLASS,
+  QUEUE_ROW_CELL_CLASS,
   QUEUE_ROW_GRID_CLASS,
-  RISKS_CARD_CLASS,
 } from "./dashboard-source-slot/lead-row-format";
+import { KPI_CARD_CLASS, KPI_GRID_CLASS } from "./week-page/kpi-tile";
 
 const PANEL_HEIGHT_CLASS = {
   alert: "h-12",
   blocked: "h-40",
 } as const;
 
-// "kpi" renders the loaded three-card grid; "leads" renders structured rows.
+// "kpi" renders the loaded four-tile grid; "leads" renders structured rows.
 export type DashboardPanelKind = "kpi" | keyof typeof PANEL_HEIGHT_CLASS | "leads";
 
 const QUEUE_SKELETON_ROW_KEYS = ["r1", "r2", "r3", "r4"] as const;
-const KPI_SKELETON_CARDS = [
-  { key: "submissions", className: KPI_CARD_CLASS },
-  { key: "deadline", className: KPI_CARD_CLASS },
-  { key: "risks", className: RISKS_CARD_CLASS },
-] as const;
+const KPI_SKELETON_KEYS = ["submissions", "blocked", "risks", "returns"] as const;
 
-// Reserves the loaded KPI card grid and card surface instead of a fixed block.
+// Reserves the loaded tile grid and card surface instead of a fixed block.
 function KpiCardsSkeleton() {
   return (
     <div className={KPI_GRID_CLASS} aria-hidden="true">
-      {KPI_SKELETON_CARDS.map(({ key, className }) => (
-        <div key={key} className={className}>
-          <div className="flex w-full items-center gap-3 p-3">
-            <Skeleton className="h-12 w-12 shrink-0 rounded-full" />
-            <div className="min-w-0 flex-1 space-y-2">
-              <Skeleton className="h-4 w-24" />
-              <Skeleton className="h-4 w-32 max-w-full" />
-            </div>
-          </div>
+      {KPI_SKELETON_KEYS.map((key) => (
+        <div key={key} className={`${KPI_CARD_CLASS} space-y-2 px-3 py-3 md:px-4`}>
+          <Skeleton className="h-8 w-20" />
+          <Skeleton className="h-4 w-32 max-w-full" />
         </div>
       ))}
     </div>
   );
 }
 
-// Reserves the loaded queue's row and action-track geometry instead of a
-// monolithic block (dashboard-interaction-stability).
+// Reserves the loaded queue's row geometry instead of a monolithic block
+// (dashboard-interaction-stability).
 function LeadsQueueSkeleton() {
   return (
-    <ul className="grid min-w-0 gap-2" aria-hidden="true">
+    <ul className="@container min-w-0" aria-hidden="true">
       {QUEUE_SKELETON_ROW_KEYS.map((key) => (
-        <li
-          key={key}
-          className="min-w-0 overflow-hidden rounded-[var(--radius)] border border-[var(--color-border)]"
-        >
+        <li key={key} className="min-w-0 border-t border-[var(--color-border-subtle)]">
           <div className={QUEUE_ROW_GRID_CLASS}>
-            <Skeleton className="h-9 w-3/4" />
-            <Skeleton className="h-6 w-20 justify-self-end lg:justify-self-start" />
-            <div className={QUEUE_META_CLASS}>
+            <Skeleton className="h-4 w-32" />
+            <Skeleton className={`h-4 w-28 ${QUEUE_ROW_CELL_CLASS.freshness}`} />
+            <span className={`flex gap-x-3 @[60rem]:contents ${QUEUE_ROW_CELL_CLASS.status}`}>
               <Skeleton className="h-4 w-24" />
               <Skeleton className="h-4 w-24" />
-            </div>
-            <div className={QUEUE_ACTIONS_CLASS}>
-              <div className={QUEUE_ACTION_CELL_CLASS}>
-                <Skeleton className="h-[var(--dashboard-action-h)] w-full" />
-              </div>
-              <div className={QUEUE_ACTION_CELL_CLASS}>
-                <Skeleton className="h-[var(--dashboard-action-h)] w-full" />
-              </div>
-            </div>
+            </span>
+            <Skeleton className={`h-4 w-16 ${QUEUE_ROW_CELL_CLASS.records}`} />
+            <Skeleton className={`h-4 w-20 ${QUEUE_ROW_CELL_CLASS.action}`} />
+            <Skeleton className={`size-[var(--touch-target-min)] ${QUEUE_ROW_CELL_CLASS.toggle}`} />
           </div>
         </li>
       ))}

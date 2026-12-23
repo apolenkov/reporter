@@ -21,26 +21,6 @@ interface AlertBarProps {
   readonly ruleId: string | null;
 }
 
-function AlertIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      className="h-5 w-5 flex-shrink-0"
-      style={{ color: "var(--color-brand-gold)" }}
-      stroke="currentColor"
-      fill="none"
-      strokeWidth={2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
-      <line x1="12" y1="9" x2="12" y2="13" />
-      <line x1="12" y1="17" x2="12.01" y2="17" />
-    </svg>
-  );
-}
-
 function formatDispatchExtras(
   alreadyRequested: number,
   skipped: number,
@@ -130,25 +110,17 @@ export function AlertBar({ pendingLeads, reportId, ruleId }: AlertBarProps): JSX
   if (pendingLeads.length === 0) return null;
 
   return (
-    <div
-      // No token exists for the amber alert surface: `--color-warning` is the
-      // border accent and is too saturated as a fill. The two-part shadow is the
-      // dashboard card elevation shared with kpi-cards and reopen-requests-card.
-      className="flex items-center gap-3 rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-status-at-risk-bg)] p-3 shadow-[var(--shadow-card-elevated)]"
-      style={{ borderLeft: "3px solid var(--color-warning)" }}
-    >
-      <AlertIcon />
-      <div className="flex flex-1 flex-col gap-1 text-sm">
-        <span>
-          <strong>{pendingLeads.length}</strong>{" "}
-          {t("alert.notStarted", { count: pendingLeads.length })}
-        </span>
-      </div>
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-[var(--color-border-subtle)] py-1.5 text-sm">
+      <span className="flex-1">
+        <strong>{pendingLeads.length}</strong>{" "}
+        {t("alert.notStarted", { count: pendingLeads.length })}
+      </span>
       <TooltipProvider>
         <ReasonTooltip reason={ruleId ? undefined : t("alert.ruleRequired")}>
           <Button
             type="button"
-            className="ml-auto"
+            variant="bare"
+            className="ml-auto inline-flex min-h-[var(--touch-target-min)] items-center gap-2 font-semibold text-[var(--color-brand-accent)]"
             onClick={() => {
               if (ruleId) dispatchMut.mutate({ reportId, ruleId });
             }}

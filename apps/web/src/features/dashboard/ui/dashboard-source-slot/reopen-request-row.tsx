@@ -2,15 +2,13 @@
 
 import { formatOrganizationMomentWithYear, shortNameFromName } from "@weeklyreport/shared";
 import { Button } from "@weeklyreport/ui/components/ui/button";
+import { Undo2 } from "lucide-react";
 import { type JSX, type RefObject, useEffect, useRef } from "react";
 
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
-import {
-  formatPeriodRangeWithYear,
-  formatWeekLabel,
-  joinPeriodLabel,
-} from "../../../../shared/lib/format/format-date";
+import { formatStoredWeekLabel } from "../../../../shared/lib/format/format-date";
 import { ReopenRespondForm } from "../../../../shared/ui/forms/reopen-respond-form";
+import { HOT_ROW_CLASS } from "../week-page/dashboard-hot-classes";
 
 interface DashboardReopenRequest {
   readonly id: string;
@@ -55,36 +53,33 @@ function ReopenRequestHeader({
 }) {
   const locale = useAppLocale();
   const t = useTranslations("headDashboard");
-  const weekLabel =
-    locale === "ru" ? formatWeekLabel(r.report.periodStart, locale) : r.report.weekLabel;
   return (
-    <div className="flex flex-wrap items-start justify-between gap-3">
-      <div className="space-y-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm font-semibold text-[var(--color-foreground)]">
-            {shortNameFromName(r.requestedBy.name)}
+    <div className={HOT_ROW_CLASS}>
+      <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--color-status-in-progress-fg)]">
+        <Undo2 aria-hidden="true" className="size-4 shrink-0" />
+        {t("queue.attentionReopenRequest")}
+      </span>
+      <span className="min-w-0 break-words text-sm font-semibold">
+        {shortNameFromName(r.requestedBy.name)}
+      </span>
+      <div className="min-w-0 basis-full">
+        {r.reason ? <p className="whitespace-pre-wrap break-words text-sm">{r.reason}</p> : null}
+        <p className="text-compact text-[var(--color-muted-foreground)]">
+          <span>{formatStoredWeekLabel(r.report.periodStart, r.report.weekLabel, locale)}</span>
+          {" · "}
+          <span>
+            {t("reopen.requestedAt", {
+              time: formatOrganizationMomentWithYear(new Date(r.createdAt), timeZone, locale),
+            })}
           </span>
-          <span className="text-xs text-[var(--color-muted-foreground)]">
-            {joinPeriodLabel(
-              weekLabel,
-              formatPeriodRangeWithYear(r.report.periodStart, r.report.periodEnd, locale),
-              locale,
-            )}
-          </span>
-        </div>
-        <div className="text-xs text-[var(--color-muted-foreground)]">
-          {t("reopen.requestedAt", {
-            time: formatOrganizationMomentWithYear(new Date(r.createdAt), timeZone, locale),
-          })}
-        </div>
+        </p>
       </div>
       {!isResponding && (
         <Button
           ref={triggerRef}
           type="button"
-          variant="outline"
-          size="sm"
-          className="max-md:w-full"
+          variant="bare"
+          className="ml-auto inline-flex min-h-[var(--touch-target-min)] items-center text-sm font-semibold text-[var(--color-brand-accent)]"
           disabled={isPending}
           onClick={onStartRespond}
         >
@@ -125,7 +120,7 @@ export function ReopenRequestRow({
   }, [isResponding]);
 
   return (
-    <li className="rounded-[var(--radius)] border border-[var(--color-border)] p-3">
+    <li className={isResponding ? "pb-3" : undefined}>
       <ReopenRequestHeader
         request={r}
         timeZone={timeZone}
@@ -134,12 +129,6 @@ export function ReopenRequestRow({
         onStartRespond={onStartRespond}
         triggerRef={respondButtonRef}
       />
-
-      {r.reason && (
-        <div className="mt-2 rounded-[var(--radius)] bg-[var(--color-surface-hover)] p-2 text-sm text-[var(--color-foreground)]">
-          <span className="whitespace-pre-wrap">{r.reason}</span>
-        </div>
-      )}
 
       {isResponding && (
         <ReopenRespondForm

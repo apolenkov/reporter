@@ -132,7 +132,7 @@ describe("ReopenRequestRow response focus", () => {
     render(<FocusHarness onApprove={vi.fn()} onReject={vi.fn()} />);
 
     for (const button of screen.getAllByRole("button", { name: "Respond" })) {
-      expect(button).toHaveClass("max-md:min-h-(--touch-target-min)");
+      expect(button).toHaveClass("min-h-[var(--touch-target-min)]");
     }
   });
 });

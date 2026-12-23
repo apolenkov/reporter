@@ -2,12 +2,16 @@
   "header": {
     "title": "Панель руководителя",
     "loadingPeriod": "Загрузка текущего периода…",
-    "periodOrg": "{weekLabel} · {organizationName}"
+    "weekTitle": "{weekLabel}, {range}",
+    "deadlineDue": "Сдача через {left}",
+    "deadlinePassed": "Просрочено",
+    "deadlineClosed": "Приём отчётов закрыт",
+    "deadlineNone": "Без срока сдачи",
+    "review": "Проверить: {name}"
   },
   "panels": {
     "kpi": "Показатели",
     "summary": "Сводка за период",
-    "pending": "Ожидающие лиды",
     "escalations": "Эскалации",
     "unavailable": "{title}: недоступно",
     "requestFailed": "Не удалось загрузить: {title}",
@@ -27,28 +31,25 @@
     }
   },
   "kpi": {
-    "submissions": "Отчёты лидов",
     "submissionsAria": "Отчёты лидов: моя группа {groupSubmitted} из {groupTotal}, вся организация {submitted} из {total}, ожидают в моей группе: {pendingCount}",
-    "deadline": "Срок сдачи",
-    "deadlineAria": "Срок сдачи: {label}, {time}",
     "deadlinePast": "Прошёл",
     "deadlineClosed": "Закрыт",
     "deadlineNone": "Без срока",
     "deadlineDaysHours": "{days} дн. {hours} ч",
     "deadlineHours": "{hours} ч",
-    "risksAndBlockers": "Риски и блокеры",
-    "risksAria": "Риски: заблокировано {blocked}, под риском {atRisk}, {decisions, plural, one {# решение} few {# решения} many {# решений} other {# решений}}. {scope}",
-    "noIssues": "{drafts, select, included {Проблем нет, с учётом черновиков} other {В отправленных разделах проблем нет}}",
-    "issueScope": "{issues, plural, one {# проблема в {products, plural, one {# продукте} other {# продуктах}}} few {# проблемы в {products, plural, one {# продукте} other {# продуктах}}} many {# проблем в {products, plural, one {# продукте} other {# продуктах}}} other {# проблем в {products, plural, one {# продукте} other {# продуктах}}}}",
-    "blockedShort": "заблокировано",
-    "atRiskShort": "под риском",
-    "decisionsUnit": "{count, plural, one {решение} few {решения} many {решений} other {решений}}",
     "submissionsOrgAria": "Отчёты лидов: вся организация {submitted} из {total}",
-    "groupScopeLabel": "Моя группа",
-    "orgScopeLabel": "вся организация",
     "scopeCount": "{submitted} из {total}",
-    "pendingBadgeCount": "{count, plural, one {# ожидает} few {# ожидают} many {# ожидают} other {# ожидают}}",
-    "pendingBadgeScope": "в моей группе"
+    "sentGroup": "отправили в моей группе; по организации {submitted} из {total}",
+    "sentOrg": "отправили по организации",
+    "blockerWord": "{count, plural, one {блокер} few {блокера} many {блокеров} other {блокеров}}",
+    "riskWord": "{count, plural, one {риск} few {риска} many {рисков} other {рисков}}",
+    "returnWord": "{count, plural, one {возврат} few {возврата} many {возвратов} other {возвратов}}",
+    "inProducts": "{count, plural, =1 {в одном продукте} one {в # продукте} few {в # продуктах} many {в # продуктах} other {в # продуктах}}",
+    "nothing": "{drafts, select, included {нет, с учётом черновиков} other {нет в отправленных}}",
+    "requestedBy": "просит {name}",
+    "requestedByMore": "просит {name} и ещё {count}",
+    "noRequests": "запросов нет",
+    "requests": "запросы на возврат"
   },
   "alert": {
     "notStarted": "{count, plural, one {лид ещё не начал} few {лида ещё не начали} many {лидов ещё не начали} other {лидов ещё не начали}}",
@@ -69,14 +70,10 @@
     "dispatchQueued": "Напоминание поставлено в очередь для {count, plural, one {# лида} few {# лидов} many {# лидов} other {# лидов}}{extras}."
   },
   "escalations": {
-    "title": "Заблокировано и под риском",
-    "issueCount": "{count, plural, one {# проблема} few {# проблемы} many {# проблем} other {# проблем}}",
-    "showMore": "Показать ещё {count, plural, one {# проблему} few {# проблемы} many {# проблем} other {# проблем}}",
     "collapse": "Свернуть"
   },
   "queue": {
     "title": "Очередь проверки",
-    "subtitle": "Общая очередь действий: сначала проверка, затем актуальность и заполнение.",
     "empty": "В текущем периоде нет лидов.",
     "countReporters": "{count, plural, one {# лид} few {# лида} many {# лидов} other {# лидов}}",
     "statusSubmitted": "Отправлено",
@@ -87,14 +84,10 @@
     "reviewAwaiting": "Ожидает проверки",
     "reviewNone": "Не проверено",
     "attentionNoSignal": "Нет статуса",
-    "submittedAt": "Отправлено: {time}",
-    "editedAt": "Изменено: {time}",
     "noRecentEdit": "Давно не обновлялось",
     "noEditsYet": "Правок пока нет",
     "notSubmitted": "Не отправлено",
     "contentSummary": "{count, plural, one {# запись} few {# записи} many {# записей} other {# записей}}",
-    "details": "Подробнее",
-    "less": "Скрыть",
     "detailsFor": "Подробнее: {name}",
     "lessFor": "Скрыть подробности: {name}",
     "review": "Проверить",
@@ -116,17 +109,26 @@
       "lastEdit": "Последняя правка",
       "submitted": "Отправлено",
       "review": "Проверка",
-      "attention": "Худший статус продукта в разделе",
       "reviewValue": "{reviewLabel} · {count, plural, one {# итог проверки} few {# итога проверки} many {# итогов проверки} other {# итогов проверки}}"
     },
     "emptyPending": "Все лиды группы отправили отчёт.",
-    "groupCountLabel": "Моя группа:",
-    "orgCountLabel": "вся организация:",
+    "groupCountLabel": "моя группа:",
+    "orgCountLabel": "организация:",
     "filterPending": "Показаны ожидающие отчёта: {listed} из {total}",
     "showAll": "Показать всех",
     "needsAttention": "Требует внимания",
     "attentionReopenRequest": "Просит возврат",
-    "attentionDeadlinePassed": "Срок прошёл"
+    "attentionDeadlinePassed": "Срок прошёл",
+    "groups": {
+      "unchecked": "Отправили, не проверено: {count}",
+      "checked": "Проверено: {count}",
+      "working": "Ещё в работе: {count}"
+    },
+    "row": {
+      "submitted": "отправлено {time}",
+      "edited": "изменён {time}",
+      "marked": "статус без риска: {count}"
+    }
   },
   "remind": {
     "remind": "Напомнить",
@@ -170,7 +172,7 @@
     "loadingAria": "Загрузка ожидающих запросов на возврат",
     "unavailableTitle": "Запросы на возврат недоступны",
     "unavailableFallback": "Не удалось загрузить очередь запросов на возврат.",
-    "requestedAt": "Запрошено: {time}",
+    "requestedAt": "запрошено {time}",
     "respond": "Ответить",
     "staleAutoClosed": "Этот раздел уже открыт заново; запрос закрыт.",
     "approvedToast": "Запрос согласован; раздел снова открыт.",
@@ -239,5 +241,14 @@
     "periodSummary": "Период {range}: {counts}",
     "summaryFirstItem": "{count, plural, one {# продукт} few {# продукта} many {# продуктов} other {# продуктов}}: {status}",
     "summaryOtherItem": "{count}: {status}"
+  },
+  "hot": {
+    "title": "Горит",
+    "drafts": "с черновиками",
+    "showAll": "Все {count, plural, one {# проблема} few {# проблемы} many {# проблем} other {# проблем}}"
+  },
+  "footer": {
+    "decisions": "Решений за неделю: {count}.",
+    "marked": "Статусов продуктов без записи о риске: {count}."
   }
 }

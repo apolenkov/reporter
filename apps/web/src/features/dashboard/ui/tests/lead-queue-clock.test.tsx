@@ -44,7 +44,7 @@ describe("lead queue days on the organization clock", () => {
     vi.stubEnv("TZ", "America/New_York");
 
     expect(freshnessLabel(editedLead(), { timeZone: "Europe/Moscow", now: NOW })).toBe(
-      "Edited 2d ago",
+      "edited 2d ago",
     );
   });
 
@@ -60,7 +60,7 @@ describe("lead queue days on the organization clock", () => {
       />,
     );
 
-    expect(screen.getByText("Edited 2d ago")).toBeVisible();
+    expect(screen.getByText("edited 2d ago")).toBeVisible();
   });
 
   it("counts the detail facts in the organization's days", () => {

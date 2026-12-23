@@ -4,6 +4,7 @@ import "@testing-library/jest-dom/vitest";
 
 import { useQuery } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -16,7 +17,9 @@ import {
   queryStates,
   setQueryState,
 } from "./dashboard-page.fixtures";
+import { QUEUE_ROW_GRID_CLASS } from "./dashboard-source-slot/lead-row-format";
 import { DASHBOARD_LOAD_STALL_MS } from "./reopen-requests-card/use-dashboard-query-recovery";
+import { KPI_GRID_CLASS } from "./week-page/kpi-tile";
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/head/dashboard",
@@ -72,8 +75,18 @@ vi.mock("../model/dashboard", () => ({
   }),
 }));
 vi.mock("./dashboard-source-slot/kpi-cards", () => ({ KpiCards: () => <div>KPI</div> }));
+vi.mock("./week-page/reopen-kpi-tile", () => ({
+  REOPEN_BLOCK_ID: "reopen-requests-block",
+  ReopenKpiTile: () => null,
+}));
 vi.mock("./dashboard-source-slot/lead-summary-table", () => ({
-  LeadSummaryTable: () => <div>Lead summary</div>,
+  LeadSummaryTable: ({ menu, notice }: { menu: ReactNode; notice: ReactNode }) => (
+    <div>
+      Lead summary
+      {menu}
+      {notice}
+    </div>
+  ),
 }));
 vi.mock("./alert-bar", () => ({ AlertBar: () => <div>Alerts</div> }));
 vi.mock("./reopen-requests-card/reopen-requests-card", () => ({
@@ -118,7 +131,8 @@ describe("DashboardPage progressive readiness", () => {
     setQueryState("weeklyReport.get", { data: ACTIVE_WEEKLY });
     render(<DashboardPage />);
     // Absent organization must surface as the neutral placeholder, not a brand.
-    expect(screen.getByText("Week 20 · Organization")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: /^Week 20, May 11/ })).toBeVisible();
+    expect(screen.getByText("Organization")).toBeInTheDocument();
     expect(screen.getByText("KPI")).toBeInTheDocument();
     expect(screen.getByText("Lead summary")).toBeInTheDocument();
     expect(screen.getByText("Reopen requests")).toBeInTheDocument();
@@ -150,7 +164,7 @@ describe("DashboardPage progressive readiness", () => {
         <DashboardPage />
       </SessionContext.Provider>,
     );
-    expect(screen.getByText("Week 20 · Example Software Department")).toBeInTheDocument();
+    expect(screen.getByText("Example Software Department")).toBeInTheDocument();
   });
 
   it("keeps every weekly-backed panel visible while review remains pending", () => {
@@ -162,8 +176,7 @@ describe("DashboardPage progressive readiness", () => {
     const { rerender } = render(<DashboardPage />);
     expect(screen.getByText("Lead summary")).toBeInTheDocument();
     expect(screen.getByText("Alerts")).toBeInTheDocument();
-    const bulkActions = screen.getByText("Bulk actions");
-    expect(bulkActions).toBeInTheDocument();
+    const bulkActions = screen.getByRole("button", { name: "Bulk actions" });
     fireEvent.click(bulkActions);
     expect(screen.getByRole("button", { name: "Revoke all (2)" })).toBeVisible();
     expect(screen.getByText("KPI")).toBeInTheDocument();
@@ -217,12 +230,11 @@ describe("DashboardPage progressive readiness", () => {
 
     const skeleton = screen.getByTestId("dashboard-kpi-loading");
     const grid = skeleton.querySelector("div.grid");
-    expect(grid).toHaveClass("grid", "gap-3", "sm:grid-cols-2", "lg:grid-cols-3");
-    expect(grid?.children).toHaveLength(3);
+    expect(grid).toHaveClass(...KPI_GRID_CLASS.split(" "));
+    expect(grid?.children).toHaveLength(4);
     for (const card of Array.from(grid?.children ?? [])) {
       expect(card).toHaveClass("rounded-[var(--radius)]", "border");
     }
-    expect(grid?.lastElementChild).toHaveClass("sm:col-span-2", "lg:col-span-1");
     expect(skeleton.querySelectorAll("[data-slot='skeleton']").length).toBeGreaterThan(0);
   });
 
@@ -235,9 +247,13 @@ describe("DashboardPage progressive readiness", () => {
     render(<DashboardPage />);
 
     const skeleton = screen.getByTestId("dashboard-leads-loading");
-    // Same grid template as loaded rows + full-height action tracks.
-    expect(skeleton.querySelectorAll("li").length).toBeGreaterThan(0);
-    expect(skeleton.querySelectorAll('[class*="--dashboard-action-h"]').length).toBeGreaterThan(0);
+    // Same grid template as loaded rows + a full-height touch target.
+    const rows = Array.from(skeleton.querySelectorAll("li"));
+    expect(rows.length).toBeGreaterThan(0);
+    for (const row of rows) {
+      expect(row.firstElementChild).toHaveClass(...QUEUE_ROW_GRID_CLASS.split(" "));
+      expect(row.querySelector('[class*="size-[var(--touch-target-min)]"]')).not.toBeNull();
+    }
   });
 
   it("renders the weekly queue while optional activity freshness is pending", () => {

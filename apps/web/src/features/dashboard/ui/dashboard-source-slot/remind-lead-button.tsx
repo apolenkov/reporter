@@ -15,6 +15,8 @@ interface RemindLeadButtonProps {
   readonly leadId: string;
   readonly leadName: string;
   readonly onMutated: () => void;
+  // Under the row's arrow the button matches the other actions there.
+  readonly inDetail?: boolean | undefined;
 }
 
 const NO_SECTION_CONFIRM_STATE = "no-section";
@@ -120,7 +122,7 @@ function useRemindLead({
   ruleId,
   leadId,
   onMutated,
-}: Omit<RemindLeadButtonProps, "leadName">): RemindLeadState {
+}: Pick<RemindLeadButtonProps, "reportId" | "ruleId" | "leadId" | "onMutated">): RemindLeadState {
   const trpc = useTRPC();
   const [confirm, setConfirm] = useState<ConfirmState>("idle");
   const timerRef = useRef<number | null>(null);
@@ -169,11 +171,12 @@ function useRemindLead({
   };
 }
 
+// The button size sets the glyph size.
 function ConfirmIcon({ confirm }: { readonly confirm: ConfirmState }): React.JSX.Element {
   if (CHECKED_CONFIRM_STATES.has(confirm)) {
-    return <Check size={12} strokeWidth={2.5} aria-hidden="true" />;
+    return <Check strokeWidth={2.5} aria-hidden="true" />;
   }
-  return <Bell size={12} strokeWidth={2} aria-hidden="true" />;
+  return <Bell strokeWidth={2} aria-hidden="true" />;
 }
 
 export function RemindLeadButton({
@@ -182,6 +185,7 @@ export function RemindLeadButton({
   leadId,
   leadName,
   onMutated,
+  inDetail = false,
 }: RemindLeadButtonProps): React.JSX.Element {
   const t = useTranslations("headDashboard");
   const tc = useTranslations("common");
@@ -201,7 +205,8 @@ export function RemindLeadButton({
       <Button
         type="button"
         variant="outline"
-        size="xs"
+        size={inDetail ? "touch" : "xs"}
+        className={inDetail ? "rounded-[var(--radius)]" : undefined}
         onClick={send}
         busy={busy}
         disabled={SETTLED_CONFIRM_STATES.has(confirm)}

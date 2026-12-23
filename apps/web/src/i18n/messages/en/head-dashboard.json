@@ -2,12 +2,16 @@
   "header": {
     "title": "Dashboard",
     "loadingPeriod": "Loading current period…",
-    "periodOrg": "{weekLabel} · {organizationName}"
+    "weekTitle": "{weekLabel}, {range}",
+    "deadlineDue": "Due in {left}",
+    "deadlinePassed": "Overdue",
+    "deadlineClosed": "Submissions are closed",
+    "deadlineNone": "No deadline",
+    "review": "Review: {name}"
   },
   "panels": {
     "kpi": "KPI data",
     "summary": "Period summary",
-    "pending": "Pending reporters",
     "escalations": "Escalations",
     "unavailable": "{title} unavailable",
     "requestFailed": "{title} request failed",
@@ -27,28 +31,25 @@
     }
   },
   "kpi": {
-    "submissions": "Reporter submissions",
     "submissionsAria": "Reporter submissions: my group {groupSubmitted} of {groupTotal}, whole organization {submitted} of {total}, {pendingCount} awaiting in my group",
-    "deadline": "Deadline",
-    "deadlineAria": "Deadline: {label}, {time}",
     "deadlinePast": "Past",
     "deadlineClosed": "Closed",
     "deadlineNone": "No deadline",
     "deadlineDaysHours": "{days}d {hours}h",
     "deadlineHours": "{hours}h",
-    "risksAndBlockers": "Risks & Blockers",
-    "risksAria": "Risks: {blocked} blocked, {atRisk} at risk, {decisions, plural, one {# decision} other {# decisions}}. {scope}",
-    "noIssues": "{drafts, select, included {No issues, drafts included} other {No issues in submitted sections}}",
-    "issueScope": "{issues, plural, one {# issue in {products, plural, one {# product} other {# products}}} other {# issues in {products, plural, one {# product} other {# products}}}}",
-    "blockedShort": "blocked",
-    "atRiskShort": "at risk",
-    "decisionsUnit": "{count, plural, one {decision} other {decisions}}",
     "submissionsOrgAria": "Reporter submissions: whole organization {submitted} of {total}",
-    "groupScopeLabel": "My group",
-    "orgScopeLabel": "whole organization",
     "scopeCount": "{submitted} of {total}",
-    "pendingBadgeCount": "{count} awaiting",
-    "pendingBadgeScope": "in my group"
+    "sentGroup": "sent in my group; whole organization {submitted} of {total}",
+    "sentOrg": "sent across the organization",
+    "blockerWord": "{count, plural, one {blocker} other {blockers}}",
+    "riskWord": "{count, plural, one {risk} other {risks}}",
+    "returnWord": "{count, plural, one {return} other {returns}}",
+    "inProducts": "{count, plural, =1 {in one product} one {in # product} other {in # products}}",
+    "nothing": "{drafts, select, included {none, drafts included} other {none in submitted sections}}",
+    "requestedBy": "asked by {name}",
+    "requestedByMore": "asked by {name} and {count} more",
+    "noRequests": "no requests",
+    "requests": "return requests"
   },
   "alert": {
     "notStarted": "{count, plural, one {reporter hasn't started} other {reporters haven't started}}",
@@ -69,14 +70,10 @@
     "dispatchQueued": "Reminder queued for {count, plural, one {# reporter} other {# reporters}}{extras}."
   },
   "escalations": {
-    "title": "Blocked & At Risk",
-    "issueCount": "{count, plural, one {# issue} other {# issues}}",
-    "showMore": "Show {count} more {count, plural, one {issue} other {issues}}",
     "collapse": "Collapse"
   },
   "queue": {
     "title": "Review queue",
-    "subtitle": "One action queue ordered by review need, freshness, and completion.",
     "empty": "No reporters in the current period.",
     "countReporters": "{count, plural, one {# reporter} other {# reporters}}",
     "statusSubmitted": "Submitted",
@@ -87,14 +84,10 @@
     "reviewAwaiting": "Awaiting review",
     "reviewNone": "Not reviewed",
     "attentionNoSignal": "No status",
-    "submittedAt": "Submitted {time}",
-    "editedAt": "Edited {time}",
     "noRecentEdit": "No recent edit",
     "noEditsYet": "No edits yet",
     "notSubmitted": "Not submitted",
     "contentSummary": "{count, plural, one {# record} other {# records}}",
-    "details": "Details",
-    "less": "Less",
     "detailsFor": "Details for {name}",
     "lessFor": "Less details for {name}",
     "review": "Review",
@@ -116,17 +109,26 @@
       "lastEdit": "Last edit",
       "submitted": "Submitted",
       "review": "Review",
-      "attention": "Worst product status in the section",
       "reviewValue": "{reviewLabel} · {count, plural, one {# verdict} other {# verdicts}}"
     },
     "emptyPending": "Every reporter in my group has submitted.",
-    "groupCountLabel": "My group:",
-    "orgCountLabel": "whole organization:",
+    "groupCountLabel": "my group:",
+    "orgCountLabel": "organization:",
     "filterPending": "Showing reporters awaiting a report: {listed} of {total}",
     "showAll": "Show all",
     "needsAttention": "Needs attention",
     "attentionReopenRequest": "Requests reopen",
-    "attentionDeadlinePassed": "Deadline passed"
+    "attentionDeadlinePassed": "Deadline passed",
+    "groups": {
+      "unchecked": "Sent, not reviewed: {count}",
+      "checked": "Reviewed: {count}",
+      "working": "Still in progress: {count}"
+    },
+    "row": {
+      "submitted": "sent {time}",
+      "edited": "edited {time}",
+      "marked": "status without a risk: {count}"
+    }
   },
   "remind": {
     "remind": "Remind",
@@ -170,7 +172,7 @@
     "loadingAria": "Loading pending reopen requests",
     "unavailableTitle": "Reopen requests unavailable",
     "unavailableFallback": "The reopen queue could not be loaded.",
-    "requestedAt": "Requested {time}",
+    "requestedAt": "requested {time}",
     "respond": "Respond",
     "staleAutoClosed": "This section was already reopened; the request was closed.",
     "approvedToast": "Request approved; section reopened.",
@@ -239,5 +241,14 @@
     "periodSummary": "Period {range}: {counts}",
     "summaryFirstItem": "{count, plural, one {# product} other {# products}} {status}",
     "summaryOtherItem": "{count} {status}"
+  },
+  "hot": {
+    "title": "Urgent",
+    "drafts": "with drafts",
+    "showAll": "All {count, plural, one {# issue} other {# issues}}"
+  },
+  "footer": {
+    "decisions": "Decisions this week: {count}.",
+    "marked": "Product statuses with no risk recorded: {count}."
   }
 }
