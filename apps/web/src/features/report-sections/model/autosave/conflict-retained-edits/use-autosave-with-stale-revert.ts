@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReportSectionReadModel } from "@weeklyreport/shared";
-import { useCallback, useEffect, useRef } from "react";
+import { type RefObject, useCallback, useEffect, useRef } from "react";
 
 import { sectionToDraftPayload } from "../../lead-form-2/lead-section-draft-payload";
 import type { AutosaveController, AutosaveRequest } from "../autosave-types";
@@ -19,70 +19,123 @@ import { encodeDraftSaveComparisonKey } from "./draft-save-comparison-key";
 // external change; the conflict refetch then lands on a clean draft, while the
 // Lead's own item text and unfinished records are retained over the next newer revision. The
 // autosave controller exists only after the conflict callback, hence the refs.
-export function useAutosaveWithStaleRevert({
-  serverSection,
-  ledger,
-  setDraftSection: setDraftSectionRaw,
-  handleConflict,
-  autosaveArgs,
-}: {
+interface StaleRevertArgs {
   readonly autosaveArgs: Omit<Parameters<typeof useLeadFormAutosave>[0], "onConflict">;
   readonly serverSection: ReportSectionReadModel | null | undefined;
   readonly ledger: SaveEchoLedger;
   readonly setDraftSection: SetDraftSection;
   readonly handleConflict: () => void;
-}): {
-  autosave: AutosaveController & {
-    retrySameAttempt: (token: string) => boolean;
-    isRecoveryBlocked: () => boolean;
+}
+
+interface ConflictContext {
+  readonly capture: ReturnType<typeof useConflictRetainedEdits>["capture"];
+  readonly latestServerSectionRef: RefObject<ReportSectionReadModel | null | undefined>;
+  readonly autosaveRef: RefObject<AutosaveController | null>;
+  readonly ledger: SaveEchoLedger;
+  readonly setDraftSection: SetDraftSection;
+  readonly handleConflict: () => void;
+}
+
+function revertToSection(
+  section: ReportSectionReadModel,
+  failed: AutosaveRequest | undefined,
+  { ledger, autosaveRef, setDraftSection }: Omit<ConflictContext, "capture" | "handleConflict">,
+): void {
+  const serverDraftKey = encodeDraftSaveComparisonKey(sectionToDraftPayload(section));
+  ledger.consume(serverDraftKey, sectionRevision(section));
+  if (!failed || section.version > failed.version)
+    autosaveRef.current?.adoptBaseline(serverDraftKey, "read");
+  setDraftSection(section);
+}
+
+function useStaleSaveConflict({
+  capture,
+  latestServerSectionRef,
+  autosaveRef,
+  ledger,
+  setDraftSection,
+  handleConflict,
+}: ConflictContext) {
+  return useCallback(
+    (contextualAttempt?: boolean, failed?: AutosaveRequest) => {
+      const captured = !contextualAttempt && failed ? capture(failed) : undefined;
+      const section = captured ?? latestServerSectionRef.current;
+      if (section && !contextualAttempt) {
+        const target = { latestServerSectionRef, autosaveRef, ledger, setDraftSection };
+        revertToSection(section, failed, target);
+      }
+      handleConflict();
+    },
+    [capture, handleConflict, ledger, setDraftSection, latestServerSectionRef, autosaveRef],
+  );
+}
+
+function rememberingOnSaved(
+  rememberSaved: ReturnType<typeof useConflictRetainedEdits>["rememberSaved"],
+  onSaved: StaleRevertArgs["autosaveArgs"]["onSaved"],
+): NonNullable<StaleRevertArgs["autosaveArgs"]["onSaved"]> {
+  return (...saved) => {
+    rememberSaved(saved[0]);
+    return (
+      onSaved?.(...saved) ?? {
+        savedKey: encodeDraftSaveComparisonKey(sectionToDraftPayload(saved[0])),
+        queuedPayload: saved[2],
+      }
+    );
   };
-  setDraftSection: SetDraftSection;
-} {
+}
+
+function useLatestRefs(serverSection: ReportSectionReadModel | null | undefined) {
   const latestServerSectionRef = useRef<ReportSectionReadModel | null | undefined>(null);
   const autosaveRef = useRef<AutosaveController | null>(null);
   useEffect(() => {
     latestServerSectionRef.current = serverSection;
   });
+  return { latestServerSectionRef, autosaveRef };
+}
+
+function useRetainedConflict(
+  { autosaveArgs, serverSection, ledger, setDraftSection, handleConflict }: StaleRevertArgs,
+  refs: ReturnType<typeof useLatestRefs>,
+) {
   const retained = useConflictRetainedEdits({
     acceptedVersion: autosaveArgs.version,
     serverSection,
-    setDraftSection: setDraftSectionRaw,
+    setDraftSection,
     payload: autosaveArgs.payload,
   });
-  const setDraftSection = retained.setDraftSection;
-  const { capture } = retained;
-  const handleSaveConflict = useCallback(
-    (contextualAttempt?: boolean, failed?: AutosaveRequest) => {
-      const captured = !contextualAttempt && failed ? capture(failed) : undefined;
-      const section = captured ?? latestServerSectionRef.current;
-      if (section && !contextualAttempt) {
-        const serverDraftKey = encodeDraftSaveComparisonKey(sectionToDraftPayload(section));
-        ledger.consume(serverDraftKey, sectionRevision(section));
-        if (!failed || section.version > failed.version)
-          autosaveRef.current?.adoptBaseline(serverDraftKey, "read");
-        setDraftSection(section);
-      }
-      handleConflict();
-    },
-    [capture, handleConflict, ledger, setDraftSection],
-  );
+  const handleSaveConflict = useStaleSaveConflict({
+    ...refs,
+    capture: retained.capture,
+    ledger,
+    setDraftSection: retained.setDraftSection,
+    handleConflict,
+  });
+  return { retained, handleSaveConflict };
+}
+
+interface StaleRevertResult {
+  autosave: AutosaveController & {
+    retrySameAttempt: (token: string) => boolean;
+    isRecoveryBlocked: () => boolean;
+  };
+  setDraftSection: SetDraftSection;
+}
+
+export function useAutosaveWithStaleRevert(args: StaleRevertArgs): StaleRevertResult {
+  const { autosaveArgs, serverSection } = args;
+  const refs = useLatestRefs(serverSection);
+  const { retained, handleSaveConflict } = useRetainedConflict(args, refs);
   const autosave = useLeadFormAutosave({
     ...autosaveArgs,
     heldKey: retained.heldKey,
     onConflict: handleSaveConflict,
-    onUncertainWrite: capture,
-    onSaved: (...saved) => {
-      retained.rememberSaved(saved[0]);
-      return (
-        autosaveArgs.onSaved?.(...saved) ?? {
-          savedKey: encodeDraftSaveComparisonKey(sectionToDraftPayload(saved[0])),
-          queuedPayload: saved[2],
-        }
-      );
-    },
+    onUncertainWrite: retained.capture,
+    onSaved: rememberingOnSaved(retained.rememberSaved, autosaveArgs.onSaved),
   });
+  const { autosaveRef } = refs;
   useEffect(() => {
     autosaveRef.current = autosave;
   });
-  return { autosave, setDraftSection };
+  return { autosave, setDraftSection: retained.setDraftSection };
 }

@@ -6,11 +6,8 @@ import type { Product } from "../../status-overview-next-step/types";
 
 type StageStatusValue = TrafficLightStatus | null;
 
-export function mergeProductDraft(
-  section: ReportSectionReadModel,
-  next: readonly Product[],
-): ReportSectionReadModel {
-  const nextStageStatusByKey = new Map<string, StageStatusValue>(
+function ownStageStatuses(next: readonly Product[]): Map<string, StageStatusValue> {
+  return new Map<string, StageStatusValue>(
     next.flatMap((product) =>
       product.stages.flatMap((stage) =>
         stage.ownership === "mine"
@@ -19,6 +16,13 @@ export function mergeProductDraft(
       ),
     ),
   );
+}
+
+export function mergeProductDraft(
+  section: ReportSectionReadModel,
+  next: readonly Product[],
+): ReportSectionReadModel {
+  const nextStageStatusByKey = ownStageStatuses(next);
   const projects = section.projects.map((project) => {
     const ownedStages = project.ownedStages.map((stage) => {
       const key = `${project.projectId}::${stage.stageName}`;

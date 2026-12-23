@@ -165,14 +165,18 @@ const makeFeature = (
   };
 };
 
+interface WorkspaceReads {
+  readonly catalogRead?: () => Readonly<{ features: AiPromptFeatureRead[] }>;
+  readonly readOverrides?: Readonly<{
+    provider?: () => AiProviderControlRead;
+    feature?: (featureKey: string) => AiPromptFeatureRead;
+  }>;
+}
+
 function renderWorkspace(
   feature: AiPromptFeatureRead,
   additionalFeatures: AiPromptFeatureRead[] = [],
-  catalogRead?: () => Readonly<{ features: AiPromptFeatureRead[] }>,
-  readOverrides?: Readonly<{
-    provider?: () => AiProviderControlRead;
-    feature?: (featureKey: string) => AiPromptFeatureRead;
-  }>,
+  { catalogRead, readOverrides }: WorkspaceReads = {},
 ) {
   const features = [feature, ...additionalFeatures];
   const reads = { provider: 0, list: 0, feature: 0 };
@@ -226,7 +230,9 @@ function renderWorkspace(
   return {
     captured,
     reads,
-    rerender: () => view.rerender(<AiTab />),
+    rerender: () => {
+      view.rerender(<AiTab />);
+    },
   };
 }
 
@@ -316,13 +322,15 @@ describe("AiTab", () => {
     const dialog = await screen.findByRole("alertdialog");
     await user.click(within(dialog).getByRole("button", { name: "Activate" }));
 
-    await waitFor(() =>
+    await waitFor(() => {
       expect(activateMutation.calls).toContainEqual({
         featureKey: "lead-report-assistant",
         revisionId: CANDIDATE_ID,
-      }),
-    );
-    await waitFor(() => expect(reads.list).toBeGreaterThan(initialListReads));
+      });
+    });
+    await waitFor(() => {
+      expect(reads.list).toBeGreaterThan(initialListReads);
+    });
   });
 
   it("restores a retained prompt revision with an exact payload and refreshes", async () => {
@@ -347,13 +355,15 @@ describe("AiTab", () => {
     const dialog = await screen.findByRole("alertdialog");
     await user.click(within(dialog).getByRole("button", { name: "Restore" }));
 
-    await waitFor(() =>
+    await waitFor(() => {
       expect(restoreMutation.calls).toContainEqual({
         featureKey: "lead-report-assistant",
         revisionId: CANDIDATE_ID,
-      }),
-    );
-    await waitFor(() => expect(reads.list).toBeGreaterThan(initialListReads));
+      });
+    });
+    await waitFor(() => {
+      expect(reads.list).toBeGreaterThan(initialListReads);
+    });
   });
 
   it("discards a failed prompt attempt with an exact payload and refreshes", async () => {
@@ -378,13 +388,15 @@ describe("AiTab", () => {
     const dialog = await screen.findByRole("alertdialog");
     await user.click(within(dialog).getByRole("button", { name: "Discard" }));
 
-    await waitFor(() =>
+    await waitFor(() => {
       expect(discardMutation.calls).toContainEqual({
         featureKey: "lead-report-assistant",
         revisionId: CANDIDATE_ID,
-      }),
-    );
-    await waitFor(() => expect(reads.list).toBeGreaterThan(initialListReads));
+      });
+    });
+    await waitFor(() => {
+      expect(reads.list).toBeGreaterThan(initialListReads);
+    });
   });
 
   it("sends the selected feature and edited instructions in the draft payload", async () => {
@@ -407,7 +419,7 @@ describe("AiTab", () => {
     await user.clear(plannerPrompt);
     await user.type(plannerPrompt, "A precise edited planner prompt");
     await user.click(screen.getByRole("button", { name: "Save Draft" }));
-    await waitFor(() =>
+    await waitFor(() => {
       expect(draftMutation.calls).toContainEqual({
         featureKey: "lead-report-assistant",
         baseRevisionId: ACTIVE_ID,
@@ -417,8 +429,8 @@ describe("AiTab", () => {
           "grounded-answer": "Answer from the supplied evidence 2",
           "citation-repair": "Repair citations from allowed sources 2",
         },
-      }),
-    );
+      });
+    });
   });
 
   it("surfaces a rejected draft save without clearing the editor", async () => {
@@ -441,9 +453,9 @@ describe("AiTab", () => {
     await user.clear(plannerPrompt);
     await user.type(plannerPrompt, "Keep this unsaved after rejection");
     await user.click(screen.getByRole("button", { name: "Save Draft" }));
-    await waitFor(() =>
-      expect(toastError).toHaveBeenCalledWith("AI prompt draft could not be saved."),
-    );
+    await waitFor(() => {
+      expect(toastError).toHaveBeenCalledWith("AI prompt draft could not be saved.");
+    });
     expect(plannerPrompt).toHaveValue("Keep this unsaved after rejection");
   });
 });

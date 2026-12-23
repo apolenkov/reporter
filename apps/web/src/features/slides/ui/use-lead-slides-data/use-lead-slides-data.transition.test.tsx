@@ -159,12 +159,12 @@ describe("useLeadSlidesData report-key transitions", () => {
       { wrapper: makeProviders() },
     );
 
-    await waitFor(() =>
+    await waitFor(() => {
       expect(byPeriodInputMock).toHaveBeenCalledWith({
         reportId: "10000000-0000-4000-8000-000000000001",
         authorId: expectedAuthorId,
-      }),
-    );
+      });
+    });
   });
 
   it.each([
@@ -195,7 +195,9 @@ describe("useLeadSlidesData report-key transitions", () => {
       { wrapper: makeProviders() },
     );
 
-    await waitFor(() => expect(rendered.result.current.targetReportId).toBe(expectedReportId));
+    await waitFor(() => {
+      expect(rendered.result.current.targetReportId).toBe(expectedReportId);
+    });
   });
 
   it("drops report A slides and edit state while report B is pending", async () => {
@@ -213,13 +215,17 @@ describe("useLeadSlidesData report-key transitions", () => {
         wrapper: makeProviders(),
       },
     );
-    await waitFor(() => expect(rendered.result.current.isLoading).toBe(false));
+    await waitFor(() => {
+      expect(rendered.result.current.isLoading).toBe(false);
+    });
     expect(JSON.stringify(rendered.result.current.slides)).toContain("Report A slide");
     expect(rendered.result.current.canInlineEdit).toBe(true);
 
     rendered.rerender({ reportId: "10000000-0000-4000-8000-000000000002" });
 
-    await waitFor(() => expect(rendered.result.current.isLoading).toBe(true));
+    await waitFor(() => {
+      expect(rendered.result.current.isLoading).toBe(true);
+    });
     expect(rendered.result.current.slides).toEqual([]);
     expect(rendered.result.current.section).toBeNull();
     expect(rendered.result.current.formData).toBeNull();
@@ -256,13 +262,15 @@ describe("useLeadSlidesData report-key transitions", () => {
       },
     );
 
-    await waitFor(() => expect(rendered.result.current.isLoading).toBe(false));
-    await waitFor(() =>
+    await waitFor(() => {
+      expect(rendered.result.current.isLoading).toBe(false);
+    });
+    await waitFor(() => {
       expect(rendered.result.current.slides[0]).toMatchObject({
         foreignContent,
         showOwnerBadges: true,
-      }),
-    );
+      });
+    });
     expect(buildLeadDeckModelMock).toHaveBeenLastCalledWith(
       expect.objectContaining({
         reportSectionId: "10000000-0000-4000-8000-000000000003",
@@ -274,12 +282,12 @@ describe("useLeadSlidesData report-key transitions", () => {
 
     rendered.rerender({ visibilityMode: "mine" });
 
-    await waitFor(() =>
+    await waitFor(() => {
       expect(rendered.result.current.slides[0]).toMatchObject({
         foreignContent: [],
         showOwnerBadges: false,
-      }),
-    );
+      });
+    });
     expect(buildLeadDeckModelMock).toHaveBeenLastCalledWith(
       expect.objectContaining({
         reportSectionId: "10000000-0000-4000-8000-000000000003",
@@ -319,12 +327,16 @@ describe("useLeadSlidesData report-key transitions", () => {
       },
     );
 
-    await waitFor(() => expect(rendered.result.current.section).not.toBeNull());
+    await waitFor(() => {
+      expect(rendered.result.current.section).not.toBeNull();
+    });
     expect(rendered.result.current.isLoading).toBe(true);
 
     rendered.rerender({ content: foreignContent, pending: false });
 
-    await waitFor(() => expect(rendered.result.current.isLoading).toBe(false));
+    await waitFor(() => {
+      expect(rendered.result.current.isLoading).toBe(false);
+    });
     expect(rendered.result.current.slides[0]).toMatchObject({
       foreignContent,
       showOwnerBadges: true,
@@ -348,13 +360,17 @@ describe("useLeadSlidesData enabled health read", () => {
           }),
         { wrapper: makeProviders(() => health.promise) },
       );
-      await waitFor(() => expect(rendered.result.current.section).not.toBeNull());
+      await waitFor(() => {
+        expect(rendered.result.current.section).not.toBeNull();
+      });
       expect(rendered.result.current.isLoading).toBe(true);
       await act(async () => {
         health.resolve([]);
         await health.promise;
       });
-      await waitFor(() => expect(rendered.result.current.isLoading).toBe(false));
+      await waitFor(() => {
+        expect(rendered.result.current.isLoading).toBe(false);
+      });
     },
   );
 
@@ -372,7 +388,9 @@ describe("useLeadSlidesData enabled health read", () => {
         }),
       { wrapper: makeProviders(readHealth) },
     );
-    await waitFor(() => expect(rendered.result.current.isLoading).toBe(false));
+    await waitFor(() => {
+      expect(rendered.result.current.isLoading).toBe(false);
+    });
     expect(rendered.result.current.section).not.toBeNull();
     expect(readHealth).not.toHaveBeenCalled();
   });

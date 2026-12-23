@@ -93,39 +93,36 @@ export function portOutcomePending(writePort: LeadFormWritePort): boolean {
   );
 }
 
+function sectionBlock(args: OutcomeCoordinatorArgs, scope: OutcomeScope | null) {
+  if (scope === null) return "outcomes.sectionUnavailable";
+  if (args.readOnly) return "outcomes.sectionReadOnly";
+  if (args.submitted) return "outcomes.sectionSubmitted";
+  if (args.writePort.pending.submit) return "outcomes.waitForSubmit";
+  return null;
+}
+
+function draftBlock({ autosave, writePort }: OutcomeCoordinatorArgs) {
+  if (autosave.state === "error") return "outcomes.retryAutosave";
+  if (autosave.dirty || autosave.isInFlight) return "outcomes.waitForAutosave";
+  if (writePort.pending.saveDraft) return "outcomes.waitForAutosave";
+  return null;
+}
+
+function commandBlock({ writePort }: OutcomeCoordinatorArgs, locallyPending: boolean) {
+  if (locallyPending || portOutcomePending(writePort)) return "outcomes.waitForOutcome";
+  const { fillFrom, revoke, reopen } = writePort.pending;
+  if (fillFrom || revoke || reopen) return "outcomes.waitForUpdate";
+  return null;
+}
+
 export function blockedReasonOf(
   args: OutcomeCoordinatorArgs,
-  scope: OutcomeScope | null,
-  locallyPending: boolean,
+  { scope, locallyPending }: { scope: OutcomeScope | null; locallyPending: boolean },
   locale: AppLocale = "en",
 ): string | null {
   const t = createTranslatorFor(locale, "leadShell");
-  if (scope === null) return t("outcomes.sectionUnavailable");
-  if (args.readOnly) return t("outcomes.sectionReadOnly");
-  if (args.submitted) return t("outcomes.sectionSubmitted");
-  if (args.writePort.pending.submit) {
-    return t("outcomes.waitForSubmit");
-  }
-  if (args.autosave.state === "error") {
-    return t("outcomes.retryAutosave");
-  }
-  if (args.autosave.dirty || args.autosave.isInFlight) {
-    return t("outcomes.waitForAutosave");
-  }
-  if (args.writePort.pending.saveDraft) {
-    return t("outcomes.waitForAutosave");
-  }
-  if (locallyPending || portOutcomePending(args.writePort)) {
-    return t("outcomes.waitForOutcome");
-  }
-  if (
-    args.writePort.pending.fillFrom ||
-    args.writePort.pending.revoke ||
-    args.writePort.pending.reopen
-  ) {
-    return t("outcomes.waitForUpdate");
-  }
-  return null;
+  const key = sectionBlock(args, scope) ?? draftBlock(args) ?? commandBlock(args, locallyPending);
+  return key === null ? null : t(key);
 }
 
 export function commandError(message: string): LeadFormWriteError {
@@ -144,10 +141,30 @@ function currentRecordId(
   return current.id;
 }
 
+function resolvedSource(
+  source: ResolvePlanCommandInput["source"],
+  sourceStableId: string | null,
+  {
+    draftSection,
+    t,
+  }: {
+    draftSection: ReportSectionReadModel;
+    t: ReturnType<typeof createTranslatorFor<"leadShell">>;
+  },
+): ResolvePlanCommandInput["source"] {
+  if (source.kind !== "current") return source;
+  if (sourceStableId === null) {
+    throw commandError(t("outcomes.itemNoStableId"));
+  }
+  return {
+    ...source,
+    recordId: currentRecordId(draftSection, sourceStableId, t),
+  };
+}
+
 export function prepareResolveCommand(
   registry: Map<string, PreparedOutcomeCommand>,
-  input: ResolvePlanCommandInput,
-  sourceStableId: string | null,
+  { input, sourceStableId }: { input: ResolvePlanCommandInput; sourceStableId: string | null },
   { scope, draftSection, version, locale = "en" }: OutcomeCommandContext,
 ): ResolvePlanInput {
   const t = createTranslatorFor(locale, "leadShell");
@@ -158,19 +175,9 @@ export function prepareResolveCommand(
     }
     return existing.input;
   }
-  const source = (() => {
-    if (input.source.kind !== "current") return input.source;
-    if (sourceStableId === null) {
-      throw commandError(t("outcomes.itemNoStableId"));
-    }
-    return {
-      ...input.source,
-      recordId: currentRecordId(draftSection, sourceStableId, t),
-    };
-  })();
   const prepared: ResolvePlanInput = {
     ...input,
-    source,
+    source: resolvedSource(input.source, sourceStableId, { draftSection, t }),
     reportSectionId: scope.sectionId,
     version,
   };
@@ -184,8 +191,7 @@ export function prepareResolveCommand(
 
 export function prepareRestoreCommand(
   registry: Map<string, PreparedOutcomeCommand>,
-  input: RestorePlanCommandInput,
-  stableId: string,
+  { input, stableId }: { input: RestorePlanCommandInput; stableId: string },
   { scope, draftSection, version, locale = "en" }: OutcomeCommandContext,
 ): RestorePlanInput {
   const t = createTranslatorFor(locale, "leadShell");
@@ -212,8 +218,7 @@ export function prepareRestoreCommand(
 
 export function preparePromoteCommand(
   registry: Map<string, PreparedOutcomeCommand>,
-  input: PromotePlanCommandInput,
-  stableId: string,
+  { input, stableId }: { input: PromotePlanCommandInput; stableId: string },
   { scope, draftSection, version, locale = "en" }: OutcomeCommandContext,
 ): PromotePlanInput {
   const t = createTranslatorFor(locale, "leadShell");

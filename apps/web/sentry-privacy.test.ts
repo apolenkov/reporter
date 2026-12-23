@@ -110,7 +110,9 @@ describe("Sentry SDK privacy", () => {
   });
 
   it("drops transactions through the shared span filter, not the deprecated hook", async () => {
-    const send = vi.fn((_envelope: EnvelopeLike) => Promise.resolve({ statusCode: 200 }));
+    const send = vi.fn<(envelope: EnvelopeLike) => Promise<{ statusCode: number }>>(() =>
+      Promise.resolve({ statusCode: 200 }),
+    );
     const client = new BrowserClient({
       ...createSentryPrivacyOptions(),
       dsn: "https://0123456789abcdef@bugsink.test/1",

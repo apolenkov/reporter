@@ -30,19 +30,26 @@ function viewerActiveLink(
   return undefined;
 }
 
+// Routes whose highlight does not depend on the reader's role.
+function fixedRouteActive(pathname: string, href: string): boolean | undefined {
+  if (href === ADMIN_ROUTE) return pathname.startsWith(ADMIN_ROUTE);
+  if (href === HEAD_REPORT_ROUTE) return pathname.startsWith(HEAD_REPORT_ROUTE);
+  if (href === HEAD_DASHBOARD_ROUTE) return pathname === HEAD_DASHBOARD_ROUTE;
+  return undefined;
+}
+
 export function isActiveLink(
   pathname: string,
   href: string,
   role: Role | null,
   openedFromStatus = false,
 ): boolean {
-  if (href === ADMIN_ROUTE) return pathname.startsWith(ADMIN_ROUTE);
-  if (href === HEAD_REPORT_ROUTE) return pathname.startsWith(HEAD_REPORT_ROUTE);
-  if (href === HEAD_DASHBOARD_ROUTE) return pathname === HEAD_DASHBOARD_ROUTE;
-  if (isViewer(role)) {
-    const viewerMatch = viewerActiveLink(pathname, href, openedFromStatus);
-    if (viewerMatch !== undefined) return viewerMatch;
-  }
+  const fixed = fixedRouteActive(pathname, href);
+  if (fixed !== undefined) return fixed;
+  const viewerMatch = isViewer(role)
+    ? viewerActiveLink(pathname, href, openedFromStatus)
+    : undefined;
+  if (viewerMatch !== undefined) return viewerMatch;
   if (href === REPORTS_ROUTE) {
     // Exact match (not startsWith) so report subpaths hit the detail-path
     // check, not History. Independent of archive toggle / stray `?tab`.

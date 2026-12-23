@@ -44,6 +44,21 @@ function validateIdentities(rows: readonly Identity[]) {
   }
 }
 
+function stableIdConflicts(physical: Identity | undefined, row: Identity): boolean {
+  return Boolean(row.stableId && physical?.stableId && row.stableId !== physical.stableId);
+}
+
+function findMatch<T extends Identity>(
+  row: Identity,
+  { byId, byStable }: { byId: ReadonlyMap<string, T>; byStable: ReadonlyMap<string, T> },
+): T | undefined {
+  const byPhysical = row.id ? byId.get(row.id) : undefined;
+  const byLineage = row.stableId ? byStable.get(row.stableId) : undefined;
+  if (stableIdConflicts(byPhysical, row) || (byLineage && byPhysical && byLineage !== byPhysical))
+    throw new Error("Record id and lineage mismatch");
+  return byLineage ?? byPhysical;
+}
+
 function identityMatcher<T extends Identity>(existing: readonly T[], next: readonly Identity[]) {
   const byId = new Map<string, T>();
   const byStable = new Map<string, T>();
@@ -55,16 +70,53 @@ function identityMatcher<T extends Identity>(existing: readonly T[], next: reado
   }
   const claimed = new Set<T>();
   return (row: Identity): T | undefined => {
-    const byPhysical = row.id ? byId.get(row.id) : undefined;
-    const byLineage = row.stableId ? byStable.get(row.stableId) : undefined;
-    if (byPhysical && row.stableId && byPhysical.stableId && row.stableId !== byPhysical.stableId)
-      throw new Error("Record id and lineage mismatch");
-    if (byLineage && byPhysical && byLineage !== byPhysical)
-      throw new Error("Record id and lineage mismatch");
-    const match = byLineage ?? byPhysical;
+    const match = findMatch(row, { byId, byStable });
     if (match && claimed.has(match)) throw new Error("Duplicate record lineage");
     if (match) claimed.add(match);
     return match;
+  };
+}
+
+function decisionParent(decision: DecisionEntry) {
+  return decision.activityId
+    ? {
+        productId: null,
+        activityId: decision.activityId,
+        stageNames: [] as string[],
+      }
+    : {
+        productId: decision.productId || null,
+        activityId: null,
+        stageNames: decision.stageNames,
+      };
+}
+
+function mergeDecisionRow(
+  decision: DecisionEntry,
+  existing: DraftSection["decisions"][number] | undefined,
+) {
+  const deadline = decision.deadline ? new Date(decision.deadline) : null;
+  const parentFields = decisionParent(decision);
+  if (existing) {
+    return {
+      ...existing,
+      stableId: existing.stableId ?? decision.stableId,
+      ...parentFields,
+      text: decision.text,
+      owner: decision.owner,
+      impact: decision.impact,
+      deadline,
+    };
+  }
+  return {
+    id: decision.id,
+    stableId: decision.stableId ?? decision.id,
+    ...parentFields,
+    text: decision.text,
+    owner: decision.owner,
+    impact: decision.impact,
+    deadline,
+    resolvedAt: null,
   };
 }
 
@@ -74,120 +126,77 @@ export function mergeDecisionDraft(
 ): DraftSection {
   const editableDecisions = next.filter((decision) => !decision.foreign);
   const match = identityMatcher(section.decisions, editableDecisions);
-  const decisions = editableDecisions.map((decision) => {
-    const existing = match(decision);
-    const deadline = decision.deadline ? new Date(decision.deadline) : null;
-    const parentFields = decision.activityId
-      ? {
-          productId: null,
-          activityId: decision.activityId,
-          stageNames: [] as string[],
-        }
-      : {
-          productId: decision.productId || null,
-          activityId: null,
-          stageNames: decision.stageNames,
-        };
-    if (existing) {
-      return {
-        ...existing,
-        stableId: existing.stableId ?? decision.stableId,
-        ...parentFields,
-        text: decision.text,
-        owner: decision.owner,
-        impact: decision.impact,
-        deadline,
-      };
-    }
-    return {
-      id: decision.id,
-      stableId: decision.stableId ?? decision.id,
-      ...parentFields,
-      text: decision.text,
-      owner: decision.owner,
-      impact: decision.impact,
-      deadline,
-      resolvedAt: null,
-    };
-  });
+  const decisions = editableDecisions.map((decision) =>
+    mergeDecisionRow(decision, match(decision)),
+  );
   return { ...section, decisions };
 }
 
-export function mergeRiskDraft(section: DraftSection, next: readonly RiskEntry[]): DraftSection {
-  const editableRisks = next.filter((risk) => !risk.foreign);
-  const match = identityMatcher(section.risks, editableRisks);
-  const risks = editableRisks.map((risk) => {
-    const existing = match(risk);
-    const parentFields = risk.activityId
-      ? {
-          projectId: null,
-          activityId: risk.activityId,
-          stageNames: [] as string[],
-        }
-      : {
-          projectId: risk.productId,
-          activityId: null,
-          stageNames: risk.stageNames,
-        };
-    if (existing) {
-      return {
-        ...existing,
-        stableId: existing.stableId ?? risk.stableId,
-        ...parentFields,
-        risk: risk.text,
-        impact: risk.impact,
-        mitigation: risk.mitigation,
-        severity: risk.severity,
+function riskParent(risk: RiskEntry) {
+  return risk.activityId
+    ? {
+        projectId: null,
+        activityId: risk.activityId,
+        stageNames: [] as string[],
+      }
+    : {
+        projectId: risk.productId,
+        activityId: null,
+        stageNames: risk.stageNames,
       };
-    }
+}
+
+function mergeRiskRow(risk: RiskEntry, existing: DraftSection["risks"][number] | undefined) {
+  const parentFields = riskParent(risk);
+  if (existing) {
     return {
-      id: risk.id,
-      stableId: risk.stableId ?? risk.id,
+      ...existing,
+      stableId: existing.stableId ?? risk.stableId,
       ...parentFields,
       risk: risk.text,
       impact: risk.impact,
       mitigation: risk.mitigation,
       severity: risk.severity,
     };
-  });
+  }
+  return {
+    id: risk.id,
+    stableId: risk.stableId ?? risk.id,
+    ...parentFields,
+    risk: risk.text,
+    impact: risk.impact,
+    mitigation: risk.mitigation,
+    severity: risk.severity,
+  };
+}
+
+export function mergeRiskDraft(section: DraftSection, next: readonly RiskEntry[]): DraftSection {
+  const editableRisks = next.filter((risk) => !risk.foreign);
+  const match = identityMatcher(section.risks, editableRisks);
+  const risks = editableRisks.map((risk) => mergeRiskRow(risk, match(risk)));
   return { ...section, risks };
 }
 
-function mergeItemRow(
-  item: ResolvedKanbanItem,
-  itemType: "current" | "next",
-  existing: DraftSection["items"][number] | undefined,
-) {
+function itemParent(item: ResolvedKanbanItem) {
+  return item.parent.kind === "activity"
+    ? {
+        projectId: null,
+        activityId: item.parent.id,
+        stageNames: [] as string[],
+      }
+    : {
+        projectId: item.parent.id,
+        activityId: null,
+        stageNames: item.stageNames,
+      };
+}
+
+function newItemRow(item: ResolvedKanbanItem, itemType: "current" | "next") {
   const workflowStatus = persistableItemStatusToWorkflow(item.status);
-  const parentFields =
-    item.parent.kind === "activity"
-      ? {
-          projectId: null,
-          activityId: item.parent.id,
-          stageNames: [] as string[],
-        }
-      : {
-          projectId: item.parent.id,
-          activityId: null,
-          stageNames: item.stageNames,
-        };
-  const pausedReason = workflowStatus === "paused" ? (item.pausedReason ?? null) : null;
-  if (existing) {
-    return {
-      ...existing,
-      ...parentFields,
-      text: item.text,
-      nextStepText:
-        item.nextStepText === undefined ? (existing.nextStepText ?? null) : item.nextStepText,
-      workflowStatus,
-      priorityRank: item.priorityRank ?? null,
-      pausedReason,
-    };
-  }
   return {
     id: item.id,
     stableId: item.stableId,
-    ...parentFields,
+    ...itemParent(item),
     type: itemType,
     text: item.text,
     nextStepText: item.nextStepText ?? null,
@@ -195,7 +204,26 @@ function mergeItemRow(
     workflowStatus,
     carriedOver: false,
     priorityRank: item.priorityRank ?? null,
-    pausedReason,
+    pausedReason: workflowStatus === "paused" ? (item.pausedReason ?? null) : null,
+  };
+}
+
+function mergeItemRow(
+  item: ResolvedKanbanItem,
+  itemType: "current" | "next",
+  existing: DraftSection["items"][number] | undefined,
+) {
+  if (!existing) return newItemRow(item, itemType);
+  const workflowStatus = persistableItemStatusToWorkflow(item.status);
+  return {
+    ...existing,
+    ...itemParent(item),
+    text: item.text,
+    nextStepText:
+      item.nextStepText === undefined ? (existing.nextStepText ?? null) : item.nextStepText,
+    workflowStatus,
+    priorityRank: item.priorityRank ?? null,
+    pausedReason: workflowStatus === "paused" ? (item.pausedReason ?? null) : null,
   };
 }
 

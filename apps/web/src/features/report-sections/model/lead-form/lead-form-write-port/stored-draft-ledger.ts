@@ -70,6 +70,35 @@ function cachedSections(
     .flatMap(([, data]) => (data?.section ? [data.section] : []));
 }
 
+interface LedgerSources {
+  readonly written: ReadonlyMap<string, AuthorReportSectionReadModel>;
+  readonly captured: Map<string, readonly IncompleteRecordDeletion[]>;
+  readonly queryClient: QueryClient;
+  readonly trpc: ReturnType<typeof useTRPC>;
+}
+
+function capturedDeletions(
+  save: SavedRecords,
+  { written, captured, queryClient, trpc }: LedgerSources,
+): IncompleteRecordDeletion[] {
+  // Intent depends only on these identities, never on private prose.
+  const key = JSON.stringify({
+    section: save.reportSectionId,
+    version: save.version,
+    kept: [...identified("risk", save.risks), ...identified("decision", save.decisions)],
+  });
+  const existing = captured.get(key);
+  if (existing) return existing.map((entry) => ({ ...entry }));
+  const lastWritten = written.get(save.reportSectionId);
+  const stored = [...(lastWritten ? [lastWritten] : []), ...cachedSections(queryClient, trpc)].find(
+    (section) =>
+      section.reportSectionId === save.reportSectionId && section.version === save.version,
+  );
+  const intent = stored ? deletionIntentsFor(storedIncompleteRecords(stored), save) : [];
+  captured.set(key, intent);
+  return intent.map((entry) => ({ ...entry }));
+}
+
 /**
  * Remembers what the server holds for the sections this form writes. A save
  * is issued against one version, so only the section as stored at exactly
@@ -93,27 +122,13 @@ export function useStoredDraftLedger(): {
     };
     return {
       record,
-      deletionsFor: (save: SavedRecords): IncompleteRecordDeletion[] => {
-        // Intent depends only on these identities, never on private prose.
-        const key = JSON.stringify({
-          section: save.reportSectionId,
-          version: save.version,
-          kept: [...identified("risk", save.risks), ...identified("decision", save.decisions)],
-        });
-        const existing = captured.current.get(key);
-        if (existing) return existing.map((entry) => ({ ...entry }));
-        const lastWritten = written.current.get(save.reportSectionId);
-        const stored = [
-          ...(lastWritten ? [lastWritten] : []),
-          ...cachedSections(queryClient, trpc),
-        ].find(
-          (section) =>
-            section.reportSectionId === save.reportSectionId && section.version === save.version,
-        );
-        const intent = stored ? deletionIntentsFor(storedIncompleteRecords(stored), save) : [];
-        captured.current.set(key, intent);
-        return intent.map((entry) => ({ ...entry }));
-      },
+      deletionsFor: (save: SavedRecords): IncompleteRecordDeletion[] =>
+        capturedDeletions(save, {
+          written: written.current,
+          captured: captured.current,
+          queryClient,
+          trpc,
+        }),
     };
   }, [queryClient, trpc]);
 }

@@ -154,25 +154,25 @@ describe("useLeadFormDraftCore outcome coordination", () => {
       () => Promise.reject(new Error("Unexpected command")),
       () => Promise.reject(failure),
     );
-    act(() =>
+    act(() => {
       harness.result.current.apply({
         kind: "item-patch",
         itemId: RECORD_ID,
         patch: { text: "Unsaved change" },
-      }),
-    );
+      });
+    });
     await act(async () => {
       await harness.result.current.autosave.forceSave();
     });
     expect(harness.result.current.autosave.state).toBe("error");
     expect(harness.result.current.outcomes.canExecute).toBe(false);
-    act(() =>
+    act(() => {
       harness.result.current.apply({
         kind: "item-patch",
         itemId: RECORD_ID,
         patch: { text: "Tracked work" },
-      }),
-    );
+      });
+    });
     expect(harness.result.current.dirty).toBe(uncertain);
     expect(harness.result.current.autosave.state).toBe(uncertain ? "error" : "idle");
     expect(harness.result.current.outcomes.canExecute).toBe(!uncertain);
@@ -220,24 +220,24 @@ describe("useLeadFormDraftCore outcome coordination", () => {
           reject = fail;
         }),
     );
-    act(() =>
+    act(() => {
       harness.result.current.apply({
         kind: "item-patch",
         itemId: RECORD_ID,
         patch: { text: "In flight edit" },
-      }),
-    );
+      });
+    });
     await act(async () => {
       void harness.result.current.autosave.forceSave();
       await Promise.resolve();
     });
-    act(() =>
+    act(() => {
       harness.result.current.apply({
         kind: "item-patch",
         itemId: RECORD_ID,
         patch: { text: "Tracked work" },
-      }),
-    );
+      });
+    });
     harness.rerender({ serverSection: makeSection({ version: 2 }) });
     await act(async () => {
       reject(new LeadFormWriteError("ambiguous", "Response lost"));

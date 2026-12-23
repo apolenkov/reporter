@@ -1,10 +1,11 @@
-import { act, renderHook } from "@testing-library/react";
+import { act, renderHook, type RenderHookResult } from "@testing-library/react";
 import { type ReportSectionReadModel } from "@weeklyreport/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { LeadFormDraftSaveInput as Sent } from "../../lead-form/lead-form-write-port/lead-form-write-port";
 import { sectionToDraftPayload } from "../../lead-form-2/lead-section-draft-payload";
 import { encodeAutosaveComparisonKey } from "../autosave-stable-stringify";
-import type { PersistedSaveResult } from "../autosave-types";
+import type { DraftSaveContent, PersistedSaveResult } from "../autosave-types";
 import { useLeadFormAutosave } from "../use-lead-form-autosave/use-lead-form-autosave";
 import { encodeDraftSaveComparisonKey } from "./draft-save-comparison-key";
 import { persistedReply, persistedSection } from "./use-lead-form-autosave.fixtures";
@@ -63,7 +64,9 @@ describe("useLeadFormAutosave", () => {
     const { wrapper, writePort } = buildHarness({
       mutationFn: (request) =>
         new Promise<ReportSectionReadModel>((resolve) => {
-          resolveMutation = () => resolve(makeResponse(request));
+          resolveMutation = () => {
+            resolve(makeResponse(request));
+          };
         }),
     });
 
@@ -167,6 +170,84 @@ describe("encodeAutosaveComparisonKey", () => {
   });
 });
 
+type Drop =
+  | "overwrite"
+  | "suppression"
+  | "failure-cleanup"
+  | "rebase-null"
+  | "adopt"
+  | "activation"
+  | "dispose";
+type QueuedHook = RenderHookResult<
+  ReturnType<typeof useLeadFormAutosave>,
+  { payload: DraftSaveContent; sectionId: string; enabled: boolean }
+>;
+
+function rebaseNullArgs(drop: Drop, edited: DraftSaveContent) {
+  if (drop !== "rebase-null") return {};
+  return {
+    onSaved: () => ({
+      savedKey: encodeDraftSaveComparisonKey(edited),
+      queuedPayload: null,
+    }),
+  };
+}
+
+function applyDrop(
+  drop: Drop,
+  { result, rerender, unmount }: QueuedHook,
+  initial: DraftSaveContent,
+): void {
+  if (drop === "overwrite")
+    act(() => {
+      void result.current.savePersisted("replacement");
+    });
+  if (drop === "adopt")
+    act(() => {
+      result.current.adoptBaseline(encodeDraftSaveComparisonKey(initial), "read");
+    });
+  if (drop === "activation")
+    rerender({
+      payload: {
+        ...initial,
+        reportSectionId: "99999999-9999-4999-8999-999999999999",
+      },
+      sectionId: "99999999-9999-4999-8999-999999999999",
+      enabled: true,
+    });
+  if (drop === "dispose") unmount();
+  if (drop === "suppression") rerender({ payload: initial, sectionId: SECTION_ID, enabled: false });
+}
+
+function settleFlight(
+  drop: Drop,
+  flight: PromiseWithResolvers<ReportSectionReadModel>,
+  { request, server }: { request: Sent | undefined; server: ReportSectionReadModel },
+): void {
+  if (drop === "failure-cleanup") {
+    flight.reject(new Error("failed before commit"));
+    return;
+  }
+  if (!request) {
+    throw new Error("No in-flight request");
+  }
+  flight.resolve(persistedReply(request, server));
+}
+
+type Fault = "rejection" | "wrong-fields" | "stale-version" | "nonadvancing-version";
+
+function faultedReply(
+  fault: Fault,
+  request: Sent,
+  server: ReportSectionReadModel,
+): Promise<ReportSectionReadModel> {
+  if (fault === "rejection") return Promise.reject(new Error("connection lost"));
+  const response = persistedReply(request, server);
+  if (fault === "wrong-fields") return Promise.resolve({ ...response, items: server.items });
+  if (fault === "stale-version") return Promise.resolve({ ...response, version: 0 });
+  return Promise.resolve({ ...response, version: request.version });
+}
+
 describe("persisted autosave intent", () => {
   it("writes an equal baseline at the current CAS version and accepts only its actual ACK", async () => {
     let server = persistedSection("baseline");
@@ -225,7 +306,7 @@ describe("persisted autosave intent", () => {
       mutationFn: (request) =>
         calls.length === 1 ? flight.promise : Promise.resolve(persistedReply(request, server)),
     });
-    const { result, rerender, unmount } = renderHook(
+    const hook = renderHook(
       ({ payload, sectionId, enabled }) =>
         useLeadFormAutosave({
           writePort,
@@ -235,14 +316,7 @@ describe("persisted autosave intent", () => {
           version: 1,
           initialSavedKey: encodeDraftSaveComparisonKey(initial),
           onVersionChange: vi.fn(),
-          ...(drop === "rebase-null"
-            ? {
-                onSaved: () => ({
-                  savedKey: encodeDraftSaveComparisonKey(edited),
-                  queuedPayload: null,
-                }),
-              }
-            : {}),
+          ...rebaseNullArgs(drop, edited),
         }),
       {
         wrapper,
@@ -253,6 +327,7 @@ describe("persisted autosave intent", () => {
         },
       },
     );
+    const { result, rerender } = hook;
     let regular: Promise<void> | undefined;
     act(() => {
       regular = result.current.forceSave();
@@ -267,33 +342,9 @@ describe("persisted autosave intent", () => {
       });
     });
     expect(settle).not.toHaveBeenCalled();
-    if (drop === "overwrite")
-      act(() => {
-        void result.current.savePersisted("replacement");
-      });
-    if (drop === "adopt")
-      act(() => result.current.adoptBaseline(encodeDraftSaveComparisonKey(initial), "read"));
-    if (drop === "activation")
-      rerender({
-        payload: {
-          ...initial,
-          reportSectionId: "99999999-9999-4999-8999-999999999999",
-        },
-        sectionId: "99999999-9999-4999-8999-999999999999",
-        enabled: true,
-      });
-    if (drop === "dispose") unmount();
-    if (drop === "suppression")
-      rerender({ payload: initial, sectionId: SECTION_ID, enabled: false });
+    applyDrop(drop, hook, initial);
     await act(async () => {
-      if (drop === "failure-cleanup") flight.reject(new Error("failed before commit"));
-      else {
-        const request = calls[0];
-        if (!request) {
-          throw new Error("No in-flight request");
-        }
-        flight.resolve(persistedReply(request, server));
-      }
+      settleFlight(drop, flight, { request: calls[0], server });
       await regular;
       await pending;
     });
@@ -319,16 +370,8 @@ describe("persisted autosave intent", () => {
       const { wrapper, writePort, calls } = buildHarness({
         mutationFn: (request) => {
           attempts++;
-          if (attempts === 1 && fault === "rejection")
-            return Promise.reject(new Error("connection lost"));
-          const response = persistedReply(request, server);
-          if (attempts === 1 && fault === "wrong-fields")
-            return Promise.resolve({ ...response, items: server.items });
-          if (attempts === 1 && fault === "stale-version")
-            return Promise.resolve({ ...response, version: 0 });
-          if (attempts === 1 && fault === "nonadvancing-version")
-            return Promise.resolve({ ...response, version: request.version });
-          server = response;
+          if (attempts === 1) return faultedReply(fault, request, server);
+          server = persistedReply(request, server);
           return Promise.resolve(server);
         },
       });

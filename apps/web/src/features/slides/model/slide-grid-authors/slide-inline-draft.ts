@@ -4,49 +4,52 @@ import type { DecisionEntry, KanbanItem, RiskEntry } from "../../../report-secti
 import { persistableItemStatusToWorkflow } from "../../../report-sections";
 import type { GridRowEditableRef } from "./slide-grid-rows";
 
+type SectionItem = ReportSectionReadModel["items"][number];
+type SectionRisk = ReportSectionReadModel["risks"][number];
+type SectionDecision = ReportSectionReadModel["decisions"][number];
+
+function itemParentFields(item: KanbanItem) {
+  if (item.activityId) {
+    return { projectId: null, activityId: item.activityId, stageNames: [] as string[] };
+  }
+  return {
+    projectId: item.productId === "" ? null : (item.productId ?? null),
+    activityId: null,
+    stageNames: item.stageNames,
+  };
+}
+
+function editedItem(existing: SectionItem, item: KanbanItem): SectionItem {
+  const workflowStatus = persistableItemStatusToWorkflow(item.status);
+  // A next-period commitment is persisted only for unfinished current work,
+  // so an edited next step must be carried through here (and cleared when
+  // the row is completed or moved).
+  const keepsNextStep = existing.type === "current" && workflowStatus !== "done";
+  return {
+    ...existing,
+    ...itemParentFields(item),
+    text: item.text,
+    workflowStatus,
+    priorityRank: item.priorityRank ?? null,
+    pausedReason: workflowStatus === "paused" ? (item.pausedReason ?? null) : null,
+    nextStepText: keepsNextStep ? (item.nextStepText ?? null) : null,
+  };
+}
+
 export function applySlideInlineItemEdit(
   section: ReportSectionReadModel,
   stableId: string,
   item: KanbanItem,
 ): ReportSectionReadModel {
-  const workflowStatus = persistableItemStatusToWorkflow(item.status);
-  const parentFields = item.activityId
-    ? {
-        projectId: null,
-        activityId: item.activityId,
-        stageNames: [] as string[],
-      }
-    : {
-        projectId: item.productId || null,
-        activityId: null,
-        stageNames: item.stageNames,
-      };
   return {
     ...section,
-    items: section.items.map((existing) => {
-      if (existing.stableId !== stableId) return existing;
-      // A next-period commitment is persisted only for unfinished current work,
-      // so an edited next step must be carried through here (and cleared when
-      // the row is completed or moved).
-      const keepsNextStep = existing.type === "current" && workflowStatus !== "done";
-      return {
-        ...existing,
-        ...parentFields,
-        text: item.text,
-        workflowStatus,
-        priorityRank: item.priorityRank ?? null,
-        pausedReason: workflowStatus === "paused" ? (item.pausedReason ?? null) : null,
-        nextStepText: keepsNextStep ? (item.nextStepText ?? null) : null,
-      };
-    }),
+    items: section.items.map((existing) =>
+      existing.stableId === stableId ? editedItem(existing, item) : existing,
+    ),
   };
 }
 
-export function applySlideInlineRiskEdit(
-  section: ReportSectionReadModel,
-  stableId: string,
-  risk: RiskEntry,
-): ReportSectionReadModel {
+function editedRisk(existing: SectionRisk, risk: RiskEntry): SectionRisk {
   const parentFields = risk.activityId
     ? {
         projectId: null,
@@ -59,27 +62,29 @@ export function applySlideInlineRiskEdit(
         stageNames: risk.stageNames,
       };
   return {
+    ...existing,
+    ...parentFields,
+    risk: risk.text,
+    impact: risk.impact,
+    mitigation: risk.mitigation,
+    severity: risk.severity,
+  };
+}
+
+export function applySlideInlineRiskEdit(
+  section: ReportSectionReadModel,
+  stableId: string,
+  risk: RiskEntry,
+): ReportSectionReadModel {
+  return {
     ...section,
     risks: section.risks.map((existing) =>
-      existing.stableId === stableId
-        ? {
-            ...existing,
-            ...parentFields,
-            risk: risk.text,
-            impact: risk.impact,
-            mitigation: risk.mitigation,
-            severity: risk.severity,
-          }
-        : existing,
+      existing.stableId === stableId ? editedRisk(existing, risk) : existing,
     ),
   };
 }
 
-export function applySlideInlineDecisionEdit(
-  section: ReportSectionReadModel,
-  stableId: string,
-  decision: DecisionEntry,
-): ReportSectionReadModel {
+function editedDecision(existing: SectionDecision, decision: DecisionEntry): SectionDecision {
   const parentFields = decision.activityId
     ? {
         productId: null,
@@ -92,18 +97,24 @@ export function applySlideInlineDecisionEdit(
         stageNames: decision.stageNames,
       };
   return {
+    ...existing,
+    ...parentFields,
+    text: decision.text,
+    owner: decision.owner,
+    impact: decision.impact,
+    deadline: decision.deadline ? new Date(decision.deadline) : null,
+  };
+}
+
+export function applySlideInlineDecisionEdit(
+  section: ReportSectionReadModel,
+  stableId: string,
+  decision: DecisionEntry,
+): ReportSectionReadModel {
+  return {
     ...section,
     decisions: section.decisions.map((existing) =>
-      existing.stableId === stableId
-        ? {
-            ...existing,
-            ...parentFields,
-            text: decision.text,
-            owner: decision.owner,
-            impact: decision.impact,
-            deadline: decision.deadline ? new Date(decision.deadline) : null,
-          }
-        : existing,
+      existing.stableId === stableId ? editedDecision(existing, decision) : existing,
     ),
   };
 }

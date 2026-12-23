@@ -35,42 +35,57 @@ function formatPeriodOptionLabel({
   return t("periods.optionLabel", { period, range });
 }
 
+interface PeriodOptionContext {
+  readonly activeReportId: string | null;
+  readonly locale: AppLocale;
+  readonly t: ReturnType<typeof createTranslatorFor<"siteSlides">>;
+}
+
+function toPeriodOption(
+  entry: MyHistoryEntry,
+  { activeReportId, locale, t }: PeriodOptionContext,
+): LeadSlidePeriodOption {
+  const periodLabel = t("periods.periodLabel", { week: isoWeekNumber(entry.periodStart) });
+  const dateRange = formatPeriodRangeWithYear(entry.periodStart, entry.periodEnd, locale);
+  const current = activeReportId !== null && entry.reportId === activeReportId;
+  const archived = entry.archived ?? false;
+
+  return {
+    reportId: entry.reportId,
+    sectionId: entry.sectionId,
+    label: formatPeriodOptionLabel({
+      period: periodLabel,
+      range: dateRange,
+      current,
+      archived,
+      locale,
+    }),
+    weekLabel: periodLabel,
+    dateRange,
+    periodStart: entry.periodStart,
+    archived,
+    current,
+    submitted: entry.sectionStatus === "submitted",
+  };
+}
+
 export function buildLeadSlidePeriodOptions(
   history: readonly MyHistoryEntry[],
   activeReportId: string | null,
   locale: AppLocale = "en",
 ): LeadSlidePeriodOption[] {
-  const t = createTranslatorFor(locale, "siteSlides");
+  const context = { activeReportId, locale, t: createTranslatorFor(locale, "siteSlides") };
   return [...history]
     .sort((a, b) => b.periodStart.getTime() - a.periodStart.getTime())
-    .map((entry) => {
-      const periodLabel = t("periods.periodLabel", { week: isoWeekNumber(entry.periodStart) });
-      const dateRange = formatPeriodRangeWithYear(entry.periodStart, entry.periodEnd, locale);
-      const current = activeReportId !== null && entry.reportId === activeReportId;
-      const archived = entry.archived ?? false;
-
-      return {
-        reportId: entry.reportId,
-        sectionId: entry.sectionId,
-        label: formatPeriodOptionLabel({
-          period: periodLabel,
-          range: dateRange,
-          current,
-          archived,
-          locale,
-        }),
-        weekLabel: periodLabel,
-        dateRange,
-        periodStart: entry.periodStart,
-        archived,
-        current,
-        submitted: entry.sectionStatus === "submitted",
-      };
-    });
+    .map((entry) => toPeriodOption(entry, context));
 }
 
 // Empty sentinel disables slide queries when history has no report.
 const NO_LEAD_SLIDE_REPORT_ID = "";
+
+function isLiveOption(options: readonly LeadSlidePeriodOption[], reportId: string): boolean {
+  return options.some((option) => option.reportId === reportId && !option.archived);
+}
 
 export function resolveLeadSlideReportId({
   options,
@@ -90,10 +105,7 @@ export function resolveLeadSlideReportId({
 
   // An archived active report must not outrank the newest non-archived one;
   // the fallback below already prefers non-archived options.
-  if (
-    activeReportId &&
-    options.some((option) => option.reportId === activeReportId && !option.archived)
-  ) {
+  if (activeReportId && isLiveOption(options, activeReportId)) {
     return activeReportId;
   }
 

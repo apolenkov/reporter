@@ -85,10 +85,20 @@ function productName(
   return t("ov.hp");
 }
 
+interface ComparedSections {
+  readonly current: StatusOverviewSection;
+  readonly previous: StatusOverviewSection | null;
+}
+
+function productRollup(project: SectionProject | undefined, source: StatusOverviewSection | null) {
+  if (!project || !source) return { status: null, unbackedMark: null, stages: [] };
+  const { status, unbackedMark } = productStatusIn(source, project);
+  return { status, unbackedMark, stages: projectStages(source, project) };
+}
+
 function buildProductPresentation(
   id: string,
-  current: StatusOverviewSection,
-  previous: StatusOverviewSection | null,
+  { current, previous }: ComparedSections,
   t: ReturnType<typeof createTranslatorFor>,
 ): Pick<
   StatusOverviewUnit,
@@ -96,24 +106,23 @@ function buildProductPresentation(
 > {
   const currentProject = current.projects.find((entry) => entry.projectId === id);
   const previousProject = previous?.projects.find((entry) => entry.projectId === id);
-  const project = currentProject ?? previousProject;
-  const source = currentProject ? current : previous;
-  const { status, unbackedMark } =
-    project && source ? productStatusIn(source, project) : { status: null, unbackedMark: null };
+  const rollup = productRollup(
+    currentProject ?? previousProject,
+    currentProject ? current : previous,
+  );
   return {
     name: productName(id, previous ? [current, previous] : [current], t),
     historical: currentProject == null,
-    status: trafficLightToCanonical(status),
-    unbackedMark,
-    stages: project && source ? projectStages(source, project) : [],
+    status: trafficLightToCanonical(rollup.status),
+    unbackedMark: rollup.unbackedMark,
+    stages: rollup.stages,
     linkedProducts: [],
   };
 }
 
 function buildActivityPresentation(
   id: string,
-  current: StatusOverviewSection,
-  previous: StatusOverviewSection | null,
+  { current, previous }: ComparedSections,
   t: ReturnType<typeof createTranslatorFor>,
 ): Pick<
   StatusOverviewUnit,
@@ -138,6 +147,47 @@ function buildActivityPresentation(
   };
 }
 
+interface RecordScope {
+  readonly kind: StatusOverviewUnitKind;
+  readonly id: string;
+  readonly t: ReturnType<typeof createTranslatorFor<"leadOverview">>;
+}
+
+function riskRecords(
+  section: StatusOverviewSection,
+  { kind, id, t }: RecordScope,
+  locale: AppLocale,
+) {
+  return section.risks
+    .filter((row) => (kind === "product" ? row.projectId : row.activityId) === id)
+    .map((risk, index) => ({
+      key: `risk:${risk.stableId ?? risk.id ?? index}`,
+      stableId: risk.stableId,
+      kind: "risk" as const,
+      text: risk.risk,
+      details: [
+        [t("sh.i"), risk.impact],
+        [t("sh.m"), risk.mitigation],
+        [t("sh.sv"), statusLabel(risk.severity, "screen", locale)],
+      ] as const,
+    }));
+}
+
+function decisionRecords(section: StatusOverviewSection, { kind, id, t }: RecordScope) {
+  return (section.decisions ?? [])
+    .filter((row) => (kind === "product" ? row.productId : row.activityId) === id)
+    .map((decision, index) => ({
+      key: `decision:${decision.stableId ?? decision.id ?? index}`,
+      stableId: decision.stableId,
+      kind: "decision" as const,
+      text: decision.text,
+      details: [
+        [t("sh.i"), decision.impact],
+        [t("sh.o"), decision.owner],
+      ] as const,
+    }));
+}
+
 export function buildStatusOverviewUnit(
   kind: StatusOverviewUnitKind,
   id: string,
@@ -146,41 +196,19 @@ export function buildStatusOverviewUnit(
 ): StatusOverviewUnit {
   const locale: AppLocale = input.locale ?? "en";
   const t = createTranslatorFor(locale, "leadOverview");
+  const sections = { current: input.currentSection, previous };
   const presentation =
     kind === "product"
-      ? buildProductPresentation(id, input.currentSection, previous, t)
-      : buildActivityPresentation(id, input.currentSection, previous, t);
+      ? buildProductPresentation(id, sections, t)
+      : buildActivityPresentation(id, sections, t);
   return {
     key: `${kind}:${id}`,
     id,
     kind,
     ...presentation,
     records: [
-      ...input.currentSection.risks
-        .filter((row) => (kind === "product" ? row.projectId : row.activityId) === id)
-        .map((risk, index) => ({
-          key: `risk:${risk.stableId ?? risk.id ?? index}`,
-          stableId: risk.stableId,
-          kind: "risk" as const,
-          text: risk.risk,
-          details: [
-            [t("sh.i"), risk.impact],
-            [t("sh.m"), risk.mitigation],
-            [t("sh.sv"), statusLabel(risk.severity, "screen", locale)],
-          ] as const,
-        })),
-      ...(input.currentSection.decisions ?? [])
-        .filter((row) => (kind === "product" ? row.productId : row.activityId) === id)
-        .map((decision, index) => ({
-          key: `decision:${decision.stableId ?? decision.id ?? index}`,
-          stableId: decision.stableId,
-          kind: "decision" as const,
-          text: decision.text,
-          details: [
-            [t("sh.i"), decision.impact],
-            [t("sh.o"), decision.owner],
-          ] as const,
-        })),
+      ...riskRecords(input.currentSection, { kind, id, t }, locale),
+      ...decisionRecords(input.currentSection, { kind, id, t }),
     ],
     columns: buildStatusOverviewColumns(kind, id, input, previous),
   };

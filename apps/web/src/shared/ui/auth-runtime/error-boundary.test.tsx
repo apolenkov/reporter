@@ -2,7 +2,7 @@
 import "@testing-library/jest-dom/vitest";
 
 import { fireEvent, render, screen } from "@testing-library/react";
-import { Component, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { I18nProvider } from "../../../i18n/provider";
@@ -18,13 +18,11 @@ vi.mock("sonner", () => ({
 }));
 
 const thrower = { armed: true };
-class BoomChild extends Component<{ readonly text: string }, object> {
-  override render(): ReactNode {
-    if (thrower.armed) {
-      throw new Error("leaky-internal-detail");
-    }
-    return <div>{this.props.text}</div>;
+function BoomChild({ text }: { readonly text: string }): ReactNode {
+  if (thrower.armed) {
+    throw new Error("leaky-internal-detail");
   }
+  return <div>{text}</div>;
 }
 
 describe("QueryErrorBoundary", () => {

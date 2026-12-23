@@ -89,6 +89,33 @@ const PRESENTATION_STATUS_BUCKETS: Record<KanbanItem["status"], ActivityBucket> 
   "at-risk": IN_PROGRESS_BUCKET,
 };
 
+function toUnifiedEntry(
+  item: KanbanItem,
+  week: "current" | "next",
+  rawItemById: ReadonlyMap<string, SectionItem>,
+): UnifiedActivityEntry {
+  const raw = item.foreign === true ? undefined : rawItemById.get(item.id);
+  if (raw) {
+    return {
+      item,
+      week,
+      bucket: deriveActivityBucket({
+        type: raw.type,
+        workflowStatus: raw.workflowStatus,
+        carriedOver: raw.carriedOver,
+      }),
+    };
+  }
+  return {
+    item,
+    week,
+    bucket:
+      item.status === "planned" && week === "current"
+        ? "planned-current"
+        : PRESENTATION_STATUS_BUCKETS[item.status],
+  };
+}
+
 // Pure projection over raw fields; foreign rows fall back to presentation status.
 export function buildUnifiedEntries(
   rawItems: readonly SectionItem[],
@@ -98,31 +125,9 @@ export function buildUnifiedEntries(
   const rawItemById = new Map(
     rawItems.flatMap((item) => (item.id ? [[item.id, item] as const] : [])),
   );
-  const toUnifiedEntry = (item: KanbanItem, week: "current" | "next"): UnifiedActivityEntry => {
-    const raw = item.foreign === true ? undefined : rawItemById.get(item.id);
-    if (raw) {
-      return {
-        item,
-        week,
-        bucket: deriveActivityBucket({
-          type: raw.type,
-          workflowStatus: raw.workflowStatus,
-          carriedOver: raw.carriedOver,
-        }),
-      };
-    }
-    return {
-      item,
-      week,
-      bucket:
-        item.status === "planned" && week === "current"
-          ? "planned-current"
-          : PRESENTATION_STATUS_BUCKETS[item.status],
-    };
-  };
   return [
-    ...currentWeekItems.map((item) => toUnifiedEntry(item, "current")),
-    ...nextWeekItems.map((item) => toUnifiedEntry(item, "next")),
+    ...currentWeekItems.map((item) => toUnifiedEntry(item, "current", rawItemById)),
+    ...nextWeekItems.map((item) => toUnifiedEntry(item, "next", rawItemById)),
   ];
 }
 

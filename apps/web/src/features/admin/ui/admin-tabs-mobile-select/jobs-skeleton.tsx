@@ -4,6 +4,32 @@ import type { JSX } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
 
+function JobsSkeletonHeader() {
+  return (
+    <div className="grid grid-cols-6 gap-4 border-b border-[var(--color-border)] bg-[var(--color-background)] px-4 py-3">
+      {Array.from({ length: 6 }, (_, col) => (
+        <div
+          key={col}
+          className="h-4 w-20 animate-pulse rounded bg-[var(--color-border)] motion-reduce:animate-none"
+        />
+      ))}
+    </div>
+  );
+}
+
+function JobsSkeletonRow() {
+  return (
+    <div className="grid grid-cols-6 gap-4 border-b border-[var(--color-border)] px-4 py-3 last:border-0">
+      {Array.from({ length: 6 }, (_, col) => (
+        <div
+          key={col}
+          className="h-4 w-full animate-pulse rounded bg-[var(--color-border)] motion-reduce:animate-none"
+        />
+      ))}
+    </div>
+  );
+}
+
 export function JobsSkeleton(): JSX.Element {
   const t = useTranslations("adminOps");
   return (
@@ -15,26 +41,9 @@ export function JobsSkeleton(): JSX.Element {
       aria-live="polite"
     >
       <div className="min-w-[37rem]">
-        <div className="grid grid-cols-6 gap-4 border-b border-[var(--color-border)] bg-[var(--color-background)] px-4 py-3">
-          {Array.from({ length: 6 }, (_, col) => (
-            <div
-              key={col}
-              className="h-4 w-20 animate-pulse rounded bg-[var(--color-border)] motion-reduce:animate-none"
-            />
-          ))}
-        </div>
+        <JobsSkeletonHeader />
         {Array.from({ length: 4 }, (_, row) => (
-          <div
-            key={row}
-            className="grid grid-cols-6 gap-4 border-b border-[var(--color-border)] px-4 py-3 last:border-0"
-          >
-            {Array.from({ length: 6 }, (_, col) => (
-              <div
-                key={col}
-                className="h-4 w-full animate-pulse rounded bg-[var(--color-border)] motion-reduce:animate-none"
-              />
-            ))}
-          </div>
+          <JobsSkeletonRow key={row} />
         ))}
       </div>
     </div>

@@ -395,11 +395,11 @@ describe("StatusOverviewActivityEditor", () => {
   );
 
   it.each([
-    ["title", "activity-title", MAX_ACTIVITY_NAME_LENGTH, "Weekly title"],
-    ["description", "activity-description", SAFE_TEXT_MAX_LENGTH, "Description"],
+    ["title", "activity-title", { limit: MAX_ACTIVITY_NAME_LENGTH, label: "Weekly title" }],
+    ["description", "activity-description", { limit: SAFE_TEXT_MAX_LENGTH, label: "Description" }],
   ])(
     "blocks an over-limit %s before saving, keeps the text and explains why",
-    async (_name, testIdPrefix, limit, label) => {
+    async (_name, testIdPrefix, { limit, label }) => {
       const { onChange } = renderEditor();
       const tooLong = "x".repeat(limit + 1);
       const field = screen.getByTestId(`${testIdPrefix}-${ACTIVITY_ID}`);

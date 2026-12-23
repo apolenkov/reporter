@@ -42,7 +42,9 @@ describe("useUnifiedActivityEditing — section lock re-check", () => {
       }),
     );
 
-    act(() => result.current.requestDelete(entry));
+    act(() => {
+      result.current.requestDelete(entry);
+    });
     expect(result.current.pendingDelete).toBeNull();
     expect(onWeekItemsChange).not.toHaveBeenCalled();
   });
@@ -60,12 +62,16 @@ describe("useUnifiedActivityEditing — section lock re-check", () => {
       { initialProps: { readOnly: false } },
     );
 
-    act(() => result.current.requestEdit(entry));
+    act(() => {
+      result.current.requestEdit(entry);
+    });
     expect(result.current.editState).not.toBeNull();
 
     // …then the period locks while the dialog is open; saving must not apply.
     rerender({ readOnly: true });
-    act(() => result.current.saveEdited({ ...entry.item, text: "edited" }));
+    act(() => {
+      result.current.saveEdited({ ...entry.item, text: "edited" });
+    });
     expect(onWeekItemsChange).not.toHaveBeenCalled();
   });
 
@@ -81,11 +87,15 @@ describe("useUnifiedActivityEditing — section lock re-check", () => {
       { initialProps: { readOnly: false } },
     );
 
-    act(() => result.current.requestDelete(entry));
+    act(() => {
+      result.current.requestDelete(entry);
+    });
     expect(result.current.pendingDelete).not.toBeNull();
 
     rerender({ readOnly: true });
-    act(() => result.current.confirmDelete());
+    act(() => {
+      result.current.confirmDelete();
+    });
     expect(onWeekItemsChange).not.toHaveBeenCalled();
   });
 });
@@ -120,9 +130,13 @@ describe("useUnifiedActivityEditing — live target resolution", () => {
     };
     const { result, rerender, onWeekItemsChange } = mountEditing([captured]);
 
-    act(() => result.current.requestEdit(captured));
+    act(() => {
+      result.current.requestEdit(captured);
+    });
     rerender({ rows: [reminted] });
-    act(() => result.current.saveEdited({ ...captured.item, text: "edited" }));
+    act(() => {
+      result.current.saveEdited({ ...captured.item, text: "edited" });
+    });
 
     expect(onWeekItemsChange).toHaveBeenCalledExactlyOnceWith("current", [
       { ...reminted.item, text: "edited" },
@@ -139,9 +153,13 @@ describe("useUnifiedActivityEditing — live target resolution", () => {
     };
     const { result, rerender, onWeekItemsChange } = mountEditing([captured]);
 
-    act(() => result.current.requestEdit(captured));
+    act(() => {
+      result.current.requestEdit(captured);
+    });
     rerender({ rows: [] });
-    act(() => result.current.saveEdited({ ...captured.item, text: "edited" }));
+    act(() => {
+      result.current.saveEdited({ ...captured.item, text: "edited" });
+    });
 
     expect(onWeekItemsChange).not.toHaveBeenCalled();
     expect(result.current.editState).not.toBeNull();
@@ -163,9 +181,13 @@ describe("useUnifiedActivityEditing — live target resolution", () => {
     };
     const { result, rerender, onWeekItemsChange } = mountEditing([captured]);
 
-    act(() => result.current.requestEdit(captured));
+    act(() => {
+      result.current.requestEdit(captured);
+    });
     rerender({ rows: [other] });
-    act(() => result.current.saveEdited({ ...captured.item, text: "edited" }));
+    act(() => {
+      result.current.saveEdited({ ...captured.item, text: "edited" });
+    });
 
     expect(onWeekItemsChange).not.toHaveBeenCalled();
     expect(result.current.editState).not.toBeNull();
@@ -191,9 +213,13 @@ describe("useUnifiedActivityEditing — live target resolution", () => {
     ];
     const { result, rerender, onWeekItemsChange } = mountEditing([captured]);
 
-    act(() => result.current.requestEdit(captured));
+    act(() => {
+      result.current.requestEdit(captured);
+    });
     rerender({ rows });
-    act(() => result.current.saveEdited({ ...captured.item, text: "edited" }));
+    act(() => {
+      result.current.saveEdited({ ...captured.item, text: "edited" });
+    });
 
     expect(onWeekItemsChange).not.toHaveBeenCalled();
     expect(result.current.editState).not.toBeNull();
@@ -212,9 +238,13 @@ describe("useUnifiedActivityEditing — live target resolution", () => {
     };
     const { result, rerender, onWeekItemsChange } = mountEditing([captured]);
 
-    act(() => result.current.requestEdit(captured));
+    act(() => {
+      result.current.requestEdit(captured);
+    });
     rerender({ rows: [moved] });
-    act(() => result.current.saveEdited({ ...captured.item, text: "edited" }));
+    act(() => {
+      result.current.saveEdited({ ...captured.item, text: "edited" });
+    });
 
     expect(onWeekItemsChange).not.toHaveBeenCalled();
     expect(result.current.editState).not.toBeNull();
@@ -228,9 +258,13 @@ describe("useUnifiedActivityEditing — live target resolution", () => {
     };
     const { result, rerender, onWeekItemsChange } = mountEditing([captured]);
 
-    act(() => result.current.requestDelete(captured));
+    act(() => {
+      result.current.requestDelete(captured);
+    });
     rerender({ rows: [] });
-    act(() => result.current.confirmDelete());
+    act(() => {
+      result.current.confirmDelete();
+    });
 
     expect(onWeekItemsChange).not.toHaveBeenCalled();
     expect(result.current.pendingDelete).not.toBeNull();
@@ -250,9 +284,13 @@ describe("useUnifiedActivityEditing — live target resolution", () => {
     };
     const { result, rerender, onWeekItemsChange } = mountEditing([captured]);
 
-    act(() => result.current.requestDelete(captured));
+    act(() => {
+      result.current.requestDelete(captured);
+    });
     rerender({ rows: [reminted] });
-    act(() => result.current.confirmDelete());
+    act(() => {
+      result.current.confirmDelete();
+    });
 
     expect(onWeekItemsChange).toHaveBeenCalledExactlyOnceWith("current", []);
     expect(result.current.pendingDelete).toBeNull();
@@ -261,14 +299,22 @@ describe("useUnifiedActivityEditing — live target resolution", () => {
   it("applies an ordinary save and delete on an unchanged row", () => {
     const { result, onWeekItemsChange } = mountEditing([entry]);
 
-    act(() => result.current.requestEdit(entry));
-    act(() => result.current.saveEdited({ ...entry.item, text: "edited" }));
+    act(() => {
+      result.current.requestEdit(entry);
+    });
+    act(() => {
+      result.current.saveEdited({ ...entry.item, text: "edited" });
+    });
     expect(onWeekItemsChange).toHaveBeenLastCalledWith("current", [
       { ...entry.item, text: "edited" },
     ]);
 
-    act(() => result.current.requestDelete(entry));
-    act(() => result.current.confirmDelete());
+    act(() => {
+      result.current.requestDelete(entry);
+    });
+    act(() => {
+      result.current.confirmDelete();
+    });
     expect(onWeekItemsChange).toHaveBeenLastCalledWith("current", []);
     expect(toast.error).not.toHaveBeenCalled();
   });

@@ -61,13 +61,13 @@ it.each([true, false])(
       return (
         <>
           <button
-            onClick={() =>
+            onClick={() => {
               draft.apply({
                 kind: "item-patch",
                 itemId: CURRENT_ITEM_ID,
                 patch: { text: "Submitted edit" },
-              })
-            }
+              });
+            }}
           >
             Prepare
           </button>
@@ -88,8 +88,12 @@ it.each([true, false])(
     const { rerender } = render(<Parent server={initial} />, {
       wrapper: harness.wrapper,
     });
-    act(() => screen.getByRole("button", { name: "Prepare" }).click());
-    act(() => screen.getByRole("button", { name: "Save" }).click());
+    act(() => {
+      screen.getByRole("button", { name: "Prepare" }).click();
+    });
+    act(() => {
+      screen.getByRole("button", { name: "Save" }).click();
+    });
     await act(async () => vi.advanceTimersByTimeAsync(0));
     const request = expectDefined(harness.calls[0]);
     const saved = reportSectionReadModelSchema.parse({

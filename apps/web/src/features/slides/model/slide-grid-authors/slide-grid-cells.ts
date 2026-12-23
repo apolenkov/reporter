@@ -57,8 +57,7 @@ interface RowPlacement {
 function placeAt(
   productKey: string,
   activityId: string | null | undefined,
-  column: GridColumnKey,
-  row: GridRow,
+  { column, row }: Pick<RowPlacement, "column" | "row">,
 ): RowPlacement {
   return activityId == null
     ? { scope: "product", key: productKey, column, row }
@@ -87,57 +86,51 @@ function bucketsByKey(placements: readonly RowPlacement[]): ReadonlyMap<string, 
 type ResolveProductKey = (productId: string | null | undefined) => string;
 type ResolveAuthor = (record: SlideSourceRecord) => GridAuthor;
 
+interface OwnPlacementContext {
+  readonly owner: ResolveAuthor;
+  readonly resolveProductKey: ResolveProductKey;
+  readonly locale: AppLocale;
+}
+
 function ownItemPlacements(
   section: ReportSectionReadModel,
-  owner: ResolveAuthor,
-  resolveProductKey: ResolveProductKey,
-  locale: AppLocale,
+  { owner, resolveProductKey, locale }: OwnPlacementContext,
 ): readonly RowPlacement[] {
   return section.items
     .filter((item) => hasText(item.text))
     .map((item, index) =>
-      placeAt(
-        resolveProductKey(item.projectId),
-        item.activityId,
-        item.type === "current" ? "current" : "next",
-        buildOwnItemRow(item, owner(item), index, locale),
-      ),
+      placeAt(resolveProductKey(item.projectId), item.activityId, {
+        column: item.type === "current" ? "current" : "next",
+        row: buildOwnItemRow(item, owner(item), index, locale),
+      }),
     );
 }
 
 function ownRiskPlacements(
   section: ReportSectionReadModel,
-  owner: ResolveAuthor,
-  resolveProductKey: ResolveProductKey,
-  locale: AppLocale,
+  { owner, resolveProductKey, locale }: OwnPlacementContext,
 ): readonly RowPlacement[] {
   return section.risks
     .filter((risk) => hasText(risk.risk))
     .map((risk, index) =>
-      placeAt(
-        resolveProductKey(risk.projectId),
-        risk.activityId,
-        "risks",
-        buildOwnRiskRow(risk, owner(risk), index, locale),
-      ),
+      placeAt(resolveProductKey(risk.projectId), risk.activityId, {
+        column: "risks",
+        row: buildOwnRiskRow(risk, owner(risk), index, locale),
+      }),
     );
 }
 
 function ownDecisionPlacements(
   section: ReportSectionReadModel,
-  owner: ResolveAuthor,
-  resolveProductKey: ResolveProductKey,
-  locale: AppLocale,
+  { owner, resolveProductKey, locale }: OwnPlacementContext,
 ): readonly RowPlacement[] {
   return section.decisions
     .filter((decision) => hasText(decision.text))
     .map((decision, index) =>
-      placeAt(
-        resolveProductKey(decision.productId),
-        decision.activityId,
-        "decisions",
-        buildOwnDecisionRow(decision, owner(decision), index, locale),
-      ),
+      placeAt(resolveProductKey(decision.productId), decision.activityId, {
+        column: "decisions",
+        row: buildOwnDecisionRow(decision, owner(decision), index, locale),
+      }),
     );
 }
 
@@ -174,10 +167,11 @@ export function collectCells(input: {
   const resolveProductKey: ResolveProductKey = (productId) =>
     productId != null && knownProductIds.has(productId) ? productId : sharedCardId;
 
+  const context = { owner: recordOwner, resolveProductKey, locale };
   const placements = [
-    ...ownItemPlacements(section, recordOwner, resolveProductKey, locale),
-    ...ownRiskPlacements(section, recordOwner, resolveProductKey, locale),
-    ...ownDecisionPlacements(section, recordOwner, resolveProductKey, locale),
+    ...ownItemPlacements(section, context),
+    ...ownRiskPlacements(section, context),
+    ...ownDecisionPlacements(section, context),
     ...foreignPlacements(foreignRows, knownProductIds),
   ];
 

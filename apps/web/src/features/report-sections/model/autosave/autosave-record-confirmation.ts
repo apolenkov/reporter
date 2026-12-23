@@ -31,29 +31,28 @@ function scopeMatches(receipt: AutosaveSaveReceipt, target: RecordTarget): boole
   );
 }
 
-/** Confirms one record on a direct save response, never the whole payload. */
-export function confirmSavedRecord(receipt: AutosaveSaveReceipt, target: RecordTarget): boolean {
-  if (!scopeMatches(receipt, target) || !receipt.submittedPayload) return false;
-  const payload = receipt.submittedPayload;
-  if (target.kind === "risk") {
-    const submitted = payload.risks.filter((r) => r.stableId === target.stableId);
-    const returned = receipt.persistedRisks?.filter((r) => r.stableId === target.stableId) ?? [];
-    const [a] = submitted;
-    const [b] = returned;
-    if (submitted.length !== 1 || returned.length !== 1 || !a || !b) return false;
-    const fields = (r: typeof a | typeof b) => ({
-      projectId: r.projectId ?? null,
-      activityId: r.activityId ?? null,
-      risk: r.risk,
-      impact: detail(r.impact),
-      mitigation: detail(r.mitigation),
-      severity: r.severity,
-      stageNames: r.stageNames,
-    });
-    return encodeAutosaveComparisonKey(fields(a)) === encodeAutosaveComparisonKey(fields(b));
-  }
-  const submitted = payload.decisions.filter((d) => d.stableId === target.stableId);
-  const returned = receipt.persistedDecisions?.filter((d) => d.stableId === target.stableId) ?? [];
+function riskMatches(receipt: AutosaveSaveReceipt, stableId: string): boolean {
+  const submitted = receipt.submittedPayload?.risks.filter((r) => r.stableId === stableId) ?? [];
+  const returned = receipt.persistedRisks?.filter((r) => r.stableId === stableId) ?? [];
+  const [a] = submitted;
+  const [b] = returned;
+  if (submitted.length !== 1 || returned.length !== 1 || !a || !b) return false;
+  const fields = (r: typeof a | typeof b) => ({
+    projectId: r.projectId ?? null,
+    activityId: r.activityId ?? null,
+    risk: r.risk,
+    impact: detail(r.impact),
+    mitigation: detail(r.mitigation),
+    severity: r.severity,
+    stageNames: r.stageNames,
+  });
+  return encodeAutosaveComparisonKey(fields(a)) === encodeAutosaveComparisonKey(fields(b));
+}
+
+function decisionMatches(receipt: AutosaveSaveReceipt, stableId: string): boolean {
+  const submitted =
+    receipt.submittedPayload?.decisions.filter((d) => d.stableId === stableId) ?? [];
+  const returned = receipt.persistedDecisions?.filter((d) => d.stableId === stableId) ?? [];
   const [a] = submitted;
   const [b] = returned;
   if (submitted.length !== 1 || returned.length !== 1 || !a || !b) return false;
@@ -68,6 +67,14 @@ export function confirmSavedRecord(receipt: AutosaveSaveReceipt, target: RecordT
     stageNames: d.stageNames,
   });
   return encodeAutosaveComparisonKey(fields(a)) === encodeAutosaveComparisonKey(fields(b));
+}
+
+/** Confirms one record on a direct save response, never the whole payload. */
+export function confirmSavedRecord(receipt: AutosaveSaveReceipt, target: RecordTarget): boolean {
+  if (!scopeMatches(receipt, target) || !receipt.submittedPayload) return false;
+  return target.kind === "risk"
+    ? riskMatches(receipt, target.stableId)
+    : decisionMatches(receipt, target.stableId);
 }
 
 /** A compensation is confirmed only when the exact scoped request and reply omit the lineage. */

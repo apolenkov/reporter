@@ -78,8 +78,12 @@ describe("slides save transport and retained unfinished records", () => {
   it("keeps hidden nullable rows in an unrelated slide edit", async () => {
     const h = setup();
     const section = withSlideSections({ section: stored }).editableSection;
-    act(() => h.result.current.saveDraftSection(section, section, "saved"));
-    await waitFor(() => expect(h.onSaved).toHaveBeenCalled());
+    act(() => {
+      h.result.current.saveDraftSection(section, section, "saved");
+    });
+    await waitFor(() => {
+      expect(h.onSaved).toHaveBeenCalled();
+    });
     expect(h.mutation.calls[0]).toMatchObject({
       version: stored.version,
       risks: [
@@ -97,8 +101,12 @@ describe("slides save transport and retained unfinished records", () => {
   it("names only the explicitly removed unfinished identity at the exact stored version", async () => {
     const h = setup();
     const section = withSlideSections({ section: stored }).editableSection;
-    act(() => h.result.current.saveDraftSection(section, { ...section, risks: [] }, "deleted"));
-    await waitFor(() => expect(h.onSaved).toHaveBeenCalled());
+    act(() => {
+      h.result.current.saveDraftSection(section, { ...section, risks: [] }, "deleted");
+    });
+    await waitFor(() => {
+      expect(h.onSaved).toHaveBeenCalled();
+    });
     expect(h.mutation.calls[0]).toMatchObject({
       deletedIncompleteRecords: [{ kind: "risk", stableId: "risk-lineage" }],
       decisions: [expect.objectContaining({ stableId: "decision-lineage" })],
@@ -108,20 +116,34 @@ describe("slides save transport and retained unfinished records", () => {
   it("does not infer deletions from a different version", async () => {
     const h = setup({ ...stored, version: stored.version + 1 });
     const section = withSlideSections({ section: stored }).editableSection;
-    act(() => h.result.current.saveDraftSection(section, { ...section, risks: [] }, "deleted"));
-    await waitFor(() => expect(h.onSaved).toHaveBeenCalled());
+    act(() => {
+      h.result.current.saveDraftSection(section, { ...section, risks: [] }, "deleted");
+    });
+    await waitFor(() => {
+      expect(h.onSaved).toHaveBeenCalled();
+    });
     expect(h.mutation.calls[0]).not.toHaveProperty("deletedIncompleteRecords");
   });
 
   it("uses the confirmed write version when the read cache is still older", async () => {
     const h = setup();
     const section = withSlideSections({ section: stored }).editableSection;
-    act(() => h.result.current.saveDraftSection(section, section, "saved"));
-    await waitFor(() => expect(h.result.current.isPending).toBe(false));
-    await waitFor(() => expect(h.onSaved).toHaveBeenCalledTimes(1));
+    act(() => {
+      h.result.current.saveDraftSection(section, section, "saved");
+    });
+    await waitFor(() => {
+      expect(h.result.current.isPending).toBe(false);
+    });
+    await waitFor(() => {
+      expect(h.onSaved).toHaveBeenCalledTimes(1);
+    });
     const next = { ...section, version: section.version + 1 };
-    act(() => h.result.current.saveDraftSection(next, { ...next, decisions: [] }, "deleted"));
-    await waitFor(() => expect(h.onSaved).toHaveBeenCalledTimes(2));
+    act(() => {
+      h.result.current.saveDraftSection(next, { ...next, decisions: [] }, "deleted");
+    });
+    await waitFor(() => {
+      expect(h.onSaved).toHaveBeenCalledTimes(2);
+    });
     expect(h.mutation.calls[1]).toMatchObject({
       version: next.version,
       deletedIncompleteRecords: [{ kind: "decision", stableId: "decision-lineage" }],

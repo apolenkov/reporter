@@ -119,7 +119,9 @@ describe("open lead-form draft stage memory", () => {
       .mockImplementation((payload) => Promise.resolve(savedSectionFor(payload)));
     const { result } = renderCore(saveDraft);
 
-    act(() => saveItem(result.current, ["Testing"]));
+    act(() => {
+      saveItem(result.current, ["Testing"]);
+    });
     // An unconfirmed local choice is not the default.
     expect(result.current.stageMemory.recall(PRODUCT)).toBeUndefined();
 
@@ -133,7 +135,9 @@ describe("open lead-form draft stage memory", () => {
       .mockRejectedValue(new Error("offline"));
     const { result } = renderCore(saveDraft);
 
-    act(() => saveItem(result.current, ["Testing"]));
+    act(() => {
+      saveItem(result.current, ["Testing"]);
+    });
     expect(result.current.stageMemory.recall(PRODUCT)).toBeUndefined();
 
     await act(async () => {
@@ -150,11 +154,15 @@ describe("open lead-form draft stage memory", () => {
       .mockRejectedValueOnce(new Error("offline"));
     const { result } = renderCore(saveDraft);
 
-    act(() => saveItem(result.current, ["Development"]));
+    act(() => {
+      saveItem(result.current, ["Development"]);
+    });
     await act(() => result.current.autosave.forceSave());
     expect(result.current.stageMemory.recall(PRODUCT)).toBe("Development");
 
-    act(() => saveItem(result.current, ["Testing"]));
+    act(() => {
+      saveItem(result.current, ["Testing"]);
+    });
     await act(async () => {
       await result.current.autosave.forceSave().catch(() => undefined);
     });
@@ -169,7 +177,9 @@ describe("open lead-form draft stage memory", () => {
       .mockImplementation((payload) => Promise.resolve(savedSectionFor(payload, () => [])));
     const { result } = renderCore(saveDraft);
 
-    act(() => saveItem(result.current, ["Testing"]));
+    act(() => {
+      saveItem(result.current, ["Testing"]);
+    });
     await act(() => result.current.autosave.forceSave());
 
     // The server is the authority on eligibility: its echo carries no stage, so
@@ -183,10 +193,14 @@ describe("open lead-form draft stage memory", () => {
       .mockImplementation((payload) => Promise.resolve(savedSectionFor(payload)));
     const { result } = renderCore(saveDraft);
 
-    act(() => saveItem(result.current, ["Development"]));
+    act(() => {
+      saveItem(result.current, ["Development"]);
+    });
     await act(() => result.current.autosave.forceSave());
 
-    act(() => saveItem(result.current, ["Development", "Testing"]));
+    act(() => {
+      saveItem(result.current, ["Development", "Testing"]);
+    });
     await act(() => result.current.autosave.forceSave());
 
     expect(result.current.stageMemory.recall(PRODUCT)).toBe("Development");
@@ -198,7 +212,9 @@ describe("open lead-form draft stage memory", () => {
       .mockImplementation((payload) => Promise.resolve(savedSectionFor(payload)));
     const { result, rerender } = renderCore(saveDraft);
 
-    act(() => saveItem(result.current, ["Testing"]));
+    act(() => {
+      saveItem(result.current, ["Testing"]);
+    });
     await act(() => result.current.autosave.forceSave());
     expect(result.current.stageMemory.recall(PRODUCT)).toBe("Testing");
 

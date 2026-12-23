@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import type { ReportSectionReadModel } from "@weeklyreport/shared";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 
 import type { AppLocale } from "../../../../../i18n/config";
 import { useAppLocale, useTranslations } from "../../../../../i18n/provider";
@@ -13,37 +14,19 @@ import {
   outcomeScopeOf,
   portOutcomePending,
   type PreparedOutcomeCommand,
-  preparePromoteCommand,
-  prepareResolveCommand,
-  prepareRestoreCommand,
-  type PromotePlanCommandInput,
-  type ResolvePlanCommandInput,
-  type RestorePlanCommandInput,
-  resultMatchesScope,
 } from "../lead-form-outcome-coordinator-helpers";
 import type { LeadFormOutcomeResult } from "../lead-form-write-port/lead-form-write-port";
+import {
+  type ExecuteOutcome,
+  type OutcomeCommands,
+  useOutcomeCommands,
+} from "./use-outcome-commands";
+import { useOutcomeGate } from "./use-outcome-gate";
 
-export interface LeadFormOutcomeActions {
+export interface LeadFormOutcomeActions extends OutcomeCommands {
   readonly pending: boolean;
   readonly canExecute: boolean;
   readonly blockedReason: string | null;
-  readonly resolve: (
-    input: ResolvePlanCommandInput,
-    sourceStableId: string | null,
-  ) => Promise<LeadFormOutcomeResult>;
-  readonly restore: (
-    input: RestorePlanCommandInput,
-    stableId: string,
-  ) => Promise<LeadFormOutcomeResult>;
-  readonly promote: (
-    input: PromotePlanCommandInput,
-    stableId: string,
-  ) => Promise<LeadFormOutcomeResult>;
-}
-
-interface ActiveCommand {
-  readonly token: symbol;
-  readonly scopeKey: string;
 }
 
 // The prepared-request registry is dropped whenever the command scope moves.
@@ -68,126 +51,80 @@ function usePreparedRegistry(scope: OutcomeScope | null) {
   }, []);
 }
 
-// Single-flight gate: at most one active command per scope, adopted only while
-// that command and its scope are still current.
-function useOutcomeGate(
-  args: OutcomeCoordinatorArgs,
-  scope: OutcomeScope | null,
-  locale: AppLocale,
-) {
-  const t = useTranslations("leadShell");
-  const activeRef = useRef<ActiveCommand | null>(null);
-  const liveScopeRef = useRef<OutcomeScope | null>(scope);
-  const [pending, setPendingScope] = useState<string | null>(null);
+type CommandGate = Pick<
+  ReturnType<typeof useOutcomeGate>,
+  "acquire" | "release" | "adoptIfCurrent"
+>;
 
-  // Layout effects run at commit, so a reply settling before passive effects
-  // already sees the committed scope (lead-form-draft-orchestration spec).
-  useLayoutEffect(
-    () => () => {
-      liveScopeRef.current = null;
-      activeRef.current = null;
-    },
-    [],
-  );
+interface ExecutorContext {
+  readonly scope: OutcomeScope | null;
+  readonly gate: ReturnType<typeof useOutcomeGate>;
+  readonly locale: AppLocale;
+}
 
-  useLayoutEffect(() => {
-    liveScopeRef.current = scope;
-    const nextScopeKey = scope?.key ?? null;
-    if (activeRef.current !== null && activeRef.current.scopeKey !== nextScopeKey) {
-      activeRef.current = null;
-      setPendingScope(null);
-    }
-  }, [scope]);
+interface CommandRun {
+  readonly args: OutcomeCoordinatorArgs;
+  readonly scope: OutcomeScope;
+  readonly draftSection: ReportSectionReadModel;
+  readonly registry: () => Map<string, PreparedOutcomeCommand>;
+  readonly gate: CommandGate;
+  readonly locale: AppLocale;
+}
 
-  const acquire = useCallback(
-    (commandScope: OutcomeScope): symbol => {
-      const active = activeRef.current;
-      if (active?.scopeKey === commandScope.key) {
-        throw commandError(t("outcomes.waitForOutcome"));
-      }
-      const reason = blockedReasonOf(args, commandScope, false, locale);
-      if (reason !== null) throw commandError(reason);
-
-      const token = Symbol("lead-form-outcome-command");
-      activeRef.current = { token, scopeKey: commandScope.key };
-      setPendingScope(commandScope.key);
-      return token;
-    },
-    [args, locale, t],
-  );
-
-  const release = useCallback((token: symbol, commandScope: OutcomeScope) => {
-    if (activeRef.current?.token !== token) return;
-    activeRef.current = null;
-    setPendingScope((current) => (current === commandScope.key ? null : current));
-  }, []);
-
-  const adoptIfCurrent = useCallback(
-    (result: LeadFormOutcomeResult, commandScope: OutcomeScope, token: symbol) => {
-      if (
-        activeRef.current?.token !== token ||
-        liveScopeRef.current?.key !== commandScope.key ||
-        !resultMatchesScope(result, commandScope)
-      ) {
-        return;
-      }
-      const { reportSectionId, version } = result.section;
-      if (!args.acceptVersion(reportSectionId, version)) return;
-      args.adoptServerSection(result.section);
-    },
-    [args],
-  );
-
-  const isActiveIn = useCallback(
-    (scopeKey: string) => activeRef.current?.scopeKey === scopeKey,
-    [],
-  );
-
-  return {
-    acquire,
-    release,
-    adoptIfCurrent,
-    isActiveIn,
-    locallyPending: pending !== null && scope?.key === pending,
-  };
+async function runCommand<Prepared>(
+  { args, scope, draftSection, registry, gate, locale }: CommandRun,
+  prepare: (
+    registry: Map<string, PreparedOutcomeCommand>,
+    context: OutcomeCommandContext,
+  ) => Prepared,
+  send: (prepared: Prepared) => Promise<LeadFormOutcomeResult>,
+): Promise<LeadFormOutcomeResult> {
+  const token = gate.acquire(scope);
+  try {
+    const context = { scope, draftSection, version: args.version, locale };
+    const prepared = prepare(registry(), context);
+    const result = await send(prepared);
+    gate.adoptIfCurrent(result, scope, token);
+    return result;
+  } finally {
+    gate.release(token, scope);
+  }
 }
 
 function useOutcomeExecutor(
   args: OutcomeCoordinatorArgs,
-  scope: OutcomeScope | null,
-  gate: ReturnType<typeof useOutcomeGate>,
-  locale: AppLocale,
-) {
+  { scope, gate, locale }: ExecutorContext,
+): ExecuteOutcome {
   const t = useTranslations("leadShell");
   const prepareRegistry = usePreparedRegistry(scope);
   const { acquire, release, adoptIfCurrent } = gate;
-  return useCallback(
-    async <Prepared>(
-      prepare: (
-        registry: Map<string, PreparedOutcomeCommand>,
-        context: OutcomeCommandContext,
-      ) => Prepared,
-      send: (prepared: Prepared) => Promise<LeadFormOutcomeResult>,
-    ): Promise<LeadFormOutcomeResult> => {
+  return useCallback<ExecuteOutcome>(
+    async (prepare, send) => {
       if (scope === null || args.draftSection === null) {
         throw commandError(t("outcomes.sectionUnavailable"));
       }
-      const token = acquire(scope);
-      try {
-        const prepared = prepare(prepareRegistry(scope), {
-          scope,
-          draftSection: args.draftSection,
-          version: args.version,
-          locale,
-        });
-        const result = await send(prepared);
-        adoptIfCurrent(result, scope, token);
-        return result;
-      } finally {
-        release(token, scope);
-      }
+      const run = {
+        args,
+        scope,
+        draftSection: args.draftSection,
+        registry: () => prepareRegistry(scope),
+        gate: { acquire, release, adoptIfCurrent },
+        locale,
+      };
+      return runCommand(run, prepare, send);
     },
     [acquire, adoptIfCurrent, args, locale, prepareRegistry, release, scope, t],
+  );
+}
+
+function useScopeLock(
+  scope: OutcomeScope | null,
+  { isActiveIn }: ReturnType<typeof useOutcomeGate>,
+  writePort: OutcomeCoordinatorArgs["writePort"],
+): () => boolean {
+  return useCallback(
+    () => scope !== null && (isActiveIn(scope.key) || portOutcomePending(writePort)),
+    [writePort, isActiveIn, scope],
   );
 }
 
@@ -204,43 +141,12 @@ export function useLeadFormOutcomeCoordinator(
     [args.draftSection, args.generation, args.sectionId],
   );
   const gate = useOutcomeGate(args, scope, locale);
-  const { isActiveIn, locallyPending } = gate;
-  const execute = useOutcomeExecutor(args, scope, gate, locale);
-  const blockedReason = blockedReasonOf(args, scope, locallyPending, locale);
+  const { locallyPending } = gate;
+  const execute = useOutcomeExecutor(args, { scope, gate, locale });
+  const blockedReason = blockedReasonOf(args, { scope, locallyPending }, locale);
+  const { resolve, restore, promote } = useOutcomeCommands(args.writePort, execute);
 
-  const resolve = useCallback<LeadFormOutcomeActions["resolve"]>(
-    (input, sourceStableId) =>
-      execute(
-        (registry, context) => prepareResolveCommand(registry, input, sourceStableId, context),
-        (prepared) => args.writePort.resolvePlan(prepared),
-      ),
-    [args.writePort, execute],
-  );
-
-  const restore = useCallback<LeadFormOutcomeActions["restore"]>(
-    (input, stableId) =>
-      execute(
-        (registry, context) => prepareRestoreCommand(registry, input, stableId, context),
-        (prepared) => args.writePort.restorePlan(prepared),
-      ),
-    [args.writePort, execute],
-  );
-
-  // MOVE-NEXT-CURRENT: the recorded commitment is promoted through the same
-  // command registry, so an idempotent retry keeps its original physical id.
-  const promote = useCallback<LeadFormOutcomeActions["promote"]>(
-    (input, stableId) =>
-      execute(
-        (registry, context) => preparePromoteCommand(registry, input, stableId, context),
-        (prepared) => args.writePort.promotePlan(prepared),
-      ),
-    [args.writePort, execute],
-  );
-
-  const isLocked = useCallback(
-    () => scope !== null && (isActiveIn(scope.key) || portOutcomePending(args.writePort)),
-    [args.writePort, isActiveIn, scope],
-  );
+  const isLocked = useScopeLock(scope, gate, args.writePort);
 
   return useMemo(
     () => ({

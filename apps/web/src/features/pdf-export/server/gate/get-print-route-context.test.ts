@@ -190,7 +190,9 @@ describe("getPrintRouteContext", () => {
         (_url: unknown, init?: RequestInit) =>
           new Promise<Response>((_resolve, reject) => {
             const signal = init?.signal;
-            const abort = () => reject(new Error("aborted", { cause: signal?.reason }));
+            const abort = () => {
+              reject(new Error("aborted", { cause: signal?.reason }));
+            };
             if (signal?.aborted) {
               abort();
               return;

@@ -95,11 +95,15 @@ function recordSlices(
   };
 }
 
+interface ProductSlideContext {
+  readonly locale: AppLocale;
+  readonly known: Pick<SlideProduct, "status" | "unbackedMark"> | undefined;
+}
+
 function buildProductSlide(
   section: ReportSectionReadModel,
   project: SectionProject,
-  locale: AppLocale,
-  known: Pick<SlideProduct, "status" | "unbackedMark"> | undefined,
+  { locale, known }: ProductSlideContext,
 ): SlideProduct {
   const projectRisks = alarmingRisks(project.projectId, section.risks);
   const stages: SlideStage[] = [...project.ownedStages]
@@ -146,7 +150,7 @@ export function buildSectionProductProjection(
   const projectIds = new Set(projectRows.map((project) => project.projectId));
   const crossProduct = buildCrossProductSlide(section, projectIds, locale);
   const productSlides = projectRows.map((project) =>
-    buildProductSlide(section, project, locale, productStatus),
+    buildProductSlide(section, project, { locale, known: productStatus }),
   );
   return {
     ...buildSectionRecordSummary(section, locale),

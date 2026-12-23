@@ -3,6 +3,26 @@ interface ClientQuotaBucket {
   requests: number;
 }
 
+function openBucket(
+  bucket: ClientQuotaBucket | undefined,
+  now: number,
+  windowMs: number,
+): ClientQuotaBucket | undefined {
+  return bucket !== undefined && now - bucket.windowStartedAt < windowMs ? bucket : undefined;
+}
+
+function dropExpiredBuckets(
+  buckets: Map<string, ClientQuotaBucket>,
+  now: number,
+  windowMs: number,
+): void {
+  for (const [key, bucket] of buckets) {
+    if (now - bucket.windowStartedAt >= windowMs) {
+      buckets.delete(key);
+    }
+  }
+}
+
 export class SentryTunnelQuota {
   private readonly buckets = new Map<string, ClientQuotaBucket>();
 
@@ -19,17 +39,14 @@ export class SentryTunnelQuota {
     const normalizedKey = clientKey.trim().slice(0, this.maxKeyLength) || "anonymous";
     const current = this.buckets.get(normalizedKey);
 
-    if (current && now - current.windowStartedAt < this.windowMs) {
-      if (current.requests >= this.maxRequests) return false;
-      current.requests += 1;
+    const open = openBucket(current, now, this.windowMs);
+    if (open) {
+      if (open.requests >= this.maxRequests) return false;
+      open.requests += 1;
       return true;
     }
 
-    for (const [key, bucket] of this.buckets) {
-      if (now - bucket.windowStartedAt >= this.windowMs) {
-        this.buckets.delete(key);
-      }
-    }
+    dropExpiredBuckets(this.buckets, now, this.windowMs);
 
     if (!current && this.buckets.size >= this.maxClients) return false;
     this.buckets.set(normalizedKey, { windowStartedAt: now, requests: 1 });

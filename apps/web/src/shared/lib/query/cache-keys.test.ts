@@ -144,7 +144,9 @@ describe("cache-keys helpers with the real tRPC proxy", () => {
       try {
         expect(queryFn).not.toHaveBeenCalled();
         invalidatePeriodLifecycle(client, trpc);
-        await waitFor(() => expect(client.getQueryData(queryKey)).toBe("after mutation"));
+        await waitFor(() => {
+          expect(client.getQueryData(queryKey)).toBe("after mutation");
+        });
         expect(queryFn).toHaveBeenCalledTimes(1);
       } finally {
         unsubscribe();
@@ -161,7 +163,9 @@ describe("cache-keys helpers with the real tRPC proxy", () => {
     window.addEventListener("unhandledrejection", unhandledRejection);
     try {
       invalidateDashboard(client, makeTRPCProxy(client));
-      await waitFor(() => expect(errorSpy).toHaveBeenCalledTimes(3));
+      await waitFor(() => {
+        expect(errorSpy).toHaveBeenCalledTimes(3);
+      });
       expect(unhandledRejection).not.toHaveBeenCalled();
       expect(errorSpy).toHaveBeenCalledWith(
         "[cache-keys] invalidateQueries failed",

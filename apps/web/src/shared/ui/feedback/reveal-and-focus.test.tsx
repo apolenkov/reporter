@@ -8,7 +8,13 @@ function Disclosure() {
   const [open, setOpen] = useState(false);
   return (
     <article>
-      <button aria-expanded={open} aria-controls="focus-panel" onClick={() => setOpen(true)}>
+      <button
+        aria-expanded={open}
+        aria-controls="focus-panel"
+        onClick={() => {
+          setOpen(true);
+        }}
+      >
         Reveal
       </button>
       <div id="focus-panel" hidden={!open} inert={!open}>
@@ -23,7 +29,9 @@ describe("revealAndFocus", () => {
     render(<Disclosure />);
     const target = screen.getByText("Record");
     revealAndFocus(target, { scope: target.closest("article") });
-    await waitFor(() => expect(target).toHaveFocus());
+    await waitFor(() => {
+      expect(target).toHaveFocus();
+    });
     expect(target.closest("[hidden], [inert]")).toBeNull();
     expect(screen.getByRole("button", { name: "Reveal" })).toHaveAttribute("aria-expanded", "true");
   });
@@ -69,7 +77,9 @@ describe("revealAndFocus", () => {
       scrollOptions: { block: "nearest" },
     });
     expect(focus).not.toHaveBeenCalled();
-    await waitFor(() => expect(target).toHaveFocus());
+    await waitFor(() => {
+      expect(target).toHaveFocus();
+    });
     expect(focus).toHaveBeenCalledWith({ preventScroll: true });
     expect(scroll).toHaveBeenCalledWith({ block: "nearest" });
   });

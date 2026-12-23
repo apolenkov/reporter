@@ -140,20 +140,12 @@ function statusCounts(section: ReportSectionReadModel, projection: SectionProduc
   };
 }
 
-export function buildSectionSlideHealth(
-  section: ReportSectionReadModel,
+function textRecordReadiness(
   projection: SectionProductProjection,
-  locale: AppLocale = "en",
-): SectionSlideHealth {
+  locale: AppLocale,
+): SlideReadinessItem[] {
   const t = createTranslatorFor(locale, "siteSlides");
-  const counts = statusCounts(section, projection);
-  const hasProjectStatuses =
-    section.projects.length > 0 &&
-    section.projects.every((project) => project.trafficLight !== null);
-  const hasRiskSignal = counts.blockedCount > 0 || counts.atRiskCount > 0;
-  const readiness = [
-    scopeReadiness(projection.products.length, locale),
-    trafficReadiness(hasProjectStatuses, locale),
+  return [
     recordReadiness({
       id: "current",
       label: t("readiness.current"),
@@ -168,6 +160,27 @@ export function buildSectionSlideHealth(
       emptyDetail: t("readiness.addNextPeriodFocus"),
       locale,
     }),
+  ];
+}
+
+function hasEveryProjectStatus(section: ReportSectionReadModel): boolean {
+  return (
+    section.projects.length > 0 &&
+    section.projects.every((project) => project.trafficLight !== null)
+  );
+}
+
+export function buildSectionSlideHealth(
+  section: ReportSectionReadModel,
+  projection: SectionProductProjection,
+  locale: AppLocale = "en",
+): SectionSlideHealth {
+  const counts = statusCounts(section, projection);
+  const hasRiskSignal = counts.blockedCount > 0 || counts.atRiskCount > 0;
+  const readiness = [
+    scopeReadiness(projection.products.length, locale),
+    trafficReadiness(hasEveryProjectStatus(section), locale),
+    ...textRecordReadiness(projection, locale),
     riskReadiness(projection.risks.length, hasRiskSignal, locale),
     priorityReadiness(projection.priorities.length, locale),
     decisionReadiness(projection.decisions.length, locale),

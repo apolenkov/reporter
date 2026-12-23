@@ -43,10 +43,22 @@ vi.mock("./slide-layout/status-slide-deck", () => ({
     onSelect: (index: number) => void;
   }) => (
     <div data-testid="deck" data-selected-id={slides[selectedIndex]?.id ?? "none"}>
-      <button type="button" data-testid="select-1" onClick={() => onSelect(1)}>
+      <button
+        type="button"
+        data-testid="select-1"
+        onClick={() => {
+          onSelect(1);
+        }}
+      >
         select second
       </button>
-      <button type="button" data-testid="select-negative" onClick={() => onSelect(-1)}>
+      <button
+        type="button"
+        data-testid="select-negative"
+        onClick={() => {
+          onSelect(-1);
+        }}
+      >
         select negative
       </button>
     </div>
@@ -74,9 +86,9 @@ describe("LeadSlidesClient selected-index clamp", () => {
     holder.slides = [{ id: "s0" }];
     rerender(<LeadSlidesClient foreignContent={undefined} foreignContentPending={false} />);
 
-    await waitFor(() =>
-      expect(screen.getByTestId("deck")).toHaveAttribute("data-selected-id", "s0"),
-    );
+    await waitFor(() => {
+      expect(screen.getByTestId("deck")).toHaveAttribute("data-selected-id", "s0");
+    });
   });
 
   it("recovers from an invalid negative downstream selection once slides arrive", async () => {
@@ -91,9 +103,9 @@ describe("LeadSlidesClient selected-index clamp", () => {
     holder.slides = [{ id: "s0" }];
     rerender(<LeadSlidesClient foreignContent={undefined} foreignContentPending={false} />);
 
-    await waitFor(() =>
-      expect(screen.getByTestId("deck")).toHaveAttribute("data-selected-id", "s0"),
-    );
+    await waitFor(() => {
+      expect(screen.getByTestId("deck")).toHaveAttribute("data-selected-id", "s0");
+    });
   });
 
   it("leaves the selected index unchanged when the refresh stays in range", async () => {
@@ -109,8 +121,8 @@ describe("LeadSlidesClient selected-index clamp", () => {
     holder.slides = [{ id: "s0" }, { id: "s1" }, { id: "s2" }];
     rerender(<LeadSlidesClient foreignContent={undefined} foreignContentPending={false} />);
 
-    await waitFor(() =>
-      expect(screen.getByTestId("deck")).toHaveAttribute("data-selected-id", "s1"),
-    );
+    await waitFor(() => {
+      expect(screen.getByTestId("deck")).toHaveAttribute("data-selected-id", "s1");
+    });
   });
 });

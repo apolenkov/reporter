@@ -17,11 +17,19 @@ export interface GridPriorityCard {
   readonly authorId: string;
 }
 
+interface PriorityStripInput {
+  readonly recordAttribution?: SlideRecordAttribution | undefined;
+  readonly section: ReportSectionReadModel;
+  readonly knownProductIds: ReadonlySet<string>;
+  readonly productNameById: ReadonlyMap<string, string>;
+  readonly activityHomeById: ReadonlyMap<string, string>;
+  readonly sharedCardId: string;
+  readonly sharedCardName: string;
+}
+
 function priorityHomeProductId(
   item: ReportSectionReadModel["items"][number],
-  knownProductIds: ReadonlySet<string>,
-  activityHomeById: ReadonlyMap<string, string>,
-  sharedCardId: string,
+  { knownProductIds, activityHomeById, sharedCardId }: PriorityStripInput,
 ): string {
   const { activityId, projectId } = item;
   if (activityId != null) return activityHomeById.get(activityId) ?? sharedCardId;
@@ -31,25 +39,12 @@ function priorityHomeProductId(
 
 // Own ranked items only (foreign rows never carry a rank), ascending rank;
 // ties keep input order — the section author is the only rank source today.
-export function buildPriorityStrip(input: {
-  readonly recordAttribution?: SlideRecordAttribution | undefined;
-  readonly section: ReportSectionReadModel;
-  readonly knownProductIds: ReadonlySet<string>;
-  readonly productNameById: ReadonlyMap<string, string>;
-  readonly activityHomeById: ReadonlyMap<string, string>;
-  readonly sharedCardId: string;
-  readonly sharedCardName: string;
-}): readonly GridPriorityCard[] {
-  const { section, knownProductIds, productNameById, activityHomeById } = input;
+export function buildPriorityStrip(input: PriorityStripInput): readonly GridPriorityCard[] {
+  const { section, productNameById } = input;
   const cards = section.items.flatMap((item) => {
     const rank = item.priorityRank;
     if (rank == null || !hasText(item.text)) return [];
-    const homeProductId = priorityHomeProductId(
-      item,
-      knownProductIds,
-      activityHomeById,
-      input.sharedCardId,
-    );
+    const homeProductId = priorityHomeProductId(item, input);
     return [
       {
         id: item.id ?? item.stableId ?? null,

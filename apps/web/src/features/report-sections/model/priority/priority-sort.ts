@@ -5,16 +5,20 @@ interface OrderedReportItem {
   readonly stableId?: string | null | undefined;
 }
 
+function compareStableIds(left: string | null, right: string | null): number {
+  if (left === right) return 0;
+  if (left === null) return 1;
+  if (right === null) return -1;
+  return left < right ? -1 : 1;
+}
+
 function compareReportItemOrder(a: OrderedReportItem, b: OrderedReportItem): number {
   const rankDiff =
     (a.priorityRank ?? Number.MAX_SAFE_INTEGER) - (b.priorityRank ?? Number.MAX_SAFE_INTEGER);
   if (rankDiff !== 0) return rankDiff;
   const left = a.stableId?.length ? a.stableId : null;
   const right = b.stableId?.length ? b.stableId : null;
-  if (left === right) return 0;
-  if (left === null) return 1;
-  if (right === null) return -1;
-  return left < right ? -1 : 1;
+  return compareStableIds(left, right);
 }
 
 export function sortByPriorityRank<T extends OrderedReportItem>(items: readonly T[]): T[];

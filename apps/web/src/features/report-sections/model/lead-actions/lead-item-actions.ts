@@ -78,6 +78,10 @@ export function hasOtherPlacement(
   );
 }
 
+function isMovable(items: readonly LeadItem[], item: LeadItem, target: LeadItem["type"]): boolean {
+  return item.type !== target && !cannotMove(item) && !hasOtherPlacement(items, item, target);
+}
+
 export function buildMoveItemPatch(
   section: ReportSectionReadModel,
   itemId: string,
@@ -85,8 +89,7 @@ export function buildMoveItemPatch(
 ): DraftPatch | null {
   if (section.status !== "draft") return null;
   const item = section.items.find((candidate) => candidate.id === itemId);
-  if (!item || item.type === target || cannotMove(item)) return null;
-  if (hasOtherPlacement(section.items, item, target)) return null;
+  if (!item || !isMovable(section.items, item, target)) return null;
   // A saved next step plans the next week already: a placement move would have
   // to drop that commitment, so only the acknowledgement below may act on it.
   if (target === "next" && hasSavedNextStep(item)) return null;

@@ -79,15 +79,17 @@ function parseModules(sources: ReadonlyMap<string, string>): Modules {
   return new Map([...sources].map(([file, text]) => [file, parseModule(file, text, files)]));
 }
 
+function serverDependencies(file: string, modules: Modules): readonly string[] {
+  const targets = modules.get(file)?.dependencies.map(({ target }) => target) ?? [];
+  return targets.filter((target) => modules.get(target)?.client === false);
+}
+
 /** Modules Next.js runs on the server: everything up to a "use client" file. */
 function serverModules(routes: readonly string[], modules: Modules): ReadonlySet<string> {
   const reached = new Set(routes.filter((file) => modules.get(file)?.client === false));
   // A Set iterates over entries added during the loop, so this is the whole walk.
   for (const file of reached) {
-    const targets = modules.get(file)?.dependencies.map(({ target }) => target) ?? [];
-    for (const target of targets) {
-      if (modules.get(target)?.client === false) reached.add(target);
-    }
+    for (const target of serverDependencies(file, modules)) reached.add(target);
   }
   return reached;
 }

@@ -75,6 +75,59 @@ function requireProductName(
   return name;
 }
 
+// The alarm derives from the author's own covering risks (same lead-card rule).
+function authorAlarmRisks(ca: CrossAuthorContentRow) {
+  return ca.risks.map((r) => ({
+    productId: r.projectId,
+    stageNames: r.stageNames,
+    severity: r.severity,
+    text: r.risk,
+    impact: r.impact,
+    mitigation: r.mitigation,
+  }));
+}
+
+function foreignItemStatus(
+  i: CrossAuthorContentRow["items"][number],
+  alarmRisks: ReturnType<typeof authorAlarmRisks>,
+) {
+  return applyRiskAlarmOverlay(
+    workflowToItemStatus(i.workflowStatus),
+    { projectId: i.projectId, stageNames: i.stageNames },
+    alarmRisks,
+  );
+}
+
+function toForeignItem(
+  i: CrossAuthorContentRow["items"][number],
+  {
+    ca,
+    alarmRisks,
+    productNameById,
+  }: {
+    readonly ca: CrossAuthorContentRow;
+    readonly alarmRisks: ReturnType<typeof authorAlarmRisks>;
+    readonly productNameById: ReadonlyMap<string, string>;
+  },
+): ForeignKanbanItem {
+  return {
+    id: `foreign:${ca.authorId}:${i.id}`,
+    parent: { kind: "product", id: i.projectId },
+    productId: i.projectId,
+    productName: requireProductName(productNameById, i.projectId),
+    activityId: null,
+    stageNames: i.stageNames,
+    status: foreignItemStatus(i, alarmRisks),
+    text: i.text,
+    author: shortNameFromName(ca.authorName),
+    // Foreign items never surface priority; cross-author has no paused metadata.
+    priorityRank: null,
+    pausedReason: null,
+    authorId: ca.authorId,
+    foreign: true,
+  };
+}
+
 // Everyone state: foreign kanban items by week type; ids use foreign:<author>:<id>.
 export function mapForeignItems(
   rows: readonly CrossAuthorContentRow[],
@@ -82,37 +135,10 @@ export function mapForeignItems(
   itemType: "current" | "next",
 ): ForeignKanbanItem[] {
   return rows.flatMap((ca) => {
-    // The alarm derives from the author's own covering risks (same lead-card rule).
-    const alarmRisks = ca.risks.map((r) => ({
-      productId: r.projectId,
-      stageNames: r.stageNames,
-      severity: r.severity,
-      text: r.risk,
-      impact: r.impact,
-      mitigation: r.mitigation,
-    }));
+    const alarmRisks = authorAlarmRisks(ca);
     return ca.items
       .filter((i) => i.type === itemType)
-      .map((i): ForeignKanbanItem => ({
-        id: `foreign:${ca.authorId}:${i.id}`,
-        parent: { kind: "product", id: i.projectId },
-        productId: i.projectId,
-        productName: requireProductName(productNameById, i.projectId),
-        activityId: null,
-        stageNames: i.stageNames,
-        status: applyRiskAlarmOverlay(
-          workflowToItemStatus(i.workflowStatus),
-          { projectId: i.projectId, stageNames: i.stageNames },
-          alarmRisks,
-        ),
-        text: i.text,
-        author: shortNameFromName(ca.authorName),
-        // Foreign items never surface priority; cross-author has no paused metadata.
-        priorityRank: null,
-        pausedReason: null,
-        authorId: ca.authorId,
-        foreign: true,
-      }));
+      .map((i) => toForeignItem(i, { ca, alarmRisks, productNameById }));
   });
 }
 

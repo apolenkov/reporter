@@ -70,6 +70,31 @@ function joinChunks(chunks: Uint8Array[], totalBytes: number): Uint8Array {
   ).output;
 }
 
+async function forwardClientLogs(
+  apiUrl: string,
+  req: NextRequest,
+  bytes: Uint8Array,
+): Promise<NextResponse> {
+  // Decode the complete bounded body once; slicing a partially received
+  // stream could split a multi-byte UTF-8 sequence.
+  const body = new TextDecoder().decode(bytes);
+  // Pass the edge proxy's client-IP chain through to the API: its
+  // per-IP client-logs limiter (trust proxy: 1) keys on X-Forwarded-For,
+  // and without this hop-through every browser lands in one shared bucket
+  // keyed by this server's address — one noisy client would 429 everyone.
+  const forwardedFor = req.headers.get("x-forwarded-for");
+  const res = await fetch(`${apiUrl}/api/client-logs`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      ...(forwardedFor === null ? {} : { "X-Forwarded-For": forwardedFor }),
+    },
+    body,
+    signal: AbortSignal.timeout(SERVER_FETCH_TIMEOUT_MS),
+  });
+  return new NextResponse(null, { status: res.status });
+}
+
 export async function POST(req: NextRequest): Promise<NextResponse> {
   // Outside the try: a missing API URL is a deployment misconfiguration and
   // must fail loud, not be swallowed into the fire-and-forget 204.
@@ -82,24 +107,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     if (bytes === null) {
       return new NextResponse(null, { status: 413 });
     }
-    // Decode the complete bounded body once; slicing a partially received
-    // stream could split a multi-byte UTF-8 sequence.
-    const body = new TextDecoder().decode(bytes);
-    // Pass the edge proxy's client-IP chain through to the API: its
-    // per-IP client-logs limiter (trust proxy: 1) keys on X-Forwarded-For,
-    // and without this hop-through every browser lands in one shared bucket
-    // keyed by this server's address — one noisy client would 429 everyone.
-    const forwardedFor = req.headers.get("x-forwarded-for");
-    const res = await fetch(`${apiUrl}/api/client-logs`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...(forwardedFor === null ? {} : { "X-Forwarded-For": forwardedFor }),
-      },
-      body,
-      signal: AbortSignal.timeout(SERVER_FETCH_TIMEOUT_MS),
-    });
-    return new NextResponse(null, { status: res.status });
+    return await forwardClientLogs(apiUrl, req, bytes);
   } catch {
     return new NextResponse(null, { status: 204 });
   }

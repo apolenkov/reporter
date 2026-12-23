@@ -30,18 +30,23 @@ export function buildContributorRoster(
   }));
 }
 
-export function buildAuthorRoster(
+function foreignAuthorsByName(
   section: ReportSectionReadModel,
   foreign: readonly CrossAuthorContentRow[],
-): AuthorRoster {
+) {
   const foreignById = new Map(
     foreign
       .filter((row) => row.authorId !== section.authorId)
       .map((row) => [row.authorId, { name: row.authorName, role: row.authorRole }]),
   );
-  const foreignAuthors = [...foreignById.entries()].sort(([, a], [, b]) =>
-    a.name.localeCompare(b.name),
-  );
+  return [...foreignById.entries()].sort(([, a], [, b]) => a.name.localeCompare(b.name));
+}
+
+export function buildAuthorRoster(
+  section: ReportSectionReadModel,
+  foreign: readonly CrossAuthorContentRow[],
+): AuthorRoster {
+  const foreignAuthors = foreignAuthorsByName(section, foreign);
   const owner = {
     id: section.authorId,
     name: section.authorName,

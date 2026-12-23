@@ -4,6 +4,17 @@ import {
   type AiProviderControlRead,
 } from "@weeklyreport/shared";
 
+const mistralGeneration = (): AiProviderConfigurationRead["generation"] => ({
+  profile: "mistral",
+  baseUrl: "https://api.mistral.ai/v1",
+  plannerModel: "planner",
+  answerModel: "answer",
+  reasoningMode: "provider_default",
+  reasoningCustomValue: null,
+  credentialConfigured: true,
+  credentialMaskedSuffix: "••••test",
+});
+
 export const revision = (
   lifecycle: AiProviderConfigurationRead["lifecycle"],
   id = lifecycle === "active"
@@ -12,16 +23,7 @@ export const revision = (
 ): AiProviderConfigurationRead => ({
   id,
   lifecycle,
-  generation: {
-    profile: "mistral",
-    baseUrl: "https://api.mistral.ai/v1",
-    plannerModel: "planner",
-    answerModel: "answer",
-    reasoningMode: "provider_default",
-    reasoningCustomValue: null,
-    credentialConfigured: true,
-    credentialMaskedSuffix: "••••test",
-  },
+  generation: mistralGeneration(),
   embeddings: {
     mode: "reuse_generation",
     model: "embed",

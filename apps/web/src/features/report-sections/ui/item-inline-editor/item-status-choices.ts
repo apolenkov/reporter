@@ -12,11 +12,14 @@ const CSS_MUTED = "var(--color-muted)";
 const CSS_MUTED_FG = "var(--color-muted-foreground)";
 const CHIP_IDLE_BORDER = "var(--color-border-strong)";
 
-function buildChoices(
+type ProgressChoice = ChipChoice<ItemProgressStatus>;
+type CommonTranslator = ReturnType<typeof createTranslatorFor<"common">>;
+
+function startChoices(
   week: "current" | "next",
+  tc: CommonTranslator,
   locale: AppLocale,
-): readonly ChipChoice<ItemProgressStatus>[] {
-  const tc = createTranslatorFor(locale, "common");
+): ProgressChoice[] {
   const tl = createTranslatorFor(locale, "leadOverview");
   return [
     {
@@ -35,6 +38,11 @@ function buildChoices(
       color: CSS_PRIMARY,
       border: "var(--color-brand-accent)",
     },
+  ];
+}
+
+function heldChoices(tc: CommonTranslator): ProgressChoice[] {
+  return [
     {
       value: "paused",
       label: tc("progress.paused"),
@@ -51,15 +59,23 @@ function buildChoices(
       color: CSS_MUTED_FG,
       border: CHIP_IDLE_BORDER,
     },
-    {
-      value: "completed",
-      label: tc("progress.done"),
-      icon: Check,
-      bg: CSS_PRIMARY,
-      color: "var(--color-primary-foreground)",
-      border: CSS_PRIMARY,
-    },
   ];
+}
+
+function doneChoice(tc: CommonTranslator): ProgressChoice {
+  return {
+    value: "completed",
+    label: tc("progress.done"),
+    icon: Check,
+    bg: CSS_PRIMARY,
+    color: "var(--color-primary-foreground)",
+    border: CSS_PRIMARY,
+  };
+}
+
+function buildChoices(week: "current" | "next", locale: AppLocale): readonly ProgressChoice[] {
+  const tc = createTranslatorFor(locale, "common");
+  return [...startChoices(week, tc, locale), ...heldChoices(tc), doneChoice(tc)];
 }
 
 // Week placement does not restrict progress; alarms derive from covering risks.

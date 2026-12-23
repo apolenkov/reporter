@@ -99,6 +99,41 @@ function buildArgs(overrides: Partial<OutcomeCoordinatorArgs> = {}): OutcomeCoor
   };
 }
 
+function switchActivation(
+  activation: "different" | "returned" | "unmounted" | "same",
+  {
+    rerender,
+    unmount,
+    initial,
+    sectionA,
+    sectionB,
+  }: {
+    readonly rerender: (props: { readonly args: OutcomeCoordinatorArgs }) => void;
+    readonly unmount: () => void;
+    readonly initial: OutcomeCoordinatorArgs;
+    readonly sectionA: ReturnType<typeof makeSection>;
+    readonly sectionB: ReturnType<typeof makeSection>;
+  },
+): void {
+  if (activation === "unmounted") {
+    unmount();
+  } else if (activation === "same") {
+    rerender({
+      args: { ...initial, draftSection: { ...sectionA } },
+    });
+  } else {
+    rerender({
+      args: {
+        ...initial,
+        generation: leadFormGenerationOf(sectionB),
+        sectionId: sectionB.reportSectionId,
+        draftSection: sectionB,
+      },
+    });
+    if (activation === "returned") rerender({ args: initial });
+  }
+}
+
 describe("useLeadFormOutcomeCoordinator", () => {
   it.each([
     {
@@ -298,21 +333,7 @@ describe("useLeadFormOutcomeCoordinator", () => {
           : result.current.restore({ commandId: COMMAND_ID, recordId: RECORD_ID }, STABLE_ID);
     });
 
-    if (activation === "unmounted") {
-      unmount();
-    } else if (activation === "same") {
-      rerender({ args: { ...initial, draftSection: { ...sectionA } } });
-    } else {
-      rerender({
-        args: {
-          ...initial,
-          generation: leadFormGenerationOf(sectionB),
-          sectionId: sectionB.reportSectionId,
-          draftSection: sectionB,
-        },
-      });
-      if (activation === "returned") rerender({ args: initial });
-    }
+    switchActivation(activation, { rerender, unmount, initial, sectionA, sectionB });
     await act(async () => {
       finish(outcome({ ...sectionA, version: 2 }));
       await request;

@@ -32,6 +32,16 @@ function foreignLockAuthor(
   )?.authorName;
 }
 
+// The item's own status, with no covering-risk floor applied.
+function statedCardStatus(item: KanbanItem): DerivedCardStatus {
+  return {
+    displayStatus: item.status,
+    isBlocked: item.status === "blocked",
+    isPlanned: item.status === "planned",
+    alarmLocked: false,
+  };
+}
+
 // Pill from covering-risk roll-up (not free status). Activity items stay
 // isolated; completed/planned keep progress. Foreign flooring risk names author.
 export function deriveCardStatus(
@@ -40,22 +50,8 @@ export function deriveCardStatus(
 ): DerivedCardStatus {
   // No risks, or foreign item: trust item.status (already overlaid by author).
   // Deriving foreign rows against the merged set would floor against wrong risks.
-  if (risks === undefined || item.foreign === true) {
-    return {
-      displayStatus: item.status,
-      isBlocked: item.status === "blocked",
-      isPlanned: item.status === "planned",
-      alarmLocked: false,
-    };
-  }
-  if (!isProductItem(item)) {
-    return {
-      displayStatus: item.status,
-      isBlocked: item.status === "blocked",
-      isPlanned: item.status === "planned",
-      alarmLocked: false,
-    };
-  }
+  if (risks === undefined || item.foreign === true) return statedCardStatus(item);
+  if (!isProductItem(item)) return statedCardStatus(item);
   // Stored `blocked` is unrepresentable (DB/Zod reject it); own items arrive as
   // pure Progress. `blocked` appears only as the risk-derived alarm below.
   const covering = coveringRisksForItem(item, risks);

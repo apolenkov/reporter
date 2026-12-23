@@ -55,54 +55,62 @@ export function slideRecordIdentities(model: SectionSlideModel): readonly string
     : grid.products.flatMap((product) => productRecordIdentities(grid, product));
 }
 
+function coreProductRows(): NonNullable<ReportSectionFixture["projects"]> {
+  return [
+    {
+      projectId: PRODUCT_ID,
+      projectName: "Core Product",
+      trafficLight: "green",
+      ownedStages: [
+        {
+          stageId: "99999999-9999-4999-8999-999999999999",
+          stageName: "Build",
+          sortOrder: 2,
+          status: "green",
+        },
+        {
+          stageId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+          stageName: "Discovery",
+          sortOrder: 1,
+          status: "yellow",
+        },
+      ],
+    },
+  ];
+}
+
+function deliveryItems(): NonNullable<ReportSectionFixture["items"]> {
+  return [
+    {
+      id: "55555555-5555-4555-8555-555555555555",
+      projectId: PRODUCT_ID,
+      type: "current",
+      text: "Closed release blockers",
+      tag: "delivery",
+      workflowStatus: "done",
+      carriedOver: false,
+      priorityRank: 1,
+    },
+    {
+      id: "66666666-6666-4666-8666-666666666666",
+      projectId: PRODUCT_ID,
+      type: "next",
+      text: "Prepare rollout notes",
+      tag: "delivery",
+      workflowStatus: "planned",
+      carriedOver: false,
+    },
+  ];
+}
+
 export function makeSection(overrides: ReportSectionFixture = {}): ReportSectionReadModel {
   return makeReportSectionFixture({
     reportSectionId: SECTION_ID,
     reportId: REPORT_ID,
     authorId: AUTHOR_ID,
     authorName: "Alex Lead",
-    projects: [
-      {
-        projectId: PRODUCT_ID,
-        projectName: "Core Product",
-        trafficLight: "green",
-        ownedStages: [
-          {
-            stageId: "99999999-9999-4999-8999-999999999999",
-            stageName: "Build",
-            sortOrder: 2,
-            status: "green",
-          },
-          {
-            stageId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
-            stageName: "Discovery",
-            sortOrder: 1,
-            status: "yellow",
-          },
-        ],
-      },
-    ],
-    items: [
-      {
-        id: "55555555-5555-4555-8555-555555555555",
-        projectId: PRODUCT_ID,
-        type: "current",
-        text: "Closed release blockers",
-        tag: "delivery",
-        workflowStatus: "done",
-        carriedOver: false,
-        priorityRank: 1,
-      },
-      {
-        id: "66666666-6666-4666-8666-666666666666",
-        projectId: PRODUCT_ID,
-        type: "next",
-        text: "Prepare rollout notes",
-        tag: "delivery",
-        workflowStatus: "planned",
-        carriedOver: false,
-      },
-    ],
+    projects: coreProductRows(),
+    items: deliveryItems(),
     ...overrides,
   });
 }

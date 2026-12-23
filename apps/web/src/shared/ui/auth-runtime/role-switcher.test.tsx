@@ -225,13 +225,19 @@ describe("DevRoleSwitcher — logout honesty", () => {
     await user.click(trigger);
     await user.click(screen.getByTestId("dev-role-switcher-logout"));
 
-    await waitFor(() => expect(cancelQueriesMock).toHaveBeenCalledOnce());
+    await waitFor(() => {
+      expect(cancelQueriesMock).toHaveBeenCalledOnce();
+    });
     expect(fetchMock).not.toHaveBeenCalled();
     expect(trigger).toBeDisabled();
 
     expectDefined(cancellation.resolve)();
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
-    await waitFor(() => expect(trigger).not.toBeDisabled());
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledOnce();
+    });
+    await waitFor(() => {
+      expect(trigger).not.toBeDisabled();
+    });
     expect(refetchQueriesMock).toHaveBeenCalledWith({ type: "active" });
   });
 
@@ -247,7 +253,9 @@ describe("DevRoleSwitcher — logout honesty", () => {
       await user.click(trigger);
       await user.click(screen.getByTestId("dev-role-switcher-logout"));
 
-      await waitFor(() => expect(trigger).not.toBeDisabled());
+      await waitFor(() => {
+        expect(trigger).not.toBeDisabled();
+      });
       expect(cancelQueriesMock).not.toHaveBeenCalled();
       expect(fetchMock).not.toHaveBeenCalled();
     } finally {
@@ -272,7 +280,9 @@ describe("DevRoleSwitcher — logout honesty", () => {
     await user.click(trigger);
     await user.click(screen.getByTestId("dev-role-switcher-logout"));
 
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledOnce();
+    });
     expect(cancelQueriesMock).toHaveBeenCalledOnce();
     expect(hrefAssign).not.toHaveBeenCalled();
     expect(trigger).toBeDisabled();
@@ -351,9 +361,13 @@ describe("DevRoleSwitcher — logout honesty", () => {
     await user.click(confirm);
     expect(reseed.mutate).toHaveBeenCalledOnce();
 
-    act(() => expectDefined(reseed.onError)(new Error("reseed failed")));
+    act(() => {
+      expectDefined(reseed.onError)(new Error("reseed failed"));
+    });
 
-    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    });
   });
 
   it("closes the reset confirmation and leaves through logout when the wipe succeeds", async () => {
@@ -374,10 +388,16 @@ describe("DevRoleSwitcher — logout honesty", () => {
     await user.click(screen.getByRole("button", { name: /wipe \+ reseed/i }));
     expect(screen.getByRole("alertdialog")).toBeInTheDocument();
 
-    act(() => expectDefined(reseed.onSuccess)());
+    act(() => {
+      expectDefined(reseed.onSuccess)();
+    });
 
-    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
-    await waitFor(() => expect(hrefAssign).toHaveBeenCalledWith("/"));
+    await waitFor(() => {
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    });
+    await waitFor(() => {
+      expect(hrefAssign).toHaveBeenCalledWith("/");
+    });
     expect(fetchMock).toHaveBeenCalledWith("/auth/logout", {
       method: "POST",
       credentials: "include",
@@ -393,7 +413,9 @@ describe("DevRoleSwitcher — logout honesty", () => {
     render(<DevRoleSwitcher />);
     await user.click(screen.getByTestId("dev-role-switcher-trigger"));
     await user.click(screen.getByTestId(`dev-role-switcher-${role}-${email}`));
-    await waitFor(() => expect(hrefAssign).toHaveBeenCalledOnce());
+    await waitFor(() => {
+      expect(hrefAssign).toHaveBeenCalledOnce();
+    });
     const url = new URL(expectDefined(hrefAssign.mock.lastCall?.[0]), "http://web.test");
     expect(url.pathname).toBe("/auth/dev-login");
     expect(Object.fromEntries(url.searchParams)).toEqual({ role, email });
@@ -412,7 +434,9 @@ describe("DevRoleSwitcher — logout honesty", () => {
     await user.click(screen.getByTestId("dev-role-switcher-trigger"));
     await user.click(screen.getByTestId("dev-role-switcher-logout"));
 
-    await waitFor(() => expect(hrefAssign).toHaveBeenCalledWith("/"));
+    await waitFor(() => {
+      expect(hrefAssign).toHaveBeenCalledWith("/");
+    });
     expect(cancelQueriesMock).toHaveBeenCalledOnce();
   });
 });

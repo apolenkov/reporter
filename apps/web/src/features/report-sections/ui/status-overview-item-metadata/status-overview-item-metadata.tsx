@@ -22,6 +22,15 @@ const PROGRESS_KEYS: Readonly<
   done: "progress.done",
 };
 
+function unconfirmedLabel(
+  status: StatusOverviewItem["workflowStatus"],
+  t: ReturnType<typeof createTranslatorFor<"leadOverview">>,
+): string | null {
+  if (status === "planned") return t("mt.pn");
+  if (status === "in_progress") return t("mt.cn");
+  return null;
+}
+
 /** Status text for the accessible name, including the carried states. */
 export function statusOverviewProgressLabel(
   item: StatusOverviewItem,
@@ -30,10 +39,9 @@ export function statusOverviewProgressLabel(
   const t = createTranslatorFor(locale, "leadOverview");
   const tc = createTranslatorFor(locale, "common");
   if (item.resolution) return tc("progress.wontDo");
-  if (item.needsConfirmation === true) {
-    if (item.workflowStatus === "planned") return t("mt.pn");
-    if (item.workflowStatus === "in_progress") return t("mt.cn");
-  }
+  const unconfirmed =
+    item.needsConfirmation === true ? unconfirmedLabel(item.workflowStatus, t) : null;
+  if (unconfirmed !== null) return unconfirmed;
   if (item.source === "current" && item.workflowStatus === "planned") return t("sh.ns2");
   return tc(PROGRESS_KEYS[item.workflowStatus]);
 }

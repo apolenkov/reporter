@@ -95,54 +95,36 @@ function toComposer(
 
 const noSubscription = () => () => undefined;
 
-/**
- * The live discussion of one open Overview item: an uncached read and the
- * Lead's reply composer. Draft text and the one delivery attempt live in the
- * page's discussion store, so they survive a closed card and are shared by
- * Current and its derived Next. Nothing is resent automatically, a read never
- * resolves an uncertain delivery, and discussion activity never reloads the
- * editor.
- */
-export function useItemDiscussion(item: StatusOverviewItem):
+type DiscussionComments = readonly Readonly<{
+  id: string;
+  reviewerId: string;
+  text: string;
+  createdAt: Date;
+  reviewerName?: string | undefined;
+}>[];
+
+type ItemDiscussion =
+  | { comments: DiscussionComments; reply: { notice?: never } }
+  | { comments: DiscussionComments; reply: { notice: "unavailable" } }
   | {
-      comments: readonly Readonly<{
-        id: string;
-        reviewerId: string;
-        text: string;
-        createdAt: Date;
-        reviewerName?: string | undefined;
-      }>[];
-      reply: { notice?: never };
-    }
-  | {
-      comments: readonly Readonly<{
-        id: string;
-        reviewerId: string;
-        text: string;
-        createdAt: Date;
-        reviewerName?: string | undefined;
-      }>[];
-      reply: { notice: "unavailable" };
-    }
-  | {
-      comments: readonly Readonly<{
-        id: string;
-        reviewerId: string;
-        text: string;
-        createdAt: Date;
-        reviewerName?: string | undefined;
-      }>[];
+      comments: DiscussionComments;
       reply: { composer: ItemReplyComposer; notice?: "stale"; onRefresh?: () => undefined };
-    } {
-  const trpc = useTRPC();
-  const target = discussionTarget(useItemReplyScope(), item);
+    };
+
+function useReplyDraft(target: DiscussionTarget | null): ReplyDraft | null {
   const store = target?.scope.store;
   const key = target?.key ?? "";
-  const draft = useSyncExternalStore(
+  return useSyncExternalStore(
     store?.subscribe ?? noSubscription,
     () => store?.read(key) ?? null,
     () => null,
   );
+}
+
+// The uncached read; a lost access also forgets the draft.
+function useDiscussionRead(trpc: ReturnType<typeof useTRPC>, target: DiscussionTarget | null) {
+  const store = target?.scope.store;
+  const key = target?.key ?? "";
   const query = useQuery({
     ...trpc.review.leadItemDiscussion.queryOptions({
       reportSectionId: target?.reportSectionId ?? "",
@@ -156,31 +138,54 @@ export function useItemDiscussion(item: StatusOverviewItem):
   useEffect(() => {
     if (denied) store?.drop(key);
   }, [denied, store, key]);
-  if (!target || !draft) return { comments: item.comments, reply: {} };
-  // Known access loss hides the messages and the draft at once.
-  if (denied) return { comments: NO_COMMENTS, reply: { notice: "unavailable" as const } };
-  const comments = query.data?.status === "available" ? query.data.comments : item.comments;
+  return { query, denied };
+}
+
+interface LiveComposer {
+  readonly target: DiscussionTarget;
+  readonly draft: ReplyDraft;
+  readonly query: ReturnType<typeof useDiscussionRead>["query"];
+}
+
+function liveReply({ target, draft, query }: LiveComposer, item: StatusOverviewItem) {
+  const { key, scope } = target;
   const send = () =>
-    void target.scope.store
-      .send(key, (text) => target.scope.port.send(item, text))
+    void scope.store
+      .send(key, (text) => scope.port.send(item, text))
       .then((outcome) => (outcome === "sent" ? query.refetch() : null));
   const onRefresh = () =>
     void query.refetch().then((result) => {
-      if (result.isSuccess) target.scope.store.markChecked(key);
+      if (result.isSuccess) scope.store.markChecked(key);
     });
   const state = composerState(draft, query);
   const composer = toComposer(state, draft.checked, {
     value: draft.value,
-    onChange: (value: string) => target.scope.store.edit(key, value),
+    onChange: (value: string) => {
+      scope.store.edit(key, value);
+    },
     onSend: send,
     onRefresh,
   });
   const stale = query.isError && state !== REFRESH_FAILED;
-  return {
-    comments,
-    reply: {
-      ...(stale ? { notice: "stale" as const, onRefresh } : {}),
-      composer,
-    },
-  };
+  return { ...(stale ? { notice: "stale" as const, onRefresh } : {}), composer };
+}
+
+/**
+ * The live discussion of one open Overview item: an uncached read and the
+ * Lead's reply composer. Draft text and the one delivery attempt live in the
+ * page's discussion store, so they survive a closed card and are shared by
+ * Current and its derived Next. Nothing is resent automatically, a read never
+ * resolves an uncertain delivery, and discussion activity never reloads the
+ * editor.
+ */
+export function useItemDiscussion(item: StatusOverviewItem): ItemDiscussion {
+  const trpc = useTRPC();
+  const target = discussionTarget(useItemReplyScope(), item);
+  const draft = useReplyDraft(target);
+  const { query, denied } = useDiscussionRead(trpc, target);
+  if (!target || !draft) return { comments: item.comments, reply: {} };
+  // Known access loss hides the messages and the draft at once.
+  if (denied) return { comments: NO_COMMENTS, reply: { notice: "unavailable" as const } };
+  const comments = query.data?.status === "available" ? query.data.comments : item.comments;
+  return { comments, reply: liveReply({ target, draft, query }, item) };
 }

@@ -38,14 +38,83 @@ interface SlideDraftSaveMutation {
   readonly isPending: boolean;
 }
 
+interface SaveCallbacks {
+  readonly refetchSection: () => Promise<unknown>;
+  readonly onSaved: (sectionId: string) => void;
+}
+
+interface SaveContext extends SaveCallbacks {
+  readonly ledger: ReturnType<typeof useStoredDraftLedger>;
+  readonly qc: ReturnType<typeof useQueryClient>;
+  readonly trpc: ReturnType<typeof useTRPC>;
+  readonly t: ReturnType<typeof useTranslations<"siteSlides">>;
+}
+
+function draftSaveInput(
+  ledger: SaveContext["ledger"],
+  section: ReportSectionReadModel,
+  nextSection: ReportSectionReadModel,
+) {
+  const payload = sectionToDraftPayload(nextSection);
+  const deleted = ledger.deletionsFor({
+    ...payload,
+    version: section.version,
+  });
+  return {
+    ...payload,
+    version: section.version,
+    ...(deleted.length > 0 ? { deletedIncompleteRecords: deleted } : {}),
+  };
+}
+
+function reportSaveFailure(
+  err: unknown,
+  reportSectionId: string,
+  { refetchSection, t }: SaveContext,
+): void {
+  if (!isConflictError(err)) {
+    // Keep the raw failure for diagnostics; the toast shows either the
+    // curated domain message or the safe generic copy.
+    logClientError("slides.inlineEdit.save_failed", err, {
+      component: "useSlideInlineEditor",
+      procedure: "reports.saveDraft",
+      reportSectionId,
+    });
+    toast.error(mutationErrorMessage(err, t("inlineEdit.toastSaveFailed")));
+    return;
+  }
+  void refetchSection()
+    .then(() => {
+      toast.error(t("inlineEdit.toastConflictReloaded"));
+    })
+    .catch(() => {
+      toast.error(t("inlineEdit.toastConflictReloadFailed"));
+    });
+}
+
+function saveHandlersFor(context: SaveContext, sectionId: string, operation: SaveOperation) {
+  const { ledger, qc, trpc, t, refetchSection, onSaved } = context;
+  return {
+    onSuccess: (saved: Parameters<SaveContext["ledger"]["record"]>[0]) => {
+      ledger.record(saved);
+      invalidateLeadForm(qc, trpc);
+      void refetchSection().catch(() => undefined);
+      onSaved(sectionId);
+      toast.success(
+        operation === "deleted" ? t("inlineEdit.toastDeleted") : t("inlineEdit.toastSaved"),
+      );
+    },
+    onError: (err: unknown) => {
+      reportSaveFailure(err, sectionId, context);
+    },
+  };
+}
+
 // Single write path for inline save/delete; conflict reloads rather than toast-retrying.
 export function useSlideDraftSaveMutation({
   refetchSection,
   onSaved,
-}: {
-  readonly refetchSection: () => Promise<unknown>;
-  readonly onSaved: (sectionId: string) => void;
-}): SlideDraftSaveMutation {
+}: SaveCallbacks): SlideDraftSaveMutation {
   const t = useTranslations("siteSlides");
   const trpc = useTRPC();
   const qc = useQueryClient();
@@ -58,48 +127,10 @@ export function useSlideDraftSaveMutation({
     operation: SaveOperation,
   ) {
     if (saveDraftMut.isPending) return;
-    const payload = sectionToDraftPayload(nextSection);
-    const deleted = ledger.deletionsFor({
-      ...payload,
-      version: section.version,
-    });
+    const context = { ledger, qc, trpc, t, refetchSection, onSaved };
     saveDraftMut.mutate(
-      {
-        ...payload,
-        version: section.version,
-        ...(deleted.length > 0 ? { deletedIncompleteRecords: deleted } : {}),
-      },
-      {
-        onSuccess: (saved) => {
-          ledger.record(saved);
-          invalidateLeadForm(qc, trpc);
-          void refetchSection().catch(() => undefined);
-          onSaved(section.reportSectionId);
-          toast.success(
-            operation === "deleted" ? t("inlineEdit.toastDeleted") : t("inlineEdit.toastSaved"),
-          );
-        },
-        onError: (err: unknown) => {
-          if (!isConflictError(err)) {
-            // Keep the raw failure for diagnostics; the toast shows either the
-            // curated domain message or the safe generic copy.
-            logClientError("slides.inlineEdit.save_failed", err, {
-              component: "useSlideInlineEditor",
-              procedure: "reports.saveDraft",
-              reportSectionId: section.reportSectionId,
-            });
-            toast.error(mutationErrorMessage(err, t("inlineEdit.toastSaveFailed")));
-            return;
-          }
-          void refetchSection()
-            .then(() => {
-              toast.error(t("inlineEdit.toastConflictReloaded"));
-            })
-            .catch(() => {
-              toast.error(t("inlineEdit.toastConflictReloadFailed"));
-            });
-        },
-      },
+      draftSaveInput(ledger, section, nextSection),
+      saveHandlersFor(context, section.reportSectionId, operation),
     );
   }
 
@@ -117,7 +148,7 @@ function useSlideInlineRecord(
   return useMemo(
     () =>
       section && formData && rowRef
-        ? resolveSlideInlineRecord(section, formData, rowRef, locale)
+        ? resolveSlideInlineRecord(section, formData, { ref: rowRef, locale })
         : null,
     [formData, rowRef, section, locale],
   );
@@ -133,18 +164,20 @@ interface InlineEditDialogData {
   readonly dialogRisks: RiskEntry[];
 }
 
+interface DialogDataArgs {
+  readonly section: ReportSectionReadModel | null;
+  readonly formData: MappedLeadForm | null;
+  readonly inlineEditRef: GridRowEditableRef | null;
+  readonly pendingDeleteRef: GridRowEditableRef | null;
+}
+
 // Pure lookups for dialog options and the open/pending-delete records — no local state.
 export function useInlineEditDialogData({
   section,
   formData,
   inlineEditRef,
   pendingDeleteRef,
-}: {
-  readonly section: ReportSectionReadModel | null;
-  readonly formData: MappedLeadForm | null;
-  readonly inlineEditRef: GridRowEditableRef | null;
-  readonly pendingDeleteRef: GridRowEditableRef | null;
-}): InlineEditDialogData {
+}: DialogDataArgs): InlineEditDialogData {
   const fromFormData = useMemo(
     () => ({
       dialogProducts: formData ? toDialogProducts(formData) : [],

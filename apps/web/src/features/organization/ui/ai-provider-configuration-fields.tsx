@@ -24,48 +24,63 @@ const roleProfiles = (
   role: AiProviderConnectionRole,
 ) => capabilities.filter(({ roles }) => roles.includes(role)).map(({ profile }) => profile);
 
-export function AiProviderConfigurationFields({
+function GenerationColumn({
   form,
   busy,
   profileCapabilities,
   generationCredentialConfigured,
-  embeddingCredentialConfigured,
   onGenerationChange,
-  onEmbeddingsChange,
   reasoningInvalid,
   reasoningErrorId,
   reasoningRef,
-}: ConfigurationFieldsProps): JSX.Element {
-  const generationProfiles = roleProfiles(profileCapabilities, "generation");
+}: ConfigurationFieldsProps) {
+  return (
+    <div data-testid="ai-provider-generation-column">
+      <GenerationFields
+        form={form.generation}
+        busy={busy}
+        profiles={roleProfiles(profileCapabilities, "generation")}
+        credentialConfigured={generationCredentialConfigured}
+        onChange={onGenerationChange}
+        reasoningInvalid={reasoningInvalid}
+        reasoningErrorId={reasoningErrorId}
+        reasoningRef={reasoningRef}
+      />
+    </div>
+  );
+}
+
+function EmbeddingsColumn({
+  form,
+  busy,
+  profileCapabilities,
+  embeddingCredentialConfigured,
+  onEmbeddingsChange,
+}: ConfigurationFieldsProps) {
   const embeddingProfiles = roleProfiles(profileCapabilities, "embeddings");
   const requiresSeparateEmbeddings = !embeddingProfiles.includes(form.generation.profile);
+  return (
+    <div data-testid="ai-provider-embeddings-column">
+      <EmbeddingFields
+        form={form.embeddings}
+        busy={busy}
+        profiles={embeddingProfiles}
+        requiresSeparateEmbeddings={requiresSeparateEmbeddings}
+        credentialConfigured={embeddingCredentialConfigured}
+        onChange={onEmbeddingsChange}
+      />
+    </div>
+  );
+}
+
+export function AiProviderConfigurationFields(props: ConfigurationFieldsProps): JSX.Element {
   return (
     <div
       className="grid gap-4 lg:grid-cols-2 lg:items-stretch"
       data-testid="ai-provider-configuration-layout"
     >
-      <div data-testid="ai-provider-generation-column">
-        <GenerationFields
-          form={form.generation}
-          busy={busy}
-          profiles={generationProfiles}
-          credentialConfigured={generationCredentialConfigured}
-          onChange={onGenerationChange}
-          reasoningInvalid={reasoningInvalid}
-          reasoningErrorId={reasoningErrorId}
-          reasoningRef={reasoningRef}
-        />
-      </div>
-      <div data-testid="ai-provider-embeddings-column">
-        <EmbeddingFields
-          form={form.embeddings}
-          busy={busy}
-          profiles={embeddingProfiles}
-          requiresSeparateEmbeddings={requiresSeparateEmbeddings}
-          credentialConfigured={embeddingCredentialConfigured}
-          onChange={onEmbeddingsChange}
-        />
-      </div>
+      <GenerationColumn {...props} />
+      <EmbeddingsColumn {...props} />
     </div>
   );
 }

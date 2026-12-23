@@ -53,8 +53,7 @@ export interface PersistedIntentOwner {
 export function reconcileCurrentSave(
   owner: PersistedIntentOwner,
   onSaved: UseLeadFormAutosaveArgs["onSaved"],
-  saved: ReportSectionReadModel,
-  request: AutosaveRequest,
+  { saved, request }: { saved: ReportSectionReadModel; request: AutosaveRequest },
 ): string {
   const queued = owner.queuedFor(request.generation);
   const reconciliation = onSaved?.(saved, request.payload, queued?.payload ?? null, {
@@ -114,17 +113,18 @@ function settleAll(active: Set<PersistedSaveAttempt>, status: "obsolete" | "supe
   for (const attempt of active) attempt.settle({ status, token: attempt.token });
 }
 
-// Only this engine activation's explicit persisted attempts, never transport or
-// render state. Callers receive operations rather than the mutable registry.
-export function createPersistedIntentOwner(): PersistedIntentOwner {
-  const active = new Set<PersistedSaveAttempt>();
+interface AttemptRegistry {
+  readonly active: Set<PersistedSaveAttempt>;
+  readonly barrier: { token: string | null };
+}
+
+function createQueueOperations() {
   const queued: { request: AutosaveRequest | null } = { request: null };
   const replaceQueued = (next: AutosaveRequest | null) => {
     if (queued.request?.persistedAttempt !== next?.persistedAttempt)
       settleDropped(queued.request, "superseded");
     queued.request = next;
   };
-  const barrier: { token: string | null } = { token: null };
   return {
     queued: () => queued.request,
     queuedFor: (generation: symbol) =>
@@ -138,39 +138,66 @@ export function createPersistedIntentOwner(): PersistedIntentOwner {
     dropGeneration: (generation: symbol) => {
       if (queued.request?.generation === generation) replaceQueued(null);
     },
-    rebaseQueued: (request: AutosaveRequest, payload: DraftSaveContent | null, version: number) =>
-      replaceQueued(rebaseQueuedRequest(request, payload, version)),
+  };
+}
+
+function reconciliationOperations(queue: ReturnType<typeof createQueueOperations>) {
+  return {
+    rebaseQueued: (request: AutosaveRequest, payload: DraftSaveContent | null, version: number) => {
+      queue.replaceQueued(rebaseQueuedRequest(request, payload, version));
+    },
     reconcileObsolete: (
       request: AutosaveRequest,
       saved: ReportSectionReadModel,
       generation: symbol,
     ) => {
       if (request.generation === generation) return;
-      const reconciled = reconcileQueuedRequest(
-        queued.request,
-        request.generation,
-        saved,
-        request.payload,
-      );
-      if (reconciled) replaceQueued(reconciled);
+      const submitted = { generation: request.generation, payload: request.payload };
+      const reconciled = reconcileQueuedRequest(queue.queued(), saved, submitted);
+      if (reconciled) queue.replaceQueued(reconciled);
     },
+  };
+}
+
+function createAttempt(active: AttemptRegistry["active"], request: AutosaveRequest, token: string) {
+  const deferred = Promise.withResolvers<PersistedSaveResult>();
+  const attempt: PersistedSaveAttempt = {
+    token,
+    settle: (result) => {
+      if (active.delete(attempt)) deferred.resolve(result);
+    },
+  };
+  active.add(attempt);
+  return {
+    request: { ...request, persistedAttempt: attempt },
+    promise: deferred.promise,
+  };
+}
+
+function attemptOperations({ active, barrier }: AttemptRegistry) {
+  return {
     blocked: () => barrier.token !== null,
     canComplete: (request: AutosaveRequest) =>
       !request.persistedAttempt || active.has(request.persistedAttempt),
+    adopt: () => {
+      settleAll(active, "superseded");
+    },
+  };
+}
+
+// Only this engine activation's explicit persisted attempts, never transport or
+// render state. Callers receive operations rather than the mutable registry.
+export function createPersistedIntentOwner(): PersistedIntentOwner {
+  const active = new Set<PersistedSaveAttempt>();
+  const queue = createQueueOperations();
+  const barrier: AttemptRegistry["barrier"] = { token: null };
+  return {
+    ...queue,
+    ...reconciliationOperations(queue),
+    ...attemptOperations({ active, barrier }),
     create: (request: AutosaveRequest, token: string) => {
       barrier.token = token;
-      const deferred = Promise.withResolvers<PersistedSaveResult>();
-      const attempt: PersistedSaveAttempt = {
-        token,
-        settle: (result) => {
-          if (active.delete(attempt)) deferred.resolve(result);
-        },
-      };
-      active.add(attempt);
-      return {
-        request: { ...request, persistedAttempt: attempt },
-        promise: deferred.promise,
-      };
+      return createAttempt(active, request, token);
     },
     accept: (request: AutosaveRequest, saved: ReportSectionReadModel) => {
       const accepted = settlePersistedSuccess(request, saved);
@@ -183,11 +210,10 @@ export function createPersistedIntentOwner(): PersistedIntentOwner {
       barrier.token = null;
       return true;
     },
-    adopt: () => settleAll(active, "superseded"),
     invalidate: () => {
       settleAll(active, "obsolete");
       barrier.token = null;
-      if (queued.request?.persistedAttempt) replaceQueued(null);
+      if (queue.queued()?.persistedAttempt) queue.replaceQueued(null);
     },
   };
 }

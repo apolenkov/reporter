@@ -102,7 +102,9 @@ describe("webEnvSchema", () => {
 describe("assertWebEnv", () => {
   it("throws a descriptive error naming the offending variable", () => {
     vi.stubEnv("NEXT_PUBLIC_SENTRY_DSN", "not-a-url");
-    expect(() => assertWebEnv()).toThrow(/NEXT_PUBLIC_SENTRY_DSN/);
+    expect(() => {
+      assertWebEnv();
+    }).toThrow(/NEXT_PUBLIC_SENTRY_DSN/);
   });
 
   it("passes when every in-scope var is absent", () => {
@@ -110,12 +112,16 @@ describe("assertWebEnv", () => {
     vi.stubEnv("NEXT_PUBLIC_AUTH_STUB", undefined);
     vi.stubEnv("NEXT_PUBLIC_DEV_ROLE_SWITCHER", undefined);
     vi.stubEnv("NEXT_PUBLIC_WEB_VITALS", undefined);
-    expect(() => assertWebEnv()).not.toThrow();
+    expect(() => {
+      assertWebEnv();
+    }).not.toThrow();
   });
 
   it("passes on an empty-string DSN (docker dev supplies '')", () => {
     vi.stubEnv("NEXT_PUBLIC_SENTRY_DSN", "");
-    expect(() => assertWebEnv()).not.toThrow();
+    expect(() => {
+      assertWebEnv();
+    }).not.toThrow();
   });
 });
 

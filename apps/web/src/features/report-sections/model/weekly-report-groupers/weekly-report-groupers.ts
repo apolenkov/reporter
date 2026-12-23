@@ -71,19 +71,40 @@ export function buildProjectNameMap(
   ]);
 }
 
-function deriveWeeklyReportItem({
-  item,
-  section,
-  initials,
-  alarmRisks,
-  locale,
-}: {
+function alarmedStatus(
+  item: SectionItem & { projectId: string },
+  alarmRisks: readonly AlarmRisk[],
+) {
+  return deriveHeadItemStatus(
+    {
+      workflowStatus: item.workflowStatus,
+      type: item.type,
+      projectId: item.projectId,
+      stageNames: item.stageNames,
+    },
+    alarmRisks,
+  );
+}
+
+function outcomeFields(item: SectionItem) {
+  return {
+    ...(item.nextStepText ? { nextStepText: item.nextStepText } : {}),
+    ...(item.resolution ? { resolution: item.resolution } : {}),
+    ...(item.outcomeHistory?.length ? { outcomeHistory: item.outcomeHistory } : {}),
+  };
+}
+
+interface ItemEntry {
   readonly item: SectionItem & { projectId: string };
   readonly section: ReportSectionReadModel;
   readonly initials: string;
   readonly alarmRisks: readonly AlarmRisk[];
-  readonly locale: AppLocale;
-}): WeeklyReportItem {
+}
+
+function deriveWeeklyReportItem(
+  { item, section, initials, alarmRisks }: ItemEntry,
+  locale: AppLocale,
+): WeeklyReportItem {
   const stagePart = item.stageNames.map((name) => stageDisplayName(name, locale)).join("+");
   const stageLead = stagePart ? `${stagePart} · ${initials}` : initials;
   return {
@@ -93,22 +114,27 @@ function deriveWeeklyReportItem({
     stage: stagePart,
     owner: initials,
     text: item.text,
-    status: deriveHeadItemStatus(
-      {
-        workflowStatus: item.workflowStatus,
-        type: item.type,
-        projectId: item.projectId,
-        stageNames: item.stageNames,
-      },
-      alarmRisks,
-    ),
+    status: alarmedStatus(item, alarmRisks),
     priorityRank: item.priorityRank ?? null,
     comments: item.comments ?? [],
     canReview: section.canReview ?? false,
-    ...(item.nextStepText ? { nextStepText: item.nextStepText } : {}),
-    ...(item.resolution ? { resolution: item.resolution } : {}),
-    ...(item.outcomeHistory?.length ? { outcomeHistory: item.outcomeHistory } : {}),
+    ...outcomeFields(item),
   };
+}
+
+function sectionItemEntries(section: ReportSectionReadModel): ItemEntry[] {
+  const initials = initialsFromName(section.authorName);
+  const alarmRisks: AlarmRisk[] = section.risks.map((risk) => ({
+    productId: risk.projectId ?? "",
+    stageNames: risk.stageNames,
+    severity: risk.severity,
+    text: risk.risk,
+    impact: risk.impact,
+    mitigation: risk.mitigation,
+  }));
+  return section.items
+    .filter((item): item is SectionItem & { projectId: string } => item.projectId != null)
+    .map((item) => ({ item, section, initials, alarmRisks }));
 }
 
 // Group items by projectId into { current, next }. Activity-parented rows skipped.
@@ -116,20 +142,7 @@ export function groupItemsByProject(
   sections: readonly ReportSectionReadModel[],
   locale: AppLocale = "en",
 ): Map<string, { current: WeeklyReportItem[]; next: WeeklyReportItem[] }> {
-  const entries = sections.flatMap((section) => {
-    const initials = initialsFromName(section.authorName);
-    const alarmRisks: AlarmRisk[] = section.risks.map((risk) => ({
-      productId: risk.projectId ?? "",
-      stageNames: risk.stageNames,
-      severity: risk.severity,
-      text: risk.risk,
-      impact: risk.impact,
-      mitigation: risk.mitigation,
-    }));
-    return section.items
-      .filter((item): item is SectionItem & { projectId: string } => item.projectId != null)
-      .map((item) => ({ item, section, initials, alarmRisks }));
-  });
+  const entries = sections.flatMap(sectionItemEntries);
 
   return new Map(
     [...Map.groupBy(entries, (entry) => entry.item.projectId)].map(([projectId, group]) => {
@@ -137,24 +150,15 @@ export function groupItemsByProject(
         sortByPriorityRank(
           group.filter((entry) => entry.item.type === type),
           (entry) => entry.item,
-        ).map((entry) =>
-          deriveWeeklyReportItem({
-            item: entry.item,
-            section: entry.section,
-            initials: entry.initials,
-            alarmRisks: entry.alarmRisks,
-            locale,
-          }),
-        );
+        ).map((entry) => deriveWeeklyReportItem(entry, locale));
       return [projectId, { current: rows("current"), next: rows("next") }];
     }),
   );
 }
 
 function deriveWeeklyReportRisk(
-  section: ReportSectionReadModel,
+  { section, risk }: { section: ReportSectionReadModel; risk: SectionRisk & { projectId: string } },
   projectNames: ReadonlyMap<string, string>,
-  risk: SectionRisk & { projectId: string },
   locale: AppLocale,
 ): WeeklyReportRisk {
   const t = createTranslatorFor(locale, "headReports");
@@ -196,7 +200,7 @@ export function groupRisksByProject(
   return new Map(
     [...Map.groupBy(entries, (entry) => entry.risk.projectId)].map(([projectId, group]) => [
       projectId,
-      group.map((entry) => deriveWeeklyReportRisk(entry.section, projectNames, entry.risk, locale)),
+      group.map((entry) => deriveWeeklyReportRisk(entry, projectNames, locale)),
     ]),
   );
 }

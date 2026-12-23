@@ -48,6 +48,17 @@ function riskId(risk: SectionRisk, index: number, unitKey: string): string {
   return risk.id ?? risk.stableId ?? `${unitKey}:risk:${index}`;
 }
 
+// The stages that place a risk in this unit, or null when it belongs elsewhere.
+function unitLocations(
+  risk: SectionRisk,
+  unit: StatusOverviewUnit,
+  stageNames: ReadonlySet<string>,
+) {
+  if (unit.kind !== "product") return risk.activityId === unit.id ? risk.stageNames : null;
+  const locations = risk.stageNames.filter((stageName) => stageNames.has(stageName));
+  return risk.projectId === unit.id && locations.length > 0 ? locations : null;
+}
+
 function projectRisks(
   unit: StatusOverviewUnit,
   section: StatusOverviewSection,
@@ -58,15 +69,8 @@ function projectRisks(
   return section.risks.flatMap((risk, index) => {
     if (risk.risk.trim().length === 0) return [];
 
-    const locations =
-      unit.kind === "product"
-        ? risk.stageNames.filter((stageName) => stageNames.has(stageName))
-        : risk.stageNames;
-    const belongsToUnit =
-      unit.kind === "product"
-        ? risk.projectId === unit.id && locations.length > 0
-        : risk.activityId === unit.id;
-    if (!belongsToUnit) return [];
+    const locations = unitLocations(risk, unit, stageNames);
+    if (locations === null) return [];
 
     return [
       {

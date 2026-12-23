@@ -14,6 +14,35 @@ function declaredBodyIsOversized(req: Request): boolean {
   return Number.isFinite(parsedLength) && parsedLength > SENTRY_TUNNEL_MAX_BODY_BYTES;
 }
 
+function quotaExceededResponse(): Response {
+  return new Response(null, {
+    status: 429,
+    headers: {
+      "retry-after": String(SENTRY_TUNNEL_RETRY_AFTER_SECONDS),
+    },
+  });
+}
+
+async function forwardEnvelope(endpoint: URL, req: Request): Promise<Response> {
+  const body = await readBoundedBody(req);
+  if (body === null) {
+    return new Response(null, { status: 413 });
+  }
+
+  const upstream = await fetch(endpoint, {
+    method: "POST",
+    headers: {
+      "content-type": req.headers.get("content-type") ?? "application/x-sentry-envelope",
+    },
+    body,
+    signal: AbortSignal.timeout(SERVER_FETCH_TIMEOUT_MS),
+  });
+  return new Response(null, {
+    status: upstream.status,
+    headers: forwardedSentryQuotaHeaders(upstream.headers),
+  });
+}
+
 export async function POST(req: Request): Promise<Response> {
   if (declaredBodyIsOversized(req)) {
     return new Response(null, { status: 413 });
@@ -27,32 +56,11 @@ export async function POST(req: Request): Promise<Response> {
   // bypassing the abuse bound. A declared oversized body is rejected above
   // without a charge because it is known before any bytes are read.
   if (!consumeSentryTunnelQuota(resolveSentryTunnelClientKey(req))) {
-    return new Response(null, {
-      status: 429,
-      headers: {
-        "retry-after": String(SENTRY_TUNNEL_RETRY_AFTER_SECONDS),
-      },
-    });
+    return quotaExceededResponse();
   }
 
   try {
-    const body = await readBoundedBody(req);
-    if (body === null) {
-      return new Response(null, { status: 413 });
-    }
-
-    const upstream = await fetch(endpoint, {
-      method: "POST",
-      headers: {
-        "content-type": req.headers.get("content-type") ?? "application/x-sentry-envelope",
-      },
-      body,
-      signal: AbortSignal.timeout(SERVER_FETCH_TIMEOUT_MS),
-    });
-    return new Response(null, {
-      status: upstream.status,
-      headers: forwardedSentryQuotaHeaders(upstream.headers),
-    });
+    return await forwardEnvelope(endpoint, req);
   } catch {
     // Telemetry must never turn a browser-side reporting failure into an app
     // failure; the SDK will apply its normal retry/drop behavior.

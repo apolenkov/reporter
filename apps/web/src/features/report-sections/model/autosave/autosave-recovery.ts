@@ -52,81 +52,121 @@ export interface SaveRecoveryHandle {
   readonly admitsAbandon: (token: string) => boolean;
 }
 
+type PublishRecovery = (state: AutosaveRecovery | null) => void;
+
+interface RecoveryStore {
+  readonly read: () => Readonly<RecoveryState>;
+  readonly write: (change: Partial<RecoveryState>) => void;
+  readonly notify: () => void;
+  readonly publish: PublishRecovery;
+}
+
+// The mutable recovery state stays here; operations read it and name changes.
+function createRecoveryStore(publish: PublishRecovery): RecoveryStore {
+  const state = idleRecoveryState();
+  return {
+    read: (): Readonly<RecoveryState> => state,
+    write: (change: Partial<RecoveryState>) => {
+      Object.assign(state, change);
+    },
+    notify: () => {
+      const { original, phase, pending } = state;
+      if (!original?.persistedAttempt) return;
+      publish({
+        token: original.persistedAttempt.token,
+        reportSectionId: original.payload.reportSectionId,
+        expectedVersion: original.version,
+        phase,
+        pendingTransports: pending,
+      });
+    },
+    publish,
+  };
+}
+
+function ownsRequest(store: RecoveryStore, request: AutosaveRequest): boolean {
+  const { original } = store.read();
+  return original !== null && request.persistedAttempt === original.persistedAttempt;
+}
+
+function startRecovery(store: RecoveryStore, request: AutosaveRequest): void {
+  if (!request.persistedAttempt) return;
+  store.write({
+    original: captureAutosaveRequest(request),
+    phase: "pending",
+    pending: 1,
+    dispatched: 1,
+    conflicts: 0,
+  });
+  store.notify();
+}
+
+function retryRecovery(store: RecoveryStore, token: string): AutosaveRequest | null {
+  const { original, phase, pending, dispatched } = store.read();
+  if (!original || original.persistedAttempt?.token !== token) return null;
+  if (phase === "reconciliation" || pending > 1) return null;
+  store.write({ pending: pending + 1, dispatched: dispatched + 1 });
+  store.notify();
+  return original;
+}
+
+function phaseAfterFailure(
+  phase: AutosaveRecovery["phase"],
+  error: unknown,
+): AutosaveRecovery["phase"] {
+  if (error instanceof LeadFormWriteError && error.kind !== "ambiguous") return "reconciliation";
+  return phase === "reconciliation" ? phase : "ambiguous";
+}
+
+function failRecovery(store: RecoveryStore, request: AutosaveRequest, error: unknown): boolean {
+  if (!ownsRequest(store, request)) return false;
+  const { pending, conflicts, phase } = store.read();
+  // The legacy typed "error" has no reliable delivery semantics. Fail
+  // closed until the adapter can distinguish an ambiguous transport result.
+  const conflicted = error instanceof LeadFormWriteError && error.kind === "conflict";
+  store.write({
+    pending: Math.max(0, pending - 1),
+    conflicts: conflicted ? conflicts + 1 : conflicts,
+    phase: phaseAfterFailure(phase, error),
+  });
+  store.notify();
+  return true;
+}
+
+function mismatchRecovery(store: RecoveryStore, request: AutosaveRequest): void {
+  if (!ownsRequest(store, request)) return;
+  store.write({ pending: Math.max(0, store.read().pending - 1), phase: "reconciliation" });
+  store.notify();
+}
+
+// The Lead dismissing a proven-unapplied original releases the barrier.
+function admitAbandon(store: RecoveryStore, token: string): boolean {
+  if (store.read().original === null) return true;
+  if (!provenUnapplied(store.read(), token)) return false;
+  store.write({ original: null });
+  store.publish(null);
+  return true;
+}
+
 // One explicit whole-section operation owns all exact-version competitors.
 // An error is evidence, not settlement: a different response may still succeed.
-export function createSaveRecovery(
-  publish: (state: AutosaveRecovery | null) => void,
-): SaveRecoveryHandle {
-  const state = idleRecoveryState();
-  const notify = () => {
-    const { original, phase, pending } = state;
-    if (!original?.persistedAttempt) return;
-    publish({
-      token: original.persistedAttempt.token,
-      reportSectionId: original.payload.reportSectionId,
-      expectedVersion: original.version,
-      phase,
-      pendingTransports: pending,
-    });
-  };
-  const owns = (request: AutosaveRequest) =>
-    state.original !== null && request.persistedAttempt === state.original.persistedAttempt;
+export function createSaveRecovery(publish: PublishRecovery): SaveRecoveryHandle {
+  const store = createRecoveryStore(publish);
   return {
-    blocked: () => state.original !== null,
-    owns,
+    blocked: () => store.read().original !== null,
+    owns: (request: AutosaveRequest) => ownsRequest(store, request),
     start: (request: AutosaveRequest) => {
-      if (!request.persistedAttempt) return;
-      state.original = captureAutosaveRequest(request);
-      state.phase = "pending";
-      state.pending = 1;
-      state.dispatched = 1;
-      state.conflicts = 0;
-      notify();
+      startRecovery(store, request);
     },
-    retry: (token: string) => {
-      const { original, phase, pending } = state;
-      if (
-        !original ||
-        original.persistedAttempt?.token !== token ||
-        phase === "reconciliation" ||
-        pending > 1
-      )
-        return null;
-      state.pending += 1;
-      state.dispatched += 1;
-      notify();
-      return original;
-    },
-    fail: (request: AutosaveRequest, error: unknown) => {
-      if (!owns(request)) return false;
-      state.pending = Math.max(0, state.pending - 1);
-      // The legacy typed "error" has no reliable delivery semantics. Fail
-      // closed until the adapter can distinguish an ambiguous transport result.
-      if (error instanceof LeadFormWriteError && error.kind === "conflict") state.conflicts += 1;
-      if (error instanceof LeadFormWriteError && error.kind !== "ambiguous")
-        state.phase = "reconciliation";
-      else if (state.phase !== "reconciliation") state.phase = "ambiguous";
-      notify();
-      return true;
-    },
+    retry: (token: string) => retryRecovery(store, token),
+    fail: (request: AutosaveRequest, error: unknown) => failRecovery(store, request, error),
     mismatch: (request: AutosaveRequest) => {
-      if (!owns(request)) return;
-      state.pending = Math.max(0, state.pending - 1);
-      state.phase = "reconciliation";
-      notify();
+      mismatchRecovery(store, request);
     },
     clear: () => {
-      state.original = null;
-      state.pending = 0;
-      publish(null);
+      store.write({ original: null, pending: 0 });
+      store.publish(null);
     },
-    // The Lead dismissing a proven-unapplied original releases the barrier.
-    admitsAbandon: (token: string) => {
-      if (state.original === null) return true;
-      if (!provenUnapplied(state, token)) return false;
-      state.original = null;
-      publish(null);
-      return true;
-    },
+    admitsAbandon: (token: string) => admitAbandon(store, token),
   };
 }

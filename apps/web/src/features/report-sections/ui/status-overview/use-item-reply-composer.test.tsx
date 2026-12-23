@@ -83,7 +83,12 @@ function renderWith(
     </QueryClientProvider>
   );
   const view = render(tree(items));
-  return { read, show: (open: typeof items) => view.rerender(tree(open)) };
+  return {
+    read,
+    show: (open: typeof items) => {
+      view.rerender(tree(open));
+    },
+  };
 }
 
 const sending = (outcome: ItemReplyOutcome) => vi.fn(() => Promise.resolve(outcome));

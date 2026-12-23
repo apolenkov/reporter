@@ -55,11 +55,12 @@ export const useSavedRevisionPin = (
   setSavedRevision: Dispatch<SetStateAction<AiProviderConfigurationRead | null>>;
 } => {
   const [pin, setPin] = useState<SavedRevisionPin | null>(null);
-  const setSavedRevision: Dispatch<SetStateAction<AiProviderConfigurationRead | null>> = (next) =>
+  const setSavedRevision: Dispatch<SetStateAction<AiProviderConfigurationRead | null>> = (next) => {
     setPin((previous) => {
       const value = typeof next === "function" ? next(previous?.revision ?? null) : next;
       return value === null ? null : { revision: value, savedAt: Date.now() };
     });
+  };
   const savedRevision =
     pin !== null &&
     data !== undefined &&

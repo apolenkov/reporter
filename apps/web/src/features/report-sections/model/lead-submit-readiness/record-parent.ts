@@ -16,6 +16,27 @@ export interface RecordParentSeed {
   readonly activityId?: string | undefined;
 }
 
+function rowParent(row: {
+  readonly parent?: RecordParent | undefined;
+  readonly activityId?: string | null | undefined;
+  readonly productId?: string | null | undefined;
+}): RecordParent | undefined {
+  if (row.parent !== undefined) return row.parent;
+  if (row.activityId) return { kind: "activity", id: row.activityId };
+  if (row.productId) return { kind: "product", id: row.productId };
+  return undefined;
+}
+
+// A supplied create seed is an explicit request. When the caller has the
+// current catalog, reject a stale id instead of rebinding it to a default.
+function seededProduct(
+  productId: string,
+  products: readonly { readonly id: string }[],
+): RecordParent {
+  if (!products.some((product) => product.id === productId)) return { kind: "unresolved" };
+  return { kind: "product", id: productId };
+}
+
 // Branch order is not permutable: the seed activity is checked BEFORE the row's
 // product because the item dialog bakes its seed product into the bound row, and
 // an activity-lane create must still win over that baked default. An explicit
@@ -33,16 +54,8 @@ export function resolveRecordParent(
   products: readonly { readonly id: string }[],
 ): RecordParent {
   if (seed.activityId) return { kind: "activity", id: seed.activityId };
-  if (row.parent !== undefined) return row.parent;
-  if (row.activityId) return { kind: "activity", id: row.activityId };
-  if (row.productId) return { kind: "product", id: row.productId };
-  if (seed.productId) {
-    // A supplied create seed is an explicit request. When the caller has the
-    // current catalog, reject a stale id instead of rebinding it to a default.
-    if (!products.some((product) => product.id === seed.productId)) {
-      return { kind: "unresolved" };
-    }
-    return { kind: "product", id: seed.productId };
-  }
+  const owned = rowParent(row);
+  if (owned !== undefined) return owned;
+  if (seed.productId) return seededProduct(seed.productId, products);
   return activities[0] ? { kind: "activity", id: activities[0].id } : { kind: "unresolved" };
 }

@@ -58,12 +58,25 @@ export function getActiveDecisionRecord(
   return record?.kind === "decision" ? record : null;
 }
 
-export function SlideInlineEditorDialogs(props: SlideInlineEditorDialogsProps): JSX.Element {
+function SavingStatus({ isPending }: { readonly isPending: boolean }) {
   const t = useTranslations("siteSlides");
-  const { inlineEditRecord, pendingDeleteRecord } = props;
-  // The three edit dialogs differ only in the record they bind; catalogs and
-  // cancel/delete wiring are identical for all of them.
-  const shared = {
+  if (!isPending) return null;
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      aria-busy="true"
+      className="fixed bottom-4 left-1/2 z-[var(--layer-toast)] -translate-x-1/2 rounded-[var(--radius-pill)] border border-[var(--color-border)] bg-[var(--color-card)] px-3 py-2 text-compact font-semibold text-[var(--color-foreground)] shadow-lg"
+    >
+      {t("inlineEdit.savingStatus")}
+    </div>
+  );
+}
+
+// The three edit dialogs differ only in the record they bind; catalogs and
+// cancel/delete wiring are identical for all of them.
+function sharedDialogProps(props: SlideInlineEditorDialogsProps): SharedDialogProps {
+  return {
     isPending: props.isPending,
     products: props.dialogProducts,
     activities: props.dialogActivities,
@@ -71,18 +84,13 @@ export function SlideInlineEditorDialogs(props: SlideInlineEditorDialogsProps): 
     onCancel: props.onCancelEdit,
     onDelete: props.onRequestDelete,
   };
+}
+
+function RecordEditDialogs(props: SlideInlineEditorDialogsProps) {
+  const { inlineEditRecord } = props;
+  const shared = sharedDialogProps(props);
   return (
     <>
-      {props.isPending && (
-        <div
-          role="status"
-          aria-live="polite"
-          aria-busy="true"
-          className="fixed bottom-4 left-1/2 z-[var(--layer-toast)] -translate-x-1/2 rounded-[var(--radius-pill)] border border-[var(--color-border)] bg-[var(--color-card)] px-3 py-2 text-compact font-semibold text-[var(--color-foreground)] shadow-lg"
-        >
-          {t("inlineEdit.savingStatus")}
-        </div>
-      )}
       <InlineItemDialog
         {...shared}
         record={getActiveItemRecord(inlineEditRecord)}
@@ -102,6 +110,17 @@ export function SlideInlineEditorDialogs(props: SlideInlineEditorDialogsProps): 
         currentUserName={props.currentUserName}
         onSave={props.onDecisionSave}
       />
+    </>
+  );
+}
+
+export function SlideInlineEditorDialogs(props: SlideInlineEditorDialogsProps): JSX.Element {
+  const t = useTranslations("siteSlides");
+  const { pendingDeleteRecord } = props;
+  return (
+    <>
+      <SavingStatus isPending={props.isPending} />
+      <RecordEditDialogs {...props} />
       <ConfirmDeleteDialog
         isPending={props.isPending}
         open={pendingDeleteRecord !== null}
@@ -116,121 +135,67 @@ export function SlideInlineEditorDialogs(props: SlideInlineEditorDialogsProps): 
   );
 }
 
-function InlineItemDialog({
-  isPending,
-  record,
-  currentUserName,
-  products,
-  activities,
-  ranks,
-  risks,
-  stagesForProduct,
-  onSave,
-  onCancel,
-  onDelete,
-}: {
+interface SharedDialogProps {
   readonly isPending: boolean;
+  readonly products: ReturnType<typeof toDialogProducts>;
+  readonly activities: ReturnType<typeof toDialogActivities>;
+  readonly stagesForProduct: (productId: string) => readonly string[];
+  readonly onCancel: () => void;
+  readonly onDelete: () => void;
+}
+
+interface ItemDialogProps extends SharedDialogProps {
   readonly record: SlideInlineItemRecord | null;
   readonly currentUserName?: string | undefined;
-  readonly products: ReturnType<typeof toDialogProducts>;
-  readonly activities: ReturnType<typeof toDialogActivities>;
   readonly ranks: ReturnType<typeof ownPeriodRanks>;
   readonly risks: ReturnType<typeof toDialogRisks>;
-  readonly stagesForProduct: (productId: string) => readonly string[];
   readonly onSave: (next: KanbanItem) => void;
-  readonly onCancel: () => void;
-  readonly onDelete: () => void;
-}) {
+}
+
+function InlineItemDialog({ record, ranks, ...passed }: ItemDialogProps) {
   return (
     <ItemEditDialog
-      isPending={isPending}
       key={record ? `slide-item-${record.ref.stableId}` : "slide-item"}
+      {...passed}
       open={record !== null}
       item={record?.item ?? null}
-      products={products}
-      activities={activities}
       week={record?.week ?? "current"}
-      currentUserName={currentUserName}
-      stagesForProduct={stagesForProduct}
       ownPeriodRanks={ranks}
-      risks={risks}
-      onSave={onSave}
-      onCancel={onCancel}
-      onDelete={onDelete}
     />
   );
 }
 
-function InlineRiskDialog({
-  isPending,
-  record,
-  products,
-  activities,
-  stagesForProduct,
-  onSave,
-  onCancel,
-  onDelete,
-}: {
-  readonly isPending: boolean;
+interface RiskDialogProps extends SharedDialogProps {
   readonly record: SlideInlineRiskRecord | null;
-  readonly products: ReturnType<typeof toDialogProducts>;
-  readonly activities: ReturnType<typeof toDialogActivities>;
-  readonly stagesForProduct: (productId: string) => readonly string[];
   readonly onSave: (next: RiskEntry) => void;
-  readonly onCancel: () => void;
-  readonly onDelete: () => void;
-}) {
+}
+
+function InlineRiskDialog({ record, ...passed }: RiskDialogProps) {
   return (
     <RiskEditDialog
-      isPending={isPending}
       key={record ? `slide-risk-${record.ref.stableId}` : "slide-risk"}
+      {...passed}
       open={record !== null}
       risk={record?.risk ?? null}
-      products={products}
-      activities={activities}
-      stagesForProduct={stagesForProduct}
-      onSave={onSave}
-      onCancel={onCancel}
-      onDelete={onDelete}
     />
   );
 }
 
-function InlineDecisionDialog({
-  isPending,
-  record,
-  currentUserName,
-  products,
-  activities,
-  stagesForProduct,
-  onSave,
-  onCancel,
-  onDelete,
-}: {
-  readonly isPending: boolean;
+interface DecisionDialogProps extends SharedDialogProps {
   readonly record: SlideInlineDecisionRecord | null;
   readonly currentUserName?: string | undefined;
-  readonly products: ReturnType<typeof toDialogProducts>;
-  readonly activities: ReturnType<typeof toDialogActivities>;
-  readonly stagesForProduct: (productId: string) => readonly string[];
   readonly onSave: (next: DecisionEntry) => void;
-  readonly onCancel: () => void;
-  readonly onDelete: () => void;
-}) {
+}
+
+function InlineDecisionDialog({ record, currentUserName, ...passed }: DecisionDialogProps) {
   return (
     <DecisionEditDialog
-      isPending={isPending}
       key={record ? `slide-decision-${record.ref.stableId}` : "slide-decision"}
+      {...passed}
       open={record !== null}
       decision={record?.decision ?? null}
       defaultOwner={currentUserName}
-      stagesForProduct={stagesForProduct}
-      products={products}
-      activities={activities}
-      defaultProductId={products[0]?.id}
-      onSave={onSave}
-      onCancel={onCancel}
-      onDelete={onDelete}
+      defaultProductId={passed.products[0]?.id}
     />
   );
 }

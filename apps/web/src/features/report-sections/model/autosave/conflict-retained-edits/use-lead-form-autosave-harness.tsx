@@ -52,6 +52,39 @@ export function makeAutosaveResponse(
   });
 }
 
+function recordingWritePort(
+  mutationFn: (vars: LeadFormDraftSaveInput) => Promise<ReportSectionReadModel>,
+  saved: () => void,
+) {
+  const calls: LeadFormDraftSaveInput[] = [];
+  const writePort = new InMemoryLeadFormWriteAdapter({
+    saveDraft: async (input) => {
+      calls.push(input);
+      const section = await mutationFn(input);
+      saved();
+      return section;
+    },
+    submit: () => Promise.reject(new Error("Unexpected submit")),
+  });
+  return { calls, writePort };
+}
+
+function harnessProviders(queryClient: QueryClient) {
+  const { proxy } = createMockTRPC([
+    { path: ["reports", "getActive"] },
+    { path: ["reports", "myHistory"] },
+    { path: ["leadForm", "byPeriod"] },
+  ]);
+  function wrapper({ children }: { children: ReactNode }) {
+    return (
+      <QueryClientProvider client={queryClient}>
+        <TRPCProxyContext.Provider value={proxy}>{children}</TRPCProxyContext.Provider>
+      </QueryClientProvider>
+    );
+  }
+  return { proxy, wrapper };
+}
+
 export function buildAutosaveHarness(
   opts: {
     mutationFn?: (vars: LeadFormDraftSaveInput) => Promise<ReportSectionReadModel>;
@@ -62,37 +95,15 @@ export function buildAutosaveHarness(
   queryClient: QueryClient;
   writePort: InMemoryLeadFormWriteAdapter;
 } {
-  const calls: LeadFormDraftSaveInput[] = [];
   const userMutationFn =
     opts.mutationFn ??
     ((request: LeadFormDraftSaveInput) => Promise.resolve(makeAutosaveResponse(request)));
-  const { proxy } = createMockTRPC([
-    { path: ["reports", "getActive"] },
-    { path: ["reports", "myHistory"] },
-    { path: ["leadForm", "byPeriod"] },
-  ]);
-
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
-
-  const writePort = new InMemoryLeadFormWriteAdapter({
-    saveDraft: async (input) => {
-      calls.push(input);
-      const saved = await userMutationFn(input);
-      invalidateLeadForm(queryClient, proxy);
-      return saved;
-    },
-    submit: () => Promise.reject(new Error("Unexpected submit")),
+  const { proxy, wrapper } = harnessProviders(queryClient);
+  const { calls, writePort } = recordingWritePort(userMutationFn, () => {
+    invalidateLeadForm(queryClient, proxy);
   });
-
-  function wrapper({ children }: { children: ReactNode }) {
-    return (
-      <QueryClientProvider client={queryClient}>
-        <TRPCProxyContext.Provider value={proxy}>{children}</TRPCProxyContext.Provider>
-      </QueryClientProvider>
-    );
-  }
-
   return { wrapper, calls, queryClient, writePort };
 }

@@ -101,14 +101,30 @@ export function offsetUnitFactor(unit: OffsetUnit): number {
 
 export function getOffsetUnit(minutes: number): OffsetUnit {
   const abs = Math.abs(minutes);
-  if (abs > 0 && abs % MINUTES_PER_HOUR === 0 && abs <= MAX_HOUR_OFFSET_MINUTES) return "hours";
-  if (abs > 0 && abs % MINUTES_PER_DAY === 0) return "days";
-  if (abs > 0 && abs % MINUTES_PER_HOUR === 0) return "hours";
-  return "minutes";
+  if (abs <= 0) return "minutes";
+  const wholeHours = abs % MINUTES_PER_HOUR === 0;
+  if (wholeHours && abs <= MAX_HOUR_OFFSET_MINUTES) return "hours";
+  if (abs % MINUTES_PER_DAY === 0) return "days";
+  return wholeHours ? "hours" : "minutes";
 }
 
 export function getOffsetAmount(minutes: number, unit: OffsetUnit): number {
   return Math.abs(minutes) / offsetUnitFactor(unit);
+}
+
+const TIMING_KEYS = {
+  hours: { before: "reminders.timing.hoursBefore", after: "reminders.timing.hoursAfter" },
+  days: { before: "reminders.timing.daysBefore", after: "reminders.timing.daysAfter" },
+  minutes: { before: "reminders.timing.minutesBefore", after: "reminders.timing.minutesAfter" },
+} as const;
+
+// Hours win up to their limit, then whole days, then plain minutes.
+function timingAmount(abs: number): { unit: OffsetUnit; count: number } {
+  if (abs % MINUTES_PER_HOUR === 0 && abs <= MAX_HOUR_OFFSET_MINUTES) {
+    return { unit: "hours", count: abs / MINUTES_PER_HOUR };
+  }
+  if (abs % MINUTES_PER_DAY === 0) return { unit: "days", count: abs / MINUTES_PER_DAY };
+  return { unit: "minutes", count: abs };
 }
 
 export function formatPolicyTiming(
@@ -119,26 +135,8 @@ export function formatPolicyTiming(
   const minutes = policy.offsetMinutes;
   if (minutes === 0) return t("reminders.timing.atDeadline");
 
-  const abs = Math.abs(minutes);
-  const before = minutes < 0;
-
-  if (abs % MINUTES_PER_HOUR === 0 && abs <= MAX_HOUR_OFFSET_MINUTES) {
-    const count = abs / MINUTES_PER_HOUR;
-    return before
-      ? t("reminders.timing.hoursBefore", { count })
-      : t("reminders.timing.hoursAfter", { count });
-  }
-
-  if (abs % MINUTES_PER_DAY === 0) {
-    const count = abs / MINUTES_PER_DAY;
-    return before
-      ? t("reminders.timing.daysBefore", { count })
-      : t("reminders.timing.daysAfter", { count });
-  }
-
-  return before
-    ? t("reminders.timing.minutesBefore", { count: abs })
-    : t("reminders.timing.minutesAfter", { count: abs });
+  const { unit, count } = timingAmount(Math.abs(minutes));
+  return t(TIMING_KEYS[unit][minutes < 0 ? "before" : "after"], { count });
 }
 
 export function formatValidityWindow(

@@ -29,53 +29,68 @@ export interface ItemDialogStackProps {
   readonly pauseDialog?: ReactNode;
 }
 
-export function ItemDialogStack({
+type StackItemEditorProps = Omit<
+  ItemDialogStackProps,
+  "pendingDelete" | "onConfirmDelete" | "onCancelDelete" | "pauseDialog"
+>;
+
+// Every prop not renamed here reaches the editor under the same name.
+function StackItemEditor({
   dialogKey,
-  open,
   editItem,
-  products,
-  activities,
-  week,
-  currentUserName,
   createSeedProductId,
   createSeedActivityId,
-  stagesForProduct,
-  ownPeriodRanks,
-  risks,
-  onSave,
-  onCancel,
+  ...editor
+}: StackItemEditorProps): JSX.Element {
+  return (
+    <ItemEditDialog
+      {...editor}
+      key={dialogKey}
+      item={editItem}
+      defaultProductId={createSeedProductId}
+      defaultActivityId={createSeedActivityId}
+    />
+  );
+}
+
+function StackDeleteDialog({
+  week,
+  pendingDelete,
+  onConfirmDelete,
+  onCancelDelete,
+}: Pick<
+  ItemDialogStackProps,
+  "week" | "pendingDelete" | "onConfirmDelete" | "onCancelDelete"
+>): JSX.Element {
+  const t = useTranslations("leadOverview");
+  return (
+    <ConfirmDeleteDialog
+      open={pendingDelete !== null}
+      title={week === "next" ? t("ed.dn") : t("ed.di")}
+      preview={pendingDelete?.text ?? ""}
+      subtitle={pendingDelete ? t("ed.fp", { name: pendingDelete.productName }) : undefined}
+      onConfirm={onConfirmDelete}
+      onCancel={onCancelDelete}
+    />
+  );
+}
+
+export function ItemDialogStack({
   pendingDelete,
   onConfirmDelete,
   onCancelDelete,
   pauseDialog,
+  ...editor
 }: ItemDialogStackProps): JSX.Element {
-  const t = useTranslations("leadOverview");
   return (
     <>
-      <ItemEditDialog
-        key={dialogKey}
-        open={open}
-        item={editItem}
-        products={products}
-        activities={activities}
-        week={week}
-        currentUserName={currentUserName}
-        defaultProductId={createSeedProductId}
-        defaultActivityId={createSeedActivityId}
-        stagesForProduct={stagesForProduct}
-        ownPeriodRanks={ownPeriodRanks}
-        risks={risks}
-        onSave={onSave}
-        onCancel={onCancel}
-      />
+      <StackItemEditor {...editor} />
 
-      <ConfirmDeleteDialog
-        open={pendingDelete !== null}
-        title={week === "next" ? t("ed.dn") : t("ed.di")}
-        preview={pendingDelete?.text ?? ""}
-        subtitle={pendingDelete ? t("ed.fp", { name: pendingDelete.productName }) : undefined}
-        onConfirm={onConfirmDelete}
-        onCancel={onCancelDelete}
+      <StackDeleteDialog
+        week={editor.week}
+        pendingDelete={pendingDelete}
+        onConfirmDelete={onConfirmDelete}
+        onCancelDelete={onCancelDelete}
       />
 
       {pauseDialog}

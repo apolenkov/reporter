@@ -33,7 +33,9 @@ it("captures dispatched payload before later in-place draft edits", async () => 
   const { wrapper, writePort } = buildHarness({
     mutationFn: (request) =>
       new Promise((resolve) => {
-        resolveSave = () => resolve(makeResponse(request));
+        resolveSave = () => {
+          resolve(makeResponse(request));
+        };
       }),
   });
   const payload = makePayload("original");

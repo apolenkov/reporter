@@ -17,14 +17,14 @@ function makeWrapper(proxy: unknown) {
   const qc = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
-  function Wrapper({ children }: { readonly children: ReactNode }) {
+  function wrapper({ children }: { readonly children: ReactNode }) {
     return createElement(
       QueryClientProvider,
       { client: qc },
       createElement(TRPCProxyContext.Provider, { value: proxy as never }, children),
     );
   }
-  return { qc, Wrapper };
+  return { qc, wrapper };
 }
 
 describe("createMockTRPC — pathFilter shape (contract pin)", () => {
@@ -161,7 +161,9 @@ describe("createMockTRPC — pending descriptor", () => {
         .queryFn()
         .then(() => "resolved"),
       new Promise<string>((resolve) => {
-        setTimeout(() => resolve("still-pending"), 20);
+        setTimeout(() => {
+          resolve("still-pending");
+        }, 20);
       }),
     ]);
 

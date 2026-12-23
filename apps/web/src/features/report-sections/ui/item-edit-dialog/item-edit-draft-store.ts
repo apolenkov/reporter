@@ -77,6 +77,26 @@ function initialStages(args: ItemEditDraftSeed, productId: string | undefined, i
     return [...stageNames];
   return args.stagesForProduct?.(productId).slice(0, 1) ?? [];
 }
+
+function seedParent(args: ItemEditDraftSeed, initial: KanbanItem): RecordParent {
+  const isCreate = args.item === null;
+  return resolveRecordParent(
+    initial,
+    {
+      activityId: isCreate ? args.defaultActivityId : undefined,
+      productId: isCreate ? args.defaultProductId : undefined,
+    },
+    args.activities,
+    args.products,
+  );
+}
+
+function startingStatus(args: ItemEditDraftSeed, initial: KanbanItem): ItemStatus {
+  return args.contextualEntry && args.item === null && args.week === "current"
+    ? "completed"
+    : initial.status;
+}
+
 function seedDraft(args: ItemEditDraftSeed) {
   const isCreate = args.item === null;
   const initial = resolveInitialItem({
@@ -87,21 +107,12 @@ function seedDraft(args: ItemEditDraftSeed) {
       : undefined,
     currentUserName: args.currentUserName,
   });
-  const parent = resolveRecordParent(
-    initial,
-    {
-      activityId: isCreate ? args.defaultActivityId : undefined,
-      productId: isCreate ? args.defaultProductId : undefined,
-    },
-    args.activities,
-    args.products,
-  );
+  const parent = seedParent(args, initial);
   const productId = parent.kind === "product" ? parent.id : undefined;
   const snapshot: ItemEditDraftFields = {
     text: initial.text,
     nextStepText: initial.nextStepText ?? "",
-    status:
-      args.contextualEntry && isCreate && args.week === "current" ? "completed" : initial.status,
+    status: startingStatus(args, initial),
     pausedReason: args.item?.pausedReason ?? "",
     parent,
     priorityRank: args.item?.priorityRank ?? null,
@@ -110,28 +121,76 @@ function seedDraft(args: ItemEditDraftSeed) {
   return { isCreate, initial, snapshot };
 }
 
+type UpdateDraft = <Key extends keyof ItemEditDraftFields>(
+  key: Key,
+  value: SetStateAction<ItemEditDraftFields[Key]>,
+) => void;
+
+// The one mutable holder of an open composer; everything else reads through it.
+function createDraftCell(seeded: ItemEditDraftFields) {
+  // statusChosen is true once the lead picked a progress themselves: a later
+  // week switch must not replace that choice with the week's starting progress.
+  const state = { snapshot: seeded, statusChosen: false };
+  const listeners = new Set<() => void>();
+  const publish = (next: ItemEditDraftFields) => {
+    state.snapshot = next;
+    listeners.forEach((listener) => {
+      listener();
+    });
+  };
+  const update: UpdateDraft = (key, value) => {
+    const previous = state.snapshot;
+    const next = typeof value === "function" ? value(previous[key]) : value;
+    if (!Object.is(next, previous[key])) publish({ ...previous, [key]: next });
+  };
+  const choose = (statusChosen: boolean) => {
+    state.statusChosen = statusChosen;
+  };
+  const subscribe = (listener: () => void) => {
+    listeners.add(listener);
+    return () => {
+      listeners.delete(listener);
+    };
+  };
+  return { state, publish, update, choose, subscribe };
+}
+
+function draftSetters(update: UpdateDraft, choose: () => void): ItemEditDraftSetters {
+  return {
+    setText: (value: SetStateAction<string>) => {
+      update("text", value);
+    },
+    setNextStepText: (value: SetStateAction<string>) => {
+      update("nextStepText", value);
+    },
+    setStatus: (value: SetStateAction<ItemStatus>) => {
+      choose();
+      update("status", value);
+    },
+    // The week's starting progress; never counts as the lead's own choice.
+    setStartingStatus: (value: ItemStatus) => {
+      update("status", value);
+    },
+    setPausedReason: (value: SetStateAction<string>) => {
+      update("pausedReason", value);
+    },
+    setParent: (value: SetStateAction<RecordParent>) => {
+      update("parent", value);
+    },
+    setPriorityRank: (value: SetStateAction<number | null>) => {
+      update("priorityRank", value);
+    },
+    setStageNames: (value: SetStateAction<string[]>) => {
+      update("stageNames", value);
+    },
+  };
+}
+
 // Owned by one open composer, never shared between users or report sessions.
 // Keeping it above a timeline row preserves input when save echoes re-key rows.
 export function createItemEditDraftStore(args: ItemEditDraftSeed): ItemEditDraftStore {
-  const { isCreate, initial, snapshot } = seedDraft(args);
-  // statusChosen is true once the lead picked a progress themselves: a later
-  // week switch must not replace that choice with the week's starting progress.
-  const state: { snapshot: ItemEditDraftFields; statusChosen: boolean } = {
-    snapshot,
-    statusChosen: false,
-  };
-  const baseline = state.snapshot;
-  const listeners = new Set<() => void>();
-  const update = <Key extends keyof ItemEditDraftFields>(
-    key: Key,
-    value: SetStateAction<ItemEditDraftFields[Key]>,
-  ): void => {
-    const previous = state.snapshot;
-    const next = typeof value === "function" ? value(previous[key]) : value;
-    if (Object.is(next, previous[key])) return;
-    state.snapshot = { ...previous, [key]: next };
-    listeners.forEach((listener) => listener());
-  };
+  const { isCreate, initial, snapshot: baseline } = seedDraft(args);
+  const { state, publish, update, choose, subscribe } = createDraftCell(baseline);
   return {
     initial,
     baseline,
@@ -142,30 +201,12 @@ export function createItemEditDraftStore(args: ItemEditDraftSeed): ItemEditDraft
     getSnapshot: () => state.snapshot,
     isStatusChosen: () => state.statusChosen,
     restoreSnapshot: (snapshot: ItemEditDraftFields, statusChosen: boolean) => {
-      state.statusChosen = statusChosen;
-      if (state.snapshot === snapshot) return;
-      state.snapshot = snapshot;
-      listeners.forEach((listener) => listener());
+      choose(statusChosen);
+      if (state.snapshot !== snapshot) publish(snapshot);
     },
-    subscribe: (listener: () => void) => {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
-    setters: {
-      setText: (value: SetStateAction<string>) => update("text", value),
-      setNextStepText: (value: SetStateAction<string>) => update("nextStepText", value),
-      setStatus: (value: SetStateAction<ItemStatus>) => {
-        state.statusChosen = true;
-        update("status", value);
-      },
-      // The week's starting progress; never counts as the lead's own choice.
-      setStartingStatus: (value: ItemStatus) => update("status", value),
-      setPausedReason: (value: SetStateAction<string>) => update("pausedReason", value),
-      setParent: (value: SetStateAction<RecordParent>) => update("parent", value),
-      setPriorityRank: (value: SetStateAction<number | null>) => update("priorityRank", value),
-      setStageNames: (value: SetStateAction<string[]>) => update("stageNames", value),
-    },
+    subscribe,
+    setters: draftSetters(update, () => {
+      choose(true);
+    }),
   };
 }

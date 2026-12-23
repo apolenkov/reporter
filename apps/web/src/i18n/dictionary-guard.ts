@@ -7,27 +7,33 @@ import {
   isPoundElement,
   isSelectElement,
   isTagElement,
+  type MessageFormatElement,
   parse,
 } from "@formatjs/icu-messageformat-parser";
 
 export const DICTIONARY_MAX_BYTES = 20_000;
 
+function isMessageGroup(messages: unknown): messages is object {
+  return messages !== null && typeof messages === "object" && !Array.isArray(messages);
+}
+
 export function flattenMessages(messages: unknown, prefix = ""): ReadonlyMap<string, string> {
-  const entries = new Map<string, string>();
-  if (typeof messages === "string") {
-    entries.set(prefix, messages);
-    return entries;
+  if (typeof messages === "string") return new Map([[prefix, messages]]);
+  if (!isMessageGroup(messages)) return new Map();
+  return new Map(
+    Object.entries(messages).flatMap(([key, value]) => {
+      const path = prefix.length === 0 ? key : `${prefix}.${key}`;
+      return [...flattenMessages(value, path)];
+    }),
+  );
+}
+
+function childElements(element: MessageFormatElement): readonly MessageFormatElement[] {
+  if (isTagElement(element)) return element.children;
+  if (isSelectElement(element) || isPluralElement(element)) {
+    return Object.values(element.options).flatMap((option) => option.value);
   }
-  if (messages === null || typeof messages !== "object" || Array.isArray(messages)) {
-    return entries;
-  }
-  for (const [key, value] of Object.entries(messages)) {
-    const path = prefix.length === 0 ? key : `${prefix}.${key}`;
-    for (const [nestedKey, nestedValue] of flattenMessages(value, path)) {
-      entries.set(nestedKey, nestedValue);
-    }
-  }
-  return entries;
+  return [];
 }
 
 // Extracts every ICU argument, including variables nested inside plural, select
@@ -38,10 +44,7 @@ export function icuArguments(message: string): ReadonlySet<string> {
   const pending = [...parse(message)];
   for (const element of pending) {
     if (!isLiteralElement(element) && !isPoundElement(element)) names.add(element.value);
-    if (isTagElement(element)) pending.push(...element.children);
-    if (isSelectElement(element) || isPluralElement(element)) {
-      pending.push(...Object.values(element.options).flatMap((option) => option.value));
-    }
+    pending.push(...childElements(element));
   }
   return names;
 }

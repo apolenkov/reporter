@@ -85,8 +85,7 @@ function editCommitment(draft: ReturnType<typeof useLeadFormDraftCore>, nextStep
 
 function savedSection(
   section: ReportSectionReadModel,
-  id: string,
-  nextStepText: string,
+  { id, nextStepText }: { id: string; nextStepText: string },
   version: number,
 ) {
   return {
@@ -120,10 +119,14 @@ describe("draft save echo with recreated database rows", () => {
   it("preserves a dirty draft when the same server payload advances version", async () => {
     vi.useFakeTimers();
     const initial = makeSection();
-    const saveDraft = vi.fn().mockResolvedValue(savedSection(initial, ITEM, "Local commitment", 3));
+    const saveDraft = vi
+      .fn()
+      .mockResolvedValue(savedSection(initial, { id: ITEM, nextStepText: "Local commitment" }, 3));
     const { result, rerender, refetchSection } = renderDraft(initial, saveDraft);
 
-    act(() => editCommitment(result.current, "Local commitment"));
+    act(() => {
+      editCommitment(result.current, "Local commitment");
+    });
     expect(result.current.autosave.dirty).toBe(true);
 
     rerender({ section: { ...initial, version: 2 } });
@@ -160,13 +163,19 @@ describe("draft save echo with recreated database rows", () => {
           },
         ],
       };
-      const saved = savedSection(serverSection, SAVED_ITEM, "Next commitment", 2);
+      const saved = savedSection(
+        serverSection,
+        { id: SAVED_ITEM, nextStepText: "Next commitment" },
+        2,
+      );
       const saveDraft = vi.fn().mockResolvedValue({
         ...saved,
         items: reordered ? saved.items.toReversed() : saved.items,
       });
       const { result } = renderDraft(serverSection, saveDraft);
-      act(() => editCommitment(result.current, "Next commitment"));
+      act(() => {
+        editCommitment(result.current, "Next commitment");
+      });
       await act(() => result.current.autosave.forceSave());
       expect(result.current.draft?.items[0]).toMatchObject({
         id: SAVED_ITEM,
@@ -197,17 +206,25 @@ describe("draft save echo with recreated database rows", () => {
       const saveDraft = vi
         .fn<LeadFormWritePort["saveDraft"]>()
         .mockImplementationOnce(() => first.promise)
-        .mockResolvedValueOnce(savedSection(serverSection, FINAL_ITEM, "Newest commitment", 3));
+        .mockResolvedValueOnce(
+          savedSection(serverSection, { id: FINAL_ITEM, nextStepText: "Newest commitment" }, 3),
+        );
       const { result } = renderDraft(serverSection, saveDraft);
-      act(() => editCommitment(result.current, "First commitment"));
+      act(() => {
+        editCommitment(result.current, "First commitment");
+      });
       let firstSave: Promise<void> | undefined;
       act(() => {
         firstSave = result.current.autosave.forceSave();
       });
-      act(() => editCommitment(result.current, "Newest commitment"));
+      act(() => {
+        editCommitment(result.current, "Newest commitment");
+      });
       await act(() => result.current.autosave.forceSave());
       await act(async () => {
-        first.resolve(savedSection(serverSection, SAVED_ITEM, "First commitment", 2));
+        first.resolve(
+          savedSection(serverSection, { id: SAVED_ITEM, nextStepText: "First commitment" }, 2),
+        );
         await firstSave;
       });
       expect(saveDraft.mock.calls[1]?.[0].items[0]).toMatchObject({
@@ -372,14 +389,15 @@ describe("draft save echo for decisions the server re-owns", () => {
         ...initial,
         decisions: [{ ...decision, owner: initial.authorName }],
       },
-      SAVED_ITEM,
-      "Next commitment",
+      { id: SAVED_ITEM, nextStepText: "Next commitment" },
       2,
     );
     const saveDraft = vi.fn().mockResolvedValue(saved);
     const { result } = renderDraft(initial, saveDraft);
 
-    act(() => editCommitment(result.current, "Next commitment"));
+    act(() => {
+      editCommitment(result.current, "Next commitment");
+    });
     await act(() => result.current.autosave.forceSave());
     await act(() => vi.advanceTimersByTimeAsync(20_000));
 

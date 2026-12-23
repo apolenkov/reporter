@@ -16,7 +16,9 @@ vi.mock("sonner", () => ({
 vi.mock("../../lib/errors/client-error-reporting", () => ({
   logClientError: vi.fn(),
   // Returns "<prefix>." so tests can assert the exact forwarded string.
-  formatClientErrorMessage: vi.fn((prefix: string, _error: unknown): string => `${prefix}.`),
+  formatClientErrorMessage: vi.fn<(prefix: string, error: unknown) => string>(
+    (prefix) => `${prefix}.`,
+  ),
 }));
 
 function makeWrapper() {
@@ -43,7 +45,7 @@ describe("useQueryErrorHandler", () => {
     const error = new Error("load failed");
 
     const { rerender } = renderHook(
-      ({ isError }: { isError: boolean }) =>
+      ({ isError }: { isError: boolean }) => {
         useQueryErrorHandler(
           { isError, isSuccess: !isError, error: isError ? error : null },
           {
@@ -52,7 +54,8 @@ describe("useQueryErrorHandler", () => {
             procedure: "leadForm.byPeriod",
             context: { reportId: "rep-1", role: "lead" },
           },
-        ),
+        );
+      },
       { wrapper: Wrapper, initialProps: { isError: false } },
     );
 
@@ -74,7 +77,7 @@ describe("useQueryErrorHandler", () => {
     const error = new Error("load failed");
 
     renderHook(
-      () =>
+      () => {
         useQueryErrorHandler(
           { isError: true, isSuccess: false, error },
           {
@@ -83,7 +86,8 @@ describe("useQueryErrorHandler", () => {
             procedure: "leadForm.byPeriod",
             toastPrefix: "Failed to load form",
           },
-        ),
+        );
+      },
       { wrapper: Wrapper },
     );
 
@@ -98,7 +102,7 @@ describe("useQueryErrorHandler", () => {
     const error = new Error("load failed");
 
     renderHook(
-      () =>
+      () => {
         useQueryErrorHandler(
           { isError: true, isSuccess: false, error },
           {
@@ -107,7 +111,8 @@ describe("useQueryErrorHandler", () => {
             procedure: "reports.getActive",
             // no toastPrefix
           },
-        ),
+        );
+      },
       { wrapper: Wrapper },
     );
 
@@ -120,7 +125,7 @@ describe("useQueryErrorHandler", () => {
     const error = new Error("load failed");
 
     const { rerender } = renderHook(
-      ({ isError }: { isError: boolean }) =>
+      ({ isError }: { isError: boolean }) => {
         useQueryErrorHandler(
           { isError, isSuccess: !isError, error: isError ? error : null },
           {
@@ -129,7 +134,8 @@ describe("useQueryErrorHandler", () => {
             procedure: "leadForm.byPeriod",
             toastPrefix: "Failed to load form",
           },
-        ),
+        );
+      },
       { wrapper: Wrapper, initialProps: { isError: false } },
     );
 
@@ -148,7 +154,7 @@ describe("useQueryErrorHandler", () => {
     const error = new Error("load failed");
 
     const { rerender } = renderHook(
-      ({ ctx }: { ctx: Record<string, unknown> }) =>
+      ({ ctx }: { ctx: Record<string, unknown> }) => {
         useQueryErrorHandler(
           { isError: true, isSuccess: false, error },
           {
@@ -158,7 +164,8 @@ describe("useQueryErrorHandler", () => {
             context: ctx,
             toastPrefix: "Failed to load form",
           },
-        ),
+        );
+      },
       {
         wrapper: Wrapper,
         initialProps: { ctx: { reportId: "rep-1" } },
@@ -188,8 +195,9 @@ describe("useQueryErrorHandler", () => {
         state: { isError: boolean; isSuccess: boolean; error: Error | null };
       } = { state: { isError: true, isSuccess: false, error: first } };
       const { rerender } = renderHook(
-        ({ state }: { state: { isError: boolean; isSuccess: boolean; error: Error | null } }) =>
-          useQueryErrorHandler(state, opts),
+        ({ state }: { state: { isError: boolean; isSuccess: boolean; error: Error | null } }) => {
+          useQueryErrorHandler(state, opts);
+        },
         { initialProps },
       );
       if (pendingRetry) rerender({ state: { isError: false, isSuccess: false, error: null } });

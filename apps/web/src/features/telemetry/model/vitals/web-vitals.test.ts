@@ -14,7 +14,9 @@ import { reportWebVitals } from "./web-vitals";
 
 describe("reportWebVitals", () => {
   it("absorbs a rejected web-vitals chunk import", async () => {
-    expect(() => reportWebVitals()).not.toThrow();
+    expect(() => {
+      reportWebVitals();
+    }).not.toThrow();
     await Promise.resolve();
   });
 });

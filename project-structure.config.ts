@@ -406,6 +406,7 @@ const folderTree: FolderTree = {
               alarms: {},
               autosave: {
                 "conflict-retained-edits": {},
+                "save-engine": {},
                 "unsaved-edits": {},
                 "use-lead-form-autosave": {},
               },

@@ -47,6 +47,37 @@ function isProtectedPath(pathname: string): boolean {
   );
 }
 
+// Cookie-shape gate (defense-in-depth, NOT a signature check).
+//
+// We deliberately do NOT verify the JWT signature here — that remains
+// the API's responsibility on every request. The proxy's job is to
+// catch obviously malformed or empty cookies (e.g. stale value from a
+// logout race, manual tampering, an empty string from a buggy
+// Set-Cookie) before incurring an SSR roundtrip.
+//
+// A valid JWT has three base64-encoded segments separated by dots
+// (header.payload.signature). 20 chars is a conservative lower bound
+// (real tokens are several hundred chars); anything shorter is
+// definitionally not a JWT.
+function hasSessionCookieShape(request: NextRequest): boolean {
+  const cookieValue = request.cookies.get(AUTH_COOKIE_NAME)?.value;
+  return (
+    !!cookieValue &&
+    cookieValue.length > MIN_JWT_LENGTH &&
+    cookieValue.split(".").length === JWT_SEGMENT_COUNT
+  );
+}
+
+// No session — redirect to '/' (the login page) with the original path
+// preserved as ?next=<path>. URLSearchParams.set encodes the value, so
+// slashes and query strings are properly escaped.
+function redirectToLogin(request: NextRequest): NextResponse {
+  const loginUrl = new URL("/", request.url);
+  const originalPath = request.nextUrl.pathname + request.nextUrl.search;
+  loginUrl.searchParams.set("next", originalPath);
+  return NextResponse.redirect(loginUrl, HTTP_TEMPORARY_REDIRECT);
+}
+
 export default function proxy(request: NextRequest): NextResponse {
   const reporterPath = legacyReporterPath(request.nextUrl.pathname);
   if (reporterPath !== null) {
@@ -61,34 +92,11 @@ export default function proxy(request: NextRequest): NextResponse {
     return NextResponse.next();
   }
 
-  // Cookie-shape gate (defense-in-depth, NOT a signature check).
-  //
-  // We deliberately do NOT verify the JWT signature here — that remains
-  // the API's responsibility on every request. The proxy's job is to
-  // catch obviously malformed or empty cookies (e.g. stale value from a
-  // logout race, manual tampering, an empty string from a buggy
-  // Set-Cookie) before incurring an SSR roundtrip.
-  //
-  // A valid JWT has three base64-encoded segments separated by dots
-  // (header.payload.signature). 20 chars is a conservative lower bound
-  // (real tokens are several hundred chars); anything shorter is
-  // definitionally not a JWT.
-  const cookieValue = request.cookies.get(AUTH_COOKIE_NAME)?.value;
-  const hasValidCookieShape =
-    !!cookieValue &&
-    cookieValue.length > MIN_JWT_LENGTH &&
-    cookieValue.split(".").length === JWT_SEGMENT_COUNT;
-  if (hasValidCookieShape) {
+  if (hasSessionCookieShape(request)) {
     return NextResponse.next();
   }
 
-  // No session — redirect to '/' (the login page) with the original path
-  // preserved as ?next=<path>. URLSearchParams.set encodes the value, so
-  // slashes and query strings are properly escaped.
-  const loginUrl = new URL("/", request.url);
-  const originalPath = request.nextUrl.pathname + request.nextUrl.search;
-  loginUrl.searchParams.set("next", originalPath);
-  return NextResponse.redirect(loginUrl, HTTP_TEMPORARY_REDIRECT);
+  return redirectToLogin(request);
 }
 
 // Explicit allowlist avoids Next.js 16 negative-lookahead matcher quirks.

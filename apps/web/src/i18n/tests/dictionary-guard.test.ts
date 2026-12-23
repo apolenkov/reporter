@@ -46,10 +46,8 @@ describe("dictionary guards", () => {
     expect(DICTIONARY_MAX_BYTES).toBe(20_000);
     for (const locale of LOCALES) {
       const localeDir = path.join(MESSAGES_ROOT, locale);
-      for (const file of readdirSync(localeDir)) {
-        if (file.endsWith(".json")) {
-          expect(statSync(path.join(localeDir, file)).size).toBeLessThan(DICTIONARY_MAX_BYTES);
-        }
+      for (const file of readdirSync(localeDir).filter((name) => name.endsWith(".json"))) {
+        expect(statSync(path.join(localeDir, file)).size).toBeLessThan(DICTIONARY_MAX_BYTES);
       }
     }
     expect(validateDictionaryAreas(areas)).toEqual([]);

@@ -73,14 +73,36 @@ interface UnifiedActivityEditing {
   readonly cancelDelete: () => void;
 }
 
+interface WeekChange {
+  readonly week: "current" | "next";
+  readonly items: KanbanItem[];
+}
+
+function editedWeek(
+  next: KanbanItem,
+  captured: UnifiedActivityEntry,
+  entries: readonly UnifiedActivityEntry[],
+): WeekChange | null {
+  const live = resolveLiveEntry(captured, entries);
+  if (!live || next.id !== captured.item.id) return null;
+  const week = captured.week;
+  const committed = { ...next, id: live.item.id, stableId: live.item.stableId };
+  return { week, items: replaceWeekItem(entries, week, committed) };
+}
+
+function deletedWeek(
+  captured: UnifiedActivityEntry,
+  entries: readonly UnifiedActivityEntry[],
+): WeekChange | null {
+  const live = resolveLiveEntry(captured, entries);
+  if (!live) return null;
+  const week = captured.week;
+  return { week, items: removeWeekItem(entries, week, live.item.id) };
+}
+
 // Foreign records are read-only regardless of the section's own lock, so both
 // entry points bail before touching state.
-export function useUnifiedActivityEditing({
-  entries,
-  readOnly,
-  onWeekItemsChange,
-}: UnifiedActivityEditingArgs): UnifiedActivityEditing {
-  const t = useTranslations("leadBoard");
+function useEditTargets(readOnly: boolean) {
   const [editState, setEditState] = useState<UnifiedActivityEditState | null>(null);
   const [pendingDelete, setPendingDelete] = useState<UnifiedActivityEntry | null>(null);
 
@@ -94,51 +116,50 @@ export function useUnifiedActivityEditing({
     setPendingDelete(entry);
   }
 
-  // A commit that cannot find its live row must neither emit an unchanged
-  // write nor close the dialog over the user's unsaved input.
-  function staleTarget() {
-    toast.error(t("activity.recordChanged"));
+  function cancelEdit() {
+    setEditState(null);
   }
+
+  function cancelDelete() {
+    setPendingDelete(null);
+  }
+
+  const state = { editState, pendingDelete };
+  return { ...state, requestEdit, requestDelete, cancelEdit, cancelDelete };
+}
+
+// A commit that cannot find its live row must neither emit an unchanged
+// write nor close the dialog over the user's unsaved input.
+function useWeekCommit(onWeekItemsChange: UnifiedActivityEditingArgs["onWeekItemsChange"]) {
+  const t = useTranslations("leadBoard");
+  return (change: WeekChange | null, close: () => void) => {
+    if (!change || !onWeekItemsChange) {
+      toast.error(t("activity.recordChanged"));
+      return;
+    }
+    onWeekItemsChange(change.week, change.items);
+    close();
+  };
+}
+
+export function useUnifiedActivityEditing({
+  entries,
+  readOnly,
+  onWeekItemsChange,
+}: UnifiedActivityEditingArgs): UnifiedActivityEditing {
+  const commit = useWeekCommit(onWeekItemsChange);
+  const targets = useEditTargets(readOnly);
+  const { editState, pendingDelete, cancelEdit, cancelDelete } = targets;
 
   function saveEdited(next: KanbanItem) {
     if (readOnly || !editState) return;
-    const live = resolveLiveEntry(editState.entry, entries);
-    if (!live || !onWeekItemsChange || next.id !== editState.entry.item.id) {
-      staleTarget();
-      return;
-    }
-    const week = editState.entry.week;
-    onWeekItemsChange(
-      week,
-      replaceWeekItem(entries, week, {
-        ...next,
-        id: live.item.id,
-        stableId: live.item.stableId,
-      }),
-    );
-    setEditState(null);
+    commit(editedWeek(next, editState.entry, entries), cancelEdit);
   }
 
   function confirmDelete() {
     if (readOnly || !pendingDelete) return;
-    const live = resolveLiveEntry(pendingDelete, entries);
-    if (!live || !onWeekItemsChange) {
-      staleTarget();
-      return;
-    }
-    const week = pendingDelete.week;
-    onWeekItemsChange(week, removeWeekItem(entries, week, live.item.id));
-    setPendingDelete(null);
+    commit(deletedWeek(pendingDelete, entries), cancelDelete);
   }
 
-  return {
-    editState,
-    pendingDelete,
-    requestEdit,
-    requestDelete,
-    saveEdited,
-    confirmDelete,
-    cancelEdit: () => setEditState(null),
-    cancelDelete: () => setPendingDelete(null),
-  };
+  return { ...targets, saveEdited, confirmDelete };
 }

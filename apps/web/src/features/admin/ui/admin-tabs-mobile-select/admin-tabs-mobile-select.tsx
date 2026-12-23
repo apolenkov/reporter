@@ -41,9 +41,12 @@ function MobileAlertLink({ accessibleCount, href, testId }: MobileAlertLinkProps
   );
 }
 
-// An alert leads to a section, so it is not repeated on that section.
-function AdminTabsMobileAlerts({ activeTab }: Props) {
-  const t = useTranslations("adminCore");
+interface SectionAlert {
+  readonly count: number;
+  readonly unavailable: boolean;
+}
+
+function useAdminAlertCounts(): { readonly reopen: SectionAlert; readonly dlq: SectionAlert } {
   const trpc = useTRPC();
   const reopenCountQuery = useQuery(
     trpc.admin.pendingReopenCount.queryOptions(undefined, {
@@ -65,41 +68,101 @@ function AdminTabsMobileAlerts({ activeTab }: Props) {
     event: "admin.dlq_count.load_failed",
     procedure: "admin.dlqCount",
   });
+  return {
+    reopen: {
+      count: reopenCountQuery.data?.count ?? 0,
+      unavailable: reopenCountQuery.isError,
+    },
+    dlq: { count: dlqCountQuery.data?.count ?? 0, unavailable: dlqCountQuery.isError },
+  };
+}
 
-  const reopenCount = reopenCountQuery.data?.count ?? 0;
-  const dlqCount = dlqCountQuery.data?.count ?? 0;
-  const reopenUnavailable = reopenCountQuery.isError;
-  const dlqUnavailable = dlqCountQuery.isError;
-  const showReopen = activeTab !== "reopen" && (reopenUnavailable || reopenCount > 0);
-  const showDlq = activeTab !== "jobs" && (dlqUnavailable || dlqCount > 0);
+function hasSectionAlert({ count, unavailable }: SectionAlert): boolean {
+  return unavailable || count > 0;
+}
+
+function ReopenAlertLink({ count, unavailable }: SectionAlert) {
+  const t = useTranslations("adminCore");
+  return (
+    <MobileAlertLink
+      accessibleCount={
+        unavailable ? t("shell.reopenUnavailable") : t("shell.reopenPendingCount", { count })
+      }
+      href={`${ADMIN_ROUTE}?tab=reopen`}
+      testId="mobile-reopen-tab-count"
+    />
+  );
+}
+
+function DlqAlertLink({ count, unavailable }: SectionAlert) {
+  const t = useTranslations("adminCore");
+  return (
+    <MobileAlertLink
+      accessibleCount={
+        unavailable ? t("shell.dlqUnavailable") : t("shell.dlqFailedCount", { count })
+      }
+      href={`${ADMIN_ROUTE}?tab=jobs`}
+      testId="mobile-jobs-tab-count"
+    />
+  );
+}
+
+// An alert leads to a section, so it is not repeated on that section.
+function AdminTabsMobileAlerts({ activeTab }: Props) {
+  const t = useTranslations("adminCore");
+  const { reopen, dlq } = useAdminAlertCounts();
+  const showReopen = activeTab !== "reopen" && hasSectionAlert(reopen);
+  const showDlq = activeTab !== "jobs" && hasSectionAlert(dlq);
 
   if (!showReopen && !showDlq) return null;
 
   return (
     <nav aria-label={t("shell.alertsAria")} className="flex flex-wrap gap-3">
-      {showReopen && (
-        <MobileAlertLink
-          accessibleCount={
-            reopenUnavailable
-              ? t("shell.reopenUnavailable")
-              : t("shell.reopenPendingCount", { count: reopenCount })
-          }
-          href={`${ADMIN_ROUTE}?tab=reopen`}
-          testId="mobile-reopen-tab-count"
-        />
-      )}
-      {showDlq && (
-        <MobileAlertLink
-          accessibleCount={
-            dlqUnavailable
-              ? t("shell.dlqUnavailable")
-              : t("shell.dlqFailedCount", { count: dlqCount })
-          }
-          href={`${ADMIN_ROUTE}?tab=jobs`}
-          testId="mobile-jobs-tab-count"
-        />
-      )}
+      {showReopen && <ReopenAlertLink {...reopen} />}
+      {showDlq && <DlqAlertLink {...dlq} />}
     </nav>
+  );
+}
+
+function AdminTabPickerTrigger({ activeTab }: Props) {
+  const t = useTranslations("adminCore");
+  return (
+    <DropdownMenuTrigger
+      aria-labelledby="admin-tab-picker-label admin-tab-picker-value"
+      className="mt-1 flex min-h-11 w-full items-center justify-between gap-2 rounded-md border border-[var(--color-border)] bg-[var(--color-card)] px-3 text-sm font-medium text-[var(--color-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] focus-visible:ring-offset-2"
+    >
+      <span id="admin-tab-picker-value">{t(`tabs.${activeTab}`)}</span>
+      <ChevronDown size={16} aria-hidden="true" />
+    </DropdownMenuTrigger>
+  );
+}
+
+interface AdminTabMenuGroupProps extends Props {
+  readonly id: (typeof ADMIN_TAB_GROUPS)[number]["id"];
+  readonly tabs: (typeof ADMIN_TAB_GROUPS)[number]["tabs"];
+}
+
+function AdminTabMenuGroup({ id, tabs, activeTab }: AdminTabMenuGroupProps) {
+  const t = useTranslations("adminCore");
+  return (
+    <div
+      role="group"
+      aria-labelledby={`admin-tab-menu-${id}`}
+      className="py-1 not-first:border-t not-first:border-[var(--color-border)] not-first:pt-2"
+    >
+      <AdminTabGroupLabel id={`admin-tab-menu-${id}`} group={id} />
+      {tabs.map((tab) => (
+        <DropdownMenuItem key={tab} asChild className="min-h-11 px-3">
+          <Link
+            href={`${ADMIN_ROUTE}?tab=${tab}`}
+            aria-current={tab === activeTab ? "page" : undefined}
+            className="aria-[current=page]:bg-[var(--color-success)] aria-[current=page]:font-semibold aria-[current=page]:text-[var(--color-brand-accent)]"
+          >
+            {t(`tabs.${tab}`)}
+          </Link>
+        </DropdownMenuItem>
+      ))}
+    </div>
   );
 }
 
@@ -118,37 +181,13 @@ export function AdminTabsMobileSelect({ activeTab }: Props): JSX.Element {
           {t("shell.mobileTabLabel")}
         </span>
         <DropdownMenu>
-          <DropdownMenuTrigger
-            aria-labelledby="admin-tab-picker-label admin-tab-picker-value"
-            className="mt-1 flex min-h-11 w-full items-center justify-between gap-2 rounded-md border border-[var(--color-border)] bg-[var(--color-card)] px-3 text-sm font-medium text-[var(--color-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] focus-visible:ring-offset-2"
-          >
-            <span id="admin-tab-picker-value">{t(`tabs.${activeTab}`)}</span>
-            <ChevronDown size={16} aria-hidden="true" />
-          </DropdownMenuTrigger>
+          <AdminTabPickerTrigger activeTab={activeTab} />
           <DropdownMenuContent
             align="start"
             className="w-(--radix-dropdown-menu-trigger-width) max-w-md"
           >
             {ADMIN_TAB_GROUPS.map(({ id, tabs }) => (
-              <div
-                key={id}
-                role="group"
-                aria-labelledby={`admin-tab-menu-${id}`}
-                className="py-1 not-first:border-t not-first:border-[var(--color-border)] not-first:pt-2"
-              >
-                <AdminTabGroupLabel id={`admin-tab-menu-${id}`} group={id} />
-                {tabs.map((tab) => (
-                  <DropdownMenuItem key={tab} asChild className="min-h-11 px-3">
-                    <Link
-                      href={`${ADMIN_ROUTE}?tab=${tab}`}
-                      aria-current={tab === activeTab ? "page" : undefined}
-                      className="aria-[current=page]:bg-[var(--color-success)] aria-[current=page]:font-semibold aria-[current=page]:text-[var(--color-brand-accent)]"
-                    >
-                      {t(`tabs.${tab}`)}
-                    </Link>
-                  </DropdownMenuItem>
-                ))}
-              </div>
+              <AdminTabMenuGroup key={id} id={id} tabs={tabs} activeTab={activeTab} />
             ))}
           </DropdownMenuContent>
         </DropdownMenu>
