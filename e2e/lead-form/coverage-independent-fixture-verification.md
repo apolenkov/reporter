@@ -1,6 +1,6 @@
 # Independent fixture and verification contract
 
-Part of [Lead form regression coverage](COVERAGE.md).
+Part of [Lead form regression coverage](coverage.md).
 
 ## Independent fixture and verification contract
 

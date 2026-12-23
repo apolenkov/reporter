@@ -1,6 +1,6 @@
 # Entry, navigation and visibility
 
-Part of [Lead form regression coverage](COVERAGE.md).
+Part of [Lead form regression coverage](coverage.md).
 
 ## Entry, navigation and visibility
 

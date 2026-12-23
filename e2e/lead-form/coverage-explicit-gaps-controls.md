@@ -1,6 +1,6 @@
 # Explicit gaps and controls that the current public form does not offer
 
-Part of [Lead form regression coverage](COVERAGE.md).
+Part of [Lead form regression coverage](coverage.md).
 
 ## Explicit gaps and controls that the current public form does not offer
 

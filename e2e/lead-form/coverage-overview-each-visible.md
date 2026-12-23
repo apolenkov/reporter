@@ -1,6 +1,6 @@
 # Overview: each visible interaction
 
-Part of [Lead form regression coverage](COVERAGE.md).
+Part of [Lead form regression coverage](coverage.md).
 
 ## Overview: each visible interaction
 

@@ -1,6 +1,6 @@
 # Draft, validation limits and lifecycle
 
-Part of [Lead form regression coverage](COVERAGE.md).
+Part of [Lead form regression coverage](coverage.md).
 
 ## Draft, validation limits and lifecycle
 

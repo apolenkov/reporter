@@ -1,6 +1,6 @@
 # Head form clarity journey
 
-Part of [Lead form regression coverage](COVERAGE.md).
+Part of [Lead form regression coverage](coverage.md).
 
 ## Head form clarity journey
 

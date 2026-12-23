@@ -273,16 +273,16 @@ describe("full fallback reasons", () => {
 describe("single full check composition", () => {
   test("full steps retain every previous check", () => {
     expect(FULL_CHECK_STEPS.map((step) => step.id)).toEqual([
-      "lint:ls-lint",
+      "ls-lint",
       "format:check",
       "db:generate",
-      "standards:check",
+      "standards:verify",
       "lint:eslint",
       "lint:structure",
       "lint:stylelint",
       "lint:runtime-node",
       "lint:cleanliness",
-      "lint:knip",
+      "unused",
       "layers",
       "copies",
       "typecheck",
@@ -296,7 +296,7 @@ describe("single full check composition", () => {
   });
 
   test("folder names are checked before turbo creates its log folders", () => {
-    const names = FULL_CHECK_STEPS.find((step) => step.id === "lint:ls-lint");
+    const names = FULL_CHECK_STEPS.find((step) => step.id === "ls-lint");
     const turboPhases = FULL_CHECK_STEPS.filter((step) =>
       ["db:generate", "typecheck", "test", "build"].includes(step.id),
     ).map((step) => step.phase);
