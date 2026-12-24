@@ -84,6 +84,10 @@ describe("quiet header", () => {
 
     expect(screen.getAllByTestId("nav-identity")).toHaveLength(1);
     expect(screen.getByTestId("nav-identity").tagName).toBe("BUTTON");
+    // The dots say that the name opens a menu.
+    expect(
+      within(screen.getByTestId("nav-identity")).getByTestId("nav-identity-more"),
+    ).toBeVisible();
     expect(screen.queryByTestId("nav-accent")).not.toBeInTheDocument();
   });
 

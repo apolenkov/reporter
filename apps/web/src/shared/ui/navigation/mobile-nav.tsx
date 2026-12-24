@@ -8,7 +8,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@weeklyreport/ui/components/ui/sheet/sheet";
-import { Menu } from "lucide-react";
+import { Ellipsis, Menu } from "lucide-react";
 import { type JSX, type MouseEvent, useRef, useState } from "react";
 
 import { QuickJumpNavEntry } from "../../../features/keyboard-commands";
@@ -73,7 +73,7 @@ function QuietTriggers({
     <>
       <button
         type="button"
-        className="hidden min-h-11 min-w-0 items-center rounded-sm px-2 text-compact font-medium text-[var(--color-muted-foreground)] hover:text-[var(--color-foreground)] xl:inline-flex"
+        className="hidden min-h-11 min-w-0 items-center gap-1.5 rounded-sm px-2 text-compact font-medium text-[var(--color-muted-foreground)] hover:text-[var(--color-foreground)] xl:inline-flex"
         aria-haspopup="dialog"
         aria-expanded={open}
         data-testid="nav-identity"
@@ -81,6 +81,12 @@ function QuietTriggers({
       >
         <span className="truncate">{shortNameFromName(userName)}</span>
         <span className="sr-only">{` — ${t(MENU_TITLE)}`}</span>
+        <Ellipsis
+          size={18}
+          className="shrink-0"
+          aria-hidden="true"
+          data-testid="nav-identity-more"
+        />
       </button>
       <HintTooltip content={t(MENU_TITLE)} openOnClick={false}>
         <button
