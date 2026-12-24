@@ -186,6 +186,7 @@ export function AccordionHeader({
   /** Absent for a row that has no section to control yet. */
   readonly panelId: string | undefined;
 }): JSX.Element {
+  // Not pressable before the page script, but never dimmed: the row is the report's text.
   const hydrated = useHydratedClient();
   return (
     <Button
@@ -194,7 +195,7 @@ export function AccordionHeader({
       type="button"
       id={toggleId}
       data-print-content="true"
-      className={`${REPORT_ROW_GRID} cursor-pointer py-2.5 text-left transition-[background-color,border-color,box-shadow] hover:bg-[var(--color-surface-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--color-ring)] motion-reduce:transition-none max-md:min-h-[var(--touch-target-min)]`}
+      className={`${REPORT_ROW_GRID} cursor-pointer py-2.5 text-left disabled:opacity-100 transition-[background-color,border-color,box-shadow] hover:bg-[var(--color-surface-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--color-ring)] motion-reduce:transition-none max-md:min-h-[var(--touch-target-min)]`}
       onClick={onToggle}
       aria-expanded={expanded}
       aria-controls={panelId}
