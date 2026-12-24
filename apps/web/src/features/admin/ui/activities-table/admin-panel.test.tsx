@@ -4,9 +4,11 @@ import "@testing-library/jest-dom/vitest";
 
 import { useQuery } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { useContext } from "react";
 import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { OpenSetupStepContext } from "../../../../shared/hooks/query/use-open-setup-step";
 import { makeQueryState } from "../../../../test-utils/query-state";
 import type { AdminTab } from "../../model/admin-tab-dependencies";
 import { AdminPanel } from "./admin-panel";
@@ -29,6 +31,20 @@ vi.mock("../../../../shared/lib/trpc/trpc-context", () => ({
 vi.mock("./admin-panel-content", () => ({
   AdminPanelContent: vi.fn(() => null),
 }));
+
+const EMPTY_SNAPSHOT = {
+  users: [],
+  groups: [],
+  projects: [],
+  periods: [],
+  reminderRules: [],
+  reminderExecutions: [],
+  policies: [],
+};
+
+function OpenStep() {
+  return <output>{useContext(OpenSetupStepContext)}</output>;
+}
 
 interface QueryOptions {
   readonly enabled?: boolean;
@@ -56,7 +72,7 @@ describe("AdminPanel query gating", () => {
     ["groups", true, false],
     ["products", true, false],
     ["activities", true, false],
-    ["periods", false, true],
+    ["periods", true, true],
     ["reminders", true, true],
     ["reopen", false, false],
     ["jobs", false, false],
@@ -99,6 +115,15 @@ describe("AdminPanel query gating", () => {
     expect(vi.mocked(AdminPanelContent).mock.lastCall?.[0]).toMatchObject({ snapshotError: true });
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
     expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it("tells the tab which step of the first launch is open", () => {
+    vi.mocked(useQuery).mockReturnValue(makeQueryState({ data: EMPTY_SNAPSHOT }));
+    vi.mocked(AdminPanelContent).mockImplementation(() => <OpenStep />);
+
+    render(<AdminPanel activeTab={"periods" satisfies AdminTab} />);
+
+    expect(screen.getByRole("status")).toHaveTextContent("groups");
   });
 
   it("keeps the loaded data when a refresh fails and offers a retry", () => {

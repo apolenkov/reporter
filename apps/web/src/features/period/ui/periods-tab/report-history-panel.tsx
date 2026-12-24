@@ -33,6 +33,7 @@ function HistoryEmptyState({ includeArchive }: { readonly includeArchive: boolea
       data-testid="history-empty-state"
       className="flex-1 justify-center"
       title={includeArchive ? t("history.emptyArchive") : t("history.emptyCurrent")}
+      description={t("history.emptyWait")}
     />
   );
 }

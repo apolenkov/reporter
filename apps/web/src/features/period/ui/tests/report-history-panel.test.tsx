@@ -42,9 +42,7 @@ describe("HistoryPanel desktop empty composition", () => {
     expect(emptyState).toHaveClass("flex-1", "items-center", "justify-center", "bg-surface-empty");
     expect(emptyState).not.toHaveClass("bg-card");
     expect(screen.getByTestId("history-summary")).toBeInTheDocument();
-    expect(
-      screen.getByText("No reports yet. Published reports will appear here."),
-    ).toBeInTheDocument();
+    expect(screen.getByText("They appear once the Head publishes a week.")).toBeInTheDocument();
   });
 });
 

@@ -129,7 +129,7 @@ describe("PeriodsTab — «New period» dialog", () => {
 
     const newBtn = await screen.findByTestId("periods-new-button");
     expect(newBtn).toBeInTheDocument();
-    expect(newBtn).toHaveTextContent(/new period/i);
+    expect(newBtn).toHaveTextContent(/add period/i);
 
     await user.click(newBtn);
     expect(screen.getByTestId("periods-create-dialog")).toBeInTheDocument();

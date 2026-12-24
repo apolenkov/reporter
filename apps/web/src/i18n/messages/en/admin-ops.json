@@ -78,7 +78,7 @@
     "count": "{count, plural, one {# reminder} other {# reminders}}",
     "searchPlaceholder": "Search reminders…",
     "searchAria": "Search reminders",
-    "newButton": "New Reminder",
+    "newButton": "Add reminder",
     "presets": {
       "deadlineLeads": "Deadline reminder to reporters",
       "escalationHead": "Escalation digest to head"
@@ -108,7 +108,7 @@
     },
     "form": {
       "editAria": "Edit reminder",
-      "newAria": "New reminder",
+      "newAria": "Add reminder",
       "typeLabel": "Reminder type",
       "sendLabel": "Send",
       "offsetAmountAria": "reminder offset amount",
@@ -140,7 +140,6 @@
     "empty": {
       "title": "No reminders yet",
       "description": "Reminders fire automatically before each deadline — for every period inside the validity window.",
-      "createFirst": "Create first reminder",
       "noMatch": "No reminders match the search."
     },
     "delete": {

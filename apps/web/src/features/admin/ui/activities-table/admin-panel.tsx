@@ -4,8 +4,10 @@ import { useQuery, type UseQueryResult } from "@tanstack/react-query";
 import type { JSX } from "react";
 
 import { useAppLocale } from "../../../../i18n/provider";
+import { OpenSetupStepContext } from "../../../../shared/hooks/query/use-open-setup-step";
 import { useQueryErrorHandler } from "../../../../shared/hooks/query/use-query-error-handler";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
+import { openSetupStep } from "../../../../shared/model/setup-steps";
 import { StaleDataNotice } from "../../../../shared/ui/feedback/stale-data/stale-data-notice";
 import { ADMIN_TAB_QUERY_DEPENDENCIES, type AdminTab } from "../../model/admin-tab-dependencies";
 import { mapAdminSnapshot } from "../../model/admin-types/admin";
@@ -78,6 +80,7 @@ export function AdminPanel({ activeTab, productFilter }: AdminPanelProps): JSX.E
   );
 
   const data = snapshotQuery.data ? mapAdminSnapshot(snapshotQuery.data, locale) : undefined;
+  const openStep = snapshotQuery.data && openSetupStep(snapshotQuery.data);
   return (
     <div data-testid="admin-panel" className="space-y-4">
       <AdminStaleNotice
@@ -87,20 +90,22 @@ export function AdminPanel({ activeTab, productFilter }: AdminPanelProps): JSX.E
         ]}
       />
       {snapshotQuery.data ? <SetupSteps snapshot={snapshotQuery.data} /> : null}
-      <AdminPanelContent
-        activeTab={activeTab}
-        productFilter={productFilter}
-        data={data}
-        settings={settingsQuery.data}
-        snapshotError={dependencies.snapshot && snapshotQuery.isError && !snapshotQuery.data}
-        settingsError={dependencies.settings && settingsQuery.isError && !settingsQuery.data}
-        retrySnapshot={() => {
-          void snapshotQuery.refetch().catch(() => undefined);
-        }}
-        retrySettings={() => {
-          void settingsQuery.refetch().catch(() => undefined);
-        }}
-      />
+      <OpenSetupStepContext value={openStep}>
+        <AdminPanelContent
+          activeTab={activeTab}
+          productFilter={productFilter}
+          data={data}
+          settings={settingsQuery.data}
+          snapshotError={dependencies.snapshot && snapshotQuery.isError && !snapshotQuery.data}
+          settingsError={dependencies.settings && settingsQuery.isError && !settingsQuery.data}
+          retrySnapshot={() => {
+            void snapshotQuery.refetch().catch(() => undefined);
+          }}
+          retrySettings={() => {
+            void settingsQuery.refetch().catch(() => undefined);
+          }}
+        />
+      </OpenSetupStepContext>
     </div>
   );
 }

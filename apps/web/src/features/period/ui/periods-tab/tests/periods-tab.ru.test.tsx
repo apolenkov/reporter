@@ -101,7 +101,7 @@ describe("Period admin screens — Russian locale", () => {
 
     expect(await screen.findByTestId(`periods-active-row-${openRow.id}`)).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Периоды" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Новый период" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Добавить период" })).toBeInTheDocument();
     expect(screen.getByPlaceholderText("Поиск периодов…")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Активные" })).toBeInTheDocument();
     expect(screen.getByTestId("state-badge-open")).toHaveTextContent("открыт");

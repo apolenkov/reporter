@@ -77,6 +77,25 @@ describe("PeriodsActiveSection loading semantics", () => {
   });
 });
 
+describe("PeriodsActiveSection without periods", () => {
+  it("adds the first period from the empty list", async () => {
+    const onAdd = vi.fn();
+    render(
+      <PeriodsActiveSection
+        isLoading={false}
+        isError={false}
+        rows={[]}
+        onAdd={onAdd}
+        {...rowActions}
+      />,
+    );
+
+    const empty = screen.getByTestId("periods-active-empty");
+    await userEvent.setup().click(within(empty).getByRole("button", { name: "Add period" }));
+    expect(onAdd).toHaveBeenCalledOnce();
+  });
+});
+
 describe("PeriodsArchiveSection loading semantics", () => {
   it("exposes a busy loading status only while the expanded archive loads", () => {
     render(

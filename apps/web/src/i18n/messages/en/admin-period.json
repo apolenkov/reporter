@@ -5,7 +5,7 @@
     "activeCount": "{count} active",
     "searchPlaceholder": "Search periods…",
     "searchAria": "Search periods",
-    "newPeriod": "New period"
+    "newPeriod": "Add period"
   },
   "active": {
     "heading": "Active",
@@ -51,7 +51,7 @@
     "reopenButton": "Reopen"
   },
   "dialog": {
-    "createTitle": "New period",
+    "createTitle": "Add period",
     "createDescription": "Mints a reporting period without waiting for the daily auto-creator. Any start date is allowed; end date and deadline default from AppSettings when left blank.",
     "createSubmit": "Create",
     "createPending": "Creating…",

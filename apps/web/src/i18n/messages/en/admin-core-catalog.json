@@ -2,7 +2,7 @@
   "products": {
     "title": "Products",
     "description": "Active and archived products. Filters and search narrow this list.",
-    "filterPlaceholder": "Product name…",
+    "filterPlaceholder": "Search products…",
     "addAria": "Add product",
     "add": "Add product",
     "filterMatched": "Showing product from search",
@@ -72,7 +72,7 @@
   "activities": {
     "title": "Activities",
     "description": "Stage-less reporting units beside products. Attach the reporters who report on each one.",
-    "filterPlaceholder": "Filter activities…",
+    "filterPlaceholder": "Search activities…",
     "filterAria": "Filter activities by name",
     "addAria": "Add activity",
     "add": "Add activity",

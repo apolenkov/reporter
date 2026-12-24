@@ -6,7 +6,7 @@
     "loadedCount": "Загружено: {count}",
     "loadedCountMore": "Загружено: {count} · есть ещё",
     "matchesCount": "Найдено: {matches} · {loaded}",
-    "searchPlaceholder": "Поиск по журналу",
+    "searchPlaceholder": "Поиск действий…",
     "searchAria": "Поиск по журналу действий",
     "scrollHint": "Прокрутите таблицу по горизонтали, чтобы увидеть статус и детали.",
     "tableAria": "Таблица журнала действий",

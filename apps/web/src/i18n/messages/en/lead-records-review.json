@@ -38,7 +38,7 @@
       "respond": "Respond",
       "tabTitle": "Reopen Requests",
       "tabDescription": "Reporters ask for permission to edit a submitted section.",
-      "searchPlaceholder": "Reporter, email, or week…",
+      "searchPlaceholder": "Search requests…",
       "countLoading": "Loading…",
       "countLoaded": "{count} loaded",
       "countRequests": "{count, plural, one {# request} other {# requests}}",

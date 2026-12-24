@@ -33,7 +33,8 @@
   },
   "history": {
     "emptyArchive": "No report history yet.",
-    "emptyCurrent": "No reports yet. Published reports will appear here.",
+    "emptyCurrent": "No reports yet.",
+    "emptyWait": "They appear once the Head publishes a week.",
     "showAll": "Show all ({total})",
     "showAllAria": "Show all ({total}) — open the report list",
     "partialLoadError": "History could not be fully loaded. The list and summary show loaded reports only.",

@@ -3,9 +3,12 @@ import userEvent from "@testing-library/user-event";
 import type { Role } from "@weeklyreport/shared";
 import { describe, expect, it, vi } from "vitest";
 
+import { useOpenSetupStep } from "../../../hooks/query/use-open-setup-step";
 import { SessionContext } from "../../../lib/auth/session-provider";
 import { PageState } from "./page-state";
 import { NoPeriodState, ReportNotFoundState } from "./report-states";
+
+vi.mock("../../../hooks/query/use-open-setup-step", () => ({ useOpenSetupStep: vi.fn() }));
 
 function renderFor(role: Role, state: React.JSX.Element) {
   render(
@@ -45,10 +48,26 @@ describe("ReportNotFoundState", () => {
 });
 
 describe("NoPeriodState", () => {
-  it("lets an Admin open the period", () => {
+  it.each(["periods", undefined] as const)("lets an Admin open the period (%s)", (step) => {
+    vi.mocked(useOpenSetupStep).mockReturnValue({ isPending: false, step });
     renderFor("admin", <NoPeriodState />);
 
     expect(linkTargets()[0]).toEqual(["Open a period", "/admin?tab=periods"]);
+  });
+
+  it("sends an Admin to the first open step before the period", () => {
+    vi.mocked(useOpenSetupStep).mockReturnValue({ isPending: false, step: "groups" });
+    renderFor("admin", <NoPeriodState />);
+
+    expect(linkTargets()[0]).toEqual(["Create a group", "/admin?tab=groups"]);
+    expect(screen.queryByRole("link", { name: "Open a period" })).toBeNull();
+  });
+
+  it("offers no step while the Admin data is loading", () => {
+    vi.mocked(useOpenSetupStep).mockReturnValue({ isPending: true, step: undefined });
+    renderFor("admin", <NoPeriodState />);
+
+    expect(linkTargets()).toEqual([["Report history", "/reports"]]);
   });
 
   it.each(["lead", "head", "viewer"] as const)("tells a %s who opens the week", (role) => {

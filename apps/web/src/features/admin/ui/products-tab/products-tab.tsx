@@ -54,6 +54,7 @@ export function ProductsTab({ products, users, productFilter }: ProductsTabProps
         <ProductsTable
           activeProducts={state.activeProducts}
           isFiltering={state.isFiltering}
+          onAdd={state.openAdd}
           archivedProducts={state.archivedProducts}
           getUserById={state.getUserById}
           stageCountByProject={state.stageCountByProject}
