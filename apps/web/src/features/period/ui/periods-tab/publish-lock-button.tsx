@@ -62,7 +62,7 @@ function ReopenPeriodControl({
   readonly onClearFailure: (() => void) | undefined;
   readonly takeFocusRequest: () => boolean;
 }) {
-  const t = useTranslations("adminPeriod");
+  const t = useTranslations("periodActions");
   const [showReopenDialog, setShowReopenDialog] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
 
@@ -191,7 +191,7 @@ function PublishTrigger({
   readonly disabledReason: string | undefined;
   readonly onOpen: () => void;
 }) {
-  const t = useTranslations("adminPeriod");
+  const t = useTranslations("periodActions");
   const reason = canPublish ? undefined : (disabledReason ?? t("publishLock.requirementHint"));
   return (
     <TooltipProvider>

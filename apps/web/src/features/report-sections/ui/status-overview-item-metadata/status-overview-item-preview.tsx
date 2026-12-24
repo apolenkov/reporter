@@ -144,6 +144,7 @@ function RecordLine(props: LineProps) {
         tabIndex={-1}
         data-overview-item-preview=""
         data-open={!!line.editor || line.reading}
+        data-overview-answers={history && item.verdict === "pending" && !!props.onVerdict}
         aria-label={
           history && item.verdict === "pending" ? t("mt.pl", { text: item.text }) : undefined
         }

@@ -20,7 +20,7 @@ export function historySearchScope(role: Role | null): SearchScope | null {
 }
 
 export function historySearchPlaceholder(role: Role | null, locale: AppLocale = "en"): string {
-  const t = createTranslatorFor(locale, "adminPeriod");
+  const t = createTranslatorFor(locale, "periodActions");
   if (isLeadRole(role)) return t("history.searchMine");
   if (isViewer(role)) return t("history.searchPublished");
   return t("history.searchAll");

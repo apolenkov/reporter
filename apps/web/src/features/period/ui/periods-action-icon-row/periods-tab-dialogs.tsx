@@ -55,6 +55,7 @@ function PeriodPublishConfirm({ dialogs, mutations }: PeriodsTabDialogsProps) {
 function PeriodReopenConfirm({ dialogs, mutations }: PeriodsTabDialogsProps) {
   const t = useTranslations("adminPeriod");
   const tPeriod = useTranslations("leadPeriod");
+  const tActions = useTranslations("periodActions");
   const row = dialogs.reopenConfirm;
   if (!row) return null;
   return (
@@ -63,7 +64,7 @@ function PeriodReopenConfirm({ dialogs, mutations }: PeriodsTabDialogsProps) {
       title={t("confirm.reopenTitle")}
       description={t("confirm.reopenDescription")}
       confirmLabel={t("confirm.reopenLabel")}
-      pendingLabel={t("confirm.reopenPending")}
+      pendingLabel={tActions("confirm.reopenPending")}
       testId="periods-reopen-dialog"
       isPending={mutations.reopenMut.isPending}
       failure={mutationFailure(mutations.reopenMut.error, tPeriod("errors.reopenFailedPeriod"))}

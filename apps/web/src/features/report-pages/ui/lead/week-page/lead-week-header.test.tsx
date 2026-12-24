@@ -70,9 +70,15 @@ describe("lead week state line", () => {
 
     expect(screen.getAllByRole("status")).toHaveLength(1);
     expect(screen.getByTestId("overview-save-state")).toHaveTextContent("All changes saved");
-    expect(screen.getByText("Due Friday, 6:00 PM")).toHaveAttribute("aria-hidden", "true");
+    expect(screen.getByText("Due Friday, 6:00 PM UTC")).toHaveAttribute("aria-hidden", "true");
     expect(screen.getByTestId("lead-report-deadline")).toHaveTextContent("3 days left");
     expect(screen.getByTestId("lead-report-status-line").parentElement).toHaveClass("sr-only");
+  });
+
+  it("names the organization zone next to the short due time", () => {
+    renderLine({ viewModel: viewModel({ organizationTimeZone: "Europe/Moscow" }) });
+
+    expect(screen.getByText("Due Friday, 9:00 PM MSK")).toBeVisible();
   });
 
   it("says how to release Submit while an entry is open", () => {
@@ -100,7 +106,7 @@ describe("lead week state line", () => {
     renderLine();
 
     expect(screen.getByTestId("lead-report-deadline")).toHaveTextContent(copy);
-    expect(screen.queryByText("Due Friday, 6:00 PM")).not.toBeInTheDocument();
+    expect(screen.queryByText("Due Friday, 6:00 PM UTC")).not.toBeInTheDocument();
   });
 
   it.each([

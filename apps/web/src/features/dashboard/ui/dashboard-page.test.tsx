@@ -4,6 +4,7 @@ import "@testing-library/jest-dom/vitest";
 
 import { useQuery } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SessionContext } from "../../../shared/lib/auth/session-provider";
@@ -100,6 +101,16 @@ describe("DashboardPage progressive readiness", () => {
 
   afterEach(() => {
     vi.useRealTimers();
+  });
+
+  it("takes no presses in the server page until its scripts work", () => {
+    setQueryState("review.dashboard", { data: [] });
+    setQueryState("weeklyReport.get", { data: ACTIVE_WEEKLY });
+    expect(renderToString(<DashboardPage />)).toContain(
+      '<fieldset class="page-controls contents" disabled="">',
+    );
+    const { container } = render(<DashboardPage />);
+    expect(container.querySelector("fieldset.page-controls")).toBeEnabled();
   });
 
   it("renders the canonical dashboard panels when all data is ready", () => {

@@ -327,10 +327,10 @@ describe("NavBar — role-aware visibility", () => {
       "hidden",
       "xl:flex",
     );
-    expect(screen.getByRole("button", { name: "Sign out" }).parentElement).toHaveClass(
-      "hidden",
-      "xl:flex",
-    );
+    const signOut = screen.getByRole("button", { name: "Sign out" });
+    // The form around the button takes no box of its own.
+    expect(signOut.closest("form")).toHaveClass("contents");
+    expect(signOut.closest("form")?.parentElement).toHaveClass("hidden", "xl:flex");
   });
 
   it("offers the full identity, pages, language and sign-out in the menu", async () => {

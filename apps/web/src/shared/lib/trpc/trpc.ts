@@ -37,6 +37,7 @@ const SEPARATE_PROCEDURES = [
   "activity.live",
   "admin.listReopenRequests",
   "admin.snapshot",
+  "ai.availability",
   "analytics.leadVelocity",
   "analytics.trafficLightHistory",
   "auth.me",

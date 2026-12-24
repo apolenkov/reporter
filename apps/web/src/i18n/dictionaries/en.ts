@@ -1,12 +1,4 @@
-// The English dictionary as one chunk; see ./registry.ts.
-import enAdminAi from "../messages/en/admin-ai.json";
-import enAdminCore from "../messages/en/admin-core.json";
-import enAdminCoreCatalog from "../messages/en/admin-core-catalog.json";
-import enAdminCoreMutations from "../messages/en/admin-core-mutations.json";
-import enAdminOps from "../messages/en/admin-ops.json";
-import enAdminOpsActionLog from "../messages/en/admin-ops-action-log.json";
-import enAdminOrg from "../messages/en/admin-org.json";
-import enAdminPeriod from "../messages/en/admin-period.json";
+// The English dictionary without the administration texts, one chunk; see ./registry.ts.
 import enCommon from "../messages/en/common.json";
 import enCrash from "../messages/en/crash.json";
 import enErrors from "../messages/en/errors.json";
@@ -28,26 +20,23 @@ import enLeadRecords from "../messages/en/lead-records.json";
 import enLeadRecordsReview from "../messages/en/lead-records-review.json";
 import enLeadShell from "../messages/en/lead-shell.json";
 import enNav from "../messages/en/nav.json";
+import enPeriodActions from "../messages/en/period-actions.json";
 import enServerErrors from "../messages/en/server-errors.json";
 import enSite from "../messages/en/site.json";
 import enSitePrint from "../messages/en/site-print.json";
 import enSiteSlides from "../messages/en/site-slides.json";
-import type { Messages } from "./ru";
+import type { CommonMessages } from "./ru";
 
-type MessageShape<T> = {
+export type MessageShape<T> = {
   readonly [Key in keyof T]: T[Key] extends string ? string : MessageShape<T[Key]>;
 };
 
-export const messages: MessageShape<Messages> = {
-  adminAi: enAdminAi,
-  adminCore: { ...enAdminCore, ...enAdminCoreCatalog, ...enAdminCoreMutations },
-  adminOps: { ...enAdminOps, ...enAdminOpsActionLog },
-  adminOrg: enAdminOrg,
-  adminPeriod: enAdminPeriod,
+export const messages: MessageShape<CommonMessages> = {
   common: enCommon,
   guided: enGuided,
   leadBoard: enLeadBoard,
   nav: enNav,
+  periodActions: enPeriodActions,
   serverErrors: enServerErrors,
   leadHeader: { ...enLeadHeader, ...enLeadHeaderWeek },
   leadOverview: { ...enLeadOverview, ...enLeadOverviewEditor },

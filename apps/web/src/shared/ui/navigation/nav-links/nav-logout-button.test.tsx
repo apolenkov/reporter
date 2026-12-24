@@ -3,8 +3,9 @@
 import "@testing-library/jest-dom/vitest";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactElement } from "react";
+import { renderToString } from "react-dom/server";
 import { toast } from "sonner";
 import type { MockInstance } from "vitest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -115,6 +116,44 @@ describe("NavLogoutButton", () => {
     expect(button).toHaveAttribute("data-size", "icon-sm");
     expect(button).toHaveClass("size-8", "max-md:size-(--touch-target-min)");
     expect(button).not.toHaveAttribute("title");
+  });
+
+  it.each([false, true])(
+    "signs out through a plain form before the page script is ready (labelled: %s)",
+    (labelled) => {
+      const page = new DOMParser().parseFromString(
+        renderToString(
+          <QueryClientProvider client={new QueryClient()}>
+            <NavLogoutButton labelled={labelled} />
+          </QueryClientProvider>,
+        ),
+        "text/html",
+      );
+      const button = page.querySelector<HTMLButtonElement>('[data-testid="nav-logout"]');
+      expect(button?.type).toBe("submit");
+      expect(button?.form?.getAttribute("action")).toBe("/auth/logout");
+      expect(button?.form?.method).toBe("post");
+    },
+  );
+
+  it("leaves no second request to the browser once the page script is ready", async () => {
+    fetchMock.mockResolvedValue({ ok: false });
+    renderWithQueryClient(<NavLogoutButton />);
+
+    const form = screen.getByRole("button", { name: "Sign out" }).closest("form");
+    expect(form).not.toBeNull();
+    // Two presses before the next render; false means the handler took the event from the browser.
+    act(() => {
+      expect(form?.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }))).toBe(
+        false,
+      );
+      expect(form?.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }))).toBe(
+        false,
+      );
+    });
+    expect(screen.getByRole("button", { name: "Sign out" })).toHaveAttribute("aria-busy", "true");
+    await waitFor(() => expect(toast.error).toHaveBeenCalledOnce());
+    expect(fetchMock).toHaveBeenCalledOnce();
   });
 
   it("shows the icon control hint on keyboard focus", async () => {

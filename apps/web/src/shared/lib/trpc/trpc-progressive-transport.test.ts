@@ -15,12 +15,16 @@ afterEach(() => {
 });
 
 describe("progressive dashboard transport", () => {
-  it.each(["auth.me", "admin.snapshot", "activity.live", "review.dashboard", "weeklyReport.get"])(
-    "isolates %s from shared batches",
-    (path) => {
-      expect(needsOwnRequest(path)).toBe(true);
-    },
-  );
+  it.each([
+    "auth.me",
+    "admin.snapshot",
+    "ai.availability",
+    "activity.live",
+    "review.dashboard",
+    "weeklyReport.get",
+  ])("isolates %s from shared batches", (path) => {
+    expect(needsOwnRequest(path)).toBe(true);
+  });
 
   it("keeps unrelated procedures on the shared transport", () => {
     expect(needsOwnRequest("reports.getActive")).toBe(false);
