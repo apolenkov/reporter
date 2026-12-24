@@ -56,7 +56,7 @@ export function SlidesLoadingSkeleton({ label }: { readonly label: string }): JS
   return (
     <div
       role="status"
-      className="space-y-4"
+      className="space-y-5"
       aria-busy="true"
       aria-label={label}
       data-testid="lead-form-skeleton"

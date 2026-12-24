@@ -26,7 +26,8 @@ them MUST use the same slide view.
 #### Scenario: scoping to leads
 
 - **WHEN** the head or viewer surface is in Leads scope
-- **THEN** each product of a lead has its own slides, which name the lead
+- **THEN** each product of a lead with records has its own slides, which name the lead
+- **AND** the closing slide lists products without records and names their leads
 
 ## REMOVED Requirements
 

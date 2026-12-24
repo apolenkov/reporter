@@ -106,7 +106,7 @@ title; 632 under a column heading.
 6. A record taller than an empty column waits for a slide where its list is alone
    in one full-width column. There 1000 characters take about ten lines.
 7. Empty lists give no column; the columns that remain share the width.
-8. A product without records is one slide with its header and one line of text.
+8. Products without records share one closing slide that names each of them.
 
 The picture is the test data: its first product must give one slide, its second
 one two slides with 4 + 4 risks and 8 current records, then 7, 5 and 4.
