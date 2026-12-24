@@ -86,6 +86,28 @@ describe("client-error-reporting", () => {
     );
   });
 
+  // The batch link parses every answer as JSON, so a proxy that answers 503 with
+  // its own page reaches the reader as the client's SyntaxError over meta.response.
+  it("names a 503 that is not JSON as an unavailable server in Russian", () => {
+    const error = TRPCClientError.from(
+      new SyntaxError("Unexpected token '<', \"<!DOCTY\" is not valid JSON"),
+      {
+        meta: {
+          response: new Response("<!DOCTYPE html><h1>503 Service Unavailable</h1>", {
+            status: 503,
+          }),
+        },
+      },
+    );
+
+    expect(getClientErrorDetails(error).isUnreachable).toBe(true);
+    const message = formatClientErrorMessage("Не удалось сохранить", error, "ru");
+    expect(message).toBe(
+      "Не удалось сохранить. Сервер временно недоступен. Попробуйте через минуту.",
+    );
+    expect(message).not.toContain("Unexpected token");
+  });
+
   it("falls back to x-request-id response header when shape has no requestId", () => {
     const error = makeTRPCError("Unexpected error", {
       code: "INTERNAL_SERVER_ERROR",
