@@ -23,7 +23,7 @@
     "stateReopened": "Открыт заново",
     "statePublished": "Опубликован",
     "historyUnavailable": "История периодов недоступна",
-    "showingLatest": "Показаны последние {count} периодов.",
+    "showingLatest": "{count, plural, one {Показан последний {count} период.} few {Показаны последние {count} периода.} many {Показаны последние {count} периодов.} other {Показаны последние {count} периода.}}",
     "recordScopeAria": "Группировка записей"
   },
   "shell": {

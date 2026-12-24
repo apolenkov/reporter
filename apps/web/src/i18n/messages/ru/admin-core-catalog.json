@@ -37,7 +37,7 @@
     "selectReporter": "Выберите лида…",
     "unavailableReporter": "Лид недоступен, выберите другого",
     "leadProductCount": "Продуктов: {count} из {max}",
-    "leadProductOvercap": "Достигнут или превышен рекомендуемый лимит ({max} продуктов), но сохранить можно.",
+    "leadProductOvercap": "Достигнут или превышен рекомендуемый лимит ({max, plural, one {{max} продукт} few {{max} продукта} many {{max} продуктов} other {{max} продукта}}), но сохранить можно.",
     "unresolvedLeadToast": "Лид больше недоступен. Выберите другого лида и попробуйте снова.",
     "toastSaved": "Продукт сохранён",
     "toastSaveFailed": "Не удалось сохранить продукт",
@@ -51,7 +51,7 @@
       "empty": "Этапы ещё не заданы. Сначала заполните справочник этапов SDLC.",
       "toastSaved": "Назначение этапа сохранено",
       "toastRemoved": "Назначение этапа снято",
-      "refusedChoice": "Этап «{stage}»: ваш выбор — {name} — не сохранён.",
+      "refusedChoice": "Этап «{stage}»: ваш выбор — {name} — не сохранён.",
       "assignRefused": "Всё равно назначить: {name}"
     },
     "countActive": "Активных: {activeCount}",

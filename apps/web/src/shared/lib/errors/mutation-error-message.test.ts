@@ -99,7 +99,7 @@ describe("mutationErrorMessage", () => {
   it("translates a known refusal and keeps the action for an unknown one", () => {
     const deadline = new TRPCClientError<never>("Past deadline; submissions closed.");
     expect(mutationErrorMessage(deadline, "Не удалось отправить")).toBe(
-      "Срок сдачи прошёл — отправка отчёта закрыта.",
+      "Срок сдачи прошёл\u00A0— отправка отчёта закрыта.",
     );
     const forbidden = new TRPCClientError<never>("Some new refusal");
     Object.defineProperty(forbidden, "data", {
