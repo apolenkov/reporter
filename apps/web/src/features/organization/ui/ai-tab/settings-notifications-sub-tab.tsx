@@ -2,7 +2,7 @@
 
 import { type AppSettings, appSettingsUpdateSchema } from "@weeklyreport/shared";
 import { Button } from "@weeklyreport/ui/components/ui/button";
-import { Input } from "@weeklyreport/ui/components/ui/forms/controls";
+import { Input, Switch } from "@weeklyreport/ui/components/ui/forms/controls";
 import { Field } from "@weeklyreport/ui/components/ui/forms/field";
 import { type JSX, useId, useState } from "react";
 
@@ -42,6 +42,35 @@ function NotificationFromEmailField({
         onChange={(e) => onChange(e.target.value === "" ? null : e.target.value)}
       />
     </Field>
+  );
+}
+
+function NotificationReturnedSectionToggle({
+  checked,
+  onChange,
+}: {
+  readonly checked: boolean;
+  readonly onChange: (next: boolean) => void;
+}) {
+  const t = useTranslations("adminOrg");
+  const id = useId();
+  return (
+    <div className="flex min-h-[var(--touch-target-min)] items-start gap-3">
+      <Switch
+        id={id}
+        checked={checked}
+        aria-describedby={`${id}-hint`}
+        onCheckedChange={onChange}
+      />
+      <div className="min-w-0">
+        <label htmlFor={id} className="block text-sm font-medium text-[var(--color-foreground)]">
+          {t("notifications.returnedSectionLabel")}
+        </label>
+        <p id={`${id}-hint`} className="text-compact text-[var(--color-muted-foreground)]">
+          {t("notifications.returnedSectionHint")}
+        </p>
+      </div>
+    </div>
   );
 }
 
@@ -94,6 +123,25 @@ function NotificationSaveRow(props: SaveRowProps) {
   );
 }
 
+type NotificationPayload = Pick<
+  AppSettings,
+  "notificationFromEmail" | "notifyLeadOnReturnedSection"
+>;
+
+function toPayload(settings: AppSettings): NotificationPayload {
+  return {
+    notificationFromEmail: normalizedEmail(settings.notificationFromEmail),
+    notifyLeadOnReturnedSection: settings.notifyLeadOnReturnedSection,
+  };
+}
+
+function differs(next: NotificationPayload, saved: NotificationPayload): boolean {
+  return (
+    next.notificationFromEmail !== saved.notificationFromEmail ||
+    next.notifyLeadOnReturnedSection !== saved.notifyLeadOnReturnedSection
+  );
+}
+
 function useNotificationsForm(
   serverSettings: AppSettings,
   onDirtyChange: ((dirty: boolean) => void) | undefined,
@@ -105,33 +153,34 @@ function useNotificationsForm(
     markClean();
     setShowSaved(true);
   });
-  const email = normalizedEmail(draft.notificationFromEmail);
-  const payload = { notificationFromEmail: email };
+  const payload = toPayload(draft);
   const isValidEmail = appSettingsUpdateSchema.safeParse(payload).success;
-  const hasChanges = isDirty && email !== normalizedEmail(serverSettings.notificationFromEmail);
+  const hasChanges = isDirty && differs(payload, toPayload(serverSettings));
   const isSaving = updateSettingsMut.isPending;
   useReportDirty(hasChanges, onDirtyChange);
   return {
-    value: draft.notificationFromEmail ?? "",
+    draft,
     isValidEmail,
     hasChanges,
     isSaving,
     showSaved,
-    change: (notificationFromEmail: string | null) => {
+    change: (next: Partial<NotificationPayload>) => {
       setShowSaved(false);
-      setDraft({ ...draft, notificationFromEmail });
+      setDraft({ ...draft, ...next });
     },
     save: () => updateSettingsMut.mutate(payload),
   };
 }
 
+interface NotificationsSubTabProps {
+  readonly serverSettings: AppSettings;
+  readonly onDirtyChange?: (dirty: boolean) => void;
+}
+
 export function NotificationsSubTab({
   serverSettings,
   onDirtyChange,
-}: {
-  readonly serverSettings: AppSettings;
-  readonly onDirtyChange?: (dirty: boolean) => void;
-}): JSX.Element {
+}: NotificationsSubTabProps): JSX.Element {
   const t = useTranslations("adminOrg");
   const form = useNotificationsForm(serverSettings, onDirtyChange);
   const { isSaving, isValidEmail, hasChanges, showSaved } = form;
@@ -139,9 +188,13 @@ export function NotificationsSubTab({
     <fieldset disabled={isSaving} className="min-w-0 max-w-lg space-y-5">
       <p className="text-sm text-[var(--color-muted-foreground)]">{t("notifications.intro")}</p>
       <NotificationFromEmailField
-        value={form.value}
+        value={form.draft.notificationFromEmail ?? ""}
         isValid={isValidEmail}
-        onChange={form.change}
+        onChange={(notificationFromEmail) => form.change({ notificationFromEmail })}
+      />
+      <NotificationReturnedSectionToggle
+        checked={form.draft.notifyLeadOnReturnedSection}
+        onChange={(notifyLeadOnReturnedSection) => form.change({ notifyLeadOnReturnedSection })}
       />
       <NotificationSaveRow
         onSave={form.save}

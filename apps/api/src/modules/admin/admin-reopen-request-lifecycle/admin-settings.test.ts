@@ -42,6 +42,7 @@ describe("SnapshotAdminService — settings", () => {
       defaultTimezone: "Asia/Yekaterinburg",
       defaultReminderAudience: "head-of-late",
       notificationFromEmail: "reports@example.com",
+      notifyLeadOnReturnedSection: true,
       allowLateSubmissions: false,
       autoPublishAfterDeadline: true,
       autoArchiveWeeksAfterPublish: 12,
@@ -53,6 +54,7 @@ describe("SnapshotAdminService — settings", () => {
     expect(result.defaultTimezone).toBe("Asia/Yekaterinburg");
     expect(result.defaultReminderAudience).toBe("head-of-late");
     expect(result.notificationFromEmail).toBe("reports@example.com");
+    expect(result.notifyLeadOnReturnedSection).toBe(true);
     expect(result.allowLateSubmissions).toBe(false);
     expect(result.autoPublishAfterDeadline).toBe(true);
     expect(result.autoArchiveWeeksAfterPublish).toBe(12);
@@ -103,6 +105,7 @@ describe("SnapshotAdminService — settings", () => {
     expect(result.deadlineTime).toBe("18:00");
     expect(result.allowReopenAfterPublish).toBe(true);
     expect(result.reopenWindowHours).toBe(72);
+    expect(result.notifyLeadOnReturnedSection).toBe(false);
   });
 
   it("rejects non-admin access at the live procedure gate", async () => {

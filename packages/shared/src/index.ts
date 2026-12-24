@@ -237,6 +237,7 @@ export {
   reminderDeadlinePayloadSchema,
   reminderEscalationPayloadSchema,
   reminderQueuePayloadSchema,
+  reminderReturnedSectionPayloadSchema,
   reportDate,
   reportingGroupSaveInputSchema,
   reportingGroupSchema,

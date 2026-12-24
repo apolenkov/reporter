@@ -73,6 +73,10 @@ export function emailText(text: string): string {
   return `<p class="email-text" style="margin:0 0 12px;font-size:16px;line-height:1.5;color:#364153;overflow-wrap:anywhere">${escapeHtml(text)}</p>`;
 }
 
+export function emailMultilineText(text: string): string {
+  return `<p class="email-text" style="margin:0 0 12px;font-size:16px;line-height:1.5;color:#364153;overflow-wrap:anywhere;white-space:pre-wrap">${escapeHtml(text)}</p>`;
+}
+
 export function emailButton(href: string, label: string): string {
   return [
     '<p style="margin:20px 0 0">',

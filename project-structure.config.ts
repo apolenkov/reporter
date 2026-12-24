@@ -2,9 +2,8 @@
 // contains TypeScript sources is listed explicitly; files in each folder are wildcarded
 // because naming is enforced by ls-lint. The separate folder limit (max 12 TS files per
 // folder) is checked by scripts/gates/check-folder-file-limit.ts in the lint script.
-interface FolderTree {
-  readonly [name: string]: FolderTree;
-}
+import type { FolderTree } from "./eslint-config/structure/folder-tree.ts";
+import { packageFolders } from "./eslint-config/structure/package-folders.ts";
 
 const folderTree: FolderTree = {
   apps: {
@@ -19,6 +18,7 @@ const folderTree: FolderTree = {
           bullmq: {
             "email-reminder": {},
             "pdf-export": {},
+            "returned-section-email": {},
             "terminal-job-removal": {},
           },
           cache: {},
@@ -609,6 +609,7 @@ const folderTree: FolderTree = {
       "incomplete-record-drafts": {},
       overview: {},
       tests: {
+        circle: {},
         lifecycle: {},
         sections: {},
       },
@@ -621,73 +622,9 @@ const folderTree: FolderTree = {
   },
   "eslint-config": {
     rules: {},
+    structure: {},
   },
-  packages: {
-    "migrator-runtime": {},
-    "report-persistence": {
-      src: {
-        mappers: {},
-        "report-sections": {},
-      },
-    },
-    shared: {
-      src: {
-        admin: {},
-        auth: {},
-        name: {},
-        object: {},
-        organization: {},
-        period: {},
-        schemas: {
-          admin: {
-            "report-admin": {},
-          },
-          analytics: {},
-          auth: {},
-          dev: {},
-          facade: {},
-          feedback: {},
-          history: {},
-          observability: {},
-          organization: {},
-          period: {},
-          primitives: {},
-          "project-activity": {},
-          report: {
-            report: {},
-          },
-          "report-assistant-search-plan": {},
-          "report-sections": {
-            "record-omission-disclosure": {},
-            "status-overview": {},
-          },
-          review: {},
-          search: {},
-          stages: {},
-          status: {},
-          telemetry: {},
-        },
-        status: {},
-        telemetry: {},
-        trpc: {
-          middleware: {},
-        },
-      },
-    },
-    ui: {
-      src: {
-        components: {
-          ui: {
-            data: {},
-            forms: {},
-            sheet: {},
-          },
-        },
-        lib: {},
-        styles: {},
-      },
-    },
-  },
+  packages: packageFolders,
   prisma: {
     guards: {},
     migrations: {},

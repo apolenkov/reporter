@@ -16,6 +16,20 @@ export function buildReminderDedupeKey(parts: ReminderDedupeKeyParts): string {
   return `${parts.ruleId}:${parts.kind}:${parts.cycleDate}:${parts.recipientEmail}`;
 }
 
+interface ReturnedSectionEmailDedupeKeyParts {
+  readonly reportSectionId: string;
+  readonly sectionVersion: number;
+  readonly reviewerId: string;
+}
+
+// One letter per returned section version by the same reviewer: a retried
+// verdict deduplicates, while a resubmission bumps the judged version.
+export function buildReturnedSectionEmailDedupeKey(
+  parts: ReturnedSectionEmailDedupeKeyParts,
+): string {
+  return `${parts.reportSectionId}:returnedSection:${parts.sectionVersion}:${parts.reviewerId}`;
+}
+
 export function toReminderCycleDate(fireAt: Date): string {
   return fireAt.toISOString().slice(0, ISO_DATE_LENGTH);
 }

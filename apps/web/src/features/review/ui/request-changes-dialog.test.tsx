@@ -71,11 +71,9 @@ describe("RequestChangesDialog", () => {
     expect(field).toBeInvalid();
     expect(field).toHaveFocus();
     // The explanatory hint persists next to the error.
-    expect(
-      screen.getByText("The reporter will see the note when they open the report themselves."),
-    ).toBeVisible();
+    expect(screen.getByText("The reporter will see the note in the report.")).toBeVisible();
     expect(field).toHaveAccessibleDescription(
-      "The reporter will see the note when they open the report themselves. Enter a reason for the reporter. 0 / 2000",
+      "The reporter will see the note in the report. Enter a reason for the reporter. 0 / 2000",
     );
     expect(mutationFn).not.toHaveBeenCalled();
   });
@@ -115,11 +113,9 @@ describe("RequestChangesDialog", () => {
     // A request/version rejection is not a bad field value, so the reason
     // stays valid and the hint keeps its context.
     expect(field).toBeValid();
-    expect(
-      screen.getByText("The reporter will see the note when they open the report themselves."),
-    ).toBeVisible();
+    expect(screen.getByText("The reporter will see the note in the report.")).toBeVisible();
     expect(field).toHaveAccessibleDescription(
-      "The reporter will see the note when they open the report themselves. Раздел изменили в другом месте. Обновите страницу и повторите. 5 / 2000",
+      "The reporter will see the note in the report. Раздел изменили в другом месте. Обновите страницу и повторите. 5 / 2000",
     );
     expect(onClose).not.toHaveBeenCalled();
   });
@@ -174,7 +170,7 @@ describe("RequestChangesDialog", () => {
     const field = screen.getByLabelText("Reason for the reporter");
     await userEvent.type(field, "  ab  ");
     expect(field).toHaveAccessibleDescription(
-      "The reporter will see the note when they open the report themselves. 2 / 2000",
+      "The reporter will see the note in the report. 2 / 2000",
     );
   });
 
@@ -202,7 +198,7 @@ describe("RequestChangesDialog", () => {
     await user.paste(reason);
     expect(field).toHaveValue(reason);
     expect(field).toHaveAccessibleDescription(
-      `The reporter will see the note when they open the report themselves. ${Array.from(reason.trim()).length} / ${REVIEW_COMMENT_MAX_LENGTH}`,
+      `The reporter will see the note in the report. ${Array.from(reason.trim()).length} / ${REVIEW_COMMENT_MAX_LENGTH}`,
     );
     await user.click(submitButton());
     await waitFor(() => {
@@ -233,7 +229,7 @@ describe("RequestChangesDialog", () => {
       });
       expect(await screen.findByRole("alert")).toHaveTextContent(error);
       expect(field).toHaveAccessibleDescription(
-        `The reporter will see the note when they open the report themselves. ${error} ${REVIEW_COMMENT_MAX_LENGTH + 1} / ${REVIEW_COMMENT_MAX_LENGTH}`,
+        `The reporter will see the note in the report. ${error} ${REVIEW_COMMENT_MAX_LENGTH + 1} / ${REVIEW_COMMENT_MAX_LENGTH}`,
       );
       expect(field).toBeInvalid();
       expect(field).toHaveValue(reason);
@@ -247,7 +243,7 @@ describe("RequestChangesDialog", () => {
       expect(field).toHaveAttribute("aria-invalid", "false");
       expect(field).toHaveValue(corrected);
       expect(field).toHaveAccessibleDescription(
-        `The reporter will see the note when they open the report themselves. ${REVIEW_COMMENT_MAX_LENGTH} / ${REVIEW_COMMENT_MAX_LENGTH}`,
+        `The reporter will see the note in the report. ${REVIEW_COMMENT_MAX_LENGTH} / ${REVIEW_COMMENT_MAX_LENGTH}`,
       );
       mutationFn.mockResolvedValue({
         verdict: "changes_requested",
@@ -287,7 +283,7 @@ describe("RequestChangesDialog", () => {
     await user.paste(reason);
     expect(field).toHaveValue(reason);
     expect(field).toHaveAccessibleDescription(
-      "The reporter will see the note when they open the report themselves. 500 / 2000",
+      "The reporter will see the note in the report. 500 / 2000",
     );
     await user.click(submitButton());
     await waitFor(() => {

@@ -15,8 +15,23 @@ interface EscalationCopyProps {
   readonly count: number;
 }
 
+interface ReturnedSectionCopyProps {
+  readonly reviewerName: string;
+  readonly reportPeriod: string;
+}
+
 interface EmailCopy {
   readonly footer: (fullName: string) => string;
+  readonly returnedSection: {
+    readonly title: (reportPeriod: string) => string;
+    readonly heading: (reportPeriod: string) => string;
+    readonly greeting: (leadName: string) => string;
+    readonly body: (props: ReturnedSectionCopyProps) => string;
+    readonly reasonLabel: string;
+    readonly button: string;
+    readonly link: string;
+    readonly subject: (reportPeriod: string) => string;
+  };
   readonly deadline: {
     readonly title: string;
     readonly greeting: (leadName: string) => string;
@@ -53,6 +68,17 @@ const ruSections = (count: number): string =>
 
 const ru: EmailCopy = {
   footer: (fullName) => `еженедельная отчётность ${fullName}`,
+  returnedSection: {
+    title: (reportPeriod) => `Раздел отчёта за ${reportPeriod} вернули на доработку`,
+    heading: (reportPeriod) => `Раздел отчёта за ${reportPeriod} вернули на доработку`,
+    greeting: (leadName) => `Здравствуйте, ${leadName}!`,
+    body: ({ reviewerName, reportPeriod }) =>
+      `Ваш раздел отчёта за ${reportPeriod} вернули на доработку. Кто вернул: ${reviewerName}.`,
+    reasonLabel: "Причина возврата",
+    button: "Открыть отчёт",
+    link: "Открыть отчёт",
+    subject: (reportPeriod) => `Раздел отчёта за ${reportPeriod} вернули на доработку`,
+  },
   deadline: {
     title: "Напоминание о сроке сдачи раздела еженедельного отчёта",
     greeting: (leadName) => `Здравствуйте, ${leadName}!`,
@@ -80,6 +106,17 @@ const ru: EmailCopy = {
 
 const en: EmailCopy = {
   footer: (fullName) => `Weekly status reporting for ${fullName}`,
+  returnedSection: {
+    title: (reportPeriod) => `${reportPeriod} report section returned for changes`,
+    heading: (reportPeriod) => `Your ${reportPeriod} report section needs changes`,
+    greeting: (leadName) => `Hi ${leadName},`,
+    body: ({ reviewerName, reportPeriod }) =>
+      `Your section of the ${reportPeriod} weekly report was returned for changes. Returned by: ${reviewerName}.`,
+    reasonLabel: "Reason for return",
+    button: "Open report",
+    link: "Open report",
+    subject: (reportPeriod) => `${reportPeriod} report section returned for changes`,
+  },
   deadline: {
     title: "Weekly status report section deadline reminder",
     greeting: (leadName) => `Hi ${leadName},`,

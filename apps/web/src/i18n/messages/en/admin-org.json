@@ -20,6 +20,8 @@
     "fromEmailLabel": "Notification from-email",
     "fromEmailPlaceholder": "reports@example.com",
     "fromEmailInvalid": "Enter a valid email or leave the field empty.",
+    "returnedSectionLabel": "Email the reporter when a section is returned",
+    "returnedSectionHint": "The reporter gets one email with the period, the reason and a report link.",
     "saveAria": "Save Notification Settings",
     "saveLabel": "Save Notification Settings",
     "saving": "Saving…",

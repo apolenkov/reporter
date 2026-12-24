@@ -126,8 +126,9 @@ gone. Env flags accept only `true` or `false`; any other value fails startup.
   `semantic-index`) for investigation. The in-app Jobs tab exposes the same
   allowlisted failed-job metadata through the canonical Head tRPC authority and
   never displays processor payloads. Retry validates a durable
-  `ReminderExecution` only for the `email-reminder` queue; similarly named ids
-  in other queues stay in their own domains.
+  `ReminderExecution` or `ReturnedSectionEmail` row only for the
+  `email-reminder` queue; similarly named ids in other queues stay in their own
+  domains.
 
 ### Red `/health/ready` — triage
 

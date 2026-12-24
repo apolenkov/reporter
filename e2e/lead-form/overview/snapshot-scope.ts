@@ -21,7 +21,12 @@ function nameMatcher(name?: string | RegExp): (accessibleName: string) => boolea
       return matcher.test(accessibleName);
     };
   }
-  return (accessibleName) => typeof name !== "string" || accessibleName === name;
+  // Dictionaries hold no-break spaces, a snapshot writes them as plain ones.
+  return (accessibleName) => typeof name !== "string" || spaced(accessibleName) === spaced(name);
+}
+
+export function spaced(text: string): string {
+  return text.replaceAll("\u00A0", " ");
 }
 
 function matchingSnapshotLines(

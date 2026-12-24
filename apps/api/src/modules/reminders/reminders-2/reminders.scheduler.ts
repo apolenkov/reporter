@@ -11,6 +11,11 @@ import type {
   ReminderExecutionPayload,
   ReminderExecutionResult,
 } from "../reminders-3/reminders.types";
+import {
+  buildHeadDashboardUrl,
+  buildHeadSectionUrl,
+  buildLeadReportUrl,
+} from "../reminders-3/reminders-links.js";
 import { toReminderCycleDate } from "../reminders-dedupe-key.js";
 import { RemindersPrismaRepository } from "./reminders.prisma-repository";
 import { RemindersService } from "./reminders.service";
@@ -156,7 +161,7 @@ export class RemindersScheduler {
     organization: OrganizationBrand,
   ): Promise<RuleDispatchOutcome> {
     const cycleDate = toReminderCycleDate(rule.fireAt);
-    const sectionUrl = buildSectionUrl(this.env.APP_BASE_URL, rule.reportId);
+    const sectionUrl = buildLeadReportUrl(this.env.APP_BASE_URL, rule.reportId);
     const deadlineIso = rule.deadline.toISOString();
     const shared = { cycleDate, reportPeriod: rule.reportPeriodLabel, organization };
     // Folded sequentially — enqueue order stays deterministic and one
@@ -227,20 +232,4 @@ function buildLateLeads(
     deadlineIso: lead.deadlineIso,
     sectionUrl: buildHeadSectionUrl(baseUrl, reportId, lead.leadId),
   }));
-}
-
-function buildSectionUrl(baseUrl: string, reportId: string): string {
-  return `${trimBaseUrl(baseUrl)}/lead/report/${encodeURIComponent(reportId)}`;
-}
-
-function buildHeadDashboardUrl(baseUrl: string): string {
-  return `${trimBaseUrl(baseUrl)}/head/dashboard`;
-}
-
-function buildHeadSectionUrl(baseUrl: string, reportId: string, leadId: string): string {
-  return `${trimBaseUrl(baseUrl)}/head/report/${encodeURIComponent(reportId)}?authorId=${encodeURIComponent(leadId)}`;
-}
-
-function trimBaseUrl(baseUrl: string): string {
-  return baseUrl.endsWith("/") ? baseUrl.slice(0, -1) : baseUrl;
 }

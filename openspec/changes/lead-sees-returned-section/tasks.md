@@ -10,7 +10,7 @@
 ## 3. Web
 
 - [x] 3.1 The lead report navigation item shows a typed mark with an icon, count and accessible word derived from the existing active-section query; it disappears after resubmission.
-- [x] 3.2 The lead report page shows the return reason without expanding and links to the record note; the head request-changes hint says the lead sees it when opening the report.
+- [x] 3.2 The lead report page shows the return reason without expanding and links to the record note; the head request-changes hint says the lead sees it in the report.
 - [x] 3.3 Offline Approve and reopen response decisions say the action waits for the connection, using the existing online signal.
 
 ## 4. Verification

@@ -3,6 +3,7 @@ import { Module } from "@nestjs/common";
 import { ConfigModule } from "../../infrastructure/config/config.module.js";
 import { APP_LOGGER } from "../../lib/audit-logger.js";
 import type { AppLogger } from "../../lib/logger/logger.js";
+import { RemindersModule, RemindersService } from "../reminders/index.js";
 import {
   REVIEW_REPOSITORY,
   type ReviewRepository,
@@ -17,7 +18,7 @@ import { ReviewActionsPrismaRepository } from "./infrastructure/review-actions.p
 import { ReviewPrismaRepository } from "./infrastructure/review-lead-discussion/review.prisma-repository.js";
 
 @Module({
-  imports: [ConfigModule],
+  imports: [ConfigModule, RemindersModule],
   providers: [
     { provide: REVIEW_REPOSITORY, useClass: ReviewPrismaRepository },
     {
@@ -32,8 +33,12 @@ import { ReviewPrismaRepository } from "./infrastructure/review-lead-discussion/
     },
     {
       provide: ReviewActionsService,
-      useFactory: (repo: ReviewActionsRepository) => new ReviewActionsService(repo),
-      inject: [REVIEW_ACTIONS_REPOSITORY],
+      useFactory: (
+        repo: ReviewActionsRepository,
+        remindersService: RemindersService,
+        logger: AppLogger,
+      ) => new ReviewActionsService(repo, remindersService, logger),
+      inject: [REVIEW_ACTIONS_REPOSITORY, RemindersService, APP_LOGGER],
     },
   ],
   exports: [ReviewService, ReviewActionsService],

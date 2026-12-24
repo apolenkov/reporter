@@ -128,13 +128,22 @@ export const PROCEDURE_LABEL_KEYS = {
   "dev.wipeAndReseed": "actionLog.procedures.devWipeAndReseed",
 } as const;
 
-type ProcedureCode = keyof typeof PROCEDURE_LABEL_KEYS;
+// Background actions have no router mutation; they keep their own localizable
+// labels while the mutation dictionary above stays exactly router-complete.
+const BACKGROUND_PROCEDURE_LABEL_KEYS = {
+  "review.returnedSectionEmail": "actionLog.procedures.reviewReturnedSectionEmail",
+} as const;
+
+const ALL_PROCEDURE_LABEL_KEYS = {
+  ...PROCEDURE_LABEL_KEYS,
+  ...BACKGROUND_PROCEDURE_LABEL_KEYS,
+} as const;
 
 /** Localized operation label; unknown procedures get a generic label. */
 export function procedureLabel(procedure: string, locale: AppLocale = "en"): string {
   const t = createTranslatorFor(locale, "adminOps");
-  if (Object.hasOwn(PROCEDURE_LABEL_KEYS, procedure)) {
-    return t(PROCEDURE_LABEL_KEYS[procedure as ProcedureCode]);
+  if (Object.hasOwn(ALL_PROCEDURE_LABEL_KEYS, procedure)) {
+    return t(ALL_PROCEDURE_LABEL_KEYS[procedure as keyof typeof ALL_PROCEDURE_LABEL_KEYS]);
   }
   return t("actionLog.unknownProcedure");
 }
@@ -143,7 +152,7 @@ export function procedureLabel(procedure: string, locale: AppLocale = "en"): str
 export function matchingProcedureCodes(query: string, locale: AppLocale = "en"): string[] {
   const needle = query.trim().toLowerCase();
   if (!needle) return [];
-  return Object.keys(PROCEDURE_LABEL_KEYS).filter((procedure) =>
+  return Object.keys(ALL_PROCEDURE_LABEL_KEYS).filter((procedure) =>
     procedureLabel(procedure, locale).toLowerCase().includes(needle),
   );
 }

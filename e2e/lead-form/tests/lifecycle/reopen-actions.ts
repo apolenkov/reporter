@@ -14,7 +14,7 @@ import {
 } from "../../browser.js";
 import { LEAD_FORM_FIXTURE, oneRef, waitButton, waitClosed } from "../../helpers.js";
 import { scopeSnapshots } from "../../overview/snapshot-scope.js";
-import { clickIn, fillIn, namedScope, REQUEST_REOPEN_LABEL } from "./entry-controls.js";
+import { clickIn, fillIn, namedScope, REQUEST_REOPEN_LABEL, type Scope } from "./entry-controls.js";
 
 function queueItems(data: BrowserSnapshot): readonly BrowserSnapshot[] {
   return scopeSnapshots(namedScope(data, { role: "region", name: "Review queue" }), "listitem");
@@ -38,6 +38,25 @@ export function headLeadRow(data: BrowserSnapshot): BrowserSnapshot {
   const row = rows.at(0);
   assert(row);
   return row;
+}
+
+/** Signs the Head in and opens the return dialog for the fixture reporter from the queue. */
+export async function openRequestChanges(session: string): Promise<Scope> {
+  const reporter = LEAD_FORM_FIXTURE.leadDisplayName;
+  const requestChanges = `Request changes from ${reporter}`;
+  const press = async (name: string) =>
+    command(["click", oneRef(headLeadRow(await snapshot(session)), "button", name)], session);
+  await loginAsHead(session);
+  await waitText("Review queue", session);
+  // The server page shows the queue before it takes presses.
+  await command(
+    ["wait", "--fn", "document.querySelector('.page-controls:enabled') !== null"],
+    session,
+  );
+  await press(`Details for ${reporter}`);
+  await waitButton(requestChanges, { session });
+  await press(requestChanges);
+  return { role: "dialog", name: requestChanges };
 }
 
 export async function reopenRow(reason: string, session: string): Promise<BrowserSnapshot> {

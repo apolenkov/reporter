@@ -30,6 +30,7 @@ export {
   reminderDeadlinePayloadSchema,
   reminderEscalationPayloadSchema,
   reminderQueuePayloadSchema,
+  reminderReturnedSectionPayloadSchema,
 } from "../reminder-recovery.schema.js";
 
 const MAX_REPORTING_GROUP_DESCRIPTION_LENGTH = 500;

@@ -182,6 +182,7 @@ describe("SettingsTab — Notifications sub-tab", () => {
     });
     expect(updateSettingsFn.mock.calls[0]?.[0]).toEqual({
       notificationFromEmail: "reports@example.com",
+      notifyLeadOnReturnedSection: false,
     });
   });
 

@@ -35,6 +35,7 @@ const SETTINGS: AppSettings = {
   defaultTimezone: "Europe/Moscow",
   defaultReminderAudience: "lead-with-draft",
   notificationFromEmail: "a@example.com",
+  notifyLeadOnReturnedSection: false,
 };
 
 describe("PeriodsSubTab — shared controls", () => {
