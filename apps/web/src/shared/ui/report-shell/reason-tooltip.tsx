@@ -8,6 +8,7 @@ import {
 } from "@weeklyreport/ui/components/ui/sheet/tooltip";
 import {
   cloneElement,
+  type ComponentProps,
   type FocusEvent,
   type JSX,
   type MouseEvent,
@@ -47,6 +48,8 @@ interface HintTooltipProps {
   readonly onlyWhenClipped?: boolean | undefined;
   /** Opens on click/tap while keeping any action the trigger performs. */
   readonly openOnClick?: boolean | undefined;
+  /** Where the hint opens; a neighbour on the default side stays uncovered. */
+  readonly side?: ComponentProps<typeof TooltipContent>["side"];
   readonly children: ReactElement<HintTooltipChildProps>;
 }
 
@@ -142,6 +145,7 @@ export function HintTooltip({
   describedBy = false,
   onlyWhenClipped = false,
   openOnClick = true,
+  side = "top",
   children,
 }: HintTooltipProps): JSX.Element {
   const hintId = useId();
@@ -191,7 +195,7 @@ export function HintTooltip({
               ...(onlyWhenClipped ? { ref: mergeRef } : {}),
             })}
           </TooltipTrigger>
-          <TooltipContent>{content}</TooltipContent>
+          <TooltipContent side={side}>{content}</TooltipContent>
         </Tooltip>
       </TooltipProvider>
       {describedBy && showHint ? (

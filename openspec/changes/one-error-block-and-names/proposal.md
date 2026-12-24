@@ -18,4 +18,6 @@ fields are labelled in three styles, and several places draw their own failure b
 
 ## Impact
 
-- `packages/ui` error state, admin, reopen queues, lead week page, dictionaries (no new Russian texts).
+- `packages/ui` error state, admin, reopen queues, lead week page, dictionaries; report sections (list of unsaved edits, unload guard), organization and product
+  feedback forms, the period publish control, the toolbar hint side. Russian and English texts change (“Add …”,
+  “Search …”, the leave question of the unsaved edits list).

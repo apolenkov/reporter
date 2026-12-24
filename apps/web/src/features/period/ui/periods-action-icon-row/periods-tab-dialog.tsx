@@ -213,7 +213,7 @@ function derivePeriodDialogValidation({
 }
 
 interface CreatePeriodDialogProps {
-  // `create` opens as «New period» with a scheduler-aligned default; `edit`
+  // `create` opens as «Add period» with a scheduler-aligned default; `edit`
   // opens as «Edit period» prefilled from `initialValues` (the row being edited).
   readonly mode: "create" | "edit";
   readonly initialValues?: PeriodListItem;

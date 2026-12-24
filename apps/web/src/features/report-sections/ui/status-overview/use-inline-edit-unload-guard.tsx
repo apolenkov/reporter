@@ -99,6 +99,15 @@ function RouterBridge({
 interface UnloadGuardOptions {
   /** The input survives a move inside the app, so only leaving the app loses it. */
   readonly keptInApp?: boolean | undefined;
+  /** The input survives a move to another view of the same page address. */
+  readonly keptOnPage?: boolean | undefined;
+  /** What gets lost, when it is not an open editor. */
+  readonly description?: string | undefined;
+}
+
+interface KeptInput {
+  readonly keptInApp: boolean;
+  readonly keptOnPage: boolean;
 }
 
 function preventUnload(event: BeforeUnloadEvent): void {
@@ -106,20 +115,25 @@ function preventUnload(event: BeforeUnloadEvent): void {
   event.preventDefault();
 }
 
+function inputSurvives(destination: URL, { keptInApp, keptOnPage }: KeptInput): boolean {
+  if (!isAppAddress(destination)) return false;
+  return keptInApp || (keptOnPage && destination.pathname === window.location.pathname);
+}
+
 // The address a click would leave to and lose the input by, if any.
-function losingHref(event: MouseEvent, { keptInApp }: { keptInApp: boolean }): string | null {
+function losingHref(event: MouseEvent, kept: KeptInput): string | null {
   if (!shouldConfirmNavigation(event)) return null;
   const href = navigationHref(event);
   if (href === null) return null;
-  return keptInApp && isAppAddress(new URL(href, window.location.href)) ? null : href;
+  return inputSurvives(new URL(href, window.location.href), kept) ? null : href;
 }
 
 function createClickGuard(
-  options: { keptInApp: boolean },
+  kept: KeptInput,
   claim: (href: string) => void,
 ): (event: MouseEvent) => void {
   return (event) => {
-    const href = losingHref(event, options);
+    const href = losingHref(event, kept);
     if (href === null) return;
     event.preventDefault();
     event.stopPropagation();
@@ -136,7 +150,7 @@ function listenForLeaving(onClick: (event: MouseEvent) => void): () => void {
   };
 }
 
-function useGuardedDestination(enabled: boolean, keptInApp: boolean) {
+function useGuardedDestination(enabled: boolean, { keptInApp, keptOnPage }: KeptInput) {
   const [open, setOpen] = useState(false);
   const destinationRef = useRef<string | null>(null);
   useEffect(() => {
@@ -146,14 +160,14 @@ function useGuardedDestination(enabled: boolean, keptInApp: boolean) {
       destinationRef.current = href;
       setOpen(true);
     };
-    const stopListening = listenForLeaving(createClickGuard({ keptInApp }, claim));
+    const stopListening = listenForLeaving(createClickGuard({ keptInApp, keptOnPage }, claim));
     return () => {
       stopListening();
       destinationRef.current = null;
       resetLeaveApproval();
       setOpen(false);
     };
-  }, [enabled, keptInApp]);
+  }, [enabled, keptInApp, keptOnPage]);
 
   const stay = (): void => {
     destinationRef.current = null;
@@ -170,10 +184,10 @@ function useGuardedDestination(enabled: boolean, keptInApp: boolean) {
 // An open composer owns values that are not yet part of the autosaved draft.
 export function useInlineEditUnloadGuard(
   enabled = true,
-  { keptInApp = false }: UnloadGuardOptions = {},
+  { keptInApp = false, keptOnPage = false, description }: UnloadGuardOptions = {},
 ): ReactNode {
   const t = useTranslations("leadOverview");
-  const { open, stay, takeDestination } = useGuardedDestination(enabled, keptInApp);
+  const { open, stay, takeDestination } = useGuardedDestination(enabled, { keptInApp, keptOnPage });
   const pushRef = useRef<((path: string) => void) | null>(null);
 
   const leave = (): void => {
@@ -189,7 +203,7 @@ export function useInlineEditUnloadGuard(
         onClose={stay}
         onConfirm={leave}
         title={t("leave.title")}
-        description={t("leave.description")}
+        description={description ?? t("leave.description")}
         confirmLabel={t("leave.confirm")}
         cancelLabel={t("leave.stay")}
         variant="destructive"

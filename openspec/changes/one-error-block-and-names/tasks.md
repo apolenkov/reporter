@@ -16,4 +16,4 @@
 
 ## 4. Archive hint
 
-- [ ] 4.1 Keep the archive switch hint off the period picker on a narrow screen
+- [x] 4.1 Keep the archive switch hint off the period picker on a narrow screen

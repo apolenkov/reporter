@@ -185,7 +185,11 @@ export function UnsavedEditsPanel({ unsaved }: PanelPartProps): JSX.Element {
   const titleId = useId();
   const titleRef = useRef<HTMLHeadingElement>(null);
   // The list lives in memory only, so leaving the page would drop it silently.
-  const leaveDialog = useInlineEditUnloadGuard(unsaved.entries.length > 0);
+  // Another view of the same report keeps it.
+  const leaveDialog = useInlineEditUnloadGuard(unsaved.entries.length > 0, {
+    keptOnPage: true,
+    description: t("unsavedEdits.leaveDescription"),
+  });
   return (
     <section
       aria-labelledby={titleId}

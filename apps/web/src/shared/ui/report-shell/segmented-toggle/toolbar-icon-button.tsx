@@ -14,6 +14,7 @@ type ToolbarIconButtonProps = Omit<ComponentProps<"button">, "type"> & {
   readonly busy?: boolean | undefined;
   /** Off for controls whose click opens a menu or sheet. */
   readonly hintOpenOnClick?: boolean | undefined;
+  readonly hintSide?: ComponentProps<typeof HintTooltip>["side"];
 };
 
 export function ToolbarIconButton({
@@ -22,6 +23,7 @@ export function ToolbarIconButton({
   children,
   busy,
   hintOpenOnClick = true,
+  hintSide,
   ...rest
 }: ToolbarIconButtonProps): JSX.Element {
   const hint = title ?? rest["aria-label"];
@@ -39,7 +41,7 @@ export function ToolbarIconButton({
     </Button>
   );
   return (
-    <HintTooltip content={hint} openOnClick={hintOpenOnClick}>
+    <HintTooltip content={hint} openOnClick={hintOpenOnClick} side={hintSide}>
       {button}
     </HintTooltip>
   );

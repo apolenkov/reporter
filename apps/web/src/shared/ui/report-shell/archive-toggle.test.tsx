@@ -45,6 +45,17 @@ describe("ArchiveToggle", () => {
     expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
   });
 
+  it("opens its hint below, away from the period picker above", async () => {
+    render(<ArchiveToggle checked={false} onChange={vi.fn()} />);
+    screen.getByRole("switch").focus();
+    await screen.findByRole("tooltip");
+
+    expect(document.querySelector('[data-slot="tooltip-content"]')).toHaveAttribute(
+      "data-side",
+      "bottom",
+    );
+  });
+
   it("calls onChange with the toggled value when clicked", () => {
     const onChange = vi.fn();
     render(<ArchiveToggle checked={false} onChange={onChange} />);

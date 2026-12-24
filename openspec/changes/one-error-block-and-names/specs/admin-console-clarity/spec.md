@@ -47,3 +47,17 @@ The system SHALL ask before a link leaves the page while edits that a newer vers
 
 - **WHEN** the author clicks a link and chooses to stay
 - **THEN** the list of unsaved edits stays
+
+#### Scenario: Switching the view of the same report
+
+- **WHEN** the author follows a link to another view of the same report
+- **THEN** nothing is asked and the list stays
+
+### Requirement: The archive switch hint leaves the period picker free
+
+The system SHALL open the hint of the archive switch below the switch.
+
+#### Scenario: Pointing at the switch on a narrow screen
+
+- **WHEN** the pointer rests on the archive switch
+- **THEN** the hint opens below it and the period picker above stays visible
