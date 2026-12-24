@@ -107,19 +107,23 @@ for (const width of [1280, 1728, 375]) {
       if (table.querySelector('[data-overview-week-tab]')) return 'tabs';
       const articles = [...table.querySelectorAll('article')].filter(article => article.getClientRects().length);
       const rows = [...table.querySelectorAll('[data-testid=overview-lineage-row]')].filter(row => row.getClientRects().length);
-      const stacked = articles.length > 0 && articles.every(article => {
+      const arranged = articles.length > 0 && articles.every(article => {
         const current = article.querySelector('[data-overview-lineage-lane="current"]');
         const next = article.querySelector('[data-overview-lineage-lane="next"]');
         if (!current || !next) return false;
         const a = article.getBoundingClientRect();
         const c = current.getBoundingClientRect();
         const n = next.getBoundingClientRect();
-        return Math.abs(c.left - n.left) <= 2 && Math.abs(c.width - n.width) <= 2 && c.left >= a.left - 1 && c.right <= a.right + 1 && n.top >= c.bottom - 1;
+        if (c.left < a.left - 1 || n.left < a.left - 1 || c.right > a.right + 1 || n.right > a.right + 1) return false;
+        return ${String(width > 760)}
+          ? Math.abs(c.top - n.top) <= 2 && c.right <= n.left + 1
+          : Math.abs(c.left - n.left) <= 2 && Math.abs(c.width - n.width) <= 2 && n.top >= c.bottom - 1;
       });
-      return stacked && rows.length > 0 ? 'stacked' : 'misaligned';
+      return arranged && rows.length > 0 ? 'arranged' : 'misaligned';
     })()`,
       ]);
-      assert.equal(layout.result, "stacked", String(layout.result));
+      // The week page puts this and next week side by side; a phone stacks them.
+      assert.equal(layout.result, "arranged", String(layout.result));
       if (width === 375) {
         await assertCoarsePointer();
       }
@@ -174,11 +178,11 @@ for (const width of [1280, 1728, 375]) {
         "eval",
         `(() => {
         const editor = document.querySelector('[data-overview-inline-editor]');
-        const row = editor.closest('[data-testid="overview-lineage-row"]');
+        const lane = editor.closest('[data-overview-lineage-lane]');
         const preview = editor.closest('[data-overview-item-preview]');
-        const rowStyle = getComputedStyle(row);
-        const rowRect = row.getBoundingClientRect();
-        const contentRight = rowRect.right - parseFloat(rowStyle.borderRightWidth) - parseFloat(rowStyle.paddingRight);
+        const laneStyle = getComputedStyle(lane);
+        const laneRect = lane.getBoundingClientRect();
+        const contentRight = laneRect.right - parseFloat(laneStyle.borderRightWidth) - parseFloat(laneStyle.paddingRight);
         const previewRect = preview.getBoundingClientRect();
         const rect = editor.getBoundingClientRect();
         return { reachesCellEdge: Math.abs(rect.right - contentRight) <= 2, wide: rect.width >= previewRect.width * 0.75, unclipped: editor.scrollHeight <= editor.clientHeight + 1 };

@@ -234,6 +234,10 @@
     "risks": "Risks & Blockers {count}",
     "decisions": "Decisions {count}"
   },
+  "wp": {
+    "done": "What got done?",
+    "plan": "What is planned?"
+  },
   "wc": {
     "label": "Since last week:",
     "status": "status — was “{was}”",
@@ -241,5 +245,9 @@
     "riskAdded": "risk appeared",
     "riskRemoved": "risk cleared",
     "sep": "; "
+  },
+  "mark": {
+    "red": "Blocked, no reason given",
+    "yellow": "At risk, no risk given"
   }
 }

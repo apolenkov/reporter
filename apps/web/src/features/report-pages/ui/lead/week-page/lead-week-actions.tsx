@@ -1,0 +1,55 @@
+"use client";
+
+import Link from "next/link";
+import type { JSX, ReactNode } from "react";
+
+import { useTranslations } from "../../../../../i18n/provider";
+
+export interface LeadWeekActionsProps {
+  readonly saveStatusShort: string | undefined; // aria-hidden, phones only
+  readonly slidesHref: string;
+  readonly more: ReactNode;
+  readonly primary: ReactNode;
+}
+
+// One group in the DOM: beside the title on a wide screen, pinned to the bottom
+// of a phone by the page styles. The positioned root also anchors the menu.
+export function LeadWeekActions({
+  saveStatusShort,
+  slidesHref,
+  more,
+  primary,
+}: LeadWeekActionsProps): JSX.Element {
+  const t = useTranslations("leadHeader");
+  const tc = useTranslations("common");
+  return (
+    <div
+      className="lead-week-actions flex min-w-0 items-center justify-end gap-2 max-md:relative max-md:w-full md:ml-auto md:shrink-0"
+      data-print-hide="true"
+      data-testid="lead-week-actions"
+      role="group"
+      aria-label={tc("toolbar.documentActions")}
+    >
+      {saveStatusShort ? (
+        // The state line above says it in full, so large text drops this copy.
+        <div className="@container mr-auto min-w-0 flex-1 md:hidden">
+          <span
+            aria-hidden="true"
+            className="block truncate text-sm text-[var(--color-muted-foreground)] @max-[5rem]:hidden"
+          >
+            {saveStatusShort}
+          </span>
+        </div>
+      ) : null}
+      <Link
+        href={slidesHref}
+        scroll={false}
+        className="hidden min-h-[var(--touch-target-min)] items-center rounded-[var(--radius)] px-3 text-sm font-medium text-[var(--color-foreground)] hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] md:inline-flex"
+      >
+        {t("toolbar.slides")}
+      </Link>
+      <div className="shrink-0">{more}</div>
+      <div className="flex min-w-0 justify-end">{primary}</div>
+    </div>
+  );
+}

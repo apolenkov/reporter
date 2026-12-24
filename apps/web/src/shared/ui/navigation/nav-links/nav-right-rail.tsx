@@ -16,12 +16,23 @@ export function NavRightRail({
   sessionLoading,
   hasUser,
   menu,
+  appearance = "default",
 }: {
   readonly sessionLoading: boolean;
   readonly hasUser: boolean;
   // Compact-viewport navigation trigger; sits last so it ends the rail.
   readonly menu?: ReactNode;
+  // The quiet header leaves language, theme and Sign out to the menu at every width.
+  readonly appearance?: "default" | "quiet" | undefined;
 }): JSX.Element {
+  if (appearance === "quiet") {
+    return (
+      <>
+        {!sessionLoading && webEnv.devRoleSwitcher() && <DevRoleSwitcher />}
+        {menu}
+      </>
+    );
+  }
   // Below xl the menu holds the language and Sign out, so the rail keeps room
   // for the name and the role. The skeletons hold the height of what replaces them.
   return (

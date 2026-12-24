@@ -1,0 +1,125 @@
+// @vitest-environment jsdom
+import "@testing-library/jest-dom/vitest";
+
+import { act, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
+
+import { revealAndFocus } from "../../../../shared/ui/feedback/reveal-and-focus";
+import type { StatusOverviewUnit } from "../../model/status-overview-next-step/status-overview";
+import { StatusOverview } from "../status-overview/status-overview";
+import { model } from "../status-overview-status-input/status-overview.fixtures";
+
+function unit(overrides: Partial<StatusOverviewUnit> = {}): StatusOverviewUnit {
+  return {
+    key: "product:product-1",
+    id: "product-1",
+    kind: "product",
+    name: "Billing",
+    historical: false,
+    status: "on-track",
+    stages: [],
+    linkedProducts: [],
+    columns: {
+      lastWeek: { availability: "available", items: [] },
+      priorCommitments: { availability: "available", items: [] },
+      currentWeek: { availability: "available", items: [] },
+      nextWeek: { availability: "available", items: [] },
+    },
+    ...overrides,
+  };
+}
+
+type UnitRecord = NonNullable<StatusOverviewUnit["records"]>[number];
+
+function record(key: string, kind: UnitRecord["kind"], complete = true): UnitRecord {
+  return {
+    key,
+    kind,
+    text: `Record ${key}`,
+    stableId: key,
+    details: complete
+      ? [
+          ["Impact", "Delay"],
+          ["Mitigation", "Retry"],
+        ]
+      : [],
+  };
+}
+
+const complete = [
+  record("r1", "risk"),
+  record("r2", "risk"),
+  record("d1", "decision"),
+  record("d2", "decision"),
+];
+
+function overview(records: readonly UnitRecord[]) {
+  return (
+    <StatusOverview
+      variant="week-page"
+      editable
+      onAddRecord={vi.fn()}
+      model={{
+        periods: model.periods,
+        previousPlanSource: null,
+        sourceCounts: { previouslyPlanned: 0, currentWeek: 0, nextWeek: 0 },
+        units: [unit({ records })],
+      }}
+    />
+  );
+}
+
+const toggle = () => screen.getByRole("button", { name: /risks? · /u });
+const panel = () => document.getElementById(toggle().getAttribute("aria-controls") ?? "");
+
+describe("week-page records", () => {
+  it("offers the starts but no toggle without records", () => {
+    render(overview([]));
+    expect(screen.queryByRole("button", { name: /risks? · /u })).toBeNull();
+    expect(screen.getByRole("button", { name: "+ Risk" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "+ Decision" })).toBeEnabled();
+  });
+
+  it("starts closed, stays printable and opens in place", async () => {
+    const user = userEvent.setup();
+    render(overview(complete));
+    expect(toggle()).toHaveTextContent("2 risks · 2 decisions");
+    expect(toggle()).toHaveAttribute("aria-expanded", "false");
+    expect(panel()).toHaveAttribute("inert");
+    expect(panel()).toHaveClass("hidden", "print:block");
+    expect(panel()).not.toHaveAttribute("hidden");
+    await user.click(toggle());
+    expect(toggle()).toHaveAttribute("aria-expanded", "true");
+    expect(panel()).not.toHaveAttribute("inert");
+  });
+
+  it("opens for an incomplete record", () => {
+    render(overview([record("r1", "risk", false)]));
+    expect(toggle()).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("opens when a record is added", () => {
+    const view = render(overview([record("r1", "risk")]));
+    expect(toggle()).toHaveAttribute("aria-expanded", "false");
+    view.rerender(overview([record("r1", "risk"), record("r2", "risk")]));
+    expect(toggle()).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("opens a closed panel of a collapsed card for a link to a record", async () => {
+    const user = userEvent.setup();
+    render(overview(complete));
+    await user.click(screen.getByRole("button", { name: "Collapse Billing" }));
+    const target = document.getElementById("show-in-report:r1");
+    await act(async () => {
+      revealAndFocus(target, { scope: target?.closest("article") ?? null });
+      await Promise.resolve();
+    });
+    expect(target).toHaveFocus();
+    expect(target?.closest("[inert]")).toBeNull();
+    expect(screen.getByRole("button", { name: "Collapse Billing" })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+  });
+});

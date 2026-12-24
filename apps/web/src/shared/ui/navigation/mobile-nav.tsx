@@ -1,6 +1,6 @@
 "use client";
 
-import type { Role } from "@weeklyreport/shared";
+import { type Role, shortNameFromName } from "@weeklyreport/shared";
 import {
   Sheet,
   SheetContent,
@@ -9,7 +9,7 @@ import {
   SheetTrigger,
 } from "@weeklyreport/ui/components/ui/sheet/sheet";
 import { Menu } from "lucide-react";
-import { type JSX, useRef, useState } from "react";
+import { type JSX, type MouseEvent, useRef, useState } from "react";
 
 import { QuickJumpNavEntry } from "../../../features/keyboard-commands";
 import { LocaleSwitcher } from "../../../i18n/locale-switcher";
@@ -27,9 +27,15 @@ interface MobileNavProps {
   readonly initials: string;
   readonly userName: string;
   readonly department: string;
+  readonly appearance?: "default" | "quiet" | undefined;
 }
 
-function MenuIdentity({ role, initials, userName, department }: Omit<MobileNavProps, "links">) {
+function MenuIdentity({
+  role,
+  initials,
+  userName,
+  department,
+}: Omit<MobileNavProps, "links" | "appearance">) {
   const t = useTranslations("common");
   return (
     <div className="flex items-center gap-3 px-4" data-testid="menu-identity">
@@ -49,33 +55,104 @@ function MenuIdentity({ role, initials, userName, department }: Omit<MobileNavPr
   );
 }
 
-export function MobileNav({ links, ...identity }: MobileNavProps): JSX.Element {
+// The quiet header opens the same menu from the lead's name on a wide screen and
+// from the Menu button below it.
+const MENU_TITLE = "menu.title";
+
+function QuietTriggers({
+  userName,
+  open,
+  onOpen,
+}: {
+  readonly userName: string;
+  readonly open: boolean;
+  readonly onOpen: (event: MouseEvent<HTMLButtonElement>) => void;
+}) {
+  const t = useTranslations("nav");
+  return (
+    <>
+      <button
+        type="button"
+        className="hidden min-h-11 min-w-0 items-center rounded-sm px-2 text-compact font-medium text-[var(--color-muted-foreground)] hover:text-[var(--color-foreground)] xl:inline-flex"
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        data-testid="nav-identity"
+        onClick={onOpen}
+      >
+        <span className="truncate">{shortNameFromName(userName)}</span>
+        <span className="sr-only">{` — ${t(MENU_TITLE)}`}</span>
+      </button>
+      <HintTooltip content={t(MENU_TITLE)} openOnClick={false}>
+        <button
+          type="button"
+          className="inline-flex size-11 shrink-0 items-center justify-center rounded-sm text-[var(--color-foreground)] xl:hidden"
+          aria-label={t("menu.open")}
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          onClick={onOpen}
+        >
+          <Menu size={20} aria-hidden="true" />
+        </button>
+      </HintTooltip>
+    </>
+  );
+}
+
+function DefaultTrigger() {
+  const t = useTranslations("nav");
+  return (
+    <HintTooltip content={t(MENU_TITLE)} openOnClick={false}>
+      <SheetTrigger
+        className="inline-flex size-11 shrink-0 items-center justify-center rounded-[var(--radius-pill)] border border-[var(--color-input)] bg-[var(--color-card)] text-[var(--color-foreground)] transition-colors hover:border-[var(--color-brand-accent)] xl:hidden"
+        aria-label={t("menu.open")}
+      >
+        <Menu size={20} aria-hidden="true" />
+      </SheetTrigger>
+    </HintTooltip>
+  );
+}
+
+export function MobileNav({
+  links,
+  appearance = "default",
+  ...identity
+}: MobileNavProps): JSX.Element {
   const t = useTranslations("nav");
   const [open, setOpen] = useState(false);
   const quickJumpRef = useRef(false);
+  // Set only by the quiet triggers: the sheet knows a single trigger of its own.
+  const openerRef = useRef<HTMLButtonElement | null>(null);
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
-      <HintTooltip content={t("menu.title")} openOnClick={false}>
-        <SheetTrigger
-          className="inline-flex size-11 shrink-0 items-center justify-center rounded-[var(--radius-pill)] border border-[var(--color-input)] bg-[var(--color-card)] text-[var(--color-foreground)] transition-colors hover:border-[var(--color-brand-accent)] xl:hidden"
-          aria-label={t("menu.open")}
-        >
-          <Menu size={20} aria-hidden="true" />
-        </SheetTrigger>
-      </HintTooltip>
+      {appearance === "quiet" ? (
+        <QuietTriggers
+          userName={identity.userName}
+          open={open}
+          onOpen={(event) => {
+            openerRef.current = event.currentTarget;
+            setOpen(true);
+          }}
+        />
+      ) : (
+        <DefaultTrigger />
+      )}
       <SheetContent
         side="right"
         className="w-80 max-w-[calc(100vw-2rem)] pb-4"
         aria-describedby={undefined}
-        onCloseAutoFocus={() => {
+        onCloseAutoFocus={(event) => {
+          if (openerRef.current !== null) {
+            event.preventDefault();
+            openerRef.current.focus();
+          }
           // Opened once the menu gives focus back, so the palette returns it there too.
           if (quickJumpRef.current) requestQuickJump();
           quickJumpRef.current = false;
         }}
       >
         <SheetHeader className="border-b border-[var(--color-border)]">
-          <SheetTitle>{t("menu.title")}</SheetTitle>
+          <SheetTitle>{t(MENU_TITLE)}</SheetTitle>
         </SheetHeader>
         <MenuIdentity {...identity} />
         <QuickJumpNavEntry

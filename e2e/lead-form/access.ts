@@ -6,6 +6,7 @@ import { E2E_BASE_URL } from "../setup/base-url.js";
 import { LEAD_FORM_FIXTURE } from "../setup/fixture-data.js";
 import { command, findRole, getAttr, getUrl, headSession, open, refsByRole } from "./browser.js";
 import { scopeCount, waitScope, waitSnapshot } from "./helpers.js";
+import { WEEK_HEADING } from "./week-page.js";
 
 const authenticatedLeadSessions = new Set<string | undefined>();
 
@@ -37,7 +38,7 @@ async function login(role: "lead" | "head", session?: string): Promise<void> {
 
 export async function loginAsLead(session?: string): Promise<void> {
   await login("lead", session);
-  await waitScope({ role: "heading", name: "My Report" }, session);
+  await waitScope(WEEK_HEADING, session);
   authenticatedLeadSessions.add(session ?? process.env.AGENT_BROWSER_SESSION);
 }
 
@@ -53,7 +54,10 @@ export async function openLeadReport(
     await loginAsLead(session);
   }
   await open(`/reporter/report/${LEAD_FORM_FIXTURE.reportId}?mode=${mode}`, session);
-  await waitScope({ role: "heading", name: "My Report" }, session);
+  await waitScope(
+    mode === "overview" ? WEEK_HEADING : { role: "heading", name: "My Report" },
+    session,
+  );
   if (mode === "overview") {
     await waitSnapshot(
       (data) =>

@@ -32,26 +32,6 @@ vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
 }));
 
-vi.mock("../../../shared/ui/dialogs/confirm-delete-dialog", () => ({
-  ConfirmDeleteDialog: ({
-    open,
-    title,
-    onConfirm,
-  }: {
-    readonly open: boolean;
-    readonly title: string;
-    readonly onConfirm: () => void;
-  }) =>
-    open ? (
-      <div data-testid="confirm-archive-dialog">
-        <span>{title}</span>
-        <button type="button" onClick={onConfirm}>
-          Confirm archive
-        </button>
-      </div>
-    ) : null,
-}));
-
 describe("ActivitiesTab — create", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -323,7 +303,8 @@ describe("ActivitiesTab — archive and restore", () => {
 
     expect(captured["projectActivity.archive"]?.calls).toEqual([]);
 
-    await user.click(screen.getByRole("button", { name: "Confirm archive" }));
+    const dialog = screen.getByRole("alertdialog", { name: "Archive activity?" });
+    await user.click(within(dialog).getByRole("button", { name: "Archive" }));
 
     await waitFor(() => {
       expect(captured["projectActivity.archive"]?.calls).toEqual([

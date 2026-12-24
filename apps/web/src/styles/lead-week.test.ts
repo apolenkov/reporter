@@ -1,0 +1,70 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
+import postcss, { type Container, type Rule } from "postcss";
+import { describe, expect, it } from "vitest";
+
+const css = readFileSync(resolve(process.cwd(), "src/styles/lead-week.css"), "utf8");
+
+function rules(): readonly Rule[] {
+  const found: Rule[] = [];
+  postcss.parse(css).walkRules((rule) => {
+    found.push(rule);
+  });
+  return found;
+}
+
+function atRuleParams(rule: Rule): string {
+  const parent: Container["parent"] = rule.parent;
+  return parent?.type === "atrule" && "params" in parent ? String(parent.params) : "";
+}
+
+describe("lead-week.css", () => {
+  it("is imported by app.css", () => {
+    const app = readFileSync(resolve(process.cwd(), "src/styles/app.css"), "utf8");
+
+    expect(app).toContain('@import "./lead-week.css";');
+  });
+
+  it("removes the background only where the lead overview route is rendered", () => {
+    const plain = rules().filter((rule) => rule.toString().includes("background-image: none"));
+
+    expect(plain).toHaveLength(1);
+    for (const selector of plain.flatMap((rule) => rule.selectors)) {
+      expect(selector).toContain(".lead-overview-route");
+    }
+  });
+
+  it("pins the phone actions only on a narrow screen that is tall enough", () => {
+    const fixed = rules().filter((rule) => rule.toString().includes("position: fixed"));
+
+    expect(fixed.map((rule) => rule.selector)).toEqual([".lead-week-actions"]);
+    expect(fixed.map((rule) => atRuleParams(rule))).toEqual([
+      "screen and (width < 48rem) and (height >= 32rem)",
+    ]);
+  });
+
+  it("reserves the room under the phone actions in rem", () => {
+    const [scrollport] = rules().filter((rule) =>
+      rule.selector.startsWith(".lead-completion-scrollport"),
+    );
+
+    expect(scrollport?.toString()).toContain("padding-bottom: 5rem");
+    expect(scrollport?.toString()).toContain("scroll-padding-bottom: 5rem");
+  });
+
+  it("makes the week header sticky only from the wide breakpoint", () => {
+    const sticky = rules().filter((rule) => rule.toString().includes("position: sticky"));
+
+    expect(sticky.map((rule) => atRuleParams(rule))).toEqual(["(width >= 48rem)"]);
+  });
+
+  it("starts a note under a record where the text of the record starts", () => {
+    const [note] = rules().filter((rule) => rule.selector.endsWith(".overview-record > p"));
+
+    expect(note?.selector).toContain('[data-overview-variant="week-page"]');
+    expect(note?.toString()).toContain(
+      "padding-inline: calc(var(--touch-target-min) + 0.25rem) 0.75rem",
+    );
+  });
+});

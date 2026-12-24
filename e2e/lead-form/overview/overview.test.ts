@@ -50,6 +50,7 @@ import {
   PRODUCT,
   quickMove,
   recordCount,
+  VERDICT_BUTTONS,
   type Week,
   weekBlock,
   weekGroup,
@@ -71,10 +72,10 @@ void test("Overview shows product and activity lineage in all three weeks", asyn
       LEAD_FORM_FIXTURE.previousText,
     ),
   );
-  // Owned stages sit on the item as stage icons (lead-status-overview-actions).
+  // Owned stages stay with the item: read aloud beside its text.
   assert.match(
     await weekBlock("This week", LEAD_FORM_FIXTURE.currentText, PRODUCT),
-    /image "Stage: Development"/u,
+    /StaticText "Development(?:, |")/u,
   );
   assert.ok(
     (await weekBlock("Next week", LEAD_FORM_FIXTURE.nextText, PRODUCT)).includes(
@@ -82,13 +83,20 @@ void test("Overview shows product and activity lineage in all three weeks", asyn
     ),
   );
   const activityScope = scopeSnapshot(headings, "article", `Activity ${ACTIVITY}`);
-  assert.ok(activityScope.snapshot.includes("Products:"));
   assert.equal(
     refsByRole(activityScope, "button", /^.+: Edit text, (?:This|Next) week$/u).length,
     0,
   );
   assert.equal(refsByRole(activityScope, "textbox", entryLabel(ACTIVITY)).length, 1);
   assert.ok(!activityScope.snapshot.includes("owned stages"));
+  // The linked products are one press away, behind the name.
+  await clickRole("button", ACTIVITY);
+  await waitText("Products:");
+  assert.ok(
+    scopeSnapshot(await snapshot(), "article", `Activity ${ACTIVITY}`).snapshot.includes(
+      "Products:",
+    ),
+  );
 });
 
 void test("items rest as a status icon, text and stage badge", async () => {
@@ -126,19 +134,25 @@ void test("items rest as a status icon, text and stage badge", async () => {
     })()`,
   ]);
   assert.ok(editAction.result === "0" || editAction.result === "touch visible");
-  assert.match(item.snapshot, /image "Stage: Development"/u);
+  assert.match(item.snapshot, /StaticText "Development(?:, |")/u);
+  const stages = await command([
+    "eval",
+    `(() => {
+      const edit = document.querySelector('[aria-label=${JSON.stringify(editTextName(LEAD_FORM_FIXTURE.currentText, { rank: 1 }))}]');
+      return (edit?.getAttribute('aria-describedby') ?? '').split(' ').map(id => document.getElementById(id)?.textContent ?? '').join(' ');
+    })()`,
+  ]);
+  assert.match(
+    String(stages.result),
+    /Development/u,
+    "The stages describe the item's edit control",
+  );
   assert.equal(refsByRole(item, "button", /^Choose outcome: /u).length, 1);
   // A prior commitment awaiting its verdict shows a question mark, never a
   // status control: only the verdict rail answers it.
   const previous = await weekBlock("Planned last week", PREVIOUS_TEXT, PRODUCT);
   assert.match(previous, /group "How did it go\? /u);
-  assert.deepEqual(buttonNames(previous), [
-    "Done",
-    "In progress",
-    "Next week",
-    "Paused…",
-    "Won’t do…",
-  ]);
+  assert.deepEqual(buttonNames(previous), VERDICT_BUTTONS);
 });
 
 void test("expanded units show every row and long updates stay in full", async () => {

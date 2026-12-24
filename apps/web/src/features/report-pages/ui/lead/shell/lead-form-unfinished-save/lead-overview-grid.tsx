@@ -114,6 +114,7 @@ export function OverviewGrid(controller: OverviewGridProps): JSX.Element {
       }}
     >
       <StatusOverview
+        variant="week-page"
         editable={controller.canEdit}
         hidePreviousColumn={controller.hidePreviousColumn}
         hideStepsList={controller.hideStepsList}

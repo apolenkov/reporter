@@ -2,7 +2,6 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { useTranslations } from "../../../../i18n/provider";
-import { toastMutationError } from "../../../../shared/lib/errors/mutation-error-message";
 import { invalidateAdmin } from "../../../../shared/lib/query/cache-keys";
 import type { TRPCMutationResult, TRPCProxy } from "../../../../shared/lib/trpc/trpc";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
@@ -39,7 +38,8 @@ export function useProductMutations(onSaved: () => void): ProductMutations {
         invalidateAdmin(qc, trpc);
         toast.success(t("products.toastArchived"));
       },
-      onError: refusal(toastMutationError(t("products.toastArchiveFailed"))),
+      // The open confirmation names every other reason.
+      onError: refusal(),
     }),
   );
 

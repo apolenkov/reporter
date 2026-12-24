@@ -9,6 +9,8 @@ import type { StatusOverviewItem } from "../../model/status-overview-next-step/s
 import type { ActiveRecordEditor } from "../overview-record-context/overview-record-context";
 import { StageIcon } from "../overview-record-context/overview-stages";
 import type { ActionProps } from "../status-overview-inline-item-editor/status-overview-item-actions";
+import { usePressAwareFinish } from "../week-page/press-aware-finish";
+import { QUIET_UNDERLINE, useStageDescription, WeekItemText } from "../week-page/week-columns";
 
 function itemPriorityLabel(
   item: StatusOverviewItem,
@@ -46,6 +48,38 @@ function itemTitleContent({
       ) : null}
       {!activity && item.stageNames.map((name) => <StageIcon key={name} name={name} />)}
     </>
+  );
+}
+
+const TITLE_LINE = "flex min-w-0 flex-wrap items-center gap-1";
+
+function useTitleContent(
+  item: StatusOverviewItem,
+  activity: boolean | undefined,
+  editable: boolean,
+  t: AppTranslator<"leadOverview">,
+) {
+  const stages = useStageDescription(item, activity);
+  const content = stages.quiet ? (
+    <WeekItemText text={item.text} priority={itemPriorityLabel(item, t)} />
+  ) : (
+    itemTitleContent({ item, activity, t })
+  );
+  return {
+    stages,
+    content,
+    lineClassName: stages.quiet ? `${TITLE_LINE} ${QUIET_UNDERLINE}` : TITLE_LINE,
+    showsCue: editable && !stages.quiet,
+  };
+}
+
+function EditCue() {
+  const t = useTranslations("leadOverview");
+  return (
+    <span aria-hidden="true" className="overview-edit-cue">
+      <Pencil className="overview-pencil size-4" aria-hidden="true" />
+      <span>{t("mt.et")}</span>
+    </span>
   );
 }
 
@@ -93,7 +127,7 @@ export function StatusOverviewItemTitle({
     setPreviousInlineEditable(inlineEditable);
     if (!inlineEditable) setEditing(false);
   }
-  const content = itemTitleContent({ item, activity, t });
+  const { stages, content, lineClassName, showsCue } = useTitleContent(item, activity, editable, t);
   useRestoreTitleFocus(editing, restoreFocusRef, triggerRef);
   if (editing)
     return (
@@ -107,82 +141,41 @@ export function StatusOverviewItemTitle({
       />
     );
   if (item.source === "previous")
-    return <span className="flex min-w-0 flex-1 flex-wrap items-center gap-1">{content}</span>;
+    return (
+      <span className="flex min-w-0 flex-1 flex-wrap items-center gap-1">
+        {content}
+        {stages.node}
+      </span>
+    );
   return (
-    <Button
-      variant="bare"
-      type="button"
-      ref={triggerRef}
-      data-print-content="true"
-      data-overview-focus={`title:${item.source}:${item.stableId ?? item.key}`}
-      aria-label={t("mt.ta", {
-        action: editable ? t("mt.et") : t("mt.vt"),
-        text: itemVisibleText(item, t),
-        week: item.source === "next" ? tc("weeks.next") : tc("weeks.current"),
-      })}
-      aria-expanded={!!editor || reading}
-      aria-haspopup={editable && !inlineEditable ? "dialog" : undefined}
-      onClick={() => {
-        if (inlineEditable) setEditing(true);
-        else openRecord();
-      }}
-      data-editable={editable}
-      className="overview-record-trigger min-h-11 min-w-0 flex-1 rounded-md text-left"
-    >
-      <span className="flex min-w-0 flex-wrap items-center gap-1">{content}</span>
-      {editable && (
-        <span aria-hidden="true" className="overview-edit-cue">
-          <Pencil className="overview-pencil size-4" aria-hidden="true" />
-          <span>{t("mt.et")}</span>
-        </span>
-      )}
-    </Button>
+    <>
+      <Button
+        variant="bare"
+        type="button"
+        ref={triggerRef}
+        data-print-content="true"
+        data-overview-focus={`title:${item.source}:${item.stableId ?? item.key}`}
+        aria-label={t("mt.ta", {
+          action: editable ? t("mt.et") : t("mt.vt"),
+          text: itemVisibleText(item, t),
+          week: item.source === "next" ? tc("weeks.next") : tc("weeks.current"),
+        })}
+        aria-expanded={!!editor || reading}
+        aria-haspopup={editable && !inlineEditable ? "dialog" : undefined}
+        onClick={() => {
+          if (inlineEditable) setEditing(true);
+          else openRecord();
+        }}
+        data-editable={editable}
+        aria-describedby={stages.id}
+        className="overview-record-trigger min-h-11 min-w-0 flex-1 rounded-md text-left"
+      >
+        <span className={lineClassName}>{content}</span>
+        {showsCue && <EditCue />}
+      </Button>
+      {stages.node}
+    </>
   );
-}
-
-/**
- * Closing the editor reflows its row: controls wrapped below it move back up.
- * A press that blurred the editor must land before that, so the close waits
- * until that pointer is released and its click has been dispatched. Leaving
- * the window abandons the press and closes at once.
- */
-function usePressAwareFinish() {
-  const pressed = useRef<number | null>(null);
-  const pending = useRef<(() => void) | null>(null);
-  useEffect(() => {
-    const take = () => {
-      const finish = pending.current;
-      pending.current = null;
-      pressed.current = null;
-      return finish;
-    };
-    const down = (event: PointerEvent) => {
-      pressed.current = event.pointerId;
-    };
-    const up = (event: PointerEvent) => {
-      if (event.pointerId !== pressed.current) return;
-      const finish = take();
-      if (finish) window.setTimeout(finish, 0);
-    };
-    const abandon = () => {
-      take()?.();
-    };
-    window.addEventListener("pointerdown", down, true);
-    window.addEventListener("pointerup", up, true);
-    window.addEventListener("pointercancel", up, true);
-    window.addEventListener("blur", abandon);
-    return () => {
-      window.removeEventListener("pointerdown", down, true);
-      window.removeEventListener("pointerup", up, true);
-      window.removeEventListener("pointercancel", up, true);
-      window.removeEventListener("blur", abandon);
-      pending.current = null;
-    };
-  }, []);
-  return (finish: () => void) => {
-    if (pressed.current === null) window.setTimeout(finish, 0);
-    else pending.current = finish;
-  };
 }
 
 function InlineDescriptionEditor({

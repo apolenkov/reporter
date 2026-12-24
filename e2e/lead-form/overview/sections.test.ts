@@ -44,6 +44,7 @@ import {
 } from "../tests/sections/slide-records.js";
 import { registerSlideSavesCases } from "../tests/sections/slide-saves.js";
 import { registerWeeklyFieldsCases } from "../tests/sections/weekly-fields.js";
+import { openReviewStep } from "../week-page.js";
 
 async function createPublishedLineageDraft(decisionText: string): Promise<void> {
   const nextText = "E2E published next commitment";
@@ -58,7 +59,7 @@ async function createPublishedLineageDraft(decisionText: string): Promise<void> 
   await scopedClick(form, "Save decision");
   await waitClosed(form);
   await saveChanges();
-  await clickRef(oneRef(await snapshot(), "button", "Continue to Step 3: Review & submit"));
+  await openReviewStep();
   await waitScope({ role: "region", name: "Section preview before submission" });
   await clickRef(oneRef(await snapshot(), "button", "Confirm and submit"));
   await waitModal("Confirm submission", "alertdialog");

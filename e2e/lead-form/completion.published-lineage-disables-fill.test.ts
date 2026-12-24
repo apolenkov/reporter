@@ -34,7 +34,6 @@ import {
   refFor,
   requests,
   revealAndWaitButton,
-  revealViewOptions,
   routeAvailability,
   SINGLE_AVAILABILITY_ROUTE,
   SOURCE_NAME,
@@ -58,6 +57,7 @@ import {
   waitScope,
   waitSnapshot,
 } from "./helpers.js";
+import { openWeekMore } from "./week-page.js";
 
 registerE2eHooks();
 
@@ -77,7 +77,7 @@ void test("published lineage disables Fill from without a write", async () => {
   await saveDraft();
   await reload();
   await continueToWriteStep();
-  await waitButton("Fill from most recent submitted period");
+  await revealAndWaitButton("Fill from most recent submitted period");
   await clearRequests();
   for (const name of [
     "Fill from most recent submitted period",
@@ -97,6 +97,7 @@ void test("Fill from without submitted history explains the disabled action", as
   await continueToWriteStep();
   await waitText("Minimal editable report item");
   await clearRequests();
+  await openWeekMore();
   const fillRef = await refFor("button", "Fill from most recent submitted period");
   assert.equal(await getAttr(fillRef, "aria-disabled"), "true");
   await command(["hover", fillRef]);
@@ -119,6 +120,7 @@ void test("archived-only history explains Fill from and preserves the draft afte
   await waitButton(current);
   await clearRequests();
   const archiveSwitch = "Show closed (archived) report periods";
+  await openWeekMore();
   assert.equal(await getAttr(await refFor("switch", archiveSwitch), "aria-checked"), "false");
   const copy = "Fill from most recent submitted period";
   const picker = "Choose past report to fill from";
@@ -167,6 +169,7 @@ void test("archived-only history explains Fill from and preserves the draft afte
   await reload();
   await continueToWriteStep();
   await waitButton(current);
+  await openWeekMore();
   assert.equal(await getAttr(await refFor("switch", archiveSwitch), "aria-checked"), "false");
   await findRole("button", picker, "click");
   await waitScope({ role: "region", name: "Past reports" });
@@ -227,10 +230,10 @@ void test("report chat checking availability blocks opening until the check resu
   } finally {
     await setOffline(false);
   }
-  await revealViewOptions();
+  await openWeekMore();
   await waitButton("Open report chat");
   await findRole("button", "Open report chat", "text");
-  await revealViewOptions();
+  await openWeekMore();
   await findRole("button", "Open report chat", "click");
   await waitScope({ role: "dialog", name: "Report chat" });
   await findRole("dialog", "Report chat", "text");
@@ -319,7 +322,7 @@ void test("report chat questions, clarification, retry and sources stay read-onl
   await assertNoReportWrites();
   await findRole("button", "Close", "click");
   await waitClosed({ role: "dialog", name: "Report chat" });
-  await revealViewOptions();
+  await openWeekMore();
   await findRole("button", "Open report chat", "click");
   await waitScope({ role: "dialog", name: "Report chat" });
   await waitText("E2E grounded answer");
@@ -330,7 +333,7 @@ void test("report chat questions, clarification, retry and sources stay read-onl
   await waitClosed({ role: "dialog", name: "Report chat" });
   await waitText("Published");
   await assertNoReportWrites();
-  await revealViewOptions();
+  await openWeekMore();
   await findRole("button", "Open report chat", "click");
   await waitScope({ role: "dialog", name: "Report chat" });
   await waitText("E2E grounded answer");
@@ -351,7 +354,7 @@ void test("report chat reload clears its exchange while the saved draft persists
   await stubAvailability("available");
   await command(["network", "route", ASSISTANT_ROUTE, "--abort"]);
   await clearRequests();
-  await revealViewOptions();
+  await openWeekMore();
   await findRole("button", "Open report chat", "click");
   await waitScope({ role: "dialog", name: "Report chat" });
   await stubAssistant(ANSWER);
@@ -368,7 +371,7 @@ void test("report chat reload clears its exchange while the saved draft persists
   await findRole("button", "Retry report chat availability check", "text");
   await command(["network", "unroute", AVAILABILITY_ROUTE]);
   await stubAvailability("available");
-  await revealViewOptions();
+  await openWeekMore();
   await findRole("button", "Open report chat", "click");
   await waitScope({ role: "dialog", name: "Report chat" });
   assert.equal(await valueOf("textbox", QUESTION_FIELD), "");

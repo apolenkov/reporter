@@ -3,34 +3,33 @@
     "navLabel": "Weekly report steps",
     "listLabel": "Report steps",
     "step1": {
-      "title": "1. Review last week",
+      "title": "Last week",
+      "short": "Last",
       "description": "Decide what happens to unfinished items",
       "open": "{count} open",
       "carried": "{count} carried",
       "allHandled": "All handled"
     },
     "step2": {
-      "title": "2. Write & plan",
+      "title": "This and next",
       "description": "This week and next week",
       "badge": "{current} this week · {next} planned"
     },
     "step3": {
-      "title": "3. Review & submit",
+      "title": "Review",
       "description": "Head view and readiness",
       "toFix": "{count} to fix",
       "ready": "Ready"
     }
   },
   "write": {
-    "title": "Write & plan",
-    "hint": "Add this week's updates and next week's plans. Paste multiple lines to split them into items.",
-    "continue": "Continue to Step 3: Review & submit"
+    "hint": "Add this week's updates and next week's plans. Paste multiple lines to split them into items."
   },
   "carry": {
     "title": "Review last week",
-    "hint": "Choose for each unfinished item: This week, Next week, or Pause. Last week stays read-only.",
-    "continue": "Continue to Step 2: Write & plan",
-    "empty": "No unfinished items remain from last week. Continue to Step 2 to write this week's report and next week's plan.",
+    "hint": "Where does each record go?",
+    "continue": "Continue to this and next week",
+    "empty": "No unfinished items remain from last week. Open the “This and next” tab to write this week's report and next week's plan.",
     "listLabel": "Unfinished items from last week",
     "carriedTitle": "Carried into this week's draft ({count})",
     "carriedListLabel": "Carried items in current draft",
@@ -49,13 +48,12 @@
     "tallyLabel": "Before you apply",
     "tally": "This week {current} · Next {next} · Pause {pause}",
     "apply": "Apply",
-    "warning": "Last week's report stays unchanged. Carried published items can later be edited, moved, or closed on Step 2, but not deleted.",
-    "selectedHint": "Choose a destination for items still awaiting a decision. Decided rows are shown as a pill."
+    "warning": "Last week's report stays unchanged; carried records can be edited, moved or closed, but not deleted.",
+    "pauseReasonShort": "Pause reason"
   },
   "preview": {
-    "eyebrow": "Section preview · head view (read-only)",
-    "periodFallback": "Current reporting period",
-    "hint": "This is how the head will see your section. The draft stays editable until you confirm submission.",
+    "title": "This is what the head will see",
+    "hint": "You can edit the report until you submit it.",
     "backToEdit": "Back to edit draft",
     "empty": "No reporting units are available for this period.",
     "sectionLabel": "Section preview before submission",

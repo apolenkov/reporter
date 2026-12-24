@@ -431,8 +431,13 @@ it("keeps prompt discard pending feedback until the deferred mutation settles", 
       name: "Discard",
     }),
   );
-  await waitFor(() => expect(screen.getByRole("button", { name: "Save Draft" })).toBeDisabled());
-  const discarding = screen.getByRole("button", { name: "Discarding…" });
+  // The page behind the open window is out of reach for assistive technology.
+  await waitFor(() =>
+    expect(screen.getByRole("button", { name: "Save Draft", hidden: true })).toBeDisabled(),
+  );
+  const discarding = within(screen.getByRole("alertdialog")).getByRole("button", {
+    name: "Discarding…",
+  });
   expect(discarding).toHaveAttribute("aria-disabled", "true");
   expect(discarding).toHaveAttribute("aria-busy", "true");
   expect(mutation.mutationFn).toHaveBeenCalledTimes(1);
@@ -445,6 +450,6 @@ it("keeps prompt discard pending feedback until the deferred mutation settles", 
     resolveDiscard?.(active);
     await pending;
   });
-  await waitFor(() => expect(screen.queryByRole("button", { name: "Discarding…" })).toBeNull());
+  await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
   expect(screen.queryByRole("button", { name: "Discard" })).toBeNull();
 });

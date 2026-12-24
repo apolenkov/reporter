@@ -29,6 +29,7 @@ import {
   waitDraftSaved,
   waitScope,
 } from "../helpers.js";
+import { WEEK_HEADING } from "../week-page.js";
 import { addRecoveryRisk, assertOwnSavePayload } from "./navigation.deck.fixtures.js";
 import {
   ACTIVITY_ENTRY,
@@ -56,8 +57,8 @@ import {
   submitRef,
   supportEditingNames,
   swipeOpenPeriodListbox,
+  toggleArchive,
   trackedRequests,
-  viewModeRef,
   waitCompletionActions,
   waitEntryLine,
 } from "./navigation.fixtures.js";
@@ -67,12 +68,12 @@ registerE2eHooks();
 void test("dev login opens the current lead report", async () => {
   await loginAsLead();
   assert.equal(new URL(await getUrl()).pathname, `/reporter/report/${LEAD_FORM_FIXTURE.reportId}`);
-  assert.equal(await roleText("heading", "My Report"), "My Report");
+  await waitScope(WEEK_HEADING);
   await continueToWriteStep();
   await assertScope("region", "Status overview");
   await open("/reporter/report");
   await command(["wait", "--url", `**/reporter/report/${LEAD_FORM_FIXTURE.reportId}`]);
-  await waitText("My Report");
+  await waitScope(WEEK_HEADING);
   await open(`/reporter/report/${LEAD_FORM_FIXTURE.reportId}?mode=edit`);
   await command(["wait", "--url", `**/reporter/report/${LEAD_FORM_FIXTURE.reportId}`]);
   assert.equal(new URL(await getUrl()).searchParams.has("mode"), false);
@@ -80,7 +81,9 @@ void test("dev login opens the current lead report", async () => {
   await waitScope({ role: "region", name: "Status overview" });
   await waitCompletionActions();
   await waitDraftSaved();
-  assert.equal(await getAttr(await viewModeRef("Report"), "aria-current"), "page");
+  // The week page has no view toggle: one Slides link leads away from it.
+  assert.equal(scopeCount(await snapshot(), "group", "View mode"), 0);
+  assert.ok(await isVisible(await roleRef("link", "Slides")));
   assert.ok(await isVisible(await submitRef()));
   assert.equal(
     refsByRole(await snapshot(), "button", "Save draft now").length,
@@ -144,7 +147,7 @@ void test("repeated archive toggles never raise a React update-depth error", asy
     namedRefs(await snapshot(), "option", (name) => name.includes("Archived")).length;
   for (let round = 0; round < 6; round += 1) {
     const on = round % 2 === 0;
-    await findRole("switch", ARCHIVE_NAME, "click");
+    await toggleArchive();
     await assertAttribute("switch", ARCHIVE_NAME, { attribute: "aria-checked", value: String(on) });
     await openPeriodPicker();
     assert.equal(await archivedOptions(), on ? 4 : 0);
@@ -153,7 +156,7 @@ void test("repeated archive toggles never raise a React update-depth error", asy
   // Toggle with the listbox open and no Escape: dismiss, focus and state race.
   for (let round = 0; round < 4; round += 1) {
     await openPeriodPicker();
-    await findRole("switch", ARCHIVE_NAME, "click");
+    await toggleArchive();
   }
   await openPeriodPicker();
   const observed = await command(["eval", "window.__e2eErrors"]);
@@ -180,7 +183,7 @@ void test("period navigation and archive filters open read-only history", async 
     attribute: "aria-expanded",
     value: "false",
   });
-  await findRole("switch", ARCHIVE_NAME, "click");
+  await toggleArchive();
   await assertAttribute("switch", ARCHIVE_NAME, { attribute: "aria-checked", value: "true" });
   await openPeriodPicker();
   const archived = namedRefs(await snapshot(), "option", (name) => name.includes("Archived"));
@@ -195,7 +198,7 @@ void test("period navigation and archive filters open read-only history", async 
   ]);
   await waitText("Viewing past period. This section is read-only.");
   await assertAttribute("button", "Previous period", { attribute: "disabled", value: "" });
-  await findRole("switch", ARCHIVE_NAME, "click");
+  await toggleArchive();
   await assertAttribute("switch", ARCHIVE_NAME, { attribute: "aria-checked", value: "false" });
   await openPeriodPicker();
   assert.equal(
@@ -228,7 +231,7 @@ void test("period listbox touch swipes move between Current and read-only histor
     "eval",
     "(() => { document.body.style.paddingTop = '0px'; scrollTo(0, 60); return true; })()",
   ]);
-  await findRole("switch", ARCHIVE_NAME, "click");
+  await toggleArchive();
   await assertAttribute("switch", ARCHIVE_NAME, { attribute: "aria-checked", value: "true" });
   await openPeriodPicker();
   const options = namedRefs(

@@ -117,7 +117,7 @@ function PausedReasonNote({ reason }: { readonly reason: string | null | undefin
   const text = t("ed.pn2", { reason });
   return (
     <HintTooltip content={text} describedBy={false} onlyWhenClipped>
-      <p className="mt-1 line-clamp-2 shrink-0 text-compact italic text-[var(--color-muted-foreground)]">
+      <p className="mt-1 line-clamp-2 shrink-0 text-sm italic text-[var(--color-muted-foreground)]">
         {text}
       </p>
     </HintTooltip>

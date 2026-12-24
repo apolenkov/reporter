@@ -10,6 +10,7 @@ import { createTranslatorFor } from "../../../../i18n/translate";
 import { stageDisplayList } from "../../../../shared/lib/format/stage-label";
 import type { ItemComposerProps } from "../../model/contextual-entry-contract";
 import { StageIcon, StageToggles } from "../overview-record-context/overview-stages";
+import { useOverviewLayout } from "../week-page/overview-layout-context";
 
 function useClearEntry(
   input: React.RefObject<HTMLTextAreaElement | null>,
@@ -51,9 +52,17 @@ function useClearEntry(
   };
 }
 
-export function entryPlaceholder(week: "current" | "next", locale: AppLocale = "en"): string {
+function entryPlaceholder(week: "current" | "next", locale: AppLocale = "en"): string {
   const t = createTranslatorFor(locale, "leadOverview");
   return week === "current" ? t("en.pc") : t("en.pn");
+}
+
+/** The week page asks a short question in each column. */
+export function useEntryPlaceholder(week: "current" | "next"): string {
+  const t = useTranslations("leadOverview");
+  const locale = useAppLocale();
+  if (useOverviewLayout() !== "week-page") return entryPlaceholder(week, locale);
+  return week === "current" ? t("wp.done") : t("wp.plan");
 }
 
 export function overviewEntryLabel(
@@ -94,7 +103,7 @@ export function OverviewEntryLine({
   const input = useEntryFocus();
   const [choosing, setChoosing] = useState(false);
   const { changed, clear } = useClearEntry(input, value, onChange, onCancel);
-  const placeholder = entryPlaceholder(target.week, locale);
+  const placeholder = useEntryPlaceholder(target.week);
   const save = () => {
     if (value.text.trim() && !view.pending && view.canSubmit) onSubmit("save-and-add-another");
   };

@@ -25,6 +25,7 @@ import {
   parseJiraAccounts,
 } from "../../model/activity-form";
 import { expectedUpdatedAtField } from "../../model/admin-form-inputs";
+import { closeWhenSettled } from "../../model/mutation-reasons/close-when-settled";
 import { dialogActionsWithReset } from "../entity-dialog/use-fresh-admin-record";
 
 function useActivityDialog() {
@@ -87,7 +88,7 @@ function useActivityExpansion() {
 }
 
 function useActivityArchive(
-  setArchived: (input: { id: string; archived: boolean; expectedUpdatedAt?: string }) => void,
+  archiveMut: Pick<ReturnType<typeof useActivityMutations>["archiveMut"], "mutate" | "reset">,
 ) {
   const [pendingArchive, setPendingArchive] = useState<ProjectActivity | null>(null);
   const archiveTriggerRef = useRef<HTMLElement | null>(null);
@@ -95,21 +96,24 @@ function useActivityArchive(
     pendingArchive,
     archiveTriggerRef,
     openArchive: (activity: ProjectActivity, trigger?: HTMLButtonElement) => {
+      archiveMut.reset();
       archiveTriggerRef.current = trigger ?? null;
       setPendingArchive(activity);
     },
     closeArchive: () => setPendingArchive(null),
     confirmArchive: () => {
       if (!pendingArchive) return;
-      setArchived({
-        id: pendingArchive.id,
-        archived: true,
-        ...expectedUpdatedAtField(pendingArchive.updatedAt?.toISOString()),
-      });
-      setPendingArchive(null);
+      archiveMut.mutate(
+        {
+          id: pendingArchive.id,
+          archived: true,
+          ...expectedUpdatedAtField(pendingArchive.updatedAt?.toISOString()),
+        },
+        closeWhenSettled(() => setPendingArchive(null)),
+      );
     },
     handleRestore: (activity: ProjectActivity) =>
-      setArchived({
+      archiveMut.mutate({
         id: activity.id,
         archived: false,
         ...expectedUpdatedAtField(activity.updatedAt?.toISOString()),
@@ -151,6 +155,7 @@ interface ActivitiesTabState {
   readonly isSaving: boolean;
   readonly saveFailure: string | undefined;
   readonly isArchiving: boolean;
+  readonly archiveFailure: string | undefined;
   readonly restoringId: string | undefined;
 }
 
@@ -170,7 +175,7 @@ export function useActivitiesTabState(): ActivitiesTabState {
   const filters = useActivityFilters(activities);
   const expansion = useActivityExpansion();
   const { createMut, updateMut, archiveMut } = useActivityMutations(dialog.closeDialog);
-  const archive = useActivityArchive(archiveMut.mutate);
+  const archive = useActivityArchive(archiveMut);
 
   // groupId is a required uuid on the wire — an empty picker must not submit.
   const saveError = dialog.editingActivity ? updateMut.error : createMut.error;
@@ -235,6 +240,7 @@ export function useActivitiesTabState(): ActivitiesTabState {
     isSaving,
     saveFailure: mutationFailure(saveError, t("activities.toastSaveFailed")),
     isArchiving: archiveMut.isPending,
+    archiveFailure: mutationFailure(archiveMut.error, t("activities.toastArchiveFailed")),
     restoringId: archiveMut.isPending ? archiveMut.variables.id : undefined,
   };
 }

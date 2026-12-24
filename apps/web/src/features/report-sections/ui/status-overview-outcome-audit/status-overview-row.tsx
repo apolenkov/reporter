@@ -2,7 +2,7 @@
 
 import { Button } from "@weeklyreport/ui/components/ui/button";
 import { ChevronDown } from "lucide-react";
-import { type JSX, type ReactNode, useState } from "react";
+import { type ComponentProps, type JSX, type ReactNode, useState } from "react";
 
 import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
 import type { ReportHealthUnit } from "../../model/lead-submit-readiness/report-health-pulse";
@@ -12,10 +12,7 @@ import type {
   StatusOverviewUnit,
 } from "../../model/status-overview-next-step/status-overview";
 import { OverviewUnitCollapsed } from "../overview-record-context/overview-record-context";
-import {
-  OverviewUnitRecords,
-  OverviewUnitSavedRecordsList,
-} from "../overview-record-context/overview-unit-records";
+import { OverviewUnitRecords } from "../overview-record-context/overview-unit-records";
 import {
   type OpenHealthDetail,
   ReportHealthDetail,
@@ -24,6 +21,8 @@ import type { ItemHandlers } from "../status-overview-inline-item-editor/status-
 import { LineageRowList } from "../status-overview-item-metadata/status-overview-lineage-row";
 import { StatusOverviewUnitSummary } from "../status-overview-status-input/status-overview-summary";
 import { TimelineEntryLane } from "../status-overview-status-input/status-overview-timeline-footer";
+import { SavedRecords, useUnitRecords } from "../week-page/week-records-toggle";
+import { REVEAL_ON_DEMAND, WeekUnitHeader } from "../week-page/week-unit-header";
 
 function previousUnavailableNoticeText(
   column: StatusOverviewUnit["columns"]["priorCommitments"],
@@ -86,6 +85,7 @@ function UnitWeekSections({
   editorSlot,
   recordSlot,
   handlers,
+  recordsPanel,
 }: {
   readonly unit: StatusOverviewUnit;
   readonly rows: readonly StatusOverviewLineageRow[];
@@ -95,6 +95,8 @@ function UnitWeekSections({
   readonly editorSlot: ItemHandlers["editorSlot"];
   readonly recordSlot: ItemHandlers["recordSlot"];
   readonly handlers: Omit<ItemHandlers, "editorSlot" | "recordSlot">;
+  /** Set on the week page, where saved records open on demand. */
+  readonly recordsPanel: { readonly id: string; readonly open: boolean } | undefined;
 }) {
   const t = useTranslations("leadOverview");
   const ineligible = unit.kind === "product" && handlers.ownedStageStarts?.length === 0;
@@ -109,7 +111,7 @@ function UnitWeekSections({
           {recordSlot.content}
         </div>
       ) : null}
-      <OverviewUnitSavedRecordsList unit={unit} editable={editable} />
+      <SavedRecords unit={unit} editable={editable} panel={recordsPanel} />
       <LineageRowList
         rows={rows}
         periods={periods}
@@ -158,6 +160,21 @@ export function StatusOverviewUnitRow({
 }: StatusOverviewUnitRowProps): JSX.Element {
   const t = useTranslations("leadOverview");
   const [collapsed, setCollapsed] = useState(false);
+  const { quiet, toggle, panel } = useUnitRecords({
+    unit,
+    panelId,
+    editing: recordSlot?.unitKey === unit.key,
+    readOnly: !editable,
+    collapsed,
+    expand: () => setCollapsed(false),
+  });
+  const starts = (
+    <OverviewUnitRecords editable={editable} unit={unit} onAddRecord={handlers.onAddRecord} />
+  );
+  const collapse = (
+    <CollapseUnit {...{ collapsed, setCollapsed, panelId, quiet }} name={unit.name} />
+  );
+  const summary = { unit, health, healthExpanded, healthPanelId, onInspect, headerAction };
   return (
     <article
       id={unit.key}
@@ -167,21 +184,10 @@ export function StatusOverviewUnitRow({
         name: unit.name,
       })}
       data-print-empty={isEmptyOnPaper(unit, rows, hidePreviousColumn) ? "true" : undefined}
-      className="mb-3 min-w-0 rounded-lg border border-[var(--color-border-strong)] bg-card shadow-sm last:mb-0"
+      className={quiet ? QUIET_CARD : CLASSIC_CARD}
     >
       <div>
-        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-t-lg border-b border-border bg-[var(--color-surface-hover)] px-3 py-2">
-          <StatusOverviewUnitSummary
-            unit={unit}
-            health={health}
-            healthExpanded={healthExpanded}
-            healthPanelId={healthPanelId}
-            onInspect={onInspect}
-            headerAction={headerAction}
-          />
-          <OverviewUnitRecords editable={editable} unit={unit} onAddRecord={handlers.onAddRecord} />
-          <CollapseUnit {...{ collapsed, setCollapsed, panelId }} name={unit.name} />
-        </div>
+        <UnitHeader readOnly={!editable} {...{ quiet, summary, toggle, starts, collapse }} />
         <OverviewUnitCollapsed.Provider value={collapsed}>
           {/* Collapsed on screen only: paper prints every record. */}
           <div
@@ -199,6 +205,7 @@ export function StatusOverviewUnitRow({
                 editorSlot={editorSlot}
                 recordSlot={recordSlot}
                 handlers={handlers}
+                recordsPanel={panel}
               />
             </div>
           </div>
@@ -211,12 +218,58 @@ export function StatusOverviewUnitRow({
   );
 }
 
+function UnitHeader({
+  quiet,
+  readOnly,
+  summary,
+  toggle,
+  starts,
+  collapse,
+}: {
+  readonly quiet: boolean;
+  readonly readOnly: boolean;
+  readonly summary: ComponentProps<typeof StatusOverviewUnitSummary>;
+  readonly toggle: ReactNode;
+  readonly starts: ReactNode;
+  readonly collapse: ReactNode;
+}) {
+  if (!quiet)
+    return (
+      <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-t-lg border-b border-border bg-[var(--color-surface-hover)] px-3 py-2">
+        <StatusOverviewUnitSummary {...summary} />
+        {starts}
+        {collapse}
+      </div>
+    );
+  return (
+    <WeekUnitHeader
+      {...summary}
+      readOnly={readOnly}
+      controls={
+        <>
+          {collapse}
+          {toggle}
+          {starts}
+        </>
+      }
+    />
+  );
+}
+
+const COLLAPSE_CLASS = "ml-auto inline-flex size-11 shrink-0 items-center justify-center";
+const CLASSIC_CARD =
+  "mb-3 min-w-0 rounded-lg border border-[var(--color-border-strong)] bg-card shadow-sm last:mb-0";
+const QUIET_CARD =
+  "group/unit mb-4 min-w-0 rounded-lg border border-[var(--color-border-subtle)] bg-card";
+
 function CollapseUnit({
   collapsed,
   setCollapsed,
   panelId,
   name,
+  quiet,
 }: {
+  quiet: boolean;
   collapsed: boolean;
   setCollapsed: (value: boolean) => void;
   panelId: string;
@@ -227,7 +280,13 @@ function CollapseUnit({
     <Button
       variant="bare"
       type="button"
-      className="ml-auto inline-flex size-11 shrink-0 items-center justify-center"
+      className={[
+        COLLAPSE_CLASS,
+        quiet ? "max-md:order-last" : null,
+        quiet && !collapsed ? REVEAL_ON_DEMAND : null,
+      ]
+        .filter(Boolean)
+        .join(" ")}
       aria-label={t(collapsed ? "ln.ex" : "ln.co", { name })}
       data-unit-collapse=""
       aria-expanded={!collapsed}

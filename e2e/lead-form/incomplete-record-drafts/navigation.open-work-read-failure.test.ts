@@ -62,7 +62,7 @@ async function assertActiveStep(
 ): Promise<void> {
   if (step === 1) assert.equal(scopeCount(data, "region", "Status overview"), 0);
   const nav = scopeSnapshot(data, GUIDED_NAV.role, GUIDED_NAV.name);
-  const name = step === 1 ? /^1\. Review last week/u : /^2\. Write & plan/u;
+  const name = step === 1 ? /^Last week/u : /^This and next/u;
   assert.equal(await getAttr(oneRef(nav, "button", name), "aria-current"), "step");
 }
 

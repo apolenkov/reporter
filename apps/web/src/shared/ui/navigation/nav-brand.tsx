@@ -40,11 +40,13 @@ export function NavBrand({
   userName,
   department,
   sessionLoading,
+  appearance = "default",
 }: {
   readonly role: Role | null;
   readonly userName: string | null;
   readonly department: string;
   readonly sessionLoading: boolean;
+  readonly appearance?: "default" | "quiet" | undefined;
 }): JSX.Element {
   const site = useTranslations("site");
   const nav = useTranslations("nav");
@@ -57,13 +59,14 @@ export function NavBrand({
       >
         {site("brand.name")} <span className="sr-only">— {nav("brand.home")}</span>
       </Link>
-      {sessionLoading && (
+      {/* The quiet header keeps one row: the name moves to the menu button. */}
+      {appearance === "default" && sessionLoading && (
         <div
           className="my-0.5 h-3 w-32 max-w-full rounded bg-[var(--color-muted)]/40"
           aria-hidden="true"
         />
       )}
-      {role !== null && userName !== null && (
+      {appearance === "default" && role !== null && userName !== null && (
         <IdentityLine role={role} userName={userName} department={department} />
       )}
     </div>

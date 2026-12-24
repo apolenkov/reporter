@@ -6,20 +6,18 @@ import { useTranslations } from "../../../../../../i18n/provider";
 import { ReportBreadcrumb } from "../../../../../../shared/ui/report-shell/report-breadcrumb/report-breadcrumb";
 import type { LeadFormLoadedViewModel } from "../../../../../report-sections";
 import { LeadReportDeadlineLine } from "./lead-report-deadline";
-import { deriveLeadReportLifecycle, LeadReportStatusLine } from "./lead-report-status-line";
+import { deriveLeadReportLifecycle } from "./lead-report-status-line";
 
 export function LeadReportTitleBlock({
   periodLabel,
   isReadOnly,
   viewModel,
   isSubmitted,
-  overview,
 }: {
   readonly periodLabel?: string | undefined;
   readonly isReadOnly: boolean;
   readonly viewModel: LeadFormLoadedViewModel;
   readonly isSubmitted: boolean;
-  readonly overview?: boolean | undefined;
 }): JSX.Element {
   const t = useTranslations("leadHeader");
   const lifecycle = deriveLeadReportLifecycle(viewModel, isSubmitted);
@@ -33,13 +31,9 @@ export function LeadReportTitleBlock({
       >
         {t("header.myReport")}
       </h1>
-      {overview ? (
-        <LeadReportStatusLine viewModel={viewModel} isSubmitted={isSubmitted} />
-      ) : (
-        <p className="mt-1 text-sm text-[var(--color-muted-foreground)]">
-          {isReadOnly ? t("header.subtitleReadOnly") : t("header.subtitleEditable")}
-        </p>
-      )}
+      <p className="mt-1 text-sm text-[var(--color-muted-foreground)]">
+        {isReadOnly ? t("header.subtitleReadOnly") : t("header.subtitleEditable")}
+      </p>
       {lifecycle.kind === "draft" && viewModel.reportDeadline ? (
         <LeadReportDeadlineLine
           deadline={viewModel.reportDeadline}

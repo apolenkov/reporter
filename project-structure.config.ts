@@ -309,7 +309,7 @@ const folderTree: FolderTree = {
           organization: {
             ui: {
               "ai-provider-form-actions": {},
-              "ai-tab": {},
+              "ai-tab": { tests: {} },
             },
           },
           "pdf-export": {
@@ -384,6 +384,7 @@ const folderTree: FolderTree = {
                   "use-overview-record-editor": {},
                   "use-overview-verdict-writes": {},
                 },
+                "week-page": {},
               },
               product: {
                 "product-accordion": {},
@@ -449,6 +450,7 @@ const folderTree: FolderTree = {
               "unsaved-edits": {},
               "week-changes": {},
               "use-item-reply-composer": {},
+              "week-page": { tests: {} },
             },
           },
           review: {

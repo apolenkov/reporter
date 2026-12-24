@@ -15,36 +15,41 @@ type PromptActionsProps = Readonly<{
   restorePending: boolean;
   discardPending: boolean;
   dirty: boolean;
+  /** The reason the last confirmed action failed; the open window names it. */
+  failures: Readonly<Record<Confirmation, string | undefined>>;
   onDraft: () => void;
-  onActivate: () => void;
-  onRestore: () => void;
-  onDiscard: () => void;
+  /** Sends the confirmed action and calls `close` once the server accepts it. */
+  onConfirmed: (confirmation: Confirmation, close: () => void) => void;
+  onConfirmationOpen: (confirmation: Confirmation) => void;
 }>;
 
-type Confirmation = "activate" | "restore" | "discard";
+export type Confirmation = "activate" | "restore" | "discard";
 
 function getConfirmationCopy(
   confirmation: Confirmation,
   t: AppTranslator<"adminOrg">,
-): Readonly<{ title: string; description: string; label: string }> {
+): Readonly<{ title: string; description: string; label: string; pendingLabel: string }> {
   switch (confirmation) {
     case "activate":
       return {
         title: t("prompts.confirmActivateTitle"),
         description: t("prompts.confirmActivateDescription"),
         label: t("prompts.activate"),
+        pendingLabel: t("prompts.activating"),
       };
     case "restore":
       return {
         title: t("prompts.confirmRestoreTitle"),
         description: t("prompts.confirmRestoreDescription"),
         label: t("prompts.restore"),
+        pendingLabel: t("prompts.restoring"),
       };
     case "discard":
       return {
         title: t("prompts.confirmDiscardTitle"),
         description: t("prompts.confirmDiscardDescription"),
         label: t("prompts.discard"),
+        pendingLabel: t("prompts.discarding"),
       };
   }
 }
@@ -68,14 +73,35 @@ function DiscardButton({
   );
 }
 
-function confirmPromptAction(
-  confirmation: Confirmation | null,
-  callbacks: Record<Confirmation, () => void>,
-  clear: () => void,
-): void {
-  if (confirmation === null) return;
-  callbacks[confirmation]();
-  clear();
+function PromptConfirmation({
+  confirmation,
+  isPending,
+  failure,
+  onClose,
+  onConfirm,
+}: Readonly<{
+  confirmation: Confirmation;
+  isPending: boolean;
+  failure: string | undefined;
+  onClose: () => void;
+  onConfirm: () => void;
+}>) {
+  const t = useTranslations("adminOrg");
+  const copy = getConfirmationCopy(confirmation, t);
+  return (
+    <ConfirmationDialog
+      open
+      onClose={onClose}
+      onConfirm={onConfirm}
+      title={copy.title}
+      description={copy.description}
+      confirmLabel={copy.label}
+      pendingLabel={copy.pendingLabel}
+      isPending={isPending}
+      failure={failure}
+      variant={confirmation === "discard" ? "destructive" : "default"}
+    />
+  );
 }
 
 function SaveDraftAction({
@@ -126,21 +152,19 @@ export function PromptActions({
   restorePending,
   discardPending,
   dirty,
+  failures,
   onDraft,
-  onActivate,
-  onRestore,
-  onDiscard,
+  onConfirmed,
+  onConfirmationOpen,
 }: PromptActionsProps): JSX.Element {
   const t = useTranslations("adminOrg");
-  const tCommon = useTranslations("common");
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
-  const confirmAction = () =>
-    confirmPromptAction(
-      confirmation,
-      { activate: onActivate, restore: onRestore, discard: onDiscard },
-      () => setConfirmation(null),
-    );
-  const copy = confirmation === null ? null : getConfirmationCopy(confirmation, t);
+  const close = () => setConfirmation(null);
+  const open = (next: Confirmation) => {
+    onConfirmationOpen(next);
+    setConfirmation(next);
+  };
+  const pending = { activate: activatePending, restore: restorePending, discard: discardPending };
   return (
     <div className="flex flex-wrap items-center gap-3">
       <SaveDraftAction
@@ -155,7 +179,7 @@ export function PromptActions({
         variant="outline"
         disabled={!canActivate || (busy && !activatePending)}
         busy={activatePending}
-        onClick={() => setConfirmation("activate")}
+        onClick={() => open("activate")}
       >
         {activatePending ? t("prompts.activating") : t("prompts.activate")}
       </Button>
@@ -164,31 +188,27 @@ export function PromptActions({
         variant="outline"
         disabled={!canRestore || (busy && !restorePending)}
         busy={restorePending}
-        onClick={() => setConfirmation("restore")}
+        onClick={() => open("restore")}
       >
         {restorePending ? t("prompts.restoring") : t("prompts.restore")}
       </Button>
       {canDiscard && (
-        <DiscardButton
-          busy={busy}
-          pending={discardPending}
-          onClick={() => setConfirmation("discard")}
-        />
+        <DiscardButton busy={busy} pending={discardPending} onClick={() => open("discard")} />
       )}
       {dirty && (
         <span className="text-compact text-[var(--color-muted-foreground)]">
           {t("prompts.unsavedHint")}
         </span>
       )}
-      <ConfirmationDialog
-        open={confirmation !== null}
-        onClose={() => setConfirmation(null)}
-        onConfirm={confirmAction}
-        title={copy?.title ?? t("prompts.confirmFallbackTitle")}
-        description={copy?.description ?? t("prompts.confirmFallbackDescription")}
-        confirmLabel={copy?.label ?? tCommon("actions.confirm")}
-        variant={confirmation === "discard" ? "destructive" : "default"}
-      />
+      {confirmation !== null && (
+        <PromptConfirmation
+          confirmation={confirmation}
+          isPending={pending[confirmation]}
+          failure={failures[confirmation]}
+          onClose={close}
+          onConfirm={() => onConfirmed(confirmation, close)}
+        />
+      )}
     </div>
   );
 }

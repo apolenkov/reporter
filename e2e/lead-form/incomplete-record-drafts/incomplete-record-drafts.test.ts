@@ -29,6 +29,7 @@ import {
   waitScope,
   waitSnapshot,
 } from "../helpers.js";
+import { openReviewStep } from "../week-page.js";
 
 registerE2eHooks();
 
@@ -75,7 +76,7 @@ void test("a risk saved with its name only survives reload and blocks submit by 
   await waitText(`Finish the risk "${NAME}"`);
   const data = await snapshot();
   assert.ok(data.snapshot.includes("unfinished"), "The saved risk is marked as unfinished");
-  await findRole("button", "Continue to Step 3: Review & submit", "click");
+  await openReviewStep();
   await waitScope({ role: "region", name: "Section preview before submission" });
   const previewData = await snapshot();
   const submit = oneRef(previewData, "button", /^Submit(?: · \d+ to fix)?$/u);

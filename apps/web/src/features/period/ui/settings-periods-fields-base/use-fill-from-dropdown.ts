@@ -16,13 +16,17 @@ const fillPanelPosition = (rect: DOMRect) =>
     viewportHeight: window.innerHeight,
   });
 
+// The list closes first: whatever holds its button hears the key after it and
+// sees that it is already handled.
 function useCloseOnEscape(open: boolean, close: () => void) {
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") close();
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      close();
     }
-    if (open) document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
+    if (open) document.addEventListener("keydown", handleKeyDown, true);
+    return () => document.removeEventListener("keydown", handleKeyDown, true);
   }, [open, close]);
 }
 

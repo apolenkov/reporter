@@ -99,6 +99,8 @@ interface ProductsTabDialogsProps {
   readonly archiveTriggerRef: RefObject<HTMLElement | null>;
   readonly closeArchive: () => void;
   readonly confirmArchive: () => void;
+  readonly isArchiving: boolean;
+  readonly archiveFailure: string | undefined;
 }
 
 function ProductsTabDialogs({
@@ -121,6 +123,8 @@ function ProductsTabDialogs({
   archiveTriggerRef,
   closeArchive,
   confirmArchive,
+  isArchiving,
+  archiveFailure,
 }: ProductsTabDialogsProps) {
   const t = useTranslations("adminCore");
   return (
@@ -151,6 +155,9 @@ function ProductsTabDialogs({
         subtitle={t("products.archiveSubtitle")}
         consequence={t("products.archiveConsequence")}
         confirmLabel={t("products.archive")}
+        pendingLabel={t("products.archiving")}
+        isPending={isArchiving}
+        failure={archiveFailure}
         tone="primary"
         reversible
         triggerRef={archiveTriggerRef}

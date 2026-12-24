@@ -1,0 +1,93 @@
+// @vitest-environment jsdom
+
+import "@testing-library/jest-dom/vitest";
+
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
+
+import { LeadForm } from "../shell/lead-form-unfinished-save/lead-form";
+import { REPORT_ID, Wrapper } from "../shell/tests/lead-status-overview.fixtures";
+
+vi.mock("next/navigation", () => ({
+  usePathname: () => `/reporter/report/${REPORT_ID}`,
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(),
+}));
+
+async function renderPage(submitted = false): Promise<HTMLElement> {
+  render(
+    <Wrapper submitted={submitted}>
+      <LeadForm reportId={REPORT_ID} mode="overview" />
+    </Wrapper>,
+  );
+  return screen.findByTestId("lead-week-actions");
+}
+
+describe("lead week page", () => {
+  it("names the week, keeps one Submit and one save status, and drops the toolbar", async () => {
+    const actions = await renderPage();
+
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Aug 31–Sep 6");
+    expect(screen.getAllByTestId("lead-completion-submit")).toHaveLength(1);
+    expect(actions).toContainElement(screen.getByTestId("lead-completion-submit"));
+    expect(screen.getByTestId("overview-save-state")).toHaveAttribute("role", "status");
+    expect(screen.queryByTestId("report-toolbar")).toBeNull();
+    expect(screen.getByTestId("status-overview")).toHaveAttribute(
+      "data-overview-variant",
+      "week-page",
+    );
+  });
+
+  it("keeps the rare actions inside the more menu", async () => {
+    const user = userEvent.setup();
+    await renderPage();
+    const menu = screen.getByTestId("lead-week-more");
+    await user.click(within(menu).getByLabelText("More report actions"));
+
+    expect(
+      within(menu).getByRole("button", { name: "Fill from most recent submitted period" }),
+    ).toBeInTheDocument();
+    expect(within(menu).getByRole("combobox")).toBeInTheDocument();
+    expect(within(menu).getByRole("group", { name: "Record visibility" })).toBeVisible();
+    expect(within(menu).getByText(/Paste multiple lines/u)).toBeVisible();
+  });
+
+  it("puts readiness under the cards", async () => {
+    await renderPage();
+
+    const cards = screen.getByTestId("status-overview");
+    const readiness = screen.getByTestId("lead-submit-readiness");
+    expect(
+      cards.compareDocumentPosition(readiness) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it("moves from the blocked Submit to the list of fixes on the Review tab", async () => {
+    const user = userEvent.setup();
+    const actions = await renderPage();
+    const submit = within(actions).getByRole("button", { name: /Submit.*to fix/u });
+    await user.click(submit);
+    expect(screen.getByRole("button", { current: "step" })).toHaveTextContent("Review");
+
+    await user.click(within(actions).getByRole("button", { name: /Submit.*to fix/u }));
+
+    const fixes = document.getElementById("overview-readiness");
+    expect(fixes).toHaveFocus();
+    expect(fixes).toContainElement(screen.getByTestId("lead-submit-readiness"));
+  });
+
+  it("replaces Submit with the way back once the report is submitted", async () => {
+    const actions = await renderPage(true);
+
+    expect(screen.queryByTestId("lead-completion-submit")).toBeNull();
+    expect(within(actions).getByRole("button", { name: "Request reopen" })).toBeInTheDocument();
+    expect(screen.queryByTestId("overview-save-state")).toBeNull();
+    expect(screen.getByTestId("lead-report-status-line")).toHaveTextContent("Submitted");
+    expect(screen.getByTestId("status-overview")).toHaveAttribute(
+      "data-overview-variant",
+      "week-page",
+    );
+    expect(screen.queryByRole("textbox")).toBeNull();
+  });
+});

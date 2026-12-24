@@ -36,6 +36,7 @@ import {
   waitScope,
   waitSnapshot,
 } from "./helpers.js";
+import { openWeekMore } from "./week-page.js";
 
 const RETRY_REPORT_CHAT_AVAILABILITY_CHECK = "Retry report chat availability check";
 const RETRY_OPEN_WORK = "Retry open work";
@@ -224,21 +225,14 @@ export async function stubAssistant(outcome: ReportAssistantOutcome): Promise<vo
   ]);
 }
 
-// The report chat lives inside the toolbar's collapsed "View options" panel.
-/** Reopens "View options" while waiting: a reload can settle after the first reveal and leave it closed. */
+// The report chat lives inside the closed "⋯" menu of the week page.
+/** Reopens "⋯" while waiting: a reload can settle after the first reveal and leave it closed. */
 export async function revealAndWaitButton(name: string): Promise<void> {
   await waitSnapshot(async (data) => {
     if (refsByRole(data, "button", name).length > 0) return true;
-    await revealViewOptions();
+    await openWeekMore();
     return false;
-  }, `Expected button ${name} in View options`);
-}
-
-export async function revealViewOptions(): Promise<void> {
-  await command([
-    "eval",
-    "(() => { const summary = Array.from(document.getElementsByTagName('summary')).find(element => element.textContent?.trim() === 'View options'); if (summary && !summary.parentElement.open) summary.click(); })()",
-  ]);
+  }, `Expected button ${name} in the more menu`);
 }
 
 export async function availabilityFailed(): Promise<void> {
@@ -267,6 +261,8 @@ export async function availabilityFailed(): Promise<void> {
   await findRole("button", RETRY_OPEN_WORK, "click");
   await openEarlierWork();
   await waitText(LEAD_FORM_FIXTURE.currentText);
+  // Work on the page closes the more menu that holds the chat controls.
+  await openWeekMore();
 }
 
 export async function routeAvailability(
@@ -312,7 +308,7 @@ export async function openConfiguredChat(): Promise<void> {
   await availabilityFailed();
   await stubAvailability("available");
   await clearRequests();
-  await revealViewOptions();
+  await openWeekMore();
   await findRole("button", OPEN_REPORT_CHAT, "click");
   await waitScope({ role: "dialog", name: "Report chat" });
   await findRole("dialog", "Report chat", "text");
@@ -323,7 +319,12 @@ export async function askQuestion(question = QUESTION): Promise<void> {
   await findRole("button", "Ask report chat", "click");
 }
 
+/** The week page keeps Sign out in the menu that opens from the person's name. */
 export async function signOutToLogin(): Promise<void> {
+  if (refsByRole(await snapshot(), "button", "Sign out").length === 0) {
+    await command(["click", await refFor("button", /— Menu$/u)]);
+    await waitButton("Sign out");
+  }
   await findRole("button", "Sign out", "click");
   await command(["wait", "--url", `${E2E_BASE_URL}/`]);
   await waitText(ROLE_LABEL.lead);
@@ -368,6 +369,7 @@ export async function openFillConfirmation(): Promise<{
     "--fn",
     `document.querySelector('[data-testid="lead-completion-scrollport"]')?.scrollTop === 0`,
   ]);
+  await openWeekMore();
   await findRole("button", "Fill from most recent submitted period", "click");
   const name = /^Fill from .+\?$/u;
   const data = await waitScope({ role: "alertdialog", name });

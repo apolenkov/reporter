@@ -65,7 +65,7 @@ async function viewSlidesWithPendingInput(text: string, path: string): Promise<v
   };
   await command(["network", "requests"]);
   await command(["network", "requests", "--clear"]);
-  await command(["click", await scopedRef(VIEW_MODE, "link", "Slides")]);
+  await findRole("link", "Slides", "click");
   await command(["wait", "--url", "**/reporter/report**mode=slides**"]);
   const slidesUrl = new URL(await getUrl());
   assert.equal(slidesUrl.pathname, path);
@@ -74,7 +74,7 @@ async function viewSlidesWithPendingInput(text: string, path: string): Promise<v
   await findRole("button", "Document", "click");
   const slides = namedScope(await snapshot(), deck);
   assert(slides.snapshot.includes(LEAD_FORM_FIXTURE.currentText));
-  assert(!slides.snapshot.includes(text));
+  assert(!slides.snapshot.includes(text), `Unsaved text on the slides: ${slides.snapshot}`);
   assert.equal(await postCount("reports.saveDraft"), 0);
 }
 

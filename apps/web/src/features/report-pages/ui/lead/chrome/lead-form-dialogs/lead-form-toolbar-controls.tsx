@@ -5,7 +5,6 @@ import { Separator } from "@weeklyreport/ui/components/ui/separator";
 import type { ComponentProps, ReactNode, RefObject } from "react";
 import type { JSX } from "react";
 
-import { useTranslations } from "../../../../../../i18n/provider";
 import type { FullscreenHandle } from "../../../../../../shared/hooks/browser/use-fullscreen";
 import { useSession } from "../../../../../../shared/lib/auth/session-provider";
 import { LEAD_REPORT_ROUTE } from "../../../../../../shared/ui/navigation/nav-links/nav-links";
@@ -48,11 +47,6 @@ interface LeadFormToolbarControlsProps extends PeriodAndVisibilityProps {
   readonly fullscreenToggleRef: RefObject<HTMLButtonElement | null>;
   readonly groupExpanded: boolean;
   readonly setGroupExpanded: (update: (prev: boolean) => boolean) => void;
-}
-
-interface LeadOverviewToolbarControlsProps extends PeriodAndVisibilityProps {
-  readonly completion?: ReactNode;
-  readonly fallbackPeriodLabel?: string | undefined;
 }
 
 export const canShowLeadReportAssistant = (role: Role | null | undefined): boolean =>
@@ -125,84 +119,12 @@ export function LeadFormToolbarControls({
   );
 }
 
-export function LeadOverviewToolbarControls({
-  completion,
-  fallbackPeriodLabel,
-  viewModel,
-  leadSubmittedAt,
-  showArchivePeriods,
-  onShowArchivePeriodsChange,
-  toolbarVisibility,
-  onVisibilityChange,
-  targetReportId,
-}: LeadOverviewToolbarControlsProps): JSX.Element {
-  const { user } = useSession();
-  const t = useTranslations("leadHeader");
-  const overviewHref = targetReportId
-    ? `${LEAD_REPORT_ROUTE}/${encodeURIComponent(targetReportId)}`
-    : LEAD_REPORT_ROUTE;
-
-  return (
-    <ReportToolbar
-      sticky
-      layoutKey="report-context-toolbar"
-      contextControls={
-        <ToolbarClusterRow>
-          <div className={LEAD_TOOLBAR_PERIOD_SLOT_CLASS}>
-            <ToolbarPeriodCluster
-              explainLatest
-              viewModel={viewModel}
-              leadSubmittedAt={leadSubmittedAt}
-              showArchivePeriods={showArchivePeriods}
-              onShowArchivePeriodsChange={onShowArchivePeriodsChange}
-              fallbackPeriodLabel={fallbackPeriodLabel}
-            />
-          </div>
-          <div className={`${LEAD_TOOLBAR_CONTROLS_SLOT_CLASS} justify-end`}>
-            {completion}
-            <div className="hidden lg:block" data-testid="overview-view-mode-desktop">
-              <LeadReportViewModeToggle
-                mode="report"
-                reportHref={overviewHref}
-                slidesHref={`${overviewHref}?mode=slides`}
-                desktopLabels
-              />
-            </div>
-            <details className="relative">
-              <summary className="inline-flex min-h-[var(--toolbar-control-h)] cursor-pointer items-center rounded-[var(--radius-pill)] border border-[var(--color-border)] bg-[var(--color-surface-empty)] px-3 text-compact font-semibold text-[var(--color-foreground)] transition-colors hover:bg-[var(--color-surface-hover)] max-md:min-h-[var(--touch-target-min)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]">
-                {t("toolbar.viewOptions")}
-              </summary>
-              <div className="absolute right-0 z-10 grid w-max max-w-[80vw] gap-2 rounded-md border bg-card p-3 shadow-lg">
-                {canShowLeadReportAssistant(user?.role) && <LeadReportAssistantLazy />}
-                <RecordVisibilityToggle
-                  value={toolbarVisibility}
-                  onChange={onVisibilityChange}
-                  desktopLabels
-                />
-                <div className="lg:hidden" data-testid="overview-view-mode-mobile">
-                  <LeadReportViewModeToggle
-                    mode="report"
-                    reportHref={overviewHref}
-                    slidesHref={`${overviewHref}?mode=slides`}
-                    desktopLabels
-                  />
-                </div>
-              </div>
-            </details>
-          </div>
-        </ToolbarClusterRow>
-      }
-    />
-  );
-}
-
 interface ToolbarPeriodClusterProps {
   readonly explainLatest?: boolean;
   readonly viewModel: LeadFormLoadedViewModel;
   readonly leadSubmittedAt: LeadSubmittedAt;
   readonly showArchivePeriods: boolean;
   readonly onShowArchivePeriodsChange: (next: boolean) => void;
-  readonly fallbackPeriodLabel?: string | undefined;
 }
 
 // Period navigation (and the show-archived filter) anchor the left; the view
@@ -215,7 +137,6 @@ export function ToolbarPeriodCluster({
   leadSubmittedAt,
   showArchivePeriods,
   onShowArchivePeriodsChange,
-  fallbackPeriodLabel,
 }: ToolbarPeriodClusterProps): JSX.Element {
   const archiveControl = viewModel.hasArchivedPeriods ? (
     <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap">
@@ -231,7 +152,6 @@ export function ToolbarPeriodCluster({
           periods={viewModel.visiblePeriods}
           showLeadSubmissionMarkers
           leadSubmittedAt={leadSubmittedAt}
-          fallbackLabel={fallbackPeriodLabel}
           trailingControls={archiveControl}
         />
       </div>

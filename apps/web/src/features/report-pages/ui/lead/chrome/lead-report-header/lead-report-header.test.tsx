@@ -189,7 +189,6 @@ describe("lead report title block deadline", () => {
           isReadOnly={isSubmitted}
           viewModel={model}
           isSubmitted={isSubmitted}
-          overview
         />
       </I18nProvider>,
     );
@@ -205,7 +204,6 @@ describe("lead report title block deadline", () => {
           isReadOnly={false}
           viewModel={viewModel({ reportDeadline: null })}
           isSubmitted={false}
-          overview
         />
       </I18nProvider>,
     );

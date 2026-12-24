@@ -96,17 +96,13 @@ it("defaults to Step 2 without carry items, hides the stepper on submitted repor
   const stepButtons = Array.from(stepper.querySelectorAll<HTMLElement>("[data-guided-step]"));
   expect(stepButtons).toHaveLength(3);
   for (const stepButton of stepButtons) {
-    expect(stepButton).toHaveClass("h-full");
-    expect(stepButton.parentElement).toHaveClass("h-full");
-    expect(stepButton.firstElementChild).toHaveClass("flex-1");
-    expect(stepButton.firstElementChild).toHaveClass("basis-36");
-    expect(stepButton.lastElementChild).toHaveClass("max-w-full");
+    expect(stepButton).toHaveClass("min-h-[var(--touch-target-min)]", "max-w-full");
   }
   expect(screen.getByRole("combobox", { name: /select reporting period/i })).toHaveTextContent(
     /Aug 31/,
   );
   expect(screen.queryByTestId("guided-carry-step")).toBeNull();
-  expect(screen.queryByText("Last week")).toBeNull();
+  expect(document.querySelector('[data-overview-lineage-lane="previous"]')).toBeNull();
   expect(screen.getAllByText("This week")[0]).toBeVisible();
   expect(screen.getAllByText("Next week")[0]).toBeVisible();
   unmount();
@@ -175,7 +171,7 @@ it("applies per-record destinations in one save with a visible warning and no se
   expect(within(carryStep).queryByRole("button", { name: "Apply" })).toBeNull();
   expect(savedPayloads).toHaveLength(1);
 
-  await user.click(screen.getByRole("button", { name: /2\. Write & plan/ }));
+  await user.click(screen.getByRole("button", { name: "This and next" }));
   expect(await screen.findByText("Finish gateway migration")).toBeVisible();
 });
 
@@ -250,9 +246,9 @@ it("keeps pending choices and does not write when switching steps", async () => 
     name: "Destination: Finish gateway migration",
   });
   await user.click(within(group).getByRole("button", { name: "Next week" }));
-  await user.click(screen.getByRole("button", { name: /2\. Write & plan/ }));
+  await user.click(screen.getByRole("button", { name: "This and next" }));
   expect(savedPayloads).toHaveLength(0);
-  await user.click(screen.getByRole("button", { name: /1\. Review last week/ }));
+  await user.click(screen.getByRole("button", { name: /^Last week/ }));
 
   const backStep = await screen.findByTestId("guided-carry-step");
   const backRow = carryRow(backStep, "Finish gateway migration");
@@ -327,13 +323,15 @@ it("renders read-only Head preview on Step 3, jumps from readiness links, and op
   );
 
   await screen.findByRole("navigation", { name: "Weekly report steps" });
-  expect(screen.getByText(/1 this week · 1 planned/)).toBeVisible();
+  expect(screen.getByRole("button", { name: "This and next" })).toHaveAccessibleDescription(
+    /1 this week · 1 planned/u,
+  );
   const continueStep3 = screen.getByRole("button", {
-    name: "Continue to Step 3: Review & submit",
+    name: "Review",
   });
   await user.click(continueStep3);
   const preview = await screen.findByTestId("guided-preview-step");
-  expect(within(preview).getByText(/Preview · Head view/i)).toBeVisible();
+  expect(within(preview).getByText("This is what the head will see")).toBeVisible();
   expect(within(preview).getByText("Current work")).toBeVisible();
 
   const issueLink = within(preview).getByRole("link", { name: /Analytics/i });
@@ -349,7 +347,7 @@ it("renders read-only Head preview on Step 3, jumps from readiness links, and op
   });
   expect(await screen.findByText("Closed Q3 funnel report")).toBeVisible();
 
-  await user.click(screen.getByRole("button", { name: /3\. Review & submit/ }));
+  await user.click(screen.getByRole("button", { name: "Review" }));
   const confirmButton = await screen.findByRole("button", { name: "Confirm and submit" });
   await user.click(confirmButton);
   expect(await screen.findByRole("alertdialog", { name: "Confirm submission" })).toBeVisible();
@@ -363,7 +361,7 @@ it("shows the Clarify control for an unconfirmed carried item and opens its edit
     </Wrapper>,
   );
   await screen.findByRole("navigation", { name: "Weekly report steps" });
-  await user.click(screen.getByRole("button", { name: /3\. Review & submit/ }));
+  await user.click(screen.getByRole("button", { name: "Review" }));
   const preview = await screen.findByTestId("guided-preview-step");
   await user.click(within(preview).getByRole("button", { name: "Clarify: Current work" }));
   const record = await screen.findByRole("dialog", { name: "Item" });
@@ -390,7 +388,7 @@ it("shows risk text in the read-only Step 3 preview, not only a count", async ()
     </Wrapper>,
   );
   await screen.findByRole("navigation", { name: "Weekly report steps" });
-  await user.click(screen.getByRole("button", { name: /3\. Review & submit/ }));
+  await user.click(screen.getByRole("button", { name: "Review" }));
   const preview = await screen.findByTestId("guided-preview-step");
   expect(within(preview).getByText("Access unavailable")).toBeVisible();
 });
@@ -474,7 +472,7 @@ it("returns to the Write step when an unfinished item is still open after Slides
     </Wrapper>,
   );
   await screen.findByTestId("guided-carry-step");
-  await user.click(screen.getByRole("button", { name: /2\. Write & plan/ }));
+  await user.click(screen.getByRole("button", { name: "This and next" }));
   const form = { name: "Add item for Payments, current week" };
   await user.type(
     await screen.findByRole("textbox", { name: "Add what happened — Payments, This week" }),

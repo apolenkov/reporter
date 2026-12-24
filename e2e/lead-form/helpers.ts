@@ -10,6 +10,7 @@ import { waitDialogGeometry, waitRecordGeometry } from "./overview/record-geomet
 import type { BrowserSnapshot } from "./overview/snapshot-scope.js";
 import { scopeCount, scopeSnapshot, scopeSnapshots } from "./overview/snapshot-scope.js";
 import { VISIBILITY_TIMEOUT_MS, waitSnapshot } from "./overview/wait-snapshot.js";
+import { WEEK_HEADING } from "./week-page.js";
 
 export { waitSnapshot };
 export { ARCHIVED_FILL_FIXTURE, LEAD_FORM_FIXTURE, OPEN_WORK_FIXTURE };
@@ -258,7 +259,7 @@ export async function openEntry(
 const GUIDED_STEPS_NAV = { role: "navigation", name: "Weekly report steps" } as const;
 const CARRY_STEP_REGION = { role: "region", name: "Review last week" } as const;
 const STATUS_OVERVIEW_REGION = { role: "region", name: "Status overview" } as const;
-const CONTINUE_TO_WRITE = "Continue to Step 2: Write & plan";
+const CONTINUE_TO_WRITE = "Continue to this and next week";
 
 /**
  * Advances from guided Step 1 ("Review last week") to Step 2 ("Write & plan")
@@ -268,7 +269,7 @@ export async function continueToWriteStep(
   session?: string,
   clickRef?: (ref: string) => Promise<void>,
 ): Promise<void> {
-  await waitScope({ role: "heading", name: "My Report" }, session);
+  await waitScope(WEEK_HEADING, session);
   const data = await waitSnapshot(
     (observed) =>
       scopeCount(observed, STATUS_OVERVIEW_REGION.role, STATUS_OVERVIEW_REGION.name) === 1 ||

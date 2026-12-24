@@ -62,23 +62,27 @@ interface ProductArchiveState {
   readonly confirmArchive: () => void;
 }
 
-export function useProductArchive(
-  archiveProduct: (product: AdminProductView) => void,
-): ProductArchiveState {
+export function useProductArchive({
+  archiveProduct,
+  resetArchive,
+}: {
+  readonly archiveProduct: (product: AdminProductView, close: () => void) => void;
+  readonly resetArchive: () => void;
+}): ProductArchiveState {
   const [pendingArchive, setPendingArchive] = useState<AdminProductView | null>(null);
   const archiveTriggerRef = useRef<HTMLElement | null>(null);
   return {
     pendingArchive,
     archiveTriggerRef,
     openArchive: (product: AdminProductView, trigger?: HTMLButtonElement) => {
+      resetArchive();
       archiveTriggerRef.current = trigger ?? null;
       setPendingArchive(product);
     },
     closeArchive: () => setPendingArchive(null),
     confirmArchive: () => {
       if (!pendingArchive) return;
-      archiveProduct(pendingArchive);
-      setPendingArchive(null);
+      archiveProduct(pendingArchive, () => setPendingArchive(null));
     },
   };
 }
