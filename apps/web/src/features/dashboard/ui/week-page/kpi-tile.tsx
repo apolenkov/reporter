@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { JSX, ReactNode } from "react";
 
-export type KpiTone = "plain" | "blocked" | "risk" | "return" | "calm";
+type KpiTone = "plain" | "blocked" | "risk" | "return" | "calm";
 
 const TONE_CLASS: Readonly<Record<KpiTone, string>> = {
   plain: "text-[var(--color-foreground)]",

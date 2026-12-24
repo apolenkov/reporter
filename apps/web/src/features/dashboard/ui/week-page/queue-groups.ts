@@ -1,6 +1,6 @@
 import type { LeadInfo } from "../../model/dashboard";
 
-export type QueueGroupKey = "unchecked" | "checked" | "working";
+type QueueGroupKey = "unchecked" | "checked" | "working";
 
 export interface QueueGroup {
   readonly key: QueueGroupKey;
