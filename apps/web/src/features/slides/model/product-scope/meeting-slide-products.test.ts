@@ -1,0 +1,178 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  makeActivityFixture,
+  makeReportSectionFixture,
+} from "../../../../test-utils/report-section-fixtures";
+import { buildActivitySlideModel } from "../activity-slide-model";
+import { buildSectionSlideModel } from "../section-slide-model/section-slide-model";
+import { PORTAL, productsOf, sectionsOf } from "./meeting-slide.fixtures";
+import { meetingProducts } from "./meeting-slide-products";
+
+const risk = (text: string, severity: "blocked" | "at-risk") => ({
+  risk: text,
+  impact: " срыв срока ",
+  mitigation: " замена ",
+  severity,
+  projectId: "p1",
+});
+
+const item = (text: string, priorityRank?: number) => ({
+  type: "current" as const,
+  text,
+  tag: "",
+  workflowStatus: "in_progress" as const,
+  carriedOver: false,
+  projectId: "p1",
+  ...(priorityRank === undefined ? {} : { priorityRank }),
+});
+
+const section = () =>
+  makeReportSectionFixture({
+    authorName: "Ильин Василий Петрович",
+    projects: [{ projectId: "p1", projectName: "Портал", trafficLight: "green" }],
+    risks: [risk("риск", "at-risk"), risk("блокер", "blocked")],
+    items: [item("без ранга"), item("второй", 2), item("первый", 1)],
+    activities: [
+      makeActivityFixture({
+        activityId: "a1",
+        activityName: "Интеграции",
+        status: "yellow",
+        note: "ждём доступ",
+        linkedProducts: [{ productId: "p1", productName: "Портал" }],
+      }),
+      makeActivityFixture({
+        activityId: "a2",
+        activityName: "Поддержка",
+        status: "green",
+        linkedProducts: [{ productId: "p1", productName: "Портал" }],
+      }),
+    ],
+  });
+
+const onlyProduct = (scope: "lead" | "product") => {
+  const [product] = meetingProducts(
+    buildSectionSlideModel(section(), { locale: "ru" }),
+    scope,
+    "ru",
+  );
+  if (!product) throw new Error("expected a product");
+  return product;
+};
+
+describe("meetingProducts", () => {
+  it("puts blockers first and ranked work before the rest", () => {
+    const product = onlyProduct("product");
+
+    expect(product.risks.map(({ text }) => text)).toEqual(["блокер", "риск"]);
+    expect(product.current.map(({ text, rank }) => [text, rank])).toEqual([
+      ["первый", 1],
+      ["второй", 2],
+      ["без ранга", null],
+    ]);
+  });
+
+  it("labels the impact and keeps the mitigation and the short author name", () => {
+    expect(onlyProduct("product").risks[0]).toMatchObject({
+      author: "Ильин В.П.",
+      impact: "срыв срока",
+      impactLine: "Влияние: срыв срока",
+      mitigation: "замена",
+    });
+  });
+
+  it("takes the worst status and counts the whole product", () => {
+    expect(onlyProduct("product")).toMatchObject({
+      status: "red",
+      counters: { current: 3, risks: 2, blockers: 1 },
+    });
+  });
+
+  it("lists every direction and lines up only the alarming ones", () => {
+    const product = onlyProduct("product");
+
+    expect(product.directions.map(({ name }) => name)).toEqual(["Интеграции", "Поддержка"]);
+    expect(product.lines).toMatchObject([{ name: "Интеграции", tail: "под риском: ждём доступ" }]);
+  });
+
+  it("names the lead only in the leads scope", () => {
+    expect(onlyProduct("lead").owner).toBe("Ильин В.П.");
+    expect(onlyProduct("product").owner).toBeNull();
+  });
+
+  it("keeps the note of a mark that no risk explains", () => {
+    const marked = makeReportSectionFixture({
+      projects: [{ projectId: "p1", projectName: "Портал", trafficLight: "red" }],
+    });
+
+    const [product] = meetingProducts(
+      buildSectionSlideModel(marked, {
+        productStatus: { status: "red", unbackedMark: "red" },
+        locale: "ru",
+      }),
+      "product",
+      "ru",
+    );
+
+    expect(product?.lines).toMatchObject([{ name: "", status: "red" }]);
+    expect(product?.lines[0]?.tail).not.toBe("");
+  });
+
+  it("never ranks a co-owner's record", () => {
+    const slide = buildSectionSlideModel(section(), {
+      foreign: [
+        {
+          authorId: "co-1",
+          authorName: "Липов Виктор",
+          authorRole: "lead",
+          items: [
+            {
+              id: "foreign-1",
+              projectId: "p1",
+              type: "current",
+              text: "чужая работа",
+              workflowStatus: "in_progress",
+              stageNames: [],
+            },
+          ],
+          risks: [],
+          decisions: [],
+        },
+      ],
+    });
+
+    const [product] = meetingProducts(slide, "product", "en");
+
+    expect(product?.current.find(({ id }) => id === "foreign-1")).toMatchObject({
+      author: "Липов В.",
+      rank: null,
+    });
+  });
+
+  it("gives an activity fallback slide its title and no records", () => {
+    const slide = buildActivitySlideModel({
+      leadId: "lead-1",
+      leadName: "Липов Виктор",
+      reportId: "report-1",
+      reportSectionId: null,
+      status: "draft",
+      submittedAt: null,
+      itemCount: 2,
+      riskCount: 0,
+      decisionCount: 0,
+      priorityCount: 0,
+    } as Parameters<typeof buildActivitySlideModel>[0]);
+
+    expect(meetingProducts(slide, "lead")).toMatchObject([
+      { title: "Липов В.", owner: null, risks: [], current: [], counters: { current: 2 } },
+    ]);
+  });
+
+  it("gives every record of the picture one place", () => {
+    const [product] = productsOf(PORTAL);
+
+    expect(sectionsOf(PORTAL)).toHaveLength(5);
+    expect(product?.counters).toEqual({ current: 8, risks: 4, blockers: 2 });
+    expect([product?.next.length, product?.decisions.length]).toEqual([4, 6]);
+  });
+});

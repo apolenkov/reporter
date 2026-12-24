@@ -1,0 +1,147 @@
+import { describe, expect, it } from "vitest";
+
+import { meetingColumnHeight, meetingSlideRoom } from "./meeting-column-height";
+import { PLATFORM, portalProduct, productsOf, type RecordSet } from "./meeting-slide.fixtures";
+import { layoutMeetingSlides, type MeetingSlide } from "./meeting-slide-layout";
+import type { MeetingProduct } from "./meeting-slide-products";
+
+const blocksOf = (slide: MeetingSlide | undefined) =>
+  (slide?.columns ?? []).flatMap((column) => column.blocks);
+
+// "kind:count" per column, stacked lists joined by "+".
+const shape = (slide: MeetingSlide | undefined) =>
+  slide?.columns.map((column) =>
+    column.blocks.map(({ kind, records }) => `${kind}:${String(records.length)}`).join("+"),
+  );
+
+const recordIds = (slides: readonly MeetingSlide[]) =>
+  slides
+    .flatMap(blocksOf)
+    .flatMap((block) => [...block.records, ...block.directions])
+    .map((entry) => entry.id);
+
+const sourceIds = ({ risks, lines, current, next, decisions }: MeetingProduct) =>
+  [...risks, ...lines, ...current, ...next, ...decisions].map((entry) => entry.id);
+
+const platform = (): MeetingProduct => {
+  const [product] = productsOf(PLATFORM);
+  if (!product) throw new Error("expected the platform product");
+  return product;
+};
+
+const many = <Row>(count: number, row: (index: number) => Row): Row[] =>
+  Array.from({ length: count }, (_, index) => row(index));
+
+const LONG = "Очень длинное описание записи без сокращений ".repeat(12).slice(0, 500);
+
+const riskRows = (count: number, text: string, impact: string) =>
+  many(count, (index) => ["lipov", `${String(index)} ${text}`, impact] as const);
+const workRows = (count: number, text: string) =>
+  many(count, (index) => ["ilyin", 0, `${String(index)} ${text}`] as const);
+const plainRows = (count: number, text: string) =>
+  many(count, (index) => ["sirenev", `${String(index)} ${text}`] as const);
+
+const SETS: readonly (readonly [string, RecordSet])[] = [
+  ["few records", { current: workRows(1, "работа"), decisions: plainRows(1, "решение") }],
+  [
+    "many records",
+    {
+      risks: riskRows(9, "риск", "срыв"),
+      current: workRows(60, "работа над задачей"),
+      next: plainRows(30, "план"),
+      decisions: plainRows(30, "решение"),
+    },
+  ],
+  [
+    "records of 500 and 500 characters",
+    {
+      blockers: riskRows(5, LONG, LONG),
+      current: workRows(6, LONG),
+      next: plainRows(4, LONG),
+      decisions: plainRows(4, LONG),
+    },
+  ],
+  ["risks only", { risks: riskRows(40, "риск поставки", "сдвиг срока") }],
+  ["no risks", { current: workRows(20, "работа"), next: plainRows(2, "план") }],
+  ["one long list", { next: plainRows(45, "следующий шаг") }],
+  ["risks and plans", { risks: riskRows(2, "риск", ""), next: plainRows(20, "план") }],
+  [
+    "a record taller than a column",
+    { risks: riskRows(1, LONG.repeat(3), LONG), current: workRows(1, LONG.repeat(3)) },
+  ],
+  ["no records", {}],
+];
+
+describe("layoutMeetingSlides", () => {
+  it("fits the first product of the picture on one slide", () => {
+    const slides = layoutMeetingSlides([portalProduct()]);
+
+    expect(slides).toHaveLength(1);
+    expect(shape(slides[0])).toEqual(["risks:4", "current:8", "next:4+decisions:6"]);
+    expect(slides[0]?.columns.map(({ width }) => width)).toEqual([450, 458, 420]);
+  });
+
+  it("splits the second product of the picture as drawn", () => {
+    const slides = layoutMeetingSlides([platform()]);
+
+    expect(slides.map(shape)).toEqual([
+      ["risks:4", "risks:4", "current:8"],
+      ["current:7", "next:5", "decisions:4"],
+    ]);
+    expect(slides.map(({ part, partTotal }) => [part, partTotal])).toEqual([
+      [1, 2],
+      [2, 2],
+    ]);
+    expect(blocksOf(slides[0]).map(({ flowed }) => flowed)).toEqual([false, true, false]);
+    expect(blocksOf(slides[1]).map(({ continued }) => continued)).toEqual([true, false, false]);
+  });
+
+  it("fills three columns with risks alone and continues them on the next slide", () => {
+    const [product] = productsOf({
+      risks: riskRows(30, "риск поставки", "сдвиг"),
+      current: workRows(2, "работа"),
+    });
+    if (!product) throw new Error("expected a product");
+
+    const slides = layoutMeetingSlides([product]);
+
+    expect(blocksOf(slides[0]).map(({ kind }) => kind)).toEqual(["risks", "risks", "risks"]);
+    expect(blocksOf(slides[1])[0]).toMatchObject({ kind: "risks", continued: true });
+  });
+
+  it.each(SETS)("places every record of %s exactly once", (_, set) => {
+    const products = productsOf(set);
+    const slides = layoutMeetingSlides(products);
+
+    expect(recordIds(slides).toSorted()).toEqual(products.flatMap(sourceIds).toSorted());
+    expect(new Set(recordIds(slides)).size).toBe(recordIds(slides).length);
+    expect(new Set(slides.map(({ key }) => key)).size).toBe(slides.length);
+  });
+
+  it.each(SETS)("keeps every column of %s within the slide", (_, set) => {
+    const slides = layoutMeetingSlides(productsOf(set));
+    const overflow = slides.flatMap(({ product, columns }) =>
+      columns.filter((column) => meetingColumnHeight(column) > meetingSlideRoom(product)),
+    );
+
+    expect(overflow).toEqual([]);
+  });
+
+  it("keeps the columns of the picture within the slide", () => {
+    const slides = layoutMeetingSlides([portalProduct(), platform()]);
+    const heights = slides.flatMap(({ columns }) => columns.map(meetingColumnHeight));
+
+    expect(Math.max(...heights)).toBeLessThanOrEqual(666);
+  });
+
+  it("gives a product without records one slide with no columns", () => {
+    const [product] = productsOf({});
+    if (!product) throw new Error("expected a product");
+
+    expect(layoutMeetingSlides([product])).toMatchObject([{ part: 1, partTotal: 1, columns: [] }]);
+  });
+
+  it("returns the same slides for the same input", () => {
+    expect(layoutMeetingSlides([platform()])).toEqual(layoutMeetingSlides([platform()]));
+  });
+});

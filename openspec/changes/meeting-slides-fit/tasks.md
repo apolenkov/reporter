@@ -1,10 +1,10 @@
 ## 1. Model and layout
 
-- [ ] 1.1 Add rank, impact and mitigation to grid rows, own and co-owner; a co-owner
+- [x] 1.1 Add rank, impact and mitigation to grid rows, own and co-owner; a co-owner
       row never gets a rank.
-- [ ] 1.2 Add `meeting-slide-products.ts`: products, order, status, whole-product counts.
-- [ ] 1.3 Add `slide-text-height.ts` with the width table and the picture's texts as tests.
-- [ ] 1.4 Add `meeting-slide-layout.ts` and tests: the two products of the picture, no
+- [x] 1.2 Add `meeting-slide-products.ts`: products, order, status, whole-product counts.
+- [x] 1.3 Add `slide-text-height.ts` with the width table and the picture's texts as tests.
+- [x] 1.4 Add `meeting-slide-layout.ts` and tests: the two products of the picture, no
       record lost or repeated, no column over its height, long records, many risks,
       missing lists, no records, equal output for equal input.
 

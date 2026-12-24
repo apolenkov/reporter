@@ -1,0 +1,123 @@
+import type { MeetingColumn, MeetingEntry, MeetingListKind } from "./meeting-column-height";
+import { meetingSlideRoom } from "./meeting-column-height";
+import {
+  COLUMN_WIDTH,
+  type DraftColumn,
+  draftColumns,
+  type MeetingQueue,
+} from "./meeting-slide-columns";
+import type { MeetingDirection, MeetingProduct, MeetingRecord } from "./meeting-slide-products";
+import { SCENE } from "./slide-text-height";
+
+export interface MeetingSlide {
+  // "product:part": the identity a deck remembers its selection by.
+  readonly key: string;
+  readonly product: MeetingProduct;
+  readonly part: number;
+  readonly partTotal: number;
+  readonly columns: readonly MeetingColumn[];
+}
+
+const USUAL_GAP = 28;
+const RISK_GAP = 18;
+const MAX_COLUMNS = 3;
+
+const isRiskColumn = (blocks: DraftColumn): boolean => blocks[0]?.kind === "risks";
+
+// The columns that are there share the width of the slide.
+function threeWidths(
+  columns: readonly DraftColumn[],
+  riskColumns: number,
+): readonly number[] | null {
+  const { risks, third, current, plans, noCurrent } = COLUMN_WIDTH;
+  if (columns.length < MAX_COLUMNS || riskColumns === 0) return null;
+  if (riskColumns > 1) return [risks, risks, third];
+  return columns[1]?.[0]?.kind === "current"
+    ? [risks, current, plans]
+    : [risks, noCurrent, noCurrent];
+}
+
+// The columns that are there share the width of the slide.
+function columnWidths(columns: readonly DraftColumn[]): readonly number[] {
+  const riskColumns = columns.filter(isRiskColumn).length;
+  const fixed = threeWidths(columns, riskColumns);
+  if (fixed !== null) return fixed;
+  const gap = riskColumns > 1 ? RISK_GAP : USUAL_GAP;
+  const width = (SCENE.contentWidth - gap * (columns.length - 1)) / columns.length;
+  return columns.map(() => width);
+}
+
+const isRecord = (entry: MeetingEntry): entry is MeetingRecord => "kind" in entry;
+const isLine = (entry: MeetingEntry): entry is MeetingDirection => !("kind" in entry);
+
+function toColumns(
+  drafts: readonly DraftColumn[],
+  shown: ReadonlySet<MeetingListKind>,
+): readonly MeetingColumn[] {
+  const widths = columnWidths(drafts);
+  return drafts.map((blocks, index) => ({
+    width: widths[index] ?? SCENE.contentWidth,
+    blocks: blocks.map(({ kind, gap, entries }) => ({
+      kind,
+      gap,
+      continued: shown.has(kind),
+      flowed: drafts.slice(0, index).some((left) => left.some((block) => block.kind === kind)),
+      records: entries.filter(isRecord),
+      directions: entries.filter(isLine),
+    })),
+  }));
+}
+
+function remaining(queue: MeetingQueue, drafts: readonly DraftColumn[]): MeetingQueue {
+  const taken = (kind: MeetingListKind): number =>
+    drafts
+      .flat()
+      .filter((block) => block.kind === kind)
+      .reduce((sum, block) => sum + block.entries.length, 0);
+  return {
+    risks: queue.risks.slice(taken("risks")),
+    current: queue.current.slice(taken("current")),
+    next: queue.next.slice(taken("next")),
+    decisions: queue.decisions.slice(taken("decisions")),
+  };
+}
+
+interface Progress {
+  readonly queue: MeetingQueue;
+  readonly shown: ReadonlySet<MeetingListKind>;
+}
+
+function productPages(
+  { queue, shown }: Progress,
+  room: number,
+): readonly (readonly MeetingColumn[])[] {
+  const drafts = draftColumns(queue, room);
+  if (drafts.length === 0) return [];
+  const rest = remaining(queue, drafts);
+  const next = new Set([...shown, ...drafts.flat().map((block) => block.kind)]);
+  return [toColumns(drafts, shown), ...productPages({ queue: rest, shown: next }, room)];
+}
+
+function productSlides(product: MeetingProduct): readonly MeetingSlide[] {
+  const queue: MeetingQueue = {
+    risks: [...product.risks, ...product.lines],
+    current: product.current,
+    next: product.next,
+    decisions: product.decisions,
+  };
+  const pages = productPages({ queue, shown: new Set() }, meetingSlideRoom(product));
+  // A product without records still has its slide.
+  const columnsByPart = pages.length === 0 ? [[]] : pages;
+  return columnsByPart.map((columns, index) => ({
+    key: `${product.key}:${String(index + 1)}`,
+    product,
+    part: index + 1,
+    partTotal: columnsByPart.length,
+    columns,
+  }));
+}
+
+/** Splits products into slides from their text alone, the same on every screen. */
+export function layoutMeetingSlides(products: readonly MeetingProduct[]): readonly MeetingSlide[] {
+  return products.flatMap(productSlides);
+}

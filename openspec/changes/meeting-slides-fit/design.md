@@ -63,8 +63,12 @@ Files in `apps/web/src/features/slides/model/product-scope/` (no new folder):
 mitigation, stages, direction name and the edit reference.
 
 **Output**, one per slide: key `product:part`, the product, `part`, `partTotal` and
-`columns: {width, blocks: {kind, continued, records, directions}[]}[]`. The view
-draws columns as given and decides nothing about capacity.
+`columns: {width, blocks: {kind, continued, flowed, gap, records, directions}[]}[]`.
+`flowed` marks a further column of one list (no heading), `gap` is the space the
+capacity was counted with: the view uses it as the minimum and adds none that could
+overflow. The view draws columns as given and decides nothing about capacity.
+Row heights live in `meeting-column-height.ts`, column filling in
+`meeting-slide-columns.ts`.
 
 **Order.** Blockers, then risks, then lines of blocked or at-risk directions.
 Current work and plans: P1, P2 and so on, then the rest in the present order.
