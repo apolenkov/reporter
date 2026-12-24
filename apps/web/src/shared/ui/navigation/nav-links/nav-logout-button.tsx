@@ -35,12 +35,11 @@ function useLogout() {
   const queryClient = useQueryClient();
   const [pending, setPending] = useState(false);
   const logout = () => {
-    setPending(true);
     const started = logoutThenRedirect(queryClient, "/", () => {
       setPending(false);
       toast.error(t("logout.failed"));
     });
-    if (!started) setPending(false);
+    if (started) setPending(true);
   };
   return { pending, logout };
 }

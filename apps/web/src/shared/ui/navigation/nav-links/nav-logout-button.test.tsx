@@ -3,7 +3,7 @@
 import "@testing-library/jest-dom/vitest";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { renderToString } from "react-dom/server";
 import { toast } from "sonner";
@@ -142,9 +142,16 @@ describe("NavLogoutButton", () => {
 
     const form = screen.getByRole("button", { name: "Sign out" }).closest("form");
     expect(form).not.toBeNull();
-    // fireEvent answers false when the handler took the event from the browser.
-    expect(form && fireEvent.submit(form)).toBe(false);
-    expect(form && fireEvent.submit(form)).toBe(false);
+    // Two presses before the next render; false means the handler took the event from the browser.
+    act(() => {
+      expect(form?.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }))).toBe(
+        false,
+      );
+      expect(form?.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }))).toBe(
+        false,
+      );
+    });
+    expect(screen.getByRole("button", { name: "Sign out" })).toHaveAttribute("aria-busy", "true");
     await waitFor(() => expect(toast.error).toHaveBeenCalledOnce());
     expect(fetchMock).toHaveBeenCalledOnce();
   });

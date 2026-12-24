@@ -513,9 +513,8 @@ body:has([data-slot="dialog-content"][data-state="open"])
   }
 }
 
-/* Controls that wait for the page scripts keep their look: the wait is short,
-   and a fade on every load would flicker. The pointer says it. */
-.page-controls:disabled :disabled {
-  cursor: progress;
+/* Controls that only wait for the page scripts keep their look: the wait is
+   short, and a fade on every load would flicker. */
+.page-controls:disabled :disabled:not([disabled], [aria-disabled="true"]) {
   opacity: 1;
 }

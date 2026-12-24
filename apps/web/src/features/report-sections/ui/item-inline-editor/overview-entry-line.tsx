@@ -77,6 +77,30 @@ export function overviewEntryLabel(
     ? t("en.lc", { name, week: weekLabel })
     : t("en.lp", { name, week: weekLabel });
 }
+// Focus on these keeps the entry open: they lead to a view, a question or a menu about it.
+const KEEPS_ENTRY =
+  '[role="tab"], [role="dialog"], [role="alertdialog"], button[aria-controls], [data-sonner-toast], [data-slot="popover-content"]';
+
+/** The last element pressed. Safari does not focus a pressed link or button, so a blur alone cannot name it. */
+function usePressedElement(): React.RefObject<Element | null> {
+  const pressed = useRef<Element | null>(null);
+  useEffect(() => {
+    const press = (event: Event) => {
+      pressed.current = event.target instanceof Element ? event.target : null;
+    };
+    const release = () => {
+      pressed.current = null;
+    };
+    document.addEventListener("pointerdown", press, true);
+    document.addEventListener("keydown", release, true);
+    return () => {
+      document.removeEventListener("pointerdown", press, true);
+      document.removeEventListener("keydown", release, true);
+    };
+  }, []);
+  return pressed;
+}
+
 function useEntryFocus() {
   const input = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
@@ -101,6 +125,7 @@ export function OverviewEntryLine({
   const tc = useTranslations("common");
   const locale = useAppLocale();
   const input = useEntryFocus();
+  const pressed = usePressedElement();
   const [choosing, setChoosing] = useState(false);
   const { changed, clear } = useClearEntry(input, value, onChange, onCancel);
   const placeholder = useEntryPlaceholder(target.week);
@@ -122,20 +147,19 @@ export function OverviewEntryLine({
       onBlur={(event) => {
         // Native dialogs can take page focus while the entry still owns DOM focus.
         const destination = event.relatedTarget ?? document.activeElement;
+        const next = event.relatedTarget ?? pressed.current;
         if (
           view.pending ||
           view.message ||
           choosing ||
           event.currentTarget.closest("[inert]") !== null ||
           event.currentTarget.contains(destination) ||
-          event.relatedTarget?.closest(
-            '[role="tab"], [role="dialog"], [role="alertdialog"], button[aria-controls], [data-sonner-toast], [data-slot="popover-content"]',
-          )
+          next?.closest(KEEPS_ENTRY)
         )
           return;
         if (!value.text.trim()) onCancel();
         // A followed link keeps the typed text for the return: it must not reach the report yet.
-        else if (!event.relatedTarget?.closest("a[href]")) save();
+        else if (!next?.closest("a[href]")) save();
       }}
     >
       <GrowingTextarea
