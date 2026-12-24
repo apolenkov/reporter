@@ -40,7 +40,7 @@ describe("one language in the browser", () => {
 
   it("imports both dictionaries only in server entry points", () => {
     const importers = sources.filter((file) =>
-      /^import (?!type)[^;]*?"(\.\.?\/)+(i18n\/)?(messages|dictionaries\/(ru|en))";/mu.test(
+      /^import (?!type)[^;]*?"(\.\.?\/)+(i18n\/)?(messages|dictionaries\/(ru|en)(-admin)?)";/mu.test(
         readFileSync(join(SRC, file), "utf8"),
       ),
     );
@@ -57,7 +57,7 @@ describe("one language in the browser", () => {
     const failed = loadMessages("ru");
     await expect(failed).rejects.toThrow();
     expect(loadMessages("ru")).toBe(failed);
-    forgetFailedLoad("ru");
+    forgetFailedLoad();
     const again = loadMessages("ru");
     expect(again).not.toBe(failed);
     await expect(again).rejects.toThrow();

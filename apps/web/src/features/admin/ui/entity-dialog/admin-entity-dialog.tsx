@@ -280,6 +280,6 @@ export function AdminEntityDialog({
 
 /** Text for a required field that is still empty after a save attempt. */
 export function useMissingValue(showErrors: boolean): (value: string | null) => string | undefined {
-  const t = useTranslations("adminCore");
-  return (value) => (showErrors && !value?.trim() ? t("shell.requiredField") : undefined);
+  const t = useTranslations("common");
+  return (value) => (showErrors && !value?.trim() ? t("requiredField") : undefined);
 }

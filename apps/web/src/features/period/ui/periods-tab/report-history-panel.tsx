@@ -27,7 +27,7 @@ interface HistoryPanelProps {
 }
 
 function HistoryEmptyState({ includeArchive }: { readonly includeArchive: boolean }) {
-  const t = useTranslations("adminPeriod");
+  const t = useTranslations("periodActions");
   return (
     <EmptyState
       data-testid="history-empty-state"
@@ -44,7 +44,7 @@ function HistoryFailureNotice({
   readonly failure: NonNullable<HistoryView["failure"]>;
   readonly hasEntries: boolean;
 }) {
-  const t = useTranslations("adminPeriod");
+  const t = useTranslations("periodActions");
   if (failure.staleSince !== null) {
     return (
       <StaleDataNotice
@@ -71,7 +71,7 @@ function ShowAllButton({
   readonly total: number;
   readonly onClick: () => void;
 }) {
-  const t = useTranslations("adminPeriod");
+  const t = useTranslations("periodActions");
   return (
     <div className="flex items-center justify-center">
       <Button
@@ -97,7 +97,7 @@ export function HistoryPanel({
   isLead,
   truncated,
 }: HistoryPanelProps): JSX.Element | null {
-  const t = useTranslations("adminPeriod");
+  const t = useTranslations("periodActions");
   // "Show all" is paired with its archive scope. Switching scope collapses the
   // list; switching back restores that scope's expansion without a reset effect.
   const [showAllScope, setShowAllScope] = useState<boolean | null>(null);

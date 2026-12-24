@@ -20,6 +20,7 @@ import {
   roleText,
   saveDraft,
   scopedRef,
+  waitButton,
   waitClosed,
   waitDraftSaved,
   waitScope,
@@ -109,31 +110,25 @@ export function registerSubmissionReviewCases(): void {
     try {
       await loginAsHead(session);
       await waitText("Review queue", session);
+      const toggle = `Details for ${LEAD_FORM_FIXTURE.leadDisplayName}`;
+      const requestChanges = `Request changes from ${LEAD_FORM_FIXTURE.leadDisplayName}`;
+      // The server page shows the queue before it takes presses.
       await command(
-        [
-          "click",
-          oneRef(
-            headLeadRow(await snapshot(session)),
-            "button",
-            `Details for ${LEAD_FORM_FIXTURE.leadDisplayName}`,
-          ),
-        ],
+        ["wait", "--fn", "document.querySelector('.page-controls:enabled') !== null"],
         session,
       );
       await command(
-        [
-          "click",
-          oneRef(
-            headLeadRow(await snapshot(session)),
-            "button",
-            `Request changes from ${LEAD_FORM_FIXTURE.leadDisplayName}`,
-          ),
-        ],
+        ["click", oneRef(headLeadRow(await snapshot(session)), "button", toggle)],
+        session,
+      );
+      await waitButton(requestChanges, { session });
+      await command(
+        ["click", oneRef(headLeadRow(await snapshot(session)), "button", requestChanges)],
         session,
       );
       const dialog = {
         role: "dialog",
-        name: `Request changes from ${LEAD_FORM_FIXTURE.leadDisplayName}`,
+        name: requestChanges,
       };
       await clickIn(dialog, "Request changes", session);
       await waitText("Enter a reason for the reporter.", session);

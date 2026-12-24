@@ -54,7 +54,7 @@ function FormActions({
 
 /** Submit state of the text forms: an empty text is named at its field, a filled one is sent once. */
 function useTextSubmit(text: string, failureMessage: string) {
-  const tAdmin = useTranslations("adminCore");
+  const tCommon = useTranslations("common");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [tried, setTried] = useState(false);
@@ -75,7 +75,7 @@ function useTextSubmit(text: string, failureMessage: string) {
       setPending(false);
     });
   };
-  const fieldError = tried && !text.trim() ? tAdmin("shell.requiredField") : undefined;
+  const fieldError = tried && !text.trim() ? tCommon("requiredField") : undefined;
   return { pending, error, fieldError, submit };
 }
 

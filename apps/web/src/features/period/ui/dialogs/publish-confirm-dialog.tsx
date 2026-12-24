@@ -86,7 +86,7 @@ function ValueSkeleton() {
 }
 
 function ReadinessRows({ facts }: { readonly facts: PublicationFacts | null }) {
-  const t = useTranslations("adminPeriod");
+  const t = useTranslations("periodActions");
   const tCommon = useTranslations("common");
   const readiness = facts?.readiness;
   const unavailable = facts ? tCommon("notAvailable") : <ValueSkeleton />;
@@ -112,7 +112,7 @@ function ReadinessRows({ facts }: { readonly facts: PublicationFacts | null }) {
 }
 
 function ReadinessNotes({ facts }: { readonly facts: PublicationFacts }) {
-  const t = useTranslations("adminPeriod");
+  const t = useTranslations("periodActions");
   const notes = [
     ...(facts.submitted === 0 ? [t("publishLock.requirementHint")] : []),
     ...(facts.submitted > 0 && facts.submitted < facts.total
@@ -131,7 +131,7 @@ function ReadinessNotes({ facts }: { readonly facts: PublicationFacts }) {
 }
 
 function ReadinessError({ onReload }: { readonly onReload: () => void }) {
-  const t = useTranslations("adminPeriod");
+  const t = useTranslations("periodActions");
   return (
     <ErrorState
       className="mt-2"
@@ -143,7 +143,7 @@ function ReadinessError({ onReload }: { readonly onReload: () => void }) {
 }
 
 function PublicationReadinessSection({ state }: { readonly state: PublicationFactsState }) {
-  const t = useTranslations("adminPeriod");
+  const t = useTranslations("periodActions");
   return (
     <div className="mt-4 border-t border-[var(--color-border)] pt-3">
       <p className="font-semibold text-[var(--color-foreground)]">
@@ -178,7 +178,7 @@ export function PublishConfirmDialog({
   onConfirm,
   onCancel,
 }: PublishConfirmDialogProps): JSX.Element {
-  const t = useTranslations("adminPeriod");
+  const t = useTranslations("periodActions");
   const facts = state.status === "ready" ? state.facts : null;
   return (
     <ConfirmationDialog

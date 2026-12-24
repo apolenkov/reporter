@@ -7,7 +7,7 @@ The page where a lead fills a week MUST show the heading `Week of {range}` with 
 #### Scenario: A draft week
 
 - **WHEN** a lead opens an editable draft
-- **THEN** one state line carries the save status and the short deadline
+- **THEN** one state line carries the save status and the short deadline with its time zone
 - **AND** the full deadline with the time zone stays available in accessible text and in `More report actions`
 
 #### Scenario: A report that can no longer be edited

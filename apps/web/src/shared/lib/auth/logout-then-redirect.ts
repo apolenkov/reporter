@@ -3,7 +3,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import { runAloneAmongTabs } from "./session-continuity/renewal-tabs";
 import { beginSessionTransition } from "./session-transition";
 
-const LOGOUT_PATH = "/auth/logout";
+export const LOGOUT_PATH = "/auth/logout";
 
 // Stop active queries before the server changes identity. The tRPC transition
 // link holds any new operations until this navigation succeeds or rolls back.

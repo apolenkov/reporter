@@ -1,5 +1,5 @@
-// The page weight budget, checked on the output of `next build`: the client JavaScript of every route and the one
-// dictionary a reader downloads, both gzipped. Raising a number here is a decision to record in the change.
+// The page weight budget, checked on the output of `next build`: the client JavaScript of every route and each
+// dictionary chunk a reader downloads, both gzipped. Raising a number here is a decision to record in the change.
 import { readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { gzipSync } from "node:zlib";
@@ -7,13 +7,18 @@ import { gzipSync } from "node:zlib";
 interface Budget {
   readonly routeKb: number;
   readonly dictionaryKb: number;
+  /** The administration texts, downloaded on /admin only. */
+  readonly adminDictionaryKb: number;
 }
 
 // Set on 22.12.2026 from a build with one language per page: heaviest route 851 KB, dictionaries 50 and 38 KB.
 // Dictionaries raised from 55 on 23.12.2026 for the translated server refusals (change clear-errors-and-leaving).
-const BUDGET: Budget = { routeKb: 900, dictionaryKb: 58 };
+// The administration texts became a chunk of their own on 24.12.2026 (change admin-texts-load-on-admin), about
+// 17 KB in Russian, and the shared one fell from 58 to 42 KB; each budget leaves 10 % of room.
+const BUDGET: Budget = { routeKb: 900, dictionaryKb: 46, adminDictionaryKb: 19 };
 
 const BYTES_PER_KB = 1024;
+const ADMIN_SUFFIX = " admin";
 const ROUTE_MANIFEST = "page_client-reference-manifest.js";
 
 interface Build {
@@ -126,7 +131,13 @@ export function measure(build: Build, budget: Budget): Weights {
     ...(routes.size === 0 ? ["no route manifests in the build output"] : []),
     ...dictionaryProblems(found, routeSets),
     ...over("route", routes, budget.routeKb),
-    ...over("dictionary", dictionaries, budget.dictionaryKb),
+    ...[...dictionaries].flatMap(([name, kb]) =>
+      over(
+        "dictionary",
+        new Map([[name, kb]]),
+        name.endsWith(ADMIN_SUFFIX) ? budget.adminDictionaryKb : budget.dictionaryKb,
+      ),
+    ),
   ];
   return { routes, dictionaries, problems };
 }
@@ -164,23 +175,38 @@ const REFUSAL_TABLES = [
 const FOLDER = join(SOURCES, "i18n/messages");
 const textsOf = (locale: string, file: string): readonly string[] =>
   texts(JSON.parse(read(join(FOLDER, locale, file))));
-const allTexts = (locale: string): readonly string[] =>
+type Part = "common" | "admin";
+
+const partOf = (file: string): Part => (file.startsWith("admin-") ? "admin" : "common");
+
+/** The texts of one dictionary part, or of both without one. */
+const allTexts = (locale: string, part?: Part): readonly string[] =>
   readdirSync(join(FOLDER, locale))
     .filter((file) => file.endsWith(".json") && file !== CRASH_FILE)
+    .filter((file) => part === undefined || partOf(file) === part)
     .flatMap((file) => textsOf(locale, file));
+
+/** Every chunk that must exist, with the texts that find it. */
+export const dictionaryMarkers = (): Build["markers"] => ({
+  ru: dictionaryTexts("ru", "common"),
+  en: dictionaryTexts("en", "common"),
+  [`ru${ADMIN_SUFFIX}`]: dictionaryTexts("ru", "admin"),
+  [`en${ADMIN_SUFFIX}`]: dictionaryTexts("en", "admin"),
+});
 
 /**
  * Every text of a dictionary that a page has no other reason to hold: one leaked key is as wrong as the whole
  * dictionary, and the bundler can cut a JSON module down to one key.
  */
-export function dictionaryTexts(locale: "ru" | "en"): readonly string[] {
+export function dictionaryTexts(locale: "ru" | "en", part: Part): readonly string[] {
   const elsewhere = new Set([
     ...ALSO_IN_CODE,
     ...textsOf(locale, CRASH_FILE),
     ...allTexts(locale === "ru" ? "en" : "ru"),
+    ...allTexts(locale, part === "admin" ? "common" : "admin"),
   ]);
   const refusals = REFUSAL_TABLES.map((file) => read(join(SOURCES, file))).join("\n");
-  return allTexts(locale)
+  return allTexts(locale, part)
     .filter((text) => WORDS[locale](text) && !elsewhere.has(text) && !holdsLiteral(refusals, text))
     .map((text) => withoutEscapes(JSON.stringify(text).slice(1, -1)));
 }
@@ -190,8 +216,10 @@ const main = (): void => {
   const distDir = process.env.NEXT_DIST_DIR;
   // An empty NEXT_DIST_DIR means unset here, so `??` would not keep the old meaning.
   const dist = resolve(webRoot, distDir === undefined || distDir === "" ? ".next" : distDir);
-  const markers = { ru: dictionaryTexts("ru"), en: dictionaryTexts("en") };
-  const { routes, dictionaries, problems } = measure({ dist, markers }, BUDGET);
+  const { routes, dictionaries, problems } = measure(
+    { dist, markers: dictionaryMarkers() },
+    BUDGET,
+  );
   const heaviest = Math.max(0, ...routes.values());
   const sizes = [...dictionaries].map(([locale, kb]) => `${locale} ${kb.toFixed(1)}`).join(", ");
   console.log(`page weight, KB gzip: heaviest route ${heaviest.toFixed(1)}; dictionaries ${sizes}`);
