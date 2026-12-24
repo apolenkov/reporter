@@ -9,6 +9,7 @@ import type {
   UnsavedEditEntry,
   UnsavedEditsHandle,
 } from "../../model/autosave/unsaved-edits/use-unsaved-edits";
+import { useInlineEditUnloadGuard } from "../status-overview/use-inline-edit-unload-guard";
 import {
   describeUnsavedEdit,
   unsavedEditClipboardText,
@@ -183,6 +184,8 @@ export function UnsavedEditsPanel({ unsaved }: PanelPartProps): JSX.Element {
   const t = useTranslations("leadShell");
   const titleId = useId();
   const titleRef = useRef<HTMLHeadingElement>(null);
+  // The list lives in memory only, so leaving the page would drop it silently.
+  const leaveDialog = useInlineEditUnloadGuard(unsaved.entries.length > 0);
   return (
     <section
       aria-labelledby={titleId}
@@ -201,6 +204,7 @@ export function UnsavedEditsPanel({ unsaved }: PanelPartProps): JSX.Element {
       </p>
       <EditList unsaved={unsaved} titleRef={titleRef} />
       <PanelActions unsaved={unsaved} />
+      {leaveDialog}
     </section>
   );
 }

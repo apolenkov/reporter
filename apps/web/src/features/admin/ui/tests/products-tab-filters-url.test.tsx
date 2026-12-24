@@ -148,9 +148,7 @@ describe("ProductsTab — filters and URL state", () => {
     renderFilteredTab();
 
     expect(screen.getAllByRole("searchbox")).toHaveLength(1);
-    expect(screen.getByTestId("products-local-search")).toHaveAccessibleName(
-      "Filter products by name",
-    );
+    expect(screen.getByTestId("products-local-search")).toHaveAccessibleName("Search products");
     expect(screen.queryByText("Search reports")).not.toBeInTheDocument();
     expect(screen.getByTestId("products-tab-header")).not.toHaveTextContent(/global search/i);
   });

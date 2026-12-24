@@ -1,7 +1,6 @@
 import type { ClarificationOption, ReportAssistantOutcome } from "@weeklyreport/shared";
-import { Alert, AlertDescription, AlertTitle } from "@weeklyreport/ui/components/ui/alert";
-import { Button } from "@weeklyreport/ui/components/ui/button";
-import { AlertCircle, LoaderCircle } from "lucide-react";
+import { ErrorState } from "@weeklyreport/ui/components/ui/data/states";
+import { LoaderCircle } from "lucide-react";
 import type { JSX } from "react";
 
 import { useTranslations } from "../../../i18n/provider";
@@ -44,16 +43,13 @@ function AssistantBusy() {
 function AssistantFailure({ onRetry }: { readonly onRetry: () => void }) {
   const t = useTranslations("leadShell");
   return (
-    <div className="space-y-3">
-      <Alert variant="destructive">
-        <AlertCircle aria-hidden="true" />
-        <AlertTitle className="line-clamp-none">{t("assistant.errorTitle")}</AlertTitle>
-        <AlertDescription>{t("assistant.errorDescription")}</AlertDescription>
-      </Alert>
-      <Button type="button" variant="outline" onClick={onRetry}>
-        {t("assistant.tryAgain")}
-      </Button>
-    </div>
+    <ErrorState
+      size="compact"
+      title={t("assistant.errorTitle")}
+      description={t("assistant.errorDescription")}
+      retryLabel={t("assistant.tryAgain")}
+      onRetry={onRetry}
+    />
   );
 }
 

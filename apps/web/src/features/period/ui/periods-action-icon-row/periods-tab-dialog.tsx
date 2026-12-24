@@ -39,9 +39,9 @@ function getDialogCopy(
     };
   }
   return {
-    title: t("dialog.createTitle"),
+    title: t("tab.newPeriod"),
     description: t("dialog.createDescription"),
-    submit: { idle: t("dialog.createSubmit"), pending: t("dialog.createPending") },
+    submit: { idle: t("tab.newPeriod"), pending: t("dialog.createPending") },
   };
 }
 

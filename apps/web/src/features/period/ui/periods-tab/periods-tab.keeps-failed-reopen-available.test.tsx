@@ -115,21 +115,21 @@ describe("PeriodsTab", () => {
 });
 
 // ---------------------------------------------------------------------
-// «New period» button + dialog
+// «Add period» button + dialog
 // ---------------------------------------------------------------------
 
-describe("PeriodsTab — «New period» dialog", () => {
+describe("PeriodsTab — «Add period» dialog", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
-  it("renders the «New period» button in the tab header and opens the dialog on click", async () => {
+  it("renders the «Add period» button in the tab header and opens the dialog on click", async () => {
     const user = userEvent.setup();
     renderTab();
 
     const newBtn = await screen.findByTestId("periods-new-button");
     expect(newBtn).toBeInTheDocument();
-    expect(newBtn).toHaveTextContent(/new period/i);
+    expect(newBtn).toHaveTextContent(/add period/i);
 
     await user.click(newBtn);
     expect(screen.getByTestId("periods-create-dialog")).toBeInTheDocument();

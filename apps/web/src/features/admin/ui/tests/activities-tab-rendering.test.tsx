@@ -122,7 +122,7 @@ describe("ActivitiesTab — rendering", () => {
     const user = userEvent.setup();
     renderTab();
     await screen.findByText("Onboarding Revamp");
-    await user.type(screen.getByLabelText("Filter activities by name"), "absent");
+    await user.type(screen.getByLabelText("Search activities"), "absent");
     expect(screen.getByText("No activities match the search.")).toBeInTheDocument();
   });
 
@@ -141,7 +141,7 @@ describe("ActivitiesTab — rendering", () => {
 
     expect(await screen.findByText("Migration")).toBeInTheDocument();
     expect(screen.queryByText("Onboarding Revamp")).not.toBeInTheDocument();
-    const search = screen.getByLabelText("Filter activities by name");
+    const search = screen.getByLabelText("Search activities");
     expect(search).toHaveValue("Migration");
 
     fireEvent.change(search, { target: { value: "Onboarding" } });
@@ -162,7 +162,7 @@ describe("ActivitiesTab — rendering", () => {
     });
 
     await screen.findByText("Onboarding Revamp");
-    await user.type(screen.getByLabelText("Filter activities by name"), "migra");
+    await user.type(screen.getByLabelText("Search activities"), "migra");
 
     expect(screen.queryByText("Onboarding Revamp")).not.toBeInTheDocument();
     expect(screen.getByText("Migration")).toBeInTheDocument();

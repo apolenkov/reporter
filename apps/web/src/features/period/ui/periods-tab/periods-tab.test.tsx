@@ -69,7 +69,7 @@ describe("PeriodsTab", () => {
     expect(publishedRow).toHaveAttribute("data-period-state", "published");
   });
 
-  it("keeps the New period button a 44px touch target on tablets", async () => {
+  it("keeps the Add period button a 44px touch target on tablets", async () => {
     renderTab();
 
     const button = await screen.findByTestId("periods-new-button");

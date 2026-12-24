@@ -460,16 +460,16 @@ describe("RemindersTab — add / edit form", () => {
     expect(screen.getByTestId("policy-form")).toBeInTheDocument();
     expect(screen.getByTestId("new-policy-button")).toBeDisabled();
     expect(screen.queryByTestId("reminders-empty-state")).toBeNull();
-    expect(screen.queryByRole("button", { name: /create first reminder/i })).toBeNull();
 
     await user.click(screen.getByRole("button", { name: /^cancel$/i }));
 
     expect(screen.queryByTestId("policy-form")).toBeNull();
     expect(screen.getByTestId("reminders-empty-state")).toHaveTextContent(/No reminders yet/i);
-    expect(screen.getByRole("button", { name: /create first reminder/i })).toBeInTheDocument();
+    const emptyState = within(screen.getByTestId("reminders-empty-state"));
+    expect(emptyState.getByRole("button", { name: "Add reminder" })).toBeInTheDocument();
   });
 
-  it("opens the form on 'New Reminder' and submits the deadline→leads preset", async () => {
+  it("opens the form on 'Add reminder' and submits the deadline→leads preset", async () => {
     const user = userEvent.setup();
     const { captured } = renderTab();
 

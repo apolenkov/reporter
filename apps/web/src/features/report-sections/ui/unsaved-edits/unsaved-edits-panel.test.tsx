@@ -13,6 +13,8 @@ import {
 import { UnsavedEditsPanel } from "./unsaved-edits-panel";
 
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
+const routerPush = vi.hoisted(() => vi.fn());
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: routerPush }) }));
 
 beforeEach(() => vi.clearAllMocks());
 
@@ -112,6 +114,25 @@ describe("the list of unsaved edits", () => {
     expect(screen.queryByText(/cannot be applied/)).toBeNull();
     await user.click(screen.getByRole("button", { name: "Load again" }));
     expect(unsaved.loadAgain).toHaveBeenCalledOnce();
+  });
+
+  it("asks once before a link drops the list and keeps it on stay", async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <a href="/reports">Reports</a>
+        <UnsavedEditsPanel unsaved={handle()} />
+        <UnsavedEditsPanel unsaved={handle()} />
+      </>,
+    );
+
+    await user.click(screen.getByRole("link", { name: "Reports" }));
+    const dialogs = await screen.findAllByRole("alertdialog", { name: "Leave without saving?" });
+    expect(dialogs).toHaveLength(1);
+    await user.click(screen.getByRole("button", { name: "Stay" }));
+
+    expect(routerPush).not.toHaveBeenCalled();
+    expect(screen.getAllByRole("heading", { name: "1 edit is not in the report" })).toHaveLength(2);
   });
 
   it("speaks Russian too", () => {

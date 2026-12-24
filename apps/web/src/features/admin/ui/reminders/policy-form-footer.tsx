@@ -43,7 +43,7 @@ function saveButtonLabel(
 ): string {
   if (isSaving) return t("reminders.form.saving");
   if (editing) return t("reminders.form.saveChanges");
-  return t("reminders.form.createReminder");
+  return t("reminders.newButton");
 }
 
 function ValidityHint({
