@@ -5,7 +5,7 @@ import type {
   SubmissionDashboardRow,
   WeeklyReportReadModel,
 } from "@weeklyreport/shared";
-import { productStatusIn, shortNameFromName } from "@weeklyreport/shared";
+import { MS_PER_DAY, productStatusIn, shortNameFromName } from "@weeklyreport/shared";
 
 import type { AppLocale } from "../../../i18n/config";
 import { toIsoDateString } from "../../../shared/lib/format/format-date";
@@ -72,6 +72,32 @@ function deadlinePassedFor(state: LeadQueueState, deadline: Date | null, now: Da
   return deadline.getTime() <= now.getTime();
 }
 
+// Finding 13-O-2: the queue said only "Deadline passed"; the head cannot tell a
+// fresh gap from a week of silence, nor an on-time submitter from a late one.
+// Whole days: the first day past the deadline is already day one.
+function missedDaysFor(state: LeadQueueState, deadline: Date | null, now: Date): number | null {
+  if (deadline === null || !deadlinePassedFor(state, deadline, now)) return null;
+  return Math.max(1, Math.floor((now.getTime() - deadline.getTime()) / MS_PER_DAY));
+}
+
+function lateDaysFor(deadline: Date | null, submittedAt: Date | null): number | null {
+  if (deadline === null || submittedAt === null) return null;
+  const overdue = submittedAt.getTime() - deadline.getTime();
+  return overdue > 0 ? Math.max(1, Math.ceil(overdue / MS_PER_DAY)) : null;
+}
+
+function deadlineLateness(
+  state: LeadQueueState,
+  context: LeadBuildContext,
+  submittedAt: Date | null,
+): { readonly missedDays: number | null; readonly lateDays: number | null } {
+  const { deadline } = context.weeklyReport;
+  return {
+    missedDays: missedDaysFor(state, deadline, context.now),
+    lateDays: lateDaysFor(deadline, submittedAt),
+  };
+}
+
 type SectionContent = Pick<LeadInfo, "reportContentCount" | "activityCount" | "submittedAtLabel"> &
   ReturnType<typeof productColumnCounts>;
 
@@ -105,15 +131,16 @@ function leadPerson(row: SubmissionDashboardRow, context: LeadBuildContext): Lea
 function buildLeadInfo(row: SubmissionDashboardRow, context: LeadBuildContext): LeadInfo {
   const state = deriveLeadQueueState(row, context);
   const markedProducts = markedProductsOf(state.section);
-
+  const submittedAt = state.activity?.submittedAt ?? state.section?.submittedAt ?? row.submittedAt;
   return {
     ...leadPerson(row, context),
     status: state.status,
     trafficLights: [...state.trafficLights],
     signal: leadSignal(state.trafficLights),
     deadlinePassed: deadlinePassedFor(state, context.weeklyReport.deadline, context.now),
+    ...deadlineLateness(state, context, submittedAt ?? null),
     lastEditAt: state.lastEditAt,
-    submittedAt: state.activity?.submittedAt ?? state.section?.submittedAt ?? row.submittedAt,
+    submittedAt,
     isStale: state.isStale,
     ...sectionContent(state.section),
     ...sectionIdentity(state.section, state.activity),

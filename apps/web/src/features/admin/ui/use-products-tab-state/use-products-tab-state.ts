@@ -23,7 +23,11 @@ import { useProductOwnership } from "../products-tab/use-group-products";
 import { useProductDeepLinkExpand } from "../products-tab/use-product-deep-link-expand";
 import { productSaveActions } from "./product-save-actions";
 import { useProductArchive, useProductEditDialog } from "./use-product-edit-dialog";
-import { type ProductFilterOption, useProductFilters } from "./use-product-filters";
+import {
+  type ProductFilterOption,
+  type ProductSortOrder,
+  useProductFilters,
+} from "./use-product-filters";
 
 interface UseProductsTabStateArgs {
   readonly products: AdminProductView[];
@@ -118,6 +122,8 @@ interface ProductsTabState {
   setGroupFilter: (next: string) => void;
   leadFilter: string;
   setLeadFilter: (next: string) => void;
+  sortOrder: ProductSortOrder;
+  setSortOrder: (next: ProductSortOrder) => void;
   groupOptions: readonly ProductFilterOption[];
   leadOptions: readonly ProductFilterOption[];
   activeFilterCount: number;

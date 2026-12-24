@@ -521,6 +521,61 @@ describe("dashboard lead queue", () => {
     expect(mapped.leads[0]?.deadlinePassed).toBe(false);
   });
 
+  it("counts the days a missing report sits past the deadline and a late one arrived by", () => {
+    // Finding 13-O-2: missed versus late, with a day gradation, not one flat mark.
+    const draft = queueReviewRow(queueLeadId(1), "Mia Missed");
+    const late = queueReviewRow(queueLeadId(2), "Lena Late");
+    const weeklyReport = queueReport([
+      queueSection(draft.leadId, draft.leadName, "draft"),
+      {
+        ...queueSection(late.leadId, late.leadName, "submitted"),
+        submittedAt: new Date("2026-07-18T16:00:00.000Z"), // 25 h past the deadline
+      },
+    ]);
+
+    const justPast = mapReviewDashboardData({
+      review: [draft, late],
+      weeklyReport,
+      now: new Date("2026-07-17T15:30:00.000Z"),
+    }).leads;
+    expect(justPast.find((lead) => lead.id === draft.leadId)).toMatchObject({
+      deadlinePassed: true,
+      missedDays: 1,
+      lateDays: null,
+    });
+
+    const twoDaysOn = mapReviewDashboardData({
+      review: [draft, late],
+      weeklyReport,
+      now: new Date("2026-07-19T15:30:00.000Z"),
+    }).leads;
+    expect(twoDaysOn.find((lead) => lead.id === draft.leadId)).toMatchObject({
+      deadlinePassed: true,
+      missedDays: 2,
+      lateDays: null,
+    });
+    expect(twoDaysOn.find((lead) => lead.id === late.leadId)).toMatchObject({
+      deadlinePassed: false,
+      missedDays: null,
+      lateDays: 2,
+    });
+  });
+
+  it("keeps lateness counters null while the deadline is ahead", () => {
+    const draft = queueReviewRow(queueLeadId(1), "Nina On-time");
+    const mapped = mapReviewDashboardData({
+      review: [draft],
+      weeklyReport: queueReport([queueSection(draft.leadId, draft.leadName, "draft")]),
+      now: QUEUE_NOW,
+    });
+
+    expect(mapped.leads[0]).toMatchObject({
+      deadlinePassed: false,
+      missedDays: null,
+      lateDays: null,
+    });
+  });
+
   it("labels the worst product signal on the lead row", () => {
     const productId = "40000000-0000-4000-8000-000000000001";
     const row = queueReviewRow(queueLeadId(1), "Blake Blocked");

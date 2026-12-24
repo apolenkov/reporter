@@ -118,7 +118,8 @@
     "showAll": "Show all",
     "needsAttention": "Needs attention",
     "attentionReopenRequest": "Requests reopen",
-    "attentionDeadlinePassed": "Deadline passed",
+    "attentionMissed": "{days, plural, one {Missed by # day} other {Missed by # days}}",
+    "attentionLate": "{days, plural, one {Submitted # day late} other {Submitted # days late}}",
     "groups": {
       "unchecked": "Sent, not reviewed: {count}",
       "checked": "Reviewed: {count}",

@@ -52,6 +52,8 @@ function ProductsTabHeaderSlot({ state }: ProductsTabSlotProps) {
       leadFilter={state.leadFilter}
       leadOptions={state.leadOptions}
       onLeadFilterChange={state.setLeadFilter}
+      sortOrder={state.sortOrder}
+      onSortOrderChange={state.setSortOrder}
       stagesLoading={state.countsLoading}
       onAdd={state.openAdd}
     />

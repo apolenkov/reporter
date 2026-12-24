@@ -33,6 +33,8 @@ function makeLead(overrides: Partial<LeadInfo> = {}): LeadInfo {
     signal: "at-risk",
     requestsReopen: false,
     deadlinePassed: false,
+    missedDays: null,
+    lateDays: null,
     lastEditAt: new Date(),
     submittedAt: null,
     isStale: false,
@@ -210,6 +212,7 @@ describe("LeadSummaryTable action queue", () => {
             signal: "no-signal",
             requestsReopen: true,
             deadlinePassed: true,
+            missedDays: 3,
           }),
         ]}
         reportId="10000000-0000-4000-8000-000000000001"
@@ -226,7 +229,7 @@ describe("LeadSummaryTable action queue", () => {
     const reopen = leadRow("Rita Reopen");
     expect(within(reopen).getByText("No status")).toBeVisible();
     expect(within(reopen).getByText("Requests reopen")).toBeVisible();
-    expect(within(reopen).getByText("Deadline passed")).toBeVisible();
+    expect(within(reopen).getByText("Missed by 3 days")).toBeVisible();
     expect(reopen.querySelector('[data-attention="reopen-request"] svg')).toHaveAttribute(
       "aria-hidden",
       "true",

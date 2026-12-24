@@ -58,7 +58,7 @@ describe("PeriodsTab", () => {
       .mockResolvedValueOnce({ success: true });
 
     await user.click(await screen.findByTestId(`action-reopen-${publishedFresh.id}`));
-    await user.click(screen.getByRole("button", { name: "Reopen" }));
+    await user.click(screen.getByRole("button", { name: "Reopen period" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Failed to reopen period");
     expect(toastError).not.toHaveBeenCalled();
