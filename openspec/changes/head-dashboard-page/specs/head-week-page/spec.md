@@ -60,8 +60,14 @@ started MUST be a line inside the queue card.
 ### Requirement: The quiet header MUST apply to the head dashboard
 
 A head or an admin on the dashboard MUST see the single-row application header with search, language, theme
-and sign out in its menu, and a plain page background. The development role control stays beside the menu. Other routes MUST look
+and sign out in its menu, and a plain page background. The development role control stays beside the menu.
+The button that opens the menu MUST NOT take presses until the page script is ready. Other routes MUST look
 as before.
+
+#### Scenario: The menu is pressed too early
+
+- **WHEN** a head presses the name before the page script is ready
+- **THEN** the button is unavailable instead of losing the press, and it opens the menu once the script is ready
 
 #### Scenario: A head opens the report
 

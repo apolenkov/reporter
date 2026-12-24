@@ -104,6 +104,22 @@ describe("quiet header", () => {
     expect(html.split('data-testid="nav-identity"')).toHaveLength(2);
   });
 
+  it.each(["quiet", "default"] as const)(
+    "takes no press on the %s menu button until the page script works",
+    (appearance) => {
+      const server = document.createElement("div");
+      server.innerHTML = renderToString(<NavBar appearance={appearance} />);
+      const triggers = (root: HTMLElement) => [
+        ...root.querySelectorAll('[aria-haspopup="dialog"][aria-expanded]'),
+      ];
+
+      expect(triggers(server).length).toBeGreaterThan(0);
+      for (const trigger of triggers(server)) expect(trigger).toBeDisabled();
+      const { container } = render(<NavBar appearance={appearance} />);
+      for (const trigger of triggers(container)) expect(trigger).toBeEnabled();
+    },
+  );
+
   it("opens the full menu by name and gives the focus back to the name", async () => {
     const user = userEvent.setup();
     render(<NavBar appearance="quiet" />);
