@@ -139,8 +139,12 @@ const COUNT_KEYS = {
 export function statusCountsText(
   statuses: readonly WeeklyProductStatus[],
   t: AppTranslator<"headReports">,
+  // Directions are neuter in Russian, so their blocked count has its own wording.
+  blockedKey: "page.countBlocked" | "page.directionsBlocked" = "page.countBlocked",
 ): string {
   return countStatuses(statuses)
-    .map(({ status, count }) => t(COUNT_KEYS[status], { count }))
+    .map(({ status, count }) =>
+      t(status === "blocked" ? blockedKey : COUNT_KEYS[status], { count }),
+    )
     .join(", ");
 }

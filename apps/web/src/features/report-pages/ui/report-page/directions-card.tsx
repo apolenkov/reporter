@@ -42,7 +42,11 @@ function DirectionRow({
       </span>
       <div className="col-start-1 min-w-0 text-sm [overflow-wrap:anywhere] hyphens-auto md:col-start-2 md:row-start-1">
         <h3 className="inline text-sm font-semibold">{card.activityName}</h3>
-        {gist === undefined ? null : <span>{`. ${gist}`}</span>}
+        {gist === undefined ? null : (
+          <>
+            . <span>{gist}</span>
+          </>
+        )}
       </div>
       {named ? (
         <span className="col-start-1 min-w-0 text-compact text-[var(--color-muted-foreground)] [overflow-wrap:anywhere] md:col-start-3 md:row-start-1 md:text-right">
@@ -146,6 +150,7 @@ export function DirectionsCard({
   const summary = statusCountsText(
     cards.flatMap(({ tone }) => (tone === null ? [] : [tone])),
     t,
+    "page.directionsBlocked",
   );
   const Title = lead === undefined ? "h2" : "p";
   return (
