@@ -178,6 +178,7 @@
     "noPeriodTitle": "No open period",
     "noPeriodBody": "The report will appear here once an Admin opens the week.",
     "noPeriodAdminBody": "Open a week to start collecting reports.",
-    "openPeriod": "Open a period"
+    "openPeriod": "Open a period",
+    "noPeriodSetupBody": "Finish the first launch first."
   }
 }

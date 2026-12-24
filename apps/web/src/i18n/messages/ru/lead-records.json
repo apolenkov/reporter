@@ -12,9 +12,9 @@
       "options": "Варианты",
       "saveAndAddAnother": "Сохранить и добавить ещё",
       "saving": "Сохранение…",
-      "charCount": "{count} / {limit} символов",
+      "charCount": "{count} / {limit, plural, one {{limit} символа} other {{limit} символов}}",
       "overLimit": " — превышено на {over}",
-      "reopenNoteLabel": "Комментарий (необязательно, до {max} символов)",
+      "reopenNoteLabel": "Комментарий (необязательно, до {max, plural, one {{max} символа} other {{max} символов}})",
       "reopenNotePlaceholder": "Например: согласовано, пожалуйста, обновите раздел…",
       "reject": "Отклонить",
       "approve": "Согласовать"

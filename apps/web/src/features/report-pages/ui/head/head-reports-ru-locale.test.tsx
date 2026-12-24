@@ -7,7 +7,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { I18nProvider } from "../../../../i18n/provider";
 import type { WeeklyProductReport } from "../../../report-sections";
-import { ProductAccordion } from "../product/product-accordion/product-accordion";
+import { ProductRowFixture } from "../product/product-accordion.fixtures";
 import { ArchiveRestoreActions } from "../weekly/archive-restore-actions";
 import { ReportEmptyState } from "../weekly/weekly-report-content/weekly-report-empty-state";
 import { WeeklyReportSkeleton } from "../weekly/weekly-report-query-transition/weekly-report-skeleton";
@@ -61,11 +61,11 @@ const PRODUCT_REPORT: WeeklyProductReport = {
 };
 
 describe("Report pages Russian locale", () => {
-  it("renders head chrome, product accordion, archive action, skeleton, and empty state in Russian", () => {
+  it("renders head chrome, product row, archive action, skeleton, and empty state in Russian", () => {
     render(
       <I18nProvider initialLocale="ru">
         {HEAD_DEPARTMENT_LABEL}
-        <ProductAccordion report={PRODUCT_REPORT} defaultOpen />
+        <ProductRowFixture report={PRODUCT_REPORT} defaultOpen />
         <ArchiveRestoreActions
           archived={false}
           periodStatus="published"

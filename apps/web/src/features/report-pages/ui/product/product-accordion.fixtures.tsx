@@ -1,9 +1,12 @@
+import type { JSX } from "react";
+
 import type {
   WeeklyProductReport,
   WeeklyReportDecision,
   WeeklyReportItem,
   WeeklyReportRisk,
 } from "../../../report-sections";
+import { ProductRow } from "../report-page/product-row";
 
 export function makeReport(overrides?: Partial<WeeklyProductReport>): WeeklyProductReport {
   return {
@@ -66,3 +69,34 @@ export const reportWithContent = makeReport({
 export const itemRows = (container: HTMLElement): Element[] => [
   ...container.querySelectorAll('[data-accordion-row="item"]'),
 ];
+
+/** The row of one product as the list draws it, without the page around it. */
+export function ProductRowFixture({
+  report,
+  defaultOpen = false,
+  highlighted = false,
+  scrollIntoViewOnHighlight = false,
+  navigationEpoch = 0,
+  instanceRootId,
+}: {
+  readonly report: WeeklyProductReport;
+  readonly defaultOpen?: boolean;
+  readonly highlighted?: boolean;
+  readonly scrollIntoViewOnHighlight?: boolean;
+  readonly navigationEpoch?: number;
+  readonly instanceRootId?: string;
+}): JSX.Element {
+  const row = { id: report.id, report, headline: report, draftNote: undefined, draftOnly: false };
+  return (
+    <ProductRow
+      row={row}
+      defaultOpen={defaultOpen}
+      highlighted={highlighted}
+      scrollIntoView={scrollIntoViewOnHighlight}
+      navigationEpoch={navigationEpoch}
+      rootId={instanceRootId}
+      review={undefined}
+      onOpenDraft={() => undefined}
+    />
+  );
+}

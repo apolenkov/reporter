@@ -65,6 +65,20 @@ export function EmptyState({
   );
 }
 
+const ERROR_STATE_SIZES = {
+  default: {
+    box: "flex-col items-start gap-3 p-4",
+    title: "font-semibold text-foreground",
+    button: { variant: "default", size: "default" },
+  },
+  /** A one-line failure inside a section, a column or a list. */
+  compact: {
+    box: "flex-row flex-wrap items-center justify-between gap-2 p-3",
+    title: "text-sm text-foreground",
+    button: { variant: "outline", size: "sm" },
+  },
+} as const;
+
 type ErrorStateProps = Omit<React.ComponentProps<"div">, "title"> & {
   readonly title: React.ReactNode;
   readonly description?: React.ReactNode;
@@ -72,16 +86,23 @@ type ErrorStateProps = Omit<React.ComponentProps<"div">, "title"> & {
   readonly onRetry?: (() => void) | undefined;
   readonly retrying?: boolean | undefined;
   readonly retryLabel?: string | undefined;
+  /** Lets the caller move focus to the retry button. */
+  readonly retryRef?: React.Ref<HTMLButtonElement> | undefined;
+  /** A second way out, next to the retry button. */
+  readonly action?: React.ReactNode;
+  readonly size?: keyof typeof ERROR_STATE_SIZES;
 };
 
 type ErrorMessageProps = Pick<ErrorStateProps, "title" | "description"> & {
   readonly titleId: string;
   readonly heading: Heading;
+  readonly titleClass: string;
 };
 
 function ErrorMessage({
   titleId,
   heading: Title,
+  titleClass,
   title,
   description,
 }: Readonly<ErrorMessageProps>): React.JSX.Element {
@@ -89,7 +110,7 @@ function ErrorMessage({
     <div className="flex items-start gap-3">
       <TriangleAlert aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-destructive" />
       <div className="min-w-0">
-        <Title id={titleId} className="font-semibold text-foreground">
+        <Title id={titleId} className={titleClass}>
           {title}
         </Title>
         {description ? <div className="text-sm text-muted-foreground">{description}</div> : null}
@@ -102,11 +123,51 @@ interface RetryButtonProps {
   readonly onRetry: () => void;
   readonly retrying: boolean;
   readonly label: string;
+  readonly buttonRef: React.Ref<HTMLButtonElement> | undefined;
+  readonly look: (typeof ERROR_STATE_SIZES)[keyof typeof ERROR_STATE_SIZES]["button"];
 }
 
-function RetryButton({ onRetry, retrying, label }: RetryButtonProps): React.JSX.Element {
+type ErrorActionsProps = Pick<
+  ErrorStateProps,
+  "onRetry" | "retrying" | "retryLabel" | "retryRef" | "action"
+> &
+  Pick<RetryButtonProps, "look">;
+
+function ErrorActions({
+  onRetry,
+  retrying = false,
+  retryLabel,
+  retryRef,
+  action,
+  look,
+}: Readonly<ErrorActionsProps>): React.JSX.Element {
+  const text = useUiText();
+  const button = onRetry ? (
+    <RetryButton
+      onRetry={onRetry}
+      retrying={retrying}
+      label={retryLabel ?? text.retry}
+      buttonRef={retryRef}
+      look={look}
+    />
+  ) : null;
   return (
-    <Button type="button" busy={retrying} onClick={onRetry}>
+    <div className={action ? "flex flex-wrap gap-2" : "contents"}>
+      {button}
+      {action}
+    </div>
+  );
+}
+
+function RetryButton({
+  onRetry,
+  retrying,
+  label,
+  buttonRef,
+  look,
+}: RetryButtonProps): React.JSX.Element {
+  return (
+    <Button ref={buttonRef} type="button" {...look} busy={retrying} onClick={onRetry}>
       {retrying ? null : <RefreshCw aria-hidden="true" />}
       {label}
     </Button>
@@ -118,29 +179,25 @@ export function ErrorState({
   title,
   description,
   heading = "p",
-  onRetry,
-  retrying = false,
-  retryLabel,
+  size = "default",
   className,
-  ...props
+  ...others
 }: Readonly<ErrorStateProps>): React.JSX.Element {
-  const text = useUiText();
+  const { onRetry, retrying, retryLabel, retryRef, action, ...props } = others;
+  const actions = { onRetry, retrying, retryLabel, retryRef, action };
+  const message = { title, description, heading };
   const titleId = React.useId();
+  const sizing = ERROR_STATE_SIZES[size];
   return (
     <div
       data-slot="error-state"
       role="alert"
       aria-labelledby={titleId}
-      className={cn(
-        "flex flex-col items-start gap-3 rounded-lg border border-border bg-card p-4",
-        className,
-      )}
+      className={cn("flex rounded-lg border border-border bg-card", sizing.box, className)}
       {...props}
     >
-      <ErrorMessage titleId={titleId} heading={heading} title={title} description={description} />
-      {onRetry ? (
-        <RetryButton onRetry={onRetry} retrying={retrying} label={retryLabel ?? text.retry} />
-      ) : null}
+      <ErrorMessage titleId={titleId} titleClass={sizing.title} {...message} />
+      <ErrorActions {...actions} look={sizing.button} />
     </div>
   );
 }

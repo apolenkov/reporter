@@ -1,5 +1,9 @@
 export { HeadReportShell } from "./ui/head/head-report-shell";
 export { LeadForm } from "./ui/lead/shell/lead-form-unfinished-save/lead-form";
+export {
+  buildReportPageControls,
+  type ReportPageControls,
+} from "./ui/report-page/report-page-controls";
 export type { ReportPublication } from "./ui/report-summary/report-publication";
 export { useReportPublication } from "./ui/report-summary/use-report-publication";
 export { WeeklyReportPage } from "./ui/weekly/weekly-report-page/weekly-report-page";

@@ -3,7 +3,7 @@
     "comments": {
       "add": "Добавить комментарий проверки",
       "placeholder": "Добавьте комментарий проверки…",
-      "upTo": "До {max} символов.",
+      "upTo": "До {max, plural, one {{max} символа} other {{max} символов}}.",
       "adding": "Добавление…",
       "comment": "Комментировать",
       "delete": "Удалить",
@@ -38,7 +38,7 @@
       "respond": "Ответить",
       "tabTitle": "Запросы на возврат",
       "tabDescription": "Лиды запрашивают разрешение отредактировать отправленный раздел.",
-      "searchPlaceholder": "Лид, email или неделя…",
+      "searchPlaceholder": "Поиск запросов…",
       "countLoading": "Загрузка…",
       "countLoaded": "Загружено: {count}",
       "countRequests": "{count, plural, one {# запрос} few {# запроса} many {# запросов} other {# запросов}}",
@@ -90,13 +90,7 @@
       "submitted": "Отправлено",
       "reportMode": "Режим отчёта",
       "modeRead": "Чтение",
-      "modeReview": "Проверка",
-      "sectionFilter": "Фильтр разделов",
-      "filterSubmitted": "Отправленные",
-      "filterAll": "Все",
-      "draftHidden": "{count, plural, one {# раздел в черновике скрыт фильтром «Отправленные».} few {# раздела в черновике скрыты фильтром «Отправленные».} many {# разделов в черновике скрыты фильтром «Отправленные».} other {# разделов в черновике скрыты фильтром «Отправленные».}}",
-      "showAll": "Показать все",
-      "showAllAria": "Показать все разделы, включая черновики"
+      "modeReview": "Проверка"
     },
     "acknowledge": {
       "acknowledged": "Прочитано",

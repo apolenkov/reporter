@@ -26,8 +26,7 @@ vi.mock("next/navigation", () => ({
 }));
 // @vitest-environment jsdom
 // @vitest-environment jsdom
-import { screen, waitForElementToBeRemoved, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import { screen, waitForElementToBeRemoved } from "@testing-library/react";
 
 import {
   AUTHOR_ID_A,
@@ -36,7 +35,10 @@ import {
   PRODUCT_ID_B,
   REPORT_ID,
 } from "../tests/weekly-report-page-harness";
-import { renderWeeklyReportPage } from "../weekly-report-content/weekly-report-page-test-harness";
+import {
+  renderWeeklyReportPage,
+  showAllSections,
+} from "../weekly-report-content/weekly-report-page-test-harness";
 import {
   draftSection,
   submittedSection,
@@ -68,8 +70,9 @@ describe("WeeklyReportPage — Submitted/All filter + anti-empty-state (§7) —
     // toggle is absent.
     expect(accordionCard(PRODUCT_ID_A)).not.toBeNull();
     expect(accordionCard(PRODUCT_ID_B)).not.toBeNull();
-    expect(screen.queryByRole("group", { name: "Section filter" })).not.toBeInTheDocument();
-    expect(screen.queryByTestId("draft-hidden-signal")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /Submitted only|All sections/ }),
+    ).not.toBeInTheDocument();
   });
 });
 describe("WeeklyReportPage — Submitted/All filter + anti-empty-state (§7) — 2", () => {
@@ -110,8 +113,7 @@ describe("WeeklyReportPage — Submitted/All filter + anti-empty-state (§7) —
     expect(screen.queryByText("Draft-only vendor note")).not.toBeInTheDocument();
 
     // Show all reveals the draft author's activity row.
-    const toggle = screen.getByRole("group", { name: "Section filter" });
-    await userEvent.click(within(toggle).getByRole("button", { name: "All" }));
+    await showAllSections();
     expect(await screen.findByTestId("activity-status-strip")).toBeInTheDocument();
     expect(screen.getByText("Jira triage duty")).toBeInTheDocument();
     expect(screen.getByText("Draft-only vendor note")).toBeInTheDocument();
@@ -237,7 +239,9 @@ describe("WeeklyReportPage — Submitted/All filter + anti-empty-state (§7) —
     );
 
     await waitForReadyPage();
-    expect(screen.queryByRole("group", { name: "Section filter" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /Submitted only|All sections/ }),
+    ).not.toBeInTheDocument();
     // A lead sees content unfiltered (no submitted-only narrowing).
     expect(accordionCard(PRODUCT_ID_B)).not.toBeNull();
   });

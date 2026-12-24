@@ -45,9 +45,9 @@
     "addItem": "+ Add item",
     "noProducts": "No products assigned — contact admin",
     "noCurrentReadOnly": "No current-week items.",
-    "noCurrentEditable": "No current-week items yet.",
+    "noCurrentEditable": "No current-week items yet. Ask an admin to assign you a product or activity.",
     "noNextReadOnly": "No next-week items.",
-    "noNextEditable": "No next-week items yet.",
+    "noNextEditable": "No next-week items yet. Ask an admin to assign you a product or activity.",
     "currentWeekItems": "Current week items",
     "nextWeekItems": "Next week items"
   },

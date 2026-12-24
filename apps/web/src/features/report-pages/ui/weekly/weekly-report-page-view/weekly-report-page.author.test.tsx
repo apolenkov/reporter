@@ -61,7 +61,7 @@ describe("WeeklyReportPage author highlighting — 1", () => {
         })),
       });
       const { rerender } = renderWeeklyReportPage(data, { scope: "lead" });
-      await screen.findByText("Activity note");
+      await screen.findByText(/Activity note/);
       scroll.mockClear();
       rerender(<WeeklyReportPage authorId={AUTHOR_ID_A} scope="lead" reviewIntent />);
       const region = await screen.findByRole("region", { name: "Alice" });
@@ -259,7 +259,7 @@ it("roster navigation reaches an Activity-only author after a Product overview s
       ]),
   });
   const { rerender } = renderWeeklyReportPage(data);
-  await userEvent.click(await screen.findByTitle("Open Product Alpha details"));
+  await userEvent.click(await screen.findByRole("button", { name: /Product Alpha/ }));
   rerender(
     <WeeklyReportPage authorId="11111111-1111-4111-8111-bbbbbbbbbbbb" scope="lead" reviewIntent />,
   );

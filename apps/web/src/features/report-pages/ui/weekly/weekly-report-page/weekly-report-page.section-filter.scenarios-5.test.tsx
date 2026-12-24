@@ -40,7 +40,10 @@ import {
   makeWeeklyReportData,
   PRODUCT_ID_A,
 } from "../tests/weekly-report-page-harness";
-import { renderWeeklyReportPage } from "../weekly-report-content/weekly-report-page-test-harness";
+import {
+  renderWeeklyReportPage,
+  showAllSections,
+} from "../weekly-report-content/weekly-report-page-test-harness";
 import {
   AUTHOR_ID_B,
   draftSection,
@@ -104,8 +107,12 @@ describe("WeeklyReportPage — mark-only draft co-owner delivery — 1", () => {
       await waitFor(() =>
         expect(screen.queryByTestId("weekly-report-skeleton")).not.toBeInTheDocument(),
       );
-      expect(screen.getByTestId("draft-hidden-signal")).toHaveTextContent("1 section in draft");
-      await userEvent.setup().click(screen.getByRole("button", { name: /show all/i }));
+      expect(screen.getByRole("button", { name: "Submitted only" })).toBeInTheDocument();
+      await showAllSections();
+      // A product with a mark and no record waits among the quiet ones.
+      for (const group of screen.getAllByRole("button", { name: /^No records:/ })) {
+        await userEvent.setup().click(group);
+      }
       const bob = document.getElementById(`report-lead-${AUTHOR_ID_B}-product-${PRODUCT_ID_A}`);
       expect(bob).not.toBeNull();
       const alice = document.getElementById(`report-lead-${AUTHOR_ID_A}-product-${PRODUCT_ID_A}`);

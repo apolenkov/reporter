@@ -57,7 +57,7 @@ sign-in button MUST stay available next to a repeat of the check.
 
 While a reporting group, an active Reporter, a product or a period is missing, the catalog sections of Admin
 MUST list these four steps in this order, mark the completed ones, point out the first open one and link each
-to its section. The list MUST disappear when all four exist.
+open one to its section. The list MUST disappear when all four exist.
 
 #### Scenario: An empty installation
 

@@ -26,9 +26,10 @@ vi.mock("next/navigation", () => ({
 }));
 // @vitest-environment jsdom
 // @vitest-environment jsdom
-import { screen, waitFor, waitForElementToBeRemoved, within } from "@testing-library/react";
+import { act, screen, waitFor, waitForElementToBeRemoved, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
+import { requestJumpTarget } from "../../../../../shared/lib/keyboard/keyboard-events";
 import { expectDefined } from "../../../../../test-utils/expect-defined.js";
 import {
   AUTHOR_ID_A,
@@ -36,7 +37,10 @@ import {
   PRODUCT_ID_A,
   PRODUCT_ID_B,
 } from "../tests/weekly-report-page-harness";
-import { renderWeeklyReportPage } from "../weekly-report-content/weekly-report-page-test-harness";
+import {
+  renderWeeklyReportPage,
+  showAllSections,
+} from "../weekly-report-content/weekly-report-page-test-harness";
 import {
   AUTHOR_ID_B,
   draftSection,
@@ -64,38 +68,33 @@ describe("WeeklyReportPage — Submitted/All filter + anti-empty-state (§7) —
     );
 
     await waitForReadyPage();
-    await userEvent.click(
-      within(screen.getByRole("group", { name: "Section filter" })).getByRole("button", {
-        name: "All",
-      }),
-    );
+    await showAllSections();
 
     const productA = expectDefined(accordionCard(PRODUCT_ID_A));
     const productAToggle = within(productA).getByRole("button", {
       name: /Product Alpha/,
     });
-    await userEvent.click(screen.getByTitle("Open Product Alpha details"));
-    expect(productAToggle).toHaveAttribute("aria-expanded", "true");
-
-    await userEvent.click(productAToggle);
-    expect(productAToggle).toHaveAttribute("aria-expanded", "false");
-
-    await userEvent.click(screen.getByTitle("Open Product Beta details"));
-    expect(productAToggle).toHaveAttribute("aria-expanded", "false");
-
-    await userEvent.click(screen.getByTitle("Open Product Alpha details"));
-    expect(productAToggle).toHaveAttribute("aria-expanded", "true");
-    await userEvent.click(productAToggle);
-    expect(productAToggle).toHaveAttribute("aria-expanded", "false");
-    await userEvent.click(productAToggle);
-    expect(productAToggle).toHaveAttribute("aria-expanded", "true");
-
-    await userEvent.click(screen.getByTitle("Open Product Beta details"));
-    expect(
+    const betaToggle = () =>
       within(expectDefined(accordionCard(PRODUCT_ID_B))).getByRole("button", {
         name: /Product Beta/,
-      }),
-    ).toHaveAttribute("aria-expanded", "true");
+      });
+    await userEvent.click(productAToggle);
+    expect(productAToggle).toHaveAttribute("aria-expanded", "true");
+
+    await userEvent.click(productAToggle);
+    expect(productAToggle).toHaveAttribute("aria-expanded", "false");
+
+    await userEvent.click(betaToggle());
+    expect(productAToggle).toHaveAttribute("aria-expanded", "false");
+
+    await userEvent.click(productAToggle);
+    expect(productAToggle).toHaveAttribute("aria-expanded", "true");
+    await userEvent.click(productAToggle);
+    expect(productAToggle).toHaveAttribute("aria-expanded", "false");
+    await userEvent.click(productAToggle);
+    expect(productAToggle).toHaveAttribute("aria-expanded", "true");
+
+    expect(betaToggle()).toHaveAttribute("aria-expanded", "true");
     expect(productAToggle).toHaveAttribute("aria-expanded", "true");
   });
 });
@@ -120,13 +119,13 @@ describe("WeeklyReportPage — Submitted/All filter + anti-empty-state (§7) —
     );
 
     await waitForReadyPage();
-    await userEvent.click(screen.getByTitle("Open Product Alpha details"));
     const productAToggle = within(expectDefined(accordionCard(PRODUCT_ID_A))).getByRole("button", {
       name: /Product Alpha/,
     });
+    await userEvent.click(productAToggle);
     expect(productAToggle).toHaveAttribute("aria-expanded", "true");
 
-    await userEvent.click(screen.getByTitle("Open Product Beta details"));
+    await userEvent.click(screen.getByRole("button", { name: /Product Beta/ }));
     expect(productAToggle).toHaveAttribute("aria-expanded", "true");
   });
 });
@@ -139,7 +138,7 @@ describe("WeeklyReportPage — Submitted/All filter + anti-empty-state (§7) —
   async function waitForReadyPage(): Promise<void> {
     await waitForElementToBeRemoved(() => screen.queryByTestId("weekly-report-skeleton"));
   }
-  it("keeps product disclosure states unchanged during lead overview navigation", async () => {
+  it("keeps product disclosure states unchanged during a jump to another lead", async () => {
     renderWeeklyReportPage(
       makeWeeklyReportData("published", {
         portfolioOverview: TWO_PRODUCT_OVERVIEW,
@@ -164,7 +163,7 @@ describe("WeeklyReportPage — Submitted/All filter + anti-empty-state (§7) —
     expect(productAToggle).toHaveAttribute("aria-expanded", "false");
     expect(productBToggle).toHaveAttribute("aria-expanded", "true");
 
-    await userEvent.click(screen.getByTitle("Jump to Bob's section"));
+    act(() => requestJumpTarget(`report-lead-${AUTHOR_ID_B}`));
     expect(productAToggle).toHaveAttribute("aria-expanded", "false");
     expect(productBToggle).toHaveAttribute("aria-expanded", "true");
   });
@@ -175,13 +174,10 @@ describe("WeeklyReportPage — Submitted/All filter + anti-empty-state (§7) —
     window.HTMLElement.prototype.scrollIntoView = vi.fn();
     vi.stubGlobal("matchMedia", vi.fn().mockReturnValue({ matches: false }));
   });
-  function accordionCard(productId: string): HTMLElement | null {
-    return document.getElementById(`report-product-${productId}`);
-  }
   async function waitForReadyPage(): Promise<void> {
     await waitForElementToBeRemoved(() => screen.queryByTestId("weekly-report-skeleton"));
   }
-  it("all-draft live period shows the 'N in draft — Show all' signal, not the empty-state", async () => {
+  it("all-draft live period offers all sections, not the empty-state", async () => {
     renderWeeklyReportPage({
       ...makeWeeklyReportData("open", {
         portfolioOverview: [expectDefined(TWO_PRODUCT_OVERVIEW[1])],
@@ -194,14 +190,14 @@ describe("WeeklyReportPage — Submitted/All filter + anti-empty-state (§7) —
 
     // The accordion is empty under submitted-only, but the period is NOT
     // content-less — so the signal shows, never the misleading empty-state.
-    expect(screen.getByTestId("draft-hidden-signal")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Submitted only" })).toBeInTheDocument();
     expect(screen.queryByTestId("empty-report-state")).not.toBeInTheDocument();
-    expect(accordionCard(PRODUCT_ID_B)).toBeNull();
+    expect(document.getElementById(`report-product-${PRODUCT_ID_B}-panel`)).toBeNull();
 
     // Show all reveals the draft accordion.
-    await userEvent.click(screen.getByRole("button", { name: /show all/i }));
+    await showAllSections();
     await waitFor(() => {
-      expect(accordionCard(PRODUCT_ID_B)).not.toBeNull();
+      expect(document.getElementById(`report-product-${PRODUCT_ID_B}-panel`)).not.toBeNull();
     });
   });
 });

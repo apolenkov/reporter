@@ -7,6 +7,7 @@ import { createContext, type JSX, type ReactNode, useContext, useEffect, useMemo
 import { useTranslations } from "../../../i18n/provider";
 import { useQueryErrorHandler } from "../../hooks/query/use-query-error-handler";
 import { PageState } from "../../ui/feedback/page-state/page-state";
+import { rememberSignedIn } from "../navigation/return-to";
 import { webEnv } from "../runtime/web-env";
 import { useTRPC } from "../trpc/trpc-context";
 import { writeLastRole } from "./last-role";
@@ -124,6 +125,11 @@ export function SessionProvider({ children }: { children: ReactNode }): JSX.Elem
   });
 
   const value = useMemo(() => mapSessionState(data), [data]);
+
+  // Signed out keeps the mark: sign-out and the sign-in page remove it, not this provider.
+  useEffect(() => {
+    if (value.isAuthenticated) rememberSignedIn(true);
+  }, [value.isAuthenticated]);
 
   // Client-only write so the landing page can offer a 1-click resume hint.
   useEffect(() => {

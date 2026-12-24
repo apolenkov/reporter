@@ -162,12 +162,6 @@
   },
   "setup": {
     "title": "First launch",
-    "done": "done",
-    "steps": {
-      "groups": "Create a group",
-      "users": "Add people and assign Reporters",
-      "products": "Add products",
-      "periods": "Open a period"
-    }
+    "done": "done"
   }
 }

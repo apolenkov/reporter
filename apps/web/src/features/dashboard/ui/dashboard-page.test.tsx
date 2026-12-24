@@ -76,7 +76,6 @@ vi.mock("../model/dashboard", () => ({
 }));
 vi.mock("./dashboard-source-slot/kpi-cards", () => ({ KpiCards: () => <div>KPI</div> }));
 vi.mock("./week-page/reopen-kpi-tile", () => ({
-  REOPEN_BLOCK_ID: "reopen-requests-block",
   ReopenKpiTile: () => null,
 }));
 vi.mock("./dashboard-source-slot/lead-summary-table", () => ({

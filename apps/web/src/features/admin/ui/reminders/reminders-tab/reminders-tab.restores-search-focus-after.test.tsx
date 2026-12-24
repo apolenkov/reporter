@@ -335,7 +335,7 @@ describe("RemindersTab — copy says 'Reminder', never 'policy'", () => {
     renderTab();
 
     expect(screen.getByText("Reminders")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /New Reminder/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Add reminder/i })).toBeInTheDocument();
     expect(screen.getByLabelText(/Search reminders/i)).toBeInTheDocument();
 
     // Mount the copy-heavy surfaces too: the add form and the delete dialog.

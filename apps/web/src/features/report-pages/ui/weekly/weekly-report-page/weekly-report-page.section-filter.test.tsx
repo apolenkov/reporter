@@ -26,8 +26,7 @@ vi.mock("next/navigation", () => ({
 }));
 // @vitest-environment jsdom
 // @vitest-environment jsdom
-import { screen, waitFor, waitForElementToBeRemoved, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import { screen, waitFor, waitForElementToBeRemoved } from "@testing-library/react";
 import { buildEscalationsFromReadSections } from "@weeklyreport/shared";
 
 import { expectDefined } from "../../../../../test-utils/expect-defined.js";
@@ -38,7 +37,10 @@ import {
   PRODUCT_ID_A,
   PRODUCT_ID_B,
 } from "../tests/weekly-report-page-harness";
-import { renderWeeklyReportPage } from "../weekly-report-content/weekly-report-page-test-harness";
+import {
+  renderWeeklyReportPage,
+  showAllSections,
+} from "../weekly-report-content/weekly-report-page-test-harness";
 import {
   AUTHOR_ID_B,
   draftSection,
@@ -73,30 +75,20 @@ describe("WeeklyReportPage — Submitted/All filter + anti-empty-state (§7) —
 
     await waitForReadyPage();
 
-    // Submitted product's accordion renders; the draft-only one does not.
+    // The draft-only product has its row, but no submitted section to open.
     expect(accordionCard(PRODUCT_ID_A)).not.toBeNull();
-    expect(accordionCard(PRODUCT_ID_B)).toBeNull();
-
-    // TRUTH invariant: the filter narrows the ACCORDION only. The header
-    // submission count and the portfolio overview band keep reporting all
-    // sections — the hidden draft product still shows as an overview card
-    // (a button; its accordion counterpart above is asserted null).
-    expect(screen.getByText(/4 of 6 reporters submitted/i)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Product Beta/ })).toBeInTheDocument();
-    expect(screen.getByText("drafts included")).toBeInTheDocument();
+    expect(document.getElementById(`report-product-${PRODUCT_ID_B}-panel`)).toBeNull();
 
-    // The filter toggle is present (live period, head) and the draft-hidden
-    // signal names the one hidden section.
-    const toggle = screen.getByRole("group", { name: "Section filter" });
-    expect(toggle).toBeInTheDocument();
-    expect(screen.getByTestId("draft-hidden-signal")).toHaveTextContent(/1 section in draft/i);
+    // TRUTH invariant: the filter narrows what opens, not the header count.
+    expect(screen.getByTestId("report-page-status")).toHaveTextContent("Submitted 4 of 6 leads");
+    expect(screen.getByText(/^statuses with drafts:/)).toBeInTheDocument();
 
-    // Flip to All → the draft product's accordion appears.
-    await userEvent.click(within(toggle).getByRole("button", { name: "All" }));
+    await showAllSections();
     await waitFor(() => {
-      expect(accordionCard(PRODUCT_ID_B)).not.toBeNull();
+      expect(document.getElementById(`report-product-${PRODUCT_ID_B}-panel`)).not.toBeNull();
     });
-    expect(screen.getByText("drafts included")).toBeInTheDocument();
+    expect(screen.getByText(/^statuses with drafts:/)).toBeInTheDocument();
   });
 });
 describe("WeeklyReportPage — Submitted/All filter + anti-empty-state (§7) — 2", () => {
@@ -108,7 +100,7 @@ describe("WeeklyReportPage — Submitted/All filter + anti-empty-state (§7) —
   async function waitForReadyPage(): Promise<void> {
     await waitForElementToBeRemoved(() => screen.queryByTestId("weekly-report-skeleton"));
   }
-  it("uses short lead labels in lead scope while retaining raw identity for navigation", async () => {
+  it("uses short lead labels in lead scope while keeping the raw identity in the anchor", async () => {
     const rawName = "Иванова Алиса Петровна";
     renderWeeklyReportPage(
       makeWeeklyReportData("open", {
@@ -125,24 +117,9 @@ describe("WeeklyReportPage — Submitted/All filter + anti-empty-state (§7) —
 
     await waitForReadyPage();
 
-    const overview = screen.getByTitle(`Jump to ${rawName}'s section`);
-    expect(overview).toHaveTextContent("Иванова А.П.");
     expect(screen.getByRole("region", { name: "Иванова А.П." })).toHaveTextContent("Иванова А.П.");
     expect(screen.queryByText(rawName)).toBeNull();
-    const leadSection = expectDefined(document.getElementById(`report-lead-${AUTHOR_ID_A}`));
-    const scrollIntoView = vi.mocked(window.HTMLElement.prototype.scrollIntoView);
-
-    await userEvent.click(overview);
-    await waitFor(() => {
-      expect(leadSection).toHaveFocus();
-      expect(scrollIntoView).toHaveBeenCalledTimes(1);
-    });
-
-    await userEvent.click(overview);
-    await waitFor(() => {
-      expect(leadSection).toHaveFocus();
-      expect(scrollIntoView).toHaveBeenCalledTimes(2);
-    });
+    expect(document.getElementById(`report-lead-${AUTHOR_ID_A}`)).not.toBeNull();
   });
 });
 describe("WeeklyReportPage — Submitted/All filter + anti-empty-state (§7) — 3", () => {
@@ -250,17 +227,16 @@ describe("WeeklyReportPage — Submitted/All filter + anti-empty-state (§7) —
 
       await waitForReadyPage();
 
-      const overview = scope === "product" ? screen.getByTitle("Open Product Alpha details") : null;
+      const overview =
+        scope === "product"
+          ? document.getElementById(`report-product-${PRODUCT_ID_A}-toggle`)
+          : null;
       if (overview) expect(overview).toHaveTextContent("Blocked");
       expect(screen.queryByText("Draft vendor outage")).not.toBeInTheDocument();
       expect(riskRows("Submitted release blocker")).toHaveLength(1);
       expect(riskRows("Submitted capacity risk")).toHaveLength(1);
 
-      await userEvent.click(
-        within(screen.getByRole("group", { name: "Section filter" })).getByRole("button", {
-          name: "All",
-        }),
-      );
+      await showAllSections();
 
       expect(riskRows("Draft vendor outage")).toHaveLength(1);
       if (overview) expect(overview).toHaveTextContent("Blocked");

@@ -4,6 +4,7 @@ import { EmptyState } from "@weeklyreport/ui/components/ui/data/states";
 import type { JSX } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
+import { SetupEmptyState } from "../../../../shared/ui/feedback/admin-states/setup-empty-state";
 import { RowActions } from "../../../../shared/ui/row-actions/row-actions";
 import type { AdminProductView, AdminUserView } from "../../model/admin-types/admin-types";
 import { ActiveProductRow } from "../active-product-row";
@@ -29,6 +30,7 @@ interface ProductsTableProps {
   readonly isArchiving: boolean;
   readonly isSaving: boolean;
   readonly restoringId: string | undefined;
+  readonly onAdd: () => void;
 }
 
 export function ProductsTable({
@@ -51,6 +53,7 @@ export function ProductsTable({
   isArchiving,
   isSaving,
   restoringId,
+  onAdd,
 }: ProductsTableProps): JSX.Element {
   const t = useTranslations("adminCore");
   return (
@@ -82,9 +85,17 @@ export function ProductsTable({
             isArchiving={isArchiving}
           />
         ))}
-        {activeProducts.length === 0 && (
-          <EmptyState title={isFiltering ? t("products.emptySearch") : t("products.empty")} />
-        )}
+        {activeProducts.length === 0 &&
+          (isFiltering ? (
+            <EmptyState title={t("products.emptySearch")} />
+          ) : (
+            <SetupEmptyState
+              title={t("products.empty")}
+              needs={["groups", "users"]}
+              addLabel={t("products.add")}
+              onAdd={onAdd}
+            />
+          ))}
       </div>
 
       <ArchivedProductList

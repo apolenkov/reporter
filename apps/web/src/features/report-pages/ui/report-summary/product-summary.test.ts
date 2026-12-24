@@ -70,12 +70,12 @@ describe("productEssence", () => {
     expect(productEssence(report)).toEqual({ kind: "noOutcome" });
   });
 
-  it("leaves the line to the note about a mark without a risk", () => {
+  it("keeps a line for a calm row whose mark the section explains", () => {
     const report = makeReport({
       unbackedMark: "yellow",
       nextWeek: [makeItem({ id: "i1", text: "Start the pilot" })],
     });
 
-    expect(productEssence(report)).toBeNull();
+    expect(productEssence(report)).toEqual({ kind: "noOutcome" });
   });
 });

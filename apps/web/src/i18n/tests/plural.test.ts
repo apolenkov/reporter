@@ -47,10 +47,7 @@ describe("interface terms", () => {
 
   it("counts positions, not updates, where Russian says a product has none", () => {
     const { headReports, leadOverview } = messagesForLocale("ru");
-    expect([headReports.portfolio.noUpdates, headReports.reportSummary.noUpdates]).toEqual([
-      "Нет позиций",
-      "Без позиций: {count}",
-    ]);
+    expect(headReports.portfolio.noUpdates).toBe("Нет позиций");
     expect(readableText(leadOverview)).not.toContain("обновлений");
   });
 });
@@ -100,8 +97,10 @@ describe("Russian plural forms through the i18n library", () => {
     [2, "проверено 2 раздела"],
     [5, "проверено 5 разделов"],
     [21, "проверено 21 раздел"],
-  ] as const)("agrees the approved section noun with %i", (count, expected) => {
-    expect(ruTranslator("headReports.reportSummary.approved", { count })).toBe(expected);
+  ] as const)("agrees the reviewed section noun with %i", (count, expected) => {
+    const start = ruTranslator("headReports.page.approvedStart", { count });
+    const end = ruTranslator("headReports.page.approvedEnd", { count });
+    expect(`${start} ${end}`.toLowerCase()).toBe(expected);
   });
 
   it.each([
@@ -151,5 +150,68 @@ describe("Russian plural forms through the i18n library", () => {
     expect(ruTranslator("siteSlides.header.onTrackChip", { on: 4, total })).toBe(
       `В графике: 4 из ${total} ${product}`,
     );
+  });
+});
+
+// Each row lists the words after the number for 1, 2, 5 and 21.
+const COUNTED = [1, 2, 5, 21] as const;
+type Forms = readonly [string, string, string, string];
+const GENITIVE_CHARACTERS: Forms = ["символа", "символов", "символов", "символа"];
+// The other arguments these messages take; the row overrides the one it counts.
+const OTHER_VALUES = {
+  atRisk: 0,
+  count: 3,
+  label: "Поле",
+  loaded: 10,
+  missing: 0,
+  on: 4,
+  pending: 2,
+  shown: 10,
+  submitted: 3,
+  total: 9,
+};
+
+describe("Russian agreement with 1, 2, 5 and 21", () => {
+  it.each<[string, string, Forms]>([
+    [
+      "adminCore.products.leadProductOvercap",
+      "max",
+      ["продукт", "продукта", "продуктов", "продукт"],
+    ],
+    ["adminOrg.identity.shortNameHint", "max", GENITIVE_CHARACTERS],
+    ["adminOrg.identity.fullNameHint", "max", GENITIVE_CHARACTERS],
+    ["headReports.viewer.showingLatest", "count", ["период", "периода", "периодов", "период"]],
+    ["leadErrors.validation.tooLong", "max", GENITIVE_CHARACTERS],
+    ["leadErrors.validation.pauseTooLong", "max", GENITIVE_CHARACTERS],
+    ["leadErrors.comments.tooLong", "max", GENITIVE_CHARACTERS],
+    ["leadErrors.verdict.requestChangesOverLimit", "max", GENITIVE_CHARACTERS],
+    ["leadOverview.ed.dt", "limit", GENITIVE_CHARACTERS],
+    ["leadOverview.ed.nt", "limit", GENITIVE_CHARACTERS],
+    ["leadOverview.dr.tl", "limit", GENITIVE_CHARACTERS],
+    ["leadRecords.shared.forms.charCount", "limit", GENITIVE_CHARACTERS],
+    ["leadRecords.shared.forms.reopenNoteLabel", "max", GENITIVE_CHARACTERS],
+    ["leadRecords.review.comments.upTo", "max", GENITIVE_CHARACTERS],
+    [
+      "leadOverview.hl.s",
+      "blocked",
+      ["заблокирован", "заблокировано", "заблокировано", "заблокирован"],
+    ],
+    ["leadHeader.status.remainingDays", "count", ["день", "дня", "дней", "день"]],
+    ["adminPeriod.table.progressPending", "total", ["лида", "лидов", "лидов", "лида"]],
+    ["headFeedback.page.scopeNote", "total", ["записи", "записей", "записей", "записи"]],
+    [
+      "leadShell.assistant.clarificationTruncated",
+      "total",
+      ["совпадения", "совпадений", "совпадений", "совпадения"],
+    ],
+    ["siteSlides.header.onTrackChip", "total", ["продукта", "продуктов", "продуктов", "продукта"]],
+  ])("agrees %s by %s", (key, name, forms) => {
+    for (const [index, count] of COUNTED.entries()) {
+      const text = ruTranslator(key as Parameters<typeof ruTranslator>[0], {
+        ...OTHER_VALUES,
+        [name]: count,
+      });
+      expect(text.replaceAll("\u00A0", " ")).toContain(`${count} ${forms[index] ?? ""}`);
+    }
   });
 });

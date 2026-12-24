@@ -1,7 +1,6 @@
 import "@testing-library/jest-dom/vitest";
 
-import { screen, waitFor, waitForElementToBeRemoved } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import { screen, waitForElementToBeRemoved } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../../../../../shared/lib/query/cache-keys", () => ({
@@ -27,7 +26,10 @@ import {
   makeWeeklyReportData,
   PRODUCT_ID_A,
 } from "../tests/weekly-report-page-harness";
-import { renderWeeklyReportPage } from "../weekly-report-content/weekly-report-page-test-harness";
+import {
+  renderWeeklyReportPage,
+  showAllSections,
+} from "../weekly-report-content/weekly-report-page-test-harness";
 
 describe("WeeklyReportPage visibility states", () => {
   beforeEach(() => {
@@ -46,21 +48,21 @@ describe("WeeklyReportPage visibility states", () => {
       scope: "lead",
     });
     expect(await screen.findByRole("heading", { name: "Alice", level: 2 })).toBeInTheDocument();
-    expect(screen.getByText("Reporters Overview")).toBeInTheDocument();
-    expect(screen.queryByText("Portfolio Overview")).not.toBeInTheDocument();
+    expect(screen.getByText(/^Leads: \d+$/)).toBeInTheDocument();
+    expect(screen.queryByText(/^Products: \d+$/)).not.toBeInTheDocument();
   });
 
-  it("shares the by-lead overview between head and viewer scopes", async () => {
+  it("shares the by-lead cards between head and viewer scopes", async () => {
     renderWeeklyReportPage(makeWeeklyReportData("open"), {
       role: "viewer",
       scope: "lead",
     });
     expect(await screen.findByRole("heading", { name: "Alice", level: 2 })).toBeInTheDocument();
-    expect(screen.getByText("Reporters Overview")).toBeInTheDocument();
+    expect(screen.getByText(/^Leads: \d+$/)).toBeInTheDocument();
     expect(document.getElementById(`report-lead-${AUTHOR_ID_A}`)).not.toBeNull();
   });
 
-  it("shows a tokenized focus indicator after lead overview navigation", async () => {
+  it("gives a lead card a tokenized focus indicator", async () => {
     renderWeeklyReportPage(makeWeeklyReportData("open"), {
       role: "head",
       scope: "lead",
@@ -75,10 +77,8 @@ describe("WeeklyReportPage visibility states", () => {
       "focus-visible:ring-offset-2",
     );
 
-    const user = userEvent.setup();
-    screen.getByTitle("Jump to Alice's section").focus();
-    await user.keyboard("{Enter}");
-    await waitFor(() => expect(section).toHaveFocus());
+    section.focus();
+    expect(section).toHaveFocus();
   });
 
   it("shows the archive link for an empty open report", async () => {
@@ -124,28 +124,27 @@ describe("WeeklyReportPage visibility states", () => {
     expect(await screen.findByTestId("empty-report-state")).toHaveTextContent(
       "Submitted sections contain no report content.",
     );
-    const badge = screen.getByText("Live").parentElement;
-    if (!(badge instanceof HTMLElement)) throw new TypeError("expected status badge");
-    expect(badge).toHaveTextContent("Live · 1 of 1 reporter submitted. Data may still change");
+    const status = screen.getByTestId("report-page-status");
+    expect(status).toHaveTextContent("in progress, data will still change");
+    expect(status).toHaveTextContent("Submitted 1 of 1 lead");
     expect(screen.getByRole("button", { name: /^publish$/i })).toBeEnabled();
     expect(screen.queryByText(/No sections have been submitted/)).not.toBeInTheDocument();
   });
 
   it.each([
-    ["open", false, "Live"],
-    ["reopened", false, "Live"],
+    ["open", false, "in progress, data will still change"],
+    ["reopened", false, "reopened, data will still change"],
     ["published", false, "Published"],
     ["published", true, "Archived"],
     ["open", true, "Archived"],
   ] as const)("labels %s (archived=%s) as %s", async (periodStatus, archived, label) => {
     renderWeeklyReportPage(makeWeeklyReportData(periodStatus, { archived }));
-    const badge = (await screen.findByText(label)).parentElement;
-    if (!(badge instanceof HTMLElement)) throw new TypeError("expected status badge");
-    const expected =
-      label === "Live"
-        ? "Live · 4 of 6 reporters submitted. Data may still change"
-        : `${label} · 4 of 6 reporters submitted`;
-    expect(badge).toHaveTextContent(expected);
+    const status = await screen.findByTestId("report-page-status");
+    expect(status).toHaveTextContent(label);
+    const live = !archived && periodStatus !== "published";
+    expect(status).toHaveTextContent(
+      live ? "Submitted 4 of 6 leads" : "4 of 6 reporters submitted",
+    );
   });
 
   it("shows the empty state for a published report without content", async () => {
@@ -160,7 +159,7 @@ describe("WeeklyReportPage visibility states", () => {
     const emptyState = await screen.findByTestId("empty-report-state");
     expect(emptyState).toHaveTextContent(/no report content for week 16/i);
     expect(emptyState).toHaveTextContent("No sections have been submitted for this period.");
-    expect(screen.queryByText("Portfolio Overview")).not.toBeInTheDocument();
+    expect(screen.queryByText(/^Products: \d+$/)).not.toBeInTheDocument();
   });
 
   it("hides draft content until Show all and keeps publishing gated", async () => {
@@ -215,9 +214,9 @@ describe("WeeklyReportPage visibility states", () => {
     );
     await waitForReadyPage();
     expect(screen.queryByText("Draft task in progress")).not.toBeInTheDocument();
-    expect(screen.getByTestId("draft-hidden-signal")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Submitted only" })).toBeInTheDocument();
     expect(screen.queryByTestId("empty-report-state")).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: /show all/i }));
+    await showAllSections();
     expect((await screen.findAllByText("Draft task in progress")).length).toBeGreaterThan(0);
     expect(screen.getByRole("button", { name: /nothing to publish/i })).toBeInTheDocument();
   });

@@ -90,6 +90,7 @@
     "failed": "This section was saved in another tab or on another device, but the new version did not load. Do not refresh the page: only this list has your edits.",
     "loadAgain": "Load again",
     "close": "Close the list",
+    "leaveDescription": "The listed edits are not in the report. They will be lost if you leave this page.",
     "copy": "Copy",
     "copyAria": "Copy the edit: {name}",
     "restore": "Apply again",
