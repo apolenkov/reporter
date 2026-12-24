@@ -15,7 +15,8 @@ const { mockCurrentRole, mockSessionLoading } = vi.hoisted(() => ({
   mockSessionLoading: vi.fn<() => boolean>(() => false),
 }));
 
-vi.mock("../../../shared/lib/auth/session-provider", () => ({
+vi.mock("../../../shared/lib/auth/session-provider", async () => ({
+  SessionContext: (await import("react")).createContext(null),
   useSession: () => {
     const role = mockCurrentRole();
     return {
@@ -32,32 +33,46 @@ vi.mock("../../slides", () => ({
   useSlidesPreload: () => undefined,
 }));
 
-vi.mock("../../report-pages", async () => ({
-  useReportPublication: (
-    await import("../../report-pages/ui/report-summary/use-report-publication")
-  ).useReportPublication,
-  WeeklyReportPage: ({
-    documentActionsLeading,
-    contextControls,
-  }: {
-    documentActionsLeading?: React.ReactNode;
-    contextControls?: React.ReactNode;
-  }) => (
-    <div data-testid="weekly-report-page-stub">
-      <header>
-        <h1>Summary report</h1>
-      </header>
-      <div data-testid="report-toolbar">
-        <div role="group" aria-label="Document actions">
-          {documentActionsLeading}
-        </div>
-        <div role="group" aria-label="Context controls">
-          {contextControls}
-        </div>
+vi.mock("../../report-pages", async () => {
+  const [{ ReportPageHeader }, { ReportPageTabs }, { useReportPublication }] = await Promise.all([
+    import("../../report-pages/ui/report-page/report-page-header"),
+    import("../../report-pages/ui/report-page/report-page-tabs"),
+    import("../../report-pages/ui/report-summary/use-report-publication"),
+  ]);
+  return {
+    useReportPublication,
+    buildReportPageControls: (
+      await import("../../report-pages/ui/report-page/report-page-controls")
+    ).buildReportPageControls,
+    // The page without its data: the real header and tabs over the shell's controls.
+    WeeklyReportPage: ({
+      exportAction,
+      controls,
+      publication,
+    }: {
+      exportAction?: React.ReactNode;
+      controls?: import("../../report-pages/ui/report-page/report-page-controls").ReportPageControls;
+      publication?: { readonly publishedAt: Date; readonly publishedByName?: string };
+    }) => (
+      <div data-testid="weekly-report-page-stub">
+        <span data-testid="weekly-publication">
+          {publication
+            ? `${publication.publishedAt.toISOString()}|${publication.publishedByName ?? ""}`
+            : "none"}
+        </span>
+        <ReportPageHeader
+          periodStart={undefined}
+          periodLabel="Summary report"
+          controls={controls}
+          status={{ periodStatus: "published", archived: false, submitted: 0, total: 0 }}
+          hint={undefined}
+          actions={exportAction}
+        />
+        <ReportPageTabs controls={controls} review={undefined} />
       </div>
-    </div>
-  ),
-}));
+    ),
+  };
+});
 
 vi.mock("next/link", () => ({
   default: ({

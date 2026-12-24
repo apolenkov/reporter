@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 
 import {
@@ -13,6 +14,7 @@ import {
   createMockTRPC,
   type ProcedureDescriptor,
 } from "../../../../../test-utils/mock-trpc";
+import type { ReportPageControls } from "../../report-page/report-page-controls";
 import type { ReportPublication } from "../../report-summary/report-publication";
 import { makeWeeklyReportData, type WeeklyReportData } from "../tests/weekly-report-page-harness";
 import { WeeklyReportPage } from "../weekly-report-page/weekly-report-page";
@@ -21,10 +23,8 @@ export type WeeklyReportPageOptions = Readonly<{
   readonly authorId?: string;
   readonly role?: SessionUser["role"];
   readonly scope?: "product" | "lead";
-  readonly documentActionsLeading?: ReactNode;
-  readonly contextControls?: ReactNode;
-  readonly contextControlsLeading?: ReactNode;
-  readonly headerContextLabel?: ReactNode;
+  readonly exportAction?: ReactNode;
+  readonly controls?: ReportPageControls;
   readonly publication?: ReportPublication;
 }>;
 
@@ -104,13 +104,18 @@ export function renderWeeklyReportPage(
     <WeeklyReportPage
       authorId={options.authorId}
       scope={options.scope}
-      documentActionsLeading={options.documentActionsLeading}
-      contextControls={options.contextControls}
-      contextControlsLeading={options.contextControlsLeading}
-      headerContextLabel={options.headerContextLabel}
+      exportAction={options.exportAction}
+      controls={options.controls}
       publication={options.publication}
     />,
     { wrapper: providersFor(proxy, queryClient(), options.role ?? "head") },
   );
   return { ...renderResult, captured };
+}
+
+/** Turns the product list from the submitted sections to all of them. */
+export async function showAllSections(): Promise<void> {
+  const user = userEvent.setup();
+  await user.click(await screen.findByRole("button", { name: "Submitted only" }));
+  await user.click(screen.getByRole("menuitem", { name: "All sections" }));
 }

@@ -14,40 +14,8 @@ vi.mock("../../../period", async (importOriginal) => {
     HeadPublishLockAction: () => <div data-testid="head-publish-lock-action-stub" />,
   };
 });
-vi.mock("../weekly/weekly-report-page/weekly-report-page", () => ({
-  // Synthesize header + Document/Context toolbar groups so routing is pinable.
-  WeeklyReportPage: ({
-    documentActionsLeading,
-    contextControls,
-    headerContextLabel,
-    reviewIntent,
-    authorId,
-  }: {
-    documentActionsLeading?: React.ReactNode;
-    contextControls?: React.ReactNode;
-    headerContextLabel?: React.ReactNode;
-    reviewIntent?: boolean;
-    authorId?: string;
-  }) => (
-    <div
-      data-testid="weekly-report-page-stub"
-      data-review-intent={String(reviewIntent)}
-      data-author-id={authorId}
-    >
-      <header className="flex flex-wrap items-center justify-between gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_auto]">
-        <h1>Summary report</h1>
-        <div data-testid="weekly-report-header-label">{headerContextLabel}</div>
-      </header>
-      <div data-testid="report-toolbar">
-        <div role="group" aria-label="Document actions">
-          {documentActionsLeading}
-        </div>
-        <div role="group" aria-label="Context controls">
-          {contextControls}
-        </div>
-      </div>
-    </div>
-  ),
+vi.mock("../weekly/weekly-report-page/weekly-report-page", async () => ({
+  WeeklyReportPage: (await import("./head-report-shell.test-support")).WeeklyReportPageStub,
 }));
 vi.mock("next/link", () => ({
   // Forward className + title so the active-segment styling on ViewModeToggle is
@@ -189,6 +157,7 @@ describe("HeadReportShell — active week reachable from a published week — 3"
     render(<HeadReportShell reportId={PUBLISHED_ID} mode="form" />);
 
     // Trigger resolves to the displayed published week (May 18-24).
+    await userEvent.click(screen.getByRole("button", { name: "Periods and more actions" }));
     const trigger = screen.getByRole("combobox", {
       name: /select reporting period/i,
     });

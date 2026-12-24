@@ -14,6 +14,7 @@ import {
 } from "../../../../shared/lib/format/format-date";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
 import { useMissingSlidesReport } from "../../../../shared/ui/feedback/page-state/use-missing-slides-report";
+import { HEAD_REPORT_ROUTE } from "../../../../shared/ui/navigation/nav-links/nav-links";
 import { ReportToolbar } from "../../../../shared/ui/report-shell/report-breadcrumb/report-toolbar";
 import {
   type ReportShellScopeValue,
@@ -23,6 +24,10 @@ import { ExportPdfButton } from "../../../pdf-export";
 import { deriveHeadPeriods } from "../../../period";
 import type { ReportPeriod } from "../../../report-sections";
 import { DeckToolbarControls, HeadSlidesClient, useSlidesPreload } from "../../../slides";
+import {
+  buildReportPageControls,
+  type ReportPageControls,
+} from "../report-page/report-page-controls";
 import type { ReportPublication } from "../report-summary/report-publication";
 import { useReportPublication } from "../report-summary/use-report-publication";
 import { useReportDocumentTitle } from "../weekly/use-weekly-report-page-effects";
@@ -108,6 +113,7 @@ interface HeadReportBodyProps extends HeadReportShellProps {
   readonly isLoading: boolean;
   readonly exportPdf: React.ReactNode;
   readonly contextControls: React.ReactNode;
+  readonly controls: ReportPageControls;
   readonly headerSummary: HeadSlidesHeaderSummary | undefined;
   readonly publication: ReportPublication | undefined;
 }
@@ -150,9 +156,8 @@ function HeadReportBody(props: HeadReportBodyProps) {
             onNavigateAuthor={props.onNavigateAuthor}
             authorId={props.authorId}
             scope={props.scope}
-            documentActionsLeading={props.exportPdf}
-            contextControls={props.contextControls}
-            headerContextLabel={HEAD_DEPARTMENT_LABEL}
+            exportAction={props.exportPdf}
+            controls={props.controls}
             publication={props.publication}
             loadingAudience="head"
           />
@@ -171,6 +176,27 @@ function lifecycleLabelFor(
   return t("shell.lifecycleLive");
 }
 
+function useHeadSlidesSummary(
+  report: Extract<WeeklyReportGetResponse, { status: "active" }> | undefined,
+): HeadSlidesHeaderSummary | undefined {
+  const locale = useAppLocale();
+  const t = useTranslations("headReports");
+  return useMemo(() => {
+    if (!report) return undefined;
+    const weekLabel =
+      locale === "ru"
+        ? formatWeekLabel(report.periodStart, locale)
+        : (report.weekLabel ?? formatWeekLabel(report.periodStart, locale));
+    const dateRange = formatPeriodRangeWithYear(report.periodStart, report.periodEnd, locale);
+    return {
+      periodLabel: joinPeriodLabel(weekLabel, dateRange, locale),
+      lifecycleLabel: lifecycleLabelFor(report, t),
+      submitted: typeof report.submissionCount === "number" ? report.submissionCount : 0,
+      total: typeof report.totalLeads === "number" ? report.totalLeads : 0,
+    };
+  }, [report, locale, t]);
+}
+
 export function HeadReportShell({ reportId, mode, authorId }: HeadReportShellProps): JSX.Element {
   // Scope + archive filter in the URL so refresh/shared links restore them.
   const urlState = useReportShellUrlState({ stripParams: HEAD_STRIP_PARAMS });
@@ -181,29 +207,9 @@ export function HeadReportShell({ reportId, mode, authorId }: HeadReportShellPro
   const { periods, displayed, displayedQ, history, historyError, historyTruncated, isLoading } =
     useHeadPeriodData(reportId, urlState.includeArchive);
   const missingReport = useMissingSlidesReport(displayedQ, mode, "HeadReportShell");
-  const locale = useAppLocale();
-  const tHead = useTranslations("headReports");
   const activeDisplayed = displayed?.status === "active" ? displayed : undefined;
   const publication = useReportPublication(history, displayed);
-  const headerSummary = useMemo<HeadSlidesHeaderSummary | undefined>(() => {
-    if (!activeDisplayed) return undefined;
-    const weekLabel =
-      locale === "ru"
-        ? formatWeekLabel(activeDisplayed.periodStart, locale)
-        : (activeDisplayed.weekLabel ?? formatWeekLabel(activeDisplayed.periodStart, locale));
-    const dateRange = formatPeriodRangeWithYear(
-      activeDisplayed.periodStart,
-      activeDisplayed.periodEnd,
-      locale,
-    );
-    return {
-      periodLabel: joinPeriodLabel(weekLabel, dateRange, locale),
-      lifecycleLabel: lifecycleLabelFor(activeDisplayed, tHead),
-      submitted:
-        typeof activeDisplayed.submissionCount === "number" ? activeDisplayed.submissionCount : 0,
-      total: typeof activeDisplayed.totalLeads === "number" ? activeDisplayed.totalLeads : 0,
-    };
-  }, [activeDisplayed, locale, tHead]);
+  const headerSummary = useHeadSlidesSummary(activeDisplayed);
   // Slides mode shares the document header, including the browser tab title;
   // document mode sets the same title inside WeeklyReportPage.
   useReportDocumentTitle(mode === "slides" ? activeDisplayed : undefined);
@@ -230,6 +236,17 @@ export function HeadReportShell({ reportId, mode, authorId }: HeadReportShellPro
     />
   );
 
+  const controls = buildReportPageControls({
+    audience: "head",
+    basePath: HEAD_REPORT_ROUTE,
+    reportId,
+    urlState,
+    periods,
+    historyError,
+    historyLoading: isLoading,
+    historyTruncated,
+  });
+
   if (missingReport) return missingReport;
 
   return (
@@ -248,6 +265,7 @@ export function HeadReportShell({ reportId, mode, authorId }: HeadReportShellPro
       isLoading={isLoading}
       exportPdf={exportPdf}
       contextControls={contextControls}
+      controls={controls}
       headerSummary={headerSummary}
       publication={publication}
     />

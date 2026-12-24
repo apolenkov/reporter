@@ -13,6 +13,7 @@ import { invalidateAdmin } from "../../../../shared/lib/query/cache-keys";
 import { isRecordChangedError } from "../../../../shared/lib/trpc/trpc";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
 import { ConfirmDeleteDialog } from "../../../../shared/ui/dialogs/confirm-delete-dialog";
+import { SetupEmptyState } from "../../../../shared/ui/feedback/admin-states/setup-empty-state";
 import { expectedUpdatedAtField } from "../../model/admin-form-inputs";
 import type {
   AdminGroupView,
@@ -239,9 +240,16 @@ export function GroupsTab({ groups, users, products }: GroupsTabProps): JSX.Elem
           onRestore={commands.restore}
         />
 
-        {filters.filteredGroups.length === 0 && (
-          <EmptyState title={groups.length > 0 ? t("groups.emptySearch") : t("groups.empty")} />
-        )}
+        {filters.filteredGroups.length === 0 &&
+          (groups.length > 0 ? (
+            <EmptyState title={t("groups.emptySearch")} />
+          ) : (
+            <SetupEmptyState
+              title={t("groups.empty")}
+              addLabel={t("groups.add")}
+              onAdd={() => commands.openDialog(null)}
+            />
+          ))}
       </div>
 
       {dialog.showDialog && (

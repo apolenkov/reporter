@@ -43,7 +43,8 @@ describe("SetupSteps", () => {
   it("does not count an inactive Reporter", () => {
     render(<SetupSteps snapshot={{ ...EMPTY, groups: [GROUP], users: [reporter(false)] }} />);
 
-    expect(screen.getByRole("link", { name: "Create a group, done" })).toBeInTheDocument();
+    expect(screen.getAllByRole("listitem")[0]).toHaveTextContent("Create a group, done");
+    expect(screen.queryByRole("link", { name: /create a group/i })).toBeNull();
     expect(currentStep()).toHaveTextContent("Add people and assign Reporters");
   });
 

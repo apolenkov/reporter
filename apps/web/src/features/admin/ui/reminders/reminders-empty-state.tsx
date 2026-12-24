@@ -30,7 +30,7 @@ export function RemindersEmptyState({
       action={
         <Button type="button" onClick={onCreate}>
           <PlusIcon />
-          {t("reminders.empty.createFirst")}
+          {t("reminders.newButton")}
         </Button>
       }
     />

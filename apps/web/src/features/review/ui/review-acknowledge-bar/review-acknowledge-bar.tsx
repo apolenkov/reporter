@@ -151,8 +151,9 @@ function AcknowledgeGroupControl({
     <div className="flex flex-wrap items-center gap-2">
       <Button
         type="button"
-        variant="outline"
-        size="sm"
+        variant="ghost"
+        size="touch"
+        className="px-0 text-left font-semibold text-[var(--color-brand-accent)] hover:underline"
         onClick={() => ackMut.mutate({ reportId, groupId: group.groupId })}
         disabled={acknowledged || rosterUnavailable}
         busy={ackMut.isPending || rosterLoading}

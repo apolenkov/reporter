@@ -52,8 +52,14 @@ function PeriodsContent(props: AdminPanelContentProps) {
   if (props.settingsError) {
     return <AdminQueryIssue description={t(LOAD_SETTINGS_ERROR)} onRetry={props.retrySettings} />;
   }
+  // The list works without the snapshot; only the empty block's next step needs it.
   return props.settings ? (
-    <PeriodsTab timeZone={props.settings.defaultTimezone} />
+    <>
+      {props.snapshotError && (
+        <AdminQueryIssue description={t("shell.loadAdminError")} onRetry={props.retrySnapshot} />
+      )}
+      <PeriodsTab timeZone={props.settings.defaultTimezone} />
+    </>
   ) : (
     <AdminTabSkeleton variant={TABLE_SKELETON} />
   );

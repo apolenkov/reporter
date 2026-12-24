@@ -112,7 +112,8 @@ describe("ActivityRecordDetails", () => {
       name: /Activity details unavailable.*details.*Lead/i,
     });
     expect(disclosure).toHaveAttribute("aria-expanded", "false");
-    expect(disclosure).toHaveTextContent("Risks & Blockers 1");
+    // The arrow shows no counters; they are read out with its name.
+    expect(disclosure).toHaveAccessibleName(/Risks & Blockers 1/);
     expect(screen.queryByText("Problem")).not.toBeInTheDocument();
     await userEvent.click(disclosure);
     expect(disclosure).toHaveAttribute("aria-expanded", "true");

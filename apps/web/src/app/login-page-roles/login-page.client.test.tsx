@@ -231,6 +231,7 @@ describe("The way back to the requested page", () => {
   afterEach(() => {
     replaceSpy.mockReset();
     window.sessionStorage.clear();
+    window.localStorage.clear();
     vi.unstubAllGlobals();
   });
 
@@ -243,9 +244,24 @@ describe("The way back to the requested page", () => {
   it.each([
     ["next=%2Freports%2Fone&reason=session-ended", /Your session has ended/],
     ["next=%2Freports%2Fone", /we will open the page you asked for/],
+    ["next=%2Freports%2Fone&reason=expired", /we will open the page you asked for/],
   ])("says why sign-in is shown: %s", async (query, text) => {
     await renderLogin(query);
     expect(screen.getByRole("status")).toHaveTextContent(text);
+  });
+
+  it("says the session ended when no refused request could say it", async () => {
+    window.localStorage.setItem("weeklyreport:signedIn", "1");
+    await renderLogin("next=%2Freports%2Fone");
+    expect(screen.getByRole("status")).toHaveTextContent(/Your session has ended/);
+  });
+
+  it("leads the developer sign-in back to the asked tab", async () => {
+    vi.stubEnv("NEXT_PUBLIC_AUTH_STUB", "true");
+    await renderLogin("next=%2Fhead%2Fdashboard%3Ftab%3Drisks");
+    expect(screen.getByTestId("primary-cta").getAttribute("href")).toContain(
+      "redirect=%2Fhead%2Fdashboard%3Ftab%3Drisks",
+    );
   });
 
   it("says nothing extra on a plain visit", async () => {

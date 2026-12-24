@@ -4,13 +4,12 @@ import type { AppLocale } from "../../../../../i18n/config";
 import { isHeadLike, isLead } from "../../../../../shared/lib/auth/role-predicates";
 import { joinPeriodLabel } from "../../../../../shared/lib/format/format-date";
 import {
-  type LeadOverviewRow,
   mapWeeklyReport,
   mapWeeklyReportLeadGroups,
-  mapWeeklyReportLeadOverview,
   reportHasContent,
   type ReportPeriod,
   type WeeklyPortfolioProduct,
+  type WeeklyProductReport,
 } from "../../../../report-sections";
 import {
   buildReviewModel,
@@ -40,7 +39,8 @@ export interface WeeklyReportPageView {
   readonly total: number;
   readonly pendingCount: number;
   readonly portfolio: WeeklyPortfolioProduct[];
-  readonly leadOverviewRows: LeadOverviewRow[];
+  /** Every product with drafts counted in, whatever the section filter shows. */
+  readonly allProducts: WeeklyProductReport[];
   readonly reviewModel: ReviewModel;
   readonly accordion: AccordionModel;
   readonly reviewEnabled: boolean;
@@ -102,7 +102,6 @@ function deriveReviewSurface(
 
   return {
     reviewModel,
-    leadOverviewRows: mapWeeklyReportLeadOverview(fullLeadGroups),
     reviewEnabled,
     submittedOnly,
     // Read|Review offered only when the caller can act on ≥1 section (server-stamped).
@@ -211,6 +210,7 @@ export function buildWeeklyReportPageView(
     ...derivePeriodFacet(view.period, locale),
     ...progress,
     ...reviewSurface,
+    allProducts: view.products,
     portfolio: reviewSurface.reviewEnabled
       ? withDraftNotes(view.portfolio, reportData, locale)
       : view.portfolio,

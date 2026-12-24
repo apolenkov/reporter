@@ -2,7 +2,6 @@ import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
-import { HEAD_DEPARTMENT_LABEL } from "../../head/head-report-chrome";
 import { makeWeeklyReportData } from "../tests/weekly-report-page-harness";
 import { renderWeeklyReportPage } from "../weekly-report-content/weekly-report-page-test-harness";
 
@@ -12,68 +11,69 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/head/report",
 }));
 
-describe("Head report lifecycle context parity", () => {
+describe("Head report header status", () => {
   it.each([
-    ["open", false, "Live", "Live · 4 of 6 reporters submitted. Data may still change"],
-    ["published", false, "Published", "Published · 4 of 6 reporters submitted"],
-    ["published", true, "Archived", "Archived · 4 of 6 reporters submitted"],
-  ] as const)("keeps neutral detail for %s, archived %s", async (status, archived, label, text) => {
-    renderWeeklyReportPage(makeWeeklyReportData(status, { archived }), {
-      headerContextLabel: HEAD_DEPARTMENT_LABEL,
-    });
-    const badge = (await screen.findByText(label)).parentElement;
-    if (!(badge instanceof HTMLElement)) throw new TypeError("expected status badge");
-    expect(badge).toHaveTextContent(text);
-    expect(screen.getByText("Portfolio report")).toBeInTheDocument();
-    expect(screen.queryByText("Live portfolio review")).not.toBeInTheDocument();
+    ["open", false, "in progress, data will still change"],
+    ["published", false, "Published"],
+    ["published", true, "Archived"],
+  ] as const)("says where a %s report stands, archived %s", async (status, archived, text) => {
+    renderWeeklyReportPage(makeWeeklyReportData(status, { archived }));
+
+    const line = await screen.findByTestId("report-page-status");
+    expect(line).toHaveTextContent(`Summary report · ${text}`);
+    expect(line).toHaveTextContent(
+      status === "open" ? "Submitted 4 of 6 leads" : "4 of 6 reporters submitted",
+    );
   });
 
-  it("does not change portfolio context when entering Review", async () => {
+  it("keeps the state line when entering Review", async () => {
     const initial = makeWeeklyReportData("open");
-    renderWeeklyReportPage(
-      {
-        ...initial,
-        leadSections: initial.leadSections.map((section) => ({
-          ...section,
-          canReview: true,
-        })),
-      },
-      { headerContextLabel: HEAD_DEPARTMENT_LABEL },
-    );
+    renderWeeklyReportPage({
+      ...initial,
+      leadSections: initial.leadSections.map((section) => ({ ...section, canReview: true })),
+    });
     await userEvent.click(await screen.findByRole("button", { name: "Review" }));
-    expect(screen.getByText("Portfolio report")).toBeInTheDocument();
-    const badge = screen.getByText("Live").parentElement;
-    if (!(badge instanceof HTMLElement)) throw new TypeError("expected status badge");
-    expect(badge).toHaveTextContent("Live · 4 of 6 reporters submitted. Data may still change");
+
+    expect(screen.getByTestId("report-page-status")).toHaveTextContent(
+      "in progress, data will still change",
+    );
     expect(screen.getAllByRole("button", { name: /^Approve / })).toHaveLength(1);
   });
 
-  it("shows approved and reopen-request totals for the head when provided", async () => {
-    renderWeeklyReportPage(
-      {
-        ...makeWeeklyReportData("open"),
-        publicationReadiness: { approved: 3, reopenRequests: 1 },
-      },
-      { headerContextLabel: HEAD_DEPARTMENT_LABEL },
-    );
-    const badge = (await screen.findByText("Live")).parentElement;
-    if (!(badge instanceof HTMLElement)) throw new TypeError("expected status badge");
-    expect(badge).toHaveTextContent(
-      "Live · 4 of 6 reporters submitted · approved 3 sections · reopen requests 1. Data may still change",
+  it("counts reviewed sections and return requests, and draws no zero requests", async () => {
+    renderWeeklyReportPage({
+      ...makeWeeklyReportData("open"),
+      publicationReadiness: { approved: 3, reopenRequests: 0 },
+    });
+
+    const line = await screen.findByTestId("report-page-status");
+    expect(line).toHaveTextContent("Reviewed 3 sections");
+    expect(line).not.toHaveTextContent("Return requests");
+  });
+
+  it("leads from the return requests to the dashboard block that answers them", async () => {
+    renderWeeklyReportPage({
+      ...makeWeeklyReportData("open"),
+      publicationReadiness: { approved: 0, reopenRequests: 1 },
+    });
+
+    expect(await screen.findByRole("link", { name: "Return requests: 1" })).toHaveAttribute(
+      "href",
+      "/head/dashboard#reopen-requests-block",
     );
   });
 
-  it("shows the publication date and optional publisher on a published report", async () => {
+  it("shows the publication date and the publisher on a published report", async () => {
     renderWeeklyReportPage(makeWeeklyReportData("published"), {
-      headerContextLabel: HEAD_DEPARTMENT_LABEL,
       publication: {
         publishedAt: new Date("2026-04-20T10:00:00.000Z"),
         publishedByName: "Ivanov Ivan",
         timeZone: "UTC",
       },
     });
-    const badge = (await screen.findByText(/^Published Apr 20/u)).parentElement;
-    if (!(badge instanceof HTMLElement)) throw new TypeError("expected status badge");
-    expect(badge).toHaveTextContent("Published Apr 20, Ivanov I. · 4 of 6 reporters submitted");
+
+    expect(await screen.findByTestId("report-page-status")).toHaveTextContent(
+      "Published Apr 20, Ivanov I.",
+    );
   });
 });

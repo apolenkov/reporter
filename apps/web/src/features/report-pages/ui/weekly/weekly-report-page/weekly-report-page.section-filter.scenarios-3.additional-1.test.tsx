@@ -27,10 +27,12 @@ vi.mock("next/navigation", () => ({
 // @vitest-environment jsdom
 // @vitest-environment jsdom
 import { screen, waitForElementToBeRemoved } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 
 import { makeWeeklyReportData, REPORT_ID } from "../tests/weekly-report-page-harness";
-import { renderWeeklyReportPage } from "../weekly-report-content/weekly-report-page-test-harness";
+import {
+  renderWeeklyReportPage,
+  showAllSections,
+} from "../weekly-report-content/weekly-report-page-test-harness";
 import { AUTHOR_ID_B } from "./weekly-report-page.section-filter.test-support";
 describe("WeeklyReportPage — Submitted/All filter + anti-empty-state (§7) — 5", () => {
   beforeEach(() => {
@@ -41,7 +43,7 @@ describe("WeeklyReportPage — Submitted/All filter + anti-empty-state (§7) —
   async function waitForReadyPage(): Promise<void> {
     await waitForElementToBeRemoved(() => screen.queryByTestId("weekly-report-skeleton"));
   }
-  it("an activity-only draft section (no draft product content) still surfaces the 'N in draft — Show all' signal", async () => {
+  it("an activity-only draft section (no draft product content) still offers all sections", async () => {
     // draftCount must count activity content, not only product groupings —
     // otherwise an activity-only draft is invisible to the recovery signal.
     renderWeeklyReportPage({
@@ -77,11 +79,11 @@ describe("WeeklyReportPage — Submitted/All filter + anti-empty-state (§7) —
 
     // The signal surfaces (not the misleading empty-state), and clicking
     // "Show all" reveals the activity-only draft section.
-    expect(screen.getByTestId("draft-hidden-signal")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Submitted only" })).toBeInTheDocument();
     expect(screen.queryByTestId("empty-report-state")).not.toBeInTheDocument();
     expect(screen.queryByTestId("activity-status-strip")).not.toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole("button", { name: /show all/i }));
+    await showAllSections();
     expect(await screen.findByTestId("activity-status-strip")).toBeInTheDocument();
     expect(screen.getByText("Draft-only activity note")).toBeInTheDocument();
   });
@@ -103,7 +105,8 @@ describe("WeeklyReportPage — Submitted/All filter + anti-empty-state (§7) —
 
     expect(await screen.findByTestId("empty-report-state")).toBeInTheDocument();
     // No draft is hidden and the toggle lives in the (unrendered) body branch.
-    expect(screen.queryByTestId("draft-hidden-signal")).not.toBeInTheDocument();
-    expect(screen.queryByRole("group", { name: "Section filter" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /Submitted only|All sections/ }),
+    ).not.toBeInTheDocument();
   });
 });

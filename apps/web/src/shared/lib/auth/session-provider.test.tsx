@@ -79,6 +79,18 @@ afterEach(() => {
 });
 
 describe("SessionProvider + useSession", () => {
+  it.each([
+    ["a signed-in person", session, "1"],
+    ["a signed-out visitor", null, null],
+  ])("marks the browser only for %s", async (_who, answer, mark) => {
+    window.localStorage.removeItem("weeklyreport:signedIn");
+    const { Wrapper } = buildHarness(() => answer);
+    const { result } = renderHook(() => useSession(), { wrapper: Wrapper });
+
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(window.localStorage.getItem("weeklyreport:signedIn")).toBe(mark);
+  });
+
   it("returns loading state while auth.me is in flight", () => {
     const { Wrapper } = buildHarness(() => new Promise<UserSession>(() => undefined));
     const { result } = renderHook(() => useSession(), { wrapper: Wrapper });
@@ -343,7 +355,8 @@ describe("SessionProvider dev resume persistence boundary", () => {
       const { Wrapper } = buildHarness();
       const { result } = renderHook(() => useSession(), { wrapper: Wrapper });
       await waitFor(() => expect(result.current.isAuthenticated).toBe(true));
-      expect(write).not.toHaveBeenCalled();
+      // The bare signed-in mark holds no personal data; nothing else is written.
+      expect(write.mock.calls).toEqual([["weeklyreport:signedIn", "1"]]);
       expect(window.localStorage.getItem(LAST_ROLE_STORAGE_KEY)).toBeNull();
     },
   );

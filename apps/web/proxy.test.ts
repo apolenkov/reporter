@@ -61,6 +61,8 @@ describe("apps/web/src/proxy.ts — auth guard", () => {
     expect(location).toContain("/?next=");
     // %2F is the URL-encoded form of /
     expect(location).toMatch(/next=%2Freporter%2Freport/);
+    // A first visit looks the same here, so the proxy names no reason.
+    expect(location).not.toContain("reason=");
   });
 
   it("preserves query string in next= param", () => {

@@ -65,8 +65,22 @@ describe("isQuietLeadPage", () => {
     expect(isQuietLeadPage({ role, pathname: "/head/dashboard", mode: null })).toBe(true);
   });
 
+  it.each(["head", "admin"] as const)("steps back for the %s on a week's report", (role) => {
+    expect(isQuietLeadPage({ role, pathname: "/head/report/abc", mode: null })).toBe(true);
+  });
+
+  it("steps back for the viewer on one report", () => {
+    expect(isQuietLeadPage({ role: "viewer", pathname: "/reports/abc", mode: null })).toBe(true);
+  });
+
   it.each([
+    ["viewer", "/reports", null],
+    ["viewer", "/reports/trends", null],
+    ["viewer", "/reports/latest", null],
+    ["viewer", "/reports/abc", "slides"],
     ["head", "/head/report", null],
+    ["head", "/head/report/abc", "slides"],
+    ["viewer", "/head/report/abc", null],
     ["viewer", "/head/dashboard", null],
     ["lead", "/head/dashboard", null],
     ["lead", "/reporter/report", "slides"],

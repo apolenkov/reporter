@@ -1,10 +1,9 @@
 import type { ReportSectionReadModel } from "@weeklyreport/shared";
 import { describe, expect, it, vi } from "vitest";
 
-import { ActivityStatusStrip } from "../../../report-sections";
 import type { AccordionReviewContext } from "../../../review";
-import { ReviewedRow } from "../../../review";
 import { AccordionSections } from "../product/accordion-sections";
+import { DirectionsCard } from "../report-page/directions-card";
 import { report } from "./weekly-report-comment-drafts.test-support";
 vi.mock("../../../../shared/lib/query/cache-keys", () => ({
   invalidateReview: vi.fn(),
@@ -27,22 +26,26 @@ vi.mock("../../../../shared/lib/trpc/trpc-context", () => ({
 }));
 vi.mock("./weekly-report-content/weekly-report-page-content", () => ({
   AcknowledgeSurface: () => null,
-  ReportOverviewBand: () => null,
   ReviewModeVerdictSurface: () => null,
-  ReportAccordionBody: ({
-    scope,
+  ReportLeadBody: ({
     review,
     activitySections,
   }: {
-    readonly scope: string;
     readonly review: AccordionReviewContext | undefined;
     readonly activitySections: readonly ReportSectionReadModel[];
   }) => (
-    <div key={scope}>
-      {scope === "lead" ? (
-        <ActivityStatusStrip sections={activitySections} Row={ReviewedRow} review={review} />
-      ) : null}
-      <AccordionSections key={scope} report={report} review={review} showNeedsAttention={false} />
+    <div key="lead">
+      <DirectionsCard sections={activitySections} review={review} />
+      <AccordionSections report={report} review={review} showNeedsAttention={false} />
+    </div>
+  ),
+}));
+vi.mock("../report-page/product-list-card", () => ({
+  REPORT_CARD_CLASS: "",
+  SubmissionFilterMenu: () => null,
+  ProductListCard: ({ review }: { readonly review: AccordionReviewContext | undefined }) => (
+    <div key="product">
+      <AccordionSections report={report} review={review} showNeedsAttention={false} />
     </div>
   ),
 }));

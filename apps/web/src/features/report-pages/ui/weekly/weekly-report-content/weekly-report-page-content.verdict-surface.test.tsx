@@ -10,7 +10,7 @@ import { TRPCProxyContext } from "../../../../../shared/lib/trpc/trpc-context";
 import { createMockTRPC } from "../../../../../test-utils/mock-trpc";
 import { makeReportSectionFixture } from "../../../../../test-utils/report-section-fixtures";
 import type { ReviewModel } from "../../../../review";
-import { ReportAccordionBody, ReviewModeVerdictSurface } from "./weekly-report-page-content";
+import { ReportLeadBody, ReviewModeVerdictSurface } from "./weekly-report-page-content";
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
@@ -70,11 +70,7 @@ describe("ReviewModeVerdictSurface", () => {
               reviewMode="review"
             />
           ) : (
-            <ReportAccordionBody
-              scope="lead"
-              products={[]}
-              portfolio={[]}
-              includesDrafts={false}
+            <ReportLeadBody
               leadGroups={[{ id: "ada", name: "Ada Lovelace", products: [] }]}
               focusedProductId={undefined}
               scrollTargetProductId={undefined}
@@ -110,11 +106,7 @@ describe("ReviewModeVerdictSurface", () => {
     render(
       <QueryClientProvider client={new QueryClient()}>
         <TRPCProxyContext.Provider value={proxy}>
-          <ReportAccordionBody
-            scope="lead"
-            products={[]}
-            portfolio={[]}
-            includesDrafts={false}
+          <ReportLeadBody
             leadGroups={[{ id: "ada", name: "Ada Lovelace", products: [] }]}
             focusedProductId={undefined}
             scrollTargetProductId={undefined}

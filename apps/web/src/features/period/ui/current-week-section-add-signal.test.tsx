@@ -62,6 +62,16 @@ describe("CurrentWeekSection — addSignal snapshot regression", () => {
     expect(screen.getByLabelText<HTMLSelectElement>("Parent").value).toBe(`product:${product.id}`);
   });
 
+  it("sends a lead without assignments to the admin", () => {
+    render(<CurrentWeekSection items={[]} products={[]} />);
+
+    expect(
+      screen.getByText(
+        "No current-week items yet. Ask an admin to assign you a product or activity.",
+      ),
+    ).toBeInTheDocument();
+  });
+
   it("does not open from the signal without a product or activity parent", () => {
     const { rerender } = render(<CurrentWeekSection items={[]} products={[]} addSignal={0} />);
 
