@@ -211,7 +211,10 @@ void test("Head Read history, Slides, draft opt-in and period changes follow URL
     session,
   );
   await waitButton(`Approve ${fixture.authorName}`, { session });
-  await findRole("button", "Submitted only", "click", { session });
+  const filter = oneRef(await snapshot(session), "button", "Submitted only");
+  await centerControl(filter, session);
+  await command(["focus", filter], session);
+  await command(["press", "Enter"], session);
   await waitSnapshot(
     (data) => refsByRole(data, "menuitem", "All sections").length === 1,
     "Section filter menu opens",
