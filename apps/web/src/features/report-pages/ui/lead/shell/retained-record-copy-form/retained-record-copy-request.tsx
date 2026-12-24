@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { AUTHORING_ROLES } from "@weeklyreport/shared";
 import { Button } from "@weeklyreport/ui/components/ui/button";
+import { ErrorState } from "@weeklyreport/ui/components/ui/data/states";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { type JSX, useState } from "react";
 
@@ -117,20 +118,19 @@ function CopySourceRequest({
     return <CopySourceLoading paused={query.fetchStatus === "paused"} onDismiss={onDismiss} />;
   if (query.isError)
     return (
-      <div role="alert" className="space-y-2 text-sm">
-        <p>{t("overview.retained.loadFailed")}</p>
-        <Button
-          type="button"
-          onClick={() => {
-            void query.refetch().catch(() => undefined);
-          }}
-        >
-          {t("overview.retained.retrySource")}
-        </Button>
-        <Button type="button" variant="outline" onClick={onDismiss}>
-          {t(RETAINED_DISMISS)}
-        </Button>
-      </div>
+      <ErrorState
+        size="compact"
+        title={t("overview.retained.loadFailed")}
+        retryLabel={t("overview.retained.retrySource")}
+        onRetry={() => {
+          void query.refetch().catch(() => undefined);
+        }}
+        action={
+          <Button type="button" variant="outline" size="sm" onClick={onDismiss}>
+            {t(RETAINED_DISMISS)}
+          </Button>
+        }
+      />
     );
   const copy = readRetainedRecordCopy(query.data, source);
   if (!copy || query.data.status !== "available")

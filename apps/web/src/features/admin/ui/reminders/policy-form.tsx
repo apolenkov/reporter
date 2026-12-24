@@ -113,7 +113,7 @@ export function PolicyForm(props: PolicyFormProps): JSX.Element {
       ref={regionRef}
       tabIndex={-1}
       role="group"
-      aria-label={props.editing ? t("reminders.form.editAria") : t("reminders.form.newAria")}
+      aria-label={props.editing ? t("reminders.form.editAria") : t("reminders.newButton")}
       data-testid="policy-form"
       className="rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-surface-empty)] p-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
     >
