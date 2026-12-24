@@ -30,7 +30,7 @@ const MAIN_READY =
 const BODY_READY =
   "document.body.textContent.trim().length > 40 && !document.querySelector('.skeleton, .animate-pulse')";
 
-export type ScreenReady = Readonly<{ fn: string }> | Readonly<{ text: string }>;
+type ScreenReady = Readonly<{ fn: string }> | Readonly<{ text: string }>;
 
 /** One screen: an id names its files, a session logs in, a path opens it. */
 export interface Screen {
