@@ -61,14 +61,15 @@ export function RevokeLeadButton({
       <Button
         type="button"
         variant="destructive-outline"
-        size="xs"
+        size="touch"
+        className="rounded-[var(--radius)]"
         busy={mutation.isPending}
         onClick={requestConfirmation}
         aria-label={mutation.isPending ? undefined : revokeAria}
         title={revokeAria}
         data-testid="revoke-lead-button"
       >
-        {!mutation.isPending && <RotateCcw size={12} strokeWidth={2} aria-hidden="true" />}
+        {!mutation.isPending && <RotateCcw strokeWidth={2} aria-hidden="true" className="size-4" />}
         <span>{mutation.isPending ? t("actions.revoking") : t("actions.revoke")}</span>
       </Button>
 

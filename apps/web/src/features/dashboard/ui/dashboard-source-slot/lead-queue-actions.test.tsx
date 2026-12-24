@@ -144,7 +144,7 @@ describe("lead queue contextual actions", () => {
     );
     expect(reviewLink).toHaveClass(
       "min-h-[var(--touch-target-min)]",
-      "bg-[var(--color-brand-accent)]",
+      "text-[var(--color-brand-accent)]",
     );
     expectUncancelledModifiedClick(reviewLink, "ctrlKey");
     expectUncancelledModifiedClick(reviewLink, "metaKey");

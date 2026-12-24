@@ -61,7 +61,14 @@ describe("isQuietLeadPage", () => {
     expect(isQuietLeadPage({ role: "lead", pathname: path, mode: null })).toBe(true);
   });
 
+  it.each(["head", "admin"] as const)("steps back for the %s on the dashboard", (role) => {
+    expect(isQuietLeadPage({ role, pathname: "/head/dashboard", mode: null })).toBe(true);
+  });
+
   it.each([
+    ["head", "/head/report", null],
+    ["viewer", "/head/dashboard", null],
+    ["lead", "/head/dashboard", null],
     ["lead", "/reporter/report", "slides"],
     ["lead", "/reports", null],
     ["lead", "/reports/trends", null],
@@ -84,6 +91,10 @@ describe("quiet header", () => {
 
     expect(screen.getAllByTestId("nav-identity")).toHaveLength(1);
     expect(screen.getByTestId("nav-identity").tagName).toBe("BUTTON");
+    // The dots say that the name opens a menu.
+    expect(
+      within(screen.getByTestId("nav-identity")).getByTestId("nav-identity-more"),
+    ).toBeVisible();
     expect(screen.queryByTestId("nav-accent")).not.toBeInTheDocument();
   });
 
@@ -92,6 +103,30 @@ describe("quiet header", () => {
 
     expect(html.split('data-testid="nav-identity"')).toHaveLength(2);
   });
+
+  it.each([
+    ["quiet", 2],
+    ["default", 1],
+  ] as const)(
+    "takes no press on the %s menu button until the page script works",
+    (appearance, buttons) => {
+      const server = document.createElement("div");
+      server.innerHTML = renderToString(
+        <QueryClientProvider client={new QueryClient()}>
+          <NavBar appearance={appearance} />
+        </QueryClientProvider>,
+      );
+      const triggers = (root: HTMLElement) => [
+        ...root.querySelectorAll('[aria-haspopup="dialog"][aria-expanded]'),
+      ];
+
+      expect(triggers(server)).toHaveLength(buttons);
+      for (const trigger of triggers(server)) expect(trigger).toBeDisabled();
+      const { container } = render(<NavBar appearance={appearance} />);
+      expect(triggers(container)).toHaveLength(buttons);
+      for (const trigger of triggers(container)) expect(trigger).toBeEnabled();
+    },
+  );
 
   it("opens the full menu by name and gives the focus back to the name", async () => {
     const user = userEvent.setup();

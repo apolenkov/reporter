@@ -8,13 +8,14 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@weeklyreport/ui/components/ui/sheet/sheet";
-import { Menu } from "lucide-react";
+import { Ellipsis, Menu } from "lucide-react";
 import { type JSX, type MouseEvent, useRef, useState } from "react";
 
 import { QuickJumpNavEntry } from "../../../features/keyboard-commands";
 import { LocaleSwitcher } from "../../../i18n/locale-switcher";
 import { useTranslations } from "../../../i18n/provider";
 import { ThemeGroup } from "../../../theme/theme-switcher";
+import { useHydratedClient } from "../../hooks/browser/use-hydrated-client";
 import { requestQuickJump } from "../../lib/keyboard/keyboard-events";
 import { HintTooltip } from "../../ui/report-shell/reason-tooltip";
 import { MobileNavLinks } from "./mobile-nav-links";
@@ -69,11 +70,14 @@ function QuietTriggers({
   readonly onOpen: (event: MouseEvent<HTMLButtonElement>) => void;
 }) {
   const t = useTranslations("nav");
+  const hydrated = useHydratedClient();
   return (
     <>
       <button
         type="button"
-        className="hidden min-h-11 min-w-0 items-center rounded-sm px-2 text-compact font-medium text-[var(--color-muted-foreground)] hover:text-[var(--color-foreground)] xl:inline-flex"
+        // Until the page script works the press would be lost.
+        disabled={!hydrated}
+        className="hidden min-h-11 min-w-0 items-center gap-1.5 rounded-sm px-2 text-compact font-medium text-[var(--color-muted-foreground)] hover:text-[var(--color-foreground)] xl:inline-flex"
         aria-haspopup="dialog"
         aria-expanded={open}
         data-testid="nav-identity"
@@ -81,10 +85,17 @@ function QuietTriggers({
       >
         <span className="truncate">{shortNameFromName(userName)}</span>
         <span className="sr-only">{` — ${t(MENU_TITLE)}`}</span>
+        <Ellipsis
+          size={18}
+          className="shrink-0"
+          aria-hidden="true"
+          data-testid="nav-identity-more"
+        />
       </button>
       <HintTooltip content={t(MENU_TITLE)} openOnClick={false}>
         <button
           type="button"
+          disabled={!hydrated}
           className="inline-flex size-11 shrink-0 items-center justify-center rounded-sm text-[var(--color-foreground)] xl:hidden"
           aria-label={t("menu.open")}
           aria-haspopup="dialog"
@@ -100,9 +111,11 @@ function QuietTriggers({
 
 function DefaultTrigger() {
   const t = useTranslations("nav");
+  const hydrated = useHydratedClient();
   return (
     <HintTooltip content={t(MENU_TITLE)} openOnClick={false}>
       <SheetTrigger
+        disabled={!hydrated}
         className="inline-flex size-11 shrink-0 items-center justify-center rounded-[var(--radius-pill)] border border-[var(--color-input)] bg-[var(--color-card)] text-[var(--color-foreground)] transition-colors hover:border-[var(--color-brand-accent)] xl:hidden"
         aria-label={t("menu.open")}
       >

@@ -300,6 +300,7 @@ const folderTree: FolderTree = {
               "dashboard-source-slot": {},
               "reopen-requests-card": {},
               tests: {},
+              "week-page": {},
             },
           },
           "keyboard-commands": {

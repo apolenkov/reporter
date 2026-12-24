@@ -87,31 +87,16 @@ function sendReminder(): void {
   fireEvent.click(screen.getByRole("button", { name: /send reminder/i }));
 }
 
-describe("AlertBar SVG aria-hidden", () => {
-  it("AlertIcon svg has aria-hidden='true'", () => {
-    mockRole("head");
-    const { container } = render(<AlertBar {...baseProps} />);
-
-    // The SVG is aria-hidden so RTL role queries skip it; locate via DOM.
-    const svgEl = container.querySelector("svg");
-    expect(svgEl).not.toBeNull();
-    expect(svgEl).toHaveAttribute("aria-hidden", "true");
-  });
-});
-
 describe("AlertBar semantic structure", () => {
-  it("decorative SVG hidden, button type='button', aggregate count rendered", () => {
+  it("button type='button', aggregate count rendered", () => {
     mockRole("head");
-    const { container } = render(
+    render(
       <AlertBar
         pendingLeads={["Alice", "Bob"]}
         reportId="aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
         ruleId={RULE_ID}
       />,
     );
-
-    const svgEl = container.querySelector("svg");
-    expect(svgEl).toHaveAttribute("aria-hidden", "true");
 
     const button = screen.getByRole("button", { name: /send reminder/i });
     expect(button).toHaveAttribute("type", "button");

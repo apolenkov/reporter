@@ -121,6 +121,8 @@ export async function submitReport(currentCount = DEFAULT_CURRENT_ITEM_COUNT): P
 }
 
 async function confirmAndWait(confirmation: Scope, currentCount: number): Promise<void> {
+  // The dialog follows the press in the next render, so read it only once it is there.
+  await waitScope(confirmation);
   const contents = await roleText("alertdialog", confirmation.name);
   assert.match(contents, new RegExp(String.raw`${currentCount}\s*current week items`));
   assert.match(contents, /3\s*next week items/);

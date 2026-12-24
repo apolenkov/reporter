@@ -20,19 +20,6 @@ export interface BlockedAtRiskItem {
   readonly description: string;
 }
 
-export interface ProductGroup {
-  readonly productId: string;
-  readonly product: string;
-  readonly items: readonly BlockedAtRiskItem[];
-}
-
-export function groupByProduct(items: readonly BlockedAtRiskItem[]): readonly ProductGroup[] {
-  return [...Map.groupBy(items, (item) => item.productId)].flatMap(([productId, group]) => {
-    const first = group[0];
-    return first ? [{ productId, product: first.product, items: group }] : [];
-  });
-}
-
 export function escalationToBlockedItem(
   escalation: Exclude<Escalation, { readonly type: "unbacked_mark" }>,
   locale: AppLocale = "en",

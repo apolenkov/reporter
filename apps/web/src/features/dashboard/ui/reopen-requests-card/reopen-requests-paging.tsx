@@ -23,7 +23,7 @@ export function ReopenRequestsLoading(): JSX.Element {
   const t = useTranslations("headDashboard");
   return (
     <section
-      className="min-h-28 rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-card)] p-4"
+      className="min-h-28 border-t border-[var(--color-border-subtle)] py-3"
       role="status"
       aria-busy="true"
       aria-label={t("reopen.loadingAria")}

@@ -1,7 +1,6 @@
 "use client";
 
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Badge } from "@weeklyreport/ui/components/ui/badge";
 import { type ComponentProps, type JSX, useMemo } from "react";
 import { toast } from "sonner";
 
@@ -16,6 +15,7 @@ import {
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
 import { DashboardPanelIssue } from "../dashboard-panel-state";
 import { ReopenRequestRow } from "../dashboard-source-slot/reopen-request-row";
+import { REOPEN_BLOCK_ID } from "../week-page/reopen-kpi-tile";
 import {
   pendingCountLabel,
   ReopenRequestsLoading,
@@ -87,7 +87,7 @@ function ReopenRequestList({
   pendingDecision,
 }: ReopenRequestListProps) {
   return (
-    <ul className="space-y-3">
+    <ul>
       {requests.map((r) => (
         <ReopenRequestRow
           key={r.id}
@@ -120,6 +120,7 @@ function ReopenRequestsIssue({
     <div>
       <DashboardPanelIssue
         kind="leads"
+        nested
         testId="reopen-requests-error"
         title={t("reopen.unavailableTitle")}
         description={mutationErrorMessage(error, t("reopen.unavailableFallback"))}
@@ -132,13 +133,9 @@ function ReopenRequestsIssue({
 function ReopenRequestsHeader({ countLabel }: { readonly countLabel: string }) {
   const t = useTranslations("headDashboard");
   return (
-    <header className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-      <h2 className="text-base font-semibold text-[var(--color-foreground)]">
-        {t("reopen.title")}
-      </h2>
-      <Badge tone="atRisk" className="px-2 font-bold">
-        {countLabel}
-      </Badge>
+    <header className="sr-only">
+      <h3>{t("reopen.title")}</h3>
+      <span>{countLabel}</span>
     </header>
   );
 }
@@ -192,8 +189,9 @@ export function ReopenRequestsCard({
   return (
     <section
       ref={queueRef}
+      id={REOPEN_BLOCK_ID}
       tabIndex={-1}
-      className="rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-card)] p-4 shadow-[var(--shadow-card-elevated)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
+      className="scroll-mt-4 rounded-[var(--radius-sm)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
       aria-label={t("reopen.regionAria")}
     >
       <ReopenRequestsHeader countLabel={pendingCountLabel(countQuery, requests.length, locale)} />

@@ -35,10 +35,11 @@ export function RequestChangesButton({
         type="button"
         variant="destructive-outline"
         size="touch"
+        className="rounded-[var(--radius)]"
         onClick={() => setOpen(true)}
         aria-label={t("actions.requestChangesAria", { name: leadName })}
       >
-        <MessageSquareWarning aria-hidden="true" className="size-3.5" />
+        <MessageSquareWarning aria-hidden="true" className="size-4" />
         {t("actions.requestChanges")}
       </Button>
       {open ? (

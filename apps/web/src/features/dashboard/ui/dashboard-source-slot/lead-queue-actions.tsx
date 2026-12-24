@@ -28,14 +28,26 @@ function reportHref(reportId: string, leadId: string): string {
   return `${HEAD_REPORT_ROUTE}/${encodeURIComponent(reportId)}?authorId=${encodeURIComponent(leadId)}`;
 }
 
+export function reviewHref(reportId: string, leadId: string): string {
+  return `${reportHref(reportId, leadId)}&scope=lead&review=1`;
+}
+
+const TEXT_LINK_CLASS =
+  "inline-flex min-h-[var(--touch-target-min)] items-center text-sm font-semibold text-[var(--color-brand-accent)] underline-offset-4 hover:underline";
+
+const PILL_LINK_CLASS =
+  "inline-flex min-h-[var(--touch-target-min)] items-center rounded-[var(--radius)] border border-[var(--color-brand-accent)] bg-[var(--color-card)] px-4 py-2 text-sm font-semibold text-[var(--color-brand-accent)] transition-colors hover:bg-[var(--color-success)]";
+
 function QueueLink({
   href,
   action,
   leadName,
+  appearance = "pill",
 }: {
   readonly href: string;
   readonly action: "open" | "review";
   readonly leadName: string;
+  readonly appearance?: "pill" | "text" | undefined;
 }) {
   const t = useTranslations("headDashboard");
   const tc = useTranslations("common");
@@ -48,11 +60,7 @@ function QueueLink({
     <a
       href={href}
       aria-label={ariaLabel}
-      className={`inline-flex min-h-[var(--touch-target-min)] items-center rounded-[var(--radius-pill)] border border-[var(--color-brand-accent)] px-3 py-1.5 text-compact font-semibold transition-colors ${
-        isReview
-          ? "bg-[var(--color-brand-accent)] text-[var(--color-primary-foreground)] hover:bg-[var(--color-primary)]"
-          : "bg-[var(--color-card)] text-[var(--color-brand-accent)] hover:bg-[var(--color-success)]"
-      }`}
+      className={appearance === "text" ? TEXT_LINK_CLASS : PILL_LINK_CLASS}
     >
       {label}
     </a>
@@ -69,9 +77,10 @@ export function LeadPrimaryAction({
   if (action === "review" || action === "open") {
     return (
       <QueueLink
-        href={`${reportHref(reportId, lead.id)}${action === "review" ? "&scope=lead&review=1" : ""}`}
+        href={action === "review" ? reviewHref(reportId, lead.id) : reportHref(reportId, lead.id)}
         action={action}
         leadName={lead.name}
+        appearance="text"
       />
     );
   }
@@ -141,6 +150,7 @@ function SecondaryActionSet({
           leadId={lead.id}
           leadName={lead.name}
           onMutated={onMutated}
+          inDetail
         />
       ) : null}
       {actions.requestChanges ? (

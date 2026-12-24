@@ -141,6 +141,26 @@ beforeEach(() => {
 });
 
 describe("dashboard queue mutation transitions", () => {
+  it.each([
+    { place: "in the row", inDetail: false, icons: 0 },
+    { place: "under the arrow", inDetail: true, icons: 1 },
+  ])("gives the reminder a full touch target $place", ({ inDetail, icons }) => {
+    render(
+      <RemindLeadButton
+        reportId="10000000-0000-4000-8000-000000000001"
+        ruleId={RULE_ID}
+        leadId="20000000-0000-4000-8000-000000000001"
+        leadName="Alice Lead"
+        inDetail={inDetail}
+        onMutated={vi.fn()}
+      />,
+    );
+
+    const button = screen.getByRole("button", { name: "Remind Alice Lead" });
+    expect(button).toHaveClass("min-h-(--touch-target-min)");
+    expect(button.querySelectorAll("svg")).toHaveLength(icons);
+  });
+
   it("refreshes all queue sources after a per-lead reminder", () => {
     const onMutated = vi.fn();
     render(

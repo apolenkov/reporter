@@ -16,11 +16,24 @@ import { LEAD_FORM_FIXTURE, oneRef, waitButton, waitClosed } from "../../helpers
 import { scopeSnapshots } from "../../overview/snapshot-scope.js";
 import { clickIn, fillIn, namedScope, REQUEST_REOPEN_LABEL } from "./entry-controls.js";
 
+function queueItems(data: BrowserSnapshot): readonly BrowserSnapshot[] {
+  return scopeSnapshots(namedScope(data, { role: "region", name: "Review queue" }), "listitem");
+}
+
+const holdsLead = (block: BrowserSnapshot): boolean =>
+  block.snapshot.includes(LEAD_FORM_FIXTURE.leadDisplayName);
+
+/** The heading above the lead's row: it says whether the report is sent, reviewed or in progress. */
+export function headLeadGroup(data: BrowserSnapshot): string {
+  const items = queueItems(data);
+  const row = items.findIndex(holdsLead);
+  assert.notEqual(row, -1, "Expected the owning Lead in the Head queue");
+  const heading = items.slice(0, row).findLast((block) => block.snapshot.includes("heading "));
+  return heading?.snapshot ?? "";
+}
+
 export function headLeadRow(data: BrowserSnapshot): BrowserSnapshot {
-  const summary = namedScope(data, { role: "region", name: "Review queue" });
-  const rows = scopeSnapshots(summary, "listitem").filter((block) =>
-    block.snapshot.includes(LEAD_FORM_FIXTURE.leadDisplayName),
-  );
+  const rows = queueItems(data).filter(holdsLead);
   assert.equal(rows.length, 1, "Expected the owning Lead in the Head queue");
   const row = rows.at(0);
   assert(row);

@@ -33,7 +33,7 @@ function LeadCountGrid({ lead }: { readonly lead: LeadInfo }) {
           key={field.key}
           className="rounded-[var(--radius-sm)] bg-[var(--color-surface-muted)] p-2"
         >
-          <dt className="text-xs font-semibold uppercase tracking-wide text-[var(--color-muted-foreground)]">
+          <dt className="text-xs font-semibold text-[var(--color-muted-foreground)]">
             {t(field.key)}
           </dt>
           <dd className="mt-1 text-sm font-semibold text-[var(--color-foreground)]">
@@ -69,10 +69,9 @@ function LeadQueueFacts({ lead, now }: { readonly lead: LeadInfo; readonly now: 
         count: lead.reviews.length,
       }),
     ],
-    ["attention", t("queue.facts.attention"), lead.attentionLabel],
   ] as const;
   return (
-    <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
+    <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-3">
       {facts.map(([key, label, value]) => (
         <div key={key}>
           <dt className="text-xs text-[var(--color-muted-foreground)]">{label}</dt>
@@ -117,7 +116,7 @@ export function LeadQueueDetail({
   readonly now?: Date | undefined;
 }): JSX.Element {
   return (
-    <div id={detailId} className="border-t border-[var(--color-border)] px-3 py-4 sm:px-4">
+    <div id={detailId} className="border-t border-[var(--color-border-subtle)] py-4">
       <LeadCountGrid lead={lead} />
       <LeadQueueFacts lead={lead} now={now} />
       <MarkedProductList products={lead.markedProducts} />
