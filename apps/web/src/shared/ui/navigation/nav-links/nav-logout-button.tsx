@@ -6,7 +6,7 @@ import { type JSX, useState } from "react";
 import { toast } from "sonner";
 
 import { useTranslations } from "../../../../i18n/provider";
-import { logoutThenRedirect } from "../../../lib/auth/logout-then-redirect";
+import { LOGOUT_PATH, logoutThenRedirect } from "../../../lib/auth/logout-then-redirect";
 import { HintTooltip } from "../../report-shell/reason-tooltip";
 
 function LogoutIcon() {
@@ -57,11 +57,10 @@ export function NavLogoutButton({
 
   const button = (
     <Button
-      type="button"
+      type="submit"
       variant="outline"
       size={labelled ? "touch" : "icon-sm"}
       busy={pending}
-      onClick={logout}
       data-testid="nav-logout"
       aria-label={labelled ? undefined : label}
     >
@@ -69,5 +68,25 @@ export function NavLogoutButton({
       {labelled && label}
     </Button>
   );
-  return labelled ? button : <HintTooltip content={label}>{button}</HintTooltip>;
+  // A real form: pressed before the page script is ready, the browser itself posts it
+  // and the server signs the person out. The script then only adds progress and a refusal.
+  return (
+    <form
+      action={LOGOUT_PATH}
+      method="post"
+      className="contents"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (!pending) logout();
+      }}
+    >
+      {labelled ? (
+        button
+      ) : (
+        <HintTooltip content={label} openOnClick={false}>
+          {button}
+        </HintTooltip>
+      )}
+    </form>
+  );
 }
