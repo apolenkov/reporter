@@ -81,7 +81,8 @@ async function clickInLeadRow(role: string, name: string): Promise<void> {
 async function openProductPanel(product: string): Promise<void> {
   const session = headSession();
   const toggle = `[...document.querySelectorAll('button[data-product-accordion-toggle][id]')].find(button => button.querySelector('[data-part="title"]')?.textContent.includes(${JSON.stringify(product)}))`;
-  await command(["wait", "--fn", `Boolean(${toggle})`], session);
+  // The row button stays disabled until the page script is ready, so wait for that, not only for the row.
+  await command(["wait", "--fn", `(${toggle})?.disabled === false`], session);
   const { result } = await command(
     [
       "eval",
