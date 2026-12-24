@@ -29,7 +29,7 @@ const HEADER_PROBLEMS = `(() => {
   const root = document.documentElement;
   if (root.scrollWidth > root.clientWidth) problems.push('page scrolls sideways: ' + root.scrollWidth);
   const controls = [...document.querySelectorAll('header a, header button, [data-testid=nav-identity]')]
-    .filter(element => element.getClientRects().length > 0)
+    .filter(element => element.getClientRects().length > 0 && element.checkVisibility())
     .map(element => ({ name: element.textContent.trim() || element.getAttribute('aria-label'), box: element.getBoundingClientRect() }));
   controls.forEach(({ name, box }, index) => {
     if (box.left < 0 || box.right > root.clientWidth + 1) problems.push(name + ' leaves the screen');

@@ -1,7 +1,6 @@
 import { useEffect } from "react";
 
 import { useHydratedClient } from "../../../../../../shared/hooks/browser/use-hydrated-client";
-import { revealAndFocus } from "../../../../../../shared/ui/feedback/reveal-and-focus";
 
 // This-week entry lines carry `add:<unit>`; Next-week lines end in `:next`.
 const THIS_WEEK_ENTRY_SELECTOR =
@@ -22,7 +21,7 @@ export function skipLandingEntryFocus(): void {
 
 /**
  * On the first ready overview of a page load, put the Reporter's caret in the
- * first This week entry line, or on the page heading when the report offers no
+ * first This week entry line, or on the page heading when the first screen shows no
  * entry line. Focus the user already placed anywhere (the skip link target
  * included) is left alone.
  */
@@ -35,11 +34,9 @@ export function useLandingEntryFocus(ready: boolean): void {
     const active = document.activeElement;
     if (active !== null && active !== document.body) return;
     const entry = document.querySelector<HTMLTextAreaElement>(THIS_WEEK_ENTRY_SELECTOR);
-    if (entry) {
-      revealAndFocus(entry, {
-        focusOptions: { preventScroll: true },
-        scrollOptions: { block: "center" },
-      });
+    // The page opens on its title: a line below the first screen keeps the caret out.
+    if (entry && entry.getBoundingClientRect().bottom <= window.innerHeight) {
+      entry.focus({ preventScroll: true });
       return;
     }
     document.querySelector<HTMLElement>("[data-report-heading]")?.focus({ preventScroll: true });

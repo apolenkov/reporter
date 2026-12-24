@@ -66,7 +66,8 @@
     "filterLeadAria": "Фильтр по лиду",
     "filterAria": "Фильтр продуктов по названию",
     "stagesUnassigned": "{count, plural, one {Не назначено: # этап} few {Не назначено: # этапа} many {Не назначено: # этапов} other {Не назначено: # этапов}}",
-    "stagesAllAssigned": "Все этапы назначены"
+    "stagesAllAssigned": "Все этапы назначены",
+    "archiving": "Архивируем…"
   },
   "activities": {
     "title": "Направления",
@@ -120,6 +121,8 @@
     "toastUpdateFailed": "Не удалось обновить направление",
     "countActive": "Активных: {activeCount}",
     "countArchived": "в архиве: {archivedCount}",
-    "noLead": "Нет лида"
+    "noLead": "Нет лида",
+    "archiving": "Архивируем…",
+    "toastArchiveFailed": "Не удалось архивировать направление"
   }
 }

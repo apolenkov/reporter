@@ -314,7 +314,7 @@ export function Wrapper({
         return {
           section: sectionStore.read(),
           readOnly: false,
-          canRequestReopen: false,
+          canRequestReopen: submitted,
           publishedLineage: {
             itemStableIds: publishedItemStableIds,
             decisionStableIds: [],

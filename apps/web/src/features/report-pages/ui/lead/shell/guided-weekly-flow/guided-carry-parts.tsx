@@ -9,6 +9,7 @@ import { type AppTranslator, useAppLocale, useTranslations } from "../../../../.
 import { shortItemLabel } from "../../../../../../shared/lib/format/short-label";
 import { stageDisplayList } from "../../../../../../shared/lib/format/stage-label";
 import { getPauseReasonError } from "../../../../../../shared/ui/forms/pause-reason-validation";
+import { RowActions } from "../../../../../../shared/ui/row-actions/row-actions";
 import {
   type StatusOverviewItem,
   type VerdictHandler,
@@ -48,9 +49,7 @@ function CandidateDetails({ candidate }: { readonly candidate: CarryCandidate })
   const locale = useAppLocale();
   return (
     <div className="min-w-0 flex-1 space-y-1">
-      <p className="break-words text-sm font-semibold text-[var(--color-foreground)]">
-        {candidate.text}
-      </p>
+      <p className="break-words text-sm text-[var(--color-foreground)]">{candidate.text}</p>
       <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--color-muted-foreground)]">
         <span>{candidate.unitName}</span>
         <span>·</span>
@@ -129,9 +128,11 @@ function PauseReasonField({
   const label = t("carry.pauseReasonInputLabel", { text: candidate.text });
   const error = value.trim() === "" && !checked ? undefined : getPauseReasonError(value, locale);
   return (
-    <div className="block min-w-0 max-w-sm space-y-1">
+    <div className="block w-full min-w-0 space-y-1 sm:w-96">
       <label className="block space-y-1">
-        <span className="block text-compact text-[var(--color-muted-foreground)]">{label}</span>
+        <span className="block text-compact text-[var(--color-muted-foreground)]">
+          {t("carry.pauseReasonShort")}
+        </span>
         <Input
           data-pause-reason={candidate.stableId}
           value={value}
@@ -181,6 +182,7 @@ function CandidateControl({
   if (candidate.source === "prior-plan" && overviewItem) {
     return (
       <VerdictRail
+        compact
         item={overviewItem}
         onVerdict={async (item, verdict, reason) => {
           const failure = await onVerdict(item, verdict, reason);
@@ -193,12 +195,28 @@ function CandidateControl({
   }
   return (
     <div className="flex min-w-0 flex-col gap-2 sm:shrink-0 sm:items-end">
-      <DestinationSwitch
-        candidate={candidate}
-        value={value}
-        disabled={disabled || !candidate.batchEligible}
-        onChange={onChoose}
-      />
+      <div className="flex flex-wrap items-center gap-1 [&_button]:rounded-md">
+        <DestinationSwitch
+          candidate={candidate}
+          value={value}
+          disabled={disabled || !candidate.batchEligible}
+          onChange={onChoose}
+        />
+        {candidate.source === "open-work" && openWorkItem ? (
+          <RowActions
+            name={candidate.text}
+            items={[
+              {
+                key: "open-work",
+                label: openWorkItem.action.label,
+                ariaLabel: `${openWorkItem.action.label}: ${shortItemLabel(candidate.text)}, ${candidate.periodLabel}`,
+                disabled,
+                onSelect: () => onOpenWork(openWorkItem),
+              },
+            ]}
+          />
+        ) : null}
+      </div>
       {value === "pause" && (
         <PauseReasonField
           candidate={candidate}
@@ -208,18 +226,6 @@ function CandidateControl({
           onChange={onPauseReason}
         />
       )}
-      {candidate.source === "open-work" && openWorkItem ? (
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={disabled}
-          aria-label={`${openWorkItem.action.label}: ${shortItemLabel(candidate.text)}, ${candidate.periodLabel}`}
-          onClick={() => onOpenWork(openWorkItem)}
-        >
-          {openWorkItem.action.label}
-        </Button>
-      ) : null}
     </div>
   );
 }
@@ -270,5 +276,22 @@ export function CandidateRow({
         />
       </div>
     </li>
+  );
+}
+
+export function CarryStepFooter({
+  onContinue,
+  primary,
+}: {
+  readonly onContinue: () => void;
+  readonly primary: boolean;
+}): JSX.Element {
+  const t = useTranslations("guided");
+  return (
+    <div className="flex justify-end px-4 py-3">
+      <Button type="button" variant={primary ? "default" : "outline"} onClick={onContinue}>
+        {t("carry.continue")}
+      </Button>
+    </div>
   );
 }

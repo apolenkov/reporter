@@ -7,8 +7,10 @@ import { toast } from "sonner";
 
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { formatClientErrorMessage } from "../../../../shared/lib/errors/client-error-reporting";
+import { mutationFailure } from "../../../../shared/lib/errors/mutation-error-message";
 import { useUrlFilters } from "../../../../shared/lib/navigation/use-url-filters";
 import { invalidateAdmin } from "../../../../shared/lib/query/cache-keys";
+import { isRecordChangedError } from "../../../../shared/lib/trpc/trpc";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
 import { ConfirmDeleteDialog } from "../../../../shared/ui/dialogs/confirm-delete-dialog";
 import { expectedUpdatedAtField } from "../../model/admin-form-inputs";
@@ -97,9 +99,11 @@ function useGroupArchiveActions(dialog: GroupDialogState) {
         toast.success(t("groups.toastArchived"));
         dialog.closeArchive();
       },
-      onError: refusal((err) => {
-        toast.error(formatClientErrorMessage(t("mutationErrors.archiveGroup"), err, locale));
-      }),
+      // The open window names the reason; a changed record needs a fresh row.
+      onError: (error) => {
+        if (isRecordChangedError(error)) dialog.closeArchive();
+        return refusal()(error);
+      },
     }),
   );
 
@@ -120,14 +124,18 @@ function useGroupArchiveActions(dialog: GroupDialogState) {
 
   return {
     restoringId: restoreGroupMut.isPending ? restoreGroupMut.variables.id : undefined,
+    isArchiving: archiveGroupMut.isPending,
+    archiveFailure: mutationFailure(archiveGroupMut.error, t("mutationErrors.archiveGroup")),
+    openArchive: (group: AdminGroupView, trigger?: HTMLButtonElement) => {
+      archiveGroupMut.reset();
+      dialog.openArchive(group, trigger);
+    },
     archive: () => {
       if (!archiveTarget) return;
       archiveGroupMut.mutate({
         groupId: archiveTarget.id,
         ...expectedUpdatedAtField(archiveTarget.updatedAt),
       });
-      // This command closes after dispatch; cache refresh reports the result.
-      dialog.closeArchive();
     },
     restore: (group: AdminGroupView) => {
       if (restoreGroupMut.isPending || restoreLock.current) return;
@@ -227,7 +235,7 @@ export function GroupsTab({ groups, users, products }: GroupsTabProps): JSX.Elem
           activeGroupCount={tab.activeGroupCount}
           restoringId={commands.restoringId}
           onEdit={commands.openDialog}
-          onArchive={dialog.openArchive}
+          onArchive={commands.openArchive}
           onRestore={commands.restore}
         />
 
@@ -263,6 +271,9 @@ export function GroupsTab({ groups, users, products }: GroupsTabProps): JSX.Elem
         reversible
         tone="primary"
         confirmLabel={t("groups.archive")}
+        pendingLabel={t("groups.archiving")}
+        isPending={commands.isArchiving}
+        failure={commands.archiveFailure}
         triggerRef={dialog.archiveTriggerRef}
         onConfirm={commands.archive}
         onCancel={dialog.closeArchive}

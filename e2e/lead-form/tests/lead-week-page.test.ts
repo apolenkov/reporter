@@ -1,0 +1,202 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import { loginAsHead, openLeadReport } from "../access.js";
+import {
+  command,
+  findRole,
+  headSession,
+  open,
+  refsByRole,
+  snapshot,
+  waitText,
+} from "../browser.js";
+import { registerE2eHooks } from "../fixtures.js";
+import {
+  continueToWriteStep,
+  entryLabel,
+  LEAD_FORM_FIXTURE,
+  openEntry,
+  setOffline,
+  waitScope,
+} from "../helpers.js";
+import { closeWeekMore, openReviewStep, openWeekMore, WEEK_HEADING } from "../week-page.js";
+import { prepareSubmission, submitReport } from "./lifecycle/submission.js";
+
+registerE2eHooks();
+
+const TARGET_PROBLEMS = `(() => {
+  const root = document.documentElement;
+  const problems = [];
+  if (root.scrollWidth > root.clientWidth) problems.push('page scrolls sideways: ' + root.scrollWidth);
+  const controls = document.querySelectorAll(
+    '.lead-week-header button, .lead-week-header a, .lead-week-actions summary, [data-guided-step]',
+  );
+  for (const element of controls) {
+    if (!element.checkVisibility()) continue;
+    const box = element.getBoundingClientRect();
+    const name = element.getAttribute('aria-label') || element.textContent.trim();
+    if (box.width < 43.5 || box.height < 43.5) problems.push(name + ' is smaller than 44px');
+    if (box.left < 0 || box.right > root.clientWidth + 1) problems.push(name + ' leaves the screen');
+  }
+  return problems.join('; ');
+})()`;
+
+const FIRST_FIELD_TOP = `(() => {
+  const fields = [...document.querySelectorAll('[data-testid=lead-completion-scrollport] :is(textarea, input)')];
+  const field = fields.find(element => element.checkVisibility());
+  return field ? Math.round(field.getBoundingClientRect().top) : -1;
+})()`;
+
+const FOCUS_CLEARS_BAR = `(() => {
+  const bar = document.querySelector('.lead-week-actions');
+  const element = document.activeElement;
+  if (!bar || !element || bar.contains(element)) return true;
+  return element.getBoundingClientRect().bottom <= bar.getBoundingClientRect().top + 1;
+})()`;
+
+const NOTICE_CLEARS_BAR = `(() => {
+  const bar = document.querySelector('.lead-week-actions').getBoundingClientRect();
+  const notices = [...document.querySelectorAll('[data-sonner-toast][data-visible=true]')];
+  return notices.length > 0 && notices.every(notice => notice.getBoundingClientRect().bottom <= bar.top + 1);
+})()`;
+
+const BAR_POSITION = "getComputedStyle(document.querySelector('.lead-week-actions')).position";
+
+async function evaluate(script: string): Promise<unknown> {
+  return (await command(["eval", script])).result;
+}
+
+async function openDraft(width: number, height: number): Promise<void> {
+  await command(["set", "viewport", String(width), String(height)]);
+  await openLeadReport();
+  await continueToWriteStep();
+  await command(["wait", "--fn", `(${FIRST_FIELD_TOP}) >= 0`]);
+}
+
+for (const [width, height, limit] of [
+  [1440, 900, 380],
+  [360, 800, 430],
+] as const) {
+  void test(`the first field starts no lower than ${limit}px at ${width}px`, async () => {
+    await openDraft(width, height);
+    const top = await evaluate(FIRST_FIELD_TOP);
+    assert.ok(
+      typeof top === "number" && top >= 0 && top <= limit,
+      `First field top: ${String(top)}`,
+    );
+  });
+}
+
+void test("a phone with larger text keeps every week action on screen", async () => {
+  await openDraft(360, 800);
+  for (const percent of [100, 130, 160]) {
+    await evaluate(`document.documentElement.style.fontSize = '${percent}%'; true`);
+    assert.equal(await evaluate(TARGET_PROBLEMS), "", `text ${percent}%`);
+    await openWeekMore();
+    assert.equal(await evaluate(TARGET_PROBLEMS), "", `text ${percent}%, open menu`);
+    await closeWeekMore();
+  }
+});
+
+void test("the pinned phone bar never covers focus and unpins on a short screen", async () => {
+  await openDraft(360, 800);
+  assert.equal(await evaluate(BAR_POSITION), "fixed");
+  await evaluate(`(() => {
+    const scrollport = document.querySelector('[data-testid=lead-completion-scrollport]');
+    const all = [...scrollport.querySelectorAll('textarea, input, button')]
+      .filter(element => element.checkVisibility() && !element.disabled && !element.closest('.lead-week-actions'));
+    all.at(-2).focus();
+    return true;
+  })()`);
+  await command(["press", "Tab"]);
+  assert.equal(await evaluate(FOCUS_CLEARS_BAR), true);
+  await command(["set", "viewport", "360", "480"]);
+  assert.notEqual(await evaluate(BAR_POSITION), "fixed");
+});
+
+void test("a notice stays clear of the pinned actions on a phone with larger text", async () => {
+  await openDraft(360, 800);
+  await evaluate("document.documentElement.style.fontSize = '160%'; true");
+  await openReviewStep();
+  await command(["click", '[data-testid="lead-completion-submit"]']);
+  await command(["wait", "--fn", "Boolean(document.querySelector('[data-sonner-toast]'))"]);
+  assert.equal(await evaluate(NOTICE_CLEARS_BAR), true);
+});
+
+void test("rare actions of the week page live in the more menu", async () => {
+  await openDraft(1440, 900);
+  await openWeekMore();
+  for (const [role, name] of [
+    ["button", "Fill from most recent submitted period"],
+    ["button", "Choose past report to fill from"],
+    ["switch", "Show closed (archived) report periods"],
+    ["combobox", /: select reporting period$/u],
+    ["button", "Everyone"],
+    ["button", "Mine only"],
+    ["button", /report chat/iu],
+  ] as const) {
+    assert.equal(refsByRole(await snapshot(), role, name).length, 1, `${role}: ${String(name)}`);
+  }
+  await findRole("link", "Slides", "click");
+  await waitScope({ role: "heading", name: "My Report" });
+  assert.equal(await evaluate("Boolean(document.querySelector('.lead-week-header'))"), false);
+});
+
+void test("a submitted week offers reopening instead of Submit", async () => {
+  await openDraft(1440, 900);
+  await prepareSubmission();
+  await submitReport();
+  await waitScope(WEEK_HEADING);
+  const page = await snapshot();
+  assert.equal(refsByRole(page, "button", "Request reopen").length, 1);
+  assert.equal(refsByRole(page, "button", /^Submit/u).length, 0);
+});
+
+void test("a published week is read-only on the same page", async () => {
+  await openLeadReport();
+  await open(`/reporter/report/${LEAD_FORM_FIXTURE.previousReportId}`);
+  await waitScope(WEEK_HEADING);
+  await waitText("Published");
+  assert.equal(refsByRole(await snapshot(), "button", /^Submit/u).length, 0);
+});
+
+void test("typed text stays on the page while offline", async () => {
+  await openDraft(1440, 900);
+  const label = entryLabel(LEAD_FORM_FIXTURE.activityName);
+  const text = "E2E offline week entry";
+  try {
+    await setOffline(true);
+    await openEntry(LEAD_FORM_FIXTURE.activityName);
+    await findRole("textbox", label, "fill", { text });
+    await waitScope(WEEK_HEADING);
+    assert.ok((await snapshot()).snapshot.includes(text));
+  } finally {
+    await setOffline(false);
+  }
+});
+
+void test("another role at the lead address keeps the previous header", async () => {
+  const session = headSession();
+  await loginAsHead(session);
+  await open(`/reporter/report/${LEAD_FORM_FIXTURE.reportId}`, session);
+  await command(["wait", "--fn", "Boolean(document.querySelector('main h1'))"], session);
+  const found = await command(
+    [
+      "eval",
+      `JSON.stringify({
+        weekActions: Boolean(document.querySelector('.lead-week-actions')),
+        accent: Boolean(document.querySelector('[data-testid=nav-accent]')),
+        identity: document.querySelector('[data-testid=nav-identity]')?.tagName !== 'BUTTON',
+        identityShown: Boolean(document.querySelector('[data-testid=nav-identity]')),
+      })`,
+    ],
+    session,
+  );
+  assert.deepEqual(JSON.parse(String(found.result)), {
+    weekActions: false,
+    accent: true,
+    identity: true,
+    identityShown: true,
+  });
+});

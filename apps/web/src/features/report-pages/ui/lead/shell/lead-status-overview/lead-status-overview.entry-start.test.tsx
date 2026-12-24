@@ -186,7 +186,7 @@ describe("Overview entry start", () => {
     expect(screen.getAllByRole("form")).toHaveLength(1);
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(form.closest('[data-overview-create-lane="current"]')).not.toBeNull();
-    expect(within(form).getByPlaceholderText("+ What happened this week")).toBeInTheDocument();
+    expect(within(form).getByPlaceholderText("What got done?")).toBeInTheDocument();
 
     await user.keyboard("{Escape}");
 

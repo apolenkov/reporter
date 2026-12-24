@@ -254,7 +254,9 @@ function withProviders(ui: ReactNode, session: SessionValue) {
     <I18nProvider initialLocale="en">
       <QueryClientProvider client={client}>
         <TRPCProxyContext.Provider value={proxy}>
-          <SessionContext.Provider value={session}>{ui}</SessionContext.Provider>
+          <SessionContext.Provider value={session}>
+            <LeadReportAssistantStore>{ui}</LeadReportAssistantStore>
+          </SessionContext.Provider>
         </TRPCProxyContext.Provider>
       </QueryClientProvider>
     </I18nProvider>
@@ -274,8 +276,7 @@ async function renderStreamed(ui: ReactNode, session: UserSession): Promise<stri
 }
 
 function mountHydrated(ui: ReactNode, session: UserSession) {
-  const page = <LeadReportAssistantStore>{ui}</LeadReportAssistantStore>;
-  return render(withProviders(page, sessionState(session)));
+  return render(withProviders(ui, sessionState(session)));
 }
 
 async function settled(): Promise<void> {

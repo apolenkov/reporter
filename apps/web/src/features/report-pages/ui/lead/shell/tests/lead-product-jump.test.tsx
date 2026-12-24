@@ -57,7 +57,7 @@ async function expectStep2WithAnalyticsFocused() {
   await waitFor(() =>
     expect(document.getElementById(`product:${SECOND_PROJECT_ID}`)).toHaveFocus(),
   );
-  expect(screen.getByRole("button", { name: /2\. Write & plan/ })).toHaveAttribute(
+  expect(screen.getByRole("button", { name: "This and next" })).toHaveAttribute(
     "aria-current",
     "step",
   );
@@ -77,7 +77,7 @@ it("focuses the product in the Step 3 preview, where it is already on the page",
   const user = userEvent.setup();
   renderReport();
   await screen.findByTestId("guided-carry-step");
-  await user.click(screen.getByRole("button", { name: /3\. Review & submit/ }));
+  await user.click(screen.getByRole("button", { name: "Review" }));
   await screen.findByTestId("guided-preview-step");
 
   await jumpToAnalytics(user);
@@ -93,7 +93,7 @@ it("opens Step 2 for an address that names a product", async () => {
   renderReport();
 
   await waitFor(() =>
-    expect(screen.getByRole("button", { name: /2\. Write & plan/ })).toHaveAttribute(
+    expect(screen.getByRole("button", { name: "This and next" })).toHaveAttribute(
       "aria-current",
       "step",
     ),
@@ -109,7 +109,7 @@ it("opens the status editor on Step 2 from the Step 3 submit dialog", async () =
     </Wrapper>,
   );
   await screen.findByRole("navigation", { name: "Weekly report steps" });
-  await user.click(screen.getByRole("button", { name: /3\. Review & submit/ }));
+  await user.click(screen.getByRole("button", { name: "Review" }));
   const preview = await screen.findByTestId("guided-preview-step");
   await user.click(within(preview).getByRole("link", { name: /Analytics/i }));
   fireEvent.paste(
@@ -117,7 +117,7 @@ it("opens the status editor on Step 2 from the Step 3 submit dialog", async () =
     { clipboardData: { getData: () => "Closed Q3 funnel report\nValidated cohort metrics" } },
   );
   await screen.findByText("Closed Q3 funnel report");
-  await user.click(screen.getByRole("button", { name: /3\. Review & submit/ }));
+  await user.click(screen.getByRole("button", { name: "Review" }));
   await user.click(await screen.findByRole("button", { name: "Confirm and submit" }));
   expect(document.getElementById("overview-status-editor")).toBeNull();
 
@@ -126,7 +126,7 @@ it("opens the status editor on Step 2 from the Step 3 submit dialog", async () =
   const editor = document.getElementById("overview-status-editor");
   expect(editor).toHaveAttribute("open");
   await waitFor(() => expect(editor?.querySelector("summary")).toHaveFocus());
-  expect(screen.getByRole("button", { name: /2\. Write & plan/ })).toHaveAttribute(
+  expect(screen.getByRole("button", { name: "This and next" })).toHaveAttribute(
     "aria-current",
     "step",
   );

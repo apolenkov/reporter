@@ -21,7 +21,7 @@ const STORED_CARRIED: ReportSectionReadModel["items"][number] = {
 
 async function openCarryStep(user: ReturnType<typeof userEvent.setup>): Promise<HTMLElement> {
   await screen.findByRole("navigation", { name: "Weekly report steps" });
-  await user.click(screen.getByRole("button", { name: /1\. Review last week/ }));
+  await user.click(screen.getByRole("button", { name: /^Last week/ }));
   return screen.findByTestId("guided-carry-step");
 }
 
@@ -39,8 +39,8 @@ it("offers an unconfirmed carried record once, with This week already chosen", a
   expect(await within(carryStep).findAllByText(CARRY_ITEM.text)).toHaveLength(1);
   expect(destinationOf(carryStep, "This week")).toHaveAttribute("aria-pressed", "true");
   expect(within(carryStep).getByRole("button", { name: "Apply" })).toBeDisabled();
-  expect(screen.getByRole("button", { name: /1\. Review last week/ })).toHaveTextContent(
-    "1 carried",
+  expect(screen.getByRole("button", { name: /^Last week/ })).toHaveAccessibleDescription(
+    /1 carried/u,
   );
 });
 
@@ -222,7 +222,7 @@ async function applyDuringEarlierSave(
       <LeadForm reportId={REPORT_ID} mode="overview" />
     </Wrapper>,
   );
-  await user.click(await screen.findByRole("button", { name: /^2\. / }));
+  await user.click(await screen.findByRole("button", { name: /^This and next/ }));
   await user.click(
     await screen.findByRole("button", { name: `${OWN_RECORD.text}: Edit text, This week` }),
   );

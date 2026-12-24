@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import pg from "pg";
 import superjson from "superjson";
 
-import { validateE2eRuntimeTarget } from "../setup/running-app-target/runtime-target.js";
-import { command, headSession } from "./browser.js";
-import { waitSnapshot } from "./helpers.js";
+import { validateE2eRuntimeTarget } from "../../setup/running-app-target/runtime-target.js";
+import { command, headSession } from "../browser.js";
+import { waitSnapshot } from "../helpers.js";
 
 /** True for a POST of the procedure; its posted input must then contain `expected`. */
 function isExpectedPost(request: unknown, procedure: string, expected: object): boolean {

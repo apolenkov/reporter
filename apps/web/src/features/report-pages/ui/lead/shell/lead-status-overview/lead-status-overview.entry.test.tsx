@@ -349,7 +349,7 @@ describe("Overview entry lines", () => {
     expect(screen.getAllByRole("form")).toHaveLength(1);
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.queryByTestId("report-unit-footer")).not.toBeInTheDocument();
-    expect(within(form).getByPlaceholderText("+ Plan for next week")).toBeInTheDocument();
+    expect(within(form).getByPlaceholderText("What is planned?")).toBeInTheDocument();
     // Cells never offer creation: the footer hosts each entry line.
     expect(document.querySelectorAll("[data-overview-create-origin]")).toHaveLength(0);
 

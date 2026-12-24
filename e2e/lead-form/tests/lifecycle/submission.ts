@@ -14,6 +14,7 @@ import {
   waitScope,
   waitSnapshot,
 } from "../../helpers.js";
+import { openReviewStep } from "../../week-page.js";
 import {
   clickCompletion,
   clickIn,
@@ -87,7 +88,7 @@ const PREVIEW_REGION = { role: "region", name: "Section preview before submissio
 
 export async function openPreviewStep(): Promise<void> {
   if (scopeCount(await snapshot(), PREVIEW_REGION.role, PREVIEW_REGION.name) === 1) return;
-  await findRole("button", "Continue to Step 3: Review & submit", "click");
+  await openReviewStep();
   await waitScope(PREVIEW_REGION);
 }
 

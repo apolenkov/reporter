@@ -6,8 +6,7 @@ import type { JSX } from "react";
 import { useTranslations } from "../../../../../../i18n/provider";
 import { useIsOnline } from "../../../../../../shared/lib/query/use-is-online";
 
-// Header twin of the Overview's offline status; pages that announce autosave
-// in their own live region skip it.
+// Header twin of the week page's offline status.
 export function OfflineSaveNotice({ saving }: { readonly saving: boolean }): JSX.Element | null {
   const t = useTranslations("leadHeader");
   const online = useIsOnline();

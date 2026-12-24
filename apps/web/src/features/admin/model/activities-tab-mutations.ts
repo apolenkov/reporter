@@ -53,7 +53,11 @@ export function useActivityMutations(onSaved: () => void): ActivityMutations {
           variables.archived ? t("activities.toastArchived") : t("activities.toastRestored"),
         );
       },
-      onError: refusal(toastMutationError(t("activities.toastUpdateFailed"))),
+      // An archive has its window open for the reason; a restore has no window.
+      onError: (error, variables) =>
+        refusal(
+          variables.archived ? undefined : toastMutationError(t("activities.toastUpdateFailed")),
+        )(error),
     }),
   );
 

@@ -8,6 +8,7 @@ import { type JSX, type RefObject, useEffect, useRef, useState } from "react";
 import { useTranslations } from "../../../../i18n/provider";
 import { FormDialog } from "../../../../shared/ui/dialogs/form-dialog";
 import { useDiscardGuard } from "../../../../shared/ui/dialogs/use-discard-guard";
+import { OfflineActionStatus } from "../../../../shared/ui/forms/offline-action-status";
 import { RecordTextareaField } from "../../../../shared/ui/forms/record-textarea-field";
 
 interface RequestReopenDialogProps {
@@ -88,6 +89,7 @@ function RequestReopenDialogContent({
           textareaRef={reasonRef}
         />
         <p className="mt-3 text-compact text-muted-foreground">{t("requestReopen.footnote")}</p>
+        <OfflineActionStatus pending={pending} />
       </FormDialog>
       {discardDialog}
     </>

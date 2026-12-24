@@ -17,6 +17,7 @@ import {
   waitScope,
   waitSnapshot,
 } from "../helpers.js";
+import { closeWeekMore, openWeekMore } from "../week-page.js";
 
 export const SELECT_REPORTING_PERIOD = /: select reporting period$/u;
 const ARIA_EXPANDED = "aria-expanded";
@@ -91,6 +92,7 @@ export async function assertAttribute(
   name: string | RegExp,
   { attribute, value }: AttributeExpectation,
 ): Promise<void> {
+  if (role === "switch" || role === "combobox") await openWeekMore();
   assert.equal(await getAttr(await roleRef(role, name), attribute), value);
 }
 
@@ -170,32 +172,34 @@ export async function assertScope(role: string, name: string): Promise<void> {
   assert.ok((await roleText(role, name)).trim().length > 0);
 }
 
-// The record visibility and view mode toggles sit in the Overview toolbar's
-// collapsed "View options" panel; the Slides toolbar shows them in the open.
-async function revealViewOptions(): Promise<void> {
-  await command([
-    "eval",
-    "(() => { const summary = Array.from(document.getElementsByTagName('summary')).find(element => element.textContent?.trim() === 'View options'); if (summary && !summary.parentElement.open) summary.click(); })()",
-  ]);
-}
-
-export async function viewModeRef(name: "Report" | "Slides"): Promise<string> {
-  await revealViewOptions();
-  return scopedRef(VIEW_MODE_SCOPE, "link", name);
+// The week page keeps the record visibility, the week list and the archive switch
+// in "⋯"; Slides shows them in the open, where opening the menu does nothing.
+async function viewModeRef(name: "Report" | "Slides"): Promise<string> {
+  if (name === "Report") return scopedRef(VIEW_MODE_SCOPE, "link", name);
+  // The week page has a plain Slides link: beside the title, or in "⋯" on a phone.
+  await openWeekMore();
+  return roleRef("link", name);
 }
 
 export async function clickViewMode(name: "Report" | "Slides"): Promise<void> {
   await command(["click", await viewModeRef(name)]);
 }
 
+export async function toggleArchive(): Promise<void> {
+  await openWeekMore();
+  await findRole("switch", ARCHIVE_NAME, "click");
+}
+
 export async function chooseVisibility(name: "Everyone" | "Mine only"): Promise<void> {
-  await revealViewOptions();
+  await openWeekMore();
   await findRole("button", name, "click");
+  await closeWeekMore();
 }
 
 export async function assertVisibility(name: "Everyone" | "Mine only"): Promise<void> {
-  await revealViewOptions();
+  await openWeekMore();
   await assertAttribute("button", name, { attribute: "aria-pressed", value: "true" });
+  await closeWeekMore();
 }
 
 // The Overview toolbar owns the only completion control. Autosave has no
@@ -227,11 +231,8 @@ export async function waitEntryLine(): Promise<void> {
   );
 }
 
-// The pointer rests on the control pressed last, and its hover hint can cover the picker.
-// Radix keeps a hint open while the pointer may be heading for it, so the second move closes it.
 export async function openPeriodPicker(): Promise<void> {
-  await command(["mouse", "move", "1", "1"]);
-  await command(["mouse", "move", "2", "2"]);
+  await openWeekMore();
   await command(["click", await roleRef("combobox", SELECT_REPORTING_PERIOD)]);
   await waitScope({ role: "listbox", name: "Reporting period" });
   await assertAttribute("combobox", SELECT_REPORTING_PERIOD, EXPANDED);

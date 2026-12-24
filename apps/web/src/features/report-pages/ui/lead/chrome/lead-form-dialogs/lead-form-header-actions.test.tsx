@@ -97,7 +97,6 @@ describe("LeadFormHeaderActions", () => {
         isSlidesMode: false,
         isSubmitted,
         isForeignSlidesDeck: false,
-        overview: true,
       };
       const hint = "Save or discard the open change before using report actions.";
       const { rerender } = render(<LeadFormHeaderActions {...props} pendingInput />);
@@ -249,22 +248,6 @@ describe("LeadFormHeaderActions", () => {
     expect(screen.getAllByRole("status")).toHaveLength(1);
     expect(screen.getByRole("status")).toHaveTextContent("Save failed");
     expect(screen.getByRole("status").querySelector("svg")).toHaveAttribute("aria-hidden", "true");
-
-    // The Overview owns the only save indicator, so the header hides its badge.
-    rerender(
-      <LeadFormHeaderActions
-        {...props}
-        announceAutosave={false}
-        completionActions={{
-          autosave: { ...autosave, state: "error" },
-          onSubmit: vi.fn(),
-          onReviewPending: vi.fn(),
-          submitDisabled: false,
-        }}
-      />,
-    );
-    expect(screen.queryByRole("status")).toBeNull();
-    expect(screen.queryByText("Save failed")).toBeNull();
   });
 
   it("shows the save time on the organization clock with its zone", () => {
@@ -345,7 +328,7 @@ describe("LeadFormHeaderActions", () => {
       onlineManager.setOnline(true);
     });
 
-    const renderSaving = (isInFlight: boolean, announceAutosave = true) =>
+    const renderSaving = (isInFlight: boolean) =>
       render(
         <LeadFormHeaderActions
           viewModel={{ ...viewModel, isReadOnly: false }}
@@ -366,7 +349,6 @@ describe("LeadFormHeaderActions", () => {
           isSlidesMode={false}
           isSubmitted={false}
           isForeignSlidesDeck={false}
-          announceAutosave={announceAutosave}
         />,
       );
 
@@ -387,13 +369,6 @@ describe("LeadFormHeaderActions", () => {
       act(() => {
         onlineManager.setOnline(true);
       });
-      expect(screen.queryByText(/You’re offline/)).toBeNull();
-    });
-
-    it("leaves the announcement to pages with their own autosave live region", () => {
-      onlineManager.setOnline(false);
-      renderSaving(true, false);
-
       expect(screen.queryByText(/You’re offline/)).toBeNull();
     });
 

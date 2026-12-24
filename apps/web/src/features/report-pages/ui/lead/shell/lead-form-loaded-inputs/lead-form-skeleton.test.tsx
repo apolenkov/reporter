@@ -87,11 +87,16 @@ describe("LeadFormSkeleton", () => {
     expect(status).toHaveAttribute("data-layout-stability", "position-width");
 
     const root = screen.getByTestId("lead-form-skeleton");
-    expect(root).toContainElement(screen.getByTestId("lead-skeleton-context-toolbar"));
+    expect(screen.queryByTestId("lead-skeleton-context-toolbar")).not.toBeInTheDocument();
+    expect(screen.getByTestId("lead-skeleton-header")).toHaveClass("lead-week-header");
+    expect(screen.getByTestId("lead-skeleton-header")).toHaveAttribute(
+      "data-layout-key",
+      "lead-report-header",
+    );
     expect(root.closest("[data-testid='lead-completion-layout']")).not.toBeNull();
     expect(Array.from(root.children, (child) => (child as HTMLElement).dataset.testid)).toEqual([
       "lead-skeleton-header",
-      "lead-skeleton-context-toolbar",
+      "lead-skeleton-steps",
       "lead-skeleton-records",
     ]);
   });

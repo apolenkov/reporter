@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { Button } from "@weeklyreport/ui/components/ui/button";
 import {
   Sheet,
   SheetContent,
@@ -15,6 +16,7 @@ import { type JSX, useRef, useState } from "react";
 
 import { type AppTranslator, useTranslations } from "../../../i18n/provider";
 import { useTRPC } from "../../../shared/lib/trpc/trpc-context";
+import { MENU_LINE_CLASS } from "../../../shared/ui/report-shell/menu-line";
 import { ReasonTooltip } from "../../../shared/ui/report-shell/reason-tooltip";
 import { ToolbarIconButton } from "../../../shared/ui/report-shell/segmented-toggle/toolbar-icon-button";
 import { LeadReportAssistantBody } from "./lead-report-assistant-body";
@@ -91,10 +93,27 @@ function AssistantSheetHeader() {
 function renderAssistantTrigger({
   presentation,
   isChecking,
+  asMenuLine,
 }: {
-  readonly presentation: ReturnType<typeof getAvailabilityPresentation>;
+  readonly presentation: AssistantAvailabilityPresentation;
   readonly isChecking: boolean;
+  readonly asMenuLine: boolean;
 }) {
+  if (asMenuLine)
+    return (
+      <SheetTrigger asChild>
+        <Button
+          type="button"
+          variant="bare"
+          busy={isChecking}
+          aria-disabled={presentation.disabled || undefined}
+          data-testid="lead-report-assistant-trigger"
+          className={MENU_LINE_CLASS}
+        >
+          {presentation.ariaLabel}
+        </Button>
+      </SheetTrigger>
+    );
   return (
     <SheetTrigger asChild>
       <ToolbarIconButton
@@ -135,19 +154,21 @@ function AvailabilityRetryButton({
   );
 }
 
-export function LeadReportAssistant(): JSX.Element {
+export function LeadReportAssistant({
+  asMenuLine = false,
+}: {
+  /** A line of text for a menu instead of the toolbar icon. */
+  readonly asMenuLine?: boolean | undefined;
+}): JSX.Element {
   const t = useTranslations("leadShell");
   const trpc = useTRPC();
   const [open, setOpen] = useState(false);
   const questionRef = useRef<HTMLTextAreaElement>(null);
   const availability = useQuery(trpc.ai.availability.queryOptions());
-  const isAvailable = availability.data?.availability === "available";
-  const isCheckingAvailability = availability.isPending;
-  const availabilityFailed = availability.isError;
   const availabilityPresentation = getAvailabilityPresentation({
-    isAvailable,
-    isChecking: isCheckingAvailability,
-    failed: availabilityFailed,
+    isAvailable: availability.data?.availability === "available",
+    isChecking: availability.isPending,
+    failed: availability.isError,
     t,
   });
   const {
@@ -170,7 +191,9 @@ export function LeadReportAssistant(): JSX.Element {
   };
 
   return (
-    <div className="inline-flex items-center gap-1">
+    <div
+      className={asMenuLine ? "flex min-w-0 items-center gap-1" : "inline-flex items-center gap-1"}
+    >
       <Sheet open={open} onOpenChange={handleOpenChange}>
         <TooltipProvider>
           <ReasonTooltip
@@ -178,7 +201,8 @@ export function LeadReportAssistant(): JSX.Element {
           >
             {renderAssistantTrigger({
               presentation: availabilityPresentation,
-              isChecking: isCheckingAvailability,
+              isChecking: availability.isPending,
+              asMenuLine,
             })}
           </ReasonTooltip>
         </TooltipProvider>
@@ -207,7 +231,7 @@ export function LeadReportAssistant(): JSX.Element {
           />
         </SheetContent>
       </Sheet>
-      {availabilityFailed && (
+      {availability.isError && (
         <AvailabilityRetryButton
           isFetching={availability.isFetching}
           onRetry={() => void availability.refetch()}

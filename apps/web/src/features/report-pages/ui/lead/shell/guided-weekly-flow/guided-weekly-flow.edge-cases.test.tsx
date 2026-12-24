@@ -390,7 +390,7 @@ it("keeps carried older open-work items visible in Step 1 carried summary after 
   );
 
   await screen.findByRole("navigation", { name: "Weekly report steps" });
-  await user.click(screen.getByRole("button", { name: /1\. Review last week/ }));
+  await user.click(screen.getByRole("button", { name: /^Last week/ }));
 
   const carryStep = await screen.findByTestId("guided-carry-step");
   const summary = await within(carryStep).findByTestId(

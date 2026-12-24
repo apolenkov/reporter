@@ -18,6 +18,10 @@ function AssistantLoadingPlaceholder(): JSX.Element {
   );
 }
 
-export function LeadReportAssistantLazy(): JSX.Element {
-  return <LeadReportAssistant />;
+export function LeadReportAssistantLazy({
+  asMenuLine,
+}: {
+  readonly asMenuLine?: boolean | undefined;
+}): JSX.Element {
+  return <LeadReportAssistant asMenuLine={asMenuLine} />;
 }

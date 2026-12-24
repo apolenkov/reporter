@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { findRole, openAsNewVisitor, reload } from "../browser.js";
+import { command, findRole, openAsNewVisitor, reload } from "../browser.js";
 import { registerE2eHooks } from "../fixtures.js";
 import { waitScope } from "../helpers.js";
+import { WEEK_HEADING } from "../week-page.js";
 
 registerE2eHooks();
 
@@ -12,13 +13,17 @@ void test("a new visitor works in Russian and keeps English after switching and 
   await openAsNewVisitor("/?stay=1");
   await waitScope({ role: "link", name: "Лид" });
   await findRole("link", "Лид", "click");
-  await waitScope({ role: "heading", name: "Мой отчёт" });
+  await waitScope({ role: "heading", name: /^Неделя .+$/u });
 
+  // The lead's page keeps the language in the menu behind the lead's name.
+  await command(["click", '[data-testid="nav-identity"]']);
   await waitScope({ role: "button", name: "English" });
   await findRole("button", "English", "click");
-  await waitScope({ role: "heading", name: "My Report" });
+  await waitScope({ role: "heading", name: "Menu" });
+  await command(["press", "Escape"]);
+  await waitScope(WEEK_HEADING);
 
   await reload();
-  const reloaded = await waitScope({ role: "heading", name: "My Report" });
-  assert(!reloaded.snapshot.includes("Мой отчёт"), "The reloaded page must stay in English");
+  const reloaded = await waitScope(WEEK_HEADING);
+  assert(!reloaded.snapshot.includes("Неделя "), "The reloaded page must stay in English");
 });

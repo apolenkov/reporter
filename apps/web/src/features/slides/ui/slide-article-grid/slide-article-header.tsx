@@ -157,7 +157,7 @@ function PriorityCard({
           {t("header.priorityBadge", { rank: card.rank })}
         </span>
         <HintTooltip content={card.text} onlyWhenClipped>
-          <span className="min-w-0 flex-1 hyphens-auto whitespace-normal break-words text-xs text-[var(--color-foreground)] sm:line-clamp-3">
+          <span className="min-w-0 flex-1 hyphens-auto whitespace-normal break-words text-compact text-[var(--color-foreground)] sm:line-clamp-3">
             {card.text}
           </span>
         </HintTooltip>

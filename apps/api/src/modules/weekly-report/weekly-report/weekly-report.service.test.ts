@@ -5,6 +5,7 @@ import {
   type WeeklyReportReadModel,
   weeklyReportReadModelSchema,
 } from "@weeklyreport/shared";
+import { STATUS_RULE_CASES, statusRuleSection } from "@weeklyreport/shared/test-utils";
 import { describe, expect, it, vi } from "vitest";
 
 import { createNullLogger } from "../../../lib/logger/logger.js";
@@ -190,6 +191,19 @@ describe("compiled history immutable snapshots", () => {
       sectionCount: 1,
       productCount: 3,
     });
+  });
+
+  it("answers for the shared data set of the status rule as every other surface does", () => {
+    const snapshot = { ...historySnapshot(), sections: [statusRuleSection()] };
+
+    const [entry] = buildCompiledHistoryEntries([{ archived: false, reopened: true, snapshot }]);
+
+    expect(entry?.markedWithoutRiskCount).toBe(
+      STATUS_RULE_CASES.filter(({ unbackedMark }) => unbackedMark !== null).length,
+    );
+    expect(entry?.trafficLights.empty).toBe(
+      STATUS_RULE_CASES.filter(({ status }) => status === null).length,
+    );
   });
 
   it("names no publisher for a report that the deadline published", () => {

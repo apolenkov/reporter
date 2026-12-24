@@ -6,6 +6,7 @@ import { ChevronDown } from "lucide-react";
 import { type JSX, type RefObject, useId, useRef } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
+import { MENU_LINE_CLASS } from "../../../../shared/ui/report-shell/menu-line";
 import { ReasonTooltip } from "../../../../shared/ui/report-shell/reason-tooltip";
 import type { ReportPeriod } from "../../../report-sections";
 import { sortMostRecentFirst } from "../decision-edit-dialog-model/fill-from-button-helpers";
@@ -29,6 +30,9 @@ const SPLIT_BUTTON_SEGMENT_CLASS =
 const SPLIT_BUTTON_MAIN_CLASS = `${SPLIT_BUTTON_SEGMENT_CLASS} px-2.5 max-md:min-w-[var(--touch-target-min)]`;
 const SPLIT_BUTTON_CHEVRON_CLASS = `${SPLIT_BUTTON_SEGMENT_CLASS} border-l border-[var(--color-border)] px-1.5 max-md:min-w-[var(--touch-target-min)]`;
 
+const FILL_LATEST_KEY = "fillFrom.title";
+const FILL_CHOOSE_KEY = "fillFrom.choose";
+
 interface FillFromButtonProps {
   readonly periods: ReportPeriod[];
   // Uses section ids so the parent can wire fillFrom's target/source contract.
@@ -40,6 +44,8 @@ interface FillFromButtonProps {
   // Archived periods exist but are filtered out of `periods`; the empty-state
   // hint then points at the archive toggle.
   readonly archivedHidden?: boolean | undefined;
+  // Two lines of text for a menu instead of the split icon button.
+  readonly asMenuLines?: boolean | undefined;
 }
 
 function CopyIcon() {
@@ -58,6 +64,69 @@ function CopyIcon() {
   );
 }
 
+interface FillFromControlsProps {
+  readonly wrapRef: RefObject<HTMLDivElement | null>;
+  readonly copyReason: string | undefined;
+  readonly chevronReason: string | undefined;
+  readonly pending: boolean;
+  readonly copyRef: RefObject<HTMLButtonElement | null>;
+  readonly chevronRef: RefObject<HTMLButtonElement | null>;
+  readonly dropdownId: string;
+  readonly dropdownOpen: boolean;
+  readonly onCopy: () => void;
+  readonly onToggleDropdown: () => void;
+}
+
+// Both actions as lines of a menu, in words; the row itself is the button.
+function MenuLines({
+  wrapRef,
+  copyReason,
+  chevronReason,
+  pending,
+  copyRef,
+  chevronRef,
+  dropdownId,
+  dropdownOpen,
+  onCopy,
+  onToggleDropdown,
+}: FillFromControlsProps) {
+  const t = useTranslations("leadPeriod");
+  return (
+    <div className="grid min-w-0" ref={wrapRef}>
+      <TooltipProvider>
+        <ReasonTooltip reason={copyReason}>
+          <Button
+            ref={copyRef}
+            type="button"
+            variant="bare"
+            onClick={copyReason ? undefined : onCopy}
+            disabled={pending}
+            aria-disabled={copyReason ? true : undefined}
+            className={MENU_LINE_CLASS}
+          >
+            {t(FILL_LATEST_KEY)}
+          </Button>
+        </ReasonTooltip>
+        <ReasonTooltip reason={chevronReason}>
+          <Button
+            ref={chevronRef}
+            type="button"
+            variant="bare"
+            aria-controls={dropdownOpen ? dropdownId : undefined}
+            aria-expanded={dropdownOpen}
+            onClick={chevronReason ? undefined : onToggleDropdown}
+            disabled={pending}
+            aria-disabled={chevronReason ? true : undefined}
+            className={MENU_LINE_CLASS}
+          >
+            {t(FILL_CHOOSE_KEY)}
+          </Button>
+        </ReasonTooltip>
+      </TooltipProvider>
+    </div>
+  );
+}
+
 function SplitButton({
   wrapRef,
   copyReason,
@@ -69,18 +138,7 @@ function SplitButton({
   dropdownOpen,
   onCopy,
   onToggleDropdown,
-}: {
-  readonly wrapRef: RefObject<HTMLDivElement | null>;
-  readonly copyReason: string | undefined;
-  readonly chevronReason: string | undefined;
-  readonly pending: boolean;
-  readonly copyRef: RefObject<HTMLButtonElement | null>;
-  readonly chevronRef: RefObject<HTMLButtonElement | null>;
-  readonly dropdownId: string;
-  readonly dropdownOpen: boolean;
-  readonly onCopy: () => void;
-  readonly onToggleDropdown: () => void;
-}) {
+}: FillFromControlsProps) {
   const t = useTranslations("leadPeriod");
   return (
     <div className="relative inline-flex items-center" ref={wrapRef}>
@@ -91,8 +149,8 @@ function SplitButton({
               ref={copyRef}
               type="button"
               variant="bare"
-              aria-label={t("fillFrom.title")}
-              title={copyReason ? "" : t("fillFrom.title")}
+              aria-label={t(FILL_LATEST_KEY)}
+              title={copyReason ? "" : t(FILL_LATEST_KEY)}
               onClick={copyReason ? undefined : onCopy}
               disabled={pending}
               aria-disabled={copyReason ? true : undefined}
@@ -107,10 +165,10 @@ function SplitButton({
               ref={chevronRef}
               type="button"
               variant="bare"
-              aria-label={t("fillFrom.choose")}
+              aria-label={t(FILL_CHOOSE_KEY)}
               aria-controls={dropdownOpen ? dropdownId : undefined}
               aria-expanded={dropdownOpen}
-              title={chevronReason ? "" : t("fillFrom.choose")}
+              title={chevronReason ? "" : t(FILL_CHOOSE_KEY)}
               onClick={chevronReason ? undefined : onToggleDropdown}
               disabled={pending}
               aria-disabled={chevronReason ? true : undefined}
@@ -144,6 +202,7 @@ export function FillFromButton({
   disabled = false,
   lockedReason,
   archivedHidden = false,
+  asMenuLines = false,
 }: FillFromButtonProps): JSX.Element {
   const t = useTranslations("leadPeriod");
   const dropdown = useFillFromDropdown();
@@ -152,6 +211,7 @@ export function FillFromButton({
   const copyRef = useRef<HTMLButtonElement>(null);
   const pastPeriods = submittedPastPeriods(periods);
   const previousPeriod = pastPeriods.at(0);
+  const Controls = asMenuLines ? MenuLines : SplitButton;
 
   const requestConfirmation = (
     period: ReportPeriod | undefined,
@@ -169,7 +229,7 @@ export function FillFromButton({
 
   return (
     <>
-      <SplitButton
+      <Controls
         wrapRef={dropdown.wrapRef}
         copyReason={lockedReason ?? (previousPeriod ? undefined : t("fillFrom.noPast"))}
         chevronReason={lockedReason}

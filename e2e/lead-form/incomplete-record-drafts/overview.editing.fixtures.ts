@@ -53,6 +53,7 @@ import {
   weekGroups,
 } from "../overview/overview.fixtures.js";
 import type { BrowserSnapshot } from "../overview/snapshot-scope.js";
+import { WEEK_HEADING } from "../week-page.js";
 
 const IN_PROGRESS = "In progress";
 const STATUS_OVERVIEW = "Status overview";
@@ -161,7 +162,7 @@ export async function writeCount(procedure?: string): Promise<number> {
 
 export async function historyText(reportId: string): Promise<string> {
   await open(`/reporter/report/${reportId}?mode=overview`);
-  await waitText("My Report");
+  await waitScope(WEEK_HEADING);
   await waitText(STATUS_OVERVIEW);
   return roleText("region", STATUS_OVERVIEW);
 }

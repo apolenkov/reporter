@@ -183,7 +183,6 @@
     "revokePending": "Revoking…"
   },
   "toolbar": {
-    "viewOptions": "View options",
     "collapseAll": "Collapse all sections",
     "expandAll": "Expand all sections",
     "visibility": "Record visibility",

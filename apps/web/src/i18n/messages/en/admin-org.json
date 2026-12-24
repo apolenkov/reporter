@@ -78,8 +78,6 @@
     "discard": "Discard",
     "discarding": "Discarding…",
     "unsavedHint": "Unsaved edits — save the draft before activating or restoring.",
-    "confirmFallbackTitle": "Confirm prompt action",
-    "confirmFallbackDescription": "Confirm this prompt action.",
     "confirmActivateTitle": "Activate prompt version?",
     "confirmActivateDescription": "The assistant starts using this version immediately. The current active version stays in the history and can be restored.",
     "confirmRestoreTitle": "Restore prompt version?",

@@ -1,0 +1,9 @@
+{
+  "week": {
+    "title": "Неделя {range}",
+    "dueShort": "До {weekday, select, mon {понедельника} tue {вторника} wed {среды} thu {четверга} fri {пятницы} sat {субботы} other {воскресенья}}, {time}",
+    "savedShort": "Сохранено",
+    "more": "Ещё действия с отчётом",
+    "chooseWeek": "Выбрать неделю"
+  }
+}

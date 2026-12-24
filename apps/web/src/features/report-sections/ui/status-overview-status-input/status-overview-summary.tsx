@@ -64,12 +64,40 @@ function StageSummary({ unit }: { readonly unit: StatusOverviewUnit }) {
   );
 }
 
+// One line under the name: a word stands only beside a stage that is off its schedule.
+function StageLine({ unit }: { readonly unit: StatusOverviewUnit }) {
+  const t = useTranslations("leadOverview");
+  const locale = useAppLocale();
+  if (unit.stages.length === 0) return null;
+  return (
+    <ul
+      aria-label={t("sh.sf", { name: unit.name })}
+      className="flex min-w-0 flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground"
+    >
+      {unit.stages.map((stage) => (
+        <li key={stage.name} className="flex min-w-0 items-center gap-1 break-words">
+          <StatusGlyph status={stage.status} className="size-3" />
+          <span>
+            {stageDisplayName(stage.name, locale)}
+            <span className={stage.status === "on-track" ? "sr-only" : undefined}>
+              {" · "}
+              {statusLabel(stage.status, "screen", locale)}
+            </span>
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function HealthOrStages({
   health,
   unit,
+  quiet,
 }: {
   readonly health: ReportHealthUnit | undefined;
   readonly unit: StatusOverviewUnit;
+  readonly quiet: boolean;
 }): JSX.Element | null {
   const locale = useAppLocale();
   if (health) {
@@ -77,25 +105,31 @@ function HealthOrStages({
     if (!locations) return null;
     return <p className="break-words text-xs text-[var(--color-muted-foreground)]">{locations}</p>;
   }
-  return <StageSummary unit={unit} />;
+  return quiet ? <StageLine unit={unit} /> : <StageSummary unit={unit} />;
 }
 
-function UnitName({
+export function UnitName({
   unit,
   health,
   healthExpanded,
   healthPanelId,
   onInspect,
+  quiet = false,
 }: {
   readonly unit: StatusOverviewUnit;
   readonly health?: ReportHealthUnit | undefined;
   readonly healthExpanded: boolean;
   readonly healthPanelId: string;
   readonly onInspect: OpenHealthDetail;
-}) {
+  /** The week page names the unit in the text colour: green marks actions only. */
+  readonly quiet?: boolean;
+}): JSX.Element {
+  const nameTone = quiet
+    ? "py-1 text-[var(--color-foreground)] decoration-transparent"
+    : "text-[var(--color-primary)] decoration-[var(--color-border-strong)]";
   if (!health) {
     return (
-      <h4 className="min-w-0 break-words font-semibold leading-5 text-[var(--color-foreground)]">
+      <h4 className="min-w-0 py-1 break-words font-semibold leading-5 text-[var(--color-foreground)]">
         {unit.name}
       </h4>
     );
@@ -109,7 +143,7 @@ function UnitName({
         aria-expanded={healthExpanded}
         aria-controls={healthExpanded ? healthPanelId : undefined}
         onClick={(event) => onInspect(unit.key, event.currentTarget)}
-        className="min-h-[var(--touch-target-min)] min-w-0 max-w-full rounded-[var(--radius-sm)] text-left font-semibold leading-5 break-words text-[var(--color-primary)] underline decoration-[var(--color-border-strong)] underline-offset-4 hover:decoration-current"
+        className={`min-h-[var(--touch-target-min)] min-w-0 max-w-full rounded-[var(--radius-sm)] text-left font-semibold leading-5 break-words underline underline-offset-4 hover:decoration-current ${nameTone}`}
       >
         {unit.name}
       </Button>
@@ -132,8 +166,6 @@ export function StatusOverviewUnitSummary({
   readonly onInspect: OpenHealthDetail;
   readonly headerAction?: ReactNode;
 }): JSX.Element {
-  const t = useTranslations("leadOverview");
-  const description = unit.activityFields?.description;
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
       <div className="flex min-w-0 items-center gap-2">
@@ -146,31 +178,54 @@ export function StatusOverviewUnitSummary({
         />
         {headerAction}
       </div>
+      <UnitFacts unit={unit} health={health} badges />
+    </div>
+  );
+}
+
+/** Description, stages and linked products; `badges` adds the classic status marks. */
+export function UnitFacts({
+  unit,
+  health,
+  badges = false,
+}: {
+  readonly unit: StatusOverviewUnit;
+  readonly health?: ReportHealthUnit | undefined;
+  readonly badges?: boolean;
+}): JSX.Element {
+  const t = useTranslations("leadOverview");
+  const description = unit.activityFields?.description;
+  return (
+    <>
       {description ? (
         <p className="whitespace-pre-wrap break-words text-sm text-[var(--color-foreground)]">
           {description}
         </p>
       ) : null}
-      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5">
-        <StatusBadge unit={health ? { ...unit, status: health.status } : unit} />
-        <UnbackedMarkNote mark={unit.unbackedMark} />
-        {unit.historical ? (
+      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5 empty:hidden">
+        {badges ? (
+          <>
+            <StatusBadge unit={health ? { ...unit, status: health.status } : unit} />
+            <UnbackedMarkNote mark={unit.unbackedMark} />
+          </>
+        ) : null}
+        {badges && unit.historical ? (
           <span className="text-xs font-semibold text-[var(--color-muted-foreground)]">
             {t("sh.hi")}
           </span>
         ) : null}
-        {unit.stages.length > 0 ? (
+        {unit.stages.length > 0 && (badges || health) ? (
           <span className="text-xs text-[var(--color-muted-foreground)]">
             {t("sh.sc2", { count: unit.stages.length })}
           </span>
         ) : null}
       </div>
-      <HealthOrStages health={health} unit={unit} />
+      <HealthOrStages health={health} unit={unit} quiet={!badges} />
       {unit.linkedProducts.length > 0 ? (
         <p className="break-words text-xs text-[var(--color-muted-foreground)]">
           {t("sh.pl", { names: unit.linkedProducts.join(", ") })}
         </p>
       ) : null}
-    </div>
+    </>
   );
 }

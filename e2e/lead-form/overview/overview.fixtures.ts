@@ -39,6 +39,13 @@ export const ACTIVITY = LEAD_FORM_FIXTURE.activityName;
 export const PRODUCT = LEAD_FORM_FIXTURE.productName;
 
 export const PREVIOUS_TEXT = LEAD_FORM_FIXTURE.previousText;
+export const VERDICT_BUTTONS: readonly string[] = [
+  "Done",
+  "In progress",
+  "Next week",
+  "Paused…",
+  "Won’t do…",
+];
 
 export const LONG_UPDATE =
   "E2E long activity update verifies that the complete description remains available after collapsing and expanding the overview preview without writing data";

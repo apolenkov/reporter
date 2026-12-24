@@ -20,7 +20,6 @@ import {
 } from "./browser.js";
 import { registerE2eHooks } from "./fixtures.js";
 import { centerControl } from "./focus.js";
-import { assertMutation, assertPersistedVerdict } from "./head-form-clarity-support.js";
 import {
   oneRef,
   scopedRef,
@@ -29,6 +28,7 @@ import {
   waitScope,
   waitSnapshot,
 } from "./helpers.js";
+import { assertMutation, assertPersistedVerdict } from "./tests/head-form-clarity-support.js";
 
 registerE2eHooks();
 

@@ -59,19 +59,19 @@ it("runs the Russian main path: carry, entry and preview", async () => {
   );
 
   const carry = await screen.findByTestId("guided-carry-step");
-  expect(screen.getByText("1. Разобрать прошлую неделю")).toBeVisible();
+  expect(screen.getByRole("button", { name: "Прошлая неделя" })).toBeVisible();
   const destination = screen.getByRole("group", {
     name: "Назначение: Завершить миграцию шлюза",
   });
   await user.click(within(destination).getByRole("button", { name: "Эта неделя" }));
-  expect(screen.getByText(/Прошлая неделя останется без изменений/i)).toBeVisible();
+  expect(screen.getByText(/Прошлая неделя не изменится/i)).toBeVisible();
   await user.click(screen.getByRole("button", { name: "Применить" }));
   await waitFor(() =>
     expect(screen.getByText("Перенесено в черновик этой недели (1)")).toBeVisible(),
   );
   expect(carry).toBeVisible();
 
-  await user.click(screen.getByRole("button", { name: /^2\. Записать и запланировать/ }));
+  await user.click(screen.getByRole("button", { name: "Эта и следующая" }));
   expect(await screen.findByText("Завершить миграцию шлюза")).toBeVisible();
   const entry = await screen.findByRole("textbox", {
     name: "На этой неделе: добавить, что сделано\u00A0— Payments",
@@ -81,11 +81,9 @@ it("runs the Russian main path: carry, entry and preview", async () => {
   expect(await screen.findByText("Новая позиция этой недели")).toBeVisible();
   expect(saved.length).toBeGreaterThan(0);
 
-  await user.click(screen.getByRole("button", { name: /3\. Проверить и отправить/ }));
+  await user.click(screen.getByRole("button", { name: "Проверка" }));
   expect(await screen.findByTestId("guided-preview-step")).toBeVisible();
-  expect(
-    screen.getByText("Просмотр раздела · как видит руководитель (только чтение)"),
-  ).toBeVisible();
+  expect(screen.getByText("Так раздел увидит руководитель")).toBeVisible();
   expect(screen.getByText("Новая позиция этой недели")).toBeVisible();
   await user.click(
     screen.getAllByRole("button", { name: "Вернуться к\u00A0черновику" })[0] as HTMLButtonElement,

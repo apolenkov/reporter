@@ -48,3 +48,25 @@ export function EditorAvailabilityNotice({
     </div>
   );
 }
+
+export function OverviewRefreshWarning({
+  failed,
+  onRetry,
+}: {
+  readonly failed: boolean;
+  readonly onRetry: () => void;
+}): JSX.Element | null {
+  const t = useTranslations("leadHeader");
+  if (!failed) return null;
+  return (
+    <div
+      role="alert"
+      className="space-y-2 border-l-2 border-[var(--color-status-at-risk-border)] pl-3 text-sm"
+    >
+      <p>{t("page.refreshWarning")}</p>
+      <Button variant="link" size="sm" type="button" onClick={onRetry}>
+        {t("page.retryOverview")}
+      </Button>
+    </div>
+  );
+}

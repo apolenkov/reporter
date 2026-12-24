@@ -101,7 +101,7 @@ function renderHeadOrder(section: ReportSectionReadModel): {
   };
 }
 
-it("matches Head priority order and numbering across Last, This, and Next week on Step 2, after save, and on Step 3", async () => {
+it("matches Head priority order across Last, This, and Next week on Step 2, after save, and on Step 3", async () => {
   const user = userEvent.setup();
   const rankedCurrent: ReportSectionReadModel["items"][number] = {
     id: "a0000000-0000-4000-8000-000000000014",
@@ -179,18 +179,14 @@ it("matches Head priority order and numbering across Last, This, and Next week o
     </Wrapper>,
   );
 
-  // Step 2: prioritized rows come first (1.) despite larger stableIds.
+  // Step 2: prioritized rows come first despite larger stableIds.
   await screen.findByText("Second current work");
   const step2Payments = within(container).getByRole("article", { name: "Product Payments" });
-  expect(laneRowTexts(step2Payments, "current")[0]).toContain("1.");
   expect(laneRowTexts(step2Payments, "current")[0]).toContain("Second current work");
   expect(laneRowTexts(step2Payments, "current")[0]).toContain("Priority 2");
-  expect(laneRowTexts(step2Payments, "current")[1]).toContain("2.");
   expect(laneRowTexts(step2Payments, "current")[1]).toContain("Current work");
-  expect(laneRowTexts(step2Payments, "next")[0]).toContain("1.");
   expect(laneRowTexts(step2Payments, "next")[0]).toContain("Second next work");
   expect(laneRowTexts(step2Payments, "next")[0]).toContain("Priority 2");
-  expect(laneRowTexts(step2Payments, "next")[1]).toContain("2.");
   expect(laneRowTexts(step2Payments, "next")[1]).toContain("Next work");
 
   // Trigger a server-sorted save (stableId ascending on the server) and verify Step 2 order holds.
@@ -201,14 +197,12 @@ it("matches Head priority order and numbering across Last, This, and Next week o
   expect(laneRowTexts(step2Payments, "current")[0]).toContain("Second current work");
   expect(laneRowTexts(step2Payments, "current")[1]).toContain("Current work updated");
 
-  // Step 3 preview: Last week, This week, and Next week match Head view order and numbering.
-  await user.click(screen.getByRole("button", { name: "Continue to Step 3: Review & submit" }));
+  // Step 3 preview: Last week, This week, and Next week follow the Head view order.
+  await user.click(screen.getByRole("button", { name: "Review" }));
   const preview = await screen.findByTestId("guided-preview-step");
   const previewPayments = within(preview).getByRole("article", { name: "Product Payments" });
 
-  expect(laneRowTexts(previewPayments, "previous")[0]).toContain("1.");
   expect(laneRowTexts(previewPayments, "previous")[0]).toContain("Ranked last-week update");
-  expect(laneRowTexts(previewPayments, "previous")[1]).toContain("2.");
   expect(laneRowTexts(previewPayments, "previous")[1]).toContain("First last-week update");
 
   if (!saved.current) throw new Error("Expected saved section");
@@ -277,28 +271,23 @@ it("preserves priorityRank order after Step 1 carry and after moving an item bet
     expect(within(carryStep).getByTestId("guided-carried-summary")).toBeVisible(),
   );
 
-  // Step 2: Top-priority carried plan floats to 1. ahead of Current work and Unranked carried plan.
-  await user.click(screen.getByRole("button", { name: "Continue to Step 2: Write & plan" }));
+  // Step 2: Top-priority carried plan floats to the top, ahead of Current work and Unranked carried plan.
+  await user.click(screen.getByRole("button", { name: "Continue to this and next week" }));
   await screen.findByText("Top-priority carried plan");
   const step2Payments = within(container).getByRole("article", { name: "Product Payments" });
-  expect(laneRowTexts(step2Payments, "current")[0]).toContain("1.");
   expect(laneRowTexts(step2Payments, "current")[0]).toContain("Top-priority carried plan");
-  expect(laneRowTexts(step2Payments, "current")[1]).toContain("2.");
   expect(laneRowTexts(step2Payments, "current")[1]).toContain("Current work");
-  expect(laneRowTexts(step2Payments, "current")[2]).toContain("3.");
   expect(laneRowTexts(step2Payments, "current")[2]).toContain("Unranked carried plan");
 
-  // Move Top-priority carried plan to Next week and verify it floats to 1. in Next week too.
+  // Move Top-priority carried plan to Next week and verify it floats to the top of Next week too.
   saveDraft.mockClear();
   await user.click(await openMoveMenu("Top-priority carried plan", "next week"));
   await waitFor(() => expect(saveDraft).toHaveBeenCalledOnce());
-  expect(laneRowTexts(step2Payments, "next")[0]).toContain("1.");
   expect(laneRowTexts(step2Payments, "next")[0]).toContain("Top-priority carried plan");
-  expect(laneRowTexts(step2Payments, "next")[1]).toContain("2.");
   expect(laneRowTexts(step2Payments, "next")[1]).toContain("Next work");
 
   // Step 3 preview and Head view agree after carry + week move + save.
-  await user.click(screen.getByRole("button", { name: "Continue to Step 3: Review & submit" }));
+  await user.click(screen.getByRole("button", { name: "Review" }));
   const preview = await screen.findByTestId("guided-preview-step");
   const previewPayments = within(preview).getByRole("article", { name: "Product Payments" });
   if (!saved.current) throw new Error("Expected saved section");

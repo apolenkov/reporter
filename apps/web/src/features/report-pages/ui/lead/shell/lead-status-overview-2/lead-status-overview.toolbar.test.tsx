@@ -49,7 +49,7 @@ it("links an unanswered plan to its outcome inside a collapsed unit and explains
     </Wrapper>,
   );
   expect(await screen.findByTestId("guided-carry-step")).toBeVisible();
-  await user.click(screen.getByRole("button", { name: /2\. Write & plan/ }));
+  await user.click(screen.getByRole("button", { name: "This and next" }));
   await screen.findByRole("link", { name: "1 plan to answer" });
   expect(screen.getByText("0 of 1 answered")).toBeVisible();
   expect(
@@ -75,29 +75,27 @@ it("links an unanswered plan to its outcome inside a collapsed unit and explains
   await waitFor(() => expect(within(choices).getByRole("button", { name: "Done" })).toHaveFocus());
 });
 
-it("keeps Report/Slides open on wide overview and inside View options on phones", async () => {
+it("offers Slides beside the title and, for phones, inside the more menu", async () => {
   render(
     <Wrapper>
       <LeadForm reportId={REPORT_ID} mode="overview" />
     </Wrapper>,
   );
   expect(await screen.findByRole("list", { name: "Report steps" })).toBeVisible();
-  const toolbar = screen.getByRole("group", { name: "Context controls" });
-  const desktopToggle = within(toolbar).getByTestId("overview-view-mode-desktop");
-  const mobileToggle = within(toolbar).getByTestId("overview-view-mode-mobile");
-  expect(desktopToggle).toHaveClass("hidden", "lg:block");
-  expect(within(desktopToggle).getByRole("link", { name: "Slides" })).toHaveAttribute(
-    "href",
-    `/reporter/report/${REPORT_ID}?mode=slides`,
-  );
-  expect(mobileToggle).toHaveClass("lg:hidden");
-  expect(within(mobileToggle).getByRole("link", { name: "Report" })).toHaveAttribute(
-    "aria-current",
-    "page",
-  );
-  const summary = within(toolbar).getByText("View options");
-  expect(summary).toHaveClass("rounded-[var(--radius-pill)]");
-  expect(summary).not.toHaveClass("rounded-md");
+  const menu = screen.getByTestId("lead-week-more");
+  const slides = within(screen.getByTestId("lead-week-actions")).getAllByRole("link", {
+    name: "Slides",
+  });
+  expect(slides).toHaveLength(2);
+  for (const link of slides) {
+    expect(link).toHaveAttribute("href", `/reporter/report/${REPORT_ID}?mode=slides`);
+  }
+  const [inMenu] = slides.filter((link) => menu.contains(link));
+  expect(inMenu).toHaveClass("md:hidden");
+  expect(
+    within(menu).getByRole("combobox", { name: /select reporting period/i }),
+  ).toBeInTheDocument();
+  expect(within(menu).getByRole("group", { name: "Record visibility" })).toBeInTheDocument();
 });
 
 it("counts a carried plan under submission blockers until the lead sets its status", async () => {

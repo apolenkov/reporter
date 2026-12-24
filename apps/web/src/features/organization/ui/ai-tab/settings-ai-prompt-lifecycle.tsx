@@ -4,6 +4,7 @@ import { type JSX, type ReactNode, useCallback } from "react";
 import { toast } from "sonner";
 
 import { useTranslations } from "../../../../i18n/provider";
+import { mutationFailure } from "../../../../shared/lib/errors/mutation-error-message";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
 import { PromptActions } from "./settings-ai-prompt-actions";
 
@@ -84,7 +85,6 @@ function usePromptLifecycleMutations({
         void refreshQueries();
         toast.success(t("prompts.toastActivated"));
       },
-      onError: () => toast.error(t("prompts.toastActivateFailed")),
     }),
   );
   const restore = useMutation(
@@ -94,7 +94,6 @@ function usePromptLifecycleMutations({
         void refreshQueries();
         toast.success(t("prompts.toastRestored"));
       },
-      onError: () => toast.error(t("prompts.toastRestoreFailed")),
     }),
   );
   const discard = useMutation(
@@ -105,10 +104,18 @@ function usePromptLifecycleMutations({
         void refreshQueries();
         toast.success(t("prompts.toastDiscarded"));
       },
-      onError: () => toast.error(t("prompts.toastDiscardFailed")),
     }),
   );
-  return { draft, activate, restore, discard };
+  return {
+    draft,
+    confirmed: { activate, restore, discard },
+    // The confirmation window stays open and names the reason, so no toast repeats it.
+    failures: {
+      activate: mutationFailure(activate.error, t("prompts.toastActivateFailed")),
+      restore: mutationFailure(restore.error, t("prompts.toastRestoreFailed")),
+      discard: mutationFailure(discard.error, t("prompts.toastDiscardFailed")),
+    },
+  };
 }
 
 export function SettingsAiPromptLifecycle({
@@ -123,12 +130,13 @@ export function SettingsAiPromptLifecycle({
   onRefresh,
   children,
 }: PromptLifecycleProps): JSX.Element {
-  const { draft, activate, restore, discard } = usePromptLifecycleMutations({
+  const { draft, confirmed, failures } = usePromptLifecycleMutations({
     active,
     onSelectionChange,
     onDirtyChange,
     onRefresh,
   });
+  const { activate, restore, discard } = confirmed;
   const busy = draft.isPending || activate.isPending || restore.isPending || discard.isPending;
   const canDraft = canDraftRevision(base, selected, busy);
   const canActivate = canActivateRevision(selected, busy, dirty);
@@ -157,9 +165,14 @@ export function SettingsAiPromptLifecycle({
             promptContents: selectedInstructions,
           })
         }
-        onActivate={() => activate.mutate({ featureKey, revisionId: selected.id })}
-        onRestore={() => restore.mutate({ featureKey, revisionId: selected.id })}
-        onDiscard={() => discard.mutate({ featureKey, revisionId: selected.id })}
+        failures={failures}
+        onConfirmationOpen={(confirmation) => confirmed[confirmation].reset()}
+        onConfirmed={(confirmation, close) =>
+          confirmed[confirmation].mutate(
+            { featureKey, revisionId: selected.id },
+            { onSuccess: close },
+          )
+        }
       />
     </>
   );

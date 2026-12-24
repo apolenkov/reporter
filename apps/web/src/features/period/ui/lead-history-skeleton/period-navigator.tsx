@@ -35,7 +35,20 @@ interface PeriodNavigatorProps {
   // Archive toggle and optional notice rendered beside the arrows on the
   // second phone row and after the arrows on desktop.
   readonly trailingControls?: ReactNode;
+  // A page may place the arrows and the week list apart; "all" keeps both.
+  readonly parts?: "all" | "arrows" | "picker" | undefined;
 }
+
+const ARROW_GRID_CLASS = {
+  prev: "max-md:min-w-[var(--touch-target-min)] col-start-1 row-start-2 md:col-auto md:row-auto",
+  next: "max-md:min-w-[var(--touch-target-min)] col-start-2 row-start-2 md:col-auto md:row-auto",
+} as const;
+
+const NAVIGATOR_CLASS = {
+  all: "grid min-w-0 max-w-full shrink-0 basis-full grid-cols-[auto_auto_minmax(0,1fr)] items-center gap-1.5 md:flex md:basis-auto",
+  arrows: "flex shrink-0 items-center md:gap-1",
+  picker: "flex min-w-0 max-w-full flex-wrap items-center gap-1.5",
+} as const;
 
 function PeriodNavArrowButton({
   direction,
@@ -43,7 +56,9 @@ function PeriodNavArrowButton({
   onClick,
   disabled,
   title,
+  compact = false,
 }: {
+  readonly compact?: boolean | undefined; // icon only, a full touch target
   readonly unavailableReason?: string | undefined;
   readonly direction: "prev" | "next";
   readonly onClick: () => void;
@@ -56,13 +71,9 @@ function PeriodNavArrowButton({
   return (
     <Button
       type="button"
-      variant="outline"
-      size="sm"
-      className={`max-md:min-w-[var(--touch-target-min)] ${
-        isPrev
-          ? "col-start-1 row-start-2 md:col-auto md:row-auto"
-          : "col-start-2 row-start-2 md:col-auto md:row-auto"
-      }`}
+      {...(compact
+        ? { variant: "ghost", size: "icon-touch" }
+        : { variant: "outline", size: "sm", className: ARROW_GRID_CLASS[direction] })}
       onClick={onClick}
       {...(unavailableReason
         ? {
@@ -83,9 +94,11 @@ function PeriodNavArrowButton({
         </span>
       )}
       {isPrev && <ChevronLeft />}
-      <span className="hidden text-compact font-medium md:inline">
-        {isPrev ? t("nav.previous") : t("nav.next")}
-      </span>
+      {!compact && (
+        <span className="hidden text-compact font-medium md:inline">
+          {isPrev ? t("nav.previous") : t("nav.next")}
+        </span>
+      )}
       {!isPrev && <ChevronRight />}
     </Button>
   );
@@ -164,6 +177,33 @@ function latestWeekReason(
   return t("nav.latestWeekReason", { date: formatDateWithYear(next, locale) });
 }
 
+function PeriodNextButton({
+  selection,
+  explainLatest,
+  compact,
+}: {
+  readonly selection: PeriodNavigatorSelection;
+  readonly explainLatest: boolean;
+  readonly compact: boolean;
+}) {
+  const t = useTranslations("leadPeriod");
+  const locale = useAppLocale();
+  return (
+    <PeriodNavArrowButton
+      direction="next"
+      compact={compact}
+      unavailableReason={
+        explainLatest && !selection.hasNext
+          ? latestWeekReason(selection.selectedPeriod, t, locale)
+          : undefined
+      }
+      onClick={selection.goNext}
+      disabled={!selection.hasNext}
+      title={selection.hasNext ? t("nav.nextPeriod") : t("nav.latestPeriod")}
+    />
+  );
+}
+
 export function PeriodNavigator({
   explainLatest = false,
   periods,
@@ -173,9 +213,12 @@ export function PeriodNavigator({
   leadSubmittedAt = null,
   fallbackLabel,
   trailingControls,
+  parts = "all",
 }: PeriodNavigatorProps): JSX.Element {
   const t = useTranslations("leadPeriod");
-  const locale = useAppLocale();
+  const arrows = parts !== "picker";
+  const picker = parts !== "arrows";
+  const compact = parts === "arrows";
   // Per-lead marker is only known for the displayed period (one submittedAt,
   // not whole history). Shows when the lead surface opted in and is submitted.
   const selectedSubmitted = showLeadSubmissionMarkers && leadSubmittedAt != null;
@@ -188,36 +231,34 @@ export function PeriodNavigator({
 
   return (
     <div
-      className="grid min-w-0 max-w-full shrink-0 basis-full grid-cols-[auto_auto_minmax(0,1fr)] items-center gap-1.5 md:flex md:basis-auto"
-      onTouchStart={listbox.handleTouchStart}
-      onTouchEnd={listbox.handleTouchEnd}
+      className={NAVIGATOR_CLASS[parts]}
+      // One swipe moves one week: the list-only instance does not listen.
+      onTouchStart={arrows ? listbox.handleTouchStart : undefined}
+      onTouchEnd={arrows ? listbox.handleTouchEnd : undefined}
       role="group"
       aria-label={t("nav.navigationGroup")}
     >
-      <PeriodNavArrowButton
-        direction="prev"
-        onClick={selection.goPrev}
-        disabled={!selection.hasPrev}
-        title={t("nav.previousPeriod")}
-      />
+      {arrows && (
+        <PeriodNavArrowButton
+          direction="prev"
+          compact={compact}
+          onClick={selection.goPrev}
+          disabled={!selection.hasPrev}
+          title={t("nav.previousPeriod")}
+        />
+      )}
 
-      <PeriodSelectTrigger
-        listbox={listbox}
-        selectedPeriod={selection.selectedPeriod}
-        fallbackLabel={fallbackLabel}
-      />
+      {picker && (
+        <PeriodSelectTrigger
+          listbox={listbox}
+          selectedPeriod={selection.selectedPeriod}
+          fallbackLabel={fallbackLabel}
+        />
+      )}
 
-      <PeriodNavArrowButton
-        direction="next"
-        unavailableReason={
-          explainLatest && !selection.hasNext
-            ? latestWeekReason(selection.selectedPeriod, t, locale)
-            : undefined
-        }
-        onClick={selection.goNext}
-        disabled={!selection.hasNext}
-        title={selection.hasNext ? t("nav.nextPeriod") : t("nav.latestPeriod")}
-      />
+      {arrows && (
+        <PeriodNextButton selection={selection} explainLatest={explainLatest} compact={compact} />
+      )}
 
       {trailingControls ? (
         <div className="col-start-3 row-start-2 flex min-w-0 items-center gap-1.5 md:col-auto md:row-auto md:shrink-0">

@@ -19,6 +19,7 @@ import ruLeadBoard from "../messages/ru/lead-board.json";
 import ruLeadErrors from "../messages/ru/lead-errors.json";
 import ruLeadErrorsOverview from "../messages/ru/lead-errors-overview.json";
 import ruLeadHeader from "../messages/ru/lead-header.json";
+import ruLeadHeaderWeek from "../messages/ru/lead-header-week.json";
 import ruLeadOverview from "../messages/ru/lead-overview.json";
 import ruLeadOverviewEditor from "../messages/ru/lead-overview-editor.json";
 import ruLeadPeriod from "../messages/ru/lead-period.json";
@@ -43,7 +44,7 @@ export const messages = {
   leadBoard: ruLeadBoard,
   nav: ruNav,
   serverErrors: ruServerErrors,
-  leadHeader: ruLeadHeader,
+  leadHeader: { ...ruLeadHeader, ...ruLeadHeaderWeek },
   leadOverview: { ...ruLeadOverview, ...ruLeadOverviewEditor },
   leadRecords: { ...ruLeadRecords, ...ruLeadRecordsReview },
   leadErrors: { ...ruLeadErrors, ...ruLeadErrorsOverview },

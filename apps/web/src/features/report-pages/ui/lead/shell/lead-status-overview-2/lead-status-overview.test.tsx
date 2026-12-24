@@ -1,8 +1,9 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { LeadOpenWorkHistoryOccurrence, ReportSectionReadModel } from "@weeklyreport/shared";
 import { describe, expect, it, vi } from "vitest";
 
+import { expectDefined } from "../../../../../../test-utils/expect-defined.js";
 import { LeadForm } from "../lead-form-unfinished-save/lead-form";
 import {
   chooseUpdateProgress,
@@ -164,9 +165,15 @@ describe("LeadForm Overview", () => {
     );
     expect(feedback.previousElementSibling).toHaveAttribute(
       "data-layout-key",
-      "report-context-toolbar",
+      "lead-report-header",
     );
-    expect(feedback.nextElementSibling).toHaveAttribute("id", "overview-readiness");
+    const readiness = document.getElementById("overview-readiness");
+    expect(
+      screen
+        .getByTestId("status-overview")
+        .compareDocumentPosition(expectDefined(readiness ?? undefined)) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     const link = within(feedback).getByRole("link", { name: "Current work" });
     const preview = await itemPreview("Current work");
     expect(link).toHaveAttribute("href", `#${preview.id}`);
@@ -205,13 +212,19 @@ describe("LeadForm Overview", () => {
       }),
     ).toBeNull();
     expect(within(preview).queryByRole("button", { name: /Update status/ })).toBeNull();
-    for (const verdict of ["Done", "In progress", "Next week", "Paused…", "Won’t do…"])
+    for (const verdict of ["Done", "In progress", "Next week"])
       expect(
         within(preview).getByRole("button", {
           name: verdict,
         }),
       ).toBeVisible();
     expect(within(preview).queryByRole("button", { name: /Move .* week/ })).toBeNull();
+    // The two answers that ask for a reason sit one press away.
+    const user = userEvent.setup();
+    await user.click(within(preview).getByRole("button", { name: /^More actions for / }));
+    expect(screen.getByRole("menuitem", { name: "Won’t do…" })).toBeVisible();
+    await user.click(screen.getByRole("menuitem", { name: "Paused…" }));
+    await waitFor(() => expect(within(preview).getByRole("textbox")).toHaveFocus());
   });
 
   it("replans historical work after choosing a parent with one automatically applied stage", async () => {

@@ -358,11 +358,6 @@ describe("LeadForm Overview", () => {
       name: "Document actions",
     });
     expect(within(screen.getByTestId("status-overview")).getByText("Payments")).toBeInTheDocument();
-    const reportLinks = screen.getAllByRole("link", { name: /^Report$/ });
-    expect(reportLinks.length).toBeGreaterThan(0);
-    for (const link of reportLinks) {
-      expect(link).toHaveAttribute("href", `/reporter/report/${REPORT_ID}`);
-    }
     expect(screen.queryByRole("link", { name: /^Edit$/ })).toBeNull();
     const slideLinks = screen.getAllByRole("link", { name: "Slides" });
     expect(slideLinks.length).toBeGreaterThan(0);
@@ -373,6 +368,6 @@ describe("LeadForm Overview", () => {
     expect(screen.queryByTestId("lead-report-form")).toBeNull();
     expect(documentActions).toBeVisible();
     expect(screen.getByRole("button", { name: /^Submit\b/ })).toBeVisible();
-    expect(screen.getByRole("group", { name: "Context controls" })).toBeVisible();
+    expect(screen.queryByTestId("report-toolbar")).toBeNull();
   });
 });

@@ -1,7 +1,8 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { onlineManager } from "@tanstack/react-query";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MAX_REOPEN_REASON_LENGTH } from "@weeklyreport/shared";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { z } from "zod";
 
 import { dialogOverlay } from "../../../../test-utils/dialog-overlay";
@@ -136,6 +137,21 @@ describe("RequestReopenDialog — a11y regression", () => {
     expect(onCancel).not.toHaveBeenCalled();
 
     expect(screen.getByRole("button", { name: "Sending…" })).toBeDisabled();
+  });
+});
+
+describe("RequestReopenDialog — lost connection", () => {
+  it("says that the request waits for the connection only while one is being sent", () => {
+    onTestFinished(() => onlineManager.setOnline(true));
+    const props = { onConfirm: vi.fn(), onCancel: vi.fn() };
+    const { rerender } = render(<RequestReopenDialog open {...props} />);
+    act(() => onlineManager.setOnline(false));
+    expect(screen.queryByText(/No connection/u)).not.toBeInTheDocument();
+
+    rerender(<RequestReopenDialog open pending {...props} />);
+    expect(screen.getByText(/No connection/u)).toHaveAttribute("role", "status");
+    act(() => onlineManager.setOnline(true));
+    expect(screen.queryByText(/No connection/u)).not.toBeInTheDocument();
   });
 });
 
