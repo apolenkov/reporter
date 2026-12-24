@@ -3,7 +3,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
-import { setupPanel } from "../overview-record-context/overview-record-panel.test-support";
+import { setupPanel } from "../overview-record-panel/overview-record-panel.test-support";
 import { StatusOverviewItemPreview } from "../status-overview-item-metadata/status-overview-item-preview";
 import { focusCard, item, nextItem, previousItem } from "./status-overview-item-icons.test-support";
 it.each([item, nextItem])("moves $source work from the panel action", async (record) => {

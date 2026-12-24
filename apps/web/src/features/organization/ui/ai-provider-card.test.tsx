@@ -4,12 +4,12 @@ import { describe, expect, it, vi } from "vitest";
 
 import { AiProviderCardContent } from "./ai-provider-card";
 import { control, revision } from "./ai-provider-card.fixtures";
-import { providerTestExecutionMessage } from "./ai-provider-form-actions/ai-provider-mutations";
 import { AiProviderRevisionDetails } from "./ai-provider-form-actions/ai-provider-revision-details";
 import {
   savedRevisionIsStale,
   selectObservedRevision,
 } from "./ai-provider-form-actions/ai-provider-revision-selection";
+import { providerTestExecutionMessage } from "./ai-provider-mutations/ai-provider-mutations";
 
 describe("selectObservedRevision", () => {
   it("keeps an in-progress activation ahead of a newer failed draft", () => {

@@ -6,8 +6,8 @@ import { render, screen, within } from "@testing-library/react";
 import type { RecordOmissionSummary } from "@weeklyreport/shared";
 import { describe, expect, it } from "vitest";
 
-import { PeriodComparisonTable } from "./period-comparison.table";
-import { TrafficLightHistoryTable } from "./traffic-light-history.table";
+import { PeriodComparisonTable } from "../period-comparison.table";
+import { TrafficLightHistoryTable } from "../traffic-light-history.table";
 
 const NOTHING: RecordOmissionSummary = {
   risks: 0,

@@ -19,6 +19,7 @@ import type { DraftPatch } from "../draft/lead-form-draft-patch";
 import { type LeadFormGeneration, leadFormGenerationOf } from "../lead-form-generation";
 import type { SubmitOutcome } from "../lead-form-submit-context";
 import type { LeadFormWritePort } from "../lead-form-write-port/lead-form-write-port";
+import type { LeadFormOutcomeActions } from "../outcome-coordinator/use-lead-form-outcome-coordinator";
 import {
   useConflictReload,
   useDraftPayload,
@@ -27,7 +28,6 @@ import {
   useGenerationCapture,
 } from "./use-lead-form-draft-parts";
 import { useDraftOutcomes, useDraftSync } from "./use-lead-form-draft-wiring";
-import type { LeadFormOutcomeActions } from "./use-lead-form-outcome-coordinator";
 
 interface LeadFormDraftCoreArgs {
   readonly writePort: LeadFormWritePort;

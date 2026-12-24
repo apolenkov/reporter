@@ -24,7 +24,7 @@ vi.mock("../../../shared/lib/trpc/trpc-context", () => ({
   useTRPC: mocks.useTRPC,
 }));
 
-vi.mock("./ai-provider-form-actions/ai-provider-mutations", () => ({
+vi.mock("./ai-provider-mutations/ai-provider-mutations", () => ({
   AI_PROVIDER_TEST_QUEUED_MESSAGE: "Provider test queued.",
   providerTestExecutionMessage: vi.fn(() => null),
   useAiProviderMutations: mocks.useAiProviderMutations,

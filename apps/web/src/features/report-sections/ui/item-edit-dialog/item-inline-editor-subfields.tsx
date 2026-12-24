@@ -10,7 +10,7 @@ import {
   ItemPriorityRankField,
   ItemStatusFields,
 } from "../item-card-status-icons/item-edit-dialog-fields";
-import { choicesForWeek } from "../item-inline-editor/item-status-choices";
+import { choicesForWeek } from "../item-status/item-status-choices";
 import { ParentPicker } from "../overview-week-grid/parent-picker";
 import { StageStep } from "../overview-week-grid/stage-step";
 import type { useItemEditDialog } from "../status-overview/use-item-edit-dialog";

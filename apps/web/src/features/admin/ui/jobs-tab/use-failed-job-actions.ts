@@ -11,7 +11,7 @@ import { formatClientErrorMessage } from "../../../../shared/lib/errors/client-e
 import type { TRPCProxy } from "../../../../shared/lib/trpc/trpc";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
 import { truncate } from "../../model/action-log-format";
-import { formatFailedJobTime } from "./jobs-table-row";
+import { formatFailedJobTime } from "../jobs-table-row/jobs-table-row";
 
 const MAX_TOAST_ERROR_LENGTH = 80;
 

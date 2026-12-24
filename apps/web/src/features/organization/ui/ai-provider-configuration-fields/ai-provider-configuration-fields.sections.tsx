@@ -5,7 +5,7 @@ import { Input, Select } from "@weeklyreport/ui/components/ui/forms/controls";
 import type { RefObject } from "react";
 import type { JSX } from "react";
 
-import { useTranslations } from "../../../i18n/provider";
+import { useTranslations } from "../../../../i18n/provider";
 import {
   CredentialField,
   EndpointField,

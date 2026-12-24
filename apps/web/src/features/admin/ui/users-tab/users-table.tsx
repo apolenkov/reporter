@@ -14,7 +14,7 @@ import type { JSX } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
 import type { AdminUserView } from "../../model/admin-types/admin-types";
-import { UserRowActions } from "../use-products-tab-state/user-row-actions";
+import { UserRowActions } from "../user-row-actions/user-row-actions";
 
 interface UsersTableProps {
   readonly users: readonly AdminUserView[];

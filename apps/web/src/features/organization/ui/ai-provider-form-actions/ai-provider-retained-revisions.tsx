@@ -6,7 +6,7 @@ import { type JSX, useState } from "react";
 
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { ConfirmationDialog } from "../../../../shared/ui/dialogs/confirmation-dialog";
-import { embeddingDimensionsLabel } from "../ai-provider-configuration-fields.types";
+import { embeddingDimensionsLabel } from "../ai-provider-configuration-fields/ai-provider-configuration-fields.types";
 import { profileLabel } from "./ai-provider-form";
 
 type AiProviderRetainedRevisionsProps = Readonly<{

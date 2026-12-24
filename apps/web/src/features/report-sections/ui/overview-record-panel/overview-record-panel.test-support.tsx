@@ -10,12 +10,12 @@ import type { KanbanItem } from "../../model/status-overview-next-step/types";
 import { resolveInitialItem } from "../item-card-status-icons/item-edit-dialog-helpers";
 import type { ItemEditDraftFields } from "../item-edit-dialog/item-edit-draft-store";
 import { createItemEditDraftStore } from "../item-edit-dialog/item-edit-draft-store";
+import { OverviewRecordContext } from "../overview-record-context/overview-record-context";
 import {
   item,
   projection,
 } from "../status-overview-inline-item-editor/status-overview-item-icons.test-support";
 import { StatusOverviewItemPreview } from "../status-overview-item-metadata/status-overview-item-preview";
-import { OverviewRecordContext } from "./overview-record-context";
 
 interface SetupPanelResult {
   save: Mock;

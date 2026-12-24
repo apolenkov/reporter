@@ -10,7 +10,7 @@ import {
   collectStageNames,
 } from "../../model/slide-grid-authors/slide-grid-model";
 import { SLIDE_ARTICLE_LAYOUT_KEY, SLIDE_CANVAS_CLASS } from "../slide-layout/slide-layout";
-import { SlideStatusLegend } from "../slide-layout/slide-row-marks";
+import { SlideStatusLegend } from "../slide-row-marks/slide-row-marks";
 import { SlideColumnHeaderRow, SlideProductCard } from "./slide-article-grid";
 import { SlideGridHeader, SlideLegend, SlidePriorityStrip } from "./slide-article-header";
 import { type SlideRowActivateHandler, StageLegend } from "./slide-article-rows";

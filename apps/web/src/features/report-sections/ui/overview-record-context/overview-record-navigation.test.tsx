@@ -4,11 +4,11 @@ import { Popover, PopoverAnchor } from "@weeklyreport/ui/components/ui/popover";
 import { toast } from "sonner";
 import { afterEach, expect, it, vi } from "vitest";
 
+import { setupPanel } from "../overview-record-panel/overview-record-panel.test-support";
+import { OverviewRecordSurface } from "../overview-record-panel/overview-record-surface";
 import { item } from "../status-overview-inline-item-editor/status-overview-item-icons.test-support";
 import { StatusOverviewItemPreview } from "../status-overview-item-metadata/status-overview-item-preview";
 import { OverviewRecordContext } from "./overview-record-context";
-import { setupPanel } from "./overview-record-panel.test-support";
-import { OverviewRecordSurface } from "./overview-record-surface";
 
 afterEach(() => vi.restoreAllMocks());
 it.each([true, false])(

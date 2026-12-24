@@ -4,7 +4,7 @@ import { Button } from "@weeklyreport/ui/components/ui/button";
 import type { JSX } from "react";
 
 import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
-import { useFocusCancelWhenLocked } from "../status-overview/use-focus-cancel-when-locked";
+import { useFocusCancelWhenLocked } from "../inline-focus/use-focus-cancel-when-locked";
 
 type CommonT = AppTranslator<"common">;
 

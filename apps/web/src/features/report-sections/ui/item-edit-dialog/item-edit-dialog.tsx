@@ -8,7 +8,7 @@ import { RecordDialogFooter } from "../../../../shared/ui/forms/record-dialog-fo
 import type { ParentActivityOption } from "../../model/lead-submit-readiness/record-parent";
 import type { KanbanItem, Product, RiskEntry } from "../../model/status-overview-next-step/types";
 import { ItemEditDialogFields } from "../item-card-status-icons/item-edit-dialog-fields";
-import { choicesForWeek } from "../item-inline-editor/item-status-choices";
+import { choicesForWeek } from "../item-status/item-status-choices";
 import { useItemEditDialog } from "../status-overview/use-item-edit-dialog";
 
 const EMPTY_ACTIVITIES: readonly ParentActivityOption[] = [];

@@ -21,7 +21,7 @@ import { HintTooltip } from "../../../../shared/ui/report-shell/reason-tooltip";
 import { STAGE_ICONS } from "../../../report-sections";
 import type { GridAuthor, GridTone } from "../../model/slide-grid-authors/slide-grid-model";
 import { authorRoleLabel } from "../author-role-label";
-import { SLIDE_AUTHOR_BADGE_CLASS } from "./slide-layout";
+import { SLIDE_AUTHOR_BADGE_CLASS } from "../slide-layout/slide-layout";
 
 // Cycled CSS tokens; owner is always slot 0.
 export function authorSlotBackground(author: GridAuthor): string {

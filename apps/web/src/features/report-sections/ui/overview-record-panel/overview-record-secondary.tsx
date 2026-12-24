@@ -11,7 +11,7 @@ import { ReasonTooltip } from "../../../../shared/ui/report-shell/reason-tooltip
 import type { StatusOverviewItem } from "../../model/status-overview-next-step/status-overview";
 import { ItemCommentsView } from "../item-card-status-icons/item-comments-view";
 import { RecordAction } from "../item-inline-editor/overview-record-actions";
-import { moveOnWeekShortcut } from "./overview-record-shortcut";
+import { moveOnWeekShortcut } from "../overview-record-context/overview-record-shortcut";
 import { OverviewRecordSurface } from "./overview-record-surface";
 function UnavailableSave({ reason }: { readonly reason: string }) {
   const tc = useTranslations("common");

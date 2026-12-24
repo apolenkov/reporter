@@ -3,7 +3,7 @@ import { type JSX, type RefObject, useId } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
 import type { DecisionComposerProps } from "../../model/contextual-entry-contract";
-import { useFocusOnMount } from "../status-overview/use-focus-on-mount";
+import { useFocusOnMount } from "../inline-focus/use-focus-on-mount";
 import {
   InlineRecordDisclosure,
   InlineRecordTextField,
@@ -12,7 +12,7 @@ import {
 import {
   InlineRecordForm,
   InlineRecordProductStages,
-} from "../status-overview-inline-item-editor/status-overview-inline-risk-form";
+} from "../status-overview-inline-risk-form/status-overview-inline-risk-form";
 
 type DecisionPartProps = Pick<DecisionComposerProps, "value" | "view" | "onChange"> & {
   readonly id: string;

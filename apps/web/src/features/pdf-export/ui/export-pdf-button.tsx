@@ -11,7 +11,7 @@ import {
 import { type JSX, useState } from "react";
 
 import { useTranslations } from "../../../i18n/provider";
-import { usePdfExportJob } from "./use-pdf-export-job";
+import { usePdfExportJob } from "./pdf-export-job/use-pdf-export-job";
 
 const DISABLED_TRIGGER_CLASS =
   "inline-flex shrink-0 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] focus-visible:ring-offset-1";

@@ -11,7 +11,7 @@ import {
   type ItemReplyPort,
   ItemReplyProvider,
 } from "../item-inline-editor/item-reply-context";
-import { StatusOverviewCommentsView } from "../status-overview-activity-draft/status-overview-comments-view";
+import { StatusOverviewCommentsView } from "../status-overview-comments-view/status-overview-comments-view";
 import { item as baseItem } from "../status-overview-inline-item-editor/status-overview-item-icons.test-support";
 import { useItemDiscussion } from "../use-item-reply-composer/use-item-reply-composer";
 

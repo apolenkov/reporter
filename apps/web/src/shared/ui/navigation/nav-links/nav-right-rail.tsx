@@ -7,7 +7,7 @@ import { QuickJumpNavEntry } from "../../../../features/keyboard-commands";
 import { LocaleSwitcher } from "../../../../i18n/locale-switcher";
 import { ThemeMenu } from "../../../../theme/theme-switcher";
 import { webEnv } from "../../../lib/runtime/web-env";
-import { DevRoleSwitcher } from "../../auth-runtime/role-switcher";
+import { DevRoleSwitcher } from "../../role-switcher/role-switcher";
 import { NavLogoutButton } from "./nav-logout-button";
 
 const SKELETON_CLASS = "rounded-[var(--radius-pill)] bg-[var(--color-muted)]/40";

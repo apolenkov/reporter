@@ -23,9 +23,9 @@ import {
 } from "./ai-provider-card-state";
 import { AiProviderDiagnostics, AiProviderLoadError } from "./ai-provider-diagnostics";
 import { AiProviderForm, toAiProviderForm } from "./ai-provider-form-actions/ai-provider-form";
-import type { AiProviderMutations } from "./ai-provider-form-actions/ai-provider-mutations";
 import { selectObservedRevision } from "./ai-provider-form-actions/ai-provider-revision-selection";
 import { AiProviderStateSummary } from "./ai-provider-form-actions/ai-provider-state-summary";
+import type { AiProviderMutations } from "./ai-provider-mutations/ai-provider-mutations";
 
 type AiProviderCardContentProps = Readonly<{
   data: AiProviderControlRead;

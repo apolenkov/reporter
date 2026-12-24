@@ -6,9 +6,9 @@ import { ChevronDown } from "lucide-react";
 import { type JSX, useId, useState } from "react";
 
 import { useTranslations } from "../../../i18n/provider";
-import type { AiProviderMutations } from "./ai-provider-form-actions/ai-provider-mutations";
 import { AiProviderRetainedRevisions } from "./ai-provider-form-actions/ai-provider-retained-revisions";
 import { AiProviderRevisionDetails } from "./ai-provider-form-actions/ai-provider-revision-details";
+import type { AiProviderMutations } from "./ai-provider-mutations/ai-provider-mutations";
 
 type DiagnosticsProps = Readonly<{
   revision: AiProviderConfigurationRead;

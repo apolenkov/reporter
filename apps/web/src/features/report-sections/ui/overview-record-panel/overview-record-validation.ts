@@ -1,7 +1,7 @@
 import { safeText } from "@weeklyreport/shared";
 
 import type { AppTranslator } from "../../../../i18n/provider";
-import type { ActiveRecordEditor } from "./overview-record-context";
+import type { ActiveRecordEditor } from "../overview-record-context/overview-record-context";
 
 export type RecordFields = ReturnType<ActiveRecordEditor["store"]["getSnapshot"]>;
 

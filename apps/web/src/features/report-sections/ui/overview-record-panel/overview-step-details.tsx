@@ -4,7 +4,7 @@ import { Sheet, SheetContent, SheetTitle } from "@weeklyreport/ui/components/ui/
 import { type JSX, useSyncExternalStore } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
-import type { ActiveRecordEditor } from "./overview-record-context";
+import type { ActiveRecordEditor } from "../overview-record-context/overview-record-context";
 
 interface StepDetailsProps {
   editor: ActiveRecordEditor;

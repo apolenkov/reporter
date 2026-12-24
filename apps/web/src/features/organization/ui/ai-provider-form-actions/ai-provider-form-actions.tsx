@@ -6,7 +6,7 @@ import { type JSX, useId, useState } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
 import { ConfirmationDialog } from "../../../../shared/ui/dialogs/confirmation-dialog";
-import { hasPendingExecution } from "../ai-provider-configuration-fields.types";
+import { hasPendingExecution } from "../ai-provider-configuration-fields/ai-provider-configuration-fields.types";
 import { actionCopy, activateButtonLabel, testButtonLabel } from "./ai-provider-action-labels";
 
 type RevisionRead = AiProviderConfigurationRead;

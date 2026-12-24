@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { toast } from "sonner";
 import { expect, it, vi } from "vitest";
 
-import { setupPanel } from "../overview-record-context/overview-record-panel.test-support";
+import { setupPanel } from "../overview-record-panel/overview-record-panel.test-support";
 import {
   item,
   nextItem,

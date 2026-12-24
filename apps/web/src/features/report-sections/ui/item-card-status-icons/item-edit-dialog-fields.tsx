@@ -15,7 +15,7 @@ import type {
 import type { ItemStatus, Product } from "../../model/status-overview-next-step/types";
 import { NextStepField } from "../item-inline-editor/item-next-step-field";
 import { PausedReasonField } from "../item-inline-editor/item-paused-reason-field";
-import { StatusSlotView } from "../item-inline-editor/item-status-slot";
+import { StatusSlotView } from "../item-status/item-status-slot";
 import { ParentPicker } from "../overview-week-grid/parent-picker";
 import { StageStep } from "../overview-week-grid/stage-step";
 import type { StatusSlot } from "./item-edit-dialog-helpers";

@@ -12,15 +12,18 @@ import {
 
 import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
 import { moveUnavailableReason, PanelActions } from "../item-inline-editor/overview-record-actions";
-import type { ActiveRecordEditor, PanelProps } from "./overview-record-context";
-import { moveOnWeekShortcut } from "./overview-record-shortcut";
+import type {
+  ActiveRecordEditor,
+  PanelProps,
+} from "../overview-record-context/overview-record-context";
+import { moveOnWeekShortcut } from "../overview-record-context/overview-record-shortcut";
+import { StageToggles } from "../overview-record-context/overview-stages";
 import {
   OverviewRecordSurface,
   PanelConfirm,
   type PanelConfirmKind,
 } from "./overview-record-surface";
 import { type RecordFields, validationError } from "./overview-record-validation";
-import { StageToggles } from "./overview-stages";
 import { OverviewStepDetails } from "./overview-step-details";
 
 function isSaveKey(event: KeyboardEvent): boolean {

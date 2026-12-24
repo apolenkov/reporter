@@ -12,6 +12,7 @@ import type { JSX } from "react";
 
 import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
+import { FeaturesPanel } from "../ai-feature-prompts/ai-features-panel";
 import { AiProviderCard } from "../ai-provider-card";
 import { AiRuntimeFailureNotice } from "../ai-provider-form-actions/ai-runtime-failure-notice";
 import {
@@ -22,7 +23,6 @@ import {
   RetryAlert,
   useAiSelectionGuard,
 } from "../ai-provider-form-actions/ai-tab-sections";
-import { FeaturesPanel } from "./ai-features-panel";
 import { isAiSettingsTab, useAiSettingsSelection } from "./use-ai-settings-selection";
 
 function providerReadinessLabel(

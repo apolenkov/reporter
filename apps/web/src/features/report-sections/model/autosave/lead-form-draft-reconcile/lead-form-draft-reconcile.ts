@@ -4,7 +4,7 @@ import { sectionToDraftPayload } from "../../lead-form-2/lead-section-draft-payl
 import { encodeAutosaveComparisonKey } from "../autosave-stable-stringify";
 import type { AutosaveRequest, DraftSaveContent } from "../autosave-types";
 import type { SavedDraftRecordIdentity } from "../autosave-types";
-import { encodeDraftSaveComparisonKey } from "./draft-save-comparison-key";
+import { encodeDraftSaveComparisonKey } from "../conflict-retained-edits/draft-save-comparison-key";
 
 export { reconcileServerRecordMetadata } from "./server-record-metadata";
 

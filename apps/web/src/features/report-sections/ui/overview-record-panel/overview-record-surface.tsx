@@ -7,7 +7,7 @@ import { useTranslations } from "../../../../i18n/provider";
 import { ConfirmDeleteDialog } from "../../../../shared/ui/dialogs/confirm-delete-dialog";
 import { ConfirmationDialog } from "../../../../shared/ui/dialogs/confirmation-dialog";
 import { cssLengthToPx } from "../css-length";
-import type { PanelProps } from "./overview-record-context";
+import type { PanelProps } from "../overview-record-context/overview-record-context";
 const query = "(max-width: 760px), (pointer: coarse)";
 const COLLISION_GAP_PX = 8;
 function subscribe(change: () => void) {

@@ -10,7 +10,7 @@ import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
 import { LoadProblem } from "../../../../shared/ui/feedback/stale-data/load-problem";
 import { TabFilter, TabHeader, TabSearch } from "../../../../shared/ui/tabs/tab-header";
 import { JobsSkeleton } from "../admin-tabs-mobile-select/jobs-skeleton";
-import { JobsTableRow } from "../jobs-tab/jobs-table-row";
+import { JobsTableRow } from "../jobs-table-row/jobs-table-row";
 
 interface QueueOption {
   readonly value: QueueName;

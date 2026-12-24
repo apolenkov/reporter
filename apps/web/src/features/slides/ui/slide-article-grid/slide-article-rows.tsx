@@ -7,10 +7,10 @@ import type {
   GridRow,
   GridRowEditableRef,
 } from "../../model/slide-grid-authors/slide-grid-model";
-import { TONE_BORDER, toneSrLabel } from "../slide-layout/slide-row-marks";
-import { RowBody, RowDetails, RowMetadata } from "../slide-layout/slide-row-parts";
+import { TONE_BORDER, toneSrLabel } from "../slide-row-marks/slide-row-marks";
+import { RowBody, RowDetails, RowMetadata } from "../slide-row-marks/slide-row-parts";
 
-export { authorSlotBackground, StageLegend } from "../slide-layout/slide-row-marks";
+export { authorSlotBackground, StageLegend } from "../slide-row-marks/slide-row-marks";
 
 export type SlideRowActivateHandler = (ref: GridRowEditableRef) => void;
 

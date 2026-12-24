@@ -15,10 +15,7 @@ import {
 } from "./status-overview-activity-fields";
 import { type ActivityFieldsDraft, useActivityFieldsDraft } from "./use-activity-fields-draft";
 
-export type {
-  StatusOverviewActivityFieldsChange,
-  StatusOverviewActivityFieldsValue,
-} from "./status-overview-activity-fields";
+export type { StatusOverviewActivityFieldsChange } from "./status-overview-activity-fields";
 
 function ActivityFieldsNotice({
   stale,

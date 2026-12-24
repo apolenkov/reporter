@@ -6,7 +6,7 @@ import { Field as SharedField } from "@weeklyreport/ui/components/ui/forms/field
 import type { ReactNode } from "react";
 import type { JSX } from "react";
 
-import { useAppLocale, useTranslations } from "../../../i18n/provider";
+import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { profileLabel } from "./ai-provider-configuration-fields.types";
 
 export function Field({

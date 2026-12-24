@@ -17,7 +17,7 @@ import type {
   Product,
   RiskEntry,
 } from "../../model/status-overview-next-step/types";
-import { IN_PROGRESS_STATUS } from "../item-inline-editor/item-status-choices";
+import { IN_PROGRESS_STATUS } from "../item-status/item-status-choices";
 
 const itemDescriptionSchema = safeText();
 

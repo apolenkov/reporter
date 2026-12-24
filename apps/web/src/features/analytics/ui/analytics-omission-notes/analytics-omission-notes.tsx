@@ -1,9 +1,9 @@
 import type { AnalyticsPeriod } from "@weeklyreport/shared";
 import type { JSX } from "react";
 
-import { useAppLocale, useTranslations } from "../../../i18n/provider";
-import { formatPeriodRangeWithYear } from "../../../shared/lib/format/format-date";
-import { periodOmissionNote } from "../../../shared/lib/format/record-omission-text";
+import { useAppLocale, useTranslations } from "../../../../i18n/provider";
+import { formatPeriodRangeWithYear } from "../../../../shared/lib/format/format-date";
+import { periodOmissionNote } from "../../../../shared/lib/format/record-omission-text";
 
 function omissionEntry(
   period: AnalyticsPeriod | null,

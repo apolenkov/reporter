@@ -4,7 +4,7 @@ import type { JSX } from "react";
 
 import type { StatusOverviewItem } from "../../model/status-overview-next-step/status-overview";
 import { useItemReplyScope } from "../item-inline-editor/item-reply-context";
-import { StatusOverviewCommentsView } from "../status-overview-activity-draft/status-overview-comments-view";
+import { StatusOverviewCommentsView } from "../status-overview-comments-view/status-overview-comments-view";
 import { useItemDiscussion } from "../use-item-reply-composer/use-item-reply-composer";
 
 interface ItemCommentsViewProps {

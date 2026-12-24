@@ -4,7 +4,7 @@ import type { AiProviderControlRead } from "@weeklyreport/shared";
 import type { JSX, ReactNode } from "react";
 
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
-import { embeddingDimensionsLabel } from "../ai-provider-configuration-fields.types";
+import { embeddingDimensionsLabel } from "../ai-provider-configuration-fields/ai-provider-configuration-fields.types";
 import { profileLabel } from "./ai-provider-form";
 
 type DisplayedRevision = NonNullable<AiProviderControlRead["active"]>;

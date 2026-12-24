@@ -9,7 +9,7 @@ import { canDiscussItem } from "../../model/stage-ownership/status-overview-disc
 import type { StatusOverviewItem } from "../../model/status-overview-next-step/status-overview";
 import type { ReplyDraft } from "../item-card-status-icons/item-discussion-store";
 import { useItemReplyScope } from "../item-inline-editor/item-reply-context";
-import type { ItemReplyComposer } from "../status-overview-activity-draft/status-overview-comments-view";
+import type { ItemReplyComposer } from "../status-overview-comments-view/status-overview-comments-view";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DENIED_CODES: ReadonlySet<string> = new Set(["FORBIDDEN", "UNAUTHORIZED"]);

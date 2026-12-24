@@ -10,7 +10,7 @@ import { useAppLocale, useTranslations } from "../../../i18n/provider";
 import { formatPeriodRangeWithYear } from "../../../shared/lib/format/format-date";
 import { compareBySeverityThenName } from "../../../shared/lib/status/status-order";
 import { SlideStatusBadge } from "../../../shared/ui/feedback/slide-status-badge";
-import { AnalyticsOmissionNotes } from "./analytics-omission-notes";
+import { AnalyticsOmissionNotes } from "./analytics-omission-notes/analytics-omission-notes";
 import {
   AnalyticsTable,
   ColumnHeader,

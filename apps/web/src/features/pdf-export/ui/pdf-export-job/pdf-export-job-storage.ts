@@ -1,6 +1,6 @@
 import { appLocaleSchema } from "@weeklyreport/shared";
 
-import type { AppLocale } from "../../../i18n/config";
+import type { AppLocale } from "../../../../i18n/config";
 
 const ACTIVE_JOB_STORAGE_PREFIX = "weeklyreport:pdf-export:active";
 

@@ -1,9 +1,9 @@
-import type { AppLocale } from "../../../i18n/config";
-import type { AppTranslator } from "../../../i18n/provider";
+import type { AppLocale } from "../../../../i18n/config";
+import type { AppTranslator } from "../../../../i18n/provider";
 import {
   formatClientErrorMessage,
   getClientErrorDetails,
-} from "../../../shared/lib/errors/client-error-reporting";
+} from "../../../../shared/lib/errors/client-error-reporting";
 
 interface JobStatusData {
   readonly status: string;

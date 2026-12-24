@@ -30,7 +30,7 @@ import { isLeadFormWriteConflict } from "../lead-form-write-port/lead-form-write
 import type {
   LeadFormOutcomeActions,
   useLeadFormOutcomeCoordinator,
-} from "./use-lead-form-outcome-coordinator";
+} from "../outcome-coordinator/use-lead-form-outcome-coordinator";
 
 // Ref mirror of the optimistic-lock version so submit reads the current value
 // without re-creating itself on every autosave bump.

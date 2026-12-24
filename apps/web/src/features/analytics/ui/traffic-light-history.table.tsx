@@ -16,7 +16,7 @@ import {
   buildTrendsDisplayColumns,
   type TrendsDisplayColumn,
 } from "../model/periods/trends-columns";
-import { AnalyticsOmissionNotes } from "./analytics-omission-notes";
+import { AnalyticsOmissionNotes } from "./analytics-omission-notes/analytics-omission-notes";
 import {
   type AnalyticsColumnKind,
   AnalyticsTable,

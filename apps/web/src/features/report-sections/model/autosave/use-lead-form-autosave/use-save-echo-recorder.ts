@@ -15,7 +15,7 @@ import {
   reconcileSavedIdentities,
   reconcileSavedPayloadIdentities,
   savedRecordIdentityPairs,
-} from "../conflict-retained-edits/lead-form-draft-reconcile";
+} from "../lead-form-draft-reconcile/lead-form-draft-reconcile";
 import type { SaveEchoLedger, SetDraftSection } from "./use-server-section-reseed";
 
 function withoutEcho(

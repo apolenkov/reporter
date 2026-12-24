@@ -6,13 +6,13 @@ import { useEffect, useState } from "react";
 
 import type { AppLocale } from "../../../i18n/config";
 import { useTRPC } from "../../../shared/lib/trpc/trpc-context";
+import { useSavedRevisionPin } from "./ai-provider-form-actions/ai-provider-revision-selection";
 import {
   AI_PROVIDER_TEST_QUEUED_MESSAGE,
   type AiProviderMutations,
   providerTestExecutionMessage,
   useAiProviderMutations,
-} from "./ai-provider-form-actions/ai-provider-mutations";
-import { useSavedRevisionPin } from "./ai-provider-form-actions/ai-provider-revision-selection";
+} from "./ai-provider-mutations/ai-provider-mutations";
 
 type ActivationOperation = "activate" | "restore";
 

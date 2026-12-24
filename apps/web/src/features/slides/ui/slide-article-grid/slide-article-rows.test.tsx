@@ -9,7 +9,7 @@ import type {
   GridRow,
   SlideGridModel,
 } from "../../model/slide-grid-authors/slide-grid-model";
-import { AuthorBadge } from "../slide-layout/slide-row-marks";
+import { AuthorBadge } from "../slide-row-marks/slide-row-marks";
 import { SlidePriorityStrip } from "./slide-article-header";
 import { SlideCell } from "./slide-article-rows";
 

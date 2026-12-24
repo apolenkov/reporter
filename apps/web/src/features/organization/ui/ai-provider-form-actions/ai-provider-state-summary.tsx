@@ -6,7 +6,7 @@ import { Check, Pencil } from "lucide-react";
 import type { JSX } from "react";
 
 import { type AppTranslator, useAppLocale, useTranslations } from "../../../../i18n/provider";
-import { hasPendingExecution } from "../ai-provider-configuration-fields.types";
+import { hasPendingExecution } from "../ai-provider-configuration-fields/ai-provider-configuration-fields.types";
 import { profileLabel } from "./ai-provider-form";
 
 type ProviderLifecycle = AiProviderConfigurationRead["lifecycle"] | "none";

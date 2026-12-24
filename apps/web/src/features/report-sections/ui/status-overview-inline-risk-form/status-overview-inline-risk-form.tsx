@@ -3,14 +3,14 @@ import { type JSX, type ReactNode, type RefObject, useId } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
 import type { Parent, RiskComposerProps } from "../../model/contextual-entry-contract";
-import { useFocusOnMount } from "../status-overview/use-focus-on-mount";
+import { useFocusOnMount } from "../inline-focus/use-focus-on-mount";
 import {
   InlineRecordActions,
   InlineRecordDisclosure,
   InlineRecordOwnedStages,
   InlineRecordTextField,
   useRecordDetails,
-} from "./status-overview-inline-item-text-field";
+} from "../status-overview-inline-item-editor/status-overview-inline-item-text-field";
 
 type SharedView = RiskComposerProps["view"];
 

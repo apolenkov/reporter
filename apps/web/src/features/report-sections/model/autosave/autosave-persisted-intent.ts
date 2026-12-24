@@ -13,7 +13,7 @@ import {
   rebaseQueuedRequest,
   reconcileQueuedRequest,
   reconcileSavedPayloadIdentities,
-} from "./conflict-retained-edits/lead-form-draft-reconcile";
+} from "./lead-form-draft-reconcile/lead-form-draft-reconcile";
 
 interface PersistedIntentRequest extends AutosaveRequest {
   readonly persistedAttempt: PersistedSaveAttempt;

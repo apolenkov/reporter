@@ -31,7 +31,7 @@ vi.mock("sonner", () => ({
 }));
 
 import { ExportPdfButton } from "./export-pdf-button";
-import { pdfExportRefetchInterval } from "./use-pdf-export-job";
+import { pdfExportRefetchInterval } from "./pdf-export-job/use-pdf-export-job";
 
 const REPORT_ID = "11111111-1111-4111-8111-111111111111";
 const SECOND_REPORT_ID = "33333333-3333-4333-8333-333333333333";

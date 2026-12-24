@@ -22,8 +22,11 @@ import { useReportDirty } from "../../../../shared/hooks/drafts/use-report-dirty
 import {
   AiProviderConfigurationFields,
   type AiProviderFormState,
-} from "../ai-provider-configuration-fields";
-import { CUSTOM_PROVIDER_PROFILE, profileLabel } from "../ai-provider-configuration-fields.types";
+} from "../ai-provider-configuration-fields/ai-provider-configuration-fields";
+import {
+  CUSTOM_PROVIDER_PROFILE,
+  profileLabel,
+} from "../ai-provider-configuration-fields/ai-provider-configuration-fields.types";
 import { AiProviderActions } from "./ai-provider-form-actions";
 
 export { profileLabel };

@@ -14,7 +14,7 @@ import {
   type PendingSaveEcho,
   reconcileSavedIdentities,
   reconcileServerRecordMetadata,
-} from "../conflict-retained-edits/lead-form-draft-reconcile";
+} from "../lead-form-draft-reconcile/lead-form-draft-reconcile";
 
 export type SetDraftSection = Dispatch<SetStateAction<ReportSectionReadModel | null>>;
 

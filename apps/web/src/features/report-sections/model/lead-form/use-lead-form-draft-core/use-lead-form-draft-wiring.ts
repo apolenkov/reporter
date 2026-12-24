@@ -16,13 +16,13 @@ import { countLocalOnlyRows } from "../../lead-form-2/lead-section-draft-payload
 import type { LeadFormGeneration } from "../lead-form-generation";
 import type { LeadFormWritePort } from "../lead-form-write-port/lead-form-write-port";
 import { useStageMemoryApply } from "../lead-form-write-port/use-draft-stage-memory";
+import type { LeadFormOutcomeActions } from "../outcome-coordinator/use-lead-form-outcome-coordinator";
+import { useLeadFormOutcomeCoordinator } from "../outcome-coordinator/use-lead-form-outcome-coordinator";
 import {
   type useDraftPayload,
   useGenerationBoundApply,
   useOutcomeActions,
 } from "./use-lead-form-draft-parts";
-import type { LeadFormOutcomeActions } from "./use-lead-form-outcome-coordinator";
-import { useLeadFormOutcomeCoordinator } from "./use-lead-form-outcome-coordinator";
 
 interface DraftSyncArgs {
   readonly writePort: LeadFormWritePort;

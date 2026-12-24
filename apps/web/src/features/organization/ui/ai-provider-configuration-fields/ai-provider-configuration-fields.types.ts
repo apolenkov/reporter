@@ -4,8 +4,8 @@ import type {
   AiProviderReasoningMode,
 } from "@weeklyreport/shared";
 
-import type { AppLocale } from "../../../i18n/config";
-import { createTranslatorFor } from "../../../i18n/translate";
+import type { AppLocale } from "../../../../i18n/config";
+import { createTranslatorFor } from "../../../../i18n/translate";
 
 export const CUSTOM_PROVIDER_PROFILE = "custom-openai-compatible" as const;
 
