@@ -98,7 +98,7 @@ async function openProductPanel(product: string): Promise<void> {
       [
         "wait",
         "--fn",
-        `(() => { const button = ${toggle}; if (!button) return false; const top = Math.round(button.getBoundingClientRect().top); if (window.__e2eRowTop !== top) { window.__e2eRowTop = top; window.__e2eRowStillFrom = performance.now(); return false; } return performance.now() - window.__e2eRowStillFrom >= 500; })()`,
+        `(() => { const button = ${toggle}; if (!button) return false; const top = Math.round(button.getBoundingClientRect().top); const mark = ${JSON.stringify(result)} + ':' + top; if (window.__e2eRowMark !== mark) { window.__e2eRowMark = mark; window.__e2eRowStillFrom = performance.now(); return false; } return performance.now() - window.__e2eRowStillFrom >= 500; })()`,
       ],
       session,
     );

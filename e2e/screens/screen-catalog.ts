@@ -211,7 +211,7 @@ export function shotsDirectory(raw: string | undefined): string {
   if (!raw.startsWith("/")) {
     throw new Error(`[shots-dir] ${SHOTS_DIR_ENV} must be an absolute path: ${raw}`);
   }
-  return raw.endsWith("/") ? raw.slice(0, -1) : raw;
+  return raw.length > 1 && raw.endsWith("/") ? raw.slice(0, -1) : raw;
 }
 
 export function shotFile(screen: Screen, width: number, theme: ShotTheme): string {
