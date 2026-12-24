@@ -12,6 +12,7 @@ import {
 import { flushSync } from "react-dom";
 
 import { type AppTranslator, useAppLocale, useTranslations } from "../../../../i18n/provider";
+import { useHydratedClient } from "../../../../shared/hooks/browser/use-hydrated-client";
 import { PAUSED_PROGRESS } from "../../../../shared/lib/status/item-progress-presentation";
 import { statusLabel } from "../../../../shared/lib/status/status-presentation";
 import { RowChevron } from "../../../../shared/ui/layout/folded-group";
@@ -195,6 +196,7 @@ export function ActivityRecordDetails({
   const t = useTranslations("leadOverview");
   const id = useId();
   const [expanded, setExpanded] = useState(false);
+  const hydrated = useHydratedClient();
   const summary = activitySummary(card, t);
   const hasRecords = activityHasRecords(card);
   const showDetails = useOpenWhilePrinting() || expanded;
@@ -208,6 +210,7 @@ export function ActivityRecordDetails({
       <Button
         type="button"
         variant="bare"
+        disabled={!hydrated}
         aria-label={t("ac.df", {
           summary,
           name: card.activityName,
@@ -216,7 +219,7 @@ export function ActivityRecordDetails({
         aria-expanded={showDetails}
         aria-controls={id}
         onClick={() => setExpanded(!expanded)}
-        className="col-start-2 row-span-3 row-start-1 self-center rounded-[var(--radius-sm)] hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] md:col-start-4 md:row-span-1"
+        className="col-start-2 row-span-3 row-start-1 self-center rounded-[var(--radius-sm)] disabled:opacity-100 hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] md:col-start-4 md:row-span-1"
       >
         <RowChevron expanded={expanded} />
       </Button>

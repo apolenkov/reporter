@@ -85,7 +85,7 @@ describe("WeeklyReportPage — Submitted/All filter + anti-empty-state (§7) —
 
     await showAllSections();
     expect(await screen.findByTestId("activity-status-strip")).toBeInTheDocument();
-    expect(screen.getByText(/Draft-only activity note/)).toBeInTheDocument();
+    expect(screen.getByText("Draft-only activity note")).toBeInTheDocument();
   });
 });
 describe("WeeklyReportPage — Submitted/All filter + anti-empty-state (§7) — 6", () => {

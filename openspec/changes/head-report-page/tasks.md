@@ -9,5 +9,5 @@
 ## 2. Verification
 
 - [x] 2.1 Unit tests of the list and direction models.
-- [x] 2.2 Existing view tests follow the new layout (not run yet).
+- [x] 2.2 Existing view tests follow the new layout.
 - [ ] 2.3 Browser acceptance: page height, phone at enlarged text, both themes, print and slides.

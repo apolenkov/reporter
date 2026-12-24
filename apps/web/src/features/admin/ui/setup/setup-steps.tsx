@@ -17,11 +17,12 @@ const ROW = "flex min-h-(--touch-target-min) items-center gap-2 text-sm text-for
 // A done step is stated, not offered again.
 function StepRow({ step, done, current }: StepRowProps): JSX.Element {
   const t = useTranslations("adminCore");
+  const common = useTranslations("common");
   if (done) {
     return (
       <span className={ROW}>
         <CircleCheck aria-hidden="true" className="size-5 shrink-0 text-primary" />
-        <span>{t(`setup.steps.${step}`)}</span>
+        <span>{common(`setupSteps.${step}`)}</span>
         <span className="sr-only">{`, ${t("setup.done")}`}</span>
       </span>
     );
@@ -29,7 +30,7 @@ function StepRow({ step, done, current }: StepRowProps): JSX.Element {
   return (
     <Link href={setupStepHref(step)} className={`${ROW} underline-offset-4 hover:underline`}>
       <CircleDashed aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" />
-      <span className={current ? "font-semibold" : undefined}>{t(`setup.steps.${step}`)}</span>
+      <span className={current ? "font-semibold" : undefined}>{common(`setupSteps.${step}`)}</span>
     </Link>
   );
 }

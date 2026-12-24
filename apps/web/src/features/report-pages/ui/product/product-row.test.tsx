@@ -472,3 +472,18 @@ describe("ProductRow — browser print", () => {
     expect(container.querySelector('[data-status-icon="true"]')).not.toBeNull();
   });
 });
+
+describe("ProductRow — a mark without a risk", () => {
+  it.each([
+    ["red", "Blocked status without a blocker"],
+    ["yellow", "At-risk status without a risk"],
+  ] as const)(
+    "says the %s mark inside the section, not in the closed row",
+    (unbackedMark, note) => {
+      render(<ProductRowFixture report={makeReport({ unbackedMark })} defaultOpen />);
+
+      expect(screen.getByRole("button", { name: /Product Alpha/ })).not.toHaveTextContent(note);
+      expect(screen.getByRole("region")).toHaveTextContent(note);
+    },
+  );
+});

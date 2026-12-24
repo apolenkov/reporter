@@ -112,6 +112,13 @@ describe("safeRedirectPath — same-origin redirect validation", () => {
     expect(safeRedirectPath("/admin?q=a%2Fb", FRONTEND_URL)).toBe("/admin?q=a%2Fb");
   });
 
+  it.each(["", "foo", "http://localhost:3000/x"])(
+    "rejects %j, which is not a path from the root",
+    (candidate) => {
+      expect(safeRedirectPath(candidate, FRONTEND_URL)).toBeNull();
+    },
+  );
+
   it("returns null when the candidate is absent", () => {
     expect(safeRedirectPath(undefined, FRONTEND_URL)).toBeNull();
   });

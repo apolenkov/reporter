@@ -97,9 +97,10 @@ describe("DirectionsCard", () => {
 
   it("draws no arrow for a direction without records", () => {
     render(directions("red"));
+    fireEvent.click(screen.getByRole("button", { name: /reason not stated.*Incident duty/ }));
 
     expect(screen.getByRole("heading", { name: "Incident duty" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Incident duty/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /details for/ })).not.toBeInTheDocument();
   });
 
   it("names the list after its lead, so two leads give two different landmarks", () => {

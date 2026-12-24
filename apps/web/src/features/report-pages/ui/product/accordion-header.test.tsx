@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
 import type { WeeklyProductReport } from "../../../report-sections";
@@ -22,6 +23,25 @@ function makeReport(overrides?: Partial<WeeklyProductReport>): WeeklyProductRepo
     ...overrides,
   };
 }
+
+describe("AccordionHeader before the page script", () => {
+  it("cannot be pressed yet and reads at full strength", () => {
+    const host = document.createElement("div");
+    host.innerHTML = renderToString(
+      <AccordionHeader
+        report={makeReport()}
+        expanded={false}
+        onToggle={vi.fn()}
+        toggleId="test-toggle-id"
+        panelId="test-panel-id"
+      />,
+    );
+    const button = host.querySelector("button");
+    expect(button).toBeDisabled();
+    expect(button).toHaveClass("disabled:opacity-100");
+    expect(button).not.toHaveClass("disabled:opacity-(--opacity-disabled)");
+  });
+});
 
 describe("AccordionHeader button content phrasing conformance (C5025)", () => {
   it("says there is no outcome for a product with only a plan", () => {

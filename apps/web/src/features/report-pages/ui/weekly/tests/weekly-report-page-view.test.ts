@@ -377,18 +377,16 @@ describe("buildWeeklyReportPageView — draft note of an overview tile", () => {
   const draftBlocks = [section(AUTHOR_A, "submitted", "green"), section(SECTION_A, "draft", "red")];
 
   it("names the submitted-only status when a draft changes it, whatever the filter", () => {
-    expect(noteFor(draftBlocks)).toBe("Submitted sections only: On track");
+    expect(noteFor(draftBlocks)).toBe("from a draft; submitted only: on track");
     expect(noteFor(draftBlocks, { submissionFilter: "all" })).toBe(
-      "Submitted sections only: On track",
+      "from a draft; submitted only: on track",
     );
-    expect(noteFor(draftBlocks, { locale: "ru" })).toBe("По отправленным разделам: В графике");
+    expect(noteFor(draftBlocks, { locale: "ru" })).toBe("из черновика; по отправленным: в графике");
   });
 
   it("says that only drafts report on the product", () => {
-    expect(noteFor([section(AUTHOR_A, "draft", "red")])).toBe("Drafts only");
-    expect(noteFor([section(AUTHOR_A, "draft", "red")], { locale: "ru" })).toBe(
-      "Только в черновиках",
-    );
+    expect(noteFor([section(AUTHOR_A, "draft", "red")])).toBe("from a draft");
+    expect(noteFor([section(AUTHOR_A, "draft", "red")], { locale: "ru" })).toBe("из черновика");
   });
 
   it("adds no note when drafts change nothing or the report is published", () => {

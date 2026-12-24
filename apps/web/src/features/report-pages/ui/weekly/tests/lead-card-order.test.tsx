@@ -52,6 +52,7 @@ describe("orderLeadCards", () => {
     const cards = orderLeadCards(GROUPS, SECTIONS, "en");
 
     expect(cards.map((card) => card.group.id)).toEqual(["first", "duty", "risk", "calm"]);
+    expect(cards.map((card) => card.worst)).toEqual(["blocked", "blocked", "at-risk", "on-track"]);
     expect(cards.map((card) => card.trouble)).toEqual([
       ["blocked", "at-risk"],
       ["blocked"],
@@ -88,7 +89,9 @@ describe("lead cards", () => {
     expect(headings[3]?.parentElement).toHaveTextContent(/^Calm C\.$/);
     for (const name of ["First F.", "Duty D.", "Risk R.", "Calm C."]) {
       const card = screen.getByRole("region", { name });
-      expect(within(card).getAllByText(name)).toHaveLength(1);
+      // Shown once: a row keeps the name only for a screen reader, in its button.
+      const shown = within(card).getAllByText(name, { ignore: "script, style, .sr-only" });
+      expect(shown).toHaveLength(1);
     }
   });
 });

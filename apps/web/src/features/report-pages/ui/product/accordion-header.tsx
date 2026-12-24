@@ -4,6 +4,7 @@ import { OctagonX } from "lucide-react";
 import type { JSX } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
+import { useHydratedClient } from "../../../../shared/hooks/browser/use-hydrated-client";
 import { RowChevron } from "../../../../shared/ui/layout/folded-group";
 import type { WeeklyProductReport } from "../../../report-sections";
 import { leadNames, type ProductEssence, productEssence } from "../report-summary/product-summary";
@@ -125,7 +126,9 @@ function HeaderIdentity({
   expanded,
   draftNote,
   noteOnly,
+  cardLead,
 }: {
+  readonly cardLead: string | undefined;
   readonly noteOnly: boolean;
   readonly report: WeeklyProductReport;
   readonly expanded: boolean;
@@ -153,6 +156,8 @@ function HeaderIdentity({
         data-part="leads"
         className="col-start-1 min-w-0 text-compact text-[var(--color-muted-foreground)] [overflow-wrap:anywhere] hyphens-auto md:col-start-3 md:row-start-1 md:text-right print:text-left"
       >
+        {/* The card heading shows this lead; the button still has to name them. */}
+        {cardLead === undefined ? null : <span className="sr-only">{cardLead} </span>}
         <Leads leads={report.leads} />
       </span>
     </>
@@ -168,7 +173,10 @@ export function AccordionHeader({
   panelId,
   draftNote,
   noteOnly = false,
+  cardLead,
 }: {
+  /** The lead whose card holds the row and leaves the name out of its leads. */
+  readonly cardLead?: string | undefined;
   readonly noteOnly?: boolean | undefined;
   readonly draftNote?: string | undefined;
   readonly report: WeeklyProductReport;
@@ -178,13 +186,16 @@ export function AccordionHeader({
   /** Absent for a row that has no section to control yet. */
   readonly panelId: string | undefined;
 }): JSX.Element {
+  // Not pressable before the page script, but never dimmed: the row is the report's text.
+  const hydrated = useHydratedClient();
   return (
     <Button
+      disabled={!hydrated}
       variant="bare"
       type="button"
       id={toggleId}
       data-print-content="true"
-      className={`${REPORT_ROW_GRID} cursor-pointer py-2.5 text-left transition-[background-color,border-color,box-shadow] hover:bg-[var(--color-surface-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--color-ring)] motion-reduce:transition-none max-md:min-h-[var(--touch-target-min)]`}
+      className={`${REPORT_ROW_GRID} cursor-pointer py-2.5 text-left disabled:opacity-100 transition-[background-color,border-color,box-shadow] hover:bg-[var(--color-surface-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--color-ring)] motion-reduce:transition-none max-md:min-h-[var(--touch-target-min)]`}
       onClick={onToggle}
       aria-expanded={expanded}
       aria-controls={panelId}
@@ -195,6 +206,7 @@ export function AccordionHeader({
         expanded={expanded}
         draftNote={draftNote}
         noteOnly={noteOnly}
+        cardLead={cardLead}
       />
       <span className="col-start-2 row-span-3 row-start-1 self-center md:col-start-4 md:row-span-1">
         <RowChevron expanded={expanded} />

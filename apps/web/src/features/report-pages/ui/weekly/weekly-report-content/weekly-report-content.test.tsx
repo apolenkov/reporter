@@ -41,7 +41,6 @@ const baseProps: ReportContentProps = {
   scope: "product",
   activitySections: [],
   portfolio: [],
-  leadOverviewRows: [],
   reviewModel: HEAD_REVIEW_MODEL,
   reportId: "report-1",
   accordion: {
@@ -132,11 +131,15 @@ describe("ReportContent — product sections order and no-updates fold", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "No records: 2 — Quiet One, Quiet Two" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "No records: 3 — Draft Only, Quiet One, Quiet Two" }),
+    );
 
     expect(screen.getByText("Quiet One")).toBeVisible();
     expect(screen.getByText("Quiet Two")).toBeVisible();
-    expect(screen.getAllByRole("heading", { level: 3 })).toHaveLength(3);
+    // Calm in the list, and the three quiet ones inside the opened group.
+    expect(screen.getByText("Draft Only")).toBeVisible();
+    expect(screen.getAllByRole("heading", { level: 3 })).toHaveLength(4);
   });
 
   it("gives the product essence line from its current-week work", () => {

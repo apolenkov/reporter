@@ -19,7 +19,7 @@ vi.mock("next/navigation", () => ({
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 
-import { screen, waitFor } from "@testing-library/react";
+import { waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { weeklyReportReadModelSchema } from "@weeklyreport/shared";
 
@@ -201,7 +201,7 @@ describe("WeeklyReportPage author highlighting — 2", () => {
       risks: [],
       decisions: [],
     });
-    const data = makeWeeklyReportData("published", {
+    const data = makeWeeklyReportData("open", {
       portfolioOverview: [
         {
           productId: PRODUCT_ID_A,
@@ -245,14 +245,18 @@ describe("WeeklyReportPage author highlighting — 2", () => {
           productName: "Product Beta",
           itemId: "33333333-3333-4333-8333-bbbbbbbbbb01",
         }),
-        sectionFor({
-          reportSectionId: "22222222-2222-4222-8222-ccccccccccc1",
-          authorId: AUTHOR_ID_C,
-          authorName: "Carol",
-          productId: PRODUCT_ID_C,
-          productName: "Product Gamma",
-          itemId: "33333333-3333-4333-8333-cccccccccc01",
-        }),
+        {
+          ...sectionFor({
+            reportSectionId: "22222222-2222-4222-8222-ccccccccccc1",
+            authorId: AUTHOR_ID_C,
+            authorName: "Carol",
+            productId: PRODUCT_ID_C,
+            productName: "Product Gamma",
+            itemId: "33333333-3333-4333-8333-cccccccccc01",
+          }),
+          status: "draft" as const,
+          submittedAt: null,
+        },
       ],
     });
 
@@ -267,8 +271,10 @@ describe("WeeklyReportPage author highlighting — 2", () => {
     };
     // Deep-link focus lands on Alice's product.
     await waitFor(() => expect(toggleFor(PRODUCT_ID_A)).toHaveAttribute("aria-expanded", "true"));
-    // The reader opens another product by its row before the author changes.
-    await user.click(screen.getByRole("button", { name: /Product Gamma/ }));
+    // Bob's row is closed. Carol only has a draft: her row lifts its target into
+    // the page-level navigation and shows all sections.
+    expect(toggleFor(PRODUCT_ID_B)).toHaveAttribute("aria-expanded", "false");
+    await user.click(toggleFor(PRODUCT_ID_C));
     await waitFor(() => expect(toggleFor(PRODUCT_ID_C)).toHaveAttribute("aria-expanded", "true"));
     // The author focus transitions while the page stays mounted (authorId is
     // not part of the weeklyReport.get query key): the fresh deep-link focus

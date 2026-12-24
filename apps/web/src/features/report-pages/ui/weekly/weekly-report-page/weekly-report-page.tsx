@@ -106,7 +106,6 @@ function WeeklyReportBody({
       scope={scope}
       activitySections={page.activitySections}
       portfolio={page.portfolio}
-      leadOverviewRows={page.leadOverviewRows}
       reviewModel={page.reviewModel}
       reportId={page.reportId}
       accordion={page.accordion}

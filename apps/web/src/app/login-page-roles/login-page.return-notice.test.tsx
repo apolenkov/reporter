@@ -101,7 +101,12 @@ describe("A sign-out posted by the browser before the page script was ready", ()
     ["forgets the mark on the plain address without a session", "", { data: null }, null],
     ["keeps the mark with a return address", "next=%2Freports%2Fone", { data: null }, "1"],
     ["keeps the mark with a live session", "", { data: { role: "head" } }, "1"],
-    ["keeps the mark until the session check answers", "", { data: undefined }, "1"],
+    [
+      "keeps the mark until the session check answers",
+      "",
+      { data: undefined, isLoading: true },
+      "1",
+    ],
   ])("%s", async (_name, query, session, mark) => {
     useSearchParamsMock.mockReturnValue(new URLSearchParams(query));
     sessionAnswerMock.mockReturnValue(session);

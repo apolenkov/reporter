@@ -133,10 +133,8 @@ export {
 export {
   mapWeeklyReport,
   mapWeeklyReportLeadGroups,
-  mapWeeklyReportLeadOverview,
 } from "./model/weekly-report-groupers/weekly-report";
 export type {
-  LeadOverviewRow,
   MapWeeklyReportResult,
   WeeklyPortfolioProduct,
   WeeklyProductReport,

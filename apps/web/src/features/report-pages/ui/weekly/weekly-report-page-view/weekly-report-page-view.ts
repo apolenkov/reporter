@@ -4,10 +4,8 @@ import type { AppLocale } from "../../../../../i18n/config";
 import { isHeadLike, isLead } from "../../../../../shared/lib/auth/role-predicates";
 import { joinPeriodLabel } from "../../../../../shared/lib/format/format-date";
 import {
-  type LeadOverviewRow,
   mapWeeklyReport,
   mapWeeklyReportLeadGroups,
-  mapWeeklyReportLeadOverview,
   reportHasContent,
   type ReportPeriod,
   type WeeklyPortfolioProduct,
@@ -43,7 +41,6 @@ export interface WeeklyReportPageView {
   readonly portfolio: WeeklyPortfolioProduct[];
   /** Every product with drafts counted in, whatever the section filter shows. */
   readonly allProducts: WeeklyProductReport[];
-  readonly leadOverviewRows: LeadOverviewRow[];
   readonly reviewModel: ReviewModel;
   readonly accordion: AccordionModel;
   readonly reviewEnabled: boolean;
@@ -105,7 +102,6 @@ function deriveReviewSurface(
 
   return {
     reviewModel,
-    leadOverviewRows: mapWeeklyReportLeadOverview(fullLeadGroups),
     reviewEnabled,
     submittedOnly,
     // Read|Review offered only when the caller can act on ≥1 section (server-stamped).

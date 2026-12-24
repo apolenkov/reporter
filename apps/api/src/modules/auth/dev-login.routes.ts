@@ -41,8 +41,8 @@ export function safeRedirectPath(
   candidate: string | undefined,
   frontendUrl: string,
 ): string | null {
-  if (candidate === undefined) return null;
-  if (/^[\\/]{2}/.test(candidate) || candidate.startsWith("\\")) return null;
+  // Only a path from the root: an empty, relative or absolute address is not one.
+  if (!candidate?.startsWith("/") || /^\/[\\/]/.test(candidate)) return null;
   try {
     const { origin } = new URL(frontendUrl);
     const resolved = new URL(candidate, origin);

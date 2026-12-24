@@ -4,6 +4,7 @@ import { Button } from "@weeklyreport/ui/components/ui/button";
 import { ChevronDown } from "lucide-react";
 import { type JSX, type ReactNode, useId, useState } from "react";
 
+import { useHydratedClient } from "../../hooks/browser/use-hydrated-client";
 import { useJumpTarget } from "../../hooks/browser/use-jump-target";
 import { RotatingChevron } from "../report-shell/report-breadcrumb/rotating-chevron";
 
@@ -42,14 +43,16 @@ function FoldToggle({
   readonly panelId: string;
   readonly onToggle: () => void;
 }) {
+  const hydrated = useHydratedClient();
   return (
     <Button
       type="button"
       variant="bare"
+      disabled={!hydrated}
       aria-expanded={expanded}
       aria-controls={panelId}
       onClick={onToggle}
-      className={`flex min-h-[var(--touch-target-min)] w-full items-center justify-between gap-2 text-left text-compact hover:bg-[var(--color-surface-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] ${line ? LINE_CLASS : BOX_CLASS}`}
+      className={`flex min-h-[var(--touch-target-min)] w-full items-center justify-between gap-2 text-left text-compact disabled:opacity-100 hover:bg-[var(--color-surface-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] ${line ? LINE_CLASS : BOX_CLASS}`}
     >
       <span className="min-w-0 [overflow-wrap:anywhere] hyphens-auto">
         {line ? <b className="font-semibold text-[var(--color-foreground)]">{label}</b> : label}
