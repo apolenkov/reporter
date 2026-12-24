@@ -161,7 +161,7 @@ The web app MUST replace every current raw `process.env.NEXT_PUBLIC_*` read of
 an in-scope var with a call to the typed accessor, at each named consumer site:
 `apps/web/src/app/login-page-roles/login-page.client.tsx` (`NEXT_PUBLIC_AUTH_STUB`,
 `NEXT_PUBLIC_APP_VERSION`), `apps/web/src/shared/ui/navigation/nav-links/nav-right-rail.tsx`
-and `apps/web/src/shared/ui/auth-runtime/role-switcher.tsx` (`NEXT_PUBLIC_DEV_ROLE_SWITCHER`),
+and `apps/web/src/shared/ui/role-switcher/role-switcher.tsx` (`NEXT_PUBLIC_DEV_ROLE_SWITCHER`),
 `apps/web/src/shared/lib/telemetry/client-logger.ts` (`NEXT_PUBLIC_CLIENT_LOG_FORWARDING`),
 `apps/web/src/features/telemetry/model/vitals/web-vitals.ts` (`NEXT_PUBLIC_WEB_VITALS`),
 `apps/web/instrumentation-client.ts` (`NEXT_PUBLIC_SENTRY_DSN`),

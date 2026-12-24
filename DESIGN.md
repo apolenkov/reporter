@@ -157,8 +157,8 @@ The state contracts below describe what the current code already provides.
 
 ### Shared inventory: apps/web/src/shared/ui
 
-- `auth-runtime`: `IfRole`, `RoleGate`, `ForbiddenPage`, `QueryErrorBoundary`,
-  `DevRoleSwitcher`.
+- `auth-runtime`: `IfRole`, `RoleGate`, `ForbiddenPage`, `QueryErrorBoundary`.
+- `role-switcher`: `DevRoleSwitcher`.
 - `navigation`: `NavBar`, `DesktopNav`, `MobileNav`, `MobileNavLinks`,
   `NavBrand`, `NavIcon`, `NavRightRail`, `NavLogoutButton`, `LeadReportNavBar`,
   `NavLinkMarkBadge`, plus `nav-links`, `nav-active` and `nav-bar-model`.
