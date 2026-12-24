@@ -2,6 +2,7 @@ import type { Prisma } from "@prisma/client";
 import type { ReportSectionStatus } from "@weeklyreport/shared";
 
 import type { PrismaService } from "../../../infrastructure/prisma/prisma.service.js";
+import { replacePendingReturnedSectionReason } from "../../reminders/index.js";
 import { applyRevokeTransition } from "../../report-sections/index.js";
 import {
   ReviewConstraintError,
@@ -148,6 +149,14 @@ export function writeVerdict(
     await assertReviewEntitlementByUserId(tx, params.reviewerId, groupId);
     await lockSectionVersion(tx, params.sectionId, params.expectedVersion);
     await upsertVerdict(tx, params);
+    if (params.verdict === "changes_requested" && params.comment !== undefined) {
+      await replacePendingReturnedSectionReason(tx, {
+        reportSectionId: params.sectionId,
+        reviewerId: params.reviewerId,
+        sectionVersion: params.expectedVersion,
+        reason: params.comment,
+      });
+    }
     return {
       unsubmitted: await unsubmitOnChangesRequested(tx, params, status),
     };

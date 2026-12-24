@@ -21,6 +21,7 @@ const SETTINGS: AppSettings = {
   defaultTimezone: "Europe/Moscow",
   defaultReminderAudience: "lead-with-draft",
   notificationFromEmail: null,
+  notifyLeadOnReturnedSection: false,
   deadlineTime: "18:00",
   allowReopenAfterPublish: true,
   reopenWindowHours: 72,

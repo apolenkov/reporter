@@ -20,6 +20,8 @@
     "fromEmailLabel": "Адрес отправителя (From)",
     "fromEmailPlaceholder": "reports@example.com",
     "fromEmailInvalid": "Укажите корректный email или оставьте поле пустым.",
+    "returnedSectionLabel": "Письмо лиду, когда раздел вернули",
+    "returnedSectionHint": "Лид получит одно письмо с периодом, причиной возврата и ссылкой на отчёт.",
     "saveAria": "Сохранить настройки уведомлений",
     "saveLabel": "Сохранить настройки уведомлений",
     "saving": "Сохранение…",

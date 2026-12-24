@@ -13,6 +13,7 @@ export function makeSettings(overrides: Partial<AppSettings> = {}): AppSettings 
     defaultTimezone: "Europe/Moscow",
     defaultReminderAudience: "lead-with-draft",
     notificationFromEmail: null,
+    notifyLeadOnReturnedSection: false,
     // period-cycle knobs at SQL defaults. The creator reads
     // `periodLengthDays` / `defaultDeadlineDays` / `workingDays`.
     deadlineTime: "18:00",

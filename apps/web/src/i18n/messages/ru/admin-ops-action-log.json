@@ -101,6 +101,7 @@
       "reviewDeleteComment": "Удалён комментарий",
       "reviewVerdict": "Изменён итог проверки раздела",
       "reviewLeadItemComment": "Комментарий к пункту",
+      "reviewReturnedSectionEmail": "Письмо лиду о возврате раздела",
       "pdfExportRequest": "Запущена выгрузка PDF",
       "periodPublish": "Отчёт опубликован",
       "periodReopen": "Период открыт для правок",

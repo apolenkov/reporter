@@ -8,13 +8,30 @@ import {
 import { PrismaService } from "../../../infrastructure/prisma/prisma.service.js";
 import type {
   ClaimedReminderExecution,
+  ClaimedReturnedSectionEmail,
   ReminderExecutionRecordResult,
+  ReminderReturnedSectionQueuePayload,
+  ReturnedSectionEmailCandidate,
+  ReturnedSectionEmailContext,
+  ReturnedSectionEmailRecord,
+  ReturnedSectionEmailRecordResult,
 } from "../reminders-3/reminders.types.js";
 import type {
   DueDeadlineRule,
   DueEscalationRule,
   RemindersRepository,
 } from "../reminders-3/reminders.types.js";
+import {
+  claimReturnedSectionEmailForSending,
+  insertReturnedSectionEmailOnConflict,
+  listStuckQueuedReturnedSectionEmails,
+  markReturnedSectionEmailFailed,
+  markReturnedSectionEmailSent,
+  markStuckSendingReturnedSectionUncertain,
+  queryReturnedSectionEmailContext,
+  recordReturnedSectionEmailAction,
+  releaseReturnedSectionEmailClaim,
+} from "../reminders-3/returned-section-email.prisma-query.js";
 import {
   queryDueDeadlineRules,
   queryDueEscalationRules,
@@ -164,5 +181,57 @@ export class RemindersPrismaRepository implements RemindersRepository {
     page: ExecutionPageRequest,
   ): Promise<AdminReminderExecution[]> => {
     return queryExecutionsPage(this.prisma, ruleId, page);
+  };
+
+  readonly getReturnedSectionEmailContext = (input: {
+    readonly reportSectionId: string;
+    readonly reviewerId: string;
+  }): Promise<ReturnedSectionEmailContext | null> => {
+    return queryReturnedSectionEmailContext(this.prisma, input);
+  };
+
+  readonly insertReturnedSectionEmailOnConflict = (
+    candidate: ReturnedSectionEmailCandidate,
+    payload: ReminderReturnedSectionQueuePayload,
+  ): Promise<ReturnedSectionEmailRecordResult> => {
+    return insertReturnedSectionEmailOnConflict(this.prisma, candidate, payload);
+  };
+
+  readonly recordReturnedSectionEmailAction = (
+    candidate: ReturnedSectionEmailCandidate,
+    correlationId: string,
+  ): Promise<void> => {
+    return recordReturnedSectionEmailAction(this.prisma, candidate, correlationId);
+  };
+
+  readonly claimReturnedSectionEmailForSending = (
+    executionId: string,
+  ): Promise<ClaimedReturnedSectionEmail | null> => {
+    return claimReturnedSectionEmailForSending(this.prisma, executionId);
+  };
+
+  readonly markReturnedSectionEmailSent = (executionId: string, sentAt: Date): Promise<boolean> => {
+    return markReturnedSectionEmailSent(this.prisma, executionId, sentAt);
+  };
+
+  readonly markReturnedSectionEmailFailed = (
+    executionId: string,
+    errorMessage: string,
+  ): Promise<void> => {
+    return markReturnedSectionEmailFailed(this.prisma, executionId, errorMessage);
+  };
+
+  readonly releaseReturnedSectionEmailClaim = (executionId: string): Promise<void> => {
+    return releaseReturnedSectionEmailClaim(this.prisma, executionId);
+  };
+
+  readonly listStuckQueuedReturnedSectionEmails = (
+    olderThan: Date,
+  ): Promise<ReturnedSectionEmailRecord[]> => {
+    return listStuckQueuedReturnedSectionEmails(this.prisma, olderThan);
+  };
+
+  readonly markStuckSendingReturnedSectionUncertain = (olderThan: Date): Promise<number> => {
+    return markStuckSendingReturnedSectionUncertain(this.prisma, olderThan);
   };
 }

@@ -51,6 +51,7 @@ const SETTINGS: AppSettings = {
   defaultTimezone: "Europe/Moscow",
   defaultReminderAudience: "lead-with-draft",
   notificationFromEmail: null,
+  notifyLeadOnReturnedSection: false,
 };
 
 function renderWithLocale(locale: AppLocale, node: ReactNode) {

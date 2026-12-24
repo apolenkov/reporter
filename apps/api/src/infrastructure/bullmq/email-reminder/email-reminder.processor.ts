@@ -30,6 +30,13 @@ function emailInput(data: EmailReminderJobData): Parameters<typeof renderEmail>[
       props: { leadName, reportPeriod, deadlineIso, sectionUrl, organization },
     };
   }
+  if (data.kind === "returnedSection") {
+    const { leadName, reviewerName, reportPeriod, reason, sectionUrl, organization } = data;
+    return {
+      kind: "returnedSection",
+      props: { leadName, reviewerName, reportPeriod, reason, sectionUrl, organization },
+    };
+  }
   const { headName, reportPeriod, dashboardUrl, lateLeads, organization } = data;
   return {
     kind: "escalation",
@@ -104,7 +111,7 @@ export class EmailReminderProcessor extends RawBullMqProcessor<EmailReminderJobD
     // Compare-and-set `queued → sending` before any SMTP work: a retry or a
     // duplicate worker that finds the row already claimed loses the transition
     // and acks without sending — the guard against double-delivery.
-    const durableData = await this.remindersService.claimExecutionForSending(executionId);
+    const durableData = await this.claimQueuedJob(queuedData);
     if (!durableData) {
       this.logger.info("email-reminder short-circuit: execution not queued", {
         executionId,
@@ -112,17 +119,17 @@ export class EmailReminderProcessor extends RawBullMqProcessor<EmailReminderJobD
       return;
     }
 
-    await this.dispatchClaimed(job, executionId, durableData);
+    await this.dispatchClaimed(job, queuedData, durableData);
 
     // Outside the dispatch try/catch on purpose: if this throws after SMTP, leave the
     // row `sending`. The reaper later records an explicit unknown-delivery
     // terminal failure; automatic ticks never revive it.
-    await this.remindersService.markReminderSent(executionId);
+    await this.markQueuedJobSent(executionId, queuedData);
   };
 
   private async dispatchClaimed(
     job: Job<EmailReminderJobData>,
-    executionId: string,
+    queuedData: EmailReminderJobData,
     durableData: EmailReminderJobData,
   ): Promise<void> {
     try {
@@ -131,26 +138,63 @@ export class EmailReminderProcessor extends RawBullMqProcessor<EmailReminderJobD
       // after manual revival cannot send its stale payload.
       await this.dispatchEmail(durableData);
     } catch (error: unknown) {
-      await this.settleFailedDispatch(job, executionId, errorMessage(error));
-      throw error;
+      await this.recordDispatchFailure(job, queuedData, error);
     }
   }
 
-  // Dispatch rejected, so the row must not stay `sending`. On the last
-  // attempt `failed` is terminal; earlier, release the claim back to the
-  // pre-claim status the retry's CAS matches, or the retry cannot send.
-  private async settleFailedDispatch(
+  private claimQueuedJob(queuedData: EmailReminderJobData): Promise<EmailReminderJobData | null> {
+    return queuedData.kind === "returnedSection"
+      ? this.remindersService.claimReturnedSectionEmailForSending(queuedData.executionId)
+      : this.remindersService.claimExecutionForSending(queuedData.executionId);
+  }
+
+  private async recordDispatchFailure(
     job: Job<EmailReminderJobData>,
-    executionId: string,
+    queuedData: EmailReminderJobData,
+    error: unknown,
+  ): Promise<never> {
+    // Dispatch rejected, so the row must not stay `sending`. On the last
+    // attempt `failed` is terminal; earlier, release the claim back to the
+    // pre-claim status the retry's CAS matches, or the retry cannot send.
+    const message = errorMessage(error);
+    const maxAttempts = job.opts.attempts ?? 1;
+    // This catch runs before BullMQ's moveToFailed increments attemptsMade,
+    // so the counter still excludes the attempt that just failed — hence +1.
+    if (job.attemptsMade + 1 >= maxAttempts) {
+      await this.markQueuedJobFailed(queuedData, message);
+    } else {
+      await this.releaseQueuedJobClaim(queuedData);
+    }
+    throw error;
+  }
+
+  private async markQueuedJobFailed(
+    { kind, executionId }: EmailReminderJobData,
     message: string,
   ): Promise<void> {
-    const maxAttempts = job.opts.attempts ?? 1;
-    // This runs before BullMQ's moveToFailed increments attemptsMade, so the
-    // counter still excludes the attempt that just failed — hence +1.
-    if (job.attemptsMade + 1 >= maxAttempts) {
+    if (kind === "returnedSection") {
+      await this.remindersService.markReturnedSectionEmailFailed(executionId, message);
+    } else {
       await this.remindersService.markReminderFailed(executionId, message);
+    }
+  }
+
+  private async releaseQueuedJobClaim({ kind, executionId }: EmailReminderJobData): Promise<void> {
+    if (kind === "returnedSection") {
+      await this.remindersService.releaseReturnedSectionEmailClaim(executionId);
     } else {
       await this.remindersService.releaseExecutionClaim(executionId);
+    }
+  }
+
+  private async markQueuedJobSent(
+    executionId: string,
+    queuedData: EmailReminderJobData,
+  ): Promise<void> {
+    if (queuedData.kind === "returnedSection") {
+      await this.remindersService.markReturnedSectionEmailSent(executionId);
+    } else {
+      await this.remindersService.markReminderSent(executionId);
     }
   }
 

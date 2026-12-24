@@ -21,6 +21,7 @@ interface AppSettingsRow {
   defaultTimezone: string;
   defaultReminderAudience: PrismaReminderAudience;
   notificationFromEmail: string | null;
+  notifyLeadOnReturnedSection: boolean;
   allowLateSubmissions: boolean;
   autoPublishAfterDeadline: boolean;
   autoArchiveWeeksAfterPublish: number;
@@ -44,6 +45,7 @@ function rowToAppSettings(row: AppSettingsRow): AppSettings {
     defaultTimezone: row.defaultTimezone,
     defaultReminderAudience: audienceFromPrisma[row.defaultReminderAudience],
     notificationFromEmail: row.notificationFromEmail,
+    notifyLeadOnReturnedSection: row.notifyLeadOnReturnedSection,
     allowLateSubmissions: row.allowLateSubmissions,
     autoPublishAfterDeadline: row.autoPublishAfterDeadline,
     autoArchiveWeeksAfterPublish: row.autoArchiveWeeksAfterPublish,
@@ -91,6 +93,7 @@ function appSettingsToRow(data: Partial<AppSettings>): Record<string, unknown> {
         ? undefined
         : audienceToPrisma[data.defaultReminderAudience],
     notificationFromEmail: data.notificationFromEmail,
+    notifyLeadOnReturnedSection: data.notifyLeadOnReturnedSection,
     allowLateSubmissions: data.allowLateSubmissions,
     autoPublishAfterDeadline: data.autoPublishAfterDeadline,
     autoArchiveWeeksAfterPublish: data.autoArchiveWeeksAfterPublish,

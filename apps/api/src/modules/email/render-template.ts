@@ -6,6 +6,7 @@ import {
   emailButton,
   emailDocument,
   emailHeading,
+  emailMultilineText,
   emailText,
   escapeHtml,
   safeHref,
@@ -33,10 +34,21 @@ interface EscalationEmailProps {
   organization: OrganizationBrand;
 }
 
+// Opt-in letter to the section lead after a changes_requested verdict.
+interface ReturnedSectionEmailProps {
+  leadName: string;
+  reviewerName: string;
+  reportPeriod: string; // e.g. "2026-04-13 → 2026-04-19"
+  reason: string;
+  sectionUrl: string; // deep link to /lead/report/<reportId>
+  organization: OrganizationBrand;
+}
+
 // Multipart subject+html+text — spam filters score multipart over HTML-only.
 export type EmailRenderInput =
   | { kind: "deadline"; props: DeadlineEmailProps }
-  | { kind: "escalation"; props: EscalationEmailProps };
+  | { kind: "escalation"; props: EscalationEmailProps }
+  | { kind: "returnedSection"; props: ReturnedSectionEmailProps };
 
 export interface RenderedEmail {
   subject: string;
@@ -203,16 +215,59 @@ function renderEscalation(props: EscalationEmailProps, options: EmailRenderOptio
   return { subject: `[${organization.shortName}] ${copy.subject(copyProps)}`, html, text };
 }
 
+interface ReturnedSectionTextParts {
+  readonly greeting: string;
+  readonly body: string;
+  readonly reason: string;
+  readonly link: string;
+  readonly footer: string;
+}
+
+const returnedSectionText = (parts: ReturnedSectionTextParts): string =>
+  [parts.greeting, "", parts.body, "", parts.reason, "", parts.link, "", parts.footer].join("\n");
+
+function renderReturnedSection(
+  props: ReturnedSectionEmailProps,
+  options: EmailRenderOptions,
+): RenderedEmail {
+  const { locale } = options;
+  const reportPeriod = formatDays(props.reportPeriod, locale);
+  const copy = EMAIL_COPY[locale].returnedSection;
+  const body = copy.body({ reviewerName: props.reviewerName, reportPeriod });
+  const html = emailDocument({
+    locale,
+    title: copy.title(reportPeriod),
+    body: [
+      emailHeading(copy.heading(reportPeriod)),
+      emailText(copy.greeting(props.leadName)),
+      emailText(body),
+      emailMultilineText(`${copy.reasonLabel}: ${props.reason}`),
+      emailButton(props.sectionUrl, copy.button),
+      footerHtml(props.organization, locale),
+    ].join(""),
+  });
+  const text = returnedSectionText({
+    greeting: copy.greeting(props.leadName),
+    body,
+    reason: `${copy.reasonLabel}: ${props.reason}`,
+    link: `${copy.link}: ${props.sectionUrl}`,
+    footer: footerText(props.organization, locale),
+  });
+  return { subject: `[${props.organization.shortName}] ${copy.subject(reportPeriod)}`, html, text };
+}
+
 export function renderEmail(
   input: EmailRenderInput,
   options: EmailRenderOptions,
 ): Promise<RenderedEmail> {
   try {
-    return Promise.resolve(
-      input.kind === "deadline"
-        ? renderDeadline(input.props, options)
-        : renderEscalation(input.props, options),
-    );
+    if (input.kind === "deadline") {
+      return Promise.resolve(renderDeadline(input.props, options));
+    }
+    if (input.kind === "escalation") {
+      return Promise.resolve(renderEscalation(input.props, options));
+    }
+    return Promise.resolve(renderReturnedSection(input.props, options));
   } catch (error) {
     return Promise.reject(
       error instanceof Error ? error : new Error("Email render failed", { cause: error }),

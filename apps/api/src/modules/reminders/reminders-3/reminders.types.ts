@@ -2,6 +2,8 @@ import {
   type AdminReminderExecution,
   type AdminReminderRule,
   type OrganizationBrand,
+  type ReportSectionStatus,
+  type Role,
 } from "@weeklyreport/shared";
 
 import type { EscalationGroupDigest } from "../reminders-editable-report/reminders-escalation-grouping.js";
@@ -40,6 +42,32 @@ export interface RemindersRepository extends RemindersScopeRepository {
     ruleId: string,
     page: ExecutionPageRequest,
   ) => Promise<AdminReminderExecution[]>;
+  // Returned-section letter outbox: same queue lifecycle, separate return identity.
+  readonly getReturnedSectionEmailContext: (input: {
+    readonly reportSectionId: string;
+    readonly reviewerId: string;
+  }) => Promise<ReturnedSectionEmailContext | null>;
+  readonly insertReturnedSectionEmailOnConflict: (
+    candidate: ReturnedSectionEmailCandidate,
+    payload: ReminderReturnedSectionQueuePayload,
+  ) => Promise<ReturnedSectionEmailRecordResult>;
+  readonly recordReturnedSectionEmailAction: (
+    candidate: ReturnedSectionEmailCandidate,
+    correlationId: string,
+  ) => Promise<void>;
+  readonly claimReturnedSectionEmailForSending: (
+    executionId: string,
+  ) => Promise<ClaimedReturnedSectionEmail | null>;
+  readonly markReturnedSectionEmailSent: (executionId: string, sentAt: Date) => Promise<boolean>;
+  readonly markReturnedSectionEmailFailed: (
+    executionId: string,
+    errorMessage: string,
+  ) => Promise<void>;
+  readonly releaseReturnedSectionEmailClaim: (executionId: string) => Promise<void>;
+  readonly listStuckQueuedReturnedSectionEmails: (
+    olderThan: Date,
+  ) => Promise<ReturnedSectionEmailRecord[]>;
+  readonly markStuckSendingReturnedSectionUncertain: (olderThan: Date) => Promise<number>;
 }
 
 export interface ReminderExecutionRecordResult {
@@ -111,3 +139,75 @@ export interface EscalationReminderPayload {
 }
 
 export type ReminderExecutionPayload = DeadlineReminderPayload | EscalationReminderPayload;
+
+export interface ReturnedSectionEmailRequest {
+  readonly reportSectionId: string;
+  readonly reviewerId: string;
+  readonly sectionVersion: number;
+  readonly reason: string;
+}
+
+export interface ReturnedSectionEmailContext {
+  readonly settingsEnabled: boolean;
+  readonly reportSectionId: string;
+  readonly sectionStatus: ReportSectionStatus;
+  readonly reportId: string;
+  readonly reportPeriod: string;
+  readonly lead: {
+    readonly id: string;
+    readonly name: string;
+    readonly email: string;
+    readonly isActive: boolean;
+  };
+  readonly reviewerName: string;
+  readonly reviewerRole: Role;
+}
+
+export interface ReturnedSectionEmailCandidate {
+  readonly id: string;
+  readonly reportSectionId: string;
+  readonly reviewerId: string;
+  readonly reviewerRole: Role;
+  readonly sectionVersion: number;
+  readonly recipientEmail: string;
+  readonly dedupeKey: string;
+}
+
+export interface ReturnedSectionEmailRecord {
+  readonly id: string;
+  readonly reportSectionId: string;
+  readonly reviewerId: string;
+  readonly sectionVersion: number;
+  readonly recipientEmail: string;
+  readonly dedupeKey: string;
+  readonly status: "pending" | "sending" | "sent" | "failed";
+  readonly sentAt: Date | null;
+  readonly errorMessage: string | null;
+  readonly queuePayload: ReminderReturnedSectionQueuePayload;
+}
+
+export interface ReturnedSectionEmailRecordResult {
+  readonly record: ReturnedSectionEmailRecord;
+  readonly outcome: "created" | "deduplicated";
+}
+
+export interface ClaimedReturnedSectionEmail {
+  readonly recipientEmail: string;
+  readonly queuePayload: ReminderReturnedSectionQueuePayload;
+}
+
+interface ReminderReturnedSectionPayload {
+  readonly kind: "returnedSection";
+  readonly leadName: string;
+  readonly reviewerName: string;
+  readonly reportPeriod: string;
+  readonly reason: string;
+  readonly sectionUrl: string;
+  readonly organization: OrganizationBrand;
+}
+
+export type ReminderReturnedSectionQueuePayload = ReminderReturnedSectionPayload & {
+  readonly contractVersion: 1;
+};
+
+export type ReturnedSectionEmailPayload = ReminderReturnedSectionPayload;

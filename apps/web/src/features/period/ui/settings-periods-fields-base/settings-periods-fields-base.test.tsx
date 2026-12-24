@@ -23,6 +23,7 @@ const SETTINGS: AppSettings = {
   defaultTimezone: "UTC",
   defaultReminderAudience: "lead-with-draft",
   notificationFromEmail: null,
+  notifyLeadOnReturnedSection: false,
 };
 
 function FieldsHarness() {

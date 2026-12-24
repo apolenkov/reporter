@@ -2,7 +2,7 @@
 
 import { type AppSettings, appSettingsUpdateSchema } from "@weeklyreport/shared";
 import { Button } from "@weeklyreport/ui/components/ui/button";
-import { Input } from "@weeklyreport/ui/components/ui/forms/controls";
+import { Input, Switch } from "@weeklyreport/ui/components/ui/forms/controls";
 import { Field } from "@weeklyreport/ui/components/ui/forms/field";
 import { type JSX, useId, useState } from "react";
 
@@ -42,6 +42,35 @@ function NotificationFromEmailField({
         onChange={(e) => onChange(e.target.value === "" ? null : e.target.value)}
       />
     </Field>
+  );
+}
+
+function NotificationReturnedSectionToggle({
+  checked,
+  onChange,
+}: {
+  readonly checked: boolean;
+  readonly onChange: (next: boolean) => void;
+}) {
+  const t = useTranslations("adminOrg");
+  const id = useId();
+  return (
+    <div className="flex min-h-[var(--touch-target-min)] items-start gap-3">
+      <Switch
+        id={id}
+        checked={checked}
+        aria-describedby={`${id}-hint`}
+        onCheckedChange={onChange}
+      />
+      <div className="min-w-0">
+        <label htmlFor={id} className="block text-sm font-medium text-[var(--color-foreground)]">
+          {t("notifications.returnedSectionLabel")}
+        </label>
+        <p id={`${id}-hint`} className="text-compact text-[var(--color-muted-foreground)]">
+          {t("notifications.returnedSectionHint")}
+        </p>
+      </div>
+    </div>
   );
 }
 
@@ -109,9 +138,15 @@ export function NotificationsSubTab({
   });
 
   const email = normalizedEmail(draft.notificationFromEmail);
-  const payload = { notificationFromEmail: email };
+  const payload = {
+    notificationFromEmail: email,
+    notifyLeadOnReturnedSection: draft.notifyLeadOnReturnedSection,
+  };
   const isValidEmail = appSettingsUpdateSchema.safeParse(payload).success;
-  const hasChanges = isDirty && email !== normalizedEmail(serverSettings.notificationFromEmail);
+  const hasChanges =
+    isDirty &&
+    (email !== normalizedEmail(serverSettings.notificationFromEmail) ||
+      draft.notifyLeadOnReturnedSection !== serverSettings.notifyLeadOnReturnedSection);
 
   function handleSave() {
     updateSettingsMut.mutate(payload);
@@ -129,6 +164,14 @@ export function NotificationsSubTab({
         onChange={(notificationFromEmail) => {
           setShowSaved(false);
           setDraft({ ...draft, notificationFromEmail });
+        }}
+      />
+
+      <NotificationReturnedSectionToggle
+        checked={draft.notifyLeadOnReturnedSection}
+        onChange={(notifyLeadOnReturnedSection) => {
+          setShowSaved(false);
+          setDraft({ ...draft, notifyLeadOnReturnedSection });
         }}
       />
 

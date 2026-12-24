@@ -28,14 +28,14 @@ On the lead's report page, the current return reason MUST be visible without ope
 - **WHEN** the lead opens the returned section with a reason and no record notes
 - **THEN** the reason is visible and no note link is rendered
 
-### Requirement: Head request-changes copy names how the lead learns about the note
+### Requirement: Head request-changes copy names where the lead sees the note
 
-The request-changes reason hint in the head's dialog MUST state that the lead sees the note when they open the report themselves. It MUST NOT promise a letter or a notification to the lead.
+The request-changes reason hint in the head's dialog MUST state that the lead sees the note in the report. It MUST NOT promise a letter or a notification, and MUST NOT claim that opening the report is the only way the lead learns about the note: the organization may send the reason by mail.
 
 #### Scenario: Head opens the request-changes dialog
 
 - **WHEN** the request-changes dialog is shown in either interface language
-- **THEN** its hint says the lead will see the note when they open the report and promises no letter
+- **THEN** its hint says the lead will see the note in the report and promises no letter
 
 ### Requirement: Offline review and reopen decisions explain waiting for the connection
 

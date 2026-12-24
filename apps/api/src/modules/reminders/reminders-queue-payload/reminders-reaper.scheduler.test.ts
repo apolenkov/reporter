@@ -28,6 +28,7 @@ describe("RemindersReaperScheduler", () => {
     const stuck = [makeExecution("a", "queued"), makeExecution("b", "queued")];
     const repository = {
       listStuckQueuedExecutions: vi.fn(() => Promise.resolve(stuck)),
+      listStuckQueuedReturnedSectionEmails: vi.fn(() => Promise.resolve([])),
     } as unknown as RemindersPrismaRepository;
     const reEnqueued: string[] = [];
     const service = {
@@ -36,6 +37,8 @@ describe("RemindersReaperScheduler", () => {
         return Promise.resolve();
       }),
       reconcileStuckSendingExecutions: vi.fn(() => Promise.resolve(0)),
+      reEnqueueStuckReturnedSectionEmail: vi.fn(() => Promise.resolve()),
+      reconcileStuckSendingReturnedSectionEmails: vi.fn(() => Promise.resolve(0)),
     } as unknown as RemindersService;
     const reaper = new RemindersReaperScheduler(service, repository);
 
@@ -52,6 +55,7 @@ describe("RemindersReaperScheduler", () => {
     ];
     const repository = {
       listStuckQueuedExecutions: vi.fn(() => Promise.resolve(stuck)),
+      listStuckQueuedReturnedSectionEmails: vi.fn(() => Promise.resolve([])),
     } as unknown as RemindersPrismaRepository;
     const attempted: string[] = [];
     const service = {
@@ -62,6 +66,8 @@ describe("RemindersReaperScheduler", () => {
           : Promise.resolve();
       }),
       reconcileStuckSendingExecutions: vi.fn(() => Promise.resolve(0)),
+      reEnqueueStuckReturnedSectionEmail: vi.fn(() => Promise.resolve()),
+      reconcileStuckSendingReturnedSectionEmails: vi.fn(() => Promise.resolve(0)),
     } as unknown as RemindersService;
     const reaper = new RemindersReaperScheduler(service, repository);
 
@@ -76,10 +82,13 @@ describe("RemindersReaperScheduler", () => {
     );
     const repository = {
       listStuckQueuedExecutions: lister,
+      listStuckQueuedReturnedSectionEmails: vi.fn(() => Promise.resolve([])),
     } as unknown as RemindersPrismaRepository;
     const service = {
       reEnqueueStuckExecution: vi.fn(() => Promise.resolve()),
       reconcileStuckSendingExecutions: vi.fn(() => Promise.resolve(0)),
+      reEnqueueStuckReturnedSectionEmail: vi.fn(() => Promise.resolve()),
+      reconcileStuckSendingReturnedSectionEmails: vi.fn(() => Promise.resolve(0)),
     } as unknown as RemindersService;
     const reaper = new RemindersReaperScheduler(service, repository);
 
@@ -94,11 +103,14 @@ describe("RemindersReaperScheduler", () => {
   it("reconciles sending rows older than the stuck-sending timeout", async () => {
     const repository = {
       listStuckQueuedExecutions: vi.fn(() => Promise.resolve([])),
+      listStuckQueuedReturnedSectionEmails: vi.fn(() => Promise.resolve([])),
     } as unknown as RemindersPrismaRepository;
     const reconcile = vi.fn<(olderThan: Date) => Promise<number>>(() => Promise.resolve(2));
     const service = {
       reEnqueueStuckExecution: vi.fn(() => Promise.resolve()),
       reconcileStuckSendingExecutions: reconcile,
+      reEnqueueStuckReturnedSectionEmail: vi.fn(() => Promise.resolve()),
+      reconcileStuckSendingReturnedSectionEmails: vi.fn(() => Promise.resolve(0)),
     } as unknown as RemindersService;
     const reaper = new RemindersReaperScheduler(service, repository);
 
@@ -109,5 +121,31 @@ describe("RemindersReaperScheduler", () => {
     // The sending cutoff is strictly in the past — an in-flight send is safe.
     const cutoff = expectDefined(reconcile.mock.calls[0])[0];
     expect(cutoff.getTime()).toBeLessThan(now.getTime());
+  });
+
+  it("re-enqueues stuck returned-section emails and keeps one failure isolated", async () => {
+    const records = [{ id: "rs-ok" }, { id: "rs-boom" }];
+    const repository = {
+      listStuckQueuedExecutions: vi.fn(() => Promise.resolve([])),
+      listStuckQueuedReturnedSectionEmails: vi.fn(() => Promise.resolve(records)),
+    } as unknown as RemindersPrismaRepository;
+    const attempted: string[] = [];
+    const service = {
+      reEnqueueStuckExecution: vi.fn(() => Promise.resolve()),
+      reconcileStuckSendingExecutions: vi.fn(() => Promise.resolve(0)),
+      reEnqueueStuckReturnedSectionEmail: vi.fn((record: { id: string }) => {
+        attempted.push(record.id);
+        return record.id === "rs-ok"
+          ? Promise.resolve()
+          : Promise.reject(new Error("returned re-enqueue exploded"));
+      }),
+      reconcileStuckSendingReturnedSectionEmails: vi.fn(() => Promise.resolve(1)),
+    } as unknown as RemindersService;
+    const reaper = new RemindersReaperScheduler(service, repository);
+
+    await reaper.runOnce(new Date("2026-04-11T12:00:00.000Z"));
+
+    expect(attempted).toEqual(["rs-ok", "rs-boom"]);
+    expect(service.reconcileStuckSendingReturnedSectionEmails).toHaveBeenCalledOnce();
   });
 });

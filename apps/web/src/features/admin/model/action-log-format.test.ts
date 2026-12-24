@@ -115,6 +115,18 @@ describe("router mutation dictionary", () => {
   it("has a label for every API router mutation and no stale code", () => {
     expectTypeOf<keyof typeof PROCEDURE_LABEL_KEYS>().toEqualTypeOf<ApiMutationProcedure>();
   });
+
+  it("names the background returned-section email action in both languages", () => {
+    expect(procedureLabel("review.returnedSectionEmail", "ru")).toBe(
+      "Письмо лиду о возврате раздела",
+    );
+    expect(procedureLabel("review.returnedSectionEmail", "en")).toBe(
+      "Returned-section email to reporter",
+    );
+    expect(matchingProcedureCodes("возврате раздела", "ru")).toContain(
+      "review.returnedSectionEmail",
+    );
+  });
 });
 
 describe("reasonLabel", () => {

@@ -39,6 +39,7 @@ const config: KnipConfig = {
         "e2e/**/*.ts",
         "eslint-config/**/*.ts",
         "prisma/**/*.ts",
+        "project-structure.config.ts",
         "scripts/**/*.ts",
         "vitest.*.config.ts",
       ],

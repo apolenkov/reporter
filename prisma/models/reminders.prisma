@@ -72,6 +72,32 @@ model ReminderExecution {
   @@index([status])
 }
 
+// Outbox for the opt-in letter to a section lead when a reviewer returns the
+// section. It rides the existing email-reminder queue/retry lifecycle; one row
+// per section return is enforced by dedupeKey. The review link cascades so an
+// orphaned outbox row can never outlive the section it describes.
+model ReturnedSectionEmail {
+  id              String                  @id @default(uuid())
+  reportSectionId String
+  reviewerId      String
+  sectionVersion  Int
+  recipientEmail  String
+  dedupeKey       String                  @unique
+  status          ReminderExecutionStatus @default(pending)
+  sentAt          DateTime?
+  error           String?
+  // Renderer payload, rewritten only when a repeated return changes the reason
+  // of a pending letter; same validation boundary as reminder payloads.
+  queuePayload    Json
+  createdAt       DateTime                @default(now())
+  updatedAt       DateTime                @updatedAt
+  reportSection   ReportSection           @relation(fields: [reportSectionId], references: [id], onDelete: Cascade)
+
+  @@index([reportSectionId])
+  @@index([createdAt(sort: Desc)])
+  @@index([status])
+}
+
 enum ReminderExecutionStatus {
   pending
   sending

@@ -101,6 +101,7 @@
       "reviewDeleteComment": "Deleted comment",
       "reviewVerdict": "Changed section verdict",
       "reviewLeadItemComment": "Commented on item",
+      "reviewReturnedSectionEmail": "Returned-section email to reporter",
       "pdfExportRequest": "Requested PDF export",
       "periodPublish": "Published report",
       "periodReopen": "Reopened period",

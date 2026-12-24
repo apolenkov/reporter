@@ -30,6 +30,10 @@ import type {
   RemindersRepository,
 } from "../reminders-3/reminders.types.js";
 import {
+  type ReturnedSectionEmailOperationDeps,
+  ReturnedSectionEmails,
+} from "../reminders-3/returned-section-email.ops.js";
+import {
   buildExecutionCandidate,
   type EnqueueContext,
   enqueueRecorded,
@@ -57,7 +61,7 @@ interface RequestReminderExecutionWithOutcomeOptions {
 }
 
 @Injectable()
-export class RemindersService {
+export class RemindersService extends ReturnedSectionEmails {
   private readonly logger: AppLogger;
   private readonly emailQueue: RemindersEnqueuer | null;
   // Composed scope surface; router calls remindersService.scope.* directly.
@@ -75,6 +79,7 @@ export class RemindersService {
     private readonly organizationService?: OrganizationService,
     @Inject(ENV_CONFIG) private readonly env?: Pick<EnvConfig, "APP_BASE_URL">,
   ) {
+    super();
     this.logger = logger;
     this.emailQueue = emailQueue ?? null;
     this.scope = new RemindersScopeService(
@@ -86,6 +91,11 @@ export class RemindersService {
         }),
       this.logger,
     );
+  }
+
+  protected returnedSectionDeps(): ReturnedSectionEmailOperationDeps {
+    const { repository, emailQueue, telemetry, logger, organizationService, env } = this;
+    return { repository, emailQueue, telemetry, logger, organizationService, env };
   }
 
   private async buildManualPayload(

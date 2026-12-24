@@ -32,6 +32,7 @@ describe("admin-settings.queries.getSettings", () => {
             defaultTimezone: "Europe/Moscow",
             defaultReminderAudience: "LEAD_WITH_DRAFT",
             notificationFromEmail: null,
+            notifyLeadOnReturnedSection: false,
             allowLateSubmissions: true,
             autoPublishAfterDeadline: false,
             autoArchiveWeeksAfterPublish: 0,

@@ -37,6 +37,7 @@ const settings: AppSettings = {
   defaultTimezone: "Europe/Moscow",
   defaultReminderAudience: "lead-with-draft",
   notificationFromEmail: "a@example.com",
+  notifyLeadOnReturnedSection: false,
 };
 
 const forms = [
@@ -59,8 +60,8 @@ const forms = [
     value: "a1@example.com",
     replacement: "b@example.com",
     mutation: "admin.updateSettings",
-    input: { notificationFromEmail: "a1@example.com" },
-    echo: { notificationFromEmail: "a1@example.com" },
+    input: { notificationFromEmail: "a1@example.com", notifyLeadOnReturnedSection: false },
+    echo: { notificationFromEmail: "a1@example.com", notifyLeadOnReturnedSection: false },
   },
   {
     name: "Periods",
@@ -221,6 +222,24 @@ describe("Notifications — shared email admission", () => {
     expect(harness.mutation.calls).toHaveLength(0);
   });
 
+  it("saves the returned-section switch with the from-address", async () => {
+    const harness = mountForm(notifications);
+    const user = userEvent.setup();
+    const toggle = screen.getByRole("switch", {
+      name: /email the reporter when a section is returned/i,
+    });
+    expect(toggle).not.toBeChecked();
+    await user.click(toggle);
+    expect(toggle).toBeChecked();
+    await user.click(screen.getByRole("button", { name: /save notification settings/i }));
+    await waitFor(() =>
+      expect(harness.mutation.calls).toEqual([
+        { notificationFromEmail: "a@example.com", notifyLeadOnReturnedSection: true },
+      ]),
+    );
+    expect(toggle).toBeDisabled();
+  });
+
   it.each([
     { name: "254-character email", value: email254, expected: email254 },
     {
@@ -239,7 +258,9 @@ describe("Notifications — shared email admission", () => {
     expect(field).toHaveAttribute("aria-invalid", "false");
     await user.click(screen.getByRole("button", { name: /save notification settings/i }));
     await waitFor(() =>
-      expect(harness.mutation.calls).toEqual([{ notificationFromEmail: expected }]),
+      expect(harness.mutation.calls).toEqual([
+        { notificationFromEmail: expected, notifyLeadOnReturnedSection: false },
+      ]),
     );
     await act(async () => {
       harness.pending.resolve(undefined);
