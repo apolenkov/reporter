@@ -3,7 +3,7 @@ import { toast } from "sonner";
 
 import type { AppLocale } from "../../../../i18n/config";
 import type { AppTranslator } from "../../../../i18n/provider";
-import { stageDisplayList } from "../../../../shared/lib/format/stage-label";
+import { stageDisplayList } from "../../../../shared/lib/format/stage/stage-label";
 import type { RetainedDraftCopySource } from "../../../../shared/lib/navigation/retained-draft-copy";
 
 export type AvailableDrafts = Extract<RetainedIncompleteRecordsOutput, { status: "available" }>;

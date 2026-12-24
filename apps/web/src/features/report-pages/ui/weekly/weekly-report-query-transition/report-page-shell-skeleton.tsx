@@ -7,7 +7,7 @@ import { useTranslations } from "../../../../../i18n/provider";
 import { ReportPageArrowsSkeleton } from "../../report-page/report-page-header";
 
 export type ReportSkeletonAudience = "head" | "viewer";
-export type ReportSkeletonView = "form" | "slides";
+type ReportSkeletonView = "form" | "slides";
 
 interface ReportShellSkeletonProps {
   readonly audience: ReportSkeletonAudience;

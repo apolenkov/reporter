@@ -10,7 +10,7 @@ import type { CSSProperties } from "react";
 import type { JSX } from "react";
 
 import { type AppTranslator, useAppLocale, useTranslations } from "../../../../i18n/provider";
-import { stageDisplayName } from "../../../../shared/lib/format/stage-label";
+import { stageDisplayName } from "../../../../shared/lib/format/stage/stage-label";
 import { statusLabel } from "../../../../shared/lib/status/status-presentation";
 import {
   STAGE_CHIP_BOX_HEIGHT,

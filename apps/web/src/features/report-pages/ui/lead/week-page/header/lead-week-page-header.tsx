@@ -3,23 +3,23 @@
 import Link from "next/link";
 import { type JSX, type ReactNode, useId } from "react";
 
-import { useAppLocale, useTranslations } from "../../../../../i18n/provider";
-import { useSession } from "../../../../../shared/lib/auth/session-provider";
-import { LEAD_REPORT_ROUTE } from "../../../../../shared/ui/navigation/nav-links/nav-links";
-import { ArchiveToggle } from "../../../../../shared/ui/report-shell/archive-toggle";
-import { MENU_LINE_CLASS } from "../../../../../shared/ui/report-shell/menu-line";
-import { FillFromButton, PeriodNavigator } from "../../../../period";
-import { LeadReportAssistantLazy } from "../chrome/lazy/lead-report-assistant-lazy";
-import { canShowLeadReportAssistant } from "../chrome/lead-form-dialogs/lead-form-toolbar-controls";
-import { formatLeadDeadlineCopy } from "../chrome/lead-report-header/lead-report-deadline";
-import { deriveLeadReportLifecycle } from "../chrome/lead-report-header/lead-report-status-line";
-import { RecordVisibilityToggle } from "../chrome/visibility/record-visibility-toggle";
-import type { LeadFormEditorHandle } from "../shell/use-lead-form-data/use-lead-form-editor";
+import { useAppLocale, useTranslations } from "../../../../../../i18n/provider";
+import { useSession } from "../../../../../../shared/lib/auth/session-provider";
+import { LEAD_REPORT_ROUTE } from "../../../../../../shared/ui/navigation/nav-links/nav-links";
+import { ArchiveToggle } from "../../../../../../shared/ui/report-shell/archive-toggle";
+import { MENU_LINE_CLASS } from "../../../../../../shared/ui/report-shell/menu-line";
+import { FillFromButton, PeriodNavigator } from "../../../../../period";
+import { LeadReportAssistantLazy } from "../../chrome/lazy/lead-report-assistant-lazy";
+import { canShowLeadReportAssistant } from "../../chrome/lead-form-dialogs/lead-form-toolbar-controls";
+import { formatLeadDeadlineCopy } from "../../chrome/lead-report-header/lead-report-deadline";
+import { deriveLeadReportLifecycle } from "../../chrome/lead-report-header/lead-report-status-line";
+import { RecordVisibilityToggle } from "../../chrome/visibility/record-visibility-toggle";
+import type { LeadFormEditorHandle } from "../../shell/use-lead-form-data/use-lead-form-editor";
+import { formatLeadWeekRange } from "../lead-week-dates";
+import { LeadWeekStateLine, useMinuteClock } from "../lead-week-state-line";
 import { LeadWeekActions } from "./lead-week-actions";
-import { formatLeadWeekRange } from "./lead-week-dates";
 import { LeadWeekHeader } from "./lead-week-header";
 import { LeadWeekMoreMenu } from "./lead-week-more-menu";
-import { LeadWeekStateLine, useMinuteClock } from "./lead-week-state-line";
 
 type ReadyView = Extract<LeadFormEditorHandle, { status: "ready" }>["view"];
 

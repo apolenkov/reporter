@@ -5,7 +5,7 @@ import type { JSX } from "react";
 
 import type { AppLocale } from "../../../../i18n/config";
 import { type AppTranslator, useAppLocale, useTranslations } from "../../../../i18n/provider";
-import { stageDisplayList } from "../../../../shared/lib/format/stage-label";
+import { stageDisplayList } from "../../../../shared/lib/format/stage/stage-label";
 import { ConfirmDeleteDialog } from "../../../../shared/ui/dialogs/confirm-delete-dialog";
 import { RecordSummary } from "../../../../shared/ui/report-shell/record-summary";
 import type { ParentActivityOption, Product, RiskEntry } from "../../../report-sections";

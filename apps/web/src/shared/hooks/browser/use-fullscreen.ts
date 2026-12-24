@@ -102,7 +102,7 @@ export interface FullscreenHandle {
 }
 
 // Which fullscreen transition rejected: entering (request) or exiting (exit).
-export type FullscreenFailureKind = "request" | "exit";
+type FullscreenFailureKind = "request" | "exit";
 
 export interface UseFullscreenOptions {
   readonly focusOnExitRef?: RefObject<HTMLElement | null> | undefined;

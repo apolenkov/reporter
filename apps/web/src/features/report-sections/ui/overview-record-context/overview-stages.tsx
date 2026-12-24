@@ -5,12 +5,12 @@ import { type JSX, useId, useState } from "react";
 import { toast } from "sonner";
 
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
-import { stageDisplayName } from "../../../../shared/lib/format/stage-label";
+import { stageDisplayName } from "../../../../shared/lib/format/stage/stage-label";
 import {
   STAGE_ICONS,
   STAGE_ORDER,
   stageColorVar,
-} from "../../../../shared/lib/format/stage-presentation";
+} from "../../../../shared/lib/format/stage/stage-presentation";
 
 export function StageIcon({ name }: { readonly name: string }): JSX.Element {
   const t = useTranslations("leadOverview");

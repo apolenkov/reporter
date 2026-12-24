@@ -2,7 +2,7 @@ import { Badge } from "@weeklyreport/ui/components/ui/badge";
 import type { JSX } from "react";
 
 import { type AppTranslator, useAppLocale, useTranslations } from "../../../../i18n/provider";
-import { stageDisplayList } from "../../../../shared/lib/format/stage-label";
+import { stageDisplayList } from "../../../../shared/lib/format/stage/stage-label";
 import { reviewRecordAnchor } from "../../../../shared/ui/feedback/review-record-focus";
 import { StatusGlyph } from "../../../../shared/ui/feedback/slide-status-badge";
 import { MetaRow } from "../../../../shared/ui/report-shell/meta-row";

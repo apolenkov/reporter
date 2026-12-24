@@ -4,7 +4,7 @@ import { type ComponentProps, type JSX, useId } from "react";
 
 import type { AppLocale } from "../../../../i18n/config";
 import { type AppTranslator, useAppLocale, useTranslations } from "../../../../i18n/provider";
-import { stageDisplayName } from "../../../../shared/lib/format/stage-label";
+import { stageDisplayName } from "../../../../shared/lib/format/stage/stage-label";
 import { FormDialog } from "../../../../shared/ui/dialogs/form-dialog";
 import { RecordDialogFooter } from "../../../../shared/ui/forms/record-dialog-footer";
 import type { ParentActivityOption, Product, RiskEntry } from "../../../report-sections";

@@ -341,7 +341,6 @@ const folderTree: FolderTree = {
               "fill-from-button": {},
               history: {},
               "lead-history-skeleton": {},
-              navigation: {},
               "periods-action-icon-row": {},
               "periods-tab": {
                 tests: {},
@@ -374,7 +373,7 @@ const folderTree: FolderTree = {
                 shell: {
                   "guided-weekly-flow": {},
                   "guided-weekly-state": {},
-                  "lead-form-loaded-inputs": {},
+                  "lead-form-loaded-inputs": { skeletons: {} },
                   "lead-form-unfinished-save": {
                     snapshots: {},
                   },
@@ -393,7 +392,7 @@ const folderTree: FolderTree = {
                   "use-overview-record-editor": {},
                   "use-overview-verdict-writes": {},
                 },
-                "week-page": {},
+                "week-page": { header: {} },
               },
               product: {},
               "report-page": {},
@@ -524,7 +523,7 @@ const folderTree: FolderTree = {
               "session-continuity": {},
             },
             errors: {},
-            format: {},
+            format: { stage: {} },
             keyboard: {},
             "leave-guard": {},
             navigation: {},
@@ -616,6 +615,7 @@ const folderTree: FolderTree = {
     },
     "pdf-export": {},
     setup: {
+      environment: {},
       lane: {},
       "running-app-target": {},
     },

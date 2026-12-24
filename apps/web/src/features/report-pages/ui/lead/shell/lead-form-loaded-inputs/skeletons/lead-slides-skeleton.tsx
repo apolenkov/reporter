@@ -3,7 +3,7 @@
 import { Skeleton } from "@weeklyreport/ui/components/ui/sheet/skeleton";
 import type { JSX } from "react";
 
-import { SlideSkeleton } from "../../../../../slides";
+import { SlideSkeleton } from "../../../../../../slides";
 
 function SlidesHeaderSkeleton() {
   return (

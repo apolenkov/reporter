@@ -2,7 +2,7 @@ import type { Escalation, UnbackedMark } from "@weeklyreport/shared";
 import { shortNameFromName } from "@weeklyreport/shared";
 
 import type { AppLocale } from "../../../i18n/config";
-import { stageDisplayName } from "../../../shared/lib/format/stage-label";
+import { stageDisplayName } from "../../../shared/lib/format/stage/stage-label";
 
 // Presentation row for one escalation. Product and author identities remain
 // available for grouping and rendering even when display names collide.

@@ -7,7 +7,7 @@ import { promisify } from "node:util";
 
 import { type AppLocale, LOCALE_COOKIE } from "@weeklyreport/shared";
 
-import { E2E_BASE_URL } from "../setup/base-url.js";
+import { E2E_BASE_URL } from "../setup/environment/base-url.js";
 import { runtimeSignal, trackRuntimeOperation } from "../setup/running-app-target/shutdown.js";
 import { noteOverlays } from "./incomplete-record-drafts/overlays.js";
 import { pressKey, releasePressSocket } from "./overview/press.js";

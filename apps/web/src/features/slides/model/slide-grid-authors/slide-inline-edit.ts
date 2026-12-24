@@ -3,7 +3,7 @@ import type { ReportSectionReadModel } from "@weeklyreport/shared";
 import type { AppLocale } from "../../../../i18n/config";
 import { createTranslatorFor } from "../../../../i18n/translate";
 import { activityDisplayTitle } from "../../../../shared/lib/activity/activity-display";
-import { stageDisplayList } from "../../../../shared/lib/format/stage-label";
+import { stageDisplayList } from "../../../../shared/lib/format/stage/stage-label";
 import type {
   DecisionEntry,
   KanbanItem,

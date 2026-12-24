@@ -4,7 +4,7 @@ import { type JSX, type KeyboardEvent, type MouseEvent, useState } from "react";
 import type { AppLocale } from "../../../../i18n/config";
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { createTranslatorFor } from "../../../../i18n/translate";
-import { stageDisplayList } from "../../../../shared/lib/format/stage-label";
+import { stageDisplayList } from "../../../../shared/lib/format/stage/stage-label";
 import {
   SlideStatusBadge,
   UnbackedMarkNote,

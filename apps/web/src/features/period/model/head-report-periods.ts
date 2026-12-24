@@ -61,8 +61,7 @@ function candidateToPeriod(
   });
 }
 
-export type PeriodTarget =
-  string | { readonly reportId: string; readonly locale?: AppLocale | undefined };
+type PeriodTarget = string | { readonly reportId: string; readonly locale?: AppLocale | undefined };
 
 export interface HeadPeriodsSource {
   readonly active: WeeklyReportGetResponse | undefined;

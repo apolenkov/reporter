@@ -2,7 +2,7 @@ import { Badge } from "@weeklyreport/ui/components/ui/badge";
 import type { JSX } from "react";
 
 import { useAppLocale, useTranslations } from "../../../i18n/provider";
-import { stageDisplayList, stageDisplayName } from "../../../shared/lib/format/stage-label";
+import { stageDisplayList, stageDisplayName } from "../../../shared/lib/format/stage/stage-label";
 import { HintTooltip } from "../../../shared/ui/report-shell/reason-tooltip";
 import type { ItemCardStageTags } from "../model/stage-ownership/stage-tags";
 

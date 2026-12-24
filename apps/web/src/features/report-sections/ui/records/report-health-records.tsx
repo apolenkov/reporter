@@ -1,7 +1,10 @@
 import type { JSX } from "react";
 
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
-import { stageDisplayList, stageDisplayName } from "../../../../shared/lib/format/stage-label";
+import {
+  stageDisplayList,
+  stageDisplayName,
+} from "../../../../shared/lib/format/stage/stage-label";
 import { SlideStatusBadge } from "../../../../shared/ui/feedback/slide-status-badge";
 import type { ReportHealthUnit } from "../../model/lead-submit-readiness/report-health-pulse";
 

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import type { JSX, ReactNode } from "react";
 
-import { useTranslations } from "../../../../../i18n/provider";
+import { useTranslations } from "../../../../../../i18n/provider";
 
 export interface LeadWeekActionsProps {
   readonly saveStatusShort: string | undefined; // aria-hidden, phones only

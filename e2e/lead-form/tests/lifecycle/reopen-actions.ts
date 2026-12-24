@@ -40,6 +40,14 @@ export function headLeadRow(data: BrowserSnapshot): BrowserSnapshot {
   return row;
 }
 
+// The server page shows the queue before it takes presses.
+async function waitHeadControls(session: string): Promise<void> {
+  await command(
+    ["wait", "--fn", "document.querySelector('.page-controls:enabled') !== null"],
+    session,
+  );
+}
+
 /** Signs the Head in and opens the return dialog for the fixture reporter from the queue. */
 export async function openRequestChanges(session: string): Promise<Scope> {
   const reporter = LEAD_FORM_FIXTURE.leadDisplayName;
@@ -48,11 +56,7 @@ export async function openRequestChanges(session: string): Promise<Scope> {
     command(["click", oneRef(headLeadRow(await snapshot(session)), "button", name)], session);
   await loginAsHead(session);
   await waitText("Review queue", session);
-  // The server page shows the queue before it takes presses.
-  await command(
-    ["wait", "--fn", "document.querySelector('.page-controls:enabled') !== null"],
-    session,
-  );
+  await waitHeadControls(session);
   await press(`Details for ${reporter}`);
   await waitButton(requestChanges, { session });
   await press(requestChanges);
@@ -92,6 +96,7 @@ export async function respondToReopen(
   try {
     await loginAsHead(session);
     await waitText(reason, session);
+    await waitHeadControls(session);
     await openReopenResponse(reason, decision, session);
     await findRole("button", "Cancel", "click", { session });
     await openReopenResponse(reason, decision, session);

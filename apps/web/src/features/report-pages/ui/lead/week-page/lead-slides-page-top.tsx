@@ -13,7 +13,7 @@ import { LeadCompletionActions } from "../chrome/lead-completion-actions";
 import { SubmittedSectionAction } from "../chrome/lead-form-dialogs/lead-form-header-actions";
 import type { LeadFormLoadedProps } from "../shell/lead-form-loaded-inputs/lead-form-loaded";
 import type { CompletionPresentation } from "../shell/presentation/use-completion-presentation";
-import { LeadWeekPageHeader } from "./lead-week-page-header";
+import { LeadWeekPageHeader } from "./header/lead-week-page-header";
 
 const VISIBILITY_OPTIONS = [
   { value: "mine", labelKey: "toolbar.mineOnly" },

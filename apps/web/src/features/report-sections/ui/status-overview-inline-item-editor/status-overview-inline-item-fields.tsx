@@ -3,7 +3,7 @@ import { Checkbox, Select, Textarea } from "@weeklyreport/ui/components/ui/forms
 import type { JSX } from "react";
 
 import { type AppTranslator, useAppLocale, useTranslations } from "../../../../i18n/provider";
-import { stageDisplayName } from "../../../../shared/lib/format/stage-label";
+import { stageDisplayName } from "../../../../shared/lib/format/stage/stage-label";
 import type { ItemComposerProps } from "../../model/contextual-entry-contract";
 import { fieldHelpers, type FieldProps } from "./status-overview-inline-item-text-field";
 

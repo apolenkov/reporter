@@ -7,7 +7,7 @@ import type { JSX } from "react";
 import { useTranslations } from "../../../i18n/provider";
 import { AnalyticsTableSkeleton } from "./analytics-table";
 
-export interface TrendsSectionSkeleton {
+interface TrendsSectionSkeleton {
   readonly summary: boolean;
   readonly hintClassName?: string | undefined;
 }

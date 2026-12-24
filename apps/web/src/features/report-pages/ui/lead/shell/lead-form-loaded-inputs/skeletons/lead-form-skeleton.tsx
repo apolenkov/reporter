@@ -3,23 +3,23 @@
 import { Skeleton } from "@weeklyreport/ui/components/ui/sheet/skeleton";
 import type { JSX } from "react";
 
-import { useTranslations } from "../../../../../../i18n/provider";
+import { useTranslations } from "../../../../../../../i18n/provider";
 import {
   REPORT_TOOLBAR_FRAME_STICKY_CLASS,
   REPORT_TOOLBAR_ROW_CLASS,
-} from "../../../../../../shared/ui/report-shell/report-breadcrumb/report-toolbar-layout";
-import { LeadCompletionLayout } from "../../chrome/lead-completion-layout";
+} from "../../../../../../../shared/ui/report-shell/report-breadcrumb/report-toolbar-layout";
+import { LeadCompletionLayout } from "../../../chrome/lead-completion-layout";
 import {
   LEAD_HEADER_ACTIONS_BELOW_TITLE_CLASS,
   LEAD_HEADER_ROW_CLASS,
   LEAD_HEADER_TITLE_CLASS,
-} from "../../chrome/lead-form-dialogs/lead-form-header-layout";
+} from "../../../chrome/lead-form-dialogs/lead-form-header-layout";
 import {
   LEAD_TOOLBAR_CONTROLS_SLOT_CLASS,
   LEAD_TOOLBAR_PERIOD_CLUSTER_CLASS,
   LEAD_TOOLBAR_PERIOD_SLOT_CLASS,
   LEAD_TOOLBAR_ROW_CLASS,
-} from "../../chrome/lead-form-toolbar-layout/lead-form-toolbar-layout";
+} from "../../../chrome/lead-form-toolbar-layout/lead-form-toolbar-layout";
 import { SlidesLoadingSkeleton } from "./lead-slides-skeleton";
 
 const EDIT_SECTION_PLACEHOLDERS = [

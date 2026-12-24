@@ -2,7 +2,7 @@ import { Lock } from "lucide-react";
 import type { JSX } from "react";
 
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
-import { stageDisplayName } from "../../../../shared/lib/format/stage-label";
+import { stageDisplayName } from "../../../../shared/lib/format/stage/stage-label";
 import { HintTooltip } from "../../../../shared/ui/report-shell/reason-tooltip";
 import { STAGE_ICONS, STATUS_CONFIG } from "../../model/lead-submit-readiness/stage-chip-config";
 import { stageShortLabel } from "../../model/stage-ownership/stage-tags";

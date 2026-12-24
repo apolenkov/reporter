@@ -4,7 +4,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@weeklyreport/ui/compon
 import { type JSX } from "react";
 
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
-import { stageDisplayList } from "../../../../shared/lib/format/stage-label";
+import { stageDisplayList } from "../../../../shared/lib/format/stage/stage-label";
 import type { ItemComposerProps } from "../../model/contextual-entry-contract";
 import { StageIcon, StageToggles } from "../overview-record-context/overview-stages";
 

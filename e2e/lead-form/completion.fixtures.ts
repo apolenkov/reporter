@@ -4,7 +4,7 @@ import { type ReportAssistantOutcome, ROLE_LABEL } from "@weeklyreport/shared";
 
 import { PROD_CRM_360 } from "../../prisma/seeds/simple/seed-simple.ids.js";
 import { DEMO_STAGE_ASSIGNMENTS } from "../../prisma/seeds/simple/seed-simple/seed-simple.stages.js";
-import { E2E_BASE_URL } from "../setup/base-url.js";
+import { E2E_BASE_URL } from "../setup/environment/base-url.js";
 import { openLeadReport } from "./access.js";
 import {
   command,

@@ -5,7 +5,7 @@ import { Button } from "@weeklyreport/ui/components/ui/button";
 import type { JSX } from "react";
 
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
-import { stageDisplayName } from "../../../../shared/lib/format/stage-label";
+import { stageDisplayName } from "../../../../shared/lib/format/stage/stage-label";
 import { isRecordChangedError } from "../../../../shared/lib/trpc/trpc";
 import type { AdminUserView } from "../../model/admin-types/admin-types";
 import type { useStageAssignmentMutations } from "../../model/timezone-options/use-stage-assignments";

@@ -8,7 +8,7 @@ import { promisify } from "node:util";
 
 import { DEV_LOGIN_EMAIL_BY_ROLE } from "@weeklyreport/shared";
 
-import { E2E_BASE_URL } from "../setup/base-url.js";
+import { E2E_BASE_URL } from "../setup/environment/base-url.js";
 import { LEAD_FORM_FIXTURE } from "../setup/fixture-data.js";
 import { prepareE2eData } from "../setup/lane/reset.js";
 import { assertRunningAppTarget } from "../setup/running-app-target/running-app-target.js";

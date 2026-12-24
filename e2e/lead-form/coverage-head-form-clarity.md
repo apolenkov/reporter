@@ -15,7 +15,7 @@ Targeted invocation: `pnpm exec node --import tsx --test e2e/lead-form/head-form
 `pnpm test:e2e` also discovers the file. Typecheck: `pnpm exec tsc --noEmit -p e2e/tsconfig.json`.
 
 The suite is node:test driving the pinned agent-browser CLI 0.42.0 (verified at
-start-up by `e2e/setup/agent-browser-version.ts`). Run it with `pnpm test:e2e`
+start-up by `e2e/setup/environment/agent-browser-version.ts`). Run it with `pnpm test:e2e`
 against the running web/API; it resets and seeds `weeklyreport_e2e` with Redis
 DB 15 before every test, so exactly one e2e process may use that database at a
 time: a second process (another session, an agent, an IDE run) wipes it

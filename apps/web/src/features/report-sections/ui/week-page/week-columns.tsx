@@ -1,7 +1,7 @@
 import { type JSX, type ReactNode, useId } from "react";
 
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
-import { stageDisplayList } from "../../../../shared/lib/format/stage-label";
+import { stageDisplayList } from "../../../../shared/lib/format/stage/stage-label";
 import type { StatusOverviewItem } from "../../model/status-overview-next-step/status-overview";
 import { useOverviewLayout } from "./overview-layout-context";
 

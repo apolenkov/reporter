@@ -3,7 +3,7 @@ import { Badge } from "@weeklyreport/ui/components/ui/badge";
 import type { JSX } from "react";
 
 import { useAppLocale, useTranslations } from "../../../i18n/provider";
-import { stageDisplayName } from "../../lib/format/stage-label";
+import { stageDisplayName } from "../../lib/format/stage/stage-label";
 import { HintTooltip } from "./reason-tooltip";
 
 function StageChips({ stageTags }: { readonly stageTags: readonly string[] }) {

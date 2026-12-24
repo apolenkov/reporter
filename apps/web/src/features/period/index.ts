@@ -16,7 +16,6 @@ export { ArchivePeriodDialog } from "./ui/dialogs/archive-period-dialog";
 export { FillFromButton } from "./ui/fill-from-button/fill-from-button";
 export { HeadPublishLockAction } from "./ui/fill-from-button/head-publish-lock-action";
 export { PeriodNavigator } from "./ui/lead-history-skeleton/period-navigator";
-export { PeriodNavigationSkeleton } from "./ui/navigation/period-navigation-skeleton";
 export { PeriodsTab } from "./ui/periods-tab/periods-tab";
 export { PublishLockButton } from "./ui/periods-tab/publish-lock-button";
 export { HistoryPanel } from "./ui/periods-tab/report-history-panel";
