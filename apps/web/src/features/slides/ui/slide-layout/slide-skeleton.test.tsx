@@ -27,30 +27,12 @@ describe("SlideSkeleton", () => {
     expect(status).toHaveAttribute("aria-busy", "true");
   });
 
-  it("mirrors the mobile canvas while retaining desktop column headers", () => {
+  it("reserves the frame of the meeting slide at its scene proportions", () => {
     render(<SlideSkeleton mode="head" toolbar="fullscreen" />);
 
-    expect(screen.getByTestId("slide-skeleton-scroll-owner")).toHaveClass(
-      "min-w-0",
-      "max-w-full",
-      "overflow-x-auto",
-    );
-    expect(screen.getByTestId("slide-skeleton-article")).toHaveClass(
-      "min-w-0",
-      "lg:min-w-[var(--slide-canvas-min-w)]",
-      "max-w-[var(--slide-canvas-max-w)]",
-    );
-    const columnHeaders = screen.getByTestId("slide-skeleton-column-headers");
-    expect(columnHeaders).toHaveClass(
-      "hidden",
-      "sm:grid",
-      "sm:grid-cols-[minmax(0,1.35fr)_minmax(0,1.25fr)_minmax(0,0.85fr)_minmax(0,0.85fr)]",
-    );
-    expect(columnHeaders.children).toHaveLength(4);
-    for (const cell of columnHeaders.children) {
-      expect(cell).toHaveAttribute("data-slot", "skeleton");
-      expect(cell).toHaveClass("w-full", "max-w-full");
-    }
+    expect(screen.getByTestId("slide-skeleton-scene")).toHaveClass("@container", "min-w-0");
+    expect(screen.getByTestId("slide-skeleton-article")).toHaveClass("@5xl:min-h-[52.7778cqw]");
+    expect(screen.getAllByTestId("slide-skeleton-column")).toHaveLength(3);
     expect(screen.getByTestId("slide-skeleton")).toHaveAttribute(
       "data-layout-key",
       "status-slide-deck",

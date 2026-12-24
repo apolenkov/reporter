@@ -10,11 +10,11 @@
 
 ## 2. Slide, strip, show and phone
 
-- [ ] 2.1 Add the scene: header, columns, risk card, record row, stacked form.
-- [ ] 2.2 Turn the head carousel into the strip.
-- [ ] 2.3 Add the show bar and the deck: selection by key, keys, swipe, focus, fullscreen.
-- [ ] 2.4 Move the head and viewer decks to the new layout.
-- [ ] 2.5 Add the new texts in both dictionaries and the text button of the show.
+- [x] 2.1 Add the scene: header, columns, risk card, record row, stacked form.
+- [x] 2.2 Turn the head carousel into the strip.
+- [x] 2.3 Add the show bar and the deck: selection by key, keys, swipe, focus, fullscreen.
+- [x] 2.4 Move the head and viewer decks to the new layout.
+- [x] 2.5 Add the new texts in both dictionaries and the text button of the show.
 
 ## 3. Lead, paper and cleanup
 

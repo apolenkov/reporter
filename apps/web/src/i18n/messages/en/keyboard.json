@@ -29,6 +29,8 @@
       "movePrev": "Move record to this week",
       "slidesNext": "Next slide",
       "slidesPrev": "Previous slide",
+      "slidesFirst": "First slide",
+      "slidesLast": "Last slide",
       "fullscreen": "Fullscreen"
     }
   }

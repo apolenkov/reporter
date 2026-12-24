@@ -14,10 +14,10 @@ function render(ui: ReactElement) {
   return rtlRender(ui, { wrapper: SdlcTooltipProvider });
 }
 
-function renderDeck(section: ReportSectionReadModel, mode: "lead" | "head" = "lead") {
+function renderDeck(section: ReportSectionReadModel) {
   const slide = buildSectionSlideModel(section);
   const onSelect = vi.fn();
-  render(<StatusSlideDeck slides={[slide]} selectedIndex={0} onSelect={onSelect} mode={mode} />);
+  render(<StatusSlideDeck slides={[slide]} selectedIndex={0} onSelect={onSelect} />);
   return { onSelect };
 }
 
@@ -29,32 +29,6 @@ describe("StatusSlideDeck — by-product grid article", () => {
     expect(screen.getByText("1 / 1")).toBeVisible();
     expect(screen.getByRole("button", { name: "Previous slide" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Next slide" })).toBeDisabled();
-  });
-
-  it("keeps the head selector slot for a single slide", () => {
-    renderDeck(makeSection(), "head");
-
-    expect(screen.getByTestId("head-slide-carousel")).toBeVisible();
-    expect(screen.getByRole("button", { name: "Enter fullscreen" })).toBeVisible();
-  });
-
-  it("does not add a second fullscreen control when the head shell hosts it", () => {
-    const slide = buildSectionSlideModel(makeSection());
-
-    render(
-      <StatusSlideDeck
-        slides={[slide]}
-        selectedIndex={0}
-        onSelect={vi.fn()}
-        mode="head"
-        isFullscreen={false}
-        onToggle={vi.fn()}
-        toolbar={<button type="button">Hosted fullscreen</button>}
-      />,
-    );
-
-    expect(screen.getByRole("button", { name: "Hosted fullscreen" })).toBeVisible();
-    expect(screen.queryByRole("button", { name: "Enter fullscreen" })).not.toBeInTheDocument();
   });
 
   it("renders one column-header row and one card per product", () => {
@@ -74,56 +48,52 @@ describe("StatusSlideDeck — by-product grid article", () => {
     expect(screen.getByTestId("slide-article")).toHaveAttribute("data-layout-key", "slide-article");
   });
 
-  it.each(["lead", "head"] as const)(
-    "labels every stacked mobile category on the %s deck without moving records",
-    (mode) => {
-      renderDeck(
-        makeSection({
-          items: [item(), item({ type: "next", text: "next item" })],
-          risks: [risk()],
-          decisions: [
-            {
-              id: "decision-1",
-              text: "own decision",
-              owner: "",
-              impact: "",
-              productId: "p1",
-            },
-          ],
-        }),
-        mode,
-      );
+  it("labels every stacked mobile category without moving records", () => {
+    renderDeck(
+      makeSection({
+        items: [item(), item({ type: "next", text: "next item" })],
+        risks: [risk()],
+        decisions: [
+          {
+            id: "decision-1",
+            text: "own decision",
+            owner: "",
+            impact: "",
+            productId: "p1",
+          },
+        ],
+      }),
+    );
 
-      expect(screen.getByTestId("slide-article")).toHaveClass(
-        "min-w-0",
-        "lg:min-w-[var(--slide-canvas-min-w)]",
+    expect(screen.getByTestId("slide-article")).toHaveClass(
+      "min-w-0",
+      "lg:min-w-[var(--slide-canvas-min-w)]",
+    );
+    expect(screen.getByTestId("slide-column-headers")).toHaveClass("hidden", "sm:grid");
+    const card = expectDefined(screen.getAllByTestId("slide-product-card")[0]);
+    const headings = within(card).getAllByRole("heading", { level: 4 });
+    expect(headings.map((heading) => heading.textContent)).toEqual([
+      "Current work",
+      "Next focus",
+      "Risks",
+      "Decisions",
+    ]);
+    for (const [label, text] of [
+      ["Current work", "own item"],
+      ["Next focus", "next item"],
+      ["Risks", "own risk"],
+      ["Decisions", "own decision"],
+    ] as const) {
+      const heading = within(card).getByRole("heading", { name: label });
+      expect(heading).toHaveClass("sm:hidden");
+      expect(heading.parentElement?.parentElement).toHaveClass(
+        "grid-cols-1",
+        "sm:grid-cols-[minmax(0,1.35fr)_minmax(0,1.25fr)_minmax(0,0.85fr)_minmax(0,0.85fr)]",
       );
-      expect(screen.getByTestId("slide-column-headers")).toHaveClass("hidden", "sm:grid");
-      const card = expectDefined(screen.getAllByTestId("slide-product-card")[0]);
-      const headings = within(card).getAllByRole("heading", { level: 4 });
-      expect(headings.map((heading) => heading.textContent)).toEqual([
-        "Current work",
-        "Next focus",
-        "Risks",
-        "Decisions",
-      ]);
-      for (const [label, text] of [
-        ["Current work", "own item"],
-        ["Next focus", "next item"],
-        ["Risks", "own risk"],
-        ["Decisions", "own decision"],
-      ] as const) {
-        const heading = within(card).getByRole("heading", { name: label });
-        expect(heading).toHaveClass("sm:hidden");
-        expect(heading.parentElement?.parentElement).toHaveClass(
-          "grid-cols-1",
-          "sm:grid-cols-[minmax(0,1.35fr)_minmax(0,1.25fr)_minmax(0,0.85fr)_minmax(0,0.85fr)]",
-        );
-        expect(heading.parentElement).toContainElement(within(card).getByLabelText(label));
-        expect(within(card).getByLabelText(label)).toHaveTextContent(text);
-      }
-    },
-  );
+      expect(heading.parentElement).toContainElement(within(card).getByLabelText(label));
+      expect(within(card).getByLabelText(label)).toHaveTextContent(text);
+    }
+  });
 
   it("renders every row without count-based truncation", () => {
     const many = Array.from({ length: 12 }, (_, i) => item({ text: `row number ${String(i)}` }));
@@ -172,7 +142,7 @@ describe("StatusSlideDeck — by-product grid article", () => {
       }),
       { showOwnerBadges: false },
     );
-    render(<StatusSlideDeck slides={[slide]} selectedIndex={0} onSelect={vi.fn()} mode="lead" />);
+    render(<StatusSlideDeck slides={[slide]} selectedIndex={0} onSelect={vi.fn()} />);
 
     expect(screen.getAllByText("mine row")).toHaveLength(2);
     expect(screen.getByTestId("slide-author-badge")).toHaveTextContent("ИВ");
@@ -194,7 +164,7 @@ describe("StatusSlideDeck — by-product grid article", () => {
       }),
       { foreign: [foreignContributor()], showOwnerBadges: true },
     );
-    render(<StatusSlideDeck slides={[slide]} selectedIndex={0} onSelect={vi.fn()} mode="lead" />);
+    render(<StatusSlideDeck slides={[slide]} selectedIndex={0} onSelect={vi.fn()} />);
 
     const authorBadges = screen.getAllByTestId("slide-author-badge");
     expect(authorBadges).toHaveLength(2);
@@ -225,17 +195,6 @@ describe("StatusSlideDeck — by-product grid article", () => {
     expect(screen.getByTestId("slide-legend")).toHaveTextContent("Петров П.П.");
   });
 
-  it("keeps multi-author attribution in the shared Head/Viewer deck", () => {
-    const slide = buildSectionSlideModel(makeSection({ items: [item({ text: "owner row" })] }), {
-      foreign: [foreignContributor()],
-    });
-    render(<StatusSlideDeck slides={[slide]} selectedIndex={0} onSelect={vi.fn()} mode="head" />);
-
-    expect(screen.getAllByTestId("slide-author-badge")).toHaveLength(2);
-    expect(screen.getByTestId("slide-legend")).toHaveTextContent("Ильин В.П.");
-    expect(screen.getByTestId("slide-legend")).toHaveTextContent("Петров П.П.");
-  });
-
   it("keeps the wide lead canvas inside a local horizontal scroll host", () => {
     renderDeck(makeSection({ items: [item()] }));
 
@@ -246,14 +205,6 @@ describe("StatusSlideDeck — by-product grid article", () => {
       "relative",
       "overflow-x-auto",
     );
-  });
-
-  it("keeps the wide head canvas inside an identified local scroll host", () => {
-    renderDeck(makeSection({ items: [item()] }), "head");
-
-    const host = screen.getByTestId("head-slide-scroll-host");
-    expect(host).toHaveClass("relative", "overflow-auto");
-    expect(host).toContainElement(screen.getByTestId("slide-article"));
   });
 
   it("shows status glyphs inside each row with hidden status words and a footer legend", () => {
@@ -297,7 +248,7 @@ describe("StatusSlideDeck — by-product grid article", () => {
     );
     render(
       <I18nProvider initialLocale="ru">
-        <StatusSlideDeck slides={[slide]} selectedIndex={0} onSelect={vi.fn()} mode="lead" />
+        <StatusSlideDeck slides={[slide]} selectedIndex={0} onSelect={vi.fn()} />
       </I18nProvider>,
     );
 
@@ -376,7 +327,7 @@ describe("StatusSlideDeck — by-product grid article", () => {
       items: [item({ text: "top priority", priorityRank: 1, projectId: "p1" })],
     });
     const slide = { ...buildSectionSlideModel(section), ownerRole: "product" as const };
-    render(<StatusSlideDeck slides={[slide]} selectedIndex={0} onSelect={vi.fn()} mode="head" />);
+    render(<StatusSlideDeck slides={[slide]} selectedIndex={0} onSelect={vi.fn()} />);
 
     const card = screen.getByTestId("slide-product-card");
     expect(within(card).queryByTitle("Core Product")).not.toBeInTheDocument();
@@ -404,7 +355,7 @@ describe("StatusSlideDeck — by-product grid article", () => {
   });
 
   it("renders the head deck through the same article", () => {
-    renderDeck(makeSection({ items: [item()] }), "head");
+    renderDeck(makeSection({ items: [item()] }));
     expect(screen.getByTestId("slide-article")).toBeInTheDocument();
     expect(screen.getAllByTestId("slide-column-headers")).toHaveLength(1);
   });
@@ -415,14 +366,7 @@ describe("StatusSlideDeck — by-product grid article", () => {
       makeSection({ reportSectionId: "sec-2", authorName: "Петров М.К." }),
     );
     const onSelect = vi.fn();
-    render(
-      <StatusSlideDeck
-        slides={[slideA, slideB]}
-        selectedIndex={0}
-        onSelect={onSelect}
-        mode="lead"
-      />,
-    );
+    render(<StatusSlideDeck slides={[slideA, slideB]} selectedIndex={0} onSelect={onSelect} />);
     fireEvent.keyDown(screen.getByTestId("lead-slides-deck"), {
       key: "ArrowRight",
     });
@@ -437,7 +381,7 @@ describe("StatusSlideDeck — by-product grid article", () => {
         slides={[slide]}
         selectedIndex={0}
         onSelect={onSelect}
-        mode="lead"
+
         heroControls={
           <>
             <input aria-label="Inline title" />
@@ -471,7 +415,7 @@ describe("StatusSlideDeck — by-product grid article", () => {
 
   it("prevents the browser default when an arrow key navigates the deck", () => {
     const slide = buildSectionSlideModel(makeSection({ items: [item()] }));
-    render(<StatusSlideDeck slides={[slide]} selectedIndex={0} onSelect={vi.fn()} mode="lead" />);
+    render(<StatusSlideDeck slides={[slide]} selectedIndex={0} onSelect={vi.fn()} />);
     const event = new KeyboardEvent("keydown", {
       key: "ArrowLeft",
       bubbles: true,

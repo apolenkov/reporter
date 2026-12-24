@@ -1,6 +1,6 @@
 {
   "fullscreen": {
-    "enter": "Enter fullscreen",
+    "enter": "Show full screen",
     "exit": "Exit fullscreen",
     "exitShort": "Exit",
     "escHint": "Press Esc to exit fullscreen"
@@ -11,8 +11,6 @@
     "nextSlide": "Next slide",
     "controlsAria": "Slide carousel controls",
     "deckAria": "Status slide deck (use arrow keys to navigate slides)",
-    "noProductScope": "No product scope",
-    "filledCount": "Filled {filled} of {total}",
     "loadingAria": "Loading slides"
   },
   "meeting": {

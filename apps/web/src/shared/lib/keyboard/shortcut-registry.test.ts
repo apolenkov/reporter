@@ -83,6 +83,8 @@ describe("shortcut registry", () => {
       "shortcutsHelp",
       "slidesNext",
       "slidesPrev",
+      "slidesFirst",
+      "slidesLast",
       "fullscreen",
     ]);
     expect(ids("other", "viewer")).toEqual(["quickJump", "shortcutsHelp"]);

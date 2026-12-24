@@ -97,7 +97,6 @@ export function LeadSlidesDeckView({
         slides={deck.slides}
         selectedIndex={selectedIndex}
         onSelect={onSelect}
-        mode="lead"
         onRowActivate={deck.onRowActivate}
         toolbar={deckToolbar}
       />

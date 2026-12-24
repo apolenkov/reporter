@@ -58,32 +58,33 @@ function setup(initial: ReturnType<typeof report>) {
 
 function selectedOwner(): string | null {
   const selected = screen
-    .getAllByTestId(/head-slide-card-/)
+    .getAllByTestId(/^slide-card-\d+$/u)
     .find((card) => card.getAttribute("aria-current") === "true");
-  return selected?.querySelector("span")?.textContent ?? null;
+  const owner = selected?.querySelector('[data-testid="slide-card-owner"]');
+  return (owner ?? selected?.querySelector("span"))?.textContent ?? null;
 }
 
 describe("HeadSlidesClient selected slide identity", () => {
   it("keeps the selected slide when a refetch inserts one before it (C5152)", async () => {
     const refetch = setup(report([SECTIONS.first, SECTIONS.second, SECTIONS.third]));
-    await screen.findByTestId("head-slide-card-2");
-    fireEvent.click(screen.getByRole("button", { name: "Next slide" }));
+    await screen.findByTestId("slide-card-2");
+    fireEvent.click(screen.getByTestId("slide-card-1"));
     expect(selectedOwner()).toBe("Charlie L.");
 
     await refetch(report([SECTIONS.earlier, SECTIONS.first, SECTIONS.second, SECTIONS.third]));
 
-    await waitFor(() => expect(screen.getAllByTestId(/head-slide-card-/)).toHaveLength(4));
+    await waitFor(() => expect(screen.getAllByTestId(/^slide-card-\d+$/u)).toHaveLength(4));
     expect(selectedOwner()).toBe("Charlie L.");
   });
 
   it("falls back to the first slide when the selected slide is removed", async () => {
     const refetch = setup(report([SECTIONS.first, SECTIONS.second, SECTIONS.third]));
-    await screen.findByTestId("head-slide-card-2");
-    fireEvent.click(screen.getByRole("button", { name: "Next slide" }));
+    await screen.findByTestId("slide-card-2");
+    fireEvent.click(screen.getByTestId("slide-card-1"));
 
     await refetch(report([SECTIONS.first, SECTIONS.third]));
 
-    await waitFor(() => expect(screen.getAllByTestId(/head-slide-card-/)).toHaveLength(2));
+    await waitFor(() => expect(screen.getAllByTestId(/^slide-card-\d+$/u)).toHaveLength(2));
     expect(selectedOwner()).toBe("Bravo L.");
     expect(screen.queryByText("No slides available")).not.toBeInTheDocument();
   });

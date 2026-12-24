@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "@weeklyreport/ui/components/ui/button";
-import { Maximize2, Minimize2 } from "lucide-react";
+import { Minimize2 } from "lucide-react";
 import type { JSX, Ref } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
@@ -15,19 +15,6 @@ interface SlideFullscreenButtonProps {
   readonly buttonRef?: Ref<HTMLButtonElement>;
 }
 
-function FullscreenIcon({ isFullscreen }: { readonly isFullscreen: boolean }) {
-  return isFullscreen ? (
-    <Minimize2 className="h-4 w-4" aria-hidden="true" />
-  ) : (
-    <Maximize2 className="h-4 w-4" aria-hidden="true" />
-  );
-}
-
-const VARIANT_LOOK = {
-  default: { size: "icon-sm", className: undefined },
-  floating: { size: "touch", className: "fixed top-4 right-4 z-[var(--layer-popover)]" },
-} as const;
-
 // Presentational only: one deck-level useFullscreen owner so a second control never double-toggles.
 export function SlideFullscreenButton({
   isFullscreen,
@@ -36,25 +23,36 @@ export function SlideFullscreenButton({
   buttonRef,
 }: SlideFullscreenButtonProps): JSX.Element | null {
   const t = useTranslations("siteSlides");
-  if (variant === "floating" && !isFullscreen) return null;
-  // Floating overlay keeps its labeled pill; the in-toolbar default is an
-  // icon-only square at the shared toolbar height so it matches the other
-  // controls (the label survives as aria-label + tooltip).
   const label = isFullscreen ? t("fullscreen.exit") : t("fullscreen.enter");
-  return (
-    <HintTooltip content={label}>
+  if (variant === "default") {
+    return (
       <Button
         ref={buttonRef}
         type="button"
+        variant="ghost"
+        onClick={onToggle}
+        aria-pressed={isFullscreen}
+        className="font-semibold text-[var(--color-primary)]"
+      >
+        {label}
+      </Button>
+    );
+  }
+  if (!isFullscreen) return null;
+  // The floating control of a deck that has no bar: visible only in full screen.
+  return (
+    <HintTooltip content={label}>
+      <Button
+        type="button"
         variant="outline"
-        {...VARIANT_LOOK[variant]}
+        size="touch"
+        className="fixed top-4 right-4 z-[var(--layer-popover)]"
         onClick={onToggle}
         aria-pressed={isFullscreen}
         aria-label={label}
       >
-        <FullscreenIcon isFullscreen={isFullscreen} />
-        {/* A rendered floating variant is always fullscreen: it only offers "Exit". */}
-        {variant === "floating" && ` ${t("fullscreen.exitShort")}`}
+        <Minimize2 className="h-4 w-4" aria-hidden="true" />
+        {` ${t("fullscreen.exitShort")}`}
       </Button>
     </HintTooltip>
   );

@@ -12,6 +12,8 @@ export type ShortcutId =
   | "movePrev"
   | "slidesNext"
   | "slidesPrev"
+  | "slidesFirst"
+  | "slidesLast"
   | "fullscreen";
 
 export type KeyboardScreen = "overview" | "report" | "slides" | "other";
@@ -25,6 +27,8 @@ type ShortcutLabelKey =
   | "shortcuts.items.movePrev"
   | "shortcuts.items.slidesNext"
   | "shortcuts.items.slidesPrev"
+  | "shortcuts.items.slidesFirst"
+  | "shortcuts.items.slidesLast"
   | "shortcuts.items.fullscreen";
 
 interface KeyStroke {
@@ -103,6 +107,20 @@ const DEFINITIONS: readonly ShortcutDefinition[] = [
     id: "slidesPrev",
     labelKey: "shortcuts.items.slidesPrev",
     keys: { key: "ArrowLeft" },
+    screens: ["slides"],
+    roles: ALL_ROLES,
+  },
+  {
+    id: "slidesFirst",
+    labelKey: "shortcuts.items.slidesFirst",
+    keys: { key: "Home" },
+    screens: ["slides"],
+    roles: ALL_ROLES,
+  },
+  {
+    id: "slidesLast",
+    labelKey: "shortcuts.items.slidesLast",
+    keys: { key: "End" },
     screens: ["slides"],
     roles: ALL_ROLES,
   },

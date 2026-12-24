@@ -170,7 +170,7 @@ describe("HeadReportShell layout — 3", () => {
     });
     expect(
       within(contextControls).getByRole("button", {
-        name: "Enter fullscreen",
+        name: "Show full screen",
       }),
     ).toBeInTheDocument();
     expect(within(contextControls).getByRole("radiogroup")).toBeInTheDocument();

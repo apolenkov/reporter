@@ -352,14 +352,14 @@ describe("LeadForm mode-adaptive trailing control", () => {
 
     // Exactly one fullscreen control (no duplicate context-bar + in-deck mount).
     const fsButtons = await screen.findAllByRole("button", {
-      name: /Enter fullscreen/i,
+      name: /Show full screen/i,
     });
     expect(fsButtons).toHaveLength(1);
     // The deck rendered for real (not the "No active slide" empty state), and
     // it still brings no second control.
     expect(await screen.findByText("Existing item")).toBeInTheDocument();
     expect(screen.queryByText("No active slide")).toBeNull();
-    expect(screen.getAllByRole("button", { name: /Enter fullscreen/i })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: /Show full screen/i })).toHaveLength(1);
 
     // No collapse-all / "Toggle All" affordance renders in slides.
     expect(screen.queryByRole("button", { name: "Collapse all sections" })).toBeNull();
