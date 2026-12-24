@@ -1,7 +1,8 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { weeklyReportReadModelSchema } from "@weeklyreport/shared";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { requestJumpTarget } from "../../../../shared/lib/keyboard/keyboard-events";
 import { expectDefined } from "../../../../test-utils/expect-defined.js";
 import {
   AUTHOR_ID_A,
@@ -10,8 +11,13 @@ import {
 } from "../weekly/tests/weekly-report-page-harness";
 import { renderWeeklyReportPage } from "../weekly/weekly-report-content/weekly-report-page-test-harness";
 import { WeeklyReportPage } from "../weekly/weekly-report-page/weekly-report-page";
-import { makeItem, makeReport, makeRisk, reportWithContent } from "./product-accordion.fixtures.js";
-import { ProductAccordion } from "./product-accordion/product-accordion";
+import {
+  makeItem,
+  makeReport,
+  makeRisk,
+  ProductRowFixture,
+  reportWithContent,
+} from "./product-accordion.fixtures.js";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
@@ -19,7 +25,7 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/head/report",
 }));
 
-describe("ProductAccordion — highlighted scroll motion", () => {
+describe("ProductRow — highlighted scroll motion", () => {
   afterEach(() => {
     vi.useRealTimers();
     vi.unstubAllGlobals();
@@ -54,7 +60,7 @@ describe("ProductAccordion — highlighted scroll motion", () => {
       });
 
       const { container } = render(
-        <ProductAccordion
+        <ProductRowFixture
           report={report}
           instanceRootId="report-lead-lead-2-product-scroll-target"
           highlighted
@@ -76,32 +82,9 @@ describe("ProductAccordion — highlighted scroll motion", () => {
     },
   );
 
-  // The ring is gated on content, so an empty card cannot look selected;
-  // scrolling to it would land the user on a card that shows no selection.
-  it("does not scroll to a card that has no content to highlight", () => {
-    vi.useFakeTimers();
-    vi.stubGlobal("matchMedia", vi.fn().mockReturnValue({ matches: false }));
-    const scrollIntoView = vi.fn();
-    const { container } = render(
-      <ProductAccordion
-        report={makeReport({ id: "empty-scroll-target" })}
-        instanceRootId="report-product-empty-scroll-target"
-        highlighted
-        scrollIntoViewOnHighlight
-      />,
-    );
-    const root = container.querySelector<HTMLElement>("#report-product-empty-scroll-target");
-    if (!root) throw new Error("Product accordion root was not rendered");
-    root.scrollIntoView = scrollIntoView;
-
-    vi.runAllTimers();
-
-    expect(scrollIntoView).not.toHaveBeenCalled();
-  });
-
   it("keeps a manual collapse until the next explicit navigation", () => {
     const { rerender } = render(
-      <ProductAccordion report={reportWithContent} highlighted navigationEpoch={1} />,
+      <ProductRowFixture report={reportWithContent} highlighted navigationEpoch={1} />,
     );
     const toggle = screen.getByRole("button", { name: /Product Alpha/ });
     expect(toggle).toHaveAttribute("aria-expanded", "true");
@@ -110,24 +93,24 @@ describe("ProductAccordion — highlighted scroll motion", () => {
     expect(toggle).toHaveAttribute("aria-expanded", "false");
 
     rerender(
-      <ProductAccordion report={{ ...reportWithContent }} highlighted navigationEpoch={1} />,
+      <ProductRowFixture report={{ ...reportWithContent }} highlighted navigationEpoch={1} />,
     );
     expect(toggle).toHaveAttribute("aria-expanded", "false");
 
     rerender(
-      <ProductAccordion report={{ ...reportWithContent }} highlighted navigationEpoch={2} />,
+      <ProductRowFixture report={{ ...reportWithContent }} highlighted navigationEpoch={2} />,
     );
     expect(toggle).toHaveAttribute("aria-expanded", "true");
   });
 });
 
 // Escalation folds into Risks & Blockers as a leading row, not a separate banner.
-describe("ProductAccordion — escalation folds into Risks", () => {
+describe("ProductRow — escalation folds into Risks", () => {
   const DUP_TEXT = "Auth refactor blocked: waiting on IdP access";
 
   it("suppresses the escalation row when its text matches a rendered item", () => {
     const { container } = render(
-      <ProductAccordion
+      <ProductRowFixture
         defaultOpen
         report={makeReport({
           needsAttention: DUP_TEXT,
@@ -144,7 +127,7 @@ describe("ProductAccordion — escalation folds into Risks", () => {
   it("suppresses the escalation row when its text matches a rendered risk", () => {
     const RISK_TEXT = "Partner is late delivering the final connector API";
     const { container } = render(
-      <ProductAccordion
+      <ProductRowFixture
         defaultOpen
         report={makeReport({
           needsAttention: RISK_TEXT,
@@ -160,7 +143,7 @@ describe("ProductAccordion — escalation folds into Risks", () => {
 
   it("renders a distinct escalation as a leading Risks & Blockers row", () => {
     const { container } = render(
-      <ProductAccordion
+      <ProductRowFixture
         defaultOpen
         report={makeReport({
           needsAttention: "Blocked · Development · Vasily",
@@ -179,7 +162,7 @@ describe("ProductAccordion — escalation folds into Risks", () => {
   });
 });
 
-describe("ProductAccordion public report scope navigation", () => {
+describe("ProductRow public report scope navigation", () => {
   afterEach(() => vi.restoreAllMocks());
 
   it("does not replay a product-scope activation in either lead instance", async () => {
@@ -220,7 +203,7 @@ describe("ProductAccordion public report scope navigation", () => {
       "false",
     ]);
     rerender(<WeeklyReportPage scope="product" />);
-    fireEvent.click(await screen.findByTitle("Open Product Alpha details"));
+    fireEvent.click(await screen.findByRole("button", { name: /Product Alpha/ }));
     await waitFor(() => {
       const root = expectDefined(
         container.querySelector<HTMLElement>(`#report-product-${PRODUCT_ID_A}`),
@@ -239,7 +222,7 @@ describe("ProductAccordion public report scope navigation", () => {
     ]);
 
     fireEvent.click(expectDefined(leadToggles()[1]));
-    fireEvent.click(screen.getByTitle("Jump to Alice's section"));
+    act(() => requestJumpTarget(`report-lead-${AUTHOR_ID_A}`));
     expect(leadToggles().map((toggle) => toggle.getAttribute("aria-expanded"))).toEqual([
       "false",
       "true",

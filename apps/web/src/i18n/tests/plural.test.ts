@@ -47,10 +47,7 @@ describe("interface terms", () => {
 
   it("counts positions, not updates, where Russian says a product has none", () => {
     const { headReports, leadOverview } = messagesForLocale("ru");
-    expect([headReports.portfolio.noUpdates, headReports.reportSummary.noUpdates]).toEqual([
-      "Нет позиций",
-      "Без позиций: {count}",
-    ]);
+    expect(headReports.portfolio.noUpdates).toBe("Нет позиций");
     expect(readableText(leadOverview)).not.toContain("обновлений");
   });
 });
@@ -100,8 +97,10 @@ describe("Russian plural forms through the i18n library", () => {
     [2, "проверено 2 раздела"],
     [5, "проверено 5 разделов"],
     [21, "проверено 21 раздел"],
-  ] as const)("agrees the approved section noun with %i", (count, expected) => {
-    expect(ruTranslator("headReports.reportSummary.approved", { count })).toBe(expected);
+  ] as const)("agrees the reviewed section noun with %i", (count, expected) => {
+    const start = ruTranslator("headReports.page.approvedStart", { count });
+    const end = ruTranslator("headReports.page.approvedEnd", { count });
+    expect(`${start} ${end}`.toLowerCase()).toBe(expected);
   });
 
   it.each([

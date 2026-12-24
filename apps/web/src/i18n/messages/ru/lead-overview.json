@@ -228,7 +228,6 @@
     "nx": "Следующий шаг уже на следующей неделе — измените его."
   },
   "activitySummary": {
-    "noEvents": "Без событий: {count}",
     "current": "Текущие {count}",
     "next": "Далее {count}",
     "risks": "Риски/блокеры {count}",

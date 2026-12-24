@@ -1,23 +1,56 @@
-import type { UnbackedMark } from "@weeklyreport/shared";
+import type { CanonicalStatus } from "@weeklyreport/shared";
 import { Button } from "@weeklyreport/ui/components/ui/button";
-import { type LucideIcon, Minus } from "lucide-react";
-import type { CSSProperties, JSX } from "react";
+import { OctagonX } from "lucide-react";
+import type { JSX } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
-import { statusIcon } from "../../../../shared/lib/status/status-presentation";
-import { UnbackedMarkNote } from "../../../../shared/ui/feedback/slide-status-badge";
-import { RotatingChevron } from "../../../../shared/ui/report-shell/report-breadcrumb/rotating-chevron";
+import { RowChevron } from "../../../../shared/ui/layout/folded-group";
 import type { WeeklyProductReport } from "../../../report-sections";
-import { type ProductEssence, productEssence } from "../report-summary/product-summary";
-import { CSS, HEADER_STATUS_TONE, STATUS_CONFIG, type StatusConfig } from "./accordion-tokens";
+import { leadNames, type ProductEssence, productEssence } from "../report-summary/product-summary";
 
-const EMPTY_CONFIG: StatusConfig = {
-  avatarBg: CSS.muted,
-  avatarText: CSS.mutedForeground,
+/** Status, name, leads and arrow: the same columns in every list of the report. */
+export const REPORT_ROW_GRID =
+  "grid w-full grid-cols-[minmax(0,1fr)_var(--touch-target-min)] gap-x-2 md:grid-cols-[11rem_minmax(0,1fr)_14rem_var(--touch-target-min)] md:items-center md:gap-x-4";
+
+const DOT_CLASS: Readonly<Record<Exclude<CanonicalStatus, "blocked">, string>> = {
+  "at-risk": "bg-[var(--color-status-dot-at-risk)]",
+  "on-track": "bg-[var(--color-brand-accent)]",
+  empty: "bg-[var(--color-muted-foreground)]",
 };
 
-const ESSENCE_CLASS =
-  "order-2 line-clamp-2 min-w-0 text-compact text-[var(--color-foreground)] [overflow-wrap:anywhere] hyphens-auto max-md:basis-full";
+/** A dot and a word; only a blocker has its own mark and color. */
+export function StatusMark({
+  status,
+  label,
+}: {
+  readonly status: CanonicalStatus;
+  readonly label: string;
+}): JSX.Element {
+  return (
+    <span
+      data-part="status"
+      data-status={status}
+      className={`inline-flex min-w-0 items-center gap-1.5 text-compact ${
+        status === "blocked"
+          ? "font-semibold text-[var(--color-destructive-emphasis)]"
+          : "text-[var(--color-foreground)]"
+      }`}
+    >
+      {status === "blocked" ? (
+        <OctagonX data-status-icon="true" aria-hidden="true" className="size-4 shrink-0" />
+      ) : (
+        <span
+          data-status-icon="true"
+          aria-hidden="true"
+          className={`mx-1 size-2 shrink-0 rounded-full ${DOT_CLASS[status]}`}
+        />
+      )}
+      {label}
+    </span>
+  );
+}
+
+const ESSENCE_CLASS = "text-[var(--color-foreground)]";
 
 // The line quotes a record, so it steps aside once the record itself is in
 // sight: in the open section and on paper. A missing reason is said nowhere else.
@@ -47,158 +80,111 @@ function EssenceLine({
 function SummaryLine({
   essence,
   expanded,
-  mark,
+  draftNote,
 }: {
   readonly essence: ProductEssence | null;
   readonly expanded: boolean;
-  readonly mark: UnbackedMark | null | undefined;
+  readonly draftNote: string | undefined;
 }): JSX.Element {
+  // Without a quote before it the note opens the line, so it takes no dot.
+  const follows = essence !== null && (essence.kind === "missingReason" || !expanded);
   return (
     <span
       data-part="summary"
-      className="contents min-w-0 md:col-span-2 md:row-start-2 md:flex md:flex-wrap md:items-baseline md:gap-x-3 print:contents"
+      className={`block min-w-0 text-compact [overflow-wrap:anywhere] hyphens-auto ${
+        draftNote === undefined ? "line-clamp-2" : ""
+      }`}
     >
       <EssenceLine essence={essence} expanded={expanded} />
-      {mark == null ? null : (
-        <span data-part="note" className="order-4 min-w-0 max-w-full print:order-2">
-          <UnbackedMarkNote mark={mark} />
+      {draftNote === undefined ? null : (
+        <span data-part="note" className="text-xs text-[var(--color-muted-foreground)]">
+          {follows ? `\u00A0· ${draftNote}` : draftNote}
         </span>
       )}
     </span>
   );
 }
 
-function StatusBadgeWord({
-  icon: StatusIcon,
-  label,
-  tone,
-}: {
-  readonly icon: LucideIcon;
-  readonly label: string;
-  readonly tone: string;
-}): JSX.Element {
+// Two names fit a row; a longer list is counted, and read out in full.
+function Leads({ leads }: { readonly leads: string }): JSX.Element {
+  const t = useTranslations("headReports");
+  const names = leadNames(leads);
+  if (names.length <= 2) return <>{names.join(", ")}</>;
   return (
-    <span
-      className="inline-flex flex-shrink-0 items-center gap-1.5 whitespace-nowrap text-xs font-semibold"
-      style={{ color: tone }}
-    >
-      <span
-        data-status-icon="true"
-        aria-hidden="true"
-        className="inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center"
-      >
-        <StatusIcon aria-hidden="true" className="h-3.5 w-3.5" />
+    <>
+      <span aria-hidden="true">
+        {t("page.leadsMore", { names: names.slice(0, 2).join(", "), count: names.length - 2 })}
       </span>
-      {label}
-    </span>
+      <span className="sr-only">{names.join(", ")}</span>
+    </>
   );
 }
 
 function HeaderIdentity({
   report,
-  hasContent,
   expanded,
-  config,
-  statusLabel,
-  statusTone,
-  icon,
+  draftNote,
 }: {
   readonly report: WeeklyProductReport;
-  readonly hasContent: boolean;
   readonly expanded: boolean;
-  readonly config: StatusConfig;
-  readonly statusLabel: string;
-  readonly statusTone: string;
-  readonly icon: LucideIcon;
+  readonly draftNote: string | undefined;
 }): JSX.Element {
-  const essence = hasContent ? productEssence(report) : null;
   return (
-    <span className="flex min-w-0 flex-1 items-center gap-3 pr-3">
-      <span
-        className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-[var(--avatar-bg)] text-xs font-semibold text-[var(--avatar-fg)]"
-        style={
-          {
-            "--avatar-bg": config.avatarBg,
-            "--avatar-fg": config.avatarText,
-          } as CSSProperties
-        }
-      >
-        {report.initials}
+    <>
+      <span className="col-start-1 flex min-w-0 md:row-start-1">
+        <StatusMark status={report.status} label={report.statusLabel} />
       </span>
-      <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 gap-y-0.5 md:grid md:grid-cols-[minmax(0,1fr)_fit-content(45%)] md:items-start md:gap-x-3 print:flex print:flex-col print:items-start">
+      <span className="col-start-1 flex min-w-0 flex-col gap-0.5 md:col-start-2 md:row-start-1">
         <span
           data-part="title"
-          className="order-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 max-md:basis-full md:col-start-1 md:row-start-1 md:self-baseline"
+          className="min-w-0 text-sm font-semibold [overflow-wrap:anywhere] hyphens-auto"
         >
-          <span className="min-w-0 text-base font-semibold tracking-[-0.015em] [overflow-wrap:anywhere] hyphens-auto">
-            {report.name}
-          </span>
-          <StatusBadgeWord icon={icon} label={statusLabel} tone={statusTone} />
+          {report.name}
         </span>
-        <SummaryLine essence={essence} expanded={expanded} mark={report.unbackedMark} />
-        <span
-          data-part="leads"
-          className="order-3 min-w-0 max-w-full text-compact text-[var(--color-muted-foreground)] [overflow-wrap:anywhere] hyphens-auto md:order-none md:col-start-2 md:row-start-1 md:justify-self-end md:self-baseline md:text-right print:order-3 print:text-left"
-        >
-          {report.leads}
-        </span>
+        <SummaryLine essence={productEssence(report)} expanded={expanded} draftNote={draftNote} />
       </span>
-    </span>
+      <span
+        data-part="leads"
+        className="col-start-1 min-w-0 text-compact text-[var(--color-muted-foreground)] [overflow-wrap:anywhere] hyphens-auto md:col-start-3 md:row-start-1 md:text-right print:text-left"
+      >
+        <Leads leads={report.leads} />
+      </span>
+    </>
   );
 }
 
+/** The closed line of a product: a button that opens its section. */
 export function AccordionHeader({
   report,
-  hasContent,
   expanded,
   onToggle,
   toggleId,
   panelId,
+  draftNote,
 }: {
+  readonly draftNote?: string | undefined;
   readonly report: WeeklyProductReport;
-  readonly hasContent: boolean;
   readonly expanded: boolean;
   readonly onToggle: () => void;
   readonly toggleId: string;
   readonly panelId: string;
 }): JSX.Element {
-  const t = useTranslations("headReports");
-  const config = hasContent ? STATUS_CONFIG[report.status] : EMPTY_CONFIG;
-  const statusLabel = hasContent ? report.statusLabel : t("portfolio.noUpdates");
-  const statusTone = hasContent ? HEADER_STATUS_TONE[report.status] : CSS.mutedForeground;
-  const StatusIcon = hasContent ? statusIcon(report.status, "product") : Minus;
   return (
     <Button
       variant="bare"
       type="button"
-      id={hasContent ? toggleId : undefined}
+      id={toggleId}
       data-print-content="true"
-      className={`flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-[background-color,border-color,box-shadow] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--color-ring)] motion-reduce:transition-none max-md:min-h-[var(--touch-target-min)] ${
-        hasContent
-          ? "cursor-pointer hover:bg-[var(--color-surface-muted)]"
-          : "cursor-default bg-[var(--color-background)] disabled:opacity-100 aria-disabled:cursor-default aria-disabled:opacity-100"
-      }`}
+      className={`${REPORT_ROW_GRID} cursor-pointer py-2.5 text-left transition-[background-color,border-color,box-shadow] hover:bg-[var(--color-surface-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--color-ring)] motion-reduce:transition-none max-md:min-h-[var(--touch-target-min)]`}
       onClick={onToggle}
-      disabled={!hasContent}
-      aria-disabled={!hasContent}
-      aria-expanded={hasContent ? expanded : undefined}
-      aria-controls={hasContent ? panelId : undefined}
+      aria-expanded={expanded}
+      aria-controls={panelId}
       data-product-accordion-toggle="true"
     >
-      <HeaderIdentity
-        report={report}
-        hasContent={hasContent}
-        expanded={expanded}
-        config={config}
-        statusLabel={statusLabel}
-        statusTone={statusTone}
-        icon={StatusIcon}
-      />
-      {hasContent ? (
-        <RotatingChevron expanded={expanded} />
-      ) : (
-        <span className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
-      )}
+      <HeaderIdentity report={report} expanded={expanded} draftNote={draftNote} />
+      <span className="col-start-2 row-span-3 row-start-1 self-center md:col-start-4 md:row-span-1">
+        <RowChevron expanded={expanded} />
+      </span>
     </Button>
   );
 }

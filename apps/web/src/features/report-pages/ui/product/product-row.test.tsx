@@ -1,16 +1,16 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { expectDefined } from "../../../../../test-utils/expect-defined.js";
+import { expectDefined } from "../../../../test-utils/expect-defined.js";
 import {
   itemRows,
   makeDecision,
   makeItem,
   makeReport,
   makeRisk,
+  ProductRowFixture,
   reportWithContent,
-} from "../product-accordion.fixtures.js";
-import { ProductAccordion } from "./product-accordion";
+} from "./product-accordion.fixtures.js";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
@@ -18,7 +18,7 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/head/report",
 }));
 
-describe("ProductAccordion prioritized items", () => {
+describe("ProductRow prioritized items", () => {
   afterEach(() => {
     vi.restoreAllMocks();
   });
@@ -27,7 +27,7 @@ describe("ProductAccordion prioritized items", () => {
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
 
     const { container } = render(
-      <ProductAccordion
+      <ProductRowFixture
         defaultOpen
         report={makeReport({
           currentWeek: [
@@ -52,7 +52,7 @@ describe("ProductAccordion prioritized items", () => {
 
   it("sorts prioritized items first (rank asc), unranked keep their order", () => {
     const { container } = render(
-      <ProductAccordion
+      <ProductRowFixture
         defaultOpen
         report={makeReport({
           currentWeek: [
@@ -74,7 +74,7 @@ describe("ProductAccordion prioritized items", () => {
 
   it("prioritized item carries a gold rank mark; unranked items carry none", () => {
     render(
-      <ProductAccordion
+      <ProductRowFixture
         defaultOpen
         report={makeReport({
           currentWeek: [
@@ -91,7 +91,7 @@ describe("ProductAccordion prioritized items", () => {
 
   it("renders a rank mark per priority (several priorities scale)", () => {
     render(
-      <ProductAccordion
+      <ProductRowFixture
         defaultOpen
         report={makeReport({
           currentWeek: [
@@ -107,7 +107,7 @@ describe("ProductAccordion prioritized items", () => {
 
   it("pluralizes the Current Week count: '1 item' at one, 'N items' otherwise", () => {
     const { rerender } = render(
-      <ProductAccordion
+      <ProductRowFixture
         defaultOpen
         report={makeReport({
           currentWeek: [makeItem({ id: "c1", text: "Only item" })],
@@ -118,7 +118,7 @@ describe("ProductAccordion prioritized items", () => {
     expect(screen.getByText("1 item")).toBeInTheDocument();
 
     rerender(
-      <ProductAccordion
+      <ProductRowFixture
         defaultOpen
         report={makeReport({
           currentWeek: [
@@ -133,7 +133,7 @@ describe("ProductAccordion prioritized items", () => {
 
   it("does not render a TOP PRIORITIES section even when priorities data is present", () => {
     render(
-      <ProductAccordion
+      <ProductRowFixture
         defaultOpen
         report={makeReport({
           currentWeek: [makeItem({ id: "c1" })],
@@ -147,10 +147,10 @@ describe("ProductAccordion prioritized items", () => {
   });
 });
 
-describe("ProductAccordion — item status badge", () => {
+describe("ProductRow — item status badge", () => {
   it("renders a next commitment, cancellation reason, and expandable outcome audit", () => {
     render(
-      <ProductAccordion
+      <ProductRowFixture
         defaultOpen
         report={makeReport({
           currentWeek: [
@@ -221,7 +221,7 @@ describe("ProductAccordion — item status badge", () => {
 
   it("maps each workflow status to its badge label", () => {
     render(
-      <ProductAccordion
+      <ProductRowFixture
         defaultOpen
         report={makeReport({
           currentWeek: [
@@ -241,7 +241,7 @@ describe("ProductAccordion — item status badge", () => {
 
   it("renders an at-risk item with the amber At risk badge and neutral rail", () => {
     const { container } = render(
-      <ProductAccordion
+      <ProductRowFixture
         defaultOpen
         report={makeReport({
           currentWeek: [makeItem({ id: "r", text: "Risky one", status: "at-risk" })],
@@ -263,7 +263,7 @@ describe("ProductAccordion — item status badge", () => {
 
   it("blocked item gets a red rail; non-blocked gets a neutral rail", () => {
     const { container } = render(
-      <ProductAccordion
+      <ProductRowFixture
         defaultOpen
         report={makeReport({
           currentWeek: [
@@ -285,7 +285,7 @@ describe("ProductAccordion — item status badge", () => {
 
   it("the stage gutter is identity-only: no status label leaks into it", () => {
     const { container } = render(
-      <ProductAccordion
+      <ProductRowFixture
         defaultOpen
         report={makeReport({
           currentWeek: [
@@ -309,10 +309,10 @@ describe("ProductAccordion — item status badge", () => {
   });
 });
 
-describe("ProductAccordion — header status tone", () => {
+describe("ProductRow — header status tone", () => {
   it("uses the readable on-track text token and shows a status icon", () => {
     render(
-      <ProductAccordion
+      <ProductRowFixture
         defaultOpen
         report={makeReport({
           status: "on-track",
@@ -323,19 +323,16 @@ describe("ProductAccordion — header status tone", () => {
     );
 
     const statusLabel = screen.getByText("On track");
-    expect(statusLabel).toHaveStyle({
-      color: "var(--color-chip-on-track-text)",
-    });
-    const icon = statusLabel.querySelector('[data-status-icon="true"]');
-    expect(icon).not.toBeNull();
-    expect(icon?.querySelector("svg")).not.toBeNull();
+    expect(statusLabel).toHaveClass("text-[var(--color-foreground)]");
+    const dot = statusLabel.querySelector('[data-status-icon="true"]');
+    expect(dot).toHaveClass("rounded-full", "bg-[var(--color-brand-accent)]");
   });
 });
 
-describe("ProductAccordion — owner initials on every row", () => {
+describe("ProductRow — owner initials on every row", () => {
   it("renders owner initials on item, risk, and decision rows", () => {
     render(
-      <ProductAccordion
+      <ProductRowFixture
         defaultOpen
         report={makeReport({
           currentWeek: [makeItem({ id: "c1", text: "Item", owner: "II" })],
@@ -352,10 +349,10 @@ describe("ProductAccordion — owner initials on every row", () => {
   });
 });
 
-describe("ProductAccordion — structured risk row", () => {
+describe("ProductRow — structured risk row", () => {
   it("renders problem, Impact and Mitigation as separate fields", () => {
     const { container } = render(
-      <ProductAccordion
+      <ProductRowFixture
         defaultOpen
         report={makeReport({
           risks: [
@@ -383,9 +380,9 @@ describe("ProductAccordion — structured risk row", () => {
   });
 });
 
-describe("ProductAccordion — ChevronDown SVG aria-hidden", () => {
-  it("ChevronDown svg has aria-hidden=true when accordion has content", () => {
-    const { container } = render(<ProductAccordion report={reportWithContent} />);
+describe("ProductRow — ChevronDown SVG aria-hidden", () => {
+  it("ChevronDown svg has aria-hidden=true in the row", () => {
+    const { container } = render(<ProductRowFixture report={reportWithContent} />);
     const button = container.querySelector("button");
     const svg = button?.querySelector("svg[data-print-hide='true']");
     expect(svg).not.toBeNull();
@@ -394,30 +391,24 @@ describe("ProductAccordion — ChevronDown SVG aria-hidden", () => {
   });
 });
 
-describe("ProductAccordion — ChevronDown rotation transform", () => {
-  it("svg has rotate(-90deg) when accordion is collapsed (defaultOpen=false)", () => {
+describe("ProductRow — ChevronDown rotation", () => {
+  it.each([
+    [false, false],
+    [true, true],
+  ])("points down when closed and up when open (defaultOpen=%s)", (defaultOpen, turned) => {
     const { container } = render(
-      <ProductAccordion report={reportWithContent} defaultOpen={false} />,
+      <ProductRowFixture report={reportWithContent} defaultOpen={defaultOpen} />,
     );
     const svg = container.querySelector("button")?.querySelector("svg[data-print-hide='true']");
     expect(svg).not.toBeNull();
-    expect((svg as SVGElement).style.transform).toBe("rotate(-90deg)");
-  });
-
-  it("svg has rotate(0deg) when accordion is expanded (defaultOpen=true)", () => {
-    const { container } = render(
-      <ProductAccordion report={reportWithContent} defaultOpen={true} />,
-    );
-    const svg = container.querySelector("button")?.querySelector("svg[data-print-hide='true']");
-    expect(svg).not.toBeNull();
-    expect((svg as SVGElement).style.transform).toBe("rotate(0deg)");
+    expect(svg?.classList.contains("rotate-180")).toBe(turned);
   });
 });
 
-describe("ProductAccordion — expand/collapse grid", () => {
+describe("ProductRow — expand/collapse grid", () => {
   it("gridTemplateRows=1fr when expanded (defaultOpen=true)", () => {
     const { container } = render(
-      <ProductAccordion report={reportWithContent} defaultOpen={true} />,
+      <ProductRowFixture report={reportWithContent} defaultOpen={true} />,
     );
     const gridDiv = container.querySelector<HTMLElement>('[data-print-expand="true"]');
     expect(gridDiv).toHaveClass("grid-rows-[1fr]");
@@ -426,16 +417,16 @@ describe("ProductAccordion — expand/collapse grid", () => {
 
   it("gridTemplateRows=0fr when collapsed (defaultOpen=false)", () => {
     const { container } = render(
-      <ProductAccordion report={reportWithContent} defaultOpen={false} />,
+      <ProductRowFixture report={reportWithContent} defaultOpen={false} />,
     );
     const gridDiv = container.querySelector<HTMLElement>('[data-print-expand="true"]');
     expect(gridDiv).toHaveClass("grid-rows-[0fr]");
   });
 });
 
-describe("ProductAccordion — accessible disclosure", () => {
+describe("ProductRow — accessible disclosure", () => {
   it("renders the product section as an h3 with the disclosure button inside", () => {
-    render(<ProductAccordion report={reportWithContent} />);
+    render(<ProductRowFixture report={reportWithContent} />);
 
     const toggle = screen.getByRole("button", { name: /Product Alpha/ });
     expect(toggle.closest("h3")).not.toBeNull();
@@ -445,7 +436,7 @@ describe("ProductAccordion — accessible disclosure", () => {
   });
 
   it("links the content toggle to a labelled region and makes collapsed content inert", () => {
-    render(<ProductAccordion report={reportWithContent} />);
+    render(<ProductRowFixture report={reportWithContent} />);
 
     const toggle = screen.getByRole("button", { name: /Product Alpha/ });
     expect(toggle).toHaveAttribute("id", "report-product-p1-toggle");
@@ -464,32 +455,12 @@ describe("ProductAccordion — accessible disclosure", () => {
     expect(panel.firstElementChild).not.toHaveAttribute("inert");
     expect(panel.firstElementChild).toHaveAttribute("aria-hidden", "false");
   });
-
-  // defaultOpen=true is the targeted-navigation path, where expanded resolves to true for an empty report.
-  it.each([false, true])(
-    "does not expose a dangling disclosure relationship for an empty report (defaultOpen=%s)",
-    (defaultOpen) => {
-      render(<ProductAccordion report={makeReport()} defaultOpen={defaultOpen} />);
-
-      const toggle = screen.getByRole("button", { name: /Product Alpha/ });
-      expect(toggle).toBeDisabled();
-      expect(toggle).not.toHaveAttribute("id");
-      expect(toggle).not.toHaveAttribute("aria-controls");
-      expect(toggle).not.toHaveAttribute("aria-expanded");
-      expect(screen.queryByRole("region")).not.toBeInTheDocument();
-    },
-  );
-
-  it("disables the card-surface transition when reduced motion is requested", () => {
-    const { container } = render(<ProductAccordion report={reportWithContent} />);
-    expect(container.firstElementChild).toHaveClass("motion-reduce:transition-none");
-  });
 });
 
-describe("ProductAccordion — browser print", () => {
-  it("marks the panel to print expanded and skips empty cards", () => {
+describe("ProductRow — browser print", () => {
+  it("marks the panel to print expanded and keeps the status", () => {
     const { container } = render(
-      <ProductAccordion report={reportWithContent} defaultOpen={false} />,
+      <ProductRowFixture report={reportWithContent} defaultOpen={false} />,
     );
     const panel = container.querySelector('[data-print-expand="true"]');
     expect(panel).not.toBeNull();
@@ -499,9 +470,5 @@ describe("ProductAccordion — browser print", () => {
       "true",
     );
     expect(container.querySelector('[data-status-icon="true"]')).not.toBeNull();
-    expect(container.querySelector('[data-print-empty="true"]')).toBeNull();
-
-    const { container: emptyContainer } = render(<ProductAccordion report={makeReport()} />);
-    expect(emptyContainer.firstElementChild).toHaveAttribute("data-print-empty", "true");
   });
 });

@@ -90,13 +90,7 @@
       "submitted": "Submitted",
       "reportMode": "Report mode",
       "modeRead": "Read",
-      "modeReview": "Review",
-      "sectionFilter": "Section filter",
-      "filterSubmitted": "Submitted",
-      "filterAll": "All",
-      "draftHidden": "{count, plural, one {# section in draft, hidden by the Submitted filter.} other {# sections in draft, hidden by the Submitted filter.}}",
-      "showAll": "Show all",
-      "showAllAria": "Show all sections including drafts"
+      "modeReview": "Review"
     },
     "acknowledge": {
       "acknowledged": "Read",
