@@ -13,6 +13,8 @@ interface SlideShowBarProps {
   readonly onExit: () => void;
 }
 
+// At an edge the buttons stay focusable: a disabled one would drop the focus, and
+// with it the arrow keys of the show.
 function Pager({ index, total, onGo }: Omit<SlideShowBarProps, "onExit">) {
   const t = useTranslations("siteSlides");
   return (
@@ -24,12 +26,12 @@ function Pager({ index, total, onGo }: Omit<SlideShowBarProps, "onExit">) {
         onClick={() => {
           onGo(index - 1);
         }}
-        disabled={index <= 0}
+        aria-disabled={index <= 0}
         aria-label={t("carousel.previousSlide")}
       >
         <ChevronLeft className="h-5 w-5" aria-hidden="true" />
       </Button>
-      <span aria-live="polite" className="text-center text-lg">
+      <span className="text-center text-lg">
         {t("meeting.slideNumber", { current: index + 1, total })}
       </span>
       <Button
@@ -39,7 +41,7 @@ function Pager({ index, total, onGo }: Omit<SlideShowBarProps, "onExit">) {
         onClick={() => {
           onGo(index + 1);
         }}
-        disabled={index >= total - 1}
+        aria-disabled={index >= total - 1}
         aria-label={t("carousel.nextSlide")}
       >
         <ChevronRight className="h-5 w-5" aria-hidden="true" />

@@ -99,26 +99,61 @@ describe("MeetingSlideDeck", () => {
   it("runs the show with a bar, keeps it across slides and returns the focus", () => {
     render(<Deck />);
     const deck = screen.getByTestId("slides-deck");
-    expect(screen.queryByText(/^Slide 1 of/u)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Exit slide show/u })).not.toBeInTheDocument();
 
     setShow(deck);
 
     expect(deck).toHaveFocus();
     expect(screen.queryByTestId("slide-strip")).not.toBeInTheDocument();
     expect(screen.getByText("Slide 1 of 3")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Previous slide" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Previous slide" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
     expect(screen.getByRole("button", { name: /Exit slide show \(Esc\)/u })).toBeVisible();
 
     fireEvent.keyDown(deck, { key: "ArrowRight" });
     expect(screen.getByText("Slide 2 of 3")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Next slide" }));
     expect(screen.getByText("Slide 3 of 3")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Next slide" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Next slide" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
 
     setShow(null);
 
     expect(screen.getByRole("button", { name: "Show full screen" })).toHaveFocus();
     expect(screen.getByTestId("slide-card-2")).toHaveAttribute("aria-current", "true");
+  });
+
+  it("announces the slide on the page and in the show through one region", () => {
+    render(<Deck />);
+    const region = screen.getByTestId("slide-announcer");
+    expect(region).toHaveAttribute("aria-live", "polite");
+    expect(region).toHaveTextContent(`Slide 1 of 3. ${PORTAL_PRODUCT.title}`);
+
+    fireEvent.keyDown(screen.getByTestId("slides-deck"), { key: "ArrowRight" });
+    expect(region).toHaveTextContent(/^Slide 2 of 3\. /u);
+
+    setShow(screen.getByTestId("slides-deck"));
+    expect(document.querySelectorAll("[aria-live]")).toHaveLength(1);
+  });
+
+  it("keeps the arrow keys working after a button reaches the last slide", () => {
+    render(<Deck />);
+    setShow(screen.getByTestId("slides-deck"));
+    const next = screen.getByRole("button", { name: "Next slide" });
+    next.focus();
+
+    fireEvent.click(next);
+    fireEvent.click(next);
+    fireEvent.click(next);
+    expect(next).toHaveFocus();
+    expect(screen.getByText("Slide 3 of 3")).toBeInTheDocument();
+
+    fireEvent.keyDown(next, { key: "ArrowLeft" });
+    expect(screen.getByText("Slide 2 of 3")).toBeInTheDocument();
   });
 
   it("leaves the show button to a host that owns it", () => {

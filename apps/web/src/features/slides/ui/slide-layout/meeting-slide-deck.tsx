@@ -68,6 +68,26 @@ const PAGE_CLASS = {
   scene: "flex flex-col",
 } as const;
 
+// One region for the page and the show, so a change of slide is read out once.
+function SlideAnnouncer({
+  slide,
+  index,
+  total,
+}: {
+  readonly slide: MeetingSlide | undefined;
+  readonly index: number;
+  readonly total: number;
+}) {
+  const t = useTranslations("siteSlides");
+  return (
+    <p aria-live="polite" data-testid="slide-announcer" className="sr-only print:hidden">
+      {slide === undefined
+        ? null
+        : `${t("meeting.slideNumber", { current: index + 1, total })}. ${slide.product.title}`}
+    </p>
+  );
+}
+
 // Paper takes each product once, however many slides it spans.
 function DeckPaper({ slides }: { readonly slides: readonly MeetingSlide[] }) {
   if (!usePrinting()) return null;
@@ -115,6 +135,7 @@ export function MeetingSlideDeck(props: MeetingSlideDeckProps): JSX.Element {
       {slide === undefined || !isFullscreen ? null : (
         <SlideShowBar index={index} total={props.slides.length} onGo={go} onExit={toggle} />
       )}
+      <SlideAnnouncer slide={slide} index={index} total={props.slides.length} />
       <DeckPaper slides={props.slides} />
       {props.children}
     </div>
