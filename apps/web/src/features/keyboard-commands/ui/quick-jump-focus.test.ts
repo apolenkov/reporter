@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { focusJumpTarget } from "./quick-jump-focus";
+import { awaitJumpTarget, focusJumpTarget } from "./quick-jump-focus";
 
 const CARD = "product:p1";
 
@@ -28,6 +28,50 @@ async function jump(week: "current" | "next"): Promise<void> {
 
 afterEach(() => {
   document.body.innerHTML = "";
+  vi.useRealTimers();
+});
+
+// Lets the observer and the queued focus run.
+async function settle(): Promise<void> {
+  await vi.advanceTimersByTimeAsync(0);
+}
+
+function renderCardThenWait(): () => void {
+  vi.useFakeTimers();
+  const stop = awaitJumpTarget({ id: CARD, week: "current" });
+  card("");
+  return stop;
+}
+
+function renderField(): void {
+  document.getElementById(CARD)?.insertAdjacentHTML("beforeend", field(`add:${CARD}`));
+}
+
+describe("awaitJumpTarget", () => {
+  it("waits for the field of a card that renders before its editor", async () => {
+    renderCardThenWait();
+    await settle();
+    expect(document.activeElement).toBe(document.body);
+    renderField();
+    await settle();
+    expect(focusedMark()).toBe(`add:${CARD}`);
+  });
+
+  it("takes the card only when the wait ends without a field", async () => {
+    renderCardThenWait();
+    await vi.advanceTimersByTimeAsync(4999);
+    expect(document.activeElement).toBe(document.body);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(document.activeElement?.id).toBe(CARD);
+  });
+
+  it.each(["keydown", "pointerdown"])("leaves the focus alone after a %s", async (type) => {
+    renderCardThenWait();
+    document.body.dispatchEvent(new Event(type, { bubbles: true }));
+    renderField();
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(document.activeElement).toBe(document.body);
+  });
 });
 
 describe("focusJumpTarget", () => {

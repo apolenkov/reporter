@@ -15,7 +15,7 @@ import {
 } from "../../../shared/lib/keyboard/shortcut-registry";
 import type { QuickJumpOption } from "../model/quick-jump-model";
 import { QuickJumpDialog } from "./quick-jump-dialog";
-import { focusJumpTarget, type JumpFocus } from "./quick-jump-focus";
+import { awaitJumpTarget, focusJumpTarget, type JumpFocus } from "./quick-jump-focus";
 import { ShortcutsDialog } from "./shortcuts-dialog";
 
 const OPEN_MODAL_SELECTOR = [
@@ -28,8 +28,6 @@ const OPEN_MODAL_SELECTOR = [
 function hasOpenModal(): boolean {
   return document.querySelector(OPEN_MODAL_SELECTOR) !== null;
 }
-
-const TARGET_WAIT_MS = 5000;
 
 function hashTargetId(href: string): string | null {
   const hash = href.split("#")[1];
@@ -45,18 +43,9 @@ function usePendingFocus(paletteOpen: boolean) {
     if (paletteOpen || jump === null) return;
     pendingFocusRef.current = null;
     if (focusJumpTarget(jump)) return;
-    const observer = new MutationObserver(() => {
-      if (focusJumpTarget(jump)) observer.disconnect();
-    });
-    observer.observe(document.body, { childList: true, subtree: true });
+    const stopWaiting = awaitJumpTarget(jump);
     requestJumpTarget(jump.id);
-    const timer = window.setTimeout(() => {
-      observer.disconnect();
-    }, TARGET_WAIT_MS);
-    return () => {
-      observer.disconnect();
-      window.clearTimeout(timer);
-    };
+    return stopWaiting;
   }, [paletteOpen]);
   return (jump: JumpFocus | null) => {
     pendingFocusRef.current = jump;

@@ -8,7 +8,8 @@ A lead who enters a week from the keyboard spends presses on getting to the fiel
 
 - The record text editor opens with the caret after the text.
 - A quick jump to a lead's own product focuses the new-record field of this week; a collapsed card opens and a narrow week table shows that week. A product without such a field takes the focus itself, as before. The head and viewer reports keep their product header.
-- The palette offers a second entry per product to a lead, for the next-week field.
+- The palette offers a lead a second entry for each product whose next-week field is on the page, for that field.
+- A jump from another page waits for the field when the card renders first.
 - Submitting from the header stays two presses of the same button: the first opens Review, the second asks to confirm. A test now holds it.
 
 ## Out of scope

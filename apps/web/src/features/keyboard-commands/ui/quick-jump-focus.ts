@@ -1,5 +1,9 @@
 import { revealAndFocus } from "../../../shared/ui/feedback/reveal-and-focus";
 
+const TARGET_WAIT_MS = 5000;
+// A lead's product card, the one target that holds new-record fields.
+const PRODUCT_CARD = "product:";
+
 export interface JumpFocus {
   readonly id: string;
   readonly week: "current" | "next";
@@ -27,14 +31,21 @@ function showWeek(target: HTMLElement, week: JumpFocus["week"]): void {
     ?.focus();
 }
 
+export function hasNewRecordField(jump: JumpFocus): boolean {
+  const target = document.getElementById(jump.id);
+  return target !== null && newRecordField(target, jump) !== undefined;
+}
+
 // A product header owns the focusable toggle. A lead's product takes the focus
-// to its new-record field, or takes it itself when it has none.
-export function focusJumpTarget(jump: JumpFocus): boolean {
+// to its new-record field, or takes it itself when it has none. With
+// `awaitField` a lead's card that has no field yet is not taken.
+export function focusJumpTarget(jump: JumpFocus, awaitField = false): boolean {
   const target = document.getElementById(jump.id);
   if (!target) return false;
-  target.scrollIntoView({ block: "start" });
   const toggle = document.getElementById(`${jump.id}-toggle`);
   const field = toggle ? undefined : newRecordField(target, jump);
+  if (!field && awaitField && jump.id.startsWith(PRODUCT_CARD)) return false;
+  target.scrollIntoView({ block: "start" });
   if (!field) {
     (toggle ?? target).focus({ preventScroll: true });
     return true;
@@ -45,4 +56,27 @@ export function focusJumpTarget(jump: JumpFocus): boolean {
     revealAndFocus(field, { scope: target });
   });
   return true;
+}
+
+// Waits for a target that renders later. The card can come before its editor, so
+// the card itself is taken only when the wait ends without a field. A key or a
+// press means the user has moved on. Returns the way to stop waiting.
+export function awaitJumpTarget(jump: JumpFocus): () => void {
+  const observer = new MutationObserver(() => {
+    if (focusJumpTarget(jump, true)) stop();
+  });
+  const timer = window.setTimeout(() => {
+    stop();
+    focusJumpTarget(jump);
+  }, TARGET_WAIT_MS);
+  const stop = () => {
+    observer.disconnect();
+    window.clearTimeout(timer);
+    document.removeEventListener("keydown", stop, true);
+    document.removeEventListener("pointerdown", stop, true);
+  };
+  observer.observe(document.body, { childList: true, subtree: true });
+  document.addEventListener("keydown", stop, true);
+  document.addEventListener("pointerdown", stop, true);
+  return stop;
 }

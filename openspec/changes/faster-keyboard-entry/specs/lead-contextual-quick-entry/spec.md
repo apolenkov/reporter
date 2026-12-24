@@ -11,7 +11,7 @@ The record text editor opened from a record's title MUST place the caret after t
 
 ### Requirement: A quick jump reaches the new-record field
 
-A lead's quick jump to a product MUST focus the new-record field of this week, and the palette MUST offer each product a second entry that focuses the field of the next week. The target field MUST be shown first: a collapsed card opens and a narrow week table selects the week. A product without such a field MUST take the focus itself. The head and viewer reports MUST keep focusing the product header and MUST NOT offer the next-week entry. Following a link or opening an address MUST NOT move the focus into a field.
+A lead's quick jump to a product MUST focus the new-record field of this week, and the palette MUST offer a second entry, focusing the field of the next week, for each product whose next-week field is on the page when the palette opens. The target field MUST be shown first: a collapsed card opens and a narrow week table selects the week. A product without such a field MUST take the focus itself. When a jump arrives from another page and the card renders before its field, the focus MUST wait for the field for the same time it waits for the card, take the card only after that, and stay where it is once the user presses a key or the pointer. The head and viewer reports MUST keep focusing the product header and MUST NOT offer the next-week entry. Following a link or opening an address MUST NOT move the focus into a field.
 
 #### Scenario: A lead jumps to a product
 
@@ -22,6 +22,16 @@ A lead's quick jump to a product MUST focus the new-record field of this week, a
 
 - **WHEN** a lead picks the next-week entry of a product
 - **THEN** the next-week field of that product has the focus
+
+#### Scenario: A report takes no new records
+
+- **WHEN** a lead opens the palette on a submitted or read-only report
+- **THEN** no product offers a next-week entry
+
+#### Scenario: The card renders before its editor
+
+- **WHEN** a lead jumps to a product from another page and its field renders after its card
+- **THEN** the field takes the focus once it renders
 
 #### Scenario: A product has no new-record field
 
