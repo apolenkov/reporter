@@ -13,7 +13,6 @@ import { ReportToolbar } from "../../../../../../shared/ui/report-shell/report-b
 import { PeriodNavigator } from "../../../../../period";
 import type { LeadFormLoadedViewModel } from "../../../../../report-sections";
 import type { RecordVisibility } from "../../../../../report-sections/client";
-import type { SlideDensity } from "../../../../../slides";
 import { LeadReportAssistantLazy } from "../lazy/lead-report-assistant-lazy";
 import {
   LEAD_TOOLBAR_CONTROLS_SLOT_CLASS,
@@ -41,8 +40,6 @@ interface PeriodAndVisibilityProps {
 interface LeadFormToolbarControlsProps extends PeriodAndVisibilityProps {
   readonly isForeignSlidesDeck: boolean;
   readonly isSlidesMode: boolean;
-  readonly density: SlideDensity;
-  readonly onDensityChange: (density: SlideDensity) => void;
   readonly slidesFullscreen: SlidesFullscreen;
   readonly fullscreenToggleRef: RefObject<HTMLButtonElement | null>;
   readonly groupExpanded: boolean;
@@ -74,8 +71,6 @@ function ToolbarControlsSlot(props: LeadFormToolbarControlsProps) {
       />
       <ToolbarTrailingSlot
         isSlidesMode={props.isSlidesMode}
-        density={props.density}
-        onDensityChange={props.onDensityChange}
         slidesFullscreen={props.slidesFullscreen}
         fullscreenToggleRef={props.fullscreenToggleRef}
         groupExpanded={props.groupExpanded}

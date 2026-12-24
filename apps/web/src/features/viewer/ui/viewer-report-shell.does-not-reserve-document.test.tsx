@@ -30,6 +30,7 @@ vi.mock("../../slides", () => ({
   HeadSlidesClient: (props: { enableActivity?: boolean }) => (
     <div data-testid="slides-client-stub" data-enable-activity={String(props.enableActivity)} />
   ),
+  SlideFullscreenButton: () => <button type="button">Show full screen</button>,
   useSlidesPreload: () => undefined,
 }));
 
@@ -40,6 +41,7 @@ vi.mock("../../report-pages", async () => {
     import("../../report-pages/ui/report-summary/use-report-publication"),
   ]);
   return {
+    SlidesPage: (await import("../../report-pages/ui/head/slides-page")).SlidesPage,
     useReportPublication,
     buildReportPageControls: (
       await import("../../report-pages/ui/report-page/report-page-controls")
@@ -113,7 +115,7 @@ vi.mock("@tanstack/react-query", async () => {
           data: {
             status: "active",
             reportId: "test-report-001",
-            periodStart: "2026-06-08T00:00:00.000Z",
+            periodStart: new Date("2026-06-08T00:00:00.000Z"),
             periodEnd: "2026-06-14T00:00:00.000Z",
             periodStatus: "published",
           },
@@ -209,7 +211,7 @@ describe("ViewerReportShell — read-only toolbar parity", () => {
           data: {
             status: "active",
             reportId: REPORT_ID,
-            periodStart: "2026-06-08T00:00:00.000Z",
+            periodStart: new Date("2026-06-08T00:00:00.000Z"),
             periodEnd: "2026-06-14T00:00:00.000Z",
             periodStatus: "published",
           },
@@ -223,10 +225,10 @@ describe("ViewerReportShell — read-only toolbar parity", () => {
 
     render(<ViewerReportShell reportId={REPORT_ID} mode="slides" />);
 
-    expect(screen.getByText("Published")).toBeInTheDocument();
+    expect(screen.getByTestId("report-page-status")).toHaveTextContent("Published");
     expect(screen.getByRole("button", { name: "Export PDF" })).toBeEnabled();
     expect(screen.getByTestId("viewer-period-navigation-skeleton")).toBeVisible();
-    expect(screen.queryByTestId("viewer-authority-skeleton")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("report-page-status-skeleton")).not.toBeInTheDocument();
     expect(screen.queryByTestId("viewer-document-action-skeleton")).not.toBeInTheDocument();
   });
 
@@ -243,7 +245,7 @@ describe("ViewerReportShell — read-only toolbar parity", () => {
     render(<ViewerReportShell reportId={REPORT_ID} mode="slides" />);
 
     expect(screen.getByTestId("viewer-period-navigation-skeleton")).toBeVisible();
-    expect(screen.queryByTestId("viewer-authority-skeleton")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("report-page-status-skeleton")).not.toBeInTheDocument();
     expect(screen.queryByTestId("viewer-document-action-skeleton")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Export PDF" })).not.toBeInTheDocument();
   });

@@ -1,0 +1,160 @@
+"use client";
+
+import { trafficLightToCanonical } from "@weeklyreport/shared";
+import { Button } from "@weeklyreport/ui/components/ui/button";
+import { type JSX, type Ref, useEffect, useRef } from "react";
+
+import { useAppLocale, useTranslations } from "../../../i18n/provider";
+import { statusLabel } from "../../../shared/lib/status/status-presentation";
+import { StatusGlyph } from "../../../shared/ui/feedback/slide-status-badge";
+import type { MeetingSlide } from "../model/product-scope/meeting-slide-layout";
+
+interface SlideStripProps {
+  readonly slides: readonly MeetingSlide[];
+  readonly selectedIndex: number;
+  readonly onSelect: (index: number) => void;
+}
+
+// The two alarming words take the colour of the head of their risk card.
+function wordTone(status: ReturnType<typeof trafficLightToCanonical>): string {
+  if (status === "blocked") return "text-[var(--color-destructive-emphasis)]";
+  if (status === "at-risk") return "text-[var(--color-status-at-risk-fg)]";
+  return "text-[var(--color-foreground)]";
+}
+
+// The card reads the same source as the slide header, so both show one word.
+function CardStatus({ status }: Pick<MeetingSlide["product"], "status">) {
+  const locale = useAppLocale();
+  const canonical = trafficLightToCanonical(status);
+  return (
+    <span
+      data-testid="slide-card-status"
+      className={`flex items-center gap-1.5 text-sm ${wordTone(canonical)}`}
+    >
+      <StatusGlyph status={canonical} />
+      {statusLabel(canonical, "worstPill", locale)}
+    </span>
+  );
+}
+
+function CardContent({
+  slide,
+  number,
+}: {
+  readonly slide: MeetingSlide;
+  readonly number: { readonly part: number; readonly total: number };
+}) {
+  const t = useTranslations("siteSlides");
+  const { title, owner, status } = slide.product;
+  return (
+    <>
+      <span className="line-clamp-2 min-h-[2lh] text-sm font-[650] break-words hyphens-auto text-[var(--color-foreground)]">
+        {title}
+      </span>
+      {owner === null ? null : (
+        <span
+          data-testid="slide-card-owner"
+          className="truncate text-xs text-[var(--color-muted-foreground)]"
+        >
+          {owner}
+        </span>
+      )}
+      <CardStatus status={status} />
+      <span className="text-sm text-[var(--color-muted-foreground)]">
+        {t("meeting.part", number)}
+      </span>
+    </>
+  );
+}
+
+const CARD_CLASS =
+  "flex w-41.25 shrink-0 snap-start flex-col items-start gap-1 rounded-[var(--radius)] border bg-[var(--color-card)] px-3 py-2.5 text-left whitespace-normal transition-colors";
+const SELECTED_CARD_CLASS =
+  "border-[var(--color-brand-accent)] shadow-[var(--shadow-slide-card-selected)]";
+const IDLE_CARD_CLASS = "border-[var(--card-surface-border)] hover:border-[var(--color-border)]";
+
+interface SlideCardProps extends SlideStripProps {
+  readonly slide: MeetingSlide;
+  readonly index: number;
+  readonly selectedCardRef: Ref<HTMLButtonElement>;
+}
+
+function SlideCard({ slide, index, selectedCardRef, ...strip }: SlideCardProps) {
+  const selected = index === strip.selectedIndex;
+  return (
+    <Button
+      variant="bare"
+      ref={selected ? selectedCardRef : undefined}
+      type="button"
+      onClick={() => {
+        strip.onSelect(index);
+      }}
+      aria-current={selected ? "true" : undefined}
+      data-testid={`slide-card-${String(index)}`}
+      className={`${CARD_CLASS} ${selected ? SELECTED_CARD_CLASS : IDLE_CARD_CLASS}`}
+    >
+      <CardContent slide={slide} number={{ part: index + 1, total: strip.slides.length }} />
+    </Button>
+  );
+}
+
+function keepSelectedCardVisible(viewport: HTMLDivElement, selectedCard: HTMLButtonElement): void {
+  const viewportRect = viewport.getBoundingClientRect();
+  const selectedCardRect = selectedCard.getBoundingClientRect();
+  const currentScrollLeft = viewport.scrollLeft;
+  // Match snap-start so snapping cannot undo a right-edge visibility scroll.
+  const targetScrollLeft =
+    selectedCardRect.left < viewportRect.left || selectedCardRect.right > viewportRect.right
+      ? currentScrollLeft + selectedCardRect.left - viewportRect.left
+      : currentScrollLeft;
+  if (targetScrollLeft === currentScrollLeft) return;
+
+  const prefersReducedMotion =
+    typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  viewport.scrollTo({
+    left: Math.max(targetScrollLeft, 0),
+    behavior: prefersReducedMotion ? "auto" : "smooth",
+  });
+}
+
+function useSelectedCardInView(selectedIndex: number) {
+  const selectedCardRef = useRef<HTMLButtonElement>(null);
+  const viewportRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const viewport = viewportRef.current;
+    const selectedCard = selectedCardRef.current;
+    if (!viewport || !selectedCard) return;
+    keepSelectedCardVisible(viewport, selectedCard);
+  }, [selectedIndex]);
+  return { selectedCardRef, viewportRef };
+}
+
+/** One card per slide; only the strip scrolls to keep the selected one in view. */
+export function SlideStrip(props: SlideStripProps): JSX.Element {
+  const t = useTranslations("siteSlides");
+  const { selectedCardRef, viewportRef } = useSelectedCardInView(props.selectedIndex);
+  return (
+    <div
+      ref={viewportRef}
+      role="group"
+      aria-label={t("carousel.groupAria")}
+      data-testid="slide-strip"
+      className="min-w-0 snap-x snap-mandatory overflow-x-auto pb-1 motion-safe:scroll-smooth print:hidden"
+    >
+      <div className="flex items-stretch gap-2">
+        {props.slides.map((slide, index) => (
+          <SlideCard
+            key={slide.key}
+            {...props}
+            slide={slide}
+            index={index}
+            selectedCardRef={selectedCardRef}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}

@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import type { ReportSectionReadModel } from "@weeklyreport/shared";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -352,14 +352,14 @@ describe("LeadForm mode-adaptive trailing control", () => {
 
     // Exactly one fullscreen control (no duplicate context-bar + in-deck mount).
     const fsButtons = await screen.findAllByRole("button", {
-      name: /Enter fullscreen/i,
+      name: /Show full screen/i,
     });
     expect(fsButtons).toHaveLength(1);
     // The deck rendered for real (not the "No active slide" empty state), and
     // it still brings no second control.
     expect(await screen.findByText("Existing item")).toBeInTheDocument();
     expect(screen.queryByText("No active slide")).toBeNull();
-    expect(screen.getAllByRole("button", { name: /Enter fullscreen/i })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: /Show full screen/i })).toHaveLength(1);
 
     // No collapse-all / "Toggle All" affordance renders in slides.
     expect(screen.queryByRole("button", { name: "Collapse all sections" })).toBeNull();
@@ -367,7 +367,7 @@ describe("LeadForm mode-adaptive trailing control", () => {
     expect(screen.queryByText("Toggle All")).toBeNull();
   });
 
-  it("slides mode: hosts one reversible density control with desktop view labels", async () => {
+  it("slides mode: hosts one show button with desktop view labels", async () => {
     mockRoute.pathname = `/reporter/report/${REPORT_ID}`;
     const { Wrapper } = buildHarness({
       myHistory: [
@@ -396,22 +396,9 @@ describe("LeadForm mode-adaptive trailing control", () => {
     expect(within(contextControls).getByText("Report")).toHaveClass("sr-only", "lg:not-sr-only");
     expect(within(contextControls).getByText("Slides")).toHaveClass("sr-only", "lg:not-sr-only");
     expect(
-      within(contextControls).getByRole("group", { name: "Slide density" }),
-    ).toBeInTheDocument();
-    expect(screen.getAllByRole("group", { name: "Slide density" })).toHaveLength(1);
-
-    const presentation = within(contextControls).getByRole("button", {
-      name: "Presentation",
-    });
-    fireEvent.click(presentation);
-    expect(presentation).toHaveAttribute("aria-pressed", "true");
-
-    const document = within(contextControls).getByRole("button", {
-      name: "Document",
-    });
-    fireEvent.click(document);
-    expect(document).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getAllByRole("group", { name: "Slide density" })).toHaveLength(1);
+      within(contextControls).getByRole("button", { name: "Show full screen" }),
+    ).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getAllByRole("button", { name: "Show full screen" })).toHaveLength(1);
     expect(screen.getByText("Existing item")).toBeInTheDocument();
   });
 

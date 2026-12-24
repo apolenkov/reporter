@@ -10,4 +10,4 @@
 
 - [x] 2.1 Unit tests of the list and direction models.
 - [x] 2.2 Existing view tests follow the new layout.
-- [ ] 2.3 Browser acceptance: page height, phone at enlarged text, both themes, print and slides.
+- [x] 2.3 Browser acceptance: page height, phone at enlarged text, both themes, print and slides.

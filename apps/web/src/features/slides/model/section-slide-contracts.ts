@@ -70,8 +70,5 @@ export interface SectionSlideModel {
   readonly risks: string[];
   readonly decisions: string[];
   readonly priorities: string[];
-  readonly pageIndex?: number;
-  readonly pageTotal?: number;
-  readonly pageLabel?: string;
   readonly grid?: SlideGridModel;
 }

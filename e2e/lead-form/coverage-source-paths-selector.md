@@ -43,7 +43,7 @@ row buttons; status actions live in the status button's menu.
 Item, Risk, Decision and reopen editors use `dialog`; delete, discard, submit
 and fill confirmations use `alertdialog`. Risk and Decision cards are plain
 `div` elements, not `article` roles; choose their named action buttons or unique
-Slides disclosure records instead of inventing semantic containers.
+Slides edit buttons and `data-record-id` rows instead of inventing semantic containers.
 The native decision date input has no implicit ARIA role. Its `Deadline` label identifies the native field; interactions use fresh `spinbutton` refs from the scoped dialog and stable `aria-valuemin`/`aria-valuemax` ranges, without inventing locale-specific segment names. The test presses digits or Backspace, blurs through the named Impact field and reads the label-associated ISO value to assert save/clear before Save and after reload. Read-only DOM assertions do not mutate the field. Await observable conditions and save acknowledgements, never timeout sleeps.
 
 `saveDraft` and `saveChanges` await the live autosave status rather than clicking

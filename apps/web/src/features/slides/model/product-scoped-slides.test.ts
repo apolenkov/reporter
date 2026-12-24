@@ -241,17 +241,7 @@ describe("buildProductScopedSlides", () => {
     ]);
     const columns = grid?.products[0]?.subsections[0]?.columns;
     expect(
-      columns?.current.map(({ id, authorId }) => ({
-        id,
-        authorId,
-      })),
-    ).toEqual([
-      { id: "item-lead-1", authorId: "lead-1" },
-      { id: "item-lead-2", authorId: "lead-2" },
-    ]);
-    expect(columns?.risks.map(({ authorId }) => authorId)).toEqual(["lead-1", "lead-2"]);
-    expect(
-      grid?.priorityStrip.map(({ id, authorId, rank }) => ({
+      columns?.current.map(({ id, authorId, rank }) => ({
         id,
         authorId,
         rank,
@@ -260,5 +250,6 @@ describe("buildProductScopedSlides", () => {
       { id: "item-lead-1", authorId: "lead-1", rank: 1 },
       { id: "item-lead-2", authorId: "lead-2", rank: 1 },
     ]);
+    expect(columns?.risks.map(({ authorId }) => authorId)).toEqual(["lead-1", "lead-2"]);
   });
 });

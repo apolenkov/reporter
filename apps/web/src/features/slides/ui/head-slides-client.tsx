@@ -11,22 +11,19 @@ import { RecordOmissionNotice } from "../../../shared/ui/feedback/record-omissio
 import { StaleDataNotice } from "../../../shared/ui/feedback/stale-data/stale-data-notice";
 import { staleReads } from "../../../shared/ui/feedback/stale-data/stale-reads";
 import { buildActivitySlideModel } from "../model/activity-slide-model";
+import { layoutMeetingSlides } from "../model/product-scope/meeting-slide-layout";
+import { meetingProducts } from "../model/product-scope/meeting-slide-products";
 import { buildProductScopedSlides } from "../model/product-scoped-slides";
-import type { SectionSlideModel } from "../model/section-slide-contracts";
 import { buildSectionSlideModel } from "../model/section-slide-model/section-slide-model";
-import {
-  slideArticleKey,
-  sortSlidesForReview,
-} from "../model/section-slide-model/section-slide-pagination";
-import { slidesForDensity } from "../model/section-slide-model/slide-density-pagination";
+import { sortSlidesForReview } from "../model/section-slide-model/section-slide-pagination";
 import { SlideEmptyState } from "./slide-article-grid/slide-empty-state";
+import { MeetingSlideDeck } from "./slide-layout/meeting-slide-deck";
 import { SlideSkeleton } from "./slide-layout/slide-skeleton";
-import { StatusSlideDeck } from "./slide-layout/status-slide-deck";
 
 interface HeadSlidesClientBaseProps {
   // When set, load the requested report period instead of the active period.
   readonly reportId?: string;
-  // "product" aggregates every lead's content per product (head ScopeToggle).
+  // "product" aggregates every lead's content per product.
   readonly scope?: "lead" | "product";
   // Viewer shell passes false so the empty-report fallback never hits a head-only procedure.
   readonly enableActivity?: boolean;
@@ -99,8 +96,9 @@ function useHeadSlideDeck({ reportId, scope, enableActivity }: SlideDeckArgs) {
     );
   }, [weeklyQ.data, activityQ.data, scope, needsActivityFallback, locale]);
   const slides = useMemo(
-    () => slidesForDensity(documentSlides, "document", locale),
-    [documentSlides, locale],
+    () =>
+      layoutMeetingSlides(documentSlides.flatMap((slide) => meetingProducts(slide, scope, locale))),
+    [documentSlides, scope, locale],
   );
   // The activity read counts only while its rows are the ones on screen.
   const stale = staleReads(
@@ -137,7 +135,7 @@ function slideDeckFallback(
   toolbar: Parameters<typeof SlideSkeleton>[0]["toolbar"],
   t: AppTranslator<"siteSlides">,
 ): ReactElement | null {
-  if (state.isWeeklyLoading) return <SlideSkeleton mode="head" toolbar={toolbar} />;
+  if (state.isWeeklyLoading) return <SlideSkeleton toolbar={toolbar} />;
 
   if (state.isWeeklyError) {
     return (
@@ -169,7 +167,7 @@ function slideDeckFallback(
 
   if (!state.needsActivityFallback) return null;
 
-  if (state.isActivityLoading) return <SlideSkeleton mode="head" toolbar={toolbar} />;
+  if (state.isActivityLoading) return <SlideSkeleton toolbar={toolbar} />;
 
   if (state.isActivityError) {
     return (
@@ -187,16 +185,6 @@ function slideDeckFallback(
   }
 
   return null;
-}
-
-// The selected slide is remembered by key, so a refetch that reorders, adds or
-// removes other slides keeps it; an absent key renders the first slide.
-function selectedSlideIndex(
-  slides: readonly SectionSlideModel[],
-  selectedKey: string | null,
-): number {
-  const index = slides.findIndex((slide) => slideArticleKey(slide) === selectedKey);
-  return index === -1 ? 0 : index;
 }
 
 export function HeadSlidesClient({
@@ -217,8 +205,6 @@ export function HeadSlidesClient({
       scope,
       enableActivity,
     });
-
-  const selectedIndex = selectedSlideIndex(slides, selectedKey);
 
   const staleNotice = stale ? (
     <StaleDataNotice updatedAt={stale.updatedAt} retrying={stale.retrying} onRetry={stale.retry} />
@@ -255,14 +241,10 @@ export function HeadSlidesClient({
     <>
       {staleNotice}
       {recordOmissions === null ? null : <RecordOmissionNotice summary={recordOmissions} />}
-      <StatusSlideDeck
+      <MeetingSlideDeck
         slides={slides}
-        selectedIndex={selectedIndex}
-        onSelect={(index) => {
-          const slide = slides[index];
-          setSelectedKey(slide === undefined ? null : slideArticleKey(slide));
-        }}
-        mode="head"
+        selectedKey={selectedKey}
+        onSelect={setSelectedKey}
         deckRef={deckRef}
         fullscreenToggleRef={fullscreenToggleRef}
         isFullscreen={isFullscreen}

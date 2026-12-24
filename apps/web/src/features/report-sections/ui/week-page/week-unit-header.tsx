@@ -31,9 +31,14 @@ function UnitTitle({
   healthPanelId,
   onInspect,
   headerAction,
+  readOnly,
 }: WeekUnitHeaderProps) {
   return (
-    <div className="flex min-h-[var(--touch-target-min)] min-w-0 items-center gap-2">
+    <div
+      className={`flex min-h-[var(--touch-target-min)] min-w-0 items-center gap-2 ${
+        readOnly ? "max-md:flex-1 max-md:basis-2/3" : ""
+      }`}
+    >
       <UnitName
         quiet
         unit={unit}
@@ -72,13 +77,17 @@ export function WeekUnitHeader(props: WeekUnitHeaderProps): JSX.Element {
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-x-3 px-4 md:pt-2">
       <UnitTitle {...props} />
-      <div className={readOnly ? "max-md:order-1 max-md:basis-full" : "contents"}>
+      <div className={readOnly ? "max-md:order-1" : "contents"}>
         <WeekStatusMark status={health?.status ?? unit.status} unbackedMark={unit.unbackedMark} />
       </div>
       {unit.historical ? (
         <span className="text-xs font-semibold text-muted-foreground">{t("sh.hi")}</span>
       ) : null}
-      <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-x-1">
+      <div
+        className={`ml-auto flex min-w-0 flex-wrap items-center justify-end gap-x-1 ${
+          readOnly ? "max-md:contents" : ""
+        }`}
+      >
         {controls}
       </div>
       <UnitDetails {...props} />

@@ -90,7 +90,6 @@ export { projectReportHealthPulse } from "./model/lead-submit-readiness/report-h
 export { toNavigationPeriod } from "./model/lead-submit-readiness/report-period";
 export {
   STAGE_CHIP_BOX_HEIGHT,
-  STAGE_ICONS,
   STATUS_CONFIG,
 } from "./model/lead-submit-readiness/stage-chip-config";
 export { sortByPriorityRank } from "./model/priority/priority-sort";

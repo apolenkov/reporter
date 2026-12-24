@@ -266,6 +266,7 @@ describe("KeyboardCommandsProvider", () => {
     const dialog = await screen.findByRole("dialog");
     const product = within(dialog).getByRole("option", { name: "Atlas" });
     expect(within(dialog).getByRole("option", { name: "Alex" })).toBeInTheDocument();
+    expect(within(dialog).queryByRole("option", { name: /next week/ })).toBeNull();
     await user.click(product);
     expect(navigation.push).toHaveBeenCalledWith(
       `/head/report/${REPORT_ID}?scope=product#report-product-p1`,

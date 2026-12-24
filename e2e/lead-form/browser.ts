@@ -11,7 +11,7 @@ import { E2E_BASE_URL } from "../setup/base-url.js";
 import { runtimeSignal, trackRuntimeOperation } from "../setup/running-app-target/shutdown.js";
 import { noteOverlays } from "./incomplete-record-drafts/overlays.js";
 import { pressKey, releasePressSocket } from "./overview/press.js";
-import type { BrowserSnapshot } from "./overview/snapshot-scope.js";
+import { type BrowserSnapshot, spaced } from "./overview/snapshot-scope.js";
 
 export type { BrowserSnapshot } from "./overview/snapshot-scope.js";
 
@@ -239,7 +239,7 @@ export function refsByRole(data: BrowserSnapshot, role: string, name?: string | 
         value.role === role &&
         (name === undefined ||
           (typeof name === "string"
-            ? value.name === name
+            ? value.name !== undefined && spaced(value.name) === spaced(name)
             : value.name !== undefined && name.test(value.name))),
     )
     .map(([ref]) => `@${ref}`);

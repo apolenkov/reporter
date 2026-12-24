@@ -53,9 +53,11 @@ async function jumpToAnalytics(user: UserEvent) {
   await user.click(await screen.findByRole("option", { name: "Analytics" }));
 }
 
-async function expectStep2WithAnalyticsFocused() {
+async function expectStep2WithAnalyticsEntryFocused() {
   await waitFor(() =>
-    expect(document.getElementById(`product:${SECOND_PROJECT_ID}`)).toHaveFocus(),
+    expect(
+      screen.getByRole("textbox", { name: "Add what happened — Analytics, This week" }),
+    ).toHaveFocus(),
   );
   expect(screen.getByRole("button", { name: "This and next" })).toHaveAttribute(
     "aria-current",
@@ -70,7 +72,26 @@ it("jumps to a product from Step 1", async () => {
 
   await jumpToAnalytics(user);
 
-  await expectStep2WithAnalyticsFocused();
+  await expectStep2WithAnalyticsEntryFocused();
+});
+
+it("offers no next-week field of a report that takes no records", async () => {
+  const user = userEvent.setup();
+  render(
+    <Wrapper submitted>
+      <KeyboardCommandsProvider>
+        <LeadForm reportId={REPORT_ID} mode="overview" />
+      </KeyboardCommandsProvider>
+    </Wrapper>,
+  );
+  await waitFor(() =>
+    expect(document.getElementById(`product:${SECOND_PROJECT_ID}`)).toBeInTheDocument(),
+  );
+
+  await user.keyboard("{Control>}k{/Control}");
+
+  expect(await screen.findByRole("option", { name: "Analytics" })).toBeVisible();
+  expect(screen.queryByRole("option", { name: "Analytics: next week" })).toBeNull();
 });
 
 it("focuses the product in the Step 3 preview, where it is already on the page", async () => {

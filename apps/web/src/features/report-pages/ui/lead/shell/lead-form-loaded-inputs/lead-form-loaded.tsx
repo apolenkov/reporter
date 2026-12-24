@@ -11,7 +11,7 @@ import { SdlcTooltipProvider } from "../../../../../../shared/ui/feedback/sdlc-t
 import type { LeadFormLoadedViewModel, LeadSubmitReadiness } from "../../../../../report-sections";
 import { leadPeriodLabel } from "../../../../../report-sections";
 import type { AutosaveSnapshot } from "../../../../../report-sections/client";
-import { LeadSlidesClient, type SlideDensity } from "../../../../../slides";
+import { LeadSlidesClient } from "../../../../../slides";
 import { LeadFormDialogsLazy } from "../../chrome/lazy/lead-form-dialogs-lazy";
 import type {
   LeadFormDialogsQuickAdd,
@@ -70,8 +70,6 @@ interface LoadedPresentation {
   readonly setGroupExpanded: (update: (previous: boolean) => boolean) => void;
   readonly deckRef: RefObject<HTMLDivElement | null>;
   readonly fullscreenToggleRef: RefObject<HTMLButtonElement | null>;
-  readonly density: SlideDensity;
-  readonly onDensityChange: (density: SlideDensity) => void;
   readonly slidesFullscreen: FullscreenHandle;
 }
 
@@ -114,8 +112,6 @@ function LoadedToolbar({
       isForeignSlidesDeck={data.isForeignSlidesDeck}
       isSlidesMode={props.isSlidesMode}
       targetReportId={data.targetReportId}
-      density={presentation.density}
-      onDensityChange={presentation.onDensityChange}
       slidesFullscreen={presentation.slidesFullscreen}
       fullscreenToggleRef={presentation.fullscreenToggleRef}
       groupExpanded={presentation.groupExpanded}
@@ -157,12 +153,11 @@ function LoadedSlides({ props, presentation }: Omit<LoadedPartProps, "completion
       foreignContent={data.foreignContent}
       foreignContentPending={data.foreignContentPending}
       deckRef={presentation.deckRef}
+      fullscreenToggleRef={presentation.fullscreenToggleRef}
       isFullscreen={presentation.slidesFullscreen.isFullscreen}
       onToggle={presentation.slidesFullscreen.toggle}
       visibilityMode={data.toolbarVisibility}
       visibilityHydrated={data.visibilityHydrated}
-      density={presentation.density}
-      onDensityChange={presentation.onDensityChange}
       onEditorOpenChange={props.onSlidesEditorOpenChange}
       hideStaleNotice={props.hasStaleNotice}
     />
@@ -235,7 +230,6 @@ function LoadedForm({ props, presentation, completion, serverSection }: LoadedCo
 function useLoadedPresentation(isSlidesMode: boolean): LoadedPresentation {
   const deckRef = useRef<HTMLDivElement>(null);
   const fullscreenToggleRef = useRef<HTMLButtonElement>(null);
-  const [density, onDensityChange] = useState<SlideDensity>("document");
   const [groupExpanded, setGroupExpanded] = useState(true);
   const slidesFullscreen = useFullscreen(deckRef, fullscreenToggleRef, isSlidesMode);
   return {
@@ -243,8 +237,6 @@ function useLoadedPresentation(isSlidesMode: boolean): LoadedPresentation {
     setGroupExpanded,
     deckRef,
     fullscreenToggleRef,
-    density,
-    onDensityChange,
     slidesFullscreen,
   };
 }

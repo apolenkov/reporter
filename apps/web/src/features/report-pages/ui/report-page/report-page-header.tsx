@@ -1,5 +1,6 @@
 "use client";
 
+import { Skeleton } from "@weeklyreport/ui/components/ui/sheet/skeleton";
 import { type JSX, type ReactNode } from "react";
 
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
@@ -14,7 +15,8 @@ interface ReportPageHeaderProps {
   readonly periodStart: Date | undefined;
   readonly periodLabel: string;
   readonly controls: ReportPageControls | undefined;
-  readonly status: ReportPageStatusProps;
+  /** Absent until the report is known. */
+  readonly status: ReportPageStatusProps | "loading" | undefined;
   readonly hint: string | undefined;
   /** Publish, export and archive: what the reader may do with the report. */
   readonly actions: ReactNode;
@@ -46,6 +48,21 @@ function WeekArrows({ controls }: { readonly controls: ReportPageControls }) {
   );
 }
 
+function HeaderStatus({ status }: Pick<ReportPageHeaderProps, "status">) {
+  if (status === undefined) return null;
+  return (
+    <div className="contents max-md:[&>*]:order-2">
+      {status === "loading" ? (
+        <div data-testid="report-page-status-skeleton" className="basis-full" aria-hidden="true">
+          <Skeleton className="h-4 w-72 max-w-full" />
+        </div>
+      ) : (
+        <ReportPageStatus {...status} />
+      )}
+    </div>
+  );
+}
+
 function WeekTitle({
   periodStart,
   periodLabel,
@@ -73,7 +90,9 @@ function HeaderActions({ controls, actions }: Pick<ReportPageHeaderProps, "contr
     <div className="ml-auto flex flex-wrap items-center gap-2 max-md:contents">
       {controls ? (
         <>
-          <SlidesLink href={controls.slidesHref} className="max-md:hidden" />
+          {controls.view === "slides" ? null : (
+            <SlidesLink href={controls.slidesHref} className="max-md:hidden" />
+          )}
           <span className="max-md:ml-auto">
             <ReportPageMenu controls={controls} />
           </span>
@@ -82,21 +101,6 @@ function HeaderActions({ controls, actions }: Pick<ReportPageHeaderProps, "contr
       <div className="max-md:order-1 max-md:basis-full">
         <DocumentActionGroup>{actions}</DocumentActionGroup>
       </div>
-    </div>
-  );
-}
-
-function HeaderStatus({ status }: Pick<ReportPageHeaderProps, "status">) {
-  return (
-    <div className="contents max-md:[&>*]:order-2">
-      <ReportPageStatus
-        periodStatus={status.periodStatus}
-        archived={status.archived}
-        submitted={status.submitted}
-        total={status.total}
-        publicationReadiness={status.publicationReadiness}
-        publication={status.publication}
-      />
     </div>
   );
 }

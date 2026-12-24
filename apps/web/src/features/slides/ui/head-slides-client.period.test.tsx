@@ -14,16 +14,16 @@ import {
   makeReportSectionFixture,
   makeWeeklyReportFixture,
 } from "../../../test-utils/report-section-fixtures";
-import type { SectionSlideModel } from "../model/section-slide-contracts";
+import type { MeetingSlide } from "../model/product-scope/meeting-slide-layout";
 import { HeadSlidesClient } from "./head-slides-client";
 
 vi.mock("../../../shared/hooks/query/use-query-error-handler", () => ({
   useQueryErrorHandler: () => undefined,
 }));
-vi.mock("./slide-layout/status-slide-deck", () => ({
-  StatusSlideDeck: ({ slides }: { slides: readonly SectionSlideModel[] }) => (
+vi.mock("./slide-layout/meeting-slide-deck", () => ({
+  MeetingSlideDeck: ({ slides }: { slides: readonly MeetingSlide[] }) => (
     <div data-testid="deck" data-count={slides.length}>
-      {slides.map((slide) => slide.ownerName).join(", ")}
+      {slides.map((slide) => slide.product.owner ?? slide.product.title).join(", ")}
     </div>
   ),
 }));

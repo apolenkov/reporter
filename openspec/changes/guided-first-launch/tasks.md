@@ -11,4 +11,4 @@
 
 ## 3. Verification
 
-- [ ] 3.1 The complete checks pass on the final commit
+- [x] 3.1 The complete checks pass on the final commit

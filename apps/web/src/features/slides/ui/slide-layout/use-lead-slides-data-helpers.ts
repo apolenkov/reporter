@@ -215,7 +215,7 @@ function useVisibleForeignRows({
 // The slide read models the deck renders. Foreign rows only ever reach the
 // model while "everyone" is on AND hydrated.
 export function useLeadDeckSlides(source: LeadDeckSourceData): SectionSlideModel[] {
-  const { byPeriodData, crossAuthors, isOwnDeck, isEveryone, visibilityHydrated } = source;
+  const { byPeriodData, crossAuthors, isOwnDeck } = source;
   const locale = useAppLocale();
   const foreignContentRows = useVisibleForeignRows(source);
   const sectionModel = useMemo(() => {
@@ -224,16 +224,8 @@ export function useLeadDeckSlides(source: LeadDeckSourceData): SectionSlideModel
       byPeriodData.section,
       isOwnDeck ? (crossAuthors ?? []) : [],
       foreignContentRows,
-      { showOwnerBadges: isEveryone && visibilityHydrated, locale },
+      locale,
     );
-  }, [
-    byPeriodData,
-    crossAuthors,
-    foreignContentRows,
-    isEveryone,
-    isOwnDeck,
-    visibilityHydrated,
-    locale,
-  ]);
+  }, [byPeriodData, crossAuthors, foreignContentRows, isOwnDeck, locale]);
   return useMemo(() => (sectionModel ? [sectionModel] : []), [sectionModel]);
 }

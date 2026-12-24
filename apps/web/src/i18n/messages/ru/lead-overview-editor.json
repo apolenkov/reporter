@@ -47,7 +47,8 @@
   "sv": {
     "ar": "+ Риск",
     "ad": "+ Решение",
-    "c": "{risks, plural, one {# риск} few {# риска} many {# рисков} other {# рисков}} · {decisions, plural, one {# решение} few {# решения} many {# решений} other {# решений}}",
+    "rc": "{count, plural, one {# риск} few {# риска} many {# рисков} other {# рисков}}",
+    "dc": "{count, plural, one {# решение} few {# решения} many {# решений} other {# решений}}",
     "rs": "Риск · {severity}",
     "in": "Не заполнено",
     "il": "Влияние: {text}",

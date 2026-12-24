@@ -112,6 +112,22 @@ describe("week-page unit header", () => {
     expect(screen.getByText("Move the archive")).toBeInTheDocument();
   });
 
+  it("puts a reader's count beside the status on a phone, not beside the name", () => {
+    render(
+      <WeekUnitHeader
+        unit={unit()}
+        healthExpanded={false}
+        healthPanelId="health"
+        onInspect={vi.fn()}
+        readOnly
+        controls={<button type="button">2 decisions</button>}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "2 decisions" }).parentElement).toHaveClass(
+      "max-md:contents",
+    );
+  });
+
   it("keeps an archived mark and linked products in reach", () => {
     renderHeader(unit({ historical: true, linkedProducts: ["Payments"] }));
     expect(screen.getByRole("heading", { name: "Billing" })).toBeInTheDocument();

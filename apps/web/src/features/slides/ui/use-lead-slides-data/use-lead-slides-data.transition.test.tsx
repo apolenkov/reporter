@@ -13,19 +13,12 @@ import { makeReportSectionFixture } from "../../../../test-utils/report-section-
 import { useLeadSlidesData } from "./use-lead-slides-data";
 
 const buildLeadDeckModelMock = vi.hoisted(() =>
-  vi.fn(
-    (
-      section: unknown,
-      foreignHealth: unknown,
-      foreignContent: unknown,
-      options: boolean | { readonly showOwnerBadges?: boolean; readonly locale?: string },
-    ) => ({
-      section,
-      foreignHealth,
-      foreignContent,
-      showOwnerBadges: typeof options === "boolean" ? options : (options.showOwnerBadges ?? true),
-    }),
-  ),
+  vi.fn((section: unknown, foreignHealth: unknown, foreignContent: unknown, locale: string) => ({
+    section,
+    foreignHealth,
+    foreignContent,
+    locale,
+  })),
 );
 
 const { byPeriodInputMock, navigation } = vi.hoisted(() => ({
@@ -268,7 +261,6 @@ describe("useLeadSlidesData report-key transitions", () => {
     await waitFor(() => {
       expect(rendered.result.current.slides[0]).toMatchObject({
         foreignContent,
-        showOwnerBadges: true,
       });
     });
     expect(buildLeadDeckModelMock).toHaveBeenLastCalledWith(
@@ -277,7 +269,7 @@ describe("useLeadSlidesData report-key transitions", () => {
       }),
       [],
       foreignContent,
-      { showOwnerBadges: true, locale: "en" },
+      "en",
     );
 
     rendered.rerender({ visibilityMode: "mine" });
@@ -285,7 +277,6 @@ describe("useLeadSlidesData report-key transitions", () => {
     await waitFor(() => {
       expect(rendered.result.current.slides[0]).toMatchObject({
         foreignContent: [],
-        showOwnerBadges: false,
       });
     });
     expect(buildLeadDeckModelMock).toHaveBeenLastCalledWith(
@@ -294,7 +285,7 @@ describe("useLeadSlidesData report-key transitions", () => {
       }),
       [],
       [],
-      { showOwnerBadges: false, locale: "en" },
+      "en",
     );
   });
 
@@ -339,7 +330,6 @@ describe("useLeadSlidesData report-key transitions", () => {
     });
     expect(rendered.result.current.slides[0]).toMatchObject({
       foreignContent,
-      showOwnerBadges: true,
     });
   });
 });

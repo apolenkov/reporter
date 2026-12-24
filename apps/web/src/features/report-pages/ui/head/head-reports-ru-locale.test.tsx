@@ -8,10 +8,10 @@ import { describe, expect, it, vi } from "vitest";
 import { I18nProvider } from "../../../../i18n/provider";
 import type { WeeklyProductReport } from "../../../report-sections";
 import { ProductRowFixture } from "../product/product-accordion.fixtures";
+import { ReportPageStatus } from "../report-page/report-page-status";
 import { ArchiveRestoreActions } from "../weekly/archive-restore-actions";
 import { ReportEmptyState } from "../weekly/weekly-report-content/weekly-report-empty-state";
 import { WeeklyReportSkeleton } from "../weekly/weekly-report-query-transition/weekly-report-skeleton";
-import { HEAD_DEPARTMENT_LABEL } from "./head-report-chrome";
 
 vi.mock("../../../period", () => ({
   ArchivePeriodDialog: () => null,
@@ -64,7 +64,7 @@ describe("Report pages Russian locale", () => {
   it("renders head chrome, product row, archive action, skeleton, and empty state in Russian", () => {
     render(
       <I18nProvider initialLocale="ru">
-        {HEAD_DEPARTMENT_LABEL}
+        <ReportPageStatus periodStatus="open" archived={false} submitted={0} total={0} />
         <ProductRowFixture report={PRODUCT_REPORT} defaultOpen />
         <ArchiveRestoreActions
           archived={false}

@@ -1,14 +1,15 @@
 // @vitest-environment jsdom
-// selectedIndex must clamp when the slide list shrinks below a non-zero index.
+// The viewed slide must stay a real one when the slide list shrinks.
 
 import "@testing-library/jest-dom/vitest";
 
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-const holder = vi.hoisted(() => ({
-  slides: [] as { readonly id: string }[],
-}));
+import { buildSectionSlideModel } from "../model/section-slide-model/section-slide-model";
+import { makeSection } from "./tests/slide-section.fixtures";
+
+const holder = vi.hoisted(() => ({ slides: [] as unknown[] }));
 
 vi.mock("./use-lead-slides-data/use-lead-slides-data", () => ({
   useLeadSlidesData: () => ({
@@ -28,101 +29,64 @@ vi.mock("./use-lead-slides-data/use-slide-inline-editor", () => ({
   useSlideInlineEditor: () => ({ onRowActivate: undefined, dialogs: null }),
 }));
 
-vi.mock("../../../shared/hooks/browser/use-fullscreen", () => ({
-  useFullscreen: () => ({ isFullscreen: false, toggle: () => undefined }),
-}));
-
-vi.mock("./slide-layout/status-slide-deck", () => ({
-  StatusSlideDeck: ({
-    slides,
-    selectedIndex,
-    onSelect,
-  }: {
-    slides: readonly { id: string }[];
-    selectedIndex: number;
-    onSelect: (index: number) => void;
-  }) => (
-    <div data-testid="deck" data-selected-id={slides[selectedIndex]?.id ?? "none"}>
-      <button
-        type="button"
-        data-testid="select-1"
-        onClick={() => {
-          onSelect(1);
-        }}
-      >
-        select second
-      </button>
-      <button
-        type="button"
-        data-testid="select-negative"
-        onClick={() => {
-          onSelect(-1);
-        }}
-      >
-        select negative
-      </button>
-    </div>
-  ),
-}));
-
 import { LeadSlidesClient } from "./lead-slides-client";
+
+const project = (projectId: string, projectName: string) => ({
+  projectId,
+  projectName,
+  trafficLight: "green" as const,
+  ownedStages: [],
+});
+const ALPHA = project("p1", "Alpha");
+const BETA = project("p2", "Beta");
+const GAMMA = project("p3", "Gamma");
+
+const deckOf = (...projects: readonly ReturnType<typeof project>[]) => [
+  buildSectionSlideModel(makeSection({ projects: [...projects] })),
+];
+
+const client = () => <LeadSlidesClient foreignContent={undefined} foreignContentPending={false} />;
+
+const openCard = (index: number) => {
+  fireEvent.click(screen.getByTestId(`slide-card-${String(index)}`));
+};
+
+const viewed = () => screen.getByTestId("meeting-slide").getAttribute("aria-label");
 
 afterEach(() => {
   holder.slides = [];
-  vi.clearAllMocks();
 });
 
-describe("LeadSlidesClient selected-index clamp", () => {
-  it("resets to slide 0 when the slide list shrinks below the viewed index", async () => {
-    holder.slides = [{ id: "s0" }, { id: "s1" }];
-    const { rerender } = render(
-      <LeadSlidesClient foreignContent={undefined} foreignContentPending={false} />,
-    );
+describe("LeadSlidesClient selected slide", () => {
+  it("falls back to the first slide when the viewed product is gone", () => {
+    holder.slides = deckOf(ALPHA, BETA);
+    const { rerender } = render(client());
+    openCard(1);
+    expect(viewed()).toBe("Beta");
 
-    fireEvent.click(screen.getByTestId("select-1"));
-    expect(screen.getByTestId("deck")).toHaveAttribute("data-selected-id", "s1");
+    holder.slides = deckOf(ALPHA);
+    rerender(client());
 
-    // A refresh drops the second page: index 1 no longer exists.
-    holder.slides = [{ id: "s0" }];
-    rerender(<LeadSlidesClient foreignContent={undefined} foreignContentPending={false} />);
-
-    await waitFor(() => {
-      expect(screen.getByTestId("deck")).toHaveAttribute("data-selected-id", "s0");
-    });
+    expect(viewed()).toBe("Alpha");
   });
 
-  it("recovers from an invalid negative downstream selection once slides arrive", async () => {
-    // The mocked deck exercises the defensive lower bound through onSelect.
-    holder.slides = [];
-    const { rerender } = render(
-      <LeadSlidesClient foreignContent={undefined} foreignContentPending={false} />,
-    );
+  it("shows the first slide once slides arrive in an empty deck", () => {
+    const { rerender } = render(client());
 
-    fireEvent.click(screen.getByTestId("select-negative"));
+    holder.slides = deckOf(ALPHA);
+    rerender(client());
 
-    holder.slides = [{ id: "s0" }];
-    rerender(<LeadSlidesClient foreignContent={undefined} foreignContentPending={false} />);
-
-    await waitFor(() => {
-      expect(screen.getByTestId("deck")).toHaveAttribute("data-selected-id", "s0");
-    });
+    expect(viewed()).toBe("Alpha");
   });
 
-  it("leaves the selected index unchanged when the refresh stays in range", async () => {
-    holder.slides = [{ id: "s0" }, { id: "s1" }, { id: "s2" }];
-    const { rerender } = render(
-      <LeadSlidesClient foreignContent={undefined} foreignContentPending={false} />,
-    );
+  it("keeps the viewed product when a refresh moves it", () => {
+    holder.slides = deckOf(ALPHA, BETA, GAMMA);
+    const { rerender } = render(client());
+    openCard(1);
 
-    fireEvent.click(screen.getByTestId("select-1"));
-    expect(screen.getByTestId("deck")).toHaveAttribute("data-selected-id", "s1");
+    holder.slides = deckOf(GAMMA, BETA);
+    rerender(client());
 
-    // A refresh that still contains index 1 must not move the selection.
-    holder.slides = [{ id: "s0" }, { id: "s1" }, { id: "s2" }];
-    rerender(<LeadSlidesClient foreignContent={undefined} foreignContentPending={false} />);
-
-    await waitFor(() => {
-      expect(screen.getByTestId("deck")).toHaveAttribute("data-selected-id", "s1");
-    });
+    expect(viewed()).toBe("Beta");
   });
 });

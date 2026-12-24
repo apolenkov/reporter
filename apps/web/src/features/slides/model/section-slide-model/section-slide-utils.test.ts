@@ -5,6 +5,7 @@ import {
   makeReportSectionFixture,
   type ReportSectionFixture,
 } from "../../../../test-utils/report-section-fixtures";
+import { meetingProducts } from "../product-scope/meeting-slide-products";
 import { buildSectionSlideModel } from "./section-slide-model";
 
 const REPORT_ID = "11111111-1111-4111-8111-111111111111";
@@ -146,9 +147,8 @@ describe("section slide utilities", () => {
     expect(slide.priorityCount).toBe(1);
     expect(slide.blockedCount).toBe(1);
     expect(slide.tone).toBe("blocked");
-    expect(slide.grid?.worstStatus).toBe("red");
+    expect(meetingProducts(slide, "lead", "en").map((product) => product.status)).toContain("red");
     expect(slide.grid?.products.find((product) => product.id === PRODUCT_ID)?.status).toBe("green");
-    expect(slide.grid?.onTrack).toEqual({ on: 1, total: 1 });
     expect(slide.readiness).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ id: "current", status: "ready" }),

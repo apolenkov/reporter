@@ -103,7 +103,9 @@ export function ReportPageMenu({ controls }: MenuPartProps): JSX.Element {
           />
         )}
         <MenuArchive controls={controls} />
-        <SlidesLink href={controls.slidesHref} className="justify-start md:hidden" />
+        {controls.view === "slides" ? null : (
+          <SlidesLink href={controls.slidesHref} className="justify-start md:hidden" />
+        )}
       </PopoverContent>
     </Popover>
   );

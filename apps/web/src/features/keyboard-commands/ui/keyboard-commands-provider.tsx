@@ -13,7 +13,9 @@ import {
   matchesShortcut,
   resolveKeyboardScreen,
 } from "../../../shared/lib/keyboard/shortcut-registry";
+import type { QuickJumpOption } from "../model/quick-jump-model";
 import { QuickJumpDialog } from "./quick-jump-dialog";
+import { awaitJumpTarget, focusJumpTarget, type JumpFocus } from "./quick-jump-focus";
 import { ShortcutsDialog } from "./shortcuts-dialog";
 
 const OPEN_MODAL_SELECTOR = [
@@ -27,56 +29,36 @@ function hasOpenModal(): boolean {
   return document.querySelector(OPEN_MODAL_SELECTOR) !== null;
 }
 
-const TARGET_WAIT_MS = 5000;
-
 function hashTargetId(href: string): string | null {
   const hash = href.split("#")[1];
   return hash ? decodeURIComponent(hash) : null;
 }
 
-// A product header owns the focusable toggle; a lead's product is focusable itself.
-function focusJumpTarget(id: string): boolean {
-  const target = document.getElementById(id);
-  if (!target) return false;
-  target.scrollIntoView({ block: "start" });
-  (document.getElementById(`${id}-toggle`) ?? target).focus({ preventScroll: true });
-  return true;
-}
-
 // Moves focus once the palette is closed. The product may appear only after the
 // report switches its view, so an absent target is awaited for a short time.
 function usePendingFocus(paletteOpen: boolean) {
-  const pendingFocusIdRef = useRef<string | null>(null);
+  const pendingFocusRef = useRef<JumpFocus | null>(null);
   useEffect(() => {
-    const id = pendingFocusIdRef.current;
-    if (paletteOpen || id === null) return;
-    pendingFocusIdRef.current = null;
-    if (focusJumpTarget(id)) return;
-    const observer = new MutationObserver(() => {
-      if (focusJumpTarget(id)) observer.disconnect();
-    });
-    observer.observe(document.body, { childList: true, subtree: true });
-    requestJumpTarget(id);
-    const timer = window.setTimeout(() => {
-      observer.disconnect();
-    }, TARGET_WAIT_MS);
-    return () => {
-      observer.disconnect();
-      window.clearTimeout(timer);
-    };
+    const jump = pendingFocusRef.current;
+    if (paletteOpen || jump === null) return;
+    pendingFocusRef.current = null;
+    if (focusJumpTarget(jump)) return;
+    const stopWaiting = awaitJumpTarget(jump);
+    requestJumpTarget(jump.id);
+    return stopWaiting;
   }, [paletteOpen]);
-  return (id: string | null) => {
-    pendingFocusIdRef.current = id;
+  return (jump: JumpFocus | null) => {
+    pendingFocusRef.current = jump;
   };
 }
 
 // An absent target belongs to another page; the pending focus moves there after it.
-function useJumpTo(closePalette: () => void, focusAfterClose: (id: string | null) => void) {
+function useJumpTo(closePalette: () => void, focusAfterClose: (jump: JumpFocus | null) => void) {
   const router = useRouter();
-  return ({ href }: { readonly href: string }) => {
+  return ({ href, week }: Pick<QuickJumpOption, "href" | "week">) => {
     closePalette();
     const id = hashTargetId(href);
-    focusAfterClose(id);
+    focusAfterClose(id === null ? null : { id, week: week ?? "current" });
     if (id === null || !document.getElementById(id)) router.push(href);
   };
 }

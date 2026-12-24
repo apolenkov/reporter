@@ -41,7 +41,6 @@ describe("DocumentBodyPortal", () => {
         fullscreen={{ isFullscreen: true, onToggle: noop }}
         deck={{
           slides: [],
-          showFullscreenControls: false,
           dialogs: (
             <DocumentBodyPortal>
               <span
@@ -54,10 +53,7 @@ describe("DocumentBodyPortal", () => {
             </DocumentBodyPortal>
           ),
         }}
-        density="document"
-        showDensityControl={false}
-        onDensityChange={noop}
-        selectedIndex={0}
+        selectedKey={null}
         onSelect={noop}
       />,
     );

@@ -148,7 +148,7 @@ describe("HeadReportShell — context control cluster — 7", () => {
           data: {
             status: "active",
             reportId: TEST_REPORT_ID,
-            periodStart: "2026-06-08T00:00:00.000Z",
+            periodStart: new Date("2026-06-08T00:00:00.000Z"),
             periodEnd: "2026-06-14T00:00:00.000Z",
             periodStatus: "published",
           },

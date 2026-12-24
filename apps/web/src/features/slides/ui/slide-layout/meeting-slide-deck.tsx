@@ -1,0 +1,185 @@
+"use client";
+
+import { type JSX, type ReactNode, type RefObject, useEffect, useRef } from "react";
+
+import { useTranslations } from "../../../../i18n/provider";
+import { useFullscreen } from "../../../../shared/hooks/browser/use-fullscreen";
+import { usePrinting } from "../../../../shared/hooks/browser/use-printing";
+import type { MeetingSlide } from "../../model/product-scope/meeting-slide-layout";
+import { SlideEmptyState } from "../slide-article-grid/slide-empty-state";
+import { SlideFullscreenButton } from "../slide-article-grid/slide-fullscreen-button";
+import { MeetingSlideView } from "../slide-row-marks/meeting-slide";
+import { SlidePaper } from "../slide-row-marks/slide-paper";
+import { SlideShowBar } from "../slide-row-marks/slide-show-bar";
+import { SlideStrip } from "../slide-strip";
+import { useDeckNavigation } from "./use-deck-navigation";
+
+interface MeetingSlideDeckProps {
+  readonly slides: readonly MeetingSlide[];
+  readonly selectedKey: string | null;
+  readonly onSelect: (key: string) => void;
+  // A host that shows the full-screen button in its own toolbar passes these four.
+  readonly deckRef?: RefObject<HTMLDivElement | null> | undefined;
+  readonly fullscreenToggleRef?: RefObject<HTMLButtonElement | null> | undefined;
+  readonly isFullscreen?: boolean | undefined;
+  readonly onToggle?: (() => void) | undefined;
+  // Dialogs: inside the deck, so they stay visible in the show.
+  readonly children?: ReactNode;
+}
+
+function useDeckFullscreen(props: MeetingSlideDeckProps) {
+  const ownRootRef = useRef<HTMLDivElement>(null);
+  const ownToggleRef = useRef<HTMLButtonElement>(null);
+  const rootRef = props.deckRef ?? ownRootRef;
+  const toggleRef = props.fullscreenToggleRef ?? ownToggleRef;
+  const hosted = props.isFullscreen !== undefined && props.onToggle !== undefined;
+  const own = useFullscreen(rootRef, toggleRef, !hosted);
+  const isFullscreen = props.isFullscreen ?? own.isFullscreen;
+  const toggle = props.onToggle ?? own.toggle;
+  return { rootRef, toggleRef, hosted, isFullscreen, toggle };
+}
+
+// The show takes the focus, so the arrows page it at once; leaving gives it back
+// to the button, which the deck may have to render again first.
+function useShowFocus({
+  isFullscreen,
+  rootRef,
+  toggleRef,
+}: ReturnType<typeof useDeckFullscreen>): void {
+  const wasShowing = useRef(false);
+  useEffect(() => {
+    if (isFullscreen) rootRef.current?.focus();
+    else if (wasShowing.current) toggleRef.current?.focus();
+    wasShowing.current = isFullscreen;
+  }, [isFullscreen, rootRef, toggleRef]);
+}
+
+// In the show the scene is as wide as the screen allows with the bar below it.
+const SHOW_CLASS = {
+  root: "flex h-screen flex-col bg-[var(--color-card)] outline-none print:block print:h-auto",
+  surface: "flex min-h-0 flex-1 flex-col overflow-y-auto print:hidden",
+  scene: "mx-auto flex w-full flex-1 flex-col lg:w-[min(100%,calc((100dvh-3.125rem)*1.8947))]",
+} as const;
+
+const PAGE_CLASS = {
+  root: "min-w-0 max-w-full space-y-3 focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] focus-visible:outline-none",
+  surface:
+    "rounded-[var(--radius)] border border-[var(--card-surface-border)] bg-[var(--color-card)] print:hidden",
+  scene: "flex flex-col",
+} as const;
+
+// One region for the page and the show, so a change of slide is read out once.
+function SlideAnnouncer({
+  slide,
+  index,
+  total,
+}: {
+  readonly slide: MeetingSlide | undefined;
+  readonly index: number;
+  readonly total: number;
+}) {
+  const t = useTranslations("siteSlides");
+  return (
+    <p aria-live="polite" data-testid="slide-announcer" className="sr-only print:hidden">
+      {slide === undefined
+        ? null
+        : `${t("meeting.slideNumber", { current: index + 1, total })}. ${slide.product.title}`}
+    </p>
+  );
+}
+
+// Paper takes each product once, however many slides it spans.
+function DeckPaper({ slides }: { readonly slides: readonly MeetingSlide[] }) {
+  if (!usePrinting()) return null;
+  const products = new Map(slides.map(({ product }) => [product.key, product]));
+  return <SlidePaper products={[...products.values()]} />;
+}
+
+interface DeckPartProps {
+  readonly slides: readonly MeetingSlide[];
+  readonly slide: MeetingSlide | undefined;
+  readonly index: number;
+  readonly go: (index: number) => void;
+  readonly fullscreen: ReturnType<typeof useDeckFullscreen>;
+}
+
+// Above the slide on the page: the button of the show and the strip.
+function DeckTop({ slides, slide, index, go, fullscreen }: DeckPartProps) {
+  if (fullscreen.isFullscreen) return null;
+  return (
+    <>
+      {fullscreen.hosted ? null : (
+        <div className="flex justify-end print:hidden">
+          <SlideFullscreenButton
+            isFullscreen={false}
+            onToggle={fullscreen.toggle}
+            buttonRef={fullscreen.toggleRef}
+          />
+        </div>
+      )}
+      {slide === undefined ? null : (
+        <SlideStrip slides={slides} selectedIndex={index} onSelect={go} />
+      )}
+    </>
+  );
+}
+
+function DeckBar({ slides, slide, index, go, fullscreen }: DeckPartProps) {
+  if (slide === undefined || !fullscreen.isFullscreen) return null;
+  return <SlideShowBar index={index} total={slides.length} onGo={go} onExit={fullscreen.toggle} />;
+}
+
+function DeckScene({
+  slide,
+  look,
+  surfaceRef,
+}: {
+  readonly slide: MeetingSlide | undefined;
+  readonly look: typeof SHOW_CLASS | typeof PAGE_CLASS;
+  readonly surfaceRef: RefObject<HTMLDivElement | null>;
+}) {
+  const t = useTranslations("siteSlides");
+  return (
+    <>
+      {slide === undefined ? (
+        <SlideEmptyState title={t("empty.noSlidesTitle")} message={t("empty.noSlidesMessage")} />
+      ) : null}
+      <div ref={surfaceRef} hidden={slide === undefined} className={look.surface}>
+        <div className={look.scene}>
+          {slide === undefined ? null : <MeetingSlideView key={slide.key} slide={slide} />}
+        </div>
+      </div>
+    </>
+  );
+}
+
+export function MeetingSlideDeck(props: MeetingSlideDeckProps): JSX.Element {
+  const t = useTranslations("siteSlides");
+  const fullscreen = useDeckFullscreen(props);
+  const { rootRef } = fullscreen;
+  const surfaceRef = useRef<HTMLDivElement>(null);
+  const { index, go } = useDeckNavigation({ ...props, rootRef, surfaceRef });
+  useShowFocus(fullscreen);
+  const { slides } = props;
+  const part: DeckPartProps = { slides, slide: slides[index], index, go, fullscreen };
+  const look = fullscreen.isFullscreen ? SHOW_CLASS : PAGE_CLASS;
+  return (
+    <div
+      ref={rootRef}
+      role="group"
+      tabIndex={0}
+      aria-label={t("carousel.deckAria")}
+      data-testid="slides-deck"
+      data-layout-key="status-slide-deck"
+      data-layout-stability="position-width"
+      className={look.root}
+    >
+      <DeckTop {...part} />
+      <DeckScene slide={part.slide} look={look} surfaceRef={surfaceRef} />
+      <DeckBar {...part} />
+      <SlideAnnouncer slide={part.slide} index={index} total={slides.length} />
+      <DeckPaper slides={slides} />
+      {props.children}
+    </div>
+  );
+}

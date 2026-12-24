@@ -96,7 +96,7 @@ describe("unit risk and decision starts", () => {
 it("starts contextual risk and decision records directly from the header actions", async () => {
   const open = vi.fn();
   render(<OverviewUnitRecords unit={unit()} onAddRecord={open} />);
-  expect(screen.queryByText("0 risks · 0 decisions")).toBeNull();
+  expect(screen.queryByText(/^\d (?:risk|decision)/u)).toBeNull();
   await userEvent.click(screen.getByRole("button", { name: "+ Risk" }));
   expect(open).toHaveBeenCalledWith({
     kind: "risk",
@@ -142,7 +142,7 @@ it("focuses the inline unit record row directly from the bottom summary", async 
       />
     </>,
   );
-  expect(screen.getByText("1 risk · 0 decisions")).toBeInTheDocument();
+  expect(screen.getByText("1 risk")).toBeInTheDocument();
   await userEvent.click(screen.getByRole("link", { name: "Show in report: Release delay" }));
   expect(document.getElementById("show-in-report:risk:risk-1")).toHaveFocus();
 });

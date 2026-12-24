@@ -83,8 +83,6 @@ const STAGE_TOKENS = [
   "support",
 ].map((stage) => `--color-stage-${stage}`);
 
-const AUTHOR_TOKENS = Array.from({ length: 6 }, (_, index) => `--slide-author-${String(index)}`);
-
 function parseColor(name: string, raw: string): Rgba {
   const hex = /^#([\da-f]{3}|[\da-f]{6})$/iu.exec(raw)?.[1];
   if (hex !== undefined) {
@@ -225,7 +223,6 @@ function textPairs(): readonly Pair[] {
     { fg: color("status-in-progress-fg"), bg: color("status-in-progress-bg") },
     ...periodPairs,
     { fg: color("foreground"), bg: color("brand-gold") },
-    ...AUTHOR_TOKENS.map((bg): Pair => ({ fg: color("foreground"), bg })),
     ...chipBackgrounds.map((surface): Pair => ({ fg: color("foreground"), bg: color(surface) })),
   ];
 }
@@ -282,12 +279,6 @@ describe("theme token pairs", () => {
         return [];
       });
     expect(failures).toEqual([]);
-  });
-
-  it("gives slide author colors two values", () => {
-    for (const name of AUTHOR_TOKENS) {
-      expect(lightDarkValues(token(name)), `${name} needs light and dark values`).toBeDefined();
-    }
   });
 
   it("wraps every literal color in gradients and shadows with light-dark()", () => {
