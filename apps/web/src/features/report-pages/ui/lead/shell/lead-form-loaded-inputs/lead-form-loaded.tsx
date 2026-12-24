@@ -11,7 +11,7 @@ import { SdlcTooltipProvider } from "../../../../../../shared/ui/feedback/sdlc-t
 import type { LeadFormLoadedViewModel, LeadSubmitReadiness } from "../../../../../report-sections";
 import { leadPeriodLabel } from "../../../../../report-sections";
 import type { AutosaveSnapshot } from "../../../../../report-sections/client";
-import { LeadSlidesClient, type SlideDensity } from "../../../../../slides";
+import { LeadSlidesClient, type SlideDensity, useSlidesPreload } from "../../../../../slides";
 import { LeadFormDialogsLazy } from "../../chrome/lazy/lead-form-dialogs-lazy";
 import type {
   LeadFormDialogsQuickAdd,
@@ -238,6 +238,7 @@ function useLoadedPresentation(isSlidesMode: boolean): LoadedPresentation {
   const [density, onDensityChange] = useState<SlideDensity>("document");
   const [groupExpanded, setGroupExpanded] = useState(true);
   const slidesFullscreen = useFullscreen(deckRef, fullscreenToggleRef, isSlidesMode);
+  useSlidesPreload("lead");
   return {
     groupExpanded,
     setGroupExpanded,

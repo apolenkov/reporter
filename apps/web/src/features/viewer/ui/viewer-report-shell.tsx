@@ -26,7 +26,7 @@ import {
   useReportPublication,
   WeeklyReportPage,
 } from "../../report-pages";
-import { HeadSlidesClient } from "../../slides";
+import { HeadSlidesClient, useSlidesPreload } from "../../slides";
 import { deriveViewerPeriods } from "./derive-viewer-periods";
 import {
   useStatusEntryRecovery,
@@ -207,6 +207,7 @@ export function ViewerReportShell({
   const locale = useAppLocale();
   const trpc = useTRPC();
   const session = useSession();
+  useSlidesPreload("head");
 
   // Status recovery markers belong only to the entry URL. Strip them from every
   // in-shell navigation so a later failure cannot be mistaken for that race.

@@ -30,6 +30,7 @@ vi.mock("../../slides", () => ({
   HeadSlidesClient: (props: { enableActivity?: boolean }) => (
     <div data-testid="slides-client-stub" data-enable-activity={String(props.enableActivity)} />
   ),
+  useSlidesPreload: () => undefined,
 }));
 
 vi.mock("../../report-pages", async () => {

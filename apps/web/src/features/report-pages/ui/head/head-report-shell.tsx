@@ -23,7 +23,7 @@ import {
 import { ExportPdfButton } from "../../../pdf-export";
 import { deriveHeadPeriods } from "../../../period";
 import type { ReportPeriod } from "../../../report-sections";
-import { DeckToolbarControls, HeadSlidesClient } from "../../../slides";
+import { DeckToolbarControls, HeadSlidesClient, useSlidesPreload } from "../../../slides";
 import {
   buildReportPageControls,
   type ReportPageControls,
@@ -203,6 +203,7 @@ export function HeadReportShell({ reportId, mode, authorId }: HeadReportShellPro
   const deckRef = useRef<HTMLDivElement>(null);
   const fullscreenToggleRef = useRef<HTMLButtonElement>(null);
   const fullscreen = useFullscreen(deckRef, fullscreenToggleRef, mode === "slides");
+  useSlidesPreload("head");
   const { periods, displayed, displayedQ, history, historyError, historyTruncated, isLoading } =
     useHeadPeriodData(reportId, urlState.includeArchive);
   const missingReport = useMissingSlidesReport(displayedQ, mode, "HeadReportShell");
