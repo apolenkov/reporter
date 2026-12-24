@@ -51,6 +51,8 @@ const nextConfig: NextConfig = {
   transpilePackages: ["@weeklyreport/ui"],
   experimental: {
     useTypeScriptCli: false,
+    // Upgrade reminders make `next dev` write apps/web/AGENTS.md; see `agentRules` above.
+    agentUpgrade: false,
     optimizePackageImports: ["lucide-react"],
   },
   allowedDevOrigins: ["127.0.0.1", "localhost"],
