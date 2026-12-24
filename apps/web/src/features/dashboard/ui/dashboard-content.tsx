@@ -137,7 +137,7 @@ export function DashboardContent(props: DashboardContentProps): JSX.Element {
 
   return (
     <div
-      className="space-y-3 md:space-y-4"
+      className="space-y-3 hyphens-auto md:space-y-4"
       data-dashboard-loading={isLoading}
       aria-busy={isLoading}
     >

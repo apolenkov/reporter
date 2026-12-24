@@ -62,6 +62,37 @@ describe("TrendsChangesBlock", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("hyphenates product names instead of breaking them by letters", () => {
+    render(
+      <TrendsChangesBlock
+        history={{
+          periods,
+          newRisksWithoutProduct: [null, 0],
+          rows: [
+            {
+              projectId: "alpha",
+              projectName: "Платёжный шлюз",
+              statuses: ["green", "yellow"],
+              riskCounts: [0, 0],
+              newRiskCounts: [null, 0],
+            },
+            {
+              projectId: "beta",
+              projectName: "Шлюз безопасности",
+              statuses: ["yellow", "red"],
+              riskCounts: [0, 0],
+              newRiskCounts: [null, 0],
+            },
+          ],
+        }}
+      />,
+    );
+
+    const line = screen.getByText("Платёжный шлюз: On track → At risk");
+    expect(line.closest(".break-words")).toHaveClass("break-words", "hyphens-auto");
+    expect(line.closest("section")).toHaveClass("hyphens-auto");
+  });
+
   it("shows one calm line when nothing changed", () => {
     render(
       <TrendsChangesBlock

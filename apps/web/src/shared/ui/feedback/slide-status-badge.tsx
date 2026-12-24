@@ -65,7 +65,7 @@ export function UnbackedMarkNote({
   const locale = useAppLocale();
   if (mark == null) return null;
   return (
-    <span className="block break-words text-xs font-medium text-[var(--color-foreground)]">
+    <span className="block break-words hyphens-auto text-xs font-medium text-[var(--color-foreground)]">
       {unbackedMarkText(mark, locale)}
     </span>
   );

@@ -146,6 +146,15 @@ describe("HeadReportShell layout — 3", () => {
   });
 });
 describe("HeadReportShell slides view tabs", () => {
+  it("keeps the report and slides switch inside the panel by wrapping its groups", () => {
+    render(<HeadReportShell reportId={TEST_REPORT_ID} mode="slides" />);
+
+    const line = screen.getByTestId("slides-view-tabs");
+    expect(line).toHaveClass("flex-wrap");
+    expect(line.lastElementChild).toHaveClass("flex-wrap");
+    expect(within(line).getByRole("navigation", { name: "Report view" })).toBeVisible();
+  });
+
   it("links back to the report and marks the slides current, without a header slides link", () => {
     render(<HeadReportShell reportId={TEST_REPORT_ID} mode="slides" />);
 

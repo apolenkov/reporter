@@ -14,7 +14,7 @@ const ROLE_KEY = {
 export function LeadIdentity({ lead }: { readonly lead: LeadInfo }): JSX.Element {
   const tc = useTranslations("common");
   return (
-    <span className="min-w-0 flex-1 basis-[calc(100%-4rem)] break-words text-sm font-semibold text-[var(--color-foreground)]">
+    <span className="min-w-0 flex-1 basis-[calc(100%-4rem)] break-words hyphens-auto text-sm font-semibold text-[var(--color-foreground)]">
       {lead.name}
       {lead.role === "lead" ? null : (
         <span className="block text-xs font-normal text-[var(--color-muted-foreground)]">

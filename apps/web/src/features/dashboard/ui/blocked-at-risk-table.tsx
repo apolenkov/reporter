@@ -67,8 +67,8 @@ function IssueRow({
   return (
     <li className={HOT_ROW_CLASS} data-blocked-row={item.severity}>
       <SeverityMark severity={item.severity} />
-      <span className="min-w-0 break-words text-sm font-semibold">{item.product}</span>
-      <span className="min-w-0 basis-full break-words text-sm">
+      <span className="min-w-0 break-words hyphens-auto text-sm font-semibold">{item.product}</span>
+      <span className="min-w-0 basis-full break-words hyphens-auto text-sm">
         {item.description}
         {mark ? (
           <span className="block text-compact text-[var(--color-muted-foreground)]">
@@ -76,7 +76,7 @@ function IssueRow({
           </span>
         ) : null}
       </span>
-      <span className="min-w-0 break-words text-compact text-[var(--color-muted-foreground)] @[52rem]:text-right">
+      <span className="min-w-0 break-words hyphens-auto text-compact text-[var(--color-muted-foreground)] @[52rem]:text-right">
         {item.stage} · {unbrokenName(item.assignee)}
       </span>
     </li>

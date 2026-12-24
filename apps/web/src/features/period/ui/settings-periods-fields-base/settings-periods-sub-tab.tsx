@@ -9,6 +9,7 @@ import { useTranslations } from "../../../../i18n/provider";
 import { useReportDirty } from "../../../../shared/hooks/drafts/use-report-dirty";
 import { useServerSeededDraft } from "../../../../shared/hooks/drafts/use-server-seeded-draft";
 import { CheckIcon, useUpdateSettingsMut } from "../../../../shared/ui/settings/settings-tab";
+import { ToggleField } from "../report-history-toolbar/settings-periods-field-controls";
 import { PeriodBaseFields } from "./settings-periods-fields-base";
 import { PeriodCycleFields } from "./settings-periods-fields-cycle";
 
@@ -21,21 +22,13 @@ function UnifiedActivityViewToggle({
 }) {
   const t = useTranslations("adminPeriod");
   return (
-    <label className="flex items-start gap-3 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-card)] p-3 text-sm text-[var(--color-foreground)]">
-      <input
-        name="unified-activity-view"
-        type="checkbox"
-        checked={checked}
-        onChange={(e) => onCheckedChange(e.target.checked)}
-        className="mt-1 h-4 w-4 rounded border-[var(--color-border)] accent-[var(--color-brand-accent)]"
-      />
-      <span>
-        <span className="block font-medium">{t("settings.unifiedViewTitle")}</span>
-        <span className="block text-xs text-[var(--color-muted-foreground)]">
-          {t("settings.unifiedViewDescription")}
-        </span>
-      </span>
-    </label>
+    <ToggleField
+      name="unified-activity-view"
+      title={t("settings.unifiedViewTitle")}
+      description={t("settings.unifiedViewDescription")}
+      checked={checked}
+      onChange={onCheckedChange}
+    />
   );
 }
 

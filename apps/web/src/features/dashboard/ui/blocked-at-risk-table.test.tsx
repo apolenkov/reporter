@@ -52,8 +52,31 @@ describe("BlockedAtRiskTable — aria-hidden on decorative SVG icons", () => {
   it("wraps product, stage and lead names instead of cutting them", () => {
     render(<BlockedAtRiskTable items={oneItem} />);
 
-    for (const name of ["Billing", /Testing · Dmitry/]) {
-      for (const text of screen.getAllByText(name)) expect(text).not.toHaveClass("truncate");
+    for (const name of ["Billing", "Needs approval", /Testing · Dmitry/]) {
+      for (const text of screen.getAllByText(name)) {
+        expect(text).not.toHaveClass("truncate");
+        expect(text).toHaveClass("break-words", "hyphens-auto");
+      }
+    }
+  });
+
+  it("keeps long product names whole in meaning on a narrow card", () => {
+    const item = oneItem[0];
+    if (!item) throw new Error("expected blocked fixture");
+    render(
+      <BlockedAtRiskTable
+        items={[
+          { ...item, product: "Платёжный шлюз", description: "Шлюз безопасности" },
+          { ...item, product: "AI/ML конвейер", description: "Риск конвейера" },
+        ]}
+      />,
+    );
+
+    for (const name of ["Платёжный шлюз", "Шлюз безопасности", "AI/ML конвейер"]) {
+      const text = screen.getByText(name);
+      expect(text).toBeVisible();
+      expect(text).toHaveClass("break-words", "hyphens-auto");
+      expect(text).not.toHaveClass("truncate", "text-ellipsis", "line-clamp-1");
     }
   });
 

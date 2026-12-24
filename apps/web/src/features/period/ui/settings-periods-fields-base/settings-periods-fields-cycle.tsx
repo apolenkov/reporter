@@ -11,6 +11,7 @@ import type { Dispatch, SetStateAction } from "react";
 import { type JSX, useCallback, useEffect, useRef, useState } from "react";
 
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
+import { ToggleField } from "../report-history-toolbar/settings-periods-field-controls";
 
 // Same 0..168 (one week) bound used for grace-period hours.
 const REOPEN_WINDOW_HOURS_MIN = 0;
@@ -168,42 +169,27 @@ function DeadlineTimeField(props: DraftFieldProps & OrganizationZoneProps) {
   );
 }
 
-function AllowReopenText() {
-  const t = useTranslations("adminPeriod");
-  return (
-    <span>
-      <span className="block font-medium">{t("settings.allowReopenTitle")}</span>
-      <span className="block text-xs text-[var(--color-muted-foreground)]">
-        {t("settings.allowReopenDescription")}
-      </span>
-    </span>
-  );
-}
-
 function AllowReopenField({
   draft,
   setDraft,
   onValidityChange,
   reopenWindowValid,
 }: DraftFieldProps & { readonly reopenWindowValid: boolean }) {
+  const t = useTranslations("adminPeriod");
   return (
-    <label className="flex items-start gap-3 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-card)] p-3 text-sm text-[var(--color-foreground)]">
-      <input
-        name="allow-reopen-after-publish"
-        type="checkbox"
-        checked={draft.allowReopenAfterPublish}
-        onChange={(e) => {
-          const enabled = e.target.checked;
-          onValidityChange?.(REOPEN_WINDOW_FIELD_ID, enabled ? reopenWindowValid : true);
-          setDraft((current) => ({
-            ...current,
-            allowReopenAfterPublish: enabled,
-          }));
-        }}
-        className="mt-1 h-4 w-4 rounded border-[var(--color-border)] accent-[var(--color-brand-accent)]"
-      />
-      <AllowReopenText />
-    </label>
+    <ToggleField
+      name="allow-reopen-after-publish"
+      title={t("settings.allowReopenTitle")}
+      description={t("settings.allowReopenDescription")}
+      checked={draft.allowReopenAfterPublish}
+      onChange={(enabled) => {
+        onValidityChange?.(REOPEN_WINDOW_FIELD_ID, enabled ? reopenWindowValid : true);
+        setDraft((current) => ({
+          ...current,
+          allowReopenAfterPublish: enabled,
+        }));
+      }}
+    />
   );
 }
 
