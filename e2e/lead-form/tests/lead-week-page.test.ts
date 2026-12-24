@@ -61,6 +61,13 @@ const NOTICE_CLEARS_BAR = `(() => {
   return notices.length > 0 && notices.every(notice => notice.getBoundingClientRect().bottom <= bar.top + 1);
 })()`;
 
+const SLIDE_CLEARS_BAR = `(() => {
+  const bar = document.querySelector('.lead-week-actions');
+  const slide = document.querySelector('[data-testid=meeting-slide]');
+  if (!bar || !slide) return false;
+  return slide.getBoundingClientRect().bottom <= bar.getBoundingClientRect().top + 1;
+})()`;
+
 const BAR_POSITION = "getComputedStyle(document.querySelector('.lead-week-actions')).position";
 
 async function evaluate(script: string): Promise<unknown> {
@@ -113,6 +120,20 @@ void test("the pinned phone bar never covers focus and unpins on a short screen"
   assert.equal(await evaluate(FOCUS_CLEARS_BAR), true);
   await command(["set", "viewport", "360", "480"]);
   assert.notEqual(await evaluate(BAR_POSITION), "fixed");
+});
+
+void test("the pinned phone bar leaves the bottom of a slide clear when scrolled down", async () => {
+  await command(["set", "viewport", "390", "800"]);
+  await openLeadReport("slides");
+  assert.equal(await evaluate(BAR_POSITION), "fixed");
+  await command(["wait", "--fn", "Boolean(document.querySelector('[data-testid=meeting-slide]'))"]);
+  await evaluate("(() => { scrollTo(0, document.documentElement.scrollHeight); return true; })()");
+  await command([
+    "wait",
+    "--fn",
+    "scrollY + innerHeight >= document.documentElement.scrollHeight - 1",
+  ]);
+  assert.equal(await evaluate(SLIDE_CLEARS_BAR), true);
 });
 
 void test("a notice stays clear of the pinned actions on a phone with larger text", async () => {
