@@ -58,6 +58,7 @@ vi.mock("@tanstack/react-query", () => ({
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
+  usePathname: () => "/reports/report-001",
 }));
 
 vi.mock("../../../shared/lib/auth/session-provider", async () => ({
@@ -133,6 +134,7 @@ vi.mock("../../report-pages", async () => ({
   useReportPublication: (
     await import("../../report-pages/ui/report-summary/use-report-publication")
   ).useReportPublication,
+  useReportDocumentTitle: () => undefined,
   WeeklyReportPage: (
     await import("../../report-pages/ui/weekly/weekly-report-page/weekly-report-page")
   ).WeeklyReportPage,

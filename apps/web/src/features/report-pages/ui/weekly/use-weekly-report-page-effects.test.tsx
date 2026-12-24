@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SessionContext } from "../../../../shared/lib/auth/session-provider";
 import {
+  type ReportTitlePage,
   useCanonicalReportRedirect,
   useReportDocumentTitle,
 } from "./use-weekly-report-page-effects";
@@ -178,5 +179,41 @@ describe("useReportDocumentTitle", () => {
     expect(document.title).toContain("Week 16");
     unmount();
     expect(document.title).toBe("Previous title");
+  });
+});
+
+describe("tab titles of one week", () => {
+  const week = {
+    periodStart: new Date("2026-04-14T00:00:00.000Z"),
+    periodEnd: new Date("2026-04-20T00:00:00.000Z"),
+  };
+
+  afterEach(() => {
+    document.title = "";
+  });
+
+  it.each([
+    ["latest", "Current report"],
+    ["report", "Summary report"],
+    ["headReport", "Department report"],
+  ] as const)("names the %s page in the tab", (page: ReportTitlePage, expected: string) => {
+    renderWithSession(() => useReportDocumentTitle(week, page), "Example Software Department");
+
+    expect(document.title).toMatch(
+      new RegExp(`^Week 16, .+ · ${expected} · Example Software Department$`, "u"),
+    );
+  });
+
+  it("gives the current report and the report of the week different tab titles", () => {
+    const current = renderWithSession(
+      () => useReportDocumentTitle(week, "latest"),
+      "Example Software Department",
+    );
+    const currentTitle = document.title;
+    current.unmount();
+
+    renderWithSession(() => useReportDocumentTitle(week, "report"), "Example Software Department");
+
+    expect(document.title).not.toBe(currentTitle);
   });
 });

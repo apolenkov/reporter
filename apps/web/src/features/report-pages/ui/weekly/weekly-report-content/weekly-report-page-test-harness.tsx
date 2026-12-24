@@ -16,7 +16,8 @@ import {
 } from "../../../../../test-utils/mock-trpc";
 import type { ReportPageControls } from "../../report-page/report-page-controls";
 import type { ReportPublication } from "../../report-summary/report-publication";
-import { makeWeeklyReportData, type WeeklyReportData } from "../tests/weekly-report-page-harness";
+import type { WeeklyReportData } from "../tests/weekly-report-page-harness";
+import type { ReportTitlePage } from "../use-weekly-report-page-effects";
 import { WeeklyReportPage } from "../weekly-report-page/weekly-report-page";
 
 export type WeeklyReportPageOptions = Readonly<{
@@ -26,6 +27,7 @@ export type WeeklyReportPageOptions = Readonly<{
   readonly exportAction?: ReactNode;
   readonly controls?: ReportPageControls;
   readonly publication?: ReportPublication;
+  readonly titlePage?: ReportTitlePage | undefined;
 }>;
 
 export type WeeklyReportPageRender = ReturnType<typeof render> & {
@@ -84,7 +86,7 @@ const providersFor = (
   role: SessionUser["role"],
 ) => {
   const sessionState = sessionStateFor(role);
-  return function Providers({ children }: { readonly children: ReactNode }) {
+  return function wrapper({ children }: { readonly children: ReactNode }) {
     return (
       <QueryClientProvider client={client}>
         <SessionContext.Provider value={sessionState}>
@@ -96,7 +98,7 @@ const providersFor = (
 };
 
 export function renderWeeklyReportPage(
-  data: ReturnType<typeof makeWeeklyReportData>,
+  data: WeeklyReportData,
   options: WeeklyReportPageOptions = {},
 ): WeeklyReportPageRender {
   const { proxy, captured } = createMockTRPC([...descriptorsFor(data)]);
@@ -107,6 +109,7 @@ export function renderWeeklyReportPage(
       exportAction={options.exportAction}
       controls={options.controls}
       publication={options.publication}
+      titlePage={options.titlePage}
     />,
     { wrapper: providersFor(proxy, queryClient(), options.role ?? "head") },
   );

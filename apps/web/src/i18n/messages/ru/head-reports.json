@@ -40,7 +40,7 @@
     "restoreFailedToast": "Не удалось вернуть отчёт из архива",
     "reviewUnavailableSection": "Проверка для этого раздела недоступна.",
     "reviewUnavailableReport": "Проверка для этого отчёта недоступна.",
-    "documentTitle": "Неделя {week}, {range} · Сводный отчёт · {brand}"
+    "documentTitle": "Неделя {week}, {range} · {page} · {brand}"
   },
   "notices": {
     "loadFailedTitle": "Не удалось загрузить отчёт",

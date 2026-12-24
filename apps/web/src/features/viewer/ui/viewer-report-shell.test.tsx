@@ -44,6 +44,7 @@ vi.mock("../../report-pages", async () => {
   return {
     SlidesPage: (await import("../../report-pages/ui/head/slides-page")).SlidesPage,
     useReportPublication,
+    useReportDocumentTitle: () => undefined,
     buildReportPageControls: (
       await import("../../report-pages/ui/report-page/report-page-controls")
     ).buildReportPageControls,

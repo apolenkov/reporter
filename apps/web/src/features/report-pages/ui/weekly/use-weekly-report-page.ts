@@ -12,6 +12,7 @@ import {
   type WeeklyReportMutations,
 } from "./use-weekly-report-mutations";
 import {
+  type ReportTitlePage,
   useCanonicalReportRedirect,
   useReportDocumentTitle,
 } from "./use-weekly-report-page-effects";
@@ -38,6 +39,7 @@ interface UseWeeklyReportPageParams {
   readonly scope: "product" | "lead";
   readonly reviewIntent?: boolean | undefined;
   readonly onReviewModeChange?: ((mode: ReviewMode) => void) | undefined;
+  readonly titlePage?: ReportTitlePage | undefined;
 }
 
 interface WeeklyReportPageHandlers {
@@ -257,7 +259,7 @@ function useLoadedReport(params: UseWeeklyReportPageParams, submissionFilter: Su
     canonicalBasePath,
   });
   const { weeklyQ, reportData } = query;
-  useReportDocumentTitle(reportData);
+  useReportDocumentTitle(reportData, params.titlePage);
   const view = useWeeklyReportPageView({ reportData, scope, focusedAuthorId, submissionFilter });
   return { weeklyQ, reportData, view };
 }

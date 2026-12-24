@@ -206,6 +206,7 @@ function WeeklyReportBody(props: WeeklyReportBodyProps) {
 }
 
 function weeklyReportPageParams(props: WeeklyReportPageProps) {
+  const loadingAudience = props.loadingAudience ?? "head";
   return {
     reportId: props.reportId,
     redirectToCanonical: props.redirectToCanonical,
@@ -214,7 +215,8 @@ function weeklyReportPageParams(props: WeeklyReportPageProps) {
     scope: props.scope ?? "product",
     reviewIntent: props.reviewIntent,
     onReviewModeChange: props.onReviewModeChange,
-    loadingAudience: props.loadingAudience ?? "head",
+    loadingAudience,
+    titlePage: props.titlePage ?? (loadingAudience === "viewer" ? "report" : "headReport"),
   };
 }
 
