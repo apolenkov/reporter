@@ -48,10 +48,9 @@ async function checkPendingInputHoldsActions(): Promise<void> {
   // on the empty entry closes the form.
   await clearEntry();
   await waitNotification("Entry cleared.");
-  const undo = await scopedRef(
-    { role: "region", name: "Notifications alt+T" },
-    { role: "button", name: "Undo" },
-  );
+  const undo = await scopedRef({ role: "region", name: "Notifications alt+T" }, "button", {
+    name: "Undo",
+  });
   await command(["click", undo]);
   assert.equal(await inputValue(ADD_FORM, ENTRY_TEXT), text);
   assert.equal(await reportActionsDisabled(), true);
@@ -81,7 +80,7 @@ async function viewSlidesWithPendingInput(text: string, path: string): Promise<v
 }
 
 async function returnToReportView(path: string): Promise<void> {
-  await command(["click", await scopedRef(VIEW_MODE, { role: "link", name: "Report" })]);
+  await command(["click", await scopedRef(VIEW_MODE, "link", { name: "Report" })]);
   await command(["wait", "--url", `**${path}`]);
   assert.equal(new URL(await getUrl()).pathname, path);
   assert.equal(new URL(await getUrl()).search, "");

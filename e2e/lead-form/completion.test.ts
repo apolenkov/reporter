@@ -232,10 +232,10 @@ void test("Fill from pending replacement blocks dismissal and duplicate writes",
     await clickScoped(confirmation, "button", "Replace & fill");
     await waitButton(OFFLINE_CONFIRM, { busy: true });
     for (const name of ["Cancel", OFFLINE_CONFIRM]) {
-      const ref = await scopedRef(confirmation, { role: "button", name });
+      const ref = await scopedRef(confirmation, "button", { name });
       assert.notEqual(await getAttr(ref, "disabled"), null);
     }
-    const confirm = await scopedRef(confirmation, { role: "button", name: OFFLINE_CONFIRM });
+    const confirm = await scopedRef(confirmation, "button", { name: OFFLINE_CONFIRM });
     assert.equal(await getAttr(confirm, "aria-busy"), "true");
     await observeFocus("pending before keyboard");
     for (const key of ["Tab", "Shift+Tab", "Escape"]) {
@@ -395,8 +395,7 @@ void test("past-report picker searches and restores focus without changing the d
   await waitScope({ role: "region", name: "Past reports" });
   assert.equal(await valueOf("textbox", "Search reports"), "");
   const picker = { role: "region", name: "Past reports" };
-  const source = await scopedRef(picker, {
-    role: "button",
+  const source = await scopedRef(picker, "button", {
     name: initial.refs[latestRef.slice(1)]?.name ?? "",
   });
   await command(["click", source]);

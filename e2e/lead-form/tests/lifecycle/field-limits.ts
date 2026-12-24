@@ -104,7 +104,7 @@ async function openSavedRecord(kind: SupportKind, text: string): Promise<Scope> 
   // Saved records are edited from their section list.
   const editName = `${text}: edit ${kind}`;
   const section = await expandSupportList(kind, editName);
-  const editRef = await scopedRef(section, { role: "button", name: editName });
+  const editRef = await scopedRef(section, "button", { name: editName });
   await command(["scrollintoview", editRef]);
   await command(["click", editRef]);
   const edited = {
@@ -140,10 +140,7 @@ async function checkWeeklyFieldLimit(label: string, limit: number): Promise<void
   const fieldName = label === WEEKLY_TITLE_LABEL ? /^Weekly title(?: |$)/ : /^Description(?: |$)/;
   await fillIn(WEEKLY_FORM, label, "x".repeat(limit + 1));
   assert.equal(
-    await getAttr(
-      await scopedRef(WEEKLY_FORM, { role: "textbox", name: fieldName }),
-      "aria-invalid",
-    ),
+    await getAttr(await scopedRef(WEEKLY_FORM, "textbox", { name: fieldName }), "aria-invalid"),
     "true",
   );
   assert.equal(
@@ -151,7 +148,7 @@ async function checkWeeklyFieldLimit(label: string, limit: number): Promise<void
       await command([
         "is",
         "enabled",
-        await scopedRef(WEEKLY_FORM, { role: "button", name: "Save weekly fields" }),
+        await scopedRef(WEEKLY_FORM, "button", { name: "Save weekly fields" }),
       ])
     ).enabled,
     false,
@@ -162,7 +159,7 @@ async function checkWeeklyFieldLimit(label: string, limit: number): Promise<void
   );
   await fillIn(WEEKLY_FORM, fieldName, "x".repeat(limit));
   assert.equal(
-    await getAttr(await scopedRef(WEEKLY_FORM, { role: "textbox", name: label }), "aria-invalid"),
+    await getAttr(await scopedRef(WEEKLY_FORM, "textbox", { name: label }), "aria-invalid"),
     "false",
   );
 }

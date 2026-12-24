@@ -113,7 +113,7 @@ export async function scopedClick(
   name: string | RegExp,
   session?: string,
 ): Promise<void> {
-  await clickRef(await scopedRef(scope, { role: "button", name }, session), session);
+  await clickRef(await scopedRef(scope, "button", { name, session }), session);
 }
 
 export async function select(name: string, value: string): Promise<void> {

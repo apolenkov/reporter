@@ -181,12 +181,16 @@ export async function open(pathOrUrl: string, session?: string): Promise<Record<
   return openAsNewVisitor(pathOrUrl, session);
 }
 
-type FindRoleOptions = Partial<Record<"text" | "session", string | undefined>>;
+interface FindRoleOptions {
+  readonly action: "click" | "fill" | "text";
+  readonly text?: string | undefined;
+  readonly session?: string | undefined;
+}
 
 export function findRole(
   role: string,
   name: string,
-  { action, text, session }: FindRoleOptions & { action: "click" | "fill" | "text" },
+  { action, text, session }: FindRoleOptions,
 ): Promise<Record<string, unknown>> {
   assert(action !== "fill" || text !== undefined, "Fill requires text");
   const args = ["find", "role", role, action];

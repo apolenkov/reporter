@@ -77,7 +77,7 @@ async function openReopenDialog(): Promise<void> {
 async function assertReasonValidity(invalid: "true" | "false"): Promise<void> {
   assert.equal(
     await getAttr(
-      await scopedRef(REOPEN_DIALOG, { role: "textbox", name: REASON_FIELD_LABEL }),
+      await scopedRef(REOPEN_DIALOG, "textbox", { name: REASON_FIELD_LABEL }),
       "aria-invalid",
     ),
     invalid,
@@ -92,7 +92,7 @@ async function assertReasonLengthLimit(): Promise<void> {
       await command([
         "is",
         "enabled",
-        await scopedRef(REOPEN_DIALOG, { role: "button", name: SEND_REQUEST_LABEL }),
+        await scopedRef(REOPEN_DIALOG, "button", { name: SEND_REQUEST_LABEL }),
       ])
     ).enabled,
     false,
@@ -135,7 +135,7 @@ async function assertFailedSendKeepsReason(reason: string): Promise<void> {
         await command([
           "is",
           "enabled",
-          await scopedRef(REOPEN_DIALOG, { role: "button", name: SEND_REQUEST_LABEL }),
+          await scopedRef(REOPEN_DIALOG, "button", { name: SEND_REQUEST_LABEL }),
         ])
       ).enabled,
       true,
@@ -180,10 +180,7 @@ async function assertRequestSurvivesReload(): Promise<void> {
 async function reopenWithEmptyReason(): Promise<void> {
   await openReopenDialog();
   assert.equal(await inputValue(REOPEN_DIALOG, REASON_FIELD_LABEL), "");
-  await command([
-    "focus",
-    await scopedRef(REOPEN_DIALOG, { role: "textbox", name: REASON_FIELD_LABEL }),
-  ]);
+  await command(["focus", await scopedRef(REOPEN_DIALOG, "textbox", { name: REASON_FIELD_LABEL })]);
   await command(["press", process.platform === "darwin" ? "Meta+Enter" : "Control+Enter"]);
   await waitText(REOPEN_SENT_MESSAGE);
   await waitClosed(REOPEN_DIALOG);

@@ -134,7 +134,7 @@ export async function clickScoped(
   role: string,
   name: string,
 ): Promise<void> {
-  await command(["click", await scopedRef(scope, { role, name })]);
+  await command(["click", await scopedRef(scope, role, { name })]);
 }
 
 // A carried item rests as "Status not set"; the status icon is its one primary
@@ -350,7 +350,7 @@ export async function addMarker(text: string): Promise<void> {
     text,
   ]);
   await waitScope(form);
-  await command(["click", await scopedRef(form, { role: "button", name: "Save" })]);
+  await command(["click", await scopedRef(form, "button", { name: "Save" })]);
   await waitClosed(form);
   await waitButton(`${text}: Edit text, This week`);
   await findRole("button", `${text}: Edit text, This week`, { action: "text" });
@@ -464,10 +464,9 @@ export async function focusMissingCurrent(): Promise<void> {
   await assertFocused(entryName);
   assert.equal(new URL(await getUrl()).hash, expectedHref);
   const entryVisible = await isVisible(
-    await scopedRef(
-      { role: "article", name: "Product Каталог товаров" },
-      { role: "textbox", name: entryName },
-    ),
+    await scopedRef({ role: "article", name: "Product Каталог товаров" }, "textbox", {
+      name: entryName,
+    }),
   );
   assert.equal(entryVisible, true);
 }

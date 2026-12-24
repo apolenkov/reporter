@@ -56,7 +56,7 @@ async function returnSection(): Promise<void> {
   await command(
     [
       "fill",
-      await scopedRef(dialog, { role: "textbox", name: "Reason for the reporter" }, session),
+      await scopedRef(dialog, "textbox", { name: "Reason for the reporter", session }),
       REASON,
     ],
     session,
@@ -89,11 +89,10 @@ async function publish(): Promise<void> {
   await waitText("Publish", session);
   await findRole("button", "Publish", { action: "click", session });
   await waitScope(PUBLISH_DIALOG, session);
-  const confirm = await scopedRef(
-    PUBLISH_DIALOG,
-    { role: "button", name: /^Publish(?: anyway)?$/u },
+  const confirm = await scopedRef(PUBLISH_DIALOG, "button", {
+    name: /^Publish(?: anyway)?$/u,
     session,
-  );
+  });
   await command(["click", confirm], session);
   await waitText("Period published and closed for edits", session);
   await close(session);

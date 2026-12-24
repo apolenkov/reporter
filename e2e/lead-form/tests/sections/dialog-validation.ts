@@ -77,16 +77,13 @@ async function assertEmptySubmitBlocked(form: Scope, kind: RecordKind): Promise<
   );
   assert.equal(scopeCount(await snapshot(), "form", form.name), 1);
   assert.notEqual(
-    await getAttr(
-      await scopedRef(form, { role: "textbox", name: "Impact" }),
-      ARIA_INVALID_ATTRIBUTE,
-    ),
+    await getAttr(await scopedRef(form, "textbox", { name: "Impact" }), ARIA_INVALID_ATTRIBUTE),
     "true",
   );
   if (kind === "Risk")
     assert.notEqual(
       await getAttr(
-        await scopedRef(form, { role: "textbox", name: "Mitigation" }),
+        await scopedRef(form, "textbox", { name: "Mitigation" }),
         ARIA_INVALID_ATTRIBUTE,
       ),
       "true",

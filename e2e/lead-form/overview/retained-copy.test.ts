@@ -152,7 +152,7 @@ void test("Fill from links to both retained drafts without replacing the target"
   await waitScope(picker);
   await command([
     "click",
-    await scopedRef(picker, { role: "button", name: new RegExp(period.weekLabel, "u") }),
+    await scopedRef(picker, "button", { name: new RegExp(period.weekLabel, "u") }),
   ]);
   const dialog = {
     role: "alertdialog",
@@ -160,7 +160,7 @@ void test("Fill from links to both retained drafts without replacing the target"
   };
   await waitScope(dialog);
   await waitText("Drafts from that week are not copied (unfinished: 2).");
-  const link = await scopedRef(dialog, { role: "link", name: "History" });
+  const link = await scopedRef(dialog, "link", { name: "History" });
   assert.equal(await getAttr(link, "href"), "/reports");
   await command(["click", link]);
   await command(["wait", "--url", "**/reports"]);

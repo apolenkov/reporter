@@ -27,10 +27,7 @@ import {
 } from "./form-controls.js";
 
 async function weeklyFill(name: string, text: string): Promise<void> {
-  const target = await scopedRef(WEEKLY_FORM, {
-    role: "textbox",
-    name: new RegExp(`^${name}(?:$| )`),
-  });
+  const target = await scopedRef(WEEKLY_FORM, "textbox", { name: new RegExp(`^${name}(?:$| )`) });
   if (text === "") {
     await clearTextbox(target);
     return;
@@ -43,7 +40,7 @@ async function weeklyValue(name: string): Promise<unknown> {
     await command([
       "get",
       "value",
-      await scopedRef(WEEKLY_FORM, { role: "textbox", name: new RegExp(`^${name}(?:$| )`) }),
+      await scopedRef(WEEKLY_FORM, "textbox", { name: new RegExp(`^${name}(?:$| )`) }),
     ])
   ).value;
 }
@@ -155,7 +152,7 @@ async function assertTitleOverLimitBlocksSave(): Promise<void> {
   await waitText("Weekly title must be 200 characters or fewer.");
   assert.equal(
     await getAttr(
-      await scopedRef(WEEKLY_FORM, { role: "textbox", name: /^Weekly title/ }),
+      await scopedRef(WEEKLY_FORM, "textbox", { name: /^Weekly title/ }),
       "aria-invalid",
     ),
     "true",
@@ -165,7 +162,7 @@ async function assertTitleOverLimitBlocksSave(): Promise<void> {
       await command([
         "is",
         "enabled",
-        await scopedRef(WEEKLY_FORM, { role: "button", name: "Save weekly fields" }),
+        await scopedRef(WEEKLY_FORM, "button", { name: "Save weekly fields" }),
       ])
     ).enabled,
     false,
@@ -177,7 +174,7 @@ async function assertDescriptionOverLimitFlagged(): Promise<void> {
   await waitText("Description must be 500 characters or fewer.");
   assert.equal(
     await getAttr(
-      await scopedRef(WEEKLY_FORM, { role: "textbox", name: /^Description/ }),
+      await scopedRef(WEEKLY_FORM, "textbox", { name: /^Description/ }),
       "aria-invalid",
     ),
     "true",

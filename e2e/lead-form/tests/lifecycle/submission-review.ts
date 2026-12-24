@@ -53,7 +53,6 @@ const RESUBMITTED_ITEM_COUNT = 7;
 const REOPEN_NOTE = "E2E reopen approval";
 const CHANGES_REASON = "E2E reviewer requires a clearer delivery outcome";
 const CONFIRM_SUBMISSION = { role: "alertdialog", name: "Confirm submission" };
-const CHANGES_FIELD = { role: "textbox", name: "Reason for the reporter" };
 const FEEDBACK_REGION = { role: "region", name: "Reviewer feedback" };
 
 /** Cancels the confirmation dialog, submits, then reopens the report and has the request approved. */
@@ -108,7 +107,7 @@ async function headRequestsChanges(reason: string): Promise<void> {
     const dialog = await openRequestChanges(session);
     await clickIn(dialog, "Request changes", session);
     await waitText("Enter a reason for the reporter.", session);
-    const field = await scopedRef(dialog, CHANGES_FIELD, session);
+    const field = await scopedRef(dialog, "textbox", { name: "Reason for the reporter", session });
     assert.equal(await getAttr(field, "aria-invalid", session), "true");
     await command(["fill", field, reason], session);
     await clickIn(dialog, "Request changes", session);

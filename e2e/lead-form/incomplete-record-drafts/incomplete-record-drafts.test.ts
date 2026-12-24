@@ -52,10 +52,11 @@ async function saveUnfinishedRisk(): Promise<void> {
     "click",
     await scopedRef(
       { role: "article", name: `Activity ${LEAD_FORM_FIXTURE.activityName}` },
-      { role: "button", name: "+ Risk" },
+      "button",
+      { name: "+ Risk" },
     ),
   ]);
-  await command(["fill", await scopedRef(INLINE_FORM, { role: "textbox", name: "Risk" }), NAME]);
+  await command(["fill", await scopedRef(INLINE_FORM, "textbox", { name: "Risk" }), NAME]);
   // Impact and mitigation stay collapsed: only the name is needed to save.
   await findRole("button", "Save risk", { action: "click" });
   // Autosave acknowledges the write; the card then marks the saved record.
@@ -104,7 +105,7 @@ void test("Head publication names the unfinished risk it leaves out and never sh
   assert.match(confirmation, /Not included in the published report: 1 unfinished risk\./u);
   assert.ok(!confirmation.includes(NAME));
   await command(
-    ["click", await scopedRef(PUBLISH_DIALOG, { role: "button", name: "Publish anyway" }, session)],
+    ["click", await scopedRef(PUBLISH_DIALOG, "button", { name: "Publish anyway", session })],
     session,
   );
   await waitText("Period published and closed for edits", session);
@@ -134,7 +135,7 @@ void test("History recovery clears an open private draft when the same page obse
   await findRole("button", "Publish", { action: "click", session });
   await waitScope(PUBLISH_DIALOG, session);
   await command(
-    ["click", await scopedRef(PUBLISH_DIALOG, { role: "button", name: "Publish anyway" }, session)],
+    ["click", await scopedRef(PUBLISH_DIALOG, "button", { name: "Publish anyway", session })],
     session,
   );
   await waitText("Period published and closed for edits", session);

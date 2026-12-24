@@ -30,7 +30,7 @@ export interface Input {
 }
 
 async function targetRef({ role, name, area }: Target): Promise<string> {
-  if (area) return scopedRef(area, { role, name });
+  if (area) return scopedRef(area, role, { name });
   const data = await waitSnapshot(
     (observed) => refsByRole(observed, role, name).length === 1,
     `Expected one ${role}: ${name}`,

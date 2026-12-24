@@ -39,7 +39,7 @@ for (const kind of ["risk", "decision"] as const) {
         name: `${context.unit} ${context.parent}`,
       };
       const start = kind === "risk" ? "+ Risk" : "+ Decision";
-      await command(["click", await scopedRef(unit, { role: "button", name: start })]);
+      await command(["click", await scopedRef(unit, "button", { name: start })]);
       const form = { role: "form", name };
       await waitScope(form);
       await command([
@@ -61,7 +61,7 @@ for (const kind of ["risk", "decision"] as const) {
       assert.equal(await getAttr("article:has(:focus)", "aria-label"), unit.name);
       await reload();
       await continueToWriteStep();
-      await scopedRef(unit, { role: "button", name: `Edit ${kind}: ${text}` });
+      await scopedRef(unit, "button", { name: `Edit ${kind}: ${text}` });
       const page = await snapshot();
       const article = scopeSnapshot(page, unit.role, unit.name);
       const matches = scopeSnapshots(article, "listitem").filter(

@@ -349,7 +349,7 @@ void test("Everyone saves only the Lead records and preserves foreign content", 
     name: `Add item for ${LEAD_FORM_FIXTURE.activityName}, current week`,
   };
   await waitScope(form);
-  await command(["click", await scopedRef(form, { role: "button", name: "Save" })]);
+  await command(["click", await scopedRef(form, "button", { name: "Save" })]);
   await waitText(marker);
   await saveDraft();
   await assertOwnSavePayload(marker);

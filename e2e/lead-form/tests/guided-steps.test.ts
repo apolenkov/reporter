@@ -52,7 +52,8 @@ void test("three-step guided flow carries, adds an entry, previews, and submits"
     "click",
     await scopedRef(
       { role: "group", name: `How did it go? ${LEAD_FORM_FIXTURE.previousText}` },
-      { role: "button", name: "In progress" },
+      "button",
+      { name: "In progress" },
     ),
   ]);
   await waitSnapshot(

@@ -112,11 +112,10 @@ void test("Head queue Review preserves Activity anchors and one section verdict"
   await command(
     [
       "click",
-      await scopedRef(
-        { role: "region", name: shortNameFromName(fixture.authorName) },
-        { role: "button", name: new RegExp(`^Comment on ${HEAD_CLARITY.risk}`) },
+      await scopedRef({ role: "region", name: shortNameFromName(fixture.authorName) }, "button", {
+        name: new RegExp(`^Comment on ${HEAD_CLARITY.risk}`),
         session,
-      ),
+      }),
     ],
     session,
   );
@@ -169,11 +168,10 @@ void test("Head Read history, Slides, draft opt-in and period changes follow URL
     "Review adds a history entry before returning to Read",
     session,
   );
-  const read = await scopedRef(
-    { role: "group", name: "Report mode" },
-    { role: "button", name: "Read" },
+  const read = await scopedRef({ role: "group", name: "Report mode" }, "button", {
+    name: "Read",
     session,
-  );
+  });
   await centerControl(read, session);
   await command(["click", read], session);
   await waitSnapshot(
@@ -207,11 +205,10 @@ void test("Head Read history, Slides, draft opt-in and period changes follow URL
   await command(
     [
       "click",
-      await scopedRef(
-        { role: "navigation", name: "Report view" },
-        { role: "link", name: "Report" },
+      await scopedRef({ role: "navigation", name: "Report view" }, "link", {
+        name: "Report",
         session,
-      ),
+      }),
     ],
     session,
   );

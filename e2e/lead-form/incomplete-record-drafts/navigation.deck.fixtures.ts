@@ -89,24 +89,24 @@ export async function addRecoveryRisk(text: string): Promise<void> {
     role: "article",
     name: `Activity ${LEAD_FORM_FIXTURE.activityName}`,
   };
-  await command(["click", await scopedRef(unit, { role: "button", name: "+ Risk" })]);
+  await command(["click", await scopedRef(unit, "button", { name: "+ Risk" })]);
   const form = {
     role: "form",
     name: `Add risk to ${LEAD_FORM_FIXTURE.activityName}`,
   };
   await waitScope(form);
-  await command(["fill", await scopedRef(form, { role: "textbox", name: "Risk" }), text]);
+  await command(["fill", await scopedRef(form, "textbox", { name: "Risk" }), text]);
   await command([
     "fill",
-    await scopedRef(form, { role: "textbox", name: "Impact" }),
+    await scopedRef(form, "textbox", { name: "Impact" }),
     "E2E editing recovery impact",
   ]);
   await command([
     "fill",
-    await scopedRef(form, { role: "textbox", name: "Mitigation" }),
+    await scopedRef(form, "textbox", { name: "Mitigation" }),
     "E2E editing recovery mitigation",
   ]);
-  await command(["click", await scopedRef(form, { role: "button", name: "Save risk" })]);
+  await command(["click", await scopedRef(form, "button", { name: "Save risk" })]);
 }
 
 export async function focusDeck(): Promise<void> {
@@ -120,10 +120,9 @@ async function waitFullscreen(active: boolean): Promise<void> {
 // The bar of the show is inside the deck; the toolbar button stays behind it.
 async function fullscreenExitRef(): Promise<string> {
   await waitFullscreen(true);
-  const exit = await scopedRef(
-    { role: "group", name: DECK_NAME },
-    { role: "button", name: EXIT_FULLSCREEN },
-  );
+  const exit = await scopedRef({ role: "group", name: DECK_NAME }, "button", {
+    name: EXIT_FULLSCREEN,
+  });
   assert.ok(await isVisible(exit));
   return exit;
 }

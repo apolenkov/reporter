@@ -55,12 +55,17 @@ export function oneRef(data: BrowserSnapshot, role: string, name: string | RegEx
   return ref;
 }
 
-export async function scopedRef(scope: Scope, target: Scope, session?: string): Promise<string> {
-  return oneRef(
-    scopeSnapshot(await waitScope(scope, session), scope.role, scope.name),
-    target.role,
-    target.name,
-  );
+interface ScopedRefTarget {
+  readonly name: string | RegExp;
+  readonly session?: string | undefined;
+}
+
+export async function scopedRef(
+  scope: Scope,
+  role: string,
+  { name, session }: ScopedRefTarget,
+): Promise<string> {
+  return oneRef(scopeSnapshot(await waitScope(scope, session), scope.role, scope.name), role, name);
 }
 
 /** Page-side expression: true when some `div` matches the scope and is a visible `aria-modal` dialog. */

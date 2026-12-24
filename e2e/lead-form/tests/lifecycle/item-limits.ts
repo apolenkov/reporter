@@ -60,7 +60,7 @@ async function assertInvalidState(
   label: string,
   expected: "true" | "false",
 ): Promise<void> {
-  const field = await scopedRef(scope, { role: "textbox", name: label });
+  const field = await scopedRef(scope, "textbox", { name: label });
   assert.equal(await getAttr(field, ARIA_INVALID_ATTRIBUTE), expected);
 }
 
