@@ -1,7 +1,7 @@
 pre-commit:
   parallel: true
   # Checks are the same for everyone: skipped only in CI and during merges and
-  # rebases. Typecheck runs on push.
+  # rebases. Typecheck runs in the full run.
   skip:
     - merge
     - rebase
@@ -24,9 +24,11 @@ commit-msg:
   jobs:
     - name: commitlint
       run: pnpm exec commitlint --edit {1}
+    - name: co-author
+      run: node scripts/gates/push-checks/commit-identity.ts --message {1}
 pre-push:
   jobs:
-    # Static checks, the secret scan of new commits and the tests of what changed (ADR 0032).
+    # Who signed the new commits, their secret scan, format and linters of the changed files (ADR 0032).
     # The full run happens once per wave: docs/operations.md, "Full run before a merge".
     # A skipped check is not evidence that it passed.
     # Explicit skip only via WR_SKIP_PUSH_CHECKS=1; agents run the same checks.

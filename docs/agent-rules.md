@@ -129,8 +129,8 @@ or silently add deletion. Document any new export contract in OpenSpec first.
 
 ## Verify and deliver
 
-The pre-push hook runs `pnpm check:push`: static checks, a secret scan of the new
-commits and the tests of what the change reaches. While working, run the tests
+The pre-push hook runs `pnpm check:push`: addresses and secrets of the new
+commits, format and linters of the changed files; no types, no tests. While working, run the tests
 next to what you change. Once per wave, before the merge, run `pnpm check:full`
 on the assembled tree with the rest of
 [the full run](operations.md#full-run-before-a-merge); do not repeat it per

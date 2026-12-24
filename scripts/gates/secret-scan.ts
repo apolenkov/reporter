@@ -17,6 +17,11 @@ const envOr = (name: string, fallback: string): string => {
   return value === undefined || value === "" ? fallback : value;
 };
 
+// Git tracing writes into the output that the scanner reads and breaks its control runs.
+for (const name of Object.keys(process.env)) {
+  if (name.startsWith("GIT_TRACE")) Reflect.deleteProperty(process.env, name);
+}
+
 const BIN = envOr("GITLEAKS_BIN", "gitleaks");
 
 const GIT = "git";

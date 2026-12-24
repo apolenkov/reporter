@@ -13,7 +13,7 @@ The repository MUST NOT build container images in GitLab CI. Container images (`
 Pipelines MUST be limited to same-project merge requests and default-branch pushes,
 without duplicate branch pipelines. GitLab CI MUST run only `deploy-production` (and `pages` when configured).
 `deploy-production` MUST verify upfront that all 4 required images (`api`, `migrate`, `web`, `backup`) tagged with `$CI_COMMIT_SHA` exist in the container registry before executing any Helm mutation, and MUST fail closed if any image is absent.
-Local pushes MUST run the static checks over the whole repository, a secret scan of the commits new since `origin/main`, the root tooling tests and the tests of the affected packages, and only when every pushed commit matches the checked HEAD (tags dereference to `^{commit}`; a SHA mismatch rejects even among several refs; deletion-only pushes skip checks). Directly edited packages MUST run related tests with `vitest run --changed origin/main` and every test of the package that opens files itself; dependent packages MUST keep complete tests. Without `origin/main` or a working comparison the full set MUST run with a printed reason. The pre-merge run on the workstation MUST run the full set (`pnpm check:full`): format, lint, typecheck, unit tests, build, specification validation, dependency audit and secret scanning.
+Local pushes MUST first check the author, committer and co-author addresses of the commits new since `origin/main`, then scan those commits for secrets and run the format check and linters on the changed files, and only when every pushed commit matches the checked HEAD (tags dereference to `^{commit}`; a SHA mismatch rejects even among several refs; deletion-only pushes skip checks). Without `origin/main` or a working comparison the full set MUST run with a printed reason. The pre-merge run on the workstation MUST run the full set (`pnpm check:full`): format, lint, typecheck, unit tests, build, specification validation, dependency audit and secret scanning.
 `images:build` MAY run in pre-push hook only when explicitly enabled via `WR_IMAGES_ON_PUSH=1`.
 Coverage, mutation and database integration/reset checks MUST remain available
 as documented local commands, with the existing destructive target guards.
@@ -202,8 +202,8 @@ Docker holds credentials for the registry.
 
 ### Requirement: Each check runs in one place
 
-A push SHALL run the static checks, a secret scan of the new commits and the tests of what the change reaches. The
-full run before a merge SHALL happen on the workstation: static checks, every test without a browser or a database, the
+A push SHALL check the addresses of the new commits, scan them for secrets and check the format and linters of the
+changed files. The full run before a merge SHALL happen on the workstation: static checks, every test without a browser or a database, the
 build, the changed integration tests and the browser scenarios of the changed screens. The run before a release SHALL
 add the coverage thresholds, every integration and browser scenario, the PDF export, the release images and the speed
 check. GitHub CI is a manual backup. A merge SHALL require the full run on the head commit, and a release SHALL require
@@ -212,8 +212,8 @@ the run before a release on its own commit.
 #### Scenario: A branch changes a specification and one web file
 
 - **WHEN** the branch is pushed
-- **THEN** the static checks and the related web tests run
-- **AND** the whole test suite and the build do not
+- **THEN** the new commits are checked and the changed files are formatted and linted
+- **AND** no types, tests or build run
 
 #### Scenario: A wave is ready to merge
 

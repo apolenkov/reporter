@@ -39,29 +39,24 @@ Subject ≤ 100 chars. Body is free-form (multi-line line length unrestricted).
 `pnpm install` installs lefthook git hooks (the `prepare` script, `lefthook.yml`):
 
 - pre-commit — `prettier --check`, ESLint and Stylelint on staged files (skipped in CI and during merges and rebases);
-- commit-msg — commitlint (`commitlint.config.ts`): Conventional Commits (plus `merge:` and
+- commit-msg — the co-author address check, and commitlint (`commitlint.config.ts`): Conventional Commits (plus `merge:` and
   `Merge branch …`), scope from the list; titles take the form `type(scope): subject`;
   CI does not repeat it;
-- pre-push — every push runs `pnpm check:push`: the static checks over the whole
-  repository (format, lint, structure, layers, copies, types, OpenSpec), secret
-  scanning of commits new since `origin/main`, and the tests of what the change
-  reaches. Directly edited packages run related tests with
-  `vitest run --changed origin/main` from the package directory, plus every test
-  of that package that opens files itself, because imports do not show such a
-  dependency; dependent packages keep the complete test suite. The root tests
-  (repository scripts, operations, ESLint rules, browser set-up, push checks and
-  Prisma) run on every push, because they read files all over the repository.
-  Independent steps run in parallel, at most four at a time. Without
-  `origin/main` or a working comparison the full set runs; a pushed commit
-  different from the checked `HEAD` is rejected; a deletion-only push needs no
+- pre-push — every push runs `pnpm check:push`: first the author, committer and
+  co-author addresses of the commits new since `origin/main` (GitHub noreply
+  addresses; the listed agents as co-authors), then secret scanning of those
+  commits and the format check, ESLint and Stylelint of the changed files.
+  Types, tests and whole-repository checks run only in `pnpm check:full`.
+  Without `origin/main` or a working comparison the full set runs; a pushed
+  commit different from the checked `HEAD` is rejected; a deletion-only push needs no
   checks. Skipped when `CI` is set or with `WR_SKIP_PUSH_CHECKS=1`.
 
 Hooks live in the common git directory and work in every worktree without a separate install.
 
 ## Local quality gate
 
-While working, run the tests next to what you change; the pre-push hook checks
-what the change reaches. Once per wave, before the merge, run `pnpm check:full`
+While working, run the tests next to what you change; the pre-push hook runs no
+tests. Once per wave, before the merge, run `pnpm check:full`
 on the assembled batch: Prisma client generation (`db:generate`), `format:check`,
 `lint`, `layers`, `copies`, `typecheck`, `spec:check`, `audit:dependencies`,
 `scan:secrets`, `test` and `build`. The same full run covers the changed

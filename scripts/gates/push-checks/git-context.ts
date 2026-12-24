@@ -1,4 +1,6 @@
 import { spawnSync } from "node:child_process";
+import { lstatSync } from "node:fs";
+import { join } from "node:path";
 
 export interface GitResult {
   readonly ok: boolean;
@@ -46,25 +48,6 @@ export const resolveCommit = (root: string, revision: string): string | undefine
   return result.ok ? result.stdout : undefined;
 };
 
-const FILE_ACCESS_PATTERN = "from ['\"](node:)?fs(/promises)?['\"]|import\\.meta\\.glob";
-const TEST_CODE = /\.test\.[cm]?tsx?$|\.fixtures\.ts$|\/(?:tests|test-utils|test-support)\//u;
-
-/**
- * Tests and test helpers of a package that open files directly.
- * Production modules are left out: their tests are found through imports.
- */
-export const readFileReadingTests = (root: string, packageDir: string): readonly string[] => {
-  const result = spawnSync(
-    GIT_BIN,
-    ["-C", root, "grep", "-lzE", FILE_ACCESS_PATTERN, "--", `${packageDir}/src`],
-    { encoding: "utf8" },
-  );
-  // git grep exits with 1 when nothing matches.
-  if (result.status !== 0 && result.status !== 1) {
-    throw new Error(result.stderr.trim() || "git grep failed");
-  }
-  return result.stdout
-    .split("\0")
-    .filter((path) => TEST_CODE.test(path))
-    .map((path) => path.slice(packageDir.length + 1));
-};
+/** Deleted files and symbolic links have nothing to format or lint. */
+export const presentFiles = (root: string, files: readonly string[]): readonly string[] =>
+  files.filter((path) => lstatSync(join(root, path), { throwIfNoEntry: false })?.isFile() === true);

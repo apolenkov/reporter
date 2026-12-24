@@ -86,8 +86,8 @@ PNG-файл: [period-lifecycle.ru.png](https://github.com/apolenkov/reporter/re
 ## Качество
 
 Проверки идут на рабочей машине. Перед каждой отправкой `pnpm check:push`
-запускает статические проверки, поиск секретов в новых коммитах и тесты того,
-что задевает изменение. [Полный прогон](docs/operations.md#full-run-before-a-merge)
+проверяет адреса авторов новых коммитов, ищет в них секреты и проверяет формат
+и линтерами изменённые файлы. [Полный прогон](docs/operations.md#full-run-before-a-merge)
 идёт один раз на волну перед слиянием и рассчитан на 10 минут. Покрытие, все
 браузерные сценарии, PDF, образы и скорость проверяют
 [перед выпуском](docs/operations.md#full-run-before-a-release)
@@ -99,14 +99,14 @@ PNG-файл: [period-lifecycle.ru.png](https://github.com/apolenkov/reporter/re
 | ------------------------------------------------------------------ | ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
 | Быстрый набор для отправки ветки                                   | `pnpm check:push`                                    | Lefthook pre-push; весь набор только без сравнения с `origin/main`                                                      |
 | Полный локальный набор                                             | `pnpm check:full`                                    | Рабочая машина, один раз на волну перед слиянием                                                                        |
-| Формат Prettier                                                    | `pnpm format:check`                                  | `check:push`, `check:full`, pre-commit для подготовленных файлов                                                        |
-| ESLint и Stylelint, 0 предупреждений                               | `pnpm lint:eslint`, `pnpm lint:stylelint`            | `check:push`, `check:full`, pre-commit для подготовленных файлов                                                        |
-| Согласованность Node.js и чистота дерева Git                       | `pnpm lint:runtime-node`, `pnpm lint:cleanliness`    | `check:push`, `check:full`                                                                                              |
-| Knip, неиспользуемые экспорты, типы, файлы и зависимости           | `pnpm unused`                                        | `check:push`, `check:full`                                                                                              |
-| Строгая проверка типов                                             | `pnpm typecheck`                                     | `check:push`, `check:full`                                                                                              |
-| Тесты пакетов, Prisma и репозиторных скриптов                      | `pnpm test`                                          | `check:full`; в `check:push` тесты репозитория всегда, пакетов — задетые                                                |
+| Формат Prettier                                                    | `pnpm format:check`                                  | `check:full`; изменённые файлы в `check:push`; pre-commit для подготовленных файлов                                     |
+| ESLint и Stylelint, 0 предупреждений                               | `pnpm lint:eslint`, `pnpm lint:stylelint`            | `check:full`; изменённые файлы в `check:push`; pre-commit для подготовленных файлов                                     |
+| Согласованность Node.js и чистота дерева Git                       | `pnpm lint:runtime-node`, `pnpm lint:cleanliness`    | `check:full`                                                                                                            |
+| Knip, неиспользуемые экспорты, типы, файлы и зависимости           | `pnpm unused`                                        | `check:full`                                                                                                            |
+| Строгая проверка типов                                             | `pnpm typecheck`                                     | `check:full`                                                                                                            |
+| Тесты пакетов, Prisma и репозиторных скриптов                      | `pnpm test`                                          | `check:full`                                                                                                            |
 | Покрытие Vitest для API и Web                                      | `pnpm test:coverage`                                 | Перед выпуском; CI `coverage` запасной                                                                                  |
-| Валидация требований OpenSpec                                      | `pnpm spec:check`                                    | `check:push`, `check:full`                                                                                              |
+| Валидация требований OpenSpec                                      | `pnpm spec:check`                                    | `check:full`                                                                                                            |
 | Снимок и достижимая история Git, Gitleaks с маскированием значений | `pnpm scan:secrets`                                  | `check:full`; новые коммиты в `check:push`                                                                              |
 | Аудит зависимостей                                                 | `pnpm audit:dependencies`                            | `check:full`                                                                                                            |
 | Браузерные сценарии по одному; в CI четыре шарда                   | `pnpm test:e2e`                                      | Изменённые экраны перед слиянием, все перед выпуском; CI `browser-e2e` запасной                                         |

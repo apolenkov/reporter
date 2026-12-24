@@ -52,7 +52,7 @@ hand. Scorecard has its own manual workflow (`gh workflow run scorecard.yml`),
 and the CodeQL workflow is switched off in GitHub
 ([ADR 0026](adr/0026-github-actions-checks-coverage-and-supply-chain.md),
 [ADR 0027](adr/0027-github-actions-builds-production-artifacts-without-publishing.md)).
-Lefthook runs `pnpm check:push` on every push: static checks, a scan of the new commits for secrets and the tests the change reaches. The full set is `pnpm check:full` on the workstation, once per wave before the merge, together with [a short integration and browser set](operations.md#full-run-before-a-merge); coverage, every browser scenario, PDF, the images and speed run [before a release](operations.md#full-run-before-a-release) ([ADR 0032](adr/0032-each-check-runs-in-one-place.md)). A production build there does not
+Lefthook runs `pnpm check:push` on every push: the addresses of the new commits, a secret scan of them, format and linters of the changed files. The full set is `pnpm check:full` on the workstation, once per wave before the merge, together with [a short integration and browser set](operations.md#full-run-before-a-merge); coverage, every browser scenario, PDF, the images and speed run [before a release](operations.md#full-run-before-a-release) ([ADR 0032](adr/0032-each-check-runs-in-one-place.md)). A production build there does not
 replace the deployment read-back. See [the deployment guide](gitlab-ci.md) for a GitLab installation. Repository files
 do not prove that `main` is protected or that any platform security setting is
 enabled. Those external settings are **unverified** until an authorized

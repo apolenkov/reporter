@@ -87,9 +87,9 @@ The scheme follows `prisma/models/report.prisma` and
 
 ## Quality
 
-Checks run on the workstation. `pnpm check:push` runs before every push: static
-checks, a secret scan of the new commits and the tests of what the change
-reaches. [The full run](docs/operations.md#full-run-before-a-merge) happens once
+Checks run on the workstation. `pnpm check:push` runs before every push: the
+addresses of the new commits, a secret scan of them, and the format and linters
+of the changed files. [The full run](docs/operations.md#full-run-before-a-merge) happens once
 per wave before the merge and aims at 10 minutes. Coverage, every browser
 scenario, PDF, images and speed run
 [before a release](docs/operations.md#full-run-before-a-release)
@@ -101,14 +101,14 @@ The local hooks are described in [lefthook.yml](lefthook.yml).
 | --------------------------------------------------------------- | ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
 | Push checks                                                     | `pnpm check:push`                                    | Lefthook pre-push; the whole set only without a comparison with `origin/main`                                                 |
 | Full check set                                                  | `pnpm check:full`                                    | Workstation, once per wave before the merge                                                                                   |
-| Prettier formatting                                             | `pnpm format:check`                                  | `check:push`, `check:full`, pre-commit for staged files                                                                       |
-| ESLint and Stylelint, 0 warnings                                | `pnpm lint:eslint`, `pnpm lint:stylelint`            | `check:push`, `check:full`, pre-commit for staged files                                                                       |
-| Node.js consistency and a clean Git tree                        | `pnpm lint:runtime-node`, `pnpm lint:cleanliness`    | `check:push`, `check:full`                                                                                                    |
-| Knip: unused exports, types, files and dependencies             | `pnpm unused`                                        | `check:push`, `check:full`                                                                                                    |
-| Strict type checking                                            | `pnpm typecheck`                                     | `check:push`, `check:full`                                                                                                    |
-| Package, Prisma and repository-script tests                     | `pnpm test`                                          | `check:full`; `check:push` runs the repository tests always, package tests as reached                                         |
+| Prettier formatting                                             | `pnpm format:check`                                  | `check:full`; changed files in `check:push`; pre-commit for staged files                                                      |
+| ESLint and Stylelint, 0 warnings                                | `pnpm lint:eslint`, `pnpm lint:stylelint`            | `check:full`; changed files in `check:push`; pre-commit for staged files                                                      |
+| Node.js consistency and a clean Git tree                        | `pnpm lint:runtime-node`, `pnpm lint:cleanliness`    | `check:full`                                                                                                                  |
+| Knip: unused exports, types, files and dependencies             | `pnpm unused`                                        | `check:full`                                                                                                                  |
+| Strict type checking                                            | `pnpm typecheck`                                     | `check:full`                                                                                                                  |
+| Package, Prisma and repository-script tests                     | `pnpm test`                                          | `check:full`                                                                                                                  |
 | Vitest coverage for API and Web                                 | `pnpm test:coverage`                                 | Before a release; CI `coverage` as backup                                                                                     |
-| OpenSpec requirements validation                                | `pnpm spec:check`                                    | `check:push`, `check:full`                                                                                                    |
+| OpenSpec requirements validation                                | `pnpm spec:check`                                    | `check:full`                                                                                                                  |
 | Git snapshot and reachable history, Gitleaks with masked values | `pnpm scan:secrets`                                  | `check:full`; new commits in `check:push`                                                                                     |
 | Dependency audit                                                | `pnpm audit:dependencies`                            | `check:full`                                                                                                                  |
 | Browser scenarios, one after another; four shards in CI         | `pnpm test:e2e`                                      | Changed screens before the merge, all before a release; CI `browser-e2e` as backup                                            |
