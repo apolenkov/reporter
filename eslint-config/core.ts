@@ -17,7 +17,6 @@ import { rawDesignValuesRule } from "./rules/raw-design-values.ts";
 import { webApiRuntimeRule } from "./rules/web-api-runtime.ts";
 import { TEST_CONTOUR_IGNORES } from "./test-contours.ts";
 
-const DEPTH_LIMIT = 3;
 const COMPLEXITY_LIMIT = 20;
 const reactHooksPlugin = reactHooks as unknown as ESLint.Plugin;
 
@@ -130,7 +129,6 @@ export const coreConfig: Linter.Config[] = [
       // Deliberate severity choices:
       "@typescript-eslint/no-explicit-any": "error",
       "@typescript-eslint/no-non-null-assertion": "error",
-      "@typescript-eslint/no-unused-vars": "off", // delegated to unused-imports
       "unused-imports/no-unused-vars": [
         "error",
         {
@@ -159,10 +157,8 @@ export const coreConfig: Linter.Config[] = [
         { depth: 5, controlComponents: ["Checkbox", "GrowingTextarea"] },
       ],
       // Immutability regime (functional/immutable-by-default standard): prefer-const
-      // forbids a never-reassigned `let`, no-var bans function-scoped `var`, and
-      // no-param-reassign forbids parameter rebinding. The `let` ban itself
-      // (no-restricted-syntax, with per-site justified survivors) lives in its own
-      // source-scoped block below.
+      // forbids a never-reassigned `let` and no-var bans function-scoped `var`. The
+      // `let` ban itself (no-restricted-syntax) lives in immutability.ts.
       "@typescript-eslint/ban-ts-comment": [
         "error",
         {
@@ -175,20 +171,11 @@ export const coreConfig: Linter.Config[] = [
       "no-warning-comments": ["error", { terms: ["prettier-ignore"], location: "anywhere" }],
       "prefer-const": "error",
       "no-var": "error",
-      // Adapter callbacks update framework-owned objects in place.
-      "no-param-reassign": ["error", { props: false }],
       "no-continue": "error",
       "no-labels": "error",
       "no-nested-ternary": "error",
       "@typescript-eslint/explicit-module-boundary-types": "error",
       "@typescript-eslint/switch-exhaustiveness-check": "error",
-      "@typescript-eslint/naming-convention": [
-        "error",
-        // Exception: React/Nest-style components and test doubles in this repo
-        // use PascalCase function declarations; helper functions stay camelCase.
-        { selector: "function", format: ["camelCase", "PascalCase"] },
-        { selector: "typeLike", format: ["PascalCase"] },
-      ],
       "no-restricted-syntax": [
         "error",
         {
@@ -313,11 +300,9 @@ export const coreConfig: Linter.Config[] = [
       // per-site disable.
       "react-hooks/set-state-in-effect": "error",
 
-      // Smaller budgets require splitting hundreds of existing functions and modules.
-      "max-lines-per-function": ["error", { max: 80, skipBlankLines: true, skipComments: true }],
-      "max-params": "off", // weeklyreport/max-params handles Nest injection parameters.
+      // A smaller file budget requires splitting existing modules.
+      // weeklyreport/max-params exempts Nest injection constructors.
       "weeklyreport/max-params": ["error", PARAMETER_LIMIT],
-      "max-depth": ["error", DEPTH_LIMIT],
       "max-lines": ["error", { max: 300, skipBlankLines: true, skipComments: true }],
       complexity: ["error", COMPLEXITY_LIMIT],
     },

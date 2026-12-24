@@ -2,7 +2,7 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@weeklyreport/ui/components/ui/button";
-import { type JSX, useState } from "react";
+import { type JSX, type ReactNode, useState } from "react";
 import { toast } from "sonner";
 
 import { useTranslations } from "../../../../i18n/provider";
@@ -44,17 +44,42 @@ function useLogout() {
   return { pending, logout };
 }
 
-export function NavLogoutButton({
-  labelled = false,
+function LogoutForm({
+  pending,
+  onLogout,
+  children,
 }: {
-  /** The menu has room for the word; the header shows the icon. */
-  readonly labelled?: boolean;
-}): JSX.Element {
-  const t = useTranslations("nav");
-  const label = t("logout.label");
-  const { pending, logout } = useLogout();
+  readonly pending: boolean;
+  readonly onLogout: () => void;
+  readonly children: ReactNode;
+}) {
+  // A real form: pressed before the page script is ready, the browser itself posts it
+  // and the server signs the person out. The script then only adds progress and a refusal.
+  return (
+    <form
+      action={LOGOUT_PATH}
+      method="post"
+      className="contents"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (!pending) onLogout();
+      }}
+    >
+      {children}
+    </form>
+  );
+}
 
-  const button = (
+function logoutButton({
+  labelled,
+  pending,
+  label,
+}: {
+  readonly labelled: boolean;
+  readonly pending: boolean;
+  readonly label: string;
+}): JSX.Element {
+  return (
     <Button
       type="submit"
       variant="outline"
@@ -67,18 +92,21 @@ export function NavLogoutButton({
       {labelled && label}
     </Button>
   );
-  // A real form: pressed before the page script is ready, the browser itself posts it
-  // and the server signs the person out. The script then only adds progress and a refusal.
+}
+
+export function NavLogoutButton({
+  labelled = false,
+}: {
+  /** The menu has room for the word; the header shows the icon. */
+  readonly labelled?: boolean;
+}): JSX.Element {
+  const t = useTranslations("nav");
+  const label = t("logout.label");
+  const { pending, logout } = useLogout();
+
+  const button = logoutButton({ labelled, pending, label });
   return (
-    <form
-      action={LOGOUT_PATH}
-      method="post"
-      className="contents"
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (!pending) logout();
-      }}
-    >
+    <LogoutForm pending={pending} onLogout={logout}>
       {labelled ? (
         button
       ) : (
@@ -86,6 +114,6 @@ export function NavLogoutButton({
           {button}
         </HintTooltip>
       )}
-    </form>
+    </LogoutForm>
   );
 }

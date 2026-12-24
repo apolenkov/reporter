@@ -220,7 +220,7 @@ const MIXED_EDITOR = {
     },
   },
 } as unknown as NonNullable<Parameters<typeof useGuidedWeeklyFlow>[0]["editor"]>;
-const commitMixedBatch = vi.fn((_change: unknown) => Promise.resolve(true));
+const commitMixedBatch = vi.fn<(change: unknown) => Promise<boolean>>(() => Promise.resolve(true));
 
 function MixedBatchCarryScreen() {
   const flow = useGuidedWeeklyFlow({

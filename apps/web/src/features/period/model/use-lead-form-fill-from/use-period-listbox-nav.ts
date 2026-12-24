@@ -24,6 +24,55 @@ interface PeriodListboxNavArgs {
   readonly onNext: () => void;
 }
 
+// Opening anchors the highlight on the currently selected option — done in
+// the open EVENT (openListbox/toggleOpen own every open transition), not in
+// a state-sync effect.
+function useListboxOpening({
+  open,
+  setOpen,
+  setActiveIdx,
+  currentIndex,
+}: {
+  readonly open: boolean;
+  readonly setOpen: Dispatch<SetStateAction<boolean>>;
+  readonly setActiveIdx: Dispatch<SetStateAction<number>>;
+  readonly currentIndex: number;
+}) {
+  const openListbox = useCallback(() => {
+    setActiveIdx(currentIndex);
+    setOpen(true);
+  }, [currentIndex, setActiveIdx, setOpen]);
+
+  const toggleOpen = useCallback(() => {
+    if (open) {
+      setOpen(false);
+      return;
+    }
+    openListbox();
+  }, [open, openListbox, setOpen]);
+
+  return { openListbox, toggleOpen };
+}
+
+function useSelectOption({
+  selectedPeriodId,
+  navigateTo,
+  setOpen,
+}: Pick<PeriodListboxNavArgs, "selectedPeriodId" | "navigateTo"> & {
+  readonly setOpen: Dispatch<SetStateAction<boolean>>;
+}) {
+  return useCallback(
+    (periodId: string) => {
+      // Re-selecting the current period is a no-op (matches native select
+      // semantics). This also keeps a single-option fallback navigator inert
+      // so a head urlBuilder never jumps a viewer/lead surface to /head/report.
+      if (periodId !== selectedPeriodId) navigateTo(periodId);
+      setOpen(false);
+    },
+    [navigateTo, selectedPeriodId, setOpen],
+  );
+}
+
 // Open/highlight state plus the two ways a period gets chosen. `openListbox`
 // stays out of the public surface — only the keyboard handlers need it.
 function useListboxSelection({
@@ -34,32 +83,13 @@ function useListboxSelection({
   const [open, setOpen] = useState(false);
   const [activeIdx, setActiveIdx] = useState(currentIndex);
 
-  const selectOption = useCallback(
-    (periodId: string) => {
-      // Re-selecting the current period is a no-op (matches native select
-      // semantics). This also keeps a single-option fallback navigator inert
-      // so a head urlBuilder never jumps a viewer/lead surface to /head/report.
-      if (periodId !== selectedPeriodId) navigateTo(periodId);
-      setOpen(false);
-    },
-    [navigateTo, selectedPeriodId],
-  );
-
-  // Opening anchors the highlight on the currently selected option — done in
-  // the open EVENT (openListbox/toggleOpen own every open transition), not in
-  // a state-sync effect.
-  const openListbox = useCallback(() => {
-    setActiveIdx(currentIndex);
-    setOpen(true);
-  }, [currentIndex]);
-
-  const toggleOpen = useCallback(() => {
-    if (open) {
-      setOpen(false);
-      return;
-    }
-    openListbox();
-  }, [open, openListbox]);
+  const selectOption = useSelectOption({ selectedPeriodId, navigateTo, setOpen });
+  const { openListbox, toggleOpen } = useListboxOpening({
+    open,
+    setOpen,
+    setActiveIdx,
+    currentIndex,
+  });
 
   return {
     selection: {
@@ -83,44 +113,46 @@ interface ListboxKeyHandlerArgs {
   readonly openListbox: () => void;
 }
 
-function createListboxKeyHandlers({
-  open,
-  activeIdx,
-  setActiveIdx,
-  periodOptionIds,
-  selectOption,
-  openListbox,
-}: ListboxKeyHandlerArgs) {
+// The highlight move a key asks for, or null when the key does not move it.
+function highlightMove(key: string, lastIndex: number): ((index: number) => number) | null {
+  if (key === "ArrowDown") return (i) => Math.min(i + 1, lastIndex);
+  if (key === "ArrowUp") return (i) => Math.max(Math.min(i, lastIndex) - 1, 0);
+  if (key === "Home") return () => 0;
+  if (key === "End") return () => lastIndex;
+  return null;
+}
+
+function handleOpenListKey(
+  e: ReactKeyboardEvent<HTMLButtonElement | HTMLDivElement>,
+  { activeIdx, setActiveIdx, periodOptionIds, selectOption }: ListboxKeyHandlerArgs,
+): void {
+  // An empty list has nothing to navigate to — keep the anchor index valid.
+  if (periodOptionIds.length === 0) return;
+  const move = highlightMove(e.key, periodOptionIds.length - 1);
+  if (move !== null) {
+    e.preventDefault();
+    setActiveIdx(move);
+    return;
+  }
+  if (e.key !== "Enter" && e.key !== " ") return;
+  e.preventDefault();
+  const id = periodOptionIds.at(activeIdx);
+  if (id) selectOption(id);
+}
+
+function createListboxKeyHandlers(args: ListboxKeyHandlerArgs) {
   function handleListKeyDown(e: ReactKeyboardEvent<HTMLButtonElement | HTMLDivElement>) {
-    // An empty list has nothing to navigate to — keep the anchor index valid.
-    if (periodOptionIds.length === 0) return;
-    if (e.key === "ArrowDown") {
-      e.preventDefault();
-      setActiveIdx((i) => Math.min(i + 1, periodOptionIds.length - 1));
-    } else if (e.key === "ArrowUp") {
-      e.preventDefault();
-      setActiveIdx((i) => Math.max(Math.min(i, periodOptionIds.length - 1) - 1, 0));
-    } else if (e.key === "Home") {
-      e.preventDefault();
-      setActiveIdx(0);
-    } else if (e.key === "End") {
-      e.preventDefault();
-      setActiveIdx(periodOptionIds.length - 1);
-    } else if (e.key === "Enter" || e.key === " ") {
-      e.preventDefault();
-      const id = periodOptionIds.at(activeIdx);
-      if (id) selectOption(id);
-    }
+    handleOpenListKey(e, args);
   }
 
   function handleTriggerKeyDown(e: ReactKeyboardEvent<HTMLButtonElement>) {
-    if (open) {
+    if (args.open) {
       handleListKeyDown(e);
       return;
     }
     if (e.key === "ArrowDown" || e.key === "ArrowUp" || e.key === "Enter") {
       e.preventDefault();
-      openListbox();
+      args.openListbox();
     }
   }
 
@@ -177,6 +209,58 @@ interface PeriodListboxNavState {
   panelPos: AnchoredPanelCoordinates | null;
 }
 
+// Per-instance scoped listbox/option ids so two navigators on one page
+// never collide on the DOM ids that aria-controls / aria-activedescendant
+// reference.
+function useListboxElements(instanceId: string) {
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  return {
+    listboxId: `period-listbox-${instanceId}`,
+    optionIdPrefix: `period-option-${instanceId}-`,
+    triggerRef,
+    panelRef,
+  };
+}
+
+// The option set can shrink while the panel is open (archive/refetch):
+// a stale activeIdx would leave aria-activedescendant dangling on a
+// removed option. Clamp at read so highlight, select and aria all agree.
+function clampToOptions(activeIdx: number, optionCount: number): number {
+  return Math.max(0, Math.min(activeIdx, Math.max(0, optionCount - 1)));
+}
+
+interface ListboxControlArgs {
+  readonly elements: ReturnType<typeof useListboxElements>;
+  readonly listbox: ReturnType<typeof useListboxSelection>;
+  readonly periodOptionIds: readonly string[];
+}
+
+// Highlight, anchored panel and keyboard handlers over the clamped option.
+function useListboxControls({ elements, listbox, periodOptionIds }: ListboxControlArgs) {
+  const { selection, openListbox } = listbox;
+  const { open, setOpen, setActiveIdx, selectOption } = selection;
+  const { optionIdPrefix, triggerRef, panelRef } = elements;
+  const activeIdx = clampToOptions(selection.activeIdx, periodOptionIds.length);
+  const panelPos = useListboxPanelBehavior({
+    open,
+    setOpen,
+    activeIdx,
+    optionIdPrefix,
+    triggerRef,
+    panelRef,
+  });
+  const keyHandlers = createListboxKeyHandlers({
+    open,
+    activeIdx,
+    setActiveIdx,
+    periodOptionIds,
+    selectOption,
+    openListbox,
+  });
+  return { activeIdx, panelPos, keyHandlers };
+}
+
 export function usePeriodListboxNav({
   instanceId,
   currentIndex,
@@ -186,54 +270,20 @@ export function usePeriodListboxNav({
   onPrev,
   onNext,
 }: PeriodListboxNavArgs): PeriodListboxNavState {
-  // Per-instance scoped listbox/option ids so two navigators on one page
-  // never collide on the DOM ids that aria-controls / aria-activedescendant
-  // reference.
-  const listboxId = `period-listbox-${instanceId}`;
-  const optionIdPrefix = `period-option-${instanceId}-`;
-
-  const triggerRef = useRef<HTMLButtonElement>(null);
-  const panelRef = useRef<HTMLDivElement>(null);
-  const { selection, openListbox } = useListboxSelection({
-    currentIndex,
-    selectedPeriodId,
-    navigateTo,
-  });
-  const { open, setOpen } = selection;
-  // The option set can shrink while the panel is open (archive/refetch):
-  // a stale activeIdx would leave aria-activedescendant dangling on a
-  // removed option. Clamp at read so highlight, select and aria all agree.
-  const activeIdx = Math.max(
-    0,
-    Math.min(selection.activeIdx, Math.max(0, periodOptionIds.length - 1)),
-  );
-  const panelPos = useListboxPanelBehavior({
-    open,
-    setOpen,
-    activeIdx,
-    optionIdPrefix,
-    triggerRef,
-    panelRef,
-  });
-
-  const keyHandlers = createListboxKeyHandlers({
-    open,
-    activeIdx,
-    setActiveIdx: selection.setActiveIdx,
+  const elements = useListboxElements(instanceId);
+  const listbox = useListboxSelection({ currentIndex, selectedPeriodId, navigateTo });
+  const { activeIdx, panelPos, keyHandlers } = useListboxControls({
+    elements,
+    listbox,
     periodOptionIds,
-    selectOption: selection.selectOption,
-    openListbox,
   });
   const swipeHandlers = useSwipeNavigation(onPrev, onNext);
 
   return {
-    listboxId,
-    optionIdPrefix,
+    ...elements,
     hasOptions: periodOptionIds.length > 0,
-    triggerRef,
-    panelRef,
     panelPos,
-    ...selection,
+    ...listbox.selection,
     activeIdx,
     ...keyHandlers,
     ...swipeHandlers,

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useEffectEvent, useRef } from "react";
 
 function hasVisibleAncestors(element: HTMLElement): boolean {
   const style = getComputedStyle(element);
@@ -103,30 +103,35 @@ function readOpenerKeys(explicitOriginKey?: string): Pick<FocusOrigin, "key" | "
   };
 }
 
+// The caller owns both marks, so it also clears them.
+interface OverviewFocusMarks {
+  /** Reads and clears the item a create save just confirmed. */
+  readonly takeCreated?: () => OverviewCreatedFocus | null;
+  /** Reads and clears the wish to leave focus where it is. */
+  readonly takeKeepOutside?: () => boolean;
+}
+
 export function useOverviewFocusReturn(
   open: boolean,
-  createdFocusRef?: { current: OverviewCreatedFocus | null },
-  keepOutsideFocusRef?: { current: boolean },
+  { takeCreated, takeKeepOutside }: OverviewFocusMarks = {},
 ): (explicitOriginKey?: string) => void {
   const originKey = useRef<string | null>(null);
   const fallbackKey = useRef<string | null>(null);
   const previouslyOpen = useRef(false);
+  const returnToOpener = useEffectEvent(() => {
+    if (takeKeepOutside?.()) return;
+    const key = originKey.current;
+    const fallback = fallbackKey.current;
+    const created = takeCreated?.() ?? null;
+    originKey.current = null;
+    fallbackKey.current = null;
+    returnFocus({ key, fallback, created });
+  });
   useEffect(() => {
     const closing = previouslyOpen.current && !open;
     previouslyOpen.current = open;
-    if (!closing) return;
-    if (keepOutsideFocusRef?.current) {
-      keepOutsideFocusRef.current = false;
-      return;
-    }
-    const key = originKey.current;
-    const fallback = fallbackKey.current;
-    const created = createdFocusRef?.current ?? null;
-    originKey.current = null;
-    if (createdFocusRef) createdFocusRef.current = null;
-    fallbackKey.current = null;
-    returnFocus({ key, fallback, created });
-  }, [open, createdFocusRef, keepOutsideFocusRef]);
+    if (closing) returnToOpener();
+  }, [open]);
   return (explicitOriginKey?: string) => {
     const opener = readOpenerKeys(explicitOriginKey);
     originKey.current = opener.key;

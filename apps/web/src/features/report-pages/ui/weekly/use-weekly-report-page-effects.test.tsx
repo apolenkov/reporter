@@ -10,10 +10,10 @@ import {
 } from "./use-weekly-report-page-effects";
 
 const replace = vi.fn();
-let searchParams = new URLSearchParams();
+const address = { searchParams: new URLSearchParams() };
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace }),
-  useSearchParams: () => searchParams,
+  useSearchParams: () => address.searchParams,
 }));
 
 function sessionProvider(orgName: string | null) {
@@ -38,7 +38,7 @@ function renderWithSession(hook: () => void, orgName: string | null) {
 describe("useCanonicalReportRedirect", () => {
   beforeEach(() => {
     replace.mockReset();
-    searchParams = new URLSearchParams();
+    address.searchParams = new URLSearchParams();
   });
 
   const args = {
@@ -68,7 +68,7 @@ describe("useCanonicalReportRedirect", () => {
   });
 
   it("preserves feedback deep-link parameters in the canonical redirect", () => {
-    searchParams = new URLSearchParams({
+    address.searchParams = new URLSearchParams({
       feedback: "feedback_123",
       feedbackUrl: "/reporter/report/report-1",
       agentationSession: "session_123",
@@ -82,7 +82,7 @@ describe("useCanonicalReportRedirect", () => {
   });
 
   it("preserves scope and archive view-state parameters in the canonical redirect", () => {
-    searchParams = new URLSearchParams({ scope: "lead", archive: "1" });
+    address.searchParams = new URLSearchParams({ scope: "lead", archive: "1" });
     renderHook(() => useCanonicalReportRedirect(args));
     expect(replace).toHaveBeenCalledWith(
       "/head/report/report-1?authorId=user+name%2F%D0%BA%D1%82%D0%BE&scope=lead&archive=1",
@@ -91,7 +91,7 @@ describe("useCanonicalReportRedirect", () => {
   });
 
   it("preserves a mode deep-link parameter in the canonical redirect", () => {
-    searchParams = new URLSearchParams({ mode: "slides" });
+    address.searchParams = new URLSearchParams({ mode: "slides" });
     renderHook(() => useCanonicalReportRedirect(args));
     expect(replace).toHaveBeenCalledWith(
       "/head/report/report-1?authorId=user+name%2F%D0%BA%D1%82%D0%BE&mode=slides",
@@ -100,7 +100,7 @@ describe("useCanonicalReportRedirect", () => {
   });
 
   it("preserves scalar feedback and omits a repeated focus parameter", () => {
-    searchParams = new URLSearchParams(
+    address.searchParams = new URLSearchParams(
       "feedback=feedback_123&agentationAnnotation=first&agentationAnnotation=second",
     );
 

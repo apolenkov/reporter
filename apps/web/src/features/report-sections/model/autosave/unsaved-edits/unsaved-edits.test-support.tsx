@@ -8,7 +8,7 @@ import {
   LeadFormWriteError,
   type LeadFormWritePort,
 } from "../../lead-form/lead-form-write-port/lead-form-write-port";
-import { InMemoryLeadFormWriteAdapter } from "../../lead-form/lead-form-write-port/lead-form-write-port.in-memory";
+import { createInMemoryLeadFormWriteAdapter } from "../../lead-form/lead-form-write-port/lead-form-write-port.in-memory";
 import {
   type LeadFormDraftCore,
   useLeadFormDraftCore,
@@ -33,7 +33,7 @@ function createRefusingPort() {
   const saveDraft = vi
     .fn<LeadFormWritePort["saveDraft"]>()
     .mockRejectedValue(new LeadFormWriteError("conflict", "stale version"));
-  const writePort = new InMemoryLeadFormWriteAdapter({
+  const writePort = createInMemoryLeadFormWriteAdapter({
     saveDraft,
     submit: () => Promise.reject(new Error("Unexpected submit")),
   });

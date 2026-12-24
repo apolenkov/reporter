@@ -64,6 +64,12 @@ interface HistoryFormatContext {
   timeZone: string;
 }
 
+/** The optional part of a history mapping call: English on UTC when absent. */
+interface HistoryFormatOptions {
+  readonly locale?: AppLocale | undefined;
+  readonly timeZone?: string | undefined;
+}
+
 function formatHistoryTimestamp(
   value: Date | null | undefined,
   context: HistoryFormatContext,
@@ -126,8 +132,7 @@ function historyMomentFields(e: MyHistoryEntry, context: HistoryFormatContext) {
 export function mapHistoryEntries(
   api: readonly MyHistoryEntry[],
   now: Date = new Date(),
-  locale: AppLocale = "en",
-  timeZone = "UTC",
+  { locale = "en", timeZone = "UTC" }: HistoryFormatOptions = {},
 ): readonly HistoryEntry[] {
   const context = { now, locale, timeZone };
   return api.map((e) => ({
@@ -171,8 +176,7 @@ function compiledMomentFields(publishedAt: Date | null | undefined, context: His
 export function mapCompiledHistoryEntries(
   api: readonly CompiledHistoryEntry[],
   now: Date = new Date(),
-  locale: AppLocale = "en",
-  timeZone = "UTC",
+  { locale = "en", timeZone = "UTC" }: HistoryFormatOptions = {},
 ): readonly HistoryEntry[] {
   const context = { now, locale, timeZone };
   return api.map((e) => ({

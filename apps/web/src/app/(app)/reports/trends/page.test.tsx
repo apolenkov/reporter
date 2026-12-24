@@ -160,16 +160,16 @@ function daysBetween(from: string, to: string): number {
   );
 }
 
-let historyState: QueryObserverResult;
-let velocityState: QueryObserverResult;
-let comparisonState: QueryObserverResult;
+const historyState = vi.fn<() => QueryObserverResult>();
+const velocityState = vi.fn<() => QueryObserverResult>();
+const comparisonState = vi.fn<() => QueryObserverResult>();
 
 function mockQueries() {
   vi.mocked(useQuery).mockImplementation((options: unknown) => {
     const [name] = (options as { queryKey: QueryKey }).queryKey;
-    if (name === "analytics.trafficLightHistory") return historyState;
-    if (name === "analytics.leadVelocity") return velocityState;
-    if (name === "analytics.periodComparison") return comparisonState;
+    if (name === "analytics.trafficLightHistory") return historyState();
+    if (name === "analytics.leadVelocity") return velocityState();
+    if (name === "analytics.periodComparison") return comparisonState();
     throw new Error(`Unexpected query ${name}`);
   });
 }
@@ -188,9 +188,9 @@ describe("TrendsPage — three-section analytics shell", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     navigation.searchParams = new URLSearchParams();
-    historyState = makeQueryState({ data: HISTORY });
-    velocityState = makeQueryState({ data: VELOCITY });
-    comparisonState = makeQueryState({ data: COMPARISON });
+    historyState.mockReturnValue(makeQueryState({ data: HISTORY }));
+    velocityState.mockReturnValue(makeQueryState({ data: VELOCITY }));
+    comparisonState.mockReturnValue(makeQueryState({ data: COMPARISON }));
     mockQueries();
   });
 
@@ -267,9 +267,9 @@ describe("TrendsPage — three-section analytics shell", () => {
   });
 
   it("shows a skeleton per section while the queries load", () => {
-    historyState = makeQueryState({ data: undefined, isLoading: true });
-    velocityState = makeQueryState({ data: undefined, isLoading: true });
-    comparisonState = makeQueryState({ data: undefined, isLoading: true });
+    historyState.mockReturnValue(makeQueryState({ data: undefined, isLoading: true }));
+    velocityState.mockReturnValue(makeQueryState({ data: undefined, isLoading: true }));
+    comparisonState.mockReturnValue(makeQueryState({ data: undefined, isLoading: true }));
 
     render(<TrendsPage />);
 
@@ -293,19 +293,25 @@ describe("TrendsPage — three-section analytics shell", () => {
     const refetchComparison = vi.fn(() => Promise.resolve());
     const failure = new Error("refresh failed");
     const older = Date.parse("2026-09-14T09:05:00");
-    historyState = makeQueryState({
-      data: HISTORY,
-      error: failure,
-      dataUpdatedAt: Date.parse("2026-09-14T10:30:00"),
-      refetch: refetchHistory,
-    });
-    velocityState = makeQueryState({
-      data: VELOCITY,
-      error: failure,
-      dataUpdatedAt: older,
-      refetch: refetchVelocity,
-    });
-    comparisonState = makeQueryState({ data: COMPARISON, refetch: refetchComparison });
+    historyState.mockReturnValue(
+      makeQueryState({
+        data: HISTORY,
+        error: failure,
+        dataUpdatedAt: Date.parse("2026-09-14T10:30:00"),
+        refetch: refetchHistory,
+      }),
+    );
+    velocityState.mockReturnValue(
+      makeQueryState({
+        data: VELOCITY,
+        error: failure,
+        dataUpdatedAt: older,
+        refetch: refetchVelocity,
+      }),
+    );
+    comparisonState.mockReturnValue(
+      makeQueryState({ data: COMPARISON, refetch: refetchComparison }),
+    );
 
     render(<TrendsPage />);
 
@@ -323,7 +329,9 @@ describe("TrendsPage — three-section analytics shell", () => {
   });
 
   it("replaces only the table that never loaded", () => {
-    velocityState = makeQueryState({ data: undefined, error: new Error("first load failed") });
+    velocityState.mockReturnValue(
+      makeQueryState({ data: undefined, error: new Error("first load failed") }),
+    );
 
     render(<TrendsPage />);
 
@@ -334,9 +342,11 @@ describe("TrendsPage — three-section analytics shell", () => {
   });
 
   it("disables the comparison query and explains it under two periods", () => {
-    historyState = makeQueryState({
-      data: { periods: [PERIOD_NEW], rows: [] },
-    });
+    historyState.mockReturnValue(
+      makeQueryState({
+        data: { periods: [PERIOD_NEW], rows: [] },
+      }),
+    );
 
     render(<TrendsPage />);
 
@@ -351,10 +361,12 @@ describe("TrendsPage — three-section analytics shell", () => {
   });
 
   it("keeps other sections usable when one query fails", () => {
-    velocityState = makeQueryState({
-      data: undefined,
-      error: new Error("velocity down"),
-    });
+    velocityState.mockReturnValue(
+      makeQueryState({
+        data: undefined,
+        error: new Error("velocity down"),
+      }),
+    );
 
     render(<TrendsPage />);
 
@@ -366,16 +378,20 @@ describe("TrendsPage — three-section analytics shell", () => {
   it("retries both failed comparison dependencies with cached history", () => {
     const historyRefetch = vi.fn().mockResolvedValue(undefined);
     const comparisonRefetch = vi.fn().mockResolvedValue(undefined);
-    historyState = makeQueryState({
-      data: HISTORY,
-      error: new Error("history down"),
-      refetch: historyRefetch,
-    });
-    comparisonState = makeQueryState({
-      data: COMPARISON,
-      error: new Error("comparison down"),
-      refetch: comparisonRefetch,
-    });
+    historyState.mockReturnValue(
+      makeQueryState({
+        data: HISTORY,
+        error: new Error("history down"),
+        refetch: historyRefetch,
+      }),
+    );
+    comparisonState.mockReturnValue(
+      makeQueryState({
+        data: COMPARISON,
+        error: new Error("comparison down"),
+        refetch: comparisonRefetch,
+      }),
+    );
     render(<TrendsPage />);
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     expect(historyRefetch).toHaveBeenCalledOnce();
@@ -384,11 +400,13 @@ describe("TrendsPage — three-section analytics shell", () => {
 
   it("retries the history query when the history error breaks the comparison", () => {
     const historyRefetch = vi.fn().mockResolvedValue(undefined);
-    historyState = makeQueryState({
-      data: undefined,
-      error: new Error("history down"),
-      refetch: historyRefetch,
-    });
+    historyState.mockReturnValue(
+      makeQueryState({
+        data: undefined,
+        error: new Error("history down"),
+        refetch: historyRefetch,
+      }),
+    );
 
     render(<TrendsPage />);
 

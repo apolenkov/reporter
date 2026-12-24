@@ -50,6 +50,30 @@ interface RecordCommentThreadProps {
   readonly isDeletePending: boolean;
 }
 
+function DeleteCommentButton({
+  comment,
+  onDelete,
+  isDeletePending,
+}: {
+  readonly comment: RecordCommentView;
+  readonly onDelete: (commentId: string) => void;
+  readonly isDeletePending: boolean;
+}) {
+  const t = useTranslations("leadRecords");
+  return (
+    <Button
+      type="button"
+      variant="bare"
+      className="inline-flex items-center justify-center max-md:min-h-[var(--touch-target-min)] max-md:min-w-[var(--touch-target-min)] text-compact font-semibold text-[var(--color-destructive)] underline-offset-2 hover:underline"
+      onClick={() => onDelete(comment.id)}
+      disabled={isDeletePending}
+      aria-label={commentDeleteLabel(comment, t)}
+    >
+      {t("review.comments.delete")}
+    </Button>
+  );
+}
+
 function RecordCommentThread({
   comments,
   canDelete,
@@ -66,16 +90,11 @@ function RecordCommentThread({
         comments={comments}
         renderAction={(comment) =>
           canDelete(comment) ? (
-            <Button
-              type="button"
-              variant="bare"
-              className="inline-flex items-center justify-center max-md:min-h-[var(--touch-target-min)] max-md:min-w-[var(--touch-target-min)] text-compact font-semibold text-[var(--color-destructive)] underline-offset-2 hover:underline"
-              onClick={() => onDelete(comment.id)}
-              disabled={isDeletePending}
-              aria-label={commentDeleteLabel(comment, t)}
-            >
-              {t("review.comments.delete")}
-            </Button>
+            <DeleteCommentButton
+              comment={comment}
+              onDelete={onDelete}
+              isDeletePending={isDeletePending}
+            />
           ) : null
         }
       />
@@ -83,91 +102,122 @@ function RecordCommentThread({
   );
 }
 
+interface CommentViewer {
+  readonly canReview: boolean;
+  readonly currentUserId: string;
+  readonly isAdmin: boolean;
+}
+
 function canDeleteComment(
   comment: RecordCommentView,
-  canReview: boolean,
-  currentUserId: string,
-  isAdmin: boolean,
+  { canReview, currentUserId, isAdmin }: CommentViewer,
 ): boolean {
   return isAdmin || (canReview && comment.reviewerId === currentUserId);
 }
 
-// Designated-reviewer comments on one record; canReview is the affordance gate
-// only — the mutation re-derives group server-side (never the security boundary).
-export function RecordComments({
-  anchor,
-  comments,
-  canReview,
-  currentUserId,
-  isAdmin,
-  subject,
-  subjectReference,
-  onMutated,
-}: {
+type CommentState = ReturnType<typeof useRecordCommentState>;
+
+// Retire stale confirmations, but keep in-flight deletes until they settle.
+function retireStaleConfirmation(
+  state: CommentState,
+  comments: readonly RecordCommentView[],
+  viewer: CommentViewer,
+): void {
+  const { deleteCandidate } = state;
+  if (!deleteCandidate || state.isDeletePending) return;
+  const stillDeletable = comments.some(
+    (comment) => comment.id === deleteCandidate.id && canDeleteComment(comment, viewer),
+  );
+  if (!stillDeletable) state.setDeleteCandidate(null);
+}
+
+interface RecordComposerProps {
+  readonly state: CommentState;
+  readonly subject: string | undefined;
+  readonly subjectReference: string | undefined;
+}
+
+function RecordComposer({ state, subject, subjectReference }: RecordComposerProps) {
+  const t = useTranslations("leadRecords");
+  return (
+    <RecordCommentComposer
+      draft={state.draft}
+      characterCount={state.characterCount}
+      onDraftChange={state.changeDraft}
+      onSubmit={state.submitDraft}
+      submitDisabled={state.submitDisabled}
+      isPending={state.isCommentPending}
+      {...composerLabels(subject, subjectReference, t)}
+      validationError={state.validationError}
+      {...(state.feedback ? { feedbackId: state.feedbackId } : {})}
+    />
+  );
+}
+
+interface RecordThreadProps {
+  readonly state: CommentState;
+  readonly comments: readonly RecordCommentView[];
+  readonly viewer: CommentViewer;
+}
+
+function RecordThread({ state, comments, viewer }: RecordThreadProps) {
+  if (comments.length === 0) return null;
+  return (
+    <RecordCommentThread
+      comments={comments}
+      canDelete={(comment) => canDeleteComment(comment, viewer)}
+      onDelete={(commentId) =>
+        state.setDeleteCandidate(comments.find((candidate) => candidate.id === commentId) ?? null)
+      }
+      isDeletePending={state.isDeletePending}
+    />
+  );
+}
+
+function RecordDeleteDialog({ state }: { readonly state: CommentState }) {
+  return (
+    <CommentDeleteDialog
+      candidate={state.deleteCandidate}
+      isPending={state.isDeletePending}
+      onConfirm={state.deleteComment}
+      onCancel={() => state.setDeleteCandidate(null)}
+    />
+  );
+}
+
+interface RecordCommentsProps extends CommentViewer {
   readonly anchor: RecordCommentAnchor;
   readonly comments: readonly RecordCommentView[];
-  readonly canReview: boolean;
-  readonly currentUserId: string;
-  readonly isAdmin: boolean;
   /** Record text; makes each composer's accessible name unique in a list. */
   readonly subject?: string | undefined;
   readonly subjectReference?: string | undefined;
   readonly onMutated: () => void;
-}): JSX.Element | null {
-  const t = useTranslations("leadRecords");
-  const c = useRecordCommentState(anchor, currentUserId, onMutated);
-  const { id, feedback, feedbackId, deleteCandidate } = c;
-  // Retire stale confirmations, but keep in-flight deletes until they settle.
-  if (
-    deleteCandidate &&
-    !c.isDeletePending &&
-    !comments.some(
-      (comment) =>
-        comment.id === deleteCandidate.id &&
-        canDeleteComment(comment, canReview, currentUserId, isAdmin),
-    )
-  )
-    c.setDeleteCandidate(null);
+}
+
+// Designated-reviewer comments on one record; canReview is the affordance gate
+// only — the mutation re-derives group server-side (never the security boundary).
+export function RecordComments(props: RecordCommentsProps): JSX.Element | null {
+  const { comments, canReview } = props;
+  const c = useRecordCommentState(props.anchor, props.currentUserId, props.onMutated);
+  retireStaleConfirmation(c, comments, props);
   // Synthetic records cannot reach the UUID-validated mutation.
-  const canCompose = canReview && id !== undefined && UUID_RE.test(id);
-  const hasComments = comments.length > 0;
-  if (!hasComments && !canCompose) return null;
-  const requestDelete = (commentId: string) => {
-    c.setDeleteCandidate(comments.find((candidate) => candidate.id === commentId) ?? null);
-  };
+  const canCompose = canReview && c.id !== undefined && UUID_RE.test(c.id);
+  if (comments.length === 0 && !canCompose) return null;
   return (
     <div className="mt-1.5 flex flex-col gap-2 pl-2 md:pl-[calc(1.25rem+0.1875rem+7.75rem+3.5rem)]">
-      {hasComments ? (
-        <RecordCommentThread
-          comments={comments}
-          canDelete={(comment) => canDeleteComment(comment, canReview, currentUserId, isAdmin)}
-          onDelete={requestDelete}
-          isDeletePending={c.isDeletePending}
-        />
-      ) : null}
+      <RecordThread state={c} comments={comments} viewer={props} />
 
-      <CommentFeedbackMessage feedback={feedback} id={feedbackId} />
+      <CommentFeedbackMessage feedback={c.feedback} id={c.feedbackId} />
 
       {canCompose ? (
-        <RecordCommentComposer
-          draft={c.draft}
-          characterCount={c.characterCount}
-          onDraftChange={c.changeDraft}
-          onSubmit={c.submitDraft}
-          submitDisabled={c.submitDisabled}
-          isPending={c.isCommentPending}
-          {...composerLabels(subject, subjectReference, t)}
-          validationError={c.validationError}
-          {...(feedback ? { feedbackId } : {})}
+        <RecordComposer
+          state={c}
+          subject={props.subject}
+          subjectReference={props.subjectReference}
         />
       ) : null}
 
-      <CommentDeleteDialog
-        candidate={deleteCandidate}
-        isPending={c.isDeletePending}
-        onConfirm={c.deleteComment}
-        onCancel={() => c.setDeleteCandidate(null)}
-      />
+      <RecordDeleteDialog state={c} />
     </div>
   );
 }

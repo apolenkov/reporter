@@ -22,14 +22,16 @@ const WIDE_GRID_WIDTH = 1280;
 function jumpToNextWeekRecord(width: number): Element | null {
   vi.stubGlobal(
     "ResizeObserver",
-    class {
-      constructor(private readonly notify: ResizeObserverCallback) {}
-      observe(): void {
-        this.notify([{ contentRect: { width } }] as ResizeObserverEntry[], this);
-      }
-      unobserve = vi.fn();
-      disconnect = vi.fn();
-    },
+    vi.fn(function (notify: ResizeObserverCallback) {
+      const observer: ResizeObserver = {
+        observe: () => {
+          notify([{ contentRect: { width } }] as ResizeObserverEntry[], observer);
+        },
+        unobserve: vi.fn(),
+        disconnect: vi.fn(),
+      };
+      return observer;
+    }),
   );
   try {
     const { container } = render(

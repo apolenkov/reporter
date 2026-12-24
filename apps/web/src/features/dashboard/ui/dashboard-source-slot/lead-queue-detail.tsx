@@ -45,7 +45,7 @@ function LeadCountGrid({ lead }: { readonly lead: LeadInfo }) {
   );
 }
 
-function LeadQueueFacts({ lead, now }: { readonly lead: LeadInfo; readonly now: Date }) {
+function useLeadFacts(lead: LeadInfo, now: Date) {
   const locale = useAppLocale();
   const t = useTranslations("headDashboard");
   const timeZone = useOrganizationTimeZone();
@@ -70,6 +70,11 @@ function LeadQueueFacts({ lead, now }: { readonly lead: LeadInfo; readonly now: 
       }),
     ],
   ] as const;
+  return facts;
+}
+
+function LeadQueueFacts({ lead, now }: { readonly lead: LeadInfo; readonly now: Date }) {
+  const facts = useLeadFacts(lead, now);
   return (
     <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-3">
       {facts.map(([key, label, value]) => (

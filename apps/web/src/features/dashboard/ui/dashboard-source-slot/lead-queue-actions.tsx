@@ -67,12 +67,18 @@ function QueueLink({
   );
 }
 
+function ReadOnlyNote() {
+  const t = useTranslations("headDashboard");
+  return (
+    <span className="text-compact text-[var(--color-muted-foreground)]">{t("queue.readOnly")}</span>
+  );
+}
+
 export function LeadPrimaryAction({
   lead,
   reportId,
   onMutated,
 }: LeadQueueActionsProps): JSX.Element {
-  const t = useTranslations("headDashboard");
   const action = primaryAction(lead);
   if (action === "review" || action === "open") {
     return (
@@ -95,23 +101,21 @@ export function LeadPrimaryAction({
       />
     );
   }
-  return (
-    <span className="text-compact text-[var(--color-muted-foreground)]">{t("queue.readOnly")}</span>
-  );
+  return <ReadOnlyNote />;
+}
+
+function requestChangesTarget(lead: LeadInfo): SecondaryActionState["requestChanges"] {
+  if (!lead.actions.canRequestChanges) return null;
+  if (lead.reportSectionId === undefined || lead.version === undefined) return null;
+  return { reportSectionId: lead.reportSectionId, version: lead.version };
 }
 
 function secondaryActionState(lead: LeadInfo): SecondaryActionState {
   const primary = primaryAction(lead);
-  const requestChanges =
-    lead.actions.canRequestChanges &&
-    lead.reportSectionId !== undefined &&
-    lead.version !== undefined
-      ? { reportSectionId: lead.reportSectionId, version: lead.version }
-      : null;
   return {
     showOpen: lead.actions.canOpen && primary !== "open",
     showRemind: lead.actions.canRemind && primary !== "remind",
-    requestChanges,
+    requestChanges: requestChangesTarget(lead),
     revokeSectionId:
       lead.actions.canRevoke && lead.reportSectionId !== undefined ? lead.reportSectionId : null,
   };
@@ -126,14 +130,33 @@ function hasSecondaryAction(actions: SecondaryActionState): boolean {
   );
 }
 
-function SecondaryActionSet({
-  actions,
-  lead,
-  reportId,
-  onMutated,
-}: LeadQueueActionsProps & {
+type SecondaryActionSetProps = LeadQueueActionsProps & {
   readonly actions: SecondaryActionState;
-}) {
+};
+
+function SectionActions({ actions, lead, onMutated }: Omit<SecondaryActionSetProps, "reportId">) {
+  return (
+    <>
+      {actions.requestChanges ? (
+        <RequestChangesButton
+          reportSectionId={actions.requestChanges.reportSectionId}
+          version={actions.requestChanges.version}
+          leadName={lead.name}
+          onMutated={onMutated}
+        />
+      ) : null}
+      {actions.revokeSectionId ? (
+        <RevokeLeadButton
+          reportSectionId={actions.revokeSectionId}
+          leadName={lead.name}
+          onMutated={onMutated}
+        />
+      ) : null}
+    </>
+  );
+}
+
+function SecondaryActionSet({ actions, lead, reportId, onMutated }: SecondaryActionSetProps) {
   const t = useTranslations("headDashboard");
   return (
     <div
@@ -153,21 +176,7 @@ function SecondaryActionSet({
           inDetail
         />
       ) : null}
-      {actions.requestChanges ? (
-        <RequestChangesButton
-          reportSectionId={actions.requestChanges.reportSectionId}
-          version={actions.requestChanges.version}
-          leadName={lead.name}
-          onMutated={onMutated}
-        />
-      ) : null}
-      {actions.revokeSectionId ? (
-        <RevokeLeadButton
-          reportSectionId={actions.revokeSectionId}
-          leadName={lead.name}
-          onMutated={onMutated}
-        />
-      ) : null}
+      <SectionActions actions={actions} lead={lead} onMutated={onMutated} />
     </div>
   );
 }

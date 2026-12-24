@@ -44,26 +44,30 @@ interface UseDecisionEditDialogResult {
   impactRef: RefObject<HTMLTextAreaElement | null>;
 }
 
-export function useDecisionEditDialog(
-  args: UseDecisionEditDialogArgs,
-): UseDecisionEditDialogResult {
-  const { decision, onCancel } = args;
-  const t = useTranslations("leadPeriod");
-  const locale = useAppLocale();
-
+// Validation-focus targets: on a failed save, focus moves to the first
+// invalid control instead of sitting on the Save button.
+function useDecisionFocusTargets() {
   const dialogSurfaceRef = useRef<HTMLDivElement>(null);
-  // Validation-focus targets: on a failed save, focus moves to the first
-  // invalid control instead of sitting on the Save button.
   const textRef = useRef<HTMLTextAreaElement>(null);
   const impactRef = useRef<HTMLTextAreaElement>(null);
+  return { textRef, impactRef, dialogSurfaceRef };
+}
 
+function useSeededDecisionFields(args: UseDecisionEditDialogArgs) {
   const stageMemory = useDraftStageMemory();
   const seedParent = initialDecisionParent(args);
   const seed = {
-    ...resolveDecisionFormSeed(decision, args.defaultOwner),
+    ...resolveDecisionFormSeed(args.decision, args.defaultOwner),
     stageNames: resolveInitialDecisionStageNames(args, seedParent, stageMemory),
   };
   const fields = useDecisionFormState(seed, () => initialDecisionParent(args));
+  return { seed, fields };
+}
+
+function useDecisionDiscardGuard(
+  args: UseDecisionEditDialogArgs,
+  fields: ReturnType<typeof useDecisionFormState>,
+) {
   const snapshot = JSON.stringify([
     fields.text,
     fields.impact,
@@ -72,29 +76,26 @@ export function useDecisionEditDialog(
     fields.stageNames,
   ]);
   const [baseline] = useState(snapshot);
-  const { requestClose, discardDialog } = useDiscardGuard(
-    snapshot !== baseline,
-    onCancel,
-    args.isPending,
-  );
+  return useDiscardGuard(snapshot !== baseline, args.onCancel, args.isPending);
+}
+
+export function useDecisionEditDialog(
+  args: UseDecisionEditDialogArgs,
+): UseDecisionEditDialogResult {
+  const t = useTranslations("leadPeriod");
+  const locale = useAppLocale();
+  const focusTargets = useDecisionFocusTargets();
+  const { seed, fields } = useSeededDecisionFields(args);
+  const { requestClose, discardDialog } = useDecisionDiscardGuard(args, fields);
   const model = deriveDecisionDialogModel(args, fields.parent, fields.stageNames);
 
   function handleSave() {
-    runDecisionSave({
-      input: args,
-      seed,
-      fields,
-      model,
-      focusTargets: { textRef, impactRef, dialogSurfaceRef },
-      locale,
-    });
+    runDecisionSave({ input: args, seed, fields, model, focusTargets, locale });
   }
 
   return {
-    dialogSurfaceRef,
-    headerVerb: decision === null ? t("decision.headerAdd") : t("decision.headerEdit"),
-    textRef,
-    impactRef,
+    ...focusTargets,
+    headerVerb: args.decision === null ? t("decision.headerAdd") : t("decision.headerEdit"),
     ...decisionFieldsView(fields),
     isActivityParent: model.isActivityParent,
     availableStages: model.availableStages,

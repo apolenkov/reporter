@@ -54,6 +54,46 @@ function PeriodSearchInput({
   );
 }
 
+function PeriodRowTitle({
+  period,
+  isPrevious,
+}: {
+  readonly period: ReportPeriod;
+  readonly isPrevious: boolean;
+}) {
+  const t = useTranslations("leadPeriod");
+  return (
+    // The title never truncates: its intrinsic width is the floor, so
+    // when badges do not fit beside it they wrap to the next line.
+    <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm font-semibold">
+      <span className="min-w-fit flex-1">
+        {period.weekLabel} &middot; {period.dateRange}
+      </span>
+      {period.archived && (
+        <Badge tone="neutral" className="shrink-0 px-2">
+          {t("fillFrom.archived")}
+        </Badge>
+      )}
+      {isPrevious && (
+        <Badge tone="brand" className="shrink-0 px-2">
+          {t("fillFrom.latestSubmitted")}
+        </Badge>
+      )}
+    </div>
+  );
+}
+
+function PeriodRowCounts({ period }: { readonly period: ReportPeriod }) {
+  const t = useTranslations("leadPeriod");
+  return (
+    <div className="text-xs text-[var(--color-muted-foreground)]">
+      {t("fillFrom.productCount", { count: period.productCount ?? 0 })} &middot;{" "}
+      {t("fillFrom.itemCount", { count: period.itemCount ?? 0 })} &middot;{" "}
+      {t("fillFrom.riskCount", { count: period.riskCount ?? 0 })}
+    </div>
+  );
+}
+
 function PeriodRowButton({
   period,
   isPrevious,
@@ -63,7 +103,6 @@ function PeriodRowButton({
   readonly isPrevious: boolean;
   readonly onSelect: () => void;
 }) {
-  const t = useTranslations("leadPeriod");
   return (
     <Button
       type="button"
@@ -77,28 +116,8 @@ function PeriodRowButton({
       onClick={onSelect}
     >
       <div className="flex-1">
-        {/* The title never truncates: its intrinsic width is the floor, so
-            when badges do not fit beside it they wrap to the next line. */}
-        <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm font-semibold">
-          <span className="min-w-fit flex-1">
-            {period.weekLabel} &middot; {period.dateRange}
-          </span>
-          {period.archived && (
-            <Badge tone="neutral" className="shrink-0 px-2">
-              {t("fillFrom.archived")}
-            </Badge>
-          )}
-          {isPrevious && (
-            <Badge tone="brand" className="shrink-0 px-2">
-              {t("fillFrom.latestSubmitted")}
-            </Badge>
-          )}
-        </div>
-        <div className="text-xs text-[var(--color-muted-foreground)]">
-          {t("fillFrom.productCount", { count: period.productCount ?? 0 })} &middot;{" "}
-          {t("fillFrom.itemCount", { count: period.itemCount ?? 0 })} &middot;{" "}
-          {t("fillFrom.riskCount", { count: period.riskCount ?? 0 })}
-        </div>
+        <PeriodRowTitle period={period} isPrevious={isPrevious} />
+        <PeriodRowCounts period={period} />
       </div>
     </Button>
   );
@@ -127,62 +146,88 @@ function pastReportsEmptyMessage(archivedHidden: boolean, t: AppTranslator<"lead
   return t("fillFrom.noReportsFound");
 }
 
-export function FillFromDropdownPanel({
-  open,
-  id,
-  pos,
-  panelRef,
-  pastPeriods,
-  filteredPeriods,
-  previousPeriodId,
-  archivedHidden,
-  search,
-  onSearchChange,
-  onSelect,
-}: FillFromDropdownPanelProps): JSX.Element | null {
+type PeriodResultsProps = Omit<FillFromDropdownPanelProps, "open" | "id" | "pos" | "panelRef">;
+
+function PeriodNotice({ children }: { readonly children: string }) {
+  return (
+    <p className="px-2 py-3 text-center text-compact text-[var(--color-muted-foreground)]">
+      {children}
+    </p>
+  );
+}
+
+function PeriodResults(props: PeriodResultsProps) {
+  const { pastPeriods, filteredPeriods, onSelect } = props;
   const t = useTranslations("leadPeriod");
-  if (!open || !pos) return null;
+  return (
+    <>
+      {pastPeriods.length > 0 && (
+        <PeriodSearchInput value={props.search} onChange={props.onSearchChange} />
+      )}
+      <div className="min-h-0 flex-1 space-y-1 overflow-y-auto">
+        {pastPeriods.length === 0 && (
+          <PeriodNotice>{pastReportsEmptyMessage(props.archivedHidden, t)}</PeriodNotice>
+        )}
+        {pastPeriods.length > 0 && filteredPeriods.length === 0 && (
+          <PeriodNotice>{t("fillFrom.noMatch")}</PeriodNotice>
+        )}
+        {filteredPeriods.map((p) => (
+          <PeriodRowButton
+            key={p.id}
+            period={p}
+            isPrevious={p.id === props.previousPeriodId}
+            onSelect={() => onSelect(p)}
+          />
+        ))}
+      </div>
+    </>
+  );
+}
+
+function panelClassName(pos: AnchoredPanelCoordinates) {
+  return cn(
+    "fixed z-[var(--layer-popover)] flex flex-col rounded-xl border border-[var(--color-muted)] bg-[var(--color-popover)] p-3 shadow-lg animate-layer-in",
+    // Grows from the side that touches the trigger.
+    pos.bottom === undefined ? "origin-top" : "origin-bottom",
+  );
+}
+
+function panelStyle(pos: AnchoredPanelCoordinates) {
+  return {
+    top: pos.top,
+    bottom: pos.bottom,
+    left: pos.left,
+    width: pos.width,
+    maxHeight: pos.maxHeight,
+  };
+}
+
+export function FillFromDropdownPanel({
+  panelRef,
+  ...props
+}: FillFromDropdownPanelProps): JSX.Element | null {
+  const { pos } = props;
+  const t = useTranslations("leadPeriod");
+  if (!props.open || !pos) return null;
   return (
     <DocumentBodyPortal>
       <div
-        id={id}
+        id={props.id}
         ref={panelRef}
         role="region"
         aria-label={t("fillFrom.panelLabel")}
-        className={cn(
-          "fixed z-[var(--layer-popover)] flex flex-col rounded-xl border border-[var(--color-muted)] bg-[var(--color-popover)] p-3 shadow-lg animate-layer-in",
-          // Grows from the side that touches the trigger.
-          pos.bottom === undefined ? "origin-top" : "origin-bottom",
-        )}
-        style={{
-          top: pos.top,
-          bottom: pos.bottom,
-          left: pos.left,
-          width: pos.width,
-          maxHeight: pos.maxHeight,
-        }}
+        className={panelClassName(pos)}
+        style={panelStyle(pos)}
       >
-        {pastPeriods.length > 0 && <PeriodSearchInput value={search} onChange={onSearchChange} />}
-        <div className="min-h-0 flex-1 space-y-1 overflow-y-auto">
-          {pastPeriods.length === 0 && (
-            <p className="px-2 py-3 text-center text-compact text-[var(--color-muted-foreground)]">
-              {pastReportsEmptyMessage(archivedHidden, t)}
-            </p>
-          )}
-          {pastPeriods.length > 0 && filteredPeriods.length === 0 && (
-            <p className="px-2 py-3 text-center text-compact text-[var(--color-muted-foreground)]">
-              {t("fillFrom.noMatch")}
-            </p>
-          )}
-          {filteredPeriods.map((p) => (
-            <PeriodRowButton
-              key={p.id}
-              period={p}
-              isPrevious={p.id === previousPeriodId}
-              onSelect={() => onSelect(p)}
-            />
-          ))}
-        </div>
+        <PeriodResults
+          search={props.search}
+          onSearchChange={props.onSearchChange}
+          pastPeriods={props.pastPeriods}
+          filteredPeriods={props.filteredPeriods}
+          previousPeriodId={props.previousPeriodId}
+          archivedHidden={props.archivedHidden}
+          onSelect={props.onSelect}
+        />
       </div>
     </DocumentBodyPortal>
   );

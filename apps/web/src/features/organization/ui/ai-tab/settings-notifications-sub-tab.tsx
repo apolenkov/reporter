@@ -74,19 +74,30 @@ function NotificationReturnedSectionToggle({
   );
 }
 
-function NotificationSaveRow({
-  onSave,
-  isSaving,
-  disabled,
-  showSaved,
-  showNoChanges,
-}: {
+function SavedMark() {
+  const t = useTranslations("adminOrg");
+  return (
+    <span
+      className="flex items-center gap-1 text-sm font-medium text-[var(--color-primary)]"
+      role="status"
+      aria-live="polite"
+    >
+      <CheckIcon />
+      {t("notifications.saved")}
+    </span>
+  );
+}
+
+interface SaveRowProps {
   readonly onSave: () => void;
   readonly isSaving: boolean;
   readonly disabled: boolean;
   readonly showSaved: boolean;
   readonly showNoChanges: boolean;
-}) {
+}
+
+function NotificationSaveRow(props: SaveRowProps) {
+  const { onSave, isSaving, disabled, showSaved, showNoChanges } = props;
   const t = useTranslations("adminOrg");
   const tCommon = useTranslations("common");
   const noChangesId = useId();
@@ -107,76 +118,86 @@ function NotificationSaveRow({
           {tCommon("actions.noChangesHint")}
         </span>
       )}
-      {showSaved && (
-        <span
-          className="flex items-center gap-1 text-sm font-medium text-[var(--color-primary)]"
-          role="status"
-          aria-live="polite"
-        >
-          <CheckIcon />
-          {t("notifications.saved")}
-        </span>
-      )}
+      {showSaved && <SavedMark />}
     </div>
   );
+}
+
+type NotificationPayload = Pick<
+  AppSettings,
+  "notificationFromEmail" | "notifyLeadOnReturnedSection"
+>;
+
+function toPayload(settings: AppSettings): NotificationPayload {
+  return {
+    notificationFromEmail: normalizedEmail(settings.notificationFromEmail),
+    notifyLeadOnReturnedSection: settings.notifyLeadOnReturnedSection,
+  };
+}
+
+function differs(next: NotificationPayload, saved: NotificationPayload): boolean {
+  return (
+    next.notificationFromEmail !== saved.notificationFromEmail ||
+    next.notifyLeadOnReturnedSection !== saved.notifyLeadOnReturnedSection
+  );
+}
+
+function useNotificationsForm(
+  serverSettings: AppSettings,
+  onDirtyChange: ((dirty: boolean) => void) | undefined,
+) {
+  const t = useTranslations("adminOrg");
+  const { draft, setDraft, markClean, isDirty } = useServerSeededDraft<AppSettings>(serverSettings);
+  const [showSaved, setShowSaved] = useState(false);
+  const updateSettingsMut = useUpdateSettingsMut(t("notifications.toastLabel"), () => {
+    markClean();
+    setShowSaved(true);
+  });
+  const payload = toPayload(draft);
+  const isValidEmail = appSettingsUpdateSchema.safeParse(payload).success;
+  const hasChanges = isDirty && differs(payload, toPayload(serverSettings));
+  const isSaving = updateSettingsMut.isPending;
+  useReportDirty(hasChanges, onDirtyChange);
+  return {
+    draft,
+    isValidEmail,
+    hasChanges,
+    isSaving,
+    showSaved,
+    change: (next: Partial<NotificationPayload>) => {
+      setShowSaved(false);
+      setDraft({ ...draft, ...next });
+    },
+    save: () => updateSettingsMut.mutate(payload),
+  };
+}
+
+interface NotificationsSubTabProps {
+  readonly serverSettings: AppSettings;
+  readonly onDirtyChange?: (dirty: boolean) => void;
 }
 
 export function NotificationsSubTab({
   serverSettings,
   onDirtyChange,
-}: {
-  readonly serverSettings: AppSettings;
-  readonly onDirtyChange?: (dirty: boolean) => void;
-}): JSX.Element {
+}: NotificationsSubTabProps): JSX.Element {
   const t = useTranslations("adminOrg");
-  const { draft, setDraft, markClean, isDirty } = useServerSeededDraft<AppSettings>(serverSettings);
-  const [showSaved, setShowSaved] = useState(false);
-
-  const updateSettingsMut = useUpdateSettingsMut(t("notifications.toastLabel"), () => {
-    markClean();
-    setShowSaved(true);
-  });
-
-  const email = normalizedEmail(draft.notificationFromEmail);
-  const payload = {
-    notificationFromEmail: email,
-    notifyLeadOnReturnedSection: draft.notifyLeadOnReturnedSection,
-  };
-  const isValidEmail = appSettingsUpdateSchema.safeParse(payload).success;
-  const hasChanges =
-    isDirty &&
-    (email !== normalizedEmail(serverSettings.notificationFromEmail) ||
-      draft.notifyLeadOnReturnedSection !== serverSettings.notifyLeadOnReturnedSection);
-
-  function handleSave() {
-    updateSettingsMut.mutate(payload);
-  }
-  const isSaving = updateSettingsMut.isPending;
-  useReportDirty(hasChanges, onDirtyChange);
-
+  const form = useNotificationsForm(serverSettings, onDirtyChange);
+  const { isSaving, isValidEmail, hasChanges, showSaved } = form;
   return (
     <fieldset disabled={isSaving} className="min-w-0 max-w-lg space-y-5">
       <p className="text-sm text-[var(--color-muted-foreground)]">{t("notifications.intro")}</p>
-
       <NotificationFromEmailField
-        value={draft.notificationFromEmail ?? ""}
+        value={form.draft.notificationFromEmail ?? ""}
         isValid={isValidEmail}
-        onChange={(notificationFromEmail) => {
-          setShowSaved(false);
-          setDraft({ ...draft, notificationFromEmail });
-        }}
+        onChange={(notificationFromEmail) => form.change({ notificationFromEmail })}
       />
-
       <NotificationReturnedSectionToggle
-        checked={draft.notifyLeadOnReturnedSection}
-        onChange={(notifyLeadOnReturnedSection) => {
-          setShowSaved(false);
-          setDraft({ ...draft, notifyLeadOnReturnedSection });
-        }}
+        checked={form.draft.notifyLeadOnReturnedSection}
+        onChange={(notifyLeadOnReturnedSection) => form.change({ notifyLeadOnReturnedSection })}
       />
-
       <NotificationSaveRow
-        onSave={handleSave}
+        onSave={form.save}
         isSaving={isSaving}
         disabled={isSaving || !isValidEmail || !hasChanges}
         showSaved={showSaved}

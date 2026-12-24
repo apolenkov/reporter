@@ -43,7 +43,7 @@ const settings: AppSettings = {
 const forms = [
   {
     name: "Identity",
-    render: (_settings: AppSettings) => <IdentitySubTab />,
+    render: () => <IdentitySubTab />,
     field: /short name/i,
     save: /save identity/i,
     value: "A1",

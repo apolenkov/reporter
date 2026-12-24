@@ -25,10 +25,8 @@ test("the size budgets apply to production code, lint rules and test setup", asy
   expect(severity(production?.["max-params"])).toBe(0);
 
   const screen = await rulesOf("apps/web/src/shared/ui/report-shell/accordion-section.tsx");
-  expect(screen?.["max-lines-per-function"]).toEqual([
-    2,
-    { max: 80, skipBlankLines: true, skipComments: true },
-  ]);
+  expect(screen?.["max-lines-per-function"]).toEqual([2, { max: 30 }]);
+  expect(screen?.["max-depth"]).toEqual([2, 2]);
 
   for (const [file, lengthSeverity] of [
     ["eslint-config/core.ts", 2],

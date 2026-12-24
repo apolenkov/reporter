@@ -21,6 +21,18 @@ function HeaderTitleSkeleton() {
   );
 }
 
+function ViewerContextSkeleton() {
+  return (
+    <div
+      data-testid="weekly-skeleton-header-context"
+      className="flex h-6 min-w-0 items-center gap-2"
+    >
+      <Skeleton className="h-4 w-44" />
+      <Skeleton className="h-6 w-20 rounded-[var(--radius-pill)]" />
+    </div>
+  );
+}
+
 function HeaderContextSkeleton({
   audience,
   mode,
@@ -28,17 +40,7 @@ function HeaderContextSkeleton({
   readonly audience: "head" | "viewer";
   readonly mode: "form" | "slides";
 }) {
-  if (audience === "viewer") {
-    return (
-      <div
-        data-testid="weekly-skeleton-header-context"
-        className="flex h-6 min-w-0 items-center gap-2"
-      >
-        <Skeleton className="h-4 w-44" />
-        <Skeleton className="h-6 w-20 rounded-[var(--radius-pill)]" />
-      </div>
-    );
-  }
+  if (audience === "viewer") return <ViewerContextSkeleton />;
 
   return (
     <div
@@ -70,6 +72,22 @@ function headerHeightClass(audience: "head" | "viewer", mode: "form" | "slides")
   return "min-h-32 sm:min-h-0";
 }
 
+function HeaderActionsSkeleton({ widths }: { readonly widths: readonly string[] }) {
+  return (
+    <div
+      data-testid="weekly-skeleton-document-actions"
+      className="flex min-w-0 flex-wrap items-center justify-end gap-1.5"
+    >
+      {widths.map((width) => (
+        <Skeleton
+          key={width}
+          className={`h-[var(--toolbar-control-h)] ${width} rounded-[var(--radius-pill)]`}
+        />
+      ))}
+    </div>
+  );
+}
+
 function HeaderSkeleton({
   audience,
   mode,
@@ -96,17 +114,7 @@ function HeaderSkeleton({
         ) : null}
         <HeaderContextSkeleton audience={audience} mode={mode} />
       </div>
-      <div
-        data-testid="weekly-skeleton-document-actions"
-        className="flex min-w-0 flex-wrap items-center justify-end gap-1.5"
-      >
-        {actionWidths.map((width) => (
-          <Skeleton
-            key={width}
-            className={`h-[var(--toolbar-control-h)] ${width} rounded-[var(--radius-pill)]`}
-          />
-        ))}
-      </div>
+      <HeaderActionsSkeleton widths={actionWidths} />
     </header>
   );
 }
@@ -197,6 +205,25 @@ function FormBodySkeleton() {
   );
 }
 
+function BodySkeleton({
+  audience,
+  mode,
+}: {
+  readonly audience: "head" | "viewer";
+  readonly mode: "form" | "slides";
+}) {
+  if (mode === "slides") {
+    const toolbar = audience === "head" ? "none" : "fullscreen";
+    return <SlideSkeleton mode="head" announce={false} toolbar={toolbar} />;
+  }
+  return (
+    <>
+      <FormBodySkeleton />
+      {audience === "viewer" ? <ViewerAcknowledgeSkeleton /> : null}
+    </>
+  );
+}
+
 export function WeeklyReportSkeleton({
   mode = "form",
   audience = "head",
@@ -217,18 +244,7 @@ export function WeeklyReportSkeleton({
     >
       <HeaderSkeleton audience={audience} mode={mode} />
       <ContextToolbarSkeleton />
-      {mode === "slides" ? (
-        <SlideSkeleton
-          mode="head"
-          announce={false}
-          toolbar={audience === "head" ? "none" : "fullscreen"}
-        />
-      ) : (
-        <>
-          <FormBodySkeleton />
-          {audience === "viewer" ? <ViewerAcknowledgeSkeleton /> : null}
-        </>
-      )}
+      <BodySkeleton audience={audience} mode={mode} />
     </div>
   );
 }

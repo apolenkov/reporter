@@ -1,0 +1,386 @@
+{
+  "apps/web/src/app/global-error.test.tsx": {
+    "functional/no-classes": {
+      "count": 1
+    },
+    "functional/no-this-expressions": {
+      "count": 3
+    }
+  },
+  "apps/web/src/app/login-page-controls.tsx": {
+    "max-lines-per-function": {
+      "count": 2
+    },
+    "max-params": {
+      "count": 1
+    }
+  },
+  "apps/web/src/app/login-page-roles/login-page.client.tsx": {
+    "max-lines-per-function": {
+      "count": 2
+    }
+  },
+  "apps/web/src/features/admin/ui/activities-tab.tsx": {
+    "max-lines-per-function": {
+      "count": 3
+    }
+  },
+  "apps/web/src/features/admin/ui/activities-table/activities-table.tsx": {
+    "max-lines-per-function": {
+      "count": 2
+    }
+  },
+  "apps/web/src/features/admin/ui/activities-table/admin-panel-content.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "apps/web/src/features/admin/ui/activities-table/admin-panel.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    },
+    "sonarjs/cognitive-complexity": {
+      "count": 1
+    }
+  },
+  "apps/web/src/features/admin/ui/groups/groups-tab.tsx": {
+    "max-lines-per-function": {
+      "count": 4
+    }
+  },
+  "apps/web/src/features/admin/ui/jobs-tab/products-tab.fixtures.tsx": {
+    "@typescript-eslint/naming-convention": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "apps/web/src/features/admin/ui/products-tab/products-tab.tsx": {
+    "max-lines-per-function": {
+      "count": 4
+    }
+  },
+  "apps/web/src/features/admin/ui/products-tab/products-table.tsx": {
+    "max-lines-per-function": {
+      "count": 2
+    }
+  },
+  "apps/web/src/features/admin/ui/products-tab/settings-tab.fixtures.tsx": {
+    "@typescript-eslint/naming-convention": {
+      "count": 1
+    }
+  },
+  "apps/web/src/features/admin/ui/reminders/reminders-tab/reminders-tab.test.tsx": {
+    "sonarjs/cognitive-complexity": {
+      "count": 1
+    }
+  },
+  "apps/web/src/features/admin/ui/use-products-tab-state/users-tab.tsx": {
+    "max-lines-per-function": {
+      "count": 2
+    }
+  },
+  "apps/web/src/features/dashboard/ui/dashboard-source-slot/lead-summary-table.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "apps/web/src/features/dashboard/ui/reopen-requests-card/reopen-requests-card.tsx": {
+    "max-lines-per-function": {
+      "count": 3
+    }
+  },
+  "apps/web/src/features/dashboard/ui/reopen-requests-card/reopen-requests-paging.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "apps/web/src/features/dashboard/ui/week-page/reopen-kpi-tile.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    },
+    "sonarjs/cognitive-complexity": {
+      "count": 1
+    }
+  },
+  "apps/web/src/features/period/model/head-report-periods.ts": {
+    "max-params": {
+      "count": 1
+    }
+  },
+  "apps/web/src/features/period/model/use-lead-form-fill-from/use-report-history-data.test.tsx": {
+    "max-params": {
+      "count": 1
+    }
+  },
+  "apps/web/src/features/period/ui/periods-action-icon-row/periods-active-section.tsx": {
+    "max-lines-per-function": {
+      "count": 2
+    }
+  },
+  "apps/web/src/features/period/ui/periods-action-icon-row/periods-tab-dialog.tsx": {
+    "max-lines-per-function": {
+      "count": 2
+    },
+    "sonarjs/cognitive-complexity": {
+      "count": 1
+    }
+  },
+  "apps/web/src/features/period/ui/periods-tab/periods-tab.dialogs.test.tsx": {
+    "sonarjs/cognitive-complexity": {
+      "count": 1
+    }
+  },
+  "apps/web/src/features/period/ui/periods-tab/periods-tab.tsx": {
+    "max-lines-per-function": {
+      "count": 3
+    }
+  },
+  "apps/web/src/features/period/ui/periods-tab/report-history-panel.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    },
+    "sonarjs/cognitive-complexity": {
+      "count": 1
+    }
+  },
+  "apps/web/src/features/report-pages/ui/head/head-report-chrome.tsx": {
+    "max-lines-per-function": {
+      "count": 4
+    }
+  },
+  "apps/web/src/features/report-pages/ui/head/head-report-shell.tsx": {
+    "max-lines-per-function": {
+      "count": 3
+    }
+  },
+  "apps/web/src/features/report-pages/ui/lead/shell/lead-status-overview-2/open-work-register.tsx": {
+    "max-lines-per-function": {
+      "count": 3
+    },
+    "sonarjs/cognitive-complexity": {
+      "count": 1
+    }
+  },
+  "apps/web/src/features/report-pages/ui/lead/shell/retained-record-copy-form/retained-record-copy-request.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "apps/web/src/features/report-pages/ui/product/accordion-header.tsx": {
+    "max-lines-per-function": {
+      "count": 2
+    }
+  },
+  "apps/web/src/features/report-pages/ui/weekly/weekly-report-content/weekly-report-page-content.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "apps/web/src/features/report-pages/ui/weekly/weekly-report-content/weekly-report-page-helpers.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    },
+    "sonarjs/cognitive-complexity": {
+      "count": 1
+    }
+  },
+  "apps/web/src/features/report-pages/ui/weekly/weekly-report-content/weekly-report-page-test-harness.tsx": {
+    "@typescript-eslint/consistent-type-imports": {
+      "count": 1
+    },
+    "@typescript-eslint/naming-convention": {
+      "count": 1
+    }
+  },
+  "apps/web/src/features/report-pages/ui/weekly/weekly-report-page-view/weekly-report-page-view.ts": {
+    "max-lines-per-function": {
+      "count": 2
+    }
+  },
+  "apps/web/src/features/report-pages/ui/weekly/weekly-report-page/weekly-report-page.tsx": {
+    "max-lines-per-function": {
+      "count": 3
+    },
+    "sonarjs/cognitive-complexity": {
+      "count": 2
+    }
+  },
+  "apps/web/src/features/report-sections/ui/activity/activity-record-details.tsx": {
+    "max-lines-per-function": {
+      "count": 4
+    }
+  },
+  "apps/web/src/features/report-sections/ui/item-inline-editor/overview-entry-line.tsx": {
+    "max-lines-per-function": {
+      "count": 3
+    },
+    "max-params": {
+      "count": 1
+    }
+  },
+  "apps/web/src/features/report-sections/ui/overview-record-context/overview-unit-records.tsx": {
+    "max-lines-per-function": {
+      "count": 4
+    },
+    "sonarjs/cognitive-complexity": {
+      "count": 2
+    }
+  },
+  "apps/web/src/features/report-sections/ui/status-overview-item-metadata/status-overview-item-title.tsx": {
+    "max-lines-per-function": {
+      "count": 2
+    },
+    "max-params": {
+      "count": 1
+    },
+    "no-param-reassign": {
+      "count": 1
+    },
+    "sonarjs/cognitive-complexity": {
+      "count": 1
+    }
+  },
+  "apps/web/src/features/report-sections/ui/status-overview-outcome-audit/status-overview-row.tsx": {
+    "max-lines-per-function": {
+      "count": 4
+    },
+    "sonarjs/cognitive-complexity": {
+      "count": 1
+    }
+  },
+  "apps/web/src/features/report-sections/ui/week-page/week-records-toggle.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "apps/web/src/features/review/ui/review-acknowledge-bar/review-acknowledge-bar.tsx": {
+    "max-lines-per-function": {
+      "count": 2
+    },
+    "max-params": {
+      "count": 1
+    }
+  },
+  "apps/web/src/features/slides/model/lead-slides-deck-model.ts": {
+    "max-params": {
+      "count": 1
+    }
+  },
+  "apps/web/src/features/slides/model/section-slide-model/slide-density-pagination.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    },
+    "max-params": {
+      "count": 3
+    }
+  },
+  "apps/web/src/features/slides/ui/head-slides-client.tsx": {
+    "max-lines-per-function": {
+      "count": 3
+    },
+    "sonarjs/cognitive-complexity": {
+      "count": 3
+    }
+  },
+  "apps/web/src/features/slides/ui/lead-slides-client.tsx": {
+    "max-lines-per-function": {
+      "count": 3
+    },
+    "sonarjs/cognitive-complexity": {
+      "count": 2
+    }
+  },
+  "apps/web/src/features/slides/ui/lead/lead-slides-deck-view.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "apps/web/src/features/slides/ui/slide-article-grid/slide-article-grid.tsx": {
+    "max-lines-per-function": {
+      "count": 3
+    },
+    "sonarjs/cognitive-complexity": {
+      "count": 1
+    }
+  },
+  "apps/web/src/features/slides/ui/slide-article-grid/slide-article-header.tsx": {
+    "max-lines-per-function": {
+      "count": 3
+    },
+    "max-params": {
+      "count": 1
+    }
+  },
+  "apps/web/src/features/slides/ui/slide-layout/slide-skeleton.tsx": {
+    "max-lines-per-function": {
+      "count": 2
+    },
+    "sonarjs/cognitive-complexity": {
+      "count": 1
+    }
+  },
+  "apps/web/src/features/slides/ui/slide-layout/status-slide-deck.tsx": {
+    "max-lines-per-function": {
+      "count": 3
+    },
+    "sonarjs/cognitive-complexity": {
+      "count": 1
+    }
+  },
+  "apps/web/src/features/slides/ui/use-lead-slides-data/use-lead-slides-data.transition.test.tsx": {
+    "max-params": {
+      "count": 1
+    }
+  },
+  "apps/web/src/features/viewer/ui/derive-viewer-periods.ts": {
+    "max-params": {
+      "count": 1
+    }
+  },
+  "apps/web/src/features/viewer/ui/viewer-report-shell.tsx": {
+    "max-lines-per-function": {
+      "count": 3
+    },
+    "max-params": {
+      "count": 1
+    }
+  },
+  "apps/web/src/i18n/dictionaries/admin-texts.test.tsx": {
+    "functional/no-classes": {
+      "count": 1
+    },
+    "functional/no-this-expressions": {
+      "count": 2
+    }
+  },
+  "apps/web/src/shared/hooks/browser/use-fullscreen.ts": {
+    "max-params": {
+      "count": 1
+    }
+  },
+  "apps/web/src/shared/lib/auth/logout-then-redirect.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "apps/web/src/shared/lib/auth/session-provider.tsx": {
+    "max-lines-per-function": {
+      "count": 2
+    }
+  },
+  "apps/web/src/shared/ui/auth-runtime/error-boundary.tsx": {
+    "functional/no-classes": {
+      "count": 1
+    },
+    "functional/no-this-expressions": {
+      "count": 7
+    }
+  },
+  "apps/web/src/shared/ui/report-shell/reason-tooltip.tsx": {
+    "no-param-reassign": {
+      "count": 1
+    }
+  }
+}

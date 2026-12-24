@@ -6,6 +6,25 @@ import type { JSX } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
 
+function OrgCount({
+  orgCount,
+  showGroupScope,
+}: {
+  readonly orgCount: number;
+  readonly showGroupScope: boolean;
+}) {
+  const t = useTranslations("headDashboard");
+  return (
+    <span>
+      {showGroupScope ? "; " : null}
+      <span>{t("queue.orgCountLabel")}</span>{" "}
+      <span className="whitespace-nowrap">
+        {showGroupScope ? orgCount : t("queue.countReporters", { count: orgCount })}
+      </span>
+    </span>
+  );
+}
+
 export function LeadCountBadge({
   groupTotal,
   orgTotal,
@@ -17,7 +36,6 @@ export function LeadCountBadge({
 }): JSX.Element {
   const t = useTranslations("headDashboard");
   const showOrg = showGroupScope ? orgTotal !== undefined && orgTotal !== groupTotal : true;
-  const orgCount = orgTotal ?? groupTotal;
   return (
     <span className="inline-block min-w-0 max-w-full text-compact text-[var(--color-muted-foreground)]">
       {showGroupScope ? (
@@ -29,13 +47,7 @@ export function LeadCountBadge({
         </span>
       ) : null}
       {showOrg ? (
-        <span>
-          {showGroupScope ? "; " : null}
-          <span>{t("queue.orgCountLabel")}</span>{" "}
-          <span className="whitespace-nowrap">
-            {showGroupScope ? orgCount : t("queue.countReporters", { count: orgCount })}
-          </span>
-        </span>
+        <OrgCount orgCount={orgTotal ?? groupTotal} showGroupScope={showGroupScope} />
       ) : null}
     </span>
   );

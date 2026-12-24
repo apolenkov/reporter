@@ -10,7 +10,7 @@ import {
 import { Check, ChevronDown } from "lucide-react";
 import type { JSX } from "react";
 
-import { useTranslations } from "../../../../i18n/provider";
+import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
 import { useHydratedClient } from "../../../../shared/hooks/browser/use-hydrated-client";
 import { FoldedGroup } from "../../../../shared/ui/layout/folded-group";
 import type { WeeklyProductReport } from "../../../report-sections";
@@ -31,6 +31,52 @@ const FILTERS = [
   { value: "all", labelKey: "page.filterAll" },
 ] as const;
 
+function FilterTrigger({
+  label,
+  disabled,
+}: {
+  readonly label: string;
+  readonly disabled: boolean;
+}) {
+  return (
+    <DropdownMenuTrigger asChild>
+      <Button
+        type="button"
+        variant="ghost"
+        size="touch"
+        disabled={disabled}
+        data-print-hide="true"
+        className="ml-auto text-compact font-semibold text-[var(--color-brand-accent)]"
+      >
+        {label}
+        <ChevronDown aria-hidden="true" className="size-4" />
+      </Button>
+    </DropdownMenuTrigger>
+  );
+}
+
+function FilterItem({
+  filter,
+  selected,
+  onChange,
+}: {
+  readonly filter: (typeof FILTERS)[number];
+  readonly selected: boolean;
+  readonly onChange: (next: SubmissionFilter) => void;
+}) {
+  const t = useTranslations("headReports");
+  return (
+    <DropdownMenuItem
+      aria-current={selected}
+      className="min-h-[var(--touch-target-min)] gap-2"
+      onSelect={() => onChange(filter.value)}
+    >
+      <Check aria-hidden="true" className={selected ? "size-4" : "invisible size-4"} />
+      {t(filter.labelKey)}
+    </DropdownMenuItem>
+  );
+}
+
 /** Which sections the list opens: the submitted ones or all of them. */
 export function SubmissionFilterMenu({
   value,
@@ -44,33 +90,15 @@ export function SubmissionFilterMenu({
   const current = value === "all" ? t("page.filterAll") : t("page.filterSubmitted");
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button
-          type="button"
-          variant="ghost"
-          size="touch"
-          disabled={!hydrated}
-          data-print-hide="true"
-          className="ml-auto text-compact font-semibold text-[var(--color-brand-accent)]"
-        >
-          {current}
-          <ChevronDown aria-hidden="true" className="size-4" />
-        </Button>
-      </DropdownMenuTrigger>
+      <FilterTrigger label={current} disabled={!hydrated} />
       <DropdownMenuContent align="end" aria-label={t("page.filterAria")}>
         {FILTERS.map((filter) => (
-          <DropdownMenuItem
+          <FilterItem
             key={filter.value}
-            aria-current={value === filter.value}
-            className="min-h-[var(--touch-target-min)] gap-2"
-            onSelect={() => onChange(filter.value)}
-          >
-            <Check
-              aria-hidden="true"
-              className={value === filter.value ? "size-4" : "invisible size-4"}
-            />
-            {t(filter.labelKey)}
-          </DropdownMenuItem>
+            filter={filter}
+            selected={value === filter.value}
+            onChange={onChange}
+          />
         ))}
       </DropdownMenuContent>
     </DropdownMenu>
@@ -126,6 +154,52 @@ function ModelRow({
   );
 }
 
+function QuietItem({
+  product,
+  state,
+}: {
+  readonly product: QuietProduct;
+  readonly state: RowState;
+}) {
+  return (
+    <li>
+      {product.row ? (
+        <ModelRow row={product.row} state={state} />
+      ) : (
+        <h3
+          id={anchorOf(state, product.id)}
+          tabIndex={-1}
+          className="m-0 scroll-mt-28 border-t border-[var(--color-border-subtle)] py-2.5 text-compact font-normal [overflow-wrap:anywhere] hyphens-auto focus-visible:outline-2 focus-visible:outline-[var(--color-ring)]"
+        >
+          {product.name}
+        </h3>
+      )}
+    </li>
+  );
+}
+
+function quietNames(products: readonly QuietProduct[], t: AppTranslator<"headReports">): string {
+  return products
+    .map(({ name, otherGroup }) => (otherGroup ? `${name} (${t("page.otherGroup")})` : name))
+    .join(", ");
+}
+
+function QuietList({
+  products,
+  state,
+}: {
+  readonly products: readonly QuietProduct[];
+  readonly state: RowState;
+}) {
+  return (
+    <ul>
+      {products.map((product) => (
+        <QuietItem key={product.id} product={product} state={state} />
+      ))}
+    </ul>
+  );
+}
+
 function QuietProducts({
   products,
   state,
@@ -136,9 +210,7 @@ function QuietProducts({
   const t = useTranslations("headReports");
   if (products.length === 0) return null;
   const label = t("page.noRecords", { count: products.length });
-  const names = products
-    .map(({ name, otherGroup }) => (otherGroup ? `${name} (${t("page.otherGroup")})` : name))
-    .join(", ");
+  const names = quietNames(products, t);
   return (
     <div className="border-t border-[var(--color-border-subtle)]">
       {/* A folded group stays off paper; the names must not. */}
@@ -150,23 +222,7 @@ function QuietProducts({
         defaultExpanded={products.some(({ id }) => id === state.focusedProductId)}
         revealIds={products.map((product) => anchorOf(state, product.id))}
       >
-        <ul>
-          {products.map((product) => (
-            <li key={product.id}>
-              {product.row ? (
-                <ModelRow row={product.row} state={state} />
-              ) : (
-                <h3
-                  id={anchorOf(state, product.id)}
-                  tabIndex={-1}
-                  className="m-0 scroll-mt-28 border-t border-[var(--color-border-subtle)] py-2.5 text-compact font-normal [overflow-wrap:anywhere] hyphens-auto focus-visible:outline-2 focus-visible:outline-[var(--color-ring)]"
-                >
-                  {product.name}
-                </h3>
-              )}
-            </li>
-          ))}
-        </ul>
+        <QuietList products={products} state={state} />
       </FoldedGroup>
     </div>
   );

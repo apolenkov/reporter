@@ -16,6 +16,19 @@ import {
 import { Gutter, Rail, RankMark, StatusBadge } from "./accordion-row-primitives";
 import { CSS, itemRailTone, ROW_GRID, severityRailTone } from "./accordion-tokens";
 
+function RankedItemContent({ item }: { readonly item: WeeklyReportItem }): JSX.Element {
+  if (item.priorityRank == null) return <ItemRecordContent item={item} />;
+  return (
+    <div className="flex min-w-0 flex-wrap items-start gap-2">
+      <RankMark rank={item.priorityRank} />
+      {/* The text drops under the badge before it gets narrower than 12rem. */}
+      <div className="min-w-0 grow basis-48">
+        <ItemRecordContent item={item} />
+      </div>
+    </div>
+  );
+}
+
 export function ItemRow({
   item,
   index,
@@ -35,17 +48,7 @@ export function ItemRow({
       </span>
       <Rail tone={item.resolution ? CSS.muted : itemRailTone(item.status)} />
       <Gutter stage={item.stage} owner={item.owner} />
-      {item.priorityRank != null ? (
-        <div className="flex min-w-0 flex-wrap items-start gap-2">
-          <RankMark rank={item.priorityRank} />
-          {/* The text drops under the badge before it gets narrower than 12rem. */}
-          <div className="min-w-0 grow basis-48">
-            <ItemRecordContent item={item} />
-          </div>
-        </div>
-      ) : (
-        <ItemRecordContent item={item} />
-      )}
+      <RankedItemContent item={item} />
       {item.resolution ? <span aria-hidden="true" /> : <StatusBadge status={item.status} />}
     </div>
   );

@@ -1,11 +1,9 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { useContext, useMemo, useState } from "react";
 
 import { type AppTranslator, useAppLocale, useTranslations } from "../../../../i18n/provider";
-import { useQueryErrorHandler } from "../../../../shared/hooks/query/use-query-error-handler";
 import { SessionContext } from "../../../../shared/lib/auth/session-provider";
 import { invalidateReview } from "../../../../shared/lib/query/cache-keys";
-import { useWasQueryHydratedThisNavigation } from "../../../../shared/lib/query/server-hydration-boundary";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
 import type { ReviewMode, SubmissionFilter } from "../../../review";
 import { isSubmittedReviewableSection } from "../../../review";
@@ -25,6 +23,12 @@ import {
   buildWeeklyReportPageView,
   type WeeklyReportPageView,
 } from "./weekly-report-page-view/weekly-report-page-view";
+import {
+  freshActiveReportId,
+  type ReportData,
+  useWeeklyReportQuery,
+  type WeeklyReportQueryState,
+} from "./weekly-report-query-transition/use-weekly-report-query";
 
 interface UseWeeklyReportPageParams {
   readonly reportId?: string | undefined;
@@ -78,58 +82,29 @@ export type WeeklyReportPageState =
       readonly stale: (RefreshState & { readonly updatedAt: number }) | null;
     } & WeeklyReportPageView);
 
-// Scope to reportId when given; otherwise the session's active period.
-function useWeeklyReportQuery(reportId: string | undefined, focusedAuthorId: string | null) {
-  const trpc = useTRPC();
-  const queryClient = useQueryClient();
-  const options = trpc.weeklyReport.get.queryOptions(reportId ? { reportId } : {});
-  const queryKeyId = JSON.stringify(options.queryKey);
-  const hydratedNow = useWasQueryHydratedThisNavigation(queryClient, options.queryKey);
-  const [hydration] = useState(() => ({
-    queryKey: queryKeyId,
-    hydrated: hydratedNow,
-  }));
-  const hydratedOnMount = hydration.queryKey === queryKeyId && hydration.hydrated;
-  const weeklyQ = useQuery({
-    ...options,
-    // The active-period alias can change while its cached report remains fresh;
-    // fresh server data for this navigation already answers that question.
-    ...(reportId || hydratedOnMount ? {} : { staleTime: 0 }),
-  });
-  useQueryErrorHandler(weeklyQ, {
-    event: "weeklyReport.get.load_failed",
-    component: "WeeklyReportPage",
-    procedure: "weeklyReport.get",
-    context: { reportId: reportId ?? null, authorId: focusedAuthorId },
-  });
-  // `reportData` narrows off `no-period` / undefined so every downstream
-  // consumer sees only loaded, active report data.
-  const reportData = weeklyQ.data && weeklyQ.data.status !== "no-period" ? weeklyQ.data : undefined;
-  return { weeklyQ, reportData, hydratedOnMount };
-}
-
 interface WeeklyReportPageViewArgs {
-  readonly reportData: Parameters<typeof buildWeeklyReportPageView>[0] | undefined;
+  readonly reportData: ReportData | undefined;
   readonly scope: "product" | "lead";
   readonly focusedAuthorId: string | null;
   readonly submissionFilter: SubmissionFilter;
 }
 
-function useWeeklyReportPageView({
-  reportData,
-  scope,
-  focusedAuthorId,
-  submissionFilter,
-}: WeeklyReportPageViewArgs): WeeklyReportPageView | null {
+function useSessionViewer() {
+  const sessionState = useContext(SessionContext);
+  return {
+    currentRole: sessionState?.user?.role ?? null,
+    currentUserId: sessionState?.user?.id ?? null,
+  };
+}
+
+// Mapper chain is expensive; omit `reviewMode` so a pure Read|Review toggle
+// reuses the same view-model instead of re-running the full derivation.
+function useWeeklyReportPageView(args: WeeklyReportPageViewArgs): WeeklyReportPageView | null {
+  const { reportData, scope, focusedAuthorId, submissionFilter } = args;
   const locale = useAppLocale();
   const trpc = useTRPC();
   const qc = useQueryClient();
-  const sessionState = useContext(SessionContext);
-  const currentRole = sessionState?.user?.role ?? null;
-  const currentUserId = sessionState?.user?.id ?? null;
-
-  // Mapper chain is expensive; omit `reviewMode` so a pure Read|Review toggle
-  // reuses the same view-model instead of re-running the full derivation.
+  const { currentRole, currentUserId } = useSessionViewer();
   return useMemo(() => {
     if (!reportData) return null;
     return buildWeeklyReportPageView(reportData, {
@@ -163,17 +138,7 @@ function useReportViewPreferences() {
   return { submissionFilter, setSubmissionFilter, reviewMode, setReviewMode };
 }
 
-function readyState({
-  view,
-  submissionFilter,
-  reviewMode,
-  setSubmissionFilter,
-  setReviewMode,
-  mutations,
-  reviewUnavailableNotice,
-  stale,
-  t,
-}: {
+interface ReadyStateArgs {
   readonly view: WeeklyReportPageView;
   readonly submissionFilter: SubmissionFilter;
   readonly reviewMode: ReviewMode;
@@ -183,33 +148,47 @@ function readyState({
   readonly reviewUnavailableNotice: string | null;
   readonly stale: Extract<WeeklyReportPageState, { kind: "ready" }>["stale"];
   readonly t: AppTranslator<"headReports">;
-}): WeeklyReportPageState {
+}
+
+function pageHandlers(args: ReadyStateArgs): WeeklyReportPageHandlers {
+  const { view, mutations, setSubmissionFilter, setReviewMode } = args;
+  return {
+    setSubmissionFilter,
+    setReviewMode,
+    publish: (onSuccess) => mutations.publish(view.reportId, onSuccess),
+    reopen: (onSuccess) => mutations.reopen(view.reportId, onSuccess),
+    archive: (onSuccess) => mutations.archive(view.reportId, onSuccess),
+    restore: () => mutations.restore(view.reportId),
+    clearFailures: mutations.clearFailures,
+  };
+}
+
+function lifecycleState(
+  mutations: WeeklyReportMutations,
+  t: AppTranslator<"headReports">,
+): WeeklyReportPageMutationState {
+  return {
+    isLifecyclePending:
+      mutations.isPublishOrReopenPending ||
+      mutations.isArchivePending ||
+      mutations.isRestorePending,
+    archiveLabel: mutations.isArchivePending ? t("shell.archiving") : t("shell.archive"),
+    restoreLabel: mutations.isRestorePending ? t("shell.restoring") : t("shell.restore"),
+    publishOrReopenFailure: mutations.publishOrReopenFailure,
+    archiveFailure: mutations.archiveFailure,
+  };
+}
+
+function readyState(args: ReadyStateArgs): WeeklyReportPageState {
   return {
     kind: "ready",
-    ...view,
-    submissionFilter,
-    reviewMode,
-    reviewUnavailableNotice,
-    stale,
-    handlers: {
-      setSubmissionFilter,
-      setReviewMode,
-      publish: (onSuccess) => mutations.publish(view.reportId, onSuccess),
-      reopen: (onSuccess) => mutations.reopen(view.reportId, onSuccess),
-      archive: (onSuccess) => mutations.archive(view.reportId, onSuccess),
-      restore: () => mutations.restore(view.reportId),
-      clearFailures: mutations.clearFailures,
-    },
-    mutationState: {
-      isLifecyclePending:
-        mutations.isPublishOrReopenPending ||
-        mutations.isArchivePending ||
-        mutations.isRestorePending,
-      archiveLabel: mutations.isArchivePending ? t("shell.archiving") : t("shell.archive"),
-      restoreLabel: mutations.isRestorePending ? t("shell.restoring") : t("shell.restore"),
-      publishOrReopenFailure: mutations.publishOrReopenFailure,
-      archiveFailure: mutations.archiveFailure,
-    },
+    ...args.view,
+    submissionFilter: args.submissionFilter,
+    reviewMode: args.reviewMode,
+    reviewUnavailableNotice: args.reviewUnavailableNotice,
+    stale: args.stale,
+    handlers: pageHandlers(args),
+    mutationState: lifecycleState(args.mutations, args.t),
   };
 }
 
@@ -218,6 +197,25 @@ function reviewUnavailableText(
   t: AppTranslator<"headReports">,
 ): string {
   return authorId ? t("shell.reviewUnavailableSection") : t("shell.reviewUnavailableReport");
+}
+
+type LeadSections = NonNullable<WeeklyReportPageViewArgs["reportData"]>["leadSections"];
+
+// A targeted review needs that author's section; otherwise any reviewable one.
+function isTargetEligible(
+  authorId: string | undefined,
+  view: WeeklyReportPageView,
+  sections: LeadSections,
+): boolean {
+  if (!authorId) return view.canReviewAny;
+  const section = sections.find((candidate) => candidate.authorId === authorId);
+  if (section === undefined) return false;
+  return isSubmittedReviewableSection({ ...section, canReview: section.canReview ?? false });
+}
+
+function isReviewRequested(params: UseWeeklyReportPageParams, localMode: ReviewMode): boolean {
+  if (params.onReviewModeChange) return params.reviewIntent === true;
+  return params.reviewIntent === true || localMode === "review";
 }
 
 function resolveReviewPreference({
@@ -229,26 +227,17 @@ function resolveReviewPreference({
 }: {
   readonly params: UseWeeklyReportPageParams;
   readonly view: WeeklyReportPageView;
-  readonly sections: NonNullable<WeeklyReportPageViewArgs["reportData"]>["leadSections"];
+  readonly sections: LeadSections;
   readonly localMode: ReviewMode;
   readonly t: AppTranslator<"headReports">;
 }) {
-  const targetedSection = sections.find((section) => section.authorId === params.authorId);
-  const targetEligible = params.authorId
-    ? targetedSection !== undefined &&
-      isSubmittedReviewableSection({
-        ...targetedSection,
-        canReview: targetedSection.canReview ?? false,
-      })
-    : view.canReviewAny;
+  const targetEligible = isTargetEligible(params.authorId, view, sections);
   const eligible =
     !view.archived &&
     view.periodStatus !== "published" &&
     view.reviewModel.context !== undefined &&
     targetEligible;
-  const requested = params.onReviewModeChange
-    ? params.reviewIntent === true
-    : params.reviewIntent === true || localMode === "review";
+  const requested = isReviewRequested(params, localMode);
   return {
     reviewMode: requested && eligible ? ("review" as const) : ("read" as const),
     reviewUnavailableNotice:
@@ -256,60 +245,59 @@ function resolveReviewPreference({
   };
 }
 
+function useLoadedReport(params: UseWeeklyReportPageParams, submissionFilter: SubmissionFilter) {
+  const { reportId, redirectToCanonical, canonicalBasePath, scope } = params;
+  const focusedAuthorId = params.authorId ?? null;
+  const query = useWeeklyReportQuery(reportId, focusedAuthorId);
+  useCanonicalReportRedirect({
+    enabled: redirectToCanonical,
+    reportId,
+    resolvedReportId: freshActiveReportId(query),
+    focusedAuthorId,
+    canonicalBasePath,
+  });
+  const { weeklyQ, reportData } = query;
+  useReportDocumentTitle(reportData);
+  const view = useWeeklyReportPageView({ reportData, scope, focusedAuthorId, submissionFilter });
+  return { weeklyQ, reportData, view };
+}
+
+function blockedState(
+  weeklyQ: WeeklyReportQueryState["weeklyQ"],
+  refresh: () => RefreshState,
+): WeeklyReportPageState | null {
+  if (weeklyQ.isPending) return { kind: "loading" };
+  const terminalNotice = resolveTerminalNotice(weeklyQ);
+  if (terminalNotice) return { kind: "notice", notice: terminalNotice };
+  if (weeklyQ.isError && !weeklyQ.data) return { kind: "failed", ...refresh() };
+  return null;
+}
+
 // Discriminated-union return keeps early-return shell semantics: hooks always
 // run; only the final derivation is gated on loaded, non-terminal data.
 export function useWeeklyReportPage(params: UseWeeklyReportPageParams): WeeklyReportPageState {
   const t = useTranslations("headReports");
-  const { reportId, redirectToCanonical, canonicalBasePath, scope } = params;
-  const focusedAuthorId = params.authorId ?? null;
   const mutations = useWeeklyReportMutations();
   const preferences = useReportViewPreferences();
+  const { weeklyQ, reportData, view } = useLoadedReport(params, preferences.submissionFilter);
 
-  const { weeklyQ, reportData, hydratedOnMount } = useWeeklyReportQuery(reportId, focusedAuthorId);
-  useCanonicalReportRedirect({
-    enabled: redirectToCanonical,
-    reportId,
-    resolvedReportId:
-      (weeklyQ.isFetchedAfterMount || hydratedOnMount) &&
-      weeklyQ.isSuccess &&
-      !weeklyQ.isFetching &&
-      weeklyQ.data.status === "active"
-        ? weeklyQ.data.reportId
-        : null,
-    focusedAuthorId,
-    canonicalBasePath,
+  const refresh = () => ({
+    retry: () => void weeklyQ.refetch(),
+    retrying: weeklyQ.isFetching,
   });
-
-  useReportDocumentTitle(reportData);
-  const view = useWeeklyReportPageView({
-    reportData,
-    scope,
-    focusedAuthorId,
-    submissionFilter: preferences.submissionFilter,
-  });
-
-  if (weeklyQ.isPending) return { kind: "loading" };
-
-  const terminalNotice = resolveTerminalNotice(weeklyQ);
-  if (terminalNotice) return { kind: "notice", notice: terminalNotice };
-
-  const refresh = { retry: () => void weeklyQ.refetch(), retrying: weeklyQ.isFetching };
-  if (weeklyQ.isError && !weeklyQ.data) return { kind: "failed", ...refresh };
+  const blocked = blockedState(weeklyQ, refresh);
+  if (blocked) return blocked;
   if (!view) return { kind: "empty" };
 
+  const sections = reportData?.leadSections ?? [];
+  const localMode = preferences.reviewMode;
   return readyState({
     view,
-    stale: weeklyQ.isError ? { ...refresh, updatedAt: weeklyQ.dataUpdatedAt } : null,
+    stale: weeklyQ.isError ? { ...refresh(), updatedAt: weeklyQ.dataUpdatedAt } : null,
     mutations,
     t,
     ...preferences,
-    ...resolveReviewPreference({
-      params,
-      view,
-      sections: reportData?.leadSections ?? [],
-      localMode: preferences.reviewMode,
-      t,
-    }),
+    ...resolveReviewPreference({ params, view, sections, localMode, t }),
     setReviewMode: params.onReviewModeChange ?? preferences.setReviewMode,
   });
 }

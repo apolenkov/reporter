@@ -21,6 +21,28 @@ function tabClass(active: boolean): string {
   }`;
 }
 
+function ScopeTabs({ controls }: { readonly controls: ReportPageControls }) {
+  const t = useTranslations("headReports");
+  const hydrated = useHydratedClient();
+  return (
+    <div role="group" aria-label={t("viewer.recordScopeAria")} className="flex gap-6">
+      {SCOPES.map((scope) => (
+        <Button
+          key={scope.value}
+          type="button"
+          variant="bare"
+          disabled={!hydrated}
+          aria-pressed={controls.scope === scope.value}
+          className={tabClass(controls.scope === scope.value)}
+          onClick={() => controls.setScope(scope.value)}
+        >
+          {t(scope.labelKey)}
+        </Button>
+      ))}
+    </div>
+  );
+}
+
 /** By product or by lead, and reading or reviewing. */
 export function ReportPageTabs({
   controls,
@@ -30,31 +52,13 @@ export function ReportPageTabs({
   readonly review:
     { readonly value: ReviewMode; readonly onChange: (next: ReviewMode) => void } | undefined;
 }): JSX.Element | null {
-  const t = useTranslations("headReports");
-  const hydrated = useHydratedClient();
   if (!controls && !review) return null;
   return (
     <div
       data-print-hide="true"
       className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b border-[var(--color-border-subtle)]"
     >
-      {controls ? (
-        <div role="group" aria-label={t("viewer.recordScopeAria")} className="flex gap-6">
-          {SCOPES.map((scope) => (
-            <Button
-              key={scope.value}
-              type="button"
-              variant="bare"
-              disabled={!hydrated}
-              aria-pressed={controls.scope === scope.value}
-              className={tabClass(controls.scope === scope.value)}
-              onClick={() => controls.setScope(scope.value)}
-            >
-              {t(scope.labelKey)}
-            </Button>
-          ))}
-        </div>
-      ) : null}
+      {controls ? <ScopeTabs controls={controls} /> : null}
       {review ? (
         <div className="max-md:basis-full max-md:py-2 md:-mb-px">
           <ReviewModeToggle value={review.value} onChange={review.onChange} />

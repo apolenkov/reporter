@@ -46,50 +46,78 @@ function WeekArrows({ controls }: { readonly controls: ReportPageControls }) {
   );
 }
 
-/** The week as the title, its neighbours, and what can be done with the report. */
-export function ReportPageHeader(props: ReportPageHeaderProps): JSX.Element {
+function WeekTitle({
+  periodStart,
+  periodLabel,
+}: Pick<ReportPageHeaderProps, "periodStart" | "periodLabel">) {
   const t = useTranslations("headReports");
   const locale = useAppLocale();
-  const { controls, periodStart } = props;
   const range = periodStart ? formatWeekRange(periodStart, locale, new Date()) : "";
+  return (
+    <h1 className="min-w-0 font-[family-name:var(--font-sans)] text-xl font-semibold tracking-tight md:text-2xl">
+      {range ? (
+        <>
+          {/* A phone has room for the dates only, with the menu beside them. */}
+          <span className="max-md:hidden">{t("page.weekWord")} </span>
+          {range}
+        </>
+      ) : (
+        periodLabel
+      )}
+    </h1>
+  );
+}
+
+function HeaderActions({ controls, actions }: Pick<ReportPageHeaderProps, "controls" | "actions">) {
+  return (
+    <div className="ml-auto flex flex-wrap items-center gap-2 max-md:contents">
+      {controls ? (
+        <>
+          <SlidesLink href={controls.slidesHref} className="max-md:hidden" />
+          <span className="max-md:ml-auto">
+            <ReportPageMenu controls={controls} />
+          </span>
+        </>
+      ) : null}
+      <div className="max-md:order-1 max-md:basis-full">
+        <DocumentActionGroup>{actions}</DocumentActionGroup>
+      </div>
+    </div>
+  );
+}
+
+function HeaderStatus({ status }: Pick<ReportPageHeaderProps, "status">) {
+  return (
+    <div className="contents max-md:[&>*]:order-2">
+      <ReportPageStatus
+        periodStatus={status.periodStatus}
+        archived={status.archived}
+        submitted={status.submitted}
+        total={status.total}
+        publicationReadiness={status.publicationReadiness}
+        publication={status.publication}
+      />
+    </div>
+  );
+}
+
+/** The week as the title, its neighbours, and what can be done with the report. */
+export function ReportPageHeader(props: ReportPageHeaderProps): JSX.Element {
+  const { controls } = props;
   return (
     <header
       data-layout-key="weekly-report-header"
       data-layout-stability="position-size"
       className="flex flex-wrap items-center gap-x-3 gap-y-1"
     >
-      <h1 className="min-w-0 font-[family-name:var(--font-sans)] text-xl font-semibold tracking-tight md:text-2xl">
-        {range ? (
-          <>
-            {/* A phone has room for the dates only, with the menu beside them. */}
-            <span className="max-md:hidden">{t("page.weekWord")} </span>
-            {range}
-          </>
-        ) : (
-          props.periodLabel
-        )}
-      </h1>
+      <WeekTitle periodStart={props.periodStart} periodLabel={props.periodLabel} />
       {controls ? (
         <div className="flex items-center" data-print-hide="true">
           <WeekArrows controls={controls} />
         </div>
       ) : null}
-      <div className="ml-auto flex flex-wrap items-center gap-2 max-md:contents">
-        {controls ? (
-          <>
-            <SlidesLink href={controls.slidesHref} className="max-md:hidden" />
-            <span className="max-md:ml-auto">
-              <ReportPageMenu controls={controls} />
-            </span>
-          </>
-        ) : null}
-        <div className="max-md:order-1 max-md:basis-full">
-          <DocumentActionGroup>{props.actions}</DocumentActionGroup>
-        </div>
-      </div>
-      <div className="contents max-md:[&>*]:order-2">
-        <ReportPageStatus {...props.status} />
-      </div>
+      <HeaderActions controls={controls} actions={props.actions} />
+      <HeaderStatus status={props.status} />
       {props.hint === undefined ? null : (
         <p className="basis-full text-compact text-[var(--color-muted-foreground)] max-md:order-2">
           {props.hint}

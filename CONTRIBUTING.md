@@ -72,6 +72,10 @@ integration tests and the browser scenarios of the changed screens:
 ([ADR 0032](docs/adr/0032-each-check-runs-in-one-place.md)). The lint floor is
 zero warnings.
 
+`eslint-suppressions.json` lists the existing violations that ESLint tolerates,
+counted per file and rule. The counts only go down: after a fix run
+`pnpm exec eslint apps/web --prune-suppressions`; never add or raise an entry.
+
 ## Pushing and CI
 
 The canonical remote is [apolenkov/reporter](https://github.com/apolenkov/reporter)

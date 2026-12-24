@@ -34,10 +34,8 @@ interface ItemCardProps {
 
 export function ItemCard(props: ItemCardProps): JSX.Element {
   const { item, risks, publishedLocked = false, readOnly = false } = props;
-  const { displayStatus, isBlocked, isPlanned, alarmLocked, lockAuthorName } = deriveCardStatus(
-    item,
-    risks,
-  );
+  const status = deriveCardStatus(item, risks);
+  const { displayStatus, isBlocked, isPlanned } = status;
   const badge = STATUS_BADGE[displayStatus];
   const locked = readOnly || item.foreign === true;
   const stageTagsState = deriveItemCardStageTags(item);
@@ -46,25 +44,19 @@ export function ItemCard(props: ItemCardProps): JSX.Element {
     <div
       data-testid="item-card"
       className="group relative flex min-w-0 flex-col rounded-md border bg-[var(--color-background)] p-2.5 transition-[border-color,box-shadow,background-color] hover:border-[var(--color-border-strong)] hover:shadow-[0_0.125rem_0.5rem_var(--color-highlight-shadow)]"
-      style={cardContainerStyle({
-        isPlanned,
-        isBlocked,
-      })}
+      style={cardContainerStyle({ isPlanned, isBlocked })}
     >
       <ItemCardHeaderRow
         {...props}
         badge={badge}
         displayStatus={displayStatus}
-        alarmLocked={alarmLocked}
-        lockAuthorName={lockAuthorName}
+        alarmLocked={status.alarmLocked}
+        lockAuthorName={status.lockAuthorName}
         locked={locked}
         publishedLocked={publishedLocked}
       />
-
       <ItemCardText text={item.text} />
-
       {displayStatus === "paused" && <PausedReasonNote reason={item.pausedReason} />}
-
       <ItemCardFooter author={item.author} stageTagsState={stageTagsState} />
     </div>
   );

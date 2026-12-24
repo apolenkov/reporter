@@ -21,6 +21,32 @@ const LINK_LOOK = {
   },
 } as const;
 
+function DesktopNavLink({
+  link,
+  appearance,
+}: {
+  readonly link: ActiveNavLink;
+  readonly appearance: "default" | "quiet";
+}) {
+  const t = useTranslations("nav");
+  const look = LINK_LOOK[appearance];
+  return (
+    <Link
+      href={link.href}
+      scroll={false}
+      title={link.titleKey ? t(link.titleKey) : undefined}
+      className={`inline-flex items-center whitespace-nowrap ${look.base} ${
+        link.active ? look.active : look.idle
+      }`}
+      aria-current={link.active ? "page" : undefined}
+    >
+      {appearance === "default" && <NavIcon href={link.href} />}
+      {t(link.labelKey)}
+      {link.mark ? <NavLinkMarkBadge mark={link.mark} /> : null}
+    </Link>
+  );
+}
+
 // The strip needs about 53rem beside the identity and the actions; below xl the
 // Menu button takes over.
 export function DesktopNav({
@@ -31,27 +57,13 @@ export function DesktopNav({
   readonly appearance?: "default" | "quiet" | undefined;
 }): JSX.Element {
   const t = useTranslations("nav");
-  const look = LINK_LOOK[appearance];
   return (
     <nav
       aria-label={t("menu.mainNavigation")}
       className="hidden xl:flex xl:items-center xl:gap-0.5"
     >
       {links.map((link) => (
-        <Link
-          key={link.href}
-          href={link.href}
-          scroll={false}
-          title={link.titleKey ? t(link.titleKey) : undefined}
-          className={`inline-flex items-center whitespace-nowrap ${look.base} ${
-            link.active ? look.active : look.idle
-          }`}
-          aria-current={link.active ? "page" : undefined}
-        >
-          {appearance === "default" && <NavIcon href={link.href} />}
-          {t(link.labelKey)}
-          {link.mark ? <NavLinkMarkBadge mark={link.mark} /> : null}
-        </Link>
+        <DesktopNavLink key={link.href} link={link} appearance={appearance} />
       ))}
     </nav>
   );

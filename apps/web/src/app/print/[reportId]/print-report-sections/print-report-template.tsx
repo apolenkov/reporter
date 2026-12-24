@@ -42,6 +42,75 @@ function formatPrintPeriodLabel(
   return joinPeriodLabel(fallback.weekLabel, fallback.dateRange, locale);
 }
 
+function PrintSummary({
+  data,
+  view,
+  activityReports,
+  locale,
+}: {
+  readonly data: WeeklyReportReadModel;
+  readonly view: ReturnType<typeof mapWeeklyReport>;
+  readonly activityReports: ReturnType<typeof buildPrintActivityReports>;
+  readonly locale: AppLocale;
+}) {
+  const summaryReports = [...view.products, ...activityReports];
+  const blockedCount = summaryReports.filter((report) => report.status === "blocked").length;
+  const atRiskCount = summaryReports.filter((report) => report.status === "at-risk").length;
+  const decisionCount = summaryReports.reduce((sum, report) => sum + report.decisions.length, 0);
+  const includesDrafts = data.leadSections.some((section) => section.status !== "submitted");
+  return (
+    <PrintExecutiveSummary
+      submitted={view.submissionCount}
+      total={view.totalLeads}
+      blockedCount={blockedCount}
+      atRiskCount={atRiskCount}
+      decisionCount={decisionCount}
+      includesDrafts={includesDrafts}
+      locale={locale}
+    />
+  );
+}
+
+function PrintHeading({
+  view,
+  data,
+  organizationName,
+  locale,
+}: {
+  readonly view: ReturnType<typeof mapWeeklyReport>;
+  readonly data: WeeklyReportReadModel;
+  readonly organizationName: string | undefined;
+  readonly locale: AppLocale;
+}) {
+  const t = createTranslatorFor(locale, "sitePrint");
+  return (
+    <PrintReportHeader
+      periodLabel={formatPrintPeriodLabel(data, view.period, locale)}
+      submissionSummary={t("submissionSummary", {
+        submitted: view.submissionCount,
+        total: view.totalLeads,
+      })}
+      organizationName={organizationName}
+      locale={locale}
+    />
+  );
+}
+
+function PrintGeneratedFooter({
+  timeZone,
+  locale,
+}: {
+  readonly timeZone: string;
+  readonly locale: AppLocale;
+}) {
+  return (
+    <PrintReportFooter
+      generatedAt={formatOrganizationMomentWithYear(new Date(), timeZone, locale)}
+      locale={locale}
+    />
+  );
+}
+
 // Server-rendered by design: the renderer's ready contract
 // (data-print-state="ready" + loaded fonts) is satisfied from SSR markup, so
 // PDF conversion never depends on client hydration in the embedded browser.
@@ -50,15 +119,8 @@ export function PrintReportTemplate({
   organizationName,
   locale = "en",
 }: PrintReportTemplateProps): JSX.Element {
-  const t = createTranslatorFor(locale, "sitePrint");
   const view = mapWeeklyReport(data, locale);
   const activityReports = buildPrintActivityReports(data.leadSections, locale);
-  const summaryReports = [...view.products, ...activityReports];
-  const blockedCount = summaryReports.filter((report) => report.status === "blocked").length;
-  const atRiskCount = summaryReports.filter((report) => report.status === "at-risk").length;
-  const decisionCount = summaryReports.reduce((sum, report) => sum + report.decisions.length, 0);
-  const includesDrafts = data.leadSections.some((section) => section.status !== "submitted");
-  const periodLabel = formatPrintPeriodLabel(data, view.period, locale);
   return (
     <>
       <PrintReportStyles />
@@ -68,36 +130,13 @@ export function PrintReportTemplate({
         data-print-state={PRINT_STATE.ready}
         style={{ ...SHELL_STYLE, lineHeight: "1.5", letterSpacing: "-0.01em" }}
       >
-        <PrintReportHeader
-          periodLabel={periodLabel}
-          submissionSummary={t("submissionSummary", {
-            submitted: view.submissionCount,
-            total: view.totalLeads,
-          })}
-          organizationName={organizationName}
-          locale={locale}
-        />
-        <PrintExecutiveSummary
-          submitted={view.submissionCount}
-          total={view.totalLeads}
-          blockedCount={blockedCount}
-          atRiskCount={atRiskCount}
-          decisionCount={decisionCount}
-          includesDrafts={includesDrafts}
-          locale={locale}
-        />
+        <PrintHeading view={view} data={data} organizationName={organizationName} locale={locale} />
+        <PrintSummary data={data} view={view} activityReports={activityReports} locale={locale} />
         <PrintRecordOmissionNotice summary={data.recordOmissions} locale={locale} />
         <PrintPortfolioOverview view={view} locale={locale} />
         <PrintProductReports view={view} locale={locale} />
         <PrintActivityReports reports={activityReports} locale={locale} />
-        <PrintReportFooter
-          generatedAt={formatOrganizationMomentWithYear(
-            new Date(),
-            data.organizationTimeZone ?? "UTC",
-            locale,
-          )}
-          locale={locale}
-        />
+        <PrintGeneratedFooter timeZone={data.organizationTimeZone ?? "UTC"} locale={locale} />
       </main>
     </>
   );

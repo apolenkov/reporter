@@ -89,15 +89,11 @@ describe("HintTooltip onlyWhenClipped", () => {
   it("remeasures when ResizeObserver reports a box change", async () => {
     const user = userEvent.setup();
     const callbacks: ResizeObserverCallback[] = [];
-    class ResizeObserverMock {
-      readonly observe = vi.fn();
-      readonly unobserve = vi.fn();
-      readonly disconnect = vi.fn();
-      constructor(callback: ResizeObserverCallback) {
-        callbacks.push(callback);
-      }
-    }
-    vi.stubGlobal("ResizeObserver", ResizeObserverMock);
+    const resizeObserverMock = vi.fn(function (callback: ResizeObserverCallback) {
+      callbacks.push(callback);
+      return { observe: vi.fn(), unobserve: vi.fn(), disconnect: vi.fn() };
+    });
+    vi.stubGlobal("ResizeObserver", resizeObserverMock);
     try {
       render(
         <HintTooltip content="Full text" onlyWhenClipped>

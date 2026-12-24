@@ -272,7 +272,18 @@ function useEditorFocus(open: boolean) {
   const createdFocus = useRef<OverviewCreatedFocus | null>(null);
   const requestCloseRef = useRef<(() => void) | null>(null);
   const keepOutsideFocus = useRef(false);
-  const rememberFocus = useOverviewFocusReturn(open, createdFocus, keepOutsideFocus);
+  const rememberFocus = useOverviewFocusReturn(open, {
+    takeCreated: () => {
+      const created = createdFocus.current;
+      createdFocus.current = null;
+      return created;
+    },
+    takeKeepOutside: () => {
+      const keep = keepOutsideFocus.current;
+      keepOutsideFocus.current = false;
+      return keep;
+    },
+  });
   return {
     createdFocus,
     requestCloseRef,

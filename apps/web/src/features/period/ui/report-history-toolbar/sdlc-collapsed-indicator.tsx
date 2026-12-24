@@ -24,6 +24,46 @@ interface CollapsedStagesIndicatorProps {
   readonly count: number;
 }
 
+function RevealedStages({
+  reveal,
+  statuses,
+}: Pick<CollapsedStagesIndicatorProps, "reveal" | "statuses">) {
+  return reveal.map((line, idx) => {
+    // Colour each row by stage status (STATUS_CONFIG); status is already
+    // in text/aria-label, so the leading dot is decorative.
+    const status = statuses[idx] ?? "empty";
+    const color = STATUS_CONFIG[status].text;
+    return (
+      <div key={line} className="flex items-center gap-1.5">
+        <span
+          aria-hidden="true"
+          className="inline-block h-1.5 w-1.5 shrink-0 rounded-full"
+          style={{ backgroundColor: color }}
+        />
+        <span style={{ color }}>{line}</span>
+      </div>
+    );
+  });
+}
+
+const COLLAPSED_BUTTON_CLASS =
+  "col-span-full inline-flex min-h-[var(--touch-target-min)] w-full cursor-pointer items-center justify-center rounded-[var(--radius-pill)] border border-dashed px-3 text-compact font-medium lg:col-auto lg:min-h-0 lg:w-auto";
+
+// Light popover surface (scoped override); hideArrow avoids the dark default arrow.
+function RevealedStagesPopup({
+  reveal,
+  statuses,
+}: Pick<CollapsedStagesIndicatorProps, "reveal" | "statuses">) {
+  return (
+    <TooltipContent
+      hideArrow
+      className="border bg-popover text-left text-popover-foreground shadow-md"
+    >
+      <RevealedStages reveal={reveal} statuses={statuses} />
+    </TooltipContent>
+  );
+}
+
 export function CollapsedStagesIndicator({
   reveal,
   statuses,
@@ -31,6 +71,7 @@ export function CollapsedStagesIndicator({
   count,
 }: CollapsedStagesIndicatorProps): JSX.Element {
   const t = useTranslations("leadBoard");
+  const more = t("collapsedStages.more", { count });
   return (
     <Tooltip>
       <TooltipTrigger asChild>
@@ -38,42 +79,14 @@ export function CollapsedStagesIndicator({
           type="button"
           variant="bare"
           data-testid="collapsed-stages-indicator"
-          aria-label={t("collapsedStages.aria", {
-            more: t("collapsedStages.more", { count }),
-            stages: reveal.join(", "),
-          })}
-          className="col-span-full inline-flex min-h-[var(--touch-target-min)] w-full cursor-pointer items-center justify-center rounded-[var(--radius-pill)] border border-dashed px-3 text-compact font-medium lg:col-auto lg:min-h-0 lg:w-auto"
-          style={{
-            height: STAGE_CHIP_BOX_HEIGHT,
-            borderColor: colors.border,
-            color: colors.text,
-          }}
+          aria-label={t("collapsedStages.aria", { more, stages: reveal.join(", ") })}
+          className={COLLAPSED_BUTTON_CLASS}
+          style={{ height: STAGE_CHIP_BOX_HEIGHT, borderColor: colors.border, color: colors.text }}
         >
-          {t("collapsedStages.more", { count })}
+          {more}
         </Button>
       </TooltipTrigger>
-      {/* Light popover surface (scoped override); hideArrow avoids the dark default arrow. */}
-      <TooltipContent
-        hideArrow
-        className="border bg-popover text-left text-popover-foreground shadow-md"
-      >
-        {reveal.map((line, idx) => {
-          // Colour each row by stage status (STATUS_CONFIG); status is already
-          // in text/aria-label, so the leading dot is decorative.
-          const status = statuses[idx] ?? "empty";
-          const color = STATUS_CONFIG[status].text;
-          return (
-            <div key={line} className="flex items-center gap-1.5">
-              <span
-                aria-hidden="true"
-                className="inline-block h-1.5 w-1.5 shrink-0 rounded-full"
-                style={{ backgroundColor: color }}
-              />
-              <span style={{ color }}>{line}</span>
-            </div>
-          );
-        })}
-      </TooltipContent>
+      <RevealedStagesPopup reveal={reveal} statuses={statuses} />
     </Tooltip>
   );
 }

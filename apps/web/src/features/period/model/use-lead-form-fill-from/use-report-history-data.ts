@@ -14,6 +14,7 @@ import {
   isLead as isLeadRole,
   isViewer,
 } from "../../../../shared/lib/auth/role-predicates";
+import type { TRPCProcedureOutput, TRPCProxy } from "../../../../shared/lib/trpc/trpc";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
 import {
   type HistoryEntry,
@@ -39,16 +40,8 @@ export interface HistoryView {
   readonly setIncludeArchive: (nextValue: boolean) => void;
 }
 
-function useHistoryQueryState(role: Role | null) {
+function useLeadHistoryQuery(isLead: boolean) {
   const trpc = useTRPC();
-  const isLead = isLeadRole(role);
-  const usesCompiledHistory = isHeadLike(role) || isViewer(role);
-
-  // History defaults to the current (non-archived) view for every role; the
-  // archive toggle is local state only, never derived from the URL.
-  const [includeArchive, setArchiveScope] = useState(false);
-  const [previousCompiledData, setPreviousCompiledData] = useState<CompiledHistoryResult>();
-
   const historyQ = useInfiniteQuery({
     ...trpc.reports.myHistory.infiniteQueryOptions(
       { limit: 50 },
@@ -56,6 +49,22 @@ function useHistoryQueryState(role: Role | null) {
     ),
     enabled: isLead,
   });
+
+  const { hasNextPage, isError, isFetching, fetchNextPage } = historyQ;
+  useEffect(() => {
+    if (isLead && hasNextPage && !isError && !isFetching) {
+      void fetchNextPage({ cancelRefetch: false });
+    }
+  }, [hasNextPage, isError, isFetching, fetchNextPage, isLead]);
+  return historyQ;
+}
+
+function useCompiledHistoryQuery(usesCompiledHistory: boolean) {
+  const trpc = useTRPC();
+  // History defaults to the current (non-archived) view for every role; the
+  // archive toggle is local state only, never derived from the URL.
+  const [includeArchive, setArchiveScope] = useState(false);
+  const [previousCompiledData, setPreviousCompiledData] = useState<CompiledHistoryResult>();
 
   const compiledHistoryQ = useQuery({
     ...trpc.reports.compiledHistory.queryOptions({ includeArchive }),
@@ -69,28 +78,23 @@ function useHistoryQueryState(role: Role | null) {
     setPreviousCompiledData(compiledData);
     setArchiveScope(nextValue);
   };
+  return { includeArchive, setIncludeArchive, compiledHistoryQ, compiledData };
+}
 
-  const { hasNextPage, isError, isFetching, fetchNextPage } = historyQ;
-  useEffect(() => {
-    if (isLead && hasNextPage && !isError && !isFetching) {
-      void fetchNextPage({ cancelRefetch: false });
-    }
-  }, [hasNextPage, isError, isFetching, fetchNextPage, isLead]);
+function useHistoryQueryState(role: Role | null) {
+  const isLead = isLeadRole(role);
+  const usesCompiledHistory = isHeadLike(role) || isViewer(role);
+  const historyQ = useLeadHistoryQuery(isLead);
+  const compiled = useCompiledHistoryQuery(usesCompiledHistory);
 
-  return {
-    isLead,
-    usesCompiledHistory,
-    includeArchive,
-    setIncludeArchive,
-    historyQ,
-    compiledHistoryQ,
-    compiledData,
-  };
+  return { isLead, usesCompiledHistory, historyQ, ...compiled };
 }
 
 function historyIsLoading(
-  isLead: boolean,
-  usesCompiledHistory: boolean,
+  {
+    isLead,
+    usesCompiledHistory,
+  }: { readonly isLead: boolean; readonly usesCompiledHistory: boolean },
   historyQ: { readonly isLoading: boolean },
   compiledHistoryQ: { readonly isLoading: boolean },
 ): boolean {
@@ -127,35 +131,34 @@ function historyFailure(
   };
 }
 
-// Role selection also applies to cached data from disabled queries.
-export function useHistoryData(role: Role | null): HistoryView {
-  const {
-    isLead,
-    usesCompiledHistory,
-    includeArchive,
-    setIncludeArchive,
-    historyQ,
-    compiledHistoryQ,
-    compiledData: loadedCompiledData,
-  } = useHistoryQueryState(role);
-  const locale = useAppLocale();
-  const dataUpdatedAt = isLead ? historyQ.dataUpdatedAt : compiledHistoryQ.dataUpdatedAt;
-  // Relative labels use the query's own update time, so the hydrated server
-  // and client renders read the same clock.
-  const now = useMemo(
-    () => (dataUpdatedAt > 0 ? new Date(dataUpdatedAt) : new Date()),
-    [dataUpdatedAt],
-  );
+interface HistoryClock {
+  readonly now: Date;
+  readonly locale: ReturnType<typeof useAppLocale>;
+}
 
+interface HistoryFigures {
+  readonly entries: readonly HistoryEntry[];
+  readonly archiveCount: number;
+  readonly streak: number;
+}
+
+interface LeadHistorySource {
+  readonly isLead: boolean;
+  readonly includeArchive: boolean;
+  readonly pages: readonly TRPCProcedureOutput<TRPCProxy["reports"]["myHistory"]>[] | undefined;
+}
+
+function useLeadHistoryFigures(
+  { isLead, includeArchive, pages }: LeadHistorySource,
+  { now, locale }: HistoryClock,
+): HistoryFigures {
   const { allEntries, leadStreak } = useMemo(() => {
-    const history = isLead ? (historyQ.data?.pages.flatMap((page) => page.items) ?? []) : [];
+    const history = isLead ? (pages?.flatMap((page) => page.items) ?? []) : [];
     return {
-      allEntries: mapHistoryEntries(
-        history,
-        now,
+      allEntries: mapHistoryEntries(history, now, {
         locale,
-        historyQ.data?.pages[0]?.organizationTimeZone,
-      ),
+        timeZone: pages?.[0]?.organizationTimeZone,
+      }),
       leadStreak: countCompletedWeekStreak(
         history.map(({ periodStart, periodEnd, sectionStatus, reopened }) => ({
           periodStart,
@@ -164,37 +167,66 @@ export function useHistoryData(role: Role | null): HistoryView {
         })),
       ),
     };
-  }, [historyQ.data?.pages, isLead, locale, now]);
+  }, [pages, isLead, locale, now]);
 
   // Personal archive filtering applies locally. Compiled rows follow the server
   // scope, retaining the previous result while that scope loads or fails.
-  const leadEntries = includeArchive ? allEntries : allEntries.filter((entry) => !entry.archived);
+  const entries = includeArchive ? allEntries : allEntries.filter((entry) => !entry.archived);
+  const archiveCount = allEntries.filter((entry) => entry.archived).length;
+  return { entries, archiveCount, streak: leadStreak };
+}
 
-  const compiledData = usesCompiledHistory ? loadedCompiledData : undefined;
-  const compiledEntries = useMemo(
+function useCompiledFigures(
+  compiledData: CompiledHistoryResult | undefined,
+  { now, locale }: HistoryClock,
+): HistoryFigures {
+  const entries = useMemo(
     () =>
-      mapCompiledHistoryEntries(
-        compiledData?.entries ?? [],
-        now,
+      mapCompiledHistoryEntries(compiledData?.entries ?? [], now, {
         locale,
-        compiledData?.organizationTimeZone,
-      ),
+        timeZone: compiledData?.organizationTimeZone,
+      }),
     [compiledData?.entries, compiledData?.organizationTimeZone, locale, now],
   );
+  return {
+    entries,
+    archiveCount: compiledData?.archiveCount ?? 0,
+    streak: compiledData?.completedStreak ?? 0,
+  };
+}
+
+// Relative labels use the query's own update time, so the hydrated server
+// and client renders read the same clock.
+function useHistoryClock(dataUpdatedAt: number): HistoryClock {
+  const locale = useAppLocale();
+  const now = useMemo(
+    () => (dataUpdatedAt > 0 ? new Date(dataUpdatedAt) : new Date()),
+    [dataUpdatedAt],
+  );
+  return { now, locale };
+}
+
+// Role selection also applies to cached data from disabled queries.
+export function useHistoryData(role: Role | null): HistoryView {
+  const state = useHistoryQueryState(role);
+  const { isLead, usesCompiledHistory, historyQ, compiledHistoryQ, includeArchive } = state;
+  const clock = useHistoryClock(isLead ? historyQ.dataUpdatedAt : compiledHistoryQ.dataUpdatedAt);
+  const lead = useLeadHistoryFigures(
+    { isLead, includeArchive, pages: historyQ.data?.pages },
+    clock,
+  );
+  const compiledData = usesCompiledHistory ? state.compiledData : undefined;
+  const compiled = useCompiledFigures(compiledData, clock);
   const leadFailure = isLead ? historyFailure(historyQ, historyQ) : null;
   const failure = usesCompiledHistory ? historyFailure(compiledHistoryQ, null) : leadFailure;
 
   return {
     isLead,
-    entries: isLead ? leadEntries : compiledEntries,
-    archiveCount: isLead
-      ? allEntries.filter((entry) => entry.archived).length
-      : (compiledData?.archiveCount ?? 0),
-    streak: isLead ? leadStreak : (compiledData?.completedStreak ?? 0),
+    ...(isLead ? lead : compiled),
     truncated: compiledData?.truncated === true,
     failure,
-    isLoading: historyIsLoading(isLead, usesCompiledHistory, historyQ, compiledHistoryQ),
+    isLoading: historyIsLoading(state, historyQ, compiledHistoryQ),
     includeArchive,
-    setIncludeArchive,
+    setIncludeArchive: state.setIncludeArchive,
   };
 }

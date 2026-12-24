@@ -64,8 +64,8 @@ const failed = { ...ready, error: new Error("offline"), isError: true };
 function weekReport(deadlineInDays = 2): WeeklyReportReadModel {
   return {
     ...queueReport([
-      queueSection(queueLeadId(1), "Anna Lead", "submitted", { canReview: true }),
-      queueSection(queueLeadId(2), "Boris Lead", "submitted", { canReview: true }),
+      queueSection(queueLeadId(1), "Anna Lead", { status: "submitted", canReview: true }),
+      queueSection(queueLeadId(2), "Boris Lead", { status: "submitted", canReview: true }),
       queueSection(queueLeadId(3), "Clara Lead", "draft"),
     ]),
     deadline: new Date(Date.now() + deadlineInDays * DAY_MS),

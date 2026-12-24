@@ -95,6 +95,13 @@ function FillFromEntry({
   );
 }
 
+function archiveToggle(view: ReadyView): JSX.Element | undefined {
+  if (!view.viewModel.hasArchivedPeriods) return undefined;
+  return (
+    <ArchiveToggle checked={view.showArchivePeriods} onChange={view.onShowArchivePeriodsChange} />
+  );
+}
+
 function WeekPicker({
   view,
   fallbackPeriodLabel,
@@ -116,16 +123,30 @@ function WeekPicker({
         fallbackLabel={fallbackPeriodLabel}
         showLeadSubmissionMarkers
         leadSubmittedAt={data.byPeriodData?.section.submittedAt ?? null}
-        trailingControls={
-          viewModel.hasArchivedPeriods ? (
-            <ArchiveToggle
-              checked={view.showArchivePeriods}
-              onChange={view.onShowArchivePeriodsChange}
-            />
-          ) : undefined
-        }
+        trailingControls={archiveToggle(view)}
       />
     </div>
+  );
+}
+
+function ViewPreferences({ view }: { readonly view: ReadyView }): JSX.Element {
+  const { user } = useSession();
+  return (
+    <>
+      <RecordVisibilityToggle
+        value={view.data.toolbarVisibility}
+        onChange={view.data.onRecordVisibilityChange}
+        labels="always"
+      />
+      {canShowLeadReportAssistant(user?.role) ? <LeadReportAssistantLazy asMenuLine /> : null}
+    </>
+  );
+}
+
+function PasteHint(): JSX.Element {
+  const tg = useTranslations("guided");
+  return (
+    <p className="max-w-xs text-compact text-[var(--color-muted-foreground)]">{tg("write.hint")}</p>
   );
 }
 
@@ -144,8 +165,6 @@ function MoreItems({
   readonly showPasteHint: boolean;
 }): JSX.Element {
   const t = useTranslations("leadHeader");
-  const tg = useTranslations("guided");
-  const { user } = useSession();
   return (
     <>
       <Link href={slidesHref} scroll={false} className={`${MENU_LINE_CLASS} md:hidden`}>
@@ -153,38 +172,57 @@ function MoreItems({
       </Link>
       <FillFromEntry view={view} pendingInput={pendingInput} />
       <WeekPicker view={view} fallbackPeriodLabel={fallbackPeriodLabel} />
-      <RecordVisibilityToggle
-        value={view.data.toolbarVisibility}
-        onChange={view.data.onRecordVisibilityChange}
-        labels="always"
-      />
-      {canShowLeadReportAssistant(user?.role) ? <LeadReportAssistantLazy asMenuLine /> : null}
-      {showPasteHint ? (
-        <p className="max-w-xs text-compact text-[var(--color-muted-foreground)]">
-          {tg("write.hint")}
-        </p>
-      ) : null}
+      <ViewPreferences view={view} />
+      {showPasteHint ? <PasteHint /> : null}
       <FullDeadline view={view} />
     </>
   );
 }
 
-export function LeadWeekPageHeader({
-  view,
-  pendingInput,
-  saveStatus,
-  fallbackPeriodLabel,
-  showPasteHint,
-  undo,
-  retry,
-  primary,
-}: LeadWeekPageHeaderProps): JSX.Element {
+function HeaderStateLine({ header }: { readonly header: LeadWeekPageHeaderProps }): JSX.Element {
+  const { view } = header;
+  return (
+    <LeadWeekStateLine
+      viewModel={view.viewModel}
+      isSubmitted={view.isSubmitted}
+      saveStatus={header.saveStatus}
+      pendingInput={header.pendingInput}
+      undo={header.undo}
+      retry={header.retry}
+    />
+  );
+}
+
+function HeaderActions({ header }: { readonly header: LeadWeekPageHeaderProps }): JSX.Element {
   const t = useTranslations("leadHeader");
-  const { title, hint } = useWeekTitle(view, fallbackPeriodLabel);
+  const { view, pendingInput, saveStatus } = header;
   const slidesHref = `${reportHref(view.data.targetReportId)}?mode=slides`;
   // Only the plain "saved" state shortens; anything else must stay readable.
   const savedShort =
     saveStatus === t("autosave.overviewAllSaved") ? t("week.savedShort") : saveStatus;
+  return (
+    <LeadWeekActions
+      saveStatusShort={view.isSubmitted ? undefined : savedShort}
+      slidesHref={slidesHref}
+      more={
+        <LeadWeekMoreMenu>
+          <MoreItems
+            view={view}
+            pendingInput={pendingInput}
+            slidesHref={slidesHref}
+            fallbackPeriodLabel={header.fallbackPeriodLabel}
+            showPasteHint={header.showPasteHint}
+          />
+        </LeadWeekMoreMenu>
+      }
+      primary={header.primary}
+    />
+  );
+}
+
+export function LeadWeekPageHeader(header: LeadWeekPageHeaderProps): JSX.Element {
+  const { view, fallbackPeriodLabel } = header;
+  const { title, hint } = useWeekTitle(view, fallbackPeriodLabel);
   return (
     <LeadWeekHeader
       title={title}
@@ -192,34 +230,8 @@ export function LeadWeekPageHeader({
       arrows={
         <PeriodNavigator parts="arrows" explainLatest periods={view.viewModel.visiblePeriods} />
       }
-      stateLine={
-        <LeadWeekStateLine
-          viewModel={view.viewModel}
-          isSubmitted={view.isSubmitted}
-          saveStatus={saveStatus}
-          pendingInput={pendingInput}
-          undo={undo}
-          retry={retry}
-        />
-      }
-      actions={
-        <LeadWeekActions
-          saveStatusShort={view.isSubmitted ? undefined : savedShort}
-          slidesHref={slidesHref}
-          more={
-            <LeadWeekMoreMenu>
-              <MoreItems
-                view={view}
-                pendingInput={pendingInput}
-                slidesHref={slidesHref}
-                fallbackPeriodLabel={fallbackPeriodLabel}
-                showPasteHint={showPasteHint}
-              />
-            </LeadWeekMoreMenu>
-          }
-          primary={primary}
-        />
-      }
+      stateLine={<HeaderStateLine header={header} />}
+      actions={<HeaderActions header={header} />}
     />
   );
 }

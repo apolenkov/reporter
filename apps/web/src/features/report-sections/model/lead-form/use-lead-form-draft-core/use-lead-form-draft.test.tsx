@@ -16,7 +16,7 @@ import {
   makeDraftMergeSection,
 } from "../draft/lead-form-draft-merge-test-fixtures";
 import type { LeadFormLoadedContext } from "../lead-form-submit-context";
-import { InMemoryLeadFormWriteAdapter } from "../lead-form-write-port/lead-form-write-port.in-memory";
+import { createInMemoryLeadFormWriteAdapter } from "../lead-form-write-port/lead-form-write-port.in-memory";
 import { useLeadFormDraft } from "./use-lead-form-draft";
 import { useLeadFormQuickAdd } from "./use-lead-form-quick-add";
 
@@ -49,7 +49,7 @@ const LOADED: LeadFormLoadedContext = {
 };
 
 function renderDraft(loaded: LeadFormLoadedContext = LOADED, section = makeSection()) {
-  const writePort = new InMemoryLeadFormWriteAdapter({
+  const writePort = createInMemoryLeadFormWriteAdapter({
     saveDraft: () => Promise.resolve({ ...makeSection(), version: 2 }),
     submit: () => Promise.resolve({ ...makeSection(), version: 2 }),
   });

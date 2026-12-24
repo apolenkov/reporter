@@ -30,15 +30,22 @@ export function RequestReopenDialog({
   return <RequestReopenDialogContent {...contentProps} />;
 }
 
-function RequestReopenDialogContent({
-  pending = false,
-  error,
-  onConfirm,
-  onCancel,
-}: Omit<RequestReopenDialogProps, "open">) {
-  const t = useTranslations("leadPeriod");
-  const [reason, setReason] = useState("");
+// The field is disabled while sending, which drops focus; a failed submit
+// hands it back so the lead can retry without re-finding the field.
+function useRefocusAfterSending(pending: boolean): RefObject<HTMLTextAreaElement | null> {
   const reasonRef = useRef<HTMLTextAreaElement>(null);
+  const wasPending = useRef(false);
+  useEffect(() => {
+    if (wasPending.current && !pending) reasonRef.current?.focus();
+    wasPending.current = pending;
+  }, [pending]);
+  return reasonRef;
+}
+
+type RequestReopenContentProps = Omit<RequestReopenDialogProps, "open">;
+
+function useReopenReason({ pending = false, onConfirm, onCancel }: RequestReopenContentProps) {
+  const [reason, setReason] = useState("");
   const trimmedReason = reason.trim();
   const characterCount = Array.from(trimmedReason).length;
   const isTooLong = characterCount > MAX_REOPEN_REASON_LENGTH;
@@ -49,19 +56,46 @@ function RequestReopenDialogContent({
     onCancel,
     pending,
   );
-
-  // The field is disabled while sending, which drops focus; a failed submit
-  // hands it back so the lead can retry without re-finding the field.
-  const wasPending = useRef(false);
-  useEffect(() => {
-    if (wasPending.current && !pending) reasonRef.current?.focus();
-    wasPending.current = pending;
-  }, [pending]);
+  const reasonRef = useRefocusAfterSending(pending);
 
   function handleConfirm() {
     if (pending || isTooLong) return;
     onConfirm(trimmedReason.length > 0 ? trimmedReason : undefined);
   }
+
+  const field = { reason, setReason, characterCount, reasonRef };
+  return { ...field, isTooLong, requestClose, discardDialog, handleConfirm };
+}
+
+interface ReopenDialogBodyProps {
+  readonly form: ReturnType<typeof useReopenReason>;
+  readonly pending: boolean;
+  readonly error: string | null | undefined;
+}
+
+function ReopenDialogBody({ form, pending, error }: ReopenDialogBodyProps) {
+  const t = useTranslations("leadPeriod");
+  const { reason, characterCount, setReason, reasonRef } = form;
+  return (
+    <>
+      <ReopenReasonField
+        reason={reason}
+        characterCount={characterCount}
+        onChange={setReason}
+        pending={pending}
+        error={error}
+        textareaRef={reasonRef}
+      />
+      <p className="mt-3 text-compact text-muted-foreground">{t("requestReopen.footnote")}</p>
+      <OfflineActionStatus pending={pending} />
+    </>
+  );
+}
+
+function RequestReopenDialogContent(props: RequestReopenContentProps) {
+  const { pending = false, error } = props;
+  const t = useTranslations("leadPeriod");
+  const form = useReopenReason(props);
 
   return (
     <>
@@ -69,48 +103,44 @@ function RequestReopenDialogContent({
         title={t("requestReopen.title")}
         description={t("requestReopen.description")}
         pending={pending}
-        onRequestClose={requestClose}
-        onSubmitShortcut={handleConfirm}
+        onRequestClose={form.requestClose}
+        onSubmitShortcut={form.handleConfirm}
         footer={
           <ReopenDialogActions
             pending={pending}
-            sendDisabled={isTooLong}
-            onCancel={requestClose}
-            onConfirm={handleConfirm}
+            sendDisabled={form.isTooLong}
+            onCancel={form.requestClose}
+            onConfirm={form.handleConfirm}
           />
         }
       >
-        <ReopenReasonField
-          reason={reason}
-          characterCount={characterCount}
-          onChange={setReason}
-          pending={pending}
-          error={error}
-          textareaRef={reasonRef}
-        />
-        <p className="mt-3 text-compact text-muted-foreground">{t("requestReopen.footnote")}</p>
-        <OfflineActionStatus pending={pending} />
+        <ReopenDialogBody form={form} pending={pending} error={error} />
       </FormDialog>
-      {discardDialog}
+      {form.discardDialog}
     </>
   );
 }
 
-function ReopenReasonField({
-  reason,
-  characterCount,
-  onChange,
-  pending,
-  error,
-  textareaRef,
-}: {
+interface ReopenReasonFieldProps {
   readonly reason: string;
   readonly characterCount: number;
   readonly onChange: (reason: string) => void;
   readonly pending: boolean;
   readonly error: string | null | undefined;
   readonly textareaRef: RefObject<HTMLTextAreaElement | null>;
-}) {
+}
+
+function ReopenReasonError({ error }: { readonly error: string | null | undefined }) {
+  if (!error) return null;
+  return (
+    <p role="alert" className="mt-2 text-compact text-[var(--color-destructive)]">
+      {error}
+    </p>
+  );
+}
+
+function ReopenReasonField(props: ReopenReasonFieldProps) {
+  const { reason, characterCount, onChange, pending, error, textareaRef } = props;
   const t = useTranslations("leadPeriod");
   return (
     <>
@@ -130,11 +160,7 @@ function ReopenReasonField({
           disabled={pending}
         />
       </div>
-      {error && (
-        <p role="alert" className="mt-2 text-compact text-[var(--color-destructive)]">
-          {error}
-        </p>
-      )}
+      <ReopenReasonError error={error} />
     </>
   );
 }

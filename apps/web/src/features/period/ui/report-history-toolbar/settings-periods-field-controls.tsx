@@ -49,33 +49,17 @@ function useNumberFieldState(args: NumberFieldStateArgs) {
   return { raw, error, handleChange };
 }
 
+interface NumberFieldProps extends NumberFieldStateArgs {
+  readonly label: string;
+  readonly hint: ReactNode;
+}
+
 // Keeps the raw draft text and commits only a parsed in-bounds integer; invalid
 // input surfaces an inline error instead of silently becoming a fallback value
 // (no-fallback policy). onValidityChange lets the parent gate Save on validity.
-export function NumberField({
-  id,
-  label,
-  bounds,
-  value,
-  onChange,
-  hint,
-  onValidityChange,
-}: {
-  readonly id: string;
-  readonly label: string;
-  readonly bounds: IntegerBounds;
-  readonly value: number;
-  readonly onChange: (value: number) => void;
-  readonly hint: ReactNode;
-  readonly onValidityChange?: (id: string, valid: boolean) => void;
-}): JSX.Element {
-  const { raw, error, handleChange } = useNumberFieldState({
-    id,
-    bounds,
-    value,
-    onChange,
-    ...(onValidityChange === undefined ? {} : { onValidityChange }),
-  });
+export function NumberField(field: NumberFieldProps): JSX.Element {
+  const { id, label, hint } = field;
+  const { raw, error, handleChange } = useNumberFieldState(field);
 
   return (
     <Field id={id} label={label} hint={hint} error={error}>
@@ -140,6 +124,31 @@ function workingDayLabel(
   }
 }
 
+function WorkingDayOption({
+  option,
+  checked,
+  onChange,
+}: {
+  readonly option: AppSettings["workingDays"];
+  readonly checked: boolean;
+  readonly onChange: (value: AppSettings["workingDays"]) => void;
+}) {
+  const t = useTranslations("adminPeriod");
+  return (
+    <label className="flex items-center gap-2 text-sm text-[var(--color-foreground)]">
+      <input
+        type="radio"
+        name="working-days"
+        value={option}
+        checked={checked}
+        onChange={() => onChange(option)}
+        className="h-4 w-4 accent-[var(--color-brand-accent)]"
+      />
+      <span>{workingDayLabel(option, t)}</span>
+    </label>
+  );
+}
+
 export function WorkingDaysField({
   value,
   onChange,
@@ -153,20 +162,12 @@ export function WorkingDaysField({
       <legend className={FIELD_LABEL_CLASS}>{t("settings.workingDaysLegend")}</legend>
       <div className="flex flex-col gap-2">
         {WORKING_DAY_VALUES.map((option) => (
-          <label
+          <WorkingDayOption
             key={option}
-            className="flex items-center gap-2 text-sm text-[var(--color-foreground)]"
-          >
-            <input
-              type="radio"
-              name="working-days"
-              value={option}
-              checked={value === option}
-              onChange={() => onChange(option)}
-              className="h-4 w-4 accent-[var(--color-brand-accent)]"
-            />
-            <span>{workingDayLabel(option, t)}</span>
-          </label>
+            option={option}
+            checked={value === option}
+            onChange={onChange}
+          />
         ))}
       </div>
       <p className={FIELD_HINT_CLASS}>{t("settings.workingDaysHint")}</p>

@@ -24,6 +24,30 @@ interface CanonicalRedirectArgs {
 // `resolvedReportId` already decides whether the active report answer is fresh
 // enough for this navigation (a client fetch after mount or server hydration).
 
+const CARRIED_PARAMS = [
+  "mode",
+  "scope",
+  "archive",
+  "feedback",
+  "feedbackUrl",
+  "agentationSession",
+  "agentationAnnotation",
+] as const;
+
+function canonicalQuerySuffix(
+  searchParams: Parameters<typeof getScalarSearchParam>[0],
+  focusedAuthorId: string | null,
+): string {
+  const next = new URLSearchParams();
+  if (focusedAuthorId) next.set("authorId", focusedAuthorId);
+  for (const key of CARRIED_PARAMS) {
+    const value = getScalarSearchParam(searchParams, key);
+    if (value) next.set(key, value);
+  }
+  const query = next.toString();
+  return query ? `?${query}` : "";
+}
+
 // The unpinned entry route resolves to the active report URL once known.
 export function useCanonicalReportRedirect({
   enabled,
@@ -36,25 +60,8 @@ export function useCanonicalReportRedirect({
   const searchParams = useSearchParams();
 
   useEffect(() => {
-    if (!enabled) return;
-    if (reportId) return;
-    if (!resolvedReportId) return;
-    const next = new URLSearchParams();
-    if (focusedAuthorId) next.set("authorId", focusedAuthorId);
-    for (const key of [
-      "mode",
-      "scope",
-      "archive",
-      "feedback",
-      "feedbackUrl",
-      "agentationSession",
-      "agentationAnnotation",
-    ] as const) {
-      const value = getScalarSearchParam(searchParams, key);
-      if (value) next.set(key, value);
-    }
-    const query = next.toString();
-    const querySuffix = query ? `?${query}` : "";
+    if (!enabled || reportId || !resolvedReportId) return;
+    const querySuffix = canonicalQuerySuffix(searchParams, focusedAuthorId);
     router.replace(`${canonicalBasePath}/${resolvedReportId}${querySuffix}`, {
       scroll: false,
     });

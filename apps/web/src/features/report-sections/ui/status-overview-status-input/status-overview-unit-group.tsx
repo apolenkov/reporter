@@ -87,31 +87,15 @@ function ActivityFieldsForm({
   );
 }
 
-function UnitGroupHeader({
-  groupId,
-  label,
-  count,
-  titled,
-}: {
+interface UnitGroupHeaderProps {
   readonly groupId: string;
   readonly label: string;
   readonly count: number;
   /** The week page shows a title only where it tells two groups apart. */
   readonly titled: boolean;
-}) {
-  if (useOverviewLayout() === "week-page")
-    return (
-      <h3
-        id={groupId}
-        className={
-          titled
-            ? "py-2 text-sm font-semibold text-[var(--color-foreground)]"
-            : "sr-only print:not-sr-only"
-        }
-      >
-        {label}
-      </h3>
-    );
+}
+
+function ClassicGroupHeader({ groupId, label, count }: Omit<UnitGroupHeaderProps, "titled">) {
   return (
     <div className="flex items-center justify-between gap-3 bg-[var(--color-surface-muted)] px-4 py-2">
       <h3
@@ -125,18 +109,108 @@ function UnitGroupHeader({
   );
 }
 
-export function UnitGroup({
-  group,
-  idPrefix,
-  overview,
-  lineage,
-  inspectionKey,
-  healthPanelId,
-  onInspect,
-  onCloseHealth,
-}: UnitGroupProps): JSX.Element | null {
+function UnitGroupHeader({ groupId, label, count, titled }: UnitGroupHeaderProps) {
+  if (useOverviewLayout() === "week-page")
+    return (
+      <h3
+        id={groupId}
+        className={
+          titled
+            ? "py-2 text-sm font-semibold text-[var(--color-foreground)]"
+            : "sr-only print:not-sr-only"
+        }
+      >
+        {label}
+      </h3>
+    );
+  return <ClassicGroupHeader groupId={groupId} label={label} count={count} />;
+}
+
+function overviewHandlers(overview: StatusOverviewProps) {
+  return {
+    onEditItem: overview.onEditItem,
+    onEditItemText: overview.onEditItemText,
+    onAddItem: overview.onAddItem,
+    onPasteLines: overview.onPasteLines,
+    onAddRecord: overview.onAddRecord,
+    onPlanItem: overview.onPlanItem,
+    onMoveItem: overview.onMoveItem,
+    onConfirmItem: overview.onConfirmItem,
+    onSetStatus: overview.onSetStatus,
+    onResolvePlan: overview.onResolvePlan,
+    onRestorePlan: overview.onRestorePlan,
+    onVerdict: overview.onVerdict,
+  };
+}
+
+interface UnitEntryProps extends Omit<UnitGroupProps, "group"> {
+  readonly unit: StatusOverviewUnit;
+  readonly panelId: string;
+  readonly disclosure: ActivityFieldsDisclosure;
+}
+
+function fieldsAction({ overview, unit, disclosure }: UnitEntryProps) {
+  if (!canEditActivityFields(overview, unit)) return undefined;
+  return <ActivityFieldsEditButton activityId={unit.id} name={unit.name} disclosure={disclosure} />;
+}
+
+function UnitEntry(props: UnitEntryProps) {
+  const { unit, overview, lineage } = props;
+  return (
+    <div className="min-w-0">
+      <StatusOverviewUnitRow
+        unit={unit}
+        editable={overview.editable}
+        periods={overview.model.periods}
+        health={overview.health?.units.find((entry) => entry.key === unit.key)}
+        healthPanelId={props.healthPanelId}
+        healthExpanded={props.inspectionKey === unit.key}
+        onInspect={props.onInspect}
+        onCloseHealth={props.onCloseHealth}
+        rows={lineage.get(unit.key) ?? []}
+        panelId={props.panelId}
+        pasteStatusByKey={overview.pasteStatusByKey}
+        keptNextStableIds={overview.keptNextStableIds}
+        hidePreviousColumn={overview.hidePreviousColumn}
+        ownedStageStarts={ownedStageStarts(unit, overview)}
+        {...overviewHandlers(overview)}
+        {...stageActions(unit, overview)}
+        {...unitEditors(unit, overview)}
+        headerAction={fieldsAction(props)}
+      />
+      <ActivityFieldsForm overview={overview} unit={unit} disclosure={props.disclosure} />
+    </div>
+  );
+}
+
+// A plain function: it holds no state, and UnitGroup passes its own props through.
+function unitEntries(
+  props: UnitGroupProps,
+  units: readonly StatusOverviewUnit[],
+  disclosure: ActivityFieldsDisclosure,
+) {
+  const { group, idPrefix } = props;
+  return units.map((unit, index) => (
+    <UnitEntry
+      key={unit.key}
+      unit={unit}
+      idPrefix={idPrefix}
+      overview={props.overview}
+      lineage={props.lineage}
+      inspectionKey={props.inspectionKey}
+      healthPanelId={props.healthPanelId}
+      onInspect={props.onInspect}
+      onCloseHealth={props.onCloseHealth}
+      panelId={`${idPrefix}-${group.kind}-${String(index)}`}
+      disclosure={disclosure}
+    />
+  ));
+}
+
+export function UnitGroup(props: UnitGroupProps): JSX.Element | null {
+  const { group, idPrefix, overview, lineage } = props;
   const t = useTranslations("leadOverview");
-  const { model, health } = overview;
+  const { model } = overview;
   const disclosure = useActivityFieldsDisclosure();
   const units = model.units.filter((unit) => unit.kind === group.kind);
   if (units.length === 0) return null;
@@ -156,50 +230,7 @@ export function UnitGroup({
         count={units.length}
         titled={group.kind === "activity" && units.length < model.units.length}
       />
-      {units.map((unit, index) => (
-        <div key={unit.key} className="min-w-0">
-          <StatusOverviewUnitRow
-            unit={unit}
-            editable={overview.editable}
-            periods={model.periods}
-            health={health?.units.find((entry) => entry.key === unit.key)}
-            healthPanelId={healthPanelId}
-            healthExpanded={inspectionKey === unit.key}
-            onInspect={onInspect}
-            onCloseHealth={onCloseHealth}
-            rows={lineage.get(unit.key) ?? []}
-            panelId={`${idPrefix}-${group.kind}-${String(index)}`}
-            onEditItem={overview.onEditItem}
-            onEditItemText={overview.onEditItemText}
-            onAddItem={overview.onAddItem}
-            onPasteLines={overview.onPasteLines}
-            pasteStatusByKey={overview.pasteStatusByKey}
-            keptNextStableIds={overview.keptNextStableIds}
-            hidePreviousColumn={overview.hidePreviousColumn}
-            onAddRecord={overview.onAddRecord}
-            ownedStageStarts={ownedStageStarts(unit, overview)}
-            onPlanItem={overview.onPlanItem}
-            onMoveItem={overview.onMoveItem}
-            onConfirmItem={overview.onConfirmItem}
-            onSetStatus={overview.onSetStatus}
-            {...stageActions(unit, overview)}
-            onResolvePlan={overview.onResolvePlan}
-            onRestorePlan={overview.onRestorePlan}
-            onVerdict={overview.onVerdict}
-            {...unitEditors(unit, overview)}
-            headerAction={
-              canEditActivityFields(overview, unit) ? (
-                <ActivityFieldsEditButton
-                  activityId={unit.id}
-                  name={unit.name}
-                  disclosure={disclosure}
-                />
-              ) : undefined
-            }
-          />
-          <ActivityFieldsForm overview={overview} unit={unit} disclosure={disclosure} />
-        </div>
-      ))}
+      {unitEntries(props, units, disclosure)}
     </section>
   );
 }

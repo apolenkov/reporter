@@ -35,53 +35,73 @@ export function PauseReasonDialog({
   return <PauseReasonDialogContent {...contentProps} />;
 }
 
+function usePauseReasonDraft(initialReason: string, onCancel: () => void) {
+  const locale = useAppLocale();
+  const [reason, setReason] = useState(initialReason);
+  const trimmed = reason.trim();
+  const guard = useDiscardGuard(trimmed !== initialReason.trim(), onCancel);
+  const pauseReasonError = getPauseReasonError(trimmed, locale);
+  return {
+    reason,
+    setReason,
+    trimmed,
+    pauseReasonError,
+    // Blank still means "not entered yet"; only a typed invalid value is flagged
+    // before confirm, while the item editor reports the required message on save.
+    visibleError: trimmed.length === 0 ? undefined : pauseReasonError,
+    // The counter must measure the value Pause actually confirms: whitespace the
+    // trim discards neither reaches the server nor counts against the limit.
+    savedReasonCharacterCount: Array.from(trimmed).length,
+    requestClose: guard.requestClose,
+    discardDialog: guard.discardDialog,
+  };
+}
+
+interface PauseReasonFormProps {
+  readonly preview: string;
+  readonly draft: ReturnType<typeof usePauseReasonDraft>;
+  readonly onConfirm: (reason: string) => void;
+}
+
+function PauseReasonForm({ preview, draft, onConfirm }: PauseReasonFormProps) {
+  const t = useTranslations("leadPeriod");
+  return (
+    <FormDialog
+      title={t("pause.title")}
+      size="sm"
+      onRequestClose={draft.requestClose}
+      footer={
+        <PauseReasonActions
+          canConfirm={draft.pauseReasonError === undefined}
+          onCancel={draft.requestClose}
+          onConfirm={() => onConfirm(draft.trimmed)}
+        />
+      }
+    >
+      <p className="rounded-md border border-muted bg-surface-hover px-3 py-2 text-sm font-medium break-words text-foreground">
+        {preview}
+      </p>
+      <PauseReasonField
+        reason={draft.reason}
+        characterCount={draft.savedReasonCharacterCount}
+        onReasonChange={draft.setReason}
+        error={draft.visibleError}
+      />
+    </FormDialog>
+  );
+}
+
 function PauseReasonDialogContent({
   preview,
   initialReason = "",
   onConfirm,
   onCancel,
 }: Omit<PauseReasonDialogProps, "open">) {
-  const t = useTranslations("leadPeriod");
-  const locale = useAppLocale();
-  const [reason, setReason] = useState(initialReason);
-  const trimmed = reason.trim();
-  const { requestClose, discardDialog } = useDiscardGuard(
-    trimmed !== initialReason.trim(),
-    onCancel,
-  );
-  const pauseReasonError = getPauseReasonError(trimmed, locale);
-  // Blank still means "not entered yet"; only a typed invalid value is flagged
-  // before confirm, while the item editor reports the required message on save.
-  const visibleError = trimmed.length === 0 ? undefined : pauseReasonError;
-  // The counter must measure the value Pause actually confirms: whitespace the
-  // trim discards neither reaches the server nor counts against the limit.
-  const savedReasonCharacterCount = Array.from(trimmed).length;
-
+  const draft = usePauseReasonDraft(initialReason, onCancel);
   return (
     <>
-      <FormDialog
-        title={t("pause.title")}
-        size="sm"
-        onRequestClose={requestClose}
-        footer={
-          <PauseReasonActions
-            canConfirm={pauseReasonError === undefined}
-            onCancel={requestClose}
-            onConfirm={() => onConfirm(trimmed)}
-          />
-        }
-      >
-        <p className="rounded-md border border-muted bg-surface-hover px-3 py-2 text-sm font-medium break-words text-foreground">
-          {preview}
-        </p>
-        <PauseReasonField
-          reason={reason}
-          characterCount={savedReasonCharacterCount}
-          onReasonChange={setReason}
-          error={visibleError}
-        />
-      </FormDialog>
-      {discardDialog}
+      <PauseReasonForm preview={preview} draft={draft} onConfirm={onConfirm} />
+      {draft.discardDialog}
     </>
   );
 }

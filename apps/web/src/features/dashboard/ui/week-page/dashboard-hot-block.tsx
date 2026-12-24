@@ -18,6 +18,22 @@ interface DashboardHotBlockProps {
   readonly onExpandedChange?: ((expanded: boolean) => void) | undefined;
 }
 
+function HotEscalations({ items, source, expanded, onExpandedChange }: DashboardHotBlockProps) {
+  const t = useTranslations("headDashboard");
+  return (
+    <DashboardSourceSlot
+      kind="blocked"
+      ready={items !== undefined}
+      source={source}
+      title={t("panels.escalations")}
+    >
+      {items ? (
+        <BlockedAtRiskTable items={items} expanded={expanded} onExpandedChange={onExpandedChange} />
+      ) : null}
+    </DashboardSourceSlot>
+  );
+}
+
 /** Risks and return requests in one card; with neither, the card is not shown. */
 export function DashboardHotBlock({
   items,
@@ -34,20 +50,12 @@ export function DashboardHotBlock({
           <h2 className={HOT_TITLE_CLASS}>{t("hot.title")}</h2>
         </div>
       )}
-      <DashboardSourceSlot
-        kind="blocked"
-        ready={items !== undefined}
+      <HotEscalations
+        items={items}
         source={source}
-        title={t("panels.escalations")}
-      >
-        {items ? (
-          <BlockedAtRiskTable
-            items={items}
-            expanded={expanded}
-            onExpandedChange={onExpandedChange}
-          />
-        ) : null}
-      </DashboardSourceSlot>
+        expanded={expanded}
+        onExpandedChange={onExpandedChange}
+      />
       <ReopenRequestsCard timeZone={timeZone} />
     </div>
   );

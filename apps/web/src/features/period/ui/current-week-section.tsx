@@ -91,13 +91,15 @@ function ScrollFadeOverlay() {
   );
 }
 
-export function CurrentWeekSection(props: CurrentWeekSectionProps): JSX.Element {
-  const t = useTranslations("leadBoard");
-  const { items, products, activities } = props;
-  const { readOnly = false, addSignal = 0 } = props;
+interface CurrentWeekDialogState {
+  readonly pause: PauseReasonPrompt;
+  readonly defaultProduct: Product | undefined;
+  readonly dialog: ReturnType<typeof useEditableListDialog<KanbanItem>>;
+  readonly handlers: CurrentWeekItemHandlers;
+}
 
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const canScrollDown = useScrollFade(scrollRef);
+function useCurrentWeekDialog(props: CurrentWeekSectionProps): CurrentWeekDialogState {
+  const { products, activities, readOnly = false, addSignal = 0 } = props;
 
   // The pause-reason prompt lifecycle lives in a hook so
   // a card's Pause button only needs to name the item.
@@ -117,23 +119,75 @@ export function CurrentWeekSection(props: CurrentWeekSectionProps): JSX.Element 
   });
 
   const handlers = createEditableListHandlers(props, dialog);
+  return { pause, defaultProduct, dialog, handlers };
+}
 
-  // Only fall back to the standalone empty-state when there are neither
-  // items nor products to drive a column layout. The scroll container mounts
-  // either way: unmounting it would leave useScrollFade without a node, and
-  // the hook's effect would never re-observe it on the empty→board switch.
-  const empty = isBoardEmpty(items, products, activities);
+function SectionPauseDialog({ pause }: { readonly pause: PauseReasonPrompt }) {
+  return (
+    <PauseReasonDialog
+      open={pause.pending !== null}
+      preview={pause.pending?.text ?? ""}
+      initialReason={pause.pending?.pausedReason ?? ""}
+      onConfirm={pause.confirm}
+      onCancel={pause.cancel}
+    />
+  );
+}
 
+interface CurrentWeekBoardProps {
+  readonly section: CurrentWeekSectionProps;
+  readonly state: CurrentWeekDialogState;
+}
+
+function CurrentWeekBoard({ section, state }: CurrentWeekBoardProps) {
+  const { items, products, activities, readOnly = false } = section;
+  const { dialog, handlers, pause } = state;
   const locale = useAppLocale();
   // One column per assigned product (including empty) so `+ Add` stays visible.
   // Activity lanes sit below the grid, never as peer product columns.
   const board = splitItemBoard(products, items, { activities, locale });
-  const dialogProps = buildItemDialogProps({
-    section: props,
-    dialog,
-    handlers,
-    week: "current",
-  });
+  const dialogProps = buildItemDialogProps({ section, dialog, handlers, week: "current" });
+
+  return (
+    <>
+      <BoardGrid
+        productColumns={board.productColumns}
+        activityLanes={board.activityLanes}
+        readOnly={readOnly}
+        hasMultipleProducts={products.length > 1}
+        onAdd={dialog.openCreate}
+        renderItem={createItemRenderer({ props: section, handlers, pause })}
+      />
+
+      <ItemDialogStack {...dialogProps} pauseDialog={<SectionPauseDialog pause={pause} />} />
+    </>
+  );
+}
+
+// Only fall back to the standalone empty-state when there are neither
+// items nor products to drive a column layout. The scroll container mounts
+// either way: unmounting it would leave useScrollFade without a node, and
+// the hook's effect would never re-observe it on the empty→board switch.
+function CurrentWeekContent({ section, state }: CurrentWeekBoardProps) {
+  const { items, products, activities, readOnly = false } = section;
+  if (!isBoardEmpty(items, products, activities)) {
+    return <CurrentWeekBoard section={section} state={state} />;
+  }
+  return (
+    <CurrentWeekEmptyState
+      readOnly={readOnly}
+      defaultProduct={state.defaultProduct}
+      onCreate={state.dialog.openCreate}
+    />
+  );
+}
+
+export function CurrentWeekSection(props: CurrentWeekSectionProps): JSX.Element {
+  const t = useTranslations("leadBoard");
+
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const canScrollDown = useScrollFade(scrollRef);
+  const state = useCurrentWeekDialog(props);
 
   return (
     <div className="relative">
@@ -145,37 +199,7 @@ export function CurrentWeekSection(props: CurrentWeekSectionProps): JSX.Element 
         className="max-md:max-h-none max-md:overflow-visible md:max-h-105 md:overflow-y-auto"
         style={{ scrollbarWidth: "thin" }}
       >
-        {empty ? (
-          <CurrentWeekEmptyState
-            readOnly={readOnly}
-            defaultProduct={defaultProduct}
-            onCreate={dialog.openCreate}
-          />
-        ) : (
-          <>
-            <BoardGrid
-              productColumns={board.productColumns}
-              activityLanes={board.activityLanes}
-              readOnly={readOnly}
-              hasMultipleProducts={products.length > 1}
-              onAdd={dialog.openCreate}
-              renderItem={createItemRenderer({ props, handlers, pause })}
-            />
-
-            <ItemDialogStack
-              {...dialogProps}
-              pauseDialog={
-                <PauseReasonDialog
-                  open={pause.pending !== null}
-                  preview={pause.pending?.text ?? ""}
-                  initialReason={pause.pending?.pausedReason ?? ""}
-                  onConfirm={pause.confirm}
-                  onCancel={pause.cancel}
-                />
-              }
-            />
-          </>
-        )}
+        <CurrentWeekContent section={props} state={state} />
       </div>
       {canScrollDown && <ScrollFadeOverlay />}
     </div>

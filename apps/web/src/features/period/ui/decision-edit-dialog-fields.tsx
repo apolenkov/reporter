@@ -98,6 +98,19 @@ function DecisionTextField({
   );
 }
 
+function PastDeadlineWarning() {
+  const t = useTranslations("leadPeriod");
+  return (
+    <p
+      id="dec-deadline-warning"
+      role="status"
+      className="mt-1 text-compact text-[var(--color-muted-foreground)]"
+    >
+      {t("decision.deadlinePast")}
+    </p>
+  );
+}
+
 function DecisionDeadlineField({
   deadline,
   onDeadlineChange,
@@ -118,32 +131,23 @@ function DecisionDeadlineField({
           onChange={(e) => onDeadlineChange(e.target.value)}
         />
       </Field>
-      {isPast ? (
-        <p
-          id="dec-deadline-warning"
-          role="status"
-          className="mt-1 text-compact text-[var(--color-muted-foreground)]"
-        >
-          {t("decision.deadlinePast")}
-        </p>
-      ) : null}
+      {isPast ? <PastDeadlineWarning /> : null}
     </div>
   );
 }
 
-function DecisionProseColumn({
-  text,
-  onTextChange,
-  textError,
-  textRef,
-  deadline,
-  onDeadlineChange,
+type DecisionImpactFieldProps = Pick<
+  DecisionProseColumnProps,
+  "impact" | "onImpactChange" | "impactError" | "impactRef" | "impactOptional"
+>;
+
+function DecisionImpactField({
   impact,
   onImpactChange,
   impactError,
   impactRef,
   impactOptional,
-}: DecisionProseColumnProps) {
+}: DecisionImpactFieldProps) {
   const t = useTranslations("leadPeriod");
   const impactLaterHint = (
     <p className="mb-1 text-compact text-[var(--color-muted-foreground)]">
@@ -151,46 +155,82 @@ function DecisionProseColumn({
     </p>
   );
   return (
+    <RecordTextareaField
+      id="dec-impact"
+      label={t("decision.labelImpact")}
+      required={!impactOptional}
+      hint={impactOptional ? impactLaterHint : undefined}
+      value={impact}
+      onChange={onImpactChange}
+      error={impactError}
+      placeholder={t("decision.impactPlaceholder")}
+      minHeightPx={50}
+      textareaRef={impactRef}
+      characterLimit={SAFE_TEXT_MAX_LENGTH}
+    />
+  );
+}
+
+function DecisionProseColumn(props: DecisionProseColumnProps) {
+  return (
     <div className="flex flex-1 flex-col gap-4">
       <DecisionTextField
-        text={text}
-        onTextChange={onTextChange}
-        textError={textError}
-        textRef={textRef}
+        text={props.text}
+        onTextChange={props.onTextChange}
+        textError={props.textError}
+        textRef={props.textRef}
       />
 
-      <DecisionDeadlineField deadline={deadline} onDeadlineChange={onDeadlineChange} />
+      <DecisionDeadlineField deadline={props.deadline} onDeadlineChange={props.onDeadlineChange} />
 
-      <RecordTextareaField
-        id="dec-impact"
-        label={t("decision.labelImpact")}
-        required={!impactOptional}
-        hint={impactOptional ? impactLaterHint : undefined}
-        value={impact}
-        onChange={onImpactChange}
-        error={impactError}
-        placeholder={t("decision.impactPlaceholder")}
-        minHeightPx={50}
-        textareaRef={impactRef}
-        characterLimit={SAFE_TEXT_MAX_LENGTH}
+      <DecisionImpactField
+        impact={props.impact}
+        onImpactChange={props.onImpactChange}
+        impactError={props.impactError}
+        impactRef={props.impactRef}
+        impactOptional={props.impactOptional}
       />
     </div>
   );
 }
 
-function DecisionClassificationColumn({
-  parent,
-  products,
-  activities,
-  onParentChange,
-  isActivityParent,
+type DecisionStageStepProps = Pick<
+  DecisionClassificationColumnProps,
+  | "stageNames"
+  | "availableStages"
+  | "isDeadEnd"
+  | "stageError"
+  | "headerProductName"
+  | "onStageChange"
+>;
+
+function DecisionStageStep({
   stageNames,
   availableStages,
   isDeadEnd,
   stageError,
   headerProductName,
   onStageChange,
-}: DecisionClassificationColumnProps) {
+}: DecisionStageStepProps) {
+  const t = useTranslations("leadPeriod");
+  return (
+    <StageStep
+      id="dec-stage"
+      stageNames={stageNames}
+      availableStages={availableStages}
+      isDeadEnd={isDeadEnd}
+      error={stageError}
+      deadEndNotice={
+        headerProductName
+          ? t("decision.deadEndWith", { name: headerProductName })
+          : t("decision.deadEnd")
+      }
+      onChange={(next) => onStageChange([...next])}
+    />
+  );
+}
+
+function DecisionClassificationColumn(props: DecisionClassificationColumnProps) {
   const t = useTranslations("leadPeriod");
   return (
     <div className="space-y-4 rounded-xl border border-[var(--color-border)] bg-[var(--color-background)] p-4">
@@ -200,26 +240,21 @@ function DecisionClassificationColumn({
 
       <ParentPicker
         id="dec-product"
-        value={parent}
-        products={products}
-        activities={activities}
-        onChange={onParentChange}
+        value={props.parent}
+        products={props.products}
+        activities={props.activities}
+        onChange={props.onParentChange}
       />
 
       {/* Stage step is product-only — activities own no SDLC stage. */}
-      {!isActivityParent && (
-        <StageStep
-          id="dec-stage"
-          stageNames={stageNames}
-          availableStages={availableStages}
-          isDeadEnd={isDeadEnd}
-          error={stageError}
-          deadEndNotice={
-            headerProductName
-              ? t("decision.deadEndWith", { name: headerProductName })
-              : t("decision.deadEnd")
-          }
-          onChange={(next) => onStageChange([...next])}
+      {!props.isActivityParent && (
+        <DecisionStageStep
+          stageNames={props.stageNames}
+          availableStages={props.availableStages}
+          isDeadEnd={props.isDeadEnd}
+          stageError={props.stageError}
+          headerProductName={props.headerProductName}
+          onStageChange={props.onStageChange}
         />
       )}
     </div>
