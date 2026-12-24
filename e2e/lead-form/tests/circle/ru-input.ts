@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { command, findRole, openAsNewVisitor, refsByRole } from "../../browser.js";
 import { centerControl } from "../../focus.js";
 import { oneRef, scopedRef, waitScope, waitSnapshot } from "../../helpers.js";
-import { RU } from "./ru-labels.js";
+import { RU, WEEK_HEADING } from "./ru-labels.js";
 
 const MAX_KEY_STEPS = 250;
 
@@ -55,7 +55,8 @@ export const POINTER: Input = {
     const field = await targetRef({ role: "textbox", name: RU.textEditor });
     await command(["fill", field, `${original}${addition}`]);
     // Leaving the field saves it, as a click elsewhere on the page does.
-    await findRole("heading", RU.heading, "click");
+    const data = await waitScope(WEEK_HEADING);
+    await command(["click", oneRef(data, WEEK_HEADING.role, WEEK_HEADING.name)]);
   },
 };
 
@@ -112,5 +113,5 @@ export const KEYBOARD: Input = {
 export async function signInAsLead(input: Input): Promise<void> {
   await openAsNewVisitor("/?stay=1");
   await input.activate({ role: "link", name: RU.roles.lead });
-  await waitScope({ role: "heading", name: RU.heading });
+  await waitScope(WEEK_HEADING);
 }

@@ -3,6 +3,7 @@ import guided from "../../../../apps/web/src/i18n/messages/ru/guided.json" with 
 import headDashboard from "../../../../apps/web/src/i18n/messages/ru/head-dashboard.json" with { type: "json" };
 import headReports from "../../../../apps/web/src/i18n/messages/ru/head-reports.json" with { type: "json" };
 import header from "../../../../apps/web/src/i18n/messages/ru/lead-header.json" with { type: "json" };
+import headerWeek from "../../../../apps/web/src/i18n/messages/ru/lead-header-week.json" with { type: "json" };
 import overview from "../../../../apps/web/src/i18n/messages/ru/lead-overview.json" with { type: "json" };
 import editor from "../../../../apps/web/src/i18n/messages/ru/lead-overview-editor.json" with { type: "json" };
 import periodDraft from "../../../../apps/web/src/i18n/messages/ru/lead-period-draft.json" with { type: "json" };
@@ -18,11 +19,16 @@ function filled(template: string, values: Readonly<Record<string, string>>): str
   );
 }
 
+/** The title of the lead's week page; the dates in it change every week. */
+export const WEEK_HEADING = {
+  role: "heading",
+  name: new RegExp(`^${filled(headerWeek.week.title, { range: ".+" })}$`, "u"),
+} as const;
+
 export const RU = {
   roles: common.roles,
   save: common.actions.save,
   inProgress: common.progress.inProgress,
-  heading: header.header.myReport,
   overview: overview.ov.t,
   toWrite: guided.carry.continue,
   toPreview: header.header.submit,
@@ -44,7 +50,7 @@ export const RU = {
   publishAnyway: periodActions.publishLock.publishAnyway,
   publishedToast: periodDraft.errors.periodPublishedLocked,
   published: headReports.shell.lifecyclePublished,
-  dataMayChange: headReports.reportSummary.dataMayChange,
+  stillChanging: [headReports.page.stateLive, headReports.page.stateReopened],
 } as const;
 
 // The count of pending edits varies, so match every plural form of its status.

@@ -18,6 +18,7 @@ import {
   RU,
   SAVE_STATUS,
   statusPrefix,
+  WEEK_HEADING,
 } from "./ru-labels.js";
 
 /** The seeded product that receives the journey's own record. */
@@ -50,7 +51,7 @@ export async function waitReadable(text: string): Promise<void> {
 }
 
 export async function continueToWrite(input: Input): Promise<void> {
-  await waitScope({ role: "heading", name: RU.heading });
+  await waitScope(WEEK_HEADING);
   const data = await waitSnapshot(
     (observed) =>
       scopeCount(observed, "region", RU.overview) === 1 ||

@@ -113,7 +113,7 @@ export async function viewerReadsPublishedRecord(record: string): Promise<void> 
     [
       "wait",
       "--fn",
-      `(() => { const text = ${header}; return text.includes(${JSON.stringify(RU.published)}) && !text.includes(${JSON.stringify(RU.dataMayChange)}); })()`,
+      `(() => { const text = ${header}; return text.includes(${JSON.stringify(RU.published)}) && !${JSON.stringify(RU.stillChanging)}.some(state => text.includes(state)); })()`,
     ],
     headSession(),
   );
