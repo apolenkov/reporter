@@ -1,18 +1,15 @@
 import type { ReportSectionReadModel } from "@weeklyreport/shared";
 import type { JSX } from "react";
 
-import { useTranslations } from "../../../../../i18n/provider";
+import { useAppLocale, useTranslations } from "../../../../../i18n/provider";
 import { useFocusAfterRowRemoved } from "../../../../../shared/hooks/browser/use-focus-after-row-removed";
-import type {
-  LeadOverviewRow,
-  WeeklyPortfolioProduct,
-  WeeklyProductReport,
-} from "../../../../report-sections";
+import type { WeeklyPortfolioProduct, WeeklyProductReport } from "../../../../report-sections";
 import type { ReviewMode, ReviewModel, SubmissionFilter } from "../../../../review";
 import { RecordCommentDraftProvider } from "../../../../review";
 import { DirectionsCard } from "../../report-page/directions-card";
 import { ProductListCard, SubmissionFilterMenu } from "../../report-page/product-list-card";
 import { buildProductList, statusCountsText } from "../../report-page/product-list-model";
+import { orderLeadCards } from "./lead-card-order";
 import { ReportEmptyState } from "./weekly-report-empty-state";
 import {
   AcknowledgeSurface,
@@ -35,7 +32,6 @@ export interface ReportContentProps {
   readonly portfolio: WeeklyPortfolioProduct[];
   // Every product with drafts counted in; absent when the filter leaves none out.
   readonly allProducts?: readonly WeeklyProductReport[] | undefined;
-  readonly leadOverviewRows: LeadOverviewRow[];
   readonly reviewModel: ReviewModel;
   readonly reportId: string;
   readonly accordion: AccordionModel;
@@ -51,6 +47,13 @@ export interface ReportContentProps {
   readonly overviewNavigationEpochs: ReadonlyMap<string, number>;
   readonly defaultOpenContentSections: boolean;
   readonly onNavigateOverview: (targetId: string) => void;
+}
+
+// The sections the filter lets the page show.
+function shownSections(props: ReportContentProps): readonly ReportSectionReadModel[] {
+  return props.submittedOnly
+    ? props.activitySections.filter(isSubmittedSection)
+    : props.activitySections;
 }
 
 function ReviewVerdicts(props: ReportContentProps) {
@@ -75,9 +78,6 @@ function ProductScope(props: ReportContentProps) {
     shownProducts: props.accordion.products,
   });
   const review = props.reviewMode === "review" ? props.reviewModel.context : undefined;
-  const sections = props.submittedOnly
-    ? props.activitySections.filter(isSubmittedSection)
-    : props.activitySections;
   return (
     <>
       <ReviewVerdicts {...props} />
@@ -96,32 +96,26 @@ function ProductScope(props: ReportContentProps) {
         review={review}
         onOpenDraft={props.onNavigateOverview}
       />
-      <DirectionsCard sections={sections} review={review} />
+      <DirectionsCard sections={shownSections(props)} review={review} />
     </>
   );
 }
 
-// How many leads the cards below belong to and how their statuses split.
+// How many leads the cards below belong to and how they split, counted from the
+// same rows as the card headings.
 function LeadCounts(props: ReportContentProps) {
   const t = useTranslations("headReports");
-  const worst = new Map(props.leadOverviewRows.map((row) => [row.id, row.worstStatus]));
+  const locale = useAppLocale();
+  const cards = orderLeadCards(props.accordion.leadGroups, shownSections(props), locale);
   const list = statusCountsText(
-    props.accordion.leadGroups.map((group) => worst.get(group.id) ?? "empty"),
+    cards.map(({ worst }) => worst),
     t,
+    "page.leadsBlocked",
   );
   return (
     <div className="flex flex-wrap items-center gap-x-3">
-      <p className="text-lg font-semibold">
-        {t("page.leadsTitle", { count: props.accordion.leadGroups.length })}
-      </p>
-      <span className="text-compact text-[var(--color-muted-foreground)]">
-        {t(
-          props.activitySections.every(isSubmittedSection)
-            ? "page.statusesSubmitted"
-            : "page.statusesWithDrafts",
-          { list },
-        )}
-      </span>
+      <p className="text-lg font-semibold">{t("page.leadsTitle", { count: cards.length })}</p>
+      <span className="text-compact text-[var(--color-muted-foreground)]">{list}</span>
       {props.reviewEnabled ? (
         <SubmissionFilterMenu value={props.submissionFilter} onChange={props.onFilterChange} />
       ) : null}
@@ -143,11 +137,7 @@ function LeadScope(props: ReportContentProps) {
         defaultOpenContentSections={props.defaultOpenContentSections}
         review={props.reviewMode === "review" ? props.reviewModel.context : undefined}
         reviewModel={props.reviewModel}
-        activitySections={
-          props.submittedOnly
-            ? props.activitySections.filter(isSubmittedSection)
-            : props.activitySections
-        }
+        activitySections={shownSections(props)}
       />
     </>
   );

@@ -56,7 +56,6 @@ const props: ReportContentProps = {
   scope: "product",
   activitySections: [],
   portfolio: [],
-  leadOverviewRows: [],
   reviewModel: {
     context: { currentUserId: "head-1", isAdmin: false, onMutated: vi.fn() },
     groups: [],

@@ -66,12 +66,19 @@ its heading and that lead's product and direction rows. It MUST NOT add tiles th
 The direction lists of different leads MUST have different accessible names. A card MUST NOT repeat its
 lead's name in the rows. Cards with a blocked product or direction MUST come first, then cards with a
 product or direction at risk, then the rest; cards of one rank keep their order. The card heading MUST be
-followed by the numbers of blocked and at-risk rows, leaving out a zero.
+followed by the numbers of blocked and at-risk rows, leaving out a zero. The statuses beside the number of
+leads MUST count each lead once, by the worst status of the rows its card shows, directions included, under
+the chosen section filter.
 
 #### Scenario: A later lead is blocked
 
 - **WHEN** the second lead has a blocked direction and the first has nothing at risk
 - **THEN** the second lead's card comes first and says how many rows are blocked
+
+#### Scenario: A direction alone is blocked
+
+- **WHEN** a lead has a blocked direction and no blocked product
+- **THEN** the total counts that lead as one with a blocker
 
 #### Scenario: Two leads report directions
 

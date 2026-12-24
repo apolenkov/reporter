@@ -41,7 +41,6 @@ const baseProps: ReportContentProps = {
   scope: "product",
   activitySections: [],
   portfolio: [],
-  leadOverviewRows: [],
   reviewModel: HEAD_REVIEW_MODEL,
   reportId: "report-1",
   accordion: {

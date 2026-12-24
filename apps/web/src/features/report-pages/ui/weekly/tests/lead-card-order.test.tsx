@@ -52,6 +52,7 @@ describe("orderLeadCards", () => {
     const cards = orderLeadCards(GROUPS, SECTIONS, "en");
 
     expect(cards.map((card) => card.group.id)).toEqual(["first", "duty", "risk", "calm"]);
+    expect(cards.map((card) => card.worst)).toEqual(["blocked", "blocked", "at-risk", "on-track"]);
     expect(cards.map((card) => card.trouble)).toEqual([
       ["blocked", "at-risk"],
       ["blocked"],
