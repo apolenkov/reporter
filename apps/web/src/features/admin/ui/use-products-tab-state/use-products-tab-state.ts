@@ -1,7 +1,7 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
 import type { Dispatch, RefObject, SetStateAction } from "react";
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
@@ -9,6 +9,7 @@ import { formatClientErrorMessage } from "../../../../shared/lib/errors/client-e
 import { mutationFailure } from "../../../../shared/lib/errors/mutation-error-message";
 import { isRecordChangedError } from "../../../../shared/lib/trpc/trpc";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
+import { useStaleReadRegistration } from "../../../../shared/ui/feedback/stale-data/stale-reads-registry";
 import { expectedUpdatedAtField } from "../../model/admin-form-inputs";
 import type { AdminProductView, AdminUserView } from "../../model/admin-types/admin-types";
 import type { ProductFormData } from "../../model/admin-types/product-form";
@@ -66,13 +67,19 @@ function useStageCountByProject(): {
 } {
   const trpc = useTRPC();
   const stageCountsQuery = useQuery(trpc.admin.listStageAssignmentCounts.queryOptions());
+  // A failed refresh keeps the loaded counts on screen; the panel's one stale
+  // notice reports it instead. useId keeps each caller's report apart.
+  const reportId = useId();
+  useStaleReadRegistration(`admin.listStageAssignmentCounts${reportId}`, stageCountsQuery);
   return {
     counts: useMemo(
       () =>
         new Map<string, number>((stageCountsQuery.data ?? []).map((r) => [r.projectId, r.count])),
       [stageCountsQuery.data],
     ),
-    countsError: stageCountsQuery.isError,
+    // An error with data still on screen is stale, not failed: the rows keep
+    // their stage notice and the panel notice offers the retry.
+    countsError: stageCountsQuery.isError && stageCountsQuery.data === undefined,
     countsLoading: stageCountsQuery.isPending,
   };
 }

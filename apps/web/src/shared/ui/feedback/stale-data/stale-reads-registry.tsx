@@ -1,0 +1,116 @@
+"use client";
+
+import {
+  createContext,
+  type JSX,
+  type ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+
+/** One failed refresh whose data stays on screen: its load time, whether a retry runs, and how to repeat it. */
+export interface StaleReadEntry {
+  readonly updatedAt: number;
+  readonly retrying: boolean;
+  readonly retry: () => void;
+}
+
+interface StaleReadSource {
+  readonly isError: boolean;
+  readonly data: unknown;
+  readonly dataUpdatedAt: number;
+  readonly isFetching: boolean;
+  readonly refetch: () => Promise<unknown>;
+}
+
+type ReportRead = (id: string, entry: StaleReadEntry | null) => void;
+
+const EMPTY_ENTRIES: ReadonlyMap<string, StaleReadEntry> = new Map();
+
+const ReportStaleReadContext = createContext<ReportRead | null>(null);
+const StaleReadEntriesContext = createContext<ReadonlyMap<string, StaleReadEntry>>(EMPTY_ENTRIES);
+
+/**
+ * Publishes a failing-but-kept read of a nested panel to the one stale notice of the
+ * enclosing `StaleReadsProvider`; outside a provider the report goes nowhere.
+ */
+export function useStaleReadRegistration(id: string, read: StaleReadSource): void {
+  const report = useContext(ReportStaleReadContext);
+  const refetchRef = useRef(read.refetch);
+  useEffect(() => {
+    refetchRef.current = read.refetch;
+  });
+  const retry = useCallback(() => {
+    void refetchRef.current();
+  }, []);
+  const stale = read.isError && read.data !== undefined;
+  const { dataUpdatedAt, isFetching } = read;
+
+  useEffect(() => {
+    if (report === null) return;
+    report(id, stale ? { updatedAt: dataUpdatedAt, retrying: isFetching, retry } : null);
+  }, [report, id, stale, dataUpdatedAt, isFetching, retry]);
+
+  useEffect(() => {
+    if (report === null) return;
+    return () => {
+      report(id, null);
+    };
+  }, [report, id]);
+}
+
+/** Every read reported to the nearest provider; empty outside one. */
+export function useStaleReadEntries(): readonly StaleReadEntry[] {
+  const entries = useContext(StaleReadEntriesContext);
+  return useMemo(() => [...entries.values()], [entries]);
+}
+
+function reportedEntryEquals(previous: StaleReadEntry | undefined, entry: StaleReadEntry): boolean {
+  if (previous === undefined) return false;
+  return (
+    previous.updatedAt === entry.updatedAt &&
+    previous.retrying === entry.retrying &&
+    previous.retry === entry.retry
+  );
+}
+
+// Reports arrive from effects on every committed read state; an unchanged report
+// must keep the same map so the notice never re-renders the subtree in a loop.
+function withReport(
+  current: ReadonlyMap<string, StaleReadEntry>,
+  id: string,
+  entry: StaleReadEntry | null,
+): ReadonlyMap<string, StaleReadEntry> {
+  const previous = current.get(id);
+  if (entry === null) {
+    if (previous === undefined) return current;
+    const dropped = new Map(current);
+    dropped.delete(id);
+    return dropped;
+  }
+  if (reportedEntryEquals(previous, entry)) return current;
+  const next = new Map(current);
+  next.set(id, entry);
+  return next;
+}
+
+/** Collects the stale reads of nested panels so one notice can cover them all. */
+export function StaleReadsProvider({ children }: { readonly children: ReactNode }): JSX.Element {
+  const [entries, setEntries] = useState<ReadonlyMap<string, StaleReadEntry>>(EMPTY_ENTRIES);
+
+  const report = useCallback<ReportRead>((id, entry) => {
+    setEntries((current) => withReport(current, id, entry));
+  }, []);
+
+  return (
+    <ReportStaleReadContext.Provider value={report}>
+      <StaleReadEntriesContext.Provider value={entries}>
+        {children}
+      </StaleReadEntriesContext.Provider>
+    </ReportStaleReadContext.Provider>
+  );
+}

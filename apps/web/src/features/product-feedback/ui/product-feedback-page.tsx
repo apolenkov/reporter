@@ -16,6 +16,7 @@ import { toast } from "sonner";
 
 import { type AppTranslator, useTranslations } from "../../../i18n/provider";
 import { useSession } from "../../../shared/lib/auth/session-provider";
+import { logClientError } from "../../../shared/lib/errors/client-error-reporting";
 import { StaleDataNotice } from "../../../shared/ui/feedback/stale-data/stale-data-notice";
 import { useProductFeedbackInbox } from "../model/use-product-feedback-inbox";
 import { FeedbackRecordCard, feedbackStatusLabel, feedbackTypeLabel } from "./feedback-record-card";
@@ -277,9 +278,12 @@ function PageHeading() {
   );
 }
 
+// A failed first load shows one error block, so the failure goes to the log,
+// not to a notification; a repeated failure is logged once per attempt.
 export function ProductFeedbackPage(): JSX.Element {
-  const t = useTranslations("headFeedback");
-  const inbox = useProductFeedbackInbox(() => toast.error(t("page.loadFailed")));
+  const inbox = useProductFeedbackInbox((error) => {
+    logClientError("feedback.inbox.load_failed", error);
+  });
 
   return (
     <main
