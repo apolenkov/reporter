@@ -20,6 +20,9 @@ interface State {
   hasError: boolean;
 }
 
+// A class is required here by the framework: React calls getDerivedStateFromError and
+// componentDidCatch on class components only, so catching children's render failures is
+// impossible with hooks alone, and no installed dependency offers a function boundary.
 class QueryErrorBoundaryInner extends Component<BoundaryProps, State> {
   override state: State = { hasError: false };
 
