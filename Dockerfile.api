@@ -3,7 +3,7 @@
 # the same libc the runner uses.
 # Node 26 does not ship Corepack, so pnpm is installed with npm — the pin is
 # held against package.json's packageManager by scripts/gates/environment/check-runtime-node-sync.ts.
-FROM node:26.13.0-trixie@sha256:6d2c7d5d074bf72f81ddc252b4fbb5d625bc028eeda49cb4b8c2ff8eda1ee617 AS base
+FROM node:26.15.1-trixie@sha256:92161bd46fb90ae229ff170d73c37f231bb152f52d2264b72b8ac5d00c760f21 AS base
 COPY scripts/tools/docker/ /opt/build-tools/
 RUN cd /opt/build-tools && npm ci --no-audit --no-fund
 ENV PATH="/opt/build-tools/node_modules/.bin:${PATH}"
@@ -42,7 +42,7 @@ RUN --mount=type=cache,id=weeklyreport-pnpm-store-v11,target=/pnpm/store,sharing
       ! -name 'migration_lock.toml' ! -name '*.sql' -delete
 
 # Stage 5: Minimal migration runner, rooted in a fresh base image.
-FROM node:26.13.0-trixie@sha256:6d2c7d5d074bf72f81ddc252b4fbb5d625bc028eeda49cb4b8c2ff8eda1ee617 AS migrator
+FROM node:26.15.1-trixie@sha256:92161bd46fb90ae229ff170d73c37f231bb152f52d2264b72b8ac5d00c760f21 AS migrator
 WORKDIR /app
 COPY --from=migrator-deps /tmp/migrate-deps/node_modules ./node_modules
 COPY --from=migrator-deps /tmp/migrate-deps/package.json ./package.json
@@ -110,7 +110,7 @@ RUN test -f /tmp/api-deps/node_modules/.prisma/client/default.js
 RUN mkdir -p /app/node_modules && cp -a /tmp/api-deps/node_modules/. /app/node_modules/
 
 # Stage 8: Production runner
-FROM node:26.13.0-trixie@sha256:6d2c7d5d074bf72f81ddc252b4fbb5d625bc028eeda49cb4b8c2ff8eda1ee617 AS runner
+FROM node:26.15.1-trixie@sha256:92161bd46fb90ae229ff170d73c37f231bb152f52d2264b72b8ac5d00c760f21 AS runner
 WORKDIR /app
 
 # Manifests and the built app come from the build; every node_modules tree comes

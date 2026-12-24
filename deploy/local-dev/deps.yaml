@@ -180,7 +180,7 @@ spec:
     spec:
       containers:
         - name: gotenberg
-          image: gotenberg/gotenberg:8.39.0-chromium@sha256:558943677cf9092df83ff654c2645856dcb9ddf777f359243789688e74f3bcdd
+          image: gotenberg/gotenberg:8.40.0-chromium@sha256:a03fb9f9a7db6e1ff9b798137f3d9f60601ded73fe626b10fa72c920360b0efd
           # Conversions are serialized and the clear-* flags keep the shared
           # browser stateless. The renderer must reach the host-run web on
           # the OrbStack host alias, so the allow-list is pinned to that alias
