@@ -19,7 +19,7 @@ export const RecordEditContext = createContext<SlideRowActivateHandler | undefin
 // gives it its own place, a wide one an icon in the space right of the row.
 const PLACE = [
   "absolute top-0 right-0 opacity-0 group-hover:opacity-100 focus-visible:opacity-100",
-  "pointer-coarse:static pointer-coarse:ml-auto pointer-coarse:flex pointer-coarse:w-fit pointer-coarse:shrink-0 pointer-coarse:self-end pointer-coarse:min-h-(--touch-target-min) pointer-coarse:opacity-100",
+  "pointer-coarse:static pointer-coarse:ml-auto pointer-coarse:flex pointer-coarse:items-center pointer-coarse:w-fit pointer-coarse:shrink-0 pointer-coarse:self-end pointer-coarse:min-h-(--touch-target-min) pointer-coarse:opacity-100",
   "@5xl:pointer-coarse:absolute @5xl:pointer-coarse:right-auto @5xl:pointer-coarse:left-full @5xl:pointer-coarse:w-[2em] @5xl:pointer-coarse:justify-center @5xl:pointer-coarse:px-0",
 ].join(" ");
 
