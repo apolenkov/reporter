@@ -491,6 +491,7 @@ const folderTree: FolderTree = {
               "slide-record-attribution": {},
             },
             ui: {
+              lazy: {},
               lead: {},
               "slide-article-grid": {},
               "slide-layout": {},
