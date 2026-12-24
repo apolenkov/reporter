@@ -12,6 +12,7 @@ import { useSession } from "../../../shared/lib/auth/session-provider";
 import { useTRPC } from "../../../shared/lib/trpc/trpc-context";
 import { useMissingSlidesReport } from "../../../shared/ui/feedback/page-state/use-missing-slides-report";
 import { REPORTS_ROUTE } from "../../../shared/ui/navigation/nav-links/nav-links";
+import type { ReportShellUrlState } from "../../../shared/ui/report-shell/segmented-toggle/use-report-shell-url-state";
 import { useReportShellUrlState } from "../../../shared/ui/report-shell/segmented-toggle/use-report-shell-url-state";
 import { ExportPdfButton } from "../../pdf-export";
 import {
@@ -125,71 +126,126 @@ function isDocumentActionsPending(
   return sessionIsLoading && displayed !== undefined && displayed.status !== "no-period";
 }
 
+interface ViewerReportReadsInput {
+  readonly reportId: string;
+  readonly mode: "form" | "slides";
+}
+
+function useViewerReportReads(props: ViewerReportReadsInput) {
+  const locale = useAppLocale();
+  const trpc = useTRPC();
+  const urlState = useReportShellUrlState({ stripParams: VIEWER_STRIP_PARAMS });
+  const historyQ = useQuery(
+    trpc.reports.compiledHistory.queryOptions({ includeArchive: urlState.includeArchive }),
+  );
+  const displayedQ = useQuery(trpc.weeklyReport.get.queryOptions({ reportId: props.reportId }));
+  const shouldRecover = useStatusEntryRecovery(displayedQ);
+  const missingReport = useMissingSlidesReport(displayedQ, props.mode, "ViewerReportShell");
+  useViewerLoadErrors(historyQ, displayedQ, shouldRecover);
+  const periods = useMemo(
+    () =>
+      deriveViewerPeriods(historyQ.data?.entries, displayedQ.data, {
+        reportId: props.reportId,
+        locale,
+      }),
+    [historyQ.data, displayedQ.data, props.reportId, locale],
+  );
+  const publication = useReportPublication(historyQ.data, displayedQ.data);
+  return {
+    urlState,
+    historyQ,
+    displayedQ,
+    shouldRecover,
+    missingReport,
+    periods,
+    publication,
+  };
+}
+
+interface ViewerHistoryState {
+  readonly isError: boolean;
+  readonly isLoading: boolean;
+  readonly data: { readonly truncated: boolean } | undefined;
+}
+
+interface ViewerControlsInput {
+  readonly reportId: string;
+  readonly urlState: ReportShellUrlState;
+  readonly periods: ReportPageControls["periods"];
+  readonly historyQ: ViewerHistoryState;
+}
+
+function viewerControls(props: ViewerControlsInput): ReportPageControls {
+  return buildReportPageControls({
+    audience: "viewer",
+    basePath: REPORTS_ROUTE,
+    reportId: props.reportId,
+    urlState: props.urlState,
+    periods: props.periods,
+    currentPeriodId: props.reportId,
+    historyError: props.historyQ.isError,
+    historyLoading: props.historyQ.isLoading,
+    historyTruncated: props.historyQ.data?.truncated === true,
+  });
+}
+
+interface ViewerReportState {
+  readonly shouldRecover: boolean;
+  readonly missingReport: JSX.Element | null;
+  readonly controls: ReportPageControls;
+  readonly publication: ReportPublication | undefined;
+  readonly report: WeeklyReportGetResponse | undefined;
+  readonly isLoading: boolean;
+  readonly documentActionsLoading: boolean;
+  readonly exportPdf: ReactNode;
+}
+
+function useViewerReportState(reportId: string, mode: "form" | "slides"): ViewerReportState {
+  const session = useSession();
+  useSlidesPreload("head");
+  const reads = useViewerReportReads({ reportId, mode });
+  const displayed = reads.displayedQ.data;
+  const canExport = session.user !== null && !isLead(session.user.role);
+  return {
+    shouldRecover: reads.shouldRecover,
+    missingReport: reads.missingReport,
+    controls: viewerControls({
+      reportId,
+      urlState: reads.urlState,
+      periods: reads.periods,
+      historyQ: reads.historyQ,
+    }),
+    publication: reads.publication,
+    report: displayed,
+    isLoading: reads.displayedQ.isLoading,
+    documentActionsLoading: isDocumentActionsPending(
+      displayed,
+      reads.displayedQ.isLoading,
+      session.isLoading,
+    ),
+    exportPdf: renderViewerExport(displayed, canExport),
+  };
+}
+
 export function ViewerReportShell({
   reportId,
   mode,
   authorId,
 }: ViewerReportShellProps): JSX.Element {
-  const locale = useAppLocale();
-  const trpc = useTRPC();
-  const session = useSession();
-  useSlidesPreload("head");
-
-  // Status recovery markers belong only to the entry URL. Strip them from every
-  // in-shell navigation so a later failure cannot be mistaken for that race.
-  const urlState = useReportShellUrlState({ stripParams: VIEWER_STRIP_PARAMS });
-
-  const historyQ = useQuery(
-    trpc.reports.compiledHistory.queryOptions({
-      includeArchive: urlState.includeArchive,
-    }),
-  );
-  const displayedQ = useQuery(trpc.weeklyReport.get.queryOptions({ reportId }));
-  const shouldRecover = useStatusEntryRecovery(displayedQ);
-  const missingReport = useMissingSlidesReport(displayedQ, mode, "ViewerReportShell");
-
-  useViewerLoadErrors(historyQ, displayedQ, shouldRecover);
-
-  const periods = useMemo(
-    () => deriveViewerPeriods(historyQ.data?.entries, displayedQ.data, { reportId, locale }),
-    [historyQ.data, displayedQ.data, reportId, locale],
-  );
-
-  const publication = useReportPublication(historyQ.data, displayedQ.data);
-
-  if (shouldRecover) return <ViewerRecoveryNotice />;
-  if (missingReport) return missingReport;
-
-  const controls = buildReportPageControls({
-    audience: "viewer",
-    basePath: REPORTS_ROUTE,
-    reportId,
-    urlState,
-    periods,
-    currentPeriodId: reportId,
-    historyError: historyQ.isError,
-    historyLoading: historyQ.isLoading,
-    historyTruncated: historyQ.data?.truncated === true,
-  });
-
+  const state = useViewerReportState(reportId, mode);
+  if (state.shouldRecover) return <ViewerRecoveryNotice />;
+  if (state.missingReport) return state.missingReport;
   return (
     <ViewerReportBody
-      controls={controls}
+      controls={state.controls}
       reportId={reportId}
       mode={mode}
       authorId={authorId}
-      publication={publication}
-      report={displayedQ.data}
-      isLoading={displayedQ.isLoading}
-      documentActionsLoading={isDocumentActionsPending(
-        displayedQ.data,
-        displayedQ.isLoading,
-        session.isLoading,
-      )}
-      exportPdf={renderViewerExport(
-        displayedQ.data,
-        session.user !== null && !isLead(session.user.role),
-      )}
+      publication={state.publication}
+      report={state.report}
+      isLoading={state.isLoading}
+      documentActionsLoading={state.documentActionsLoading}
+      exportPdf={state.exportPdf}
     />
   );
 }

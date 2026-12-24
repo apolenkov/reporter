@@ -10,7 +10,10 @@ import { useQueryErrorHandler } from "../../../../shared/hooks/query/use-query-e
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
 import { useMissingSlidesReport } from "../../../../shared/ui/feedback/page-state/use-missing-slides-report";
 import { HEAD_REPORT_ROUTE } from "../../../../shared/ui/navigation/nav-links/nav-links";
-import { useReportShellUrlState } from "../../../../shared/ui/report-shell/segmented-toggle/use-report-shell-url-state";
+import {
+  type ReportShellUrlState,
+  useReportShellUrlState,
+} from "../../../../shared/ui/report-shell/segmented-toggle/use-report-shell-url-state";
 import { ExportPdfButton } from "../../../pdf-export";
 import { deriveHeadPeriods, HeadPublishLockAction } from "../../../period";
 import type { ReportPeriod } from "../../../report-sections";
@@ -38,6 +41,26 @@ interface HeadReportShellProps {
   readonly reviewIntent?: boolean | undefined;
 }
 
+interface HeadPeriodQueryState {
+  readonly isError: boolean;
+  readonly isSuccess: boolean;
+  readonly error: unknown;
+}
+
+function useHeadPeriodErrors(historyQ: HeadPeriodQueryState, activeQ: HeadPeriodQueryState): void {
+  // Log-only: the toolbar already renders the inline "unavailable" state.
+  useQueryErrorHandler(historyQ, {
+    event: "headReport.compiledHistory.load_failed",
+    component: "HeadReportShell",
+    procedure: "reports.compiledHistory",
+  });
+  useQueryErrorHandler(activeQ, {
+    event: "headReport.active.load_failed",
+    component: "HeadReportShell",
+    procedure: "weeklyReport.get",
+  });
+}
+
 // The displayed period shares its query key with WeeklyReportPage (by
 // reportId), so RQ dedupes it. The active period is fetched separately without
 // a reportId so the navigator can always return to the active week.
@@ -47,20 +70,7 @@ function useHeadPeriodData(reportId: string, includeArchive: boolean) {
   const historyQ = useQuery(trpc.reports.compiledHistory.queryOptions({ includeArchive }));
   const displayedQ = useQuery(trpc.weeklyReport.get.queryOptions({ reportId }));
   const activeQ = useQuery(trpc.weeklyReport.get.queryOptions({}));
-
-  // Log-only: the toolbar already renders the inline "unavailable" state.
-  useQueryErrorHandler(historyQ, {
-    event: "headReport.compiledHistory.load_failed",
-    component: "HeadReportShell",
-    procedure: "reports.compiledHistory",
-  });
-
-  useQueryErrorHandler(activeQ, {
-    event: "headReport.active.load_failed",
-    component: "HeadReportShell",
-    procedure: "weeklyReport.get",
-  });
-
+  useHeadPeriodErrors(historyQ, activeQ);
   const periods: readonly ReportPeriod[] = useMemo(
     () =>
       deriveHeadPeriods(historyQ.data?.entries ?? [], {
@@ -70,7 +80,6 @@ function useHeadPeriodData(reportId: string, includeArchive: boolean) {
       }),
     [historyQ.data, activeQ.data, displayedQ.data, reportId, locale],
   );
-
   return {
     periods,
     displayed: displayedQ.data,
@@ -148,33 +157,41 @@ function HeadReportBody(props: HeadReportBodyProps) {
   );
 }
 
-export function HeadReportShell({ reportId, mode, authorId }: HeadReportShellProps): JSX.Element {
-  // Scope + archive filter in the URL so refresh/shared links restore them.
-  const urlState = useReportShellUrlState({ stripParams: HEAD_STRIP_PARAMS });
-  useSlidesPreload("head");
-  const { periods, displayed, displayedQ, history, historyError, historyTruncated, isLoading } =
-    useHeadPeriodData(reportId, urlState.includeArchive);
-  const missingReport = useMissingSlidesReport(displayedQ, mode, "HeadReportShell");
-  const publication = useReportPublication(history, displayed);
+function useHeadReportView(reportId: string, mode: HeadReportMode, urlState: ReportShellUrlState) {
+  const data = useHeadPeriodData(reportId, urlState.includeArchive);
+  const missingReport = useMissingSlidesReport(data.displayedQ, mode, "HeadReportShell");
+  const publication = useReportPublication(data.history, data.displayed);
   // Slides mode shares the document header, including the browser tab title;
   // document mode sets the same title inside WeeklyReportPage.
   useReportDocumentTitle(
-    mode === "slides" && displayed?.status === "active" ? displayed : undefined,
+    mode === "slides" && data.displayed?.status === "active" ? data.displayed : undefined,
   );
-
   const controls = buildReportPageControls({
     audience: "head",
     basePath: HEAD_REPORT_ROUTE,
     reportId,
     urlState,
-    periods,
-    historyError,
-    historyLoading: isLoading,
-    historyTruncated,
+    periods: data.periods,
+    historyError: data.historyError,
+    historyLoading: data.isLoading,
+    historyTruncated: data.historyTruncated,
   });
+  return {
+    missingReport,
+    displayed: data.displayed,
+    isLoading: data.isLoading,
+    exportPdf: renderExportPdf(data.displayed),
+    controls,
+    publication,
+  };
+}
 
-  if (missingReport) return missingReport;
-
+export function HeadReportShell({ reportId, mode, authorId }: HeadReportShellProps): JSX.Element {
+  // Scope + archive filter in the URL so refresh/shared links restore them.
+  const urlState = useReportShellUrlState({ stripParams: HEAD_STRIP_PARAMS });
+  useSlidesPreload("head");
+  const view = useHeadReportView(reportId, mode, urlState);
+  if (view.missingReport) return view.missingReport;
   return (
     <HeadReportBody
       reportId={reportId}
@@ -183,11 +200,11 @@ export function HeadReportShell({ reportId, mode, authorId }: HeadReportShellPro
       reviewIntent={urlState.reviewIntent}
       onReviewModeChange={(next) => urlState.setReviewIntent(next === "review")}
       onNavigateAuthor={urlState.navigateAuthor}
-      displayed={displayed}
-      isLoading={isLoading}
-      exportPdf={renderExportPdf(displayed)}
-      controls={controls}
-      publication={publication}
+      displayed={view.displayed}
+      isLoading={view.isLoading}
+      exportPdf={view.exportPdf}
+      controls={view.controls}
+      publication={view.publication}
     />
   );
 }

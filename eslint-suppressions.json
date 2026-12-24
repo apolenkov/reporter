@@ -20,82 +20,6 @@
       "count": 2
     }
   },
-  "apps/web/src/features/report-pages/ui/head/head-report-shell.tsx": {
-    "max-lines-per-function": {
-      "count": 2
-    }
-  },
-  "apps/web/src/features/report-sections/ui/activity/activity-record-details.tsx": {
-    "max-lines-per-function": {
-      "count": 4
-    }
-  },
-  "apps/web/src/features/report-sections/ui/item-inline-editor/overview-entry-line.tsx": {
-    "max-lines-per-function": {
-      "count": 3
-    },
-    "max-params": {
-      "count": 1
-    }
-  },
-  "apps/web/src/features/report-sections/ui/overview-record-context/overview-unit-records.tsx": {
-    "max-lines-per-function": {
-      "count": 4
-    },
-    "sonarjs/cognitive-complexity": {
-      "count": 2
-    }
-  },
-  "apps/web/src/features/report-sections/ui/status-overview-item-metadata/status-overview-item-title.tsx": {
-    "max-lines-per-function": {
-      "count": 2
-    },
-    "max-params": {
-      "count": 1
-    },
-    "no-param-reassign": {
-      "count": 1
-    },
-    "sonarjs/cognitive-complexity": {
-      "count": 1
-    }
-  },
-  "apps/web/src/features/report-sections/ui/status-overview-outcome-audit/status-overview-row.tsx": {
-    "max-lines-per-function": {
-      "count": 4
-    }
-  },
-  "apps/web/src/features/report-sections/ui/week-page/week-records-toggle.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "apps/web/src/features/slides/ui/head-slides-client.tsx": {
-    "max-lines-per-function": {
-      "count": 3
-    },
-    "sonarjs/cognitive-complexity": {
-      "count": 3
-    }
-  },
-  "apps/web/src/features/slides/ui/lead-slides-client.tsx": {
-    "max-lines-per-function": {
-      "count": 3
-    },
-    "sonarjs/cognitive-complexity": {
-      "count": 2
-    }
-  },
-  "apps/web/src/features/slides/ui/lead/lead-slides-deck-view.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "apps/web/src/features/viewer/ui/viewer-report-shell.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
   "apps/web/src/i18n/dictionaries/admin-texts.test.tsx": {
     "functional/no-classes": {
       "count": 1
@@ -120,11 +44,6 @@
     },
     "functional/no-this-expressions": {
       "count": 7
-    }
-  },
-  "apps/web/src/shared/ui/report-shell/reason-tooltip.tsx": {
-    "no-param-reassign": {
-      "count": 1
     }
   }
 }

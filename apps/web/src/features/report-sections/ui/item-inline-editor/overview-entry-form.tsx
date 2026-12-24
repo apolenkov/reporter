@@ -1,0 +1,157 @@
+import { Button } from "@weeklyreport/ui/components/ui/button";
+import { GrowingTextarea } from "@weeklyreport/ui/components/ui/growing-textarea";
+import { Popover, PopoverContent, PopoverTrigger } from "@weeklyreport/ui/components/ui/popover";
+import { type JSX } from "react";
+
+import { useAppLocale, useTranslations } from "../../../../i18n/provider";
+import { stageDisplayList } from "../../../../shared/lib/format/stage-label";
+import type { ItemComposerProps } from "../../model/contextual-entry-contract";
+import { StageIcon, StageToggles } from "../overview-record-context/overview-stages";
+
+export interface EntryFormProps {
+  readonly input: React.RefObject<HTMLTextAreaElement | null>;
+  readonly target: ItemComposerProps["target"];
+  readonly view: ItemComposerProps["view"];
+  readonly value: ItemComposerProps["value"];
+  readonly onChange: ItemComposerProps["onChange"];
+  readonly onDetails: (origin: HTMLElement) => void;
+  readonly choosing: boolean;
+  readonly setChoosing: (open: boolean) => void;
+  readonly changed: () => void;
+  readonly formLabel: string;
+  readonly textareaLabel: string;
+  readonly placeholder: string;
+  readonly focusKey: string;
+  readonly onSubmit: (event: React.SubmitEvent<HTMLFormElement>) => void;
+  readonly onBlur: (event: React.FocusEvent<HTMLFormElement>) => void;
+  readonly onKeyDown: (event: React.KeyboardEvent<HTMLTextAreaElement>) => void;
+}
+
+interface EntryStagesProps {
+  readonly choosing: boolean;
+  readonly setChoosing: (open: boolean) => void;
+  readonly value: ItemComposerProps["value"];
+  readonly view: ItemComposerProps["view"];
+  readonly onChange: ItemComposerProps["onChange"];
+}
+
+interface EntryStagesTriggerProps {
+  readonly stageName: string;
+  readonly stageNames: readonly string[];
+}
+
+function EntryStagesTrigger(props: EntryStagesTriggerProps): JSX.Element {
+  const t = useTranslations("leadOverview");
+  const label = t("sh.sl", { name: props.stageName });
+  return (
+    <PopoverTrigger asChild>
+      <Button variant="ghost" size="icon-sm" aria-label={label} title={label}>
+        <StageIcon name={props.stageNames[0] ?? ""} />
+      </Button>
+    </PopoverTrigger>
+  );
+}
+
+function EntryStages({
+  choosing,
+  setChoosing,
+  value,
+  view,
+  onChange,
+}: EntryStagesProps): JSX.Element {
+  const locale = useAppLocale();
+  const stageName = stageDisplayList(value.stageNames, locale);
+  return (
+    <Popover open={choosing} onOpenChange={setChoosing}>
+      <EntryStagesTrigger stageName={stageName} stageNames={value.stageNames} />
+      <PopoverContent
+        onEscapeKeyDown={(event) => {
+          event.stopPropagation();
+          setChoosing(false);
+        }}
+      >
+        <StageToggles
+          selected={value.stageNames}
+          owned={view.eligibleStages}
+          onChange={(stageNames) => onChange({ ...value, stageNames })}
+        />
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+function EntryTextarea({ input, ...props }: EntryFormProps): JSX.Element {
+  return (
+    <GrowingTextarea
+      ref={input}
+      data-overview-focus={`entry:${props.focusKey}`}
+      placeholder={props.placeholder}
+      aria-label={props.textareaLabel}
+      value={props.value.text}
+      disabled={props.view.pending}
+      className="min-h-11 rounded-md border border-[var(--color-border-strong)] bg-card px-3 py-2 text-base focus-visible:ring-1 focus-visible:ring-ring md:text-sm"
+      onChange={(event) => {
+        props.changed();
+        props.onChange({ ...props.value, text: event.target.value });
+      }}
+      onKeyDown={props.onKeyDown}
+    />
+  );
+}
+
+function EntryControls(props: EntryFormProps): JSX.Element | null {
+  const t = useTranslations("leadOverview");
+  const tc = useTranslations("common");
+  if (props.value.text.length === 0) return null;
+  return (
+    <div className="flex flex-wrap items-center gap-1">
+      {props.target.parent.kind === "product" && props.view.eligibleStages.length > 1 && (
+        <EntryStages
+          choosing={props.choosing}
+          setChoosing={props.setChoosing}
+          value={props.value}
+          view={props.view}
+          onChange={props.onChange}
+        />
+      )}
+      <Button
+        type="button"
+        variant="ghost"
+        onClick={(event) => props.onDetails(event.currentTarget)}
+      >
+        {t("sh.md")}
+      </Button>
+      <Button type="submit" disabled={props.view.pending}>
+        {tc("actions.save")}
+      </Button>
+    </div>
+  );
+}
+
+function EntryErrors({ view }: Pick<ItemComposerProps, "view">): JSX.Element {
+  return (
+    <>
+      {Object.entries(view.errors).map(([key, message]) => (
+        <p key={key} role="alert">
+          {message}
+        </p>
+      ))}
+      {view.message && <p role="alert">{view.message}</p>}
+    </>
+  );
+}
+
+export function EntryForm(props: EntryFormProps): JSX.Element {
+  return (
+    <form
+      aria-label={props.formLabel}
+      onSubmit={props.onSubmit}
+      className="grid gap-1"
+      onBlur={props.onBlur}
+    >
+      <EntryTextarea {...props} />
+      <EntryControls {...props} />
+      <EntryErrors view={props.view} />
+    </form>
+  );
+}

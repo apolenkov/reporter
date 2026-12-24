@@ -1,14 +1,11 @@
 "use client";
 
-import { Button } from "@weeklyreport/ui/components/ui/button";
 import { type ComponentProps, type ComponentType, type JSX, useId, useState } from "react";
 
 import { type AppTranslator, useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { useHydratedClient } from "../../../../shared/hooks/browser/use-hydrated-client";
 import { usePrinting } from "../../../../shared/hooks/browser/use-printing";
-import { PAUSED_PROGRESS } from "../../../../shared/lib/status/item-progress-presentation";
 import { statusLabel } from "../../../../shared/lib/status/status-presentation";
-import { RowChevron } from "../../../../shared/ui/layout/folded-group";
 import type { AccordionReviewContext } from "../../../review/index";
 import type { ReviewedRow } from "../../../review/index";
 import { activityHasRecords, type HeadActivityRecords } from "../../model/head-activity-records";
@@ -19,7 +16,7 @@ import {
   ItemRecordContent,
   RiskRecordContent,
 } from "../records/report-record-rows";
-import { RowOrderNumber } from "../status-overview-item-metadata/status-overview-lineage-row";
+import { ActivityDisclosureButton, ActivityItemMeta } from "./activity-record-parts";
 
 function recordId(record: { readonly id?: string | undefined }): string {
   if (!record.id) throw new Error("Report record is missing id");
@@ -48,25 +45,30 @@ function itemStatusText(
   return tc(PROGRESS_LABEL_KEYS[status]);
 }
 
-function ActivityItem({
-  item,
-  index,
-  card,
-  review,
-  Row,
-}: {
-  readonly item: HeadActivityRecords["currentItems"][number];
-  readonly index: number;
+type ActivityItemRecord = HeadActivityRecords["currentItems"][number];
+type ActivityRiskRecord = HeadActivityRecords["risks"][number];
+
+interface ActivityRowsProps {
   readonly card: HeadActivityRecords;
   readonly review: AccordionReviewContext | undefined;
   readonly Row: ActivityReviewRow;
-}) {
-  const t = useTranslations("leadOverview");
-  const tc = useTranslations("common");
-  const locale = useAppLocale();
-  const status = deriveItemStatus(item);
-  const statusText = itemStatusText(status, tc, locale);
-  const projected = {
+}
+
+interface ActivityItemProps extends ActivityRowsProps {
+  readonly item: ActivityItemRecord;
+  readonly index: number;
+}
+
+interface ActivityRiskProps extends ActivityRowsProps {
+  readonly risk: ActivityRiskRecord;
+}
+
+function activityItemProjected(
+  item: ActivityItemRecord,
+  card: HeadActivityRecords,
+  status: ReturnType<typeof deriveItemStatus>,
+) {
+  return {
     id: recordId(item),
     text: item.text,
     stage: "",
@@ -80,40 +82,10 @@ function ActivityItem({
     resolution: item.resolution ?? null,
     outcomeHistory: item.outcomeHistory ?? [],
   };
-  return (
-    <Row review={review} anchor={{ itemId: projected.id }} record={projected} subject={item.text}>
-      <div className="min-w-0 space-y-1 py-2">
-        <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--color-muted-foreground)]">
-          <RowOrderNumber
-            index={index}
-            className="select-none text-xs font-semibold leading-none text-[var(--color-muted-foreground)]"
-          />
-          {item.priorityRank != null ? (
-            <span>{t("sh.pr", { rank: item.priorityRank })}</span>
-          ) : null}
-          <span className={status === "paused" ? PAUSED_PROGRESS.className : undefined}>
-            {statusText}
-          </span>
-        </div>
-        <ItemRecordContent item={projected} />
-      </div>
-    </Row>
-  );
 }
 
-function ActivityRisk({
-  risk,
-  card,
-  review,
-  Row,
-}: {
-  readonly risk: HeadActivityRecords["risks"][number];
-  readonly card: HeadActivityRecords;
-  readonly review: AccordionReviewContext | undefined;
-  readonly Row: ActivityReviewRow;
-}) {
-  const tc = useTranslations("common");
-  const projected = {
+function activityRiskProjected(risk: ActivityRiskRecord, card: HeadActivityRecords) {
+  return {
     ...risk,
     id: recordId(risk),
     comments: risk.comments ?? [],
@@ -124,6 +96,29 @@ function ActivityRisk({
     text: risk.risk,
     canReview: card.canReview,
   };
+}
+
+function ActivityItem({ item, index, card, review, Row }: ActivityItemProps) {
+  const tc = useTranslations("common");
+  const locale = useAppLocale();
+  const status = deriveItemStatus(item);
+  const statusText = itemStatusText(status, tc, locale);
+  const projected = activityItemProjected(item, card, status);
+  return (
+    <Row review={review} anchor={{ itemId: projected.id }} record={projected} subject={item.text}>
+      <div className="min-w-0 space-y-1 py-2">
+        <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--color-muted-foreground)]">
+          <ActivityItemMeta item={item} index={index} status={status} statusText={statusText} />
+        </div>
+        <ItemRecordContent item={projected} />
+      </div>
+    </Row>
+  );
+}
+
+function ActivityRisk({ risk, card, review, Row }: ActivityRiskProps) {
+  const tc = useTranslations("common");
+  const projected = activityRiskProjected(risk, card);
   return (
     <Row review={review} anchor={{ riskId: projected.id }} record={projected} subject={risk.risk}>
       <div className="min-w-0 space-y-1 py-2">
@@ -155,46 +150,40 @@ function activitySummary(card: HeadActivityRecords, t: AppTranslator<"leadOvervi
     .join(" · ");
 }
 
+// The arrow takes the row's last column and the open records the full width
+// below, so the wrapper leaves both to the parent grid. Paper has no button to
+// open a record, so printing shows every one of them.
+interface ActivityRecordDetailsProps {
+  readonly card: HeadActivityRecords;
+  readonly review?: AccordionReviewContext | undefined;
+  readonly Row?: ActivityReviewRow | undefined;
+}
+
+// Paper has no button to open a record, so printing shows every one of them.
 export function ActivityRecordDetails({
   card,
   review,
   Row = ReadRow,
-}: {
-  readonly card: HeadActivityRecords;
-  readonly review?: AccordionReviewContext | undefined;
-  readonly Row?: ActivityReviewRow | undefined;
-}): JSX.Element | null {
+}: ActivityRecordDetailsProps): JSX.Element | null {
   const t = useTranslations("leadOverview");
   const id = useId();
   const [expanded, setExpanded] = useState(false);
   const hydrated = useHydratedClient();
   const summary = activitySummary(card, t);
   const hasRecords = activityHasRecords(card);
-  // Paper has no button to open a record, so printing shows every one of them.
   const showDetails = usePrinting() || expanded;
-
   if (!hasRecords) return null;
-
   return (
-    // The arrow takes the row's last column and the open records the full width
-    // below, so the wrapper leaves both to the parent grid.
     <div className="contents">
-      <Button
-        type="button"
-        variant="bare"
-        disabled={!hydrated}
-        aria-label={t("ac.df", {
-          summary,
-          name: card.activityName,
-          author: card.authorName,
-        })}
-        aria-expanded={showDetails}
-        aria-controls={id}
-        onClick={() => setExpanded(!expanded)}
-        className="col-start-2 row-span-3 row-start-1 self-center rounded-[var(--radius-sm)] disabled:opacity-100 hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] md:col-start-4 md:row-span-1"
-      >
-        <RowChevron expanded={expanded} />
-      </Button>
+      <ActivityDisclosureButton
+        summary={summary}
+        card={card}
+        controlsId={id}
+        hydrated={hydrated}
+        expanded={expanded}
+        showDetails={showDetails}
+        onToggle={() => setExpanded(!expanded)}
+      />
       <div id={id} hidden={!showDetails} className="col-span-full min-w-0">
         {showDetails ? <ActivityRecords card={card} review={review} Row={Row} /> : null}
       </div>
@@ -202,15 +191,90 @@ export function ActivityRecordDetails({
   );
 }
 
-function ActivityRecords({
+function ActivityItemSection(
+  props: ActivityRowsProps & {
+    readonly label: string;
+    readonly items: readonly ActivityItemRecord[];
+  },
+) {
+  return (
+    <section aria-label={props.label}>
+      <h3 className="text-sm font-semibold">{props.label}</h3>
+      {sortByPriorityRank(props.items).map((item, index) => (
+        <ActivityItem
+          Row={props.Row}
+          key={item.id}
+          item={item}
+          index={index}
+          card={props.card}
+          review={props.review}
+        />
+      ))}
+    </section>
+  );
+}
+
+function ActivityRiskSection({ card, review, Row }: ActivityRowsProps) {
+  const t = useTranslations("leadOverview");
+  if (card.risks.length === 0) return null;
+  return (
+    <section aria-label={t("sh.rb")}>
+      <h3 className="text-sm font-semibold">{t("sh.rb")}</h3>
+      {card.risks.map((risk) => (
+        <ActivityRisk Row={Row} key={risk.id} risk={risk} card={card} review={review} />
+      ))}
+    </section>
+  );
+}
+
+function ActivityDecisionRow({
   card,
+  decision,
   review,
   Row,
-}: {
-  readonly card: HeadActivityRecords;
-  readonly review: AccordionReviewContext | undefined;
-  readonly Row: ActivityReviewRow;
-}) {
+}: ActivityRowsProps & { readonly decision: HeadActivityRecords["decisions"][number] }) {
+  return (
+    <Row
+      review={review}
+      anchor={{ decisionId: recordId(decision) }}
+      record={{
+        comments: decision.comments ?? [],
+        canReview: card.canReview,
+      }}
+      subject={decision.text}
+    >
+      <DecisionRecordContent
+        decision={{
+          id: recordId(decision),
+          text: decision.text,
+          owner: decision.owner,
+          badge: "",
+        }}
+      />
+    </Row>
+  );
+}
+
+function ActivityDecisionSection({ card, review, Row }: ActivityRowsProps) {
+  const t = useTranslations("leadOverview");
+  if (card.decisions.length === 0) return null;
+  return (
+    <section aria-label={t("ac.dc")}>
+      <h3 className="text-sm font-semibold">{t("ac.dc")}</h3>
+      {card.decisions.map((decision) => (
+        <ActivityDecisionRow
+          key={recordId(decision)}
+          decision={decision}
+          card={card}
+          review={review}
+          Row={Row}
+        />
+      ))}
+    </section>
+  );
+}
+
+function ActivityRecords({ card, review, Row }: ActivityRowsProps) {
   const t = useTranslations("leadOverview");
   const itemSections = [
     { key: "current", label: t("ac.cu"), items: card.currentItems },
@@ -220,55 +284,18 @@ function ActivityRecords({
     <div className="space-y-3 border-t border-[var(--color-border-subtle)] pt-3">
       {itemSections.map(({ key, label, items }) =>
         items.length > 0 ? (
-          <section key={key} aria-label={label}>
-            <h3 className="text-sm font-semibold">{label}</h3>
-            {sortByPriorityRank(items).map((item, index) => (
-              <ActivityItem
-                Row={Row}
-                key={item.id}
-                item={item}
-                index={index}
-                card={card}
-                review={review}
-              />
-            ))}
-          </section>
+          <ActivityItemSection
+            key={key}
+            label={label}
+            items={items}
+            card={card}
+            review={review}
+            Row={Row}
+          />
         ) : null,
       )}
-      {card.risks.length > 0 ? (
-        <section aria-label={t("sh.rb")}>
-          <h3 className="text-sm font-semibold">{t("sh.rb")}</h3>
-          {card.risks.map((risk) => (
-            <ActivityRisk Row={Row} key={risk.id} risk={risk} card={card} review={review} />
-          ))}
-        </section>
-      ) : null}
-      {card.decisions.length > 0 ? (
-        <section aria-label={t("ac.dc")}>
-          <h3 className="text-sm font-semibold">{t("ac.dc")}</h3>
-          {card.decisions.map((decision) => (
-            <Row
-              key={recordId(decision)}
-              review={review}
-              anchor={{ decisionId: recordId(decision) }}
-              record={{
-                comments: decision.comments ?? [],
-                canReview: card.canReview,
-              }}
-              subject={decision.text}
-            >
-              <DecisionRecordContent
-                decision={{
-                  id: recordId(decision),
-                  text: decision.text,
-                  owner: decision.owner,
-                  badge: "",
-                }}
-              />
-            </Row>
-          ))}
-        </section>
-      ) : null}
+      <ActivityRiskSection card={card} review={review} Row={Row} />
+      <ActivityDecisionSection card={card} review={review} Row={Row} />
     </div>
   );
 }

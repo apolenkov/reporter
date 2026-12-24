@@ -18,19 +18,10 @@ import {
   ReportHealthDetail,
 } from "../overview-week-grid/report-health-pulse";
 import type { ItemHandlers } from "../status-overview-inline-item-editor/status-overview-item-handlers";
-import { LineageRowList } from "../status-overview-item-metadata/status-overview-lineage-row";
 import { StatusOverviewUnitSummary } from "../status-overview-status-input/status-overview-summary";
-import { TimelineEntryLane } from "../status-overview-status-input/status-overview-timeline-footer";
-import { SavedRecords, useUnitRecords } from "../week-page/week-records-toggle";
+import { useUnitRecords } from "../week-page/week-records-toggle";
 import { REVEAL_ON_DEMAND, WeekUnitHeader } from "../week-page/week-unit-header";
-
-function previousUnavailableNoticeText(
-  column: StatusOverviewUnit["columns"]["priorCommitments"],
-  t: AppTranslator<"leadOverview">,
-): string | null {
-  if (column.items.length > 0) return null;
-  return column.availability === "unavailable" ? t("ln.pu") : t("ln.np");
-}
+import { UnitWeekSections } from "./status-overview-unit-row-parts";
 
 // The header alone is worth paper with a note, an alarm or an unexplained mark,
 // as `isQuietActivity` and `reportHasContent` count them.
@@ -76,191 +67,173 @@ interface StatusOverviewUnitRowProps extends ItemHandlers {
   readonly headerAction?: ReactNode;
 }
 
-function UnitWeekSections({
-  unit,
-  rows,
-  periods,
-  editable,
-  hidePreviousColumn,
-  editorSlot,
-  recordSlot,
-  handlers,
-  recordsPanel,
-}: {
-  readonly unit: StatusOverviewUnit;
-  readonly rows: readonly StatusOverviewLineageRow[];
-  readonly periods?: StatusOverviewModel["periods"] | undefined;
-  readonly editable?: boolean | undefined;
-  readonly hidePreviousColumn?: boolean | undefined;
-  readonly editorSlot: ItemHandlers["editorSlot"];
-  readonly recordSlot: ItemHandlers["recordSlot"];
-  readonly handlers: Omit<ItemHandlers, "editorSlot" | "recordSlot">;
-  /** Set on the week page, where saved records open on demand. */
-  readonly recordsPanel: { readonly id: string; readonly open: boolean } | undefined;
-}) {
-  const t = useTranslations("leadOverview");
-  const ineligible = unit.kind === "product" && handlers.ownedStageStarts?.length === 0;
-  const canRenderEntry =
-    !unit.historical &&
-    ((Boolean(handlers.onAddItem) && !ineligible) || editorSlot?.unitKey === unit.key);
-  const noopAddItem = handlers.onAddItem ?? (() => undefined);
-  return (
-    <>
-      {recordSlot?.unitKey === unit.key ? (
-        <div className="min-w-0 border-b border-[var(--color-border-subtle)] bg-[var(--color-surface-muted)]/35 px-4 py-3">
-          {recordSlot.content}
-        </div>
-      ) : null}
-      <SavedRecords unit={unit} editable={editable} panel={recordsPanel} />
-      <LineageRowList
-        rows={rows}
-        periods={periods}
-        editorSlot={editorSlot}
-        hidePreviousColumn={hidePreviousColumn}
-        previousNotice={
-          hidePreviousColumn ? null : previousUnavailableNoticeText(unit.columns.lastWeek, t)
-        }
-        renderEntryFooter={
-          canRenderEntry
-            ? (source) => (
-                <TimelineEntryLane
-                  unit={unit}
-                  source={source}
-                  ineligible={ineligible}
-                  editorSlot={editorSlot}
-                  pasteStatus={handlers.pasteStatusByKey?.[`${unit.key}:${source}`]}
-                  onAddItem={noopAddItem}
-                  onPasteLines={handlers.onPasteLines}
-                />
-              )
-            : undefined
-        }
-        handlers={handlers}
-      />
-    </>
-  );
+function unitLabel(unit: StatusOverviewUnit, t: AppTranslator<"leadOverview">): string {
+  return t("ln.ua", { kind: unit.kind === "product" ? t("sh.p") : t("sh.a"), name: unit.name });
 }
 
-function unitLabel(
-  { kind, name }: StatusOverviewUnitRowProps["unit"],
-  t: AppTranslator<"leadOverview">,
-): string {
-  return t("ln.ua", { kind: kind === "product" ? t("sh.p") : t("sh.a"), name });
-}
-
-export function StatusOverviewUnitRow({
-  editable,
-  hidePreviousColumn,
-  periods,
-  health,
-  healthPanelId,
-  healthExpanded,
-  onInspect,
-  onCloseHealth,
-  unit,
-  rows,
-  panelId,
-  editorSlot,
-  recordSlot,
-  headerAction,
-  ...handlers
-}: StatusOverviewUnitRowProps): JSX.Element {
-  const t = useTranslations("leadOverview");
+function useUnitRowState(props: StatusOverviewUnitRowProps) {
   const [collapsed, setCollapsed] = useState(false);
-  const { quiet, toggle, panel } = useUnitRecords({
-    unit,
-    panelId,
-    editing: recordSlot?.unitKey === unit.key,
-    readOnly: !editable,
+  const records = useUnitRecords({
+    unit: props.unit,
+    panelId: props.panelId,
+    editing: props.recordSlot?.unitKey === props.unit.key,
+    readOnly: !props.editable,
     collapsed,
     expand: () => setCollapsed(false),
   });
-  const starts = (
-    <OverviewUnitRecords editable={editable} unit={unit} onAddRecord={handlers.onAddRecord} />
-  );
-  const collapse = (
-    <CollapseUnit
-      {...{ collapsed, setCollapsed, panelId, quiet }}
-      name={unit.name}
-      readOnly={!editable}
-    />
-  );
-  const summary = { unit, health, healthExpanded, healthPanelId, onInspect, headerAction };
+  return { collapsed, setCollapsed, records };
+}
+
+interface UnitPanelProps {
+  readonly row: StatusOverviewUnitRowProps;
+  readonly collapsed: boolean;
+  readonly panel: { readonly id: string; readonly open: boolean } | undefined;
+}
+
+function UnitPanel(props: UnitPanelProps): JSX.Element {
+  const { row, collapsed } = props;
   return (
-    <article
-      id={unit.key}
-      tabIndex={-1}
-      aria-label={unitLabel(unit, t)}
-      data-print-empty={isEmptyOnPaper(unit, rows, hidePreviousColumn) ? "true" : undefined}
-      className={quiet ? QUIET_CARD : CLASSIC_CARD}
-    >
-      <div>
-        <UnitHeader readOnly={!editable} {...{ quiet, summary, toggle, starts, collapse }} />
-        <OverviewUnitCollapsed.Provider value={collapsed}>
-          {/* Collapsed on screen only: paper prints every record. */}
-          <div
-            id={`${panelId}-body`}
-            inert={collapsed}
-            className={collapsed ? "hidden min-w-0 print:block" : "min-w-0"}
-          >
-            <div id={panelId}>
-              <UnitWeekSections
-                unit={unit}
-                rows={rows}
-                periods={periods}
-                editable={editable}
-                hidePreviousColumn={hidePreviousColumn}
-                editorSlot={editorSlot}
-                recordSlot={recordSlot}
-                handlers={handlers}
-                recordsPanel={panel}
-              />
-            </div>
-          </div>
-        </OverviewUnitCollapsed.Provider>
+    <OverviewUnitCollapsed.Provider value={collapsed}>
+      {/* Collapsed on screen only: paper prints every record. */}
+      <div
+        id={`${row.panelId}-body`}
+        inert={collapsed}
+        className={collapsed ? "hidden min-w-0 print:block" : "min-w-0"}
+      >
+        <div id={row.panelId}>
+          <UnitWeekSections
+            unit={row.unit}
+            rows={row.rows}
+            periods={row.periods}
+            editable={row.editable}
+            hidePreviousColumn={row.hidePreviousColumn}
+            editorSlot={row.editorSlot}
+            recordSlot={row.recordSlot}
+            handlers={row}
+            recordsPanel={props.panel}
+          />
+        </div>
       </div>
-      {health && healthExpanded ? (
-        <ReportHealthDetail unit={health} panelId={healthPanelId} onClose={onCloseHealth} />
-      ) : null}
-    </article>
+    </OverviewUnitCollapsed.Provider>
   );
 }
 
-function UnitHeader({
-  quiet,
-  readOnly,
-  summary,
-  toggle,
-  starts,
-  collapse,
-}: {
+interface UnitHeaderProps {
   readonly quiet: boolean;
   readonly readOnly: boolean;
   readonly summary: ComponentProps<typeof StatusOverviewUnitSummary>;
   readonly toggle: ReactNode;
   readonly starts: ReactNode;
   readonly collapse: ReactNode;
-}) {
-  if (!quiet)
+}
+
+function ClassicUnitHeader(
+  props: Pick<UnitHeaderProps, "summary" | "starts" | "collapse">,
+): JSX.Element {
+  return (
+    <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-t-lg border-b border-border bg-[var(--color-surface-hover)] px-3 py-2">
+      <StatusOverviewUnitSummary {...props.summary} />
+      {props.starts}
+      {props.collapse}
+    </div>
+  );
+}
+
+function UnitHeader(props: UnitHeaderProps): JSX.Element {
+  if (!props.quiet) {
     return (
-      <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-t-lg border-b border-border bg-[var(--color-surface-hover)] px-3 py-2">
-        <StatusOverviewUnitSummary {...summary} />
-        {starts}
-        {collapse}
-      </div>
+      <ClassicUnitHeader summary={props.summary} starts={props.starts} collapse={props.collapse} />
     );
+  }
   return (
     <WeekUnitHeader
-      {...summary}
-      readOnly={readOnly}
+      {...props.summary}
+      readOnly={props.readOnly}
       controls={
         <>
-          {collapse}
-          {toggle}
-          {starts}
+          {props.collapse}
+          {props.toggle}
+          {props.starts}
         </>
       }
     />
+  );
+}
+
+interface UnitRecordsState {
+  readonly quiet: boolean;
+  readonly toggle: JSX.Element | null;
+  readonly panel: { readonly id: string; readonly open: boolean } | undefined;
+}
+
+interface UnitRowTopProps {
+  readonly row: StatusOverviewUnitRowProps;
+  readonly records: UnitRecordsState;
+  readonly collapsed: boolean;
+  readonly setCollapsed: (value: boolean) => void;
+}
+
+function rowSummary(
+  row: StatusOverviewUnitRowProps,
+): ComponentProps<typeof StatusOverviewUnitSummary> {
+  return {
+    unit: row.unit,
+    health: row.health,
+    healthExpanded: row.healthExpanded,
+    healthPanelId: row.healthPanelId,
+    onInspect: row.onInspect,
+    headerAction: row.headerAction,
+  };
+}
+
+function UnitRowTop(props: UnitRowTopProps): JSX.Element {
+  const { row, records, collapsed, setCollapsed } = props;
+  const starts = (
+    <OverviewUnitRecords editable={row.editable} unit={row.unit} onAddRecord={row.onAddRecord} />
+  );
+  const collapse = (
+    <CollapseUnit
+      collapsed={collapsed}
+      setCollapsed={setCollapsed}
+      panelId={row.panelId}
+      quiet={records.quiet}
+      name={row.unit.name}
+      readOnly={!row.editable}
+    />
+  );
+  return (
+    <UnitHeader
+      quiet={records.quiet}
+      readOnly={!row.editable}
+      summary={rowSummary(row)}
+      toggle={records.toggle}
+      starts={starts}
+      collapse={collapse}
+    />
+  );
+}
+
+interface UnitCardContentProps {
+  readonly row: StatusOverviewUnitRowProps;
+  readonly state: {
+    readonly collapsed: boolean;
+    readonly setCollapsed: (value: boolean) => void;
+    readonly records: UnitRecordsState;
+  };
+}
+
+function UnitCardContent(props: UnitCardContentProps): JSX.Element {
+  const { row, state } = props;
+  return (
+    <div>
+      <UnitRowTop
+        row={row}
+        records={state.records}
+        collapsed={state.collapsed}
+        setCollapsed={state.setCollapsed}
+      />
+      <UnitPanel row={row} collapsed={state.collapsed} panel={state.records.panel} />
+    </div>
   );
 }
 
@@ -277,34 +250,54 @@ function collapseClass(state: { quiet: boolean; readOnly: boolean; collapsed: bo
   return `${COLLAPSE_CLASS}${order}${reveal}`;
 }
 
-function CollapseUnit({
-  collapsed,
-  setCollapsed,
-  panelId,
-  name,
-  quiet,
-  readOnly,
-}: {
-  quiet: boolean;
-  readOnly: boolean;
-  collapsed: boolean;
-  setCollapsed: (value: boolean) => void;
-  panelId: string;
-  name: string;
-}) {
+interface CollapseUnitProps {
+  readonly quiet: boolean;
+  readonly readOnly: boolean;
+  readonly collapsed: boolean;
+  readonly setCollapsed: (value: boolean) => void;
+  readonly panelId: string;
+  readonly name: string;
+}
+
+function CollapseUnit(props: CollapseUnitProps): JSX.Element {
   const t = useTranslations("leadOverview");
   return (
     <Button
       variant="bare"
       type="button"
-      className={collapseClass({ quiet, readOnly, collapsed })}
-      aria-label={t(collapsed ? "ln.ex" : "ln.co", { name })}
+      className={collapseClass(props)}
+      aria-label={t(props.collapsed ? "ln.ex" : "ln.co", { name: props.name })}
       data-unit-collapse=""
-      aria-expanded={!collapsed}
-      aria-controls={`${panelId}-body`}
-      onClick={() => setCollapsed(!collapsed)}
+      aria-expanded={!props.collapsed}
+      aria-controls={`${props.panelId}-body`}
+      onClick={() => props.setCollapsed(!props.collapsed)}
     >
-      <ChevronDown aria-hidden="true" className={collapsed ? "-rotate-90" : ""} />
+      <ChevronDown aria-hidden="true" className={props.collapsed ? "-rotate-90" : ""} />
     </Button>
+  );
+}
+
+export function StatusOverviewUnitRow(props: StatusOverviewUnitRowProps): JSX.Element {
+  const t = useTranslations("leadOverview");
+  const state = useUnitRowState(props);
+  return (
+    <article
+      id={props.unit.key}
+      tabIndex={-1}
+      aria-label={unitLabel(props.unit, t)}
+      data-print-empty={
+        isEmptyOnPaper(props.unit, props.rows, props.hidePreviousColumn) ? "true" : undefined
+      }
+      className={state.records.quiet ? QUIET_CARD : CLASSIC_CARD}
+    >
+      <UnitCardContent row={props} state={state} />
+      {props.health && props.healthExpanded ? (
+        <ReportHealthDetail
+          unit={props.health}
+          panelId={props.healthPanelId}
+          onClose={props.onCloseHealth}
+        />
+      ) : null}
+    </article>
   );
 }
