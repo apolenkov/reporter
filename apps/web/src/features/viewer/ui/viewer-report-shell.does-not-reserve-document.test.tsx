@@ -15,7 +15,8 @@ const { mockCurrentRole, mockSessionLoading } = vi.hoisted(() => ({
   mockSessionLoading: vi.fn<() => boolean>(() => false),
 }));
 
-vi.mock("../../../shared/lib/auth/session-provider", () => ({
+vi.mock("../../../shared/lib/auth/session-provider", async () => ({
+  SessionContext: (await import("react")).createContext(null),
   useSession: () => {
     const role = mockCurrentRole();
     return {
@@ -40,6 +41,9 @@ vi.mock("../../report-pages", async () => {
   ]);
   return {
     useReportPublication,
+    buildReportPageControls: (
+      await import("../../report-pages/ui/report-page/report-page-controls")
+    ).buildReportPageControls,
     // The page without its data: the real header and tabs over the shell's controls.
     WeeklyReportPage: ({
       exportAction,

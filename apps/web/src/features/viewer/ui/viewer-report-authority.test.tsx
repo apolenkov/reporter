@@ -139,6 +139,8 @@ vi.mock("../../slides", () => ({
 }));
 
 vi.mock("../../report-pages", async () => ({
+  buildReportPageControls: (await import("../../report-pages/ui/report-page/report-page-controls"))
+    .buildReportPageControls,
   useReportPublication: (
     await import("../../report-pages/ui/report-summary/use-report-publication")
   ).useReportPublication,
