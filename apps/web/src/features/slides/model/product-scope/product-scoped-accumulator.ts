@@ -63,6 +63,12 @@ function createAccumulator(projectId: string, projectName: string): ProductAccum
   };
 }
 
+// Only a submitted section can move the latest submission forward.
+function laterSubmission(latest: Date | null, section: ReportSectionReadModel): Date | null {
+  if (section.status !== "submitted" || !section.submittedAt) return latest;
+  return !latest || section.submittedAt > latest ? section.submittedAt : latest;
+}
+
 function registerContribution(
   accumulator: ProductAccumulator,
   section: ReportSectionReadModel,
@@ -70,12 +76,6 @@ function registerContribution(
   if (accumulator.sectionIds.has(section.reportSectionId)) return accumulator;
   const submitted = section.status === "submitted";
   const addContributor = !accumulator.contributorIds.has(section.authorId);
-  const latestSubmittedAt =
-    submitted &&
-    section.submittedAt &&
-    (!accumulator.latestSubmittedAt || section.submittedAt > accumulator.latestSubmittedAt)
-      ? section.submittedAt
-      : accumulator.latestSubmittedAt;
   return {
     ...accumulator,
     contributors: addContributor
@@ -88,18 +88,22 @@ function registerContribution(
     sourceSections: [...accumulator.sourceSections, section],
     anySubmitted: accumulator.anySubmitted || submitted,
     allSubmitted: accumulator.allSubmitted && submitted,
-    latestSubmittedAt,
+    latestSubmittedAt: laterSubmission(accumulator.latestSubmittedAt, section),
   };
+}
+
+interface ProductIdentity {
+  readonly id: string;
+  readonly name: string;
 }
 
 function updateProduct(
   products: ProductMap,
-  projectId: string,
-  projectName: string,
+  { id, name }: ProductIdentity,
   update: (accumulator: ProductAccumulator) => ProductAccumulator,
 ): ProductMap {
-  const current = products.get(projectId) ?? createAccumulator(projectId, projectName);
-  return new Map([...products, [projectId, update(current)]]);
+  const current = products.get(id) ?? createAccumulator(id, name);
+  return new Map([...products, [id, update(current)]]);
 }
 
 // Two authors of one stage show the worst of their marks and, in a published
@@ -130,7 +134,8 @@ function addProject(
   section: ReportSectionReadModel,
 ): ProductMap {
   const own = productStatusIn(section, project);
-  return updateProduct(products, project.projectId, project.projectName, (accumulator) =>
+  const identity = { id: project.projectId, name: project.projectName };
+  return updateProduct(products, identity, (accumulator) =>
     registerContribution(
       {
         ...accumulator,
@@ -145,20 +150,23 @@ function addProject(
 
 type SectionRecord = SectionItem | SectionRisk | SectionDecision;
 
-function appendRecord(
+interface PlacedRecord {
+  readonly identity: ProductIdentity;
+  readonly field: "items" | "risks" | "decisions";
+  readonly row: SectionRecord;
+}
+
+function appendRecords(
   products: ProductMap,
-  identity: { readonly id: string; readonly name: string },
   section: ReportSectionReadModel,
-  {
-    field,
-    row,
-  }: {
-    readonly field: "items" | "risks" | "decisions";
-    readonly row: SectionRecord;
-  },
+  records: readonly PlacedRecord[],
 ): ProductMap {
-  return updateProduct(products, identity.id, identity.name, (accumulator) =>
-    registerContribution({ ...accumulator, [field]: [...accumulator[field], row] }, section),
+  return records.reduce(
+    (result, { identity, field, row }) =>
+      updateProduct(result, identity, (accumulator) =>
+        registerContribution({ ...accumulator, [field]: [...accumulator[field], row] }, section),
+      ),
+    products,
   );
 }
 
@@ -174,7 +182,8 @@ function accumulateActivities(
   const { section, activityHomeById, ownedProducts, sharedLabel } = input;
   return [...section.activities].reduce((result, activity) => {
     const home = activityHomeById.get(activity.activityId) ?? SHARED_PRODUCT_ID;
-    return updateProduct(result, home, ownedProducts.get(home) ?? sharedLabel, (accumulator) =>
+    const identity = { id: home, name: ownedProducts.get(home) ?? sharedLabel };
+    return updateProduct(result, identity, (accumulator) =>
       registerContribution(
         {
           ...accumulator,
@@ -186,11 +195,32 @@ function accumulateActivities(
   }, products);
 }
 
+function itemAndRiskRecords(
+  section: ReportSectionReadModel,
+  identityFor: ReturnType<typeof makeIdentityResolver>,
+): readonly PlacedRecord[] {
+  const items = section.items.map((row) => ({
+    identity: identityFor(row.projectId, row.activityId),
+    field: "items" as const,
+    row,
+  }));
+  const risks = section.risks.map((row) => ({
+    identity: identityFor(row.projectId, row.activityId),
+    field: "risks" as const,
+    row,
+  }));
+  return [...items, ...risks];
+}
+
+interface SectionContext {
+  readonly knownProducts: ReadonlyMap<string, string>;
+  readonly locale: AppLocale;
+}
+
 function addSection(
   products: ProductMap,
   section: ReportSectionReadModel,
-  knownProducts: ReadonlyMap<string, string>,
-  locale: AppLocale,
+  { knownProducts, locale }: SectionContext,
 ) {
   const sharedLabel = crossProductLabel(locale);
   const activityHomeById = buildActivityHomeById(section, new Set(knownProducts.keys()));
@@ -199,36 +229,23 @@ function addSection(
     (result, project) => addProject(result, project, section),
     products,
   );
-  const withItems = section.items.reduce(
-    (result, item) =>
-      appendRecord(result, identityFor(item.projectId, item.activityId), section, {
-        field: "items",
-        row: item,
-      }),
+  const textRecords = appendRecords(
     withProjects,
+    section,
+    itemAndRiskRecords(section, identityFor),
   );
-  const withRisks = section.risks.reduce(
-    (result, risk) =>
-      appendRecord(result, identityFor(risk.projectId, risk.activityId), section, {
-        field: "risks",
-        row: risk,
-      }),
-    withItems,
-  );
-  const withActivities = accumulateActivities(withRisks, {
+  const withActivities = accumulateActivities(textRecords, {
     section,
     activityHomeById,
     ownedProducts: knownProducts,
     sharedLabel,
   });
-  return section.decisions.reduce(
-    (result, decision) =>
-      appendRecord(result, identityFor(decision.productId, decision.activityId), section, {
-        field: "decisions",
-        row: decision,
-      }),
-    withActivities,
-  );
+  const decisions = section.decisions.map((row) => ({
+    identity: identityFor(row.productId, row.activityId),
+    field: "decisions" as const,
+    row,
+  }));
+  return appendRecords(withActivities, section, decisions);
 }
 
 function buildProductCatalog(
@@ -256,7 +273,7 @@ export function accumulateProductSections(
 ): ReadonlyMap<string, ProductAccumulator> {
   const knownProducts = buildProductCatalog(sections);
   return sections.reduce<ProductMap>(
-    (products, section) => addSection(products, section, knownProducts, locale),
+    (products, section) => addSection(products, section, { knownProducts, locale }),
     new Map(),
   );
 }

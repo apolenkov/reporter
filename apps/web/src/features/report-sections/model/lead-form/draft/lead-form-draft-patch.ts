@@ -89,38 +89,87 @@ type ItemCommand = Extract<
   { readonly kind: "move-item" | "complete-item" | "pause-item" }
 >;
 
+function applyMoveCommand(
+  section: ReportSectionReadModel,
+  command: Extract<ItemCommand, { readonly kind: "move-item" }>,
+): ReportSectionReadModel {
+  const next =
+    buildMoveItemPatch(section, command.itemId, command.target) ??
+    (command.target === "next"
+      ? buildNextWeekPlanAcknowledgementPatch(section, command.itemId)
+      : null);
+  return next?.kind === "item-patch" ? patchDraftItem(section, next.itemId, next.patch) : section;
+}
+
+function openDraftItem(section: ReportSectionReadModel, itemId: string) {
+  const item = section.items.find((candidate) => candidate.id === itemId);
+  if (section.status !== "draft" || !item) return null;
+  return item.resolution != null || item.workflowStatus === "done" ? null : item;
+}
+
+function applyStateCommand(
+  section: ReportSectionReadModel,
+  command: Exclude<ItemCommand, { readonly kind: "move-item" }>,
+): ReportSectionReadModel {
+  const item = openDraftItem(section, command.itemId);
+  if (!item) return section;
+  if (command.kind === "complete-item")
+    return patchDraftItem(section, command.itemId, { ...markCompletePatch(), pausedReason: null });
+  if (item.workflowStatus !== "in_progress" || !command.reason.trim()) return section;
+  return patchDraftItem(section, command.itemId, pauseItemPatch(command.reason));
+}
+
 function applyItemCommand(
   section: ReportSectionReadModel,
   command: ItemCommand,
 ): ReportSectionReadModel {
-  if (command.kind === "move-item") {
-    const next =
-      buildMoveItemPatch(section, command.itemId, command.target) ??
-      (command.target === "next"
-        ? buildNextWeekPlanAcknowledgementPatch(section, command.itemId)
-        : null);
-    return next?.kind === "item-patch" ? patchDraftItem(section, next.itemId, next.patch) : section;
-  }
-  const item = section.items.find((candidate) => candidate.id === command.itemId);
-  if (
-    section.status !== "draft" ||
-    !item ||
-    item.resolution != null ||
-    item.workflowStatus === "done"
-  )
-    return section;
-  if (
-    command.kind === "pause-item" &&
-    (item.workflowStatus !== "in_progress" || !command.reason.trim())
-  )
-    return section;
-  return patchDraftItem(
+  return command.kind === "move-item"
+    ? applyMoveCommand(section, command)
+    : applyStateCommand(section, command);
+}
+
+type CollectionPatch = Extract<
+  DraftPatch,
+  { readonly kind: "products" | "activity-status" | "risks" | "decisions" | "week-items" }
+>;
+
+function applyProductsPatch(
+  section: ReportSectionReadModel,
+  { products }: Extract<CollectionPatch, { readonly kind: "products" }>,
+): ReportSectionReadModel {
+  return mergeProductDraft(
     section,
-    command.itemId,
-    command.kind === "complete-item"
-      ? { ...markCompletePatch(), pausedReason: null }
-      : pauseItemPatch(command.reason),
+    typeof products === "function" ? products(rawProducts(section)) : products,
   );
+}
+
+function applyActivityPatch(
+  section: ReportSectionReadModel,
+  patch: Extract<CollectionPatch, { readonly kind: "activity-status" }>,
+): ReportSectionReadModel {
+  return mergeActivityStatusDraft(section, patch.activityId, {
+    ...(patch.status === undefined ? {} : { status: patch.status }),
+    ...(patch.titleOverride === undefined ? {} : { titleOverride: patch.titleOverride }),
+    ...(patch.note === undefined ? {} : { note: patch.note }),
+  });
+}
+
+function applyCollectionPatch(
+  section: ReportSectionReadModel,
+  patch: CollectionPatch,
+): ReportSectionReadModel {
+  switch (patch.kind) {
+    case "products":
+      return applyProductsPatch(section, patch);
+    case "activity-status":
+      return applyActivityPatch(section, patch);
+    case "risks":
+      return mergeRiskDraft(section, patch.risks);
+    case "decisions":
+      return mergeDecisionDraft(section, patch.decisions);
+    case "week-items":
+      return mergeItemsDraft(section, patch.week, patch.items);
+  }
 }
 
 export function applyDraftPatch(
@@ -133,28 +182,15 @@ export function applyDraftPatch(
     case "replace-created-record":
       return applyCreatedRecordPatch(section, patch);
     case "products":
-      return mergeProductDraft(
-        section,
-        typeof patch.products === "function"
-          ? patch.products(rawProducts(section))
-          : patch.products,
-      );
+    case "activity-status":
+    case "risks":
+    case "decisions":
+    case "week-items":
+      return applyCollectionPatch(section, patch);
     case "move-item":
     case "complete-item":
     case "pause-item":
       return applyItemCommand(section, patch);
-    case "activity-status":
-      return mergeActivityStatusDraft(section, patch.activityId, {
-        ...(patch.status === undefined ? {} : { status: patch.status }),
-        ...(patch.titleOverride === undefined ? {} : { titleOverride: patch.titleOverride }),
-        ...(patch.note === undefined ? {} : { note: patch.note }),
-      });
-    case "risks":
-      return mergeRiskDraft(section, patch.risks);
-    case "decisions":
-      return mergeDecisionDraft(section, patch.decisions);
-    case "week-items":
-      return mergeItemsDraft(section, patch.week, patch.items);
     case "confirm-carried":
       return confirmCarriedDraft(section);
     case "item-patch":

@@ -37,7 +37,9 @@ function AddItemButton({
             variant="outline"
             size="touch"
             className="min-w-34"
-            onClick={() => defaultProduct && onAdd({ productId: defaultProduct.id })}
+            onClick={() => {
+              if (defaultProduct) onAdd({ productId: defaultProduct.id });
+            }}
             aria-disabled={!defaultProduct}
           >
             {t("board.addItem")}
@@ -70,41 +72,32 @@ function createItemRenderer({
   );
 }
 
-export function NextWeekSection(props: NextWeekSectionProps): JSX.Element {
-  const t = useTranslations("leadBoard");
-  const { items, products, activities } = props;
-  const { readOnly = false, addSignal = 0 } = props;
-  const defaultProduct = products[0];
-  const defaultActivityId = defaultProduct ? undefined : activities?.[0]?.id;
+interface NextWeekBoardProps {
+  readonly props: NextWeekSectionProps;
+  readonly dialog: ReturnType<typeof useEditableListDialog<KanbanItem>>;
+  readonly handlers: NextWeekItemHandlers;
+}
 
-  // The shared lifecycle ignores add signals while read-only and remounts the
-  // dialog for each open. This section requires a product column for create mode.
-  const dialog = useEditableListDialog<KanbanItem>({
-    readOnly,
-    addSignal,
-    seedProductId: defaultProduct?.id,
-    seedActivityId: defaultActivityId,
-    requireSeed: true,
-  });
-
-  const handlers = createEditableListHandlers(props, dialog);
-
+function NextWeekGrid({ props, dialog, handlers }: NextWeekBoardProps) {
   const locale = useAppLocale();
-  if (isBoardEmpty(items, products, activities)) {
-    return (
-      <BoardEmptyState
-        readOnly={readOnly}
-        readOnlyLabel={t("board.noNextReadOnly")}
-        editableLabel={t("board.noNextEditable")}
-        addButton={<AddItemButton defaultProduct={defaultProduct} onAdd={dialog.openCreate} />}
-      />
-    );
-  }
-
+  const { items, products, activities, readOnly = false } = props;
   // Activity lanes render in their own lighter block BELOW the grid — never
   // as peer product columns.
   const board = splitItemBoard(products, items, activities, locale);
+  return (
+    <BoardGrid
+      productColumns={board.productColumns}
+      activityLanes={board.activityLanes}
+      readOnly={readOnly}
+      hasMultipleProducts={products.length > 1}
+      onAdd={dialog.openCreate}
+      renderItem={createItemRenderer({ props, handlers })}
+    />
+  );
+}
 
+function NextWeekBoard({ props, dialog, handlers }: NextWeekBoardProps) {
+  const t = useTranslations("leadBoard");
   return (
     <div
       tabIndex={0}
@@ -113,14 +106,7 @@ export function NextWeekSection(props: NextWeekSectionProps): JSX.Element {
       className="max-md:max-h-none max-md:overflow-visible md:max-h-105 md:overflow-y-auto"
       style={{ scrollbarWidth: "thin" }}
     >
-      <BoardGrid
-        productColumns={board.productColumns}
-        activityLanes={board.activityLanes}
-        readOnly={readOnly}
-        hasMultipleProducts={products.length > 1}
-        onAdd={dialog.openCreate}
-        renderItem={createItemRenderer({ props, handlers })}
-      />
+      <NextWeekGrid props={props} dialog={dialog} handlers={handlers} />
 
       <ItemDialogStack
         {...buildItemDialogProps({
@@ -132,4 +118,44 @@ export function NextWeekSection(props: NextWeekSectionProps): JSX.Element {
       />
     </div>
   );
+}
+
+// The shared lifecycle ignores add signals while read-only and remounts the
+// dialog for each open. This section requires a product column for create mode.
+function useNextWeekDialog({
+  products,
+  activities,
+  readOnly = false,
+  addSignal = 0,
+}: NextWeekSectionProps) {
+  const defaultProduct = products[0];
+  const defaultActivityId = defaultProduct ? undefined : activities?.[0]?.id;
+  const dialog = useEditableListDialog<KanbanItem>({
+    readOnly,
+    addSignal,
+    seedProductId: defaultProduct?.id,
+    seedActivityId: defaultActivityId,
+    requireSeed: true,
+  });
+  return { dialog, defaultProduct };
+}
+
+export function NextWeekSection(props: NextWeekSectionProps): JSX.Element {
+  const t = useTranslations("leadBoard");
+  const { items, products, activities, readOnly = false } = props;
+  const { dialog, defaultProduct } = useNextWeekDialog(props);
+  const handlers = createEditableListHandlers(props, dialog);
+
+  if (isBoardEmpty(items, products, activities)) {
+    return (
+      <BoardEmptyState
+        readOnly={readOnly}
+        readOnlyLabel={t("board.noNextReadOnly")}
+        editableLabel={t("board.noNextEditable")}
+        addButton={<AddItemButton defaultProduct={defaultProduct} onAdd={dialog.openCreate} />}
+      />
+    );
+  }
+
+  return <NextWeekBoard props={props} dialog={dialog} handlers={handlers} />;
 }

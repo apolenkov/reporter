@@ -115,6 +115,21 @@ describe("SearchInput", () => {
     expect(badgeSpan).not.toHaveAttribute("aria-label");
   });
 
+  function labelledHit(type: "item" | "project", id: string, label: string) {
+    const owned = type !== "project";
+    return {
+      type,
+      id,
+      title: `${label} title`,
+      snippet: `${label} <<snippet>>`,
+      rank: 0.8,
+      projectId: PROJECT_ID,
+      reportId: owned ? REPORT_ID : undefined,
+      reportSectionId: owned ? SECTION_ID : undefined,
+      createdAt: "2026-05-06T08:00:00.000Z",
+    };
+  }
+
   it("badge span has class inline-flex and renders badge.label text", () => {
     const hitTypes = [
       { type: "item", expectedLabel: "Task", id: ITEM_ID },
@@ -122,23 +137,7 @@ describe("SearchInput", () => {
     ] as const;
 
     for (const { type, expectedLabel, id } of hitTypes) {
-      useQueryMock.mockReturnValue(
-        searchState({
-          data: [
-            {
-              type,
-              id,
-              title: `${expectedLabel} title`,
-              snippet: `${expectedLabel} <<snippet>>`,
-              rank: 0.8,
-              projectId: PROJECT_ID,
-              reportId: type !== "project" ? REPORT_ID : undefined,
-              reportSectionId: type !== "project" ? SECTION_ID : undefined,
-              createdAt: "2026-05-06T08:00:00.000Z",
-            },
-          ],
-        }),
-      );
+      useQueryMock.mockReturnValue(searchState({ data: [labelledHit(type, id, expectedLabel)] }));
 
       const { unmount } = render(<SearchInput scope="mine" />);
       const input = screen.getByRole("combobox");

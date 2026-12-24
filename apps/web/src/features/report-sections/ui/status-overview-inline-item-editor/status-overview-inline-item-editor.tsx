@@ -1,6 +1,6 @@
 "use client";
 
-import { type JSX, type RefObject, useLayoutEffect } from "react";
+import { type JSX, type KeyboardEvent, type RefObject, useImperativeHandle } from "react";
 
 import { matchesShortcut } from "../../../../shared/lib/keyboard/shortcut-registry";
 import type { ItemInput, ItemTarget } from "../../model/contextual-entry-contract";
@@ -32,22 +32,12 @@ export interface StatusOverviewInlineItemEditorProps {
   readonly onCancel: () => void;
 }
 
-function useCloseRef(ref: RefObject<(() => void) | null> | undefined, close: () => void) {
-  useLayoutEffect(() => {
-    if (!ref) return;
-    ref.current = close;
-    return () => {
-      ref.current = null;
-    };
-  }, [ref, close]);
-}
+type EntryForm = Omit<
+  ReturnType<typeof useItemEditDialog>,
+  "dialogSurfaceRef" | "discardDialog" | "unloadGuardDialog"
+>;
 
-function fieldErrors(
-  form: Omit<
-    ReturnType<typeof useItemEditDialog>,
-    "dialogSurfaceRef" | "discardDialog" | "unloadGuardDialog"
-  >,
-) {
+function fieldErrors(form: EntryForm) {
   const errors: Record<string, string> = {};
   if (form.textError) errors.text = form.textError;
   if (form.nextStepTextError) errors.nextStepText = form.nextStepTextError;
@@ -57,12 +47,7 @@ function fieldErrors(
   return errors;
 }
 
-function itemValue(
-  form: Omit<
-    ReturnType<typeof useItemEditDialog>,
-    "dialogSurfaceRef" | "discardDialog" | "unloadGuardDialog"
-  >,
-): ItemInput {
+function itemValue(form: EntryForm): ItemInput {
   return {
     text: form.text,
     nextStepText: form.nextStepText,
@@ -72,67 +57,91 @@ function itemValue(
   };
 }
 
+function entryView(form: EntryForm, props: StatusOverviewInlineItemEditorProps) {
+  return {
+    eligibleStages: form.availableStages,
+    authorName: props.currentUserName,
+    errors: fieldErrors(form),
+    message: props.message ?? null,
+    pending: props.isPending ?? false,
+    dirty: props.draftStore.isDirty(),
+    canSubmit: true,
+  };
+}
+
+function applyEntryChange(next: ItemInput, form: EntryForm, draftStore: ItemEditDraftStore): void {
+  const value = itemValue(form);
+  // Toast Undo calls back after the render that cleared the entry.
+  if (next.text !== draftStore.getSnapshot().text) form.onTextChange(next.text);
+  if (next.nextStepText !== value.nextStepText) form.onNextStepTextChange(next.nextStepText);
+  if (next.status !== value.status) form.onStatusSelect(workflowToItemStatus(next.status));
+  if (next.pausedReason !== value.pausedReason) form.onPausedReasonChange(next.pausedReason);
+  if (next.stageNames !== value.stageNames) form.onStageChange([...next.stageNames]);
+}
+
+function shortcutSave(event: KeyboardEvent, form: EntryForm) {
+  if (matchesShortcut(event, "saveAndAdd")) return { run: form.handleSaveAndAddAnother };
+  return matchesShortcut(event, "saveRecord") ? { run: form.handleSave } : null;
+}
+
+function handleEntryKey(
+  event: KeyboardEvent<HTMLDivElement>,
+  form: EntryForm,
+  isPending: boolean | undefined,
+): void {
+  if (!event.currentTarget.contains(event.target as Node)) return;
+  if (event.key === "Escape") {
+    event.stopPropagation();
+    form.requestClose();
+  }
+  const save = shortcutSave(event, form);
+  if (!save) return;
+  event.preventDefault();
+  if (!isPending) save.run?.();
+}
+
+function EntryPresentation({
+  props,
+  form,
+}: {
+  readonly props: StatusOverviewInlineItemEditorProps;
+  readonly form: EntryForm;
+}) {
+  const Presentation = props.onDetails ? OverviewEntryLine : StatusOverviewInlineItemForm;
+  return (
+    <Presentation
+      onDetails={props.onDetails ?? (() => undefined)}
+      target={props.target}
+      value={itemValue(form)}
+      view={entryView(form, props)}
+      onChange={(next) => {
+        applyEntryChange(next, form, props.draftStore);
+      }}
+      onSubmit={(mode) => {
+        if (props.isPending) return;
+        if (mode === "save") form.handleSave();
+        else form.handleSaveAndAddAnother?.();
+      }}
+      onCancel={form.requestClose}
+    />
+  );
+}
+
 export function StatusOverviewInlineItemEditor(
   props: StatusOverviewInlineItemEditorProps,
 ): JSX.Element {
-  const { target } = props;
   const { dialogSurfaceRef, discardDialog, unloadGuardDialog, ...form } = useEntryForm(props);
-  useCloseRef(props.requestCloseRef, form.requestClose);
-  const value = itemValue(form);
-  const errors = fieldErrors(form);
-  const Presentation = props.onDetails ? OverviewEntryLine : StatusOverviewInlineItemForm;
+  useImperativeHandle(props.requestCloseRef, () => form.requestClose, [form.requestClose]);
   return (
     <div
       role="presentation"
       ref={dialogSurfaceRef}
       inert={props.inert}
       onKeyDown={(event) => {
-        if (!event.currentTarget.contains(event.target as Node)) return;
-        if (event.key === "Escape") {
-          event.stopPropagation();
-          form.requestClose();
-        }
-        if (matchesShortcut(event, "saveAndAdd")) {
-          event.preventDefault();
-          if (!props.isPending) form.handleSaveAndAddAnother?.();
-          return;
-        }
-        if (matchesShortcut(event, "saveRecord")) {
-          event.preventDefault();
-          if (!props.isPending) form.handleSave();
-        }
+        handleEntryKey(event, form, props.isPending);
       }}
     >
-      <Presentation
-        onDetails={props.onDetails ?? (() => undefined)}
-        target={target}
-        value={value}
-        view={{
-          eligibleStages: form.availableStages,
-          authorName: props.currentUserName,
-          errors,
-          message: props.message ?? null,
-          pending: props.isPending ?? false,
-          dirty: props.draftStore.isDirty(),
-          canSubmit: true,
-        }}
-        onChange={(next) => {
-          // Toast Undo calls back after the render that cleared the entry.
-          if (next.text !== props.draftStore.getSnapshot().text) form.onTextChange(next.text);
-          if (next.nextStepText !== value.nextStepText)
-            form.onNextStepTextChange(next.nextStepText);
-          if (next.status !== value.status) form.onStatusSelect(workflowToItemStatus(next.status));
-          if (next.pausedReason !== value.pausedReason)
-            form.onPausedReasonChange(next.pausedReason);
-          if (next.stageNames !== value.stageNames) form.onStageChange([...next.stageNames]);
-        }}
-        onSubmit={(mode) => {
-          if (props.isPending) return;
-          if (mode === "save") form.handleSave();
-          else form.handleSaveAndAddAnother?.();
-        }}
-        onCancel={form.requestClose}
-      />
+      <EntryPresentation props={props} form={form} />
       {discardDialog}
       {unloadGuardDialog}
     </div>

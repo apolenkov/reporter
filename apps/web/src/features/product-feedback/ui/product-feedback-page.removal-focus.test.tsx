@@ -118,7 +118,9 @@ describe("ProductFeedbackPage focus after a record is dismissed or deleted", () 
     });
     fireEvent.click(screen.getByRole("button", { name: "Confirm dismiss" }));
 
-    await waitFor(() => expect(detailsButtonOf("Second")).toHaveFocus());
+    await waitFor(() => {
+      expect(detailsButtonOf("Second")).toHaveFocus();
+    });
   });
 
   it("moves focus to the next record after a delete", async () => {
@@ -126,7 +128,9 @@ describe("ProductFeedbackPage focus after a record is dismissed or deleted", () 
     render(<ProductFeedbackPage />);
     deleteRecord("Second");
 
-    await waitFor(() => expect(detailsButtonOf("Third")).toHaveFocus());
+    await waitFor(() => {
+      expect(detailsButtonOf("Third")).toHaveFocus();
+    });
   });
 
   it("moves focus to the previous record after deleting the last one", async () => {
@@ -134,7 +138,9 @@ describe("ProductFeedbackPage focus after a record is dismissed or deleted", () 
     render(<ProductFeedbackPage />);
     deleteRecord("Second");
 
-    await waitFor(() => expect(detailsButtonOf("First")).toHaveFocus());
+    await waitFor(() => {
+      expect(detailsButtonOf("First")).toHaveFocus();
+    });
   });
 
   it("moves focus to the list heading after deleting the only record", async () => {
@@ -142,8 +148,8 @@ describe("ProductFeedbackPage focus after a record is dismissed or deleted", () 
     render(<ProductFeedbackPage />);
     deleteRecord("Only");
 
-    await waitFor(() =>
-      expect(screen.getByRole("heading", { level: 1, name: "Feedback" })).toHaveFocus(),
-    );
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { level: 1, name: "Feedback" })).toHaveFocus();
+    });
   });
 });

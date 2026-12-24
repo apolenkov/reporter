@@ -25,7 +25,9 @@ const clientQuota = new SentryTunnelQuota(
 export function resolveSentryTunnelClientKey(req: Request): string {
   const realAddress = req.headers.get("x-real-ip")?.trim();
   const forwarded = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  return (realAddress || forwarded || "anonymous").slice(0, MAX_CLIENT_KEY_LENGTH);
+  // A blank header counts as absent, so the next source is used.
+  const address = [realAddress, forwarded].find((value) => value !== undefined && value !== "");
+  return (address ?? "anonymous").slice(0, MAX_CLIENT_KEY_LENGTH);
 }
 
 /**
@@ -46,6 +48,29 @@ function configuredDsn(): string | undefined {
   return webEnv.sentryDsn();
 }
 
+function isUsableDsn(parsed: URL): boolean {
+  return /^https?:$/.test(parsed.protocol) && parsed.username !== "";
+}
+
+function envelopeEndpoint(parsed: URL): URL | undefined {
+  const pathSegments = parsed.pathname.split("/").filter(Boolean);
+  const projectId = pathSegments.pop();
+  if (!projectId || !/^[A-Za-z0-9_-]+$/.test(projectId)) {
+    return undefined;
+  }
+
+  const publicKey = decodePublicKey(parsed.username);
+  if (!publicKey) return undefined;
+
+  const basePath = pathSegments.length > 0 ? `/${pathSegments.join("/")}` : "";
+  const endpoint = new URL(`${parsed.origin}${basePath}/api/${projectId}/envelope/`);
+  endpoint.search = new URLSearchParams({
+    sentry_version: "7",
+    sentry_key: publicKey,
+  }).toString();
+  return endpoint;
+}
+
 /**
  * Resolves the configured DSN to the Sentry envelope endpoint without
  * allowing request input to select an upstream host.
@@ -57,26 +82,7 @@ export function resolveSentryEnvelopeEndpoint(
 
   try {
     const parsed = new URL(dsn);
-    if (!/^https?:$/.test(parsed.protocol) || !parsed.username) {
-      return undefined;
-    }
-
-    const pathSegments = parsed.pathname.split("/").filter(Boolean);
-    const projectId = pathSegments.pop();
-    if (!projectId || !/^[A-Za-z0-9_-]+$/.test(projectId)) {
-      return undefined;
-    }
-
-    const publicKey = decodePublicKey(parsed.username);
-    if (!publicKey) return undefined;
-
-    const basePath = pathSegments.length > 0 ? `/${pathSegments.join("/")}` : "";
-    const endpoint = new URL(`${parsed.origin}${basePath}/api/${projectId}/envelope/`);
-    endpoint.search = new URLSearchParams({
-      sentry_version: "7",
-      sentry_key: publicKey,
-    }).toString();
-    return endpoint;
+    return isUsableDsn(parsed) ? envelopeEndpoint(parsed) : undefined;
   } catch {
     return undefined;
   }

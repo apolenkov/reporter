@@ -48,7 +48,9 @@ function NameFields({ form, onFormChange, showErrors }: FormBinding & ErrorVisib
         name={key}
         autoComplete={autoComplete}
         value={form[key]}
-        onChange={(e) => onFormChange({ ...form, [key]: e.target.value })}
+        onChange={(e) => {
+          onFormChange({ ...form, [key]: e.target.value });
+        }}
       />
     </Field>
   ));
@@ -72,8 +74,12 @@ function EmailField({ form, onFormChange, showErrors }: FormBinding & ErrorVisib
         autoComplete="email"
         spellCheck={false}
         value={form.email}
-        onChange={(e) => onFormChange({ ...form, email: e.target.value })}
-        onBlur={() => setVisited(true)}
+        onChange={(e) => {
+          onFormChange({ ...form, email: e.target.value });
+        }}
+        onBlur={() => {
+          setVisited(true);
+        }}
       />
     </Field>
   );
@@ -93,17 +99,25 @@ function withRole(
   };
 }
 
-function RoleField({
-  form,
-  onFormChange,
-  activeGroups,
-  roleLocked,
-}: FormBinding & {
+function RoleOptions() {
+  const common = useTranslations("common");
+  return (
+    <>
+      <option value="lead">{common("roles.lead")}</option>
+      <option value="head">{common("roles.head")}</option>
+      <option value="admin">{common("roles.admin")}</option>
+      <option value="viewer">{common("roles.viewer")}</option>
+    </>
+  );
+}
+
+type RoleFieldProps = FormBinding & {
   readonly activeGroups: readonly AdminGroupView[];
   readonly roleLocked: boolean;
-}) {
+};
+
+function RoleField({ form, onFormChange, activeGroups, roleLocked }: RoleFieldProps) {
   const t = useTranslations("adminCore");
-  const common = useTranslations("common");
   const serverError = useAdminFieldError("role");
   return (
     <Field
@@ -117,14 +131,38 @@ function RoleField({
         autoComplete="off"
         value={form.role}
         disabled={roleLocked}
-        onChange={(e) => onFormChange(withRole(form, e.target.value as DbRole, activeGroups))}
+        onChange={(e) => {
+          onFormChange(withRole(form, e.target.value as DbRole, activeGroups));
+        }}
       >
-        <option value="lead">{common("roles.lead")}</option>
-        <option value="head">{common("roles.head")}</option>
-        <option value="admin">{common("roles.admin")}</option>
-        <option value="viewer">{common("roles.viewer")}</option>
+        <RoleOptions />
       </Select>
     </Field>
+  );
+}
+
+type GroupChoicesProps = Pick<FormBinding, "form"> & {
+  readonly groupOptions: readonly AdminGroupView[];
+};
+
+function GroupChoices({ form, groupOptions }: GroupChoicesProps) {
+  const t = useTranslations("adminCore");
+  const isViewer = form.role === "viewer";
+  return (
+    <>
+      {isViewer && <option value="">{t("users.noOwningGroup")}</option>}
+      {form.groupId === null && !isViewer && (
+        <option value="" disabled>
+          {t("users.selectGroup")}
+        </option>
+      )}
+      {groupOptions.length === 0 && <option value="">{t("users.noActiveGroups")}</option>}
+      {groupOptions.map((group) => (
+        <option key={group.id} value={group.id}>
+          {group.archived ? t("users.groupArchivedOption", { name: group.name }) : group.name}
+        </option>
+      ))}
+    </>
   );
 }
 
@@ -133,7 +171,7 @@ function GroupField({
   onFormChange,
   groupOptions,
   showErrors,
-}: FormBinding & ErrorVisibility & { readonly groupOptions: readonly AdminGroupView[] }) {
+}: FormBinding & ErrorVisibility & GroupChoicesProps) {
   const t = useTranslations("adminCore");
   const missing = useMissingValue(showErrors);
   const serverError = useAdminFieldError("groupId");
@@ -145,25 +183,23 @@ function GroupField({
         name="groupId"
         autoComplete="off"
         value={form.groupId ?? ""}
-        onChange={(e) => onFormChange({ ...form, groupId: e.target.value })}
+        onChange={(e) => {
+          onFormChange({ ...form, groupId: e.target.value });
+        }}
         disabled={isViewer || groupOptions.length <= 1}
       >
-        {isViewer && <option value="">{t("users.noOwningGroup")}</option>}
-        {form.groupId === null && !isViewer && (
-          <option value="" disabled>
-            {t("users.selectGroup")}
-          </option>
-        )}
-        {groupOptions.length === 0 && <option value="">{t("users.noActiveGroups")}</option>}
-        {groupOptions.map((group) => (
-          <option key={group.id} value={group.id}>
-            {group.archived ? t("users.groupArchivedOption", { name: group.name }) : group.name}
-          </option>
-        ))}
+        <GroupChoices form={form} groupOptions={groupOptions} />
       </Select>
     </Field>
   );
 }
+
+type UserEditDialogFieldsProps = FormBinding &
+  ErrorVisibility & {
+    readonly groupOptions: readonly AdminGroupView[];
+    readonly activeGroups: readonly AdminGroupView[];
+    readonly roleLocked: boolean;
+  };
 
 export function UserEditDialogFields({
   form,
@@ -172,28 +208,14 @@ export function UserEditDialogFields({
   activeGroups,
   roleLocked,
   showErrors,
-}: FormBinding &
-  ErrorVisibility & {
-    readonly groupOptions: readonly AdminGroupView[];
-    readonly activeGroups: readonly AdminGroupView[];
-    readonly roleLocked: boolean;
-  }): JSX.Element {
+}: UserEditDialogFieldsProps): JSX.Element {
+  const binding = { form, onFormChange };
   return (
     <>
-      <NameFields form={form} onFormChange={onFormChange} showErrors={showErrors} />
-      <EmailField form={form} onFormChange={onFormChange} showErrors={showErrors} />
-      <RoleField
-        form={form}
-        onFormChange={onFormChange}
-        activeGroups={activeGroups}
-        roleLocked={roleLocked}
-      />
-      <GroupField
-        form={form}
-        onFormChange={onFormChange}
-        groupOptions={groupOptions}
-        showErrors={showErrors}
-      />
+      <NameFields {...binding} showErrors={showErrors} />
+      <EmailField {...binding} showErrors={showErrors} />
+      <RoleField {...binding} activeGroups={activeGroups} roleLocked={roleLocked} />
+      <GroupField {...binding} groupOptions={groupOptions} showErrors={showErrors} />
     </>
   );
 }

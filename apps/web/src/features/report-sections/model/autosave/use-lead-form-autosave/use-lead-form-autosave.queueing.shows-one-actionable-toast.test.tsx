@@ -113,7 +113,9 @@ describe("useLeadFormAutosave — queueing, versioning & conflicts", () => {
     const { calls, wrapper, writePort } = buildHarness({
       mutationFn: () =>
         new Promise<ReportSectionReadModel>((_resolve, reject) => {
-          rejectFirst = () => reject(conflictError);
+          rejectFirst = () => {
+            reject(conflictError);
+          };
         }),
     });
     const { rerender } = renderHook(

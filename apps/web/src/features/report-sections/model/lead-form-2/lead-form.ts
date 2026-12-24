@@ -121,19 +121,27 @@ export interface MappedLeadForm {
   hasPendingReopen: boolean;
 }
 
+function currentUserOf(active: ReportSectionReadModel): LeadCurrentUser {
+  // Surface the section author's role end-to-end. The display label
+  // comes from the shared `ROLE_LABEL` home; the raw token (`authorRole`) is
+  // exposed so role-based UI gating doesn't have to reverse-engineer the label
+  // string.
+  const authorRole: DbRole = active.authorRole;
+  const roleLabel = ROLE_LABEL[authorRole];
+  return {
+    name: active.authorName,
+    initials: initialsFromName(active.authorName),
+    role: roleLabel,
+    authorRole,
+  };
+}
+
 // Inputs must be settled before mapping; page guards own loading checks.
 export function mapLeadFormData(args: MapLeadFormArgs): MappedLeadForm {
   const locale = args.locale ?? "en";
   const section = args.byPeriod.section;
   // Lock the form when the period is locked OR the section is already submitted.
   const readOnly = args.byPeriod.readOnly || section.status === "submitted";
-
-  // Surface the section author's role end-to-end. The display label
-  // comes from the shared `ROLE_LABEL` home; the raw token (`authorRole`) is
-  // exposed so role-based UI gating doesn't have to reverse-engineer the label
-  // string.
-  const authorRole: DbRole = args.active.authorRole;
-  const roleLabel = ROLE_LABEL[authorRole];
 
   return {
     products: mapLeadProducts(section),
@@ -144,12 +152,7 @@ export function mapLeadFormData(args: MapLeadFormArgs): MappedLeadForm {
     priorities: mapLeadPriorities(section),
     activityCards: mapLeadActivityCards(section),
     periods: mapLeadPeriods(args.history, args.active.reportId, locale),
-    currentUser: {
-      name: args.active.authorName,
-      initials: initialsFromName(args.active.authorName),
-      role: roleLabel,
-      authorRole,
-    },
+    currentUser: currentUserOf(args.active),
     readOnly,
     canRequestReopen: args.byPeriod.canRequestReopen ?? false,
     hasPendingReopen: args.byPeriod.hasPendingReopen ?? false,

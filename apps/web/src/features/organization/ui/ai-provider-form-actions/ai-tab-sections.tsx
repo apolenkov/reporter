@@ -42,24 +42,23 @@ export function useAiSelectionGuard(
     setAiState(values);
   };
   const requestAiState = (values: AiSelectionValues) => {
-    const changesTab = values.tab !== undefined && values.tab !== activeTab;
-    const changesFeature = values.feature !== undefined && values.feature !== featureKey;
-    if (!changesTab && !changesFeature) return;
-    if (activeDirty) {
-      setPendingSelection(values);
-      return;
-    }
-    applyAiState(values);
+    if (!changesSelection(values, { tab: activeTab, feature: featureKey })) return;
+    if (activeDirty) setPendingSelection(values);
+    else applyAiState(values);
   };
-  return {
-    activeTabRef,
-    pendingSelection,
-    requestAiState,
-    applyAiState,
-    closeDiscard: () => setPendingSelection(null),
-    setActiveDirty,
-    unloadGuardDialog,
+  const closeDiscard = () => {
+    setPendingSelection(null);
   };
+  const actions = { requestAiState, applyAiState, closeDiscard, setActiveDirty };
+  return { activeTabRef, pendingSelection, ...actions, unloadGuardDialog };
+}
+
+function changesSelection(
+  { tab, feature }: AiSelectionValues,
+  current: { readonly tab: AiTabValue; readonly feature: AiFeatureKey | null },
+): boolean {
+  if (tab !== undefined && tab !== current.tab) return true;
+  return feature !== undefined && feature !== current.feature;
 }
 
 export function AiDiscardDialog({

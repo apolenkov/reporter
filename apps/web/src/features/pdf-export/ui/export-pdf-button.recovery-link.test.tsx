@@ -8,7 +8,7 @@ import { expect, it, vi } from "vitest";
 import { ExportPdfButton } from "./export-pdf-button";
 
 const handleExport = vi.fn();
-vi.mock("./use-pdf-export-job", () => ({
+vi.mock("./pdf-export-job/use-pdf-export-job", () => ({
   usePdfExportJob: () => ({
     isExportable: true,
     isGenerating: false,

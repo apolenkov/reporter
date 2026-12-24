@@ -24,7 +24,7 @@ vi.mock("../../../shared/lib/trpc/trpc-context", () => ({
   useTRPC: mocks.useTRPC,
 }));
 
-vi.mock("./ai-provider-form-actions/ai-provider-mutations", () => ({
+vi.mock("./ai-provider-mutations/ai-provider-mutations", () => ({
   AI_PROVIDER_TEST_QUEUED_MESSAGE: "Provider test queued.",
   providerTestExecutionMessage: vi.fn(() => null),
   useAiProviderMutations: mocks.useAiProviderMutations,
@@ -223,49 +223,49 @@ describe("AiProviderCard wrapper states", () => {
   });
 
   it.each([
-    [
-      "preparing with no discovered work",
-      "preparing",
-      { completed: 0, total: 0, failed: 0, finishedAt: null },
-      1500,
-    ],
-    [
-      "preparing with incomplete work",
-      "preparing",
-      { completed: 2, total: 5, failed: 0, finishedAt: null },
-      1500,
-    ],
-    [
-      "preparing after zero-work completion",
-      "preparing",
-      {
+    {
+      name: "preparing with no discovered work",
+      lifecycle: "preparing",
+      progress: { completed: 0, total: 0, failed: 0, finishedAt: null },
+      expected: 1500,
+    },
+    {
+      name: "preparing with incomplete work",
+      lifecycle: "preparing",
+      progress: { completed: 2, total: 5, failed: 0, finishedAt: null },
+      expected: 1500,
+    },
+    {
+      name: "preparing after zero-work completion",
+      lifecycle: "preparing",
+      progress: {
         completed: 0,
         total: 0,
         failed: 0,
         finishedAt: new Date("2026-09-20T13:00:00.000Z"),
       },
-      false,
-    ],
-    [
-      "failed preparation",
-      "failed",
-      {
+      expected: false,
+    },
+    {
+      name: "failed preparation",
+      lifecycle: "failed",
+      progress: {
         completed: 2,
         total: 5,
         failed: 1,
         finishedAt: new Date("2026-09-20T13:00:00.000Z"),
       },
-      false,
-    ],
-    [
-      "validated revision",
-      "validated",
-      { completed: 5, total: 5, failed: 0, finishedAt: null },
-      false,
-    ],
+      expected: false,
+    },
+    {
+      name: "validated revision",
+      lifecycle: "validated",
+      progress: { completed: 5, total: 5, failed: 0, finishedAt: null },
+      expected: false,
+    },
   ] as const)(
-    "uses the expected polling interval for %s",
-    (_name, lifecycle, progress, expected) => {
+    "uses the expected polling interval for $name",
+    ({ lifecycle, progress, expected }) => {
       mocks.useQuery.mockReturnValue(queryResult({ isLoading: true }));
 
       render(<AiProviderCard />);
@@ -332,16 +332,24 @@ describe("AiProviderCard wrapper states", () => {
 
     expect(interval()).toBe(false);
 
-    act(() => input.onActivationPendingChange("activate", true));
+    act(() => {
+      input.onActivationPendingChange("activate", true);
+    });
     rerender(<AiProviderCard />);
     expect(interval()).toBe(1500);
 
-    act(() => input.onActivationPendingChange("restore", true));
-    act(() => input.onActivationPendingChange("activate", false));
+    act(() => {
+      input.onActivationPendingChange("restore", true);
+    });
+    act(() => {
+      input.onActivationPendingChange("activate", false);
+    });
     rerender(<AiProviderCard />);
     expect(interval()).toBe(1500);
 
-    act(() => input.onActivationPendingChange("restore", false));
+    act(() => {
+      input.onActivationPendingChange("restore", false);
+    });
     rerender(<AiProviderCard />);
     expect(interval()).toBe(false);
   });

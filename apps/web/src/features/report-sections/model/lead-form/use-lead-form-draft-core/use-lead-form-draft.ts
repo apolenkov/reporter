@@ -28,36 +28,28 @@ interface LeadFormDraft extends LeadFormDraftCore {
   readonly submitReadiness: LeadSubmitReadiness;
 }
 
-// Compose the core draft lifecycle with readiness derived from the current
-// draft and cross-author inputs.
-export function useLeadFormDraft({
-  writePort,
-  generation,
-  serverSection,
-  sectionIdForActions,
-  serverReadOnly,
-  refetchSection,
-  crossAuthors,
-  isEveryone,
-}: UseLeadFormDraftArgs): LeadFormDraft {
-  const locale = useAppLocale();
-  const core = useLeadFormDraftCore({
-    writePort,
-    generation,
-    serverSection,
-    sectionIdForActions,
-    serverReadOnly,
-    refetchSection,
-  });
-
-  // An effect seeds the draft, so the server page and the first paint show the section
-  // as it was read. Saving and patches wait for the seeded draft.
+// An effect seeds the draft, so the server page and the first paint show the section
+// as it was read. Saving and patches wait for the seeded draft.
+function useSeededDraft(
+  core: LeadFormDraftCore,
+  serverSection: ReportSectionReadModel | null | undefined,
+) {
   const unseeded = core.draft === null ? (serverSection ?? null) : null;
   const draft = core.draft ?? unseeded;
   const draftPayload = useMemo(
     () => (unseeded ? sectionToDraftPayload(unseeded) : core.draftPayload),
     [unseeded, core.draftPayload],
   );
+  return { unseeded, draft, draftPayload };
+}
+
+// Compose the core draft lifecycle with readiness derived from the current
+// draft and cross-author inputs.
+export function useLeadFormDraft(args: UseLeadFormDraftArgs): LeadFormDraft {
+  const { writePort, serverSection, crossAuthors, isEveryone } = args;
+  const locale = useAppLocale();
+  const core = useLeadFormDraftCore(args);
+  const { unseeded, draft, draftPayload } = useSeededDraft(core, serverSection);
   const readinessProducts = useMemo(
     () => (draft ? buildReadinessProducts(draft, isEveryone, crossAuthors) : []),
     [draft, isEveryone, crossAuthors],

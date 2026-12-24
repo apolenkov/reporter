@@ -27,7 +27,7 @@ const changedElsewhere = (section: ReportSectionReadModel) =>
   withItem(section, section.items[1]?.id ?? "", { text: "Written in the other tab" });
 
 function blockTestingStage(tab: TabHarness): void {
-  act(() =>
+  act(() => {
     tab.core().apply({
       kind: "products",
       products: (products) =>
@@ -37,8 +37,8 @@ function blockTestingStage(tab: TabHarness): void {
             stage.stageName === "Testing" ? { ...stage, status: "blocked" as const } : stage,
           ),
         })),
-    }),
-  );
+    });
+  });
 }
 
 function restoreOnly(tab: TabHarness): void {

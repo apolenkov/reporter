@@ -93,6 +93,30 @@ function RowPrimaryButton({ action }: { readonly action: RowPrimaryAction }): JS
   );
 }
 
+function MenuItemBody({
+  label,
+  reason,
+  reasonId,
+}: {
+  readonly label: string;
+  readonly reason: string | undefined;
+  readonly reasonId: string;
+}) {
+  return (
+    <span className="flex min-w-0 flex-col gap-0.5">
+      <span>{label}</span>
+      {reason ? (
+        <span
+          id={reasonId}
+          className="text-xs font-normal whitespace-normal text-[var(--color-muted-foreground)]"
+        >
+          {reason}
+        </span>
+      ) : null}
+    </span>
+  );
+}
+
 function RowMenuItem({
   item,
   triggerRef,
@@ -114,18 +138,33 @@ function RowMenuItem({
         if (triggerRef.current) item.onSelect(triggerRef.current);
       }}
     >
-      <span className="flex min-w-0 flex-col gap-0.5">
-        <span>{item.label}</span>
-        {reason ? (
-          <span
-            id={reasonId}
-            className="text-xs font-normal whitespace-normal text-[var(--color-muted-foreground)]"
-          >
-            {reason}
-          </span>
-        ) : null}
-      </span>
+      <MenuItemBody label={item.label} reason={reason} reasonId={reasonId} />
     </DropdownMenuItem>
+  );
+}
+
+function OverflowTrigger({
+  label,
+  testId,
+  triggerRef,
+}: {
+  readonly label: string;
+  readonly testId: string | undefined;
+  readonly triggerRef: RefObject<HTMLButtonElement | null>;
+}) {
+  return (
+    <DropdownMenuTrigger asChild>
+      <Button
+        ref={triggerRef}
+        type="button"
+        variant="outline"
+        size="icon-sm"
+        aria-label={label}
+        data-testid={testId}
+      >
+        <MoreHorizontal aria-hidden="true" className="h-4 w-4" />
+      </Button>
+    </DropdownMenuTrigger>
   );
 }
 
@@ -144,18 +183,7 @@ function RowOverflowMenu({
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button
-          ref={triggerRef}
-          type="button"
-          variant="outline"
-          size="icon-sm"
-          aria-label={menuLabel}
-          data-testid={testId}
-        >
-          <MoreHorizontal aria-hidden="true" className="h-4 w-4" />
-        </Button>
-      </DropdownMenuTrigger>
+      <OverflowTrigger label={menuLabel} testId={testId} triggerRef={triggerRef} />
       <DropdownMenuContent
         align="end"
         aria-label={menuLabel}
@@ -175,11 +203,11 @@ function RowOverflowMenu({
 export function RowActions({
   name,
   edit,
-  items,
+  items = [],
   primaryAction,
   menuTestId,
 }: RowActionsProps): JSX.Element | null {
-  const hasMenu = items !== undefined && items.length > 0;
+  const hasMenu = items.length > 0;
   if (edit === undefined && !hasMenu && primaryAction === undefined) return null;
 
   return (

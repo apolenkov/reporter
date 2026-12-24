@@ -61,6 +61,42 @@ export function makeActivityFixture(overrides: Partial<SectionActivity> = {}): S
   };
 }
 
+const SECTION_DEFAULTS: Pick<
+  ReportSectionReadModel,
+  | "reportSectionId"
+  | "reportId"
+  | "authorId"
+  | "authorName"
+  | "authorRole"
+  | "version"
+  | "status"
+  | "submittedAt"
+  | "late"
+> = {
+  reportSectionId: SECTION_ID,
+  reportId: REPORT_ID,
+  authorId: AUTHOR_ID,
+  authorName: "Test Lead",
+  authorRole: "lead",
+  version: 1,
+  status: "draft",
+  submittedAt: null,
+  late: false,
+};
+
+interface StagedRecord {
+  readonly activityId?: string | null | undefined;
+  readonly stageNames?: readonly string[] | undefined;
+}
+
+// A record under an activity has no stage of its own.
+function withStageNames<T extends StagedRecord>(records: readonly T[]) {
+  return records.map((record) => ({
+    ...record,
+    stageNames: record.stageNames ?? (record.activityId != null ? [] : ["Planning"]),
+  }));
+}
+
 export function makeReportSectionFixture(
   overrides: ReportSectionFixture = {},
 ): ReportSectionReadModel {
@@ -73,29 +109,12 @@ export function makeReportSectionFixture(
     ...sectionOverrides
   } = overrides;
   return {
-    reportSectionId: SECTION_ID,
-    reportId: REPORT_ID,
-    authorId: AUTHOR_ID,
-    authorName: "Test Lead",
-    authorRole: "lead",
-    version: 1,
-    status: "draft",
-    submittedAt: null,
-    late: false,
+    ...SECTION_DEFAULTS,
     projects: projects.map((project) => makeProjectFixture(project)),
     referencedProjects: [],
-    items: items.map((item) => ({
-      ...item,
-      stageNames: item.stageNames ?? (item.activityId != null ? [] : ["Planning"]),
-    })),
-    risks: risks.map((risk) => ({
-      ...risk,
-      stageNames: risk.stageNames ?? (risk.activityId != null ? [] : ["Planning"]),
-    })),
-    decisions: decisions.map((decision) => ({
-      ...decision,
-      stageNames: decision.stageNames ?? (decision.activityId != null ? [] : ["Planning"]),
-    })),
+    items: withStageNames(items),
+    risks: withStageNames(risks),
+    decisions: withStageNames(decisions),
     activities: activities.map((activity) => makeActivityFixture(activity)),
     reviews: [],
     ...sectionOverrides,

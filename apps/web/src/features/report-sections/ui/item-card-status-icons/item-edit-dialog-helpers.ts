@@ -17,7 +17,7 @@ import type {
   Product,
   RiskEntry,
 } from "../../model/status-overview-next-step/types";
-import { IN_PROGRESS_STATUS } from "../item-inline-editor/item-status-choices";
+import { IN_PROGRESS_STATUS } from "../item-status/item-status-choices";
 
 const itemDescriptionSchema = safeText();
 
@@ -53,6 +53,24 @@ export function collectItemErrors(args: {
   };
 }
 
+function nextStepError(
+  {
+    status,
+    week,
+    value,
+  }: { status: ItemStatus; week: "current" | "next" | undefined; value: string },
+  t: LeadOverviewT,
+): string | undefined {
+  if (value.length === 0) return undefined;
+  if (week === "next") return t("ed.nw");
+  if (status === "completed") return t("ed.cn");
+  // The server refuses invisible-only text; the editor refuses it too.
+  if (!hasVisibleText(value)) return INVISIBLE_TEXT_MESSAGE;
+  return Array.from(value).length > SAFE_TEXT_MAX_LENGTH
+    ? t("ed.nt", { limit: SAFE_TEXT_MAX_LENGTH })
+    : undefined;
+}
+
 // Save and status changes apply the same normalized status-dependent rules.
 export function collectItemStatusErrors(args: {
   readonly status: ItemStatus;
@@ -65,26 +83,10 @@ export function collectItemStatusErrors(args: {
   const t = createTranslatorFor(locale, "leadOverview");
   const pausedReasonError =
     args.status === "paused" ? getPauseReasonError(args.trimmedPausedReason, locale) : undefined;
+  const { status, week, trimmedNextStepText: value } = args;
+  const nextStepText = nextStepError({ status, week, value }, t);
   return {
-    ...(Array.from(args.trimmedNextStepText).length > SAFE_TEXT_MAX_LENGTH
-      ? {
-          nextStepText: t("ed.nt", { limit: SAFE_TEXT_MAX_LENGTH }),
-        }
-      : {}),
-    // The server refuses invisible-only text; the editor refuses it too.
-    ...(args.trimmedNextStepText.length > 0 && !hasVisibleText(args.trimmedNextStepText)
-      ? { nextStepText: INVISIBLE_TEXT_MESSAGE }
-      : {}),
-    ...(args.status === "completed" && args.trimmedNextStepText.length > 0
-      ? {
-          nextStepText: t("ed.cn"),
-        }
-      : {}),
-    ...(args.week === "next" && args.trimmedNextStepText.length > 0
-      ? {
-          nextStepText: t("ed.nw"),
-        }
-      : {}),
+    ...(nextStepText === undefined ? {} : { nextStepText }),
     // The server's safeText also refuses null bytes and oversized values; the
     // same helper gates the pause prompt, so both surfaces agree.
     ...(pausedReasonError ? { pausedReason: pausedReasonError } : {}),
@@ -181,6 +183,24 @@ export function defaultCreateStatus(week: "current" | "next"): ItemStatus {
   return week === "current" ? IN_PROGRESS_STATUS : "planned";
 }
 
+function seedParentFields(seedProduct: Product | undefined) {
+  return seedProduct
+    ? {
+        parent: { kind: "product", id: seedProduct.id } as const,
+        productId: seedProduct.id,
+        productName: seedProduct.name,
+        activityId: null,
+        stageNames: [],
+      }
+    : {
+        parent: { kind: "unresolved" } as const,
+        productId: null,
+        productName: "",
+        activityId: null,
+        stageNames: [],
+      };
+}
+
 export function resolveInitialItem(args: {
   readonly item: KanbanItem | null;
   readonly week: "current" | "next";
@@ -194,23 +214,7 @@ export function resolveInitialItem(args: {
     text: "",
     author: args.currentUserName ?? "",
   } as const;
-  return args.seedProduct
-    ? {
-        ...common,
-        parent: { kind: "product", id: args.seedProduct.id },
-        productId: args.seedProduct.id,
-        productName: args.seedProduct.name,
-        activityId: null,
-        stageNames: [],
-      }
-    : {
-        ...common,
-        parent: { kind: "unresolved" },
-        productId: null,
-        productName: "",
-        activityId: null,
-        stageNames: [],
-      };
+  return { ...common, ...seedParentFields(args.seedProduct) };
 }
 
 export function resolveItemParentName(args: {

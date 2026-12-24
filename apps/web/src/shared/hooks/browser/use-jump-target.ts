@@ -14,6 +14,8 @@ export function useJumpTarget(reveal: (targetId: string) => void): void {
     };
     window.addEventListener(JUMP_TARGET_EVENT, onJump);
     onTarget(window.location.hash.slice(1));
-    return () => window.removeEventListener(JUMP_TARGET_EVENT, onJump);
+    return () => {
+      window.removeEventListener(JUMP_TARGET_EVENT, onJump);
+    };
   }, []);
 }

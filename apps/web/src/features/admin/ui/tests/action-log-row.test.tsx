@@ -164,12 +164,12 @@ describe("ActionLogRow actor without a name", () => {
   });
 
   it.each([
-    ["en", "system", null, "System"],
-    ["en", "anonymous", null, "Not signed in"],
-    ["en", ACTOR_ID, undefined, "Name not loaded"],
-    ["ru", ACTOR_ID, null, "Удалённый пользователь"],
-    ["ru", "system", undefined, "Система"],
-  ] as const)("names the actor in %s for %s", (locale, userId, userName, words) => {
+    { locale: "en", userId: "system", userName: null, words: "System" },
+    { locale: "en", userId: "anonymous", userName: null, words: "Not signed in" },
+    { locale: "en", userId: ACTOR_ID, userName: undefined, words: "Name not loaded" },
+    { locale: "ru", userId: ACTOR_ID, userName: null, words: "Удалённый пользователь" },
+    { locale: "ru", userId: "system", userName: undefined, words: "Система" },
+  ] as const)("names the actor in $locale for $userId", ({ locale, userId, userName, words }) => {
     render(
       <I18nProvider initialLocale={locale}>
         <ul>

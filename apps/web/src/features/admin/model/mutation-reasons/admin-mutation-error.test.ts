@@ -6,7 +6,7 @@ const SELF_LOCKOUT =
   "You cannot deactivate, delete, or remove the admin role from your own account. Ask another administrator.";
 
 describe("formatAdminMutationError", () => {
-  it.each([
+  it.for([
     [
       SELF_LOCKOUT,
       "Could not delete the user",
@@ -43,9 +43,13 @@ describe("formatAdminMutationError", () => {
       "ru",
       "Не удалось привязать лида: направление в архиве",
     ],
-  ] as const)("localizes a known rule refusal in %s (%s)", (message, prefix, locale, expected) => {
-    expect(formatAdminMutationError(prefix, new Error(message), locale)).toBe(expected);
-  });
+  ] as const)(
+    // `for` hands the whole row over as one argument.
+    "localizes a known rule refusal in %s (%s)",
+    ([message, prefix, locale, expected]) => {
+      expect(formatAdminMutationError(prefix, new Error(message), locale)).toBe(expected);
+    },
+  );
 
   it("keeps the shared formatter for other errors", () => {
     expect(

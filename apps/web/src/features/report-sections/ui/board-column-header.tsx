@@ -16,13 +16,33 @@ interface BoardColumnHeaderProps {
   readonly onAdd: (seed: CreateSeed) => void;
 }
 
+function ColumnAddButton({ col, onAdd }: Pick<BoardColumnHeaderProps, "col" | "onAdd">) {
+  const t = useTranslations("leadBoard");
+  return (
+    <Button
+      type="button"
+      variant="secondary"
+      size="xs"
+      onClick={() => {
+        onAdd(
+          col.parent.kind === "activity"
+            ? { activityId: col.parent.id }
+            : { productId: col.parent.id },
+        );
+      }}
+      aria-label={t("board.addItemTo", { name: col.productName })}
+    >
+      {t("board.addShort")}
+    </Button>
+  );
+}
+
 export function BoardColumnHeader({
   col,
   readOnly,
   showProductAdd,
   onAdd,
 }: BoardColumnHeaderProps): JSX.Element {
-  const t = useTranslations("leadBoard");
   const showAdd = !readOnly && (col.parent.kind === "activity" || showProductAdd);
   return (
     <div className="mb-3 flex min-w-0 items-center gap-2">
@@ -31,23 +51,7 @@ export function BoardColumnHeader({
       <div className="min-w-0 flex-1 truncate text-xs font-bold uppercase tracking-[0.1em] text-[var(--color-muted-foreground)]">
         {col.productName}
       </div>
-      {showAdd && (
-        <Button
-          type="button"
-          variant="secondary"
-          size="xs"
-          onClick={() =>
-            onAdd(
-              col.parent.kind === "activity"
-                ? { activityId: col.parent.id }
-                : { productId: col.parent.id },
-            )
-          }
-          aria-label={t("board.addItemTo", { name: col.productName })}
-        >
-          {t("board.addShort")}
-        </Button>
-      )}
+      {showAdd && <ColumnAddButton col={col} onAdd={onAdd} />}
     </div>
   );
 }

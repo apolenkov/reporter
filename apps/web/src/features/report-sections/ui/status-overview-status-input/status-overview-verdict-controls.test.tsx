@@ -72,7 +72,9 @@ describe("individual prior-plan verdicts", () => {
       const { user, choose, onVerdict } = setup(vi.fn().mockResolvedValue("Save failed."));
       await choose(label);
       const field = screen.getByRole("textbox");
-      await waitFor(() => expect(field).toHaveFocus());
+      await waitFor(() => {
+        expect(field).toHaveFocus();
+      });
       await user.click(screen.getByRole("button", { name: "Save" }));
       expect(onVerdict).not.toHaveBeenCalled();
       expect(screen.getByRole("alert")).toHaveTextContent("Write a reason, at least one line.");
@@ -87,7 +89,9 @@ describe("individual prior-plan verdicts", () => {
     await choose("Paused…");
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("textbox")).toBeNull();
-    await waitFor(() => expect(screen.getByRole("button", { name: "Paused…" })).toHaveFocus());
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Paused…" })).toHaveFocus();
+    });
   });
   it("retains a typed reason after Escape", async () => {
     const { user, choose, onVerdict } = setup();

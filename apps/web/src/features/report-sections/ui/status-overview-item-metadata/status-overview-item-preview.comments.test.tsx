@@ -125,7 +125,9 @@ it("exposes reviewer feedback when navigating to the record anchor", async () =>
     <StatusOverviewItemPreview item={{ ...item, comments: [comment] }} onEditItem={vi.fn()} />,
   );
   focusReviewRecord("review-record:item:one");
-  await waitFor(() => expect(screen.getByText("First item feedback")).toBeVisible());
+  await waitFor(() => {
+    expect(screen.getByText("First item feedback")).toBeVisible();
+  });
 });
 
 it("shows only the selected item's comments once and offers no composer", async () => {

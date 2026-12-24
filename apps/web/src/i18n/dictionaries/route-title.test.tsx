@@ -34,7 +34,9 @@ describe("route title after a language change", () => {
     expect(document.title).toBe(before);
 
     await chooseEnglish();
-    await waitFor(() => expect(document.title).toBe(after));
+    await waitFor(() => {
+      expect(document.title).toBe(after);
+    });
   });
 
   it("translates a title that the router restores later", async () => {
@@ -42,6 +44,8 @@ describe("route title after a language change", () => {
     await chooseEnglish();
 
     document.title = "Динамика · Отдел";
-    await waitFor(() => expect(document.title).toBe("Trends · Отдел"));
+    await waitFor(() => {
+      expect(document.title).toBe("Trends · Отдел");
+    });
   });
 });

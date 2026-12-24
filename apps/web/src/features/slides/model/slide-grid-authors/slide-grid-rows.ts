@@ -96,11 +96,10 @@ type OwnRisk = ReportSectionReadModel["risks"][number];
 type OwnDecision = ReportSectionReadModel["decisions"][number];
 
 const rowId = (
-  id: string | undefined,
-  stableId: string | undefined,
+  record: { readonly id?: string | undefined; readonly stableId?: string | undefined },
   kind: string,
   index: number,
-): string => id ?? stableId ?? `${kind}-${String(index)}`;
+): string => record.id ?? record.stableId ?? `${kind}-${String(index)}`;
 
 const editableRef = (
   kind: GridRowKind,
@@ -134,15 +133,16 @@ export function itemToneEntry(
   }
 }
 
-export function buildOwnItemRow(
-  item: OwnItem,
-  owner: GridAuthor,
-  index: number,
-  locale: AppLocale = "en",
-): GridRow {
+interface RowContext {
+  readonly owner: GridAuthor;
+  readonly index: number;
+  readonly locale: AppLocale;
+}
+
+export function buildOwnItemRow(item: OwnItem, { owner, index, locale }: RowContext): GridRow {
   const { tone, hoverLabel } = itemToneEntry(item.workflowStatus, locale);
   return {
-    id: rowId(item.id, item.stableId, "item", index),
+    id: rowId(item, "item", index),
     text: item.text.trim(),
     authorId: owner.id,
     tone,
@@ -152,12 +152,7 @@ export function buildOwnItemRow(
   };
 }
 
-export function buildOwnRiskRow(
-  risk: OwnRisk,
-  owner: GridAuthor,
-  index: number,
-  locale: AppLocale = "en",
-): GridRow {
+export function buildOwnRiskRow(risk: OwnRisk, { owner, index, locale }: RowContext): GridRow {
   const tCommon = createTranslatorFor(locale, "common");
   const tSlides = createTranslatorFor(locale, "siteSlides");
   const blocked = risk.severity === "blocked";
@@ -170,7 +165,7 @@ export function buildOwnRiskRow(
       : []),
   ];
   return {
-    id: rowId(risk.id, risk.stableId, "risk", index),
+    id: rowId(risk, "risk", index),
     text: risk.risk.trim(),
     authorId: owner.id,
     tone: blocked ? "blocked" : "at-risk",
@@ -183,16 +178,14 @@ export function buildOwnRiskRow(
 
 export function buildOwnDecisionRow(
   decision: OwnDecision,
-  owner: GridAuthor,
-  index: number,
-  locale: AppLocale = "en",
+  { owner, index, locale }: RowContext,
 ): GridRow {
   const tSlides = createTranslatorFor(locale, "siteSlides");
   const details: GridRowDetail[] = hasText(decision.impact)
     ? [{ label: tSlides("rows.detailImpact"), text: decision.impact.trim() }]
     : [];
   return {
-    id: rowId(decision.id, decision.stableId, "decision", index),
+    id: rowId(decision, "decision", index),
     text: decision.text.trim(),
     authorId: owner.id,
     // Decisions are facts, not work in flight — solid quiet frame.

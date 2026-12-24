@@ -28,6 +28,26 @@ interface ReminderPolicyMutations {
   readonly removeMut: TRPCMutationResult<TRPCProxy["admin"]["removePolicy"]>;
 }
 
+interface RemovePolicyDeps {
+  readonly t: ReturnType<typeof useTranslations<"adminOps">>;
+  readonly trpc: ReturnType<typeof useTRPC>;
+  readonly qc: ReturnType<typeof useQueryClient>;
+  readonly onRowSettled: (policyId: string) => void;
+}
+
+function removePolicyOptions({ t, trpc, qc, onRowSettled }: RemovePolicyDeps) {
+  return trpc.admin.removePolicy.mutationOptions({
+    onSuccess: () => {
+      invalidateAdmin(qc, trpc);
+      toast.success(t("reminders.toasts.removed"));
+    },
+    onError: toastMutationError(t("reminders.toasts.removeFailed")),
+    onSettled: (_data, _error, policy) => {
+      onRowSettled(policy.id);
+    },
+  });
+}
+
 export function useReminderPolicyMutations(
   onRowSettled: (policyId: string) => void,
 ): ReminderPolicyMutations {
@@ -36,7 +56,9 @@ export function useReminderPolicyMutations(
   const qc = useQueryClient();
 
   const savePolicyMutationOptions = trpc.admin.savePolicy.mutationOptions({
-    onSuccess: () => invalidateAdmin(qc, trpc),
+    onSuccess: () => {
+      invalidateAdmin(qc, trpc);
+    },
     onError: toastMutationError(t("reminders.toasts.saveFailed")),
   });
   // Editor saves and row toggles share transport behavior but keep independent
@@ -46,19 +68,12 @@ export function useReminderPolicyMutations(
   // belong only to the latest observer when row operations overlap.
   const toggleMut = useMutation({
     ...savePolicyMutationOptions,
-    onSettled: (_data, _error, policy) => onRowSettled(policy.id),
+    onSettled: (_data, _error, policy) => {
+      onRowSettled(policy.id);
+    },
   });
 
-  const removeMut = useMutation(
-    trpc.admin.removePolicy.mutationOptions({
-      onSuccess: () => {
-        invalidateAdmin(qc, trpc);
-        toast.success(t("reminders.toasts.removed"));
-      },
-      onError: toastMutationError(t("reminders.toasts.removeFailed")),
-      onSettled: (_data, _error, policy) => onRowSettled(policy.id),
-    }),
-  );
+  const removeMut = useMutation(removePolicyOptions({ t, trpc, qc, onRowSettled }));
 
   return { editorSaveMut, toggleMut, removeMut };
 }

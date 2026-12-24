@@ -4,11 +4,11 @@ import { Popover, PopoverAnchor } from "@weeklyreport/ui/components/ui/popover";
 import { toast } from "sonner";
 import { afterEach, expect, it, vi } from "vitest";
 
+import { setupPanel } from "../overview-record-panel/overview-record-panel.test-support";
+import { OverviewRecordSurface } from "../overview-record-panel/overview-record-surface";
 import { item } from "../status-overview-inline-item-editor/status-overview-item-icons.test-support";
 import { StatusOverviewItemPreview } from "../status-overview-item-metadata/status-overview-item-preview";
 import { OverviewRecordContext } from "./overview-record-context";
-import { setupPanel } from "./overview-record-panel.test-support";
-import { OverviewRecordSurface } from "./overview-record-surface";
 
 afterEach(() => vi.restoreAllMocks());
 it.each([true, false])(
@@ -59,7 +59,9 @@ it("says why Alt+arrow does not move a record that is open for reading", async (
     </OverviewRecordContext.Provider>,
   );
   await userEvent.click(screen.getByRole("button", { name: new RegExp(item.text, "u") }));
-  act(() => screen.getByRole("button", { name: "Move to next week" }).focus());
+  act(() => {
+    screen.getByRole("button", { name: "Move to next week" }).focus();
+  });
   await userEvent.keyboard("{Alt>}{ArrowRight}{/Alt}");
   expect(info).toHaveBeenCalledExactlyOnceWith("You do not have permission to edit this item.");
 });
@@ -98,5 +100,7 @@ it("closes a clean panel on a press outside, but not on a message above the page
   expect(close).not.toHaveBeenCalled();
 
   await userEvent.click(screen.getByText("Page"));
-  await waitFor(() => expect(close).toHaveBeenCalled());
+  await waitFor(() => {
+    expect(close).toHaveBeenCalled();
+  });
 });

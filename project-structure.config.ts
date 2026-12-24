@@ -269,6 +269,7 @@ const folderTree: FolderTree = {
               groups: {},
               jobs: {},
               "jobs-tab": {},
+              "jobs-table-row": {},
               "products-tab": {},
               reminders: {
                 "reminders-tab": {},
@@ -279,6 +280,7 @@ const folderTree: FolderTree = {
               "use-products-tab-state": {
                 tests: {},
               },
+              "user-row-actions": {},
               "users-tab": {},
             },
           },
@@ -287,6 +289,7 @@ const folderTree: FolderTree = {
               periods: {},
             },
             ui: {
+              "analytics-omission-notes": {},
               trends: {},
             },
           },
@@ -308,7 +311,10 @@ const folderTree: FolderTree = {
           },
           organization: {
             ui: {
+              "ai-feature-prompts": {},
+              "ai-provider-configuration-fields": {},
               "ai-provider-form-actions": {},
+              "ai-provider-mutations": {},
               "ai-tab": { tests: {} },
             },
           },
@@ -317,7 +323,9 @@ const folderTree: FolderTree = {
               gate: {},
               render: {},
             },
-            ui: {},
+            ui: {
+              "pdf-export-job": {},
+            },
           },
           period: {
             model: {
@@ -407,6 +415,8 @@ const folderTree: FolderTree = {
               alarms: {},
               autosave: {
                 "conflict-retained-edits": {},
+                "lead-form-draft-reconcile": {},
+                "save-engine": {},
                 "unsaved-edits": {},
                 "use-lead-form-autosave": {},
               },
@@ -416,6 +426,7 @@ const folderTree: FolderTree = {
               "lead-form": {
                 draft: {},
                 "lead-form-write-port": {},
+                "outcome-coordinator": {},
                 "use-lead-form-draft-core": {},
                 "use-lead-form-revoke": {},
               },
@@ -432,20 +443,26 @@ const folderTree: FolderTree = {
             },
             ui: {
               activity: {},
+              "inline-focus": {},
               "item-card-status-icons": { tests: {} },
               "item-edit-dialog": {},
               "item-inline-editor": {},
+              "item-status": {},
               "next-week": {},
               "overview-record-context": {},
+              "overview-record-panel": {},
               "overview-week-grid": {},
               portfolio: {},
               records: {},
               stage: {},
               "status-overview": {},
               "status-overview-activity-draft": {},
+              "status-overview-comments-view": {},
               "status-overview-inline-item-editor": {},
+              "status-overview-inline-risk-form": {},
               "status-overview-item-metadata": {},
               "status-overview-outcome-audit": {},
+              "status-overview-record-comments": {},
               "status-overview-status-input": {},
               "unsaved-edits": {},
               "week-changes": {},
@@ -476,6 +493,7 @@ const folderTree: FolderTree = {
               lead: {},
               "slide-article-grid": {},
               "slide-layout": {},
+              "slide-row-marks": {},
               tests: {},
               "use-lead-slides-data": {},
             },
@@ -547,6 +565,7 @@ const folderTree: FolderTree = {
               "segmented-toggle": {},
               tests: {},
             },
+            "role-switcher": {},
             "row-actions": {},
             search: {},
             settings: {},

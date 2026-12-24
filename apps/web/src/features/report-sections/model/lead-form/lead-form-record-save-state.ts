@@ -10,17 +10,21 @@ export interface DraftPersistenceEvidence {
   readonly recovery: AutosaveRecovery | null;
 }
 
+function unsavedState(autosave: AutosaveSnapshot): DraftRecordSaveState {
+  if (autosave.state === "error")
+    return autosave.lastFailureKind === "uncertain" ? "uncertain" : "error";
+  if (autosave.state === "pending" || autosave.state === "saving" || autosave.dirty)
+    return "pending";
+  return "local";
+}
+
 function saveState(evidence: DraftPersistenceEvidence): DraftRecordSaveState {
   const { autosave, recovery } = evidence;
   if (recovery?.phase === "ambiguous") return "uncertain";
   if (recovery?.phase === "reconciliation") return "error";
   if (autosave.isInFlight || recovery?.phase === "pending") return "pending";
   if (autosave.currentPayloadMatchesSavedBaseline) return "saved";
-  if (autosave.state === "error")
-    return autosave.lastFailureKind === "uncertain" ? "uncertain" : "error";
-  if (autosave.state === "pending" || autosave.state === "saving" || autosave.dirty)
-    return "pending";
-  return "local";
+  return unsavedState(autosave);
 }
 
 // Only the existing save owner can confirm a baseline. Payload membership

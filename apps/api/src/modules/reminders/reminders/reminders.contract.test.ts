@@ -220,8 +220,7 @@ describe("RemindersService — contract tests", () => {
           kind: "deadline",
           reportPeriod: REPORT_PERIOD_LABEL,
         }),
-        {},
-        undefined,
+        { context: {} },
       );
     });
 

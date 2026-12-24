@@ -22,10 +22,12 @@ import { ReasonTooltip } from "../../../../shared/ui/report-shell/reason-tooltip
 import type { PanelProps } from "../overview-record-context/overview-record-context";
 
 export function moveUnavailableReason(
-  moveReason: string | undefined,
-  dirty: boolean,
-  canMove: boolean,
   t: AppTranslator<"leadOverview">,
+  {
+    moveReason,
+    dirty,
+    canMove,
+  }: { moveReason: string | undefined; dirty: boolean; canMove: boolean },
 ): string | undefined {
   if (moveReason !== undefined) return moveReason;
   if (dirty) return t("rec.sf");
@@ -33,60 +35,100 @@ export function moveUnavailableReason(
   return undefined;
 }
 
-export function RecordAction({
-  label,
-  Icon,
-  reason,
-  act,
-  shortcutId,
-}: {
+interface RecordActionProps {
   readonly label: string;
   readonly Icon: LucideIcon;
   readonly reason?: string | undefined;
   readonly act: (origin: HTMLButtonElement) => void;
   readonly shortcutId?: ShortcutId | undefined;
-}): JSX.Element {
+}
+
+// A function, not a component: the tooltip hands its trigger props to the button itself.
+function renderActionButton(
+  { label, Icon, reason, act, shortcutId }: RecordActionProps,
+  keys: string | null,
+) {
+  return (
+    <Button
+      type="button"
+      size="icon-sm"
+      variant="ghost"
+      aria-label={label}
+      title={reason || keys ? undefined : label}
+      aria-keyshortcuts={shortcutId ? ariaKeyshortcuts(shortcutId) : undefined}
+      aria-disabled={!!reason}
+      onUnavailable={() => toast.info(reason)}
+      onClick={(event) => {
+        act(event.currentTarget);
+      }}
+    >
+      <Icon aria-hidden="true" />
+    </Button>
+  );
+}
+
+export function RecordAction(props: RecordActionProps): JSX.Element {
+  const { label, reason, shortcutId } = props;
   const isMac = useIsMac();
   const keys = shortcutId ? formatShortcut(shortcutId, isMac) : null;
   return (
     <TooltipProvider delayDuration={200}>
       <ReasonTooltip reason={reason} hint={keys ? `${label} · ${keys}` : undefined}>
-        <Button
-          type="button"
-          size="icon-sm"
-          variant="ghost"
-          aria-label={label}
-          title={reason || keys ? undefined : label}
-          aria-keyshortcuts={shortcutId ? ariaKeyshortcuts(shortcutId) : undefined}
-          aria-disabled={!!reason}
-          onUnavailable={() => toast.info(reason)}
-          onClick={(event) => act(event.currentTarget)}
-        >
-          <Icon aria-hidden="true" />
-        </Button>
+        {renderActionButton(props, keys)}
       </ReasonTooltip>
     </TooltipProvider>
   );
 }
-export function PanelActions({
-  item,
-  editor,
-  openDiscussion,
-  moveReason,
-  dirty,
-  deletion,
-  cancel,
-  save,
-  askDelete,
-  details,
-}: Pick<PanelProps, "item" | "editor" | "openDiscussion" | "moveReason"> & {
+
+type PanelActionsProps = Pick<PanelProps, "item" | "editor" | "openDiscussion" | "moveReason"> & {
   dirty: boolean;
   deletion: string | undefined;
   cancel: () => void;
   save: () => void;
   askDelete: () => void;
   details: (origin: HTMLButtonElement) => void;
-}): JSX.Element {
+};
+
+function MoveAction({
+  item,
+  editor,
+  moveReason,
+  dirty,
+}: Pick<PanelActionsProps, "item" | "editor" | "moveReason" | "dirty">) {
+  const t = useTranslations("leadOverview");
+  const next = item.source === "next";
+  return (
+    <RecordAction
+      label={next ? t("sh.mt") : t("sh.mn")}
+      Icon={next ? ArrowLeft : ArrowRight}
+      reason={moveUnavailableReason(t, { moveReason, dirty, canMove: editor.move != null })}
+      act={() => editor.move?.()}
+      shortcutId={next ? "movePrev" : "moveNext"}
+    />
+  );
+}
+
+function SubmitActions({
+  editor,
+  cancel,
+  save,
+}: Pick<PanelActionsProps, "editor" | "cancel" | "save">) {
+  const t = useTranslations("leadOverview");
+  const tc = useTranslations("common");
+  return (
+    <>
+      <Button variant="ghost" className="ml-auto" onClick={cancel}>
+        {editor.failed ? t("sh.ds") : tc("actions.cancel")}
+      </Button>
+      <Button disabled={editor.pending} onClick={editor.failed ? editor.save : save}>
+        {editor.failed ? tc("actions.retry") : tc("actions.save")}
+      </Button>
+    </>
+  );
+}
+
+export function PanelActions(props: PanelActionsProps): JSX.Element {
+  const { item, editor, openDiscussion, deletion, askDelete, details } = props;
   const t = useTranslations("leadOverview");
   const tc = useTranslations("common");
   return (
@@ -96,13 +138,7 @@ export function PanelActions({
         Icon={MessageSquare}
         act={openDiscussion}
       />
-      <RecordAction
-        label={item.source === "next" ? t("sh.mt") : t("sh.mn")}
-        Icon={item.source === "next" ? ArrowLeft : ArrowRight}
-        reason={moveUnavailableReason(moveReason, dirty, editor.move != null, t)}
-        act={() => editor.move?.()}
-        shortcutId={item.source === "next" ? "movePrev" : "moveNext"}
-      />
+      <MoveAction {...props} />
       <RecordAction label={t("sh.md")} Icon={Maximize2} act={details} />
       <RecordAction
         label={tc("actions.delete")}
@@ -110,12 +146,7 @@ export function PanelActions({
         act={askDelete}
         reason={editor.pending ? t("rec.ss") : deletion}
       />
-      <Button variant="ghost" className="ml-auto" onClick={cancel}>
-        {editor.failed ? t("sh.ds") : tc("actions.cancel")}
-      </Button>
-      <Button disabled={editor.pending} onClick={editor.failed ? editor.save : save}>
-        {editor.failed ? tc("actions.retry") : tc("actions.save")}
-      </Button>
+      <SubmitActions {...props} />
     </div>
   );
 }

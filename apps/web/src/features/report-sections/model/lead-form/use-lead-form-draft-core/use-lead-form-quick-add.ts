@@ -27,7 +27,9 @@ function useQuickAddState(generation: LeadFormGeneration | null) {
     },
     [pending?.seq, setPending],
   );
-  const clear = useCallback(() => setPending(null), [setPending]);
+  const clear = useCallback(() => {
+    setPending(null);
+  }, [setPending]);
   return { pending, open, clear };
 }
 
@@ -39,7 +41,9 @@ function useRiskPrefillState(generation: LeadFormGeneration | null) {
     },
     [pending?.signal, setPending],
   );
-  const clear = useCallback(() => setPending(null), [setPending]);
+  const clear = useCallback(() => {
+    setPending(null);
+  }, [setPending]);
   return { pending, open, clear };
 }
 
@@ -56,15 +60,11 @@ interface LeadFormQuickAdd {
   readonly clearRiskPrefill: () => void;
 }
 
-// Modal quick-add only routes through `apply` — not version/dual-state writes.
-export function useLeadFormQuickAdd({
-  apply,
-  loaded,
-  generation,
-}: UseLeadFormQuickAddArgs): LeadFormQuickAdd {
-  const quickAdd = useQuickAddState(generation);
-  const riskPrefill = useRiskPrefillState(generation);
-  const quickAddSave = useCallback(
+function useQuickAddSave(
+  quickAdd: ReturnType<typeof useQuickAddState>,
+  { apply, loaded }: Pick<UseLeadFormQuickAddArgs, "apply" | "loaded">,
+): LeadFormQuickAdd["quickAddSave"] {
+  return useCallback(
     (
       item: LeadFormLoadedContext["currentWeekItems"][number],
       options?: { readonly addAnother?: boolean },
@@ -81,6 +81,17 @@ export function useLeadFormQuickAdd({
     },
     [apply, loaded, quickAdd],
   );
+}
+
+// Modal quick-add only routes through `apply` — not version/dual-state writes.
+export function useLeadFormQuickAdd({
+  apply,
+  loaded,
+  generation,
+}: UseLeadFormQuickAddArgs): LeadFormQuickAdd {
+  const quickAdd = useQuickAddState(generation);
+  const riskPrefill = useRiskPrefillState(generation);
+  const quickAddSave = useQuickAddSave(quickAdd, { apply, loaded });
   return {
     quickAdd: quickAdd.open,
     pendingQuickAdd: quickAdd.pending,

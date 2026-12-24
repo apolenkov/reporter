@@ -80,9 +80,13 @@ describe("ReopenRespondForm", () => {
   it.each(["approved", "rejected"] as const)(
     "explains a pending %s decision that waits for the connection",
     (decision) => {
-      onTestFinished(() => onlineManager.setOnline(true));
+      onTestFinished(() => {
+        onlineManager.setOnline(true);
+      });
       renderForm(decision);
-      act(() => onlineManager.setOnline(false));
+      act(() => {
+        onlineManager.setOnline(false);
+      });
 
       expect(screen.getByRole("status")).toHaveTextContent(
         "No connection. The action will run when the connection returns and can no longer be cancelled here.",

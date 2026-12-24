@@ -102,7 +102,9 @@ interface Harness {
 }
 
 function patch(h: Harness, change: (draft: ReportSectionReadModel) => ReportSectionReadModel) {
-  act(() => h.result.current.setDraft((draft) => change(expectDefined(draft))));
+  act(() => {
+    h.result.current.setDraft((draft) => change(expectDefined(draft)));
+  });
 }
 async function update(action: () => void) {
   await act(async () => {
@@ -126,25 +128,29 @@ describe("unfinished records across unobserved save and refetch races", () => {
     const local = { ...risk, risk: "Local retained" };
     patch(h, (draft) => ({ ...draft, risks: [local] }));
     const request = await save(h);
-    await update(() => request.reject(new LeadFormWriteError("ambiguous", "Lost")));
-    act(() =>
+    await update(() => {
+      request.reject(new LeadFormWriteError("ambiguous", "Lost"));
+    });
+    act(() => {
       h.result.current.setServer({
         ...initial,
         version: 3,
         risks: [{ ...risk, risk: "Remote v3" }],
-      }),
-    );
+      });
+    });
     expect(h.result.current.sync.autosave.state).toBe("error");
-    act(() => h.result.current.setServer({ ...initial, version: 2, risks: [local] }));
+    act(() => {
+      h.result.current.setServer({ ...initial, version: 2, risks: [local] });
+    });
     expect(h.result.current.version).toBe(3);
     expect(h.result.current.sync.autosave.state).toBe("error");
-    act(() =>
+    act(() => {
       h.result.current.setServer({
         ...initial,
         version: 4,
         risks: [{ ...risk, risk: "Remote v4" }],
-      }),
-    );
+      });
+    });
     expect(h.result.current.draft?.risks[0]?.risk).toBe(local.risk);
     expect(h.result.current.sync.autosave.state).toBe("error");
     expect(h.calls).toHaveLength(1);
@@ -160,25 +166,29 @@ describe("unfinished records across unobserved save and refetch races", () => {
         risks: [{ ...risk, risk: "Unconfirmed write" }],
       }));
       const request = await save(h);
-      await update(() => request.reject(new LeadFormWriteError("ambiguous", "Response lost")));
+      await update(() => {
+        request.reject(new LeadFormWriteError("ambiguous", "Response lost"));
+      });
       patch(h, (draft) => ({
         ...draft,
         risks: [{ ...risk, risk: laterInput ? "Earlier input" : risk.risk }],
       }));
-      act(() => h.result.current.setServer({ ...initial, version: 2 }));
+      act(() => {
+        h.result.current.setServer({ ...initial, version: 2 });
+      });
       if (laterInput) {
         patch(h, (draft) => ({
           ...draft,
           risks: [{ ...risk, risk: "Latest input" }],
         }));
       }
-      act(() =>
+      act(() => {
         h.result.current.setServer({
           ...initial,
           version: 3,
           risks: [{ ...risk, risk: "Remote update" }],
-        }),
-      );
+        });
+      });
       expect(h.result.current.draft?.risks[0]?.risk).toBe(
         laterInput ? "Latest input" : "Remote update",
       );
@@ -193,7 +203,9 @@ describe("unfinished records across unobserved save and refetch races", () => {
       const h = setup();
       patch(h, (draft) => ({ ...draft, ...records }));
       const request = await save(h);
-      await update(() => request.reject(new LeadFormWriteError("conflict", "Stale")));
+      await update(() => {
+        request.reject(new LeadFormWriteError("conflict", "Stale"));
+      });
       const remote = {
         ...decision,
         id: "10000000-0000-4000-8000-000000000042",
@@ -215,9 +227,9 @@ describe("unfinished records across unobserved save and refetch races", () => {
       });
       expect(h.result.current.draft?.risks[0]?.risk).toBe("Batched input");
       expect(h.result.current.sync.autosave.state).toBe("error");
-      act(() =>
-        h.result.current.setServer(makeReportSectionFixture({ version: 3, decisions: [remote] })),
-      );
+      act(() => {
+        h.result.current.setServer(makeReportSectionFixture({ version: 3, decisions: [remote] }));
+      });
       expect(h.result.current.draft?.risks[0]?.risk).toBe("Batched input");
       expect(h.result.current.draft?.decisions).toEqual(
         expect.arrayContaining([
@@ -238,12 +250,16 @@ describe("unfinished records across unobserved save and refetch races", () => {
       risks: [{ ...risk, risk: "First edit" }],
     }));
     const request = await save(h);
-    await update(() => request.reject(new LeadFormWriteError("ambiguous", "Response lost")));
+    await update(() => {
+      request.reject(new LeadFormWriteError("ambiguous", "Response lost"));
+    });
     patch(h, (draft) => ({
       ...draft,
       risks: [{ ...risk, risk: "Later edit" }],
     }));
-    act(() => h.result.current.setServer({ ...initial, version: 2 }));
+    act(() => {
+      h.result.current.setServer({ ...initial, version: 2 });
+    });
     expect(h.result.current.sync.autosave.lastFailureKind).toBeUndefined();
     expect(h.result.current.sync.autosave.state).toBe("pending");
     await act(async () => vi.advanceTimersByTimeAsync(5000));
@@ -252,13 +268,13 @@ describe("unfinished records across unobserved save and refetch races", () => {
       version: 2,
       risks: [expect.objectContaining({ risk: "Later edit" })],
     });
-    await update(() =>
+    await update(() => {
       expectDefined(h.requests[1]).resolve({
         ...initial,
         version: 3,
         risks: [{ ...risk, risk: "Later edit" }],
-      }),
-    );
+      });
+    });
     expect(h.result.current.sync.autosave.dirty).toBe(false);
   });
 
@@ -274,14 +290,20 @@ describe("unfinished records across unobserved save and refetch races", () => {
       }));
       const request = await save(h);
       patch(h, (draft) => ({ ...draft, ...records }));
-      act(() => h.result.current.setServer({ ...initial, version: 2 }));
+      act(() => {
+        h.result.current.setServer({ ...initial, version: 2 });
+      });
       if (newEdit)
         patch(h, (draft) => ({
           ...draft,
           risks: [{ ...risk, risk: "New input" }],
         }));
-      await update(() => request.reject(new LeadFormWriteError("ambiguous", "Response lost")));
-      act(() => h.result.current.setServer({ ...initial, version: 2 }));
+      await update(() => {
+        request.reject(new LeadFormWriteError("ambiguous", "Response lost"));
+      });
+      act(() => {
+        h.result.current.setServer({ ...initial, version: 2 });
+      });
       expect(h.result.current.sync.autosave.lastFailureKind).toBeUndefined();
       expect(h.result.current.sync.autosave.dirty).toBe(newEdit);
       expect(h.result.current.sync.autosave.state).toBe(newEdit ? "pending" : "idle");
@@ -293,13 +315,13 @@ describe("unfinished records across unobserved save and refetch races", () => {
           version: 2,
           risks: [expect.objectContaining({ risk: "New input" })],
         });
-        await update(() =>
+        await update(() => {
           expectDefined(h.requests[1]).resolve({
             ...initial,
             version: 3,
             risks: [{ ...risk, risk: "New input" }],
-          }),
-        );
+          });
+        });
       }
       await save(h);
       expect(h.calls).toHaveLength(newEdit ? 2 : 1);
@@ -311,7 +333,9 @@ describe("unfinished records across unobserved save and refetch races", () => {
     patch(h, (draft) => ({ ...draft, ...records }));
     const first = await save(h);
     const saved = makeReportSectionFixture({ version: 2, ...records });
-    await update(() => first.resolve(saved));
+    await update(() => {
+      first.resolve(saved);
+    });
     expect(h.result.current.server.version).toBe(1);
     const newRisk = {
       ...risk,
@@ -329,8 +353,12 @@ describe("unfinished records across unobserved save and refetch races", () => {
     }));
     const next = await save(h);
     expect(h.calls[1]?.version).toBe(2);
-    await update(() => next.reject(new LeadFormWriteError("conflict", "Stale")));
-    act(() => h.result.current.setServer({ ...saved, version: 3 }));
+    await update(() => {
+      next.reject(new LeadFormWriteError("conflict", "Stale"));
+    });
+    act(() => {
+      h.result.current.setServer({ ...saved, version: 3 });
+    });
     expect(h.result.current.draft?.risks).toContainEqual(newRisk);
     expect(h.result.current.draft?.decisions[0]?.text).toBe("Latest decision");
     expect(h.result.current.sync.autosave.state).toBe("error");
@@ -341,7 +369,9 @@ describe("unfinished records across unobserved save and refetch races", () => {
     const h = setup();
     patch(h, (draft) => ({ ...draft, ...records }));
     const request = await save(h);
-    await update(() => request.reject(new LeadFormWriteError("conflict", "Stale")));
+    await update(() => {
+      request.reject(new LeadFormWriteError("conflict", "Stale"));
+    });
     patch(h, (draft) => ({
       ...draft,
       risks: draft.risks.map((row) => ({
@@ -355,9 +385,9 @@ describe("unfinished records across unobserved save and refetch races", () => {
       stableId: "10000000-0000-4000-8000-000000000042",
       text: "Unrelated server decision",
     };
-    act(() =>
-      h.result.current.setServer(makeReportSectionFixture({ version: 3, decisions: [remote] })),
-    );
+    act(() => {
+      h.result.current.setServer(makeReportSectionFixture({ version: 3, decisions: [remote] }));
+    });
     expect(h.result.current.draft?.risks[0]?.risk).toBe("Typing during refetch");
     expect(h.result.current.draft?.decisions).toEqual(
       expect.arrayContaining([expect.objectContaining(decision), remote]),
@@ -375,7 +405,9 @@ describe("unfinished records across unobserved save and refetch races", () => {
     }));
     const request = await save(h);
     patch(h, (draft) => ({ ...draft, ...records }));
-    await update(() => request.reject(new LeadFormWriteError("ambiguous", "Response lost")));
+    await update(() => {
+      request.reject(new LeadFormWriteError("ambiguous", "Response lost"));
+    });
     expect(h.result.current.sync.autosave.currentPayloadMatchesSavedBaseline).toBe(false);
     expect(h.result.current.sync.autosave.state).toBe("error");
     expect(h.result.current.sync.autosave.lastFailureKind).toBe("uncertain");
@@ -383,7 +415,9 @@ describe("unfinished records across unobserved save and refetch races", () => {
     const retry = await save(h);
     expect(h.calls).toHaveLength(2);
     expect(h.calls[1]?.risks[0]?.risk).toBe(risk.risk);
-    await update(() => retry.resolve({ ...initial, version: 2 }));
+    await update(() => {
+      retry.resolve({ ...initial, version: 2 });
+    });
     expect(h.result.current.sync.autosave.currentPayloadMatchesSavedBaseline).toBe(true);
     expect(h.result.current.sync.autosave.lastFailureKind).not.toBe("uncertain");
   });
@@ -396,11 +430,17 @@ describe("unfinished records across unobserved save and refetch races", () => {
     }));
     const request = await save(h);
     patch(h, (draft) => ({ ...draft, ...records }));
-    await update(() => request.reject(new LeadFormWriteError("ambiguous", "Response lost")));
-    act(() => h.result.current.setServer({ ...initial }));
+    await update(() => {
+      request.reject(new LeadFormWriteError("ambiguous", "Response lost"));
+    });
+    act(() => {
+      h.result.current.setServer({ ...initial });
+    });
     expect(h.result.current.sync.autosave.lastFailureKind).toBe("uncertain");
     expect(h.result.current.sync.autosave.currentPayloadMatchesSavedBaseline).toBe(false);
-    act(() => h.result.current.setServer({ ...initial, version: 2 }));
+    act(() => {
+      h.result.current.setServer({ ...initial, version: 2 });
+    });
     expect(h.result.current.sync.autosave.currentPayloadMatchesSavedBaseline).toBe(true);
     expect(h.result.current.sync.autosave.lastFailureKind).toBeUndefined();
     expect(h.calls).toHaveLength(1);
@@ -410,8 +450,12 @@ describe("unfinished records across unobserved save and refetch races", () => {
     const h = setup();
     patch(h, (draft) => ({ ...draft, ...records }));
     const request = await save(h);
-    await update(() => request.reject(new LeadFormWriteError("conflict", "Stale")));
-    act(() => h.result.current.setServer(makeReportSectionFixture({ version: 3 })));
+    await update(() => {
+      request.reject(new LeadFormWriteError("conflict", "Stale"));
+    });
+    act(() => {
+      h.result.current.setServer(makeReportSectionFixture({ version: 3 }));
+    });
     expect(h.result.current.sync.autosave.state).toBe("error");
     patch(h, (draft) => ({
       ...draft,
@@ -429,25 +473,31 @@ describe("unfinished records across unobserved save and refetch races", () => {
       patch(h, (draft) => ({ ...draft, risks: [committedRisk] }));
       const original = await save(h);
       patch(h, (draft) => ({ ...draft, ...records }));
-      await update(() => original.reject(new LeadFormWriteError("ambiguous", "Response lost")));
+      await update(() => {
+        original.reject(new LeadFormWriteError("ambiguous", "Response lost"));
+      });
       if (explicitConflict) {
         const undo = await save(h);
-        await update(() => undo.reject(new LeadFormWriteError("conflict", "Already committed")));
+        await update(() => {
+          undo.reject(new LeadFormWriteError("conflict", "Already committed"));
+        });
       }
       expect(h.result.current.sync.autosave.currentPayloadMatchesSavedBaseline).toBe(false);
-      act(() =>
+      act(() => {
         h.result.current.setServer({
           ...initial,
           version: 2,
           risks: [committedRisk],
-        }),
-      );
+        });
+      });
       expect(h.result.current.draft?.risks[0]?.risk).toBe(risk.risk);
       expect(h.result.current.sync.autosave.dirty).toBe(true);
       expect(h.result.current.sync.autosave.state).toBe("error");
       const reconciled = await save(h);
       expect(h.calls.at(-1)?.version).toBe(2);
-      await update(() => reconciled.resolve({ ...initial, version: 3 }));
+      await update(() => {
+        reconciled.resolve({ ...initial, version: 3 });
+      });
       expect(h.result.current.sync.autosave.currentPayloadMatchesSavedBaseline).toBe(true);
     },
   );

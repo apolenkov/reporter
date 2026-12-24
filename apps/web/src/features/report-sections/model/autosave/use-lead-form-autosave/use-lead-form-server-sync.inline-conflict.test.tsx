@@ -104,7 +104,7 @@ it("keeps inline text recoverable after a conflicting save and later refetch", a
   });
   expect(calls).toHaveLength(1);
   expect(calls[0]?.items[0]?.text).toBe(localText);
-  act(() =>
+  act(() => {
     result.current.setDraftSection(
       (draft) =>
         draft && {
@@ -113,8 +113,8 @@ it("keeps inline text recoverable after a conflicting save and later refetch", a
             item.id === itemId ? { ...item, text: "Latest typing" } : item,
           ),
         },
-    ),
-  );
+    );
+  });
   await act(async () => {
     rejectSave(new LeadFormWriteError("conflict", "stale version"));
     await saving;
@@ -179,7 +179,7 @@ it("retains the edited item if the newer server revision arrives before the conf
     return { draftSection, setDraftSection, setServerSection, sync };
   };
   const { result } = renderHook(() => useTab(), { wrapper });
-  act(() =>
+  act(() => {
     result.current.setDraftSection(
       (draft) =>
         draft && {
@@ -188,13 +188,13 @@ it("retains the edited item if the newer server revision arrives before the conf
             item.id === itemId ? { ...item, text: localText } : item,
           ),
         },
-    ),
-  );
+    );
+  });
   let saving!: Promise<void>;
   act(() => {
     saving = result.current.sync.autosave.forceSave();
   });
-  act(() =>
+  act(() => {
     result.current.setDraftSection(
       (draft) =>
         draft && {
@@ -203,9 +203,11 @@ it("retains the edited item if the newer server revision arrives before the conf
             item.id === itemId ? { ...item, text: "Latest typing" } : item,
           ),
         },
-    ),
-  );
-  act(() => result.current.setServerSection(section(2, "Other updated on server")));
+    );
+  });
+  act(() => {
+    result.current.setServerSection(section(2, "Other updated on server"));
+  });
   await act(async () => {
     rejectSave(new LeadFormWriteError("conflict", "stale version"));
     await saving;

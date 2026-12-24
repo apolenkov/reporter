@@ -124,7 +124,9 @@ function StatusActions(props: ItemCardActionsProps) {
         <ActionButton
           key={label}
           variant={variant}
-          onClick={() => onAct(props.item.id)}
+          onClick={() => {
+            onAct(props.item.id);
+          }}
           label={label}
           title={title}
         >
@@ -145,14 +147,22 @@ function EditDeleteActions({
   return (
     <>
       {onEdit && (
-        <ActionButton variant="outline" onClick={() => onEdit(item.id)} label={t("card.edit")}>
+        <ActionButton
+          variant="outline"
+          onClick={() => {
+            onEdit(item.id);
+          }}
+          label={t("card.edit")}
+        >
           <EditIcon className="h-3 w-3" />
         </ActionButton>
       )}
       {onDelete && !publishedLocked && (
         <ActionButton
           variant="destructive-outline"
-          onClick={() => onDelete(item.id)}
+          onClick={() => {
+            onDelete(item.id);
+          }}
           label={t("card.delete")}
         >
           <DeleteIcon className="h-3 w-3" />

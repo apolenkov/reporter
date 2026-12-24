@@ -85,7 +85,9 @@ describe("StageAssignmentEditor — another administrator changed the slot", () 
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("Another administrator changed this record");
     expect(alert).toHaveTextContent("Design stage: your choice, Petrov A., was not saved.");
-    await waitFor(() => expect(select).toHaveValue("u-theirs"));
+    await waitFor(() => {
+      expect(select).toHaveValue("u-theirs");
+    });
     expect(toast.error).toHaveBeenCalledWith(
       "Another administrator changed this record. The list is up to date now: check the record and try again.",
     );
@@ -99,7 +101,9 @@ describe("StageAssignmentEditor — another administrator changed the slot", () 
       projectId: "p-1",
       expectedUserId: "u-theirs",
     });
-    await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    });
   });
 
   it("shows a refused removal and the assignee who holds the slot now", async () => {
@@ -114,7 +118,9 @@ describe("StageAssignmentEditor — another administrator changed the slot", () 
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Another administrator changed this record. The list is up to date now",
     );
-    await waitFor(() => expect(select).toHaveValue("u-theirs"));
+    await waitFor(() => {
+      expect(select).toHaveValue("u-theirs");
+    });
     expect(remove?.mock.calls[0]?.[0]).toEqual({ id: "a-1", expectedUserId: "u-mine" });
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });

@@ -15,11 +15,15 @@ function requireRiskId(risk: SectionRisk): string {
   throw new Error(`Risk is missing id (project ${risk.projectId ?? "none"})`);
 }
 
+interface RiskLabels {
+  readonly projectIndex: ReturnType<typeof buildProjectIndex>;
+  readonly activityNameById: ReturnType<typeof buildActivityIndex>;
+  readonly unknownLabel: string;
+}
+
 function mapRisk(
   risk: SectionRisk,
-  projectIndex: ReturnType<typeof buildProjectIndex>,
-  activityNameById: ReturnType<typeof buildActivityIndex>,
-  unknownLabel: string,
+  { projectIndex, activityNameById, unknownLabel }: RiskLabels,
 ): LeadRiskEntry {
   const activityName = risk.activityId
     ? (activityNameById.get(risk.activityId) ?? unknownLabel)
@@ -52,5 +56,5 @@ export function mapLeadRisks(
   // activity name, beside product risks.
   return section.risks
     .filter((r) => r.projectId != null || r.activityId != null)
-    .map((risk) => mapRisk(risk, projectIndex, activityNameById, unknownLabel));
+    .map((risk) => mapRisk(risk, { projectIndex, activityNameById, unknownLabel }));
 }

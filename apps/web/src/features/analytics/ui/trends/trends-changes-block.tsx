@@ -65,28 +65,29 @@ function NewRisksList({
   );
 }
 
+function StatusGroup({
+  title,
+  changes,
+}: {
+  readonly title: string;
+  readonly changes: readonly TrendsStatusChange[];
+}) {
+  if (changes.length === 0) return null;
+  return (
+    <div>
+      <h3 className="text-sm font-semibold text-foreground">{title}</h3>
+      <StatusChangeList changes={changes} />
+    </div>
+  );
+}
+
 function ChangesGroups({ changes }: { readonly changes: TrendsChanges }): JSX.Element {
   const t = useTranslations("headDashboard");
   return (
     <div className="space-y-3 break-words">
-      {changes.improved.length > 0 ? (
-        <div>
-          <h3 className="text-sm font-semibold text-foreground">{t("trends.changesImproved")}</h3>
-          <StatusChangeList changes={changes.improved} />
-        </div>
-      ) : null}
-      {changes.worsened.length > 0 ? (
-        <div>
-          <h3 className="text-sm font-semibold text-foreground">{t("trends.changesWorsened")}</h3>
-          <StatusChangeList changes={changes.worsened} />
-        </div>
-      ) : null}
-      {changes.unknown.length > 0 ? (
-        <div>
-          <h3 className="text-sm font-semibold text-foreground">{t("trends.changesUnknown")}</h3>
-          <StatusChangeList changes={changes.unknown} />
-        </div>
-      ) : null}
+      <StatusGroup title={t("trends.changesImproved")} changes={changes.improved} />
+      <StatusGroup title={t("trends.changesWorsened")} changes={changes.worsened} />
+      <StatusGroup title={t("trends.changesUnknown")} changes={changes.unknown} />
       {changes.newRisks.length > 0 || changes.otherNewRisks > 0 ? (
         <div>
           <h3 className="text-sm font-semibold text-foreground">{t("trends.changesNewRisks")}</h3>

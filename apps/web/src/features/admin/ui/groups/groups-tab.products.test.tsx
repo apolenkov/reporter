@@ -120,7 +120,9 @@ describe("GroupsTab products", () => {
     await user.click(billing);
     await user.click(screen.getByRole("button", { name: "Save changes" }));
 
-    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
     expect(save.calls).toHaveLength(1);
     expect(detach.calls).toEqual([{ groupId: "g-1", productId: "p-1" }]);
     expect(attach.calls).toEqual([{ groupId: "g-1", productId: "p-2" }]);
@@ -142,7 +144,9 @@ describe("GroupsTab products", () => {
     expect(billing).toBeChecked();
 
     await user.click(await screen.findByRole("button", { name: "Save changes" }));
-    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
     expect(attach.calls).toHaveLength(2);
   });
 
@@ -164,7 +168,9 @@ describe("GroupsTab products", () => {
     await user.click(archived);
     await user.click(screen.getByRole("button", { name: "Save changes" }));
 
-    await waitFor(() => expect(archived).toHaveAttribute("aria-invalid", "true"));
+    await waitFor(() => {
+      expect(archived).toHaveAttribute("aria-invalid", "true");
+    });
     expect(archived).toHaveAttribute("aria-describedby", "group-archived-error");
     expect(archived).toHaveAccessibleDescription(
       "The last active reporting group cannot be archived. Create or restore another group first.",

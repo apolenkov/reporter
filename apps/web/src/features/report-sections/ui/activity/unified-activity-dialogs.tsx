@@ -24,9 +24,13 @@ interface UnifiedActivityDialogsProps {
   readonly onCancelDelete: () => void;
 }
 
-export function UnifiedActivityDialogs({
+type ActivityEditDialogProps = Omit<
+  UnifiedActivityDialogsProps,
+  "pendingDelete" | "onConfirmDelete" | "onCancelDelete"
+>;
+
+function ActivityEditDialog({
   editState,
-  pendingDelete,
   products,
   activities,
   currentUserName,
@@ -35,36 +39,61 @@ export function UnifiedActivityDialogs({
   risks,
   onSave,
   onCancelEdit,
+}: ActivityEditDialogProps): JSX.Element {
+  // `week` follows the record's physical type so the status controls match
+  // its storage.
+  return (
+    <ItemEditDialog
+      key={editState?.seq ?? 0}
+      open={editState !== null}
+      item={editState?.entry.item ?? null}
+      products={products}
+      activities={activities}
+      week={editState?.entry.week ?? "current"}
+      currentUserName={currentUserName}
+      stagesForProduct={stagesForProduct}
+      ownPeriodRanks={ownPeriodRanks}
+      risks={risks}
+      onSave={onSave}
+      onCancel={onCancelEdit}
+    />
+  );
+}
+
+function ActivityDeleteDialog({
+  pendingDelete,
   onConfirmDelete,
   onCancelDelete,
-}: UnifiedActivityDialogsProps): JSX.Element {
+}: Pick<
+  UnifiedActivityDialogsProps,
+  "pendingDelete" | "onConfirmDelete" | "onCancelDelete"
+>): JSX.Element {
   const t = useTranslations("leadOverview");
   return (
-    <>
-      {/* `week` follows the record's physical type so the status controls
-          match its storage. */}
-      <ItemEditDialog
-        key={editState?.seq ?? 0}
-        open={editState !== null}
-        item={editState?.entry.item ?? null}
-        products={products}
-        activities={activities}
-        week={editState?.entry.week ?? "current"}
-        currentUserName={currentUserName}
-        stagesForProduct={stagesForProduct}
-        ownPeriodRanks={ownPeriodRanks}
-        risks={risks}
-        onSave={onSave}
-        onCancel={onCancelEdit}
-      />
+    <ConfirmDeleteDialog
+      open={pendingDelete !== null}
+      title={t("ed.di")}
+      preview={pendingDelete?.item.text ?? ""}
+      subtitle={pendingDelete ? t("ed.fp", { name: pendingDelete.item.productName }) : undefined}
+      onConfirm={onConfirmDelete}
+      onCancel={onCancelDelete}
+    />
+  );
+}
 
-      <ConfirmDeleteDialog
-        open={pendingDelete !== null}
-        title={t("ed.di")}
-        preview={pendingDelete?.item.text ?? ""}
-        subtitle={pendingDelete ? t("ed.fp", { name: pendingDelete.item.productName }) : undefined}
-        onConfirm={onConfirmDelete}
-        onCancel={onCancelDelete}
+export function UnifiedActivityDialogs({
+  pendingDelete,
+  onConfirmDelete,
+  onCancelDelete,
+  ...editing
+}: UnifiedActivityDialogsProps): JSX.Element {
+  return (
+    <>
+      <ActivityEditDialog {...editing} />
+      <ActivityDeleteDialog
+        pendingDelete={pendingDelete}
+        onConfirmDelete={onConfirmDelete}
+        onCancelDelete={onCancelDelete}
       />
     </>
   );

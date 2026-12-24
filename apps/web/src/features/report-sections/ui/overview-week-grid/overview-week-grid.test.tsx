@@ -10,25 +10,20 @@ import { OverviewWeekGrid } from "./overview-week-grid";
 const TABLET_WIDTH = 768;
 const DESKTOP_WIDTH = 1280;
 
+type ResizeNotify = (entries: readonly { contentRect: { width: number } }[]) => void;
+
 function measureAt(width: number): void {
-  vi.stubGlobal(
-    "ResizeObserver",
-    class {
-      readonly #notify: (entries: readonly { contentRect: { width: number } }[]) => void;
-      constructor(notify: (entries: readonly { contentRect: { width: number } }[]) => void) {
-        this.#notify = notify;
-      }
-      observe(): void {
-        this.#notify([{ contentRect: { width } }]);
-      }
-      unobserve(): void {
-        return undefined;
-      }
-      disconnect(): void {
-        return undefined;
-      }
-    },
-  );
+  // A constructor that returns an object hands that object to `new`.
+  function observerStub(notify: ResizeNotify) {
+    return {
+      observe: (): void => {
+        notify([{ contentRect: { width } }]);
+      },
+      unobserve: (): void => undefined,
+      disconnect: (): void => undefined,
+    };
+  }
+  vi.stubGlobal("ResizeObserver", observerStub);
 }
 
 function VisibleWeek() {
@@ -73,9 +68,9 @@ describe("OverviewWeekGrid", () => {
     expect(screen.getByText("1 of 3 answered")).toBeVisible();
 
     await user.click(screen.getByRole("link", { name: "2 plans to answer" }));
-    await vi.waitFor(() =>
-      expect(screen.getByRole("button", { name: "Answer first plan" })).toHaveFocus(),
-    );
+    await vi.waitFor(() => {
+      expect(screen.getByRole("button", { name: "Answer first plan" })).toHaveFocus();
+    });
     expect(table).toHaveAttribute("data-week", "current");
     expect(screen.getByRole("textbox")).toHaveValue("Retained text");
   });
@@ -134,20 +129,16 @@ describe("OverviewWeekGrid", () => {
 
 function stubResizeWidth() {
   let resize: ResizeObserverCallback | undefined;
-  vi.stubGlobal(
-    "ResizeObserver",
-    class {
-      constructor(callback: ResizeObserverCallback) {
-        resize = callback;
-      }
-      observe = vi.fn();
-      disconnect = vi.fn();
-    },
-  );
-  return (value: number) =>
+  function observerStub(callback: ResizeObserverCallback) {
+    resize = callback;
+    return { observe: vi.fn(), disconnect: vi.fn() };
+  }
+  vi.stubGlobal("ResizeObserver", observerStub);
+  return (value: number) => {
     act(() =>
       resize?.([{ contentRect: { width: value } }] as ResizeObserverEntry[], {} as ResizeObserver),
     );
+  };
 }
 
 it("stacks editable weeks without tabs and keeps tabs for non-stacked week grids", () => {
@@ -190,8 +181,19 @@ function DraftAndEditor() {
   const [editorOpen, setEditorOpen] = useState(false);
   return (
     <div>
-      <input aria-label="Draft" value={text} onChange={(event) => setText(event.target.value)} />
-      <button type="button" onClick={() => setEditorOpen(true)}>
+      <input
+        aria-label="Draft"
+        value={text}
+        onChange={(event) => {
+          setText(event.target.value);
+        }}
+      />
+      <button
+        type="button"
+        onClick={() => {
+          setEditorOpen(true);
+        }}
+      >
         Open editor
       </button>
       {editorOpen && <p>Editor open</p>}

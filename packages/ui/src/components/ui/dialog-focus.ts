@@ -1,6 +1,6 @@
 "use client";
 
-import { Dialog as DialogPrimitive } from "radix-ui";
+import type { Dialog as DialogPrimitive } from "radix-ui";
 import * as React from "react";
 
 type DialogContentProps = React.ComponentProps<typeof DialogPrimitive.Content>;

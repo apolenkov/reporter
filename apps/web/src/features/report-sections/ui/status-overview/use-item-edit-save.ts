@@ -1,5 +1,6 @@
 import type { Dispatch, RefObject, SetStateAction } from "react";
 
+import type { AppLocale } from "../../../../i18n/config";
 import { type AppTranslator, useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { matchesShortcut } from "../../../../shared/lib/keyboard/shortcut-registry";
 import type {
@@ -49,11 +50,40 @@ interface TrimmedSaveText {
   readonly trimmedPausedReason: string;
 }
 
+interface SaveWording {
+  readonly locale: AppLocale;
+  readonly t: AppTranslator<"leadOverview">;
+}
+
+function isParentMissing({ parent, selectedActivity, products }: UseItemEditSaveArgs): boolean {
+  if (parent.kind === "unresolved") return true;
+  if (parent.kind === "activity") return !selectedActivity;
+  return !products.some((product) => product.id === parent.id);
+}
+
+function hasForeignStage({ parent, availableStages, effectiveStageNames }: UseItemEditSaveArgs) {
+  if (parent.kind !== "product") return false;
+  return (
+    availableStages.length === 0 ||
+    effectiveStageNames.some((stage) => !availableStages.includes(stage))
+  );
+}
+
+function contextualErrors(
+  args: UseItemEditSaveArgs,
+  t: AppTranslator<"leadOverview">,
+): ItemEditErrors {
+  if (!args.contextualCreateValidation) return {};
+  return {
+    ...(isParentMissing(args) ? { parent: t("ed.pn") } : {}),
+    ...(hasForeignStage(args) ? { stageNames: t("ed.se") } : {}),
+  };
+}
+
 function collectSaveErrors(
   args: UseItemEditSaveArgs,
   text: TrimmedSaveText,
-  locale: ReturnType<typeof useAppLocale>,
-  t: AppTranslator<"leadOverview">,
+  { locale, t }: SaveWording,
 ): ItemEditErrors {
   const errors = collectItemErrors({
     trimmed: text.trimmed,
@@ -64,21 +94,7 @@ function collectSaveErrors(
   });
   return {
     ...errors,
-    ...(args.contextualCreateValidation &&
-    (args.parent.kind === "unresolved" ||
-      (args.parent.kind === "activity" && !args.selectedActivity) ||
-      (args.parent.kind === "product" &&
-        !args.products.some(
-          (product) => product.id === (args.parent.kind === "product" ? args.parent.id : undefined),
-        )))
-      ? { parent: t("ed.pn") }
-      : {}),
-    ...(args.contextualCreateValidation &&
-    args.parent.kind === "product" &&
-    (args.availableStages.length === 0 ||
-      args.effectiveStageNames.some((stage) => !args.availableStages.includes(stage)))
-      ? { stageNames: t("ed.se") }
-      : {}),
+    ...contextualErrors(args, t),
     ...collectItemStatusErrors({
       status: args.status,
       // Existing item placement is decided by the caller's movement guard.
@@ -124,88 +140,99 @@ function buildSavePayload(args: UseItemEditSaveArgs, text: TrimmedSaveText): Kan
     : null;
 }
 
-export function useItemEditSave(args: UseItemEditSaveArgs): {
+// Focus first invalid control so errors are discoverable by keyboard/AT.
+function rejectSave(args: UseItemEditSaveArgs, errors: ItemEditErrors): void {
+  args.setErrors(errors);
+  const invalidControl = firstInvalidControl(errors, args.dialogSurfaceRef.current);
+  if (invalidControl) invalidControl.focus();
+  else {
+    queueMicrotask(() => {
+      firstInvalidControl(errors, args.dialogSurfaceRef.current)?.focus();
+    });
+  }
+}
+
+interface SaveSession extends SaveWording {
+  readonly args: UseItemEditSaveArgs;
+}
+
+function executeSave({ args, locale, t }: SaveSession, deliver: (next: KanbanItem) => void): void {
+  // Dead-end: never save empty stageNames or show the unsatisfiable stage error.
+  if (args.isDeadEnd && !args.contextualCreateValidation) return;
+  const text: TrimmedSaveText = {
+    trimmed: args.text.trim(),
+    trimmedNextStepText: args.nextStepText.trim(),
+    trimmedPausedReason: args.pausedReason.trim(),
+  };
+  const errors = collectSaveErrors(args, text, { locale, t });
+  if (Object.keys(errors).length > 0) {
+    rejectSave(args, errors);
+    return;
+  }
+  const payload = buildSavePayload(args, text);
+  if (payload) deliver(payload);
+  else rejectSave(args, { parent: t("ed.np") });
+}
+
+function resetParent(args: UseItemEditSaveArgs, nextParent: RecordParent): void {
+  args.setParent(nextParent);
+  // Clear stages on parent switch — never default to all owned stages.
+  args.setStageNames([]);
+  args.setErrors((previous) => ({
+    ...previous,
+    parent: undefined,
+    stageNames: undefined,
+  }));
+}
+
+interface SaveActions {
+  readonly save: () => void;
+  readonly saveAndAdd: (() => void) | undefined;
+}
+
+function saveByShortcut(event: React.KeyboardEvent, { save, saveAndAdd }: SaveActions): void {
+  if (matchesShortcut(event, "saveAndAdd")) {
+    event.preventDefault();
+    (saveAndAdd ?? save)();
+    return;
+  }
+  if (matchesShortcut(event, "saveRecord")) {
+    event.preventDefault();
+    save();
+  }
+}
+
+interface ItemEditSaveHandle {
   setParentAndStages: (nextParent: RecordParent) => void;
   handleSave: () => void;
   handleSaveAndAddAnother: (() => void) | undefined;
   handleKeyDown: (e: React.KeyboardEvent) => void;
-} {
+}
+
+export function useItemEditSave(args: UseItemEditSaveArgs): ItemEditSaveHandle {
   const locale = useAppLocale();
   const t = useTranslations("leadOverview");
-  function setParentAndStages(nextParent: RecordParent) {
-    args.setParent(nextParent);
-    // Clear stages on parent switch — never default to all owned stages.
-    args.setStageNames([]);
-    args.setErrors((previous) => ({
-      ...previous,
-      parent: undefined,
-      stageNames: undefined,
-    }));
-  }
-
-  function executeSave(deliver: (next: KanbanItem) => void) {
-    // Dead-end: never save empty stageNames or show the unsatisfiable stage error.
-    if (args.isDeadEnd && !args.contextualCreateValidation) return;
-    const text: TrimmedSaveText = {
-      trimmed: args.text.trim(),
-      trimmedNextStepText: args.nextStepText.trim(),
-      trimmedPausedReason: args.pausedReason.trim(),
-    };
-    const errors = collectSaveErrors(args, text, locale, t);
-    if (Object.keys(errors).length > 0) {
-      args.setErrors(errors);
-      // Focus first invalid control so errors are discoverable by keyboard/AT.
-      const invalidControl = firstInvalidControl(errors, args.dialogSurfaceRef.current);
-      if (invalidControl) invalidControl.focus();
-      else {
-        queueMicrotask(() => {
-          firstInvalidControl(errors, args.dialogSurfaceRef.current)?.focus();
-        });
-      }
-      return;
-    }
-    const payload = buildSavePayload(args, text);
-    if (!payload) {
-      const errors = { parent: t("ed.np") };
-      args.setErrors(errors);
-      const invalidControl = firstInvalidControl(errors, args.dialogSurfaceRef.current);
-      if (invalidControl) invalidControl.focus();
-      else {
-        queueMicrotask(() => {
-          firstInvalidControl(errors, args.dialogSurfaceRef.current)?.focus();
-        });
-      }
-      return;
-    }
-    deliver(payload);
-  }
+  const session = { args, locale, t };
 
   function handleSave() {
-    executeSave(args.onSave);
+    executeSave(session, args.onSave);
   }
 
   const onSaveAndAddAnother = args.onSaveAndAddAnother;
   const handleSaveAndAddAnother = onSaveAndAddAnother
-    ? () => executeSave(onSaveAndAddAnother)
+    ? () => {
+        executeSave(session, onSaveAndAddAnother);
+      }
     : undefined;
 
-  function handleKeyDown(e: React.KeyboardEvent) {
-    if (matchesShortcut(e, "saveAndAdd")) {
-      e.preventDefault();
-      if (handleSaveAndAddAnother) handleSaveAndAddAnother();
-      else handleSave();
-      return;
-    }
-    if (matchesShortcut(e, "saveRecord")) {
-      e.preventDefault();
-      handleSave();
-    }
-  }
-
   return {
-    setParentAndStages,
+    setParentAndStages: (nextParent: RecordParent) => {
+      resetParent(args, nextParent);
+    },
     handleSave,
     handleSaveAndAddAnother,
-    handleKeyDown,
+    handleKeyDown: (event: React.KeyboardEvent) => {
+      saveByShortcut(event, { save: handleSave, saveAndAdd: handleSaveAndAddAnother });
+    },
   };
 }

@@ -148,7 +148,9 @@ describe("KeyboardCommandsProvider", () => {
     expect(within(dialog).getByRole("option", { name: "Report" })).toBeInTheDocument();
     expect(within(dialog).getByRole("option", { name: /Week 42/ })).toBeInTheDocument();
     await user.keyboard("{Escape}");
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
     expect(opener).toHaveFocus();
     expect(fetchSpy).not.toHaveBeenCalled();
   });
@@ -204,10 +206,14 @@ describe("KeyboardCommandsProvider", () => {
     );
     await user.click(screen.getByRole("button", { name: "Open navigation menu" }));
     await user.click(await screen.findByRole("button", { name: /Quick jump/ }));
-    await waitFor(() => expect(screen.getByRole("combobox")).toHaveFocus());
+    await waitFor(() => {
+      expect(screen.getByRole("combobox")).toHaveFocus();
+    });
     expect(screen.getAllByRole("dialog")).toHaveLength(1);
     await user.keyboard("{Escape}");
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
     expect(screen.getByRole("button", { name: "Open navigation menu" })).toHaveFocus();
   });
 
@@ -274,7 +280,9 @@ describe("KeyboardCommandsProvider", () => {
     await user.keyboard("{Control>}k{/Control}");
     await user.click(await screen.findByRole("option", { name: "Atlas" }));
     expect(navigation.push).toHaveBeenCalledOnce();
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
     view.rerender(
       <Harness seed={seedReport}>
         <div id="report-product-p1">
@@ -284,9 +292,9 @@ describe("KeyboardCommandsProvider", () => {
         </div>
       </Harness>,
     );
-    await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Atlas details" })).toHaveFocus(),
-    );
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Atlas details" })).toHaveFocus();
+    });
   });
 
   it("focuses a lead's own product in place and offers no lead to jump to", async () => {
@@ -314,7 +322,9 @@ describe("KeyboardCommandsProvider", () => {
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).queryByText("Reporters")).toBeNull();
     await user.keyboard("atlas{Enter}");
-    await waitFor(() => expect(screen.getByRole("article", { name: "Atlas" })).toHaveFocus());
+    await waitFor(() => {
+      expect(screen.getByRole("article", { name: "Atlas" })).toHaveFocus();
+    });
     expect(navigation.push).not.toHaveBeenCalled();
   });
 
@@ -344,7 +354,9 @@ describe("KeyboardCommandsProvider", () => {
     expect(within(dialog).getByRole("option", { name: "Dashboard" })).toBeInTheDocument();
     expect(within(dialog).queryByRole("option", { name: "Report" })).toBeNull();
     await user.keyboard("{Escape}");
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
     await user.keyboard("?");
     const help = await screen.findByRole("dialog");
     expect(within(help).getByText("Quick jump")).toBeInTheDocument();

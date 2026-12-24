@@ -1,7 +1,7 @@
 "use client";
 
 import type { Dispatch, RefObject, SetStateAction } from "react";
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { useTranslations } from "../../../../i18n/provider";
@@ -29,6 +29,7 @@ import {
   dialogActionsWithReset,
   useFreshAdminRecord,
 } from "../entity-dialog/use-fresh-admin-record";
+import { type UserDeactivation, useUserDeactivation, useUserDeletion } from "./use-user-removal";
 
 interface UseUsersTabStateResult {
   filters: UsersFilterState;
@@ -63,17 +64,6 @@ interface UseUsersTabStateResult {
   openEdit: (user: AdminUserView) => void;
 }
 
-// State of the deactivation confirmation: it opens for one user, waits for the
-// server and keeps the reason of a refusal, for example the last active admin.
-interface UserDeactivation {
-  readonly target: AdminUserView | null;
-  readonly failure: string | undefined;
-  readonly triggerRef: RefObject<HTMLElement | null>;
-  readonly request: (user: AdminUserView, trigger?: HTMLButtonElement) => void;
-  readonly cancel: () => void;
-  readonly confirm: () => void;
-}
-
 function changesUserGroup(editingUser: AdminUserView | null, form: UserFormData): boolean {
   return editingUser !== null && form.groupId !== editingUser.groupId;
 }
@@ -102,92 +92,139 @@ function useUserFormGroups(groups: AdminGroupView[], selectedGroupId: string | n
   return { activeGroups, groupOptions };
 }
 
-function useUserEditDialog(groups: AdminGroupView[]) {
+// The edited user, the form filled from it and the groups that form may pick.
+function useSeededUserForm(groups: AdminGroupView[]) {
   const [editingUser, setEditingUser] = useState<AdminUserView | null>(null);
-  const [showDialog, setShowDialog] = useState(false);
   const [form, setForm] = useState<UserFormData>(() => emptyForm(groups));
+  const formGroups = useUserFormGroups(groups, form.groupId);
+  const seed = (user: AdminUserView | null) => {
+    setEditingUser(user);
+    setForm(user === null ? emptyForm(groups) : formFromUser(user));
+  };
+  return { seed, fields: { editingUser, form, setForm, ...formGroups } };
+}
+
+interface UserDialog {
+  readonly editingUser: AdminUserView | null;
+  readonly showDialog: boolean;
+  readonly form: UserFormData;
+  readonly setForm: Dispatch<SetStateAction<UserFormData>>;
+  readonly reloadKey: number;
+  readonly activeGroups: AdminGroupView[];
+  readonly groupOptions: AdminGroupView[];
+  readonly closeDialog: () => void;
+  readonly applyFreshUser: (user: AdminUserView) => void;
+  readonly openAdd: () => void;
+  readonly openEdit: (user: AdminUserView) => void;
+}
+
+function useUserEditDialog(groups: AdminGroupView[]): UserDialog {
+  const { seed, fields } = useSeededUserForm(groups);
+  const [showDialog, setShowDialog] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
-  const { activeGroups, groupOptions } = useUserFormGroups(groups, form.groupId);
+  const open = (user: AdminUserView | null) => {
+    seed(user);
+    setShowDialog(true);
+  };
 
   return {
-    editingUser,
+    ...fields,
     showDialog,
-    form,
-    setForm,
     reloadKey,
-    activeGroups,
-    groupOptions,
-    closeDialog: () => setShowDialog(false),
+    closeDialog: () => {
+      setShowDialog(false);
+    },
     applyFreshUser: (user: AdminUserView) => {
-      setEditingUser(user);
-      setForm(formFromUser(user));
+      seed(user);
       setReloadKey((key) => key + 1);
     },
     openAdd: () => {
-      setEditingUser(null);
-      setForm(emptyForm(groups));
-      setShowDialog(true);
+      open(null);
     },
     openEdit: (user: AdminUserView) => {
-      setEditingUser(user);
-      setForm(formFromUser(user));
-      setShowDialog(true);
+      open(user);
     },
   };
 }
 
-// The trigger element is stashed so the confirm dialog can restore focus to the
-// row button it replaced; it is written on click only, never read while rendering.
-// The dialog stays mounted while the request is pending and closes only on
-// settle, so the admin sees one in-flight delete instead of a re-armed form.
-function useUserDeletion(deleteUser: (userId: string, onSettled: () => void) => void) {
-  const [deleteTarget, setDeleteTarget] = useState<AdminUserView | null>(null);
-  const deleteTriggerRef = useRef<HTMLElement | null>(null);
+type UserMutations = ReturnType<typeof useUserMutations>;
 
-  return {
-    deleteTarget,
-    deleteTriggerRef,
-    cancelDelete: () => setDeleteTarget(null),
-    openDelete: (user: AdminUserView, trigger: HTMLButtonElement) => {
-      deleteTriggerRef.current = trigger;
-      setDeleteTarget(user);
-    },
-    handleDelete: () => {
-      if (!deleteTarget) return;
-      deleteUser(deleteTarget.id, () => setDeleteTarget(null));
-    },
-  };
+function userInput({ form, editingUser }: UserDialog) {
+  return toAdminUserInput(
+    form,
+    editingUser?.id,
+    editingUser?.isActive ?? true,
+    editingUser?.updatedAt,
+  );
 }
 
-function useUserDeactivation(
-  mutation: ReturnType<typeof useUserMutations>["deactivateUserMut"],
-): UserDeactivation {
+type UserInput = ReturnType<typeof toAdminUserInput>;
+
+interface SaveAttempt {
+  readonly dialog: UserDialog;
+  readonly ask: (input: UserInput) => void;
+  readonly send: (input: UserInput) => void;
+}
+
+// A change of group asks for confirmation before anything is sent.
+function attemptSave({ dialog, ask, send }: SaveAttempt, missingGroupMessage: string): void {
+  try {
+    const input = userInput(dialog);
+    if (changesUserGroup(dialog.editingUser, dialog.form)) {
+      ask(input);
+      return;
+    }
+    send(input);
+  } catch (error) {
+    if (!(error instanceof MissingUserGroupError)) throw error;
+    toast.error(missingGroupMessage);
+  }
+}
+
+function useUserSave(dialog: UserDialog, saveUserMut: UserMutations["saveUserMut"]) {
   const t = useTranslations("adminCore");
-  const [target, setTarget] = useState<AdminUserView | null>(null);
-  const triggerRef = useRef<HTMLElement | null>(null);
+  const [pendingGroupChange, setPendingGroupChange] = useState<UserInput | null>(null);
+  const send = (input: UserInput) => {
+    saveUserMut.mutate(input);
+  };
+
   return {
-    target,
-    failure: mutationFailure(mutation.error, t("users.deactivateFailed")),
-    triggerRef,
-    request: (user, trigger) => {
-      mutation.reset();
-      triggerRef.current = trigger ?? null;
-      setTarget(user);
+    showGroupChangeConfirm: pendingGroupChange !== null,
+    handleSave: () => {
+      attemptSave({ dialog, ask: setPendingGroupChange, send }, t("users.missingGroupError"));
     },
-    cancel: () => setTarget(null),
-    confirm: () => {
-      if (!target) return;
-      mutation.mutate(
-        { userId: target.id, ...expectedUpdatedAtField(target.updatedAt) },
-        {
-          onSuccess: () => setTarget(null),
-          // Retry would send the same old version; the refreshed row has the new one.
-          onError: (error) => {
-            if (isRecordChangedError(error)) setTarget(null);
-          },
-        },
-      );
+    confirmGroupChange: () => {
+      if (pendingGroupChange === null) return;
+      setPendingGroupChange(null);
+      send(pendingGroupChange);
     },
+    cancelGroupChange: () => {
+      setPendingGroupChange(null);
+    },
+  };
+}
+
+function useUserSaveState(dialog: UserDialog, saveUserMut: UserMutations["saveUserMut"]) {
+  const t = useTranslations("adminCore");
+  const save = useUserSave(dialog, saveUserMut);
+  const resetSave = () => {
+    saveUserMut.reset();
+  };
+  const showLatest = useFreshAdminRecord({
+    select: (snapshot) => snapshot.users,
+    recordId: dialog.editingUser?.id,
+    applyFresh: dialog.applyFreshUser,
+    resetSave,
+  });
+  const isSaving = saveUserMut.isPending;
+  return {
+    ...dialogActionsWithReset(dialog, resetSave),
+    ...save,
+    isSaving,
+    saveFailure: mutationFailure(saveUserMut.error, t("shell.saveFailed")),
+    canSave: canSaveUser(dialog.form, isSaving),
+    recordChanged: isRecordChangedError(saveUserMut.error),
+    showLatest,
   };
 }
 
@@ -195,69 +232,28 @@ export function useUsersTabState(
   users: AdminUserView[],
   groups: AdminGroupView[],
 ): UseUsersTabStateResult {
-  const t = useTranslations("adminCore");
   const dialog = useUserEditDialog(groups);
   const filters = useUsersFilterState(users, groups);
   const { saveUserMut, deleteUserMut, deactivateUserMut, activateUserMut } = useUserMutations(
     dialog.closeDialog,
   );
-  const [pendingGroupChange, setPendingGroupChange] = useState<ReturnType<
-    typeof toAdminUserInput
-  > | null>(null);
-  const deletion = useUserDeletion((userId, onSettled) =>
-    deleteUserMut.mutate({ userId }, { onSettled }),
-  );
-  const deactivation = useUserDeactivation(deactivateUserMut);
-  const isSaving = saveUserMut.isPending;
-  const showLatest = useFreshAdminRecord({
-    select: (snapshot) => snapshot.users,
-    recordId: dialog.editingUser?.id,
-    applyFresh: dialog.applyFreshUser,
-    resetSave: () => saveUserMut.reset(),
+  const deletion = useUserDeletion((userId, onSettled) => {
+    deleteUserMut.mutate({ userId }, { onSettled });
   });
-  const dialogActions = dialogActionsWithReset(dialog, () => saveUserMut.reset());
+  const deactivation = useUserDeactivation(deactivateUserMut);
+  const saving = useUserSaveState(dialog, saveUserMut);
 
   return {
     ...dialog,
-    ...dialogActions,
+    ...saving,
     ...deletion,
     filters,
-    showGroupChangeConfirm: pendingGroupChange !== null,
-    isSaving,
-    saveFailure: mutationFailure(saveUserMut.error, t("shell.saveFailed")),
-    canSave: canSaveUser(dialog.form, isSaving),
-    recordChanged: isRecordChangedError(saveUserMut.error),
-    showLatest,
     deactivatePending: deactivateUserMut.isPending,
     activatePending: activateUserMut.isPending,
     deletePending: deleteUserMut.isPending,
-    handleSave: () => {
-      try {
-        const input = toAdminUserInput(
-          dialog.form,
-          dialog.editingUser?.id,
-          dialog.editingUser?.isActive ?? true,
-          dialog.editingUser?.updatedAt,
-        );
-        if (changesUserGroup(dialog.editingUser, dialog.form)) {
-          setPendingGroupChange(input);
-          return;
-        }
-        saveUserMut.mutate(input);
-      } catch (error) {
-        if (!(error instanceof MissingUserGroupError)) throw error;
-        toast.error(t("users.missingGroupError"));
-      }
-    },
-    confirmGroupChange: () => {
-      if (pendingGroupChange === null) return;
-      const input = pendingGroupChange;
-      setPendingGroupChange(null);
-      saveUserMut.mutate(input);
-    },
-    cancelGroupChange: () => setPendingGroupChange(null),
     deactivation,
-    activateUser: (user: AdminUserView) =>
-      activateUserMut.mutate({ userId: user.id, ...expectedUpdatedAtField(user.updatedAt) }),
+    activateUser: (user: AdminUserView) => {
+      activateUserMut.mutate({ userId: user.id, ...expectedUpdatedAtField(user.updatedAt) });
+    },
   };
 }

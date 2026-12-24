@@ -29,9 +29,27 @@ export function StageIcon({ name }: { readonly name: string }): JSX.Element {
     </Icon>
   );
 }
-export function StageLegend(): JSX.Element {
+function LegendStages({ id }: { readonly id: string }) {
   const t = useTranslations("leadOverview");
   const locale = useAppLocale();
+  return (
+    <div
+      id={id}
+      role="group"
+      aria-label={t("rec.sl")}
+      className="flex flex-wrap gap-x-4 gap-y-1 py-1 text-compact text-muted-foreground"
+    >
+      {STAGE_ORDER.map((name) => (
+        <span key={name} className="inline-flex items-center gap-1">
+          <StageIcon name={name} />
+          {stageDisplayName(name, locale)}
+        </span>
+      ))}
+    </div>
+  );
+}
+export function StageLegend(): JSX.Element {
+  const t = useTranslations("leadOverview");
   const [open, setOpen] = useState(false);
   const panelId = useId();
   return (
@@ -41,27 +59,15 @@ export function StageLegend(): JSX.Element {
         variant="bare"
         aria-expanded={open}
         aria-controls={panelId}
-        onClick={() => setOpen((previous) => !previous)}
+        onClick={() => {
+          setOpen((previous) => !previous);
+        }}
         className="inline-flex min-h-[var(--touch-target-min)] items-center gap-1.5 rounded-[var(--radius-sm)] px-1.5 text-compact font-semibold text-[var(--color-primary)] hover:bg-[var(--color-surface-hover)]"
       >
         <ChevronDown aria-hidden="true" className={`size-4 ${open ? "" : "-rotate-90"}`} />
         {t("rec.sl")}
       </Button>
-      {open ? (
-        <div
-          id={panelId}
-          role="group"
-          aria-label={t("rec.sl")}
-          className="flex flex-wrap gap-x-4 gap-y-1 py-1 text-compact text-muted-foreground"
-        >
-          {STAGE_ORDER.map((name) => (
-            <span key={name} className="inline-flex items-center gap-1">
-              <StageIcon name={name} />
-              {stageDisplayName(name, locale)}
-            </span>
-          ))}
-        </div>
-      ) : null}
+      {open ? <LegendStages id={panelId} /> : null}
     </div>
   );
 }

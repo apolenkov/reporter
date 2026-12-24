@@ -136,7 +136,9 @@ describe("NavLogoutButton", () => {
     fireEvent.click(button);
     fireEvent.click(button);
 
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledOnce();
+    });
     expect(fetchMock).toHaveBeenCalledWith("/auth/logout", {
       method: "POST",
       credentials: "include",
@@ -152,7 +154,9 @@ describe("NavLogoutButton", () => {
     expect(document.cookie).toBe(preClickCookie);
 
     logoutResponse.resolve({ ok: true });
-    await waitFor(() => expect(hrefAssign).toHaveBeenCalledWith("/"));
+    await waitFor(() => {
+      expect(hrefAssign).toHaveBeenCalledWith("/");
+    });
     expect(hrefAssign).toHaveBeenCalledTimes(1);
     expect(document.cookie).toContain(cookieMarker);
     const transition = transitionHandles.shift();
@@ -164,13 +168,15 @@ describe("NavLogoutButton", () => {
   it.each([
     {
       label: "non-OK response",
-      settle: (request: ReturnType<typeof deferred<{ ok: boolean }>>) =>
-        request.resolve({ ok: false }),
+      settle: (request: ReturnType<typeof deferred<{ ok: boolean }>>) => {
+        request.resolve({ ok: false });
+      },
     },
     {
       label: "rejected network",
-      settle: (request: ReturnType<typeof deferred<{ ok: boolean }>>) =>
-        request.reject(new Error("network unavailable")),
+      settle: (request: ReturnType<typeof deferred<{ ok: boolean }>>) => {
+        request.reject(new Error("network unavailable"));
+      },
     },
   ])("does not redirect when logout fails with $label", async ({ settle }) => {
     const logoutResponse = deferred<{ ok: boolean }>();
@@ -182,13 +188,17 @@ describe("NavLogoutButton", () => {
     const preClickCookie = document.cookie;
     fireEvent.click(button);
 
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledOnce();
+    });
     expect(button).toHaveAttribute("aria-disabled", "true");
     expect(hrefAssign).not.toHaveBeenCalled();
     expect(document.cookie).toBe(preClickCookie);
 
     settle(logoutResponse);
-    await waitFor(() => expect(button).not.toBeDisabled());
+    await waitFor(() => {
+      expect(button).not.toBeDisabled();
+    });
     expect(toast.error).toHaveBeenCalledWith("Sign out failed. You are still signed in.");
     expect(hrefAssign).not.toHaveBeenCalled();
     expect(screen.getByTestId("nav-logout-icon")).toBeInTheDocument();

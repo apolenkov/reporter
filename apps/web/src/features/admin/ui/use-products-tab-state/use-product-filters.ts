@@ -5,6 +5,7 @@ import { useMemo } from "react";
 
 import {
   type UrlFilterField,
+  type UrlFilters,
   useUrlFilters,
 } from "../../../../shared/lib/navigation/use-url-filters";
 import type { AdminProductView, AdminUserView } from "../../model/admin-types/admin-types";
@@ -102,13 +103,17 @@ function isUnassigned(product: AdminProductView, criteria: FilterCriteria): bool
   return (criteria.stageCountByProject.get(product.id) ?? 0) < STAGE_NAMES.length;
 }
 
+function matchesChoices(product: AdminProductView, criteria: FilterCriteria): boolean {
+  if (criteria.leadFilter !== "all" && product.leadOwnerId !== criteria.leadFilter) return false;
+  const group = criteria.owningGroupByProductId.get(product.id);
+  return criteria.groupFilter === "all" || group?.id === criteria.groupFilter;
+}
+
 function matchesProduct(product: AdminProductView, criteria: FilterCriteria): boolean {
   if (criteria.needle !== "" && !product.name.toLowerCase().includes(criteria.needle)) {
     return false;
   }
-  if (criteria.leadFilter !== "all" && product.leadOwnerId !== criteria.leadFilter) return false;
-  const group = criteria.owningGroupByProductId.get(product.id);
-  if (criteria.groupFilter !== "all" && group?.id !== criteria.groupFilter) return false;
+  if (!matchesChoices(product, criteria)) return false;
   return !criteria.unassignedOnly || isUnassigned(product, criteria);
 }
 
@@ -127,37 +132,42 @@ function hasActiveFilters(
   productFilter: string | null | undefined,
   criteria: FilterCriteria,
 ): boolean {
-  return (
-    Boolean(productFilter) ||
-    criteria.needle !== "" ||
-    criteria.unassignedOnly ||
-    criteria.groupFilter !== "all" ||
-    criteria.leadFilter !== "all"
-  );
+  const narrowed = Boolean(productFilter) || criteria.needle !== "" || criteria.unassignedOnly;
+  return narrowed || criteria.groupFilter !== "all" || criteria.leadFilter !== "all";
 }
 
-export function useProductFilters({
-  products,
-  users,
-  owningGroupByProductId,
-  stageCountByProject,
-  countsError,
-  productFilter,
-}: UseProductFiltersArgs): ProductFiltersState {
+type FilterUrl = UrlFilters<"search" | "unassigned" | "group" | "lead">;
+
+function useFilterUrl(
+  users: readonly AdminUserView[],
+  owningGroupByProductId: ReadonlyMap<string, OwningGroup>,
+) {
   const groupOptions = useMemo(
     () => groupOptionsFromOwnership(owningGroupByProductId),
     [owningGroupByProductId],
   );
   const leadOptions = useMemo(() => leadOptionsFromUsers(users), [users]);
   const url = useUrlFilters(productUrlFields(groupOptions, leadOptions));
-  const localSearch = url.values.search;
-  const unassignedOnly = url.values.unassigned === "unassigned";
-  const groupFilter = url.values.group;
-  const leadFilter = url.values.lead;
-  const filteredProducts = useMemo(
+  return { groupOptions, leadOptions, url };
+}
+
+interface AddressFilters {
+  readonly search: string;
+  readonly unassignedOnly: boolean;
+  readonly groupFilter: string;
+  readonly leadFilter: string;
+}
+
+function useFilteredProducts(
+  args: UseProductFiltersArgs,
+  { search, unassignedOnly, groupFilter, leadFilter }: AddressFilters,
+): AdminProductView[] {
+  const { products, productFilter, stageCountByProject, owningGroupByProductId, countsError } =
+    args;
+  return useMemo(
     () =>
       filterProducts(products, productFilter, {
-        needle: localSearch.trim().toLowerCase(),
+        needle: search.trim().toLowerCase(),
         unassignedOnly,
         groupFilter,
         leadFilter,
@@ -168,7 +178,7 @@ export function useProductFilters({
     [
       products,
       productFilter,
-      localSearch,
+      search,
       unassignedOnly,
       groupFilter,
       leadFilter,
@@ -177,31 +187,58 @@ export function useProductFilters({
       countsError,
     ],
   );
+}
 
+function filterSetters(url: FilterUrl) {
   return {
-    localSearch,
-    setLocalSearch: (next) => url.setFilter("search", next),
-    unassignedOnly,
-    setUnassignedOnly: (next) => url.setFilter("unassigned", next ? "unassigned" : "all"),
-    groupFilter,
-    setGroupFilter: (next) => url.setFilter("group", next),
-    leadFilter,
-    setLeadFilter: (next) => url.setFilter("lead", next),
-    groupOptions,
-    leadOptions,
+    setLocalSearch: (next: string) => {
+      url.setFilter("search", next);
+    },
+    setUnassignedOnly: (next: boolean) => {
+      url.setFilter("unassigned", next ? "unassigned" : "all");
+    },
+    setGroupFilter: (next: string) => {
+      url.setFilter("group", next);
+    },
+    setLeadFilter: (next: string) => {
+      url.setFilter("lead", next);
+    },
+  };
+}
+
+function filterFlags(args: UseProductFiltersArgs, filters: AddressFilters) {
+  const { products, productFilter } = args;
+  const { unassignedOnly, groupFilter, leadFilter } = filters;
+  const criteria = { ...args, ...filters, needle: filters.search.trim().toLowerCase() };
+  return {
     activeFilterCount:
       Number(unassignedOnly) + Number(groupFilter !== "all") + Number(leadFilter !== "all"),
-    isFiltering: hasActiveFilters(productFilter, {
-      needle: localSearch.trim().toLowerCase(),
-      unassignedOnly,
-      groupFilter,
-      leadFilter,
-      stageCountByProject,
-      owningGroupByProductId,
-      countsError,
-    }),
+    isFiltering: hasActiveFilters(productFilter, criteria),
     filterMatched:
       Boolean(productFilter) && products.some((product) => product.id === productFilter),
+  };
+}
+
+export function useProductFilters(args: UseProductFiltersArgs): ProductFiltersState {
+  const { users, owningGroupByProductId } = args;
+  const { groupOptions, leadOptions, url } = useFilterUrl(users, owningGroupByProductId);
+  const filters: AddressFilters = {
+    search: url.values.search,
+    unassignedOnly: url.values.unassigned === "unassigned",
+    groupFilter: url.values.group,
+    leadFilter: url.values.lead,
+  };
+  const filteredProducts = useFilteredProducts(args, filters);
+
+  return {
+    localSearch: filters.search,
+    unassignedOnly: filters.unassignedOnly,
+    groupFilter: filters.groupFilter,
+    leadFilter: filters.leadFilter,
+    ...filterSetters(url),
+    groupOptions,
+    leadOptions,
+    ...filterFlags(args, filters),
     activeProducts: filteredProducts.filter((product) => product.status === "active"),
     archivedProducts: filteredProducts.filter((product) => product.status === "archived"),
   };

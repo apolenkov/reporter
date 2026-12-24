@@ -27,7 +27,9 @@ function ActiveToggle({ form, onChange }: Pick<PolicyFormFooterProps, "form" | "
         name="reminder-active"
         autoComplete="off"
         checked={form.active}
-        onChange={(e) => onChange((prev) => ({ ...prev, active: e.target.checked }))}
+        onChange={(e) => {
+          onChange((prev) => ({ ...prev, active: e.target.checked }));
+        }}
       />
       <span>{t("reminders.form.activeLabel")}</span>
     </label>
@@ -44,32 +46,39 @@ function saveButtonLabel(
   return t("reminders.form.createReminder");
 }
 
-function PolicyFormActions({
-  editing,
-  isSaving,
-  validityValid,
-  validityReason,
-  onCancel,
-  onSave,
-}: Omit<PolicyFormFooterProps, "form" | "onChange">) {
+function ValidityHint({
+  valid,
+  reason,
+}: {
+  readonly valid: boolean;
+  readonly reason: string | null | undefined;
+}) {
+  if (valid || !reason) return null;
+  return (
+    <span
+      data-testid="policy-validity-hint"
+      className="text-compact text-[var(--color-destructive)]"
+    >
+      {reason}
+    </span>
+  );
+}
+
+type FormActionsProps = Omit<PolicyFormFooterProps, "form" | "onChange">;
+
+function PolicyFormActions(props: FormActionsProps) {
+  const { editing, isSaving, validityValid } = props;
   const t = useTranslations("adminOps");
   const common = useTranslations("common");
   return (
     <div className="flex flex-wrap items-center gap-2 sm:justify-end">
-      {!validityValid && validityReason && (
-        <span
-          data-testid="policy-validity-hint"
-          className="text-compact text-[var(--color-destructive)]"
-        >
-          {validityReason}
-        </span>
-      )}
-      <Button type="button" variant="outline" onClick={onCancel} disabled={isSaving}>
+      <ValidityHint valid={validityValid} reason={props.validityReason} />
+      <Button type="button" variant="outline" onClick={props.onCancel} disabled={isSaving}>
         {common("actions.cancel")}
       </Button>
       <Button
         type="button"
-        onClick={onSave}
+        onClick={props.onSave}
         disabled={!validityValid}
         busy={isSaving}
         data-testid="policy-save-button"
@@ -83,24 +92,12 @@ function PolicyFormActions({
 export function PolicyFormFooter({
   form,
   onChange,
-  editing,
-  isSaving,
-  validityValid,
-  validityReason,
-  onCancel,
-  onSave,
+  ...actions
 }: PolicyFormFooterProps): JSX.Element {
   return (
     <div className="mt-4 flex flex-col gap-3 border-t border-[var(--color-border)] pt-3 sm:flex-row sm:items-center sm:justify-between">
       <ActiveToggle form={form} onChange={onChange} />
-      <PolicyFormActions
-        editing={editing}
-        isSaving={isSaving}
-        validityValid={validityValid}
-        validityReason={validityReason}
-        onCancel={onCancel}
-        onSave={onSave}
-      />
+      <PolicyFormActions {...actions} />
     </div>
   );
 }

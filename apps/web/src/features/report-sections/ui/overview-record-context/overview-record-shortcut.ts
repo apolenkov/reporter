@@ -12,14 +12,27 @@ function isWithin(event: React.KeyboardEvent, selector: string): boolean {
   return event.target instanceof Element && event.target.closest(selector) !== null;
 }
 
+interface MovableRecord {
+  readonly source: StatusOverviewItem["source"];
+  readonly reason: string | undefined;
+  readonly move: () => void;
+}
+
+function moveOrExplain(
+  record: MovableRecord,
+  next: boolean,
+  t: AppTranslator<"leadOverview">,
+): void {
+  const current = record.source === "current";
+  if (next !== current) toast.info(current ? t("rec.sT") : t("rec.sN"));
+  else if (record.reason) toast.info(record.reason);
+  else record.move();
+}
+
 /** Alt+arrow on a record: moves it to the other week or says why it cannot move. */
 export function moveOnWeekShortcut(
   event: React.KeyboardEvent,
-  record: {
-    readonly source: StatusOverviewItem["source"];
-    readonly reason: string | undefined;
-    readonly move: () => void;
-  },
+  record: MovableRecord,
   t: AppTranslator<"leadOverview">,
 ): void {
   const next = matchesShortcut(event, "moveNext");
@@ -27,10 +40,7 @@ export function moveOnWeekShortcut(
   // In a text field Alt+arrow moves the caret by a word.
   if (record.source === "previous" || isWithin(event, "input,textarea")) return;
   event.preventDefault();
-  const current = record.source === "current";
-  if (next !== current) toast.info(current ? t("rec.sT") : t("rec.sN"));
-  else if (record.reason) toast.info(record.reason);
-  else record.move();
+  moveOrExplain(record, next, t);
 }
 
 export function moveShortcut(
@@ -46,7 +56,9 @@ export function moveShortcut(
     {
       source: item.source,
       reason: line.moveReason,
-      move: () => onMoveItem(item, target, weekMoveFocusKey(item)),
+      move: () => {
+        onMoveItem(item, target, weekMoveFocusKey(item));
+      },
     },
     t,
   );

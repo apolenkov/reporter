@@ -154,22 +154,19 @@ function linkedPatch(
   }
 }
 
+/** The verdict "next" may not overwrite an already filled next step. */
+function isNextWithStep(request: PlanVerdictRequest, linked: SectionItem): boolean {
+  return request.verdict === "next" && Boolean(linked.nextStepText?.trim());
+}
+
 function linkedWrite(
   request: PlanVerdictRequest,
   linked: SectionItem,
   t: ReturnType<typeof createTranslatorFor>,
 ): PlanVerdictWrite {
-  if (linked.resolution != null)
-    return {
-      kind: "blocked",
-      reason: t("vd.rs"),
-    };
+  if (linked.resolution != null) return { kind: "blocked", reason: t("vd.rs") };
   if (linked.id === undefined) return { kind: "blocked", reason: t("vd.ns") };
-  if (request.verdict === "next" && linked.nextStepText?.trim())
-    return {
-      kind: "blocked",
-      reason: t("vd.nx"),
-    };
+  if (isNextWithStep(request, linked)) return { kind: "blocked", reason: t("vd.nx") };
   if (request.verdict === "wont_do")
     return resolvePlan({
       source: { kind: "current", recordId: linked.id },
@@ -198,6 +195,14 @@ export function planVerdictWrite(request: PlanVerdictRequest): PlanVerdictWrite 
 /** What a Previously planned item shows: the verdict rail or the accepted stamp. */
 export type PriorVerdictState = PlanVerdict | "pending";
 
+/** The accepted outcome when the occurrence already records one. */
+function recordedVerdict(linked: SectionItem): PriorVerdictState {
+  if (linked.resolution != null) return "wont_do";
+  if (linked.type === "next" || linked.workflowStatus === "postponed") return "next";
+  if (linked.workflowStatus === "done") return "done";
+  return linked.workflowStatus === "paused" ? "paused" : "continue";
+}
+
 /**
  * Derives the verdict state of a prior-week item from the selected week's
  * occurrence with the same `stableId`. Nothing is stored on the prior record:
@@ -211,10 +216,9 @@ export function priorVerdictState(
   editable: boolean,
 ): PriorVerdictState | null {
   if (prior.resolution != null) return null;
+  // Without a current-week occurrence, or with an unconfirmed carried one,
+  // nothing was decided yet.
   if (linked === null || (linked.type === "current" && linked.carriedOver))
     return editable ? "pending" : null;
-  if (linked.resolution != null) return "wont_do";
-  if (linked.type === "next" || linked.workflowStatus === "postponed") return "next";
-  if (linked.workflowStatus === "done") return "done";
-  return linked.workflowStatus === "paused" ? "paused" : "continue";
+  return recordedVerdict(linked);
 }

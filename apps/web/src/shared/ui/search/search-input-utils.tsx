@@ -27,8 +27,12 @@ export function searchOptionId(resultsId: string, index: number): string {
 export function useDebouncedValue<T>(value: T, delayMs: number): T {
   const [debounced, setDebounced] = useState(value);
   useEffect(() => {
-    const timer = setTimeout(() => setDebounced(value), delayMs);
-    return () => clearTimeout(timer);
+    const timer = setTimeout(() => {
+      setDebounced(value);
+    }, delayMs);
+    return () => {
+      clearTimeout(timer);
+    };
   }, [value, delayMs]);
   return debounced;
 }
@@ -39,24 +43,28 @@ export function useDebouncedValue<T>(value: T, delayMs: number): T {
 export type SearchTarget =
   { readonly kind: "navigable"; readonly url: string } | { readonly kind: "unavailable" };
 
+function productTarget(productId: string, isViewer: boolean): SearchTarget {
+  // Viewer has no product surface; project hits are excluded server- and
+  // client-side, so a stray hit is an unavailable result, not a page jump.
+  if (isViewer) return { kind: "unavailable" };
+  return {
+    kind: "navigable",
+    url: `${ADMIN_ROUTE}?tab=products&filter=${productId}`,
+  };
+}
+
+// Viewer item/risk/decision hits go to the read-only published report,
+// not the lead form.
+function reportTarget(reportId: string, isViewer: boolean): SearchTarget {
+  return {
+    kind: "navigable",
+    url: isViewer ? `/reports/${reportId}` : `/reporter/report/${reportId}`,
+  };
+}
+
 export function targetUrlFor(hit: SearchHit, isViewer: boolean): SearchTarget {
-  if (hit.type === "project") {
-    // Viewer has no product surface; project hits are excluded server- and
-    // client-side, so a stray hit is an unavailable result, not a page jump.
-    if (isViewer) return { kind: "unavailable" };
-    return {
-      kind: "navigable",
-      url: `${ADMIN_ROUTE}?tab=products&filter=${hit.id}`,
-    };
-  }
-  if (hit.reportId) {
-    // Viewer item/risk/decision hits go to the read-only published report,
-    // not the lead form.
-    return {
-      kind: "navigable",
-      url: isViewer ? `/reports/${hit.reportId}` : `/reporter/report/${hit.reportId}`,
-    };
-  }
+  if (hit.type === "project") return productTarget(hit.id, isViewer);
+  if (hit.reportId) return reportTarget(hit.reportId, isViewer);
   return { kind: "unavailable" };
 }
 

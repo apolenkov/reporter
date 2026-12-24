@@ -64,16 +64,10 @@ interface UseRecordVisibilityResult {
   setVisibility: (next: RecordVisibility) => void;
 }
 
-export function useRecordVisibility(
-  userId: string | null,
-  reportId: string | null,
-): UseRecordVisibilityResult {
-  const currentKey = storageKey(userId, reportId);
-  const isClient = useIsClient();
-
-  // Key-bound resolved value; re-scoped during render (adjusting-state pattern)
-  // so a user/report change re-reads localStorage without an effect-driven
-  // cascading render. `hydrated` is false until the current key has resolved.
+// Key-bound resolved value; re-scoped during render (adjusting-state pattern)
+// so a user/report change re-reads localStorage without an effect-driven
+// cascading render. `hydrated` is false until the current key has resolved.
+function useKeyBoundVisibility(currentKey: string | null, isClient: boolean) {
   const [resolved, setResolved] = useState<ResolvedVisibility>(() =>
     resolveVisibility(currentKey, isClient),
   );
@@ -84,6 +78,17 @@ export function useRecordVisibility(
     setResolved(resolveVisibility(currentKey, true));
   }
 
+  return { resolved, setResolved };
+}
+
+export function useRecordVisibility(
+  userId: string | null,
+  reportId: string | null,
+): UseRecordVisibilityResult {
+  const currentKey = storageKey(userId, reportId);
+  const isClient = useIsClient();
+  const { resolved, setResolved } = useKeyBoundVisibility(currentKey, isClient);
+
   const visibility = resolved.value === "everyone" ? "everyone" : "mine";
   const hydrated = isClient && currentKey !== null && resolved.key === currentKey && resolved.read;
 
@@ -92,7 +97,7 @@ export function useRecordVisibility(
       if (currentKey) writeStored(currentKey, next);
       setResolved({ key: currentKey, value: next, read: true });
     },
-    [currentKey],
+    [currentKey, setResolved],
   );
 
   return { visibility, hydrated, setVisibility };

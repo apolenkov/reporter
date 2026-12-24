@@ -18,7 +18,9 @@ function makeMemoryStorage(): Storage {
     get length() {
       return map.size;
     },
-    clear: () => map.clear(),
+    clear: () => {
+      map.clear();
+    },
     getItem: (k: string) => map.get(k) ?? null,
     setItem: (k: string, v: string) => {
       map.set(k, v);
@@ -94,7 +96,9 @@ describe("last-role helper", () => {
     const setItemSpy = vi.spyOn(storage, "setItem").mockImplementation(() => {
       throw new Error("QuotaExceededError");
     });
-    expect(() => writeLastRole(sample)).not.toThrow();
+    expect(() => {
+      writeLastRole(sample);
+    }).not.toThrow();
     expect(setItemSpy).toHaveBeenCalled();
   });
 

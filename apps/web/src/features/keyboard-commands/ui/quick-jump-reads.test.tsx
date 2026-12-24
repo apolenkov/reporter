@@ -50,7 +50,9 @@ describe("quick jump reads", () => {
 
     expect(await screen.findByRole("option", { name: "Atlas" })).toBeInTheDocument();
     expect(screen.getByRole("option", { name: "Alex" })).toBeInTheDocument();
-    await waitFor(() => expect(fetchSpy).toHaveBeenCalled());
+    await waitFor(() => {
+      expect(fetchSpy).toHaveBeenCalled();
+    });
     const [url] = fetchSpy.mock.calls[0] ?? [];
     const requested = typeof url === "string" ? url : "";
     expect(requested).toContain("reports.compiledHistory");

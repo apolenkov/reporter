@@ -80,27 +80,31 @@ export function ownedStagesForProduct(
   );
 }
 
+interface InlineRecordQuery {
+  readonly ref: GridRowEditableRef;
+  readonly locale: AppLocale;
+}
+
 export function resolveSlideInlineRecord(
   section: ReportSectionReadModel,
   data: MappedLeadForm,
-  ref: GridRowEditableRef,
-  locale: AppLocale = "en",
+  { ref, locale = "en" }: Pick<InlineRecordQuery, "ref"> & Partial<InlineRecordQuery>,
 ): SlideInlineEditRecord | null {
+  const query = { ref, locale };
   switch (ref.kind) {
     case "item":
-      return resolveItemRecord(section, data, ref, locale);
+      return resolveItemRecord(section, data, query);
     case "risk":
-      return resolveRiskRecord(section, data, ref, locale);
+      return resolveRiskRecord(section, data, query);
     case "decision":
-      return resolveDecisionRecord(section, data, ref, locale);
+      return resolveDecisionRecord(section, data, query);
   }
 }
 
 function resolveItemRecord(
   section: ReportSectionReadModel,
   data: MappedLeadForm,
-  ref: GridRowEditableRef,
-  locale: AppLocale,
+  { ref, locale }: InlineRecordQuery,
 ): SlideInlineEditRecord | null {
   const raw = section.items.find((item) => item.stableId === ref.stableId);
   if (!raw) return null;
@@ -122,8 +126,7 @@ function resolveItemRecord(
 function resolveRiskRecord(
   section: ReportSectionReadModel,
   data: MappedLeadForm,
-  ref: GridRowEditableRef,
-  locale: AppLocale,
+  { ref, locale }: InlineRecordQuery,
 ): SlideInlineEditRecord | null {
   const raw = section.risks.find((risk) => risk.stableId === ref.stableId);
   if (!raw) return null;
@@ -146,8 +149,7 @@ function resolveRiskRecord(
 function resolveDecisionRecord(
   section: ReportSectionReadModel,
   data: MappedLeadForm,
-  ref: GridRowEditableRef,
-  locale: AppLocale,
+  { ref, locale }: InlineRecordQuery,
 ): SlideInlineEditRecord | null {
   const raw = section.decisions.find((decision) => decision.stableId === ref.stableId);
   if (!raw) return null;

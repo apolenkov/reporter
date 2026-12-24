@@ -5,11 +5,9 @@ import { localizedUiError } from "./client-message-error";
 import { mutationErrorMessage } from "./mutation-error-message";
 
 // Stands in for a feature write error whose message is already localized.
-class LocalizedWriteError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = "LeadFormWriteError";
-  }
+function localizedWriteError(message: string): Error {
+  // The name is a plain property here; the production class is an Error subclass.
+  return Object.assign(new Error(message), { name: "LeadFormWriteError" });
 }
 
 describe("mutationErrorMessage", () => {
@@ -84,7 +82,7 @@ describe("mutationErrorMessage", () => {
     expect(
       mutationErrorMessage(localizedUiError("Explain why this plan is paused."), "Не сохранено"),
     ).toBe("Explain why this plan is paused.");
-    expect(mutationErrorMessage(new LocalizedWriteError("Draft not saved"), "Не сохранено")).toBe(
+    expect(mutationErrorMessage(localizedWriteError("Draft not saved"), "Не сохранено")).toBe(
       "Draft not saved",
     );
   });

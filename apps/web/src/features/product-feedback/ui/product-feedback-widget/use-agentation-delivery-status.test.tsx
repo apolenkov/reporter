@@ -77,9 +77,13 @@ describe("useAgentationDeliveryStatus", () => {
       }),
     );
 
-    act(() => result.current.onAnnotationAdd(annotation("client-1")));
+    act(() => {
+      result.current.onAnnotationAdd(annotation("client-1"));
+    });
     expect(result.current.status).toBe("checking");
-    act(() => result.current.onSessionCreated(SESSION_ID, 0));
+    act(() => {
+      result.current.onSessionCreated(SESSION_ID, 0);
+    });
     await act(async () => {
       await vi.advanceTimersByTimeAsync(AGENTATION_CONFIRMATION_DELAYS_MS[0] + 1);
     });
@@ -104,14 +108,20 @@ describe("useAgentationDeliveryStatus", () => {
       }),
     );
 
-    act(() => result.current.onAnnotationAdd(annotation("unknown-session")));
+    act(() => {
+      result.current.onAnnotationAdd(annotation("unknown-session"));
+    });
     await advanceConfirmationWindow();
     expect(result.current.unconfirmed).toBe(true);
     expect(result.current.canRetry).toBe(false);
-    act(() => result.current.retry());
+    act(() => {
+      result.current.retry();
+    });
     expect(result.current.retryRevision).toBe(0);
 
-    act(() => result.current.onSessionCreated(SESSION_ID, 0));
+    act(() => {
+      result.current.onSessionCreated(SESSION_ID, 0);
+    });
     expect(result.current.status).toBe("retrying");
     expect(result.current.unconfirmed).toBe(true);
     await advanceConfirmationWindow();
@@ -128,7 +138,9 @@ describe("useAgentationDeliveryStatus", () => {
         return new Promise<Response>((resolve) => {
           options?.signal?.addEventListener(
             "abort",
-            () => resolve(rejectWith(options.signal?.reason)),
+            () => {
+              resolve(rejectWith(options.signal?.reason));
+            },
             { once: true },
           );
         });
@@ -142,7 +154,9 @@ describe("useAgentationDeliveryStatus", () => {
       }),
     );
 
-    act(() => result.current.onAnnotationAdd(annotation("slow", SESSION_ID)));
+    act(() => {
+      result.current.onAnnotationAdd(annotation("slow", SESSION_ID));
+    });
     expect(result.current.status).toBe("checking");
     await advanceConfirmationWindow();
 
@@ -153,7 +167,7 @@ describe("useAgentationDeliveryStatus", () => {
 
   it("retries by remount revision and confirms the original client and session IDs", async () => {
     const fetcher = vi
-      .fn((_input: RequestInfo | URL, _init?: RequestInit) =>
+      .fn<(input: RequestInfo | URL, init?: RequestInit) => Promise<Response>>(() =>
         Promise.resolve(Response.json(sessionResponse(["original-client"]))),
       )
       .mockResolvedValueOnce(Response.json(sessionResponse([])))
@@ -168,11 +182,15 @@ describe("useAgentationDeliveryStatus", () => {
       }),
     );
 
-    act(() => result.current.onAnnotationAdd(annotation("original-client", SESSION_ID)));
+    act(() => {
+      result.current.onAnnotationAdd(annotation("original-client", SESSION_ID));
+    });
     await advanceConfirmationWindow();
     expect(result.current.status).toBe("unconfirmed");
 
-    act(() => result.current.retry());
+    act(() => {
+      result.current.retry();
+    });
     expect(result.current.retryRevision).toBe(1);
     expect(result.current.status).toBe("retrying");
     await act(async () => {
@@ -199,16 +217,24 @@ describe("useAgentationDeliveryStatus", () => {
     const deleted = annotation("deleted", SESSION_ID);
     const cleared = annotation("cleared", SESSION_ID);
 
-    act(() => result.current.onAnnotationAdd(deleted));
+    act(() => {
+      result.current.onAnnotationAdd(deleted);
+    });
     await advanceConfirmationWindow();
     expect(result.current.unconfirmed).toBe(true);
-    act(() => result.current.onAnnotationDelete(deleted));
+    act(() => {
+      result.current.onAnnotationDelete(deleted);
+    });
     expect(result.current.status).toBe("idle");
 
-    act(() => result.current.onAnnotationAdd(cleared));
+    act(() => {
+      result.current.onAnnotationAdd(cleared);
+    });
     await advanceConfirmationWindow();
     expect(result.current.unconfirmed).toBe(true);
-    act(() => result.current.onAnnotationsClear([cleared]));
+    act(() => {
+      result.current.onAnnotationsClear([cleared]);
+    });
     expect(result.current.status).toBe("idle");
   });
 
@@ -226,15 +252,21 @@ describe("useAgentationDeliveryStatus", () => {
       }),
     );
 
-    act(() => result.current.onAnnotationAdd(annotation("client-delete", SESSION_ID)));
+    act(() => {
+      result.current.onAnnotationAdd(annotation("client-delete", SESSION_ID));
+    });
     await advanceConfirmationWindow();
     expect(result.current.unconfirmed).toBe(true);
     const fetchCountBeforeDelete = fetcher.mock.calls.length;
-    act(() => result.current.onAnnotationDelete(annotation("server-delete", SESSION_ID)));
+    act(() => {
+      result.current.onAnnotationDelete(annotation("server-delete", SESSION_ID));
+    });
     expect(result.current.unconfirmed).toBe(true);
     expect(fetcher).toHaveBeenCalledTimes(fetchCountBeforeDelete);
 
-    act(() => result.current.onAnnotationsClear([annotation("server-clear", SESSION_ID)]));
+    act(() => {
+      result.current.onAnnotationsClear([annotation("server-clear", SESSION_ID)]);
+    });
     expect(result.current.unconfirmed).toBe(true);
     expect(fetcher).toHaveBeenCalledTimes(fetchCountBeforeDelete);
   });
@@ -249,13 +281,21 @@ describe("useAgentationDeliveryStatus", () => {
       }),
     );
 
-    act(() => result.current.onAnnotationAdd(annotation("older-client", SESSION_ID)));
+    act(() => {
+      result.current.onAnnotationAdd(annotation("older-client", SESSION_ID));
+    });
     await advanceConfirmationWindow();
-    act(() => result.current.onAnnotationAdd(annotation("newer-client", SESSION_ID)));
+    act(() => {
+      result.current.onAnnotationAdd(annotation("newer-client", SESSION_ID));
+    });
 
-    act(() => result.current.onAnnotationDelete(annotation("older-server", SESSION_ID)));
+    act(() => {
+      result.current.onAnnotationDelete(annotation("older-server", SESSION_ID));
+    });
     expect(result.current.status).toBe("checking");
-    act(() => result.current.onAnnotationsClear([annotation("older-server", SESSION_ID)]));
+    act(() => {
+      result.current.onAnnotationsClear([annotation("older-server", SESSION_ID)]);
+    });
     expect(result.current.status).toBe("checking");
 
     await advanceConfirmationWindow();
@@ -284,7 +324,9 @@ describe("useAgentationDeliveryStatus", () => {
       }),
     );
 
-    act(() => result.current.onAnnotationAdd(annotation("client-1", SESSION_ID)));
+    act(() => {
+      result.current.onAnnotationAdd(annotation("client-1", SESSION_ID));
+    });
     await advanceConfirmationWindow();
 
     expect(result.current.status).toBe("unconfirmed");
@@ -311,7 +353,9 @@ describe("useAgentationDeliveryStatus", () => {
       }),
     );
 
-    act(() => result.current.onAnnotationAdd(annotation("client-1", SESSION_ID)));
+    act(() => {
+      result.current.onAnnotationAdd(annotation("client-1", SESSION_ID));
+    });
     await advanceConfirmationWindow();
 
     expect(result.current.status).toBe("unconfirmed");
@@ -319,7 +363,7 @@ describe("useAgentationDeliveryStatus", () => {
 
   it("rebinds confirmation to a replacement session announced after retry", async () => {
     const fetcher = vi
-      .fn((_input: RequestInfo | URL, _init?: RequestInit) =>
+      .fn<(input: RequestInfo | URL, init?: RequestInit) => Promise<Response>>(() =>
         Promise.resolve(Response.json(sessionResponse(["original-client"]))),
       )
       .mockResolvedValueOnce(Response.json(sessionResponse([])))
@@ -344,11 +388,17 @@ describe("useAgentationDeliveryStatus", () => {
       }),
     );
 
-    act(() => result.current.onAnnotationAdd(annotation("original-client", SESSION_ID)));
+    act(() => {
+      result.current.onAnnotationAdd(annotation("original-client", SESSION_ID));
+    });
     await advanceConfirmationWindow();
-    act(() => result.current.retry());
+    act(() => {
+      result.current.retry();
+    });
     expect(result.current.retrySessionId).toBe(SESSION_ID);
-    act(() => result.current.onSessionCreated("replacement-session", 1));
+    act(() => {
+      result.current.onSessionCreated("replacement-session", 1);
+    });
     expect(result.current.status).toBe("retrying");
     expect(result.current.unconfirmed).toBe(true);
     await act(async () => {
@@ -363,7 +413,7 @@ describe("useAgentationDeliveryStatus", () => {
   });
 
   it("ignores a late session callback from the native mount replaced by retry", async () => {
-    const fetcher = vi.fn((_input: RequestInfo | URL, _init?: RequestInit) =>
+    const fetcher = vi.fn<(input: RequestInfo | URL, init?: RequestInit) => Promise<Response>>(() =>
       Promise.resolve(Response.json(sessionResponse([]))),
     );
     vi.stubGlobal("fetch", fetcher);
@@ -375,10 +425,16 @@ describe("useAgentationDeliveryStatus", () => {
       }),
     );
 
-    act(() => result.current.onAnnotationAdd(annotation("original-client", SESSION_ID)));
+    act(() => {
+      result.current.onAnnotationAdd(annotation("original-client", SESSION_ID));
+    });
     await advanceConfirmationWindow();
-    act(() => result.current.retry());
-    act(() => result.current.onSessionCreated("stale-session", 0));
+    act(() => {
+      result.current.retry();
+    });
+    act(() => {
+      result.current.onSessionCreated("stale-session", 0);
+    });
     await act(async () => {
       await vi.advanceTimersByTimeAsync(AGENTATION_CONFIRMATION_DELAYS_MS[0] + 1);
     });
@@ -407,11 +463,15 @@ describe("useAgentationDeliveryStatus", () => {
       }),
     );
 
-    act(() => result.current.onAnnotationAdd(annotation("older", SESSION_ID)));
+    act(() => {
+      result.current.onAnnotationAdd(annotation("older", SESSION_ID));
+    });
     await act(async () => {
       await vi.advanceTimersByTimeAsync(AGENTATION_CONFIRMATION_DELAYS_MS[0] + 1);
     });
-    act(() => result.current.onAnnotationAdd(annotation("newer", SESSION_ID)));
+    act(() => {
+      result.current.onAnnotationAdd(annotation("newer", SESSION_ID));
+    });
     resolveOlder(Response.json(sessionResponse(["older"])));
     await advanceConfirmationWindow();
 
@@ -427,7 +487,9 @@ describe("useAgentationDeliveryStatus", () => {
         return new Promise<Response>((resolve) => {
           options?.signal?.addEventListener(
             "abort",
-            () => resolve(rejectWith(options.signal?.reason)),
+            () => {
+              resolve(rejectWith(options.signal?.reason));
+            },
             { once: true },
           );
         });
@@ -443,14 +505,18 @@ describe("useAgentationDeliveryStatus", () => {
       { initialProps: { scopeKey: "/reports/report-1:session-1" } },
     );
 
-    act(() => result.current.onAnnotationAdd(annotation("client-1", SESSION_ID)));
+    act(() => {
+      result.current.onAnnotationAdd(annotation("client-1", SESSION_ID));
+    });
     await act(async () => {
       await vi.advanceTimersByTimeAsync(AGENTATION_CONFIRMATION_DELAYS_MS[0] + 1);
     });
     rerender({ scopeKey: "/reports/report-2:session-1" });
     expect(signals[0]?.aborted).toBe(true);
 
-    act(() => result.current.onAnnotationAdd(annotation("client-2", SESSION_ID)));
+    act(() => {
+      result.current.onAnnotationAdd(annotation("client-2", SESSION_ID));
+    });
     await act(async () => {
       await vi.advanceTimersByTimeAsync(AGENTATION_CONFIRMATION_DELAYS_MS[0] + 1);
     });

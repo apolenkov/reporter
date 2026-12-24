@@ -6,7 +6,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import type { AdminUserView } from "../../model/admin-types/admin-types";
-import { UserRowActions } from "../use-products-tab-state/user-row-actions";
+import { UserRowActions } from "../user-row-actions/user-row-actions";
 
 const user: AdminUserView = {
   id: "user-1",

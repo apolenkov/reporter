@@ -31,6 +31,32 @@ interface ItemDialogProps {
   readonly onCancelDelete: () => void;
 }
 
+function dialogActions(
+  dialog: UseEditableListDialogResult<KanbanItem>,
+  handlers: EditableListHandlers<KanbanItem>,
+): Pick<
+  ItemDialogProps,
+  "onSave" | "onCancel" | "pendingDelete" | "onConfirmDelete" | "onCancelDelete"
+> {
+  return {
+    onSave: handlers.handleDialogSave,
+    onCancel: handlers.handleDialogCancel,
+    pendingDelete: dialog.pendingDelete,
+    onConfirmDelete: handlers.confirmDelete,
+    onCancelDelete: dialog.clearPendingDelete,
+  };
+}
+
+function createSeeds(
+  dialogState: UseEditableListDialogResult<KanbanItem>["dialogState"],
+): Pick<ItemDialogProps, "createSeedProductId" | "createSeedActivityId"> {
+  const isCreate = dialogState.open && dialogState.mode === "create";
+  return {
+    createSeedProductId: isCreate ? dialogState.seedProductId : undefined,
+    createSeedActivityId: isCreate ? dialogState.seedActivityId : undefined,
+  };
+}
+
 export function buildItemDialogProps({
   section,
   dialog,
@@ -44,7 +70,6 @@ export function buildItemDialogProps({
 }): ItemDialogProps {
   const { dialogState } = dialog;
   const isEdit = dialogState.open && dialogState.mode === "edit";
-  const isCreate = dialogState.open && dialogState.mode === "create";
 
   return {
     dialogKey: dialog.dialogKey,
@@ -54,15 +79,10 @@ export function buildItemDialogProps({
     activities: section.activities,
     week,
     currentUserName: section.currentUserName,
-    createSeedProductId: isCreate ? dialogState.seedProductId : undefined,
-    createSeedActivityId: isCreate ? dialogState.seedActivityId : undefined,
+    ...createSeeds(dialogState),
     stagesForProduct: section.stagesForProduct,
     ownPeriodRanks: section.ownPeriodRanks,
     risks: section.risks,
-    onSave: handlers.handleDialogSave,
-    onCancel: handlers.handleDialogCancel,
-    pendingDelete: dialog.pendingDelete,
-    onConfirmDelete: handlers.confirmDelete,
-    onCancelDelete: dialog.clearPendingDelete,
+    ...dialogActions(dialog, handlers),
   };
 }

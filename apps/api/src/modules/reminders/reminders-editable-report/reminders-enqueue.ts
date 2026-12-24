@@ -59,7 +59,7 @@ async function addJob(
   placement: JobPlacement = {},
 ): Promise<void> {
   const { jobId = data.executionId, options } = placement;
-  await ctx.queue.enqueue(jobId, data, ctx.telemetry.captureJobContext(), options);
+  await ctx.queue.enqueue(jobId, data, { ...options, context: ctx.telemetry.captureJobContext() });
 }
 
 // Sync enqueue throws become terminal failed (not swallowed) so queued rows

@@ -23,6 +23,15 @@ const sources = readdirSync(SRC, { recursive: true, encoding: "utf8" }).filter(
   (file) => /\.tsx?$/u.test(file) && !/\.test\.|\.d\.ts$|(^|\/)(tests|test-utils)\//u.test(file),
 );
 
+async function translatesOnImport(file: string): Promise<boolean> {
+  try {
+    await import(/* @vite-ignore */ join(SRC, file));
+    return false;
+  } catch (error) {
+    return String(error).includes("no dictionary is loaded");
+  }
+}
+
 describe("one language in the browser", () => {
   const registered = realm.weeklyreportDictionaries;
   afterEach(() => {
@@ -65,12 +74,7 @@ describe("one language in the browser", () => {
         !file.includes("instrumentation"),
     );
     for (const file of lazy) {
-      try {
-        await import(/* @vite-ignore */ join(SRC, file));
-      } catch (error) {
-        if (String(error).includes("no dictionary is loaded"))
-          failed.push(relative(SRC, join(SRC, file)));
-      }
+      if (await translatesOnImport(file)) failed.push(relative(SRC, join(SRC, file)));
     }
     expect(failed).toEqual([]);
   }, 60_000);

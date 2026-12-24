@@ -11,16 +11,16 @@ import { afterEach } from "vitest";
 // stubs because this setup can also load in tests without a DOM.
 const noop = (): void => undefined;
 
-class ResizeObserverStub {
-  observe = noop;
-  unobserve = noop;
-  disconnect = noop;
+// A plain function, not an arrow: consumers call `new ResizeObserver(...)`, and
+// the returned object becomes the inert instance.
+function resizeObserverStub() {
+  return { observe: noop, unobserve: noop, disconnect: noop };
 }
 const globalForStubs = globalThis as unknown as {
   ResizeObserver?: unknown;
   Element?: { prototype: Record<string, unknown> };
 };
-globalForStubs.ResizeObserver ??= ResizeObserverStub;
+globalForStubs.ResizeObserver ??= resizeObserverStub;
 
 if (globalForStubs.Element) {
   const elementProto = globalForStubs.Element.prototype;

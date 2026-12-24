@@ -158,10 +158,13 @@ function displayKey(key: string): string {
 }
 
 function modifierParts(stroke: KeyStroke, isMac: boolean): readonly string[] {
+  const macGlyphs = ["⌘", "⌥", "⇧"] as const;
+  const winLabels = ["Ctrl", "Alt", "Shift"] as const;
+  const [primary, alt, shift] = isMac ? macGlyphs : winLabels;
   const parts: string[] = [];
-  if (stroke.primary) parts.push(isMac ? "⌘" : "Ctrl");
-  if (stroke.alt) parts.push(isMac ? "⌥" : "Alt");
-  if (stroke.shift) parts.push(isMac ? "⇧" : "Shift");
+  if (stroke.primary) parts.push(primary);
+  if (stroke.alt) parts.push(alt);
+  if (stroke.shift) parts.push(shift);
   return parts;
 }
 
@@ -232,16 +235,28 @@ export function isEditableTarget(target: EventTarget | null): boolean {
   return editable !== null && editable.getAttribute("contenteditable") !== "false";
 }
 
+/** True when the path is the given path itself or something under it. */
+function isOnOrUnder(pathname: string, path: string): boolean {
+  return pathname === path || pathname.startsWith(`${path}/`);
+}
+
+/** One of the three report screens the page's path names, or null for anything else. */
+function reportScreenOf(pathname: string): "lead" | "head" | "viewer" | null {
+  if (isOnOrUnder(pathname, "/reporter/report")) return "lead";
+  if (isOnOrUnder(pathname, "/head/report")) return "head";
+  // The trends page lives under /reports/ but is not a report itself.
+  if (pathname.startsWith("/reports/") && !pathname.startsWith("/reports/trends")) return "viewer";
+  return null;
+}
+
 export function resolveKeyboardScreen(
   pathname: string,
   searchParams: Pick<URLSearchParams, "get">,
 ): KeyboardScreen {
+  const report = reportScreenOf(pathname);
+  if (report === null) return "other";
   const mode = searchParams.get("mode");
-  const leadReport = pathname === "/reporter/report" || pathname.startsWith("/reporter/report/");
-  const headReport = pathname === "/head/report" || pathname.startsWith("/head/report/");
-  const viewerReport = pathname.startsWith("/reports/") && !pathname.startsWith("/reports/trends");
-  if (!leadReport && !headReport && !viewerReport) return "other";
   if (mode === "slides") return "slides";
-  if (leadReport && mode !== "edit") return "overview";
+  if (report === "lead" && mode !== "edit") return "overview";
   return "report";
 }

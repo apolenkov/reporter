@@ -435,7 +435,8 @@ describe("RemindersPrismaRepository (integration)", () => {
 
     expect(queue.enqueue).toHaveBeenCalledTimes(1);
     expect(queue.enqueue.mock.calls[0]?.[0]).toBe(faulted.id);
-    expect(queue.enqueue.mock.calls[0]?.[3]).toEqual({
+    expect(queue.enqueue.mock.calls[0]?.[2]).toEqual({
+      context: {},
       replaceTerminal: true,
     });
     await expect(repo.transitionExecutionToSending(faulted.id)).resolves.not.toBeNull();

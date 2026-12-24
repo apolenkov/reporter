@@ -70,6 +70,33 @@ function canApply(section: ReportSectionReadModel, patch: CreatedRecordPatch): b
   );
 }
 
+function replaceRisk(section: ReportSectionReadModel, entry: RiskEntry): ReportSectionReadModel {
+  const { stableId } = entry;
+  const own = section.risks.filter((row) => row.stableId === stableId);
+  const [updated] = mergeRiskDraft({ ...section, risks: own }, [entry]).risks;
+  return updated
+    ? {
+        ...section,
+        risks: section.risks.map((row) => (row.stableId === stableId ? updated : row)),
+      }
+    : section;
+}
+
+function replaceDecision(
+  section: ReportSectionReadModel,
+  entry: DecisionEntry,
+): ReportSectionReadModel {
+  const { stableId } = entry;
+  const own = section.decisions.filter((row) => row.stableId === stableId);
+  const [updated] = mergeDecisionDraft({ ...section, decisions: own }, [entry]).decisions;
+  return updated
+    ? {
+        ...section,
+        decisions: section.decisions.map((row) => (row.stableId === stableId ? updated : row)),
+      }
+    : section;
+}
+
 function replaceCreatedRecord(
   section: ReportSectionReadModel,
   patch: Extract<CreatedRecordPatch, { kind: "replace-created-record" }>,
@@ -78,24 +105,9 @@ function replaceCreatedRecord(
   const stableId = record.entry.stableId;
   if (record.kind !== previous.kind || stableId !== previous.entry.stableId) return section;
   if (!matchesCreatedRecord(section, previous)) return section;
-  if (record.kind === "risk") {
-    const own = section.risks.filter((row) => row.stableId === stableId);
-    const [updated] = mergeRiskDraft({ ...section, risks: own }, [record.entry]).risks;
-    return updated
-      ? {
-          ...section,
-          risks: section.risks.map((row) => (row.stableId === stableId ? updated : row)),
-        }
-      : section;
-  }
-  const own = section.decisions.filter((row) => row.stableId === stableId);
-  const [updated] = mergeDecisionDraft({ ...section, decisions: own }, [record.entry]).decisions;
-  return updated
-    ? {
-        ...section,
-        decisions: section.decisions.map((row) => (row.stableId === stableId ? updated : row)),
-      }
-    : section;
+  return record.kind === "risk"
+    ? replaceRisk(section, record.entry)
+    : replaceDecision(section, record.entry);
 }
 
 function removeCreatedRecord(
@@ -114,29 +126,35 @@ function removeCreatedRecord(
       };
 }
 
+// Repeated intent never overwrites a row that another edit now owns.
+function appendCreatedRecord(
+  section: ReportSectionReadModel,
+  record: CreatedRecord,
+  candidate: ReportSectionReadModel,
+): ReportSectionReadModel {
+  const { entry } = record;
+  const rows = record.kind === "risk" ? section.risks : section.decisions;
+  if (rows.some((row) => row.id === entry.id || row.stableId === entry.stableId)) return section;
+  return record.kind === "risk"
+    ? { ...section, risks: [...section.risks, ...candidate.risks] }
+    : {
+        ...section,
+        decisions: [...section.decisions, ...candidate.decisions],
+      };
+}
+
 /** Applies against the latest raw list, including unfinished/unresolved rows. */
 export function applyCreatedRecordPatch(
   section: ReportSectionReadModel,
   patch: CreatedRecordPatch,
 ): ReportSectionReadModel {
   const { record } = patch;
-  const { entry } = record;
   if (!canApply(section, patch)) return section;
-  const rows = record.kind === "risk" ? section.risks : section.decisions;
   const candidate = candidateSection(section, record);
   const expected = canonicalRecord(candidate, record);
   if (!expected) return section;
   if (patch.kind === "replace-created-record") return replaceCreatedRecord(section, patch);
-  if (patch.kind === "create-record") {
-    // Repeated intent never overwrites a row that another edit now owns.
-    if (rows.some((row) => row.id === entry.id || row.stableId === entry.stableId)) return section;
-    return record.kind === "risk"
-      ? { ...section, risks: [...section.risks, ...candidate.risks] }
-      : {
-          ...section,
-          decisions: [...section.decisions, ...candidate.decisions],
-        };
-  }
+  if (patch.kind === "create-record") return appendCreatedRecord(section, record, candidate);
   if (!matchesCreatedRecord(section, record)) return section;
   return removeCreatedRecord(section, record);
 }

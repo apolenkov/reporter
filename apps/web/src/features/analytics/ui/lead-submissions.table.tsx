@@ -77,6 +77,65 @@ function SubmissionsTotalsRow({
   );
 }
 
+type SubmissionColumns = readonly TrendsDisplayColumn<LeadSubmissionPoint>[];
+type SubmissionSeries = ReturnType<typeof buildLeadSubmissionsTableData>["series"];
+
+function columnKindsOf(columns: SubmissionColumns): AnalyticsColumnKind[] {
+  return columns.map((column): AnalyticsColumnKind => (column.kind === "gap" ? "gap" : "data"));
+}
+
+function SubmissionsHead({ columns }: { readonly columns: SubmissionColumns }): JSX.Element {
+  const t = useTranslations("headDashboard");
+  return (
+    <thead>
+      <tr>
+        <StickyColumnHeader>{t("trends.reporter")}</StickyColumnHeader>
+        {columns.map((column) =>
+          column.kind === "gap" ? (
+            <GapColumnHeader key={column.key} />
+          ) : (
+            <ColumnHeader key={column.period.periodEnd}>
+              <PeriodReportLink
+                periodStart={column.period.periodStart}
+                periodEnd={column.period.periodEnd}
+                reportId={column.period.reportId}
+              />
+            </ColumnHeader>
+          ),
+        )}
+      </tr>
+    </thead>
+  );
+}
+
+function SubmissionsBody({
+  columns,
+  series,
+}: {
+  readonly columns: SubmissionColumns;
+  readonly series: SubmissionSeries;
+}): JSX.Element {
+  return (
+    <tbody>
+      {series.map((lead) => (
+        <tr key={lead.dataKey}>
+          <StickyRowHeader>{lead.name}</StickyRowHeader>
+          {columns.map((column) =>
+            column.kind === "gap" ? (
+              <GapCell key={column.key} />
+            ) : (
+              <SubmissionCell
+                key={column.period.periodEnd}
+                submitted={Number(column.period[lead.dataKey] ?? 0) > 0}
+              />
+            ),
+          )}
+        </tr>
+      ))}
+    </tbody>
+  );
+}
+
 export function LeadSubmissionsTable({
   rows,
   headingId,
@@ -92,11 +151,8 @@ export function LeadSubmissionsTable({
   }
 
   const { data, series } = buildLeadSubmissionsTableData(rows);
-  const displayColumns = buildTrendsDisplayColumns(data, today);
-  const columnKinds = displayColumns.map((column): AnalyticsColumnKind =>
-    column.kind === "gap" ? "gap" : "data",
-  );
-
+  const columns = buildTrendsDisplayColumns(data, today);
+  const columnKinds = columnKindsOf(columns);
   return (
     <AnalyticsTable
       headingId={headingId}
@@ -104,42 +160,9 @@ export function LeadSubmissionsTable({
       columns={columnKinds}
       showScrollHint={rows.length > 1}
     >
-      <thead>
-        <tr>
-          <StickyColumnHeader>{t("trends.reporter")}</StickyColumnHeader>
-          {displayColumns.map((column) =>
-            column.kind === "gap" ? (
-              <GapColumnHeader key={column.key} />
-            ) : (
-              <ColumnHeader key={column.period.periodEnd}>
-                <PeriodReportLink
-                  periodStart={column.period.periodStart}
-                  periodEnd={column.period.periodEnd}
-                  reportId={column.period.reportId}
-                />
-              </ColumnHeader>
-            ),
-          )}
-        </tr>
-      </thead>
-      <tbody>
-        {series.map((lead) => (
-          <tr key={lead.dataKey}>
-            <StickyRowHeader>{lead.name}</StickyRowHeader>
-            {displayColumns.map((column) =>
-              column.kind === "gap" ? (
-                <GapCell key={column.key} />
-              ) : (
-                <SubmissionCell
-                  key={column.period.periodEnd}
-                  submitted={Number(column.period[lead.dataKey] ?? 0) > 0}
-                />
-              ),
-            )}
-          </tr>
-        ))}
-      </tbody>
-      <SubmissionsTotalsRow columns={displayColumns} series={series} />
+      <SubmissionsHead columns={columns} />
+      <SubmissionsBody columns={columns} series={series} />
+      <SubmissionsTotalsRow columns={columns} series={series} />
     </AnalyticsTable>
   );
 }

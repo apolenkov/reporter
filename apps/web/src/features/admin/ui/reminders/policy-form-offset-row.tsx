@@ -42,9 +42,20 @@ interface OffsetControlProps {
   readonly onValidityChange?: ((valid: boolean) => void) | undefined;
 }
 
-// Keeps the raw draft text and commits only a parsed non-negative magnitude;
-// invalid input surfaces an inline error instead of silently becoming 0.
-function OffsetAmountInput({
+// Render-phase adjust: reseed raw text when the committed magnitude changes
+// externally (e.g. unit switch) without an effect.
+function useRawMagnitude(magnitude: number) {
+  const [raw, setRaw] = useState(() => String(magnitude));
+  const [error, setError] = useState<string | null>(null);
+  const [committedValue, setCommittedValue] = useState(magnitude);
+  if (committedValue !== magnitude) {
+    setCommittedValue(magnitude);
+    if (error === null) setRaw(String(magnitude));
+  }
+  return { raw, setRaw, error, setError };
+}
+
+function useOffsetDraft({
   magnitude,
   unit,
   beforeDeadline,
@@ -52,15 +63,7 @@ function OffsetAmountInput({
   onValidityChange,
 }: OffsetControlProps) {
   const t = useTranslations("adminOps");
-  const [raw, setRaw] = useState(() => String(magnitude));
-  const [error, setError] = useState<string | null>(null);
-  // Render-phase adjust: reseed raw text when the committed magnitude changes
-  // externally (e.g. unit switch) without an effect.
-  const [committedValue, setCommittedValue] = useState(magnitude);
-  if (committedValue !== magnitude) {
-    setCommittedValue(magnitude);
-    if (error === null) setRaw(String(magnitude));
-  }
+  const { raw, setRaw, error, setError } = useRawMagnitude(magnitude);
 
   function handleChange(text: string) {
     setRaw(text);
@@ -74,6 +77,27 @@ function OffsetAmountInput({
     onValidityChange?.(true);
     applyOffset(parsed, unit, beforeDeadline);
   }
+  return { raw, error, handleChange };
+}
+
+function OffsetError({ error }: { readonly error: string | null }) {
+  if (error === null) return null;
+  return (
+    <p
+      id="policy-offset-minutes-error"
+      className="text-compact text-[var(--color-destructive)]"
+      role="alert"
+    >
+      {error}
+    </p>
+  );
+}
+
+// Keeps the raw draft text and commits only a parsed non-negative magnitude;
+// invalid input surfaces an inline error instead of silently becoming 0.
+function OffsetAmountInput(props: OffsetControlProps) {
+  const t = useTranslations("adminOps");
+  const { raw, error, handleChange } = useOffsetDraft(props);
 
   return (
     <div>
@@ -86,18 +110,12 @@ function OffsetAmountInput({
         aria-invalid={error !== null}
         aria-describedby={error ? "policy-offset-minutes-error" : undefined}
         value={raw}
-        onChange={(e) => handleChange(e.target.value)}
+        onChange={(e) => {
+          handleChange(e.target.value);
+        }}
         aria-label={t("reminders.form.offsetAmountAria")}
       />
-      {error !== null && (
-        <p
-          id="policy-offset-minutes-error"
-          className="text-compact text-[var(--color-destructive)]"
-          role="alert"
-        >
-          {error}
-        </p>
-      )}
+      <OffsetError error={error} />
     </div>
   );
 }
@@ -151,33 +169,33 @@ function OffsetDirectionSelect({
   );
 }
 
-export function ReminderOffsetRow({
-  form,
-  onChange,
-  onValidityChange,
-}: {
+interface ReminderOffsetRowProps {
   readonly form: PolicyFormState;
   readonly onChange: (next: PolicyFormState | ((prev: PolicyFormState) => PolicyFormState)) => void;
   readonly onValidityChange?: (valid: boolean) => void;
-}): JSX.Element {
-  const t = useTranslations("adminOps");
-  // Offset shown to admins as a positive number + before/after toggle.
-  const beforeDeadline = form.offsetMinutes <= 0;
-  const unit = getOffsetUnit(form.offsetMinutes);
-  const magnitude = getOffsetAmount(form.offsetMinutes, unit);
+}
 
-  const applyOffset = (amount: number, toUnit: OffsetUnit, before: boolean) =>
+// Offset shown to admins as a positive number + before/after toggle.
+function offsetControls({ form, onChange, onValidityChange }: ReminderOffsetRowProps) {
+  const unit = getOffsetUnit(form.offsetMinutes);
+  const applyOffset = (amount: number, toUnit: OffsetUnit, before: boolean) => {
     onChange((prev) => ({
       ...prev,
       offsetMinutes: signedOffsetMinutes(amount, toUnit, before),
     }));
-  const controls = {
-    magnitude,
+  };
+  return {
+    magnitude: getOffsetAmount(form.offsetMinutes, unit),
     unit,
-    beforeDeadline,
+    beforeDeadline: form.offsetMinutes <= 0,
     applyOffset,
     onValidityChange,
   };
+}
+
+export function ReminderOffsetRow(props: ReminderOffsetRowProps): JSX.Element {
+  const t = useTranslations("adminOps");
+  const controls = offsetControls(props);
 
   return (
     <div className="min-w-0 md:col-span-2">

@@ -25,8 +25,7 @@ export interface UnfinishedDraftRecord {
  */
 function riskUnfinishedLabel(
   risk: string,
-  missingImpact: boolean,
-  missingMitigation: boolean,
+  { missingImpact, missingMitigation }: { missingImpact: boolean; missingMitigation: boolean },
   t: ReturnType<typeof createTranslatorFor<"leadHeader">>,
 ): string {
   if (missingImpact && missingMitigation) {
@@ -36,16 +35,15 @@ function riskUnfinishedLabel(
   return t("readiness.finishRiskImpact", { risk });
 }
 
-export function unfinishedDraftRecords(
-  draftPayload: DraftSaveContent,
-  locale: AppLocale = "en",
-): readonly UnfinishedDraftRecord[] {
-  const t = createTranslatorFor(locale, "leadHeader");
-  const risks = draftPayload.risks.flatMap((risk, index) => {
+function unfinishedRisks(
+  draftRisks: DraftSaveContent["risks"],
+  t: ReturnType<typeof createTranslatorFor<"leadHeader">>,
+) {
+  return draftRisks.flatMap((risk, index) => {
     const missingImpact = written(risk.impact) === null;
     const missingMitigation = written(risk.mitigation) === null;
     if (!missingImpact && !missingMitigation) return [];
-    const label = riskUnfinishedLabel(risk.risk, missingImpact, missingMitigation, t);
+    const label = riskUnfinishedLabel(risk.risk, { missingImpact, missingMitigation }, t);
     return [
       {
         kind: "risk" as const,
@@ -54,6 +52,14 @@ export function unfinishedDraftRecords(
       },
     ];
   });
+}
+
+export function unfinishedDraftRecords(
+  draftPayload: DraftSaveContent,
+  locale: AppLocale = "en",
+): readonly UnfinishedDraftRecord[] {
+  const t = createTranslatorFor(locale, "leadHeader");
+  const risks = unfinishedRisks(draftPayload.risks, t);
   const decisions = draftPayload.decisions.flatMap((decision, index) =>
     written(decision.impact) === null
       ? [

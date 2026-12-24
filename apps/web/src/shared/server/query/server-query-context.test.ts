@@ -397,7 +397,7 @@ describe("screen prefetch main queries", () => {
     if (!context) return;
 
     const prefetch = prefetchReporterReportScreen(context, { reportId });
-    await vi.waitFor(() =>
+    await vi.waitFor(() => {
       expect(new Set(seen)).toEqual(
         new Set([
           "auth.me",
@@ -408,8 +408,8 @@ describe("screen prefetch main queries", () => {
           "leadForm.crossAuthors",
           "leadForm.statusOverview",
         ]),
-      ),
-    );
+      );
+    });
     gate.resolve(undefined);
     await prefetch;
   });

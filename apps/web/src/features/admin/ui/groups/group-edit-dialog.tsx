@@ -54,7 +54,9 @@ function GroupLeaderField({
         name="headUserId"
         autoComplete="off"
         value={form.headUserId}
-        onChange={(e) => onFormChange({ ...form, headUserId: e.target.value })}
+        onChange={(e) => {
+          onFormChange({ ...form, headUserId: e.target.value });
+        }}
       >
         <option value="">{t("groups.noLeaderOption")}</option>
         {headCandidates.map((u) => (
@@ -67,13 +69,35 @@ function GroupLeaderField({
   );
 }
 
+function ArchivedHint({ canArchive }: { readonly canArchive: boolean }) {
+  const t = useTranslations("adminCore");
+  return (
+    <span className="block text-sm">
+      <span className="font-medium text-[var(--color-foreground)]">
+        {t("groups.fieldArchived")}
+      </span>
+      <span className="mt-0.5 block text-compact text-[var(--color-muted-foreground)]">
+        {canArchive ? t("groups.archivedHintCan") : t("groups.archivedHintLast")}
+      </span>
+    </span>
+  );
+}
+
+function ArchivedError({ message }: { readonly message: string | undefined }) {
+  if (!message) return null;
+  return (
+    <p id="group-archived-error" role="alert" className="text-compact text-destructive">
+      {message}
+    </p>
+  );
+}
+
 // Only offered when editing: a brand-new group is never born archived.
 function GroupArchivedField({
   form,
   onFormChange,
   canArchive,
 }: GroupFieldProps & Pick<GroupEditDialogProps, "canArchive">) {
-  const t = useTranslations("adminCore");
   const serverError = useAdminFieldError("archived");
   const blocked = !canArchive && !form.archived;
   return (
@@ -83,25 +107,16 @@ function GroupArchivedField({
           name="archived"
           checked={form.archived}
           disabled={blocked}
-          onChange={(e) => onFormChange({ ...form, archived: e.target.checked })}
+          onChange={(e) => {
+            onFormChange({ ...form, archived: e.target.checked });
+          }}
           aria-invalid={serverError ? true : undefined}
           aria-describedby={serverError ? "group-archived-error" : undefined}
           className="mt-0.5"
         />
-        <span className="block text-sm">
-          <span className="font-medium text-[var(--color-foreground)]">
-            {t("groups.fieldArchived")}
-          </span>
-          <span className="mt-0.5 block text-compact text-[var(--color-muted-foreground)]">
-            {canArchive ? t("groups.archivedHintCan") : t("groups.archivedHintLast")}
-          </span>
-        </span>
+        <ArchivedHint canArchive={canArchive} />
       </label>
-      {serverError ? (
-        <p id="group-archived-error" role="alert" className="text-compact text-destructive">
-          {serverError}
-        </p>
-      ) : null}
+      <ArchivedError message={serverError} />
     </div>
   );
 }
@@ -110,6 +125,44 @@ type GroupFormFieldsProps = Omit<
   GroupEditDialogProps,
   "canSave" | "isSaving" | "failure" | "onSave" | "onClose"
 > & { readonly showErrors: boolean };
+
+function GroupNameField({
+  form,
+  onFormChange,
+  error,
+}: GroupFieldProps & { error: string | undefined }) {
+  const t = useTranslations("adminCore");
+  return (
+    <Field id="group-name" label={t("groups.fieldName")} required error={error}>
+      <Input
+        type="text"
+        name="groupName"
+        autoComplete="off"
+        value={form.name}
+        onChange={(e) => {
+          onFormChange({ ...form, name: e.target.value });
+        }}
+      />
+    </Field>
+  );
+}
+
+function GroupDescriptionField({ form, onFormChange }: GroupFieldProps) {
+  const t = useTranslations("adminCore");
+  return (
+    <Field id="group-description" label={t("groups.fieldDescription")} markOptional>
+      <Textarea
+        name="groupDescription"
+        autoComplete="off"
+        rows={3}
+        value={form.description}
+        onChange={(e) => {
+          onFormChange({ ...form, description: e.target.value });
+        }}
+      />
+    </Field>
+  );
+}
 
 function GroupFormFields({
   form,
@@ -120,39 +173,16 @@ function GroupFormFields({
   canArchive,
   showErrors,
 }: GroupFormFieldsProps) {
-  const t = useTranslations("adminCore");
   const missing = useMissingValue(showErrors);
+  const field = { form, onFormChange };
   return (
     <>
-      <Field id="group-name" label={t("groups.fieldName")} required error={missing(form.name)}>
-        <Input
-          type="text"
-          name="groupName"
-          autoComplete="off"
-          value={form.name}
-          onChange={(e) => onFormChange({ ...form, name: e.target.value })}
-        />
-      </Field>
-      <Field id="group-description" label={t("groups.fieldDescription")} markOptional>
-        <Textarea
-          name="groupDescription"
-          autoComplete="off"
-          rows={3}
-          value={form.description}
-          onChange={(e) => onFormChange({ ...form, description: e.target.value })}
-        />
-      </Field>
-      <GroupLeaderField form={form} onFormChange={onFormChange} headCandidates={headCandidates} />
+      <GroupNameField {...field} error={missing(form.name)} />
+      <GroupDescriptionField {...field} />
+      <GroupLeaderField {...field} headCandidates={headCandidates} />
+      {editingGroup && <GroupArchivedField {...field} canArchive={canArchive} />}
       {editingGroup && (
-        <GroupArchivedField form={form} onFormChange={onFormChange} canArchive={canArchive} />
-      )}
-      {editingGroup && (
-        <GroupProductsEditor
-          groupId={editingGroup.id}
-          products={products}
-          form={form}
-          onFormChange={onFormChange}
-        />
+        <GroupProductsEditor groupId={editingGroup.id} products={products} {...field} />
       )}
     </>
   );

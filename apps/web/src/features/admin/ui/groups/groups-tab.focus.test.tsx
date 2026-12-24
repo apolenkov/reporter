@@ -100,8 +100,12 @@ describe("GroupsTab — archive dialog focus", () => {
       } else {
         fireEvent.keyDown(document, { key: "Escape" });
       }
-      await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
-      await waitFor(() => expect(trigger).toHaveFocus());
+      await waitFor(() => {
+        expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+      });
+      await waitFor(() => {
+        expect(trigger).toHaveFocus();
+      });
     },
   );
 });

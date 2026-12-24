@@ -5,12 +5,7 @@ import type { ReactNode, RefObject } from "react";
 import { useState } from "react";
 
 import { useAppLocale } from "../../../../i18n/provider";
-import {
-  type DecisionEntry,
-  type KanbanItem,
-  type MappedLeadForm,
-  type RiskEntry,
-} from "../../../report-sections";
+import { type MappedLeadForm } from "../../../report-sections";
 import type { GridRowEditableRef } from "../../model/slide-grid-authors/slide-grid-rows";
 import {
   applySlideInlineDecisionEdit,
@@ -62,15 +57,20 @@ type SaveDraftSection = (
   operation: "saved" | "deleted",
 ) => void;
 
-function saveActiveRecord<T>(
+interface EditTarget<T> {
+  readonly active: ActiveRecord;
+  readonly applyEdit: ApplyEdit<T>;
+}
+
+function recordSaver<T>(
   context: Pick<InlineSaveHandlersArgs, "section" | "saveDraftSection">,
-  active: ActiveRecord,
-  applyEdit: ApplyEdit<T>,
-  next: T,
+  { active, applyEdit }: EditTarget<T>,
 ) {
-  const { section, saveDraftSection } = context;
-  if (section === null || active === null) return;
-  saveDraftSection(section, applyEdit(section, active.ref.stableId, next), "saved");
+  return (next: T) => {
+    const { section, saveDraftSection } = context;
+    if (section === null || active === null) return;
+    saveDraftSection(section, applyEdit(section, active.ref.stableId, next), "saved");
+  };
 }
 
 interface InlineSaveHandlersArgs {
@@ -82,11 +82,10 @@ interface InlineSaveHandlersArgs {
 }
 
 function createInlineSaveHandlers(args: InlineSaveHandlersArgs) {
-  const { section, inlineEditRecord, pendingDeleteRef, saveDraftSection, closePendingDelete } =
-    args;
-  const activeItem = getActiveItemRecord(inlineEditRecord);
-  const activeRisk = getActiveRiskRecord(inlineEditRecord);
-  const activeDecision = getActiveDecisionRecord(inlineEditRecord);
+  const { section, pendingDeleteRef, saveDraftSection, closePendingDelete } = args;
+  const activeItem = getActiveItemRecord(args.inlineEditRecord);
+  const activeRisk = getActiveRiskRecord(args.inlineEditRecord);
+  const activeDecision = getActiveDecisionRecord(args.inlineEditRecord);
 
   function onConfirmDelete() {
     if (section === null || pendingDeleteRef === null) {
@@ -97,28 +96,32 @@ function createInlineSaveHandlers(args: InlineSaveHandlersArgs) {
     }
     saveDraftSection(section, deleteSlideInlineRecord(section, pendingDeleteRef), "deleted");
   }
-  function onItemSave(next: KanbanItem) {
-    saveActiveRecord(args, activeItem, applySlideInlineItemEdit, next);
-  }
-  function onRiskSave(next: RiskEntry) {
-    saveActiveRecord(args, activeRisk, applySlideInlineRiskEdit, next);
-  }
-  function onDecisionSave(next: DecisionEntry) {
-    saveActiveRecord(args, activeDecision, applySlideInlineDecisionEdit, next);
-  }
+  const onItemSave = recordSaver(args, {
+    active: activeItem,
+    applyEdit: applySlideInlineItemEdit,
+  });
+  const onRiskSave = recordSaver(args, {
+    active: activeRisk,
+    applyEdit: applySlideInlineRiskEdit,
+  });
+  const onDecisionSave = recordSaver(args, {
+    active: activeDecision,
+    applyEdit: applySlideInlineDecisionEdit,
+  });
 
   return { onConfirmDelete, onItemSave, onRiskSave, onDecisionSave };
 }
 
-function useInlineEditCommands({
-  section,
-  formData,
-  canInlineEdit,
-  refetchSection,
-}: UseSlideInlineEditorArgs) {
-  const locale = useAppLocale();
+function refForSection(
+  scoped: ScopedRecordRef,
+  section: ReportSectionReadModel | null,
+): GridRowEditableRef | null {
+  return scoped?.sectionId === section?.reportSectionId ? (scoped?.ref ?? null) : null;
+}
+
+function useScopedRecordRefs(section: ReportSectionReadModel | null) {
   const [inlineEdit, setInlineEdit] = useState<ScopedRecordRef>(null);
-  const [pendingDeleteRef, setPendingDeleteRef] = useState<ScopedRecordRef>(null);
+  const [pendingDelete, setPendingDeleteRef] = useState<ScopedRecordRef>(null);
   // Refs belong to the section that opened them; reset on section change.
   // Adjusting state during render keeps the reset out of an effect.
   const sectionId = section?.reportSectionId ?? null;
@@ -132,58 +135,85 @@ function useInlineEditCommands({
     setInlineEdit((current) => (current?.sectionId === sectionId ? null : current));
     setPendingDeleteRef((current) => (current?.sectionId === sectionId ? null : current));
   };
+  return {
+    inlineEditRef: refForSection(inlineEdit, section),
+    pendingDeleteRef: refForSection(pendingDelete, section),
+    setInlineEdit,
+    setPendingDeleteRef,
+    clearActive,
+  };
+}
+
+interface EditSession extends UseSlideInlineEditorArgs {
+  readonly locale: ReturnType<typeof useAppLocale>;
+  readonly isPending: boolean;
+  readonly inlineEditRecord: InlineSaveHandlersArgs["inlineEditRecord"];
+  readonly refs: ReturnType<typeof useScopedRecordRefs>;
+}
+
+function rowActivation({ section, formData, canInlineEdit, locale, isPending, refs }: EditSession) {
+  return (ref: GridRowEditableRef) => {
+    if (isPending || !canInlineEdit || section === null || formData === null) return;
+    if (resolveSlideInlineRecord(section, formData, { ref, locale }) === null) return;
+    refs.setInlineEdit({ sectionId: section.reportSectionId, ref });
+  };
+}
+
+function deleteRequest({ section, isPending, inlineEditRecord, refs }: EditSession) {
+  return () => {
+    if (isPending || section === null || inlineEditRecord === null) return;
+    // Close the edit dialog when the delete confirmation takes over, so the
+    // confirm never renders on top of a still-mounted, still-open editor.
+    refs.setInlineEdit(null);
+    refs.setPendingDeleteRef({
+      sectionId: section.reportSectionId,
+      ref: inlineEditRecord.ref,
+    });
+  };
+}
+
+function dialogCommands(session: EditSession) {
+  const { isPending, canInlineEdit, refs } = session;
+  return {
+    onRowActivate: canInlineEdit ? rowActivation(session) : undefined,
+    onCancelEdit: () => {
+      if (!isPending) refs.setInlineEdit(null);
+    },
+    onRequestDelete: deleteRequest(session),
+    onCancelDelete: () => {
+      if (!isPending) refs.setPendingDeleteRef(null);
+    },
+  };
+}
+
+function useInlineEditCommands(args: UseSlideInlineEditorArgs) {
+  const { section, formData, refetchSection } = args;
+  const locale = useAppLocale();
+  const refs = useScopedRecordRefs(section);
   const { saveDraftSection, isPending } = useSlideDraftSaveMutation({
     refetchSection,
-    onSaved: clearActive,
+    onSaved: refs.clearActive,
   });
+  const { inlineEditRef, pendingDeleteRef } = refs;
   const dialogData = useInlineEditDialogData({
     section,
     formData,
-    inlineEditRef:
-      inlineEdit?.sectionId === section?.reportSectionId ? (inlineEdit?.ref ?? null) : null,
-    pendingDeleteRef:
-      pendingDeleteRef?.sectionId === section?.reportSectionId
-        ? (pendingDeleteRef?.ref ?? null)
-        : null,
+    inlineEditRef,
+    pendingDeleteRef,
   });
+  const { inlineEditRecord } = dialogData;
   const saveHandlers = createInlineSaveHandlers({
     section,
-    inlineEditRecord: dialogData.inlineEditRecord,
+    inlineEditRecord,
     pendingDeleteRef: dialogData.pendingDeleteRecord?.ref ?? null,
     saveDraftSection,
-    closePendingDelete: () => setPendingDeleteRef(null),
+    closePendingDelete: () => {
+      refs.setPendingDeleteRef(null);
+    },
   });
+  const commands = dialogCommands({ ...args, locale, isPending, inlineEditRecord, refs });
 
-  function handleRowActivate(ref: GridRowEditableRef) {
-    if (isPending || !canInlineEdit || section === null || formData === null) return;
-    if (resolveSlideInlineRecord(section, formData, ref, locale) === null) return;
-    setInlineEdit({ sectionId: section.reportSectionId, ref });
-  }
-
-  function requestInlineDelete() {
-    if (isPending || section === null || dialogData.inlineEditRecord === null) return;
-    // Close the edit dialog when the delete confirmation takes over, so the
-    // confirm never renders on top of a still-mounted, still-open editor.
-    setInlineEdit(null);
-    setPendingDeleteRef({
-      sectionId: section.reportSectionId,
-      ref: dialogData.inlineEditRecord.ref,
-    });
-  }
-
-  return {
-    ...dialogData,
-    ...saveHandlers,
-    isPending,
-    onRowActivate: canInlineEdit ? handleRowActivate : undefined,
-    onCancelEdit: () => {
-      if (!isPending) setInlineEdit(null);
-    },
-    onRequestDelete: requestInlineDelete,
-    onCancelDelete: () => {
-      if (!isPending) setPendingDeleteRef(null);
-    },
-  };
+  return { ...dialogData, ...saveHandlers, ...commands, isPending };
 }
 
 export function useSlideInlineEditor(args: UseSlideInlineEditorArgs): SlideInlineEditor {

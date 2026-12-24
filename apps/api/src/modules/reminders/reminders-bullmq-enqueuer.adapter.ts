@@ -1,10 +1,6 @@
 import type { JobEnqueuer } from "../../infrastructure/bullmq/email-reminder/job-enqueuer.js";
 import type { TerminalJobRemoval } from "../../infrastructure/bullmq/terminal-job-removal/terminal-job-removal.js";
-import type {
-  ReminderEnqueueOptions,
-  ReminderJobContext,
-  RemindersEnqueuer,
-} from "./reminders/reminders.ports.js";
+import type { ReminderDelivery, RemindersEnqueuer } from "./reminders/reminders.ports.js";
 import type { ReminderQueueJobData } from "./reminders-editable-report/reminders-queue-payload.js";
 
 // Three attempts with 5s exponential floor — matches EmailReminderProcessor
@@ -40,13 +36,12 @@ export class RemindersBullmqEnqueuer implements RemindersEnqueuer {
   readonly enqueue = async (
     executionId: string,
     data: ReminderQueueJobData,
-    context: ReminderJobContext,
-    options?: ReminderEnqueueOptions,
+    delivery: ReminderDelivery,
   ): Promise<void> => {
-    if (options?.replaceTerminal) await this.replaceTerminal(executionId);
+    if (delivery.replaceTerminal) await this.replaceTerminal(executionId);
     await this.queue.add(
       "send",
-      { ...data, ...context },
+      { ...data, ...delivery.context },
       {
         attempts: REMINDER_JOB_ATTEMPTS,
         backoff: {

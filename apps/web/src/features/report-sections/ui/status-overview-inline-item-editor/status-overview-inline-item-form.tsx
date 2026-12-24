@@ -1,52 +1,32 @@
 import { Button } from "@weeklyreport/ui/components/ui/button";
-import { Checkbox, Select, Textarea } from "@weeklyreport/ui/components/ui/forms/controls";
-import { type JSX, useId, useState } from "react";
+import { Textarea } from "@weeklyreport/ui/components/ui/forms/controls";
+import { type JSX, type ReactNode, useId, useState } from "react";
 
-import { type AppTranslator, useAppLocale, useTranslations } from "../../../../i18n/provider";
-import { stageDisplayName } from "../../../../shared/lib/format/stage-label";
+import { useTranslations } from "../../../../i18n/provider";
 import { matchesShortcut } from "../../../../shared/lib/keyboard/shortcut-registry";
 import type { ItemComposerProps } from "../../model/contextual-entry-contract";
+import { ProgressFields, StageFields, statusLabel } from "./status-overview-inline-item-fields";
 import {
   fieldHelpers,
   type FieldProps,
   TextFields,
 } from "./status-overview-inline-item-text-field";
 
-function statusLabel(
-  status: ItemComposerProps["value"]["status"],
-  week: ItemComposerProps["target"]["week"],
-  t: AppTranslator<"leadOverview">,
-  tc: AppTranslator<"common">,
-): string {
-  switch (status) {
-    case "planned":
-      return week === "current" ? t("sh.ns2") : tc("progress.planned");
-    case "in_progress":
-      return tc("progress.inProgress");
-    case "paused":
-      return tc("progress.paused");
-    case "postponed":
-      return tc("progress.postponed");
-    case "done":
-      return tc("progress.done");
-  }
+function needsAdvanced({ value, view }: ItemComposerProps): boolean {
+  const { nextStepText, status, pausedReason } = view.errors;
+  return (
+    [nextStepText, status, pausedReason].some(Boolean) ||
+    (value.status === "paused" && !value.pausedReason.trim())
+  );
 }
 
-export function StatusOverviewInlineItemForm(props: ItemComposerProps): JSX.Element {
+interface ComposerFormProps extends Pick<ItemComposerProps, "target" | "view" | "onSubmit"> {
+  readonly disabled: boolean;
+  readonly children: ReactNode;
+}
+
+function ComposerForm({ target, view, onSubmit, disabled, children }: ComposerFormProps) {
   const t = useTranslations("leadOverview");
-  const tc = useTranslations("common");
-  const { target, view, onSubmit, onCancel } = props;
-  const id = useId();
-  const [detailsOpen, setDetailsOpen] = useState(false);
-  const needsDetails = Boolean(
-    view.errors.nextStepText ||
-    view.errors.status ||
-    view.errors.pausedReason ||
-    (props.value.status === "paused" && !props.value.pausedReason.trim()),
-  );
-  const expanded = detailsOpen || needsDetails;
-  const error = (field: string) => view.errors[field];
-  const disabled = view.pending || !view.canSubmit;
   return (
     <form
       aria-label={t("en.aa", {
@@ -66,6 +46,16 @@ export function StatusOverviewInlineItemForm(props: ItemComposerProps): JSX.Elem
         }
       }}
     >
+      {children}
+    </form>
+  );
+}
+
+function ComposerNotices({ target, view }: Pick<ItemComposerProps, "target" | "view">) {
+  const t = useTranslations("leadOverview");
+  const tc = useTranslations("common");
+  return (
+    <>
       <p className="text-sm font-medium">
         {t("if.sl", {
           kind: target.parent.kind === "product" ? t("sh.p") : t("sh.a"),
@@ -84,30 +74,63 @@ export function StatusOverviewInlineItemForm(props: ItemComposerProps): JSX.Elem
           {t("sh.sv2")}
         </p>
       )}
-      <TextFields {...props} id={id} />
-      <StageFields {...props} id={id} />
-      <p className="text-sm">
-        {t("if.pl", { status: statusLabel(props.value.status, target.week, t, tc) })}
-      </p>
+    </>
+  );
+}
+
+function StatusLine({ target, value }: Pick<ItemComposerProps, "target" | "value">) {
+  const t = useTranslations("leadOverview");
+  const tc = useTranslations("common");
+  return (
+    <p className="text-sm">
+      {t("if.pl", { status: statusLabel(value.status, target.week, { t, tc }) })}
+    </p>
+  );
+}
+
+function AdvancedSection(props: FieldProps) {
+  const t = useTranslations("leadOverview");
+  const { target, value, id } = props;
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const expanded = detailsOpen || needsAdvanced(props);
+  return (
+    <>
+      <StatusLine target={target} value={value} />
       <Button
         type="button"
         variant="outline"
         size="touch"
         aria-expanded={expanded}
         aria-controls={`${id}-details`}
-        onClick={() => setDetailsOpen(!expanded)}
+        onClick={() => {
+          setDetailsOpen(!expanded);
+        }}
       >
         {t("if.d")}
       </Button>
       {expanded && (
         <div id={`${id}-details`} className="space-y-3">
-          <AdvancedFields {...props} id={id} />
-          <ProgressFields {...props} id={id} />
+          <AdvancedFields {...props} />
+          <ProgressFields {...props} />
         </div>
       )}
-      <ParentError message={error("parent")} />
+    </>
+  );
+}
+
+export function StatusOverviewInlineItemForm(props: ItemComposerProps): JSX.Element {
+  const { target, view, onSubmit, onCancel } = props;
+  const id = useId();
+  const disabled = view.pending || !view.canSubmit;
+  return (
+    <ComposerForm {...{ target, view, onSubmit, disabled }}>
+      <ComposerNotices target={target} view={view} />
+      <TextFields {...props} id={id} />
+      <StageFields {...props} id={id} />
+      <AdvancedSection {...props} id={id} />
+      <ParentError message={view.errors.parent} />
       <Actions disabled={disabled} onCancel={onCancel} onSubmit={onSubmit} />
-    </form>
+    </ComposerForm>
   );
 }
 
@@ -119,15 +142,11 @@ function ParentError({ message }: { readonly message: string | undefined }) {
   ) : null;
 }
 
-function Actions({
-  disabled,
-  onCancel,
-  onSubmit,
-}: {
+interface ActionsProps extends Pick<ItemComposerProps, "onCancel" | "onSubmit"> {
   readonly disabled: boolean;
-  readonly onCancel: ItemComposerProps["onCancel"];
-  readonly onSubmit: ItemComposerProps["onSubmit"];
-}) {
+}
+
+function Actions({ disabled, onCancel, onSubmit }: ActionsProps) {
   const t = useTranslations("leadOverview");
   const tc = useTranslations("common");
   return (
@@ -143,7 +162,9 @@ function Actions({
         variant="outline"
         size="touch"
         disabled={disabled}
-        onClick={() => onSubmit("save-and-add-another")}
+        onClick={() => {
+          onSubmit("save-and-add-another");
+        }}
       >
         {t("sh.sa")}
       </Button>
@@ -164,124 +185,12 @@ function AdvancedFields(props: FieldProps) {
           value={value.nextStepText}
           aria-invalid={!!error("nextStepText")}
           aria-describedby={describedBy("nextStepText")}
-          onChange={(event) => onChange({ ...value, nextStepText: event.target.value })}
+          onChange={(event) => {
+            onChange({ ...value, nextStepText: event.target.value });
+          }}
         />
       </label>
       {fieldError("nextStepText")}
     </>
-  );
-}
-
-function ProgressFields(props: FieldProps) {
-  const t = useTranslations("leadOverview");
-  const tc = useTranslations("common");
-  const { target, value, view, onChange, id } = props;
-  const { error, describedBy, fieldError } = fieldHelpers(view, id);
-  return (
-    <>
-      <label className="block space-y-1 text-sm">
-        {t("sh.pg")}
-        <Select
-          value={value.status}
-          aria-invalid={!!error("status")}
-          aria-describedby={describedBy("status")}
-          onChange={(event) =>
-            onChange({
-              ...value,
-              status: event.target.value as ItemComposerProps["value"]["status"],
-            })
-          }
-        >
-          <option value="planned">{statusLabel("planned", target.week, t, tc)}</option>
-          <option value="in_progress">{statusLabel("in_progress", target.week, t, tc)}</option>
-          <option value="paused">{statusLabel("paused", target.week, t, tc)}</option>
-          <option value="postponed">{statusLabel("postponed", target.week, t, tc)}</option>
-          <option value="done">{statusLabel("done", target.week, t, tc)}</option>
-        </Select>
-      </label>
-      {fieldError("status")}
-      {value.status === "paused" && (
-        <>
-          <label className="block space-y-1 text-sm">
-            {t("sh.pr2")}
-            <Textarea
-              name="pausedReason"
-              required
-              value={value.pausedReason}
-              aria-invalid={!!error("pausedReason")}
-              aria-describedby={describedBy("pausedReason")}
-              onChange={(event) => onChange({ ...value, pausedReason: event.target.value })}
-            />
-          </label>
-          {fieldError("pausedReason")}
-        </>
-      )}
-    </>
-  );
-}
-
-function StageFields(props: FieldProps) {
-  const t = useTranslations("leadOverview");
-  const tc = useTranslations("common");
-  const locale = useAppLocale();
-  const { target, value, view, onChange, id } = props;
-  const { describedBy, fieldError } = fieldHelpers(view, id);
-  if (target.parent.kind !== "product") return null;
-  return (
-    <fieldset
-      name="stageNames"
-      tabIndex={view.eligibleStages.length === 0 ? 0 : undefined}
-      aria-describedby={
-        [
-          view.eligibleStages.length === 0 ? `${id}-no-stages` : undefined,
-          describedBy("stageNames"),
-        ]
-          .filter(Boolean)
-          .join(" ") || undefined
-      }
-      className="min-w-0 space-y-1 text-sm"
-    >
-      <legend>{t("if.sr")}</legend>
-      {view.eligibleStages.length === 0 && <p id={`${id}-no-stages`}>{t("if.ns")}</p>}
-      {view.eligibleStages.map((stage) => (
-        <label key={stage} className="flex min-h-11 items-center gap-2">
-          <Checkbox
-            name="stageNames"
-            checked={value.stageNames.includes(stage)}
-            onChange={(event) =>
-              onChange({
-                ...value,
-                stageNames: event.target.checked
-                  ? [...value.stageNames, stage]
-                  : value.stageNames.filter((name) => name !== stage),
-              })
-            }
-          />
-          {stageDisplayName(stage, locale)}
-        </label>
-      ))}
-      {value.stageNames
-        .filter((stage) => !view.eligibleStages.includes(stage))
-        .map((stage) => (
-          <div key={stage} className="flex min-h-11 flex-wrap items-center gap-2">
-            <span>{t("if.us", { stage: stageDisplayName(stage, locale) })}</span>
-            <Button
-              type="button"
-              variant="outline"
-              size="touch"
-              aria-label={t("if.ru", { stage: stageDisplayName(stage, locale) })}
-              onClick={() =>
-                onChange({
-                  ...value,
-                  stageNames: value.stageNames.filter((name) => name !== stage),
-                })
-              }
-            >
-              {tc("actions.remove")}
-            </Button>
-          </div>
-        ))}
-      {fieldError("stageNames")}
-    </fieldset>
   );
 }

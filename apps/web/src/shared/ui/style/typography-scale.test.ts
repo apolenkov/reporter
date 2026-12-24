@@ -80,33 +80,45 @@ const CONTROLS = new Set([
   "textarea",
 ]);
 
+function statementDeclarations(
+  statement: ts.Statement,
+  source: ts.SourceFile,
+): [string, ts.Node][] {
+  if (ts.isFunctionDeclaration(statement) && statement.name) {
+    return [[statement.name.text, statement]];
+  }
+  if (!ts.isVariableStatement(statement)) return [];
+  return statement.declarationList.declarations.map((declaration) => [
+    declaration.name.getText(source),
+    declaration,
+  ]);
+}
+
+interface TextWalk {
+  readonly declarations: ReadonlyMap<string, ts.Node>;
+  readonly seen: Set<ts.Node>;
+  readonly texts: string[];
+}
+
+function collectTexts(node: ts.Node, walk: TextWalk): void {
+  if (walk.seen.has(node)) return;
+  walk.seen.add(node);
+  if (ts.isStringLiteralLike(node) || ts.isTemplateLiteralToken(node)) walk.texts.push(node.text);
+  const declaration = ts.isIdentifier(node) ? walk.declarations.get(node.text) : undefined;
+  if (declaration) collectTexts(declaration, walk);
+  ts.forEachChild(node, (child) => {
+    collectTexts(child, walk);
+  });
+}
+
 // A control's own classes, following the constants and helpers of its file.
 function controlClasses(attribute: ts.JsxAttribute, source: ts.SourceFile): string {
-  const declarations = new Map<string, ts.Node>();
-  for (const statement of source.statements) {
-    if (ts.isFunctionDeclaration(statement) && statement.name) {
-      declarations.set(statement.name.text, statement);
-    }
-    if (ts.isVariableStatement(statement)) {
-      for (const declaration of statement.declarationList.declarations) {
-        declarations.set(declaration.name.getText(source), declaration);
-      }
-    }
-  }
-  const seen = new Set<ts.Node>();
-  const texts: string[] = [];
-  const visit = (node: ts.Node): void => {
-    if (seen.has(node)) return;
-    seen.add(node);
-    if (ts.isStringLiteralLike(node) || ts.isTemplateLiteralToken(node)) texts.push(node.text);
-    if (ts.isIdentifier(node)) {
-      const declaration = declarations.get(node.text);
-      if (declaration) visit(declaration);
-    }
-    ts.forEachChild(node, visit);
-  };
-  visit(attribute);
-  return texts.join(" ");
+  const declarations = new Map(
+    source.statements.flatMap((statement) => statementDeclarations(statement, source)),
+  );
+  const walk: TextWalk = { declarations, seen: new Set(), texts: [] };
+  collectTexts(attribute, walk);
+  return walk.texts.join(" ");
 }
 
 function captionSizedControls(file: string): string[] {

@@ -16,6 +16,12 @@ import {
   useLeadDeckSlides,
   useLeadSlideSectionQueries,
 } from "../slide-layout/use-lead-slides-data-helpers";
+import {
+  isLeadSlidesLoading,
+  type LeadSlidesStale,
+  leadSlidesStale,
+  retryLeadSlides,
+} from "./lead-slides-read-status";
 
 interface UseLeadSlidesDataArgs {
   readonly initialReportId: string | null;
@@ -23,11 +29,6 @@ interface UseLeadSlidesDataArgs {
   readonly foreignContentPending: boolean;
   readonly visibilityMode: "mine" | "everyone";
   readonly visibilityHydrated: boolean;
-}
-
-interface LeadSlidesStale {
-  readonly updatedAt: number;
-  readonly isRetrying: boolean;
 }
 
 interface LeadSlidesData {
@@ -75,19 +76,11 @@ function useMappedLeadForm(
   }, [byPeriod, history, locale]);
 }
 
-export function useLeadSlidesData({
-  initialReportId,
-  foreignContent,
-  foreignContentPending,
-  visibilityMode,
-  visibilityHydrated,
-}: UseLeadSlidesDataArgs): LeadSlidesData {
-  const request = useLeadDeckRequest(initialReportId, visibilityMode);
+function useLeadSlidesReads(args: UseLeadSlidesDataArgs) {
+  const { foreignContent, visibilityHydrated } = args;
+  const request = useLeadDeckRequest(args.initialReportId, args.visibilityMode);
   const period = useLeadDeckPeriod(request.requestedReportId);
-  const { targetReportId } = period;
-
-  const queries = useLeadSlideSectionQueries(request, targetReportId);
-
+  const queries = useLeadSlideSectionQueries(request, period.targetReportId);
   const slides = useLeadDeckSlides({
     byPeriodData: queries.byPeriodQ.data,
     crossAuthors: queries.crossAuthorsQ.data,
@@ -97,58 +90,30 @@ export function useLeadSlidesData({
     visibilityHydrated,
   });
   const formData = useMappedLeadForm(queries.byPeriodQ.data, period.history);
-  const failedReads = [
-    ...period.staleReads,
-    ...(queries.byPeriodQ.isError && queries.byPeriodQ.data !== undefined
-      ? [{ updatedAt: queries.byPeriodQ.dataUpdatedAt, isFetching: queries.byPeriodQ.isFetching }]
-      : []),
-    ...(queries.crossAuthorsQ.isError && queries.crossAuthorsQ.data !== undefined
-      ? [
-          {
-            updatedAt: queries.crossAuthorsQ.dataUpdatedAt,
-            isFetching: queries.crossAuthorsQ.isFetching,
-          },
-        ]
-      : []),
-  ];
-  const stale =
-    failedReads.length === 0
-      ? null
-      : {
-          updatedAt: Math.min(...failedReads.map((read) => read.updatedAt)),
-          isRetrying: failedReads.some((read) => read.isFetching),
-        };
+  return { request, period, queries, slides, formData };
+}
 
-  const refetchSection = () => queries.byPeriodQ.refetch({ throwOnError: true });
-  const retry = () => {
-    period.refetch();
-    if (targetReportId !== "") {
-      void refetchSection().catch(() => undefined);
-      if (request.isOwnDeck) void queries.crossAuthorsQ.refetch();
-    }
-  };
+export function useLeadSlidesData(args: UseLeadSlidesDataArgs): LeadSlidesData {
+  const { request, period, queries, slides, formData } = useLeadSlidesReads(args);
+  const { byPeriodQ } = queries;
+  const { targetReportId } = period;
+  const { isOwnDeck } = request;
 
   return {
     inReportMode: request.inReportMode,
     targetReportId,
-    isLoading:
-      period.isLoading ||
-      queries.byPeriodQ.isLoading ||
-      (request.isOwnDeck && queries.crossAuthorsQ.isLoading) ||
-      foreignContentPending,
-    isError: period.isError || (queries.byPeriodQ.isError && queries.byPeriodQ.data === undefined),
-    stale,
+    isLoading: isLeadSlidesLoading(request, period, queries) || args.foreignContentPending,
+    isError: period.isError || (byPeriodQ.isError && byPeriodQ.data === undefined),
+    stale: leadSlidesStale(period, queries),
     slides,
-    section: queries.byPeriodQ.data?.editableSection ?? null,
+    section: byPeriodQ.data?.editableSection ?? null,
     formData,
-    canInlineEdit: canEditInlineRecord({
-      targetReportId,
-      isOwnDeck: request.isOwnDeck,
-      formData,
-    }),
-    refetchSection,
-    isRetrying: period.isFetching || queries.byPeriodQ.isFetching,
-    retry,
-    recordOmissions: queries.byPeriodQ.data?.recordOmissions,
+    canInlineEdit: canEditInlineRecord({ targetReportId, isOwnDeck, formData }),
+    refetchSection: () => byPeriodQ.refetch({ throwOnError: true }),
+    isRetrying: period.isFetching || byPeriodQ.isFetching,
+    retry: () => {
+      retryLeadSlides(request, period, queries);
+    },
+    recordOmissions: byPeriodQ.data?.recordOmissions,
   };
 }

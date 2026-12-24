@@ -11,7 +11,7 @@ import {
 import { type JSX, useState } from "react";
 
 import { useTranslations } from "../../../i18n/provider";
-import { usePdfExportJob } from "./use-pdf-export-job";
+import { usePdfExportJob } from "./pdf-export-job/use-pdf-export-job";
 
 const DISABLED_TRIGGER_CLASS =
   "inline-flex shrink-0 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] focus-visible:ring-offset-1";
@@ -68,6 +68,85 @@ function ExportActionButton({
   );
 }
 
+interface UnavailableExportProps {
+  readonly disabledReasonId: string;
+  readonly disabledReason: string;
+  readonly disabled: boolean;
+  readonly isGenerating: boolean;
+  readonly onExport: () => void;
+  readonly tooltipOpen: boolean;
+  readonly onTooltipOpenChange: (open: boolean) => void;
+}
+
+function UnavailableExport(props: UnavailableExportProps) {
+  const t = useTranslations("site");
+  const { disabledReasonId, tooltipOpen } = props;
+  return (
+    <TooltipProvider delayDuration={0}>
+      <Tooltip open={tooltipOpen} onOpenChange={props.onTooltipOpenChange}>
+        <TooltipTrigger asChild>
+          <span
+            data-testid="export-pdf-disabled-trigger"
+            role="group"
+            aria-label={t("pdf.exportUnavailable")}
+            aria-describedby={tooltipOpen ? undefined : disabledReasonId}
+            tabIndex={0}
+            className={DISABLED_TRIGGER_CLASS}
+          >
+            <ExportActionButton
+              disabled={props.disabled}
+              isGenerating={props.isGenerating}
+              onExport={props.onExport}
+              describedBy={disabledReasonId}
+            />
+          </span>
+        </TooltipTrigger>
+        <TooltipContent side="bottom" align="center" sideOffset={6}>
+          {props.disabledReason}
+        </TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
+  );
+}
+
+function UnavailableReason({ id, reason }: { readonly id: string; readonly reason: string }) {
+  const t = useTranslations("site");
+  return (
+    <>
+      <span id={id} className="sr-only">
+        {reason}
+      </span>
+      <span
+        aria-hidden="true"
+        data-testid="export-pdf-disabled-caption"
+        className="text-compact text-[var(--color-muted-foreground)] lg:hidden"
+      >
+        {t("pdf.disabledCaption")}
+      </span>
+    </>
+  );
+}
+
+function ExportOutcome({
+  fallbackUrl,
+  recoveryRequired,
+}: {
+  readonly fallbackUrl: string | null;
+  readonly recoveryRequired: boolean;
+}) {
+  const t = useTranslations("site");
+  return (
+    <>
+      {fallbackUrl !== null ? (
+        <a href={fallbackUrl} download className={FALLBACK_LINK_CLASS}>
+          {t("pdf.downloadPdf")}
+        </a>
+      ) : null}
+      {recoveryRequired ? <RecoveryNotice /> : null}
+    </>
+  );
+}
+
 // Disabled while editable (incl. reopen): backend exports only the
 // published read model.
 export function ExportPdfButton({ reportId, periodStatus }: ExportPdfButtonProps): JSX.Element {
@@ -75,69 +154,27 @@ export function ExportPdfButton({ reportId, periodStatus }: ExportPdfButtonProps
   // The open tooltip supplies its description; the closed trigger uses the
   // permanent reason so assistive tech receives the prerequisite once.
   const [tooltipOpen, setTooltipOpen] = useState(false);
-  const { isExportable, isGenerating, disabled, fallbackUrl, recoveryRequired, handleExport } =
-    usePdfExportJob({ reportId, periodStatus });
+  const job = usePdfExportJob({ reportId, periodStatus });
+  const { isExportable, isGenerating, disabled, handleExport } = job;
   const disabledReasonId = `${reportId}-export-pdf-disabled-reason`;
   const disabledReason = t("pdf.disabledReason");
+  const action = { disabled, isGenerating, onExport: handleExport };
   // Below lg the control is a labelled pill with a visible short reason (a
   // tooltip never opens on touch); from lg it is the compact icon circle with the
   // tooltip and the sr-only reason.
-  const disabledCaption = t("pdf.disabledCaption");
-
   return (
     <>
       {!isExportable ? (
-        <TooltipProvider delayDuration={0}>
-          <Tooltip open={tooltipOpen} onOpenChange={setTooltipOpen}>
-            <TooltipTrigger asChild>
-              <span
-                data-testid="export-pdf-disabled-trigger"
-                role="group"
-                aria-label={t("pdf.exportUnavailable")}
-                aria-describedby={tooltipOpen ? undefined : disabledReasonId}
-                tabIndex={0}
-                className={DISABLED_TRIGGER_CLASS}
-              >
-                <ExportActionButton
-                  disabled={disabled}
-                  isGenerating={isGenerating}
-                  onExport={handleExport}
-                  describedBy={disabledReasonId}
-                />
-              </span>
-            </TooltipTrigger>
-            <TooltipContent side="bottom" align="center" sideOffset={6}>
-              {disabledReason}
-            </TooltipContent>
-          </Tooltip>
-        </TooltipProvider>
-      ) : (
-        <ExportActionButton
-          disabled={disabled}
-          isGenerating={isGenerating}
-          onExport={handleExport}
+        <UnavailableExport
+          {...action}
+          {...{ disabledReasonId, disabledReason, tooltipOpen }}
+          onTooltipOpenChange={setTooltipOpen}
         />
+      ) : (
+        <ExportActionButton {...action} />
       )}
-      {!isExportable ? (
-        <>
-          <span id={disabledReasonId} className="sr-only">
-            {disabledReason}
-          </span>
-          <span
-            aria-hidden="true"
-            data-testid="export-pdf-disabled-caption"
-            className="text-compact text-[var(--color-muted-foreground)] lg:hidden"
-          >
-            {disabledCaption}
-          </span>
-        </>
-      ) : null}
-      {fallbackUrl !== null ? (
-        <a href={fallbackUrl} download className={FALLBACK_LINK_CLASS}>
-          {t("pdf.downloadPdf")}
-        </a>
-      ) : null}
-      {recoveryRequired ? <RecoveryNotice /> : null}
+      {!isExportable ? <UnavailableReason id={disabledReasonId} reason={disabledReason} /> : null}
+      <ExportOutcome fallbackUrl={job.fallbackUrl} recoveryRequired={job.recoveryRequired} />
     </>
   );
 }

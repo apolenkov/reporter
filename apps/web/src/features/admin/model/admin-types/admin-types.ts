@@ -3,6 +3,7 @@ import type {
   DbRole,
   ReminderAudience,
   ReminderPolicyKind,
+  StageName,
 } from "@weeklyreport/shared";
 
 export type { StageName } from "@weeklyreport/shared";
@@ -39,7 +40,7 @@ export interface AdminGroupView {
 }
 
 export interface StageAssignment {
-  stage: import("@weeklyreport/shared").StageName;
+  stage: StageName;
   assigneeId: string | null;
 }
 

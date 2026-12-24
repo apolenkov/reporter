@@ -130,8 +130,8 @@ function luminance(color: Rgba): number {
   return 0.2126 * linear(color[0]) + 0.7152 * linear(color[1]) + 0.0722 * linear(color[2]);
 }
 
-function contrast(fgName: string, bgName: string, theme: Theme, overName?: string): number {
-  const background = resolve(bgName, theme, overName);
+function contrast({ fg: fgName, bg: bgName, over }: Pair, theme: Theme): number {
+  const background = resolve(bgName, theme, over);
   const foregroundColor = themeColor(fgName, theme);
   const foreground =
     foregroundColor[3] === 1 ? foregroundColor : composite(foregroundColor, background);
@@ -139,12 +139,13 @@ function contrast(fgName: string, bgName: string, theme: Theme, overName?: strin
   return (Math.max(first, second) + 0.05) / (Math.min(first, second) + 0.05);
 }
 
+const DEPTH_STEP: Readonly<Record<string, number>> = { "(": 1, ")": -1 };
+
 function lightDarkEnd(value: string, start: number): number {
   let index = start + "light-dark(".length;
   let depth = 1;
   while (index < value.length && depth > 0) {
-    if (value.startsWith("(", index)) depth += 1;
-    if (value.startsWith(")", index)) depth -= 1;
+    depth += DEPTH_STEP[value.charAt(index)] ?? 0;
     index += 1;
   }
   return index;
@@ -251,7 +252,7 @@ function uiPairs(): readonly Pair[] {
 
 function failuresFor(pairs: readonly Pair[], theme: Theme, minimum: number): readonly string[] {
   return pairs.flatMap((pair) => {
-    const ratio = contrast(pair.fg, pair.bg, theme, pair.over);
+    const ratio = contrast(pair, theme);
     return ratio < minimum
       ? [`${pair.fg} on ${pair.bg}: ${ratio.toFixed(2)} is below ${String(minimum)}`]
       : [];

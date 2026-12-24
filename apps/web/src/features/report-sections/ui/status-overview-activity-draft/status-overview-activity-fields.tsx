@@ -7,13 +7,11 @@ import {
 import { Button } from "@weeklyreport/ui/components/ui/button";
 import { Input, Textarea } from "@weeklyreport/ui/components/ui/forms/controls";
 import { Pencil } from "lucide-react";
-import { type ReactElement, type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactElement, useEffect, useRef, useState } from "react";
 
 import type { AppLocale } from "../../../../i18n/config";
-import { useTranslations } from "../../../../i18n/provider";
+import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
 import { createTranslatorFor } from "../../../../i18n/translate";
-import { useInlineEditUnloadGuard } from "../status-overview/use-inline-edit-unload-guard";
-import { activityDraftDirty, normalize } from "./status-overview-activity-draft";
 import { FieldError } from "./status-overview-additional-updates";
 
 export interface StatusOverviewActivityFieldsValue {
@@ -27,20 +25,24 @@ export interface StatusOverviewActivityFieldsChange {
   readonly description: string | null;
 }
 
+interface LimitedField {
+  readonly label: string;
+  readonly value: string;
+  readonly limit: number;
+}
+
 // Lengths are checked on the trimmed value, as the save schema trims it. Blank
 // clears the field; invisible-only text is refused, as the save schema does.
 function limitError(
-  label: string,
-  value: string,
-  limit: number,
-  t: ReturnType<typeof createTranslatorFor<"leadOverview">>,
+  { label, value, limit }: LimitedField,
+  t: AppTranslator<"leadOverview">,
 ): string | undefined {
   const trimmed = value.trim();
   if (trimmed !== "" && !hasVisibleText(trimmed)) return INVISIBLE_TEXT_MESSAGE;
   return trimmed.length > limit ? t("dr.tl", { label, limit }) : undefined;
 }
 
-interface ActivityFieldErrors {
+export interface ActivityFieldErrors {
   readonly titleError: string | undefined;
   readonly descriptionError: string | undefined;
   readonly invalid: boolean;
@@ -52,8 +54,14 @@ export function activityFieldErrors(
   locale: AppLocale = "en",
 ): ActivityFieldErrors {
   const t = createTranslatorFor(locale, "leadOverview");
-  const titleError = limitError(t("dr.wt"), title, MAX_ACTIVITY_NAME_LENGTH, t);
-  const descriptionError = limitError(t("sh.d"), description, SAFE_TEXT_MAX_LENGTH, t);
+  const titleError = limitError(
+    { label: t("dr.wt"), value: title, limit: MAX_ACTIVITY_NAME_LENGTH },
+    t,
+  );
+  const descriptionError = limitError(
+    { label: t("sh.d"), value: description, limit: SAFE_TEXT_MAX_LENGTH },
+    t,
+  );
   return {
     titleError,
     descriptionError,
@@ -61,84 +69,11 @@ export function activityFieldErrors(
   };
 }
 
-interface ActivityFieldsDraft {
-  readonly title: string;
-  readonly description: string;
-  readonly dirty: boolean;
-  readonly stale: boolean;
-  readonly editTitle: (next: string) => void;
-  readonly editDescription: (next: string) => void;
-  readonly markClean: () => void;
-  readonly reset: () => void;
-  readonly cancel: () => void;
-  readonly unloadGuardDialog: ReactNode;
-}
-
-export function useActivityFieldsDraft(
-  activityId: string,
-  values: StatusOverviewActivityFieldsValue,
-  onPendingChange: ((activityId: string, pending: boolean) => void) | undefined,
-): ActivityFieldsDraft {
-  const [title, setTitle] = useState(values.titleOverride ?? "");
-  const [description, setDescription] = useState(values.description ?? "");
-  const [dirty, setDirty] = useState(false);
-  const [authoritativeValues, setAuthoritativeValues] = useState({
-    titleOverride: normalize(values.titleOverride ?? ""),
-    description: normalize(values.description ?? ""),
-  });
-  const authoritativeTitle = normalize(values.titleOverride ?? "");
-  const authoritativeDescription = normalize(values.description ?? "");
-  const changed =
-    authoritativeValues.titleOverride !== authoritativeTitle ||
-    authoritativeValues.description !== authoritativeDescription;
-  const unloadGuardDialog = useInlineEditUnloadGuard(dirty);
-  // A pending edit belongs to its original pair, even after a server reseed.
-  if (!dirty && changed) {
-    setAuthoritativeValues({
-      titleOverride: authoritativeTitle,
-      description: authoritativeDescription,
-    });
-    setTitle(values.titleOverride ?? "");
-    setDescription(values.description ?? "");
-  }
-  useEffect(() => () => onPendingChange?.(activityId, false), [activityId, onPendingChange]);
-
-  const setDraftDirty = (next: boolean): void => {
-    setDirty(next);
-    onPendingChange?.(activityId, next);
-  };
-
-  const reset = (): void => {
-    // An already-empty title is unchanged: Reset must not arm a pending edit.
-    if (title === "") return;
-    setTitle("");
-    setDraftDirty(true);
-  };
-
-  const cancel = (): void => {
-    setTitle(values.titleOverride ?? "");
-    setDescription(values.description ?? "");
-    setDraftDirty(false);
-  };
-
-  return {
-    title,
-    description,
-    dirty,
-    stale: dirty && changed,
-    editTitle: (next: string) => {
-      setTitle(next);
-      setDraftDirty(activityDraftDirty(authoritativeValues, next, description));
-    },
-    editDescription: (next: string) => {
-      setDescription(next);
-      setDraftDirty(activityDraftDirty(authoritativeValues, title, next));
-    },
-    markClean: () => setDraftDirty(false),
-    reset,
-    cancel,
-    unloadGuardDialog,
-  };
+interface ActivityInputProps {
+  readonly activityId: string;
+  readonly value: string;
+  readonly error: string | undefined;
+  readonly onChange: (next: string) => void;
 }
 
 export function ActivityTitleField({
@@ -147,13 +82,7 @@ export function ActivityTitleField({
   placeholder,
   error,
   onChange,
-}: {
-  readonly activityId: string;
-  readonly value: string;
-  readonly placeholder: string;
-  readonly error: string | undefined;
-  readonly onChange: (next: string) => void;
-}): ReactElement | null {
+}: ActivityInputProps & { readonly placeholder: string }): ReactElement | null {
   const t = useTranslations("leadOverview");
   return (
     <label className="block text-compact font-medium text-[var(--color-muted-foreground)]">
@@ -181,13 +110,9 @@ export function ActivityDescriptionField({
   value,
   error,
   onChange,
-}: {
-  readonly activityId: string;
-  readonly value: string;
-  readonly error: string | undefined;
-  readonly onChange: (next: string) => void;
-}): ReactElement | null {
+}: ActivityInputProps): ReactElement | null {
   const t = useTranslations("leadOverview");
+  const errorId = `activity-description-error-${activityId}`;
   return (
     <label className="block text-compact font-medium text-[var(--color-muted-foreground)]">
       {t("sh.d")}
@@ -201,45 +126,25 @@ export function ActivityDescriptionField({
           onChange(event.target.value);
         }}
         aria-invalid={error !== undefined}
-        aria-describedby={
-          error === undefined ? undefined : `activity-description-error-${activityId}`
-        }
+        aria-describedby={error === undefined ? undefined : errorId}
         data-testid={`activity-description-${activityId}`}
       />
-      <FieldError id={`activity-description-error-${activityId}`} message={error} />
+      <FieldError id={errorId} message={error} />
     </label>
   );
 }
 
-export function ActivityFieldActions({
-  activityId,
-  dirty,
-  invalid,
-  descriptionId,
-  onCancel,
-  onReset,
-}: {
+interface DiscardActionsProps {
   readonly activityId: string;
-  readonly dirty: boolean;
-  readonly invalid: boolean;
-  readonly descriptionId?: string | undefined;
   readonly onCancel: () => void;
   readonly onReset: () => void;
-}): ReactElement | null {
+}
+
+function DiscardActions({ activityId, onCancel, onReset }: DiscardActionsProps) {
   const t = useTranslations("leadOverview");
   const tc = useTranslations("common");
   return (
-    <div className="mt-1 flex flex-wrap items-center gap-1">
-      <Button
-        type="submit"
-        variant="ghost"
-        size="sm"
-        disabled={!dirty || invalid}
-        aria-describedby={descriptionId}
-        data-testid={`activity-fields-save-${activityId}`}
-      >
-        {t("dr.sv")}
-      </Button>
+    <>
       <Button
         type="button"
         variant="ghost"
@@ -258,6 +163,36 @@ export function ActivityFieldActions({
       >
         {t("dr.rs")}
       </Button>
+    </>
+  );
+}
+
+export function ActivityFieldActions({
+  activityId,
+  dirty,
+  invalid,
+  descriptionId,
+  onCancel,
+  onReset,
+}: DiscardActionsProps & {
+  readonly dirty: boolean;
+  readonly invalid: boolean;
+  readonly descriptionId?: string | undefined;
+}): ReactElement | null {
+  const t = useTranslations("leadOverview");
+  return (
+    <div className="mt-1 flex flex-wrap items-center gap-1">
+      <Button
+        type="submit"
+        variant="ghost"
+        size="sm"
+        disabled={!dirty || invalid}
+        aria-describedby={descriptionId}
+        data-testid={`activity-fields-save-${activityId}`}
+      >
+        {t("dr.sv")}
+      </Button>
+      <DiscardActions activityId={activityId} onCancel={onCancel} onReset={onReset} />
     </div>
   );
 }
@@ -315,7 +250,9 @@ export function ActivityFieldsEditButton({
       type="button"
       aria-label={t("dr.ef", { name })}
       data-testid={`activity-fields-edit-${activityId}`}
-      onClick={() => disclosure.setOpen(activityId, true)}
+      onClick={() => {
+        disclosure.setOpen(activityId, true);
+      }}
     >
       <Pencil aria-hidden="true" className="size-4" />
     </Button>

@@ -39,6 +39,8 @@ export function useRouteTitleLanguage(locale: AppLocale, messages: Messages): vo
     apply();
     const observer = new MutationObserver(apply);
     observer.observe(document.head, { childList: true, subtree: true, characterData: true });
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+    };
   }, [locale, messages]);
 }

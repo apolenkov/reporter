@@ -1,6 +1,6 @@
 "use client";
 
-import type { JSX } from "react";
+import type { JSX, ReactNode } from "react";
 
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { FormDialog } from "../../../../shared/ui/dialogs/form-dialog";
@@ -8,7 +8,7 @@ import { RecordDialogFooter } from "../../../../shared/ui/forms/record-dialog-fo
 import type { ParentActivityOption } from "../../model/lead-submit-readiness/record-parent";
 import type { KanbanItem, Product, RiskEntry } from "../../model/status-overview-next-step/types";
 import { ItemEditDialogFields } from "../item-card-status-icons/item-edit-dialog-fields";
-import { choicesForWeek } from "../item-inline-editor/item-status-choices";
+import { choicesForWeek } from "../item-status/item-status-choices";
 import { useItemEditDialog } from "../status-overview/use-item-edit-dialog";
 
 const EMPTY_ACTIVITIES: readonly ParentActivityOption[] = [];
@@ -46,56 +46,74 @@ export function ItemEditDialog({ open, ...rest }: ItemEditDialogProps): JSX.Elem
 
 type ItemEditDialogContentProps = Omit<ItemEditDialogProps, "open">;
 
-function ItemEditDialogContent(props: ItemEditDialogContentProps) {
+type ItemDialogState = ReturnType<typeof useItemEditDialog>;
+
+type ItemDialogFrameProps = Pick<
+  ItemDialogState,
+  | "dialogSurfaceRef"
+  | "handleSave"
+  | "handleSaveAndAddAnother"
+  | "headerVerb"
+  | "requestClose"
+  | "parentName"
+  | "isDeadEnd"
+> &
+  Pick<ItemEditDialogProps, "isPending" | "onDelete"> & { readonly children: ReactNode };
+
+function ItemDialogTitle({ verb, parentName }: { verb: ReactNode; parentName: string }) {
+  return (
+    <>
+      {verb} {parentName ? <span className="text-muted-foreground">— {parentName}</span> : null}
+    </>
+  );
+}
+
+function ItemDialogFrame(props: ItemDialogFrameProps) {
   const t = useTranslations("leadOverview");
+  return (
+    <FormDialog
+      title={<ItemDialogTitle verb={props.headerVerb} parentName={props.parentName} />}
+      size="xl"
+      pending={props.isPending}
+      surfaceRef={props.dialogSurfaceRef}
+      onRequestClose={props.requestClose}
+      onSubmitShortcut={props.handleSave}
+      footer={
+        <RecordDialogFooter
+          saveLabel={t("ed.si")}
+          onCancel={props.requestClose}
+          onSave={props.handleSave}
+          onSaveAndAddAnother={props.handleSaveAndAddAnother}
+          onDelete={props.onDelete}
+          saveDisabled={props.isDeadEnd}
+          savePending={props.isPending}
+        />
+      }
+    >
+      {props.children}
+    </FormDialog>
+  );
+}
+
+function ItemEditDialogContent(props: ItemEditDialogContentProps) {
   const locale = useAppLocale();
-  const { activities = EMPTY_ACTIVITIES, products, week, onDelete } = props;
-  const {
-    dialogSurfaceRef,
-    handleSave,
-    headerVerb,
-    requestClose,
-    discardDialog,
-    unloadGuardDialog,
-    ...fields
-  } = useItemEditDialog({ ...props, activities });
+  const { activities = EMPTY_ACTIVITIES, products, week, isPending, onDelete } = props;
+  const { discardDialog, unloadGuardDialog, ...dialog } = useItemEditDialog({
+    ...props,
+    activities,
+  });
 
   return (
     <>
-      <FormDialog
-        title={
-          <>
-            {headerVerb}{" "}
-            {fields.parentName ? (
-              <span className="text-muted-foreground">— {fields.parentName}</span>
-            ) : null}
-          </>
-        }
-        size="xl"
-        pending={props.isPending}
-        surfaceRef={dialogSurfaceRef}
-        onRequestClose={requestClose}
-        onSubmitShortcut={handleSave}
-        footer={
-          <RecordDialogFooter
-            saveLabel={t("ed.si")}
-            onCancel={requestClose}
-            onSave={handleSave}
-            onSaveAndAddAnother={fields.handleSaveAndAddAnother}
-            onDelete={onDelete}
-            saveDisabled={fields.isDeadEnd}
-            savePending={props.isPending}
-          />
-        }
-      >
+      <ItemDialogFrame {...dialog} isPending={isPending} onDelete={onDelete}>
         <ItemEditDialogFields
-          {...fields}
+          {...dialog}
           week={week}
           products={products}
           activities={activities}
           choices={choicesForWeek(week, locale)}
         />
-      </FormDialog>
+      </ItemDialogFrame>
       {discardDialog}
       {unloadGuardDialog}
     </>

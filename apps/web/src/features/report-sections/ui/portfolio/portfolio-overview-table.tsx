@@ -89,28 +89,75 @@ function PortfolioOverviewGrid({
   );
 }
 
-export function PortfolioOverviewTable(props: PortfolioOverviewTableProps): JSX.Element | null {
-  const t = useTranslations("headReports");
-  const tc = useTranslations("common");
-  const isLead = props.scope === "lead";
-  const products = isLead ? [] : props.products;
-  const leads = isLead ? props.leads : [];
-  const linkedProducts = products.filter((product) => product.hasContent);
-  if (leads.length + linkedProducts.length === 0) return null;
+interface OverviewScope {
+  readonly isLead: boolean;
+  readonly products: readonly WeeklyPortfolioProduct[];
+  readonly leads: readonly LeadOverviewRow[];
+}
 
+function scopeRows(props: PortfolioOverviewTableProps): OverviewScope {
+  const isLead = props.scope === "lead";
+  const products = props.scope === "lead" ? [] : props.products;
+  const leads = props.scope === "lead" ? props.leads : [];
+  return { isLead, products, leads };
+}
+
+function OverviewHeading({ isLead, products, leads }: OverviewScope) {
+  const t = useTranslations("headReports");
   const count = isLead ? leads.length : products.length;
-  const heading = isLead ? t("portfolio.reportersOverview") : t("portfolio.portfolioOverview");
-  const countBadge = isLead
-    ? t("portfolio.countReporters", { count })
-    : t("portfolio.countProducts", { count });
-  const marked = isLead
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <GridIcon />
+      <h2 className="text-base font-semibold tracking-[-0.01em] text-[var(--color-primary)]">
+        {isLead ? t("portfolio.reportersOverview") : t("portfolio.portfolioOverview")}
+      </h2>
+      <span className="inline-flex items-center rounded-[var(--radius-pill)] bg-[var(--color-muted)] px-2.5 py-0.5 text-compact font-semibold text-[var(--color-muted-foreground)]">
+        {isLead
+          ? t("portfolio.countReporters", { count })
+          : t("portfolio.countProducts", { count })}
+      </span>
+    </div>
+  );
+}
+
+function markedCount({ isLead, products, leads }: OverviewScope): number {
+  return isLead
     ? new Set(leads.flatMap((lead) => lead.markedProductIds)).size
     : products.filter((product) => product.unbackedMark !== undefined).length;
+}
+
+function OverviewSubtitle({
+  isLead,
+  showSectionFilter,
+}: {
+  readonly isLead: boolean;
+  readonly showSectionFilter: boolean | undefined;
+}) {
+  const t = useTranslations("headReports");
   const productSubtitleKey =
-    props.showSectionFilter === true
+    showSectionFilter === true
       ? ("portfolio.subtitleProduct" as const)
       : ("reportSummary.portfolioSubtitleNoFilter" as const);
-  const subtitle = isLead ? t("portfolio.subtitleLead") : t(productSubtitleKey);
+  return (
+    <span className="mt-1 block text-compact text-[var(--color-muted-foreground)]">
+      {isLead ? t("portfolio.subtitleLead") : t(productSubtitleKey)}
+    </span>
+  );
+}
+
+function MarkedLine({ marked }: { readonly marked: number }) {
+  const tc = useTranslations("common");
+  return marked > 0 ? (
+    <span className="mt-0.5 block text-xs font-medium text-[var(--color-foreground)]">
+      {tc("statuses.markedCount", { count: marked })}
+    </span>
+  ) : null;
+}
+
+export function PortfolioOverviewTable(props: PortfolioOverviewTableProps): JSX.Element | null {
+  const scope = scopeRows(props);
+  const linkedProducts = scope.products.filter((product) => product.hasContent);
+  if (scope.leads.length + linkedProducts.length === 0) return null;
   return (
     <div
       className="card-surface mt-4"
@@ -119,24 +166,10 @@ export function PortfolioOverviewTable(props: PortfolioOverviewTableProps): JSX.
     >
       <div className="flex w-full items-center justify-between p-4">
         <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <GridIcon />
-            <h2 className="text-base font-semibold tracking-[-0.01em] text-[var(--color-primary)]">
-              {heading}
-            </h2>
-            <span className="inline-flex items-center rounded-[var(--radius-pill)] bg-[var(--color-muted)] px-2.5 py-0.5 text-compact font-semibold text-[var(--color-muted-foreground)]">
-              {countBadge}
-            </span>
-          </div>
-          <span className="mt-1 block text-compact text-[var(--color-muted-foreground)]">
-            {subtitle}
-          </span>
+          <OverviewHeading {...scope} />
+          <OverviewSubtitle isLead={scope.isLead} showSectionFilter={props.showSectionFilter} />
           <FiguresScope includesDrafts={props.includesDrafts} />
-          {marked > 0 ? (
-            <span className="mt-0.5 block text-xs font-medium text-[var(--color-foreground)]">
-              {tc("statuses.markedCount", { count: marked })}
-            </span>
-          ) : null}
+          <MarkedLine marked={markedCount(scope)} />
         </div>
       </div>
 

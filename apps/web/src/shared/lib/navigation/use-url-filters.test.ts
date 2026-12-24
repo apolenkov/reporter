@@ -51,8 +51,12 @@ describe("useUrlFilters", () => {
     navigation.search = "tab=users&usersRole=bogus&tag=keep";
     const { result } = renderHook(() => useUrlFilters(FIELDS));
 
-    act(() => result.current.setFilter("status", "all"));
-    act(() => result.current.setFilter("search", "alice"));
+    act(() => {
+      result.current.setFilter("status", "all");
+    });
+    act(() => {
+      result.current.setFilter("search", "alice");
+    });
 
     expect(navigation.replace).toHaveBeenLastCalledWith(
       "/admin?tab=users&tag=keep&usersSearch=alice&usersStatus=all",
@@ -64,7 +68,9 @@ describe("useUrlFilters", () => {
   it("keeps an optimistic value until the address catches up", () => {
     const { result, rerender } = renderHook(() => useUrlFilters(FIELDS));
 
-    act(() => result.current.setFilter("role", "lead"));
+    act(() => {
+      result.current.setFilter("role", "lead");
+    });
     expect(result.current.values.role).toBe("lead");
 
     rerender();
@@ -79,7 +85,9 @@ describe("useUrlFilters", () => {
     navigation.search = "usersRole=bogus";
     const { result } = renderHook(() => useUrlFilters(FIELDS));
 
-    act(() => result.current.setFilter("status", "all"));
+    act(() => {
+      result.current.setFilter("status", "all");
+    });
 
     expect(navigation.replace).toHaveBeenLastCalledWith("/admin?usersStatus=all", {
       scroll: false,
@@ -99,7 +107,9 @@ describe("useUrlFilters", () => {
   it("drops typed input when a link opens the same tab without parameters", () => {
     const { result, rerender } = renderHook(() => useUrlFilters(FIELDS));
 
-    act(() => result.current.setFilter("search", "alice"));
+    act(() => {
+      result.current.setFilter("search", "alice");
+    });
     expect(result.current.values.search).toBe("alice");
 
     navigation.search = "usersSearch=alice";

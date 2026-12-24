@@ -32,18 +32,15 @@ function encodeParent(parent: RecordParent): string {
     : `${parent.kind}${OPTION_SEP}${parent.id}`;
 }
 
-function decodeParent(
-  raw: string,
-  products: readonly Product[],
-  activities: readonly ParentActivityOption[],
+type ParentOptions = Required<Pick<ParentPickerProps, "products" | "activities">>;
+
+// The value only means a parent when its id actually exists in the option
+// list — anything else is an explicit absence, never a coerced product.
+function listedParent(
+  kind: string,
+  id: string,
+  { products, activities }: ParentOptions,
 ): RecordParent {
-  if (raw === UNRESOLVED_VALUE) return { kind: "unresolved" };
-  const sep = raw.indexOf(OPTION_SEP);
-  if (sep === -1) return { kind: "unresolved" };
-  const kind = raw.slice(0, sep);
-  const id = raw.slice(sep + 1);
-  // The value only means a parent when its id actually exists in the option
-  // list — anything else is an explicit absence, never a coerced product.
   if (kind === "product" && products.some((p) => p.id === id)) {
     return { kind: "product", id };
   }
@@ -51,6 +48,13 @@ function decodeParent(
     return { kind: "activity", id };
   }
   return { kind: "unresolved" };
+}
+
+function decodeParent(raw: string, options: ParentOptions): RecordParent {
+  if (raw === UNRESOLVED_VALUE) return { kind: "unresolved" };
+  const sep = raw.indexOf(OPTION_SEP);
+  if (sep === -1) return { kind: "unresolved" };
+  return listedParent(raw.slice(0, sep), raw.slice(sep + 1), options);
 }
 
 // Option values carry the parent kind so the XOR survives the round trip
@@ -75,6 +79,36 @@ function ParentOptionGroup({
   );
 }
 
+function ParentChoices({
+  isUnresolved,
+  products,
+  activities,
+}: ParentOptions & { readonly isUnresolved: boolean }) {
+  const t = useTranslations("leadOverview");
+  return (
+    <>
+      {isUnresolved && (
+        <option value={UNRESOLVED_VALUE} disabled>
+          {t("pk.sp")}
+        </option>
+      )}
+      {products.length > 0 && (
+        <ParentOptionGroup label={t("sh.ps")} kind="product" options={products} />
+      )}
+      {activities.length > 0 && (
+        <ParentOptionGroup label={t("sh.as")} kind="activity" options={activities} />
+      )}
+    </>
+  );
+}
+
+// An unresolved parent with options must stay selectable so the user can
+// resolve it; an empty picker is disabled, and a resolved sole option is
+// locked (no alternative to switch to).
+function isPickerLocked(isUnresolved: boolean, totalOptions: number): boolean {
+  return totalOptions === 0 || (!isUnresolved && totalOptions <= 1);
+}
+
 export function ParentPicker({
   id,
   value,
@@ -84,12 +118,8 @@ export function ParentPicker({
   onChange,
 }: ParentPickerProps): JSX.Element {
   const t = useTranslations("leadOverview");
-  const hasActivities = activities.length > 0;
-  const label = hasActivities ? t("pk.p") : t("sh.p");
+  const label = activities.length > 0 ? t("pk.p") : t("sh.p");
   const totalOptions = products.length + activities.length;
-  // An unresolved parent with options must stay selectable so the user can
-  // resolve it; an empty picker is disabled, and a resolved sole option is
-  // locked (no alternative to switch to).
   const isUnresolved = value.kind === "unresolved";
 
   return (
@@ -98,20 +128,12 @@ export function ParentPicker({
         id={id}
         value={encodeParent(value)}
         aria-invalid={error ? "true" : "false"}
-        onChange={(e) => onChange(decodeParent(e.target.value, products, activities))}
-        disabled={totalOptions === 0 || (!isUnresolved && totalOptions <= 1)}
+        onChange={(e) => {
+          onChange(decodeParent(e.target.value, { products, activities }));
+        }}
+        disabled={isPickerLocked(isUnresolved, totalOptions)}
       >
-        {isUnresolved && (
-          <option value={UNRESOLVED_VALUE} disabled>
-            {t("pk.sp")}
-          </option>
-        )}
-        {products.length > 0 && (
-          <ParentOptionGroup label={t("sh.ps")} kind="product" options={products} />
-        )}
-        {hasActivities && (
-          <ParentOptionGroup label={t("sh.as")} kind="activity" options={activities} />
-        )}
+        <ParentChoices {...{ isUnresolved, products, activities }} />
       </Select>
     </Field>
   );

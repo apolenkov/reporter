@@ -179,15 +179,21 @@ const SERVER_MESSAGE_PATTERNS: readonly ServerMessagePattern[] = [
   },
 ];
 
+function patternTranslation(
+  entry: ServerMessagePattern,
+  match: RegExpExecArray,
+  t: ServerErrorTranslator,
+): string {
+  return entry.values ? t(entry.key, entry.values(match)) : t(entry.key);
+}
+
 export function translateServerMessagePattern(
   message: string,
   t: ServerErrorTranslator,
 ): string | null {
   for (const entry of SERVER_MESSAGE_PATTERNS) {
     const match = entry.pattern.exec(message);
-    if (match !== null) {
-      return entry.values ? t(entry.key, entry.values(match)) : t(entry.key);
-    }
+    if (match !== null) return patternTranslation(entry, match, t);
   }
   return null;
 }

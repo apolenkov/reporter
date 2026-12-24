@@ -18,13 +18,32 @@ interface ActivityLanesBlockProps {
   readonly renderItem: (item: KanbanItem) => ReactNode;
 }
 
+interface ActivityLaneProps {
+  readonly lane: ItemColumn;
+  readonly readOnly: boolean;
+  readonly onAdd: (seed: CreateSeed) => void;
+  readonly renderItem: (item: KanbanItem) => ReactNode;
+}
+
+function ActivityLane({ lane, readOnly, onAdd, renderItem }: ActivityLaneProps): JSX.Element {
+  const t = useTranslations("leadBoard");
+  return (
+    <div className="min-w-0 rounded-lg bg-[var(--color-surface-hover)] p-3">
+      <BoardColumnHeader col={lane} readOnly={readOnly} showProductAdd={false} onAdd={onAdd} />
+      {lane.items.length === 0 ? (
+        <EmptyState size="compact" className="px-3 py-3 sm:px-3" title={t("board.noItemsYet")} />
+      ) : (
+        <div className="space-y-2">{lane.items.map(renderItem)}</div>
+      )}
+    </div>
+  );
+}
+
 // Activities sit in a separate row under product cards (slide precedent), not
 // as peer product columns; empty boards self-suppress via zero lanes.
 export function ActivityLanesBlock({
   lanes,
-  readOnly,
-  onAdd,
-  renderItem,
+  ...lane
 }: ActivityLanesBlockProps): JSX.Element | null {
   const t = useTranslations("leadBoard");
   if (lanes.length === 0) return null;
@@ -39,24 +58,8 @@ export function ActivityLanesBlock({
         aria-label={t("board.activityItems")}
         className={responsiveBoardGridClassName(lanes.length)}
       >
-        {lanes.map((lane) => (
-          <div key={lane.key} className="min-w-0 rounded-lg bg-[var(--color-surface-hover)] p-3">
-            <BoardColumnHeader
-              col={lane}
-              readOnly={readOnly}
-              showProductAdd={false}
-              onAdd={onAdd}
-            />
-            {lane.items.length === 0 ? (
-              <EmptyState
-                size="compact"
-                className="px-3 py-3 sm:px-3"
-                title={t("board.noItemsYet")}
-              />
-            ) : (
-              <div className="space-y-2">{lane.items.map(renderItem)}</div>
-            )}
-          </div>
+        {lanes.map((column) => (
+          <ActivityLane key={column.key} lane={column} {...lane} />
         ))}
       </div>
     </div>

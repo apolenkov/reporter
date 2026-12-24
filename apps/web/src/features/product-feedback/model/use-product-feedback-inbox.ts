@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  type FeedbackResponse,
   feedbackResponseSchema,
   type FeedbackStatus,
   type FeedbackType,
@@ -15,12 +14,13 @@ import {
   useRef,
   useState,
 } from "react";
-import { z } from "zod";
 
-interface ProductFeedbackStale {
-  readonly updatedAt: number;
-  readonly retrying: boolean;
-}
+import {
+  type FeedbackInboxItem,
+  feedbackInboxSchema,
+  fromResponse,
+  type ProductFeedbackStale,
+} from "./feedback-inbox-model";
 
 interface UseProductFeedbackInboxResult {
   readonly items: FeedbackInboxItem[];
@@ -47,47 +47,6 @@ interface UseProductFeedbackInboxResult {
 type FilterValue<T extends string> = T | "all";
 const FEEDBACK_UPDATE_ERROR = "Feedback update failed";
 const SAME_ORIGIN = "same-origin";
-const feedbackInboxSchema = z.object({
-  feedback: z.array(feedbackResponseSchema),
-  total: z.number().int().nonnegative(),
-});
-interface FeedbackInboxItem {
-  readonly id: string;
-  readonly type: FeedbackType;
-  readonly status: FeedbackStatus;
-  readonly url: string;
-  readonly message: string;
-  readonly authorName: string;
-  readonly authorUserId: string;
-  readonly createdAt: Date;
-  readonly updatedAt: Date;
-  readonly viewport: string;
-  readonly annotations: readonly unknown[];
-  readonly screenshotUrl: string | null;
-  readonly screenshotRegion: {
-    readonly xPct: number;
-    readonly yPct: number;
-    readonly wPct: number;
-    readonly hPct: number;
-  } | null;
-  readonly diagnostics: FeedbackResponse["diagnostics"];
-  readonly agentationSessionId?: string;
-  readonly agentationAnnotationId?: string;
-  readonly source: FeedbackResponse["source"];
-  readonly capabilities: FeedbackResponse["capabilities"];
-  readonly thread: FeedbackResponse["thread"];
-  readonly agentationContext: FeedbackResponse["agentationContext"];
-}
-function fromResponse(parsed: FeedbackResponse): FeedbackInboxItem {
-  const { agentationAnnotationId, agentationSessionId, ...record } = parsed;
-  return {
-    ...record,
-    createdAt: new Date(parsed.createdAt),
-    updatedAt: new Date(parsed.updatedAt),
-    ...(agentationSessionId ? { agentationSessionId } : {}),
-    ...(agentationAnnotationId ? { agentationAnnotationId } : {}),
-  };
-}
 
 interface InboxSnapshot {
   readonly items: FeedbackInboxItem[];
@@ -102,26 +61,138 @@ function mutationMethod(path: string): "PATCH" | "PUT" | "POST" {
   return "POST";
 }
 
-function inboxView(
-  loading: boolean,
-  error: boolean,
-  itemCount: number,
-  loaded: boolean,
-): "error" | "empty" | "ready" | "loading" {
-  if (!loaded) {
-    if (loading) return "loading";
-    if (error) return "error";
-  }
-  if (itemCount === 0) return "empty";
-  return "ready";
+type InboxViewKind = "error" | "empty" | "ready" | "loading";
+
+interface InboxViewInput {
+  loading: boolean;
+  error: boolean;
+  itemCount: number;
+  loaded: boolean;
 }
 
-function useFeedbackMutations(setInbox: Dispatch<SetStateAction<InboxSnapshot>>) {
-  // Routes through `mutate` so the server-returned record (incl. updatedAt)
-  // replaces the row instead of a local status-only patch.
-  const changeStatus = (id: string, nextStatus: FeedbackStatus) =>
-    mutate(id, "/status", { status: nextStatus });
+function inboxView(state: InboxViewInput): InboxViewKind {
+  const settled = state.itemCount === 0 ? "empty" : "ready";
+  if (state.loaded) return settled;
+  if (state.loading) return "loading";
+  return state.error ? "error" : settled;
+}
 
+/** Loads the bounded inbox slice; throws on a refusal or a malformed payload. */
+async function fetchInbox(): Promise<InboxSnapshot> {
+  const response = await fetch("/api/v1/feedback?limit=100&format=internal", {
+    cache: "no-store",
+    credentials: SAME_ORIGIN,
+  });
+  if (!response.ok) throw new Error("Feedback request failed");
+  const payload = feedbackInboxSchema.parse(await response.json());
+  return { items: payload.feedback.map(fromResponse), total: payload.total };
+}
+
+interface InboxLoadTargets {
+  setLoading: Dispatch<SetStateAction<boolean>>;
+  setInbox: Dispatch<SetStateAction<InboxSnapshot>>;
+  setError: Dispatch<SetStateAction<boolean>>;
+  markLoaded: (at: number) => void;
+  reportFirstFailure: () => void;
+}
+
+/** One load pass: publish the fresh snapshot, or record the failure and report a first-load one. */
+async function loadInbox(targets: InboxLoadTargets): Promise<void> {
+  targets.setLoading(true);
+  try {
+    targets.setInbox(await fetchInbox());
+    targets.markLoaded(Date.now());
+    targets.setError(false);
+  } catch {
+    targets.setError(true);
+    targets.reportFirstFailure();
+  } finally {
+    targets.setLoading(false);
+  }
+}
+
+interface InboxFilters {
+  search: string;
+  status: FilterValue<FeedbackStatus>;
+  type: FilterValue<FeedbackType>;
+  setSearch: Dispatch<SetStateAction<string>>;
+  setStatus: Dispatch<SetStateAction<FilterValue<FeedbackStatus>>>;
+  setType: Dispatch<SetStateAction<FilterValue<FeedbackType>>>;
+}
+
+interface InboxLoader {
+  inbox: InboxSnapshot;
+  setInbox: Dispatch<SetStateAction<InboxSnapshot>>;
+  loading: boolean;
+  error: boolean;
+  loadedAt: number | null;
+  filters: InboxFilters;
+  refresh: () => Promise<void>;
+}
+
+function useInboxFilters(): InboxFilters {
+  const [search, setSearch] = useState("");
+  const [status, setStatus] = useState<FilterValue<FeedbackStatus>>("all");
+  const [type, setType] = useState<FilterValue<FeedbackType>>("all");
+  return { search, status, type, setSearch, setStatus, setType };
+}
+
+function useInboxLoader(onError: () => void): InboxLoader {
+  const [inbox, setInbox] = useState<InboxSnapshot>(EMPTY_INBOX);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+  const [loadedAt, setLoadedAt] = useState<number | null>(null);
+  const filters = useInboxFilters();
+
+  // Hold the caller's handler in a ref so `refresh` stays stable across renders;
+  // an inline `onError` must not re-trigger the mount fetch loop.
+  const onErrorRef = useRef(onError);
+  const loadedAtRef = useRef<number | null>(null);
+  useEffect(() => {
+    onErrorRef.current = onError;
+  }, [onError]);
+
+  const refresh = useCallback(() => {
+    const markLoaded = (at: number) => {
+      loadedAtRef.current = at;
+      setLoadedAt(at);
+    };
+    const reportFirstFailure = () => {
+      if (loadedAtRef.current === null) onErrorRef.current();
+    };
+    return loadInbox({ setLoading, setInbox, setError, markLoaded, reportFirstFailure });
+  }, []);
+
+  return { inbox, setInbox, loading, error, loadedAt, filters, refresh };
+}
+
+/** Runs the first load after mount, cancelling the deferral on an early unmount. */
+function useDeferredRefreshOnMount(refresh: () => Promise<void>): void {
+  useEffect(() => {
+    const refreshTimer = window.setTimeout(() => void refresh(), 0);
+    return () => {
+      window.clearTimeout(refreshTimer);
+    };
+  }, [refresh]);
+}
+
+function useFilteredInboxItems(inbox: InboxSnapshot, filters: InboxFilters): FeedbackInboxItem[] {
+  return useMemo(() => {
+    const needle = filters.search.trim().toLowerCase();
+    return inbox.items.filter(
+      (item) =>
+        (filters.status === "all" || item.status === filters.status) &&
+        (filters.type === "all" || item.type === filters.type) &&
+        (!needle ||
+          item.message.toLowerCase().includes(needle) ||
+          item.authorName.toLowerCase().includes(needle)),
+    );
+  }, [inbox.items, filters.search, filters.status, filters.type]);
+}
+
+function useFeedbackMutations(
+  setInbox: Dispatch<SetStateAction<InboxSnapshot>>,
+): FeedbackMutations {
   const mutate = async (id: string, path: string, body: unknown) => {
     const response = await fetch(`/api/v1/feedback/${encodeURIComponent(id)}${path}`, {
       method: mutationMethod(path),
@@ -137,10 +208,21 @@ function useFeedbackMutations(setInbox: Dispatch<SetStateAction<InboxSnapshot>>)
     }));
   };
 
+  // Routes through `mutate` so the server-returned record (incl. updatedAt)
+  // replaces the row instead of a local status-only patch.
+  const changeStatus = (id: string, nextStatus: FeedbackStatus) =>
+    mutate(id, "/status", { status: nextStatus });
+
   const editOriginal = (id: string, comment: string) => mutate(id, "", { comment });
   const reply = (id: string, content: string) => mutate(id, "/replies", { content });
   const dismiss = (id: string, reason: string) => mutate(id, "/dismiss", { reason });
-  const deleteFeedback = async (id: string) => {
+
+  return { changeStatus, editOriginal, reply, dismiss, deleteFeedback: removeFeedback(setInbox) };
+}
+
+/** Creates the one delete request, closing over the list to update. */
+function removeFeedback(setInbox: Dispatch<SetStateAction<InboxSnapshot>>) {
+  return async (id: string) => {
     const response = await fetch(`/api/v1/feedback/${encodeURIComponent(id)}`, {
       method: "DELETE",
       credentials: SAME_ORIGIN,
@@ -153,96 +235,64 @@ function useFeedbackMutations(setInbox: Dispatch<SetStateAction<InboxSnapshot>>)
       total: Math.max(0, current.total - 1),
     }));
   };
+}
 
-  return { changeStatus, editOriginal, reply, dismiss, deleteFeedback };
+type FeedbackMutations = Pick<
+  UseProductFeedbackInboxResult,
+  "changeStatus" | "editOriginal" | "reply" | "dismiss" | "deleteFeedback"
+>;
+
+interface InboxResultParts {
+  loader: InboxLoader;
+  items: FeedbackInboxItem[];
+  view: InboxViewKind;
+  stale: ProductFeedbackStale | null;
+  mutations: FeedbackMutations;
+}
+
+function buildInboxResult(parts: InboxResultParts): UseProductFeedbackInboxResult {
+  const { loader, items, view, stale, mutations } = parts;
+  const { filters } = loader;
+  return {
+    items,
+    loadedCount: loader.inbox.items.length,
+    total: loader.inbox.total,
+    // The API merges at most `limit` newest records; `total` is the whole
+    // scoped set, so the UI can say filters only reach the loaded slice.
+    hasMore: loader.inbox.total > loader.inbox.items.length,
+    search: filters.search,
+    setSearch: filters.setSearch,
+    status: filters.status,
+    setStatus: filters.setStatus,
+    type: filters.type,
+    setType: filters.setType,
+    view,
+    stale,
+    refresh: loader.refresh,
+    changeStatus: mutations.changeStatus,
+    editOriginal: mutations.editOriginal,
+    reply: mutations.reply,
+    dismiss: mutations.dismiss,
+    deleteFeedback: mutations.deleteFeedback,
+  };
 }
 
 export function useProductFeedbackInbox(onError: () => void): UseProductFeedbackInboxResult {
-  const [inbox, setInbox] = useState<InboxSnapshot>(EMPTY_INBOX);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
-  const [loadedAt, setLoadedAt] = useState<number | null>(null);
-  const [search, setSearch] = useState("");
-  const [status, setStatus] = useState<FilterValue<FeedbackStatus>>("all");
-  const [type, setType] = useState<FilterValue<FeedbackType>>("all");
+  const loader = useInboxLoader(onError);
+  useDeferredRefreshOnMount(loader.refresh);
+  const filteredItems = useFilteredInboxItems(loader.inbox, loader.filters);
+  const mutations = useFeedbackMutations(loader.setInbox);
 
-  // Hold the caller's handler in a ref so `refresh` stays stable across renders;
-  // an inline `onError` must not re-trigger the mount fetch loop.
-  const onErrorRef = useRef(onError);
-  const loadedAtRef = useRef<number | null>(null);
-  useEffect(() => {
-    onErrorRef.current = onError;
-  }, [onError]);
-
-  const refresh = useCallback(async () => {
-    setLoading(true);
-    try {
-      const response = await fetch("/api/v1/feedback?limit=100&format=internal", {
-        cache: "no-store",
-        credentials: SAME_ORIGIN,
-      });
-      if (!response.ok) throw new Error("Feedback request failed");
-      const payload = feedbackInboxSchema.parse(await response.json());
-      setInbox({
-        items: payload.feedback.map(fromResponse),
-        total: payload.total,
-      });
-      const loadedNow = Date.now();
-      loadedAtRef.current = loadedNow;
-      setLoadedAt(loadedNow);
-      setError(false);
-    } catch {
-      setError(true);
-      if (loadedAtRef.current === null) onErrorRef.current();
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    const refreshTimer = window.setTimeout(() => void refresh(), 0);
-    return () => window.clearTimeout(refreshTimer);
-  }, [refresh]);
-
-  const filteredItems = useMemo(() => {
-    const needle = search.trim().toLowerCase();
-    return inbox.items.filter(
-      (item) =>
-        (status === "all" || item.status === status) &&
-        (type === "all" || item.type === type) &&
-        (!needle ||
-          item.message.toLowerCase().includes(needle) ||
-          item.authorName.toLowerCase().includes(needle)),
-    );
-  }, [inbox.items, search, status, type]);
-
-  const { changeStatus, editOriginal, reply, dismiss, deleteFeedback } =
-    useFeedbackMutations(setInbox);
-
-  const view = inboxView(loading, error, filteredItems.length, loadedAt !== null);
+  const view = inboxView({
+    loading: loader.loading,
+    error: loader.error,
+    itemCount: filteredItems.length,
+    loaded: loader.loadedAt !== null,
+  });
   const stale: ProductFeedbackStale | null =
-    error && loadedAt !== null ? { updatedAt: loadedAt, retrying: loading } : null;
+    loader.error && loader.loadedAt !== null
+      ? { updatedAt: loader.loadedAt, retrying: loader.loading }
+      : null;
 
-  return {
-    items: filteredItems,
-    loadedCount: inbox.items.length,
-    total: inbox.total,
-    // The API merges at most `limit` newest records; `total` is the whole
-    // scoped set, so the UI can say filters only reach the loaded slice.
-    hasMore: inbox.total > inbox.items.length,
-    search,
-    setSearch,
-    status,
-    setStatus,
-    type,
-    setType,
-    view,
-    stale,
-    refresh,
-    changeStatus,
-    editOriginal,
-    reply,
-    dismiss,
-    deleteFeedback,
-  } as const;
+  return buildInboxResult({ loader, items: filteredItems, view, stale, mutations });
 }

@@ -28,10 +28,7 @@ export interface SaveDraftMutationDeps {
   readonly onError: (error: unknown, request: AutosaveRequest) => void;
 }
 
-// Pure mutation transport: the write-port call plus in-flight bookkeeping.
-// All live autosave state stays with the caller — this hook receives only
-// ordinary values and result callbacks.
-export function useSaveDraftMutation(deps: SaveDraftMutationDeps): AutosaveMutationHandle {
+function useCountedSaveDispatch(deps: SaveDraftMutationDeps) {
   const [pendingCount, setPendingCount] = useState(0);
   const { writePort, onSuccess, onError } = deps;
 
@@ -57,6 +54,14 @@ export function useSaveDraftMutation(deps: SaveDraftMutationDeps): AutosaveMutat
     },
     [writePort, onSuccess, onError],
   );
+  return { mutateAsync, pendingCount };
+}
+
+// Pure mutation transport: the write-port call plus in-flight bookkeeping.
+// All live autosave state stays with the caller — this hook receives only
+// ordinary values and result callbacks.
+export function useSaveDraftMutation(deps: SaveDraftMutationDeps): AutosaveMutationHandle {
+  const { mutateAsync, pendingCount } = useCountedSaveDispatch(deps);
   const mutate = useCallback<AutosaveMutationHandle["mutate"]>(
     (request) => {
       void mutateAsync(request).catch(() => undefined);

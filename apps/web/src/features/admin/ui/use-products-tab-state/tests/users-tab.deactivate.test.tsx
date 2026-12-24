@@ -94,9 +94,13 @@ describe("UsersTab: deactivating a user asks first", () => {
     );
     expect(deactivate.mutationFn).not.toHaveBeenCalled();
     await userEvent.click(within(dialog).getByRole("button", { name: "Deactivate" }));
-    await waitFor(() => expect(deactivate.mutationFn).toHaveBeenCalledOnce());
+    await waitFor(() => {
+      expect(deactivate.mutationFn).toHaveBeenCalledOnce();
+    });
     expect(deactivate.calls[0]).toEqual({ userId: USER.id });
-    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    });
   });
 
   it("returns focus to the row menu after Cancel", async () => {
@@ -105,7 +109,9 @@ describe("UsersTab: deactivating a user asks first", () => {
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
 
     expect(deactivate.mutationFn).not.toHaveBeenCalled();
-    await waitFor(() => expect(trigger).toHaveFocus());
+    await waitFor(() => {
+      expect(trigger).toHaveFocus();
+    });
   });
 
   it("keeps the dialog open with the reason when the server refuses", async () => {

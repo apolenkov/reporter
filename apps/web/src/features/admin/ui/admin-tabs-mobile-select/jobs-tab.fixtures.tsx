@@ -36,14 +36,19 @@ function makePendingMockTRPC() {
   );
 }
 
+const ATTEMPTS_MADE = 3;
+const FAILED_AT = Date.parse("2026-05-01T09:00:00Z");
+const PAGE_SIZE = 50;
+const ID_DIGITS = 3;
+
 export function makeJob(id: string, overrides: Partial<FailedJob> = {}): FailedJob {
   return {
     id,
     name: "send-reminder-email",
     failedReason: "SMTP timeout connecting to mailhog:1025",
     stacktrace: ["at smtpClient.send (smtp.ts:42)"],
-    attemptsMade: 3,
-    timestamp: Date.UTC(2026, 4, 1, 9, 0, 0),
+    attemptsMade: ATTEMPTS_MADE,
+    timestamp: FAILED_AT,
     ...overrides,
   };
 }
@@ -53,11 +58,11 @@ export function makePagedMockTRPC(): {
   proxy: TRPCProxy;
   captured: Record<string, CapturedMutation>;
 } {
-  const firstPage = Array.from({ length: 50 }, (_, i) =>
-    makeJob(`job-${String(i).padStart(3, "0")}`),
+  const firstPage = Array.from({ length: PAGE_SIZE }, (_, i) =>
+    makeJob(`job-${String(i).padStart(ID_DIGITS, "0")}`),
   );
   const secondPage = Array.from({ length: 7 }, (_, i) =>
-    makeJob(`job-${String(50 + i).padStart(3, "0")}`),
+    makeJob(`job-${String(PAGE_SIZE + i).padStart(ID_DIGITS, "0")}`),
   );
   return withInfiniteListFilter(
     createMockTRPC([
@@ -65,7 +70,7 @@ export function makePagedMockTRPC(): {
         path: ["admin", "jobs", "listFailed"],
         query: (input: { cursor?: number }) => {
           if (input.cursor === 0 || input.cursor === undefined) {
-            return Promise.resolve({ jobs: firstPage, nextCursor: 50 });
+            return Promise.resolve({ jobs: firstPage, nextCursor: PAGE_SIZE });
           }
           return Promise.resolve({ jobs: secondPage, nextCursor: null });
         },
@@ -80,12 +85,10 @@ export function renderPendingTab(): void {
   const qc = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
-  function Wrapper({ children }: { readonly children: ReactNode }) {
-    return (
-      <QueryClientProvider client={qc}>
-        <TRPCProxyContext.Provider value={proxy}>{children}</TRPCProxyContext.Provider>
-      </QueryClientProvider>
-    );
-  }
-  render(<JobsTab timeZone="Europe/Moscow" />, { wrapper: Wrapper });
+  const wrapper = ({ children }: { readonly children: ReactNode }) => (
+    <QueryClientProvider client={qc}>
+      <TRPCProxyContext.Provider value={proxy}>{children}</TRPCProxyContext.Provider>
+    </QueryClientProvider>
+  );
+  render(<JobsTab timeZone="Europe/Moscow" />, { wrapper });
 }

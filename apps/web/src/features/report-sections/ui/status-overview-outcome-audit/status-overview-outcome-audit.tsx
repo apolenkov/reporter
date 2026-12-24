@@ -37,14 +37,52 @@ function supersededText(event: {
   return before;
 }
 
+function AuditEvent({
+  event,
+  t,
+}: {
+  readonly event: StatusOverviewItem["outcomeHistory"][number];
+  readonly t: AppTranslator<"leadOverview">;
+}): JSX.Element {
+  const previous = supersededText(event);
+  return (
+    <li className="break-words">
+      {t("au.eb", {
+        label: outcomeLabel(event.outcome, t),
+        actor: event.actorName,
+        time: auditTimestamp(event.occurredAt),
+      })}
+      {event.reason ? t("au.rS", { reason: event.reason }) : ""}
+      {previous ? t("au.pS", { text: previous }) : ""}
+    </li>
+  );
+}
+
+// The resolution keeps its own audit line whenever history omits its event.
+function UnlistedResolution({
+  item,
+  t,
+}: {
+  readonly item: StatusOverviewItem;
+  readonly t: AppTranslator<"leadOverview">;
+}): JSX.Element | null {
+  const resolution = item.resolution;
+  if (!resolution || item.outcomeHistory.some((event) => event.id === resolution.eventId))
+    return null;
+  return (
+    <li className="break-words">
+      {t("au.rb", {
+        actor: resolution.actorName,
+        time: auditTimestamp(resolution.occurredAt),
+      })}
+    </li>
+  );
+}
+
 export function OutcomeAudit({ item }: { readonly item: StatusOverviewItem }): JSX.Element | null {
   const t = useTranslations("leadOverview");
-  const resolution = item.resolution;
   const events = item.outcomeHistory;
-  if (resolution === null && events.length === 0) return null;
-  // The resolution keeps its own audit line whenever history omits its event.
-  const resolutionListed =
-    resolution !== null && events.some((event) => event.id === resolution.eventId);
+  if (item.resolution === null && events.length === 0) return null;
   return (
     <details className="text-compact text-[var(--color-muted-foreground)]">
       <summary className="flex min-h-[var(--touch-target-min)] cursor-pointer items-center rounded-[var(--radius-sm)] px-1 font-medium text-[var(--color-primary)] hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]">
@@ -52,28 +90,10 @@ export function OutcomeAudit({ item }: { readonly item: StatusOverviewItem }): J
         {events.length > 0 ? <span>{` · ${String(events.length)}`}</span> : null}
       </summary>
       <ul className="space-y-1 px-1 pb-1">
-        {events.map((event) => {
-          const previous = supersededText(event);
-          return (
-            <li key={event.id} className="break-words">
-              {t("au.eb", {
-                label: outcomeLabel(event.outcome, t),
-                actor: event.actorName,
-                time: auditTimestamp(event.occurredAt),
-              })}
-              {event.reason ? t("au.rS", { reason: event.reason }) : ""}
-              {previous ? t("au.pS", { text: previous }) : ""}
-            </li>
-          );
-        })}
-        {resolution && !resolutionListed ? (
-          <li className="break-words">
-            {t("au.rb", {
-              actor: resolution.actorName,
-              time: auditTimestamp(resolution.occurredAt),
-            })}
-          </li>
-        ) : null}
+        {events.map((event) => (
+          <AuditEvent key={event.id} event={event} t={t} />
+        ))}
+        <UnlistedResolution item={item} t={t} />
       </ul>
     </details>
   );

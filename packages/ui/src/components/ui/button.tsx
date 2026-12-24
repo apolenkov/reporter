@@ -91,6 +91,16 @@ function SpinningContent({ children }: Readonly<React.PropsWithChildren>): React
   );
 }
 
+function busyAria(
+  state: Pick<ClickGate, "busy" | "unavailable">,
+  props: Pick<ButtonProps, "aria-busy" | "aria-disabled">,
+): Pick<ButtonProps, "aria-busy" | "aria-disabled"> {
+  return {
+    "aria-busy": state.busy ? true : props["aria-busy"],
+    "aria-disabled": state.unavailable ? true : props["aria-disabled"],
+  };
+}
+
 /**
  * Primary action control; set asChild to render via Slot instead of a button.
  */
@@ -115,8 +125,7 @@ function Button({
       data-size={size}
       className={buttonClassName({ variant, size, className })}
       {...props}
-      aria-busy={busy ? true : props["aria-busy"]}
-      aria-disabled={unavailable ? true : props["aria-disabled"]}
+      {...busyAria({ busy, unavailable }, props)}
       onClick={gatedClick({ busy, unavailable, onClick, onUnavailable })}
     >
       {/* Slot needs the caller's own single child, so asChild never gets the spinner. */}

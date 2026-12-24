@@ -48,46 +48,81 @@ function previouslyChangedFields<T>(
   return changes;
 }
 
+interface CapturePolicy<T> {
+  readonly fields: readonly (keyof T)[];
+  readonly context: readonly (keyof T)[];
+  readonly unfinished: (row: T) => boolean;
+  readonly retained?: readonly RetainedRow<T>[] | undefined;
+}
+
+interface CaptureSources<T> {
+  readonly base: readonly T[];
+  readonly attempted: readonly T[];
+}
+
+function indexRows<T extends Identified>(
+  { base, attempted }: CaptureSources<T>,
+  policy: CapturePolicy<T>,
+) {
+  return {
+    policy,
+    baseById: new Map(base.map((row) => [row.stableId, row])),
+    attemptedById: new Map(attempted.map((row) => [row.stableId, row])),
+    retainedById: new Map(policy.retained?.map((row) => [row.local.stableId, row])),
+    unfinishedAttempts: new Set(attempted.filter(policy.unfinished).map((row) => row.stableId)),
+  };
+}
+
+function isTracked<T extends Identified>(
+  local: T,
+  previous: T | undefined,
+  { policy, unfinishedAttempts, retainedById }: ReturnType<typeof indexRows<T>>,
+): boolean {
+  return (
+    policy.unfinished(local) ||
+    (previous !== undefined && policy.unfinished(previous)) ||
+    unfinishedAttempts.has(local.stableId) ||
+    retainedById.has(local.stableId)
+  );
+}
+
+function editedFields<T extends Identified>(
+  local: T,
+  previous: T | undefined,
+  { policy, attemptedById, retainedById }: ReturnType<typeof indexRows<T>>,
+): Partial<T> {
+  const fields = [...policy.fields, ...policy.context];
+  const changes = {
+    ...changedFields(local, previous, fields),
+    ...changedFields(local, attemptedById.get(local.stableId) ?? previous, fields),
+    ...previouslyChangedFields(local, retainedById.get(local.stableId), fields),
+  };
+  // Parent and stages describe one context; a field-wise merge could invent
+  // two parents or attach locally selected stages to the server's Activity.
+  if (policy.context.some((field) => Object.hasOwn(changes, field))) {
+    for (const field of policy.context) changes[field] = local[field];
+  }
+  return changes;
+}
+
+function retainedRow<T extends Identified>(
+  local: T,
+  index: ReturnType<typeof indexRows<T>>,
+): RetainedRow<T>[] {
+  if (!local.stableId) return [];
+  const previous = index.baseById.get(local.stableId);
+  if (!isTracked(local, previous, index)) return [];
+  const changes = editedFields(local, previous, index);
+  return Object.keys(changes).length > 0 ? [{ local, fields: changes }] : [];
+}
+
 function captureRows<T extends Identified>(
   current: readonly T[],
-  base: readonly T[],
-  attempted: readonly T[],
-  policy: {
-    readonly fields: readonly (keyof T)[];
-    readonly context: readonly (keyof T)[];
-    readonly unfinished: (row: T) => boolean;
-    readonly retained?: readonly RetainedRow<T>[] | undefined;
-  },
+  sources: CaptureSources<T>,
+  policy: CapturePolicy<T>,
 ): readonly RetainedRow<T>[] {
-  const baseById = new Map(base.map((row) => [row.stableId, row]));
-  const attemptedById = new Map(attempted.map((row) => [row.stableId, row]));
-  const retainedById = new Map(policy.retained?.map((row) => [row.local.stableId, row]));
-  const unfinishedAttempts = new Set(
-    attempted.filter(policy.unfinished).map((row) => row.stableId),
-  );
-  return current.flatMap((local) => {
-    if (!local.stableId) return [];
-    const previous = baseById.get(local.stableId);
-    if (
-      !policy.unfinished(local) &&
-      (!previous || !policy.unfinished(previous)) &&
-      !unfinishedAttempts.has(local.stableId) &&
-      !retainedById.has(local.stableId)
-    )
-      return [];
-    const fields = [...policy.fields, ...policy.context];
-    const changes = {
-      ...changedFields(local, previous, fields),
-      ...changedFields(local, attemptedById.get(local.stableId) ?? previous, fields),
-      ...previouslyChangedFields(local, retainedById.get(local.stableId), fields),
-    };
-    // Parent and stages describe one context; a field-wise merge could invent
-    // two parents or attach locally selected stages to the server's Activity.
-    if (policy.context.some((field) => Object.hasOwn(changes, field))) {
-      for (const field of policy.context) changes[field] = local[field];
-    }
-    return Object.keys(changes).length > 0 ? [{ local, fields: changes }] : [];
-  });
+  const index = indexRows(sources, policy);
+  return current.flatMap((local) => retainedRow(local, index));
 }
 
 // The canonical payload producer emits strings/null and Date/null here. Keep
@@ -109,6 +144,18 @@ function formRecords(payload: DraftSaveContent) {
   return { risks, decisions };
 }
 
+const RISK_POLICY: CapturePolicy<Risk> = {
+  fields: ["risk", "impact", "mitigation", "severity"],
+  context: ["projectId", "activityId", "stageNames"],
+  unfinished: (row) => !row.impact.trim() || !row.mitigation.trim(),
+};
+
+const DECISION_POLICY: CapturePolicy<Decision> = {
+  fields: ["text", "impact", "owner", "deadline", "resolvedAt"],
+  context: ["productId", "activityId", "stageNames"],
+  unfinished: (row) => !row.impact.trim(),
+};
+
 export function captureUnfinishedRecords(
   payload: DraftSaveContent,
   base: ReportSectionReadModel,
@@ -119,18 +166,16 @@ export function captureUnfinishedRecords(
   const baseline = formRecords(sectionToDraftPayload(base));
   const attempted = formRecords(attemptedPayload);
   return {
-    risks: captureRows(current.risks, baseline.risks, attempted.risks, {
-      retained: retained?.risks,
-      fields: ["risk", "impact", "mitigation", "severity"],
-      context: ["projectId", "activityId", "stageNames"],
-      unfinished: (row) => !row.impact.trim() || !row.mitigation.trim(),
-    }),
-    decisions: captureRows(current.decisions, baseline.decisions, attempted.decisions, {
-      retained: retained?.decisions,
-      fields: ["text", "impact", "owner", "deadline", "resolvedAt"],
-      context: ["productId", "activityId", "stageNames"],
-      unfinished: (row) => !row.impact.trim(),
-    }),
+    risks: captureRows(
+      current.risks,
+      { base: baseline.risks, attempted: attempted.risks },
+      { ...RISK_POLICY, retained: retained?.risks },
+    ),
+    decisions: captureRows(
+      current.decisions,
+      { base: baseline.decisions, attempted: attempted.decisions },
+      { ...DECISION_POLICY, retained: retained?.decisions },
+    ),
   };
 }
 

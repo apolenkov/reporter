@@ -6,7 +6,6 @@ import {
 
 import type { AppLocale } from "../../../../i18n/config";
 import { createTranslatorFor } from "../../../../i18n/translate";
-import { stageDisplayName } from "../../../../shared/lib/format/stage-label";
 import type { AutosaveState } from "../autosave/autosave-types";
 import { isUnconfirmedCarried } from "../lead-actions/lead-item-actions";
 import type { DraftSaveContent } from "../lead-form-2/lead-section-draft-payload";
@@ -17,13 +16,14 @@ import {
 } from "../lead-form-2/lead-submit-payload";
 import type { Product, RiskEntry } from "../status-overview-next-step/types";
 import { computeCoupling, validateCoupling } from "../status-risk/coupling";
-import { submitSchemaIssueLabel, validationIssueLabel } from "./report-content";
-
-interface LeadSubmitStatusIdentity {
-  readonly id: string;
-  readonly kind: "product" | "activity" | "stage";
-  readonly label: string;
-}
+import {
+  activityPromotions,
+  type LeadSubmitStatusIdentity,
+  projectPromotions,
+  stagePromotions,
+  submitSchemaIssueLabel,
+  validationIssueLabel,
+} from "./report-content";
 
 interface LeadSubmitBlockingIssue {
   readonly id: string;
@@ -141,75 +141,123 @@ function unfinishedRecordIssues(
 
 const MISSING_CURRENT_ITEM = "MISSING_CURRENT_ITEM" as const;
 
-function submissionIssues(
-  input: LeadSubmitReadinessInput,
+/** Schema rejections of the payload, each pointing at its row when the row is known. */
+function submitSchemaIssues(
+  draftPayload: DraftSaveContent,
+  issues: readonly (ValidationIssue & { readonly path: readonly PropertyKey[] })[],
   locale: AppLocale,
 ): LeadSubmitBlockingIssue[] {
-  const draftPayload = input.draftPayload;
-  if (!input.draftSection || !draftPayload) return [];
+  const t = createTranslatorFor(locale, "leadHeader");
+  return issues.map((issue, index) => {
+    const itemIndex = issue.path[0] === "items" ? issue.path[1] : undefined;
+    const item = typeof itemIndex === "number" ? draftPayload.items[itemIndex] : undefined;
+    const identity = item?.stableId ?? item?.id;
+    return {
+      id: `submit-schema:${issue.path.join(".")}:${issue.code}:${index}`,
+      label: submitSchemaIssueLabel(issue, t),
+      ...(item && identity ? { overviewFocus: `edit:${item.type}:${identity}` } : {}),
+    };
+  });
+}
 
-  const unfinished = unfinishedRecordIssues(draftPayload, locale);
-  if (unfinished.length > 0) return unfinished;
+interface ValidationIssue {
+  readonly code: string;
+  readonly message: string;
+}
 
-  const submitInput = submitSectionSchema.safeParse(
-    buildLeadSubmitPayload(draftPayload, input.draftSection.version),
-  );
-  if (!submitInput.success) {
-    const t = createTranslatorFor(locale, "leadHeader");
-    return submitInput.error.issues.map((issue, index) => {
-      const itemIndex = issue.path[0] === "items" ? issue.path[1] : undefined;
-      const item = typeof itemIndex === "number" ? draftPayload.items[itemIndex] : undefined;
-      const identity = item?.stableId ?? item?.id;
-      return {
-        id: `submit-schema:${issue.path.join(".")}:${issue.code}:${index}`,
-        label: submitSchemaIssueLabel(issue, t),
-        ...(item && identity ? { overviewFocus: `edit:${item.type}:${identity}` } : {}),
-      };
-    });
-  }
+type LeadHeaderTranslator = ReturnType<typeof createTranslatorFor<"leadHeader">>;
 
-  const validationIssues = validateSubmitInput(input.draftSection, submitInput.data);
-  const missingCurrentProjectIds = input.draftSection.projects
+interface ValidationRowsContext {
+  readonly issues: readonly ValidationIssue[];
+  readonly t: LeadHeaderTranslator;
+  readonly draftSection: ReportSectionReadModel;
+  readonly draftPayload: DraftSaveContent;
+  readonly missingCurrentProjectIds: readonly string[];
+}
+
+/** Projects the submitted payload leaves without a current item. */
+function currentlessProjectIds(
+  draftSection: ReportSectionReadModel,
+  submitData: Pick<ReturnType<typeof submitSectionSchema.parse>, "items">,
+): string[] {
+  return draftSection.projects
     .filter(
       (project) =>
-        !submitInput.data.items.some(
+        !submitData.items.some(
           (item) => item.projectId === project.projectId && item.type === "current",
         ),
     )
     .map((project) => project.projectId);
-  const t = createTranslatorFor(locale, "leadHeader");
-  return validationIssues.flatMap((issue, index) => {
-    if (issue.code !== "UNCONFIRMED_CARRIED_ITEM") {
-      const missingCurrentIndex = validationIssues
-        .slice(0, index)
-        .filter((candidate) => candidate.code === "MISSING_CURRENT_ITEM").length;
-      const missingCurrentProjectId =
-        issue.code === MISSING_CURRENT_ITEM
-          ? missingCurrentProjectIds[missingCurrentIndex]
-          : undefined;
-      const project = input.draftSection?.projects.find(
-        (candidate) => candidate.projectId === missingCurrentProjectId,
-      );
-      return [
-        {
-          id: `submit-validation:${issue.code}:${index}`,
-          label: validationIssueLabel(issue, project?.projectName, t),
-          ...(missingCurrentProjectId
-            ? {
-                overviewFocus: `add:product:${missingCurrentProjectId}`,
-              }
-            : {}),
-        },
-      ];
-    }
-    return draftPayload.items.filter(isUnconfirmedCarried).map((item, itemIndex) => {
-      const identity = item.stableId ?? item.id;
-      return {
-        id: `submit-validation:${issue.code}:${identity ?? String(itemIndex)}`,
-        label: t("readiness.reviewItem", { text: item.text }),
-        ...(identity ? { overviewFocus: `confirm:current:${identity}` } : {}),
-      };
-    });
+}
+
+/** Every carried item that lacks its confirmation becomes a row of its own. */
+function unconfirmedCarriedRows(
+  items: DraftSaveContent["items"],
+  t: LeadHeaderTranslator,
+): LeadSubmitBlockingIssue[] {
+  return items.filter(isUnconfirmedCarried).map((item, itemIndex) => {
+    const identity = item.stableId ?? item.id;
+    return {
+      id: `submit-validation:UNCONFIRMED_CARRIED_ITEM:${identity ?? String(itemIndex)}`,
+      label: t("readiness.reviewItem", { text: item.text }),
+      ...(identity ? { overviewFocus: `confirm:current:${identity}` } : {}),
+    };
+  });
+}
+
+/** One validation row: its label, plus the add focus for a missing current item. */
+function validationIssueRow(
+  issue: ValidationIssue,
+  index: number,
+  context: ValidationRowsContext,
+): LeadSubmitBlockingIssue {
+  const earlierMissing = context.issues
+    .slice(0, index)
+    .filter((candidate) => candidate.code === MISSING_CURRENT_ITEM).length;
+  const missingCurrentProjectId =
+    issue.code === MISSING_CURRENT_ITEM
+      ? context.missingCurrentProjectIds[earlierMissing]
+      : undefined;
+  const project = context.draftSection.projects.find(
+    (candidate) => candidate.projectId === missingCurrentProjectId,
+  );
+  return {
+    id: `submit-validation:${issue.code}:${index}`,
+    label: validationIssueLabel(issue, project?.projectName, context.t),
+    ...(missingCurrentProjectId ? { overviewFocus: `add:product:${missingCurrentProjectId}` } : {}),
+  };
+}
+
+/** One row per validation issue; unconfirmed carried items become one row each. */
+function validationIssueRows(context: ValidationRowsContext): LeadSubmitBlockingIssue[] {
+  return context.issues.flatMap((issue, index) =>
+    issue.code === "UNCONFIRMED_CARRIED_ITEM"
+      ? unconfirmedCarriedRows(context.draftPayload.items, context.t)
+      : [validationIssueRow(issue, index, context)],
+  );
+}
+
+function submissionIssues(
+  input: LeadSubmitReadinessInput,
+  locale: AppLocale,
+): LeadSubmitBlockingIssue[] {
+  const { draftSection, draftPayload } = input;
+  if (!draftSection || !draftPayload) return [];
+
+  const unfinished = unfinishedRecordIssues(draftPayload, locale);
+  if (unfinished.length > 0) return unfinished;
+  const submitInput = submitSectionSchema.safeParse(
+    buildLeadSubmitPayload(draftPayload, draftSection.version),
+  );
+  if (!submitInput.success) {
+    return submitSchemaIssues(draftPayload, submitInput.error.issues, locale);
+  }
+  return validationIssueRows({
+    issues: validateSubmitInput(draftSection, submitInput.data),
+    t: createTranslatorFor(locale, "leadHeader"),
+    draftSection,
+    draftPayload,
+    missingCurrentProjectIds: currentlessProjectIds(draftSection, submitInput.data),
   });
 }
 
@@ -220,65 +268,6 @@ function statusLabelMaps(input: LeadSubmitReadinessInput) {
     stages: new Map(input.stages.map((item) => [`${item.projectId}:${item.stageId}`, item.name])),
   };
 }
-function projectPromotions(
-  input: LeadSubmitReadinessInput,
-  labels: ReadonlyMap<string, string>,
-  locale: AppLocale,
-): LeadSubmitStatusIdentity[] {
-  const t = createTranslatorFor(locale, "leadHeader");
-  return (input.draftPayload?.projectStatuses ?? []).flatMap((status) =>
-    status.status == null
-      ? [
-          {
-            id: `product:${status.projectId}`,
-            kind: "product" as const,
-            label: labels.get(status.projectId) ?? t("readiness.unnamedProduct"),
-          },
-        ]
-      : [],
-  );
-}
-
-function activityPromotions(
-  input: LeadSubmitReadinessInput,
-  labels: ReadonlyMap<string, string>,
-  locale: AppLocale,
-): LeadSubmitStatusIdentity[] {
-  const t = createTranslatorFor(locale, "leadHeader");
-  return (input.draftPayload?.activityStatuses ?? []).flatMap((status) =>
-    status.status == null
-      ? [
-          {
-            id: `activity:${status.activityId}`,
-            kind: "activity" as const,
-            label: labels.get(status.activityId) ?? t("readiness.unnamedActivity"),
-          },
-        ]
-      : [],
-  );
-}
-
-function stagePromotions(
-  input: LeadSubmitReadinessInput,
-  labels: Pick<ReturnType<typeof statusLabelMaps>, "products" | "stages">,
-  locale: AppLocale,
-): LeadSubmitStatusIdentity[] {
-  const t = createTranslatorFor(locale, "leadHeader");
-  return (input.draftPayload?.stageStatuses ?? []).flatMap((status) => {
-    if (status.status != null) return [];
-    const product = labels.products.get(status.projectId) ?? t("readiness.unnamedProduct");
-    const rawStage = labels.stages.get(`${status.projectId}:${status.stageId}`);
-    const stage =
-      rawStage == null ? t("readiness.unnamedStage") : stageDisplayName(rawStage, locale);
-    return [
-      {
-        id: `stage:${status.projectId}:${status.stageId}`,
-        kind: "stage" as const,
-        label: `${product} / ${stage}`,
-      },
-    ];
-  });
-}
 
 export function deriveLeadSubmitReadiness(
   input: LeadSubmitReadinessInput,
@@ -287,9 +276,9 @@ export function deriveLeadSubmitReadiness(
   const t = createTranslatorFor(locale, "leadHeader");
   const labels = statusLabelMaps(input);
   const willAutoPromote = [
-    ...projectPromotions(input, labels.products, locale),
-    ...activityPromotions(input, labels.activities, locale),
-    ...stagePromotions(input, labels, locale),
+    ...projectPromotions(input.draftPayload, labels.products, locale),
+    ...activityPromotions(input.draftPayload, labels.activities, locale),
+    ...stagePromotions(input.draftPayload, labels, locale),
   ];
   const blockingIssues = [
     ...(input.draftPayload ? [] : [{ id: "missing-draft", label: t("readiness.missingDraft") }]),

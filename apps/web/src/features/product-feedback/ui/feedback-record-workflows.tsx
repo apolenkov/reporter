@@ -22,71 +22,121 @@ interface WorkflowProps {
   readonly onDelete?: ((id: string) => Promise<void>) | undefined;
 }
 
-export function FeedbackRecordWorkflows({
-  item,
-  onEdit,
-  onReply,
-  onDismiss,
-  onDelete,
-}: WorkflowProps): JSX.Element {
-  const t = useTranslations("headFeedback");
-  const tc = useTranslations("common");
+interface Workflows {
+  readonly active: WorkflowKind | null;
+  readonly close: () => void;
+  readonly toggle: (kind: WorkflowKind) => (event: MouseEvent<HTMLButtonElement>) => void;
+  readonly open: (kind: WorkflowKind) => (event: MouseEvent<HTMLButtonElement>) => void;
+}
+
+function useActiveWorkflow(): Workflows {
   const [active, setActive] = useState<WorkflowKind | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
-  const open = (kind: WorkflowKind, toggle: boolean, event: MouseEvent<HTMLButtonElement>) => {
-    triggerRef.current = event.currentTarget;
-    setActive((current) => (toggle && current === kind ? null : kind));
+  const show = (next: (current: WorkflowKind | null) => WorkflowKind | null) => {
+    return (event: MouseEvent<HTMLButtonElement>) => {
+      triggerRef.current = event.currentTarget;
+      setActive(next);
+    };
   };
   const close = () => {
     setActive(null);
     requestAnimationFrame(() => triggerRef.current?.focus());
   };
+  return {
+    active,
+    close,
+    toggle: (kind: WorkflowKind) => show((current) => (current === kind ? null : kind)),
+    open: (kind: WorkflowKind) => show(() => kind),
+  };
+}
+
+interface WorkflowPartProps extends WorkflowProps {
+  readonly workflows: Workflows;
+}
+
+function EditButton({ item, workflows }: WorkflowPartProps) {
+  const tc = useTranslations("common");
+  return (
+    <WorkflowToggleButton
+      active={workflows.active === "edit"}
+      controlsId={`feedback-edit-${item.id}`}
+      onOpen={workflows.toggle("edit")}
+    >
+      {tc("actions.edit")}
+    </WorkflowToggleButton>
+  );
+}
+
+function ReplyButton({ item, workflows }: WorkflowPartProps) {
+  const t = useTranslations("headFeedback");
+  return (
+    <WorkflowToggleButton
+      active={workflows.active === "reply"}
+      controlsId={`feedback-reply-${item.id}`}
+      onOpen={workflows.toggle("reply")}
+    >
+      {t("workflows.reply")}
+    </WorkflowToggleButton>
+  );
+}
+
+function DismissButton({ item, workflows }: WorkflowPartProps) {
+  const t = useTranslations("headFeedback");
+  return (
+    <WorkflowToggleButton
+      active={workflows.active === "dismiss"}
+      controlsId={`feedback-dismiss-${item.id}`}
+      danger
+      onOpen={workflows.open("dismiss")}
+    >
+      {t("workflows.dismiss")}
+    </WorkflowToggleButton>
+  );
+}
+
+function WorkflowButtons(props: WorkflowPartProps) {
   return (
     <>
-      {onEdit ? (
-        <WorkflowToggleButton
-          active={active === "edit"}
-          controlsId={`feedback-edit-${item.id}`}
-          onOpen={(event) => open("edit", true, event)}
-        >
-          {tc("actions.edit")}
-        </WorkflowToggleButton>
-      ) : null}
-      {onReply ? (
-        <WorkflowToggleButton
-          active={active === "reply"}
-          controlsId={`feedback-reply-${item.id}`}
-          onOpen={(event) => open("reply", true, event)}
-        >
-          {t("workflows.reply")}
-        </WorkflowToggleButton>
-      ) : null}
-      {onDismiss ? (
-        <WorkflowToggleButton
-          active={active === "dismiss"}
-          controlsId={`feedback-dismiss-${item.id}`}
-          danger
-          onOpen={(event) => open("dismiss", false, event)}
-        >
-          {t("workflows.dismiss")}
-        </WorkflowToggleButton>
-      ) : null}
-      <DeleteWorkflow
-        active={active === "delete"}
-        item={item}
-        onDelete={onDelete}
-        onOpen={(event) => open("delete", false, event)}
-        onCancel={close}
-      />
+      {props.onEdit ? <EditButton {...props} /> : null}
+      {props.onReply ? <ReplyButton {...props} /> : null}
+      {props.onDismiss ? <DismissButton {...props} /> : null}
+    </>
+  );
+}
+
+function TextWorkflowForm({ item, onEdit, onReply, workflows }: WorkflowPartProps) {
+  const { active, close } = workflows;
+  return (
+    <>
       {active === "edit" && onEdit ? (
         <FeedbackEditForm key={item.id} item={item} onEdit={onEdit} onCancel={close} />
       ) : null}
       {active === "reply" && onReply ? (
         <FeedbackReplyForm item={item} onReply={onReply} onCancel={close} />
       ) : null}
-      {active === "dismiss" && onDismiss ? (
-        <FeedbackDismissForm item={item} onDismiss={onDismiss} onCancel={close} />
-      ) : null}
+    </>
+  );
+}
+
+function DismissWorkflowForm({ item, onDismiss, workflows }: WorkflowPartProps) {
+  if (workflows.active !== "dismiss" || !onDismiss) return null;
+  return <FeedbackDismissForm item={item} onDismiss={onDismiss} onCancel={workflows.close} />;
+}
+
+export function FeedbackRecordWorkflows(props: WorkflowProps): JSX.Element {
+  const workflows = useActiveWorkflow();
+  return (
+    <>
+      <WorkflowButtons {...props} workflows={workflows} />
+      <DeleteWorkflow
+        active={workflows.active === "delete"}
+        item={props.item}
+        onDelete={props.onDelete}
+        onOpen={workflows.open("delete")}
+        onCancel={workflows.close}
+      />
+      <TextWorkflowForm {...props} workflows={workflows} />
+      <DismissWorkflowForm {...props} workflows={workflows} />
     </>
   );
 }

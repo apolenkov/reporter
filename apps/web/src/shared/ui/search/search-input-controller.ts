@@ -45,6 +45,12 @@ export interface SearchController {
 const RESULT_LIMIT = 20;
 const RESULT_STALE_MS = 30_000;
 
+// Defensive: the server already excludes project hits for a viewer; drop
+// any that slip through so a viewer never sees a product dead-end row.
+function withoutProjects(all: readonly SearchHit[]): readonly SearchHit[] {
+  return all.filter((hit) => hit.type !== "project");
+}
+
 function useSearchHits(q: string, scope: SearchScope, isViewer: boolean) {
   const trpc = useTRPC();
   const debouncedQ = useDebouncedValue(q.trim(), DEBOUNCE_MS);
@@ -60,11 +66,9 @@ function useSearchHits(q: string, scope: SearchScope, isViewer: boolean) {
     staleTime: RESULT_STALE_MS,
   });
 
-  const hits = useMemo<readonly SearchHit[]>(() => {
+  const hits = useMemo(() => {
     const all = data?.hits ?? [];
-    // Defensive: the server already excludes project hits for a viewer; drop
-    // any that slip through so a viewer never sees a product dead-end row.
-    return isViewer ? all.filter((hit) => hit.type !== "project") : all;
+    return isViewer ? withoutProjects(all) : all;
   }, [data, isViewer]);
 
   return {
@@ -94,6 +98,22 @@ function activeTargetUrl(args: KeyDownArgs): string | null {
   return target.kind === "navigable" ? target.url : null;
 }
 
+function handleListKey(e: React.KeyboardEvent<HTMLInputElement>, args: KeyDownArgs): void {
+  if (e.key === "ArrowDown") {
+    e.preventDefault();
+    args.moveActive(1);
+  } else if (e.key === "ArrowUp") {
+    e.preventDefault();
+    args.moveActive(-1);
+  } else if (e.key === "Enter") {
+    const targetUrl = activeTargetUrl(args);
+    if (targetUrl) {
+      e.preventDefault();
+      args.navigateTo(targetUrl);
+    }
+  }
+}
+
 // Escape always clears; arrows and Enter only act on an open, non-empty list.
 function keyDownHandler(args: KeyDownArgs) {
   return (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -103,19 +123,7 @@ function keyDownHandler(args: KeyDownArgs) {
       return;
     }
     if (!args.open || args.hits.length === 0) return;
-    if (e.key === "ArrowDown") {
-      e.preventDefault();
-      args.moveActive(1);
-    } else if (e.key === "ArrowUp") {
-      e.preventDefault();
-      args.moveActive(-1);
-    } else if (e.key === "Enter") {
-      const targetUrl = activeTargetUrl(args);
-      if (targetUrl) {
-        e.preventDefault();
-        args.navigateTo(targetUrl);
-      }
-    }
+    handleListKey(e, args);
   };
 }
 
@@ -132,7 +140,9 @@ function useActiveSelection(hits: readonly SearchHit[]): ActiveSelectionControls
 
   return {
     activeIndex: active?.hits === hits ? active.index : 0,
-    setActiveIndex: (idx: number) => setActive({ hits, index: idx }),
+    setActiveIndex: (idx: number) => {
+      setActive({ hits, index: idx });
+    },
     moveActive: (delta: number) => {
       setActive((prev) => {
         const current = prev?.hits === hits ? prev.index : 0;
@@ -143,26 +153,22 @@ function useActiveSelection(hits: readonly SearchHit[]): ActiveSelectionControls
   };
 }
 
-export function useSearchController(scope: SearchScope): SearchController {
-  const router = useRouter();
-  const { user } = useSession();
-  const isViewer = isViewerRole(user?.role ?? null);
+interface SearchSurfaceArgs {
+  readonly open: boolean;
+  readonly setOpen: (value: boolean) => void;
+  readonly router: ReturnType<typeof useRouter>;
+}
 
-  const [q, setQ] = useState("");
-  const [open, setOpen] = useState(false);
-
-  const { enabled, hits, omissions, isError, isFetching, retry } = useSearchHits(
-    q,
-    scope,
-    isViewer,
-  );
+// The popover closes on an outside pointer, on focus leaving it and on navigation.
+function useSearchSurface({ open, setOpen, router }: SearchSurfaceArgs) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   useDismissOnOutsidePointer({
     open,
     refs: [containerRef],
-    onDismiss: () => setOpen(false),
+    onDismiss: () => {
+      setOpen(false);
+    },
   });
-  const { activeIndex, setActiveIndex, moveActive } = useActiveSelection(hits);
 
   const navigateTo = (url: string) => {
     setOpen(false);
@@ -176,34 +182,35 @@ export function useSearchController(scope: SearchScope): SearchController {
     }
   };
 
-  return {
-    q,
-    setQ,
+  return { containerRef, navigateTo, handleBlur };
+}
+
+function useSearchKeyboard(args: Omit<KeyDownArgs, "activeIndex" | "moveActive">) {
+  const { activeIndex, setActiveIndex, moveActive } = useActiveSelection(args.hits);
+  const handleKeyDown = keyDownHandler({ ...args, activeIndex, moveActive });
+  return { activeIndex, setActiveIndex, handleKeyDown };
+}
+
+export function useSearchController(scope: SearchScope): SearchController {
+  const router = useRouter();
+  const { user } = useSession();
+  const isViewer = isViewerRole(user?.role ?? null);
+
+  const [q, setQ] = useState("");
+  const [open, setOpen] = useState(false);
+
+  const search = useSearchHits(q, scope, isViewer);
+  const surface = useSearchSurface({ open, setOpen, router });
+  const keyboard = useSearchKeyboard({
+    hits: search.hits,
     open,
-    setOpen,
-    containerRef,
-    enabled,
-    hits,
-    omissions,
-    isError,
-    isFetching,
     isViewer,
-    retry,
-    activeIndex,
-    setActiveIndex,
-    handleKeyDown: keyDownHandler({
-      hits,
-      open,
-      activeIndex,
-      isViewer,
-      clear: () => {
-        setQ("");
-        setOpen(false);
-      },
-      moveActive,
-      navigateTo,
-    }),
-    handleBlur,
-    navigateTo,
-  };
+    navigateTo: surface.navigateTo,
+    clear: () => {
+      setQ("");
+      setOpen(false);
+    },
+  });
+
+  return { q, setQ, open, setOpen, isViewer, ...search, ...surface, ...keyboard };
 }

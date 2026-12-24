@@ -1,6 +1,5 @@
 import { TRPCClientError, type TRPCClientRuntime } from "@trpc/client";
 import { observable } from "@trpc/server/observable";
-import { ADMIN_RECORD_CHANGED_MESSAGE } from "@weeklyreport/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { beginSessionTransition } from "../auth/session-transition";
@@ -8,8 +7,6 @@ import {
   createAuthRedirectHandler,
   createAuthRedirectLink,
   createSessionTransitionLink,
-  isConflictError,
-  isRecordChangedError,
 } from "./trpc";
 
 // ---------------------------------------------------------------------------
@@ -39,10 +36,10 @@ function makeServerError(): TRPCClientError<never> {
 // window.location stubs
 // ---------------------------------------------------------------------------
 
-let assignSpy: ReturnType<typeof vi.fn>;
+const assignSpy = vi.fn();
 
 function stubLocation(pathname: string, search = "") {
-  assignSpy = vi.fn();
+  assignSpy.mockReset();
   const fakeLocation = {
     pathname,
     search,
@@ -53,7 +50,7 @@ function stubLocation(pathname: string, search = "") {
 }
 
 beforeEach(() => {
-  assignSpy = vi.fn();
+  assignSpy.mockReset();
 });
 
 afterEach(() => {
@@ -261,45 +258,5 @@ describe("createSessionTransitionLink — observable seam", () => {
     transition?.finish();
 
     expect(upstreamSubscribed).not.toHaveBeenCalled();
-  });
-});
-
-// ---------------------------------------------------------------------------
-// isConflictError — optimistic-lock 409 detection
-// ---------------------------------------------------------------------------
-
-function makeConflictError(
-  data: { code?: string; httpStatus?: number } = { code: "CONFLICT" },
-): TRPCClientError<never> {
-  const err = new TRPCClientError<never>("stale");
-  Object.defineProperty(err, "data", { value: data, configurable: true });
-  return err;
-}
-
-describe("isConflictError", () => {
-  it("is true for a tRPC CONFLICT code", () => {
-    expect(isConflictError(makeConflictError({ code: "CONFLICT" }))).toBe(true);
-  });
-
-  it("is true for HTTP 409 even without the code", () => {
-    expect(isConflictError(makeConflictError({ httpStatus: 409 }))).toBe(true);
-  });
-
-  it("is false for other tRPC error codes", () => {
-    expect(isConflictError(makeConflictError({ code: "BAD_REQUEST" }))).toBe(false);
-  });
-
-  it("is false for plain Errors and non-error values", () => {
-    expect(isConflictError(new Error("conflict"))).toBe(false);
-    expect(isConflictError(null)).toBe(false);
-    expect(isConflictError({ data: { code: "CONFLICT" } })).toBe(false);
-  });
-});
-
-describe("isRecordChangedError", () => {
-  it("matches only the stable server message", () => {
-    expect(isRecordChangedError(new Error(ADMIN_RECORD_CHANGED_MESSAGE))).toBe(true);
-    expect(isRecordChangedError(new Error("other conflict"))).toBe(false);
-    expect(isRecordChangedError(null)).toBe(false);
   });
 });

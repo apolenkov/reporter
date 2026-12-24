@@ -58,44 +58,72 @@ function LeadNotice({
   );
 }
 
-function ActivitySummary({
-  activity,
-  groupName,
-  users,
-  isExpanded,
-  onToggleExpand,
-  toggleId,
-  panelId,
-}: {
+interface LeadsDisclosureProps {
   readonly activity: ProjectActivity;
-  readonly groupName: string;
-  readonly users: readonly AdminUserView[];
   readonly isExpanded: boolean;
   readonly onToggleExpand: (id: string) => void;
   readonly toggleId: string;
   readonly panelId: string;
-}) {
+}
+
+function ExpandLeadsButton({
+  activity,
+  isExpanded,
+  onToggleExpand,
+  toggleId,
+  panelId,
+}: LeadsDisclosureProps) {
+  const t = useTranslations("adminCore");
+  return (
+    <Button
+      variant="bare"
+      id={toggleId}
+      type="button"
+      onClick={() => {
+        onToggleExpand(activity.id);
+      }}
+      className="flex h-7 w-7 max-md:min-h-[var(--touch-target-min)] max-md:min-w-[var(--touch-target-min)] shrink-0 items-center justify-center rounded-full text-[var(--color-muted-foreground)] transition-colors hover:bg-[var(--color-muted)]"
+      aria-label={
+        isExpanded
+          ? t("activities.collapseLeadsAria", { name: activity.name })
+          : t("activities.expandLeadsAria", { name: activity.name })
+      }
+      aria-expanded={isExpanded}
+      aria-controls={panelId}
+    >
+      <RotatingChevron expanded={isExpanded} />
+    </Button>
+  );
+}
+
+function ActivityLinks({ activity }: { readonly activity: ProjectActivity }) {
   const t = useTranslations("adminCore");
   const linkedNames = activity.linkedProducts.map((link) => link.productName).join(", ");
+  return (
+    <span className="block break-words hyphens-auto text-xs text-[var(--color-muted-foreground)]">
+      {linkedNames
+        ? t("activities.linkedProducts", { names: linkedNames })
+        : t("activities.noLinkedProducts")}
+      {activity.jiraAccounts.length > 0
+        ? t("activities.jiraSuffix", { accounts: activity.jiraAccounts.join(", ") })
+        : ""}
+    </span>
+  );
+}
 
+function ActivitySummary({
+  groupName,
+  users,
+  ...disclosure
+}: LeadsDisclosureProps & {
+  readonly groupName: string;
+  readonly users: readonly AdminUserView[];
+}) {
+  const t = useTranslations("adminCore");
+  const { activity } = disclosure;
   return (
     <div className="flex min-w-0 flex-1 flex-wrap items-start gap-x-3 gap-y-1">
-      <Button
-        variant="bare"
-        id={toggleId}
-        type="button"
-        onClick={() => onToggleExpand(activity.id)}
-        className="flex h-7 w-7 max-md:min-h-[var(--touch-target-min)] max-md:min-w-[var(--touch-target-min)] shrink-0 items-center justify-center rounded-full text-[var(--color-muted-foreground)] transition-colors hover:bg-[var(--color-muted)]"
-        aria-label={
-          isExpanded
-            ? t("activities.collapseLeadsAria", { name: activity.name })
-            : t("activities.expandLeadsAria", { name: activity.name })
-        }
-        aria-expanded={isExpanded}
-        aria-controls={panelId}
-      >
-        <RotatingChevron expanded={isExpanded} />
-      </Button>
+      <ExpandLeadsButton {...disclosure} />
       <div className="min-w-0 grow basis-40 space-y-1">
         <div className="break-words hyphens-auto text-sm font-semibold text-[var(--color-foreground)]">
           {activity.name}
@@ -106,32 +134,33 @@ function ActivitySummary({
           </span>
           <LeadNotice activity={activity} users={users} />
         </div>
-        <span className="block break-words hyphens-auto text-xs text-[var(--color-muted-foreground)]">
-          {linkedNames
-            ? t("activities.linkedProducts", { names: linkedNames })
-            : t("activities.noLinkedProducts")}
-          {activity.jiraAccounts.length > 0
-            ? t("activities.jiraSuffix", { accounts: activity.jiraAccounts.join(", ") })
-            : ""}
-        </span>
+        <ActivityLinks activity={activity} />
       </div>
     </div>
   );
 }
 
-function ActivityRowActions({
-  activity,
-  onEdit,
-  onArchive,
-  isArchiving,
-}: {
-  readonly activity: ProjectActivity;
-  readonly onEdit: (activity: ProjectActivity) => void;
-  readonly onArchive: (activity: ProjectActivity, trigger?: HTMLButtonElement) => void;
-  readonly isArchiving: boolean;
-}) {
+type ActivityActionsProps = Pick<
+  ActiveActivityRowProps,
+  "activity" | "onEdit" | "onArchive" | "isArchiving"
+>;
+
+function archiveItem({ activity, onArchive, isArchiving }: ActivityActionsProps, label: string) {
+  return {
+    key: "archive",
+    label,
+    testId: `archive-activity-${activity.id}`,
+    disabled: isArchiving,
+    onSelect: (trigger?: HTMLButtonElement) => {
+      onArchive(activity, trigger);
+    },
+  };
+}
+
+function ActivityRowActions(props: ActivityActionsProps) {
   const t = useTranslations("adminCore");
   const common = useTranslations("common");
+  const { activity, onEdit } = props;
   return (
     <div className="md:shrink-0">
       <RowActions
@@ -139,69 +168,55 @@ function ActivityRowActions({
         menuTestId={`activity-row-menu-${activity.id}`}
         edit={{
           ariaLabel: t("activities.editAria", { name: activity.name }),
-          onClick: () => onEdit(activity),
-        }}
-        items={[
-          {
-            key: "archive",
-            label: common("actions.archive"),
-            testId: `archive-activity-${activity.id}`,
-            disabled: isArchiving,
-            onSelect: (trigger) => onArchive(activity, trigger),
+          onClick: () => {
+            onEdit(activity);
           },
-        ]}
+        }}
+        items={[archiveItem(props, common("actions.archive"))]}
       />
     </div>
   );
 }
 
-export function ActiveActivityRow({
+function LeadsPanel({
   activity,
-  groupName,
   users,
   isExpanded,
-  onToggleExpand,
-  onEdit,
-  onArchive,
-  isArchiving,
-}: ActiveActivityRowProps): JSX.Element {
-  const toggleId = `admin-activity-${activity.id}-lead-attachments-toggle`;
-  const panelId = `admin-activity-${activity.id}-lead-attachments-panel`;
+  toggleId,
+  panelId,
+}: Pick<ActiveActivityRowProps, "activity" | "users" | "isExpanded"> & {
+  readonly toggleId: string;
+  readonly panelId: string;
+}) {
+  return (
+    <div
+      id={panelId}
+      role="region"
+      aria-labelledby={toggleId}
+      aria-hidden={!isExpanded}
+      className="grid transition-[grid-template-rows] duration-300 motion-reduce:transition-none"
+      style={{ gridTemplateRows: isExpanded ? "1fr" : "0fr" }}
+    >
+      <div className="min-h-0 overflow-hidden">
+        <div className="border-t border-[var(--color-border)] px-4 pb-4 pt-3">
+          {isExpanded && <ActivityLeadsEditor activity={activity} users={users} />}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function ActiveActivityRow(props: ActiveActivityRowProps): JSX.Element {
+  const toggleId = `admin-activity-${props.activity.id}-lead-attachments-toggle`;
+  const panelId = `admin-activity-${props.activity.id}-lead-attachments-panel`;
 
   return (
     <div className="rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-card)] transition-shadow hover:shadow-sm">
       <div className="flex flex-col gap-3 px-4 py-3 md:flex-row md:items-center md:justify-between">
-        <ActivitySummary
-          activity={activity}
-          groupName={groupName}
-          users={users}
-          isExpanded={isExpanded}
-          onToggleExpand={onToggleExpand}
-          toggleId={toggleId}
-          panelId={panelId}
-        />
-        <ActivityRowActions
-          activity={activity}
-          onEdit={onEdit}
-          onArchive={onArchive}
-          isArchiving={isArchiving}
-        />
+        <ActivitySummary {...props} toggleId={toggleId} panelId={panelId} />
+        <ActivityRowActions {...props} />
       </div>
-
-      <div
-        id={panelId}
-        role="region"
-        aria-labelledby={toggleId}
-        aria-hidden={!isExpanded}
-        className="grid transition-[grid-template-rows] duration-300 motion-reduce:transition-none"
-        style={{ gridTemplateRows: isExpanded ? "1fr" : "0fr" }}
-      >
-        <div className="min-h-0 overflow-hidden">
-          <div className="border-t border-[var(--color-border)] px-4 pb-4 pt-3">
-            {isExpanded && <ActivityLeadsEditor activity={activity} users={users} />}
-          </div>
-        </div>
-      </div>
+      <LeadsPanel {...props} toggleId={toggleId} panelId={panelId} />
     </div>
   );
 }

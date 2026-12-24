@@ -194,11 +194,15 @@ describe("useLeadFormAutosave", () => {
     expect(result.current.currentPayloadMatchesSavedBaseline).toBe(false);
 
     // A refetch adopting N, unlike disabling writes, proves it is saved.
-    act(() => result.current.adoptBaseline(encodeDraftSaveComparisonKey(edited), "read"));
+    act(() => {
+      result.current.adoptBaseline(encodeDraftSaveComparisonKey(edited), "read");
+    });
     expect(result.current.currentPayloadMatchesSavedBaseline).toBe(true);
     expect(calls).toHaveLength(1);
     rerender({ payload: null, enabled: false });
-    act(() => result.current.primeBaseline(""));
+    act(() => {
+      result.current.primeBaseline("");
+    });
     expect(result.current.currentPayloadMatchesSavedBaseline).toBe(false);
     expect(calls).toHaveLength(1);
   });

@@ -132,6 +132,16 @@ describe("formatPeriodRange", () => {
       formatPeriodRange(new Date("2026-04-30T23:30:00.000Z"), new Date("2026-05-01T00:30:00.000Z")),
     ).toBe("Apr 30–May 1");
   });
+
+  it("shows each day with its own month in a Russian range across two months", () => {
+    expect(
+      formatPeriodRange(
+        new Date("2026-05-25T00:00:00.000Z"),
+        new Date("2026-06-01T00:00:00.000Z"),
+        "ru",
+      ),
+    ).toBe("25 мая — 1 июн.");
+  });
 });
 
 describe("formatPeriodLabel", () => {

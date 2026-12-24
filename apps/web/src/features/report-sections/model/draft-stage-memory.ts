@@ -1,7 +1,16 @@
 import type { ReportSectionReadModel } from "@weeklyreport/shared";
 
+import {
+  type PendingStage,
+  type PersistedRecordIdentity,
+  type PersistedStageRecords,
+  settlePendingChoices,
+} from "./lead-form/draft/draft-stage-settlement";
 import { applyDraftPatch, type DraftPatch } from "./lead-form/draft/lead-form-draft-patch";
-import { applyCreatedRecordPatch } from "./lead-form/draft/lead-form-draft-record";
+import {
+  applyCreatedRecordPatch,
+  type CreatedRecordPatch,
+} from "./lead-form/draft/lead-form-draft-record";
 
 // One record's stage choice made in this draft: the draft row it belongs to,
 // the record's parent, and the stages the lead left selected.
@@ -11,29 +20,6 @@ export interface SavedStageSelection {
   readonly recordId: string;
   readonly productId: string | null | undefined;
   readonly stageNames: readonly string[];
-}
-
-// The accepted server section, narrowed to what confirming a choice needs.
-interface PersistedStageRecords {
-  readonly items: readonly Pick<
-    ReportSectionReadModel["items"][number],
-    "id" | "projectId" | "stageNames"
-  >[];
-  readonly risks: readonly Pick<
-    ReportSectionReadModel["risks"][number],
-    "id" | "projectId" | "stageNames"
-  >[];
-  readonly decisions: readonly Pick<
-    ReportSectionReadModel["decisions"][number],
-    "id" | "productId" | "stageNames"
-  >[];
-}
-
-// This accepted save's draft-row to server-row mapping. A row absent here was
-// not part of the save, so it can confirm nobody's pending choice.
-interface PersistedRecordIdentity {
-  readonly clientId: string;
-  readonly serverId: string;
 }
 
 // Per-draft memory of the last stage a record save persisted, so the next
@@ -57,31 +43,6 @@ export interface DraftStageMemory {
   ): void;
 }
 
-interface PendingStage {
-  readonly productId: string;
-  readonly stageName: string;
-}
-
-// The same pending choice, moved from the draft row the save was made for to
-// the server row that save created.
-interface PendingRekey {
-  readonly from: string;
-  readonly to: string;
-  readonly stage: PendingStage;
-}
-
-interface PendingConfirmation {
-  readonly recordId: string;
-  readonly stage: PendingStage;
-}
-
-// What one accepted save does to the pending choices.
-interface PendingSettlement {
-  readonly confirmed: readonly PendingConfirmation[];
-  readonly dropped: readonly string[];
-  readonly rekeyed: readonly PendingRekey[];
-}
-
 function singletonOf(selection: SavedStageSelection): {
   readonly recordId: string;
   readonly productId: string;
@@ -99,70 +60,41 @@ function sameStageSet(left: readonly string[], right: readonly string[]): boolea
   return left.length === right.length && left.every((stage) => right.includes(stage));
 }
 
-interface ConfirmedTarget {
-  readonly serverId: string;
-  readonly productId: string;
-  readonly stageName: string;
-}
-
-function recordConfirms(
-  record: {
-    readonly id?: string | undefined;
-    readonly stageNames: readonly string[];
-  },
-  parentId: string | null | undefined,
-  target: ConfirmedTarget,
-): boolean {
-  return (
-    record.id === target.serverId &&
-    parentId === target.productId &&
-    record.stageNames.length === 1 &&
-    record.stageNames[0] === target.stageName
-  );
-}
-
-function sectionHasSingleton(section: PersistedStageRecords, target: ConfirmedTarget): boolean {
-  return (
-    section.items.some((item) => recordConfirms(item, item.projectId, target)) ||
-    section.risks.some((risk) => recordConfirms(risk, risk.projectId, target)) ||
-    section.decisions.some((decision) => recordConfirms(decision, decision.productId, target))
-  );
-}
-
-// Sorts the pending choices against one accepted save. A choice the server
-// stored is confirmed, and a created row's choice moves from its draft id to
-// the server row the echo names so the next save can confirm it. A stale entry
-// under the draft id is removed when a newer choice already sits under that
-// server row; that newer choice itself is left untouched. Anything else stays
-// pending.
-function settlePendingChoices(
-  section: PersistedStageRecords,
-  pending: ReadonlyMap<string, PendingStage>,
-  serverIdByClientId: ReadonlyMap<string, string>,
-): PendingSettlement {
-  const confirmed: PendingConfirmation[] = [];
-  const dropped: string[] = [];
-  const rekeyed: PendingRekey[] = [];
-  for (const [recordId, stage] of pending) {
-    const serverId = serverIdByClientId.get(recordId);
-    const target: ConfirmedTarget = {
-      serverId: serverId ?? recordId,
-      productId: stage.productId,
-      stageName: stage.stageName,
-    };
-    if (sectionHasSingleton(section, target)) {
-      confirmed.push({ recordId, stage });
-    } else if (serverId !== undefined && serverId !== recordId) {
-      // A newer choice already lives under the server row: remove only the stale
-      // draft-id entry.
-      if (pending.has(serverId)) {
-        dropped.push(recordId);
-      } else {
-        rekeyed.push({ from: recordId, to: serverId, stage });
-      }
-    }
+function rememberSelection(
+  pending: Map<string, PendingStage>,
+  selection: SavedStageSelection,
+): void {
+  const singleton = singletonOf(selection);
+  if (singleton === null) {
+    // The row's latest choice cannot be remembered (several, no, or
+    // product-less stages), and an in-flight save of the previous
+    // singleton must not confirm a choice the lead has abandoned.
+    pending.delete(selection.recordId);
+    return;
   }
-  return { confirmed, dropped, rekeyed };
+  // The latest choice for that row is the one a save can confirm.
+  pending.set(singleton.recordId, {
+    productId: singleton.productId,
+    stageName: singleton.stageName,
+  });
+}
+
+function applySettlement(
+  settlement: ReturnType<typeof settlePendingChoices>,
+  persisted: Map<string, string>,
+  pending: Map<string, PendingStage>,
+): void {
+  for (const { recordId, stage } of settlement.confirmed) {
+    persisted.set(stage.productId, stage.stageName);
+    pending.delete(recordId);
+  }
+  for (const recordId of settlement.dropped) pending.delete(recordId);
+  // The settlement keeps the three groups disjoint, so a re-keyed choice is
+  // always still pending and travels with the re-key.
+  for (const { from, to, stage } of settlement.rekeyed) {
+    pending.delete(from);
+    pending.set(to, stage);
+  }
 }
 
 export function createDraftStageMemory(): DraftStageMemory {
@@ -175,21 +107,7 @@ export function createDraftStageMemory(): DraftStageMemory {
       return persisted.get(productId);
     },
     stageChangedSelections(selections) {
-      for (const selection of selections) {
-        const singleton = singletonOf(selection);
-        if (singleton === null) {
-          // The row's latest choice cannot be remembered (several, no, or
-          // product-less stages), and an in-flight save of the previous
-          // singleton must not confirm a choice the lead has abandoned.
-          pending.delete(selection.recordId);
-        } else {
-          // The latest choice for that row is the one a save can confirm.
-          pending.set(singleton.recordId, {
-            productId: singleton.productId,
-            stageName: singleton.stageName,
-          });
-        }
-      }
+      for (const selection of selections) rememberSelection(pending, selection);
     },
     confirmPersisted(section, identities = []) {
       if (pending.size === 0) return;
@@ -198,17 +116,7 @@ export function createDraftStageMemory(): DraftStageMemory {
         pending,
         new Map(identities.map((identity) => [identity.clientId, identity.serverId])),
       );
-      for (const { recordId, stage } of settlement.confirmed) {
-        persisted.set(stage.productId, stage.stageName);
-        pending.delete(recordId);
-      }
-      for (const recordId of settlement.dropped) pending.delete(recordId);
-      // The settlement keeps the three groups disjoint, so a re-keyed choice is
-      // always still pending and travels with the re-key.
-      for (const { from, to, stage } of settlement.rekeyed) {
-        pending.delete(from);
-        pending.set(to, stage);
-      }
+      applySettlement(settlement, persisted, pending);
     },
   };
 }
@@ -238,6 +146,74 @@ function sequenceStageSelections(
   ).selections;
 }
 
+function createdRecordSelections(
+  previous: ReportSectionReadModel,
+  patch: CreatedRecordPatch,
+): readonly SavedStageSelection[] {
+  const next = applyCreatedRecordPatch(previous, patch);
+  return next === previous
+    ? []
+    : changedSelections(
+        contextualSelectionRows(previous, patch.record.kind),
+        contextualSelectionRows(next, patch.record.kind),
+      );
+}
+
+function weekItemSelections(
+  previous: ReportSectionReadModel,
+  patch: Extract<DraftPatch, { readonly kind: "week-items" }>,
+): readonly SavedStageSelection[] {
+  const previousItems = previous.items.filter((item) => item.type === patch.week);
+  return changedSelections(
+    previousItems.map((item) => ({
+      id: item.id,
+      productId: productIdOfItem(item),
+      stageNames: item.stageNames,
+    })),
+    patch.items.map((item) => ({
+      id: item.id,
+      productId: item.productId,
+      stageNames: item.stageNames,
+    })),
+  );
+}
+
+function riskSelections(
+  previous: ReportSectionReadModel,
+  patch: Extract<DraftPatch, { readonly kind: "risks" }>,
+): readonly SavedStageSelection[] {
+  return changedSelections(
+    previous.risks.map((risk) => ({
+      id: risk.id,
+      productId: productIdOfRisk(risk),
+      stageNames: risk.stageNames,
+    })),
+    patch.risks.map((risk) => ({
+      id: risk.id,
+      productId: risk.productId,
+      stageNames: risk.stageNames,
+    })),
+  );
+}
+
+function decisionSelections(
+  previous: ReportSectionReadModel,
+  patch: Extract<DraftPatch, { readonly kind: "decisions" }>,
+): readonly SavedStageSelection[] {
+  return changedSelections(
+    previous.decisions.map((decision) => ({
+      id: decision.id,
+      productId: productIdOfDecision(decision),
+      stageNames: decision.stageNames,
+    })),
+    patch.decisions.map((decision) => ({
+      id: decision.id,
+      productId: decision.productId,
+      stageNames: decision.stageNames,
+    })),
+  );
+}
+
 export function changedStageSelections(
   previous: ReportSectionReadModel | null,
   patch: DraftPatch,
@@ -245,56 +221,14 @@ export function changedStageSelections(
   if (previous === null) return [];
   switch (patch.kind) {
     case "create-record":
-    case "replace-created-record": {
-      const next = applyCreatedRecordPatch(previous, patch);
-      return next === previous
-        ? []
-        : changedSelections(
-            contextualSelectionRows(previous, patch.record.kind),
-            contextualSelectionRows(next, patch.record.kind),
-          );
-    }
-    case "week-items": {
-      const previousItems = previous.items.filter((item) => item.type === patch.week);
-      return changedSelections(
-        previousItems.map((item) => ({
-          id: item.id,
-          productId: productIdOfItem(item),
-          stageNames: item.stageNames,
-        })),
-        patch.items.map((item) => ({
-          id: item.id,
-          productId: item.productId,
-          stageNames: item.stageNames,
-        })),
-      );
-    }
+    case "replace-created-record":
+      return createdRecordSelections(previous, patch);
+    case "week-items":
+      return weekItemSelections(previous, patch);
     case "risks":
-      return changedSelections(
-        previous.risks.map((risk) => ({
-          id: risk.id,
-          productId: productIdOfRisk(risk),
-          stageNames: risk.stageNames,
-        })),
-        patch.risks.map((risk) => ({
-          id: risk.id,
-          productId: risk.productId,
-          stageNames: risk.stageNames,
-        })),
-      );
+      return riskSelections(previous, patch);
     case "decisions":
-      return changedSelections(
-        previous.decisions.map((decision) => ({
-          id: decision.id,
-          productId: productIdOfDecision(decision),
-          stageNames: decision.stageNames,
-        })),
-        patch.decisions.map((decision) => ({
-          id: decision.id,
-          productId: decision.productId,
-          stageNames: decision.stageNames,
-        })),
-      );
+      return decisionSelections(previous, patch);
     case "patch-sequence":
       return sequenceStageSelections(previous, patch.patches);
     case "activity-status":

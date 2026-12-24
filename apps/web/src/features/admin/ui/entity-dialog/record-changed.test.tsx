@@ -163,11 +163,15 @@ describe("Admin record version conflict", () => {
     const reloadConfirm = await screen.findByRole("alertdialog");
     await user.click(within(reloadConfirm).getByRole("button", { name: "Показать свежие данные" }));
 
-    await waitFor(() => expect(screen.getByLabelText(/^Фамилия/)).toHaveValue("Свежина"));
+    await waitFor(() => {
+      expect(screen.getByLabelText(/^Фамилия/)).toHaveValue("Свежина");
+    });
     expect(screen.queryByText("Запись изменил другой администратор")).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Сохранить изменения" }));
-    await waitFor(() => expect(save.calls).toHaveLength(2));
+    await waitFor(() => {
+      expect(save.calls).toHaveLength(2);
+    });
     expect(save.calls[1]).toMatchObject({
       id: USER.id,
       lastName: "Свежина",
@@ -184,7 +188,9 @@ describe("Admin record version conflict", () => {
 
     expect(await screen.findByText("Запись изменил другой администратор")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Показать свежие данные" }));
-    await waitFor(() => expect(screen.getByLabelText(/^Фамилия/)).toHaveValue("Свежина"));
+    await waitFor(() => {
+      expect(screen.getByLabelText(/^Фамилия/)).toHaveValue("Свежина");
+    });
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
 
     save.mutationFn.mockRejectedValueOnce(new Error(ADMIN_RECORD_CHANGED_MESSAGE));
@@ -198,14 +204,18 @@ describe("Admin record version conflict", () => {
     await user.click(screen.getByRole("button", { name: "Отмена" }));
     const keep = await screen.findByRole("alertdialog");
     await user.click(within(keep).getByRole("button", { name: "Продолжить редактирование" }));
-    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    });
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     expect(lastName).toHaveValue("Черновик");
 
     await user.click(screen.getByRole("button", { name: "Отмена" }));
     const discard = await screen.findByRole("alertdialog");
     await user.click(within(discard).getByRole("button", { name: "Сбросить правки" }));
-    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
   });
 });
 
@@ -309,12 +319,14 @@ describe("Admin record version conflict — products and activities", () => {
     await user.click(screen.getByRole("button", { name: "Show latest data" }));
     const confirm = await screen.findByRole("alertdialog");
     await user.click(within(confirm).getByRole("button", { name: "Show latest data" }));
-    await waitFor(() =>
-      expect(screen.getByLabelText(/product name/i)).toHaveValue("Fresh Product"),
-    );
+    await waitFor(() => {
+      expect(screen.getByLabelText(/product name/i)).toHaveValue("Fresh Product");
+    });
 
     await user.click(screen.getByRole("button", { name: "Save changes" }));
-    await waitFor(() => expect(save.calls).toHaveLength(2));
+    await waitFor(() => {
+      expect(save.calls).toHaveLength(2);
+    });
     expect(save.calls[1]).toMatchObject({
       id: PRODUCT.id,
       name: "Fresh Product",
@@ -378,12 +390,14 @@ describe("Admin record version conflict — products and activities", () => {
     await user.click(screen.getByRole("button", { name: "Show latest data" }));
     const confirm = await screen.findByRole("alertdialog");
     await user.click(within(confirm).getByRole("button", { name: "Show latest data" }));
-    await waitFor(() =>
-      expect(screen.getByLabelText("Activity Name")).toHaveValue("Fresh Activity"),
-    );
+    await waitFor(() => {
+      expect(screen.getByLabelText("Activity Name")).toHaveValue("Fresh Activity");
+    });
 
     await user.click(screen.getByRole("button", { name: "Save changes" }));
-    await waitFor(() => expect(update.calls).toHaveLength(2));
+    await waitFor(() => {
+      expect(update.calls).toHaveLength(2);
+    });
     expect(update.calls[1]).toMatchObject({
       id: "a1",
       name: "Fresh Activity",
@@ -462,10 +476,14 @@ describe("Admin record version conflict — products and activities", () => {
     await user.click(screen.getByRole("button", { name: "Show latest data" }));
     const confirm = await screen.findByRole("alertdialog");
     await user.click(within(confirm).getByRole("button", { name: "Show latest data" }));
-    await waitFor(() => expect(screen.getByLabelText(/^name$/i)).toHaveValue("Fresh Group"));
+    await waitFor(() => {
+      expect(screen.getByLabelText(/^name$/i)).toHaveValue("Fresh Group");
+    });
 
     await user.click(screen.getByRole("button", { name: "Save changes" }));
-    await waitFor(() => expect(save.calls).toHaveLength(2));
+    await waitFor(() => {
+      expect(save.calls).toHaveLength(2);
+    });
     expect(save.calls[1]).toMatchObject({
       id: "g1",
       name: "Fresh Group",

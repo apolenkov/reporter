@@ -13,80 +13,77 @@ import {
 
 import { sectionToDraftPayload } from "../../lead-form-2/lead-section-draft-payload";
 import type { AutosaveRequest, DraftSaveContent } from "../autosave-types";
-import {
-  sectionRevision,
-  type SetDraftSection,
-} from "../use-lead-form-autosave/use-server-section-reseed";
-import {
-  captureUnfinishedRecords,
-  overlayUnfinishedRecords,
-  type RetainedDraftRecords,
-} from "./conflict-retained-records";
+import type { SetDraftSection } from "../use-lead-form-autosave/use-server-section-reseed";
+import { overlayUnfinishedRecords } from "./conflict-retained-records";
 import { encodeDraftSaveComparisonKey } from "./draft-save-comparison-key";
+import {
+  awaitingReadFor,
+  capturedEdits,
+  isSettledByServer,
+  latestSection,
+  overlayItemTexts,
+  recapturedInput,
+  rememberSection,
+  retainedAppliesTo,
+  type RetainedEdits,
+} from "./retained-edits";
 
-// Server sections kept to resolve the base revision of a conflicting save.
-const SECTION_HISTORY_LIMIT = 8;
+type SectionHistory = RefObject<Map<string, ReportSectionReadModel>>;
 
-interface RetainedEdits {
-  readonly base: ReportSectionReadModel;
-  readonly attempted: DraftSaveContent;
-  readonly awaitingNewer: boolean;
-  readonly records: RetainedDraftRecords;
-  readonly reportSectionId: string;
-  readonly baseVersion: number;
-  readonly texts: ReadonlyMap<string, string>;
+interface HeldEdits {
+  readonly retainedRef: RefObject<RetainedEdits | null>;
+  readonly heldKeyRef: RefObject<string | null>;
+  readonly heldKey: string | null;
+  readonly retain: (next: RetainedEdits | null) => void;
+  readonly hold: (key: string | null) => void;
+  readonly release: () => void;
 }
 
-// Only the item texts the Lead changed relative to the revision the failed save
-// was based on; anything else in the stale payload is not the Lead's edit.
-function changedItemTexts(
-  payload: DraftSaveContent,
-  base: ReportSectionReadModel,
-): Map<string, string> {
-  const baseTexts = new Map(base.items.map((item) => [item.stableId, item.text]));
-  const changed = new Map<string, string>();
-  for (const item of payload.items) {
-    const baseText = item.stableId ? baseTexts.get(item.stableId) : undefined;
-    if (item.stableId && baseText !== undefined && baseText !== item.text)
-      changed.set(item.stableId, item.text);
-  }
-  return changed;
+// The retained edits and the key they hold back, with their only writers. Every
+// writer is a stable identity.
+function useHeldEdits(): HeldEdits {
+  const retainedRef = useRef<RetainedEdits | null>(null);
+  const heldKeyRef = useRef<string | null>(null);
+  const [heldKey, setHeldKey] = useState<string | null>(null);
+  const retain = useCallback((next: RetainedEdits | null) => {
+    retainedRef.current = next;
+  }, []);
+  const hold = useCallback((key: string | null) => {
+    heldKeyRef.current = key;
+    setHeldKey(key);
+  }, []);
+  const release = useCallback(() => {
+    retainedRef.current = null;
+    heldKeyRef.current = null;
+    setHeldKey(null);
+  }, []);
+  return { retainedRef, heldKeyRef, heldKey, retain, hold, release };
 }
 
-function overlayItemTexts(
-  section: ReportSectionReadModel,
-  texts: ReadonlyMap<string, string>,
-): ReportSectionReadModel {
-  const textOf = (id: string | undefined) => (id === undefined ? undefined : texts.get(id));
-  if (!section.items.some((item) => textOf(item.stableId) !== undefined)) return section;
-  return {
-    ...section,
-    items: section.items.map((item) => {
-      const text = textOf(item.stableId);
-      return text === undefined ? item : { ...item, text };
-    }),
-  };
+interface PendingInput {
+  readonly acceptedVersion: number;
+  readonly serverSection: ReportSectionReadModel | null | undefined;
+  readonly payload: DraftSaveContent | null;
+  readonly payloadKey: string | null;
 }
 
-function retainedAppliesTo(
-  retained: RetainedEdits | null,
-  section: ReportSectionReadModel | null,
-): retained is RetainedEdits {
-  return (
-    retained?.reportSectionId === section?.reportSectionId &&
-    retained !== null &&
-    section !== null &&
-    section.version >= retained.baseVersion
-  );
-}
-
-function rememberSection(
-  history: Map<string, ReportSectionReadModel>,
-  section: ReportSectionReadModel,
+function followPendingInput(
+  { retainedRef, heldKeyRef, retain, hold, release }: Omit<HeldEdits, "heldKey">,
+  { acceptedVersion, serverSection, payload, payloadKey }: PendingInput,
 ): void {
-  history.set(sectionRevision(section), section);
-  const oldest = history.keys().next().value;
-  if (history.size > SECTION_HISTORY_LIMIT && oldest !== undefined) history.delete(oldest);
+  const retained = retainedRef.current;
+  if (isSettledByServer(retained, serverSection, { acceptedVersion, payloadKey })) {
+    release();
+    return;
+  }
+  if (payloadKey === heldKeyRef.current) return;
+  const recaptured = recapturedInput(retained, heldKeyRef.current, payload);
+  if (!recaptured) {
+    release();
+    return;
+  }
+  retain(recaptured);
+  if (heldKeyRef.current !== null) hold(payloadKey);
 }
 
 function usePendingConflictInput({
@@ -94,107 +91,32 @@ function usePendingConflictInput({
   serverSection,
   payload,
   payloadKey,
-  retainedRef,
-  heldKeyRef,
-  setHeldKey,
-}: {
-  acceptedVersion: number;
-  serverSection: ReportSectionReadModel | null | undefined;
-  payload: DraftSaveContent | null;
-  payloadKey: string | null;
-  retainedRef: RefObject<RetainedEdits | null>;
-  heldKeyRef: RefObject<string | null>;
-  setHeldKey: (key: string | null) => void;
-}) {
+  held: { retainedRef, heldKeyRef, retain, hold, release },
+}: PendingInput & { readonly held: HeldEdits }) {
   // Editing is reconciliation only after the newer base has arrived. Until
   // then the existing hold follows the latest input through the pending read.
   useEffect(() => {
-    const retained = retainedRef.current;
-    if (
-      retained &&
-      serverSection?.reportSectionId === retained.reportSectionId &&
-      serverSection.version > retained.baseVersion &&
-      serverSection.version >= acceptedVersion &&
-      encodeDraftSaveComparisonKey(sectionToDraftPayload(serverSection)) === payloadKey
-    ) {
-      retainedRef.current = null;
-      heldKeyRef.current = null;
-      setHeldKey(null);
-      return;
-    }
-    if (payloadKey === heldKeyRef.current) return;
-    if (
-      retained &&
-      (retained.awaitingNewer || heldKeyRef.current === null) &&
-      payload?.reportSectionId === retained.reportSectionId
-    ) {
-      retainedRef.current = {
-        ...retained,
-        texts: changedItemTexts(payload, retained.base),
-        records: captureUnfinishedRecords(
-          payload,
-          retained.base,
-          retained.attempted,
-          retained.records,
-        ),
-      };
-      if (heldKeyRef.current !== null) {
-        heldKeyRef.current = payloadKey;
-        setHeldKey(payloadKey);
-      }
-      return;
-    }
-    retainedRef.current = null;
-    heldKeyRef.current = null;
-    setHeldKey(null);
-  }, [acceptedVersion, serverSection, payloadKey, payload, retainedRef, heldKeyRef, setHeldKey]);
-}
-
-function awaitingReadFor(retained: RetainedEdits | null, sectionId: string) {
-  return retained?.awaitingNewer && retained.reportSectionId === sectionId ? retained : null;
-}
-
-function capturedEdits(
-  failed: AutosaveRequest,
-  current: DraftSaveContent | null,
-  base: ReportSectionReadModel | undefined,
-  previous: RetainedEdits | null,
-): RetainedEdits | null {
-  const { reportSectionId } = failed.payload;
-  const texts =
-    base && current?.reportSectionId === reportSectionId
-      ? changedItemTexts(current, base)
-      : new Map<string, string>();
-  const records =
-    base && current?.reportSectionId === reportSectionId
-      ? captureUnfinishedRecords(current, base, failed.payload, previous?.records)
-      : { risks: [], decisions: [] };
-  return base && (texts.size > 0 || records.risks.length > 0 || records.decisions.length > 0)
-    ? {
-        reportSectionId,
-        baseVersion: failed.version,
-        texts,
-        records,
-        base,
-        attempted: failed.payload,
-        awaitingNewer: true,
-      }
-    : null;
-}
-
-function latestSection(history: Map<string, ReportSectionReadModel>, reportSectionId: string) {
-  return [...history.values()]
-    .filter((section) => section.reportSectionId === reportSectionId)
-    .reduce<ReportSectionReadModel | undefined>(
-      (latest, section) => (!latest || section.version > latest.version ? section : latest),
-      undefined,
+    followPendingInput(
+      { retainedRef, heldKeyRef, retain, hold, release },
+      { acceptedVersion, serverSection, payload, payloadKey },
     );
+  }, [
+    acceptedVersion,
+    serverSection,
+    payloadKey,
+    payload,
+    retainedRef,
+    heldKeyRef,
+    retain,
+    hold,
+    release,
+  ]);
 }
 
 function useObservedSection(
   serverSection: ReportSectionReadModel | null | undefined,
-  historyRef: RefObject<Map<string, ReportSectionReadModel>>,
-  retainedRef: RefObject<RetainedEdits | null>,
+  historyRef: SectionHistory,
+  { retainedRef, retain }: HeldEdits,
 ) {
   useEffect(() => {
     if (serverSection) rememberSection(historyRef.current, serverSection);
@@ -204,8 +126,72 @@ function useObservedSection(
       serverSection?.reportSectionId === retained.reportSectionId &&
       serverSection.version > retained.baseVersion
     )
-      retainedRef.current = { ...retained, awaitingNewer: false };
-  }, [serverSection, historyRef, retainedRef]);
+      retain({ ...retained, awaitingNewer: false });
+  }, [serverSection, historyRef, retainedRef, retain]);
+}
+
+function useCaptureFailed(
+  historyRef: SectionHistory,
+  payloadRef: RefObject<DraftSaveContent | null>,
+  { retainedRef, retain }: HeldEdits,
+) {
+  return useCallback(
+    (failed: AutosaveRequest) => {
+      const { reportSectionId } = failed.payload;
+      const base = historyRef.current.get(`${reportSectionId}:${failed.version}`);
+      const previous = awaitingReadFor(retainedRef.current, reportSectionId);
+
+      retain(capturedEdits(failed, payloadRef.current, { base, previous }));
+      return latestSection(historyRef.current, reportSectionId);
+    },
+    [historyRef, payloadRef, retainedRef, retain],
+  );
+}
+
+function useRetainedDraftSetter(
+  { retainedRef, retain, hold }: HeldEdits,
+  setDraftSection: SetDraftSection,
+) {
+  const applyRetained = useCallback(
+    (section: ReportSectionReadModel | null) => {
+      const retained = retainedRef.current;
+      if (!section || !retainedAppliesTo(retained, section)) return section;
+      if (section.version > retained.baseVersion) retain({ ...retained, awaitingNewer: false });
+      const overlaid = overlayUnfinishedRecords(
+        section.version > retained.baseVersion
+          ? overlayItemTexts(section, retained.texts)
+          : section,
+        retained.records,
+      );
+      hold(encodeDraftSaveComparisonKey(sectionToDraftPayload(overlaid)));
+      return overlaid;
+    },
+    [retainedRef, retain, hold],
+  );
+
+  return useCallback<SetDraftSection>(
+    (next: SetStateAction<ReportSectionReadModel | null>) => {
+      setDraftSection(typeof next === "function" ? next : applyRetained(next));
+    },
+    [applyRetained, setDraftSection],
+  );
+}
+
+function useRememberSaved(historyRef: SectionHistory, { retainedRef, release }: HeldEdits) {
+  return useCallback(
+    (section: ReportSectionReadModel) => {
+      rememberSection(historyRef.current, section);
+      if (retainedRef.current?.reportSectionId === section.reportSectionId) release();
+    },
+    [historyRef, retainedRef, release],
+  );
+}
+
+function usePayloadKey(payload: DraftSaveContent | null): string | null {
+  return useMemo(
+    () => (payload === null ? null : encodeDraftSaveComparisonKey(payload)),
+    [payload],
+  );
 }
 
 interface ConflictRetainedEdits {
@@ -213,6 +199,13 @@ interface ConflictRetainedEdits {
   readonly rememberSaved: (section: ReportSectionReadModel) => void;
   readonly heldKey: string | null;
   readonly setDraftSection: SetDraftSection;
+}
+
+interface ConflictRetainedArgs {
+  readonly acceptedVersion: number;
+  readonly serverSection: ReportSectionReadModel | null | undefined;
+  readonly setDraftSection: SetDraftSection;
+  readonly payload: DraftSaveContent | null;
 }
 
 // A conflicting save never replays the stale section, but the Lead's own item
@@ -224,79 +217,21 @@ export function useConflictRetainedEdits({
   serverSection,
   setDraftSection,
   payload,
-}: {
-  readonly acceptedVersion: number;
-  readonly serverSection: ReportSectionReadModel | null | undefined;
-  readonly setDraftSection: SetDraftSection;
-  readonly payload: DraftSaveContent | null;
-}): ConflictRetainedEdits {
-  const payloadKey = useMemo(
-    () => (payload === null ? null : encodeDraftSaveComparisonKey(payload)),
-    [payload],
-  );
+}: ConflictRetainedArgs): ConflictRetainedEdits {
+  const payloadKey = usePayloadKey(payload);
   const historyRef = useRef(new Map<string, ReportSectionReadModel>());
   const payloadRef = useRef(payload);
   useEffect(() => {
     payloadRef.current = payload;
   }, [payload]);
-  const retainedRef = useRef<RetainedEdits | null>(null);
-  const heldKeyRef = useRef<string | null>(null);
-  const [heldKey, setHeldKey] = useState<string | null>(null);
+  const held = useHeldEdits();
   // A read and typing can share one commit. Capture that input before the
   // read releases the hold, so the following reseed still has the latest text.
-  usePendingConflictInput({
-    acceptedVersion,
-    serverSection,
-    payload,
-    payloadKey,
-    retainedRef,
-    heldKeyRef,
-    setHeldKey,
-  });
-  useObservedSection(serverSection, historyRef, retainedRef);
+  usePendingConflictInput({ acceptedVersion, serverSection, payload, payloadKey, held });
+  useObservedSection(serverSection, historyRef, held);
 
-  const capture = useCallback((failed: AutosaveRequest) => {
-    const { reportSectionId } = failed.payload;
-    const base = historyRef.current.get(`${reportSectionId}:${failed.version}`);
-
-    retainedRef.current = capturedEdits(
-      failed,
-      payloadRef.current,
-      base,
-      awaitingReadFor(retainedRef.current, reportSectionId),
-    );
-    return latestSection(historyRef.current, reportSectionId);
-  }, []);
-
-  const applyRetained = useCallback((section: ReportSectionReadModel | null) => {
-    const retained = retainedRef.current;
-    if (!section || !retainedAppliesTo(retained, section)) return section;
-    if (section.version > retained.baseVersion)
-      retainedRef.current = { ...retained, awaitingNewer: false };
-    const overlaid = overlayUnfinishedRecords(
-      section.version > retained.baseVersion ? overlayItemTexts(section, retained.texts) : section,
-      retained.records,
-    );
-    const key = encodeDraftSaveComparisonKey(sectionToDraftPayload(overlaid));
-    heldKeyRef.current = key;
-    setHeldKey(key);
-    return overlaid;
-  }, []);
-
-  const setDraft = useCallback<SetDraftSection>(
-    (next: SetStateAction<ReportSectionReadModel | null>) => {
-      setDraftSection(typeof next === "function" ? next : applyRetained(next));
-    },
-    [applyRetained, setDraftSection],
-  );
-
-  const rememberSaved = useCallback((section: ReportSectionReadModel) => {
-    rememberSection(historyRef.current, section);
-    if (retainedRef.current?.reportSectionId === section.reportSectionId) {
-      retainedRef.current = null;
-      heldKeyRef.current = null;
-      setHeldKey(null);
-    }
-  }, []);
-  return { capture, rememberSaved, heldKey, setDraftSection: setDraft };
+  const capture = useCaptureFailed(historyRef, payloadRef, held);
+  const setDraft = useRetainedDraftSetter(held, setDraftSection);
+  const rememberSaved = useRememberSaved(historyRef, held);
+  return { capture, rememberSaved, heldKey: held.heldKey, setDraftSection: setDraft };
 }

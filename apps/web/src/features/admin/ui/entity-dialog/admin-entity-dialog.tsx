@@ -20,6 +20,7 @@ import {
   adminRefusedField,
 } from "../../model/mutation-reasons/admin-field-refusal";
 import { useAdminFormGuard } from "./use-admin-form-guard";
+import { type LatestSelection, useLatestSelection } from "./use-latest-selection";
 
 interface AdminFieldError {
   readonly field: AdminFieldRefusalField;
@@ -52,57 +53,6 @@ interface AdminEntityDialogProps {
   readonly onClose: () => void;
   /** Fields of the form; they show what is missing only after a save attempt. */
   readonly children: (showErrors: boolean) => ReactNode;
-}
-
-interface LatestSelection {
-  readonly asking: boolean;
-  readonly loading: boolean;
-  readonly failure: string | undefined;
-  readonly choose: () => void;
-  readonly confirm: () => void;
-  readonly cancel: () => void;
-}
-
-function useLatestSelection(
-  isDirty: boolean,
-  onShowLatest?: () => Promise<void> | void,
-): LatestSelection {
-  const t = useTranslations("adminCore");
-  const [asking, setAsking] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [failure, setFailure] = useState<string | undefined>();
-
-  async function load(): Promise<void> {
-    if (!onShowLatest) return;
-    setLoading(true);
-    setFailure(undefined);
-    try {
-      await onShowLatest();
-    } catch {
-      setFailure(t("shell.showLatestFailed"));
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  return {
-    asking,
-    loading,
-    failure,
-    choose: () => {
-      if (loading) return;
-      if (isDirty) {
-        setAsking(true);
-        return;
-      }
-      void load();
-    },
-    confirm: () => {
-      setAsking(false);
-      void load();
-    },
-    cancel: () => setAsking(false),
-  };
 }
 
 interface ConflictBannerProps {
@@ -144,6 +94,14 @@ function fieldErrorOf(failure: string | undefined, locale: AppLocale): AdminFiel
   return field && failure ? { field, message: failure } : undefined;
 }
 
+interface SubmitInput {
+  readonly canSave: boolean;
+  readonly isSaving: boolean;
+  readonly failure?: string | undefined;
+  readonly recordChanged: boolean;
+  readonly onSave: () => void;
+}
+
 interface AdminEntityFormProps {
   readonly saveLabel: string;
   readonly fieldsLabel?: string | undefined;
@@ -157,124 +115,165 @@ interface AdminEntityFormProps {
   readonly children: (showErrors: boolean) => ReactNode;
 }
 
-function AdminEntityForm({
-  saveLabel,
-  fieldsLabel,
-  canSave,
-  isSaving,
-  failure,
-  recordChanged,
-  latest,
-  onRequestClose,
-  onSave,
-  children,
-}: AdminEntityFormProps): JSX.Element {
-  const t = useTranslations("adminCore");
-  const common = useTranslations("common");
+function useAdminSubmit({ canSave, isSaving, failure, recordChanged, onSave }: SubmitInput) {
   const locale = useAppLocale();
   const [showErrors, setShowErrors] = useState(false);
   // The mutation outlives this window, so an old refusal must not greet a new form.
   const [sent, setSent] = useState(false);
   const fieldError = sent && !recordChanged ? fieldErrorOf(failure, locale) : undefined;
+  return {
+    showErrors,
+    fieldError,
+    footerFailure: sent && !fieldError ? failure : undefined,
+    submit: () => {
+      setShowErrors(!canSave);
+      if (!canSave || isSaving) return;
+      setSent(true);
+      onSave();
+    },
+  };
+}
+
+interface AdminEntityFooterProps {
+  readonly failure: string | undefined;
+  readonly saveLabel: string;
+  readonly isSaving: boolean;
+  readonly onRequestClose: () => void;
+}
+
+function AdminEntityFooter({
+  failure,
+  saveLabel,
+  isSaving,
+  onRequestClose,
+}: AdminEntityFooterProps) {
+  const t = useTranslations("adminCore");
+  const common = useTranslations("common");
   return (
-    <Form
-      className="contents"
-      onSubmit={() => {
-        setShowErrors(!canSave);
-        if (!canSave || isSaving) return;
-        setSent(true);
-        onSave();
-      }}
-    >
+    <DialogFooter>
+      {failure ? (
+        <p role="alert" className="w-full text-sm text-destructive">
+          {failure}
+        </p>
+      ) : null}
+      <Button type="button" variant="outline" onClick={onRequestClose} disabled={isSaving}>
+        {common("actions.cancel")}
+      </Button>
+      <Button type="submit" busy={isSaving} data-interaction-effect="mutation-required">
+        {isSaving ? t("shell.saving") : saveLabel}
+      </Button>
+    </DialogFooter>
+  );
+}
+
+function LatestConflict({
+  latest,
+  onCancel,
+}: {
+  readonly latest: LatestSelection;
+  readonly onCancel: () => void;
+}) {
+  return (
+    <ConflictBanner
+      loading={latest.loading}
+      failure={latest.failure}
+      onShowLatest={latest.choose}
+      onCancel={onCancel}
+    />
+  );
+}
+
+function AdminEntityForm(props: AdminEntityFormProps): JSX.Element {
+  const { isSaving, recordChanged, onRequestClose } = props;
+  const { showErrors, fieldError, footerFailure, submit } = useAdminSubmit(props);
+  return (
+    <Form className="contents" onSubmit={submit}>
       <DialogBody>
-        {recordChanged ? (
-          <ConflictBanner
-            loading={latest.loading}
-            failure={latest.failure}
-            onShowLatest={latest.choose}
-            onCancel={onRequestClose}
-          />
-        ) : null}
-        <fieldset disabled={isSaving} aria-label={fieldsLabel} className="min-w-0 space-y-4">
-          <AdminFieldErrorContext value={fieldError}>{children(showErrors)}</AdminFieldErrorContext>
+        {recordChanged ? <LatestConflict latest={props.latest} onCancel={onRequestClose} /> : null}
+        <fieldset disabled={isSaving} aria-label={props.fieldsLabel} className="min-w-0 space-y-4">
+          <AdminFieldErrorContext value={fieldError}>
+            {props.children(showErrors)}
+          </AdminFieldErrorContext>
         </fieldset>
       </DialogBody>
       {recordChanged ? null : (
-        <DialogFooter>
-          {sent && failure && !fieldError ? (
-            <p role="alert" className="w-full text-sm text-destructive">
-              {failure}
-            </p>
-          ) : null}
-          <Button type="button" variant="outline" onClick={onRequestClose} disabled={isSaving}>
-            {common("actions.cancel")}
-          </Button>
-          <Button type="submit" busy={isSaving} data-interaction-effect="mutation-required">
-            {isSaving ? t("shell.saving") : saveLabel}
-          </Button>
-        </DialogFooter>
+        <AdminEntityFooter
+          failure={footerFailure}
+          saveLabel={props.saveLabel}
+          isSaving={isSaving}
+          onRequestClose={onRequestClose}
+        />
       )}
     </Form>
   );
 }
 
+function ShowLatestConfirmation({ latest }: { readonly latest: LatestSelection }) {
+  const t = useTranslations("adminCore");
+  return (
+    <ConfirmationDialog
+      open={latest.asking}
+      title={t("shell.showLatestConfirmTitle")}
+      description={t("shell.showLatestConfirmDescription")}
+      confirmLabel={t("shell.showLatest")}
+      cancelLabel={t("shell.keepEditing")}
+      isPending={latest.loading}
+      onConfirm={latest.confirm}
+      onClose={latest.cancel}
+    />
+  );
+}
+
+type EntityWindowProps = Omit<AdminEntityFormProps, "onRequestClose"> & {
+  readonly title: string;
+  readonly requestClose: () => void;
+};
+
+function AdminEntityWindow({ title, requestClose, ...formProps }: EntityWindowProps) {
+  return (
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open) requestClose();
+      }}
+    >
+      <DialogContent
+        size="sm"
+        pending={formProps.isSaving}
+        overlayTestId="crud-sheet"
+        aria-describedby={undefined}
+      >
+        <DialogHeader>
+          <DialogTitle>{title}</DialogTitle>
+        </DialogHeader>
+        <AdminEntityForm {...formProps} onRequestClose={requestClose} />
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 /** Shared window of the admin catalogue: one form with Cancel and Save. */
 export function AdminEntityDialog({
-  title,
-  saveLabel,
-  fieldsLabel,
   form,
-  canSave,
-  isSaving,
-  failure,
   recordChanged = false,
   onShowLatest,
-  onSave,
   onClose,
-  children,
+  ...shown
 }: AdminEntityDialogProps): JSX.Element {
-  const t = useTranslations("adminCore");
+  const { isSaving } = shown;
   const { requestClose, discardDialog, isDirty } = useAdminFormGuard({ form, isSaving, onClose });
   const latest = useLatestSelection(isDirty, onShowLatest);
 
   return (
     <>
-      <Dialog open onOpenChange={(open) => !open && requestClose()}>
-        <DialogContent
-          size="sm"
-          pending={isSaving}
-          overlayTestId="crud-sheet"
-          aria-describedby={undefined}
-        >
-          <DialogHeader>
-            <DialogTitle>{title}</DialogTitle>
-          </DialogHeader>
-          <AdminEntityForm
-            saveLabel={saveLabel}
-            fieldsLabel={fieldsLabel}
-            canSave={canSave}
-            isSaving={isSaving}
-            failure={failure}
-            recordChanged={recordChanged}
-            latest={latest}
-            onRequestClose={requestClose}
-            onSave={onSave}
-          >
-            {children}
-          </AdminEntityForm>
-        </DialogContent>
-      </Dialog>
-      {discardDialog}
-      <ConfirmationDialog
-        open={latest.asking}
-        title={t("shell.showLatestConfirmTitle")}
-        description={t("shell.showLatestConfirmDescription")}
-        confirmLabel={t("shell.showLatest")}
-        cancelLabel={t("shell.keepEditing")}
-        isPending={latest.loading}
-        onConfirm={latest.confirm}
-        onClose={latest.cancel}
+      <AdminEntityWindow
+        {...shown}
+        recordChanged={recordChanged}
+        latest={latest}
+        requestClose={requestClose}
       />
+      {discardDialog}
+      <ShowLatestConfirmation latest={latest} />
     </>
   );
 }

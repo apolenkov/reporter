@@ -37,14 +37,21 @@ function resolveDecisionProduct(
   return undefined;
 }
 
-function deriveWeeklyReportDecision(
-  section: ReportSectionReadModel,
-  target: ResolvedProduct,
-  decision: SectionDecision,
-  index: number,
-): WeeklyReportDecision {
+interface DecisionEntry {
+  readonly section: ReportSectionReadModel;
+  readonly target: ResolvedProduct;
+  readonly decision: SectionDecision;
+  readonly idx: number;
+}
+
+function deriveWeeklyReportDecision({
+  section,
+  target,
+  decision,
+  idx,
+}: DecisionEntry): WeeklyReportDecision {
   return {
-    id: decision.id ?? `decision-${section.reportSectionId}-${index}`,
+    id: decision.id ?? `decision-${section.reportSectionId}-${idx}`,
     badge: target.projectName,
     owner: initialsFromName(section.authorName),
     text: decision.text,
@@ -74,11 +81,16 @@ export function groupDecisionsByProject(
   return new Map(
     [...Map.groupBy(entries, (entry) => entry.target.projectId)].map(([projectId, group]) => [
       projectId,
-      group.map((entry) =>
-        deriveWeeklyReportDecision(entry.section, entry.target, entry.decision, entry.idx),
-      ),
+      group.map((entry) => deriveWeeklyReportDecision(entry)),
     ]),
   );
+}
+
+function toPriority(item: SectionItem & { priorityRank: number }): WeeklyReportPriority {
+  if (item.id === undefined) {
+    throw new Error("Priority item is missing its persisted id");
+  }
+  return { id: item.id, rank: item.priorityRank, text: item.text };
 }
 
 // Priorities from items with priorityRank, grouped by project. Ranks sort
@@ -106,12 +118,7 @@ export function groupPrioritiesByProject(
   return new Map(
     [...Map.groupBy(entries, (item) => item.projectId)].map(([projectId, items]) => [
       projectId,
-      items.map((item) => {
-        if (item.id === undefined) {
-          throw new Error("Priority item is missing its persisted id");
-        }
-        return { id: item.id, rank: item.priorityRank, text: item.text };
-      }),
+      items.map(toPriority),
     ]),
   );
 }

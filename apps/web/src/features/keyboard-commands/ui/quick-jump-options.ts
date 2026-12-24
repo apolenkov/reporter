@@ -12,23 +12,18 @@ import { useTRPC } from "../../../shared/lib/trpc/trpc-context";
 import { NAV_LINKS } from "../../../shared/ui/navigation/nav-links/nav-links";
 import {
   activeReportId,
-  activeSection,
   compiledEntries,
-  formSection,
   myHistoryItems,
-  overviewSection,
-  type ReportSectionLike,
   weeklyReport,
 } from "../model/quick-jump-cache";
 import {
   extractReportId,
-  leadHref,
-  productHref,
   type QuickJumpOption,
   reportHref,
   uniqueById,
 } from "../model/quick-jump-model";
 import { type QuickJumpReadState, useQuickJumpReads } from "./quick-jump-reads";
+import { type QuickJumpCache, reportOptionsFromCache } from "./quick-jump-report-options";
 
 function useQueryCacheVersion(): void {
   const queryClient = useQueryClient();
@@ -88,141 +83,43 @@ function weekOption({
   };
 }
 
-function reportContentOptions({
-  role,
-  reportId,
-  sections,
-  products,
-}: {
+type OptionsRequest = QuickJumpCache & {
   readonly role: Role;
-  readonly reportId: string;
-  readonly sections: readonly ReportSectionLike[];
-  readonly products: readonly { readonly productId: string; readonly productName: string }[];
-}): readonly QuickJumpOption[] {
-  const sectionProducts = sections.flatMap((section) =>
-    section.projects.map((project) => ({
-      id: project.projectId,
-      productId: project.projectId,
-      productName: project.projectName,
-    })),
-  );
-  const allProducts = uniqueById([
-    ...products.map((product) => ({
-      id: product.productId,
-      productId: product.productId,
-      productName: product.productName,
-    })),
-    ...sectionProducts,
-  ]);
-  // A lead's report holds only their own section, so there is no one to jump to.
-  const leads =
-    role === "lead"
-      ? []
-      : uniqueById(sections.map((section) => ({ ...section, id: section.authorId })));
-  return [
-    ...allProducts.map((product) => ({
-      id: `product:${product.productId}`,
-      group: "products" as const,
-      label: product.productName,
-      href: productHref(role, reportId, product.productId),
-    })),
-    ...leads.map((lead) => ({
-      id: `lead:${lead.authorId}`,
-      group: "leads" as const,
-      label: lead.authorName,
-      href: leadHref(role, reportId, lead.authorId),
-    })),
-  ];
-}
-
-function reportOptionsFromCache({
-  role,
-  reportId,
-  queryClient,
-  trpc,
-}: {
-  readonly role: Role;
-  readonly reportId: string;
-  readonly queryClient: ReturnType<typeof useQueryClient>;
-  readonly trpc: ReturnType<typeof useTRPC>;
-}): readonly QuickJumpOption[] {
-  if (role !== "lead") {
-    const latest = queryClient
-      .getQueriesData({ queryKey: trpc.weeklyReport.get.pathFilter().queryKey })
-      .map(([, data]) => weeklyReport(data))
-      .find((report) => report?.reportId === reportId);
-    if (!latest) return [];
-    return reportContentOptions({
-      role,
-      reportId,
-      sections: latest.leadSections,
-      products: latest.portfolioOverview,
-    });
-  }
-  const overviewSections = queryClient
-    .getQueriesData({ queryKey: trpc.leadForm.statusOverview.pathFilter().queryKey })
-    .flatMap(([, data]) => {
-      const section = overviewSection(data);
-      return section ? [section] : [];
-    });
-  const formSections = queryClient
-    .getQueriesData({ queryKey: trpc.leadForm.byPeriod.pathFilter().queryKey })
-    .flatMap(([, data]) => {
-      const section = formSection(data);
-      return section ? [section] : [];
-    });
-  const activeSections = queryClient
-    .getQueriesData({ queryKey: trpc.reports.getActive.pathFilter().queryKey })
-    .flatMap(([, data]) => {
-      const section = activeSection(data);
-      return section ? [section] : [];
-    });
-  const sections = uniqueById(
-    [...overviewSections, ...formSections, ...activeSections]
-      .filter((section) => section.reportId === undefined || section.reportId === reportId)
-      .map((section) => ({ ...section, id: `${section.authorId}:${section.reportId ?? ""}` })),
-  );
-  return reportContentOptions({ role, reportId, sections, products: [] });
-}
-
-function buildQuickJumpOptions({
-  role,
-  queryClient,
-  trpc,
-  pathname,
-  locale,
-  t,
-  tNav,
-}: {
-  readonly role: Role;
-  readonly queryClient: ReturnType<typeof useQueryClient>;
-  readonly trpc: ReturnType<typeof useTRPC>;
   readonly pathname: string;
   readonly locale: ReturnType<typeof useAppLocale>;
   readonly t: AppTranslator<"keyboard">;
   readonly tNav: AppTranslator<"nav">;
-}): readonly QuickJumpOption[] {
-  const pages = pageOptions(role, tNav);
+};
+
+function historyEntries({ role, queryClient, trpc }: OptionsRequest) {
+  if (role === "lead") {
+    return queryClient
+      .getQueriesData({ queryKey: trpc.reports.myHistory.pathFilter().queryKey })
+      .flatMap(([, data]) => myHistoryItems(data));
+  }
+  return queryClient
+    .getQueriesData({ queryKey: trpc.reports.compiledHistory.pathFilter().queryKey })
+    .flatMap(([, data]) => compiledEntries(data));
+}
+
+function weekOptions(request: OptionsRequest): readonly QuickJumpOption[] {
+  const { role, queryClient, trpc, locale, t } = request;
   const currentReportId =
     queryClient
       .getQueriesData({ queryKey: trpc.reports.getActive.pathFilter().queryKey })
       .map(([, data]) => activeReportId(data))
       .find((id) => id !== null) ?? null;
   const currentLabel = t("quickJump.current");
-  const weeks =
-    role === "lead"
-      ? uniqueById(
-          queryClient
-            .getQueriesData({ queryKey: trpc.reports.myHistory.pathFilter().queryKey })
-            .flatMap(([, data]) => myHistoryItems(data))
-            .map((entry) => ({ ...entry, id: entry.reportId })),
-        ).map((entry) => weekOption({ role, entry, currentReportId, locale, currentLabel }))
-      : uniqueById(
-          queryClient
-            .getQueriesData({ queryKey: trpc.reports.compiledHistory.pathFilter().queryKey })
-            .flatMap(([, data]) => compiledEntries(data))
-            .map((entry) => ({ ...entry, id: entry.reportId })),
-        ).map((entry) => weekOption({ role, entry, currentReportId, locale, currentLabel }));
+  const entries = historyEntries(request).map((entry) => ({ ...entry, id: entry.reportId }));
+  return uniqueById(entries).map((entry) =>
+    weekOption({ role, entry, currentReportId, locale, currentLabel }),
+  );
+}
+
+function buildQuickJumpOptions(request: OptionsRequest): readonly QuickJumpOption[] {
+  const { role, queryClient, trpc, pathname, tNav } = request;
+  const pages = pageOptions(role, tNav);
+  const weeks = weekOptions(request);
   const reportId = shownReportId({ role, pathname, queryClient, trpc });
   const reportOptions =
     reportId === null ? [] : reportOptionsFromCache({ role, reportId, queryClient, trpc });

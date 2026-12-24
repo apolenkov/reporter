@@ -26,118 +26,149 @@ interface ProductEditDialogProps {
   readonly onClose: () => void;
 }
 
-function LeadOwnerField({
-  value,
-  onChange,
-  leads,
-  retainedOwner,
-  leadProductCount,
-  error,
-}: {
+function OwnerHint({ count }: { readonly count: number }) {
+  const t = useTranslations("adminCore");
+  return (
+    <>
+      <p data-testid="lead-product-count">
+        {t("products.leadProductCount", { count, max: MAX_PRODUCTS_PER_LEAD })}
+      </p>
+      {count >= MAX_PRODUCTS_PER_LEAD ? (
+        <p
+          role="note"
+          data-testid="lead-product-overcap"
+          className="mt-1 font-medium text-status-at-risk-fg"
+        >
+          {t("products.leadProductOvercap", { max: MAX_PRODUCTS_PER_LEAD })}
+        </p>
+      ) : null}
+    </>
+  );
+}
+
+interface OwnerChoiceProps {
   readonly value: string;
-  readonly onChange: (value: string) => void;
   readonly leads: readonly AdminUserView[];
   readonly retainedOwner: AdminUserView | undefined;
+}
+
+// A stored owner id that neither active leads nor a retained deactivated
+// owner still claims (e.g. a users refetch mid-draft) keeps the select's
+// value via a disabled option — otherwise the DOM would silently display
+// the first enabled lead while the draft holds the dead id.
+function isOwnerMissing({ value, leads, retainedOwner }: OwnerChoiceProps): boolean {
+  return value !== "" && !leads.some((lead) => lead.id === value) && retainedOwner?.id !== value;
+}
+
+function RetainedOption({ owner }: { readonly owner: AdminUserView }) {
+  return (
+    <option value={owner.id} disabled>
+      {shortName(owner)}
+    </option>
+  );
+}
+
+function OwnerOptions(props: OwnerChoiceProps) {
+  const t = useTranslations("adminCore");
+  const { value, leads, retainedOwner } = props;
+  return (
+    <>
+      {value === "" && (
+        <option value="" disabled>
+          {t("products.selectReporter")}
+        </option>
+      )}
+      {/* A deactivated current owner is absent from `leads` (active-only):
+          surface it as a disabled retained option so the select keeps the
+          stored value instead of presenting another lead as owner. */}
+      {retainedOwner !== undefined && <RetainedOption owner={retainedOwner} />}
+      {isOwnerMissing(props) && (
+        <option value={value} disabled>
+          {t("products.unavailableReporter")}
+        </option>
+      )}
+      {leads.map((lead) => (
+        <option key={lead.id} value={lead.id}>
+          {shortName(lead)}
+        </option>
+      ))}
+    </>
+  );
+}
+
+interface LeadOwnerFieldProps extends OwnerChoiceProps {
+  readonly onChange: (value: string) => void;
   readonly leadProductCount: number;
   readonly error: string | undefined;
-}) {
+}
+
+function LeadOwnerField(props: LeadOwnerFieldProps) {
+  const { value, onChange, error } = props;
   const t = useTranslations("adminCore");
-  // A stored owner id that neither active leads nor a retained deactivated
-  // owner still claims (e.g. a users refetch mid-draft) keeps the select's
-  // value via a disabled option — otherwise the DOM would silently display
-  // the first enabled lead while the draft holds the dead id.
-  const missingOwner =
-    value !== "" && !leads.some((lead) => lead.id === value) && retainedOwner?.id !== value;
   return (
     <Field
       id="product-lead"
       label={t("products.fieldReporter")}
       required
       error={error}
-      hint={
-        <>
-          <p data-testid="lead-product-count">
-            {t("products.leadProductCount", {
-              count: leadProductCount,
-              max: MAX_PRODUCTS_PER_LEAD,
-            })}
-          </p>
-          {leadProductCount >= MAX_PRODUCTS_PER_LEAD ? (
-            <p
-              role="note"
-              data-testid="lead-product-overcap"
-              className="mt-1 font-medium text-status-at-risk-fg"
-            >
-              {t("products.leadProductOvercap", { max: MAX_PRODUCTS_PER_LEAD })}
-            </p>
-          ) : null}
-        </>
-      }
+      hint={<OwnerHint count={props.leadProductCount} />}
     >
       <Select
         name="leadId"
         autoComplete="off"
         value={value}
-        onChange={(e) => onChange(e.target.value)}
+        onChange={(e) => {
+          onChange(e.target.value);
+        }}
       >
-        {value === "" && (
-          <option value="" disabled>
-            {t("products.selectReporter")}
-          </option>
-        )}
-        {/* A deactivated current owner is absent from `leads` (active-only):
-            surface it as a disabled retained option so the select keeps the
-            stored value instead of presenting another lead as owner. */}
-        {retainedOwner !== undefined && (
-          <option value={retainedOwner.id} disabled>
-            {shortName(retainedOwner)}
-          </option>
-        )}
-        {missingOwner && (
-          <option value={value} disabled>
-            {t("products.unavailableReporter")}
-          </option>
-        )}
-        {leads.map((lead) => (
-          <option key={lead.id} value={lead.id}>
-            {shortName(lead)}
-          </option>
-        ))}
+        <OwnerOptions {...props} />
       </Select>
     </Field>
   );
 }
 
-function ProductFormFields({
+function ProductNameField({
   form,
   onFormChange,
-  leads,
-  retainedOwner,
-  leadProductCount,
-  showErrors,
-}: Pick<
+  error,
+}: Pick<ProductEditDialogProps, "form" | "onFormChange"> & {
+  readonly error: string | undefined;
+}) {
+  const t = useTranslations("adminCore");
+  return (
+    <Field id="product-name" label={t("products.fieldName")} required error={error}>
+      <Input
+        type="text"
+        name="productName"
+        autoComplete="off"
+        value={form.name}
+        onChange={(e) => {
+          onFormChange({ ...form, name: e.target.value });
+        }}
+      />
+    </Field>
+  );
+}
+
+type ProductFormFieldsProps = Pick<
   ProductEditDialogProps,
   "form" | "onFormChange" | "leads" | "retainedOwner" | "leadProductCount"
-> & { readonly showErrors: boolean }) {
-  const t = useTranslations("adminCore");
-  const missing = useMissingValue(showErrors);
+> & { readonly showErrors: boolean };
+
+function ProductFormFields(props: ProductFormFieldsProps) {
+  const { form, onFormChange } = props;
+  const missing = useMissingValue(props.showErrors);
   return (
     <>
-      <Field id="product-name" label={t("products.fieldName")} required error={missing(form.name)}>
-        <Input
-          type="text"
-          name="productName"
-          autoComplete="off"
-          value={form.name}
-          onChange={(e) => onFormChange({ ...form, name: e.target.value })}
-        />
-      </Field>
+      <ProductNameField form={form} onFormChange={onFormChange} error={missing(form.name)} />
       <LeadOwnerField
         value={form.leadId}
-        onChange={(leadId) => onFormChange({ ...form, leadId })}
-        leads={leads}
-        retainedOwner={retainedOwner}
-        leadProductCount={leadProductCount}
+        onChange={(leadId) => {
+          onFormChange({ ...form, leadId });
+        }}
+        leads={props.leads}
+        retainedOwner={props.retainedOwner}
+        leadProductCount={props.leadProductCount}
         error={missing(form.leadId)}
       />
     </>

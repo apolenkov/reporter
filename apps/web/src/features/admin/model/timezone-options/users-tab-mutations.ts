@@ -17,49 +17,61 @@ interface UserMutations {
   readonly activateUserMut: TRPCMutationResult<TRPCProxy["admin"]["activateUser"]>;
 }
 
+type Trpc = ReturnType<typeof useTRPC>;
+
+interface UserWriteHandlers {
+  t: ReturnType<typeof useTranslations>;
+  locale: ReturnType<typeof useAppLocale>;
+  qc: ReturnType<typeof useQueryClient>;
+  refusal: ReturnType<typeof useRecordChangedRefusal>;
+  onSaved: () => void;
+}
+
+/** Options of the four Users tab writes, with invalidation and toasts wired in. */
+function userWriteOptions(trpc: Trpc, h: UserWriteHandlers) {
+  const onSuccess = (message: string, after?: () => void) => () => {
+    invalidateAdmin(h.qc, trpc);
+    toast.success(message);
+    after?.();
+  };
+  const onError = (prefix: string) => (err: unknown) =>
+    toast.error(formatAdminMutationError(prefix, err, h.locale));
+
+  return {
+    save: trpc.admin.saveUser.mutationOptions({
+      // The open form shows the failure.
+      onSuccess: onSuccess(h.t("users.toastSaved"), h.onSaved),
+    }),
+    remove: trpc.admin.deleteUser.mutationOptions({
+      onSuccess: onSuccess(h.t("users.toastDeleted")),
+      onError: onError(h.t("mutationErrors.deleteUser")),
+    }),
+    deactivate: trpc.admin.deactivateUser.mutationOptions({
+      // The open confirmation shows any other failure with Retry.
+      onSuccess: onSuccess(h.t("users.toastDeactivated")),
+      onError: h.refusal(),
+    }),
+    activate: trpc.admin.activateUser.mutationOptions({
+      onSuccess: onSuccess(h.t("users.toastActivated")),
+      onError: h.refusal(onError(h.t("mutationErrors.activateUser"))),
+    }),
+  };
+}
+
 export function useUserMutations(onSaved: () => void): UserMutations {
   const t = useTranslations("adminCore");
   const locale = useAppLocale();
   const trpc = useTRPC();
   const qc = useQueryClient();
-  const refusal = useRecordChangedRefusal(() => invalidateAdmin(qc, trpc));
-
-  const onSuccess = (message: string, after?: () => void) => () => {
+  const refusal = useRecordChangedRefusal(() => {
     invalidateAdmin(qc, trpc);
-    toast.success(message);
-    after?.();
-  };
-  const onError = (prefix: string) => (err: unknown) =>
-    toast.error(formatAdminMutationError(prefix, err, locale));
+  });
+  const options = userWriteOptions(trpc, { t, locale, qc, refusal, onSaved });
 
-  const saveUserMut = useMutation(
-    trpc.admin.saveUser.mutationOptions({
-      // The open form shows the failure.
-      onSuccess: onSuccess(t("users.toastSaved"), onSaved),
-    }),
-  );
-
-  const deleteUserMut = useMutation(
-    trpc.admin.deleteUser.mutationOptions({
-      onSuccess: onSuccess(t("users.toastDeleted")),
-      onError: onError(t("mutationErrors.deleteUser")),
-    }),
-  );
-
-  const deactivateUserMut = useMutation(
-    trpc.admin.deactivateUser.mutationOptions({
-      // The open confirmation shows any other failure with Retry.
-      onSuccess: onSuccess(t("users.toastDeactivated")),
-      onError: refusal(),
-    }),
-  );
-
-  const activateUserMut = useMutation(
-    trpc.admin.activateUser.mutationOptions({
-      onSuccess: onSuccess(t("users.toastActivated")),
-      onError: refusal(onError(t("mutationErrors.activateUser"))),
-    }),
-  );
+  const saveUserMut = useMutation(options.save);
+  const deleteUserMut = useMutation(options.remove);
+  const deactivateUserMut = useMutation(options.deactivate);
+  const activateUserMut = useMutation(options.activate);
 
   return { saveUserMut, deleteUserMut, deactivateUserMut, activateUserMut };
 }

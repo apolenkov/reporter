@@ -22,33 +22,38 @@ export function itemDisplayText(
   return text;
 }
 
+type SectionItem = ReportSectionReadModel["items"][number];
+
+function crossProductItems(
+  section: ReportSectionReadModel,
+  isCrossProduct: ProductPredicate,
+  locale: AppLocale,
+) {
+  const formatItem = (item: SectionItem) => itemDisplayText(item, locale);
+  const belongs = (item: SectionItem) =>
+    item.activityId == null && isCrossProduct(item.projectId) && nonEmpty(item.text);
+  const itemTexts = (type: "current" | "next") =>
+    section.items.filter((item) => item.type === type && belongs(item)).map(formatItem);
+  const rankedItems = section.items.filter((item) => item.priorityRank != null && belongs(item));
+  return {
+    currentItems: itemTexts("current"),
+    nextItems: itemTexts("next"),
+    priorities: rankedItems.map(formatItem),
+    itemRanks: Object.fromEntries(
+      rankedItems.flatMap<readonly [string, number]>((item) =>
+        item.priorityRank == null ? [] : [[formatItem(item), item.priorityRank]],
+      ),
+    ),
+  };
+}
+
 function crossProductSlices(
   section: ReportSectionReadModel,
   isCrossProduct: ProductPredicate,
   locale: AppLocale,
 ) {
-  const formatItem = (item: ReportSectionReadModel["items"][number]) =>
-    itemDisplayText(item, locale);
-  const itemTexts = (type: "current" | "next") =>
-    section.items
-      .filter(
-        (item) =>
-          item.type === type &&
-          item.activityId == null &&
-          isCrossProduct(item.projectId) &&
-          nonEmpty(item.text),
-      )
-      .map(formatItem);
-  const rankedItems = section.items.filter(
-    (item) =>
-      item.priorityRank != null &&
-      item.activityId == null &&
-      isCrossProduct(item.projectId) &&
-      nonEmpty(item.text),
-  );
   return {
-    currentItems: itemTexts("current"),
-    nextItems: itemTexts("next"),
+    ...crossProductItems(section, isCrossProduct, locale),
     risks: section.risks
       .filter(
         (risk) => risk.activityId == null && isCrossProduct(risk.projectId) && nonEmpty(risk.risk),
@@ -62,12 +67,6 @@ function crossProductSlices(
           nonEmpty(decision.text),
       )
       .map((decision) => decision.text.trim()),
-    priorities: rankedItems.map(formatItem),
-    itemRanks: Object.fromEntries(
-      rankedItems.flatMap<readonly [string, number]>((item) =>
-        item.priorityRank == null ? [] : [[formatItem(item), item.priorityRank]],
-      ),
-    ),
   };
 }
 

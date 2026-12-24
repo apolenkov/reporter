@@ -30,26 +30,26 @@ interface UnifiedActivitySectionProps {
   readonly onMoveToNextWeek?: ((id: string) => void) | undefined;
 }
 
-function useActivityCreation({
-  entries,
-  readOnly,
-  addSignal,
-  products,
-  activities,
-  onWeekItemsChange,
-}: Pick<
+type ActivityCreationArgs = Pick<
   UnifiedActivitySectionProps,
   "entries" | "products" | "activities" | "onWeekItemsChange"
-> & { readonly readOnly: boolean; readonly addSignal: number }) {
+> & { readonly readOnly: boolean; readonly addSignal: number };
+
+function useCreationDialog({ readOnly, addSignal, products, activities }: ActivityCreationArgs) {
   const defaultProduct = products?.[0];
   const defaultActivityId = defaultProduct ? undefined : activities?.[0]?.id;
-  const creation = useEditableListDialog<KanbanItem>({
+  return useEditableListDialog<KanbanItem>({
     readOnly,
     addSignal,
     seedProductId: defaultProduct?.id,
     seedActivityId: defaultActivityId,
     requireSeed: true,
   });
+}
+
+function useActivityCreation(args: ActivityCreationArgs) {
+  const { entries, readOnly, onWeekItemsChange } = args;
+  const creation = useCreationDialog(args);
   const isCreating = creation.dialogState.open && creation.dialogState.mode === "create";
   const currentItems = entries
     .filter((entry) => entry.week === "current")
@@ -75,79 +75,81 @@ function useActivityCreation({
   };
 }
 
+function ActivityEntries({
+  section,
+  readOnly,
+  editing,
+}: {
+  readonly section: UnifiedActivitySectionProps;
+  readonly readOnly: boolean;
+  readonly editing: ReturnType<typeof useUnifiedActivityEditing>;
+}): JSX.Element {
+  if (section.entries.length === 0) return <EmptyActivityPlaceholder readOnly={readOnly} />;
+  return (
+    <ActivityBucketList
+      entries={section.entries}
+      risks={section.risks}
+      readOnly={readOnly}
+      publishedLockedIds={section.publishedLockedIds}
+      onEdit={editing.requestEdit}
+      onDelete={editing.requestDelete}
+      onMarkComplete={section.onMarkComplete}
+      onMoveToNextWeek={section.onMoveToNextWeek}
+    />
+  );
+}
+
+function ActivityChangeDialogs({
+  context,
+  editing,
+}: {
+  readonly context: ReturnType<typeof dialogContext>;
+  readonly editing: ReturnType<typeof useUnifiedActivityEditing>;
+}): JSX.Element {
+  return (
+    <UnifiedActivityDialogs
+      {...context}
+      editState={editing.editState}
+      pendingDelete={editing.pendingDelete}
+      onSave={editing.saveEdited}
+      onCancelEdit={editing.cancelEdit}
+      onConfirmDelete={editing.confirmDelete}
+      onCancelDelete={editing.cancelDelete}
+    />
+  );
+}
+
+// What every item dialog of this section reads from it.
+function dialogContext(section: UnifiedActivitySectionProps) {
+  return {
+    products: section.products ?? [],
+    activities: section.activities,
+    currentUserName: section.currentUserName,
+    stagesForProduct: section.stagesForProduct,
+    ownPeriodRanks: section.ownPeriodRanks,
+    risks: section.risks,
+  };
+}
+
 // Opt-in by-state view (AppSettings.unifiedActivityView).
-export function UnifiedActivitySection({
-  entries,
-  risks,
-  readOnly = false,
-  onWeekItemsChange,
-  currentUserName,
-  products,
-  activities,
-  stagesForProduct,
-  ownPeriodRanks,
-  addSignal = 0,
-  publishedLockedIds,
-  onMarkComplete,
-  onMoveToNextWeek,
-}: UnifiedActivitySectionProps): JSX.Element {
-  const editing = useUnifiedActivityEditing({
-    entries,
-    readOnly,
-    onWeekItemsChange,
-  });
-  const creation = useActivityCreation({
-    entries,
-    readOnly,
-    addSignal,
-    products,
-    activities,
-    onWeekItemsChange,
-  });
+export function UnifiedActivitySection(props: UnifiedActivitySectionProps): JSX.Element {
+  const { entries, readOnly = false, onWeekItemsChange, addSignal = 0 } = props;
+  const editing = useUnifiedActivityEditing({ entries, readOnly, onWeekItemsChange });
+  const creation = useActivityCreation({ ...props, readOnly, addSignal });
+  const context = dialogContext(props);
 
   return (
     <div className="space-y-5" data-testid="unified-activity-section">
-      {entries.length === 0 ? (
-        <EmptyActivityPlaceholder readOnly={readOnly} />
-      ) : (
-        <ActivityBucketList
-          entries={entries}
-          risks={risks}
-          readOnly={readOnly}
-          publishedLockedIds={publishedLockedIds}
-          onEdit={editing.requestEdit}
-          onDelete={editing.requestDelete}
-          onMarkComplete={onMarkComplete}
-          onMoveToNextWeek={onMoveToNextWeek}
-        />
-      )}
-      <UnifiedActivityDialogs
-        editState={editing.editState}
-        pendingDelete={editing.pendingDelete}
-        products={products ?? []}
-        activities={activities}
-        currentUserName={currentUserName}
-        stagesForProduct={stagesForProduct}
-        ownPeriodRanks={ownPeriodRanks}
-        risks={risks}
-        onSave={editing.saveEdited}
-        onCancelEdit={editing.cancelEdit}
-        onConfirmDelete={editing.confirmDelete}
-        onCancelDelete={editing.cancelDelete}
-      />
+      <ActivityEntries section={props} readOnly={readOnly} editing={editing} />
+      <ActivityChangeDialogs context={context} editing={editing} />
       <ItemEditDialog
+        {...context}
         key={creation.dialogKey}
         open={creation.isCreating}
         item={null}
-        products={products ?? []}
-        activities={activities}
         week="current"
-        currentUserName={currentUserName}
         defaultProductId={creation.defaultProductId}
         defaultActivityId={creation.defaultActivityId}
-        stagesForProduct={stagesForProduct}
-        ownPeriodRanks={ownPeriodRanks}
-        risks={risks}
         onSave={creation.saveCreated}
         onCancel={creation.close}
       />

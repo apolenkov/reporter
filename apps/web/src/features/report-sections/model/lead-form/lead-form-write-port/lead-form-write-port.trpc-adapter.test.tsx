@@ -90,7 +90,9 @@ describe("useLeadFormWritePort", () => {
     expectDefined(captured["reports.saveDraft"]).mutationFn.mockImplementation(
       () =>
         new Promise((resolve) => {
-          resolveSave = () => resolve(section);
+          resolveSave = () => {
+            resolve(section);
+          };
         }),
     );
     const invalidate = vi.spyOn(queryClient, "invalidateQueries");
@@ -112,12 +114,16 @@ describe("useLeadFormWritePort", () => {
         decisions: [],
       });
     });
-    await waitFor(() => expect(result.current.pending.saveDraft).toBe(true));
+    await waitFor(() => {
+      expect(result.current.pending.saveDraft).toBe(true);
+    });
     await act(async () => {
       resolveSave();
       await savePromise;
     });
-    await waitFor(() => expect(result.current.pending.saveDraft).toBe(false));
+    await waitFor(() => {
+      expect(result.current.pending.saveDraft).toBe(false);
+    });
     expect(invalidate).toHaveBeenCalledTimes(2);
     expect(invalidate).toHaveBeenCalledWith({
       queryKey: [["reports", "getActive"]],
@@ -383,8 +389,9 @@ describe("useLeadFormWritePort", () => {
           });
           if (settlement === "success") {
             await waitFor(
-              () =>
-                expect(queryClient.getQueryData(options.queryKey)?.current.section.version).toBe(2),
+              () => {
+                expect(queryClient.getQueryData(options.queryKey)?.current.section.version).toBe(2);
+              },
               { timeout: 500 },
             );
             expect(overview.getCurrentResult().data?.current.section.version).toBe(2);
@@ -466,7 +473,9 @@ it.each(["A-first", "B-first"] as const)(
         reportSectionId: section.reportSectionId,
       });
     });
-    await waitFor(() => expect(result.current.pending.resolvePlan).toBe(true));
+    await waitFor(() => {
+      expect(result.current.pending.resolvePlan).toBe(true);
+    });
     rerender({ sectionId: sectionB });
     expect(result.current.pending.resolvePlan).toBe(false);
     let promiseB: Promise<unknown> | undefined;
@@ -477,7 +486,9 @@ it.each(["A-first", "B-first"] as const)(
         reportSectionId: sectionB,
       });
     });
-    await waitFor(() => expect(result.current.pending.resolvePlan).toBe(true));
+    await waitFor(() => {
+      expect(result.current.pending.resolvePlan).toBe(true);
+    });
     rerender({ sectionId: null });
     expect(result.current.pending.resolvePlan).toBe(true);
     rerender({ sectionId: section.reportSectionId });

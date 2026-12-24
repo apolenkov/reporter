@@ -105,68 +105,91 @@ function diagnosticKey(seen: Map<string, number>, parts: readonly (string | numb
   return JSON.stringify([...parts, occurrence]);
 }
 
-function CaptureDiagnostics({ item }: { readonly item: FeedbackCaptureItem }) {
+type Diagnostics = NonNullable<FeedbackCaptureItem["diagnostics"]>;
+
+interface CountsProps {
+  readonly viewport: string;
+  readonly consoleCount: number;
+  readonly networkCount: number;
+}
+
+function DiagnosticCounts({ viewport, consoleCount, networkCount }: CountsProps) {
   const t = useTranslations("headFeedback");
+  return (
+    <div className="grid grid-cols-3 gap-2">
+      {(
+        [
+          ["viewport", t("evidence.viewport"), viewport],
+          ["console", t("evidence.console"), consoleCount],
+          ["network", t("evidence.network"), networkCount],
+        ] as const
+      ).map(([key, label, value]) => (
+        <span className="rounded-lg border border-[var(--color-border)] px-2 py-2" key={key}>
+          {label}
+          <br />
+          <strong className="text-[var(--color-foreground)]">{value}</strong>
+        </span>
+      ))}
+    </div>
+  );
+}
+
+function ConsoleEntries({ entries }: { readonly entries: Diagnostics["console"] }) {
+  const t = useTranslations("headFeedback");
+  const seen = new Map<string, number>();
+  return (
+    <details className="rounded-lg border border-[var(--color-border)] p-3">
+      <summary className="font-medium text-[var(--color-foreground)]">
+        {t("evidence.consoleDiagnostics")}
+      </summary>
+      <ul className="mt-2 space-y-2">
+        {entries.map((entry) => (
+          <li
+            className="break-words font-mono"
+            key={diagnosticKey(seen, [entry.timestamp, entry.level, entry.message])}
+          >
+            [{entry.level}] {entry.message}
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
+function NetworkEntries({ entries }: { readonly entries: Diagnostics["network"] }) {
+  const t = useTranslations("headFeedback");
+  const seen = new Map<string, number>();
+  return (
+    <details className="rounded-lg border border-[var(--color-border)] p-3">
+      <summary className="font-medium text-[var(--color-foreground)]">
+        {t("evidence.failedNetwork")}
+      </summary>
+      <ul className="mt-2 space-y-2">
+        {entries.map((entry) => (
+          <li
+            className="break-all font-mono"
+            key={diagnosticKey(seen, [entry.timestamp, entry.method, entry.status, entry.url])}
+          >
+            {entry.method} {entry.status} {entry.url}
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
+function CaptureDiagnostics({ item }: { readonly item: FeedbackCaptureItem }) {
   const consoleEntries = item.diagnostics?.console ?? [];
   const networkEntries = item.diagnostics?.network ?? [];
-  const consoleSeen = new Map<string, number>();
-  const networkSeen = new Map<string, number>();
   return (
     <div className="space-y-3 text-xs text-[var(--color-muted-foreground)]">
-      <div className="grid grid-cols-3 gap-2">
-        {(
-          [
-            ["viewport", t("evidence.viewport"), item.viewport],
-            ["console", t("evidence.console"), consoleEntries.length],
-            ["network", t("evidence.network"), networkEntries.length],
-          ] as const
-        ).map(([key, label, value]) => (
-          <span className="rounded-lg border border-[var(--color-border)] px-2 py-2" key={key}>
-            {label}
-            <br />
-            <strong className="text-[var(--color-foreground)]">{value}</strong>
-          </span>
-        ))}
-      </div>
-      {consoleEntries.length > 0 ? (
-        <details className="rounded-lg border border-[var(--color-border)] p-3">
-          <summary className="font-medium text-[var(--color-foreground)]">
-            {t("evidence.consoleDiagnostics")}
-          </summary>
-          <ul className="mt-2 space-y-2">
-            {consoleEntries.map((entry) => (
-              <li
-                className="break-words font-mono"
-                key={diagnosticKey(consoleSeen, [entry.timestamp, entry.level, entry.message])}
-              >
-                [{entry.level}] {entry.message}
-              </li>
-            ))}
-          </ul>
-        </details>
-      ) : null}
-      {networkEntries.length > 0 ? (
-        <details className="rounded-lg border border-[var(--color-border)] p-3">
-          <summary className="font-medium text-[var(--color-foreground)]">
-            {t("evidence.failedNetwork")}
-          </summary>
-          <ul className="mt-2 space-y-2">
-            {networkEntries.map((entry) => (
-              <li
-                className="break-all font-mono"
-                key={diagnosticKey(networkSeen, [
-                  entry.timestamp,
-                  entry.method,
-                  entry.status,
-                  entry.url,
-                ])}
-              >
-                {entry.method} {entry.status} {entry.url}
-              </li>
-            ))}
-          </ul>
-        </details>
-      ) : null}
+      <DiagnosticCounts
+        viewport={item.viewport}
+        consoleCount={consoleEntries.length}
+        networkCount={networkEntries.length}
+      />
+      {consoleEntries.length > 0 ? <ConsoleEntries entries={consoleEntries} /> : null}
+      {networkEntries.length > 0 ? <NetworkEntries entries={networkEntries} /> : null}
     </div>
   );
 }

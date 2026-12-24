@@ -363,7 +363,9 @@ describe("NavBar — role-aware visibility", () => {
 
     await user.click(screen.getByRole("button", { name: "Open navigation menu" }));
     const link = within(screen.getByRole("dialog")).getByRole("link", { name: "History" });
-    link.addEventListener("click", (event) => event.preventDefault());
+    link.addEventListener("click", (event) => {
+      event.preventDefault();
+    });
     await user.click(link);
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });

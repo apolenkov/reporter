@@ -64,12 +64,15 @@ function buildWeeklyReportPeriod(
   };
 }
 
-function assembleWeeklyReport(
-  api: WeeklyReportReadModel,
-  period: WeeklyReportPeriod,
-  projections: readonly ProjectedWeeklyProduct[],
-  locale: AppLocale,
-): MapWeeklyReportResult {
+interface WeeklyReportAssembly {
+  api: WeeklyReportReadModel;
+  period: WeeklyReportPeriod;
+  projections: readonly ProjectedWeeklyProduct[];
+  locale: AppLocale;
+}
+
+function assembleWeeklyReport(assembly: WeeklyReportAssembly): MapWeeklyReportResult {
+  const { api, period, projections, locale } = assembly;
   const t = createTranslatorFor(locale, "headReports");
   return {
     period,
@@ -94,7 +97,12 @@ export function mapWeeklyReport(
   const projections = api.portfolioOverview
     .map((overview) => projectWeeklyProduct(overview, context))
     .toSorted((a, b) => compareByReportSeverityThenName(a.product, b.product));
-  return assembleWeeklyReport(api, buildWeeklyReportPeriod(api, locale), projections, locale);
+  return assembleWeeklyReport({
+    api,
+    period: buildWeeklyReportPeriod(api, locale),
+    projections,
+    locale,
+  });
 }
 
 type LeadSection = WeeklyReportReadModel["leadSections"][number];
@@ -119,19 +127,17 @@ function leadProductCandidates(
     });
   };
 
-  section.referencedProjects.forEach((project) =>
-    addReferenced(project.projectId, project.projectName),
-  );
-  section.items.forEach((item) => {
-    if (item.projectId) addReferenced(item.projectId);
+  section.referencedProjects.forEach((project) => {
+    addReferenced(project.projectId, project.projectName);
   });
-  section.risks.forEach((risk) => {
-    if (risk.projectId) addReferenced(risk.projectId);
-  });
-  section.decisions.forEach((decision) => {
-    if (decision.productId) addReferenced(decision.productId);
-  });
-
+  // Referenced projects first, then items, risks and decisions: card order follows it.
+  for (const projectId of [
+    ...section.items.map((item) => item.projectId),
+    ...section.risks.map((risk) => risk.projectId),
+    ...section.decisions.map((decision) => decision.productId),
+  ]) {
+    if (projectId) addReferenced(projectId);
+  }
   return [...candidates.values()];
 }
 
@@ -144,6 +150,17 @@ interface LeadProductRecords {
   readonly risks: WeeklyProductReport["risks"];
   readonly decisions: WeeklyProductReport["decisions"];
   readonly priorities: WeeklyProductReport["priorities"];
+}
+
+// The sliced records flattened into the report's section fields, same order.
+function recordFields(records: LeadProductRecords) {
+  return {
+    currentWeek: records.items.current,
+    nextWeek: records.items.next,
+    risks: records.risks,
+    decisions: records.decisions,
+    priorities: records.priorities,
+  };
 }
 
 function buildLeadProductReport({
@@ -172,12 +189,47 @@ function buildLeadProductReport({
     statusLabel: statusLabel(status, "screen", locale),
     leads: shortNameFromName(section.authorName),
     ...findNeedsAttention({ escalations }, proj.projectId, section.authorId),
-    currentWeek: records.items.current,
-    nextWeek: records.items.next,
-    risks: records.risks,
-    decisions: records.decisions,
-    priorities: records.priorities,
+    ...recordFields(records),
   } satisfies WeeklyProductReport;
+}
+
+// Shared inputs every lead group of one mapping run needs.
+interface LeadGroupContext {
+  readonly projectNames: ReadonlyMap<string, string>;
+  readonly unknownLabel: string;
+  readonly escalations: WeeklyReportReadModel["escalations"];
+  readonly locale: AppLocale;
+}
+
+// The lead's own products, content-filtered and severity-sorted, sliced per project.
+function leadProductsForSection(
+  section: LeadSection,
+  context: LeadGroupContext,
+): WeeklyProductReport[] {
+  const { projectNames, unknownLabel, escalations, locale } = context;
+  const single = [section];
+  const itemsByProject = groupItemsByProject(single, locale);
+  const risksByProject = groupRisksByProject(single, projectNames, locale);
+  const decisionsByProject = groupDecisionsByProject(single, projectNames, locale);
+  const prioritiesByProject = groupPrioritiesByProject(single);
+
+  return leadProductCandidates(section, projectNames, unknownLabel)
+    .map((proj) =>
+      buildLeadProductReport({
+        section,
+        proj,
+        records: {
+          items: itemsByProject.get(proj.projectId) ?? { current: [], next: [] },
+          risks: risksByProject.get(proj.projectId) ?? [],
+          decisions: decisionsByProject.get(proj.projectId) ?? [],
+          priorities: prioritiesByProject.get(proj.projectId) ?? [],
+        },
+        escalations,
+        locale,
+      }),
+    )
+    .filter(reportHasContent)
+    .toSorted(compareByReportSeverityThenName);
 }
 
 // Per-lead groups use each leadSection alone so dual-authored products are not
@@ -186,44 +238,19 @@ export function mapWeeklyReportLeadGroups(
   api: WeeklyReportReadModel,
   locale: AppLocale = "en",
 ): { id: string; name: string; products: WeeklyProductReport[] }[] {
-  const projectNames = buildProjectNameMap(api.leadSections, api.portfolioOverview);
-  const unknownLabel = createTranslatorFor(locale, "headReports")("portfolio.unknown");
+  const context: LeadGroupContext = {
+    projectNames: buildProjectNameMap(api.leadSections, api.portfolioOverview),
+    unknownLabel: createTranslatorFor(locale, "headReports")("portfolio.unknown"),
+    escalations: api.escalations,
+    locale,
+  };
 
   return api.leadSections
-    .map((section) => {
-      const single = [section];
-      const itemsByProject = groupItemsByProject(single, locale);
-      const risksByProject = groupRisksByProject(single, projectNames, locale);
-      const decisionsByProject = groupDecisionsByProject(single, projectNames, locale);
-      const prioritiesByProject = groupPrioritiesByProject(single);
-
-      const products: WeeklyProductReport[] = leadProductCandidates(
-        section,
-        projectNames,
-        unknownLabel,
-      )
-        .map((proj) =>
-          buildLeadProductReport({
-            section,
-            proj,
-            records: {
-              items: itemsByProject.get(proj.projectId) ?? {
-                current: [],
-                next: [],
-              },
-              risks: risksByProject.get(proj.projectId) ?? [],
-              decisions: decisionsByProject.get(proj.projectId) ?? [],
-              priorities: prioritiesByProject.get(proj.projectId) ?? [],
-            },
-            escalations: api.escalations,
-            locale,
-          }),
-        )
-        .filter(reportHasContent)
-        .toSorted(compareByReportSeverityThenName);
-
-      return { id: section.authorId, name: section.authorName, products };
-    })
+    .map((section) => ({
+      id: section.authorId,
+      name: section.authorName,
+      products: leadProductsForSection(section, context),
+    }))
     .filter((group) => group.products.length > 0);
 }
 

@@ -126,7 +126,9 @@ describe("App Router loading ownership — predicate probes", () => {
 
   it.each(SEARCH_PARAM_BOUNDARIES)(
     "$path wraps $owner in a Suspense boundary with a fallback",
-    ({ path, owner }) => expect(hasSuspenseBoundary(path, owner)).toBe(true),
+    ({ path, owner }) => {
+      expect(hasSuspenseBoundary(path, owner)).toBe(true);
+    },
   );
 
   it.each(SERVER_RENDERED_SCREENS)("$path renders $owner without a boundary", ({ path, owner }) => {

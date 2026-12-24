@@ -65,7 +65,9 @@ describe("useProductFeedbackInbox mutations", () => {
     fetchMock.mockResolvedValueOnce(response({ feedback: [feedback], total: 1 }));
     const onError = vi.fn();
     const { result } = renderHook(() => useProductFeedbackInbox(onError));
-    await waitFor(() => expect(result.current.view).toBe("ready"));
+    await waitFor(() => {
+      expect(result.current.view).toBe("ready");
+    });
 
     const edited = { ...feedback, message: "Edited feedback" };
     fetchMock.mockResolvedValueOnce(response(edited));
@@ -134,7 +136,9 @@ describe("useProductFeedbackInbox mutations", () => {
   it("applies the server-returned record on status change, not a local patch", async () => {
     fetchMock.mockResolvedValueOnce(response({ feedback: [feedback], total: 1 }));
     const { result } = renderHook(() => useProductFeedbackInbox(vi.fn()));
-    await waitFor(() => expect(result.current.view).toBe("ready"));
+    await waitFor(() => {
+      expect(result.current.view).toBe("ready");
+    });
 
     const changed = {
       ...feedback,
@@ -162,7 +166,9 @@ describe("useProductFeedbackInbox mutations", () => {
       .mockResolvedValueOnce(response({}, false));
     const onError = vi.fn();
     const { result } = renderHook(() => useProductFeedbackInbox(onError));
-    await waitFor(() => expect(result.current.view).toBe("ready"));
+    await waitFor(() => {
+      expect(result.current.view).toBe("ready");
+    });
 
     await expect(act(() => result.current.reply(feedback.id, "Please retest"))).rejects.toThrow(
       "Feedback update failed",
@@ -177,7 +183,9 @@ describe("useProductFeedbackInbox mutations", () => {
       .mockResolvedValueOnce(response({}, false));
     const onError = vi.fn();
     const { result } = renderHook(() => useProductFeedbackInbox(onError));
-    await waitFor(() => expect(result.current.view).toBe("ready"));
+    await waitFor(() => {
+      expect(result.current.view).toBe("ready");
+    });
 
     await act(() => result.current.refresh());
 
@@ -206,7 +214,9 @@ describe("useProductFeedbackInbox loaded scope", () => {
     fetchMock.mockResolvedValueOnce(response({ feedback: [feedback], total: 150 }));
     const { result } = renderHook(() => useProductFeedbackInbox(vi.fn()));
 
-    await waitFor(() => expect(result.current.view).toBe("ready"));
+    await waitFor(() => {
+      expect(result.current.view).toBe("ready");
+    });
     expect(result.current.loadedCount).toBe(1);
     expect(result.current.total).toBe(150);
     expect(result.current.hasMore).toBe(true);
@@ -216,7 +226,9 @@ describe("useProductFeedbackInbox loaded scope", () => {
     fetchMock.mockResolvedValueOnce(response({ feedback: [feedback], total: 1 }));
     const { result } = renderHook(() => useProductFeedbackInbox(vi.fn()));
 
-    await waitFor(() => expect(result.current.view).toBe("ready"));
+    await waitFor(() => {
+      expect(result.current.view).toBe("ready");
+    });
     expect(result.current.loadedCount).toBe(1);
     expect(result.current.total).toBe(1);
     expect(result.current.hasMore).toBe(false);
@@ -226,7 +238,9 @@ describe("useProductFeedbackInbox loaded scope", () => {
     fetchMock.mockResolvedValueOnce(response({ feedback: [], total: 0 }));
     const { result } = renderHook(() => useProductFeedbackInbox(vi.fn()));
 
-    await waitFor(() => expect(result.current.view).toBe("empty"));
+    await waitFor(() => {
+      expect(result.current.view).toBe("empty");
+    });
     expect(result.current.loadedCount).toBe(0);
     expect(result.current.total).toBe(0);
     expect(result.current.hasMore).toBe(false);
@@ -235,7 +249,9 @@ describe("useProductFeedbackInbox loaded scope", () => {
   it("keeps loaded counts when filters match nothing in the loaded slice", async () => {
     fetchMock.mockResolvedValueOnce(response({ feedback: [feedback], total: 150 }));
     const { result } = renderHook(() => useProductFeedbackInbox(vi.fn()));
-    await waitFor(() => expect(result.current.view).toBe("ready"));
+    await waitFor(() => {
+      expect(result.current.view).toBe("ready");
+    });
 
     act(() => {
       result.current.setSearch("no such text");
@@ -250,7 +266,9 @@ describe("useProductFeedbackInbox loaded scope", () => {
   it("keeps total when a mutation replaces a loaded record", async () => {
     fetchMock.mockResolvedValueOnce(response({ feedback: [feedback], total: 150 }));
     const { result } = renderHook(() => useProductFeedbackInbox(vi.fn()));
-    await waitFor(() => expect(result.current.view).toBe("ready"));
+    await waitFor(() => {
+      expect(result.current.view).toBe("ready");
+    });
 
     const changed = { ...feedback, status: "resolved" as const };
     fetchMock.mockResolvedValueOnce(response(changed));
@@ -264,7 +282,9 @@ describe("useProductFeedbackInbox loaded scope", () => {
   it("decrements total only after an acknowledged delete", async () => {
     fetchMock.mockResolvedValueOnce(response({ feedback: [feedback], total: 150 }));
     const { result } = renderHook(() => useProductFeedbackInbox(vi.fn()));
-    await waitFor(() => expect(result.current.view).toBe("ready"));
+    await waitFor(() => {
+      expect(result.current.view).toBe("ready");
+    });
 
     fetchMock.mockResolvedValueOnce(response({}, false));
     await expect(act(() => result.current.deleteFeedback(feedback.id))).rejects.toThrow(

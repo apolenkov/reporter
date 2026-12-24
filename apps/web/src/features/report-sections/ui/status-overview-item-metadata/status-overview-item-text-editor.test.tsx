@@ -2,7 +2,7 @@ import { fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, it } from "vitest";
 
-import { setupPanel } from "../overview-record-context/overview-record-panel.test-support";
+import { setupPanel } from "../overview-record-panel/overview-record-panel.test-support";
 
 it("starts from the confirmed text and saves a new value only on Enter", async () => {
   const { store, save } = setupPanel();

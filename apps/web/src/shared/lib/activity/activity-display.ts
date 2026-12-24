@@ -11,5 +11,6 @@ export interface ActivityTitleFields {
 /** Effective activity title for any live or frozen projection. */
 export function activityDisplayTitle(activity: ActivityTitleFields): string {
   const override = activity.titleOverride?.trim();
-  return override ? override : activity.activityName;
+  // A blank override counts as no override.
+  return override === undefined || override === "" ? activity.activityName : override;
 }

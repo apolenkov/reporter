@@ -18,6 +18,58 @@ const periods = [
 
 const noRisks = [0, 0] as const;
 
+type Status = TrafficLightHistoryOutput["rows"][number]["statuses"][number];
+
+function transitionRow(previous: Status | undefined, latest: Status | undefined) {
+  const statuses: Status[] = [previous ?? null, latest ?? null];
+  const single = latest === undefined;
+  return {
+    projectId: "a",
+    projectName: "A",
+    statuses: single ? statuses.slice(0, 1) : statuses,
+    riskCounts: single ? [0] : [0, 0],
+    newRiskCounts: single ? [0] : [0, 0],
+  };
+}
+
+function expectMarker(cell: HTMLElement, word: string | null): void {
+  if (word === null) {
+    expect(cell).not.toHaveTextContent(/Recovered|Slipped/);
+    return;
+  }
+  const marker = within(cell).getByText(word);
+  expect(marker).toHaveClass("text-muted-foreground");
+  expect(marker.querySelector('[aria-hidden="true"]')).toHaveTextContent(
+    word === "Recovered" ? "↑" : "↓",
+  );
+  expect(screen.getAllByText(word)).toHaveLength(1);
+}
+
+function expectStickyNames(table: HTMLElement): void {
+  for (const name of [
+    within(table).getAllByRole("columnheader")[0],
+    ...within(table).getAllByRole("rowheader"),
+  ]) {
+    expect(name).toHaveClass(
+      "sticky",
+      "left-0",
+      "bg-[var(--color-background)]",
+      "whitespace-normal",
+      "break-words",
+      "hyphens-auto",
+    );
+    expect(name?.className).toMatch(/z-10|z-20/);
+  }
+}
+
+// The totals line below the leads is a phrase and may wrap at any width.
+function expectUnwrappedStatuses(table: HTMLElement): void {
+  for (const cell of table.querySelectorAll("tbody td")) {
+    if (/On track|At risk|Blocked|No status|Submitted|Missing/.test(cell.textContent))
+      expect(cell).toHaveClass("sm:whitespace-nowrap", "max-sm:hyphens-auto");
+  }
+}
+
 describe("History latest period", () => {
   it("counts every latest status with product badges, including missing values", () => {
     render(
@@ -134,39 +186,18 @@ describe("History latest period", () => {
     [undefined, undefined, null],
   ];
   it.each(transitions)("marks %s → %s as %s only in the latest cell", (previous, latest, word) => {
-    const statuses: TrafficLightHistoryOutput["rows"][number]["statuses"] = [
-      previous ?? null,
-      latest ?? null,
-    ];
     render(
       <TrafficLightHistoryTable
         headingId="history-heading"
         periods={periods}
-        rows={[
-          {
-            projectId: "a",
-            projectName: "A",
-            statuses: latest === undefined ? statuses.slice(0, 1) : statuses,
-            riskCounts: latest === undefined ? [0] : [0, 0],
-            newRiskCounts: latest === undefined ? [0] : [0, 0],
-          },
-        ]}
+        rows={[transitionRow(previous, latest)]}
         openRisks={noRisks}
       />,
     );
     const projectRow = expectDefined(screen.getByRole("rowheader", { name: "A" }).closest("tr"));
     const cells = within(projectRow).getAllByRole("cell");
     expect(cells[1]).not.toHaveTextContent(/Recovered|Slipped/);
-    if (word === null) {
-      expect(cells[0]).not.toHaveTextContent(/Recovered|Slipped/);
-    } else {
-      const marker = within(expectDefined(cells[0])).getByText(word);
-      expect(marker).toHaveClass("text-muted-foreground");
-      expect(marker.querySelector('[aria-hidden="true"]')).toHaveTextContent(
-        word === "Recovered" ? "↑" : "↓",
-      );
-      expect(screen.getAllByText(word)).toHaveLength(1);
-    }
+    expectMarker(expectDefined(cells[0]), word);
   });
 
   it("does not mark a single published period", () => {
@@ -246,25 +277,8 @@ describe("Native table affordances", () => {
     );
     for (const table of screen.getAllByRole("table")) {
       expect(table.querySelector("caption")).toHaveClass("sr-only");
-      for (const name of [
-        within(table).getAllByRole("columnheader")[0],
-        ...within(table).getAllByRole("rowheader"),
-      ]) {
-        expect(name).toHaveClass(
-          "sticky",
-          "left-0",
-          "bg-[var(--color-background)]",
-          "whitespace-normal",
-          "break-words",
-          "hyphens-auto",
-        );
-        expect(name?.className).toMatch(/z-10|z-20/);
-      }
-      // The totals line below the leads is a phrase and may wrap at any width.
-      for (const cell of table.querySelectorAll("tbody td")) {
-        if (/On track|At risk|Blocked|No status|Submitted|Missing/.test(cell.textContent))
-          expect(cell).toHaveClass("sm:whitespace-nowrap", "max-sm:hyphens-auto");
-      }
+      expectStickyNames(table);
+      expectUnwrappedStatuses(table);
     }
     const submitted = screen.getByRole("cell", { name: "Submitted" });
     expect(submitted.querySelector('[aria-hidden="true"]')).toHaveTextContent("✓");
@@ -396,10 +410,10 @@ describe("Trends table layout", () => {
       omissions: OMISSIONS,
     },
   };
+  type Light = "green" | "red" | null;
   const row = (
     projectName: string,
-    statusA: "green" | "red" | null,
-    statusB: "green" | "red" | null,
+    [statusA, statusB]: readonly [Light, Light],
     riskDelta = 0,
   ) => ({
     projectId: projectName,
@@ -416,7 +430,7 @@ describe("Trends table layout", () => {
       <PeriodComparisonTable
         headingId="comparison-heading"
         {...periodPair}
-        rows={[row("Alpha", "green", "red", 1)]}
+        rows={[row("Alpha", ["green", "red"], 1)]}
       />,
     );
     const table = screen.getByRole("table");
@@ -432,7 +446,7 @@ describe("Trends table layout", () => {
       <PeriodComparisonTable
         headingId="comparison-heading"
         {...periodPair}
-        rows={[row("Platform e-commerce", "green", "red")]}
+        rows={[row("Platform e-commerce", ["green", "red"])]}
       />,
     );
     expect(screen.getByText("e-commerce")).toHaveClass("inline-block");
@@ -444,9 +458,9 @@ describe("Trends table layout", () => {
         headingId="comparison-heading"
         {...periodPair}
         rows={[
-          row("Beta", "green", "green", 0),
-          row("Zulu", "green", "red", 2),
-          row("Alpha", "red", "green", -1),
+          row("Beta", ["green", "green"], 0),
+          row("Zulu", ["green", "red"], 2),
+          row("Alpha", ["red", "green"], -1),
         ]}
       />,
     );
@@ -462,7 +476,7 @@ describe("Trends table layout", () => {
       <PeriodComparisonTable
         headingId="comparison-heading"
         {...periodPair}
-        rows={[row("Alpha", "green", "green"), row("Beta", null, null)]}
+        rows={[row("Alpha", ["green", "green"]), row("Beta", [null, null])]}
       />,
     );
     const details = container.querySelector("details");
@@ -478,7 +492,7 @@ describe("Trends table layout", () => {
       <PeriodComparisonTable
         headingId="comparison-heading"
         {...periodPair}
-        rows={[row("Alpha", "green", "red", 1)]}
+        rows={[row("Alpha", ["green", "red"], 1)]}
       />,
     );
     expect(container.querySelector("details")).toBeNull();

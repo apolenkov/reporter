@@ -5,13 +5,8 @@ import { committedRisks } from "../lead-submit-readiness/lead-submit-readiness";
 import type { Product, RiskEntry } from "../status-overview-next-step/types";
 import { computeCoupling, validateCoupling } from "./coupling";
 
-function makeProduct(
-  id: string,
-  status: Product["overallStatus"],
-  name = `Product ${id}`,
-  stages: Product["stages"] = [],
-): Product {
-  return { id, name, overallStatus: status, stages };
+function makeProduct(id: string, status: Product["overallStatus"]): Product {
+  return { id, name: `Product ${id}`, overallStatus: status, stages: [] };
 }
 
 function makeRisk(id: string, productId: string, stageNames: string[]): RiskEntry {

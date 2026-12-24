@@ -100,6 +100,10 @@ describe("shortcut registry", () => {
     expect(resolveKeyboardScreen("/head/dashboard", params())).toBe("other");
   });
 
+  it("treats an opened report at /reports/<id> as a report screen", () => {
+    expect(resolveKeyboardScreen("/reports/abc", params())).toBe("report");
+  });
+
   it("recognises editable targets and macOS navigators", () => {
     const input = document.createElement("input");
     const textarea = document.createElement("textarea");

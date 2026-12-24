@@ -87,11 +87,15 @@ function coverageSuffixFor(stage: StageAssignment, t: AppTranslator<"leadOvervie
   return stage.status === "on-track" ? t("ch.ss") : "";
 }
 
+interface ChipWording {
+  readonly t: AppTranslator<"leadOverview">;
+  readonly locale: ReturnType<typeof useAppLocale>;
+}
+
 function chipTitle(
   stage: StageAssignment,
   coverageSuffix: string,
-  t: AppTranslator<"leadOverview">,
-  locale: ReturnType<typeof useAppLocale>,
+  { t, locale }: ChipWording,
 ): string {
   if (stage.ownership === "locked") {
     const assignee = stage.assignee ?? t("ch.ar");
@@ -140,8 +144,10 @@ interface ChipVisualState extends ChipAffordances {
 // Coverage only applies to own stages; locked chips carry no authoring intent.
 function chipVisualState(
   stage: StageAssignment,
-  readOnly: boolean,
-  rawStatus: StageStatus | undefined,
+  {
+    readOnly,
+    rawStatus,
+  }: { readonly readOnly: boolean; readonly rawStatus: StageStatus | undefined },
   t: AppTranslator<"leadOverview">,
 ): ChipVisualState {
   const isEditable = stage.ownership === "mine" && !readOnly;
@@ -159,6 +165,67 @@ function chipVisualState(
   };
 }
 
+interface ChipView {
+  readonly stage: StageAssignment;
+  readonly visual: ChipVisualState;
+  readonly accessibleName: string;
+  readonly onClick: () => void;
+}
+
+// A function, not a component: the tooltip trigger hands its props to the chip itself.
+function renderChip({ stage, visual, accessibleName, onClick }: ChipView) {
+  const { isEditable, isEmpty, isLocked, coveredByRisk } = visual;
+  const shared = {
+    style: chipStyle({ status: stage.status, isEmpty, coveredByRisk }),
+    "aria-label": accessibleName,
+    "data-coverage": coveredByRisk ? "risk" : undefined,
+  };
+  const content = <StageChipContent stage={stage} isLocked={isLocked} />;
+  if (!isEditable)
+    return (
+      <div role="img" className={chipClassName({ isEditable, isEmpty, isLocked })} {...shared}>
+        {content}
+      </div>
+    );
+  return (
+    <Button
+      variant="bare"
+      type="button"
+      data-print-content="true"
+      className={chipClassName({ isEditable, isEmpty, isLocked })}
+      {...shared}
+      onClick={onClick}
+    >
+      {content}
+    </Button>
+  );
+}
+
+function ChipTooltip({
+  stage,
+  coverageSuffix,
+  readOnly,
+}: {
+  readonly stage: StageAssignment;
+  readonly coverageSuffix: string;
+  readonly readOnly: boolean;
+}) {
+  const t = useTranslations("leadOverview");
+  const locale = useAppLocale();
+  const title = chipTitle(stage, coverageSuffix, { t, locale });
+  return (
+    <TooltipContent>
+      {readOnly && stage.ownership === "mine" ? `${title}${t("ch.rs")}` : title}
+    </TooltipContent>
+  );
+}
+
+// Toggle is on-track ⇄ empty off RAW status. Risk-floored chips still fire
+// the click; the sync bridge ignores it and points the lead at Risks.
+function toggledStatus(effectiveRawStatus: StageStatus): StageStatus {
+  return effectiveRawStatus === "on-track" ? "empty" : "on-track";
+}
+
 export function StageChip({
   stage,
   onStatusChange,
@@ -167,67 +234,21 @@ export function StageChip({
 }: StageChipProps): JSX.Element {
   const t = useTranslations("leadOverview");
   const locale = useAppLocale();
-  const { isEditable, isEmpty, isLocked, effectiveRawStatus, coveredByRisk, coverageSuffix } =
-    chipVisualState(stage, readOnly, rawStatus, t);
-  const accessibleName = chipAccessibleName({
-    stage,
-    coverageSuffix,
-    readOnly,
-    t,
-    locale,
-  });
-  const chip = isEditable ? (
-    <Button
-      variant="bare"
-      type="button"
-      data-print-content="true"
-      className={chipClassName({ isEditable, isEmpty, isLocked })}
-      style={chipStyle({
-        status: stage.status,
-        isEmpty,
-        coveredByRisk,
-      })}
-      aria-label={accessibleName}
-      data-coverage={coveredByRisk ? "risk" : undefined}
-      onClick={handleChipClick}
-    >
-      <StageChipContent stage={stage} isLocked={isLocked} />
-    </Button>
-  ) : (
-    <div
-      role="img"
-      className={chipClassName({ isEditable, isEmpty, isLocked })}
-      style={chipStyle({
-        status: stage.status,
-        isEmpty,
-        coveredByRisk,
-      })}
-      aria-label={accessibleName}
-      data-coverage={coveredByRisk ? "risk" : undefined}
-    >
-      <StageChipContent stage={stage} isLocked={isLocked} />
-    </div>
-  );
-
-  // Toggle is on-track ⇄ empty off RAW status. Risk-floored chips still fire
-  // the click; the sync bridge ignores it and points the lead at Risks.
-  function handleChipClick() {
-    if (!isEditable) return;
-    const next: StageStatus = effectiveRawStatus === "on-track" ? "empty" : "on-track";
-    onStatusChange?.(stage.stageName, next);
-  }
-
+  const visual = chipVisualState(stage, { readOnly, rawStatus }, t);
+  const wording = { stage, coverageSuffix: visual.coverageSuffix, readOnly };
+  const accessibleName = chipAccessibleName({ ...wording, t, locale });
+  const onClick = () => {
+    if (visual.isEditable)
+      onStatusChange?.(stage.stageName, toggledStatus(visual.effectiveRawStatus));
+  };
   return (
     <div className="flex w-full min-w-0 flex-col items-stretch gap-1 lg:items-center">
       <Tooltip>
-        <TooltipTrigger asChild>{chip}</TooltipTrigger>
-        <TooltipContent>
-          {readOnly && stage.ownership === "mine"
-            ? `${chipTitle(stage, coverageSuffix, t, locale)}${t("ch.rs")}`
-            : chipTitle(stage, coverageSuffix, t, locale)}
-        </TooltipContent>
+        <TooltipTrigger asChild>
+          {renderChip({ stage, visual, accessibleName, onClick })}
+        </TooltipTrigger>
+        <ChipTooltip {...wording} />
       </Tooltip>
-
       <span className="block max-w-full truncate self-start px-2 lg:self-auto lg:px-0 lg:text-center">
         <AssigneeLabel stage={stage} />
       </span>

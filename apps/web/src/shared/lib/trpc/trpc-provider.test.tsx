@@ -122,7 +122,9 @@ describe("TRPCProvider", () => {
       </TRPCProvider>,
     );
 
-    await waitFor(() => expect(installClientLogger).toHaveBeenCalledOnce());
+    await waitFor(() => {
+      expect(installClientLogger).toHaveBeenCalledOnce();
+    });
     expect(screen.getByTestId("provider-context")).toHaveTextContent("true");
     expect(screen.getByTestId("toaster")).toBeInTheDocument();
     expect(providerMocks.toasterProps).toHaveBeenCalledWith({

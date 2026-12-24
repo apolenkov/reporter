@@ -4,7 +4,7 @@ import type { AppLocale } from "../../../i18n/config";
 import type { CrossAuthorContentRow } from "../../report-sections";
 import type { SectionSlideModel } from "./section-slide-contracts";
 import {
-  applyForeignProductHealth,
+  type applyForeignProductHealth,
   crossAuthorContentToSlideForeign,
   mergeForeignSlideContent,
 } from "./section-slide-foreign";

@@ -22,9 +22,15 @@ const toastError = vi.fn<(...args: unknown[]) => void>();
 const toastInfo = vi.fn<(...args: unknown[]) => void>();
 vi.mock("sonner", () => ({
   toast: {
-    success: (...args: unknown[]) => toastSuccess(...args),
-    error: (...args: unknown[]) => toastError(...args),
-    info: (...args: unknown[]) => toastInfo(...args),
+    success: (...args: unknown[]) => {
+      toastSuccess(...args);
+    },
+    error: (...args: unknown[]) => {
+      toastError(...args);
+    },
+    info: (...args: unknown[]) => {
+      toastInfo(...args);
+    },
   },
 }));
 
@@ -92,6 +98,11 @@ function renderSection(recoveryQuery: ProcedureDescriptor["query"]) {
   render(<PdfRecoverySection />, { wrapper: Wrapper });
   return { captured };
 }
+
+const waitForCalls = (mock: unknown, times: number) =>
+  waitFor(() => {
+    expect(mock).toHaveBeenCalledTimes(times);
+  });
 
 describe("PdfRecoverySection — DB-backed recovery list", () => {
   beforeEach(() => {
@@ -202,7 +213,7 @@ describe("PdfRecoverySection — DB-backed recovery list", () => {
 
     await userEvent.click(within(failedRow).getByRole("button", { name: /Retry PDF export for/ }));
 
-    await waitFor(() => expect(retryFn).toHaveBeenCalledTimes(1));
+    await waitForCalls(retryFn, 1);
     expect(retryFn.mock.calls[0]?.[0]).toEqual({
       jobId: FAILED_JOB.jobId,
       expectedGeneration: FAILED_JOB.generation,
@@ -242,7 +253,7 @@ describe("PdfRecoverySection — DB-backed recovery list", () => {
       }),
     );
 
-    await waitFor(() => expect(retryFn).toHaveBeenCalledTimes(1));
+    await waitForCalls(retryFn, 1);
     expect(retryFn.mock.calls[0]?.[0]).toEqual({
       jobId: RECOVERY_JOB.jobId,
       expectedGeneration: RECOVERY_JOB.generation,
@@ -269,10 +280,10 @@ describe("PdfRecoverySection — DB-backed recovery list", () => {
       }),
     );
 
-    await waitFor(() => expect(recoveryQuery).toHaveBeenCalledTimes(2));
-    await waitFor(() =>
-      expect(screen.queryByTestId(`pdf-recovery-row-${RECOVERY_JOB.jobId}`)).toBeNull(),
-    );
+    await waitForCalls(recoveryQuery, 2);
+    await waitFor(() => {
+      expect(screen.queryByTestId(`pdf-recovery-row-${RECOVERY_JOB.jobId}`)).toBeNull();
+    });
     expect(toastSuccess).toHaveBeenCalledWith(
       `Export for ${period} advanced to a fresh generation.`,
     );
@@ -297,7 +308,9 @@ describe("PdfRecoverySection — DB-backed recovery list", () => {
         }),
       );
 
-      await waitFor(() => expect(toastInfo).toHaveBeenCalled());
+      await waitFor(() => {
+        expect(toastInfo).toHaveBeenCalled();
+      });
       expect(toastSuccess).not.toHaveBeenCalled();
     },
   );
@@ -410,14 +423,14 @@ describe("PdfRecoverySection — DB-backed recovery list", () => {
         name: /Retry PDF export for/,
       }),
     );
-    await waitFor(() => expect(recoveryQuery).toHaveBeenCalledTimes(2));
+    await waitForCalls(recoveryQuery, 2);
     await userEvent.click(screen.getByRole("button", { name: "Load more" }));
     refresh.resolve({ jobs: [FAILED_JOB], nextCursor: null });
 
     // A cancelled refresh would keep the retried row from the stale first page.
-    await waitFor(() =>
-      expect(screen.queryByTestId(`pdf-recovery-row-${RECOVERY_JOB.jobId}`)).toBeNull(),
-    );
+    await waitFor(() => {
+      expect(screen.queryByTestId(`pdf-recovery-row-${RECOVERY_JOB.jobId}`)).toBeNull();
+    });
     expect(screen.getByTestId(`pdf-recovery-row-${FAILED_JOB.jobId}`)).toBeInTheDocument();
   });
 
@@ -452,13 +465,13 @@ describe("PdfRecoverySection — DB-backed recovery list", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Failed to load recovery list: Something went wrong. Try again.",
     );
-    await waitFor(() =>
+    await waitFor(() => {
       expect(logClientError).toHaveBeenCalledWith(
         "admin.jobs.list_pdf_recovery",
         expect.objectContaining({ message: "DB down" }),
         expect.objectContaining({ procedure: "admin.jobs.listPdfRecovery" }),
-      ),
-    );
+      );
+    });
   });
 
   it("renders Russian table headings and actions when the active locale is ru", async () => {

@@ -31,8 +31,7 @@ describe("RemindersBullmqEnqueuer", () => {
     });
 
     await enqueuer.enqueue(queueData.executionId, queueData, {
-      traceparent: "trace",
-      correlationId: "correlation",
+      context: { traceparent: "trace", correlationId: "correlation" },
     });
 
     expect(queue.add).toHaveBeenCalledWith(
@@ -60,7 +59,10 @@ describe("RemindersBullmqEnqueuer", () => {
     } satisfies JobEnqueuer;
     const enqueuer = new RemindersBullmqEnqueuer(queue, { getJob });
 
-    await enqueuer.enqueue(queueData.executionId, queueData, {}, { replaceTerminal: true });
+    await enqueuer.enqueue(queueData.executionId, queueData, {
+      context: {},
+      replaceTerminal: true,
+    });
 
     expect(getJob).toHaveBeenCalledWith(queueData.executionId);
     expect(getState).toHaveBeenCalledOnce();
@@ -81,7 +83,7 @@ describe("RemindersBullmqEnqueuer", () => {
     });
 
     await expect(
-      enqueuer.enqueue(queueData.executionId, queueData, {}, { replaceTerminal: true }),
+      enqueuer.enqueue(queueData.executionId, queueData, { context: {}, replaceTerminal: true }),
     ).rejects.toThrow("Cannot replace non-terminal reminder job execution-1 in active state.");
     expect(queue.add).not.toHaveBeenCalled();
   });

@@ -1,9 +1,8 @@
 import type { Messages } from "../../../i18n/messages";
+import type { createTranslatorFor } from "../../../i18n/translate";
 
 export type ServerErrorKey = keyof Messages["serverErrors"];
-export type ServerErrorTranslator = ReturnType<
-  typeof import("../../../i18n/translate").createTranslatorFor<"serverErrors">
->;
+export type ServerErrorTranslator = ReturnType<typeof createTranslatorFor<"serverErrors">>;
 
 // Fixed refusals the server throws on purpose. Changing a server sentence
 // means updating its row here; unknown text falls back by code, never raw.

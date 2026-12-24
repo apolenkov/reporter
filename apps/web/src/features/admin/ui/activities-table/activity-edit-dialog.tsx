@@ -30,13 +30,7 @@ export function ActivityEditDialog({
   onFormChange,
   groups,
   products,
-  canSave,
-  isSaving,
-  failure,
-  recordChanged,
-  onShowLatest,
-  onSave,
-  onClose,
+  ...dialog
 }: ActivityEditDialogProps): JSX.Element {
   const t = useTranslations("adminCore");
   return (
@@ -44,13 +38,7 @@ export function ActivityEditDialog({
       title={editingActivity ? t("activities.editTitle") : t("activities.addTitle")}
       saveLabel={editingActivity ? t("activities.saveChanges") : t("activities.add")}
       form={form}
-      canSave={canSave}
-      isSaving={isSaving}
-      failure={failure}
-      recordChanged={recordChanged}
-      onShowLatest={onShowLatest}
-      onSave={onSave}
-      onClose={onClose}
+      {...dialog}
     >
       {(showErrors) => (
         <ActivityFormFields

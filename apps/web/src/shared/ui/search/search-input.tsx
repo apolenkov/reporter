@@ -28,40 +28,28 @@ interface SearchComboboxProps {
   readonly onKeyDown: (event: React.KeyboardEvent<HTMLInputElement>) => void;
 }
 
-function SearchCombobox({
-  inputRef,
-  inputId,
-  resultsId,
-  activeOptionId,
-  expanded,
-  value,
-  placeholder,
-  onOpen,
-  onBlur,
-  onValueChange,
-  onKeyDown,
-}: SearchComboboxProps) {
+function SearchCombobox({ inputRef, ...box }: SearchComboboxProps) {
   return (
     <Input
       ref={inputRef}
-      id={inputId}
+      id={box.inputId}
       name="search"
       type="search"
       role="combobox"
-      aria-expanded={expanded}
-      aria-controls={expanded ? resultsId : undefined}
-      aria-activedescendant={activeOptionId}
+      aria-expanded={box.expanded}
+      aria-controls={box.expanded ? box.resultsId : undefined}
+      aria-activedescendant={box.activeOptionId}
       aria-autocomplete="list"
       autoComplete="off"
-      value={value}
-      placeholder={placeholder}
-      onFocus={onOpen}
-      onBlur={onBlur}
+      value={box.value}
+      placeholder={box.placeholder}
+      onFocus={box.onOpen}
+      onBlur={box.onBlur}
       onChange={(e) => {
-        onValueChange(e.target.value);
-        onOpen();
+        box.onValueChange(e.target.value);
+        box.onOpen();
       }}
-      onKeyDown={onKeyDown}
+      onKeyDown={box.onKeyDown}
     />
   );
 }
@@ -88,16 +76,16 @@ interface SearchFieldProps {
   readonly search: SearchViewState;
 }
 
-function SearchField({
-  inputRef,
-  inputId,
-  resultsId,
-  expanded,
-  placeholder,
-  label,
-  search,
-}: SearchFieldProps) {
-  const { q, setQ, setOpen, hits, activeIndex, handleKeyDown, handleBlur } = search;
+function activeOptionId(
+  { hits, activeIndex }: SearchViewState,
+  resultsId: string,
+): string | undefined {
+  return hits[activeIndex] ? searchOptionId(resultsId, activeIndex) : undefined;
+}
+
+function SearchField({ inputRef, label, search, ...field }: SearchFieldProps) {
+  const { inputId, resultsId, expanded, placeholder } = field;
+  const { q, setQ, setOpen, handleKeyDown, handleBlur } = search;
 
   return (
     <>
@@ -108,13 +96,13 @@ function SearchField({
         inputRef={inputRef}
         inputId={inputId}
         resultsId={resultsId}
-        activeOptionId={
-          expanded && hits[activeIndex] ? searchOptionId(resultsId, activeIndex) : undefined
-        }
+        activeOptionId={expanded ? activeOptionId(search, resultsId) : undefined}
         expanded={expanded}
         value={q}
         placeholder={placeholder}
-        onOpen={() => setOpen(true)}
+        onOpen={() => {
+          setOpen(true);
+        }}
         onBlur={handleBlur}
         onValueChange={setQ}
         onKeyDown={handleKeyDown}
@@ -132,29 +120,18 @@ function SearchResults({
   readonly search: SearchViewState;
   readonly onRetry: () => void;
 }) {
-  const {
-    hits,
-    omissions,
-    activeIndex,
-    isError,
-    isFetching,
-    isViewer,
-    setActiveIndex,
-    navigateTo,
-  } = search;
-
   return (
     <SearchResultsDropdown
       resultsId={resultsId}
-      hits={hits}
-      omissions={omissions}
-      activeIndex={activeIndex}
-      isError={isError}
-      isFetching={isFetching}
+      hits={search.hits}
+      omissions={search.omissions}
+      activeIndex={search.activeIndex}
+      isError={search.isError}
+      isFetching={search.isFetching}
       onRetry={onRetry}
-      isViewer={isViewer}
-      onHoverHit={setActiveIndex}
-      onSelectHit={navigateTo}
+      isViewer={search.isViewer}
+      onHoverHit={search.setActiveIndex}
+      onSelectHit={search.navigateTo}
     />
   );
 }

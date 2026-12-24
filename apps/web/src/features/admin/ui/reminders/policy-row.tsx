@@ -82,19 +82,29 @@ function PolicySummary({
   );
 }
 
-function PolicyActions({
-  policyId,
-  timing,
-  isBusy,
-  onEdit,
-  onRemove,
-}: {
+interface PolicyActionsProps {
   readonly policyId: string;
   readonly timing: string;
   readonly isBusy: boolean;
   readonly onEdit: () => void;
   readonly onRemove: (trigger?: HTMLButtonElement) => void;
-}) {
+}
+
+function removeItem({ policyId, isBusy, onRemove }: PolicyActionsProps, label: string) {
+  return {
+    key: "remove",
+    label,
+    destructive: true,
+    disabled: isBusy,
+    testId: `remove-${policyId}`,
+    onSelect: (trigger?: HTMLButtonElement) => {
+      onRemove(trigger);
+    },
+  };
+}
+
+function PolicyActions(props: PolicyActionsProps) {
+  const { policyId, timing } = props;
   const t = useTranslations("adminOps");
   const common = useTranslations("common");
   return (
@@ -103,34 +113,16 @@ function PolicyActions({
       menuTestId={`policy-menu-${policyId}`}
       edit={{
         ariaLabel: t("reminders.row.editAria", { timing }),
-        onClick: onEdit,
-        disabled: isBusy,
+        onClick: props.onEdit,
+        disabled: props.isBusy,
         testId: `edit-${policyId}`,
       }}
-      items={[
-        {
-          key: "remove",
-          label: common("actions.delete"),
-          destructive: true,
-          disabled: isBusy,
-          testId: `remove-${policyId}`,
-          onSelect: (trigger) => onRemove(trigger),
-        },
-      ]}
+      items={[removeItem(props, common("actions.delete"))]}
     />
   );
 }
 
-export function PolicyRow({
-  policy,
-  derivedRules,
-  isBusy,
-  now,
-  timeZone,
-  onToggleActive,
-  onEdit,
-  onRemove,
-}: PolicyRowProps): JSX.Element {
+function usePolicyTexts({ policy, derivedRules, now, timeZone }: PolicyRowProps) {
   const t = useTranslations("adminOps");
   const locale = useAppLocale();
   const timing = formatPolicyTiming(policy, locale);
@@ -138,7 +130,12 @@ export function PolicyRow({
   const nextSendLine = next
     ? t("reminders.row.nextSend", { date: next })
     : t("reminders.row.noUpcoming");
+  return { timing, nextSendLine };
+}
 
+export function PolicyRow(props: PolicyRowProps): JSX.Element {
+  const { policy, isBusy } = props;
+  const { timing, nextSendLine } = usePolicyTexts(props);
   return (
     <div
       data-testid={`policy-row-${policy.id}`}
@@ -146,12 +143,7 @@ export function PolicyRow({
     >
       <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
         <div className="flex min-w-0 flex-wrap items-start gap-x-3 gap-y-2 lg:flex-1">
-          <PolicyToggle
-            policy={policy}
-            timing={timing}
-            isBusy={isBusy}
-            onToggleActive={onToggleActive}
-          />
+          <PolicyToggle {...props} timing={timing} />
           <PolicySummary
             policy={policy}
             timing={timing}
@@ -164,8 +156,8 @@ export function PolicyRow({
           policyId={policy.id}
           timing={timing}
           isBusy={isBusy}
-          onEdit={onEdit}
-          onRemove={onRemove}
+          onEdit={props.onEdit}
+          onRemove={props.onRemove}
         />
       </div>
     </div>

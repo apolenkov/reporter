@@ -22,12 +22,12 @@ import {
   OverviewUnitCollapsed,
   OverviewVisibleWeek,
 } from "../overview-record-context/overview-record-context";
-import { OverviewRecordPanel } from "../overview-record-context/overview-record-panel";
+import { moveShortcut } from "../overview-record-context/overview-record-shortcut";
+import { OverviewRecordPanel } from "../overview-record-panel/overview-record-panel";
 import {
   ReadOnlyPanel,
   RecordDiscussion,
-} from "../overview-record-context/overview-record-secondary";
-import { moveShortcut } from "../overview-record-context/overview-record-shortcut";
+} from "../overview-record-panel/overview-record-secondary";
 import { type ActionProps } from "../status-overview-inline-item-editor/status-overview-item-actions";
 import { OutcomeAudit } from "../status-overview-outcome-audit/status-overview-outcome-audit";
 import { StatusControl } from "../status-overview-outcome-audit/status-overview-status-control";

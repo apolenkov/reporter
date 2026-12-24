@@ -26,7 +26,9 @@ function TimezoneField({ form, onChange }: PolicyFieldProps) {
         name="reminder-timezone"
         autoComplete="off"
         value={form.timezone}
-        onChange={(e) => onChange((prev) => ({ ...prev, timezone: e.target.value }))}
+        onChange={(e) => {
+          onChange((prev) => ({ ...prev, timezone: e.target.value }));
+        }}
       >
         {timezoneOptionsWith(form.timezone, locale).map((group) => (
           <optgroup key={group.group} label={group.group}>
@@ -55,7 +57,9 @@ function ValidFromField({ form, onChange }: PolicyFieldProps) {
         type="date"
         autoComplete="off"
         value={form.validFromIso}
-        onChange={(e) => onChange((prev) => ({ ...prev, validFromIso: e.target.value }))}
+        onChange={(e) => {
+          onChange((prev) => ({ ...prev, validFromIso: e.target.value }));
+        }}
       />
     </div>
   );
@@ -72,13 +76,13 @@ function ForeverToggle({ form, onChange }: PolicyFieldProps) {
         name="reminder-no-end-date"
         autoComplete="off"
         checked={form.foreverChecked}
-        onChange={(e) =>
+        onChange={(e) => {
           onChange((prev) => ({
             ...prev,
             foreverChecked: e.target.checked,
             validUntilIso: e.target.checked ? null : "",
-          }))
-        }
+          }));
+        }}
         aria-label={t("reminders.form.foreverAria")}
       />
       <span>{t("reminders.form.foreverLabel")}</span>
@@ -106,12 +110,12 @@ function ValidUntilField({ form, onChange }: PolicyFieldProps) {
         autoComplete="off"
         value={form.validUntilIso ?? ""}
         disabled={form.foreverChecked}
-        onChange={(e) =>
+        onChange={(e) => {
           onChange((prev) => ({
             ...prev,
             validUntilIso: e.target.value,
-          }))
-        }
+          }));
+        }}
       />
     </div>
   );

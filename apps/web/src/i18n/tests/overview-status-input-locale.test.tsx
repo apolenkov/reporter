@@ -34,16 +34,28 @@ function StatusInputHarness({ onSetStatus }: { readonly onSetStatus: () => Promi
   const [draft, setDraft] = useState("");
   return (
     <div>
-      <button type="button" onClick={() => flow.choose(ITEM, "paused", "focus")}>
+      <button
+        type="button"
+        onClick={() => {
+          flow.choose(ITEM, "paused", "focus");
+        }}
+      >
         Open status input
       </button>
-      <button type="button" onClick={() => flow.pause(draft)}>
+      <button
+        type="button"
+        onClick={() => {
+          flow.pause(draft);
+        }}
+      >
         Save draft status
       </button>
       <input
         aria-label="Status draft"
         value={draft}
-        onChange={(event) => setDraft(event.target.value)}
+        onChange={(event) => {
+          setDraft(event.target.value);
+        }}
       />
       <p data-testid="open-hint">{flow.lockReason ?? ""}</p>
       {flow.error === null ? null : <p role="alert">{flow.error}</p>}
@@ -67,11 +79,11 @@ it("keeps the draft and retranslates the open hint and error when the language s
   );
   await user.type(screen.getByRole("textbox", { name: "Status draft" }), "Черновик причины");
   await user.click(screen.getByRole("button", { name: "Save draft status" }));
-  await waitFor(() =>
+  await waitFor(() => {
     expect(screen.getByRole("alert")).toHaveTextContent(
       "Не удалось сохранить статус. Попробуйте снова.",
-    ),
-  );
+    );
+  });
 
   await user.click(screen.getByRole("button", { name: "English" }));
 

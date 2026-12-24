@@ -10,12 +10,23 @@ import type { SectionSlideModel } from "./section-slide-contracts";
 import { buildSectionSlideModel } from "./section-slide-model/section-slide-model";
 import { buildSlideRecordAttribution } from "./slide-record-attribution/slide-record-attribution";
 
-function toProductSlide(
-  accumulator: ProductAccumulator,
-  reportId: string,
-  locale: AppLocale,
-): SectionSlideModel {
-  const section: ReportSectionReadModel = {
+// The shared bucket stands for no product, so it has no project row.
+function productRows(accumulator: ProductAccumulator): ReportSectionReadModel["projects"] {
+  if (accumulator.projectId === SHARED_PRODUCT_ID) return [];
+  return [
+    {
+      projectId: accumulator.projectId,
+      projectName: accumulator.projectName,
+      trafficLight: accumulator.trafficLight,
+      ownedStages: [...accumulator.ownedStages.values()],
+      stageSet: [...accumulator.ownedStages.values()],
+      ownerGroupId: null,
+    },
+  ];
+}
+
+function productSection(accumulator: ProductAccumulator, reportId: string): ReportSectionReadModel {
+  return {
     reportSectionId: `product-${accumulator.projectId}`,
     reportId,
     authorId: accumulator.projectId,
@@ -25,19 +36,7 @@ function toProductSlide(
     status: accumulator.anySubmitted && accumulator.allSubmitted ? "submitted" : "draft",
     submittedAt: accumulator.latestSubmittedAt,
     late: false,
-    projects:
-      accumulator.projectId === SHARED_PRODUCT_ID
-        ? []
-        : [
-            {
-              projectId: accumulator.projectId,
-              projectName: accumulator.projectName,
-              trafficLight: accumulator.trafficLight,
-              ownedStages: [...accumulator.ownedStages.values()],
-              stageSet: [...accumulator.ownedStages.values()],
-              ownerGroupId: null,
-            },
-          ],
+    projects: productRows(accumulator),
     referencedProjects: [],
     items: [...accumulator.items],
     risks: [...accumulator.risks],
@@ -45,7 +44,14 @@ function toProductSlide(
     activities: [...accumulator.activities],
     reviews: [],
   };
-  const model = buildSectionSlideModel(section, {
+}
+
+function toProductSlide(
+  accumulator: ProductAccumulator,
+  reportId: string,
+  locale: AppLocale,
+): SectionSlideModel {
+  const model = buildSectionSlideModel(productSection(accumulator, reportId), {
     recordAttribution: buildSlideRecordAttribution(accumulator.sourceSections),
     productStatus: { status: accumulator.trafficLight, unbackedMark: accumulator.unbackedMark },
     locale,

@@ -1,7 +1,14 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import {
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+} from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
 import {
@@ -61,10 +68,14 @@ function navigateTo(href: string, push: (path: string) => void): void {
   const destination = new URL(href, window.location.href);
   if (isAppAddress(destination)) {
     const path = `${destination.pathname}${destination.search}${destination.hash}`;
-    runApprovedClientNavigation(() => push(path));
+    runApprovedClientNavigation(() => {
+      push(path);
+    });
     return;
   }
-  runApprovedDocumentNavigation(() => window.location.assign(destination.href));
+  runApprovedDocumentNavigation(() => {
+    window.location.assign(destination.href);
+  });
 }
 
 // Mounted only while the dialog is open, so components with an idle guard do
@@ -72,15 +83,16 @@ function navigateTo(href: string, push: (path: string) => void): void {
 function RouterBridge({
   pushRef,
 }: {
-  readonly pushRef: { current: ((path: string) => void) | null };
+  readonly pushRef: RefObject<((path: string) => void) | null>;
 }): null {
   const router = useRouter();
-  useEffect(() => {
-    pushRef.current = (path) => router.push(path);
-    return () => {
-      pushRef.current = null;
-    };
-  }, [router, pushRef]);
+  useImperativeHandle(
+    pushRef,
+    () => (path: string) => {
+      router.push(path);
+    },
+    [router],
+  );
   return null;
 }
 
@@ -89,39 +101,54 @@ interface UnloadGuardOptions {
   readonly keptInApp?: boolean | undefined;
 }
 
-// An open composer owns values that are not yet part of the autosaved draft.
-export function useInlineEditUnloadGuard(
-  enabled = true,
-  { keptInApp = false }: UnloadGuardOptions = {},
-): ReactNode {
-  const t = useTranslations("leadOverview");
+function preventUnload(event: BeforeUnloadEvent): void {
+  if (isLeaveApproved()) return;
+  event.preventDefault();
+}
+
+// The address a click would leave to and lose the input by, if any.
+function losingHref(event: MouseEvent, { keptInApp }: { keptInApp: boolean }): string | null {
+  if (!shouldConfirmNavigation(event)) return null;
+  const href = navigationHref(event);
+  if (href === null) return null;
+  return keptInApp && isAppAddress(new URL(href, window.location.href)) ? null : href;
+}
+
+function createClickGuard(
+  options: { keptInApp: boolean },
+  claim: (href: string) => void,
+): (event: MouseEvent) => void {
+  return (event) => {
+    const href = losingHref(event, options);
+    if (href === null) return;
+    event.preventDefault();
+    event.stopPropagation();
+    claim(href);
+  };
+}
+
+function listenForLeaving(onClick: (event: MouseEvent) => void): () => void {
+  window.addEventListener("beforeunload", preventUnload);
+  document.addEventListener("click", onClick, true);
+  return () => {
+    window.removeEventListener("beforeunload", preventUnload);
+    document.removeEventListener("click", onClick, true);
+  };
+}
+
+function useGuardedDestination(enabled: boolean, keptInApp: boolean) {
   const [open, setOpen] = useState(false);
   const destinationRef = useRef<string | null>(null);
-  const pushRef = useRef<((path: string) => void) | null>(null);
-
   useEffect(() => {
     if (!enabled) return;
-    const preventUnload = (event: BeforeUnloadEvent): void => {
-      if (isLeaveApproved()) return;
-      event.preventDefault();
-    };
-    const preventNavigation = (event: MouseEvent): void => {
-      if (!shouldConfirmNavigation(event)) return;
-      const href = navigationHref(event);
-      if (href === null) return;
-      if (keptInApp && isAppAddress(new URL(href, window.location.href))) return;
-      event.preventDefault();
-      event.stopPropagation();
+    const claim = (href: string): void => {
       if (destinationRef.current !== null) return;
       destinationRef.current = href;
       setOpen(true);
     };
-
-    window.addEventListener("beforeunload", preventUnload);
-    document.addEventListener("click", preventNavigation, true);
+    const stopListening = listenForLeaving(createClickGuard({ keptInApp }, claim));
     return () => {
-      window.removeEventListener("beforeunload", preventUnload);
-      document.removeEventListener("click", preventNavigation, true);
+      stopListening();
       destinationRef.current = null;
       resetLeaveApproval();
       setOpen(false);
@@ -132,15 +159,29 @@ export function useInlineEditUnloadGuard(
     destinationRef.current = null;
     setOpen(false);
   };
-  const leave = (): void => {
+  const takeDestination = (): string | null => {
     const href = destinationRef.current;
-    destinationRef.current = null;
-    setOpen(false);
+    stay();
+    return href;
+  };
+  return { open, stay, takeDestination };
+}
+
+// An open composer owns values that are not yet part of the autosaved draft.
+export function useInlineEditUnloadGuard(
+  enabled = true,
+  { keptInApp = false }: UnloadGuardOptions = {},
+): ReactNode {
+  const t = useTranslations("leadOverview");
+  const { open, stay, takeDestination } = useGuardedDestination(enabled, keptInApp);
+  const pushRef = useRef<((path: string) => void) | null>(null);
+
+  const leave = (): void => {
+    const href = takeDestination();
     if (href === null) return;
     // The bridge is mounted for as long as the dialog that calls this is open.
     navigateTo(href, (path) => pushRef.current?.(path));
   };
-
   return (
     <>
       <ConfirmationDialog

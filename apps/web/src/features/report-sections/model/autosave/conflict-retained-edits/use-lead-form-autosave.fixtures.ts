@@ -4,6 +4,24 @@ import { makeReportSectionFixture } from "../../../../../test-utils/report-secti
 import type { LeadFormDraftSaveInput } from "../../lead-form/lead-form-write-port/lead-form-write-port";
 import { AUTOSAVE_SECTION_ID as SECTION_ID } from "./use-lead-form-autosave-harness";
 
+function persistedItem(text: string): ReportSectionReadModel["items"][number] {
+  return {
+    id: "33333333-3333-4333-8333-333333333333",
+    stableId: "44444444-4444-4444-8444-444444444444",
+    projectId: "22222222-2222-4222-8222-222222222222",
+    activityId: null,
+    type: "current",
+    text,
+    tag: "",
+    nextStepText: null,
+    workflowStatus: "in_progress",
+    carriedOver: false,
+    stageNames: [],
+    priorityRank: null,
+    pausedReason: null,
+  };
+}
+
 export function persistedSection(text: string, sectionId = SECTION_ID): ReportSectionReadModel {
   return makeReportSectionFixture({
     reportSectionId: sectionId,
@@ -16,23 +34,7 @@ export function persistedSection(text: string, sectionId = SECTION_ID): ReportSe
         stageSet: [],
       },
     ],
-    items: [
-      {
-        id: "33333333-3333-4333-8333-333333333333",
-        stableId: "44444444-4444-4444-8444-444444444444",
-        projectId: "22222222-2222-4222-8222-222222222222",
-        activityId: null,
-        type: "current",
-        text,
-        tag: "",
-        nextStepText: null,
-        workflowStatus: "in_progress",
-        carriedOver: false,
-        stageNames: [],
-        priorityRank: null,
-        pausedReason: null,
-      },
-    ],
+    items: [persistedItem(text)],
   });
 }
 

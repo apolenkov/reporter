@@ -229,18 +229,19 @@ describe("useItemEditDialog — characterization", () => {
       result.current.onStageChange(["Testing"]);
     });
 
+    const preventDefault = vi.fn();
     const fakeEvent = {
       key: "Enter",
       ctrlKey: true,
       shiftKey: true,
-      preventDefault: vi.fn(),
+      preventDefault,
     } as unknown as React.KeyboardEvent;
 
     act(() => {
       result.current.handleKeyDown(fakeEvent);
     });
 
-    expect(fakeEvent.preventDefault).toHaveBeenCalled();
+    expect(preventDefault).toHaveBeenCalled();
     expect(onSaveAndAddAnother).toHaveBeenCalledTimes(1);
     expect(onSave).not.toHaveBeenCalled();
   });

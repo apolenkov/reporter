@@ -25,7 +25,9 @@ function DraftInput() {
       <input
         aria-label="Draft text"
         value={value}
-        onChange={(event) => setValue(event.target.value)}
+        onChange={(event) => {
+          setValue(event.target.value);
+        }}
       />
     </form>
   );

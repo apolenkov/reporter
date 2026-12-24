@@ -4,7 +4,10 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { AppLocale } from "../../../../../i18n/config";
 import { I18nProvider } from "../../../../../i18n/provider";
-import { type Confirmation, PromptActions } from "../settings-ai-prompt-actions";
+import {
+  type Confirmation,
+  PromptActions,
+} from "../../ai-feature-prompts/settings-ai-prompt-actions";
 
 function renderActions(
   locale: AppLocale,

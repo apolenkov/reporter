@@ -28,7 +28,9 @@ function subscribeNarrow(change: () => void): () => void {
   if (typeof window.matchMedia !== "function") return () => undefined;
   const media = window.matchMedia(NARROW_MEDIA_QUERY);
   media.addEventListener("change", change);
-  return () => media.removeEventListener("change", change);
+  return () => {
+    media.removeEventListener("change", change);
+  };
 }
 
 function useNarrowScreen(): boolean {
@@ -64,28 +66,37 @@ interface SettingsNavigationProps {
   readonly selectRef: RefObject<HTMLSelectElement | null>;
 }
 
-function SettingsNavigation({
+function SectionSelect({
   activeSection,
   onActivate,
-  restoreFocusRef,
   selectRef,
-}: SettingsNavigationProps) {
+}: Omit<SettingsNavigationProps, "restoreFocusRef">) {
+  const t = useTranslations("adminCore");
+  return (
+    <Select
+      ref={selectRef}
+      aria-label={t("settings.sectionAria")}
+      className="md:hidden"
+      value={activeSection}
+      onChange={(event) => {
+        onActivate(event.currentTarget.value);
+      }}
+    >
+      {SETTINGS_SECTION_VALUES.map((section) => (
+        <option key={section} value={section}>
+          {t(`settings.sections.${section}`)}
+        </option>
+      ))}
+    </Select>
+  );
+}
+
+function SettingsNavigation(props: SettingsNavigationProps) {
+  const { activeSection, restoreFocusRef } = props;
   const t = useTranslations("adminCore");
   return (
     <>
-      <Select
-        ref={selectRef}
-        aria-label={t("settings.sectionAria")}
-        className="md:hidden"
-        value={activeSection}
-        onChange={(event) => onActivate(event.currentTarget.value)}
-      >
-        {SETTINGS_SECTION_VALUES.map((section) => (
-          <option key={section} value={section}>
-            {t(`settings.sections.${section}`)}
-          </option>
-        ))}
-      </Select>
+      <SectionSelect {...props} />
       <div className="hidden min-w-0 max-w-full overflow-x-auto md:block">
         <TabsList
           variant="line"
@@ -106,9 +117,7 @@ function SettingsNavigation({
   );
 }
 
-export function SettingsTab({ settings: serverSettings }: SettingsTabProps): JSX.Element {
-  const t = useTranslations("adminCore");
-  const tLead = useTranslations("leadRecords");
+function useUrlSection() {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -117,25 +126,33 @@ export function SettingsTab({ settings: serverSettings }: SettingsTabProps): JSX
     section: sectionFromSearch(searchState),
     source: searchState,
   }));
-  const [activeDirty, setActiveDirty] = useState(false);
-  const unloadGuardDialog = useInlineEditUnloadGuard(activeDirty);
-  const [pendingSection, setPendingSection] = useState<SettingsSection | null>(null);
-  const activeTabRef = useRef<HTMLButtonElement>(null);
-  const selectRef = useRef<HTMLSelectElement>(null);
-  const narrow = useNarrowScreen();
   const urlSection = sectionFromSearch(searchState);
   if (optimisticSelection.source !== searchState) {
     setOptimisticSelection({ section: urlSection, source: searchState });
   }
   const activeSection =
     optimisticSelection.source === searchState ? optimisticSelection.section : urlSection;
-  const commitSection = (section: SettingsSection) => {
+  const showSection = (section: SettingsSection) => {
     setOptimisticSelection({ section, source: searchState });
-    setPendingSection(null);
-    setActiveDirty(false);
+  };
+  const replaceAddress = (section: SettingsSection) => {
     const params = new URLSearchParams(searchState);
     params.set("settingsTab", section);
     router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+  };
+  return { activeSection, showSection, replaceAddress };
+}
+
+function useSectionSwitch() {
+  const { activeSection, showSection, replaceAddress } = useUrlSection();
+  const [activeDirty, setActiveDirty] = useState(false);
+  const unloadGuardDialog = useInlineEditUnloadGuard(activeDirty);
+  const [pendingSection, setPendingSection] = useState<SettingsSection | null>(null);
+  const commitSection = (section: SettingsSection) => {
+    showSection(section);
+    setPendingSection(null);
+    setActiveDirty(false);
+    replaceAddress(section);
   };
   const activateSection = (value: string) => {
     if (!isSettingsSection(value) || value === activeSection) return;
@@ -145,12 +162,76 @@ export function SettingsTab({ settings: serverSettings }: SettingsTabProps): JSX
     }
     commitSection(value);
   };
-  const closeDiscard = () => setPendingSection(null);
+  const closeDiscard = () => {
+    setPendingSection(null);
+  };
+  const confirmDiscard = () => {
+    if (pendingSection !== null) commitSection(pendingSection);
+  };
+  const discard = { pendingSection, closeDiscard, confirmDiscard };
+  return { activeSection, activateSection, setActiveDirty, unloadGuardDialog, ...discard };
+}
+
+function SectionContents({
+  settings,
+  onDirtyChange,
+}: SettingsTabProps & { readonly onDirtyChange: (dirty: boolean) => void }) {
+  return (
+    <>
+      <TabsContent value="identity" className="pt-6">
+        <IdentitySubTab onDirtyChange={onDirtyChange} />
+      </TabsContent>
+      <TabsContent value="periods" className="pt-6">
+        <PeriodsSubTab serverSettings={settings} onDirtyChange={onDirtyChange} />
+      </TabsContent>
+      <TabsContent value="reminders" className="pt-6">
+        <RemindersSubTab serverSettings={settings} onDirtyChange={onDirtyChange} />
+      </TabsContent>
+      <TabsContent value="notifications" className="pt-6">
+        <NotificationsSubTab serverSettings={settings} onDirtyChange={onDirtyChange} />
+      </TabsContent>
+    </>
+  );
+}
+
+function DiscardSectionDialog({
+  open,
+  restoreFocusRef,
+  onClose,
+  onConfirm,
+}: {
+  readonly open: boolean;
+  readonly restoreFocusRef: RefObject<HTMLElement | null>;
+  readonly onClose: () => void;
+  readonly onConfirm: () => void;
+}) {
+  const tLead = useTranslations("leadRecords");
+  return (
+    <ConfirmationDialog
+      open={open}
+      restoreFocusRef={restoreFocusRef}
+      onClose={onClose}
+      onConfirm={onConfirm}
+      title={tLead("shared.dialogs.discardTitle")}
+      description={tLead("shared.dialogs.discardDescription")}
+      confirmLabel={tLead("shared.dialogs.discardConfirm")}
+      cancelLabel={tLead("shared.dialogs.keepEditing")}
+      variant="destructive"
+    />
+  );
+}
+
+export function SettingsTab({ settings }: SettingsTabProps): JSX.Element {
+  const t = useTranslations("adminCore");
+  const sections = useSectionSwitch();
+  const { activeSection, activateSection } = sections;
+  const activeTabRef = useRef<HTMLButtonElement>(null);
+  const selectRef = useRef<HTMLSelectElement>(null);
+  const narrow = useNarrowScreen();
 
   return (
     <div className="space-y-6">
       <TabHeader title={t("settings.title")} description={t("settings.description")} />
-
       <Tabs value={activeSection} onValueChange={activateSection} className="w-full">
         <SettingsNavigation
           activeSection={activeSection}
@@ -158,38 +239,15 @@ export function SettingsTab({ settings: serverSettings }: SettingsTabProps): JSX
           restoreFocusRef={activeTabRef}
           selectRef={selectRef}
         />
-
-        <TabsContent value="identity" className="pt-6">
-          <IdentitySubTab onDirtyChange={setActiveDirty} />
-        </TabsContent>
-
-        <TabsContent value="periods" className="pt-6">
-          <PeriodsSubTab serverSettings={serverSettings} onDirtyChange={setActiveDirty} />
-        </TabsContent>
-
-        <TabsContent value="reminders" className="pt-6">
-          <RemindersSubTab serverSettings={serverSettings} onDirtyChange={setActiveDirty} />
-        </TabsContent>
-
-        <TabsContent value="notifications" className="pt-6">
-          <NotificationsSubTab serverSettings={serverSettings} onDirtyChange={setActiveDirty} />
-        </TabsContent>
+        <SectionContents settings={settings} onDirtyChange={sections.setActiveDirty} />
       </Tabs>
-
-      <ConfirmationDialog
-        open={pendingSection !== null}
+      <DiscardSectionDialog
+        open={sections.pendingSection !== null}
         restoreFocusRef={narrow ? selectRef : activeTabRef}
-        onClose={closeDiscard}
-        onConfirm={() => {
-          if (pendingSection !== null) commitSection(pendingSection);
-        }}
-        title={tLead("shared.dialogs.discardTitle")}
-        description={tLead("shared.dialogs.discardDescription")}
-        confirmLabel={tLead("shared.dialogs.discardConfirm")}
-        cancelLabel={tLead("shared.dialogs.keepEditing")}
-        variant="destructive"
+        onClose={sections.closeDiscard}
+        onConfirm={sections.confirmDiscard}
       />
-      {unloadGuardDialog}
+      {sections.unloadGuardDialog}
     </div>
   );
 }

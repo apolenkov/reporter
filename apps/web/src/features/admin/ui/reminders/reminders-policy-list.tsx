@@ -39,43 +39,42 @@ interface RemindersPolicyListProps {
   readonly onRemove: (policy: AdminReminderPolicyView, trigger?: HTMLButtonElement) => void;
 }
 
-export function RemindersPolicyList({
-  policies,
-  filteredPolicies,
-  derivedRulesByPolicyId,
-  editor,
-  editorProps,
-  busyIds,
-  now,
-  timeZone,
-  onNewReminder,
-  onToggleActive,
-  onEdit,
-  onRemove,
-}: RemindersPolicyListProps): JSX.Element {
+function PolicyRows(props: RemindersPolicyListProps) {
+  const { editor, busyIds, onToggleActive, onEdit, onRemove } = props;
+  return props.filteredPolicies
+    .filter((policy) => editor.mode !== "edit" || editor.id !== policy.id)
+    .map((policy) => (
+      <PolicyRow
+        key={policy.id}
+        policy={policy}
+        derivedRules={props.derivedRulesByPolicyId[policy.id] ?? []}
+        isBusy={busyIds.has(policy.id)}
+        now={props.now}
+        timeZone={props.timeZone}
+        onToggleActive={() => {
+          onToggleActive(policy);
+        }}
+        onEdit={() => {
+          onEdit(policy);
+        }}
+        onRemove={(trigger) => {
+          onRemove(policy, trigger);
+        }}
+      />
+    ));
+}
+
+export function RemindersPolicyList(props: RemindersPolicyListProps): JSX.Element {
+  const { policies, filteredPolicies, editor } = props;
   return (
     <div className="space-y-3">
       {filteredPolicies.length === 0 && (policies.length > 0 || editor.mode !== "add") && (
-        <RemindersEmptyState hasNoPolicies={policies.length === 0} onCreate={onNewReminder} />
+        <RemindersEmptyState hasNoPolicies={policies.length === 0} onCreate={props.onNewReminder} />
       )}
 
-      {editor.mode === "edit" && <PolicyForm key={editor.id} editing {...editorProps} />}
+      {editor.mode === "edit" && <PolicyForm key={editor.id} editing {...props.editorProps} />}
 
-      {filteredPolicies
-        .filter((policy) => editor.mode !== "edit" || editor.id !== policy.id)
-        .map((policy) => (
-          <PolicyRow
-            key={policy.id}
-            policy={policy}
-            derivedRules={derivedRulesByPolicyId[policy.id] ?? []}
-            isBusy={busyIds.has(policy.id)}
-            now={now}
-            timeZone={timeZone}
-            onToggleActive={() => onToggleActive(policy)}
-            onEdit={() => onEdit(policy)}
-            onRemove={(trigger) => onRemove(policy, trigger)}
-          />
-        ))}
+      <PolicyRows {...props} />
     </div>
   );
 }

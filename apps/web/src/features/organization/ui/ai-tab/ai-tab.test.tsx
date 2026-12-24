@@ -166,14 +166,16 @@ const makeFeature = (
   };
 };
 
+type WorkspaceReads = Readonly<{
+  catalog?: () => Readonly<{ features: AiPromptFeatureRead[] }>;
+  provider?: () => AiProviderControlRead;
+  feature?: (featureKey: string) => AiPromptFeatureRead;
+}>;
+
 function renderWorkspace(
   feature: AiPromptFeatureRead,
   additionalFeatures: AiPromptFeatureRead[] = [],
-  catalogRead?: () => Readonly<{ features: AiPromptFeatureRead[] }>,
-  readOverrides?: Readonly<{
-    provider?: () => AiProviderControlRead;
-    feature?: (featureKey: string) => AiPromptFeatureRead;
-  }>,
+  readOverrides?: WorkspaceReads,
 ) {
   const features = [feature, ...additionalFeatures];
   const reads = { provider: 0, list: 0, feature: 0 };
@@ -195,7 +197,7 @@ function renderWorkspace(
       path: ["admin", "aiPrompts", "list"],
       query: () => {
         reads.list += 1;
-        return catalogRead?.() ?? { features };
+        return readOverrides?.catalog?.() ?? { features };
       },
     },
     {
@@ -235,7 +237,9 @@ function renderWorkspace(
   return {
     captured,
     reads,
-    rerender: () => view.rerender(<AiTab />),
+    rerender: () => {
+      view.rerender(<AiTab />);
+    },
   };
 }
 
@@ -318,7 +322,9 @@ describe("AiTab", () => {
     );
     // R58: readiness is a status strip, never part of a tab's name or text.
     const readiness = screen.getByRole("status", { name: "AI readiness" });
-    await waitFor(() => expect(readiness).toHaveTextContent("Provider Ready"));
+    await waitFor(() => {
+      expect(readiness).toHaveTextContent("Provider Ready");
+    });
     expect(readiness).toHaveTextContent("Features 1/1 ready");
     expect(providerTab).toHaveTextContent(/^Provider$/);
     expect(featuresTab).toHaveTextContent(/^Features$/);
@@ -345,19 +351,15 @@ describe("AiTab", () => {
     };
     let providerAvailable = true;
     const currentFeature = () => (providerAvailable ? availableFeature : unavailableFeature);
-    const { captured, reads } = renderWorkspace(
-      availableFeature,
-      [],
-      () => ({ features: [currentFeature()] }),
-      {
-        provider: () => ({
-          ...providerControl,
-          enabled: providerAvailable,
-          availability: providerAvailable ? "available" : "not_configured",
-        }),
-        feature: () => currentFeature(),
-      },
-    );
+    const { captured, reads } = renderWorkspace(availableFeature, [], {
+      catalog: () => ({ features: [currentFeature()] }),
+      provider: () => ({
+        ...providerControl,
+        enabled: providerAvailable,
+        availability: providerAvailable ? "available" : "not_configured",
+      }),
+      feature: () => currentFeature(),
+    });
     const disableMutation = captured["admin.aiProvider.disable"];
     if (!disableMutation) throw new Error("Disable mutation was not captured");
     disableMutation.mutationFn.mockImplementation(() => {
@@ -367,7 +369,9 @@ describe("AiTab", () => {
     const user = userEvent.setup();
     await screen.findByRole("tab", { name: "Provider" });
     const readiness = screen.getByRole("status", { name: "AI readiness" });
-    await waitFor(() => expect(readiness).toHaveTextContent("Provider Ready"));
+    await waitFor(() => {
+      expect(readiness).toHaveTextContent("Provider Ready");
+    });
     expect(readiness).toHaveTextContent("1/1 ready");
     const initialListReads = reads.list;
     const initialFeatureReads = reads.feature;
@@ -376,8 +380,12 @@ describe("AiTab", () => {
     const dialog = await screen.findByRole("alertdialog");
     await user.click(within(dialog).getByRole("button", { name: "Disable" }));
 
-    await waitFor(() => expect(readiness).toHaveTextContent("Setup required"));
-    await waitFor(() => expect(readiness).toHaveTextContent("0/1 ready"));
+    await waitFor(() => {
+      expect(readiness).toHaveTextContent("Setup required");
+    });
+    await waitFor(() => {
+      expect(readiness).toHaveTextContent("0/1 ready");
+    });
     expect(reads.list).toBeGreaterThan(initialListReads);
     expect(reads.feature).toBeGreaterThan(initialFeatureReads);
   });
@@ -393,7 +401,6 @@ describe("AiTab", () => {
         }),
       ),
       [],
-      undefined,
       {
         provider: () => ({
           ...providerControl,
@@ -405,7 +412,9 @@ describe("AiTab", () => {
       },
     );
     const readiness = screen.getByRole("status", { name: "AI readiness" });
-    await waitFor(() => expect(readiness).toHaveTextContent("Provider Failing"));
+    await waitFor(() => {
+      expect(readiness).toHaveTextContent("Provider Failing");
+    });
     expect(await screen.findByTestId("ai-runtime-failure")).toHaveTextContent(
       "cut report chat answers short",
     );
@@ -423,9 +432,11 @@ describe("AiTab", () => {
       }),
     );
     let catalogAvailable = false;
-    const { reads } = renderWorkspace(feature, [], () => {
-      if (!catalogAvailable) throw new Error("catalog unavailable");
-      return { features: [feature] };
+    const { reads } = renderWorkspace(feature, [], {
+      catalog: () => {
+        if (!catalogAvailable) throw new Error("catalog unavailable");
+        return { features: [feature] };
+      },
     });
 
     const error = await screen.findByText("AI feature catalog could not be loaded.");
@@ -436,10 +447,12 @@ describe("AiTab", () => {
     const user = userEvent.setup();
     await user.click(within(alert).getByRole("button", { name: "Retry" }));
 
-    await waitFor(() => expect(reads.list).toBeGreaterThan(initialReads));
-    await waitFor(() =>
-      expect(screen.getByRole("status", { name: "AI readiness" })).toHaveTextContent("1/1 ready"),
-    );
+    await waitFor(() => {
+      expect(reads.list).toBeGreaterThan(initialReads);
+    });
+    await waitFor(() => {
+      expect(screen.getByRole("status", { name: "AI readiness" })).toHaveTextContent("1/1 ready");
+    });
   });
 
   it("supports keyboard navigation into the feature workspace", async () => {

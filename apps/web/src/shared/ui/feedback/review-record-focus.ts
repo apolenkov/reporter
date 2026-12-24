@@ -17,5 +17,8 @@ export function focusReviewRecord(anchor: string): void {
   const record = document.getElementById(anchor);
   const discussion = record?.querySelector<HTMLButtonElement>("[data-review-discussion]");
   focusReviewAnchor(discussion ?? record);
-  if (discussion) queueMicrotask(() => discussion.click());
+  if (discussion)
+    queueMicrotask(() => {
+      discussion.click();
+    });
 }

@@ -255,8 +255,12 @@ describe("ProductsTab — Add/Edit dialog a11y", () => {
       leadId: LEAD_ID,
     });
 
-    act(() => deferred.reject(new Error("save failed")));
-    await waitFor(() => expect(name).toBeEnabled());
+    act(() => {
+      deferred.reject(new Error("save failed"));
+    });
+    await waitFor(() => {
+      expect(name).toBeEnabled();
+    });
     expect(name).toHaveValue("New Product");
     expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
@@ -291,7 +295,9 @@ describe("ProductsTab — focus management", () => {
     await user.click(screen.getByRole("button", { name: /^cancel$/i }));
 
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    await waitFor(() => expect(addBtn).toHaveFocus());
+    await waitFor(() => {
+      expect(addBtn).toHaveFocus();
+    });
   });
 
   it("focus returns to the trigger button after the dialog closes via Escape", async () => {
@@ -305,7 +311,9 @@ describe("ProductsTab — focus management", () => {
     fireEvent.keyDown(document, { key: "Escape" });
 
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    await waitFor(() => expect(addBtn).toHaveFocus());
+    await waitFor(() => {
+      expect(addBtn).toHaveFocus();
+    });
   });
 });
 
@@ -418,7 +426,9 @@ describe("ProductsTab — retained owner in edit dialog", () => {
     await user.clear(name);
     await user.type(name, "Renamed inactive-owned product");
     await user.click(screen.getByRole("button", { name: "Save changes" }));
-    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
     expect(captured["admin.saveProject"]?.calls).toEqual([
       expect.objectContaining({
         id: PRODUCT_ID,
@@ -439,7 +449,9 @@ describe("ProductsTab — retained owner in edit dialog", () => {
 
     await userEvent.dblClick(restore);
 
-    await waitFor(() => expect(restore).toHaveAttribute("aria-busy", "true"));
+    await waitFor(() => {
+      expect(restore).toHaveAttribute("aria-busy", "true");
+    });
     const idle = screen.getByRole("button", { name: `Restore from archive: ${other.name}` });
     expect(idle).not.toHaveAttribute("aria-busy");
     expect(captured["admin.saveProject"]?.mutationFn).toHaveBeenCalledTimes(1);
@@ -457,7 +469,9 @@ describe("ProductsTab — retained owner in edit dialog", () => {
       users: [mockLead, inactiveLead],
     });
     await user.click(screen.getByRole("button", { name: `Restore from archive: ${product.name}` }));
-    await waitFor(() => expect(captured["admin.saveProject"]?.calls).toHaveLength(1));
+    await waitFor(() => {
+      expect(captured["admin.saveProject"]?.calls).toHaveLength(1);
+    });
     expect(captured["admin.saveProject"]?.calls[0]).toMatchObject({
       id: PRODUCT_ID,
       name: product.name,

@@ -24,6 +24,8 @@ export function useDismissOnOutsidePointer({
       if (!inside) onDismiss();
     }
     document.addEventListener("mousedown", handleMouseDown);
-    return () => document.removeEventListener("mousedown", handleMouseDown);
+    return () => {
+      document.removeEventListener("mousedown", handleMouseDown);
+    };
   }, [open, refs, onDismiss]);
 }

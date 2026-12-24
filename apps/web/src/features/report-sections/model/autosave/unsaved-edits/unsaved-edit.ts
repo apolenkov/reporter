@@ -86,42 +86,50 @@ export function pickFields<T>(row: T, groups: FieldGroups<T>): Partial<T> {
   return picked;
 }
 
+interface RowRules<T> {
+  readonly groups: FieldGroups<T>;
+  readonly idOf: (row: T) => string;
+  // A new row counts once its author typed something into it.
+  readonly typedText: readonly (keyof T)[];
+}
+
+type IdentifiedChange<T> = RowChange<T> & { readonly id: string };
+
+function hasTypedText<T>(row: T, typedText: readonly (keyof T)[]): boolean {
+  return typedText.some((field) => {
+    const value = row[field];
+    return typeof value === "string" && hasVisibleText(value);
+  });
+}
+
+function localRowChanges<T>(
+  row: T,
+  saved: T | undefined,
+  { groups, idOf, typedText }: RowRules<T>,
+): readonly IdentifiedChange<T>[] {
+  const id = idOf(row);
+  if (!saved)
+    return hasTypedText(row, typedText)
+      ? [{ id, local: row, fields: pickFields(row, groups), kind: "created" as const }]
+      : [];
+  const changed = groups.filter((group) =>
+    group.some((field) => !sameValue(row[field], saved[field])),
+  );
+  return changed.length > 0
+    ? [{ id, local: row, fields: pickFields(row, changed), kind: "changed" as const }]
+    : [];
+}
+
 function changedRows<T>(
   base: readonly T[],
   local: readonly T[],
-  {
-    groups,
-    idOf,
-    typedText,
-  }: {
-    readonly groups: FieldGroups<T>;
-    readonly idOf: (row: T) => string;
-    // A new row counts once its author typed something into it.
-    readonly typedText: readonly (keyof T)[];
-  },
-): readonly (RowChange<T> & { readonly id: string })[] {
+  rules: RowRules<T>,
+): readonly IdentifiedChange<T>[] {
+  const { idOf } = rules;
   const baseById = new Map(base.map((row) => [idOf(row), row]));
   const localIds = new Set(local.map(idOf));
-  const hasTypedText = (row: T) =>
-    typedText.some((field) => {
-      const value = row[field];
-      return typeof value === "string" && hasVisibleText(value);
-    });
   return [
-    ...local.flatMap((row): readonly (RowChange<T> & { readonly id: string })[] => {
-      const id = idOf(row);
-      const saved = baseById.get(id);
-      if (!saved)
-        return hasTypedText(row)
-          ? [{ id, local: row, fields: pickFields(row, groups), kind: "created" as const }]
-          : [];
-      const changed = groups.filter((group) =>
-        group.some((field) => !sameValue(row[field], saved[field])),
-      );
-      return changed.length > 0
-        ? [{ id, local: row, fields: pickFields(row, changed), kind: "changed" as const }]
-        : [];
-    }),
+    ...local.flatMap((row) => localRowChanges(row, baseById.get(idOf(row)), rules)),
     ...base
       .filter((row) => !localIds.has(idOf(row)))
       .map((row) => ({ id: idOf(row), local: row, fields: {}, kind: "deleted" as const })),
@@ -182,26 +190,38 @@ function mergeChange<T>(listed: RowChange<T>, added: RowChange<T>): RowChange<T>
   return { local: { ...added.local, ...fields }, fields, kind: listed.kind };
 }
 
-function mergeEdit(listed: UnsavedEdit, added: UnsavedEdit): UnsavedEdit {
+function mergeEntryEdit(listed: UnsavedEdit, added: UnsavedEdit): UnsavedEdit | null {
   if (listed.kind === "item" && added.kind === "item")
     return { ...added, change: mergeChange(listed.change, added.change) };
   if (listed.kind === "risk" && added.kind === "risk")
     return { ...added, change: mergeChange(listed.change, added.change) };
+  return null;
+}
+
+function mergeContextEdit(listed: UnsavedEdit, added: UnsavedEdit): UnsavedEdit | null {
   if (listed.kind === "decision" && added.kind === "decision")
     return { ...added, change: mergeChange(listed.change, added.change) };
   if (listed.kind === "activity" && added.kind === "activity")
     return { ...added, change: mergeChange(listed.change, added.change) };
-  if (listed.kind === "product" && added.kind === "product") {
-    const changedAgain = new Set(added.stages.map((stage) => stage.stageId));
-    return {
-      ...added,
-      stages: [
-        ...listed.stages.filter((stage) => !changedAgain.has(stage.stageId)),
-        ...added.stages,
-      ],
-    };
-  }
-  return added;
+  return null;
+}
+
+function mergeStageEdit(listed: UnsavedEdit, added: UnsavedEdit): UnsavedEdit | null {
+  if (listed.kind !== "product" || added.kind !== "product") return null;
+  const changedAgain = new Set(added.stages.map((stage) => stage.stageId));
+  return {
+    ...added,
+    stages: [...listed.stages.filter((stage) => !changedAgain.has(stage.stageId)), ...added.stages],
+  };
+}
+
+function mergeEdit(listed: UnsavedEdit, added: UnsavedEdit): UnsavedEdit {
+  return (
+    mergeEntryEdit(listed, added) ??
+    mergeContextEdit(listed, added) ??
+    mergeStageEdit(listed, added) ??
+    added
+  );
 }
 
 /** Adds edits of a later conflict; for the same field the later value stays. */

@@ -33,9 +33,15 @@ const toastInfo: (...args: unknown[]) => void = vi.fn();
 
 vi.mock("sonner", () => ({
   toast: {
-    success: (...args: unknown[]) => toastSuccess(...args),
-    error: (...args: unknown[]) => toastError(...args),
-    info: (...args: unknown[]) => toastInfo(...args),
+    success: (...args: unknown[]) => {
+      toastSuccess(...args);
+    },
+    error: (...args: unknown[]) => {
+      toastError(...args);
+    },
+    info: (...args: unknown[]) => {
+      toastInfo(...args);
+    },
   },
 }));
 
@@ -156,9 +162,13 @@ describe("RemindersTab — add / edit form", () => {
     await user.click(screen.getByTestId(`edit-${policyDeadline.id}`));
     const offsetInput = screen.getByLabelText<HTMLInputElement>(/reminder offset amount/i);
     await user.click(screen.getByTestId("policy-save-button"));
-    await waitFor(() => expect(savePolicyEntry.mutationFn).toHaveBeenCalledOnce());
+    await waitFor(() => {
+      expect(savePolicyEntry.mutationFn).toHaveBeenCalledOnce();
+    });
 
-    await waitFor(() => expect(offsetInput).toBeDisabled());
+    await waitFor(() => {
+      expect(offsetInput).toBeDisabled();
+    });
     expect(screen.getByLabelText(/Reminder type/i)).toBeDisabled();
     expect(screen.getByLabelText(/reminder offset unit/i)).toBeDisabled();
     expect(screen.getByLabelText(/before or after deadline/i)).toBeDisabled();
@@ -172,7 +182,9 @@ describe("RemindersTab — add / edit form", () => {
     expect(offsetInput).toHaveValue(24);
 
     pendingSave.resolve(undefined);
-    await waitFor(() => expect(screen.queryByTestId("policy-form")).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByTestId("policy-form")).not.toBeInTheDocument();
+    });
     expect(screen.getByTestId(`edit-${policyDeadline.id}`)).toHaveFocus();
   });
 
@@ -188,11 +200,15 @@ describe("RemindersTab — add / edit form", () => {
     await user.clear(offsetInput);
     await user.type(offsetInput, "3");
     await user.click(screen.getByTestId("policy-save-button"));
-    await waitFor(() => expect(offsetInput).toBeDisabled());
+    await waitFor(() => {
+      expect(offsetInput).toBeDisabled();
+    });
 
     pendingSave.reject(new Error("save failed"));
 
-    await waitFor(() => expect(offsetInput).not.toBeDisabled());
+    await waitFor(() => {
+      expect(offsetInput).not.toBeDisabled();
+    });
     expect(offsetInput).toHaveValue(3);
     expect(screen.getByTestId("policy-save-button")).not.toBeDisabled();
     expect(screen.getByTestId("new-policy-button")).not.toBeDisabled();
@@ -212,13 +228,19 @@ describe("RemindersTab — add / edit form", () => {
     await user.click(screen.getByTestId(`edit-${policyDeadline.id}`));
     const offsetInput = screen.getByLabelText<HTMLInputElement>(/reminder offset amount/i);
     await user.click(screen.getByTestId("policy-save-button"));
-    await waitFor(() => expect(offsetInput).toBeDisabled());
+    await waitFor(() => {
+      expect(offsetInput).toBeDisabled();
+    });
 
     await user.click(screen.getByTestId(`toggle-${policyEscalation.id}`));
-    await waitFor(() => expect(savePolicyEntry.mutationFn).toHaveBeenCalledTimes(2));
+    await waitFor(() => {
+      expect(savePolicyEntry.mutationFn).toHaveBeenCalledTimes(2);
+    });
     toggleSave.resolve(undefined);
 
-    await waitFor(() => expect(toastSuccess).toHaveBeenCalledTimes(1));
+    await waitFor(() => {
+      expect(toastSuccess).toHaveBeenCalledTimes(1);
+    });
     expect(toastSuccess).toHaveBeenLastCalledWith("Reminder updated");
     expect(offsetInput).toBeDisabled();
     expect(screen.getByTestId("policy-save-button")).toBeDisabled();
@@ -227,7 +249,9 @@ describe("RemindersTab — add / edit form", () => {
 
     editorSave.resolve(undefined);
 
-    await waitFor(() => expect(screen.queryByTestId("policy-form")).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByTestId("policy-form")).not.toBeInTheDocument();
+    });
     expect(toastSuccess).toHaveBeenCalledTimes(2);
     expect(toastSuccess).toHaveBeenLastCalledWith("Reminder updated");
     expect(screen.getByTestId(`edit-${policyDeadline.id}`)).toHaveFocus();
@@ -248,19 +272,27 @@ describe("RemindersTab — add / edit form", () => {
     await user.clear(offsetInput);
     await user.type(offsetInput, "3");
     await user.click(screen.getByTestId("policy-save-button"));
-    await waitFor(() => expect(offsetInput).toBeDisabled());
+    await waitFor(() => {
+      expect(offsetInput).toBeDisabled();
+    });
 
     await user.click(screen.getByTestId(`toggle-${policyEscalation.id}`));
-    await waitFor(() => expect(savePolicyEntry.mutationFn).toHaveBeenCalledTimes(2));
+    await waitFor(() => {
+      expect(savePolicyEntry.mutationFn).toHaveBeenCalledTimes(2);
+    });
     toggleSave.resolve(undefined);
 
-    await waitFor(() => expect(toastSuccess).toHaveBeenCalledTimes(1));
+    await waitFor(() => {
+      expect(toastSuccess).toHaveBeenCalledTimes(1);
+    });
     expect(offsetInput).toBeDisabled();
     expect(screen.getByTestId("new-policy-button")).toBeDisabled();
 
     editorSave.reject(new Error("editor save failed"));
 
-    await waitFor(() => expect(offsetInput).toBeEnabled());
+    await waitFor(() => {
+      expect(offsetInput).toBeEnabled();
+    });
     expect(screen.getByTestId("policy-form")).toBeInTheDocument();
     expect(offsetInput).toHaveValue(3);
     expect(screen.getByTestId("policy-save-button")).toBeEnabled();
@@ -303,7 +335,9 @@ describe("RemindersTab — add / edit form", () => {
     await user.click(screen.getByTestId(`edit-${policyDeadline.id}`));
     await user.click(screen.getByRole("button", { name: "Cancel" }));
 
-    await waitFor(() => expect(screen.getByTestId(`edit-${policyDeadline.id}`)).toHaveFocus());
+    await waitFor(() => {
+      expect(screen.getByTestId(`edit-${policyDeadline.id}`)).toHaveFocus();
+    });
   });
 
   it("clearing the offset magnitude does not silently become 0", async () => {
@@ -375,8 +409,8 @@ describe("RemindersTab — add / edit form", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(screen.getByTestId("policy-save-button")).toBeEnabled();
     await user.click(screen.getByTestId("policy-save-button"));
-    await waitFor(() =>
-      expect(expectDefined(captured["admin.savePolicy"]).mutationFn).toHaveBeenCalledTimes(1),
-    );
+    await waitFor(() => {
+      expect(expectDefined(captured["admin.savePolicy"]).mutationFn).toHaveBeenCalledTimes(1);
+    });
   });
 });

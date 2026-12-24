@@ -3,7 +3,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { SAFE_TEXT_MAX_LENGTH, safeText } from "@weeklyreport/shared";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, type Mock, vi } from "vitest";
 
 import type { KanbanItem, Product } from "../../model/status-overview-next-step/types";
 import { ItemEditDialog } from "./item-edit-dialog";
@@ -11,6 +11,51 @@ import { ItemEditDialog } from "./item-edit-dialog";
 const products: Product[] = [
   { id: "p1", name: "DevOps Tools", overallStatus: "on-track", stages: [] },
 ];
+
+type SaveSpy = Mock<(next: KanbanItem) => void>;
+
+function expectSharedSave(
+  onSave: SaveSpy,
+  { paused, value, productId }: { paused: boolean; value: string; productId: string },
+): void {
+  expect(onSave).toHaveBeenCalledTimes(1);
+  expect(onSave.mock.calls[0]?.[0]).toMatchObject({
+    [paused ? "pausedReason" : "nextStepText"]: value,
+    status: paused ? "paused" : "in-progress",
+    productId,
+  });
+}
+
+function expectRefusedSave(onSave: SaveSpy, field: HTMLElement, value: string): void {
+  expect(onSave).not.toHaveBeenCalled();
+  expect(field).toHaveValue(value);
+  expect(field).toHaveAttribute("aria-invalid", "true");
+  expect(field).toHaveFocus();
+}
+
+function expectResumedSave(
+  onSave: SaveSpy,
+  expected: {
+    description: string;
+    plan: string;
+    remaining: string | undefined;
+    productId: string;
+  },
+): void {
+  const { description, plan, remaining, productId } = expected;
+  if (remaining || !description) {
+    expect(onSave).not.toHaveBeenCalled();
+    return;
+  }
+  expect(onSave).toHaveBeenCalledTimes(1);
+  expect(onSave.mock.calls[0]?.[0]).toMatchObject({
+    text: description,
+    nextStepText: plan,
+    status: "in-progress",
+    productId,
+    stageNames: ["Development"],
+  });
+}
 
 describe("ItemEditDialog — typing immediately on open", () => {
   it("preserves text typed immediately after the dialog opens (create mode)", () => {
@@ -81,13 +126,14 @@ describe("ItemEditDialog — shared next-step and pause boundaries", () => {
   ];
 
   it.each([
-    ["next step", "non-BMP boundary", "😀".repeat(500), true],
-    ["next step", "non-BMP overflow", "😀".repeat(501), false],
-    ["next step", "ASCII boundary", "A".repeat(500), true],
-    ["pause reason", "non-BMP boundary", "😀".repeat(500), true],
-    ["pause reason", "non-BMP overflow", "😀".repeat(501), false],
-    ["pause reason", "ASCII boundary", "A".repeat(500), true],
-  ] as const)("saves %s using the shared metric for %s", async (kind, _name, value, accepted) => {
+    ["next step", "non-BMP boundary", { value: "😀".repeat(500), accepted: true }],
+    ["next step", "non-BMP overflow", { value: "😀".repeat(501), accepted: false }],
+    ["next step", "ASCII boundary", { value: "A".repeat(500), accepted: true }],
+    ["pause reason", "non-BMP boundary", { value: "😀".repeat(500), accepted: true }],
+    ["pause reason", "non-BMP overflow", { value: "😀".repeat(501), accepted: false }],
+    ["pause reason", "ASCII boundary", { value: "A".repeat(500), accepted: true }],
+  ] as const)("saves %s using the shared metric for %s", async (kind, _name, sample) => {
+    const { value, accepted } = sample;
     const user = userEvent.setup();
     expect(safeText().safeParse(value).success).toBe(accepted);
     const onSave = vi.fn<(next: KanbanItem) => void>();
@@ -113,19 +159,8 @@ describe("ItemEditDialog — shared next-step and pause boundaries", () => {
     await user.click(field);
     await user.paste(value);
     await user.click(screen.getByRole("button", { name: "Save item" }));
-    if (accepted) {
-      expect(onSave).toHaveBeenCalledTimes(1);
-      expect(onSave.mock.calls[0]?.[0]).toMatchObject({
-        [paused ? "pausedReason" : "nextStepText"]: value,
-        status: paused ? "paused" : "in-progress",
-        productId: unicodeProductId,
-      });
-    } else {
-      expect(onSave).not.toHaveBeenCalled();
-      expect(field).toHaveValue(value);
-      expect(field).toHaveAttribute("aria-invalid", "true");
-      expect(field).toHaveFocus();
-    }
+    if (accepted) expectSharedSave(onSave, { paused, value, productId: unicodeProductId });
+    else expectRefusedSave(onSave, field, value);
   });
 
   it("counts the trimmed pause reason that Save persists", async () => {
@@ -277,17 +312,7 @@ describe("ItemEditDialog — reported status-dependent validation", () => {
       else expect(field).toHaveAttribute("aria-invalid", "false");
       if (!description) expect(screen.getByText("Description is required")).toBeInTheDocument();
       await user.click(screen.getByRole("button", { name: "Save item" }));
-      if (remaining || !description) expect(onSave).not.toHaveBeenCalled();
-      else {
-        expect(onSave).toHaveBeenCalledTimes(1);
-        expect(onSave.mock.calls[0]?.[0]).toMatchObject({
-          text: description,
-          nextStepText: plan,
-          status: "in-progress",
-          productId,
-          stageNames: ["Development"],
-        });
-      }
+      expectResumedSave(onSave, { description, plan, remaining, productId });
     },
   );
 

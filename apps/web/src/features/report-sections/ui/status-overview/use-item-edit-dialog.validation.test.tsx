@@ -41,7 +41,9 @@ describe("canonical item validation", () => {
       { initialProps: { week: "current" as "current" | "next" } },
     );
     rerender({ week: "next" });
-    act(() => result.current.handleSave());
+    act(() => {
+      result.current.handleSave();
+    });
     expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ nextStepText: "Saved plan" }));
     expect(result.current.nextStepText).toBe("Saved plan");
   });
@@ -65,7 +67,9 @@ describe("canonical item validation", () => {
       result.current.onTextChange("Draft");
       result.current.onNextStepTextChange("Later");
     });
-    act(() => result.current.handleSave());
+    act(() => {
+      result.current.handleSave();
+    });
     expect(onSave).not.toHaveBeenCalled();
     expect(result.current.nextStepTextError).toBeTruthy();
     expect(result.current.nextStepText).toBe("Later");
@@ -93,13 +97,21 @@ describe("canonical item validation", () => {
       result.current.onStageChange(["Build"]);
     });
     rerender({ stages: ["Test"] });
-    act(() => result.current.handleSave());
+    act(() => {
+      result.current.handleSave();
+    });
     expect(onSave).not.toHaveBeenCalled();
     expect(result.current.stageError).toBeTruthy();
     expect(result.current.stageNames).toEqual(["Build"]);
-    act(() => result.current.onStageChange([]));
-    act(() => result.current.onStageChange(["Test"]));
-    act(() => result.current.handleSave());
+    act(() => {
+      result.current.onStageChange([]);
+    });
+    act(() => {
+      result.current.onStageChange(["Test"]);
+    });
+    act(() => {
+      result.current.handleSave();
+    });
     expect(onSave).toHaveBeenCalledWith(
       expect.objectContaining({ text: "Draft", stageNames: ["Test"] }),
     );
@@ -121,9 +133,13 @@ describe("canonical item validation", () => {
         }),
       { initialProps: { activities: [activity] } },
     );
-    act(() => result.current.onTextChange("Draft"));
+    act(() => {
+      result.current.onTextChange("Draft");
+    });
     rerender({ activities: [] });
-    act(() => result.current.handleSave());
+    act(() => {
+      result.current.handleSave();
+    });
     expect(onSave).not.toHaveBeenCalled();
     expect(result.current.parentError).toBeTruthy();
     expect(result.current.text).toBe("Draft");
@@ -154,7 +170,9 @@ describe("canonical item validation", () => {
         onCancel: vi.fn(),
       }),
     );
-    act(() => result.current.handleSave());
+    act(() => {
+      result.current.handleSave();
+    });
     expect(onSave).toHaveBeenCalledWith(
       expect.objectContaining({ productId: "old", stageNames: ["Former"] }),
     );

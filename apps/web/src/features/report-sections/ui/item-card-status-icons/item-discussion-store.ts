@@ -58,54 +58,80 @@ function isBlocked(draft: ReplyDraft): boolean {
   return draft.delivery === "pending" || (draft.delivery === "uncertain" && !draft.checked);
 }
 
+interface DraftAccess {
+  readonly read: (key: string) => ReplyDraft;
+  readonly write: (key: string, next: Partial<ReplyDraft>) => void;
+  readonly find: (key: string) => ReplyDraft | undefined;
+}
+
+function editDraft({ read, write }: DraftAccess, key: string, value: string): void {
+  const draft = read(key);
+  write(key, {
+    value,
+    sequence: draft.sequence + 1,
+    delivery: draft.delivery === "error" ? "idle" : draft.delivery,
+  });
+}
+
+async function sendDraft(
+  { read, write, find }: DraftAccess,
+  key: string,
+  dispatch: (text: string) => Promise<ItemReplyOutcome>,
+): Promise<ItemReplyOutcome | null> {
+  const draft = read(key);
+  const text = draft.value.trim();
+  if (!text || isBlocked(draft)) return null;
+  const attempt = Symbol("reply attempt");
+  write(key, { delivery: "pending", checked: false, attempt });
+  const outcome = await dispatch(text);
+  const current = find(key);
+  // A dropped or superseded entry is not settled by a late answer.
+  if (current?.attempt !== attempt) return null;
+  const sent = outcome === "sent";
+  write(key, {
+    delivery: SETTLED[outcome],
+    ...(sent ? { sentAt: Date.now() } : {}),
+    ...(sent && current.sequence === draft.sequence ? { value: "" } : {}),
+  });
+  return outcome;
+}
+
+function createListeners() {
+  const listeners = new Set<() => void>();
+  const notify = () => {
+    for (const listener of listeners) listener();
+  };
+  const subscribe = (listener: () => void) => {
+    listeners.add(listener);
+    return () => {
+      listeners.delete(listener);
+    };
+  };
+  return { notify, subscribe };
+}
+
 export function createItemDiscussionStore(): ItemDiscussionStore {
   const drafts = new Map<string, ReplyDraft>();
-  const listeners = new Set<() => void>();
+  const { notify, subscribe } = createListeners();
   const read = (key: string) => drafts.get(key) ?? EMPTY;
   const write = (key: string, next: Partial<ReplyDraft>) => {
     drafts.set(key, { ...read(key), ...next });
-    for (const listener of listeners) listener();
+    notify();
   };
+  const access: DraftAccess = { read, write, find: (key) => drafts.get(key) };
   return {
-    subscribe: (listener) => {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
+    subscribe,
     read,
     edit: (key, value) => {
-      const draft = read(key);
-      write(key, {
-        value,
-        sequence: draft.sequence + 1,
-        delivery: draft.delivery === "error" ? "idle" : draft.delivery,
-      });
+      editDraft(access, key, value);
     },
-    send: async (key, dispatch) => {
-      const draft = read(key);
-      const text = draft.value.trim();
-      if (!text || isBlocked(draft)) return null;
-      const attempt = Symbol("reply attempt");
-      write(key, { delivery: "pending", checked: false, attempt });
-      const outcome = await dispatch(text);
-      const current = drafts.get(key);
-      // A dropped or superseded entry is not settled by a late answer.
-      if (current?.attempt !== attempt) return null;
-      const sent = outcome === "sent";
-      write(key, {
-        delivery: SETTLED[outcome],
-        ...(sent ? { sentAt: Date.now() } : {}),
-        ...(sent && current.sequence === draft.sequence ? { value: "" } : {}),
-      });
-      return outcome;
-    },
+    send: (key, dispatch) => sendDraft(access, key, dispatch),
     markChecked: (key) => {
       if (read(key).delivery === "uncertain") write(key, { checked: true });
     },
     drop: (key) => {
       if (!drafts.delete(key)) return;
-      for (const listener of listeners) listener();
+      notify();
     },
   };
 }

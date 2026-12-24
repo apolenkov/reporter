@@ -30,8 +30,7 @@ function item(source: StatusOverviewItem["source"], stableId: string | null): St
 function unit(
   id: string,
   previous: StatusOverviewItem[],
-  current: StatusOverviewItem[],
-  next: StatusOverviewItem[] = [],
+  { current, next = [] }: { current: StatusOverviewItem[]; next?: StatusOverviewItem[] },
 ): StatusOverviewUnit {
   return {
     key: `product:${id}`,
@@ -59,9 +58,9 @@ describe("buildStatusOverviewLineage", () => {
       recordId: current.recordId,
       text: "Next step",
     };
-    const rows = buildStatusOverviewLineage([unit("one", [], [current], [next])]).get(
-      "product:one",
-    );
+    const rows = buildStatusOverviewLineage([
+      unit("one", [], { current: [current], next: [next] }),
+    ]).get("product:one");
     expect(rows).toHaveLength(1);
     expect(rows?.[0]).toMatchObject({ current, next, last: null });
   });
@@ -69,7 +68,7 @@ describe("buildStatusOverviewLineage", () => {
     const prior = item("previous", "a");
     const current = { ...item("current", "a"), text: "Completed refactoring" };
     const rows = buildStatusOverviewLineage([
-      unit("one", [prior], [item("current", "b"), current]),
+      unit("one", [prior], { current: [item("current", "b"), current] }),
     ]).get("product:one");
     expect(rows).toHaveLength(2);
     expect(rows?.[0]).toMatchObject({ last: prior, current, next: null });
@@ -80,8 +79,8 @@ describe("buildStatusOverviewLineage", () => {
     const prior = item("previous", "a");
     const next = item("next", "a");
     const rows = buildStatusOverviewLineage([
-      unit("Old product", [prior], []),
-      unit("New product", [], [], [next]),
+      unit("Old product", [prior], { current: [] }),
+      unit("New product", [], { current: [], next: [next] }),
     ]);
     expect(rows.get("product:Old product")).toEqual([]);
     expect(rows.get("product:New product")).toEqual([
@@ -100,7 +99,7 @@ describe("buildStatusOverviewLineage", () => {
 
   it("does not infer identity from matching text or missing stable IDs", () => {
     const rows = buildStatusOverviewLineage([
-      unit("one", [item("previous", null)], [item("current", null)]),
+      unit("one", [item("previous", null)], { current: [item("current", null)] }),
     ]).get("product:one");
     expect(rows).toHaveLength(2);
     expect(rows?.[0]?.current).toBeNull();
@@ -109,7 +108,7 @@ describe("buildStatusOverviewLineage", () => {
 
   it("does not confuse a prior current update with a new next plan", () => {
     const rows = buildStatusOverviewLineage([
-      unit("one", [], [item("current", "current")], [item("next", "next")]),
+      unit("one", [], { current: [item("current", "current")], next: [item("next", "next")] }),
     ]).get("product:one");
     expect(rows).toHaveLength(2);
     expect(rows?.[0]?.next).toBeNull();
@@ -120,6 +119,8 @@ describe("buildStatusOverviewLineage", () => {
 it("preserves both records in a repeated week slot", () => {
   const first = item("current", "work");
   const second = { ...first, recordId: "second", text: "Second result" };
-  const rows = buildStatusOverviewLineage([unit("one", [], [first, second])]).get("product:one");
+  const rows = buildStatusOverviewLineage([unit("one", [], { current: [first, second] })]).get(
+    "product:one",
+  );
   expect(rows?.map((row) => row.current)).toEqual([first, second]);
 });

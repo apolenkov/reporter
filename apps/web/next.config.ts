@@ -14,7 +14,10 @@ assertWebEnv();
 const API_URL = requireApiUrl();
 
 // Docker development keeps its build output separate from native Next.js.
-const distDir = process.env.NEXT_DIST_DIR || ".next";
+// An empty value means "not configured", the same as an unset one.
+const configuredDistDir = process.env.NEXT_DIST_DIR;
+const distDir =
+  configuredDistDir === undefined || configuredDistDir === "" ? ".next" : configuredDistDir;
 
 const privateTraceDirectories =
   "{.git,.worktrees,.claude,.codegraph,.kilo,.superpowers,.opencode,.playwright-cli,.playwright-mcp,.devin,.devin-artifacts,.pi,.agents,.codex,.planning,.remember,.sisyphus,.idea,.tmp,.results,.turbo,.pnpm-store,.logs}";
@@ -53,13 +56,13 @@ const nextConfig: NextConfig = {
   allowedDevOrigins: ["127.0.0.1", "localhost"],
   distDir,
   // shared uses NodeNext `.js` specifiers that point at `.ts` sources.
-  webpack: (config: { resolve: { extensionAlias?: Record<string, string[]> } }) => {
-    config.resolve.extensionAlias = {
-      ...config.resolve.extensionAlias,
-      ".js": [".ts", ".tsx", ".js"],
-    };
-    return config;
-  },
+  webpack: (config: { resolve: { extensionAlias?: Record<string, string[]> } }) => ({
+    ...config,
+    resolve: {
+      ...config.resolve,
+      extensionAlias: { ...config.resolve.extensionAlias, ".js": [".ts", ".tsx", ".js"] },
+    },
+  }),
   turbopack: {
     root: resolve(__dirname, "../.."),
   },

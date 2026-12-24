@@ -40,7 +40,11 @@ function renderPage(locale: "ru" | "en" = "ru", isAuthenticated = true) {
   );
 }
 
-const warn = (warning: SessionEndWarning | null) => act(() => expectDefined(keeper.warn)(warning));
+const warn = (warning: SessionEndWarning | null) => {
+  act(() => {
+    expectDefined(keeper.warn)(warning);
+  });
+};
 
 /** A renewal that succeeds: the keeper takes the warning away, as after a real answer. */
 function createRenewal() {
@@ -53,7 +57,9 @@ function createRenewal() {
 function focusField(): HTMLElement {
   const field = screen.getByLabelText("Text");
   fireEvent.change(field, { target: { value: "draft" } });
-  act(() => field.focus());
+  act(() => {
+    field.focus();
+  });
   return field;
 }
 
@@ -126,7 +132,9 @@ describe("SessionEndNotice", () => {
     const field = focusField();
     warn({ endsAt, renew: createRenewal() });
     const button = screen.getByRole("button");
-    act(() => button.focus());
+    act(() => {
+      button.focus();
+    });
 
     fireEvent.click(button);
     await act(() => Promise.resolve());

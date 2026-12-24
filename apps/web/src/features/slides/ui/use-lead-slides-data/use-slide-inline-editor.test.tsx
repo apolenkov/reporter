@@ -54,7 +54,9 @@ vi.mock("../../../report-sections", async () => {
           <button
             type="button"
             data-testid="save-item"
-            onClick={() => onSave({ ...item, text: "Edited item" })}
+            onClick={() => {
+              onSave({ ...item, text: "Edited item" });
+            }}
           >
             save
           </button>
@@ -82,7 +84,9 @@ vi.mock("../../../review", () => ({
         <button
           type="button"
           data-testid="save-risk"
-          onClick={() => onSave({ ...risk, text: "Edited risk" })}
+          onClick={() => {
+            onSave({ ...risk, text: "Edited risk" });
+          }}
         >
           save
         </button>
@@ -106,7 +110,9 @@ vi.mock("../../../period", () => ({
         <button
           type="button"
           data-testid="save-decision"
-          onClick={() => onSave({ ...decision, text: "Edited decision" })}
+          onClick={() => {
+            onSave({ ...decision, text: "Edited decision" });
+          }}
         >
           save
         </button>
@@ -368,7 +374,9 @@ describe("useSlideInlineEditor — save payloads", () => {
     fireEvent.click(screen.getByTestId("save-item"));
 
     const saveDraft = captured["reports.saveDraft"];
-    await waitFor(() => expect(saveDraft?.calls).toHaveLength(1));
+    await waitFor(() => {
+      expect(saveDraft?.calls).toHaveLength(1);
+    });
     expect(saveDraft?.calls[0]).toEqual(
       expect.objectContaining({
         reportSectionId: SECTION_ID,
@@ -382,7 +390,9 @@ describe("useSlideInlineEditor — save payloads", () => {
       }),
     );
     // Success clears the editor state — the dialog closes and the section refetches.
-    await waitFor(() => expect(screen.queryByTestId("item-dialog")).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByTestId("item-dialog")).not.toBeInTheDocument();
+    });
     expect(refetchSection).toHaveBeenCalled();
   });
 
@@ -394,7 +404,9 @@ describe("useSlideInlineEditor — save payloads", () => {
     fireEvent.click(screen.getByTestId("save-risk"));
 
     const saveDraft = captured["reports.saveDraft"];
-    await waitFor(() => expect(saveDraft?.calls).toHaveLength(1));
+    await waitFor(() => {
+      expect(saveDraft?.calls).toHaveLength(1);
+    });
     expect(saveDraft?.calls[0]).toEqual(
       expect.objectContaining({
         risks: [
@@ -415,7 +427,9 @@ describe("useSlideInlineEditor — save payloads", () => {
     fireEvent.click(screen.getByTestId("save-decision"));
 
     const saveDraft = captured["reports.saveDraft"];
-    await waitFor(() => expect(saveDraft?.calls).toHaveLength(1));
+    await waitFor(() => {
+      expect(saveDraft?.calls).toHaveLength(1);
+    });
     expect(saveDraft?.calls[0]).toEqual(
       expect.objectContaining({
         decisions: [
@@ -437,7 +451,9 @@ describe("useSlideInlineEditor — save payloads", () => {
     fireEvent.click(screen.getByTestId("confirm-delete"));
 
     const saveDraft = captured["reports.saveDraft"];
-    await waitFor(() => expect(saveDraft?.calls).toHaveLength(1));
+    await waitFor(() => {
+      expect(saveDraft?.calls).toHaveLength(1);
+    });
     expect(saveDraft?.calls[0]).toEqual(expect.objectContaining({ items: [] }));
   });
 
@@ -487,15 +503,19 @@ describe("useSlideInlineEditor — conflict path", () => {
     fireEvent.click(screen.getByTestId("activate"));
     fireEvent.click(screen.getByTestId("save-item"));
 
-    await waitFor(() => expect(saveDraft?.calls).toHaveLength(1));
-    await waitFor(() => expect(refetchSection).toHaveBeenCalled());
+    await waitFor(() => {
+      expect(saveDraft?.calls).toHaveLength(1);
+    });
+    await waitFor(() => {
+      expect(refetchSection).toHaveBeenCalled();
+    });
     // The reload announcement waits for the refetch to settle: the toast is
     // only emitted once the refetch promise has resolved.
-    await waitFor(() =>
+    await waitFor(() => {
       expect(toastError).toHaveBeenCalledWith(
         expect.stringContaining("Reloaded the latest version"),
-      ),
-    );
+      );
+    });
     // A conflict reloads the section instead of silently closing the editor —
     // the caller re-applies the edit against the fresh data.
     expect(screen.getByTestId("item-dialog")).toBeInTheDocument();
@@ -535,8 +555,12 @@ describe("useSlideInlineEditor — save failure copy", () => {
     fireEvent.click(screen.getByTestId("activate"));
     fireEvent.click(screen.getByTestId("save-item"));
 
-    await waitFor(() => expect(saveDraft?.calls).toHaveLength(1));
-    await waitFor(() => expect(toastError).toHaveBeenCalledWith("Slide save failed. Try again."));
+    await waitFor(() => {
+      expect(saveDraft?.calls).toHaveLength(1);
+    });
+    await waitFor(() => {
+      expect(toastError).toHaveBeenCalledWith("Slide save failed. Try again.");
+    });
     expect(toastError).not.toHaveBeenCalledWith(RAW_VALIDATION_PAYLOAD);
     expect(logClientError).toHaveBeenCalledWith("slides.inlineEdit.save_failed", error, {
       component: "useSlideInlineEditor",
@@ -558,10 +582,12 @@ describe("useSlideInlineEditor — save failure copy", () => {
     fireEvent.click(screen.getByTestId("activate"));
     fireEvent.click(screen.getByTestId("save-item"));
 
-    await waitFor(() => expect(saveDraft?.calls).toHaveLength(1));
-    await waitFor(() =>
-      expect(toastError).toHaveBeenCalledWith("Раздел заблокирован, пока идёт его проверка."),
-    );
+    await waitFor(() => {
+      expect(saveDraft?.calls).toHaveLength(1);
+    });
+    await waitFor(() => {
+      expect(toastError).toHaveBeenCalledWith("Раздел заблокирован, пока идёт его проверка.");
+    });
   });
 });
 

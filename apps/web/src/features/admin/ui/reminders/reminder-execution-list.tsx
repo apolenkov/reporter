@@ -44,97 +44,124 @@ function statusClass(status: AdminReminderExecutionView["status"]): string {
   }
 }
 
-function ExecutionRow({
-  execution,
-  timeZone,
-}: {
+interface ExecutionRowProps {
   readonly execution: AdminReminderExecutionView;
   readonly timeZone: string;
-}) {
+}
+
+function ExecutionCells({ execution, timeZone }: ExecutionRowProps) {
   const t = useTranslations("adminOps");
   const locale = useAppLocale();
+  return (
+    <>
+      <TableCell>{execution.recipientEmail}</TableCell>
+      <TableCell className="whitespace-nowrap text-[var(--color-muted-foreground)]">
+        {formatOrganizationMoment(execution.scheduledFor, timeZone, locale)}
+      </TableCell>
+      <TableCell>
+        <Badge tone="plain" className={`px-2 py-1 ${statusClass(execution.status)}`}>
+          {t(STATUS_KEYS[execution.status])}
+        </Badge>
+      </TableCell>
+      <TableCell className="whitespace-nowrap text-[var(--color-muted-foreground)]">
+        {execution.sentAt ? formatOrganizationMoment(execution.sentAt, timeZone, locale) : "—"}
+      </TableCell>
+    </>
+  );
+}
+
+function FailureDetailsRow({
+  detailId,
+  recipient,
+  error,
+}: {
+  readonly detailId: string;
+  readonly recipient: string;
+  readonly error: string;
+}) {
+  const t = useTranslations("adminOps");
+  return (
+    <TableRow>
+      <TableCell colSpan={5}>
+        <div
+          id={detailId}
+          role="region"
+          aria-label={t("reminders.executions.detailsRegionAria", { recipient })}
+        >
+          <ExecutionFailureDetails error={error} />
+        </div>
+      </TableCell>
+    </TableRow>
+  );
+}
+
+function ExecutionRow({ execution, timeZone }: ExecutionRowProps) {
   const [expanded, setExpanded] = useState(false);
   const detailId = useId();
-  const onToggle = () => setExpanded((current) => !current);
+  const onToggle = () => {
+    setExpanded((current) => !current);
+  };
+  const { recipientEmail: recipient, errorMessage } = execution;
   return (
     <Fragment>
       <TableRow data-testid={`reminder-execution-${execution.id}`}>
-        <TableCell>{execution.recipientEmail}</TableCell>
-        <TableCell className="whitespace-nowrap text-[var(--color-muted-foreground)]">
-          {formatOrganizationMoment(execution.scheduledFor, timeZone, locale)}
-        </TableCell>
-        <TableCell>
-          <Badge tone="plain" className={`px-2 py-1 ${statusClass(execution.status)}`}>
-            {t(STATUS_KEYS[execution.status])}
-          </Badge>
-        </TableCell>
-        <TableCell className="whitespace-nowrap text-[var(--color-muted-foreground)]">
-          {execution.sentAt ? formatOrganizationMoment(execution.sentAt, timeZone, locale) : "—"}
-        </TableCell>
-        {execution.errorMessage === null ? (
+        <ExecutionCells execution={execution} timeZone={timeZone} />
+        {errorMessage === null ? (
           <TableCell className="text-[var(--color-muted-foreground)]">—</TableCell>
         ) : (
           <ExecutionFailureCell
-            recipient={execution.recipientEmail}
+            recipient={recipient}
             expanded={expanded}
             detailId={detailId}
             onToggle={onToggle}
           />
         )}
       </TableRow>
-      {expanded && execution.errorMessage !== null ? (
-        <TableRow>
-          <TableCell colSpan={5}>
-            <div
-              id={detailId}
-              role="region"
-              aria-label={t("reminders.executions.detailsRegionAria", {
-                recipient: execution.recipientEmail,
-              })}
-            >
-              <ExecutionFailureDetails error={execution.errorMessage} />
-            </div>
-          </TableCell>
-        </TableRow>
+      {expanded && errorMessage !== null ? (
+        <FailureDetailsRow detailId={detailId} recipient={recipient} error={errorMessage} />
       ) : null}
     </Fragment>
   );
 }
 
-// The row says the failure in the reader's language; the raw text is a detail.
-function ExecutionFailureCell({
-  expanded,
-  detailId,
-  onToggle,
-  recipient,
-}: {
+interface FailureToggleProps {
   readonly expanded: boolean;
   readonly detailId: string;
   readonly onToggle: () => void;
   readonly recipient: string;
-}) {
+}
+
+function FailureToggle({ expanded, detailId, onToggle, recipient }: FailureToggleProps) {
+  const t = useTranslations("adminOps");
+  return (
+    <Button
+      type="button"
+      variant="bare"
+      aria-expanded={expanded}
+      aria-controls={detailId}
+      aria-label={
+        expanded
+          ? t("reminders.executions.hideDetailsAria", { recipient })
+          : t("reminders.executions.showDetailsAria", { recipient })
+      }
+      onClick={onToggle}
+      className="ml-2 inline-flex min-h-11 items-center gap-1 rounded-[var(--radius-sm)] px-2 text-compact font-semibold text-[var(--color-foreground)] hover:bg-[var(--color-surface-hover)] md:min-h-8"
+    >
+      {t("reminders.executions.detailsButton")}
+      <ChevronDown aria-hidden="true" className={`size-3.5 ${expanded ? "rotate-180" : ""}`} />
+    </Button>
+  );
+}
+
+// The row says the failure in the reader's language; the raw text is a detail.
+function ExecutionFailureCell(props: FailureToggleProps) {
   const t = useTranslations("adminOps");
   return (
     <TableCell>
       <span className="text-[var(--color-destructive)]">
         {t("reminders.executions.failedSummary")}
       </span>
-      <Button
-        type="button"
-        variant="bare"
-        aria-expanded={expanded}
-        aria-controls={detailId}
-        aria-label={
-          expanded
-            ? t("reminders.executions.hideDetailsAria", { recipient })
-            : t("reminders.executions.showDetailsAria", { recipient })
-        }
-        onClick={onToggle}
-        className="ml-2 inline-flex min-h-11 items-center gap-1 rounded-[var(--radius-sm)] px-2 text-compact font-semibold text-[var(--color-foreground)] hover:bg-[var(--color-surface-hover)] md:min-h-8"
-      >
-        {t("reminders.executions.detailsButton")}
-        <ChevronDown aria-hidden="true" className={`size-3.5 ${expanded ? "rotate-180" : ""}`} />
-      </Button>
+      <FailureToggle {...props} />
     </TableCell>
   );
 }
@@ -161,6 +188,71 @@ function ExecutionFailureDetails({ error }: { readonly error: string }) {
   );
 }
 
+function ExecutionsHeading({ count }: { readonly count: number }) {
+  const t = useTranslations("adminOps");
+  return (
+    <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+      <div>
+        <h2
+          id="reminder-execution-heading"
+          className="text-base font-semibold text-[var(--color-foreground)]"
+        >
+          {t("reminders.executions.heading")}
+        </h2>
+        <p className="text-sm text-[var(--color-muted-foreground)]">
+          {t("reminders.executions.description")}
+        </p>
+      </div>
+      <span className="text-xs text-[var(--color-muted-foreground)]">
+        {t("reminders.executions.count", { count })}
+      </span>
+    </div>
+  );
+}
+
+function ExecutionsTableHead() {
+  const t = useTranslations("adminOps");
+  return (
+    <TableHeader>
+      <TableRow>
+        <TableHead>{t("reminders.executions.colRecipient")}</TableHead>
+        <TableHead>{t("reminders.executions.colScheduled")}</TableHead>
+        <TableHead>{t("reminders.executions.colStatus")}</TableHead>
+        <TableHead>{t("reminders.executions.colSent")}</TableHead>
+        <TableHead>{t("reminders.executions.colError")}</TableHead>
+      </TableRow>
+    </TableHeader>
+  );
+}
+
+function ExecutionsTable({
+  executions,
+  timeZone,
+  scrollHintId,
+}: ReminderExecutionListProps & { readonly scrollHintId: string }) {
+  const t = useTranslations("adminOps");
+  return (
+    <>
+      <p id={scrollHintId} className="mb-2 text-xs text-[var(--color-muted-foreground)] lg:hidden">
+        <span aria-hidden="true">↔</span> {t("reminders.executions.scrollHint")}
+      </p>
+      <Table
+        label={t("reminders.executions.tableAria")}
+        aria-describedby={scrollHintId}
+        className="min-w-[44rem]"
+      >
+        <caption className="sr-only">{t("reminders.executions.caption")}</caption>
+        <ExecutionsTableHead />
+        <tbody>
+          {executions.map((execution) => (
+            <ExecutionRow key={execution.id} execution={execution} timeZone={timeZone} />
+          ))}
+        </tbody>
+      </Table>
+    </>
+  );
+}
+
 export function ReminderExecutionList({
   executions,
   timeZone,
@@ -172,55 +264,11 @@ export function ReminderExecutionList({
       aria-labelledby="reminder-execution-heading"
       className="rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-card)] p-4 shadow-[var(--shadow-card-compact)]"
     >
-      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-        <div>
-          <h2
-            id="reminder-execution-heading"
-            className="text-base font-semibold text-[var(--color-foreground)]"
-          >
-            {t("reminders.executions.heading")}
-          </h2>
-          <p className="text-sm text-[var(--color-muted-foreground)]">
-            {t("reminders.executions.description")}
-          </p>
-        </div>
-        <span className="text-xs text-[var(--color-muted-foreground)]">
-          {t("reminders.executions.count", { count: executions.length })}
-        </span>
-      </div>
-
+      <ExecutionsHeading count={executions.length} />
       {executions.length === 0 ? (
         <EmptyState title={t("reminders.executions.empty")} />
       ) : (
-        <>
-          <p
-            id={scrollHintId}
-            className="mb-2 text-xs text-[var(--color-muted-foreground)] lg:hidden"
-          >
-            <span aria-hidden="true">↔</span> {t("reminders.executions.scrollHint")}
-          </p>
-          <Table
-            label={t("reminders.executions.tableAria")}
-            aria-describedby={scrollHintId}
-            className="min-w-[44rem]"
-          >
-            <caption className="sr-only">{t("reminders.executions.caption")}</caption>
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t("reminders.executions.colRecipient")}</TableHead>
-                <TableHead>{t("reminders.executions.colScheduled")}</TableHead>
-                <TableHead>{t("reminders.executions.colStatus")}</TableHead>
-                <TableHead>{t("reminders.executions.colSent")}</TableHead>
-                <TableHead>{t("reminders.executions.colError")}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <tbody>
-              {executions.map((execution) => (
-                <ExecutionRow key={execution.id} execution={execution} timeZone={timeZone} />
-              ))}
-            </tbody>
-          </Table>
-        </>
+        <ExecutionsTable executions={executions} timeZone={timeZone} scrollHintId={scrollHintId} />
       )}
     </section>
   );

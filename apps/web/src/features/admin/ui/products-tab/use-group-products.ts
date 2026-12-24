@@ -62,15 +62,18 @@ interface GroupProductsState {
   readonly ownershipError: boolean;
 }
 
-export function useGroupProducts({ groupId, products }: GroupProductsArgs): GroupProductsState {
+function useAttachedProducts(groupId: string) {
   const trpc = useTRPC();
-
   const attachedQuery = useQuery(trpc.admin.listGroupProducts.queryOptions({ groupId }));
-
   const attachedIds = useMemo(
     () => new Set((attachedQuery.data ?? []).map((row) => row.id)),
     [attachedQuery.data],
   );
+  return { attachedQuery, attachedIds };
+}
+
+export function useGroupProducts({ groupId, products }: GroupProductsArgs): GroupProductsState {
+  const { attachedQuery, attachedIds } = useAttachedProducts(groupId);
 
   const activeProducts = useMemo(
     () => products.filter((product) => product.status !== "archived"),

@@ -8,13 +8,33 @@ import type { TrendsWindowRange } from "../../model/periods/trends-window";
 
 const RANGES: readonly TrendsWindowRange[] = ["weeks", "year"];
 
-export function TrendsWindowToggle({
-  value,
-  onChange,
-}: {
+interface ToggleProps {
   readonly value: TrendsWindowRange;
   readonly onChange: (next: TrendsWindowRange) => void;
-}): JSX.Element {
+}
+
+function RangeButton({
+  range,
+  value,
+  onChange,
+}: ToggleProps & { readonly range: TrendsWindowRange }) {
+  const t = useTranslations("headDashboard");
+  return (
+    <Button
+      type="button"
+      size="sm"
+      variant={value === range ? "secondary" : "outline"}
+      aria-pressed={value === range}
+      onClick={() => {
+        onChange(range);
+      }}
+    >
+      {range === "year" ? t("trends.windowYear") : t("trends.windowWeeks")}
+    </Button>
+  );
+}
+
+export function TrendsWindowToggle({ value, onChange }: ToggleProps): JSX.Element {
   const t = useTranslations("headDashboard");
   return (
     <div
@@ -24,18 +44,7 @@ export function TrendsWindowToggle({
       className="flex flex-wrap items-center gap-2"
     >
       {RANGES.map((range) => (
-        <Button
-          key={range}
-          type="button"
-          size="sm"
-          variant={value === range ? "secondary" : "outline"}
-          aria-pressed={value === range}
-          onClick={() => {
-            onChange(range);
-          }}
-        >
-          {range === "year" ? t("trends.windowYear") : t("trends.windowWeeks")}
-        </Button>
+        <RangeButton key={range} range={range} value={value} onChange={onChange} />
       ))}
     </div>
   );

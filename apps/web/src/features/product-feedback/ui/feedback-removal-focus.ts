@@ -14,20 +14,20 @@ export function adjacentRecordId(
   return (items[index + 1] ?? items[index - 1])?.id;
 }
 
+function firstDetailsToggle(candidateIds: readonly (string | undefined)[]): HTMLElement | null {
+  for (const id of candidateIds) {
+    const target = id === undefined ? null : document.getElementById(detailsToggleId(id));
+    if (target !== null) return target;
+  }
+  return null;
+}
+
 // A dismissed or deleted record removes the control that opened its workflow,
 // so the opener cannot take focus back. After the list re-renders, focus the
 // first surviving `Details` button in priority order, else the list heading.
 export function focusAfterRemoval(candidateIds: readonly (string | undefined)[]): void {
   requestAnimationFrame(() => {
-    for (const id of candidateIds) {
-      if (id !== undefined) {
-        const target = document.getElementById(detailsToggleId(id));
-        if (target !== null) {
-          target.focus();
-          return;
-        }
-      }
-    }
-    document.getElementById(FEEDBACK_LIST_HEADING_ID)?.focus();
+    const toggle = firstDetailsToggle(candidateIds);
+    (toggle ?? document.getElementById(FEEDBACK_LIST_HEADING_ID))?.focus();
   });
 }

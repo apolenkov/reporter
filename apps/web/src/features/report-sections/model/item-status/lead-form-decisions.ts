@@ -24,11 +24,15 @@ interface DecisionFallbacks {
   readonly unknown: string;
 }
 
+interface DecisionLabels {
+  readonly projectIndex: ReturnType<typeof buildProjectIndex>;
+  readonly activityNameById: ReturnType<typeof buildActivityIndex>;
+  readonly fallbacks: DecisionFallbacks;
+}
+
 function resolveDecisionProductName(
   decision: SectionDecision,
-  projectIndex: ReturnType<typeof buildProjectIndex>,
-  activityNameById: ReturnType<typeof buildActivityIndex>,
-  fallbacks: DecisionFallbacks,
+  { projectIndex, activityNameById, fallbacks }: DecisionLabels,
 ): string {
   if (decision.productId) {
     return projectIndex.get(decision.productId)?.name ?? fallbacks.group;
@@ -51,17 +55,13 @@ function resolveDecisionActivity(
   };
 }
 
-function mapDecision(
-  decision: SectionDecision,
-  projectIndex: ReturnType<typeof buildProjectIndex>,
-  activityNameById: ReturnType<typeof buildActivityIndex>,
-  fallbacks: DecisionFallbacks,
-): LeadDecisionEntry {
+function mapDecision(decision: SectionDecision, labels: DecisionLabels): LeadDecisionEntry {
+  const { activityNameById, fallbacks } = labels;
   return {
     id: requireDecisionId(decision),
     ...(decision.stableId === undefined ? {} : { stableId: decision.stableId }),
     productId: decision.productId ?? "",
-    productName: resolveDecisionProductName(decision, projectIndex, activityNameById, fallbacks),
+    productName: resolveDecisionProductName(decision, labels),
     ...resolveDecisionActivity(decision, activityNameById, fallbacks.unknown),
     text: decision.text,
     owner: decision.owner,
@@ -85,7 +85,7 @@ export function mapLeadDecisions(
   // Product-parented and activity-parented decisions render in the Decisions
   // section; parentless records use the invalid-input label.
   return section.decisions.map((decision) =>
-    mapDecision(decision, projectIndex, activityNameById, fallbacks),
+    mapDecision(decision, { projectIndex, activityNameById, fallbacks }),
   );
 }
 

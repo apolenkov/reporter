@@ -38,10 +38,14 @@ export function abortableDelay(milliseconds: number, signal: AbortSignal): Promi
   });
 }
 
+export interface DeliveryTarget {
+  readonly sessionId: string;
+  readonly clientId: string;
+  readonly authorUserId: string;
+}
+
 async function sessionContainsClientId(
-  sessionId: string,
-  clientId: string,
-  authorUserId: string,
+  { sessionId, clientId, authorUserId }: DeliveryTarget,
   signal: AbortSignal,
 ) {
   const response = await fetch(`${AGENTATION_ENDPOINT}/sessions/${encodeURIComponent(sessionId)}`, {
@@ -66,22 +70,21 @@ async function sessionContainsClientId(
 }
 
 export async function sessionContainsClientIdWithinTimeout(
-  sessionId: string,
-  clientId: string,
-  authorUserId: string,
+  target: DeliveryTarget,
   parentSignal: AbortSignal,
 ): Promise<boolean> {
   const controller = new AbortController();
-  const abortFromParent = () => controller.abort(parentSignal.reason);
+  const abortFromParent = () => {
+    controller.abort(parentSignal.reason);
+  };
   if (parentSignal.aborted) abortFromParent();
   else parentSignal.addEventListener("abort", abortFromParent, { once: true });
-  const timeout = window.setTimeout(
-    () => controller.abort(new DOMException("Confirmation timed out", "TimeoutError")),
-    AGENTATION_CONFIRMATION_TIMEOUT_MS,
-  );
+  const timeout = window.setTimeout(() => {
+    controller.abort(new DOMException("Confirmation timed out", "TimeoutError"));
+  }, AGENTATION_CONFIRMATION_TIMEOUT_MS);
 
   try {
-    return await sessionContainsClientId(sessionId, clientId, authorUserId, controller.signal);
+    return await sessionContainsClientId(target, controller.signal);
   } finally {
     window.clearTimeout(timeout);
     parentSignal.removeEventListener("abort", abortFromParent);

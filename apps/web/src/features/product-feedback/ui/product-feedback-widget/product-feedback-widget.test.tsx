@@ -251,7 +251,9 @@ describe("ProductFeedbackWidget", () => {
       isAuthenticated: false,
     });
     render(<ProductFeedbackWidget />);
-    await waitFor(() => expect(agentation).not.toHaveBeenCalled());
+    await waitFor(() => {
+      expect(agentation).not.toHaveBeenCalled();
+    });
   });
 
   it("never mounts the development toolbar in production", () => {

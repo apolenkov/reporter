@@ -5,7 +5,7 @@ import { useUiText } from "@weeklyreport/ui/lib/ui-text";
 import { cn } from "@weeklyreport/ui/lib/utils";
 import { XIcon } from "lucide-react";
 import { Dialog as DialogPrimitive } from "radix-ui";
-import * as React from "react";
+import type * as React from "react";
 
 import { useDialogFocus } from "./dialog-focus";
 
@@ -33,7 +33,9 @@ function DialogOverlay({ className, testId, ...props }: Readonly<DialogOverlayPr
       data-testid={testId}
       // A press must not focus a focusable page ancestor such as <main>: a
       // question opened by that press would return focus there on close.
-      onMouseDown={(event) => event.preventDefault()}
+      onMouseDown={(event) => {
+        event.preventDefault();
+      }}
       className={cn("fixed inset-0 z-(--layer-dialog) animate-overlay-in bg-overlay", className)}
       {...props}
     />

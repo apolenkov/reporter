@@ -187,10 +187,12 @@ describe("FeedbackRecordCard workbench", () => {
     expect(input).toBeVisible();
 
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
-    await waitFor(() =>
-      expect(onEdit).toHaveBeenLastCalledWith(agentationItem.id, "Clearer wording"),
-    );
-    await waitFor(() => expect(trigger).toHaveFocus());
+    await waitFor(() => {
+      expect(onEdit).toHaveBeenLastCalledWith(agentationItem.id, "Clearer wording");
+    });
+    await waitFor(() => {
+      expect(trigger).toHaveFocus();
+    });
     expect(screen.queryByRole("textbox", { name: "Original feedback" })).toBeNull();
   });
 
@@ -205,8 +207,12 @@ describe("FeedbackRecordCard workbench", () => {
     fireEvent.change(input, { target: { value: "  Please retest  " } });
     fireEvent.click(screen.getByRole("button", { name: "Send reply" }));
 
-    await waitFor(() => expect(onReply).toHaveBeenCalledWith(agentationItem.id, "Please retest"));
-    await waitFor(() => expect(trigger).toHaveFocus());
+    await waitFor(() => {
+      expect(onReply).toHaveBeenCalledWith(agentationItem.id, "Please retest");
+    });
+    await waitFor(() => {
+      expect(trigger).toHaveFocus();
+    });
   });
 
   it("requires a dismiss reason and keeps failures recoverable", async () => {
@@ -227,7 +233,9 @@ describe("FeedbackRecordCard workbench", () => {
     expect(reason).toBeVisible();
 
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
-    await waitFor(() => expect(trigger).toHaveFocus());
+    await waitFor(() => {
+      expect(trigger).toHaveFocus();
+    });
   });
 
   it("confirms deletion, recovers from failure, and restores focus", async () => {
@@ -245,13 +253,19 @@ describe("FeedbackRecordCard workbench", () => {
     expect(dialog).toHaveTextContent("Delete this feedback permanently?");
     expect(dialog).toHaveTextContent("This cannot be undone.");
     expect(screen.queryByRole("region", { name: "Confirm deletion" })).toBeNull();
-    await waitFor(() => expect(screen.getByRole("button", { name: "Cancel" })).toHaveFocus());
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Cancel" })).toHaveFocus();
+    });
     fireEvent.click(screen.getByRole("button", { name: "Delete permanently" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Could not delete feedback");
     expect(screen.getByRole("button", { name: "Delete permanently" })).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Delete permanently" }));
-    await waitFor(() => expect(onDelete).toHaveBeenLastCalledWith(agentationItem.id));
-    await waitFor(() => expect(trigger).toHaveFocus());
+    await waitFor(() => {
+      expect(onDelete).toHaveBeenLastCalledWith(agentationItem.id);
+    });
+    await waitFor(() => {
+      expect(trigger).toHaveFocus();
+    });
   });
 
   it("exposes workflow disclosure state via aria-expanded", () => {
@@ -372,7 +386,9 @@ describe("FeedbackRecordCard workbench", () => {
     expect(onEdit).toHaveBeenCalledTimes(1);
     expect(onEdit).toHaveBeenCalledWith(agentationItem.id, "Clearer wording");
     resolveEdit();
-    await waitFor(() => expect(screen.getByRole("button", { name: "Edit" })).toHaveFocus());
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Edit" })).toHaveFocus();
+    });
   });
 
   it("fires the delete handler once for two same-tick confirms", async () => {
@@ -397,7 +413,9 @@ describe("FeedbackRecordCard workbench", () => {
     expect(onDelete).toHaveBeenCalledTimes(1);
     expect(onDelete).toHaveBeenCalledWith(agentationItem.id);
     resolveDelete();
-    await waitFor(() => expect(screen.getByRole("button", { name: "Delete" })).toHaveFocus());
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Delete" })).toHaveFocus();
+    });
   });
 
   it("falls back to default dimensions for a degenerate viewport", () => {
@@ -483,7 +501,9 @@ describe("FeedbackRecordCard wave12 residual clauses", () => {
     const replacement = screen.getAllByText(/same failure/);
     expect(replacement).toHaveLength(49);
     expect(replacement[0]?.isEqualNode(original[0] ?? null)).toBe(true);
-    expect(() => expectSameNodeReferences(replacement, original)).toThrow();
+    expect(() => {
+      expectSameNodeReferences(replacement, original);
+    }).toThrow();
   });
 
   it("C4738: every workflow trigger reports its open state", () => {

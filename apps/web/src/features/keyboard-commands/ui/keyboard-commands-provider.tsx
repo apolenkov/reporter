@@ -45,7 +45,8 @@ function focusJumpTarget(id: string): boolean {
 
 // Moves focus once the palette is closed. The product may appear only after the
 // report switches its view, so an absent target is awaited for a short time.
-function usePendingFocus(paletteOpen: boolean, pendingFocusIdRef: React.RefObject<string | null>) {
+function usePendingFocus(paletteOpen: boolean) {
+  const pendingFocusIdRef = useRef<string | null>(null);
   useEffect(() => {
     const id = pendingFocusIdRef.current;
     if (paletteOpen || id === null) return;
@@ -56,12 +57,34 @@ function usePendingFocus(paletteOpen: boolean, pendingFocusIdRef: React.RefObjec
     });
     observer.observe(document.body, { childList: true, subtree: true });
     requestJumpTarget(id);
-    const timer = window.setTimeout(() => observer.disconnect(), TARGET_WAIT_MS);
+    const timer = window.setTimeout(() => {
+      observer.disconnect();
+    }, TARGET_WAIT_MS);
     return () => {
       observer.disconnect();
       window.clearTimeout(timer);
     };
-  }, [paletteOpen, pendingFocusIdRef]);
+  }, [paletteOpen]);
+  return (id: string | null) => {
+    pendingFocusIdRef.current = id;
+  };
+}
+
+// An absent target belongs to another page; the pending focus moves there after it.
+function useJumpTo(closePalette: () => void, focusAfterClose: (id: string | null) => void) {
+  const router = useRouter();
+  return ({ href }: { readonly href: string }) => {
+    closePalette();
+    const id = hashTargetId(href);
+    focusAfterClose(id);
+    if (id === null || !document.getElementById(id)) router.push(href);
+  };
+}
+
+function dialogForKey(event: KeyboardEvent): "palette" | "help" | null {
+  if (matchesShortcut(event, "quickJump")) return "palette";
+  if (matchesShortcut(event, "shortcutsHelp") && !isEditableTarget(event.target)) return "help";
+  return null;
 }
 
 function handleShortcutKey(
@@ -70,17 +93,11 @@ function handleShortcutKey(
   setHelpOpen: (open: boolean) => void,
 ): void {
   if (event.defaultPrevented || event.isComposing) return;
-  if (matchesShortcut(event, "quickJump")) {
-    if (hasOpenModal()) return;
-    event.preventDefault();
-    setPaletteOpen(true);
-    return;
-  }
-  if (matchesShortcut(event, "shortcutsHelp") && !isEditableTarget(event.target)) {
-    if (hasOpenModal()) return;
-    event.preventDefault();
-    setHelpOpen(true);
-  }
+  const dialog = dialogForKey(event);
+  if (dialog === null || hasOpenModal()) return;
+  event.preventDefault();
+  if (dialog === "palette") setPaletteOpen(true);
+  else setHelpOpen(true);
 }
 
 function useShortcutDialogEvents(
@@ -88,9 +105,12 @@ function useShortcutDialogEvents(
   setHelpOpen: (open: boolean) => void,
 ): void {
   useEffect(() => {
-    const openPalette = () => setPaletteOpen(true);
-    const onKeyDown = (event: KeyboardEvent) =>
+    const openPalette = () => {
+      setPaletteOpen(true);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
       handleShortcutKey(event, setPaletteOpen, setHelpOpen);
+    };
     window.addEventListener(QUICK_JUMP_EVENT, openPalette);
     document.addEventListener("keydown", onKeyDown);
     return () => {
@@ -100,48 +120,53 @@ function useShortcutDialogEvents(
   }, [setHelpOpen, setPaletteOpen]);
 }
 
-function ActiveKeyboardCommands({
-  role,
-  pathname,
-  screen,
-}: {
-  readonly role: Role;
-  readonly pathname: string;
-  readonly screen: KeyboardScreen;
-}): JSX.Element {
-  const router = useRouter();
-  const isMac = useIsMac();
+// A change of page closes both dialogs.
+function useDialogsOfPage(pathname: string) {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [renderedPathname, setRenderedPathname] = useState(pathname);
-  const pendingFocusIdRef = useRef<string | null>(null);
   if (pathname !== renderedPathname) {
     setRenderedPathname(pathname);
     if (paletteOpen) setPaletteOpen(false);
     if (helpOpen) setHelpOpen(false);
   }
-  usePendingFocus(paletteOpen, pendingFocusIdRef);
-  useShortcutDialogEvents(setPaletteOpen, setHelpOpen);
+  const closePalette = () => {
+    setPaletteOpen(false);
+  };
+  const closeHelp = () => {
+    setHelpOpen(false);
+  };
+  return { paletteOpen, setPaletteOpen, closePalette, helpOpen, setHelpOpen, closeHelp };
+}
+
+interface ActiveKeyboardCommandsProps {
+  readonly role: Role;
+  readonly pathname: string;
+  readonly screen: KeyboardScreen;
+}
+
+function ActiveKeyboardCommands({ role, pathname, screen }: ActiveKeyboardCommandsProps) {
+  const isMac = useIsMac();
+  const dialogs = useDialogsOfPage(pathname);
+  const { closePalette } = dialogs;
+  const focusAfterClose = usePendingFocus(dialogs.paletteOpen);
+  useShortcutDialogEvents(dialogs.setPaletteOpen, dialogs.setHelpOpen);
+  const jumpTo = useJumpTo(closePalette, focusAfterClose);
 
   return (
     <>
       <QuickJumpDialog
-        open={paletteOpen}
+        open={dialogs.paletteOpen}
         role={role}
-        onClose={() => setPaletteOpen(false)}
-        onSelect={(option) => {
-          setPaletteOpen(false);
-          const id = hashTargetId(option.href);
-          pendingFocusIdRef.current = id;
-          if (id === null || !document.getElementById(id)) router.push(option.href);
-        }}
+        onClose={closePalette}
+        onSelect={jumpTo}
       />
       <ShortcutsDialog
-        open={helpOpen}
+        open={dialogs.helpOpen}
         role={role}
         screen={screen}
         isMac={isMac}
-        onClose={() => setHelpOpen(false)}
+        onClose={dialogs.closeHelp}
       />
     </>
   );

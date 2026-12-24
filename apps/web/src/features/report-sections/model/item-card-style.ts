@@ -75,6 +75,10 @@ export const STATUS_BADGE = {
 // In rem, so the card and the empty-column placeholder grow with the reader's text.
 export const ITEM_CARD_REFERENCE_HEIGHT = "9.375rem";
 
+/** The 3px accent stripe under the card, red only when the item is blocked. */
+const accentColor = (isBlocked: boolean): string =>
+  isBlocked ? "var(--color-destructive)" : "var(--color-brand-accent)";
+
 export function cardContainerStyle(opts: {
   isPlanned: boolean;
   isBlocked: boolean;
@@ -91,8 +95,8 @@ export function cardContainerStyle(opts: {
     borderRight: `1px ${borderStyle} ${borderColor}`,
     borderBottom: `1px ${borderStyle} ${borderColor}`,
     borderLeft: isPlanned
-      ? `3px dashed var(--color-brand-accent)`
-      : `3px solid ${isBlocked ? "var(--color-destructive)" : "var(--color-brand-accent)"}`,
+      ? "3px dashed var(--color-brand-accent)"
+      : `3px solid ${accentColor(isBlocked)}`,
     background: isBlocked ? "var(--color-status-blocked-bg)" : "var(--color-background)",
   };
 }

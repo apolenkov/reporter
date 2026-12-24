@@ -23,31 +23,69 @@ const Agentation = dynamic(
   { ssr: false },
 );
 
-export function ProductFeedbackWidget(): JSX.Element | null {
+type Delivery = ReturnType<typeof useAgentationDeliveryStatus>;
+
+function UnconfirmedAlert({ delivery }: { readonly delivery: Delivery }) {
   const t = useTranslations("headFeedback");
   const tc = useTranslations("common");
-  const { user } = useSession();
-  const enabled = webEnv.productFeedback();
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const [restoreRevision, setRestoreRevision] = useState(0);
-  const sessionId = getScalarSearchParam(searchParams, "agentationSession");
-  const deliveryScopeKey = `${user?.id ?? "anonymous"}:${pathname}:${sessionId ?? "new"}`;
-  const delivery = useAgentationDeliveryStatus({
-    authorUserId: user?.id ?? null,
-    initialSessionId: sessionId,
-    scopeKey: deliveryScopeKey,
-  });
-  const nativeSessionId = delivery.retrySessionId ?? sessionId;
+  if (!delivery.unconfirmed) return null;
+  return (
+    <Alert
+      className="fixed right-6 bottom-24 z-[2147483646] w-[min(24rem,calc(100vw-3rem))] shadow-lg"
+      variant="destructive"
+    >
+      <AlertTitle>{t("widget.unknownTitle")}</AlertTitle>
+      <AlertDescription>
+        <p>{t("widget.unknownBody")}</p>
+        <Button
+          disabled={!delivery.canRetry}
+          busy={delivery.retrying}
+          size="sm"
+          variant="outline"
+          onClick={delivery.retry}
+        >
+          {delivery.retrying ? t("widget.checking") : tc("actions.retry")}
+        </Button>
+      </AlertDescription>
+    </Alert>
+  );
+}
 
+// A cached page can retain a disconnected native stream and stale markers.
+function useRestoreRevision(): number {
+  const [restoreRevision, setRestoreRevision] = useState(0);
   useEffect(() => {
-    // A cached page can retain a disconnected native stream and stale markers.
     const onPageShow = (event: PageTransitionEvent) => {
       if (event.persisted) setRestoreRevision((revision) => revision + 1);
     };
     window.addEventListener("pageshow", onPageShow);
-    return () => window.removeEventListener("pageshow", onPageShow);
+    return () => {
+      window.removeEventListener("pageshow", onPageShow);
+    };
   }, []);
+  return restoreRevision;
+}
+
+// Delivery is tracked per author, page and annotation session.
+function useScopedDelivery(authorUserId: string | null) {
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const sessionId = getScalarSearchParam(searchParams, "agentationSession");
+  const deliveryScopeKey = `${authorUserId ?? "anonymous"}:${pathname}:${sessionId ?? "new"}`;
+  const delivery = useAgentationDeliveryStatus({
+    authorUserId,
+    initialSessionId: sessionId,
+    scopeKey: deliveryScopeKey,
+  });
+  return { sessionId, deliveryScopeKey, delivery };
+}
+
+export function ProductFeedbackWidget(): JSX.Element | null {
+  const { user } = useSession();
+  const enabled = webEnv.productFeedback();
+  const { sessionId, deliveryScopeKey, delivery } = useScopedDelivery(user?.id ?? null);
+  const nativeSessionId = delivery.retrySessionId ?? sessionId;
+  const restoreRevision = useRestoreRevision();
 
   if (process.env.NODE_ENV === "production" || !enabled || user === null) return null;
 
@@ -60,31 +98,12 @@ export function ProductFeedbackWidget(): JSX.Element | null {
         onAnnotationAdd={delivery.onAnnotationAdd}
         onAnnotationDelete={delivery.onAnnotationDelete}
         onAnnotationsClear={delivery.onAnnotationsClear}
-        onSessionCreated={(createdSessionId) =>
-          delivery.onSessionCreated(createdSessionId, delivery.retryRevision)
-        }
+        onSessionCreated={(createdSessionId) => {
+          delivery.onSessionCreated(createdSessionId, delivery.retryRevision);
+        }}
         {...(nativeSessionId ? { sessionId: nativeSessionId } : {})}
       />
-      {delivery.unconfirmed ? (
-        <Alert
-          className="fixed right-6 bottom-24 z-[2147483646] w-[min(24rem,calc(100vw-3rem))] shadow-lg"
-          variant="destructive"
-        >
-          <AlertTitle>{t("widget.unknownTitle")}</AlertTitle>
-          <AlertDescription>
-            <p>{t("widget.unknownBody")}</p>
-            <Button
-              disabled={!delivery.canRetry}
-              busy={delivery.retrying}
-              size="sm"
-              variant="outline"
-              onClick={delivery.retry}
-            >
-              {delivery.retrying ? t("widget.checking") : tc("actions.retry")}
-            </Button>
-          </AlertDescription>
-        </Alert>
-      ) : null}
+      <UnconfirmedAlert delivery={delivery} />
     </>
   );
 }

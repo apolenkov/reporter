@@ -22,30 +22,36 @@ export interface BoardGridProps {
   readonly renderItem: (item: KanbanItem) => ReactNode;
 }
 
-export function BoardGrid(props: BoardGridProps): JSX.Element {
+function ProductColumn({ col, ...board }: BoardGridProps & { readonly col: ItemColumn }) {
   const t = useTranslations("leadBoard");
+  return (
+    <div className="min-w-0">
+      <BoardColumnHeader
+        col={col}
+        readOnly={board.readOnly}
+        showProductAdd={board.hasMultipleProducts}
+        onAdd={board.onAdd}
+      />
+      {col.items.length === 0 ? (
+        <EmptyState
+          size="compact"
+          className="justify-center px-3 py-3 sm:px-3"
+          style={{ minHeight: ITEM_CARD_REFERENCE_HEIGHT }}
+          title={t("board.noItemsYet")}
+        />
+      ) : (
+        <div className="space-y-2">{col.items.map(board.renderItem)}</div>
+      )}
+    </div>
+  );
+}
+
+export function BoardGrid(props: BoardGridProps): JSX.Element {
   return (
     <>
       <div className={responsiveBoardGridClassName(props.productColumns.length)}>
         {props.productColumns.map((col) => (
-          <div key={col.key} className="min-w-0">
-            <BoardColumnHeader
-              col={col}
-              readOnly={props.readOnly}
-              showProductAdd={props.hasMultipleProducts}
-              onAdd={props.onAdd}
-            />
-            {col.items.length === 0 ? (
-              <EmptyState
-                size="compact"
-                className="justify-center px-3 py-3 sm:px-3"
-                style={{ minHeight: ITEM_CARD_REFERENCE_HEIGHT }}
-                title={t("board.noItemsYet")}
-              />
-            ) : (
-              <div className="space-y-2">{col.items.map(props.renderItem)}</div>
-            )}
-          </div>
+          <ProductColumn key={col.key} col={col} {...props} />
         ))}
       </div>
       <ActivityLanesBlock

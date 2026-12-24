@@ -43,6 +43,23 @@ function makeProjects(): ProjectFixture[] {
   ];
 }
 
+function makeActivityItem(): ReportSectionReadModel["items"][number] {
+  return {
+    id: ACTIVITY_ITEM_ID,
+    stableId: "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+    projectId: null,
+    activityId: ACTIVITY_ID,
+    type: "current",
+    text: "Current activity item",
+    tag: "general",
+    workflowStatus: "in_progress",
+    carriedOver: false,
+    stageNames: [],
+    priorityRank: null,
+    pausedReason: null,
+  };
+}
+
 function makeItems(): ReportSectionReadModel["items"] {
   return [
     {
@@ -59,20 +76,7 @@ function makeItems(): ReportSectionReadModel["items"] {
       priorityRank: 2,
       pausedReason: "Waiting on vendor",
     },
-    {
-      id: ACTIVITY_ITEM_ID,
-      stableId: "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
-      projectId: null,
-      activityId: ACTIVITY_ID,
-      type: "current",
-      text: "Current activity item",
-      tag: "general",
-      workflowStatus: "in_progress",
-      carriedOver: false,
-      stageNames: [],
-      priorityRank: null,
-      pausedReason: null,
-    },
+    makeActivityItem(),
   ];
 }
 

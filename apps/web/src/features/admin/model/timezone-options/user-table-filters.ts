@@ -64,16 +64,28 @@ function matchesSearch(user: AdminUserView, search: string, locale: AppLocale): 
     .includes(needle);
 }
 
+function matchesRole(user: AdminUserView, role: UserRoleFilter): boolean {
+  return role === "all" || user.role === role;
+}
+
+function matchesGroup(user: AdminUserView, groupId: UserGroupFilter): boolean {
+  return groupId === null || user.groupId === groupId;
+}
+
+function matchesStatus(user: AdminUserView, status: UserStatusFilter): boolean {
+  return status === "all" || user.isActive === (status === "active");
+}
+
 export function filterAdminUsers(
   users: readonly AdminUserView[],
   filters: UserTableFilters,
   locale: AppLocale = "en",
 ): readonly AdminUserView[] {
-  return users.filter((user) => {
-    if (filters.role !== "all" && user.role !== filters.role) return false;
-    if (filters.groupId !== null && user.groupId !== filters.groupId) return false;
-    if (filters.status === "active" && !user.isActive) return false;
-    if (filters.status === "inactive" && user.isActive) return false;
-    return matchesSearch(user, filters.search, locale);
-  });
+  return users.filter(
+    (user) =>
+      matchesRole(user, filters.role) &&
+      matchesGroup(user, filters.groupId) &&
+      matchesStatus(user, filters.status) &&
+      matchesSearch(user, filters.search, locale),
+  );
 }

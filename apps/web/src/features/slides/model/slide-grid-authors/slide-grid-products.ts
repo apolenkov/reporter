@@ -82,37 +82,40 @@ function buildActivityEntries(
     .sort((a, b) => a.subsection.name.localeCompare(b.subsection.name));
 }
 
+function buildProductLevelEntries(
+  { productLevel, authorOrder }: BuildProductSubsectionsInput,
+  name: string,
+): readonly HomedSubsection[] {
+  return [...productLevel].map(([productId, cells]) => ({
+    home: productId,
+    subsection: {
+      kind: "product-level" as const,
+      id: `${productId}-product-level`,
+      name,
+      note: null,
+      linkedProducts: [],
+      status: null,
+      showStages: true,
+      columns: finalizeColumns(cells, authorOrder),
+    },
+  }));
+}
+
 // Status-only activities still render as empty labeled rows (not a separate pill
 // lane). Snapshot-drift activity ids missing from section.activities still get
 // a generically titled subsection.
 export function buildProductSubsections(
   input: BuildProductSubsectionsInput,
 ): ReadonlyMap<string, readonly GridSubsection[]> {
-  const { section, productLevel, authorOrder, locale = "en" } = input;
+  const { section, locale = "en" } = input;
   const t = createTranslatorFor(locale, "siteSlides");
   const activityMeta = new Map(
     section.activities.map((activity) => [activity.activityId, activity]),
   );
 
-  const productLevelEntries: readonly HomedSubsection[] = [...productLevel].map(
-    ([productId, cells]) => ({
-      home: productId,
-      subsection: {
-        kind: "product-level" as const,
-        id: `${productId}-product-level`,
-        name: t("subsection.productLevel"),
-        note: null,
-        linkedProducts: [],
-        status: null,
-        showStages: true,
-        columns: finalizeColumns(cells, authorOrder),
-      },
-    }),
-  );
-
   // Product-level first, then activities: card order follows insertion order.
   return [
-    ...productLevelEntries,
+    ...buildProductLevelEntries(input, t("subsection.productLevel")),
     ...buildActivityEntries(input, activityMeta, t("subsection.activityFallback")),
   ].reduce<ReadonlyMap<string, readonly GridSubsection[]>>(
     (acc, { home, subsection }) => new Map(acc).set(home, [...(acc.get(home) ?? []), subsection]),

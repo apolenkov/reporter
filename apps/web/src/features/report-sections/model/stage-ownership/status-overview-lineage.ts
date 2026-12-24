@@ -24,25 +24,46 @@ const slots = {
 } as const;
 type Slot = keyof typeof slots;
 
+interface LineageTargets {
+  readonly groups: Map<string, Map<string, StatusOverviewLineageRow[]>>;
+  readonly destinations: Map<string, string>;
+}
+
+// The unit that plans each lineage this week or next.
+function plannedDestinations(units: readonly StatusOverviewUnit[]): Map<string, string> {
+  const planned = units.flatMap((unit) =>
+    [...unit.columns.currentWeek.items, ...unit.columns.nextWeek.items].map((item) => ({
+      stableId: item.stableId,
+      key: unit.key,
+    })),
+  );
+  const destinations = new Map<string, string>();
+  for (const { stableId, key } of planned) {
+    if (stableId && !destinations.has(stableId)) destinations.set(stableId, key);
+  }
+  return destinations;
+}
+
+function appendSlot(
+  slot: Slot,
+  units: readonly StatusOverviewUnit[],
+  targets: LineageTargets,
+): void {
+  for (const unit of units)
+    unit.columns[slots[slot]].items.forEach((item) => {
+      appendOccurrence({ slot, unit, item }, targets);
+    });
+}
+
 export function buildStatusOverviewLineage(
   units: readonly StatusOverviewUnit[],
 ): ReadonlyMap<string, readonly StatusOverviewLineageRow[]> {
-  const destinations = new Map<string, string>();
-  for (const unit of units) {
-    for (const item of [...unit.columns.currentWeek.items, ...unit.columns.nextWeek.items]) {
-      if (item.stableId && !destinations.has(item.stableId))
-        destinations.set(item.stableId, unit.key);
-    }
-  }
+  const destinations = plannedDestinations(units);
   const groups = new Map(
     units.map((unit) => [unit.key, new Map<string, StatusOverviewLineageRow[]>()]),
   );
-  for (const slot of Object.keys(slots) as Slot[]) {
-    for (const unit of units)
-      unit.columns[slots[slot]].items.forEach((item) =>
-        appendOccurrence({ slot, unit, item }, { groups, destinations }),
-      );
-  }
+  for (const slot of Object.keys(slots) as Slot[])
+    appendSlot(slot, units, { groups, destinations });
   return new Map(
     [...groups].map(([key, group]) => [
       key,
@@ -79,16 +100,40 @@ function availableSlot(
   return empty === -1 ? rows.length : empty;
 }
 
-function appendOccurrence(
-  { slot, unit, item }: { slot: Slot; unit: StatusOverviewUnit; item: StatusOverviewItem },
-  {
-    groups,
-    destinations,
-  }: {
-    groups: Map<string, Map<string, StatusOverviewLineageRow[]>>;
-    destinations: Map<string, string>;
-  },
-) {
+interface Occurrence {
+  readonly slot: Slot;
+  readonly unit: StatusOverviewUnit;
+  readonly item: StatusOverviewItem;
+}
+
+function emptyRow(key: string, stableId: string | null): StatusOverviewLineageRow {
+  return {
+    key,
+    stableId,
+    last: null,
+    current: null,
+    next: null,
+    priorCommitment: null,
+    answerState: null,
+    previousParent: null,
+  };
+}
+
+function placedRow(
+  row: StatusOverviewLineageRow,
+  { slot, unit, item }: Occurrence,
+  destination: string,
+): StatusOverviewLineageRow {
+  return {
+    ...row,
+    [slot]: item,
+    answerState: slot === "priorCommitment" ? (item.verdict ?? null) : row.answerState,
+    previousParent: slot === "last" && unit.key !== destination ? unit.name : row.previousParent,
+  };
+}
+
+function appendOccurrence(occurrence: Occurrence, { groups, destinations }: LineageTargets) {
+  const { slot, unit, item } = occurrence;
   const historical = slot === "last" || slot === "priorCommitment";
   const destination =
     (historical && item.stableId ? destinations.get(item.stableId) : null) ?? unit.key;
@@ -98,22 +143,13 @@ function appendOccurrence(
     item.stableId ?? `${unit.key}:${historical ? "prior" : "record"}:${item.recordId ?? item.key}`;
   const matches = group.get(identity) ?? [];
   const index = availableSlot(matches, slot, item);
-  const row = matches[index] ?? {
-    key: index ? `${identity}:${slot}:${item.recordId ?? item.key}:${index}` : identity,
-    stableId: item.stableId,
-    last: null,
-    current: null,
-    next: null,
-    priorCommitment: null,
-    answerState: null,
-    previousParent: null,
-  };
-  matches[index] = {
-    ...row,
-    [slot]: item,
-    answerState: slot === "priorCommitment" ? (item.verdict ?? null) : row.answerState,
-    previousParent: slot === "last" && unit.key !== destination ? unit.name : row.previousParent,
-  };
+  const row =
+    matches[index] ??
+    emptyRow(
+      index ? `${identity}:${slot}:${item.recordId ?? item.key}:${index}` : identity,
+      item.stableId,
+    );
+  matches[index] = placedRow(row, occurrence, destination);
   group.set(identity, matches);
 }
 

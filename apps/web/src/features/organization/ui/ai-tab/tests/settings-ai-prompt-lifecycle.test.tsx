@@ -10,7 +10,7 @@ import { LOCALE_COOKIE } from "../../../../../i18n/config";
 import { TRPCProxyContext } from "../../../../../shared/lib/trpc/trpc-context";
 import { expectDefined } from "../../../../../test-utils/expect-defined";
 import { createMockTRPC } from "../../../../../test-utils/mock-trpc";
-import { SettingsAiPromptLifecycle } from "../settings-ai-prompt-lifecycle";
+import { SettingsAiPromptLifecycle } from "../../ai-feature-prompts/settings-ai-prompt-lifecycle";
 
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() },

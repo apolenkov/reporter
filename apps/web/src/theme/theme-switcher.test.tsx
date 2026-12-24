@@ -151,17 +151,25 @@ describe("ThemeMenu", () => {
     );
 
     await user.keyboard("{Escape}");
-    await waitFor(() => expect(screen.queryByRole("menu")).not.toBeInTheDocument());
-    await waitFor(() => expect(trigger).toHaveFocus());
+    await waitFor(() => {
+      expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+    });
+    await waitFor(() => {
+      expect(trigger).toHaveFocus();
+    });
     expect(readThemeCookie()).toBeUndefined();
 
     await user.keyboard("{Enter}");
     const reopened = await screen.findByRole("menu");
     within(reopened).getByRole("menuitemradio", { name: "Тёмная" }).focus();
     await user.keyboard("{Enter}");
-    await waitFor(() => expect(screen.queryByRole("menu")).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+    });
     expect(readThemeCookie()).toBe("dark");
     expect(document.documentElement.dataset.theme).toBe("dark");
-    await waitFor(() => expect(trigger).toHaveFocus());
+    await waitFor(() => {
+      expect(trigger).toHaveFocus();
+    });
   });
 });

@@ -16,8 +16,7 @@ export interface UseStatusRiskSyncResult {
 // identity so downstream memoization is untouched.
 function applyStageStatus(
   products: readonly Product[],
-  productId: string,
-  stageName: string,
+  { productId, stageName }: { productId: string; stageName: string },
   status: StageStatus,
 ): Product[] {
   return products.map((product) =>
@@ -39,7 +38,7 @@ export function useStatusRiskSync(args: UseStatusRiskSyncArgs): UseStatusRiskSyn
 
   const handleStageStatusChange = useCallback(
     (productId: string, stageName: string, newStatus: StageStatus) => {
-      onProductsChange((prev) => applyStageStatus(prev, productId, stageName, newStatus));
+      onProductsChange((prev) => applyStageStatus(prev, { productId, stageName }, newStatus));
     },
     [onProductsChange],
   );

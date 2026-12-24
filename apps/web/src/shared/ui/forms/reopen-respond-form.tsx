@@ -24,6 +24,39 @@ export interface ReopenRespondFormProps {
   readonly textareaRef?: Ref<HTMLTextAreaElement> | undefined;
 }
 
+interface DecisionButtonProps {
+  readonly decision: ReopenDecision;
+  readonly onClick: () => void;
+  readonly isPending: boolean;
+  readonly pendingDecision: ReopenDecision | undefined;
+}
+
+const DECISION_LOOK = {
+  rejected: { variant: "destructive", labelKey: "shared.forms.reject" },
+  approved: { variant: "default", labelKey: "shared.forms.approve" },
+} as const;
+
+function DecisionButton({ decision, onClick, isPending, pendingDecision }: DecisionButtonProps) {
+  const t = useTranslations("leadRecords");
+  const common = useTranslations("common");
+  const isOnline = useIsOnline();
+  const pendingLabel = isOnline ? t("shared.forms.saving") : common("confirmation.offlinePending");
+  const { variant, labelKey } = DECISION_LOOK[decision];
+  return (
+    <Button
+      type="button"
+      variant={variant}
+      size="sm"
+      data-interaction-effect="mutation-required"
+      onClick={onClick}
+      disabled={isPending && pendingDecision !== decision}
+      busy={isPending && pendingDecision === decision}
+    >
+      {isPending && pendingDecision === decision ? pendingLabel : t(labelKey)}
+    </Button>
+  );
+}
+
 function ReopenRespondActions({
   onCancel,
   onReject,
@@ -34,60 +67,47 @@ function ReopenRespondActions({
   ReopenRespondFormProps,
   "onCancel" | "onReject" | "onApprove" | "isPending" | "pendingDecision"
 >) {
-  const t = useTranslations("leadRecords");
   const common = useTranslations("common");
-  const isOnline = useIsOnline();
-  const pendingLabel = isOnline ? t("shared.forms.saving") : common("confirmation.offlinePending");
+  const pending = { isPending, pendingDecision };
   return (
     <div className="flex flex-wrap justify-end gap-2">
       <Button type="button" variant="outline" size="sm" onClick={onCancel} disabled={isPending}>
         {common("actions.cancel")}
       </Button>
-      <Button
-        type="button"
-        variant="destructive"
-        size="sm"
-        data-interaction-effect="mutation-required"
-        onClick={onReject}
-        disabled={isPending && pendingDecision !== "rejected"}
-        busy={isPending && pendingDecision === "rejected"}
-      >
-        {isPending && pendingDecision === "rejected" ? pendingLabel : t("shared.forms.reject")}
-      </Button>
-      <Button
-        type="button"
-        size="sm"
-        data-interaction-effect="mutation-required"
-        onClick={onApprove}
-        disabled={isPending && pendingDecision !== "approved"}
-        busy={isPending && pendingDecision === "approved"}
-      >
-        {isPending && pendingDecision === "approved" ? pendingLabel : t("shared.forms.approve")}
-      </Button>
+      <DecisionButton decision="rejected" onClick={onReject} {...pending} />
+      <DecisionButton decision="approved" onClick={onApprove} {...pending} />
     </div>
   );
 }
 
-export function ReopenRespondForm({
+type ReopenNoteProps = Pick<
+  ReopenRespondFormProps,
+  "requestId" | "note" | "onNoteChange" | "isPending" | "textareaRef"
+>;
+
+function ReopenNoteLabel({ requestId }: { readonly requestId: string }) {
+  const t = useTranslations("leadRecords");
+  return (
+    <label
+      htmlFor={`reopen-note-${requestId}`}
+      className="block text-xs font-semibold uppercase tracking-wide text-[var(--color-muted-foreground)]"
+    >
+      {t("shared.forms.reopenNoteLabel", { max: MAX_REOPEN_NOTE_LENGTH })}
+    </label>
+  );
+}
+
+function ReopenNoteField({
   requestId,
   note,
   onNoteChange,
-  onCancel,
-  onReject,
-  onApprove,
   isPending,
-  pendingDecision,
   textareaRef,
-}: ReopenRespondFormProps): JSX.Element {
+}: ReopenNoteProps) {
   const t = useTranslations("leadRecords");
   return (
-    <div className="mt-3 space-y-2 rounded-[var(--radius)] border border-[var(--color-brand-accent)] bg-[var(--color-approval-surface)] p-3">
-      <label
-        htmlFor={`reopen-note-${requestId}`}
-        className="block text-xs font-semibold uppercase tracking-wide text-[var(--color-muted-foreground)]"
-      >
-        {t("shared.forms.reopenNoteLabel", { max: MAX_REOPEN_NOTE_LENGTH })}
-      </label>
+    <>
+      <ReopenNoteLabel requestId={requestId} />
       <Textarea
         ref={textareaRef}
         id={`reopen-note-${requestId}`}
@@ -95,19 +115,29 @@ export function ReopenRespondForm({
         autoComplete="off"
         value={note}
         disabled={isPending}
-        onChange={(event) => onNoteChange(event.target.value)}
+        onChange={(event) => {
+          onNoteChange(event.target.value);
+        }}
         maxLength={MAX_REOPEN_NOTE_LENGTH}
         placeholder={t("shared.forms.reopenNotePlaceholder")}
         style={{ minHeight: "3.75rem" }}
       />
+    </>
+  );
+}
+
+export function ReopenRespondForm({ textareaRef, ...form }: ReopenRespondFormProps): JSX.Element {
+  return (
+    <div className="mt-3 space-y-2 rounded-[var(--radius)] border border-[var(--color-brand-accent)] bg-[var(--color-approval-surface)] p-3">
+      <ReopenNoteField {...form} textareaRef={textareaRef} />
       <ReopenRespondActions
-        onCancel={onCancel}
-        onReject={onReject}
-        onApprove={onApprove}
-        isPending={isPending}
-        pendingDecision={pendingDecision}
+        onCancel={form.onCancel}
+        onReject={form.onReject}
+        onApprove={form.onApprove}
+        isPending={form.isPending}
+        pendingDecision={form.pendingDecision}
       />
-      <OfflineActionStatus pending={isPending} />
+      <OfflineActionStatus pending={form.isPending} />
     </div>
   );
 }
