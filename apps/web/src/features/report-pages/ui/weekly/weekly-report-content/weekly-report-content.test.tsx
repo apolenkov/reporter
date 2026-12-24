@@ -239,9 +239,6 @@ describe("ReportContent — no-content empty state (C5019)", () => {
     );
 
     expect(screen.getByText(new RegExp(`^${scope}`, "u"))).toBeInTheDocument();
-    expect(
-      screen.getByText(status === "draft" ? "drafts included" : "submitted only"),
-    ).toBeInTheDocument();
   });
 
   it.each([
@@ -274,7 +271,33 @@ describe("ReportContent — no-content empty state (C5019)", () => {
     expect(
       screen.getByRole("button", { name: "No records: 1, drafts included — Product Alpha" }),
     ).toBeInTheDocument();
-    expect(screen.getByText("drafts included")).toBeInTheDocument();
+  });
+
+  it("says nothing about drafts in lead scope when the filter shows submitted sections", () => {
+    render(
+      <ReportContent
+        {...baseProps}
+        scope="lead"
+        reviewEnabled
+        submittedOnly
+        submissionFilter="submitted"
+        activitySections={[
+          makeReportSectionFixture({ status: "submitted" }),
+          makeReportSectionFixture({ status: "draft" }),
+        ]}
+        accordion={{
+          ...baseProps.accordion,
+          leadGroups: [
+            { id: "ada", name: "Ada", products: [makeReport({ id: "quiet", name: "Quiet" })] },
+          ],
+        }}
+      />,
+    );
+
+    expect(screen.queryByText("drafts included")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "No records: 1, submitted only — Quiet" }),
+    ).toBeInTheDocument();
   });
 
   it("shows no empty state when sections have content", () => {

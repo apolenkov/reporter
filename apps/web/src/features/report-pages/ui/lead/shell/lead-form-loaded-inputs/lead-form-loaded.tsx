@@ -204,7 +204,7 @@ function LoadedEditContent({
 
 function LoadedSlidesContent({ props, presentation, completion }: LoadedPartProps): JSX.Element {
   return (
-    <>
+    <div className="lead-slides-page">
       <LeadSlidesPageTop
         view={props}
         completion={completion}
@@ -218,7 +218,7 @@ function LoadedSlidesContent({ props, presentation, completion }: LoadedPartProp
       />
       <LoadedPastPeriodBanner props={props} />
       <LoadedSlides props={props} presentation={presentation} />
-    </>
+    </div>
   );
 }
 

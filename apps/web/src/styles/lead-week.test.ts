@@ -53,6 +53,14 @@ describe("lead-week.css", () => {
     expect(scrollport?.toString()).toContain("scroll-padding-bottom: 5rem");
   });
 
+  it("gives the slides page the same room below the deck on a phone", () => {
+    const [slidesPage] = rules().filter((rule) => rule.selector.startsWith(".lead-slides-page"));
+
+    if (!slidesPage) throw new Error("Missing the slides-page room rule");
+    expect(slidesPage.toString()).toContain("padding-bottom: 5rem");
+    expect(atRuleParams(slidesPage)).toBe("screen and (width < 48rem) and (height >= 32rem)");
+  });
+
   it("makes the week header sticky only from the wide breakpoint", () => {
     const sticky = rules().filter((rule) => rule.toString().includes("position: sticky"));
 

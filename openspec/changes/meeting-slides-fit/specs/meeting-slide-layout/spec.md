@@ -124,10 +124,11 @@ Every record of the product MUST appear on its slides exactly once.
 - **THEN** the next slide opens with the remaining risks
 - **AND** no risk is shortened or missing
 
-#### Scenario: A product without records
+#### Scenario: Products without records share one closing slide
 
-- **WHEN** a product has no records in the period
-- **THEN** it has one slide with its header and a line saying so
+- **WHEN** products have no records in the period
+- **THEN** they close the deck on one slide that names each of them
+- **AND** that slide may scroll when the list is long
 
 #### Scenario: Records that are counted but not submitted yet
 

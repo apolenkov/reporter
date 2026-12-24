@@ -132,4 +132,26 @@ describe("MeetingSlideView", () => {
       "– Учёт ресурсовNo status",
     ]);
   });
+
+  it("names the lead on the closing slide so two leads' same-named products differ", () => {
+    const emptySection = (reportSectionId: string, authorName: string) =>
+      makeReportSectionFixture({
+        reportSectionId,
+        authorId: reportSectionId,
+        authorName,
+        projects: [{ projectId: "p1", projectName: "Каталог товаров", trafficLight: null }],
+      });
+    const products = [
+      emptySection("section-a", "Иванова Алиса Петровна"),
+      emptySection("section-b", "Петров Пётр Петрович"),
+    ]
+      .map((section) => buildSectionSlideModel(section, { locale: "ru" }))
+      .flatMap((slide) => meetingProducts(slide, "lead", "ru"));
+    render(<MeetingSlideView slide={expectDefined(layoutMeetingSlides(products)[0])} />);
+
+    const rows = screen.getAllByTestId("no-records-product").map((row) => row.textContent);
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toContain("Иванова А.П.");
+    expect(rows[1]).toContain("Петров П.П.");
+  });
 });

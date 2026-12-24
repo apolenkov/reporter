@@ -16,7 +16,12 @@ function NoRecordsRow({ product }: { readonly product: MeetingProduct }): JSX.El
       data-testid="no-records-product"
       className="flex flex-wrap items-baseline gap-x-[0.667em] gap-y-[0.222em] border-b border-[var(--color-border)] py-[0.556em]"
     >
-      <span className="min-w-0 font-semibold break-words">– {product.title}</span>
+      <span className="min-w-0 font-semibold break-words">
+        – {product.title}
+        {product.owner === null ? null : (
+          <span className="font-normal text-[var(--color-muted-foreground)]"> {product.owner}</span>
+        )}
+      </span>
       <span className="text-[var(--color-muted-foreground)]">{status}</span>
     </li>
   );

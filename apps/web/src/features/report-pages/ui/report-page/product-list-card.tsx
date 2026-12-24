@@ -266,7 +266,6 @@ function ProductListHeader({
   includesDrafts,
 }: Pick<ProductListCardProps, "model" | "filter" | "includesDrafts">): JSX.Element {
   const t = useTranslations("headReports");
-  const tc = useTranslations("common");
   const list = statusCountsText(
     [...model.rows.map((row) => row.headline.status), ...model.quiet.map(({ status }) => status)],
     t,
@@ -276,9 +275,6 @@ function ProductListHeader({
       <h2 className="text-lg font-semibold">{t("page.productsTitle", { count: model.total })}</h2>
       <span className="text-compact text-[var(--color-muted-foreground)]">
         {t(includesDrafts ? "page.statusesWithDrafts" : "page.statusesSubmitted", { list })}
-      </span>
-      <span className="text-compact text-[var(--color-muted-foreground)] first-letter:uppercase">
-        {figureScopeText(includesDrafts, tc)}
       </span>
       {filter ? <SubmissionFilterMenu {...filter} /> : null}
     </div>

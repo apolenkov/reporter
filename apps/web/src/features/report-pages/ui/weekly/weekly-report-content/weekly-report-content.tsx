@@ -57,9 +57,14 @@ function shownSections(props: ReportContentProps): readonly ReportSectionReadMod
     : props.activitySections;
 }
 
-// Read from every section the reader receives, whatever the filter shows.
+// The product fold counts the full report whatever the filter shows.
 function sectionsIncludeDrafts(props: ReportContentProps): boolean {
   return !props.activitySections.every(isSubmittedSection);
+}
+
+// The lead cards count the shown sections, so their captions count the same ones.
+function shownSectionsIncludeDrafts(props: ReportContentProps): boolean {
+  return !shownSections(props).every(isSubmittedSection);
 }
 
 function ReviewVerdicts(props: ReportContentProps) {
@@ -124,7 +129,7 @@ function LeadCounts(props: ReportContentProps) {
       <p className="text-lg font-semibold">{t("page.leadsTitle", { count: cards.length })}</p>
       <span className="text-compact text-[var(--color-muted-foreground)]">{list}</span>
       <span className="text-compact text-[var(--color-muted-foreground)] first-letter:uppercase">
-        {figureScopeText(sectionsIncludeDrafts(props), tc)}
+        {figureScopeText(shownSectionsIncludeDrafts(props), tc)}
       </span>
       {props.reviewEnabled ? (
         <SubmissionFilterMenu value={props.submissionFilter} onChange={props.onFilterChange} />
@@ -148,7 +153,7 @@ function LeadScope(props: ReportContentProps) {
         review={props.reviewMode === "review" ? props.reviewModel.context : undefined}
         reviewModel={props.reviewModel}
         activitySections={shownSections(props)}
-        includesDrafts={sectionsIncludeDrafts(props)}
+        includesDrafts={shownSectionsIncludeDrafts(props)}
       />
     </>
   );
