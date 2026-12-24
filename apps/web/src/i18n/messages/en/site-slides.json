@@ -21,7 +21,7 @@
     "part": "{part} of {total}",
     "currentCount": "<num>{count}</num> current",
     "riskCount": "<num>{count}</num> {count, plural, one {risk} other {risks}}",
-    "blockerCount": ", <num>{count}</num> of them {count, plural, one {blocker} other {blockers}}",
+    "blockerCount": ", <num>{count}</num> of them {count, plural, one {a blocker} other {blockers}}",
     "kindBlocker": "Blocker",
     "kindRisk": "Risk",
     "empty": "No records for this period",

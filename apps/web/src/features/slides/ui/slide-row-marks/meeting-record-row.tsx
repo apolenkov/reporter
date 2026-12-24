@@ -82,7 +82,7 @@ function PlainMarker({ tone }: { readonly tone: MeetingRecord["tone"] }) {
   const { Icon, className } = STATE_MARKS[tone];
   return (
     <Icon
-      className={`absolute top-[0.278em] left-0 size-[0.722em] ${className}`}
+      className={`absolute top-[0.333em] left-[-0.111em] size-[0.667em] ${className}`}
       aria-hidden="true"
     />
   );

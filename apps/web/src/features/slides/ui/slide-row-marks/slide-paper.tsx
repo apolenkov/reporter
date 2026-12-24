@@ -33,11 +33,13 @@ function useRecordFacts(record: MeetingRecord): readonly string[] {
 function PaperRecord({ record }: { readonly record: MeetingRecord }) {
   const t = useTranslations("siteSlides");
   const facts = useRecordFacts(record);
+  // A decision has no state: its word would only repeat the heading.
+  const byline = [record.author, record.kind === "decisions" ? null : record.stateWord];
   return (
     <li data-record-id={record.id} className="break-inside-avoid break-words">
       <p>
         {record.rank === null ? null : <b>{t("header.priorityBadge", { rank: record.rank })} </b>}
-        {record.text} <span className={MUTED}>{`· ${record.author} · ${record.stateWord}`}</span>
+        {record.text} <span className={MUTED}>{`· ${byline.filter(Boolean).join(" · ")}`}</span>
       </p>
       {facts.map((fact) => (
         <p key={fact} className={MUTED}>

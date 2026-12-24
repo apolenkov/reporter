@@ -36,7 +36,7 @@ function CardContent({
   const canonical = trafficLightToCanonical(status);
   return (
     <>
-      <span className="line-clamp-2 min-h-10 text-[0.9375rem] font-[650] break-words hyphens-auto text-[var(--color-foreground)]">
+      <span className="line-clamp-2 min-h-[2lh] text-[0.9375rem] font-[650] break-words hyphens-auto text-[var(--color-foreground)]">
         {title}
       </span>
       {owner === null ? null : (
