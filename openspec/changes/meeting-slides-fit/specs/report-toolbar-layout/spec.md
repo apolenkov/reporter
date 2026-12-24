@@ -1,0 +1,87 @@
+## MODIFIED Requirements
+
+### Requirement: Document actions render on the page header line; the toolbar holds the context-control bar
+
+Report document actions MUST occupy the header action group and context controls one bordered toolbar row, except on the lead week page, which has no context toolbar: the week arrows sit beside the heading and the other context controls live in `More report actions`. Lead completion actions MUST render only in the header action group; there is no bottom rail or other second completion surface. Completion actions MUST use Retry-only autosave recovery, not a permanent Save/Add cluster. The context toolbar MUST NOT become a second document-action surface. Head form view MUST be labeled Report, independently of its Read/Review interaction mode.
+
+#### Scenario: the lead surface splits across the header and the toolbar
+
+- **WHEN** a lead opens an editable report with archived history
+- **THEN** the action group offers Slides, More report actions and Submit, rendered once
+- **AND** fill from, the week picker, the archived filter, Report chat and Mine/Everyone scope are inside More report actions
+- **AND** Retry appears in the state line only during autosave recovery
+
+#### Scenario: the lead scrolls past the header
+
+- **WHEN** a lead scrolls an editable report
+- **THEN** on wide screens the week header stays at the top and on phones the action bar stays at the bottom
+- **AND** no second Submit control appears
+
+#### Scenario: the lead slides surface shows density and fullscreen in the trailing slot
+
+- **WHEN** a lead opens Slides
+- **THEN** the context toolbar trailing slot shows the "Show full screen" button
+- **AND** there is no slide density or format control
+
+#### Scenario: the head surface splits across the header and the toolbar
+
+- **WHEN** a head opens review for an open period
+- **THEN** PDF export and Publish occupy the header action group
+- **AND** period navigation, archived filter, Product/Leads scope, and Report/Slides mode occupy the single context row
+
+#### Scenario: a published head period offers move-to-archive as a document action
+
+- **WHEN** a head views a period eligible for Move this report to the archive
+- **THEN** Archive remains a header document action separate from the context archive filter
+
+#### Scenario: document and presentation controls follow the same split
+
+- **WHEN** report controls are composed
+- **THEN** Submit, Publish, Fill from, PDF export, Archive, and any eligible save/retry action stay outside the context bar
+- **AND** period, archived filter, scope, mode, and fullscreen stay in that bar even if a setting is persisted
+
+### Requirement: Lead toolbar clusters reflow before controls collide
+
+The Lead Slides context toolbar MUST keep period navigation and archive controls as an
+intrinsic leading cluster. Visibility, view mode and fullscreen MUST
+share the remaining width as a trailing cluster and wrap within the same
+bordered context bar before either cluster can overlap the other's interactive
+area. Reflow MUST preserve DOM and keyboard order: period controls first, then
+the trailing controls in their existing order.
+
+#### Scenario: Hosted Lead Slides has constrained toolbar width
+
+- **GIVEN** a long selected-period label
+- **WHEN** the toolbar is rendered at 1024, 1440, 1728 or native 200% zoom
+- **THEN** Next, Archive, Visibility, View and Fullscreen targets do not overlap
+- **AND** every target remains reachable in the same logical Tab order
+
+## ADDED Requirements
+
+### Requirement: Lead slide context controls share one toolbar row
+
+At desktop width, the Lead report context toolbar MUST keep period and archive controls
+in the left cluster and record visibility, labeled view mode and the "Show full screen"
+button in the trailing cluster. The deck MUST NOT add a second row of controls between
+the toolbar and the strip.
+
+#### Scenario: Lead opens hosted slides
+
+- **WHEN** a Lead opens slides mode for the addressed report
+- **THEN** the context toolbar exposes visible desktop `Report` and `Slides` labels and
+  one "Show full screen" button
+- **AND** the strip follows the toolbar
+
+## REMOVED Requirements
+
+### Requirement: Lead slide context controls expose the working density choice
+
+**Reason**: The Document/Presentation setting is removed.
+
+**Migration**: See "Lead slide context controls share one toolbar row".
+
+### Requirement: Segmented toolbar groups share one height
+
+**Reason**: It described only the slide format toggle, which is removed.
+
+**Migration**: None; the other groups keep the shared track.
