@@ -83,10 +83,11 @@ async function openProductPanel(product: string): Promise<void> {
   const toggle = `[...document.querySelectorAll('button[data-product-accordion-toggle][id]')].find(button => button.querySelector('[data-part="title"]')?.textContent.includes(${JSON.stringify(product)}))`;
   // The row button stays disabled until the page script is ready, so wait for that, not only for the row.
   await command(["wait", "--fn", `(${toggle})?.disabled === false`], session);
+  // Centre the row first: at the edge of the screen the pinned bar takes the click.
   const { result } = await command(
     [
       "eval",
-      `(() => { const button = ${toggle}; return button.ariaExpanded === 'true' ? '' : button.id; })()`,
+      `(() => { const button = ${toggle}; if (button.ariaExpanded === 'true') return ''; button.scrollIntoView({ block: 'center' }); return button.id; })()`,
     ],
     session,
   );
