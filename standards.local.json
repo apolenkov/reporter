@@ -7,7 +7,6 @@
     "@typescript-eslint/no-confusing-void-expression:apps/web/**": "Arrow shorthands that return void, allowed by the repository option; braces come with the screen redesign.",
     "@typescript-eslint/no-floating-promises:apps/web/**": "The repository is stricter: no call is exempt, node:test included.",
     "@typescript-eslint/no-floating-promises:packages/ui/**": "The repository is stricter: no call is exempt, node:test included.",
-    "@typescript-eslint/prefer-nullish-coalescing:apps/web/**": "Places on strings, allowed by the repository option ignorePrimitives.string; decided with the screen redesign.",
     "max-params:apps/api/src/infrastructure/bullmq/email-reminder/email-reminder.processor.ts": "1 NestJS injection constructor, which the repository rule does not limit; stays while NestJS injects by position.",
     "max-params:apps/api/src/infrastructure/bullmq/pdf-export/pdf-export.processor.ts": "1 NestJS injection constructor, which the repository rule does not limit; stays while NestJS injects by position.",
     "max-params:apps/api/src/infrastructure/bullmq/pdf-export/raw-bullmq-processor.ts": "1 base worker constructor; its NestJS subclasses pass the four dependencies by position.",

@@ -352,12 +352,6 @@ export const coreConfig: Linter.Config[] = [
   {
     files: ["apps/web/**/*.{ts,tsx}"],
     rules: {
-      // Empty strings intentionally fall through display-label defaults, while
-      // number, boolean, and object defaults remain nullish-only.
-      "@typescript-eslint/prefer-nullish-coalescing": [
-        "error",
-        { ignorePrimitives: { string: true } },
-      ],
       // Arrow-shorthand void expressions are idiomatic React handlers;
       // no-misused-promises still rejects Promise-returning handlers.
       "@typescript-eslint/no-confusing-void-expression": ["error", { ignoreArrowShorthand: true }],

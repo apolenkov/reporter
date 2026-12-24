@@ -47,8 +47,8 @@ it("runs the Russian main path: carry, entry and preview", async () => {
             version: draft.version + 1,
             items: draft.items.map((item) => ({
               ...item,
-              id: item.id || crypto.randomUUID(),
-              stableId: item.stableId || crypto.randomUUID(),
+              id: item.id ?? crypto.randomUUID(),
+              stableId: item.stableId ?? crypto.randomUUID(),
             })),
           });
         }}
