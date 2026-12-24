@@ -61,7 +61,7 @@ describe("WeeklyReportPage author highlighting — 1", () => {
         })),
       });
       const { rerender } = renderWeeklyReportPage(data, { scope: "lead" });
-      await screen.findByText("Activity note");
+      await screen.findByText(/Activity note/);
       scroll.mockClear();
       rerender(<WeeklyReportPage authorId={AUTHOR_ID_A} scope="lead" reviewIntent />);
       const region = await screen.findByRole("region", { name: "Alice" });

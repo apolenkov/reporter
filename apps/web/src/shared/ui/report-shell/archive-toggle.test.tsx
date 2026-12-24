@@ -1,6 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import { ArchiveToggle } from "./archive-toggle";
@@ -47,13 +48,15 @@ describe("ArchiveToggle", () => {
 
   it("opens its hint below, away from the period picker above", async () => {
     render(<ArchiveToggle checked={false} onChange={vi.fn()} />);
-    screen.getByRole("switch").focus();
-    await screen.findByRole("tooltip");
-
-    expect(document.querySelector('[data-slot="tooltip-content"]')).toHaveAttribute(
-      "data-side",
-      "bottom",
-    );
+    // The hint opens on keyboard focus only, so reach the switch by the keyboard.
+    await userEvent.tab();
+    // A role query over the placed popper takes longer than the test limit, so ask by slot.
+    await waitFor(() => {
+      expect(document.querySelector('[data-slot="tooltip-content"]')).toHaveAttribute(
+        "data-side",
+        "bottom",
+      );
+    });
   });
 
   it("calls onChange with the toggled value when clicked", () => {

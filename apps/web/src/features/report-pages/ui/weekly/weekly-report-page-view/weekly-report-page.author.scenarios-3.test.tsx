@@ -19,7 +19,7 @@ vi.mock("next/navigation", () => ({
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 
-import { screen, waitFor } from "@testing-library/react";
+import { waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { weeklyReportReadModelSchema } from "@weeklyreport/shared";
 
@@ -268,7 +268,9 @@ describe("WeeklyReportPage author highlighting — 2", () => {
     // Deep-link focus lands on Alice's product.
     await waitFor(() => expect(toggleFor(PRODUCT_ID_A)).toHaveAttribute("aria-expanded", "true"));
     // The reader opens another product by its row before the author changes.
-    await user.click(screen.getByRole("button", { name: /Product Gamma/ }));
+    // Closed and opened again by the reader, so the row holds their own choice.
+    await user.click(toggleFor(PRODUCT_ID_C));
+    await user.click(toggleFor(PRODUCT_ID_C));
     await waitFor(() => expect(toggleFor(PRODUCT_ID_C)).toHaveAttribute("aria-expanded", "true"));
     // The author focus transitions while the page stays mounted (authorId is
     // not part of the weeklyReport.get query key): the fresh deep-link focus
