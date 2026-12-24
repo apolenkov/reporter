@@ -27,6 +27,7 @@ interface OpenableRowProps {
   readonly navigationEpoch: number;
   /** Set where one product stands under several leads. */
   readonly rootId?: string | undefined;
+  readonly cardLead?: string | undefined;
   readonly review: AccordionReviewContext | undefined;
 }
 
@@ -116,6 +117,7 @@ function OpenableRow({
           report={row.headline}
           draftNote={row.draftNote}
           noteOnly={row.noteOnly}
+          cardLead={props.cardLead}
           expanded={expanded}
           onToggle={() => setToggle({ navigationEpoch, value: !expanded })}
           toggleId={toggleId}

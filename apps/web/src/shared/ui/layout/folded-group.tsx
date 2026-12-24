@@ -4,6 +4,7 @@ import { Button } from "@weeklyreport/ui/components/ui/button";
 import { ChevronDown } from "lucide-react";
 import { type JSX, type ReactNode, useId, useState } from "react";
 
+import { useHydratedClient } from "../../hooks/browser/use-hydrated-client";
 import { useJumpTarget } from "../../hooks/browser/use-jump-target";
 import { RotatingChevron } from "../report-shell/report-breadcrumb/rotating-chevron";
 
@@ -42,10 +43,12 @@ function FoldToggle({
   readonly panelId: string;
   readonly onToggle: () => void;
 }) {
+  const hydrated = useHydratedClient();
   return (
     <Button
       type="button"
       variant="bare"
+      disabled={!hydrated}
       aria-expanded={expanded}
       aria-controls={panelId}
       onClick={onToggle}

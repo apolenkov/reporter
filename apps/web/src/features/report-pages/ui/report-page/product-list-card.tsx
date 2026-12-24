@@ -95,6 +95,7 @@ interface ProductListCardProps {
 type RowState = Omit<ProductListCardProps, "model" | "includesDrafts" | "filter"> & {
   /** Sets the anchors apart where one product stands under several leads. */
   readonly rootPrefix?: string | undefined;
+  readonly cardLead?: string | undefined;
 };
 
 const PRODUCT_ANCHOR = "report-product-";
@@ -114,6 +115,7 @@ function ModelRow({
     <ProductRow
       row={row}
       rootId={anchorOf(state, row.id)}
+      cardLead={state.cardLead}
       defaultOpen={state.focusedProductId === row.id || state.openContent}
       highlighted={state.focusedProductId === row.id}
       scrollIntoView={state.scrollTargetProductId === row.id}

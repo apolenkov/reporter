@@ -4,6 +4,7 @@ import { OctagonX } from "lucide-react";
 import type { JSX } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
+import { useHydratedClient } from "../../../../shared/hooks/browser/use-hydrated-client";
 import { RowChevron } from "../../../../shared/ui/layout/folded-group";
 import type { WeeklyProductReport } from "../../../report-sections";
 import { leadNames, type ProductEssence, productEssence } from "../report-summary/product-summary";
@@ -125,7 +126,9 @@ function HeaderIdentity({
   expanded,
   draftNote,
   noteOnly,
+  cardLead,
 }: {
+  readonly cardLead: string | undefined;
   readonly noteOnly: boolean;
   readonly report: WeeklyProductReport;
   readonly expanded: boolean;
@@ -153,6 +156,8 @@ function HeaderIdentity({
         data-part="leads"
         className="col-start-1 min-w-0 text-compact text-[var(--color-muted-foreground)] [overflow-wrap:anywhere] hyphens-auto md:col-start-3 md:row-start-1 md:text-right print:text-left"
       >
+        {/* The card heading shows this lead; the button still has to name them. */}
+        {cardLead === undefined ? null : <span className="sr-only">{cardLead} </span>}
         <Leads leads={report.leads} />
       </span>
     </>
@@ -168,7 +173,10 @@ export function AccordionHeader({
   panelId,
   draftNote,
   noteOnly = false,
+  cardLead,
 }: {
+  /** The lead whose card holds the row and leaves the name out of its leads. */
+  readonly cardLead?: string | undefined;
   readonly noteOnly?: boolean | undefined;
   readonly draftNote?: string | undefined;
   readonly report: WeeklyProductReport;
@@ -178,8 +186,10 @@ export function AccordionHeader({
   /** Absent for a row that has no section to control yet. */
   readonly panelId: string | undefined;
 }): JSX.Element {
+  const hydrated = useHydratedClient();
   return (
     <Button
+      disabled={!hydrated}
       variant="bare"
       type="button"
       id={toggleId}
@@ -195,6 +205,7 @@ export function AccordionHeader({
         expanded={expanded}
         draftNote={draftNote}
         noteOnly={noteOnly}
+        cardLead={cardLead}
       />
       <span className="col-start-2 row-span-3 row-start-1 self-center md:col-start-4 md:row-span-1">
         <RowChevron expanded={expanded} />

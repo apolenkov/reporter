@@ -154,7 +154,9 @@ describe("WeeklyReportPage author highlighting — 1", () => {
     expect(bobPanel).toHaveAttribute("aria-labelledby", bobToggle.id);
     expect(alicePanel).toHaveAccessibleName(/Product Alpha/);
     expect(bobPanel).toHaveAccessibleName(/Product Alpha/);
-    // The card names the lead, so the rows inside it do not repeat the name.
+    // The card names the lead, so the rows do not show the name again; their buttons still say it.
+    expect(aliceToggle).toHaveAccessibleName(/Alice/);
+    expect(bobToggle).toHaveAccessibleName(/Bob/);
     expect(screen.getByRole("region", { name: "Alice" })).toContainElement(aliceRoot);
     expect(screen.getByRole("region", { name: "Bob" })).toContainElement(bobRoot);
     expect(aliceRoot).toHaveAttribute("data-feedback-anchor", aliceRootId);

@@ -80,6 +80,7 @@ function LeadContent({
     <>
       <ReportProducts
         reports={withoutLead(group.products, name)}
+        cardLead={name}
         rootPrefix={`report-lead-${group.id}-product-`}
         focusedProductId={focused ? props.focusedProductId : undefined}
         scrollTargetProductId={focused ? props.scrollTargetProductId : undefined}
