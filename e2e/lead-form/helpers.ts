@@ -123,7 +123,7 @@ export async function waitClosed(scope: Scope, session?: string): Promise<void> 
 }
 
 export async function waitButton(
-  name: string,
+  name: string | RegExp,
   options: {
     readonly present?: boolean;
     readonly busy?: boolean;
@@ -141,7 +141,7 @@ export async function waitButton(
       }
       return false;
     },
-    `Expected button ${name}, present=${String(options.present ?? true)}, busy=${String(options.busy)}`,
+    `Expected button ${String(name)}, present=${String(options.present ?? true)}, busy=${String(options.busy)}`,
     options.session,
   );
 }

@@ -45,7 +45,8 @@ for (const identity of [ROLE_LABEL.lead, ROLE_LABEL.head]) {
     await findRole("link", identity, "click");
     if (identity === ROLE_LABEL.head) {
       await command(["wait", "--url", "**/head/dashboard**"]);
-      await waitButton("Sign out");
+      // The quiet header keeps Sign out in the menu that opens from the person's name.
+      await waitButton(/— Menu$/u);
       await signOutToLogin();
       await findRole("link", ROLE_LABEL.lead, "click");
     }
