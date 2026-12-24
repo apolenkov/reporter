@@ -165,6 +165,7 @@ function useHeadReportView(reportId: string, mode: HeadReportMode, urlState: Rep
   // document mode sets the same title inside WeeklyReportPage.
   useReportDocumentTitle(
     mode === "slides" && data.displayed?.status === "active" ? data.displayed : undefined,
+    "headReport",
   );
   const controls = buildReportPageControls({
     audience: "head",

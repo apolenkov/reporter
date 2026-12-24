@@ -19,6 +19,7 @@ import {
   buildReportPageControls,
   type ReportPageControls,
   type ReportPublication,
+  type ReportTitlePage,
   SlidesPage,
   useReportPublication,
   WeeklyReportPage,
@@ -28,6 +29,7 @@ import { deriveViewerPeriods } from "./derive-viewer-periods";
 import {
   useStatusEntryRecovery,
   useViewerLoadErrors,
+  useViewerTabTitle,
   VIEWER_STRIP_PARAMS,
 } from "./use-status-entry-recovery";
 
@@ -59,6 +61,7 @@ interface ViewerReportBodyProps {
   // The export action additionally waits for the session role.
   readonly documentActionsLoading: boolean;
   readonly exportPdf: ReactNode;
+  readonly titlePage: ReportTitlePage;
 }
 
 function slidesActions({ documentActionsLoading, exportPdf }: ViewerReportBodyProps) {
@@ -96,6 +99,7 @@ function ViewerReportBody(props: ViewerReportBodyProps) {
         controls={props.controls}
         publication={props.publication}
         loadingAudience="viewer"
+        titlePage={props.titlePage}
       />
     </div>
   );
@@ -198,6 +202,7 @@ interface ViewerReportState {
   readonly isLoading: boolean;
   readonly documentActionsLoading: boolean;
   readonly exportPdf: ReactNode;
+  readonly titlePage: ReportTitlePage;
 }
 
 function useViewerReportState(reportId: string, mode: "form" | "slides"): ViewerReportState {
@@ -206,6 +211,7 @@ function useViewerReportState(reportId: string, mode: "form" | "slides"): Viewer
   const reads = useViewerReportReads({ reportId, mode });
   const displayed = reads.displayedQ.data;
   const canExport = session.user !== null && !isLead(session.user.role);
+  const titlePage = useViewerTabTitle(displayed, mode);
   return {
     shouldRecover: reads.shouldRecover,
     missingReport: reads.missingReport,
@@ -224,6 +230,7 @@ function useViewerReportState(reportId: string, mode: "form" | "slides"): Viewer
       session.isLoading,
     ),
     exportPdf: renderViewerExport(displayed, canExport),
+    titlePage,
   };
 }
 
@@ -246,6 +253,7 @@ export function ViewerReportShell({
       isLoading={state.isLoading}
       documentActionsLoading={state.documentActionsLoading}
       exportPdf={state.exportPdf}
+      titlePage={state.titlePage}
     />
   );
 }
