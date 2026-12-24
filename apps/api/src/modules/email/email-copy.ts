@@ -80,14 +80,14 @@ const ru: EmailCopy = {
     subject: (reportPeriod) => `Раздел отчёта за ${reportPeriod} вернули на доработку`,
   },
   deadline: {
-    title: "Напоминание о сроке сдачи раздела еженедельного отчёта",
+    title: "Напоминание о сроке отправки раздела еженедельного отчёта",
     greeting: (leadName) => `Здравствуйте, ${leadName}!`,
     heading: (leadName) => `${leadName}, заполните свой раздел отчёта`,
     body: ({ reportPeriod, deadline }) =>
       `Напоминаем: ваш раздел еженедельного отчёта за ${reportPeriod} нужно отправить до ${deadline}.`,
     button: "Открыть мой раздел",
     link: "Открыть раздел",
-    subject: (reportPeriod) => `Напоминание: срок сдачи раздела отчёта за ${reportPeriod}`,
+    subject: (reportPeriod) => `Напоминание: срок отправки раздела отчёта за ${reportPeriod}`,
   },
   escalation: {
     title: ({ count, reportPeriod }) => `${ruSections(count)} отчёта за ${reportPeriod}`,

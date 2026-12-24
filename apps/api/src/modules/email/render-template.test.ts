@@ -387,7 +387,9 @@ describe("renderEmail — Russian", () => {
   it("writes the reminder in Russian with the exact deadline", async () => {
     const out = await renderRussian({ kind: "deadline", props: baseProps });
 
-    expect(out.subject).toBe("[Demo] Напоминание: срок сдачи раздела отчёта за 13–19 апреля 2026");
+    expect(out.subject).toBe(
+      "[Demo] Напоминание: срок отправки раздела отчёта за 13–19 апреля 2026",
+    );
     expect(out.html).toContain('<html lang="ru">');
     expect(out.html).toContain("Открыть мой раздел");
     expect(out.text).toContain("Здравствуйте, Lead Alpha!");
