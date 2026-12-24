@@ -91,11 +91,13 @@ function usePressedElement(): React.RefObject<Element | null> {
     const release = () => {
       pressed.current = null;
     };
+    // Not on pointerup: a phone moves the focus only after it.
+    const releases = ["click", "pointercancel", "keydown"];
     document.addEventListener("pointerdown", press, true);
-    document.addEventListener("keydown", release, true);
+    for (const type of releases) document.addEventListener(type, release);
     return () => {
       document.removeEventListener("pointerdown", press, true);
-      document.removeEventListener("keydown", release, true);
+      for (const type of releases) document.removeEventListener(type, release);
     };
   }, []);
   return pressed;
@@ -153,7 +155,7 @@ export function OverviewEntryLine({
           view.message ||
           choosing ||
           event.currentTarget.closest("[inert]") !== null ||
-          event.currentTarget.contains(destination) ||
+          [destination, next].some((element) => event.currentTarget.contains(element)) ||
           next?.closest(KEEPS_ENTRY)
         )
           return;

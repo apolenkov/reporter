@@ -67,7 +67,7 @@ export function messagesIfLoaded(
 function addChunk(locale: AppLocale, part: MessagesPart, chunk: object): Messages {
   const messages = { ...registry.loaded.get(locale), ...chunk } as Messages;
   registry.loaded.set(locale, messages);
-  registry.ready.add(`${part}:${locale}`);
+  markReady(`${part}:${locale}`, messages);
   return messages;
 }
 

@@ -1,7 +1,7 @@
 // The administration texts are a chunk of their own that the screens of /admin wait for.
 
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { Component, type JSX, type ReactNode, Suspense } from "react";
+import { Component, type JSX, type ReactNode, Suspense, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const realm = globalThis as { weeklyreportDictionaries?: unknown };
@@ -107,6 +107,62 @@ describe("administration texts", () => {
     });
     await renderAdmin();
     expect(await screen.findByText("failed")).toBeInTheDocument();
+  });
+
+  it("answer at once when loaded, so a language change does not hide the page", async () => {
+    const { registry } = await freshPage();
+    const messages = await registry.loadMessages("en", "admin");
+    expect(registry.loadMessages("en", "admin")).toMatchObject({
+      status: "fulfilled",
+      value: messages,
+    });
+    expect(registry.loadMessages("en")).toMatchObject({ status: "fulfilled" });
+  });
+
+  it("are waited for when the reader enters /admin during a language change", async () => {
+    const { provider } = await freshPage();
+    const { AdminTextsProvider, I18nProvider, useSetAppLocale, useTranslations } = provider;
+    const rendered: string[] = [];
+    function Title(): JSX.Element {
+      const title = useTranslations("adminCore")("shell.title");
+      rendered.push(title);
+      return <h1>{title}</h1>;
+    }
+    function Page(): JSX.Element {
+      const setLocale = useSetAppLocale();
+      const [admin, setAdmin] = useState(false);
+      const enter = () => {
+        setLocale("en");
+        setAdmin(true);
+      };
+      return (
+        <>
+          <button type="button" onClick={enter}>
+            enter
+          </button>
+          {admin ? (
+            <Suspense fallback={null}>
+              <AdminTextsProvider>
+                <Title />
+              </AdminTextsProvider>
+            </Suspense>
+          ) : null}
+        </>
+      );
+    }
+    await act(() => {
+      render(
+        <Suspense fallback={null}>
+          <I18nProvider initialLocale="ru">
+            <Page />
+          </I18nProvider>
+        </Suspense>,
+      );
+      return Promise.resolve();
+    });
+    fireEvent.click(await screen.findByRole("button", { name: "enter" }));
+    expect(await screen.findByRole("heading", { name: "Admin Panel" })).toBeInTheDocument();
+    expect(rendered.filter((title) => title.includes("shell."))).toEqual([]);
   });
 
   it("change language together with the rest, without a frame of keys", async () => {

@@ -87,21 +87,22 @@ function useLocaleChoice(locale: AppLocale, commit: (next: AppLocale) => void) {
     (next: AppLocale) => {
       const resolved = resolveLocale(next);
       requested.current = resolved;
+      // Asked again after each load: the reader may have entered /admin meanwhile.
       const apply = (): void => {
         if (requested.current !== resolved) return;
-        writeLocaleCookie(resolved);
-        commit(resolved);
+        const part = adminHolds.current > 0 ? "admin" : "common";
+        if (messagesIfLoaded(resolved, part) !== undefined) {
+          writeLocaleCookie(resolved);
+          commit(resolved);
+          return;
+        }
+        void loadMessages(resolved, part).then(apply, (error: unknown) => {
+          // The page keeps its language; choosing again retries.
+          forgetFailedLoad();
+          reportError(error);
+        });
       };
-      const part = adminHolds.current > 0 ? "admin" : "common";
-      if (messagesIfLoaded(resolved, part) !== undefined) {
-        apply();
-        return;
-      }
-      void loadMessages(resolved, part).then(apply, (error: unknown) => {
-        // The page keeps its language; choosing again retries.
-        forgetFailedLoad();
-        reportError(error);
-      });
+      apply();
     },
     [commit],
   );
