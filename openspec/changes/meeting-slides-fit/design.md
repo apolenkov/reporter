@@ -111,6 +111,9 @@ title; 632 under a column heading.
 The picture is the test data: its first product must give one slide, its second
 one two slides with 4 + 4 risks and 8 current records, then 7, 5 and 4.
 
+Rows share the free height only in a column filled to three quarters or more, so a
+slide with one or two records keeps them under their headings.
+
 If a font fails to load the estimate may be short by a line. The slide has a
 minimum height, not a fixed one, so it grows and the show scrolls; nothing is cut.
 
@@ -146,8 +149,10 @@ show bar and the dialogs; it goes fullscreen, so the bar and editors stay visibl
 
 Text is whole, so rows no longer expand. A double-click on an own row opens the
 editor, by one delegated listener on `data-record-id`. Each own row also has an
-Edit button: visible on hover, on focus and always on touch. It overlays the row
-corner and takes no width from the text, so the layout is the same for all roles.
+Edit button: visible on hover, on focus and always on touch. Under a mouse it
+overlays the row corner and takes no width from the text, so the layout is the same
+for all roles. A finger must not find text under it: a stacked slide gives the button
+its own place of touch height, a wide one an icon of that height right of the row.
 
 ### 6. Density
 

@@ -15,6 +15,13 @@ interface SlideStripProps {
   readonly onSelect: (index: number) => void;
 }
 
+// The two alarming words take the colour of the head of their risk card.
+function wordTone(status: ReturnType<typeof trafficLightToCanonical>): string {
+  if (status === "blocked") return "text-[var(--color-destructive-emphasis)]";
+  if (status === "at-risk") return "text-[var(--color-status-at-risk-fg)]";
+  return "text-[var(--color-foreground)]";
+}
+
 // The card reads the same source as the slide header, so both show one word.
 function CardContent({
   slide,
@@ -42,7 +49,7 @@ function CardContent({
       )}
       <span
         data-testid="slide-card-status"
-        className="flex items-center gap-1.5 text-[0.9375rem] text-[var(--color-foreground)]"
+        className={`flex items-center gap-1.5 text-[0.9375rem] ${wordTone(canonical)}`}
       >
         <StatusGlyph status={canonical} />
         {statusLabel(canonical, "worstPill", locale)}

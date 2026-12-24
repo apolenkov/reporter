@@ -1,5 +1,16 @@
 ## ADDED Requirements
 
+### Requirement: Sparse columns stay at the top
+
+A column filled less than three quarters of the slide MUST keep its records at the top
+at their usual spacing. Plans or decisions that stand alone in a column MUST start at
+the top at any fill.
+
+#### Scenario: One risk and one decision
+
+- **WHEN** a product has one risk and one decision
+- **THEN** both stand under their headings and neither grows to the height of the slide
+
 ### Requirement: A product slide fits the meeting screen
 
 The slide deck of the head, the viewer and the lead MUST render a slide as a scene
@@ -118,6 +129,13 @@ Every record of the product MUST appear on its slides exactly once.
 - **WHEN** a product has no records in the period
 - **THEN** it has one slide with its header and a line saying so
 
+#### Scenario: Records that are counted but not submitted yet
+
+- **GIVEN** a slide whose header counts current records or risks and whose section is not submitted
+- **WHEN** it renders
+- **THEN** it says the records appear once the lead submits the section
+- **AND** it does not say there are no records
+
 ### Requirement: The strip lists every slide
 
 The deck MUST show a strip with one card per slide for the head, the viewer and the
@@ -142,7 +160,9 @@ for assistive technology and kept visible by scrolling only the strip.
 
 In fullscreen the deck MUST hide the strip and show a bar with Previous and Next
 buttons, "Slide N of M" and "Exit slide show (Esc)", always visible. The bar MUST NOT
-cover the slide. Previous MUST be disabled on the first slide and Next on the last.
+cover the slide. Previous MUST be unavailable on the first slide and Next on the last,
+and an unavailable button MUST keep the focus, so the arrow keys go on working. A
+change of slide MUST be announced once, on the page and in the show.
 The button that starts the show MUST read "Show full screen". Changing the slide MUST
 NOT end the show. A sideways swipe over the slide MUST change it by one; a vertical
 movement MUST NOT.
@@ -151,6 +171,16 @@ movement MUST NOT.
 
 - **WHEN** the reader starts the show and at once presses `ArrowRight`
 - **THEN** the next slide is shown, the bar reads "Slide 2 of 7" and the show goes on
+
+#### Scenario: Reaching the last slide by the button
+
+- **WHEN** the reader presses Next until the last slide and then `ArrowLeft`
+- **THEN** the previous slide is shown
+
+#### Scenario: Changing the slide on the report page
+
+- **WHEN** the reader changes the slide outside the show
+- **THEN** the number and the product of the new slide are announced
 
 #### Scenario: Leaving the show
 

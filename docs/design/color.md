@@ -85,11 +85,10 @@ stay recognizable without glowing.
 
 ## Stage, author and landing palette
 
-| Role                  | Token                                                         | Light                                                                       | Dark                                                                        | Usage                                                              |
-| --------------------- | ------------------------------------------------------------- | --------------------------------------------------------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| Stage colours         | `--color-stage-planning` … `--color-stage-support`            | `#0369a1`, `#0f766e`, `#a16207`, `#15803d`, `#7e22ce`, `#4f46e5`, `#475569` | `#5fa8d8`, `#4db6a8`, `#d9a441`, `#5fbf82`, `#b98ae8`, `#9098f0`, `#9aa9bd` | Stage hues; error red excluded                                     |
-| Landing deep          | `--color-landing-deep` / `-shade` / `-mid` / `-tip` / `-text` | `#0c2620` / `#143b30` / `#006241` / `#00754a` / `#fff`                      | the same                                                                    | Sign-in hero, always dark; used in `apps/web/src/styles/pulse.css` |
-| Landing author colors | `--slide-author-0` … `--slide-author-5`                       | `#d6e5dc`, `#d8e4f0`, `#e4dcee`, `#d5eae8`, `#e8e3d9`, `#f0dee3`            | `#243a31`, `#223447`, `#332a44`, `#203b3b`, `#3a3428`, `#402c35`            | Pastel author identity colors                                      |
+| Role          | Token                                                         | Light                                                                       | Dark                                                                        | Usage                                                              |
+| ------------- | ------------------------------------------------------------- | --------------------------------------------------------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| Stage colours | `--color-stage-planning` … `--color-stage-support`            | `#0369a1`, `#0f766e`, `#a16207`, `#15803d`, `#7e22ce`, `#4f46e5`, `#475569` | `#5fa8d8`, `#4db6a8`, `#d9a441`, `#5fbf82`, `#b98ae8`, `#9098f0`, `#9aa9bd` | Stage hues; error red excluded                                     |
+| Landing deep  | `--color-landing-deep` / `-shade` / `-mid` / `-tip` / `-text` | `#0c2620` / `#143b30` / `#006241` / `#00754a` / `#fff`                      | the same                                                                    | Sign-in hero, always dark; used in `apps/web/src/styles/pulse.css` |
 
 ## Surface recipes
 
