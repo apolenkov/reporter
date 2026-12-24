@@ -29,6 +29,7 @@ import {
   waitSnapshot,
 } from "./helpers.js";
 import { assertMutation, assertPersistedVerdict } from "./tests/head-form-clarity-support.js";
+import { WEEK_HEADING } from "./week-page.js";
 
 registerE2eHooks();
 
@@ -201,7 +202,7 @@ void test("Head Read history, Slides, draft opt-in and period changes follow URL
     "Slides navigation",
     session,
   );
-  await waitText("Portfolio report", session);
+  await waitScope(WEEK_HEADING, session);
   assert.equal(new URL(await getUrl(session)).searchParams.get("review"), "1");
   await assertReadOnly();
   await command(

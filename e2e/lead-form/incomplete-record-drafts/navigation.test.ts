@@ -278,7 +278,7 @@ void test("period listbox touch swipes move between Current and read-only histor
   });
   // The read-only status line and the two-option listbox sit higher than the Current
   // listbox, so push the page further down for the second swipe origin.
-  await command(["eval", "document.body.style.paddingTop = '80px'"]);
+  await command(["eval", "document.body.style.paddingTop = '110px'"]);
   await openPeriodPicker();
   const selectedPrevious = namedRefs(
     scopeSnapshot(await snapshot(), "listbox", "Reporting period"),
