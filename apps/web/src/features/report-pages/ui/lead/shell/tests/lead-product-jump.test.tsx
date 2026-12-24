@@ -53,9 +53,11 @@ async function jumpToAnalytics(user: UserEvent) {
   await user.click(await screen.findByRole("option", { name: "Analytics" }));
 }
 
-async function expectStep2WithAnalyticsFocused() {
+async function expectStep2WithAnalyticsEntryFocused() {
   await waitFor(() =>
-    expect(document.getElementById(`product:${SECOND_PROJECT_ID}`)).toHaveFocus(),
+    expect(
+      screen.getByRole("textbox", { name: "Add what happened — Analytics, This week" }),
+    ).toHaveFocus(),
   );
   expect(screen.getByRole("button", { name: "This and next" })).toHaveAttribute(
     "aria-current",
@@ -70,7 +72,7 @@ it("jumps to a product from Step 1", async () => {
 
   await jumpToAnalytics(user);
 
-  await expectStep2WithAnalyticsFocused();
+  await expectStep2WithAnalyticsEntryFocused();
 });
 
 it("focuses the product in the Step 3 preview, where it is already on the page", async () => {

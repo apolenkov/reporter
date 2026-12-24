@@ -116,14 +116,30 @@ function weekOptions(request: OptionsRequest): readonly QuickJumpOption[] {
   );
 }
 
+// A lead writes into a product, so each one also offers its next-week field.
+function withNextWeek(
+  options: readonly QuickJumpOption[],
+  t: AppTranslator<"keyboard">,
+): readonly QuickJumpOption[] {
+  return options.flatMap((option) => {
+    if (option.group !== "products") return [option];
+    const label = t("quickJump.nextWeek", { name: option.label });
+    return [option, { ...option, id: `${option.id}:next`, label, week: "next" as const }];
+  });
+}
+
 function buildQuickJumpOptions(request: OptionsRequest): readonly QuickJumpOption[] {
-  const { role, queryClient, trpc, pathname, tNav } = request;
+  const { role, queryClient, trpc, pathname, t, tNav } = request;
   const pages = pageOptions(role, tNav);
   const weeks = weekOptions(request);
   const reportId = shownReportId({ role, pathname, queryClient, trpc });
   const reportOptions =
     reportId === null ? [] : reportOptionsFromCache({ role, reportId, queryClient, trpc });
-  return [...pages, ...weeks, ...reportOptions];
+  return [
+    ...pages,
+    ...weeks,
+    ...(role === "lead" ? withNextWeek(reportOptions, t) : reportOptions),
+  ];
 }
 
 // The report on screen, else the current one of the role.
