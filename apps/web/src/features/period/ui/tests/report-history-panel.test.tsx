@@ -18,8 +18,10 @@ vi.mock("../lead-history-skeleton/lead-history-skeleton", () => ({
   LeadHistorySkeleton: () => <div data-testid="history-skeleton" />,
 }));
 
+const openStep = vi.hoisted(() => vi.fn());
+
 vi.mock("../../../../shared/hooks/query/use-open-setup-step", () => ({
-  useOpenSetupStep: () => ({ isUnknown: false, step: "groups" }),
+  useOpenSetupStep: openStep,
 }));
 
 import { HistoryPanel } from "../periods-tab/report-history-panel";
@@ -86,6 +88,7 @@ describe("HistoryPanel empty history by role", () => {
     ["admin", "They appear once the Head publishes a week.", "/admin?tab=groups"],
     ["viewer", "They appear once the Head publishes a week.", undefined],
   ] as const)("tells a %s what fills it", (role, hint, href) => {
+    openStep.mockReturnValue({ isUnknown: false, step: "groups" });
     render(
       <SessionContext.Provider
         value={{
@@ -110,6 +113,38 @@ describe("HistoryPanel empty history by role", () => {
 
     expect(screen.getByText(hint)).toBeInTheDocument();
     expect(screen.queryByRole("link")?.getAttribute("href")).toBe(href);
+  });
+});
+
+describe("HistoryPanel failed setup snapshot", () => {
+  it("offers an Admin a retry", () => {
+    const retry = vi.fn();
+    openStep.mockReturnValue({ isUnknown: true, step: undefined, retry });
+    render(
+      <SessionContext.Provider
+        value={{
+          user: { id: "user-1", name: "Reader", email: "reader@example.com", role: "admin" },
+          organization: null,
+          isLoading: false,
+          isAuthenticated: true,
+        }}
+      >
+        <HistoryPanel
+          entries={[]}
+          streak={0}
+          includeArchive={false}
+          isLoading={false}
+          failure={null}
+          truncated={false}
+          summaryTitle="History Summary"
+          isLead={false}
+        />
+      </SessionContext.Provider>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(retry).toHaveBeenCalledOnce();
+    expect(screen.queryByRole("link")).toBeNull();
   });
 });
 

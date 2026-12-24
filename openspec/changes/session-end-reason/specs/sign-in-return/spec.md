@@ -4,7 +4,8 @@
 
 When the sign-in page is opened with a return address, it MUST say that the session ended,
 in the language of the interface, in two cases: the address carries
-`reason=session-ended`; or this browser was signed in, nobody has pressed sign-out since,
+`reason=session-ended`; or this browser was signed in, since then nobody has pressed sign-out
+and it has not opened the sign-in address without a return address while there was no session,
 and the session check has answered that there is no session. With the developer sign-in,
 which answers with a session also without a cookie, any answer of the check counts.
 `session-ended` MUST be the only accepted value of `reason`; any other value MUST be
@@ -50,6 +51,12 @@ Typed report text MUST NOT be stored or restored for this.
 - **WHEN** the browser itself posts the sign-out form and opens the sign-in address without a
   return address, and the session check answers that there is no session
 - **THEN** a later request for a protected page names no ended session
+
+#### Scenario: The plain sign-in address after an ended session
+
+- **WHEN** the session has ended, the person opens the sign-in address without a return address,
+  the session check answers that there is no session, and they later ask for a protected page
+- **THEN** the sign-in page names no ended session
 
 #### Scenario: Another tab after sign-out
 

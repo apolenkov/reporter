@@ -101,6 +101,17 @@ describe("safeRedirectPath — same-origin redirect validation", () => {
     expect(safeRedirectPath("/%2e//evil.com", FRONTEND_URL)).toBeNull();
   });
 
+  it.each(["/%2F%2Fevil.com", "/%5Cevil.com", "/%252F%252Fevil.com"])(
+    "rejects the encoded separator in the path %s",
+    (candidate) => {
+      expect(safeRedirectPath(candidate, FRONTEND_URL)).toBeNull();
+    },
+  );
+
+  it("keeps an encoded slash in the query", () => {
+    expect(safeRedirectPath("/admin?q=a%2Fb", FRONTEND_URL)).toBe("/admin?q=a%2Fb");
+  });
+
   it("returns null when the candidate is absent", () => {
     expect(safeRedirectPath(undefined, FRONTEND_URL)).toBeNull();
   });

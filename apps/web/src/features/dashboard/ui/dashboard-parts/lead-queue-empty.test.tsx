@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import type { Role } from "@weeklyreport/shared";
 import { describe, expect, it, vi } from "vitest";
 
@@ -54,6 +54,16 @@ describe("EmptyQueue", () => {
       expect(screen.queryByRole("link")).toBeNull();
     },
   );
+
+  it("offers an Admin a retry after the step has failed to load", () => {
+    const retry = vi.fn();
+    vi.mocked(useOpenSetupStep).mockReturnValue({ isUnknown: true, step: undefined, retry });
+    renderFor("admin");
+
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(retry).toHaveBeenCalledOnce();
+    expect(screen.queryByRole("link")).toBeNull();
+  });
 
   it("repeats no step to an Admin who has done them all", () => {
     vi.mocked(useOpenSetupStep).mockReturnValue({ isUnknown: false, step: undefined });

@@ -38,7 +38,8 @@ A finished step of the first launch MUST NOT be offered again.
 ### Requirement: Other roles learn whom they wait for
 
 An empty review queue, an empty report history and a slide deck without a period MUST name the role whose
-action fills them. A reader who fills them MUST be told that step and offered the way to it instead.
+action fills them. A reader who fills a queue or a history MUST be told that step and offered the way
+to it instead.
 
 #### Scenario: A Head sees an empty queue
 
@@ -67,6 +68,11 @@ action fills them. A reader who fills them MUST be told that step and offered th
 
 - **WHEN** an Admin opens an empty report history and a first-launch step is open
 - **THEN** the history links to that step
+
+#### Scenario: The first-launch data of an empty queue or history has failed
+
+- **WHEN** an Admin opens an empty review queue or report history and the first-launch data has failed to load
+- **THEN** it offers a retry and no first-launch step
 
 #### Scenario: A viewer has no report history
 

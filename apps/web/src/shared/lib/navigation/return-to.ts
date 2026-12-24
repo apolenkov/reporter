@@ -50,7 +50,7 @@ function readSignedIn(): boolean {
 
 const subscribeToNothing = () => () => undefined;
 
-/** Whether this browser was signed in and nobody has pressed sign-out since. */
+/** Whether this browser was signed in and nothing has dropped that mark since. */
 export function useWasSignedIn(): boolean {
   return useSyncExternalStore(subscribeToNothing, readSignedIn, () => false);
 }

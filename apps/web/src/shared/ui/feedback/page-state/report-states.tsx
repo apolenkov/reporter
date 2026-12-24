@@ -43,13 +43,8 @@ export function ReportNotFoundState(): JSX.Element {
   );
 }
 
-interface NoPeriodStateProps {
-  /** Heading level; a state nested in a page keeps the page's single h1. */
-  readonly titleAs?: "h1" | "h2" | undefined;
-}
-
 // The Admin is sent to the first step still open; the period is the last one.
-function AdminNoPeriodState({ titleAs }: NoPeriodStateProps): JSX.Element {
+function AdminNoPeriodState(): JSX.Element {
   const t = useTranslations("site");
   const core = useTranslations("adminCore");
   const common = useTranslations("common");
@@ -59,7 +54,6 @@ function AdminNoPeriodState({ titleAs }: NoPeriodStateProps): JSX.Element {
     return (
       <PageState
         title={t(NO_PERIOD_TITLE)}
-        titleAs={titleAs}
         links={[history]}
         {...(retry && { retry: { label: common("actions.retry"), onRetry: retry } })}
       />
@@ -71,7 +65,6 @@ function AdminNoPeriodState({ titleAs }: NoPeriodStateProps): JSX.Element {
   return (
     <PageState
       title={t(NO_PERIOD_TITLE)}
-      titleAs={titleAs}
       description={t(isLast ? "states.noPeriodAdminBody" : "states.noPeriodSetupBody")}
       links={[{ href: setupStepHref(next), label }, history]}
     />
@@ -79,15 +72,14 @@ function AdminNoPeriodState({ titleAs }: NoPeriodStateProps): JSX.Element {
 }
 
 /** No open period: the Admin gets the next step, everybody else learns whom it depends on. */
-export function NoPeriodState({ titleAs }: NoPeriodStateProps): JSX.Element {
+export function NoPeriodState(): JSX.Element {
   const t = useTranslations("site");
   const role = useViewerRole();
   return role === "admin" ? (
-    <AdminNoPeriodState titleAs={titleAs} />
+    <AdminNoPeriodState />
   ) : (
     <PageState
       title={t(NO_PERIOD_TITLE)}
-      titleAs={titleAs}
       description={t("states.noPeriodBody")}
       links={[{ href: REPORTS_ROUTE, label: t(HISTORY_LABEL) }]}
     />

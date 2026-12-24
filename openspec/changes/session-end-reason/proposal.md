@@ -10,8 +10,9 @@ page of the role instead of the page the person asked for.
 
 ## What Changes
 
-- The browser remembers that somebody was signed in until they press sign-out. With that
-  mark the sign-in page says that the session ended.
+- The browser remembers that somebody was signed in until they press sign-out, or until the
+  sign-in address is opened without a return address and there is no session. With that mark
+  the sign-in page says that the session ended.
 - The developer sign-in button leads back to the requested page.
 - The way back is stricter: only a path of the application that starts with one slash,
   without an encoded slash, backslash or percent sign.

@@ -32,6 +32,9 @@ export interface DevLoginDeps {
 const readQueryParam = (value: unknown): string | undefined =>
   typeof value === "string" ? value : undefined;
 
+// An encoded slash, backslash or percent sign makes another address once decoded again.
+const ENCODED_SEPARATOR = /%(?:2f|5c|25)/i;
+
 // Parse against the app origin to normalize forms a string-prefix check misses.
 // Return only pathname+search+hash for the caller's relative-path handoff.
 export function safeRedirectPath(
@@ -44,7 +47,9 @@ export function safeRedirectPath(
     const { origin } = new URL(frontendUrl);
     const resolved = new URL(candidate, origin);
     // Dot segments may leave "//host", which the redirect would read as another site.
-    if (resolved.origin !== origin || resolved.pathname.startsWith("//")) return null;
+    if (resolved.origin !== origin) return null;
+    const { pathname } = resolved;
+    if (pathname.startsWith("//") || ENCODED_SEPARATOR.test(pathname)) return null;
     return `${resolved.pathname}${resolved.search}${resolved.hash}`;
   } catch {
     return null;

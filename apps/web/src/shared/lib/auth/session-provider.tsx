@@ -126,7 +126,7 @@ export function SessionProvider({ children }: { children: ReactNode }): JSX.Elem
 
   const value = useMemo(() => mapSessionState(data), [data]);
 
-  // Signed out keeps the mark: only the sign-out button removes it.
+  // Signed out keeps the mark: sign-out and the sign-in page remove it, not this provider.
   useEffect(() => {
     if (value.isAuthenticated) rememberSignedIn(true);
   }, [value.isAuthenticated]);
