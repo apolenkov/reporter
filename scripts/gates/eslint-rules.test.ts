@@ -19,13 +19,16 @@ test("the size budgets apply to production code, lint rules and test setup", asy
   const production = await rulesOf(
     "apps/api/src/modules/reminders/reminders-2/reminders.service.ts",
   );
-  expect(production?.["max-lines-per-function"]).toEqual([
-    2,
-    { max: 80, skipBlankLines: true, skipComments: true },
-  ]);
+  expect(production?.["max-lines-per-function"]).toEqual([2, { max: 30 }]);
   expect(production?.[maxParamsRuleId]).toEqual([2, 4]);
   expect(production?.["max-depth"]).toEqual([2, 2]);
   expect(severity(production?.["max-params"])).toBe(0);
+
+  const screen = await rulesOf("apps/web/src/shared/ui/report-shell/accordion-section.tsx");
+  expect(screen?.["max-lines-per-function"]).toEqual([
+    2,
+    { max: 80, skipBlankLines: true, skipComments: true },
+  ]);
 
   for (const [file, lengthSeverity] of [
     ["eslint-config/core.ts", 2],
