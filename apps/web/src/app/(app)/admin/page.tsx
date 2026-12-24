@@ -33,8 +33,8 @@ const resolveTab = (tab: string | string[] | undefined): AdminTab =>
 
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
   const [{ tab }, locale] = await Promise.all([searchParams, getLocale().then(resolveLocale)]);
-  const section = createTranslatorFor(locale, "adminCore")(`tabs.${resolveTab(tab)}`);
-  return { title: createTranslatorFor(locale, "nav")("pages.adminSection", { section }) };
+  const t = createTranslatorFor(locale, "nav");
+  return { title: t("pages.adminSection", { section: t(`adminTabs.${resolveTab(tab)}`) }) };
 }
 
 function TabLink({ tab, active }: { readonly tab: AdminTab; readonly active: boolean }) {

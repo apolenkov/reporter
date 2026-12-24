@@ -49,6 +49,6 @@ export function AdminTabLabel({
   readonly tab: AdminTab;
   readonly canonicalLabel: string;
 }): string {
-  const t = useTranslations("adminCore");
-  return t(`tabs.${tab}`) || canonicalLabel;
+  const t = useTranslations("nav");
+  return t(`adminTabs.${tab}`) || canonicalLabel;
 }

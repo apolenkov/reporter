@@ -22,7 +22,7 @@ export default function GlobalError({
   const theme = readBrowserTheme();
   // A dictionary that failed to load is kept rejected; without forgetting it a retry shows this screen again.
   const retry = (): void => {
-    forgetFailedLoad(locale);
+    forgetFailedLoad();
     reset();
   };
   return (

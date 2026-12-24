@@ -158,8 +158,8 @@ interface IdentityInputProps {
 }
 
 function useMissingIdentity(tried: boolean): (value: string) => string | undefined {
-  const tCore = useTranslations("adminCore");
-  return (value) => (tried && !value.trim() ? tCore("shell.requiredField") : undefined);
+  const tCommon = useTranslations("common");
+  return (value) => (tried && !value.trim() ? tCommon("requiredField") : undefined);
 }
 
 function IdentityInputs({ form, tried }: IdentityInputProps) {

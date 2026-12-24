@@ -10,6 +10,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -33,6 +34,8 @@ interface I18nContextValue {
   readonly locale: AppLocale;
   readonly messages: Messages;
   readonly setLocale: (locale: AppLocale) => void;
+  /** While held, a language change waits for the administration texts too; returns the release. */
+  readonly holdAdminTexts: () => () => void;
 }
 
 const I18nContext = createContext<I18nContextValue | null>(null);
@@ -47,6 +50,7 @@ const TEST_FALLBACK: I18nContextValue | null =
           return loadedDictionary("en").messages;
         },
         setLocale: () => undefined,
+        holdAdminTexts: () => () => undefined,
       }
     : null;
 
@@ -72,7 +76,14 @@ function writeLocaleCookie(locale: AppLocale): void {
 // The last choice wins when an earlier dictionary arrives late.
 function useLocaleChoice(locale: AppLocale, commit: (next: AppLocale) => void) {
   const requested = useRef(locale);
-  return useCallback(
+  const adminHolds = useRef(0);
+  const holdAdminTexts = useCallback(() => {
+    adminHolds.current += 1;
+    return () => {
+      adminHolds.current -= 1;
+    };
+  }, []);
+  const setLocale = useCallback(
     (next: AppLocale) => {
       const resolved = resolveLocale(next);
       requested.current = resolved;
@@ -81,18 +92,20 @@ function useLocaleChoice(locale: AppLocale, commit: (next: AppLocale) => void) {
         writeLocaleCookie(resolved);
         commit(resolved);
       };
-      if (messagesIfLoaded(resolved) !== undefined) {
+      const part = adminHolds.current > 0 ? "admin" : "common";
+      if (messagesIfLoaded(resolved, part) !== undefined) {
         apply();
         return;
       }
-      void loadMessages(resolved).then(apply, (error: unknown) => {
+      void loadMessages(resolved, part).then(apply, (error: unknown) => {
         // The page keeps its language; choosing again retries.
-        forgetFailedLoad(resolved);
+        forgetFailedLoad();
         reportError(error);
       });
     },
     [commit],
   );
+  return { setLocale, holdAdminTexts };
 }
 
 function useUiText(messages: Messages) {
@@ -120,10 +133,10 @@ export function I18nProvider({ initialLocale, children }: I18nProviderProps): JS
     document.documentElement.lang = locale;
   }, [locale]);
 
-  const setLocale = useLocaleChoice(locale, setLocaleState);
+  const { setLocale, holdAdminTexts } = useLocaleChoice(locale, setLocaleState);
   const value = useMemo<I18nContextValue>(
-    () => ({ locale, messages, setLocale }),
-    [locale, messages, setLocale],
+    () => ({ locale, messages, setLocale, holdAdminTexts }),
+    [locale, messages, setLocale, holdAdminTexts],
   );
   const uiText = useUiText(messages);
 
@@ -132,6 +145,16 @@ export function I18nProvider({ initialLocale, children }: I18nProviderProps): JS
       <UiTextProvider text={uiText}>{children}</UiTextProvider>
     </I18nContext.Provider>
   );
+}
+
+/** Adds the administration texts for the screens under it; they wait for them as the app waits for the rest. */
+export function AdminTextsProvider({ children }: { readonly children: ReactNode }): JSX.Element {
+  const context = useI18nContext();
+  const { locale, holdAdminTexts } = context;
+  const messages = use(loadMessages(locale, "admin"));
+  useLayoutEffect(() => holdAdminTexts(), [holdAdminTexts]);
+  const value = useMemo(() => ({ ...context, messages }), [context, messages]);
+  return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 }
 
 export function useAppLocale(): AppLocale {

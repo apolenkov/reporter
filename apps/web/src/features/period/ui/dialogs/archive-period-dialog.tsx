@@ -22,7 +22,7 @@ export function ArchivePeriodDialog({
   readonly onConfirm: () => void;
   readonly onCancel: () => void;
 }): JSX.Element {
-  const t = useTranslations("adminPeriod");
+  const t = useTranslations("periodActions");
   return (
     <ConfirmationDialog
       open={open}

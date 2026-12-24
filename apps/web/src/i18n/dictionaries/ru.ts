@@ -1,12 +1,4 @@
-// The Russian dictionary as one chunk; see ./registry.ts.
-import ruAdminAi from "../messages/ru/admin-ai.json";
-import ruAdminCore from "../messages/ru/admin-core.json";
-import ruAdminCoreCatalog from "../messages/ru/admin-core-catalog.json";
-import ruAdminCoreMutations from "../messages/ru/admin-core-mutations.json";
-import ruAdminOps from "../messages/ru/admin-ops.json";
-import ruAdminOpsActionLog from "../messages/ru/admin-ops-action-log.json";
-import ruAdminOrg from "../messages/ru/admin-org.json";
-import ruAdminPeriod from "../messages/ru/admin-period.json";
+// The Russian dictionary without the administration texts, one chunk; see ./registry.ts.
 import ruCommon from "../messages/ru/common.json";
 import ruCrash from "../messages/ru/crash.json";
 import ruErrors from "../messages/ru/errors.json";
@@ -28,21 +20,19 @@ import ruLeadRecords from "../messages/ru/lead-records.json";
 import ruLeadRecordsReview from "../messages/ru/lead-records-review.json";
 import ruLeadShell from "../messages/ru/lead-shell.json";
 import ruNav from "../messages/ru/nav.json";
+import ruPeriodActions from "../messages/ru/period-actions.json";
 import ruServerErrors from "../messages/ru/server-errors.json";
 import ruSite from "../messages/ru/site.json";
 import ruSitePrint from "../messages/ru/site-print.json";
 import ruSiteSlides from "../messages/ru/site-slides.json";
+import type { AdminMessages } from "./ru-admin";
 
 export const messages = {
-  adminAi: ruAdminAi,
-  adminCore: { ...ruAdminCore, ...ruAdminCoreCatalog, ...ruAdminCoreMutations },
-  adminOps: { ...ruAdminOps, ...ruAdminOpsActionLog },
-  adminOrg: ruAdminOrg,
-  adminPeriod: ruAdminPeriod,
   common: ruCommon,
   guided: ruGuided,
   leadBoard: ruLeadBoard,
   nav: ruNav,
+  periodActions: ruPeriodActions,
   serverErrors: ruServerErrors,
   leadHeader: { ...ruLeadHeader, ...ruLeadHeaderWeek },
   leadOverview: { ...ruLeadOverview, ...ruLeadOverviewEditor },
@@ -59,4 +49,6 @@ export const messages = {
   siteSlides: ruSiteSlides,
 } as const;
 
-export type Messages = typeof messages;
+export type CommonMessages = typeof messages;
+/** The whole dictionary; a page outside /admin holds `CommonMessages` only, see ./admin-boundary.test.ts. */
+export type Messages = CommonMessages & AdminMessages;

@@ -1,11 +1,18 @@
 import type { AppLocale } from "../config";
 import type { Messages } from "./ru";
 
-// Each dictionary is a chunk of its own: a reader downloads only the language in use.
-const LOADERS: Readonly<Record<AppLocale, () => Promise<{ readonly messages: Messages }>>> = {
-  ru: () => import("./ru"),
-  en: () => import("./en"),
+/** A page downloads "common"; /admin needs "admin" as well, which includes it. */
+export type MessagesPart = "common" | "admin";
+
+type Chunk = () => Promise<{ readonly messages: object }>;
+
+// Each dictionary part is a chunk of its own: a reader downloads only what is on screen.
+const LOADERS: Readonly<Record<AppLocale, Readonly<Record<MessagesPart, Chunk>>>> = {
+  ru: { common: () => import("./ru"), admin: () => import("./ru-admin") },
+  en: { common: () => import("./en"), admin: () => import("./en-admin") },
 };
+
+type PartKey = `${MessagesPart}:${AppLocale}`;
 
 interface Dictionary {
   readonly locale: AppLocale;
@@ -14,47 +21,79 @@ interface Dictionary {
 
 interface Registry {
   readonly loaded: Map<AppLocale, Messages>;
-  readonly pending: Map<AppLocale, Promise<Messages>>;
+  readonly pending: Map<PartKey, Promise<Messages>>;
+  readonly ready: Set<PartKey>;
+  readonly failed: Set<PartKey>;
 }
 
 // One per JavaScript realm, so tests that reset the module graph keep the dictionaries.
 function realmRegistry(): Registry {
   const realm = globalThis as { weeklyreportDictionaries?: Registry | undefined };
-  realm.weeklyreportDictionaries ??= { loaded: new Map(), pending: new Map() };
+  realm.weeklyreportDictionaries ??= {
+    loaded: new Map(),
+    pending: new Map(),
+    ready: new Set(),
+    failed: new Set(),
+  };
   return realm.weeklyreportDictionaries;
 }
 
 const registry = realmRegistry();
 
-export function registerMessages(locale: AppLocale, messages: Messages): void {
-  registry.loaded.set(locale, messages);
-  // Marked as fulfilled, so React's `use` answers at once. The provider must call `use` on every render: a render
-  // that skips it after suspending is an error in React.
-  const known = registry.pending.get(locale) ?? Promise.resolve(messages);
-  registry.pending.set(locale, Object.assign(known, { status: "fulfilled", value: messages }));
+// Marked as fulfilled, so React's `use` answers at once. The provider must call `use` on every render: a render
+// that skips it after suspending is an error in React.
+function markReady(key: PartKey, messages: Messages): void {
+  const known = registry.pending.get(key) ?? Promise.resolve(messages);
+  registry.pending.set(key, Object.assign(known, { status: "fulfilled", value: messages }));
+  registry.ready.add(key);
 }
 
-export function messagesIfLoaded(locale: AppLocale): Messages | undefined {
-  return registry.loaded.get(locale);
+/** For server code and tests, which hold the whole dictionary. */
+export function registerMessages(locale: AppLocale, messages: Messages): void {
+  registry.loaded.set(locale, messages);
+  markReady(`common:${locale}`, messages);
+  markReady(`admin:${locale}`, messages);
+}
+
+export function messagesIfLoaded(
+  locale: AppLocale,
+  part: MessagesPart = "common",
+): Messages | undefined {
+  return registry.ready.has(`${part}:${locale}`) ? registry.loaded.get(locale) : undefined;
+}
+
+// A page outside /admin holds no administration texts, though the type says the whole dictionary;
+// ./admin-boundary.test.ts keeps such code from asking for them.
+function addChunk(locale: AppLocale, part: MessagesPart, chunk: object): Messages {
+  const messages = { ...registry.loaded.get(locale), ...chunk } as Messages;
+  registry.loaded.set(locale, messages);
+  registry.ready.add(`${part}:${locale}`);
+  return messages;
+}
+
+async function fetchPart(locale: AppLocale, part: MessagesPart): Promise<Messages> {
+  if (part === "common") return addChunk(locale, part, (await LOADERS[locale].common()).messages);
+  const [, admin] = await Promise.all([loadMessages(locale), LOADERS[locale].admin()]);
+  return addChunk(locale, part, admin.messages);
 }
 
 /**
  * The same promise for every caller, as React's `use` needs. A failed one stays too: a new promise on each
  * render would ask for the chunk without end. `forgetFailedLoad` lets a later choice try again.
  */
-export function loadMessages(locale: AppLocale): Promise<Messages> {
-  const cached = registry.pending.get(locale);
+export function loadMessages(locale: AppLocale, part: MessagesPart = "common"): Promise<Messages> {
+  const key: PartKey = `${part}:${locale}`;
+  const cached = registry.pending.get(key);
   if (cached !== undefined) return cached;
-  const load = LOADERS[locale]().then(({ messages }) => {
-    registerMessages(locale, messages);
-    return messages;
-  });
-  registry.pending.set(locale, load);
+  const load = fetchPart(locale, part);
+  load.catch(() => registry.failed.add(key));
+  registry.pending.set(key, load);
   return load;
 }
 
-export function forgetFailedLoad(locale: AppLocale): void {
-  registry.pending.delete(locale);
+export function forgetFailedLoad(): void {
+  for (const key of registry.failed) registry.pending.delete(key);
+  registry.failed.clear();
 }
 
 /**

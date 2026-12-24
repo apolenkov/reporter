@@ -46,5 +46,18 @@
   },
   "marks": {
     "returned": "{count, plural, one {# section returned for changes} other {# sections returned for changes}}"
+  },
+  "adminTabs": {
+    "users": "Users",
+    "groups": "Groups",
+    "products": "Products",
+    "activities": "Activities",
+    "periods": "Periods",
+    "reminders": "Reminders",
+    "reopen": "Reopen requests",
+    "jobs": "Jobs",
+    "actions": "Actions",
+    "ai": "AI",
+    "settings": "Settings"
   }
 }

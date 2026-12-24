@@ -125,13 +125,13 @@ function AdminTabsMobileAlerts({ activeTab }: Props) {
 }
 
 function AdminTabPickerTrigger({ activeTab }: Props) {
-  const t = useTranslations("adminCore");
+  const t = useTranslations("nav");
   return (
     <DropdownMenuTrigger
       aria-labelledby="admin-tab-picker-label admin-tab-picker-value"
       className="mt-1 flex min-h-11 w-full items-center justify-between gap-2 rounded-md border border-[var(--color-border)] bg-[var(--color-card)] px-3 text-sm font-medium text-[var(--color-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] focus-visible:ring-offset-2"
     >
-      <span id="admin-tab-picker-value">{t(`tabs.${activeTab}`)}</span>
+      <span id="admin-tab-picker-value">{t(`adminTabs.${activeTab}`)}</span>
       <ChevronDown size={16} aria-hidden="true" />
     </DropdownMenuTrigger>
   );
@@ -143,7 +143,7 @@ interface AdminTabMenuGroupProps extends Props {
 }
 
 function AdminTabMenuGroup({ id, tabs, activeTab }: AdminTabMenuGroupProps) {
-  const t = useTranslations("adminCore");
+  const t = useTranslations("nav");
   return (
     <div
       role="group"
@@ -158,7 +158,7 @@ function AdminTabMenuGroup({ id, tabs, activeTab }: AdminTabMenuGroupProps) {
             aria-current={tab === activeTab ? "page" : undefined}
             className="aria-[current=page]:bg-[var(--color-success)] aria-[current=page]:font-semibold aria-[current=page]:text-[var(--color-brand-accent)]"
           >
-            {t(`tabs.${tab}`)}
+            {t(`adminTabs.${tab}`)}
           </Link>
         </DropdownMenuItem>
       ))}

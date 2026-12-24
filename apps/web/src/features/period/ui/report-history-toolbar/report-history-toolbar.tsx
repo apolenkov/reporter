@@ -18,7 +18,7 @@ function HistoryArchiveToggle({
   readonly archiveCount: number;
   readonly onChange: (nextValue: boolean) => void;
 }) {
-  const t = useTranslations("adminPeriod");
+  const t = useTranslations("periodActions");
   return (
     <div className="flex min-h-10 max-w-full items-center">
       <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-[var(--radius-pill)] border border-[var(--color-brand-accent)] bg-[var(--color-card)] px-3 text-sm font-semibold text-[var(--color-brand-accent)] transition-colors hover:bg-[var(--color-success)] hover:text-[var(--color-brand-accent)] focus-within:ring-2 focus-within:ring-[var(--color-ring)]">

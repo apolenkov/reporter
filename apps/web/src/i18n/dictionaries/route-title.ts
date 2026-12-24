@@ -4,8 +4,8 @@ import { type AppLocale, LOCALES } from "../config";
 import { messagesIfLoaded } from "./registry";
 import type { Messages } from "./ru";
 
-const pageTitles = ({ nav, adminCore }: Messages): Readonly<Record<string, string>> => {
-  const sections = Object.entries(adminCore.tabs).map(([tab, section]) => [
+const pageTitles = ({ nav }: Messages): Readonly<Record<string, string>> => {
+  const sections = Object.entries(nav.adminTabs).map(([tab, section]) => [
     `admin.${tab}`,
     nav.pages.adminSection.replace("{section}", () => section),
   ]);
