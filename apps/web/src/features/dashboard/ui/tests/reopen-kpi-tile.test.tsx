@@ -42,7 +42,8 @@ it("counts the loaded requests when the count did not arrive", async () => {
 it("says there are more requests than loaded when the count did not arrive", async () => {
   renderTile({ list: rows("next"), count: refuse });
 
-  expect(await screen.findByRole("link", { name: /1\+ return/ })).toBeVisible();
+  const link = await screen.findByRole("link", { name: /1\+ return/ });
+  expect(link).not.toHaveTextContent("Anna");
 });
 
 it("leads nowhere while the requests themselves are missing", async () => {

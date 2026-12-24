@@ -38,7 +38,7 @@ export function ReopenKpiTile(): JSX.Element {
   const partial = countQuery.data === undefined && listQuery.hasNextPage;
   const note = useRequestNote(
     count ?? 0,
-    first ? unbrokenName(shortNameFromName(first.requestedBy.name)) : undefined,
+    first && !partial ? unbrokenName(shortNameFromName(first.requestedBy.name)) : undefined,
   );
 
   if (count === undefined || count === 0) {

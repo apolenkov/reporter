@@ -58,7 +58,7 @@ export function QueueFilterNotice({
       <span>{t("queue.filterPending", { listed, total })}</span>
       {clearHref ? (
         <Button asChild variant="outline" size="touch">
-          <Link href={clearHref} onClick={onShowAll}>
+          <Link href={clearHref} scroll={false} onClick={onShowAll}>
             {t("queue.showAll")}
           </Link>
         </Button>
