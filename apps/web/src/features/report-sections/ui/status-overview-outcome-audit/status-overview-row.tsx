@@ -172,7 +172,11 @@ export function StatusOverviewUnitRow({
     <OverviewUnitRecords editable={editable} unit={unit} onAddRecord={handlers.onAddRecord} />
   );
   const collapse = (
-    <CollapseUnit {...{ collapsed, setCollapsed, panelId, quiet }} name={unit.name} />
+    <CollapseUnit
+      {...{ collapsed, setCollapsed, panelId, quiet }}
+      name={unit.name}
+      readOnly={!editable}
+    />
   );
   const summary = { unit, health, healthExpanded, healthPanelId, onInspect, headerAction };
   return (
@@ -268,8 +272,10 @@ function CollapseUnit({
   panelId,
   name,
   quiet,
+  readOnly,
 }: {
   quiet: boolean;
+  readOnly: boolean;
   collapsed: boolean;
   setCollapsed: (value: boolean) => void;
   panelId: string;
@@ -282,7 +288,7 @@ function CollapseUnit({
       type="button"
       className={[
         COLLAPSE_CLASS,
-        quiet ? "max-md:order-last" : null,
+        quiet && !readOnly ? "max-md:order-last" : null,
         quiet && !collapsed ? REVEAL_ON_DEMAND : null,
       ]
         .filter(Boolean)

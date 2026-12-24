@@ -18,6 +18,21 @@ function kindLabel(record: UnitRecord, t: LeadOverviewT): string {
   return record.kind === "decision" ? t("sv.dk") : t("sv.rk");
 }
 
+/** "2 risks · 1 decision"; a kind without records is left out. */
+export function recordCountsText(
+  records: readonly Pick<UnitRecord, "kind">[],
+  t: LeadOverviewT,
+): string {
+  const risks = records.filter((record) => record.kind === "risk").length;
+  const decisions = records.length - risks;
+  return [
+    risks > 0 ? t("sv.rc", { count: risks }) : null,
+    decisions > 0 ? t("sv.dc", { count: decisions }) : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
 const QUIET_START =
   "min-h-11 rounded-[var(--radius-sm)] px-2 text-sm font-semibold text-[var(--color-primary)] underline-offset-4 hover:underline";
 
@@ -38,8 +53,6 @@ export function OverviewUnitRecords({
   if (!canShowStart && (quiet || records.length === 0)) return null;
   const variant = quiet ? "bare" : "outline";
   const startClass = quiet ? QUIET_START : undefined;
-  const risks = records.filter((row) => row.kind === "risk").length;
-  const decisions = records.length - risks;
   return (
     <div className="flex flex-wrap items-center gap-1.5 text-sm">
       {canShowStart ? (
@@ -81,7 +94,7 @@ export function OverviewUnitRecords({
         </>
       ) : (
         <span className="px-2 text-xs text-[var(--color-muted-foreground)]">
-          {t("sv.c", { risks, decisions })}
+          {recordCountsText(records, t)}
         </span>
       )}
     </div>
