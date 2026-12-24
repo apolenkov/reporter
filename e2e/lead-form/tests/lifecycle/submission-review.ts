@@ -141,7 +141,7 @@ export function registerSubmissionReviewCases(): void {
         [
           "wait",
           "--fn",
-          `Array.from(document.getElementsByTagName('li')).some(element => element.textContent.includes(${JSON.stringify(LEAD_FORM_FIXTURE.leadDisplayName)}) && element.textContent.includes('Changes requested'))`,
+          `Array.from(document.querySelectorAll('[data-testid="lead-queue-row"]')).some(element => element.textContent.includes(${JSON.stringify(LEAD_FORM_FIXTURE.leadDisplayName)}) && element.textContent.includes('Changes requested'))`,
         ],
         session,
       );

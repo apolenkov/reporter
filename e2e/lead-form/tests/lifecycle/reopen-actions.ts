@@ -26,9 +26,9 @@ const holdsLead = (block: BrowserSnapshot): boolean =>
 /** The heading above the lead's row: it says whether the report is sent, reviewed or in progress. */
 export function headLeadGroup(data: BrowserSnapshot): string {
   const items = queueItems(data);
-  const heading = items
-    .slice(0, items.findIndex(holdsLead))
-    .findLast((block) => block.snapshot.includes("heading "));
+  const row = items.findIndex(holdsLead);
+  assert.notEqual(row, -1, "Expected the owning Lead in the Head queue");
+  const heading = items.slice(0, row).findLast((block) => block.snapshot.includes("heading "));
   return heading?.snapshot ?? "";
 }
 

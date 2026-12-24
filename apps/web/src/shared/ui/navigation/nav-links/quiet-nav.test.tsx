@@ -104,9 +104,12 @@ describe("quiet header", () => {
     expect(html.split('data-testid="nav-identity"')).toHaveLength(2);
   });
 
-  it.each(["quiet", "default"] as const)(
+  it.each([
+    ["quiet", 2],
+    ["default", 1],
+  ] as const)(
     "takes no press on the %s menu button until the page script works",
-    (appearance) => {
+    (appearance, buttons) => {
       const server = document.createElement("div");
       server.innerHTML = renderToString(
         <QueryClientProvider client={new QueryClient()}>
@@ -117,9 +120,10 @@ describe("quiet header", () => {
         ...root.querySelectorAll('[aria-haspopup="dialog"][aria-expanded]'),
       ];
 
-      expect(triggers(server).length).toBeGreaterThan(0);
+      expect(triggers(server)).toHaveLength(buttons);
       for (const trigger of triggers(server)) expect(trigger).toBeDisabled();
       const { container } = render(<NavBar appearance={appearance} />);
+      expect(triggers(container)).toHaveLength(buttons);
       for (const trigger of triggers(container)) expect(trigger).toBeEnabled();
     },
   );
