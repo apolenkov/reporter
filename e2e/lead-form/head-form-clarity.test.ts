@@ -204,7 +204,10 @@ void test("Head Read history, Slides, draft opt-in and period changes follow URL
   assert.equal(new URL(await getUrl(session)).searchParams.get("review"), "1");
   await assertReadOnly();
   await command(
-    ["click", await scopedRef({ role: "group", name: "View mode" }, "link", "Report", session)],
+    [
+      "click",
+      await scopedRef({ role: "navigation", name: "Report view" }, "link", "Report", session),
+    ],
     session,
   );
   await waitButton(`Approve ${fixture.authorName}`, { session });
