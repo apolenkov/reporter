@@ -70,6 +70,19 @@ describe("createAdminJobHandle", () => {
     expect(record.removeIfTerminal).toHaveBeenCalledOnce();
   });
 
+  it("removes recipient addresses from a mail job that failed earlier", () => {
+    const { failedJob } = makeHandle("email-reminder", {
+      ...failedJobRecord(),
+      failedReason: "550 <lead@example.test>: rejected",
+      stacktrace: ["Error: 550 <lead@example.test>: rejected\n    at send (smtp.ts:42:1)"],
+    });
+
+    expect(failedJob.failedReason).toBe("550 <[redacted]>: rejected");
+    expect(failedJob.stacktrace).toEqual([
+      "Error: 550 <[redacted]>: rejected\n    at send (smtp.ts:42:1)",
+    ]);
+  });
+
   it("exposes the pdf-export payload identity and live state on the handle", async () => {
     const record = pdfJobRecord(
       {

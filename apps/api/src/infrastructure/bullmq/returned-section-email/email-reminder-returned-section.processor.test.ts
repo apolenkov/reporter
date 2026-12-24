@@ -164,15 +164,19 @@ describe("EmailReminderProcessor — returned-section jobs", () => {
   it("marks the returned-section email failed on the final SMTP attempt", async () => {
     const reminders = createMockReminders();
     const { processor, email } = buildProcessor(reminders);
-    email.sendMailMultipart.mockRejectedValue(
-      new Error("550 5.1.1 <lead@example.test>: Recipient address rejected"),
-    );
+    const refusal = new Error("550 5.1.1 <lead@example.test>: Recipient address rejected");
+    email.sendMailMultipart.mockRejectedValue(refusal);
 
-    await expect(
-      (processor as unknown as ProcessorTestSeam).processJob(
-        createMockJob(RETURNED_SECTION_JOB_DATA, 2, 3),
-      ),
-    ).rejects.toThrow("Recipient address rejected");
+    const thrown: unknown = await (processor as unknown as ProcessorTestSeam)
+      .processJob(createMockJob(RETURNED_SECTION_JOB_DATA, 2, 3))
+      .catch((error: unknown) => error);
+
+    expect(refusal.stack).toContain("lead@example.test");
+    expect(thrown).toBeInstanceOf(Error);
+    const { message, stack } = thrown as Error;
+    expect(message).toBe("550 5.1.1 <[redacted]>: Recipient address rejected");
+    expect(stack).toContain(message);
+    expect(stack).not.toContain("lead@example.test");
 
     expect(reminders.markReturnedSectionEmailFailed).toHaveBeenCalledWith(
       "returned-exec-1",

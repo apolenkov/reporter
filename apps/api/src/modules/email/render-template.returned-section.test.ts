@@ -38,6 +38,33 @@ describe('renderEmail — kind="returnedSection"', () => {
     expect(out.html).toContain('name="viewport"');
   });
 
+  it("escapes markup in every field and keeps it readable in the plain text", async () => {
+    const markup = (field: string) => `<b>${field}</b> & co`;
+    const escaped = (field: string) => `&lt;b&gt;${field}&lt;/b&gt; &amp; co`;
+    const fields = ["leadName", "reviewerName", "reportPeriod", "reason", "shortName", "fullName"];
+    const out = await render(
+      {
+        kind: "returnedSection",
+        props: {
+          ...returnedProps,
+          leadName: markup("leadName"),
+          reviewerName: markup("reviewerName"),
+          reportPeriod: markup("reportPeriod"),
+          reason: markup("reason"),
+          organization: { shortName: markup("shortName"), fullName: markup("fullName") },
+        },
+      },
+      "ru",
+    );
+
+    expect(out.html).not.toContain("<b>");
+    expect(out.html).not.toContain(" & co");
+    for (const field of fields) {
+      expect(out.html).toContain(escaped(field));
+      expect(out.text).toContain(markup(field));
+    }
+  });
+
   it("renders the English letter with the same fields", async () => {
     const out = await render({ kind: "returnedSection", props: returnedProps }, "en");
 

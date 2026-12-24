@@ -79,6 +79,23 @@ describe("insertReturnedSectionEmailOnConflict — repeated return of one versio
 });
 
 describe("listStuckQueuedReturnedSectionEmails", () => {
+  it("counts the waiting time from the last change of the row", async () => {
+    const findMany = vi.fn().mockResolvedValue([]);
+    const olderThan = new Date("2026-04-11T12:00:00.000Z");
+
+    await listStuckQueuedReturnedSectionEmails(
+      { returnedSectionEmail: { findMany } } as unknown as PrismaService,
+      olderThan,
+    );
+
+    expect(findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { status: "pending", updatedAt: { lt: olderThan } },
+        orderBy: [{ updatedAt: "asc" }],
+      }),
+    );
+  });
+
   it("names a row with an unreadable payload and still returns the others", async () => {
     const rows = [
       storedRow("broken", { queuePayload: { reason: "private text" } }),

@@ -32,8 +32,7 @@ CREATE TABLE "ReturnedSectionEmail" (
 
 CREATE UNIQUE INDEX "ReturnedSectionEmail_dedupeKey_key" ON "ReturnedSectionEmail"("dedupeKey");
 CREATE INDEX "ReturnedSectionEmail_reportSectionId_idx" ON "ReturnedSectionEmail"("reportSectionId");
-CREATE INDEX "ReturnedSectionEmail_createdAt_idx" ON "ReturnedSectionEmail"("createdAt" DESC);
-CREATE INDEX "ReturnedSectionEmail_status_idx" ON "ReturnedSectionEmail"("status");
+CREATE INDEX "ReturnedSectionEmail_status_updatedAt_idx" ON "ReturnedSectionEmail"("status", "updatedAt");
 
 ALTER TABLE "ReturnedSectionEmail"
   ADD CONSTRAINT "ReturnedSectionEmail_reportSectionId_fkey"

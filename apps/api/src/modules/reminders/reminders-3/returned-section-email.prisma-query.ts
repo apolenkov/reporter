@@ -199,8 +199,9 @@ export async function listStuckQueuedReturnedSectionEmails(
   olderThan: Date,
 ): Promise<StuckReturnedSectionEmails> {
   const rows = await prisma.returnedSectionEmail.findMany({
-    where: { status: "pending", createdAt: { lt: olderThan } },
-    orderBy: [{ createdAt: "asc" }],
+    // Not createdAt: a revived or released letter is old but has just been queued.
+    where: { status: "pending", updatedAt: { lt: olderThan } },
+    orderBy: [{ updatedAt: "asc" }],
     take: STUCK_QUEUED_BATCH_SIZE,
   });
   const records: ReturnedSectionEmailRecord[] = [];

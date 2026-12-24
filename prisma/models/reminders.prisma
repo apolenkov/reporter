@@ -94,8 +94,8 @@ model ReturnedSectionEmail {
   reportSection   ReportSection           @relation(fields: [reportSectionId], references: [id], onDelete: Cascade)
 
   @@index([reportSectionId])
-  @@index([createdAt(sort: Desc)])
-  @@index([status])
+  // The recovery sweep reads the oldest rows of one status.
+  @@index([status, updatedAt])
 }
 
 enum ReminderExecutionStatus {

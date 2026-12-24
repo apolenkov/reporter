@@ -4,7 +4,6 @@ import { type Job, type WorkerOptions } from "bullmq";
 import { ClsService } from "nestjs-cls";
 
 import { APP_LOGGER } from "../../../lib/audit-logger.js";
-import { errorMessage } from "../../../lib/dev-auth-fence/error-message.js";
 import type { AppLogger } from "../../../lib/logger/logger.js";
 import { SnapshotAdminService } from "../../../modules/admin/index.js";
 import { renderEmail } from "../../../modules/email/index.js";
@@ -13,7 +12,7 @@ import { parseReminderQueueJobData, RemindersService } from "../../../modules/re
 import { ENV_CONFIG } from "../../config/config.module.js";
 import type { EnvConfig } from "../../config/env.schema";
 import { EMAIL_PORT, type EmailPort } from "../../email/email.service";
-import { redactEmailAddresses } from "../../email/redact-email-addresses.js";
+import { redactEmailAddresses, redactError } from "../../email/redact-email-addresses.js";
 import { RawBullMqProcessor } from "../pdf-export/raw-bullmq-processor.js";
 import { WorkerLivenessRegistry } from "../terminal-job-removal/worker-liveness.registry.js";
 import {
@@ -157,16 +156,17 @@ export class EmailReminderProcessor extends RawBullMqProcessor<EmailReminderJobD
     // Dispatch rejected, so the row must not stay `sending`. On the last
     // attempt `failed` is terminal; earlier, release the claim back to the
     // pre-claim status the retry's CAS matches, or the retry cannot send.
-    const message = redactEmailAddresses(errorMessage(error));
+    // The queue, the Jobs tab and Sentry all keep what is thrown from here.
+    const safeError = redactError(error);
     const maxAttempts = job.opts.attempts ?? 1;
     // This catch runs before BullMQ's moveToFailed increments attemptsMade,
     // so the counter still excludes the attempt that just failed — hence +1.
     if (job.attemptsMade + 1 >= maxAttempts) {
-      await this.markQueuedJobFailed(queuedData, message);
+      await this.markQueuedJobFailed(queuedData, safeError.message);
     } else {
       await this.releaseQueuedJobClaim(queuedData);
     }
-    throw error;
+    throw safeError;
   }
 
   private async markQueuedJobFailed(

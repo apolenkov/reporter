@@ -41,3 +41,4 @@
 - [x] 6.8 Read the reviewer's verdict when the letter is claimed: drop the letter after any later verdict and send the reason the verdict has then.
 - [x] 6.9 Queue a failed letter again when the same version is returned anew.
 - [x] 6.10 Let the recovery sweep skip a row with an unreadable payload, and keep mail addresses out of logged and stored delivery errors.
+- [x] 6.11 Count the waiting time from the last change of the row, close unreadable rows, and keep mail addresses out of the queue, the Jobs tab and error reports.

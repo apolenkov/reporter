@@ -165,7 +165,7 @@ describe("RemindersReaperScheduler", () => {
     expect(service.reconcileStuckSendingReturnedSectionEmails).toHaveBeenCalledOnce();
   });
 
-  it("skips a letter with an unreadable payload and finishes the sweep", async () => {
+  it("closes a letter with an unreadable payload and finishes the sweep", async () => {
     const good = { id: "rs-good", queuePayload: LETTER_PAYLOAD };
     const broken = { id: "rs-broken", queuePayload: { reason: "private text" } };
     const repository = new RemindersPrismaRepository({
@@ -175,6 +175,7 @@ describe("RemindersReaperScheduler", () => {
     const service = {
       reconcileStuckSendingExecutions: vi.fn(() => Promise.resolve(0)),
       reEnqueueStuckReturnedSectionEmail: vi.fn(() => Promise.resolve()),
+      markReturnedSectionEmailFailed: vi.fn(() => Promise.resolve()),
       reconcileStuckSendingReturnedSectionEmails: vi.fn(() => Promise.resolve(0)),
     };
     const error = vi.spyOn(Logger.prototype, "error").mockImplementation(() => undefined);
@@ -185,6 +186,10 @@ describe("RemindersReaperScheduler", () => {
 
     expect(service.reEnqueueStuckReturnedSectionEmail).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({ id: "rs-good" }),
+    );
+    expect(service.markReturnedSectionEmailFailed).toHaveBeenCalledExactlyOnceWith(
+      "rs-broken",
+      "The stored letter cannot be read; return the section again.",
     );
     expect(service.reconcileStuckSendingExecutions).toHaveBeenCalledOnce();
     expect(service.reconcileStuckSendingReturnedSectionEmails).toHaveBeenCalledOnce();

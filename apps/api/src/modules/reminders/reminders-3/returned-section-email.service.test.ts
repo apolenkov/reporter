@@ -221,23 +221,24 @@ describe("RemindersService — returned-section email action log", () => {
     );
   });
 
-  it("warns and still queues the letter when the action cannot be recorded", async () => {
-    const recordAction = vi
-      .fn<RemindersRepository["recordReturnedSectionEmailAction"]>()
-      .mockRejectedValue(new Error("log is read-only"));
-    const { service, queue, logger } = makeService({
-      insertReturnedSectionEmailOnConflict: created(),
-      recordReturnedSectionEmailAction: recordAction,
-    });
+  it.each(["created", "revived"] as const)(
+    "warns with the id of the %s row and still queues the letter",
+    async (outcome) => {
+      const record = makeRecord();
+      const { service, queue, logger } = makeService({
+        insertReturnedSectionEmailOnConflict: vi.fn().mockResolvedValue({ record, outcome }),
+        recordReturnedSectionEmailAction: vi.fn().mockRejectedValue(new Error("log is read-only")),
+      });
 
-    await service.requestReturnedSectionEmail(REQUEST);
+      await service.requestReturnedSectionEmail(REQUEST);
 
-    expect(logger.warn).toHaveBeenCalledWith("failed to record returned section email action", {
-      executionId: recordAction.mock.calls[0]?.[0].id,
-      error: "log is read-only",
-    });
-    expect(queue.enqueue).toHaveBeenCalledOnce();
-  });
+      expect(logger.warn).toHaveBeenCalledWith("failed to record returned section email action", {
+        executionId: record.id,
+        error: "log is read-only",
+      });
+      expect(queue.enqueue).toHaveBeenCalledOnce();
+    },
+  );
 });
 
 describe("RemindersService — returned-section email lifecycle", () => {

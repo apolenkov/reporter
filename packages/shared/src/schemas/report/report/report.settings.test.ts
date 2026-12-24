@@ -190,6 +190,11 @@ describe("appSettingsSchema", () => {
     ).toBe(false);
   });
 
+  it("requires the returned-section notification flag, which has its default in the database", () => {
+    const settings = { ...validSettings(), notifyLeadOnReturnedSection: undefined };
+    expect(appSettingsSchema.safeParse(settings).success).toBe(false);
+  });
+
   it("rejects unknown defaultReminderAudience", () => {
     expect(
       appSettingsSchema.safeParse({

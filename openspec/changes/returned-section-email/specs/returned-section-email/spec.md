@@ -4,12 +4,17 @@
 
 ### Requirement: Organization notification setting is opt-in and saves with notification settings
 
-`AppSettings.notifyLeadOnReturnedSection` MUST be a boolean defaulting to `false` in both the shared schema and the database. The Notifications sub-tab of Settings MUST expose a switch with the Russian and English label "Письмо лиду, когда раздел вернули" / "Email the reporter when a section is returned" and one line explaining that the lead receives the period, reason and report link. The switch MUST save together with the notification from-address through `admin.updateSettings` and MUST share the same server-seeded draft, pending lock and unsaved-edit protection as the rest of the form.
+`AppSettings.notifyLeadOnReturnedSection` MUST be a boolean that defaults to `false` in the database. The shared settings schema MUST require it like the other settings, without a default of its own. The Notifications sub-tab of Settings MUST expose a switch with the Russian and English label "Письмо лиду, когда раздел вернули" / "Email the reporter when a section is returned" and one line explaining that the lead receives the period, reason and report link. The switch MUST save together with the notification from-address through `admin.updateSettings` and MUST share the same server-seeded draft, pending lock and unsaved-edit protection as the rest of the form.
 
 #### Scenario: A fresh organization has the setting off
 
-- **WHEN** the database singleton is migrated or read with defaults
+- **WHEN** the settings row is migrated or created without the field and then read
 - **THEN** `notifyLeadOnReturnedSection` is `false`
+
+#### Scenario: Settings without the field are refused
+
+- **WHEN** a settings object without `notifyLeadOnReturnedSection` is parsed by the shared schema
+- **THEN** the schema refuses it
 
 #### Scenario: An admin enables the letter
 
@@ -106,17 +111,22 @@ The outbox MUST deduplicate returned-section letters by the section return ident
 
 ### Requirement: Recovery and diagnostics of the letter
 
-The recovery sweep MUST check the payload of each waiting letter separately. It MUST skip a letter whose payload is unreadable, log its id without the payload and continue with the other letters and the rest of the sweep. Mail addresses MUST be removed from a delivery error before the error is logged or stored with a letter or a reminder.
+The recovery sweep MUST take a waiting letter only when its row has not changed for the whole waiting limit, whatever the age of the row. It MUST check the payload of each letter separately. It MUST NOT queue a letter whose payload is unreadable: it logs the id without the payload, marks the letter failed so that it does not take a place in the next sweep, and continues with the other letters and the rest of the sweep. Mail addresses MUST be removed from the message, the stack and the fields of a delivery error before the error is logged, reported, stored with a letter or a reminder or passed to the queue, and the removal MUST NOT change whether the queue retries the job. The Jobs tab MUST also remove them from the errors of mail jobs that failed earlier.
 
 #### Scenario: One waiting letter has an unreadable payload
 
 - **WHEN** the sweep finds a letter with an unreadable payload beside a readable one
-- **THEN** the readable letter is queued again, the sweep finishes and the log names only the id of the unreadable one
+- **THEN** the readable letter is queued again, the sweep finishes, the log names only the id of the unreadable one and that letter is marked failed
+
+#### Scenario: An old letter was queued again a moment ago
+
+- **WHEN** a letter created long ago has just returned to waiting after a repeated return, a retry from the Jobs tab or a failed attempt
+- **THEN** the sweep leaves it alone until the waiting limit passes again
 
 #### Scenario: The mail server refuses the recipient
 
 - **WHEN** the mail server answers with an error that quotes the recipient's address
-- **THEN** the log and the stored error keep the server's answer without the address
+- **THEN** the log, the stored error, the failed job and its stack keep the server's answer without the address
 
 ### Requirement: Recipients who must not receive the letter
 

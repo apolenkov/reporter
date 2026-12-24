@@ -139,7 +139,8 @@ async function requestReturnedSectionEmailOperation(
     executionId: record.id,
     reportSectionId: input.reportSectionId,
   });
-  await recordReturnAction(deps, candidate);
+  // A revived row keeps its own id, not the one of this candidate.
+  await recordReturnAction(deps, { ...candidate, id: record.id });
   // Not awaited: the reviewer's answer waits for this operation, and an
   // unreachable Redis holds `add`. The written row is the reaper's to retry.
   void enqueueWrittenRow(deps, written);

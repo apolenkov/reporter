@@ -13,6 +13,8 @@ const STUCK_QUEUED_TIMEOUT_MS = 900_000;
 // outcome. It becomes terminal and observable; automation never resends it.
 const STUCK_SENDING_TIMEOUT_MS = 1_800_000;
 
+const UNREADABLE_PAYLOAD_ERROR = "The stored letter cannot be read; return the section again.";
+
 // Reclaims ONLY `queued` rows; a `sending` row is an in-flight send whose
 // re-enqueue could duplicate. Re-enqueue is safe against a late original: the
 // deterministic jobId dedups at the queue and the CAS send guard sends once.
@@ -31,24 +33,24 @@ export class RemindersReaperScheduler {
     await this.runOnce(new Date());
   }
 
-  private async reenqueueEach<T extends { readonly id: string }>(
+  private async processEach<T extends { readonly id: string }>(
     items: readonly T[],
     failureMessage: string,
-    reenqueue: (item: T) => Promise<void>,
+    process: (item: T) => Promise<void>,
   ): Promise<void> {
     for (const item of items) {
-      await this.reenqueueIsolated(item, failureMessage, reenqueue);
+      await this.processIsolated(item, failureMessage, process);
     }
   }
 
-  // Per-row isolation: one re-enqueue failure never aborts the rest.
-  private async reenqueueIsolated<T extends { readonly id: string }>(
+  // Per-row isolation: one failure never aborts the rest.
+  private async processIsolated<T extends { readonly id: string }>(
     item: T,
     failureMessage: string,
-    reenqueue: (item: T) => Promise<void>,
+    process: (item: T) => Promise<void>,
   ): Promise<void> {
     try {
-      await reenqueue(item);
+      await process(item);
     } catch (error: unknown) {
       this.logger.error(failureMessage, {
         executionId: item.id,
@@ -65,7 +67,13 @@ export class RemindersReaperScheduler {
         executionId,
       });
     }
-    await this.reenqueueEach(
+    // Left pending, such rows would stay the oldest and in time fill the whole batch.
+    await this.processEach(
+      unreadableIds.map((id) => ({ id })),
+      "reaper failed to close an unreadable returned section email",
+      ({ id }) => this.service.markReturnedSectionEmailFailed(id, UNREADABLE_PAYLOAD_ERROR),
+    );
+    await this.processEach(
       records,
       "reaper failed to re-enqueue stuck returned section email",
       (record) => this.service.reEnqueueStuckReturnedSectionEmail(record),
@@ -75,7 +83,7 @@ export class RemindersReaperScheduler {
   async runOnce(now: Date): Promise<void> {
     const olderThan = new Date(now.getTime() - STUCK_QUEUED_TIMEOUT_MS);
     const stuck = await this.repository.listStuckQueuedExecutions(olderThan);
-    await this.reenqueueEach(stuck, "reaper failed to re-enqueue stuck execution", (execution) =>
+    await this.processEach(stuck, "reaper failed to re-enqueue stuck execution", (execution) =>
       this.service.reEnqueueStuckExecution(execution),
     );
 
