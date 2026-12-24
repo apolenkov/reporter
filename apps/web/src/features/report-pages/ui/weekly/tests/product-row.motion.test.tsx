@@ -2,22 +2,18 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { weeklyReportReadModelSchema } from "@weeklyreport/shared";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { requestJumpTarget } from "../../../../shared/lib/keyboard/keyboard-events";
-import { expectDefined } from "../../../../test-utils/expect-defined.js";
-import {
-  AUTHOR_ID_A,
-  makeWeeklyReportData,
-  PRODUCT_ID_A,
-} from "../weekly/tests/weekly-report-page-harness";
-import { renderWeeklyReportPage } from "../weekly/weekly-report-content/weekly-report-page-test-harness";
-import { WeeklyReportPage } from "../weekly/weekly-report-page/weekly-report-page";
+import { requestJumpTarget } from "../../../../../shared/lib/keyboard/keyboard-events";
+import { expectDefined } from "../../../../../test-utils/expect-defined.js";
 import {
   makeItem,
   makeReport,
   makeRisk,
   ProductRowFixture,
   reportWithContent,
-} from "./product-accordion.fixtures.js";
+} from "../../product/product-accordion.fixtures.js";
+import { renderWeeklyReportPage } from "../weekly-report-content/weekly-report-page-test-harness";
+import { WeeklyReportPage } from "../weekly-report-page/weekly-report-page";
+import { AUTHOR_ID_A, makeWeeklyReportData, PRODUCT_ID_A } from "./weekly-report-page-harness";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),

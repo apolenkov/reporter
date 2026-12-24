@@ -7,9 +7,9 @@ import { describe, expect, it } from "vitest";
 import { createDemoSection } from "../../../../../test-utils/fixtures";
 import { makeReportSectionFixture } from "../../../../../test-utils/report-section-fixtures";
 import { makeReport } from "../../product/product-accordion.fixtures";
-import { orderLeadCards } from "./lead-card-order";
-import { ReportLeadBody } from "./weekly-report-page-content";
-import type { LeadGroup } from "./weekly-report-page-helpers";
+import { orderLeadCards } from "../weekly-report-content/lead-card-order";
+import { ReportLeadBody } from "../weekly-report-content/weekly-report-page-content";
+import type { LeadGroup } from "../weekly-report-content/weekly-report-page-helpers";
 
 type Status = "on-track" | "at-risk" | "blocked";
 
