@@ -72,3 +72,6 @@ export function useDashboardViewState(): DashboardViewState {
     setRisksExpanded,
   };
 }
+
+/** The block of return requests inside the dashboard's urgent card. */
+export const REOPEN_BLOCK_ID = "reopen-requests-block";

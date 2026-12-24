@@ -30,7 +30,9 @@ function ArchiveSlot({ page }: { readonly page: ReadyWeeklyReportPage }): JSX.El
 function PublishSlot({ page }: { readonly page: ReadyWeeklyReportPage }): JSX.Element {
   const locale = useAppLocale();
   return (
-    <div className={PRIMARY_ACTION_SLOT_CLASS}>
+    <div
+      className={`${PRIMARY_ACTION_SLOT_CLASS} [&_button]:min-h-[var(--touch-target-min)] [&_button]:rounded-[var(--radius)]`}
+    >
       <PublishLockButton
         pendingCount={page.pendingCount}
         totalLeads={page.total}

@@ -9,7 +9,7 @@ import { describe, expect, it, vi } from "vitest";
 import { TRPCProxyContext } from "../../../../../shared/lib/trpc/trpc-context";
 import { createMockTRPC } from "../../../../../test-utils/mock-trpc";
 import { makeReportSectionFixture } from "../../../../../test-utils/report-section-fixtures";
-import { ReportAccordionBody } from "./weekly-report-page-content";
+import { ReportLeadBody } from "./weekly-report-page-content";
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock("../../../../../shared/lib/query/cache-keys", () => ({
@@ -37,11 +37,7 @@ function setup(removeAuthor: boolean) {
     return (
       <section aria-label="Report sections" tabIndex={-1}>
         <button type="button">Elsewhere</button>
-        <ReportAccordionBody
-          scope="lead"
-          products={[]}
-          portfolio={[]}
-          includesDrafts={false}
+        <ReportLeadBody
           leadGroups={
             submitted || !removeAuthor ? [{ id: "ada", name: "Ada Lovelace", products: [] }] : []
           }

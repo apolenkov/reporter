@@ -16,7 +16,13 @@ export { crossAuthorContentFetchEnabled } from "./model/cross-author/cross-autho
 export type { DraftStageMemory } from "./model/draft-stage-memory";
 export { createDraftStageMemory } from "./model/draft-stage-memory";
 export { formSectionOf, withFormSection, withSlideSections } from "./model/form-section";
-export { buildHeadActivityRecords, hasActivityEvents } from "./model/head-activity-records";
+export type { ActivitySectionSlice, HeadActivityRecords } from "./model/head-activity-records";
+export {
+  activityHasRecords,
+  buildHeadActivityRecords,
+  hasActivityEvents,
+  isQuietActivity,
+} from "./model/head-activity-records";
 export { STATUS_BADGE } from "./model/item-card-style";
 export { buildItemDialogProps } from "./model/item-dialog-props";
 export { persistableItemStatusToWorkflow } from "./model/item-status/item-status";
@@ -127,10 +133,8 @@ export {
 export {
   mapWeeklyReport,
   mapWeeklyReportLeadGroups,
-  mapWeeklyReportLeadOverview,
 } from "./model/weekly-report-groupers/weekly-report";
 export type {
-  LeadOverviewRow,
   MapWeeklyReportResult,
   WeeklyPortfolioProduct,
   WeeklyProductReport,
@@ -139,7 +143,7 @@ export type {
   WeeklyReportItem,
   WeeklyReportRisk,
 } from "./model/weekly-report-groupers/weekly-report-types";
-export { ActivityStatusStrip } from "./ui/activity/activity-status-strip";
+export { ActivityRecordDetails } from "./ui/activity/activity-record-details";
 export { UnifiedActivitySection } from "./ui/activity/unified-activity-section";
 export { BoardEmptyState } from "./ui/board-empty-state";
 export { BoardGrid } from "./ui/board-grid";
@@ -175,7 +179,6 @@ export {
 export { ParentPicker } from "./ui/overview-week-grid/parent-picker";
 export { StageChip } from "./ui/overview-week-grid/stage-chip";
 export { StageStep } from "./ui/overview-week-grid/stage-step";
-export { PortfolioOverviewTable } from "./ui/portfolio/portfolio-overview-table";
 export {
   DecisionRecordContent,
   ItemRecordContent,

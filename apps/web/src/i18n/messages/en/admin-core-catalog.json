@@ -2,7 +2,7 @@
   "products": {
     "title": "Products",
     "description": "Active and archived products. Filters and search narrow this list.",
-    "filterPlaceholder": "Product name…",
+    "filterPlaceholder": "Search products…",
     "addAria": "Add product",
     "add": "Add product",
     "filterMatched": "Showing product from search",
@@ -64,7 +64,7 @@
     "filterGroupAria": "Filter by group",
     "filterAllLeads": "All reporters",
     "filterLeadAria": "Filter by reporter",
-    "filterAria": "Filter products by name",
+    "filterAria": "Search products",
     "stagesUnassigned": "{count, plural, one {Not assigned: # stage} other {Not assigned: # stages}}",
     "stagesAllAssigned": "All stages assigned",
     "archiving": "Archiving…"
@@ -72,8 +72,8 @@
   "activities": {
     "title": "Activities",
     "description": "Stage-less reporting units beside products. Attach the reporters who report on each one.",
-    "filterPlaceholder": "Filter activities…",
-    "filterAria": "Filter activities by name",
+    "filterPlaceholder": "Search activities…",
+    "filterAria": "Search activities",
     "addAria": "Add activity",
     "add": "Add activity",
     "emptySearch": "No activities match the search.",

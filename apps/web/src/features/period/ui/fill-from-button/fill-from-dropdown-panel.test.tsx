@@ -61,6 +61,9 @@ describe("FillFromDropdownPanel counts", () => {
     expect(panel.className).toContain("flex-col");
     // The shared list entrance, which reduced motion turns off.
     expect(panel).toHaveClass("animate-layer-in", "origin-top");
+    // The layer comes from the token, above dialogs and sheets.
+    expect(panel).toHaveClass("z-[var(--layer-popover)]");
+    expect(panel).not.toHaveClass("z-50");
   });
 
   it("grows from its lower edge when it opens above the trigger", () => {

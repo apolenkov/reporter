@@ -108,17 +108,6 @@ interface WeeklyProductReportFields {
 
 export type WeeklyProductReport = WeeklyProductReportFields & ProductAttention;
 
-// By-lead overview row: worst traffic across sliced products; counts summed.
-export interface LeadOverviewRow {
-  id: string;
-  name: string;
-  worstStatus: WeeklyProductStatus;
-  markedProductIds: readonly string[];
-  currentCount: number;
-  nextCount: number;
-  riskCount: number;
-}
-
 export interface WeeklyReportPeriod {
   id: string;
   periodStart: Date;

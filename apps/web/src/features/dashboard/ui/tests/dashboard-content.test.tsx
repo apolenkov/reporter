@@ -336,7 +336,7 @@ describe("DashboardContent URL-driven views", () => {
     expect(html).not.toContain("edited just now");
   });
 
-  it("shows the previous empty state while the filtered queue has not loaded", () => {
+  it("claims nothing about reporters while the filtered queue has not loaded", () => {
     const submittedOnly = reportWithIssues(0);
     const filtered = {
       ...submittedOnly,
@@ -348,7 +348,7 @@ describe("DashboardContent URL-driven views", () => {
       weeklyReport: filtered,
     });
 
-    expect(screen.getByText("No reporters in the current period.")).toBeVisible();
+    expect(screen.queryByText("No reporters in the current period.")).toBeNull();
     expect(screen.queryByText("Every reporter in my group has submitted.")).toBeNull();
 
     rerender(

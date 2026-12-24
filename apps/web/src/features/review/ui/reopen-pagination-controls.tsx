@@ -1,4 +1,5 @@
 import { Button } from "@weeklyreport/ui/components/ui/button";
+import { ErrorState } from "@weeklyreport/ui/components/ui/data/states";
 import { type JSX, useCallback } from "react";
 
 import { useTranslations } from "../../../i18n/provider";
@@ -39,21 +40,13 @@ export function ReopenNextPageIssue({
   const focusRetry = useCallback((element: HTMLButtonElement | null) => element?.focus(), []);
 
   return (
-    <div
-      role="alert"
-      className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius)] border border-[var(--color-destructive)] bg-[var(--color-status-blocked-bg)] p-4 text-sm text-[var(--color-destructive)]"
-    >
-      <span>{errorMessage}</span>
-      <Button
-        ref={focusOnMount ? focusRetry : undefined}
-        type="button"
-        variant="outline"
-        size="sm"
-        busy={isRetrying}
-        onClick={onRetry}
-      >
-        {isRetrying ? t("review.reopen.retrying") : t("review.reopen.retry")}
-      </Button>
-    </div>
+    <ErrorState
+      size="compact"
+      title={errorMessage}
+      retryRef={focusOnMount ? focusRetry : undefined}
+      retryLabel={isRetrying ? t("review.reopen.retrying") : t("review.reopen.retry")}
+      retrying={isRetrying}
+      onRetry={onRetry}
+    />
   );
 }

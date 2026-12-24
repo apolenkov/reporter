@@ -1,7 +1,7 @@
 "use client";
 
 import type { AiProviderConfigurationRead, AiProviderControlRead } from "@weeklyreport/shared";
-import { Button } from "@weeklyreport/ui/components/ui/button";
+import { ErrorState } from "@weeklyreport/ui/components/ui/data/states";
 import { ChevronDown } from "lucide-react";
 import { type JSX, useId, useState } from "react";
 
@@ -132,11 +132,12 @@ export function AiProviderLoadError({
   const t = useTranslations("adminAi");
   const common = useTranslations("common");
   return (
-    <div className="flex flex-wrap items-center gap-3" role="alert">
-      <p className="text-[var(--color-destructive)]">{t("loadError")}</p>
-      <Button type="button" variant="outline" onClick={onRetry} busy={isFetching}>
-        {isFetching ? t("retrying") : common("actions.retry")}
-      </Button>
-    </div>
+    <ErrorState
+      size="compact"
+      title={t("loadError")}
+      retryLabel={isFetching ? t("retrying") : common("actions.retry")}
+      retrying={isFetching}
+      onRetry={onRetry}
+    />
   );
 }

@@ -1,10 +1,10 @@
 "use client";
 
-import { EmptyState } from "@weeklyreport/ui/components/ui/data/states";
 import { type JSX, type ReactNode, useRef } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
 import type { LeadInfo } from "../../model/dashboard";
+import { EmptyQueue } from "../dashboard-parts/lead-queue-empty";
 import { LeadCountBadge, QueueFilterNotice } from "../dashboard-parts/queue-heading-chrome";
 import { queueGroups } from "../week-page/queue-groups";
 import { QueueRow } from "../week-page/queue-row";
@@ -66,8 +66,7 @@ export function LeadSummaryTable({
   const t = useTranslations("headDashboard");
   const headingRef = useRef<HTMLHeadingElement>(null);
   const visibleLeads = awaitingOnly ? leads.filter((lead) => lead.status !== "submitted") : leads;
-  const allSubmitted = awaitingOnly && queueLoaded && leads.length > 0;
-  const emptyMessage = allSubmitted ? t("queue.emptyPending") : t("queue.empty");
+  const allSubmitted = awaitingOnly && leads.length > 0;
 
   function focusHeading(): void {
     headingRef.current?.focus();
@@ -109,7 +108,7 @@ export function LeadSummaryTable({
       </header>
 
       {visibleLeads.length === 0 ? (
-        <EmptyState title={emptyMessage} className="mb-3" />
+        <EmptyQueue allSubmitted={allSubmitted} queueLoaded={queueLoaded} />
       ) : (
         <GroupedRows leads={visibleLeads} reportId={reportId} onMutated={onMutated} now={now} />
       )}

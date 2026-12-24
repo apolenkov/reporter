@@ -39,6 +39,14 @@ describe("NextWeekSection — activity add signal", () => {
 });
 
 describe("NextWeekSection — add button hint", () => {
+  it("sends a lead without assignments to the admin", () => {
+    render(<NextWeekSection items={[]} products={[]} />);
+
+    expect(
+      screen.getByText("No next-week items yet. Ask an admin to assign you a product or activity."),
+    ).toBeInTheDocument();
+  });
+
   it("explains a blocked button on touch", async () => {
     const user = userEvent.setup();
     render(<NextWeekSection items={[]} products={[]} />);

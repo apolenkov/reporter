@@ -74,6 +74,7 @@
   "queue": {
     "title": "Очередь проверки",
     "empty": "В текущем периоде нет лидов.",
+    "emptyWait": "Дождитесь, пока администратор добавит лидов.",
     "countReporters": "{count, plural, one {# лид} few {# лида} many {# лидов} other {# лидов}}",
     "statusSubmitted": "Отправлено",
     "statusInProgress": "В работе",

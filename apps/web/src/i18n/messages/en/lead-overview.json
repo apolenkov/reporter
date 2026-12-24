@@ -228,7 +228,6 @@
     "nx": "Its next step is already planned in Next week. Edit the next step instead"
   },
   "activitySummary": {
-    "noEvents": "No events: {count}",
     "current": "Current {count}",
     "next": "Next {count}",
     "risks": "Risks & Blockers {count}",

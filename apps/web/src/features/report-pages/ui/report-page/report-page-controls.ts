@@ -1,0 +1,53 @@
+import type { ReportShellUrlState } from "../../../../shared/ui/report-shell/segmented-toggle/use-report-shell-url-state";
+import type { ReportPeriod } from "../../../report-sections";
+
+/** What the surface around the report gives its header: periods, view and archive. */
+export interface ReportPageControls {
+  readonly audience: "head" | "viewer";
+  readonly periods: readonly ReportPeriod[];
+  /** The addressed week where the path alone does not name it. */
+  readonly currentPeriodId?: string | undefined;
+  readonly urlBuilder: (periodId: string) => string;
+  readonly includeArchive: boolean;
+  readonly setIncludeArchive: (value: boolean) => void;
+  readonly historyError: boolean;
+  readonly historyLoading: boolean;
+  readonly historyTruncated: boolean;
+  readonly scope: "product" | "lead";
+  readonly setScope: (value: "product" | "lead") => void;
+  readonly slidesHref: string;
+}
+
+type SurfaceFacts = Pick<
+  ReportPageControls,
+  | "audience"
+  | "periods"
+  | "currentPeriodId"
+  | "historyError"
+  | "historyLoading"
+  | "historyTruncated"
+> & {
+  readonly reportId: string;
+  /** Where the surface's reports live. */
+  readonly basePath: string;
+  readonly urlState: ReportShellUrlState;
+};
+
+/** The controls of one surface: its week links keep the view and leave review behind. */
+export function buildReportPageControls({
+  reportId,
+  basePath,
+  urlState,
+  ...facts
+}: SurfaceFacts): ReportPageControls {
+  const path = (periodId: string) => `${basePath}/${encodeURIComponent(periodId)}`;
+  return {
+    ...facts,
+    urlBuilder: (periodId) => `${path(periodId)}${urlState.buildQuery({ review: null })}`,
+    includeArchive: urlState.includeArchive,
+    setIncludeArchive: urlState.setIncludeArchive,
+    scope: urlState.scope === "lead" ? "lead" : "product",
+    setScope: urlState.setScope,
+    slidesHref: `${path(reportId)}${urlState.buildQuery({ mode: "slides" })}`,
+  };
+}

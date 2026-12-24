@@ -1,6 +1,7 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect } from "react";
 
+import { useQueryErrorHandler } from "../../../shared/hooks/query/use-query-error-handler";
 import { getClientErrorDetails } from "../../../shared/lib/errors/client-error-reporting";
 import { getScalarSearchParam } from "../../../shared/lib/navigation/scalar-search-param";
 import { REPORTS_LATEST_ROUTE } from "../../../shared/ui/navigation/nav-links/nav-links";
@@ -38,4 +39,32 @@ export function useStatusEntryRecovery(displayedQuery: {
   }, [shouldRecover, router]);
 
   return shouldRecover;
+}
+
+type ViewerQuery = Parameters<typeof useQueryErrorHandler>[0];
+
+export function useViewerLoadErrors(
+  historyQ: ViewerQuery,
+  displayedQ: ViewerQuery,
+  shouldRecover: boolean,
+): void {
+  // The mounted form/slides child reports ordinary displayedQ failures. The
+  // shell owns only the recovery failure, where it replaces that child.
+  useQueryErrorHandler(historyQ, {
+    event: "viewerReport.compiledHistory.load_failed",
+    component: "ViewerReportShell",
+    procedure: "reports.compiledHistory",
+  });
+  useQueryErrorHandler(
+    {
+      isError: shouldRecover && displayedQ.isError,
+      isSuccess: displayedQ.isSuccess,
+      error: displayedQ.error,
+    },
+    {
+      event: "viewerReport.get.load_failed",
+      component: "ViewerReportShell",
+      procedure: "weeklyReport.get",
+    },
+  );
 }

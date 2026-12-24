@@ -91,7 +91,6 @@
     "historyLink": "История",
     "retryLoadPublish": "Повторить загрузку управления публикацией",
     "publishLoadFailed": "Не удалось загрузить управление публикацией",
-    "retryPublish": "Повторить загрузку",
     "retrying": "Повторяем…"
   },
   "requestReopen": {

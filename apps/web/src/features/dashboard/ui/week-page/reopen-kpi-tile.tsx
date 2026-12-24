@@ -6,12 +6,10 @@ import { Undo2 } from "lucide-react";
 import type { JSX } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
+import { REOPEN_BLOCK_ID } from "../../../../shared/lib/navigation/dashboard-view-state";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
 import { KpiTile } from "./kpi-tile";
 import { unbrokenName } from "./unbroken-name";
-
-/** The block of return requests inside the urgent card. */
-export const REOPEN_BLOCK_ID = "reopen-requests-block";
 
 function useRequestNote(count: number, name: string | undefined): string {
   const t = useTranslations("headDashboard");

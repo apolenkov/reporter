@@ -35,7 +35,7 @@
     "leadLoadErrorTitle": "Slides could not load",
     "headLoadErrorMessage": "Refresh the page after the weekly report is available.",
     "noActiveDeckTitle": "No active deck",
-    "noActiveDeckMessage": "There is no open or reopened report period to assemble into slides.",
+    "noActiveDeckMessage": "Slides appear once an Admin opens the week.",
     "leadLoadErrorMessage": "The slides did not load. Try again or open the report.",
     "retry": "Retry",
     "retrying": "Retrying…",

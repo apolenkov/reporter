@@ -1,4 +1,5 @@
 import { Button } from "@weeklyreport/ui/components/ui/button";
+import { ErrorState } from "@weeklyreport/ui/components/ui/data/states";
 import type { JSX } from "react";
 
 import { type AppTranslator, useTranslations } from "../../../../../../i18n/provider";
@@ -233,12 +234,13 @@ export function OpenWorkRegister({
       className="card-surface px-4"
     >
       {query.error ? (
-        <div role="alert" className="space-y-2 py-3 text-sm">
-          <p>{query.error}</p>
-          <Button variant="bare" type="button" className={ACTION_BUTTON} onClick={query.retry}>
-            {t("overview.openWork.retry")}
-          </Button>
-        </div>
+        <ErrorState
+          size="compact"
+          className="border-0 px-0"
+          title={query.error}
+          retryLabel={t("overview.openWork.retry")}
+          onRetry={query.retry}
+        />
       ) : null}
       {hasItems ? (
         <details>

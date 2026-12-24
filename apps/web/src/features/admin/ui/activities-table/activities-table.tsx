@@ -5,6 +5,7 @@ import { EmptyState } from "@weeklyreport/ui/components/ui/data/states";
 import type { JSX } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
+import { SetupEmptyState } from "../../../../shared/ui/feedback/admin-states/setup-empty-state";
 import { RowActions } from "../../../../shared/ui/row-actions/row-actions";
 import type { AdminUserView } from "../../model/admin-types/admin-types";
 import { ActiveActivityRow } from "../active-activity-row";
@@ -22,6 +23,7 @@ interface ActivitiesTableProps {
   readonly onRestore: (activity: ProjectActivity) => void;
   readonly isArchiving: boolean;
   readonly restoringId: string | undefined;
+  readonly onAdd: () => void;
 }
 
 export function ActivitiesTable({
@@ -37,13 +39,14 @@ export function ActivitiesTable({
   onRestore,
   isArchiving,
   restoringId,
+  onAdd,
 }: ActivitiesTableProps): JSX.Element {
   const t = useTranslations("adminCore");
   return (
     <>
       <div className="space-y-3" data-testid="activities-table">
         {activeActivities.length === 0 ? (
-          <EmptyState title={isFiltering ? t("activities.emptySearch") : t("activities.empty")} />
+          <ActivitiesEmpty isFiltering={isFiltering} onAdd={onAdd} />
         ) : (
           activeActivities.map((activity) => (
             <ActiveActivityRow
@@ -68,6 +71,19 @@ export function ActivitiesTable({
         restoringId={restoringId}
       />
     </>
+  );
+}
+
+function ActivitiesEmpty({ isFiltering, onAdd }: { isFiltering: boolean; onAdd: () => void }) {
+  const t = useTranslations("adminCore");
+  if (isFiltering) return <EmptyState title={t("activities.emptySearch")} />;
+  return (
+    <SetupEmptyState
+      title={t("activities.empty")}
+      needs={["groups"]}
+      addLabel={t("activities.add")}
+      onAdd={onAdd}
+    />
   );
 }
 

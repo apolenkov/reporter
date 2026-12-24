@@ -8,21 +8,31 @@ import { type JSX, useMemo } from "react";
 
 import type { AppLocale } from "../../../i18n/config";
 import { useAppLocale, useTranslations } from "../../../i18n/provider";
-import { useQueryErrorHandler } from "../../../shared/hooks/query/use-query-error-handler";
 import { isLead } from "../../../shared/lib/auth/role-predicates";
 import { useSession } from "../../../shared/lib/auth/session-provider";
 import { useTRPC } from "../../../shared/lib/trpc/trpc-context";
 import { useMissingSlidesReport } from "../../../shared/ui/feedback/page-state/use-missing-slides-report";
+import { REPORTS_ROUTE } from "../../../shared/ui/navigation/nav-links/nav-links";
 import {
   DocumentActionGroup,
   ReportToolbar,
 } from "../../../shared/ui/report-shell/report-breadcrumb/report-toolbar";
 import { useReportShellUrlState } from "../../../shared/ui/report-shell/segmented-toggle/use-report-shell-url-state";
 import { ExportPdfButton } from "../../pdf-export";
-import { type ReportPublication, useReportPublication, WeeklyReportPage } from "../../report-pages";
+import {
+  buildReportPageControls,
+  type ReportPageControls,
+  type ReportPublication,
+  useReportPublication,
+  WeeklyReportPage,
+} from "../../report-pages";
 import { HeadSlidesClient, useSlidesPreload } from "../../slides";
 import { deriveViewerPeriods } from "./derive-viewer-periods";
-import { useStatusEntryRecovery, VIEWER_STRIP_PARAMS } from "./use-status-entry-recovery";
+import {
+  useStatusEntryRecovery,
+  useViewerLoadErrors,
+  VIEWER_STRIP_PARAMS,
+} from "./use-status-entry-recovery";
 import { deriveViewerAuthority, ViewerAuthorityLabel } from "./viewer-authority-label";
 import { ViewerShellControls } from "./viewer-shell-controls";
 
@@ -44,7 +54,6 @@ function ViewerRecoveryNotice() {
 }
 
 interface ViewerChrome {
-  readonly liveLabel: string | undefined;
   readonly headerContextLabel: ReactNode;
   readonly exportPdf: ReactNode;
   readonly contextControls: ReactNode;
@@ -113,8 +122,10 @@ function ViewerReportBody({
   authorId,
   reportScope,
   chrome,
+  controls,
   publication,
 }: {
+  readonly controls: ReportPageControls;
   readonly reportId: string;
   readonly mode: "form" | "slides";
   readonly authorId: string | undefined;
@@ -136,10 +147,8 @@ function ViewerReportBody({
             reportId={reportId}
             authorId={authorId}
             scope={reportScope}
-            documentActionsLeading={chrome.exportPdf}
-            contextControls={chrome.contextControls}
-            headerContextLabel={chrome.headerContextLabel}
-            liveLabel={chrome.liveLabel}
+            exportAction={chrome.exportPdf ?? null}
+            controls={controls}
             publication={publication}
             loadingAudience="viewer"
           />
@@ -158,19 +167,16 @@ function deriveViewerDisplay(
   locale: AppLocale,
 ): {
   readonly headerContextLabel: ReactNode;
-  readonly liveLabel: string | undefined;
   readonly exportPdf: ReactNode;
 } {
   if (!displayed || displayed.status === "no-period") {
-    return { headerContextLabel: undefined, liveLabel: undefined, exportPdf: undefined };
+    return { headerContextLabel: undefined, exportPdf: undefined };
   }
   const authority = deriveViewerAuthority(displayed.periodStatus, locale);
   return {
-    // Form mode states readiness once inside the report header; slides keep
-    // their own authority label.
+    // The page header states the lifecycle itself; slides keep their own label.
     headerContextLabel:
       mode === "form" ? undefined : <ViewerAuthorityLabel authority={authority} />,
-    liveLabel: displayed.periodStatus === "reopened" ? authority.stateLabel : undefined,
     exportPdf:
       canExportPdf && displayed.periodStatus === "published" ? (
         <ExportPdfButton reportId={displayed.reportId} periodStatus={displayed.periodStatus} />
@@ -216,25 +222,7 @@ export function ViewerReportShell({
   const shouldRecover = useStatusEntryRecovery(displayedQ);
   const missingReport = useMissingSlidesReport(displayedQ, mode, "ViewerReportShell");
 
-  // The mounted form/slides child reports ordinary displayedQ failures. The
-  // shell owns only the recovery failure, where it replaces that child.
-  useQueryErrorHandler(historyQ, {
-    event: "viewerReport.compiledHistory.load_failed",
-    component: "ViewerReportShell",
-    procedure: "reports.compiledHistory",
-  });
-  useQueryErrorHandler(
-    {
-      isError: shouldRecover && displayedQ.isError,
-      isSuccess: displayedQ.isSuccess,
-      error: displayedQ.error,
-    },
-    {
-      event: "viewerReport.get.load_failed",
-      component: "ViewerReportShell",
-      procedure: "weeklyReport.get",
-    },
-  );
+  useViewerLoadErrors(historyQ, displayedQ, shouldRecover);
 
   const periods = useMemo(
     () => deriveViewerPeriods(historyQ.data?.entries, displayedQ.data, reportId, locale),
@@ -272,8 +260,21 @@ export function ViewerReportShell({
     ),
   };
 
+  const controls = buildReportPageControls({
+    audience: "viewer",
+    basePath: REPORTS_ROUTE,
+    reportId,
+    urlState,
+    periods,
+    currentPeriodId: reportId,
+    historyError: historyQ.isError,
+    historyLoading: historyQ.isLoading,
+    historyTruncated: historyQ.data?.truncated === true,
+  });
+
   return (
     <ViewerReportBody
+      controls={controls}
       reportId={reportId}
       mode={mode}
       authorId={authorId}

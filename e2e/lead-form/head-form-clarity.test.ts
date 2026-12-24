@@ -178,14 +178,11 @@ void test("Head Read history, Slides, draft opt-in and period changes follow URL
   );
   await assertReadOnly();
   await reload(session);
-  await waitText("Portfolio report", session);
+  await waitText("Leads: ", session);
   await assertReadOnly();
   await command(["back"], session);
   await waitButton(`Approve ${fixture.authorName}`, { session });
-  await command(
-    ["click", await scopedRef({ role: "group", name: "View mode" }, "link", "Slides", session)],
-    session,
-  );
+  await findRole("link", "Slides", "click", { session });
   await waitSnapshot(
     async () => new URL(await getUrl(session)).searchParams.get("mode") === "slides",
     "Slides navigation",
@@ -199,10 +196,8 @@ void test("Head Read history, Slides, draft opt-in and period changes follow URL
     session,
   );
   await waitButton(`Approve ${fixture.authorName}`, { session });
-  const optIn = { role: "button", name: "Show all sections including drafts" };
-  const showAll = oneRef(await waitScope(optIn, session), optIn.role, optIn.name);
-  await centerControl(showAll, session);
-  await command(["click", showAll], session);
+  await findRole("button", "Submitted only", "click", { session });
+  await findRole("menuitem", "All sections", "click", { session });
 
   const draftDetails = {
     role: "button",
@@ -239,7 +234,7 @@ for (const reportId of [
     await loginAsHead(session);
     await open(`/head/report/${reportId}?review=1`, session);
     await waitText("Review is unavailable for this report.", session);
-    await waitText("Portfolio report", session);
+    await waitText("Products: ", session);
     await assertReadOnly();
   });
 }

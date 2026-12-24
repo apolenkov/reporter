@@ -91,7 +91,6 @@
     "historyLink": "History",
     "retryLoadPublish": "Retry loading publish controls",
     "publishLoadFailed": "Publish controls could not be loaded",
-    "retryPublish": "Retry loading",
     "retrying": "Retrying…"
   },
   "requestReopen": {

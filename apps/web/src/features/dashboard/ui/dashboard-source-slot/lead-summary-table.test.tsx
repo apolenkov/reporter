@@ -345,7 +345,12 @@ describe("LeadSummaryTable action queue", () => {
     expect(screen.getByText("Every reporter in my group has submitted.")).toBeVisible();
 
     rerender(<LeadSummaryTable leads={[submitted]} queueLoaded={false} {...props} />);
-    expect(screen.getByText("No reporters in the current period.")).toBeVisible();
+    expect(screen.queryByText("No reporters in the current period.")).toBeNull();
+    expect(screen.queryByText("Wait for an Admin to add reporters.")).toBeNull();
+
+    rerender(<LeadSummaryTable leads={[]} queueLoaded={false} {...props} />);
+    expect(screen.queryByText("No reporters in the current period.")).toBeNull();
+    expect(screen.queryByText("Wait for an Admin to add reporters.")).toBeNull();
 
     rerender(<LeadSummaryTable leads={[]} queueLoaded {...props} />);
     expect(screen.getByText("No reporters in the current period.")).toBeVisible();

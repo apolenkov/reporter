@@ -2,9 +2,10 @@ import type { Role } from "@weeklyreport/shared";
 import { type JSX, useContext } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
+import { useOpenSetupStep } from "../../../hooks/query/use-open-setup-step";
 import { SessionContext } from "../../../lib/auth/session-provider";
+import { SETUP_STEPS, setupStepHref } from "../../../model/setup-steps";
 import {
-  ADMIN_ROUTE,
   HEAD_REPORT_ROUTE,
   LEAD_REPORT_ROUTE,
   REPORTS_LATEST_ROUTE,
@@ -18,6 +19,9 @@ const CURRENT_REPORT_ROUTE: Readonly<Record<Role, string>> = {
   admin: HEAD_REPORT_ROUTE,
   viewer: REPORTS_LATEST_ROUTE,
 };
+
+const HISTORY_LABEL = "states.history";
+const NO_PERIOD_TITLE = "states.noPeriodTitle";
 
 function useViewerRole(): Role {
   return useContext(SessionContext)?.user?.role ?? "viewer";
@@ -33,28 +37,50 @@ export function ReportNotFoundState(): JSX.Element {
       description={t("states.reportNotFoundBody")}
       links={[
         { href: CURRENT_REPORT_ROUTE[role], label: t("states.currentReport") },
-        { href: REPORTS_ROUTE, label: t("states.history") },
+        { href: REPORTS_ROUTE, label: t(HISTORY_LABEL) },
       ]}
     />
   );
 }
 
-/** No open period: the Admin gets the way to open one, everybody else learns whom it depends on. */
+// The Admin is sent to the first step still open; the period is the last one.
+function AdminNoPeriodState(): JSX.Element {
+  const t = useTranslations("site");
+  const common = useTranslations("common");
+  const { step, isUnknown, retry } = useOpenSetupStep();
+  const history = { href: REPORTS_ROUTE, label: t(HISTORY_LABEL) };
+  if (isUnknown) {
+    return (
+      <PageState
+        title={t(NO_PERIOD_TITLE)}
+        links={[history]}
+        {...(retry && { retry: { label: common("actions.retry"), onRetry: retry } })}
+      />
+    );
+  }
+  const next = step ?? "periods";
+  const isLast = next === SETUP_STEPS.at(-1);
+  const label = isLast ? t("states.openPeriod") : common(`setupSteps.${next}`);
+  return (
+    <PageState
+      title={t(NO_PERIOD_TITLE)}
+      description={t(isLast ? "states.noPeriodAdminBody" : "states.noPeriodSetupBody")}
+      links={[{ href: setupStepHref(next), label }, history]}
+    />
+  );
+}
+
+/** No open period: the Admin gets the next step, everybody else learns whom it depends on. */
 export function NoPeriodState(): JSX.Element {
   const t = useTranslations("site");
   const role = useViewerRole();
-  const history = { href: REPORTS_ROUTE, label: t("states.history") };
   return role === "admin" ? (
-    <PageState
-      title={t("states.noPeriodTitle")}
-      description={t("states.noPeriodAdminBody")}
-      links={[{ href: `${ADMIN_ROUTE}?tab=periods`, label: t("states.openPeriod") }, history]}
-    />
+    <AdminNoPeriodState />
   ) : (
     <PageState
-      title={t("states.noPeriodTitle")}
+      title={t(NO_PERIOD_TITLE)}
       description={t("states.noPeriodBody")}
-      links={[history]}
+      links={[{ href: REPORTS_ROUTE, label: t(HISTORY_LABEL) }]}
     />
   );
 }

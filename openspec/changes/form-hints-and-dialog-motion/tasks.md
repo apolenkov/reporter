@@ -16,6 +16,7 @@
 
 - [x] 3.1 Shared entrance for search results, the period list and the fill-from-week panel.
 - [x] 3.2 Grow each of them from the side of its trigger.
+- [x] 3.3 Cover the shared form dialog entrance in the foundation tokens test.
 
 ## 4. Acceptance
 

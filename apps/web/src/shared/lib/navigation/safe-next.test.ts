@@ -13,6 +13,24 @@ describe("sanitizeNext — same-origin redirect validation", () => {
     expect(sanitizeNext("/admin?tab=products#top", FALLBACK)).toBe("/admin?tab=products#top");
   });
 
+  it("keeps tab parameters, an encoded value of a query included", () => {
+    const path = "/reports/trends?tab=risks&q=a%2Fb";
+    expect(sanitizeNext(path, FALLBACK)).toBe(path);
+  });
+
+  it.each([
+    "/%2F%2Fother.example.test",
+    "/%2f%2fother.example.test",
+    "/%5Cother.example.test",
+    "/%252F%252Fother.example.test",
+    "https://app.invalid/reports",
+    "reports/latest",
+    "javascript:alert(1)",
+    "%2F%2Fother.example.test",
+  ])("accepts only a plain path of the application: %s", (candidate) => {
+    expect(sanitizeNext(candidate, FALLBACK)).toBe(FALLBACK);
+  });
+
   it("rejects the backslash bypass (slash then backslash)", () => {
     expect(sanitizeNext(String.raw`/\other.example.test`, FALLBACK)).toBe(FALLBACK);
   });

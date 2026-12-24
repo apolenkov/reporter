@@ -6,6 +6,7 @@ import type { JSX } from "react";
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { ConfirmDeleteDialog } from "../../../../shared/ui/dialogs/confirm-delete-dialog";
 import { ConfirmationDialog } from "../../../../shared/ui/dialogs/confirmation-dialog";
+import { SetupEmptyState } from "../../../../shared/ui/feedback/admin-states/setup-empty-state";
 import type { AdminGroupView, AdminUserView } from "../../model/admin-types/admin-types";
 import { userGroupFilterOptions } from "../../model/timezone-options/user-table-filters";
 import { UsersTable } from "../users-tab/users-table";
@@ -43,7 +44,9 @@ export function UsersTab({ users, groups }: UsersTabProps): JSX.Element {
           onActivate={state.activateUser}
           onDelete={state.openDelete}
         />
-        {state.filters.filteredUsers.length === 0 && <UsersEmptyState hasData={users.length > 0} />}
+        {state.filters.filteredUsers.length === 0 && (
+          <UsersEmptyState hasData={users.length > 0} onAdd={state.openAdd} />
+        )}
       </div>
 
       {state.showDialog && (
@@ -132,7 +135,21 @@ function GroupChangeDialog({ state }: { readonly state: ReturnType<typeof useUse
   );
 }
 
-function UsersEmptyState({ hasData }: { readonly hasData: boolean }) {
+function UsersEmptyState({
+  hasData,
+  onAdd,
+}: {
+  readonly hasData: boolean;
+  readonly onAdd: () => void;
+}) {
   const t = useTranslations("adminCore");
-  return <EmptyState title={hasData ? t("users.emptySearch") : t("users.empty")} />;
+  if (hasData) return <EmptyState title={t("users.emptySearch")} />;
+  return (
+    <SetupEmptyState
+      title={t("users.empty")}
+      needs={["groups"]}
+      addLabel={t("users.add")}
+      onAdd={onAdd}
+    />
+  );
 }
