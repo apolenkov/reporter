@@ -61,12 +61,14 @@ export const POINTER: Input = {
 };
 
 function focusedScript({ name, area }: Target): string {
+  // Dictionaries hold no-break spaces, which the page side collapses as well.
+  const expected = name.replaceAll(/\s+/gu, " ").trim();
   const inside = area ? `element.closest(${JSON.stringify(area.css)}) !== null` : "true";
   return String.raw`(() => {
     const element = document.activeElement;
     if (!element) return false;
     const label = element.getAttribute('aria-label') ?? element.textContent ?? '';
-    return label.replace(/\s+/g, ' ').trim() === ${JSON.stringify(name)} && ${inside};
+    return label.replace(/\s+/g, ' ').trim() === ${JSON.stringify(expected)} && ${inside};
   })()`;
 }
 

@@ -128,6 +128,11 @@ export async function headReadsRecord(record: string): Promise<void> {
 export async function headSendsBack(reason: string): Promise<void> {
   const session = headSession();
   await openAsNewVisitor(ROLE_HOME_PATH.head, session);
+  // The queue is readable before its controls work: they start disabled.
+  await command(
+    ["wait", "--fn", "document.querySelector('.page-controls:enabled') !== null"],
+    session,
+  );
   await clickInLeadRow("button", LEAD.details);
   await clickInLeadRow("button", LEAD.requestChanges);
   const dialog = { role: "dialog", name: LEAD.requestDialog };
