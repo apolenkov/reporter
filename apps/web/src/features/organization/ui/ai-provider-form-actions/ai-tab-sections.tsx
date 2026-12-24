@@ -1,7 +1,7 @@
 "use client";
 
 import type { AiFeatureKey } from "@weeklyreport/shared";
-import { Button } from "@weeklyreport/ui/components/ui/button";
+import { ErrorState } from "@weeklyreport/ui/components/ui/data/states";
 import { TabsList, TabsTrigger } from "@weeklyreport/ui/components/ui/sheet/tabs";
 import { type JSX, type ReactNode, type RefObject, useRef, useState } from "react";
 
@@ -122,12 +122,13 @@ export function RetryAlert({
   const t = useTranslations("adminOrg");
   const common = useTranslations("common");
   return (
-    <div className="flex flex-wrap items-center gap-3" role="alert">
-      <p className="text-sm text-[var(--color-destructive)]">{message}</p>
-      <Button type="button" variant="outline" onClick={onRetry} busy={isFetching}>
-        {isFetching ? t("aiTab.retrying") : common("actions.retry")}
-      </Button>
-    </div>
+    <ErrorState
+      size="compact"
+      title={message}
+      retryLabel={isFetching ? t("aiTab.retrying") : common("actions.retry")}
+      retrying={isFetching}
+      onRetry={onRetry}
+    />
   );
 }
 

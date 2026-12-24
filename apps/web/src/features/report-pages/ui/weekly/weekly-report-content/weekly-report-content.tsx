@@ -1,23 +1,19 @@
 import type { ReportSectionReadModel } from "@weeklyreport/shared";
 import type { JSX } from "react";
 
-import { useTranslations } from "../../../../../i18n/provider";
+import { useAppLocale, useTranslations } from "../../../../../i18n/provider";
 import { useFocusAfterRowRemoved } from "../../../../../shared/hooks/browser/use-focus-after-row-removed";
-import type { LeadOverviewRow, WeeklyPortfolioProduct } from "../../../../report-sections";
-import { ActivityStatusStrip } from "../../../../report-sections";
+import type { WeeklyPortfolioProduct, WeeklyProductReport } from "../../../../report-sections";
 import type { ReviewMode, ReviewModel, SubmissionFilter } from "../../../../review";
-import {
-  DraftHiddenSignal,
-  RecordCommentDraftProvider,
-  ReviewedRow,
-  ReviewModeToggle,
-  SubmissionFilterToggle,
-} from "../../../../review";
+import { RecordCommentDraftProvider } from "../../../../review";
+import { DirectionsCard } from "../../report-page/directions-card";
+import { ProductListCard, SubmissionFilterMenu } from "../../report-page/product-list-card";
+import { buildProductList, statusCountsText } from "../../report-page/product-list-model";
+import { orderLeadCards } from "./lead-card-order";
 import { ReportEmptyState } from "./weekly-report-empty-state";
 import {
   AcknowledgeSurface,
-  ReportAccordionBody,
-  ReportOverviewBand,
+  ReportLeadBody,
   ReviewModeVerdictSurface,
 } from "./weekly-report-page-content";
 import type { AccordionModel } from "./weekly-report-page-helpers";
@@ -34,15 +30,13 @@ export interface ReportContentProps {
   // accordion so unreviewed draft activity never leaks to head/viewer.
   readonly activitySections: readonly ReportSectionReadModel[];
   readonly portfolio: WeeklyPortfolioProduct[];
-  readonly leadOverviewRows: LeadOverviewRow[];
+  // Every product with drafts counted in; absent when the filter leaves none out.
+  readonly allProducts?: readonly WeeklyProductReport[] | undefined;
   readonly reviewModel: ReviewModel;
   readonly reportId: string;
   readonly accordion: AccordionModel;
   readonly reviewEnabled: boolean;
-  // Gates the Read|Review mode toggle (caller can review ≥1 section).
-  readonly canReviewAny: boolean;
   readonly reviewMode: ReviewMode;
-  readonly onReviewModeChange: (next: ReviewMode) => void;
   readonly submittedOnly: boolean;
   readonly submissionFilter: SubmissionFilter;
   readonly onFilterChange: (next: SubmissionFilter) => void;
@@ -55,156 +49,96 @@ export interface ReportContentProps {
   readonly onNavigateOverview: (targetId: string) => void;
 }
 
-type ReportTopSurfacesProps = Pick<
-  ReportContentProps,
-  "scope" | "portfolio" | "leadOverviewRows" | "accordion" | "reviewEnabled" | "onNavigateOverview"
-> & { readonly includesDrafts: boolean };
+// The sections the filter lets the page show.
+function shownSections(props: ReportContentProps): readonly ReportSectionReadModel[] {
+  return props.submittedOnly
+    ? props.activitySections.filter(isSubmittedSection)
+    : props.activitySections;
+}
 
-function ReportTopSurfaces({
-  scope,
-  portfolio,
-  leadOverviewRows,
-  accordion,
-  reviewEnabled,
-  onNavigateOverview,
-  includesDrafts,
-}: ReportTopSurfacesProps) {
+function ReviewVerdicts(props: ReportContentProps) {
+  const navigateSection = (sectionId: string) => {
+    const section = props.activitySections.find((row) => row.reportSectionId === sectionId);
+    if (section) props.onNavigateAuthor?.(section.authorId);
+  };
   return (
-    /* Overview always reads FULL truth — never the submitted-only filter. */
-    <ReportOverviewBand
-      scope={scope}
-      portfolio={portfolio}
-      leadOverviewRows={leadOverviewRows}
-      mountedProductIds={new Set(accordion.products.map(({ id }) => id))}
-      showSectionFilter={reviewEnabled}
-      includesDrafts={includesDrafts}
-      onNavigate={onNavigateOverview}
+    <ReviewModeVerdictSurface
+      reportId={props.reportId}
+      reviewModel={props.reviewModel}
+      reviewMode={props.reviewMode}
+      onNavigateSection={props.onNavigateAuthor ? navigateSection : undefined}
     />
   );
 }
 
-type SectionsToolbarProps = Pick<
-  ReportContentProps,
-  "canReviewAny" | "reviewMode" | "onReviewModeChange" | "submissionFilter" | "onFilterChange"
->;
-
-// The "Sections" caption names the accordion on every surface (published
-// included); the mode/filter controls are live-review-only and stay in one
-// scrollable row so they never read as detached capsules on narrow viewports.
-function SectionsToolbar({
-  reviewEnabled,
-  canReviewAny,
-  reviewMode,
-  onReviewModeChange,
-  submissionFilter,
-  onFilterChange,
-}: SectionsToolbarProps & { readonly reviewEnabled: boolean }) {
-  const t = useTranslations("headReports");
+function ProductScope(props: ReportContentProps) {
+  const model = buildProductList({
+    portfolio: props.portfolio,
+    allProducts: props.allProducts ?? props.accordion.products,
+    shownProducts: props.accordion.products,
+  });
+  const review = props.reviewMode === "review" ? props.reviewModel.context : undefined;
   return (
-    <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <h2 className="text-base font-semibold tracking-[-0.01em] text-[var(--color-primary)]">
-        {t("content.sectionsTitle")}
-      </h2>
-      {reviewEnabled ? (
-        <div
-          data-print-hide="true"
-          className="flex max-w-full flex-nowrap items-center gap-2 overflow-x-auto"
-        >
-          {canReviewAny ? (
-            <ReviewModeToggle value={reviewMode} onChange={onReviewModeChange} />
-          ) : null}
-          <SubmissionFilterToggle value={submissionFilter} onChange={onFilterChange} />
-        </div>
+    <>
+      <ReviewVerdicts {...props} />
+      <ProductListCard
+        model={model}
+        includesDrafts={!props.activitySections.every(isSubmittedSection)}
+        filter={
+          props.reviewEnabled
+            ? { value: props.submissionFilter, onChange: props.onFilterChange }
+            : undefined
+        }
+        focusedProductId={props.focusedProductId}
+        scrollTargetProductId={props.scrollTargetProductId}
+        navigationEpochs={props.overviewNavigationEpochs}
+        openContent={props.defaultOpenContentSections}
+        review={review}
+        onOpenDraft={props.onNavigateOverview}
+      />
+      <DirectionsCard sections={shownSections(props)} review={review} />
+    </>
+  );
+}
+
+// How many leads the cards below belong to and how they split, counted from the
+// same rows as the card headings.
+function LeadCounts(props: ReportContentProps) {
+  const t = useTranslations("headReports");
+  const locale = useAppLocale();
+  const cards = orderLeadCards(props.accordion.leadGroups, shownSections(props), locale);
+  const list = statusCountsText(
+    cards.map(({ worst }) => worst),
+    t,
+    "page.leadsBlocked",
+  );
+  return (
+    <div className="flex flex-wrap items-center gap-x-3">
+      <p className="text-lg font-semibold">{t("page.leadsTitle", { count: cards.length })}</p>
+      <span className="text-compact text-[var(--color-muted-foreground)]">{list}</span>
+      {props.reviewEnabled ? (
+        <SubmissionFilterMenu value={props.submissionFilter} onChange={props.onFilterChange} />
       ) : null}
     </div>
   );
 }
 
-type SectionsSurfaceKeys =
-  | "reportId"
-  | "reviewEnabled"
-  | "reviewModel"
-  | "submittedOnly"
-  | "accordion"
-  | "portfolio"
-  | "scope"
-  | "focusedProductId"
-  | "scrollTargetProductId"
-  | "focusedLeadId"
-  | "scrollTargetLeadId"
-  | "overviewNavigationEpochs"
-  | "defaultOpenContentSections";
-
-function ReportSectionsSurface({
-  reportId,
-  reviewEnabled,
-  reviewModel,
-  submittedOnly,
-  accordion,
-  portfolio,
-  scope,
-  focusedProductId,
-  scrollTargetProductId,
-  focusedLeadId,
-  scrollTargetLeadId,
-  overviewNavigationEpochs,
-  defaultOpenContentSections,
-  activitySections,
-  onNavigateAuthor,
-  includesDrafts,
-  ...toolbar
-}: SectionsToolbarProps &
-  Pick<ReportContentProps, SectionsSurfaceKeys | "activitySections" | "onNavigateAuthor"> & {
-    readonly includesDrafts: boolean;
-  }) {
-  const review = toolbar.reviewMode === "review" ? reviewModel.context : undefined;
-  const navigateSection = (sectionId: string) => {
-    const section = activitySections.find((row) => row.reportSectionId === sectionId);
-    if (section) onNavigateAuthor?.(section.authorId);
-  };
+function LeadScope(props: ReportContentProps) {
   return (
     <>
-      <SectionsToolbar {...toolbar} reviewEnabled={reviewEnabled} />
-
-      {scope === "product" ? (
-        <ReviewModeVerdictSurface
-          reportId={reportId}
-          reviewModel={reviewModel}
-          reviewMode={toolbar.reviewMode}
-          onNavigateSection={onNavigateAuthor ? navigateSection : undefined}
-        />
-      ) : null}
-
-      {/* Anti-empty-state when submitted-only is hiding draft content.
-          The live region stays mounted across filter switches while review is enabled,
-          so AT announces draft arrivals upon filter toggle. */}
-      {reviewEnabled ? (
-        <DraftHiddenSignal
-          count={submittedOnly ? accordion.draftCount : 0}
-          onShowAll={() => toolbar.onFilterChange("all")}
-        />
-      ) : null}
-
-      <ReportAccordionBody
-        scope={scope}
-        products={accordion.products}
-        portfolio={portfolio}
-        leadGroups={accordion.leadGroups}
-        focusedProductId={focusedProductId}
-        scrollTargetProductId={scrollTargetProductId}
-        focusedLeadId={focusedLeadId}
-        scrollTargetLeadId={scrollTargetLeadId}
-        overviewNavigationEpochs={overviewNavigationEpochs}
-        defaultOpenContentSections={defaultOpenContentSections}
-        review={review}
-        reviewModel={reviewModel}
-        activitySections={activitySections}
-        includesDrafts={includesDrafts}
+      <LeadCounts {...props} />
+      <ReportLeadBody
+        leadGroups={props.accordion.leadGroups}
+        focusedProductId={props.focusedProductId}
+        scrollTargetProductId={props.scrollTargetProductId}
+        focusedLeadId={props.focusedLeadId}
+        scrollTargetLeadId={props.scrollTargetLeadId}
+        overviewNavigationEpochs={props.overviewNavigationEpochs}
+        defaultOpenContentSections={props.defaultOpenContentSections}
+        review={props.reviewMode === "review" ? props.reviewModel.context : undefined}
+        reviewModel={props.reviewModel}
+        activitySections={shownSections(props)}
       />
-
-      {scope === "product" ? (
-        <ActivityStatusStrip sections={activitySections} Row={ReviewedRow} review={review} />
-      ) : null}
     </>
   );
 }
@@ -245,29 +179,14 @@ function ReportContentBody(props: ReportContentProps) {
     );
   }
 
-  // Read before the Sections filter narrows the sections below.
-  const includesDrafts = !props.activitySections.every(isSubmittedSection);
-
   return (
-    <>
-      <ReportTopSurfaces {...props} includesDrafts={includesDrafts} />
-
-      <div
-        data-layout-key="report-body-continuation"
-        data-layout-stability="position-width"
-        data-feedback-anchor="weekly-report-sections"
-        className="space-y-4"
-      >
-        <ReportSectionsSurface
-          {...props}
-          includesDrafts={includesDrafts}
-          activitySections={
-            props.submittedOnly
-              ? props.activitySections.filter(isSubmittedSection)
-              : props.activitySections
-          }
-        />
-      </div>
-    </>
+    <div
+      data-layout-key="report-body-continuation"
+      data-layout-stability="position-width"
+      data-feedback-anchor="weekly-report-sections"
+      className="space-y-4"
+    >
+      {props.scope === "lead" ? <LeadScope {...props} /> : <ProductScope {...props} />}
+    </div>
   );
 }

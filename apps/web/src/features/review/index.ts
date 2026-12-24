@@ -19,7 +19,3 @@ export {
 export { RiskEditDialog } from "./ui/risk-edit-dialog/risk-edit-dialog";
 export { RisksSection } from "./ui/risk-edit-dialog/risks-section";
 export type { SubmissionFilter } from "./ui/section-verdict-control/submission-filter";
-export {
-  DraftHiddenSignal,
-  SubmissionFilterToggle,
-} from "./ui/section-verdict-control/submission-filter";

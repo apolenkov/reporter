@@ -8,6 +8,7 @@ import {
 } from "@weeklyreport/ui/components/ui/sheet/tooltip";
 import {
   cloneElement,
+  type ComponentProps,
   type FocusEvent,
   type JSX,
   type MouseEvent,
@@ -47,6 +48,8 @@ interface HintTooltipProps {
   readonly onlyWhenClipped?: boolean | undefined;
   /** Opens on click/tap while keeping any action the trigger performs. */
   readonly openOnClick?: boolean | undefined;
+  /** Where the hint opens; a neighbour on the default side stays uncovered. */
+  readonly side?: ComponentProps<typeof TooltipContent>["side"];
   readonly children: ReactElement<HintTooltipChildProps>;
 }
 
@@ -149,15 +152,21 @@ function useHint({ content, onlyWhenClipped = false, children }: HintTooltipProp
   return { hintId, mergeRef, showHint, open, setOpen };
 }
 
-interface HintLayerProps {
-  readonly content: string;
+interface HintState {
   readonly showHint: boolean;
   readonly open: boolean;
   readonly setOpen: (open: boolean) => void;
+}
+
+interface HintLayerProps {
+  readonly content: string;
+  readonly side: HintTooltipProps["side"];
+  readonly hint: HintState;
   readonly children: ReactElement;
 }
 
-function HintLayer({ content, showHint, open, setOpen, children }: HintLayerProps) {
+function HintLayer({ content, side = "top", hint, children }: HintLayerProps) {
+  const { showHint, open, setOpen } = hint;
   return (
     <TooltipProvider delayDuration={0}>
       <Tooltip
@@ -173,7 +182,7 @@ function HintLayer({ content, showHint, open, setOpen, children }: HintLayerProp
         >
           {children}
         </TooltipTrigger>
-        <TooltipContent>{content}</TooltipContent>
+        <TooltipContent side={side}>{content}</TooltipContent>
       </Tooltip>
     </TooltipProvider>
   );
@@ -187,7 +196,8 @@ function HintLayer({ content, showHint, open, setOpen, children }: HintLayerProp
 // their own layer, so their click handler still receives the event.
 export function HintTooltip(props: HintTooltipProps): JSX.Element {
   const { content, describedBy = false, onlyWhenClipped = false, children } = props;
-  const { hintId, mergeRef, showHint, open, setOpen } = useHint(props);
+  const { hintId, mergeRef, ...hint } = useHint(props);
+  const { showHint, open, setOpen } = hint;
   const trigger = triggerProps({
     tabIndex: children.props.tabIndex,
     childDescribedBy: children.props[DESCRIBED_BY],
@@ -200,7 +210,7 @@ export function HintTooltip(props: HintTooltipProps): JSX.Element {
   });
   return (
     <>
-      <HintLayer content={content} showHint={showHint} open={open} setOpen={setOpen}>
+      <HintLayer content={content} side={props.side} hint={hint}>
         {cloneElement(children, { ...trigger, ...(onlyWhenClipped ? { ref: mergeRef } : {}) })}
       </HintLayer>
       {describedBy && showHint ? (

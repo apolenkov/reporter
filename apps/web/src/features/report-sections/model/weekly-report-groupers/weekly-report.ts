@@ -1,11 +1,6 @@
 // Maps weeklyReport.get into aggregate and per-lead presentation slices.
 import type { WeeklyReportReadModel } from "@weeklyreport/shared";
-import {
-  CANONICAL_STATUS_PRECEDENCE,
-  productStatusIn,
-  shortNameFromName,
-  worstCanonicalStatus,
-} from "@weeklyreport/shared";
+import { productStatusIn, shortNameFromName } from "@weeklyreport/shared";
 
 import type { AppLocale } from "../../../../i18n/config";
 import { createTranslatorFor } from "../../../../i18n/translate";
@@ -34,10 +29,8 @@ import {
   projectWeeklyProduct,
 } from "./weekly-report-projection";
 import type {
-  LeadOverviewRow,
   MapWeeklyReportResult,
   WeeklyProductReport,
-  WeeklyProductStatus,
   WeeklyReportPeriod,
 } from "./weekly-report-types";
 
@@ -252,43 +245,4 @@ export function mapWeeklyReportLeadGroups(
       products: leadProductsForSection(section, context),
     }))
     .filter((group) => group.products.length > 0);
-}
-
-function compareProductStatus(left: WeeklyProductStatus, right: WeeklyProductStatus): number {
-  return CANONICAL_STATUS_PRECEDENCE[right] - CANONICAL_STATUS_PRECEDENCE[left];
-}
-
-function worstProductStatus(products: readonly WeeklyProductReport[]): WeeklyProductStatus {
-  return worstCanonicalStatus(products.map((product) => product.status));
-}
-
-// Overview rows inherit the groups' content filter (decisions-only leads keep a
-// row). worstStatus is over the lead's own products; sort worst-first, name tiebreak.
-export function mapWeeklyReportLeadOverview(
-  leadGroups: readonly {
-    id: string;
-    name: string;
-    products: readonly WeeklyProductReport[];
-  }[],
-): LeadOverviewRow[] {
-  const sumOver = (
-    products: readonly WeeklyProductReport[],
-    pick: (p: WeeklyProductReport) => number,
-  ) => products.reduce((total, p) => total + pick(p), 0);
-
-  return leadGroups
-    .map((group) => ({
-      id: group.id,
-      name: group.name,
-      worstStatus: worstProductStatus(group.products),
-      markedProductIds: group.products
-        .filter((p) => p.unbackedMark !== undefined)
-        .map(({ id }) => id),
-      currentCount: sumOver(group.products, (p) => p.currentWeek.length),
-      nextCount: sumOver(group.products, (p) => p.nextWeek.length),
-      riskCount: sumOver(group.products, (p) => p.risks.length),
-    }))
-    .sort(
-      (a, b) => compareProductStatus(a.worstStatus, b.worstStatus) || a.name.localeCompare(b.name),
-    );
 }

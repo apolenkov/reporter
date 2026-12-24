@@ -20,6 +20,7 @@ import postcss from "postcss";
 import type { ReactNode } from "react";
 import { describe, expect, it } from "vitest";
 
+import { FormDialog } from "../dialogs/form-dialog";
 import {
   APP_CSS,
   compileApp,
@@ -168,6 +169,13 @@ describe("stylesheet contracts", () => {
 });
 
 const LAYERS: readonly (readonly [slot: string, animation: string, ui: ReactNode])[] = [
+  [
+    "dialog-content",
+    "animate-layer-in",
+    <FormDialog key="form" title="Editor" footer={null} onRequestClose={() => undefined}>
+      Fields
+    </FormDialog>,
+  ],
   [
     "dialog-content",
     "animate-layer-in",

@@ -15,40 +15,8 @@ vi.mock("../../../period", async (importOriginal) => {
     HeadPublishLockAction: () => <div data-testid="head-publish-lock-action-stub" />,
   };
 });
-vi.mock("../weekly/weekly-report-page/weekly-report-page", () => ({
-  // Synthesize header + Document/Context toolbar groups so routing is pinable.
-  WeeklyReportPage: ({
-    documentActionsLeading,
-    contextControls,
-    headerContextLabel,
-    reviewIntent,
-    authorId,
-  }: {
-    documentActionsLeading?: React.ReactNode;
-    contextControls?: React.ReactNode;
-    headerContextLabel?: React.ReactNode;
-    reviewIntent?: boolean;
-    authorId?: string;
-  }) => (
-    <div
-      data-testid="weekly-report-page-stub"
-      data-review-intent={String(reviewIntent)}
-      data-author-id={authorId}
-    >
-      <header className="flex flex-wrap items-center justify-between gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_auto]">
-        <h1>Summary report</h1>
-        <div data-testid="weekly-report-header-label">{headerContextLabel}</div>
-      </header>
-      <div data-testid="report-toolbar">
-        <div role="group" aria-label="Document actions">
-          {documentActionsLeading}
-        </div>
-        <div role="group" aria-label="Context controls">
-          {contextControls}
-        </div>
-      </div>
-    </div>
-  ),
+vi.mock("../weekly/weekly-report-page/weekly-report-page", async () => ({
+  WeeklyReportPage: (await import("./head-report-shell.test-support")).WeeklyReportPageStub,
 }));
 vi.mock("next/link", () => ({
   // Forward className + title so the active-segment styling on ViewModeToggle is
@@ -128,6 +96,7 @@ import "@testing-library/jest-dom/vitest";
 
 import { useQuery } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 
 import { makeQueryState } from "../../../../test-utils/query-state";
 import { HeadReportShell } from "./head-report-shell";
@@ -177,12 +146,13 @@ describe("HeadReportShell — period navigator shows addressed week — 9", () =
     };
     vi.mocked(useQuery).mockImplementation(impl);
   }
-  it("trigger shows the active week (not the latest published) on /head/report/<activeId>", () => {
+  it("trigger shows the active week (not the latest published) on /head/report/<activeId>", async () => {
     wireQueries();
     mockPathname.mockReturnValue(`/head/report/${ACTIVE_ID}`);
 
     render(<HeadReportShell reportId={ACTIVE_ID} mode="form" />);
 
+    await userEvent.click(screen.getByRole("button", { name: "Periods and more actions" }));
     const trigger = screen.getByRole("combobox", {
       name: /select reporting period/i,
     });

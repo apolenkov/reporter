@@ -1,5 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
 
+import { rememberSignedIn } from "../navigation/return-to";
 import { runAloneAmongTabs } from "./session-continuity/renewal-tabs";
 import { beginSessionTransition } from "./session-transition";
 
@@ -29,6 +30,7 @@ export function logoutThenRedirect(
     )
     .then((response) => {
       if (response.ok) {
+        rememberSignedIn(false);
         window.location.href = href;
       } else {
         throw new Error("Logout request was rejected");

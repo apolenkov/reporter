@@ -395,9 +395,8 @@ const folderTree: FolderTree = {
                 },
                 "week-page": {},
               },
-              product: {
-                "product-accordion": {},
-              },
+              product: {},
+              "report-page": {},
               "report-summary": {},
               "use-lead-report-assistant-controller": {},
               weekly: {
@@ -453,7 +452,6 @@ const folderTree: FolderTree = {
               "overview-record-context": {},
               "overview-record-panel": {},
               "overview-week-grid": {},
-              portfolio: {},
               records: {},
               stage: {},
               "status-overview": {},

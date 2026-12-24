@@ -11,8 +11,8 @@ interface PageStateProps {
   readonly title: string;
   /** Heading level; nested states keep the page's single h1. */
   readonly titleAs?: "h1" | "h2" | undefined;
-  /** One sentence: what happened and what to do next. */
-  readonly description: ReactNode;
+  /** One sentence: what happened and what to do next; absent while that is not known. */
+  readonly description?: ReactNode;
   /** The first link is the main action unless the page offers a retry. */
   readonly links?: readonly PageStateLink[];
   readonly retry?: {
@@ -68,7 +68,7 @@ export function PageState({
       <Heading id={titleId} className="text-2xl font-semibold tracking-tight text-foreground">
         {title}
       </Heading>
-      <p className="text-sm text-muted-foreground">{description}</p>
+      {description ? <p className="text-sm text-muted-foreground">{description}</p> : null}
       <PageStateActions links={links} retry={retry} />
     </div>
   );

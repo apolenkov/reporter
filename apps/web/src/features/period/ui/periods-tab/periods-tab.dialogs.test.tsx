@@ -189,13 +189,21 @@ describe("PeriodsTab — unsaved period dialog input", () => {
     vi.clearAllMocks();
   });
 
-  it.each(["Cancel", "Escape", "backdrop"] as const)(
-    "asks before %s drops changed fields and keeps them on Keep editing",
-    async (way) => {
+  it.each([
+    ["new", "Cancel", "periods-new-button"],
+    ["new", "Escape", "periods-new-button"],
+    ["new", "backdrop", "periods-new-button"],
+    ["existing", "Cancel", `action-edit-${publishedFresh.id}`],
+    ["existing", "Escape", `action-edit-${publishedFresh.id}`],
+    ["existing", "backdrop", `action-edit-${publishedFresh.id}`],
+  ] as const)(
+    "asks in the %s period before %s drops changed fields and keeps them on Keep editing",
+    async (_period, way, opener) => {
       const user = userEvent.setup();
       renderTab();
-      await user.click(await screen.findByTestId("periods-new-button"));
+      await user.click(await screen.findByTestId(opener));
       const label = screen.getByTestId<HTMLInputElement>("periods-create-label");
+      await user.clear(label);
       await user.type(label, "Q3 close");
 
       if (way === "Cancel") await user.click(screen.getByRole("button", { name: "Cancel" }));
@@ -231,7 +239,7 @@ describe("PeriodsTab — unsaved period dialog input", () => {
   });
 });
 
-describe("PeriodsTab — «New period» dialog period-end semantics", () => {
+describe("PeriodsTab — «Add period» dialog period-end semantics", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });

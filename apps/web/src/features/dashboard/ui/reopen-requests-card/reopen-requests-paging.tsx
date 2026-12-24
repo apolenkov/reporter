@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@weeklyreport/ui/components/ui/button";
+import { ErrorState } from "@weeklyreport/ui/components/ui/data/states";
 import { type JSX, useCallback } from "react";
 
 import type { AppLocale } from "../../../../i18n/config";
@@ -118,21 +119,14 @@ function DashboardNextPageIssue({
   const focusRetry = useCallback((element: HTMLButtonElement | null) => element?.focus(), []);
 
   return (
-    <div
-      role="alert"
-      className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius)] border border-[var(--color-destructive)] bg-[var(--color-status-blocked-bg)] p-3 text-sm text-[var(--color-destructive)]"
-    >
-      <span>{formatClientErrorMessage(t("reopen.someFailed"), error, locale)}</span>
-      <Button
-        ref={focusOnMount ? focusRetry : undefined}
-        type="button"
-        variant="outline"
-        size="sm"
-        busy={isRetrying}
-        onClick={onRetry}
-      >
-        {isRetrying ? t("reopen.retrying") : tc("actions.retry")}
-      </Button>
-    </div>
+    <ErrorState
+      size="compact"
+      className="mt-4"
+      title={formatClientErrorMessage(t("reopen.someFailed"), error, locale)}
+      retryRef={focusOnMount ? focusRetry : undefined}
+      retryLabel={isRetrying ? t("reopen.retrying") : tc("actions.retry")}
+      retrying={isRetrying}
+      onRetry={onRetry}
+    />
   );
 }

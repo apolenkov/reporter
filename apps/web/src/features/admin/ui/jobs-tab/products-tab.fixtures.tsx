@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, type RenderResult, screen } from "@testing-library/react";
+import { fireEvent, render, type RenderResult, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 
 import { TRPCProxyContext } from "../../../../shared/lib/trpc/trpc-context";
@@ -110,8 +110,8 @@ export function renderTab(opts?: RenderTabOptions): RenderTabResult {
 }
 
 export function openAddAndPickLead(): void {
-  const addBtn = screen.getByRole("button", { name: /add product/i });
-  fireEvent.click(addBtn);
+  const header = within(screen.getByTestId("products-tab-header"));
+  fireEvent.click(header.getByRole("button", { name: /add product/i }));
   fireEvent.change(screen.getByLabelText(/^reporter$/i), {
     target: { value: LEAD_ID },
   });

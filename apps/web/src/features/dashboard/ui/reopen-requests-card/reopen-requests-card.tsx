@@ -8,6 +8,7 @@ import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { useFocusAfterRowRemoved } from "../../../../shared/hooks/browser/use-focus-after-row-removed";
 import { useKeyedNotes } from "../../../../shared/hooks/drafts/use-keyed-notes";
 import { mutationErrorMessage } from "../../../../shared/lib/errors/mutation-error-message";
+import { REOPEN_BLOCK_ID } from "../../../../shared/lib/navigation/dashboard-view-state";
 import {
   invalidateLeadForm,
   invalidateSubmissionDashboard,
@@ -15,7 +16,6 @@ import {
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
 import { DashboardPanelIssue } from "../dashboard-panel-state";
 import { ReopenRequestRow } from "../dashboard-source-slot/reopen-request-row";
-import { REOPEN_BLOCK_ID } from "../week-page/reopen-kpi-tile";
 import {
   pendingCountLabel,
   ReopenRequestsLoading,

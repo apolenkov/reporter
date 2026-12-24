@@ -74,6 +74,7 @@
   "queue": {
     "title": "Review queue",
     "empty": "No reporters in the current period.",
+    "emptyWait": "Wait for an Admin to add reporters.",
     "countReporters": "{count, plural, one {# reporter} other {# reporters}}",
     "statusSubmitted": "Submitted",
     "statusInProgress": "In progress",

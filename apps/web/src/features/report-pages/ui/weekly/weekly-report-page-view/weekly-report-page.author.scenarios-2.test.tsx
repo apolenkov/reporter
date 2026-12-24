@@ -128,10 +128,10 @@ describe("WeeklyReportPage author highlighting — 1", () => {
     if (!bobRoot) throw new Error("Bob product accordion was not rendered");
 
     const aliceToggle = within(aliceRoot).getByRole("button", {
-      name: /Product Alpha.*Alice/i,
+      name: /Product Alpha/,
     });
     const bobToggle = within(bobRoot).getByRole("button", {
-      name: /Product Alpha.*Bob/i,
+      name: /Product Alpha/,
     });
     const alicePanel = document.getElementById(`${aliceRootId}-panel`);
     const bobPanel = document.getElementById(`${bobRootId}-panel`);
@@ -152,8 +152,13 @@ describe("WeeklyReportPage author highlighting — 1", () => {
     expect(alicePanel).toHaveAttribute("aria-labelledby", aliceToggle.id);
     expect(bobToggle).toHaveAttribute("aria-controls", bobPanel.id);
     expect(bobPanel).toHaveAttribute("aria-labelledby", bobToggle.id);
-    expect(alicePanel).toHaveAccessibleName(/Product Alpha.*Alice/i);
-    expect(bobPanel).toHaveAccessibleName(/Product Alpha.*Bob/i);
+    expect(alicePanel).toHaveAccessibleName(/Product Alpha/);
+    expect(bobPanel).toHaveAccessibleName(/Product Alpha/);
+    // The card names the lead, so the rows do not show the name again; their buttons still say it.
+    expect(aliceToggle).toHaveAccessibleName(/Alice/);
+    expect(bobToggle).toHaveAccessibleName(/Bob/);
+    expect(screen.getByRole("region", { name: "Alice" })).toContainElement(aliceRoot);
+    expect(screen.getByRole("region", { name: "Bob" })).toContainElement(bobRoot);
     expect(aliceRoot).toHaveAttribute("data-feedback-anchor", aliceRootId);
     expect(bobRoot).toHaveAttribute("data-feedback-anchor", bobRootId);
     expect(document.getElementById(`report-product-${PRODUCT_ID_A}`)).toBeNull();
@@ -172,18 +177,5 @@ describe("WeeklyReportPage author highlighting — 1", () => {
     aliceToggle.focus();
     await user.keyboard("{Enter}");
     expect(aliceToggle).toHaveAttribute("aria-expanded", "true");
-
-    scrollIntoView.mockClear();
-    screen.getByTitle("Jump to Alice's section").focus();
-    await user.keyboard("{Enter}");
-    const aliceLeadSection = document.getElementById(`report-lead-${AUTHOR_ID_A}`);
-    if (!aliceLeadSection) throw new Error("Alice lead section was not rendered");
-    await waitFor(() => expect(aliceLeadSection).toHaveFocus());
-    const navigationScrollIds = scrollIntoView.mock.instances.map(
-      (instance) => (instance as HTMLElement).id,
-    );
-    expect(navigationScrollIds).toContain(aliceLeadSection.id);
-    expect(navigationScrollIds).not.toContain(aliceRootId);
-    expect(navigationScrollIds).not.toContain(bobRootId);
   });
 });

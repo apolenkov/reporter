@@ -56,7 +56,6 @@ const props: ReportContentProps = {
   scope: "product",
   activitySections: [],
   portfolio: [],
-  leadOverviewRows: [],
   reviewModel: {
     context: { currentUserId: "head-1", isAdmin: false, onMutated: vi.fn() },
     groups: [],
@@ -71,9 +70,7 @@ const props: ReportContentProps = {
     draftCount: 0,
   },
   reviewEnabled: true,
-  canReviewAny: true,
   reviewMode: "review",
-  onReviewModeChange: vi.fn(),
   submittedOnly: false,
   submissionFilter: "all",
   onFilterChange: vi.fn(),

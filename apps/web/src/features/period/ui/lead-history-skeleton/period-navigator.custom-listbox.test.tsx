@@ -37,6 +37,9 @@ describe("PeriodNavigator (lead)", () => {
       fireEvent.click(getTrigger());
 
       expect(screen.getByRole("listbox")).toHaveClass("animate-layer-in", "origin-top");
+      // The layer comes from the token, above dialogs and sheets.
+      expect(screen.getByRole("listbox")).toHaveClass("z-[var(--layer-popover)]");
+      expect(screen.getByRole("listbox")).not.toHaveClass("z-50");
     });
 
     it("grows from its lower edge when it opens above the trigger", () => {

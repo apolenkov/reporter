@@ -300,9 +300,7 @@ describe("ReportsPage history recovery", () => {
     const { requests } = renderHistory("lead", () =>
       Promise.resolve(response({ items: [], nextCursor: null })),
     );
-    expect(await screen.findByTestId("history-empty-state")).toHaveTextContent(
-      "No reports yet. Published reports will appear here.",
-    );
+    expect(await screen.findByTestId("history-empty-state")).toHaveTextContent("No reports yet.");
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(requests).toHaveLength(1);
   });

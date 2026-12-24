@@ -1,0 +1,287 @@
+"use client";
+
+import { Button } from "@weeklyreport/ui/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@weeklyreport/ui/components/ui/dropdown-menu";
+import { Check, ChevronDown } from "lucide-react";
+import type { JSX } from "react";
+
+import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
+import { useHydratedClient } from "../../../../shared/hooks/browser/use-hydrated-client";
+import { FoldedGroup } from "../../../../shared/ui/layout/folded-group";
+import type { WeeklyProductReport } from "../../../report-sections";
+import type { AccordionReviewContext, SubmissionFilter } from "../../../review";
+import {
+  buildProductList,
+  type ProductListModel,
+  type QuietProduct,
+  statusCountsText,
+} from "./product-list-model";
+import { ProductRow } from "./product-row";
+
+export const REPORT_CARD_CLASS =
+  "rounded-[var(--radius)] border border-[var(--card-surface-border)] bg-[var(--color-card)] px-4 py-2 md:px-5";
+
+const FILTERS = [
+  { value: "submitted", labelKey: "page.filterSubmitted" },
+  { value: "all", labelKey: "page.filterAll" },
+] as const;
+
+function FilterTrigger({
+  label,
+  disabled,
+}: {
+  readonly label: string;
+  readonly disabled: boolean;
+}) {
+  return (
+    <DropdownMenuTrigger asChild>
+      <Button
+        type="button"
+        variant="ghost"
+        size="touch"
+        disabled={disabled}
+        data-print-hide="true"
+        className="ml-auto text-compact font-semibold text-[var(--color-brand-accent)]"
+      >
+        {label}
+        <ChevronDown aria-hidden="true" className="size-4" />
+      </Button>
+    </DropdownMenuTrigger>
+  );
+}
+
+function FilterItem({
+  filter,
+  selected,
+  onChange,
+}: {
+  readonly filter: (typeof FILTERS)[number];
+  readonly selected: boolean;
+  readonly onChange: (next: SubmissionFilter) => void;
+}) {
+  const t = useTranslations("headReports");
+  return (
+    <DropdownMenuItem
+      aria-current={selected}
+      className="min-h-[var(--touch-target-min)] gap-2"
+      onSelect={() => onChange(filter.value)}
+    >
+      <Check aria-hidden="true" className={selected ? "size-4" : "invisible size-4"} />
+      {t(filter.labelKey)}
+    </DropdownMenuItem>
+  );
+}
+
+/** Which sections the list opens: the submitted ones or all of them. */
+export function SubmissionFilterMenu({
+  value,
+  onChange,
+}: {
+  readonly value: SubmissionFilter;
+  readonly onChange: (next: SubmissionFilter) => void;
+}): JSX.Element {
+  const t = useTranslations("headReports");
+  const hydrated = useHydratedClient();
+  const current = value === "all" ? t("page.filterAll") : t("page.filterSubmitted");
+  return (
+    <DropdownMenu>
+      <FilterTrigger label={current} disabled={!hydrated} />
+      <DropdownMenuContent align="end" aria-label={t("page.filterAria")}>
+        {FILTERS.map((filter) => (
+          <FilterItem
+            key={filter.value}
+            filter={filter}
+            selected={value === filter.value}
+            onChange={onChange}
+          />
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+interface ProductListCardProps {
+  readonly model: ProductListModel;
+  readonly includesDrafts: boolean;
+  /** Absent where the reader has no choice of sections. */
+  readonly filter:
+    | { readonly value: SubmissionFilter; readonly onChange: (next: SubmissionFilter) => void }
+    | undefined;
+  readonly focusedProductId: string | undefined;
+  readonly scrollTargetProductId: string | undefined;
+  readonly navigationEpochs: ReadonlyMap<string, number>;
+  readonly openContent: boolean;
+  readonly review: AccordionReviewContext | undefined;
+  readonly onOpenDraft: (productId: string) => void;
+}
+
+type RowState = Omit<ProductListCardProps, "model" | "includesDrafts" | "filter"> & {
+  /** Sets the anchors apart where one product stands under several leads. */
+  readonly rootPrefix?: string | undefined;
+  readonly cardLead?: string | undefined;
+};
+
+const PRODUCT_ANCHOR = "report-product-";
+
+function anchorOf(state: RowState, id: string): string {
+  return `${state.rootPrefix ?? PRODUCT_ANCHOR}${id}`;
+}
+
+function ModelRow({
+  row,
+  state,
+}: {
+  readonly row: ProductListModel["rows"][number];
+  readonly state: RowState;
+}) {
+  return (
+    <ProductRow
+      row={row}
+      rootId={anchorOf(state, row.id)}
+      cardLead={state.cardLead}
+      defaultOpen={state.focusedProductId === row.id || state.openContent}
+      highlighted={state.focusedProductId === row.id}
+      scrollIntoView={state.scrollTargetProductId === row.id}
+      navigationEpoch={state.navigationEpochs.get(row.id) ?? 0}
+      review={state.review}
+      onOpenDraft={state.onOpenDraft}
+    />
+  );
+}
+
+function QuietItem({
+  product,
+  state,
+}: {
+  readonly product: QuietProduct;
+  readonly state: RowState;
+}) {
+  return (
+    <li>
+      {product.row ? (
+        <ModelRow row={product.row} state={state} />
+      ) : (
+        <h3
+          id={anchorOf(state, product.id)}
+          tabIndex={-1}
+          className="m-0 scroll-mt-28 border-t border-[var(--color-border-subtle)] py-2.5 text-compact font-normal [overflow-wrap:anywhere] hyphens-auto focus-visible:outline-2 focus-visible:outline-[var(--color-ring)]"
+        >
+          {product.name}
+        </h3>
+      )}
+    </li>
+  );
+}
+
+function quietNames(products: readonly QuietProduct[], t: AppTranslator<"headReports">): string {
+  return products
+    .map(({ name, otherGroup }) => (otherGroup ? `${name} (${t("page.otherGroup")})` : name))
+    .join(", ");
+}
+
+function QuietList({
+  products,
+  state,
+}: {
+  readonly products: readonly QuietProduct[];
+  readonly state: RowState;
+}) {
+  return (
+    <ul>
+      {products.map((product) => (
+        <QuietItem key={product.id} product={product} state={state} />
+      ))}
+    </ul>
+  );
+}
+
+function QuietProducts({
+  products,
+  state,
+}: {
+  readonly products: readonly QuietProduct[];
+  readonly state: RowState;
+}) {
+  const t = useTranslations("headReports");
+  if (products.length === 0) return null;
+  const label = t("page.noRecords", { count: products.length });
+  const names = quietNames(products, t);
+  return (
+    <div className="border-t border-[var(--color-border-subtle)]">
+      {/* A folded group stays off paper; the names must not. */}
+      <p className="hidden text-compact print:block">{`${label} — ${names}`}</p>
+      <FoldedGroup
+        line
+        label={label}
+        detail={names}
+        defaultExpanded={products.some(({ id }) => id === state.focusedProductId)}
+        revealIds={products.map((product) => anchorOf(state, product.id))}
+      >
+        <QuietList products={products} state={state} />
+      </FoldedGroup>
+    </div>
+  );
+}
+
+const NO_EPOCHS: ReadonlyMap<string, number> = new Map();
+
+// A lead's card lists only what its sections hold, so no row waits for a draft.
+function noDraft(): void {
+  return undefined;
+}
+
+/** The products of one lead, as the rows of the product list. */
+export function ReportProducts({
+  reports,
+  ...state
+}: Omit<RowState, "navigationEpochs" | "onOpenDraft"> & {
+  readonly reports: readonly WeeklyProductReport[];
+}): JSX.Element {
+  const model = buildProductList({ portfolio: [], allProducts: reports, shownProducts: reports });
+  const rows = { ...state, navigationEpochs: NO_EPOCHS, onOpenDraft: noDraft };
+  return (
+    <>
+      {model.rows.map((row) => (
+        <ModelRow key={row.id} row={row} state={rows} />
+      ))}
+      <QuietProducts products={model.quiet} state={rows} />
+    </>
+  );
+}
+
+/** Every product of the report once: its status, one line of substance, its leads. */
+export function ProductListCard(props: ProductListCardProps): JSX.Element | null {
+  const t = useTranslations("headReports");
+  const { model, filter } = props;
+  // The filter stays even over an empty list: it is the way to the drafts.
+  if (model.total === 0 && !filter) return null;
+  const list = statusCountsText(
+    [...model.rows.map((row) => row.headline.status), ...model.quiet.map(({ status }) => status)],
+    t,
+  );
+  return (
+    <section className={REPORT_CARD_CLASS} data-feedback-anchor="report-products">
+      <div className="flex flex-wrap items-center gap-x-3 py-1">
+        <h2 className="text-lg font-semibold">{t("page.productsTitle", { count: model.total })}</h2>
+        <span className="text-compact text-[var(--color-muted-foreground)]">
+          {t(props.includesDrafts ? "page.statusesWithDrafts" : "page.statusesSubmitted", { list })}
+        </span>
+        {filter ? <SubmissionFilterMenu {...filter} /> : null}
+      </div>
+      {model.rows.map((row) => (
+        <ModelRow key={row.id} row={row} state={props} />
+      ))}
+      <QuietProducts products={model.quiet} state={props} />
+      {model.unbackedCount > 0 ? (
+        <p className="border-t border-[var(--color-border-subtle)] py-2 text-compact text-[var(--color-muted-foreground)]">
+          {t("page.unbacked", { count: model.unbackedCount })}
+        </p>
+      ) : null}
+    </section>
+  );
+}

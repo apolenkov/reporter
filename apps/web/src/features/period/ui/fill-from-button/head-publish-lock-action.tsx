@@ -1,8 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { Button } from "@weeklyreport/ui/components/ui/button";
-import { RefreshCw } from "lucide-react";
+import { ErrorState } from "@weeklyreport/ui/components/ui/data/states";
 import { type JSX, useContext } from "react";
 
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
@@ -18,34 +17,6 @@ import { PublishLockButton } from "../periods-tab/publish-lock-button";
 
 interface HeadPublishLockActionProps {
   readonly reportId: string;
-}
-
-function PublishStatusLoadError({
-  isRetrying,
-  onRetry,
-}: {
-  readonly isRetrying: boolean;
-  readonly onRetry: () => void;
-}) {
-  const t = useTranslations("leadPeriod");
-  return (
-    <div className="flex flex-wrap items-center gap-2">
-      <span role="alert" className="text-compact text-[var(--color-destructive)]">
-        {t("fillFrom.publishLoadFailed")}
-      </span>
-      <Button
-        type="button"
-        variant="destructive-outline"
-        size="sm"
-        aria-label={isRetrying ? undefined : t("fillFrom.retryLoadPublish")}
-        busy={isRetrying}
-        onClick={onRetry}
-      >
-        {!isRetrying && <RefreshCw aria-hidden="true" />}
-        {isRetrying ? t("fillFrom.retrying") : t("fillFrom.retryPublish")}
-      </Button>
-    </div>
-  );
 }
 
 function useWeeklyReportForPublish(reportId: string) {
@@ -91,6 +62,25 @@ function LoadedPublishLock({ data, mutations }: LoadedPublishLockProps) {
   );
 }
 
+function PublishLoadError({
+  query,
+}: {
+  readonly query: Pick<ReturnType<typeof useQuery>, "isFetching" | "refetch">;
+}) {
+  const t = useTranslations("leadPeriod");
+  return (
+    <ErrorState
+      size="compact"
+      title={t("fillFrom.publishLoadFailed")}
+      retryLabel={query.isFetching ? t("fillFrom.retrying") : t("fillFrom.retryLoadPublish")}
+      retrying={query.isFetching}
+      onRetry={() => {
+        void query.refetch().catch(() => undefined);
+      }}
+    />
+  );
+}
+
 export function HeadPublishLockAction({
   reportId,
 }: HeadPublishLockActionProps): JSX.Element | null {
@@ -107,14 +97,7 @@ export function HeadPublishLockAction({
   // still waits for its answer or shows a refusal.
   const hasOpenOutcome = mutations.isPublishOrReopenPending || mutations.failure !== undefined;
   if (weeklyQ.isError && !(weeklyQ.data && hasOpenOutcome)) {
-    return (
-      <PublishStatusLoadError
-        isRetrying={weeklyQ.isFetching}
-        onRetry={() => {
-          void weeklyQ.refetch().catch(() => undefined);
-        }}
-      />
-    );
+    return <PublishLoadError query={weeklyQ} />;
   }
   if (!weeklyQ.data || weeklyQ.data.status === "no-period") return null;
 

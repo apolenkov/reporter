@@ -8,8 +8,8 @@ import { buildDevLoginHref } from "../../shared/lib/auth/dev-login-href";
 // Fallback email when no last-role hint; keyed by DbRole (pre-session lookup).
 export { DEV_LOGIN_EMAIL_BY_ROLE as DEV_EMAIL_FOR_ROLE } from "@weeklyreport/shared";
 
-export function devLoginHref(role: DbRole, email: string): string {
-  return buildDevLoginHref(role, email, ROLE_HOME_PATH[role]);
+export function devLoginHref(role: DbRole, email: string, returnPath?: string | null): string {
+  return buildDevLoginHref(role, email, returnPath ?? ROLE_HOME_PATH[role]);
 }
 
 export const FALLBACK_REDIRECT = ROLE_HOME_PATH.head;

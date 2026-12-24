@@ -9,13 +9,16 @@ import { type JSX, type ReactNode, Suspense, useEffect, useReducer } from "react
 import { PulseBackground, PulseMark, Tagline } from "../../features/landing";
 import { useTranslations } from "../../i18n/provider";
 import { type LastRoleRecord, readLastRole } from "../../shared/lib/auth/last-role";
-import { rememberReturnTo, takeReturnTo } from "../../shared/lib/navigation/return-to";
+import {
+  rememberReturnTo,
+  takeReturnTo,
+  useForgetSignedIn,
+} from "../../shared/lib/navigation/return-to";
 import { sanitizeNext } from "../../shared/lib/navigation/safe-next";
 import { getScalarSearchParam } from "../../shared/lib/navigation/scalar-search-param";
 import { webEnv } from "../../shared/lib/runtime/web-env";
-import { SESSION_ENDED_REASON } from "../../shared/lib/trpc/trpc";
 import { useTRPC } from "../../shared/lib/trpc/trpc-context";
-import { LastRoleCard, PrimaryCta } from "../login-page-controls";
+import { LastRoleCard, PrimaryCta, ReturnNotice } from "../login-page-controls";
 import { defaultRedirectFor, getSessionRole } from "./login-page-roles";
 
 const AUTH_STUB = webEnv.authStub();
@@ -124,16 +127,6 @@ function LastRoleStatus({
   );
 }
 
-// Says why the reader is here instead of the page they asked for.
-function ReturnNotice({ sessionEnded }: { readonly sessionEnded: boolean }) {
-  const t = useTranslations("site");
-  return (
-    <p role="status" className="mb-5 text-sm text-foreground">
-      {sessionEnded ? t("login.sessionEnded") : t("login.returnAfterSignIn")}
-    </p>
-  );
-}
-
 function SessionCheckError({
   checking,
   onCheckAgain,
@@ -161,6 +154,7 @@ function SignInPanel({
   lastRole,
   lastRoleLoaded,
   ssoHref,
+  returnPath,
   notice,
   sessionProblem,
   onSignIn,
@@ -169,6 +163,7 @@ function SignInPanel({
   readonly lastRole: LastRoleRecord | null;
   readonly lastRoleLoaded: boolean;
   readonly ssoHref: string;
+  readonly returnPath: string | null;
   readonly notice: ReactNode;
   readonly sessionProblem: ReactNode;
   readonly onSignIn: () => void;
@@ -193,6 +188,7 @@ function SignInPanel({
           authStub={AUTH_STUB}
           lastRole={lastRole}
           ssoHref={ssoHref}
+          returnPath={returnPath}
           onSignIn={onSignIn}
         />
         {sessionProblem}
@@ -249,7 +245,9 @@ function LoginPageBody({ initialOrg }: LoginPageClientProps) {
 
   const stayOnLanding = getScalarSearchParam(searchParams, "stay") === "1";
   const requestedPath = sanitizeNext(getScalarSearchParam(searchParams, "next"), "") || null;
-  const sessionEnded = getScalarSearchParam(searchParams, "reason") === SESSION_ENDED_REASON;
+  const reason = getScalarSearchParam(searchParams, "reason");
+  // The developer sign-in answers with a session also without a cookie, so any answer counts there.
+  const signedOut = sessionQ.isSuccess && (AUTH_STUB || sessionRole === undefined);
 
   const { lastRole, lastRoleLoaded } = useLastRoleHint();
   useSessionRedirect({
@@ -259,6 +257,7 @@ function LoginPageBody({ initialOrg }: LoginPageClientProps) {
     homePath: defaultRedirectFor(sessionRole),
     stayOnLanding,
   });
+  useForgetSignedIn(signedOut && requestedPath === null);
 
   const ssoHref =
     requestedPath === null
@@ -273,7 +272,10 @@ function LoginPageBody({ initialOrg }: LoginPageClientProps) {
         lastRole={lastRole}
         lastRoleLoaded={lastRoleLoaded}
         ssoHref={ssoHref}
-        notice={requestedPath === null ? null : <ReturnNotice sessionEnded={sessionEnded} />}
+        returnPath={requestedPath}
+        notice={
+          requestedPath === null ? null : <ReturnNotice reason={reason} signedOut={signedOut} />
+        }
         sessionProblem={
           sessionQ.isError ? (
             <SessionCheckError

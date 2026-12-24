@@ -76,11 +76,6 @@
       "count": 1
     }
   },
-  "apps/web/src/features/admin/ui/setup/setup-steps.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
   "apps/web/src/features/admin/ui/use-products-tab-state/users-tab.tsx": {
     "max-lines-per-function": {
       "count": 2
@@ -98,7 +93,7 @@
   },
   "apps/web/src/features/dashboard/ui/reopen-requests-card/reopen-requests-paging.tsx": {
     "max-lines-per-function": {
-      "count": 2
+      "count": 1
     }
   },
   "apps/web/src/features/dashboard/ui/week-page/reopen-kpi-tile.tsx": {
@@ -176,27 +171,11 @@
   "apps/web/src/features/report-pages/ui/product/accordion-header.tsx": {
     "max-lines-per-function": {
       "count": 2
-    },
-    "sonarjs/cognitive-complexity": {
-      "count": 1
-    }
-  },
-  "apps/web/src/features/report-pages/ui/report-summary/no-updates-group.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "apps/web/src/features/report-pages/ui/weekly/weekly-report-content/weekly-report-content.tsx": {
-    "max-lines-per-function": {
-      "count": 2
-    },
-    "sonarjs/cognitive-complexity": {
-      "count": 1
     }
   },
   "apps/web/src/features/report-pages/ui/weekly/weekly-report-content/weekly-report-page-content.tsx": {
     "max-lines-per-function": {
-      "count": 3
+      "count": 1
     }
   },
   "apps/web/src/features/report-pages/ui/weekly/weekly-report-content/weekly-report-page-helpers.ts": {
@@ -218,11 +197,6 @@
   "apps/web/src/features/report-pages/ui/weekly/weekly-report-page-view/weekly-report-page-view.ts": {
     "max-lines-per-function": {
       "count": 2
-    }
-  },
-  "apps/web/src/features/report-pages/ui/weekly/weekly-report-page-view/weekly-report-page.head-labels.test.tsx": {
-    "max-params": {
-      "count": 1
     }
   },
   "apps/web/src/features/report-pages/ui/weekly/weekly-report-page/weekly-report-page.tsx": {
@@ -286,11 +260,6 @@
       "count": 2
     },
     "max-params": {
-      "count": 1
-    }
-  },
-  "apps/web/src/features/review/ui/section-verdict-control/submission-filter.tsx": {
-    "max-lines-per-function": {
       "count": 1
     }
   },

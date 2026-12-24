@@ -141,10 +141,8 @@ describe("report shell report-key transitions", () => {
   it("exposes a stable landmark for the loaded report body", () => {
     renderWeeklyReportPage(makeWeeklyReportData("open"));
 
-    const overview = document.querySelector('[data-layout-key="report-overview-band"]');
     const continuation = document.querySelector('[data-layout-key="report-body-continuation"]');
     expect(continuation).not.toBeNull();
-    expect(overview?.nextElementSibling).toBe(continuation);
     expect(continuation).toHaveAttribute("data-layout-stability", "position-width");
   });
 });

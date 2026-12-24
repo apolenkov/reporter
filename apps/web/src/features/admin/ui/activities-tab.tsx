@@ -88,6 +88,7 @@ export function ActivitiesTab({ groups, users, products }: ActivitiesTabProps): 
           <ActivitiesTable
             activeActivities={state.activeActivities}
             isFiltering={state.isFiltering}
+            onAdd={state.openAdd}
             archivedActivities={state.archivedActivities}
             groupNameById={groupNameById}
             users={users}

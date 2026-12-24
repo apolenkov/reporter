@@ -71,7 +71,7 @@
     "carryNothing": "Выбор не изменился — сохранять нечего.",
     "carryFailed": "Не сохранено: {items}. Выбор не сброшен. Проверьте связь и повторите сохранение.",
     "applyFailures": "Не удалось применить: {details}.",
-    "applyFailureRow": "{text} — {reason}",
+    "applyFailureRow": "{text} — {reason}",
     "applyFailureExists": "уже есть в разделе",
     "applyFailureStage": "не найден подходящий этап или продукт",
     "applyFailureMove": "позицию нельзя перенести",

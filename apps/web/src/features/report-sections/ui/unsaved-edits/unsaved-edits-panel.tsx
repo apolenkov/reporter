@@ -9,6 +9,7 @@ import type {
   UnsavedEditEntry,
   UnsavedEditsHandle,
 } from "../../model/autosave/unsaved-edits/use-unsaved-edits";
+import { useInlineEditUnloadGuard } from "../status-overview/use-inline-edit-unload-guard";
 import {
   describeUnsavedEdit,
   unsavedEditClipboardText,
@@ -178,16 +179,17 @@ function PanelActions({ unsaved }: PanelPartProps) {
   );
 }
 
-/** The author's edits that a newer version of the section replaced. */
-export function UnsavedEditsPanel({ unsaved }: PanelPartProps): JSX.Element {
+function PanelIntro({
+  unsaved,
+  titleId,
+  titleRef,
+}: PanelPartProps & {
+  readonly titleId: string;
+  readonly titleRef: RefObject<HTMLHeadingElement | null>;
+}) {
   const t = useTranslations("leadShell");
-  const titleId = useId();
-  const titleRef = useRef<HTMLHeadingElement>(null);
   return (
-    <section
-      aria-labelledby={titleId}
-      className="space-y-3 rounded-[var(--radius)] border border-[var(--color-status-at-risk-border)] bg-[var(--color-card)] p-4"
-    >
+    <>
       <h2
         id={titleId}
         ref={titleRef}
@@ -199,8 +201,30 @@ export function UnsavedEditsPanel({ unsaved }: PanelPartProps): JSX.Element {
       <p role="alert" className="text-sm text-[var(--color-foreground)]">
         {t(RELOAD_TEXT[unsaved.reload])}
       </p>
+    </>
+  );
+}
+
+/** The author's edits that a newer version of the section replaced. */
+export function UnsavedEditsPanel({ unsaved }: PanelPartProps): JSX.Element {
+  const t = useTranslations("leadShell");
+  const titleId = useId();
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  // The list lives in memory only, so leaving the page would drop it silently.
+  // Another view of the same report keeps it.
+  const leaveDialog = useInlineEditUnloadGuard(unsaved.entries.length > 0, {
+    keptOnPage: true,
+    description: t("unsavedEdits.leaveDescription"),
+  });
+  return (
+    <section
+      aria-labelledby={titleId}
+      className="space-y-3 rounded-[var(--radius)] border border-[var(--color-status-at-risk-border)] bg-[var(--color-card)] p-4"
+    >
+      <PanelIntro unsaved={unsaved} titleId={titleId} titleRef={titleRef} />
       <EditList unsaved={unsaved} titleRef={titleRef} />
       <PanelActions unsaved={unsaved} />
+      {leaveDialog}
     </section>
   );
 }

@@ -28,11 +28,11 @@ describe("localizeServerMessage", () => {
     ],
     [
       "Reopen window expired (48h after publication).",
-      "Окно повторного открытия истекло: прошло 48 ч после публикации.",
+      "Окно открытия заново истекло: прошло 48 ч после публикации.",
     ],
     [
       "Reopening published periods is disabled in Settings (allowReopenAfterPublish=false).",
-      "Повторное открытие опубликованных периодов отключено в настройках.",
+      "Открывать опубликованные периоды заново запрещено в настройках.",
     ],
     [
       "Detach all leads before moving the activity to another group.",
