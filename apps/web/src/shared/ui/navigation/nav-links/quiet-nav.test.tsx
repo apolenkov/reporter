@@ -108,7 +108,11 @@ describe("quiet header", () => {
     "takes no press on the %s menu button until the page script works",
     (appearance) => {
       const server = document.createElement("div");
-      server.innerHTML = renderToString(<NavBar appearance={appearance} />);
+      server.innerHTML = renderToString(
+        <QueryClientProvider client={new QueryClient()}>
+          <NavBar appearance={appearance} />
+        </QueryClientProvider>,
+      );
       const triggers = (root: HTMLElement) => [
         ...root.querySelectorAll('[aria-haspopup="dialog"][aria-expanded]'),
       ];
