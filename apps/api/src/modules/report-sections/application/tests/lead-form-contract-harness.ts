@@ -67,13 +67,16 @@ export const submittedSection: ReportSectionReadModel = {
 // Mock repository factory
 // ---------------------------------------------------------------------------
 
+/** The item count fillFromSection reports after copying a source section. */
+const COPIED_ITEM_COUNT = 5;
+
 function createWriteMocks() {
   return {
     resolvePlan: vi.fn(),
     restorePlan: vi.fn(),
     promotePlan: vi.fn(),
     revokeSectionSubmission: vi.fn().mockResolvedValue(undefined),
-    fillFromSection: vi.fn().mockResolvedValue(5),
+    fillFromSection: vi.fn().mockResolvedValue(COPIED_ITEM_COUNT),
     createReopenRequest: vi.fn().mockResolvedValue(undefined),
     revokeAllSubmitted: vi.fn().mockResolvedValue(0),
   };

@@ -5,7 +5,7 @@ import nodeTest from "eslint-node-test";
 import { DEFAULT_EXPORT_FILES } from "./budgets.ts";
 import { DESIGN_CLASS_RESTRICTIONS } from "./rules/design-classes.ts";
 import { testSyntaxPlugin } from "./rules/test-syntax.ts";
-import { NAMED_TEST_FILES, TEST_CONTOUR_IGNORES, TEST_SUPPORT_FILES } from "./test-contours.ts";
+import { NAMED_TEST_FILES, TEST_CONTOUR_IGNORES } from "./test-contours.ts";
 
 const reflectRestriction = {
   selector: "CallExpression[callee.object.name='Reflect'][callee.property.name='apply']",
@@ -155,8 +155,6 @@ export const overrideConfig: Linter.Config[] = [
       "vitest/prefer-to-be": "error",
     },
   },
-  // Fixture builders mirror the literal input values used by tests.
-  { files: [...TEST_SUPPORT_FILES], rules: { "@typescript-eslint/no-magic-numbers": "off" } },
   // The structure manifest lists the complete repository tree.
   { files: ["project-structure.config.ts"], rules: { "max-lines": "off" } },
   // Shared fixtures contain complete scenarios for integration tests.

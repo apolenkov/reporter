@@ -34,9 +34,11 @@ export const viewerSession: UserSession = {
   activeReportSectionId: null,
 };
 
+const HTTP_OK = 200;
+
 // Express Response stand-in: a Writable that records status, headers, body.
 export class MockResponse extends Writable {
-  statusCode = 200;
+  statusCode = HTTP_OK;
   headersSent = false;
   readonly headers: Record<string, string> = {};
   private readonly chunks: Buffer[] = [];

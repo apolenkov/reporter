@@ -1,9 +1,11 @@
 import type { Prisma, PrismaClient } from "@prisma/client";
 import type { DefaultArgs } from "@prisma/client/runtime/client";
-import type {
-  AuthorReportSectionReadModel,
-  DraftSavePayload,
-  ResolvePlanInput,
+import {
+  type AuthorReportSectionReadModel,
+  DAYS_PER_WEEK,
+  type DraftSavePayload,
+  MS_PER_DAY,
+  type ResolvePlanInput,
 } from "@weeklyreport/shared";
 
 import { expectDefined } from "../../../../test-utils/expect-defined.js";
@@ -226,13 +228,19 @@ export async function prepareOutcomeSource(
   };
 }
 
+/** Fixture weeks: the first outcome period starts 2026-04-07 UTC; month 3 is April. */
+const FIXTURE_WEEK_START = { year: 2026, month: 3, day: 7 } as const;
+/** A report period covers a full week: its end sits the last day after the start. */
+const PERIOD_END_DAY_OFFSET = DAYS_PER_WEEK - 1;
+
 export async function createOutcomePeriod(
   prisma: PrismaClient,
   testData: SeedTestData,
   weekOffset: number,
 ): Promise<OutcomePeriodFixture> {
-  const periodStart = new Date(Date.UTC(2026, 3, 7 + weekOffset * 7, 0, 0, 0));
-  const periodEnd = new Date(periodStart.getTime() + 6 * 86_400_000);
+  const { year, month, day } = FIXTURE_WEEK_START;
+  const periodStart = new Date(Date.UTC(year, month, day + weekOffset * DAYS_PER_WEEK, 0, 0, 0));
+  const periodEnd = new Date(periodStart.getTime() + PERIOD_END_DAY_OFFSET * MS_PER_DAY);
   return createPeriodSection(prisma, testData.lead.id, { periodStart, periodEnd });
 }
 

@@ -66,10 +66,15 @@ function snapshotProjects(section: AnalyticsSnapshotSection) {
   ];
 }
 
+/** Fabricated ids reuse the section id and replace its last three characters with the record kind. */
+const ID_KIND_REPLACED_CHARS = 4;
+/** Ordinals are three digits wide, as the generated ids are. */
+const ORDINAL_DIGITS = 3;
+
 function snapshotRisks(section: AnalyticsSnapshotSection) {
   return Array.from({ length: section.risks ?? 0 }, (_unused, index) => ({
-    id: `${section.sectionId.slice(0, -4)}1${String(index).padStart(3, "0")}`,
-    stableId: `${section.sectionId.slice(0, -4)}2${String(index).padStart(3, "0")}`,
+    id: `${section.sectionId.slice(0, -ID_KIND_REPLACED_CHARS)}1${String(index).padStart(ORDINAL_DIGITS, "0")}`,
+    stableId: `${section.sectionId.slice(0, -ID_KIND_REPLACED_CHARS)}2${String(index).padStart(ORDINAL_DIGITS, "0")}`,
     projectId: section.projectId,
     activityId: null,
     risk: `risk ${String(index)}`,

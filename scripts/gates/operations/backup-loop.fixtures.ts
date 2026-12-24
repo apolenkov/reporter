@@ -16,6 +16,10 @@ import { join, resolve } from "node:path";
 export const backupScript = resolve("deploy/postgres/backup-loop.sh");
 export const backupHealthScript = resolve("deploy/postgres/backup-health.sh");
 const fixtureCredential = "fixture-only";
+/** Mode for the command stubs so the shell can run them. */
+const EXECUTABLE_MODE = 0o755;
+/** A stubbed backup run that outlives this is the retry loop spinning; the timeout fails it. */
+const DEFAULT_SPAWN_TIMEOUT_MS = 500;
 export const writerLock = ".backup-writer.lock";
 export const fixtureRoots = new Set<string>();
 
@@ -38,7 +42,7 @@ export const writeCommandStub = (
 ): void => {
   const file = join(bin, name);
   writeFileSync(file, `#!/bin/sh\nprintf '%s\\n' '${name}' >> '${probeLog}'\n${body}\n`);
-  chmodSync(file, 0o755);
+  chmodSync(file, EXECUTABLE_MODE);
 };
 
 export interface BackupCommandStubs {
@@ -60,7 +64,7 @@ const installCommandStubs = (
   // Hosts such as macOS lack flock(1); a silent grant keeps call logs exact.
   // Tests that exercise the lock replace it through `additional`.
   writeFileSync(join(bin, "flock"), "#!/bin/sh\nexit 0\n");
-  chmodSync(join(bin, "flock"), 0o755);
+  chmodSync(join(bin, "flock"), EXECUTABLE_MODE);
   for (const [name, body] of Object.entries(commandStubs.additional ?? {})) {
     writeCommandStub(bin, probeLog, { name, body });
   }
@@ -110,7 +114,7 @@ export const createBackupFixture = (
     directory,
     environment,
     probeLog,
-    timeoutMs: commandStubs.timeoutMs ?? 500,
+    timeoutMs: commandStubs.timeoutMs ?? DEFAULT_SPAWN_TIMEOUT_MS,
   };
 };
 

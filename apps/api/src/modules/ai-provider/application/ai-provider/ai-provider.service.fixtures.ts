@@ -11,7 +11,10 @@ import type {
 import { AesGcmCredentialCodec } from "../../infrastructure/ai-provider/credential-codec.js";
 import { AI_PROVIDER_TEST_SUITE_VERSION } from "../../infrastructure/ai-provider-test.queue.js";
 
-const KEY = "a".repeat(64);
+/** 32 bytes of the test AES key spelled in hex, the shape the codec takes. */
+const KEY_HEX_LENGTH = 64;
+
+const KEY = "a".repeat(KEY_HEX_LENGTH);
 
 export const codec = new AesGcmCredentialCodec(KEY, 1);
 

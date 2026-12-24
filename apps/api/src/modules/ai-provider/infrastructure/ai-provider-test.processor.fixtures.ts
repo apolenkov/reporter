@@ -100,6 +100,8 @@ export const createRecordingLogger = (): {
   return { logger, entries };
 };
 
+const FAILED_JOB_ATTEMPTS = 3;
+
 // A failed-event job mirrors production delivery: the queue sets the BullMQ
 // job id to the execution id, attemptsStarted tracks every activation
 // (including stalled recoveries) and attemptsMade only finished attempts.
@@ -115,9 +117,9 @@ export const createFailedJob = (
   ({
     id: overrides.id ?? overrides.data?.executionId ?? jobData.executionId,
     data: overrides.data ?? jobData,
-    attemptsStarted: overrides.attemptsStarted ?? 3,
-    attemptsMade: overrides.attemptsMade ?? 3,
-    opts: overrides.opts ?? { attempts: 3 },
+    attemptsStarted: overrides.attemptsStarted ?? FAILED_JOB_ATTEMPTS,
+    attemptsMade: overrides.attemptsMade ?? FAILED_JOB_ATTEMPTS,
+    opts: overrides.opts ?? { attempts: FAILED_JOB_ATTEMPTS },
   }) as unknown as Job<AiProviderTestJobData>;
 
 // Lets a fire-and-forget failure hook settle before asserting zero writes.

@@ -2,6 +2,7 @@ import type { Job } from "bullmq";
 import { type Mock } from "vitest";
 
 import { type AppLogger, createNullLogger } from "../../lib/logger/logger.js";
+import type { SnapshotAdminService } from "../../modules/admin/index.js";
 import type { EnvConfig } from "../config/env.schema";
 import {
   type EmailReminderJobData,
@@ -11,7 +12,7 @@ import {
 /** The processor's trailing test-only dependencies, grouped for the fixture constructor. */
 export interface EmailReminderProcessorFixtureOptions {
   readonly env: EnvConfig;
-  readonly snapshot: ConstructorParameters<typeof ProductionEmailReminderProcessor>[3];
+  readonly snapshot: SnapshotAdminService;
   readonly logger?: AppLogger;
 }
 
@@ -33,10 +34,13 @@ export const STUB_ENV = {
   REDIS_PORT: 6379,
 } as EnvConfig;
 
+/** The attempt budget a mocked job carries unless the caller overrides it. */
+const DEFAULT_JOB_ATTEMPTS = 3;
+
 export function createMockJob(
   data: EmailReminderJobData,
   attemptsMade = 0,
-  attempts = 3,
+  attempts = DEFAULT_JOB_ATTEMPTS,
 ): Job<EmailReminderJobData> {
   return {
     data,

@@ -228,6 +228,10 @@ export async function openPeriodPicker(): Promise<void> {
   await assertAttribute("combobox", SELECT_REPORTING_PERIOD, EXPANDED);
 }
 
+/** The pinned native CLI swipes from this fixed viewport point; only it must lie inside the listbox. */
+const SWIPE_START_X = 200;
+const SWIPE_START_Y = 400;
+
 export async function swipeOpenPeriodListbox(direction: "left" | "right"): Promise<void> {
   await assertAttribute("combobox", SELECT_REPORTING_PERIOD, EXPANDED);
   const listbox = await roleRef("listbox", "Reporting period");
@@ -240,7 +244,10 @@ export async function swipeOpenPeriodListbox(direction: "left" | "right"): Promi
   // touchstart target for the whole gesture, so only the start point has to be
   // inside the listbox; its content-sized width may end before the swipe does.
   assert.ok(
-    x < 200 && x + width > 200 && y < 400 && y + height > 400,
+    x < SWIPE_START_X &&
+      x + width > SWIPE_START_X &&
+      y < SWIPE_START_Y &&
+      y + height > SWIPE_START_Y,
     `The native swipe must start inside the open period listbox: ${JSON.stringify({ x, y, width, height })}`,
   );
   await command(["swipe", direction, "100"]);

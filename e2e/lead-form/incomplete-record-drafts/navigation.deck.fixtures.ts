@@ -19,6 +19,7 @@ import {
 const EXIT_FULLSCREEN = "Exit slide show (Esc)";
 const ENTER_FULLSCREEN = "Show full screen";
 const ARIA_PRESSED = "aria-pressed";
+const HTTP_OK = 200;
 
 function record(value: unknown): Record<string, unknown> {
   assert.ok(typeof value === "object" && value !== null && !Array.isArray(value));
@@ -70,7 +71,7 @@ function assertNoForeignData(input: Record<string, unknown>): void {
 export async function assertOwnSavePayload(marker: string): Promise<void> {
   const requests = (await trackedRequests()).filter(
     ({ url, method, status }) =>
-      method === "POST" && status === 200 && url.includes("reports.saveDraft"),
+      method === "POST" && status === HTTP_OK && url.includes("reports.saveDraft"),
   );
   assert.ok(requests.length > 0, "A real draft-save POST must be acknowledged");
   for (const request of requests) {

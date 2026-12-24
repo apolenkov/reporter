@@ -9,10 +9,13 @@ function messagesUrl(): string {
   return `${mailpitBase()}/api/v1/messages`;
 }
 
+/** A Mailpit health probe waiting longer than this is a Mailpit that is not up. */
+const HEALTH_CHECK_TIMEOUT_MS = 2000;
+
 export async function isMailpitUp(): Promise<boolean> {
   try {
     const res = await fetch(messagesUrl(), {
-      signal: AbortSignal.timeout(2000),
+      signal: AbortSignal.timeout(HEALTH_CHECK_TIMEOUT_MS),
     });
     return res.ok;
   } catch {
@@ -70,10 +73,14 @@ async function findBeforeDeadline(
   return null;
 }
 
+/** Poll defaults: a message usually lands within three seconds, checked every tenth. */
+const DEFAULT_POLL_TIMEOUT_MS = 3000;
+const DEFAULT_POLL_INTERVAL_MS = 100;
+
 export async function pollForMessage(
   recipientEmail: string,
-  timeoutMs = 3000,
-  intervalMs = 100,
+  timeoutMs = DEFAULT_POLL_TIMEOUT_MS,
+  intervalMs = DEFAULT_POLL_INTERVAL_MS,
 ): Promise<MailpitMessage | null> {
   const deadline = Date.now() + timeoutMs;
   const controller = new AbortController();

@@ -136,10 +136,13 @@ export async function waitPlanFailure(name: "Resolve plan" | "Restore plan"): Pr
   return form.snapshot;
 }
 
+/** The maxlength the outcome-boundary textboxes carry. */
+const OUTCOME_MAX_LENGTH = 500;
+
 export async function fillOutcomeBoundary(label: string, prefix: string): Promise<string> {
   await waitText(label);
   assert.equal(await getAttr(await namedRef("textbox", label), "maxlength"), "500");
-  const boundary = prefix.padEnd(500, "x");
+  const boundary = prefix.padEnd(OUTCOME_MAX_LENGTH, "x");
   await fill(label, `${boundary}x`);
   assert.equal(await value(label), boundary);
   return boundary;

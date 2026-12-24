@@ -4,6 +4,9 @@ import { once } from "node:events";
 
 import { type Browser, createBrowser } from "./crawl/driver.ts";
 
+/** The page server prints its URL right away; waiting longer means it never came up. */
+const SERVER_URL_TIMEOUT_MS = 5000;
+
 /** Starts the page server and registers its shutdown; resolves to the server's loopback URL. */
 async function startPageServer(resources: AsyncDisposableStack, html: string): Promise<string> {
   const source = `import {createServer} from 'node:http';
@@ -23,7 +26,7 @@ async function startPageServer(resources: AsyncDisposableStack, html: string): P
     }
   });
   const received: readonly unknown[] = await once(server.stdout, "data", {
-    signal: AbortSignal.timeout(5000),
+    signal: AbortSignal.timeout(SERVER_URL_TIMEOUT_MS),
   });
   const [chunk] = received;
   const url = String(chunk).trim();
