@@ -35,31 +35,46 @@ function createAdminQueueLookup(
 
 type JobsPorts = ConstructorParameters<typeof JobsService>[1];
 
-function createReminderExecutionPorts(
+async function reminderExecutionExists(
   prisma: PrismaService,
-): Pick<JobsPorts, "reminderExecutionExists" | "reviveFailedReminderExecution"> {
-  return {
-    reminderExecutionExists: async (executionId) => {
-      const execution = await prisma.reminderExecution.findUnique({
-        where: { id: executionId },
-        select: { id: true },
-      });
-      return execution !== null;
-    },
-    reviveFailedReminderExecution: async (executionId) => {
-      // Only a terminal failure is revived; sent/pending rows are left alone,
-      // and the worker's pending-only CAS keeps a re-sent row idempotent.
-      await prisma.reminderExecution.updateMany({
-        where: { id: executionId, status: "failed" },
-        data: { status: "pending", error: null },
-      });
-    },
-  };
+  executionId: string,
+): Promise<boolean> {
+  const [execution, returnedSectionEmail] = await Promise.all([
+    prisma.reminderExecution.findUnique({
+      where: { id: executionId },
+      select: { id: true },
+    }),
+    prisma.returnedSectionEmail.findUnique({
+      where: { id: executionId },
+      select: { id: true },
+    }),
+  ]);
+  return execution !== null || returnedSectionEmail !== null;
+}
+
+async function reviveFailedReminderExecution(
+  prisma: PrismaService,
+  executionId: string,
+): Promise<void> {
+  // Only a terminal failure is revived; sent/pending rows are left alone,
+  // and the worker's pending-only CAS keeps a re-sent row idempotent.
+  await Promise.all([
+    prisma.reminderExecution.updateMany({
+      where: { id: executionId, status: "failed" },
+      data: { status: "pending", error: null },
+    }),
+    prisma.returnedSectionEmail.updateMany({
+      where: { id: executionId, status: "failed" },
+      data: { status: "pending", error: null },
+    }),
+  ]);
 }
 
 function createJobsPorts({ prisma, pdfExportService }: BootstrapJobsDeps): JobsPorts {
   return {
-    ...createReminderExecutionPorts(prisma),
+    reminderExecutionExists: (executionId) => reminderExecutionExists(prisma, executionId),
+    reviveFailedReminderExecution: (executionId) =>
+      reviveFailedReminderExecution(prisma, executionId),
     retryPdfExportGeneration: (input) => pdfExportService.retryExportGeneration(input),
     // Terminal rows are durable state: their generation's queue job may
     // already be pruned or removed, so the list is read from Postgres,

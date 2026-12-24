@@ -102,26 +102,43 @@ export function SavedRecords({
   );
 }
 
-/** The saved records of a week-page card: their toggle and their panel. */
-export function useUnitRecords({
-  unit,
-  panelId,
-  editing,
-  readOnly,
-  collapsed,
-  expand,
-}: {
+interface UnitRecordsArgs {
   readonly unit: StatusOverviewUnit;
   readonly panelId: string;
   readonly editing: boolean;
   readonly readOnly: boolean;
   readonly collapsed: boolean;
   readonly expand: () => void;
-}): {
+}
+
+interface UnitRecordsResult {
   readonly quiet: boolean;
   readonly toggle: JSX.Element | null;
   readonly panel: { readonly id: string; readonly open: boolean } | undefined;
-} {
+}
+
+interface RecordsToggleState {
+  readonly open: boolean;
+  readonly setOpen: (open: boolean) => void;
+  readonly collapsed: boolean;
+  readonly expand: () => void;
+}
+
+function recordsToggleHandler(state: RecordsToggleState): () => void {
+  return () => {
+    if (!state.collapsed) {
+      state.setOpen(!state.open);
+      return;
+    }
+    state.setOpen(true);
+    // Deferred: a link to a record also presses the collapse control, after this one.
+    queueMicrotask(state.expand);
+  };
+}
+
+/** The saved records of a week-page card: their toggle and their panel. */
+export function useUnitRecords(props: UnitRecordsArgs): UnitRecordsResult {
+  const { unit, panelId, editing, readOnly, collapsed, expand } = props;
   const t = useTranslations("leadOverview");
   const quiet = useOverviewLayout() === "week-page";
   const records = unit.records ?? [];
@@ -132,22 +149,13 @@ export function useUnitRecords({
     readOnly,
   });
   const id = `${panelId}-records`;
-  const onToggle = () => {
-    if (!collapsed) {
-      setOpen(!open);
-      return;
-    }
-    setOpen(true);
-    // Deferred: a link to a record also presses the collapse control, after this one.
-    queueMicrotask(expand);
-  };
   const toggle =
     quiet && records.length > 0 ? (
       <WeekRecordsToggle
         counts={recordCountsText(records, t)}
         panelId={id}
         open={open && !collapsed}
-        onToggle={onToggle}
+        onToggle={recordsToggleHandler({ open, setOpen, collapsed, expand })}
         readOnly={readOnly}
       />
     ) : null;

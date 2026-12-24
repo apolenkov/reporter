@@ -23,6 +23,7 @@ const SETTINGS: AppSettings = {
   defaultTimezone: "UTC",
   defaultReminderAudience: "lead-with-draft",
   notificationFromEmail: null,
+  notifyLeadOnReturnedSection: false,
 };
 
 function FieldsHarness() {
@@ -132,6 +133,14 @@ describe("NumberField", () => {
 });
 
 describe("PeriodBaseFields", () => {
+  it("labels the working days group with the shared field label", () => {
+    render(<FieldsHarness />);
+
+    const legend = screen.getByText("Working days");
+    expect(legend.tagName).toBe("LEGEND");
+    expect(legend).toHaveClass("text-compact", "font-semibold", "text-muted-foreground");
+  });
+
   it.each([
     ["Period length (days)", 1, 31],
     ["Default deadline days", 1, 30],

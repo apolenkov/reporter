@@ -69,6 +69,13 @@ const futureRule: AdminReminderView = {
   active: true,
 };
 
+const expectToggleBusy = (toggle: HTMLElement, busy: boolean) =>
+  busy ? expect(toggle).toBeDisabled() : expect(toggle).toBeEnabled();
+
+const expectAriaBusy = (control: HTMLElement, busy: boolean) => {
+  expect(control.getAttribute("aria-disabled")).toBe(busy ? "true" : null);
+};
+
 function renderTab(args?: {
   policies?: AdminReminderPolicyView[];
   derivedRulesByPolicyId?: Record<string, AdminReminderView[]>;
@@ -321,19 +328,13 @@ describe("RemindersTab — plain-language cards", () => {
         }
       };
       const assertRowBusy = (policy: AdminReminderPolicyView, busy: boolean) => {
-        const toggle = screen.getByTestId(`toggle-${policy.id}`);
-        if (busy) expect(toggle).toBeDisabled();
-        else expect(toggle).toBeEnabled();
-        const edit = screen.getByTestId(`edit-${policy.id}`);
-        if (busy) expect(edit).toHaveAttribute("aria-disabled", "true");
-        else expect(edit).not.toHaveAttribute("aria-disabled");
+        expectToggleBusy(screen.getByTestId(`toggle-${policy.id}`), busy);
+        expectAriaBusy(screen.getByTestId(`edit-${policy.id}`), busy);
         fireEvent.pointerDown(screen.getByTestId(`policy-menu-${policy.id}`), {
           button: 0,
           pointerType: "mouse",
         });
-        const remove = screen.getByTestId(`remove-${policy.id}`);
-        if (busy) expect(remove).toHaveAttribute("aria-disabled", "true");
-        else expect(remove).not.toHaveAttribute("aria-disabled", "true");
+        expectAriaBusy(screen.getByTestId(`remove-${policy.id}`), busy);
         fireEvent.keyDown(document, { key: "Escape" });
       };
 

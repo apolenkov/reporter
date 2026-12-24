@@ -18,13 +18,15 @@ with constant proportions whose text and spacing follow the scene width. In
 fullscreen at 1440×900 and 1920×1080 a slide MUST fit without vertical or horizontal
 scrolling. The report page MUST show the same layout under the strip. The deck MUST
 NOT use a smaller text size to fit more records and MUST NOT clip a record's text.
+The closing slide that lists the products without records is the one exception to the
+no-scrolling rule: it may scroll when the list is long.
 
 #### Scenario: Fullscreen at both meeting sizes
 
 - **GIVEN** a report with short records and with a risk whose text and impact have
   500 characters each
 - **WHEN** a reader steps through all slides in fullscreen at 1440×900 and 1920×1080
-- **THEN** no slide scrolls
+- **THEN** no product slide with records scrolls
 - **AND** every risk and decision shows its complete text
 
 #### Scenario: The report page shows the same slide
@@ -124,10 +126,11 @@ Every record of the product MUST appear on its slides exactly once.
 - **THEN** the next slide opens with the remaining risks
 - **AND** no risk is shortened or missing
 
-#### Scenario: A product without records
+#### Scenario: Products without records share one closing slide
 
-- **WHEN** a product has no records in the period
-- **THEN** it has one slide with its header and a line saying so
+- **WHEN** products have no records in the period
+- **THEN** they close the deck on one slide that names each of them
+- **AND** that slide may scroll when the list is long
 
 #### Scenario: Records that are counted but not submitted yet
 

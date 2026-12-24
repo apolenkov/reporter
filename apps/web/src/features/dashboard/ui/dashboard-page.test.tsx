@@ -253,6 +253,10 @@ describe("DashboardPage progressive readiness", () => {
       expect(row.firstElementChild).toHaveClass(...QUEUE_ROW_GRID_CLASS.split(" "));
       expect(row.querySelector('[class*="size-[var(--touch-target-min)]"]')).not.toBeNull();
     }
+    expect(skeleton).toHaveClass("@container", "px-3.5", "md:px-5");
+    expect(skeleton.querySelector("header")).not.toBeNull();
+    const blocked = screen.getByTestId("dashboard-blocked-loading");
+    expect(blocked.querySelectorAll("ul > li")).toHaveLength(3);
   });
 
   it("renders the weekly queue while optional activity freshness is pending", () => {

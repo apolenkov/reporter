@@ -40,7 +40,7 @@
     "restoreFailedToast": "Failed to restore report",
     "reviewUnavailableSection": "Review is unavailable for this section.",
     "reviewUnavailableReport": "Review is unavailable for this report.",
-    "documentTitle": "Week {week}, {range} · Summary report · {brand}"
+    "documentTitle": "Week {week}, {range} · {page} · {brand}"
   },
   "notices": {
     "loadFailedTitle": "Report could not be loaded",

@@ -3,7 +3,7 @@
 import { Ellipsis } from "lucide-react";
 import { type JSX, type ReactNode, type RefObject, useEffect, useRef } from "react";
 
-import { useTranslations } from "../../../../../i18n/provider";
+import { useTranslations } from "../../../../../../i18n/provider";
 
 export interface LeadWeekMoreMenuProps {
   readonly children: ReactNode;

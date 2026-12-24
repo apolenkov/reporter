@@ -1,18 +1,25 @@
 "use client";
 
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { type ComponentProps, type JSX, useMemo } from "react";
+import {
+  type QueryClient,
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+import { type ComponentProps, type JSX, type RefObject, useMemo } from "react";
 import { toast } from "sonner";
 
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { useFocusAfterRowRemoved } from "../../../../shared/hooks/browser/use-focus-after-row-removed";
-import { useKeyedNotes } from "../../../../shared/hooks/drafts/use-keyed-notes";
+import { type KeyedNotes, useKeyedNotes } from "../../../../shared/hooks/drafts/use-keyed-notes";
 import { mutationErrorMessage } from "../../../../shared/lib/errors/mutation-error-message";
 import { REOPEN_BLOCK_ID } from "../../../../shared/lib/navigation/dashboard-view-state";
 import {
   invalidateLeadForm,
   invalidateSubmissionDashboard,
 } from "../../../../shared/lib/query/cache-keys";
+import type { TRPCProxy } from "../../../../shared/lib/trpc/trpc";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
 import { DashboardPanelIssue } from "../dashboard-panel-state";
 import { ReopenRequestRow } from "../dashboard-source-slot/reopen-request-row";
@@ -24,6 +31,18 @@ import {
 
 type DashboardReopenRequest = ComponentProps<typeof ReopenRequestRow>["request"];
 type ReopenDecision = "approved" | "rejected";
+type ReopenRequestsListQuery = ComponentProps<typeof ReopenRequestsPaging>["listQuery"];
+
+function invalidateReopenQueries(queryClient: QueryClient, trpc: TRPCProxy) {
+  invalidateSubmissionDashboard(queryClient, trpc);
+  invalidateLeadForm(queryClient, trpc);
+  void queryClient
+    .invalidateQueries(trpc.admin.listReopenRequests.pathFilter())
+    .catch(() => undefined);
+  void queryClient
+    .invalidateQueries(trpc.admin.pendingReopenCount.pathFilter())
+    .catch(() => undefined);
+}
 
 function useRespondReopenRequest(onResolved: (id: string) => void) {
   const t = useTranslations("headDashboard");
@@ -48,14 +67,7 @@ function useRespondReopenRequest(onResolved: (id: string) => void) {
       // Invalidate on settled so stale/race outcomes refresh both the request
       // queue and the report projections that may have changed server-side.
       onSettled: () => {
-        invalidateSubmissionDashboard(queryClient, trpc);
-        invalidateLeadForm(queryClient, trpc);
-        void queryClient
-          .invalidateQueries(trpc.admin.listReopenRequests.pathFilter())
-          .catch(() => undefined);
-        void queryClient
-          .invalidateQueries(trpc.admin.pendingReopenCount.pathFilter())
-          .catch(() => undefined);
+        invalidateReopenQueries(queryClient, trpc);
       },
     }),
   );
@@ -74,34 +86,23 @@ interface ReopenRequestListProps {
   readonly pendingDecision: ReopenDecision | undefined;
 }
 
-function ReopenRequestList({
-  requests,
-  timeZone,
-  respondingId,
-  note,
-  onNoteChange,
-  onStartRespond,
-  onCancel,
-  onDecide,
-  isPending,
-  pendingDecision,
-}: ReopenRequestListProps) {
+function ReopenRequestList(props: ReopenRequestListProps) {
   return (
     <ul>
-      {requests.map((r) => (
+      {props.requests.map((r) => (
         <ReopenRequestRow
           key={r.id}
           request={r}
-          timeZone={timeZone}
-          isResponding={respondingId === r.id}
-          note={note}
-          onNoteChange={onNoteChange}
-          onStartRespond={() => onStartRespond(r.id)}
-          onCancel={onCancel}
-          onReject={() => onDecide(r.id, "rejected")}
-          onApprove={() => onDecide(r.id, "approved")}
-          isPending={isPending}
-          pendingDecision={pendingDecision}
+          timeZone={props.timeZone}
+          isResponding={props.respondingId === r.id}
+          note={props.note}
+          onNoteChange={props.onNoteChange}
+          onStartRespond={() => props.onStartRespond(r.id)}
+          onCancel={props.onCancel}
+          onReject={() => props.onDecide(r.id, "rejected")}
+          onApprove={() => props.onDecide(r.id, "approved")}
+          isPending={props.isPending}
+          pendingDecision={props.pendingDecision}
         />
       ))}
     </ul>
@@ -130,6 +131,22 @@ function ReopenRequestsIssue({
   );
 }
 
+interface ReopenRequestsFailureProps {
+  readonly error: unknown;
+  readonly refetch: () => Promise<unknown>;
+}
+
+function ReopenRequestsFailure(props: ReopenRequestsFailureProps) {
+  return (
+    <ReopenRequestsIssue
+      error={props.error}
+      onRetry={() => {
+        void props.refetch().catch(() => undefined);
+      }}
+    />
+  );
+}
+
 function ReopenRequestsHeader({ countLabel }: { readonly countLabel: string }) {
   const t = useTranslations("headDashboard");
   return (
@@ -140,11 +157,7 @@ function ReopenRequestsHeader({ countLabel }: { readonly countLabel: string }) {
   );
 }
 
-export function ReopenRequestsCard({
-  timeZone,
-}: {
-  readonly timeZone: string;
-}): JSX.Element | null {
+function useReopenRequestsCard() {
   const locale = useAppLocale();
   const t = useTranslations("headDashboard");
   const trpc = useTRPC();
@@ -167,51 +180,79 @@ export function ReopenRequestsCard({
   // queue, or on the page when that was the last request.
   const queueRef = useFocusAfterRowRemoved<HTMLElement>(requests.length);
   const respondMut = useRespondReopenRequest((id) => draft.clear(id));
+  const onDecide = (id: string, decision: ReopenDecision) => {
+    respondMut.mutate({ id, decision, note: draft.noteFor(id).trim() || undefined });
+  };
+  const countLabel = pendingCountLabel(countQuery, requests.length, locale);
+  const ariaLabel = t("reopen.regionAria");
+  return { draft, listQuery, onDecide, queueRef, requests, respondMut, countLabel, ariaLabel };
+}
 
-  if (listQuery.isPending) {
-    return <ReopenRequestsLoading />;
-  }
+interface ReopenRequestsQueueProps {
+  readonly queueRef: RefObject<HTMLElement | null>;
+  readonly ariaLabel: string;
+  readonly countLabel: string;
+  readonly requests: readonly DashboardReopenRequest[];
+  readonly timeZone: string;
+  readonly draft: KeyedNotes<string>;
+  readonly onDecide: (id: string, decision: ReopenDecision) => void;
+  readonly isPending: boolean;
+  readonly pendingDecision: ReopenDecision | undefined;
+  readonly listQuery: ReopenRequestsListQuery;
+}
 
-  if (listQuery.isError && requests.length === 0) {
-    return (
-      <ReopenRequestsIssue
-        error={listQuery.error}
-        onRetry={() => {
-          void listQuery.refetch().catch(() => undefined);
-        }}
-      />
-    );
-  }
-
-  // The card is a queue: render nothing when there is nothing to decide.
-  if (requests.length === 0) return null;
-
+function ReopenRequestsQueue({ queueRef, ...content }: ReopenRequestsQueueProps) {
   return (
     <section
       ref={queueRef}
       id={REOPEN_BLOCK_ID}
       tabIndex={-1}
       className="scroll-mt-4 rounded-[var(--radius-sm)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
-      aria-label={t("reopen.regionAria")}
+      aria-label={content.ariaLabel}
     >
-      <ReopenRequestsHeader countLabel={pendingCountLabel(countQuery, requests.length, locale)} />
-
+      <ReopenRequestsHeader countLabel={content.countLabel} />
       <ReopenRequestList
-        requests={requests}
-        timeZone={timeZone}
-        respondingId={draft.activeId}
-        note={draft.note}
-        onNoteChange={draft.setNote}
-        onStartRespond={draft.start}
-        onCancel={draft.cancel}
-        onDecide={(id, decision) =>
-          respondMut.mutate({ id, decision, note: draft.noteFor(id).trim() || undefined })
-        }
-        isPending={respondMut.isPending}
-        pendingDecision={respondMut.variables?.decision}
+        requests={content.requests}
+        timeZone={content.timeZone}
+        respondingId={content.draft.activeId}
+        note={content.draft.note}
+        onNoteChange={content.draft.setNote}
+        onStartRespond={content.draft.start}
+        onCancel={content.draft.cancel}
+        onDecide={content.onDecide}
+        isPending={content.isPending}
+        pendingDecision={content.pendingDecision}
       />
-
-      <ReopenRequestsPaging listQuery={listQuery} />
+      <ReopenRequestsPaging listQuery={content.listQuery} />
     </section>
+  );
+}
+
+export function ReopenRequestsCard(props: { readonly timeZone: string }): JSX.Element | null {
+  const summary = useReopenRequestsCard();
+  if (summary.listQuery.isPending) {
+    return <ReopenRequestsLoading />;
+  }
+  if (summary.listQuery.isError && summary.requests.length === 0) {
+    return (
+      <ReopenRequestsFailure error={summary.listQuery.error} refetch={summary.listQuery.refetch} />
+    );
+  }
+  // The card is a queue: render nothing when there is nothing to decide.
+  if (summary.requests.length === 0) return null;
+
+  return (
+    <ReopenRequestsQueue
+      queueRef={summary.queueRef}
+      ariaLabel={summary.ariaLabel}
+      countLabel={summary.countLabel}
+      requests={summary.requests}
+      timeZone={props.timeZone}
+      draft={summary.draft}
+      onDecide={summary.onDecide}
+      isPending={summary.respondMut.isPending}
+      pendingDecision={summary.respondMut.variables?.decision}
+      listQuery={summary.listQuery}
+    />
   );
 }

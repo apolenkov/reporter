@@ -63,6 +63,12 @@ function candidateToPeriod(
 
 type PeriodTarget = string | { readonly reportId: string; readonly locale?: AppLocale | undefined };
 
+export interface HeadPeriodsSource {
+  readonly active: WeeklyReportGetResponse | undefined;
+  readonly displayed: WeeklyReportGetResponse | undefined;
+  readonly target: PeriodTarget;
+}
+
 function readTarget(target: PeriodTarget): {
   readonly reportId: string;
   readonly locale: AppLocale;
@@ -112,9 +118,7 @@ function missingPeriods(
 // ids must be reportIds so the navigator's `p.id === pathReportId` match works.
 export function deriveHeadPeriods(
   historyEntries: readonly CompiledHistoryEntry[],
-  active: WeeklyReportGetResponse | undefined,
-  displayed: WeeklyReportGetResponse | undefined,
-  target: PeriodTarget,
+  { active, displayed, target }: HeadPeriodsSource,
 ): readonly ReportPeriod[] {
   const { reportId, locale } = readTarget(target);
   const activeData = activePeriodData(active);

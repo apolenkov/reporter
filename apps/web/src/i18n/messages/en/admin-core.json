@@ -70,7 +70,6 @@
     "activationAria": "{action} {name}",
     "activationBlockedAria": "{action} {name} (unavailable: {hint})",
     "selfActionHint": "You cannot deactivate or delete your own account. Ask another administrator.",
-    "deleteUser": "Delete user",
     "emptySearch": "No users match the search.",
     "empty": "No users yet.",
     "deleteTitle": "Delete user?",

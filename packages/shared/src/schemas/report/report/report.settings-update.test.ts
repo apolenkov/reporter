@@ -59,5 +59,9 @@ describe("appSettingsUpdateSchema", () => {
     expect(
       appSettingsUpdateSchema.parse({ notificationFromEmail: null }).notificationFromEmail,
     ).toBeNull();
+    expect(
+      appSettingsUpdateSchema.parse({ notifyLeadOnReturnedSection: true })
+        .notifyLeadOnReturnedSection,
+    ).toBe(true);
   });
 });

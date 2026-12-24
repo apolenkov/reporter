@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { readPackageStyleSource } from "../../../test-utils/package-style-source";
+import { readPackageStyleSource } from "../../../../test-utils/package-style-source";
 import { STAGE_COLOR_VARS, STAGE_ICONS, STAGE_ORDER, stageColorVar } from "./stage-presentation";
 
 const css = readPackageStyleSource();

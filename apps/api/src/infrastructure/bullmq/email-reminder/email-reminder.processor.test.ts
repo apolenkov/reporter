@@ -222,7 +222,7 @@ describe("EmailReminderProcessor.processJob", () => {
 
       await expect(
         (processor as unknown as ProcessorTestSeam).processJob(createMockJob(defaultJobData, 2, 3)),
-      ).rejects.toBe(smtpError);
+      ).rejects.toMatchObject({ message: UNKNOWN_ERROR_MESSAGE });
       expect(mockReminders.markReminderFailed).toHaveBeenCalledWith(
         "exec-1",
         UNKNOWN_ERROR_MESSAGE,
@@ -235,11 +235,11 @@ describe("EmailReminderProcessor.processJob", () => {
   // BullMQ attempt can re-claim. In processJob's catch the counter is
   // pre-increment; any value below `attempts` is non-terminal.
   it.each([
-    ["SMTP", new Error("SMTP connection refused")],
-    ["unstringifiable", Object.create(null) as object],
+    ["SMTP", new Error("SMTP connection refused"), "SMTP connection refused"],
+    ["unstringifiable", Object.create(null) as object, UNKNOWN_ERROR_MESSAGE],
   ])(
     "releases the claim when a non-final attempt has a %s dispatch failure",
-    async (_label, smtpError) => {
+    async (_label, smtpError, message) => {
       const mockReminders = createMockRemindersService();
       const mockEmail = createMockEmailService();
       mockEmail.sendMailMultipart.mockRejectedValue(smtpError);
@@ -250,9 +250,9 @@ describe("EmailReminderProcessor.processJob", () => {
       });
       const job = createMockJob(defaultJobData, 1, 3);
 
-      await expect((processor as unknown as ProcessorTestSeam).processJob(job)).rejects.toBe(
-        smtpError,
-      );
+      await expect(
+        (processor as unknown as ProcessorTestSeam).processJob(job),
+      ).rejects.toMatchObject({ message });
 
       expect(mockReminders.releaseExecutionClaim).toHaveBeenCalledWith("exec-1");
       expect(mockReminders.markReminderFailed).not.toHaveBeenCalled();

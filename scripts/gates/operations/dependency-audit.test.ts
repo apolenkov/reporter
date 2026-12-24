@@ -8,7 +8,7 @@ import { join } from "node:path";
 
 import { expect, onTestFinished, test } from "vitest";
 
-import { AGENT_BROWSER_VERSION } from "../../../e2e/setup/agent-browser-version.js";
+import { AGENT_BROWSER_VERSION } from "../../../e2e/setup/environment/agent-browser-version.js";
 
 // Control for the CI `dependency-scan` gate: `pnpm audit --audit-level high`
 // must exit nonzero for a high/critical advisory and for an unreachable

@@ -27,6 +27,27 @@ function isHeadRouteRole(role: UserSession["role"]): boolean {
   return role === "head" || role === "admin";
 }
 
+function reopenPrefetches(context: ServerQueryContext): Promise<void>[] {
+  const { admin } = context.trpc;
+  return [
+    prefetchServerQuery(context, admin.pendingReopenCount.queryOptions(undefined)),
+    prefetchServerInfiniteQuery(
+      context,
+      admin.listReopenRequests.infiniteQueryOptions(
+        { status: "pending" },
+        { getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined },
+      ),
+    ),
+    prefetchServerInfiniteQuery(
+      context,
+      admin.listReopenRequests.infiniteQueryOptions(
+        { status: "pending", limit: 100 },
+        { getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined },
+      ),
+    ),
+  ];
+}
+
 export async function prefetchDashboardScreen(context: ServerQueryContext): Promise<void> {
   const session = await prefetchAuthMe(context);
   if (!session || !isHeadRouteRole(session.role)) return;
@@ -35,6 +56,7 @@ export async function prefetchDashboardScreen(context: ServerQueryContext): Prom
     prefetchServerQuery(context, trpc.review.dashboard.queryOptions()),
     prefetchServerQuery(context, trpc.weeklyReport.get.queryOptions({})),
     prefetchServerQuery(context, trpc.activity.live.queryOptions()),
+    ...reopenPrefetches(context),
   ]);
 }
 

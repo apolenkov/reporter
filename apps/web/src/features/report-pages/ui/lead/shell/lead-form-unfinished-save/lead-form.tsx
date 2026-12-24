@@ -20,7 +20,7 @@ import {
   LeadFormStaleNotice,
 } from "../lead-form-load-error";
 import { LeadFormLoaded } from "../lead-form-loaded-inputs/lead-form-loaded";
-import { LeadFormSkeleton } from "../lead-form-loaded-inputs/lead-form-skeleton";
+import { LeadFormSkeleton } from "../lead-form-loaded-inputs/skeletons/lead-form-skeleton";
 import { LeadFormUnavailable } from "../lead-form-unavailable";
 import { LeadSlidesLoadError } from "../lead-slides-load-error";
 import { LeadStatusOverview } from "../lead-status-overview-2/lead-status-overview";

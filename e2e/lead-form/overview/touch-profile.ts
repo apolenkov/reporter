@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 
-import { E2E_BASE_URL } from "../../setup/base-url.js";
+import { E2E_BASE_URL } from "../../setup/environment/base-url.js";
 import { command } from "../browser.js";
 
 type CdpResult = Record<string, unknown>;

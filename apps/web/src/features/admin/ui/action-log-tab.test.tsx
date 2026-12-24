@@ -89,7 +89,7 @@ describe("ActionLogTab pagination", () => {
     expect(tableRegion).not.toHaveAccessibleDescription();
     expect(tableRegion.querySelector("table")).toHaveClass("w-full");
 
-    await user.type(screen.getByRole("searchbox", { name: "Search action log" }), "alice");
+    await user.type(screen.getByRole("searchbox", { name: "Search actions" }), "alice");
     expect(await screen.findByText("1 loaded")).toBeInTheDocument();
     expect(screen.getByText("Alice Ivanova")).toBeInTheDocument();
     expect(screen.queryByText("unknown-id")).toBeNull();
@@ -114,7 +114,7 @@ describe("ActionLogTab pagination", () => {
     const user = userEvent.setup();
 
     expect(await screen.findByText("2 loaded")).toBeInTheDocument();
-    await user.type(screen.getByRole("searchbox", { name: "Search action log" }), "Saved user");
+    await user.type(screen.getByRole("searchbox", { name: "Search actions" }), "Saved user");
 
     await waitFor(
       () => {
@@ -139,7 +139,7 @@ describe("ActionLogTab pagination", () => {
     const user = userEvent.setup();
 
     expect(await screen.findByText("1 loaded")).toBeInTheDocument();
-    const search = screen.getByRole("searchbox", { name: "Search action log" });
+    const search = screen.getByRole("searchbox", { name: "Search actions" });
     await user.type(search, "alice");
     expect(list).toHaveBeenCalledTimes(1);
     await waitFor(
@@ -164,7 +164,7 @@ describe("ActionLogTab pagination", () => {
     expect(await screen.findByText("first-user")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Details: show" }));
     expect(screen.getByRole("region", { name: "Action details for first" })).toBeInTheDocument();
-    const search = screen.getByRole("searchbox", { name: "Search action log" });
+    const search = screen.getByRole("searchbox", { name: "Search actions" });
     expect(search).toHaveProperty("maxLength", 100);
 
     await user.type(search, "first");
@@ -190,7 +190,7 @@ describe("ActionLogTab pagination", () => {
     const user = userEvent.setup();
 
     expect(await screen.findByText("1 loaded")).toBeInTheDocument();
-    const search = screen.getByRole("searchbox", { name: "Search action log" });
+    const search = screen.getByRole("searchbox", { name: "Search actions" });
     await user.type(search, "stale");
     await waitFor(
       () => {
@@ -238,7 +238,7 @@ describe("ActionLogTab pagination", () => {
     const user = userEvent.setup();
 
     expect(await screen.findByText("20 loaded · more available")).toBeInTheDocument();
-    const search = screen.getByRole("searchbox", { name: "Search action log" });
+    const search = screen.getByRole("searchbox", { name: "Search actions" });
 
     await user.type(search, "matching-user");
     await waitFor(
@@ -342,7 +342,7 @@ describe("ActionLogTab filters", () => {
     const user = userEvent.setup();
 
     expect(await screen.findByText("2 loaded")).toBeInTheDocument();
-    await user.type(screen.getByRole("searchbox", { name: "Search action log" }), "second");
+    await user.type(screen.getByRole("searchbox", { name: "Search actions" }), "second");
     await waitFor(
       () => {
         expect(nav.replace).toHaveBeenLastCalledWith("/admin?actionQuery=second", {

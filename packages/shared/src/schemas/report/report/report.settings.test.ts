@@ -14,6 +14,7 @@ const validSettings = () => ({
   defaultTimezone: "Europe/Moscow",
   defaultReminderAudience: "lead-with-draft" as const,
   notificationFromEmail: null,
+  notifyLeadOnReturnedSection: false,
   deadlineTime: "18:00",
   allowReopenAfterPublish: true,
   reopenWindowHours: 72,
@@ -172,6 +173,26 @@ describe("appSettingsSchema", () => {
         notificationFromEmail: "not-an-email",
       }).success,
     ).toBe(false);
+  });
+
+  it("accepts the returned-section notification flag as a boolean", () => {
+    expect(
+      appSettingsSchema.safeParse({
+        ...validSettings(),
+        notifyLeadOnReturnedSection: true,
+      }).success,
+    ).toBe(true);
+    expect(
+      appSettingsSchema.safeParse({
+        ...validSettings(),
+        notifyLeadOnReturnedSection: "yes",
+      }).success,
+    ).toBe(false);
+  });
+
+  it("requires the returned-section notification flag, which has its default in the database", () => {
+    const settings = { ...validSettings(), notifyLeadOnReturnedSection: undefined };
+    expect(appSettingsSchema.safeParse(settings).success).toBe(false);
   });
 
   it("rejects unknown defaultReminderAudience", () => {

@@ -63,6 +63,23 @@ function FieldLabel({
   );
 }
 
+type FieldGroupProps = Readonly<{
+  label: React.ReactNode;
+  hint?: React.ReactNode;
+  children: React.ReactNode;
+}>;
+
+/** A named group of controls, such as radios, with the same label style as Field. */
+export function FieldGroup({ label, hint, children }: FieldGroupProps): React.JSX.Element {
+  return (
+    <fieldset className="flex min-w-0 flex-col gap-1">
+      <legend className="text-compact font-semibold text-muted-foreground">{label}</legend>
+      {children}
+      {hint ? <div className="text-compact text-muted-foreground">{hint}</div> : null}
+    </fieldset>
+  );
+}
+
 type FieldMessagesProps = Pick<FieldProps, "hint" | "error"> &
   Readonly<{ hintId: string | undefined; errorId: string | undefined }>;
 

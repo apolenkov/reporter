@@ -13,12 +13,13 @@ import { makeReportSectionFixture } from "../../../../test-utils/report-section-
 import { useLeadSlidesData } from "./use-lead-slides-data";
 
 const buildLeadDeckModelMock = vi.hoisted(() =>
-  vi.fn((section: unknown, foreignHealth: unknown, foreignContent: unknown, locale: string) => ({
-    section,
-    foreignHealth,
-    foreignContent,
-    locale,
-  })),
+  vi.fn(
+    (
+      section: unknown,
+      foreignContent: unknown,
+      context: { readonly foreignHealth: unknown; readonly locale: string },
+    ) => ({ section, foreignContent, ...context }),
+  ),
 );
 
 const { byPeriodInputMock, navigation } = vi.hoisted(() => ({
@@ -267,9 +268,8 @@ describe("useLeadSlidesData report-key transitions", () => {
       expect.objectContaining({
         reportSectionId: "10000000-0000-4000-8000-000000000003",
       }),
-      [],
       foreignContent,
-      "en",
+      { foreignHealth: [], locale: "en" },
     );
 
     rendered.rerender({ visibilityMode: "mine" });
@@ -284,8 +284,7 @@ describe("useLeadSlidesData report-key transitions", () => {
         reportSectionId: "10000000-0000-4000-8000-000000000003",
       }),
       [],
-      [],
-      "en",
+      { foreignHealth: [], locale: "en" },
     );
   });
 

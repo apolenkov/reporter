@@ -1,0 +1,226 @@
+"use client";
+
+import type { JSX } from "react";
+
+import { useTranslations } from "../../../../../i18n/provider";
+import { PlusIcon } from "../../../../../shared/ui/icons/action-icons";
+import {
+  TabCountParts,
+  TabFilter,
+  TabHeader,
+  TabPrimaryButton,
+  TabSearch,
+} from "../../../../../shared/ui/tabs/tab-header";
+import type { ProductFilterOption } from "../../use-products-tab-state/use-product-filters";
+
+interface UnassignedFilterProps {
+  readonly unassignedOnly: boolean;
+  readonly stagesLoading: boolean;
+  readonly onChange: (next: boolean) => void;
+}
+
+function UnassignedFilter(props: UnassignedFilterProps) {
+  const t = useTranslations("adminCore");
+  return (
+    <div className="flex min-w-0 flex-col gap-1">
+      <TabFilter
+        value={props.unassignedOnly ? "unassigned" : "all"}
+        onChange={(value) => props.onChange(value === "unassigned")}
+        options={[
+          { value: "all", label: t("products.filterAllUnassigned") },
+          { value: "unassigned", label: t("products.filterUnassigned") },
+        ]}
+        testId="products-unassigned-filter"
+        ariaLabel={t("products.filterUnassignedAria")}
+        disabled={props.stagesLoading}
+        ariaDescribedBy={props.stagesLoading ? "products-unassigned-filter-hint" : undefined}
+      />
+      {props.stagesLoading ? (
+        <span
+          id="products-unassigned-filter-hint"
+          className="text-compact text-[var(--color-muted-foreground)]"
+        >
+          {t("products.filterUnassignedLoading")}
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
+interface GroupFilterProps {
+  readonly value: string;
+  readonly options: readonly ProductFilterOption[];
+  readonly onChange: (next: string) => void;
+}
+
+function GroupFilter({ value, options, onChange }: GroupFilterProps) {
+  const t = useTranslations("adminCore");
+  const selectOptions = [
+    { value: "all", label: t("products.filterAllGroups") },
+    ...options.map((group) => ({ value: group.id, label: group.name })),
+  ];
+  return (
+    <TabFilter
+      value={value}
+      onChange={onChange}
+      options={selectOptions}
+      testId="products-group-filter"
+      ariaLabel={t("products.filterGroupAria")}
+    />
+  );
+}
+
+interface LeadFilterProps {
+  readonly value: string;
+  readonly options: readonly ProductFilterOption[];
+  readonly onChange: (next: string) => void;
+}
+
+function LeadFilter({ value, options, onChange }: LeadFilterProps) {
+  const t = useTranslations("adminCore");
+  const selectOptions = [
+    { value: "all", label: t("products.filterAllLeads") },
+    ...options.map((lead) => ({ value: lead.id, label: lead.name })),
+  ];
+  return (
+    <TabFilter
+      value={value}
+      onChange={onChange}
+      options={selectOptions}
+      testId="products-lead-filter"
+      ariaLabel={t("products.filterLeadAria")}
+    />
+  );
+}
+
+interface ProductsTabCountProps {
+  readonly activeCount: number;
+  readonly archivedCount: number;
+}
+
+function ProductsTabCount({ activeCount, archivedCount }: ProductsTabCountProps) {
+  const t = useTranslations("adminCore");
+  return (
+    <TabCountParts
+      parts={[
+        t("products.countActive", { activeCount }),
+        t("products.countArchived", { archivedCount }),
+      ]}
+    />
+  );
+}
+
+interface ProductsSearchProps {
+  readonly value: string;
+  readonly onChange: (next: string) => void;
+}
+
+function ProductsSearch({ value, onChange }: ProductsSearchProps) {
+  const t = useTranslations("adminCore");
+  return (
+    <TabSearch
+      value={value}
+      onChange={onChange}
+      placeholder={t("products.filterPlaceholder")}
+      testId="products-local-search"
+      ariaLabel={t("products.filterAria")}
+    />
+  );
+}
+
+interface ProductsAddButtonProps {
+  readonly onAdd: () => void;
+}
+
+function ProductsAddButton({ onAdd }: ProductsAddButtonProps) {
+  const t = useTranslations("adminCore");
+  return (
+    <TabPrimaryButton
+      label={t("products.add")}
+      ariaLabel={t("products.addAria")}
+      icon={<PlusIcon />}
+      onClick={onAdd}
+    />
+  );
+}
+
+interface ProductsTabFiltersProps {
+  readonly unassignedOnly: boolean;
+  readonly stagesLoading: boolean;
+  readonly onUnassignedOnlyChange: (next: boolean) => void;
+  readonly groupFilter: string;
+  readonly groupOptions: readonly ProductFilterOption[];
+  readonly onGroupFilterChange: (next: string) => void;
+  readonly leadFilter: string;
+  readonly leadOptions: readonly ProductFilterOption[];
+  readonly onLeadFilterChange: (next: string) => void;
+}
+
+function ProductsTabFilters(props: ProductsTabFiltersProps) {
+  return (
+    <>
+      <UnassignedFilter
+        unassignedOnly={props.unassignedOnly}
+        stagesLoading={props.stagesLoading}
+        onChange={props.onUnassignedOnlyChange}
+      />
+      <GroupFilter
+        value={props.groupFilter}
+        options={props.groupOptions}
+        onChange={props.onGroupFilterChange}
+      />
+      <LeadFilter
+        value={props.leadFilter}
+        options={props.leadOptions}
+        onChange={props.onLeadFilterChange}
+      />
+    </>
+  );
+}
+
+export interface ProductsTabHeaderProps {
+  readonly activeCount: number;
+  readonly archivedCount: number;
+  readonly localSearch: string;
+  readonly onLocalSearchChange: (next: string) => void;
+  readonly filtersActiveCount: number;
+  readonly unassignedOnly: boolean;
+  readonly onUnassignedOnlyChange: (next: boolean) => void;
+  readonly groupFilter: string;
+  readonly groupOptions: readonly ProductFilterOption[];
+  readonly onGroupFilterChange: (next: string) => void;
+  readonly leadFilter: string;
+  readonly leadOptions: readonly ProductFilterOption[];
+  readonly onLeadFilterChange: (next: string) => void;
+  readonly stagesLoading: boolean;
+  readonly onAdd: () => void;
+}
+
+export function ProductsTabHeader(props: ProductsTabHeaderProps): JSX.Element {
+  const t = useTranslations("adminCore");
+  return (
+    <TabHeader
+      title={t("products.title")}
+      description={t("products.description")}
+      count={
+        <ProductsTabCount activeCount={props.activeCount} archivedCount={props.archivedCount} />
+      }
+      filters={
+        <ProductsTabFilters
+          unassignedOnly={props.unassignedOnly}
+          stagesLoading={props.stagesLoading}
+          onUnassignedOnlyChange={props.onUnassignedOnlyChange}
+          groupFilter={props.groupFilter}
+          groupOptions={props.groupOptions}
+          onGroupFilterChange={props.onGroupFilterChange}
+          leadFilter={props.leadFilter}
+          leadOptions={props.leadOptions}
+          onLeadFilterChange={props.onLeadFilterChange}
+        />
+      }
+      filtersActiveCount={props.filtersActiveCount}
+      search={<ProductsSearch value={props.localSearch} onChange={props.onLocalSearchChange} />}
+      actions={<ProductsAddButton onAdd={props.onAdd} />}
+    />
+  );
+}

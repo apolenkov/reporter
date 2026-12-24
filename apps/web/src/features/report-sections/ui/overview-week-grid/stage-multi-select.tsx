@@ -4,7 +4,7 @@ import { Checkbox } from "@weeklyreport/ui/components/ui/forms/controls";
 import type { JSX } from "react";
 
 import { type AppTranslator, useAppLocale, useTranslations } from "../../../../i18n/provider";
-import { stageDisplayName } from "../../../../shared/lib/format/stage-label";
+import { stageDisplayName } from "../../../../shared/lib/format/stage/stage-label";
 import { AlertTriangleIcon, RemoveIcon } from "../stage/stage-scope-icons";
 
 interface StageMultiSelectProps {

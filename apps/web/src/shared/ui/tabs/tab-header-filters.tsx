@@ -89,7 +89,7 @@ export function HeaderFilters({
   return (
     <div className="flex flex-wrap items-center gap-2 sm:flex-row sm:flex-wrap sm:items-end sm:gap-3">
       {isShown(search) ? (
-        <div className="min-w-0 grow basis-40 sm:w-auto sm:flex-none">{search}</div>
+        <div className="min-w-0 grow basis-56 sm:w-auto sm:flex-none">{search}</div>
       ) : null}
       {hasFilters ? <CollapsibleFilters {...panel} filters={filters} onToggle={toggle} /> : null}
     </div>

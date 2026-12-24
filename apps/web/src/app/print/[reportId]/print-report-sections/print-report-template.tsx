@@ -121,6 +121,7 @@ export function PrintReportTemplate({
 }: PrintReportTemplateProps): JSX.Element {
   const view = mapWeeklyReport(data, locale);
   const activityReports = buildPrintActivityReports(data.leadSections, locale);
+  const includesDrafts = data.leadSections.some((section) => section.status !== "submitted");
   return (
     <>
       <PrintReportStyles />
@@ -133,7 +134,7 @@ export function PrintReportTemplate({
         <PrintHeading view={view} data={data} organizationName={organizationName} locale={locale} />
         <PrintSummary data={data} view={view} activityReports={activityReports} locale={locale} />
         <PrintRecordOmissionNotice summary={data.recordOmissions} locale={locale} />
-        <PrintPortfolioOverview view={view} locale={locale} />
+        <PrintPortfolioOverview view={view} includesDrafts={includesDrafts} locale={locale} />
         <PrintProductReports view={view} locale={locale} />
         <PrintActivityReports reports={activityReports} locale={locale} />
         <PrintGeneratedFooter timeZone={data.organizationTimeZone ?? "UTC"} locale={locale} />

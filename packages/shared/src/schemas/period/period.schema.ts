@@ -166,6 +166,8 @@ const appSettingsObjectSchema = z.object({
   // ---- Notifications knobs --------------------------------------------
   // Nullable email; `''` is rejected (admins can clear by sending null).
   notificationFromEmail: z.union([z.email().max(MAX_EMAIL_LENGTH), z.null()]),
+  // Opt-in letter to a section lead when a reviewer returns the section.
+  notifyLeadOnReturnedSection: z.boolean(),
   // ---- Period-cycle knobs ---------------------------------------------
   // Publish/reopen gating + period-creation deadline default. All fields
   // below have live consumers.

@@ -2,15 +2,13 @@
 
 import type { AppSettings } from "@weeklyreport/shared";
 import { Checkbox, Input } from "@weeklyreport/ui/components/ui/forms/controls";
-import { Field } from "@weeklyreport/ui/components/ui/forms/field";
+import { Field, FieldGroup } from "@weeklyreport/ui/components/ui/forms/field";
 import type { ReactNode } from "react";
 import { type JSX, useState } from "react";
 
 import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
 import { type IntegerBounds, parseIntegerInBounds } from "./settings-periods-fields-base-helpers";
 
-const FIELD_LABEL_CLASS = "mb-1 block text-sm font-medium text-[var(--color-foreground)]";
-const FIELD_HINT_CLASS = "mt-1 text-compact text-[var(--color-muted-foreground)]";
 const TOGGLE_CARD_CLASS =
   "flex items-start gap-3 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-card)] p-3 text-sm text-[var(--color-foreground)]";
 
@@ -158,8 +156,7 @@ export function WorkingDaysField({
 }): JSX.Element {
   const t = useTranslations("adminPeriod");
   return (
-    <fieldset>
-      <legend className={FIELD_LABEL_CLASS}>{t("settings.workingDaysLegend")}</legend>
+    <FieldGroup label={t("settings.workingDaysLegend")} hint={t("settings.workingDaysHint")}>
       <div className="flex flex-col gap-2">
         {WORKING_DAY_VALUES.map((option) => (
           <WorkingDayOption
@@ -170,7 +167,6 @@ export function WorkingDaysField({
           />
         ))}
       </div>
-      <p className={FIELD_HINT_CLASS}>{t("settings.workingDaysHint")}</p>
-    </fieldset>
+    </FieldGroup>
   );
 }

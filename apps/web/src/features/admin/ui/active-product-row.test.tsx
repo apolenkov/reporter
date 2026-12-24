@@ -137,6 +137,8 @@ describe("ActiveProductRow controls", () => {
     const action = screen.getByRole("button", { name: `Edit ${product.name}` });
 
     expect(title.parentElement).toContainElement(meta);
+    // Narrow enough to stay beside the expand button on a 320px screen.
+    expect(title.parentElement).toHaveClass("grow", "basis-32");
     expect(title.parentElement).not.toContainElement(action);
     expect(action.closest("div.flex-col")).toHaveClass("flex-col", "md:flex-row");
     expect(meta.parentElement).toHaveClass("flex-wrap");

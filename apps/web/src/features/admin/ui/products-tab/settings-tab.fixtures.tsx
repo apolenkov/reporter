@@ -31,6 +31,18 @@ export function buildProxy(): { proxy: TRPCProxy; captured: Record<string, Captu
   ]);
 }
 
+// Top-level so its PascalCase name obeys the naming rule; the per-call
+// QueryClient arrives as a prop.
+function SettingsProviders({
+  qc,
+  children,
+}: {
+  readonly qc: QueryClient;
+  readonly children: ReactNode;
+}) {
+  return <QueryClientProvider client={qc}>{children}</QueryClientProvider>;
+}
+
 export function renderSettings(
   proxy: ReturnType<typeof buildProxy>["proxy"],
   settingsOverride?: Partial<AppSettings>,
@@ -39,16 +51,12 @@ export function renderSettings(
     defaultOptions: { queries: { retry: false, gcTime: 0 } },
   });
 
-  function Wrapper({ children }: { readonly children: ReactNode }) {
-    return <QueryClientProvider client={qc}>{children}</QueryClientProvider>;
-  }
-
   const renderView = () => (
-    <Wrapper>
+    <SettingsProviders qc={qc}>
       <TRPCProxyContext.Provider value={proxy}>
         <SettingsTab settings={{ ...baseSettings, ...settingsOverride }} />
       </TRPCProxyContext.Provider>
-    </Wrapper>
+    </SettingsProviders>
   );
   const view = render(renderView());
 
@@ -74,4 +82,5 @@ export const baseSettings: AppSettings = {
   defaultTimezone: "Europe/Moscow",
   defaultReminderAudience: "lead-with-draft",
   notificationFromEmail: null,
+  notifyLeadOnReturnedSection: false,
 };

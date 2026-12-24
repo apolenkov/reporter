@@ -3,23 +3,23 @@
 import Link from "next/link";
 import { type JSX, type ReactNode, useId } from "react";
 
-import { useAppLocale, useTranslations } from "../../../../../i18n/provider";
-import { useSession } from "../../../../../shared/lib/auth/session-provider";
-import { LEAD_REPORT_ROUTE } from "../../../../../shared/ui/navigation/nav-links/nav-links";
-import { ArchiveToggle } from "../../../../../shared/ui/report-shell/archive-toggle";
-import { MENU_LINE_CLASS } from "../../../../../shared/ui/report-shell/menu-line";
-import { FillFromButton, PeriodNavigator } from "../../../../period";
-import { LeadReportAssistantLazy } from "../chrome/lazy/lead-report-assistant-lazy";
-import { canShowLeadReportAssistant } from "../chrome/lead-form-dialogs/lead-form-toolbar-controls";
-import { formatLeadDeadlineCopy } from "../chrome/lead-report-header/lead-report-deadline";
-import { deriveLeadReportLifecycle } from "../chrome/lead-report-header/lead-report-status-line";
-import { RecordVisibilityToggle } from "../chrome/visibility/record-visibility-toggle";
-import type { LeadFormEditorHandle } from "../shell/use-lead-form-data/use-lead-form-editor";
+import { useAppLocale, useTranslations } from "../../../../../../i18n/provider";
+import { useSession } from "../../../../../../shared/lib/auth/session-provider";
+import { LEAD_REPORT_ROUTE } from "../../../../../../shared/ui/navigation/nav-links/nav-links";
+import { ArchiveToggle } from "../../../../../../shared/ui/report-shell/archive-toggle";
+import { MENU_LINE_CLASS } from "../../../../../../shared/ui/report-shell/menu-line";
+import { FillFromButton, PeriodNavigator } from "../../../../../period";
+import { LeadReportAssistantLazy } from "../../chrome/lazy/lead-report-assistant-lazy";
+import { canShowLeadReportAssistant } from "../../chrome/lead-form-dialogs/lead-form-toolbar-controls";
+import { formatLeadDeadlineCopy } from "../../chrome/lead-report-header/lead-report-deadline";
+import { deriveLeadReportLifecycle } from "../../chrome/lead-report-header/lead-report-status-line";
+import { RecordVisibilityToggle } from "../../chrome/visibility/record-visibility-toggle";
+import type { LeadFormEditorHandle } from "../../shell/use-lead-form-data/use-lead-form-editor";
+import { formatLeadWeekRange } from "../lead-week-dates";
+import { LeadWeekStateLine, useMinuteClock } from "../lead-week-state-line";
 import { LeadWeekActions } from "./lead-week-actions";
-import { formatLeadWeekRange } from "./lead-week-dates";
 import { LeadWeekHeader } from "./lead-week-header";
 import { LeadWeekMoreMenu } from "./lead-week-more-menu";
-import { LeadWeekStateLine, useMinuteClock } from "./lead-week-state-line";
 
 type ReadyView = Extract<LeadFormEditorHandle, { status: "ready" }>["view"];
 
@@ -33,6 +33,8 @@ export interface LeadWeekPageHeaderProps {
   readonly undo: ReactNode;
   readonly retry: ReactNode;
   readonly primary: ReactNode;
+  // The slides page has its own line for slides and record visibility.
+  readonly slidesMode?: boolean | undefined;
 }
 
 function reportHref(targetReportId: string | null): string {
@@ -129,15 +131,23 @@ function WeekPicker({
   );
 }
 
-function ViewPreferences({ view }: { readonly view: ReadyView }): JSX.Element {
+function ViewPreferences({
+  view,
+  showVisibility,
+}: {
+  readonly view: ReadyView;
+  readonly showVisibility: boolean;
+}): JSX.Element {
   const { user } = useSession();
   return (
     <>
-      <RecordVisibilityToggle
-        value={view.data.toolbarVisibility}
-        onChange={view.data.onRecordVisibilityChange}
-        labels="always"
-      />
+      {showVisibility ? (
+        <RecordVisibilityToggle
+          value={view.data.toolbarVisibility}
+          onChange={view.data.onRecordVisibilityChange}
+          labels="always"
+        />
+      ) : null}
       {canShowLeadReportAssistant(user?.role) ? <LeadReportAssistantLazy asMenuLine /> : null}
     </>
   );
@@ -151,28 +161,34 @@ function PasteHint(): JSX.Element {
 }
 
 // Everything used rarely: one press away from the title.
+interface MoreItemsProps {
+  readonly view: ReadyView;
+  readonly pendingInput: boolean;
+  readonly slidesHref: string;
+  readonly fallbackPeriodLabel: string | undefined;
+  readonly showPasteHint: boolean;
+  readonly slidesMode: boolean;
+}
+
 function MoreItems({
   view,
   pendingInput,
   slidesHref,
   fallbackPeriodLabel,
   showPasteHint,
-}: {
-  readonly view: ReadyView;
-  readonly pendingInput: boolean;
-  readonly slidesHref: string;
-  readonly fallbackPeriodLabel: string | undefined;
-  readonly showPasteHint: boolean;
-}): JSX.Element {
+  slidesMode,
+}: MoreItemsProps): JSX.Element {
   const t = useTranslations("leadHeader");
   return (
     <>
-      <Link href={slidesHref} scroll={false} className={`${MENU_LINE_CLASS} md:hidden`}>
-        {t("toolbar.slides")}
-      </Link>
+      {slidesMode ? null : (
+        <Link href={slidesHref} scroll={false} className={`${MENU_LINE_CLASS} md:hidden`}>
+          {t("toolbar.slides")}
+        </Link>
+      )}
       <FillFromEntry view={view} pendingInput={pendingInput} />
       <WeekPicker view={view} fallbackPeriodLabel={fallbackPeriodLabel} />
-      <ViewPreferences view={view} />
+      <ViewPreferences view={view} showVisibility={!slidesMode} />
       {showPasteHint ? <PasteHint /> : null}
       <FullDeadline view={view} />
     </>
@@ -196,6 +212,7 @@ function HeaderStateLine({ header }: { readonly header: LeadWeekPageHeaderProps 
 function HeaderActions({ header }: { readonly header: LeadWeekPageHeaderProps }): JSX.Element {
   const t = useTranslations("leadHeader");
   const { view, pendingInput, saveStatus } = header;
+  const slidesMode = header.slidesMode === true;
   const slidesHref = `${reportHref(view.data.targetReportId)}?mode=slides`;
   // Only the plain "saved" state shortens; anything else must stay readable.
   const savedShort =
@@ -203,7 +220,7 @@ function HeaderActions({ header }: { readonly header: LeadWeekPageHeaderProps })
   return (
     <LeadWeekActions
       saveStatusShort={view.isSubmitted ? undefined : savedShort}
-      slidesHref={slidesHref}
+      slidesHref={slidesMode ? undefined : slidesHref}
       more={
         <LeadWeekMoreMenu>
           <MoreItems
@@ -212,6 +229,7 @@ function HeaderActions({ header }: { readonly header: LeadWeekPageHeaderProps })
             slidesHref={slidesHref}
             fallbackPeriodLabel={header.fallbackPeriodLabel}
             showPasteHint={header.showPasteHint}
+            slidesMode={slidesMode}
           />
         </LeadWeekMoreMenu>
       }

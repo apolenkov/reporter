@@ -23,6 +23,7 @@ model AppSettings {
   defaultTimezone              String           @default("Europe/Moscow")
   defaultReminderAudience      ReminderAudience @default(LEAD_WITH_DRAFT)
   notificationFromEmail        String?
+  notifyLeadOnReturnedSection  Boolean          @default(false)
   allowLateSubmissions         Boolean          @default(true)
   autoPublishAfterDeadline     Boolean          @default(false)
   autoArchiveWeeksAfterPublish Int              @default(0)

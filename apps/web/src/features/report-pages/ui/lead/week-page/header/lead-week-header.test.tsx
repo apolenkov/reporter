@@ -5,11 +5,11 @@ import "@testing-library/jest-dom/vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { PeriodNavigator } from "../../../../period";
-import type { LeadFormLoadedViewModel } from "../../../../report-sections";
+import { PeriodNavigator } from "../../../../../period";
+import type { LeadFormLoadedViewModel } from "../../../../../report-sections";
+import { LeadWeekStateLine, type LeadWeekStateLineProps } from "../lead-week-state-line";
 import { LeadWeekActions } from "./lead-week-actions";
 import { LeadWeekHeader } from "./lead-week-header";
-import { LeadWeekStateLine, type LeadWeekStateLineProps } from "./lead-week-state-line";
 
 const push = vi.fn();
 vi.mock("next/navigation", () => ({

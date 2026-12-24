@@ -35,7 +35,18 @@ const SETTINGS: AppSettings = {
   defaultTimezone: "Europe/Moscow",
   defaultReminderAudience: "lead-with-draft",
   notificationFromEmail: "a@example.com",
+  notifyLeadOnReturnedSection: false,
 };
+
+describe("PeriodsSubTab — shared controls", () => {
+  it("renders every period policy checkbox through the shared checkbox", () => {
+    render(<PeriodsSubTab serverSettings={SETTINGS} />);
+
+    const boxes = screen.getAllByRole("checkbox");
+    expect(boxes.length).toBeGreaterThanOrEqual(2);
+    for (const box of boxes) expect(box).toHaveAttribute("data-slot", "checkbox");
+  });
+});
 
 describe("PeriodsSubTab — deadline time zone", () => {
   it.each([

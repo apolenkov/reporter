@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { loginAsHead, openLeadReport } from "../../access.js";
+import { openLeadReport } from "../../access.js";
 import {
   close,
   command,
@@ -16,11 +16,9 @@ import {
   continueToWriteStep,
   entryLabel,
   LEAD_FORM_FIXTURE,
-  oneRef,
   roleText,
   saveDraft,
   scopedRef,
-  waitButton,
   waitClosed,
   waitDraftSaved,
   waitScope,
@@ -34,7 +32,13 @@ import {
   startActivityUpdate,
   SUBMIT_BUTTON,
 } from "./entry-controls.js";
-import { headLeadGroup, headLeadRow, respondToReopen, sendReopen } from "./reopen-actions.js";
+import {
+  headLeadGroup,
+  headLeadRow,
+  openRequestChanges,
+  respondToReopen,
+  sendReopen,
+} from "./reopen-actions.js";
 import {
   assertSubmitted,
   openPreviewStep,
@@ -108,28 +112,7 @@ export function registerSubmissionReviewCases(): void {
     const reason = "E2E reviewer requires a clearer delivery outcome";
     const session = headSession();
     try {
-      await loginAsHead(session);
-      await waitText("Review queue", session);
-      const toggle = `Details for ${LEAD_FORM_FIXTURE.leadDisplayName}`;
-      const requestChanges = `Request changes from ${LEAD_FORM_FIXTURE.leadDisplayName}`;
-      // The server page shows the queue before it takes presses.
-      await command(
-        ["wait", "--fn", "document.querySelector('.page-controls:enabled') !== null"],
-        session,
-      );
-      await command(
-        ["click", oneRef(headLeadRow(await snapshot(session)), "button", toggle)],
-        session,
-      );
-      await waitButton(requestChanges, { session });
-      await command(
-        ["click", oneRef(headLeadRow(await snapshot(session)), "button", requestChanges)],
-        session,
-      );
-      const dialog = {
-        role: "dialog",
-        name: requestChanges,
-      };
+      const dialog = await openRequestChanges(session);
       await clickIn(dialog, "Request changes", session);
       await waitText("Enter a reason for the reporter.", session);
       const field = await scopedRef(dialog, "textbox", "Reason for the reporter", session);

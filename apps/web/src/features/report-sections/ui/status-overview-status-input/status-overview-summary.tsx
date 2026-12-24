@@ -3,7 +3,7 @@ import { Button } from "@weeklyreport/ui/components/ui/button";
 import { type JSX, type ReactNode, useState } from "react";
 
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
-import { stageDisplayName } from "../../../../shared/lib/format/stage-label";
+import { stageDisplayName } from "../../../../shared/lib/format/stage/stage-label";
 import {
   statusLabel,
   statusToneClassName,

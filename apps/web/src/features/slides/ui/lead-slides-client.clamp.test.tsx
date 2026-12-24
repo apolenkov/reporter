@@ -7,7 +7,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { buildSectionSlideModel } from "../model/section-slide-model/section-slide-model";
-import { makeSection } from "./tests/slide-section.fixtures";
+import { item, makeSection } from "./tests/slide-section.fixtures";
 
 const holder = vi.hoisted(() => ({ slides: [] as unknown[] }));
 
@@ -41,8 +41,18 @@ const ALPHA = project("p1", "Alpha");
 const BETA = project("p2", "Beta");
 const GAMMA = project("p3", "Gamma");
 
+// Each product carries one record on purpose: since c5eb31b1f products
+// without records share one closing summary slide, and this deck tests the
+// selection of a product's own slide.
 const deckOf = (...projects: readonly ReturnType<typeof project>[]) => [
-  buildSectionSlideModel(makeSection({ projects: [...projects] })),
+  buildSectionSlideModel(
+    makeSection({
+      projects: [...projects],
+      items: projects.map((product) =>
+        item({ projectId: product.projectId, text: `${product.projectName} progress` }),
+      ),
+    }),
+  ),
 ];
 
 const client = () => <LeadSlidesClient foreignContent={undefined} foreignContentPending={false} />;

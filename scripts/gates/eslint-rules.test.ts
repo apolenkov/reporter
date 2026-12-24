@@ -258,7 +258,7 @@ test("repo lint config rejects same-file ReturnType returns and Reflect.apply", 
 const testSyntaxFiles = [
   "apps/api/src/app.module.test.ts",
   "apps/web/src/shared/ui/navigation/desktop-nav.test.tsx",
-  "e2e/setup/agent-browser-version.test.ts",
+  "e2e/setup/environment/agent-browser-version.test.ts",
   "e2e/setup/focus-diagnostic.probe.ts",
   "packages/shared/src/admin/reminder-policy.schema.test.ts",
   "prisma/seed.test.ts",
@@ -334,7 +334,7 @@ const runners = {
     ],
   },
   node: {
-    file: "e2e/setup/agent-browser-version.test.ts",
+    file: "e2e/setup/environment/agent-browser-version.test.ts",
     header:
       'import assert from "node:assert/strict";\nimport { describe, it, suite, test } from "node:test";\n',
     body: "() => { assert.equal(run(), 1); }",

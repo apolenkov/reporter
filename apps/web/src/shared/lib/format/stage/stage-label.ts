@@ -1,5 +1,5 @@
-import type { AppLocale } from "../../../i18n/config";
-import { createTranslatorFor } from "../../../i18n/translate";
+import type { AppLocale } from "../../../../i18n/config";
+import { createTranslatorFor } from "../../../../i18n/translate";
 
 type StageLabelKey =
   "planning" | "analysis" | "design" | "development" | "testing" | "devops" | "support";

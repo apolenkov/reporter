@@ -37,14 +37,12 @@ function ViewModeLink({ href, label, active, desktopLabels, Icon }: ViewModeLink
 }
 
 interface LeadReportViewModeToggleProps {
-  readonly mode: "report" | "slides";
   readonly reportHref: string;
   readonly slidesHref: string;
   readonly desktopLabels: boolean;
 }
 
 export function LeadReportViewModeToggle({
-  mode,
   reportHref,
   slidesHref,
   desktopLabels,
@@ -57,14 +55,14 @@ export function LeadReportViewModeToggle({
       <ViewModeLink
         href={reportHref}
         label={reportLabel}
-        active={mode === "report"}
+        active
         desktopLabels={desktopLabels}
         Icon={FileText}
       />
       <ViewModeLink
         href={slidesHref}
         label={slidesLabel}
-        active={mode === "slides"}
+        active={false}
         desktopLabels={desktopLabels}
         Icon={LayoutGrid}
       />

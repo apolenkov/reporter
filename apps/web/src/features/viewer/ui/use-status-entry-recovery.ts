@@ -1,10 +1,13 @@
-import { useRouter, useSearchParams } from "next/navigation";
+import type { WeeklyReportGetResponse } from "@weeklyreport/shared";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect } from "react";
 
+import { useOpenedFromStatus } from "../../../shared/hooks/browser/use-opened-from-status";
 import { useQueryErrorHandler } from "../../../shared/hooks/query/use-query-error-handler";
 import { getClientErrorDetails } from "../../../shared/lib/errors/client-error-reporting";
 import { getScalarSearchParam } from "../../../shared/lib/navigation/scalar-search-param";
 import { REPORTS_LATEST_ROUTE } from "../../../shared/ui/navigation/nav-links/nav-links";
+import { type ReportTitlePage, useReportDocumentTitle } from "../../report-pages";
 
 const STATUS_ENTRY_SOURCE_PARAM = "source";
 const RECOVERY_PARAM = "recovery";
@@ -39,6 +42,20 @@ export function useStatusEntryRecovery(displayedQuery: {
   }, [shouldRecover, router]);
 
   return shouldRecover;
+}
+
+// The tab name follows the menu: a report opened as the current one keeps that
+// name. The shell calls this because it stays mounted across the Report/Slides
+// switch. Slides have no report page of their own to name the tab, so it is done
+// here; the document view names it from the returned page.
+export function useViewerTabTitle(
+  displayed: WeeklyReportGetResponse | undefined,
+  mode: "form" | "slides",
+): ReportTitlePage {
+  const titlePage = useOpenedFromStatus(usePathname()) ? "latest" : "report";
+  const onSlides = mode === "slides" && displayed?.status === "active" ? displayed : undefined;
+  useReportDocumentTitle(onSlides, titlePage);
+  return titlePage;
 }
 
 type ViewerQuery = Parameters<typeof useQueryErrorHandler>[0];

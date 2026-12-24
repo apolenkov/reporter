@@ -4,7 +4,7 @@ import { trafficLightToCanonical } from "@weeklyreport/shared";
 import type { JSX } from "react";
 
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
-import { stageDisplayList } from "../../../../shared/lib/format/stage-label";
+import { stageDisplayList } from "../../../../shared/lib/format/stage/stage-label";
 import { statusLabel } from "../../../../shared/lib/status/status-presentation";
 import type { MeetingListKind } from "../../model/product-scope/meeting-column-height";
 import type {

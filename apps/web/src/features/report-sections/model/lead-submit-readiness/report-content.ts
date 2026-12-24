@@ -1,7 +1,7 @@
 import type { AppLocale } from "../../../../i18n/config";
 import type { Messages } from "../../../../i18n/messages";
 import { createTranslatorFor } from "../../../../i18n/translate";
-import { stageDisplayName } from "../../../../shared/lib/format/stage-label";
+import { stageDisplayName } from "../../../../shared/lib/format/stage/stage-label";
 import type { DraftSaveContent } from "../lead-form-2/lead-section-draft-payload";
 
 // Structural minimum for the content check: both the mapper's

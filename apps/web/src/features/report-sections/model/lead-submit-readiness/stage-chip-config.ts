@@ -1,4 +1,4 @@
-import { STAGE_ICONS } from "../../../../shared/lib/format/stage-presentation";
+import { STAGE_ICONS } from "../../../../shared/lib/format/stage/stage-presentation";
 import type { StageStatus } from "../status-overview-next-step/types";
 
 export { STAGE_ICONS };

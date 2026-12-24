@@ -11,7 +11,7 @@ import { leadPeriodLabel } from "../../../../../report-sections";
 import type { LeadCompletionActionContract } from "../../chrome/lead-completion-actions";
 import { SubmittedSectionAction } from "../../chrome/lead-form-dialogs/lead-form-header-actions";
 import { LeadOverviewReviewFeedback } from "../../chrome/lead-form-toolbar-layout/lead-overview-review-feedback";
-import { LeadWeekPageHeader } from "../../week-page/lead-week-page-header";
+import { LeadWeekPageHeader } from "../../week-page/header/lead-week-page-header";
 import type { GuidedWeeklyStep } from "../guided-weekly-flow/guided-weekly-model";
 import type { LeadFormEditorHandle } from "../use-lead-form-data/use-lead-form-editor";
 import type { LatestOverviewUndo } from "../use-overview-record-editor/use-overview-undo";

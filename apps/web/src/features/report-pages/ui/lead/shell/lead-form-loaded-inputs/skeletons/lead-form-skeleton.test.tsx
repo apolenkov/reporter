@@ -6,31 +6,31 @@ import { describe, expect, it, vi } from "vitest";
 import {
   REPORT_TOOLBAR_FRAME_STICKY_CLASS,
   REPORT_TOOLBAR_ROW_CLASS,
-} from "../../../../../../shared/ui/report-shell/report-breadcrumb/report-toolbar-layout";
-import { LeadFormEditSections } from "../../chrome/lead-form-dialogs/lead-form-edit-sections";
+} from "../../../../../../../shared/ui/report-shell/report-breadcrumb/report-toolbar-layout";
+import { LeadFormEditSections } from "../../../chrome/lead-form-dialogs/lead-form-edit-sections";
 import {
   LEAD_HEADER_ACTIONS_BELOW_TITLE_CLASS,
   LEAD_HEADER_ROW_CLASS,
   LEAD_HEADER_TITLE_CLASS,
-} from "../../chrome/lead-form-dialogs/lead-form-header-layout";
+} from "../../../chrome/lead-form-dialogs/lead-form-header-layout";
 import {
   LEAD_TOOLBAR_CONTROLS_SLOT_CLASS,
   LEAD_TOOLBAR_PERIOD_CLUSTER_CLASS,
   LEAD_TOOLBAR_PERIOD_SLOT_CLASS,
   LEAD_TOOLBAR_ROW_CLASS,
-} from "../../chrome/lead-form-toolbar-layout/lead-form-toolbar-layout";
+} from "../../../chrome/lead-form-toolbar-layout/lead-form-toolbar-layout";
 import { LeadFormSkeleton } from "./lead-form-skeleton";
 
-vi.mock("../../../../../report-sections", () => ({
+vi.mock("../../../../../../report-sections", () => ({
   STAGE_CHIP_BOX_HEIGHT: "2.25rem",
   mapLeadReviewFeedback: () => [],
   ownedStagesForProject: () => [],
 }));
-vi.mock("../../../../../review", () => ({ LeadReviewFeedback: () => null }));
-vi.mock("../../bridges/lead-form-edit-bridge-sections", () => ({
+vi.mock("../../../../../../review", () => ({ LeadReviewFeedback: () => null }));
+vi.mock("../../../bridges/lead-form-edit-bridge-sections", () => ({
   LeadFormEditBridgeSections: () => null,
 }));
-vi.mock("../../chrome/lead-form-decisions-section", () => ({
+vi.mock("../../../chrome/lead-form-decisions-section", () => ({
   LeadFormDecisionsSection: () => null,
 }));
 
@@ -70,6 +70,12 @@ describe("LeadFormSkeleton", () => {
   it("uses the slide topology while the slides route loads", () => {
     render(<LeadFormSkeleton mode="slides" />);
 
+    const root = screen.getByTestId("lead-form-skeleton");
+    expect(Array.from(root.children, (child) => (child as HTMLElement).dataset.testid)).toEqual([
+      "lead-skeleton-header",
+      "lead-skeleton-slides-tabs",
+      "slide-skeleton",
+    ]);
     expect(screen.getByTestId("slide-skeleton-strip")).toBeVisible();
     expect(screen.queryByTestId("lead-skeleton-section-product-status")).not.toBeInTheDocument();
     expect(screen.getAllByRole("status")).toHaveLength(1);
@@ -158,12 +164,15 @@ describe("LeadFormSkeleton", () => {
     expect(actions[2]).toHaveClass("w-36");
   });
 
-  it("wraps the slides document-action placeholders below the title like the loaded header", () => {
+  it("reserves the slides header and tabs line while the slides load", () => {
     render(<LeadFormSkeleton mode="slides" />);
 
-    const actions = screen.getByTestId("lead-skeleton-document-actions");
-    expect(actions).toHaveClass(...LEAD_HEADER_ACTIONS_BELOW_TITLE_CLASS.split(" "));
-    expect(actions.querySelectorAll('[data-slot="skeleton"]')).toHaveLength(3);
+    expect(screen.getByTestId("lead-skeleton-header")).toHaveClass("lead-week-header");
+    expect(screen.getByTestId("lead-skeleton-slides-tabs")).toHaveAttribute(
+      "data-layout-key",
+      "report-context-toolbar",
+    );
+    expect(screen.queryByTestId("lead-skeleton-document-actions")).not.toBeInTheDocument();
   });
 
   it("shares the loaded header row and title classes", () => {

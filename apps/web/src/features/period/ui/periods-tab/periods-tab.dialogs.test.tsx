@@ -40,6 +40,14 @@ import { openRow, publishedFresh, publishedStale, renderTab } from "./periods-ta
 
 const fieldError = (id: string) => document.getElementById(`${id}-error`);
 
+type CloseWay = "Cancel" | "Escape" | "backdrop";
+
+const closeDialog = async (user: ReturnType<typeof userEvent.setup>, way: CloseWay) => {
+  if (way === "Cancel") await user.click(screen.getByRole("button", { name: "Cancel" }));
+  else if (way === "Escape") await user.keyboard("{Escape}");
+  else await user.click(screen.getByTestId("periods-create-dialog"));
+};
+
 // ---------------------------------------------------------------------
 // «Edit period» dialog (mode='edit') + inline-icon Edit action
 // ---------------------------------------------------------------------
@@ -206,9 +214,7 @@ describe("PeriodsTab — unsaved period dialog input", () => {
       await user.clear(label);
       await user.type(label, "Q3 close");
 
-      if (way === "Cancel") await user.click(screen.getByRole("button", { name: "Cancel" }));
-      else if (way === "Escape") await user.keyboard("{Escape}");
-      else await user.click(screen.getByTestId("periods-create-dialog"));
+      await closeDialog(user, way);
 
       const confirmation = await screen.findByRole("alertdialog", {
         name: "Discard changes?",
@@ -216,9 +222,7 @@ describe("PeriodsTab — unsaved period dialog input", () => {
       await user.click(within(confirmation).getByRole("button", { name: "Keep editing" }));
       expect(screen.getByTestId("periods-create-label")).toHaveValue("Q3 close");
 
-      if (way === "Cancel") await user.click(screen.getByRole("button", { name: "Cancel" }));
-      else if (way === "Escape") await user.keyboard("{Escape}");
-      else await user.click(screen.getByTestId("periods-create-dialog"));
+      await closeDialog(user, way);
       const discard = await screen.findByRole("alertdialog", { name: "Discard changes?" });
       await user.click(within(discard).getByRole("button", { name: "Discard" }));
       await waitFor(() =>

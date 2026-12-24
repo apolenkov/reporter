@@ -97,7 +97,7 @@ function MarkedProductList({ products }: { readonly products: LeadInfo["markedPr
     >
       {products.map(({ id, name, mark }) => (
         <li key={id} className="min-w-0">
-          <span className="block break-words font-medium text-[var(--color-foreground)]">
+          <span className="block break-words hyphens-auto font-medium text-[var(--color-foreground)]">
             {name}
           </span>
           <UnbackedMarkNote mark={mark} />

@@ -45,9 +45,7 @@ export function ReviewAcknowledgeBar({
   );
 }
 
-function useAcknowledgeGroup(reportId: string, groupId: string, currentUserId: string) {
-  const t = useTranslations("leadRecords");
-  const errors = useTranslations("leadErrors");
+function useAcknowledgementsQuery(reportId: string, groupId: string) {
   const trpc = useTRPC();
   const qc = useQueryClient();
   const acksQ = useQuery(trpc.review.acknowledgements.queryOptions({ reportId, groupId }));
@@ -57,16 +55,22 @@ function useAcknowledgeGroup(reportId: string, groupId: string, currentUserId: s
     procedure: "review.acknowledgements",
     context: { reportId, groupId },
   });
-  // A failed roster must not read as "nobody acknowledged" — withhold it and inert the control.
-  const acks: ReviewAcknowledgementView[] = acksQ.isError ? [] : (acksQ.data ?? []);
-  const rosterUnavailable = acksQ.isError;
-  // Own status is unknown until the roster loads: no click, no pressed state.
-  const rosterLoading = acksQ.isPending;
+  return { trpc, qc, acksQ };
+}
 
+// A failed roster must not read as "nobody acknowledged" — withhold it and inert the control.
+// Own status is unknown until the roster loads: no click, no pressed state.
+// Awaiting the refetch keeps the mutation pending until the roster shows
+// the receipt, so the control never re-enables in between.
+function useAcknowledgeGroup(reportId: string, groupId: string, currentUserId: string) {
+  const t = useTranslations("leadRecords");
+  const errors = useTranslations("leadErrors");
+  const { trpc, qc, acksQ } = useAcknowledgementsQuery(reportId, groupId);
+  const rosterUnavailable = acksQ.isError;
+  const acks: ReviewAcknowledgementView[] = rosterUnavailable ? [] : (acksQ.data ?? []);
+  const rosterLoading = acksQ.isPending;
   const ackMut = useMutation(
     trpc.review.acknowledge.mutationOptions({
-      // Awaiting the refetch keeps the mutation pending until the roster shows
-      // the receipt, so the control never re-enables in between.
       onSuccess: async () => {
         toast.success(t("review.acknowledge.acknowledged"));
         await qc
@@ -78,7 +82,6 @@ function useAcknowledgeGroup(reportId: string, groupId: string, currentUserId: s
       },
     }),
   );
-
   return {
     acks,
     acknowledged: acks.some((ack) => ack.userId === currentUserId),
@@ -89,14 +92,16 @@ function useAcknowledgeGroup(reportId: string, groupId: string, currentUserId: s
 }
 
 function acknowledgeLabel(
-  pending: boolean,
-  rosterLoading: boolean,
-  acknowledged: boolean,
+  state: {
+    readonly pending: boolean;
+    readonly rosterLoading: boolean;
+    readonly acknowledged: boolean;
+  },
   t: AppTranslator<"leadRecords">,
-): string {
-  if (pending) return t("review.acknowledge.acknowledging");
-  if (rosterLoading) return t("review.acknowledge.loading");
-  return acknowledged ? t("review.acknowledge.acknowledged") : t("review.acknowledge.action");
+) {
+  if (state.pending) return t("review.acknowledge.acknowledging");
+  if (state.rosterLoading) return t("review.acknowledge.loading");
+  return state.acknowledged ? t("review.acknowledge.acknowledged") : t("review.acknowledge.action");
 }
 
 function AcknowledgementRoster({
@@ -128,43 +133,71 @@ function AcknowledgementRoster({
   return null;
 }
 
-function AcknowledgeGroupControl({
-  reportId,
-  group,
-  currentUserId,
-  isHeadOrAdmin,
-}: {
+interface AcknowledgeControlButtonProps {
+  readonly reportId: string;
+  readonly group: AcknowledgeGroup;
+  readonly acknowledged: boolean;
+  readonly rosterUnavailable: boolean;
+  readonly rosterLoading: boolean;
+  readonly pending: boolean;
+  readonly t: AppTranslator<"leadRecords">;
+  readonly onAcknowledge: () => void;
+}
+
+function AcknowledgeControlButton(props: AcknowledgeControlButtonProps) {
+  const suffix = ` · ${props.group.label}`;
+  const label = acknowledgeLabel(
+    {
+      pending: props.pending,
+      rosterLoading: props.rosterLoading,
+      acknowledged: props.acknowledged,
+    },
+    props.t,
+  );
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      size="touch"
+      className="px-0 text-left font-semibold text-[var(--color-brand-accent)] hover:underline"
+      onClick={props.onAcknowledge}
+      disabled={props.acknowledged || props.rosterUnavailable}
+      busy={props.pending || props.rosterLoading}
+      aria-pressed={props.rosterLoading ? undefined : props.acknowledged}
+    >
+      {label + suffix}
+    </Button>
+  );
+}
+
+interface AcknowledgeGroupControlProps {
   readonly reportId: string;
   readonly group: AcknowledgeGroup;
   readonly currentUserId: string;
   readonly isHeadOrAdmin: boolean;
-}) {
-  const t = useTranslations("leadRecords");
-  const suffix = ` · ${group.label}`;
-  const { acks, acknowledged, rosterUnavailable, rosterLoading, ackMut } = useAcknowledgeGroup(
-    reportId,
-    group.groupId,
-    currentUserId,
-  );
+}
 
+function AcknowledgeGroupControl(props: AcknowledgeGroupControlProps) {
+  const t = useTranslations("leadRecords");
+  const state = useAcknowledgeGroup(props.reportId, props.group.groupId, props.currentUserId);
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <Button
-        type="button"
-        variant="ghost"
-        size="touch"
-        className="px-0 text-left font-semibold text-[var(--color-brand-accent)] hover:underline"
-        onClick={() => ackMut.mutate({ reportId, groupId: group.groupId })}
-        disabled={acknowledged || rosterUnavailable}
-        busy={ackMut.isPending || rosterLoading}
-        aria-pressed={rosterLoading ? undefined : acknowledged}
-      >
-        {acknowledgeLabel(ackMut.isPending, rosterLoading, acknowledged, t) + suffix}
-      </Button>
+      <AcknowledgeControlButton
+        reportId={props.reportId}
+        group={props.group}
+        acknowledged={state.acknowledged}
+        rosterUnavailable={state.rosterUnavailable}
+        rosterLoading={state.rosterLoading}
+        pending={state.ackMut.isPending}
+        t={t}
+        onAcknowledge={() =>
+          state.ackMut.mutate({ reportId: props.reportId, groupId: props.group.groupId })
+        }
+      />
       <AcknowledgementRoster
-        rosterUnavailable={rosterUnavailable}
-        isHeadOrAdmin={isHeadOrAdmin}
-        acks={acks}
+        rosterUnavailable={state.rosterUnavailable}
+        isHeadOrAdmin={props.isHeadOrAdmin}
+        acks={state.acks}
       />
     </div>
   );

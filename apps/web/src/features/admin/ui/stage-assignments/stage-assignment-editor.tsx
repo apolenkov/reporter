@@ -6,8 +6,8 @@ import type { ReactNode } from "react";
 import type { JSX } from "react";
 
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
-import { stageDisplayName } from "../../../../shared/lib/format/stage-label";
-import { stageColorVar } from "../../../../shared/lib/format/stage-presentation";
+import { stageDisplayName } from "../../../../shared/lib/format/stage/stage-label";
+import { stageColorVar } from "../../../../shared/lib/format/stage/stage-presentation";
 import { AdminQueryIssue } from "../../../../shared/ui/feedback/admin-states/admin-query-issue";
 import { AdminTabSkeleton } from "../../../../shared/ui/feedback/admin-states/admin-skeleton";
 import { StaleDataNotice } from "../../../../shared/ui/feedback/stale-data/stale-data-notice";

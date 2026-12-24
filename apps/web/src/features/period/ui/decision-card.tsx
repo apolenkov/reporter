@@ -5,7 +5,7 @@ import type { JSX } from "react";
 import { type AppTranslator, useAppLocale, useTranslations } from "../../../i18n/provider";
 import { formatTimestampShort } from "../../../shared/lib/format/format-date";
 import { shortItemLabel } from "../../../shared/lib/format/short-label";
-import { stageDisplayList } from "../../../shared/lib/format/stage-label";
+import { stageDisplayList } from "../../../shared/lib/format/stage/stage-label";
 import { reviewRecordAnchor } from "../../../shared/ui/feedback/review-record-focus";
 import { DeleteIcon, EditIcon } from "../../../shared/ui/icons/action-icons";
 import { LockBadge } from "../../../shared/ui/report-shell/lock-badge";

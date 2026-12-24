@@ -66,4 +66,21 @@ describe("TrendsSection", () => {
     expect(screen.getByText("Two periods are required.")).toBeVisible();
     expect(screen.queryByText("Table data")).not.toBeInTheDocument();
   });
+
+  it("reserves the summary line and scroll hint around the loading table", () => {
+    render(
+      <TrendsSection
+        {...baseProps}
+        isLoading
+        skeleton={{ summary: true, hintClassName: "xl:hidden" }}
+      >
+        <p>Table data</p>
+      </TrendsSection>,
+    );
+
+    const status = screen.getByRole("status", { name: "Loading data" });
+    expect(status.querySelector(".mb-3")).not.toBeNull();
+    expect(status.querySelector(".mt-2")).toHaveClass("h-4", "w-40", "xl:hidden");
+    expect(status.querySelector("table")).not.toBeNull();
+  });
 });

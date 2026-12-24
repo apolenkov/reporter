@@ -5,7 +5,7 @@ import { shortNameFromName } from "@weeklyreport/shared";
 
 import type { AppLocale } from "../../../../i18n/config";
 import { createTranslatorFor } from "../../../../i18n/translate";
-import { stageDisplayName } from "../../../../shared/lib/format/stage-label";
+import { stageDisplayName } from "../../../../shared/lib/format/stage/stage-label";
 import { initialsFromName } from "../../../../shared/lib/format/user-initials";
 import { statusLabel } from "../../../../shared/lib/status/status-presentation";
 import type { AlarmRisk } from "../alarms/item-alarm";

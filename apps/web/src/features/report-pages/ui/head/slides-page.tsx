@@ -66,7 +66,7 @@ function SlidesPageTop({
 export function SlidesPage({ reportId, enableActivity, ...top }: SlidesPageProps): JSX.Element {
   const deckRef = useRef<HTMLDivElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
-  const { isFullscreen, toggle } = useFullscreen(deckRef, toggleRef, true);
+  const { isFullscreen, toggle } = useFullscreen(deckRef, { focusOnExitRef: toggleRef });
   const controls: ReportPageControls = { ...top.controls, view: "slides" };
   const showButton = (
     <SlideFullscreenButton isFullscreen={isFullscreen} onToggle={toggle} buttonRef={toggleRef} />

@@ -5,7 +5,8 @@ import { type JSX, type ReactNode, type RefObject, useEffect, useRef } from "rea
 import { useTranslations } from "../../../../i18n/provider";
 import { useFullscreen } from "../../../../shared/hooks/browser/use-fullscreen";
 import { usePrinting } from "../../../../shared/hooks/browser/use-printing";
-import type { MeetingSlide } from "../../model/product-scope/meeting-slide-layout";
+import { type MeetingSlide, slideHeading } from "../../model/product-scope/meeting-slide-layout";
+import type { MeetingProduct } from "../../model/product-scope/meeting-slide-products";
 import { SlideEmptyState } from "../slide-article-grid/slide-empty-state";
 import { SlideFullscreenButton } from "../slide-article-grid/slide-fullscreen-button";
 import { MeetingSlideView } from "../slide-row-marks/meeting-slide";
@@ -33,7 +34,7 @@ function useDeckFullscreen(props: MeetingSlideDeckProps) {
   const rootRef = props.deckRef ?? ownRootRef;
   const toggleRef = props.fullscreenToggleRef ?? ownToggleRef;
   const hosted = props.isFullscreen !== undefined && props.onToggle !== undefined;
-  const own = useFullscreen(rootRef, toggleRef, !hosted);
+  const own = useFullscreen(rootRef, { focusOnExitRef: toggleRef, enabled: !hosted });
   const isFullscreen = props.isFullscreen ?? own.isFullscreen;
   const toggle = props.onToggle ?? own.toggle;
   return { rootRef, toggleRef, hosted, isFullscreen, toggle };
@@ -83,16 +84,26 @@ function SlideAnnouncer({
     <p aria-live="polite" data-testid="slide-announcer" className="sr-only print:hidden">
       {slide === undefined
         ? null
-        : `${t("meeting.slideNumber", { current: index + 1, total })}. ${slide.product.title}`}
+        : `${t("meeting.slideNumber", { current: index + 1, total })}. ${slideHeading(
+            slide,
+            t("meeting.noRecordsTitle"),
+          )}`}
     </p>
   );
 }
 
 // Paper takes each product once, however many slides it spans.
+function deckProducts(slides: readonly MeetingSlide[]): readonly MeetingProduct[] {
+  const products = new Map<string, MeetingProduct>();
+  for (const slide of slides) {
+    for (const product of slide.noRecords ?? [slide.product]) products.set(product.key, product);
+  }
+  return [...products.values()];
+}
+
 function DeckPaper({ slides }: { readonly slides: readonly MeetingSlide[] }) {
   if (!usePrinting()) return null;
-  const products = new Map(slides.map(({ product }) => [product.key, product]));
-  return <SlidePaper products={[...products.values()]} />;
+  return <SlidePaper products={deckProducts(slides)} />;
 }
 
 interface DeckPartProps {

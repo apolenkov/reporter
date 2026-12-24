@@ -29,7 +29,7 @@ import {
   LeadFormSharedContentError,
   LeadFormStaleNotice,
 } from "../lead-form-load-error";
-import { LeadFormSkeleton } from "../lead-form-loaded-inputs/lead-form-skeleton";
+import { LeadFormSkeleton } from "../lead-form-loaded-inputs/skeletons/lead-form-skeleton";
 import { LeadFormUnavailable } from "../lead-form-unavailable";
 import { LeadStatusOverviewContent } from "../lead-section-preview-auth/lead-status-overview-content";
 import {

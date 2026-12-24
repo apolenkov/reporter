@@ -51,10 +51,11 @@ function activationItem(
 function deleteItem(
   { user, onDelete, isSelf }: Pick<UserRowActionsProps, "user" | "onDelete"> & { isSelf: boolean },
   t: AppTranslator<"adminCore">,
+  label: string,
 ): RowActionItem {
   return {
     key: "delete",
-    label: t("users.deleteUser"),
+    label,
     destructive: true,
     disabled: isSelf,
     disabledReason: isSelf ? t("users.selfActionHint") : undefined,
@@ -67,10 +68,11 @@ function deleteItem(
 export function UserRowActions(props: UserRowActionsProps): JSX.Element {
   const { user, onEdit } = props;
   const t = useTranslations("adminCore");
+  const common = useTranslations("common");
   const isSelf = useCurrentUserId() === user.id;
   const items: readonly RowActionItem[] = [
     activationItem({ ...props, isSelf }, t),
-    deleteItem({ ...props, isSelf }, t),
+    deleteItem({ ...props, isSelf }, t, common("actions.delete")),
   ];
 
   return (
@@ -83,6 +85,7 @@ export function UserRowActions(props: UserRowActionsProps): JSX.Element {
         },
       }}
       items={items}
+      wrapBelowLg
     />
   );
 }

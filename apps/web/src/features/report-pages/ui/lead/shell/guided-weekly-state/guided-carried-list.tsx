@@ -3,7 +3,7 @@
 import type { JSX, RefObject } from "react";
 
 import { type AppTranslator, useAppLocale, useTranslations } from "../../../../../../i18n/provider";
-import { stageDisplayList } from "../../../../../../shared/lib/format/stage-label";
+import { stageDisplayList } from "../../../../../../shared/lib/format/stage/stage-label";
 import type { CarriedSummaryItem } from "../guided-weekly-flow/guided-weekly-model";
 
 function carriedDestinationLabel(

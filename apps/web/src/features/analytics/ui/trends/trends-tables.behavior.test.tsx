@@ -167,7 +167,9 @@ describe("Trends gap columns and weekly risks", () => {
     );
 
     const table = screen.getByRole("table");
-    expect(table.className).toContain("[--analytics-first-col:min(4.5rem,45cqw)]");
+    expect(table.className).toContain("[--analytics-first-col:min(7.5rem,48cqw)]");
+    expect(table.className).toContain("sm:[--analytics-first-col:min(12rem,48cqw)]");
+    expect(table.className).toContain("lg:[--analytics-first-col:16rem]");
     expect(table.className).toContain(
       "[--analytics-data-col:min(7.25rem,calc(100cqw-var(--analytics-first-col)))]",
     );

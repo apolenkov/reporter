@@ -81,11 +81,19 @@ interface ReportPeriodBounds {
   readonly periodEnd: unknown;
 }
 
+// The page the reader is on, named as the menu and the route titles name it. The
+// surface that shows the report knows it and passes it in.
+export type ReportTitlePage = "latest" | "report" | "headReport";
+
 // Period bounds arrive untyped-at-runtime from the transport, so the title is
 // only written once both ends really are Dates.
-export function useReportDocumentTitle(period: ReportPeriodBounds | undefined): void {
+export function useReportDocumentTitle(
+  period: ReportPeriodBounds | undefined,
+  page: ReportTitlePage = "report",
+): void {
   const locale = useAppLocale();
   const t = useTranslations("headReports");
+  const pageName = useTranslations("nav")(`pages.${page}`);
   const titleParts = useMemo(() => {
     const start = period?.periodStart;
     const end = period?.periodEnd;
@@ -100,5 +108,7 @@ export function useReportDocumentTitle(period: ReportPeriodBounds | undefined): 
   const titleBrand =
     useContext(SessionContext)?.organization?.fullName ?? DEFAULT_ORGANIZATION_IDENTITY.fullName;
 
-  useDocumentTitle(titleParts && t("shell.documentTitle", { ...titleParts, brand: titleBrand }));
+  useDocumentTitle(
+    titleParts && t("shell.documentTitle", { ...titleParts, page: pageName, brand: titleBrand }),
+  );
 }

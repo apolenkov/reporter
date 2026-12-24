@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
 
+import { makeReportSectionFixture } from "../../../../test-utils/report-section-fixtures";
+import { buildActivitySlideModel } from "../activity-slide-model";
+import { buildSectionSlideModel } from "../section-slide-model/section-slide-model";
 import { meetingColumnHeight, meetingSlideRoom } from "./meeting-column-height";
 import { PLATFORM, portalProduct, productsOf, type RecordSet } from "./meeting-slide.fixtures";
 import { layoutMeetingSlides, type MeetingSlide } from "./meeting-slide-layout";
-import type { MeetingProduct } from "./meeting-slide-products";
+import { type MeetingProduct, meetingProducts } from "./meeting-slide-products";
 
 const blocksOf = (slide: MeetingSlide | undefined) =>
   (slide?.columns ?? []).flatMap((column) => column.blocks);
@@ -148,14 +151,90 @@ describe("layoutMeetingSlides", () => {
     ).toEqual([false, false]);
   });
 
-  it("gives a product without records one slide with no columns", () => {
+  it("closes with one slide for a product without records", () => {
     const [product] = productsOf({});
     if (!product) throw new Error("expected a product");
 
-    expect(layoutMeetingSlides([product])).toMatchObject([{ part: 1, partTotal: 1, columns: [] }]);
+    expect(layoutMeetingSlides([product])).toMatchObject([
+      { key: "empty-products", part: 1, partTotal: 1, columns: [], noRecords: [product] },
+    ]);
   });
 
   it("returns the same slides for the same input", () => {
     expect(layoutMeetingSlides([platform()])).toEqual(layoutMeetingSlides([platform()]));
+  });
+});
+
+function productSection(
+  projects: readonly { readonly projectId: string; readonly projectName: string }[],
+) {
+  return buildSectionSlideModel(
+    makeReportSectionFixture({
+      projects: projects.map((project) => ({ ...project, trafficLight: null })),
+    }),
+    { locale: "ru" },
+  );
+}
+
+function emptyProducts(names: readonly string[]): readonly MeetingProduct[] {
+  const projects = names.map((projectName, index) => ({
+    projectId: `p${String(index + 1)}`,
+    projectName,
+  }));
+  return meetingProducts(productSection(projects), "product", "ru");
+}
+
+describe("layoutMeetingSlides — products without records", () => {
+  it("adds no closing slide when no product is empty", () => {
+    const slides = layoutMeetingSlides([portalProduct()]);
+
+    expect(slides.map(({ noRecords }) => noRecords)).toEqual([undefined]);
+  });
+
+  it("puts one empty product on the closing slide after the record slides", () => {
+    const empty = emptyProducts(["Учёт ресурсов"]);
+    const slides = layoutMeetingSlides([portalProduct(), ...empty]);
+
+    expect(slides.at(-1)).toMatchObject({
+      key: "empty-products",
+      columns: [],
+      noRecords: empty,
+    });
+    expect(slides.slice(0, -1).every(({ noRecords }) => noRecords === undefined)).toBe(true);
+  });
+
+  it("makes the closing slide the whole deck when every product is empty", () => {
+    const empty = emptyProducts(["Каталог товаров", "Учёт ресурсов"]);
+    const slides = layoutMeetingSlides(empty);
+
+    expect(slides).toHaveLength(1);
+    expect(slides[0]?.noRecords?.map(({ title }) => title)).toEqual([
+      "Каталог товаров",
+      "Учёт ресурсов",
+    ]);
+  });
+
+  it("keeps an activity fallback slide out of the empty products list", () => {
+    const fallback = meetingProducts(
+      buildActivitySlideModel({
+        leadId: "lead-1",
+        leadName: "Липов Виктор",
+        reportId: "report-1",
+        reportSectionId: null,
+        status: "draft",
+        submittedAt: null,
+        itemCount: 0,
+        riskCount: 0,
+        decisionCount: 0,
+        priorityCount: 0,
+      } as Parameters<typeof buildActivitySlideModel>[0]),
+      "lead",
+      "ru",
+    );
+    const slides = layoutMeetingSlides(fallback);
+
+    expect(slides).toHaveLength(1);
+    expect(slides[0]?.noRecords).toBeUndefined();
+    expect(slides[0]?.product.fallback).toBe(true);
   });
 });

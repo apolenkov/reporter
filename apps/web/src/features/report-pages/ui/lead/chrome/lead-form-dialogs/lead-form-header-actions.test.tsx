@@ -61,9 +61,7 @@ describe("LeadFormHeaderActions", () => {
           submitDisabled: true,
           submitDisabledReason: "Review a long carried item before submitting.",
         }}
-        isSlidesMode={false}
         isSubmitted={false}
-        isForeignSlidesDeck={false}
       />,
     );
 
@@ -94,9 +92,7 @@ describe("LeadFormHeaderActions", () => {
           onReviewPending: vi.fn(),
           submitDisabled: false,
         },
-        isSlidesMode: false,
         isSubmitted,
-        isForeignSlidesDeck: false,
       };
       const hint = "Save or discard the open change before using report actions.";
       const { rerender } = render(<LeadFormHeaderActions {...props} pendingInput />);
@@ -138,9 +134,7 @@ describe("LeadFormHeaderActions", () => {
             onReviewPending: vi.fn(),
             submitDisabled: false,
           }}
-          isSlidesMode={false}
           isSubmitted={isSubmitted}
-          isForeignSlidesDeck={false}
           pendingInput
         />,
       );
@@ -150,8 +144,8 @@ describe("LeadFormHeaderActions", () => {
     },
   );
 
-  it("hides every mutation affordance on a foreign slides deck", () => {
-    const { rerender } = render(
+  it("hides every mutation affordance on a read-only draft", () => {
+    render(
       <LeadFormHeaderActions
         viewModel={viewModel}
         writeActions={{
@@ -168,9 +162,7 @@ describe("LeadFormHeaderActions", () => {
           onReviewPending: vi.fn(),
           submitDisabled: false,
         }}
-        isSlidesMode
-        isSubmitted
-        isForeignSlidesDeck
+        isSubmitted={false}
       />,
     );
 
@@ -178,31 +170,6 @@ describe("LeadFormHeaderActions", () => {
     expect(screen.queryByRole("button", { name: "Request reopen" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Submit" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Save draft now" })).toBeNull();
-
-    rerender(
-      <LeadFormHeaderActions
-        viewModel={viewModel}
-        writeActions={{
-          fillFromPending: false,
-          handleFillFrom: vi.fn(),
-          reopenPending: false,
-          openReopenDialog: vi.fn(),
-          revokePending: false,
-          handleRevoke: vi.fn(),
-        }}
-        completionActions={{
-          autosave,
-          onSubmit: vi.fn(),
-          onReviewPending: vi.fn(),
-          submitDisabled: false,
-        }}
-        isSlidesMode
-        isSubmitted
-        isForeignSlidesDeck={false}
-      />,
-    );
-
-    expect(screen.getByRole("button", { name: "Request reopen" })).toBeInTheDocument();
   });
 
   it("announces every autosave state, including failures, through one status region", () => {
@@ -216,9 +183,7 @@ describe("LeadFormHeaderActions", () => {
         revokePending: false,
         handleRevoke: vi.fn(),
       },
-      isSlidesMode: false,
       isSubmitted: false,
-      isForeignSlidesDeck: false,
     };
     const { rerender } = render(
       <LeadFormHeaderActions
@@ -269,9 +234,7 @@ describe("LeadFormHeaderActions", () => {
             onReviewPending: vi.fn(),
             submitDisabled: false,
           }}
-          isSlidesMode={false}
           isSubmitted={false}
-          isForeignSlidesDeck={false}
         />
       </SessionContext.Provider>,
     );
@@ -299,9 +262,7 @@ describe("LeadFormHeaderActions", () => {
             onReviewPending: vi.fn(),
             submitDisabled: false,
           }}
-          isSlidesMode
           isSubmitted
-          isForeignSlidesDeck={false}
         />,
       );
 
@@ -346,9 +307,7 @@ describe("LeadFormHeaderActions", () => {
             onReviewPending: vi.fn(),
             submitDisabled: false,
           }}
-          isSlidesMode={false}
           isSubmitted={false}
-          isForeignSlidesDeck={false}
         />,
       );
 

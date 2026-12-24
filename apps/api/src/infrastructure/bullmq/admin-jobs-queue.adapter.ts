@@ -11,6 +11,7 @@ import type {
   AdminJobsQueue,
   AdminPdfExportIdentity,
 } from "../../modules/admin/index.js";
+import { redactEmailAddresses, redactStack } from "../email/redact-email-addresses.js";
 import {
   BullmqTerminalJobRemoval,
   type ObservedTerminalJob,
@@ -100,20 +101,31 @@ function getDomainReference(
   return { queue };
 }
 
+function getFailedJob(queue: QueueName, job: AdminQueueJob): AdminJobHandle["failedJob"] {
+  const failedJob = failedJobSchema.parse({
+    id: job.id,
+    name: job.name,
+    failedReason: job.failedReason,
+    stacktrace: job.stacktrace,
+    attemptsMade: job.attemptsMade,
+    timestamp: job.timestamp,
+  });
+  if (queue !== EMAIL_REMINDER_QUEUE_NAME) return failedJob;
+  // Jobs that failed before the worker cleaned its errors still quote recipients.
+  return {
+    ...failedJob,
+    failedReason: redactEmailAddresses(failedJob.failedReason),
+    stacktrace: failedJob.stacktrace.map(redactStack),
+  };
+}
+
 export function createAdminJobHandle(
   queue: QueueName,
   job: AdminQueueJob,
   removeIfTerminal: ObservedTerminalJob["removeIfTerminal"],
 ): AdminJobHandle {
   return {
-    failedJob: failedJobSchema.parse({
-      id: job.id,
-      name: job.name,
-      failedReason: job.failedReason,
-      stacktrace: job.stacktrace,
-      attemptsMade: job.attemptsMade,
-      timestamp: job.timestamp,
-    }),
+    failedJob: getFailedJob(queue, job),
     domainReference: getDomainReference(queue, job),
     getState: () => job.getState(),
     retry: () => job.retry(),

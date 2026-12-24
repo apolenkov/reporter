@@ -22,6 +22,19 @@ import {
 } from "../domain/review-authz.js";
 import { ReviewAccessError, ReviewConstraintError, ReviewNotFoundError } from "./review.service.js";
 
+interface ReturnedSectionEmailLogger {
+  error(message: string, context?: Record<string, unknown>): void;
+}
+
+export interface ReturnedSectionEmailNotifier {
+  requestReturnedSectionEmail(input: {
+    readonly reportSectionId: string;
+    readonly reviewerId: string;
+    readonly sectionVersion: number;
+    readonly reason: string;
+  }): Promise<void>;
+}
+
 // A comment's single record anchor (exactly one set; the shared Zod input
 // enforces that before this layer).
 export interface RecordAnchor {
@@ -97,10 +110,21 @@ function toAnchor(input: ReviewCommentInput): RecordAnchor {
   };
 }
 
+interface VerdictRequest {
+  reportSectionId: string;
+  verdict: ReviewVerdict;
+  version: number;
+  comment?: string | undefined;
+}
+
 // Router owns leadership-chain authz; this service enforces per-group scope
 // and reviewer designation on the write surface.
 export class ReviewActionsService {
-  constructor(private readonly repository: ReviewActionsRepository) {}
+  constructor(
+    private readonly repository: ReviewActionsRepository,
+    private readonly returnedSectionNotifier?: ReturnedSectionEmailNotifier,
+    private readonly logger?: ReturnedSectionEmailLogger,
+  ) {}
 
   async readOwnItemDiscussion(
     session: ReviewSession,
@@ -187,23 +211,8 @@ export class ReviewActionsService {
     return { success: true };
   }
 
-  async verdict(
-    session: ReviewSession,
-    input: {
-      reportSectionId: string;
-      verdict: ReviewVerdict;
-      version: number;
-      comment?: string | undefined;
-    },
-  ): Promise<ReviewVerdictResult> {
-    const context = await this.repository.getVerdictContext(input.reportSectionId);
-    if (!context) {
-      throw new ReviewNotFoundError("Section not found.");
-    }
-    await this.assertReviewer(session, context.groupId);
-    if (!isEditablePeriod(context)) {
-      throw new ReviewConstraintError("This period is not editable; a verdict cannot be recorded.");
-    }
+  async verdict(session: ReviewSession, input: VerdictRequest): Promise<ReviewVerdictResult> {
+    await this.assertVerdictAllowed(session, input.reportSectionId);
     const { unsubmitted } = await this.repository.postVerdict({
       sectionId: input.reportSectionId,
       reviewerId: session.userId,
@@ -211,11 +220,52 @@ export class ReviewActionsService {
       ...(input.comment === undefined ? {} : { comment: input.comment }),
       expectedVersion: input.version,
     });
+    if (input.verdict === "changes_requested" && input.comment !== undefined) {
+      // Awaited so the outbox row exists before the reviewer is answered: the
+      // notifier does not wait for the queue, and the method logs its failures.
+      await this.notifyReturnedSection({
+        reportSectionId: input.reportSectionId,
+        reviewerId: session.userId,
+        sectionVersion: input.version,
+        reason: input.comment,
+      });
+    }
     return reviewVerdictResultSchema.parse({
       verdict: input.verdict,
       judgedVersion: input.version,
       unsubmitted,
     });
+  }
+
+  private async assertVerdictAllowed(
+    session: ReviewSession,
+    reportSectionId: string,
+  ): Promise<void> {
+    const context = await this.repository.getVerdictContext(reportSectionId);
+    if (!context) {
+      throw new ReviewNotFoundError("Section not found.");
+    }
+    await this.assertReviewer(session, context.groupId);
+    if (!isEditablePeriod(context)) {
+      throw new ReviewConstraintError("This period is not editable; a verdict cannot be recorded.");
+    }
+  }
+
+  private async notifyReturnedSection(input: {
+    readonly reportSectionId: string;
+    readonly reviewerId: string;
+    readonly sectionVersion: number;
+    readonly reason: string;
+  }): Promise<void> {
+    if (!this.returnedSectionNotifier) return;
+    try {
+      await this.returnedSectionNotifier.requestReturnedSectionEmail(input);
+    } catch (error: unknown) {
+      this.logger?.error("returned section email notification failed", {
+        reportSectionId: input.reportSectionId,
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
   }
 
   private assertScope(session: ReviewSession, groupId: string): void {

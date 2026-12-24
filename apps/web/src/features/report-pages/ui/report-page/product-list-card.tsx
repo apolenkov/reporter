@@ -12,6 +12,7 @@ import type { JSX } from "react";
 
 import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
 import { useHydratedClient } from "../../../../shared/hooks/browser/use-hydrated-client";
+import { figureScopeText } from "../../../../shared/lib/format/figure-scope";
 import { FoldedGroup } from "../../../../shared/ui/layout/folded-group";
 import type { WeeklyProductReport } from "../../../report-sections";
 import type { AccordionReviewContext, SubmissionFilter } from "../../../review";
@@ -203,13 +204,16 @@ function QuietList({
 function QuietProducts({
   products,
   state,
+  includesDrafts,
 }: {
   readonly products: readonly QuietProduct[];
   readonly state: RowState;
+  readonly includesDrafts: boolean;
 }) {
   const t = useTranslations("headReports");
+  const tc = useTranslations("common");
   if (products.length === 0) return null;
-  const label = t("page.noRecords", { count: products.length });
+  const label = `${t("page.noRecords", { count: products.length })}, ${figureScopeText(includesDrafts, tc)}`;
   const names = quietNames(products, t);
   return (
     <div className="border-t border-[var(--color-border-subtle)]">
@@ -238,9 +242,11 @@ function noDraft(): void {
 /** The products of one lead, as the rows of the product list. */
 export function ReportProducts({
   reports,
+  includesDrafts,
   ...state
 }: Omit<RowState, "navigationEpochs" | "onOpenDraft"> & {
   readonly reports: readonly WeeklyProductReport[];
+  readonly includesDrafts: boolean;
 }): JSX.Element {
   const model = buildProductList({ portfolio: [], allProducts: reports, shownProducts: reports });
   const rows = { ...state, navigationEpochs: NO_EPOCHS, onOpenDraft: noDraft };
@@ -249,8 +255,29 @@ export function ReportProducts({
       {model.rows.map((row) => (
         <ModelRow key={row.id} row={row} state={rows} />
       ))}
-      <QuietProducts products={model.quiet} state={rows} />
+      <QuietProducts products={model.quiet} state={rows} includesDrafts={includesDrafts} />
     </>
+  );
+}
+
+function ProductListHeader({
+  model,
+  filter,
+  includesDrafts,
+}: Pick<ProductListCardProps, "model" | "filter" | "includesDrafts">): JSX.Element {
+  const t = useTranslations("headReports");
+  const list = statusCountsText(
+    [...model.rows.map((row) => row.headline.status), ...model.quiet.map(({ status }) => status)],
+    t,
+  );
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 py-1">
+      <h2 className="text-lg font-semibold">{t("page.productsTitle", { count: model.total })}</h2>
+      <span className="text-compact text-[var(--color-muted-foreground)]">
+        {t(includesDrafts ? "page.statusesWithDrafts" : "page.statusesSubmitted", { list })}
+      </span>
+      {filter ? <SubmissionFilterMenu {...filter} /> : null}
+    </div>
   );
 }
 
@@ -260,23 +287,13 @@ export function ProductListCard(props: ProductListCardProps): JSX.Element | null
   const { model, filter } = props;
   // The filter stays even over an empty list: it is the way to the drafts.
   if (model.total === 0 && !filter) return null;
-  const list = statusCountsText(
-    [...model.rows.map((row) => row.headline.status), ...model.quiet.map(({ status }) => status)],
-    t,
-  );
   return (
     <section className={REPORT_CARD_CLASS} data-feedback-anchor="report-products">
-      <div className="flex flex-wrap items-center gap-x-3 py-1">
-        <h2 className="text-lg font-semibold">{t("page.productsTitle", { count: model.total })}</h2>
-        <span className="text-compact text-[var(--color-muted-foreground)]">
-          {t(props.includesDrafts ? "page.statusesWithDrafts" : "page.statusesSubmitted", { list })}
-        </span>
-        {filter ? <SubmissionFilterMenu {...filter} /> : null}
-      </div>
+      <ProductListHeader model={model} filter={filter} includesDrafts={props.includesDrafts} />
       {model.rows.map((row) => (
         <ModelRow key={row.id} row={row} state={props} />
       ))}
-      <QuietProducts products={model.quiet} state={props} />
+      <QuietProducts products={model.quiet} state={props} includesDrafts={props.includesDrafts} />
       {model.unbackedCount > 0 ? (
         <p className="border-t border-[var(--color-border-subtle)] py-2 text-compact text-[var(--color-muted-foreground)]">
           {t("page.unbacked", { count: model.unbackedCount })}

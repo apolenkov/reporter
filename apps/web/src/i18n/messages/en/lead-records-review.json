@@ -65,7 +65,7 @@
       "titleFrom": "Request changes from {name}",
       "reasonLabel": "Reason for the reporter",
       "placeholder": "What should the reporter change?…",
-      "hint": "The reporter will see the note when they open the report themselves.",
+      "hint": "The reporter will see the note in the report.",
       "requesting": "Requesting…",
       "submit": "Request changes"
     },

@@ -11,6 +11,6 @@ it.each(["ru", "en"] as const)("%s dialogs promise no letter or notification", (
   const requestChangesHint = records("review.requestChanges.hint");
   expect(requestChangesHint).not.toMatch(/email|письм|уведомл|notif/i);
   expect(requestChangesHint).toMatch(
-    locale === "ru" ? /сам откроет отчёт/u : /open the report themselves/u,
+    locale === "ru" ? /увидит замечание в отчёте/u : /see the note in the report/u,
   );
 });

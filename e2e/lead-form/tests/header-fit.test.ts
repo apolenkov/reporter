@@ -8,7 +8,7 @@ import {
   type Role,
 } from "@weeklyreport/shared";
 
-import { E2E_BASE_URL } from "../../setup/base-url.js";
+import { E2E_BASE_URL } from "../../setup/environment/base-url.js";
 import { command, findRole, openAsNewVisitor, waitText } from "../browser.js";
 import { registerE2eHooks } from "../fixtures.js";
 import { waitClosed, waitScope } from "../helpers.js";

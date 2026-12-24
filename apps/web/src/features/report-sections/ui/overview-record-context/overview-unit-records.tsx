@@ -33,21 +33,73 @@ export function recordCountsText(
     .join(" · ");
 }
 
+function detailValue(record: UnitRecord, label: string): string | undefined {
+  return record.details.find(([entryLabel]) => entryLabel === label)?.[1] ?? undefined;
+}
+
 const QUIET_START =
   "min-h-11 rounded-[var(--radius-sm)] px-2 text-sm font-semibold text-[var(--color-primary)] underline-offset-4 hover:underline";
 
-export function OverviewUnitRecords({
-  unit,
-  editable,
-  onAddRecord,
-}: {
+interface RecordStartButtonProps {
+  readonly unit: StatusOverviewUnit;
+  readonly onAddRecord: ItemHandlers["onAddRecord"];
+  readonly variant: "bare" | "outline";
+  readonly startClass: string | undefined;
+  readonly recordKind: "risk" | "decision";
+}
+
+function RecordStartButton(props: RecordStartButtonProps): JSX.Element {
+  const t = useTranslations("leadOverview");
+  return (
+    <Button
+      type="button"
+      variant={props.variant}
+      size="sm"
+      className={props.startClass}
+      disabled={!props.onAddRecord}
+      data-overview-focus={`add-${props.recordKind}:${props.unit.key}`}
+      onClick={() =>
+        props.onAddRecord?.({
+          kind: props.recordKind,
+          unitKind: props.unit.kind,
+          unitId: props.unit.id,
+        })
+      }
+    >
+      {t(props.recordKind === "risk" ? "sv.ar" : "sv.ad")}
+    </Button>
+  );
+}
+
+function RecordStartButtons(props: Omit<RecordStartButtonProps, "recordKind">): JSX.Element {
+  return (
+    <>
+      <RecordStartButton {...props} recordKind="risk" />
+      <RecordStartButton {...props} recordKind="decision" />
+    </>
+  );
+}
+
+function canShowUnitStarts(
+  unit: StatusOverviewUnit,
+  editable: boolean | undefined,
+  onAddRecord: ItemHandlers["onAddRecord"],
+): boolean {
+  if (unit.historical) return false;
+  return editable === true || onAddRecord !== undefined;
+}
+
+interface OverviewUnitRecordsProps {
   readonly unit: StatusOverviewUnit;
   readonly editable?: boolean | undefined;
   readonly onAddRecord: ItemHandlers["onAddRecord"];
-}): JSX.Element | null {
+}
+
+export function OverviewUnitRecords(props: OverviewUnitRecordsProps): JSX.Element | null {
+  const { unit, editable, onAddRecord } = props;
   const t = useTranslations("leadOverview");
   const quiet = useOverviewLayout() === "week-page";
-  const canShowStart = !unit.historical && (editable === true || onAddRecord !== undefined);
+  const canShowStart = canShowUnitStarts(unit, editable, onAddRecord);
   const records = unit.records ?? [];
   // The week page counts the records on its own toggle.
   if (!canShowStart && (quiet || records.length === 0)) return null;
@@ -56,42 +108,12 @@ export function OverviewUnitRecords({
   return (
     <div className="flex flex-wrap items-center gap-1.5 text-sm">
       {canShowStart ? (
-        <>
-          <Button
-            type="button"
-            variant={variant}
-            size="sm"
-            className={startClass}
-            disabled={!onAddRecord}
-            data-overview-focus={`add-risk:${unit.key}`}
-            onClick={() =>
-              onAddRecord?.({
-                kind: "risk",
-                unitKind: unit.kind,
-                unitId: unit.id,
-              })
-            }
-          >
-            {t("sv.ar")}
-          </Button>
-          <Button
-            type="button"
-            variant={variant}
-            size="sm"
-            className={startClass}
-            disabled={!onAddRecord}
-            data-overview-focus={`add-decision:${unit.key}`}
-            onClick={() =>
-              onAddRecord?.({
-                kind: "decision",
-                unitKind: unit.kind,
-                unitId: unit.id,
-              })
-            }
-          >
-            {t("sv.ad")}
-          </Button>
-        </>
+        <RecordStartButtons
+          unit={unit}
+          onAddRecord={onAddRecord}
+          variant={variant}
+          startClass={startClass}
+        />
       ) : (
         <span className="px-2 text-xs text-[var(--color-muted-foreground)]">
           {recordCountsText(records, t)}
@@ -105,7 +127,7 @@ function recordBadgeTone(record: UnitRecord, t: LeadOverviewT, locale: AppLocale
   if (record.kind === "decision") {
     return "border-[var(--color-border)] bg-[var(--color-surface-muted)] text-[var(--color-foreground)]";
   }
-  const severity = record.details.find(([label]) => label === t("sh.sv"))?.[1];
+  const severity = detailValue(record, t("sh.sv"));
   return severity === statusLabel("blocked", "screen", locale)
     ? "border-[var(--color-destructive)]/40 bg-[var(--color-destructive)]/10 text-[var(--color-destructive)]"
     : "border-[var(--color-status-at-risk-border)] bg-[var(--color-status-at-risk-bg)] text-[var(--color-status-at-risk-fg)]";
@@ -113,8 +135,42 @@ function recordBadgeTone(record: UnitRecord, t: LeadOverviewT, locale: AppLocale
 
 function recordBadgeLabel(record: UnitRecord, t: LeadOverviewT): string {
   if (record.kind === "decision") return t("sh.dc");
-  const severity = record.details.find(([label]) => label === t("sh.sv"))?.[1];
+  const severity = detailValue(record, t("sh.sv"));
   return severity ? t("sv.rs", { severity }) : t("sh.r");
+}
+
+interface RecordBadgeProps {
+  readonly record: UnitRecord;
+}
+
+function RecordBadge(props: RecordBadgeProps): JSX.Element {
+  const t = useTranslations("leadOverview");
+  const locale = useAppLocale();
+  return (
+    <span
+      className={`inline-flex items-center rounded px-1.5 py-0.5 text-xs font-semibold ${recordBadgeTone(props.record, t, locale)}`}
+    >
+      {recordBadgeLabel(props.record, t)}
+    </span>
+  );
+}
+
+function riskInlineDetails(record: UnitRecord, t: LeadOverviewT, impact: string | undefined) {
+  const mitigation = detailValue(record, t("sh.m"));
+  const parts = [
+    impact ? t("sv.il", { text: impact }) : null,
+    mitigation ? t("sv.ml", { text: mitigation }) : null,
+  ].filter(Boolean);
+  return { summary: parts.join(" · "), incomplete: !impact || !mitigation };
+}
+
+function decisionInlineDetails(record: UnitRecord, t: LeadOverviewT, impact: string | undefined) {
+  const deadline = detailValue(record, t("sh.dl"));
+  const parts = [
+    impact ? t("sv.il", { text: impact }) : null,
+    deadline && deadline !== t("sh.no") ? t("sv.dl", { text: deadline }) : null,
+  ].filter(Boolean);
+  return { summary: parts.join(" · "), incomplete: !impact };
 }
 
 function recordInlineDetails(
@@ -124,34 +180,22 @@ function recordInlineDetails(
   readonly summary: string;
   readonly incomplete: boolean;
 } {
-  const impact = record.details.find(([label]) => label === t("sh.i"))?.[1];
-  if (record.kind === "risk") {
-    const mitigation = record.details.find(([label]) => label === t("sh.m"))?.[1];
-    const parts = [
-      impact ? t("sv.il", { text: impact }) : null,
-      mitigation ? t("sv.ml", { text: mitigation }) : null,
-    ].filter(Boolean);
-    return { summary: parts.join(" · "), incomplete: !impact || !mitigation };
-  }
-  const deadline = record.details.find(([label]) => label === t("sh.dl"))?.[1];
-  const parts = [
-    impact ? t("sv.il", { text: impact }) : null,
-    deadline && deadline !== t("sh.no") ? t("sv.dl", { text: deadline }) : null,
-  ].filter(Boolean);
-  return { summary: parts.join(" · "), incomplete: !impact };
+  const impact = detailValue(record, t("sh.i"));
+  return record.kind === "risk"
+    ? riskInlineDetails(record, t, impact)
+    : decisionInlineDetails(record, t, impact);
 }
 
 export function hasIncompleteRecord(records: readonly UnitRecord[], t: LeadOverviewT): boolean {
   return records.some((record) => recordInlineDetails(record, t).incomplete);
 }
 
-function SavedRecordActions({
-  record,
-  editable,
-}: {
+interface SavedRecordProps {
   readonly record: UnitRecord;
   readonly editable?: boolean | undefined;
-}): JSX.Element | null {
+}
+
+function SavedRecordActions({ record, editable }: SavedRecordProps): JSX.Element | null {
   const t = useTranslations("leadOverview");
   const tc = useTranslations("common");
   const { deleteRecord, editRecord } = useContext(OverviewRecordContext);
@@ -177,15 +221,8 @@ function SavedRecordActions({
   );
 }
 
-function SavedRecordRow({
-  record,
-  editable,
-}: {
-  readonly record: UnitRecord;
-  readonly editable?: boolean | undefined;
-}): JSX.Element {
+function SavedRecordRow({ record, editable }: SavedRecordProps): JSX.Element {
   const t = useTranslations("leadOverview");
-  const locale = useAppLocale();
   const { summary, incomplete } = recordInlineDetails(record, t);
   return (
     <li className="flex min-w-0 flex-wrap items-start justify-between gap-2 border-t border-[var(--color-border-subtle)] px-4 py-2 text-sm first:border-t-0">
@@ -195,11 +232,7 @@ function SavedRecordRow({
         className="min-w-0 flex-1 space-y-0.5 focus-visible:outline-2 focus-visible:outline-[var(--color-ring)]"
       >
         <div className="flex flex-wrap items-center gap-2">
-          <span
-            className={`inline-flex items-center rounded px-1.5 py-0.5 text-xs font-semibold ${recordBadgeTone(record, t, locale)}`}
-          >
-            {recordBadgeLabel(record, t)}
-          </span>
+          <RecordBadge record={record} />
           <span className="font-medium break-words text-[var(--color-foreground)]">
             {record.text}
           </span>
@@ -218,13 +251,12 @@ function SavedRecordRow({
   );
 }
 
-function DeleteRecordButton({
-  record,
-  onConfirm,
-}: {
+interface DeleteRecordButtonProps {
   readonly record: UnitRecord;
   readonly onConfirm: () => void;
-}) {
+}
+
+function DeleteRecordButton({ record, onConfirm }: DeleteRecordButtonProps): JSX.Element {
   const t = useTranslations("leadOverview");
   const tc = useTranslations("common");
   const kind = kindLabel(record, t);
@@ -255,23 +287,24 @@ function DeleteRecordButton({
   );
 }
 
-export function OverviewUnitSavedRecordsList({
-  unit,
-  editable,
-}: {
+interface OverviewUnitSavedRecordsListProps {
   readonly unit: StatusOverviewUnit;
   readonly editable?: boolean | undefined;
-}): JSX.Element | null {
+}
+
+export function OverviewUnitSavedRecordsList(
+  props: OverviewUnitSavedRecordsListProps,
+): JSX.Element | null {
   const t = useTranslations("leadOverview");
-  const records = unit.records ?? [];
+  const records = props.unit.records ?? [];
   if (records.length === 0) return null;
   return (
     <ul
-      aria-label={t("sv.ll", { name: unit.name })}
+      aria-label={t("sv.ll", { name: props.unit.name })}
       className="border-b border-[var(--color-border-subtle)] bg-[var(--color-surface-muted)]/25"
     >
       {records.map((record) => (
-        <SavedRecordRow key={record.key} record={record} editable={editable} />
+        <SavedRecordRow key={record.key} record={record} editable={props.editable} />
       ))}
     </ul>
   );

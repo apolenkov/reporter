@@ -129,10 +129,7 @@ function sectionHasProductContent(
   return mapWeeklyReportLeadGroups({ ...reportData, leadSections: [section] }, locale).length > 0;
 }
 
-// Shape the accordion BODY for submitted/all. fullProducts/fullLeadGroups stay
-// the truth source (header, portfolio, period nav). Filtering is render-layer
-// only — never the server query, read gate, or group scope.
-export function buildAccordionModel(params: {
+export interface AccordionModelParams {
   readonly reportData: WeeklyReportReadModel;
   readonly scope: "product" | "lead";
   readonly submittedOnly: boolean;
@@ -140,38 +137,73 @@ export function buildAccordionModel(params: {
   readonly fullLeadGroups: LeadGroup[];
   readonly focusedAuthorId?: string | null | undefined;
   readonly locale?: AppLocale | undefined;
-}): AccordionModel {
-  const { reportData, scope, submittedOnly, fullProducts, fullLeadGroups, locale = "en" } = params;
-  const focusedAuthorId = params.focusedAuthorId ?? null;
-  const submittedSections = reportData.leadSections.filter(isSubmittedSection);
+}
+
+// One step of the model build: focus and locale are already resolved here.
+interface AccordionStepParams extends AccordionModelParams {
+  readonly focusedAuthorId: string | null;
+  readonly locale: AppLocale;
+}
+
+interface AccordionContentParams extends AccordionStepParams {
+  readonly submittedSections: readonly ReportSectionReadModel[];
+}
+
+interface AllSectionsAccordionParams extends AccordionStepParams {
+  readonly hasAnyContent: boolean;
+}
+
+interface SubmittedAccordionParams extends AccordionContentParams {
+  readonly hasAnyContent: boolean;
+}
+
+function hasAnyAccordionContent(params: AccordionContentParams) {
+  const { reportData, scope, submittedOnly, fullProducts, submittedSections, focusedAuthorId } =
+    params;
   const shownSections = submittedOnly ? submittedSections : reportData.leadSections;
   // Product content OR a touched activity (an all-activity period is real content).
-  const hasAnyContent =
+  return (
     fullProducts.some(reportHasContent) ||
     reportData.leadSections.some(sectionHasActivityContent) ||
     reportData.leadSections.some(
       (section) => isSubmittedSection(section) && section.canReview === true,
     ) ||
     // A draft the submitted-only view leaves out is no content: the page says it is empty.
-    (scope === "lead" && shownSections.some((section) => section.authorId === focusedAuthorId));
-  if (!submittedOnly) {
-    return {
-      products: fullProducts,
-      leadGroups:
-        scope === "lead"
-          ? withActivityLeadGroups(reportData.leadSections, fullLeadGroups, focusedAuthorId)
-          : fullLeadGroups,
-      hasAnyContent,
-      draftCount: 0,
-    };
-  }
+    (scope === "lead" && shownSections.some((section) => section.authorId === focusedAuthorId))
+  );
+}
+
+function buildAllSectionsAccordionModel(params: AllSectionsAccordionParams) {
+  const { reportData, scope, fullProducts, fullLeadGroups, focusedAuthorId, hasAnyContent } =
+    params;
+  return {
+    products: fullProducts,
+    leadGroups:
+      scope === "lead"
+        ? withActivityLeadGroups(reportData.leadSections, fullLeadGroups, focusedAuthorId)
+        : fullLeadGroups,
+    hasAnyContent,
+    draftCount: 0,
+  };
+}
+
+function countDraftSections(reportData: WeeklyReportReadModel, locale: AppLocale) {
+  // Count product OR activity content so activity-only drafts stay visible.
+  return reportData.leadSections.filter(
+    (section) =>
+      !isSubmittedSection(section) &&
+      (sectionHasProductContent(section, reportData, locale) || sectionHasActivityContent(section)),
+  ).length;
+}
+
+function buildSubmittedAccordionModel(params: SubmittedAccordionParams) {
+  const { reportData, scope, submittedSections, focusedAuthorId, locale, hasAnyContent } = params;
   const submittedData: WeeklyReportReadModel = {
     ...reportData,
     leadSections: submittedSections,
     escalations: buildEscalationsFromReadSections(submittedSections),
     portfolioOverview: buildPortfolioProductsFromSnapshotSections(submittedSections),
   };
-  const draftSections = reportData.leadSections.filter((section) => !isSubmittedSection(section));
   const products = mapWeeklyReport(submittedData, locale).products.filter(reportHasContent);
   const leadGroups =
     scope === "lead"
@@ -181,15 +213,27 @@ export function buildAccordionModel(params: {
           focusedAuthorId,
         )
       : [];
-  // Count product OR activity content so activity-only drafts stay visible.
-  const draftCount = draftSections.filter(
-    (section) =>
-      sectionHasProductContent(section, reportData, locale) || sectionHasActivityContent(section),
-  ).length;
   return {
     products,
     leadGroups,
     hasAnyContent,
-    draftCount,
+    draftCount: countDraftSections(reportData, locale),
   };
+}
+
+// Shape the accordion BODY for submitted/all. fullProducts/fullLeadGroups stay
+// the truth source (header, portfolio, period nav). Filtering is render-layer
+// only — never the server query, read gate, or group scope.
+export function buildAccordionModel(params: AccordionModelParams): AccordionModel {
+  const { reportData, submittedOnly, locale = "en" } = params;
+  const core: AccordionStepParams = {
+    ...params,
+    locale,
+    focusedAuthorId: params.focusedAuthorId ?? null,
+  };
+  const submittedSections = reportData.leadSections.filter(isSubmittedSection);
+  const hasAnyContent = hasAnyAccordionContent({ ...core, submittedSections });
+  return submittedOnly
+    ? buildSubmittedAccordionModel({ ...core, submittedSections, hasAnyContent })
+    : buildAllSectionsAccordionModel({ ...core, hasAnyContent });
 }

@@ -135,6 +135,8 @@ describe("server prefetch transport", () => {
       "review.dashboard": [],
       "weeklyReport.get": WEEKLY_REPORT,
       "activity.live": ACTIVITY,
+      "admin.listReopenRequests": { items: [], nextCursor: null },
+      "admin.pendingReopenCount": { count: 0 },
     });
     const context = await getServerQueryContext();
     expect(context).not.toBeNull();
@@ -150,14 +152,21 @@ describe("server prefetch transport", () => {
       expect.arrayContaining(["auth.me"]),
     );
     expect(new Set(calls.flatMap((call) => procedurePaths(new URL(call.url))))).toEqual(
-      new Set(["auth.me", "review.dashboard", "weeklyReport.get", "activity.live"]),
+      new Set([
+        "auth.me",
+        "review.dashboard",
+        "weeklyReport.get",
+        "activity.live",
+        "admin.listReopenRequests",
+        "admin.pendingReopenCount",
+      ]),
     );
     for (const call of calls) {
       expect(call.url.startsWith("http://api.weeklyreport.test/trpc/")).toBe(true);
       expect(call.init?.cache).toBe("no-store");
       expect(new Headers(call.init?.headers).get("cookie")).toBe("weeklyreport_session=reader-jwt");
     }
-    expect(state.queries).toHaveLength(4);
+    expect(state.queries).toHaveLength(7);
   });
 
   it("forwards the incoming X-Forwarded-For header to API calls and never invents one", async () => {

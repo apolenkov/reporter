@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   assistantOmissionNote,
+  recordOmissionNoticeText,
   searchOmissionNote,
 } from "../../shared/lib/format/record-omission-text";
 import { messagesForLocale } from "../messages";
@@ -73,12 +74,35 @@ describe("Russian plural forms through the i18n library", () => {
     );
   });
 
-  it.each([1, 2, 5, 21])("names every revoked section without agreeing it with %i", (count) => {
-    expect(ruTranslator("headDashboard.actions.revokeAllDialogDescription", { count })).toContain(
-      `все отправленные разделы (${count})?`,
-    );
-    expect(enTranslator("headDashboard.actions.revokeAllDialogDescription", { count })).toBe(
-      `Revoke every submitted section (${count})? Reporters will be able to edit them again.`,
+  it.each([
+    [
+      1,
+      "Вернуть в черновик 1 отправленный раздел? Лид сможет снова его редактировать.",
+      "Revoke 1 submitted section? The reporter will be able to edit it again.",
+    ],
+    [
+      2,
+      "Вернуть в черновик 2 отправленных раздела? Лиды смогут снова их редактировать.",
+      "Revoke 2 submitted sections? Reporters will be able to edit them again.",
+    ],
+    [
+      5,
+      "Вернуть в черновик 5 отправленных разделов? Лиды смогут снова их редактировать.",
+      "Revoke 5 submitted sections? Reporters will be able to edit them again.",
+    ],
+    [
+      21,
+      "Вернуть в черновик 21 отправленный раздел? Лид сможет снова его редактировать.",
+      "Revoke 21 submitted sections? Reporters will be able to edit them again.",
+    ],
+  ] as const)("agrees every revoked section with %i", (count, ru, en) => {
+    expect(ruTranslator("headDashboard.actions.revokeAllDialogDescription", { count })).toBe(ru);
+    expect(enTranslator("headDashboard.actions.revokeAllDialogDescription", { count })).toBe(en);
+  });
+
+  it("agrees a fractional number of days left", () => {
+    expect(ruTranslator("leadHeader.status.remainingDays", { count: 1.5 })).toBe(
+      "осталось 1,5 дня",
     );
   });
 
@@ -118,15 +142,21 @@ describe("Russian plural forms through the i18n library", () => {
   it.each([
     { risks: 1, decisions: 0, kinds: "1 незавершённый риск" },
     { risks: 2, decisions: 5, kinds: "2 незавершённых риска и 5 незавершённых решений" },
-  ])("names what search and the assistant leave out: $kinds", ({ risks, decisions, kinds }) => {
-    const summary = { risks, decisions, unknown: false };
-    expect(searchOmissionNote(summary, "ru")).toBe(
-      `Поиск не учитывает то, что ещё дописывается: ${kinds}.`,
-    );
-    expect(assistantOmissionNote(summary, "ru")).toBe(
-      `Помощник не учитывает то, что ещё дописывается: ${kinds}.`,
-    );
-  });
+  ])(
+    "names what search, the assistant and the report leave out: $kinds",
+    ({ risks, decisions, kinds }) => {
+      const summary = { risks, decisions, unknown: false };
+      expect(searchOmissionNote(summary, "ru")).toBe(
+        `Поиск не учитывает то, что ещё дописывается: ${kinds}.`,
+      );
+      expect(assistantOmissionNote(summary, "ru")).toBe(
+        `Помощник не учитывает то, что ещё дописывается: ${kinds}.`,
+      );
+      expect(recordOmissionNoticeText(summary, "ru")).toBe(
+        `Отчёт неполный. Ещё не всё дописано: ${kinds}.`,
+      );
+    },
+  );
 
   it("formats Russian dates and numbers through the next-intl formatter", () => {
     expect(stageWord(1)).toContain("1 этап");

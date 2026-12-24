@@ -1,6 +1,6 @@
 import type { AppLocale } from "../../../../../../i18n/config";
 import type { createTranslatorFor } from "../../../../../../i18n/translate";
-import { stageDisplayName } from "../../../../../../shared/lib/format/stage-label";
+import { stageDisplayName } from "../../../../../../shared/lib/format/stage/stage-label";
 import type { StatusOverviewUnit } from "../../../../../report-sections";
 
 interface ReasonCopy {

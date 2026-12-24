@@ -10,13 +10,18 @@ import {
 } from "./section-slide-foreign";
 import { buildSectionSlideModel } from "./section-slide-model/section-slide-model";
 
+// Deck inputs beyond the section: foreign health fold and display locale.
+export interface LeadDeckModelContext {
+  readonly foreignHealth: Parameters<typeof applyForeignProductHealth>[1];
+  readonly locale?: AppLocale;
+}
+
 // Each step returns new objects — the cached section is never mutated so
 // Everyone content stays view-only.
 export function buildLeadDeckModel(
   section: ReportSectionReadModel,
-  foreignHealth: Parameters<typeof applyForeignProductHealth>[1],
   foreignContentRows: readonly CrossAuthorContentRow[],
-  locale: AppLocale = "en",
+  { foreignHealth, locale = "en" }: LeadDeckModelContext,
 ): SectionSlideModel {
   // The grid gets the foreign rows WITH author identity and the health fold
   // pre-applied (both inside buildSectionSlideModel), so its cards agree with

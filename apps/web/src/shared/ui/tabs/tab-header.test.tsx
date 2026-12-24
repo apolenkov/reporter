@@ -122,7 +122,7 @@ describe("TabHeader composition", () => {
     expect(search.parentElement).toHaveClass(
       "min-w-0",
       "grow",
-      "basis-40",
+      "basis-56",
       "sm:w-auto",
       "sm:flex-none",
     );

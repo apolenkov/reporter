@@ -46,7 +46,7 @@ describe("useFullscreen — single-listener invariant", () => {
   });
 
   it("registers NO listeners when disabled (the hosted-path topology)", () => {
-    renderHook(() => useFullscreen(createRef<HTMLElement>(), undefined, false));
+    renderHook(() => useFullscreen(createRef<HTMLElement>(), { enabled: false }));
 
     expect(countType(addSpy, "keydown")).toBe(0);
     expect(countType(addSpy, "fullscreenchange")).toBe(0);
@@ -54,8 +54,8 @@ describe("useFullscreen — single-listener invariant", () => {
 
   it("two hooks, one disabled, leave exactly ONE keydown owner (lead-form + hosted deck)", () => {
     renderHook(() => {
-      useFullscreen(createRef<HTMLElement>(), undefined, true); // lead-form owner
-      useFullscreen(createRef<HTMLElement>(), undefined, false); // hosted deck
+      useFullscreen(createRef<HTMLElement>(), { enabled: true }); // lead-form owner
+      useFullscreen(createRef<HTMLElement>(), { enabled: false }); // hosted deck
       return null;
     });
 
@@ -206,7 +206,7 @@ describe("useFullscreen — behaviour", () => {
       setFullscreenElement(null);
       const onError = vi.fn();
       const { ref, requestFullscreen } = rejectingTarget();
-      renderHook(() => useFullscreen(ref, undefined, true, onError));
+      renderHook(() => useFullscreen(ref, { enabled: true, onFullscreenError: onError }));
 
       act(() => {
         document.dispatchEvent(new KeyboardEvent("keydown", { key: "f" }));
@@ -229,7 +229,9 @@ describe("useFullscreen — behaviour", () => {
         value: exitFullscreen,
       });
       const { ref } = rejectingTarget();
-      const { result } = renderHook(() => useFullscreen(ref, undefined, true, onError));
+      const { result } = renderHook(() =>
+        useFullscreen(ref, { enabled: true, onFullscreenError: onError }),
+      );
 
       act(() => {
         result.current.toggle();
@@ -262,7 +264,9 @@ describe("useFullscreen — behaviour", () => {
     const button = document.createElement("button");
     document.body.append(button);
     const focusSpy = vi.spyOn(button, "focus");
-    renderHook(() => useFullscreen(createRef<HTMLElement>(), { current: button }));
+    renderHook(() =>
+      useFullscreen(createRef<HTMLElement>(), { focusOnExitRef: { current: button } }),
+    );
 
     // Enter fullscreen — focus must NOT move yet.
     setFullscreenElement(document.createElement("div"));
@@ -297,7 +301,7 @@ describe("useFullscreen — reset when the deck surface leaves slides mode", () 
     const { button } = exitControl();
     const { rerender, result } = renderHook(
       ({ enabled }: { readonly enabled: boolean }) =>
-        useFullscreen(createRef<HTMLElement>(), { current: button }, enabled),
+        useFullscreen(createRef<HTMLElement>(), { focusOnExitRef: { current: button }, enabled }),
       { initialProps: { enabled: true } },
     );
 
@@ -320,7 +324,7 @@ describe("useFullscreen — reset when the deck surface leaves slides mode", () 
     const { button, focusSpy } = exitControl();
     const { rerender, result } = renderHook(
       ({ enabled }: { readonly enabled: boolean }) =>
-        useFullscreen(createRef<HTMLElement>(), { current: button }, enabled),
+        useFullscreen(createRef<HTMLElement>(), { focusOnExitRef: { current: button }, enabled }),
       { initialProps: { enabled: true } },
     );
 
@@ -350,7 +354,7 @@ describe("useFullscreen — reset when the deck surface leaves slides mode", () 
     const onErrorB = vi.fn();
     const { rerender, result } = renderHook(
       ({ onError }: { readonly onError: (kind: "request" | "exit", error: unknown) => void }) =>
-        useFullscreen(ref, undefined, true, onError),
+        useFullscreen(ref, { enabled: true, onFullscreenError: onError }),
       { initialProps: { onError: onErrorA } },
     );
 

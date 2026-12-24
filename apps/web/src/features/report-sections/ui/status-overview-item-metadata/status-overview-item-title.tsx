@@ -1,16 +1,14 @@
 import { Badge } from "@weeklyreport/ui/components/ui/badge";
 import { Button } from "@weeklyreport/ui/components/ui/button";
-import { Textarea } from "@weeklyreport/ui/components/ui/forms/controls";
 import { Pencil } from "lucide-react";
-import { type JSX, type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type JSX, type RefObject, useEffect, useRef, useState } from "react";
 
 import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
 import type { StatusOverviewItem } from "../../model/status-overview-next-step/status-overview";
-import { useFocusAtEnd } from "../item-inline-editor/overview-entry-line";
+import { InlineDescriptionEditor } from "../item-inline-editor/inline-description-editor";
 import type { ActiveRecordEditor } from "../overview-record-context/overview-record-context";
 import { StageIcon } from "../overview-record-context/overview-stages";
 import type { ActionProps } from "../status-overview-inline-item-editor/status-overview-item-actions";
-import { usePressAwareFinish } from "../week-page/press-aware-finish";
 import { QUIET_UNDERLINE, useStageDescription, WeekItemText } from "../week-page/week-columns";
 
 function itemPriorityLabel(
@@ -26,20 +24,26 @@ function itemVisibleText(item: StatusOverviewItem, t: AppTranslator<"leadOvervie
   return priorityLabel === undefined ? item.text : `${item.text}, ${priorityLabel}`;
 }
 
-function itemTitleContent({
-  item,
-  activity,
-  t,
-}: {
+interface TitleContentInput {
   readonly item: StatusOverviewItem;
   readonly activity: boolean | undefined;
+  readonly editable: boolean;
   readonly t: AppTranslator<"leadOverview">;
-}) {
-  const priorityLabel = itemPriorityLabel(item, t);
+}
+
+interface TitleContent {
+  readonly stages: ReturnType<typeof useStageDescription>;
+  readonly content: JSX.Element;
+  readonly lineClassName: string;
+  readonly showsCue: boolean;
+}
+
+function itemTitleContent(props: TitleContentInput): JSX.Element {
+  const priorityLabel = itemPriorityLabel(props.item, props.t);
   return (
     <>
       <span className="min-w-0 whitespace-pre-wrap [overflow-wrap:anywhere] hyphens-auto">
-        {item.text}
+        {props.item.text}
       </span>{" "}
       {/* The space keeps the text and the badge separate words when read aloud. */}
       {priorityLabel !== undefined ? (
@@ -47,30 +51,25 @@ function itemTitleContent({
           {priorityLabel}
         </Badge>
       ) : null}
-      {!activity && item.stageNames.map((name) => <StageIcon key={name} name={name} />)}
+      {!props.activity && props.item.stageNames.map((name) => <StageIcon key={name} name={name} />)}
     </>
   );
 }
 
 const TITLE_LINE = "flex min-w-0 flex-wrap items-center gap-1";
 
-function useTitleContent(
-  item: StatusOverviewItem,
-  activity: boolean | undefined,
-  editable: boolean,
-  t: AppTranslator<"leadOverview">,
-) {
-  const stages = useStageDescription(item, activity);
+function useTitleContent(props: TitleContentInput): TitleContent {
+  const stages = useStageDescription(props.item, props.activity);
   const content = stages.quiet ? (
-    <WeekItemText text={item.text} priority={itemPriorityLabel(item, t)} />
+    <WeekItemText text={props.item.text} priority={itemPriorityLabel(props.item, props.t)} />
   ) : (
-    itemTitleContent({ item, activity, t })
+    itemTitleContent(props)
   );
   return {
     stages,
     content,
     lineClassName: stages.quiet ? `${TITLE_LINE} ${QUIET_UNDERLINE}` : TITLE_LINE,
-    showsCue: editable && !stages.quiet,
+    showsCue: props.editable && !stages.quiet,
   };
 }
 
@@ -84,17 +83,51 @@ function EditCue() {
   );
 }
 
-function useRestoreTitleFocus(
-  editing: boolean,
-  restoreFocusRef: RefObject<boolean>,
-  triggerRef: RefObject<HTMLButtonElement | null>,
-) {
+function useTitleEditingState(
+  inlineEditable: boolean,
+): readonly [boolean, (editing: boolean) => void] {
+  const [editing, setEditing] = useState(false);
+  const [previousInlineEditable, setPreviousInlineEditable] = useState(inlineEditable);
+  if (previousInlineEditable !== inlineEditable) {
+    setPreviousInlineEditable(inlineEditable);
+    if (!inlineEditable) setEditing(false);
+  }
+  return [editing, setEditing];
+}
+
+interface TitleStateProps {
+  readonly item: StatusOverviewItem;
+  readonly activity: boolean | undefined;
+  readonly editable: boolean;
+  readonly triggerRef: RefObject<HTMLButtonElement | null>;
+  readonly onEditItemText: ActionProps["onEditItemText"];
+}
+
+interface TitleState {
+  readonly inlineEditable: boolean;
+  readonly editing: boolean;
+  readonly setEditing: (editing: boolean) => void;
+  readonly setRestoreFocus: (restore: boolean) => void;
+  readonly title: TitleContent;
+}
+
+function useTitleState(props: TitleStateProps): TitleState {
+  const { item, activity, editable, triggerRef, onEditItemText } = props;
+  const t = useTranslations("leadOverview");
+  const inlineEditable = editable && !!onEditItemText && item.editTarget?.focusNextStep !== true;
+  const [editing, setEditing] = useTitleEditingState(inlineEditable);
+  const restoreFocusRef = useRef(false);
+  const title = useTitleContent({ item, activity, editable, t });
+  const setRestoreFocus = (restore: boolean) => {
+    restoreFocusRef.current = restore;
+  };
   useEffect(() => {
     if (!editing && restoreFocusRef.current) {
       triggerRef.current?.focus();
       restoreFocusRef.current = false;
     }
   }, [editing, restoreFocusRef, triggerRef]);
+  return { inlineEditable, editing, setEditing, setRestoreFocus, title };
 }
 
 interface StatusOverviewItemTitleProps {
@@ -108,46 +141,36 @@ interface StatusOverviewItemTitleProps {
   readonly onEditItemText: ActionProps["onEditItemText"];
 }
 
-export function StatusOverviewItemTitle({
-  item,
-  activity,
-  editable,
-  reading,
-  editor,
-  triggerRef,
-  openRecord,
-  onEditItemText,
-}: StatusOverviewItemTitleProps): JSX.Element {
+interface TitleAriaLabelProps {
+  readonly item: StatusOverviewItem;
+  readonly editable: boolean;
+  readonly t: AppTranslator<"leadOverview">;
+  readonly tc: AppTranslator<"common">;
+}
+
+function titleAriaLabel(props: TitleAriaLabelProps): string {
+  return props.t("mt.ta", {
+    action: props.editable ? props.t("mt.et") : props.t("mt.vt"),
+    text: itemVisibleText(props.item, props.t),
+    week: props.item.source === "next" ? props.tc("weeks.next") : props.tc("weeks.current"),
+  });
+}
+
+function activateTitle(state: TitleState, openRecord: () => void): void {
+  if (state.inlineEditable) state.setEditing(true);
+  else openRecord();
+}
+
+interface TitleButtonProps {
+  readonly input: StatusOverviewItemTitleProps;
+  readonly state: TitleState;
+}
+
+function TitleButton({ input, state }: TitleButtonProps): JSX.Element {
+  const { item, editable, reading, editor, triggerRef, openRecord } = input;
+  const { stages, content, lineClassName, showsCue } = state.title;
   const t = useTranslations("leadOverview");
   const tc = useTranslations("common");
-  const inlineEditable = editable && !!onEditItemText && item.editTarget?.focusNextStep !== true;
-  const [editing, setEditing] = useState(false);
-  const [previousInlineEditable, setPreviousInlineEditable] = useState(inlineEditable);
-  const restoreFocusRef = useRef(false);
-  if (previousInlineEditable !== inlineEditable) {
-    setPreviousInlineEditable(inlineEditable);
-    if (!inlineEditable) setEditing(false);
-  }
-  const { stages, content, lineClassName, showsCue } = useTitleContent(item, activity, editable, t);
-  useRestoreTitleFocus(editing, restoreFocusRef, triggerRef);
-  if (editing)
-    return (
-      <InlineDescriptionEditor
-        item={item}
-        onCommit={onEditItemText}
-        onFinish={(restore) => {
-          restoreFocusRef.current = restore;
-          setEditing(false);
-        }}
-      />
-    );
-  if (item.source === "previous")
-    return (
-      <span className="flex min-w-0 flex-1 flex-wrap items-center gap-1">
-        {content}
-        {stages.node}
-      </span>
-    );
   return (
     <>
       <Button
@@ -156,17 +179,10 @@ export function StatusOverviewItemTitle({
         ref={triggerRef}
         data-print-content="true"
         data-overview-focus={`title:${item.source}:${item.stableId ?? item.key}`}
-        aria-label={t("mt.ta", {
-          action: editable ? t("mt.et") : t("mt.vt"),
-          text: itemVisibleText(item, t),
-          week: item.source === "next" ? tc("weeks.next") : tc("weeks.current"),
-        })}
+        aria-label={titleAriaLabel({ item, editable, t, tc })}
         aria-expanded={!!editor || reading}
-        aria-haspopup={editable && !inlineEditable ? "dialog" : undefined}
-        onClick={() => {
-          if (inlineEditable) setEditing(true);
-          else openRecord();
-        }}
+        aria-haspopup={editable && !state.inlineEditable ? "dialog" : undefined}
+        onClick={() => activateTitle(state, openRecord)}
         data-editable={editable}
         aria-describedby={stages.id}
         className="overview-record-trigger min-h-11 min-w-0 flex-1 rounded-md text-left"
@@ -179,75 +195,41 @@ export function StatusOverviewItemTitle({
   );
 }
 
-function InlineDescriptionEditor({
-  item,
-  onCommit,
-  onFinish,
-}: {
-  readonly item: StatusOverviewItem;
-  readonly onCommit: ActionProps["onEditItemText"];
-  readonly onFinish: (restore: boolean) => void;
-}) {
-  const t = useTranslations("leadOverview");
-  const [text, setText] = useState(item.text);
-  const field = useRef<HTMLTextAreaElement>(null);
-  useFocusAtEnd(field);
-  const skipBlurCommit = useRef(false);
-  const finishAfterPress = usePressAwareFinish();
-  // Grow with the text, and with the window when its width rewraps the text,
-  // so a long description is never clipped; CSS caps the height and scrolls.
-  useLayoutEffect(() => {
-    const node = field.current;
-    if (!node) return;
-    const fit = () => {
-      node.style.height = "auto";
-      node.style.height = `${node.scrollHeight + node.offsetHeight - node.clientHeight}px`;
-    };
-    fit();
-    window.addEventListener("resize", fit);
-    return () => window.removeEventListener("resize", fit);
-  }, [text]);
-  const save = () => {
-    if (text.trim() && text !== item.text) onCommit?.(item, text);
-  };
-  const commit = (restore: boolean) => {
-    save();
-    onFinish(restore);
-  };
+interface PreviousSourceTitleProps {
+  readonly title: TitleContent;
+}
+
+function PreviousSourceTitle({ title }: PreviousSourceTitleProps): JSX.Element {
   return (
-    <>
-      <Textarea
-        ref={field}
-        aria-label={t("mt.eit")}
-        data-overview-inline-editor=""
-        value={text}
-        rows={2}
-        className="min-h-11 min-w-0 flex-1 resize-none overflow-y-auto text-left [max-height:50dvh]"
-        onChange={(event) => setText(event.target.value)}
-        onBlur={() => {
-          if (skipBlurCommit.current) {
-            skipBlurCommit.current = false;
-            return;
-          }
-          save();
-          finishAfterPress(() => onFinish(false));
-        }}
-        onKeyDown={(event) => {
-          if (event.key === "Escape") {
-            event.preventDefault();
-            skipBlurCommit.current = true;
-            onFinish(true);
-          } else if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
-            event.preventDefault();
-            skipBlurCommit.current = true;
-            commit(true);
-          }
+    <span className="flex min-w-0 flex-1 flex-wrap items-center gap-1">
+      {title.content}
+      {title.stages.node}
+    </span>
+  );
+}
+
+export function StatusOverviewItemTitle(props: StatusOverviewItemTitleProps): JSX.Element {
+  const { item, onEditItemText } = props;
+  const state = useTitleState({
+    item,
+    activity: props.activity,
+    editable: props.editable,
+    triggerRef: props.triggerRef,
+    onEditItemText,
+  });
+  if (state.editing)
+    return (
+      <InlineDescriptionEditor
+        item={item}
+        onCommit={onEditItemText}
+        onFinish={(restore) => {
+          state.setRestoreFocus(restore);
+          state.setEditing(false);
         }}
       />
-      {/* Ends the editor's line so the record's other controls wrap below it. */}
-      <span aria-hidden="true" className="basis-full" />
-    </>
-  );
+    );
+  if (item.source === "previous") return <PreviousSourceTitle title={state.title} />;
+  return <TitleButton input={props} state={state} />;
 }
 
 export function EditItemDetailsAction({

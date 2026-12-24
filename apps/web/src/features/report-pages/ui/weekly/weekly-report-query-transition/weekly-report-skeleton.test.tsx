@@ -3,7 +3,13 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { REPORT_ROW_GRID } from "../../product/accordion-header";
+import { REPORT_CARD_CLASS } from "../../report-page/product-list-card";
 import { WeeklyReportSkeleton } from "./weekly-report-skeleton";
+
+function skeletonCount(element: HTMLElement): number {
+  return element.querySelectorAll('[data-slot="skeleton"]').length;
+}
 
 describe("WeeklyReportSkeleton", () => {
   it("follows the loaded form surface order", () => {
@@ -43,52 +49,61 @@ describe("WeeklyReportSkeleton", () => {
     for (const child of [...root.children].slice(0, 2)) {
       expect(child).toHaveAttribute("data-layout-stability", "position-size");
     }
-    expect(screen.getByRole("heading", { level: 1, name: "Summary report" })).toBeVisible();
+    expect(screen.getByRole("heading", { level: 1, name: "Summary report" })).toBeInTheDocument();
   });
 
-  it("reserves the report status only for the loaded form header", () => {
+  it("reserves the loaded status lines on both report and slides headers", () => {
     const { rerender } = render(<WeeklyReportSkeleton mode="form" />);
 
-    expect(screen.getByTestId("weekly-skeleton-status")).toBeVisible();
+    expect(skeletonCount(screen.getByTestId("weekly-skeleton-status"))).toBe(2);
 
     rerender(<WeeklyReportSkeleton mode="slides" />);
-    expect(screen.queryByTestId("weekly-skeleton-status")).not.toBeInTheDocument();
-  });
-
-  it("reserves the loaded form header height through the 640px wrap", () => {
-    render(<WeeklyReportSkeleton audience="head" mode="form" />);
-
-    expect(screen.getByTestId("weekly-skeleton-header")).toHaveClass("max-[40.0625rem]:min-h-32");
-  });
-
-  it("reserves audience- and mode-specific document actions", () => {
-    const { rerender } = render(<WeeklyReportSkeleton audience="head" mode="form" />);
-    expect(
-      screen
-        .getByTestId("weekly-skeleton-document-actions")
-        .querySelectorAll('[data-slot="skeleton"]'),
-    ).toHaveLength(3);
-
-    rerender(<WeeklyReportSkeleton audience="head" mode="slides" />);
-    expect(
-      screen
-        .getByTestId("weekly-skeleton-document-actions")
-        .querySelectorAll('[data-slot="skeleton"]'),
-    ).toHaveLength(2);
-
-    rerender(<WeeklyReportSkeleton audience="viewer" mode="form" />);
-    expect(
-      screen
-        .getByTestId("weekly-skeleton-document-actions")
-        .querySelectorAll('[data-slot="skeleton"]'),
-    ).toHaveLength(1);
+    expect(skeletonCount(screen.getByTestId("weekly-skeleton-status"))).toBe(2);
 
     rerender(<WeeklyReportSkeleton audience="viewer" mode="slides" />);
+    expect(skeletonCount(screen.getByTestId("weekly-skeleton-status"))).toBe(1);
+  });
+
+  it("matches the loaded header order and compact arrows", () => {
+    render(<WeeklyReportSkeleton audience="head" mode="form" />);
+
+    const header = screen.getByTestId("weekly-skeleton-header");
+    expect(header).toHaveClass("flex", "flex-wrap", "items-center", "gap-x-3", "gap-y-1");
+    const arrows = screen.getByTestId("weekly-skeleton-period-navigation");
+    expect(arrows).toHaveClass("flex", "shrink-0", "items-center");
+    const arrowSkeletons = Array.from(arrows.querySelectorAll('[data-slot="skeleton"]'));
+    expect(arrowSkeletons).toHaveLength(2);
+    for (const arrow of arrowSkeletons) {
+      expect(arrow).toHaveClass("size-[var(--touch-target-min)]");
+    }
+    expect(screen.getByTestId("weekly-skeleton-document-actions")).toHaveClass(
+      "max-sm:grid",
+      "max-sm:grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))]",
+    );
+  });
+
+  it("reserves the audience-specific primary document action", () => {
+    const { rerender } = render(<WeeklyReportSkeleton audience="head" mode="form" />);
+    const headAction = screen
+      .getByTestId("weekly-skeleton-document-actions")
+      .querySelector('[data-slot="skeleton"]');
     expect(
       screen
         .getByTestId("weekly-skeleton-document-actions")
         .querySelectorAll('[data-slot="skeleton"]'),
     ).toHaveLength(1);
+    expect(headAction).toHaveClass("h-[var(--toolbar-control-h)]", "sm:w-36");
+
+    rerender(<WeeklyReportSkeleton audience="viewer" mode="slides" />);
+    const viewerAction = screen
+      .getByTestId("weekly-skeleton-document-actions")
+      .querySelector('[data-slot="skeleton"]');
+    expect(
+      screen
+        .getByTestId("weekly-skeleton-document-actions")
+        .querySelectorAll('[data-slot="skeleton"]'),
+    ).toHaveLength(1);
+    expect(viewerAction).toHaveClass("sm:w-28", "lg:w-8");
   });
 
   it("reserves the viewer acknowledge row after the report body continuation", () => {
@@ -105,14 +120,13 @@ describe("WeeklyReportSkeleton", () => {
     }
   });
 
-  it("pins the overview to the loaded surface geometry contract", () => {
+  it("reserves the loaded product list card and row geometry", () => {
     render(<WeeklyReportSkeleton audience="viewer" mode="form" />);
 
-    expect(screen.getByTestId("weekly-skeleton-overview")).toHaveClass("card-surface", "mt-4");
-    expect(screen.getByTestId("weekly-skeleton-overview")).toHaveAttribute(
-      "data-layout-key",
-      "report-overview-band",
-    );
+    const overview = screen.getByTestId("weekly-skeleton-overview");
+    expect(overview).toHaveClass(...REPORT_CARD_CLASS.split(" "));
+    expect(overview).not.toHaveClass("card-surface", "mt-4");
+    expect(overview).toHaveAttribute("data-layout-key", "report-overview-band");
     expect(screen.getByTestId("weekly-skeleton-body-continuation")).toHaveAttribute(
       "data-layout-key",
       "report-body-continuation",
@@ -121,8 +135,13 @@ describe("WeeklyReportSkeleton", () => {
       "data-layout-stability",
       "position-width",
     );
-    for (const card of screen.getByTestId("weekly-skeleton-overview-grid").children) {
-      expect(card).toHaveClass("min-h-[var(--touch-target-min)]");
+    const rows = screen.getByTestId("weekly-skeleton-overview-grid").children;
+    expect(rows).toHaveLength(15);
+    for (const row of Array.from(rows)) {
+      const grid = row.firstElementChild;
+      expect(grid).toHaveClass(...REPORT_ROW_GRID.split(" "));
+      expect(grid).toHaveClass("py-2.5", "max-md:min-h-[var(--touch-target-min)]");
+      expect(row.querySelector('[class*="size-[var(--touch-target-min)]"]')).not.toBeNull();
     }
   });
 
@@ -132,13 +151,18 @@ describe("WeeklyReportSkeleton", () => {
     expect(screen.getAllByRole("status")).toHaveLength(1);
   });
 
-  it("keeps the compact report-toolbar geometry", () => {
-    render(<WeeklyReportSkeleton />);
+  it("keeps the report tabs geometry and layout keys", () => {
+    const { rerender } = render(<WeeklyReportSkeleton audience="head" />);
 
-    expect(screen.getByTestId("weekly-skeleton-context-toolbar")).toHaveClass(
-      "px-2",
-      "py-1.5",
-      "gap-1.5",
+    const tabs = screen.getByTestId("weekly-skeleton-context-toolbar");
+    expect(tabs).toHaveClass(
+      "flex",
+      "flex-wrap",
+      "items-center",
+      "justify-between",
+      "gap-x-6",
+      "gap-y-2",
+      "border-b",
     );
     expect(screen.getByTestId("weekly-report-skeleton")).toHaveAttribute(
       "data-layout-key",
@@ -148,23 +172,11 @@ describe("WeeklyReportSkeleton", () => {
       "data-layout-key",
       "weekly-report-header",
     );
-    expect(screen.getByTestId("weekly-skeleton-context-toolbar")).toHaveAttribute(
-      "data-layout-key",
-      "report-context-toolbar",
-    );
-  });
+    expect(tabs).toHaveAttribute("data-layout-key", "report-context-toolbar");
+    expect(skeletonCount(tabs)).toBe(4);
 
-  it("reserves the responsive two-line header context height", () => {
-    render(<WeeklyReportSkeleton />);
-
-    expect(screen.getByTestId("weekly-skeleton-header-context")).toHaveClass("h-10", "sm:h-5");
-  });
-
-  it("matches the compact viewer authority row height", () => {
-    render(<WeeklyReportSkeleton audience="viewer" />);
-
-    expect(screen.getByTestId("weekly-skeleton-header-context")).toHaveClass("h-6");
-    expect(screen.getByTestId("weekly-skeleton-header-context")).not.toHaveClass("h-10");
+    rerender(<WeeklyReportSkeleton audience="viewer" />);
+    expect(skeletonCount(screen.getByTestId("weekly-skeleton-context-toolbar"))).toBe(2);
   });
 
   it("exposes the loading status contract", () => {

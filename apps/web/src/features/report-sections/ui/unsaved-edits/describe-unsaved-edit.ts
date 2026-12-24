@@ -3,7 +3,10 @@ import type { ReportSectionReadModel } from "@weeklyreport/shared";
 import type { AppLocale } from "../../../../i18n/config";
 import { createTranslatorFor } from "../../../../i18n/translate";
 import { formatDateWithYear } from "../../../../shared/lib/format/format-date";
-import { stageDisplayList, stageDisplayName } from "../../../../shared/lib/format/stage-label";
+import {
+  stageDisplayList,
+  stageDisplayName,
+} from "../../../../shared/lib/format/stage/stage-label";
 import type { UnsavedEdit } from "../../model/autosave/unsaved-edits/unsaved-edit";
 import type { UnsavedEditEntry } from "../../model/autosave/unsaved-edits/use-unsaved-edits";
 import { trafficToStageStatus } from "../../model/status-overview-next-step/traffic-light";

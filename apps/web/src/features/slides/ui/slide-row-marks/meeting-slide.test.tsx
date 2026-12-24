@@ -6,15 +6,42 @@ import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { expectDefined } from "../../../../test-utils/expect-defined";
+import { makeReportSectionFixture } from "../../../../test-utils/report-section-fixtures";
+import { buildActivitySlideModel } from "../../model/activity-slide-model";
 import {
   PLATFORM,
   portalProduct,
   productsOf,
 } from "../../model/product-scope/meeting-slide.fixtures";
-import { layoutMeetingSlides } from "../../model/product-scope/meeting-slide-layout";
+import {
+  layoutMeetingSlides,
+  type MeetingSlide,
+} from "../../model/product-scope/meeting-slide-layout";
+import { meetingProducts } from "../../model/product-scope/meeting-slide-products";
+import { buildSectionSlideModel } from "../../model/section-slide-model/section-slide-model";
 import { MeetingSlideView } from "./meeting-slide";
 
 const portal = () => expectDefined(layoutMeetingSlides([portalProduct()])[0]);
+
+function activitySlide(itemCount = 0, riskCount = 0): MeetingSlide {
+  const [product] = meetingProducts(
+    buildActivitySlideModel({
+      leadId: "lead-1",
+      leadName: "Липов Виктор",
+      reportId: "report-1",
+      reportSectionId: null,
+      status: "draft",
+      submittedAt: null,
+      itemCount,
+      riskCount,
+      decisionCount: 0,
+      priorityCount: 0,
+    } as Parameters<typeof buildActivitySlideModel>[0]),
+    "lead",
+  );
+  if (!product) throw new Error("expected a fallback product");
+  return expectDefined(layoutMeetingSlides([product])[0]);
+}
 
 const headings = () =>
   screen.getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent);
@@ -61,12 +88,11 @@ describe("MeetingSlideView", () => {
   });
 
   it("tells records not submitted yet from no records at all", () => {
-    const empty = expectDefined(layoutMeetingSlides(productsOf({}))[0]);
+    const empty = activitySlide();
     const { rerender } = render(<MeetingSlideView slide={empty} />);
     expect(screen.getByText("No records for this period")).toBeInTheDocument();
 
-    const product = { ...empty.product, counters: { current: 2, risks: 0, blockers: 0 } };
-    rerender(<MeetingSlideView slide={{ ...empty, product }} />);
+    rerender(<MeetingSlideView slide={activitySlide(2)} />);
     expect(
       screen.getByText("Records appear once the reporter submits the section"),
     ).toBeInTheDocument();
@@ -74,12 +100,58 @@ describe("MeetingSlideView", () => {
   });
 
   it("omits the blocker part at zero", () => {
-    const empty = expectDefined(layoutMeetingSlides(productsOf({}))[0]);
-    const product = { ...portal().product, counters: { current: 0, risks: 1, blockers: 0 } };
-    render(<MeetingSlideView slide={{ ...empty, key: "empty:1", product }} />);
+    const empty = activitySlide(0, 1);
+    const product = { ...empty.product, counters: { current: 0, risks: 1, blockers: 0 } };
+    render(<MeetingSlideView slide={{ ...empty, product }} />);
 
     expect(screen.getByTestId("slide-counts")).toHaveTextContent("0 current · 1 risk");
     expect(screen.getByTestId("slide-counts")).not.toHaveTextContent("blocker");
     expect(screen.queryByRole("heading", { level: 3 })).not.toBeInTheDocument();
+  });
+
+  it("lists products without records on the closing slide", () => {
+    const section = makeReportSectionFixture({
+      projects: [
+        { projectId: "p1", projectName: "Каталог товаров", trafficLight: null },
+        { projectId: "p2", projectName: "Учёт ресурсов", trafficLight: null },
+      ],
+    });
+    const products = meetingProducts(
+      buildSectionSlideModel(section, { locale: "ru" }),
+      "product",
+      "ru",
+    );
+    render(<MeetingSlideView slide={expectDefined(layoutMeetingSlides(products)[0])} />);
+
+    expect(
+      screen.getByRole("heading", { level: 2, name: "No records this week" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("2 products")).toBeInTheDocument();
+    expect(screen.getAllByTestId("no-records-product").map((row) => row.textContent)).toEqual([
+      "– Каталог товаровNo status",
+      "– Учёт ресурсовNo status",
+    ]);
+  });
+
+  it("names the lead on the closing slide so two leads' same-named products differ", () => {
+    const emptySection = (reportSectionId: string, authorName: string) =>
+      makeReportSectionFixture({
+        reportSectionId,
+        authorId: reportSectionId,
+        authorName,
+        projects: [{ projectId: "p1", projectName: "Каталог товаров", trafficLight: null }],
+      });
+    const products = [
+      emptySection("section-a", "Иванова Алиса Петровна"),
+      emptySection("section-b", "Петров Пётр Петрович"),
+    ]
+      .map((section) => buildSectionSlideModel(section, { locale: "ru" }))
+      .flatMap((slide) => meetingProducts(slide, "lead", "ru"));
+    render(<MeetingSlideView slide={expectDefined(layoutMeetingSlides(products)[0])} />);
+
+    const rows = screen.getAllByTestId("no-records-product").map((row) => row.textContent);
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toContain("Иванова А.П.");
+    expect(rows[1]).toContain("Петров П.П.");
   });
 });

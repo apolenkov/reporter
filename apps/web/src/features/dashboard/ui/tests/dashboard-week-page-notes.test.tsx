@@ -17,11 +17,14 @@ import { DashboardPageHeader } from "../week-page/dashboard-page-header";
 import { DashboardFootnote } from "../week-page/dashboard-panels";
 import { queueGroups } from "../week-page/queue-groups";
 
-function footnote(decisionCount: number, markedProductCount: number) {
+function footnote(decisionCount: number, markedProductCount: number, includesDrafts = false) {
   const weekly = mapWeeklyDashboardData({ weeklyReport: queueReport([]), now: QUEUE_NOW });
   return (
     <DashboardFootnote
-      weekly={{ ...weekly, kpi: { ...weekly.kpi, decisionCount, markedProductCount } }}
+      weekly={{
+        ...weekly,
+        kpi: { ...weekly.kpi, decisionCount, markedProductCount, includesDrafts },
+      }}
     />
   );
 }
@@ -32,6 +35,13 @@ describe("the line under the queue", () => {
 
     expect(screen.getByText("Decisions this week: 3.")).toBeVisible();
     expect(screen.getByText("Product statuses with no risk recorded: 2.")).toBeVisible();
+    expect(screen.getByText("submitted only")).toBeVisible();
+  });
+
+  it("says when the figures count drafts too", () => {
+    render(footnote(3, 2, true));
+
+    expect(screen.getByText("drafts included")).toBeVisible();
   });
 
   it("leaves the statuses out when there are none", () => {
@@ -79,5 +89,23 @@ describe("the deadline line without a running deadline", () => {
 
     expect(screen.getByText(text)).toBeVisible();
     expect(screen.queryByTestId("dashboard-deadline")).toBeNull();
+  });
+});
+
+describe("the deadline line while the week loads", () => {
+  it("keeps the organisation and a same-line period placeholder", () => {
+    const { container } = render(
+      <DashboardPageHeader
+        organizationName="Organization"
+        weeklyReport={undefined}
+        deadline={undefined}
+        leads={undefined}
+        now={QUEUE_NOW}
+      />,
+    );
+
+    expect(screen.getByText("Organization")).toBeVisible();
+    expect(screen.getByText("Loading current period…")).toHaveClass("sr-only");
+    expect(container.querySelector('[data-slot="skeleton"]')).toHaveClass("h-5", "w-40");
   });
 });

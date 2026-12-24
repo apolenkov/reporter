@@ -12,6 +12,7 @@ import {
   scopeSnapshot,
   waitScope,
 } from "../../helpers.js";
+import { WEEK_HEADING } from "../../week-page.js";
 import { editName, goToSlideWith, readSlides } from "../slide-deck.js";
 import {
   assertModal,
@@ -141,7 +142,7 @@ export async function deleteSlideRecord(record: SlideRecord, title: string): Pro
   await waitNoModals();
   await waitText("Slide record deleted");
   await reload();
-  await waitText("My Report");
+  await waitScope(WEEK_HEADING);
   assert.equal((await readSlides()).includes(record.text), false);
   await goToSlideWith(LEAD_FORM_FIXTURE.currentText);
 }

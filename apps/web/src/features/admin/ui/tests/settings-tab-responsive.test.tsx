@@ -43,6 +43,7 @@ const SETTINGS: AppSettings = {
   defaultTimezone: "Europe/Moscow",
   gracePeriodHours: 24,
   notificationFromEmail: null,
+  notifyLeadOnReturnedSection: false,
   periodLengthDays: 7,
   reopenWindowHours: 72,
   unifiedActivityView: false,

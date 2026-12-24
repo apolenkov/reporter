@@ -4,12 +4,16 @@ import type { JSX } from "react";
 
 import type { MeetingSlide } from "../../model/product-scope/meeting-slide-layout";
 import { SLIDE_ARTICLE_LAYOUT_KEY } from "../slide-layout/slide-layout";
+import { MeetingEmptyProductsSlide } from "./meeting-empty-products-slide";
 import { MeetingSlideColumns } from "./meeting-slide-columns";
 import { MeetingSlideHeader } from "./meeting-slide-header";
 
 // One unit of the scene is 1/1440 of the slide width: the root text is 18 units
 // and every other size is in em. Narrower than the scene, the slide is a page.
 export function MeetingSlideView({ slide }: { readonly slide: MeetingSlide }): JSX.Element {
+  if (slide.noRecords !== undefined) {
+    return <MeetingEmptyProductsSlide products={slide.noRecords} />;
+  }
   return (
     <div className="@container flex min-w-0 flex-1 flex-col">
       <article

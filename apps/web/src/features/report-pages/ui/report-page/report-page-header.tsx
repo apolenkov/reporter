@@ -6,7 +6,7 @@ import { type JSX, type ReactNode } from "react";
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { formatWeekRange } from "../../../../shared/lib/format/week-range";
 import { DocumentActionGroup } from "../../../../shared/ui/report-shell/report-breadcrumb/report-toolbar";
-import { PeriodNavigationSkeleton, PeriodNavigator } from "../../../period";
+import { PeriodNavigator } from "../../../period";
 import type { ReportPageControls } from "./report-page-controls";
 import { ReportPageMenu, SlidesLink } from "./report-page-menu";
 import { ReportPageStatus, type ReportPageStatusProps } from "./report-page-status";
@@ -20,6 +20,16 @@ interface ReportPageHeaderProps {
   readonly hint: string | undefined;
   /** Publish, export and archive: what the reader may do with the report. */
   readonly actions: ReactNode;
+}
+
+/** Two compact week arrows: the loaded control is a pair of 44 px touch targets. */
+export function ReportPageArrowsSkeleton({ testId }: { readonly testId: string }): JSX.Element {
+  return (
+    <div data-testid={testId} className="flex shrink-0 items-center md:gap-1" aria-hidden="true">
+      <Skeleton className="size-[var(--touch-target-min)] rounded-[var(--radius-pill)]" />
+      <Skeleton className="size-[var(--touch-target-min)] rounded-[var(--radius-pill)]" />
+    </div>
+  );
 }
 
 function WeekArrows({ controls }: { readonly controls: ReportPageControls }) {
@@ -36,7 +46,7 @@ function WeekArrows({ controls }: { readonly controls: ReportPageControls }) {
     );
   }
   if (controls.historyLoading) {
-    return <PeriodNavigationSkeleton testId={`${controls.audience}-period-navigation-skeleton`} />;
+    return <ReportPageArrowsSkeleton testId={`${controls.audience}-period-navigation-skeleton`} />;
   }
   return (
     <PeriodNavigator
@@ -48,13 +58,20 @@ function WeekArrows({ controls }: { readonly controls: ReportPageControls }) {
   );
 }
 
-function HeaderStatus({ status }: Pick<ReportPageHeaderProps, "status">) {
+function HeaderStatus({
+  status,
+  audience,
+}: Pick<ReportPageHeaderProps, "status"> & {
+  readonly audience: ReportPageControls["audience"] | undefined;
+}): JSX.Element | null {
   if (status === undefined) return null;
+  const showSecondLine = audience !== "viewer";
   return (
     <div className="contents max-md:[&>*]:order-2">
       {status === "loading" ? (
         <div data-testid="report-page-status-skeleton" className="basis-full" aria-hidden="true">
           <Skeleton className="h-4 w-72 max-w-full" />
+          {showSecondLine ? <Skeleton className="mt-0.5 h-4 w-56 max-w-full" /> : null}
         </div>
       ) : (
         <ReportPageStatus {...status} />
@@ -121,7 +138,7 @@ export function ReportPageHeader(props: ReportPageHeaderProps): JSX.Element {
         </div>
       ) : null}
       <HeaderActions controls={controls} actions={props.actions} />
-      <HeaderStatus status={props.status} />
+      <HeaderStatus status={props.status} audience={controls?.audience} />
       {props.hint === undefined ? null : (
         <p className="basis-full text-compact text-[var(--color-muted-foreground)] max-md:order-2">
           {props.hint}

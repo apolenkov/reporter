@@ -2,10 +2,8 @@
 
 import type { Role } from "@weeklyreport/shared";
 import { Separator } from "@weeklyreport/ui/components/ui/separator";
-import type { ComponentProps, ReactNode, RefObject } from "react";
-import type { JSX } from "react";
+import type { ComponentProps, JSX, ReactNode } from "react";
 
-import type { FullscreenHandle } from "../../../../../../shared/hooks/browser/use-fullscreen";
 import { useSession } from "../../../../../../shared/lib/auth/session-provider";
 import { LEAD_REPORT_ROUTE } from "../../../../../../shared/ui/navigation/nav-links/nav-links";
 import { ArchiveToggle } from "../../../../../../shared/ui/report-shell/archive-toggle";
@@ -24,7 +22,6 @@ import { LeadReportViewModeToggle } from "../lead-form-toolbar-layout/lead-repor
 import { ToolbarTrailingSlot } from "../lead-report-header/lead-toolbar-trailing-slot";
 import { RecordVisibilityToggle } from "../visibility/record-visibility-toggle";
 
-type SlidesFullscreen = FullscreenHandle;
 type LeadSubmittedAt = ComponentProps<typeof PeriodNavigator>["leadSubmittedAt"];
 
 interface PeriodAndVisibilityProps {
@@ -38,12 +35,8 @@ interface PeriodAndVisibilityProps {
 }
 
 interface LeadFormToolbarControlsProps extends PeriodAndVisibilityProps {
-  readonly isForeignSlidesDeck: boolean;
-  readonly isSlidesMode: boolean;
-  readonly slidesFullscreen: SlidesFullscreen;
-  readonly fullscreenToggleRef: RefObject<HTMLButtonElement | null>;
   readonly groupExpanded: boolean;
-  readonly setGroupExpanded: (update: (prev: boolean) => boolean) => void;
+  readonly setGroupExpanded: (update: (previous: boolean) => boolean) => void;
 }
 
 export const canShowLeadReportAssistant = (role: Role | null | undefined): boolean =>
@@ -64,15 +57,10 @@ function ToolbarControlsSlot(props: LeadFormToolbarControlsProps) {
       <ToolbarViewCluster
         toolbarVisibility={props.toolbarVisibility}
         onVisibilityChange={props.onVisibilityChange}
-        isForeignSlidesDeck={props.isForeignSlidesDeck}
-        isSlidesMode={props.isSlidesMode}
         targetReportId={props.targetReportId}
         desktopLabels
       />
       <ToolbarTrailingSlot
-        isSlidesMode={props.isSlidesMode}
-        slidesFullscreen={props.slidesFullscreen}
-        fullscreenToggleRef={props.fullscreenToggleRef}
         groupExpanded={props.groupExpanded}
         setGroupExpanded={props.setGroupExpanded}
       />
@@ -146,8 +134,6 @@ export function ToolbarPeriodCluster({
 interface ToolbarViewClusterProps {
   readonly toolbarVisibility: RecordVisibility;
   readonly onVisibilityChange: (next: RecordVisibility) => void;
-  readonly isForeignSlidesDeck: boolean;
-  readonly isSlidesMode: boolean;
   readonly targetReportId: string | null;
   readonly desktopLabels: boolean;
 }
@@ -155,11 +141,9 @@ interface ToolbarViewClusterProps {
 function ToolbarViewCluster({
   toolbarVisibility,
   onVisibilityChange,
-  isForeignSlidesDeck,
-  isSlidesMode,
   targetReportId,
   desktopLabels,
-}: ToolbarViewClusterProps) {
+}: ToolbarViewClusterProps): JSX.Element {
   const reportHref = targetReportId
     ? `${LEAD_REPORT_ROUTE}/${encodeURIComponent(targetReportId)}`
     : LEAD_REPORT_ROUTE;
@@ -169,11 +153,9 @@ function ToolbarViewCluster({
       <RecordVisibilityToggle
         value={toolbarVisibility}
         onChange={onVisibilityChange}
-        disabled={isForeignSlidesDeck}
         desktopLabels={desktopLabels}
       />
       <LeadReportViewModeToggle
-        mode={isSlidesMode ? "slides" : "report"}
         reportHref={reportHref}
         slidesHref={targetReportId ? `${reportHref}?mode=slides` : LEAD_REPORT_ROUTE}
         desktopLabels={desktopLabels}

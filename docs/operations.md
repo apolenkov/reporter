@@ -126,8 +126,9 @@ gone. Env flags accept only `true` or `false`; any other value fails startup.
   `semantic-index`) for investigation. The in-app Jobs tab exposes the same
   allowlisted failed-job metadata through the canonical Head tRPC authority and
   never displays processor payloads. Retry validates a durable
-  `ReminderExecution` only for the `email-reminder` queue; similarly named ids
-  in other queues stay in their own domains.
+  `ReminderExecution` or `ReturnedSectionEmail` row only for the
+  `email-reminder` queue; similarly named ids in other queues stay in their own
+  domains.
 
 ### Red `/health/ready` — triage
 
@@ -234,6 +235,12 @@ The PDF artifact generation compatibility constraint above also applies.
 Once per wave, on the assembled commit, on the workstation. The target is 10 minutes (owner decision 2026-12-24), so
 its two parts run at the same time, in two checkouts of the same commit. Coverage, the whole browser suite, the PDF
 export, the release images and the speed check wait for the [full run before a release](#full-run-before-a-release).
+
+Three rules hold for every full run:
+
+- A browser scenario changes in the same edit as the screen it covers.
+- The run log is read from its beginning, not from its tail.
+- A run without a saved log does not count.
 
 Part one needs no services: static checks, every test without a browser or a database, and the build. Use a shell
 without the variables of the next section. The unit tests take most of the time, and `VITEST_MAX_WORKERS` lets each

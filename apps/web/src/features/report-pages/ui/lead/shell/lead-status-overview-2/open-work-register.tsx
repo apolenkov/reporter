@@ -9,6 +9,8 @@ import type { OpenWorkRegisterItem } from "./open-work-register-model";
 
 const ACTION_BUTTON =
   "min-h-[var(--touch-target-min)] rounded-[var(--radius-sm)] px-3 text-sm font-semibold text-[var(--color-primary)] hover:bg-[var(--color-surface-hover)] disabled:cursor-not-allowed disabled:text-[var(--color-muted-foreground)] disabled:hover:bg-transparent";
+const REASON_CLASS = "break-words text-compact text-[var(--color-muted-foreground)]";
+const PLAIN_REASON_CLASS = "text-compact text-[var(--color-muted-foreground)]";
 
 function sourceLabel(item: OpenWorkRegisterItem, t: AppTranslator<"leadRecords">): string {
   return item.occurrence.source === "published"
@@ -33,38 +35,40 @@ function progressLabel(item: OpenWorkRegisterItem, t: AppTranslator<"leadRecords
   }
 }
 
-function OpenWorkReason({ item }: { readonly item: OpenWorkRegisterItem }) {
-  const t = useTranslations("leadRecords");
+function openWorkReason(item: OpenWorkRegisterItem, t: AppTranslator<"leadRecords">) {
   const historical = item.occurrence.item;
   if (historical.resolution != null) {
-    return (
-      <p className="break-words text-compact text-[var(--color-muted-foreground)]">
-        {t("overview.openWork.cancellationReason", { reason: historical.resolution.reason })}
-      </p>
-    );
+    return {
+      className: REASON_CLASS,
+      text: t("overview.openWork.cancellationReason", { reason: historical.resolution.reason }),
+    };
   }
   if (item.automaticPauseReason != null) {
-    return (
-      <p className="break-words text-compact text-[var(--color-muted-foreground)]">
-        {t("overview.openWork.pauseReason", { reason: item.automaticPauseReason })}
-      </p>
-    );
+    return {
+      className: REASON_CLASS,
+      text: t("overview.openWork.pauseReason", { reason: item.automaticPauseReason }),
+    };
   }
   if (historical.workflowStatus === "paused") {
-    return (
-      <p className="break-words text-compact text-[var(--color-muted-foreground)]">
-        {t("overview.openWork.pauseReason", { reason: historical.pausedReason ?? "" })}
-      </p>
-    );
+    return {
+      className: REASON_CLASS,
+      text: t("overview.openWork.pauseReason", { reason: historical.pausedReason ?? "" }),
+    };
   }
   if (historical.workflowStatus === "postponed") {
-    return (
-      <p className="text-compact text-[var(--color-muted-foreground)]">
-        {t("overview.openWork.deferralReasonMissing")}
-      </p>
-    );
+    return {
+      className: PLAIN_REASON_CLASS,
+      text: t("overview.openWork.deferralReasonMissing"),
+    };
   }
   return null;
+}
+
+function OpenWorkReason({ item }: { readonly item: OpenWorkRegisterItem }) {
+  const t = useTranslations("leadRecords");
+  const reason = openWorkReason(item, t);
+  if (reason === null) return null;
+  return <p className={reason.className}>{reason.text}</p>;
 }
 
 function OpenWorkList({
@@ -129,52 +133,65 @@ function TerminalWorkHistory({
   );
 }
 
-function OpenWorkRow({
-  item,
-  disabled,
-  onOpen,
-}: {
+interface OpenWorkRowHeadingProps {
   readonly item: OpenWorkRegisterItem;
-  readonly disabled: boolean;
-  readonly onOpen: (item: OpenWorkRegisterItem) => void;
-}) {
-  const t = useTranslations("leadRecords");
-  const historical = item.occurrence.item;
-  const parent = item.occurrence.parent;
+  readonly t: AppTranslator<"leadRecords">;
+}
+
+function OpenWorkRowHeading(props: OpenWorkRowHeadingProps) {
+  const historical = props.item.occurrence.item;
+  const parent = props.item.occurrence.parent;
   return (
-    <li className="min-w-0 rounded-[var(--radius-sm)] border border-[var(--color-border-subtle)] p-3">
-      {/* R56: identical item texts recur across periods; the period in the
-          title is the only thing that tells the occurrences apart. */}
+    <>
       <p className="break-words text-sm font-semibold">
         {historical.text}{" "}
         <span className="font-normal text-[var(--color-muted-foreground)]">
-          · {item.periodLabel}
+          · {props.item.periodLabel}
         </span>
       </p>
       <p className="break-words text-xs text-[var(--color-muted-foreground)]">
         {parent.name ??
           (parent.kind === "product"
-            ? t("overview.openWork.product")
-            : t("overview.openWork.activity"))}
+            ? props.t("overview.openWork.product")
+            : props.t("overview.openWork.activity"))}
         {" · "}
-        {progressLabel(item, t)} · {sourceLabel(item, t)} · {item.periodLabel}
+        {progressLabel(props.item, props.t)} · {sourceLabel(props.item, props.t)} ·{" "}
+        {props.item.periodLabel}
       </p>
+    </>
+  );
+}
+
+interface OpenWorkRowProps {
+  readonly item: OpenWorkRegisterItem;
+  readonly disabled: boolean;
+  readonly onOpen: (item: OpenWorkRegisterItem) => void;
+}
+
+// R56: identical item texts recur across periods; the period in the
+// title is the only thing that tells the occurrences apart.
+function OpenWorkRow(props: OpenWorkRowProps) {
+  const t = useTranslations("leadRecords");
+  const historical = props.item.occurrence.item;
+  return (
+    <li className="min-w-0 rounded-[var(--radius-sm)] border border-[var(--color-border-subtle)] p-3">
+      <OpenWorkRowHeading item={props.item} t={t} />
       {historical.nextStepText ? (
         <p className="break-words text-compact text-[var(--color-muted-foreground)]">
           {t("overview.openWork.lastNextStep", { text: historical.nextStepText })}
         </p>
       ) : null}
-      <OpenWorkReason item={item} />
+      <OpenWorkReason item={props.item} />
       <Button
         variant="bare"
         type="button"
-        disabled={disabled}
-        aria-label={`${item.action.label}: ${shortItemLabel(historical.text)}, ${item.periodLabel}`}
+        disabled={props.disabled}
+        aria-label={`${props.item.action.label}: ${shortItemLabel(historical.text)}, ${props.item.periodLabel}`}
         data-overview-focus={`open-work:${historical.stableId}`}
         className={ACTION_BUTTON}
-        onClick={() => onOpen(item)}
+        onClick={() => props.onOpen(props.item)}
       >
-        {item.action.label}
+        {props.item.action.label}
       </Button>
     </li>
   );
@@ -212,51 +229,85 @@ function RegisterBody({
   );
 }
 
-export function OpenWorkRegister({
-  query,
-  actionsDisabled,
-  disabledReason,
-  onOpen,
-}: {
+interface OpenWorkDetailsProps {
+  readonly query: OpenWorkRegisterQuery;
+  readonly disabled: boolean;
+  readonly onOpen: (item: OpenWorkRegisterItem) => void;
+  readonly summary: string;
+}
+
+function OpenWorkDetails(props: OpenWorkDetailsProps) {
+  return (
+    <details>
+      <summary className={`${SUMMARY} text-[var(--color-foreground)]`}>{props.summary}</summary>
+      <div className="space-y-3 pb-4">
+        <RegisterBody query={props.query} disabled={props.disabled} onOpen={props.onOpen} />
+      </div>
+    </details>
+  );
+}
+
+interface OpenWorkErrorProps {
+  readonly error: string;
+  readonly onRetry: () => void;
+}
+
+function OpenWorkError(props: OpenWorkErrorProps) {
+  const t = useTranslations("leadRecords");
+  return (
+    <ErrorState
+      size="compact"
+      className="border-0 px-0"
+      title={props.error}
+      retryLabel={t("overview.openWork.retry")}
+      onRetry={props.onRetry}
+    />
+  );
+}
+
+function OpenWorkDisabledNote({ reason }: { readonly reason: string | null }) {
+  if (!reason) return null;
+  return (
+    <p role="status" className="pb-3 text-sm text-[var(--color-muted-foreground)]">
+      {reason}
+    </p>
+  );
+}
+
+interface OpenWorkRegisterProps {
   readonly query: OpenWorkRegisterQuery;
   readonly actionsDisabled: boolean;
   readonly disabledReason: string | null;
   readonly onOpen: (item: OpenWorkRegisterItem) => void;
-}): JSX.Element | null {
+}
+
+function hasRegisterContent(query: OpenWorkRegisterQuery) {
+  const items = query.openItems.length + query.terminalItems.length;
+  return items > 0 || Boolean(query.error);
+}
+
+export function OpenWorkRegister(props: OpenWorkRegisterProps): JSX.Element | null {
   const t = useTranslations("leadRecords");
-  const openCount = query.openItems.length;
-  const hasItems = openCount + query.terminalItems.length > 0;
-  if (!hasItems && !query.error) return null;
+  const hasItems = props.query.openItems.length + props.query.terminalItems.length > 0;
+  if (!hasRegisterContent(props.query)) return null;
   return (
     <section
       aria-label={t("overview.openWork.sectionLabel")}
-      aria-busy={query.isLoading}
+      aria-busy={props.query.isLoading}
       className="card-surface px-4"
     >
-      {query.error ? (
-        <ErrorState
-          size="compact"
-          className="border-0 px-0"
-          title={query.error}
-          retryLabel={t("overview.openWork.retry")}
-          onRetry={query.retry}
-        />
+      {props.query.error ? (
+        <OpenWorkError error={props.query.error} onRetry={props.query.retry} />
       ) : null}
       {hasItems ? (
-        <details>
-          <summary className={`${SUMMARY} text-[var(--color-foreground)]`}>
-            {summaryLabel(query, t)}
-          </summary>
-          <div className="space-y-3 pb-4">
-            <RegisterBody query={query} disabled={actionsDisabled} onOpen={onOpen} />
-          </div>
-        </details>
+        <OpenWorkDetails
+          query={props.query}
+          disabled={props.actionsDisabled}
+          onOpen={props.onOpen}
+          summary={summaryLabel(props.query, t)}
+        />
       ) : null}
-      {hasItems && disabledReason ? (
-        <p role="status" className="pb-3 text-sm text-[var(--color-muted-foreground)]">
-          {disabledReason}
-        </p>
-      ) : null}
+      <OpenWorkDisabledNote reason={hasItems ? props.disabledReason : null} />
     </section>
   );
 }

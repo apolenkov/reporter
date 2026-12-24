@@ -2,6 +2,7 @@ import type { WeeklyReportReadModel } from "@weeklyreport/shared";
 import type { JSX, ReactNode } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
+import { figureScopeText } from "../../../../shared/lib/format/figure-scope";
 import type { DashboardQueueFilter } from "../../../../shared/lib/navigation/dashboard-view-state";
 import type { MappedReviewDashboard, MappedWeeklyDashboard } from "../../model/dashboard";
 import { AlertBar } from "../alert-bar";
@@ -124,6 +125,7 @@ export function DashboardFootnote({
   readonly weekly: MappedWeeklyDashboard | undefined;
 }): JSX.Element | null {
   const t = useTranslations("headDashboard");
+  const tc = useTranslations("common");
   if (!weekly) return null;
   const { decisionCount, markedProductCount } = weekly.kpi;
   return (
@@ -131,7 +133,10 @@ export function DashboardFootnote({
       <span>{t("footer.decisions", { count: decisionCount })}</span>
       {markedProductCount > 0 ? (
         <span> {t("footer.marked", { count: markedProductCount })}</span>
-      ) : null}
+      ) : null}{" "}
+      <span className="first-letter:uppercase">
+        {figureScopeText(weekly.kpi.includesDrafts, tc)}
+      </span>
     </p>
   );
 }

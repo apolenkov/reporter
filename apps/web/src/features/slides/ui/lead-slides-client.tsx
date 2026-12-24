@@ -1,8 +1,10 @@
 "use client";
 
+import type { RecordOmissionSummary } from "@weeklyreport/shared";
 import {
   type JSX,
   type ReactElement,
+  type ReactNode,
   type RefObject,
   useEffect,
   useMemo,
@@ -10,17 +12,24 @@ import {
   useState,
 } from "react";
 
+import type { AppLocale } from "../../../i18n/config";
 import { type AppTranslator, useAppLocale, useTranslations } from "../../../i18n/provider";
 import { PageState } from "../../../shared/ui/feedback/page-state/page-state";
 import { RecordOmissionNotice } from "../../../shared/ui/feedback/record-omission-notice";
 import { StaleDataNotice } from "../../../shared/ui/feedback/stale-data/stale-data-notice";
 import { LEAD_REPORT_ROUTE } from "../../../shared/ui/navigation/nav-links/nav-links";
 import type { CrossAuthorContentRow } from "../../report-sections";
-import { layoutMeetingSlides } from "../model/product-scope/meeting-slide-layout";
+import {
+  layoutMeetingSlides,
+  type MeetingSlide,
+} from "../model/product-scope/meeting-slide-layout";
 import { meetingProducts } from "../model/product-scope/meeting-slide-products";
+import type { SectionSlideModel } from "../model/section-slide-contracts";
 import { LeadSlidesDeckView } from "./lead/lead-slides-deck-view";
 import { SlideEmptyState } from "./slide-article-grid/slide-empty-state";
 import { SlideSkeleton } from "./slide-layout/slide-skeleton";
+import type { SlideRowActivateHandler } from "./slide-row-marks/record-edit";
+import type { LeadSlidesStale } from "./use-lead-slides-data/lead-slides-read-status";
 import { useLeadSlidesData } from "./use-lead-slides-data/use-lead-slides-data";
 import { useSlideInlineEditor } from "./use-lead-slides-data/use-slide-inline-editor";
 
@@ -45,17 +54,42 @@ interface LeadSlidesClientProps {
   readonly hideStaleNotice?: boolean | undefined;
 }
 
+interface DeckPlaceholderState extends Omit<LeadDeckErrorProps, "t"> {
+  readonly isLoading: boolean;
+  readonly isError: boolean;
+  readonly hasTargetReport: boolean;
+  readonly toolbar: Parameters<typeof SlideSkeleton>[0]["toolbar"];
+}
+
+interface LeadDeckErrorProps {
+  readonly isRetrying: boolean;
+  readonly onRetry: () => void;
+  readonly reportId: string;
+  readonly t: AppTranslator<"siteSlides">;
+}
+
+function LeadDeckError(props: LeadDeckErrorProps): ReactElement {
+  const reportHref = props.reportId
+    ? `${LEAD_REPORT_ROUTE}/${encodeURIComponent(props.reportId)}`
+    : LEAD_REPORT_ROUTE;
+  return (
+    <PageState
+      title={props.t("empty.leadLoadErrorTitle")}
+      titleAs="h2"
+      description={props.t("empty.leadLoadErrorMessage")}
+      retry={{
+        label: props.isRetrying ? props.t("empty.retrying") : props.t("empty.retry"),
+        retrying: props.isRetrying,
+        onRetry: props.onRetry,
+      }}
+      links={[{ href: reportHref, label: props.t("empty.openReport") }]}
+    />
+  );
+}
+
 // What renders instead of the deck; `null` means the deck itself is ready.
 function deckPlaceholder(
-  state: {
-    readonly isLoading: boolean;
-    readonly isError: boolean;
-    readonly hasTargetReport: boolean;
-    readonly isRetrying: boolean;
-    readonly onRetry: () => void;
-    readonly reportId: string;
-    readonly toolbar: Parameters<typeof SlideSkeleton>[0]["toolbar"];
-  },
+  state: DeckPlaceholderState,
   t: AppTranslator<"siteSlides">,
 ): ReactElement | null {
   if (state.isLoading) {
@@ -63,23 +97,11 @@ function deckPlaceholder(
   }
   if (state.isError) {
     return (
-      <PageState
-        title={t("empty.leadLoadErrorTitle")}
-        titleAs="h2"
-        description={t("empty.leadLoadErrorMessage")}
-        retry={{
-          label: state.isRetrying ? t("empty.retrying") : t("empty.retry"),
-          retrying: state.isRetrying,
-          onRetry: state.onRetry,
-        }}
-        links={[
-          {
-            href: state.reportId
-              ? `${LEAD_REPORT_ROUTE}/${encodeURIComponent(state.reportId)}`
-              : LEAD_REPORT_ROUTE,
-            label: t("empty.openReport"),
-          },
-        ]}
+      <LeadDeckError
+        isRetrying={state.isRetrying}
+        onRetry={state.onRetry}
+        reportId={state.reportId}
+        t={t}
       />
     );
   }
@@ -94,47 +116,75 @@ function deckPlaceholder(
   return null;
 }
 
-// Slides, inline-edit dialogs and the placeholder that replaces the deck.
-function useLeadSlidesDeck({
-  initialReportId,
-  foreignContent,
-  foreignContentPending,
-  visibilityMode,
-  visibilityHydrated,
-  deckRef,
-}: {
+interface LeadSlidesDeckArgs {
   readonly initialReportId: string | null;
   readonly foreignContent: readonly CrossAuthorContentRow[] | undefined;
   readonly foreignContentPending: boolean;
   readonly visibilityMode: "mine" | "everyone";
   readonly visibilityHydrated: boolean;
   readonly deckRef: RefObject<HTMLElement | null>;
-}) {
+}
+
+interface LeadSlidesDeckState {
+  readonly slides: readonly MeetingSlide[];
+  readonly stale: LeadSlidesStale | null;
+  readonly isEmpty: boolean;
+  readonly retry: () => void;
+  readonly hasOpenDialog: boolean;
+  readonly recordOmissions: RecordOmissionSummary | undefined;
+  readonly dialogs: ReactNode;
+  readonly onRowActivate: SlideRowActivateHandler | undefined;
+  readonly placeholder: ReactElement | null;
+}
+
+type LeadSlidesData = ReturnType<typeof useLeadSlidesData>;
+
+function slideToolbarMode(inReportMode: boolean): Parameters<typeof SlideSkeleton>[0]["toolbar"] {
+  return inReportMode ? "none" : "fullscreen";
+}
+
+function leadDeckPlaceholder(
+  leadSlides: LeadSlidesData,
+  t: AppTranslator<"siteSlides">,
+): ReactElement | null {
+  return deckPlaceholder(
+    {
+      isLoading: leadSlides.isLoading,
+      isError: leadSlides.isError,
+      hasTargetReport: Boolean(leadSlides.targetReportId),
+      isRetrying: leadSlides.isRetrying,
+      onRetry: leadSlides.retry,
+      reportId: leadSlides.targetReportId,
+      toolbar: slideToolbarMode(leadSlides.inReportMode),
+    },
+    t,
+  );
+}
+
+function layoutLeadSlides(
+  slides: readonly SectionSlideModel[],
+  locale: AppLocale,
+): readonly MeetingSlide[] {
+  return layoutMeetingSlides(slides.flatMap((slide) => meetingProducts(slide, "product", locale)));
+}
+
+// Slides, inline-edit dialogs and the placeholder that replaces the deck.
+function useLeadSlidesDeck(args: LeadSlidesDeckArgs): LeadSlidesDeckState {
   const t = useTranslations("siteSlides");
   const locale = useAppLocale();
-  const leadSlides = useLeadSlidesData({
-    initialReportId,
-    foreignContent,
-    foreignContentPending,
-    visibilityMode,
-    visibilityHydrated,
-  });
+  const leadSlides = useLeadSlidesData(args);
   const inlineEditor = useSlideInlineEditor({
     section: leadSlides.section,
     formData: leadSlides.formData,
     canInlineEdit: leadSlides.canInlineEdit,
     refetchSection: leadSlides.refetchSection,
-    restoreFocusFallbackRef: deckRef,
+    restoreFocusFallbackRef: args.deckRef,
   });
   // The lead's own deck keeps report order and names no lead on a slide.
   const slides = useMemo(
-    () =>
-      layoutMeetingSlides(
-        leadSlides.slides.flatMap((slide) => meetingProducts(slide, "product", locale)),
-      ),
+    () => layoutLeadSlides(leadSlides.slides, locale),
     [leadSlides.slides, locale],
   );
-
   return {
     slides,
     stale: leadSlides.stale,
@@ -145,87 +195,135 @@ function useLeadSlidesDeck({
     recordOmissions: leadSlides.recordOmissions,
     dialogs: inlineEditor.dialogs,
     onRowActivate: inlineEditor.onRowActivate,
-    placeholder: deckPlaceholder(
-      {
-        isLoading: leadSlides.isLoading,
-        isError: leadSlides.isError,
-        hasTargetReport: Boolean(leadSlides.targetReportId),
-        isRetrying: leadSlides.isRetrying,
-        onRetry: leadSlides.retry,
-        reportId: leadSlides.targetReportId,
-        toolbar: leadSlides.inReportMode ? ("none" as const) : ("fullscreen" as const),
-      },
-      t,
-    ),
+    placeholder: leadDeckPlaceholder(leadSlides, t),
   };
 }
 
-export function LeadSlidesClient({
-  initialReportId = null,
-  foreignContent,
-  foreignContentPending,
-  deckRef: externalDeckRef,
-  fullscreenToggleRef,
-  isFullscreen: externalIsFullscreen,
-  onToggle: externalOnToggle,
-  visibilityMode = "mine",
-  visibilityHydrated = false,
-  onEditorOpenChange,
-  hideStaleNotice = false,
-}: LeadSlidesClientProps): JSX.Element {
+function useEditorOpenSync(open: boolean, onChange: ((open: boolean) => void) | undefined): void {
+  useEffect(() => {
+    onChange?.(open);
+    // An unmounted deck has no editor; without this a stale "open" flag would
+    // make the host hold a fresh, closed editor.
+    return () => onChange?.(false);
+  }, [open, onChange]);
+}
+
+interface LeadStaleNoticeProps {
+  readonly stale: LeadSlidesStale | null;
+  readonly hidden: boolean;
+  readonly onRetry: () => void;
+}
+
+function LeadStaleNotice(props: LeadStaleNoticeProps): JSX.Element | null {
+  if (!props.stale || props.hidden) return null;
+  return (
+    <StaleDataNotice
+      updatedAt={props.stale.updatedAt}
+      retrying={props.stale.isRetrying}
+      onRetry={props.onRetry}
+    />
+  );
+}
+
+interface LeadSlidesReadyProps {
+  readonly deck: LeadSlidesDeckState;
+  readonly staleNotice: ReactElement | null;
+  readonly deckRef: RefObject<HTMLDivElement | null>;
+  readonly toggleRef: RefObject<HTMLButtonElement | null>;
+  readonly fullscreen: {
+    readonly isFullscreen: boolean | undefined;
+    readonly onToggle: (() => void) | undefined;
+  };
+  readonly selectedKey: string | null;
+  readonly onSelect: (key: string) => void;
+}
+
+function LeadSlidesReady(props: LeadSlidesReadyProps): JSX.Element {
+  return (
+    <>
+      {props.staleNotice}
+      {props.deck.recordOmissions === undefined ? null : (
+        <RecordOmissionNotice summary={props.deck.recordOmissions} />
+      )}
+      <LeadSlidesDeckView
+        deckRef={props.deckRef}
+        toggleRef={props.toggleRef}
+        fullscreen={props.fullscreen}
+        deck={props.deck}
+        selectedKey={props.selectedKey}
+        onSelect={props.onSelect}
+      />
+    </>
+  );
+}
+
+interface LeadSlidesClientState {
+  readonly selectedKey: string | null;
+  readonly setSelectedKey: (key: string) => void;
+  readonly internalDeckRef: RefObject<HTMLDivElement | null>;
+  readonly toggleButtonRef: RefObject<HTMLButtonElement | null>;
+  readonly deck: LeadSlidesDeckState;
+}
+
+function useLeadSlidesClientState(props: LeadSlidesClientProps): LeadSlidesClientState {
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const internalDeckRef = useRef<HTMLDivElement>(null);
   const toggleButtonRef = useRef<HTMLButtonElement>(null);
   const deck = useLeadSlidesDeck({
-    initialReportId,
-    foreignContent,
-    foreignContentPending,
-    visibilityMode,
-    visibilityHydrated,
-    deckRef: externalDeckRef ?? internalDeckRef,
+    initialReportId: props.initialReportId ?? null,
+    foreignContent: props.foreignContent,
+    foreignContentPending: props.foreignContentPending,
+    visibilityMode: props.visibilityMode ?? "mine",
+    visibilityHydrated: props.visibilityHydrated ?? false,
+    deckRef: props.deckRef ?? internalDeckRef,
   });
+  useEditorOpenSync(deck.hasOpenDialog, props.onEditorOpenChange);
+  return { selectedKey, setSelectedKey, internalDeckRef, toggleButtonRef, deck };
+}
 
-  const editorOpen = deck.hasOpenDialog;
-  useEffect(() => {
-    onEditorOpenChange?.(editorOpen);
-    // An unmounted deck has no editor; without this a stale "open" flag would
-    // make the host hold a fresh, closed editor.
-    return () => onEditorOpenChange?.(false);
-  }, [editorOpen, onEditorOpenChange]);
+interface LeadSlidesPlaceholderProps {
+  readonly placeholder: ReactElement;
+  readonly isEmpty: boolean;
+  readonly staleNotice: ReactElement | null;
+}
 
-  const staleNotice =
-    deck.stale && !hideStaleNotice ? (
-      <StaleDataNotice
-        updatedAt={deck.stale.updatedAt}
-        retrying={deck.stale.isRetrying}
-        onRetry={deck.retry}
-      />
-    ) : null;
-  if (deck.placeholder !== null) {
-    return deck.isEmpty ? (
-      <>
-        {staleNotice}
-        {deck.placeholder}
-      </>
-    ) : (
-      deck.placeholder
-    );
-  }
-
+function LeadSlidesPlaceholder(props: LeadSlidesPlaceholderProps): JSX.Element {
+  if (!props.isEmpty) return props.placeholder;
   return (
     <>
-      {staleNotice}
-      {deck.recordOmissions === undefined ? null : (
-        <RecordOmissionNotice summary={deck.recordOmissions} />
-      )}
-      <LeadSlidesDeckView
-        deckRef={externalDeckRef ?? internalDeckRef}
-        toggleRef={fullscreenToggleRef ?? toggleButtonRef}
-        fullscreen={{ isFullscreen: externalIsFullscreen, onToggle: externalOnToggle }}
-        deck={deck}
-        selectedKey={selectedKey}
-        onSelect={setSelectedKey}
-      />
+      {props.staleNotice}
+      {props.placeholder}
     </>
+  );
+}
+
+export function LeadSlidesClient(props: LeadSlidesClientProps): JSX.Element {
+  const client = useLeadSlidesClientState(props);
+  const { deck } = client;
+  const staleNotice = (
+    <LeadStaleNotice
+      stale={deck.stale}
+      hidden={props.hideStaleNotice ?? false}
+      onRetry={deck.retry}
+    />
+  );
+  if (deck.placeholder !== null)
+    return (
+      <LeadSlidesPlaceholder
+        placeholder={deck.placeholder}
+        isEmpty={deck.isEmpty}
+        staleNotice={staleNotice}
+      />
+    );
+  return (
+    <LeadSlidesReady
+      deck={deck}
+      staleNotice={staleNotice}
+      deckRef={props.deckRef ?? client.internalDeckRef}
+      toggleRef={props.fullscreenToggleRef ?? client.toggleButtonRef}
+      fullscreen={{ isFullscreen: props.isFullscreen, onToggle: props.onToggle }}
+      selectedKey={client.selectedKey}
+      onSelect={client.setSelectedKey}
+    />
   );
 }

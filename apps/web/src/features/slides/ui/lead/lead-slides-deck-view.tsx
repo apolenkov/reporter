@@ -19,6 +19,15 @@ interface LeadDeckFullscreen {
   readonly onToggle?: (() => void) | undefined;
 }
 
+interface LeadSlidesDeckViewProps {
+  readonly deckRef: RefObject<HTMLDivElement | null>;
+  readonly toggleRef: RefObject<HTMLButtonElement | null>;
+  readonly fullscreen: LeadDeckFullscreen;
+  readonly deck: LeadSlidesDeckPresentation;
+  readonly selectedKey: string | null;
+  readonly onSelect: (key: string) => void;
+}
+
 function editableRefOf(slides: readonly MeetingSlide[], recordId: string | undefined) {
   const records = slides.flatMap(({ product }) => [
     ...product.risks,
@@ -51,37 +60,23 @@ function useDoubleClickEdit(
   });
 }
 
-export function LeadSlidesDeckView({
-  deckRef,
-  toggleRef,
-  fullscreen,
-  deck,
-  selectedKey,
-  onSelect,
-}: {
-  readonly deckRef: RefObject<HTMLDivElement | null>;
-  readonly toggleRef: RefObject<HTMLButtonElement | null>;
-  readonly fullscreen: LeadDeckFullscreen;
-  readonly deck: LeadSlidesDeckPresentation;
-  readonly selectedKey: string | null;
-  readonly onSelect: (key: string) => void;
-}): JSX.Element {
+export function LeadSlidesDeckView(props: LeadSlidesDeckViewProps): JSX.Element {
   const [portalTarget, setPortalTarget] = useState<HTMLDivElement | null>(null);
-  useDoubleClickEdit(deckRef, deck);
+  useDoubleClickEdit(props.deckRef, props.deck);
 
   return (
-    <RecordEditContext value={deck.onRowActivate}>
+    <RecordEditContext value={props.deck.onRowActivate}>
       <MeetingSlideDeck
-        slides={deck.slides}
-        selectedKey={selectedKey}
-        onSelect={onSelect}
-        deckRef={deckRef}
-        fullscreenToggleRef={toggleRef}
-        isFullscreen={fullscreen.isFullscreen}
-        onToggle={fullscreen.onToggle}
+        slides={props.deck.slides}
+        selectedKey={props.selectedKey}
+        onSelect={props.onSelect}
+        deckRef={props.deckRef}
+        fullscreenToggleRef={props.toggleRef}
+        isFullscreen={props.fullscreen.isFullscreen}
+        onToggle={props.fullscreen.onToggle}
       >
         {/* Dialogs must portal inside the fullscreened element to stay visible. */}
-        <PortalTargetProvider target={portalTarget}>{deck.dialogs}</PortalTargetProvider>
+        <PortalTargetProvider target={portalTarget}>{props.deck.dialogs}</PortalTargetProvider>
         {/* `visible` lets dialogs stay painted when the host hides the deck with
             `invisible` to hold an open editor; it is a no-op otherwise. */}
         <div ref={setPortalTarget} className="visible contents" />

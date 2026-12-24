@@ -57,6 +57,7 @@ interface ReportLeadBodyProps {
   readonly reviewModel?: ReviewModel;
   readonly activitySections?: readonly ReportSectionReadModel[];
   readonly defaultOpenContentSections?: boolean | undefined;
+  readonly includesDrafts?: boolean | undefined;
 }
 
 // The card heading names its lead, so the rows name only the others.
@@ -86,6 +87,7 @@ function LeadContent({
         scrollTargetProductId={focused ? props.scrollTargetProductId : undefined}
         openContent={props.defaultOpenContentSections ?? false}
         review={review}
+        includesDrafts={props.includesDrafts ?? false}
       />
       <DirectionsCard
         sections={activitySections.filter((section) => section.authorId === group.id)}
@@ -137,16 +139,25 @@ function TroubleCounts({ trouble }: { readonly trouble: readonly WeeklyProductSt
     .join(", ");
   return <span className="text-compact text-[var(--color-muted-foreground)]">{text}</span>;
 }
-function LeadSection({
-  groupId,
-  groupName,
-  trouble,
-  focused,
-  navigationEpoch,
-  printEmpty,
-  children,
-  verdict,
-}: {
+interface LeadSectionHeaderProps {
+  readonly name: string;
+  readonly trouble: readonly WeeklyProductStatus[];
+  readonly verdict: ReactNode;
+}
+
+function LeadSectionHeader(props: LeadSectionHeaderProps) {
+  return (
+    <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 py-2">
+      <div className="flex min-w-0 flex-wrap items-baseline gap-x-3">
+        <h2 className="text-lg font-semibold">{props.name}</h2>
+        <TroubleCounts trouble={props.trouble} />
+      </div>
+      {props.verdict}
+    </div>
+  );
+}
+
+interface LeadSectionProps {
   readonly groupId: string;
   readonly groupName: string;
   readonly trouble: readonly WeeklyProductStatus[];
@@ -155,10 +166,10 @@ function LeadSection({
   readonly printEmpty: boolean;
   readonly children: ReactNode;
   readonly verdict: ReactNode;
-}) {
-  const t = useTranslations("headReports");
+}
+
+function useLeadSectionRef(focused: boolean, groupId: string, navigationEpoch: number | undefined) {
   const ref = useRef<HTMLElement | null>(null);
-  const groupDisplayName = shortNameFromName(groupName);
   useEffect(() => {
     if (!focused) return;
     const handle = window.setTimeout(() => {
@@ -172,27 +183,28 @@ function LeadSection({
     }, SCROLL_INTO_VIEW_DELAY_MS);
     return () => window.clearTimeout(handle);
   }, [focused, groupId, navigationEpoch]);
+  return ref;
+}
+
+function LeadSection(props: LeadSectionProps) {
+  const t = useTranslations("headReports");
+  const ref = useLeadSectionRef(props.focused, props.groupId, props.navigationEpoch);
+  const groupDisplayName = shortNameFromName(props.groupName);
   return (
     <section
       ref={ref}
-      id={`report-lead-${groupId}`}
-      data-feedback-anchor={`report-lead-${groupId}`}
+      id={`report-lead-${props.groupId}`}
+      data-feedback-anchor={`report-lead-${props.groupId}`}
       tabIndex={-1}
       aria-label={groupDisplayName}
-      data-print-empty={printEmpty ? "true" : undefined}
+      data-print-empty={props.printEmpty ? "true" : undefined}
       className={`${REPORT_CARD_CLASS} scroll-mt-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] focus-visible:ring-offset-2`}
     >
-      <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 py-2">
-        <div className="flex min-w-0 flex-wrap items-baseline gap-x-3">
-          <h2 className="text-lg font-semibold">{groupDisplayName}</h2>
-          <TroubleCounts trouble={trouble} />
-        </div>
-        {verdict}
-      </div>
-      {printEmpty ? (
+      <LeadSectionHeader name={groupDisplayName} trouble={props.trouble} verdict={props.verdict} />
+      {props.printEmpty ? (
         <p className="text-sm text-[var(--color-muted-foreground)]">{t("portfolio.noUpdates")}</p>
       ) : null}
-      {children}
+      {props.children}
     </section>
   );
 }

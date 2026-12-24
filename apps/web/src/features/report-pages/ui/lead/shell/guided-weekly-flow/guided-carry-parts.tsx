@@ -6,7 +6,7 @@ import { type JSX, useId } from "react";
 
 import { type AppTranslator, useAppLocale, useTranslations } from "../../../../../../i18n/provider";
 import { shortItemLabel } from "../../../../../../shared/lib/format/short-label";
-import { stageDisplayList } from "../../../../../../shared/lib/format/stage-label";
+import { stageDisplayList } from "../../../../../../shared/lib/format/stage/stage-label";
 import { getPauseReasonError } from "../../../../../../shared/ui/forms/pause-reason-validation";
 import { RowActions } from "../../../../../../shared/ui/row-actions/row-actions";
 import {

@@ -79,6 +79,19 @@ export const reminderEscalationPayloadSchema = z
   })
   .strict();
 
+/** Renderer data persisted with a returned-section letter to a section lead. */
+export const reminderReturnedSectionPayloadSchema = z
+  .object({
+    kind: z.literal("returnedSection"),
+    leadName: z.string().min(1),
+    reviewerName: z.string().min(1),
+    reportPeriod: z.string().min(1),
+    reason: z.string().min(1),
+    sectionUrl: z.url(),
+    organization: organizationPublicSchema,
+  })
+  .strict();
+
 /** Exact current renderer snapshot stored in ReminderExecution.queuePayload. */
 export const reminderQueuePayloadSchema = z.discriminatedUnion("kind", [
   reminderDeadlinePayloadSchema.extend({ contractVersion: z.literal(1) }).strict(),

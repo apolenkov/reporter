@@ -46,7 +46,7 @@ describe("UserRowActions", () => {
     const deactivate = screen.getByRole("menuitem", { name: "Deactivate Alice Lead" });
     expect(deactivate).toHaveAttribute("data-variant", "default");
     expect(deactivate.className).not.toMatch(/(?:^|\s)text-destructive(?:\s|$)/);
-    expect(screen.getByRole("menuitem", { name: "Delete user" })).toHaveAttribute(
+    expect(screen.getByRole("menuitem", { name: "Delete" })).toHaveAttribute(
       "data-variant",
       "destructive",
     );
@@ -70,7 +70,7 @@ describe("UserRowActions", () => {
     }
 
     await userEventApi.click(screen.getByRole("button", { name: "More actions for Alice Lead" }));
-    expect(screen.getByRole("menuitem", { name: "Delete user" })).toHaveClass(
+    expect(screen.getByRole("menuitem", { name: "Delete" })).toHaveClass(
       "max-md:min-h-[var(--touch-target-min)]",
     );
     expect(screen.getByRole("menuitem", { name: "Deactivate Alice Lead" })).toHaveClass(

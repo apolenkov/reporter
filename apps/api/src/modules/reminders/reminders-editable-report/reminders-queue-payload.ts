@@ -4,6 +4,7 @@ import {
   reminderEscalationPayloadSchema,
   type ReminderQueuePayload,
   reminderQueuePayloadSchema,
+  reminderReturnedSectionPayloadSchema,
 } from "@weeklyreport/shared";
 import { z } from "zod";
 
@@ -13,7 +14,9 @@ import type {
   DeadlineReminderPayload,
   EscalationReminderPayload,
   ReminderExecutionPayload,
+  ReminderReturnedSectionQueuePayload,
   RemindersRepository,
+  ReturnedSectionEmailPayload,
 } from "../reminders-3/reminders.types.js";
 
 export { type ReminderQueuePayload, reminderQueuePayloadSchema };
@@ -22,6 +25,19 @@ export function buildPersistedQueuePayload(
   payload: ReminderExecutionPayload,
 ): ReminderQueuePayload {
   return reminderQueuePayloadSchema.parse({
+    ...payload,
+    contractVersion: 1,
+  });
+}
+
+export const returnedSectionQueuePayloadSchema = reminderReturnedSectionPayloadSchema
+  .extend({ contractVersion: z.literal(1) })
+  .strict();
+
+export function buildPersistedReturnedSectionPayload(
+  payload: ReturnedSectionEmailPayload,
+): ReminderReturnedSectionQueuePayload {
+  return returnedSectionQueuePayloadSchema.parse({
     ...payload,
     contractVersion: 1,
   });
@@ -37,7 +53,9 @@ interface ReminderQueueEnvelope {
 }
 interface DeadlineQueueData extends DeadlineReminderPayload, ReminderQueueEnvelope {}
 interface EscalationQueueData extends EscalationReminderPayload, ReminderQueueEnvelope {}
-export type ReminderQueueJobData = DeadlineQueueData | EscalationQueueData;
+interface ReturnedSectionQueueData extends ReturnedSectionEmailPayload, ReminderQueueEnvelope {}
+export type ReminderQueueJobData =
+  DeadlineQueueData | EscalationQueueData | ReturnedSectionQueueData;
 
 const jobEnvelopeFields = {
   contractVersion: z.literal(1),
@@ -51,6 +69,7 @@ const jobEnvelopeFields = {
 const reminderQueueJobDataSchema = z.discriminatedUnion("kind", [
   reminderDeadlinePayloadSchema.extend(jobEnvelopeFields).strict(),
   reminderEscalationPayloadSchema.extend(jobEnvelopeFields).strict(),
+  reminderReturnedSectionPayloadSchema.extend(jobEnvelopeFields).strict(),
 ]);
 
 export type ReminderQueueJobEnvelope = ReminderQueueJobData & JobTraceContext;
@@ -80,12 +99,10 @@ export function buildQueuePayload(
   return buildReminderQueueJobData(execution.id, recipientEmail, payload);
 }
 
-export function buildReminderQueueJobData(
-  executionId: string,
-  recipientEmail: string,
+function scheduledJobData(
+  envelope: ReminderQueueEnvelope,
   payload: ReminderExecutionPayload,
 ): ReminderQueueJobData {
-  const envelope = { contractVersion: 1, executionId, recipientEmail } as const;
   if (payload.kind === "deadline") {
     return {
       ...envelope,
@@ -108,4 +125,25 @@ export function buildReminderQueueJobData(
     lateLeads: payload.lateLeads,
     organization: payload.organization,
   };
+}
+
+export function buildReminderQueueJobData(
+  executionId: string,
+  recipientEmail: string,
+  payload: ReminderExecutionPayload | ReturnedSectionEmailPayload,
+): ReminderQueueJobData {
+  const envelope = { contractVersion: 1, executionId, recipientEmail } as const;
+  if (payload.kind === "returnedSection") {
+    return {
+      ...envelope,
+      kind: "returnedSection",
+      leadName: payload.leadName,
+      reviewerName: payload.reviewerName,
+      reportPeriod: payload.reportPeriod,
+      reason: payload.reason,
+      sectionUrl: payload.sectionUrl,
+      organization: payload.organization,
+    };
+  }
+  return scheduledJobData(envelope, payload);
 }

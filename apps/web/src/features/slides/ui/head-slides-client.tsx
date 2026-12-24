@@ -1,24 +1,27 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import type { ActivityLiveResponse, WeeklyReportGetResponse } from "@weeklyreport/shared";
 import { type JSX, type ReactElement, type RefObject, useMemo, useState } from "react";
 
+import type { AppLocale } from "../../../i18n/config";
 import { type AppTranslator, useAppLocale, useTranslations } from "../../../i18n/provider";
 import { useQueryErrorHandler } from "../../../shared/hooks/query/use-query-error-handler";
 import { useTRPC } from "../../../shared/lib/trpc/trpc-context";
-import { PageState } from "../../../shared/ui/feedback/page-state/page-state";
 import { RecordOmissionNotice } from "../../../shared/ui/feedback/record-omission-notice";
 import { StaleDataNotice } from "../../../shared/ui/feedback/stale-data/stale-data-notice";
 import { staleReads } from "../../../shared/ui/feedback/stale-data/stale-reads";
 import { buildActivitySlideModel } from "../model/activity-slide-model";
-import { layoutMeetingSlides } from "../model/product-scope/meeting-slide-layout";
+import {
+  layoutMeetingSlides,
+  type MeetingSlide,
+} from "../model/product-scope/meeting-slide-layout";
 import { meetingProducts } from "../model/product-scope/meeting-slide-products";
 import { buildProductScopedSlides } from "../model/product-scoped-slides";
 import { buildSectionSlideModel } from "../model/section-slide-model/section-slide-model";
 import { sortSlidesForReview } from "../model/section-slide-model/section-slide-pagination";
-import { SlideEmptyState } from "./slide-article-grid/slide-empty-state";
+import { headSlideDeckState, type HeadSlideQuery, slideDeckFallback } from "./head-slides-fallback";
 import { MeetingSlideDeck } from "./slide-layout/meeting-slide-deck";
-import { SlideSkeleton } from "./slide-layout/slide-skeleton";
 
 interface HeadSlidesClientBaseProps {
   // When set, load the requested report period instead of the active period.
@@ -39,31 +42,53 @@ interface SlideDeckArgs {
   readonly scope: "lead" | "product";
   readonly enableActivity: boolean;
 }
-function useHeadSlideDeck({ reportId, scope, enableActivity }: SlideDeckArgs) {
-  const locale = useAppLocale();
-  const trpc = useTRPC();
 
-  const weeklyQ = useQuery(trpc.weeklyReport.get.queryOptions(reportId ? { reportId } : {}));
-  const needsActivityFallback =
-    enableActivity &&
-    weeklyQ.data !== undefined &&
-    weeklyQ.data.status !== "no-period" &&
-    !weeklyQ.data.archived &&
-    weeklyQ.data.periodStatus !== "published" &&
-    weeklyQ.data.leadSections.length === 0;
-  const activityQ = useQuery({
-    ...trpc.activity.live.queryOptions(),
-    enabled: needsActivityFallback,
-  });
+interface HeadSlideDeckResult {
+  readonly weeklyQ: HeadSlideQuery<WeeklyReportGetResponse>;
+  readonly activityQ: HeadSlideQuery<ActivityLiveResponse>;
+  readonly needsActivityFallback: boolean;
+  readonly activityMismatch: boolean;
+  readonly slides: readonly MeetingSlide[];
+}
+
+interface SlideErrorQuery {
+  readonly isError: boolean;
+  readonly isSuccess: boolean;
+  readonly error: unknown;
+}
+
+function hasActivityFallback(
+  data: WeeklyReportGetResponse | undefined,
+  enableActivity: boolean,
+): boolean {
+  if (!enableActivity || data === undefined) return false;
+  if (data.status === "no-period" || data.archived || data.periodStatus === "published")
+    return false;
+  return data.leadSections.length === 0;
+}
+
+function activityRowMismatch(
+  needsFallback: boolean,
+  activity: ActivityLiveResponse | undefined,
+  weekly: WeeklyReportGetResponse | undefined,
+): boolean {
+  if (!needsFallback || activity === undefined || weekly === undefined) return false;
+  return weekly.status === "active" && activity.reportId !== weekly.reportId;
+}
+
+function useHeadSlideErrors(
+  weeklyQ: SlideErrorQuery,
+  activityQ: SlideErrorQuery,
+  needsFallback: boolean,
+): void {
   useQueryErrorHandler(weeklyQ, {
     event: "headSlides.weeklyReport.load_failed",
     component: "HeadSlidesClient",
     procedure: "weeklyReport.get",
   });
-
   useQueryErrorHandler(
     {
-      isError: needsActivityFallback && activityQ.isError,
+      isError: needsFallback && activityQ.isError,
       isSuccess: activityQ.isSuccess,
       error: activityQ.error,
     },
@@ -73,183 +98,141 @@ function useHeadSlideDeck({ reportId, scope, enableActivity }: SlideDeckArgs) {
       procedure: "activity.live",
     },
   );
-  // Live activity is keyed without a period, so cached rows of another report
-  // can sit in the cache while the selected period's activity refetches.
-  const activityMismatch =
-    needsActivityFallback &&
-    activityQ.data !== undefined &&
-    weeklyQ.data.status === "active" &&
-    activityQ.data.reportId !== weeklyQ.data.reportId;
+}
 
+interface HeadDocumentSlideInput {
+  readonly weekly: WeeklyReportGetResponse | undefined;
+  readonly activity: ActivityLiveResponse | undefined;
+  readonly scope: "lead" | "product";
+  readonly needsActivityFallback: boolean;
+  readonly locale: AppLocale;
+}
+
+function useHeadSlides(input: HeadDocumentSlideInput): readonly MeetingSlide[] {
+  const { weekly, activity, scope, needsActivityFallback: fallback, locale } = input;
   const documentSlides = useMemo(() => {
-    if (!weeklyQ.data || weeklyQ.data.status === "no-period") return [];
-    if (weeklyQ.data.leadSections.length > 0) {
+    if (!weekly || weekly.status === "no-period") return [];
+    if (weekly.leadSections.length > 0) {
       const base =
         scope === "product"
-          ? buildProductScopedSlides(weeklyQ.data.leadSections, locale)
-          : weeklyQ.data.leadSections.map((section) => buildSectionSlideModel(section, { locale }));
+          ? buildProductScopedSlides(weekly.leadSections, locale)
+          : weekly.leadSections.map((section) => buildSectionSlideModel(section, { locale }));
       return sortSlidesForReview(base);
     }
-    if (!needsActivityFallback || activityQ.data?.reportId !== weeklyQ.data.reportId) return [];
-    return sortSlidesForReview(
-      activityQ.data.rows.map((row) => buildActivitySlideModel(row, locale)),
-    );
-  }, [weeklyQ.data, activityQ.data, scope, needsActivityFallback, locale]);
-  const slides = useMemo(
+    if (!fallback || activity?.reportId !== weekly.reportId) return [];
+    return sortSlidesForReview(activity.rows.map((row) => buildActivitySlideModel(row, locale)));
+  }, [weekly, activity, scope, fallback, locale]);
+  return useMemo(
     () =>
       layoutMeetingSlides(documentSlides.flatMap((slide) => meetingProducts(slide, scope, locale))),
     [documentSlides, scope, locale],
   );
-  // The activity read counts only while its rows are the ones on screen.
-  const stale = staleReads(
-    needsActivityFallback && !activityMismatch ? [weeklyQ, activityQ] : [weeklyQ],
+}
+
+function useHeadSlideDeck(props: SlideDeckArgs): HeadSlideDeckResult {
+  const locale = useAppLocale();
+  const trpc = useTRPC();
+  const weeklyQ = useQuery(
+    trpc.weeklyReport.get.queryOptions(props.reportId ? { reportId: props.reportId } : {}),
   );
+  const fallback = hasActivityFallback(weeklyQ.data, props.enableActivity);
+  const activityQ = useQuery({
+    ...trpc.activity.live.queryOptions(),
+    enabled: fallback,
+  });
+  useHeadSlideErrors(weeklyQ, activityQ, fallback);
+  const mismatch = activityRowMismatch(fallback, activityQ.data, weeklyQ.data);
+  const slides = useHeadSlides({
+    weekly: weeklyQ.data,
+    activity: activityQ.data,
+    scope: props.scope,
+    needsActivityFallback: fallback,
+    locale,
+  });
   return {
     weeklyQ,
     activityQ,
-    needsActivityFallback,
-    activityMismatch,
+    needsActivityFallback: fallback,
+    activityMismatch: mismatch,
     slides,
-    stale,
   };
 }
 
-interface SlideDeckState {
-  readonly isWeeklyLoading: boolean;
-  readonly isWeeklyError: boolean;
-  readonly isWeeklyRetrying: boolean;
-  readonly onWeeklyRetry: () => void;
-  readonly hasPeriod: boolean;
-  readonly needsActivityFallback: boolean;
-  readonly isActivityLoading: boolean;
-  readonly isActivityError: boolean;
-  readonly isActivityRetrying: boolean;
-  readonly onActivityRetry: () => void;
+interface HeadSlidesView {
+  readonly fallback: ReactElement | null;
   readonly staleNotice: ReactElement | null;
 }
 
-// The non-deck states, in the order they must win: the weekly report gates
-// everything, and the activity fallback only gates when it is the source.
-function slideDeckFallback(
-  state: SlideDeckState,
-  toolbar: Parameters<typeof SlideSkeleton>[0]["toolbar"],
+function headSlidesView(
+  deck: HeadSlideDeckResult,
+  props: HeadSlidesClientProps,
   t: AppTranslator<"siteSlides">,
-): ReactElement | null {
-  if (state.isWeeklyLoading) return <SlideSkeleton toolbar={toolbar} />;
-
-  if (state.isWeeklyError) {
-    return (
-      <PageState
-        title={t("empty.loadErrorTitle")}
-        titleAs="h2"
-        description={t("empty.headLoadErrorMessage")}
-        retry={{
-          label: state.isWeeklyRetrying ? t("empty.retrying") : t("empty.retry"),
-          retrying: state.isWeeklyRetrying,
-          onRetry: state.onWeeklyRetry,
-        }}
-      />
-    );
-  }
-
-  if (!state.hasPeriod) {
-    // "No active period" is loaded content too: it stays under the notice.
-    return (
-      <>
-        {state.staleNotice}
-        <SlideEmptyState
-          title={t("empty.noActiveDeckTitle")}
-          message={t("empty.noActiveDeckMessage")}
-        />
-      </>
-    );
-  }
-
-  if (!state.needsActivityFallback) return null;
-
-  if (state.isActivityLoading) return <SlideSkeleton toolbar={toolbar} />;
-
-  if (state.isActivityError) {
-    return (
-      <PageState
-        title={t("empty.loadErrorTitle")}
-        titleAs="h2"
-        description={t("empty.headLoadErrorMessage")}
-        retry={{
-          label: state.isActivityRetrying ? t("empty.retrying") : t("empty.retry"),
-          retrying: state.isActivityRetrying,
-          onRetry: state.onActivityRetry,
-        }}
-      />
-    );
-  }
-
-  return null;
-}
-
-export function HeadSlidesClient({
-  reportId,
-  scope = "lead",
-  enableActivity = true,
-  deckRef,
-  fullscreenToggleRef,
-  isFullscreen,
-  onToggle,
-}: HeadSlidesClientProps = {}): JSX.Element {
-  const t = useTranslations("siteSlides");
-  const [selectedKey, setSelectedKey] = useState<string | null>(null);
-
-  const { weeklyQ, activityQ, needsActivityFallback, activityMismatch, slides, stale } =
-    useHeadSlideDeck({
-      reportId,
-      scope,
-      enableActivity,
-    });
-
+): HeadSlidesView {
+  const stale = staleReads(
+    deck.needsActivityFallback && !deck.activityMismatch
+      ? [deck.weeklyQ, deck.activityQ]
+      : [deck.weeklyQ],
+  );
   const staleNotice = stale ? (
     <StaleDataNotice updatedAt={stale.updatedAt} retrying={stale.retrying} onRetry={stale.retry} />
   ) : null;
-
   const fallback = slideDeckFallback(
-    {
-      isWeeklyLoading: weeklyQ.isLoading,
-      isWeeklyError: weeklyQ.isError && weeklyQ.data === undefined,
-      isWeeklyRetrying: weeklyQ.isFetching,
-      onWeeklyRetry: () => {
-        void weeklyQ.refetch();
-      },
-      hasPeriod: !!weeklyQ.data && weeklyQ.data.status !== "no-period",
-      needsActivityFallback,
-      isActivityLoading: activityQ.isLoading || (activityMismatch && activityQ.isFetching),
-      // Cached rows of another report are not data for this one.
-      isActivityError: activityQ.isError && (activityQ.data === undefined || activityMismatch),
-      isActivityRetrying: activityQ.isFetching,
-      onActivityRetry: () => {
-        void activityQ.refetch();
-      },
+    headSlideDeckState(deck.weeklyQ, deck.activityQ, {
+      needsActivityFallback: deck.needsActivityFallback,
+      activityMismatch: deck.activityMismatch,
       staleNotice,
-    },
-    isFullscreen !== undefined && onToggle !== undefined ? "none" : "fullscreen",
+    }),
+    props.isFullscreen !== undefined && props.onToggle !== undefined ? "none" : "fullscreen",
     t,
   );
-  if (fallback) return fallback;
+  return { fallback, staleNotice };
+}
 
-  // Slides show finished records only; the reader is told what that leaves out.
-  const recordOmissions = weeklyQ.data?.status === "active" ? weeklyQ.data.recordOmissions : null;
+interface HeadSlidesDeckProps {
+  readonly deck: HeadSlideDeckResult;
+  readonly props: HeadSlidesClientProps;
+  readonly selectedKey: string | null;
+  readonly onSelect: (key: string | null) => void;
+  readonly staleNotice: ReactElement | null;
+}
 
+function HeadSlidesDeck(props: HeadSlidesDeckProps): JSX.Element {
+  const data = props.deck.weeklyQ.data;
+  const recordOmissions = data?.status === "active" ? data.recordOmissions : null;
   return (
     <>
-      {staleNotice}
+      {props.staleNotice}
       {recordOmissions === null ? null : <RecordOmissionNotice summary={recordOmissions} />}
       <MeetingSlideDeck
-        slides={slides}
-        selectedKey={selectedKey}
-        onSelect={setSelectedKey}
-        deckRef={deckRef}
-        fullscreenToggleRef={fullscreenToggleRef}
-        isFullscreen={isFullscreen}
-        onToggle={onToggle}
+        slides={props.deck.slides}
+        selectedKey={props.selectedKey}
+        onSelect={props.onSelect}
+        deckRef={props.props.deckRef}
+        fullscreenToggleRef={props.props.fullscreenToggleRef}
+        isFullscreen={props.props.isFullscreen}
+        onToggle={props.props.onToggle}
       />
     </>
+  );
+}
+
+export function HeadSlidesClient(props: HeadSlidesClientProps = {}): JSX.Element {
+  const t = useTranslations("siteSlides");
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  const deck = useHeadSlideDeck({
+    reportId: props.reportId,
+    scope: props.scope ?? "lead",
+    enableActivity: props.enableActivity ?? true,
+  });
+  const view = headSlidesView(deck, props, t);
+  if (view.fallback) return view.fallback;
+  return (
+    <HeadSlidesDeck
+      deck={deck}
+      props={props}
+      selectedKey={selectedKey}
+      onSelect={setSelectedKey}
+      staleNotice={view.staleNotice}
+    />
   );
 }

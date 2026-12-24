@@ -48,16 +48,15 @@ function activeReport(
 
 describe("deriveHeadPeriods", () => {
   it("prepends both active and displayed when neither is in history", () => {
-    const periods = deriveHeadPeriods(
-      [historyEntry("hist-1")],
-      activeReport("active-id"),
-      activeReport("displayed-id", {
+    const periods = deriveHeadPeriods([historyEntry("hist-1")], {
+      active: activeReport("active-id"),
+      displayed: activeReport("displayed-id", {
         periodState: "published",
         periodStatus: "published",
         archived: false,
       }),
-      "displayed-id",
-    );
+      target: "displayed-id",
+    });
 
     expect(periods.map((p) => p.id)).toEqual(["active-id", "displayed-id", "hist-1"]);
     // Active is a non-published (current) week; displayed is published.
@@ -66,16 +65,15 @@ describe("deriveHeadPeriods", () => {
   });
 
   it("prepends neither when both ids already appear in history", () => {
-    const periods = deriveHeadPeriods(
-      [historyEntry("active-id"), historyEntry("displayed-id")],
-      activeReport("active-id"),
-      activeReport("displayed-id", {
+    const periods = deriveHeadPeriods([historyEntry("active-id"), historyEntry("displayed-id")], {
+      active: activeReport("active-id"),
+      displayed: activeReport("displayed-id", {
         periodState: "published",
         periodStatus: "published",
         archived: false,
       }),
-      "displayed-id",
-    );
+      target: "displayed-id",
+    });
 
     expect(periods.map((p) => p.id)).toEqual(["active-id", "displayed-id"]);
     expect(periods.map((p) => p.isCurrent)).toEqual([true, false]);
@@ -83,27 +81,25 @@ describe("deriveHeadPeriods", () => {
   });
 
   it("skips displayed when its route id equals the active reportId", () => {
-    const periods = deriveHeadPeriods(
-      [historyEntry("hist-1")],
-      activeReport("same-id"),
-      activeReport("same-id"),
-      "same-id",
-    );
+    const periods = deriveHeadPeriods([historyEntry("hist-1")], {
+      active: activeReport("same-id"),
+      displayed: activeReport("same-id"),
+      target: "same-id",
+    });
 
     expect(periods.map((p) => p.id)).toEqual(["same-id", "hist-1"]);
   });
 
   it("keeps actual active identity when a scheduled report is displayed", () => {
-    const periods = deriveHeadPeriods(
-      [],
-      activeReport("open-001"),
-      activeReport("scheduled-007", {
+    const periods = deriveHeadPeriods([], {
+      active: activeReport("open-001"),
+      displayed: activeReport("scheduled-007", {
         periodState: "scheduled",
         periodStatus: "open",
         archived: false,
       }),
-      "scheduled-007",
-    );
+      target: "scheduled-007",
+    });
 
     expect(periods).toMatchObject([
       { id: "open-001", isCurrent: true, periodState: "open" },
@@ -116,20 +112,19 @@ describe("deriveHeadPeriods", () => {
   });
 
   it("preserves reopened, published and archived lifecycle projections", () => {
-    const periods = deriveHeadPeriods(
-      [historyEntry("archived-id", true)],
-      activeReport("reopened-id", {
+    const periods = deriveHeadPeriods([historyEntry("archived-id", true)], {
+      active: activeReport("reopened-id", {
         periodState: "open",
         periodStatus: "reopened",
         archived: false,
       }),
-      activeReport("published-id", {
+      displayed: activeReport("published-id", {
         periodState: "published",
         periodStatus: "published",
         archived: false,
       }),
-      "published-id",
-    );
+      target: "published-id",
+    });
 
     expect(periods).toMatchObject([
       { id: "reopened-id", isCurrent: true, periodState: "open" },
@@ -172,12 +167,11 @@ describe("deriveHeadPeriods", () => {
       }),
     };
 
-    const periods = deriveHeadPeriods(
-      [reopenedEntry, newerHistory],
-      liveReopened,
-      undefined,
-      "unrelated-id",
-    );
+    const periods = deriveHeadPeriods([reopenedEntry, newerHistory], {
+      active: liveReopened,
+      displayed: undefined,
+      target: "unrelated-id",
+    });
 
     expect(periods.map((p) => p.id)).toEqual(["reopened-id", "hist-newer"]);
     expect(periods[0]).toMatchObject({
@@ -194,12 +188,11 @@ describe("deriveHeadPeriods", () => {
       reopened: true,
     };
 
-    const periods = deriveHeadPeriods(
-      [reopenedEntry],
-      activeReport("active-id"),
-      undefined,
-      "unrelated-id",
-    );
+    const periods = deriveHeadPeriods([reopenedEntry], {
+      active: activeReport("active-id"),
+      displayed: undefined,
+      target: "unrelated-id",
+    });
 
     const reopened = periods.find((period) => period.id === "reopened-id");
     expect(reopened).toMatchObject({
@@ -219,12 +212,11 @@ describe("deriveHeadPeriods", () => {
       periodEnd: new Date("2026-05-24T00:00:00.000Z"),
     };
 
-    const periods = deriveHeadPeriods(
-      [olderEntry],
-      activeReport("active-id"),
-      activeReport("active-id"),
-      "older-id",
-    );
+    const periods = deriveHeadPeriods([olderEntry], {
+      active: activeReport("active-id"),
+      displayed: activeReport("active-id"),
+      target: "older-id",
+    });
 
     const older = periods.find((period) => period.id === "older-id");
     expect(older).toMatchObject({
@@ -241,16 +233,15 @@ describe("deriveHeadPeriods", () => {
       periodEnd: new Date("2026-06-28T00:00:00.000Z"),
     };
 
-    const periods = deriveHeadPeriods(
-      [newerHistory],
-      undefined,
-      activeReport("displayed-older", {
+    const periods = deriveHeadPeriods([newerHistory], {
+      active: undefined,
+      displayed: activeReport("displayed-older", {
         periodState: "published",
         periodStatus: "published",
         archived: false,
       }),
-      "displayed-older",
-    );
+      target: "displayed-older",
+    });
 
     expect(periods.map((p) => p.id)).toEqual(["hist-newer", "displayed-older"]);
   });

@@ -3,7 +3,7 @@
 import { EmptyState } from "@weeklyreport/ui/components/ui/data/states";
 import type { JSX } from "react";
 
-import { useAppLocale, useTranslations } from "../../../../i18n/provider";
+import { type AppTranslator, useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { ConfirmDeleteDialog } from "../../../../shared/ui/dialogs/confirm-delete-dialog";
 import { ConfirmationDialog } from "../../../../shared/ui/dialogs/confirmation-dialog";
 import { SetupEmptyState } from "../../../../shared/ui/feedback/admin-states/setup-empty-state";
@@ -19,83 +19,128 @@ interface UsersTabProps {
   readonly groups: AdminGroupView[];
 }
 
-export function UsersTab({ users, groups }: UsersTabProps): JSX.Element {
-  const t = useTranslations("adminCore");
-  const common = useTranslations("common");
-  const locale = useAppLocale();
-  const state = useUsersTabState(users, groups);
+type UsersTabState = ReturnType<typeof useUsersTabState>;
 
+interface UsersTabContentProps {
+  readonly users: AdminUserView[];
+  readonly state: UsersTabState;
+  readonly groupFilterOptions: readonly { readonly value: string; readonly label: string }[];
+}
+
+function UsersTabContent({ users, state, groupFilterOptions }: UsersTabContentProps) {
+  return (
+    <div className="space-y-4">
+      <UsersTabHeader
+        userCount={state.filters.filteredUsers.length}
+        filters={state.filters}
+        groupFilterOptions={groupFilterOptions}
+        onAdd={state.openAdd}
+      />
+      <UsersTable
+        users={state.filters.filteredUsers}
+        deactivatePending={state.deactivatePending}
+        activatePending={state.activatePending}
+        onEdit={state.openEdit}
+        onDeactivate={state.deactivation.request}
+        onActivate={state.activateUser}
+        onDelete={state.openDelete}
+      />
+      {state.filters.filteredUsers.length === 0 && (
+        <UsersEmptyState hasData={users.length > 0} onAdd={state.openAdd} />
+      )}
+    </div>
+  );
+}
+
+interface UsersTabDialogsProps {
+  readonly state: UsersTabState;
+  readonly t: AppTranslator<"adminCore">;
+  readonly common: AppTranslator<"common">;
+}
+
+function UsersTabDialogs({ state, t, common }: UsersTabDialogsProps) {
   return (
     <>
-      <div className="space-y-4">
-        <UsersTabHeader
-          userCount={state.filters.filteredUsers.length}
-          filters={state.filters}
-          groupFilterOptions={userGroupFilterOptions(groups, locale)}
-          onAdd={state.openAdd}
-        />
-
-        <UsersTable
-          users={state.filters.filteredUsers}
-          deactivatePending={state.deactivatePending}
-          activatePending={state.activatePending}
-          onEdit={state.openEdit}
-          onDeactivate={state.deactivation.request}
-          onActivate={state.activateUser}
-          onDelete={state.openDelete}
-        />
-        {state.filters.filteredUsers.length === 0 && (
-          <UsersEmptyState hasData={users.length > 0} onAdd={state.openAdd} />
-        )}
-      </div>
-
-      {state.showDialog && (
-        <UserEditDialog
-          key={state.reloadKey}
-          editingUser={state.editingUser}
-          form={state.form}
-          onFormChange={state.setForm}
-          groupOptions={state.groupOptions}
-          activeGroups={state.activeGroups}
-          canSave={state.canSave}
-          isSaving={state.isSaving}
-          failure={state.saveFailure}
-          recordChanged={state.recordChanged}
-          onShowLatest={state.showLatest}
-          onSave={state.handleSave}
-          onClose={state.closeDialog}
-        />
-      )}
-
-      <ConfirmDeleteDialog
-        open={state.deleteTarget !== null}
-        title={t("users.deleteTitle")}
-        preview={state.deleteTarget ? state.deleteTarget.name : ""}
-        subtitle={t("users.deleteBlockedHint")}
-        reversible={false}
-        confirmLabel={common("actions.delete")}
-        isPending={state.deletePending}
-        onConfirm={state.handleDelete}
-        onCancel={state.cancelDelete}
-        triggerRef={state.deleteTriggerRef}
-      />
-
+      <UsersTabEditDialog state={state} />
+      <UserDeleteDialog state={state} t={t} common={common} />
       <DeactivateUserDialog deactivation={state.deactivation} isPending={state.deactivatePending} />
-
       <GroupChangeDialog state={state} />
     </>
   );
 }
 
-function DeactivateUserDialog({
-  deactivation,
-  isPending,
-}: {
-  readonly deactivation: ReturnType<typeof useUsersTabState>["deactivation"];
-  readonly isPending: boolean;
-}) {
+interface UsersTabEditDialogProps {
+  readonly state: UsersTabState;
+}
+
+function UsersTabEditDialog({ state }: UsersTabEditDialogProps) {
+  return (
+    state.showDialog && (
+      <UserEditDialog
+        key={state.reloadKey}
+        editingUser={state.editingUser}
+        form={state.form}
+        onFormChange={state.setForm}
+        groupOptions={state.groupOptions}
+        activeGroups={state.activeGroups}
+        canSave={state.canSave}
+        isSaving={state.isSaving}
+        failure={state.saveFailure}
+        recordChanged={state.recordChanged}
+        onShowLatest={state.showLatest}
+        onSave={state.handleSave}
+        onClose={state.closeDialog}
+      />
+    )
+  );
+}
+
+interface UserDeleteDialogProps {
+  readonly state: UsersTabState;
+  readonly t: AppTranslator<"adminCore">;
+  readonly common: AppTranslator<"common">;
+}
+
+function UserDeleteDialog({ state, t, common }: UserDeleteDialogProps) {
+  return (
+    <ConfirmDeleteDialog
+      open={state.deleteTarget !== null}
+      title={t("users.deleteTitle")}
+      preview={state.deleteTarget ? state.deleteTarget.name : ""}
+      subtitle={t("users.deleteBlockedHint")}
+      reversible={false}
+      confirmLabel={common("actions.delete")}
+      isPending={state.deletePending}
+      onConfirm={state.handleDelete}
+      onCancel={state.cancelDelete}
+      triggerRef={state.deleteTriggerRef}
+    />
+  );
+}
+
+export function UsersTab({ users, groups }: UsersTabProps): JSX.Element {
   const t = useTranslations("adminCore");
-  const { target } = deactivation;
+  const common = useTranslations("common");
+  const locale = useAppLocale();
+  const state = useUsersTabState(users, groups);
+  const groupFilterOptions = userGroupFilterOptions(groups, locale);
+
+  return (
+    <>
+      <UsersTabContent users={users} state={state} groupFilterOptions={groupFilterOptions} />
+      <UsersTabDialogs state={state} t={t} common={common} />
+    </>
+  );
+}
+
+interface DeactivateUserDialogProps {
+  readonly deactivation: UsersTabState["deactivation"];
+  readonly isPending: boolean;
+}
+
+function DeactivateUserDialog(props: DeactivateUserDialogProps) {
+  const t = useTranslations("adminCore");
+  const { target } = props.deactivation;
   if (!target) return null;
   return (
     <ConfirmationDialog
@@ -111,16 +156,16 @@ function DeactivateUserDialog({
       }
       confirmLabel={t("users.deactivate")}
       pendingLabel={t("users.deactivating")}
-      isPending={isPending}
-      failure={deactivation.failure}
-      restoreFocusRef={deactivation.triggerRef}
-      onConfirm={deactivation.confirm}
-      onClose={deactivation.cancel}
+      isPending={props.isPending}
+      failure={props.deactivation.failure}
+      restoreFocusRef={props.deactivation.triggerRef}
+      onConfirm={props.deactivation.confirm}
+      onClose={props.deactivation.cancel}
     />
   );
 }
 
-function GroupChangeDialog({ state }: { readonly state: ReturnType<typeof useUsersTabState> }) {
+function GroupChangeDialog({ state }: { readonly state: UsersTabState }) {
   const t = useTranslations("adminCore");
   return (
     <ConfirmationDialog

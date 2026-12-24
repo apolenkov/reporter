@@ -3,7 +3,7 @@
 import "@testing-library/jest-dom/vitest";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { AppSettings, OrganizationPublic } from "@weeklyreport/shared";
 import type { ReactNode } from "react";
@@ -41,6 +41,7 @@ const SETTINGS: AppSettings = {
   defaultTimezone: "Europe/Moscow",
   defaultReminderAudience: "lead-with-draft",
   notificationFromEmail: "reports@example.com",
+  notifyLeadOnReturnedSection: false,
 };
 
 function renderWithLocale(locale: AppLocale, node: ReactNode) {
@@ -104,6 +105,13 @@ describe("Organization settings — Russian screen", () => {
   it("renders Notifications settings in Russian and English", () => {
     const ruView = renderWithLocale("ru", <NotificationsSubTab serverSettings={SETTINGS} />);
     expect(screen.getByLabelText("Адрес отправителя (From)")).toBeInTheDocument();
+    expect(screen.getByText("Письмо лиду, когда раздел вернули")).toBeInTheDocument();
+    expect(
+      screen.getByText("Лид получит одно письмо с периодом, причиной возврата и ссылкой на отчёт."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("switch", { name: "Письмо лиду, когда раздел вернули" }),
+    ).not.toBeChecked();
     expect(
       screen.getByRole("button", { name: "Сохранить настройки уведомлений" }),
     ).toBeInTheDocument();
@@ -111,6 +119,25 @@ describe("Organization settings — Russian screen", () => {
 
     renderWithLocale("en", <NotificationsSubTab serverSettings={SETTINGS} />);
     expect(screen.getByLabelText("Notification from-email")).toBeInTheDocument();
+    expect(screen.getByText("Email the reporter when a section is returned")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "The reporter gets one email with the period, the reason and a report link.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("switch", { name: "Email the reporter when a section is returned" }),
+    ).not.toBeChecked();
     expect(screen.getByRole("button", { name: "Save Notification Settings" })).toBeInTheDocument();
+  });
+
+  it("reports the returned-section switch as an unsaved change", async () => {
+    const onDirtyChange = vi.fn();
+    renderWithLocale(
+      "ru",
+      <NotificationsSubTab serverSettings={SETTINGS} onDirtyChange={onDirtyChange} />,
+    );
+    fireEvent.click(screen.getByRole("switch", { name: "Письмо лиду, когда раздел вернули" }));
+    await waitFor(() => expect(onDirtyChange).toHaveBeenLastCalledWith(true));
   });
 });

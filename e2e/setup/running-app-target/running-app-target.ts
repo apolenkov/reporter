@@ -1,5 +1,5 @@
 import { assertObservedRuntimeTarget } from "../../../prisma/guards/destructive-guard.js";
-import { E2E_BASE_URL } from "../base-url.js";
+import { E2E_BASE_URL } from "../environment/base-url.js";
 import { resolveE2eLane } from "../lane/lane.js";
 
 const SCRIPT_NAME = "e2e-running-app-target";

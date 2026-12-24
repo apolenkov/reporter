@@ -55,7 +55,7 @@ interface HintTooltipProps {
 
 function assignRef(ref: Ref<HTMLElement> | undefined, node: HTMLElement | null): void {
   if (typeof ref === "function") ref(node);
-  else if (ref) ref.current = node;
+  else if (ref) Object.assign(ref, { current: node });
 }
 
 function keepKeyboardFocusOpen(event: FocusEvent<HTMLElement>): void {

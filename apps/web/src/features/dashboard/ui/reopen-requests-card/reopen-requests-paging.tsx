@@ -51,6 +51,14 @@ export function pendingCountLabel(
     : t("reopen.countLoading", { loaded });
 }
 
+function retryListQuery(listQuery: ReopenRequestsListQuery) {
+  if (listQuery.isFetchNextPageError) {
+    void listQuery.fetchNextPage({ cancelRefetch: false });
+    return;
+  }
+  void listQuery.refetch({ cancelRefetch: false });
+}
+
 export function ReopenRequestsPaging({
   listQuery,
 }: {
@@ -62,13 +70,7 @@ export function ReopenRequestsPaging({
         focusOnMount={listQuery.isFetchNextPageError}
         error={listQuery.error}
         isRetrying={listQuery.isFetching}
-        onRetry={() => {
-          if (listQuery.isFetchNextPageError) {
-            void listQuery.fetchNextPage({ cancelRefetch: false });
-          } else {
-            void listQuery.refetch({ cancelRefetch: false });
-          }
-        }}
+        onRetry={() => retryListQuery(listQuery)}
       />
     );
   }

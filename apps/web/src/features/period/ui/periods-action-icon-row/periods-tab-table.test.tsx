@@ -82,7 +82,7 @@ describe("PeriodTable responsive rows", () => {
     expect(screen.queryByText("Неделя 19")).toBeNull();
   });
 
-  it("pins the actions column and keeps the deadline on one line from sm", () => {
+  it("pins the actions column and keeps the deadline on one line from lg", () => {
     const row = makeRow({});
     renderTable([row]);
 
@@ -97,7 +97,16 @@ describe("PeriodTable responsive rows", () => {
     const record = screen.getByTestId(`periods-active-row-${row.id}`);
     const cells = record.querySelectorAll("td");
     const deadlineCell = cells[3];
-    expect(deadlineCell).toHaveClass("sm:whitespace-nowrap");
+    expect(deadlineCell).toHaveClass("lg:whitespace-nowrap");
+    // Narrower tables wrap instead of sliding under the pinned column.
+    expect(deadlineCell).not.toHaveClass("sm:whitespace-nowrap");
+    // Below md the columns cannot all fit: nothing is pinned over them.
+    expect(actionHeader).toHaveClass("sm:max-md:static", "sm:max-md:shadow-none");
+    expect(cells[4]).toHaveClass("sm:max-md:static", "sm:max-md:shadow-none");
+    for (const cell of cells) expect(cell).toHaveClass("sm:max-lg:px-2");
+    const buttons = screen.getByTestId(`action-edit-${row.id}`).parentElement;
+    expect(buttons).toHaveClass("flex-wrap", "lg:flex-nowrap");
+    expect(buttons).not.toHaveClass("sm:flex-nowrap");
     const actionCell = cells[4];
     expect(actionCell).toHaveClass(
       "sm:sticky",

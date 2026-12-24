@@ -11,7 +11,7 @@ const TABLE_CLASS = [
   "w-full table-fixed border-collapse text-sm",
   // Dates in the headings are text: a tabular "1" reads as "1 4".
   "[&_td]:tabular-nums",
-  "[--analytics-first-col:min(4.5rem,45cqw)] sm:[--analytics-first-col:16rem]",
+  "[--analytics-first-col:min(7.5rem,48cqw)] sm:[--analytics-first-col:min(12rem,48cqw)] lg:[--analytics-first-col:16rem]",
   // One data column always fits beside the names, also with large text on a phone.
   "[--analytics-data-col:min(7.25rem,calc(100cqw-var(--analytics-first-col)))] sm:[--analytics-data-col:7.5rem] lg:[--analytics-data-col:9.5rem]",
   "[--analytics-gap-col:1.25rem] sm:[--analytics-gap-col:4.5rem]",
@@ -99,13 +99,40 @@ function SkeletonRows() {
   );
 }
 
-export function AnalyticsTableSkeleton({ label }: { readonly label: string }): JSX.Element {
+function SummarySkeleton(): JSX.Element {
+  return (
+    <div className="mb-3" aria-hidden="true">
+      <span className="block h-5 w-3/4 max-w-full rounded-md bg-muted/50" />
+      <span className="block h-5 w-1/2 max-w-full rounded-md bg-muted/50 sm:hidden" />
+    </div>
+  );
+}
+
+function ScrollHintSkeleton({ className }: { readonly className: string }): JSX.Element {
+  return (
+    <span
+      aria-hidden="true"
+      className={`mt-2 block h-4 w-40 max-w-full rounded-md bg-muted/50 ${className}`}
+    />
+  );
+}
+
+export function AnalyticsTableSkeleton({
+  label,
+  summary = false,
+  hintClassName,
+}: {
+  readonly label: string;
+  readonly summary?: boolean | undefined;
+  readonly hintClassName?: string | undefined;
+}): JSX.Element {
   return (
     <div
       aria-label={label}
       className="w-full min-w-0 max-w-full animate-pulse overflow-hidden rounded-md bg-[var(--color-background)] @container motion-reduce:animate-none"
       role="status"
     >
+      {summary ? <SummarySkeleton /> : null}
       <table
         aria-hidden="true"
         className={TABLE_CLASS}
@@ -115,6 +142,7 @@ export function AnalyticsTableSkeleton({ label }: { readonly label: string }): J
         <SkeletonHead />
         <SkeletonRows />
       </table>
+      {hintClassName === undefined ? null : <ScrollHintSkeleton className={hintClassName} />}
     </div>
   );
 }
@@ -195,7 +223,8 @@ export function StickyColumnHeader({ children }: { readonly children: ReactNode 
 }
 
 // A hyphenated word stays on one line while it fits; the inline-block only
-// wraps inside itself when the cell is narrower than the whole word.
+// wraps inside itself, after the hyphen, when the cell is narrower than the
+// whole word. Other long words hyphenate by syllables.
 function keepHyphenatedWordsTogether(name: string): ReactNode[] {
   return [...name.matchAll(/\S+|\s+/g)].map(({ 0: token, index }) =>
     token.includes("-") ? (

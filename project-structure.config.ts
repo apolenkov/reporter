@@ -2,9 +2,8 @@
 // contains TypeScript sources is listed explicitly; files in each folder are wildcarded
 // because naming is enforced by ls-lint. The separate folder limit (max 12 TS files per
 // folder) is checked by scripts/gates/check-folder-file-limit.ts in the lint script.
-interface FolderTree {
-  readonly [name: string]: FolderTree;
-}
+import type { FolderTree } from "./eslint-config/structure/folder-tree.ts";
+import { packageFolders } from "./eslint-config/structure/package-folders.ts";
 
 const folderTree: FolderTree = {
   apps: {
@@ -19,6 +18,7 @@ const folderTree: FolderTree = {
           bullmq: {
             "email-reminder": {},
             "pdf-export": {},
+            "returned-section-email": {},
             "terminal-job-removal": {},
           },
           cache: {},
@@ -266,11 +266,11 @@ const folderTree: FolderTree = {
                 "page-chrome": {},
               },
               "entity-dialog": {},
-              groups: {},
+              groups: { "groups-tab-hooks": {} },
               jobs: {},
               "jobs-tab": {},
               "jobs-table-row": {},
-              "products-tab": {},
+              "products-tab": { "products-tab-parts": {} },
               reminders: {
                 "reminders-tab": {},
               },
@@ -341,7 +341,6 @@ const folderTree: FolderTree = {
               "fill-from-button": {},
               history: {},
               "lead-history-skeleton": {},
-              navigation: {},
               "periods-action-icon-row": {},
               "periods-tab": {
                 tests: {},
@@ -374,7 +373,7 @@ const folderTree: FolderTree = {
                 shell: {
                   "guided-weekly-flow": {},
                   "guided-weekly-state": {},
-                  "lead-form-loaded-inputs": {},
+                  "lead-form-loaded-inputs": { skeletons: {} },
                   "lead-form-unfinished-save": {
                     snapshots: {},
                   },
@@ -393,7 +392,7 @@ const folderTree: FolderTree = {
                   "use-overview-record-editor": {},
                   "use-overview-verdict-writes": {},
                 },
-                "week-page": {},
+                "week-page": { header: {} },
               },
               product: {},
               "report-page": {},
@@ -524,7 +523,7 @@ const folderTree: FolderTree = {
               "session-continuity": {},
             },
             errors: {},
-            format: {},
+            format: { stage: {} },
             keyboard: {},
             "leave-guard": {},
             navigation: {},
@@ -609,85 +608,23 @@ const folderTree: FolderTree = {
       "incomplete-record-drafts": {},
       overview: {},
       tests: {
+        circle: {},
         lifecycle: {},
         sections: {},
       },
     },
     "pdf-export": {},
     setup: {
+      environment: {},
       lane: {},
       "running-app-target": {},
     },
   },
   "eslint-config": {
     rules: {},
+    structure: {},
   },
-  packages: {
-    "migrator-runtime": {},
-    "report-persistence": {
-      src: {
-        mappers: {},
-        "report-sections": {},
-      },
-    },
-    shared: {
-      src: {
-        admin: {},
-        auth: {},
-        name: {},
-        object: {},
-        organization: {},
-        period: {},
-        schemas: {
-          admin: {
-            "report-admin": {},
-          },
-          analytics: {},
-          auth: {},
-          dev: {},
-          facade: {},
-          feedback: {},
-          history: {},
-          observability: {},
-          organization: {},
-          period: {},
-          primitives: {},
-          "project-activity": {},
-          report: {
-            report: {},
-          },
-          "report-assistant-search-plan": {},
-          "report-sections": {
-            "record-omission-disclosure": {},
-            "status-overview": {},
-          },
-          review: {},
-          search: {},
-          stages: {},
-          status: {},
-          telemetry: {},
-        },
-        status: {},
-        telemetry: {},
-        trpc: {
-          middleware: {},
-        },
-      },
-    },
-    ui: {
-      src: {
-        components: {
-          ui: {
-            data: {},
-            forms: {},
-            sheet: {},
-          },
-        },
-        lib: {},
-        styles: {},
-      },
-    },
-  },
+  packages: packageFolders,
   prisma: {
     guards: {},
     migrations: {},

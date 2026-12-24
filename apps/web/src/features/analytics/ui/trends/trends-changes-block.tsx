@@ -84,7 +84,7 @@ function StatusGroup({
 function ChangesGroups({ changes }: { readonly changes: TrendsChanges }): JSX.Element {
   const t = useTranslations("headDashboard");
   return (
-    <div className="space-y-3 break-words">
+    <div className="space-y-3 break-words hyphens-auto">
       <StatusGroup title={t("trends.changesImproved")} changes={changes.improved} />
       <StatusGroup title={t("trends.changesWorsened")} changes={changes.worsened} />
       <StatusGroup title={t("trends.changesUnknown")} changes={changes.unknown} />
@@ -144,7 +144,10 @@ export function TrendsChangesBlock({
   const t = useTranslations("headDashboard");
   const changes = summarizeTrendsChanges(history);
   return (
-    <section aria-labelledby="trends-changes-heading" className="card-surface min-w-0 p-4 sm:p-6">
+    <section
+      aria-labelledby="trends-changes-heading"
+      className="card-surface min-w-0 hyphens-auto p-4 sm:p-6"
+    >
       <h2 id="trends-changes-heading" className="section-title mb-3">
         {t("trends.changesTitle")}
       </h2>

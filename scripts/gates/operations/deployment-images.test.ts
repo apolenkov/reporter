@@ -11,7 +11,7 @@ const read = (path: string): string => readFileSync(resolve(path), "utf8");
 
 const REVIEWED_EXTERNAL_IMAGES = new Set([
   "alpine/helm:4.3.0@sha256:a6cf54599ccb99d90cf0712b30f03fdb3cab062e6b94e0418cc4db7e8a1464b2",
-  "axllent/mailpit:v1.32.0@sha256:0790692be935ea4420d085694f7985b1f692ca6a8771ab0e0bd8ba75ac180498",
+  "axllent/mailpit:v1.35.1@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721",
   "caddy:2.11.7-alpine@sha256:eb4d35b7452d1ab6171fbdbe8d9275b2301dad6dad92115d91e19fb9b24d510f",
   "edoburu/pgbouncer:v1.26.0-p0@sha256:b17551c776ef7e5769ef80b956d20f85e2fd25dd8912d31d58f782aad495b711",
   "gotenberg/gotenberg:8.39.0-chromium@sha256:558943677cf9092df83ff654c2645856dcb9ddf777f359243789688e74f3bcdd",
@@ -19,7 +19,7 @@ const REVIEWED_EXTERNAL_IMAGES = new Set([
   "node:26.13.0-trixie@sha256:6d2c7d5d074bf72f81ddc252b4fbb5d625bc028eeda49cb4b8c2ff8eda1ee617",
   "pgvector/pgvector:0.8.7-pg15-bookworm@sha256:47af0b65960b14f1c6945aa4ccae37836c632e9a6fe0eea9160936e616e5b2e9",
   "postgres:16.15-alpine@sha256:0cefaabd882e42bcb2a2f3dc56d3ce4770560ba62fd7f197f1a2e008fd5731ab",
-  "redis:8.10.3-alpine@sha256:896f241f438ab6a210cfb24f573b84bea721a4cbe67f1b4fd07eb638b3b02a7b",
+  "redis:8.12.2-alpine@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2",
 ]);
 
 function assertReviewedExternalImage(path: string, image: string): void {
@@ -134,7 +134,7 @@ test("external image policy rejects moving and mismatched references", () => {
     `redis:stable@sha256:${digest}`,
     `redis:7-alpine@sha256:${digest}`,
     `redis:${"$" + "{TAG}"}@sha256:${digest}`,
-    `redis:8.10.3-alpine@sha256:${digest}`,
+    `redis:8.12.2-alpine@sha256:${digest}`,
   ]) {
     assert.throws(() => {
       assertReviewedExternalImage("probe", image);

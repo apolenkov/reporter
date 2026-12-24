@@ -1,5 +1,5 @@
 import { initializeSessions } from "../lead-form/browser.js";
-import { verifyInstalledAgentBrowser } from "./agent-browser-version.js";
+import { verifyInstalledAgentBrowser } from "./environment/agent-browser-version.js";
 import { assertRunningAppTarget } from "./running-app-target/running-app-target.js";
 import { validateE2eRuntimeTarget } from "./running-app-target/runtime-target.js";
 

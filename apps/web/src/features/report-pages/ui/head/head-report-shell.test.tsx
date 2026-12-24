@@ -146,6 +146,15 @@ describe("HeadReportShell layout — 3", () => {
   });
 });
 describe("HeadReportShell slides view tabs", () => {
+  it("keeps the report and slides switch inside the panel by wrapping its groups", () => {
+    render(<HeadReportShell reportId={TEST_REPORT_ID} mode="slides" />);
+
+    const line = screen.getByTestId("slides-view-tabs");
+    expect(line).toHaveClass("flex-wrap");
+    expect(line.lastElementChild).toHaveClass("flex-wrap");
+    expect(within(line).getByRole("navigation", { name: "Report view" })).toBeVisible();
+  });
+
   it("links back to the report and marks the slides current, without a header slides link", () => {
     render(<HeadReportShell reportId={TEST_REPORT_ID} mode="slides" />);
 
@@ -182,9 +191,15 @@ describe("HeadReportShell layout — 4", () => {
 
     render(<HeadReportShell reportId={TEST_REPORT_ID} mode="slides" />);
 
-    expect(screen.getByTestId("report-page-status-skeleton")).toBeInTheDocument();
-
-    expect(screen.getByTestId("head-period-navigation-skeleton")).toBeInTheDocument();
+    const statusSkeleton = screen.getByTestId("report-page-status-skeleton");
+    expect(statusSkeleton.querySelectorAll('[data-slot="skeleton"]')).toHaveLength(2);
+    const arrows = screen.getByTestId("head-period-navigation-skeleton");
+    expect(arrows).toHaveClass("flex", "shrink-0", "items-center");
+    const arrowSkeletons = Array.from(arrows.querySelectorAll('[data-slot="skeleton"]'));
+    expect(arrowSkeletons).toHaveLength(2);
+    for (const arrow of arrowSkeletons) {
+      expect(arrow).toHaveClass("size-[var(--touch-target-min)]");
+    }
     expect(
       screen
         .getByRole("group", { name: "Document actions" })
@@ -260,7 +275,7 @@ describe("HeadReportShell slides header parity", () => {
     expect(status).toHaveTextContent("Summary report · in progress, data will still change");
     expect(status).toHaveTextContent("Submitted 5 of 10 reporters");
     // The lead's own report of the week has a tab too, so this one says which it is.
-    expect(document.title).toMatch(/^Week 24, .+ · Summary report · Organization$/u);
+    expect(document.title).toMatch(/^Week 24, .+ · Department report · Organization$/u);
   });
 });
 describe("HeadReportShell slides link that opens nothing", () => {

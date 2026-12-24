@@ -15,7 +15,7 @@ Targeted invocation: `pnpm exec node --import tsx --test e2e/lead-form/head-form
 `pnpm test:e2e` also discovers the file. Typecheck: `pnpm exec tsc --noEmit -p e2e/tsconfig.json`.
 
 The suite is node:test driving the pinned agent-browser CLI 0.42.0 (verified at
-start-up by `e2e/setup/agent-browser-version.ts`). Run it with `pnpm test:e2e`
+start-up by `e2e/setup/environment/agent-browser-version.ts`). Run it with `pnpm test:e2e`
 against the running web/API; it resets and seeds `weeklyreport_e2e` with Redis
 DB 15 before every test, so exactly one e2e process may use that database at a
 time: a second process (another session, an agent, an IDE run) wipes it
@@ -39,7 +39,7 @@ lifecycle scenario.
 
 The inventory has **72 rows: 63 mapped capability groups and 9 explicit
 source-only/execution dispositions**, reconciled against the actual actions,
-assertions and source rather than titles alone. The runner registers **149 browser cases** across 12 logical test suites (including `guided-steps.test.ts`).
+assertions and source rather than titles alone. The runner registers **177 browser cases** across 19 logical test suites (including `guided-steps.test.ts`).
 Unwritten subcases and unavailable controls have explicit dispositions below.
 
 | Browser test file                  | Authored cases |
@@ -48,15 +48,22 @@ Unwritten subcases and unavailable controls have explicit dispositions below.
 | `contextual-records.test.ts`       |              4 |
 | `guided-steps.test.ts`             |              1 |
 | `head-form-clarity.test.ts`        |              4 |
+| `header-fit.test.ts`               |             10 |
 | `incomplete-record-drafts.test.ts` |              3 |
+| `interface-language.test.ts`       |              1 |
+| `lead-input.test.ts`               |              2 |
+| `lead-week-page.test.ts`           |             10 |
 | `lifecycle.test.ts`                |             18 |
-| `navigation.test.ts`               |             14 |
+| `navigation.test.ts`               |             15 |
 | `overview-layout.test.ts`          |              3 |
 | `overview.test.ts`                 |             49 |
+| `report-circle.test.ts`            |              1 |
 | `reporter-entry.test.ts`           |              2 |
-| `retained-copy.test.ts`            |              2 |
+| `retained-copy.test.ts`            |              3 |
+| `return-circle.test.ts`            |              1 |
+| `screen-quality.test.ts`           |              1 |
 | `sections.test.ts`                 |             22 |
-| Total                              |        **149** |
+| Total                              |        **177** |
 
 The browser-free safety/helper tests in `e2e/setup/*.test.ts` are a separate
 denominator run by `pnpm test:e2e-setup` (part of `pnpm test`); they do not

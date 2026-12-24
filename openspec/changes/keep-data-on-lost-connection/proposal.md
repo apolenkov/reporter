@@ -10,7 +10,7 @@ for the slowest table, and placeholders did not match the pages they stood for.
 - A failed first load is an error block with a retry in place of the content, without a second message.
 - A lost connection and a proxy page are named as an unavailable server, with what to do next.
 - The session and heavy tables load in requests of their own.
-- Placeholders of the lead overview, the history and the Admin tables match the loaded pages.
+- Placeholders of the lead overview, the history, the Admin tables and the weekly report match the loaded pages.
 
 ## Impact
 

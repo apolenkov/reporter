@@ -65,8 +65,8 @@ interface RenderTabOptions {
   readonly fetchOwnership?: () => unknown;
 }
 
-export function renderTab(opts?: RenderTabOptions): RenderTabResult {
-  const { proxy, captured } = createMockTRPC([
+function buildTabRoutes(opts?: RenderTabOptions) {
+  return [
     {
       path: ["admin", "listStageAssignmentCounts"],
       query: opts?.countsError ? Promise.reject(new Error("counts failed")) : (opts?.counts ?? []),
@@ -84,27 +84,35 @@ export function renderTab(opts?: RenderTabOptions): RenderTabResult {
     { path: ["org", "getPublic"] },
     { path: ["auth", "me"] },
     { path: ["weeklyReport", "get"] },
-  ]);
+  ];
+}
 
-  const qc = new QueryClient({
+function createTabQueryClient() {
+  return new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
+}
 
-  function Wrapper({ children }: { readonly children: ReactNode }) {
+// Passed to render() as an option, never used as a JSX tag, so the name stays lower-case.
+function withTabProviders(qc: QueryClient, proxy: ReturnType<typeof createMockTRPC>["proxy"]) {
+  return function withProviders({ children }: { readonly children: ReactNode }) {
     return (
       <QueryClientProvider client={qc}>
         <TRPCProxyContext.Provider value={proxy}>{children}</TRPCProxyContext.Provider>
       </QueryClientProvider>
     );
-  }
+  };
+}
 
+export function renderTab(opts?: RenderTabOptions): RenderTabResult {
+  const { proxy, captured } = createMockTRPC(buildTabRoutes(opts));
   const result = render(
     <ProductsTab
       products={opts?.products ?? [mockProduct]}
       users={opts?.users ?? [mockLead]}
       productFilter={opts?.productFilter ?? null}
     />,
-    { wrapper: Wrapper },
+    { wrapper: withTabProviders(createTabQueryClient(), proxy) },
   );
   return { ...result, captured };
 }
