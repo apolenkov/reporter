@@ -17,7 +17,6 @@ const owner: GridAuthor = {
   id: "lead-1",
   name: "Lead One",
   initials: "LO",
-  colorIndex: 0,
   isOwner: true,
 };
 

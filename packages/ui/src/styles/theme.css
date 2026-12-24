@@ -208,9 +208,6 @@
 
   /* Decisions use blue so they cannot be mistaken for green success state. */
   --color-decisions-accent: light-dark(#4a7494, #8fb4d3);
-  --slide-canvas-max-w: 100%;
-  --slide-canvas-min-w: 900px;
-  --slide-canvas-min-h: 360px;
 
   @keyframes overlay-in {
     from {
@@ -233,17 +230,8 @@
   }
 }
 
-/* Pastel author colors avoid semantic status hues. Plain :root preserves
-   JS-only variable references that Tailwind cannot discover statically. */
 :root {
   color-scheme: light dark;
-
-  --slide-author-0: light-dark(#d6e5dc, #243a31);
-  --slide-author-1: light-dark(#d8e4f0, #223447);
-  --slide-author-2: light-dark(#e4dcee, #332a44);
-  --slide-author-3: light-dark(#d5eae8, #203b3b);
-  --slide-author-4: light-dark(#e8e3d9, #3a3428);
-  --slide-author-5: light-dark(#f0dee3, #402c35);
 
   /* Plain :root preserves JS-only variables from Tailwind tree-shaking. */
   --color-stage-planning: light-dark(#0369a1, #5fa8d8);

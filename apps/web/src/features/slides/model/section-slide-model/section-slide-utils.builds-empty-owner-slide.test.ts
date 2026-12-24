@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import { buildActivitySlideModel } from "../activity-slide-model";
-import { AUTHOR_ID, REPORT_ID } from "./section-slide-utils.paging.fixtures";
+import { AUTHOR_ID, REPORT_ID } from "./section-slide-utils.fixtures";
 
-describe("section slide utilities — paging, risk stories & transposition", () => {
+describe("section slide utilities — the activity fallback slide", () => {
   it("builds an empty owner slide from activity rows before a section exists", () => {
     const slide = buildActivitySlideModel({
       reportId: REPORT_ID,

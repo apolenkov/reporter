@@ -62,28 +62,6 @@ describe("buildAuthorRoster — color assignment", () => {
       }),
     ]);
   });
-
-  it("cycles foreign authors through slots 1..5, owner keeps slot 0", () => {
-    const roster = buildAuthorRoster(
-      section(),
-      ["a", "b", "c", "d", "e"].map((letter, index) =>
-        foreignRow(`co-${String(index)}`, `${letter} ${letter}`, "lead"),
-      ),
-    );
-    expect(roster.authors.map((a) => a.colorIndex)).toEqual([0, 1, 2, 3, 4, 5]);
-  });
-
-  it("never assigns a foreign author the owner's slot 0, even past a 6-author cycle", () => {
-    const roster = buildAuthorRoster(
-      section(),
-      Array.from({ length: 8 }, (_unused, index) =>
-        foreignRow(`co-${String(index)}`, `Author ${String(index)}`, "lead"),
-      ),
-    );
-    const foreignColorIndexes = roster.authors.filter((a) => !a.isOwner).map((a) => a.colorIndex);
-    expect(foreignColorIndexes).toEqual([1, 2, 3, 4, 5, 1, 2, 3]);
-    expect(foreignColorIndexes).not.toContain(0);
-  });
 });
 
 describe("slide author canonical identity marks", () => {
@@ -99,17 +77,8 @@ describe("slide author canonical identity marks", () => {
     expect(roster.authors.map(({ initials }) => initials)).toEqual([expected, expected]);
     expect(buildContributorRoster([ownerSection])[0]).toMatchObject({
       initials: expected,
-      colorIndex: 0,
       isOwner: false,
     });
-    expect(
-      roster.authors.map(({ colorIndex, isOwner }) => ({
-        colorIndex,
-        isOwner,
-      })),
-    ).toEqual([
-      { colorIndex: 0, isOwner: true },
-      { colorIndex: 1, isOwner: false },
-    ]);
+    expect(roster.authors.map(({ isOwner }) => isOwner)).toEqual([true, false]);
   });
 });

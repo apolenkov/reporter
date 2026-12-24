@@ -40,16 +40,7 @@ const toForeignRiskRow =
   (base: ForeignRowBase, locale: AppLocale) =>
   (risk: CrossAuthorContentRow["risks"][number]): ForeignGridRow => {
     const tCommon = createTranslatorFor(locale, "common");
-    const tSlides = createTranslatorFor(locale, "siteSlides");
     const blocked = risk.severity === "blocked";
-    const details = [
-      ...(risk.impact.trim().length > 0
-        ? [{ label: tSlides("rows.detailImpact"), text: risk.impact.trim() }]
-        : []),
-      ...(risk.mitigation.trim().length > 0
-        ? [{ label: tSlides("rows.detailMitigation"), text: risk.mitigation.trim() }]
-        : []),
-    ];
     return {
       productId: risk.projectId,
       column: "risks",
@@ -59,7 +50,6 @@ const toForeignRiskRow =
         text: risk.risk.trim(),
         tone: blocked ? "blocked" : "at-risk",
         hoverLabel: blocked ? tCommon("statuses.blocked") : tCommon("statuses.atRisk"),
-        ...(details.length === 0 ? {} : { details }),
         ...rowProse(risk.impact, risk.mitigation),
         stageNames: sortStageNames(risk.stageNames),
       },
@@ -80,9 +70,6 @@ const toForeignDecisionRow =
         text: decision.text.trim(),
         tone: "note",
         hoverLabel: tSlides("rows.toneDecision"),
-        ...(impact.length === 0
-          ? {}
-          : { details: [{ label: tSlides("rows.detailImpact"), text: impact }] }),
         ...rowProse(impact),
         stageNames: sortStageNames(decision.stageNames),
       },
