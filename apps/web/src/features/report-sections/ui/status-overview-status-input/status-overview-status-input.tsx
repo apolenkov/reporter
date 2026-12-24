@@ -1,10 +1,9 @@
 "use client";
 
 import { Button } from "@weeklyreport/ui/components/ui/button";
-import { type JSX, type RefObject, useRef } from "react";
+import { type JSX, type KeyboardEvent, type RefObject, useRef } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
-import { useDelegatedKeydown } from "../../../../shared/lib/keyboard/use-delegated-keydown";
 import type { StatusOverviewItem } from "../../model/status-overview-next-step/status-overview";
 import {
   ReasonRow,
@@ -20,15 +19,22 @@ export interface StatusInputFlow {
   readonly cancel: () => void;
 }
 
-function CompletionActions({
-  flow,
-  firstRef,
-}: {
+function cancelOnEscape(event: KeyboardEvent, flow: StatusInputFlow): void {
+  if (event.key !== "Escape" || flow.busy) return;
+  event.preventDefault();
+  event.stopPropagation();
+  flow.cancel();
+}
+
+interface CompletionActionsProps {
   readonly flow: StatusInputFlow;
   readonly firstRef: RefObject<HTMLButtonElement | null>;
-}) {
+}
+
+function CompletionActions({ flow, firstRef }: CompletionActionsProps) {
   const t = useTranslations("leadOverview");
   const tc = useTranslations("common");
+  const cancelKey = (event: KeyboardEvent) => cancelOnEscape(event, flow);
   return (
     <div className="flex flex-wrap gap-1">
       <Button
@@ -38,34 +44,30 @@ function CompletionActions({
         size="touch"
         disabled={flow.busy}
         onClick={flow.finish}
+        onKeyDown={cancelKey}
       >
         {t("in.cm")}
       </Button>
-      <Button type="button" variant="ghost" size="touch" disabled={flow.busy} onClick={flow.cancel}>
+      <Button
+        type="button"
+        variant="ghost"
+        size="touch"
+        disabled={flow.busy}
+        onClick={flow.cancel}
+        onKeyDown={cancelKey}
+      >
         {tc("actions.cancel")}
       </Button>
     </div>
   );
 }
 
-function cancelOnEscape(event: KeyboardEvent, flow: StatusInputFlow): void {
-  if (event.key !== "Escape" || flow.busy) return;
-  event.preventDefault();
-  event.stopPropagation();
-  flow.cancel();
-}
-
 function CompletionChoice({ flow }: { readonly flow: StatusInputFlow }) {
   const t = useTranslations("leadOverview");
   const firstAction = useRef<HTMLButtonElement>(null);
   useFocusWhenIdle(firstAction, flow.busy);
-  const groupRef = useRef<HTMLDivElement>(null);
-  useDelegatedKeydown(groupRef, (event) => {
-    cancelOnEscape(event, flow);
-  });
   return (
     <div
-      ref={groupRef}
       role="group"
       aria-busy={flow.busy}
       aria-label={t("in.rg")}

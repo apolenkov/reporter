@@ -5,6 +5,7 @@ import { Button } from "@weeklyreport/ui/components/ui/button";
 import { Input } from "@weeklyreport/ui/components/ui/forms/controls";
 import {
   type JSX,
+  type KeyboardEvent,
   type RefObject,
   type SubmitEvent,
   useContext,
@@ -15,24 +16,32 @@ import {
 } from "react";
 
 import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
-import { useDelegatedKeydown } from "../../../../shared/lib/keyboard/use-delegated-keydown";
 import { OverviewRecordContext } from "../overview-record-context/overview-record-context";
 
 function ReasonActions({
   busy,
   onCancel,
+  onKeyDown,
 }: {
   readonly busy: boolean;
   readonly onCancel: () => void;
+  readonly onKeyDown: (event: KeyboardEvent) => void;
 }) {
   const t = useTranslations("leadOverview");
   const tc = useTranslations("common");
   return (
     <>
-      <Button type="submit" variant="ghost" size="touch" busy={busy}>
+      <Button type="submit" variant="ghost" size="touch" busy={busy} onKeyDown={onKeyDown}>
         {busy ? t("sh.sv2") : tc("actions.save")}
       </Button>
-      <Button type="button" variant="ghost" size="touch" disabled={busy} onClick={onCancel}>
+      <Button
+        type="button"
+        variant="ghost"
+        size="touch"
+        disabled={busy}
+        onClick={onCancel}
+        onKeyDown={onKeyDown}
+      >
         {tc("actions.cancel")}
       </Button>
     </>
@@ -102,6 +111,7 @@ interface ReasonInputProps {
   readonly label: string;
   readonly placeholder: string;
   readonly onChange: (next: string) => void;
+  readonly onKeyDown: (event: KeyboardEvent) => void;
 }
 
 function ReasonInput({ inputRef, ...props }: ReasonInputProps) {
@@ -123,6 +133,7 @@ function ReasonInput({ inputRef, ...props }: ReasonInputProps) {
       onChange={(event) => {
         props.onChange(event.target.value);
       }}
+      onKeyDown={props.onKeyDown}
       className="basis-full"
     />
   );
@@ -162,7 +173,7 @@ function ReasonControls({ onCancel, ...input }: ReasonControlsProps) {
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-1">
       <ReasonInput {...input} />
-      <ReasonActions busy={input.busy} onCancel={onCancel} />
+      <ReasonActions busy={input.busy} onCancel={onCancel} onKeyDown={input.onKeyDown} />
     </div>
   );
 }
@@ -184,13 +195,11 @@ export function ReasonRow(props: ReasonRowProps): JSX.Element {
   const cancel = () => {
     onCancel(reason);
   };
-  const formRef = useRef<HTMLFormElement>(null);
-  useDelegatedKeydown(formRef, (event) => {
+  const cancelKey = (event: KeyboardEvent) => {
     cancelOnEscape(event, { busy, cancel });
-  });
+  };
   return (
     <form
-      ref={formRef}
       onSubmit={submit}
       aria-busy={busy}
       className="flex min-w-0 flex-col gap-1"
@@ -201,6 +210,7 @@ export function ReasonRow(props: ReasonRowProps): JSX.Element {
         inputRef={input}
         value={reason}
         onChange={edit}
+        onKeyDown={cancelKey}
         onCancel={cancel}
       />
       <ReasonMessage id={errorId} message={message} />

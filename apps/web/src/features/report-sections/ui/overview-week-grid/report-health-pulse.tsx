@@ -1,11 +1,10 @@
 import { Button } from "@weeklyreport/ui/components/ui/button";
-import { type JSX, type MouseEvent, useRef, useState } from "react";
+import { type JSX, type KeyboardEvent, type MouseEvent, useState } from "react";
 
 import type { AppLocale } from "../../../../i18n/config";
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { createTranslatorFor } from "../../../../i18n/translate";
 import { stageDisplayList } from "../../../../shared/lib/format/stage/stage-label";
-import { useDelegatedKeydown } from "../../../../shared/lib/keyboard/use-delegated-keydown";
 import {
   SlideStatusBadge,
   UnbackedMarkNote,
@@ -274,15 +273,13 @@ export function ReportHealthDetail({
   readonly onClose: () => void;
 }): JSX.Element {
   const t = useTranslations("leadOverview");
-  const sectionRef = useRef<HTMLElement>(null);
-  useDelegatedKeydown(sectionRef, (event) => {
-    closeOnEscape(event, onClose);
-  });
   return (
     <section
-      ref={sectionRef}
       id={panelId}
       tabIndex={-1}
+      onKeyDown={(event) => {
+        closeOnEscape(event, onClose);
+      }}
       aria-label={t("hl.df", { name: unit.name })}
       className="m-3 min-w-0 scroll-mt-24 rounded-[var(--radius-sm)] border border-[var(--color-border-strong)] bg-[var(--color-surface-muted)] p-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
     >

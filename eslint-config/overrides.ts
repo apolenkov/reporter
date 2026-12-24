@@ -202,6 +202,16 @@ export const overrideConfig: Linter.Config[] = [
     ],
     rules: { "sonarjs/no-identical-functions": "off" },
   },
+  // Container handlers delegate events from nested interactive controls.
+  {
+    files: [
+      "apps/web/src/features/report-sections/ui/item-inline-editor/item-inline-editor.tsx",
+      "apps/web/src/features/report-sections/ui/overview-week-grid/report-health-pulse.tsx",
+      "apps/web/src/features/report-sections/ui/status-overview-inline-item-editor/status-overview-inline-item-form.tsx",
+      "apps/web/src/features/report-sections/ui/status-overview-item-metadata/status-overview-item-preview.tsx",
+    ],
+    rules: { "jsx-a11y/no-noninteractive-element-interactions": "off" },
+  },
   // Conditional rendering and fallback expressions preserve lazy evaluation.
   {
     files: [

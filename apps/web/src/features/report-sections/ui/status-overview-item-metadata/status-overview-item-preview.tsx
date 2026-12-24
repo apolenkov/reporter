@@ -14,7 +14,6 @@ import {
 } from "react";
 
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
-import { useDelegatedKeydown } from "../../../../shared/lib/keyboard/use-delegated-keydown";
 import { reviewRecordAnchor } from "../../../../shared/ui/feedback/review-record-focus";
 import { overviewMoveReason } from "../../model/lead-submit-readiness/overview-move-reason";
 import {
@@ -214,14 +213,9 @@ function RecordLine({ actions, line }: LineProps) {
   const t = useTranslations("leadOverview");
   const { item } = actions;
   const pending = item.source === "previous" && item.verdict === "pending";
-  const lineRef = useRef<HTMLDivElement>(null);
-  useDelegatedKeydown(lineRef, (event) => {
-    moveShortcut({ ...actions, line }, event, t);
-  });
   return (
     <PopoverAnchor asChild>
       <div
-        ref={lineRef}
         role="group"
         tabIndex={-1}
         data-overview-item-preview=""
@@ -233,6 +227,7 @@ function RecordLine({ actions, line }: LineProps) {
         onPointerUp={(event) => {
           if (event.target === event.currentTarget && line.editable) line.trigger.current?.click();
         }}
+        onKeyDown={(event) => moveShortcut({ ...actions, line }, event, t)}
       >
         <RecordLineBody actions={actions} line={line} />
       </div>
