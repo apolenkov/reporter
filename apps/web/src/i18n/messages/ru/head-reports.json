@@ -127,6 +127,8 @@
     "leadsAll": "Лиды: {names}",
     "directionsOf": "Направления: {name}",
     "leadsTitle": "Лиды: {count}",
-    "otherGroup": "другая группа"
+    "otherGroup": "другая группа",
+    "troubleBlocked": "{count, plural, one {# заблокировано} few {# заблокировано} many {# заблокировано} other {# заблокировано}}",
+    "troubleAtRisk": "{count, plural, one {# под риском} few {# под риском} many {# под риском} other {# под риском}}"
   }
 }

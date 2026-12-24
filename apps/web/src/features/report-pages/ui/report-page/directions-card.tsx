@@ -24,9 +24,12 @@ const ROW_CLASS = "border-t border-[var(--color-border-subtle)] py-2.5";
 function DirectionRow({
   card,
   review,
+  named,
 }: {
   readonly card: HeadActivityRecords;
   readonly review: AccordionReviewContext | undefined;
+  /** A lead's card is already headed by the name. */
+  readonly named: boolean;
 }) {
   const locale = useAppLocale();
   const gist = directionGist(card);
@@ -41,9 +44,11 @@ function DirectionRow({
         <h3 className="inline text-sm font-semibold">{card.activityName}</h3>
         {gist === undefined ? null : <span>{`. ${gist}`}</span>}
       </div>
-      <span className="col-start-1 min-w-0 text-compact text-[var(--color-muted-foreground)] [overflow-wrap:anywhere] md:col-start-3 md:row-start-1 md:text-right">
-        {shortNameFromName(card.authorName)}
-      </span>
+      {named ? (
+        <span className="col-start-1 min-w-0 text-compact text-[var(--color-muted-foreground)] [overflow-wrap:anywhere] md:col-start-3 md:row-start-1 md:text-right">
+          {shortNameFromName(card.authorName)}
+        </span>
+      ) : null}
       <ActivityRecordDetails card={card} review={review} Row={ReviewedRow} />
     </li>
   );
@@ -57,7 +62,9 @@ function FoldedDirections({
   label,
   detail,
   cards,
+  named,
 }: {
+  readonly named: boolean;
   readonly label: string;
   readonly detail?: string | undefined;
   readonly cards: readonly HeadActivityRecords[];
@@ -67,7 +74,7 @@ function FoldedDirections({
       <FoldedGroup line label={label} detail={detail}>
         <ul>
           {cards.map((card) => (
-            <DirectionRow key={card.key} card={card} review={undefined} />
+            <DirectionRow key={card.key} card={card} review={undefined} named={named} />
           ))}
         </ul>
       </FoldedGroup>
@@ -78,9 +85,11 @@ function FoldedDirections({
 function DirectionGroupsList({
   cards,
   review,
+  named,
 }: {
   readonly cards: readonly HeadActivityRecords[];
   readonly review: AccordionReviewContext | undefined;
+  readonly named: boolean;
 }) {
   const t = useTranslations("headReports");
   const { events, noReason, quiet } = groupDirections(cards);
@@ -89,7 +98,7 @@ function DirectionGroupsList({
     <>
       <ul>
         {events.map((card) => (
-          <DirectionRow key={card.key} card={card} review={review} />
+          <DirectionRow key={card.key} card={card} review={review} named={named} />
         ))}
       </ul>
       {noReason.length > 0 ? (
@@ -98,11 +107,20 @@ function DirectionGroupsList({
           <p className="hidden text-compact print:block">
             {`${noReasonLabel} — ${namesOf(noReason)}`}
           </p>
-          <FoldedDirections label={noReasonLabel} detail={namesOf(noReason)} cards={noReason} />
+          <FoldedDirections
+            named={named}
+            label={noReasonLabel}
+            detail={namesOf(noReason)}
+            cards={noReason}
+          />
         </>
       ) : null}
       {quiet.length > 0 ? (
-        <FoldedDirections label={t("page.noEvents", { count: quiet.length })} cards={quiet} />
+        <FoldedDirections
+          named={named}
+          label={t("page.noEvents", { count: quiet.length })}
+          cards={quiet}
+        />
       ) : null}
     </>
   );
@@ -145,7 +163,7 @@ export function DirectionsCard({
         </Title>
         <span className="text-compact text-[var(--color-muted-foreground)]">{summary}</span>
       </div>
-      <DirectionGroupsList cards={cards} review={review} />
+      <DirectionGroupsList cards={cards} review={review} named={lead === undefined} />
     </section>
   );
 }

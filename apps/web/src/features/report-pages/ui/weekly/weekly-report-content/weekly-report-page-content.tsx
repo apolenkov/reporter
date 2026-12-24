@@ -3,18 +3,22 @@ import { shortNameFromName } from "@weeklyreport/shared";
 import type { ReactNode } from "react";
 import { type JSX, useEffect, useRef } from "react";
 
-import { useTranslations } from "../../../../../i18n/provider";
+import { useAppLocale, useTranslations } from "../../../../../i18n/provider";
 import { ExportPdfButton } from "../../../../pdf-export";
 import {
   buildHeadActivityRecords,
   hasActivityEvents,
   reportHasContent,
+  type WeeklyProductStatus,
 } from "../../../../report-sections";
 import type { ReviewMode, ReviewModel } from "../../../../review";
 import { ReviewAcknowledgeBar, ReviewVerdictBand } from "../../../../review";
 import { SCROLL_INTO_VIEW_DELAY_MS } from "../../product/accordion-tokens";
 import { DirectionsCard } from "../../report-page/directions-card";
 import { REPORT_CARD_CLASS, ReportProducts } from "../../report-page/product-list-card";
+import { countStatuses } from "../../report-page/product-list-model";
+import { leadNames } from "../../report-summary/product-summary";
+import { orderLeadCards } from "./lead-card-order";
 import type { LeadGroup } from "./weekly-report-page-helpers";
 
 function SectionVerdict({
@@ -55,62 +59,87 @@ interface ReportLeadBodyProps {
   readonly defaultOpenContentSections?: boolean | undefined;
 }
 
-export function ReportLeadBody({
-  leadGroups,
-  focusedProductId,
-  scrollTargetProductId,
-  focusedLeadId,
-  scrollTargetLeadId,
-  overviewNavigationEpochs,
-  review,
-  reviewModel,
-  activitySections = [],
-  defaultOpenContentSections = false,
-}: ReportLeadBodyProps): JSX.Element {
+// The card heading names its lead, so the rows name only the others.
+function withoutLead(products: LeadGroup["products"], lead: string): LeadGroup["products"] {
+  return products.map((product) => ({
+    ...product,
+    leads: leadNames(product.leads)
+      .filter((name) => name !== lead)
+      .join(" · "),
+  }));
+}
+
+function LeadContent({
+  group,
+  focused,
+  ...props
+}: ReportLeadBodyProps & { readonly group: LeadGroup; readonly focused: boolean }) {
+  const { review, activitySections = [] } = props;
+  const name = shortNameFromName(group.name);
+  return (
+    <>
+      <ReportProducts
+        reports={withoutLead(group.products, name)}
+        rootPrefix={`report-lead-${group.id}-product-`}
+        focusedProductId={focused ? props.focusedProductId : undefined}
+        scrollTargetProductId={focused ? props.scrollTargetProductId : undefined}
+        openContent={props.defaultOpenContentSections ?? false}
+        review={review}
+      />
+      <DirectionsCard
+        sections={activitySections.filter((section) => section.authorId === group.id)}
+        review={review}
+        lead={name}
+      />
+    </>
+  );
+}
+
+export function ReportLeadBody(props: ReportLeadBodyProps): JSX.Element {
+  const { leadGroups, review, reviewModel, activitySections = [] } = props;
+  const locale = useAppLocale();
   return (
     <div className="space-y-4">
-      {leadGroups.map((group) => {
-        const sections = activitySections.filter((section) => section.authorId === group.id);
-        return (
-          // Stable anchor so a jump can scroll to and focus this card.
-          <LeadSection
-            key={group.id}
-            groupId={group.id}
-            groupName={group.name}
-            focused={scrollTargetLeadId === group.id}
-            navigationEpoch={overviewNavigationEpochs.get(group.id) ?? 0}
-            printEmpty={leadPrintsEmpty(group, activitySections)}
-            verdict={
-              <SectionVerdict
-                groupId={group.id}
-                review={review}
-                reviewModel={reviewModel}
-                activitySections={activitySections}
-              />
-            }
-          >
-            <ReportProducts
-              reports={group.products}
-              rootPrefix={`report-lead-${group.id}-product-`}
-              focusedProductId={focusedLeadId === group.id ? focusedProductId : undefined}
-              scrollTargetProductId={focusedLeadId === group.id ? scrollTargetProductId : undefined}
-              openContent={defaultOpenContentSections}
+      {orderLeadCards(leadGroups, activitySections, locale).map(({ group, trouble }) => (
+        // Stable anchor so a jump can scroll to and focus this card.
+        <LeadSection
+          key={group.id}
+          groupId={group.id}
+          groupName={group.name}
+          trouble={trouble}
+          focused={props.scrollTargetLeadId === group.id}
+          navigationEpoch={props.overviewNavigationEpochs.get(group.id) ?? 0}
+          printEmpty={leadPrintsEmpty(group, activitySections)}
+          verdict={
+            <SectionVerdict
+              groupId={group.id}
               review={review}
+              reviewModel={reviewModel}
+              activitySections={activitySections}
             />
-            <DirectionsCard
-              sections={sections}
-              review={review}
-              lead={shortNameFromName(group.name)}
-            />
-          </LeadSection>
-        );
-      })}
+          }
+        >
+          <LeadContent {...props} group={group} focused={props.focusedLeadId === group.id} />
+        </LeadSection>
+      ))}
     </div>
   );
+}
+
+function TroubleCounts({ trouble }: { readonly trouble: readonly WeeklyProductStatus[] }) {
+  const t = useTranslations("headReports");
+  if (trouble.length === 0) return null;
+  const text = countStatuses(trouble)
+    .map(({ status, count }) =>
+      t(status === "blocked" ? "page.troubleBlocked" : "page.troubleAtRisk", { count }),
+    )
+    .join(", ");
+  return <span className="text-compact text-[var(--color-muted-foreground)]">{text}</span>;
 }
 function LeadSection({
   groupId,
   groupName,
+  trouble,
   focused,
   navigationEpoch,
   printEmpty,
@@ -119,6 +148,7 @@ function LeadSection({
 }: {
   readonly groupId: string;
   readonly groupName: string;
+  readonly trouble: readonly WeeklyProductStatus[];
   readonly focused: boolean;
   readonly navigationEpoch: number | undefined;
   readonly printEmpty: boolean;
@@ -152,7 +182,10 @@ function LeadSection({
       className={`${REPORT_CARD_CLASS} scroll-mt-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] focus-visible:ring-offset-2`}
     >
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 py-2">
-        <h2 className="text-lg font-semibold">{groupDisplayName}</h2>
+        <div className="flex min-w-0 flex-wrap items-baseline gap-x-3">
+          <h2 className="text-lg font-semibold">{groupDisplayName}</h2>
+          <TroubleCounts trouble={trouble} />
+        </div>
         {verdict}
       </div>
       {printEmpty ? (

@@ -60,7 +60,15 @@ page script works.
 
 The by-lead view MUST show the number of leads with their statuses, then one card per lead with the name as
 its heading and that lead's product and direction rows. It MUST NOT add tiles that only scroll to a card.
-The direction lists of different leads MUST have different accessible names.
+The direction lists of different leads MUST have different accessible names. A card MUST NOT repeat its
+lead's name in the rows. Cards with a blocked product or direction MUST come first, then cards with a
+product or direction at risk, then the rest; cards of one rank keep their order. The card heading MUST be
+followed by the numbers of blocked and at-risk rows, leaving out a zero.
+
+#### Scenario: A later lead is blocked
+
+- **WHEN** the second lead has a blocked direction and the first has nothing at risk
+- **THEN** the second lead's card comes first and says how many rows are blocked
 
 #### Scenario: Two leads report directions
 

@@ -127,6 +127,8 @@
     "leadsAll": "Leads: {names}",
     "directionsOf": "Directions: {name}",
     "leadsTitle": "Leads: {count}",
-    "otherGroup": "another group"
+    "otherGroup": "another group",
+    "troubleBlocked": "{count, plural, one {# blocked} other {# blocked}}",
+    "troubleAtRisk": "{count, plural, one {# at risk} other {# at risk}}"
   }
 }
