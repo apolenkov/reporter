@@ -252,6 +252,10 @@ VITEST_MAX_WORKERS=4 DATABASE_URL=postgresql://ci:ci@127.0.0.1:55470/weeklyrepor
   API_URL=http://127.0.0.1:3472 pnpm check:full
 ```
 
+The run goes in four ordered parts — `quick`, `lint`, `tests`, `build` — each printing its name and
+time, and the first failed part stops the rest. Rerun one part alone with
+`pnpm check:full --part <name>`.
+
 Part two is a short set: the API integration tests that changed, then the browser scenarios of the changed screens. It
 follows the steps of the next section with two shorter commands:
 

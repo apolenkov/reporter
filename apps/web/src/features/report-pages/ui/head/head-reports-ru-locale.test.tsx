@@ -16,7 +16,6 @@ import { WeeklyReportSkeleton } from "../weekly/weekly-report-query-transition/w
 vi.mock("../../../period", () => ({
   ArchivePeriodDialog: () => null,
   HeadPublishLockAction: () => <div data-testid="publish-lock" />,
-  PeriodNavigationSkeleton: () => <div data-testid="period-nav-skeleton" />,
   PeriodNavigator: () => <div data-testid="period-nav" />,
 }));
 
