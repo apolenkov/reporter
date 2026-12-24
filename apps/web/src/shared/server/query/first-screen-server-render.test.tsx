@@ -404,7 +404,8 @@ describe("first screen server HTML", () => {
     const prefetchedCalls = calls.length;
 
     const html = renderHydrated(ui, SESSION);
-    expect(html).toContain("Week 19");
+    // The title names the week by its dates.
+    expect(html).toContain("May 4–10");
     expect(html).toContain("Payments");
     expect(calls).toHaveLength(prefetchedCalls);
   });
@@ -465,7 +466,7 @@ describe("first screen client hydration", () => {
     const prefetched = calls.length;
     const view = mountHydrated(ui, SESSION);
     await settled();
-    expect(view.container.textContent).toContain("Week 19");
+    expect(view.container.textContent).toContain("May 4–10");
     expect(repeatedProcedures(calls, prefetched, ["auth.me", "weeklyReport.get"])).toEqual([]);
   });
 
