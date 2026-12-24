@@ -6,6 +6,7 @@ import {
   createContext,
   type JSX,
   type ReactNode,
+  type RefObject,
   use,
   useCallback,
   useContext,
@@ -73,6 +74,32 @@ function writeLocaleCookie(locale: AppLocale): void {
   (document as { cookie: string }).cookie = parts.join("; ");
 }
 
+interface LocaleRequest {
+  readonly resolved: AppLocale;
+  readonly requested: RefObject<AppLocale>;
+  readonly adminHolds: RefObject<number>;
+  readonly commit: (next: AppLocale) => void;
+}
+
+// Asked again after each load: the reader may have entered /admin meanwhile.
+function applyWhenLoaded({ resolved, requested, adminHolds, commit }: LocaleRequest): void {
+  const apply = (): void => {
+    if (requested.current !== resolved) return;
+    const part = adminHolds.current > 0 ? "admin" : "common";
+    if (messagesIfLoaded(resolved, part) !== undefined) {
+      writeLocaleCookie(resolved);
+      commit(resolved);
+      return;
+    }
+    void loadMessages(resolved, part).then(apply, (error: unknown) => {
+      // The page keeps its language; choosing again retries.
+      forgetFailedLoad();
+      reportError(error);
+    });
+  };
+  apply();
+}
+
 // The last choice wins when an earlier dictionary arrives late.
 function useLocaleChoice(locale: AppLocale, commit: (next: AppLocale) => void) {
   const requested = useRef(locale);
@@ -87,22 +114,7 @@ function useLocaleChoice(locale: AppLocale, commit: (next: AppLocale) => void) {
     (next: AppLocale) => {
       const resolved = resolveLocale(next);
       requested.current = resolved;
-      // Asked again after each load: the reader may have entered /admin meanwhile.
-      const apply = (): void => {
-        if (requested.current !== resolved) return;
-        const part = adminHolds.current > 0 ? "admin" : "common";
-        if (messagesIfLoaded(resolved, part) !== undefined) {
-          writeLocaleCookie(resolved);
-          commit(resolved);
-          return;
-        }
-        void loadMessages(resolved, part).then(apply, (error: unknown) => {
-          // The page keeps its language; choosing again retries.
-          forgetFailedLoad();
-          reportError(error);
-        });
-      };
-      apply();
+      applyWhenLoaded({ resolved, requested, adminHolds, commit });
     },
     [commit],
   );

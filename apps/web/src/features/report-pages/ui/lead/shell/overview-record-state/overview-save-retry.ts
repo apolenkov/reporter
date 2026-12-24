@@ -8,14 +8,18 @@ interface RetryContext {
   readonly setError: (error: string | null) => void;
 }
 
+interface RetryRequest {
+  readonly token: string;
+  readonly locale?: AppLocale;
+}
+
 // After a possibly delivered write only the identical immutable request may be
 // sent again, at its original version and identities; later typing stays in
 // the composer and is saved by a separate, later Save.
 export function retryOriginalSave(
   context: RetryContext,
   editor: ReadyEditor,
-  token: string,
-  locale: AppLocale = "en",
+  { token, locale = "en" }: RetryRequest,
 ): void {
   const recovery = editor.draft.saveRecovery;
   const retried =

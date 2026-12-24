@@ -43,19 +43,45 @@ function ItemsSection({
   );
 }
 
+function RiskRows({
+  risks,
+  review,
+}: {
+  readonly risks: readonly WeeklyReportRisk[];
+  readonly review: AccordionReviewContext | undefined;
+}) {
+  return (
+    <>
+      {risks.map((risk) => (
+        <ReviewedRow
+          key={risk.id}
+          review={review}
+          anchor={{ riskId: risk.id }}
+          record={risk}
+          subject={risk.problem}
+        >
+          <RiskRow risk={risk} />
+        </ReviewedRow>
+      ))}
+    </>
+  );
+}
+
+interface RisksSectionProps {
+  readonly risks: readonly WeeklyReportRisk[];
+  readonly needsAttention: string | undefined;
+  readonly needsAttentionSeverity: "blocked" | "at-risk" | undefined;
+  readonly showNeedsAttention: boolean;
+  readonly review: AccordionReviewContext | undefined;
+}
+
 function RisksSection({
   risks,
   needsAttention,
   needsAttentionSeverity,
   showNeedsAttention,
   review,
-}: {
-  readonly risks: readonly WeeklyReportRisk[];
-  readonly needsAttention: string | undefined;
-  readonly needsAttentionSeverity: "blocked" | "at-risk" | undefined;
-  readonly showNeedsAttention: boolean;
-  readonly review: AccordionReviewContext | undefined;
-}) {
+}: RisksSectionProps) {
   const t = useTranslations("headReports");
   return (
     <div className={SECTION_DIVIDER}>
@@ -70,17 +96,7 @@ function RisksSection({
             severity={needsAttentionSeverity ?? "at-risk"}
           />
         ) : null}
-        {risks.map((risk) => (
-          <ReviewedRow
-            key={risk.id}
-            review={review}
-            anchor={{ riskId: risk.id }}
-            record={risk}
-            subject={risk.problem}
-          >
-            <RiskRow risk={risk} />
-          </ReviewedRow>
-        ))}
+        <RiskRows risks={risks} review={review} />
       </div>
     </div>
   );
@@ -114,28 +130,25 @@ function DecisionsSection({
   );
 }
 
-export function AccordionSections({
+function EmptyReportNote() {
+  const t = useTranslations("headReports");
+  return (
+    <p data-print-hide="true" className="text-sm text-[var(--color-muted-foreground)]">
+      {t("portfolio.noUpdates")}
+    </p>
+  );
+}
+
+function WeekSections({
   report,
   review,
-  showNeedsAttention,
 }: {
   readonly report: WeeklyProductReport;
   readonly review: AccordionReviewContext | undefined;
-  readonly showNeedsAttention: boolean;
-}): JSX.Element {
+}) {
   const t = useTranslations("headReports");
-  const isEmpty =
-    !showNeedsAttention &&
-    [report.currentWeek, report.nextWeek, report.risks, report.decisions].every(
-      (records) => records.length === 0,
-    );
   return (
-    <div className="space-y-5 border-t border-[var(--color-border-subtle)] px-5 pb-5 pt-4">
-      {isEmpty && (
-        <p data-print-hide="true" className="text-sm text-[var(--color-muted-foreground)]">
-          {t("portfolio.noUpdates")}
-        </p>
-      )}
+    <>
       {report.currentWeek.length > 0 && (
         <ItemsSection
           title={t("accordion.currentWeek")}
@@ -150,6 +163,32 @@ export function AccordionSections({
           review={review}
         />
       )}
+    </>
+  );
+}
+
+function hasNoRecords(report: WeeklyProductReport): boolean {
+  return [report.currentWeek, report.nextWeek, report.risks, report.decisions].every(
+    (records) => records.length === 0,
+  );
+}
+
+interface AccordionSectionsProps {
+  readonly report: WeeklyProductReport;
+  readonly review: AccordionReviewContext | undefined;
+  readonly showNeedsAttention: boolean;
+}
+
+export function AccordionSections({
+  report,
+  review,
+  showNeedsAttention,
+}: AccordionSectionsProps): JSX.Element {
+  const isEmpty = !showNeedsAttention && hasNoRecords(report);
+  return (
+    <div className="space-y-5 border-t border-[var(--color-border-subtle)] px-5 pb-5 pt-4">
+      {isEmpty && <EmptyReportNote />}
+      <WeekSections report={report} review={review} />
       {(report.risks.length > 0 || showNeedsAttention) && (
         <RisksSection
           risks={report.risks}

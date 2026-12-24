@@ -39,23 +39,18 @@ function surfaceProps(hasContent: boolean, isHighlightActive: boolean) {
   };
 }
 
-// Keep the collapsed panel mounted while height animates through a 0fr→1fr grid
-// row; only visibility and interaction state change while hidden.
-function ExpandingSections({
-  report,
-  review,
-  showNeedsAttention,
-  expanded,
-  panelId,
-  toggleId,
-}: {
+interface ExpandingSectionsProps {
   readonly report: WeeklyProductReport;
   readonly review: AccordionReviewContext | undefined;
   readonly showNeedsAttention: boolean;
   readonly expanded: boolean;
   readonly panelId: string;
   readonly toggleId: string;
-}) {
+}
+
+// Keep the collapsed panel mounted while height animates through a 0fr→1fr grid
+// row; only visibility and interaction state change while hidden.
+function ExpandingSections({ expanded, panelId, toggleId, ...sections }: ExpandingSectionsProps) {
   return (
     <div
       id={panelId}
@@ -71,25 +66,20 @@ function ExpandingSections({
         inert={expanded ? undefined : true}
         aria-hidden={!expanded}
       >
-        <AccordionSections
-          report={report}
-          review={review}
-          showNeedsAttention={showNeedsAttention}
-        />
+        <AccordionSections {...sections} />
       </div>
     </div>
   );
 }
 
-export function ProductAccordion({
+function useProductAccordion({
   report,
   defaultOpen = false,
   highlighted = false,
   scrollIntoViewOnHighlight = false,
   navigationEpoch,
   instanceRootId,
-  review,
-}: ProductAccordionProps): JSX.Element {
+}: ProductAccordionProps) {
   const rootRef = useRef<HTMLDivElement | null>(null);
   const [toggle, setToggle] = useState<AccordionToggle | null>(null);
   const hasContent = reportHasContent(report);
@@ -98,32 +88,43 @@ export function ProductAccordion({
     { navigationEpoch, highlighted },
     { hasContent, defaultOpen },
   );
-  const setExpanded = (value: boolean) => setToggle({ navigationEpoch, value });
-  const showNeedsAttention = shouldShowNeedsAttention(report);
+  const onToggle = () => setToggle({ navigationEpoch, value: !expanded });
   const isHighlightActive = highlighted && hasContent;
   const rootId = instanceRootId ?? `report-product-${report.id}`;
-  const toggleId = `${rootId}-toggle`;
-  const panelId = `${rootId}-panel`;
 
   useScrollIntoViewOnHighlight(rootRef, isHighlightActive, {
     enabled: scrollIntoViewOnHighlight,
     navigationEpoch,
   });
 
+  return { rootRef, rootId, hasContent, expanded, onToggle, isHighlightActive };
+}
+
+interface AccordionViewState {
+  readonly rootId: string;
+  readonly hasContent: boolean;
+  readonly expanded: boolean;
+  readonly onToggle: () => void;
+}
+
+interface ProductAccordionContentProps {
+  readonly report: WeeklyProductReport;
+  readonly review: AccordionReviewContext | undefined;
+  readonly state: AccordionViewState;
+}
+
+function ProductAccordionContent({ report, review, state }: ProductAccordionContentProps) {
+  const { rootId, hasContent, expanded, onToggle } = state;
+  const toggleId = `${rootId}-toggle`;
+  const panelId = `${rootId}-panel`;
   return (
-    <div
-      ref={rootRef}
-      id={rootId}
-      data-feedback-anchor={rootId}
-      data-print-empty={hasContent ? undefined : "true"}
-      {...surfaceProps(hasContent, isHighlightActive)}
-    >
+    <>
       <h3 className="m-0 text-base font-normal">
         <AccordionHeader
           report={report}
           hasContent={hasContent}
           expanded={expanded}
-          onToggle={() => setExpanded(!expanded)}
+          onToggle={onToggle}
           toggleId={toggleId}
           panelId={panelId}
         />
@@ -133,12 +134,29 @@ export function ProductAccordion({
         <ExpandingSections
           report={report}
           review={review}
-          showNeedsAttention={showNeedsAttention}
+          showNeedsAttention={shouldShowNeedsAttention(report)}
           expanded={expanded}
           panelId={panelId}
           toggleId={toggleId}
         />
       ) : null}
+    </>
+  );
+}
+
+export function ProductAccordion(props: ProductAccordionProps): JSX.Element {
+  const state = useProductAccordion(props);
+  const { rootRef, rootId, hasContent, isHighlightActive } = state;
+
+  return (
+    <div
+      ref={rootRef}
+      id={rootId}
+      data-feedback-anchor={rootId}
+      data-print-empty={hasContent ? undefined : "true"}
+      {...surfaceProps(hasContent, isHighlightActive)}
+    >
+      <ProductAccordionContent report={props.report} review={props.review} state={state} />
     </div>
   );
 }

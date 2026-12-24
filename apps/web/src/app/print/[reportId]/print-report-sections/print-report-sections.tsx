@@ -14,6 +14,22 @@ import {
   TEXT_TERTIARY,
 } from "./print-report-theme";
 
+function PrintReportTitle({ title }: { readonly title: string }) {
+  return (
+    <h1
+      style={{
+        margin: "0 0 4px",
+        fontSize: "20px",
+        fontWeight: 600,
+        color: printStatusColor("on-track"),
+        letterSpacing: "-0.16px",
+      }}
+    >
+      {title}
+    </h1>
+  );
+}
+
 export function PrintReportHeader({
   periodLabel,
   submissionSummary,
@@ -36,17 +52,7 @@ export function PrintReportHeader({
         borderBottom: `3px solid ${printStatusColor("on-track")}`,
       }}
     >
-      <h1
-        style={{
-          margin: "0 0 4px",
-          fontSize: "20px",
-          fontWeight: 600,
-          color: printStatusColor("on-track"),
-          letterSpacing: "-0.16px",
-        }}
-      >
-        {title}
-      </h1>
+      <PrintReportTitle title={title} />
       <p style={{ margin: 0, fontSize: "13px", color: TEXT_SECONDARY }}>
         {periodLabel} &middot; {submissionSummary}
       </p>
@@ -54,13 +60,15 @@ export function PrintReportHeader({
   );
 }
 
+interface PrintViewSectionProps {
+  readonly view: MapWeeklyReportResult;
+  readonly locale?: AppLocale;
+}
+
 export function PrintProductReports({
   view,
   locale = "en",
-}: {
-  readonly view: MapWeeklyReportResult;
-  readonly locale?: AppLocale;
-}): JSX.Element | null {
+}: PrintViewSectionProps): JSX.Element | null {
   if (view.products.length === 0) return null;
   const t = createTranslatorFor(locale, "sitePrint");
   return (
@@ -118,10 +126,7 @@ export function PrintActivityReports({
 export function PrintPortfolioOverview({
   view,
   locale = "en",
-}: {
-  readonly view: MapWeeklyReportResult;
-  readonly locale?: AppLocale;
-}): JSX.Element {
+}: PrintViewSectionProps): JSX.Element {
   const t = createTranslatorFor(locale, "sitePrint");
   return (
     <section style={{ marginBottom: "20px" }}>

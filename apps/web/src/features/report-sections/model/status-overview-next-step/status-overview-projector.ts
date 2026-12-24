@@ -214,6 +214,6 @@ export function buildStatusOverviewUnit(
       ...riskRecords(input.currentSection, { kind, id, t }, locale),
       ...decisionRecords(input.currentSection, { kind, id, t }),
     ],
-    columns: buildStatusOverviewColumns(kind, id, input, previous),
+    columns: buildStatusOverviewColumns({ kind, id }, input, previous),
   };
 }

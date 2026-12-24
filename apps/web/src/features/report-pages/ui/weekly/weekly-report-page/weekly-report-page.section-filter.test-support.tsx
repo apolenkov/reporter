@@ -18,6 +18,26 @@ import {
 // on full truth. Default submitted-only for access-holders on a live period.
 const AUTHOR_ID_B = "11111111-1111-4111-8111-bbbbbbbbbbbb";
 
+type SectionItems = NonNullable<ReportSectionFixture["items"]>;
+
+function developmentItems(
+  id: string,
+  projectId: string,
+  work: { readonly text: string; readonly workflowStatus: "done" | "in_progress" },
+): SectionItems {
+  return [
+    {
+      id,
+      projectId,
+      type: "current" as const,
+      ...work,
+      tag: "Dev",
+      stageNames: ["Development"],
+      carriedOver: false,
+    },
+  ];
+}
+
 function submittedSection(): ReportSectionFixture {
   return {
     reportSectionId: "22222222-2222-4222-8222-aaaaaaaaaaa1",
@@ -33,18 +53,10 @@ function submittedSection(): ReportSectionFixture {
         trafficLight: "green",
       },
     ],
-    items: [
-      {
-        id: "33333333-3333-4333-8333-aaaaaaaaaa01",
-        projectId: PRODUCT_ID_A,
-        type: "current" as const,
-        text: "Alice submitted work",
-        tag: "Dev",
-        workflowStatus: "done" as const,
-        stageNames: ["Development"],
-        carriedOver: false,
-      },
-    ],
+    items: developmentItems("33333333-3333-4333-8333-aaaaaaaaaa01", PRODUCT_ID_A, {
+      text: "Alice submitted work",
+      workflowStatus: "done",
+    }),
     risks: [] as never[],
     decisions: [] as never[],
   };
@@ -65,18 +77,10 @@ function draftSection(): ReportSectionFixture {
         trafficLight: "green",
       },
     ],
-    items: [
-      {
-        id: "55555555-5555-4555-8555-bbbbbbbbbbb1",
-        projectId: PRODUCT_ID_B,
-        type: "current" as const,
-        text: "Bob draft work",
-        tag: "Dev",
-        workflowStatus: "in_progress" as const,
-        stageNames: ["Development"],
-        carriedOver: false,
-      },
-    ],
+    items: developmentItems("55555555-5555-4555-8555-bbbbbbbbbbb1", PRODUCT_ID_B, {
+      text: "Bob draft work",
+      workflowStatus: "in_progress",
+    }),
     risks: [] as never[],
     decisions: [] as never[],
   };

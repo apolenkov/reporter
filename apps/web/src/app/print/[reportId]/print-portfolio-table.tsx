@@ -50,13 +50,58 @@ function PrintPortfolioHead({ locale }: { readonly locale: AppLocale }) {
   );
 }
 
-function PrintPortfolioRow({
-  product,
-  locale,
-}: {
+interface PrintPortfolioRowProps {
   readonly product: WeeklyPortfolioProduct;
   readonly locale: AppLocale;
-}) {
+}
+
+const PORTFOLIO_STATUS_PILL_STYLE = {
+  display: "inline-block",
+  padding: "2px 8px",
+  whiteSpace: "nowrap",
+  borderRadius: "50px",
+  fontSize: "10px",
+  fontWeight: 600,
+  color: ON_BRAND_TEXT,
+} as const;
+
+function PrintPortfolioStatusCell({ product, locale }: PrintPortfolioRowProps) {
+  return (
+    <td style={PORTFOLIO_ROW_CENTERED_STYLE}>
+      <span
+        style={{
+          ...PORTFOLIO_STATUS_PILL_STYLE,
+          backgroundColor: printStatusColor(product.status),
+        }}
+      >
+        {statusLabel(product.status, "print", locale)}
+      </span>
+      {product.unbackedMark ? (
+        <span style={{ display: "block", marginTop: "2px", fontSize: "9px" }}>
+          {unbackedMarkText(product.unbackedMark, locale)}
+        </span>
+      ) : null}
+    </td>
+  );
+}
+
+function PrintPortfolioRiskCell({ count }: { readonly count: number }) {
+  return (
+    <td style={PORTFOLIO_ROW_CENTERED_STYLE}>
+      <span
+        style={
+          count > 0
+            ? { color: printStatusColor("blocked"), fontWeight: 600 }
+            : { color: TEXT_TERTIARY }
+        }
+      >
+        {count}
+      </span>
+    </td>
+  );
+}
+
+function PrintPortfolioRow({ product, locale }: PrintPortfolioRowProps) {
   return (
     <tr style={{ borderBottom: BORDER_LIGHT }}>
       <td
@@ -68,27 +113,7 @@ function PrintPortfolioRow({
       >
         {product.name}
       </td>
-      <td style={PORTFOLIO_ROW_CENTERED_STYLE}>
-        <span
-          style={{
-            display: "inline-block",
-            padding: "2px 8px",
-            whiteSpace: "nowrap",
-            borderRadius: "50px",
-            fontSize: "10px",
-            fontWeight: 600,
-            color: ON_BRAND_TEXT,
-            backgroundColor: printStatusColor(product.status),
-          }}
-        >
-          {statusLabel(product.status, "print", locale)}
-        </span>
-        {product.unbackedMark ? (
-          <span style={{ display: "block", marginTop: "2px", fontSize: "9px" }}>
-            {unbackedMarkText(product.unbackedMark, locale)}
-          </span>
-        ) : null}
-      </td>
+      <PrintPortfolioStatusCell product={product} locale={locale} />
       <td
         style={{
           padding: "5px 8px",
@@ -100,17 +125,7 @@ function PrintPortfolioRow({
       </td>
       <td style={PORTFOLIO_ROW_CENTERED_STYLE}>{product.currentWeekCount}</td>
       <td style={PORTFOLIO_ROW_CENTERED_STYLE}>{product.nextWeekCount}</td>
-      <td style={PORTFOLIO_ROW_CENTERED_STYLE}>
-        <span
-          style={
-            product.riskCount > 0
-              ? { color: printStatusColor("blocked"), fontWeight: 600 }
-              : { color: TEXT_TERTIARY }
-          }
-        >
-          {product.riskCount}
-        </span>
-      </td>
+      <PrintPortfolioRiskCell count={product.riskCount} />
     </tr>
   );
 }

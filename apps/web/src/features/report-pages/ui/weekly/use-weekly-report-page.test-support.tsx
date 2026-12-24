@@ -127,20 +127,22 @@ function makeActiveReportData() {
   return activeReportData;
 }
 
-function renderPageHook(
-  role: SessionUser["role"] = "head",
-  reviewIntent = false,
-  authorId?: string,
-  options: {
-    canReview?: boolean;
-    lifecycle?: "open" | "published" | "archived";
-    /** Replaces the answer of the server, for example to make it fail. */
-    respond?: (report: unknown) => Promise<unknown>;
-  } = {},
-): RenderHookResult<WeeklyReportPageState, boolean> & { readonly queryClient: QueryClient } {
-  const { canReview = !reviewIntent, lifecycle = "open", respond } = options;
+interface PageHookOptions {
+  readonly role?: SessionUser["role"];
+  readonly reviewIntent?: boolean;
+  readonly authorId?: string;
+  readonly canReview?: boolean;
+  readonly lifecycle?: "open" | "published" | "archived";
+  /** Replaces the answer of the server, for example to make it fail. */
+  readonly respond?: (report: unknown) => Promise<unknown>;
+}
+
+function authorizedReport(
+  canReview: boolean,
+  lifecycle: NonNullable<PageHookOptions["lifecycle"]>,
+) {
   const data = makeActiveReportData();
-  const authorizedData = {
+  return {
     ...data,
     ...(lifecycle === "published"
       ? {
@@ -154,24 +156,30 @@ function renderPageHook(
       canReview,
     })),
   };
+}
+
+function pageProxy(report: unknown, respond: PageHookOptions["respond"]) {
   const { proxy } = createMockTRPC([
     {
       path: ["weeklyReport", "get"],
-      query: respond ? () => respond(authorizedData) : authorizedData,
+      query: respond ? () => respond(report) : report,
     },
     { path: ["period", "publish"], mutation: true },
     { path: ["period", "reopen"], mutation: true },
     { path: ["archive", "archiveReport"], mutation: true },
     { path: ["archive", "unarchiveReport"], mutation: true },
   ]);
+  return proxy;
+}
 
-  const qc = new QueryClient({
-    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
-  });
-
-  function Wrapper({ children }: { readonly children: ReactNode }) {
+function pageWrapper(
+  queryClient: QueryClient,
+  proxy: ReturnType<typeof pageProxy>,
+  role: SessionUser["role"],
+) {
+  return function Wrapper({ children }: { readonly children: ReactNode }) {
     return (
-      <QueryClientProvider client={qc}>
+      <QueryClientProvider client={queryClient}>
         <SessionContext.Provider
           value={{
             user: {
@@ -189,7 +197,18 @@ function renderPageHook(
         </SessionContext.Provider>
       </QueryClientProvider>
     );
-  }
+  };
+}
+
+function renderPageHook(
+  options: PageHookOptions = {},
+): RenderHookResult<WeeklyReportPageState, boolean> & { readonly queryClient: QueryClient } {
+  const { role = "head", reviewIntent = false, authorId, respond } = options;
+  const { canReview = !reviewIntent, lifecycle = "open" } = options;
+  const proxy = pageProxy(authorizedReport(canReview, lifecycle), respond);
+  const qc = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
 
   const hook = renderHook(
     (intent: boolean) =>
@@ -201,7 +220,7 @@ function renderPageHook(
         onReviewModeChange: reviewIntent ? vi.fn() : undefined,
         authorId,
       }),
-    { wrapper: Wrapper, initialProps: reviewIntent },
+    { wrapper: pageWrapper(qc, proxy, role), initialProps: reviewIntent },
   );
   return { ...hook, queryClient: qc };
 }

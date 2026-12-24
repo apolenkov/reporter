@@ -22,6 +22,33 @@ interface PageStateProps {
   };
 }
 
+interface PageStateActionsProps {
+  readonly links: readonly PageStateLink[];
+  readonly retry: PageStateProps["retry"];
+}
+
+function PageStateActions({ links, retry }: PageStateActionsProps) {
+  return (
+    <div className="mt-3 flex flex-wrap justify-center gap-3">
+      {retry ? (
+        <Button type="button" size="touch" busy={retry.retrying} onClick={retry.onRetry}>
+          {retry.label}
+        </Button>
+      ) : null}
+      {links.map(({ href, label }, index) => (
+        <Button
+          key={href}
+          asChild
+          size="touch"
+          variant={index === 0 && !retry ? "default" : "outline"}
+        >
+          <Link href={href}>{label}</Link>
+        </Button>
+      ))}
+    </div>
+  );
+}
+
 /** A whole page without its content: not found, no access, nothing yet or a failed load. */
 export function PageState({
   title,
@@ -42,23 +69,7 @@ export function PageState({
         {title}
       </Heading>
       <p className="text-sm text-muted-foreground">{description}</p>
-      <div className="mt-3 flex flex-wrap justify-center gap-3">
-        {retry ? (
-          <Button type="button" size="touch" busy={retry.retrying} onClick={retry.onRetry}>
-            {retry.label}
-          </Button>
-        ) : null}
-        {links.map(({ href, label }, index) => (
-          <Button
-            key={href}
-            asChild
-            size="touch"
-            variant={index === 0 && !retry ? "default" : "outline"}
-          >
-            <Link href={href}>{label}</Link>
-          </Button>
-        ))}
-      </div>
+      <PageStateActions links={links} retry={retry} />
     </div>
   );
 }

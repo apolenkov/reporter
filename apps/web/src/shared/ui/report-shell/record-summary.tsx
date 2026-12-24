@@ -51,6 +51,93 @@ function EditRecordButton<T extends SummaryRecord>({
   );
 }
 
+interface RecordRowProps<T extends SummaryRecord> {
+  readonly record: T;
+  readonly kind: "risk" | "decision";
+  readonly onEdit: ((record: T) => void) | undefined;
+  readonly incompleteLabel: (record: T) => string;
+}
+
+function ShowInReportLink({
+  targetId,
+  text,
+}: {
+  readonly targetId: string;
+  readonly text: string;
+}): JSX.Element {
+  const t = useTranslations("leadRecords");
+  return (
+    <a
+      href={`#${targetId}`}
+      className="min-h-11 content-center text-primary underline"
+      aria-label={t("shared.feedback.showInReportAria", { text })}
+      onClick={(event) => {
+        if (isModifiedNavigation(event)) return;
+        const target = document.getElementById(targetId);
+        if (target) event.preventDefault();
+        revealAndFocus(target, {
+          scope: target?.closest("article") ?? null,
+        });
+      }}
+    >
+      {t("shared.feedback.showInReport")}
+    </a>
+  );
+}
+
+function CompleteDetailsButton<T extends SummaryRecord>({
+  record,
+  kind,
+  onEdit,
+}: {
+  readonly record: T;
+  readonly kind: "risk" | "decision";
+  readonly onEdit: (record: T) => void;
+}): JSX.Element {
+  const t = useTranslations("leadRecords");
+  return (
+    <Button
+      variant="bare"
+      type="button"
+      id={`finish-${kind}:${record.stableId ?? record.id}`}
+      data-completion-field={completionField(kind, record.impact)}
+      className="min-h-11 text-primary underline"
+      onClick={() => onEdit(record)}
+    >
+      {t("shared.feedback.completeDetails")}
+    </Button>
+  );
+}
+
+function RecordRow<T extends SummaryRecord>({
+  record,
+  kind,
+  onEdit,
+  incompleteLabel,
+}: RecordRowProps<T>): JSX.Element {
+  const targetId = `show-in-report:${kind}:${record.stableId ?? record.id}`;
+  const missing = !record.impact.trim() || record.mitigation?.trim() === "";
+  return (
+    <li
+      id={reviewRecordAnchor(kind, record.id)}
+      tabIndex={-1}
+      className="flex flex-wrap items-center gap-x-3 py-2 text-sm"
+    >
+      {onEdit && !record.foreign && !missing ? (
+        <EditRecordButton record={record} kind={kind} onEdit={onEdit} />
+      ) : (
+        <span className="font-medium">{record.text}</span>
+      )}
+      <span className="text-muted-foreground">{record.activityName ?? record.productName}</span>
+      {missing && <span>{incompleteLabel(record)}</span>}
+      <ShowInReportLink targetId={targetId} text={record.text} />
+      {onEdit && !record.foreign && missing && (
+        <CompleteDetailsButton record={record} kind={kind} onEdit={onEdit} />
+      )}
+    </li>
+  );
+}
+
 export function RecordSummary<T extends SummaryRecord>({
   records,
   kind,
@@ -62,59 +149,17 @@ export function RecordSummary<T extends SummaryRecord>({
   readonly kind: "risk" | "decision";
   readonly onEdit: ((record: T) => void) | undefined;
 }): JSX.Element {
-  const t = useTranslations("leadRecords");
   return (
     <ul className="divide-y divide-border">
-      {records.map((record) => {
-        const identity = `${kind}:${record.stableId ?? record.id}`;
-        const targetId = `show-in-report:${identity}`;
-        const missing = !record.impact.trim() || record.mitigation?.trim() === "";
-        return (
-          <li
-            key={record.id}
-            id={reviewRecordAnchor(kind, record.id)}
-            tabIndex={-1}
-            className="flex flex-wrap items-center gap-x-3 py-2 text-sm"
-          >
-            {onEdit && !record.foreign && !missing ? (
-              <EditRecordButton record={record} kind={kind} onEdit={onEdit} />
-            ) : (
-              <span className="font-medium">{record.text}</span>
-            )}
-            <span className="text-muted-foreground">
-              {record.activityName ?? record.productName}
-            </span>
-            {missing && <span>{incompleteLabel(record)}</span>}
-            <a
-              href={`#${targetId}`}
-              className="min-h-11 content-center text-primary underline"
-              aria-label={t("shared.feedback.showInReportAria", { text: record.text })}
-              onClick={(event) => {
-                if (isModifiedNavigation(event)) return;
-                const target = document.getElementById(targetId);
-                if (target) event.preventDefault();
-                revealAndFocus(target, {
-                  scope: target?.closest("article") ?? null,
-                });
-              }}
-            >
-              {t("shared.feedback.showInReport")}
-            </a>
-            {onEdit && !record.foreign && missing && (
-              <Button
-                variant="bare"
-                type="button"
-                id={`finish-${identity}`}
-                data-completion-field={completionField(kind, record.impact)}
-                className="min-h-11 text-primary underline"
-                onClick={() => onEdit(record)}
-              >
-                {t("shared.feedback.completeDetails")}
-              </Button>
-            )}
-          </li>
-        );
-      })}
+      {records.map((record) => (
+        <RecordRow
+          key={record.id}
+          record={record}
+          kind={kind}
+          onEdit={onEdit}
+          incompleteLabel={incompleteLabel}
+        />
+      ))}
     </ul>
   );
 }

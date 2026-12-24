@@ -59,6 +59,33 @@ function availabilityQuery(
   return { availability };
 }
 
+function AssistantProviders({
+  queryClient,
+  proxy,
+  children,
+}: {
+  readonly queryClient: QueryClient;
+  readonly proxy: ReturnType<typeof createMockTRPC>["proxy"];
+  readonly children: ReactNode;
+}) {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <SessionContext.Provider
+        value={{
+          user: { id: "lead-1", name: "Lead", email: "lead@example.com", role: "lead" },
+          organization: null,
+          isLoading: false,
+          isAuthenticated: true,
+        }}
+      >
+        <TRPCProxyContext.Provider value={proxy}>
+          <LeadReportAssistantStore>{children}</LeadReportAssistantStore>
+        </TRPCProxyContext.Provider>
+      </SessionContext.Provider>
+    </QueryClientProvider>
+  );
+}
+
 export function renderAssistant(
   availability: AssistantAvailability = "available",
   navigable = false,
@@ -75,30 +102,11 @@ export function renderAssistant(
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
-  function Wrapper({ children }: { readonly children: ReactNode }) {
-    return (
-      <QueryClientProvider client={queryClient}>
-        <SessionContext.Provider
-          value={{
-            user: {
-              id: "lead-1",
-              name: "Lead",
-              email: "lead@example.com",
-              role: "lead",
-            },
-            organization: null,
-            isLoading: false,
-            isAuthenticated: true,
-          }}
-        >
-          <TRPCProxyContext.Provider value={proxy}>
-            <LeadReportAssistantStore>{children}</LeadReportAssistantStore>
-          </TRPCProxyContext.Provider>
-        </SessionContext.Provider>
-      </QueryClientProvider>
-    );
-  }
-  render(<Wrapper>{navigable ? <NavigableAssistant /> : <LeadReportAssistant />}</Wrapper>);
+  render(
+    <AssistantProviders queryClient={queryClient} proxy={proxy}>
+      {navigable ? <NavigableAssistant /> : <LeadReportAssistant />}
+    </AssistantProviders>,
+  );
   const mutation = captured["leadForm.assistant"];
   if (!mutation) throw new Error("Assistant mutation was not registered");
   return mutation;

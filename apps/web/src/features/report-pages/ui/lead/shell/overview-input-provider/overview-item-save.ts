@@ -194,7 +194,10 @@ function submitDraftUpdate(
 // A retry, a blocked editor and a promotion each replace the ordinary draft write.
 function handledWithoutDraftWrite(context: SaveContext, { editor, dialog }: OpenEditor): boolean {
   if (dialog.submission) {
-    retryOriginalSave(context, editor, dialog.submission.token, context.locale ?? "en");
+    retryOriginalSave(context, editor, {
+      token: dialog.submission.token,
+      locale: context.locale ?? "en",
+    });
     return true;
   }
   if (context.recoveryReason) {

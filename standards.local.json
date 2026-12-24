@@ -35,7 +35,7 @@
     "functional/no-let:apps/web/**": "16 module variables declared with let; rewritten with the screen redesign.",
     "functional/no-this-expressions:apps/web/**": "61 uses of this inside those classes; rewritten with the screen redesign.",
     "max-depth:apps/web/**": "22 places deeper than 2 blocks; the limit stays 3 until the screens are redesigned.",
-    "max-lines-per-function:apps/web/**": "380 functions above 30 lines; the limit stays 80 until the screens are redesigned, except the test files in eslint-config/overrides.ts.",
+    "max-lines-per-function:apps/web/**": "353 functions above 30 lines; the limit stays 80 until the screens are redesigned, except the test files in eslint-config/overrides.ts.",
     "max-lines-per-function:e2e/lead-form/tests/lifecycle/submission-review.ts": "3 functions above 30 lines; test folders had no length limit before, and it stays off until this file is refactored.",
     "max-params:apps/api/src/infrastructure/bullmq/email-reminder/email-reminder.processor.ts": "1 NestJS injection constructor, which the repository rule does not limit; stays while NestJS injects by position.",
     "max-params:apps/api/src/infrastructure/bullmq/pdf-export/pdf-export.processor.ts": "1 NestJS injection constructor, which the repository rule does not limit; stays while NestJS injects by position.",
@@ -53,7 +53,7 @@
     "max-params:apps/api/src/modules/search/application/report-assistant-2/report-assistant.service.ts": "1 NestJS injection constructor, which the repository rule does not limit; stays while NestJS injects by position.",
     "max-params:apps/api/src/modules/search/application/report-assistant-2/semantic-preparation.coordinator.ts": "1 NestJS injection constructor, which the repository rule does not limit; stays while NestJS injects by position.",
     "max-params:apps/api/src/modules/search/infrastructure/semantic-embedding/semantic-index.processor.ts": "1 NestJS injection constructor, which the repository rule does not limit; stays while NestJS injects by position.",
-    "max-params:apps/web/**": "51 functions with more than 3 parameters; the repository limit of 4 stays until the screens are redesigned, except the test files in eslint-config/overrides.ts.",
+    "max-params:apps/web/**": "44 functions with more than 3 parameters; the repository limit of 4 stays until the screens are redesigned, except the test files in eslint-config/overrides.ts.",
     "max-params:e2e/lead-form/browser.ts": "1 function over 3 parameters; limit 4 until the file is refactored.",
     "max-params:e2e/lead-form/helpers.ts": "1 function over 3 parameters; limit 4 until the file is refactored.",
     "max-params:packages/shared/src/organization/organization-time.ts": "1 function over 3 parameters; limit 4 until the file is refactored.",
@@ -70,7 +70,7 @@
     "no-restricted-syntax:prisma/migration.config.ts": "1 default export required by the loading tool until it accepts a named one.",
     "no-restricted-syntax:vitest.base.config.ts": "1 default export required by the loading tool until it accepts a named one.",
     "no-restricted-syntax:vitest.prisma.config.ts": "1 default export required by the loading tool until it accepts a named one.",
-    "sonarjs/cognitive-complexity:apps/web/**": "69 functions above 5; the limit stays 10 until the screens are redesigned, except the test files in eslint-config/overrides.ts."
+    "sonarjs/cognitive-complexity:apps/web/**": "68 functions above 5; the limit stays 10 until the screens are redesigned, except the test files in eslint-config/overrides.ts."
   },
   "tsconfig": {
     "skipLibCheck": "With false, 2 errors, both in declarations of other packages: 1 in eslint-import-context 0.1.9, 1 in eslint-plugin-project-structure 3.14.7. Leaves when they ship correct types."

@@ -40,8 +40,7 @@ describe("overview item order", () => {
   // items in durable stableId order, so the row must not jump on refetch.
   it("orders a unit's items by durable identity, unsaved items last", () => {
     const columns = buildStatusOverviewColumns(
-      "product",
-      PROJECT,
+      { kind: "product", id: PROJECT },
       input([
         item(
           "20000000-0000-4000-8000-0000000000a1",

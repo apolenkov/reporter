@@ -69,6 +69,48 @@ const TOOLBAR_HEIGHT_VAR = "--sticky-toolbar-height";
 const SCROLL_OFFSET_GAP_PX = 16;
 const STICKY_MEDIA_QUERY = "(min-width: 48rem)";
 
+function stickyMediaQuery(): MediaQueryList | null {
+  return typeof window !== "undefined" && typeof window.matchMedia === "function"
+    ? window.matchMedia(STICKY_MEDIA_QUERY)
+    : null;
+}
+
+function applyScrollOffset(toolbar: HTMLElement, weekTabs: HTMLElement | null): void {
+  const root = document.documentElement;
+  const sticky = stickyMediaQuery()?.matches ?? true;
+  const toolbarHeight = sticky ? toolbar.offsetHeight : 0;
+  const tabsHeight = weekTabs?.offsetHeight ?? 0;
+  if (sticky) root.style.setProperty(TOOLBAR_HEIGHT_VAR, `${toolbarHeight}px`);
+  else root.style.removeProperty(TOOLBAR_HEIGHT_VAR);
+  root.style.setProperty(
+    SCROLL_OFFSET_VAR,
+    `${toolbarHeight + tabsHeight + SCROLL_OFFSET_GAP_PX}px`,
+  );
+}
+
+// Returns the removal of the observers and of the published offsets.
+function observeScrollOffset(toolbar: HTMLElement, weekTabs: HTMLElement | null): () => void {
+  const update = (): void => {
+    applyScrollOffset(toolbar, weekTabs);
+  };
+  const observer = new ResizeObserver(update);
+  update();
+  observer.observe(toolbar);
+  if (weekTabs) observer.observe(weekTabs);
+
+  const mql = stickyMediaQuery();
+  mql?.addEventListener("change", update);
+  window.addEventListener("resize", update);
+
+  return () => {
+    observer.disconnect();
+    mql?.removeEventListener("change", update);
+    window.removeEventListener("resize", update);
+    document.documentElement.style.removeProperty(TOOLBAR_HEIGHT_VAR);
+    document.documentElement.style.removeProperty(SCROLL_OFFSET_VAR);
+  };
+}
+
 // Keeps anchored/focused targets below the real sticky toolbar and the sticky
 // week tabs (app.css falls back to 5rem until this measures). The toolbar is
 // sticky only from 48rem; the week tabs stick at every width and add their
@@ -79,41 +121,7 @@ function useStickyScrollOffset(active: boolean, weekTabs: HTMLElement | null) {
   useEffect(() => {
     const el = ref.current;
     if (!active || !el) return;
-    const root = document.documentElement;
-    const isSticky = () =>
-      typeof window !== "undefined" && typeof window.matchMedia === "function"
-        ? window.matchMedia(STICKY_MEDIA_QUERY).matches
-        : true;
-    const update = (): void => {
-      const sticky = isSticky();
-      const toolbarHeight = sticky ? el.offsetHeight : 0;
-      const tabsHeight = weekTabs?.offsetHeight ?? 0;
-      if (sticky) root.style.setProperty(TOOLBAR_HEIGHT_VAR, `${toolbarHeight}px`);
-      else root.style.removeProperty(TOOLBAR_HEIGHT_VAR);
-      root.style.setProperty(
-        SCROLL_OFFSET_VAR,
-        `${toolbarHeight + tabsHeight + SCROLL_OFFSET_GAP_PX}px`,
-      );
-    };
-    const observer = new ResizeObserver(update);
-    update();
-    observer.observe(el);
-    if (weekTabs) observer.observe(weekTabs);
-
-    const mql =
-      typeof window !== "undefined" && typeof window.matchMedia === "function"
-        ? window.matchMedia(STICKY_MEDIA_QUERY)
-        : null;
-    mql?.addEventListener("change", update);
-    window.addEventListener("resize", update);
-
-    return () => {
-      observer.disconnect();
-      mql?.removeEventListener("change", update);
-      window.removeEventListener("resize", update);
-      root.style.removeProperty(TOOLBAR_HEIGHT_VAR);
-      root.style.removeProperty(SCROLL_OFFSET_VAR);
-    };
+    return observeScrollOffset(el, weekTabs);
   }, [active, weekTabs]);
   return ref;
 }

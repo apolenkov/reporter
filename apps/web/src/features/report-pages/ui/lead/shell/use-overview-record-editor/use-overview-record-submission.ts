@@ -262,12 +262,10 @@ export function submitRecordInput(context: RecordSubmitContext): void {
     const setError = (message: string | null) => {
       setState((current) => (current ? { ...current, message } : current));
     };
-    retryOriginalSave(
-      { setError },
-      editor,
-      state.submission.discard?.token ?? state.submission.token,
+    retryOriginalSave({ setError }, editor, {
+      token: state.submission.discard?.token ?? state.submission.token,
       locale,
-    );
+    });
     return;
   }
   startRecordAttempt(editor, state, context);

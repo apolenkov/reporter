@@ -137,6 +137,27 @@ function StatusActions(props: ItemCardActionsProps) {
   );
 }
 
+function DeleteAction({
+  id,
+  onDelete,
+}: {
+  readonly id: string;
+  readonly onDelete: (id: string) => void;
+}) {
+  const t = useTranslations("leadBoard");
+  return (
+    <ActionButton
+      variant="destructive-outline"
+      onClick={() => {
+        onDelete(id);
+      }}
+      label={t("card.delete")}
+    >
+      <DeleteIcon className="h-3 w-3" />
+    </ActionButton>
+  );
+}
+
 function EditDeleteActions({
   item,
   publishedLocked = false,
@@ -157,17 +178,7 @@ function EditDeleteActions({
           <EditIcon className="h-3 w-3" />
         </ActionButton>
       )}
-      {onDelete && !publishedLocked && (
-        <ActionButton
-          variant="destructive-outline"
-          onClick={() => {
-            onDelete(item.id);
-          }}
-          label={t("card.delete")}
-        >
-          <DeleteIcon className="h-3 w-3" />
-        </ActionButton>
-      )}
+      {onDelete && !publishedLocked && <DeleteAction id={item.id} onDelete={onDelete} />}
     </>
   );
 }

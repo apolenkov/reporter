@@ -14,7 +14,9 @@ describe("useWeeklyReportPage — memoized mapper chain — 1", () => {
   it.each(["published", "archived"] as const)(
     "fails closed on a %s report despite a reviewable target",
     async (lifecycle) => {
-      const { result } = renderPageHook("head", true, AUTHOR_ID, {
+      const { result } = renderPageHook({
+        reviewIntent: true,
+        authorId: AUTHOR_ID,
         canReview: true,
         lifecycle,
       });
@@ -29,7 +31,9 @@ describe("useWeeklyReportPage — memoized mapper chain — 1", () => {
 });
 describe("useWeeklyReportPage — memoized mapper chain — 2", () => {
   it("follows URL history instead of retaining a stale local Review preference", async () => {
-    const { result, rerender } = renderPageHook("head", true, AUTHOR_ID, {
+    const { result, rerender } = renderPageHook({
+      reviewIntent: true,
+      authorId: AUTHOR_ID,
       canReview: true,
     });
     await waitFor(() => expect(expectReady(result.current).reviewMode).toBe("review"));
@@ -41,7 +45,9 @@ describe("useWeeklyReportPage — memoized mapper chain — 2", () => {
 });
 describe("useWeeklyReportPage — memoized mapper chain — 3", () => {
   it("accepts Review for the eligible submitted target without exposing drafts", async () => {
-    const { result } = renderPageHook("head", true, AUTHOR_ID, {
+    const { result } = renderPageHook({
+      reviewIntent: true,
+      authorId: AUTHOR_ID,
       canReview: true,
     });
     await waitFor(() => expectReady(result.current));
@@ -52,7 +58,9 @@ describe("useWeeklyReportPage — memoized mapper chain — 3", () => {
 });
 describe("useWeeklyReportPage — memoized mapper chain — 4", () => {
   it("does not let another eligible section authorize an absent target", async () => {
-    const { result } = renderPageHook("head", true, "missing-author", {
+    const { result } = renderPageHook({
+      reviewIntent: true,
+      authorId: "missing-author",
       canReview: true,
     });
     await waitFor(() => expectReady(result.current));
@@ -64,7 +72,7 @@ describe("useWeeklyReportPage — memoized mapper chain — 4", () => {
 });
 describe("useWeeklyReportPage — memoized mapper chain — 5", () => {
   it("rejects targeted Review when the target lacks capability", async () => {
-    const { result } = renderPageHook("head", true, AUTHOR_ID);
+    const { result } = renderPageHook({ reviewIntent: true, authorId: AUTHOR_ID });
     await waitFor(() => expectReady(result.current));
     expect(expectReady(result.current).reviewMode).toBe("read");
     expect(expectReady(result.current).reviewUnavailableNotice).toBe(
@@ -127,7 +135,7 @@ describe("useWeeklyReportPage — lost connection", () => {
     const respond = vi
       .fn<(report: unknown) => Promise<unknown>>((report) => Promise.resolve(report))
       .mockRejectedValueOnce(new Error("offline"));
-    const { result } = renderPageHook("head", false, undefined, { respond });
+    const { result } = renderPageHook({ respond });
     await waitFor(() => expect(result.current.kind).toBe("failed"));
 
     const failed = result.current;
@@ -143,7 +151,7 @@ describe("useWeeklyReportPage — lost connection", () => {
     const respond = vi
       .fn<(report: unknown) => Promise<unknown>>(() => Promise.reject(new Error("offline")))
       .mockImplementationOnce((report) => Promise.resolve(report));
-    const { result, queryClient } = renderPageHook("head", false, undefined, { respond });
+    const { result, queryClient } = renderPageHook({ respond });
     await waitFor(() => expectReady(result.current));
 
     await act(() => queryClient.refetchQueries());
