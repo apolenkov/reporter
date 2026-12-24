@@ -40,7 +40,9 @@ export function ReviewModeToggle({ value, onChange }: ReviewModeToggleProps): JS
           variant="bare"
           disabled={!hydrated}
           aria-pressed={value === segment.value}
-          onClick={() => onChange(segment.value)}
+          onClick={() => {
+            onChange(segment.value);
+          }}
           className={MODE_CLASS}
         >
           {t(`review.verdict.${segment.labelKey}`)}

@@ -42,15 +42,19 @@ describe("LeadFormEditorHandle lifecycle", () => {
       wrapper: buildWrapper(),
     });
 
-    await waitFor(() => expect(result.current.status).toBe("ready"));
+    await waitFor(() => {
+      expect(result.current.status).toBe("ready");
+    });
     const ready = () => {
       const current = result.current;
       if (current.status !== "ready") throw new Error("editor not ready");
       return current;
     };
 
-    act(() => ready().draft.quickAdd("current"));
-    act(() =>
+    act(() => {
+      ready().draft.quickAdd("current");
+    });
+    act(() => {
       ready().draft.quickAddSave({
         id: "66666666-6666-4666-8666-666666666666",
         parent: { kind: "product", id: PROJECT_ID },
@@ -62,8 +66,8 @@ describe("LeadFormEditorHandle lifecycle", () => {
         author: "Test Lead",
         priorityRank: null,
         stageNames: ["Development"],
-      }),
-    );
+      });
+    });
     await waitFor(() => {
       if (result.current.status !== "ready") throw new Error("editor not ready");
       expect(result.current.draft.section.items).toHaveLength(1);
@@ -73,9 +77,9 @@ describe("LeadFormEditorHandle lifecycle", () => {
     expect(writePort.calls.saveDraft).toHaveLength(1);
 
     await expect(ready().draft.submit()).resolves.toBe("conflict");
-    await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("changed elsewhere")),
-    );
+    await waitFor(() => {
+      expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("changed elsewhere"));
+    });
 
     await expect(ready().draft.submit()).resolves.toBe("submitted");
     expect(writePort.calls.submit).toHaveLength(2);
@@ -110,14 +114,18 @@ it.each(["head", "admin"] as const)(
       () => useLeadFormEditorWithPort({ reportId: REPORT_ID }, writePort),
       { wrapper: buildWrapper({ client, viewer }) },
     );
-    await waitFor(() => expect(result.current.status).toBe("ready"));
+    await waitFor(() => {
+      expect(result.current.status).toBe("ready");
+    });
     const editor = result.current;
     if (editor.status !== "ready") throw new Error("Expected ready editor");
     vi.useFakeTimers();
-    act(() => editor.draft.quickAdd("current"));
+    act(() => {
+      editor.draft.quickAdd("current");
+    });
     const staged = result.current;
     if (staged.status !== "ready") throw new Error("Expected staged editor");
-    act(() =>
+    act(() => {
       staged.draft.quickAddSave({
         id: "66666666-6666-4666-8666-666666666666",
         parent: { kind: "product", id: PROJECT_ID },
@@ -129,8 +137,8 @@ it.each(["head", "admin"] as const)(
         author: "Synthetic Lead",
         priorityRank: null,
         stageNames: ["Development"],
-      }),
-    );
+      });
+    });
     expect(result.current.status === "ready" && result.current.draft.dirty).toBe(true);
     try {
       viewer.current = userSessionSchema.parse({ ...viewer.current, role });

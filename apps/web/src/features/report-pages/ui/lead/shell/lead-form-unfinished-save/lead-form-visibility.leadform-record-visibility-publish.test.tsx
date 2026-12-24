@@ -48,7 +48,9 @@ function installStorageStub(): void {
     get length() {
       return store.size;
     },
-    clear: () => store.clear(),
+    clear: () => {
+      store.clear();
+    },
     getItem: (k: string) => store.get(k) ?? null,
     key: (i: number) => [...store.keys()][i] ?? null,
     removeItem: (k: string) => {

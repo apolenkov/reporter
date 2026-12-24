@@ -60,7 +60,9 @@ function useHistoryRecovery(input: RecoveryEffectInput) {
     }
 
     window.addEventListener("pageshow", handlePageShow);
-    return () => window.removeEventListener("pageshow", handlePageShow);
+    return () => {
+      window.removeEventListener("pageshow", handlePageShow);
+    };
   }, [fetchStatus, name, refetch, setStalled, settled, status]);
 }
 
@@ -84,7 +86,9 @@ function useStallRecovery(input: RecoveryEffectInput) {
         console.error("[DashboardQueryRecovery] stall refetch failed", error);
       });
     }, DASHBOARD_LOAD_STALL_MS);
-    return () => window.clearTimeout(timer);
+    return () => {
+      window.clearTimeout(timer);
+    };
   }, [fetchStatus, name, refetch, setStalled, settled, stalled, status]);
 }
 

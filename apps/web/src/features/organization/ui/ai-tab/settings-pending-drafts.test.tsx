@@ -148,7 +148,9 @@ describe.each(forms)("$name pending draft", (form) => {
       const control = await screen.findByLabelText(form.field);
       await editControl(user, control, form.value);
       await user.click(screen.getByRole("button", { name: form.save }));
-      await waitFor(() => expect(harness.mutation.calls).toHaveLength(1));
+      await waitFor(() => {
+        expect(harness.mutation.calls).toHaveLength(1);
+      });
       expect(harness.mutation.calls[0]).toMatchObject(form.input);
       expect(control).toBeDisabled();
       expect(screen.getByRole("button", { name: "Saving…" })).toBeDisabled();
@@ -166,7 +168,9 @@ describe.each(forms)("$name pending draft", (form) => {
         else harness.pending.reject(new Error("Save failed"));
         await harness.pending.promise.catch(() => undefined);
       });
-      await waitFor(() => expect(control).toBeEnabled());
+      await waitFor(() => {
+        expect(control).toBeEnabled();
+      });
       if (outcome === "success") {
         harness.rerender(form.render({ ...settings, ...form.echo }));
       }
@@ -195,7 +199,9 @@ describe("Identity — failed background refresh", () => {
     expect(screen.queryByTestId("org-identity-load-error")).not.toBeInTheDocument();
     const reads = read.mock.calls.length;
     await user.click(within(notice).getByRole("button", { name: "Retry" }));
-    await waitFor(() => expect(read.mock.calls.length).toBeGreaterThan(reads));
+    await waitFor(() => {
+      expect(read.mock.calls.length).toBeGreaterThan(reads);
+    });
   });
 });
 
@@ -232,11 +238,11 @@ describe("Notifications — shared email admission", () => {
     await user.click(toggle);
     expect(toggle).toBeChecked();
     await user.click(screen.getByRole("button", { name: /save notification settings/i }));
-    await waitFor(() =>
+    await waitFor(() => {
       expect(harness.mutation.calls).toEqual([
         { notificationFromEmail: "a@example.com", notifyLeadOnReturnedSection: true },
-      ]),
-    );
+      ]);
+    });
     expect(toggle).toBeDisabled();
   });
 
@@ -257,11 +263,11 @@ describe("Notifications — shared email admission", () => {
     if (value !== "") await user.type(field, value);
     expect(field).toHaveAttribute("aria-invalid", "false");
     await user.click(screen.getByRole("button", { name: /save notification settings/i }));
-    await waitFor(() =>
+    await waitFor(() => {
       expect(harness.mutation.calls).toEqual([
         { notificationFromEmail: expected, notifyLeadOnReturnedSection: false },
-      ]),
-    );
+      ]);
+    });
     await act(async () => {
       harness.pending.resolve(undefined);
       await harness.pending.promise;

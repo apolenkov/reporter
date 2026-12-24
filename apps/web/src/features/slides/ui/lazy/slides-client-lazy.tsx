@@ -81,9 +81,17 @@ function useDeck<Props>(source: DeckSource<Props>): DeckLoad<Props> {
         if (!mounted.signal.aborted) setFailed(true);
       },
     );
-    return () => mounted.abort();
+    return () => {
+      mounted.abort();
+    };
   }, [loading, source]);
-  return { deck, failed, retry: () => setFailed(false) };
+  return {
+    deck,
+    failed,
+    retry: () => {
+      setFailed(false);
+    },
+  };
 }
 
 interface DeckNotLoadedProps {

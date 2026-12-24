@@ -25,7 +25,9 @@ function UnassignedFilter(props: UnassignedFilterProps) {
     <div className="flex min-w-0 flex-col gap-1">
       <TabFilter
         value={props.unassignedOnly ? "unassigned" : "all"}
-        onChange={(value) => props.onChange(value === "unassigned")}
+        onChange={(value) => {
+          props.onChange(value === "unassigned");
+        }}
         options={[
           { value: "all", label: t("products.filterAllUnassigned") },
           { value: "unassigned", label: t("products.filterUnassigned") },

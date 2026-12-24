@@ -231,7 +231,9 @@ export function MobileNav({
         identity={identity}
         onCloseAutoFocus={menu.restoreFocus}
         onQuickJump={menu.openQuickJump}
-        onNavigate={() => menu.setOpen(false)}
+        onNavigate={() => {
+          menu.setOpen(false);
+        }}
       />
     </Sheet>
   );

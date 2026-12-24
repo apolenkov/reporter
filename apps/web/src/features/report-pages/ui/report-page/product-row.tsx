@@ -110,7 +110,9 @@ function useRowDisclosure({
     enabled: scrollIntoView,
     navigationEpoch,
   });
-  const onToggle = () => setToggle({ navigationEpoch, value: !expanded });
+  const onToggle = () => {
+    setToggle({ navigationEpoch, value: !expanded });
+  };
   return { rootRef, expanded, onToggle };
 }
 
@@ -198,7 +200,9 @@ function DraftRow({
           draftNote={row.draftNote}
           noteOnly={row.noteOnly}
           expanded={false}
-          onToggle={() => onOpen(row.id)}
+          onToggle={() => {
+            onOpen(row.id);
+          }}
           toggleId={`${id}-toggle`}
           panelId={undefined}
         />

@@ -76,12 +76,16 @@ describe("Pending comment ownership — 1", () => {
         throw new Error("Missing submission");
       };
       submission.pending = new Promise((resolve) => {
-        finish = () => resolve({});
+        finish = () => {
+          resolve({});
+        };
       });
       const { rerender } = renderReport();
       fireEvent.change(firstComposer(), { target: { value: "Comment A" } });
       submitFirstComment();
-      await waitFor(() => expect(submission.send).toHaveBeenCalledOnce());
+      await waitFor(() => {
+        expect(submission.send).toHaveBeenCalledOnce();
+      });
       if (remount === "mode") {
         rerender({ reviewMode: "read" });
         rerender({});
@@ -91,7 +95,9 @@ describe("Pending comment ownership — 1", () => {
       expect(screen.getByRole("button", { name: "Adding…" })).toBeDisabled();
       submitFirstComment();
       finish();
-      await waitFor(() => expect(firstComposer()).toBeEnabled());
+      await waitFor(() => {
+        expect(firstComposer()).toBeEnabled();
+      });
       expect(submission.send).toHaveBeenCalledOnce();
       expect(firstComposer()).toHaveValue("");
       fireEvent.change(firstComposer(), { target: { value: "Comment B" } });
@@ -198,7 +204,9 @@ describe("Head record comment drafts — 5", () => {
     const form = firstComposer().closest("form");
     if (!form) throw new Error("Expected comment form");
     fireEvent.submit(form);
-    await waitFor(() => expect(firstComposer()).toHaveValue(""));
+    await waitFor(() => {
+      expect(firstComposer()).toHaveValue("");
+    });
     rerender({ reviewMode: "read" });
     rerender({ scope: "lead" });
     expect(firstComposer()).toHaveValue("");
@@ -237,12 +245,12 @@ describe("Head comment submission and risk names — 6", () => {
     const form = composer.closest("form");
     if (!form) throw new Error("Expected Activity comment form");
     fireEvent.submit(form);
-    await waitFor(() =>
+    await waitFor(() => {
       expect(submission.send).toHaveBeenCalledExactlyOnceWith({
         riskId: id,
         text: "Check the mitigation",
-      }),
-    );
+      });
+    });
   });
 });
 describe("Head comment submission and risk names — 7", () => {
@@ -251,7 +259,9 @@ describe("Head comment submission and risk names — 7", () => {
       throw new Error("Missing submission");
     };
     submission.pending = new Promise((resolve) => {
-      finish = () => resolve({});
+      finish = () => {
+        resolve({});
+      };
     });
     const { rerender } = renderReport();
     fireEvent.change(firstComposer(), { target: { value: "Send original" } });
@@ -261,9 +271,13 @@ describe("Head comment submission and risk names — 7", () => {
     rerender({ reportId: "report-2" });
     fireEvent.change(firstComposer(), { target: { value: "Keep second" } });
     finish();
-    await waitFor(() => expect(firstComposer()).toHaveValue("Keep second"));
+    await waitFor(() => {
+      expect(firstComposer()).toHaveValue("Keep second");
+    });
     rerender({});
-    await waitFor(() => expect(firstComposer()).toHaveValue(""));
+    await waitFor(() => {
+      expect(firstComposer()).toHaveValue("");
+    });
     submission.pending = null;
   });
 });

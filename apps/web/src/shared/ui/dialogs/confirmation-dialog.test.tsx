@@ -62,7 +62,9 @@ describe("ConfirmationDialog", () => {
     );
 
     await user.click(dialogOverlay());
-    await vi.waitFor(() => expect(onClose).toHaveBeenCalledOnce());
+    await vi.waitFor(() => {
+      expect(onClose).toHaveBeenCalledOnce();
+    });
     expect(onConfirm).not.toHaveBeenCalled();
   });
 
@@ -248,7 +250,9 @@ describe("ConfirmationDialog", () => {
     expect(trigger).not.toHaveFocus();
 
     rerender(<Harness open={false} />);
-    await vi.waitFor(() => expect(trigger).toHaveFocus());
+    await vi.waitFor(() => {
+      expect(trigger).toHaveFocus();
+    });
   });
 
   it("renders rich context and disables both actions while pending", () => {

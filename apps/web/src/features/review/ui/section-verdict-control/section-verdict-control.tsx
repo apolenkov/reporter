@@ -285,7 +285,9 @@ function VerdictReviewControls({ section, state, onApprove }: VerdictReviewContr
           pending={state.pending}
           disabled={state.pending || state.requestingChanges}
           onApprove={onApprove}
-          onRequestChanges={() => state.setRequestingChanges(true)}
+          onRequestChanges={() => {
+            state.setRequestingChanges(true);
+          }}
         />
       ) : null}
       {state.requestingChanges && canReview ? (
@@ -293,7 +295,9 @@ function VerdictReviewControls({ section, state, onApprove }: VerdictReviewContr
           reportSectionId={reportSectionId}
           version={version}
           subjectName={subjectName}
-          onClose={() => state.setRequestingChanges(false)}
+          onClose={() => {
+            state.setRequestingChanges(false);
+          }}
           onRequested={state.onRecorded}
         />
       ) : null}

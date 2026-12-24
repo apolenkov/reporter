@@ -70,9 +70,9 @@ function DashboardBody({
       weeklyState={sourceState(data.weeklyQ, data.weeklyRecovery)}
       revokeAllPending={data.revokeAllMutation.isPending}
       revokeAllFailure={mutationFailure(data.revokeAllMutation.error, t("actions.revokeAllFailed"))}
-      onRevokeAll={(reportId, onSuccess) =>
-        data.revokeAllMutation.mutate({ reportId }, { onSuccess })
-      }
+      onRevokeAll={(reportId, onSuccess) => {
+        data.revokeAllMutation.mutate({ reportId }, { onSuccess });
+      }}
       onClearRevokeAllFailure={data.revokeAllMutation.reset}
       onRefreshDashboard={() => void data.refreshDashboardData()}
     />

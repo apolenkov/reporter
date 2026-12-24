@@ -46,8 +46,12 @@ export function LeadReportDeadlineLine({
   const locale = useAppLocale();
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
-    const timer = setInterval(() => setNow(new Date()), MS_PER_MINUTE);
-    return () => clearInterval(timer);
+    const timer = setInterval(() => {
+      setNow(new Date());
+    }, MS_PER_MINUTE);
+    return () => {
+      clearInterval(timer);
+    };
   }, []);
   return (
     <p className="text-sm text-[var(--color-muted-foreground)]" data-testid="lead-report-deadline">

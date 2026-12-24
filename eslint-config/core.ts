@@ -350,14 +350,6 @@ export const coreConfig: Linter.Config[] = [
     },
   },
   {
-    files: ["apps/web/**/*.{ts,tsx}"],
-    rules: {
-      // Arrow-shorthand void expressions are idiomatic React handlers;
-      // no-misused-promises still rejects Promise-returning handlers.
-      "@typescript-eslint/no-confusing-void-expression": ["error", { ignoreArrowShorthand: true }],
-    },
-  },
-  {
     // UI copy of the whole web application lives only in the ru/en dictionaries.
     files: [...TRANSLATED_UI_SCOPE],
     ignores: [...TEST_CONTOUR_IGNORES],

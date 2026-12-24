@@ -70,7 +70,9 @@ describe("ProductFeedbackPage first load failure", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
 
-    await waitFor(() => expect(inboxLogMessages(logError)).toHaveLength(2));
+    await waitFor(() => {
+      expect(inboxLogMessages(logError)).toHaveLength(2);
+    });
     expect(toast.error).not.toHaveBeenCalled();
     expect(screen.getAllByRole("alert")).toHaveLength(1);
     expect(fetchMock).toHaveBeenCalledTimes(2);

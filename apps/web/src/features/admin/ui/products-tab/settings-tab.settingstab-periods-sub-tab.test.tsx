@@ -9,8 +9,12 @@ const toastSuccess = vi.fn<(...args: unknown[]) => void>();
 const toastError = vi.fn<(...args: unknown[]) => void>();
 vi.mock("sonner", () => ({
   toast: {
-    success: (...args: unknown[]) => toastSuccess(...args),
-    error: (...args: unknown[]) => toastError(...args),
+    success: (...args: unknown[]) => {
+      toastSuccess(...args);
+    },
+    error: (...args: unknown[]) => {
+      toastError(...args);
+    },
     info: vi.fn(),
   },
 }));
@@ -199,6 +203,8 @@ describe("SettingsTab — Notifications sub-tab", () => {
     const saveBtn = screen.getByRole<HTMLButtonElement>("button", {
       name: /save notification settings/i,
     });
-    await waitFor(() => expect(saveBtn.disabled).toBe(true));
+    await waitFor(() => {
+      expect(saveBtn.disabled).toBe(true);
+    });
   });
 });

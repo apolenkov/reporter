@@ -47,7 +47,9 @@ function publishAction(args: PrimaryActionArgs): RowPrimaryAction {
     label: t("actions.publishButton"),
     ariaLabel: actionLabel(t("actions.publishNow"), args),
     testId: `action-publish-${row.id}`,
-    onClick: () => handlers.onPublish(row),
+    onClick: () => {
+      handlers.onPublish(row);
+    },
   };
 }
 
@@ -57,7 +59,9 @@ function reopenAction(args: PrimaryActionArgs): RowPrimaryAction {
     label: t("actions.reopenButton"),
     ariaLabel: actionLabel(t("actions.reopenButton"), args),
     testId: `action-reopen-${row.id}`,
-    onClick: () => handlers.onReopen(row),
+    onClick: () => {
+      handlers.onReopen(row);
+    },
   };
 }
 
@@ -68,7 +72,9 @@ function restoreAction(args: PrimaryActionArgs): RowPrimaryAction {
     ariaLabel: actionLabel(t("actions.unarchivePeriod"), args),
     variant: "outline",
     testId: `action-unarchive-${row.id}`,
-    onClick: () => handlers.onUnarchive(row),
+    onClick: () => {
+      handlers.onUnarchive(row);
+    },
   };
 }
 
@@ -93,6 +99,25 @@ interface MenuLabels {
   readonly delete: string;
 }
 
+// Row-bound action commands: one-line entries inside the action descriptors.
+function bindRowTrigger(
+  act: (row: PeriodListItem, trigger?: HTMLElement | null) => void,
+  row: PeriodListItem,
+): (trigger: HTMLButtonElement) => void {
+  return (trigger) => {
+    act(row, trigger);
+  };
+}
+
+function bindRowAction(
+  act: (row: PeriodListItem, trigger?: HTMLElement | null) => void,
+  row: PeriodListItem,
+): () => void {
+  return () => {
+    act(row);
+  };
+}
+
 function menuItemsFor(
   row: PeriodListItem,
   labels: MenuLabels,
@@ -105,7 +130,7 @@ function menuItemsFor(
             key: "archive",
             label: labels.archive,
             testId: `action-archive-${row.id}`,
-            onSelect: (trigger: HTMLButtonElement) => handlers.onArchive(row, trigger),
+            onSelect: bindRowTrigger(handlers.onArchive, row),
           },
         ]
       : []),
@@ -116,7 +141,7 @@ function menuItemsFor(
             label: labels.delete,
             destructive: true,
             testId: `action-delete-${row.id}`,
-            onSelect: (trigger: HTMLButtonElement) => handlers.onDelete(row, trigger),
+            onSelect: bindRowTrigger(handlers.onDelete, row),
           },
         ]
       : []),
@@ -138,7 +163,7 @@ function PeriodRowActions({ row, ...handlers }: ActionIconRowProps): JSX.Element
       menuTestId={`action-menu-trigger-${row.id}`}
       edit={{
         ariaLabel: actionLabel(t("actions.editPeriod"), { row, locale, t }),
-        onClick: () => handlers.onEdit(row),
+        onClick: bindRowAction(handlers.onEdit, row),
         testId: `action-edit-${row.id}`,
       }}
       primaryAction={primaryActionFor({

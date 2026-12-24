@@ -71,7 +71,9 @@ describe("ReportContent — Sections heading", () => {
       </>,
     );
     const elsewhere = screen.getByRole("button", { name: "Elsewhere" });
-    act(() => elsewhere.focus());
+    act(() => {
+      elsewhere.focus();
+    });
     rerender(
       <>
         <button type="button">Elsewhere</button>
@@ -94,7 +96,9 @@ describe("ReportContent — Sections heading", () => {
     );
     const sections = screen.getByRole("region", { name: "Report sections" });
     const button = screen.getByRole("button", { name: "All sections" });
-    act(() => button.focus());
+    act(() => {
+      button.focus();
+    });
     rerender(<ReportContent {...baseProps} hasAnyContent={false} />);
     expect(sections).toHaveFocus();
   });

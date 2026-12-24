@@ -99,17 +99,19 @@ describe("LeadForm primary-read recovery", () => {
       </Wrapper>,
     );
 
-    await waitFor(() =>
+    await waitFor(() => {
       expect(
         queryClient
           .getQueryCache()
           .getAll()
           .some((query) => query.state.status === "error"),
-      ).toBe(true),
-    );
+      ).toBe(true);
+    });
     expect(screen.queryByRole("heading", { name: "Report not found" })).toBeNull();
 
-    act(() => answer.resolve(makeReportSectionFixture()));
+    act(() => {
+      answer.resolve(makeReportSectionFixture());
+    });
     expect(
       await screen.findByRole("heading", { name: "Report section unavailable" }),
     ).toBeVisible();
@@ -171,9 +173,15 @@ describe("LeadForm primary-read recovery", () => {
       name: "Report section could not be loaded",
     });
     const retryButton = within(alert).getByRole("button", { name: "Retry" });
-    act(() => retryButton.click());
-    await waitFor(() => expect(retryButton).toHaveAttribute("aria-busy", "true"));
-    act(() => retryButton.click());
+    act(() => {
+      retryButton.click();
+    });
+    await waitFor(() => {
+      expect(retryButton).toHaveAttribute("aria-busy", "true");
+    });
+    act(() => {
+      retryButton.click();
+    });
     expect(attempt).toBe(2);
     expect(screen.getByRole("alert")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Submit" })).toBeNull();
@@ -207,8 +215,12 @@ describe("LeadForm primary-read recovery", () => {
       name: "Report section could not be loaded",
     });
     const retryButton = within(alert).getByRole("button", { name: "Retry" });
-    act(() => retryButton.click());
-    await waitFor(() => expect(attempt).toBe(2));
+    act(() => {
+      retryButton.click();
+    });
+    await waitFor(() => {
+      expect(attempt).toBe(2);
+    });
     expect(
       screen.getByRole("alert", { name: "Report section could not be loaded" }),
     ).toBeInTheDocument();
@@ -327,6 +339,8 @@ describe("LeadForm primary-read recovery", () => {
     );
     const beforeRetry = reads;
     fireEvent.click(within(notice).getByText("Retry"));
-    await waitFor(() => expect(reads).toBeGreaterThan(beforeRetry));
+    await waitFor(() => {
+      expect(reads).toBeGreaterThan(beforeRetry);
+    });
   });
 });

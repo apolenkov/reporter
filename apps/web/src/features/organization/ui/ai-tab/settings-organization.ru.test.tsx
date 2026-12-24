@@ -138,6 +138,8 @@ describe("Organization settings — Russian screen", () => {
       <NotificationsSubTab serverSettings={SETTINGS} onDirtyChange={onDirtyChange} />,
     );
     fireEvent.click(screen.getByRole("switch", { name: "Письмо лиду, когда раздел вернули" }));
-    await waitFor(() => expect(onDirtyChange).toHaveBeenLastCalledWith(true));
+    await waitFor(() => {
+      expect(onDirtyChange).toHaveBeenLastCalledWith(true);
+    });
   });
 });

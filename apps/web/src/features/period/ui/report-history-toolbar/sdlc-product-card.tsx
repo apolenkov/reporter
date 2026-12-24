@@ -159,7 +159,9 @@ function VisibleStageSteps({ productId, view, readOnly, onStatusChange }: Stages
         rawProduct.stages.find((rs) => rs.stageName === stage.stageName)?.status ?? stage.status
       }
       readOnly={readOnly}
-      onStatusChange={(name, status) => onStatusChange(productId, name, status)}
+      onStatusChange={(name, status) => {
+        onStatusChange(productId, name, status);
+      }}
     />
   ));
 }

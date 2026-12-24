@@ -77,7 +77,11 @@ function setup(pending: boolean, draftSection: ReportSectionReadModel = section)
     apply,
     setDialog,
     focusMoved,
-    settle: () => act(() => hook.rerender(build(false))),
+    settle: () => {
+      act(() => {
+        hook.rerender(build(false));
+      });
+    },
   };
 }
 
@@ -97,7 +101,9 @@ describe("useOverviewEditOpeners while an outcome command runs", () => {
     expect(apply).not.toHaveBeenCalled();
 
     settle();
-    await vi.waitFor(() => expect(apply).toHaveBeenCalledOnce());
+    await vi.waitFor(() => {
+      expect(apply).toHaveBeenCalledOnce();
+    });
   });
 
   it("applies an inline pause without opening the full editor", async () => {
@@ -121,7 +127,9 @@ describe("useOverviewEditOpeners while an outcome command runs", () => {
     expect(apply).not.toHaveBeenCalled();
 
     settle();
-    await vi.waitFor(() => expect(apply).toHaveBeenCalledOnce());
+    await vi.waitFor(() => {
+      expect(apply).toHaveBeenCalledOnce();
+    });
   });
 
   it("moves an eligible item directly to next week without opening the editor", () => {
@@ -150,7 +158,9 @@ describe("useOverviewEditOpeners while an outcome command runs", () => {
     expect(apply).not.toHaveBeenCalled();
 
     settle();
-    await vi.waitFor(() => expect(apply).toHaveBeenCalledOnce());
+    await vi.waitFor(() => {
+      expect(apply).toHaveBeenCalledOnce();
+    });
   });
 
   it("does not move directly when the lineage already has a Next occurrence", () => {

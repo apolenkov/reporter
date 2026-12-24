@@ -16,7 +16,9 @@ vi.mock("sonner", () => ({ toast: { error: vi.fn() } }));
 
 const clients: QueryClient[] = [];
 afterEach(() => {
-  clients.splice(0).forEach((client) => client.clear());
+  clients.splice(0).forEach((client) => {
+    client.clear();
+  });
   vi.unstubAllGlobals();
 });
 
@@ -227,7 +229,9 @@ describe("ReportsPage history recovery", () => {
       expect(screen.queryByTestId("history-empty-state")).not.toBeInTheDocument();
       expect(screen.queryByRole("complementary")).not.toBeInTheDocument();
       fireEvent.click(screen.getByRole("button", { name: "Retry history" }));
-      await waitFor(() => expect(screen.getByTestId("history-panel-list")).toBeInTheDocument());
+      await waitFor(() => {
+        expect(screen.getByTestId("history-panel-list")).toBeInTheDocument();
+      });
       expect(screen.queryByRole("alert")).not.toBeInTheDocument();
       const procedure = role === "lead" ? "reports.myHistory" : "reports.compiledHistory";
       expect(requests.map((request) => request.procedure)).toEqual([procedure, procedure]);
@@ -253,7 +257,9 @@ describe("ReportsPage history recovery", () => {
         ? Promise.resolve(response({ items: [historyEntry(3)], nextCursor: null }))
         : new Promise<Response>(() => undefined);
     });
-    await waitFor(() => expect(requests).toHaveLength(2));
+    await waitFor(() => {
+      expect(requests).toHaveLength(2);
+    });
     expect(requests[1]?.input).toEqual({
       limit: 50,
       cursor: "older",
@@ -271,9 +277,9 @@ describe("ReportsPage history recovery", () => {
     expect(requests).toHaveLength(2);
     allowRetry = true;
     fireEvent.click(screen.getByRole("button", { name: "Retry history" }));
-    await waitFor(() =>
-      expect(within(screen.getByTestId("history-panel-list")).getAllByRole("link")).toHaveLength(3),
-    );
+    await waitFor(() => {
+      expect(within(screen.getByTestId("history-panel-list")).getAllByRole("link")).toHaveLength(3);
+    });
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(requests).toHaveLength(3);
     expect(requests[2]?.input).toEqual({
@@ -332,9 +338,9 @@ describe("ReportsPage history recovery", () => {
       expect(within(screen.getByTestId("history-panel-list")).getAllByRole("link")).toHaveLength(1);
       expect(requests).toHaveLength(2);
       fireEvent.click(within(notice).getByRole("button", { name: "Retry" }));
-      await waitFor(() =>
-        expect(screen.queryByTestId("stale-data-notice")).not.toBeInTheDocument(),
-      );
+      await waitFor(() => {
+        expect(screen.queryByTestId("stale-data-notice")).not.toBeInTheDocument();
+      });
       expect(requests).toHaveLength(3);
       expect(requests[2]).toEqual(requests[0]);
     },
@@ -349,7 +355,9 @@ describe("ReportsPage history recovery", () => {
       );
       await screen.findByTestId("history-panel-list");
       fireEvent.click(screen.getByRole("checkbox", { name: "Show archived reports" }));
-      await waitFor(() => expect(requests).toHaveLength(2));
+      await waitFor(() => {
+        expect(requests).toHaveLength(2);
+      });
       expect(within(screen.getByTestId("history-panel-list")).getAllByRole("link")).toHaveLength(1);
       await act(async () => {
         archiveRequest.reject(new Error("Archive unavailable"));
@@ -360,7 +368,9 @@ describe("ReportsPage history recovery", () => {
       rerender(<ReportsPage />);
       expect(requests).toHaveLength(2);
       fireEvent.click(screen.getByRole("button", { name: "Retry history" }));
-      await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
+      await waitFor(() => {
+        expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+      });
       expect(requests).toHaveLength(3);
       expect(requests[1]?.input).toEqual({ includeArchive: true });
       expect(requests[2]).toEqual(requests[1]);

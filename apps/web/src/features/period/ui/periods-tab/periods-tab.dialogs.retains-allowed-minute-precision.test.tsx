@@ -44,7 +44,9 @@ it("retains allowed minute-precision deadline edits for an open envelope", async
   });
   await userEvent.click(screen.getByTestId("periods-create-submit"));
   const update = expectDefined(captured["admin.updatePeriodManual"]);
-  await waitFor(() => expect(update.mutationFn).toHaveBeenCalledTimes(1));
+  await waitFor(() => {
+    expect(update.mutationFn).toHaveBeenCalledTimes(1);
+  });
   expect(update.calls[0]).toMatchObject({
     reportId: openRow.id,
     deadline: new Date("2026-05-09T17:45:00.000Z"),

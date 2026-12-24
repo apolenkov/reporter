@@ -65,7 +65,9 @@ function DeleteCommentButton({
       type="button"
       variant="bare"
       className="inline-flex items-center justify-center max-md:min-h-[var(--touch-target-min)] max-md:min-w-[var(--touch-target-min)] text-compact font-semibold text-[var(--color-destructive)] underline-offset-2 hover:underline"
-      onClick={() => onDelete(comment.id)}
+      onClick={() => {
+        onDelete(comment.id);
+      }}
       disabled={isDeletePending}
       aria-label={commentDeleteLabel(comment, t)}
     >
@@ -166,9 +168,9 @@ function RecordThread({ state, comments, viewer }: RecordThreadProps) {
     <RecordCommentThread
       comments={comments}
       canDelete={(comment) => canDeleteComment(comment, viewer)}
-      onDelete={(commentId) =>
-        state.setDeleteCandidate(comments.find((candidate) => candidate.id === commentId) ?? null)
-      }
+      onDelete={(commentId) => {
+        state.setDeleteCandidate(comments.find((candidate) => candidate.id === commentId) ?? null);
+      }}
       isDeletePending={state.isDeletePending}
     />
   );
@@ -180,7 +182,9 @@ function RecordDeleteDialog({ state }: { readonly state: CommentState }) {
       candidate={state.deleteCandidate}
       isPending={state.isDeletePending}
       onConfirm={state.deleteComment}
-      onCancel={() => state.setDeleteCandidate(null)}
+      onCancel={() => {
+        state.setDeleteCandidate(null);
+      }}
     />
   );
 }

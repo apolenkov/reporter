@@ -50,8 +50,12 @@ function LoadedPublishLock({ data, mutations }: LoadedPublishLockProps) {
       totalLeads={view.totalLeads}
       periodStatus={periodStatus}
       periodLabel={joinPeriodLabel(weekLabel, dateRange, locale)}
-      onPublish={(onSuccess) => mutations.publish(periodReportId, onSuccess)}
-      onReopen={(onSuccess) => mutations.reopen(periodReportId, onSuccess)}
+      onPublish={(onSuccess) => {
+        mutations.publish(periodReportId, onSuccess);
+      }}
+      onReopen={(onSuccess) => {
+        mutations.reopen(periodReportId, onSuccess);
+      }}
       isPending={mutations.isPublishOrReopenPending}
       failure={mutations.failure}
       onClearFailure={mutations.clearFailure}

@@ -112,9 +112,14 @@ describe("LeadForm Overview", () => {
     expect(within(screen.getByRole("form")).queryByRole("alert")).toBeNull();
     await user.type(screen.getByTestId(`activity-title-${ACTIVITY_ID}`), "Fresh title");
     await user.click(screen.getByRole("button", { name: "Save weekly fields" }));
-    await vi.waitFor(() => expect(saveDraft).toHaveBeenCalledOnce(), {
-      timeout: 10_000,
-    });
+    await vi.waitFor(
+      () => {
+        expect(saveDraft).toHaveBeenCalledOnce();
+      },
+      {
+        timeout: 10_000,
+      },
+    );
     expect(saveDraft.mock.calls[0]?.[0]).toMatchObject({
       reportSectionId: "10000000-0000-4000-8000-000000000002",
       version: 2,
@@ -160,7 +165,9 @@ describe("LeadForm Overview", () => {
     expect(dialog).toBeVisible();
     expect(title).toHaveValue("Unsaved weekly title");
     await user.click(within(dialog).getByRole("button", { name: "Stay" }));
-    await vi.waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    await vi.waitFor(() => {
+      expect(screen.queryByRole("alertdialog")).toBeNull();
+    });
 
     await user.click(screen.getByTestId(`activity-fields-cancel-${ACTIVITY_ID}`));
     expect(screen.getByTestId(`activity-fields-edit-${ACTIVITY_ID}`)).toHaveFocus();
@@ -242,9 +249,13 @@ describe("LeadForm Overview", () => {
     });
     await user.type(description, " — in-flight edit");
     await user.click(within(editor).getByRole("button", { name: "Save" }));
-    await pollUntil(() => expect(saveDraft).toHaveBeenCalledOnce());
+    await pollUntil(() => {
+      expect(saveDraft).toHaveBeenCalledOnce();
+    });
     // In-flight window: the editable fields stay locked…
-    await pollUntil(() => expect(description).toBeDisabled());
+    await pollUntil(() => {
+      expect(description).toBeDisabled();
+    });
     expect(within(editor).getByRole("button", { name: "Save" })).toBeDisabled();
     // …but Cancel is never trapped behind the save.
     const cancel = within(editor).getByRole("button", { name: "Cancel" });
@@ -280,9 +291,9 @@ describe("LeadForm Overview", () => {
     // No cancellation guarantee: the in-flight save still lands once it
     // resolves, and the discard writes no second draft of its own.
     releaseSave?.();
-    await pollUntil(() =>
-      expect(screen.getByTestId("overview-save-state")).toHaveTextContent("All changes saved"),
-    );
+    await pollUntil(() => {
+      expect(screen.getByTestId("overview-save-state")).toHaveTextContent("All changes saved");
+    });
     expect(saveDraft).toHaveBeenCalledOnce();
     await itemPreview("Current work — in-flight edit");
   });
@@ -338,9 +349,14 @@ describe("LeadForm Overview", () => {
     await screen.findByText("Save failed. Your update is still here; try saving again.");
     await user.keyboard("{Escape}");
     await user.click(screen.getByRole("button", { name: "Discard" }));
-    await vi.waitFor(() => expect(saveDraft).toHaveBeenCalledTimes(3), {
-      timeout: 1000,
-    });
+    await vi.waitFor(
+      () => {
+        expect(saveDraft).toHaveBeenCalledTimes(3);
+      },
+      {
+        timeout: 1000,
+      },
+    );
     expect(screen.getByLabelText(/Description \*/)).toHaveValue("Detached failed text");
     const editingForm = screen.getByLabelText(/Description \*/).closest("form");
     if (!editingForm) throw new Error("Expected the retained editor");
@@ -349,9 +365,9 @@ describe("LeadForm Overview", () => {
       acknowledgeRestore?.();
       await restoreAck;
     });
-    await pollUntil(() =>
-      expect(screen.queryByRole("textbox", { name: /Description/ })).toBeNull(),
-    );
+    await pollUntil(() => {
+      expect(screen.queryByRole("textbox", { name: /Description/ })).toBeNull();
+    });
     expect(
       screen.getByRole("button", {
         name: "Current work: Edit text, This week",
@@ -385,9 +401,14 @@ describe("LeadForm Overview", () => {
     await screen.findByText("Save failed. Your update is still here; try saving again.");
     await user.keyboard("{Escape}");
     await user.click(screen.getByRole("button", { name: "Discard" }));
-    await vi.waitFor(() => expect(saveDraft).toHaveBeenCalledTimes(3), {
-      timeout: 1000,
-    });
+    await vi.waitFor(
+      () => {
+        expect(saveDraft).toHaveBeenCalledTimes(3);
+      },
+      {
+        timeout: 1000,
+      },
+    );
     const restoredTexts = JSON.stringify(saveDraft.mock.calls[2]?.[0]);
     expect(restoredTexts).toContain("Current work");
     expect(restoredTexts).not.toContain("Detached failed text");

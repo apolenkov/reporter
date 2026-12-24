@@ -65,8 +65,12 @@ describe("PeriodsTab", () => {
 
     await user.click(screen.getByRole("button", { name: "Retry" }));
 
-    await waitFor(() => expect(reopenEntry.mutationFn).toHaveBeenCalledTimes(2));
-    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(reopenEntry.mutationFn).toHaveBeenCalledTimes(2);
+    });
+    await waitFor(() => {
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    });
   });
 
   it("renders action-menu triggers for active rows", async () => {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { type Dispatch, type SetStateAction, useState } from "react";
 
 /** The Product or Activity a new decision starts in when raised from its unit. */
 export interface DecisionSeed {
@@ -23,6 +23,13 @@ export interface LeadFormAddSignals {
   readonly addDecisionFor: (seed: DecisionSeed) => void;
 }
 
+// A one-shot "add an item" pulse bound to its counter signal.
+function addPulse(bump: Dispatch<SetStateAction<number>>): () => void {
+  return () => {
+    bump((value) => value + 1);
+  };
+}
+
 export function useLeadFormAddSignals(): LeadFormAddSignals {
   const [currentWeekAddSignal, setCurrentWeekAddSignal] = useState(0);
   const [nextWeekAddSignal, setNextWeekAddSignal] = useState(0);
@@ -34,9 +41,9 @@ export function useLeadFormAddSignals(): LeadFormAddSignals {
     nextWeekAddSignal,
     risksAddSignal,
     decisionsAddSignal,
-    addCurrentWeekItem: () => setCurrentWeekAddSignal((value) => value + 1),
-    addNextWeekItem: () => setNextWeekAddSignal((value) => value + 1),
-    addRisk: () => setRisksAddSignal((value) => value + 1),
+    addCurrentWeekItem: addPulse(setCurrentWeekAddSignal),
+    addNextWeekItem: addPulse(setNextWeekAddSignal),
+    addRisk: addPulse(setRisksAddSignal),
     addDecision: () => {
       setDecisionSeed(null);
       setDecisionsAddSignal((value) => value + 1);

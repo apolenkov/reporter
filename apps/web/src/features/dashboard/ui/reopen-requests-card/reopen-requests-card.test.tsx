@@ -93,7 +93,9 @@ describe("ReopenRequestsCard", () => {
       count: { count: 0 },
     });
 
-    await waitFor(() => expect(container).toBeEmptyDOMElement());
+    await waitFor(() => {
+      expect(container).toBeEmptyDOMElement();
+    });
   });
 
   it("renders a stable loading placeholder while the first page loads", () => {
@@ -291,7 +293,9 @@ describe("ReopenRequestsCard", () => {
     main.id = "main-content";
     main.tabIndex = -1;
     document.body.append(main);
-    onTestFinished(() => main.remove());
+    onTestFinished(() => {
+      main.remove();
+    });
     const mutation = expectDefined(captured["admin.respondReopenRequest"]);
     mutation.mutationFn.mockImplementation(() => {
       decided = true;
@@ -302,7 +306,9 @@ describe("ReopenRequestsCard", () => {
     await userEvent.click(within(row).getByRole("button", { name: "Respond" }));
     await userEvent.click(within(row).getByRole("button", { name: "Reject" }));
 
-    await waitFor(() => expect(main).toHaveFocus());
+    await waitFor(() => {
+      expect(main).toHaveFocus();
+    });
   });
 
   it("reports a stale auto-close without a success toast", async () => {

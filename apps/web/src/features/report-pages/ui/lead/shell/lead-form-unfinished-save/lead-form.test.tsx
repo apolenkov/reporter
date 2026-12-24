@@ -244,17 +244,21 @@ describe("LeadForm mutation wiring", () => {
     // The submit flow lives in the draft module: toolbar Submit → confirm
     // dialog → confirm drives the mutation via mutateAsync; on success the
     // dialog module fires the toast and the seam invalidates the lead caches.
-    act(() => screen.getByRole("button", { name: "Submit" }).click());
+    act(() => {
+      screen.getByRole("button", { name: "Submit" }).click();
+    });
     const dialog = await screen.findByRole("alertdialog", {
       name: "Confirm submission",
     });
-    act(() =>
+    act(() => {
       within(dialog)
         .getByRole("button", { name: /^Submit(?: and mark On Track)?$/ })
-        .click(),
-    );
+        .click();
+    });
 
-    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Report submitted"));
+    await waitFor(() => {
+      expect(toast.success).toHaveBeenCalledWith("Report submitted");
+    });
     // invalidateLeadForm + invalidateDashboard + invalidateLeadHistory.
     expect(invalidateSpy.mock.calls.length).toBeGreaterThanOrEqual(3);
   });
@@ -271,21 +275,23 @@ describe("LeadForm mutation wiring", () => {
     );
     expect(await screen.findByText("Autosaved")).toBeInTheDocument();
 
-    act(() => screen.getByRole("button", { name: "Submit" }).click());
+    act(() => {
+      screen.getByRole("button", { name: "Submit" }).click();
+    });
     const dialog = await screen.findByRole("alertdialog", {
       name: "Confirm submission",
     });
-    act(() =>
+    act(() => {
       within(dialog)
         .getByRole("button", { name: /^Submit(?: and mark On Track)?$/ })
-        .click(),
-    );
+        .click();
+    });
 
-    await waitFor(() =>
+    await waitFor(() => {
       expect(toast.error).toHaveBeenCalledWith(
         "Submit failed. Check your connection and try again.",
-      ),
-    );
+      );
+    });
   });
 
   it("submit after an autosave version bump carries the bumped version, not a stale closure", async () => {
@@ -351,7 +357,9 @@ describe("LeadForm mutation wiring", () => {
 
     // Submit reads the CURRENT version (5) synchronously, not the
     // initially-loaded 1 captured in a stale closure.
-    await waitFor(() => expect(submitEntry.mutationFn.mock.calls.length).toBeGreaterThan(0));
+    await waitFor(() => {
+      expect(submitEntry.mutationFn.mock.calls.length).toBeGreaterThan(0);
+    });
     const sent = submitEntry.mutationFn.mock.calls.at(-1)?.[0] as {
       version?: number;
     };
@@ -446,7 +454,9 @@ describe("LeadForm mutation wiring", () => {
         .click();
     });
     const submitEntry = expectDefined(captured["reports.submit"]);
-    await waitFor(() => expect(submitEntry.mutationFn.mock.calls.length).toBeGreaterThan(0));
+    await waitFor(() => {
+      expect(submitEntry.mutationFn.mock.calls.length).toBeGreaterThan(0);
+    });
     const sent = submitEntry.mutationFn.mock.calls.at(-1)?.[0] as {
       stageStatuses?: { status: string | null }[];
     };
@@ -542,7 +552,9 @@ describe("LeadForm mutation wiring", () => {
     });
 
     // Wait for the dirty indicator to replace "Autosaved".
-    await waitFor(() => expect(screen.queryByText(/Pending|Saving/i)).not.toBeNull());
+    await waitFor(() => {
+      expect(screen.queryByText(/Pending|Saving/i)).not.toBeNull();
+    });
 
     expect(screen.queryByText("Autosaved")).toBeNull();
     expect(screen.getByText(/Pending|Saving/i)).toBeInTheDocument();
@@ -579,7 +591,9 @@ describe("LeadForm mutation wiring", () => {
       expectDefined(editableChip).click();
     });
 
-    await waitFor(() => expect(screen.queryByText(/Pending|Saving/i)).not.toBeNull());
+    await waitFor(() => {
+      expect(screen.queryByText(/Pending|Saving/i)).not.toBeNull();
+    });
 
     // React Query may refetch the same server payload while the local debounce
     // is still pending. That refetch must update the held version but must not

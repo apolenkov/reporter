@@ -28,13 +28,17 @@ export function useProductJump(
     const onJump = (event: Event) => {
       if (!(event instanceof CustomEvent)) return;
       const targetId = String(event.detail);
-      const show = () => showTarget(targetId, true);
+      const show = () => {
+        showTarget(targetId, true);
+      };
       // The submit dialog opens the editor right after asking, so Step 2 renders now.
       if (targetId === STATUS_EDITOR_TARGET) flushSync(show);
       else show();
     };
     window.addEventListener(JUMP_TARGET_EVENT, onJump);
     showTarget(window.location.hash.slice(1), false);
-    return () => window.removeEventListener(JUMP_TARGET_EVENT, onJump);
+    return () => {
+      window.removeEventListener(JUMP_TARGET_EVENT, onJump);
+    };
   }, [reportId]);
 }

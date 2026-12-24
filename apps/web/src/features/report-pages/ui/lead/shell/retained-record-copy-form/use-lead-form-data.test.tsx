@@ -51,7 +51,9 @@ function installStorageStub(): void {
     get length() {
       return store.size;
     },
-    clear: () => store.clear(),
+    clear: () => {
+      store.clear();
+    },
     getItem: (k: string) => store.get(k) ?? null,
     key: (i: number) => [...store.keys()][i] ?? null,
     removeItem: (k: string) => {
@@ -89,7 +91,9 @@ describe("useLeadFormData — query enablement", () => {
       }),
     });
 
-    await waitFor(() => expect(result.current.activeReportId).toBe(REPORT_ID));
+    await waitFor(() => {
+      expect(result.current.activeReportId).toBe(REPORT_ID);
+    });
     expect(byPeriodSpy).not.toHaveBeenCalled();
     expect(result.current.byPeriodData).toBeUndefined();
   });
@@ -106,7 +110,9 @@ describe("useLeadFormData — query enablement", () => {
       }),
     });
 
-    await waitFor(() => expect(result.current.activeReportId).toBe(REPORT_ID));
+    await waitFor(() => {
+      expect(result.current.activeReportId).toBe(REPORT_ID);
+    });
     expect(byPeriodSpy).not.toHaveBeenCalled();
     expect(result.current.awaitingRoleRedirect).toBe(true);
   });
@@ -114,7 +120,9 @@ describe("useLeadFormData — query enablement", () => {
   it("does not fetch byPeriod when no report is resolvable", async () => {
     const { result, byPeriodSpy } = renderData({ active: null });
 
-    await waitFor(() => expect(result.current.activeData).toBeNull());
+    await waitFor(() => {
+      expect(result.current.activeData).toBeNull();
+    });
     expect(result.current.targetReportId).toBeNull();
     expect(byPeriodSpy).not.toHaveBeenCalled();
   });
@@ -124,9 +132,13 @@ describe("useLeadFormData — query enablement", () => {
       pinnedReportId: PINNED_REPORT_ID,
     });
 
-    await waitFor(() => expect(byPeriodSpy).toHaveBeenCalledWith({ reportId: PINNED_REPORT_ID }));
+    await waitFor(() => {
+      expect(byPeriodSpy).toHaveBeenCalledWith({ reportId: PINNED_REPORT_ID });
+    });
     expect(result.current.targetReportId).toBe(PINNED_REPORT_ID);
-    await waitFor(() => expect(result.current.sectionIdForActions).toBe(SECTION_ID));
+    await waitFor(() => {
+      expect(result.current.sectionIdForActions).toBe(SECTION_ID);
+    });
   });
 
   it("exposes the primary-read error and keeps it during an in-flight retry", async () => {
@@ -142,7 +154,9 @@ describe("useLeadFormData — query enablement", () => {
       },
     });
 
-    await waitFor(() => expect(result.current.readState.status).toBe("error"));
+    await waitFor(() => {
+      expect(result.current.readState.status).toBe("error");
+    });
     expect(result.current.byPeriodData).toBeUndefined();
     expect(result.current.readState).not.toMatchObject({ isRetrying: true });
 
@@ -181,7 +195,9 @@ describe("useLeadFormData — query enablement", () => {
     const byPeriodQueryFn = vi.fn(() => Promise.reject(new Error("section still unavailable")));
     const { result, byPeriodSpy } = renderData({ byPeriodQueryFn });
 
-    await waitFor(() => expect(result.current.readState.status).toBe("error"));
+    await waitFor(() => {
+      expect(result.current.readState.status).toBe("error");
+    });
     await act(async () => {
       await retryRequiredRead(result.current.readState);
     });
@@ -199,7 +215,9 @@ describe("useLeadFormData — full-content gating", () => {
   it("issues no crossAuthorContent fetch in the default Mine state", async () => {
     const { result, contentSpy } = renderData();
 
-    await waitFor(() => expect(result.current.visibilityHydrated).toBe(true));
+    await waitFor(() => {
+      expect(result.current.visibilityHydrated).toBe(true);
+    });
     expect(result.current.isEveryone).toBe(false);
     expect(contentSpy).not.toHaveBeenCalled();
   });
@@ -208,7 +226,9 @@ describe("useLeadFormData — full-content gating", () => {
     window.localStorage.setItem(VISIBILITY_KEY, "everyone");
     const { result, contentSpy } = renderData();
 
-    await waitFor(() => expect(contentSpy).toHaveBeenCalledWith({ reportId: REPORT_ID }));
+    await waitFor(() => {
+      expect(contentSpy).toHaveBeenCalledWith({ reportId: REPORT_ID });
+    });
     expect(result.current.isEveryone).toBe(true);
     expect(result.current.toolbarVisibility).toBe("everyone");
   });
@@ -218,7 +238,9 @@ describe("useLeadFormData — full-content gating", () => {
     navState.searchParams = new URLSearchParams(`authorId=${OTHER_USER_ID}`);
     const { result, contentSpy } = renderData({ isSlidesMode: true });
 
-    await waitFor(() => expect(result.current.visibilityHydrated).toBe(true));
+    await waitFor(() => {
+      expect(result.current.visibilityHydrated).toBe(true);
+    });
     expect(result.current.isForeignSlidesDeck).toBe(true);
     expect(result.current.recordVisibility).toBe("everyone");
     expect(result.current.toolbarVisibility).toBe("mine");
@@ -230,7 +252,9 @@ describe("useLeadFormData — full-content gating", () => {
     navState.searchParams = new URLSearchParams(`authorId=${OTHER_USER_ID}&authorId=${USER_ID}`);
     const { result, contentSpy } = renderData({ isSlidesMode: true });
 
-    await waitFor(() => expect(contentSpy).toHaveBeenCalledWith({ reportId: REPORT_ID }));
+    await waitFor(() => {
+      expect(contentSpy).toHaveBeenCalledWith({ reportId: REPORT_ID });
+    });
     expect(result.current.isForeignSlidesDeck).toBe(false);
     expect(result.current.toolbarVisibility).toBe("everyone");
   });
@@ -241,41 +265,47 @@ describe("useLeadFormData — foreign-content purge guard", () => {
     window.localStorage.setItem(VISIBILITY_KEY, "everyone");
     const { result, contentSpy, qc } = renderData();
 
-    await waitFor(() => expect(contentSpy).toHaveBeenCalled());
+    await waitFor(() => {
+      expect(contentSpy).toHaveBeenCalled();
+    });
     const removeSpy = vi.spyOn(qc, "removeQueries");
 
     act(() => {
       result.current.setRecordVisibility("mine");
     });
 
-    await waitFor(() =>
+    await waitFor(() => {
       expect(removeSpy).toHaveBeenCalledWith({
         queryKey: [["leadForm", "crossAuthorContent"]],
-      }),
-    );
+      });
+    });
 
     contentSpy.mockClear();
     act(() => {
       result.current.setRecordVisibility("everyone");
     });
-    await waitFor(() => expect(contentSpy).toHaveBeenCalledWith({ reportId: REPORT_ID }));
+    await waitFor(() => {
+      expect(contentSpy).toHaveBeenCalledWith({ reportId: REPORT_ID });
+    });
   });
 
   it("purges cached content unconditionally on identity change", async () => {
     const { result, qc, sessionHolder, rerender } = renderData();
 
-    await waitFor(() => expect(result.current.visibilityHydrated).toBe(true));
+    await waitFor(() => {
+      expect(result.current.visibilityHydrated).toBe(true);
+    });
     const removeSpy = vi.spyOn(qc, "removeQueries");
     removeSpy.mockClear();
 
     sessionHolder.current = makeSession({}, OTHER_USER_ID);
     rerender();
 
-    await waitFor(() =>
+    await waitFor(() => {
       expect(removeSpy).toHaveBeenCalledWith({
         queryKey: [["leadForm", "crossAuthorContent"]],
-      }),
-    );
+      });
+    });
   });
 });
 
@@ -283,17 +313,17 @@ describe("useLeadFormData — redirects", () => {
   it("replaces the bare route with the canonical addressed URL", async () => {
     renderData({ redirectToCanonical: true });
 
-    await waitFor(() =>
-      expect(navState.replace).toHaveBeenCalledWith(`/reporter/report/${REPORT_ID}`),
-    );
+    await waitFor(() => {
+      expect(navState.replace).toHaveBeenCalledWith(`/reporter/report/${REPORT_ID}`);
+    });
   });
 
   it("preserves slides mode in the canonical redirect", async () => {
     renderData({ redirectToCanonical: true, isSlidesMode: true });
 
-    await waitFor(() =>
-      expect(navState.replace).toHaveBeenCalledWith(`/reporter/report/${REPORT_ID}?mode=slides`),
-    );
+    await waitFor(() => {
+      expect(navState.replace).toHaveBeenCalledWith(`/reporter/report/${REPORT_ID}?mode=slides`);
+    });
   });
 
   it("preserves feedback deep-link parameters in the canonical redirect", async () => {
@@ -305,11 +335,11 @@ describe("useLeadFormData — redirects", () => {
     });
     renderData({ redirectToCanonical: true });
 
-    await waitFor(() =>
+    await waitFor(() => {
       expect(navState.replace).toHaveBeenCalledWith(
         `/reporter/report/${REPORT_ID}?feedback=feedback_123&feedbackUrl=%2Freporter%2Freport&agentationSession=session_123&agentationAnnotation=annotation_123`,
-      ),
-    );
+      );
+    });
   });
 
   it("omits repeated feedback parameters from the canonical redirect", async () => {
@@ -318,11 +348,11 @@ describe("useLeadFormData — redirects", () => {
     );
     renderData({ redirectToCanonical: true });
 
-    await waitFor(() =>
+    await waitFor(() => {
       expect(navState.replace).toHaveBeenCalledWith(
         `/reporter/report/${REPORT_ID}?agentationSession=session_123`,
-      ),
-    );
+      );
+    });
   });
 
   it("does not redirect when the route is already addressed", async () => {
@@ -331,7 +361,9 @@ describe("useLeadFormData — redirects", () => {
       redirectToCanonical: false,
     });
 
-    await waitFor(() => expect(result.current.activeReportId).toBe(REPORT_ID));
+    await waitFor(() => {
+      expect(result.current.activeReportId).toBe(REPORT_ID);
+    });
     expect(navState.replace).not.toHaveBeenCalled();
   });
 
@@ -347,7 +379,9 @@ describe("useLeadFormData — redirects", () => {
       }),
     });
 
-    await waitFor(() => expect(navState.replace).toHaveBeenCalledWith("/head/dashboard"));
+    await waitFor(() => {
+      expect(navState.replace).toHaveBeenCalledWith("/head/dashboard");
+    });
   });
 
   it("routes a head-like session to the addressed head report when pinned", async () => {
@@ -363,11 +397,11 @@ describe("useLeadFormData — redirects", () => {
       }),
     });
 
-    await waitFor(() =>
+    await waitFor(() => {
       expect(navState.replace).toHaveBeenCalledWith(
         `/head/report/${encodeURIComponent(PINNED_REPORT_ID)}`,
-      ),
-    );
+      );
+    });
   });
 
   it("omits repeated author and feedback parameters from a head redirect", async () => {
@@ -386,11 +420,11 @@ describe("useLeadFormData — redirects", () => {
       }),
     });
 
-    await waitFor(() =>
+    await waitFor(() => {
       expect(navState.replace).toHaveBeenCalledWith(
         `/head/report/${encodeURIComponent(PINNED_REPORT_ID)}`,
-      ),
-    );
+      );
+    });
   });
 });
 
@@ -398,7 +432,9 @@ describe("useLeadFormData — auxiliary query failure surfacing", () => {
   it("turns a failed view-settings load into a failed read, without a toast", async () => {
     const { result } = renderData({ queryFailures: { viewSettings: true } });
 
-    await waitFor(() => expect(result.current.readState.status).toBe("error"));
+    await waitFor(() => {
+      expect(result.current.readState.status).toBe("error");
+    });
     expect(toast.error).not.toHaveBeenCalled();
     expect(logClientError).toHaveBeenCalledWith(
       "leadForm.viewSettings.load_failed",
@@ -413,7 +449,9 @@ describe("useLeadFormData — auxiliary query failure surfacing", () => {
   it("turns a failed cross-authors load into a failed read, without a toast", async () => {
     const { result } = renderData({ queryFailures: { crossAuthors: true } });
 
-    await waitFor(() => expect(result.current.readState.status).toBe("error"));
+    await waitFor(() => {
+      expect(result.current.readState.status).toBe("error");
+    });
     expect(toast.error).not.toHaveBeenCalled();
     expect(logClientError).toHaveBeenCalledWith(
       "leadForm.crossAuthors.load_failed",

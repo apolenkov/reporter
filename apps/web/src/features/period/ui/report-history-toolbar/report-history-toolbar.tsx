@@ -35,7 +35,9 @@ function HistoryArchiveToggle({
       <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-[var(--radius-pill)] border border-[var(--color-brand-accent)] bg-[var(--color-card)] px-3 text-sm font-semibold text-[var(--color-brand-accent)] transition-colors hover:bg-[var(--color-success)] hover:text-[var(--color-brand-accent)] focus-within:ring-2 focus-within:ring-[var(--color-ring)]">
         <Checkbox
           checked={checked}
-          onChange={(event) => onChange(event.target.checked)}
+          onChange={(event) => {
+            onChange(event.target.checked);
+          }}
           aria-label={
             archiveCount > 0
               ? t("history.showArchivedCountAria", { count: archiveCount })

@@ -19,8 +19,12 @@ export function useKeyedNotes<K extends string>(): KeyedNotes<K> {
 
   const note = activeId === null ? "" : (notes[activeId] ?? "");
   const noteFor = useCallback((id: K) => notes[id] ?? "", [notes]);
-  const start = useCallback((id: K) => setActiveId(id), []);
-  const cancel = useCallback(() => setActiveId(null), []);
+  const start = useCallback((id: K) => {
+    setActiveId(id);
+  }, []);
+  const cancel = useCallback(() => {
+    setActiveId(null);
+  }, []);
   const setNote = useCallback(
     (next: string) => {
       if (activeId === null) return;

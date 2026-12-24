@@ -168,7 +168,9 @@ async function openDecisionCreate(section: ReturnType<typeof sectionFixture>) {
   const addDecision = await screen.findByRole("button", {
     name: "+ Add decision",
   });
-  act(() => addDecision.click());
+  act(() => {
+    addDecision.click();
+  });
 
   return screen.findByRole("dialog", { name: "Add decision" });
 }

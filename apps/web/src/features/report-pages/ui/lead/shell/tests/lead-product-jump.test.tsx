@@ -54,11 +54,11 @@ async function jumpToAnalytics(user: UserEvent) {
 }
 
 async function expectStep2WithAnalyticsEntryFocused() {
-  await waitFor(() =>
+  await waitFor(() => {
     expect(
       screen.getByRole("textbox", { name: "Add what happened — Analytics, This week" }),
-    ).toHaveFocus(),
-  );
+    ).toHaveFocus();
+  });
   expect(screen.getByRole("button", { name: "This and next" })).toHaveAttribute(
     "aria-current",
     "step",
@@ -84,9 +84,9 @@ it("offers no next-week field of a report that takes no records", async () => {
       </KeyboardCommandsProvider>
     </Wrapper>,
   );
-  await waitFor(() =>
-    expect(document.getElementById(`product:${SECOND_PROJECT_ID}`)).toBeInTheDocument(),
-  );
+  await waitFor(() => {
+    expect(document.getElementById(`product:${SECOND_PROJECT_ID}`)).toBeInTheDocument();
+  });
 
   await user.keyboard("{Control>}k{/Control}");
 
@@ -103,9 +103,9 @@ it("focuses the product in the Step 3 preview, where it is already on the page",
 
   await jumpToAnalytics(user);
 
-  await waitFor(() =>
-    expect(document.getElementById(`product:${SECOND_PROJECT_ID}`)).toHaveFocus(),
-  );
+  await waitFor(() => {
+    expect(document.getElementById(`product:${SECOND_PROJECT_ID}`)).toHaveFocus();
+  });
   expect(screen.getByTestId("guided-preview-step")).toBeInTheDocument();
 });
 
@@ -113,12 +113,12 @@ it("opens Step 2 for an address that names a product", async () => {
   window.history.replaceState(null, "", `#product:${SECOND_PROJECT_ID}`);
   renderReport();
 
-  await waitFor(() =>
+  await waitFor(() => {
     expect(screen.getByRole("button", { name: "This and next" })).toHaveAttribute(
       "aria-current",
       "step",
-    ),
-  );
+    );
+  });
   expect(screen.queryByTestId("guided-carry-step")).not.toBeInTheDocument();
 });
 
@@ -146,7 +146,9 @@ it("opens the status editor on Step 2 from the Step 3 submit dialog", async () =
 
   const editor = document.getElementById("overview-status-editor");
   expect(editor).toHaveAttribute("open");
-  await waitFor(() => expect(editor?.querySelector("summary")).toHaveFocus());
+  await waitFor(() => {
+    expect(editor?.querySelector("summary")).toHaveFocus();
+  });
   expect(screen.getByRole("button", { name: "This and next" })).toHaveAttribute(
     "aria-current",
     "step",
@@ -178,16 +180,24 @@ function shell(setStep: GuidedWeeklyFlowHandle["setStep"], pendingInput: boolean
 it("keeps the step while there is unsaved input and stops listening once gone", () => {
   const setStep = vi.fn();
   const view = render(shell(setStep, true));
-  act(() => requestJumpTarget(`product:${PROJECT_ID}`));
+  act(() => {
+    requestJumpTarget(`product:${PROJECT_ID}`);
+  });
   expect(setStep).not.toHaveBeenCalled();
 
   view.rerender(shell(setStep, false));
-  act(() => requestJumpTarget("lead:someone"));
+  act(() => {
+    requestJumpTarget("lead:someone");
+  });
   expect(setStep).not.toHaveBeenCalled();
-  act(() => requestJumpTarget(`product:${PROJECT_ID}`));
+  act(() => {
+    requestJumpTarget(`product:${PROJECT_ID}`);
+  });
   expect(setStep).toHaveBeenCalledExactlyOnceWith("write");
 
   view.unmount();
-  act(() => requestJumpTarget(`product:${PROJECT_ID}`));
+  act(() => {
+    requestJumpTarget(`product:${PROJECT_ID}`);
+  });
   expect(setStep).toHaveBeenCalledOnce();
 });

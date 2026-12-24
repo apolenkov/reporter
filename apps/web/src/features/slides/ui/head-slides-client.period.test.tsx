@@ -118,7 +118,9 @@ describe("head slide period identity with real query enablement", () => {
       </QueryClientProvider>,
     );
 
-    await waitFor(() => expect(live).toHaveBeenCalledOnce());
+    await waitFor(() => {
+      expect(live).toHaveBeenCalledOnce();
+    });
     expect(screen.getByTestId("slide-skeleton")).toBeInTheDocument();
     expect(screen.queryByTestId("deck")).toBeNull();
   });

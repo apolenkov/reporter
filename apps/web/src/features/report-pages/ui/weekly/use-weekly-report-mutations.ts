@@ -60,8 +60,12 @@ export function useWeeklyReportMutations(): WeeklyReportMutations {
   return {
     publish: periodMutations.publish,
     reopen: periodMutations.reopen,
-    archive: (reportId, onSuccess) => archiveMut.mutate({ reportId }, { onSuccess }),
-    restore: (reportId) => restoreMut.mutate({ reportId }),
+    archive: (reportId, onSuccess) => {
+      archiveMut.mutate({ reportId }, { onSuccess });
+    },
+    restore: (reportId) => {
+      restoreMut.mutate({ reportId });
+    },
     isPublishOrReopenPending: periodMutations.isPublishOrReopenPending,
     isArchivePending: archiveMut.isPending,
     isRestorePending: restoreMut.isPending,

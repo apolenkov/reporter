@@ -47,7 +47,9 @@ describe("useReportShellUrlState — 1", () => {
     );
     expect(slides.get("mode")).toBe("slides");
 
-    act(() => result.current.setScope("product"));
+    act(() => {
+      result.current.setScope("product");
+    });
     const scopeCall = navigation.replace.mock.lastCall;
     expect(scopeCall).toBeDefined();
     const scope = expectMarkersAndTags(String(scopeCall?.[0]));
@@ -55,7 +57,9 @@ describe("useReportShellUrlState — 1", () => {
     expect(scope.get("archive")).toBe("1");
     expect(scopeCall?.[1]).toEqual({ scroll: false });
 
-    act(() => result.current.setIncludeArchive(false));
+    act(() => {
+      result.current.setIncludeArchive(false);
+    });
     expect(navigation.replace).toHaveBeenCalledTimes(1);
     navigation.searchParams.mockReturnValue(scope);
     rerender();
@@ -90,7 +94,9 @@ describe("useReportShellUrlState — 3", () => {
     navigation.searchParams.mockReturnValue(new URLSearchParams("archive=1&scope=product"));
     const { result, rerender } = renderHook(() => useReportShellUrlState({ stripParams: [] }));
 
-    act(() => result.current.setScope("lead"));
+    act(() => {
+      result.current.setScope("lead");
+    });
     expect(navigation.replace).toHaveBeenLastCalledWith("/reports/report-1?archive=1&scope=lead", {
       scroll: false,
     });
@@ -98,7 +104,9 @@ describe("useReportShellUrlState — 3", () => {
     navigation.searchParams.mockReturnValue(new URLSearchParams("archive=1&scope=lead"));
     rerender();
 
-    act(() => result.current.setScope("product"));
+    act(() => {
+      result.current.setScope("product");
+    });
     expect(navigation.replace).toHaveBeenLastCalledWith("/reports/report-1?archive=1", {
       scroll: false,
     });
@@ -113,7 +121,9 @@ describe("useReportShellUrlState — 4", () => {
     );
     const { result } = renderHook(() => useReportShellUrlState({ stripParams: [] }));
     expect(result.current.includeArchive).toBe(false);
-    act(() => result.current.setScope("lead"));
+    act(() => {
+      result.current.setScope("lead");
+    });
     expect(navigation.replace).toHaveBeenLastCalledWith(
       "/reports/report-1?tag=a&tag=b&scope=lead",
       { scroll: false },
@@ -140,7 +150,9 @@ describe("useReportShellUrlState — 5", () => {
               type: "button",
               role: "radio",
               "aria-checked": state.scope === value,
-              onClick: () => state.setScope(value),
+              onClick: () => {
+                state.setScope(value);
+              },
             },
             value,
           ),
@@ -203,8 +215,12 @@ describe("useReportShellUrlState — 6", () => {
     navigation.searchParams.mockReturnValue(new URLSearchParams("review=1&authorId=lead-1"));
     const { result, rerender } = renderHook(() => useReportShellUrlState({ stripParams: [] }));
     expect(result.current.reviewIntent).toBe(true);
-    act(() => result.current.setReviewIntent(false));
-    act(() => result.current.setScope("lead"));
+    act(() => {
+      result.current.setReviewIntent(false);
+    });
+    act(() => {
+      result.current.setScope("lead");
+    });
     expect(result.current.reviewIntent).toBe(false);
     expect(result.current.buildQuery({ mode: "slides" })).toBe(
       "?authorId=lead-1&scope=lead&mode=slides",

@@ -205,23 +205,23 @@ describe("lead report stage memory across view switches", () => {
     await user.click(screen.getByRole("button", { name: "Save" }));
 
     // The accepted save closes the composer and confirms the remembered stage.
-    await vi.waitFor(() =>
+    await vi.waitFor(() => {
       expect(
         screen.getByRole("textbox", {
           name: "Add what happened — Payments, This week",
         }),
-      ).toHaveValue(""),
-    );
+      ).toHaveValue("");
+    });
     // Both are real route modes; each switch mounts the other view branch and
     // unmounts the Overview that hosts the composer.
     rerender(page(harness, "slides"));
-    await vi.waitFor(() =>
+    await vi.waitFor(() => {
       expect(
         screen.queryByRole("textbox", {
           name: "Add what happened — Payments, This week",
         }),
-      ).not.toBeInTheDocument(),
-    );
+      ).not.toBeInTheDocument();
+    });
 
     rerender(page(harness, "overview"));
 

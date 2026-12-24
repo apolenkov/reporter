@@ -10,7 +10,14 @@ import { Button } from "@weeklyreport/ui/components/ui/button";
 import { DialogFooter } from "@weeklyreport/ui/components/ui/dialog";
 import { Textarea } from "@weeklyreport/ui/components/ui/forms/controls";
 import { Field } from "@weeklyreport/ui/components/ui/forms/field";
-import { type JSX, useId, useState } from "react";
+import {
+  type ChangeEvent,
+  type Dispatch,
+  type JSX,
+  type SetStateAction,
+  useId,
+  useState,
+} from "react";
 
 import { useTranslations } from "../../../i18n/provider";
 import { mutationErrorMessage } from "../../../shared/lib/errors/mutation-error-message";
@@ -119,6 +126,22 @@ function FormActions({
   );
 }
 
+// An input change command: reads the field value and passes it on.
+function inputChanger(handler: (next: string) => void) {
+  return (event: ChangeEvent<HTMLTextAreaElement>): void => {
+    handler(event.target.value);
+  };
+}
+
+// Binds a request failure message to this dialog's error slot.
+function requestErrorSetter(
+  setError: Dispatch<SetStateAction<ReasonError | null>>,
+): (message: string) => void {
+  return (message) => {
+    setError({ kind: "request", message });
+  };
+}
+
 function ReasonField({
   id,
   reason,
@@ -140,7 +163,7 @@ function ReasonField({
         autoComplete="off"
         rows={4}
         value={reason}
-        onChange={(event) => onReasonChange(event.target.value)}
+        onChange={inputChanger(onReasonChange)}
         aria-invalid={error?.kind === "field" ? "true" : "false"}
         aria-describedby={describedBy}
         placeholder={t("review.requestChanges.placeholder")}
@@ -216,7 +239,7 @@ function useRequestChangesReason({
   const mutation = useRequestChangesVerdict({
     onRequested,
     onClose,
-    onRequestError: (message) => setError({ kind: "request", message }),
+    onRequestError: requestErrorSetter(setError),
   });
   const submit = () => {
     if (mutation.isPending) return;

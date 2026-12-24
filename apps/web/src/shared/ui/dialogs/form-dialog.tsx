@@ -52,11 +52,20 @@ interface ShortcutState {
 function submitOnShortcut(
   event: KeyboardEvent<HTMLDivElement>,
   { pending, onSubmitShortcut }: ShortcutState,
-): void {
-  if (event.key !== "Enter" || !(event.metaKey || event.ctrlKey)) return;
-  if (pending || !onSubmitShortcut) return;
+): boolean {
+  if (event.key !== "Enter" || !(event.metaKey || event.ctrlKey)) return false;
+  if (pending || !onSubmitShortcut) return false;
   event.preventDefault();
   onSubmitShortcut();
+  return true;
+}
+
+// Escape, the backdrop and the close button reach this as open=false;
+// an open=true change must stay a no-op, matching the old `!open &&` guard.
+function requestCloseOnDismiss(open: boolean, onRequestClose: () => void): boolean {
+  if (open) return false;
+  onRequestClose();
+  return true;
 }
 
 function FormDialogFields({ form }: { readonly form: FormDialogProps }): JSX.Element {
@@ -88,7 +97,7 @@ export function FormDialog(form: FormDialogProps): JSX.Element | null {
   // The fullscreen root is not resolved yet: portaling to body would escape it.
   if (portalTarget === null) return null;
   return (
-    <Dialog open onOpenChange={(open) => !open && form.onRequestClose()}>
+    <Dialog open onOpenChange={(open) => requestCloseOnDismiss(open, form.onRequestClose)}>
       <DialogContent
         ref={panelRef}
         size={size === "xl" ? "lg" : size}

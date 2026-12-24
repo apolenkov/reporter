@@ -151,8 +151,12 @@ function PeriodOptionList(props: PeriodOptionListProps) {
           optionId={`${props.optionIdPrefix}${idx}`}
           isSelected={opt.id === props.selectedId}
           isActive={idx === props.activeIdx}
-          onHover={() => onHover(idx)}
-          onSelect={() => onSelect(opt.id)}
+          onHover={() => {
+            onHover(idx);
+          }}
+          onSelect={() => {
+            onSelect(opt.id);
+          }}
           onKeyDown={props.onKeyDown}
         />
       ))}

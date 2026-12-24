@@ -4,7 +4,7 @@ import type { WeeklyReportReadModel } from "@weeklyreport/shared";
 import { Button } from "@weeklyreport/ui/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@weeklyreport/ui/components/ui/popover";
 import { Ellipsis } from "lucide-react";
-import { type JSX, useState } from "react";
+import { type Dispatch, type JSX, type SetStateAction, useState } from "react";
 
 import { useTranslations } from "../../../i18n/provider";
 import { ConfirmationDialog } from "../../../shared/ui/dialogs/confirmation-dialog";
@@ -112,11 +112,35 @@ function RevokeAllDialog(dialog: RevokeAllDialogProps) {
   );
 }
 
+// Binds the confirmation's two dismissals to the panel's open state.
+function revokeDialogProps(args: {
+  readonly open: boolean;
+  readonly report: WeeklyReportReadModel;
+  readonly control: DashboardRevokeAllControlProps;
+  readonly onDismiss: Dispatch<SetStateAction<boolean>>;
+}) {
+  const { open, report, control, onDismiss } = args;
+  return {
+    open,
+    onClose: () => {
+      onDismiss(false);
+    },
+    onConfirm: () => {
+      control.onRevokeAll(report.reportId, () => {
+        onDismiss(false);
+      });
+    },
+    submittedCount: control.submittedCount,
+    pending: control.pending,
+    failure: control.failure,
+  };
+}
+
 // A sent request keeps its confirmation even when a refetch empties the list.
 export function DashboardRevokeAllControl(
   control: DashboardRevokeAllControlProps,
 ): JSX.Element | null {
-  const { pending, report, submittedCount, onRevokeAll } = control;
+  const { pending, report, submittedCount } = control;
   const [open, setOpen] = useState(false);
   const canRevoke = Boolean(report && report.periodStatus !== "published" && submittedCount > 0);
   if (!report || !(canRevoke || pending)) return null;
@@ -132,14 +156,7 @@ export function DashboardRevokeAllControl(
           setOpen(true);
         }}
       />
-      <RevokeAllDialog
-        open={open}
-        onClose={() => setOpen(false)}
-        onConfirm={() => onRevokeAll(report.reportId, () => setOpen(false))}
-        submittedCount={submittedCount}
-        pending={pending}
-        failure={control.failure}
-      />
+      <RevokeAllDialog {...revokeDialogProps({ open, report, control, onDismiss: setOpen })} />
     </>
   );
 }

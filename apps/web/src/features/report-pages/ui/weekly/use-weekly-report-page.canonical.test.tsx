@@ -77,7 +77,9 @@ describe("active report canonical entry", () => {
         () => useWeeklyReportPage({ ...params, redirectToCanonical: false }),
         { wrapper: Providers },
       );
-      await waitFor(() => expect(firstVisit.result.current.kind).toBe("ready"));
+      await waitFor(() => {
+        expect(firstVisit.result.current.kind).toBe("ready");
+      });
       firstVisit.unmount();
       // The admin now activates B while the same browser retains its fresh A cache.
       activeResponse = freshResponse.promise;
@@ -98,7 +100,9 @@ describe("active report canonical entry", () => {
       );
       try {
         if (entry === "pinned-to-unpinned") {
-          await waitFor(() => expect(returningVisit.result.current.kind).toBe("ready"));
+          await waitFor(() => {
+            expect(returningVisit.result.current.kind).toBe("ready");
+          });
           returningVisit.rerender({ reportId: undefined });
         }
         expect(replace).not.toHaveBeenCalled();
@@ -109,12 +113,12 @@ describe("active report canonical entry", () => {
           freshResponse.resolve(reportB);
           await freshResponse.promise;
         });
-        await waitFor(() =>
+        await waitFor(() => {
           expect(replace).toHaveBeenCalledWith(
             "/head/report/22222222-2222-4222-8222-222222222222?authorId=author-1&mode=slides&scope=lead",
             { scroll: false },
-          ),
-        );
+          );
+        });
         expect(replace).not.toHaveBeenCalledWith(
           expect.stringContaining(reportA.reportId),
           expect.anything(),

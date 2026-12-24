@@ -151,12 +151,19 @@ it.each(["success", "error"] as const)(
       }),
     );
     await user.click(screen.getByRole("button", { name: "Save outcome" }));
-    await pollUntil(() => expect(resolvePlan).toHaveBeenCalledOnce());
+    await pollUntil(() => {
+      expect(resolvePlan).toHaveBeenCalledOnce();
+    });
     rendered.rerender(<RenderReport reportId={reportB} />);
     const replanB = await screen.findByRole("button", {
       name: /^Replan deferred work: Report scoped deferred work, /,
     });
-    await vi.waitFor(() => expect(replanB).toBeEnabled(), { timeout: 1000 });
+    await vi.waitFor(
+      () => {
+        expect(replanB).toBeEnabled();
+      },
+      { timeout: 1000 },
+    );
     await user.click(replanB);
     const inputB = screen.getByRole("textbox", {
       name: "Next-period commitment",
@@ -164,7 +171,9 @@ it.each(["success", "error"] as const)(
     await user.clear(inputB);
     await user.type(inputB, "Only B's authored commitment");
     await user.click(screen.getByRole("button", { name: "Save outcome" }));
-    await pollUntil(() => expect(resolvePlan).toHaveBeenCalledTimes(2));
+    await pollUntil(() => {
+      expect(resolvePlan).toHaveBeenCalledTimes(2);
+    });
     const sectionA = resolvePlan.mock.calls.at(0)?.[1];
     const sectionB = resolvePlan.mock.calls.at(1)?.[1];
     if (!sectionA || !sectionB) throw new Error("Both scoped commands must have been sent");
@@ -219,9 +228,9 @@ it.each(["success", "error"] as const)(
       });
       await flightB.promise;
     });
-    await pollUntil(() =>
-      expect(screen.queryByRole("form", { name: "Resolve plan" })).not.toBeInTheDocument(),
-    );
+    await pollUntil(() => {
+      expect(screen.queryByRole("form", { name: "Resolve plan" })).not.toBeInTheDocument();
+    });
     expect(toast.success).toHaveBeenCalledOnce();
     expect(toast.success).toHaveBeenCalledWith("Plan outcome saved");
     await itemPreview("Only B's authored commitment");

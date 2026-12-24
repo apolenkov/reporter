@@ -33,5 +33,7 @@ it("marks only requests for the open week, from every page", async () => {
 
   const { result } = renderHook(() => usePendingReopenLeadIds("report-2"), { wrapper });
 
-  await waitFor(() => expect([...result.current]).toEqual(["open-week"]));
+  await waitFor(() => {
+    expect([...result.current]).toEqual(["open-week"]);
+  });
 });

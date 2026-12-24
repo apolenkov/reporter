@@ -51,13 +51,13 @@ describe("Overview entry start", () => {
       await user.keyboard("{Escape}");
       expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
       expect(saveDraft).not.toHaveBeenCalled();
-      await pollUntil(() =>
+      await pollUntil(() => {
         expect(
           screen.getByRole("textbox", {
             name: trigger.getAttribute("aria-label") ?? "",
           }),
-        ).toHaveFocus(),
-      );
+        ).toHaveFocus();
+      });
     },
   );
 
@@ -144,13 +144,13 @@ describe("Overview entry start", () => {
           },
         });
       });
-      await pollUntil(() =>
+      await pollUntil(() => {
         expect(
           screen.queryByRole("textbox", {
             name: "Add what happened — Payments, This week",
           }),
-        ).not.toBeInTheDocument(),
-      );
+        ).not.toBeInTheDocument();
+      });
       expect(
         screen.queryByRole("button", {
           name: /\+ Add item to .*Noncanonical stage/,
@@ -190,13 +190,13 @@ describe("Overview entry start", () => {
 
     await user.keyboard("{Escape}");
 
-    await pollUntil(() =>
+    await pollUntil(() => {
       expect(
         screen.queryByRole("form", {
           name: "Add item for Payments, current week",
         }),
-      ).not.toBeInTheDocument(),
-    );
+      ).not.toBeInTheDocument();
+    });
     expect(saveDraft).not.toHaveBeenCalled();
     await pollUntil(() => {
       const active = document.activeElement;

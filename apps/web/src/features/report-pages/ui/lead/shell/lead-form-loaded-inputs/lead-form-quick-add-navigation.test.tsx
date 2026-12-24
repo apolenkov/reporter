@@ -67,9 +67,9 @@ describe("LeadForm local add navigation", () => {
     rendered.rerender(<LeadForm reportId={reportB.reportId} />);
 
     expect(await screen.findAllByText("Report B product")).not.toHaveLength(0);
-    await waitFor(() =>
-      expect(screen.queryByRole("dialog", { name: /^Add item/ })).not.toBeInTheDocument(),
-    );
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog", { name: /^Add item/ })).not.toBeInTheDocument();
+    });
     expect(queryClient.getMutationCache().getAll()).toEqual([]);
   });
 
@@ -119,7 +119,9 @@ describe("LeadForm local add navigation", () => {
         queryKey: [["leadForm", "byPeriod"]],
       });
     });
-    await waitFor(() => expect(sectionQuery).toHaveBeenCalledTimes(2));
+    await waitFor(() => {
+      expect(sectionQuery).toHaveBeenCalledTimes(2);
+    });
     expect(screen.getByText("Autosaved")).toBeInTheDocument();
     expect(queryClient.getMutationCache().getAll()).toEqual([]);
 
@@ -133,7 +135,9 @@ describe("LeadForm local add navigation", () => {
     });
     fireEvent.click(within(dialog).getByRole("button", { name: "Replace & fill" }));
 
-    await waitFor(() => expect(queryClient.getMutationCache().getAll()).toHaveLength(1));
+    await waitFor(() => {
+      expect(queryClient.getMutationCache().getAll()).toHaveLength(1);
+    });
     expect(queryClient.getMutationCache().getAll()[0]?.state.variables).toEqual({
       targetSectionId: section().reportSectionId,
       sourceSectionId,

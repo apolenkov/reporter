@@ -32,7 +32,9 @@ function setup(removeAuthor: boolean) {
     const context = {
       currentUserId: "head",
       isAdmin: false,
-      onMutated: () => setSubmitted(false),
+      onMutated: () => {
+        setSubmitted(false);
+      },
     };
     return (
       <section aria-label="Report sections" tabIndex={-1}>
@@ -88,7 +90,9 @@ async function requestChanges() {
   const trigger = screen.getByRole("button", {
     name: "Request changes for Ada Lovelace",
   });
-  act(() => trigger.focus());
+  act(() => {
+    trigger.focus();
+  });
   fireEvent.click(trigger);
   fireEvent.change(screen.getByRole("textbox", { name: "Reason for the reporter" }), {
     target: { value: "Clarify the risk" },
@@ -96,16 +100,22 @@ async function requestChanges() {
   const submit = screen.getByRole("button", {
     name: "Request changes",
   });
-  act(() => submit.focus());
+  act(() => {
+    submit.focus();
+  });
   fireEvent.click(submit);
-  await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  await waitFor(() => {
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
 }
 
 describe("inline verdict focus after unsubmit", () => {
   it("recovers lost dialog focus to the surviving author region", async () => {
     const mutation = setup(false);
     await requestChanges();
-    await waitFor(() => expect(screen.getByRole("region", { name: "Ada L." })).toHaveFocus());
+    await waitFor(() => {
+      expect(screen.getByRole("region", { name: "Ada L." })).toHaveFocus();
+    });
     expect(mutation.mutationFn).toHaveBeenCalledOnce();
     expect(mutation.mutationFn.mock.calls[0]?.[0]).toMatchObject({
       reportSectionId: sectionId,
@@ -118,19 +128,21 @@ describe("inline verdict focus after unsubmit", () => {
   it("recovers to Sections when the submitted-only author disappears", async () => {
     setup(true);
     await requestChanges();
-    await waitFor(() =>
-      expect(screen.getByRole("region", { name: "Report sections" })).toHaveFocus(),
-    );
+    await waitFor(() => {
+      expect(screen.getByRole("region", { name: "Report sections" })).toHaveFocus();
+    });
   });
 
   it("does not steal focus that moved outside the verdict", async () => {
     const mutation = setup(false);
     const elsewhere = screen.getByRole("button", { name: "Elsewhere" });
     fireEvent.click(screen.getByRole("button", { name: "Approve Ada Lovelace" }));
-    act(() => elsewhere.focus());
-    await waitFor(() =>
-      expect(screen.queryByRole("button", { name: "Approve Ada Lovelace" })).toBeNull(),
-    );
+    act(() => {
+      elsewhere.focus();
+    });
+    await waitFor(() => {
+      expect(screen.queryByRole("button", { name: "Approve Ada Lovelace" })).toBeNull();
+    });
     await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
     expect(mutation.mutationFn).toHaveBeenCalledOnce();
     expect(elsewhere).toHaveFocus();

@@ -26,7 +26,11 @@ async function openConfirmation(onRevokeAll: ControlProps["onRevokeAll"]) {
   const { rerender } = render(control());
   await userEvent.click(screen.getByRole("button", { expanded: false }));
   await userEvent.click(screen.getByTestId("revoke-all-button"));
-  return { update: (props: Partial<ControlProps>) => rerender(control(props)) };
+  return {
+    update: (props: Partial<ControlProps>) => {
+      rerender(control(props));
+    },
+  };
 }
 
 const confirm = () => userEvent.click(screen.getByRole("button", { name: "Revoke 3 submissions" }));
@@ -75,7 +79,9 @@ describe("DashboardRevokeAllControl", () => {
   });
 
   it("closes the confirmation when the server accepts the request", async () => {
-    await openConfirmation((_reportId, onSuccess) => onSuccess());
+    await openConfirmation((_reportId, onSuccess) => {
+      onSuccess();
+    });
     await confirm();
 
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();

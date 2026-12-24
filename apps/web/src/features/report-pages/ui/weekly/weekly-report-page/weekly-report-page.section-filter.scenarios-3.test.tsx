@@ -163,7 +163,9 @@ describe("WeeklyReportPage — Submitted/All filter + anti-empty-state (§7) —
     expect(productAToggle).toHaveAttribute("aria-expanded", "false");
     expect(productBToggle).toHaveAttribute("aria-expanded", "true");
 
-    act(() => requestJumpTarget(`report-lead-${AUTHOR_ID_B}`));
+    act(() => {
+      requestJumpTarget(`report-lead-${AUTHOR_ID_B}`);
+    });
     expect(productAToggle).toHaveAttribute("aria-expanded", "false");
     expect(productBToggle).toHaveAttribute("aria-expanded", "true");
   });

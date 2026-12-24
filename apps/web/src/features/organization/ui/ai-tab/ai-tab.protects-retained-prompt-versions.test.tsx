@@ -226,7 +226,9 @@ function renderWorkspace(
   return {
     captured,
     reads,
-    rerender: () => view.rerender(<AiTab />),
+    rerender: () => {
+      view.rerender(<AiTab />);
+    },
   };
 }
 
@@ -326,7 +328,7 @@ describe("AiTab", () => {
     await user.clear(summaryPlannerPrompt);
     await user.type(summaryPlannerPrompt, "B-only saved instructions");
     await user.click(screen.getByRole("button", { name: "Save Draft" }));
-    await waitFor(() =>
+    await waitFor(() => {
       expect(draftMutation.calls).toContainEqual({
         featureKey: "report-summary-assistant",
         baseRevisionId: ACTIVE_ID,
@@ -336,8 +338,8 @@ describe("AiTab", () => {
           "grounded-answer": "Answer from the supplied evidence 3",
           "citation-repair": "Repair citations from allowed sources 3",
         },
-      }),
-    );
+      });
+    });
   });
 
   it("keeps Save Draft unavailable with a reason until prompt edits change the revision", async () => {
@@ -432,9 +434,9 @@ it("keeps prompt discard pending feedback until the deferred mutation settles", 
     }),
   );
   // The page behind the open window is out of reach for assistive technology.
-  await waitFor(() =>
-    expect(screen.getByRole("button", { name: "Save Draft", hidden: true })).toBeDisabled(),
-  );
+  await waitFor(() => {
+    expect(screen.getByRole("button", { name: "Save Draft", hidden: true })).toBeDisabled();
+  });
   const discarding = within(screen.getByRole("alertdialog")).getByRole("button", {
     name: "Discarding…",
   });
@@ -450,6 +452,8 @@ it("keeps prompt discard pending feedback until the deferred mutation settles", 
     resolveDiscard?.(active);
     await pending;
   });
-  await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+  await waitFor(() => {
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+  });
   expect(screen.queryByRole("button", { name: "Discard" })).toBeNull();
 });

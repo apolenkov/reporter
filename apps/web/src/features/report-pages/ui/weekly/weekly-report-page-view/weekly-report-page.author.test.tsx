@@ -65,7 +65,9 @@ describe("WeeklyReportPage author highlighting — 1", () => {
       scroll.mockClear();
       rerender(<WeeklyReportPage authorId={AUTHOR_ID_A} scope="lead" reviewIntent />);
       const region = await screen.findByRole("region", { name: "Alice" });
-      await waitFor(() => expect(region).toHaveFocus());
+      await waitFor(() => {
+        expect(region).toHaveFocus();
+      });
       expect(scroll.mock.instances.map((element) => (element as HTMLElement).id)).toEqual([
         `report-lead-${AUTHOR_ID_A}`,
       ]);
@@ -114,7 +116,9 @@ describe("WeeklyReportPage author highlighting — 2", () => {
     const { rerender } = renderWeeklyReportPage(data, { scope: "lead" });
     await screen.findByText("Activity details unavailable");
     rerender(<WeeklyReportPage authorId={AUTHOR_ID_A} scope="lead" reviewIntent />);
-    await waitFor(() => expect(screen.getByRole("region", { name: "Alice" })).toHaveFocus());
+    await waitFor(() => {
+      expect(screen.getByRole("region", { name: "Alice" })).toHaveFocus();
+    });
     expect(document.querySelector('[id^="report-product-"]')).toBeNull();
     expect(screen.getAllByTestId("activity-status-strip")).toHaveLength(1);
   });
@@ -263,7 +267,12 @@ it("roster navigation reaches an Activity-only author after a Product overview s
   rerender(
     <WeeklyReportPage authorId="11111111-1111-4111-8111-bbbbbbbbbbbb" scope="lead" reviewIntent />,
   );
-  await waitFor(() => expect(screen.getByRole("region", { name: "Bob" })).toHaveFocus(), {
-    timeout: 1000,
-  });
+  await waitFor(
+    () => {
+      expect(screen.getByRole("region", { name: "Bob" })).toHaveFocus();
+    },
+    {
+      timeout: 1000,
+    },
+  );
 });

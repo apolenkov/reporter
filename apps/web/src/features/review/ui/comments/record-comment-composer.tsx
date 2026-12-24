@@ -94,7 +94,9 @@ function ComposerField({
       autoComplete="off"
       value={props.draft}
       disabled={props.isPending}
-      onChange={(event) => props.onDraftChange(event.target.value)}
+      onChange={(event) => {
+        props.onDraftChange(event.target.value);
+      }}
       aria-label={props.label ?? t("review.comments.add")}
       aria-invalid={props.validationError ? "true" : "false"}
       aria-describedby={describedBy}

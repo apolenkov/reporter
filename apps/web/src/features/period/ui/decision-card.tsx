@@ -146,7 +146,9 @@ function DecisionEditButton({ decision, onEdit }: DecisionEditButtonProps) {
         decision.impact.trim() ? undefined : `finish-decision:${decision.stableId ?? decision.id}`
       }
       data-completion-field={decision.impact.trim() ? undefined : "dec-impact"}
-      onClick={() => onEdit(decision)}
+      onClick={() => {
+        onEdit(decision);
+      }}
       aria-label={t("decision.editAria", { text: shortItemLabel(decision.text) })}
       data-record-stable-id={decision.stableId}
     >
@@ -164,7 +166,9 @@ function DecisionDeleteButton({ decision, onDelete }: DecisionDeleteButtonProps)
       type="button"
       variant="destructive-outline"
       size="icon-sm"
-      onClick={() => onDelete(decision.id)}
+      onClick={() => {
+        onDelete(decision.id);
+      }}
       aria-label={t("decision.deleteAria", { name: decision.productName })}
     >
       <DeleteIcon />

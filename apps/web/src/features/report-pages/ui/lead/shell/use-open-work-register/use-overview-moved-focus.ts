@@ -38,5 +38,7 @@ export function useOverviewMovedFocus(): (identity: string | null) => void {
       document.querySelector<HTMLElement>("[data-overview-focus-heading]");
     destination?.focus();
   }, [request]);
-  return (identity) => setRequest({ identity });
+  return (identity) => {
+    setRequest({ identity });
+  };
 }

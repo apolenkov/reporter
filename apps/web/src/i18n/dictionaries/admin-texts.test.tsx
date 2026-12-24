@@ -28,7 +28,12 @@ async function renderAdmin() {
     const title = admin("shell.title");
     rendered.push(title);
     return (
-      <button type="button" onClick={() => setLocale("en")}>
+      <button
+        type="button"
+        onClick={() => {
+          setLocale("en");
+        }}
+      >
         {title}
       </button>
     );

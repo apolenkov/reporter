@@ -2,7 +2,7 @@
 
 import type { PeriodStatus } from "@weeklyreport/shared";
 import { Button } from "@weeklyreport/ui/components/ui/button";
-import { type JSX, useState } from "react";
+import { type Dispatch, type JSX, type SetStateAction, useState } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
 import { ArchivePeriodDialog } from "../../../period";
@@ -63,6 +63,25 @@ function LifecycleButton({
   );
 }
 
+// Binds the dialog's plain dismissal to the local confirming flag.
+function confirmDialogDismiss(setConfirming: Dispatch<SetStateAction<boolean>>): () => void {
+  return () => {
+    setConfirming(false);
+  };
+}
+
+// Runs the archive request; its success closes the dialog.
+function confirmDialogArchive(
+  onArchive: (onSuccess: () => void) => void,
+  setConfirming: Dispatch<SetStateAction<boolean>>,
+): () => void {
+  return () => {
+    onArchive(() => {
+      setConfirming(false);
+    });
+  };
+}
+
 // Archiving leaves the period published, so the two states are told apart by
 // `archived` alone — offering Archive on an archived report would only 409.
 // Both states share one button element, so focus survives the flip.
@@ -90,8 +109,8 @@ export function ArchiveRestoreActions(props: ArchiveRestoreActionsProps): JSX.El
         periodLabel={props.periodLabel}
         isPending={mutationState.isLifecyclePending}
         failure={mutationState.archiveFailure}
-        onConfirm={() => props.onArchive(() => setConfirming(false))}
-        onCancel={() => setConfirming(false)}
+        onConfirm={confirmDialogArchive(props.onArchive, setConfirming)}
+        onCancel={confirmDialogDismiss(setConfirming)}
       />
     </>
   );

@@ -22,7 +22,12 @@ const AUTHOR_ID_B = "11111111-1111-4111-8111-bbbbbbbbbbbb";
 const router = vi.hoisted((): { open: (href: string) => void } => ({ open: () => undefined }));
 
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: (href: string) => router.open(href), replace: vi.fn() }),
+  useRouter: () => ({
+    push: (href: string) => {
+      router.open(href);
+    },
+    replace: vi.fn(),
+  }),
   useSearchParams: () => new URLSearchParams(),
   usePathname: () => "/head/report/11111111-1111-4111-8111-111111111111",
 }));
@@ -37,7 +42,9 @@ const SESSION: SessionState = {
 function Screen(): JSX.Element {
   const [address, setAddress] = useState(() => new URLSearchParams());
   useEffect(() => {
-    router.open = (href) => setAddress(new URL(href, "https://app.test").searchParams);
+    router.open = (href) => {
+      setAddress(new URL(href, "https://app.test").searchParams);
+    };
   }, []);
   return (
     <KeyboardCommandsProvider>

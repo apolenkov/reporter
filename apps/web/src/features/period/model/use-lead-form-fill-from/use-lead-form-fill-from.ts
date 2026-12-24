@@ -46,7 +46,9 @@ function useFillFromConfirmation(
       setPendingInput(null);
       if (input !== null) void fillFrom(input).catch(() => undefined);
     },
-    cancelPendingFillFrom: () => setPendingInput(null),
+    cancelPendingFillFrom: () => {
+      setPendingInput(null);
+    },
   };
 }
 

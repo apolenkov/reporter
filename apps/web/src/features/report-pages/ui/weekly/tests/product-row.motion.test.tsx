@@ -218,7 +218,9 @@ describe("ProductRow public report scope navigation", () => {
     ]);
 
     fireEvent.click(expectDefined(leadToggles()[1]));
-    act(() => requestJumpTarget(`report-lead-${AUTHOR_ID_A}`));
+    act(() => {
+      requestJumpTarget(`report-lead-${AUTHOR_ID_A}`);
+    });
     expect(leadToggles().map((toggle) => toggle.getAttribute("aria-expanded"))).toEqual([
       "false",
       "true",

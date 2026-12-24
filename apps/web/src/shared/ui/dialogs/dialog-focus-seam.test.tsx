@@ -40,12 +40,16 @@ describe("Dialog focus seam", () => {
     rerender(<PrimitiveHarness open={true} preventOpenFocus={false} />);
     screen.getByRole("button", { name: "Inside dialog" }).focus();
     rerender(<PrimitiveHarness open={false} preventOpenFocus={false} />);
-    await vi.waitFor(() => expect(firstTrigger).toHaveFocus());
+    await vi.waitFor(() => {
+      expect(firstTrigger).toHaveFocus();
+    });
 
     secondTrigger.focus();
     rerender(<PrimitiveHarness open={true} preventOpenFocus={true} />);
     screen.getByRole("button", { name: "Inside dialog" }).focus();
     rerender(<PrimitiveHarness open={false} preventOpenFocus={true} />);
-    await vi.waitFor(() => expect(secondTrigger).toHaveFocus());
+    await vi.waitFor(() => {
+      expect(secondTrigger).toHaveFocus();
+    });
   });
 });

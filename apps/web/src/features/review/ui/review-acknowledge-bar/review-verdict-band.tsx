@@ -22,7 +22,9 @@ function SectionAuthorLink({
     <Button
       type="button"
       variant="bare"
-      onClick={() => onNavigate(sectionId)}
+      onClick={() => {
+        onNavigate(sectionId);
+      }}
       className="min-h-[var(--touch-target-min)] rounded-[var(--radius-sm)] text-left text-compact font-semibold text-[var(--color-primary)] underline-offset-4 hover:underline"
     >
       {authorName}

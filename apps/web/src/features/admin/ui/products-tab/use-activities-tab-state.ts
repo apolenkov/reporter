@@ -61,7 +61,9 @@ function useActivityDialog() {
     form,
     setForm,
     reloadKey,
-    closeDialog: () => setShowDialog(false),
+    closeDialog: () => {
+      setShowDialog(false);
+    },
     applyFreshActivity: (activity: ProjectActivity) => {
       setEditingActivity(activity);
       setForm(formFromActivity(activity));
@@ -83,7 +85,9 @@ function useActivityFilters(activities: readonly ProjectActivity[]) {
   return {
     localSearch,
     isFiltering: needle !== "",
-    setLocalSearch: (next: string) => url.setFilter("search", next),
+    setLocalSearch: (next: string) => {
+      url.setFilter("search", next);
+    },
     activeActivities: filtered.filter((a) => !a.archived),
     archivedActivities: filtered.filter((a) => a.archived),
   };
@@ -93,7 +97,9 @@ function useActivityExpansion() {
   const [expandedId, setExpandedId] = useState<string | null>(null);
   return {
     expandedId,
-    toggleExpand: (id: string) => setExpandedId((current) => (current === id ? null : id)),
+    toggleExpand: (id: string) => {
+      setExpandedId((current) => (current === id ? null : id));
+    },
   };
 }
 
@@ -110,6 +116,12 @@ function restoreActivity(archiveMut: ArchiveMutation, activity: ProjectActivity)
   });
 }
 
+function archiveRestorer(archiveMut: ArchiveMutation): (activity: ProjectActivity) => void {
+  return (activity) => {
+    restoreActivity(archiveMut, activity);
+  };
+}
+
 function useActivityArchive(archiveMut: ArchiveMutation) {
   const [pendingArchive, setPendingArchive] = useState<ProjectActivity | null>(null);
   const archiveTriggerRef = useRef<HTMLElement | null>(null);
@@ -121,7 +133,9 @@ function useActivityArchive(archiveMut: ArchiveMutation) {
       archiveTriggerRef.current = trigger ?? null;
       setPendingArchive(activity);
     },
-    closeArchive: () => setPendingArchive(null),
+    closeArchive: () => {
+      setPendingArchive(null);
+    },
     confirmArchive: () => {
       if (!pendingArchive) return;
       archiveMut.mutate(
@@ -130,10 +144,12 @@ function useActivityArchive(archiveMut: ArchiveMutation) {
           archived: true,
           ...expectedUpdatedAtField(pendingArchive.updatedAt?.toISOString()),
         },
-        closeWhenSettled(() => setPendingArchive(null)),
+        closeWhenSettled(() => {
+          setPendingArchive(null);
+        }),
       );
     },
-    handleRestore: (activity: ProjectActivity) => restoreActivity(archiveMut, activity),
+    handleRestore: archiveRestorer(archiveMut),
   };
 }
 
@@ -248,6 +264,20 @@ function resetSaving({ createMut, updateMut }: ActivityMutations) {
   updateMut.reset();
 }
 
+// Command factories: bind the current render's state so the hook below stays
+// inside the per-function line budget with one-line entries.
+function savingResetter(mutations: ActivityMutations): () => void {
+  return () => {
+    resetSaving(mutations);
+  };
+}
+
+function saveDispatcher(dialog: ActivityDialog, mutations: ActivityMutations): () => void {
+  return () => {
+    saveActivity(dialog, mutations);
+  };
+}
+
 function savingState(dialog: ActivityDialog, { createMut, updateMut }: ActivityMutations) {
   const error = dialog.editingActivity ? updateMut.error : createMut.error;
   return { error, isSaving: createMut.isPending || updateMut.isPending };
@@ -265,14 +295,14 @@ export function useActivitiesTabState(): ActivitiesTabState {
   const saving = savingState(dialog, mutations);
   return {
     ...dialog,
-    ...dialogActionsWithReset(dialog, () => resetSaving(mutations)),
+    ...dialogActionsWithReset(dialog, savingResetter(mutations)),
     ...filters,
     ...expansion,
     ...archive,
     ...listState(activitiesQuery),
     recordChanged: isRecordChangedError(updateMut.error),
-    showLatest: () => loadLatest(dialog, activitiesQuery, () => updateMut.reset()),
-    handleSave: () => saveActivity(dialog, mutations),
+    showLatest: () => loadLatest(dialog, activitiesQuery, updateMut.reset),
+    handleSave: saveDispatcher(dialog, mutations),
     // groupId is a required uuid on the wire — an empty picker must not submit.
     canSave: dialog.form.name.trim().length > 0 && dialog.form.groupId !== null,
     isSaving: saving.isSaving,

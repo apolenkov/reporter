@@ -105,7 +105,9 @@ function useDispatchPending() {
   const trpc = useTRPC();
   return useMutation(
     trpc.reminders.dispatchPending.mutationOptions({
-      onSuccess: (result) => toastDispatchOutcome(result, t),
+      onSuccess: (result) => {
+        toastDispatchOutcome(result, t);
+      },
       onError: toastMutationError(t("alert.sendFailed")),
     }),
   );
@@ -156,7 +158,9 @@ export function AlertBar({ pendingLeads, reportId, ruleId }: AlertBarProps): JSX
       <SendReminderButton
         ruleId={ruleId}
         busy={dispatchMut.isPending}
-        onSend={(activeRuleId) => dispatchMut.mutate({ reportId, ruleId: activeRuleId })}
+        onSend={(activeRuleId) => {
+          dispatchMut.mutate({ reportId, ruleId: activeRuleId });
+        }}
       />
       {!ruleId && <ConfigureRemindersLink />}
     </div>

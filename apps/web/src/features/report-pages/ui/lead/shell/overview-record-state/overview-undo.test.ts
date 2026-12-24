@@ -12,10 +12,12 @@ describe.each(["record", "next step", "risk", "decision"])("Undo after deleting 
     ["editing", "Cannot undo while the editor is open. Save or discard the changes first."],
     ["reply", "Can’t undo while its discussion has an unsent reply. Send or clear it first."],
     ["changed", "Can’t undo: this work changed after that."],
-  ] as const)("refuses %s", (guard, message) =>
-    expect(undoRefusal({ ...clear, [guard]: true })).toBe(message),
-  );
-  it("permits an unchanged confirmed object", () => expect(undoRefusal(clear)).toBeNull());
+  ] as const)("refuses %s", (guard, message) => {
+    expect(undoRefusal({ ...clear, [guard]: true })).toBe(message);
+  });
+  it("permits an unchanged confirmed object", () => {
+    expect(undoRefusal(clear)).toBeNull();
+  });
 });
 
 describe("Undo of an answer or move", () => {

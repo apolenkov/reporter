@@ -127,12 +127,12 @@ describe("UsersTab — group change confirmation", () => {
 
     await user.click(within(confirm).getByRole("button", { name: /change group/i }));
 
-    await waitFor(() =>
+    await waitFor(() => {
       expect(saveUser.mutationFn).toHaveBeenCalledWith(
         expect.objectContaining({ reportingGroupId: "g2", id: USER.id }),
         expect.anything(),
-      ),
-    );
+      );
+    });
   });
 
   it("gives the nested confirmation exclusive Tab and first-Escape ownership", async () => {
@@ -161,7 +161,9 @@ describe("UsersTab — group change confirmation", () => {
     const confirm = within(confirmation).getByRole("button", {
       name: /change group/i,
     });
-    await waitFor(() => expect(cancel).toHaveFocus());
+    await waitFor(() => {
+      expect(cancel).toHaveFocus();
+    });
     expect(saveUser.mutationFn).not.toHaveBeenCalled();
 
     await user.tab();
@@ -217,7 +219,7 @@ describe("UsersTab — group change confirmation", () => {
     });
     await user.click(within(confirm).getByRole("button", { name: /change group/i }));
 
-    await waitFor(() =>
+    await waitFor(() => {
       expect(saveUser.mutationFn).toHaveBeenCalledWith(
         expect.objectContaining({
           id: viewer.id,
@@ -225,8 +227,8 @@ describe("UsersTab — group change confirmation", () => {
           reportingGroupId: GROUP.id,
         }),
         expect.anything(),
-      ),
-    );
+      );
+    });
   });
 
   it("does not choose an archived group when a new user switches roles", async () => {
@@ -309,7 +311,9 @@ describe("UsersTab — focus management", () => {
     fireEvent.click(screen.getByRole("button", { name: /^cancel$/i }));
 
     expect(screen.queryByTestId("crud-sheet")).not.toBeInTheDocument();
-    await waitFor(() => expect(addBtn).toHaveFocus());
+    await waitFor(() => {
+      expect(addBtn).toHaveFocus();
+    });
   });
 
   it("focus returns to the trigger button after the dialog closes via Escape", async () => {
@@ -321,7 +325,9 @@ describe("UsersTab — focus management", () => {
     fireEvent.keyDown(document, { key: "Escape" });
 
     expect(screen.queryByTestId("crud-sheet")).not.toBeInTheDocument();
-    await waitFor(() => expect(addBtn).toHaveFocus());
+    await waitFor(() => {
+      expect(addBtn).toHaveFocus();
+    });
   });
 });
 
@@ -354,7 +360,9 @@ describe("UsersTab — delete modal focus management", () => {
     fireEvent.keyDown(document, { key: "Escape" });
 
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
-    await waitFor(() => expect(document.activeElement).toBe(trigger));
+    await waitFor(() => {
+      expect(document.activeElement).toBe(trigger);
+    });
   });
 
   it("closes on backdrop click and restores focus to the overflow trigger", async () => {
@@ -368,7 +376,9 @@ describe("UsersTab — delete modal focus management", () => {
     await userEvent.click(backdrop);
 
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
-    await waitFor(() => expect(document.activeElement).toBe(trigger));
+    await waitFor(() => {
+      expect(document.activeElement).toBe(trigger);
+    });
   });
 
   it("does NOT close when clicking inside the modal (stopPropagation)", async () => {
@@ -424,7 +434,9 @@ describe("UsersTab — delete modal focus management", () => {
     const dialog = screen.getByRole("alertdialog");
     const confirm = within(dialog).getByRole("button", { name: /^delete$/i });
     const cancel = within(dialog).getByRole("button", { name: /^cancel$/i });
-    await waitFor(() => expect(confirm).toBeDisabled());
+    await waitFor(() => {
+      expect(confirm).toBeDisabled();
+    });
     expect(cancel).toBeDisabled();
 
     fireEvent.keyDown(document, { key: "Escape" });
@@ -443,11 +455,17 @@ describe("UsersTab — delete modal focus management", () => {
     expect(deleteUser.mutationFn).toHaveBeenCalledOnce();
     expect(deleteUser.mutationFn).toHaveBeenCalledWith({ userId: USER.id }, expect.anything());
 
-    act(() => deferred.resolve(undefined));
+    act(() => {
+      deferred.resolve(undefined);
+    });
 
-    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    });
     expect(toast.success).toHaveBeenCalledWith("User deleted");
-    await waitFor(() => expect(document.activeElement).toBe(trigger));
+    await waitFor(() => {
+      expect(document.activeElement).toBe(trigger);
+    });
   });
 
   it("closes the delete confirmation and keeps the error toast after a failed deletion", async () => {
@@ -459,12 +477,18 @@ describe("UsersTab — delete modal focus management", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /^delete$/i }));
 
-    await waitFor(() => expect(deleteUser.mutationFn).toHaveBeenCalledOnce());
+    await waitFor(() => {
+      expect(deleteUser.mutationFn).toHaveBeenCalledOnce();
+    });
     expect(screen.getByRole("alertdialog")).toBeInTheDocument();
 
-    act(() => deferred.reject(new Error("delete failed")));
+    act(() => {
+      deferred.reject(new Error("delete failed"));
+    });
 
-    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    });
     expect(toast.error).toHaveBeenCalledWith(
       "Could not delete the user: Something went wrong. Try again.",
     );
@@ -482,10 +506,10 @@ describe("UsersTab — delete modal focus management", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /^delete$/i }));
 
-    await waitFor(() =>
+    await waitFor(() => {
       expect(toast.error).toHaveBeenCalledWith(
         "Could not delete the user: you cannot delete your own account",
-      ),
-    );
+      );
+    });
   });
 });

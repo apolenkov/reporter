@@ -60,8 +60,9 @@ function useArchivePeriodVisibility({
     selectedPeriodId !== null && archiveToggle?.periodId === selectedPeriodId
       ? archiveToggle.value
       : selectedHistoryPeriod?.archived === true;
-  const setShowArchivePeriods = (next: boolean) =>
+  const setShowArchivePeriods = (next: boolean) => {
     setArchiveToggle({ periodId: selectedPeriodId ?? "", value: next });
+  };
 
   return { selectedPeriodId, showArchivePeriods, setShowArchivePeriods };
 }

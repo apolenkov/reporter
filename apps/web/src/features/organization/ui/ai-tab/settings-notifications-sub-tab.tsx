@@ -39,7 +39,9 @@ function NotificationFromEmailField({
         placeholder={t("notifications.fromEmailPlaceholder")}
         value={value}
         aria-invalid={!isValid}
-        onChange={(e) => onChange(e.target.value === "" ? null : e.target.value)}
+        onChange={(e) => {
+          onChange(e.target.value === "" ? null : e.target.value);
+        }}
       />
     </Field>
   );
@@ -142,6 +144,16 @@ function differs(next: NotificationPayload, saved: NotificationPayload): boolean
   );
 }
 
+// Binds Save to the mutation and the payload computed on this render.
+function savedMutator<Variables>(
+  mutate: (variables: Variables) => void,
+  variables: Variables,
+): () => void {
+  return () => {
+    mutate(variables);
+  };
+}
+
 function useNotificationsForm(
   serverSettings: AppSettings,
   onDirtyChange: ((dirty: boolean) => void) | undefined,
@@ -168,13 +180,39 @@ function useNotificationsForm(
       setShowSaved(false);
       setDraft({ ...draft, ...next });
     },
-    save: () => updateSettingsMut.mutate(payload),
+    save: savedMutator(updateSettingsMut.mutate, payload),
   };
 }
 
 interface NotificationsSubTabProps {
   readonly serverSettings: AppSettings;
   readonly onDirtyChange?: (dirty: boolean) => void;
+}
+
+interface NotificationFieldsProps {
+  readonly form: ReturnType<typeof useNotificationsForm>;
+  readonly isValidEmail: boolean;
+}
+
+// The two editable settings; each wraps its field value into a draft patch.
+function NotificationFields({ form, isValidEmail }: NotificationFieldsProps): JSX.Element {
+  return (
+    <>
+      <NotificationFromEmailField
+        value={form.draft.notificationFromEmail ?? ""}
+        isValid={isValidEmail}
+        onChange={(notificationFromEmail) => {
+          form.change({ notificationFromEmail });
+        }}
+      />
+      <NotificationReturnedSectionToggle
+        checked={form.draft.notifyLeadOnReturnedSection}
+        onChange={(notifyLeadOnReturnedSection) => {
+          form.change({ notifyLeadOnReturnedSection });
+        }}
+      />
+    </>
+  );
 }
 
 export function NotificationsSubTab({
@@ -187,15 +225,7 @@ export function NotificationsSubTab({
   return (
     <fieldset disabled={isSaving} className="min-w-0 max-w-lg space-y-5">
       <p className="text-sm text-[var(--color-muted-foreground)]">{t("notifications.intro")}</p>
-      <NotificationFromEmailField
-        value={form.draft.notificationFromEmail ?? ""}
-        isValid={isValidEmail}
-        onChange={(notificationFromEmail) => form.change({ notificationFromEmail })}
-      />
-      <NotificationReturnedSectionToggle
-        checked={form.draft.notifyLeadOnReturnedSection}
-        onChange={(notifyLeadOnReturnedSection) => form.change({ notifyLeadOnReturnedSection })}
-      />
+      <NotificationFields form={form} isValidEmail={isValidEmail} />
       <NotificationSaveRow
         onSave={form.save}
         isSaving={isSaving}

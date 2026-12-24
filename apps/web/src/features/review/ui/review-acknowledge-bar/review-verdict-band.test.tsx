@@ -61,7 +61,12 @@ function Harness({
   return (
     <>
       {/* Stands in for a refetch that drops a row without the reviewer acting. */}
-      <button type="button" onClick={() => setSections((c) => c.slice(1))}>
+      <button
+        type="button"
+        onClick={() => {
+          setSections((c) => c.slice(1));
+        }}
+      >
         Refetch
       </button>
       <ReviewVerdictBand
@@ -146,7 +151,9 @@ describe("ReviewVerdictBand", () => {
     await requestChangesFor("Ada Lovelace");
 
     const band = await screen.findByRole("region", { name: "Section reviews" });
-    await waitFor(() => expect(band).toHaveFocus());
+    await waitFor(() => {
+      expect(band).toHaveFocus();
+    });
     expect(within(band).getByText("No submitted sections left to review.")).toBeInTheDocument();
   });
 

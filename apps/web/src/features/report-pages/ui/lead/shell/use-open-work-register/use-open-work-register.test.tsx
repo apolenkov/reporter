@@ -57,8 +57,12 @@ describe("useOpenWorkRegister", () => {
     );
     const { result } = renderHook(() => useOpenWorkRegister(TARGET_REPORT_ID, []), { wrapper });
 
-    await waitFor(() => expect(query).toHaveBeenCalledTimes(2));
-    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    await waitFor(() => {
+      expect(query).toHaveBeenCalledTimes(2);
+    });
+    await waitFor(() => {
+      expect(result.current.isLoading).toBe(false);
+    });
     expect(result.current.openItems).toHaveLength(1);
     expect(result.current.openItems[0]?.occurrence.item.stableId).toBe(STABLE_ID);
     expect(result.current.terminalItems).toEqual([]);

@@ -199,7 +199,9 @@ export function HeadReportShell({ reportId, mode, authorId }: HeadReportShellPro
       mode={mode}
       authorId={authorId}
       reviewIntent={urlState.reviewIntent}
-      onReviewModeChange={(next) => urlState.setReviewIntent(next === "review")}
+      onReviewModeChange={(next) => {
+        urlState.setReviewIntent(next === "review");
+      }}
       onNavigateAuthor={urlState.navigateAuthor}
       displayed={view.displayed}
       isLoading={view.isLoading}

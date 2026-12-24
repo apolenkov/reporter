@@ -193,7 +193,9 @@ it("matches Head priority order across Last, This, and Next week on Step 2, afte
   await user.click(screen.getByRole("button", { name: "Current work: Edit text, This week" }));
   const inlineEditor = await screen.findByRole("textbox", { name: "Edit item text" });
   await user.type(inlineEditor, " updated{Enter}");
-  await waitFor(() => expect(saveDraft).toHaveBeenCalledOnce());
+  await waitFor(() => {
+    expect(saveDraft).toHaveBeenCalledOnce();
+  });
   expect(laneRowTexts(step2Payments, "current")[0]).toContain("Second current work");
   expect(laneRowTexts(step2Payments, "current")[1]).toContain("Current work updated");
 
@@ -267,9 +269,9 @@ it("preserves priorityRank order after Step 1 carry and after moving an item bet
   const carryStep = await screen.findByTestId("guided-carry-step");
   await user.click(within(carryStep).getByRole("button", { name: "This week for all" }));
   await user.click(within(carryStep).getByRole("button", { name: "Apply" }));
-  await waitFor(() =>
-    expect(within(carryStep).getByTestId("guided-carried-summary")).toBeVisible(),
-  );
+  await waitFor(() => {
+    expect(within(carryStep).getByTestId("guided-carried-summary")).toBeVisible();
+  });
 
   // Step 2: Top-priority carried plan floats to the top, ahead of Current work and Unranked carried plan.
   await user.click(screen.getByRole("button", { name: "Continue to this and next week" }));
@@ -282,7 +284,9 @@ it("preserves priorityRank order after Step 1 carry and after moving an item bet
   // Move Top-priority carried plan to Next week and verify it floats to the top of Next week too.
   saveDraft.mockClear();
   await user.click(await openMoveMenu("Top-priority carried plan", "next week"));
-  await waitFor(() => expect(saveDraft).toHaveBeenCalledOnce());
+  await waitFor(() => {
+    expect(saveDraft).toHaveBeenCalledOnce();
+  });
   expect(laneRowTexts(step2Payments, "next")[0]).toContain("Top-priority carried plan");
   expect(laneRowTexts(step2Payments, "next")[1]).toContain("Next work");
 

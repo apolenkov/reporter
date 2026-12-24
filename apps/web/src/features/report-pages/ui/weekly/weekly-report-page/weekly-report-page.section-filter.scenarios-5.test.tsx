@@ -104,9 +104,9 @@ describe("WeeklyReportPage — mark-only draft co-owner delivery — 1", () => {
         }),
         { scope: "lead" },
       );
-      await waitFor(() =>
-        expect(screen.queryByTestId("weekly-report-skeleton")).not.toBeInTheDocument(),
-      );
+      await waitFor(() => {
+        expect(screen.queryByTestId("weekly-report-skeleton")).not.toBeInTheDocument();
+      });
       expect(screen.getByRole("button", { name: "Submitted only" })).toBeInTheDocument();
       await showAllSections();
       // A product with a mark and no record waits among the quiet ones.

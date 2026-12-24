@@ -190,9 +190,9 @@ function AcknowledgeGroupControl(props: AcknowledgeGroupControlProps) {
         rosterLoading={state.rosterLoading}
         pending={state.ackMut.isPending}
         t={t}
-        onAcknowledge={() =>
-          state.ackMut.mutate({ reportId: props.reportId, groupId: props.group.groupId })
-        }
+        onAcknowledge={() => {
+          state.ackMut.mutate({ reportId: props.reportId, groupId: props.group.groupId });
+        }}
       />
       <AcknowledgementRoster
         rosterUnavailable={state.rosterUnavailable}

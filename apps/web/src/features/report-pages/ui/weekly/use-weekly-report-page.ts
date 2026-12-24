@@ -1,9 +1,10 @@
-import { useQueryClient } from "@tanstack/react-query";
+import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { useContext, useMemo, useState } from "react";
 
 import { type AppTranslator, useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { SessionContext } from "../../../../shared/lib/auth/session-provider";
 import { invalidateReview } from "../../../../shared/lib/query/cache-keys";
+import type { TRPCProxy } from "../../../../shared/lib/trpc/trpc";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
 import type { ReviewMode, SubmissionFilter } from "../../../review";
 import { isSubmittedReviewableSection } from "../../../review";
@@ -99,6 +100,13 @@ function useSessionViewer() {
   };
 }
 
+// A refetch command bound to the review cache keys this view notifies about.
+function reviewRefresher(qc: QueryClient, trpc: TRPCProxy): () => void {
+  return () => {
+    invalidateReview(qc, trpc);
+  };
+}
+
 // Mapper chain is expensive; omit `reviewMode` so a pure Read|Review toggle
 // reuses the same view-model instead of re-running the full derivation.
 function useWeeklyReportPageView(args: WeeklyReportPageViewArgs): WeeklyReportPageView | null {
@@ -115,7 +123,7 @@ function useWeeklyReportPageView(args: WeeklyReportPageViewArgs): WeeklyReportPa
       currentUserId,
       focusedAuthorId,
       submissionFilter,
-      onReviewMutated: () => invalidateReview(qc, trpc),
+      onReviewMutated: reviewRefresher(qc, trpc),
       locale,
     });
   }, [
@@ -157,10 +165,18 @@ function pageHandlers(args: ReadyStateArgs): WeeklyReportPageHandlers {
   return {
     setSubmissionFilter,
     setReviewMode,
-    publish: (onSuccess) => mutations.publish(view.reportId, onSuccess),
-    reopen: (onSuccess) => mutations.reopen(view.reportId, onSuccess),
-    archive: (onSuccess) => mutations.archive(view.reportId, onSuccess),
-    restore: () => mutations.restore(view.reportId),
+    publish: (onSuccess) => {
+      mutations.publish(view.reportId, onSuccess);
+    },
+    reopen: (onSuccess) => {
+      mutations.reopen(view.reportId, onSuccess);
+    },
+    archive: (onSuccess) => {
+      mutations.archive(view.reportId, onSuccess);
+    },
+    restore: () => {
+      mutations.restore(view.reportId);
+    },
     clearFailures: mutations.clearFailures,
   };
 }

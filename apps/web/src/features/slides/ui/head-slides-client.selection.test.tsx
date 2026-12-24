@@ -73,7 +73,9 @@ describe("HeadSlidesClient selected slide identity", () => {
 
     await refetch(report([SECTIONS.earlier, SECTIONS.first, SECTIONS.second, SECTIONS.third]));
 
-    await waitFor(() => expect(screen.getAllByTestId(/^slide-card-\d+$/u)).toHaveLength(4));
+    await waitFor(() => {
+      expect(screen.getAllByTestId(/^slide-card-\d+$/u)).toHaveLength(4);
+    });
     expect(selectedOwner()).toBe("Charlie L.");
   });
 
@@ -84,7 +86,9 @@ describe("HeadSlidesClient selected slide identity", () => {
 
     await refetch(report([SECTIONS.first, SECTIONS.third]));
 
-    await waitFor(() => expect(screen.getAllByTestId(/^slide-card-\d+$/u)).toHaveLength(2));
+    await waitFor(() => {
+      expect(screen.getAllByTestId(/^slide-card-\d+$/u)).toHaveLength(2);
+    });
     expect(selectedOwner()).toBe("Bravo L.");
     expect(screen.queryByText("No slides available")).not.toBeInTheDocument();
   });

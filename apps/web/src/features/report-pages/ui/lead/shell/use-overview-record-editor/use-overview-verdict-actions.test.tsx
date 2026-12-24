@@ -226,7 +226,9 @@ describe("useOverviewVerdictActions autosave handoff", () => {
   it("saves the dirty draft before a command instead of refusing it", async () => {
     const { hook, resolve, saveNow } = setup({
       initial: { dirty: true, canExecute: false },
-      save: (commit) => commit({ dirty: false, canExecute: true }),
+      save: (commit) => {
+        commit({ dirty: false, canExecute: true });
+      },
     });
 
     await expect(hook.result.current.onVerdict(overviewItem, "done")).resolves.toBeNull();
@@ -238,7 +240,9 @@ describe("useOverviewVerdictActions autosave handoff", () => {
   it("applies Done on a linked item and at once Done on one without an occurrence", async () => {
     const { hook, apply, resolve, saveNow } = setup({
       linked: { carriedOver: true },
-      save: (commit) => commit({ dirty: false, canExecute: true }),
+      save: (commit) => {
+        commit({ dirty: false, canExecute: true });
+      },
     });
     // No occurrence of this one in the selected week: it goes by the command.
     const second = {
@@ -257,7 +261,9 @@ describe("useOverviewVerdictActions autosave handoff", () => {
   it("shows the save failure instead of sending the command", async () => {
     const { hook, resolve } = setup({
       initial: { dirty: true, canExecute: false },
-      save: (commit) => commit({ autosaveState: "error" }),
+      save: (commit) => {
+        commit({ autosaveState: "error" });
+      },
     });
 
     await expect(hook.result.current.onVerdict(overviewItem, "done")).resolves.toMatch(/autosave/);
@@ -297,10 +303,10 @@ describe("useOverviewVerdictActions.onConfirmAll", () => {
     expect(apply).not.toHaveBeenCalled();
 
     commit({ pending: false });
-    return vi.waitFor(() =>
+    return vi.waitFor(() => {
       expect(apply).toHaveBeenCalledExactlyOnceWith({
         kind: "confirm-carried",
-      }),
-    );
+      });
+    });
   });
 });

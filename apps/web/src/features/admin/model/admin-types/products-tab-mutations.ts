@@ -20,8 +20,9 @@ export function useProductMutations(onSaved: () => void): ProductMutations {
   const t = useTranslations("adminCore");
   const trpc = useTRPC();
   const qc = useQueryClient();
-  const refusal = useRecordChangedRefusal(() => invalidateAdmin(qc, trpc));
-
+  const refusal = useRecordChangedRefusal(() => {
+    invalidateAdmin(qc, trpc);
+  });
   const saveProjectMut = useMutation(
     trpc.admin.saveProject.mutationOptions({
       onSuccess: () => {

@@ -76,7 +76,9 @@ const RULE_ID = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 function dispatchResult(result: ReminderDispatchResult): void {
   useMutationMock.mockImplementation(
     (options: { onSuccess: (value: ReminderDispatchResult) => void }) => ({
-      mutate: () => options.onSuccess(result),
+      mutate: () => {
+        options.onSuccess(result);
+      },
       isPending: false,
     }),
   );
@@ -370,7 +372,9 @@ it.each([
   document.cookie = "NEXT_LOCALE=en";
   mockRole("head");
   useMutationMock.mockImplementation((options: { onError: (error: Error) => void }) => ({
-    mutate: () => options.onError(new Error(message)),
+    mutate: () => {
+      options.onError(new Error(message));
+    },
     isPending: false,
   }));
   sendReminder();

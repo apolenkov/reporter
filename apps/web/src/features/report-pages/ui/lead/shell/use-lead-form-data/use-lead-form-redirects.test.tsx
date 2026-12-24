@@ -22,15 +22,15 @@ const source = {
 };
 
 function redirect(head = false) {
-  renderHook(() =>
+  renderHook(() => {
     useLeadFormRedirects({
       pinnedReportId: undefined,
       redirectToCanonical: true,
       isSlidesMode: false,
       activeReportId: "current-report",
       shouldRouteHeadLikeAwayFromLeadForm: head,
-    }),
-  );
+    });
+  });
   const href = navigation.replace.mock.calls[0]?.[0];
   if (!href) throw new Error("Expected a redirect");
   return new URL(href, "http://localhost");

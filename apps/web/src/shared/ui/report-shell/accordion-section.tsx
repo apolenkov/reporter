@@ -252,7 +252,9 @@ function useAccordionExpansion(
   const expanded = currentOverride ?? groupExpanded ?? defaultOpen;
   return {
     expanded,
-    toggleExpanded: () => setExpansion({ groupExpanded, openSignal, override: !expanded }),
+    toggleExpanded: () => {
+      setExpansion({ groupExpanded, openSignal, override: !expanded });
+    },
   };
 }
 

@@ -74,7 +74,9 @@ function PauseReasonForm({ preview, draft, onConfirm }: PauseReasonFormProps) {
         <PauseReasonActions
           canConfirm={draft.pauseReasonError === undefined}
           onCancel={draft.requestClose}
-          onConfirm={() => onConfirm(draft.trimmed)}
+          onConfirm={() => {
+            onConfirm(draft.trimmed);
+          }}
         />
       }
     >

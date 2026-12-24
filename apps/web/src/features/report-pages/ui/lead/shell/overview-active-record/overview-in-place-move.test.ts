@@ -63,7 +63,9 @@ function harness(type: "current" | "next") {
   } as unknown as ReadyEditor;
   const args = (item: StatusOverviewItem, target: "current" | "next") =>
     ({
-      whenIdle: (action: (editor: ReadyEditor) => void) => action(ready),
+      whenIdle: (action: (editor: ReadyEditor) => void) => {
+        action(ready);
+      },
       focusMoved: vi.fn(),
       section: store.section,
       item,

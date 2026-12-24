@@ -51,13 +51,16 @@ it.each(["Move", "Undo"] as const)(
         pausedReason: null,
       },
     };
-    const editOther = (text: string) =>
+    const editOther = (text: string) => {
       result.current.editor.draft.apply({
         kind: "item-patch",
         itemId: ACTIVITY_ITEM_ID,
         patch: { text },
       });
-    act(() => editOther("Earlier edit"));
+    };
+    act(() => {
+      editOther("Earlier edit");
+    });
     const { editor, undo } = result.current;
     const section = editor.draft.section;
     act(() => {
@@ -99,7 +102,9 @@ it.each(["Move", "Undo"] as const)(
     expect(error).toHaveBeenCalledWith(
       action === "Undo" ? "Undo was not confirmed." : "The save was not confirmed.",
     );
-    act(() => editOther("Edit after superseded write"));
+    act(() => {
+      editOther("Edit after superseded write");
+    });
     await act(async () => vi.advanceTimersByTimeAsync(5000));
     expect(h.calls.at(-1)?.items).toContainEqual(
       expect.objectContaining({

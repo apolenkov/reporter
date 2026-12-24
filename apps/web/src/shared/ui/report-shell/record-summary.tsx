@@ -38,7 +38,9 @@ function EditRecordButton<T extends SummaryRecord>({
     <Button
       variant="bare"
       type="button"
-      onClick={() => onEdit(record)}
+      onClick={() => {
+        onEdit(record);
+      }}
       aria-label={t("shared.feedback.editRecordAria", {
         kind:
           kind === "risk" ? t("shared.feedback.kinds.risk") : t("shared.feedback.kinds.decision"),
@@ -102,7 +104,9 @@ function CompleteDetailsButton<T extends SummaryRecord>({
       id={`finish-${kind}:${record.stableId ?? record.id}`}
       data-completion-field={completionField(kind, record.impact)}
       className="min-h-11 text-primary underline"
-      onClick={() => onEdit(record)}
+      onClick={() => {
+        onEdit(record);
+      }}
     >
       {t("shared.feedback.completeDetails")}
     </Button>

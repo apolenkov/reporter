@@ -70,21 +70,29 @@ describe.each(dialogs)("%s outcome", (_name, dialog) => {
   });
 
   it("explains a request that waits for the connection", () => {
-    onTestFinished(() => onlineManager.setOnline(true));
+    onTestFinished(() => {
+      onlineManager.setOnline(true);
+    });
     render(dialog({ isPending: true }));
-    act(() => onlineManager.setOnline(false));
+    act(() => {
+      onlineManager.setOnline(false);
+    });
 
     expect(screen.getByRole("status")).toHaveTextContent(
       "No connection. The action will run when the connection returns and can no longer be cancelled here.",
     );
     expect(screen.getByRole("button", { name: "Waiting for connection…" })).toBeDisabled();
 
-    act(() => onlineManager.setOnline(true));
+    act(() => {
+      onlineManager.setOnline(true);
+    });
     expect(screen.getByRole("status")).toHaveTextContent("Archiving…");
   });
 
   it("says nothing about the connection before the action is confirmed", () => {
-    onTestFinished(() => onlineManager.setOnline(true));
+    onTestFinished(() => {
+      onlineManager.setOnline(true);
+    });
     onlineManager.setOnline(false);
     render(dialog({}));
 

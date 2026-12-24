@@ -184,7 +184,9 @@ function clickEditableStageChip() {
     );
   });
   if (!chip) throw new Error("no editable stage chip rendered");
-  act(() => chip.click());
+  act(() => {
+    chip.click();
+  });
 }
 
 beforeEach(() => {
@@ -231,7 +233,9 @@ describe("lead-form draft: autosave cadence", () => {
     const retry = screen.getByRole("button", { name: "Retry saving draft" });
     expect(retry).toBeEnabled();
 
-    act(() => retry.click());
+    act(() => {
+      retry.click();
+    });
     await flush();
     expect(saveDraft).toHaveBeenCalledTimes(2);
     expect(saveDraft.mock.calls[1]?.[0]).toEqual(saveDraft.mock.calls[0]?.[0]);
@@ -273,9 +277,14 @@ describe("lead-form draft: autosave cadence", () => {
     await user.clear(firstDescription);
     await user.type(firstDescription, "Saved A");
     await user.click(screen.getByRole("button", { name: "Save item" }));
-    await vi.waitFor(() => expect(saveDraft).toHaveBeenCalledTimes(1), {
-      timeout: 7000,
-    });
+    await vi.waitFor(
+      () => {
+        expect(saveDraft).toHaveBeenCalledTimes(1);
+      },
+      {
+        timeout: 7000,
+      },
+    );
     expect(saveDraft.mock.calls[0]?.[0]).toMatchObject({
       version: 1,
       items: [{ text: "Saved A" }],
@@ -299,17 +308,26 @@ describe("lead-form draft: autosave cadence", () => {
     act(() => {
       resolveFirstSave(savedA);
     });
-    await vi.waitFor(() => expect(queryCount).toBeGreaterThanOrEqual(2));
+    await vi.waitFor(() => {
+      expect(queryCount).toBeGreaterThanOrEqual(2);
+    });
     expect(screen.getByText("Local B")).toBeInTheDocument();
     await act(() => {
       resolveRefetch(serverSection);
       return Promise.resolve();
     });
 
-    await vi.waitFor(() => expect(screen.getByText("Local B")).toBeInTheDocument());
-    await vi.waitFor(() => expect(saveDraft).toHaveBeenCalledTimes(2), {
-      timeout: 7000,
+    await vi.waitFor(() => {
+      expect(screen.getByText("Local B")).toBeInTheDocument();
     });
+    await vi.waitFor(
+      () => {
+        expect(saveDraft).toHaveBeenCalledTimes(2);
+      },
+      {
+        timeout: 7000,
+      },
+    );
     expect(saveDraft.mock.calls[1]?.[0]).toMatchObject({
       version: 2,
       items: [{ text: "Local B" }],
@@ -353,9 +371,14 @@ describe("lead-form draft: autosave cadence", () => {
     await user.clear(firstDescription);
     await user.type(firstDescription, "Saved A");
     await user.click(screen.getByRole("button", { name: "Save item" }));
-    await vi.waitFor(() => expect(saveDraft).toHaveBeenCalledTimes(1), {
-      timeout: 7000,
-    });
+    await vi.waitFor(
+      () => {
+        expect(saveDraft).toHaveBeenCalledTimes(1);
+      },
+      {
+        timeout: 7000,
+      },
+    );
 
     await user.click(screen.getByRole("button", { name: "Edit" }));
     const secondDescription = screen.getByRole("textbox", {
@@ -379,7 +402,9 @@ describe("lead-form draft: autosave cadence", () => {
     act(() => {
       resolveFirstSave(savedA);
     });
-    await vi.waitFor(() => expect(queryCount).toBeGreaterThanOrEqual(2));
+    await vi.waitFor(() => {
+      expect(queryCount).toBeGreaterThanOrEqual(2);
+    });
     await act(() => {
       resolveRefetch(external);
       return Promise.resolve();

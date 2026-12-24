@@ -73,8 +73,12 @@ describe("FillFromButton — confirmation focus restoration", () => {
         fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
       }
 
-      await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
-      await waitFor(() => expect(returnTarget).toHaveFocus());
+      await waitFor(() => {
+        expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+      });
+      await waitFor(() => {
+        expect(returnTarget).toHaveFocus();
+      });
       expect(onFillFrom).not.toHaveBeenCalled();
     },
   );
@@ -87,7 +91,9 @@ describe("FillFromButton — confirmation focus restoration", () => {
     rerender(<FillFromButton periods={[pastPeriod]} onFillFrom={onFillFrom} disabled={true} />);
     fireEvent.keyDown(document, { key: "Escape" });
 
-    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    });
     expect(primary).toBeDisabled();
     expect(primary).not.toHaveFocus();
     expect(
@@ -222,7 +228,9 @@ describe("FillFromButton — dropdown search resets on every close path", () => 
 
     fireEvent.click(screen.getByText(/Week 15/));
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
-    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    });
 
     expect(reopenAndReadSearch()).toBe("");
   });

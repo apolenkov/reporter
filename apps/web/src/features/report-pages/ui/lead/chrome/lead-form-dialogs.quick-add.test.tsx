@@ -34,7 +34,7 @@ vi.mock("../../../../period", () => ({
       <div role="dialog" aria-label="Decision quick add">
         <button
           type="button"
-          onClick={() =>
+          onClick={() => {
             onSave({
               id: "decision-new",
               productId: "product-a",
@@ -44,8 +44,8 @@ vi.mock("../../../../period", () => ({
               impact: "Impact",
               deadline: null,
               stageNames: ["Development"],
-            })
-          }
+            });
+          }}
         >
           Save mocked decision
         </button>
@@ -76,7 +76,7 @@ vi.mock("../../../../review", () => ({
       >
         <button
           type="button"
-          onClick={() =>
+          onClick={() => {
             onSave({
               id: "risk-new",
               productId: defaultProductId ?? "",
@@ -86,8 +86,8 @@ vi.mock("../../../../review", () => ({
               text: "Risk",
               impact: "Impact",
               mitigation: "Mitigation",
-            })
-          }
+            });
+          }}
         >
           Save mocked risk
         </button>
@@ -191,7 +191,9 @@ function Harness({
   const quickAdd: LeadFormDialogsQuickAdd = {
     quickAddItem,
     onQuickAddSave: vi.fn(),
-    onQuickAddCancel: () => setQuickAddItem(null),
+    onQuickAddCancel: () => {
+      setQuickAddItem(null);
+    },
     risksAddSignal,
     decisionsAddSignal,
     riskPrefill,
@@ -202,38 +204,73 @@ function Harness({
 
   return (
     <>
-      <button type="button" onClick={() => setIsSlidesMode(false)}>
+      <button
+        type="button"
+        onClick={() => {
+          setIsSlidesMode(false);
+        }}
+      >
         Overview
       </button>
-      <button type="button" onClick={() => setIsSlidesMode(true)}>
+      <button
+        type="button"
+        onClick={() => {
+          setIsSlidesMode(true);
+        }}
+      >
         Slides
       </button>
-      <button type="button" onClick={() => setQuickAddItem({ week: "current", seq: 1 })}>
+      <button
+        type="button"
+        onClick={() => {
+          setQuickAddItem({ week: "current", seq: 1 });
+        }}
+      >
         Add current item
       </button>
-      <button type="button" onClick={() => setQuickAddItem({ week: "next", seq: 1 })}>
+      <button
+        type="button"
+        onClick={() => {
+          setQuickAddItem({ week: "next", seq: 1 });
+        }}
+      >
         Add next item
       </button>
-      <button type="button" onClick={() => setRisksAddSignal((signal) => signal + 1)}>
+      <button
+        type="button"
+        onClick={() => {
+          setRisksAddSignal((signal) => signal + 1);
+        }}
+      >
         Add risk signal
       </button>
-      <button type="button" onClick={() => setDecisionsAddSignal((signal) => signal + 1)}>
+      <button
+        type="button"
+        onClick={() => {
+          setDecisionsAddSignal((signal) => signal + 1);
+        }}
+      >
         Add decision signal
       </button>
       <button
         type="button"
-        onClick={() =>
+        onClick={() => {
           setRiskPrefill((current) => ({
             signal: (current?.signal ?? 0) + 1,
             productId,
             stageNames: ["Development"],
             severity: "blocked",
-          }))
-        }
+          }));
+        }}
       >
         Add blocker prefill
       </button>
-      <button type="button" onClick={() => setRenderCount((count) => count + 1)}>
+      <button
+        type="button"
+        onClick={() => {
+          setRenderCount((count) => count + 1);
+        }}
+      >
         Unrelated render
       </button>
 

@@ -1,6 +1,14 @@
 "use client";
 
-import { type ComponentProps, type ComponentType, type JSX, useId, useState } from "react";
+import {
+  type ComponentProps,
+  type ComponentType,
+  type Dispatch,
+  type JSX,
+  type SetStateAction,
+  useId,
+  useState,
+} from "react";
 
 import { type AppTranslator, useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { useHydratedClient } from "../../../../shared/hooks/browser/use-hydrated-client";
@@ -160,6 +168,16 @@ interface ActivityRecordDetailsProps {
 }
 
 // Paper has no button to open a record, so printing shows every one of them.
+// Flips the disclosure from the value this render showed, as before.
+function disclosureToggle(
+  setExpanded: Dispatch<SetStateAction<boolean>>,
+  expanded: boolean,
+): () => void {
+  return () => {
+    setExpanded(!expanded);
+  };
+}
+
 export function ActivityRecordDetails({
   card,
   review,
@@ -182,7 +200,7 @@ export function ActivityRecordDetails({
         hydrated={hydrated}
         expanded={expanded}
         showDetails={showDetails}
-        onToggle={() => setExpanded(!expanded)}
+        onToggle={disclosureToggle(setExpanded, expanded)}
       />
       <div id={id} hidden={!showDetails} className="col-span-full min-w-0">
         {showDetails ? <ActivityRecords card={card} review={review} Row={Row} /> : null}

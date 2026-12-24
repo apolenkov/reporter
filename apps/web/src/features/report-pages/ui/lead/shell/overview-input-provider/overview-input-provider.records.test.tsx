@@ -37,8 +37,20 @@ function Composer({ reportId }: { readonly reportId: string }) {
   const [state, setState] = useRetainedOverviewState("record", reportId);
   return (
     <>
-      <button onClick={() => setState(initialState(reportId))}>Open</button>
-      <button onClick={() => setState(null)}>Close</button>
+      <button
+        onClick={() => {
+          setState(initialState(reportId));
+        }}
+      >
+        Open
+      </button>
+      <button
+        onClick={() => {
+          setState(null);
+        }}
+      >
+        Close
+      </button>
       {state ? (
         <>
           <span>{state.identity.stableId}</span>

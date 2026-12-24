@@ -98,17 +98,19 @@ describe("LeadStatusOverview unavailable state", () => {
     const answer = Promise.withResolvers<unknown>();
     const queryClient = renderUnavailableOverview(refusal("NOT_FOUND", 404), () => answer.promise);
 
-    await waitFor(() =>
+    await waitFor(() => {
       expect(
         queryClient
           .getQueryCache()
           .getAll()
           .some((query) => query.state.status === "error"),
-      ).toBe(true),
-    );
+      ).toBe(true);
+    });
     expect(screen.queryByRole("heading", { name: "Report not found" })).toBeNull();
 
-    act(() => answer.resolve({ reportId: REPORT_ID }));
+    act(() => {
+      answer.resolve({ reportId: REPORT_ID });
+    });
     expect(
       await screen.findByRole("heading", { level: 1, name: "Report section unavailable" }),
     ).toBeVisible();

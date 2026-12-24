@@ -282,7 +282,9 @@ describe("PauseReasonDialog — a11y (dialog-listbox-a11y)", () => {
     const pause = screen.getByRole("button", { name: "Pause" });
 
     await userEvent.type(reason, "blocked upstream");
-    act(() => pause.focus());
+    act(() => {
+      pause.focus();
+    });
 
     await userEvent.tab();
     expect(screen.getByRole("button", { name: "Close" })).toHaveFocus();
@@ -297,14 +299,22 @@ describe("PauseReasonDialog — a11y (dialog-listbox-a11y)", () => {
       const [open, setOpen] = useState(false);
       return (
         <>
-          <button type="button" data-testid="trigger" onClick={() => setOpen(true)}>
+          <button
+            type="button"
+            data-testid="trigger"
+            onClick={() => {
+              setOpen(true);
+            }}
+          >
             Pause
           </button>
           <PauseReasonDialog
             open={open}
             preview="Implement CI pipeline"
             onConfirm={vi.fn()}
-            onCancel={() => setOpen(false)}
+            onCancel={() => {
+              setOpen(false);
+            }}
           />
         </>
       );
@@ -321,7 +331,9 @@ describe("PauseReasonDialog — a11y (dialog-listbox-a11y)", () => {
 
     fireEvent.keyDown(document, { key: "Escape" });
 
-    await waitFor(() => expect(trigger).toHaveFocus());
+    await waitFor(() => {
+      expect(trigger).toHaveFocus();
+    });
   });
 
   it.each(["Escape", "backdrop", "Cancel"] as const)(

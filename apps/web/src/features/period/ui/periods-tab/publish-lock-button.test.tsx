@@ -252,7 +252,9 @@ describe("PublishLockButton", () => {
   });
 
   describe("focus after publishing", () => {
-    const succeeds = (onSuccess: () => void) => onSuccess();
+    const succeeds = (onSuccess: () => void) => {
+      onSuccess();
+    };
     const fails = () => undefined;
     const renderStatus = (
       periodStatus: "open" | "published",
@@ -351,7 +353,9 @@ describe("PublishLockButton", () => {
   });
 
   describe("focus after reopening", () => {
-    const succeeds = (onSuccess: () => void) => onSuccess();
+    const succeeds = (onSuccess: () => void) => {
+      onSuccess();
+    };
     const renderStatus = (
       periodStatus: "open" | "published",
       canPublish: boolean,
@@ -386,7 +390,9 @@ describe("PublishLockButton", () => {
       main.id = "main-content";
       main.tabIndex = -1;
       document.body.append(main);
-      onTestFinished(() => main.remove());
+      onTestFinished(() => {
+        main.remove();
+      });
       const { rerender } = render(renderStatus("published", true));
       await confirmReopen();
 

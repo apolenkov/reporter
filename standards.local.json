@@ -4,7 +4,6 @@
   "eslint": {
     "@typescript-eslint/ban-ts-comment:apps/web/**": "The repository is stricter: ts-check comments are banned too.",
     "@typescript-eslint/ban-ts-comment:packages/ui/**": "The repository is stricter: ts-check comments are banned too.",
-    "@typescript-eslint/no-confusing-void-expression:apps/web/**": "Arrow shorthands that return void, allowed by the repository option; braces come with the screen redesign.",
     "@typescript-eslint/no-floating-promises:apps/web/**": "The repository is stricter: no call is exempt, node:test included.",
     "@typescript-eslint/no-floating-promises:packages/ui/**": "The repository is stricter: no call is exempt, node:test included.",
     "max-params:apps/api/src/infrastructure/bullmq/email-reminder/email-reminder.processor.ts": "1 NestJS injection constructor, which the repository rule does not limit; stays while NestJS injects by position.",

@@ -44,7 +44,13 @@ function createItemRenderer({
       onDelete={handlers.handleDelete}
       onMarkComplete={props.onMarkComplete}
       onMoveToNextWeek={props.onMoveToNextWeek}
-      {...(props.onPauseItem && !props.readOnly ? { onPause: () => pause.request(item) } : {})}
+      {...(props.onPauseItem && !props.readOnly
+        ? {
+            onPause: () => {
+              pause.request(item);
+            },
+          }
+        : {})}
     />
   );
 }
@@ -70,7 +76,9 @@ function CurrentWeekEmptyState({
         !readOnly && (
           <AddItemButton
             defaultProduct={defaultProduct}
-            onAdd={(productId) => onCreate({ productId })}
+            onAdd={(productId) => {
+              onCreate({ productId });
+            }}
           />
         )
       }

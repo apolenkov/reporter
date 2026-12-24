@@ -25,7 +25,9 @@ afterEach(() => vi.clearAllMocks());
 describe("useSaveFailureNotice", () => {
   it("raises one persistent Retry notice while autosave has failed", () => {
     const failed = autosave("error");
-    renderHook(() => useSaveFailureNotice(failed, true));
+    renderHook(() => {
+      useSaveFailureNotice(failed, true);
+    });
     expect(toast.error).toHaveBeenCalledTimes(1);
     const [message, options] = vi.mocked(toast.error).mock.calls[0] ?? [];
     expect(message).toBe("Draft not saved");
@@ -42,15 +44,22 @@ describe("useSaveFailureNotice", () => {
   });
 
   it("dismisses the notice once the draft saves again", () => {
-    const { rerender } = renderHook(({ snapshot }) => useSaveFailureNotice(snapshot, true), {
-      initialProps: { snapshot: autosave("error") },
-    });
+    const { rerender } = renderHook(
+      ({ snapshot }) => {
+        useSaveFailureNotice(snapshot, true);
+      },
+      {
+        initialProps: { snapshot: autosave("error") },
+      },
+    );
     rerender({ snapshot: autosave("saved") });
     expect(toast.dismiss).toHaveBeenCalledWith(SAVE_FAILURE_TOAST_ID);
   });
 
   it("stays silent where the draft is not editable", () => {
-    renderHook(() => useSaveFailureNotice(autosave("error"), false));
+    renderHook(() => {
+      useSaveFailureNotice(autosave("error"), false);
+    });
     expect(toast.error).not.toHaveBeenCalled();
   });
 });

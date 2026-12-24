@@ -1,12 +1,18 @@
 import { vi } from "vitest";
 vi.mock("sonner", () => ({
   toast: {
-    success: (...args: unknown[]) => toastSuccess(...args),
-    error: (...args: unknown[]) => toastError(...args),
+    success: (...args: unknown[]) => {
+      toastSuccess(...args);
+    },
+    error: (...args: unknown[]) => {
+      toastError(...args);
+    },
   },
 }));
 vi.mock("../../../../shared/lib/query/cache-keys", () => ({
-  invalidateReview: (...args: unknown[]) => invalidateReviewMock(...args),
+  invalidateReview: (...args: unknown[]) => {
+    invalidateReviewMock(...args);
+  },
 }));
 // @vitest-environment jsdom
 // @vitest-environment jsdom

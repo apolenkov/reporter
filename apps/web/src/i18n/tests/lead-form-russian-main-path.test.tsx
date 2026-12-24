@@ -66,9 +66,9 @@ it("runs the Russian main path: carry, entry and preview", async () => {
   await user.click(within(destination).getByRole("button", { name: "Эта неделя" }));
   expect(screen.getByText(/Прошлая неделя не изменится/i)).toBeVisible();
   await user.click(screen.getByRole("button", { name: "Применить" }));
-  await waitFor(() =>
-    expect(screen.getByText("Перенесено в черновик этой недели (1)")).toBeVisible(),
-  );
+  await waitFor(() => {
+    expect(screen.getByText("Перенесено в черновик этой недели (1)")).toBeVisible();
+  });
   expect(carry).toBeVisible();
 
   await user.click(screen.getByRole("button", { name: "Эта и следующая" }));

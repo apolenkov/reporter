@@ -13,8 +13,12 @@ const toastSuccess = vi.fn<(...args: unknown[]) => void>();
 const toastError = vi.fn<(...args: unknown[]) => void>();
 vi.mock("sonner", () => ({
   toast: {
-    success: (...args: unknown[]) => toastSuccess(...args),
-    error: (...args: unknown[]) => toastError(...args),
+    success: (...args: unknown[]) => {
+      toastSuccess(...args);
+    },
+    error: (...args: unknown[]) => {
+      toastError(...args);
+    },
     info: vi.fn(),
   },
 }));
@@ -120,7 +124,9 @@ describe("SettingsTab — accessibility regression", () => {
 
     // Wait for the org query to populate the form, then save.
     const shortNameInput = await screen.findByLabelText<HTMLInputElement>(/short name/i);
-    await waitFor(() => expect(shortNameInput.value).toBe("Demo"));
+    await waitFor(() => {
+      expect(shortNameInput.value).toBe("Demo");
+    });
 
     fireEvent.change(shortNameInput, { target: { value: "NEW" } });
 

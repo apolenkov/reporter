@@ -223,7 +223,9 @@ describe("LeadReviewFeedback", () => {
     const link = screen.getByRole("link", { name: "Go to the note" });
     expect(link).toHaveAttribute("href", "#review-record:item:i1");
     await user.click(link);
-    await waitFor(() => expect(clicked).toHaveBeenCalledTimes(1));
+    await waitFor(() => {
+      expect(clicked).toHaveBeenCalledTimes(1);
+    });
     expect(screen.getByRole("button", { name: "Discussion" })).toHaveFocus();
   });
 
@@ -258,7 +260,9 @@ describe("LeadReviewFeedback", () => {
               <button
                 aria-expanded={open}
                 aria-controls="record-panel"
-                onClick={() => setOpen(!open)}
+                onClick={() => {
+                  setOpen(!open);
+                }}
               >
                 Show records
               </button>
@@ -277,7 +281,9 @@ describe("LeadReviewFeedback", () => {
       const link = screen.getByRole("link", { name: record.text });
       expect(link).toHaveAttribute("href", `#${id}`);
       await user.click(link);
-      await waitFor(() => expect(document.getElementById(id)).toHaveFocus());
+      await waitFor(() => {
+        expect(document.getElementById(id)).toHaveFocus();
+      });
       expect(screen.getByRole("button", { name: "Show records" })).toHaveAttribute(
         "aria-expanded",
         "true",
@@ -296,7 +302,9 @@ describe("LeadReviewFeedback", () => {
     );
     const link = screen.getByRole("link", { name: "Ship the API" });
     expect(fireEvent.click(link)).toBe(false);
-    await waitFor(() => expect(document.getElementById("review-record:item:i1")).toHaveFocus());
+    await waitFor(() => {
+      expect(document.getElementById("review-record:item:i1")).toHaveFocus();
+    });
   });
 
   it("does nothing when the item anchor is absent", async () => {
@@ -305,7 +313,9 @@ describe("LeadReviewFeedback", () => {
     const hash = window.location.hash;
     link.focus();
     expect(fireEvent.click(link)).toBe(false);
-    await waitFor(() => expect(link).toHaveFocus());
+    await waitFor(() => {
+      expect(link).toHaveFocus();
+    });
     expect(window.location.hash).toBe(hash);
   });
 

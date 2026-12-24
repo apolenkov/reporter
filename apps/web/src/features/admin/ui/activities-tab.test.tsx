@@ -89,9 +89,9 @@ describe("ActivitiesTab — create", () => {
 
     await user.selectOptions(group, GROUP_ID);
     await user.click(save);
-    await waitFor(() =>
-      expect(captured["projectActivity.create"]?.mutationFn).toHaveBeenCalledOnce(),
-    );
+    await waitFor(() => {
+      expect(captured["projectActivity.create"]?.mutationFn).toHaveBeenCalledOnce();
+    });
   });
 
   it("keeps the dialog open on Escape and backdrop click while Save is pending", async () => {
@@ -138,8 +138,12 @@ describe("ActivitiesTab — create", () => {
     expect(name).toHaveValue("Audit");
     expect(create.calls[0]).toMatchObject({ name: "Audit" });
 
-    act(() => deferred.reject(new Error("save failed")));
-    await waitFor(() => expect(name).toBeEnabled());
+    act(() => {
+      deferred.reject(new Error("save failed"));
+    });
+    await waitFor(() => {
+      expect(name).toBeEnabled();
+    });
     expect(name).toHaveValue("Audit");
     expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
@@ -167,7 +171,9 @@ describe("ActivitiesTab — edit", () => {
     const group = screen.getByLabelText("Reporting Group");
     await user.click(screen.getByRole("button", { name: "Save changes" }));
 
-    await waitFor(() => expect(group).toHaveAttribute("aria-invalid", "true"));
+    await waitFor(() => {
+      expect(group).toHaveAttribute("aria-invalid", "true");
+    });
     expect(group).toHaveAttribute("aria-describedby", "activity-group-error");
     expect(group).toHaveAccessibleDescription(
       "Detach all reporters before moving the activity to another group.",
@@ -284,7 +290,9 @@ describe("ActivitiesTab — focus management", () => {
 
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    await waitFor(() => expect(addButton).toHaveFocus());
+    await waitFor(() => {
+      expect(addButton).toHaveFocus();
+    });
   });
 });
 

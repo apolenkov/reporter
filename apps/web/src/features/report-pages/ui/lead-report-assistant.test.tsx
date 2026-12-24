@@ -33,7 +33,9 @@ describe("LeadReportAssistant", () => {
     expect(trigger).toHaveAttribute("aria-disabled", "true");
     expect(trigger).toBeEnabled();
     expect(trigger).toHaveAccessibleDescription(reason);
-    act(() => trigger.focus());
+    act(() => {
+      trigger.focus();
+    });
     expect((await screen.findAllByText(reason)).length).toBeGreaterThan(0);
     expect(await screen.findByRole("tooltip")).toHaveTextContent(reason);
     expect(trigger).toHaveFocus();
@@ -44,15 +46,21 @@ describe("LeadReportAssistant", () => {
     expect(trigger).toHaveAccessibleDescription(reason);
     expect(screen.queryByText("Lead workspace")).not.toBeInTheDocument();
 
-    act(() => trigger.blur());
-    await waitFor(() => expect(screen.queryByRole("tooltip")).not.toBeInTheDocument());
+    act(() => {
+      trigger.blur();
+    });
+    await waitFor(() => {
+      expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+    });
     expect(trigger).toHaveAccessibleDescription(reason);
   });
 
   it("keeps the reason open when the pointer reaches the focused button", async () => {
     renderAssistant("not_configured");
     const trigger = await screen.findByRole("button", { name: "Report chat unavailable" });
-    act(() => trigger.focus());
+    act(() => {
+      trigger.focus();
+    });
     const reason = "Report chat is unavailable until an administrator configures AI";
     expect(await screen.findByRole("tooltip")).toHaveTextContent(reason);
 
@@ -111,7 +119,9 @@ describe("LeadReportAssistant", () => {
   it("keeps the same focused Chat trigger when availability recovers", async () => {
     renderAssistant("error_then_available");
     const trigger = await screen.findByRole("button", { name: "Report chat unavailable" });
-    act(() => trigger.focus());
+    act(() => {
+      trigger.focus();
+    });
     expect(trigger).toHaveFocus();
     fireEvent.click(screen.getByRole("button", { name: "Retry report chat availability check" }));
 
@@ -137,7 +147,9 @@ describe("LeadReportAssistant", () => {
     expect(screen.getByRole("button", { name: "Close" })).toHaveClass("size-11");
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
 
-    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Report chat" })).toBeNull());
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog", { name: "Report chat" })).toBeNull();
+    });
     await openAssistant();
     expect(screen.getByRole("textbox", { name: "Your question" })).toHaveValue(
       "A temporary question",
@@ -305,7 +317,9 @@ describe("LeadReportAssistant", () => {
     ]);
 
     submitQuestion("What is blocked in ERP?");
-    await waitFor(() => expect(mutation.calls).toHaveLength(3));
+    await waitFor(() => {
+      expect(mutation.calls).toHaveLength(3);
+    });
     expect(mutation.calls[2]).toEqual({
       question: "What is blocked in ERP?",
       resolutionTokens: [],
@@ -368,9 +382,9 @@ describe("LeadReportAssistant", () => {
       </Wrapper>,
     );
 
-    await waitFor(() =>
-      expect(screen.queryByText("The release is on track.")).not.toBeInTheDocument(),
-    );
+    await waitFor(() => {
+      expect(screen.queryByText("The release is on track.")).not.toBeInTheDocument();
+    });
     expect(screen.queryByText("Lead one's private question")).toBeNull();
     expect(screen.getByRole("textbox", { name: "Your question" })).toHaveValue("");
   });
@@ -435,7 +449,9 @@ describe("LeadReportAssistant", () => {
       </Wrapper>,
     );
 
-    await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
+    await waitFor(() => {
+      expect(screen.queryByRole("status")).toBeNull();
+    });
     expect(screen.getByRole("textbox", { name: "Your question" })).toHaveValue("");
     expect(screen.getByRole("button", { name: "Ask report chat" })).toBeInTheDocument();
 

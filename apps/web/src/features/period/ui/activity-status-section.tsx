@@ -98,7 +98,9 @@ function StatusPillRow({ activityName, displayStatus, readOnly, onPick }: Status
           option={option}
           isActive={displayStatus === option.value}
           disabled={readOnly}
-          onSelect={() => onPick(option.value)}
+          onSelect={() => {
+            onPick(option.value);
+          }}
         />
       ))}
     </div>
@@ -183,7 +185,9 @@ function WeeklyTitleField({ card, readOnly, onTitleChange }: TitleControlProps) 
         value={card.titleOverride ?? ""}
         placeholder={card.activityName}
         disabled={readOnly}
-        onChange={(event) => onTitleChange(card.activityId, event.target.value)}
+        onChange={(event) => {
+          onTitleChange(card.activityId, event.target.value);
+        }}
         data-testid={`activity-title-${card.activityId}`}
       />
     </Field>
@@ -198,7 +202,9 @@ function DescriptionField({ card, readOnly, onDescriptionChange }: DescriptionFi
         value={card.note ?? ""}
         rows={2}
         disabled={readOnly}
-        onChange={(event) => onDescriptionChange(card.activityId, event.target.value)}
+        onChange={(event) => {
+          onDescriptionChange(card.activityId, event.target.value);
+        }}
         data-testid={`activity-description-${card.activityId}`}
       />
     </Field>
@@ -214,7 +220,9 @@ function TitleResetButton({ card, readOnly, onTitleChange }: TitleControlProps) 
       size="sm"
       className="justify-self-start"
       disabled={readOnly}
-      onClick={() => onTitleChange(card.activityId, null)}
+      onClick={() => {
+        onTitleChange(card.activityId, null);
+      }}
       data-testid={`activity-title-reset-${card.activityId}`}
     >
       {t("activity.resetTitle")}

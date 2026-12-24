@@ -48,7 +48,9 @@ function PeriodSearchInput({
         className="pl-8"
         placeholder={t("fillFrom.searchPlaceholder")}
         value={value}
-        onChange={(e) => onChange(e.target.value)}
+        onChange={(e) => {
+          onChange(e.target.value);
+        }}
       />
     </div>
   );
@@ -176,7 +178,9 @@ function PeriodResults(props: PeriodResultsProps) {
             key={p.id}
             period={p}
             isPrevious={p.id === props.previousPeriodId}
-            onSelect={() => onSelect(p)}
+            onSelect={() => {
+              onSelect(p);
+            }}
           />
         ))}
       </div>

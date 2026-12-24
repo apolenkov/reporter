@@ -122,15 +122,25 @@ function Harness({
   const viewModel = viewModelFor(section, readOnly);
   return (
     <>
-      <button type="button" onClick={() => setReadOnly(false)}>
+      <button
+        type="button"
+        onClick={() => {
+          setReadOnly(false);
+        }}
+      >
         Become editable
       </button>
-      <button type="button" onClick={() => setRisksAddSignal((signal) => signal + 1)}>
+      <button
+        type="button"
+        onClick={() => {
+          setRisksAddSignal((signal) => signal + 1);
+        }}
+      >
         Add risk manually
       </button>
       <button
         type="button"
-        onClick={() =>
+        onClick={() => {
           setRiskPrefill((current): RiskPrefillRequest => ({
             signal: (current?.signal ?? 0) + 1,
             ...(prefillParent === "product"
@@ -139,8 +149,8 @@ function Harness({
                 // with a truthiness guard, so an empty value means "no product".
                 { productId: "", activityId: ACTIVITY_ID, stageNames: [] }),
             severity: "blocked",
-          }))
-        }
+          }));
+        }}
       >
         Add blocker prefill
       </button>

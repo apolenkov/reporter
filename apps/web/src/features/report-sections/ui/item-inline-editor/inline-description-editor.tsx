@@ -40,7 +40,9 @@ function useInlineEditorFields(item: StatusOverviewItem) {
     };
     fit();
     window.addEventListener("resize", fit);
-    return () => window.removeEventListener("resize", fit);
+    return () => {
+      window.removeEventListener("resize", fit);
+    };
   }, [field, text]);
   const markSkipBlur = () => {
     skipBlurCommit.current = true;
@@ -67,7 +69,9 @@ function useInlineEditorState(props: InlineDescriptionEditorProps) {
   const onBlur = () => {
     if (fields.consumeSkipBlur()) return;
     save();
-    fields.finishAfterPress(() => onFinish(false));
+    fields.finishAfterPress(() => {
+      onFinish(false);
+    });
   };
   const onKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
     const action = inlineEditorKeyAction(event);
@@ -91,7 +95,9 @@ export function InlineDescriptionEditor(props: InlineDescriptionEditorProps): JS
         value={text}
         rows={2}
         className="min-h-11 min-w-0 flex-1 resize-none overflow-y-auto text-left [max-height:50dvh]"
-        onChange={(event) => setText(event.target.value)}
+        onChange={(event) => {
+          setText(event.target.value);
+        }}
         onBlur={onBlur}
         onKeyDown={onKeyDown}
       />

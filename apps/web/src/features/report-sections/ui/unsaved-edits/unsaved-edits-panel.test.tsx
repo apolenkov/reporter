@@ -154,7 +154,9 @@ describe("the list of unsaved edits", () => {
   it("does not ask for another view of the same report or with an empty list", async () => {
     const user = userEvent.setup();
     window.history.replaceState(null, "", "/reporter/report/r1");
-    const stayInTest = (event: { preventDefault: () => void }) => event.preventDefault();
+    const stayInTest = (event: { preventDefault: () => void }) => {
+      event.preventDefault();
+    };
     const { rerender } = render(
       <>
         <a href="/reporter/report/r1?mode=slides" onClick={stayInTest}>

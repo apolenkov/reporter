@@ -42,24 +42,28 @@ describe.each(["risk", "decision"] as const)("%s recovery prefill", (kind) => {
         : Promise.resolve(h.reply(request)),
     );
     const { result } = renderHook(() => h.useEditor(), { wrapper: h.wrapper });
-    act(() =>
+    act(() => {
       expect(
         result.current.record.openCopy(copy, {
           kind,
           unitKind: "activity",
           unitId: ACTIVITY_ID,
         }),
-      ).toBe(true),
-    );
+      ).toBe(true);
+    });
     const opened = expectDefined(result.current.record.state);
     expect(opened.value).toEqual(copy.input);
     expect(opened.initial.text).toBe("");
     await act(async () => vi.advanceTimersByTimeAsync(5000));
     expect(h.calls).toHaveLength(0);
-    act(() => result.current.record.submit());
+    act(() => {
+      result.current.record.submit();
+    });
     await settle();
     expect(result.current.draft.saveRecovery?.phase).toBe("ambiguous");
-    act(() => result.current.record.submit());
+    act(() => {
+      result.current.record.submit();
+    });
     await settle();
     expect(h.calls).toHaveLength(2);
     expect(h.calls[1]).toEqual(h.calls[0]);
@@ -90,21 +94,25 @@ describe.each(["risk", "decision"] as const)("%s recovery prefill", (kind) => {
     });
     const copy = source(kind);
     const target = { kind, unitKind: "activity" as const, unitId: ACTIVITY_ID };
-    act(() => expect(result.current.record.openCopy(copy, target)).toBe(false));
+    act(() => {
+      expect(result.current.record.openCopy(copy, target)).toBe(false);
+    });
     rerender(false);
-    act(() =>
+    act(() => {
       expect(
         result.current.record.openCopy(copy, {
           ...target,
           unitId: crypto.randomUUID(),
         }),
-      ).toBe(false),
-    );
+      ).toBe(false);
+    });
     act(() => {
       result.current.record.openCopy(copy, target);
     });
     const retained = result.current.record.state;
-    act(() => expect(result.current.record.openCopy(copy, target)).toBe(false));
+    act(() => {
+      expect(result.current.record.openCopy(copy, target)).toBe(false);
+    });
     expect(result.current.record.state).toBe(retained);
     expect(h.calls).toHaveLength(0);
   });
@@ -125,7 +133,9 @@ describe.each(["risk", "decision"] as const)("%s recovery prefill", (kind) => {
         unitId: PROJECT_ID,
       });
     });
-    act(() => result.current.record.submit());
+    act(() => {
+      result.current.record.submit();
+    });
     await settle();
     expect(h.calls).toHaveLength(0);
     expect(result.current.record.state?.value.text).toBe(copy.input.text);

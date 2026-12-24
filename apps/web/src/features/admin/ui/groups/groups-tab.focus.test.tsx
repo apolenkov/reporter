@@ -132,7 +132,9 @@ describe("GroupsTab — focus management", () => {
     fireEvent.click(screen.getByRole("button", { name: /^cancel$/i }));
 
     expect(screen.queryByTestId("crud-sheet")).not.toBeInTheDocument();
-    await waitFor(() => expect(addBtn).toHaveFocus());
+    await waitFor(() => {
+      expect(addBtn).toHaveFocus();
+    });
   });
 
   it("focus returns to the trigger button after the dialog closes via Escape", async () => {
@@ -144,6 +146,8 @@ describe("GroupsTab — focus management", () => {
     fireEvent.keyDown(document, { key: "Escape" });
 
     expect(screen.queryByTestId("crud-sheet")).not.toBeInTheDocument();
-    await waitFor(() => expect(addBtn).toHaveFocus());
+    await waitFor(() => {
+      expect(addBtn).toHaveFocus();
+    });
   });
 });

@@ -146,7 +146,9 @@ function useGroupArchiveActions(dialog: GroupDialogState) {
   const locale = useAppLocale();
   const trpc = useTRPC();
   const qc = useQueryClient();
-  const refusal = useRecordChangedRefusal(() => invalidateAdmin(qc, trpc));
+  const refusal = useRecordChangedRefusal(() => {
+    invalidateAdmin(qc, trpc);
+  });
   const context: GroupArchiveContext = { dialog, t, locale, qc, trpc, refusal };
   const archiveGroupMut = useArchiveGroupMutation(context);
   const restoreGroupMut = useRestoreGroupMutation(context);
@@ -159,6 +161,16 @@ function invalidateGroupProducts(qc: QueryClient, trpc: TRPCProxy) {
     qc.invalidateQueries(trpc.admin.listGroupProducts.pathFilter()),
     qc.invalidateQueries(trpc.admin.listProductGroupOwnership.pathFilter()),
   ]);
+}
+
+// Pre-bound Save command: the dialog keeps the form state fresh on every render.
+function saveGroupCommand(
+  dialog: GroupDialogState,
+  groupSave: ReturnType<typeof useGroupSave>,
+): () => void {
+  return () => {
+    groupSave.save({ form: dialog.form, editingGroup: dialog.editingGroup });
+  };
 }
 
 export function useGroupCommands(dialog: GroupDialogState): GroupCommands {
@@ -187,6 +199,6 @@ export function useGroupCommands(dialog: GroupDialogState): GroupCommands {
       groupSave.reset();
       dialog.closeDialog();
     },
-    save: () => groupSave.save({ form: dialog.form, editingGroup: dialog.editingGroup }),
+    save: saveGroupCommand(dialog, groupSave),
   };
 }

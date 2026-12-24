@@ -79,7 +79,9 @@ describe("LeadForm Overview", () => {
     const reason = screen.getByRole("textbox", {
       name: "Paused reason — Current work",
     });
-    await pollUntil(() => expect(reason).toHaveFocus());
+    await pollUntil(() => {
+      expect(reason).toHaveFocus();
+    });
     expect(screen.queryByRole("textbox", { name: /Description/ })).toBeNull();
     await user.keyboard("Waiting for access{Enter}");
     expect(
@@ -224,7 +226,9 @@ describe("LeadForm Overview", () => {
     await user.click(within(preview).getByRole("button", { name: /^More actions for / }));
     expect(screen.getByRole("menuitem", { name: "Won’t do…" })).toBeVisible();
     await user.click(screen.getByRole("menuitem", { name: "Paused…" }));
-    await waitFor(() => expect(within(preview).getByRole("textbox")).toHaveFocus());
+    await waitFor(() => {
+      expect(within(preview).getByRole("textbox")).toHaveFocus();
+    });
   });
 
   it("replans historical work after choosing a parent with one automatically applied stage", async () => {
@@ -313,13 +317,13 @@ describe("LeadForm Overview", () => {
       parent: { kind: "product", id: SECOND_PROJECT_ID },
       stageNames: ["Analysis"],
     });
-    await pollUntil(() =>
+    await pollUntil(() => {
       expect(
         screen.queryByRole("button", {
           name: /^Replan deferred work: Deferred provider rollout, /,
         }),
-      ).not.toBeInTheDocument(),
-    );
+      ).not.toBeInTheDocument();
+    });
   });
 
   it("asks before discarding edited plan text on Escape and Cancel", async () => {
@@ -414,14 +418,16 @@ describe("LeadForm Overview", () => {
     );
     await user.click(within(editor).getByRole("button", { name: "Done" }));
     await user.click(within(editor).getByRole("button", { name: "Save" }));
-    await pollUntil(() =>
+    await pollUntil(() => {
       expect(
         screen.queryByRole("form", {
           name: "This week update for Payments",
         }),
-      ).not.toBeInTheDocument(),
-    );
-    await pollUntil(() => expect(saveDraft).toHaveBeenCalledOnce());
+      ).not.toBeInTheDocument();
+    });
+    await pollUntil(() => {
+      expect(saveDraft).toHaveBeenCalledOnce();
+    });
     expect(resolvePlan).not.toHaveBeenCalled();
     const done = (
       saveDraft.mock.calls[0]?.[0] as {

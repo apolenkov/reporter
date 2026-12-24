@@ -70,7 +70,9 @@ describe("LeadForm Overview", () => {
     await user.click(within(composer).getByRole("button", { name: "Won't do" }));
     await user.type(within(composer).getByRole("textbox"), "The dependency was retired");
     await user.click(within(composer).getByRole("button", { name: "Save outcome" }));
-    await pollUntil(() => expect(resolvePlan).toHaveBeenCalledOnce());
+    await pollUntil(() => {
+      expect(resolvePlan).toHaveBeenCalledOnce();
+    });
     expect(resolvePlan.mock.calls[0]?.[0]).toMatchObject({
       outcome: "wont_do",
       reason: "The dependency was retired",
@@ -123,7 +125,9 @@ describe("LeadForm Overview", () => {
     expect(await within(form).findByRole("alert")).toHaveTextContent("Could not save. Try again.");
     expect(reason).toHaveValue("The dependency was retired");
     await user.click(within(form).getByRole("button", { name: "Save outcome" }));
-    await pollUntil(() => expect(resolvePlan).toHaveBeenCalledTimes(2));
+    await pollUntil(() => {
+      expect(resolvePlan).toHaveBeenCalledTimes(2);
+    });
     expect(resolvePlan.mock.calls[1]?.[0]).toEqual(resolvePlan.mock.calls[0]?.[0]);
     expect(resolvePlan.mock.calls[0]?.[0]).toMatchObject({
       outcome: "wont_do",
@@ -314,7 +318,9 @@ describe("LeadForm Overview", () => {
 
       // The retry re-sends the identical request; later typing is never mixed
       // into it and stays in the editor for its own Save.
-      await pollUntil(() => expect(saveDraft).toHaveBeenCalledTimes(2));
+      await pollUntil(() => {
+        expect(saveDraft).toHaveBeenCalledTimes(2);
+      });
       expect(
         (
           saveDraft.mock.calls[1]?.[0] as {
@@ -328,7 +334,9 @@ describe("LeadForm Overview", () => {
         });
         expect(kept).toHaveValue("Retained retry value plus correction");
         await user.click(screen.getByRole("button", { name: "Save" }));
-        await pollUntil(() => expect(saveDraft).toHaveBeenCalledTimes(3));
+        await pollUntil(() => {
+          expect(saveDraft).toHaveBeenCalledTimes(3);
+        });
         expect(
           (
             saveDraft.mock.calls[2]?.[0] as {

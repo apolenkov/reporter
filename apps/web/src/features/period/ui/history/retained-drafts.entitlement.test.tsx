@@ -168,8 +168,12 @@ describe("observed private-draft entitlement loss", () => {
     const h = harness();
     await screen.findByText(PRIVATE_TEXT);
     await h.changeSession({ ...AUTHOR, role: "viewer" });
-    await waitFor(() => expect(screen.queryByText(PRIVATE_TEXT)).not.toBeInTheDocument());
-    await waitFor(() => expect(h.queryClient.getQueryData(h.historyKey)).toEqual(PUBLIC_HISTORY));
+    await waitFor(() => {
+      expect(screen.queryByText(PRIVATE_TEXT)).not.toBeInTheDocument();
+    });
+    await waitFor(() => {
+      expect(h.queryClient.getQueryData(h.historyKey)).toEqual(PUBLIC_HISTORY);
+    });
     expect(h.queryClient.getQueryData(h.infiniteKey)).toEqual({
       pages: [PUBLIC_HISTORY, PUBLIC_HISTORY],
       pageParams: [null, "page-2"],
@@ -191,7 +195,9 @@ describe("observed private-draft entitlement loss", () => {
       })
       .catch(() => undefined);
     await h.changeSession({ ...AUTHOR, role: "viewer" });
-    await waitFor(() => expect(screen.queryByText(PRIVATE_TEXT)).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByText(PRIVATE_TEXT)).not.toBeInTheDocument();
+    });
     await act(async () => {
       late.resolve(AVAILABLE);
       await fetching;
@@ -204,7 +210,9 @@ describe("observed private-draft entitlement loss", () => {
     const h = harness();
     await screen.findByText(PRIVATE_TEXT);
     await h.changeSession(null);
-    await waitFor(() => expect(screen.queryByText(PRIVATE_TEXT)).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByText(PRIVATE_TEXT)).not.toBeInTheDocument();
+    });
     expect(h.queryClient.getQueryData(h.historyKey)).toBeUndefined();
     expect(h.queryClient.getQueryData(h.infiniteKey)).toBeUndefined();
   });
@@ -231,7 +239,9 @@ describe("observed private-draft entitlement loss", () => {
         })
         .catch(() => undefined);
       await h.changeSession({ ...AUTHOR, role: "viewer" });
-      await waitFor(() => expect(h.queryClient.getQueryData(h.historyKey)).toEqual(PUBLIC_HISTORY));
+      await waitFor(() => {
+        expect(h.queryClient.getQueryData(h.historyKey)).toEqual(PUBLIC_HISTORY);
+      });
       await act(async () => {
         late.resolve(cached);
         await fetching;
@@ -255,15 +265,21 @@ describe("observed private-draft entitlement loss", () => {
       ...AUTHOR,
       userId: "a0000000-0000-4000-8000-000000000099",
     });
-    await waitFor(() => expect(screen.queryByText(PRIVATE_TEXT)).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByText(PRIVATE_TEXT)).not.toBeInTheDocument();
+    });
     expect(h.queryClient.getQueryData(h.historyKey)).toBeUndefined();
     expect(h.queryClient.getQueryData(h.infiniteKey)).toBeUndefined();
   });
 
   it("clears a private recovery cache already present when a viewer session is observed", async () => {
     const h = harness({ ...AUTHOR, role: "viewer" });
-    await waitFor(() => expect(screen.queryByText(PRIVATE_TEXT)).not.toBeInTheDocument());
-    await waitFor(() => expect(h.queryClient.getQueryData(h.historyKey)).toBeUndefined());
+    await waitFor(() => {
+      expect(screen.queryByText(PRIVATE_TEXT)).not.toBeInTheDocument();
+    });
+    await waitFor(() => {
+      expect(h.queryClient.getQueryData(h.historyKey)).toBeUndefined();
+    });
   });
 
   it.each(["lead", "head", "admin"] as const)(

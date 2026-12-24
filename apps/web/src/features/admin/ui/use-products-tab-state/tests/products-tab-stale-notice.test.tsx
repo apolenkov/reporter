@@ -119,7 +119,9 @@ describe("Products tab keeps loaded reads across a failed refresh", () => {
 
     fireEvent.click(within(notice).getByRole("button", { name: "Retry" }));
 
-    await waitFor(() => expect(screen.queryAllByTestId("stale-data-notice")).toHaveLength(0));
+    await waitFor(() => {
+      expect(screen.queryAllByTestId("stale-data-notice")).toHaveLength(0);
+    });
     expect(screen.getByTestId("product-group-chips")).toHaveTextContent("Alpha");
     expect(ownership.calls()).toBe(3);
     expect(counts.calls()).toBe(3);

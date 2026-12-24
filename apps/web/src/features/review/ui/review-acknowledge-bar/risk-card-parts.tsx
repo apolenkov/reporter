@@ -32,7 +32,9 @@ function ToggleSeverityButton({ risk, isBlocked, onToggleSeverity }: ToggleSever
       type="button"
       variant="outline"
       size="icon-sm"
-      onClick={() => onToggleSeverity(risk)}
+      onClick={() => {
+        onToggleSeverity(risk);
+      }}
       aria-label={
         isBlocked
           ? t("review.riskCard.downgrade", { name })
@@ -70,7 +72,9 @@ function EditRiskButton({ risk, onEdit }: RiskButtonProps) {
           : `finish-risk:${risk.stableId ?? risk.id}`
       }
       data-completion-field={risk.impact.trim() ? "-risk-mitigation" : "-risk-impact"}
-      onClick={() => onEdit(risk)}
+      onClick={() => {
+        onEdit(risk);
+      }}
       aria-label={t("review.riskCard.edit", { name: riskDisplayName(risk, locale) })}
     >
       <EditIcon />
@@ -86,7 +90,9 @@ function DeleteRiskButton({ risk, onDelete }: Pick<RiskCardActionsProps, "risk" 
       type="button"
       variant="destructive-outline"
       size="icon-sm"
-      onClick={() => onDelete(risk.id)}
+      onClick={() => {
+        onDelete(risk.id);
+      }}
       aria-label={t("review.riskCard.delete", { name: riskDisplayName(risk, locale) })}
     >
       <DeleteIcon />

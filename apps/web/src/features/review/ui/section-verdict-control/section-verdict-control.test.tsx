@@ -2,12 +2,18 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("sonner", () => ({
   toast: {
-    success: (...args: unknown[]) => toastSuccess(...args),
-    error: (...args: unknown[]) => toastError(...args),
+    success: (...args: unknown[]) => {
+      toastSuccess(...args);
+    },
+    error: (...args: unknown[]) => {
+      toastError(...args);
+    },
   },
 }));
 vi.mock("../../../../shared/lib/query/cache-keys", () => ({
-  invalidateReview: (...args: unknown[]) => invalidateReviewMock(...args),
+  invalidateReview: (...args: unknown[]) => {
+    invalidateReviewMock(...args);
+  },
 }));
 // @vitest-environment jsdom
 // @vitest-environment jsdom
@@ -192,11 +198,11 @@ describe("SectionVerdictControl — verdict buttons — 9", () => {
       new Error("Section changed. Refresh and review the latest version."),
     );
     await userEvent.click(screen.getByRole("button", { name: "Approve" }));
-    await waitFor(() =>
+    await waitFor(() => {
       expect(toastError).toHaveBeenCalledWith(
         "Раздел изменили в другом месте. Обновите страницу и повторите.",
-      ),
-    );
+      );
+    });
     expect(mutation).toHaveBeenCalledTimes(1);
     expect(mutation.mock.calls[0]?.[0]).toEqual({
       reportSectionId: REPORT_SECTION_ID,

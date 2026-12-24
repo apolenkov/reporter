@@ -181,7 +181,9 @@ function useLeadSectionRef(focused: boolean, groupId: string, navigationEpoch: n
       });
       if (el instanceof HTMLElement) el.focus({ preventScroll: true });
     }, SCROLL_INTO_VIEW_DELAY_MS);
-    return () => window.clearTimeout(handle);
+    return () => {
+      window.clearTimeout(handle);
+    };
   }, [focused, groupId, navigationEpoch]);
   return ref;
 }

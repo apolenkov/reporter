@@ -136,7 +136,9 @@ it("moves an unconfirmed carried record to next week without a second row", asyn
   await user.click(within(carryStep).getByRole("button", { name: "Apply" }));
 
   const summary = await within(carryStep).findByTestId("guided-carried-summary");
-  await waitFor(() => expect(summary).toHaveFocus());
+  await waitFor(() => {
+    expect(summary).toHaveFocus();
+  });
   expect(within(summary).getByText(CARRY_ITEM.text)).toBeVisible();
   expect(within(summary).getByText("In Next week")).toBeVisible();
   const rows = saved.current?.items.filter((item) => item.stableId === CARRY_ITEM.stableId);
@@ -203,9 +205,9 @@ const OWN_RECORD: ReportSectionReadModel["items"][number] = {
 };
 
 async function expectNextWeekStillChosen(carryStep: HTMLElement): Promise<void> {
-  await waitFor(() =>
-    expect(within(carryStep).getByRole("button", { name: "Apply" })).toBeEnabled(),
-  );
+  await waitFor(() => {
+    expect(within(carryStep).getByRole("button", { name: "Apply" })).toBeEnabled();
+  });
   expect(destinationOf(carryStep, "Next week")).toHaveAttribute("aria-pressed", "true");
 }
 
@@ -227,7 +229,9 @@ async function applyDuringEarlierSave(
     await screen.findByRole("button", { name: `${OWN_RECORD.text}: Edit text, This week` }),
   );
   await user.type(screen.getByRole("textbox", { name: "Edit item text" }), " today{Enter}");
-  await waitFor(() => expect(saveDraft).toHaveBeenCalledOnce());
+  await waitFor(() => {
+    expect(saveDraft).toHaveBeenCalledOnce();
+  });
   return moveLastWeeksPlanToNextWeek(user);
 }
 
@@ -256,7 +260,9 @@ it("keeps a choice whose apply was held back when the earlier save is retried", 
     .mockImplementationOnce(() => Promise.reject(new Error("network unavailable")));
   const carryStep = await applyDuringEarlierSave(user, saveDraft);
   await user.click(await screen.findByRole("button", { name: "Retry save" }));
-  await waitFor(() => expect(saveDraft).toHaveBeenCalledTimes(2));
+  await waitFor(() => {
+    expect(saveDraft).toHaveBeenCalledTimes(2);
+  });
   await expectNextWeekStillChosen(carryStep);
 });
 
@@ -283,13 +289,17 @@ it("keeps a record stored by a retry in the summary after the next apply", async
   const carryStep = await moveLastWeeksPlanToNextWeek(user);
   await within(carryStep).findByTestId("guided-carry-failures");
   await user.click(screen.getByRole("button", { name: "Retry save" }));
-  await waitFor(() => expect(within(carryStep).queryByTestId("guided-carry-failures")).toBeNull());
+  await waitFor(() => {
+    expect(within(carryStep).queryByTestId("guided-carry-failures")).toBeNull();
+  });
   const row = carryRow(carryStep, other.text);
   await user.click(within(row).getByRole("button", { name: "This week" }));
   await user.click(within(carryStep).getByRole("button", { name: "Apply" }));
 
   const summary = await within(carryStep).findByTestId("guided-carried-summary");
-  await waitFor(() => expect(within(summary).getByText(other.text)).toBeVisible());
+  await waitFor(() => {
+    expect(within(summary).getByText(other.text)).toBeVisible();
+  });
   await expectPlanInSummaryOnce(carryStep);
 });
 
@@ -326,7 +336,9 @@ it("shows a missing pause reason at its field and moves focus there", async () =
   expect(reason).not.toHaveAttribute("aria-invalid", "true");
   await user.click(within(carryStep).getByRole("button", { name: "Apply" }));
 
-  await waitFor(() => expect(reason).toHaveFocus());
+  await waitFor(() => {
+    expect(reason).toHaveFocus();
+  });
   expect(reason).toHaveAttribute("aria-invalid", "true");
   expect(reason).toHaveAccessibleDescription(/reason/i);
 });

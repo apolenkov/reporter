@@ -97,10 +97,16 @@ function ReopenRequestList(props: ReopenRequestListProps) {
           isResponding={props.respondingId === r.id}
           note={props.note}
           onNoteChange={props.onNoteChange}
-          onStartRespond={() => props.onStartRespond(r.id)}
+          onStartRespond={() => {
+            props.onStartRespond(r.id);
+          }}
           onCancel={props.onCancel}
-          onReject={() => props.onDecide(r.id, "rejected")}
-          onApprove={() => props.onDecide(r.id, "approved")}
+          onReject={() => {
+            props.onDecide(r.id, "rejected");
+          }}
+          onApprove={() => {
+            props.onDecide(r.id, "approved");
+          }}
           isPending={props.isPending}
           pendingDecision={props.pendingDecision}
         />
@@ -179,7 +185,7 @@ function useReopenRequestsCard() {
   // A decided request leaves the queue with its focused button: land on the
   // queue, or on the page when that was the last request.
   const queueRef = useFocusAfterRowRemoved<HTMLElement>(requests.length);
-  const respondMut = useRespondReopenRequest((id) => draft.clear(id));
+  const respondMut = useRespondReopenRequest(draft.clear);
   const onDecide = (id: string, decision: ReopenDecision) => {
     respondMut.mutate({ id, decision, note: draft.noteFor(id).trim() || undefined });
   };

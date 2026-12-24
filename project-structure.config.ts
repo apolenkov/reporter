@@ -331,6 +331,7 @@ const folderTree: FolderTree = {
           period: {
             model: {
               controls: {},
+              periods: {},
               "use-lead-form-fill-from": {},
             },
             ui: {

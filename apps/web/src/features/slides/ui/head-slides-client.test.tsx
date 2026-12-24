@@ -103,8 +103,9 @@ function setup({
     proxy,
     liveRequest,
     weeklyRequest,
-    rerender: (nextProps: ComponentProps<typeof HeadSlidesClient>) =>
-      rendered.rerender(view(nextProps)),
+    rerender: (nextProps: ComponentProps<typeof HeadSlidesClient>) => {
+      rendered.rerender(view(nextProps));
+    },
   };
 }
 
@@ -143,7 +144,9 @@ describe("HeadSlidesClient with real query and deck boundaries", () => {
     });
     await screen.findByTestId("slide-card-0");
     const fetching = client.query(proxy.activity.live.queryOptions());
-    await waitFor(() => expect(client.isFetching()).toBe(1));
+    await waitFor(() => {
+      expect(client.isFetching()).toBe(1);
+    });
     expect(screen.getByTestId("slide-card-0")).toHaveTextContent("Owner A");
     expect(screen.queryByTestId("slide-skeleton")).not.toBeInTheDocument();
     await act(async () => {
@@ -169,7 +172,9 @@ describe("HeadSlidesClient with real query and deck boundaries", () => {
   it("shows the skeleton while an empty report waits for activity", async () => {
     const pending = Promise.withResolvers<ActivityLiveResponse>();
     const { liveRequest } = setup({ live: () => pending.promise });
-    await waitFor(() => expect(liveRequest).toHaveBeenCalledOnce());
+    await waitFor(() => {
+      expect(liveRequest).toHaveBeenCalledOnce();
+    });
     expect(screen.getByTestId("slide-skeleton")).toBeInTheDocument();
     expect(screen.queryByText("No slides available")).not.toBeInTheDocument();
     await act(async () => {
@@ -187,7 +192,9 @@ describe("HeadSlidesClient with real query and deck boundaries", () => {
     expect(screen.queryByTestId("slide-skeleton")).not.toBeInTheDocument();
     expect(screen.queryByTestId("slides-deck")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
-    await waitFor(() => expect(liveRequest).toHaveBeenCalledTimes(2));
+    await waitFor(() => {
+      expect(liveRequest).toHaveBeenCalledTimes(2);
+    });
   });
 
   it("offers retry when the weekly report first load fails", async () => {
@@ -196,7 +203,9 @@ describe("HeadSlidesClient with real query and deck boundaries", () => {
     });
     await screen.findByText("Slides could not load");
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
-    await waitFor(() => expect(weeklyRequest).toHaveBeenCalledTimes(2));
+    await waitFor(() => {
+      expect(weeklyRequest).toHaveBeenCalledTimes(2);
+    });
   });
 
   it("keeps report slides with a stale notice when the weekly report refresh fails", async () => {
@@ -219,7 +228,9 @@ describe("HeadSlidesClient with real query and deck boundaries", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     const beforeRetry = reads;
     fireEvent.click(within(notice).getByRole("button", { name: "Retry" }));
-    await waitFor(() => expect(reads).toBeGreaterThan(beforeRetry));
+    await waitFor(() => {
+      expect(reads).toBeGreaterThan(beforeRetry);
+    });
   });
 
   it("keeps activity fallback slides with a stale notice when the activity refresh fails", async () => {
@@ -248,7 +259,9 @@ describe("HeadSlidesClient with real query and deck boundaries", () => {
       live: () => Promise.reject(new Error("Activity unavailable")),
       cachedActivity: activity(OTHER_REPORT_ID),
     });
-    await waitFor(() => expect(client.isFetching()).toBe(0));
+    await waitFor(() => {
+      expect(client.isFetching()).toBe(0);
+    });
     await act(async () => {
       await client.refetchQueries(proxy.activity.live.pathFilter()).catch(() => undefined);
     });
@@ -311,7 +324,9 @@ describe("HeadSlidesClient with real query and deck boundaries", () => {
     });
     await screen.findByText("No slides available");
     const fetching = client.refetchQueries(proxy.activity.live.pathFilter());
-    await waitFor(() => expect(liveRequest).toHaveBeenCalledOnce());
+    await waitFor(() => {
+      expect(liveRequest).toHaveBeenCalledOnce();
+    });
     expect(client.isFetching(proxy.activity.live.pathFilter())).toBe(1);
     expect(screen.queryByText("Foreign")).not.toBeInTheDocument();
     await act(async () => {
@@ -332,14 +347,18 @@ describe("HeadSlidesClient with real query and deck boundaries", () => {
     await act(async () => {
       await client.refetchQueries(proxy.weeklyReport.get.pathFilter());
     });
-    await waitFor(() => expect(screen.getAllByTestId(/^slide-card-\d+$/u)).toHaveLength(1));
+    await waitFor(() => {
+      expect(screen.getAllByTestId(/^slide-card-\d+$/u)).toHaveLength(1);
+    });
     expect(screen.getByTestId("slide-card-0")).toHaveAttribute("aria-current", "true");
     expect(screen.queryByText("No slides available")).not.toBeInTheDocument();
     weekly = report(true);
     await act(async () => {
       await client.refetchQueries(proxy.weeklyReport.get.pathFilter());
     });
-    await waitFor(() => expect(screen.getAllByTestId(/^slide-card-\d+$/u)).toHaveLength(2));
+    await waitFor(() => {
+      expect(screen.getAllByTestId(/^slide-card-\d+$/u)).toHaveLength(2);
+    });
     const cards = screen.getAllByTestId(/^slide-card-\d+$/u);
     expect(cards.filter((card) => card.getAttribute("aria-current") === "true")).toHaveLength(1);
     expect(screen.queryByText("No slides available")).not.toBeInTheDocument();
@@ -376,7 +395,9 @@ describe("HeadSlidesClient query error policy", () => {
     const { client, proxy, rerender } = setup({
       live: () => (response instanceof Error ? Promise.reject(response) : response),
     });
-    await waitFor(() => expect(client.isFetching(proxy.activity.live.pathFilter())).toBe(1));
+    await waitFor(() => {
+      expect(client.isFetching(proxy.activity.live.pathFilter())).toBe(1);
+    });
     expect(screen.getByTestId("slide-skeleton")).toBeInTheDocument();
     expect(logClientError).not.toHaveBeenCalled();
     await act(async () => {
@@ -460,7 +481,9 @@ describe("HeadSlidesClient query error policy", () => {
         weekly,
         live: () => Promise.reject(new Error("Cached activity error")),
       });
-      await waitFor(() => expect(client.isFetching()).toBe(0));
+      await waitFor(() => {
+        expect(client.isFetching()).toBe(0);
+      });
       await act(async () => {
         await client.query(proxy.activity.live.queryOptions()).catch(() => undefined);
       });

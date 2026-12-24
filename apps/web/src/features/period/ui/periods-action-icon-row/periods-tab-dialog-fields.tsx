@@ -8,9 +8,16 @@ import {
 } from "@weeklyreport/shared";
 import { Input } from "@weeklyreport/ui/components/ui/forms/controls";
 import { Field } from "@weeklyreport/ui/components/ui/forms/field";
-import type { JSX } from "react";
+import { type ChangeEvent, type JSX } from "react";
 
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
+
+// An input change command: reads the field value and passes it on.
+function inputChanger(handler: (value: string) => void) {
+  return (event: ChangeEvent<HTMLInputElement>): void => {
+    handler(event.target.value);
+  };
+}
 
 interface CreatePeriodFieldsProps {
   readonly envelopeFrozen: boolean;
@@ -65,7 +72,9 @@ function PeriodStartField({
         name="periodStart"
         autoComplete="off"
         value={periodStart}
-        onChange={(e) => onPeriodStartChange(e.target.value)}
+        onChange={(e) => {
+          onPeriodStartChange(e.target.value);
+        }}
         aria-describedby={frozenNoteId(envelopeFrozen)}
         data-testid="periods-create-start"
       />
@@ -100,7 +109,7 @@ function PeriodEndField({
         name="periodEnd"
         autoComplete="off"
         value={periodEnd}
-        onChange={(e) => onPeriodEndChange(e.target.value)}
+        onChange={inputChanger(onPeriodEndChange)}
         aria-required={isEdit}
         aria-describedby={frozenNoteId(envelopeFrozen)}
         data-testid="periods-create-end"
@@ -179,7 +188,9 @@ function DeadlineField(props: DeadlineProps) {
         name="deadline"
         autoComplete="off"
         value={props.deadline}
-        onChange={(e) => props.onDeadlineChange(e.target.value)}
+        onChange={(e) => {
+          props.onDeadlineChange(e.target.value);
+        }}
         aria-describedby={deadlineDescribedBy(props.envelopeFrozen, Boolean(clearHint))}
         data-testid="periods-create-deadline"
       />
@@ -200,7 +211,9 @@ function WeekLabelField({
         name="weekLabel"
         autoComplete="off"
         value={weekLabel}
-        onChange={(e) => onWeekLabelChange(e.target.value)}
+        onChange={(e) => {
+          onWeekLabelChange(e.target.value);
+        }}
         maxLength={MAX_WEEK_LABEL_LENGTH}
         placeholder={t("dialog.periodLabelPlaceholder")}
         data-testid="periods-create-label"

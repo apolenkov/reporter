@@ -335,7 +335,9 @@ function LoginPageBody({ initialOrg }: LoginPageClientProps) {
           )
         }
         sessionProblem={session.sessionProblem}
-        onSignIn={() => rememberReturnTo(requestedPath)}
+        onSignIn={() => {
+          rememberReturnTo(requestedPath);
+        }}
       />
     </main>
   );

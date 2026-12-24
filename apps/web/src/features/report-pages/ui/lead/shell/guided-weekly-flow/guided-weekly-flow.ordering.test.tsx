@@ -195,9 +195,9 @@ it("keeps carried items from Step 1 in deterministic durable identity order acro
   expect(await within(carryStep).findByText("Third carried paused item")).toBeVisible();
   await user.click(within(carryStep).getByRole("button", { name: "This week for all" }));
   await user.click(within(carryStep).getByRole("button", { name: "Apply" }));
-  await waitFor(() =>
-    expect(within(carryStep).getByTestId("guided-carried-summary")).toBeVisible(),
-  );
+  await waitFor(() => {
+    expect(within(carryStep).getByTestId("guided-carried-summary")).toBeVisible();
+  });
 
   const expected = ["First carried plan", "Second carried open item", "Third carried paused item"];
   const savedCarried = ((savedSection as ReportSectionReadModel | null)?.items ?? []).filter((i) =>
@@ -280,13 +280,13 @@ it("skips a paused predecessor in This week for all and keeps its paused status 
   );
   await user.click(within(pausedGroup).getByRole("button", { name: "This week" }));
   await user.click(within(carryStep).getByRole("button", { name: "Apply" }));
-  await waitFor(() =>
+  await waitFor(() => {
     expect(saved.current?.items.find((item) => item.stableId === paused.stableId)).toMatchObject({
       type: "current",
       workflowStatus: "paused",
       pausedReason: "Waiting on vendor",
-    }),
-  );
+    });
+  });
 });
 
 it("does not overwrite a manual destination with This week for all", async () => {
@@ -425,7 +425,9 @@ it("stays on Step 1 after the answer to the last plan of the previous week", asy
   const choices = await screen.findByRole("group", question);
   await user.click(within(choices).getByRole("button", { name: "In progress" }));
 
-  await waitFor(() => expect(screen.queryByRole("group", question)).toBeNull());
+  await waitFor(() => {
+    expect(screen.queryByRole("group", question)).toBeNull();
+  });
   expect(currentStep()).toEqual(["carry"]);
 });
 

@@ -176,7 +176,9 @@ function clickEditableStageChip() {
     );
   });
   if (!chip) throw new Error("no editable stage chip rendered");
-  act(() => chip.click());
+  act(() => {
+    chip.click();
+  });
 }
 
 beforeEach(() => {
@@ -226,19 +228,21 @@ describe("lead-form draft: save-echo + optimistic lock", () => {
     );
     expect(await screen.findByText("Autosaved")).toBeInTheDocument();
 
-    act(() => screen.getByRole("button", { name: "Submit" }).click());
+    act(() => {
+      screen.getByRole("button", { name: "Submit" }).click();
+    });
     const dialog = await screen.findByRole("alertdialog", {
       name: "Confirm submission",
     });
-    act(() =>
+    act(() => {
       within(dialog)
         .getByRole("button", { name: /^Submit(?: and mark On Track)?$/ })
-        .click(),
-    );
+        .click();
+    });
 
-    await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("changed elsewhere")),
-    );
+    await waitFor(() => {
+      expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("changed elsewhere"));
+    });
     expect(toast.error).not.toHaveBeenCalledWith("stale");
   });
 
@@ -291,20 +295,22 @@ describe("lead-form draft: save-echo + optimistic lock", () => {
     });
     expect(screen.getByText("Autosaved")).toBeInTheDocument();
 
-    act(() => screen.getByRole("button", { name: "Submit" }).click());
+    act(() => {
+      screen.getByRole("button", { name: "Submit" }).click();
+    });
     const dialog = await screen.findByRole("alertdialog", {
       name: "Confirm submission",
     });
-    act(() =>
+    act(() => {
       within(dialog)
         .getByRole("button", { name: /^Submit(?: and mark On Track)?$/ })
-        .click(),
-    );
-    await waitFor(() =>
+        .click();
+    });
+    await waitFor(() => {
       expect(
         expectDefined(captured["reports.submit"]).mutationFn.mock.calls.length,
-      ).toBeGreaterThan(0),
-    );
+      ).toBeGreaterThan(0);
+    });
     const sent = expectDefined(captured["reports.submit"]).mutationFn.mock.calls.at(-1)?.[0] as
       { version?: number } | undefined;
     expect(sent?.version).toBe(5);
@@ -336,7 +342,9 @@ describe("lead-form draft: local section add", () => {
     );
     expect(await screen.findByText("Autosaved")).toBeInTheDocument();
 
-    act(() => screen.getByRole("button", { name: "+ Add risk" }).click());
+    act(() => {
+      screen.getByRole("button", { name: "+ Add risk" }).click();
+    });
     const dialog = await screen.findByRole("dialog", { name: /risk/i });
     expect(within(dialog).getByRole("button", { name: /Blocked/i })).toBeEnabled();
   });
@@ -350,7 +358,9 @@ describe("lead-form draft: local section add", () => {
     );
     expect(await screen.findByText("Autosaved")).toBeInTheDocument();
 
-    act(() => screen.getByRole("button", { name: "Collapse Risks & Blockers" }).click());
+    act(() => {
+      screen.getByRole("button", { name: "Collapse Risks & Blockers" }).click();
+    });
     expect(screen.getByRole("button", { name: "Expand Risks & Blockers" })).toHaveAttribute(
       "aria-expanded",
       "false",
@@ -358,13 +368,16 @@ describe("lead-form draft: local section add", () => {
 
     // The Add dialog already opens while the section is collapsed; the section
     // must reveal it as the Overview counterpart does for the same signal.
-    act(() => screen.getByRole("button", { name: "+ Add risk" }).click());
+    act(() => {
+      screen.getByRole("button", { name: "+ Add risk" }).click();
+    });
     await screen.findByRole("dialog", { name: /risk/i });
     await waitFor(
-      () =>
+      () => {
         expect(
           screen.getByRole("button", { name: "Collapse Risks & Blockers", hidden: true }),
-        ).toHaveAttribute("aria-expanded", "true"),
+        ).toHaveAttribute("aria-expanded", "true");
+      },
       { timeout: 2000 },
     );
   });
@@ -424,7 +437,9 @@ describe("lead-form draft: submit gating + dialogs", () => {
     );
     expect(await screen.findByText("Autosaved")).toBeInTheDocument();
 
-    act(() => screen.getByRole("button", { name: "Submit" }).click());
+    act(() => {
+      screen.getByRole("button", { name: "Submit" }).click();
+    });
     const dialog = await screen.findByRole("alertdialog", {
       name: "Confirm submission",
     });
@@ -432,16 +447,16 @@ describe("lead-form draft: submit gating + dialogs", () => {
       within(dialog).getByText(/These unset statuses will be marked On Track/i),
     ).toBeInTheDocument();
 
-    act(() =>
+    act(() => {
       within(dialog)
         .getByRole("button", { name: /^Submit(?: and mark On Track)?$/ })
-        .click(),
-    );
-    await waitFor(() =>
+        .click();
+    });
+    await waitFor(() => {
       expect(
         expectDefined(captured["reports.submit"]).mutationFn.mock.calls.length,
-      ).toBeGreaterThan(0),
-    );
+      ).toBeGreaterThan(0);
+    });
     const sent = expectDefined(captured["reports.submit"]).mutationFn.mock.calls.at(-1)?.[0] as {
       stageStatuses?: { status: string | null }[];
     };
@@ -459,14 +474,18 @@ describe("lead-form draft: submit gating + dialogs", () => {
       );
       expect(await screen.findByText("Autosaved")).toBeInTheDocument();
 
-      act(() => screen.getByRole("button", { name: "Submit" }).click());
+      act(() => {
+        screen.getByRole("button", { name: "Submit" }).click();
+      });
       const dialog = await screen.findByRole("alertdialog", {
         name: "Confirm submission",
       });
-      act(() => within(dialog).getByRole("button", { name: action }).click());
-      await waitFor(() =>
-        expect(screen.queryByRole("alertdialog", { name: "Confirm submission" })).toBeNull(),
-      );
+      act(() => {
+        within(dialog).getByRole("button", { name: action }).click();
+      });
+      await waitFor(() => {
+        expect(screen.queryByRole("alertdialog", { name: "Confirm submission" })).toBeNull();
+      });
       if (action === "Set statuses first") {
         const heading = within(screen.getByTestId("lead-section-product-status")).getByRole(
           "heading",
@@ -474,7 +493,9 @@ describe("lead-form draft: submit gating + dialogs", () => {
         );
         const toggle = within(heading).getByRole("button");
         expect(toggle).toHaveAttribute("aria-expanded", "true");
-        await waitFor(() => expect(toggle).toHaveFocus());
+        await waitFor(() => {
+          expect(toggle).toHaveFocus();
+        });
       }
       expect(expectDefined(captured["reports.submit"]).mutationFn).not.toHaveBeenCalled();
     },
@@ -493,17 +514,21 @@ describe("lead-form draft: submit gating + dialogs", () => {
     );
     expect(await screen.findByText("Autosaved")).toBeInTheDocument();
 
-    act(() => screen.getByRole("button", { name: "Submit" }).click());
+    act(() => {
+      screen.getByRole("button", { name: "Submit" }).click();
+    });
     const dialog = await screen.findByRole("alertdialog", {
       name: "Confirm submission",
     });
-    act(() =>
+    act(() => {
       within(dialog)
         .getByRole("button", { name: /^Submit(?: and mark On Track)?$/ })
-        .click(),
-    );
+        .click();
+    });
 
-    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Report submitted"));
+    await waitFor(() => {
+      expect(toast.success).toHaveBeenCalledWith("Report submitted");
+    });
     expect(invalidateLeadForm).toHaveBeenCalled();
     expect(invalidateDashboard).toHaveBeenCalled();
     expect(invalidateLeadHistory).toHaveBeenCalled();
@@ -520,7 +545,9 @@ describe("lead-form draft: submit gating + dialogs", () => {
     const reopen = await screen.findByRole("button", {
       name: /Request reopen/i,
     });
-    act(() => reopen.click());
+    act(() => {
+      reopen.click();
+    });
     expect(await screen.findByRole("dialog", { name: /reopen/i })).toBeInTheDocument();
   });
 
@@ -561,21 +588,25 @@ describe("lead-form draft: submit gating + dialogs", () => {
     const documentActions = screen.getByRole("group", {
       name: "Document actions",
     });
-    act(() =>
+    act(() => {
       within(documentActions)
         .getByRole("button", {
           name: "Fill from most recent submitted period",
         })
-        .click(),
-    );
+        .click();
+    });
     const dialog = await screen.findByRole("alertdialog", {
       name: /^Fill from Week \d+\?$/,
     });
-    act(() => within(dialog).getByRole("button", { name: "Replace & fill" }).click());
+    act(() => {
+      within(dialog).getByRole("button", { name: "Replace & fill" }).click();
+    });
     const overwriteDialog = await screen.findByRole("alertdialog", {
       name: "Overwrite unsaved changes?",
     });
-    act(() => within(overwriteDialog).getByRole("button", { name: "Cancel" }).click());
+    act(() => {
+      within(overwriteDialog).getByRole("button", { name: "Cancel" }).click();
+    });
     expect(expectDefined(captured["leadForm.fillFrom"]).mutationFn).not.toHaveBeenCalled();
   });
 });

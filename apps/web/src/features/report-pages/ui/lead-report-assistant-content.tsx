@@ -156,7 +156,9 @@ function ClarificationButton({
       type="button"
       variant="outline"
       className="h-auto min-h-11 justify-between whitespace-normal px-3 py-2 text-left"
-      onClick={() => onSelect(option)}
+      onClick={() => {
+        onSelect(option);
+      }}
     >
       <span>{option.label}</span>
       <ArrowRight className="size-4 shrink-0" aria-hidden="true" />

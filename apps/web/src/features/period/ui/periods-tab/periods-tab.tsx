@@ -1,15 +1,16 @@
 "use client";
 
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import type { PeriodListItem } from "@weeklyreport/shared";
-import { type JSX, useMemo, useState } from "react";
+import { type Dispatch, type JSX, type SetStateAction, useState } from "react";
 
-import type { AppLocale } from "../../../../i18n/config";
-import { useAppLocale, useTranslations } from "../../../../i18n/provider";
-import { formatPeriodLabel, formatPeriodRange } from "../../../../shared/lib/format/format-date";
+import { useTranslations } from "../../../../i18n/provider";
 import { useUrlFilters } from "../../../../shared/lib/navigation/use-url-filters";
-import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
 import { TabHeader, TabPrimaryButton, TabSearch } from "../../../../shared/ui/tabs/tab-header";
+import {
+  type ArchiveQueryView,
+  type PeriodRowQueries,
+  usePeriodRows,
+} from "../../model/periods/use-period-rows";
 import {
   type PeriodMutations,
   usePeriodMutations,
@@ -20,92 +21,6 @@ import { PeriodsActiveSection } from "../periods-action-icon-row/periods-active-
 import { PeriodsArchiveSection } from "../periods-action-icon-row/periods-archive-section";
 import { PeriodsTabDialogs } from "../periods-action-icon-row/periods-tab-dialogs";
 import { PlusIcon } from "../periods-action-icon-row/periods-tab-icons";
-
-function filterPeriodRows(
-  rows: readonly PeriodListItem[],
-  search: string,
-  locale: AppLocale,
-): readonly PeriodListItem[] {
-  const needle = search.trim().toLowerCase();
-  if (!needle) return rows;
-  return rows.filter((row) =>
-    [
-      row.weekLabel,
-      formatPeriodLabel(row.periodStart, row.periodEnd, locale),
-      formatPeriodRange(row.periodStart, row.periodEnd, locale),
-    ]
-      .join(" ")
-      .toLowerCase()
-      .includes(needle),
-  );
-}
-
-function sortActiveRows(rows: readonly PeriodListItem[]) {
-  return [...rows].sort(
-    (left, right) => Number(right.periodState === "open") - Number(left.periodState === "open"),
-  );
-}
-
-interface ActiveQueryView {
-  readonly isLoading: boolean;
-  readonly isError: boolean;
-  readonly isFetching: boolean;
-  readonly data: unknown;
-  readonly dataUpdatedAt: number;
-  readonly refetch: () => Promise<unknown>;
-}
-
-interface ArchiveQueryView {
-  readonly isLoading: boolean;
-  readonly isError: boolean;
-  readonly hasNextPage: boolean;
-  readonly isFetchingNextPage: boolean;
-  readonly isFetchNextPageError: boolean;
-  readonly data: unknown;
-  readonly fetchNextPage: (options: { cancelRefetch: boolean }) => unknown;
-  readonly refetch: () => Promise<unknown>;
-}
-
-interface PeriodRowQueries {
-  readonly activeQuery: ActiveQueryView;
-  readonly archiveQuery: ArchiveQueryView;
-  readonly allActiveRows: readonly PeriodListItem[];
-  readonly activeRows: readonly PeriodListItem[];
-  readonly archiveRows: readonly PeriodListItem[];
-  readonly filteredArchiveRows: readonly PeriodListItem[];
-}
-
-// Archive section is collapsed by default. The query stays disabled until
-// the user opens the section (single round-trip for the active bucket).
-// Keyset-paged: the archive grows without bound.
-function usePeriodRows(search: string) {
-  const trpc = useTRPC();
-  const locale = useAppLocale();
-
-  const activeQuery = useQuery(trpc.admin.listPeriodsByState.queryOptions({ bucket: "active" }));
-  const archiveQuery = useInfiniteQuery(
-    trpc.admin.listPeriodsByState.infiniteQueryOptions(
-      { bucket: "archive" },
-      { getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined },
-    ),
-  );
-
-  const allActiveRows = useMemo(() => activeQuery.data?.periods ?? [], [activeQuery.data]);
-  const archiveRows = useMemo(
-    () => archiveQuery.data?.pages.flatMap((page) => page.periods) ?? [],
-    [archiveQuery.data],
-  );
-  const activeRows = useMemo(
-    () => sortActiveRows(filterPeriodRows(allActiveRows, search, locale)),
-    [allActiveRows, search, locale],
-  );
-  const filteredArchiveRows = useMemo(
-    () => filterPeriodRows(archiveRows, search, locale),
-    [archiveRows, search, locale],
-  );
-
-  return { activeQuery, archiveQuery, allActiveRows, activeRows, archiveRows, filteredArchiveRows };
-}
 
 function buildRowActions(mutations: PeriodMutations, dialogs: PeriodDialogState) {
   return {
@@ -122,7 +37,9 @@ function buildRowActions(mutations: PeriodMutations, dialogs: PeriodDialogState)
       mutations.archiveMut.reset();
       dialogs.requestArchive(row, trigger);
     },
-    onUnarchive: (row: PeriodListItem) => mutations.unarchiveMut.mutate({ periodId: row.id }),
+    onUnarchive: (row: PeriodListItem) => {
+      mutations.unarchiveMut.mutate({ periodId: row.id });
+    },
     onDelete: dialogs.requestDelete,
     onEdit: dialogs.openEdit,
   };
@@ -201,6 +118,22 @@ interface PeriodsTabModel {
   readonly rows: PeriodRowQueries;
 }
 
+// Commands pre-bound to this hook's state setters.
+function booleanToggle(setter: Dispatch<SetStateAction<boolean>>): () => void {
+  return () => {
+    setter((current) => !current);
+  };
+}
+
+function searchSetter<K extends string>(
+  setFilter: (name: K, value: string) => void,
+  name: K,
+): (next: string) => void {
+  return (next) => {
+    setFilter(name, next);
+  };
+}
+
 function usePeriodsTab(timeZone: string) {
   const [showArchive, setShowArchive] = useState(false);
   const url = useUrlFilters([{ name: "search", param: "periodsSearch", fallback: "" }]);
@@ -216,13 +149,13 @@ function usePeriodsTab(timeZone: string) {
     onDeleteSuccess: dialogs.closeDelete,
   });
   const rowActions = buildRowActions(mutations, dialogs);
-  const onToggleArchive = () => setShowArchive((prev) => !prev);
+  const onToggleArchive = booleanToggle(setShowArchive);
   return {
     timeZone,
     showArchive,
     onToggleArchive,
     search,
-    setSearch: (next: string) => url.setFilter("search", next),
+    setSearch: searchSetter(url.setFilter, "search"),
     dialogs,
     mutations,
     rowActions,

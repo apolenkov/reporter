@@ -30,6 +30,13 @@ interface GroupsTabContentProps {
   readonly tab: GroupsTabState;
 }
 
+// The add buttons pass their click event; the command takes a group or null.
+function openNewGroup(commands: GroupsTabState["commands"]): () => void {
+  return () => {
+    commands.openDialog(null);
+  };
+}
+
 function GroupsTabContent({ groups, tab }: GroupsTabContentProps) {
   const { filters, commands } = tab;
   return (
@@ -41,7 +48,7 @@ function GroupsTabContent({ groups, tab }: GroupsTabContentProps) {
         onArchiveFilterChange={filters.setArchiveFilter}
         search={filters.search}
         onSearchChange={filters.setSearch}
-        onAdd={() => commands.openDialog(null)}
+        onAdd={openNewGroup(commands)}
       />
 
       <GroupsTable
@@ -55,7 +62,7 @@ function GroupsTabContent({ groups, tab }: GroupsTabContentProps) {
       />
 
       {filters.filteredGroups.length === 0 && (
-        <GroupsEmptyState hasGroups={groups.length > 0} onAdd={() => commands.openDialog(null)} />
+        <GroupsEmptyState hasGroups={groups.length > 0} onAdd={openNewGroup(commands)} />
       )}
     </div>
   );

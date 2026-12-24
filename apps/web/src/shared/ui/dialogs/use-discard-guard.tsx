@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactNode, useState } from "react";
+import { type Dispatch, type ReactNode, type SetStateAction, useState } from "react";
 
 import { useTranslations } from "../../../i18n/provider";
 import { ConfirmationDialog } from "./confirmation-dialog";
@@ -10,6 +10,13 @@ interface DismissalState {
   readonly isDirty: boolean;
   readonly onDiscard: () => void;
   readonly onAskToDiscard: () => void;
+}
+
+// Binds the confirmation's open flag for the guard below.
+function askingFlag(setIsAsking: Dispatch<SetStateAction<boolean>>, asking: boolean): () => void {
+  return () => {
+    setIsAsking(asking);
+  };
 }
 
 function requestCloseHandler({
@@ -38,12 +45,12 @@ export function useDiscardGuard(
       isPending,
       isDirty,
       onDiscard,
-      onAskToDiscard: () => setIsAsking(true),
+      onAskToDiscard: askingFlag(setIsAsking, true),
     }),
     discardDialog: (
       <ConfirmationDialog
         open={isAsking}
-        onClose={() => setIsAsking(false)}
+        onClose={askingFlag(setIsAsking, false)}
         onConfirm={onDiscard}
         title={t("shared.dialogs.discardTitle")}
         description={t("shared.dialogs.discardDescription")}

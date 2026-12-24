@@ -182,7 +182,9 @@ function TitleButton({ input, state }: TitleButtonProps): JSX.Element {
         aria-label={titleAriaLabel({ item, editable, t, tc })}
         aria-expanded={!!editor || reading}
         aria-haspopup={editable && !state.inlineEditable ? "dialog" : undefined}
-        onClick={() => activateTitle(state, openRecord)}
+        onClick={() => {
+          activateTitle(state, openRecord);
+        }}
         data-editable={editable}
         aria-describedby={stages.id}
         className="overview-record-trigger min-h-11 min-w-0 flex-1 rounded-md text-left"
