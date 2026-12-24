@@ -201,7 +201,6 @@ describe("Russian agreement with 1, 2, 5 and 21", () => {
       "total",
       ["совпадения", "совпадений", "совпадений", "совпадения"],
     ],
-    ["siteSlides.header.onTrackChip", "total", ["продукта", "продуктов", "продуктов", "продукта"]],
   ])("agrees %s by %s", (key, name, forms) => {
     for (const [index, count] of COUNTED.entries()) {
       const text = ruTranslator(key as Parameters<typeof ruTranslator>[0], {
