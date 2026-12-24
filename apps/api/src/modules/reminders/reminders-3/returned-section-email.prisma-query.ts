@@ -1,23 +1,28 @@
-import type { Prisma, ReturnedSectionEmail as PrismaReturnedSectionEmail } from "@prisma/client";
+import type { ReturnedSectionEmail as PrismaReturnedSectionEmail } from "@prisma/client";
+import type { z } from "zod";
 
 import type { PrismaService } from "../../../infrastructure/prisma/prisma.service.js";
 import { errorMessage as normalizeErrorMessage } from "../../../lib/dev-auth-fence/error-message.js";
-import { editableReportLifecycleWhere } from "../../../lib/logger/report-lifecycle.js";
 import { UNCERTAIN_DELIVERY_ERROR } from "../reminders-editable-report/reminders-execution.prisma-query.js";
 import { returnedSectionQueuePayloadSchema } from "../reminders-editable-report/reminders-queue-payload.js";
 import { formatPeriodLabel } from "../reminders-queue-payload/reminders-row-mappers.js";
 import type {
-  ClaimedReturnedSectionEmail,
   ReminderReturnedSectionQueuePayload,
   ReturnedSectionEmailCandidate,
   ReturnedSectionEmailContext,
   ReturnedSectionEmailRecord,
   ReturnedSectionEmailRecordResult,
+  StuckReturnedSectionEmails,
 } from "./reminders.types.js";
 
 const STUCK_QUEUED_BATCH_SIZE = 100;
 
-function toRecord(row: PrismaReturnedSectionEmail): ReturnedSectionEmailRecord {
+type StoredPayload = z.infer<typeof returnedSectionQueuePayloadSchema>;
+
+function toRecord(
+  row: PrismaReturnedSectionEmail,
+  queuePayload: ReminderReturnedSectionQueuePayload,
+): ReturnedSectionEmailRecord {
   return {
     id: row.id,
     reportSectionId: row.reportSectionId,
@@ -28,7 +33,7 @@ function toRecord(row: PrismaReturnedSectionEmail): ReturnedSectionEmailRecord {
     status: row.status,
     sentAt: row.sentAt,
     errorMessage: row.error,
-    queuePayload: returnedSectionQueuePayloadSchema.parse(row.queuePayload),
+    queuePayload,
   };
 }
 
@@ -101,12 +106,25 @@ export async function recordReturnedSectionEmailAction(
   });
 }
 
-export async function insertReturnedSectionEmailOnConflict(
+// The reviewer returned the same version anew after its letter failed, so that
+// letter is queued again; a waiting, claimed or sent one is left as is.
+async function reviveFailedLetter(
+  prisma: PrismaService,
+  { dedupeKey, recipientEmail }: ReturnedSectionEmailCandidate,
+  queuePayload: StoredPayload,
+): Promise<boolean> {
+  const revived = await prisma.returnedSectionEmail.updateMany({
+    where: { dedupeKey, status: "failed" },
+    data: { status: "pending", error: null, recipientEmail, queuePayload },
+  });
+  return revived.count === 1;
+}
+
+async function writeLetter(
   prisma: PrismaService,
   candidate: ReturnedSectionEmailCandidate,
-  payload: ReminderReturnedSectionQueuePayload,
-): Promise<ReturnedSectionEmailRecordResult> {
-  const validatedPayload = returnedSectionQueuePayloadSchema.parse(payload);
+  queuePayload: StoredPayload,
+): Promise<ReturnedSectionEmailRecordResult["outcome"]> {
   const inserted = await prisma.returnedSectionEmail.createMany({
     data: {
       id: candidate.id,
@@ -116,130 +134,31 @@ export async function insertReturnedSectionEmailOnConflict(
       recipientEmail: candidate.recipientEmail,
       dedupeKey: candidate.dedupeKey,
       status: "pending",
-      queuePayload: validatedPayload,
+      queuePayload,
     },
     skipDuplicates: true,
   });
+  if (inserted.count === 1) return "created";
+  return (await reviveFailedLetter(prisma, candidate, queuePayload)) ? "revived" : "deduplicated";
+}
+
+export async function insertReturnedSectionEmailOnConflict(
+  prisma: PrismaService,
+  candidate: ReturnedSectionEmailCandidate,
+  payload: ReminderReturnedSectionQueuePayload,
+): Promise<ReturnedSectionEmailRecordResult> {
+  const validatedPayload = returnedSectionQueuePayloadSchema.parse(payload);
+  const outcome = await writeLetter(prisma, candidate, validatedPayload);
   const row = await prisma.returnedSectionEmail.findUnique({
     where: { dedupeKey: candidate.dedupeKey },
   });
   if (!row) {
     throw new Error("Returned section email insert conflicted without a matching dedupe row.");
   }
-  return { record: toRecord(row), outcome: inserted.count === 1 ? "created" : "deduplicated" };
-}
-
-function sectionAllowsReturnedSectionEmail(
-  section: {
-    readonly status: string;
-    readonly authorId: string;
-    readonly author: { readonly isActive: boolean; readonly email: string };
-  },
-  reviewerId: string,
-): boolean {
-  return (
-    section.status !== "submitted" &&
-    section.authorId !== reviewerId &&
-    section.author.isActive &&
-    section.author.email.trim().length > 0
-  );
-}
-
-interface ClaimedReturn {
-  readonly reportSectionId: string;
-  readonly reviewerId: string;
-  readonly sectionVersion: number;
-}
-
-interface ClaimedRow extends ClaimedReturn {
-  readonly recipientEmail: string;
-  readonly queuePayload: unknown;
-}
-
-// A later return of the same section carries the current reason. The live section
-// version cannot tell: it also grows while the reporter edits the draft. A later
-// return has no letter row when the setting was off or the reporter disabled at
-// that moment, so the verdicts are read as well.
-async function hasLaterReturn(
-  tx: Prisma.TransactionClient,
-  claimed: ClaimedReturn,
-): Promise<boolean> {
-  const laterLetter = await tx.returnedSectionEmail.findFirst({
-    where: {
-      reportSectionId: claimed.reportSectionId,
-      sectionVersion: { gt: claimed.sectionVersion },
-    },
-    select: { id: true },
-  });
-  if (laterLetter !== null) return true;
-  const laterVerdict = await tx.sectionReview.findFirst({
-    where: {
-      reportSectionId: claimed.reportSectionId,
-      verdict: "changes_requested",
-      judgedVersion: { gt: claimed.sectionVersion },
-    },
-    select: { id: true },
-  });
-  return laterVerdict !== null;
-}
-
-/**
- * Read at send time, because a letter can wait in the queue through retries or
- * an outage. Returns the section author's current address, or null when the
- * letter must not be sent.
- */
-async function readSendAddress(
-  tx: Prisma.TransactionClient,
-  claimed: ClaimedReturn,
-): Promise<string | null> {
-  const settings = await tx.appSettings.findUnique({
-    where: { id: "singleton" },
-    select: { notifyLeadOnReturnedSection: true },
-  });
-  if (settings?.notifyLeadOnReturnedSection !== true) return null;
-  if (await hasLaterReturn(tx, claimed)) return null;
-  // The period may have been published or archived while the letter waited.
-  const section = await tx.reportSection.findUnique({
-    where: { id: claimed.reportSectionId, report: editableReportLifecycleWhere() },
-    select: {
-      status: true,
-      authorId: true,
-      author: { select: { isActive: true, email: true } },
-    },
-  });
-  if (!section || !sectionAllowsReturnedSectionEmail(section, claimed.reviewerId)) return null;
-  return section.author.email.trim();
-}
-
-export async function claimReturnedSectionEmailForSending(
-  prisma: PrismaService,
-  executionId: string,
-): Promise<ClaimedReturnedSectionEmail | null> {
-  return prisma.$transaction(async (tx) => {
-    const [claimed] = await tx.$queryRaw<ClaimedRow[]>`
-      UPDATE "ReturnedSectionEmail"
-      SET "status" = 'sending'::"ReminderExecutionStatus",
-          "updatedAt" = CURRENT_TIMESTAMP
-      WHERE "id" = ${executionId}
-        AND "status" = 'pending'::"ReminderExecutionStatus"
-      RETURNING "recipientEmail", "queuePayload", "reportSectionId", "reviewerId", "sectionVersion"
-    `;
-    if (!claimed) return null;
-    const queuePayload = returnedSectionQueuePayloadSchema.parse(claimed.queuePayload);
-    const recipientEmail = await readSendAddress(tx, claimed);
-    if (recipientEmail === null) {
-      await tx.returnedSectionEmail.delete({ where: { id: executionId } });
-      return null;
-    }
-    if (recipientEmail !== claimed.recipientEmail) {
-      // The row records where the letter went, not the address at return time.
-      await tx.returnedSectionEmail.update({
-        where: { id: executionId },
-        data: { recipientEmail },
-      });
-    }
-    return { recipientEmail, queuePayload };
-  });
+  return {
+    record: toRecord(row, returnedSectionQueuePayloadSchema.parse(row.queuePayload)),
+    outcome,
+  };
 }
 
 export async function markReturnedSectionEmailSent(
@@ -278,13 +197,20 @@ export async function releaseReturnedSectionEmailClaim(
 export async function listStuckQueuedReturnedSectionEmails(
   prisma: PrismaService,
   olderThan: Date,
-): Promise<ReturnedSectionEmailRecord[]> {
+): Promise<StuckReturnedSectionEmails> {
   const rows = await prisma.returnedSectionEmail.findMany({
     where: { status: "pending", createdAt: { lt: olderThan } },
     orderBy: [{ createdAt: "asc" }],
     take: STUCK_QUEUED_BATCH_SIZE,
   });
-  return rows.map(toRecord);
+  const records: ReturnedSectionEmailRecord[] = [];
+  const unreadableIds: string[] = [];
+  for (const row of rows) {
+    const payload = returnedSectionQueuePayloadSchema.safeParse(row.queuePayload);
+    if (payload.success) records.push(toRecord(row, payload.data));
+    else unreadableIds.push(row.id);
+  }
+  return { records, unreadableIds };
 }
 
 export async function markStuckSendingReturnedSectionUncertain(

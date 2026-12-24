@@ -39,7 +39,7 @@ lifecycle scenario.
 
 The inventory has **72 rows: 63 mapped capability groups and 9 explicit
 source-only/execution dispositions**, reconciled against the actual actions,
-assertions and source rather than titles alone. The runner registers **167 browser cases** across 18 logical test suites (including `guided-steps.test.ts`).
+assertions and source rather than titles alone. The runner registers **177 browser cases** across 19 logical test suites (including `guided-steps.test.ts`).
 Unwritten subcases and unavailable controls have explicit dispositions below.
 
 | Browser test file                  | Authored cases |
@@ -52,6 +52,7 @@ Unwritten subcases and unavailable controls have explicit dispositions below.
 | `incomplete-record-drafts.test.ts` |              3 |
 | `interface-language.test.ts`       |              1 |
 | `lead-input.test.ts`               |              2 |
+| `lead-week-page.test.ts`           |             10 |
 | `lifecycle.test.ts`                |             18 |
 | `navigation.test.ts`               |             15 |
 | `overview-layout.test.ts`          |              3 |
@@ -62,7 +63,7 @@ Unwritten subcases and unavailable controls have explicit dispositions below.
 | `return-circle.test.ts`            |              1 |
 | `screen-quality.test.ts`           |              1 |
 | `sections.test.ts`                 |             22 |
-| Total                              |        **167** |
+| Total                              |        **177** |
 
 The browser-free safety/helper tests in `e2e/setup/*.test.ts` are a separate
 denominator run by `pnpm test:e2e-setup` (part of `pnpm test`); they do not

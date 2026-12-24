@@ -143,6 +143,23 @@ describe("RemindersService — returned-section email request", () => {
     expect(queue.enqueue).not.toHaveBeenCalled();
   });
 
+  it("replaces the failed job when a repeated return revives the letter", async () => {
+    const record = makeRecord();
+    const { service, queue } = makeService({
+      insertReturnedSectionEmailOnConflict: vi
+        .fn()
+        .mockResolvedValue({ record, outcome: "revived" as const }),
+    });
+
+    await service.requestReturnedSectionEmail(REQUEST);
+
+    expect(queue.enqueue).toHaveBeenCalledExactlyOnceWith(
+      record.id,
+      expect.objectContaining({ executionId: record.id, reason: REQUEST.reason }),
+      { context: {}, replaceTerminal: true },
+    );
+  });
+
   it.each([
     ["setting disabled", { settingsEnabled: false }],
     ["section already submitted", { sectionStatus: "submitted" }],

@@ -37,7 +37,7 @@ When a section is returned (`changes_requested`) and the setting is on, the lead
 
 ### Requirement: Letter is enqueued after the committed return and never fails the verdict
 
-After a `changes_requested` verdict is committed, the server MUST write the outbox row before answering the reviewer and then attempt to queue the letter through the existing `email-reminder` queue and its retry/backoff, claim and sent/failed lifecycle. A queue or mail failure MUST be logged, MUST NOT cancel the verdict and MUST NOT be returned to the reviewer as an error. The verdict response MUST NOT wait for the queue. A worker MUST skip sending while keeping the verdict intact when the section is already submitted again or the section was returned again for a later version, whether or not that return has its own outbox row.
+After a `changes_requested` verdict is committed, the server MUST write the outbox row before answering the reviewer and then attempt to queue the letter through the existing `email-reminder` queue and its retry/backoff, claim and sent/failed lifecycle. A queue or mail failure MUST be logged, MUST NOT cancel the verdict and MUST NOT be returned to the reviewer as an error. The verdict response MUST NOT wait for the queue. A worker MUST skip sending while keeping the verdict intact when the section is already submitted again, when the reviewer's stored verdict is no longer `changes_requested` for the version of the letter, or when any reviewer gave a verdict on a later version, whether or not that verdict has its own outbox row. The verdict MUST be read in the transaction that claims the letter, and a skipped letter's outbox row MUST be removed.
 
 #### Scenario: The queue is unavailable during a verdict
 
@@ -64,9 +64,14 @@ After a `changes_requested` verdict is committed, the server MUST write the outb
 - **WHEN** the section is returned again while the setting is off or the lead is deactivated, and both are restored before the earlier letter is claimed
 - **THEN** the earlier letter is not sent
 
+#### Scenario: The section is approved after resubmission and becomes a draft again
+
+- **WHEN** the lead resubmits, a reviewer approves the section, the section is taken back to draft and the earlier letter has not been claimed for sending
+- **THEN** the earlier letter is not sent and its outbox row is removed
+
 ### Requirement: One letter per returned version, new return after resubmission sends again
 
-The outbox MUST deduplicate returned-section letters by the section return identity (`sectionId`, judged section version and reviewer). Repeating the same return request MUST NOT create a second letter. A repeated return with a new reason MUST replace the reason of the still-pending letter in the verdict transaction, and MUST NOT change a letter that is already claimed for sending or sent. A new `changes_requested` verdict after the section is saved and submitted again MUST create and send a new letter.
+The outbox MUST deduplicate returned-section letters by the section return identity (`sectionId`, judged section version and reviewer). Repeating the same return request MUST NOT create a second letter. The letter MUST carry the reason stored with the verdict at the moment it is claimed for sending, on the first attempt, on an automatic retry and on a retry from the Jobs tab. A repeated return MUST NOT change a letter that is already claimed for sending or sent, and MUST put a failed letter back in the queue. A new `changes_requested` verdict after the section is saved and submitted again MUST create and send a new letter.
 
 #### Scenario: The same return is requested twice
 
@@ -78,6 +83,16 @@ The outbox MUST deduplicate returned-section letters by the section return ident
 - **WHEN** the same reviewer returns the same section version again with a new reason while the letter is pending
 - **THEN** the single letter carries the new reason
 
+#### Scenario: The reason changes between delivery attempts
+
+- **WHEN** a delivery attempt fails, the same reviewer returns the same section version with a new reason and the letter is retried automatically or from the Jobs tab
+- **THEN** the retried letter carries the new reason
+
+#### Scenario: The same version is returned again after the letter failed
+
+- **WHEN** the letter has failed for good and the same reviewer returns the same section version with a new reason
+- **THEN** the same outbox row is queued again and the letter carries the new reason
+
 #### Scenario: The reason changes after the letter is sent
 
 - **WHEN** the same reviewer returns the same section version again after the letter was sent
@@ -87,6 +102,20 @@ The outbox MUST deduplicate returned-section letters by the section return ident
 
 - **WHEN** the lead saves and submits the section again and a reviewer returns the new version
 - **THEN** a new outbox row and a new email are produced
+
+### Requirement: Recovery and diagnostics of the letter
+
+The recovery sweep MUST check the payload of each waiting letter separately. It MUST skip a letter whose payload is unreadable, log its id without the payload and continue with the other letters and the rest of the sweep. Mail addresses MUST be removed from a delivery error before the error is logged or stored with a letter or a reminder.
+
+#### Scenario: One waiting letter has an unreadable payload
+
+- **WHEN** the sweep finds a letter with an unreadable payload beside a readable one
+- **THEN** the readable letter is queued again, the sweep finishes and the log names only the id of the unreadable one
+
+#### Scenario: The mail server refuses the recipient
+
+- **WHEN** the mail server answers with an error that quotes the recipient's address
+- **THEN** the log and the stored error keep the server's answer without the address
 
 ### Requirement: Recipients who must not receive the letter
 

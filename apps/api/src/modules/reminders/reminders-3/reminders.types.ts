@@ -66,7 +66,7 @@ export interface RemindersRepository extends RemindersScopeRepository {
   readonly releaseReturnedSectionEmailClaim: (executionId: string) => Promise<void>;
   readonly listStuckQueuedReturnedSectionEmails: (
     olderThan: Date,
-  ) => Promise<ReturnedSectionEmailRecord[]>;
+  ) => Promise<StuckReturnedSectionEmails>;
   readonly markStuckSendingReturnedSectionUncertain: (olderThan: Date) => Promise<number>;
 }
 
@@ -188,7 +188,13 @@ export interface ReturnedSectionEmailRecord {
 
 export interface ReturnedSectionEmailRecordResult {
   readonly record: ReturnedSectionEmailRecord;
-  readonly outcome: "created" | "deduplicated";
+  readonly outcome: "created" | "revived" | "deduplicated";
+}
+
+export interface StuckReturnedSectionEmails {
+  readonly records: readonly ReturnedSectionEmailRecord[];
+  // Rows whose stored payload no longer fits the contract.
+  readonly unreadableIds: readonly string[];
 }
 
 export interface ClaimedReturnedSectionEmail {

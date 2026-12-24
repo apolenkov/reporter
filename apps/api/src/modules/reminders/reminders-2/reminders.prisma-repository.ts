@@ -13,16 +13,16 @@ import type {
   ReminderReturnedSectionQueuePayload,
   ReturnedSectionEmailCandidate,
   ReturnedSectionEmailContext,
-  ReturnedSectionEmailRecord,
   ReturnedSectionEmailRecordResult,
+  StuckReturnedSectionEmails,
 } from "../reminders-3/reminders.types.js";
 import type {
   DueDeadlineRule,
   DueEscalationRule,
   RemindersRepository,
 } from "../reminders-3/reminders.types.js";
+import { claimReturnedSectionEmailForSending } from "../reminders-3/returned-section-email.claim.js";
 import {
-  claimReturnedSectionEmailForSending,
   insertReturnedSectionEmailOnConflict,
   listStuckQueuedReturnedSectionEmails,
   markReturnedSectionEmailFailed,
@@ -227,7 +227,7 @@ export class RemindersPrismaRepository implements RemindersRepository {
 
   readonly listStuckQueuedReturnedSectionEmails = (
     olderThan: Date,
-  ): Promise<ReturnedSectionEmailRecord[]> => {
+  ): Promise<StuckReturnedSectionEmails> => {
     return listStuckQueuedReturnedSectionEmails(this.prisma, olderThan);
   };
 

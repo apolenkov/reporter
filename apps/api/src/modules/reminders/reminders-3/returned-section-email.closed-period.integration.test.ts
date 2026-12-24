@@ -48,12 +48,12 @@ describe("returned-section email after the period closed (integration)", () => {
       fakeOrganizationService,
       schedulerTestEnv,
     );
-    await service.requestReturnedSectionEmail({
-      reportSectionId: testData.section.id,
-      reviewerId: testData.head.id,
-      sectionVersion: 1,
-      reason: "Add the missing owner.",
+    const key = { reportSectionId: testData.section.id, reviewerId: testData.head.id };
+    const reason = "Add the missing owner.";
+    await prisma.sectionReview.create({
+      data: { ...key, verdict: "changes_requested", judgedVersion: 1, comment: reason },
     });
+    await service.requestReturnedSectionEmail({ ...key, sectionVersion: 1, reason });
     return { service, row: expectDefined(await prisma.returnedSectionEmail.findFirst()) };
   }
 

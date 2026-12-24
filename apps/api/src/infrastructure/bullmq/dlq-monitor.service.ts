@@ -5,6 +5,7 @@ import { type Queue, QueueEvents } from "bullmq";
 import { errorMessage } from "../../lib/dev-auth-fence/error-message.js";
 import { ENV_CONFIG } from "../config/config.module.js";
 import type { EnvConfig } from "../config/env.schema";
+import { redactEmailAddresses } from "../email/redact-email-addresses.js";
 import {
   dlqFailedCurrent,
   dlqFailedTotal,
@@ -123,7 +124,9 @@ export class DLQMonitorService implements OnModuleInit, OnModuleDestroy {
   private recordTerminalFailure(name: QueueName, jobId: string, failedReason: string): void {
     try {
       dlqFailedTotal.inc({ queue: name });
-      this.logger.error(`[dlq] job ${jobId} on ${name} failed terminally: ${failedReason}`);
+      this.logger.error(
+        `[dlq] job ${jobId} on ${name} failed terminally: ${redactEmailAddresses(failedReason)}`,
+      );
     } catch (error) {
       // Don't let metrics-side bookkeeping crash the queue listener.
       this.logger.warn(

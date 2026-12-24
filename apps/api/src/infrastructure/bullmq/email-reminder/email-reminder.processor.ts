@@ -13,6 +13,7 @@ import { parseReminderQueueJobData, RemindersService } from "../../../modules/re
 import { ENV_CONFIG } from "../../config/config.module.js";
 import type { EnvConfig } from "../../config/env.schema";
 import { EMAIL_PORT, type EmailPort } from "../../email/email.service";
+import { redactEmailAddresses } from "../../email/redact-email-addresses.js";
 import { RawBullMqProcessor } from "../pdf-export/raw-bullmq-processor.js";
 import { WorkerLivenessRegistry } from "../terminal-job-removal/worker-liveness.registry.js";
 import {
@@ -97,7 +98,7 @@ export class EmailReminderProcessor extends RawBullMqProcessor<EmailReminderJobD
       executionId,
       attempt: job?.attemptsMade,
       ...logFields,
-      error: error.message,
+      error: redactEmailAddresses(error.message),
     });
   };
 
@@ -156,7 +157,7 @@ export class EmailReminderProcessor extends RawBullMqProcessor<EmailReminderJobD
     // Dispatch rejected, so the row must not stay `sending`. On the last
     // attempt `failed` is terminal; earlier, release the claim back to the
     // pre-claim status the retry's CAS matches, or the retry cannot send.
-    const message = errorMessage(error);
+    const message = redactEmailAddresses(errorMessage(error));
     const maxAttempts = job.opts.attempts ?? 1;
     // This catch runs before BullMQ's moveToFailed increments attemptsMade,
     // so the counter still excludes the attempt that just failed — hence +1.

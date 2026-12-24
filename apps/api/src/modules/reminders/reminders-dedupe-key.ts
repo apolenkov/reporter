@@ -16,15 +16,14 @@ export function buildReminderDedupeKey(parts: ReminderDedupeKeyParts): string {
   return `${parts.ruleId}:${parts.kind}:${parts.cycleDate}:${parts.recipientEmail}`;
 }
 
-export interface ReturnedSectionEmailDedupeKeyParts {
+interface ReturnedSectionEmailDedupeKeyParts {
   readonly reportSectionId: string;
   readonly sectionVersion: number;
   readonly reviewerId: string;
 }
 
 // One letter per returned section version by the same reviewer: a retried
-// verdict deduplicates, while a resubmission bumps the judged version. A new
-// reason on the same version rewrites the letter while it is still pending.
+// verdict deduplicates, while a resubmission bumps the judged version.
 export function buildReturnedSectionEmailDedupeKey(
   parts: ReturnedSectionEmailDedupeKeyParts,
 ): string {

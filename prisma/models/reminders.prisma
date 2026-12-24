@@ -86,8 +86,8 @@ model ReturnedSectionEmail {
   status          ReminderExecutionStatus @default(pending)
   sentAt          DateTime?
   error           String?
-  // Renderer payload, rewritten only when a repeated return changes the reason
-  // of a pending letter; same validation boundary as reminder payloads.
+  // Renderer payload; the reason is refreshed from SectionReview when the letter
+  // is claimed for sending. Same validation boundary as reminder payloads.
   queuePayload    Json
   createdAt       DateTime                @default(now())
   updatedAt       DateTime                @updatedAt

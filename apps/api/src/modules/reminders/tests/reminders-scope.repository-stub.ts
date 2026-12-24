@@ -18,7 +18,9 @@ function unusedReturnedSectionStubs() {
     markReturnedSectionEmailSent: vi.fn().mockResolvedValue(false),
     markReturnedSectionEmailFailed: vi.fn().mockResolvedValue(undefined),
     releaseReturnedSectionEmailClaim: vi.fn().mockResolvedValue(undefined),
-    listStuckQueuedReturnedSectionEmails: vi.fn().mockResolvedValue([]),
+    listStuckQueuedReturnedSectionEmails: vi
+      .fn()
+      .mockResolvedValue({ records: [], unreadableIds: [] }),
     markStuckSendingReturnedSectionUncertain: vi.fn().mockResolvedValue(0),
   };
 }

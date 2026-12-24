@@ -57,6 +57,21 @@ export class RemindersReaperScheduler {
     }
   }
 
+  private async reenqueueReturnedSectionEmails(olderThan: Date): Promise<void> {
+    const { records, unreadableIds } =
+      await this.repository.listStuckQueuedReturnedSectionEmails(olderThan);
+    for (const executionId of unreadableIds) {
+      this.logger.error("reaper skipped a returned section email with an unreadable payload", {
+        executionId,
+      });
+    }
+    await this.reenqueueEach(
+      records,
+      "reaper failed to re-enqueue stuck returned section email",
+      (record) => this.service.reEnqueueStuckReturnedSectionEmail(record),
+    );
+  }
+
   async runOnce(now: Date): Promise<void> {
     const olderThan = new Date(now.getTime() - STUCK_QUEUED_TIMEOUT_MS);
     const stuck = await this.repository.listStuckQueuedExecutions(olderThan);
@@ -64,13 +79,7 @@ export class RemindersReaperScheduler {
       this.service.reEnqueueStuckExecution(execution),
     );
 
-    const stuckReturnedSectionEmails =
-      await this.repository.listStuckQueuedReturnedSectionEmails(olderThan);
-    await this.reenqueueEach(
-      stuckReturnedSectionEmails,
-      "reaper failed to re-enqueue stuck returned section email",
-      (record) => this.service.reEnqueueStuckReturnedSectionEmail(record),
-    );
+    await this.reenqueueReturnedSectionEmails(olderThan);
 
     const sendingCutoff = new Date(now.getTime() - STUCK_SENDING_TIMEOUT_MS);
     await this.service.reconcileStuckSendingExecutions(sendingCutoff);

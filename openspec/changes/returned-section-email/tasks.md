@@ -37,4 +37,7 @@
 - [x] 6.4 Add the browser journey from the lead's record through return and publication to the viewer.
 - [ ] 6.5 Run the browser journey in the full run before the merge.
 - [x] 6.6 Write the outbox row before answering, send to the current address, drop a superseded return and log a lost action record.
-- [ ] 6.7 Make the request-changes hint true when the letter is on: it and the requirement in `lead-sees-returned-section` still say the reporter learns about the note only by opening the report.
+- [x] 6.7 Make the request-changes hint true when the letter is on: it and the requirement in `lead-sees-returned-section` no longer say the reporter learns about the note only by opening the report.
+- [x] 6.8 Read the reviewer's verdict when the letter is claimed: drop the letter after any later verdict and send the reason the verdict has then.
+- [x] 6.9 Queue a failed letter again when the same version is returned anew.
+- [x] 6.10 Let the recovery sweep skip a row with an unreadable payload, and keep mail addresses out of logged and stored delivery errors.

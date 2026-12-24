@@ -17,6 +17,7 @@ import type {
   ReturnedSectionEmailContext,
   ReturnedSectionEmailPayload,
   ReturnedSectionEmailRecord,
+  ReturnedSectionEmailRecordResult,
   ReturnedSectionEmailRequest,
 } from "./reminders.types.js";
 import { buildLeadReportUrl } from "./reminders-links.js";
@@ -62,17 +63,20 @@ async function buildPayload(
   };
 }
 
-async function enqueueCreatedRow(
+async function enqueueWrittenRow(
   deps: ReturnedSectionEmailOperationDeps,
-  record: ReturnedSectionEmailRecord,
-  payload: ReturnedSectionEmailPayload | ReturnedSectionEmailRecord["queuePayload"],
+  { record, outcome }: ReturnedSectionEmailRecordResult,
 ): Promise<void> {
   if (!deps.emailQueue) return;
   try {
     await deps.emailQueue.enqueue(
       record.id,
-      buildReminderQueueJobData(record.id, record.recipientEmail, payload),
-      { context: deps.telemetry.captureJobContext() },
+      buildReminderQueueJobData(record.id, record.recipientEmail, record.queuePayload),
+      {
+        // The failed job of a revived letter still holds the id.
+        ...(outcome === "revived" ? { replaceTerminal: true } : {}),
+        context: deps.telemetry.captureJobContext(),
+      },
     );
     deps.logger.info("enqueued returned section email", { executionId: record.id });
   } catch (error: unknown) {
@@ -125,22 +129,20 @@ async function requestReturnedSectionEmailOperation(
   if (!context || !recipientAllowed(context, input.reviewerId)) return;
   const payload = buildPersistedReturnedSectionPayload(await buildPayload(deps, context, input));
   const candidate = buildCandidate(context, input);
-  const { record, outcome } = await deps.repository.insertReturnedSectionEmailOnConflict(
-    candidate,
-    payload,
-  );
+  const written = await deps.repository.insertReturnedSectionEmailOnConflict(candidate, payload);
+  const { record, outcome } = written;
   if (outcome === "deduplicated") {
     deps.logger.debug("deduplicated returned section email", { executionId: record.id });
     return;
   }
-  deps.logger.info("created returned section email", {
+  deps.logger.info(`${outcome} returned section email`, {
     executionId: record.id,
     reportSectionId: input.reportSectionId,
   });
   await recordReturnAction(deps, candidate);
   // Not awaited: the reviewer's answer waits for this operation, and an
   // unreachable Redis holds `add`. The written row is the reaper's to retry.
-  void enqueueCreatedRow(deps, record, payload);
+  void enqueueWrittenRow(deps, written);
 }
 
 async function claimReturnedSectionEmailOperation(

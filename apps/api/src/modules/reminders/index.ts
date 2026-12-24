@@ -14,7 +14,6 @@ export {
   ReminderScopeError,
   RemindersService,
 } from "./reminders-2/reminders.service.js";
-export { replacePendingReturnedSectionReason } from "./reminders-3/returned-section-email.reason-write.js";
 export { editableReminderReportWhere } from "./reminders-editable-report/reminders-editable-report.prisma.js";
 export type { ReminderQueueJobEnvelope } from "./reminders-editable-report/reminders-queue-payload.js";
 export { parseReminderQueueJobData } from "./reminders-editable-report/reminders-queue-payload.js";

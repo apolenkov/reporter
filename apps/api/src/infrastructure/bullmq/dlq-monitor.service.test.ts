@@ -137,6 +137,14 @@ describe("DLQMonitorService.recordTerminalFailure", () => {
     expect(message).toContain("renderer gone");
     expect(message).not.toMatch(/exhausted|attempts/i);
   });
+
+  it("logs a refused letter without the recipient address", () => {
+    const error = vi.spyOn(Logger.prototype, "error");
+
+    seam().recordTerminalFailure("email-reminder", "job-10", "550 <lead@example.test>: rejected");
+
+    expect(error).toHaveBeenCalledExactlyOnceWith(expect.stringContaining("550 <[redacted]>"));
+  });
 });
 
 // The QueueEvents surface: only a terminal 'failed' event may count — the

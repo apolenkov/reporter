@@ -122,11 +122,11 @@ jobs:
           - shard: 1
             min-tests: 32
           - shard: 2
-            min-tests: 46
+            min-tests: 56
           - shard: 3
-            min-tests: 60
+            min-tests: 71
           - shard: 4
-            min-tests: 24
+            min-tests: 17
     # Same service images as the coverage job; the suite resets and seeds
     # weeklyreport_e2e before every test, so exactly one runner uses it.
     services:

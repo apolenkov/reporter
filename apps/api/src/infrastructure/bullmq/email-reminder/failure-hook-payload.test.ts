@@ -201,6 +201,20 @@ describe("EmailReminderProcessor.onJobFailed malformed payloads", () => {
     );
   });
 
+  it("logs an SMTP refusal without the recipient address", () => {
+    const logger = makeSpyLogger();
+
+    (makeProcessor(logger) as unknown as FailureSeam).onJobFailed(
+      jobWithData<EmailReminderJobData>({ executionId: "exec-1" }),
+      new Error("550 5.1.1 <lead@example.test>: Recipient address rejected"),
+    );
+
+    expect(logger.error).toHaveBeenCalledWith(
+      "email-reminder job failed",
+      expect.objectContaining({ error: "550 5.1.1 <[redacted]>: Recipient address rejected" }),
+    );
+  });
+
   it("keeps the execution id and trace fields for a well-formed payload", () => {
     const logger = makeSpyLogger();
     const processor = makeProcessor(logger);

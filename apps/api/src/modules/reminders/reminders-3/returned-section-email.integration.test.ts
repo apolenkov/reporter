@@ -63,6 +63,29 @@ describe("returned-section email (integration)", () => {
     };
   }
 
+  // The verdict is committed before the letter is requested, as in the review service.
+  async function saveVerdict(
+    judgedVersion: number,
+    comment: string | null = request().reason,
+  ): Promise<void> {
+    const key = { reportSectionId: testData.section.id, reviewerId: testData.head.id };
+    const verdict = comment === null ? "approved" : "changes_requested";
+    await prisma.sectionReview.upsert({
+      where: { reportSectionId_reviewerId: key },
+      create: { ...key, verdict, judgedVersion, comment },
+      update: { verdict, judgedVersion, comment },
+    });
+  }
+
+  async function returnSection(
+    service: RemindersService,
+    version = 1,
+    reason = request().reason,
+  ): Promise<void> {
+    await saveVerdict(version, reason);
+    await service.requestReturnedSectionEmail(request(version, { reason }));
+  }
+
   async function returnedRows() {
     return prisma.returnedSectionEmail.findMany({
       orderBy: { createdAt: "asc" },
@@ -98,7 +121,7 @@ describe("returned-section email (integration)", () => {
         kind: "returnedSection",
         recipientEmail: testData.lead.email,
       }),
-      {},
+      { context: {} },
     );
     const action = expectDefined(
       await prisma.userActionLog.findFirst({
@@ -157,7 +180,7 @@ describe("returned-section email (integration)", () => {
   it("claims once, marks sent and skips a row when the section is submitted again", async () => {
     await enableSetting();
     const { service, queue } = buildService();
-    await service.requestReturnedSectionEmail(request());
+    await returnSection(service);
     const row = expectDefined((await returnedRows())[0]);
 
     const claimed = await service.claimReturnedSectionEmailForSending(row.id);
@@ -168,11 +191,9 @@ describe("returned-section email (integration)", () => {
     });
     expect(await service.claimReturnedSectionEmailForSending(row.id)).toBeNull();
     await service.markReturnedSectionEmailSent(row.id);
-    expect(
-      expectDefined(await prisma.returnedSectionEmail.findUnique({ where: { id: row.id } })).status,
-    ).toBe("sent");
+    expect(expectDefined(await findRow(row.id)).status).toBe("sent");
 
-    await service.requestReturnedSectionEmail(request(2));
+    await returnSection(service, 2);
     const second = expectDefined(
       await prisma.returnedSectionEmail.findFirst({
         where: { sectionVersion: 2 },
@@ -183,15 +204,15 @@ describe("returned-section email (integration)", () => {
       data: { status: "submitted", submittedAt: new Date() },
     });
     expect(await service.claimReturnedSectionEmailForSending(second.id)).toBeNull();
-    expect(await prisma.returnedSectionEmail.findUnique({ where: { id: second.id } })).toBeNull();
+    expect(await findRow(second.id)).toBeNull();
     expect(queue.enqueue).toHaveBeenCalledTimes(2);
   });
 
   async function queueFirstReturn() {
     await enableSetting();
-    const { service } = buildService();
-    await service.requestReturnedSectionEmail(request(1));
-    return { service, row: expectDefined((await returnedRows())[0]) };
+    const { service, queue } = buildService();
+    await returnSection(service);
+    return { service, queue, row: expectDefined((await returnedRows())[0]) };
   }
 
   async function findRow(id: string) {
@@ -213,7 +234,7 @@ describe("returned-section email (integration)", () => {
 
   it("drops the first letter once a later return has its own", async () => {
     const { service, row } = await queueFirstReturn();
-    await service.requestReturnedSectionEmail(request(2));
+    await returnSection(service, 2);
 
     expect(await service.claimReturnedSectionEmailForSending(row.id)).toBeNull();
     expect(await findRow(row.id)).toBeNull();
@@ -222,17 +243,35 @@ describe("returned-section email (integration)", () => {
 
   it("drops a letter when a later return left no letter of its own", async () => {
     const { service, row } = await queueFirstReturn();
-    await prisma.sectionReview.create({
-      data: {
-        reportSectionId: testData.section.id,
-        reviewerId: testData.head.id,
-        verdict: "changes_requested",
-        judgedVersion: 2,
-      },
-    });
+    await saveVerdict(2);
 
     expect(await service.claimReturnedSectionEmailForSending(row.id)).toBeNull();
     expect(await findRow(row.id)).toBeNull();
+  });
+
+  it("drops a letter once the resubmitted section was approved and is a draft again", async () => {
+    const { service, row } = await queueFirstReturn();
+    await saveVerdict(2, null);
+
+    expect(await service.claimReturnedSectionEmailForSending(row.id)).toBeNull();
+    expect(await findRow(row.id)).toBeNull();
+  });
+
+  it("sends the newest reason when a failed return is repeated", async () => {
+    const { service, queue, row } = await queueFirstReturn();
+    await service.claimReturnedSectionEmailForSending(row.id);
+    await service.markReturnedSectionEmailFailed(row.id, "SMTP down");
+
+    await returnSection(service, 1, "Add the due date.");
+
+    expect(queue.enqueue).toHaveBeenLastCalledWith(
+      row.id,
+      expect.objectContaining({ reason: "Add the due date." }),
+      { context: {}, replaceTerminal: true },
+    );
+    expect(await service.claimReturnedSectionEmailForSending(row.id)).toMatchObject({
+      reason: "Add the due date.",
+    });
   });
 
   it("drops a waiting letter when the setting is switched off", async () => {
@@ -244,22 +283,15 @@ describe("returned-section email (integration)", () => {
   });
 
   it("records a terminal failure and releases an intermediate sending claim", async () => {
-    await enableSetting();
-    const { service } = buildService();
-    await service.requestReturnedSectionEmail(request());
-    const row = expectDefined((await returnedRows())[0]);
+    const { service, row } = await queueFirstReturn();
 
     await service.claimReturnedSectionEmailForSending(row.id);
     await service.releaseReturnedSectionEmailClaim(row.id);
-    expect(
-      expectDefined(await prisma.returnedSectionEmail.findUnique({ where: { id: row.id } })).status,
-    ).toBe("pending");
+    expect(expectDefined(await findRow(row.id)).status).toBe("pending");
 
     await service.claimReturnedSectionEmailForSending(row.id);
     await service.markReturnedSectionEmailFailed(row.id, "SMTP down");
-    const failed = expectDefined(
-      await prisma.returnedSectionEmail.findUnique({ where: { id: row.id } }),
-    );
+    const failed = expectDefined(await findRow(row.id));
     expect(failed.status).toBe("failed");
     expect(failed.error).toBe("SMTP down");
   });
