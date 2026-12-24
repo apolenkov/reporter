@@ -100,6 +100,23 @@ describe("meetingProducts", () => {
     expect(onlyProduct("product").owner).toBeNull();
   });
 
+  it.each([
+    ["red", "blocked", 0],
+    ["red", "at-risk", 1],
+    ["yellow", "at-risk", 0],
+  ] as const)("a %s mark beside a %s risk leaves %i notes", (mark, severity, notes) => {
+    const marked = makeReportSectionFixture({
+      projects: [{ projectId: "p1", projectName: "Портал", trafficLight: "green" }],
+      risks: [risk("причина", severity)],
+    });
+    const model = buildSectionSlideModel(marked, {
+      productStatus: { status: "red", unbackedMark: mark },
+      locale: "ru",
+    });
+    const [product] = meetingProducts(model, "product", "ru");
+    expect(product?.lines.filter(({ name }) => name === "")).toHaveLength(notes);
+  });
+
   it("keeps the note of a mark that no risk explains", () => {
     const marked = makeReportSectionFixture({
       projects: [{ projectId: "p1", projectName: "Портал", trafficLight: "red" }],

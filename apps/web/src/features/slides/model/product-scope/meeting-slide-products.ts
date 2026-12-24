@@ -128,22 +128,39 @@ function toDirection(subsection: GridSubsection, locale: AppLocale): MeetingDire
   return { id, name, status, note, tail };
 }
 
+interface LineContext {
+  readonly key: string;
+  readonly locale: AppLocale;
+}
+
 function markLine(key: string, mark: UnbackedMark, locale: AppLocale): MeetingDirection {
   const tail = unbackedMarkText(mark, locale);
   return { id: `${key}:mark`, name: "", status: mark, note: null, tail };
 }
 
+// The note would contradict a blocker, or a risk, that stands right above it.
+function markLines(
+  card: GridProductCard,
+  risks: readonly MeetingRecord[],
+  { key, locale }: LineContext,
+): readonly MeetingDirection[] {
+  const mark = card.unbackedMark;
+  if (mark === null) return [];
+  const isExplained = risks.some(({ tone }) => mark === "yellow" || tone === "blocked");
+  return isExplained ? [] : [markLine(key, mark, locale)];
+}
+
 function productLines(
   card: GridProductCard,
-  key: string,
-  locale: AppLocale,
+  risks: readonly MeetingRecord[],
+  context: LineContext,
 ): Pick<MeetingProduct, "directions" | "lines"> {
+  const { locale } = context;
   const directions = card.subsections
     .filter((subsection) => subsection.kind === "project")
     .map((subsection) => toDirection(subsection, locale));
   const alarms = directions.filter(({ status }) => status === "red" || status === "yellow");
-  const marks = card.unbackedMark === null ? [] : [markLine(key, card.unbackedMark, locale)];
-  return { directions, lines: [...alarms, ...marks] };
+  return { directions, lines: [...alarms, ...markLines(card, risks, context)] };
 }
 
 interface ProductContext extends RecordContext {
@@ -154,7 +171,7 @@ interface ProductContext extends RecordContext {
 function toProduct(card: GridProductCard, context: ProductContext): MeetingProduct {
   const key = `${context.slide.id}:${card.id}`;
   const records = productRecords(card, context);
-  const lines = productLines(card, key, context.locale);
+  const lines = productLines(card, records.risks, { key, locale: context.locale });
   const blockers = records.risks.filter((risk) => risk.tone === "blocked").length;
   return {
     key,

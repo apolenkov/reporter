@@ -129,7 +129,8 @@ jump after the first paint and "1 of 7" would depend on the screen.
 - Status is the worst of the product, its directions and its risks. Counts cover
   the whole product and repeat on each of its slides.
 - A status mark that no complete risk explains keeps its note: a line in the risk
-  column, measured like a direction line.
+  column, measured like a direction line. A blocker of the product explains a red
+  mark, any risk a yellow one, and then the note is not shown.
 - Activity fallback slides have no records: title, status and rule 8.
 
 ### 4. Deck
