@@ -9,7 +9,7 @@ export function redactEmailAddresses(text: string): string {
 }
 
 function isStackFrame(line: string): boolean {
-  return line.trimStart().startsWith("at ") && /:\d+\)?$/u.test(line);
+  return /^\s+at .+:\d+:\d+\)?$/u.test(line);
 }
 
 /** Frames stay as they are: a versioned package path looks like an address. */

@@ -68,6 +68,13 @@ describe("redactError", () => {
     expect(redactError(error).stack).toBe(`Error: [redacted]\n${frame}`);
   });
 
+  it("cleans a reply line that only looks like a stack frame", () => {
+    const error = new Error("rejected");
+    error.stack = `Error: rejected\nat ${ADDRESS} port 1:25`;
+
+    expect(redactError(error).stack).toBe("Error: rejected\nat [redacted] port 1:25");
+  });
+
   it("turns a thrown value that is not an error into a clean one", () => {
     expect(redactError(`refused ${ADDRESS}`).message).toBe("refused [redacted]");
   });
