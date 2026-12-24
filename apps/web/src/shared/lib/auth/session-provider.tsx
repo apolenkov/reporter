@@ -49,6 +49,31 @@ export interface SessionState {
 // useSession() still throws when context is absent.
 export const SessionContext = createContext<SessionState | null>(null);
 
+function toSessionUser(data: UserSession): SessionUser {
+  return {
+    id: data.userId,
+    name: data.name,
+    lastName: data.lastName,
+    firstName: data.firstName,
+    middleName: data.middleName,
+    email: data.email,
+    role: data.role,
+    reportingGroupName: data.reportingGroupName,
+  };
+}
+
+// Organization is optional because older JWTs may not carry it.
+function toSessionOrganization(
+  organization: UserSession["organization"],
+): SessionOrganization | null {
+  if (!organization) return null;
+  return {
+    shortName: organization.shortName,
+    fullName: organization.fullName,
+    timeZone: organization.timeZone,
+  };
+}
+
 function mapSessionState(data: UserSession | null | undefined): SessionState {
   if (!data) {
     // undefined means unresolved — including a pending query whose retry is
@@ -62,24 +87,8 @@ function mapSessionState(data: UserSession | null | undefined): SessionState {
     };
   }
   return {
-    user: {
-      id: data.userId,
-      name: data.name,
-      lastName: data.lastName,
-      firstName: data.firstName,
-      middleName: data.middleName,
-      email: data.email,
-      role: data.role,
-      reportingGroupName: data.reportingGroupName,
-    },
-    // Organization is optional because older JWTs may not carry it.
-    organization: data.organization
-      ? {
-          shortName: data.organization.shortName,
-          fullName: data.organization.fullName,
-          timeZone: data.organization.timeZone,
-        }
-      : null,
+    user: toSessionUser(data),
+    organization: toSessionOrganization(data.organization),
     isLoading: false,
     isAuthenticated: true,
   };
@@ -112,34 +121,51 @@ function SessionLoadError({
   );
 }
 
-export function SessionProvider({ children }: { children: ReactNode }): JSX.Element {
+function AccessUpdateNotice() {
   const t = useTranslations("site");
+  return (
+    <main id="main-content" tabIndex={-1} className="p-6">
+      <p role="status" className="text-sm">
+        {t("errors.updatingAccess")}
+      </p>
+    </main>
+  );
+}
+
+// What this browser keeps about a signed-in person.
+function useRememberSession({ isAuthenticated, user }: SessionState): void {
+  // Signed out keeps the mark: sign-out and the sign-in page remove it, not this provider.
+  useEffect(() => {
+    if (isAuthenticated) rememberSignedIn(true);
+  }, [isAuthenticated]);
+
+  // Client-only write so the landing page can offer a 1-click resume hint.
+  useEffect(() => {
+    if (!webEnv.authStub() || !isAuthenticated || !user) return;
+    writeLastRole({
+      role: user.role,
+      email: user.email,
+      name: user.name,
+    });
+  }, [isAuthenticated, user]);
+}
+
+const LOAD_FAILURE_REPORT = {
+  component: "SessionProvider",
+  event: "auth.session.load_failed",
+  procedure: "auth.me",
+};
+
+export function SessionProvider({ children }: { children: ReactNode }): JSX.Element {
   const trpc = useTRPC();
   const query = useQuery(trpc.auth.me.queryOptions());
   const { data } = query;
   const clearingPrivateDrafts = usePrivateDraftCacheBoundary(data);
-  useQueryErrorHandler(query, {
-    component: "SessionProvider",
-    event: "auth.session.load_failed",
-    procedure: "auth.me",
-  });
+  useQueryErrorHandler(query, LOAD_FAILURE_REPORT);
 
   const value = useMemo(() => mapSessionState(data), [data]);
 
-  // Signed out keeps the mark: sign-out and the sign-in page remove it, not this provider.
-  useEffect(() => {
-    if (value.isAuthenticated) rememberSignedIn(true);
-  }, [value.isAuthenticated]);
-
-  // Client-only write so the landing page can offer a 1-click resume hint.
-  useEffect(() => {
-    if (!webEnv.authStub() || !value.isAuthenticated || !value.user) return;
-    writeLastRole({
-      role: value.user.role,
-      email: value.user.email,
-      name: value.user.name,
-    });
-  }, [value.isAuthenticated, value.user]);
+  useRememberSession(value);
 
   // A failed background check keeps the page and its unsaved input: the server
   // still authorizes every request, and the next focus checks again.
@@ -154,15 +180,7 @@ export function SessionProvider({ children }: { children: ReactNode }): JSX.Elem
     );
   }
 
-  if (clearingPrivateDrafts) {
-    return (
-      <main id="main-content" tabIndex={-1} className="p-6">
-        <p role="status" className="text-sm">
-          {t("errors.updatingAccess")}
-        </p>
-      </main>
-    );
-  }
+  if (clearingPrivateDrafts) return <AccessUpdateNotice />;
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }

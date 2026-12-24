@@ -4,7 +4,7 @@ import { sessionRoleSchema } from "@weeklyreport/shared";
 import { Skeleton } from "@weeklyreport/ui/components/ui/sheet/skeleton";
 import type { JSX } from "react";
 
-import { type AppTranslator, useTranslations } from "../i18n/provider";
+import { useTranslations } from "../i18n/provider";
 import { type LastRoleRecord } from "../shared/lib/auth/last-role";
 import { useWasSignedIn } from "../shared/lib/navigation/return-to";
 import { SESSION_ENDED_REASON } from "../shared/lib/trpc/trpc";
@@ -61,12 +61,9 @@ function primaryCtaHref({
   return devLoginHref("admin", DEV_EMAIL_FOR_ROLE.admin, returnPath);
 }
 
-function primaryCtaAriaLabel(
-  authStub: boolean,
-  lastRole: LastRoleRecord | null,
-  t: AppTranslator<"site">,
-  tCommon: AppTranslator<"common">,
-): string {
+function usePrimaryCtaAriaLabel(authStub: boolean, lastRole: LastRoleRecord | null): string {
+  const t = useTranslations("site");
+  const tCommon = useTranslations("common");
   if (!authStub) return t("login.signIn");
   if (lastRole) {
     return t("login.enterAsUser", {
@@ -77,6 +74,26 @@ function primaryCtaAriaLabel(
   return t("login.enterAsAdmin");
 }
 
+function SignInIcon() {
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
+      <polyline points="10 17 15 12 10 7" />
+      <line x1="15" y1="12" x2="3" y2="12" />
+    </svg>
+  );
+}
+
 export function PrimaryCta({
   authStub,
   lastRole,
@@ -85,7 +102,7 @@ export function PrimaryCta({
   onSignIn,
 }: PrimaryCtaProps): JSX.Element {
   const t = useTranslations("site");
-  const tCommon = useTranslations("common");
+  const ariaLabel = usePrimaryCtaAriaLabel(authStub, lastRole);
   return (
     <a
       href={primaryCtaHref({ authStub, lastRole, ssoHref, returnPath })}
@@ -95,24 +112,10 @@ export function PrimaryCta({
         minHeight: PRIMARY_CTA_MIN_HEIGHT,
         boxShadow: "var(--shadow-primary-cta)",
       }}
-      aria-label={primaryCtaAriaLabel(authStub, lastRole, t, tCommon)}
+      aria-label={ariaLabel}
       data-testid="primary-cta"
     >
-      <svg
-        width="18"
-        height="18"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-      >
-        <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
-        <polyline points="10 17 15 12 10 7" />
-        <line x1="15" y1="12" x2="3" y2="12" />
-      </svg>
+      <SignInIcon />
       {authStub ? t("login.enterApplication") : t("login.signIn")}
     </a>
   );
@@ -141,40 +144,41 @@ interface LastRoleCardProps {
   readonly lastRole: LastRoleRecord | null;
 }
 
-// The shared minimum height keeps each AUTH_STUB state visually stable.
-export function LastRoleCard({ lastRoleLoaded, lastRole }: LastRoleCardProps): JSX.Element {
+function LastRoleSkeleton() {
+  return (
+    <div className={STUB_CARD_CLASSNAME} data-testid="last-role-hint-skeleton" aria-hidden="true">
+      <Skeleton className="h-3.5 w-40" />
+      <div className="mt-2 grid grid-cols-2 gap-1.5">
+        {sessionRoleSchema.options.map((role) => (
+          <Skeleton key={role} className="h-11 rounded" />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function LastSessionHint({ lastRole }: { readonly lastRole: LastRoleRecord }) {
   const t = useTranslations("site");
   const tCommon = useTranslations("common");
+  return (
+    <div className={STUB_CARD_CLASSNAME} data-testid="last-role-hint">
+      <p className="text-compact leading-snug text-[var(--color-muted-foreground)]">
+        {t.rich("login.lastSession", {
+          name: lastRole.name,
+          role: tCommon(`roles.${lastRole.role}`),
+          strong: (chunks) => (
+            <span className="font-semibold text-[var(--color-foreground)]">{chunks}</span>
+          ),
+          roleSpan: (chunks) => <span className="whitespace-nowrap">{chunks}</span>,
+        })}
+      </p>
+      <RoleOptionsList />
+    </div>
+  );
+}
 
-  if (!lastRoleLoaded) {
-    return (
-      <div className={STUB_CARD_CLASSNAME} data-testid="last-role-hint-skeleton" aria-hidden="true">
-        <Skeleton className="h-3.5 w-40" />
-        <div className="mt-2 grid grid-cols-2 gap-1.5">
-          {sessionRoleSchema.options.map((role) => (
-            <Skeleton key={role} className="h-11 rounded" />
-          ))}
-        </div>
-      </div>
-    );
-  }
-  if (lastRole) {
-    return (
-      <div className={STUB_CARD_CLASSNAME} data-testid="last-role-hint">
-        <p className="text-compact leading-snug text-[var(--color-muted-foreground)]">
-          {t.rich("login.lastSession", {
-            name: lastRole.name,
-            role: tCommon(`roles.${lastRole.role}`),
-            strong: (chunks) => (
-              <span className="font-semibold text-[var(--color-foreground)]">{chunks}</span>
-            ),
-            roleSpan: (chunks) => <span className="whitespace-nowrap">{chunks}</span>,
-          })}
-        </p>
-        <RoleOptionsList />
-      </div>
-    );
-  }
+function RolePicker() {
+  const t = useTranslations("site");
   return (
     <div className={STUB_CARD_CLASSNAME} data-testid="role-picker">
       <p className="text-compact leading-snug text-[var(--color-muted-foreground)]">
@@ -183,4 +187,11 @@ export function LastRoleCard({ lastRoleLoaded, lastRole }: LastRoleCardProps): J
       <RoleOptionsList />
     </div>
   );
+}
+
+// The shared minimum height keeps each AUTH_STUB state visually stable.
+export function LastRoleCard({ lastRoleLoaded, lastRole }: LastRoleCardProps): JSX.Element {
+  if (!lastRoleLoaded) return <LastRoleSkeleton />;
+  if (lastRole) return <LastSessionHint lastRole={lastRole} />;
+  return <RolePicker />;
 }

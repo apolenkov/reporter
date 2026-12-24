@@ -334,6 +334,16 @@ describe("SessionProvider first resolution for a non-authoring role", () => {
     expect(screen.getByText("Viewer page")).toBe(mounted);
   });
 
+  it("shows that access is being updated while drafts are cleared", async () => {
+    const { Wrapper, queryClient } = buildHarness(() => viewer);
+    queryClient.setQueryData([["reports", "getActive"], { type: "query" }], { private: true });
+    // Clearing starts by cancelling queries; an unanswered cancel keeps the notice on screen.
+    vi.spyOn(queryClient, "cancelQueries").mockReturnValue(Promise.withResolvers<never>().promise);
+    render(<p>Viewer page</p>, { wrapper: Wrapper });
+    expect(await screen.findByRole("status")).toHaveTextContent("Updating access…");
+    expect(screen.queryByText("Viewer page")).not.toBeInTheDocument();
+  });
+
   it("still unmounts the page and clears drafts left in the cache", async () => {
     const { Wrapper, queryClient } = buildHarness(() => viewer);
     const key = [["reports", "getActive"], { type: "query" }];
