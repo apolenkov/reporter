@@ -48,12 +48,8 @@ interface DialogFocusOptions {
   readonly triggerRef: RefObject<HTMLElement | null>;
 }
 
-// Escape and focus restore for a popup that is not modal: focus stays on the
-// trigger while it is open. Modal windows use the shared Dialog instead.
-export function useDialogFocus({ open, onClose, triggerRef }: DialogFocusOptions): void {
-  const keyboardOwner = useMemo<KeyboardOwner>(() => ({ triggerRef }), [triggerRef]);
-  const closePopup = useEffectEvent(onClose);
-
+// Gives focus back to the trigger once the popup closes.
+function useFocusRestore(open: boolean, triggerRef: RefObject<HTMLElement | null>): void {
   useEffect(() => {
     if (!open) return;
     const trigger = triggerRef.current;
@@ -61,6 +57,15 @@ export function useDialogFocus({ open, onClose, triggerRef }: DialogFocusOptions
       trigger?.focus();
     };
   }, [open, triggerRef]);
+}
+
+// Escape and focus restore for a popup that is not modal: focus stays on the
+// trigger while it is open. Modal windows use the shared Dialog instead.
+export function useDialogFocus({ open, onClose, triggerRef }: DialogFocusOptions): void {
+  const keyboardOwner = useMemo<KeyboardOwner>(() => ({ triggerRef }), [triggerRef]);
+  const closePopup = useEffectEvent(onClose);
+
+  useFocusRestore(open, triggerRef);
 
   useEffect(() => {
     if (!open) return;

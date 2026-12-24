@@ -8,7 +8,10 @@ import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 
 import { makeReportSectionFixture } from "../../../../../test-utils/report-section-fixtures";
 import { leadFormGenerationOf } from "../lead-form-generation";
 import { LeadFormWriteError } from "../lead-form-write-port/lead-form-write-port";
-import { InMemoryLeadFormWriteAdapter } from "../lead-form-write-port/lead-form-write-port.in-memory";
+import {
+  createInMemoryLeadFormWriteAdapter,
+  type InMemoryLeadFormWriteAdapter,
+} from "../lead-form-write-port/lead-form-write-port.in-memory";
 import { type LeadFormDraftCore, useLeadFormDraftCore } from "./use-lead-form-draft-core";
 
 vi.mock("sonner", () => ({ toast: { error: vi.fn() } }));
@@ -31,7 +34,7 @@ function mountDraft() {
   const pending = Promise.withResolvers<ReportSectionReadModel>();
   const queued = Promise.withResolvers<ReportSectionReadModel>();
   let saveCount = 0;
-  const writePort = new InMemoryLeadFormWriteAdapter({
+  const writePort = createInMemoryLeadFormWriteAdapter({
     saveDraft: () => (saveCount++ === 0 ? pending.promise : queued.promise),
     submit: () => pending.promise,
   });

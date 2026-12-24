@@ -25,56 +25,58 @@ function periodRange(row: PeriodListItem, locale: AppLocale): string {
   return formatPeriodRangeWithYear(row.periodStart, row.periodEnd, locale);
 }
 
-// Names the period so identical actions stay distinct across rows.
-function actionLabel(
-  label: string,
-  row: PeriodListItem,
-  locale: AppLocale,
-  t: AppTranslator<"adminPeriod">,
-): string {
-  return t("actions.itemAria", { label, range: periodRange(row, locale) });
-}
-
-interface PrimaryActionArgs {
+interface RowNaming {
   readonly row: PeriodListItem;
   readonly locale: AppLocale;
   readonly t: AppTranslator<"adminPeriod">;
+}
+
+// Names the period so identical actions stay distinct across rows.
+function actionLabel(label: string, { row, locale, t }: RowNaming): string {
+  return t("actions.itemAria", { label, range: periodRange(row, locale) });
+}
+
+interface PrimaryActionArgs extends RowNaming {
   readonly restoreLabel: string;
   readonly handlers: Pick<PeriodActionHandlers, "onPublish" | "onReopen" | "onUnarchive">;
 }
 
-function primaryActionFor({
-  row,
-  locale,
-  t,
-  restoreLabel,
-  handlers,
-}: PrimaryActionArgs): RowPrimaryAction | undefined {
-  if (row.periodState === "open") {
-    return {
-      label: t("actions.publishButton"),
-      ariaLabel: actionLabel(t("actions.publishNow"), row, locale, t),
-      testId: `action-publish-${row.id}`,
-      onClick: () => handlers.onPublish(row),
-    };
-  }
-  if (row.periodState === "published" && row.canReopen) {
-    return {
-      label: t("actions.reopenButton"),
-      ariaLabel: actionLabel(t("actions.reopenButton"), row, locale, t),
-      testId: `action-reopen-${row.id}`,
-      onClick: () => handlers.onReopen(row),
-    };
-  }
-  if (row.periodState === "archived") {
-    return {
-      label: restoreLabel,
-      ariaLabel: actionLabel(t("actions.unarchivePeriod"), row, locale, t),
-      variant: "outline",
-      testId: `action-unarchive-${row.id}`,
-      onClick: () => handlers.onUnarchive(row),
-    };
-  }
+function publishAction(args: PrimaryActionArgs): RowPrimaryAction {
+  const { row, t, handlers } = args;
+  return {
+    label: t("actions.publishButton"),
+    ariaLabel: actionLabel(t("actions.publishNow"), args),
+    testId: `action-publish-${row.id}`,
+    onClick: () => handlers.onPublish(row),
+  };
+}
+
+function reopenAction(args: PrimaryActionArgs): RowPrimaryAction {
+  const { row, t, handlers } = args;
+  return {
+    label: t("actions.reopenButton"),
+    ariaLabel: actionLabel(t("actions.reopenButton"), args),
+    testId: `action-reopen-${row.id}`,
+    onClick: () => handlers.onReopen(row),
+  };
+}
+
+function restoreAction(args: PrimaryActionArgs): RowPrimaryAction {
+  const { row, t, restoreLabel, handlers } = args;
+  return {
+    label: restoreLabel,
+    ariaLabel: actionLabel(t("actions.unarchivePeriod"), args),
+    variant: "outline",
+    testId: `action-unarchive-${row.id}`,
+    onClick: () => handlers.onUnarchive(row),
+  };
+}
+
+function primaryActionFor(args: PrimaryActionArgs): RowPrimaryAction | undefined {
+  const { periodState, canReopen } = args.row;
+  if (periodState === "open") return publishAction(args);
+  if (periodState === "published" && canReopen) return reopenAction(args);
+  if (periodState === "archived") return restoreAction(args);
   return undefined;
 }
 
@@ -86,10 +88,14 @@ function canDeletePeriod(row: PeriodListItem): boolean {
   );
 }
 
+interface MenuLabels {
+  readonly archive: string;
+  readonly delete: string;
+}
+
 function menuItemsFor(
   row: PeriodListItem,
-  archiveLabel: string,
-  deleteLabel: string,
+  labels: MenuLabels,
   handlers: Pick<PeriodActionHandlers, "onArchive" | "onDelete">,
 ): readonly RowActionItem[] {
   return [
@@ -97,7 +103,7 @@ function menuItemsFor(
       ? [
           {
             key: "archive",
-            label: archiveLabel,
+            label: labels.archive,
             testId: `action-archive-${row.id}`,
             onSelect: (trigger: HTMLButtonElement) => handlers.onArchive(row, trigger),
           },
@@ -107,7 +113,7 @@ function menuItemsFor(
       ? [
           {
             key: "delete",
-            label: deleteLabel,
+            label: labels.delete,
             destructive: true,
             testId: `action-delete-${row.id}`,
             onSelect: (trigger: HTMLButtonElement) => handlers.onDelete(row, trigger),
@@ -117,47 +123,58 @@ function menuItemsFor(
   ];
 }
 
-export function ActionIconRow({
-  row,
-  onPublish,
-  onReopen,
-  onArchive,
-  onUnarchive,
-  onDelete,
-  onEdit,
-}: {
+interface ActionIconRowProps extends PeriodActionHandlers {
   readonly row: PeriodListItem;
-} & PeriodActionHandlers): JSX.Element {
+}
+
+function PeriodRowActions({ row, ...handlers }: ActionIconRowProps): JSX.Element {
   const t = useTranslations("adminPeriod");
   const common = useTranslations("common");
   const locale = useAppLocale();
-  const range = periodRange(row, locale);
 
+  return (
+    <RowActions
+      name={periodRange(row, locale)}
+      menuTestId={`action-menu-trigger-${row.id}`}
+      edit={{
+        ariaLabel: actionLabel(t("actions.editPeriod"), { row, locale, t }),
+        onClick: () => handlers.onEdit(row),
+        testId: `action-edit-${row.id}`,
+      }}
+      primaryAction={primaryActionFor({
+        row,
+        locale,
+        t,
+        restoreLabel: common("actions.restoreFromArchive"),
+        handlers,
+      })}
+      items={menuItemsFor(
+        row,
+        { archive: common("actions.archive"), delete: common("actions.delete") },
+        handlers,
+      )}
+    />
+  );
+}
+
+export function ActionIconRow(props: ActionIconRowProps): JSX.Element {
+  const t = useTranslations("adminPeriod");
+  const locale = useAppLocale();
+  const range = periodRange(props.row, locale);
   return (
     <div
       role="group"
       aria-label={t("actions.groupAria", { range })}
-      data-testid={`action-icons-${row.id}`}
+      data-testid={`action-icons-${props.row.id}`}
     >
-      <RowActions
-        name={range}
-        menuTestId={`action-menu-trigger-${row.id}`}
-        edit={{
-          ariaLabel: actionLabel(t("actions.editPeriod"), row, locale, t),
-          onClick: () => onEdit(row),
-          testId: `action-edit-${row.id}`,
-        }}
-        primaryAction={primaryActionFor({
-          row,
-          locale,
-          t,
-          restoreLabel: common("actions.restoreFromArchive"),
-          handlers: { onPublish, onReopen, onUnarchive },
-        })}
-        items={menuItemsFor(row, common("actions.archive"), common("actions.delete"), {
-          onArchive,
-          onDelete,
-        })}
+      <PeriodRowActions
+        row={props.row}
+        onPublish={props.onPublish}
+        onReopen={props.onReopen}
+        onArchive={props.onArchive}
+        onUnarchive={props.onUnarchive}
+        onDelete={props.onDelete}
+        onEdit={props.onEdit}
       />
     </div>
   );

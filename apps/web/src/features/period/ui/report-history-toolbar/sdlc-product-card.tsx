@@ -105,6 +105,15 @@ function StageConnector({ isOwnEdge }: { readonly isOwnEdge: boolean }) {
   );
 }
 
+interface StageStepProps {
+  readonly stage: StageChipProps["stage"];
+  readonly showConnector: boolean;
+  readonly isOwnEdge: boolean;
+  readonly rawStatus: StageChipProps["rawStatus"];
+  readonly readOnly: boolean;
+  readonly onStatusChange: StageChipProps["onStatusChange"];
+}
+
 function StageStep({
   stage,
   showConnector,
@@ -112,14 +121,7 @@ function StageStep({
   rawStatus,
   readOnly,
   onStatusChange,
-}: {
-  readonly stage: StageChipProps["stage"];
-  readonly showConnector: boolean;
-  readonly isOwnEdge: boolean;
-  readonly rawStatus: StageChipProps["rawStatus"];
-  readonly readOnly: boolean;
-  readonly onStatusChange: StageChipProps["onStatusChange"];
-}) {
+}: StageStepProps) {
   return (
     <>
       {showConnector && <StageConnector isOwnEdge={isOwnEdge} />}
@@ -145,9 +147,25 @@ interface StagesRowProps {
   readonly onStatusChange: SdlcProductCardProps["onStatusChange"];
 }
 
+function VisibleStageSteps({ productId, view, readOnly, onStatusChange }: StagesRowProps) {
+  const { rawProduct, visibleStages } = view;
+  return visibleStages.map((stage, index) => (
+    <StageStep
+      key={stage.stageName}
+      stage={stage}
+      showConnector={index > 0}
+      isOwnEdge={stage.ownership === "mine" || visibleStages[index - 1]?.ownership === "mine"}
+      rawStatus={
+        rawProduct.stages.find((rs) => rs.stageName === stage.stageName)?.status ?? stage.status
+      }
+      readOnly={readOnly}
+      onStatusChange={(name, status) => onStatusChange(productId, name, status)}
+    />
+  ));
+}
+
 function StagesRow({ productId, view, readOnly, onStatusChange }: StagesRowProps) {
-  const { rawProduct, visibleStages, hiddenStages, hiddenReveal, hiddenStatuses, hiddenColors } =
-    view;
+  const { hiddenStages, hiddenReveal, hiddenStatuses, hiddenColors } = view;
 
   return (
     <div
@@ -155,19 +173,12 @@ function StagesRow({ productId, view, readOnly, onStatusChange }: StagesRowProps
       className="grid w-full min-w-0 grid-cols-2 items-start gap-x-2 gap-y-3 pb-1 md:grid-cols-4 lg:flex lg:flex-nowrap lg:justify-center lg:gap-1"
       style={SDLC_STAGES_STYLE}
     >
-      {visibleStages.map((stage, index) => (
-        <StageStep
-          key={stage.stageName}
-          stage={stage}
-          showConnector={index > 0}
-          isOwnEdge={stage.ownership === "mine" || visibleStages[index - 1]?.ownership === "mine"}
-          rawStatus={
-            rawProduct.stages.find((rs) => rs.stageName === stage.stageName)?.status ?? stage.status
-          }
-          readOnly={readOnly}
-          onStatusChange={(name, status) => onStatusChange(productId, name, status)}
-        />
-      ))}
+      <VisibleStageSteps
+        productId={productId}
+        view={view}
+        readOnly={readOnly}
+        onStatusChange={onStatusChange}
+      />
       {/* Mine-only: hover reveals hidden stages; border+text follow status scale. */}
       {hiddenStages.length > 0 && (
         <CollapsedStagesIndicator
@@ -176,6 +187,21 @@ function StagesRow({ productId, view, readOnly, onStatusChange }: StagesRowProps
           colors={hiddenColors}
           count={hiddenStages.length}
         />
+      )}
+    </div>
+  );
+}
+
+function CardHeader({
+  product,
+  view,
+  readOnly,
+}: Pick<SdlcProductCardProps, "product" | "view" | "readOnly">) {
+  return (
+    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+      <ProductHeading product={product} />
+      {!readOnly && view.completeness.total > 0 && (
+        <CompletenessPill completeness={view.completeness} showRing={view.showCompletenessRing} />
       )}
     </div>
   );
@@ -190,12 +216,7 @@ export function SdlcProductCard({
   const t = useTranslations("leadPeriod");
   return (
     <div className="rounded-xl p-4" style={view.cardStyle}>
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <ProductHeading product={product} />
-        {!readOnly && view.completeness.total > 0 && (
-          <CompletenessPill completeness={view.completeness} showRing={view.showCompletenessRing} />
-        )}
-      </div>
+      <CardHeader product={product} view={view} readOnly={readOnly} />
 
       {/* Stages row: products with no owned stage still render health above
       and a brief note instead of an empty grid. */}

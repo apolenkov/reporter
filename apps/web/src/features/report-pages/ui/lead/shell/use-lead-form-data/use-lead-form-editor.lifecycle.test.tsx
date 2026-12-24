@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { describe, expect, it, vi } from "vitest";
 
 import { LeadFormWriteError } from "../../../../../report-sections/model/lead-form/lead-form-write-port/lead-form-write-port";
-import { InMemoryLeadFormWriteAdapter } from "../../../../../report-sections/model/lead-form/lead-form-write-port/lead-form-write-port.in-memory";
+import { createInMemoryLeadFormWriteAdapter } from "../../../../../report-sections/model/lead-form/lead-form-write-port/lead-form-write-port.in-memory";
 import {
   AUTHOR_ID,
   buildWrapper,
@@ -29,7 +29,7 @@ vi.mock("next/navigation", () => ({
 describe("LeadFormEditorHandle lifecycle", () => {
   it("drives quick-add, save, conflict, and submit through one interface", async () => {
     let submitAttempt = 0;
-    const writePort = new InMemoryLeadFormWriteAdapter({
+    const writePort = createInMemoryLeadFormWriteAdapter({
       saveDraft: () => Promise.resolve(makeSection(2)),
       submit: () => {
         submitAttempt += 1;
@@ -102,7 +102,7 @@ it.each(["head", "admin"] as const)(
     const client = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
-    const writePort = new InMemoryLeadFormWriteAdapter({
+    const writePort = createInMemoryLeadFormWriteAdapter({
       saveDraft: () => Promise.reject(new Error("Unexpected role-away write")),
       submit: () => Promise.reject(new Error("Unexpected submit")),
     });

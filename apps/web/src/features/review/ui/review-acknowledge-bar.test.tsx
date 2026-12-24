@@ -16,7 +16,7 @@ const toastSuccess = vi.fn<(...args: unknown[]) => void>();
 const toastError = vi.fn<(...args: unknown[]) => void>();
 const clientErrorReporting = vi.hoisted(() => ({
   logClientError: vi.fn(),
-  formatClientErrorMessage: vi.fn((prefix: string, _error: unknown): string => `${prefix}.`),
+  formatClientErrorMessage: vi.fn((prefix: string): string => `${prefix}.`),
 }));
 vi.mock("sonner", () => ({
   toast: {

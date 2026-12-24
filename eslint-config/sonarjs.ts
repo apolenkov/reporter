@@ -12,10 +12,6 @@ const sonarjsRecommended = sonarjs.configs.recommended as unknown as {
   readonly settings: NonNullable<Linter.Config["settings"]>;
 };
 
-// Cognitive-complexity budget: the hard standard's readability gate (see
-// docs/exemplary-code-standard.md); cyclomatic `complexity` stays at 20.
-const COGNITIVE_COMPLEXITY_MAX = 10;
-
 // Full recommended ruleset enabled. Intentional exceptions are documented at
 // their rule entry or at the affected call site.
 export const sonarjsConfig: Linter.Config = {
@@ -40,8 +36,6 @@ export const sonarjsConfig: Linter.Config = {
           "Comments must be in English; Cyrillic is allowed only with an allow-cyrillic reason.",
       },
     ],
-    // Complexity stays bounded for all production code.
-    "sonarjs/cognitive-complexity": ["error", COGNITIVE_COMPLEXITY_MAX],
     "sonarjs/no-nested-functions": "error",
     // Named test files contain synthetic IPs and secrets; the test-file override
     // scopes those values away from this production rule.

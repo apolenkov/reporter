@@ -72,30 +72,50 @@ function deadlinePassedFor(state: LeadQueueState, deadline: Date | null, now: Da
   return deadline.getTime() <= now.getTime();
 }
 
-function buildLeadInfo(row: SubmissionDashboardRow, context: LeadBuildContext): LeadInfo {
-  const state = deriveLeadQueueState(row, context);
-  const sectionSubmittedAt = state.section?.submittedAt;
-  const markedProducts = markedProductsOf(state.section);
+type SectionContent = Pick<LeadInfo, "reportContentCount" | "activityCount" | "submittedAtLabel"> &
+  ReturnType<typeof productColumnCounts>;
 
+function sectionContent(section: ReportSectionReadModel | undefined): SectionContent {
+  const submittedAt = section?.submittedAt;
+  return {
+    reportContentCount: section ? countProductRecords(section) : 0,
+    ...productColumnCounts(section),
+    activityCount: section ? countActivityRecords(section) : 0,
+    submittedAtLabel: submittedAt ? toIsoDateString(submittedAt) : null,
+  };
+}
+
+type LeadPerson = Pick<
+  LeadInfo,
+  "id" | "initials" | "name" | "role" | "requestsReopen" | "isCurrentUser" | "productCount"
+>;
+
+function leadPerson(row: SubmissionDashboardRow, context: LeadBuildContext): LeadPerson {
   return {
     id: row.leadId,
     initials: initialsFromName(row.leadName),
     name: shortNameFromName(row.leadName),
     role: row.role,
+    requestsReopen: context.pendingReopenLeadIds?.has(row.leadId) ?? false,
+    isCurrentUser: context.currentUserId === row.leadId,
+    productCount: row.projectNames.length,
+  };
+}
+
+function buildLeadInfo(row: SubmissionDashboardRow, context: LeadBuildContext): LeadInfo {
+  const state = deriveLeadQueueState(row, context);
+  const markedProducts = markedProductsOf(state.section);
+
+  return {
+    ...leadPerson(row, context),
     status: state.status,
     trafficLights: [...state.trafficLights],
     signal: leadSignal(state.trafficLights),
-    requestsReopen: context.pendingReopenLeadIds?.has(row.leadId) ?? false,
     deadlinePassed: deadlinePassedFor(state, context.weeklyReport.deadline, context.now),
     lastEditAt: state.lastEditAt,
     submittedAt: state.activity?.submittedAt ?? state.section?.submittedAt ?? row.submittedAt,
     isStale: state.isStale,
-    isCurrentUser: context.currentUserId === row.leadId,
-    productCount: row.projectNames.length,
-    reportContentCount: state.section ? countProductRecords(state.section) : 0,
-    ...productColumnCounts(state.section),
-    activityCount: state.section ? countActivityRecords(state.section) : 0,
-    submittedAtLabel: sectionSubmittedAt ? toIsoDateString(sectionSubmittedAt) : null,
+    ...sectionContent(state.section),
     ...sectionIdentity(state.section, state.activity),
     reviews: state.reviews,
     ...state.review,
@@ -103,7 +123,12 @@ function buildLeadInfo(row: SubmissionDashboardRow, context: LeadBuildContext): 
     markedProducts,
     reminderRuleId: context.weeklyReport.activeDeadlineReminderRuleId,
     actions: leadActions(state),
-    priority: queuePriority(state.review.reviewState, state.canReview, state.isStale, state.status),
+    priority: queuePriority({
+      reviewState: state.review.reviewState,
+      canReview: state.canReview,
+      isStale: state.isStale,
+      status: state.status,
+    }),
   };
 }
 

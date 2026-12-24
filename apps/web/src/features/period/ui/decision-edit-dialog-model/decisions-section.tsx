@@ -43,9 +43,10 @@ function withCreateDefaults(
   saved: DecisionEntry,
   defaultProductName: string | undefined,
 ): DecisionEntry {
+  const names = [saved.productName, defaultProductName];
   return {
     ...saved,
-    productName: saved.productName || defaultProductName || "",
+    productName: names.find((name) => name !== undefined && name !== "") ?? "",
   };
 }
 
@@ -56,25 +57,27 @@ function ownsDecisionLineage(row: DecisionEntry, edited: DecisionEntry): boolean
   );
 }
 
-// Owns the create/edit dialog and the confirm-delete flow; every write rebuilds
-// the list and hands it back through `onChange`.
-function useDecisionsEditing({
-  decisions,
-  readOnly = false,
-  onChange,
-  defaultProductName,
-  addSignal = 0,
-  publishedLockedIds,
-}: DecisionsSectionProps) {
-  const {
-    dialogState,
-    dialogKey,
-    openEdit,
-    close,
-    pendingDelete,
-    requestDelete,
-    clearPendingDelete,
-  } = useEditableListDialog<DecisionEntry>({ readOnly, addSignal });
+function replaceByLineage(
+  decisions: readonly DecisionEntry[],
+  saved: DecisionEntry,
+): DecisionEntry[] {
+  return decisions.map((row) =>
+    ownsDecisionLineage(row, saved)
+      ? { ...row, ...saved, id: row.id, stableId: row.stableId ?? saved.stableId }
+      : row,
+  );
+}
+
+type DecisionListDialog = ReturnType<typeof useEditableListDialog<DecisionEntry>>;
+
+interface DecisionDeletion {
+  readonly requestDeleteById: (id: string) => void;
+  readonly confirmDelete: () => void;
+}
+
+function deletionActions(props: DecisionsSectionProps, list: DecisionListDialog): DecisionDeletion {
+  const { decisions, readOnly = false, onChange, publishedLockedIds } = props;
+  const { pendingDelete, requestDelete, clearPendingDelete } = list;
 
   const requestDeleteById = (id: string) => {
     const decision = decisions.find((d) => d.id === id);
@@ -92,53 +95,59 @@ function useDecisionsEditing({
     clearPendingDelete();
   };
 
+  return { requestDeleteById, confirmDelete };
+}
+
+interface DecisionsEditing extends DecisionDeletion {
+  readonly dialogState: DecisionListDialog["dialogState"];
+  readonly dialogKey: string;
+  readonly pendingDelete: DecisionEntry | null;
+  readonly clearPendingDelete: () => void;
+  readonly openEdit: (decision: DecisionEntry) => void;
+  readonly saveDecision: (saved: DecisionEntry) => void;
+  readonly cancelDialog: () => void;
+}
+
+// Owns the create/edit dialog and the confirm-delete flow; every write rebuilds
+// the list and hands it back through `onChange`.
+function useDecisionsEditing(props: DecisionsSectionProps): DecisionsEditing {
+  const { decisions, readOnly = false, onChange, addSignal = 0 } = props;
+  const list = useEditableListDialog<DecisionEntry>({ readOnly, addSignal });
+  const { dialogState, close } = list;
+
   const saveDecision = (saved: DecisionEntry) => {
     if (readOnly) return;
-    if (dialogState.open && dialogState.mode === "create") {
-      onChange?.([...decisions, withCreateDefaults(saved, defaultProductName)]);
-    } else {
-      onChange?.(
-        decisions.map((row) =>
-          ownsDecisionLineage(row, saved)
-            ? {
-                ...row,
-                ...saved,
-                id: row.id,
-                stableId: row.stableId ?? saved.stableId,
-              }
-            : row,
-        ),
-      );
-    }
+    const creating = dialogState.open && dialogState.mode === "create";
+    onChange?.(
+      creating
+        ? [...decisions, withCreateDefaults(saved, props.defaultProductName)]
+        : replaceByLineage(decisions, saved),
+    );
     close();
   };
 
   return {
     dialogState,
-    dialogKey,
-    pendingDelete,
-    clearPendingDelete,
-    openEdit,
-    requestDeleteById,
-    confirmDelete,
+    dialogKey: list.dialogKey,
+    pendingDelete: list.pendingDelete,
+    clearPendingDelete: list.clearPendingDelete,
+    openEdit: list.openEdit,
+    ...deletionActions(props, list),
     saveDecision,
     cancelDialog: close,
   };
 }
 
-function DecisionsList({
-  decisions,
-  readOnly,
-  publishedLockedIds,
-  onEdit,
-  onDelete,
-}: {
+interface DecisionsListProps {
   readonly decisions: readonly DecisionEntry[];
   readonly readOnly: boolean;
   readonly publishedLockedIds: ReadonlySet<string> | undefined;
   readonly onEdit: (decision: DecisionEntry) => void;
   readonly onDelete: (id: string) => void;
-}) {
+}
+
+function DecisionsList(props: DecisionsListProps) {
+  const { decisions, readOnly } = props;
   const t = useTranslations("leadPeriod");
   if (decisions.length === 0) {
     return (
@@ -156,9 +165,9 @@ function DecisionsList({
           <DecisionCard
             decision={decision}
             readOnly={readOnly}
-            publishedLocked={publishedLockedIds?.has(decision.id) === true}
-            onEdit={onEdit}
-            onDelete={onDelete}
+            publishedLocked={props.publishedLockedIds?.has(decision.id) === true}
+            onEdit={props.onEdit}
+            onDelete={props.onDelete}
           />
         </Fragment>
       ))}
@@ -166,65 +175,90 @@ function DecisionsList({
   );
 }
 
-export function DecisionsSection(props: DecisionsSectionProps): JSX.Element {
-  const t = useTranslations("leadPeriod");
-  const locale = useAppLocale();
-  const editing = useDecisionsEditing(props);
-  const { dialogState, pendingDelete } = editing;
+interface DecisionPartProps {
+  readonly section: DecisionsSectionProps;
+  readonly editing: DecisionsEditing;
+}
 
+function DecisionRecords({ section, editing }: DecisionPartProps) {
+  const locale = useAppLocale();
+  const { summaryOnly, decisions } = section;
   return (
-    <div className="space-y-3">
-      {props.summaryOnly && (
+    <>
+      {summaryOnly && (
         <RecordSummary
-          records={props.decisions.filter((record) => !record.foreign)}
+          records={decisions.filter((record) => !record.foreign)}
           incompleteLabel={(record) => unfinishedRecordLabel(record.draftSaveState, locale)}
           kind="decision"
-          onEdit={props.readOnly ? undefined : editing.openEdit}
+          onEdit={section.readOnly ? undefined : editing.openEdit}
         />
       )}
-      {(!props.summaryOnly || props.decisions.some((record) => record.foreign)) && (
+      {(!summaryOnly || decisions.some((record) => record.foreign)) && (
         <DecisionsList
-          decisions={
-            props.summaryOnly ? props.decisions.filter((record) => record.foreign) : props.decisions
-          }
-          readOnly={props.readOnly ?? false}
-          publishedLockedIds={props.publishedLockedIds}
+          decisions={summaryOnly ? decisions.filter((record) => record.foreign) : decisions}
+          readOnly={section.readOnly ?? false}
+          publishedLockedIds={section.publishedLockedIds}
           onEdit={editing.openEdit}
           onDelete={editing.requestDeleteById}
         />
       )}
+    </>
+  );
+}
 
-      <DecisionEditDialog
-        key={editing.dialogKey}
-        open={dialogState.open}
-        decision={dialogState.open && dialogState.mode === "edit" ? dialogState.entity : null}
-        defaultOwner={props.currentUserName}
-        stagesForProduct={props.stagesForProduct}
-        products={props.products}
-        activities={props.activities}
-        defaultProductId={props.defaultProductId}
-        defaultActivityId={props.defaultActivityId}
-        unfinishedAllowed={props.unfinishedAllowed}
-        publishedLocked={
-          dialogState.open &&
-          dialogState.mode === "edit" &&
-          props.decisions.some(
-            (row) =>
-              ownsDecisionLineage(row, dialogState.entity) && props.publishedLockedIds?.has(row.id),
-          )
-        }
-        onSave={editing.saveDecision}
-        onCancel={editing.cancelDialog}
-      />
+function isLockedLineageEdit({ section, editing }: DecisionPartProps): boolean {
+  const { dialogState } = editing;
+  if (!dialogState.open || dialogState.mode !== "edit") return false;
+  return section.decisions.some(
+    (row) =>
+      ownsDecisionLineage(row, dialogState.entity) && section.publishedLockedIds?.has(row.id),
+  );
+}
 
-      <ConfirmDeleteDialog
-        open={pendingDelete !== null}
-        title={t("decision.deleteTitle")}
-        preview={pendingDelete?.text || t("decision.noDescription")}
-        subtitle={pendingDelete ? t("decision.owner", { owner: pendingDelete.owner }) : undefined}
-        onConfirm={editing.confirmDelete}
-        onCancel={editing.clearPendingDelete}
-      />
+function DecisionDialogHost({ section, editing }: DecisionPartProps) {
+  const { dialogState } = editing;
+  return (
+    <DecisionEditDialog
+      key={editing.dialogKey}
+      open={dialogState.open}
+      decision={dialogState.open && dialogState.mode === "edit" ? dialogState.entity : null}
+      defaultOwner={section.currentUserName}
+      stagesForProduct={section.stagesForProduct}
+      products={section.products}
+      activities={section.activities}
+      defaultProductId={section.defaultProductId}
+      defaultActivityId={section.defaultActivityId}
+      unfinishedAllowed={section.unfinishedAllowed}
+      publishedLocked={isLockedLineageEdit({ section, editing })}
+      onSave={editing.saveDecision}
+      onCancel={editing.cancelDialog}
+    />
+  );
+}
+
+function DecisionDeleteDialog({ editing }: { readonly editing: DecisionsEditing }) {
+  const t = useTranslations("leadPeriod");
+  const { pendingDelete } = editing;
+  const text = pendingDelete?.text;
+  return (
+    <ConfirmDeleteDialog
+      open={pendingDelete !== null}
+      title={t("decision.deleteTitle")}
+      preview={text === undefined || text === "" ? t("decision.noDescription") : text}
+      subtitle={pendingDelete ? t("decision.owner", { owner: pendingDelete.owner }) : undefined}
+      onConfirm={editing.confirmDelete}
+      onCancel={editing.clearPendingDelete}
+    />
+  );
+}
+
+export function DecisionsSection(props: DecisionsSectionProps): JSX.Element {
+  const editing = useDecisionsEditing(props);
+  return (
+    <div className="space-y-3">
+      <DecisionRecords section={props} editing={editing} />
+      <DecisionDialogHost section={props} editing={editing} />
+      <DecisionDeleteDialog editing={editing} />
     </div>
   );
 }

@@ -74,11 +74,15 @@ function leadContentCount(
   return Math.max(section ? countSectionContent(section) : 0, countActivityLiveContent(activity));
 }
 
+interface LeadSources {
+  readonly section: ReportSectionReadModel | undefined;
+  readonly activity: ActivityLiveRow | undefined;
+  readonly contentCount: number;
+}
+
 function leadStatus(
   row: SubmissionDashboardRow,
-  section: ReportSectionReadModel | undefined,
-  activity: ActivityLiveRow | undefined,
-  contentCount: number,
+  { section, activity, contentCount }: LeadSources,
 ): LeadStatus {
   return deriveLeadStatus({
     sectionStatus: section?.status ?? activity?.status ?? row.status,
@@ -86,9 +90,13 @@ function leadStatus(
   });
 }
 
+interface LeadProgress {
+  readonly editable: boolean;
+  readonly status: LeadStatus;
+}
+
 function leadIsStale(
-  editable: boolean,
-  status: LeadStatus,
+  { editable, status }: LeadProgress,
   lastEditAt: Date | null,
   now: Date,
 ): boolean {
@@ -97,8 +105,7 @@ function leadIsStale(
 }
 
 function leadCanReview(
-  editable: boolean,
-  status: LeadStatus,
+  { editable, status }: LeadProgress,
   reviewer: boolean,
   reviewState: LeadInfo["reviewState"],
 ): boolean {
@@ -112,7 +119,7 @@ export function deriveLeadQueueState(
   const section = context.sectionByAuthor.get(row.leadId);
   const activity = context.activityByLead.get(row.leadId);
   const contentCount = leadContentCount(section, activity);
-  const status = leadStatus(row, section, activity, contentCount);
+  const status = leadStatus(row, { section, activity, contentCount });
   const reviews = section?.reviews ?? [];
   const review = reviewPresentation(reviews, context.locale);
   const editable = ["open", "reopened"].includes(context.weeklyReport.periodStatus);
@@ -129,9 +136,9 @@ export function deriveLeadQueueState(
     editable,
     remindersEnabled: context.weeklyReport.activeDeadlineReminderRuleId !== null,
     lastEditAt,
-    isStale: leadIsStale(editable, status, lastEditAt, context.now),
+    isStale: leadIsStale({ editable, status }, lastEditAt, context.now),
     reviewer,
-    canReview: leadCanReview(editable, status, reviewer, review.reviewState),
+    canReview: leadCanReview({ editable, status }, reviewer, review.reviewState),
     trafficLights: trafficLightsForLead(section),
   };
 }

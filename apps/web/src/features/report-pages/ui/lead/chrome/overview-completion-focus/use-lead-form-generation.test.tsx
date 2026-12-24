@@ -8,7 +8,7 @@ import { createMockTRPC } from "../../../../../../test-utils/mock-trpc";
 import { makeReportSectionFixture } from "../../../../../../test-utils/report-section-fixtures";
 import type { LeadFormGeneration, LeadFormLoadedContext } from "../../../../../report-sections";
 import { useLeadFormDraft, useLeadFormQuickAdd } from "../../../../../report-sections/client";
-import { InMemoryLeadFormWriteAdapter } from "../../../../../report-sections/model/lead-form/lead-form-write-port/lead-form-write-port.in-memory";
+import { createInMemoryLeadFormWriteAdapter } from "../../../../../report-sections/model/lead-form/lead-form-write-port/lead-form-write-port.in-memory";
 
 const AUTHOR = "11111111-1111-4111-8111-111111111111";
 const PROJECT = "22222222-2222-4222-8222-222222222222";
@@ -73,7 +73,7 @@ describe("lead-form generation ownership", () => {
     const reportA = makeSection("report-a", "section-a");
     const reportB = makeSection("report-b", "section-b");
     const { Wrapper } = makeWrapper();
-    const writePort = new InMemoryLeadFormWriteAdapter({
+    const writePort = createInMemoryLeadFormWriteAdapter({
       saveDraft: (input) => Promise.resolve({ ...reportA, version: input.version + 1 }),
       submit: () => Promise.resolve(reportA),
     });

@@ -44,15 +44,19 @@ export function queueVerdict(
   };
 }
 
+interface QueueSectionState {
+  readonly status: ReportSectionReadModel["status"];
+  readonly canReview?: boolean;
+  readonly reviews?: readonly SectionReviewView[];
+}
+
 export function queueSection(
   id: string,
   name: string,
-  status: ReportSectionReadModel["status"],
-  options: {
-    readonly canReview?: boolean;
-    readonly reviews?: readonly SectionReviewView[];
-  } = {},
+  state: ReportSectionReadModel["status"] | QueueSectionState,
 ): ReportSectionReadModel {
+  const options: QueueSectionState = typeof state === "string" ? { status: state } : state;
+  const { status } = options;
   return {
     reportSectionId: sectionId(Number(id.slice(-UUID_SUFFIX_LENGTH))),
     reportId: REPORT_ID,

@@ -168,11 +168,11 @@ const makeFeature = (
 function renderWorkspace(
   feature: AiPromptFeatureRead,
   additionalFeatures: AiPromptFeatureRead[] = [],
-  catalogRead?: () => Readonly<{ features: AiPromptFeatureRead[] }>,
-  readOverrides?: Readonly<{
+  overrides: Readonly<{
+    catalog?: () => Readonly<{ features: AiPromptFeatureRead[] }>;
     provider?: () => AiProviderControlRead;
     feature?: (featureKey: string) => AiPromptFeatureRead;
-  }>,
+  }> = {},
 ) {
   const features = [feature, ...additionalFeatures];
   const reads = { provider: 0, list: 0, feature: 0 };
@@ -181,7 +181,7 @@ function renderWorkspace(
       path: ["admin", "aiProvider", "get"],
       query: () => {
         reads.provider += 1;
-        return readOverrides?.provider?.() ?? providerControl;
+        return overrides.provider?.() ?? providerControl;
       },
     },
     { path: ["admin", "aiProvider", "save"], mutation: true },
@@ -194,7 +194,7 @@ function renderWorkspace(
       path: ["admin", "aiPrompts", "list"],
       query: () => {
         reads.list += 1;
-        return catalogRead?.() ?? { features };
+        return overrides.catalog?.() ?? { features };
       },
     },
     {
@@ -203,7 +203,7 @@ function renderWorkspace(
         reads.feature += 1;
         const featureKey = (input as { featureKey: string }).featureKey;
         return (
-          readOverrides?.feature?.(featureKey) ??
+          overrides.feature?.(featureKey) ??
           features.find((candidate) => candidate.featureKey === featureKey) ??
           feature
         );

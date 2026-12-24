@@ -33,6 +33,26 @@ function ViewerFallbackRow({ children }: { readonly children: ReactNode }): JSX.
   );
 }
 
+function HistoryErrorText() {
+  const t = useTranslations("headReports");
+  return (
+    <span
+      className="text-compact font-medium text-[var(--color-destructive)]"
+      role="alert"
+      data-testid="viewer-history-error"
+    >
+      {t("viewer.historyUnavailable")}
+    </span>
+  );
+}
+
+interface ViewerPeriodHistoryProps extends Pick<
+  ViewerContextControlsProps,
+  "historyError" | "historyLoading" | "periods" | "reportId" | "urlBuilder"
+> {
+  readonly trailingControls: ReactNode;
+}
+
 function ViewerPeriodHistory({
   historyError,
   historyLoading,
@@ -40,31 +60,15 @@ function ViewerPeriodHistory({
   reportId,
   urlBuilder,
   trailingControls,
-}: Pick<
-  ViewerContextControlsProps,
-  "historyError" | "historyLoading" | "periods" | "reportId" | "urlBuilder"
-> & {
-  readonly trailingControls: ReactNode;
-}): JSX.Element {
-  const t = useTranslations("headReports");
-  if (historyError) {
+}: ViewerPeriodHistoryProps): JSX.Element {
+  if (historyError || historyLoading) {
     return (
       <ViewerFallbackRow>
-        <span
-          className="text-compact font-medium text-[var(--color-destructive)]"
-          role="alert"
-          data-testid="viewer-history-error"
-        >
-          {t("viewer.historyUnavailable")}
-        </span>
-        {trailingControls}
-      </ViewerFallbackRow>
-    );
-  }
-  if (historyLoading) {
-    return (
-      <ViewerFallbackRow>
-        <PeriodNavigationSkeleton testId="viewer-period-navigation-skeleton" />
+        {historyError ? (
+          <HistoryErrorText />
+        ) : (
+          <PeriodNavigationSkeleton testId="viewer-period-navigation-skeleton" />
+        )}
         {trailingControls}
       </ViewerFallbackRow>
     );
@@ -80,57 +84,55 @@ function ViewerPeriodHistory({
   );
 }
 
-// Shared by both viewer render paths (page and slides).
-export function ViewerContextControls({
-  periods,
-  reportId,
-  urlBuilder,
-  includeArchive,
-  setIncludeArchive,
-  scope,
-  setScope,
-  editHref,
-  slidesHref,
-  mode,
-  historyError,
-  historyLoading,
-  historyTruncated,
-}: ViewerContextControlsProps): JSX.Element {
+function HistoryTrailingControls({ controls }: { readonly controls: ViewerContextControlsProps }) {
   const t = useTranslations("headReports");
-  const periodTrailing = (
+  return (
     <>
-      {historyTruncated && (
+      {controls.historyTruncated && (
         <span role="status" className="min-w-0 text-compact text-[var(--color-muted-foreground)]">
           {t("viewer.showingLatest", { count: COMPILED_HISTORY_LIMIT })}
         </span>
       )}
-      <ArchiveToggle checked={includeArchive} onChange={setIncludeArchive} />
+      <ArchiveToggle checked={controls.includeArchive} onChange={controls.setIncludeArchive} />
     </>
   );
+}
+
+function ViewerViewSwitches({ controls }: { readonly controls: ViewerContextControlsProps }) {
+  const t = useTranslations("headReports");
   return (
     <>
-      <ViewerPeriodHistory
-        historyError={historyError}
-        historyLoading={historyLoading}
-        periods={periods}
-        reportId={reportId}
-        urlBuilder={urlBuilder}
-        trailingControls={periodTrailing}
-      />
-      <div className="grow max-md:hidden" aria-hidden="true" />
       <ScopeToggle
-        value={scope}
-        onChange={setScope}
+        value={controls.scope}
+        onChange={controls.setScope}
         allowedScopes={["product", "lead"]}
         ariaLabel={t("viewer.recordScopeAria")}
       />
       <ViewModeToggle
-        editHref={editHref}
-        slidesHref={slidesHref}
-        mode={mode === "slides" ? "slides" : "edit"}
+        editHref={controls.editHref}
+        slidesHref={controls.slidesHref}
+        mode={controls.mode === "slides" ? "slides" : "edit"}
         readOnly
         desktopLabels
       />
+    </>
+  );
+}
+
+// Shared by both viewer render paths (page and slides).
+export function ViewerContextControls(controls: ViewerContextControlsProps): JSX.Element {
+  return (
+    <>
+      <ViewerPeriodHistory
+        historyError={controls.historyError}
+        historyLoading={controls.historyLoading}
+        periods={controls.periods}
+        reportId={controls.reportId}
+        urlBuilder={controls.urlBuilder}
+        trailingControls={<HistoryTrailingControls controls={controls} />}
+      />
+      <div className="grow max-md:hidden" aria-hidden="true" />
+      <ViewerViewSwitches controls={controls} />
     </>
   );
 }

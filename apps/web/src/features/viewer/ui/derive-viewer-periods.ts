@@ -4,17 +4,11 @@ import type { AppLocale } from "../../../i18n/config";
 import type { ReportPeriod } from "../../report-sections";
 import { toNavigationPeriod } from "../../report-sections";
 
-// Prepend the displayed period when the archive toggle hides it from
-// compiledHistory, then keep the combined list newest-first: the period
-// navigator treats index order as chronology for Prev/Next.
-export function deriveViewerPeriods(
-  historyEntries: readonly CompiledHistoryEntry[] | undefined,
-  displayed: WeeklyReportGetResponse | undefined,
-  reportId: string,
-  locale: AppLocale = "en",
+function toHistoryPeriods(
+  entries: readonly CompiledHistoryEntry[],
+  locale: AppLocale,
 ): readonly ReportPeriod[] {
-  const entries = historyEntries ?? [];
-  const historyPeriods: readonly ReportPeriod[] = entries.map((entry) =>
+  return entries.map((entry) =>
     toNavigationPeriod({
       id: entry.reportId,
       periodStart: entry.periodStart,
@@ -24,23 +18,38 @@ export function deriveViewerPeriods(
       locale,
     }),
   );
+}
 
-  const seen = new Set(historyPeriods.map((p) => p.id));
-  const displayedPeriod =
-    displayed && displayed.status !== "no-period" && !seen.has(reportId)
-      ? toNavigationPeriod({
-          id: reportId,
-          periodStart: displayed.periodStart,
-          periodEnd: displayed.periodEnd,
-          archived: displayed.archived,
-          isCurrent: false,
-          periodState: displayed.periodState,
-          locale,
-        })
-      : undefined;
+function toDisplayedPeriod(
+  displayed: WeeklyReportGetResponse | undefined,
+  reportId: string,
+  locale: AppLocale,
+): ReportPeriod | undefined {
+  if (!displayed || displayed.status === "no-period") return undefined;
+  return toNavigationPeriod({
+    id: reportId,
+    periodStart: displayed.periodStart,
+    periodEnd: displayed.periodEnd,
+    archived: displayed.archived,
+    isCurrent: false,
+    periodState: displayed.periodState,
+    locale,
+  });
+}
 
-  const combined =
-    displayedPeriod === undefined ? historyPeriods : [displayedPeriod, ...historyPeriods];
+// Prepend the displayed period when the archive toggle hides it from
+// compiledHistory, then keep the combined list newest-first: the period
+// navigator treats index order as chronology for Prev/Next.
+export function deriveViewerPeriods(
+  historyEntries: readonly CompiledHistoryEntry[] | undefined,
+  displayed: WeeklyReportGetResponse | undefined,
+  reportId: string,
+  locale: AppLocale = "en",
+): readonly ReportPeriod[] {
+  const historyPeriods = toHistoryPeriods(historyEntries ?? [], locale);
+  const listed = historyPeriods.some((period) => period.id === reportId);
+  const missing = listed ? undefined : toDisplayedPeriod(displayed, reportId, locale);
+  const combined = missing === undefined ? historyPeriods : [missing, ...historyPeriods];
   return [...combined].sort(
     (left, right) => right.periodStart.getTime() - left.periodStart.getTime(),
   );

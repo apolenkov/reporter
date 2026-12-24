@@ -3,12 +3,6 @@ import type { JSX } from "react";
 
 const MARKER_STRIDE = 2;
 const ODD_MARKER_POSITION = 1;
-const H6_PREFIX_LENGTH = 7;
-const H5_PREFIX_LENGTH = 6;
-const H4_PREFIX_LENGTH = 5;
-const H3_PREFIX_LENGTH = 4;
-const H2_PREFIX_LENGTH = 3;
-const H1_PREFIX_LENGTH = 2;
 
 type HeadingTag = "h3" | "h4" | "h5" | "h6";
 
@@ -51,50 +45,26 @@ const inlineNodes = (value: string): ReactNode[] => {
   });
 };
 
+const HEADING_MARKERS: readonly (readonly [marker: string, tag: HeadingTag])[] = [
+  ["###### ", "h6"],
+  ["##### ", "h6"],
+  ["#### ", "h6"],
+  ["### ", "h5"],
+  ["## ", "h4"],
+  ["# ", "h3"],
+];
+
+const headingLine = (trimmed: string): MarkdownLine | null => {
+  const found = HEADING_MARKERS.find(([marker]) => trimmed.startsWith(marker));
+  if (!found) return null;
+  const [marker, tag] = found;
+  return { kind: "heading", tag, text: trimmed.slice(marker.length) };
+};
+
 const lineContent = (line: string): MarkdownLine => {
   const trimmed = line.trim();
-  if (trimmed.startsWith("###### ")) {
-    return {
-      kind: "heading",
-      tag: "h6",
-      text: trimmed.slice(H6_PREFIX_LENGTH),
-    };
-  }
-  if (trimmed.startsWith("##### ")) {
-    return {
-      kind: "heading",
-      tag: "h6",
-      text: trimmed.slice(H5_PREFIX_LENGTH),
-    };
-  }
-  if (trimmed.startsWith("#### ")) {
-    return {
-      kind: "heading",
-      tag: "h6",
-      text: trimmed.slice(H4_PREFIX_LENGTH),
-    };
-  }
-  if (trimmed.startsWith("### ")) {
-    return {
-      kind: "heading",
-      tag: "h5",
-      text: trimmed.slice(H3_PREFIX_LENGTH),
-    };
-  }
-  if (trimmed.startsWith("## ")) {
-    return {
-      kind: "heading",
-      tag: "h4",
-      text: trimmed.slice(H2_PREFIX_LENGTH),
-    };
-  }
-  if (trimmed.startsWith("# ")) {
-    return {
-      kind: "heading",
-      tag: "h3",
-      text: trimmed.slice(H1_PREFIX_LENGTH),
-    };
-  }
+  const heading = headingLine(trimmed);
+  if (heading) return heading;
   if (trimmed.startsWith("- ") || trimmed.startsWith("* ")) {
     return { kind: "list", text: trimmed.slice(2) };
   }
@@ -104,63 +74,47 @@ const lineContent = (line: string): MarkdownLine => {
   return { kind: "paragraph", text: trimmed };
 };
 
-interface OpenListState {
-  current: {
-    readonly position: number;
-    readonly items: { readonly key: string; readonly text: string }[];
-  } | null;
+interface OpenList {
+  readonly position: number;
+  readonly items: { readonly key: string; readonly text: string }[];
 }
 
-function closeOpenList(blocks: MarkdownBlock[], state: OpenListState): void {
-  if (!state.current) return;
-  blocks.push({ key: `list-${state.current.position}`, kind: "list", items: state.current.items });
-  state.current = null;
+// Returns the value for the open list after it: none.
+function closeOpenList(blocks: MarkdownBlock[], list: OpenList | null): null {
+  if (list) blocks.push({ key: `list-${list.position}`, kind: "list", items: list.items });
+  return null;
 }
 
 export const parseBlocks = (markdown: string): MarkdownBlock[] => {
   const blocks: MarkdownBlock[] = [];
-  const openList: OpenListState = { current: null };
+  const openList: { current: OpenList | null } = { current: null };
   for (const [position, line] of markdown.split("\n").entries()) {
     const content = lineContent(line);
     if (content.kind === "list") {
       const current = (openList.current ??= { position, items: [] });
       current.items.push({ key: `line-${position}`, text: content.text });
     } else {
-      closeOpenList(blocks, openList);
+      openList.current = closeOpenList(blocks, openList.current);
       blocks.push({ ...content, key: `line-${position}` });
     }
   }
-  closeOpenList(blocks, openList);
+  closeOpenList(blocks, openList.current);
   return blocks;
 };
 
+const SMALL_HEADING_CLASS = "mt-2 text-sm font-medium text-[var(--color-foreground)] first:mt-0";
+
+const HEADING_CLASS: Readonly<Record<HeadingTag, string>> = {
+  h3: "mt-4 text-base font-semibold text-[var(--color-foreground)] first:mt-0",
+  h4: "mt-3 text-sm font-semibold text-[var(--color-foreground)] first:mt-0",
+  h5: SMALL_HEADING_CLASS,
+  h6: SMALL_HEADING_CLASS,
+};
+
 const renderHeading = (content: Extract<MarkdownBlock, { kind: "heading" }>): ReactElement => {
-  if (content.tag === "h3") {
-    return (
-      <h3
-        key={content.key}
-        className="mt-4 text-base font-semibold text-[var(--color-foreground)] first:mt-0"
-      >
-        {inlineNodes(content.text)}
-      </h3>
-    );
-  }
-  if (content.tag === "h4") {
-    return (
-      <h4
-        key={content.key}
-        className="mt-3 text-sm font-semibold text-[var(--color-foreground)] first:mt-0"
-      >
-        {inlineNodes(content.text)}
-      </h4>
-    );
-  }
   const Heading = content.tag;
   return (
-    <Heading
-      key={content.key}
-      className="mt-2 text-sm font-medium text-[var(--color-foreground)] first:mt-0"
-    >
+    <Heading key={content.key} className={HEADING_CLASS[content.tag]}>
       {inlineNodes(content.text)}
     </Heading>
   );

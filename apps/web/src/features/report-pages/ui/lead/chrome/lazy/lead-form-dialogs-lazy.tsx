@@ -4,13 +4,11 @@ import { type ComponentProps, type JSX, useEffect, useState } from "react";
 
 import { useTranslations } from "../../../../../../i18n/provider";
 import { ConfirmationDialog } from "../../../../../../shared/ui/dialogs/confirmation-dialog";
-import type {
-  LeadFormDialogs,
-  LeadFormDialogsSignalCursors,
-} from "../lead-form-dialogs/lead-form-dialogs";
+import type * as leadFormDialogs from "../lead-form-dialogs/lead-form-dialogs";
 
-type LeadFormDialogsModule = typeof import("../lead-form-dialogs/lead-form-dialogs");
-type LeadFormDialogsProps = ComponentProps<typeof LeadFormDialogs>;
+type LeadFormDialogsModule = typeof leadFormDialogs;
+type LeadFormDialogsProps = ComponentProps<typeof leadFormDialogs.LeadFormDialogs>;
+type LeadFormDialogsSignalCursors = leadFormDialogs.LeadFormDialogsSignalCursors;
 
 const loaderState: { promise?: Promise<LeadFormDialogsModule> } = {};
 

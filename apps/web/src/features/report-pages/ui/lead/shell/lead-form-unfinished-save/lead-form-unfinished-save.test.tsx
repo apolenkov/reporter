@@ -10,7 +10,7 @@ import { DecisionCard } from "../../../../../period/ui/decision-card";
 import type { DecisionEntry, RiskEntry } from "../../../../../report-sections";
 import type { LeadFormDraftSaveInput } from "../../../../../report-sections/model/lead-form/lead-form-write-port/lead-form-write-port";
 import { LeadFormWriteError } from "../../../../../report-sections/model/lead-form/lead-form-write-port/lead-form-write-port";
-import { InMemoryLeadFormWriteAdapter } from "../../../../../report-sections/model/lead-form/lead-form-write-port/lead-form-write-port.in-memory";
+import { createInMemoryLeadFormWriteAdapter } from "../../../../../report-sections/model/lead-form/lead-form-write-port/lead-form-write-port.in-memory";
 import { RiskCard } from "../../../../../review/ui/review-acknowledge-bar/risk-card";
 import { buildWrapper, makeSection, PROJECT_ID } from "../lead-form-editor-test-harness";
 import {
@@ -84,7 +84,7 @@ async function setup(server = { current: makeSection() as ReportSectionReadModel
     resolve: (section: ReportSectionReadModel) => void;
     reject: (error: Error) => void;
   }[] = [];
-  const port = new InMemoryLeadFormWriteAdapter({
+  const port = createInMemoryLeadFormWriteAdapter({
     saveDraft: (input) =>
       new Promise((resolve, reject) => requests.push({ input, resolve, reject })),
     submit: () => Promise.reject(new Error("Unexpected submit")),

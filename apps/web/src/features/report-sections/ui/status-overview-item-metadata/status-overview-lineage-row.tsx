@@ -2,7 +2,7 @@
 
 import { type JSX, type ReactNode, useState } from "react";
 
-import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
+import { useTranslations } from "../../../../i18n/provider";
 import { sortByPriorityRank } from "../../model/priority/priority-sort";
 import type { StatusOverviewLineageRow } from "../../model/stage-ownership/status-overview-lineage";
 import type {
@@ -12,14 +12,14 @@ import type {
 import { ReportItemSlot } from "../status-overview-activity-draft/status-overview-additional-updates";
 import type { ItemHandlers } from "../status-overview-inline-item-editor/status-overview-item-handlers";
 import { useOverviewLayout } from "../week-page/overview-layout-context";
-import { WeekColumns, WeekColumnTitle } from "../week-page/week-columns";
+import { WeekColumns } from "../week-page/week-columns";
 import {
   editorBelongsToWeekItem,
   itemInWeek,
   shouldOfferExistingNext,
   type WeekColumn,
 } from "../week-page/week-lane-entries";
-import { Lane } from "./status-overview-lane";
+import { EmptyWeekNote, Lane, WeekHeading } from "./status-overview-lane";
 import { STATUS_OVERVIEW_COLUMNS } from "./status-overview-layout";
 
 export function MobilePeriodsSummary({
@@ -64,15 +64,7 @@ export function RowOrderNumber({
   );
 }
 
-function NumberedWeekItemRow({
-  index,
-  row,
-  item,
-  source,
-  editorSlot,
-  handlers,
-  onKeptNext,
-}: {
+interface NumberedWeekItemRowProps {
   readonly index: number;
   readonly row: StatusOverviewLineageRow;
   readonly item: StatusOverviewItem;
@@ -80,19 +72,65 @@ function NumberedWeekItemRow({
   readonly editorSlot: ItemHandlers["editorSlot"];
   readonly handlers: Omit<ItemHandlers, "editorSlot">;
   readonly onKeptNext: (rowKey: string) => void;
-}): JSX.Element {
-  const t = useTranslations("leadOverview");
-  const quiet = useOverviewLayout() === "week-page";
-  const { onAddItem: _onAddItem, ...itemHandlers } = handlers;
+}
+
+// Keeping the linked Next has to be remembered by the lane, so the row stays offered there.
+function keptNextVerdict({
+  row,
+  handlers,
+  onKeptNext,
+}: Pick<NumberedWeekItemRowProps, "row" | "handlers" | "onKeptNext">): ItemHandlers["onVerdict"] {
+  const record = handlers.onVerdict;
+  if (!record) return undefined;
   const nextKey = row.next?.recordId ?? row.next?.key;
-  const onVerdict: ItemHandlers["onVerdict"] = itemHandlers.onVerdict
-    ? async (targetItem, verdict, reason) => {
-        const failure = await itemHandlers.onVerdict?.(targetItem, verdict, reason);
-        if (failure === null && verdict === "next" && nextKey) onKeptNext(row.key);
-        return failure ?? null;
+  return async (targetItem, verdict, reason) => {
+    const failure = await record(targetItem, verdict, reason);
+    if (failure === null && verdict === "next" && nextKey) onKeptNext(row.key);
+    return failure;
+  };
+}
+
+function RowItemSlot({ week }: { readonly week: NumberedWeekItemRowProps }) {
+  const { row, item, source, handlers } = week;
+  return (
+    <ReportItemSlot
+      item={item}
+      activity={handlers.ownedStages === undefined}
+      occupied={
+        source === "next" ? !!row.current : !!row.next && row.next.recordId !== item.recordId
       }
-    : undefined;
-  const showInlineEditor = editorBelongsToWeekItem(item, source, editorSlot);
+      published={!!row.last || !!row.priorCommitment}
+      {...handlers}
+      onVerdict={keptNextVerdict(week)}
+    />
+  );
+}
+
+function RowEditor({
+  item,
+  source,
+  editorSlot,
+}: Pick<NumberedWeekItemRowProps, "item" | "source" | "editorSlot">) {
+  if (!editorBelongsToWeekItem(item, source, editorSlot)) return null;
+  return (
+    <div className="mt-2 min-w-0 rounded border border-[var(--color-border-subtle)] bg-[var(--color-card)] px-3 py-2.5">
+      {editorSlot?.content}
+    </div>
+  );
+}
+
+function PreviousParentNote({ parent }: { readonly parent: string }) {
+  const t = useTranslations("leadOverview");
+  return (
+    <p className="mb-1 pl-[1.875rem] break-words text-xs text-[var(--color-muted-foreground)]">
+      {t("ln.pi", { parent })}
+    </p>
+  );
+}
+
+function NumberedWeekItemRow(props: NumberedWeekItemRowProps): JSX.Element {
+  const { index, row, item, source, editorSlot } = props;
+  const quiet = useOverviewLayout() === "week-page";
   return (
     <li
       data-testid="overview-lineage-row"
@@ -101,77 +139,20 @@ function NumberedWeekItemRow({
       }`}
     >
       {source === "previous" && row.previousParent ? (
-        <p className="mb-1 pl-[1.875rem] break-words text-xs text-[var(--color-muted-foreground)]">
-          {t("ln.pi", { parent: row.previousParent })}
-        </p>
+        <PreviousParentNote parent={row.previousParent} />
       ) : null}
       <div className="flex min-w-0 items-start gap-2.5">
         {quiet ? null : <RowOrderNumber index={index} />}
         <div className="min-w-0 flex-1">
-          <ReportItemSlot
-            item={item}
-            activity={handlers.ownedStages === undefined}
-            occupied={
-              source === "next" ? !!row.current : !!row.next && row.next.recordId !== item.recordId
-            }
-            published={!!row.last || !!row.priorCommitment}
-            {...itemHandlers}
-            onVerdict={onVerdict}
-          />
+          <RowItemSlot week={props} />
         </div>
       </div>
-      {showInlineEditor ? (
-        <div className="mt-2 min-w-0 rounded border border-[var(--color-border-subtle)] bg-[var(--color-card)] px-3 py-2.5">
-          {editorSlot?.content}
-        </div>
-      ) : null}
+      <RowEditor item={item} source={source} editorSlot={editorSlot} />
     </li>
   );
 }
 
-function emptyWeekText(
-  source: WeekColumn["source"],
-  t: AppTranslator<"leadOverview">,
-  previousNotice?: string | null,
-): string {
-  if (source === "previous") return previousNotice ?? t("ln.np");
-  if (source === "current") return t("ln.nc");
-  return t("ln.nt");
-}
-
-function ClassicWeekHeading({
-  label,
-  period,
-  count,
-}: {
-  readonly label: string;
-  readonly period: string | null | undefined;
-  readonly count: number;
-}) {
-  return (
-    <div className="flex flex-wrap items-baseline justify-between gap-2 bg-[var(--color-surface-muted)]/55 px-4 py-1.5">
-      <div className="flex flex-wrap items-baseline gap-2">
-        <span className="text-xs font-bold uppercase tracking-[0.07em] text-[var(--color-muted-foreground)]">
-          {label}
-        </span>
-        {period ? (
-          <span className="text-xs text-[var(--color-muted-foreground)]">· {period}</span>
-        ) : null}
-      </div>
-      <span className="text-xs text-[var(--color-muted-foreground)]">{count}</span>
-    </div>
-  );
-}
-
-function WeekSection({
-  column,
-  rows,
-  periods,
-  editorSlot,
-  handlers,
-  previousNotice,
-  footer,
-}: {
+interface WeekSectionProps {
   readonly column: WeekColumn;
   readonly rows: readonly StatusOverviewLineageRow[];
   readonly periods?: StatusOverviewModel["periods"] | undefined;
@@ -179,13 +160,12 @@ function WeekSection({
   readonly handlers: Omit<ItemHandlers, "editorSlot">;
   readonly previousNotice?: string | null | undefined;
   readonly footer?: ReactNode;
-}): JSX.Element {
-  const t = useTranslations("leadOverview");
-  const tc = useTranslations("common");
-  const quiet = useOverviewLayout() === "week-page";
+}
+
+function useWeekEntries({ column, rows, handlers }: WeekSectionProps) {
   const [keptRows, setKeptRows] = useState<ReadonlySet<string>>(() => new Set());
   const hasVerdict = Boolean(handlers.onVerdict);
-  const resolvedEntries = sortByPriorityRank(
+  const entries = sortByPriorityRank(
     rows.flatMap((row) => {
       const offer = shouldOfferExistingNext(row, hasVerdict, {
         keptNext: keptRows.has(row.key),
@@ -196,7 +176,39 @@ function WeekSection({
     }),
     (entry) => entry.item,
   );
-  const periodLabel = periods?.[column.key];
+  const keepNext = (rowKey: string) => {
+    setKeptRows((prev) => new Set([...prev, rowKey]));
+  };
+  return { entries, keepNext };
+}
+
+function WeekEntryList({
+  entries,
+  keepNext,
+  week: { column, editorSlot, handlers },
+}: ReturnType<typeof useWeekEntries> & { readonly week: WeekSectionProps }) {
+  return (
+    <ol className="min-w-0">
+      {entries.map(({ row, item }, index) => (
+        <NumberedWeekItemRow
+          key={`${column.source}:${row.key}`}
+          index={index}
+          row={row}
+          item={item}
+          source={column.source}
+          editorSlot={editorSlot}
+          handlers={handlers}
+          onKeptNext={keepNext}
+        />
+      ))}
+    </ol>
+  );
+}
+
+function WeekSection(props: WeekSectionProps): JSX.Element {
+  const { column, periods, previousNotice, footer } = props;
+  const quiet = useOverviewLayout() === "week-page";
+  const { entries, keepNext } = useWeekEntries(props);
   return (
     <Lane
       column={column}
@@ -204,52 +216,17 @@ function WeekSection({
         quiet ? "min-w-0" : "min-w-0 border-t border-[var(--color-border-subtle)] first:border-t-0"
       }
     >
-      {quiet ? (
-        <WeekColumnTitle week={column.source} period={periodLabel} count={resolvedEntries.length} />
-      ) : (
-        <ClassicWeekHeading
-          label={tc(column.tabKey)}
-          period={periodLabel}
-          count={resolvedEntries.length}
-        />
-      )}
-      {resolvedEntries.length > 0 && (
-        <ol className="min-w-0">
-          {resolvedEntries.map(({ row, item }, index) => (
-            <NumberedWeekItemRow
-              key={`${column.source}:${row.key}`}
-              index={index}
-              row={row}
-              item={item}
-              source={column.source}
-              editorSlot={editorSlot}
-              handlers={handlers}
-              onKeptNext={(rowKey) => setKeptRows((prev) => new Set([...prev, rowKey]))}
-            />
-          ))}
-        </ol>
-      )}
-      {resolvedEntries.length === 0 && !footer && (
-        <p
-          className={`${quiet ? "" : "px-4 "}py-2 text-compact text-[var(--color-muted-foreground)]`}
-        >
-          {emptyWeekText(column.source, t, previousNotice)}
-        </p>
+      <WeekHeading column={column} period={periods?.[column.key]} count={entries.length} />
+      {entries.length > 0 && <WeekEntryList entries={entries} keepNext={keepNext} week={props} />}
+      {entries.length === 0 && !footer && (
+        <EmptyWeekNote source={column.source} previousNotice={previousNotice} />
       )}
       {footer}
     </Lane>
   );
 }
 
-export function LineageRowList({
-  rows,
-  periods,
-  editorSlot,
-  hidePreviousColumn,
-  previousNotice,
-  renderEntryFooter,
-  handlers,
-}: {
+interface LineageRowListProps {
   readonly rows: readonly StatusOverviewLineageRow[];
   readonly periods?: StatusOverviewModel["periods"] | undefined;
   readonly editorSlot: ItemHandlers["editorSlot"];
@@ -257,37 +234,53 @@ export function LineageRowList({
   readonly previousNotice?: string | null | undefined;
   readonly renderEntryFooter?: ((source: "current" | "next") => ReactNode) | undefined;
   readonly handlers: Omit<ItemHandlers, "editorSlot">;
-}): JSX.Element {
-  const t = useTranslations("leadOverview");
-  const quiet = useOverviewLayout() === "week-page";
-  const visibleRows = hidePreviousColumn
-    ? rows.filter(
-        (row) => row.current !== null || row.next !== null || row.answerState === "pending",
-      )
-    : rows;
-  if (visibleRows.length === 0 && !renderEntryFooter) {
-    return <p className="px-4 py-2 text-sm text-[var(--color-muted-foreground)]">{t("ln.ni")}</p>;
-  }
-  const section = (column: WeekColumn) => (
+}
+
+function visibleLineageRows({ rows, hidePreviousColumn }: LineageRowListProps) {
+  if (!hidePreviousColumn) return rows;
+  return rows.filter(
+    (row) => row.current !== null || row.next !== null || row.answerState === "pending",
+  );
+}
+
+function weekSection(column: WeekColumn, list: LineageRowListProps) {
+  const previous = column.source === "previous";
+  return (
     <WeekSection
       key={column.key}
       column={column}
-      rows={visibleRows}
-      periods={periods}
-      editorSlot={editorSlot}
-      handlers={handlers}
-      previousNotice={column.source === "previous" ? previousNotice : undefined}
-      footer={column.source === "previous" ? undefined : renderEntryFooter?.(column.source)}
+      rows={list.rows}
+      periods={list.periods}
+      editorSlot={list.editorSlot}
+      handlers={list.handlers}
+      previousNotice={previous ? list.previousNotice : undefined}
+      footer={column.source === "previous" ? undefined : list.renderEntryFooter?.(column.source)}
     />
   );
+}
+
+// The week page stands last week above the current and next columns.
+function weekPageColumns(list: LineageRowListProps) {
   const [previous, current, next] = STATUS_OVERVIEW_COLUMNS;
-  if (quiet)
-    return (
-      <div className="min-w-0">
-        {hidePreviousColumn ? null : <div className="px-4 pt-2 pb-3">{section(previous)}</div>}
-        <WeekColumns current={section(current)} next={section(next)} />
-      </div>
-    );
-  const columns = hidePreviousColumn ? [current, next] : STATUS_OVERVIEW_COLUMNS;
-  return <div className="min-w-0">{columns.map(section)}</div>;
+  return (
+    <div className="min-w-0">
+      {list.hidePreviousColumn ? null : (
+        <div className="px-4 pt-2 pb-3">{weekSection(previous, list)}</div>
+      )}
+      <WeekColumns current={weekSection(current, list)} next={weekSection(next, list)} />
+    </div>
+  );
+}
+
+export function LineageRowList(props: LineageRowListProps): JSX.Element {
+  const t = useTranslations("leadOverview");
+  const quiet = useOverviewLayout() === "week-page";
+  const list = { ...props, rows: visibleLineageRows(props) };
+  if (list.rows.length === 0 && !props.renderEntryFooter) {
+    return <p className="px-4 py-2 text-sm text-[var(--color-muted-foreground)]">{t("ln.ni")}</p>;
+  }
+  if (quiet) return weekPageColumns(list);
+  const [, current, next] = STATUS_OVERVIEW_COLUMNS;
+  const columns = props.hidePreviousColumn ? [current, next] : STATUS_OVERVIEW_COLUMNS;
+  return <div className="min-w-0">{columns.map((column) => weekSection(column, list))}</div>;
 }

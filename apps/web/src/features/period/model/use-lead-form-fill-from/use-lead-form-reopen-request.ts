@@ -36,19 +36,18 @@ interface LeadFormReopenRequestState {
   handleRequestReopen: (reason: string | undefined) => void;
 }
 
-export function useLeadFormReopenRequest({
-  generation,
-  sectionIdForActions,
-  writePort,
-}: {
+interface ReopenRequestArgs {
   readonly generation: LeadFormGeneration | null;
   readonly sectionIdForActions: string | null;
   readonly writePort: LeadFormWritePort;
-}): LeadFormReopenRequestState {
-  const t = useTranslations("leadPeriod");
-  const dialog = useReopenDialog(generation);
+}
 
-  const requestReopen = async (reason: string | undefined) => {
+function useSendReopenRequest(
+  { sectionIdForActions, writePort }: Omit<ReopenRequestArgs, "generation">,
+  dialog: ReturnType<typeof useReopenDialog>,
+) {
+  const t = useTranslations("leadPeriod");
+  return async (reason: string | undefined) => {
     if (!sectionIdForActions) return;
     try {
       await writePort.requestReopen({
@@ -61,6 +60,15 @@ export function useLeadFormReopenRequest({
       dialog.setError(mutationErrorMessage(error, t("errors.reopenFailed")));
     }
   };
+}
+
+export function useLeadFormReopenRequest({
+  generation,
+  sectionIdForActions,
+  writePort,
+}: ReopenRequestArgs): LeadFormReopenRequestState {
+  const dialog = useReopenDialog(generation);
+  const requestReopen = useSendReopenRequest({ sectionIdForActions, writePort }, dialog);
 
   return {
     reopenPending: writePort.pending.reopen,

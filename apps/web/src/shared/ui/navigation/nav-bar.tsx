@@ -128,7 +128,7 @@ export function NavBar({
   });
   const links = model.visibleLinks.map((link) => ({
     ...link,
-    active: isActiveLink(pathname, link.href, model.role, openedFromStatus),
+    active: isActiveLink(pathname, link.href, { role: model.role, openedFromStatus }),
     mark: navLinkMark(link, leadReportNotice),
   }));
 

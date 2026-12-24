@@ -39,77 +39,99 @@ function verdictLabel(
   }
 }
 
-function VerdictButtons({
-  item,
-  busy,
-  rail,
-  compact,
-  onChoose,
-}: {
+interface VerdictChoiceProps {
   readonly item: StatusOverviewItem;
+  readonly verdict: PlanVerdict;
   readonly busy: boolean;
   readonly compact: boolean;
-  readonly rail: React.RefObject<HTMLDivElement | null>;
   readonly onChoose: (verdict: PlanVerdict) => void;
-}) {
+}
+
+function VerdictChoice({ item, verdict, busy, compact, onChoose }: VerdictChoiceProps) {
   const t = useTranslations("leadOverview");
   const tc = useTranslations("common");
+  return (
+    <Button
+      variant="bare"
+      type="button"
+      disabled={busy}
+      id={verdict === "done" ? planOutcomeId(item) : undefined}
+      data-plan-outcome={verdict === "done" ? "" : undefined}
+      className={`inline-flex min-h-[var(--touch-target-min)] items-center gap-1 rounded-md border border-border bg-card px-2 text-compact font-semibold hover:bg-muted ${compact ? "md:min-h-9" : ""}`}
+      onClick={() => onChoose(verdict)}
+    >
+      <VerdictIcon verdict={verdict} />
+      {verdictLabel(verdict, t, tc)}
+    </Button>
+  );
+}
+
+function ReasonMenu({ item, busy, onChoose }: Omit<VerdictChoiceProps, "verdict" | "compact">) {
+  const t = useTranslations("leadOverview");
+  const tc = useTranslations("common");
+  return (
+    <RowActions
+      name={item.text}
+      items={VERDICT_ORDER.filter(needsReason).map((verdict) => ({
+        key: verdict,
+        label: verdictLabel(verdict, t, tc),
+        disabled: busy,
+        onSelect: () => onChoose(verdict),
+      }))}
+    />
+  );
+}
+
+interface VerdictButtonsProps extends Omit<VerdictChoiceProps, "verdict"> {
+  readonly rail: React.RefObject<HTMLDivElement | null>;
+}
+
+function VerdictButtons({ item, busy, rail, compact, onChoose }: VerdictButtonsProps) {
+  const t = useTranslations("leadOverview");
   const shown = compact ? VERDICT_ORDER.filter((verdict) => !needsReason(verdict)) : VERDICT_ORDER;
   return (
     <div ref={rail} role="group" aria-label={t("vd.qa", { text: item.text })} className="min-w-0">
       <p className={compact ? "sr-only" : "text-sm font-semibold"}>{t("vd.q")}</p>
       <div className="flex flex-wrap gap-1">
         {shown.map((verdict) => (
-          <Button
-            variant="bare"
-            type="button"
+          <VerdictChoice
             key={verdict}
-            disabled={busy}
-            id={verdict === "done" ? planOutcomeId(item) : undefined}
-            data-plan-outcome={verdict === "done" ? "" : undefined}
-            className={`inline-flex min-h-[var(--touch-target-min)] items-center gap-1 rounded-md border border-border bg-card px-2 text-compact font-semibold hover:bg-muted ${compact ? "md:min-h-9" : ""}`}
-            onClick={() => onChoose(verdict)}
-          >
-            <VerdictIcon verdict={verdict} />
-            {verdictLabel(verdict, t, tc)}
-          </Button>
-        ))}
-        {compact ? (
-          <RowActions
-            name={item.text}
-            items={VERDICT_ORDER.filter(needsReason).map((verdict) => ({
-              key: verdict,
-              label: verdictLabel(verdict, t, tc),
-              disabled: busy,
-              onSelect: () => onChoose(verdict),
-            }))}
+            item={item}
+            verdict={verdict}
+            busy={busy}
+            compact={compact}
+            onChoose={onChoose}
           />
-        ) : null}
+        ))}
+        {compact ? <ReasonMenu item={item} busy={busy} onChoose={onChoose} /> : null}
       </div>
     </div>
   );
 }
 
-function useVerdictFlow(
-  item: StatusOverviewItem,
-  onVerdict: VerdictHandler,
-  onDecided: () => void,
-) {
-  const [asking, setAsking] = useState<ReasonVerdict | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+// Cancelling swaps the reason row back for the rail: focus returns to the
+// control that opened it instead of dropping to the page.
+function useCancelledFocus(asking: ReasonVerdict | null) {
   const rail = useRef<HTMLDivElement>(null);
-  const cancelled = useRef<ReasonVerdict | null>(null);
-  // Cancelling swaps the reason row back for the rail: focus returns to the
-  // control that opened it instead of dropping to the page.
+  const cancelledRef = useRef<ReasonVerdict | null>(null);
   useEffect(() => {
-    if (asking !== null || cancelled.current === null) return;
-    const index = VERDICT_ORDER.indexOf(cancelled.current);
-    cancelled.current = null;
+    if (asking !== null || cancelledRef.current === null) return;
+    const index = VERDICT_ORDER.indexOf(cancelledRef.current);
+    cancelledRef.current = null;
     // A compact rail keeps both reasons behind its last button.
     const buttons = rail.current?.querySelectorAll("button") ?? [];
     buttons[Math.min(index, buttons.length - 1)]?.focus();
   }, [asking]);
+  return { rail, cancelledRef };
+}
+
+function useVerdictRecord(
+  item: StatusOverviewItem,
+  onVerdict: VerdictHandler,
+  onDecided: () => void,
+) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const record = async (verdict: PlanVerdict, reason?: string) => {
     setBusy(true);
     setError(null);
@@ -118,6 +140,17 @@ function useVerdictFlow(
     if (failure === null) onDecided();
     else setError(failure);
   };
+  return { busy, error, setError, record };
+}
+
+function useVerdictFlow(
+  item: StatusOverviewItem,
+  onVerdict: VerdictHandler,
+  onDecided: () => void,
+) {
+  const [asking, setAsking] = useState<ReasonVerdict | null>(null);
+  const { busy, error, setError, record } = useVerdictRecord(item, onVerdict, onDecided);
+  const { rail, cancelledRef } = useCancelledFocus(asking);
   const choose = (verdict: PlanVerdict) => {
     if (needsReason(verdict)) {
       setError(null);
@@ -129,11 +162,40 @@ function useVerdictFlow(
       rail.current?.querySelector("input")?.focus();
       return;
     }
-    cancelled.current = asking;
+    cancelledRef.current = asking;
     setAsking(null);
     setError(null);
   };
   return { asking, busy, error, rail, record, choose, cancel };
+}
+
+interface AskingReasonProps {
+  readonly item: StatusOverviewItem;
+  readonly asking: ReasonVerdict;
+  readonly flow: ReturnType<typeof useVerdictFlow>;
+}
+
+function AskingReason({ item, asking, flow }: AskingReasonProps) {
+  const t = useTranslations("leadOverview");
+  const tc = useTranslations("common");
+  return (
+    <ReasonRow
+      label={t("vd.rl", { label: verdictLabel(asking, t, tc), text: item.text })}
+      placeholder={asking === "paused" ? t("sh.pr2") : t("sh.rs")}
+      busy={flow.busy}
+      error={flow.error}
+      onSubmit={(reason) => void flow.record(asking, reason)}
+      onCancel={flow.cancel}
+    />
+  );
+}
+
+interface VerdictRailProps {
+  readonly item: StatusOverviewItem;
+  readonly onVerdict: VerdictHandler;
+  readonly onDecided: () => void;
+  /** One line beside the record; the answers that ask for a reason sit in its menu. */
+  readonly compact?: boolean;
 }
 
 /**
@@ -141,33 +203,11 @@ function useVerdictFlow(
  * and Won't do ask for a one-line reason first. The rail is always visible: it
  * is the item's pending work, not a secondary action.
  */
-export function VerdictRail({
-  item,
-  onVerdict,
-  onDecided,
-  compact = false,
-}: {
-  readonly item: StatusOverviewItem;
-  readonly onVerdict: VerdictHandler;
-  readonly onDecided: () => void;
-  /** One line beside the record; the answers that ask for a reason sit in its menu. */
-  readonly compact?: boolean;
-}): JSX.Element {
-  const t = useTranslations("leadOverview");
-  const tc = useTranslations("common");
+export function VerdictRail(props: VerdictRailProps): JSX.Element {
+  const { item, onVerdict, onDecided, compact = false } = props;
   const flow = useVerdictFlow(item, onVerdict, onDecided);
   const { asking, busy, error } = flow;
-  if (asking !== null)
-    return (
-      <ReasonRow
-        label={t("vd.rl", { label: verdictLabel(asking, t, tc), text: item.text })}
-        placeholder={asking === "paused" ? t("sh.pr2") : t("sh.rs")}
-        busy={busy}
-        error={error}
-        onSubmit={(reason) => void flow.record(asking, reason)}
-        onCancel={flow.cancel}
-      />
-    );
+  if (asking !== null) return <AskingReason item={item} asking={asking} flow={flow} />;
   return (
     <div
       className={

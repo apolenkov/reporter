@@ -8,6 +8,31 @@ import { joinPeriodLabel } from "../../../../shared/lib/format/format-date";
 import type { HistoryEntry } from "../../../report-sections";
 import { RetainedDraftsDialog, type RetainedDraftsSource } from "./retained-drafts-dialog";
 
+interface KeptDraftsButtonProps {
+  readonly entry: HistoryEntry;
+  readonly retainedDrafts: NonNullable<HistoryEntry["retainedDrafts"]>;
+  readonly onView: (source: RetainedDraftsSource) => void;
+}
+
+function KeptDraftsButton({ entry, retainedDrafts, onView }: KeptDraftsButtonProps) {
+  const t = useTranslations("leadPeriod");
+  const locale = useAppLocale();
+  const periodLabel = joinPeriodLabel(entry.weekLabel, entry.dateRange, locale);
+  const kept = retainedDrafts.risks + retainedDrafts.decisions;
+  const keptLabel = t("retainedDrafts.kept", { count: kept });
+  return (
+    <Button
+      type="button"
+      variant="bare"
+      className="mt-1.5 inline-flex min-h-[var(--touch-target-min)] items-center gap-1.5 self-start rounded-[var(--radius-pill)] px-2 text-compact font-semibold text-[var(--color-brand-accent)] underline-offset-2 hover:underline sm:min-h-8"
+      aria-label={t("retainedDrafts.keptAria", { kept: keptLabel, period: periodLabel })}
+      onClick={() => onView({ reportId: entry.periodId, reportSectionId: entry.id, periodLabel })}
+    >
+      {keptLabel}
+    </Button>
+  );
+}
+
 // Under the card, never inside its link: what the author's own section still
 // keeps unfinished, or, once those drafts are gone, what the publication left
 // out. The two are different facts and are never derived from each other.
@@ -19,28 +44,8 @@ export function UnfinishedDraftsRow({
   readonly onView: (source: RetainedDraftsSource) => void;
 }): JSX.Element | null {
   const t = useTranslations("leadPeriod");
-  const locale = useAppLocale();
-  const periodLabel = joinPeriodLabel(entry.weekLabel, entry.dateRange, locale);
   if (entry.retainedDrafts) {
-    const kept = entry.retainedDrafts.risks + entry.retainedDrafts.decisions;
-    const keptLabel = t("retainedDrafts.kept", { count: kept });
-    return (
-      <Button
-        type="button"
-        variant="bare"
-        className="mt-1.5 inline-flex min-h-[var(--touch-target-min)] items-center gap-1.5 self-start rounded-[var(--radius-pill)] px-2 text-compact font-semibold text-[var(--color-brand-accent)] underline-offset-2 hover:underline sm:min-h-8"
-        aria-label={t("retainedDrafts.keptAria", { kept: keptLabel, period: periodLabel })}
-        onClick={() =>
-          onView({
-            reportId: entry.periodId,
-            reportSectionId: entry.id,
-            periodLabel,
-          })
-        }
-      >
-        {keptLabel}
-      </Button>
-    );
+    return <KeptDraftsButton entry={entry} retainedDrafts={entry.retainedDrafts} onView={onView} />;
   }
   const omitted =
     (entry.publishedOmissions?.risks ?? 0) + (entry.publishedOmissions?.decisions ?? 0);

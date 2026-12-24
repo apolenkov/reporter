@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { AiFeatureKey, AiPromptBundleRead, AiPromptContents } from "@weeklyreport/shared";
-import { type JSX, type ReactNode, useCallback } from "react";
+import { type ComponentProps, type JSX, type ReactNode, useCallback } from "react";
 import { toast } from "sonner";
 
 import { useTranslations } from "../../../../i18n/provider";
@@ -49,25 +49,25 @@ const canRestoreRevision = (selected: AiPromptBundleRead, busy: boolean, dirty: 
 const canDiscardRevision = (selected: AiPromptBundleRead): boolean =>
   isDisposable(selected) && isCurrentServing(selected);
 
-function usePromptLifecycleMutations({
-  active,
-  onSelectionChange,
-  onDirtyChange,
-  onRefresh,
-}: Readonly<{
-  active: AiPromptBundleRead | null;
+type LifecycleSteps = Readonly<{
   onSelectionChange: (bundle: AiPromptBundleRead | null) => void;
   onDirtyChange: (dirty: boolean) => void;
-  onRefresh: () => Promise<unknown>;
-}>) {
-  const t = useTranslations("adminOrg");
+  refreshQueries: () => Promise<void>;
+}>;
+
+function useRefreshPrompts(onRefresh: () => Promise<unknown>) {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
-  const refreshQueries = useCallback(async () => {
+  return useCallback(async () => {
     await onRefresh();
     void queryClient.invalidateQueries(trpc.admin.aiPrompts.list.pathFilter());
   }, [onRefresh, queryClient, trpc]);
-  const draft = useMutation(
+}
+
+function useDraftMutation({ onSelectionChange, onDirtyChange, refreshQueries }: LifecycleSteps) {
+  const t = useTranslations("adminOrg");
+  const trpc = useTRPC();
+  return useMutation(
     trpc.admin.aiPrompts.draft.mutationOptions({
       onSuccess: (bundle) => {
         onSelectionChange(bundle);
@@ -78,102 +78,128 @@ function usePromptLifecycleMutations({
       onError: () => toast.error(t("prompts.toastDraftFailed")),
     }),
   );
+}
+
+// The confirmed actions share one aftermath: the edit is settled and the list reloads.
+function settleEdit({ onDirtyChange, refreshQueries }: LifecycleSteps) {
+  return (message: string) => {
+    onDirtyChange(false);
+    void refreshQueries();
+    toast.success(message);
+  };
+}
+
+function useConfirmedMutations(active: AiPromptBundleRead | null, steps: LifecycleSteps) {
+  const t = useTranslations("adminOrg");
+  const trpc = useTRPC();
+  const settle = settleEdit(steps);
   const activate = useMutation(
     trpc.admin.aiPrompts.activate.mutationOptions({
       onSuccess: () => {
-        onDirtyChange(false);
-        void refreshQueries();
-        toast.success(t("prompts.toastActivated"));
+        settle(t("prompts.toastActivated"));
       },
     }),
   );
   const restore = useMutation(
     trpc.admin.aiPrompts.restore.mutationOptions({
       onSuccess: () => {
-        onDirtyChange(false);
-        void refreshQueries();
-        toast.success(t("prompts.toastRestored"));
+        settle(t("prompts.toastRestored"));
       },
     }),
   );
   const discard = useMutation(
     trpc.admin.aiPrompts.discard.mutationOptions({
       onSuccess: () => {
-        onSelectionChange(active);
-        onDirtyChange(false);
-        void refreshQueries();
-        toast.success(t("prompts.toastDiscarded"));
+        steps.onSelectionChange(active);
+        settle(t("prompts.toastDiscarded"));
       },
     }),
   );
+  return { activate, restore, discard };
+}
+
+type PromptMutationState = Pick<
+  ComponentProps<typeof PromptActions>,
+  | "draftPending"
+  | "activatePending"
+  | "restorePending"
+  | "discardPending"
+  | "failures"
+  | "onDraft"
+  | "onConfirmationOpen"
+  | "onConfirmed"
+>;
+
+function usePromptLifecycleMutations(lifecycle: PromptLifecycleProps): PromptMutationState {
+  const { featureKey, selected, base, selectedInstructions, active } = lifecycle;
+  const t = useTranslations("adminOrg");
+  const refreshQueries = useRefreshPrompts(lifecycle.onRefresh);
+  const { onSelectionChange, onDirtyChange } = lifecycle;
+  const steps = { onSelectionChange, onDirtyChange, refreshQueries };
+  const draft = useDraftMutation(steps);
+  const confirmed = useConfirmedMutations(active, steps);
+  const { activate, restore, discard } = confirmed;
   return {
-    draft,
-    confirmed: { activate, restore, discard },
+    draftPending: draft.isPending,
+    activatePending: activate.isPending,
+    restorePending: restore.isPending,
+    discardPending: discard.isPending,
     // The confirmation window stays open and names the reason, so no toast repeats it.
     failures: {
       activate: mutationFailure(activate.error, t("prompts.toastActivateFailed")),
       restore: mutationFailure(restore.error, t("prompts.toastRestoreFailed")),
       discard: mutationFailure(discard.error, t("prompts.toastDiscardFailed")),
     },
+    onDraft: () => {
+      if (!base) return;
+      draft.mutate({ featureKey, baseRevisionId: base.id, promptContents: selectedInstructions });
+    },
+    onConfirmationOpen: (confirmation) => confirmed[confirmation].reset(),
+    onConfirmed: (confirmation, close) =>
+      confirmed[confirmation].mutate({ featureKey, revisionId: selected.id }, { onSuccess: close }),
   };
 }
 
-export function SettingsAiPromptLifecycle({
-  featureKey,
-  selected,
-  base,
-  selectedInstructions,
-  dirty,
-  active,
-  onSelectionChange,
-  onDirtyChange,
-  onRefresh,
-  children,
-}: PromptLifecycleProps): JSX.Element {
-  const { draft, confirmed, failures } = usePromptLifecycleMutations({
-    active,
-    onSelectionChange,
-    onDirtyChange,
-    onRefresh,
-  });
-  const { activate, restore, discard } = confirmed;
-  const busy = draft.isPending || activate.isPending || restore.isPending || discard.isPending;
-  const canDraft = canDraftRevision(base, selected, busy);
-  const canActivate = canActivateRevision(selected, busy, dirty);
-  const canRestore = canRestoreRevision(selected, busy, dirty);
-  const canDiscard = canDiscardRevision(selected);
+type LifecycleActionsProps = Readonly<{
+  lifecycle: PromptLifecycleProps;
+  mutations: PromptMutationState;
+  busy: boolean;
+}>;
+
+function LifecycleActions({ lifecycle, mutations, busy }: LifecycleActionsProps) {
+  const { selected, base, dirty } = lifecycle;
+  return (
+    <PromptActions
+      busy={busy}
+      canDraft={canDraftRevision(base, selected, busy)}
+      canActivate={canActivateRevision(selected, busy, dirty)}
+      canRestore={canRestoreRevision(selected, busy, dirty)}
+      canDiscard={canDiscardRevision(selected)}
+      draftPending={mutations.draftPending}
+      activatePending={mutations.activatePending}
+      restorePending={mutations.restorePending}
+      discardPending={mutations.discardPending}
+      dirty={dirty}
+      onDraft={mutations.onDraft}
+      failures={mutations.failures}
+      onConfirmationOpen={mutations.onConfirmationOpen}
+      onConfirmed={mutations.onConfirmed}
+    />
+  );
+}
+
+export function SettingsAiPromptLifecycle(props: PromptLifecycleProps): JSX.Element {
+  const mutations = usePromptLifecycleMutations(props);
+  const busy =
+    mutations.draftPending ||
+    mutations.activatePending ||
+    mutations.restorePending ||
+    mutations.discardPending;
 
   return (
     <>
-      {children(busy)}
-      <PromptActions
-        busy={busy}
-        canDraft={canDraft}
-        canActivate={canActivate}
-        canRestore={canRestore}
-        canDiscard={canDiscard}
-        draftPending={draft.isPending}
-        activatePending={activate.isPending}
-        restorePending={restore.isPending}
-        discardPending={discard.isPending}
-        dirty={dirty}
-        onDraft={() =>
-          base &&
-          draft.mutate({
-            featureKey,
-            baseRevisionId: base.id,
-            promptContents: selectedInstructions,
-          })
-        }
-        failures={failures}
-        onConfirmationOpen={(confirmation) => confirmed[confirmation].reset()}
-        onConfirmed={(confirmation, close) =>
-          confirmed[confirmation].mutate(
-            { featureKey, revisionId: selected.id },
-            { onSuccess: close },
-          )
-        }
-      />
+      {props.children(busy)}
+      <LifecycleActions lifecycle={props} mutations={mutations} busy={busy} />
     </>
   );
 }

@@ -417,16 +417,18 @@ it("routes inline item text edits through the persistent toolbar Undo control", 
 it("stacks This and Next week without week tabs on narrow editable Step 2", async () => {
   vi.stubGlobal(
     "ResizeObserver",
-    class {
-      constructor(private readonly callback: ResizeObserverCallback) {}
-      observe(target: Element) {
-        if (target.classList.contains("overview-table")) {
-          this.callback([{ contentRect: { width: 390 } }] as ResizeObserverEntry[], this);
-        }
-      }
-      unobserve = vi.fn();
-      disconnect = vi.fn();
-    },
+    vi.fn(function (callback: ResizeObserverCallback) {
+      const observer = {
+        observe: (target: Element) => {
+          if (target.classList.contains("overview-table")) {
+            callback([{ contentRect: { width: 390 } }] as ResizeObserverEntry[], observer);
+          }
+        },
+        unobserve: vi.fn(),
+        disconnect: vi.fn(),
+      };
+      return observer;
+    }),
   );
   const user = userEvent.setup();
   const { container } = render(

@@ -6,7 +6,6 @@ import type {
   SubmitSectionPayload,
 } from "@weeklyreport/shared";
 
-import type { LeadFormOutcomeResult } from "./lead-form-write-port";
 import type {
   LeadFormDraftSaveInput,
   LeadFormFillFromInput,
@@ -26,7 +25,7 @@ export interface InMemoryLeadFormWriteHandlers {
   readonly requestReopen?: LeadFormWritePort["requestReopen"];
 }
 
-export interface InMemoryLeadFormWriteCalls {
+interface InMemoryLeadFormWriteCalls {
   readonly saveDraft: LeadFormDraftSaveInput[];
   readonly submit: SubmitSectionPayload[];
   readonly resolvePlan: ResolvePlanInput[];
@@ -48,10 +47,12 @@ const IDLE: LeadFormWritePending = {
   reopen: false,
 };
 
-// Deterministic adapter for tests at the editor's external seam.
-export class InMemoryLeadFormWriteAdapter implements LeadFormWritePort {
-  readonly pending: LeadFormWritePending;
-  readonly calls: InMemoryLeadFormWriteCalls = {
+export interface InMemoryLeadFormWriteAdapter extends LeadFormWritePort {
+  readonly calls: InMemoryLeadFormWriteCalls;
+}
+
+function emptyCalls(): InMemoryLeadFormWriteCalls {
+  return {
     saveDraft: [],
     submit: [],
     resolvePlan: [],
@@ -61,77 +62,79 @@ export class InMemoryLeadFormWriteAdapter implements LeadFormWritePort {
     revoke: [],
     requestReopen: [],
   };
+}
 
-  constructor(
-    private readonly handlers: InMemoryLeadFormWriteHandlers,
-    pending: Partial<LeadFormWritePending> = {},
-  ) {
-    this.pending = { ...IDLE, ...pending };
+// Keeps every input before the handler answers, so a refused call is recorded too.
+function recording<TInput, TResult>(
+  received: TInput[],
+  answer: (input: TInput) => Promise<TResult>,
+): (input: TInput) => Promise<TResult> {
+  return async (input) => {
+    received.push(input);
+    return answer(input);
+  };
+}
+
+type PlanCommand = "resolvePlan" | "restorePlan" | "promotePlan";
+
+function configured<TName extends PlanCommand>(
+  handlers: InMemoryLeadFormWriteHandlers,
+  name: TName,
+): NonNullable<InMemoryLeadFormWriteHandlers[TName]> {
+  const handler = handlers[name];
+  if (!handler) {
+    throw new Error(`In-memory ${name} handler is not configured`);
   }
+  return handler;
+}
 
-  saveDraft = async (input: LeadFormDraftSaveInput): Promise<ReportSectionReadModel> => {
-    this.calls.saveDraft.push(input);
-    return this.handlers.saveDraft(input);
+function planCommands(
+  handlers: InMemoryLeadFormWriteHandlers,
+  calls: InMemoryLeadFormWriteCalls,
+): Pick<LeadFormWritePort, PlanCommand> {
+  return {
+    resolvePlan: recording(calls.resolvePlan, async (input) =>
+      configured(handlers, "resolvePlan")(input),
+    ),
+    restorePlan: recording(calls.restorePlan, async (input) =>
+      configured(handlers, "restorePlan")(input),
+    ),
+    promotePlan: recording(calls.promotePlan, async (input) =>
+      configured(handlers, "promotePlan")(input),
+    ),
   };
+}
 
-  submit = async (input: SubmitSectionPayload): Promise<ReportSectionReadModel> => {
-    this.calls.submit.push(input);
-    return this.handlers.submit(input);
+// The commands a test may leave out succeed without a handler.
+function lifecycleCommands(
+  handlers: InMemoryLeadFormWriteHandlers,
+  calls: InMemoryLeadFormWriteCalls,
+): Pick<LeadFormWritePort, "fillFrom" | "revoke" | "requestReopen"> {
+  return {
+    fillFrom: recording(calls.fillFrom, async (input) =>
+      handlers.fillFrom ? handlers.fillFrom(input) : { success: true as const, copiedItems: 0 },
+    ),
+    revoke: recording(calls.revoke, async (input) =>
+      handlers.revoke ? handlers.revoke(input) : { success: true as const },
+    ),
+    requestReopen: recording(calls.requestReopen, async (input) =>
+      handlers.requestReopen ? handlers.requestReopen(input) : { success: true as const },
+    ),
   };
+}
 
-  resolvePlan = async (input: ResolvePlanInput): Promise<LeadFormOutcomeResult> => {
-    this.calls.resolvePlan.push(input);
-    if (!this.handlers.resolvePlan) {
-      throw new Error("In-memory resolvePlan handler is not configured");
-    }
-    return this.handlers.resolvePlan(input);
-  };
-
-  restorePlan = async (input: RestorePlanInput): Promise<LeadFormOutcomeResult> => {
-    this.calls.restorePlan.push(input);
-    if (!this.handlers.restorePlan) {
-      throw new Error("In-memory restorePlan handler is not configured");
-    }
-    return this.handlers.restorePlan(input);
-  };
-
-  promotePlan = async (input: PromotePlanInput): Promise<LeadFormOutcomeResult> => {
-    this.calls.promotePlan.push(input);
-    if (!this.handlers.promotePlan) {
-      throw new Error("In-memory promotePlan handler is not configured");
-    }
-    return this.handlers.promotePlan(input);
-  };
-
-  fillFrom = async (
-    input: LeadFormFillFromInput,
-  ): Promise<
-    | {
-        readonly success: true;
-        readonly copiedItems: number;
-        readonly section?: ReportSectionReadModel;
-      }
-    | { success: true; copiedItems: number }
-  > => {
-    this.calls.fillFrom.push(input);
-    return this.handlers.fillFrom
-      ? this.handlers.fillFrom(input)
-      : { success: true as const, copiedItems: 0 };
-  };
-
-  revoke = async (input: {
-    readonly reportSectionId: string;
-  }): Promise<{ readonly success: true } | { success: true }> => {
-    this.calls.revoke.push(input);
-    return this.handlers.revoke ? this.handlers.revoke(input) : { success: true as const };
-  };
-
-  requestReopen = async (
-    input: LeadFormReopenInput,
-  ): Promise<{ readonly success: true } | { success: true }> => {
-    this.calls.requestReopen.push(input);
-    return this.handlers.requestReopen
-      ? this.handlers.requestReopen(input)
-      : { success: true as const };
+// Deterministic adapter for tests at the editor's external seam.
+export function createInMemoryLeadFormWriteAdapter(
+  handlers: InMemoryLeadFormWriteHandlers,
+  pending: Partial<LeadFormWritePending> = {},
+): InMemoryLeadFormWriteAdapter {
+  const calls = emptyCalls();
+  return {
+    pending: { ...IDLE, ...pending },
+    calls,
+    saveDraft: recording(calls.saveDraft, async (input) => handlers.saveDraft(input)),
+    submit: recording(calls.submit, async (input) => handlers.submit(input)),
+    ...planCommands(handlers, calls),
+    ...lifecycleCommands(handlers, calls),
   };
 }

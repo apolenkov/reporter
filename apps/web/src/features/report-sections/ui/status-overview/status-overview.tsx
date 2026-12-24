@@ -16,39 +16,12 @@ import { STATUS_OVERVIEW_COLUMN_HEADER_IDS } from "../status-overview-item-metad
 import type { StatusOverviewProps as OverviewContentProps } from "../status-overview-outcome-audit/status-overview-props";
 import { UNIT_GROUPS, UnitGroup } from "../status-overview-status-input/status-overview-unit-group";
 import { type OverviewLayout, OverviewLayoutContext } from "../week-page/overview-layout-context";
+import { ColumnHeading, StepsList } from "./overview-static-blocks";
 
 export type StatusOverviewProps = OverviewContentProps & {
   /** `week-page` is the lead's editable week; every other screen keeps `classic`. */
   readonly variant?: OverviewLayout | undefined;
 };
-
-function ColumnHeading({
-  id,
-  label,
-  description,
-  period,
-}: {
-  readonly id: string;
-  readonly label: string;
-  readonly description: string;
-  readonly period: string | null;
-}) {
-  const tc = useTranslations("common");
-  return (
-    <div
-      id={id}
-      className="min-w-0 border-l border-[var(--color-border-subtle)] px-4 py-3 first:border-l-0"
-    >
-      <h3 className="text-xs font-bold uppercase tracking-[0.08em] text-[var(--color-muted-foreground)]">
-        {label}
-      </h3>
-      <p className="mt-0.5 truncate text-xs text-[var(--color-foreground)]">
-        {period ?? tc("periodUnavailable")}
-      </p>
-      <p className="text-compact text-muted-foreground">{description}</p>
-    </div>
-  );
-}
 
 function useHealthInspection(idPrefix: string) {
   const [inspection, setInspection] = useState<{
@@ -68,15 +41,21 @@ function useHealthInspection(idPrefix: string) {
   return { closeInspection, healthPanelId, inspection, setInspection };
 }
 
-function StatusOverviewMeta({
-  previousPlanSource,
-  autosaveStatus,
-  detailsHref,
-}: {
-  readonly previousPlanSource: StatusOverviewProps["model"]["previousPlanSource"];
-  readonly autosaveStatus: StatusOverviewProps["autosaveStatus"];
-  readonly detailsHref: StatusOverviewProps["detailsHref"];
-}) {
+function DetailsLink({ href }: { readonly href: string }) {
+  const t = useTranslations("leadOverview");
+  return (
+    <a
+      href={href}
+      className="inline-flex min-h-[var(--touch-target-min)] items-center rounded-[var(--radius-pill)] border border-[var(--color-border-strong)] px-3 text-compact font-semibold text-[var(--color-primary)] transition-colors hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
+    >
+      {t("ov.rd")}
+    </a>
+  );
+}
+
+function StatusOverviewMeta({ overview }: { readonly overview: StatusOverviewProps }) {
+  const { model, autosaveStatus, detailsHref } = overview;
+  const { previousPlanSource } = model;
   const t = useTranslations("leadOverview");
   const tc = useTranslations("common");
   if (!previousPlanSource && !autosaveStatus && !detailsHref) return null;
@@ -96,25 +75,18 @@ function StatusOverviewMeta({
           {autosaveStatus}
         </p>
       ) : null}
-      {detailsHref ? (
-        <a
-          href={detailsHref}
-          className="inline-flex min-h-[var(--touch-target-min)] items-center rounded-[var(--radius-pill)] border border-[var(--color-border-strong)] px-3 text-compact font-semibold text-[var(--color-primary)] transition-colors hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
-        >
-          {t("ov.rd")}
-        </a>
-      ) : null}
+      {detailsHref ? <DetailsLink href={detailsHref} /> : null}
     </div>
   );
 }
 
-export function StatusOverviewColumnHeadings({
-  periods,
-  hidePreviousColumn,
-}: {
+interface ColumnHeadingsProps {
   readonly periods: StatusOverviewProps["model"]["periods"];
   readonly hidePreviousColumn?: boolean | undefined;
-}): JSX.Element {
+}
+
+export function StatusOverviewColumnHeadings(props: ColumnHeadingsProps): JSX.Element {
+  const { periods, hidePreviousColumn } = props;
   const t = useTranslations("leadOverview");
   const tc = useTranslations("common");
   return (
@@ -143,21 +115,6 @@ export function StatusOverviewColumnHeadings({
   );
 }
 
-function StepsList(): JSX.Element {
-  const t = useTranslations("leadOverview");
-  return (
-    <ol
-      aria-label={t("ov.sl")}
-      className="mb-3 flex list-decimal flex-wrap gap-x-8 gap-y-1 rounded-md bg-muted py-2 pl-8 pr-3 text-sm"
-    >
-      <li>{t("ov.s1")}</li>
-      <li>{t("ov.s2")}</li>
-      <li>{t("ov.s3")}</li>
-      <li>{t("ov.s4")}</li>
-    </ol>
-  );
-}
-
 type Lineage = ReturnType<typeof buildStatusOverviewLineage>;
 
 function weekGridProps(props: StatusOverviewProps, lineage: Lineage) {
@@ -176,17 +133,14 @@ function weekGridProps(props: StatusOverviewProps, lineage: Lineage) {
   };
 }
 
-function UnitCards({
-  idPrefix,
-  overview,
-  lineage,
-  health,
-}: {
+interface UnitCardsProps {
   readonly idPrefix: string;
   readonly overview: StatusOverviewProps;
   readonly lineage: Lineage;
   readonly health: ReturnType<typeof useHealthInspection>;
-}) {
+}
+
+function UnitCards({ idPrefix, overview, lineage, health }: UnitCardsProps) {
   const t = useTranslations("leadOverview");
   if (overview.model.units.length === 0) return <EmptyState size="compact" title={t("ov.e")} />;
   return (
@@ -214,41 +168,94 @@ function UnitCards({
   );
 }
 
-export function StatusOverview(props: StatusOverviewProps): JSX.Element {
-  const t = useTranslations("leadOverview");
-  const { model, detailsHref, autosaveStatus, health, variant = "classic" } = props;
-  const quiet = variant === "week-page";
-  const idPrefix = useId();
-  const inspecting = useHealthInspection(idPrefix);
-  const lineage = props.lineage ?? buildStatusOverviewLineage(model.units);
-  const grid = weekGridProps(props, lineage);
-  const showProgress = props.editable === true || props.onVerdict !== undefined;
-  const meta = (
-    <StatusOverviewMeta
-      previousPlanSource={model.previousPlanSource}
-      autosaveStatus={autosaveStatus}
-      detailsHref={detailsHref}
-    />
-  );
-  const pulse = health ? (
+interface HealthPulseProps {
+  readonly health: StatusOverviewProps["health"];
+  readonly inspecting: ReturnType<typeof useHealthInspection>;
+}
+
+function HealthPulse({ health, inspecting }: HealthPulseProps) {
+  if (!health) return null;
+  return (
     <ReportHealthPulseView
       health={health}
       onInspect={(key, opener) => inspecting.setInspection({ key, opener })}
     />
-  ) : null;
-  // The week page puts the cards first; the report-wide notes follow them.
-  const notes = quiet ? (
+  );
+}
+
+interface ReportNotesProps extends HealthPulseProps {
+  readonly overview: StatusOverviewProps;
+  readonly grid: ReturnType<typeof weekGridProps>;
+  readonly showProgress: boolean;
+}
+
+// The week page puts the cards first; the report-wide notes follow them.
+function ReportNotes({ overview, grid, showProgress, health, inspecting }: ReportNotesProps) {
+  return (
     <div className="mt-4">
-      {pulse}
+      <HealthPulse health={health} inspecting={inspecting} />
       <StageLegend />
-      {meta}
+      <StatusOverviewMeta overview={overview} />
       {showProgress && grid.planCount > 0 ? (
         <OverviewWeekGrid {...grid} showProgress>
           {null}
         </OverviewWeekGrid>
       ) : null}
     </div>
-  ) : null;
+  );
+}
+
+function OverviewHeading({ id }: { readonly id: string }) {
+  const t = useTranslations("leadOverview");
+  return (
+    <h2 id={id} tabIndex={-1} data-overview-focus-heading className="sr-only">
+      {t("ov.t")}
+    </h2>
+  );
+}
+
+interface OverviewBodyProps extends ReportNotesProps {
+  readonly idPrefix: string;
+  readonly lineage: Lineage;
+}
+
+function OverviewBody(props: OverviewBodyProps) {
+  const { overview, grid, showProgress, health, inspecting, idPrefix, lineage } = props;
+  const quiet = overview.variant === "week-page";
+  return (
+    <>
+      {quiet ? null : <StatusOverviewMeta overview={overview} />}
+      {quiet ? null : <HealthPulse health={health} inspecting={inspecting} />}
+      {overview.editable && !overview.hideStepsList && <StepsList />}
+      {quiet ? null : <StageLegend />}
+      <OverviewWeekGrid {...grid} showProgress={showProgress && !quiet}>
+        <StatusOverviewColumnHeadings
+          periods={overview.model.periods}
+          hidePreviousColumn={overview.hidePreviousColumn}
+        />
+        <UnitCards idPrefix={idPrefix} overview={overview} lineage={lineage} health={inspecting} />
+      </OverviewWeekGrid>
+      {quiet ? (
+        <ReportNotes
+          overview={overview}
+          grid={grid}
+          showProgress={showProgress}
+          health={health}
+          inspecting={inspecting}
+        />
+      ) : null}
+    </>
+  );
+}
+
+export function StatusOverview(props: StatusOverviewProps): JSX.Element {
+  const { model, health, variant = "classic" } = props;
+  const quiet = variant === "week-page";
+  const idPrefix = useId();
+  const inspecting = useHealthInspection(idPrefix);
+  const lineage = props.lineage ?? buildStatusOverviewLineage(model.units);
+  const grid = weekGridProps(props, lineage);
+  const showProgress = props.editable === true || props.onVerdict !== undefined;
   return (
     <OverviewLayoutContext.Provider value={variant}>
       <section
@@ -257,27 +264,16 @@ export function StatusOverview(props: StatusOverviewProps): JSX.Element {
         data-overview-variant={quiet ? variant : undefined}
         className="min-w-0 max-w-full"
       >
-        <h2
-          id={`${idPrefix}-heading`}
-          tabIndex={-1}
-          data-overview-focus-heading
-          className="sr-only"
-        >
-          {t("ov.t")}
-        </h2>
-        {quiet ? null : meta}
-        {quiet ? null : pulse}
-
-        {props.editable && !props.hideStepsList && <StepsList />}
-        {quiet ? null : <StageLegend />}
-        <OverviewWeekGrid {...grid} showProgress={showProgress && !quiet}>
-          <StatusOverviewColumnHeadings
-            periods={model.periods}
-            hidePreviousColumn={props.hidePreviousColumn}
-          />
-          <UnitCards idPrefix={idPrefix} overview={props} lineage={lineage} health={inspecting} />
-        </OverviewWeekGrid>
-        {notes}
+        <OverviewHeading id={`${idPrefix}-heading`} />
+        <OverviewBody
+          idPrefix={idPrefix}
+          overview={props}
+          grid={grid}
+          showProgress={showProgress}
+          health={health}
+          inspecting={inspecting}
+          lineage={lineage}
+        />
       </section>
     </OverviewLayoutContext.Provider>
   );

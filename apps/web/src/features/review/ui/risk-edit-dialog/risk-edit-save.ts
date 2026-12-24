@@ -57,22 +57,27 @@ function reportRiskErrors(args: RiskSaveArgs, errors: RiskFieldErrors): void {
   }
 }
 
+function emitActivityRisk(args: RiskSaveArgs, prose: TrimmedProse, parentId: string): void {
+  const { parentStage, risk } = args;
+  args.onSave(
+    buildActivityRiskEntry({
+      existingId: risk?.id,
+      activityId: parentId,
+      activityName: parentStage.selectedActivity?.name,
+      severity: parentStage.severity,
+      locale: args.locale,
+      ...prose,
+    }),
+  );
+}
+
 // An activity parent yields an activity-parented risk (empty productId, no
 // stage); a product parent keeps the product + stage shape.
 function emitRiskSave(args: RiskSaveArgs, prose: TrimmedProse): void {
   const { parentStage, risk } = args;
   const parentId = parentStage.parent.kind === "unresolved" ? undefined : parentStage.parent.id;
   if (parentStage.isActivityParent) {
-    args.onSave(
-      buildActivityRiskEntry({
-        existingId: risk?.id,
-        activityId: parentId ?? "",
-        activityName: parentStage.selectedActivity?.name,
-        severity: parentStage.severity,
-        locale: args.locale,
-        ...prose,
-      }),
-    );
+    emitActivityRisk(args, prose, parentId ?? "");
     return;
   }
   const product = resolveSaveProduct(args.products, risk, parentId ?? "");

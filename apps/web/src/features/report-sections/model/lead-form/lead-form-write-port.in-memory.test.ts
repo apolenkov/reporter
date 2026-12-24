@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { makeReportSectionFixture } from "../../../../test-utils/report-section-fixtures";
 import { LeadFormWriteError } from "./lead-form-write-port/lead-form-write-port";
-import { InMemoryLeadFormWriteAdapter } from "./lead-form-write-port/lead-form-write-port.in-memory";
+import { createInMemoryLeadFormWriteAdapter } from "./lead-form-write-port/lead-form-write-port.in-memory";
 
 const section = makeReportSectionFixture({
   reportSectionId: "11111111-1111-4111-8111-111111111111",
@@ -13,7 +13,7 @@ const section = makeReportSectionFixture({
 
 describe("InMemoryLeadFormWriteAdapter", () => {
   it("records lifecycle commands and exposes configured submit pending state", async () => {
-    const adapter = new InMemoryLeadFormWriteAdapter(
+    const adapter = createInMemoryLeadFormWriteAdapter(
       {
         saveDraft: () => Promise.resolve(section),
         submit: () => Promise.resolve(section),
@@ -40,7 +40,7 @@ describe("InMemoryLeadFormWriteAdapter", () => {
 
   it.each(["conflict", "error"] as const)("propagates a normalized %s result", async (kind) => {
     const failure = new LeadFormWriteError(kind, "failed");
-    const adapter = new InMemoryLeadFormWriteAdapter({
+    const adapter = createInMemoryLeadFormWriteAdapter({
       saveDraft: () => Promise.reject(failure),
       submit: () => Promise.resolve(section),
     });
@@ -67,7 +67,7 @@ describe("InMemoryLeadFormWriteAdapter", () => {
       stableId: "55555555-5555-4555-8555-555555555555",
       replayed: false,
     };
-    const configured = new InMemoryLeadFormWriteAdapter({
+    const configured = createInMemoryLeadFormWriteAdapter({
       saveDraft: () => Promise.resolve(section),
       submit: () => Promise.resolve(section),
       resolvePlan: () => Promise.resolve(outcome),
@@ -88,7 +88,7 @@ describe("InMemoryLeadFormWriteAdapter", () => {
     await expect(configured.resolvePlan(resolveInput)).resolves.toEqual(outcome);
     expect(configured.calls.resolvePlan).toEqual([resolveInput]);
 
-    const unsupported = new InMemoryLeadFormWriteAdapter({
+    const unsupported = createInMemoryLeadFormWriteAdapter({
       saveDraft: () => Promise.resolve(section),
       submit: () => Promise.resolve(section),
     });

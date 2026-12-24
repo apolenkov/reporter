@@ -22,6 +22,48 @@ function usePeriodDoneNotifier(): NotifyDone {
   };
 }
 
+function useUnarchiveMutation() {
+  const t = useTranslations("leadPeriod");
+  const trpc = useTRPC();
+  const qc = useQueryClient();
+  return useMutation(
+    trpc.admin.unarchivePeriod.mutationOptions({
+      onSuccess: () => {
+        invalidatePeriodLifecycle(qc, trpc);
+        toast.success(t("errors.periodUnarchived"));
+      },
+      onError: toastMutationError(t("errors.unarchiveFailed")),
+    }),
+  );
+}
+
+// The archive toast offers the way back.
+function useArchiveMutation(
+  unarchiveMut: ReturnType<typeof useUnarchiveMutation>,
+  onArchiveSuccess: () => void,
+) {
+  const t = useTranslations("leadPeriod");
+  const common = useTranslations("common");
+  const trpc = useTRPC();
+  const qc = useQueryClient();
+  return useMutation(
+    trpc.admin.archivePeriod.mutationOptions({
+      onSuccess: (_data, variables) => {
+        invalidatePeriodLifecycle(qc, trpc);
+        toast.success(t("errors.periodArchived"), {
+          action: {
+            label: common("actions.restore"),
+            onClick: () => {
+              unarchiveMut.mutate({ periodId: variables.periodId });
+            },
+          },
+        });
+        onArchiveSuccess();
+      },
+    }),
+  );
+}
+
 // Publish, reopen and archive dismiss their confirmation only after the
 // transition succeeds; a failure is read from the mutation by the open dialog.
 function usePeriodStateMutations(
@@ -33,18 +75,8 @@ function usePeriodStateMutations(
   },
 ) {
   const t = useTranslations("leadPeriod");
-  const common = useTranslations("common");
   const trpc = useTRPC();
-  const qc = useQueryClient();
-  const unarchiveMut = useMutation(
-    trpc.admin.unarchivePeriod.mutationOptions({
-      onSuccess: () => {
-        invalidatePeriodLifecycle(qc, trpc);
-        toast.success(t("errors.periodUnarchived"));
-      },
-      onError: toastMutationError(t("errors.unarchiveFailed")),
-    }),
-  );
+  const unarchiveMut = useUnarchiveMutation();
 
   return {
     publishMut: useMutation(
@@ -57,22 +89,7 @@ function usePeriodStateMutations(
         onSuccess: notifyDone(t("errors.periodReopened"), callbacks.onReopenSuccess),
       }),
     ),
-    archiveMut: useMutation(
-      trpc.admin.archivePeriod.mutationOptions({
-        onSuccess: (_data, variables) => {
-          invalidatePeriodLifecycle(qc, trpc);
-          toast.success(t("errors.periodArchived"), {
-            action: {
-              label: common("actions.restore"),
-              onClick: () => {
-                unarchiveMut.mutate({ periodId: variables.periodId });
-              },
-            },
-          });
-          callbacks.onArchiveSuccess();
-        },
-      }),
-    ),
+    archiveMut: useArchiveMutation(unarchiveMut, callbacks.onArchiveSuccess),
     unarchiveMut,
   };
 }
@@ -80,9 +97,7 @@ function usePeriodStateMutations(
 // Record edits driven from a dialog, which the injected callback closes.
 function usePeriodRecordMutations(
   notifyDone: NotifyDone,
-  onCreateSuccess: () => void,
-  onEditSuccess: () => void,
-  onDeleteSuccess: () => void,
+  callbacks: Pick<PeriodMutationCallbacks, "onCreateSuccess" | "onEditSuccess" | "onDeleteSuccess">,
 ) {
   const t = useTranslations("leadPeriod");
   const trpc = useTRPC();
@@ -90,19 +105,19 @@ function usePeriodRecordMutations(
   return {
     createMut: useMutation(
       trpc.admin.createPeriodManual.mutationOptions({
-        onSuccess: notifyDone(t("errors.periodCreated"), onCreateSuccess),
+        onSuccess: notifyDone(t("errors.periodCreated"), callbacks.onCreateSuccess),
         onError: toastMutationError(t("errors.createFailed")),
       }),
     ),
     updateMut: useMutation(
       trpc.admin.updatePeriodManual.mutationOptions({
-        onSuccess: notifyDone(t("errors.periodUpdated"), onEditSuccess),
+        onSuccess: notifyDone(t("errors.periodUpdated"), callbacks.onEditSuccess),
         onError: toastMutationError(t("errors.updateFailed")),
       }),
     ),
     deleteMut: useMutation(
       trpc.admin.deleteReport.mutationOptions({
-        onSuccess: notifyDone(t("errors.periodDeleted"), onDeleteSuccess),
+        onSuccess: notifyDone(t("errors.periodDeleted"), callbacks.onDeleteSuccess),
         onError: toastMutationError(t("errors.deleteFailed")),
       }),
     ),
@@ -143,12 +158,11 @@ export function usePeriodMutations({
     onReopenSuccess,
     onArchiveSuccess,
   });
-  const recordMutations = usePeriodRecordMutations(
-    notifyDone,
+  const recordMutations = usePeriodRecordMutations(notifyDone, {
     onCreateSuccess,
     onEditSuccess,
     onDeleteSuccess,
-  );
+  });
 
   return { ...stateMutations, ...recordMutations };
 }

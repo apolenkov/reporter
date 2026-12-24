@@ -25,6 +25,12 @@ export function nextMonday(from: Date, timeZone: string): string {
   return toIsoDateString(monday);
 }
 
+function periodBoundsErrorKey(day: string, periodStart: string, periodEnd: string) {
+  if (periodStart && day < periodStart) return "dialog.deadlineBeforeStart";
+  if (periodEnd && day > periodEnd) return "dialog.deadlineAfterEnd";
+  return null;
+}
+
 // The deadline's calendar day on the organization's clock must fall within
 // [periodStart, periodEnd]: the period bounds are calendar days, not moments.
 export function computeDeadlineError(args: {
@@ -41,7 +47,6 @@ export function computeDeadlineError(args: {
     return t("dialog.deadlineInvalid");
   }
   const day = deadline.slice(0, ISO_DATE_LENGTH);
-  if (periodStart && day < periodStart) return t("dialog.deadlineBeforeStart");
-  if (periodEnd && day > periodEnd) return t("dialog.deadlineAfterEnd");
-  return null;
+  const boundsError = periodBoundsErrorKey(day, periodStart, periodEnd);
+  return boundsError ? t(boundsError) : null;
 }

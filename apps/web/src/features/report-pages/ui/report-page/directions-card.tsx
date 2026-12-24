@@ -21,6 +21,20 @@ import { statusCountsText } from "./product-list-model";
 
 const ROW_CLASS = "border-t border-[var(--color-border-subtle)] py-2.5";
 
+function DirectionTitle({ card }: { readonly card: HeadActivityRecords }) {
+  const gist = directionGist(card);
+  return (
+    <div className="col-start-1 min-w-0 text-sm [overflow-wrap:anywhere] hyphens-auto md:col-start-2 md:row-start-1">
+      <h3 className="inline text-sm font-semibold">{card.activityName}</h3>
+      {gist === undefined ? null : (
+        <>
+          . <span>{gist}</span>
+        </>
+      )}
+    </div>
+  );
+}
+
 function DirectionRow({
   card,
   review,
@@ -32,7 +46,6 @@ function DirectionRow({
   readonly named: boolean;
 }) {
   const locale = useAppLocale();
-  const gist = directionGist(card);
   return (
     <li className={`${ROW_CLASS} ${REPORT_ROW_GRID}`}>
       <span className="col-start-1 flex min-w-0 md:row-start-1">
@@ -40,14 +53,7 @@ function DirectionRow({
           <StatusMark status={card.tone} label={statusLabel(card.tone, "screen", locale)} />
         )}
       </span>
-      <div className="col-start-1 min-w-0 text-sm [overflow-wrap:anywhere] hyphens-auto md:col-start-2 md:row-start-1">
-        <h3 className="inline text-sm font-semibold">{card.activityName}</h3>
-        {gist === undefined ? null : (
-          <>
-            . <span>{gist}</span>
-          </>
-        )}
-      </div>
+      <DirectionTitle card={card} />
       {named ? (
         <span className="col-start-1 min-w-0 text-compact text-[var(--color-muted-foreground)] [overflow-wrap:anywhere] md:col-start-3 md:row-start-1 md:text-right">
           {shortNameFromName(card.authorName)}
@@ -86,6 +92,25 @@ function FoldedDirections({
   );
 }
 
+function NoReasonDirections({
+  cards,
+  named,
+}: {
+  readonly cards: readonly HeadActivityRecords[];
+  readonly named: boolean;
+}) {
+  const t = useTranslations("headReports");
+  if (cards.length === 0) return null;
+  const label = t("page.noReason", { count: cards.length });
+  return (
+    <>
+      {/* A folded group stays off paper; the names must not. */}
+      <p className="hidden text-compact print:block">{`${label} — ${namesOf(cards)}`}</p>
+      <FoldedDirections named={named} label={label} detail={namesOf(cards)} cards={cards} />
+    </>
+  );
+}
+
 function DirectionGroupsList({
   cards,
   review,
@@ -97,7 +122,6 @@ function DirectionGroupsList({
 }) {
   const t = useTranslations("headReports");
   const { events, noReason, quiet } = groupDirections(cards);
-  const noReasonLabel = t("page.noReason", { count: noReason.length });
   return (
     <>
       <ul>
@@ -105,20 +129,7 @@ function DirectionGroupsList({
           <DirectionRow key={card.key} card={card} review={review} named={named} />
         ))}
       </ul>
-      {noReason.length > 0 ? (
-        <>
-          {/* A folded group stays off paper; the names must not. */}
-          <p className="hidden text-compact print:block">
-            {`${noReasonLabel} — ${namesOf(noReason)}`}
-          </p>
-          <FoldedDirections
-            named={named}
-            label={noReasonLabel}
-            detail={namesOf(noReason)}
-            cards={noReason}
-          />
-        </>
-      ) : null}
+      <NoReasonDirections cards={noReason} named={named} />
       {quiet.length > 0 ? (
         <FoldedDirections
           named={named}
@@ -127,6 +138,30 @@ function DirectionGroupsList({
         />
       ) : null}
     </>
+  );
+}
+
+function DirectionsHeading({
+  cards,
+  insideLead,
+}: {
+  readonly cards: readonly HeadActivityRecords[];
+  readonly insideLead: boolean;
+}) {
+  const t = useTranslations("headReports");
+  const summary = statusCountsText(
+    cards.flatMap(({ tone }) => (tone === null ? [] : [tone])),
+    t,
+    "page.directionsBlocked",
+  );
+  const Title = insideLead ? "p" : "h2";
+  return (
+    <div className="flex flex-wrap items-baseline gap-x-3 py-2">
+      <Title className={insideLead ? "text-sm font-semibold" : "text-lg font-semibold"}>
+        {t("page.directionsTitle", { count: cards.length })}
+      </Title>
+      <span className="text-compact text-[var(--color-muted-foreground)]">{summary}</span>
+    </div>
   );
 }
 
@@ -147,12 +182,6 @@ export function DirectionsCard({
   const locale = useAppLocale();
   const cards = buildHeadActivityRecords(sections, locale);
   if (cards.length === 0) return null;
-  const summary = statusCountsText(
-    cards.flatMap(({ tone }) => (tone === null ? [] : [tone])),
-    t,
-    "page.directionsBlocked",
-  );
-  const Title = lead === undefined ? "h2" : "p";
   return (
     <section
       aria-label={lead === undefined ? undefined : t("page.directionsOf", { name: lead })}
@@ -162,12 +191,7 @@ export function DirectionsCard({
         lead === undefined ? REPORT_CARD_CLASS : "border-t border-[var(--color-border-subtle)]"
       }
     >
-      <div className="flex flex-wrap items-baseline gap-x-3 py-2">
-        <Title className={lead === undefined ? "text-lg font-semibold" : "text-sm font-semibold"}>
-          {t("page.directionsTitle", { count: cards.length })}
-        </Title>
-        <span className="text-compact text-[var(--color-muted-foreground)]">{summary}</span>
-      </div>
+      <DirectionsHeading cards={cards} insideLead={lead !== undefined} />
       <DirectionGroupsList cards={cards} review={review} named={lead === undefined} />
     </section>
   );

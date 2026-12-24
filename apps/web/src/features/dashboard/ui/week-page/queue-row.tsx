@@ -25,19 +25,15 @@ interface QueueRowProps {
   readonly now?: Date | undefined;
 }
 
-function RowToggle({
-  buttonRef,
-  detailId,
-  expanded,
-  leadName,
-  onToggle,
-}: {
+interface RowToggleProps {
   readonly buttonRef: RefObject<HTMLButtonElement | null>;
   readonly leadName: string;
   readonly detailId: string;
   readonly expanded: boolean;
   readonly onToggle: () => void;
-}) {
+}
+
+function RowToggle({ buttonRef, detailId, expanded, leadName, onToggle }: RowToggleProps) {
   const t = useTranslations("headDashboard");
   return (
     <Button
@@ -46,11 +42,7 @@ function RowToggle({
       variant="bare"
       aria-expanded={expanded}
       aria-controls={detailId}
-      aria-label={
-        expanded
-          ? t("queue.lessFor", { name: leadName })
-          : t("queue.detailsFor", { name: leadName })
-      }
+      aria-label={t(expanded ? "queue.lessFor" : "queue.detailsFor", { name: leadName })}
       onClick={onToggle}
       className={`inline-flex size-[var(--touch-target-min)] shrink-0 items-center justify-center rounded-[var(--radius-sm)] text-[var(--color-muted-foreground)] hover:bg-[var(--color-surface-hover)] @max-[60rem]:order-1 ${QUEUE_ROW_CELL_CLASS.toggle}`}
     >
@@ -62,6 +54,34 @@ function RowToggle({
   );
 }
 
+function RowFreshness({ lead, now }: Pick<QueueRowProps, "lead" | "now">) {
+  const locale = useAppLocale();
+  const timeZone = useOrganizationTimeZone();
+  return (
+    <span
+      className={`text-compact text-[var(--color-muted-foreground)] @max-[60rem]:order-2 @max-[60rem]:basis-full ${QUEUE_ROW_CELL_CLASS.freshness}`}
+    >
+      {freshnessLabel(lead, { timeZone, locale, now })}
+    </span>
+  );
+}
+
+/** One line of its own when narrow, two grid cells when wide. */
+function RowStatus({ lead }: { readonly lead: LeadInfo }) {
+  return (
+    <span
+      className={`flex min-w-0 flex-wrap items-center gap-x-3 @max-[60rem]:order-3 @max-[60rem]:basis-full @[60rem]:contents ${QUEUE_ROW_CELL_CLASS.status}`}
+    >
+      <span className="flex min-w-0 items-center">
+        <LeadSignalMark signal={lead.signal} />
+      </span>
+      <span className="flex min-w-0 flex-wrap items-center gap-x-3.5 text-compact">
+        <LeadAttentionNotes lead={lead} />
+      </span>
+    </span>
+  );
+}
+
 function RowSummary({
   lead,
   reportId,
@@ -70,26 +90,11 @@ function RowSummary({
   children,
 }: QueueRowProps & { readonly children: JSX.Element }) {
   const locale = useAppLocale();
-  const timeZone = useOrganizationTimeZone();
   return (
     <div className={QUEUE_ROW_GRID_CLASS}>
       <LeadIdentity lead={lead} />
-      <span
-        className={`text-compact text-[var(--color-muted-foreground)] @max-[60rem]:order-2 @max-[60rem]:basis-full ${QUEUE_ROW_CELL_CLASS.freshness}`}
-      >
-        {freshnessLabel(lead, { timeZone, locale, now })}
-      </span>
-      {/* One line of its own when narrow, two grid cells when wide. */}
-      <span
-        className={`flex min-w-0 flex-wrap items-center gap-x-3 @max-[60rem]:order-3 @max-[60rem]:basis-full @[60rem]:contents ${QUEUE_ROW_CELL_CLASS.status}`}
-      >
-        <span className="flex min-w-0 items-center">
-          <LeadSignalMark signal={lead.signal} />
-        </span>
-        <span className="flex min-w-0 flex-wrap items-center gap-x-3.5 text-compact">
-          <LeadAttentionNotes lead={lead} />
-        </span>
-      </span>
+      <RowFreshness lead={lead} now={now} />
+      <RowStatus lead={lead} />
       <span
         className={`text-compact text-[var(--color-muted-foreground)] @max-[60rem]:order-5 ${QUEUE_ROW_CELL_CLASS.records}`}
       >
@@ -105,15 +110,19 @@ function RowSummary({
   );
 }
 
-export function QueueRow({ lead, reportId, onMutated, now }: QueueRowProps): JSX.Element {
+function useRowState(onMutated: () => void) {
   const [expanded, setExpanded] = useState(false);
   const toggleRef = useRef<HTMLButtonElement>(null);
-  const detailId = `lead-queue-detail-${lead.id}`;
   const restoreRowFocus = () => {
     onMutated();
     window.requestAnimationFrame(() => toggleRef.current?.focus());
   };
+  return { expanded, setExpanded, toggleRef, restoreRowFocus };
+}
 
+export function QueueRow({ lead, reportId, onMutated, now }: QueueRowProps): JSX.Element {
+  const { expanded, setExpanded, toggleRef, restoreRowFocus } = useRowState(onMutated);
+  const detailId = `lead-queue-detail-${lead.id}`;
   return (
     <li
       data-testid="lead-queue-row"
@@ -129,7 +138,6 @@ export function QueueRow({ lead, reportId, onMutated, now }: QueueRowProps): JSX
           onToggle={() => setExpanded((current) => !current)}
         />
       </RowSummary>
-
       {expanded ? (
         <LeadQueueDetail
           lead={lead}

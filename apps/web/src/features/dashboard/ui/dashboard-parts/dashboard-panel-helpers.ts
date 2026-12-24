@@ -40,40 +40,59 @@ export function revealEscalationsBlock(): void {
   target.focus({ preventScroll: true });
 }
 
-export function dashboardPanelModel({
-  props,
-  locale,
-  now,
-  pendingReopenLeadIds,
-  groupScopeVisible,
-  onRisksActivate,
-}: {
+interface PanelModelInput {
   readonly props: DashboardContentProps;
   readonly locale: AppLocale;
   readonly now: Date;
   readonly pendingReopenLeadIds: ReadonlySet<string>;
   readonly groupScopeVisible: boolean;
   readonly onRisksActivate: () => void;
-}): DashboardPanelsProps {
-  const { activity, review, weeklyReport, weeklyState } = props;
-  const queue = weeklyReport
-    ? mapReviewDashboardData({
-        weeklyReport,
-        locale,
-        now,
-        ...(review ? { review } : {}),
-        ...(activity ? { activity } : {}),
-        pendingReopenLeadIds,
-      })
-    : undefined;
-  const mappedWeekly = weeklyReport
-    ? mapWeeklyDashboardData({ weeklyReport, locale, now })
-    : undefined;
-  const groupProgress = groupScopeVisible ? queue?.groupProgress : null;
-  const weekly = mappedWeekly
-    ? { ...mappedWeekly, kpi: applyGroupProgress(mappedWeekly.kpi, groupProgress) }
-    : undefined;
+}
+
+function reviewQueue({ props, locale, now, pendingReopenLeadIds }: PanelModelInput) {
+  const { activity, review, weeklyReport } = props;
+  if (!weeklyReport) return undefined;
+  return mapReviewDashboardData({
+    weeklyReport,
+    locale,
+    now,
+    ...(review ? { review } : {}),
+    ...(activity ? { activity } : {}),
+    pendingReopenLeadIds,
+  });
+}
+
+function weeklyPanel(
+  { props: { weeklyReport }, locale, now }: PanelModelInput,
+  progress: ReportProgress | null | undefined,
+) {
+  if (!weeklyReport) return undefined;
+  const mapped = mapWeeklyDashboardData({ weeklyReport, locale, now });
+  return { ...mapped, kpi: applyGroupProgress(mapped.kpi, progress) };
+}
+
+function deadlineReminderRuleId(report: DashboardContentProps["weeklyReport"]): string | null {
+  if (report?.periodStatus === "published") return null;
+  return report?.activeDeadlineReminderRuleId ?? null;
+}
+
+function addressState(props: DashboardContentProps) {
   return {
+    queueFilter: props.queueFilter,
+    queueHref: props.queueHref,
+    risksExpanded: props.risksExpanded,
+    risksHref: props.risksHref,
+    onRisksExpandedChange: props.onRisksExpandedChange,
+  };
+}
+
+export function dashboardPanelModel(input: PanelModelInput): DashboardPanelsProps {
+  const { props, now, groupScopeVisible, onRisksActivate } = input;
+  const { activity, review, weeklyReport, weeklyState } = props;
+  const queue = reviewQueue(input);
+  const weekly = weeklyPanel(input, groupScopeVisible ? queue?.groupProgress : null);
+  return {
+    ...addressState(props),
     queue,
     activitySource: props.activityState,
     queueSource: weeklyState,
@@ -84,16 +103,8 @@ export function dashboardPanelModel({
     weeklySource: weeklyState,
     weekly,
     weeklyReport,
-    reminderRuleId:
-      weeklyReport?.periodStatus === "published"
-        ? null
-        : (weeklyReport?.activeDeadlineReminderRuleId ?? null),
+    reminderRuleId: deadlineReminderRuleId(weeklyReport),
     onRefreshDashboard: props.onRefreshDashboard,
-    queueFilter: props.queueFilter,
-    queueHref: props.queueHref,
-    risksExpanded: props.risksExpanded,
-    risksHref: props.risksHref,
-    onRisksExpandedChange: props.onRisksExpandedChange,
     onRisksActivate,
     groupScopeVisible,
     queueLoaded: review !== undefined && activity !== undefined,

@@ -329,6 +329,27 @@ describe("RiskEditDialog discard guard", () => {
   });
 });
 
+function expectLabelsResolveInside(dialog: HTMLElement): void {
+  for (const label of Array.from(dialog.querySelectorAll<HTMLLabelElement>("label[for]"))) {
+    const target = document.getElementById(label.htmlFor);
+    expect(target).not.toBeNull();
+    expect(dialog.contains(target)).toBe(true);
+  }
+}
+
+function expectDescriptionsResolveInside(dialog: HTMLElement): void {
+  const describedNodes = Array.from(dialog.querySelectorAll<HTMLElement>("[aria-describedby]"));
+  expect(describedNodes.length).toBeGreaterThan(0);
+  const tokens = describedNodes.flatMap((node) =>
+    (node.getAttribute("aria-describedby") ?? "").split(" ").filter(Boolean),
+  );
+  for (const token of tokens) {
+    const target = document.getElementById(token);
+    expect(target).not.toBeNull();
+    expect(dialog.contains(target)).toBe(true);
+  }
+}
+
 // Two independently open risk editors (the bounded component/story co-mount
 // scope) must not share document-global ids, or one dialog's labels and
 // descriptions resolve into the other.
@@ -366,23 +387,8 @@ describe("RiskEditDialog — co-mounted instances keep their own ids", () => {
     expect(new Set(ids).size).toBe(ids.length);
 
     for (const dialog of dialogs) {
-      for (const label of Array.from(dialog.querySelectorAll<HTMLLabelElement>("label[for]"))) {
-        const target = document.getElementById(label.htmlFor);
-        expect(target).not.toBeNull();
-        expect(dialog.contains(target)).toBe(true);
-      }
-
-      const describedNodes = Array.from(dialog.querySelectorAll<HTMLElement>("[aria-describedby]"));
-      expect(describedNodes.length).toBeGreaterThan(0);
-      for (const node of describedNodes) {
-        for (const token of (node.getAttribute("aria-describedby") ?? "")
-          .split(" ")
-          .filter(Boolean)) {
-          const target = document.getElementById(token);
-          expect(target).not.toBeNull();
-          expect(dialog.contains(target)).toBe(true);
-        }
-      }
+      expectLabelsResolveInside(dialog);
+      expectDescriptionsResolveInside(dialog);
 
       expect(within(dialog).getByLabelText(/^Risk \*/i)).toBeInTheDocument();
     }

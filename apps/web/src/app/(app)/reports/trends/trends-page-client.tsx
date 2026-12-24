@@ -42,11 +42,8 @@ interface TrendsQueries {
   readonly today: string;
 }
 
-function useTrendsQueries(range: TrendsWindowRange): TrendsQueries {
+function useWindowQueries(periodFrom: string, periodTo: string) {
   const trpc = useTRPC();
-  // Window relative to now — seed period-ends and real reports keep advancing.
-  const timeZone = useOrganizationTimeZone();
-  const { periodFrom, periodTo } = deriveTrendsWindow(new Date(), timeZone, range);
   const history = useQuery(
     trpc.analytics.trafficLightHistory.queryOptions({
       periodFrom,
@@ -69,13 +66,18 @@ function useTrendsQueries(range: TrendsWindowRange): TrendsQueries {
     event: "analytics.lead_velocity.load_failed",
     procedure: "analytics.leadVelocity",
   });
-  // Latest two periods (ascending list); fixed dates go stale against the seed.
-  const historyData = history.data;
-  const periodPair = latestPeriodPair(historyData?.periods ?? []);
+  return { history, velocity };
+}
+
+function useComparisonQuery(
+  periodPair: PeriodComparisonInput | null,
+  window: PeriodComparisonInput,
+) {
+  const trpc = useTRPC();
   const comparison = useQuery({
     ...trpc.analytics.periodComparison.queryOptions({
-      periodA: periodPair?.periodA ?? periodFrom,
-      periodB: periodPair?.periodB ?? periodTo,
+      periodA: periodPair?.periodA ?? window.periodA,
+      periodB: periodPair?.periodB ?? window.periodB,
     }),
     enabled: periodPair !== null,
   });
@@ -84,6 +86,18 @@ function useTrendsQueries(range: TrendsWindowRange): TrendsQueries {
     event: "analytics.period_comparison.load_failed",
     procedure: "analytics.periodComparison",
   });
+  return comparison;
+}
+
+function useTrendsQueries(range: TrendsWindowRange): TrendsQueries {
+  // Window relative to now — seed period-ends and real reports keep advancing.
+  const timeZone = useOrganizationTimeZone();
+  const { periodFrom, periodTo } = deriveTrendsWindow(new Date(), timeZone, range);
+  const { history, velocity } = useWindowQueries(periodFrom, periodTo);
+  // Latest two periods (ascending list); fixed dates go stale against the seed.
+  const historyData = history.data;
+  const periodPair = latestPeriodPair(historyData?.periods ?? []);
+  const comparison = useComparisonQuery(periodPair, { periodA: periodFrom, periodB: periodTo });
 
   return { history, historyData, velocity, comparison, periodPair, today: periodTo };
 }
@@ -168,17 +182,20 @@ function LeadSubmissionsTrendsSection({
   );
 }
 
+function retryComparisonSources({
+  history,
+  comparison,
+}: Pick<TrendsQueries, "comparison" | "history">): void {
+  if (history.isError) void history.refetch().catch(() => undefined);
+  if (comparison.isError) void comparison.refetch().catch(() => undefined);
+}
+
 function PeriodComparisonTrendsSection({
   comparison,
   history,
   periodPair,
 }: Pick<TrendsQueries, "comparison" | "history" | "periodPair">) {
   const t = useTranslations("headDashboard");
-  const retry = () => {
-    if (history.isError) void history.refetch().catch(() => undefined);
-    if (comparison.isError) void comparison.refetch().catch(() => undefined);
-  };
-
   return (
     <TrendsSection
       headingId="trends-comparison-heading"
@@ -191,7 +208,9 @@ function PeriodComparisonTrendsSection({
       isError={failedToLoad(history) || failedToLoad(comparison)}
       isLoading={history.isLoading || comparison.isLoading}
       isRetrying={history.isFetching || comparison.isFetching}
-      onRetry={retry}
+      onRetry={() => {
+        retryComparisonSources({ history, comparison });
+      }}
     >
       {comparison.data !== undefined && periodPair !== null ? (
         <PeriodComparisonTable {...comparison.data} headingId="trends-comparison-heading" />
@@ -221,12 +240,11 @@ function TrendsPageHeader({
   );
 }
 
-export function TrendsPageClient(): JSX.Element {
+function useTrendsRange() {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const range = trendsWindowRangeFromParam(getScalarSearchParam(searchParams, TRENDS_RANGE_PARAM));
-  const queries = useTrendsQueries(range);
   const changeRange = (next: TrendsWindowRange) => {
     if (next === range) return;
     const nextParams = new URLSearchParams(searchParams.toString());
@@ -237,6 +255,12 @@ export function TrendsPageClient(): JSX.Element {
     const suffix = query.length > 0 ? `?${query}` : "";
     router.replace(`${pathname}${suffix}`, { scroll: false });
   };
+  return { range, changeRange };
+}
+
+export function TrendsPageClient(): JSX.Element {
+  const { range, changeRange } = useTrendsRange();
+  const queries = useTrendsQueries(range);
 
   return (
     <main

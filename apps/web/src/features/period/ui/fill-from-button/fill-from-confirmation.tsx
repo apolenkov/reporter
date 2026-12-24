@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { type JSX, useState } from "react";
 
-import { useTranslations } from "../../../../i18n/provider";
+import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
 import { mutationErrorMessage } from "../../../../shared/lib/errors/mutation-error-message";
 import { ConfirmationDialog } from "../../../../shared/ui/dialogs/confirmation-dialog";
 import { REPORTS_ROUTE } from "../../../../shared/ui/navigation/nav-links/nav-links";
@@ -21,13 +21,29 @@ interface FillFromConfirmationState {
   cancel: () => void;
 }
 
-export function useFillFromConfirmation(
-  onFillFrom: FillFromHandler | undefined,
-): FillFromConfirmationState {
-  const t = useTranslations("leadPeriod");
+interface FillFromRun {
+  readonly sourceSectionId: string;
+  readonly onFillFrom: FillFromHandler;
+  readonly dismiss: () => void;
+  readonly setError: (error: string) => void;
+  readonly setPending: (pending: boolean) => void;
+  readonly t: AppTranslator<"leadPeriod">;
+}
+
+async function runFillFrom(run: FillFromRun) {
+  try {
+    await run.onFillFrom(run.sourceSectionId);
+    run.dismiss();
+  } catch (error: unknown) {
+    run.setError(mutationErrorMessage(error, run.t("errors.fillFailedTryAgain")));
+  } finally {
+    run.setPending(false);
+  }
+}
+
+function useFillFromDialogState() {
   const [period, setPeriod] = useState<ReportPeriod | null>(null);
   const [open, setOpen] = useState(false);
-  const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const dismiss = () => {
@@ -35,19 +51,29 @@ export function useFillFromConfirmation(
     setPeriod(null);
     setError(null);
   };
+  // No period means there is nothing to fill from — stay closed.
+  const request = (next: ReportPeriod | undefined) => {
+    if (!next) return;
+    setPeriod(next);
+    setError(null);
+    setOpen(true);
+  };
+  return { period, open, error, setError, dismiss, request };
+}
+
+export function useFillFromConfirmation(
+  onFillFrom: FillFromHandler | undefined,
+): FillFromConfirmationState {
+  const t = useTranslations("leadPeriod");
+  const { period, open, error, setError, dismiss, request } = useFillFromDialogState();
+  const [pending, setPending] = useState(false);
 
   return {
     period,
     open,
     pending,
     error,
-    // No period means there is nothing to fill from — stay closed.
-    request: (next: ReportPeriod | undefined) => {
-      if (!next) return;
-      setPeriod(next);
-      setError(null);
-      setOpen(true);
-    },
+    request,
     confirm: () => {
       const sourceSectionId = period?.sourceSectionId;
       if (!sourceSectionId || !onFillFrom) {
@@ -56,17 +82,7 @@ export function useFillFromConfirmation(
       }
       setPending(true);
       setError(null);
-      const runFillFrom = async () => {
-        try {
-          await onFillFrom(sourceSectionId);
-          dismiss();
-        } catch (error_: unknown) {
-          setError(mutationErrorMessage(error_, t("errors.fillFailedTryAgain")));
-        } finally {
-          setPending(false);
-        }
-      };
-      void runFillFrom();
+      void runFillFrom({ sourceSectionId, onFillFrom, dismiss, setError, setPending, t });
     },
     cancel: dismiss,
   };
@@ -91,40 +107,41 @@ function UncopiedDraftsNote({ count }: { readonly count: number }) {
   );
 }
 
-export function FillFromConfirmDialog({
-  period,
-  open,
-  pending,
-  error,
-  onConfirm,
-  onClose,
-}: {
+function ConfirmDescription({ period }: { readonly period: ReportPeriod }) {
+  const t = useTranslations("leadPeriod");
+  return (
+    <>
+      {t("fillFrom.confirmPrefix")}
+      <strong>
+        {period.weekLabel} ({period.dateRange})
+      </strong>
+      {t("fillFrom.confirmSuffix")}
+    </>
+  );
+}
+
+interface FillFromConfirmDialogProps {
   readonly period: ReportPeriod | null;
   readonly open: boolean;
   readonly pending: boolean;
   readonly error: string | null;
   readonly onConfirm: () => void;
   readonly onClose: () => void;
-}): JSX.Element | null {
+}
+
+export function FillFromConfirmDialog(props: FillFromConfirmDialogProps): JSX.Element | null {
+  const { period, error } = props;
   const t = useTranslations("leadPeriod");
   if (!period) return null;
   return (
     <ConfirmationDialog
-      open={open}
+      open={props.open}
       title={t("fillFrom.confirmTitle", { week: period.weekLabel })}
-      description={
-        <>
-          {t("fillFrom.confirmPrefix")}
-          <strong>
-            {period.weekLabel} ({period.dateRange})
-          </strong>
-          {t("fillFrom.confirmSuffix")}
-        </>
-      }
+      description={<ConfirmDescription period={period} />}
       confirmLabel={t("fillFrom.confirmLabel")}
-      isPending={pending}
-      onConfirm={onConfirm}
-      onClose={onClose}
+      isPending={props.pending}
+      onConfirm={props.onConfirm}
+      onClose={props.onClose}
     >
       <UncopiedDraftsNote count={period.retainedDraftCount ?? 0} />
       {error ? (

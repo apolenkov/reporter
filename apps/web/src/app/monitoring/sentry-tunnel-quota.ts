@@ -30,28 +30,31 @@ interface SentryTunnelLimits {
   readonly maxKeyLength: number;
 }
 
-export class SentryTunnelQuota {
-  private readonly buckets = new Map<string, ClientQuotaBucket>();
+interface SentryTunnelQuota {
+  consume(clientKey: string, now?: number): boolean;
+}
 
-  constructor(private readonly limits: SentryTunnelLimits) {}
+export function createSentryTunnelQuota(limits: SentryTunnelLimits): SentryTunnelQuota {
+  const buckets = new Map<string, ClientQuotaBucket>();
 
   // Window math runs on the monotonic clock: a wall-clock rollback (NTP
   // step, manual change) must never stretch a client's admission window.
-  consume(clientKey: string, now = performance.now()): boolean {
-    const normalizedKey = clientKey.trim().slice(0, this.limits.maxKeyLength) || "anonymous";
-    const current = this.buckets.get(normalizedKey);
+  const consume = (clientKey: string, now = performance.now()): boolean => {
+    const normalizedKey = clientKey.trim().slice(0, limits.maxKeyLength) || "anonymous";
+    const current = buckets.get(normalizedKey);
 
-    const open = openBucket(current, now, this.limits.windowMs);
+    const open = openBucket(current, now, limits.windowMs);
     if (open) {
-      if (open.requests >= this.limits.maxRequests) return false;
+      if (open.requests >= limits.maxRequests) return false;
       open.requests += 1;
       return true;
     }
 
-    dropExpiredBuckets(this.buckets, now, this.limits.windowMs);
+    dropExpiredBuckets(buckets, now, limits.windowMs);
 
-    if (!current && this.buckets.size >= this.limits.maxClients) return false;
-    this.buckets.set(normalizedKey, { windowStartedAt: now, requests: 1 });
+    if (!current && buckets.size >= limits.maxClients) return false;
+    buckets.set(normalizedKey, { windowStartedAt: now, requests: 1 });
     return true;
-  }
+  };
+  return { consume };
 }

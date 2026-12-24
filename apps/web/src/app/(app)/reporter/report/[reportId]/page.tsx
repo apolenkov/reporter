@@ -56,6 +56,53 @@ function screenHydration(context: ServerQueryContext | null) {
   };
 }
 
+type ReportMode = "slides" | "overview";
+
+function redirectInvalidMode(
+  reportId: string,
+  query: Awaited<Props["searchParams"]>,
+  resolvedMode: ReportMode,
+): void {
+  const { mode } = query;
+  if (typeof mode !== "string" || !mode || resolvedMode === mode) return;
+  const preserved = preservedSearchParams(query);
+  const suffix = preserved.size > 0 ? `?${preserved.toString()}` : "";
+  redirect(`${LEAD_REPORT_ROUTE}/${encodeURIComponent(reportId)}${suffix}`);
+}
+
+async function prefetchedHydration(request: {
+  readonly reportId: string;
+  readonly mode: ReportMode;
+  readonly authorId: string | undefined;
+}) {
+  const context = await getServerQueryContext();
+  if (context) await prefetchReporterReportScreen(context, request);
+  return screenHydration(context);
+}
+
+function LeadReportFrame({
+  reportId,
+  mode,
+}: {
+  readonly reportId: string;
+  readonly mode: ReportMode;
+}) {
+  return (
+    <main
+      id="main-content"
+      tabIndex={-1}
+      className={`${mode === "overview" ? "lead-overview-route" : "flex-1"} ${LEAD_FORM_PAGE_BG}`}
+    >
+      <div
+        className={`mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 ${mode === "overview" ? "lead-overview-route-frame" : "py-6"}`}
+      >
+        {/* No Suspense here: the server streams a large boundary hidden behind its placeholder. */}
+        <LeadForm reportId={reportId} mode={mode} />
+      </div>
+    </main>
+  );
+}
+
 export default async function LeadReportByIdPage({
   params,
   searchParams,
@@ -64,38 +111,16 @@ export default async function LeadReportByIdPage({
   const query = await searchParams;
   const { mode, authorId } = query;
   const resolvedMode = mode === "slides" ? mode : "overview";
-  const resolvedAuthorId = typeof authorId === "string" ? authorId : undefined;
-
-  if (typeof mode === "string" && mode && resolvedMode !== mode) {
-    const preserved = preservedSearchParams(query);
-    const suffix = preserved.size > 0 ? `?${preserved.toString()}` : "";
-    redirect(`${LEAD_REPORT_ROUTE}/${encodeURIComponent(reportId)}${suffix}`);
-  }
-
-  const context = await getServerQueryContext();
-  if (context) {
-    await prefetchReporterReportScreen(context, {
-      reportId,
-      mode: resolvedMode,
-      authorId: resolvedAuthorId,
-    });
-  }
-  const { ownerUserId, state } = screenHydration(context);
+  redirectInvalidMode(reportId, query, resolvedMode);
+  const { ownerUserId, state } = await prefetchedHydration({
+    reportId,
+    mode: resolvedMode,
+    authorId: typeof authorId === "string" ? authorId : undefined,
+  });
 
   return (
     <ServerQueryBoundary state={state} ownerUserId={ownerUserId}>
-      <main
-        id="main-content"
-        tabIndex={-1}
-        className={`${resolvedMode === "overview" ? "lead-overview-route" : "flex-1"} ${LEAD_FORM_PAGE_BG}`}
-      >
-        <div
-          className={`mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 ${resolvedMode === "overview" ? "lead-overview-route-frame" : "py-6"}`}
-        >
-          {/* No Suspense here: the server streams a large boundary hidden behind its placeholder. */}
-          <LeadForm reportId={reportId} mode={resolvedMode} />
-        </div>
-      </main>
+      <LeadReportFrame reportId={reportId} mode={resolvedMode} />
     </ServerQueryBoundary>
   );
 }

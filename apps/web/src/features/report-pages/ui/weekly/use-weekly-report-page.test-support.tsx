@@ -177,7 +177,7 @@ function pageWrapper(
   proxy: ReturnType<typeof pageProxy>,
   role: SessionUser["role"],
 ) {
-  return function Wrapper({ children }: { readonly children: ReactNode }) {
+  const wrapper = ({ children }: { readonly children: ReactNode }) => {
     return (
       <QueryClientProvider client={queryClient}>
         <SessionContext.Provider
@@ -198,6 +198,7 @@ function pageWrapper(
       </QueryClientProvider>
     );
   };
+  return wrapper;
 }
 
 function renderPageHook(

@@ -28,21 +28,16 @@ const BOX_CLASS =
   "rounded-[var(--radius)] border border-[var(--color-border-subtle)] bg-[var(--color-background)] px-4 py-2 font-semibold text-[var(--color-muted-foreground)]";
 const LINE_CLASS = "rounded-none text-[var(--color-muted-foreground)]";
 
-function FoldToggle({
-  label,
-  detail,
-  line,
-  expanded,
-  panelId,
-  onToggle,
-}: {
+interface FoldToggleProps {
   readonly label: string;
   readonly detail: string | undefined;
   readonly line: boolean;
   readonly expanded: boolean;
   readonly panelId: string;
   readonly onToggle: () => void;
-}) {
+}
+
+function FoldToggle({ label, detail, line, expanded, panelId, onToggle }: FoldToggleProps) {
   const hydrated = useHydratedClient();
   return (
     <Button

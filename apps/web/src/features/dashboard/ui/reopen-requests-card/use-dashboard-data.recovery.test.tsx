@@ -41,6 +41,17 @@ function requestPath(input: RequestInfo | URL) {
   return new URL(requestUrl(input), "http://localhost").pathname.replace("/trpc/", "");
 }
 
+function expectUntouchedSiblings(
+  path: string,
+  calls: ReadonlyMap<string, number>,
+  data: ReturnType<typeof useDashboardData>,
+) {
+  for (const [sibling, siblingQuery] of cases.filter(([key]) => key !== path)) {
+    expect(calls.get(sibling)).toBe(1);
+    expect(data[siblingQuery].data).toEqual(responses[sibling]);
+  }
+}
+
 it.each(cases)(
   "restarts only stalled %s for every recovery trigger",
   async (path, queryName, recoveryName) => {
@@ -97,10 +108,7 @@ it.each(cases)(
           queryKey: keys[path],
           exact: true,
         });
-        for (const [sibling, siblingQuery] of cases.filter(([key]) => key !== path)) {
-          expect(calls.get(sibling)).toBe(1);
-          expect(h.result.current[siblingQuery].data).toEqual(responses[sibling]);
-        }
+        expectUntouchedSiblings(path, calls, h.result.current);
         first.resolve(response({ stale: true }));
         await act(async () => {
           await vi.advanceTimersByTimeAsync(5);

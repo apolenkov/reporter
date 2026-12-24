@@ -5,13 +5,12 @@ import {
   Dialog,
   DialogBody,
   DialogContent,
-  DialogDescription,
   DialogFooter,
-  DialogTitle,
 } from "@weeklyreport/ui/components/ui/dialog";
 import { type JSX, type RefObject, useEffect, useRef } from "react";
 
 import { useTranslations } from "../../../i18n/provider";
+import { ConfirmDeleteBody } from "./confirm-delete-body";
 import { usePortalTarget } from "./document-body-portal";
 import {
   ConfirmationOutcome,
@@ -43,16 +42,21 @@ interface ConfirmDeleteDialogProps {
   readonly restoreFocusFallbackRef?: RefObject<HTMLElement | null> | undefined;
 }
 
-// Initial focus lands on Cancel (least-destructive action) so a reflexive Enter
-// never deletes. Portal escapes overflow:hidden ancestors.
-export function ConfirmDeleteDialog({
+interface GuardedConfirmRequest {
+  readonly open: boolean;
+  readonly isPending: boolean | undefined;
+  readonly failure: string | undefined;
+  readonly onConfirm: () => void;
+  readonly onCancel: () => void;
+}
+
+function useGuardedConfirm({
   open,
   isPending,
   failure,
   onConfirm,
   onCancel,
-  ...contentProps
-}: ConfirmDeleteDialogProps): JSX.Element {
+}: GuardedConfirmRequest) {
   const pending = isPending === true;
   // C5240: a host that reports isPending runs the pending protocol, so the first
   // confirm is spent; a host that leaves it out keeps confirming every time.
@@ -68,6 +72,21 @@ export function ConfirmDeleteDialog({
     confirmSpent.current = true;
     onConfirm();
   };
+  return { pending, guardedCancel, guardedConfirm };
+}
+
+// Initial focus lands on Cancel (least-destructive action) so a reflexive Enter
+// never deletes. Portal escapes overflow:hidden ancestors.
+export function ConfirmDeleteDialog({
+  open,
+  isPending,
+  failure,
+  onConfirm,
+  onCancel,
+  ...contentProps
+}: ConfirmDeleteDialogProps): JSX.Element {
+  const request = { open, isPending, failure, onConfirm, onCancel };
+  const { pending, guardedCancel, guardedConfirm } = useGuardedConfirm(request);
   const portalTarget = usePortalTarget();
 
   return (
@@ -99,128 +118,67 @@ interface ConfirmDeleteContentProps extends Omit<
   readonly portalContainer?: HTMLElement | null | undefined;
 }
 
-function ConfirmDeleteContent({
-  portalContainer,
-  title,
-  preview,
-  subtitle,
-  consequence,
-  confirmLabel,
-  reversible = false,
-  showReversibility = true,
-  tone = "destructive",
-  isPending,
-  pendingLabel,
-  failure,
-  onConfirm,
-  onCancel,
-  triggerRef,
-  restoreFocusFallbackRef,
-}: ConfirmDeleteContentProps) {
-  const t = useTranslations("common");
-  const resolvedConfirmLabel = confirmLabel ?? t("actions.delete");
+function ConfirmDeleteContent(props: ConfirmDeleteContentProps) {
+  const { isPending, pendingLabel, failure, tone = "destructive" } = props;
   const cancelRef = useRef<HTMLButtonElement | null>(null);
   const panelRef = usePendingFocusPark(isPending);
-
   return (
     <DialogContent
       ref={panelRef}
-      portalContainer={portalContainer}
+      portalContainer={props.portalContainer}
       size="sm"
       pending={isPending}
       showCloseButton={false}
       initialFocusRef={isPending ? undefined : cancelRef}
-      restoreFocusRef={triggerRef}
-      restoreFocusFallbackRef={restoreFocusFallbackRef}
+      restoreFocusRef={props.triggerRef}
+      restoreFocusFallbackRef={props.restoreFocusFallbackRef}
       role="alertdialog"
     >
-      <DialogBody className="pt-5">
-        <ConfirmDeleteBody
-          title={title}
-          preview={preview}
-          subtitle={subtitle}
-          consequence={consequence}
-          reversible={reversible}
-          showReversibility={showReversibility}
-          tone={tone}
-        />
-        <ConfirmationOutcome isPending={isPending} pendingLabel={pendingLabel} failure={failure} />
-      </DialogBody>
+      <ConfirmDeleteMessage content={props} tone={tone} />
       <ConfirmDeleteActions
         cancelRef={cancelRef}
-        confirmLabel={resolvedConfirmLabel}
+        confirmLabel={props.confirmLabel}
         tone={tone}
         isPending={isPending}
         pendingLabel={pendingLabel}
         failure={failure}
-        onConfirm={onConfirm}
-        onCancel={onCancel}
+        onConfirm={props.onConfirm}
+        onCancel={props.onCancel}
       />
     </DialogContent>
   );
 }
 
-type ConfirmDeleteBodyProps = Pick<
-  ConfirmDeleteDialogProps,
-  "title" | "preview" | "subtitle" | "consequence"
-> & {
-  readonly reversible: boolean;
-  readonly showReversibility: boolean;
-  readonly tone: "destructive" | "primary";
-};
-
-// Red is kept for what cannot be taken back, so a primary action stays neutral.
-const CONSEQUENCE_COLOR = {
-  destructive: "text-[var(--color-destructive)]",
-  primary: "text-[var(--color-foreground)]",
-} as const;
-
-function ConfirmDeleteBody({
-  title,
-  preview,
-  subtitle,
-  consequence,
-  reversible,
-  showReversibility,
+function ConfirmDeleteMessage({
+  content,
   tone,
-}: ConfirmDeleteBodyProps) {
-  const t = useTranslations("leadRecords");
+}: {
+  readonly content: ConfirmDeleteContentProps;
+  readonly tone: "destructive" | "primary";
+}) {
   return (
-    <>
-      <DialogTitle asChild>
-        <h3>{title}</h3>
-      </DialogTitle>
-
-      {/* C5243: every shown risk context belongs to the description, so the
-          dialog does not announce a preview that hides the consequence. */}
-      <DialogDescription asChild>
-        <div>
-          <p className="mt-3 break-words hyphens-auto rounded-md border border-[var(--color-muted)] bg-[var(--color-surface-hover)] px-3 py-2 text-sm font-medium text-[var(--color-foreground)]">
-            {preview}
-          </p>
-
-          {subtitle && (
-            <p className="mt-2 text-compact text-[var(--color-muted-foreground)]">{subtitle}</p>
-          )}
-
-          {consequence && (
-            <p className={`mt-3 text-compact ${CONSEQUENCE_COLOR[tone]}`}>{consequence}</p>
-          )}
-
-          {showReversibility ? (
-            <p className="mt-4 text-compact text-[var(--color-muted-foreground)]">
-              {reversible ? t("shared.dialogs.reversible") : t("shared.dialogs.irreversible")}
-            </p>
-          ) : null}
-        </div>
-      </DialogDescription>
-    </>
+    <DialogBody className="pt-5">
+      <ConfirmDeleteBody
+        title={content.title}
+        preview={content.preview}
+        subtitle={content.subtitle}
+        consequence={content.consequence}
+        reversible={content.reversible ?? false}
+        showReversibility={content.showReversibility ?? true}
+        tone={tone}
+      />
+      <ConfirmationOutcome
+        isPending={content.isPending}
+        pendingLabel={content.pendingLabel}
+        failure={content.failure}
+      />
+    </DialogBody>
   );
 }
 
 interface ConfirmDeleteActionsProps {
   readonly cancelRef: RefObject<HTMLButtonElement | null>;
-  readonly confirmLabel: string;
+  readonly confirmLabel: string | undefined;
   readonly tone: "destructive" | "primary";
   readonly isPending: boolean;
   readonly pendingLabel?: string | undefined;
@@ -229,37 +187,39 @@ interface ConfirmDeleteActionsProps {
   readonly onCancel: () => void;
 }
 
-function ConfirmDeleteActions({
-  cancelRef,
-  confirmLabel,
-  tone,
-  isPending,
-  pendingLabel,
-  failure,
-  onConfirm,
-  onCancel,
-}: ConfirmDeleteActionsProps) {
+function useDeleteActionLabels(props: Omit<ConfirmDeleteActionsProps, "cancelRef">) {
   const t = useTranslations("common");
-  const confirm = useConfirmLabel({ confirmLabel, isPending, pendingLabel, failure });
+  const confirm = useConfirmLabel({
+    confirmLabel: props.confirmLabel ?? t("actions.delete"),
+    isPending: props.isPending,
+    pendingLabel: props.pendingLabel,
+    failure: props.failure,
+  });
+  return { cancel: t("actions.cancel"), confirm: confirm.label };
+}
+
+function ConfirmDeleteActions({ cancelRef, ...props }: ConfirmDeleteActionsProps) {
+  const { tone, isPending } = props;
+  const labels = useDeleteActionLabels(props);
   return (
     <DialogFooter>
       <Button
         ref={cancelRef}
         type="button"
         variant="outline"
-        onClick={onCancel}
+        onClick={props.onCancel}
         disabled={isPending}
       >
-        {t("actions.cancel")}
+        {labels.cancel}
       </Button>
       <Button
         type="button"
         variant={tone === "primary" ? "default" : "destructive"}
-        onClick={onConfirm}
+        onClick={props.onConfirm}
         disabled={isPending}
         busy={isPending}
       >
-        {confirm.label}
+        {labels.confirm}
       </Button>
     </DialogFooter>
   );

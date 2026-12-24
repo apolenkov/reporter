@@ -281,15 +281,20 @@ describe("mapCompiledHistoryEntries", () => {
 
   it("shows the publication day on the organization clock", () => {
     const entries = [compiledEntry({ publishedAt: new Date("2026-04-10T22:59:00.000Z") })];
-    expect(mapCompiledHistoryEntries(entries, now, "en")[0]?.publishedAt).toBe("Apr 10");
-    expect(mapCompiledHistoryEntries(entries, now, "en", "UTC")[0]?.publishedAtTitle).toMatch(
-      /^Fri, Apr 10, (2026, )?10:59\sPM UTC$/u,
-    );
-    expect(mapCompiledHistoryEntries(entries, now, "en", "Europe/Moscow")[0]?.publishedAt).toBe(
-      "Apr 11",
+    expect(mapCompiledHistoryEntries(entries, now, { locale: "en" })[0]?.publishedAt).toBe(
+      "Apr 10",
     );
     expect(
-      mapCompiledHistoryEntries(entries, now, "en", "Europe/Moscow")[0]?.publishedAtTitle,
+      mapCompiledHistoryEntries(entries, now, { locale: "en", timeZone: "UTC" })[0]
+        ?.publishedAtTitle,
+    ).toMatch(/^Fri, Apr 10, (2026, )?10:59\sPM UTC$/u);
+    expect(
+      mapCompiledHistoryEntries(entries, now, { locale: "en", timeZone: "Europe/Moscow" })[0]
+        ?.publishedAt,
+    ).toBe("Apr 11");
+    expect(
+      mapCompiledHistoryEntries(entries, now, { locale: "en", timeZone: "Europe/Moscow" })[0]
+        ?.publishedAtTitle,
     ).toMatch(/^Sat, Apr 11, (2026, )?1:59\sAM MSK$/u);
   });
 
@@ -298,10 +303,13 @@ describe("mapCompiledHistoryEntries", () => {
       sectionStatus: "submitted",
       submittedAt: new Date("2026-05-15T09:00:00.000Z"),
     });
-    expect(mapHistoryEntries([entry], now, "en")[0]?.submittedAtTitle).toMatch(/9:00\sAM UTC$/u);
-    expect(mapHistoryEntries([entry], now, "en", "Europe/Moscow")[0]?.submittedAtTitle).toMatch(
-      /12:00\sPM MSK$/u,
+    expect(mapHistoryEntries([entry], now, { locale: "en" })[0]?.submittedAtTitle).toMatch(
+      /9:00\sAM UTC$/u,
     );
+    expect(
+      mapHistoryEntries([entry], now, { locale: "en", timeZone: "Europe/Moscow" })[0]
+        ?.submittedAtTitle,
+    ).toMatch(/12:00\sPM MSK$/u);
   });
 
   it("names the year and the zone in the hint of an earlier year", () => {
@@ -312,7 +320,7 @@ describe("mapCompiledHistoryEntries", () => {
       lastEditAt: new Date("2025-12-30T21:30:00.000Z"),
       publishedAt: new Date("2025-12-30T21:30:00.000Z"),
     });
-    const [mapped] = mapHistoryEntries([entry], now, "en", "Europe/Moscow");
+    const [mapped] = mapHistoryEntries([entry], now, { locale: "en", timeZone: "Europe/Moscow" });
     const expected = "Wed, Dec 31, 2025, 12:30 AM MSK";
 
     expect(mapped?.submittedAtTitle).toBe(expected);

@@ -31,22 +31,16 @@ function useWeekTitle(weeklyReport: WeeklyReportReadModel | undefined, now: Date
   return range ? t("header.weekTitle", { weekLabel, range }) : weekLabel;
 }
 
-function DeadlineLine({
-  weeklyReport,
+type ShownDeadline = NonNullable<DashboardPageHeaderProps["deadline"]>;
+
+function DueDeadline({
   deadline,
-  now,
+  passed,
 }: {
-  readonly weeklyReport: WeeklyReportReadModel;
-  readonly deadline: NonNullable<DashboardPageHeaderProps["deadline"]>;
-  readonly now: Date;
+  readonly deadline: ShownDeadline;
+  readonly passed: boolean;
 }) {
   const t = useTranslations("headDashboard");
-  const { periodStatus, deadline: due } = weeklyReport;
-  if (periodStatus !== "open" && periodStatus !== "reopened") {
-    return <span>{t("header.deadlineClosed")}</span>;
-  }
-  if (!due) return <span>{t("header.deadlineNone")}</span>;
-  const passed = due.getTime() <= now.getTime();
   const Icon = passed ? ClockAlert : Clock;
   return (
     <span
@@ -60,6 +54,24 @@ function DeadlineLine({
       : {deadline.moment}
     </span>
   );
+}
+
+function DeadlineLine({
+  weeklyReport,
+  deadline,
+  now,
+}: {
+  readonly weeklyReport: WeeklyReportReadModel;
+  readonly deadline: ShownDeadline;
+  readonly now: Date;
+}) {
+  const t = useTranslations("headDashboard");
+  const { periodStatus, deadline: due } = weeklyReport;
+  if (periodStatus !== "open" && periodStatus !== "reopened") {
+    return <span>{t("header.deadlineClosed")}</span>;
+  }
+  if (!due) return <span>{t("header.deadlineNone")}</span>;
+  return <DueDeadline deadline={deadline} passed={due.getTime() <= now.getTime()} />;
 }
 
 function ReviewNext({

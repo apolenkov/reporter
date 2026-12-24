@@ -85,8 +85,8 @@ interface CompiledHistoryData {
   readonly truncated: boolean;
 }
 
-let pendingCompiledArchive: boolean | null = null;
-let previousCompiledData: CompiledHistoryData | undefined;
+const pendingCompiledArchive = vi.fn<() => boolean | null>();
+const previousCompiledData = vi.fn<() => CompiledHistoryData | undefined>();
 
 function setRole(role: Role) {
   sessionMock.mockReturnValue({
@@ -160,6 +160,29 @@ const archivedCompiled: CompiledHistoryEntry = {
   archived: true,
 };
 
+function compiledHistoryResult(query: QueryOptions, includeArchive: unknown) {
+  const freshData = {
+    entries: includeArchive ? [currentCompiled, archivedCompiled] : [currentCompiled],
+    archiveCount: 1,
+    completedStreak: 1,
+    truncated: false,
+  };
+  if (pendingCompiledArchive() === includeArchive) {
+    const placeholder = query.placeholderData?.(previousCompiledData());
+    return {
+      data: placeholder,
+      isLoading: placeholder === undefined,
+      isError: false,
+    } as ReturnType<typeof useQuery>;
+  }
+  previousCompiledData.mockReturnValue(freshData);
+  return {
+    data: freshData,
+    isLoading: false,
+    isError: false,
+  } as ReturnType<typeof useQuery>;
+}
+
 function mockQueries() {
   const data = {
     pages: [{ items: [currentLead, archivedLead], nextCursor: null }],
@@ -219,26 +242,7 @@ function mockQueries() {
       } as ReturnType<typeof useQuery>;
     }
     if (name === "reports.compiledHistory") {
-      const freshData = {
-        entries: includeArchive ? [currentCompiled, archivedCompiled] : [currentCompiled],
-        archiveCount: 1,
-        completedStreak: 1,
-        truncated: false,
-      };
-      if (pendingCompiledArchive === includeArchive) {
-        const placeholder = query.placeholderData?.(previousCompiledData);
-        return {
-          data: placeholder,
-          isLoading: placeholder === undefined,
-          isError: false,
-        } as ReturnType<typeof useQuery>;
-      }
-      previousCompiledData = freshData;
-      return {
-        data: freshData,
-        isLoading: false,
-        isError: false,
-      } as ReturnType<typeof useQuery>;
+      return compiledHistoryResult(query, includeArchive);
     }
     throw new Error(`Unexpected query ${String(name)}`);
   });
@@ -255,8 +259,8 @@ describe("ReportsPage history archive toggle", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     navigationMock.searchParams = new URLSearchParams("tab=drafts");
-    pendingCompiledArchive = null;
-    previousCompiledData = undefined;
+    pendingCompiledArchive.mockReturnValue(null);
+    previousCompiledData.mockReturnValue(undefined);
     mockQueries();
   });
 
@@ -330,16 +334,16 @@ describe("ReportsPage history archive toggle", () => {
     const rendered = render(<ReportsPage />);
     const archiveToggle = screen.getByLabelText("Show archived reports (1)");
 
-    pendingCompiledArchive = true;
+    pendingCompiledArchive.mockReturnValue(true);
     fireEvent.click(archiveToggle);
     expect(screen.getByText("Week 19, May 4–10, 2026")).toBeInTheDocument();
     expect(screen.queryByText("Week 15, Apr 6–12, 2026")).not.toBeInTheDocument();
 
-    pendingCompiledArchive = null;
+    pendingCompiledArchive.mockReturnValue(null);
     rendered.rerender(<ReportsPage />);
     expect(screen.getByText("Week 15, Apr 6–12, 2026")).toBeInTheDocument();
 
-    pendingCompiledArchive = false;
+    pendingCompiledArchive.mockReturnValue(false);
     fireEvent.click(archiveToggle);
     expect(screen.getByText("Week 15, Apr 6–12, 2026")).toBeInTheDocument();
   });

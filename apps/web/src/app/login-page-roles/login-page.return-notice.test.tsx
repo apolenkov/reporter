@@ -98,16 +98,23 @@ describe("The reason for sign-in in a browser that was signed in", () => {
 
 describe("A sign-out posted by the browser before the page script was ready", () => {
   it.each([
-    ["forgets the mark on the plain address without a session", "", { data: null }, null],
-    ["keeps the mark with a return address", "next=%2Freports%2Fone", { data: null }, "1"],
-    ["keeps the mark with a live session", "", { data: { role: "head" } }, "1"],
+    [
+      "forgets the mark on the plain address without a session",
+      { query: "", session: { data: null }, mark: null },
+    ],
+    [
+      "keeps the mark with a return address",
+      { query: "next=%2Freports%2Fone", session: { data: null }, mark: "1" },
+    ],
+    [
+      "keeps the mark with a live session",
+      { query: "", session: { data: { role: "head" } }, mark: "1" },
+    ],
     [
       "keeps the mark until the session check answers",
-      "",
-      { data: undefined, isLoading: true },
-      "1",
+      { query: "", session: { data: undefined, isLoading: true }, mark: "1" },
     ],
-  ])("%s", async (_name, query, session, mark) => {
+  ])("%s", async (_name, { query, session, mark }) => {
     useSearchParamsMock.mockReturnValue(new URLSearchParams(query));
     sessionAnswerMock.mockReturnValue(session);
     const { LoginPageClient } = await import("./login-page.client");

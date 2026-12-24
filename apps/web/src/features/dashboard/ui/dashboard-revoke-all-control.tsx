@@ -19,17 +19,46 @@ interface DashboardRevokeAllControlProps {
   readonly onClearFailure?: (() => void) | undefined;
 }
 
-function BulkRevokeSection({
-  pending,
-  submittedCount,
-  confirming,
-  onOpen,
-}: {
+interface BulkRevokeProps {
   readonly pending: boolean;
   readonly submittedCount: number;
   readonly confirming: boolean;
   readonly onOpen: () => void;
-}) {
+}
+
+// The confirmation takes the focus; the panel stays for it to come back to.
+function BulkRevokePanel({ pending, submittedCount, confirming, onOpen }: BulkRevokeProps) {
+  const t = useTranslations("headDashboard");
+  const keepWhileConfirming = (event: Event): void => {
+    if (confirming) event.preventDefault();
+  };
+  return (
+    <PopoverContent
+      align="end"
+      aria-label={t("actions.bulkTitle")}
+      onFocusOutside={keepWhileConfirming}
+      onInteractOutside={keepWhileConfirming}
+      className="grid justify-items-start gap-2"
+    >
+      <p className="max-w-xs text-compact text-[var(--color-muted-foreground)]">
+        {t("actions.bulkWarning")}
+      </p>
+      <Button
+        type="button"
+        variant="destructive-outline"
+        size="touch"
+        className="rounded-[var(--radius)]"
+        onClick={onOpen}
+        disabled={pending}
+        data-testid="revoke-all-button"
+      >
+        {t("actions.revokeAllButton", { count: submittedCount })}
+      </Button>
+    </PopoverContent>
+  );
+}
+
+function BulkRevokeSection({ pending, submittedCount, confirming, onOpen }: BulkRevokeProps) {
   const t = useTranslations("headDashboard");
   const title = t("actions.bulkTitle");
   return (
@@ -45,49 +74,51 @@ function BulkRevokeSection({
           <Ellipsis aria-hidden="true" className="size-5" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent
-        align="end"
-        aria-label={title}
-        // The confirmation takes the focus; the panel stays for it to come back to.
-        onFocusOutside={(event) => {
-          if (confirming) event.preventDefault();
-        }}
-        onInteractOutside={(event) => {
-          if (confirming) event.preventDefault();
-        }}
-        className="grid justify-items-start gap-2"
-      >
-        <p className="max-w-xs text-compact text-[var(--color-muted-foreground)]">
-          {t("actions.bulkWarning")}
-        </p>
-        <Button
-          type="button"
-          variant="destructive-outline"
-          size="touch"
-          className="rounded-[var(--radius)]"
-          onClick={onOpen}
-          disabled={pending}
-          data-testid="revoke-all-button"
-        >
-          {t("actions.revokeAllButton", { count: submittedCount })}
-        </Button>
-      </PopoverContent>
+      <BulkRevokePanel
+        pending={pending}
+        submittedCount={submittedCount}
+        confirming={confirming}
+        onOpen={onOpen}
+      />
     </Popover>
   );
 }
 
-export function DashboardRevokeAllControl({
-  pending,
-  report,
-  submittedCount,
-  failure,
-  onRevokeAll,
-  onClearFailure,
-}: DashboardRevokeAllControlProps): JSX.Element | null {
+interface RevokeAllDialogProps {
+  readonly open: boolean;
+  readonly pending: boolean;
+  readonly submittedCount: number;
+  readonly failure: string | undefined;
+  readonly onClose: () => void;
+  readonly onConfirm: () => void;
+}
+
+function RevokeAllDialog(dialog: RevokeAllDialogProps) {
   const t = useTranslations("headDashboard");
+  const count = dialog.submittedCount;
+  return (
+    <ConfirmationDialog
+      open={dialog.open}
+      onClose={dialog.onClose}
+      onConfirm={dialog.onConfirm}
+      title={t("actions.revokeAllDialogTitle")}
+      description={t("actions.revokeAllDialogDescription", { count })}
+      confirmLabel={t("actions.revokeAllConfirm", { count })}
+      pendingLabel={t("actions.revoking")}
+      isPending={dialog.pending}
+      failure={dialog.failure}
+      variant="destructive"
+    />
+  );
+}
+
+// A sent request keeps its confirmation even when a refetch empties the list.
+export function DashboardRevokeAllControl(
+  control: DashboardRevokeAllControlProps,
+): JSX.Element | null {
+  const { pending, report, submittedCount, onRevokeAll } = control;
   const [open, setOpen] = useState(false);
   const canRevoke = Boolean(report && report.periodStatus !== "published" && submittedCount > 0);
-  // A sent request keeps its confirmation even when a refetch empties the list.
   if (!report || !(canRevoke || pending)) return null;
 
   return (
@@ -97,21 +128,17 @@ export function DashboardRevokeAllControl({
         submittedCount={submittedCount}
         confirming={open}
         onOpen={() => {
-          onClearFailure?.();
+          control.onClearFailure?.();
           setOpen(true);
         }}
       />
-      <ConfirmationDialog
+      <RevokeAllDialog
         open={open}
         onClose={() => setOpen(false)}
         onConfirm={() => onRevokeAll(report.reportId, () => setOpen(false))}
-        title={t("actions.revokeAllDialogTitle")}
-        description={t("actions.revokeAllDialogDescription", { count: submittedCount })}
-        confirmLabel={t("actions.revokeAllConfirm", { count: submittedCount })}
-        pendingLabel={t("actions.revoking")}
-        isPending={pending}
-        failure={failure}
-        variant="destructive"
+        submittedCount={submittedCount}
+        pending={pending}
+        failure={control.failure}
       />
     </>
   );

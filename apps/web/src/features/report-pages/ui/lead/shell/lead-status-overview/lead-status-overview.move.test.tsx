@@ -25,15 +25,17 @@ it.each([false, true])(
     if (phone)
       vi.stubGlobal(
         "ResizeObserver",
-        class {
-          constructor(private readonly callback: ResizeObserverCallback) {}
-          observe(target: Element) {
-            if (target.classList.contains("overview-table"))
-              this.callback([{ contentRect: { width: 375 } }] as ResizeObserverEntry[], this);
-          }
-          unobserve = vi.fn();
-          disconnect = vi.fn();
-        },
+        vi.fn(function (callback: ResizeObserverCallback) {
+          const observer: ResizeObserver = {
+            observe: (target: Element) => {
+              if (target.classList.contains("overview-table"))
+                callback([{ contentRect: { width: 375 } }] as ResizeObserverEntry[], observer);
+            },
+            unobserve: vi.fn(),
+            disconnect: vi.fn(),
+          };
+          return observer;
+        }),
       );
     const user = userEvent.setup();
     const success = vi.spyOn(toast, "success");

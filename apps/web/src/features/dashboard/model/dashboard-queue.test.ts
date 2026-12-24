@@ -262,7 +262,8 @@ describe("dashboard lead queue", () => {
       review: [draft, submitted],
       weeklyReport: queueReport([
         queueSection(draft.leadId, draft.leadName, "draft"),
-        queueSection(submitted.leadId, submitted.leadName, "submitted", {
+        queueSection(submitted.leadId, submitted.leadName, {
+          status: "submitted",
           canReview: true,
           reviews: [queueVerdict("approved", false)],
         }),
@@ -328,16 +329,16 @@ describe("dashboard lead queue", () => {
       queueReviewRow(queueLeadId(5), "Pat Approved"),
     ] as const;
     const sections = [
-      queueSection(rows[0].leadId, rows[0].leadName, "draft", {
+      queueSection(rows[0].leadId, rows[0].leadName, {
+        status: "draft",
         canReview: true,
         reviews: [queueVerdict("changes_requested")],
       }),
-      queueSection(rows[1].leadId, rows[1].leadName, "submitted", {
-        canReview: true,
-      }),
+      queueSection(rows[1].leadId, rows[1].leadName, { status: "submitted", canReview: true }),
       queueSection(rows[2].leadId, rows[2].leadName, "draft"),
       queueSection(rows[3].leadId, rows[3].leadName, "draft"),
-      queueSection(rows[4].leadId, rows[4].leadName, "submitted", {
+      queueSection(rows[4].leadId, rows[4].leadName, {
+        status: "submitted",
         canReview: true,
         reviews: [queueVerdict("approved")],
       }),
@@ -374,9 +375,7 @@ describe("dashboard lead queue", () => {
       weeklyReport: queueReport(
         [
           {
-            ...queueSection(row.leadId, row.leadName, "submitted", {
-              canReview: true,
-            }),
+            ...queueSection(row.leadId, row.leadName, { status: "submitted", canReview: true }),
             items: [
               {
                 type: "current",

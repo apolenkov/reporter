@@ -15,10 +15,11 @@ vi.mock("../../../../shared/lib/errors/client-error-reporting", () => ({
 }));
 
 const mockReplace = vi.fn();
-let searchParamsValue = new URLSearchParams();
+const defaultSearchParams = new URLSearchParams();
+const searchParamsMock = vi.fn(() => defaultSearchParams);
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: mockReplace, refresh: vi.fn() }),
-  useSearchParams: () => searchParamsValue,
+  useSearchParams: () => searchParamsMock(),
 }));
 
 vi.mock("../../../../shared/lib/trpc/trpc-context", () => ({
@@ -43,7 +44,7 @@ afterEach(() => {
   mockReplace.mockReset();
   logClientError.mockReset();
   vi.mocked(useQuery).mockReset();
-  searchParamsValue = new URLSearchParams();
+  searchParamsMock.mockReturnValue(new URLSearchParams());
 });
 
 describe("ReportsLatestPage — redirect / empty / error wiring", () => {
@@ -60,7 +61,7 @@ describe("ReportsLatestPage — redirect / empty / error wiring", () => {
   });
 
   it("PROPAGATES an incoming recovery=1 onto the resolved URL (loop guard)", () => {
-    searchParamsValue = new URLSearchParams({ recovery: "1" });
+    searchParamsMock.mockReturnValue(new URLSearchParams({ recovery: "1" }));
     vi.mocked(useQuery).mockReturnValue(makeQueryState({ data: { reportId: REPORT_ID } }));
 
     render(<ReportsLatestPage />);
@@ -71,7 +72,7 @@ describe("ReportsLatestPage — redirect / empty / error wiring", () => {
   });
 
   it("ignores a repeated recovery marker when resolving the destination", () => {
-    searchParamsValue = new URLSearchParams("recovery=1&recovery=0");
+    searchParamsMock.mockReturnValue(new URLSearchParams("recovery=1&recovery=0"));
     vi.mocked(useQuery).mockReturnValue(makeQueryState({ data: { reportId: REPORT_ID } }));
     render(<ReportsLatestPage />);
     expect(mockReplace).toHaveBeenCalledWith(`/reports/${REPORT_ID}?source=status&recovery=0`, {

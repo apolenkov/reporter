@@ -179,6 +179,32 @@ function PanelActions({ unsaved }: PanelPartProps) {
   );
 }
 
+function PanelIntro({
+  unsaved,
+  titleId,
+  titleRef,
+}: PanelPartProps & {
+  readonly titleId: string;
+  readonly titleRef: RefObject<HTMLHeadingElement | null>;
+}) {
+  const t = useTranslations("leadShell");
+  return (
+    <>
+      <h2
+        id={titleId}
+        ref={titleRef}
+        tabIndex={-1}
+        className="text-sm font-semibold text-[var(--color-foreground)]"
+      >
+        {t("unsavedEdits.title", { count: unsaved.entries.length })}
+      </h2>
+      <p role="alert" className="text-sm text-[var(--color-foreground)]">
+        {t(RELOAD_TEXT[unsaved.reload])}
+      </p>
+    </>
+  );
+}
+
 /** The author's edits that a newer version of the section replaced. */
 export function UnsavedEditsPanel({ unsaved }: PanelPartProps): JSX.Element {
   const t = useTranslations("leadShell");
@@ -195,17 +221,7 @@ export function UnsavedEditsPanel({ unsaved }: PanelPartProps): JSX.Element {
       aria-labelledby={titleId}
       className="space-y-3 rounded-[var(--radius)] border border-[var(--color-status-at-risk-border)] bg-[var(--color-card)] p-4"
     >
-      <h2
-        id={titleId}
-        ref={titleRef}
-        tabIndex={-1}
-        className="text-sm font-semibold text-[var(--color-foreground)]"
-      >
-        {t("unsavedEdits.title", { count: unsaved.entries.length })}
-      </h2>
-      <p role="alert" className="text-sm text-[var(--color-foreground)]">
-        {t(RELOAD_TEXT[unsaved.reload])}
-      </p>
+      <PanelIntro unsaved={unsaved} titleId={titleId} titleRef={titleRef} />
       <EditList unsaved={unsaved} titleRef={titleRef} />
       <PanelActions unsaved={unsaved} />
       {leaveDialog}

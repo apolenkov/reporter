@@ -11,12 +11,12 @@ vi.mock("sonner", () => ({
 // Mutable so a test can drive the addressed-route path (`/reporter/report/<id>`),
 // which makes LeadSlidesClient resolve inReportMode=true. Vitest allows
 // `mock`-prefixed outer vars inside a hoisted vi.mock factory.
-let mockPathname = "/reporter/report";
+const mockRoute = { pathname: "/reporter/report" };
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
-  usePathname: () => mockPathname,
+  usePathname: () => mockRoute.pathname,
 }));
 
 beforeEach(() => {
@@ -28,24 +28,22 @@ afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.clearAllMocks();
-  mockPathname = "/reporter/report";
+  mockRoute.pathname = "/reporter/report";
 });
 
 describe("LeadForm mutation wiring — fill-from, toolbar & reopen", () => {
   it("keeps edit-mode completion actions in the header when its observer exits", async () => {
-    let notify: IntersectionObserverCallback = (_entries, _observer) => undefined;
-    class Observer {
-      constructor(callback: IntersectionObserverCallback) {
-        notify = callback;
-      }
-      observe = vi.fn();
-      disconnect = vi.fn();
-      unobserve = vi.fn();
-      takeRecords = () => [];
-      root = null;
-      rootMargin = "0px";
-      thresholds = [0];
-    }
+    const Observer = vi.fn<(callback: IntersectionObserverCallback) => object>(function () {
+      return {
+        observe: vi.fn(),
+        disconnect: vi.fn(),
+        unobserve: vi.fn(),
+        takeRecords: () => [],
+        root: null,
+        rootMargin: "0px",
+        thresholds: [0],
+      };
+    });
     vi.stubGlobal("IntersectionObserver", Observer);
     const { Wrapper } = buildHarness();
     render(
@@ -57,7 +55,10 @@ describe("LeadForm mutation wiring — fill-from, toolbar & reopen", () => {
 
     expect(screen.getByRole("group", { name: "Header completion actions" })).toBeInTheDocument();
     act(() =>
-      notify([{ isIntersecting: false } as IntersectionObserverEntry], {} as IntersectionObserver),
+      Observer.mock.calls.at(-1)?.[0](
+        [{ isIntersecting: false } as IntersectionObserverEntry],
+        {} as IntersectionObserver,
+      ),
     );
     const header = screen.getByRole("group", {
       name: "Header completion actions",

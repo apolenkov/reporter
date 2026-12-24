@@ -16,11 +16,11 @@ vi.mock("sonner", () => ({
 
 const replace = vi.fn();
 const push = vi.fn();
-let mockSearchParams = new URLSearchParams();
+const mockRoute = { searchParams: new URLSearchParams() };
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace, push }),
-  useSearchParams: () => mockSearchParams,
+  useSearchParams: () => mockRoute.searchParams,
   usePathname: () => "/reporter/report",
 }));
 
@@ -202,7 +202,7 @@ describe("LeadForm — addressable URLs", () => {
   beforeEach(() => {
     replace.mockReset();
     push.mockReset();
-    mockSearchParams = new URLSearchParams();
+    mockRoute.searchParams = new URLSearchParams();
   });
 
   afterEach(() => {
@@ -222,7 +222,7 @@ describe("LeadForm — addressable URLs", () => {
   });
 
   it("preserves authorId while resolving the bare route", async () => {
-    mockSearchParams = new URLSearchParams({ authorId: "author_9" });
+    mockRoute.searchParams = new URLSearchParams({ authorId: "author_9" });
     const proxy = buildHarness({});
     render(
       <Wrapper proxy={proxy}>
@@ -237,7 +237,7 @@ describe("LeadForm — addressable URLs", () => {
   });
 
   it("preserves a feedback deep link while resolving the bare route", async () => {
-    mockSearchParams = new URLSearchParams({
+    mockRoute.searchParams = new URLSearchParams({
       feedback: "feedback_123",
       feedbackUrl: "/reporter/report",
       agentationSession: "session_123",

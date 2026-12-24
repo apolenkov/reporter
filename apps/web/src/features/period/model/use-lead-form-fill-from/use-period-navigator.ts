@@ -107,12 +107,20 @@ function useNavigateTo(urlBuilder: ((periodId: string) => string) | undefined) {
   );
 }
 
+interface PeriodSelectionState {
+  readonly currentIndex: number;
+  readonly selectedPeriod: ReportPeriod | undefined;
+  readonly options: readonly PeriodListboxOption[];
+  readonly hasPrev: boolean;
+  readonly hasNext: boolean;
+}
+
 // Periods are ordered newest-first, so "previous" walks up the index.
 function usePeriodSelection({
   periods,
   currentPeriodId,
   selectedSubmitted,
-}: Omit<PeriodNavigatorArgs, "urlBuilder">) {
+}: Omit<PeriodNavigatorArgs, "urlBuilder">): PeriodSelectionState {
   const pathReportId = usePathReportId(currentPeriodId);
 
   const currentIndex = useMemo(() => {
@@ -137,28 +145,11 @@ function usePeriodSelection({
   };
 }
 
-// Period state for PeriodNavigator: which period is addressed, the listbox
-// option models, and the two ways a neighbouring period is reached.
-export function usePeriodNavigator({
-  periods,
-  currentPeriodId,
-  urlBuilder,
-  selectedSubmitted,
-}: PeriodNavigatorArgs): {
-  selection: PeriodNavigatorSelection;
-  listbox: PeriodListboxNav;
-} {
-  // per-instance scoped listbox/option ids, so two navigators on one page
-  // never collide on the DOM ids that aria-controls / aria-activedescendant
-  // reference (see usePeriodListboxNav).
-  const instanceId = useId();
-  const { currentIndex, selectedPeriod, options, hasPrev, hasNext } = usePeriodSelection({
-    periods,
-    currentPeriodId,
-    selectedSubmitted,
-  });
-  const navigateTo = useNavigateTo(urlBuilder);
-
+function neighbourNavigation(
+  periods: readonly ReportPeriod[],
+  { currentIndex, hasPrev, hasNext }: PeriodSelectionState,
+  navigateTo: (periodId: string) => void,
+) {
   function goPrev() {
     const prev = periods.at(currentIndex + 1);
     if (hasPrev && prev) navigateTo(prev.id);
@@ -169,6 +160,30 @@ export function usePeriodNavigator({
     if (hasNext && next) navigateTo(next.id);
   }
 
+  return { goPrev, goNext };
+}
+
+interface PeriodNavigatorState {
+  selection: PeriodNavigatorSelection;
+  listbox: PeriodListboxNav;
+}
+
+// Period state for PeriodNavigator: which period is addressed, the listbox
+// option models, and the two ways a neighbouring period is reached.
+export function usePeriodNavigator({
+  periods,
+  currentPeriodId,
+  urlBuilder,
+  selectedSubmitted,
+}: PeriodNavigatorArgs): PeriodNavigatorState {
+  // per-instance scoped listbox/option ids, so two navigators on one page
+  // never collide on the DOM ids that aria-controls / aria-activedescendant
+  // reference (see usePeriodListboxNav).
+  const instanceId = useId();
+  const state = usePeriodSelection({ periods, currentPeriodId, selectedSubmitted });
+  const { currentIndex, selectedPeriod, options, hasPrev, hasNext } = state;
+  const navigateTo = useNavigateTo(urlBuilder);
+  const { goPrev, goNext } = neighbourNavigation(periods, state, navigateTo);
   const listbox = usePeriodListboxNav({
     instanceId,
     currentIndex,

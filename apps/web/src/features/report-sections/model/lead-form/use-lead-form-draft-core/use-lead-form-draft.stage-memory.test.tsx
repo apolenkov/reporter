@@ -9,7 +9,7 @@ import type {
   LeadFormDraftSaveInput,
   LeadFormWritePort,
 } from "../lead-form-write-port/lead-form-write-port";
-import { InMemoryLeadFormWriteAdapter } from "../lead-form-write-port/lead-form-write-port.in-memory";
+import { createInMemoryLeadFormWriteAdapter } from "../lead-form-write-port/lead-form-write-port.in-memory";
 import { useLeadFormDraftCore } from "./use-lead-form-draft-core";
 
 const SECTION = "11111111-1111-4111-8111-111111111111";
@@ -80,7 +80,7 @@ function renderCore(
   generation: LeadFormGeneration = `${REPORT}:${SECTION}`,
   section = makeSection(),
 ) {
-  const writePort = new InMemoryLeadFormWriteAdapter({
+  const writePort = createInMemoryLeadFormWriteAdapter({
     saveDraft,
     submit: () => Promise.reject(new Error("Unexpected submit")),
   });

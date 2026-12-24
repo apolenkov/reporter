@@ -60,51 +60,66 @@ function MenuIdentity({
 // from the Menu button below it.
 const MENU_TITLE = "menu.title";
 
-function QuietTriggers({
-  userName,
-  open,
-  onOpen,
-}: {
+interface QuietTriggersProps {
   readonly userName: string;
   readonly open: boolean;
   readonly onOpen: (event: MouseEvent<HTMLButtonElement>) => void;
-}) {
+}
+
+type QuietTriggerProps = Pick<QuietTriggersProps, "open" | "onOpen"> & {
+  // Until the page script works the press would be lost.
+  readonly disabled: boolean;
+};
+
+function IdentityTrigger({
+  userName,
+  open,
+  onOpen,
+  disabled,
+}: QuietTriggerProps & { readonly userName: string }) {
   const t = useTranslations("nav");
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      className="hidden min-h-11 min-w-0 items-center gap-1.5 rounded-sm px-2 text-compact font-medium text-[var(--color-muted-foreground)] hover:text-[var(--color-foreground)] xl:inline-flex"
+      aria-haspopup="dialog"
+      aria-expanded={open}
+      data-testid="nav-identity"
+      onClick={onOpen}
+    >
+      <span className="truncate">{shortNameFromName(userName)}</span>
+      <span className="sr-only">{` — ${t(MENU_TITLE)}`}</span>
+      <Ellipsis size={18} className="shrink-0" aria-hidden="true" data-testid="nav-identity-more" />
+    </button>
+  );
+}
+
+function QuietMenuButton({ open, onOpen, disabled }: QuietTriggerProps) {
+  const t = useTranslations("nav");
+  return (
+    <HintTooltip content={t(MENU_TITLE)} openOnClick={false}>
+      <button
+        type="button"
+        disabled={disabled}
+        className="inline-flex size-11 shrink-0 items-center justify-center rounded-sm text-[var(--color-foreground)] xl:hidden"
+        aria-label={t("menu.open")}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        onClick={onOpen}
+      >
+        <Menu size={20} aria-hidden="true" />
+      </button>
+    </HintTooltip>
+  );
+}
+
+function QuietTriggers({ userName, open, onOpen }: QuietTriggersProps) {
   const hydrated = useHydratedClient();
   return (
     <>
-      <button
-        type="button"
-        // Until the page script works the press would be lost.
-        disabled={!hydrated}
-        className="hidden min-h-11 min-w-0 items-center gap-1.5 rounded-sm px-2 text-compact font-medium text-[var(--color-muted-foreground)] hover:text-[var(--color-foreground)] xl:inline-flex"
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        data-testid="nav-identity"
-        onClick={onOpen}
-      >
-        <span className="truncate">{shortNameFromName(userName)}</span>
-        <span className="sr-only">{` — ${t(MENU_TITLE)}`}</span>
-        <Ellipsis
-          size={18}
-          className="shrink-0"
-          aria-hidden="true"
-          data-testid="nav-identity-more"
-        />
-      </button>
-      <HintTooltip content={t(MENU_TITLE)} openOnClick={false}>
-        <button
-          type="button"
-          disabled={!hydrated}
-          className="inline-flex size-11 shrink-0 items-center justify-center rounded-sm text-[var(--color-foreground)] xl:hidden"
-          aria-label={t("menu.open")}
-          aria-haspopup="dialog"
-          aria-expanded={open}
-          onClick={onOpen}
-        >
-          <Menu size={20} aria-hidden="true" />
-        </button>
-      </HintTooltip>
+      <IdentityTrigger userName={userName} open={open} onOpen={onOpen} disabled={!hydrated} />
+      <QuietMenuButton open={open} onOpen={onOpen} disabled={!hydrated} />
     </>
   );
 }
@@ -125,63 +140,99 @@ function DefaultTrigger() {
   );
 }
 
+function useMenuState() {
+  const [open, setOpen] = useState(false);
+  const quickJumpRef = useRef(false);
+  // Set only by the quiet triggers: the sheet knows a single trigger of its own.
+  const openerRef = useRef<HTMLButtonElement | null>(null);
+  return {
+    open,
+    setOpen,
+    openFrom: (event: MouseEvent<HTMLButtonElement>) => {
+      openerRef.current = event.currentTarget;
+      setOpen(true);
+    },
+    restoreFocus: (event: Event) => {
+      if (openerRef.current !== null) {
+        event.preventDefault();
+        openerRef.current.focus();
+      }
+      // Opened once the menu gives focus back, so the palette returns it there too.
+      if (quickJumpRef.current) requestQuickJump();
+      quickJumpRef.current = false;
+    },
+    openQuickJump: () => {
+      quickJumpRef.current = true;
+      setOpen(false);
+    },
+  };
+}
+
+function MenuFooter() {
+  return (
+    <div className="mt-auto flex w-full flex-col items-start gap-3 border-t border-[var(--color-border)] px-4 pt-4">
+      <ThemeGroup />
+      <LocaleSwitcher />
+      <NavLogoutButton labelled />
+    </div>
+  );
+}
+
+interface MenuContentProps {
+  readonly links: readonly ActiveNavLink[];
+  readonly identity: Omit<MobileNavProps, "links" | "appearance">;
+  readonly onCloseAutoFocus: (event: Event) => void;
+  readonly onQuickJump: () => void;
+  readonly onNavigate: () => void;
+}
+
+function MenuContent({
+  links,
+  identity,
+  onCloseAutoFocus,
+  onQuickJump,
+  onNavigate,
+}: MenuContentProps) {
+  const t = useTranslations("nav");
+  return (
+    <SheetContent
+      side="right"
+      className="w-80 max-w-[calc(100vw-2rem)] pb-4"
+      aria-describedby={undefined}
+      onCloseAutoFocus={onCloseAutoFocus}
+    >
+      <SheetHeader className="border-b border-[var(--color-border)]">
+        <SheetTitle>{t(MENU_TITLE)}</SheetTitle>
+      </SheetHeader>
+      <MenuIdentity {...identity} />
+      <QuickJumpNavEntry variant="menu" onOpen={onQuickJump} />
+      <MobileNavLinks links={links} onNavigate={onNavigate} />
+      <MenuFooter />
+    </SheetContent>
+  );
+}
+
 export function MobileNav({
   links,
   appearance = "default",
   ...identity
 }: MobileNavProps): JSX.Element {
-  const t = useTranslations("nav");
-  const [open, setOpen] = useState(false);
-  const quickJumpRef = useRef(false);
-  // Set only by the quiet triggers: the sheet knows a single trigger of its own.
-  const openerRef = useRef<HTMLButtonElement | null>(null);
+  const menu = useMenuState();
 
   return (
-    <Sheet open={open} onOpenChange={setOpen}>
+    <Sheet open={menu.open} onOpenChange={menu.setOpen}>
       {appearance === "quiet" ? (
-        <QuietTriggers
-          userName={identity.userName}
-          open={open}
-          onOpen={(event) => {
-            openerRef.current = event.currentTarget;
-            setOpen(true);
-          }}
-        />
+        <QuietTriggers userName={identity.userName} open={menu.open} onOpen={menu.openFrom} />
       ) : (
         <DefaultTrigger />
       )}
-      <SheetContent
-        side="right"
-        className="w-80 max-w-[calc(100vw-2rem)] pb-4"
-        aria-describedby={undefined}
-        onCloseAutoFocus={(event) => {
-          if (openerRef.current !== null) {
-            event.preventDefault();
-            openerRef.current.focus();
-          }
-          // Opened once the menu gives focus back, so the palette returns it there too.
-          if (quickJumpRef.current) requestQuickJump();
-          quickJumpRef.current = false;
-        }}
-      >
-        <SheetHeader className="border-b border-[var(--color-border)]">
-          <SheetTitle>{t(MENU_TITLE)}</SheetTitle>
-        </SheetHeader>
-        <MenuIdentity {...identity} />
-        <QuickJumpNavEntry
-          variant="menu"
-          onOpen={() => {
-            quickJumpRef.current = true;
-            setOpen(false);
-          }}
-        />
-        <MobileNavLinks links={links} onNavigate={() => setOpen(false)} />
-        <div className="mt-auto flex w-full flex-col items-start gap-3 border-t border-[var(--color-border)] px-4 pt-4">
-          <ThemeGroup />
-          <LocaleSwitcher />
-          <NavLogoutButton labelled />
-        </div>
-      </SheetContent>
+      <MenuContent
+        links={links}
+        identity={identity}
+        onCloseAutoFocus={menu.restoreFocus}
+        onQuickJump={menu.openQuickJump}
+        onNavigate={() => menu.setOpen(false)}
+      />
     </Sheet>
   );
 }

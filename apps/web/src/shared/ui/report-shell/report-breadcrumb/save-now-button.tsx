@@ -54,60 +54,61 @@ function deriveSaveView(state: SaveState, isSaving: boolean, showSaved: boolean)
   return { ariaLabelKey: "saveNow.saveAria", labelKey: "saveNow.save", icon: <DiscIcon /> };
 }
 
+// The pending revert timer; cancelled on demand and when the button unmounts.
+function useRevertTimer() {
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const cancel = useCallback(() => {
+    if (timerRef.current !== null) {
+      clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+  }, []);
+  useEffect(() => cancel, [cancel]);
+  return { timerRef, cancel };
+}
+
 // Post-success flash: true for SAVED_REVERT_MS after a save lands, and dropped
 // the moment autosave leaves "saved" (new edit → pending, failed save → error)
 // rather than waiting out the timer, which would strand a stale green check.
 function useSavedFlash(state: SaveState, isInFlight: boolean, onFlashEnd?: () => void): boolean {
   const [showSaved, setShowSaved] = useReducer((_current: boolean, next: boolean) => next, false);
-  const revertTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const { timerRef: revertTimerRef, cancel: cancelRevert } = useRevertTimer();
 
   useEffect(() => {
-    if (state === "saved" && !isInFlight) {
-      setShowSaved(true);
-      if (revertTimerRef.current !== null) {
-        clearTimeout(revertTimerRef.current);
-      }
-      revertTimerRef.current = setTimeout(() => {
-        onFlashEnd?.();
-        setShowSaved(false);
-        revertTimerRef.current = null;
-      }, SAVED_REVERT_MS);
-    } else if (state !== "saved") {
+    const landed = state === "saved" && !isInFlight;
+    // "saved" with a request still in flight leaves the flash as it is.
+    if (!landed && state === "saved") return;
+    setShowSaved(landed);
+    cancelRevert();
+    if (!landed) return;
+    revertTimerRef.current = setTimeout(() => {
+      onFlashEnd?.();
       setShowSaved(false);
-      if (revertTimerRef.current !== null) {
-        clearTimeout(revertTimerRef.current);
-        revertTimerRef.current = null;
-      }
-    }
-  }, [state, isInFlight, onFlashEnd]);
-
-  useEffect(() => {
-    return () => {
-      if (revertTimerRef.current !== null) {
-        clearTimeout(revertTimerRef.current);
-      }
-    };
-  }, []);
+      revertTimerRef.current = null;
+    }, SAVED_REVERT_MS);
+  }, [state, isInFlight, onFlashEnd, revertTimerRef, cancelRevert]);
 
   return showSaved;
 }
 
-export function SaveNowButton({
-  autosave,
-  retryOnly = false,
-  disabled = false,
-  onFocusedRetryHidden,
-}: SaveNowButtonProps): JSX.Element | null {
-  const t = useTranslations("leadHeader");
-  const { state, isInFlight, forceSave } = autosave;
+// Keeps Retry shown from a failure until that attempt has settled.
+function useRetryLatch(state: SaveState, isInFlight: boolean) {
   const [retryActive, setRetryActive] = useReducer(
     (_current: boolean, next: boolean) => next,
     state === "error",
   );
   const endRetry = useCallback(() => setRetryActive(false), []);
-  const showSaved = useSavedFlash(state, isInFlight, endRetry);
+  if (state === "error" && !retryActive) {
+    setRetryActive(true);
+  } else if (retryActive && state !== "error" && state !== "saved" && !isInFlight) {
+    setRetryActive(false);
+  }
+  return { retryActive, endRetry };
+}
+
+function useFocusedRemovalRef(onFocusedRetryHidden: (() => void) | undefined) {
   const buttonRef = useRef<HTMLButtonElement | null>(null);
-  const setButtonRef = useCallback(
+  return useCallback(
     (button: HTMLButtonElement | null) => {
       // Ref detachment runs before removal, while the focused node still exists.
       if (
@@ -121,13 +122,46 @@ export function SaveNowButton({
     },
     [onFocusedRetryHidden],
   );
+}
 
-  if (state === "error" && !retryActive) {
-    setRetryActive(true);
-  } else if (retryActive && state !== "error" && state !== "saved" && !isInFlight) {
-    setRetryActive(false);
-  }
+interface SaveViewButtonProps {
+  readonly buttonRef: (button: HTMLButtonElement | null) => void;
+  readonly view: SaveViewKeys;
+  readonly isSaving: boolean;
+  readonly isEnabled: boolean;
+  readonly onClick: () => void;
+}
 
+function SaveViewButton({ buttonRef, view, isSaving, isEnabled, onClick }: SaveViewButtonProps) {
+  const t = useTranslations("leadHeader");
+  return (
+    <Button
+      ref={buttonRef}
+      type="button"
+      variant={isSaving ? "default" : "outline"}
+      size="sm"
+      className="min-w-[6.5rem] aria-busy:aria-disabled:opacity-100"
+      disabled={!isEnabled && !isSaving}
+      busy={isSaving}
+      onClick={onClick}
+      aria-label={t(view.ariaLabelKey)}
+    >
+      {view.icon}
+      <span>{t(view.labelKey)}</span>
+    </Button>
+  );
+}
+
+export function SaveNowButton({
+  autosave,
+  retryOnly = false,
+  disabled = false,
+  onFocusedRetryHidden,
+}: SaveNowButtonProps): JSX.Element | null {
+  const { state, isInFlight, forceSave } = autosave;
+  const { retryActive, endRetry } = useRetryLatch(state, isInFlight);
+  const showSaved = useSavedFlash(state, isInFlight, endRetry);
+  const setButtonRef = useFocusedRemovalRef(onFocusedRetryHidden);
   const isSaving = isInFlight;
   const isEnabled = (state === "pending" || state === "error") && !isSaving && !disabled;
 
@@ -136,27 +170,16 @@ export function SaveNowButton({
     void forceSave();
   }
 
-  const { ariaLabelKey, labelKey, icon } = deriveSaveView(state, isSaving, showSaved);
-  const ariaLabel = t(ariaLabelKey);
-  const label = t(labelKey);
-
   if (retryOnly && state !== "error" && !retryActive) return null;
 
   return (
-    <Button
-      ref={setButtonRef}
-      type="button"
-      variant={isSaving ? "default" : "outline"}
-      size="sm"
-      className="min-w-[6.5rem] aria-busy:aria-disabled:opacity-100"
-      disabled={!isEnabled && !isSaving}
-      busy={isSaving}
+    <SaveViewButton
+      buttonRef={setButtonRef}
+      view={deriveSaveView(state, isSaving, showSaved)}
+      isSaving={isSaving}
+      isEnabled={isEnabled}
       onClick={handleClick}
-      aria-label={ariaLabel}
-    >
-      {icon}
-      <span>{label}</span>
-    </Button>
+    />
   );
 }
 

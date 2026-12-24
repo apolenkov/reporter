@@ -18,43 +18,59 @@ interface RequestChangesButtonProps {
   readonly onMutated: () => void;
 }
 
+function useChangesRequested(leadName: string, onMutated: () => void) {
+  const t = useTranslations("headDashboard");
+  const trpc = useTRPC();
+  const queryClient = useQueryClient();
+  return () => {
+    toast.success(t("actions.changesRequestedToast", { name: leadName.replace(/\.$/u, "") }));
+    invalidateReview(queryClient, trpc);
+    onMutated();
+  };
+}
+
+function RequestChangesTrigger({
+  leadName,
+  onClick,
+}: {
+  readonly leadName: string;
+  readonly onClick: () => void;
+}) {
+  const t = useTranslations("headDashboard");
+  return (
+    <Button
+      type="button"
+      variant="destructive-outline"
+      size="touch"
+      className="rounded-[var(--radius)]"
+      onClick={onClick}
+      aria-label={t("actions.requestChangesAria", { name: leadName })}
+    >
+      <MessageSquareWarning aria-hidden="true" className="size-4" />
+      {t("actions.requestChanges")}
+    </Button>
+  );
+}
+
 export function RequestChangesButton({
   reportSectionId,
   version,
   leadName,
   onMutated,
 }: RequestChangesButtonProps): JSX.Element {
-  const t = useTranslations("headDashboard");
-  const trpc = useTRPC();
-  const queryClient = useQueryClient();
+  const onRequested = useChangesRequested(leadName, onMutated);
   const [open, setOpen] = useState(false);
 
   return (
     <>
-      <Button
-        type="button"
-        variant="destructive-outline"
-        size="touch"
-        className="rounded-[var(--radius)]"
-        onClick={() => setOpen(true)}
-        aria-label={t("actions.requestChangesAria", { name: leadName })}
-      >
-        <MessageSquareWarning aria-hidden="true" className="size-4" />
-        {t("actions.requestChanges")}
-      </Button>
+      <RequestChangesTrigger leadName={leadName} onClick={() => setOpen(true)} />
       {open ? (
         <RequestChangesDialog
           reportSectionId={reportSectionId}
           version={version}
           subjectName={leadName}
           onClose={() => setOpen(false)}
-          onRequested={() => {
-            toast.success(
-              t("actions.changesRequestedToast", { name: leadName.replace(/\.$/u, "") }),
-            );
-            invalidateReview(queryClient, trpc);
-            onMutated();
-          }}
+          onRequested={onRequested}
         />
       ) : null}
     </>

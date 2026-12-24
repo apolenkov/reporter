@@ -30,6 +30,13 @@ function PrintReportTitle({ title }: { readonly title: string }) {
   );
 }
 
+// A blank organization name counts as none.
+function headerTitle(organizationName: string | undefined, locale: AppLocale): string {
+  const name = organizationName?.trim();
+  if (name !== undefined && name !== "") return name;
+  return createTranslatorFor(locale, "sitePrint")("headerTitle");
+}
+
 export function PrintReportHeader({
   periodLabel,
   submissionSummary,
@@ -41,8 +48,7 @@ export function PrintReportHeader({
   readonly organizationName?: string | undefined;
   readonly locale?: AppLocale;
 }): JSX.Element {
-  const t = createTranslatorFor(locale, "sitePrint");
-  const title = organizationName?.trim() || t("headerTitle");
+  const title = headerTitle(organizationName, locale);
   return (
     <header
       style={{

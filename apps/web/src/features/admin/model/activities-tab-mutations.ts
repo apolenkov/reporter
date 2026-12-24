@@ -17,35 +17,13 @@ interface ActivityMutations {
   readonly archiveMut: TRPCMutationResult<TRPCProxy["projectActivity"]["archive"]>;
 }
 
-export function useActivityMutations(onSaved: () => void): ActivityMutations {
+function useArchiveActivityMutation(
+  invalidateList: () => Promise<void>,
+  refusal: ReturnType<typeof useRecordChangedRefusal>,
+): ActivityMutations["archiveMut"] {
   const t = useTranslations("adminCore");
   const trpc = useTRPC();
-  const qc = useQueryClient();
-
-  const invalidateList = () => qc.invalidateQueries(trpc.projectActivity.list.pathFilter());
-  const refusal = useRecordChangedRefusal(invalidateList);
-
-  const createMut = useMutation(
-    trpc.projectActivity.create.mutationOptions({
-      onSuccess: async () => {
-        await invalidateList();
-        toast.success(t("activities.toastSaved"));
-        onSaved();
-      },
-    }),
-  );
-
-  const updateMut = useMutation(
-    trpc.projectActivity.update.mutationOptions({
-      onSuccess: async () => {
-        await invalidateList();
-        toast.success(t("activities.toastSaved"));
-        onSaved();
-      },
-    }),
-  );
-
-  const archiveMut = useMutation(
+  return useMutation(
     trpc.projectActivity.archive.mutationOptions({
       onSuccess: async (_data, variables) => {
         await invalidateList();
@@ -60,6 +38,25 @@ export function useActivityMutations(onSaved: () => void): ActivityMutations {
         )(error),
     }),
   );
+}
+
+export function useActivityMutations(onSaved: () => void): ActivityMutations {
+  const t = useTranslations("adminCore");
+  const trpc = useTRPC();
+  const qc = useQueryClient();
+
+  const invalidateList = () => qc.invalidateQueries(trpc.projectActivity.list.pathFilter());
+  const refusal = useRecordChangedRefusal(invalidateList);
+
+  const onSuccess = async () => {
+    await invalidateList();
+    toast.success(t("activities.toastSaved"));
+    onSaved();
+  };
+
+  const createMut = useMutation(trpc.projectActivity.create.mutationOptions({ onSuccess }));
+  const updateMut = useMutation(trpc.projectActivity.update.mutationOptions({ onSuccess }));
+  const archiveMut = useArchiveActivityMutation(invalidateList, refusal);
 
   return { createMut, updateMut, archiveMut };
 }
