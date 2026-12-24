@@ -1,7 +1,13 @@
 import type { AppLocale } from "../../../../i18n/config";
 import { createTranslatorFor } from "../../../../i18n/translate";
 import type { CrossAuthorContentRow } from "../../../report-sections";
-import { type GridColumnKey, type GridRow, itemToneEntry, sortStageNames } from "./slide-grid-rows";
+import {
+  type GridColumnKey,
+  type GridRow,
+  itemToneEntry,
+  rowProse,
+  sortStageNames,
+} from "./slide-grid-rows";
 
 export interface ForeignGridRow {
   readonly row: GridRow;
@@ -54,6 +60,7 @@ const toForeignRiskRow =
         tone: blocked ? "blocked" : "at-risk",
         hoverLabel: blocked ? tCommon("statuses.blocked") : tCommon("statuses.atRisk"),
         ...(details.length === 0 ? {} : { details }),
+        ...rowProse(risk.impact, risk.mitigation),
         stageNames: sortStageNames(risk.stageNames),
       },
     };
@@ -76,6 +83,7 @@ const toForeignDecisionRow =
         ...(impact.length === 0
           ? {}
           : { details: [{ label: tSlides("rows.detailImpact"), text: impact }] }),
+        ...rowProse(impact),
         stageNames: sortStageNames(decision.stageNames),
       },
     };

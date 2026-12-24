@@ -58,7 +58,22 @@ export interface GridRow {
   // Supporting prose stays out of the compact card and appears in full-text disclosure.
   readonly details?: readonly GridRowDetail[];
   readonly stageNames: readonly string[];
+  // The author's own priority; a co-owner's row never carries it.
+  readonly rank?: number;
+  readonly impact?: string;
+  readonly mitigation?: string;
   readonly editableRef?: GridRowEditableRef;
+}
+
+/** The trimmed prose of a risk or decision, without the fields left blank. */
+export function rowProse(
+  impact: string | null | undefined,
+  mitigation?: string | null,
+): Pick<GridRow, "impact" | "mitigation"> {
+  return {
+    ...(hasText(impact) ? { impact: impact.trim() } : {}),
+    ...(hasText(mitigation) ? { mitigation: mitigation.trim() } : {}),
+  };
 }
 
 export interface GridColumns {
@@ -147,6 +162,7 @@ export function buildOwnItemRow(item: OwnItem, { owner, index, locale }: RowCont
     authorId: owner.id,
     tone,
     hoverLabel,
+    ...(item.priorityRank == null ? {} : { rank: item.priorityRank }),
     stageNames: sortStageNames(item.stageNames),
     ...editableRef("item", item.stableId),
   };
@@ -171,6 +187,7 @@ export function buildOwnRiskRow(risk: OwnRisk, { owner, index, locale }: RowCont
     tone: blocked ? "blocked" : "at-risk",
     hoverLabel: blocked ? tCommon("statuses.blocked") : tCommon("statuses.atRisk"),
     ...(details.length === 0 ? {} : { details }),
+    ...rowProse(risk.impact, risk.mitigation),
     stageNames: sortStageNames(risk.stageNames),
     ...editableRef("risk", risk.stableId),
   };
@@ -192,6 +209,7 @@ export function buildOwnDecisionRow(
     tone: "note",
     hoverLabel: tSlides("rows.toneDecision"),
     ...(details.length === 0 ? {} : { details }),
+    ...rowProse(decision.impact),
     stageNames: sortStageNames(decision.stageNames),
     ...editableRef("decision", decision.stableId),
   };
