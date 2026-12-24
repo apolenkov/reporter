@@ -94,7 +94,7 @@ per wave before the merge and aims at 10 minutes. Coverage, every browser
 scenario, PDF, images and speed run
 [before a release](docs/operations.md#full-run-before-a-release)
 ([ADR 0032](docs/adr/0032-each-check-runs-in-one-place.md)).
-[CI](.github/workflows/ci.yml) is a backup on manual dispatch and is not started.
+[CI](.github/workflows/ci.yml) is a backup, started only by hand.
 The local hooks are described in [lefthook.yml](lefthook.yml).
 
 | Check                                                           | Command                                              | Where it runs                                                                                                                 |
@@ -111,13 +111,13 @@ The local hooks are described in [lefthook.yml](lefthook.yml).
 | OpenSpec requirements validation                                | `pnpm spec:check`                                    | `check:push`, `check:full`                                                                                                    |
 | Git snapshot and reachable history, Gitleaks with masked values | `pnpm scan:secrets`                                  | `check:full`; new commits in `check:push`                                                                                     |
 | Dependency audit                                                | `pnpm audit:dependencies`                            | `check:full`                                                                                                                  |
-| Browser scenarios, four parallel shards                         | `pnpm test:e2e`                                      | Changed screens before the merge, all before a release; CI `browser-e2e` as backup                                            |
+| Browser scenarios, one after another; four shards in CI         | `pnpm test:e2e`                                      | Changed screens before the merge, all before a release; CI `browser-e2e` as backup                                            |
 | PDF export through the real renderer                            | `pnpm test:e2e-pdf`                                  | Before a release; CI `browser-e2e` as backup                                                                                  |
 | Commit message format                                           | `pnpm exec commitlint --edit`                        | Lefthook `commit-msg`                                                                                                         |
 | Application build                                               | `pnpm build`                                         | Full run (`pnpm check:full`)                                                                                                  |
 | Four release images, not published                              | `pnpm images:build --no-push`                        | Before a release; CI `production-build` as backup                                                                             |
 | Mutation tests of period transitions and the status rule, 100%  | `pnpm test:mutation`                                 | By hand, Stryker configs of the [API](apps/api/stryker.config.json) and [shared package](packages/shared/stryker.config.json) |
-| Static analysis of JavaScript and TypeScript                    | [CodeQL](.github/workflows/codeql.yml)               | Manual run (`gh workflow run codeql.yml`)                                                                                     |
+| Static analysis of JavaScript and TypeScript                    | [CodeQL](.github/workflows/codeql.yml)               | Switched off in GitHub; `gh workflow enable codeql.yml` comes first                                                           |
 | Repository settings and practices                               | [OpenSSF Scorecard](.github/workflows/scorecard.yml) | Manual run (`gh workflow run scorecard.yml`)                                                                                  |
 
 The coverage thresholds, in the order statements / branches / functions / lines,

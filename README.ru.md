@@ -92,8 +92,8 @@ PNG-файл: [period-lifecycle.ru.png](https://github.com/apolenkov/reporter/re
 браузерные сценарии, PDF, образы и скорость проверяют
 [перед выпуском](docs/operations.md#full-run-before-a-release)
 ([ADR 0032](docs/adr/0032-each-check-runs-in-one-place.md)).
-[CI](.github/workflows/ci.yml) — запасной путь с ручным запуском, его не
-запускают. Локальные хуки описаны в [lefthook.yml](lefthook.yml).
+[CI](.github/workflows/ci.yml) — запасной путь, запускается только
+вручную. Локальные хуки описаны в [lefthook.yml](lefthook.yml).
 
 | Проверка                                                           | Команда                                              | Где запускается                                                                                                         |
 | ------------------------------------------------------------------ | ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
@@ -109,13 +109,13 @@ PNG-файл: [period-lifecycle.ru.png](https://github.com/apolenkov/reporter/re
 | Валидация требований OpenSpec                                      | `pnpm spec:check`                                    | `check:push`, `check:full`                                                                                              |
 | Снимок и достижимая история Git, Gitleaks с маскированием значений | `pnpm scan:secrets`                                  | `check:full`; новые коммиты в `check:push`                                                                              |
 | Аудит зависимостей                                                 | `pnpm audit:dependencies`                            | `check:full`                                                                                                            |
-| Браузерные сценарии, четыре параллельных шарда                     | `pnpm test:e2e`                                      | Изменённые экраны перед слиянием, все перед выпуском; CI `browser-e2e` запасной                                         |
+| Браузерные сценарии по одному; в CI четыре шарда                   | `pnpm test:e2e`                                      | Изменённые экраны перед слиянием, все перед выпуском; CI `browser-e2e` запасной                                         |
 | Выгрузка PDF настоящим рендерером                                  | `pnpm test:e2e-pdf`                                  | Перед выпуском; CI `browser-e2e` запасной                                                                               |
 | Формат сообщения коммита                                           | `pnpm exec commitlint --edit`                        | Lefthook `commit-msg`                                                                                                   |
 | Сборка приложений                                                  | `pnpm build`                                         | Полный прогон (`pnpm check:full`)                                                                                       |
 | Четыре образа релиза без публикации                                | `pnpm images:build --no-push`                        | Перед выпуском; CI `production-build` запасной                                                                          |
 | Мутационные тесты переходов периода и правила статусов, 100%       | `pnpm test:mutation`                                 | Вручную, конфиги Stryker для [API](apps/api/stryker.config.json) и [общего пакета](packages/shared/stryker.config.json) |
-| Статический анализ JavaScript и TypeScript                         | [CodeQL](.github/workflows/codeql.yml)               | Ручной запуск (`gh workflow run codeql.yml`)                                                                            |
+| Статический анализ JavaScript и TypeScript                         | [CodeQL](.github/workflows/codeql.yml)               | Выключен на GitHub; сначала `gh workflow enable codeql.yml`                                                             |
 | Проверка настроек и практик репозитория                            | [OpenSSF Scorecard](.github/workflows/scorecard.yml) | Ручной запуск (`gh workflow run scorecard.yml`)                                                                         |
 
 Пороги покрытия в порядке "операторы / ветви / функции / строки" составляют

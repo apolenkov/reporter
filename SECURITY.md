@@ -35,11 +35,10 @@ and the work required to verify the fix.
   (`gh workflow run ci.yml`) a blocking dependency audit and a redacted Gitleaks
   scan of the committed tree and reachable history. The scan traverses every
   parent and checks merge diffs against the first parent. The full local check
-  set (`pnpm check:full`, run before merge and on pushes to `main`) runs the
-  same checks; branch pushes scan new commits for secrets. The manual
-  [CodeQL](.github/workflows/codeql.yml)
-  workflow (`gh workflow run codeql.yml`) scans JavaScript and TypeScript, and
-  the manual [OpenSSF Scorecard](.github/workflows/scorecard.yml) workflow
+  set (`pnpm check:full`, run before a merge) runs the same checks; every push
+  scans its new commits for secrets. The [CodeQL](.github/workflows/codeql.yml)
+  workflow for JavaScript and TypeScript is switched off in GitHub. The manual
+  [OpenSSF Scorecard](.github/workflows/scorecard.yml) workflow
   (`gh workflow run scorecard.yml`) publishes repository security checks.
 
 ## Incident response
