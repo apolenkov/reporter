@@ -21,7 +21,7 @@ function StatusPill({ status }: { readonly status: MeetingProduct["status"] }) {
   return (
     <span
       data-testid="slide-status-badge"
-      className={`inline-flex shrink-0 items-center gap-[0.4em] rounded-full border px-[0.7em] py-[0.25em] text-[1.111em] font-semibold ${statusToneClassName(canonical)}`}
+      className={`inline-flex shrink-0 items-center gap-[0.4em] rounded-full border px-[0.7em] py-[0.25em] text-scene-heading font-semibold ${statusToneClassName(canonical)}`}
     >
       <StatusGlyph status={canonical} className="size-[1em]" />
       {statusLabel(canonical, "worstPill", locale)}
@@ -36,7 +36,7 @@ function Counts({ counters }: { readonly counters: MeetingProduct["counters"] })
   return (
     <p
       data-testid="slide-counts"
-      className="text-[var(--color-muted-foreground)] @5xl:ml-auto @5xl:text-right @5xl:text-[1.222em]"
+      className="text-[var(--color-muted-foreground)] @5xl:ml-auto @5xl:text-right @5xl:text-scene-count"
     >
       {t.rich("meeting.currentCount", { count: current, num: strong })}
       {" · "}
@@ -53,14 +53,14 @@ export function MeetingSlideHeader({ slide }: { readonly slide: MeetingSlide }):
     <header className="flex flex-col items-start gap-[0.444em] border-b border-[var(--color-border)] pb-[0.667em] @5xl:flex-row @5xl:items-center @5xl:gap-[0.889em]">
       <StatusPill status={product.status} />
       {/* The line estimate assumes this width for the title, in scene units. */}
-      <h2 className="max-w-full min-w-0 text-[1.333em] leading-[1.2] font-bold break-words @5xl:max-w-[18.24em] @5xl:text-[1.889em]">
+      <h2 className="max-w-full min-w-0 text-scene-title-stacked leading-[1.2] font-bold break-words @5xl:max-w-[18.24em] @5xl:text-scene-title">
         {product.title}
         {product.owner === null ? null : (
           <span className="font-normal text-[var(--color-muted-foreground)]"> {product.owner}</span>
         )}
       </h2>
       {partTotal > 1 ? (
-        <span className="shrink-0 text-[1.222em] text-[var(--color-muted-foreground)]">
+        <span className="shrink-0 text-scene-count text-[var(--color-muted-foreground)]">
           {t("meeting.part", { part, total: partTotal })}
         </span>
       ) : null}

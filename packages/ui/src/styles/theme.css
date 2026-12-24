@@ -20,6 +20,13 @@
 
   /* The root text of a meeting slide: 18 of the 1440 units of its width. */
   --text-scene: 1.25cqw;
+
+  /* Its own steps grow with that root, on a slide and on a phone alike. */
+  --text-scene-note: 0.778em;
+  --text-scene-heading: 1.111em;
+  --text-scene-count: 1.222em;
+  --text-scene-title-stacked: 1.333em;
+  --text-scene-title: 1.889em;
   --text-3xl: initial;
   --text-4xl: initial;
   --text-5xl: initial;

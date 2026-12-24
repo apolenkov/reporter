@@ -44,7 +44,7 @@ export function RecordEditButton({
       onClick={() => {
         onEdit(editableRef);
       }}
-      className={`${PLACE} rounded-sm border border-[var(--color-border)] bg-[var(--color-card)] px-[0.444em] text-[0.778em] font-semibold text-[var(--color-primary)] print:hidden`}
+      className={`${PLACE} rounded-sm border border-[var(--color-border)] bg-[var(--color-card)] px-[0.444em] text-scene-note font-semibold text-[var(--color-primary)] print:hidden`}
     >
       <Pencil className="hidden size-[1em] @5xl:pointer-coarse:block" aria-hidden="true" />
       <span className="@5xl:pointer-coarse:hidden">{tCommon("actions.edit")}</span>

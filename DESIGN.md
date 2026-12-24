@@ -57,6 +57,8 @@ removes the larger ones, so a class outside the scale produces no CSS.
 | `text-xl`      | 20px | Slide titles, sign-in, assistant and AI settings headings                  |
 | `text-2xl`     | 24px | Page titles and dashboard totals                                           |
 
+- A meeting slide is one drawing: `text-scene` is its root size and grows with the
+  slide, and the `text-scene-*` steps are shares of it. No other screen uses them.
 - On a phone the title of the lead week is `text-lg`, and the titles of the
   head dashboard and of one report are `text-xl`; from `md` all are `text-2xl`.
 - Never use an arbitrary size such as `text-[13px]`; lint rejects it. 12px is the floor, and body copy or a control

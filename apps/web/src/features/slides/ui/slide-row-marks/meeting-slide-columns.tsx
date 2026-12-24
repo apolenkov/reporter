@@ -13,7 +13,7 @@ import { SCENE } from "../../model/product-scope/slide-text-height";
 import { MeetingCurrentRow, MeetingPlainRow } from "./meeting-record-row";
 import { MeetingDirectionLine, MeetingRiskCard } from "./meeting-risk-card";
 
-const units = (value: number): string => `${String(value / SCENE.fontSize)}em`;
+const units = (value: number): string => `${String(value / SCENE.textSize)}em`;
 
 const HEADING_TONE: Readonly<Record<MeetingListKind, string>> = {
   risks: "text-[var(--color-destructive)]",
@@ -35,7 +35,7 @@ function BlockHeading({ block }: { readonly block: MeetingBlock }) {
   const heading = t(`meeting.headings.${block.kind}`);
   return (
     <h3
-      className={`mb-[0.4em] text-[1.111em] leading-[1.3] font-[650] ${HEADING_TONE[block.kind]}`}
+      className={`mb-[0.4em] text-scene-heading leading-[1.3] font-[650] ${HEADING_TONE[block.kind]}`}
     >
       {block.continued ? t("meeting.continued", { heading }) : heading}
     </h3>

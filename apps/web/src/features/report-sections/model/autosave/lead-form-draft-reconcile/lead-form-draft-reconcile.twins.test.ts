@@ -59,7 +59,7 @@ describe("records with the same words", () => {
     const row = (id: string, stableId?: string) =>
       kind === "risks"
         ? { id, stableId, risk: "Same words", impact: "", mitigation: "", severity: "at-risk" }
-        : { id, stableId, text: "Same words", owner: "", impact: "" };
+        : { id, stableId, text: "Same words", owner: "Lead", impact: "" };
     const section = (...rows: ReturnType<typeof row>[]) =>
       makeReportSectionFixture({ [kind]: rows });
     const saved = section(row("row-4", "line-2"), row("row-3", "line-1"));

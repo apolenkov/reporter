@@ -1,7 +1,7 @@
 // Sizes of the slide scene: one unit is 1/1440 of the slide width.
 export const SCENE = {
   contentWidth: 1384,
-  fontSize: 18,
+  textSize: 18,
   lineHeight: 23.4,
   // Room under a one-line header; every further title line takes its own height.
   room: 666,
@@ -66,7 +66,7 @@ function paragraphLines(paragraph: string, room: number): number {
 }
 
 /** How many lines the text takes at this width, wrapped greedily by words. */
-export function textLines(text: string, width: number, fontSize: number = SCENE.fontSize): number {
-  const room = width / fontSize;
+export function textLines(text: string, width: number, textSize: number = SCENE.textSize): number {
+  const room = width / textSize;
   return text.split("\n").reduce((sum, paragraph) => sum + paragraphLines(paragraph, room), 0);
 }

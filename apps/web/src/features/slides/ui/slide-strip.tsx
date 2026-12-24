@@ -29,7 +29,7 @@ function CardStatus({ status }: Pick<MeetingSlide["product"], "status">) {
   return (
     <span
       data-testid="slide-card-status"
-      className={`flex items-center gap-1.5 text-[0.9375rem] ${wordTone(canonical)}`}
+      className={`flex items-center gap-1.5 text-sm ${wordTone(canonical)}`}
     >
       <StatusGlyph status={canonical} />
       {statusLabel(canonical, "worstPill", locale)}
@@ -48,7 +48,7 @@ function CardContent({
   const { title, owner, status } = slide.product;
   return (
     <>
-      <span className="line-clamp-2 min-h-[2lh] text-[0.9375rem] font-[650] break-words hyphens-auto text-[var(--color-foreground)]">
+      <span className="line-clamp-2 min-h-[2lh] text-sm font-[650] break-words hyphens-auto text-[var(--color-foreground)]">
         {title}
       </span>
       {owner === null ? null : (

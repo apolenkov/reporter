@@ -58,7 +58,7 @@ describe("WeeklyReportPage by lead: the total and the card headings", () => {
     await waitForElementToBeRemoved(() => screen.queryByTestId("weekly-report-skeleton"));
 
     // The total stands right after the number of leads.
-    const total = () => screen.getByText(/^Leads: /).nextElementSibling;
+    const total = () => screen.getByText(/^Reporters: /).nextElementSibling;
     expect(screen.getByText("Reporters: 1")).toBeInTheDocument();
     expect(total()).toHaveTextContent(/^1 on track$/);
     expect(screen.getByRole("heading", { level: 2 }).parentElement).toHaveTextContent(/^Alice$/);

@@ -48,7 +48,7 @@ describe("WeeklyReportPage visibility states", () => {
       scope: "lead",
     });
     expect(await screen.findByRole("heading", { name: "Alice", level: 2 })).toBeInTheDocument();
-    expect(screen.getByText(/^Leads: \d+$/)).toBeInTheDocument();
+    expect(screen.getByText(/^Reporters: \d+$/)).toBeInTheDocument();
     expect(screen.queryByText(/^Products: \d+$/)).not.toBeInTheDocument();
   });
 
@@ -58,7 +58,7 @@ describe("WeeklyReportPage visibility states", () => {
       scope: "lead",
     });
     expect(await screen.findByRole("heading", { name: "Alice", level: 2 })).toBeInTheDocument();
-    expect(screen.getByText(/^Leads: \d+$/)).toBeInTheDocument();
+    expect(screen.getByText(/^Reporters: \d+$/)).toBeInTheDocument();
     expect(document.getElementById(`report-lead-${AUTHOR_ID_A}`)).not.toBeNull();
   });
 
