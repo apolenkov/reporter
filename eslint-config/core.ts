@@ -133,9 +133,9 @@ export const coreConfig: Linter.Config[] = [
         "error",
         {
           ignoreRestSiblings: true,
-          // Leading underscore marks intentionally unused vars/args
+          // Leading underscore marks intentionally unused vars/caught errors;
+          // unused function arguments are removed instead of renamed.
           varsIgnorePattern: "^_",
-          argsIgnorePattern: "^_",
           caughtErrorsIgnorePattern: "^_",
           destructuredArrayIgnorePattern: "^_",
         },

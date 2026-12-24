@@ -94,6 +94,7 @@ function makeFixture(devAuth = true) {
   app.use((req, res, next) => {
     correlation.use(req, res, next);
   });
+  // Express fixes the (req, res, next) middleware shape; req and res stay as placeholders.
   const passThrough: RequestHandler = (_req, _res, next) => {
     next();
   };
