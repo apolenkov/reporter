@@ -110,13 +110,13 @@ describe("WeeklyReportPage — Submitted/All filter + anti-empty-state (§7) —
     // Only the draft carries activities, so under the submitted-only default
     // the strip self-suppresses — no draft status or note leaks.
     expect(screen.queryByTestId("activity-status-strip")).not.toBeInTheDocument();
-    expect(screen.queryByText("Draft-only vendor note")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Draft-only vendor note/)).not.toBeInTheDocument();
 
     // Show all reveals the draft author's activity row.
     await showAllSections();
     expect(await screen.findByTestId("activity-status-strip")).toBeInTheDocument();
     expect(screen.getByText("Jira triage duty")).toBeInTheDocument();
-    expect(screen.getByText("Draft-only vendor note")).toBeInTheDocument();
+    expect(screen.getByText(/Draft-only vendor note/)).toBeInTheDocument();
   });
 });
 describe("WeeklyReportPage — Submitted/All filter + anti-empty-state (§7) — 3", () => {

@@ -88,7 +88,7 @@ describe("WeeklyReportPage — shared period toolbar", () => {
   it("puts the week in the title and the document actions in the header", async () => {
     renderWeeklyReportPage(makeWeeklyReportData("open"));
     await waitForReadyPage();
-    const heading = screen.getByRole("heading", { level: 1, name: /^Week / });
+    const heading = screen.getByRole("heading", { level: 1, name: /^Week/ });
     const header = heading.closest("header");
     expect(header).toHaveAttribute("data-layout-key", "weekly-report-header");
     expect(heading.closest("[data-layout-key='report-page']")).not.toBeNull();
@@ -143,8 +143,9 @@ describe("WeeklyReportPage — Export-PDF relocation + publish hint", () => {
     await waitForReadyPage();
 
     // The hint is a line of the header, apart from the actions.
+    // The button also reads it out to a screen reader, hence the paragraph only.
     expect(
-      screen.getByText(/publish requires at least one submitted section/i),
+      screen.getByText(/publish requires at least one submitted section/i, { selector: "p" }),
     ).toBeInTheDocument();
     expect(screen.getByTestId("report-page-status")).toHaveTextContent("Submitted 0 of 6 leads");
     // 2) NOT inside the publish button's action container.

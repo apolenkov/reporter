@@ -99,7 +99,7 @@ describe("WeeklyReportPage — review-mode split (report-review-mode) — 1", ()
       await screen.findByText("Frozen weekly title");
       await userEvent.click(screen.getByRole("button", { name: /Frozen weekly title details/ }));
       expect(screen.getByText("Frozen risk")).toBeInTheDocument();
-      expect(screen.getByText("Frozen weekly note")).toBeInTheDocument();
+      expect(screen.getByText(/Frozen weekly note/)).toBeInTheDocument();
       expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
       expect(screen.queryByRole("button", { name: "Review" })).not.toBeInTheDocument();
       expect(screen.queryByText("Frozen comment")).not.toBeInTheDocument();

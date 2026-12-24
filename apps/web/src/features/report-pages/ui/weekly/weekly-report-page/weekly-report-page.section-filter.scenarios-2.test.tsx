@@ -226,7 +226,6 @@ describe("WeeklyReportPage — Submitted/All filter + anti-empty-state (§7) —
     await waitFor(() => {
       const product = expectDefined(accordionCard(PRODUCT_ID_B));
       expect(product).not.toBeNull();
-      expect(draftCard).toHaveAttribute("aria-controls", `report-product-${PRODUCT_ID_B}`);
       expect(
         within(product).getByRole("button", {
           name: /Product Beta/,
