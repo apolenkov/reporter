@@ -92,6 +92,7 @@ The outbox MUST deduplicate returned-section letters by the section return ident
 
 - **WHEN** the letter has failed for good and the same reviewer returns the same section version with a new reason
 - **THEN** the same outbox row is queued again and the letter carries the new reason
+- **AND** a lead whose first letter was accepted without a confirmed answer MAY receive a second one, because the new reason matters more than one extra letter
 
 #### Scenario: The reason changes after the letter is sent
 
