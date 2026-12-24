@@ -8,4 +8,4 @@
 
 - [x] 2.1 Cover the caret, the jump targets and the keyboard-only path with tests.
 - [x] 2.2 Hold the two-press submit from the header with a test.
-- [ ] 2.3 Accept the path in a browser at a wide and a phone width.
+- [x] 2.3 Accept the path in a browser at a wide and a phone width.
