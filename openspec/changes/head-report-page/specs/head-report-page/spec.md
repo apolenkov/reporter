@@ -23,6 +23,9 @@ While only submitted sections are shown, a row whose status differs from what su
 show the drafted status and line together with a note naming the draft and the submitted status. Opening a
 product that has no submitted section MUST switch to all sections and open it.
 
+Draft text MUST be quoted in a closed row only where it explains a blocked or at-risk status; any other
+drafted row quotes submitted records, or the note alone.
+
 #### Scenario: Only a draft names the product
 
 - **WHEN** the filter shows submitted sections and the product is named by a draft alone

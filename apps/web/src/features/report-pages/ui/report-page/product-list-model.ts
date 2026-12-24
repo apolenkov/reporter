@@ -16,6 +16,8 @@ export interface ProductListRow {
   readonly headline: WeeklyProductReport;
   /** The status and the line come from drafts; this says so. */
   readonly draftNote: string | undefined;
+  /** Nothing submitted to quote and no trouble to explain: the row says the note alone. */
+  readonly noteOnly?: boolean | undefined;
   /** The product has no submitted section to open: opening it shows all sections. */
   readonly draftOnly: boolean;
 }
@@ -58,8 +60,26 @@ function rowOf(
     full.unbackedMark !== undefined && own.unbackedMark === undefined
       ? { ...own, unbackedMark: full.unbackedMark }
       : own;
-  const headline = draftNote === undefined ? report : full;
-  return { id: full.id, report, headline, draftNote, draftOnly: shown === undefined };
+  return {
+    id: full.id,
+    report,
+    ...headlineOf(full, report, draftNote),
+    draftNote,
+    draftOnly: shown === undefined,
+  };
+}
+
+// Draft text is quoted only where it explains a blocked or at-risk status. Otherwise the
+// row keeps the drafted status over what was submitted, so no draft work shows early.
+function headlineOf(
+  full: WeeklyProductReport,
+  report: WeeklyProductReport,
+  draftNote: string | undefined,
+): Pick<ProductListRow, "headline" | "noteOnly"> {
+  if (draftNote === undefined) return { headline: report };
+  if (full.status === "blocked" || full.status === "at-risk") return { headline: full };
+  const { status, statusLabel } = full;
+  return { headline: { ...report, status, statusLabel }, noteOnly: report === full };
 }
 
 /** One list over every product of the report, in the report's severity order. */

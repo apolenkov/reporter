@@ -124,7 +124,9 @@ function HeaderIdentity({
   report,
   expanded,
   draftNote,
+  noteOnly,
 }: {
+  readonly noteOnly: boolean;
   readonly report: WeeklyProductReport;
   readonly expanded: boolean;
   readonly draftNote: string | undefined;
@@ -141,7 +143,11 @@ function HeaderIdentity({
         >
           {report.name}
         </span>
-        <SummaryLine essence={productEssence(report)} expanded={expanded} draftNote={draftNote} />
+        <SummaryLine
+          essence={noteOnly ? null : productEssence(report)}
+          expanded={expanded}
+          draftNote={draftNote}
+        />
       </span>
       <span
         data-part="leads"
@@ -161,13 +167,16 @@ export function AccordionHeader({
   toggleId,
   panelId,
   draftNote,
+  noteOnly = false,
 }: {
+  readonly noteOnly?: boolean | undefined;
   readonly draftNote?: string | undefined;
   readonly report: WeeklyProductReport;
   readonly expanded: boolean;
   readonly onToggle: () => void;
   readonly toggleId: string;
-  readonly panelId: string;
+  /** Absent for a row that has no section to control yet. */
+  readonly panelId: string | undefined;
 }): JSX.Element {
   return (
     <Button
@@ -181,7 +190,12 @@ export function AccordionHeader({
       aria-controls={panelId}
       data-product-accordion-toggle="true"
     >
-      <HeaderIdentity report={report} expanded={expanded} draftNote={draftNote} />
+      <HeaderIdentity
+        report={report}
+        expanded={expanded}
+        draftNote={draftNote}
+        noteOnly={noteOnly}
+      />
       <span className="col-start-2 row-span-3 row-start-1 self-center md:col-start-4 md:row-span-1">
         <RowChevron expanded={expanded} />
       </span>

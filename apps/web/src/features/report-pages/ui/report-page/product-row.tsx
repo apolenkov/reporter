@@ -115,6 +115,7 @@ function OpenableRow({
         <AccordionHeader
           report={row.headline}
           draftNote={row.draftNote}
+          noteOnly={row.noteOnly}
           expanded={expanded}
           onToggle={() => setToggle({ navigationEpoch, value: !expanded })}
           toggleId={toggleId}
@@ -148,10 +149,11 @@ function DraftRow({
         <AccordionHeader
           report={row.headline}
           draftNote={row.draftNote}
+          noteOnly={row.noteOnly}
           expanded={false}
           onToggle={() => onOpen(row.id)}
           toggleId={`${id}-toggle`}
-          panelId={`${id}-panel`}
+          panelId={undefined}
         />
       </h3>
     </div>
